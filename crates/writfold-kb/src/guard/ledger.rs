@@ -18,10 +18,11 @@
 //! [`writfold_core::guard::require::saw_fact`]; `spec/SessionLedger.tla`
 //! models the appends, the cut and the crash. This module is file IO and
 //! matching, tested.
+use super::binding::Binding;
 use super::event::{Kind, SiteEvent};
 use super::rules::{self, Require};
 use crate::workspace::Workspace;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use std::io::{Read as _, Write as _};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
@@ -33,6 +34,8 @@ pub const DIR: &str = "sessions";
 pub const CAP: u64 = 16 * 1024 * 1024;
 /// The longest subject kept, in characters.
 const SUBJECT: usize = 200;
+/// Who writes a line from Claude Code's own hook.
+const HOOK: &str = "hook:claude-code";
 
 /// A session's ledger, when the KB is under Git and the session ID is
 /// one (it names a file).
@@ -126,6 +129,39 @@ pub fn cut_session(
     match path(ws, session) {
         Some(p) if p.is_file() => append(&p, &cut(session, now, why, via)).map(|()| true),
         _ => Ok(false),
+    }
+}
+
+/// `kb hook post-tool-use`: record Claude Code's call; why it could not
+/// be recorded, if it could not.
+pub fn after_call(
+    ws: &Workspace,
+    input: &Map<String, Value>,
+    cwd: &Path,
+    now: i64,
+) -> Option<String> {
+    let event = Binding::claude_code().read(input, "hook");
+    record(ws, &event, cwd, now, HOOK).err()
+}
+
+/// `kb hook pre-compact`: cut the session's ledger; why it could not be
+/// cut, if it could not.
+pub fn cut_at_compact(ws: &Workspace, input: &Map<String, Value>, now: i64) -> Option<String> {
+    let session = input.get("session_id").and_then(Value::as_str)?;
+    cut_session(ws, session, now, "compact", HOOK).err()
+}
+
+/// Session start after a compaction or a clear: cut the ledger (best
+/// effort; it must not block the start).
+pub fn cut_at_start(ws: &Workspace, input: &Map<String, Value>, now: i64, source: Option<&str>) {
+    if let (Some(why @ ("compact" | "clear")), Some(session)) =
+        (source, input.get("session_id").and_then(Value::as_str))
+    {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "best effort; must not block start"
+        )]
+        let _ = cut_session(ws, session, now, why, HOOK);
     }
 }
 
