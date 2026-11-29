@@ -400,16 +400,7 @@ fn graph(session: &Session<'_>, verb: &Verb) -> Result<(Answer, &'static str, Ve
             filter,
             signatures,
         } => {
-            let mut args = vec![text.clone(), format!("signatures={signatures}")];
-            args.extend(filter.kinds.iter().map(|k| format!("kind={k}")));
-            args.extend(filter.project.iter().map(|p| format!("project={p}")));
-            args.extend(filter.limit.map(|n| format!("limit={n}")));
-            args.extend(
-                filter
-                    .context
-                    .iter()
-                    .map(|p| format!("context=project:{p}")),
-            );
+            let args = verbs::find::args(text, filter, *signatures);
             (
                 verbs::find::find(session, text, filter, *signatures)?,
                 "find",

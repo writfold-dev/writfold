@@ -242,6 +242,22 @@ fn tier_only(tier: &str) -> More {
     }
 }
 
+/// The trailer's arguments of a `find`, so its `q=` digest covers every
+/// option, `--context` included.
+pub fn args(text: &str, filter: &Filter, signatures: bool) -> Vec<String> {
+    let mut args = vec![text.to_owned(), format!("signatures={signatures}")];
+    args.extend(filter.kinds.iter().map(|k| format!("kind={k}")));
+    args.extend(filter.project.iter().map(|p| format!("project={p}")));
+    args.extend(filter.limit.map(|n| format!("limit={n}")));
+    args.extend(
+        filter
+            .context
+            .iter()
+            .map(|p| format!("context=project:{p}")),
+    );
+    args
+}
+
 pub fn find(
     session: &Session<'_>,
     text: &str,
