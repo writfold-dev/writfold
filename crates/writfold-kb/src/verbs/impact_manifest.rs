@@ -16,13 +16,17 @@
 //! the scope itself partial. "Complete" is complete for this seed,
 //! direction and depth over typed links; it says nothing of records
 //! related in meaning and not linked.
-//! Writing the file is tested; the completeness decision is the proved
-//! `walk::complete_within`.
+//! A member whose bytes do not read is listed with the digest `unreadable`
+//! and is left over (#220): the manifest then says `partial`, so a scope
+//! gate never keeps a `complete` universe over a member nobody read.
+//! Writing the file is tested; the completeness decisions are the proved
+//! `walk::complete_within` and `account::whole`.
 use crate::error::Result;
 use crate::index::query::{self, Resolved};
 use crate::session::Session;
 use serde_json::{Value, json};
 use std::path::Path;
+use writfold_core::account::{self, Member};
 
 pub const SCHEMA: &str = "writfold-manifest/1";
 
@@ -34,7 +38,7 @@ fn member(session: &Session<'_>, node: &str) -> Result<Option<Value>> {
         _ => return Ok(None),
     };
     let digest = std::fs::read(session.ws.root.join(&rec.path)).map_or_else(
-        |_| "unreadable".to_owned(),
+        |_| UNREADABLE.to_owned(),
         |b| crate::deliver::candidate::sha(&b),
     );
     Ok(Some(
@@ -42,14 +46,19 @@ fn member(session: &Session<'_>, node: &str) -> Result<Option<Value>> {
     ))
 }
 
-/// Write the manifest of a walk from `seed` that reached `nodes`.
+/// The digest written for a member whose bytes do not read.
+const UNREADABLE: &str = "unreadable";
+
+/// Write the manifest of a walk from `seed` that reached `nodes`, and
+/// return how many members did not read (left over: the manifest is then
+/// `partial`).
 pub fn write(
     session: &Session<'_>,
     file: &Path,
     (seed, direction, depth): (&str, &str, usize),
     nodes: &[String],
     complete: bool,
-) -> Result<()> {
+) -> Result<usize> {
     let mut ids: Vec<&String> = nodes.iter().filter(|n| n.as_str() != seed).collect();
     ids.sort();
     ids.dedup();
@@ -59,6 +68,15 @@ pub fn write(
         .collect::<Result<Vec<Option<Value>>>>()?;
     let others = found.iter().filter(|m| m.is_none()).count();
     let members: Vec<Value> = found.into_iter().flatten().collect();
+    let accounted: Vec<Member> = members
+        .iter()
+        .map(|m| match m["digest"] == UNREADABLE {
+            true => Member::Remainder,
+            false => Member::Judged,
+        })
+        .collect();
+    let unread = account::remainder(&accounted);
+    let complete = complete && account::whole(&accounted);
     let seed_file = member(session, seed)?;
     let mut value = json!({
         "schema": SCHEMA,
@@ -68,6 +86,7 @@ pub fn write(
         "coverage": if complete { "complete" } else { "partial" },
         "members": members,
         "others": others,
+        "unreadable": unread,
     });
     // The seed's own path and bytes, when it is a record (#166): a unit is
     // about the seed as well as its two members.
@@ -84,5 +103,5 @@ pub fn write(
         std::fs::create_dir_all(dir)?;
     }
     std::fs::write(file, bytes)?;
-    Ok(())
+    Ok(unread)
 }

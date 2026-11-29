@@ -194,7 +194,18 @@ pub fn impact(
         );
         let nodes: Vec<String> = result.reached.iter().map(|r| r.node.clone()).collect();
         let walked = (start.as_str(), direction.name(), depth);
-        super::impact_manifest::write(session, file, walked, &nodes, result.complete())?;
+        // A KB file the index could not read may be a member nobody walked
+        // to (#220): the manifest is then partial, as the answer is.
+        let (_, _, unindexed) = crate::index::query::scope(&session.conn)?;
+        let whole = result.complete() && unindexed == 0;
+        let unread = super::impact_manifest::write(session, file, walked, &nodes, whole)?;
+        if unread > 0 {
+            answer.partial = true;
+            answer.counts.push(("unread_members", unread));
+            answer.notes.push(format!(
+                "{unread} manifest members did not read: they are left over and the manifest says partial"
+            ));
+        }
         answer
             .notes
             .push(format!("manifest written to {}", file.display()));
