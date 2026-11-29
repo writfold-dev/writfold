@@ -73,7 +73,8 @@ def generate(root: Path, records: int) -> None:
             return " ".join(rng.choice(WORDS) for _ in range(rng.randint(20, 55)))
         title = " ".join(rng.choice(WORDS) for _ in range(4)).capitalize()
         (tickets / f"syn-{i}.md").write_text(
-            f"---\nticket: SYN-{i}\ntitle: {title}\nassets: [synth-api]\nstatus: done\n"
+            f"---\nticket: SYN-{i}\ntitle: {title}\nassets: [synth-api]\n"
+            f"status: {'in-progress' if i % 10 == 0 else 'done'}\npromoted_to: synth\n"
             f"created: 2026-01-01\nupdated: 2026-01-01\n---\n\n# SYN-{i}: {title}\n\n"
             f"## Symptom\n\n{words()}\n\n## Change\n\n{words()}\n\n## Outcome\n\n{words()}\n")
     env = dict(os.environ, **GIT_ENV)
@@ -112,7 +113,8 @@ def measure(binary: str, root: Path, calls: int) -> dict[str, dict[str, float]]:
         timed(args, None, env, root)
         rows[name] = summary([timed(args, None, env, root) for _ in range(calls)])
     hook = [binary, "kb", "hook", "session-start"]
-    event = json.dumps({"cwd": str(root), "source": "startup", "session_id": "kb-timing"})
+    # From inside the project's directory, so the brief is the project's.
+    event = json.dumps({"cwd": str(root / "synth"), "source": "startup", "session_id": "kb-timing"})
     timed(hook, event, env, root)
     rows["session-start warm"] = summary([timed(hook, event, env, root) for _ in range(calls)])
     cold = []
