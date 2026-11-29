@@ -6,9 +6,9 @@ implementation: not-started
 authors:
   - fable
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-11-29
 issue: https://github.com/writfold-dev/writfold/issues/186
-milestone: null
+milestone: "v0.6.0-dev.34"
 supersedes: []
 superseded_by: []
 blocked_on:
@@ -41,15 +41,14 @@ pub enum Ledger {
 /// bytes; `stale` says one matches but is about other bytes.
 pub fn saw_fact(ledger: Ledger, current: bool, stale: bool) -> Fact;
 
-/// Whether a rule with `agents` patterns applies to an actor type.
-pub fn applies(listed: bool, included: bool, excluded: bool) -> bool;
+/// Whether a rule judges an event, from what its scope says of the
+/// event. A rule with no scope key is `applies(Met, Unmet)`.
+pub fn applies(included: Fact, excluded: Fact) -> bool;
 ```
 
 `saw_fact`: `Unreported`, `Unreadable` and `None` are `Unknown`. With
 `current`, `Whole` and `Partial` are `Met`. Without it, `Whole` is `Unmet`
-and `Partial` is `Unknown`. `applies`: a rule without `agents` applies to
-every actor; with it, exactly when some pattern includes the actor type
-and none excludes it (the `scope` rule, shipped).
+and `Partial` is `Unknown`. `applies` is false exactly when `included` is `Unmet` or `excluded` is `Met`: a rule is left out only on a told answer, and an actor the harness did not report keeps the rule (`Calculus.Site.applies`, `doubt_keeps_rule`; [the guard, second round](2026-11-29-guard-second-round.md)).
 
 **Theorems** (`proofs/Writfold/Guard.lean`):
 
@@ -64,7 +63,9 @@ and none excludes it (the `scope` rule, shipped).
 - `stale_never_meets`: `current = false` is never `Met`, whatever `stale`
   is. A file read before it was edited is not seen.
 - `applies_spec`; `no_agents_unchanged` (a rule without the key applies as
-  before).
+  before) (stated as `applies(Met, Unmet) = true`).
+- `saw_is_search`: for a ledger that is `Whole` or `Partial`,
+  `saw_fact(l, c, s) = account::search(l is Whole, c)`.
 
 **Mutants:** `partial-unmet`, `unreported-unmet`, `stale-meets`
 (`saw_fact_spec`); `applies-ignores-exclusion` (`applies_spec`).
@@ -81,9 +82,7 @@ and none excludes it (the `scope` rule, shipped).
   last cut, and for a read the digest of the file's present bytes.
 - The binding's `reports` list deciding `Unreported`.
 
-No protocol with crash points: a record is one append, and the order of
-the file is the order of events. A torn last line is a `Partial` ledger,
-which the kernel already decides. No TLA+ model.
+A record is one append, and the order of the file is the order of events. Two hooks append to one local file and a cut line is written at compaction, so the append and the cut are modelled in `spec/SessionLedger.tla` before the ledger is wired (#229). A torn last line is a `Partial` ledger, which the kernel already decides.
 
 ## Problem
 
@@ -144,16 +143,16 @@ id = "guidelines-before-edit"
 event = "pre-tool-use"
 tools = ["Edit", "Write", "MultiEdit"]
 paths = ["**/*.rs"]
-require = ["saw:read:docs/guidelines/rust.md"]
+require = ["saw:file.read:docs/guidelines/rust.md"]
 action = "deny"
 description = "open the Rust guidelines before editing Rust"
 ```
 
 | Requirement | Met when the ledger holds, since the last cut, by this actor |
 |---|---|
-| `saw:read:<glob>` | a read of a file the glob matches, whose bytes are the file's present bytes |
+| `saw:file.read:<glob>` | a read of a file the glob matches, whose bytes are the file's present bytes |
 | `saw:skill:<name>` | a load of that skill through the harness's skill tool |
-| `saw:command:<words>` | a shell command those words name, as a `commands` rule matches |
+| `saw:shell:<words>` | a shell command those words name, as a `commands` rule matches |
 | `saw:spawn:<type>` | a spawn of that agent type |
 | `saw:tool:<name>` | a call of that tool |
 
@@ -162,7 +161,7 @@ and `saw_by = "actor"` (the default: a worker's own events, since a worker
 has its own context) or `"session"`.
 
 "Lookup before search" is a rule on the search commands requiring
-`saw:command:writfold kb find`. Order needs nothing more: a requirement is
+`saw:shell:writfold kb find`. Order needs nothing more: a requirement is
 judged when the later call is requested, so "X before Y" is "X is in the
 ledger when Y asks".
 
@@ -171,6 +170,8 @@ A refusal says what is owed and what it means:
 ```text
 writfold guard rule guidelines-before-edit (a guard, not enforcement): open the Rust guidelines before editing Rust; owes: the harness has not reported a read of docs/guidelines/rust.md since the context was last cut (10:41Z); next: read it
 ```
+
+Every `saw:` refusal ends with a `next:` that names the call that would satisfy it. Order is the line order of the ledger file, never the `at` stamp.
 
 and, when it cannot know: `owes: cannot tell whether a skill was loaded:
 the example binding does not report skill loads`.
@@ -252,10 +253,9 @@ format; #141 adds what was selected and emitted.
 
 ## Rollout
 
-1. #186: the kernel proved; the ledger, `guard record`, `saw:read`
-   and `saw:command`.
-2. Same issue, second commit: `saw:skill`, `saw:spawn`, `saw:tool`,
-   `agents`, `session` on statements.
+1. #229 (v0.6.0-dev.33): the kernels proved and linked; `spec/SessionLedger.tla`.
+2. #186 (v0.6.0-dev.34), first slice: the ledger, `guard record`, `saw:shell` and `saw:skill`.
+3. Same issue, second slice: `saw:file.read` with its digest, `saw:spawn`, `saw:tool`, `agents`, `session` on statements, cover rows and observations.
 
 ## Unresolved questions
 
@@ -275,3 +275,4 @@ format; #141 adds what was selected and emitted.
   name an earlier event. Accepted under the owner's standing acceptance;
   not yet reviewed by the owner. Amends decision 1 of
   `2026-11-25-evidence-governed-execution` for the guarded tier.
+- 2026-11-29: amended before the kernel is written, from the field feedback on v0.6.0-dev.31 (asked for a second time). (1) `applies` takes facts and is linked to `Calculus.Site.applies`. (2) `saw_fact` is linked to `Calculus.search` through `account.search`. (3) Requirement kinds are the event kinds: `saw:file.read`, `saw:shell`, `saw:skill`, `saw:spawn`, `saw:tool`. (4) Every refusal carries a `next:`; order is line order. (5) `saw:shell` and `saw:skill` ship in the first slice. The kernels land in #229 (v0.6.0-dev.33) and a TLA+ module models the append and the cut.

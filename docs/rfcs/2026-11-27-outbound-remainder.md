@@ -273,3 +273,4 @@ candidate is not ready there.
   A delivery question (`ask`) is joined with the guard rules' decision; a
   denial still decides alone. The opaque set also counts `$(…)`. Slice 2
   (`Part`, `parts_match`) is not built.
+- 2026-11-29: slice 2's kernel (`delivery::parts_match`) lands under #242 in v0.6.0-dev.38, linked to `Calculus.universal` as `delivery.guard_all` is; #188 is then wiring only, in v0.6.0-dev.39. One addition from the field feedback: a mode gate can be named for one part, so `{candidate}` in a candidate gate's `argv` is that part's file.

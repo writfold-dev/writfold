@@ -322,3 +322,4 @@ None blocks. Owner questions, with the default taken, are collected in
   It amends decision 1 of `2026-11-25-evidence-governed-execution` for the
   guarded tier only, and corrects that RFC's sentence that no judgment
   depends on an event format.
+- 2026-11-29: the claims register gains a table of what each verb writes (#230): law U said of the universe of verbs, held by a coverage count (`EFFECT_COVERAGE`) and a conformance test. No kernel.
