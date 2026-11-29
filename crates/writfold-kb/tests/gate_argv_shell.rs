@@ -55,7 +55,10 @@ fn shell_syntax_in_argv_is_refused_and_records_nothing() -> TestResult {
         define(&w, argv)?;
         let before = receipts(&w);
         let out = run(&w);
-        assert!(out.starts_with("refused:") && out.contains("value.shell"), "{argv}: {out}");
+        assert!(
+            out.starts_with("refused:") && out.contains("value.shell"),
+            "{argv}: {out}"
+        );
         assert_eq!(receipts(&w), before, "{argv}: a receipt was written");
         let mut lint = w.request(Verb::Lint {
             paths: Vec::new(),
@@ -65,7 +68,11 @@ fn shell_syntax_in_argv_is_refused_and_records_nothing() -> TestResult {
         });
         lint.json = true;
         let out = writfold_kb::run(&lint)?;
-        assert!(out.exit != 0 && out.text.contains("value.shell"), "{argv}: {}", out.text);
+        assert!(
+            out.exit != 0 && out.text.contains("value.shell"),
+            "{argv}: {}",
+            out.text
+        );
     }
     Ok(())
 }
@@ -81,7 +88,10 @@ fn text_a_program_can_be_given_is_accepted() -> TestResult {
         let w = world(&[])?;
         define(&w, argv)?;
         let out = run(&w);
-        assert!(out.starts_with("exit=0") && out.contains("pass"), "{argv}: {out}");
+        assert!(
+            out.starts_with("exit=0") && out.contains("pass"),
+            "{argv}: {out}"
+        );
     }
     Ok(())
 }
