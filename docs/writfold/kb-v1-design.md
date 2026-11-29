@@ -297,6 +297,8 @@ Prototype verbs map as: `home` to the header of `context`; `match` to `find --si
 
 ## 4. SQLite index
 
+**Storage decision, 29 November 2026 (owner, [#61](https://github.com/writfold-dev/writfold/issues/61), [#226](https://github.com/writfold-dev/writfold/issues/226) q6): keep bundled SQLite.** On a generated KB of 50,002 files and about 2.05 million edges (21 November, release builds), the two bottlenecks found were global work and whole-result buffering, not the storage engine, and both went away on SQLite in v0.6.0-dev.14: `index verify` peak memory 2.51 GB to 18.9 MB, a one-file edit's refresh 21.7 s to 0.86 s. The index is 1.94 GB on disk at that size. Reopen only when a named operation misses an agreed memory or latency budget on tuned SQLite (the open residuals are #66 and #72); a second engine would then need an RFC for its publication protocol first.
+
 ### 4.1 Crate and static-musl build
 
 `rusqlite` 0.37 with the `bundled` feature (`libsqlite3-sys` 0.35, which compiles the SQLite amalgamation with `cc`).
