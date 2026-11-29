@@ -8,7 +8,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 /// Shell words that may begin a simple command and are skipped.
-const KEYWORDS: [&str; 10] = [
+pub(super) const KEYWORDS: [&str; 10] = [
     "if", "then", "else", "elif", "do", "while", "until", "!", "{", "time",
 ];
 /// Wrappers skipped when the next word does not begin with `-`.

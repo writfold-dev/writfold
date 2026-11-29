@@ -22,6 +22,7 @@ import Writfold.Walk
 import Writfold.Command
 import Writfold.Find
 import Writfold.Context
+import Writfold.Direct
 import Writfold.Idle
 import Writfold.Order
 import Writfold.Subject
@@ -57,3 +58,4 @@ import Writfold.Conform.Verdict
 import Writfold.Conform.Site
 import Writfold.Conform.Outbound
 import Writfold.Conform.Claims
+import Writfold.Conform.Direct

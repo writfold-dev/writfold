@@ -147,6 +147,15 @@ inductive gate.Outcome where
 | Fail : gate.Outcome
 | Unknown : gate.Outcome
 
+/-- [writfold_core::command::direct::Direct]
+    Source: 'crates/writfold-core/src/command/direct.rs', lines 11:0-18:1
+    Visibility: public -/
+@[discriminant isize]
+inductive command.direct.Direct where
+| Program : command.direct.Direct
+| ShellWord : command.direct.Direct
+| Operator : Std.Usize → command.direct.Direct
+
 /-- [writfold_core::compose::RefFact]
     Source: 'crates/writfold-core/src/compose.rs', lines 18:0-27:1
     Visibility: public -/

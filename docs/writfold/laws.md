@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=114 declared_out=162 remainder=0 of 276`
+`LAW_COVERAGE judged=115 declared_out=163 remainder=0 of 278`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -170,7 +170,7 @@ All hold exactly when each one holds.
 all_eq_yes (ts : List Tri) : all ts = yes ↔ ∀ t ∈ ts, t = yes
 ```
 
-- Implemented by: `compose.covers`, `delivery.postable`, `guard.all_met`, `guard.gates_fact`, `guard.nudge_with`, `guard.nudge`, `guard.require.gate_fact`, `guard.require.gates_read`, `guard.require.run_current`, `guard.require.settled_fact`, `guard.require.step_fact`, `pin.current_under`, `pin.holds`, `plan.first_owed`, `plan.round.all_met`, `plan.round.exit`, `store.artifact`, `store.snapshot`
+- Implemented by: `command.direct.direct`, `compose.covers`, `delivery.postable`, `guard.all_met`, `guard.gates_fact`, `guard.nudge_with`, `guard.nudge`, `guard.require.gate_fact`, `guard.require.gates_read`, `guard.require.run_current`, `guard.require.settled_fact`, `guard.require.step_fact`, `pin.current_under`, `pin.holds`, `plan.first_owed`, `plan.round.all_met`, `plan.round.exit`, `store.artifact`, `store.snapshot`
 - Caught by: `all-empty-unknown`
 
 ### `Calculus.Tri.all_eq_no`
@@ -181,7 +181,7 @@ A refusal needs a witness.
 all_eq_no (ts : List Tri) : all ts = no ↔ no ∈ ts
 ```
 
-- Implemented by: `guard.gates_fact`, `guard.require.run_current`, `plan.first_owed`, `plan.round.all_met`, `store.artifact`, `store.snapshot`
+- Implemented by: `command.direct.direct`, `guard.gates_fact`, `guard.require.run_current`, `plan.first_owed`, `plan.round.all_met`, `store.artifact`, `store.snapshot`
 - Derived: and_eq_no
 
 ### `Calculus.Tri.all_append`
@@ -962,6 +962,7 @@ settle_monotone (r f r' f' : Bool) {v w : W} (hr : r = true → r' = true) (hf :
 | `checklist.state` | `Calculus.stand` | `Writfold.Core.Conform.checklist_state_implements` |
 | `claims.accounted` | `Calculus.Universal` | `Writfold.Core.Conform.claims_accounted_implements` |
 | `claims.cited` | `Calculus.Tri.and` | `Writfold.Core.Conform.claims_cited_implements` |
+| `command.direct.direct` | `Calculus.Tri.all` | `Writfold.Core.Conform.direct_implements` |
 | `compose.closure` | `Calculus.admit` | `Writfold.Core.Conform.compose_closure_implements` |
 | `compose.covers` | `Calculus.Tri.all` | `Writfold.Core.Conform.compose_covers_implements` |
 | `delivery.deciding` | `Calculus.deciding` | `Writfold.Core.Conform.delivery_deciding_implements` |
@@ -1113,6 +1114,7 @@ settle_monotone (r f r' f' : Bool) {v w : W} (hr : r = true → r' = true) (hf :
 | `checklist.stale` | whether an entry's row is stale (stale_spec); inside rollup_under |
 | `claims.fails` | a block that fails by itself, inside accounted; linked through it (fails_spec) |
 | `claims.unsure` | a block that cannot be told, inside accounted; linked through it (unsure_spec) |
+| `command.direct.operator` | whether a word is && or ||; a word test, no law above it (operator_spec) |
 | `command.is_help` | reads one command word; a parser, not a judgment (is_help_spec) |
 | `command.named` | matches a command name against a prefix; a parser, not a judgment (named_spec) |
 | `decision.facts` | collects the facts a decision write is checked on; the decision-state table (#213) |

@@ -227,6 +227,41 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/command/direct.rs"
+function = "operator"
+lean = "writfold_core.command.direct.operator"
+theorems = [
+  "Writfold.Core.Direct.operator_spec",
+  "Writfold.Core.Direct.semicolon_pipe_are_text",
+]
+total = "Writfold.Core.Direct.operator_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "operator-accepts-one-byte",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/command/direct.rs"
+function = "direct"
+lean = "writfold_core.command.direct.direct"
+theorems = [
+  "Writfold.Core.Direct.direct_loop_spec",
+  "Writfold.Core.Direct.direct_spec",
+  "Writfold.Core.Direct.direct_program_iff",
+  "Writfold.Core.Direct.operator_is_witness",
+  "Writfold.Core.Direct.sh_c_program",
+  "Writfold.Core.Conform.direct_implements",
+]
+total = "Writfold.Core.Direct.direct_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "operator-first-only",
+  "shell-word-ignored",
+]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/decision.rs"
 function = "flags"
 lean = "writfold_core.decision.flags"

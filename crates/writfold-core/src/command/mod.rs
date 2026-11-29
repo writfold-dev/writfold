@@ -32,6 +32,7 @@
 //! is a parser and is tested.
 #[cfg(test)]
 mod corpus;
+pub mod direct;
 mod invoke;
 mod read;
 #[cfg(test)]

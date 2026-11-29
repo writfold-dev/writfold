@@ -342,6 +342,12 @@ theorem = "Writfold.Core.Conform.guard_decide_all_implements"
 laws = ["Calculus.Decision.join_comm", "Calculus.Decision.join_assoc", "Calculus.Decision.join_eq_pass"]
 
 [[link]]
+function = "command.direct.direct"
+implements = "Calculus.Tri.all"
+theorem = "Writfold.Core.Conform.direct_implements"
+laws = ["Calculus.Tri.all_eq_yes", "Calculus.Tri.all_eq_no"]
+
+[[link]]
 function = "guard.gates_fact"
 implements = "Calculus.Tri.all"
 theorem = "Writfold.Core.Conform.gates_fact_implements"
@@ -584,6 +590,10 @@ laws = ["Calculus.admit_pass_iff", "Calculus.unknown_never_passes"]
 [[out]]
 function = "bytes.same"
 why = "byte equality, the plumbing under every key and path comparison (same_spec)"
+
+[[out]]
+function = "command.direct.operator"
+why = "whether a word is && or ||; a word test, no law above it (operator_spec)"
 
 [[out]]
 function = "command.is_help"
