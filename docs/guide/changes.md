@@ -6,6 +6,11 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.34
+
+- **`saw:` requirements and the session ledger** ([#186](https://github.com/writfold-dev/writfold/issues/186), first slice): a guard rule may require `saw:shell:<words>` or `saw:skill:<name>`, met from what the harness reported earlier in the session, since the last cut, by the same actor. Only when a rule that applies requires `saw:` does `kb hook post-tool-use` append a line to `<KB Git directory>/writfold/sessions/<session>.jsonl`; `kb hook pre-compact` and a `compact` or `clear` session start append a cut line to a ledger that exists. The plugin's `PostToolUse` hook now matches every tool (one process start per call; with no `saw:` rule it writes nothing). New verb `kb guard record`. An older binary refuses a rule with `saw:` as an unknown requirement.
+- **Guard laws** ([#229](https://github.com/writfold-dev/writfold/issues/229)): `repos` on a guard rule is judged through the proved `guard::applies`; every answer is as before (`repos_agree_with_covers`).
+
 ## v0.6.0-dev.33
 
 - **Run `writfold kb lint` before upgrading** ([#228](https://github.com/writfold-dev/writfold/issues/228)). A gate definition with `&&`, `||` or a leading shell word (`!`, `if`, `{` …) in `argv` is now invalid (`error[value.shell]`), and an invalid definition makes `gates.met` not met in its repository, also for a run whose plan does not name that gate. **fix:** such a gate could record `pass` for a command that never ran: `["true", "&&", "cargo", "test"]` ran `true` with three arguments. Write it as `argv = ["sh", "-c", "…"]`; the fixed definition has a new digest, so its earlier receipts read `stale`.

@@ -1,0 +1,320 @@
+//! The session ledger (#186, RFC 2026-11-27-session-ledger): what the
+//! harness reported a session did, so a rule can require `saw:<kind>:…`.
+//!
+//! `<KB Git directory>/writfold/sessions/<session>.jsonl`, schema
+//! `writfold-session-event/1`, local and never committed, mode 0600. One
+//! line per event, each one `write` with `O_APPEND`, so two hooks never
+//! interleave and the order of the file is the order of events (the `at`
+//! stamp is never used for order). A `cut` line is written when the
+//! context is cut (compaction or clear); an event before the last cut is
+//! no longer in the model's context. No tool output, file contents or
+//! prompt text is written: the kind, the tool, the subject (a command cut
+//! to 200 characters, a path or a name), the actor and who reported it.
+//!
+//! Nothing is written unless a rule that applies here uses `saw:`
+//! ([`wanted`]). Reading is line by line: a line that does not parse (a
+//! torn last line after a crash, say) makes the ledger `Partial`, as does
+//! a file past 16 MiB, read to the cap. The decision is the proved
+//! [`writfold_core::guard::require::saw_fact`]; `spec/SessionLedger.tla`
+//! models the appends, the cut and the crash. This module is file IO and
+//! matching, tested.
+use super::event::{Kind, SiteEvent};
+use super::rules::{self, Require};
+use crate::workspace::Workspace;
+use serde_json::{Value, json};
+use std::io::{Read as _, Write as _};
+use std::os::unix::fs::OpenOptionsExt;
+use std::path::{Path, PathBuf};
+
+pub const SCHEMA: &str = "writfold-session-event/1";
+/// The directory of ledgers, under `<KB Git directory>/writfold/`.
+pub const DIR: &str = "sessions";
+/// The most of a ledger that is read.
+pub const CAP: u64 = 16 * 1024 * 1024;
+/// The longest subject kept, in characters.
+const SUBJECT: usize = 200;
+
+/// A session's ledger, when the KB is under Git and the session ID is
+/// one (it names a file).
+pub fn path(ws: &Workspace, session: &str) -> Option<PathBuf> {
+    let id = crate::seat::session_id(Some(session))?;
+    ws.repo.as_ref().map(|r| {
+        r.git_dir
+            .join("writfold")
+            .join(DIR)
+            .join(format!("{id}.jsonl"))
+    })
+}
+
+/// Whether a rule that applies at `cwd` requires `saw:` (only rule files
+/// are read; with no rule directory nothing is).
+pub fn wanted(ws: &Workspace, cwd: &Path) -> bool {
+    let (found, _) = rules::all(&ws.root, cwd);
+    found
+        .iter()
+        .any(|r| r.require.iter().any(|q| matches!(q, Require::Saw(..))))
+}
+
+/// One event's line, as `via` reported it.
+pub fn line(event: &SiteEvent, at: i64, via: &str) -> Value {
+    let subject: Option<String> = event
+        .subject
+        .as_deref()
+        .map(|s| s.chars().take(SUBJECT).collect());
+    json!({"schema": SCHEMA, "at": crate::time::stamp(at), "session": event.session,
+        "actor": event.actor, "actor_type": event.actor_type, "event": "post-tool",
+        "kind": event.kind.name(), "tool": event.tool, "subject": subject, "via": via})
+}
+
+/// A cut line: the context was cut (`compact`, `clear`).
+pub fn cut(session: &str, at: i64, why: &str, via: &str) -> Value {
+    json!({"schema": SCHEMA, "at": crate::time::stamp(at), "session": session,
+        "event": "cut", "why": why, "via": via})
+}
+
+/// Append one line with one `write`.
+pub fn append(path: &Path, line: &Value) -> Result<(), String> {
+    let fail =
+        |e: std::io::Error| format!("cannot write the session ledger {}: {e}", path.display());
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(fail)?;
+    }
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .mode(0o600)
+        .open(path)
+        .map_err(fail)?;
+    file.write_all(format!("{line}\n").as_bytes()).map_err(fail)
+}
+
+/// Record one event when a rule at `cwd` uses `saw:`: `Ok(false)` when
+/// none does (nothing is written), `Err` when the line could not be.
+pub fn record(
+    ws: &Workspace,
+    event: &SiteEvent,
+    cwd: &Path,
+    now: i64,
+    via: &str,
+) -> Result<bool, String> {
+    if !wanted(ws, cwd) {
+        return Ok(false);
+    }
+    let session = event.session.as_deref().unwrap_or("");
+    let Some(path) = path(ws, session) else {
+        return Err(format!(
+            "cannot record the event: {} is not a session ID, or the KB is not under Git",
+            if session.is_empty() {
+                "the event names no session; it"
+            } else {
+                session
+            }
+        ));
+    };
+    append(&path, &line(event, now, via)).map(|()| true)
+}
+
+/// Cut a session's ledger, when it has one: an event before the cut is no
+/// longer in the model's context.
+pub fn cut_session(
+    ws: &Workspace,
+    session: &str,
+    now: i64,
+    why: &str,
+    via: &str,
+) -> Result<bool, String> {
+    match path(ws, session) {
+        Some(p) if p.is_file() => append(&p, &cut(session, now, why, via)).map(|()| true),
+        _ => Ok(false),
+    }
+}
+
+/// How much of a ledger could be read.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum State {
+    Whole,
+    /// Some line did not parse, or the file passed [`CAP`]; why.
+    Partial(String),
+    Unreadable(String),
+}
+
+/// One line that parsed.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Line {
+    pub cut: bool,
+    pub actor: String,
+    pub kind: Option<Kind>,
+    pub subject: String,
+}
+
+/// A ledger as read.
+#[derive(Clone, Debug)]
+pub struct Read {
+    pub state: State,
+    pub lines: Vec<Line>,
+}
+
+fn parse(text: &str) -> Option<Line> {
+    let v: Value = serde_json::from_str(text).ok()?;
+    if v["schema"] != SCHEMA {
+        return None;
+    }
+    let s = |key: &str| v[key].as_str().unwrap_or("").to_owned();
+    match v["event"].as_str()? {
+        "cut" => Some(Line {
+            cut: true,
+            actor: String::new(),
+            kind: None,
+            subject: String::new(),
+        }),
+        "post-tool" => Some(Line {
+            cut: false,
+            actor: s("actor"),
+            kind: Some(Kind::parse(v["kind"].as_str()?)?),
+            subject: s("subject"),
+        }),
+        _ => None,
+    }
+}
+
+/// Read a ledger. An absent file is a whole, empty ledger: nothing was
+/// reported in this session.
+pub fn read(path: &Path) -> Read {
+    let empty = |state| Read {
+        state,
+        lines: Vec::new(),
+    };
+    let file = match std::fs::File::open(path) {
+        Ok(file) => file,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return empty(State::Whole),
+        Err(e) => return empty(State::Unreadable(e.to_string())),
+    };
+    let mut bytes = Vec::new();
+    if let Err(e) = file.take(CAP + 1).read_to_end(&mut bytes) {
+        return empty(State::Unreadable(e.to_string()));
+    }
+    let mut state = State::Whole;
+    if bytes.len() as u64 > CAP {
+        bytes.truncate(CAP as usize);
+        state = State::Partial("it is larger than 16 MiB".into());
+    }
+    let text = String::from_utf8_lossy(&bytes);
+    let mut lines = Vec::new();
+    let mut parts: Vec<&str> = text.split('\n').collect();
+    // The text after the last newline is a line still being written, or
+    // one a crash tore: never a line that parsed.
+    let tail = parts.pop().unwrap_or("");
+    if !tail.is_empty() && state == State::Whole {
+        state = State::Partial("its last line is incomplete".into());
+    }
+    for part in parts.iter().filter(|p| !p.trim().is_empty()) {
+        match parse(part) {
+            Some(line) => lines.push(line),
+            None if state == State::Whole => {
+                state = State::Partial("a line does not parse".into());
+            }
+            None => {}
+        }
+    }
+    Read { state, lines }
+}
+
+/// Whether a subject is what a `saw:` pattern names: a shell command
+/// whose simple commands one of them names as a `commands` rule would, or
+/// a name equal to the pattern.
+pub fn names(kind: Kind, pattern: &str, subject: &str) -> bool {
+    match kind {
+        Kind::Shell => {
+            let words: Vec<String> = pattern.split_whitespace().map(str::to_owned).collect();
+            crate::shell::invocations(subject, "/", None)
+                .iter()
+                .any(|inv| crate::shell::matches(&words, &inv.words))
+        }
+        _ => subject == pattern,
+    }
+}
+
+/// Whether the lines since the last cut hold an event by `actor` of
+/// `kind` that `pattern` names.
+pub fn witness(lines: &[Line], kind: Kind, pattern: &str, actor: &str) -> bool {
+    let start = lines.iter().rposition(|l| l.cut).map_or(0, |i| i + 1);
+    lines[start..].iter().any(|l| {
+        !l.cut && l.actor == actor && l.kind == Some(kind) && names(kind, pattern, &l.subject)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ev(actor: &str, kind: Kind, subject: &str) -> Line {
+        Line {
+            cut: false,
+            actor: actor.into(),
+            kind: Some(kind),
+            subject: subject.into(),
+        }
+    }
+
+    #[test]
+    fn a_witness_is_after_the_last_cut_and_by_the_actor() {
+        let cut = Line {
+            cut: true,
+            actor: String::new(),
+            kind: None,
+            subject: String::new(),
+        };
+        let find = ev("main", Kind::Shell, "cd x && writfold kb find thing");
+        assert!(witness(
+            std::slice::from_ref(&find),
+            Kind::Shell,
+            "writfold kb find",
+            "main"
+        ));
+        assert!(!witness(
+            std::slice::from_ref(&find),
+            Kind::Shell,
+            "writfold kb find",
+            "w1"
+        ));
+        assert!(!witness(
+            &[find.clone(), cut.clone()],
+            Kind::Shell,
+            "writfold kb find",
+            "main"
+        ));
+        assert!(witness(
+            &[cut, find],
+            Kind::Shell,
+            "writfold kb find",
+            "main"
+        ));
+        let skill = ev("main", Kind::Skill, "diagrams");
+        assert!(witness(
+            std::slice::from_ref(&skill),
+            Kind::Skill,
+            "diagrams",
+            "main"
+        ));
+        assert!(!witness(&[skill], Kind::Skill, "diagram", "main"));
+    }
+
+    #[test]
+    fn a_torn_or_foreign_line_makes_the_ledger_partial() -> Result<(), String> {
+        let dir = std::env::temp_dir().join(format!("writfold-ledger-{}", std::process::id()));
+        let path = dir.join("s.jsonl");
+        assert_eq!(read(&path).state, State::Whole);
+        append(&path, &cut("s", 0, "compact", "hook"))?;
+        assert_eq!(read(&path).state, State::Whole);
+        let mut f = std::fs::OpenOptions::new()
+            .append(true)
+            .open(&path)
+            .map_err(|e| e.to_string())?;
+        f.write_all(b"{\"schema\":").map_err(|e| e.to_string())?;
+        let torn = read(&path);
+        std::fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
+        assert!(matches!(torn.state, State::Partial(_)));
+        assert_eq!(torn.lines.len(), 1);
+        Ok(())
+    }
+}

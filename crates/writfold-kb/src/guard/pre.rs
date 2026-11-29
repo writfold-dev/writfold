@@ -120,7 +120,7 @@ pub fn judge(
         .iter()
         .map(|g| (g.place.clone(), g.rules.clone()))
         .collect();
-    let evaluated = require::evaluate_at(ws, now, &pairs);
+    let evaluated = require::evaluate_at(ws, now, &pairs, &require::Who::of(input));
     let session = input
         .get("session_id")
         .and_then(Value::as_str)

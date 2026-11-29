@@ -140,6 +140,7 @@ impl Binding {
             out.actor = actor;
         }
         out.actor_type = self.actor_type.as_deref().and_then(text);
+        out.reports = Some(self.reports.clone());
         out
     }
 }

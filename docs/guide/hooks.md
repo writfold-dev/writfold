@@ -14,7 +14,7 @@
 | `Stop` | `session_id`, `last_assistant_message`, `stop_hook_active`, `cwd` | the draft's last message; the draft's `nudged` flag after a nudge | nothing, or JSON `additionalContext` from a `stop` [guard rule](#guard-rules), once per session or once per turn | 10 s |
 | `SessionEnd` | `session_id`, `reason` | marks an existing draft as ended; never creates one | nothing | Claude Code's 1.5 s |
 | `PreToolUse` (matcher `^(Bash\|Edit\|Write\|MultiEdit\|NotebookEdit\|mcp__.*)$`) | `tool_name`, `tool_input`, `cwd`, `session_id` | nothing | a deny or ask decision, or nothing | 10 s |
-| `PostToolUse` (matcher `^(Bash\|mcp__.*)$`; since v0.6.0-dev.11) | `tool_name`, `tool_input`, `cwd`, `session_id` | nothing (opens the index only when a delivery guard is configured and the call matches a route or command) | with the delivery guard, after a call that carried a postable candidate's bytes, `additionalContext`: `writfold: if <command> posted it, record the post: writfold kb deliver posted <id> --ref URL --by WHO`; otherwise nothing | 10 s |
+| `PostToolUse` (since v0.6.0-dev.11; matcher every tool from v0.6.0-dev.34, was `^(Bash\|mcp__.*)$`) | `tool_name`, `tool_input`, `cwd`, `session_id`, `agent_id` | reads the rule directories; when a rule there requires [`saw:`](#what-the-harness-reported-saw), appends one line to the session's ledger; opens the index only when a delivery guard is configured and the call matches a route or command | with the delivery guard, after a call that carried a postable candidate's bytes, `additionalContext`: `writfold: if <command> posted it, record the post: writfold kb deliver posted <id> --ref URL --by WHO`; otherwise nothing | 10 s |
 
 The session-start context begins like this (real output, shortened):
 
@@ -192,7 +192,7 @@ description = "commit only when the run's gates are met"
 | `tools` | exact tool names, such as `Edit` or `mcp__slack__post_message` |
 | `paths` | optional globs over the file a tool call edits, with `!` exclusions (built in v0.5.0-dev.3, [below](#paths)); only with `tools`, refused with `commands` |
 | `repos` | optional repository names ([how a repository is named](#how-repos-names-a-repository)), with `*` and `!` exclusions; default every repository. The repository is the one the matched command acts on ([below](#how-a-command-is-read)). A rule with `repos` is skipped outside a repository |
-| `require` | one or more of the fixed requirements below; anything else is refused |
+| `require` | one or more of the fixed requirements below, or `saw:` requirements ([below](#what-the-harness-reported-saw)); anything else is refused |
 | `action` | `deny` or `ask` for a `pre-tool-use` rule (with `ask` Claude Code asks the user); `block` for a `stop` rule that ends the turn ([below](#a-stop-rule-that-blocks)) |
 | `limit` | a blocking `stop` rule only: how many times a turn it may block, 1 (the default) to 8 |
 | `description` | shown first in the reason |
@@ -216,6 +216,9 @@ What a session with no run, and a run with no plan, get from each requirement:
 | `gate:<id>` | unknown (a refusal) | judged |
 | `step.met` | unmet | met |
 | `step.settled` | unmet | met |
+
+| `saw:shell:<words>` | the session's ledger holds, since the context was last cut and by this actor, a shell command those words name as a `commands` rule would (built in v0.6.0-dev.34, [#186](https://github.com/writfold-dev/writfold/issues/186); [below](#what-the-harness-reported-saw)) |
+| `saw:skill:<name>` | the ledger holds a load of that skill through the harness's skill tool, since the last cut and by this actor (v0.6.0-dev.34) |
 
 So "no plan" never means "no obligation" by itself: `step.met` is a statement about a plan step, and a run without a plan meets it, so a Stop rule built on it alone stays quiet when there is nothing to finish. When a missing plan, or a missing run, should not pass, put `run.current` or `gates.met` beside it in `require`.
 
@@ -384,7 +387,7 @@ error[value.unknown]: unknown requirement "gates.mett"
   |            ^^^^^^^^^^^^ not a requirement
   |
   = help: did you mean "gates.met"?
-  = note: a rule may require run.current, gates.met, step.met, step.settled or gate:<id>
+  = note: a rule may require run.current, gates.met, step.met, step.settled, gate:<id>, saw:shell:<words> or saw:skill:<name>
 ```
 
 The full reading is `writfold kb lint` ([errors](errors.md)).
@@ -487,6 +490,14 @@ Nothing changes for an existing Claude Code setup: the hook's output is byte
 for byte what it was. Without a harness that calls it, `guard check` guards
 nothing; see the [limits](assurance.md#limits).
 
+`writfold kb guard record` (v0.6.0-dev.34) takes the same event flags, or
+`--from-event` with `--harness`, and appends the call to the session's
+ledger after it ran, so a [`saw:`](#what-the-harness-reported-saw)
+requirement can see it; `--event cut --session ID` records that the context
+was cut. It writes nothing unless a rule that applies there requires `saw:`,
+and judges nothing: exit 0 recorded or nothing to record, 1 on a usage
+error or a line it could not write.
+
 ### Paths
 
 `paths` narrows a `tools` rule to the files it edits:
@@ -550,6 +561,34 @@ A pattern with `/` is refused, so two clones with the same last segment (`acme/a
 **When a call passes.** No rule directory, an unparsable rule file (skipped, with a `writfold kb hook:` line on stderr; `writfold kb check` lists it as `check guards [attention]`), a call no rule matches, and a timeout all let the call through. A **matched** rule whose requirement cannot be evaluated (the KB, the index or Git cannot be read) is not a pass: it takes the rule's action, with "cannot read the KB" as the reason, as the delivery guard does. The way out of a wedge is the rule's own `ask`, or deleting the file.
 
 **Cost.** With no rule directory, nothing is opened: the hook reads one configuration file and two directory names and exits. Once any rule applies here, each call still reads the rule files, and a rule with `paths` walks up from the edited file looking for `.git`; only a matched call opens the index and judges the gates. The widened matcher means one hook process per `Edit`, `Write`, `MultiEdit` or `NotebookEdit` call. Measured on 13 November 2026 on a one-asset KB, the release binary, process start included, answered an `Edit` event in about 1.4 ms with no rule directory and about 1.5 ms with a rule directory whose rule did not match (300 calls each). A matched `git commit` with no current run, which opens the index, took about 9 ms; one that judges gates costs, on top of that, what `gate status` costs. Re-measured on 13 November 2026 for `paths` (release binary, 300 calls each): about 1.4 ms with no rule directory, 1.3 ms with a `commands` rule that did not match, and 1.4 ms for an `Edit` of a `.md` file that `paths = ["**", "!**/*.md"]` leaves out; an `.rs` edit that rule matches, with no current run, took about 10.5 ms. All are far inside the 10 s timeout. Re-measured on 15 November 2026 for the command reader (release binaries of v0.5.0-dev.9 and of this release, process start included, on a scratch copy of the fixture KB): an unmatched Bash event took 1.42 and 1.44 ms with no rule directory, and 1.43 to 1.48 and 1.45 to 1.52 ms with a rule directory (300 calls each, two rounds); a matched `git commit` judging one gate took about 13 ms with either (50 calls), and `cd DIR && git -C DIR commit` about 13 ms. A matched call costs that once per distinct directory, at most four. The guard log adds one append to a matched call that it records: re-measured on 16 November 2026 with this release, a matched `git commit` that an enforcing rule denies (and logs) took about 13.3 ms and the same call under `mode = "audit"` about 12.7 ms (50 calls each), against 13.6 to 14.0 ms in the earlier rounds, so the append is within the noise; an unmatched call writes nothing.
+
+### What the harness reported: `saw:`
+
+Built in v0.6.0-dev.34 ([#186](https://github.com/writfold-dev/writfold/issues/186), [RFC](../rfcs/2026-11-27-session-ledger.md)). A rule can require that something happened earlier in the session: "ask the KB before a broad search", "load the diagram skill before writing a diagram".
+
+```toml
+# .writfold/guards/lookup-before-search.toml
+schema = "writfold-guard-rule/1"
+id = "lookup-before-search"
+event = "pre-tool-use"
+commands = ["rg", "grep -r"]
+require = ["saw:shell:writfold kb find"]
+action = "deny"
+description = "ask the KB before a broad search"
+```
+
+```text
+writfold guard rule lookup-before-search (a guard, not enforcement): ask the KB before a broad search; owes: the harness has not reported a shell command `writfold kb find` by main since the context was last cut; next: run `writfold kb find` (rule: .writfold/guards/lookup-before-search.toml)
+```
+
+What it reads is the session's **ledger**, `<KB Git directory>/writfold/sessions/<session>.jsonl` (`writfold-session-event/1`): local, never committed, mode 0600, one line per call that ran, each written with one `O_APPEND` write. `kb hook post-tool-use` writes it for Claude Code (the plugin's `PostToolUse` hook now matches every tool); another harness calls [`writfold kb guard record`](#any-harness-guard-check) after each call. A line holds the kind, the tool, the subject (a command cut to 200 characters, a path or a name), the actor and who reported it; never tool output, file contents or prompt text. **Nothing is written unless a rule that applies here requires `saw:`**; without one the hook does what it did before.
+
+- **Since the last cut.** A cut line is written at compaction (`PreCompact`, and session start with source `compact` or `clear`; `guard record --event cut` for another harness). An event before it no longer counts: it is not in the model's context. Order is the order of lines, never the `at` stamp.
+- **By this actor.** A subagent's call (Claude Code's `agent_id`) is met only by that subagent's own events, since a worker has its own context; the main conversation is `main`.
+- **Unknown, never a quiet no.** A ledger with a line that does not parse (a torn last line after a crash) or past 16 MiB is partial: a match still meets the requirement, but no match is `unknown`, so the rule takes its action and says `cannot tell whether the harness reported …: the session ledger is partial`. A kind the harness's [binding](#any-harness-guard-check) does not list in `reports` is `unknown` with `it does not report skill events`. No session ID is `unknown`. The decision is the proved `saw_fact` over `account::search` (a witness is enough; "it did not happen" needs the whole ledger), and [`spec/SessionLedger.tla`](../../spec/SessionLedger.tla) models the appends, the cut and a crash ([assurance](assurance.md#model-checked)).
+- **What it does not give.** A read the harness reported is all it is: not that the model read or understood anything. Claude Code fires the skill tool's hook only when the model calls the tool; a skill loaded another way is not in the ledger, and `saw:skill:` then refuses: load it through the tool. The file is in the clone and `guard record` can be run by anyone with a shell: `via` says who wrote each line, and a rule on `commands = ["writfold kb guard record"]` with `action = "ask"` is the companion, as for `gate waive`. `plan advance`, `gate status` and `handoff check` never read the ledger: what must outlive the session is an observation or a gate.
+
+Planned (the second slice of #186): `saw:file.read:<glob>` bound to the file's present bytes, `saw:spawn:`, `saw:tool:`, the rule keys `saw_since` and `saw_by`, and `agents` on a rule.
 
 ### The Stop nudge
 

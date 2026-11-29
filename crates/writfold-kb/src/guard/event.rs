@@ -83,6 +83,8 @@ pub struct SiteEvent {
     pub actor_type: Option<String>,
     /// `check`, `binding:<id>`.
     pub via: String,
+    /// The kinds the reporting harness shows a hook; `None`: every kind.
+    pub reports: Option<Vec<Kind>>,
 }
 
 impl SiteEvent {
@@ -98,6 +100,7 @@ impl SiteEvent {
             actor: "main".to_owned(),
             actor_type: None,
             via: via.to_owned(),
+            reports: None,
         }
     }
 
@@ -116,6 +119,16 @@ impl SiteEvent {
         }
         if let Some(cwd) = &self.cwd {
             out.insert("cwd".into(), Value::from(cwd.as_str()));
+        }
+        if self.actor != "main" {
+            out.insert("agent_id".into(), Value::from(self.actor.as_str()));
+        }
+        if let Some(t) = &self.actor_type {
+            out.insert("agent_type".into(), Value::from(t.as_str()));
+        }
+        if let Some(kinds) = &self.reports {
+            let names: Vec<&str> = kinds.iter().map(|k| k.name()).collect();
+            out.insert(super::require::REPORTS.into(), names.into());
         }
         out.insert(KIND.into(), self.kind.name().into());
         out.insert(VIA.into(), Value::from(self.via.as_str()));

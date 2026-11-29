@@ -134,6 +134,16 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
                 )]
                 let _ = crate::delta::session_mark(&ws, session, now);
             }
+            if let (Some(why @ ("compact" | "clear")), Some(session)) =
+                (source, input.get("session_id").and_then(Value::as_str))
+            {
+                #[expect(
+                    clippy::let_underscore_must_use,
+                    reason = "best effort; must not block start"
+                )]
+                let _ =
+                    crate::guard::ledger::cut_session(&ws, session, now, why, "hook:claude-code");
+            }
             start::session_start(&ws, &cwd, now, source)
         }
         "pre-tool-use" => Ok(site::pre_tool_use(
@@ -143,7 +153,28 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
             now,
             posture,
         )),
-        "post-tool-use" => crate::guard::delivery::post_tool_use(&ws, &input, &cwd, now),
+        "post-tool-use" => {
+            let event = crate::guard::binding::Binding::claude_code().read(&input, "hook");
+            let noted = crate::guard::ledger::record(&ws, &event, &cwd, now, "hook:claude-code");
+            crate::guard::delivery::post_tool_use(&ws, &input, &cwd, now).map(|mut out| {
+                if let Err(why) = noted {
+                    out.stderr.push_str(&format!("writfold kb hook: {why}\n"));
+                }
+                out
+            })
+        }
+        "pre-compact" => {
+            let session = input.get("session_id").and_then(Value::as_str);
+            let via = "hook:claude-code";
+            let cut =
+                session.map(|s| crate::guard::ledger::cut_session(&ws, s, now, "compact", via));
+            record(event, &ws, &input, &cwd, now).map(|mut out| {
+                if let Some(Err(why)) = cut {
+                    out.stderr.push_str(&format!("writfold kb hook: {why}\n"));
+                }
+                out
+            })
+        }
         "stop" => record(event, &ws, &input, &cwd, now)
             .and_then(|_| crate::guard::stop(&ws, &input, &cwd, now)),
         _ => record(event, &ws, &input, &cwd, now),

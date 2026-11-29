@@ -39,7 +39,7 @@ pub fn requirements(c: &mut Check<'_>) -> Option<Vec<Require>> {
                 if let Some(help) = did_you_mean(&found, '"') {
                     d.help(help);
                 }
-                d.note("a rule may require run.current, gates.met, step.met, step.settled or gate:<id>".into());
+                d.note("a rule may require run.current, gates.met, step.met, step.settled, gate:<id>, saw:shell:<words> or saw:skill:<name>".into());
                 ok = false;
             }
         }

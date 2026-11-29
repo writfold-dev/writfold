@@ -27,6 +27,7 @@ pub(crate) fn judge_needs(
         subject: Ok(subject),
         gates: None,
         step: None,
+        saw: None,
     };
     facts.gates = Some(judge(session, &facts));
     ids.iter()

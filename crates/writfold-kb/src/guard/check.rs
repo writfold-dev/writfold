@@ -36,6 +36,8 @@ pub struct Args {
     pub stop: bool,
     /// `--stop-active`: this Stop follows a block in the same turn.
     pub stop_active: bool,
+    /// `--event cut` (`guard record` only): the context was cut.
+    pub cut: bool,
     /// `--message`: the agent's last message, kept in the session's draft
     /// as the hook keeps it.
     pub message: Option<String>,
@@ -84,7 +86,7 @@ pub fn posture_of(written: Option<&str>) -> Result<Posture, Checked> {
 }
 
 /// The event the flags describe.
-fn from_flags(args: &Args) -> Result<SiteEvent, String> {
+pub(super) fn from_flags(args: &Args) -> Result<SiteEvent, String> {
     let written = args
         .kind
         .as_deref()
@@ -117,7 +119,11 @@ fn from_flags(args: &Args) -> Result<SiteEvent, String> {
 }
 
 /// The event a harness reported, read through its binding.
-fn from_harness(args: &Args, text: &str, kb: Option<&Workspace>) -> Result<SiteEvent, String> {
+pub(super) fn from_harness(
+    args: &Args,
+    text: &str,
+    kb: Option<&Workspace>,
+) -> Result<SiteEvent, String> {
     let Ok(Value::Object(raw)) = serde_json::from_str::<Value>(text) else {
         return Err("the event is not a JSON object".into());
     };
@@ -254,6 +260,9 @@ pub fn run(args: &Args, env: &HookEnv) -> Checked {
         Ok(posture) => posture,
         Err(refused) => return refused,
     };
+    if args.cut {
+        return usage_under(posture, "--event cut is for writfold kb guard record");
+    }
     if args.stop {
         return stop(args, env, posture);
     }

@@ -6,6 +6,7 @@ use std::io::Read;
 use std::path::PathBuf;
 
 use writfold_kb::guard::check::{Args, Checked, Posture, run, usage, usage_under};
+use writfold_kb::guard::record;
 use writfold_kb::hook::HookEnv;
 
 /// The most a harness event may hold.
@@ -26,6 +27,18 @@ a posture other than open).
 blocking rule ends the turn (--stop-active: this stop follows a block).
 A harness's own event is read through its binding: claude-code (built in)
 or .writfold/harness/<id>.toml.
+";
+
+pub const RECORD_HELP: &str =
+    "usage: writfold kb guard record (the event flags of guard check) --session ID
+       writfold kb guard record --from-event FILE|- [--harness ID]
+       writfold kb guard record --event cut --session ID
+  common: [--kb DIR] [--cwd DIR] [--actor ID] [--actor-type T]
+Record one call another harness ran in the session's ledger, as kb hook
+post-tool-use records Claude Code's, so a guard rule's saw: requirement can
+see it. Writes nothing unless a rule that applies here requires saw:.
+--event cut records that the context was cut (compaction or clear).
+Judges nothing. Exit 0 recorded or nothing to record, 1 usage or failure.
 ";
 
 fn slot<'a>(args: &'a mut Args, flag: &str) -> Option<&'a mut Option<String>> {
@@ -60,7 +73,12 @@ fn parse(words: &[String]) -> Result<Args, String> {
             match rest.next().map(String::as_str) {
                 Some("stop") => args.stop = true,
                 Some("pre-tool") => {}
-                other => return Err(format!("--event takes stop or pre-tool, not {other:?}")),
+                Some("cut") => args.cut = true,
+                other => {
+                    return Err(format!(
+                        "--event takes stop, pre-tool or cut, not {other:?}"
+                    ));
+                }
             }
             continue;
         }
@@ -105,11 +123,11 @@ fn outcome(c: Checked) -> Outcome {
     }
 }
 
-/// `writfold kb guard check <words>` in `cwd`.
-pub fn main(words: &[String], cwd: PathBuf) -> Outcome {
+/// `writfold kb guard check|record <words>` in `cwd`.
+pub fn main(words: &[String], cwd: PathBuf, recording: bool) -> Outcome {
     if words.iter().any(|w| w == "--help" || w == "-h") {
         return Outcome {
-            stdout: HELP.into(),
+            stdout: if recording { RECORD_HELP } else { HELP }.into(),
             stderr: String::new(),
             code: 0,
         };
@@ -155,5 +173,8 @@ pub fn main(words: &[String], cwd: PathBuf) -> Outcome {
         now: None,
         home: std::env::var_os("HOME").map(PathBuf::from),
     };
-    outcome(run(&args, &env))
+    match recording {
+        true => outcome(record::run(&args, &env)),
+        false => outcome(run(&args, &env)),
+    }
 }

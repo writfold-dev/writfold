@@ -94,15 +94,7 @@ fn guard_rows(root: &Path, cwd: &Path) -> Vec<Row> {
                 true => String::new(),
                 false => format!(" paths={}", r.paths.join(",")),
             };
-            let require: Vec<String> = (r.require.iter())
-                .map(|q| match q {
-                    Require::RunCurrent => "run.current".into(),
-                    Require::GatesMet => "gates.met".into(),
-                    Require::StepSettled => "step.settled".into(),
-                    Require::Gate(g) => format!("gate:{g}"),
-                    Require::StepMet => "step.met".into(),
-                })
-                .collect();
+            let require: Vec<String> = (r.require.iter()).map(Require::name).collect();
             Row {
                 kind: "guard",
                 id: r.id.clone(),

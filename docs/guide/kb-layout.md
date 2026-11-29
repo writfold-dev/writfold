@@ -309,6 +309,8 @@ marks/<name>.json       `kb delta` baselines: HEAD and the dirty files' blob IDs
                         takes one per session); removed after 30 days
 guard-log.jsonl         what this machine's guard hook decided for audit rules, refusals and
                         passes on a waiver (guard-log.1.jsonl after 4 MiB); mode 0600
+sessions/<id>.jsonl     what the harness reported each session did, one line per call, when a guard
+                        rule requires saw: (#186; local, mode 0600, never committed)
 proposals/<id>.json     pending proposals: record calls not yet made
 gates/                  command output tails and artifacts
 staging/, kb-write.lock the write protocol's working files

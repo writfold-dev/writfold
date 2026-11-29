@@ -58,9 +58,9 @@ pub fn main_styled(args: &[String], cwd: std::path::PathBuf, styles: &Styles) ->
     }
     if let [first, second, rest @ ..] = args
         && first == "guard"
-        && second == "check"
+        && (second == "check" || second == "record")
     {
-        return check::main(rest, cwd);
+        return check::main(rest, cwd, second == "record");
     }
     let styles = coloured(args, styles);
     if let Some(outcome) = overview(args) {

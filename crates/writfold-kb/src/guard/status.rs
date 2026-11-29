@@ -1,6 +1,6 @@
 //! Read-only rule judgments for the current run, as if every rule matched.
 use super::require::{self, Owed};
-use super::rules::{self, Event, Require, Rule};
+use super::rules::{self, Event, Rule};
 use crate::Request;
 use crate::emit::{Answer, Frame, More, Output, Row};
 use crate::error::Result;
@@ -216,16 +216,7 @@ fn description(rule: &Rule) -> String {
     text.push_str(" requires");
     for require in &rule.require {
         text.push(' ');
-        match require {
-            Require::RunCurrent => text.push_str("run.current"),
-            Require::GatesMet => text.push_str("gates.met"),
-            Require::StepMet => text.push_str("step.met"),
-            Require::StepSettled => text.push_str("step.settled"),
-            Require::Gate(id) => {
-                text.push_str("gate:");
-                text.push_str(id);
-            }
-        }
+        text.push_str(&require.name());
     }
     text
 }

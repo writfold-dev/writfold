@@ -19,7 +19,9 @@ use writfold_core::guard::require::{Looked, gate_fact, run_current, settled_fact
 
 mod gates;
 pub(crate) mod needs;
-use writfold_core::scope::in_scope;
+mod saw;
+mod scope;
+pub use saw::{REPORTS, Who};
 
 /// One requirement's fact, and (when it is not met) what is owed and the
 /// command that would meet it.
@@ -88,6 +90,8 @@ struct Facts {
     gates: Option<Result<Judged, String>>,
     /// `step.met` and `step.settled` (#79), judged together.
     step: Option<(Owed, Owed)>,
+    /// The session's ledger (#186); `None` until a rule asks.
+    saw: Option<saw::Seen>,
 }
 
 /// Where a group of matched rules is judged: a directory, or a command
@@ -109,7 +113,7 @@ pub struct Context {
 /// Evaluate every rule's requirements at `cwd`.
 pub fn evaluate(ws: &Workspace, cwd: &Path, now: i64, rules: &[&Rule]) -> Evaluated {
     let groups = [(Place::At(cwd.to_path_buf()), rules.to_vec())];
-    evaluate_at(ws, now, &groups)
+    evaluate_at(ws, now, &groups, &Who::seat(ws))
         .into_iter()
         .next()
         .map(|(evaluated, _)| evaluated)
@@ -121,6 +125,7 @@ pub fn evaluate_at(
     ws: &Workspace,
     now: i64,
     groups: &[(Place, Vec<&Rule>)],
+    who: &Who,
 ) -> Vec<(Evaluated, Context)> {
     let unknown = |why: String| -> Vec<(Evaluated, Context)> {
         let all = |rules: &[&Rule]| -> Evaluated {
@@ -152,7 +157,7 @@ pub fn evaluate_at(
     groups
         .iter()
         .map(|(place, rules)| {
-            let facts = gather(&session, place, rules);
+            let facts = gather(&session, place, rules, who);
             let context = Context {
                 run: facts.run.as_ref().ok().map(|rec| rec.id.clone()),
                 repo: facts
@@ -172,24 +177,15 @@ fn judged(facts: &Facts, rules: &[&Rule]) -> Evaluated {
     rules
         .iter()
         .map(|rule| {
-            let name = match (&facts.subject, rule.repos.is_empty()) {
-                (_, true) => None,
-                (Ok(Some(s)), false) => Some(s.name.as_str()),
-                (Ok(None), false) => return None,
-                (Err(_), false) => None,
-            };
-            if let Some(name) = name {
-                let patterns: Vec<&str> = rule.repos.iter().map(String::as_str).collect();
-                if !in_scope(&patterns, name) {
-                    return None;
-                }
+            if !scope::takes(&rule.repos, &facts.subject) {
+                return None;
             }
             Some(rule.require.iter().map(|q| fact(facts, q)).collect())
         })
         .collect()
 }
 
-fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule]) -> Facts {
+fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> Facts {
     let current = match place {
         Place::At(cwd) => runs::current_at(session, cwd),
         Place::Unknown(_) => runs::current_of(session),
@@ -227,7 +223,11 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule]) -> Facts {
         subject,
         gates: None,
         step: None,
+        saw: None,
     };
+    if wants(|q| matches!(q, Require::Saw(..))) {
+        facts.saw = Some(saw::Seen::read(session.ws, who));
+    }
     if wants(|q| matches!(q, Require::GatesMet | Require::Gate(_))) {
         facts.gates = Some(match place {
             Place::At(_) => judge(session, &facts),
@@ -393,6 +393,7 @@ fn step(session: &Session<'_>, facts: &Facts, cwd: &Path) -> (Owed, Owed) {
 
 fn fact(facts: &Facts, require: &Require) -> Owed {
     match require {
+        Require::Saw(kind, pattern) => saw::fact(facts.saw.as_ref(), *kind, pattern),
         Require::RunCurrent => {
             let text = match &facts.run {
                 Err(why) => why.clone(),

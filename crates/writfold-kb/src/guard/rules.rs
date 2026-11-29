@@ -4,6 +4,7 @@
 //! root applies to every project; one in a repository applies only under
 //! that repository (it is found by walking up from the working directory,
 //! never by spawning Git). Finding rules only reads files.
+use super::event::Kind;
 use crate::defs::{Problem, read_text};
 use crate::shell;
 use std::path::{Path, PathBuf};
@@ -13,14 +14,20 @@ use writfold_core::guard::{Action, Mode, Repeat};
 pub const SCHEMA: &str = "writfold-guard-rule/1";
 /// Where rules live, under the KB root or a repository.
 pub const DIR: &str = ".writfold/guards";
-/// The requirement names a rule may use; `gate:<id>` names one gate.
-pub const REQUIREMENTS: [&str; 5] = [
+/// The requirement names a rule may use; `gate:<id>` names one gate, and
+/// `saw:<kind>:<pattern>` an event the harness reported this session.
+pub const REQUIREMENTS: [&str; 7] = [
     "run.current",
     "gates.met",
     "gate:<id>",
     "step.met",
     "step.settled",
+    "saw:shell:<words>",
+    "saw:skill:<name>",
 ];
+
+/// The event kinds a `saw:` requirement may name in this release.
+pub const SAW_KINDS: [Kind; 2] = [Kind::Shell, Kind::Skill];
 
 /// When a rule is evaluated.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -42,21 +49,46 @@ pub enum Require {
     StepMet,
     /// `step.met`, or the current step is a spent loop (#79).
     StepSettled,
+    /// The session's ledger holds, since the last cut and by this actor,
+    /// an event of this kind that the pattern names (#186).
+    Saw(Kind, String),
 }
 
 impl Require {
+    /// The requirement as a rule writes it.
+    pub fn name(&self) -> String {
+        match self {
+            Require::RunCurrent => "run.current".into(),
+            Require::GatesMet => "gates.met".into(),
+            Require::StepMet => "step.met".into(),
+            Require::StepSettled => "step.settled".into(),
+            Require::Gate(id) => format!("gate:{id}"),
+            Require::Saw(kind, pattern) => format!("saw:{}:{pattern}", kind.name()),
+        }
+    }
+
     pub fn parse(text: &str) -> Option<Self> {
         match text {
             "run.current" => Some(Require::RunCurrent),
             "gates.met" => Some(Require::GatesMet),
             "step.met" => Some(Require::StepMet),
             "step.settled" => Some(Require::StepSettled),
+            _ if text.starts_with("saw:") => saw(text),
             _ => text
                 .strip_prefix("gate:")
                 .filter(|id| crate::write::is_slug(id))
                 .map(|id| Require::Gate(id.to_owned())),
         }
     }
+}
+
+/// `saw:<kind>:<pattern>`, with a kind of [`SAW_KINDS`] and a pattern
+/// that names something.
+fn saw(text: &str) -> Option<Require> {
+    let (kind, pattern) = text.strip_prefix("saw:")?.split_once(':')?;
+    let kind = Kind::parse(kind).filter(|k| SAW_KINDS.contains(k))?;
+    let pattern = pattern.trim();
+    (!pattern.is_empty()).then(|| Require::Saw(kind, pattern.to_owned()))
 }
 
 /// One parsed rule.

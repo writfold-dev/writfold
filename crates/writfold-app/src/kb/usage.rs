@@ -68,6 +68,7 @@ verbs:
   guard status                    would guard rules pass, deny, ask or nudge for the current run?
                                    a read-only judgment, not enforcement; no command is run
   guard check KIND SUBJECT | EVENT  the guard site's decision for one event (its own help: guard check -h)
+  guard record KIND SUBJECT | EVENT  record a call for saw: requirements (its own help: guard record -h)
                                    as the hook makes it, for any harness; exit 0 allow, 2 ask, 3 deny
   guard log [--rule ID] [--since AGE]
                                    what this machine's hook decided per rule, from the local log;
