@@ -560,6 +560,58 @@ mutants = [
 [[claim]]
 crate = "writfold-core"
 file = "crates/writfold-core/src/find.rs"
+function = "context_order"
+lean = "writfold_core.find.context_order"
+theorems = [
+  "Writfold.Core.Context.loop0_spec",
+  "Writfold.Core.Context.loop1_spec",
+  "Writfold.Core.Context.context_order_spec",
+  "Writfold.Core.Context.context_same_tier",
+  "Writfold.Core.Context.context_stable",
+  "Writfold.Core.Context.context_none_identity",
+  "Writfold.Core.Context.text_tiers_untouched",
+]
+total = "Writfold.Core.Context.context_order_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "context-order-first-skips-last",
+  "context-order-rest-inverted",
+  "context-order-text-reordered",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/find.rs"
+function = "strong"
+lean = "writfold_core.find.strong"
+theorems = [
+  "Writfold.Core.Context.strong_spec",
+]
+total = "Writfold.Core.Context.strong_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "strong-many-normalized",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/find.rs"
+function = "neighbours"
+lean = "writfold_core.find.neighbours"
+theorems = [
+  "Writfold.Core.Context.neighbours_spec",
+  "Writfold.Core.Context.neighbours_bounded",
+]
+total = "Writfold.Core.Context.neighbours_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "neighbours-unbounded",
+  "neighbours-weak-lines",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/find.rs"
 function = "full"
 lean = "writfold_core.find.full"
 theorems = [

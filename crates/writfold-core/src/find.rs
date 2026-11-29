@@ -5,7 +5,10 @@
 //! The prefix decision ([`query_ok`], [`starts`], [`next_from`],
 //! [`prefixed`]), the row admission ([`admit`]) and when the rows are
 //! [`full`] are translated and proved (`proofs/Writfold/Find.lean`,
-//! `Walk.lean`); [`norm`] and [`tokens`] are text plumbing, tested.
+//! `Walk.lean`), as are the context order ([`context_order`]) and the
+//! neighbour lines of a strong hit ([`strong`], [`neighbours`])
+//! (`proofs/Writfold/Context.lean`); [`norm`] and [`tokens`] are text
+//! plumbing, tested.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -170,9 +173,93 @@ pub fn exact_stops(id_shaped: bool, exact_hits: usize) -> bool {
     id_shaped && exact_hits == 1
 }
 
+/// The order in which one tier's hits are offered to [`show`] under
+/// `find --context`: in a name tier (`exact`, `normalized`, `prefix`), the
+/// hits whose record is in the context's project first, each side in its
+/// own order (a stable partition); in any other tier, unchanged. Always a
+/// permutation of the tier's positions, so no hit is added or dropped and
+/// a record still shows under the first tier that found it.
+pub fn context_order(name_tier: bool, in_context: &[bool]) -> Vec<usize> {
+    let mut order = Vec::new();
+    // Outside a name tier every position is kept by the first pass.
+    let all = !name_tier;
+    let first = true;
+    let mut i = 0;
+    while i < in_context.len() {
+        if all || in_context[i] == first {
+            order.push(i);
+        }
+        i += 1;
+    }
+    if name_tier {
+        let rest = false;
+        let mut j = 0;
+        while j < in_context.len() {
+            if all || in_context[j] == rest {
+                order.push(j);
+            }
+            j += 1;
+        }
+    }
+    order
+}
+
+/// Whether a shown hit is strong enough to carry neighbour lines: it came
+/// from the `exact` tier, or it is the only `normalized` hit.
+pub fn strong(exact: bool, normalized: bool, normalized_hits: usize) -> bool {
+    exact || (normalized && normalized_hits == 1)
+}
+
+/// How many of a record's `edges` are shown as neighbour lines, and how
+/// many are left to a `+N more` line.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Lines {
+    pub shown: usize,
+    pub more: usize,
+}
+
+/// The neighbour lines of a hit with `edges` edges: none unless it is
+/// [`strong`]; else at most `k`, the rest counted. Lines, never rows: the
+/// rows [`show`] gives do not depend on them.
+pub fn neighbours(strong: bool, edges: usize, k: usize) -> Lines {
+    if !strong {
+        Lines { shown: 0, more: 0 }
+    } else if edges <= k {
+        Lines {
+            shown: edges,
+            more: 0,
+        }
+    } else {
+        Lines {
+            shown: k,
+            more: edges - k,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{norm, prefix_match, tokens};
+    use super::{Lines, context_order, neighbours, norm, prefix_match, strong, tokens};
+
+    #[test]
+    fn context_order_partitions_name_tiers_only() {
+        let flags = [false, true, false, true];
+        assert_eq!(context_order(true, &flags), [1, 3, 0, 2]);
+        assert_eq!(context_order(false, &flags), [0, 1, 2, 3]);
+        assert_eq!(context_order(true, &[false, false]), [0, 1]);
+        assert!(context_order(true, &[]).is_empty());
+    }
+
+    #[test]
+    fn neighbours_only_for_strong_hits() {
+        assert!(strong(true, false, 0));
+        assert!(strong(false, true, 1));
+        assert!(!strong(false, true, 2));
+        assert!(!strong(false, false, 1));
+        assert_eq!(neighbours(false, 9, 5), Lines { shown: 0, more: 0 });
+        assert_eq!(neighbours(true, 3, 5), Lines { shown: 3, more: 0 });
+        assert_eq!(neighbours(true, 9, 5), Lines { shown: 5, more: 4 });
+    }
 
     #[test]
     fn norm_folds_case_and_punctuation() {

@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=114 declared_out=159 remainder=0 of 273`
+`LAW_COVERAGE judged=114 declared_out=162 remainder=0 of 276`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1131,13 +1131,16 @@ settle_monotone (r f r' f' : Bool) {v w : W} (hr : r = true → r' = true) (hf :
 | `diag.blocks` | whether diagnostics block under a deny setting; a severity rule, no law above it (blocks_iff) |
 | `find.admit` | find's result limit: whether one more hit is shown (admit_iff) |
 | `find.among` | membership of a rank in a list; plumbing for find (among_spec) |
+| `find.context_order` | the order find offers one tier's hits in under --context; a presentation order, no law above it (context_order_spec) |
 | `find.exact_stops` | whether an exact id lookup stops the search (exact_stops_spec) |
 | `find.full` | whether find's result limit is reached (full_spec) |
+| `find.neighbours` | how many neighbour lines a strong find hit carries; display, never rows (neighbours_spec) |
 | `find.next_from` | the next word match in find's index (next_from_spec) |
 | `find.prefixed` | prefix matching of a query against a name (prefixed_spec) |
 | `find.query_ok` | whether a query is well formed (query_ok_spec) |
 | `find.show` | which hits find shows, in order (show_spec) |
 | `find.starts` | whether a word starts with a prefix (starts_spec) |
+| `find.strong` | whether a find hit is strong enough for neighbour lines; display, never rows (strong_spec) |
 | `gate.about` | byte equality of a record's definition and content with the present ones (about_spec); an input of the deciding record's counts predicate |
 | `gate.attests` | whether one statement is a bound attestation (attests_spec); inside gate.statements |
 | `gate.bound` | a conjunction of three facts (bound_spec); an input of the counts predicate |

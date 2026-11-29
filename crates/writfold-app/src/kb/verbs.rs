@@ -105,6 +105,13 @@ pub fn verb(
 
 /// `find TEXT` and `match TEXT`; `find --kind K` with no text lists records.
 fn find(name: &str, common: &Common, positional: &[String]) -> Result<Verb, String> {
+    let context = match common.values.get("context") {
+        None => None,
+        Some(value) => match value.strip_prefix("project=") {
+            Some(p) if !p.trim().is_empty() => Some(p.trim().to_owned()),
+            _ => return Err("--context takes project=NAME".into()),
+        },
+    };
     if common.switches.iter().any(|s| s == "each") {
         if common.limit.is_some() {
             return Err(
@@ -121,6 +128,7 @@ fn find(name: &str, common: &Common, positional: &[String]) -> Result<Verb, Stri
                 kinds: common.kinds.clone(),
                 project: common.project.clone(),
                 limit: None,
+                context: context.clone(),
             },
             signatures: common.signatures,
         });
@@ -135,6 +143,7 @@ fn find(name: &str, common: &Common, positional: &[String]) -> Result<Verb, Stri
             kinds: common.kinds.clone(),
             project: common.project.clone(),
             limit: common.limit,
+            context,
         },
         signatures: common.signatures || name == "match",
     })
@@ -146,6 +155,7 @@ fn eval(common: &Common, positional: &[String], cwd: &Path) -> Result<Verb, Stri
         || !common.kinds.is_empty()
         || common.project.is_some()
         || common.limit.is_some()
+        || common.values.contains_key("context")
     {
         return Err("find --eval takes only a query file".into());
     }

@@ -74,7 +74,7 @@ pub const SWITCHES: [&str; 13] = [
 pub fn allowed(verb: &str) -> &'static [&'static str] {
     match verb {
         "runs" => &["open", "plan", "idle"],
-        "find" => &["eval", "each"],
+        "find" => &["eval", "each", "context"],
         "resume" => &["here", "packet"],
         "guard" => &["rule", "since"],
         "delta" => &["mark", "since-mark", "since"],

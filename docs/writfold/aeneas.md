@@ -75,6 +75,11 @@ never fails, result as stated):
 - The tauten claims round (19 November 2026, below): `holds_from` and
   `answered_from` never fail from any start index, and mutants for the
   loops no mutant broke, so `cargo tauten proofs` can claim them.
+- The context round (29 November 2026; built in v0.6.0-dev.32, #25): the
+  order `find --context` offers a name tier's hits in is a stable
+  partition and a permutation, nothing moves outside the name tiers, and
+  a hit's neighbour lines are bounded and only on a strong hit
+  (`Context.lean`).
 
 The gate (`docker compose -f compose.proofs.yaml run --build --rm proofs`,
 or the `docker run` form below) regenerates the translation and refuses

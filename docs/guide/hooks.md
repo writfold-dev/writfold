@@ -41,7 +41,14 @@ Each part is printed only when it has something to say, in this order:
    ```text
    Named here (exact matches for the branch, the run's task and the repository; `writfold kb find NAME` for more):
    ticket HBR-101 [in-progress] Slow ledger flush at month end @ktlo/2026/hbr-101-slow-ledger-flush.md:5 (named by branch feature/hbr-101-month-end)
+     linked: concerns harbor-api @ktlo/2026/hbr-101-slow-ledger-flush.md:4
+     linked: concerns harbor-db @ktlo/2026/hbr-101-slow-ledger-flush.md:4
+     linked: promoted-to project:harbor @ktlo/2026/hbr-101-slow-ledger-flush.md:10
+     linked: +2 more (writfold kb context HBR-101)
+   Project here: harbor (`writfold kb find --context project=harbor TEXT` lists its names first)
    ```
+
+   From v0.6.0-dev.32 ([#25](https://github.com/writfold-dev/writfold/issues/25)): when the working directory names a project (as `brief` infers it), the part ends with a `Project here:` line naming the `find --context` flag that orders the session's later lookups, and it is shown even when no name is a record. A name that resolves to several records lists that project's first (the proved `find::context_order`), and each row carries at most three `linked:` lines, its edges out then in, with `+N more` (`find::neighbours`). The part is still the first cut under the 9,000-character limit.
 
 3. **Stale citations.** One line counting the citations that were not fresh when `writfold kb stale` last ran, worst first: ``Citations: 1 gone, 2 changed, 2 moved, 1 expired as of the last `writfold kb stale`; run it to re-check``. It reads the verdict cache in the local index and, from v0.6.0-dev.13, the KB's committed [check receipts](checkers.md#sharing-verdicts-check-receipts) the way `stale --cached` does, so a `gone` checked on another machine is counted before any local check; the line adds `(N read from committed check receipts)` when some were ([#35](https://github.com/writfold-dev/writfold/issues/35)). No other repository is read and nothing is spawned, so a source that moved since then is not counted until `stale` runs again. Nothing is printed when the cache is empty or every cached verdict is fresh. When a kind is declared `checked` and its checker is not on `PATH`, a second line names it (``Checkers not on PATH: writfold-check-acme-src (kind src); …``); finding it is a `PATH` lookup, and no checker is ever run by a hook ([checkers](checkers.md), built in v0.5.0-dev.2).
 4. **Current run** (`resume`), when this session, its work tree or the clone has a current run ([below](#the-current-run-per-session-and-per-work-tree)).

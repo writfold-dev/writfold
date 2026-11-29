@@ -10,13 +10,15 @@ verbs:
                                    everything around one record
   why <id|text>                    why did we decide X (accepted decisions first)
   status <id|project>              the state of one record and what tracks it
-  find <text> [--kind K[,K]] [--project P] [--signatures] [--limit N]
+  find <text> [--kind K[,K]] [--project P] [--signatures] [--limit N] [--context project=P]
                                    search in tiers: exact ID or alias, normalized name, name
                                    prefix, section heading, BM25 text, substring, one typo
                                    (JSON matched_on names the tier; nothing found may suggest up
                                    to three near names, exit 2); with --kind and no text,
-                                   every record of those kinds by ID
-  find --each Q… [--kind K] [--project P]
+                                   every record of those kinds by ID; --context project=P
+                                   offers P's name hits first and adds linked: lines to a
+                                   strong hit (never adds or drops a row)
+  find --each Q… [--kind K] [--project P] [--context project=P]
                                    several queries in one call: a query row, then its first five rows
   find --eval [FILE]               run each query of FILE (.writfold/queries.jsonl) as find does:
                                    hit@1, hit@5 or miss per query (exit 0 only if all hit@5)

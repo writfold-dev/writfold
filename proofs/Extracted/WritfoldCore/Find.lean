@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::find::query_ok]:
-    Source: 'crates/writfold-core/src/find.rs', lines 61:0-63:1
+    Source: 'crates/writfold-core/src/find.rs', lines 64:0-66:1
     Visibility: public -/
 def find.query_ok (query : Slice (alloc.vec.Vec Std.U32)) : Result Bool := do
   let i := Slice.len query
@@ -37,7 +37,7 @@ def find.query_ok (query : Slice (alloc.vec.Vec Std.U32)) : Result Bool := do
     else ok false
 
 /-- [writfold_core::find::starts]: loop body 0:
-    Source: 'crates/writfold-core/src/find.rs', lines 71:4-78:1
+    Source: 'crates/writfold-core/src/find.rs', lines 74:4-81:1
     Visibility: public -/
 @[rust_loop_body]
 def find.starts_loop.body
@@ -56,7 +56,7 @@ def find.starts_loop.body
   else ok (done true)
 
 /-- [writfold_core::find::starts]: loop 0:
-    Source: 'crates/writfold-core/src/find.rs', lines 71:4-78:1
+    Source: 'crates/writfold-core/src/find.rs', lines 74:4-81:1
     Visibility: public -/
 @[rust_loop]
 def find.starts_loop
@@ -68,7 +68,7 @@ def find.starts_loop
     i
 
 /-- [writfold_core::find::starts]:
-    Source: 'crates/writfold-core/src/find.rs', lines 66:0-78:1
+    Source: 'crates/writfold-core/src/find.rs', lines 69:0-81:1
     Visibility: public -/
 def find.starts
   (word : Slice Std.U32) (start : Slice Std.U32) : Result Bool := do
@@ -79,7 +79,7 @@ def find.starts
   else find.starts_loop word start 0#usize
 
 /-- [writfold_core::find::next_from]: loop body 0:
-    Source: 'crates/writfold-core/src/find.rs', lines 83:4-90:1
+    Source: 'crates/writfold-core/src/find.rs', lines 86:4-93:1
     Visibility: public -/
 @[rust_loop_body]
 def find.next_from_loop.body
@@ -100,7 +100,7 @@ def find.next_from_loop.body
   else ok (done none)
 
 /-- [writfold_core::find::next_from]: loop 0:
-    Source: 'crates/writfold-core/src/find.rs', lines 83:4-90:1
+    Source: 'crates/writfold-core/src/find.rs', lines 86:4-93:1
     Visibility: public -/
 @[rust_loop]
 def find.next_from_loop
@@ -113,7 +113,7 @@ def find.next_from_loop
     j
 
 /-- [writfold_core::find::next_from]:
-    Source: 'crates/writfold-core/src/find.rs', lines 81:0-90:1
+    Source: 'crates/writfold-core/src/find.rs', lines 84:0-93:1
     Visibility: public -/
 @[reducible]
 def find.next_from
@@ -124,7 +124,7 @@ def find.next_from
   find.next_from_loop «name» q «at»
 
 /-- [writfold_core::find::prefixed]: loop body 0:
-    Source: 'crates/writfold-core/src/find.rs', lines 100:4-108:1
+    Source: 'crates/writfold-core/src/find.rs', lines 103:4-111:1
     Visibility: public -/
 @[rust_loop_body]
 def find.prefixed_loop.body
@@ -152,7 +152,7 @@ def find.prefixed_loop.body
     ok (done (some i3))
 
 /-- [writfold_core::find::prefixed]: loop 0:
-    Source: 'crates/writfold-core/src/find.rs', lines 100:4-108:1
+    Source: 'crates/writfold-core/src/find.rs', lines 103:4-111:1
     Visibility: public -/
 @[rust_loop]
 def find.prefixed_loop
@@ -166,7 +166,7 @@ def find.prefixed_loop
     («at», k)
 
 /-- [writfold_core::find::prefixed]:
-    Source: 'crates/writfold-core/src/find.rs', lines 94:0-108:1
+    Source: 'crates/writfold-core/src/find.rs', lines 97:0-111:1
     Visibility: public -/
 def find.prefixed
   (query : Slice (alloc.vec.Vec Std.U32))
@@ -179,7 +179,7 @@ def find.prefixed
   else ok none
 
 /-- [writfold_core::find::admit]:
-    Source: 'crates/writfold-core/src/find.rs', lines 114:0-116:1
+    Source: 'crates/writfold-core/src/find.rs', lines 117:0-119:1
     Visibility: public -/
 def find.admit
   (shown : Std.Usize) (limit : Std.Usize) (seen : Bool) (passes : Bool) :
@@ -192,20 +192,20 @@ def find.admit
   else ok false
 
 /-- [writfold_core::find::full]:
-    Source: 'crates/writfold-core/src/find.rs', lines 121:0-123:1
+    Source: 'crates/writfold-core/src/find.rs', lines 124:0-126:1
     Visibility: public -/
 def find.full (shown : Std.Usize) (limit : Std.Usize) : Result Bool := do
   ok (shown >= limit)
 
 /-- [writfold_core::find::Hit]
-    Source: 'crates/writfold-core/src/find.rs', lines 128:0-131:1
+    Source: 'crates/writfold-core/src/find.rs', lines 131:0-134:1
     Visibility: public -/
 structure find.Hit where
   record : Std.U32
   passes : Bool
 
 /-- [writfold_core::find::among]: loop body 0:
-    Source: 'crates/writfold-core/src/find.rs', lines 136:4-143:1
+    Source: 'crates/writfold-core/src/find.rs', lines 139:4-146:1
     Visibility: public -/
 @[rust_loop_body]
 def find.among_loop.body
@@ -223,7 +223,7 @@ def find.among_loop.body
   else ok (done false)
 
 /-- [writfold_core::find::among]: loop 0:
-    Source: 'crates/writfold-core/src/find.rs', lines 136:4-143:1
+    Source: 'crates/writfold-core/src/find.rs', lines 139:4-146:1
     Visibility: public -/
 @[rust_loop]
 def find.among_loop
@@ -235,14 +235,14 @@ def find.among_loop
     i
 
 /-- [writfold_core::find::among]:
-    Source: 'crates/writfold-core/src/find.rs', lines 134:0-143:1
+    Source: 'crates/writfold-core/src/find.rs', lines 137:0-146:1
     Visibility: public -/
 @[reducible]
 def find.among (records : Slice Std.U32) (record : Std.U32) : Result Bool := do
   find.among_loop records record 0#usize
 
 /-- [writfold_core::find::show]: loop body 0:
-    Source: 'crates/writfold-core/src/find.rs', lines 155:4-162:5
+    Source: 'crates/writfold-core/src/find.rs', lines 158:4-165:5
     Visibility: public -/
 @[rust_loop_body]
 def find.show_loop.body
@@ -272,7 +272,7 @@ def find.show_loop.body
   else ok (done shown)
 
 /-- [writfold_core::find::show]: loop 0:
-    Source: 'crates/writfold-core/src/find.rs', lines 155:4-162:5
+    Source: 'crates/writfold-core/src/find.rs', lines 158:4-165:5
     Visibility: public -/
 @[rust_loop]
 def find.show_loop
@@ -286,7 +286,7 @@ def find.show_loop
     (shown, records, i)
 
 /-- [writfold_core::find::show]:
-    Source: 'crates/writfold-core/src/find.rs', lines 151:0-164:1
+    Source: 'crates/writfold-core/src/find.rs', lines 154:0-167:1
     Visibility: public -/
 @[reducible]
 def find.show
@@ -297,12 +297,139 @@ def find.show
     Std.U32) 0#usize
 
 /-- [writfold_core::find::exact_stops]:
-    Source: 'crates/writfold-core/src/find.rs', lines 169:0-171:1
+    Source: 'crates/writfold-core/src/find.rs', lines 172:0-174:1
     Visibility: public -/
 def find.exact_stops
   (id_shaped : Bool) (exact_hits : Std.Usize) : Result Bool := do
   if id_shaped
   then ok (exact_hits = 1#usize)
   else ok false
+
+/-- [writfold_core::find::context_order]: loop body 0:
+    Source: 'crates/writfold-core/src/find.rs', lines 188:4-193:5
+    Visibility: public -/
+@[rust_loop_body]
+def find.context_order_loop0.body
+  (in_context : Slice Bool) (all : Bool) (order : alloc.vec.Vec Std.Usize)
+  (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.Usize) × Std.Usize) (alloc.vec.Vec
+    Std.Usize))
+  := do
+  let i1 := Slice.len in_context
+  if i < i1
+  then
+    let order1 ←
+      if all
+      then alloc.vec.Vec.push order i
+      else
+        do
+        let b ← Slice.index_usize in_context i
+        if b = true
+        then alloc.vec.Vec.push order i
+        else ok order
+    let i2 ← i + 1#usize
+    ok (cont (order1, i2))
+  else ok (done order)
+
+/-- [writfold_core::find::context_order]: loop 0:
+    Source: 'crates/writfold-core/src/find.rs', lines 188:4-193:5
+    Visibility: public -/
+@[rust_loop]
+def find.context_order_loop0
+  (in_context : Slice Bool) (order : alloc.vec.Vec Std.Usize) (all : Bool)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  loop
+    (fun (order1, i1) => find.context_order_loop0.body in_context all order1
+      i1)
+    (order, i)
+
+/-- [writfold_core::find::context_order]: loop body 1:
+    Source: 'crates/writfold-core/src/find.rs', lines 197:8-202:9
+    Visibility: public -/
+@[rust_loop_body]
+def find.context_order_loop1.body
+  (in_context : Slice Bool) (all : Bool) (order : alloc.vec.Vec Std.Usize)
+  (j : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.Usize) × Std.Usize) (alloc.vec.Vec
+    Std.Usize))
+  := do
+  let i := Slice.len in_context
+  if j < i
+  then
+    let order1 ←
+      if all
+      then alloc.vec.Vec.push order j
+      else
+        do
+        let b ← Slice.index_usize in_context j
+        if b = false
+        then alloc.vec.Vec.push order j
+        else ok order
+    let j1 ← j + 1#usize
+    ok (cont (order1, j1))
+  else ok (done order)
+
+/-- [writfold_core::find::context_order]: loop 1:
+    Source: 'crates/writfold-core/src/find.rs', lines 197:8-202:9
+    Visibility: public -/
+@[rust_loop]
+def find.context_order_loop1
+  (in_context : Slice Bool) (order : alloc.vec.Vec Std.Usize) (all : Bool)
+  (j : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  loop
+    (fun (order1, j1) => find.context_order_loop1.body in_context all order1
+      j1)
+    (order, j)
+
+/-- [writfold_core::find::context_order]:
+    Source: 'crates/writfold-core/src/find.rs', lines 182:0-205:1
+    Visibility: public -/
+def find.context_order
+  (name_tier : Bool) (in_context : Slice Bool) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let order ←
+    find.context_order_loop0 in_context (alloc.vec.Vec.new Std.Usize) (¬
+      name_tier) 0#usize
+  if name_tier
+  then find.context_order_loop1 in_context order (¬ name_tier) 0#usize
+  else ok order
+
+/-- [writfold_core::find::strong]:
+    Source: 'crates/writfold-core/src/find.rs', lines 209:0-211:1
+    Visibility: public -/
+def find.strong
+  (exact : Bool) (normalized : Bool) (normalized_hits : Std.Usize) :
+  Result Bool
+  := do
+  if exact
+  then ok true
+  else if normalized
+       then ok (normalized_hits = 1#usize)
+       else ok false
+
+/-- [writfold_core::find::Lines]
+    Source: 'crates/writfold-core/src/find.rs', lines 216:0-219:1
+    Visibility: public -/
+structure find.Lines where
+  shown : Std.Usize
+  more : Std.Usize
+
+/-- [writfold_core::find::neighbours]:
+    Source: 'crates/writfold-core/src/find.rs', lines 224:0-238:1
+    Visibility: public -/
+def find.neighbours
+  (strong : Bool) (edges : Std.Usize) (k : Std.Usize) : Result find.Lines := do
+  if strong
+  then
+    if edges <= k
+    then ok { shown := edges, more := 0#usize }
+    else let i ← edges - k
+         ok { shown := k, more := i }
+  else ok { shown := 0#usize, more := 0#usize }
 
 end writfold_core

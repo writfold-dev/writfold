@@ -12,7 +12,9 @@
 //! 8. `typo`: ID or title within one edit (two for long queries);
 //! 9. `text-any`: BM25 hits holding only some of the words.
 //!
-//! Each row's JSON carries `matched_on`, the tier. With no text and
+//! Each row's JSON carries `matched_on`, the tier. With `--context
+//! project=P` the name tiers offer P's hits first and strong hits carry
+//! neighbour lines ([`context`], #25). With no text and
 //! `--kind`, `find` lists every record of those kinds in ID order
 //! (`match: listed`), narrowed by `--project`; the budget pages it.
 use super::{BOUNDARY, names, node_row, record_row};
@@ -23,6 +25,8 @@ use crate::index::search::{self, contains};
 use crate::layout::{first_segment, project_name};
 use crate::session::Session;
 use std::collections::{BTreeMap, BTreeSet};
+
+mod context;
 
 /// At most this many rows per answer (the budget pages them).
 const LIMIT: usize = 50;
@@ -35,6 +39,9 @@ pub struct Filter {
     /// `--limit N`: at most N rows (at most [`LIMIT`]); a record's own ID
     /// then stops after the `exact` tier.
     pub limit: Option<usize>,
+    /// `--context project=P`: P's name hits first, neighbour lines on
+    /// strong hits; never a filter (#25).
+    pub context: Option<String>,
 }
 
 /// What a hit shows if [`writfold_core::find::show`] takes it: a node
@@ -58,6 +65,10 @@ struct Found<'s, 'a> {
     hits: Vec<writfold_core::find::Hit>,
     shows: Vec<Shows>,
     limit: usize,
+    /// Each record's project and path, read once.
+    places: BTreeMap<String, (Option<String>, String)>,
+    /// `because` of each hit moved by the context, by position.
+    because: BTreeMap<usize, String>,
 }
 
 impl<'s, 'a> Found<'s, 'a> {
@@ -71,6 +82,8 @@ impl<'s, 'a> Found<'s, 'a> {
             hits: Vec::new(),
             shows: Vec::new(),
             limit,
+            places: BTreeMap::new(),
+            because: BTreeMap::new(),
         }
     }
 
@@ -90,24 +103,36 @@ impl<'s, 'a> Found<'s, 'a> {
         if let Some(p) = self.passes.get(id) {
             return Ok(*p);
         }
-        let rec = query::record(&self.session.conn, id)?;
-        let (kind, project, path) = match &rec {
-            Some(rec) => (rec.kind.clone(), rec.project.clone(), rec.path.clone()),
-            None => {
-                let path = id.strip_prefix("doc:").unwrap_or_default().to_owned();
-                let project = first_segment(&path)
-                    .and_then(project_name)
-                    .map(str::to_owned);
-                ("doc".to_owned(), project, path)
-            }
+        let kind = match query::record(&self.session.conn, id)? {
+            Some(rec) => rec.kind,
+            None => "doc".to_owned(),
         };
         let kind_ok = self.filter.kinds.is_empty() || self.filter.kinds.contains(&kind);
-        let home = |wanted: &String| {
-            project.as_ref() == Some(wanted) || path.starts_with(&format!("{wanted}/"))
-        };
-        let passes = kind_ok && self.filter.project.as_ref().is_none_or(home);
+        let project = self.filter.project.clone();
+        let passes = kind_ok && project.is_none_or(|p| self.home(id, &p).unwrap_or(false));
         self.passes.insert(id.to_owned(), passes);
         Ok(passes)
+    }
+
+    /// Whether the node `id` belongs to `project`: its `project` field, or
+    /// a path under the project's directory.
+    fn home(&mut self, id: &str, project: &str) -> Result<bool> {
+        if !self.places.contains_key(id) {
+            let place = match query::record(&self.session.conn, id)? {
+                Some(rec) => (rec.project, rec.path),
+                None => {
+                    let path = id.strip_prefix("doc:").unwrap_or_default().to_owned();
+                    let project = first_segment(&path)
+                        .and_then(project_name)
+                        .map(str::to_owned);
+                    (project, path)
+                }
+            };
+            self.places.insert(id.to_owned(), place);
+        }
+        Ok(self.places.get(id).is_some_and(|(p, path)| {
+            p.as_deref() == Some(project) || path.starts_with(&format!("{project}/"))
+        }))
     }
 
     /// A hit on the node `id` from `tier`, with its `match:` line.
@@ -154,6 +179,7 @@ impl<'s, 'a> Found<'s, 'a> {
                     let mut row = node_row(self.session, &id)?;
                     row.more.push(more);
                     row.matched_on = Some(tier);
+                    self.explain(&mut row, at, tier)?;
                     row
                 }
             });
@@ -253,9 +279,10 @@ pub(super) fn find_within(
             (1, query::own_id(text.trim(), &rec.id))
         }
         Resolved::Many(candidates) => {
-            for rec in &candidates {
-                found.add(&rec.id, "exact", tier_only("exact"))?;
-            }
+            let hits = candidates
+                .iter()
+                .map(|rec| (rec.id.clone(), "exact", tier_only("exact")));
+            found.tier(hits.collect())?;
             (candidates.len(), false)
         }
         Resolved::None => (0, false),
@@ -344,14 +371,16 @@ fn name_tiers(
     text: &str,
     found: &mut Found<'_, '_>,
 ) -> Result<()> {
-    for named in names::normalized(forms, text) {
+    let normalized = names::normalized(forms, text).into_iter().map(|named| {
         let more = tier_only(&format!("normalized {}", named.form));
-        found.add(&named.id, "normalized", more)?;
-    }
-    for named in names::prefixed(forms, text) {
+        (named.id, "normalized", more)
+    });
+    found.tier(normalized.collect())?;
+    let prefixed = names::prefixed(forms, text).into_iter().map(|named| {
         let more = tier_only(&format!("prefix {}", named.form));
-        found.add(&named.id, "prefix", more)?;
-    }
+        (named.id, "prefix", more)
+    });
+    found.tier(prefixed.collect())?;
     if found.full() {
         return Ok(());
     }

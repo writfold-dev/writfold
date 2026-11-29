@@ -7,6 +7,12 @@
 //! a record adds nothing and no ranking is involved. Reads the HEAD file
 //! and the derived index (which `brief` has just refreshed); spawns
 //! nothing.
+//!
+//! When the working directory names a project (as `brief` infers it), the
+//! part says so with the `find --context project=P` that orders later
+//! lookups, an ambiguous name lists that project's records first
+//! ([`writfold_core::find::context_order`]), and each row carries at most
+//! [`NEIGHBOURS`] `linked:` lines ([`writfold_core::find::neighbours`]) (#25).
 use crate::index::query::{self, Rec, Resolved};
 use crate::parse::ticket;
 use crate::workspace::Workspace;
@@ -15,6 +21,8 @@ use std::path::Path;
 /// At most this many names are looked up, and this many rows shown.
 const MAX_NAMES: usize = 6;
 const MAX_ROWS: usize = 5;
+/// At most this many neighbour lines under each row.
+pub const NEIGHBOURS: usize = 3;
 
 /// The ticket-shaped words of `text`: `feature/hbr-101-flush` gives
 /// `HBR-101`; `HBR101` and `hbr 101` too.
@@ -98,7 +106,46 @@ fn row(rec: &Rec, from: &str) -> String {
     )
 }
 
-/// The part, or `None` when no name is a record (or there is no index).
+/// Whether `rec` belongs to `project`: its field, or a path under it.
+fn home(rec: &Rec, project: &str) -> bool {
+    rec.project.as_deref() == Some(project) || rec.path.starts_with(&format!("{project}/"))
+}
+
+/// A row's neighbour lines: edges out then in, in key order, `+N more`.
+fn linked(conn: &rusqlite::Connection, id: &str) -> String {
+    let total = query::edge_count(conn, id).unwrap_or(0);
+    let lines = writfold_core::find::neighbours(true, total, NEIGHBOURS);
+    let mut edges =
+        (query::edges_within(conn, id, true, lines.shown).map(|e| e.0)).unwrap_or_default();
+    let room = lines.shown.saturating_sub(edges.len());
+    edges.extend(
+        query::edges_within(conn, id, false, room)
+            .map(|e| e.0)
+            .unwrap_or_default(),
+    );
+    let mut out = String::new();
+    for e in edges {
+        let (arrow, other) = if e.src == id {
+            ("", &e.dst)
+        } else {
+            ("← ", &e.src)
+        };
+        out.push_str(&format!(
+            "  linked: {arrow}{} {other} @{}:{}\n",
+            e.rel, e.path, e.line
+        ));
+    }
+    if lines.more > 0 {
+        out.push_str(&format!(
+            "  linked: +{} more (writfold kb context {id})\n",
+            lines.more
+        ));
+    }
+    out
+}
+
+/// The part, or `None` when no name is a record and no project is named
+/// here (or there is no index).
 pub fn block(ws: &Workspace, cwd: &Path, run: Option<&str>) -> Option<String> {
     let file = crate::index::index_file(ws.repo.as_ref()?).ok()?;
     if !file.is_file() {
@@ -109,6 +156,9 @@ pub fn block(ws: &Workspace, cwd: &Path, run: Option<&str>) -> Option<String> {
     let task = run
         .and_then(|r| query::record(&conn, r).ok().flatten())
         .and_then(|rec| rec.title);
+    let project = crate::verbs::brief::infer_in(ws, &conn, ws.repo.is_some(), cwd)
+        .ok()
+        .flatten();
     let mut rows: Vec<String> = Vec::new();
     for (name, from) in names(ws, cwd, task.as_deref()) {
         let found = match query::resolve(&conn, &name).ok()? {
@@ -116,19 +166,28 @@ pub fn block(ws: &Workspace, cwd: &Path, run: Option<&str>) -> Option<String> {
             Resolved::Many(recs) => recs,
             Resolved::None => Vec::new(),
         };
-        for rec in found {
-            let line = row(&rec, &from);
-            if !rows.contains(&line) && rows.len() < MAX_ROWS {
-                rows.push(line);
+        let inside: Vec<bool> = (found.iter())
+            .map(|rec| project.as_deref().is_some_and(|p| home(rec, p)))
+            .collect();
+        let order = writfold_core::find::context_order(project.is_some(), &inside);
+        for rec in order.into_iter().filter_map(|at| found.get(at)) {
+            let line = row(rec, &from);
+            if !rows.iter().any(|r| r.starts_with(&line)) && rows.len() < MAX_ROWS {
+                rows.push(format!("{line}{}", linked(&conn, &rec.id)));
             }
         }
     }
-    (!rows.is_empty()).then(|| {
-        format!(
-            "\nNamed here (exact matches for the branch, the run's task and the repository; `writfold kb find NAME` for more):\n{}",
-            rows.concat()
-        )
-    })
+    let here = project.map(|p| {
+        format!("Project here: {p} (`writfold kb find --context project={p} TEXT` lists its names first)\n")
+    });
+    if rows.is_empty() {
+        return here.map(|h| format!("\n{h}"));
+    }
+    Some(format!(
+        "\nNamed here (exact matches for the branch, the run's task and the repository; `writfold kb find NAME` for more):\n{}{}",
+        rows.concat(),
+        here.unwrap_or_default()
+    ))
 }
 
 #[cfg(test)]

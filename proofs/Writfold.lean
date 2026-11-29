@@ -21,6 +21,7 @@ import Writfold.Recorded
 import Writfold.Walk
 import Writfold.Command
 import Writfold.Find
+import Writfold.Context
 import Writfold.Idle
 import Writfold.Order
 import Writfold.Subject

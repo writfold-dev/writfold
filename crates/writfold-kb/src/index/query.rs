@@ -251,6 +251,13 @@ pub fn edges_within(
     Ok((found, more))
 }
 
+/// How many edges leave or reach `id` (#25: the neighbour lines' `+N more`).
+pub fn edge_count(conn: &Connection, id: &str) -> Result<usize> {
+    let sql = "SELECT (SELECT COUNT(*) FROM edges WHERE src = ?1) + (SELECT COUNT(*) FROM edges WHERE dst = ?1)";
+    let n: i64 = conn.prepare_cached(sql)?.query_row([id], |r| r.get(0))?;
+    Ok(usize::try_from(n).unwrap_or(0))
+}
+
 /// Destinations mentioned by files inside one run's directory.
 pub fn run_destinations(conn: &Connection, id: &str) -> Result<Vec<String>> {
     let prefix = format!("doc:runs/{id}/");

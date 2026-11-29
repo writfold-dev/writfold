@@ -42,21 +42,31 @@ fn last_two(url: &str) -> Option<String> {
 /// the single project of the assets whose locator matches the enclosing
 /// repository's `origin`.
 pub fn infer(session: &Session<'_>, cwd: &Path) -> Result<Option<String>> {
-    if let Ok(inside) = cwd.strip_prefix(&session.ws.root)
+    infer_in(session.ws, &session.conn, session.git.is_some(), cwd)
+}
+
+/// [`infer`] over an open index: what session start also uses (#25).
+pub fn infer_in(
+    ws: &crate::workspace::Workspace,
+    conn: &rusqlite::Connection,
+    git: bool,
+    cwd: &Path,
+) -> Result<Option<String>> {
+    if let Ok(inside) = cwd.strip_prefix(&ws.root)
         && let Some(top) = inside
             .components()
             .next()
             .and_then(|c| c.as_os_str().to_str())
-        && query::record(&session.conn, &format!("project:{top}"))?.is_some()
+        && query::record(conn, &format!("project:{top}"))?.is_some()
     {
         return Ok(Some(top.to_owned()));
     }
-    let (Some(_), Some(dir)) = (&session.git, cwd.ancestors().find_map(repos::git_dir)) else {
+    let (true, Some(dir)) = (git, cwd.ancestors().find_map(repos::git_dir)) else {
         return Ok(None);
     };
     // The repository's declared URL when a remote is at one, else its first
     // remote's (#198).
-    let declared = crate::declared::read(&session.ws.root).unwrap_or_default();
+    let declared = crate::declared::read(&ws.root).unwrap_or_default();
     let url = match crate::declared::of_clone(&declared, &dir) {
         Some(d) => Some(d.url.clone()),
         None => crate::declared::remote_urls(&dir).into_iter().next(),
@@ -64,7 +74,7 @@ pub fn infer(session: &Session<'_>, cwd: &Path) -> Result<Option<String>> {
     let Some(origin) = url.and_then(|u| last_two(&u)) else {
         return Ok(None);
     };
-    let assets = query::records(&session.conn, "kind = 'asset' ORDER BY id", &[])?;
+    let assets = query::records(conn, "kind = 'asset' ORDER BY id", &[])?;
     let mut projects: Vec<String> = assets
         .iter()
         .filter(|a| {

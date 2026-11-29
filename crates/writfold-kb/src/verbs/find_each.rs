@@ -28,6 +28,12 @@ pub fn args(texts: &[String], filter: &Filter, signatures: bool) -> Vec<String> 
     args.push(format!("signatures={signatures}"));
     args.extend(filter.kinds.iter().map(|k| format!("kind={k}")));
     args.extend(filter.project.iter().map(|p| format!("project={p}")));
+    args.extend(
+        filter
+            .context
+            .iter()
+            .map(|p| format!("context=project:{p}")),
+    );
     args
 }
 

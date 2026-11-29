@@ -638,12 +638,20 @@ function = "find.among"
 why = "membership of a rank in a list; plumbing for find (among_spec)"
 
 [[out]]
+function = "find.context_order"
+why = "the order find offers one tier's hits in under --context; a presentation order, no law above it (context_order_spec)"
+
+[[out]]
 function = "find.exact_stops"
 why = "whether an exact id lookup stops the search (exact_stops_spec)"
 
 [[out]]
 function = "find.full"
 why = "whether find's result limit is reached (full_spec)"
+
+[[out]]
+function = "find.neighbours"
+why = "how many neighbour lines a strong find hit carries; display, never rows (neighbours_spec)"
 
 [[out]]
 function = "find.next_from"
@@ -660,6 +668,10 @@ why = "whether a query is well formed (query_ok_spec)"
 [[out]]
 function = "find.show"
 why = "which hits find shows, in order (show_spec)"
+
+[[out]]
+function = "find.strong"
+why = "whether a find hit is strong enough for neighbour lines; display, never rows (strong_spec)"
 
 [[out]]
 function = "find.starts"

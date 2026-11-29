@@ -55,6 +55,8 @@ The text form of `impact` is unchanged (`depth=N SRC REL DST (ORIGIN)` in `text`
 
 Readers should use `matched_on`, not split the `match` continuation's text (`typo d=1 api`).
 
+Under `find --context project=P` (from v0.6.0-dev.32), a row that the context moved forward in a name tier carries `because`, an array of short fixed strings (`["project:P"]`); the key is absent otherwise, so readers that do not know it see no change.
+
 `guard status` (from v0.6.0-dev.1) adds the flags `audit` and `waived`, the continuation labels `mode` and `waived`, and the count `audit` (present only when not zero). `guard log` answers rows of kind `guard-log` (status `audit`, `enforce` or `removed`) with continuations labelled `would-deny`, `would-ask`, `deny`, `ask`, `earlier` and `next`, the flags `audit`, `would-deny`, `would-ask` and `unmatched`, and the counts `rules`, `entries`, `would-deny`, `would-ask`, `deny`, `ask` and `unparsed`.
 
 `delta` (built in v0.6.0-dev.1) answers rows of kind `delta`, one per changed path: `id` the record ID or the path, `status` `added`, `modified` or `deleted`, `text` the path's kind, `path` the KB-relative path, `section` `records`, `run`, `config` or `other`; counts `changed`, `records`, `run`, `config` and `other`.

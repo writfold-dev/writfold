@@ -404,6 +404,12 @@ fn graph(session: &Session<'_>, verb: &Verb) -> Result<(Answer, &'static str, Ve
             args.extend(filter.kinds.iter().map(|k| format!("kind={k}")));
             args.extend(filter.project.iter().map(|p| format!("project={p}")));
             args.extend(filter.limit.map(|n| format!("limit={n}")));
+            args.extend(
+                filter
+                    .context
+                    .iter()
+                    .map(|p| format!("context=project:{p}")),
+            );
             (
                 verbs::find::find(session, text, filter, *signatures)?,
                 "find",

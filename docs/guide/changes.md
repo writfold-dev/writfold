@@ -6,6 +6,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.32
+
+- **`find --context project=P`** ([#25](https://github.com/writfold-dev/writfold/issues/25)): P's records first inside the `exact`, `normalized` and `prefix` tiers, a `because` JSON key on the rows it moved, and up to five `linked:` lines under a strong hit. Without the flag no answer changes.
+- **Session start's named part** ([#25](https://github.com/writfold-dev/writfold/issues/25)): ends with `Project here: P (…)` when the working directory names a project, and now appears for that line alone; its rows carry up to three `linked:` lines, and an ambiguous name lists the project's records first.
+- **Releases hold a latency budget** ([#222](https://github.com/writfold-dev/writfold/issues/222)): `scripts/release publish` refuses a binary whose `find` or warm session start is past its budget ([validation](validation.md)). No change to the binary's answers.
+
 ## v0.6.0-dev.31
 
 - **The claims register** ([#190](https://github.com/writfold-dev/writfold/issues/190)): [assurance](assurance.md#claims-register) lists each universal word with its referent, universe, remainder and theorem. `writfold-xtask` refuses the literals `origin`, `refs/remotes/origin`, `"Bash"` and `.claude` in product code outside the modules it names. A store whose clone has no remote at the declared URL is named in the mismatch note by its first remote's URL, no longer by `origin`'s.

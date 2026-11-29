@@ -14,6 +14,8 @@ commit d5db758bda80 2026-11-05 fixture KB
 # note: 4 citation(s) have no cached verdict; run `writfold kb stale harbor`
 # coverage=complete records=28/28 shown=7 omitted=0 kb=d5db758bda80 index=rebuilt cursor=none q=bee89fa3786e
 
+Project here: harbor (`writfold kb find --context project=harbor TEXT` lists its names first)
+
 Current run (`writfold kb resume`):
 run run-20261101T090000Z-a1b2c3 [open] Batch ledger writes rollout @runs/run-20261101T090000Z-a1b2c3/manifest.json:7 !current
   field: project=harbor @runs/run-20261101T090000Z-a1b2c3/manifest.json:4

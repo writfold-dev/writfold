@@ -37,6 +37,7 @@ fn why_lists_exactly_the_verbs_decisions() -> TestResult {
                 kinds: vec!["decision".into()],
                 project: Some("harbor".into()),
                 limit: None,
+                context: None,
             },
             signatures: false,
         },
