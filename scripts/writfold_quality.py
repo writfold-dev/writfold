@@ -340,6 +340,7 @@ class Producer:
         self.simple("law-coverage", [sys.executable, "proofs/law_coverage.py"])
         self.simple("laws-page", [sys.executable, "proofs/laws_page.py"])
         self.simple("law-coverage-tests", [sys.executable, "proofs/test_law_coverage.py"])
+        self.simple("kb-timing-self-test", [sys.executable, "scripts/kb_timing.py", "--self-test"])
         # The translation splitter keeps every declaration (#95).
         self.simple("split-translation", [sys.executable, "proofs/split.py", "--self-test"])
         self.flush()

@@ -8,7 +8,9 @@ steps are resumable (a step already done is reported and skipped).
   scripts/release claims [--full]        refuse a claim weakened without [[amend]] or a drifted mutant site,
                                          then `cargo tauten proofs --level ship` (--full: every mutant)
   scripts/release build COMMIT           musl binary + .sha256 from a detached worktree, smoke-tested
-  scripts/release publish COMMIT         refuse an ungated commit; tag, push, GitHub pre-release, verify download
+  scripts/release timing COMMIT          build, then hold `find` and session start to their latency budget (#222)
+  scripts/release publish COMMIT         refuse an ungated commit or a binary past its latency budget;
+                                         tag, push, GitHub pre-release, verify download
   scripts/release site [SITE_DIR]        install.sh pins, og-image, package.py, build, test, push, deploy, verify
   scripts/release close                  close the version's milestone when no issue is open in it
 
@@ -222,6 +224,24 @@ def build(commit: str) -> Path:
     return out
 
 
+def timing(commit: str) -> Path:
+    """The latency budget of the built binary (scripts/kb_timing.py); a pass is kept beside it."""
+    out = build(commit)
+    record = out / "timing.json"
+    if record.is_file():
+        say(f"latency budget already held: {record}")
+        return out
+    measured = out / "timing.measured.json"
+    result = subprocess.run([sys.executable, str(ROOT / "scripts/kb_timing.py"), str(out / ASSET),
+                             "--json", str(measured)], cwd=ROOT, check=False)
+    if result.returncode != 0:
+        raise SystemExit("release: the binary is past its latency budget (above); "
+                         "find the slow path, or re-run on a quiet host if the host was busy")
+    measured.replace(record)
+    say(f"latency budget held: {record}")
+    return out
+
+
 def notes(tag: str) -> str:
     text = (ROOT / "docs/guide/changes.md").read_text()
     found = re.search(rf"^## {re.escape(tag)}\n(.*?)(?=^## |\Z)", text, re.M | re.S)
@@ -236,7 +256,7 @@ def publish(commit: str) -> None:
                               "--manifest-path", str(ROOT / "Cargo.toml")))["packages"][0]["version"]
     lines = gated(full)
     say("gated: " + "; ".join(lines))
-    out = build(full)
+    out = timing(full)
     if sh("git", "tag", "-l", tag):
         if sh("git", "rev-parse", f"{tag}^{{commit}}") != full:
             raise SystemExit(f"release: tag {tag} exists on another commit")
@@ -346,7 +366,7 @@ def close() -> None:
 
 
 def main(argv: list[str]) -> None:
-    steps = {"prepare": (prepare, 1), "claims": (claims, None), "build": (build, 1), "publish": (publish, 1),
+    steps = {"prepare": (prepare, 1), "claims": (claims, None), "build": (build, 1), "timing": (timing, 1), "publish": (publish, 1),
              "site": (site, None), "close": (close, 0)}
     if not argv or argv[0] not in steps:
         raise SystemExit(__doc__)
