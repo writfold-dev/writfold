@@ -87,9 +87,11 @@ fn text_a_program_can_be_given_is_accepted() -> TestResult {
     ] {
         let w = world(&[])?;
         define(&w, argv)?;
+        // Accepted as a definition: run, not refused (whether the program
+        // is on this machine's PATH decides pass or unknown, not this).
         let out = run(&w);
         assert!(
-            out.starts_with("exit=0") && out.contains("pass"),
+            !out.starts_with("refused:") && !out.contains("value.shell"),
             "{argv}: {out}"
         );
     }
