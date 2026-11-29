@@ -14,17 +14,23 @@
 //!    any, and one line naming each declared checker not on `PATH`
 //!    ([`crate::stale::checker::absent_line`]); no repository is read and
 //!    nothing is spawned.
-//! 4. **Current run** (`resume`, budget [`RESUME_BUDGET`]), when the
-//!    current-run pointer is set.
+//! 4. **Current run** (`resume --packet`, budget [`RESUME_BUDGET`]), when
+//!    the current-run pointer is set: the run's handover packet, with its
+//!    `packet=complete|partial` word and its `unread` row (#123).
 //! 5. **Plan position** ([`super::position`]): the current step and what
 //!    it owes, from `plan status`, when the current run has a plan.
 //! 6. **Inbox** ([`super::inbox`]): drafts, pending proposals and runs left
 //!    without an evaluation.
 //!
 //! The whole stays within [`CONTEXT_LIMIT`] characters. When it would not,
-//! parts are cut (each at a line, with a marker) in [`DROP_ORDER`]: the
-//! named records first, then the brief, then the run, the inbox, the plan position, the stale
-//! citations line, and the behind-remote line last.
+//! parts are kept whole in the reverse of [`DROP_ORDER`] while they fit
+//! ([`writfold_core::packet::cut`], proved: the longest prefix within the
+//! budget), the first that does not is cut at a line with a marker, and
+//! the rest are left out: the named records go first, then the brief, the
+//! run, the inbox, the stale citations line, the behind-remote line, and
+//! the plan position, the one required part, last. A last line then says
+//! what was cut and whether a required part was
+//! ([`writfold_core::packet::required_omitted`], #123).
 //!
 //! After a compaction (`source` = `"compact"`) only the plan position is
 //! injected again: the earlier context was summarised, not dropped, so the
@@ -62,39 +68,85 @@ pub const DROP_ORDER: [Part; 7] = [
     Part::Brief,
     Part::Run,
     Part::Inbox,
-    Part::Plan,
     Part::Stale,
     Part::Behind,
+    Part::Plan,
 ];
 
-/// Fit the parts (in display order) within `limit` characters: parts are
-/// kept whole from the last of [`DROP_ORDER`] backwards while they fit;
-/// the first that does not is cut at a line with a marker, and the rest
-/// get what remains (nothing, once too little is left for a marker).
+/// The parts that must reach the session: the last of [`DROP_ORDER`].
+pub const REQUIRED: [Part; 1] = [Part::Plan];
+
+/// Characters kept back for the line that says what was cut.
+const NOTE_ROOM: usize = 240;
+
+/// Fit the parts (in display order) within `limit` characters ([`layout`]).
 pub fn fit(parts: &[(Part, String)], limit: usize) -> String {
-    kept(parts, limit).concat()
+    let (kept, note) = layout(parts, limit);
+    kept.concat() + note.as_deref().unwrap_or_default()
 }
 
-/// What [`fit`] keeps of each part, in the order of `parts`.
-fn kept(parts: &[(Part, String)], limit: usize) -> Vec<String> {
+/// What [`fit`] keeps of each part, in the order of `parts`, and the line
+/// saying what was cut. The parts in survival order (the reverse of
+/// [`DROP_ORDER`], so the required part first) are kept whole as far as
+/// [`writfold_core::packet::cut`] takes them; the first that does not fit
+/// is cut at a line when more than 120 characters are left; the rest are
+/// left out. When anything is cut, `NOTE_ROOM` characters are kept back
+/// for the note, so the whole stays within `limit`.
+fn layout(parts: &[(Part, String)], limit: usize) -> (Vec<String>, Option<String>) {
+    let order: Vec<usize> = (DROP_ORDER.iter().rev())
+        .filter_map(|part| parts.iter().position(|(p, _)| p == part))
+        .collect();
+    let text = |i: usize| parts.get(i).map_or("", |(_, t)| t.as_str());
+    let costs: Vec<usize> = order.iter().map(|&i| text(i).chars().count()).collect();
+    let total = costs.iter().fold(0usize, |a, c| a.saturating_add(*c));
+    let budget = if total <= limit {
+        limit
+    } else {
+        limit.saturating_sub(NOTE_ROOM)
+    };
+    let whole = writfold_core::packet::cut(&costs, budget);
     let mut kept: Vec<String> = vec![String::new(); parts.len()];
-    let mut left = limit;
-    for part in DROP_ORDER.iter().rev() {
-        let Some(i) = parts.iter().position(|(p, _)| p == part) else {
-            continue;
-        };
-        let text = &parts[i].1;
-        let size = text.chars().count();
-        kept[i] = if size <= left {
-            text.clone()
-        } else if left > 120 {
-            super::cap(text, left)
+    let mut left = budget;
+    let (mut cut, mut out) = (Vec::new(), Vec::new());
+    for (rank, &i) in order.iter().enumerate() {
+        let name =
+            format!("{:?}", parts.get(i).map(|(p, _)| *p).unwrap_or(Part::Named)).to_lowercase();
+        let slot = kept.get_mut(i);
+        if rank < whole {
+            if let Some(slot) = slot {
+                *slot = text(i).to_owned();
+            }
+            left = left.saturating_sub(costs.get(rank).copied().unwrap_or(0));
+        } else if rank == whole && left > 120 {
+            if let Some(slot) = slot {
+                *slot = super::cap(text(i), left);
+            }
+            cut.push(name);
         } else {
-            String::new()
-        };
-        left = left.saturating_sub(kept[i].chars().count());
+            out.push(name);
+        }
     }
-    kept
+    if whole >= order.len() {
+        return (kept, None);
+    }
+    let required = order
+        .iter()
+        .filter(|&&i| parts.get(i).is_some_and(|(p, _)| REQUIRED.contains(p)))
+        .count();
+    let missing = writfold_core::packet::required_omitted(whole, required);
+    let mut note = format!("\n[session start cut to {limit} characters:");
+    if !cut.is_empty() {
+        note.push_str(&format!(" cut at a line: {};", cut.join(", ")));
+    }
+    if !out.is_empty() {
+        note.push_str(&format!(" left out: {};", out.join(", ")));
+    }
+    note.push_str(match (required, missing) {
+        (0, _) => " run the verbs named above for the rest]\n",
+        (_, 0) => " the plan position is whole]\n",
+        _ => " the plan position was cut; run writfold kb plan status]\n",
+    });
+    (kept, Some(note))
 }
 
 /// Add the inbox to `parts`. It lists what the injected `resume` text does
@@ -111,7 +163,9 @@ fn with_inbox(parts: Vec<(Part, String)>, root: &Path, local: &Path) -> Vec<(Par
         if !block.is_empty() {
             trial.push((Part::Inbox, block));
         }
-        let shown = run_at.map_or_else(String::new, |i| kept(&trial, CONTEXT_LIMIT)[i].clone());
+        let shown = run_at
+            .and_then(|i| layout(&trial, CONTEXT_LIMIT).0.get(i).cloned())
+            .unwrap_or_default();
         if shown == resume {
             return trial;
         }
@@ -210,13 +264,13 @@ fn startup(
         parts.push((Part::Stale, lines.concat()));
     }
     if let Some(run) = current {
-        let resume = Verb::Resume {
+        let resume = Verb::Packet {
             run: Some(run.to_owned()),
         };
         if let Some(found) = verb(ws, cwd, now, resume, RESUME_BUDGET) {
             parts.push((
                 Part::Run,
-                format!("\nCurrent run (`writfold kb resume`):\n{found}"),
+                format!("\nCurrent run (`writfold kb resume --packet`):\n{found}"),
             ));
         }
         let header = "Plan position (`writfold kb plan status`)";

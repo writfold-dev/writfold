@@ -113,6 +113,34 @@ fn plan_position_at_start_and_after_compaction() -> TestResult {
     golden("hook-session-start-compact.txt", &compact)
 }
 
+/// The run part is the run's packet, word for word, as `resume --packet`
+/// answers it at the same budget (#123): the hook, the text and the JSON
+/// say the same `required_omitted` and `packet=` word.
+#[test]
+fn the_run_part_is_the_packet() -> TestResult {
+    let w = planned()?;
+    let text = start(&w, "startup")?;
+    let part = (text.split_once("Current run (`writfold kb resume --packet`):\n"))
+        .ok_or("no run part")?
+        .1;
+    let part = part.split_once("\n\n").map_or(part, |(p, _)| p);
+    let mut request = w.request(Verb::Packet {
+        run: Some(RUN.into()),
+    });
+    request.budget = writfold_kb::hook::RESUME_BUDGET;
+    request.now = Some(NOW);
+    request.cwd = w.code.clone();
+    let (packet, _) = w.run(&request)?;
+    assert_eq!(format!("{part}\n"), packet);
+    request.json = true;
+    let (json, _) = w.run(&request)?;
+    let json: Value = serde_json::from_str(&json)?;
+    let trailer = &json["trailer"];
+    assert!(part.contains(&format!("packet={}", trailer["packet"].as_str().unwrap_or("?"))));
+    assert!(part.contains(&format!("required_omitted={}", trailer["counts"]["required_omitted"])));
+    Ok(())
+}
+
 #[test]
 fn inbox_lists_drafts_proposals_and_unevaluated_runs() -> TestResult {
     let w = planned()?;
@@ -182,7 +210,7 @@ fn inbox_lists_the_current_runs_proposal_that_resume_cut() -> TestResult {
     let (head, inbox) = text.split_once("\nInbox (").ok_or("no inbox")?;
     let resume = head.split_once("Current run (").ok_or("no run part")?.1;
     assert!(
-        !resume.contains("omitted=0 "),
+        !resume.contains(" optional_omitted=0 "),
         "resume was not cut: {resume}"
     );
     assert!(!resume.contains("\nproposal "), "{resume}");
@@ -305,22 +333,31 @@ fn the_cut_follows_the_drop_order() {
             Part::Brief,
             Part::Run,
             Part::Inbox,
-            Part::Plan,
             Part::Stale,
-            Part::Behind
+            Part::Behind,
+            Part::Plan
         ]
     );
-    // 15,000 characters into 9,000: the behind line, the stale line, plan
-    // and inbox stay whole; the run and the brief are dropped.
+    // 15,000 characters into 9,000 (8,760 once the note's room is kept):
+    // the plan position, the behind line and the stale line stay whole,
+    // the inbox is cut at a line, the run and the brief are left out, and
+    // a last line says so.
     let fitted = fit(&parts, CONTEXT_LIMIT);
-    assert_eq!(
-        fitted,
-        [&parts[0].1, &parts[2].1, &parts[4].1, &parts[5].1]
-            .map(String::as_str)
-            .concat()
-    );
-    // The stale line is dropped before the behind line.
-    assert_eq!(fit(&parts[..3], 3050), parts[0].1);
+    assert!(fitted.chars().count() <= CONTEXT_LIMIT);
+    for whole in [&parts[0].1, &parts[2].1, &parts[4].1] {
+        assert!(fitted.contains(whole.as_str()));
+    }
+    assert!(!fitted.contains("uuuu") && !fitted.contains("rrrr"), "{fitted}");
+    assert!(fitted.contains("[… cut to fit the session-start limit") && !fitted.contains(&parts[5].1));
+    assert!(fitted.ends_with(
+        "[session start cut to 9000 characters: cut at a line: inbox; left out: run, brief; the plan position is whole]\n"
+    ));
+    // The stale line is left out before the behind line.
+    let two = fit(&parts[..3], 3290);
+    assert!(two.starts_with(&parts[0].1) && !two.contains("ssss"), "{two}");
+    // A required part that cannot be kept is said.
+    let plan_only = [(Part::Plan, block('p', 3000)), (Part::Behind, block('b', 100))];
+    assert!(fit(&plan_only, 1000).ends_with("the plan position was cut; run writfold kb plan status]\n"));
     // With room left over, the brief is cut at a line with the marker.
     let mut small = parts.clone();
     for (i, size) in [(0, 100), (2, 100), (3, 1000), (4, 100), (5, 100)] {
@@ -331,8 +368,10 @@ fn the_cut_follows_the_drop_order() {
     assert!(fitted.chars().count() <= CONTEXT_LIMIT);
     assert!(fitted.starts_with(&small[0].1));
     assert!(fitted.contains("row\n[… cut to fit the session-start limit"));
-    assert!(fitted.contains(&small[2].1) && fitted.contains(&small[3].1));
-    assert!(fitted.ends_with(&small[5].1));
+    for whole in [&small[2].1, &small[3].1, &small[4].1, &small[5].1] {
+        assert!(fitted.contains(whole.as_str()));
+    }
+    assert!(fitted.ends_with("cut at a line: brief; the plan position is whole]\n"), "{fitted}");
     // Everything fits: unchanged and in display order.
     let few: Vec<(Part, String)> = parts
         .iter()

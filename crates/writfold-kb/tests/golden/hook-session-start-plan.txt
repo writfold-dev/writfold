@@ -14,7 +14,7 @@ commit d5db758bda80 2026-11-05 fixture KB
 # note: no project matched the working directory; showing a KB-wide brief (pass a project, or --all)
 # coverage=partial records=30/30 shown=8 omitted=0 answer=unknown reason=no-home kb=d5db758bda80+dirty:2 index=fresh cursor=none q=5fd1130d20a7
 
-Current run (`writfold kb resume`):
+Current run (`writfold kb resume --packet`):
 run run-20261101T090000Z-a1b2c3 [open] Batch ledger writes rollout @runs/run-20261101T090000Z-a1b2c3/manifest.json:7 !current
   field: project=harbor @runs/run-20261101T090000Z-a1b2c3/manifest.json:4
   field: mode=authoring @runs/run-20261101T090000Z-a1b2c3/manifest.json:5
@@ -28,7 +28,7 @@ gate unit [open] mechanical no receipt in this run for demo-service @.writfold/g
 checkpoint 2026-11-03T16:00:00Z entry 2 of 2 @runs/run-20261101T090000Z-a1b2c3/checkpoint.md:6
   note: Batching is live in staging. @runs/run-20261101T090000Z-a1b2c3/checkpoint.md:8
   note: Next: measure flush time on the month-end replay, then HBR-101 can close. @runs/run-20261101T090000Z-a1b2c3/checkpoint.md:9
-# coverage=complete records=30/30 shown=5 omitted=0 kb=d5db758bda80+dirty:2 index=fresh cursor=none q=0d2c88940cf6
+# coverage=complete records=30/30 shown=5 omitted=0 required=5 required_omitted=0 optional_omitted=0 packet=complete kb=d5db758bda80+dirty:2 index=fresh cursor=none q=3f3e03266f75
 
 Plan position (`writfold kb plan status`) for run run-20261101T090000Z-a1b2c3: step 1/2
 step change#1/implement [current] owes: unit [open] @runs/run-20261101T090000Z-a1b2c3/plan/splice-change.1.json:1

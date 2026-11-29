@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **`find --context project=P`** ([#25](https://github.com/writfold-dev/writfold/issues/25)): P's records first inside the `exact`, `normalized` and `prefix` tiers, a `because` JSON key on the rows it moved, and up to five `linked:` lines under a strong hit. Without the flag no answer changes.
 - **Session start's named part** ([#25](https://github.com/writfold-dev/writfold/issues/25)): ends with `Project here: P (…)` when the working directory names a project, and now appears for that line alone; its rows carry up to three `linked:` lines, and an ambiguous name lists the project's records first.
+- **Session start's run part is the handover packet** ([#123](https://github.com/writfold-dev/writfold/issues/123)): `Current run (\`writfold kb resume --packet\`)` with the packet's notes and `packet=` word, in place of plain `resume`. The 9,000-character cut keeps the plan position last, leaves out every part after the one it cuts at a line, and ends with a `[session start cut to 9000 characters: …]` line naming what was cut.
 - **Releases hold a latency budget** ([#222](https://github.com/writfold-dev/writfold/issues/222)): `scripts/release publish` refuses a binary whose `find` or warm session start is past its budget ([validation](validation.md)). No change to the binary's answers.
 
 ## v0.6.0-dev.31

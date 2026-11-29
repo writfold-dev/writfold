@@ -14,7 +14,7 @@ commit d5db758bda80 2026-11-05 fixture KB
 # note: no project matched the working directory; showing a KB-wide brief (pass a project, or --all)
 # coverage=partial records=30/30 shown=8 omitted=0 answer=unknown reason=no-home kb=d5db758bda80+dirty:2 index=fresh cursor=none q=5fd1130d20a7
 
-Current run (`writfold kb resume`):
+Current run (`writfold kb resume --packet`):
 run run-20261101T090000Z-a1b2c3 [open] Batch ledger writes rollout @runs/run-20261101T090000Z-a1b2c3/manifest.json:7 !current
   field: project=harbor @runs/run-20261101T090000Z-a1b2c3/manifest.json:4
   field: mode=authoring @runs/run-20261101T090000Z-a1b2c3/manifest.json:5
@@ -36,7 +36,9 @@ draft s-02 [open] Measured the month-end flush on replay 2; batching holds. @<WO
   confirm: writfold kb checkpoint --from-draft s-02
 draft s-03 [open] Measured the month-end flush on replay 3; batching holds. @<WORLD>/kb/.git/writfold/drafts/s-03.json !draft
   confirm: writfold kb checkpoint --from-draft s-03
-# coverage=complete records=30/30 shown=9 omitted=9 kb=d5db758bda80+dirty:2 index=fresh cursor=<CURSOR> q=0d2c88940cf6
+# note: 8 of 17 required rows did not fit in --budget-tokens 500: raise it, or read them all with writfold kb resume run-20261101T090000Z-a1b2c3 (paged with --cursor)
+# note: 1 optional row(s) left out to fit the budget; writfold kb resume run-20261101T090000Z-a1b2c3 shows them
+# coverage=partial records=30/30 shown=9 omitted=0 answer=unknown reason=budget required=17 required_omitted=8 optional_omitted=1 packet=partial kb=d5db758bda80+dirty:2 index=fresh cursor=none q=3f3e03266f75
 
 Plan position (`writfold kb plan status`) for run run-20261101T090000Z-a1b2c3: step 1/2
 step change#1/implement [current] owes: unit [open] @runs/run-20261101T090000Z-a1b2c3/plan/splice-change.1.json:1
