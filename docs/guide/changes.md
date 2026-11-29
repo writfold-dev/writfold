@@ -6,6 +6,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.33
+
+- **Guides corrected** ([#227](https://github.com/writfold-dev/writfold/issues/227)): a gate receipt without `seq` is `[invalid]` (as since v0.6.0-dev.19), not read as 0; [assurance](assurance.md#what-derived-buys) lists how each record from an earlier release reads; a guard rule that always asks is marked planned. No answer changes.
+
 ## v0.6.0-dev.32
 
 - **`find --context project=P`** ([#25](https://github.com/writfold-dev/writfold/issues/25)): P's records first inside the `exact`, `normalized` and `prefix` tiers, a `because` JSON key on the rows it moved, and up to five `linked:` lines under a strong hit. Without the flag no answer changes.

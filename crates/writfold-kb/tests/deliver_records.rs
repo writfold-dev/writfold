@@ -239,3 +239,27 @@ fn next_names_the_repair() -> TestResult {
     );
     Ok(())
 }
+
+/// A candidate that records no step (one written before #164, or one
+/// prepared without an invocation, which never records one) is judged
+/// against the run's current step (assurance.md, earlier records, #227).
+#[test]
+fn a_candidate_without_a_step_is_judged_at_the_current_step() -> TestResult {
+    let w = example()?;
+    set(&w, "ship")?;
+    advance(&w)?;
+    let id = prepare(&w, "pr-comment", CLEAN, NOW + 60)?;
+    check(&w, &id, NOW + 120)?;
+    let path =
+        w.kb.join(format!("runs/{RUN}/deliveries/{id}/delivery.json"));
+    let value: serde_json::Value = serde_json::from_slice(&std::fs::read(&path)?)?;
+    assert!(value.get("step").is_none(), "{value}");
+    let (text, _) = status(&w, false)?;
+    assert!(text.contains("owes: posted:pr-comment [open]"), "{text}");
+    let (text, exit) = advance(&w)?;
+    assert_eq!(
+        exit, 3,
+        "the current step's delivery is not posted yet\n{text}"
+    );
+    Ok(())
+}

@@ -257,7 +257,20 @@ Every guard output says "a guard, not enforcement". A posture of `deny` does not
 
 ## What "derived" buys
 
-Gate standing, delivery standing and the index are recomputed from tracked files on every read and never stored. Two clones at the same commit with the same local repositories give the same answer, and there is no state to migrate or repair. Where several receipts cover the same bytes (gate receipts, cover rows, statements since v0.6.0-dev.12, and since v0.6.0-dev.4 delivery check receipts), the newest is chosen by a `seq` counter and the file name, never the clock ([design 21.7](../writfold/kb-v1-design.md#217-receipt-order-without-a-clock)); a receipt written before it carried `seq` reads as 0 and comes first, in file-name order. Since v0.6.0-dev.12 statements (attestations and waivers, a gate's or a delivery's) are ordered the same way, and the one that stands is the newest under that order among those about the present (proved: `newest_is_max`); a statement written before it carried `seq` reads as 0 and comes first, in file-name order.
+Gate standing, delivery standing and the index are recomputed from tracked files on every read and never stored. Two clones at the same commit with the same local repositories give the same answer, and there is no state to migrate or repair. Where several receipts cover the same bytes (gate receipts, cover rows, statements since v0.6.0-dev.12, and since v0.6.0-dev.4 delivery check receipts), the newest is chosen by a `seq` counter and the file name, never the clock ([design 21.7](../writfold/kb-v1-design.md#217-receipt-order-without-a-clock)). A gate receipt without `seq` is `[invalid]` since v0.6.0-dev.19 (below); a delivery check receipt or manifest written before it carried `seq` reads as 0 and comes first, in file-name order. Since v0.6.0-dev.12 statements (attestations and waivers, a gate's or a delivery's) are ordered the same way, and the one that stands is the newest under that order among those about the present (proved: `newest_is_max`); a statement written before it carried `seq` reads as 0 and comes first, in file-name order.
+
+**Records from an earlier release** ([#227](https://github.com/writfold-dev/writfold/issues/227)). Some records gained a field in a later release. How one written without it reads:
+
+| Record | Without | Reads as |
+|---|---|---|
+| gate receipt | `seq` | `[invalid]` (since v0.6.0-dev.19) |
+| gate statement (attestation, waiver) | `seq` | 0, first in file-name order |
+| delivery check receipt, delivery manifest | `seq` | 0, first in file-name order |
+| delivery candidate | `step` | judged against the run's current step |
+| generated cover row | unit digests | the earlier rule: stale when any member moves |
+| decision | `accepted_revision` | nothing reads the field |
+
+A filing this release does not read is `[invalid]` and counts for nothing: it is never read as a pass, repaired or rewritten. While a run holds one, `gates.met` is not met for that run (the proved `guard.gates_fact`); a new run starts clean. A way to set such a filing aside on the record is planned ([#240](https://github.com/writfold-dev/writfold/issues/240)). Each row has a test (`tests/earlier_records.rs` and beside its record).
 
 ## Planned
 

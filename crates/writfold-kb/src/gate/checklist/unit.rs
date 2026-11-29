@@ -113,6 +113,22 @@ mod tests {
         Ok(())
     }
 
+    /// A row written before rows carried unit digests (#166) has no
+    /// currency of its own: the caller judges it by the earlier rule, stale
+    /// when any member moves (assurance.md, earlier records, #227).
+    #[test]
+    fn a_row_without_unit_digests_is_judged_as_before() -> Result<(), String> {
+        let text = "schema = \"writfold-gate/1\"\nid = \"pair-review\"\nversion = 1\nclass = \"checklist\"\nscope = [\"**\"]\nitems_from = \"related-scope/manifest.json\"\nunits = \"pairs\"\n";
+        let origin = crate::gate::def::Origin::Kb;
+        let d = crate::gate::def::parse(text, "pair-review", origin, std::path::Path::new("."))
+            .map_err(|e| e.to_string())?;
+        let before = universe(0, "s");
+        let mut c = row(&d, &before, "m0~m1").ok_or("no unit digests")?;
+        c.unit = None;
+        assert_eq!(currency(&d, Some(&universe(1, "s")), &c), None);
+        Ok(())
+    }
+
     /// No look can be recorded --for a unit (#168): `observe --for` takes
     /// a slug item, and a unit's name holds `~`. That is what keeps an
     /// observation from covering a unit; removing it fails here.

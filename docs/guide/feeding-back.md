@@ -94,7 +94,7 @@ writfold kb status decision/2026-11-11-replay-in-batches --set verified --eviden
 
 | State | Needs | Writes |
 |---|---|---|
-| `accepted` | `--by WHO`, and the same review readiness `proposed` checks, again | `decided_by` and `acceptor` (the actor), `accepted_revision` (the record's design revision, which ignores status fields and the Decision log, so later state changes keep it) |
+| `accepted` | `--by WHO`, and the same review readiness `proposed` checks, again | `decided_by` and `acceptor` (the actor), `accepted_revision` (the record's design revision, which ignores status fields and the Decision log, so later state changes keep it; written at acceptance and compared with nothing, so a decision accepted before the field existed reads the same) |
 | `applied` | `--commit REPO@SHA`: a full commit ID or a unique prefix of at least four hex digits, in a local clone of `REPO` (found as `kb stale` finds cited repositories), and in the history of that clone's `origin/HEAD`, else `HEAD` | the full `REPO@<commit>` appended to `landed`; `executor` when `--by` is given |
 | `verified` | `--evidence REF`: a gate receipt of the run (a path under `runs/<run>/gates/` or a receipt name) or `gate:<id>`, that grounds now as a passing check; `--run` and `--repo` pick the run and subject as `gate status` does | `verifier` when `--by` is given, and the evidence, its standing and the subject commit in the Decision log line |
 
