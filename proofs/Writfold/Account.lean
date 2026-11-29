@@ -12,6 +12,10 @@ Theorems over the Aeneas translation of `writfold_core::account`.
 - `judged_never_counts`, `declared_out_never_counts`: such a member never
   adds to the remainder; `append_remainder`: the remainder of two parts
   adds up.
+- `member_spec` (#221, set aside): a read member is judged; an unread one
+  is declared out only by a statement about its present bytes
+  (`read_never_set_aside`, `set_aside_never_judged`,
+  `set_aside_needs_present`, `no_statement_unchanged`).
 -/
 
 open Aeneas Aeneas.Std Result
@@ -126,5 +130,41 @@ def searchF (whole found : Bool) : guard.Fact :=
 theorem search_spec (w f : Bool) : account.search w f ⦃ r => r = searchF w f ⦄ := by
   unfold account.search
   cases w <;> cases f <;> simp [searchF]
+
+/-! ## Who may set a member aside (#221, RFC 2026-11-29-set-aside-on-the-record) -/
+
+/-- `member`: judged when read; declared out by a statement about the
+present bytes; otherwise left over. -/
+def memberF (read stated aboutPresent : Bool) : account.Member :=
+  if read then .Judged else if stated && aboutPresent then .DeclaredOut else .Remainder
+
+theorem member_spec (r s p : Bool) :
+    account.member r s p ⦃ m => m = memberF r s p ⦄ := by
+  unfold account.member
+  cases r <;> cases s <;> cases p <;> simp [memberF]
+
+/-- A member that was read cannot be set aside. -/
+theorem read_never_set_aside (s p : Bool) :
+    account.member true s p ⦃ m => m = .Judged ⦄ :=
+  WP.spec_mono (member_spec true s p) (fun m h => by simp [h, memberF])
+
+/-- Setting a member aside never judges it. -/
+theorem set_aside_never_judged (s p : Bool) :
+    account.member false s p ⦃ m => m ≠ .Judged ⦄ :=
+  WP.spec_mono (member_spec false s p) (fun m h => by
+    subst h; cases s <;> cases p <;> simp [memberF])
+
+/-- A statement about other bytes sets nothing aside. -/
+theorem set_aside_needs_present (r s : Bool) :
+    account.member r s false ⦃ m => m ≠ .DeclaredOut ⦄ :=
+  WP.spec_mono (member_spec r s false) (fun m h => by
+    subst h; cases r <;> cases s <;> simp [memberF])
+
+/-- With no statement, a member counts as it did before: judged when read,
+else left over. -/
+theorem no_statement_unchanged (r p : Bool) :
+    account.member r false p ⦃ m => m = if r then .Judged else .Remainder ⦄ :=
+  WP.spec_mono (member_spec r false p) (fun m h => by
+    subst h; cases r <;> cases p <;> simp [memberF])
 
 end Writfold.Core.Account

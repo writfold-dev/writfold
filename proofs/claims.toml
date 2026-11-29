@@ -3976,6 +3976,27 @@ mutants = [
 [[claim]]
 crate = "writfold-core"
 file = "crates/writfold-core/src/account.rs"
+function = "member"
+lean = "writfold_core.account.member"
+theorems = [
+  "Writfold.Core.Account.member_spec",
+  "Writfold.Core.Account.read_never_set_aside",
+  "Writfold.Core.Account.set_aside_never_judged",
+  "Writfold.Core.Account.set_aside_needs_present",
+  "Writfold.Core.Account.no_statement_unchanged",
+  "Writfold.Core.Conform.member_implements",
+]
+total = "Writfold.Core.Account.member_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "set-aside-hides-read",
+  "set-aside-other-bytes",
+  "unstated-set-aside",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/account.rs"
 function = "search"
 lean = "writfold_core.account.search"
 theorems = [

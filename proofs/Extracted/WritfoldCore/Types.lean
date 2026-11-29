@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::account::Member]
-    Source: 'crates/writfold-core/src/account.rs', lines 20:0-27:1
+    Source: 'crates/writfold-core/src/account.rs', lines 24:0-31:1
     Visibility: public -/
 @[discriminant isize]
 inductive account.Member where

@@ -378,3 +378,14 @@ What works today instead: scope the check to the projects that are live
   `2026-11-29-guard-second-round` and the table of what each verb
   writes. The guide corrections are #227 in v0.6.0-dev.33; the law is
   #237 and the verb #240, both in v0.6.0-dev.37; slice 2 is #252, held.
+- 2026-11-29 (as built, v0.6.0-dev.35, #221): `Calculus.account` with its
+  three laws and `account::member` (`member_spec`, `read_never_set_aside`,
+  `set_aside_never_judged`, `set_aside_needs_present`,
+  `no_statement_unchanged`, linked by `member_implements`) landed early,
+  because the excuse checklist of #221 is the same rule: a bare block is
+  a member nobody judged, and a reviewer's row about its present bytes
+  declares it out. Kernel mutants `set-aside-hides-read`,
+  `set-aside-other-bytes` and `unstated-set-aside` break `member_spec`;
+  calculus mutants `account-read-set-aside`, `account-other-bytes` and
+  `account-set-aside-judges` break the three laws. #237 keeps
+  `gates_fact_whole` only.

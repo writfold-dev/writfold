@@ -138,4 +138,26 @@ theorem search_yes_iff (w f : Bool) : search w f = .yes ↔ f = true := by
 theorem absence_needs_whole (w f : Bool) (h : search w f = .no) : w = true := by
   revert h; cases w <;> cases f <;> simp [search]
 
+/-- How a member is accounted once the record is read (law U, set aside;
+RFC 2026-11-29-set-aside-on-the-record). One that was read is judged,
+whatever anyone stated. One that could not be read, or found nothing to
+judge, is left over, unless a statement on the record, about its bytes as
+they are now, sets it aside: then it is declared out. A statement never
+makes a member judged, and never takes a judged member out. -/
+def account (read stated aboutPresent : Bool) : Member :=
+  if read then .judged
+  else if stated && aboutPresent then .declaredOut
+  else .remainder
+
+/-- A member that was read cannot be set aside: its answer stands. -/
+theorem read_never_set_aside (s p : Bool) : account true s p = .judged := rfl
+
+/-- Setting a member aside never judges it: it holds nothing. -/
+theorem set_aside_never_judged (s p : Bool) : account false s p ≠ .judged := by
+  cases s <;> cases p <;> simp [account]
+
+/-- A statement about other bytes sets nothing aside. -/
+theorem set_aside_needs_present (s : Bool) : account false s false = .remainder := by
+  cases s <;> rfl
+
 end Calculus

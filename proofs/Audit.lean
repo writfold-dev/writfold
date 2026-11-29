@@ -260,6 +260,9 @@ def claims : List Name := [
   ``Calculus.universal_no_of_witness,
   ``Calculus.search_yes_iff,
   ``Calculus.absence_needs_whole,
+  ``Calculus.read_never_set_aside,
+  ``Calculus.set_aside_never_judged,
+  ``Calculus.set_aside_needs_present,
   ``Calculus.no_never_passes,
   ``Calculus.skip_needs_told,
   ``Calculus.doubt_keeps_rule,
@@ -671,6 +674,13 @@ def claims : List Name := [
   ``Writfold.Core.Guard.decide_never,
   -- the session ledger and a rule's scope (#229)
   ``Writfold.Core.Account.search_spec,
+  -- who may set a member aside (#221)
+  ``Writfold.Core.Account.member_spec,
+  ``Writfold.Core.Account.read_never_set_aside,
+  ``Writfold.Core.Account.set_aside_never_judged,
+  ``Writfold.Core.Account.set_aside_needs_present,
+  ``Writfold.Core.Account.no_statement_unchanged,
+  ``Writfold.Core.Conform.member_implements,
   ``Writfold.Core.Guard.saw_fact_spec,
   ``Writfold.Core.Guard.saw_met_iff,
   ``Writfold.Core.Guard.absence_needs_whole,

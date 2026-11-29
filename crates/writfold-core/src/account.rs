@@ -8,6 +8,10 @@
 //! ("saw", "found", "declared"): a witness is enough in any universe, and
 //! saying there is none needs the whole of it (#229).
 //!
+//! [`member`] says who may take a member out of the count (#221, RFC
+//! 2026-11-29-set-aside-on-the-record): only a statement about its present
+//! bytes, and only for a member that was not read and judged.
+//!
 //! Listing and classing the members is the caller's (tested). In the
 //! Charon `start_from` list; `proofs/Writfold/Account.lean` proves the
 //! functions and links them to `Calculus.remainder`, `Calculus.whole` and
@@ -24,6 +28,20 @@ pub enum Member {
     DeclaredOut,
     /// Neither: left over.
     Remainder,
+}
+
+/// How one member is accounted: `read`, it was read and judged;
+/// `stated`, a statement on the record sets it aside; `about_present`,
+/// that statement is about its bytes as they are now. A read member is
+/// judged whatever was stated; a statement never judges a member.
+pub fn member(read: bool, stated: bool, about_present: bool) -> Member {
+    if read {
+        Member::Judged
+    } else if stated && about_present {
+        Member::DeclaredOut
+    } else {
+        Member::Remainder
+    }
 }
 
 /// Whether a member is left over.
@@ -74,6 +92,17 @@ mod tests {
         assert_eq!(search(true, true), Fact::Met);
         assert_eq!(search(true, false), Fact::Unmet);
         assert_eq!(search(false, false), Fact::Unknown);
+    }
+
+    #[test]
+    fn only_a_statement_about_present_bytes_sets_an_unread_member_aside() {
+        use Member::*;
+        for (s, p) in [(false, false), (false, true), (true, false), (true, true)] {
+            assert_eq!(member(true, s, p), Judged);
+        }
+        assert_eq!(member(false, true, true), DeclaredOut);
+        assert_eq!(member(false, true, false), Remainder);
+        assert_eq!(member(false, false, true), Remainder);
     }
 
     #[test]

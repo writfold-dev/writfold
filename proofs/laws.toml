@@ -134,6 +134,12 @@ theorem = "Writfold.Core.Conform.whole_implements"
 laws = ["Calculus.whole_iff_no_remainder", "Calculus.whole_append"]
 
 [[link]]
+function = "account.member"
+implements = "Calculus.account"
+theorem = "Writfold.Core.Conform.member_implements"
+laws = ["Calculus.read_never_set_aside", "Calculus.set_aside_never_judged", "Calculus.set_aside_needs_present"]
+
+[[link]]
 function = "account.search"
 implements = "Calculus.search"
 theorem = "Writfold.Core.Conform.search_implements"

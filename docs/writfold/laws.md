@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=118 declared_out=163 remainder=0 of 281`
+`LAW_COVERAGE judged=119 declared_out=163 remainder=0 of 282`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -470,6 +470,39 @@ absence_needs_whole (w f : Bool) (h : search w f = .no) : w = true
 
 - Implemented by: `account.search`, `delivery.guard_any`, `graph.plan`, `guard.require.saw_fact`, `pin.nothing_found`
 - Caught by: `search-partial-says-no`
+
+### `Calculus.read_never_set_aside`
+
+A member that was read cannot be set aside: its answer stands.
+
+```lean
+read_never_set_aside (s p : Bool) : account true s p = .judged
+```
+
+- Implemented by: `account.member`
+- Caught by: `account-read-set-aside`
+
+### `Calculus.set_aside_never_judged`
+
+Setting a member aside never judges it: it holds nothing.
+
+```lean
+set_aside_never_judged (s p : Bool) : account false s p ≠ .judged
+```
+
+- Implemented by: `account.member`
+- Caught by: `account-set-aside-judges`
+
+### `Calculus.set_aside_needs_present`
+
+A statement about other bytes sets nothing aside.
+
+```lean
+set_aside_needs_present (s : Bool) : account false s false = .remainder
+```
+
+- Implemented by: `account.member`
+- Caught by: `account-other-bytes`, `account-set-aside-judges`
 
 ## Evidence: classes, policy, one record decides
 
@@ -1018,6 +1051,7 @@ settle_monotone (r f r' f' : Bool) {v w : W} (hr : r = true → r' = true) (hf :
 
 | Function | Implements | Theorem |
 |---|---|---|
+| `account.member` | `Calculus.account` | `Writfold.Core.Conform.member_implements` |
 | `account.remainder` | `Calculus.remainder` | `Writfold.Core.Conform.remainder_implements` |
 | `account.search` | `Calculus.search` | `Writfold.Core.Conform.search_implements` |
 | `account.whole` | `Calculus.whole` | `Writfold.Core.Conform.whole_implements` |

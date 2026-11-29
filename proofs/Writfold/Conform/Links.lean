@@ -133,6 +133,13 @@ theorem remainder_implements (ms : Slice account.Member) :
   apply WP.spec_mono (Core.Account.remainder_spec ms)
   intro r hr; rw [hr, leftCount_remainder]
 
+/-- `account::member` is `Calculus.account` (#221). -/
+theorem member_implements (r s p : Bool) :
+    account.member r s p ⦃ m => memberOf m = Calculus.account r s p ⦄ := by
+  apply WP.spec_mono (Core.Account.member_spec r s p)
+  intro m hm; subst hm
+  cases r <;> cases s <;> cases p <;> rfl
+
 /-- `account::whole` is `Calculus.whole`. -/
 theorem whole_implements (ms : Slice account.Member) :
     account.whole ms ⦃ b => b = Calculus.whole (ms.val.map memberOf) ⦄ := by
