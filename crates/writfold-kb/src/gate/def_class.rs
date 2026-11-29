@@ -71,6 +71,56 @@ fn placeholders(
     ok
 }
 
+/// Whether `argv` is a program invocation ([`writfold_core::command::direct`],
+/// proved, #228): `argv` is executed directly, never by a shell, so a `&&`
+/// or `||` element would be given to the program as an argument (and a
+/// check after it would never run), and a shell word as the program names
+/// no check. Either is `error[value.shell]` at the element.
+fn direct(c: &mut Check<'_>, argv: &Spanned<Vec<Spanned<Text>>>) -> bool {
+    use writfold_core::command::direct::{Direct, direct, reserved};
+    let words: Vec<Vec<u8>> = argv
+        .value
+        .iter()
+        .map(|a| a.str().as_bytes().to_vec())
+        .collect();
+    let first = words.first().is_some_and(|w| reserved(w));
+    let joined = argv
+        .value
+        .iter()
+        .map(|a| a.str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let help = format!("run it through a shell: argv = [\"sh\", \"-c\", {joined:?}]");
+    let (at, why, label) = match direct(first, &words) {
+        Direct::Program => return true,
+        Direct::ShellWord => {
+            let word = argv.value.first().map_or("", |a| a.str());
+            (
+                0,
+                format!("`{word}` is a shell word, not a program"),
+                "argv is executed directly, never by a shell".to_owned(),
+            )
+        }
+        Direct::Operator(i) => {
+            let word = argv.value.get(i).map_or("", |a| a.str());
+            let program = argv.value.first().map_or("", |a| a.str());
+            let why = format!(
+                "`{word}` is shell syntax, and argv is executed directly, never by a shell"
+            );
+            (
+                i,
+                why,
+                format!("given to `{program}` as an argument; nothing after it runs"),
+            )
+        }
+    };
+    let span = argv.value.get(at).map_or(argv.span, |a| a.span);
+    c.error("value.shell", Some(span), why)
+        .label(&label)
+        .help(help);
+    false
+}
+
 /// The command fields: `argv`, `workdir` and `timeout_seconds`, required
 /// for a check and refused for an attested or checklist gate (which runs
 /// nothing; it is met only by `gate attest` or `gate cover`).
@@ -107,7 +157,7 @@ pub(super) fn command(
         }
         crate::defs::Field::Bad => None,
     };
-    let fine = argv.as_ref().map(|a| placeholders(c, a, judges));
+    let fine = (argv.as_ref()).map(|a| placeholders(c, a, judges) & direct(c, a));
     let workdir = c.text("workdir").got();
     let workdir_ok = match &workdir {
         Some(w) if w.str() != "." && !places::contained(w.str()) => {

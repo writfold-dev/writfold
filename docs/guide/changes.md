@@ -8,6 +8,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.33
 
+- **Run `writfold kb lint` before upgrading** ([#228](https://github.com/writfold-dev/writfold/issues/228)). A gate definition with `&&`, `||` or a leading shell word (`!`, `if`, `{` …) in `argv` is now invalid (`error[value.shell]`), and an invalid definition makes `gates.met` not met in its repository, also for a run whose plan does not name that gate. **fix:** such a gate could record `pass` for a command that never ran: `["true", "&&", "cargo", "test"]` ran `true` with three arguments. Write it as `argv = ["sh", "-c", "…"]`; the fixed definition has a new digest, so its earlier receipts read `stale`.
 - **Guides corrected** ([#227](https://github.com/writfold-dev/writfold/issues/227)): a gate receipt without `seq` is `[invalid]` (as since v0.6.0-dev.19), not read as 0; [assurance](assurance.md#what-derived-buys) lists how each record from an earlier release reads; a guard rule that always asks is marked planned. No answer changes.
 
 ## v0.6.0-dev.32

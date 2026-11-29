@@ -308,6 +308,7 @@ A code is `<class>.<what>`. Codes are never renamed or reused; the same code mea
 | `key.not-here` | a key that another class or event takes (`argv` on an attested gate, `action` on a stop rule) |
 | `value.unknown` | a value outside a closed set (`class`, `event`, `action`, a requirement) |
 | `value.form` | a string that does not have its form (`id: gate …`, a relative glob, a slug) |
+| `value.shell` | shell syntax in a gate's `argv`, which no shell reads: an element `&&` or `||`, or a reserved word (`!`, `if`, `{`) as the program; the help line gives the `sh -c` form (from v0.6.0-dev.33) |
 | `value.twice` | the same item listed twice |
 | `value.pattern` | a regular expression that does not compile |
 | `value.class` | a standing the gate's class cannot reach in `accept` (`a mechanical gate is never attested`) |
