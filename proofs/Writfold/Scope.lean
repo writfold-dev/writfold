@@ -1,6 +1,7 @@
 import Extracted.WritfoldCore.Scope
 import Writfold.Wild
 import Writfold.Get
+import Writfold.Guard
 
 /-!
 # Scope globs
@@ -570,5 +571,34 @@ theorem no_pattern_no_scope (pats : Slice scope.Pattern) (path : Slice (alloc.ve
   · rfl
   · obtain ⟨⟨p, hp, he, hm⟩, _⟩ := hb.mp rfl
     exact absurd hm (h p hp he)
+
+/-! ## A rule's `repos` through `guard::applies` (#229) -/
+
+/-- A told answer as a fact. -/
+def toldFact (b : Bool) : guard.Fact := if b then .Met else .Unmet
+
+/-- A rule's `repos` decide as before when judged through `guard::applies`:
+`inc` says some pattern without `!` matches the name and `exc` that some `!`
+pattern does; `covers` answers exactly what `applies` does of the two told
+facts. `covers` is order-free, which is what makes this hold. -/
+theorem repos_agree_with_covers (pats : Slice scope.Pattern) (path : Slice (alloc.vec.Vec U32))
+    (inc exc : Bool)
+    (hi : inc = true ↔ ∃ p ∈ pats.val, p.exclude = false ∧ PathMatch p.segments.val path.val)
+    (he : exc = true ↔ ∃ p ∈ pats.val, p.exclude = true ∧ PathMatch p.segments.val path.val) :
+    scope.covers pats path ⦃ b => Core.Guard.appliesB (toldFact inc) (toldFact exc) = b ⦄ := by
+  apply WP.spec_mono (covers_iff pats path)
+  intro b hb
+  have key : (Core.Guard.appliesB (toldFact inc) (toldFact exc) = true) ↔ Covers pats.val path.val := by
+    unfold Covers
+    rw [← hi]
+    constructor
+    · intro h
+      cases inc <;> cases exc <;> simp_all [toldFact, Core.Guard.appliesB]
+    · rintro ⟨h1, h2⟩
+      cases exc
+      · cases inc <;> simp_all [toldFact, Core.Guard.appliesB]
+      · obtain ⟨p, hp, hx, hm⟩ := he.mp rfl
+        exact absurd hm (h2 p hp hx)
+  cases b <;> cases h : Core.Guard.appliesB (toldFact inc) (toldFact exc) <;> simp_all
 
 end Writfold.Core.Scope

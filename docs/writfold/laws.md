@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=115 declared_out=163 remainder=0 of 278`
+`LAW_COVERAGE judged=118 declared_out=163 remainder=0 of 281`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -302,6 +302,17 @@ unknown_never_passes (a : Action) {reqs : List Tri} (h : .unknown ∈ reqs) : ad
 - Implemented by: `compose.closure`, `guard.call.ruled`, `guard.decide`, `guard.verdict`, `invoke.prepare_check`, `invoke.prepare`, `plan.advance_check`, `plan.advance`, `plan.round.advance_check`, `plan.round.again_check`, `plan.skip_check`, `policy.repin.repin_check`
 - Derived: admit_pass_iff
 
+### `Calculus.no_never_passes`
+
+A requirement that does not hold: the operation never passes.
+
+```lean
+no_never_passes (a : Action) {reqs : List Tri} (h : .no ∈ reqs) : admit a reqs ≠ .pass
+```
+
+- Implemented by: `guard.decide`
+- Derived: admit_pass_iff
+
 ## The accounted universe (law U)
 
 From `proofs/Calculus/Account.lean`.
@@ -446,7 +457,7 @@ An existential word holds exactly when a witness was found.
 search_yes_iff (w f : Bool) : search w f = .yes ↔ f = true
 ```
 
-- Implemented by: `delivery.guard_any`, `graph.plan`, `pin.nothing_found`
+- Implemented by: `account.search`, `delivery.guard_any`, `graph.plan`, `guard.require.saw_fact`, `pin.nothing_found`
 - Derived: the first branch of search
 
 ### `Calculus.absence_needs_whole`
@@ -457,7 +468,7 @@ A partial universe never proves that something is absent.
 absence_needs_whole (w f : Bool) (h : search w f = .no) : w = true
 ```
 
-- Implemented by: `delivery.guard_any`, `graph.plan`, `pin.nothing_found`
+- Implemented by: `account.search`, `delivery.guard_any`, `graph.plan`, `guard.require.saw_fact`, `pin.nothing_found`
 - Caught by: `search-partial-says-no`
 
 ## Evidence: classes, policy, one record decides
@@ -716,6 +727,60 @@ open_is_declared (b : Basis) (h : Site.decide b .open = .pass) (hn : b ≠ .noRu
 - Implemented by: `delivery.outbound.contribution`, `delivery.outbound.left_over`, `site.decide`
 - Caught by: `posture-overrides-judged`
 
+### `Calculus.skip_needs_told`
+
+A rule is left out only when its scope is told not to take the event, or told to exclude it.
+
+```lean
+skip_needs_told (i e : Tri) (h : Site.applies i e = false) : i = .no ∨ e = .yes
+```
+
+- Implemented by: `guard.applies`
+- Caught by: `site-skips-on-doubt`
+
+### `Calculus.doubt_keeps_rule`
+
+A scope that could not be told never leaves a rule out: law 3.5 (`Tri.unknown_never_admits`) said of a rule's scope.
+
+```lean
+doubt_keeps_rule (i e : Tri) (hi : i ≠ .no) (he : e ≠ .yes) : Site.applies i e = true
+```
+
+- Implemented by: `guard.applies`
+- Caught by: `site-skips-on-doubt`
+
+### `Calculus.excluded_never_applies`
+
+An exclusion that holds leaves the rule out, whatever else is listed.
+
+```lean
+excluded_never_applies (i : Tri) : Site.applies i .yes = false
+```
+
+- Implemented by: `guard.applies`
+- Caught by: `site-ignores-exclusion`
+
+### `Calculus.applies_told`
+
+Over told answers a rule judges an event exactly when some entry takes it and no `!` entry does.
+
+```lean
+applies_told (i e : Bool) : Site.applies (if i then .yes else .no) (if e then .yes else .no) = (i && !e)
+```
+
+- Implemented by: `guard.applies`
+- Caught by: `site-ignores-exclusion`
+
+### `Calculus.unscoped_applies`
+
+A rule without a scope key judges every event.
+
+```lean
+unscoped_applies : Site.applies .yes .no = true
+```
+
+- Derived: the definition of Site.applies
+
 ## Referents and the asset boundary (laws R and A)
 
 From `proofs/Calculus/Referent.lean`.
@@ -954,6 +1019,7 @@ settle_monotone (r f r' f' : Bool) {v w : W} (hr : r = true → r' = true) (hf :
 | Function | Implements | Theorem |
 |---|---|---|
 | `account.remainder` | `Calculus.remainder` | `Writfold.Core.Conform.remainder_implements` |
+| `account.search` | `Calculus.search` | `Writfold.Core.Conform.search_implements` |
 | `account.whole` | `Calculus.whole` | `Writfold.Core.Conform.whole_implements` |
 | `catalog.plan` | `Calculus.universal` | `Writfold.Core.Conform.catalog_plan_implements` |
 | `catalog.verdict` | `Calculus.universal` | `Writfold.Core.Conform.catalog_verdict_implements` |
@@ -993,6 +1059,7 @@ settle_monotone (r f r' f' : Bool) {v w : W} (hr : r = true → r' = true) (hf :
 | `ground.of_statement` | `Calculus.stand` | `Writfold.Core.Conform.ground_of_statement_implements` |
 | `ground.of_token` | `Calculus.stand` | `Writfold.Core.Conform.ground_of_token_implements` |
 | `guard.all_met` | `Calculus.Tri.all` | `Writfold.Core.Conform.guard_all_met_implements` |
+| `guard.applies` | `Calculus.Site.applies` | `Writfold.Core.Conform.applies_implements` |
 | `guard.call.decide_all` | `Calculus.Decision.join` | `Writfold.Core.Conform.guard_decide_all_implements` |
 | `guard.call.ruled` | `Calculus.admit` | `Writfold.Core.Conform.guard_ruled_implements` |
 | `guard.combine` | `Calculus.Decision.join` | `Writfold.Core.Conform.combine_implements` |
@@ -1005,6 +1072,7 @@ settle_monotone (r f r' f' : Bool) {v w : W} (hr : r = true → r' = true) (hf :
 | `guard.require.gate_fact` | `Calculus.Tri.all` | `Writfold.Core.Conform.gate_fact_implements` |
 | `guard.require.gates_read` | `Calculus.Tri.all` | `Writfold.Core.Conform.gates_read_implements` |
 | `guard.require.run_current` | `Calculus.Tri.all` | `Writfold.Core.Conform.run_current_implements` |
+| `guard.require.saw_fact` | `Calculus.search` | `Writfold.Core.Conform.saw_fact_implements` |
 | `guard.require.settled_fact` | `Calculus.Tri.all` | `Writfold.Core.Conform.settled_fact_implements` |
 | `guard.require.step_fact` | `Calculus.Tri.all` | `Writfold.Core.Conform.step_fact_implements` |
 | `guard.verdict` | `Calculus.admit` | `Writfold.Core.Conform.guard_verdict_implements` |

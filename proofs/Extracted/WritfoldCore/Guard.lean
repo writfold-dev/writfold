@@ -3,6 +3,7 @@
 module
 public import Aeneas
 public import Extracted.WritfoldCore.Types
+public import Extracted.WritfoldCore.Account
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -22,7 +23,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::guard::combine]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 106:0-114:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 115:0-123:1
     Visibility: public -/
 def guard.combine
   (a : guard.Decision) (b : guard.Decision) : Result guard.Decision := do
@@ -68,7 +69,7 @@ structure guard.call.Ruled where
   met : Bool
 
 /-- [writfold_core::guard::effect]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 143:0-148:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 152:0-157:1
     Visibility: public -/
 def guard.effect
   (mode : guard.Mode) (decided : guard.Decision) : Result guard.Decision := do
@@ -227,7 +228,7 @@ def guard.require.gate_fact
     else ok guard.Fact.Unmet
 
 /-- [writfold_core::guard::gates_fact]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 154:0-160:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 163:0-169:1
     Visibility: public -/
 def guard.gates_fact
   (owed : Std.Usize) (unmet : Std.Usize) (invalid : Std.Usize) :
@@ -254,6 +255,18 @@ def guard.require.gates_read
   | guard.require.Looked.No => ok guard.Fact.Unknown
   | guard.require.Looked.Failed => ok guard.Fact.Unknown
   | guard.require.Looked.Read => guard.gates_fact owed unmet invalid
+
+/-- [writfold_core::guard::require::saw_fact]:
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 109:0-115:1
+    Visibility: public -/
+def guard.require.saw_fact
+  (ledger : guard.require.Ledger) (current : Bool) : Result guard.Fact := do
+  match ledger with
+  | guard.require.Ledger.Whole => account.search true current
+  | guard.require.Ledger.Partial => account.search false current
+  | guard.require.Ledger.Unreadable => ok guard.Fact.Unknown
+  | guard.require.Ledger.Unreported => ok guard.Fact.Unknown
+  | guard.require.Ledger.None => ok guard.Fact.Unknown
 
 /-- [writfold_core::guard::met]:
     Source: 'crates/writfold-core/src/guard.rs', lines 67:0-69:1
@@ -312,8 +325,28 @@ def guard.decide
        guard.verdict b action
   else ok guard.Decision.Pass
 
+/-- [writfold_core::guard::applies]:
+    Source: 'crates/writfold-core/src/guard.rs', lines 109:0-111:1
+    Visibility: public -/
+def guard.applies
+  (included : guard.Fact) (excluded : guard.Fact) : Result Bool := do
+  let b ←
+    match included with
+    | guard.Fact.Met => ok false
+    | guard.Fact.Unmet => ok true
+    | guard.Fact.Unknown => ok false
+  let b1 ←
+    if b
+    then ok true
+    else
+      match excluded with
+      | guard.Fact.Met => ok true
+      | guard.Fact.Unmet => ok false
+      | guard.Fact.Unknown => ok false
+  ok (¬ b1)
+
 /-- [writfold_core::guard::nudge]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 209:0-211:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 218:0-220:1
     Visibility: public -/
 def guard.nudge
   (stop_hook_active : Bool) (already_nudged : Bool) (facts : Slice guard.Fact)
@@ -329,7 +362,7 @@ def guard.nudge
          ok (¬ b)
 
 /-- [writfold_core::guard::nudge_with]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 193:0-204:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 202:0-213:1
     Visibility: public -/
 def guard.nudge_with
   («repeat» : guard.Repeat) (stop_hook_active : Bool) (already_nudged : Bool)

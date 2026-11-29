@@ -86,9 +86,50 @@ pub fn gates_read(read: Looked, owed: usize, unmet: usize, invalid: usize) -> Fa
     }
 }
 
+/// How much of a session's ledger could be read for one kind of event
+/// (#186, RFC 2026-11-27-session-ledger).
+pub enum Ledger {
+    /// Every line read.
+    Whole,
+    /// Some line did not parse, or the file passed its cap.
+    Partial,
+    /// The ledger could not be read.
+    Unreadable,
+    /// The binding does not report this kind of event.
+    Unreported,
+    /// No session is known.
+    None,
+}
+
+/// `saw:<kind>:<pattern>`: `current` says a matching event is in the
+/// ledger, since the last cut, by the judged actor, about the present
+/// bytes. A match about other bytes (stale) is not current; the caller
+/// names it in the refusal. Over a ledger that reads this is
+/// [`crate::account::search`]; otherwise it is unknown.
+pub fn saw_fact(ledger: Ledger, current: bool) -> Fact {
+    match ledger {
+        Ledger::Whole => crate::account::search(true, current),
+        Ledger::Partial => crate::account::search(false, current),
+        Ledger::Unreadable | Ledger::Unreported | Ledger::None => Fact::Unknown,
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{Looked, gate_fact, gates_read, run_current, step_fact};
+    use super::{Ledger, Looked, gate_fact, gates_read, run_current, saw_fact, step_fact};
+
+    #[test]
+    fn a_session_fact_needs_a_witness_and_a_whole_ledger_to_say_no() {
+        for current in [false, true] {
+            let read = if current { Fact::Met } else { Fact::Unmet };
+            assert_eq!(saw_fact(Ledger::Whole, current), read);
+            let partial = if current { Fact::Met } else { Fact::Unknown };
+            assert_eq!(saw_fact(Ledger::Partial, current), partial);
+            for l in [Ledger::Unreadable, Ledger::Unreported, Ledger::None] {
+                assert_eq!(saw_fact(l, current), Fact::Unknown);
+            }
+        }
+    }
     use crate::guard::Fact;
 
     fn looks() -> [Looked; 3] {

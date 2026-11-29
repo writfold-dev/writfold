@@ -29,7 +29,7 @@ onto = "outcomeTri_onto"
 function = "guard.decide"
 implements = "Calculus.admit"
 theorem = "Writfold.Core.Conform.decide_implements"
-laws = ["Calculus.admit_pass_iff", "Calculus.unknown_never_passes"]
+laws = ["Calculus.admit_pass_iff", "Calculus.unknown_never_passes", "Calculus.no_never_passes"]
 
 [[link]]
 function = "guard.combine"
@@ -132,6 +132,28 @@ function = "account.whole"
 implements = "Calculus.whole"
 theorem = "Writfold.Core.Conform.whole_implements"
 laws = ["Calculus.whole_iff_no_remainder", "Calculus.whole_append"]
+
+[[link]]
+function = "account.search"
+implements = "Calculus.search"
+theorem = "Writfold.Core.Conform.search_implements"
+laws = ["Calculus.search_yes_iff", "Calculus.absence_needs_whole"]
+
+[[link]]
+function = "guard.require.saw_fact"
+implements = "Calculus.search"
+theorem = "Writfold.Core.Conform.saw_fact_implements"
+laws = ["Calculus.search_yes_iff", "Calculus.absence_needs_whole"]
+
+[[link]]
+function = "guard.applies"
+implements = "Calculus.Site.applies"
+theorem = "Writfold.Core.Conform.applies_implements"
+laws = ["Calculus.skip_needs_told", "Calculus.doubt_keeps_rule", "Calculus.excluded_never_applies", "Calculus.applies_told"]
+
+[[local]]
+type = "guard.require.Ledger"
+why = "how much of a session's ledger could be read; read inside saw_fact"
 
 [[out]]
 function = "account.left"

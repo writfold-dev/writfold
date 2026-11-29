@@ -5,6 +5,7 @@ import Writfold.Packet
 import Writfold.Runs
 import Writfold.Inventory
 import Writfold.Account
+import Calculus.Site
 
 /-!
 # Links: shipped kernels shown to implement the calculus (#206)
@@ -97,6 +98,34 @@ theorem leftCount_remainder (ms : List account.Member) :
   | cons m ms ih =>
     cases m <;> simp_all [Core.Account.leftCount, Core.Account.leftB, Calculus.remainder,
       memberOf, List.countP_cons]
+
+/-! ## Existential words and a rule's scope (#229) -/
+
+/-- `account::search` is `Calculus.search`. -/
+theorem search_implements (w f : Bool) :
+    account.search w f ⦃ r => factTri r = Calculus.search w f ⦄ := by
+  apply WP.spec_mono (Core.Account.search_spec w f)
+  intro r hr; subst hr
+  cases w <;> cases f <;> rfl
+
+/-- `saw_fact` is `Calculus.search` over a ledger that reads, and a doubt
+otherwise. -/
+theorem saw_fact_implements (l : guard.require.Ledger) (c : Bool) :
+    guard.require.saw_fact l c ⦃ r => factTri r =
+      match l with
+      | .Whole => Calculus.search true c
+      | .Partial => Calculus.search false c
+      | _ => .unknown ⦄ := by
+  apply WP.spec_mono (Core.Guard.saw_fact_spec l c)
+  intro r hr; subst hr
+  cases l <;> cases c <;> rfl
+
+/-- `guard::applies` is `Calculus.Site.applies`. -/
+theorem applies_implements (i e : guard.Fact) :
+    guard.applies i e ⦃ b => b = Calculus.Site.applies (factTri i) (factTri e) ⦄ := by
+  apply WP.spec_mono (Core.Guard.applies_spec i e)
+  intro b hb; subst hb
+  cases i <;> cases e <;> rfl
 
 /-- Born linked (#181): `account::remainder` is `Calculus.remainder`. -/
 theorem remainder_implements (ms : Slice account.Member) :

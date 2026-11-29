@@ -1220,6 +1220,7 @@ theorems = [
   "Writfold.Core.Guard.unknown_never_passes",
   "Writfold.Core.Conform.decide_implements",
   "Writfold.Core.Conform.guard_unknown_never_passes",
+  "Writfold.Core.Guard.decide_never",
 ]
 total = "Writfold.Core.Guard.decide_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
@@ -2301,6 +2302,7 @@ theorems = [
   "Writfold.Core.Scope.covers_loop_spec",
   "Writfold.Core.Scope.exclusion_wins",
   "Writfold.Core.Scope.no_pattern_no_scope",
+  "Writfold.Core.Scope.repos_agree_with_covers",
 ]
 total = "Writfold.Core.Scope.covers_iff"
 subsumes = ["TAU-N001", "TAU-P003"]
@@ -3969,4 +3971,61 @@ total = "Writfold.Core.Claims.cited_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "min-ignored",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/account.rs"
+function = "search"
+lean = "writfold_core.account.search"
+theorems = [
+  "Writfold.Core.Account.search_spec",
+  "Writfold.Core.Conform.search_implements",
+]
+total = "Writfold.Core.Account.search_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "search-partial-no",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/guard/require.rs"
+function = "saw_fact"
+lean = "writfold_core.guard.require.saw_fact"
+theorems = [
+  "Writfold.Core.Guard.saw_fact_spec",
+  "Writfold.Core.Guard.saw_met_iff",
+  "Writfold.Core.Guard.absence_needs_whole",
+  "Writfold.Core.Guard.unreported_never_quiet",
+  "Writfold.Core.Guard.stale_never_meets",
+  "Writfold.Core.Guard.saw_is_search",
+  "Writfold.Core.Conform.saw_fact_implements",
+]
+total = "Writfold.Core.Guard.saw_fact_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "partial-unmet",
+  "unreported-unmet",
+  "stale-meets",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/guard.rs"
+function = "applies"
+lean = "writfold_core.guard.applies"
+theorems = [
+  "Writfold.Core.Guard.applies_spec",
+  "Writfold.Core.Guard.no_agents_unchanged",
+  "Writfold.Core.Guard.skip_needs_told",
+  "Writfold.Core.Guard.doubt_keeps_rule",
+  "Writfold.Core.Guard.excluded_never_applies",
+  "Writfold.Core.Conform.applies_implements",
+]
+total = "Writfold.Core.Guard.applies_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "skip-on-doubt",
+  "applies-ignores-exclusion",
 ]

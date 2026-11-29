@@ -502,3 +502,4 @@ Steps 2 and 3 touch no file under `crates/writfold-core/` or `proofs/`.
   laws and kernels are #229 in v0.6.0-dev.33, sized so the ledger's
   wiring can start as soon as they are on main; the rule words are wired
   in v0.6.0-dev.39.
+- 2026-11-29: laws and kernels landed (#229, v0.6.0-dev.34). `Site.applies` and its four laws, `unscoped_applies` and `no_never_passes` are in the calculus; `account.search`, `guard.require.saw_fact` and `guard.applies` are linked. `repos` is judged through `guard.applies`: the two told facts are computed in `writfold-kb` with the shipped `scope::glob` (tested), and `repos_agree_with_covers` states over them that `scope::covers` answers what `applies` does. `decide_never` joins the claim on `guard.decide`, which the shipped mutant `decide-ignores-facts` kills, so `unmet-admits` was not added.

@@ -38,8 +38,8 @@ pub enum Ledger {
 }
 /// `saw:<kind>:<pattern>`: `current` says a matching event is in the
 /// ledger, since the last cut, by the judged actor, about the present
-/// bytes; `stale` says one matches but is about other bytes.
-pub fn saw_fact(ledger: Ledger, current: bool, stale: bool) -> Fact;
+/// bytes. A match about other bytes is not current; the caller names it.
+pub fn saw_fact(ledger: Ledger, current: bool) -> Fact;
 
 /// Whether a rule judges an event, from what its scope says of the
 /// event. A rule with no scope key is `applies(Met, Unmet)`.
@@ -60,12 +60,11 @@ and `Partial` is `Unknown`. `applies` is false exactly when `included` is `Unmet
 - `unreported_never_quiet`: an unreported kind is `Unknown`, so by the
   shipped `unknown_never_passes` a matched rule takes its action and says
   why.
-- `stale_never_meets`: `current = false` is never `Met`, whatever `stale`
-  is. A file read before it was edited is not seen.
+- `stale_never_meets`: `current = false` is never `Met`. A file read before it was edited is not seen.
 - `applies_spec`; `no_agents_unchanged` (a rule without the key applies as
   before) (stated as `applies(Met, Unmet) = true`).
 - `saw_is_search`: for a ledger that is `Whole` or `Partial`,
-  `saw_fact(l, c, s) = account::search(l is Whole, c)`.
+  `saw_fact(l, c) = account::search(l is Whole, c)`.
 
 **Mutants:** `partial-unmet`, `unreported-unmet`, `stale-meets`
 (`saw_fact_spec`); `applies-ignores-exclusion` (`applies_spec`).
@@ -253,7 +252,7 @@ format; #141 adds what was selected and emitted.
 
 ## Rollout
 
-1. #229 (v0.6.0-dev.33): the kernels proved and linked; `spec/SessionLedger.tla`.
+1. #229 (v0.6.0-dev.34): the kernels proved and linked; `spec/SessionLedger.tla`.
 2. #186 (v0.6.0-dev.34), first slice: the ledger, `guard record`, `saw:shell` and `saw:skill`.
 3. Same issue, second slice: `saw:file.read` with its digest, `saw:spawn`, `saw:tool`, `agents`, `session` on statements, cover rows and observations.
 
@@ -276,3 +275,5 @@ format; #141 adds what was selected and emitted.
   not yet reviewed by the owner. Amends decision 1 of
   `2026-11-25-evidence-governed-execution` for the guarded tier.
 - 2026-11-29: amended before the kernel is written, from the field feedback on v0.6.0-dev.31 (asked for a second time). (1) `applies` takes facts and is linked to `Calculus.Site.applies`. (2) `saw_fact` is linked to `Calculus.search` through `account.search`. (3) Requirement kinds are the event kinds: `saw:file.read`, `saw:shell`, `saw:skill`, `saw:spawn`, `saw:tool`. (4) Every refusal carries a `next:`; order is line order. (5) `saw:shell` and `saw:skill` ship in the first slice. The kernels land in #229 (v0.6.0-dev.33) and a TLA+ module models the append and the cut.
+- 2026-11-29: kernels written (#229, v0.6.0-dev.34). `saw_fact` takes no `stale` argument: no answer depended on it, so a stale match is passed as `current = false` and the caller names it in the refusal. The mutant `stale-meets` is a witness-free `Met` over a whole ledger. `spec/SessionLedger.tla` holds its invariants; two mutants fail theirs.
+- 2026-11-29: first slice wired (#186, v0.6.0-dev.34): the ledger, `kb guard record`, `saw:shell` and `saw:skill`, with the defaults `saw_since = "cut"` and `saw_by = "actor"` and no rule key for either yet; the keys, `saw:file.read`, `saw:spawn`, `saw:tool`, `agents` and `session` on statements stay for the second slice. An absent ledger file reads as a whole, empty ledger: nothing was reported in the session. The kind a call came through is unreported when the reporting binding's `reports` leaves it out; a call described by `guard check` flags vouches for every kind. The mission line of unresolved question 1 is left to the owner.

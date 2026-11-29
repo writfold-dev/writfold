@@ -192,4 +192,11 @@ theorem unknown_never_passes (a : Action) {reqs : List Tri} (h : .unknown ∈ re
   have := (admit_pass_iff a reqs).mp hp _ h
   cases this
 
+/-- A requirement that does not hold: the operation never passes. -/
+theorem no_never_passes (a : Action) {reqs : List Tri} (h : .no ∈ reqs) :
+    admit a reqs ≠ .pass := by
+  intro hp
+  have := (admit_pass_iff a reqs).mp hp _ h
+  cases this
+
 end Calculus

@@ -117,4 +117,14 @@ theorem append_remainder (xs ys : List account.Member) :
     leftCount (xs ++ ys) = leftCount xs + leftCount ys := by
   simp [leftCount, List.countP_append]
 
+/-! ## The mirror: an existential word (#229) -/
+
+/-- `search`: met with a witness; unmet only over a whole universe. -/
+def searchF (whole found : Bool) : guard.Fact :=
+  if found then .Met else if whole then .Unmet else .Unknown
+
+theorem search_spec (w f : Bool) : account.search w f ⦃ r => r = searchF w f ⦄ := by
+  unfold account.search
+  cases w <;> cases f <;> simp [searchF]
+
 end Writfold.Core.Account

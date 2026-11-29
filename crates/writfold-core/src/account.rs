@@ -4,9 +4,16 @@
 //! left over. A word that claims all of it holds only when nothing is
 //! left over ([`whole`]).
 //!
+//! The mirror is [`search`], a word that claims some member exists
+//! ("saw", "found", "declared"): a witness is enough in any universe, and
+//! saying there is none needs the whole of it (#229).
+//!
 //! Listing and classing the members is the caller's (tested). In the
-//! Charon `start_from` list; `proofs/Writfold/Account.lean` proves both
-//! functions and links them to `Calculus.remainder` and `Calculus.whole`.
+//! Charon `start_from` list; `proofs/Writfold/Account.lean` proves the
+//! functions and links them to `Calculus.remainder`, `Calculus.whole` and
+//! `Calculus.search`.
+
+use crate::guard::Fact;
 
 /// How one member of a universe was accounted for.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -45,9 +52,29 @@ pub fn whole(members: &[Member]) -> bool {
     remainder(members) == 0
 }
 
+/// An existential word over a universe: met when a witness was found,
+/// unmet only when the universe was read whole, otherwise unknown.
+pub fn search(whole: bool, found: bool) -> Fact {
+    if found {
+        Fact::Met
+    } else if whole {
+        Fact::Unmet
+    } else {
+        Fact::Unknown
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_partial_universe_never_says_none() {
+        assert_eq!(search(false, true), Fact::Met);
+        assert_eq!(search(true, true), Fact::Met);
+        assert_eq!(search(true, false), Fact::Unmet);
+        assert_eq!(search(false, false), Fact::Unknown);
+    }
 
     #[test]
     fn the_remainder_counts_only_what_is_left_over() {

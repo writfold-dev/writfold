@@ -21,13 +21,22 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::account::Member]
-    Source: 'crates/writfold-core/src/account.rs', lines 13:0-20:1
+    Source: 'crates/writfold-core/src/account.rs', lines 20:0-27:1
     Visibility: public -/
 @[discriminant isize]
 inductive account.Member where
 | Judged : account.Member
 | DeclaredOut : account.Member
 | Remainder : account.Member
+
+/-- [writfold_core::guard::Fact]
+    Source: 'crates/writfold-core/src/guard.rs', lines 27:0-32:1
+    Visibility: public -/
+@[discriminant isize]
+inductive guard.Fact where
+| Met : guard.Fact
+| Unmet : guard.Fact
+| Unknown : guard.Fact
 
 /-- [writfold_core::bind::Bound]
     Source: 'crates/writfold-core/src/bind.rs', lines 26:0-37:1
@@ -309,7 +318,7 @@ inductive observe.Status where
 | Error : observe.Status
 
 /-- [writfold_core::guard::Mode]
-    Source: 'crates/writfold-core/src/guard.rs', lines 119:0-122:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 128:0-131:1
     Visibility: public -/
 @[discriminant isize]
 inductive guard.Mode where
@@ -333,17 +342,19 @@ inductive guard.require.Looked where
 | Failed : guard.require.Looked
 | Read : guard.require.Looked
 
-/-- [writfold_core::guard::Fact]
-    Source: 'crates/writfold-core/src/guard.rs', lines 27:0-32:1
+/-- [writfold_core::guard::require::Ledger]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 91:0-102:1
     Visibility: public -/
 @[discriminant isize]
-inductive guard.Fact where
-| Met : guard.Fact
-| Unmet : guard.Fact
-| Unknown : guard.Fact
+inductive guard.require.Ledger where
+| Whole : guard.require.Ledger
+| Partial : guard.require.Ledger
+| Unreadable : guard.require.Ledger
+| Unreported : guard.require.Ledger
+| None : guard.require.Ledger
 
 /-- [writfold_core::guard::Repeat]
-    Source: 'crates/writfold-core/src/guard.rs', lines 164:0-170:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 173:0-179:1
     Visibility: public -/
 @[discriminant isize]
 inductive guard.Repeat where

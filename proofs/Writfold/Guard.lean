@@ -1,6 +1,7 @@
 import Extracted.WritfoldCore.Guard
 import Extracted.WritfoldCore.Types
 import Writfold.Current
+import Writfold.Account
 
 /-!
 # Guard rules
@@ -484,5 +485,113 @@ theorem nudge_with_iff (rep : guard.Repeat) (active nudged : Bool) (fs : Slice g
   · exact WP.spec_mono (nudge_spec active true fs) (fun b hb => by rw [hb]; simp)
   · exact WP.spec_mono (nudge_spec active false fs) (fun b hb => by rw [hb]; simp)
   · exact WP.spec_mono (nudge_spec active false fs) (fun b hb => by rw [hb]; simp)
+
+/-! ## The session ledger and a rule's scope (#229, #186) -/
+
+/-- `saw_fact`'s table: a witness meets it over a ledger that reads; only a
+whole ledger says no; a ledger that could not be read, an unreported kind
+or no session is unknown. -/
+def sawF : guard.require.Ledger → Bool → guard.Fact
+  | .Whole, c => if c then .Met else .Unmet
+  | .Partial, c => if c then .Met else .Unknown
+  | _, _ => .Unknown
+
+theorem saw_fact_spec (l : guard.require.Ledger) (c : Bool) :
+    guard.require.saw_fact l c ⦃ r => r = sawF l c ⦄ := by
+  unfold guard.require.saw_fact
+  cases l <;> simp only [sawF]
+  · exact WP.spec_mono (Core.Account.search_spec true c)
+      (fun r hr => by rw [hr]; cases c <;> rfl)
+  · exact WP.spec_mono (Core.Account.search_spec false c)
+      (fun r hr => by rw [hr]; cases c <;> rfl)
+  all_goals simp
+
+/-- Met exactly with a witness over a ledger that reads. -/
+theorem saw_met_iff (l : guard.require.Ledger) (c : Bool) :
+    guard.require.saw_fact l c ⦃ r =>
+      r = .Met ↔ c = true ∧ (l = .Whole ∨ l = .Partial) ⦄ := by
+  apply WP.spec_mono (saw_fact_spec l c)
+  intro r hr; subst hr
+  cases l <;> cases c <;> simp [sawF]
+
+/-- A ledger cut short never says "it did not happen". -/
+theorem absence_needs_whole (l : guard.require.Ledger) (c : Bool) :
+    guard.require.saw_fact l c ⦃ r => r = .Unmet → l = .Whole ⦄ := by
+  apply WP.spec_mono (saw_fact_spec l c)
+  intro r hr; subst hr
+  cases l <;> cases c <;> simp [sawF]
+
+/-- A kind the binding does not report is unknown, so a matched rule takes
+its action (`unknown_never_passes`) and says why. -/
+theorem unreported_never_quiet (c : Bool) :
+    guard.require.saw_fact .Unreported c ⦃ r => r = .Unknown ⦄ := by
+  apply WP.spec_mono (saw_fact_spec .Unreported c)
+  intro r hr; simp [hr, sawF]
+
+/-- No current witness is never met: an event about other bytes is not
+seen. -/
+theorem stale_never_meets (l : guard.require.Ledger) :
+    guard.require.saw_fact l false ⦃ r => r ≠ .Met ⦄ := by
+  apply WP.spec_mono (saw_fact_spec l false)
+  intro r hr; subst hr
+  cases l <;> simp [sawF]
+
+/-- Whether a ledger was read whole. -/
+def wholeB : guard.require.Ledger → Bool
+  | .Whole => true
+  | _ => false
+
+/-- Over a ledger that reads, `saw_fact` is `account::search`. -/
+theorem saw_is_search (l : guard.require.Ledger) (c : Bool)
+    (h : l = .Whole ∨ l = .Partial) :
+    guard.require.saw_fact l c ⦃ r => r = Core.Account.searchF (wholeB l) c ⦄ := by
+  apply WP.spec_mono (saw_fact_spec l c)
+  intro r hr; subst hr
+  rcases h with rfl | rfl <;> cases c <;> rfl
+
+/-- `applies`: left out only on a told answer. -/
+def appliesB : guard.Fact → guard.Fact → Bool
+  | .Unmet, _ => false
+  | _, .Met => false
+  | _, _ => true
+
+theorem applies_spec (i e : guard.Fact) : guard.applies i e ⦃ b => b = appliesB i e ⦄ := by
+  unfold guard.applies
+  cases i <;> cases e <;> simp [appliesB]
+
+/-- A rule without a scope key applies as before. -/
+theorem no_agents_unchanged : guard.applies .Met .Unmet ⦃ b => b = true ⦄ := by
+  apply WP.spec_mono (applies_spec .Met .Unmet)
+  intro b hb; simp [hb, appliesB]
+
+/-- A rule is left out only when its scope is told not to take the event,
+or told to exclude it. -/
+theorem skip_needs_told (i e : guard.Fact) :
+    guard.applies i e ⦃ b => b = false → i = .Unmet ∨ e = .Met ⦄ := by
+  apply WP.spec_mono (applies_spec i e)
+  intro b hb; subst hb
+  cases i <;> cases e <;> simp [appliesB]
+
+/-- A scope that could not be told never leaves a rule out. -/
+theorem doubt_keeps_rule (i e : guard.Fact) (hi : i ≠ .Unmet) (he : e ≠ .Met) :
+    guard.applies i e ⦃ b => b = true ⦄ := by
+  apply WP.spec_mono (applies_spec i e)
+  intro b hb; subst hb
+  cases i <;> cases e <;> simp_all [appliesB]
+
+/-- An exclusion that holds leaves the rule out. -/
+theorem excluded_never_applies (i : guard.Fact) : guard.applies i .Met ⦃ b => b = false ⦄ := by
+  apply WP.spec_mono (applies_spec i .Met)
+  intro b hb; subst hb
+  cases i <;> rfl
+
+/-- A matched rule with a requirement that does not hold never passes. -/
+theorem decide_never (a : guard.Action) (fs : Slice guard.Fact) (h : guard.Fact.Unmet ∈ fs.val) :
+    guard.decide true a fs ⦃ d => d ≠ .Pass ⦄ := by
+  apply WP.spec_mono (decide_pass_iff true a fs)
+  intro d hd hp
+  rcases hd.mp hp with h' | h'
+  · cases h'
+  · cases h' _ h
 
 end Writfold.Core.Guard

@@ -11,7 +11,7 @@
 //! continuing because of a stop hook, and fires at most once per session
 //! ([`Repeat::Session`]) or once per user turn ([`Repeat::Turn`]).
 //!
-//! The decisions (`met`, `all_met`, `verdict`, `decide`, `combine`, `effect`,
+//! The decisions (`met`, `all_met`, `verdict`, `decide`, `applies`, `combine`, `effect`,
 //! `gates_fact`, `nudge`, `nudge_with`, the call's decision in [`call`]
 //! and the facts in [`require`]) are in the Charon `start_from` list,
 //! named one by one so the derives and the text conveniences are never
@@ -99,6 +99,15 @@ pub fn decide(matched: bool, action: Action, facts: &[Fact]) -> Decision {
         return Decision::Pass;
     }
     verdict(all_met(facts), action)
+}
+
+/// Whether a rule judges an event, from what its scope says of it:
+/// `included` is whether some entry takes the event, `excluded` whether
+/// some `!` entry does. A rule is left out only on a told answer: an
+/// [`Fact::Unknown`] on either side keeps it. A rule with no scope key is
+/// `applies(Met, Unmet)`.
+pub fn applies(included: Fact, excluded: Fact) -> bool {
+    !(matches!(included, Fact::Unmet) || matches!(excluded, Fact::Met))
 }
 
 /// Several rules' decisions together: a denial wins over a question,
@@ -213,8 +222,8 @@ pub fn nudge(stop_hook_active: bool, already_nudged: bool, facts: &[Fact]) -> bo
 #[cfg(test)]
 mod tests {
     use super::{
-        Action, Decision, Fact, Mode, Repeat, all_met, combine, decide, effect, gates_fact, nudge,
-        nudge_with,
+        Action, Decision, Fact, Mode, Repeat, all_met, applies, combine, decide, effect,
+        gates_fact, nudge, nudge_with,
     };
     use alloc::vec::Vec;
 
@@ -238,6 +247,18 @@ mod tests {
             frontier = next;
         }
         out
+    }
+
+    #[test]
+    fn a_rule_is_left_out_only_on_a_told_answer() {
+        use Fact::*;
+        for inc in [Met, Unmet, Unknown] {
+            for exc in [Met, Unmet, Unknown] {
+                let out = matches!(inc, Unmet) || matches!(exc, Met);
+                assert_eq!(applies(inc, exc), !out);
+            }
+        }
+        assert!(applies(Met, Unmet));
     }
 
     #[test]

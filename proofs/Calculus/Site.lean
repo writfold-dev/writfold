@@ -94,4 +94,36 @@ theorem open_is_declared (b : Basis) (h : Site.decide b .open = .pass)
   | judged d => simp [Site.decide] at h; subst h; exact absurd rfl hj
   | undecided => rfl
 
+/-- Whether a rule judges an event, from what its scope says of the event:
+`included` is whether some entry takes it, `excluded` whether some `!`
+entry does. A rule is left out only on a told answer; a doubt keeps the
+rule. A rule with no scope key is `applies .yes .no`. -/
+def Site.applies (included excluded : Tri) : Bool :=
+  !(included == .no || excluded == .yes)
+
+/-- A rule is left out only when its scope is told not to take the event,
+or told to exclude it. -/
+theorem skip_needs_told (i e : Tri) (h : Site.applies i e = false) :
+    i = .no ∨ e = .yes := by
+  revert h; cases i <;> cases e <;> simp [Site.applies]
+
+/-- A scope that could not be told never leaves a rule out: law 3.5
+(`Tri.unknown_never_admits`) said of a rule's scope. -/
+theorem doubt_keeps_rule (i e : Tri) (hi : i ≠ .no) (he : e ≠ .yes) :
+    Site.applies i e = true := by
+  cases i <;> cases e <;> simp_all [Site.applies]
+
+/-- An exclusion that holds leaves the rule out, whatever else is listed. -/
+theorem excluded_never_applies (i : Tri) : Site.applies i .yes = false := by
+  cases i <;> rfl
+
+/-- Over told answers a rule judges an event exactly when some entry takes
+it and no `!` entry does. -/
+theorem applies_told (i e : Bool) :
+    Site.applies (if i then .yes else .no) (if e then .yes else .no) = (i && !e) := by
+  cases i <;> cases e <;> rfl
+
+/-- A rule without a scope key judges every event. -/
+theorem unscoped_applies : Site.applies .yes .no = true := rfl
+
 end Calculus
