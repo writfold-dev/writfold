@@ -186,6 +186,10 @@ abstraction = "endingTri"
 onto = "endingTri_onto"
 
 [[local]]
+type = "command.direct.Direct"
+why = "what a gate argv is: Program, ShellWord or Operator(i); only Program is yes, through isProgram in direct_implements"
+
+[[local]]
 type = "compose.RefFact"
 why = "a reference's resolution; mapped to a requirement by refTri inside compose_closure_implements, not onto Tri (no unknown)"
 
