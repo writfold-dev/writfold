@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::account::Member]
-    Source: 'crates/writfold-core/src/account.rs', lines 13:0-20:1
+    Source: 'crates/writfold-core/src/account.rs', lines 20:0-27:1
     Visibility: public -/
 @[discriminant isize]
 inductive account.Member where
@@ -30,28 +30,28 @@ inductive account.Member where
 | Remainder : account.Member
 
 /-- [writfold_core::account::{impl core::clone::Clone for writfold_core::account::Member}::clone]:
-    Source: 'crates/writfold-core/src/account.rs', lines 12:9-12:14
+    Source: 'crates/writfold-core/src/account.rs', lines 19:9-19:14
     Visibility: public -/
 def account.Member.Insts.CoreCloneClone.clone
   (self : account.Member) : Result account.Member := do
   ok self
 
 /-- Trait implementation: [writfold_core::account::{impl core::clone::Clone for writfold_core::account::Member}]
-    Source: 'crates/writfold-core/src/account.rs', lines 12:9-12:14 -/
+    Source: 'crates/writfold-core/src/account.rs', lines 19:9-19:14 -/
 @[reducible]
 def account.Member.Insts.CoreCloneClone : core.clone.Clone account.Member := {
   clone := account.Member.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [writfold_core::account::{impl core::marker::Copy for writfold_core::account::Member}]
-    Source: 'crates/writfold-core/src/account.rs', lines 12:16-12:20 -/
+    Source: 'crates/writfold-core/src/account.rs', lines 19:16-19:20 -/
 @[reducible]
 def account.Member.Insts.CoreMarkerCopy : core.marker.Copy account.Member := {
   cloneInst := account.Member.Insts.CoreCloneClone
 }
 
 /-- [writfold_core::account::{impl core::fmt::Debug for writfold_core::account::Member}::fmt]:
-    Source: 'crates/writfold-core/src/account.rs', lines 12:22-12:27
+    Source: 'crates/writfold-core/src/account.rs', lines 19:22-19:27
     Visibility: public -/
 def account.Member.Insts.CoreFmtDebug.fmt
   (self : account.Member) (f : core.fmt.Formatter) :
@@ -65,14 +65,14 @@ def account.Member.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "Remainder")
 
 /-- Trait implementation: [writfold_core::account::{impl core::fmt::Debug for writfold_core::account::Member}]
-    Source: 'crates/writfold-core/src/account.rs', lines 12:22-12:27 -/
+    Source: 'crates/writfold-core/src/account.rs', lines 19:22-19:27 -/
 @[reducible]
 def account.Member.Insts.CoreFmtDebug : core.fmt.Debug account.Member := {
   fmt := account.Member.Insts.CoreFmtDebug.fmt
 }
 
 /-- [writfold_core::account::{impl core::cmp::PartialEq<writfold_core::account::Member> for writfold_core::account::Member}::eq]:
-    Source: 'crates/writfold-core/src/account.rs', lines 12:33-12:42
+    Source: 'crates/writfold-core/src/account.rs', lines 19:33-19:42
     Visibility: public -/
 def account.Member.Insts.CoreCmpPartialEqMember.eq
   (self : account.Member) (other : account.Member) : Result Bool := do
@@ -81,7 +81,7 @@ def account.Member.Insts.CoreCmpPartialEqMember.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [writfold_core::account::{impl core::cmp::PartialEq<writfold_core::account::Member> for writfold_core::account::Member}]
-    Source: 'crates/writfold-core/src/account.rs', lines 12:33-12:42 -/
+    Source: 'crates/writfold-core/src/account.rs', lines 19:33-19:42 -/
 @[reducible]
 def account.Member.Insts.CoreCmpPartialEqMember : core.cmp.PartialEq
   account.Member account.Member := {
@@ -89,7 +89,7 @@ def account.Member.Insts.CoreCmpPartialEqMember : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [writfold_core::account::{impl core::cmp::Eq for writfold_core::account::Member}]
-    Source: 'crates/writfold-core/src/account.rs', lines 12:29-12:31 -/
+    Source: 'crates/writfold-core/src/account.rs', lines 19:29-19:31 -/
 @[reducible]
 impl_def account.Member.Insts.CoreCmpEq : core.cmp.Eq account.Member := {
   partialEqInst := account.Member.Insts.CoreCmpPartialEqMember
@@ -98,14 +98,14 @@ impl_def account.Member.Insts.CoreCmpEq : core.cmp.Eq account.Member := {
 }
 
 /-- Trait implementation: [writfold_core::account::{impl core::marker::StructuralPartialEq for writfold_core::account::Member}]
-    Source: 'crates/writfold-core/src/account.rs', lines 12:33-12:42 -/
+    Source: 'crates/writfold-core/src/account.rs', lines 19:33-19:42 -/
 @[reducible]
 def account.Member.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq account.Member := {
 }
 
 /-- [writfold_core::account::left]:
-    Source: 'crates/writfold-core/src/account.rs', lines 23:0-28:1
+    Source: 'crates/writfold-core/src/account.rs', lines 30:0-35:1
     Visibility: public -/
 def account.left (m : account.Member) : Result Bool := do
   match m with
@@ -114,7 +114,7 @@ def account.left (m : account.Member) : Result Bool := do
   | account.Member.Remainder => ok true
 
 /-- [writfold_core::account::remainder]: loop body 0:
-    Source: 'crates/writfold-core/src/account.rs', lines 34:4-39:5
+    Source: 'crates/writfold-core/src/account.rs', lines 41:4-46:5
     Visibility: public -/
 @[rust_loop_body]
 def account.remainder_loop.body
@@ -134,7 +134,7 @@ def account.remainder_loop.body
   else ok (done count)
 
 /-- [writfold_core::account::remainder]: loop 0:
-    Source: 'crates/writfold-core/src/account.rs', lines 34:4-39:5
+    Source: 'crates/writfold-core/src/account.rs', lines 41:4-46:5
     Visibility: public -/
 @[rust_loop]
 def account.remainder_loop
@@ -146,18 +146,37 @@ def account.remainder_loop
     (count, index)
 
 /-- [writfold_core::account::remainder]:
-    Source: 'crates/writfold-core/src/account.rs', lines 31:0-41:1
+    Source: 'crates/writfold-core/src/account.rs', lines 38:0-48:1
     Visibility: public -/
 @[reducible]
 def account.remainder (members : Slice account.Member) : Result Std.Usize := do
   account.remainder_loop members 0#usize 0#usize
 
 /-- [writfold_core::account::whole]:
-    Source: 'crates/writfold-core/src/account.rs', lines 44:0-46:1
+    Source: 'crates/writfold-core/src/account.rs', lines 51:0-53:1
     Visibility: public -/
 def account.whole (members : Slice account.Member) : Result Bool := do
   let i ← account.remainder members
   ok (i = 0#usize)
+
+/-- [writfold_core::guard::Fact]
+    Source: 'crates/writfold-core/src/guard.rs', lines 27:0-32:1
+    Visibility: public -/
+@[discriminant isize]
+inductive guard.Fact where
+| Met : guard.Fact
+| Unmet : guard.Fact
+| Unknown : guard.Fact
+
+/-- [writfold_core::account::search]:
+    Source: 'crates/writfold-core/src/account.rs', lines 57:0-65:1
+    Visibility: public -/
+def account.search (whole : Bool) (found : Bool) : Result guard.Fact := do
+  if found
+  then ok guard.Fact.Met
+  else if whole
+       then ok guard.Fact.Unmet
+       else ok guard.Fact.Unknown
 
 /-- [writfold_core::bind::Bound]
     Source: 'crates/writfold-core/src/bind.rs', lines 26:0-37:1
@@ -2376,7 +2395,7 @@ def delivery.outbound.contribution
   | delivery.outbound.Class.Unclassified => delivery.outbound.left_over policy
 
 /-- [writfold_core::guard::combine]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 106:0-114:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 115:0-123:1
     Visibility: public -/
 def guard.combine
   (a : guard.Decision) (b : guard.Decision) : Result guard.Decision := do
@@ -3923,7 +3942,7 @@ def ground.moved
   else ok (¬ same_word)
 
 /-- [writfold_core::guard::Mode]
-    Source: 'crates/writfold-core/src/guard.rs', lines 119:0-122:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 128:0-131:1
     Visibility: public -/
 @[discriminant isize]
 inductive guard.Mode where
@@ -3947,7 +3966,7 @@ structure guard.call.Ruled where
   met : Bool
 
 /-- [writfold_core::guard::effect]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 143:0-148:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 152:0-157:1
     Visibility: public -/
 def guard.effect
   (mode : guard.Mode) (decided : guard.Decision) : Result guard.Decision := do
@@ -4047,15 +4066,6 @@ inductive guard.require.Looked where
 | Failed : guard.require.Looked
 | Read : guard.require.Looked
 
-/-- [writfold_core::guard::Fact]
-    Source: 'crates/writfold-core/src/guard.rs', lines 27:0-32:1
-    Visibility: public -/
-@[discriminant isize]
-inductive guard.Fact where
-| Met : guard.Fact
-| Unmet : guard.Fact
-| Unknown : guard.Fact
-
 /-- [writfold_core::guard::require::run_current]:
     Source: 'crates/writfold-core/src/guard/require.rs', lines 17:0-23:1
     Visibility: public -/
@@ -4124,7 +4134,7 @@ def guard.require.gate_fact
     else ok guard.Fact.Unmet
 
 /-- [writfold_core::guard::gates_fact]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 154:0-160:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 163:0-169:1
     Visibility: public -/
 def guard.gates_fact
   (owed : Std.Usize) (unmet : Std.Usize) (invalid : Std.Usize) :
@@ -4151,6 +4161,29 @@ def guard.require.gates_read
   | guard.require.Looked.No => ok guard.Fact.Unknown
   | guard.require.Looked.Failed => ok guard.Fact.Unknown
   | guard.require.Looked.Read => guard.gates_fact owed unmet invalid
+
+/-- [writfold_core::guard::require::Ledger]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 91:0-102:1
+    Visibility: public -/
+@[discriminant isize]
+inductive guard.require.Ledger where
+| Whole : guard.require.Ledger
+| Partial : guard.require.Ledger
+| Unreadable : guard.require.Ledger
+| Unreported : guard.require.Ledger
+| None : guard.require.Ledger
+
+/-- [writfold_core::guard::require::saw_fact]:
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 109:0-115:1
+    Visibility: public -/
+def guard.require.saw_fact
+  (ledger : guard.require.Ledger) (current : Bool) : Result guard.Fact := do
+  match ledger with
+  | guard.require.Ledger.Whole => account.search true current
+  | guard.require.Ledger.Partial => account.search false current
+  | guard.require.Ledger.Unreadable => ok guard.Fact.Unknown
+  | guard.require.Ledger.Unreported => ok guard.Fact.Unknown
+  | guard.require.Ledger.None => ok guard.Fact.Unknown
 
 /-- [writfold_core::guard::met]:
     Source: 'crates/writfold-core/src/guard.rs', lines 67:0-69:1
@@ -4209,8 +4242,28 @@ def guard.decide
        guard.verdict b action
   else ok guard.Decision.Pass
 
+/-- [writfold_core::guard::applies]:
+    Source: 'crates/writfold-core/src/guard.rs', lines 109:0-111:1
+    Visibility: public -/
+def guard.applies
+  (included : guard.Fact) (excluded : guard.Fact) : Result Bool := do
+  let b ←
+    match included with
+    | guard.Fact.Met => ok false
+    | guard.Fact.Unmet => ok true
+    | guard.Fact.Unknown => ok false
+  let b1 ←
+    if b
+    then ok true
+    else
+      match excluded with
+      | guard.Fact.Met => ok true
+      | guard.Fact.Unmet => ok false
+      | guard.Fact.Unknown => ok false
+  ok (¬ b1)
+
 /-- [writfold_core::guard::Repeat]
-    Source: 'crates/writfold-core/src/guard.rs', lines 164:0-170:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 173:0-179:1
     Visibility: public -/
 @[discriminant isize]
 inductive guard.Repeat where
@@ -4218,7 +4271,7 @@ inductive guard.Repeat where
 | Turn : guard.Repeat
 
 /-- [writfold_core::guard::nudge]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 209:0-211:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 218:0-220:1
     Visibility: public -/
 def guard.nudge
   (stop_hook_active : Bool) (already_nudged : Bool) (facts : Slice guard.Fact)
@@ -4234,7 +4287,7 @@ def guard.nudge
          ok (¬ b)
 
 /-- [writfold_core::guard::nudge_with]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 193:0-204:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 202:0-213:1
     Visibility: public -/
 def guard.nudge_with
   («repeat» : guard.Repeat) (stop_hook_active : Bool) (already_nudged : Bool)
