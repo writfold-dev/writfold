@@ -16,7 +16,7 @@ use super::retain::{self, Gathered, Retained};
 use super::subject::Scoped;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use writfold_core::gate::{Ending, Kept, Outcome, outcome_kept};
+use writfold_core::gate::{Ending, Kept, Outcome, answered, outcome_kept};
 
 pub const SCHEMA: &str = "writfold-gate-receipt/1";
 /// The directory of a run that holds its gate receipts.
@@ -115,7 +115,7 @@ pub fn bytes(f: &Facts<'_>) -> Vec<u8> {
         },
         "command": {"argv": command(d), "workdir": d.workdir, "timeout_seconds": d.timeout_seconds},
         "result": {
-            "outcome": outcome_kept(e.ending, f.subject_moved, true, f.kept.map_or(Kept::Nothing, Gathered::kept)).name(),
+            "outcome": outcome_kept(e.ending, f.subject_moved, answered(e.ending, &d.unknown_exit), f.kept.map_or(Kept::Nothing, Gathered::kept)).name(),
             "exit_code": e.exit_code,
             "signal": e.signal,
             "timed_out": e.timed_out,
@@ -130,6 +130,10 @@ pub fn bytes(f: &Facts<'_>) -> Vec<u8> {
     });
     if let Some(kept) = f.kept {
         kept.record(&mut value);
+    }
+    // Only when listed, so a receipt without it keeps its bytes (#238).
+    if let (false, Some(command)) = (d.unknown_exit.is_empty(), value.get_mut("command")) {
+        command["unknown_exit"] = json!(d.unknown_exit);
     }
     let digest = sha(canonical(&value).as_bytes());
     if let Value::Object(map) = &mut value {
@@ -159,6 +163,9 @@ pub struct Receipt {
     pub argv: Vec<String>,
     pub workdir: String,
     pub timeout_seconds: u64,
+    /// The definition's `unknown_exit` when it ran (#238); empty when not
+    /// recorded.
+    pub unknown_exit: Vec<i32>,
     pub outcome: Outcome,
     pub exit_code: Option<i64>,
     pub ending: Ending,
@@ -204,6 +211,19 @@ fn flag(value: &Value, path: &[&str]) -> Result<bool, String> {
     at(value, path)
         .and_then(Value::as_bool)
         .ok_or_else(|| format!("{} is missing or not true/false", path.join(".")))
+}
+
+/// `command.unknown_exit`: absent is none listed.
+fn exit_list(value: &Value) -> Result<Vec<i32>, String> {
+    match at(value, &["command", "unknown_exit"]) {
+        None => Ok(Vec::new()),
+        Some(Value::Array(items)) if !items.is_empty() => items
+            .iter()
+            .map(|i| i.as_i64().and_then(|n| i32::try_from(n).ok()))
+            .collect::<Option<Vec<i32>>>()
+            .ok_or_else(|| "command.unknown_exit is not a list of exit statuses".into()),
+        Some(_) => Err("command.unknown_exit is not a list of exit statuses".into()),
+    }
 }
 
 fn strings(value: &Value, path: &[&str]) -> Result<Vec<String>, String> {
@@ -266,7 +286,8 @@ pub fn parse(text: &str, run: &str, name: &str) -> Result<Receipt, String> {
     let stated = Outcome::parse(&s(&value, &["result", "outcome"])?)
         .ok_or("result.outcome is not pass, fail or unknown")?;
     let (retained, kept) = retain::read(&value)?;
-    if stated != outcome_kept(ending, moved, true, kept) {
+    let unknown_exit = exit_list(&value)?;
+    if stated != outcome_kept(ending, moved, answered(ending, &unknown_exit), kept) {
         return Err("its outcome disagrees with how the command ended".into());
     }
     let argv = strings(&value, &["command", "argv"])?;
@@ -291,6 +312,7 @@ pub fn parse(text: &str, run: &str, name: &str) -> Result<Receipt, String> {
         argv,
         workdir: s(&value, &["command", "workdir"])?,
         timeout_seconds: n(&value, &["command", "timeout_seconds"])?,
+        unknown_exit,
         outcome: stated,
         exit_code: maybe_i(&value, &["result", "exit_code"])?,
         ending,
@@ -304,9 +326,13 @@ pub fn parse(text: &str, run: &str, name: &str) -> Result<Receipt, String> {
     })
 }
 
-/// A short form of how it ended: `exit=N`, `signal=N`, `timeout` or `error`.
+/// A short form of how it ended: `exit=N`, `signal=N`, `timeout` or
+/// `error`; an exit status the definition listed says so (#238).
 pub fn ended(r: &Receipt) -> String {
     match r.ending {
+        Ending::Exited(code) if r.unknown_exit.contains(&code) => {
+            format!("exit={code} (listed in unknown_exit: the check did not run)")
+        }
         Ending::Exited(code) => format!("exit={code}"),
         Ending::Signaled => "signal".into(),
         Ending::TimedOut => "timeout".into(),

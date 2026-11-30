@@ -67,14 +67,19 @@ pub fn evaluate(root: &Path, c: &Candidate, d: &Definition, payload: &str) -> Ev
     if after != before {
         return unknown("the candidate changed while the gate ran".into());
     }
-    match e.ending {
-        Ending::Exited(0) => Evaluated {
+    // The verdict is the kernel's (#238): a listed exit status is unknown.
+    let answered = writfold_core::gate::answered(e.ending, &d.unknown_exit);
+    match (
+        writfold_core::gate::outcome(e.ending, false, answered),
+        e.ending,
+    ) {
+        (Outcome::Pass, _) => Evaluated {
             outcome: Outcome::Pass,
             findings: Vec::new(),
             advice: findings(&d.id, &e.stdout.bytes),
             note: Some("exit=0".into()),
         },
-        Ending::Exited(code) => {
+        (Outcome::Fail, Ending::Exited(code)) => {
             let mut found = findings(&d.id, &e.stdout.bytes);
             if found.is_empty() {
                 found.push(Finding {
@@ -90,15 +95,18 @@ pub fn evaluate(root: &Path, c: &Candidate, d: &Definition, payload: &str) -> Ev
                 note: Some(format!("exit={code}")),
             }
         }
-        Ending::Signaled => unknown(format!(
+        (_, Ending::Exited(code)) => unknown(format!(
+            "exit={code} (listed in unknown_exit: the check did not run)"
+        )),
+        (_, Ending::Signaled) => unknown(format!(
             "stopped by signal {}",
             e.signal.unwrap_or_default()
         )),
-        Ending::TimedOut => unknown(format!(
+        (_, Ending::TimedOut) => unknown(format!(
             "ran past its timeout of {} s and was stopped",
             d.timeout_seconds
         )),
-        Ending::Error => unknown(format!(
+        (_, Ending::Error) => unknown(format!(
             "did not run: {}",
             e.error.unwrap_or_else(|| "unknown error".into())
         )),

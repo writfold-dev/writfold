@@ -164,7 +164,7 @@ fn item_span(text: &str, key: &str, value: &str) -> Option<Span> {
     match &v.value {
         Value::List(items) => items.iter().find(|i| i.str() == value).map(|i| i.span),
         Value::Str(_) => Some(v.span),
-        Value::Int(_) => None,
+        Value::Int(_) | Value::Ints(_) => None,
     }
 }
 

@@ -36,6 +36,7 @@ pub mod statement;
 pub mod status;
 pub mod subject;
 pub mod toml;
+pub mod unknown_exit;
 mod verify;
 
 use crate::emit::{Answer, Frame, Output, Row};

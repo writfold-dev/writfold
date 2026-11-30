@@ -3,7 +3,8 @@
 //! module keeps the earlier shape (a map of plain values, the first fault
 //! as `line N: why`) for the callers and tests that read it that way.
 //! Every file in this subset is valid TOML and means the same thing to a
-//! full TOML parser.
+//! full TOML parser. An array holds strings, or integers (since
+//! v0.6.0-dev.37), never both.
 use crate::defs::{self, Sink};
 use std::collections::BTreeMap;
 
@@ -15,6 +16,7 @@ pub enum Value {
     Str(String),
     Int(i64),
     List(Vec<String>),
+    Ints(Vec<i64>),
 }
 
 /// The key-value pairs of a definition file. Any fault (duplicate keys
@@ -41,6 +43,7 @@ fn plain(value: defs::Value) -> Value {
         defs::Value::Str(t) => Value::Str(t.text),
         defs::Value::Int(n) => Value::Int(n),
         defs::Value::List(items) => Value::List(items.into_iter().map(|i| i.value.text).collect()),
+        defs::Value::Ints(items) => Value::Ints(items.into_iter().map(|i| i.value).collect()),
     }
 }
 
@@ -59,6 +62,10 @@ mod tests {
             Some(&Value::List(vec!["a".into(), "b\\c".into()]))
         );
         assert_eq!(map.get("empty"), Some(&Value::List(Vec::new())));
+        assert_eq!(
+            parse("codes = [126, 127]\n")?.get("codes"),
+            Some(&Value::Ints(vec![126, 127]))
+        );
         assert_eq!(map.get("q"), Some(&Value::Str("x\"y\u{e9}".into())));
         for bad in [
             "[gate]\nid = \"x\"\n",
@@ -68,7 +75,7 @@ mod tests {
             "a = 1.5\n",
             "a = 01\n",
             "a = \"\"\"x\"\"\"\"\n",
-            "a = [1, 2]\n",
+            "a = [1, \"2\"]\n",
             "a = { b = 1 }\n",
             "a = \"x\" b\n",
             "a = 1\na = 2\n",

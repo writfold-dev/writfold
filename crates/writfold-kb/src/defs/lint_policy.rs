@@ -55,9 +55,68 @@ fn none_found_untaken(f: &File) -> Option<Report> {
         d.id,
         crate::gate::checklist::takes::phrase(list)
     );
-    let w = sink.push(Severity::Warning, "value.conflict", span, why);
+    let w = sink.push(Severity::Warning, "policy.none-found-untaken", span, why);
     w.label = "no look here".into();
     w.help = Some("add \"look\" to takes, or take the items out of none_found".into());
+    Some(sink.report())
+}
+
+/// Shell builtins that are not also programs: as `argv[0]` of a command
+/// executed directly they never run (#238).
+const BUILTINS: [&str; 16] = [
+    "cd", "source", ".", "export", "alias", "eval", "exec", "set", "unset", "shopt", "declare",
+    "local", "let", "ulimit", "umask", "wait",
+];
+
+/// Whether `name` is an executable file in a directory of `path`.
+fn on_path(name: &str, path: &std::ffi::OsStr) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    std::env::split_paths(path).any(|dir| {
+        std::fs::metadata(dir.join(name))
+            .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+    })
+}
+
+/// The warning for a gate whose `argv[0]` is a shell builtin, or names
+/// no path and is not on `PATH` here (#238): the check would not start, so
+/// its receipt reads `unknown`. `kb lint` runs no command.
+fn argv_program(f: &File) -> Option<Report> {
+    let d = crate::gate::def_check::check(&f.text, &f.stem, f.origin, &f.dir, &f.shown).ok()?;
+    let program = d.argv.first()?;
+    let (code, why, help) = if BUILTINS.contains(&program.as_str()) {
+        (
+            "policy.argv-builtin",
+            format!(
+                "gate {}'s argv[0] `{program}` is a shell builtin: executed directly, never by a shell, it never runs",
+                d.id
+            ),
+            "write it as argv = [\"sh\", \"-c\", \"…\"]",
+        )
+    } else if program.contains('/') || program.contains('{') {
+        return None;
+    } else {
+        let path = std::env::var_os("PATH").unwrap_or_default();
+        if on_path(program, &path) {
+            return None;
+        }
+        (
+            "policy.argv-not-found",
+            format!(
+                "gate {}'s argv[0] `{program}` is not on PATH here: the check would not start, and its receipt would read unknown",
+                d.id
+            ),
+            "install it, name it by path, or list the wrapper's status in unknown_exit",
+        )
+    };
+    let mut sink = Sink::new(&f.shown, &f.text);
+    let doc = toml::read(&f.text, &mut Sink::new("", &f.text));
+    let span = doc.get("argv").and_then(|e| match &e.value {
+        Slot::Value(v) => Some(v.span),
+        Slot::Broken => None,
+    });
+    let w = sink.push(Severity::Warning, code, span, why);
+    w.label = "argv[0] here".into();
+    w.help = Some(help.into());
     Some(sink.report())
 }
 
@@ -147,7 +206,10 @@ pub fn check(all: &[File]) -> Report {
     for f in all.iter() {
         let found = match f.kind {
             Kind::Gate => {
-                if let Some(found) = none_found_untaken(f) {
+                for found in [none_found_untaken(f), argv_program(f)]
+                    .into_iter()
+                    .flatten()
+                {
                     report.extend(found);
                 }
                 waivable(f)

@@ -69,7 +69,7 @@ fn faults_of_the_subset_each_have_their_code() {
         ("a = \"\"\"x\"\"\"\"\n", "syntax.subset"),
         ("a = \"\"\"x \\\n y\"\"\"\n", "syntax.subset"),
         ("a = \"\"\"x\n", "syntax.unclosed-string"),
-        ("a = [1, 2]\n", "syntax.subset"),
+        ("a = [1, \"2\"]\n", "syntax.subset"),
         ("a = { b = 1 }\n", "syntax.subset"),
         ("a = \"x\" b\n", "syntax.expected"),
         ("a = 1\na = 2\n", "key.twice"),

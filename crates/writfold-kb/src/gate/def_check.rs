@@ -9,7 +9,7 @@ use crate::defs::{Check, Field, Slot, Spanned, Text, Value};
 use std::path::Path;
 use writfold_core::diag::Report;
 
-const KEYS: [&str; 27] = [
+const KEYS: [&str; 28] = [
     "items_from",
     "units",
     "empty",
@@ -19,6 +19,7 @@ const KEYS: [&str; 27] = [
     "version",
     "class",
     "argv",
+    "unknown_exit",
     "workdir",
     "timeout_seconds",
     "scope",
@@ -53,6 +54,7 @@ fn keys_for(class: Option<&str>) -> Vec<&'static str> {
     let own: &[&str] = match class {
         Some("mechanical" | "observed") => &[
             "argv",
+            "unknown_exit",
             "workdir",
             "timeout_seconds",
             "scope",
@@ -267,6 +269,7 @@ pub fn check(
     let accept = super::def_accept::check(&mut c, &class);
     let ages_as = def_class::ages_as(&mut c, &class);
     let retain = super::retain::check(&mut c, &class);
+    let unknown_exit = super::unknown_exit::check(&mut c, &class);
     let files = command
         .as_ref()
         .and_then(|(argv, ..)| def_class::files(&mut c, argv, dir));
@@ -282,6 +285,7 @@ pub fn check(
             argv: argv.into_iter().map(|a| a.value.text).collect(),
             workdir,
             timeout_seconds,
+            unknown_exit: unknown_exit?,
             scope: scope?,
             description: description?,
             origin,

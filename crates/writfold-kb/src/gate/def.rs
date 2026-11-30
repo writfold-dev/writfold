@@ -69,6 +69,9 @@ pub struct Definition {
     pub argv: Vec<String>,
     pub workdir: String,
     pub timeout_seconds: u64,
+    /// Exit statuses that mean the check did not run (`unknown_exit`,
+    /// [`super::unknown_exit`]); empty when not written.
+    pub unknown_exit: Vec<i32>,
     pub scope: Vec<String>,
     pub description: Option<String>,
     pub origin: Origin,
@@ -178,6 +181,7 @@ pub fn digest(d: &Definition) -> String {
     if let Some(spec) = &d.checklist {
         canonical.push_str(&spec.canonical());
     }
+    canonical.push_str(&super::unknown_exit::canonical(&d.unknown_exit));
     // Only when written, so a definition without it keeps its digest.
     if let Some(accept) = &d.accept {
         canonical.push_str(&format!("accept={}\n", json(accept)));

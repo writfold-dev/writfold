@@ -273,7 +273,9 @@ fn rerun(
     let mut after = subject::snapshot(git, &at, &wanted)?;
     after.attach(git, ws, patterns.iter().copied());
     let after = after.scoped(&patterns);
-    let outcome = writfold_core::gate::outcome(e.ending, after != scoped, true);
+    // Judged again under the list the receipt recorded, never today's.
+    let answered = writfold_core::gate::answered(e.ending, &r.unknown_exit);
+    let outcome = writfold_core::gate::outcome(e.ending, after != scoped, answered);
     let ended = match (e.exit_code, e.timed_out, &e.error) {
         (Some(code), _, _) => format!("exit={code}"),
         (_, true, _) => "timeout".into(),

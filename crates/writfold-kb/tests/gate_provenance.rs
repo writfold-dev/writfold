@@ -175,7 +175,8 @@ fn the_keys_are_checked_and_join_the_digest_only_when_written() -> TestResult {
     review(&w, "none_found = [\"perf\"]\ntakes = [\"check\"]\n")?;
     let text = lint(&w)?;
     assert!(
-        text.contains("value.conflict") && text.contains("takes does not narrow a none-found row"),
+        text.contains("policy.none-found-untaken")
+            && text.contains("takes does not narrow a none-found row"),
         "{text}"
     );
     Ok(())

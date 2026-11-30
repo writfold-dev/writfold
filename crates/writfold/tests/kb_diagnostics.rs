@@ -272,3 +272,69 @@ fn a_step_owing_a_gate_that_stopped_parsing_says_why() -> Result {
     );
     Ok(())
 }
+
+/// #238: `kb lint` warns about a gate whose `argv[0]` is a shell builtin
+/// or is not on `PATH`, and runs no command; a program on the fixture
+/// `PATH`, a path, and `sh {gate}/x.sh` are not warned.
+#[test]
+fn lint_warns_on_an_argv_that_would_not_start() -> Result {
+    let gate = |id: &str, argv: &str| {
+        format!(
+            "schema = \"writfold-gate/1\"\nid = \"{id}\"\nversion = 1\nclass = \"mechanical\"\nargv = {argv}\ntimeout_seconds = 5\nscope = [\"src/**\"]\n"
+        )
+    };
+    let builtin = gate("enter", "[\"cd\", \"src\"]");
+    let missing = gate("absent", "[\"writfold-no-such-program\"]");
+    let fixture = gate("mine", "[\"writfold-fixture-check\"]");
+    let path = gate("local", "[\"./check\"]");
+    let script = gate("script", "[\"sh\", \"{gate}/x.sh\"]");
+    let files = [
+        (".writfold/gates/enter.toml", builtin.as_str()),
+        (".writfold/gates/absent.toml", missing.as_str()),
+        (".writfold/gates/mine.toml", fixture.as_str()),
+        (".writfold/gates/local.toml", path.as_str()),
+        (".writfold/gates/script.toml", script.as_str()),
+        (".writfold/gates/x.sh", "exit 0\n"),
+    ];
+    let w = world("argv", &files)?;
+    let bin = w.0.join("bin");
+    fs::create_dir_all(&bin)?;
+    let check = bin.join("writfold-fixture-check");
+    fs::write(&check, "#!/bin/sh\nexit 0\n")?;
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&check, fs::Permissions::from_mode(0o755))?;
+    }
+    let lint = |args: &[&str]| -> Result<(String, i32)> {
+        let out = Command::new(WRITFOLD)
+            .current_dir(w.0.join("demo"))
+            .env("WRITFOLD_KB", w.0.join("kb"))
+            .env("NO_COLOR", "1")
+            .env("PATH", format!("{}:/usr/bin:/bin", bin.display()))
+            .arg("kb")
+            .args(args)
+            .output()?;
+        Ok((
+            String::from_utf8_lossy(&out.stdout).into_owned(),
+            out.status.code().unwrap_or(-1),
+        ))
+    };
+    let (text, code) = lint(&["lint"])?;
+    assert_eq!(code, 0, "{text}");
+    assert!(
+        text.contains("warning[policy.argv-builtin]: gate enter's argv[0] `cd`"),
+        "{text}"
+    );
+    assert!(
+        text.contains(
+            "warning[policy.argv-not-found]: gate absent's argv[0] `writfold-no-such-program`"
+        ),
+        "{text}"
+    );
+    for quiet in ["gate mine", "gate local", "gate script"] {
+        assert!(!text.contains(quiet), "{quiet} was warned: {text}");
+    }
+    assert!(text.contains("warnings=2"), "{text}");
+    assert_eq!(lint(&["lint", "--deny-warnings"])?.1, 2);
+    Ok(())
+}

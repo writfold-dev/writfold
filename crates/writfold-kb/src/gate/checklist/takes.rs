@@ -10,7 +10,7 @@
 //! `statement`, each once; absent, all five. It narrows `supported` rows
 //! only: a `none-found` row cites looks by definition, and `kb lint` warns
 //! about a checklist that takes no `look` but lists items in `none_found`
-//! (`value.conflict` (a warning), in `defs/lint_policy.rs`). `evidence = "own"` makes every item that
+//! (`policy.none-found-untaken`, in `defs/lint_policy.rs`). `evidence = "own"` makes every item that
 //! is not in `own_evidence` and has no `evidence_from` entry need evidence
 //! made for it ([`writfold_core::bind::need`]). Each key joins the
 //! definition's canonical lines only when written, so a checklist without

@@ -38,6 +38,8 @@ pub enum Value {
     Str(Text),
     Int(i64),
     List(Vec<Spanned<Text>>),
+    /// An array of integers (`unknown_exit = [127]`, #238).
+    Ints(Vec<Spanned<i64>>),
 }
 
 impl Value {
@@ -47,6 +49,7 @@ impl Value {
             Value::Str(_) => "a string",
             Value::Int(_) => "an integer",
             Value::List(_) => "an array",
+            Value::Ints(_) => "an array of integers",
         }
     }
 }

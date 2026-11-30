@@ -172,7 +172,7 @@ impl<'t> Check<'t> {
                 self.wrong(key, &v, "an integer", label).help(help);
                 Field::Bad
             }
-            Value::List(_) => {
+            Value::List(_) | Value::Ints(_) => {
                 self.wrong(key, &v, "an integer", label);
                 Field::Bad
             }
@@ -216,8 +216,37 @@ impl<'t> Check<'t> {
                     .help(help);
                 Field::Bad
             }
-            Value::Int(_) => {
+            Value::Int(_) | Value::Ints(_) => {
                 self.wrong(key, &v, "an array of strings", "expected an array".into());
+                Field::Bad
+            }
+        }
+    }
+
+    /// An array of integers; `[]` is an empty one.
+    pub fn ints(&mut self, key: &str) -> Field<Spanned<Vec<Spanned<i64>>>> {
+        let v = match self.slot(key) {
+            Field::Got(v) => v.clone(),
+            Field::Absent => return Field::Absent,
+            Field::Bad => return Field::Bad,
+        };
+        match v.value {
+            Value::Ints(items) => Field::Got(Spanned {
+                value: items,
+                span: v.span,
+            }),
+            Value::List(ref items) if items.is_empty() => Field::Got(Spanned {
+                value: Vec::new(),
+                span: v.span,
+            }),
+            Value::Int(n) => {
+                let help = format!("write an array: {key} = [{n}]");
+                self.wrong(key, &v, "an array of integers", "expected an array".into())
+                    .help(help);
+                Field::Bad
+            }
+            _ => {
+                self.wrong(key, &v, "an array of integers", "expected an array".into());
                 Field::Bad
             }
         }

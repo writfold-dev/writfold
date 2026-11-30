@@ -16,7 +16,7 @@ use crate::write::{Op, atomic};
 use crate::{runs, time};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
-use writfold_core::gate::{Outcome, outcome, outcome_kept};
+use writfold_core::gate::{Outcome, answered, outcome, outcome_kept};
 
 /// The local directory of one receipt's tails and artifacts.
 pub fn local_dir(ws: &Workspace, run: &str, stem: &str) -> Option<PathBuf> {
@@ -278,7 +278,12 @@ fn command(
         id: &definition.id,
         path: &path,
         local: Some(&local),
-        outcome: outcome_kept(evaluation.ending, moved, true, kept),
+        outcome: outcome_kept(
+            evaluation.ending,
+            moved,
+            answered(evaluation.ending, &definition.unknown_exit),
+            kept,
+        ),
         moved,
         evaluation: &evaluation,
         now,
@@ -343,7 +348,9 @@ fn answer(
         e.duration_ms
     ));
     if let Some(why) = &e.error {
-        answer.notes.push(format!("the command did not run: {why}"));
+        answer.notes.push(format!(
+            "the command did not run: {why}; install it, name it by path, or list a wrapper's status in unknown_exit"
+        ));
     }
     if e.timed_out {
         answer

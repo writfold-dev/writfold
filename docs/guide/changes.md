@@ -6,6 +6,13 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.37
+
+- **`unknown_exit` on a command gate** ([#238](https://github.com/writfold-dev/writfold/issues/238)): a new optional key; without it every gate decides and digests as before. With it, a listed exit status reads `unknown` instead of `failed`. A receipt made under the key records `command.unknown_exit`; an older binary reads such a receipt as `[invalid]`, so add the key after every machine has this release. Candidate gates decide through the same kernel (a listed status of a delivery check reads `unknown`).
+- **Arrays of integers** in definition files (`unknown_exit = [127]`); an array mixing strings and integers is refused (`syntax.subset`).
+- **`kb lint` warnings**: `policy.argv-builtin` and `policy.argv-not-found` for a gate `argv[0]` that would not start; `policy.none-found-untaken` replaces v0.6.0-dev.36's `value.conflict` warning for a checklist whose `takes` leaves out `look`. Exit codes are unchanged without `--deny-warnings`; with it, a KB that has such a gate now exits 2.
+- **Kernels**: `gate::outcome` takes whether the ending is the check's answer, and `ground::cited` says `not here` for an absent file (#236); every answer is as before until the wiring.
+
 ## v0.6.0-dev.36
 
 - **`saw:` second slice** ([#186](https://github.com/writfold-dev/writfold/issues/186)): `saw:file.read:<glob>`, `saw:spawn:<type>`, `saw:tool:<name>`, and the rule keys `saw_since`, `saw_by` and `agents`. A rule without them is judged as before; an older binary refuses a rule with them. A ledger line for a read now holds the file's absolute path uncut, its path in its repository and the SHA-256 of its bytes.

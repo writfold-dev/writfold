@@ -115,9 +115,9 @@ fn direct(c: &mut Check<'_>, argv: &Spanned<Vec<Spanned<Text>>>) -> bool {
         }
     };
     let span = argv.value.get(at).map_or(argv.span, |a| a.span);
-    c.error("value.shell", Some(span), why)
-        .label(&label)
-        .help(help);
+    let d = c.error("value.shell", Some(span), why);
+    d.label(&label).help(help);
+    d.note("with a shell, unknown_exit = [126, 127] makes a command the shell cannot find or run read unknown".into());
     false
 }
 

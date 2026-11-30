@@ -5,7 +5,7 @@
 //! that starts `key =` comes where `,` or `]` was expected, the array is
 //! reported once, at the end of its last item, closed there, and the line
 //! is read as the next entry, so the keys after it are still checked.
-use super::lex::{Cursor, Fault, string};
+use super::lex::{Cursor, Fault, integer, string};
 use super::toml::{Read, Resume, Spanned, Text, Value, here_fault};
 use writfold_core::diag::{LineIndex, Span};
 
@@ -55,6 +55,7 @@ pub fn array(cur: &mut Cursor<'_>) -> Read<Spanned<Value>> {
     let open = cur.pos;
     cur.bump();
     let mut items: Vec<Spanned<Text>> = Vec::new();
+    let mut ints: Vec<Spanned<i64>> = Vec::new();
     let mut last = cur.pos;
     loop {
         cur.space();
@@ -64,14 +65,20 @@ pub fn array(cur: &mut Cursor<'_>) -> Read<Spanned<Value>> {
             Some(_) if crossed(cur, last) && cur.at_key_line() => {
                 return Err(unclosed(cur, open, last));
             }
-            Some('"' | '\'') => {
+            Some('"' | '\'') if ints.is_empty() => {
                 let item = string(cur).map_err(|f| (f, Resume::Array))?;
                 last = cur.pos;
                 items.push(item);
             }
+            Some(c) if items.is_empty() && (c.is_ascii_digit() || matches!(c, '+' | '-')) => {
+                let item = integer(cur).map_err(|f| (f, Resume::Array))?;
+                last = cur.pos;
+                ints.push(item);
+            }
             Some(_) => {
-                let label = "arrays hold strings only";
-                let mut out = array_fault(cur, "arrays in these files hold strings only", label);
+                let label = "arrays hold strings or integers, one kind each";
+                let why = "an array in these files holds strings, or integers, never both";
+                let mut out = array_fault(cur, why, label);
                 out.0.code = "syntax.subset";
                 out.0.span = word_span(cur);
                 return Err(out);
@@ -99,10 +106,11 @@ pub fn array(cur: &mut Cursor<'_>) -> Read<Spanned<Value>> {
     }
     cur.bump();
     let span = Span::new(open, cur.pos);
-    Ok(Spanned {
-        value: Value::List(items),
-        span,
-    })
+    let value = match ints.is_empty() {
+        true => Value::List(items),
+        false => Value::Ints(ints),
+    };
+    Ok(Spanned { value, span })
 }
 
 fn word_span(cur: &Cursor<'_>) -> Span {
