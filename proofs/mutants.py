@@ -1911,6 +1911,11 @@ MUTANTS = (
            "        if refs[at].grounded && answers(need, refs[at].bound) {",
            "        if answers(need, refs[at].bound) {",
            ("Writfold.Core.Bind.answered_from_loop_spec",)),
+    # bind: answered searches every cited reference, from the first
+    Mutant("answered-skips-first", "bind.rs",
+           "    answered_from(need, refs, 0)",
+           "    answered_from(need, refs, 1)",
+           ("Writfold.Core.Bind.answered_spec",)),
     # bind (law P, #231): the gate's default of own evidence is read
     Mutant("default-ignored", "bind.rs",
            "    } else if default_own {\n        Need::Own",

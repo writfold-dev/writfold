@@ -63,7 +63,7 @@ theorems = [
 total = "Writfold.Core.Bind.answered_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
-  "answered-ignores-grounded",
+  "answered-skips-first",
 ]
 
 [[claim]]
