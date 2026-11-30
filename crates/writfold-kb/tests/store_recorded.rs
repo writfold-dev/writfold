@@ -136,3 +136,31 @@ fn a_head_store_refuses_recorded_max_age() -> TestResult {
     );
     Ok(())
 }
+
+/// #230: recording twice with nothing changed says so: `changed=0
+/// renewed=1`, and the exit is as before.
+#[test]
+fn recording_twice_unchanged_only_renews() -> TestResult {
+    let (w, _clone) = stored("recorded_max_age = \"30d\"\n")?;
+    let first = stale(&w, true, NOW)?;
+    assert!(first.contains(" changed=1 renewed=0"), "{first}");
+    let mut request = w.request(Verb::StaleRecord {
+        scope: Some("lantern/probe.md".to_owned()),
+    });
+    request.now = Some(NOW + 60);
+    let (second, exit) = w.run(&request)?;
+    assert!(second.contains(" changed=0 renewed=1"), "{second}");
+    assert!(
+        second.contains("0 verdicts changed and 1 renewed what the receipts already said"),
+        "{second}"
+    );
+    let (_, before) = {
+        let mut r = w.request(Verb::StaleRecord {
+            scope: Some("lantern/probe.md".to_owned()),
+        });
+        r.now = Some(NOW + 120);
+        w.run(&r)?
+    };
+    assert_eq!(exit, before);
+    Ok(())
+}

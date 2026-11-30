@@ -5,6 +5,7 @@ mod check;
 mod checkpoint;
 mod cite;
 pub mod cli;
+pub mod effects;
 mod deliver;
 mod gate;
 mod guard;

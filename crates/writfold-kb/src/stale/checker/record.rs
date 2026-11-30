@@ -136,6 +136,26 @@ pub fn prune(root: &Path, new: &Receipt, max_age: i64, now: i64) -> Result<usize
     Ok(removed)
 }
 
+/// How many of `new`'s verdicts differ from what the kind's receipts on
+/// disk already said about the same token (`changed`: a token not held, or
+/// held with another status), and how many only renew one (#230).
+fn compare(root: &Path, new: &Receipt) -> (usize, usize) {
+    let (found, _) = receipt::read_kind(root, &new.kind, &new.checker);
+    let mut held: BTreeMap<&str, (i64, Said)> = BTreeMap::new();
+    for old in &found {
+        for e in &old.verdicts {
+            let newer = held.get(e.token.as_str()).is_none_or(|(at, _)| *at <= old.at);
+            if newer {
+                held.insert(e.token.as_str(), (old.at, e.said));
+            }
+        }
+    }
+    let renewed = (new.verdicts.iter())
+        .filter(|e| held.get(e.token.as_str()).is_some_and(|(_, s)| *s == e.said))
+        .count();
+    (new.verdicts.len() - renewed, renewed)
+}
+
 /// Publish one receipt through the atomic write path, then prune.
 fn publish(
     root: &Path,
@@ -188,8 +208,10 @@ pub fn execute(ws: &Workspace, request: &Request, scope: Option<&str>, now: i64)
             .and_then(crate::store::Store::recorded_seconds),
         None => declared.max_age(&r.kind),
     };
-    let (mut verdicts, mut files) = (0, 0);
+    let (mut verdicts, mut files, mut changed, mut renewed) = (0, 0, 0, 0);
     for new in plan.receipts.iter().chain(&pinned) {
+        let (c, r) = compare(&ws.root, new);
+        (changed, renewed) = (changed + c, renewed + r);
         match publish(&ws.root, &state, max_age(new), new, now, request.probe) {
             Ok(note) => {
                 verdicts += new.verdicts.len();
@@ -204,12 +226,17 @@ pub fn execute(ws: &Workspace, request: &Request, scope: Option<&str>, now: i64)
         }
     }
     if files > 0 {
+        answer.notes.push(format!(
+            "{changed} verdicts changed and {renewed} renewed what the receipts already said"
+        ));
         answer
             .notes
             .push("written to the work tree; commit it to share it".into());
     }
     answer.counts.push(("recorded-now", verdicts));
     answer.counts.push(("receipts", files));
+    answer.counts.push(("changed", changed));
+    answer.counts.push(("renewed", renewed));
     let frame = Frame {
         verb: "stale".into(),
         args: vec![

@@ -2,7 +2,7 @@
 rfc: "2026-11-27-referents-remainders-sites"
 title: "Three laws the calculus lacks: a resolved referent, an accounted universe, a site with a neutral event and a posture"
 status: accepted
-implementation: not-started
+implementation: complete
 authors:
   - fable
 created: 2026-11-27
@@ -323,3 +323,12 @@ None blocks. Owner questions, with the default taken, are collected in
   guarded tier only, and corrects that RFC's sentence that no judgment
   depends on an event format.
 - 2026-11-29: the claims register gains a table of what each verb writes (#230): law U said of the universe of verbs, held by a coverage count (`EFFECT_COVERAGE`) and a conformance test. No kernel.
+- 2026-11-29 (#223): implementation `complete`: the three laws are in `proofs/Calculus` and the last universes walked for a silent remainder (#217-#220) landed in v0.6.0-dev.35.
+- 2026-11-29 (#230, v0.6.0-dev.35): law U said of the universe of verbs.
+  `crates/writfold-app/src/kb/effects.rs` classes every form `kb help`
+  lists (tracked writes, local state, what it runs; no network), and
+  `crates/writfold-app/tests/kb_effects.rs` prints `EFFECT_COVERAGE`, runs
+  each `never` form and each hook on a fixture clone with `HEAD` and
+  `git status` unchanged, and holds the table in kb-layout.md equal to the
+  source. It is a unit-gate test, not a quality-gate step: the check needs
+  the binary's parser. No kernel and no theorem.

@@ -321,3 +321,98 @@ The current run is resolved per session, then per work tree, then from the share
 The index file also keeps two caches outside the index proper, so neither is rebuilt with it nor moves its pin: cached citation verdicts (`cite_checks`, written by `stale`) and what each attached store's `README.md` files claim at the commit read (`store_material`, `store_material_at`, from v0.6.0-dev.10, written by `context` and `uses`; [stores](stores.md#material-behind-a-record)). An earlier binary ignores them.
 
 It vanishes with the clone. The index can always be rebuilt from the tracked files (see [validation](validation.md)).
+
+## What each verb writes
+
+Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/230)). One row per verb and flag form `kb help` lists: whether it writes tracked files, whether it keeps local state under the KB's Git directory (the list above), and what it runs besides Git. No form uses the network. A verb whose name reads as a read can write: `deliver check` writes `payload.md` and a check receipt. The table is generated from `crates/writfold-app/src/kb/effects.rs`; a test prints `EFFECT_COVERAGE judged=N declared_out=M remainder=0 of K`, runs every `never` row's example on a fixture clone and checks that `HEAD` and `git status --porcelain --untracked-files=all` are unchanged, and does the same for each hook event. A verb added later adds its row in the same commit.
+
+<!-- effects:begin -->
+| Form | Tracked files | Local state | Runs | Held by |
+|---|---|---|---|---|
+| `brief` | never | index | no | `writfold kb brief harbor` leaves `HEAD` and `git status` unchanged |
+| `context` | never | index | no | `writfold kb context harbor-api` leaves `HEAD` and `git status` unchanged |
+| `why` | never | index | no | `writfold kb why harbor-api` leaves `HEAD` and `git status` unchanged |
+| `status` | never | index | no | `writfold kb status harbor-api` leaves `HEAD` and `git status` unchanged |
+| `status --set` | always | index | no | declared out: a write by design: it records the state |
+| `find` | never | index | no | `writfold kb find flush` leaves `HEAD` and `git status` unchanged |
+| `find --each` | never | index | no | `writfold kb find --each flush stall` leaves `HEAD` and `git status` unchanged |
+| `find --eval` | never | index | no | `writfold kb find --eval` leaves `HEAD` and `git status` unchanged |
+| `match` | never | index | no | `writfold kb match flush` leaves `HEAD` and `git status` unchanged |
+| `impact` | never | index | no | `writfold kb impact harbor-api` leaves `HEAD` and `git status` unchanged |
+| `impact --manifest` | the file named | index | no | declared out: writes the file the caller names, which a scope gate retains |
+| `uses` | never | index | no | `writfold kb uses harbor-api` leaves `HEAD` and `git status` unchanged |
+| `timeline` | never | index | no | `writfold kb timeline harbor-api` leaves `HEAD` and `git status` unchanged |
+| `stale` | never | index | checkers | `writfold kb stale` leaves `HEAD` and `git status` unchanged |
+| `stale --record` | with --record | index | checkers | declared out: a write by design: .writfold/checks/ |
+| `repos` | never | index | no | `writfold kb repos` leaves `HEAD` and `git status` unchanged |
+| `index status` | never | index | no | `writfold kb index status` leaves `HEAD` and `git status` unchanged |
+| `index rebuild` | never | index | no | `writfold kb index rebuild` leaves `HEAD` and `git status` unchanged |
+| `index verify` | never | index | no | `writfold kb index verify` leaves `HEAD` and `git status` unchanged |
+| `check` | never | index | checkers | `writfold kb check` leaves `HEAD` and `git status` unchanged |
+| `init` | always | no | no | declared out: a write by design: it makes a KB |
+| `init --dry-run` | never | no | no | `writfold kb init --dry-run` leaves `HEAD` and `git status` unchanged |
+| `policy` | never | index | no | `writfold kb policy` leaves `HEAD` and `git status` unchanged |
+| `policy --paths` | never | index | no | `writfold kb policy --paths unit` leaves `HEAD` and `git status` unchanged |
+| `lint` | never | no | no | `writfold kb lint` leaves `HEAD` and `git status` unchanged |
+| `agent inspect` | never | index | no | `writfold kb agent inspect reviewer` leaves `HEAD` and `git status` unchanged |
+| `agent prepare` | always | index | no | declared out: a write by design: an invocation record and the package |
+| `runs` | never | index | no | `writfold kb runs` leaves `HEAD` and `git status` unchanged |
+| `runs --idle` | never | index | no | `writfold kb runs --idle 7d` leaves `HEAD` and `git status` unchanged |
+| `delta --mark` | never | yes | no | `writfold kb delta --mark effects` leaves `HEAD` and `git status` unchanged |
+| `delta --since-mark` | never | yes | no | `writfold kb delta --since-mark effects` leaves `HEAD` and `git status` unchanged |
+| `delta --since` | never | index | no | `writfold kb delta --since HEAD` leaves `HEAD` and `git status` unchanged |
+| `resume` | never | index | no | `writfold kb resume` leaves `HEAD` and `git status` unchanged |
+| `resume --here` | never | yes | no | `writfold kb resume --here` leaves `HEAD` and `git status` unchanged |
+| `resume --packet` | never | index | no | `writfold kb resume --packet` leaves `HEAD` and `git status` unchanged |
+| `guard status` | never | index | no | `writfold kb guard status` leaves `HEAD` and `git status` unchanged |
+| `guard check` | never | index | no | `writfold kb guard check shell ls` leaves `HEAD` and `git status` unchanged |
+| `guard record` | never | yes | no | `writfold kb guard record shell ls --session effects` leaves `HEAD` and `git status` unchanged |
+| `guard log` | never | yes | no | `writfold kb guard log` leaves `HEAD` and `git status` unchanged |
+| `checkpoint` | always | yes | no | declared out: a write by design: the run's checkpoint |
+| `record ticket` | always | index | no | declared out: a write by design: a record |
+| `record decision` | always | index | no | declared out: a write by design: a record |
+| `record link` | always | index | no | declared out: a write by design: a record |
+| `record investigation` | always | index | no | declared out: a write by design: a record |
+| `cite make` | never | no | checkers | `writfold kb cite make demo-service src/lib.rs 1-1` leaves `HEAD` and `git status` unchanged |
+| `observe` | always | index | no | declared out: a write by design: an observation in the run |
+| `checker list` | never | no | checkers | `writfold kb checker list` leaves `HEAD` and `git status` unchanged |
+| `propose` | with --tracked | yes | no | `writfold kb propose ticket HBR-900 --title Effects --session effects` leaves `HEAD` and `git status` unchanged |
+| `proposals list` | never | yes | no | `writfold kb proposals list` leaves `HEAD` and `git status` unchanged |
+| `proposals show` | never | yes | no | `writfold kb proposals show p1` leaves `HEAD` and `git status` unchanged |
+| `proposals accept` | always | yes | no | declared out: a write by design: it replays a record call |
+| `proposals drop` | with --tracked | yes | no | `writfold kb proposals drop p1` leaves `HEAD` and `git status` unchanged |
+| `gate run` | always | index | gate command | declared out: a write by design: a receipt in the run |
+| `gate status` | never | index | no | `writfold kb gate status` leaves `HEAD` and `git status` unchanged |
+| `gate verify` | never | index | gate command | declared out: needs a receipt; it re-runs the recorded argv in a scratch work tree |
+| `gate attest` | always | index | no | declared out: a write by design: a statement |
+| `gate waive` | always | index | no | declared out: a write by design: a waiver |
+| `gate cover` | always | index | no | declared out: a write by design: a cover row |
+| `gate lines` | never | index | no | `writfold kb gate lines` leaves `HEAD` and `git status` unchanged |
+| `deliver modes` | never | index | no | `writfold kb deliver modes` leaves `HEAD` and `git status` unchanged |
+| `deliver prepare` | always | index | no | declared out: a write by design: a candidate |
+| `deliver check` | always | index | script gates | declared out: a write by design: payload.md and a check receipt |
+| `deliver attest` | always | index | no | declared out: a write by design: a statement |
+| `deliver waive` | always | index | no | declared out: a write by design: a waiver |
+| `deliver withdraw` | always | index | no | declared out: a write by design: a withdrawal |
+| `deliver payload` | never | index | no | `writfold kb deliver payload` leaves `HEAD` and `git status` unchanged |
+| `deliver posted` | always | index | no | declared out: a write by design: a posted statement |
+| `deliver match` | never | index | no | `writfold kb deliver match --from README.md` leaves `HEAD` and `git status` unchanged |
+| `deliver status` | never | index | no | `writfold kb deliver status` leaves `HEAD` and `git status` unchanged |
+| `handoff check` | never | index | no | `writfold kb handoff check --policy HEAD --candidate HEAD` leaves `HEAD` and `git status` unchanged |
+| `catalog diff` | never | index | no | `writfold kb catalog diff assets` leaves `HEAD` and `git status` unchanged |
+| `catalog check` | never | index | no | `writfold kb catalog check` leaves `HEAD` and `git status` unchanged |
+| `plan set` | always | index | no | declared out: a write by design: the run graph |
+| `plan use` | always | index | no | declared out: a write by design: the run graph |
+| `plan status` | never | index | no | `writfold kb plan status` leaves `HEAD` and `git status` unchanged |
+| `plan again` | always | index | no | declared out: a write by design: the run graph |
+| `plan advance` | always | index | no | declared out: a write by design: the run graph |
+| `plan skip` | always | index | no | declared out: a write by design: the run graph |
+| `plan repin` | always | index | no | declared out: a write by design: the run's pin |
+| `hook session-start` | never | yes | no | `writfold kb hook session-start` leaves `HEAD` and `git status` unchanged |
+| `hook pre-compact` | never | yes | no | `writfold kb hook pre-compact` leaves `HEAD` and `git status` unchanged |
+| `hook post-compact` | never | yes | no | `writfold kb hook post-compact` leaves `HEAD` and `git status` unchanged |
+| `hook stop` | never | yes | no | `writfold kb hook stop` leaves `HEAD` and `git status` unchanged |
+| `hook session-end` | never | yes | no | `writfold kb hook session-end` leaves `HEAD` and `git status` unchanged |
+| `hook pre-tool-use` | never | yes | no | `writfold kb hook pre-tool-use` leaves `HEAD` and `git status` unchanged |
+| `hook post-tool-use` | never | yes | no | `writfold kb hook post-tool-use` leaves `HEAD` and `git status` unchanged |
+<!-- effects:end -->
