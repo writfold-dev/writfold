@@ -29,7 +29,7 @@ use writfold_core::units::{Absent, Scope};
 
 /// The keys only a generated checklist uses.
 pub const KEYS: [&str; 3] = ["items_from", "units", "empty"];
-const UNITS: [&str; 1] = ["pairs"];
+const UNITS: [&str; 2] = ["pairs", "blocks"];
 const EMPTY: [&str; 2] = ["allowed", "refused"];
 
 /// Where a generated checklist's items come from.
@@ -44,11 +44,17 @@ pub struct From {
     /// The digest of the manifest the items were made from, once expanded
     /// (not part of the definition: the run's pin keeps the definition).
     pub manifest: Option<String>,
+    /// `items_from = "candidate"`, `units = "blocks"` (#221): an item per
+    /// block of a candidate, named by its digest ([`super::blocks`]).
+    pub blocks: bool,
 }
 
 impl From {
     /// The line the definition digest adds.
     pub fn canonical(&self) -> String {
+        if self.blocks {
+            return super::blocks::CANONICAL.to_owned();
+        }
         format!(
             "items_from={}/{}\nunits=pairs\nempty={}\n",
             self.gate, self.file, self.allow_empty
@@ -56,7 +62,7 @@ impl From {
     }
 }
 
-fn closed(c: &mut Check<'_>, key: &str, set: &[&str], default: &str) -> Option<String> {
+pub(super) fn closed(c: &mut Check<'_>, key: &str, set: &[&str], default: &str) -> Option<String> {
     match c.text(key) {
         Field::Absent => Some(default.to_owned()),
         Field::Bad => None,
@@ -84,6 +90,9 @@ pub fn check(c: &mut Check<'_>) -> Option<Option<From>> {
         Field::Bad => return None,
         Field::Got(v) => v,
     };
+    if from.str() == super::blocks::FROM {
+        return super::blocks::check(c, &from);
+    }
     let parts = from.str().split_once('/');
     let well =
         parts.filter(|(g, f)| crate::write::is_slug(g) && crate::gate::retain::well_named(f));
@@ -98,12 +107,13 @@ pub fn check(c: &mut Check<'_>) -> Option<Option<From>> {
             .label("not gate/file");
         return None;
     };
-    units?;
+    super::blocks::pairs_only(c, units?.as_str())?;
     Some(Some(From {
         gate: gate.to_owned(),
         file: file.to_owned(),
         allow_empty: empty? == "allowed",
         manifest: None,
+        blocks: false,
     }))
 }
 
@@ -355,6 +365,9 @@ pub fn expand(
     let Some(from) = d.checklist.as_ref().and_then(|s| s.generated.clone()) else {
         return (d, None);
     };
+    if from.blocks {
+        return (d, Some(super::blocks::universe()));
+    }
     let mut u = universe(root, plain, &from, &d.patterns());
     if !u.present {
         return (d, Some(u));

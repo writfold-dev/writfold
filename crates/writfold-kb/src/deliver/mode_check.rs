@@ -120,7 +120,7 @@ fn names(
 }
 
 /// Every key a mode file may have.
-const KEYS: [&str; 18] = [
+const KEYS: [&str; 19] = [
     "schema",
     "mode",
     "description",
@@ -139,6 +139,7 @@ const KEYS: [&str; 18] = [
     "agent",
     "min_citations",
     "status_tags",
+    "excuse",
 ];
 
 /// `<mode>.toml`, over the mode's defaults.
@@ -185,6 +186,7 @@ pub fn mode(root: &Path, mut mode: Mode, path: &str, text: &str) -> Result<Mode,
         listed(super::config::CLAIMS),
         listed(super::config::ACCOUNTED),
     );
+    let excuse = super::mode_keys::excuse(&mut c, listed(super::config::ACCOUNTED));
     let measured = (mode.checks.iter()).any(|x| x == super::config::LENGTH);
     let unbounded = matches!((&max_chars, &max_lines), (Some(None), Some(None)));
     if measured && unbounded {
@@ -212,6 +214,7 @@ pub fn mode(root: &Path, mut mode: Mode, path: &str, text: &str) -> Result<Mode,
         mode.vale = vale?;
         mode.agent = agent?;
         (mode.min_citations, mode.status_tags) = cites?;
+        mode.excuse = excuse?;
         mode.source = path.to_owned();
         (ok && unique && !(measured && unbounded)).then_some(mode)
     })();

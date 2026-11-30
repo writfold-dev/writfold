@@ -63,6 +63,9 @@ pub struct Mode {
     pub min_citations: usize,
     /// `status_tags`: the words `claims.accounted` takes as a block's tag.
     pub status_tags: Vec<String>,
+    /// `excuse`: the checklist gate whose rows may excuse a bare block
+    /// (#221, [`crate::gate::checklist::blocks`]).
+    pub excuse: Option<String>,
 }
 
 impl Mode {
@@ -131,6 +134,7 @@ pub(super) fn default(name: &str) -> Mode {
         agent: None,
         min_citations: 0,
         status_tags: Vec::new(),
+        excuse: None,
     }
 }
 

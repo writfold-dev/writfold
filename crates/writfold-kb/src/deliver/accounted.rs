@@ -10,6 +10,7 @@ use super::markdown::{Block as Text, blocks};
 use crate::Result;
 use crate::session::Session;
 use crate::stale::Verdict;
+use crate::gate::checklist::blocks::Excuse;
 use writfold_core::claims::{Block, Standing, accounted};
 use writfold_core::diag::suggest::suggest;
 
@@ -70,14 +71,20 @@ fn standing(verdicts: &[(u32, &Verdict)], b: &Text) -> Option<Standing> {
     }
 }
 
-fn ways(tags: &[String]) -> String {
+fn ways(tags: &[String], excuse: Option<(&Excuse, &str)>) -> String {
     let tagged = match tags.is_empty() {
         true => "add status_tags to the mode and end it with one".to_owned(),
         false => format!("end it with one of [{}]", tags.join("], [")),
     };
-    format!(
-        "no citation, status tag or excuse: cite it (writfold kb cite make), {tagged}, or rewrite it"
-    )
+    match excuse {
+        None => format!(
+            "no citation, status tag or excuse: cite it (writfold kb cite make), {tagged}, or rewrite it"
+        ),
+        Some((e, text)) => format!(
+            "no citation, status tag or excuse: cite it (writfold kb cite make), {tagged}, or rewrite it; next: if it makes no checkable claim, {}",
+            e.command(text)
+        ),
+    }
 }
 
 /// Class every block and decide.
@@ -85,7 +92,7 @@ pub fn evaluate(
     session: &Session<'_>,
     text: &str,
     path: &str,
-    tags: &[String],
+    (tags, excuse): (&[String], Option<&Excuse>),
 ) -> Result<Evaluated> {
     let cites = cites(text, path);
     let checked = crate::stale::check(session, &cites, false)?;
@@ -95,7 +102,7 @@ pub fn evaluate(
         .map(|(c, k)| (c.line, &k.verdict))
         .collect();
     let (mut classes, mut findings) = (Vec::new(), Vec::new());
-    let (mut cited, mut tagged) = (0, 0);
+    let (mut cited, mut tagged, mut excused) = (0, 0, 0);
     for b in blocks(text) {
         let said = tag(&b.text, tags);
         let class = match (standing(&verdicts, &b), said) {
@@ -134,11 +141,15 @@ pub fn evaluate(
                 });
                 Block::Bare
             }
+            (None, Tag::None) if excuse.is_some_and(|e| e.excuses(&b.text, false)) => {
+                excused += 1;
+                Block::Excused
+            }
             (None, Tag::None) => {
                 findings.push(Finding {
                     line: b.line,
                     rule: "bare".into(),
-                    detail: ways(tags),
+                    detail: ways(tags, excuse.map(|e| (e, b.text.as_str()))),
                 });
                 Block::Bare
             }
@@ -147,7 +158,7 @@ pub fn evaluate(
     }
     let bare = classes.iter().filter(|c| **c == Block::Bare).count();
     let note = format!(
-        "{} blocks: {cited} cited, {tagged} tagged, 0 excused, {bare} bare",
+        "{} blocks: {cited} cited, {tagged} tagged, {excused} excused, {bare} bare",
         classes.len()
     );
     let outcome = accounted(&classes);

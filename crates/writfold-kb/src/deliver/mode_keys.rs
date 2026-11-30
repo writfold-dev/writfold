@@ -183,6 +183,27 @@ pub(super) fn agent(c: &mut Check<'_>, listed: bool) -> Option<Option<String>> {
     }
 }
 
+/// `excuse` (with `claims.accounted`, #221): the checklist gate whose rows
+/// may excuse a bare block; a slug.
+pub(super) fn excuse(c: &mut Check<'_>, accounted: bool) -> Option<Option<String>> {
+    match (c.text("excuse"), accounted) {
+        (Field::Absent, _) => Some(None),
+        (Field::Bad, _) => None,
+        (Field::Got(v), false) => {
+            let why = "`excuse` needs claims.accounted in checks".to_owned();
+            c.error("value.conflict", Some(v.span), why)
+                .label("not checked");
+            None
+        }
+        (Field::Got(v), true) if !crate::write::is_slug(v.str()) => {
+            let why = format!("excuse {:?} is not a gate id", v.str());
+            c.error("value.form", Some(v.span), why).label("not a slug");
+            None
+        }
+        (Field::Got(v), true) => Some(Some(v.value.text)),
+    }
+}
+
 /// `min_citations` (with `claims.cited-fresh`) and `status_tags` (with
 /// `claims.accounted`), #189: each refused without its check.
 pub(super) fn citations(

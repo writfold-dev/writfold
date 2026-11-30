@@ -143,6 +143,9 @@ fn item(d: &def::Definition, c: &Cover) -> Result<()> {
             c.gate
         )));
     };
+    if spec.generated.as_ref().is_some_and(|g| g.blocks) {
+        return super::blocks::allowed(c);
+    }
     if let Some(found) = spec.item(&c.item) {
         return super::looks::allowed(d, found, c.outcome);
     }

@@ -99,7 +99,7 @@ delivery 20261112T211045Z-ee94cc [ready] pr-comment audience=external destinatio
 | `paragraphs.bounded` | mechanical | no prose paragraph has more words than the bound. Code blocks, tables and headings are skipped; each list item is its own paragraph |
 | `references.denied` | mechanical | no line matches a rule of the audience's deny list. With no deny list for the audience the outcome is `unknown`, never a pass |
 | `claims.cited-fresh` | observed | every citation token in the draft is fresh under `kb stale`. A draft with no tokens passes, and the note says `0 citation tokens`, unless the mode sets `min_citations = N` (built in v0.6.0-dev.31): then fewer than N tokens fails, `failed[claims.cited-fresh]: too-few` |
-| `claims.accounted` | mechanical | (built in v0.6.0-dev.31; only in a mode that lists it, never a default) every prose block (a paragraph, a list item, a table row; not a heading, a code block or front matter) is cited with fresh tokens, or ends with exactly one of the mode's `status_tags` in square brackets (`[inferred]`). A bare block fails at its line with the ways to account for it; a stale citation fails; an unverifiable one is `unknown`; a draft with no block is `unknown`. A near-miss tag (`[infered]`), two tags, or a tag on a cited block is a finding. The note counts cited and tagged blocks apart; the check never says the text is true ([below](#claims-inside-text)) |
+| `claims.accounted` | mechanical | (built in v0.6.0-dev.31; only in a mode that lists it, never a default) every prose block (a paragraph, a list item, a table row; not a heading, a code block or front matter) is cited with fresh tokens, or ends with exactly one of the mode's `status_tags` in square brackets (`[inferred]`). A bare block fails at its line with the ways to account for it; a stale citation fails; an unverifiable one is `unknown`; a draft with no block is `unknown`. A near-miss tag (`[infered]`), two tags, or a tag on a cited block is a finding. With `excuse` (v0.6.0-dev.35), a reviewer's `not-applicable` row about a bare block's bytes excuses it. The note counts cited, tagged and excused blocks apart; the check never says the text is true ([below](#claims-inside-text)) |
 | `length.bounded` | mechanical | (built in v0.6.0-dev.11; only in a mode that lists it, never a default) the whole payload has at most `max_chars` characters and `max_lines` lines. A finding names the line where the bound is crossed: `failed[length.bounded]: 3 lines; this mode takes at most 2 (max_lines)`. Listing it without either bound is refused |
 | `prose.rules` | mechanical | (built in v0.6.0-dev.20; only in a mode that lists it with `prose = "<set>"`, never a default) no prose line matches a **blocking** rule of the rule set. Matches of **advice** rules are shown and recorded and never hold the draft back. A rule set with no rules is `unknown`, never a pass ([below](#prose-rules)) |
 | `invocation.bound` | mechanical | (built in v0.6.0-dev.22; only in a mode that lists it with `agent = "<id>"`, never a default) the candidate names an agent invocation of this run (`deliver prepare --invocation`), prepared at the step that owes this mode, for the mode's `agent`, under the profile's closure as it is now, with no second report for it. It judges records, not the report. An unreadable record is `unknown` ([agents](agents.md#deliver-the-report-bound-to-its-invocation)) |
@@ -118,7 +118,31 @@ min_citations = 1
 status_tags = ["inferred", "open"]
 ```
 
-A block is accounted for when its citation tokens are fresh, or when it ends with one tag (`… the retry budget is the likely cause. [inferred]`). A tag accounts for a block; it says nothing about its truth, and the note counts tags apart from citations. The decision is `writfold_core::claims::accounted`, proved in `proofs/Writfold/Claims.lean` and linked to law U (`Calculus.Universal`): a pass leaves no block over (`remainder_is_bare`), and an empty draft is never a pass (`empty_never_passes`). A reviewer excusing a block that makes no claim is planned ([#221](https://github.com/writfold-dev/writfold/issues/221)).
+A block is accounted for when its citation tokens are fresh, or when it ends with one tag (`… the retry budget is the likely cause. [inferred]`). A tag accounts for a block; it says nothing about its truth, and the note counts tags apart from citations. The decision is `writfold_core::claims::accounted`, proved in `proofs/Writfold/Claims.lean` and linked to law U (`Calculus.Universal`): a pass leaves no block over (`remainder_is_bare`), and an empty draft is never a pass (`empty_never_passes`).
+
+**Excusing a block** (built in v0.6.0-dev.35, [#221](https://github.com/writfold-dev/writfold/issues/221)). A transition, a question or an instruction makes no checkable claim. With `excuse`, a reviewer can say so, block by block:
+
+```toml
+# .writfold/deliveries/brief.toml
+schema = "writfold-delivery-mode/1"
+mode = "brief"
+checks = ["claims.accounted"]
+status_tags = ["inferred", "open"]
+excuse = "claims-reviewed"
+```
+
+```toml
+# .writfold/gates/claims-reviewed.toml
+schema = "writfold-gate/1"
+id = "claims-reviewed"
+version = 1
+class = "checklist"
+scope = ["**"]
+items_from = "candidate"
+units = "blocks"
+```
+
+A bare block's finding ends with the one command that excuses it: `next: if it makes no checkable claim, writfold kb gate cover claims-reviewed b-5f93c1a2b3c4 not-applicable --reason TEXT`. The item is named by the digest of the block's text, so a row is about those bytes: edit the block and it has another name, the row excuses nothing, and the block is bare again. The gate takes only block names and only `not-applicable` rows with a reason. A cited or tagged block is never excused (it was judged), and an excuse is never a citation, so it never counts towards `min_citations`. The decision is the proved `account::member` (`Calculus.account`: a member that was read is judged whatever was stated; an unread one is declared out only by a statement about its present bytes), and the note counts excused blocks apart. The checklist's own `gate status` lists no items; `claims.accounted` judges its rows candidate by candidate. An exemption by length (`min_words`) was asked for and is declined: a short block can be the largest claim in a message.
 
 ## A mode file
 

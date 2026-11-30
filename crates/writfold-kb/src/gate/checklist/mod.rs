@@ -18,6 +18,7 @@
 //! against them only, so neither can cite the other.
 pub mod allowed;
 pub mod batch;
+pub mod blocks;
 mod bound;
 pub mod cover;
 pub mod evidence;

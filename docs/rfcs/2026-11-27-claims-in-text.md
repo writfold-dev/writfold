@@ -2,7 +2,7 @@
 rfc: "2026-11-27-claims-in-text"
 title: "Claims inside text: a minimum number of citations, and every block of a draft accounted for"
 status: accepted
-implementation: in-progress
+implementation: complete
 authors:
   - fable
 created: 2026-11-27
@@ -228,3 +228,16 @@ One issue (#189): `min_citations` first (small, with `cited`), then
   #221. A grammar finding (a near-miss tag, two tags, a tag on a cited
   block) leaves the block bare, so the fail is the kernel's. Blocks are read
   by a new `markdown::blocks`; `paragraphs` is unchanged.
+- 2026-11-29 (#223): implementation `partial`: `min_citations` and `claims.accounted` shipped in v0.6.0-dev.31; the excuse checklist is #221.
+- 2026-11-29 (as built, #221, v0.6.0-dev.35): implementation `complete`.
+  The excuse checklist is a checklist with `items_from = "candidate"`,
+  `units = "blocks"` (`gate/checklist/blocks.rs`), its items named
+  `b-<12 hex>` (not `b:<hex>`, which `write::is_slug` refuses). Its
+  `gate status` lists no items: `claims.accounted` judges its rows,
+  candidate by candidate, through `account::member` (`Calculus.account`,
+  pulled forward from RFC 2026-11-29-set-aside-on-the-record): a cited or
+  tagged block is read and never set aside; a bare one is declared out by
+  the newest row for its name when that row is `not-applicable` and made
+  under the gate's definition now. The bare finding's `next:` is the one
+  command that excuses it. No staleness kernel of its own: a block's name
+  is its digest, so an edited block has no row.

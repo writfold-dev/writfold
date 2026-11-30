@@ -146,7 +146,11 @@ fn evaluate(
         REFERENCES => checks::references(payload, deny),
         CLAIMS => checks::claims(session, source, &c.payload_path(), mode.min_citations)?,
         ACCOUNTED => {
-            super::accounted::evaluate(session, source, &c.payload_path(), &mode.status_tags)?
+            let excuse = (mode.excuse.as_deref())
+                .map(|g| crate::gate::checklist::blocks::Excuse::read(session, rec, g))
+                .transpose()?;
+            let tags = (mode.status_tags.as_slice(), excuse.as_ref());
+            super::accounted::evaluate(session, source, &c.payload_path(), tags)?
         }
         LENGTH => checks::length(payload, mode),
         BOUND => super::bound::evaluate(session, rec, c, mode.agent.as_deref()),
