@@ -1,0 +1,7 @@
+PREFIX wf: <urn:writfold:example-vocabulary:>
+SELECT ?step ?gate
+WHERE {
+  ?step a wf:StepOccurrence ;
+        wf:requiresGate ?gate .
+}
+ORDER BY ?step ?gate

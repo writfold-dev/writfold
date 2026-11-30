@@ -105,3 +105,12 @@ Only extend RunGraph/Invocation/KbWrite when a selected implementation introduce
 new atomicity or crash points. Use one model per actual protocol rather than a
 large simulated agent that assumes model behavior. The deterministic fixture
 does not reopen the paused #112/#141 evaluation programme.
+
+## Concrete objects and guardrail examples
+
+The [worked notions](worked-notions.md) show the records participating in these
+transitions, all five existing gate classes, a strict gate/guard example, and
+structurally valid data that still cannot discharge an obligation. The
+[proof plan](proof-plan.md) states the policy-parametric admission law, including
+accepted exceptions and operation-specific empty-universe rules. Existing
+zero-gate plan steps remain valid; a missing required checker target does not.

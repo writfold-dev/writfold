@@ -54,9 +54,10 @@ accept a wrong checker or a truncated report; trust exit 0 without the report;
 promote an alias/mention; reuse a result after shape/profile drift; count an
 empty report as complete coverage; choose the first conflicting mapping.
 
-Tested and unproved: RDF/Turtle and report parsing, supported-profile validation,
-export/source mapping, snapshots, canonical input inventory, process isolation,
-Git/file IO, SQLite projection and rendering. The external SHACL algorithm is
+Tested and unproved: RDF/Turtle and report parsing, raw source decoding,
+snapshots and inventory gathering, process isolation, Git/file IO, SQLite writes
+and rendering. Pure profile, identity and projection decisions introduced by
+Writfold follow the proof plan below; the source-to-fact link remains explicit. The external SHACL algorithm is
 trusted and tested, not covered by Writfold's Lean proofs. Structural conformance
 does not prove domain assertions true. Reproducibility of the external engine
 must be checked under its pinned environment; the pure-kernel law is conditional
@@ -66,6 +67,16 @@ Referent: a declared semantic dataset at one exact KB snapshot and definition/
 checker closure. Universe: all declared inputs, selected subjects and applicable
 shapes; unsupported, unreadable and omitted members are named. Site: explicit
 lint/check and configured gates. Passive reading runs no external checker.
+
+
+The owner additionally requested Lean coverage for every decision-bearing notion.
+Apply the [cross-cutting proof plan](2026-11-30-knowledge-cycle/proof-plan.md):
+every new Writfold-owned semantic interpretation, projection/normalization and
+admission decision needs a Calculus law and a link to its actual extracted Rust
+operation before wiring. Existing proof-backed decisions are reused. The RDF
+parser, third-party engine, SQLite and IO are not thereby proved. The
+[worked notions](2026-11-30-knowledge-cycle/worked-notions.md) distinguish
+structural examples, existing decisions and new proof obligations.
 
 ## Summary
 
@@ -144,8 +155,10 @@ the distinction between retained annotations and interpreted constructs visible.
 
 ### External checker and evidence
 
-Start by qualifying one SHACL checker against one profile. pySHACL is the first
-candidate; rudof is a Rust alternative to assess. Reuse the Vale contract:
+Start by qualifying one SHACL checker against one profile. For the Rust-native path,
+qualify Rudof's focused shacl crate; pySHACL is the already exercised reference
+for the examples. The [Rust review](2026-11-30-knowledge-cycle/rust-stack.md)
+compares parser/model/query components and the dependency qualification needed. Reuse the Vale contract:
 pinned executable and environment, complete input/profile binding, a bounded
 structured report, a known failing canary and a small proved result kernel.
 
@@ -237,6 +250,10 @@ All work remains Later, pending owner grooming:
 - Split #255 into independent implementation slices during grooming.
 
 ## Decision log
+
+- 2026-11-30: Added the owner's Rust-library review, worked examples across
+  Writfold notions and proof-first semantic/refinement requirements. New
+  language examples do not claim new product code or Lean proofs are shipped.
 
 - 2026-11-30: Drafted at the owner's request for RFCs/issues to groom later.
 - 2026-11-30: Amended on the owner's taxonomy/transition and authoring follow-up.

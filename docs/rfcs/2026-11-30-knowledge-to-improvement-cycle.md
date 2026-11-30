@@ -46,6 +46,16 @@ Universe: the scenario steps/cases listed below, with unexercised parts named.
 Site: fixture assertions judge record behavior; ordinary owner adoption under
 #48 remains the product acceptance test.
 
+
+The owner additionally requested Lean coverage for every decision-bearing notion.
+Apply the [cross-cutting proof plan](2026-11-30-knowledge-cycle/proof-plan.md):
+every new Writfold-owned semantic interpretation, projection/normalization and
+admission decision needs a Calculus law and a link to its actual extracted Rust
+operation before wiring. Existing proof-backed decisions are reused. The RDF
+parser, third-party engine, SQLite and IO are not thereby proved. The
+[worked notions](2026-11-30-knowledge-cycle/worked-notions.md) distinguish
+structural examples, existing decisions and new proof obligations.
+
 ## Summary
 
 Deliver one inspectable knowledge -> plan -> execution -> outcome -> reviewed
@@ -269,6 +279,10 @@ retrieval/lesson work on the entire ontology programme.
 - Final website headline and placement, keeping the current visual style.
 
 ## Decision log
+
+- 2026-11-30: Added the owner's Rust-library review, worked examples across
+  Writfold notions and proof-first semantic/refinement requirements. New
+  language examples do not claim new product code or Lean proofs are shipped.
 
 - 2026-11-30: Expanded the integration proposal with observable transition
   contracts and composition obligations on the owner's request. Added standard

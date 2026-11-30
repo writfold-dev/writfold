@@ -59,8 +59,9 @@ accepted; hidden-conflict-after-cut; dropped-provenance; support-cycle-as-proof;
 missing-evidence-as-fresh; attribution-as-authentication; prepared-as-executed;
 flatten-scopes. Map each mutant to a named property before coding.
 
-Tested and unproved: claim/evidence parsing, exact snapshot binding, source
-providers, scope normalization, SQLite projection, IO and rendering. Authored
+Tested and unproved: claim/evidence parsing, snapshot and scope fact capture,
+source providers, SQLite writes, IO and rendering. Pure normalization and
+projection decisions added by this proposal follow the proof plan below. Authored
 support/contradiction judgments and model extraction remain assertions.
 Reuse the provenance calculus where applicable; do not invent a second issuer
 or evidence-binding system.
@@ -70,6 +71,16 @@ with its domain subject and scope. Universe: the declared required evidence
 set, applicable replacement/conflict neighborhood and explicit traversal
 remainder. Site: readers display; an explicit policy decides whether these
 facts can support a premise or advisory lesson.
+
+
+The owner additionally requested Lean coverage for every decision-bearing notion.
+Apply the [cross-cutting proof plan](2026-11-30-knowledge-cycle/proof-plan.md):
+every new Writfold-owned semantic interpretation, projection/normalization and
+admission decision needs a Calculus law and a link to its actual extracted Rust
+operation before wiring. Existing proof-backed decisions are reused. The RDF
+parser, third-party engine, SQLite and IO are not thereby proved. The
+[worked notions](2026-11-30-knowledge-cycle/worked-notions.md) distinguish
+structural examples, existing decisions and new proof obligations.
 
 ## Summary
 
@@ -239,6 +250,10 @@ Later, pending grooming:
 - Where explicit disposition events live without duplicating decision history.
 
 ## Decision log
+
+- 2026-11-30: Added the owner's Rust-library review, worked examples across
+  Writfold notions and proof-first semantic/refinement requirements. New
+  language examples do not claim new product code or Lean proofs are shipped.
 
 - 2026-11-30: Added the owner-requested PROV-O mapping and standard RDF assertion
   identity, preserving evidence classes, scope and the single claim lifecycle.

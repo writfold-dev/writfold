@@ -1,0 +1,74 @@
+@prefix wf: <urn:writfold:example-vocabulary:> .
+@prefix s: <urn:writfold:worked-shape:> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+
+# Illustrative structural subset, not the complete Writfold format/profile.
+
+s:Tool a sh:NodeShape ; sh:targetClass wf:ToolDefinition ;
+    sh:property [ sh:path wf:canonicalId ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ] .
+
+s:Skill a sh:NodeShape ; sh:targetClass wf:SkillDefinition ;
+    sh:property [ sh:path wf:requiresTool ; sh:nodeKind sh:IRI ;
+        sh:class wf:ToolDefinition ] ;
+    sh:property [ sh:path wf:instructionsRevision ; sh:minCount 1 ;
+        sh:maxCount 1 ; sh:class wf:InstructionRevision ] .
+
+s:Profile a sh:NodeShape ; sh:targetClass wf:AgentProfile ;
+    sh:property [ sh:path wf:skillOrder ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class wf:SkillSequence ] ;
+    sh:property [ sh:path wf:grantsTool ; sh:class wf:ToolDefinition ] .
+
+s:Gate a sh:NodeShape ; sh:targetClass wf:GateDefinition ;
+    sh:property [ sh:path wf:canonicalId ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ] ;
+    sh:property [ sh:path wf:gateClass ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in (wf:Mechanical wf:Observed wf:Attested wf:RunRecord wf:Checklist) ] ;
+    sh:property [ sh:path wf:accepts ; sh:minCount 1 ;
+        sh:in (wf:Satisfied wf:AttestedStanding wf:Waived) ] .
+
+s:Step a sh:NodeShape ; sh:targetClass wf:StepOccurrence ;
+    sh:property [ sh:path wf:inRun ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class wf:Run ] ;
+    sh:property [ sh:path wf:stepPath ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ] ;
+    sh:property [ sh:path wf:requiresGate ; sh:class wf:GateDefinition ] .
+
+s:Receipt a sh:NodeShape ; sh:targetClass wf:GateReceipt ;
+    sh:property [ sh:path wf:forGate ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class wf:GateDefinition ] ;
+    sh:property [ sh:path wf:inRun ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class wf:Run ] ;
+    sh:property [ sh:path wf:subjectRevision ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class wf:AssetRevision ] ;
+    sh:property [ sh:path wf:scopeRevision ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class wf:ScopeRevision ] ;
+    sh:property [ sh:path wf:policyRevision ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class wf:PolicyRevision ] ;
+    sh:property [ sh:path wf:sequence ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path wf:result ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in (wf:Pass wf:Fail wf:Unknown) ] .
+
+s:Invocation a sh:NodeShape ; sh:targetClass wf:InvocationRecord ;
+    sh:not [ sh:class prov:Activity ] ;
+    sh:property [ sh:path wf:inRun ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class wf:Run ] ;
+    sh:property [ sh:path wf:forStep ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class wf:StepOccurrence ] ;
+    sh:property [ sh:path wf:profileRevision ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class wf:AgentProfile ] ;
+    sh:property [ sh:path wf:closureRevision ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class wf:ClosureRevision ] ;
+    sh:property [ sh:path wf:inputRevision ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class wf:InputRevision ] .
+
+s:Candidate a sh:NodeShape ; sh:targetClass wf:DeliveryCandidate ;
+    sh:property [ sh:path wf:forInvocation ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class wf:InvocationRecord ] ;
+    sh:property [ sh:path wf:deliveryMode ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class wf:DeliveryMode ] ;
+    sh:property [ sh:path wf:payloadRevision ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class wf:PayloadRevision ] .

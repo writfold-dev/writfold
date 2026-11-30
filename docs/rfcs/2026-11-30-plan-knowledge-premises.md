@@ -64,7 +64,7 @@ retrieval; rewrite historical completion; omit an obligation on rebind;
 unknown-policy-as-permit; duty-description-as-fulfillment; drop-prohibition.
 
 Tested and unproved: scope/evidence fact capture, parsers, atomic writes,
-receipt binding, index lookups and text/JSON rendering. The model choosing a
+receipt-binding fact capture, index lookups and text/JSON rendering. The model choosing a
 good plan or identifying every relevant assumption is outside these proofs.
 
 Referent: one premise obligation at one plan step/run, its task subject and
@@ -73,6 +73,16 @@ Universe: the authoritative declared premise requirements and their bindings;
 unexpected/unreadable rows and unvisited dependency inputs remain visible.
 Site: an explicitly configured premise gate, reused by plan advance and any
 receiver policy that owes it. No hidden policy in a retrieval score.
+
+
+The owner additionally requested Lean coverage for every decision-bearing notion.
+Apply the [cross-cutting proof plan](2026-11-30-knowledge-cycle/proof-plan.md):
+every new Writfold-owned semantic interpretation, projection/normalization and
+admission decision needs a Calculus law and a link to its actual extracted Rust
+operation before wiring. Existing proof-backed decisions are reused. The RDF
+parser, third-party engine, SQLite and IO are not thereby proved. The
+[worked notions](2026-11-30-knowledge-cycle/worked-notions.md) distinguish
+structural examples, existing decisions and new proof obligations.
 
 ## Summary
 
@@ -239,6 +249,11 @@ Later, pending grooming:
 
 ## Unresolved questions
 
+- Compare a narrow ODRL-to-requirements mapping with native Cedar policies
+  (Rust engine plus Lean specification) and Rego/regorus. Each option still
+  requires exact Writfold facts, explicit error handling and proof of any
+  lowering. Select one runtime, not a stack of interchangeable assumptions.
+
 - Minimum authoritative premise inventory without requiring all of #110.
 - Best existing run record for bindings and exact write command.
 - Which events require a new bind versus a recheck of the existing bind.
@@ -246,6 +261,10 @@ Later, pending grooming:
   slice; either must expose conservative/partial behavior honestly.
 
 ## Decision log
+
+- 2026-11-30: Added the owner's Rust-library review, worked examples across
+  Writfold notions and proof-first semantic/refinement requirements. New
+  language examples do not claim new product code or Lean proofs are shipped.
 
 - 2026-11-30: Added explicit transition-site rechecks and a scoped ODRL profile
   exploration, with evaluator/translation and evidence-duty obligations before

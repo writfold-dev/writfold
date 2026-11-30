@@ -20,6 +20,14 @@ Read these concrete companions:
 - [Observable transition contracts](flow-contract.md): existing formalization,
   component ownership, composition laws and required positive/adverse traces.
 
+The further owner request adds:
+- [Rust stack and qualification](rust-stack.md): oxrdf/oxttl, existing rusqlite,
+  focused Rudof shacl, optional SPARQL components and alternatives.
+- [Worked Writfold notions](worked-notions.md): definitions, records, gates,
+  guardrails and the knowledge cycle, with runnable RDF/SHACL/query examples.
+- [Lean proof plan](proof-plan.md): proof-first laws and actual Rust links for
+  every new Writfold-owned semantic decision, with an honest trusted boundary.
+
 Preferred first slice: standard vocabularies plus one pinned SHACL checker over
 Git records, with SQLite derived. No custom all-TOML ontology interpreter and no
 mandatory graph server. PROV-O maps existing evidence; ODRL needs a scoped
@@ -33,6 +41,10 @@ execution contract; general rule inference stays a separately selected extension
 | [#256](https://github.com/writfold-dev/writfold/issues/256) | [Scoped claims](../2026-11-30-scoped-knowledge-claims.md) | L | #255 vocabulary; exact revision/scope/evidence, PROV-O mapping; shared #139 conflict resolver |
 | [#257](https://github.com/writfold-dev/writfold/issues/257) | [Plan premises](../2026-11-30-plan-knowledge-premises.md) | L | #256; use-site rechecks and policy-profile decision; #110 owns amendments |
 | [#258](https://github.com/writfold-dev/writfold/issues/258) | [Reference journey and website proposal](../2026-11-30-knowledge-to-improvement-cycle.md) | L; split composition and fixture | Specify observable contracts, then exercise selected slices |
+
+The expanded L issues should be split during grooming into dependency/profile
+qualification, projection semantics, checker admission, policy lowering and
+composition slices; the examples are already available as planning artifacts.
 
 All new issues are unassigned in Later and labelled needs-triage. L/M are
 rough implementation sizes under the repository's conventions, not estimates

@@ -236,3 +236,11 @@ KB use without semantic files remains available.
   and relationships enter the graph.
 - Build useful diagnostics and starter files before a graphical ontology editor.
 - Use the [flow contract](flow-contract.md) to decide where a result is required.
+
+## Writfold's own vocabulary
+
+For tools, skills, gates, profiles, steps and run evidence, see the separate
+[worked notions](worked-notions.md). Those examples project canonical operational
+records; they do not ask users to maintain duplicate TOML and Turtle policies.
+The [Rust stack](rust-stack.md) and [proof plan](proof-plan.md) explain the proposed
+implementation and verification responsibilities.

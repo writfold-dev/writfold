@@ -30,13 +30,14 @@ a pinned executable runs only when requested, a bounded structured report is
 interpreted by a small proved kernel, and the receipt is bound to the profile
 and exact subject. The external algorithm, parser and IO are not Lean-proved.
 
-[pySHACL](https://github.com/RDFLib/pySHACL) is the initial candidate: it reads
+[pySHACL](https://github.com/RDFLib/pySHACL) is the exercised reference: it reads
 RDF plus shapes and emits a standard SHACL validation report. Its documented
 CLI statuses are 0 conformant, 1 non-conformant, 2 runtime error and 3 unsupported
-feature. [rudof](https://rudof-project.github.io/rudof/) is a Rust implementation
-candidate supporting RDF/SHACL; supported-profile conformance and packaging
-must be checked before choosing it. Do not ship both by default or claim equal
-coverage from their feature lists.
+feature. For a Rust-native implementation, qualify Rudof's focused
+[shacl crate](https://docs.rs/shacl/0.3.42/shacl/). The [Rust stack review](rust-stack.md)
+covers its current package layout, feature selection and alternatives. Supported-
+profile conformance and packaging must be checked before choosing it. Do not ship
+both engines by default or claim equal coverage from their feature lists.
 
 Proposed adapter contract:
 
@@ -142,7 +143,11 @@ Groom a small ODRL profile mapping onto existing requirement/admission decisions
 before considering a general rights engine. If richer executable policy is
 needed, compare a pinned evaluator such as OPA/Rego with that restricted mapping.
 OPA evaluates Rego, not ODRL: translating between them is additional semantic
-work requiring conformance cases, not a free adapter.
+work requiring conformance cases, not a free adapter. The [Rust review](
+rust-stack.md) adds regorus for embedded Rego and cedar-policy as another
+executable-policy candidate; Cedar's Lean specification makes it particularly
+relevant, with a tested rather than proved Rust correspondence. Choose one
+scoped approach after comparing its semantics and integration obligations.
 
 This owner-requested exploration revisits the earlier decision to keep only
 fixed built-in evidence predicates; it does not silently reinstate the removed
@@ -206,3 +211,11 @@ No Omnigraph deployment or restoration is authorized by this planning amendment.
 - [PROV-O](https://www.w3.org/TR/prov-o/), [ODRL model](https://www.w3.org/TR/odrl-model/), [ODRL vocabulary](https://www.w3.org/TR/odrl-vocab/)
 - [SWRL](https://www.w3.org/submissions/SWRL/), [OPA/Rego](https://www.openpolicyagent.org/docs/policy-language)
 - [Omnigraph schema at the reviewed commit](https://github.com/ModernRelay/omnigraph/blob/38ca41a9bbd53ef6a947d149a8ce0664a0337851/docs/user/schema/index.md)
+
+## Worked notions and proof coverage
+
+The [worked examples](worked-notions.md) project tools, skills, profiles, gates,
+guards, plans, steps, invocations, receipts, knowledge and lesson concepts into
+one illustrative RDF graph, with SHACL shapes and a query. The [proof plan](
+proof-plan.md) requires executable Lean links for every new Writfold-owned
+semantic decision and names the external algorithms/IO that remain trusted.

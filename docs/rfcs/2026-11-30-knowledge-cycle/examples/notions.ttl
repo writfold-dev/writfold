@@ -1,0 +1,226 @@
+@prefix wf: <urn:writfold:example-vocabulary:> .
+@prefix ex: <urn:writfold:worked:> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix odrl: <http://www.w3.org/ns/odrl/2/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Illustrative projection only. All revision IRIs are symbolic fixture IDs.
+# These are not executable Writfold records or authenticated evidence.
+
+wf:ToolDefinition a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:SkillDefinition a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:AgentProfile a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:GateDefinition a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:GuardRule a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:Requirement a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:PolicyRevision a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:PlanSnapshot a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:StepOccurrence a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:Run a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:InvocationRecord a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:GateReceipt a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:DeliveryMode a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:DeliveryCandidate a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:Attestation a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:Waiver a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:Scope a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:ChecklistItem a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:ContextPacket a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:AssetRevision a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:Citation a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:Claim a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:Premise a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:LessonProposal a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:LessonReview a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:LessonUse a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:Checkpoint a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:DecisionRecord a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:Investigation a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:Finding a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:Catalog a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:Store a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:Pointer a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:LoopRound a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:InputRevision a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:ClosureRevision a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:PayloadRevision a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:ScopeRevision a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:InstructionRevision a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:TemplateRevision a rdfs:Class ; rdfs:subClassOf prov:Entity .
+wf:SkillSequence a rdfs:Class ; rdfs:subClassOf rdf:Seq .
+wf:StepSequence a rdfs:Class ; rdfs:subClassOf rdf:Seq .
+
+# 1. Taxonomy and exact definitions
+ex:workConcept a skos:Concept ; skos:prefLabel "Work"@en .
+ex:reviewConcept a skos:Concept ; skos:prefLabel "Review"@en ;
+    skos:broader ex:workConcept .
+
+ex:repoReadV1 a wf:ToolDefinition ; wf:canonicalId "repo.read" .
+ex:gitDiffV1 a wf:ToolDefinition ; wf:canonicalId "git.diff" .
+ex:reviewInstructionsV1 a wf:InstructionRevision ;
+    wf:illustrativeText "Check each claim against its cited source." .
+ex:summaryInstructionsV1 a wf:InstructionRevision ;
+    wf:illustrativeText "Summarise findings with their sources." .
+ex:verifyClaimsV1 a wf:SkillDefinition ;
+    wf:canonicalId "verify-claims" ;
+    wf:requiresTool ex:repoReadV1, ex:gitDiffV1 ;
+    wf:instructionsRevision ex:reviewInstructionsV1 ;
+    wf:planTemplate ex:changeTemplateV1 .
+ex:summariseV1 a wf:SkillDefinition ;
+    wf:canonicalId "summarise" ;
+    wf:requiresTool ex:repoReadV1 ;
+    wf:instructionsRevision ex:summaryInstructionsV1 .
+ex:reviewerSkills a wf:SkillSequence, rdf:Seq ;
+    rdf:_1 ex:verifyClaimsV1 ; rdf:_2 ex:summariseV1 .
+ex:reviewerV1 a wf:AgentProfile ;
+    wf:canonicalId "reviewer" ;
+    wf:skillOrder ex:reviewerSkills ;
+    wf:grantsTool ex:repoReadV1, ex:gitDiffV1 ;
+    wf:needsGate ex:unitV1 ;
+    wf:packetRequirement wf:Required .
+ex:closureV1 a wf:ClosureRevision ;
+    prov:wasDerivedFrom ex:reviewerV1, ex:verifyClaimsV1, ex:summariseV1,
+        ex:repoReadV1, ex:gitDiffV1, ex:reviewInstructionsV1,
+        ex:summaryInstructionsV1, ex:reviewerSkills .
+
+# 2. Gate definitions for the five existing evidence classes
+ex:unitV1 a wf:GateDefinition ;
+    wf:canonicalId "unit" ; wf:gateClass wf:Mechanical ;
+    wf:accepts wf:Satisfied ; wf:declaredScope ex:codeScopeV1 .
+ex:ciV1 a wf:GateDefinition ;
+    wf:canonicalId "ci" ; wf:gateClass wf:Observed ;
+    wf:accepts wf:Satisfied ; wf:declaredScope ex:codeScopeV1 .
+ex:reflectionReviewedV1 a wf:GateDefinition ;
+    wf:canonicalId "reflection-reviewed" ; wf:gateClass wf:Attested ;
+    wf:accepts wf:AttestedStanding ; wf:declaredScope ex:codeScopeV1 .
+ex:backfilledV1 a wf:GateDefinition ;
+    wf:canonicalId "backfilled" ; wf:gateClass wf:RunRecord ;
+    wf:accepts wf:Satisfied ; wf:declaredScope ex:codeScopeV1 .
+ex:groundingReviewV1 a wf:GateDefinition ;
+    wf:canonicalId "grounding-review" ; wf:gateClass wf:Checklist ;
+    wf:accepts wf:AttestedStanding ; wf:declaredScope ex:codeScopeV1 ;
+    wf:reviewUniverse ex:reviewScopeV1 .
+
+# 3. Plan order, step occurrence identity, scope and run
+ex:changeTemplateV1 a wf:TemplateRevision, prov:Plan .
+ex:changePlanV1 a wf:PlanSnapshot, prov:Plan ;
+    prov:wasDerivedFrom ex:changeTemplateV1 ;
+    wf:stepOrder ex:changeSteps .
+ex:changeSteps a wf:StepSequence, rdf:Seq ;
+    rdf:_1 ex:research ; rdf:_2 ex:implement ;
+    rdf:_3 ex:review ; rdf:_4 ex:reflect .
+ex:runA a wf:Run ; wf:canonicalId "run-example-a" ;
+    wf:plan ex:changePlanV1 ; wf:policyRevision ex:policyV1 .
+ex:research a wf:StepOccurrence ; wf:inRun ex:runA ;
+    wf:stepPath "change#1/research" ; wf:requiresGate ex:groundingReviewV1 .
+ex:implement a wf:StepOccurrence ; wf:inRun ex:runA ;
+    wf:stepPath "change#1/implement" ; wf:requiresGate ex:unitV1 .
+ex:review a wf:StepOccurrence ; wf:inRun ex:runA ;
+    wf:stepPath "change#1/review" ; wf:requiresDelivery ex:claimsReportV1 .
+ex:reflect a wf:StepOccurrence ; wf:inRun ex:runA ;
+    wf:stepPath "change#1/reflect" ; wf:requiresGate ex:reflectionReviewedV1 .
+ex:policyV1 a wf:PolicyRevision ; wf:requiresUnskippable "research" .
+ex:codeScopeV1 a wf:Scope ; wf:scopePattern "src/**", "Cargo.toml" .
+ex:scopeBytesV1 a wf:ScopeRevision .
+ex:subjectV1 a wf:AssetRevision ; wf:canonicalId "project-source-v1" .
+ex:subjectV2 a wf:AssetRevision ; wf:canonicalId "project-source-v2" .
+
+# 4. Observed check activity and a historical receipt
+ex:checkExecution1 a prov:Activity ;
+    prov:used ex:unitV1, ex:subjectV1, ex:scopeBytesV1 .
+ex:unitReceipt1 a wf:GateReceipt ;
+    wf:forGate ex:unitV1 ; wf:inRun ex:runA ;
+    wf:subjectRevision ex:subjectV1 ; wf:scopeRevision ex:scopeBytesV1 ;
+    wf:policyRevision ex:policyV1 ; wf:sequence 1 ;
+    wf:result wf:Pass ; wf:evidenceClass wf:MechanicalResult ;
+    prov:wasGeneratedBy ex:checkExecution1 .
+ex:reviewStatement1 a wf:Attestation ;
+    wf:forGate ex:reflectionReviewedV1 ; wf:inRun ex:runA ;
+    wf:reportedBy "reviewer" ; wf:statement "Reflection scope was reviewed." .
+ex:waiverExample a wf:Waiver ; wf:forGate ex:unitV1 ;
+    wf:inRun ex:runA ; wf:reason "Illustrative waiver not accepted by unit." .
+
+# 5. Prepare, delivery candidate and reported provenance
+ex:inputV1 a wf:InputRevision .
+ex:packetV1 a wf:ContextPacket ;
+    wf:retainedScope ex:reviewScopeV1 ; wf:sourceRevision ex:subjectV1 .
+ex:invocation1 a wf:InvocationRecord ;
+    wf:inRun ex:runA ; wf:forStep ex:review ;
+    wf:profileRevision ex:reviewerV1 ; wf:closureRevision ex:closureV1 ;
+    wf:inputRevision ex:inputV1 ; wf:contextPacket ex:packetV1 .
+ex:claimsReportV1 a wf:DeliveryMode ;
+    wf:canonicalId "claims-report" ; wf:requiresProfile ex:reviewerV1 ;
+    wf:requiresCheck "invocation.bound", "citations.present" .
+ex:payloadV1 a wf:PayloadRevision .
+ex:candidate1 a wf:DeliveryCandidate ;
+    wf:forInvocation ex:invocation1 ; wf:deliveryMode ex:claimsReportV1 ;
+    wf:payloadRevision ex:payloadV1 .
+# Preparation does not create a prov:Activity for the model.
+# Reporting an actor does not authenticate it.
+ex:reportedWorker a prov:Agent .
+ex:payloadV1 prov:wasAttributedTo ex:reportedWorker .
+
+# 6. Source, claim, grounding scope, premise and findings
+ex:contractDocV1 a wf:AssetRevision ; wf:canonicalId "identity-contract-v1" .
+ex:sourceCitation1 a wf:Citation ; wf:sourceRevision ex:contractDocV1 ;
+    wf:illustrativeLocator "contract.md:10-12" .
+ex:packageA a rdfs:Resource .
+ex:identityContract a rdfs:Resource .
+ex:packageA wf:implements ex:identityContract .
+ex:implementsClaimV1 a wf:Claim, rdf:Statement ;
+    rdf:subject ex:packageA ; rdf:predicate wf:implements ;
+    rdf:object ex:identityContract ;
+    wf:scope ex:codeScopeV1 ; wf:evidenceClass wf:Reported ;
+    wf:disposition wf:Proposed ; wf:cites ex:sourceCitation1 ;
+    prov:wasDerivedFrom ex:contractDocV1 .
+ex:reviewScopeV1 a wf:Scope ;
+    wf:member ex:implementsClaimV1, ex:contractDocV1 .
+ex:claimReviewItem a wf:ChecklistItem ; wf:inUniverse ex:reviewScopeV1 ;
+    wf:about ex:implementsClaimV1 .
+ex:premise1 a wf:Premise ; wf:forStep ex:implement ;
+    wf:claimRevision ex:implementsClaimV1 ;
+    wf:policyRevision ex:policyV1 ; wf:subjectRevision ex:subjectV1 .
+# A reference to a Proposed claim is not an eligible premise.
+ex:finding1 a wf:Finding ; wf:about ex:implementsClaimV1 ;
+    wf:statement "Implementation evidence is still required." .
+ex:investigation1 a wf:Investigation ; wf:finding ex:finding1 .
+ex:decision1 a wf:DecisionRecord ; wf:about ex:finding1 ;
+    wf:statement "Keep the claim proposed pending evidence." .
+ex:checkpoint1 a wf:Checkpoint ; wf:inRun ex:runA ;
+    wf:recordsDecision ex:decision1 .
+
+# 7. Loop history and a proposed lesson, review and later-use reference
+ex:round1 a wf:LoopRound ; wf:inRun ex:runA ;
+    wf:parentStep ex:implement ; wf:ordinal 1 .
+ex:lessonV1 a wf:LessonProposal ;
+    wf:scope ex:codeScopeV1 ; prov:wasDerivedFrom ex:unitReceipt1 ;
+    wf:statement "Recheck the identity contract when package identity changes." .
+ex:lessonReview1 a wf:LessonReview ; wf:lessonRevision ex:lessonV1 ;
+    wf:disposition wf:Proposed .
+ex:lessonUse1 a wf:LessonUse ; wf:lessonRevision ex:lessonV1 ;
+    wf:subjectRevision ex:subjectV2 .
+# Merely recording a use does not make the lesson reviewed or applicable.
+
+# 8. Catalog, external-store identity and a pointer
+ex:sourceCatalogV1 a wf:Catalog ; wf:sourceRevision ex:contractDocV1 .
+ex:docsStore a wf:Store ; wf:canonicalId "docs" .
+ex:contractPointer a wf:Pointer ; wf:inStore ex:docsStore ;
+    wf:sourceRevision ex:contractDocV1 .
+
+# 9. Proposed ODRL profile; explanatory projection only
+ex:advancePolicy a odrl:Set ;
+    odrl:profile wf:ExampleProfileV1 ;
+    odrl:permission ex:advancePermission .
+ex:advancePermission a odrl:Permission ;
+    odrl:target ex:implement ; odrl:action wf:AdvanceStep ;
+    odrl:duty ex:unitDuty .
+ex:unitDuty a odrl:Duty ;
+    odrl:action wf:ObtainCurrentGateEvidence ; odrl:target ex:unitV1 .
+ex:gateRequirement a wf:Requirement ; wf:requiresGate ex:unitV1 .
+ex:commitGuard a wf:GuardRule ;
+    wf:illustrativeMatch "git commit" ; wf:requires ex:gateRequirement .
+# wf:AdvanceStep / wf:ObtainCurrentGateEvidence need a defined evaluator.
+# This graph neither installs the policy nor decides the guard.
