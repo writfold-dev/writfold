@@ -32,6 +32,8 @@ pub mod repos;
 pub mod retain;
 mod run;
 mod say;
+pub mod set_aside;
+pub mod set_aside_verb;
 pub mod statement;
 pub mod status;
 pub mod subject;
@@ -79,6 +81,8 @@ pub enum GateVerb {
     Cover(checklist::Cover),
     /// `gate cover --from`: several rows of one checklist gate, all or none.
     CoverBatch(checklist::Batch),
+    /// `gate set-aside`: filings that do not read, set aside on the record.
+    SetAside(set_aside_verb::SetAsideArgs),
 }
 
 /// Answer one gate verb.
@@ -107,6 +111,7 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &GateVerb, now: i64) -> 
         GateVerb::Say(say) => say::record(ws, &tool, request, say, now),
         GateVerb::Cover(cover) => checklist::write::record(ws, &tool, request, cover, now),
         GateVerb::CoverBatch(b) => checklist::batch::record(ws, &tool, request, b, now),
+        GateVerb::SetAside(a) => set_aside_verb::record(ws, &tool, request, a, now),
         GateVerb::Verify { receipt, repo } => {
             verify::verify(ws, &tool, request, receipt, repo.as_deref(), now)
         }
@@ -296,8 +301,22 @@ fn counts(report: &status::Report<'_>, filings: &Filings) -> Vec<(&'static str, 
         ("unknown", count(Standing::Checked(State::Unknown))),
         ("attested", count(Standing::Attested)),
         ("waived", count(Standing::Waived)),
-        ("invalid", filings.invalid() + report.problems.len()),
+        (
+            "invalid",
+            filings.unread_paths().len()
+                + filings
+                    .set_asides
+                    .iter()
+                    .filter(|f| f.parsed.is_err())
+                    .count()
+                + report.problems.len(),
+        ),
     ];
+    // Unread filings set aside on the record (#240); only when any.
+    let set_aside = filings.accounted().1;
+    if set_aside > 0 {
+        out.push(("set_aside", set_aside));
+    }
     if refused > 0 {
         out.push(("not-accepted", refused));
     }

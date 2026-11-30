@@ -386,6 +386,7 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `gate verify` | never | index | gate command | declared out: needs a receipt; it re-runs the recorded argv in a scratch work tree |
 | `gate attest` | always | index | no | declared out: a write by design: a statement |
 | `gate waive` | always | index | no | declared out: a write by design: a waiver |
+| `gate set-aside` | always | index | no | declared out: a write by design: a set-aside statement |
 | `gate cover` | always | index | no | declared out: a write by design: a cover row |
 | `gate lines` | never | index | no | `writfold kb gate lines` leaves `HEAD` and `git status` unchanged |
 | `deliver modes` | never | index | no | `writfold kb deliver modes` leaves `HEAD` and `git status` unchanged |

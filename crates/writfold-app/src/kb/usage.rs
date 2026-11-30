@@ -115,6 +115,8 @@ gates (checks with pinned receipts; definitions in .writfold/gates/<id>.toml):
   gate cover <id> <item> supported REF… | unsupported|not-applicable --reason TEXT, with --by WHO
                                    one checklist item: cited evidence re-grounded on every read;
                                    none-found OBS… --reason TEXT: looks of this run that found nothing
+  gate set-aside FILE… --reason TEXT --by WHO [--run ID]
+                                   filings that do not read, set aside on the record (never one that reads)
   gate cover <id> --from FILE|- --by WHO
                                    several items from JSON lines, one plan: all rows or none
   gate lines [--run ID] [--repo DIR]

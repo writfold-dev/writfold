@@ -254,6 +254,7 @@ A refusal names what is owed. Each kind of refusal has one way past, and each wa
 |---|---|
 | a gate that is `open`, `stale`, `failed` or `unknown` | meet it, or `writfold kb gate waive <id> --reason TEXT --by WHO`: a tracked file in `runs/<run>/statements/`, bound to the gate's definition and the bytes in its scope, so it lapses when either changes; shown as `[waived]` by `gate status`, `resume` and the session-start context, as a `waived by … : reason` line by `gate lines` (so it reaches the commit message), and in `guard status` and the guard log |
 | a gate whose `accept` leaves out `waived` (`gate unit [waived, not accepted]`) | meet it; there is no waiver route. Or change the definition in a reviewed commit: the change makes earlier evidence stale (built in v0.6.0-dev.3) |
+| an invalid receipt, statement or cover row (`invalid=N`) | `writfold kb gate set-aside FILE… --reason TEXT --by WHO`: a tracked statement about the file's bytes, shown `!set-aside` with who and why; it lapses (`[spent]`) when the file changes or comes to read (from v0.6.0-dev.37) |
 | no current run, or a closed one | start a run; there is nothing to waive |
 | an undefined gate, or no gate owed | define the gate, or narrow the rule with `repos` |
 | "cannot tell which repository" | repeat the command with the directory written literally |

@@ -78,6 +78,7 @@ gate status | never | index | no | gate status
 gate verify | never | index | gate command | - needs a receipt; it re-runs the recorded argv in a scratch work tree
 gate attest | always | index | no | - a write by design: a statement
 gate waive | always | index | no | - a write by design: a waiver
+gate set-aside | always | index | no | - a write by design: a set-aside statement
 gate cover | always | index | no | - a write by design: a cover row
 gate lines | never | index | no | gate lines
 deliver modes | never | index | no | deliver modes

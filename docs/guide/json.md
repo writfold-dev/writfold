@@ -69,6 +69,8 @@ The policy keys (built in v0.6.0-dev.3), each absent unless it applies: a gate r
 
 `gate status` (from v0.6.0-dev.36, [#232](https://github.com/writfold-dev/writfold/issues/232)) adds the count `shared`, present only when not zero: the references that back more than one checklist item, each counted once.
 
+`gate status` (from v0.6.0-dev.37) adds the counts `dangling` (#239) and `set_aside` (#240), each present only when not zero, the flags `dangling` (an item) and `set-aside` (an invalid filing's row), and rows of kind `set-aside` with status `spent`.
+
 `resume --packet` (built in v0.6.0-dev.19) answers under the verb `resume` with the arguments `[<run>, "packet"]`. Its rows are `resume`'s, in a new order, and its trailer gains `required`, `required_omitted` and `optional_omitted` (counts) and `packet` (`complete` or `partial`). A required row that did not fit sets `answer: unknown` with `reason: budget`. Since v0.6.0-dev.27 `resume` and `resume --packet` add an `unread` count and a required row of kind `unread` (status `unread`) when files of the run are in no format Writfold reads; the packet is then `partial`.
 
 Delivery check receipts (built in v0.6.0-dev.20) may carry `result.advice`, a list of `{line, rule, detail}`, and `result.advice_total`. Both are written only when there is advice. In `deliver status`, a check row's `more` entry gains `advice` (the same list) when its receipt has some. Advice never changes `outcome`, `findings` or an exit status.

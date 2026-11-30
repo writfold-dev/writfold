@@ -204,6 +204,8 @@ pub fn filed(root: &Path, dir: &str, run: &str) -> Vec<Filed> {
         crate::gate::discover::evidence(&root.join(dir).join(DIR), crate::gate::discover::list);
     let mut filed: Vec<Filed> = names
         .into_iter()
+        // Set-aside statements have their own reader (#240).
+        .filter(|name| !name.starts_with(super::set_aside::PREFIX))
         .map(|name| {
             let path = format!("{dir}/{DIR}/{name}");
             let parsed = std::fs::read_to_string(root.join(&path))

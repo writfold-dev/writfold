@@ -1,4 +1,4 @@
-//! `writfold kb gate run|status|verify|lines|attest|waive|cover`:
+//! `writfold kb gate run|status|verify|lines|attest|waive|cover|set-aside`:
 //! arguments only; the gate logic is in `writfold_kb::gate`.
 use super::args::Common;
 use super::writes::get;
@@ -8,7 +8,7 @@ use writfold_kb::gate::checklist::{Batch, Cover, Outcome, Rows};
 use writfold_kb::gate::statement::Kind;
 use writfold_kb::gate::{GateVerb, Say};
 
-pub const USAGE: &str = "usage: gate run <id> [--run ID] [--repo DIR] | gate attest <id> --statement TEXT --by WHO | gate waive <id> --reason TEXT --by WHO | gate cover <id> <item> supported REF… [--note TEXT] | gate cover <id> <item> unsupported|not-applicable --reason TEXT | gate cover <id> <item> none-found OBS… --reason TEXT | gate cover <id> --from FILE|- (JSON lines; each with --by WHO) | gate status [--run ID] [--repo DIR] | gate verify <receipt> [--repo DIR] | gate lines [--run ID] [--repo DIR]";
+pub const USAGE: &str = "usage: gate run <id> [--run ID] [--repo DIR] | gate attest <id> --statement TEXT --by WHO | gate waive <id> --reason TEXT --by WHO | gate cover <id> <item> supported REF… [--note TEXT] | gate cover <id> <item> unsupported|not-applicable --reason TEXT | gate cover <id> <item> none-found OBS… --reason TEXT | gate cover <id> --from FILE|- (JSON lines; each with --by WHO) | gate status [--run ID] [--repo DIR] | gate verify <receipt> [--repo DIR] | gate lines [--run ID] [--repo DIR] | gate set-aside FILE… --reason TEXT --by WHO [--run ID]";
 
 /// The gate verb, or why the arguments do not name one.
 pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
@@ -39,6 +39,17 @@ pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
         }),
         _ if get(common, "note").is_some() => {
             return Err("--note belongs to gate cover".into());
+        }
+        [sub, files @ ..] if sub == "set-aside" => {
+            if repo.is_some() || get(common, "statement").is_some() {
+                return Err("gate set-aside takes FILE… --reason TEXT --by WHO [--run ID]".into());
+            }
+            GateVerb::SetAside(writfold_kb::gate::set_aside_verb::SetAsideArgs {
+                files: files.to_vec(),
+                reason: get(common, "reason").ok_or("gate set-aside needs --reason")?,
+                by: get(common, "by").ok_or("gate set-aside needs --by WHO")?,
+                run,
+            })
         }
         [sub, id] if sub == "attest" || sub == "waive" => {
             let (kind, flag, other) = match sub.as_str() {

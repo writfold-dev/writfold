@@ -41,6 +41,10 @@ pub struct Filings {
     pub receipts: Vec<Filed>,
     pub statements: Vec<statement::Filed>,
     pub covers: Vec<super::checklist::Filed>,
+    /// Set-aside statements ([`super::set_aside`], #240).
+    pub set_asides: Vec<super::set_aside::Filed>,
+    /// The KB root the filings were read from, for the set-asides' digests.
+    pub root: std::path::PathBuf,
     /// `runs/<run>`.
     pub run_dir: String,
     pub owed: Owed,
@@ -53,6 +57,8 @@ impl Filings {
             receipts: filed(root, run_dir, run),
             statements: statement::filed(root, run_dir, run),
             covers: super::checklist::filed(root, run_dir, run),
+            set_asides: super::set_aside::filed(root, run_dir, run),
+            root: root.to_path_buf(),
             run_dir: run_dir.to_owned(),
             owed: Owed::default(),
         }
@@ -104,9 +110,7 @@ impl Filings {
 
     /// Receipts and statements that do not read as valid.
     pub fn invalid(&self) -> usize {
-        self.receipts.iter().filter(|f| f.parsed.is_err()).count()
-            + self.statements.iter().filter(|f| f.parsed.is_err()).count()
-            + self.covers.iter().filter(|f| f.parsed.is_err()).count()
+        self.accounted().0
     }
 }
 
@@ -323,7 +327,7 @@ pub fn read_line(d: &Definition, repo: &str) -> Option<More> {
     })
 }
 
-fn invalid_row(kind: &'static str, name: &str, path: &str, why: &str) -> Row {
+pub(super) fn invalid_row(kind: &'static str, name: &str, path: &str, why: &str) -> Row {
     Row {
         kind,
         id: name.trim_end_matches(".json").to_owned(),
@@ -352,21 +356,30 @@ pub fn rows(
             None => gate_row(git, subject, report, judged)?,
         });
     }
-    for f in &filings.receipts {
-        if let Err(why) = &f.parsed {
-            out.push(invalid_row("receipt", &f.name, &f.path, why));
-        }
+    let kinds = (filings
+        .receipts
+        .iter()
+        .map(|f| ("receipt", &f.name, &f.path, f.parsed.as_ref().err())))
+    .chain(
+        filings
+            .statements
+            .iter()
+            .map(|f| ("statement", &f.name, &f.path, f.parsed.as_ref().err())),
+    )
+    .chain(
+        filings
+            .covers
+            .iter()
+            .map(|f| ("cover", &f.name, &f.path, f.parsed.as_ref().err())),
+    );
+    for (kind, name, path, why) in kinds {
+        let Some(why) = why else { continue };
+        out.push(super::set_aside_verb::row(
+            filings,
+            invalid_row(kind, name, path, why),
+        ));
     }
-    for f in &filings.statements {
-        if let Err(why) = &f.parsed {
-            out.push(invalid_row("statement", &f.name, &f.path, why));
-        }
-    }
-    for f in &filings.covers {
-        if let Err(why) = &f.parsed {
-            out.push(invalid_row("cover", &f.name, &f.path, why));
-        }
-    }
+    out.extend(super::set_aside_verb::statement_rows(filings));
     for (_, problem) in &report.problems {
         let row =
             crate::defs::invalid_row("gate-definition", &problem.path, problem, Some("gates"));
