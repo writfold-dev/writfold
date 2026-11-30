@@ -2,7 +2,7 @@
 rfc: "2026-11-29-set-aside-on-the-record"
 title: "A filing a newer rule rejects: set aside on the record, never relabelled, and only when it does not read"
 status: accepted
-implementation: not-started
+implementation: partial
 authors:
   - tknawara
 created: 2026-11-29

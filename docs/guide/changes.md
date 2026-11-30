@@ -6,6 +6,16 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.35
+
+- **`impact --manifest` says `partial` over a file that does not read** ([#220](https://github.com/writfold-dev/writfold/issues/220)). **fix:** with a KB file the index could not read, the manifest said `coverage: complete` over the members it saw, so a scope gate kept a universe nobody had read in full. It now takes the index's unreadable count and counts a member whose bytes do not read as left over (`"unreadable": N`, `unread_members=N`); the answer is partial with it.
+- **`kb stale` counts citations it does not scan** ([#217](https://github.com/writfold-dev/writfold/issues/217)): a file Git lists under the KB that is not a record kind and holds a citation token makes the answer partial (exit 2) with `unscanned=N` and the first files named. A KB with no such file sees no change.
+- **`kb index status` names the files Git ignores** ([#218](https://github.com/writfold-dev/writfold/issues/218)): `ignored=N` in the trailer and a note naming the first, declared out by `.gitignore`. No exit code changes.
+- **`handoff check` names `statement` for a checklist gate** ([#169](https://github.com/writfold-dev/writfold/issues/169)): a required checklist gate was refused as `no-evidence: not run`; it is refused as `statement` (a checklist stands `attested` at best), with a `next:` naming a command gate. Same exit code and `handoff=refused`.
+- **`stale --record` says what changed** ([#230](https://github.com/writfold-dev/writfold/issues/230)): `changed=N renewed=M` in the trailer and a note. Exit codes are unchanged.
+- **The excuse checklist** ([#221](https://github.com/writfold-dev/writfold/issues/221)): a delivery mode's `excuse` key and a checklist with `items_from = "candidate"`, `units = "blocks"`. Without the key nothing changes; a bare block's finding gains a `next:` only with it. An older binary refuses a mode with `excuse`.
+- **Quality gate** ([#223](https://github.com/writfold-dev/writfold/issues/223)): every RFC's `status` and `implementation` must be README values and the README index must agree; `docs/rfcs/` is in the quality gate's scope. No change to the binary.
+
 ## v0.6.0-dev.34
 
 - **`saw:` requirements and the session ledger** ([#186](https://github.com/writfold-dev/writfold/issues/186), first slice): a guard rule may require `saw:shell:<words>` or `saw:skill:<name>`, met from what the harness reported earlier in the session, since the last cut, by the same actor. Only when a rule that applies requires `saw:` does `kb hook post-tool-use` append a line to `<KB Git directory>/writfold/sessions/<session>.jsonl`; `kb hook pre-compact` and a `compact` or `clear` session start append a cut line to a ledger that exists. The plugin's `PostToolUse` hook now matches every tool (one process start per call; with no `saw:` rule it writes nothing). New verb `kb guard record`. An older binary refuses a rule with `saw:` as an unknown requirement.

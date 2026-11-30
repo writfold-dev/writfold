@@ -2,7 +2,7 @@
 rfc: "2026-11-27-outbound-remainder"
 title: "Outbound completeness: a call the delivery guard cannot classify is counted, a positional file is a body, and a deliverable may have parts"
 status: accepted
-implementation: in-progress
+implementation: partial
 authors:
   - fable
 created: 2026-11-27
@@ -274,3 +274,4 @@ candidate is not ready there.
   denial still decides alone. The opaque set also counts `$(…)`. Slice 2
   (`Part`, `parts_match`) is not built.
 - 2026-11-29: slice 2's kernel (`delivery::parts_match`) lands under #242 in v0.6.0-dev.38, linked to `Calculus.universal` as `delivery.guard_all` is; #188 is then wiring only, in v0.6.0-dev.39. One addition from the field feedback: a mode gate can be named for one part, so `{candidate}` in a candidate gate's `argv` is that part's file.
+- 2026-11-29 (#223): implementation `partial`: the counted unclassified call and the positional body shipped (#187); a deliverable with parts is #188 (v0.6.0-dev.39).

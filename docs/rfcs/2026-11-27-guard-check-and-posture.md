@@ -2,7 +2,7 @@
 rfc: "2026-11-27-guard-check-and-posture"
 title: "The guard site without a harness: `guard check`, a neutral event, harness bindings and a declared posture"
 status: accepted
-implementation: done
+implementation: complete
 authors:
   - fable
 created: 2026-11-27
@@ -344,3 +344,4 @@ default. A binding file is read only by `guard check --harness` and
   `--stop-active` (another harness's turn boundary) and `--message`, and
   goes through `kb hook stop` itself. A blocking rule counts with the
   nudges in `guard status`'s trailer.
+- 2026-11-29 (#223): implementation `complete` (was `done`, not a README value): `guard check`, the neutral event, harness bindings and the posture shipped in v0.6.0-dev.30.

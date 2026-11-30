@@ -2,7 +2,7 @@
 rfc: "2026-11-27-tauten-adoption"
 title: "tauten adoption: from a pilot to a gated step, and what stays Writfold's own"
 status: accepted
-implementation: in-progress
+implementation: partial
 authors:
   - fable
 created: 2026-11-27
@@ -304,3 +304,4 @@ None blocks acceptance. Owner questions, each with the default taken:
   `AGENTS.tauten.md` is the 0.2.0 profile unchanged; the two places where
   `AGENTS.md` wins are listed in the adoption record. No `[[amend]]` was
   left to retire: the claims file had none when the pre-flight landed.
+- 2026-11-29 (#223): implementation `partial`: tauten is a gated quality step (#172-#175, #99); left are #176, #177, #102, #103 (v0.6.0-dev.40) and #101 (Later).

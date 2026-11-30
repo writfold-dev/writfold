@@ -2,7 +2,7 @@
 rfc: "2026-11-29-unresolved-is-not-no"
 title: "An unresolved referent is not a `no`: a gate command that is not a program, an exit status that means the check did not run, a cited file that is not here"
 status: accepted
-implementation: not-started
+implementation: partial
 authors:
   - tknawara
 created: 2026-11-29
@@ -534,3 +534,4 @@ nothing.
   with its refusal in v0.6.0-dev.33 (#228), because a false `pass` does
   not wait for the rest; the `settle` corollaries, `gate::answered` and
   `ground::cited` in v0.6.0-dev.37 (#236), wired there (#238, #239).
+- 2026-11-29 (#223): implementation `partial`: `command.direct` and the definition error shipped with #228 (v0.6.0-dev.33); #236, #238, #239 are left (v0.6.0-dev.37).

@@ -2,7 +2,7 @@
 rfc: "2026-11-27-partial-clone-identity-first"
 title: "Partial clones: decide by blob identity first, name the blobs a verdict still needs, fetch them only when asked"
 status: accepted
-implementation: in-progress
+implementation: partial
 authors:
   - fable
 created: 2026-11-27
@@ -207,3 +207,4 @@ costly to take back, because it is the first network call on a KB read.
   recorded and not started. Not yet reviewed by the owner.
 - 2026-11-27 (as built, v0.6.0-dev.28): see changes.md. Slice 1 landed; locality is asked per differing blob (with lazy fetch disabled Git refuses a promised object outright, so a refusal reads not local). Slice 2 (--need-blobs) moved to #215; slice 3 waits on owner question 1.
 - 2026-11-28 (as built, v0.6.0-dev.29, #215): slice 2. The row reads `blobs: N decided, M need contents (K to fetch)`; `--need-blobs` lists the target blob of each `blob-not-local` row, distinct per clone. A cited path absent at the target and not an exact rename now reads `path-not-followed` (a full clone follows it through history; no single blob decides it), so `--need-blobs` names exactly the blobs that would decide a verdict. The guide shows `git cat-file blob` as the fetch (lazy fetch from the promisor remote), not a named remote.
+- 2026-11-29 (#223): implementation `partial`: blob identity first shipped (#182); naming and fetching the blobs a verdict needs is #192 (Later).

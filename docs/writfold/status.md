@@ -39,8 +39,12 @@ and probes; see the
 `scripts/gate quality` (rustfmt, both clippy runs, the xtask checks and their
 calibrations) and `scripts/gate unit` (the workspace tests) run on main
 before a push; [quality-gate.md](quality-gate.md) describes both. The proofs
-gate (`docker compose -f compose.proofs.yaml run --build --rm proofs`) runs
-when `crates/writfold-core` or `proofs/` changes.
+gate's entrance on `main` is `scripts/release claims` (since v0.6.0-dev.30):
+it runs the drift check, `lake build`, the axiom audit and the mutants, and
+records `proofs/claims.json`, which the quality gate refuses when it is older
+than the last change under `crates/writfold-core` or `proofs/`. The compose
+run (`docker compose -f compose.proofs.yaml run --build --rm proofs`) is the
+developer loop and records nothing.
 
 ## Archived
 

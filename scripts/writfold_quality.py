@@ -341,6 +341,10 @@ class Producer:
         self.simple("laws-page", [sys.executable, "proofs/laws_page.py"])
         self.simple("law-coverage-tests", [sys.executable, "proofs/test_law_coverage.py"])
         self.simple("kb-timing-self-test", [sys.executable, "scripts/kb_timing.py", "--self-test"])
+        # Every RFC's status and implementation are README values, and the
+        # README's index agrees with the frontmatter (#223).
+        self.simple("rfc-frontmatter-self-test", [sys.executable, "scripts/rfc_frontmatter.py", "--self-test"])
+        self.simple("rfc-frontmatter", [sys.executable, "scripts/rfc_frontmatter.py"])
         # The translation splitter keeps every declaration (#95).
         self.simple("split-translation", [sys.executable, "proofs/split.py", "--self-test"])
         self.flush()

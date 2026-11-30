@@ -2,7 +2,7 @@
 rfc: "2026-11-27-session-ledger"
 title: "A session ledger: what the harness reported, `saw:` requirements over it, and actors on rules"
 status: accepted
-implementation: not-started
+implementation: partial
 authors:
   - fable
 created: 2026-11-27
@@ -277,3 +277,4 @@ format; #141 adds what was selected and emitted.
 - 2026-11-29: amended before the kernel is written, from the field feedback on v0.6.0-dev.31 (asked for a second time). (1) `applies` takes facts and is linked to `Calculus.Site.applies`. (2) `saw_fact` is linked to `Calculus.search` through `account.search`. (3) Requirement kinds are the event kinds: `saw:file.read`, `saw:shell`, `saw:skill`, `saw:spawn`, `saw:tool`. (4) Every refusal carries a `next:`; order is line order. (5) `saw:shell` and `saw:skill` ship in the first slice. The kernels land in #229 (v0.6.0-dev.33) and a TLA+ module models the append and the cut.
 - 2026-11-29: kernels written (#229, v0.6.0-dev.34). `saw_fact` takes no `stale` argument: no answer depended on it, so a stale match is passed as `current = false` and the caller names it in the refusal. The mutant `stale-meets` is a witness-free `Met` over a whole ledger. `spec/SessionLedger.tla` holds its invariants; two mutants fail theirs.
 - 2026-11-29: first slice wired (#186, v0.6.0-dev.34): the ledger, `kb guard record`, `saw:shell` and `saw:skill`, with the defaults `saw_since = "cut"` and `saw_by = "actor"` and no rule key for either yet; the keys, `saw:file.read`, `saw:spawn`, `saw:tool`, `agents` and `session` on statements stay for the second slice. An absent ledger file reads as a whole, empty ledger: nothing was reported in the session. The kind a call came through is unreported when the reporting binding's `reports` leaves it out; a call described by `guard check` flags vouches for every kind. The mission line of unresolved question 1 is left to the owner.
+- 2026-11-29 (#223): implementation `partial`: the ledger with `saw:shell` and `saw:skill` shipped in v0.6.0-dev.34; the second slice of #186 is left.

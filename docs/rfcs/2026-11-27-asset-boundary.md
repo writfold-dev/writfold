@@ -2,7 +2,7 @@
 rfc: "2026-11-27-asset-boundary"
 title: "Assets and how they are validated: identity, a declared line, and facts from a provider; Git is the first provider, not the model"
 status: accepted
-implementation: in-progress
+implementation: partial
 authors:
   - fable
 created: 2026-11-27
@@ -378,6 +378,7 @@ collected in #203. Those that touch this RFC:
   yet reviewed by the owner. It moves half of #179's unmerged kernel to
   `writfold_core::referent` and replaces #179's JSON key `target_remote`
   by `target_rule`; both are recorded in that RFC's decision log.
+- 2026-11-29 (#223): implementation `partial`: identity, the declared line and the referent kernel shipped (#196, #199); what is left is the epic #195 (Later).
 
 ## References
 
