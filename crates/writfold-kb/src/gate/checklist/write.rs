@@ -234,6 +234,7 @@ fn rows(
                 reason,
                 note,
                 by,
+                session: session.ws.seat.session.clone(),
                 run: rec.id.clone(),
                 repo: subject.name.clone(),
                 commit: commit.clone(),

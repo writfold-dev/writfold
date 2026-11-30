@@ -85,6 +85,7 @@ pub(super) fn say(
         definition: ob.digest.clone(),
         text,
         by,
+        session: session.ws.seat.session.clone(),
         recorded: time::stamp(now),
         seq: statement::next_seq(&statement::filed(root, &c.dir, &rec.id), check),
     });
@@ -93,8 +94,7 @@ pub(super) fn say(
         bytes,
     }];
     atomic::apply(root, state, &ops, probe)?;
-    let id = c.id.clone();
-    Ok((rec, id, path, ahead))
+    Ok((rec, c.id.clone(), path, ahead))
 }
 
 /// A note when a mechanical or observed obligation of the candidate is not

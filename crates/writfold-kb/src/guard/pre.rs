@@ -31,6 +31,9 @@ fn name(d: Decision) -> &'static str {
 pub struct Logged<'a> {
     pub via: &'static str,
     pub session: &'a str,
+    /// The actor (`main`, or the harness's agent id) and its type.
+    pub actor: &'a str,
+    pub actor_type: Option<&'a str>,
     pub tool: &'a str,
     pub command: &'a str,
     pub dir: Option<String>,
@@ -55,7 +58,7 @@ pub fn entry(ws: &Workspace, rule: &Rule, owed: &[Owed], at: &Logged<'_>, now: i
         .map(|w| format!("gate {}: {} @{}", w.gate, w.text, w.path))
         .collect();
     json!({"schema": log::SCHEMA, "at": crate::time::stamp(now), "via": at.via,
-        "session": at.session, "rule": rule.id, "rule_path": rule.path,
+        "session": at.session, "actor": at.actor, "actor_type": at.actor_type, "rule": rule.id, "rule_path": rule.path,
         "rule_digest": log::digest(&log::file(ws, rule)), "mode": rule.mode.name(),
         "decided": name(decided), "effect": name(effect(rule.mode, decided)),
         "tool": at.tool, "command": log::command(at.command), "dir": at.dir,
@@ -120,7 +123,8 @@ pub fn judge(
         .iter()
         .map(|g| (g.place.clone(), g.rules.clone()))
         .collect();
-    let evaluated = require::evaluate_at(ws, now, &pairs, &require::Who::of(input));
+    let who = require::Who::of(input);
+    let evaluated = require::evaluate_at(ws, now, &pairs, &who);
     let session = input
         .get("session_id")
         .and_then(Value::as_str)
@@ -158,6 +162,8 @@ pub fn judge(
                 let at = Logged {
                     via: super::event::via(input),
                     session,
+                    actor: &who.actor,
+                    actor_type: who.actor_type.as_deref(),
                     tool,
                     command,
                     dir: dir.clone(),

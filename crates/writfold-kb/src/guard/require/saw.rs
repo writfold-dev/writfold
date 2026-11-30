@@ -4,6 +4,8 @@
 use super::Owed;
 use crate::guard::event::Kind;
 use crate::guard::ledger::{self, State};
+use crate::guard::rules::{By, Since};
+use crate::guard::witness::{self, Ask, Witness};
 use crate::workspace::Workspace;
 use serde_json::{Map, Value};
 use writfold_core::guard::Fact;
@@ -19,6 +21,9 @@ pub const REPORTS: &str = "writfold_reports";
 pub struct Who {
     pub session: Option<String>,
     pub actor: String,
+    /// The actor's type: the harness's `agent_type`, else `main` for a
+    /// call with no `agent_id`; `None` when a subagent's type is not told.
+    pub actor_type: Option<String>,
     /// `None`: every kind.
     pub reports: Option<Vec<Kind>>,
 }
@@ -34,9 +39,12 @@ impl Who {
                 .filter_map(|k| k.as_str().and_then(Kind::parse))
                 .collect()
         });
+        let actor = text("agent_id");
+        let actor_type = text("agent_type").or_else(|| actor.is_none().then(|| "main".to_owned()));
         Who {
             session: text("session_id"),
-            actor: text("agent_id").unwrap_or_else(|| "main".to_owned()),
+            actor: actor.unwrap_or_else(|| "main".to_owned()),
+            actor_type,
             reports,
         }
     }
@@ -46,6 +54,7 @@ impl Who {
         Who {
             session: ws.seat.session.clone(),
             actor: "main".to_owned(),
+            actor_type: Some("main".to_owned()),
             reports: None,
         }
     }
@@ -78,21 +87,42 @@ fn wording(kind: Kind, pattern: &str) -> (String, String) {
             format!("a load of the skill {pattern}"),
             format!("load the skill {pattern} through the harness's skill tool"),
         ),
-        _ => (
+        Kind::FileRead => (
+            format!("a read of {pattern}"),
+            format!("read {pattern} through the harness's read tool"),
+        ),
+        Kind::Spawn => (
+            format!("a spawn of a {pattern} agent"),
+            format!("spawn a {pattern} agent through the harness's agent tool"),
+        ),
+        Kind::Tool => (
+            format!("a call of the tool {pattern}"),
+            format!("call the tool {pattern}"),
+        ),
+        Kind::Shell | Kind::FileWrite => (
             format!("a shell command `{pattern}`"),
             format!("run `{pattern}`"),
         ),
     }
 }
 
-/// One `saw:` requirement's fact and, when it is not met, what is owed.
-pub(super) fn fact(seen: Option<&Seen>, kind: Kind, pattern: &str) -> Owed {
-    let (what, next) = wording(kind, pattern);
-    let Some(seen) = seen else {
-        return Owed::of(Fact::Unknown, "the session ledger was not read".into());
+/// Where the ledger was looked, as a refusal says it.
+fn looked(since: Since, by: By, actor: &str) -> String {
+    let who = match by {
+        By::Actor => format!("by {actor}"),
+        By::Session => "by anyone in the session".to_owned(),
     };
+    match since {
+        Since::Cut => format!("{who} since the context was last cut"),
+        Since::Session => format!("{who} in this session"),
+    }
+}
+
+/// The ledger's state for the kernel, and why it cannot tell when it
+/// cannot.
+fn state(seen: &Seen, kind: Kind, what: &str) -> (Ledger, String) {
     let reported = seen.who.reports.as_ref().is_none_or(|r| r.contains(&kind));
-    let (ledger, why) = match (&seen.read, reported) {
+    match (&seen.read, reported) {
         (_, false) => (
             Ledger::Unreported,
             format!(
@@ -109,23 +139,49 @@ pub(super) fn fact(seen: Option<&Seen>, kind: Kind, pattern: &str) -> Owed {
             State::Partial(why) => (Ledger::Partial, why.clone()),
             State::Unreadable(why) => (Ledger::Unreadable, why.clone()),
         },
+    }
+}
+
+/// One `saw:` requirement's fact and, when it is not met, what is owed.
+pub(super) fn fact(
+    seen: Option<&Seen>,
+    kind: Kind,
+    pattern: &str,
+    (since, by): (Since, By),
+) -> Owed {
+    let (what, next) = wording(kind, pattern);
+    let Some(seen) = seen else {
+        return Owed::of(Fact::Unknown, "the session ledger was not read".into());
     };
-    let current = seen
-        .read
-        .as_ref()
-        .is_some_and(|r| ledger::witness(&r.lines, kind, pattern, &seen.who.actor));
+    let (ledger, why) = state(seen, kind, &what);
     let partial = matches!(ledger, Ledger::Partial);
     let unreadable = matches!(ledger, Ledger::Unreadable);
-    let fact = saw_fact(ledger, current && reported);
-    let text = match (fact, partial, unreadable) {
-        (Fact::Unmet, _, _) => format!(
-            "the harness has not reported {what} by {} since the context was last cut; next: {next}",
-            seen.who.actor
+    let unreported = matches!(ledger, Ledger::Unreported);
+    let ask = Ask {
+        kind,
+        pattern,
+        since,
+        by,
+        actor: &seen.who.actor,
+    };
+    let found = match (&seen.read, unreported) {
+        (Some(read), false) => witness::find(&read.lines, &ask, &witness::digest_now),
+        _ => Witness::None,
+    };
+    let fact = saw_fact(ledger, found == Witness::Current);
+    let text = match (fact, (partial, unreadable), found) {
+        (Fact::Unmet, _, Witness::Stale(path)) => format!(
+            "the harness reported a read of {path} {}, but the file has changed since; next: {next}",
+            looked(since, by, &seen.who.actor)
         ),
-        (_, true, _) => format!(
+        (Fact::Unmet, _, _) => format!(
+            "the harness has not reported {what} {}; next: {next}",
+            looked(since, by, &seen.who.actor)
+        ),
+        (_, (true, _), _) => format!(
             "cannot tell whether the harness reported {what}: the session ledger is partial ({why}); next: {next}"
         ),
-        (_, _, true) => format!(
+        (_, (_, true), _) => format!(
             "cannot tell whether the harness reported {what}: cannot read the session ledger ({why})"
         ),
         _ => why,

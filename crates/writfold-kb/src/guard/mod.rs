@@ -39,6 +39,7 @@ pub mod site;
 pub mod status;
 pub mod stop;
 pub mod waived;
+pub mod witness;
 
 /// One read-only guard verb.
 #[derive(Clone, Debug)]

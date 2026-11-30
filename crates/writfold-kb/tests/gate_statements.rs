@@ -158,3 +158,32 @@ fn shown_as_themselves(w: &World) -> TestResult {
     );
     Ok(())
 }
+
+#[test]
+fn a_statement_written_in_a_session_names_it() -> TestResult {
+    let w = world(&[])?;
+    write(
+        &w.kb,
+        "review",
+        "schema = \"writfold-gate/1\"\nid = \"review\"\nversion = 1\nclass = \"attested\"\nscope = [\"src/**\"]\n",
+    )?;
+    let verb = GateVerb::Say(Say {
+        kind: Kind::Attested,
+        id: "review".into(),
+        text: "read every call site".into(),
+        by: "agent".into(),
+        run: Some(RUN.into()),
+        repo: Some(w.code.clone()),
+    });
+    writfold_kb::run_as(&w.request(Verb::Gate(verb)), Some("s-7f3a"))?;
+    let dir = w.kb.join(format!("runs/{RUN}/statements"));
+    let file = std::fs::read_dir(&dir)?
+        .flatten()
+        .next()
+        .ok_or("no statement")?;
+    let text = std::fs::read_to_string(file.path())?;
+    assert!(text.contains("\"session\": \"s-7f3a\""), "{text}");
+    let (status, _) = status(&w)?;
+    assert!(status.contains("(by agent in session s-7f3a,"), "{status}");
+    Ok(())
+}

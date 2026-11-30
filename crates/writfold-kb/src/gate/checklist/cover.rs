@@ -43,6 +43,8 @@ pub struct Cover {
     pub reason: Option<String>,
     pub note: Option<String>,
     pub by: String,
+    /// The session the row was written in, as given; judged by nothing.
+    pub session: Option<String>,
     pub run: String,
     pub repo: String,
     pub commit: String,
@@ -113,6 +115,9 @@ pub fn bytes(c: &Cover) -> Vec<u8> {
         "seq": c.seq,
         "recorded": c.recorded,
     });
+    if let (Some(session), Value::Object(map)) = (&c.session, &mut value) {
+        map.insert("session".into(), json!(session));
+    }
     if let (Some([seed, first, second]), Value::Object(map)) = (&c.unit, &mut value) {
         map.insert(
             "unit".into(),
@@ -224,6 +229,7 @@ pub fn parse(text: &str, run: &str, name: &str) -> Result<Cover, String> {
         reason: maybe(&value, "reason")?,
         note: maybe(&value, "note")?,
         by: s(&value, &["by"])?,
+        session: maybe(&value, "session")?,
         run: run.to_owned(),
         repo: s(&value, &["subject", "repo"])?,
         commit: s(&value, &["subject", "commit"])?,
@@ -263,6 +269,7 @@ mod tests {
             reason: None,
             note: Some("read every call site".into()),
             by: "agent".into(),
+            session: None,
             run: "run-1".into(),
             repo: "demo".into(),
             commit: "abc".into(),
@@ -379,5 +386,17 @@ mod tests {
             rows.sort_by(|a, b| order((&a.0, &a.1), (&b.0, &b.1)));
             assert_eq!(rows.last().map(|(n, _)| n.clone()), want);
         }
+    }
+
+    #[test]
+    fn a_session_round_trips_and_absent_is_not_written() -> Result<(), String> {
+        let plain = String::from_utf8(bytes(&sample())).map_err(|e| e.to_string())?;
+        assert!(!plain.contains("\"session\""));
+        let mut c = sample();
+        c.session = Some("s-1".into());
+        let text = String::from_utf8(bytes(&c)).map_err(|e| e.to_string())?;
+        let back = parse(&text, "run-1", "review.errors-20261111T000000Z-0a1b2c.json")?;
+        assert_eq!(back.session.as_deref(), Some("s-1"));
+        Ok(())
     }
 }

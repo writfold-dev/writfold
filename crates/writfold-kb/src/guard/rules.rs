@@ -16,18 +16,66 @@ pub const SCHEMA: &str = "writfold-guard-rule/1";
 pub const DIR: &str = ".writfold/guards";
 /// The requirement names a rule may use; `gate:<id>` names one gate, and
 /// `saw:<kind>:<pattern>` an event the harness reported this session.
-pub const REQUIREMENTS: [&str; 7] = [
+pub const REQUIREMENTS: [&str; 10] = [
     "run.current",
     "gates.met",
     "gate:<id>",
     "step.met",
     "step.settled",
+    "saw:file.read:<glob>",
     "saw:shell:<words>",
     "saw:skill:<name>",
+    "saw:spawn:<type>",
+    "saw:tool:<name>",
 ];
 
-/// The event kinds a `saw:` requirement may name in this release.
-pub const SAW_KINDS: [Kind; 2] = [Kind::Shell, Kind::Skill];
+/// The event kinds a `saw:` requirement may name.
+pub const SAW_KINDS: [Kind; 5] = [
+    Kind::FileRead,
+    Kind::Shell,
+    Kind::Skill,
+    Kind::Spawn,
+    Kind::Tool,
+];
+
+/// Which part of the session's ledger a `saw:` requirement reads
+/// (`saw_since`).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Since {
+    /// Since the context was last cut (the default).
+    Cut,
+    /// The whole session.
+    Session,
+}
+
+/// Whose events meet a `saw:` requirement (`saw_by`).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum By {
+    /// The judged actor's own (the default: a worker has its own context).
+    Actor,
+    /// Anyone's in the session.
+    Session,
+}
+
+impl Since {
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "cut" => Some(Since::Cut),
+            "session" => Some(Since::Session),
+            _ => None,
+        }
+    }
+}
+
+impl By {
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "actor" => Some(By::Actor),
+            "session" => Some(By::Session),
+            _ => None,
+        }
+    }
+}
 
 /// When a rule is evaluated.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -108,6 +156,12 @@ pub struct Rule {
     pub paths: Vec<String>,
     /// Repository-name patterns with `!` exclusions; empty: every one.
     pub repos: Vec<String>,
+    /// Actor-type patterns with `!` exclusions (`main` for the main
+    /// conversation); empty: every actor.
+    pub agents: Vec<String>,
+    /// What a `saw:` requirement reads, and whose events meet it.
+    pub saw_since: Since,
+    pub saw_by: By,
     pub require: Vec<Require>,
     pub action: Action,
     /// How often a stop rule nudges; `Session` for a pre-tool-use rule.

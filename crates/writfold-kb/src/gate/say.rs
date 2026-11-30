@@ -75,6 +75,7 @@ pub(super) fn record(
         definition: definition.digest.clone(),
         text,
         by,
+        session: ws.seat.session.clone(),
         recorded: time::stamp(now),
         seq: statement::next_seq(
             &statement::filed(&ws.root, &runs::dir(&rec), &rec.id),

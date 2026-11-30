@@ -68,6 +68,7 @@ fn a_gate_that_accepts_only_satisfied_refuses_a_waiver() -> TestResult {
         definition: def.digest.clone(),
         text: "flaky here".into(),
         by: "owner".into(),
+        session: None,
         recorded: "2026-11-11T00:30:00Z".into(),
         seq: 0,
     };

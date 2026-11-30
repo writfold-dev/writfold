@@ -4,7 +4,7 @@
 //! index or spawns Git, and it runs only after a rule matched. When the KB
 //! cannot be read, every requirement is [`Fact::Unknown`], which takes the
 //! rule's action ([`writfold_core::guard::decide`]).
-use super::rules::{Require, Rule};
+use super::rules::{By, Require, Rule, Since};
 use super::waived::Waived;
 use crate::gate::status::{self, Filings};
 use crate::gate::subject::{self, Subject};
@@ -92,6 +92,8 @@ struct Facts {
     step: Option<(Owed, Owed)>,
     /// The session's ledger (#186); `None` until a rule asks.
     saw: Option<saw::Seen>,
+    /// The judged actor's type, for `agents`.
+    actor_type: Option<String>,
 }
 
 /// Where a group of matched rules is judged: a directory, or a command
@@ -177,10 +179,17 @@ fn judged(facts: &Facts, rules: &[&Rule]) -> Evaluated {
     rules
         .iter()
         .map(|rule| {
-            if !scope::takes(&rule.repos, &facts.subject) {
+            if !scope::takes(&rule.repos, &facts.subject)
+                || !scope::takes_actor(&rule.agents, facts.actor_type.as_deref())
+            {
                 return None;
             }
-            Some(rule.require.iter().map(|q| fact(facts, q)).collect())
+            Some(
+                rule.require
+                    .iter()
+                    .map(|q| fact(facts, (rule.saw_since, rule.saw_by), q))
+                    .collect(),
+            )
         })
         .collect()
 }
@@ -224,6 +233,7 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> F
         gates: None,
         step: None,
         saw: None,
+        actor_type: who.actor_type.clone(),
     };
     if wants(|q| matches!(q, Require::Saw(..))) {
         facts.saw = Some(saw::Seen::read(session.ws, who));
@@ -391,9 +401,12 @@ fn step(session: &Session<'_>, facts: &Facts, cwd: &Path) -> (Owed, Owed) {
     both(Looked::Read, (true, true, owed.len()), spent, text)
 }
 
-fn fact(facts: &Facts, require: &Require) -> Owed {
+/// `saw_since` and `saw_by` when a rule does not set them.
+const DEFAULT_SAW: (Since, By) = (Since::Cut, By::Actor);
+
+fn fact(facts: &Facts, saw_keys: (Since, By), require: &Require) -> Owed {
     match require {
-        Require::Saw(kind, pattern) => saw::fact(facts.saw.as_ref(), *kind, pattern),
+        Require::Saw(kind, pattern) => saw::fact(facts.saw.as_ref(), *kind, pattern, saw_keys),
         Require::RunCurrent => {
             let text = match &facts.run {
                 Err(why) => why.clone(),

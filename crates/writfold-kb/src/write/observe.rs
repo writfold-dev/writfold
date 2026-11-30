@@ -155,6 +155,7 @@ fn shaped(session: &Session<'_>, o: &Observe, run: &str) -> Result<Observation> 
         cite,
         searched: searched(status, o.searched.as_ref())?,
         snapshot: None,
+        session: session.ws.seat.session.clone(),
         observed: time::stamp(session.now),
     })
 }

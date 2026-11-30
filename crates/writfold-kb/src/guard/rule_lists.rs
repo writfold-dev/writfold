@@ -39,7 +39,7 @@ pub fn requirements(c: &mut Check<'_>) -> Option<Vec<Require>> {
                 if let Some(help) = did_you_mean(&found, '"') {
                     d.help(help);
                 }
-                d.note("a rule may require run.current, gates.met, step.met, step.settled, gate:<id>, saw:shell:<words> or saw:skill:<name>".into());
+                d.note("a rule may require run.current, gates.met, step.met, step.settled, gate:<id>, saw:file.read:<glob>, saw:shell:<words>, saw:skill:<name>, saw:spawn:<type> or saw:tool:<name>".into());
                 ok = false;
             }
         }
@@ -79,4 +79,27 @@ pub fn repos(c: &mut Check<'_>) -> Option<Vec<String>> {
         }
     }
     ok.then(|| repos.into_iter().map(|r| r.value.text).collect())
+}
+
+/// The `agents` key: actor-type patterns with `!` exclusions (`main` for
+/// the main conversation), at least one without `!`.
+pub fn agents(c: &mut Check<'_>) -> Option<Vec<String>> {
+    let agents = strings(c, "agents")?;
+    let mut ok = true;
+    for a in &agents {
+        let bare = a.str().strip_prefix('!').unwrap_or(a.str());
+        if bare.trim().is_empty() || bare.contains(char::is_whitespace) {
+            let why = format!("agents pattern {:?} is not an agent type", a.str());
+            c.error("value.form", Some(a.span), why)
+                .label("not an agent type");
+            ok = false;
+        }
+    }
+    if ok && !agents.is_empty() && agents.iter().all(|a| a.str().starts_with('!')) {
+        let span = agents.first().map(|a| a.span);
+        let why = "`agents` names at least one pattern without !, such as \"*\"".into();
+        c.error("value.form", span, why).label("only exclusions");
+        ok = false;
+    }
+    ok.then(|| agents.into_iter().map(|a| a.value.text).collect())
 }

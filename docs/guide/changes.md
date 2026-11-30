@@ -6,6 +6,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.36
+
+- **`saw:` second slice** ([#186](https://github.com/writfold-dev/writfold/issues/186)): `saw:file.read:<glob>`, `saw:spawn:<type>`, `saw:tool:<name>`, and the rule keys `saw_since`, `saw_by` and `agents`. A rule without them is judged as before; an older binary refuses a rule with them. A ledger line for a read now holds the file's absolute path uncut, its path in its repository and the SHA-256 of its bytes.
+- **The guard log carries the actor**: `actor` and `actor_type` on every entry.
+- **`session` beside `by`**: a statement (`gate attest`, `gate waive`, `deliver attest`, `deliver waive`), a cover row and an observation written inside a session record `session`, and `gate status` shows it. Outside a session the bytes are as before; an older binary reads the new records.
+
 ## v0.6.0-dev.35
 
 - **`impact --manifest` says `partial` over a file that does not read** ([#220](https://github.com/writfold-dev/writfold/issues/220)). **fix:** with a KB file the index could not read, the manifest said `coverage: complete` over the members it saw, so a scope gate kept a universe nobody had read in full. It now takes the index's unreadable count and counts a member whose bytes do not read as left over (`"unreadable": N`, `unread_members=N`); the answer is partial with it.

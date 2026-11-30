@@ -197,6 +197,9 @@ description = "commit only when the run's gates are met"
 | `limit` | a blocking `stop` rule only: how many times a turn it may block, 1 (the default) to 8 |
 | `description` | shown first in the reason |
 | `repeat` | `stop` rules only: `session` (the default) or `turn` ([below](#the-stop-nudge)) |
+| `agents` | `pre-tool-use` rules only: optional actor-type patterns with `*` and `!` exclusions, `main` for the main conversation; default every actor (built in v0.6.0-dev.36, [below](#what-the-harness-reported-saw)) |
+| `saw_since` | a rule that requires `saw:` only: `cut` (the default: since the context was last cut) or `session` (the whole session) |
+| `saw_by` | a rule that requires `saw:` only: `actor` (the default: the judged actor's own events) or `session` (anyone's in the session) |
 | `mode` | `pre-tool-use` rules only: `enforce` (the default) or `audit`, which judges and logs the rule without deciding the call ([below](#trying-a-rule-audit-mode); built in v0.6.0-dev.1). Any other value, and `mode` on a `stop` rule, is refused |
 
 | Requirement | Met when |
@@ -219,6 +222,9 @@ What a session with no run, and a run with no plan, get from each requirement:
 
 | `saw:shell:<words>` | the session's ledger holds, since the context was last cut and by this actor, a shell command those words name as a `commands` rule would (built in v0.6.0-dev.34, [#186](https://github.com/writfold-dev/writfold/issues/186); [below](#what-the-harness-reported-saw)) |
 | `saw:skill:<name>` | the ledger holds a load of that skill through the harness's skill tool, since the last cut and by this actor (v0.6.0-dev.34) |
+| `saw:file.read:<glob>` | the ledger holds a read of a file whose path in its repository the glob matches, and the file's bytes are still the ones it had when the read was recorded (v0.6.0-dev.36) |
+| `saw:spawn:<type>` | the ledger holds a spawn of an agent of that type (Claude Code's `Agent` tool, `subagent_type`) (v0.6.0-dev.36) |
+| `saw:tool:<name>` | the ledger holds a call of that tool, of any kind (v0.6.0-dev.36) |
 
 So "no plan" never means "no obligation" by itself: `step.met` is a statement about a plan step, and a run without a plan meets it, so a Stop rule built on it alone stays quiet when there is nothing to finish. When a missing plan, or a missing run, should not pass, put `run.current` or `gates.met` beside it in `require`.
 
@@ -387,7 +393,7 @@ error[value.unknown]: unknown requirement "gates.mett"
   |            ^^^^^^^^^^^^ not a requirement
   |
   = help: did you mean "gates.met"?
-  = note: a rule may require run.current, gates.met, step.met, step.settled, gate:<id>, saw:shell:<words> or saw:skill:<name>
+  = note: a rule may require run.current, gates.met, step.met, step.settled, gate:<id>, saw:file.read:<glob>, saw:shell:<words>, saw:skill:<name>, saw:spawn:<type> or saw:tool:<name>
 ```
 
 The full reading is `writfold kb lint` ([errors](errors.md)).
@@ -581,14 +587,30 @@ description = "ask the KB before a broad search"
 writfold guard rule lookup-before-search (a guard, not enforcement): ask the KB before a broad search; owes: the harness has not reported a shell command `writfold kb find` by main since the context was last cut; next: run `writfold kb find` (rule: .writfold/guards/lookup-before-search.toml)
 ```
 
-What it reads is the session's **ledger**, `<KB Git directory>/writfold/sessions/<session>.jsonl` (`writfold-session-event/1`): local, never committed, mode 0600, one line per call that ran, each written with one `O_APPEND` write. `kb hook post-tool-use` writes it for Claude Code (the plugin's `PostToolUse` hook now matches every tool); another harness calls [`writfold kb guard record`](#any-harness-guard-check) after each call. A line holds the kind, the tool, the subject (a command cut to 200 characters, a path or a name), the actor and who reported it; never tool output, file contents or prompt text. **Nothing is written unless a rule that applies here requires `saw:`**; without one the hook does what it did before.
+What it reads is the session's **ledger**, `<KB Git directory>/writfold/sessions/<session>.jsonl` (`writfold-session-event/1`): local, never committed, mode 0600, one line per call that ran, each written with one `O_APPEND` write. `kb hook post-tool-use` writes it for Claude Code (the plugin's `PostToolUse` hook now matches every tool); another harness calls [`writfold kb guard record`](#any-harness-guard-check) after each call. A line holds the kind, the tool, the subject (a command cut to 200 characters, a path or a name), the actor and its type, and who reported it; a read also holds the file's path in its repository and the SHA-256 of its bytes when the line was written. Never tool output, file contents or prompt text. **Nothing is written unless a rule that applies here requires `saw:`**; without one the hook does what it did before.
 
-- **Since the last cut.** A cut line is written at compaction (`PreCompact`, and session start with source `compact` or `clear`; `guard record --event cut` for another harness). An event before it no longer counts: it is not in the model's context. Order is the order of lines, never the `at` stamp.
-- **By this actor.** A subagent's call (Claude Code's `agent_id`) is met only by that subagent's own events, since a worker has its own context; the main conversation is `main`.
+- **Since the last cut.** A cut line is written at compaction (`PreCompact`, and session start with source `compact` or `clear`; `guard record --event cut` for another harness). An event before it no longer counts: it is not in the model's context. Order is the order of lines, never the `at` stamp. `saw_since = "session"` reads the whole session instead.
+- **By this actor.** A subagent's call (Claude Code's `agent_id`) is met only by that subagent's own events, since a worker has its own context; the main conversation is `main`. `saw_by = "session"` takes anyone's events in the session: a review rule met by a reviewer the main conversation spawned.
+- **A read is about bytes.** `saw:file.read:` is met only while the file still has the bytes it had when the read was recorded; after an edit the refusal says `the harness reported a read of docs/rust.md …, but the file has changed since; next: read …`. The glob is over the path in the file's repository.
 - **Unknown, never a quiet no.** A ledger with a line that does not parse (a torn last line after a crash) or past 16 MiB is partial: a match still meets the requirement, but no match is `unknown`, so the rule takes its action and says `cannot tell whether the harness reported …: the session ledger is partial`. A kind the harness's [binding](#any-harness-guard-check) does not list in `reports` is `unknown` with `it does not report skill events`. No session ID is `unknown`. The decision is the proved `saw_fact` over `account::search` (a witness is enough; "it did not happen" needs the whole ledger), and [`spec/SessionLedger.tla`](../../spec/SessionLedger.tla) models the appends, the cut and a crash ([assurance](assurance.md#model-checked)).
 - **What it does not give.** A read the harness reported is all it is: not that the model read or understood anything. Claude Code fires the skill tool's hook only when the model calls the tool; a skill loaded another way is not in the ledger, and `saw:skill:` then refuses: load it through the tool. The file is in the clone and `guard record` can be run by anyone with a shell: `via` says who wrote each line, and a rule on `commands = ["writfold kb guard record"]` with `action = "ask"` is the companion, as for `gate waive`. `plan advance`, `gate status` and `handoff check` never read the ledger: what must outlive the session is an observation or a gate.
 
-Planned (the second slice of #186): `saw:file.read:<glob>` bound to the file's present bytes, `saw:spawn:`, `saw:tool:`, the rule keys `saw_since` and `saw_by`, and `agents` on a rule.
+Built in v0.6.0-dev.36 (the second slice): `saw:file.read:`, `saw:spawn:`, `saw:tool:`, `saw_since`, `saw_by` and `agents`. A spawn the harness reported is what a review rule can ask for:
+
+```toml
+# .writfold/guards/review-by-a-reviewer.toml
+schema = "writfold-guard-rule/1"
+id = "review-by-a-reviewer"
+event = "pre-tool-use"
+commands = ["writfold kb gate cover review"]
+require = ["saw:spawn:reviewer"]
+saw_by = "session"
+action = "deny"
+```
+
+**Actors on a rule.** `agents = ["*", "!reviewer"]` judges every call except a reviewer's. The type is the harness's `agent_type` (Claude Code sends it on a subagent's calls, and on every call of a session started with `--agent`); a call with neither `agent_type` nor `agent_id` is `main`. A subagent call whose type the harness did not tell keeps the rule: a rule is left out only on a told answer (the proved `applies`, `doubt_keeps_rule`). The guard log and `guard check --json` carry the actor and its type.
+
+**Sessions on statements.** `gate attest`, `gate waive`, `deliver attest`, `deliver waive`, `gate cover` and `observe` run inside a session (the hook's `session_id`, else `$WRITFOLD_SESSION`) record `session` beside `by`, as given; `gate status` shows `(by agent in session …, …)`. Nothing judges it: like `--by` it is text, there so a reader can see that the author and the approver were one session. A record written outside a session keeps its bytes.
 
 ### The Stop nudge
 

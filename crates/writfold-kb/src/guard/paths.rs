@@ -14,7 +14,7 @@ const FIELDS: [&str; 2] = ["file_path", "notebook_path"];
 /// `path` made absolute against `cwd` and with `.` and `..` resolved by
 /// name: the file may not exist yet (a `Write`), so nothing is resolved
 /// through the filesystem.
-fn absolute(cwd: &Path, path: &Path) -> PathBuf {
+pub fn absolute(cwd: &Path, path: &Path) -> PathBuf {
     let mut out = PathBuf::new();
     for part in cwd.join(path).components() {
         match part {
@@ -37,7 +37,12 @@ pub fn target(input: &Map<String, Value>, cwd: &Path) -> Option<String> {
         .iter()
         .find_map(|f| tool_input.get(*f).and_then(Value::as_str))
         .filter(|p| !p.is_empty())?;
-    let file = absolute(cwd, Path::new(named));
+    in_repo(&absolute(cwd, Path::new(named)))
+}
+
+/// An absolute file path relative to the nearest directory at or above it
+/// that holds `.git`, `/`-separated; `None` outside any repository.
+pub fn in_repo(file: &Path) -> Option<String> {
     let top = file.ancestors().skip(1).find(|d| d.join(".git").exists())?;
     let rest = file.strip_prefix(top).ok()?;
     let parts: Vec<String> = rest

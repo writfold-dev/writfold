@@ -1,13 +1,16 @@
 //! The checks of a guard rule file ([`super::rules`]). Every check runs
 //! and reports at the position of what it judges.
-use super::rule_lists::{commands, repos, requirements, strings};
-use super::rules::{Event, Rule, SCHEMA};
+use super::rule_lists::{agents, commands, repos, requirements, strings};
+use super::rules::{By, Event, Require, Rule, SCHEMA, Since};
 use crate::defs::{Check, Field};
 use crate::gate::def_check::{description, globs, schema};
 use writfold_core::diag::Report;
 use writfold_core::guard::{Action, Mode, Repeat};
 
-const KEYS: [&str; 13] = [
+const KEYS: [&str; 16] = [
+    "agents",
+    "saw_since",
+    "saw_by",
     "limit",
     "mode",
     "schema",
@@ -22,7 +25,10 @@ const KEYS: [&str; 13] = [
     "description",
     "repeat",
 ];
-const PRE: [&str; 11] = [
+const PRE: [&str; 14] = [
+    "agents",
+    "saw_since",
+    "saw_by",
     "schema",
     "id",
     "event",
@@ -35,7 +41,9 @@ const PRE: [&str; 11] = [
     "mode",
     "description",
 ];
-const STOP: [&str; 9] = [
+const STOP: [&str; 11] = [
+    "saw_since",
+    "saw_by",
     "action",
     "limit",
     "schema",
@@ -191,6 +199,39 @@ fn blocking(c: &mut Check<'_>, stop: bool) -> Option<Option<usize>> {
     }
 }
 
+/// `saw_since` and `saw_by`, each of a closed set, for a rule that
+/// requires `saw:`; the defaults when absent.
+fn saw_keys(c: &mut Check<'_>, require: Option<&[Require]>) -> Option<(Since, By)> {
+    let since = word(c, "saw_since", true, &["cut", "session"], Since::parse)?;
+    let by = word(c, "saw_by", true, &["actor", "session"], By::parse)?;
+    let saw = require.is_none_or(|r| r.iter().any(|q| matches!(q, Require::Saw(..))));
+    if !saw {
+        let mut refused = false;
+        for key in ["saw_since", "saw_by"] {
+            let why = format!("`{key}` is used by a rule that requires saw:");
+            refused |= c.not_here(key, why, "this rule requires no saw:");
+        }
+        if refused {
+            return None;
+        }
+    }
+    Some((since.unwrap_or(Since::Cut), by.unwrap_or(By::Actor)))
+}
+
+/// The `agents` key, for a pre-tool-use rule.
+fn agent_key(c: &mut Check<'_>, pre: bool) -> Option<Vec<String>> {
+    if pre || c.doc.get("agents").is_none() {
+        return agents(c);
+    }
+    let why = "`agents` is not used by a stop rule".to_owned();
+    (!c.not_here(
+        "agents",
+        why,
+        "a stop rule is judged for the main conversation",
+    ))
+    .then(Vec::new)
+}
+
 /// Parse and check one rule file whose name is `<stem>.toml`.
 pub fn check(text: &str, stem: &str, path: &str) -> Result<Rule, Report> {
     let mut c = Check::read(path, text, "a guard rule");
@@ -225,6 +266,8 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Rule, Report> {
     );
     let repos = repos(&mut c);
     let require = requirements(&mut c);
+    let agents = agent_key(&mut c, pre || event.is_none());
+    let saw = saw_keys(&mut c, require.as_deref());
     let description = description(&mut c);
     let (Some(event), Some(commands), Some(tools)) = (event, commands, tools) else {
         return c.finish(None);
@@ -254,6 +297,9 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Rule, Report> {
             tools,
             paths: paths?,
             repos: repos?,
+            agents: agents?,
+            saw_since: saw?.0,
+            saw_by: saw?.1,
             require: require?,
             action: action?,
             repeat: repeat?.unwrap_or(Repeat::Session),

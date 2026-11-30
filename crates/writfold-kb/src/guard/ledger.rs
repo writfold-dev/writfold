@@ -58,15 +58,31 @@ pub fn wanted(ws: &Workspace, cwd: &Path) -> bool {
         .any(|r| r.require.iter().any(|q| matches!(q, Require::Saw(..))))
 }
 
-/// One event's line, as `via` reported it.
-pub fn line(event: &SiteEvent, at: i64, via: &str) -> Value {
-    let subject: Option<String> = event
-        .subject
+/// One event's line, as `via` reported it, with the working directory a
+/// relative path is read against. A read's subject is its absolute path,
+/// uncut, with the path relative to its repository and the SHA-256 of the
+/// file's bytes as they are when the line is written (`null` when the
+/// file cannot be read).
+pub fn line(event: &SiteEvent, at: i64, via: &str, cwd: &Path) -> Value {
+    let read = (event.kind == Kind::FileRead)
+        .then_some(event.subject.as_deref())
+        .flatten()
+        .map(|named| super::paths::absolute(cwd, Path::new(named)));
+    let subject: Option<String> = match &read {
+        Some(file) => Some(file.display().to_string()),
+        None => event
+            .subject
+            .as_deref()
+            .map(|s| s.chars().take(SUBJECT).collect()),
+    };
+    let path = read.as_deref().and_then(super::paths::in_repo);
+    let digest = read
         .as_deref()
-        .map(|s| s.chars().take(SUBJECT).collect());
+        .and_then(|f| crate::gate::places::digest_file(f).ok());
     json!({"schema": SCHEMA, "at": crate::time::stamp(at), "session": event.session,
         "actor": event.actor, "actor_type": event.actor_type, "event": "post-tool",
-        "kind": event.kind.name(), "tool": event.tool, "subject": subject, "via": via})
+        "kind": event.kind.name(), "tool": event.tool, "subject": subject, "path": path,
+        "digest": digest, "via": via})
 }
 
 /// A cut line: the context was cut (`compact`, `clear`).
@@ -114,7 +130,7 @@ pub fn record(
             }
         ));
     };
-    append(&path, &line(event, now, via)).map(|()| true)
+    append(&path, &line(event, now, via, cwd)).map(|()| true)
 }
 
 /// Cut a session's ledger, when it has one: an event before the cut is no
@@ -180,7 +196,27 @@ pub struct Line {
     pub cut: bool,
     pub actor: String,
     pub kind: Option<Kind>,
+    pub tool: String,
     pub subject: String,
+    /// A read's path relative to its repository.
+    pub path: Option<String>,
+    /// A read's digest when it was recorded.
+    pub digest: Option<String>,
+}
+
+impl Line {
+    /// A cut line.
+    pub fn cut() -> Self {
+        Line {
+            cut: true,
+            actor: String::new(),
+            kind: None,
+            tool: String::new(),
+            subject: String::new(),
+            path: None,
+            digest: None,
+        }
+    }
 }
 
 /// A ledger as read.
@@ -197,17 +233,15 @@ fn parse(text: &str) -> Option<Line> {
     }
     let s = |key: &str| v[key].as_str().unwrap_or("").to_owned();
     match v["event"].as_str()? {
-        "cut" => Some(Line {
-            cut: true,
-            actor: String::new(),
-            kind: None,
-            subject: String::new(),
-        }),
+        "cut" => Some(Line::cut()),
         "post-tool" => Some(Line {
             cut: false,
             actor: s("actor"),
             kind: Some(Kind::parse(v["kind"].as_str()?)?),
+            tool: s("tool"),
             subject: s("subject"),
+            path: v["path"].as_str().map(str::to_owned),
+            digest: v["digest"].as_str().map(str::to_owned),
         }),
         _ => None,
     }
@@ -255,85 +289,9 @@ pub fn read(path: &Path) -> Read {
     Read { state, lines }
 }
 
-/// Whether a subject is what a `saw:` pattern names: a shell command
-/// whose simple commands one of them names as a `commands` rule would, or
-/// a name equal to the pattern.
-pub fn names(kind: Kind, pattern: &str, subject: &str) -> bool {
-    match kind {
-        Kind::Shell => {
-            let words: Vec<String> = pattern.split_whitespace().map(str::to_owned).collect();
-            crate::shell::invocations(subject, "/", None)
-                .iter()
-                .any(|inv| crate::shell::matches(&words, &inv.words))
-        }
-        _ => subject == pattern,
-    }
-}
-
-/// Whether the lines since the last cut hold an event by `actor` of
-/// `kind` that `pattern` names.
-pub fn witness(lines: &[Line], kind: Kind, pattern: &str, actor: &str) -> bool {
-    let start = lines.iter().rposition(|l| l.cut).map_or(0, |i| i + 1);
-    lines[start..].iter().any(|l| {
-        !l.cut && l.actor == actor && l.kind == Some(kind) && names(kind, pattern, &l.subject)
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn ev(actor: &str, kind: Kind, subject: &str) -> Line {
-        Line {
-            cut: false,
-            actor: actor.into(),
-            kind: Some(kind),
-            subject: subject.into(),
-        }
-    }
-
-    #[test]
-    fn a_witness_is_after_the_last_cut_and_by_the_actor() {
-        let cut = Line {
-            cut: true,
-            actor: String::new(),
-            kind: None,
-            subject: String::new(),
-        };
-        let find = ev("main", Kind::Shell, "cd x && writfold kb find thing");
-        assert!(witness(
-            std::slice::from_ref(&find),
-            Kind::Shell,
-            "writfold kb find",
-            "main"
-        ));
-        assert!(!witness(
-            std::slice::from_ref(&find),
-            Kind::Shell,
-            "writfold kb find",
-            "w1"
-        ));
-        assert!(!witness(
-            &[find.clone(), cut.clone()],
-            Kind::Shell,
-            "writfold kb find",
-            "main"
-        ));
-        assert!(witness(
-            &[cut, find],
-            Kind::Shell,
-            "writfold kb find",
-            "main"
-        ));
-        let skill = ev("main", Kind::Skill, "diagrams");
-        assert!(witness(
-            std::slice::from_ref(&skill),
-            Kind::Skill,
-            "diagrams",
-            "main"
-        ));
-        assert!(!witness(&[skill], Kind::Skill, "diagram", "main"));
-    }
 
     #[test]
     fn a_torn_or_foreign_line_makes_the_ledger_partial() -> Result<(), String> {

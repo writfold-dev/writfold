@@ -66,6 +66,9 @@ pub struct Statement {
     /// The statement (attested) or the reason (waived).
     pub text: String,
     pub by: String,
+    /// The session the statement was written in, as given (`session_id`,
+    /// `$WRITFOLD_SESSION`); text beside `by`, judged by nothing (#186).
+    pub session: Option<String>,
     pub recorded: String,
     /// The order among the obligation's statements; 0 when not written.
     pub seq: u64,
@@ -102,6 +105,9 @@ pub fn bytes(s: &Statement) -> Vec<u8> {
     });
     if let (Value::Object(map), true) = (&mut value, s.seq > 0) {
         map.insert("seq".into(), json!(s.seq));
+    }
+    if let (Value::Object(map), Some(session)) = (&mut value, &s.session) {
+        map.insert("session".into(), json!(session));
     }
     let digest = sha(canonical(&value).as_bytes());
     if let Value::Object(map) = &mut value {
@@ -159,6 +165,10 @@ pub fn parse(text: &str, run: &str, name: &str) -> std::result::Result<Statement
         definition: text_at(&value, &["definition"])?,
         text: text_at(&value, &["text"])?,
         by: text_at(&value, &["by"])?,
+        session: match value.get("session") {
+            None => None,
+            Some(_) => Some(text_at(&value, &["session"])?),
+        },
         recorded: text_at(&value, &["recorded"])?,
         seq: match value.get("seq") {
             None => 0,
@@ -284,7 +294,10 @@ pub fn more(f: &Filed, s: &Statement) -> crate::emit::More {
         extra: Vec::new(),
         status: None,
         label: s.kind.name(),
-        text: format!("{} (by {}, {})", s.text, s.by, s.recorded),
+        text: match &s.session {
+            Some(id) => format!("{} (by {} in session {id}, {})", s.text, s.by, s.recorded),
+            None => format!("{} (by {}, {})", s.text, s.by, s.recorded),
+        },
         path: Some(f.path.clone()),
         line: Some(1),
         flags: Vec::new(),
@@ -306,9 +319,22 @@ mod tests {
             definition: "sha256:11".into(),
             text: "flaky on this host; CI covers it".into(),
             by: "owner".into(),
+            session: None,
             recorded: "2026-11-11T00:00:00Z".into(),
             seq: 0,
         }
+    }
+
+    #[test]
+    fn a_session_is_kept_and_absent_keeps_the_bytes() -> Result<(), String> {
+        let plain = String::from_utf8(bytes(&sample())).map_err(|e| e.to_string())?;
+        assert!(!plain.contains("\"session\""));
+        let mut s = sample();
+        s.session = Some("3f9c-a".into());
+        let text = String::from_utf8(bytes(&s)).map_err(|e| e.to_string())?;
+        let back = parse(&text, "run-1", "unit-x.json")?;
+        assert_eq!(back.session.as_deref(), Some("3f9c-a"));
+        Ok(())
     }
 
     #[test]

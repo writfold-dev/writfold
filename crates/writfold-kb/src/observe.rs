@@ -45,6 +45,9 @@ pub struct Observation {
     /// The citation of the look's bytes kept in a pinned store (`ok` and
     /// `partial` only; written only when taken with `--snapshot`).
     pub snapshot: Option<String>,
+    /// The session the observation was written in, as given; judged by
+    /// nothing (#186; written only when known).
+    pub session: Option<String>,
     pub observed: String,
 }
 
@@ -68,6 +71,9 @@ pub fn bytes(o: &Observation) -> Vec<u8> {
     }
     if let (Some(snapshot), Some(map)) = (&o.snapshot, value.as_object_mut()) {
         map.insert("snapshot".into(), Value::String(snapshot.clone()));
+    }
+    if let (Some(session), Some(map)) = (&o.session, value.as_object_mut()) {
+        map.insert("session".into(), Value::String(session.clone()));
     }
     let mut out = serde_json::to_vec_pretty(&value).unwrap_or_default();
     out.push(b'\n');
@@ -150,6 +156,7 @@ pub fn parse(text: &str) -> Result<Observation, String> {
         cite,
         searched,
         snapshot,
+        session: maybe(&value, "session")?,
         observed: s(&value, "observed")?,
     })
 }
@@ -262,6 +269,7 @@ mod tests {
             searched: matches!(status, Status::NoData | Status::NotFound)
                 .then(|| "⟦cite kind=code repo=svc path=src/a.rs lines=1-2⟧".into()),
             snapshot: None,
+            session: None,
             observed: "2026-11-01T00:00:00Z".into(),
         }
     }
@@ -284,6 +292,16 @@ mod tests {
         assert_eq!(item("review.perf"), Some(("review".into(), "perf".into())));
         assert_eq!(item("review"), None);
         assert_eq!(item("Review.perf"), None);
+        Ok(())
+    }
+
+    #[test]
+    fn a_session_round_trips() -> Result<(), String> {
+        let mut o = one(Status::NotFound);
+        assert!(!String::from_utf8_lossy(&bytes(&o)).contains("\"session\""));
+        o.session = Some("s-1".into());
+        let back = parse(&String::from_utf8_lossy(&bytes(&o)))?;
+        assert_eq!(back, o);
         Ok(())
     }
 }

@@ -2,7 +2,7 @@
 //! judged for the run and its subject repository by the code a guard rule's
 //! `gate:<id>` requirement uses ([`super::fact`]), so the two agree. The
 //! decision is [`writfold_core::invoke::prepare`] over these facts.
-use super::{Facts, fact, judge};
+use super::{DEFAULT_SAW, Facts, fact, judge};
 use crate::gate::subject::Subject;
 use crate::guard::rules::Require;
 use crate::index::query::Rec;
@@ -28,11 +28,12 @@ pub(crate) fn judge_needs(
         gates: None,
         step: None,
         saw: None,
+        actor_type: None,
     };
     facts.gates = Some(judge(session, &facts));
     ids.iter()
         .map(|id| {
-            let owed = fact(&facts, &Require::Gate(id.clone()));
+            let owed = fact(&facts, DEFAULT_SAW, &Require::Gate(id.clone()));
             let basis = match &facts.gates {
                 Some(Ok((lines, ..))) => (lines.iter())
                     .find(|g| &g.id == id)

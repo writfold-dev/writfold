@@ -71,6 +71,7 @@ mod tests {
             reason: None,
             note: None,
             by: "agent".into(),
+            session: None,
             run: "run-1".into(),
             repo: "kb".into(),
             commit: "c".into(),

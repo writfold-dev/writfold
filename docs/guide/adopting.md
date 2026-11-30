@@ -148,7 +148,7 @@ jq -n --arg hits "$hits" '{hookSpecificOutput: {hookEventName: "PreToolUse",
 
 It decides nothing (no `permissionDecision`), prints nothing when the KB has no record, and exits 0 on every path, so the search always runs. `find --each` answers each query as a lone `find` would, five rows each ([json](json.md)); on the fixture KB three names take about 0.1 s, process start included. Keep hooks like this one outside the plugin: they read your harness's events, and what counts as a name worth looking up is yours to tune.
 
-To require the lookup rather than suggest it (from v0.6.0-dev.34), add a guard rule on the search commands with `require = ["saw:shell:writfold kb find"]` ([hooks](hooks.md#what-the-harness-reported-saw)): a search is then refused until the harness has reported a `writfold kb find` in this session since the context was last cut, and the refusal names the command. Start it with `mode = "audit"` (section 1).
+To require the lookup rather than suggest it (from v0.6.0-dev.34), add a guard rule on the search commands with `require = ["saw:shell:writfold kb find"]` ([hooks](hooks.md#what-the-harness-reported-saw)): a search is then refused until the harness has reported a `writfold kb find` in this session since the context was last cut, and the refusal names the command. Start it with `mode = "audit"` (section 1). "Read the guidelines before editing" is the same shape on `tools = ["Edit", "Write"]` with `require = ["saw:file.read:docs/guidelines/*.md"]` (from v0.6.0-dev.36): an edit of the guidelines after the read makes the read stale, so the refusal asks for it again.
 
 ## 8. Moving history
 
