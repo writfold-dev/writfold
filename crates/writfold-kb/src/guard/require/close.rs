@@ -33,6 +33,7 @@ pub(crate) fn for_run(
         saw: None,
         actor_type: None,
         published: None,
+        declared: None,
     };
     if requires
         .iter()

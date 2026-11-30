@@ -30,6 +30,7 @@ pub(crate) fn judge_needs(
         saw: None,
         actor_type: None,
         published: None,
+        declared: None,
     };
     facts.gates = Some(judge(session, &facts));
     ids.iter()

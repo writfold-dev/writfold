@@ -78,7 +78,15 @@ pub fn repos(c: &mut Check<'_>) -> Option<Vec<String>> {
     let mut ok = true;
     for r in &repos {
         let bare = r.str().strip_prefix('!').unwrap_or(r.str());
-        if bare.is_empty() || bare.contains(['/', '\\']) {
+        if bare.starts_with('@') && bare != "@declared" {
+            let why = format!(
+                "repos word {:?} is not @declared, and a name may not start with @",
+                r.str()
+            );
+            c.error("value.form", Some(r.span), why)
+                .label("not a repository word");
+            ok = false;
+        } else if bare.is_empty() || bare.contains(['/', '\\']) {
             let why = format!("repos pattern {:?} is not a repository name", r.str());
             c.error("value.form", Some(r.span), why)
                 .label("not a repository name");

@@ -8,6 +8,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.39
 
+- **`repos = ["@declared"]`** ([#248](https://github.com/writfold-dev/writfold/issues/248)): a new word in a rule's `repos`. **Roll it out first:** an older binary reads `@declared` as a repository name that matches nothing, so a rule that uses it silently never applies on such a machine; list it in the site file's `required` only once every machine has this release. A `repos` entry other than `@declared` that starts with `@` is now refused (`value.form`).
 - **`require = ["never"]`** ([#247](https://github.com/writfold-dev/writfold/issues/247)): a new requirement; a rule without it is judged as before. An older binary refuses a rule that names it. `kb lint` may warn `policy.always-deny`; with `--deny-warnings` a KB with such a rule exits 2.
 
 ## v0.6.0-dev.38

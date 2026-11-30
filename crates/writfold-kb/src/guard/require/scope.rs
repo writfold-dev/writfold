@@ -6,19 +6,74 @@
 //! the earlier `scope::covers` reading is `repos_agree_with_covers` in
 //! `proofs/Writfold/Scope.lean`.
 use crate::gate::subject::Subject;
+use std::path::Path;
+use writfold_core::account::search;
 use writfold_core::guard::{Fact, applies};
 use writfold_core::scope::glob;
 
+/// The `repos` word for the declared repositories (#248).
+pub const DECLARED: &str = "@declared";
+
 /// Whether a rule with these `repos` judges a call whose repository is
-/// `subject` (`Err` when it could not be located).
-pub(super) fn takes<E>(repos: &[String], subject: &Result<Option<Subject>, E>) -> bool {
+/// `subject` (`Err` when it could not be located). `declared` is whether
+/// some remote of the subject is at a declared URL, when a rule asks.
+pub(super) fn takes<E>(
+    repos: &[String],
+    subject: &Result<Option<Subject>, E>,
+    declared: Option<Fact>,
+) -> bool {
     let (included, excluded) = match (subject, repos.is_empty()) {
         (_, true) => (Fact::Met, Fact::Unmet),
-        (Ok(Some(s)), false) => named(repos, &s.name),
+        (Ok(Some(s)), false) => with_declared(repos, named(repos, &s.name), declared),
         (Ok(None), false) => (Fact::Unmet, Fact::Unmet),
         (Err(_), false) => (Fact::Unknown, Fact::Unknown),
     };
     applies(included, excluded)
+}
+
+/// Whether some rule's `repos` names `@declared` or `!@declared`.
+pub(super) fn asks_declared(repos: &[String]) -> bool {
+    repos
+        .iter()
+        .any(|p| p.strip_prefix('!').unwrap_or(p) == DECLARED)
+}
+
+/// Some remote of the subject is at a declared URL: `account::search` over
+/// its remotes, so remotes or declarations that did not read are a doubt,
+/// never "not declared".
+pub(super) fn declared_fact(root: &Path, subject: &Subject) -> Fact {
+    let config = crate::stale::repos::common_dir(&subject.git_dir).join("config");
+    let (Ok(text), Ok(all)) = (std::fs::read_to_string(config), crate::declared::read(root)) else {
+        return search(false, false);
+    };
+    let remotes: Vec<Option<String>> = crate::stale::target::remotes(&text)
+        .into_iter()
+        .filter_map(|(_, url)| url)
+        .map(|u| crate::stale::target::normalize(&u))
+        .collect();
+    let found = all.iter().any(|d| {
+        d.urls()
+            .map(crate::stale::target::normalize)
+            .any(|u| u.is_some() && remotes.contains(&u))
+    });
+    search(true, found)
+}
+
+/// Fold `@declared` into the two told facts: a name hit decides; else a
+/// `@declared` entry carries the membership fact, doubt included.
+fn with_declared(
+    repos: &[String],
+    (inc, exc): (Fact, Fact),
+    declared: Option<Fact>,
+) -> (Fact, Fact) {
+    let member = declared.unwrap_or(Fact::Unknown);
+    let or = |told: Fact, asked: bool| match (told, asked) {
+        (Fact::Met, _) | (_, false) => told,
+        (_, true) => member,
+    };
+    let inc_asked = repos.iter().any(|p| p == DECLARED);
+    let exc_asked = repos.iter().any(|p| p.strip_prefix('!') == Some(DECLARED));
+    (or(inc, inc_asked), or(exc, exc_asked))
 }
 
 /// Whether a rule with these `agents` judges a call by an actor of this

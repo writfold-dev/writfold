@@ -100,6 +100,9 @@ struct Facts {
     actor_type: Option<String>,
     /// What the clone holds on no other machine (#243); `None` until asked.
     published: Option<crate::published::Publication>,
+    /// Whether the subject is a declared repository (#248); `None` until a
+    /// rule's `repos` asks.
+    declared: Option<Fact>,
 }
 
 /// Where a group of matched rules is judged: a directory, or a command
@@ -185,7 +188,7 @@ fn judged(facts: &Facts, rules: &[&Rule]) -> Evaluated {
     rules
         .iter()
         .map(|rule| {
-            if !scope::takes(&rule.repos, &facts.subject)
+            if !scope::takes(&rule.repos, &facts.subject, facts.declared)
                 || !scope::takes_actor(&rule.agents, facts.actor_type.as_deref())
             {
                 return None;
@@ -241,7 +244,13 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> F
         saw: None,
         actor_type: who.actor_type.clone(),
         published: None,
+        declared: None,
     };
+    if rules.iter().any(|r| scope::asks_declared(&r.repos))
+        && let Ok(Some(s)) = &facts.subject
+    {
+        facts.declared = Some(scope::declared_fact(&session.ws.root, s));
+    }
     if wants(|q| matches!(q, Require::Published)) {
         facts.published = session.ws.repo.as_ref().map(crate::published::read);
     }
