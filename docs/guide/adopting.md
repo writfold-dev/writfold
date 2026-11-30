@@ -108,6 +108,7 @@ If you already keep a list of checks per kind of change, it maps onto three kind
 | a single sign-off | an `attested` gate |
 | "these checks for a Python service, those for a C++ one, these for docs" | one plan template per kind of change, naming the gates in order ([section 4](#4-gates-for-some-repositories-only)); a short one for small changes ([section 3](#3-a-short-path-for-small-changes)) |
 | a step every change must take, whatever its kind | `.writfold/plans/required.toml` ([run-graph](run-graph.md)) |
+| records that never leave the machine (an ephemeral or cloud host) | a stop rule requiring `kb.published` ([hooks](hooks.md)); session start already names what is held here only |
 | a check before pushing or opening a pull request | a guard rule on that command (`commands = ["git push"]`) requiring `gates.met` or the named gates |
 | a check on text that leaves the machine (a comment, a description) | a delivery mode with its own checks and a guard route on the posting command or tool ([delivery modes](delivery-modes.md)) |
 

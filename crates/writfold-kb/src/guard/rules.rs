@@ -16,8 +16,9 @@ pub const SCHEMA: &str = "writfold-guard-rule/1";
 pub const DIR: &str = ".writfold/guards";
 /// The requirement names a rule may use; `gate:<id>` names one gate, and
 /// `saw:<kind>:<pattern>` an event the harness reported this session.
-pub const REQUIREMENTS: [&str; 10] = [
+pub const REQUIREMENTS: [&str; 11] = [
     "run.current",
+    "kb.published",
     "gates.met",
     "gate:<id>",
     "step.met",
@@ -100,6 +101,9 @@ pub enum Require {
     /// The session's ledger holds, since the last cut and by this actor,
     /// an event of this kind that the pattern names (#186).
     Saw(Kind, String),
+    /// Every KB record of this clone is on the upstream its branch tracks,
+    /// as last fetched or pushed (#243).
+    Published,
 }
 
 impl Require {
@@ -107,6 +111,7 @@ impl Require {
     pub fn name(&self) -> String {
         match self {
             Require::RunCurrent => "run.current".into(),
+            Require::Published => "kb.published".into(),
             Require::GatesMet => "gates.met".into(),
             Require::StepMet => "step.met".into(),
             Require::StepSettled => "step.settled".into(),
@@ -118,6 +123,7 @@ impl Require {
     pub fn parse(text: &str) -> Option<Self> {
         match text {
             "run.current" => Some(Require::RunCurrent),
+            "kb.published" => Some(Require::Published),
             "gates.met" => Some(Require::GatesMet),
             "step.met" => Some(Require::StepMet),
             "step.settled" => Some(Require::StepSettled),

@@ -117,7 +117,7 @@ error[value.unknown]: unknown requirement "gates.mett"
   |            ^^^^^^^^^^^^ not a requirement
   |
   = help: did you mean "gates.met"?
-  = note: a rule may require run.current, gates.met, step.met or gate:<id>
+  = note: a rule may require run.current, kb.published, gates.met, step.met or gate:<id>
 
 error[value.unknown]: unknown action "warn"
  --> .writfold/guards/commit.toml:6:10

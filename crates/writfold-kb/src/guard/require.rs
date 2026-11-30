@@ -94,6 +94,9 @@ struct Facts {
     saw: Option<saw::Seen>,
     /// The judged actor's type, for `agents`.
     actor_type: Option<String>,
+    /// What the clone holds that is on no other machine (#243); `None`
+    /// until a rule asks, or when the KB is not under Git.
+    published: Option<crate::published::Publication>,
 }
 
 /// Where a group of matched rules is judged: a directory, or a command
@@ -234,7 +237,11 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> F
         step: None,
         saw: None,
         actor_type: who.actor_type.clone(),
+        published: None,
     };
+    if wants(|q| matches!(q, Require::Published)) {
+        facts.published = session.ws.repo.as_ref().map(crate::published::read);
+    }
     if wants(|q| matches!(q, Require::Saw(..))) {
         facts.saw = Some(saw::Seen::read(session.ws, who));
     }
@@ -430,6 +437,7 @@ fn fact(facts: &Facts, saw_keys: (Since, By), require: &Require) -> Owed {
                 let fact = settled_fact(Looked::Failed, true, true, 0, false);
                 Owed::of(fact, "the step was not judged".into())
             }),
+        Require::Published => published(facts.published.as_ref()),
         Require::GatesMet => gates::met(facts),
         Require::Gate(id) => match &facts.gates {
             None => Owed::of(
@@ -451,4 +459,21 @@ fn fact(facts: &Facts, saw_keys: (Since, By), require: &Require) -> Owed {
             }
         },
     }
+}
+
+/// `kb.published`: the proved fact, with what is held here only.
+fn published(found: Option<&crate::published::Publication>) -> Owed {
+    use writfold_core::guard::require::Upstream;
+    let Some(p) = found else {
+        return Owed::of(Fact::Unknown, "cannot tell: the KB is not under Git".into());
+    };
+    let text = match p.upstream {
+        Upstream::Unreadable => "cannot tell: the KB's branch or upstream could not be read".into(),
+        Upstream::Absent => "the KB branch tracks no upstream; push it (git push -u)".into(),
+        Upstream::Tracked => format!(
+            "KB has {}; commit and push them (git push)",
+            crate::published::held(p)
+        ),
+    };
+    Owed::of(p.fact(), text)
 }

@@ -225,6 +225,15 @@ fn startup(
     if let Some(line) = ws.repo.as_ref().and_then(|r| remote::behind(r, now)) {
         parts.push((Part::Behind, line));
     }
+    // What this clone holds that is on no other machine (#243): one status
+    // spawn under the Git budget, read before the brief, so it is skipped
+    // rather than delaying anything when Git is slow.
+    if let Some(repo) = ws.repo.as_ref() {
+        let found = crate::published::read(repo);
+        if let Some(line) = crate::published::line(&found, crate::published::has_remote(repo)) {
+            parts.push((Part::Behind, line));
+        }
+    }
     let brief = Verb::Brief {
         project: None,
         all: false,

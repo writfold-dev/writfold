@@ -37,6 +37,11 @@ pub struct KbStatus {
     /// `None` before the first commit.
     pub head: Option<GitObjectId>,
     pub branch: Option<String>,
+    /// The branch's upstream (`# branch.upstream`), when one is configured.
+    pub upstream: Option<String>,
+    /// Commits ahead of and behind the upstream (`# branch.ab`); `None`
+    /// without an upstream, or when the one configured is gone.
+    pub ab: Option<(u64, u64)>,
     pub dirty: Vec<KbDirty>,
 }
 
@@ -87,6 +92,15 @@ pub(super) fn object_id(text: &str) -> Option<GitObjectId> {
     GitObjectId::new(format, text.to_owned()).ok()
 }
 
+/// `+A -B` from `# branch.ab`.
+fn ahead_behind(text: &str) -> Option<(u64, u64)> {
+    let (a, b) = text.split_once(' ')?;
+    Some((
+        a.strip_prefix('+')?.parse().ok()?,
+        b.strip_prefix('-')?.parse().ok()?,
+    ))
+}
+
 fn utf8(bytes: &[u8], what: &'static str) -> Result<String, GitError> {
     String::from_utf8(bytes.to_vec()).map_err(|_| GitError::Malformed(what))
 }
@@ -123,6 +137,8 @@ fn parse_status(output: &[u8]) -> Result<KbStatus, GitError> {
     let mut status = KbStatus {
         head: None,
         branch: None,
+        upstream: None,
+        ab: None,
         dirty: Vec::new(),
     };
     let mut records = output.split(|&b| b == 0).filter(|r| !r.is_empty());
@@ -132,6 +148,10 @@ fn parse_status(output: &[u8]) -> Result<KbStatus, GitError> {
             status.head = object_id(oid);
         } else if let Some(name) = line.strip_prefix("# branch.head ") {
             status.branch = (name != "(detached)").then(|| name.to_owned());
+        } else if let Some(name) = line.strip_prefix("# branch.upstream ") {
+            status.upstream = Some(name.to_owned());
+        } else if let Some(ab) = line.strip_prefix("# branch.ab ") {
+            status.ab = ahead_behind(ab);
         } else if line.starts_with('#') || line.starts_with('!') {
             continue;
         } else if let Some(path) = line.strip_prefix("? ") {
@@ -436,6 +456,21 @@ mod tests {
         let paths: Vec<_> = status.dirty.iter().map(|d| d.path.as_str()).collect();
         assert_eq!(paths, ["notes/a b.md", "new.md", "to.md"]);
         assert_eq!(status.dirty[2].origin.as_deref(), Some("from.md"));
+        Ok(())
+    }
+
+    #[test]
+    fn status_upstream_and_ahead_behind() -> Result<(), super::GitError> {
+        let raw = b"# branch.oid 0123456789012345678901234567890123456789\0# branch.head main\0\
+# branch.upstream origin/main\0# branch.ab +3 -1\0";
+        let status = parse_status(raw)?;
+        assert_eq!(status.upstream.as_deref(), Some("origin/main"));
+        assert_eq!(status.ab, Some((3, 1)));
+        let gone = parse_status(b"# branch.head main\0# branch.upstream origin/gone\0")?;
+        assert_eq!(
+            (gone.upstream.as_deref(), gone.ab),
+            (Some("origin/gone"), None)
+        );
         Ok(())
     }
 }

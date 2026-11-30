@@ -13,6 +13,8 @@ A write changes files in the KB's work tree and stops there. It never stages, co
 # coverage=complete records=31/31 shown=2 omitted=0 kb=4ba5227faf95+dirty:3 index=refreshed:3 cursor=none q=bcaf6baf8b52
 ```
 
+Until it is committed and pushed, a record exists on this machine only. From v0.6.0-dev.38 session start says so (`KB has … ; they exist on this machine only until you commit and push.`), and a stop rule can require `kb.published` so a session does not end with records nobody else can read ([hooks](hooks.md)). On another machine, a citation of a record that never arrived reads `!dangling`.
+
 `+dirty:3` is the count of uncommitted KB files. You, or the agent when you ask it to, review the diff and commit the KB like any other repository. Until then the records exist on this machine only.
 
 Each write is atomic: after a kill at any step the file holds its old bytes or its complete new bytes. A write is refused (exit 3) when the ID or path already exists, when the file changed since it was read, when the run is closed or when an asset it names is unknown.

@@ -36,6 +36,7 @@ pub mod observe;
 pub mod parse;
 pub mod plan;
 pub mod proposal;
+pub mod published;
 pub mod runs;
 pub mod seat;
 pub mod session;
