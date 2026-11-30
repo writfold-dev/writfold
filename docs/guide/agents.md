@@ -242,7 +242,19 @@ A receiver's `handoff check` reads neither modes nor profiles: it judges the gat
 
 ## Inherited obligations and an independent review
 
-A team that asks for "workers inherit obligations" and "an independent review" gets, from v0.6.0-dev.22 to dev.25: a profile's `needs`, which a prepared invocation carries to the worker; `invocation.bound`, which says a report belongs to the invocation it answers; a bound reviewer report a gate can require; and the [receiver](receiver.md), which re-judges what arrives. What these do not cover: a worker the harness spawns by itself, without `kb agent prepare`. Writfold sees that worker only through the calls a hook is shown (a `spawn` event when the harness reports one), and inherits nothing to it.
+A team that asks for "workers inherit obligations" and "an independent review" gets, from v0.6.0-dev.22 to dev.25: a profile's `needs`, which a prepared invocation carries to the worker; `invocation.bound`, which says a report belongs to the invocation it answers; a bound reviewer report a gate can require; and the [receiver](receiver.md), which re-judges what arrives. What these do not cover: a worker the harness spawns by itself, without `kb agent prepare`. Writfold sees that worker only through the calls a hook is shown (a `spawn` event when the harness reports one), and inherits nothing to it, unless the spawn was handed a prepared package.
+
+### Recipe: a reviewer the harness spawns carries a prepared invocation
+
+The harness's own spawn tool is a fine transport for a package prepared first ([#235](https://github.com/writfold-dev/writfold/issues/235)). Three steps:
+
+1. `writfold kb agent prepare reviewer --input task.md --out DIR --for review.errors` writes the invocation record and the package in `DIR`, and prints the invocation ID.
+2. Spawn the harness's own subagent (Claude Code's `Agent` tool, type `reviewer`) with a prompt that names `DIR`: the package holds its instructions, skills and input. The subagent writes its report to a file.
+3. `writfold kb deliver prepare --mode review --from report.md --invocation ID`, `writfold kb deliver check <candidate>`, then `writfold kb gate cover review errors supported delivery:<candidate> --by WHO`.
+
+A report delivered without `--invocation` never grounds (`invocation.bound`), so it is refused as evidence: `reference "delivery:<candidate>" is not grounded (…)`. With `evidence_from = ["errors: agent:reviewer"]` (and `takes = ["report"]`) the item then takes nothing else. `crates/writfold-kb/tests/agent_evidence.rs` runs the three steps on the fixture, the spawn being a copy of the package.
+
+Not built, on purpose: `agent prepare --adopt-spawn`, an invocation recorded from a harness `spawn` event after the work. The event is of the reported class, and a record written from it would promote it into a mechanical pass (`class_never_promoted`). Prepare first; spawn second.
 
 From v0.6.0-dev.36 ([#233](https://github.com/writfold-dev/writfold/issues/233)) a checklist item can require the reviewer's report itself: `evidence_from = ["errors: agent:reviewer"]` takes a `delivery:` reference that grounds (bound, ready, live) and whose invocation record names the profile `reviewer`, unless it was prepared `--for` another item. A report of another profile is refused with the profile named (`… delivery:20261129T101822Z-91ab0c is a report of general-purpose`), and a note or a look that names the reviewer is not a report. Two tiers answer two questions, side by side:
 

@@ -191,3 +191,40 @@ fn an_undefined_profile_is_ref_undefined() -> TestResult {
     );
     Ok(())
 }
+
+/// The recipe (#235): prepare, spawn (here a file copy of the package),
+/// deliver with `--invocation`, cover. A report delivered without
+/// `--invocation` never grounds, so it is refused as evidence.
+#[test]
+fn the_spawn_recipe_covers_and_a_report_without_invocation_is_refused() -> TestResult {
+    let w = set_up()?;
+    let from = w.base.join("report-loose.md");
+    std::fs::write(&from, "Errors are handled.\n")?;
+    let cands = helpers::ids(&w)?;
+    let p = writfold_kb::deliver::candidate::Prepare {
+        mode: "review".into(),
+        from,
+        audience: None,
+        destination: None,
+        run: Some(RUN.into()),
+        invocation: None,
+    };
+    assert_eq!(helpers::deliver(&w, DeliverVerb::Prepare(p), NOW + 5)?.1, 0);
+    let loose = (helpers::ids(&w)?.into_iter())
+        .find(|c| !cands.contains(c))
+        .ok_or("no candidate")?;
+    helpers::check(&w, &loose, NOW + 5)?;
+    let (text, exit) = cover(&w, "errors", &format!("delivery:{loose}"));
+    assert_eq!(exit, 3, "{text}");
+    assert!(
+        text.contains(&format!("reference \"delivery:{loose}\" is not grounded")),
+        "{text}"
+    );
+    // The recipe: the package the harness's spawn is handed is a copy.
+    let c = report(&w, ("reviewer", "review"), Some("review.errors"), 20)?;
+    let package = w.base.join("pkg-20");
+    assert!(package.is_dir(), "no package at {}", package.display());
+    let (text, exit) = cover(&w, "errors", &format!("delivery:{c}"));
+    assert_eq!(exit, 0, "{text}");
+    Ok(())
+}
