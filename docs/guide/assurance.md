@@ -286,7 +286,7 @@ What Writfold cannot enforce, and how it says so. These are limits of principle,
 | Hold back text shown to the user in chat | it is displayed before any hook can refuse it | a deliverable goes through `deliver prepare`; a Stop check of the last message is a recipe, after the fact |
 | Keep a session from ending | a harness caps continuations (eight in Claude Code) and a crash ends it anyway | a [blocking stop rule](hooks.md#a-stop-rule-that-blocks) with a stated limit; the inbox at the next start; the [receiver](receiver.md) |
 | Fail closed when the hook process never starts, or is killed at the harness's timeout | the harness lets that call through | the plugin's posture option exits 2 when the binary is missing; a [deadline](hooks.md#failing-open) inside the binary below the harness's timeout |
-| Know who made a statement | no server, no signing: `--by`, a session id and an actor are recorded as given | the Git author; a bound report from a prepared invocation; at a receiver, re-execution |
+| Know who made a statement | no server, no signing: `--by`, a session id and an actor are recorded as given | the Git author; a bound report from a prepared invocation, which a checklist item can require by profile (`evidence_from = ["item: agent:reviewer"]`, v0.6.0-dev.36); at a receiver, re-execution |
 | Stop a worker that edits its own rules, ledger or records | anyone who can write the clone can write them | detection in the recorded tier (`policy moved`), refusal at the [receiver](receiver.md) |
 
 Every guard output says "a guard, not enforcement". A posture of `deny` does not change that: it narrows what a cooperating session can do by mistake.

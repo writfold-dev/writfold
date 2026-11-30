@@ -49,6 +49,8 @@ pub struct Item {
     pub need: writfold_core::bind::Need,
     /// The gates `evidence_from` names for it.
     pub from: Vec<String>,
+    /// The agent profiles `evidence_from` names for it (`agent:<id>`, #233).
+    pub agents: Vec<String>,
 }
 
 /// A checklist gate's own fields.
@@ -137,6 +139,7 @@ fn item(c: &mut Check<'_>, text: &Spanned<Text>) -> Option<Item> {
         snapshot: false,
         need: writfold_core::bind::Need::Any,
         from: Vec::new(),
+        agents: Vec::new(),
     })
 }
 

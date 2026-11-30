@@ -132,6 +132,10 @@ scope = ["proposals/**", "decisions/**", "ktlo/**", "investigations/**"]
 
 A research note delivered under a mode with `claims.accounted` (since v0.6.0-dev.31) cannot carry an unmarked claim: each paragraph is cited with fresh tokens or ends with one of the mode's status tags, such as `[inferred]` or `[open]` ([delivery modes](delivery-modes.md#claims-inside-text)). With `min_citations`, a note with no citation at all fails `claims.cited-fresh` instead of passing it.
 
+## Reviewed by the reviewer
+
+A review checklist whose items must be covered by the reviewer's own report, not by any agent's work, names the profile (from v0.6.0-dev.36): `evidence_from = ["errors: agent:reviewer"]`, with `takes = ["report"]` to refuse looks and notes. Prepare the reviewer `--for review.errors`, deliver its report, and cover the item with `delivery:<candidate>`; a report of another profile, or one prepared for another item, is refused with the reason ([agents](agents.md#inherited-obligations-and-an-independent-review)).
+
 ## What this does not do
 
 - **Correctness:** a report that is wrong and well formed passes `invocation.bound` and covers its unit. Coverage is not correctness.

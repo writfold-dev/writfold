@@ -335,13 +335,13 @@ fn unit(a: &str, b: &str) -> Item {
         snapshot: false,
         need: Need::Own,
         from: Vec::new(),
+        agents: Vec::new(),
     }
 }
 
 /// The digest a cover row records and is judged against: the definition's,
 /// joined with the manifest's for a generated checklist, so a row about
-/// other members is stale while the definition (and the run's pin of it)
-/// is unchanged.
+/// other members is stale while the definition (and its pin) is unchanged.
 pub fn rows_digest(d: &Definition) -> String {
     match d
         .checklist

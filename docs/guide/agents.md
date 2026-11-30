@@ -244,6 +244,15 @@ A receiver's `handoff check` reads neither modes nor profiles: it judges the gat
 
 A team that asks for "workers inherit obligations" and "an independent review" gets, from v0.6.0-dev.22 to dev.25: a profile's `needs`, which a prepared invocation carries to the worker; `invocation.bound`, which says a report belongs to the invocation it answers; a bound reviewer report a gate can require; and the [receiver](receiver.md), which re-judges what arrives. What these do not cover: a worker the harness spawns by itself, without `kb agent prepare`. Writfold sees that worker only through the calls a hook is shown (a `spawn` event when the harness reports one), and inherits nothing to it.
 
+From v0.6.0-dev.36 ([#233](https://github.com/writfold-dev/writfold/issues/233)) a checklist item can require the reviewer's report itself: `evidence_from = ["errors: agent:reviewer"]` takes a `delivery:` reference that grounds (bound, ready, live) and whose invocation record names the profile `reviewer`, unless it was prepared `--for` another item. A report of another profile is refused with the profile named (`… delivery:20261129T101822Z-91ab0c is a report of general-purpose`), and a note or a look that names the reviewer is not a report. Two tiers answer two questions, side by side:
+
+| Question | Tier | How |
+|---|---|---|
+| Did the reviewer's own bound report cover this item? | tracked: the same answer on every clone | `evidence_from = ["item: agent:reviewer"]` on the checklist, `takes = ["report"]` to refuse everything else ([gates](gates.md)) |
+| Was a reviewer spawned in this session before the cover? | guarded: this machine's hook, of the reported class | a guard rule with `require = ["saw:spawn:reviewer"]` and `saw_by = "session"`, or `agents` to leave a type out ([hooks](hooks.md#what-the-harness-reported-saw)) |
+
+The harness's `agent_type` never enters a checklist's standing: a forged session ledger changes no item.
+
 ## What is proved and what is tested
 
 The decisions are kernels in `writfold-core`, proved in Lean ([assurance](assurance.md)):

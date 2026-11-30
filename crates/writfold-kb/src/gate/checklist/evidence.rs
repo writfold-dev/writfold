@@ -5,6 +5,10 @@
 //! evidence_from = ["docs: docs-sweep"]      # only receipts or standings of these gates
 //! ```
 //!
+//! An `evidence_from` word may name an agent profile, `agent:<id>` (#233):
+//! the item then takes a worker's report (`delivery:`) whose invocation
+//! record names that profile, unless it was prepared `--for` another item.
+//!
 //! An item in neither takes any grounded reference, as before
 //! ([`Need::Any`]). An item in `evidence_from` takes only the gates it
 //! names ([`Need::Named`]); one also in `own_evidence` takes those gates or
@@ -21,6 +25,14 @@ use writfold_core::bind::Need;
 
 /// The checklist keys this module reads.
 pub const KEYS: [&str; 2] = ["own_evidence", "evidence_from"];
+
+/// The prefix of an `evidence_from` word that names an agent profile.
+pub const AGENT: &str = "agent:";
+
+/// The ID a word names: a gate, or the profile after `agent:`.
+fn word_id(w: &str) -> &str {
+    w.strip_prefix(AGENT).unwrap_or(w)
+}
 
 /// `item: gate gate …` entries as written, each item once.
 pub type From = Option<Vec<(String, Vec<String>)>>;
@@ -47,9 +59,9 @@ fn from(c: &mut Check<'_>, items: &[Item]) -> Option<From> {
                     ))
                 } else if out.iter().any(|(x, _)| x == id) {
                     Some(format!("`evidence_from` names {id} twice"))
-                } else if gates.is_empty() || gates.iter().any(|g| !is_slug(g)) {
+                } else if gates.is_empty() || gates.iter().any(|g| !is_slug(word_id(g))) {
                     Some(format!(
-                        "{text:?} needs one or more gate IDs after the item"
+                        "{text:?} needs one or more gate IDs or agent:<profile> after the item"
                     ))
                 } else {
                     out.push((id.to_owned(), gates));
@@ -75,7 +87,14 @@ pub fn check(c: &mut Check<'_>, items: &mut [Item], default_own: bool) -> Option
     for item in items.iter_mut() {
         let mine = own.as_ref().is_some_and(|l| l.contains(&item.id));
         let named = (from.iter().flatten()).find(|(id, _)| *id == item.id);
-        item.from = named.map(|(_, g)| g.clone()).unwrap_or_default();
+        let words = named.map(|(_, g)| g.clone()).unwrap_or_default();
+        item.agents = (words.iter())
+            .filter_map(|w| w.strip_prefix(AGENT).map(str::to_owned))
+            .collect();
+        item.from = words
+            .into_iter()
+            .filter(|w| !w.starts_with(AGENT))
+            .collect();
         item.need = writfold_core::bind::need(default_own, mine, named.is_some());
     }
     Some((own, from))
@@ -107,7 +126,9 @@ pub fn canonical(items: &[Item], own: &Listed, from: &From) -> String {
 /// What the item takes, for a refusal or a `why:`: `own evidence (a look
 /// recorded --for gate.item, or gate:unit)`.
 pub fn wanted(gate: &str, item: &Item) -> String {
-    let gates: Vec<String> = item.from.iter().map(|g| format!("gate:{g}")).collect();
+    let gates: Vec<String> = (item.from.iter().map(|g| format!("gate:{g}")))
+        .chain(item.agents.iter().map(|a| format!("{AGENT}{a}")))
+        .collect();
     match item.need {
         Need::Any => "any grounded evidence".to_owned(),
         // A generated unit (#156): only a worker's report prepared for it,

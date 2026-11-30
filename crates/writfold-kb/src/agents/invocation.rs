@@ -190,12 +190,22 @@ pub fn parse(text_: &str, run: &str, id: &str) -> Result<Record, String> {
 /// The `--for` of the invocation record at KB path `path`
 /// (`runs/<run>/invocations/<id>.json`), when it reads.
 pub fn read_for(root: &Path, path: &str) -> Option<(String, String)> {
+    read_at(root, path)?.for_item
+}
+
+/// The agent profile the invocation record at `path` was prepared for,
+/// when it reads (#233).
+pub fn read_agent(root: &Path, path: &str) -> Option<String> {
+    read_at(root, path).map(|r| r.agent)
+}
+
+fn read_at(root: &Path, path: &str) -> Option<Record> {
     let mut parts = path.strip_prefix("runs/")?.split('/');
     let run_dir = parts.next()?;
     let id = parts.nth(1)?.strip_suffix(".json")?;
     let text = std::fs::read_to_string(root.join(path)).ok()?;
     let run = run_of(root, run_dir)?;
-    parse(&text, &run, id).ok()?.for_item
+    parse(&text, &run, id).ok()
 }
 
 /// The run id a run directory holds (its manifest's `run_id`).

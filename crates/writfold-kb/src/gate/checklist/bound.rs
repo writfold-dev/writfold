@@ -50,7 +50,8 @@ fn gate_of(c: &Cited) -> Option<&str> {
 /// recorded for another item names: `Named` when it is a gate the item's
 /// `evidence_from` names.
 pub fn classify(looks: &Looks<'_>, c: &Cited, gate: &str, item: &Spec) -> (Bound, Option<String>) {
-    let names = gate_of(c).is_some_and(|g| item.from.iter().any(|f| f == g));
+    let names = gate_of(c).is_some_and(|g| item.from.iter().any(|f| f == g))
+        || profile(looks, c).is_some_and(|p| item.agents.contains(&p));
     let item = item.id.as_str();
     // A worker's report (`delivery:`) is bound by its invocation's `--for`.
     let made_for = match c.path.as_deref() {
@@ -69,6 +70,41 @@ pub fn classify(looks: &Looks<'_>, c: &Cited, gate: &str, item: &Spec) -> (Bound
         Some((g, i)) => (For::Other, Some(format!("{g}.{i}"))),
     };
     (bind::relate(names, aim), other)
+}
+
+/// The agent profile a worker's report was prepared for, read from its
+/// invocation record; `None` for any other reference. A note or a look
+/// that names a profile is not a report.
+fn profile(looks: &Looks<'_>, c: &Cited) -> Option<String> {
+    let p = c.path.as_deref().filter(|p| p.contains("/invocations/"))?;
+    crate::agents::invocation::read_agent(looks.root, p)
+}
+
+/// The refusal for an item that names agent profiles when a cited report
+/// is of another profile.
+fn profile_refusal(
+    looks: &Looks<'_>,
+    d: &Definition,
+    spec: &Spec,
+    cited: &[Cited],
+) -> Option<KbError> {
+    if spec.agents.is_empty() {
+        return None;
+    }
+    let (c, other) = cited.iter().find_map(|c| {
+        profile(looks, c)
+            .filter(|p| !spec.agents.contains(p))
+            .map(|p| (c, p))
+    })?;
+    let at = crate::gate::policy::key_line(d, "evidence_from");
+    Some(KbError::Refused(format!(
+        "{}.{} takes {} (evidence_from @{}:{at}): {} is a report of {other}",
+        d.id,
+        spec.id,
+        super::evidence::wanted(&d.id, spec),
+        d.path,
+        c.reference.trim()
+    )))
 }
 
 /// Who issued a reference (law P), from its form: a worker's report, a
@@ -247,6 +283,9 @@ pub fn require(
     if answered(looks, (&d.id, spec), cited, true, &ALL)
         && let Some(refused) = issuer_refusal(d, item, cited)
     {
+        return Err(refused);
+    }
+    if let Some(refused) = profile_refusal(looks, d, spec, cited) {
         return Err(refused);
     }
     let key = match spec.need {
