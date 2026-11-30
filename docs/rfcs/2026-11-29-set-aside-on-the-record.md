@@ -389,3 +389,4 @@ What works today instead: scope the check to the projects that are live
   calculus mutants `account-read-set-aside`, `account-other-bytes` and
   `account-set-aside-judges` break the three laws. #237 keeps
   `gates_fact_whole` only.
+- 2026-11-30: `gates_fact_whole` proved (#237, v0.6.0-dev.37): with the invalid count the remainder of an account, `gates.met` is met only over a whole account. Nothing else of #237 was left; the rest landed in v0.6.0-dev.35.

@@ -150,6 +150,16 @@ theorem whole_implements (ms : Slice account.Member) :
   rw [← hr]
   cases h : (r == 0#usize) <;> simp_all <;> scalar_tac
 
+/-- Law U at `gates.met` (#237): when the invalid count is the remainder
+of an account, `gates.met` is met only over a whole account. -/
+theorem gates_fact_whole (o u i : Usize) (ms : Slice account.Member)
+    (hi : i.val = Core.Account.leftCount ms.val) :
+    guard.gates_fact o u i ⦃ f => f = .Met → Calculus.whole (ms.val.map memberOf) = true ⦄ := by
+  apply WP.spec_mono (Core.Guard.gates_fact_met_iff o u i)
+  intro f hf hm
+  have h0 := (hf.mp hm).2.2
+  simp [Calculus.whole, ← leftCount_remainder, ← hi, h0]
+
 theorem runs_complete_implements (u n : Usize) :
     runs.complete u n ⦃ b =>
       b = Calculus.whole (Calculus.Member.counts 0 0 (u.val + n.val)) ⦄ := by

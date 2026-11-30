@@ -1392,6 +1392,7 @@ theorems = [
   "Writfold.Core.Guard.gates_fact_met_iff",
   "Writfold.Core.Guard.gates_fact_never_unknown",
   "Writfold.Core.Conform.gates_fact_implements",
+  "Writfold.Core.Conform.gates_fact_whole",
 ]
 total = "Writfold.Core.Guard.gates_fact_met_iff"
 subsumes = ["TAU-N001", "TAU-P003"]

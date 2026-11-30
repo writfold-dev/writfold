@@ -710,6 +710,7 @@ def claims : List Name := [
   ``Writfold.Core.Account.set_aside_needs_present,
   ``Writfold.Core.Account.no_statement_unchanged,
   ``Writfold.Core.Conform.member_implements,
+  ``Writfold.Core.Conform.gates_fact_whole,
   ``Writfold.Core.Guard.saw_fact_spec,
   ``Writfold.Core.Guard.saw_met_iff,
   ``Writfold.Core.Guard.absence_needs_whole,
