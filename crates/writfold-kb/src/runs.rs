@@ -4,6 +4,8 @@
 //! worktree and base commit, and the `closed` state), `checkpoint.md`, and
 //! the local current-run pointers under `<git dir>/writfold/`
 //! ([`crate::seat`]).
+pub mod key;
+pub mod policy;
 use crate::emit::{More, Row};
 use crate::error::Result;
 use crate::index::query::{self, Rec};
@@ -16,7 +18,7 @@ use std::path::Path;
 
 pub const SIDECAR: &str = "writfold-run.json";
 /// Sidecar fields shown with a run, in order.
-pub const PLACE: [&str; 4] = ["repo", "branch", "worktree", "base"];
+pub const PLACE: [&str; 5] = ["key", "repo", "branch", "worktree", "base"];
 
 /// The run's directory, root-relative.
 pub fn dir(rec: &Rec) -> String {

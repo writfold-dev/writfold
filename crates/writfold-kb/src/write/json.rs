@@ -6,6 +6,7 @@
 /// A value Writfold writes into a record.
 #[derive(Clone, Debug)]
 pub enum Json {
+    Bool(bool),
     Int(i64),
     Text(String),
     List(Vec<String>),
@@ -42,6 +43,7 @@ pub fn object(fields: &[(&str, Json)]) -> String {
     for (index, (key, value)) in fields.iter().enumerate() {
         out.push_str(&format!("  {}: ", quote(key)));
         match value {
+            Json::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
             Json::Int(n) => out.push_str(&n.to_string()),
             Json::Text(text) => out.push_str(&quote(text)),
             Json::List(items) if items.is_empty() => out.push_str("[]"),

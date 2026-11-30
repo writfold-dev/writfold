@@ -1912,7 +1912,7 @@ why = "a block that cannot be told, inside accounted; linked through it (unsure_
 
 [[sort]]
 sort = "Calculus.Thing.definition"
-schema = ["writfold-gate/1", "writfold-plan/1", "writfold-plan-required/1", "writfold-guard-rule/1", "writfold-guard-site/1", "writfold-harness/1", "writfold-delivery-mode/1", "writfold-deny/1", "writfold-guard/1", "writfold-prose-rules/1", "writfold-vale-profile/1", "writfold-tool/1", "writfold-skill/1", "writfold-agent-profile/1", "writfold-source/1", "writfold-repo/1", "writfold-store/1", "writfold-asset-catalog/1", "writfold-handoff/1"]
+schema = ["writfold-gate/1", "writfold-plan/1", "writfold-plan-required/1", "writfold-guard-rule/1", "writfold-guard-site/1", "writfold-harness/1", "writfold-delivery-mode/1", "writfold-deny/1", "writfold-guard/1", "writfold-prose-rules/1", "writfold-vale-profile/1", "writfold-tool/1", "writfold-skill/1", "writfold-agent-profile/1", "writfold-source/1", "writfold-repo/1", "writfold-store/1", "writfold-asset-catalog/1", "writfold-handoff/1", "writfold-run-policy/1"]
 prov = "prov:Plan"
 note = "a changed definition is a moved pin (3.1), never a transition; a plan template is also snapshotted into its run"
 

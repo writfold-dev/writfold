@@ -95,6 +95,7 @@ fn run_positions_match_plan_counts_for_open_complete_and_unplanned_runs() -> Tes
             open: false,
             project: None,
             plan: true,
+            key: None,
         },
     )?;
     assert_eq!(answer["trailer"]["counts"]["planned"], 2);
@@ -150,6 +151,7 @@ fn run_positions_match_plan_counts_for_open_complete_and_unplanned_runs() -> Tes
             open: false,
             project: None,
             plan: false,
+            key: None,
         },
     )?;
     assert!(
@@ -176,6 +178,7 @@ fn invalid_plan_events_remain_visible_in_the_run_position() -> TestResult {
             open: true,
             project: Some("harbor".into()),
             plan: true,
+            key: None,
         },
     )?;
     let line = plan_line(row(&answer, OPEN)?).ok_or("plan line")?;

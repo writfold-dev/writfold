@@ -172,6 +172,7 @@ impl Source {
             open,
             project: project.map(str::to_owned),
             plan: true,
+            key: None,
         })
     }
 

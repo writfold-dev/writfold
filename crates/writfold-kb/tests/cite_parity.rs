@@ -106,6 +106,7 @@ fn export_for_prototype_parity() -> TestResult {
             project: "harbor".into(),
             task: "Parity".into(),
             mode: None,
+            key: None,
         }),
         note: "First.".into(),
     });

@@ -1,7 +1,7 @@
 //! `status <id> --set STATE …`: parsing only; `writfold-kb` decides which
 //! flags a state change takes.
 use super::args::Common;
-use super::writes::{get, need};
+use super::writes::{get, need, switch};
 use std::path::PathBuf;
 use writfold_kb::write::Write;
 use writfold_kb::write::status::SetStatus;
@@ -16,6 +16,7 @@ pub const FLAGS: &[&str] = &[
     "evidence",
     "run",
     "repo",
+    "incomplete",
 ];
 
 pub fn status(common: &Common, target: String) -> Result<Write, String> {
@@ -29,6 +30,7 @@ pub fn status(common: &Common, target: String) -> Result<Write, String> {
         evidence: get(common, "evidence"),
         run: get(common, "run"),
         repo: get(common, "repo").map(PathBuf::from),
+        incomplete: switch(common, "incomplete"),
     }))
 }
 

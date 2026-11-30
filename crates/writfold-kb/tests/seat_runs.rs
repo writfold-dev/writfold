@@ -60,6 +60,7 @@ fn start(w: &World, cwd: &Path, task: &str) -> TestResult<String> {
             project: "harbor".into(),
             task: task.into(),
             mode: None,
+            key: None,
         }),
         note: format!("Start: {task}."),
     })));
@@ -212,6 +213,7 @@ fn close(w: &World, run: &str) -> TestResult {
         evidence: None,
         run: None,
         repo: None,
+        incomplete: false,
     };
     let output = writfold_kb::run(&w.request(Verb::Write(Write::SetStatus(set))))?;
     assert_eq!(output.exit, 0, "{}", output.text);

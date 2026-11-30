@@ -82,6 +82,7 @@ fn new_runs_and_their_lifecycle() -> TestResult {
             project: "harbor".into(),
             task: "Close HBR-101".into(),
             mode: None,
+            key: None,
         }),
         note: "Start: confirm the replay numbers.".into(),
     });
@@ -138,6 +139,7 @@ fn runs_and_resume_over_the_fixture() -> TestResult {
         open: false,
         project: None,
         plan: false,
+        key: None,
     }))?;
     assert_eq!(exit, 0);
     assert_eq!(
@@ -326,6 +328,7 @@ fn close_and_reopen(w: &World, id: &str, manifest: &str) -> TestResult {
         open: true,
         project: None,
         plan: false,
+        key: None,
     });
     let (listed, exit) = w.run(&open)?;
     assert_eq!(exit, 0);
@@ -337,6 +340,7 @@ fn close_and_reopen(w: &World, id: &str, manifest: &str) -> TestResult {
         open: false,
         project: Some("harbor".into()),
         plan: false,
+        key: None,
     }))?;
     assert!(all.contains(&format!("run {id} [closed]")), "{all}");
     write(w, close("open"))?;

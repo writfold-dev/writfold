@@ -126,6 +126,7 @@ fn keys_only_move_the_view() -> TestResult {
             open: false,
             project: None,
             plan: false,
+            key: None,
         },
         false,
     )?;
@@ -153,6 +154,7 @@ fn run_projection(w: &support::World, app: &App) -> TestResult {
             open: false,
             project: None,
             plan: true,
+            key: None,
         },
         true,
     )?;
@@ -166,6 +168,7 @@ fn run_projection(w: &support::World, app: &App) -> TestResult {
             open: false,
             project: None,
             plan: true,
+            key: None,
         },
         false,
     )?;

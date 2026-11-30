@@ -124,6 +124,7 @@ fn a_first_run_resumes_and_says_no_policy_is_configured() -> TestResult {
                 project: "demo".into(),
                 task: "try it".into(),
                 mode: None,
+                key: None,
             }),
             note: "first note".into(),
         },

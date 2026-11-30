@@ -13,6 +13,7 @@ fn same_runs(w: &World, app: &App, open: bool, project: Option<&str>) -> TestRes
             open,
             project: project.map(str::to_owned),
             plan: true,
+            key: None,
         },
         true,
     )?;

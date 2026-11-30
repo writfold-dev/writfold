@@ -356,7 +356,7 @@ plan: complete-with-exceptions steps=2 passed=0 attested=0 waived=1 skipped=1
 
 A run whose plan was set before pins existed reads `complete (unpinned)` when every step passed. `policy-moved` and `complete-stale` exit 2. In JSON the plan row and the trailer gain `summary`, `passed`, `attested`, `waived`.
 
-**Closing a run.** `status RUN --set closed --note TEXT` writes the note into `writfold-run.json` as `closed_note`. Closing stays unconditional; when the plan is not complete the answer adds `# note: closed with the plan incomplete: step 1/3 open, owing note [open]; a closed run is not a completed one`, and without a note `# note: no reason recorded: pass --note TEXT to say why`. `resume`'s plan line for such a run reads `closed-incomplete`, with when and why it was closed.
+**Closing a run.** `status RUN --set closed --note TEXT` writes the note into `writfold-run.json` as `closed_note`. Closing is unconditional unless `.writfold/runs.toml` sets `close_requires` (from v0.6.0-dev.38, [feeding back](feeding-back.md)); when the plan is not complete the answer adds `# note: closed with the plan incomplete: step 1/3 open, owing note [open]; a closed run is not a completed one`, and without a note `# note: no reason recorded: pass --note TEXT to say why`. `resume`'s plan line for such a run reads `closed-incomplete`, with when and why it was closed.
 
 ## A delivery as a step's gate
 

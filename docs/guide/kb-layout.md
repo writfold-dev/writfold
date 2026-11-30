@@ -103,7 +103,7 @@ A decision is `proposal.md` with front matter (`id`, `kind`, `title`, `status`, 
 ```text
 runs/run-20261112T211025Z-7fe148/
   manifest.json        task, project, mode, created
-  writfold-run.json    open or closed; repo, branch, worktree, base commit
+  writfold-run.json    open or closed; key (#244); repo, branch, worktree, base commit
   checkpoint.md        one "## <UTC time>" entry per checkpoint
   gates/               one receipt per gate run
   statements/          gate attestations and waivers

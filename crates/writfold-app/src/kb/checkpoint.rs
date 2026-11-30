@@ -1,5 +1,5 @@
 //! `checkpoint` arguments: `--note TEXT` or `--from-draft SESSION`, with
-//! `--run ID` or `--new-run --project P --task T [--mode M]`, and any
+//! `--run ID` or `--new-run --project P --task T [--mode M] [--key K]`, and any
 //! number of `--artifact <store>@<rev>:<path>`.
 use super::args::Common;
 use super::writes::{get, need, switch};
@@ -41,10 +41,14 @@ pub fn checkpoint(common: &Common) -> Result<Write, String> {
             project: common.project.clone().ok_or("--new-run needs --project")?,
             task: need(common, "--new-run", "task")?,
             mode: get(common, "mode"),
+            key: get(common, "key"),
         })
     } else {
-        if common.project.is_some() || common.values.contains_key("task") {
-            return Err("--project and --task go with --new-run".into());
+        if common.project.is_some()
+            || common.values.contains_key("task")
+            || common.values.contains_key("key")
+        {
+            return Err("--project, --task and --key go with --new-run".into());
         }
         None
     };

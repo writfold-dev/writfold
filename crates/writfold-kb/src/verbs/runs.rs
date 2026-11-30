@@ -1,4 +1,4 @@
-//! `runs [--open] [--project P] [--plan]` and `resume [<run>]`.
+//! `runs [--open] [--project P] [--plan] [--key K]` and `resume [<run>]`.
 //!
 //! `runs` lists every run, newest activity first, with its effective state
 //! (the Writfold sidecar's `closed`, else the manifest's), where the work
@@ -30,8 +30,7 @@ use writfold_core::runs::{Shown, shown};
 
 pub fn list(
     session: &Session<'_>,
-    open: bool,
-    project: Option<&str>,
+    (open, project, key): (bool, Option<&str>, Option<&str>),
     plan: bool,
 ) -> Result<Answer> {
     let mut answer = Answer::default();
@@ -41,6 +40,9 @@ pub fn list(
         let state = runs::state(session, &rec);
         let shown = shown(runs::classify(&state), open);
         if shown == Shown::Hidden || project.is_some_and(|p| rec.project.as_deref() != Some(p)) {
+            continue;
+        }
+        if key.is_some() && key != carried_key(session, &rec).as_deref() {
             continue;
         }
         let (row, has_plan) = run_row(session, (&rec, &at, state), current.as_deref(), plan);
@@ -82,6 +84,14 @@ pub(crate) fn run_row(
     }
     if shown(runs::classify(&state), false) == Shown::Flagged {
         row.flags.push("vocab=unknown".into());
+    }
+    // Two open runs carrying one key (two clones each opened one, then
+    // merged): `runs::keyed` is ambiguous, so neither is the key's run.
+    if state == "open"
+        && let Some(key) = carried_key(session, rec)
+        && runs::key::open(&runs::key::carrying(&session.ws.root, &key)).len() > 1
+    {
+        row.flags.push("duplicate-key".into());
     }
     row.status = Some(state);
     if current == Some(rec.id.as_str()) {
@@ -132,6 +142,12 @@ pub(crate) fn run_row(
         });
     }
     (row, planned)
+}
+
+/// The key a run's sidecar carries (#244).
+fn carried_key(session: &Session<'_>, rec: &Rec) -> Option<String> {
+    let (_, map) = runs::sidecar(session, rec)?;
+    map.get("key")?.as_str().map(str::to_owned)
 }
 
 fn start_note() -> String {

@@ -54,7 +54,7 @@ verbs:
   agent prepare ID --input FILE --out DIR [--retry-of ID] [--by WHO] [--run ID] [--repo DIR]
                                    record an invocation at the run's current step and write a
                                    package for an external harness; starts no model (exit 3 refused)
-  runs [--open] [--project P] [--plan]
+  runs [--open] [--project P] [--plan] [--key K]
                                    every run: state, place, last checkpoint; --plan adds its position
   runs --idle AGE [--project P] [--plan]
                                    open runs whose last recorded write is older than AGE (7d, 36h)
@@ -75,7 +75,7 @@ verbs:
                                    exit 2 if an audit rule would have refused or never matched
 
 writes (atomic; they leave the work tree dirty for you to commit):
-  checkpoint [--run ID | --new-run --project P --task T [--mode M]] --note TEXT|--from-draft SESSION
+  checkpoint [--run ID | --new-run --project P --task T [--mode M] [--key K]] --note TEXT|--from-draft SESSION
              [--artifact STORE@REV:PATH …]  pointers to what the run made in an attached store
   record ticket <ID> --title T [--assets a,b] [--status S] [--summary S] [--prs p,q]
   record decision --title T --target-source S [--project P] [--references a,b]
@@ -85,6 +85,7 @@ writes (atomic; they leave the work tree dirty for you to commit):
                   [--alerts a,b] [--signatures a,b] [--summary S] [--question TEXT]
   status <id> --set STATE [--by WHO] [--superseded-by ID] [--note TEXT]
                   [--commit REPO@SHA] [--evidence REF [--run ID] [--repo DIR]]
+                  [--incomplete]   (a run closed unfinished, with --note, past close_requires)
   cite make <repo> <path> <a-b> [--allow-dirty] [--sym S] [--ttl T]   (prints a token)
   cite make --kind K key=value …   a checked kind's token from its checker's make (prints it)
   observe --source KIND --locator TEXT --status ok|partial|no-data|not-found|timeout|denied|error

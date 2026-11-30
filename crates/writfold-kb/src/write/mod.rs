@@ -10,6 +10,7 @@
 pub mod artifact;
 pub mod atomic;
 pub mod cite;
+pub mod close;
 pub mod conclude;
 pub mod decide;
 pub mod investigation;
@@ -87,6 +88,9 @@ pub enum Op {
         path: String,
         files: Vec<(String, Vec<u8>)>,
     },
+    /// Refuse when an open run already carries this key (#244): the
+    /// check `checkpoint --new-run --key` made, repeated under the lock.
+    KeyFree { key: String },
     /// Refuse when an entry of `dir` starts with `prefix`.
     AbsentPrefix {
         dir: String,
@@ -186,9 +190,11 @@ pub fn execute(ws: &Workspace, request: &Request, write: &Write, now: i64) -> Re
                 .push(format!("{id} was written but is not in the index")),
         }
     }
-    answer
-        .notes
-        .push("written to the work tree; commit it to share it".into());
+    if !plan.ops.is_empty() {
+        answer
+            .notes
+            .push("written to the work tree; commit it to share it".into());
+    }
     let frame = Frame {
         verb: plan.verb.to_owned(),
         args: plan.args,

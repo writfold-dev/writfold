@@ -6,7 +6,7 @@ use writfold_kb::write::Write;
 use writfold_kb::write::record::{Decision, Link, Ticket};
 
 /// Flags that take a value.
-pub const VALUES: [&str; 45] = [
+pub const VALUES: [&str; 46] = [
     "policy",
     "candidate",
     "artifact",
@@ -27,6 +27,7 @@ pub const VALUES: [&str; 45] = [
     "worktree",
     "repo",
     "from-draft",
+    "key",
     "run",
     "task",
     "mode",
@@ -54,7 +55,7 @@ pub const VALUES: [&str; 45] = [
     "invocation",
 ];
 /// Flags without a value.
-pub const SWITCHES: [&str; 13] = [
+pub const SWITCHES: [&str; 14] = [
     "each",
     "here",
     "deny-warnings",
@@ -68,12 +69,13 @@ pub const SWITCHES: [&str; 13] = [
     "plan",
     "gates",
     "packet",
+    "incomplete",
 ];
 
 /// The write flags each verb accepts.
 pub fn allowed(verb: &str) -> &'static [&'static str] {
     match verb {
-        "runs" => &["open", "plan", "idle"],
+        "runs" => &["open", "plan", "idle", "key"],
         "find" => &["eval", "each", "context"],
         "resume" => &["here", "packet"],
         "guard" => &["rule", "since"],
@@ -84,6 +86,7 @@ pub fn allowed(verb: &str) -> &'static [&'static str] {
             "run",
             "task",
             "mode",
+            "key",
             "new-run",
             "artifact",
         ],
@@ -148,6 +151,7 @@ pub fn runs_and_writes(
             open: switch(common, "open"),
             project: common.project.clone(),
             plan: switch(common, "plan"),
+            key: get(common, "key"),
         }),
         ("resume", _) => {
             super::lists::resume(switch(common, "here"), switch(common, "packet"), positional)
@@ -255,7 +259,7 @@ mod tests {
     fn run_positions_compose_with_filters_not_other_verbs() -> Result<(), String> {
         assert!(matches!(
             verb("runs --plan --open --project harbor")?,
-            Verb::Runs { open: true, plan: true, project: Some(p) } if p == "harbor"
+            Verb::Runs { open: true, plan: true, project: Some(p), .. } if p == "harbor"
         ));
         assert!(verb("resume --plan").is_err());
         assert!(verb("runs --gates").is_err());

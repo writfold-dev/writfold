@@ -202,6 +202,7 @@ fn run_positions_and_unplanned_fallback_keep_verb_facts() -> TestResult {
             open: false,
             project: None,
             plan: true,
+            key: None,
         },
         true,
     )?;

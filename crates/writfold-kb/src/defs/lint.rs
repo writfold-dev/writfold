@@ -33,6 +33,7 @@ pub enum Kind {
     Tool,
     Skill,
     Agent,
+    RunPolicy,
 }
 
 /// One file read: where it is, how it is shown, its text and its faults.
@@ -80,6 +81,9 @@ fn check(kind: Kind, origin: Origin, dir: &Path, stem: &str, shown: &str, text: 
         Kind::Catalog => crate::catalog::decl::check(text, stem, shown).err(),
         Kind::Harness => crate::guard::binding::check(text, stem, shown).err(),
         Kind::Site => crate::guard::posture::check(text, shown).err(),
+        Kind::RunPolicy => {
+            Some(super::lint_runs::report(text)).filter(|r| !r.diagnostics.is_empty())
+        }
         Kind::Tool | Kind::Skill | Kind::Agent => {
             let top = crate::agents::inspect::top_of(dir);
             (crate::agents::refs::def_kind(kind))
@@ -241,6 +245,7 @@ pub fn execute(
     if !records {
         all.extend(queries(kb));
         all.extend(super::lint_site::file(kb));
+        all.extend(super::lint_runs::file(kb));
     }
     if let Some(top) = &repo {
         let name = top

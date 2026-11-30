@@ -194,6 +194,7 @@ pub fn policy(session: &Session<'_>, cwd: &Path) -> Result<Answer> {
     answer.rows.extend(route_rows(root));
     let stores = store_lines(root, &mut lines)?;
     site_line(root, &mut lines, &mut answer.rows);
+    run_policy_line(root, &mut lines, &mut answer.rows);
     lines.sort();
     let mut material = lines.join("\n");
     material.push('\n');
@@ -283,6 +284,29 @@ fn store_lines(root: &Path, lines: &mut Vec<String>) -> Result<usize> {
 /// The guard site file (#184) decides what an undecided event gets: it
 /// joins the identity as one line and is listed; a KB without it keeps the
 /// identity it had. One that does not parse is `kb lint`'s to report.
+/// The run policy (`.writfold/runs.toml`, #245): its `close_requires`,
+/// counted in the identity when the file exists.
+fn run_policy_line(root: &Path, lines: &mut Vec<String>, rows: &mut Vec<Row>) {
+    let Ok(Some(found)) = crate::runs::policy::read(root) else {
+        return;
+    };
+    let words: Vec<String> = found.close_requires.iter().map(Require::name).collect();
+    let joined = words.join(",");
+    lines.push(format!("runs:\tclose_requires\t{joined}"));
+    rows.push(Row {
+        kind: "run-policy",
+        id: "runs".into(),
+        text: format!(
+            "close_requires={} (a close is refused while one is unmet; --incomplete --note closes on the record)",
+            if joined.is_empty() { "-" } else { &joined }
+        ),
+        path: Some(crate::runs::policy::FILE.into()),
+        line: Some(u32::try_from(found.line).unwrap_or(1)),
+        section: Some("policy"),
+        ..Row::default()
+    });
+}
+
 fn site_line(root: &Path, lines: &mut Vec<String>, rows: &mut Vec<Row>) {
     let Ok(Some(site)) = crate::guard::posture::read(root) else {
         return;

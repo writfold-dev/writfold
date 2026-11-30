@@ -13,7 +13,7 @@ PROV reading is a mapping only: no verb reads it.
 
 | Sort | Role | Kept | May name | Schemas and kinds | PROV reading |
 |---|---|---|---|---|---|
-| `definition` | plan | authored | — | `writfold-gate/1`, `writfold-plan/1`, `writfold-plan-required/1`, `writfold-guard-rule/1`, `writfold-guard-site/1`, `writfold-harness/1`, `writfold-delivery-mode/1`, `writfold-deny/1`, `writfold-guard/1`, `writfold-prose-rules/1`, `writfold-vale-profile/1`, `writfold-tool/1`, `writfold-skill/1`, `writfold-agent-profile/1`, `writfold-source/1`, `writfold-repo/1`, `writfold-store/1`, `writfold-asset-catalog/1`, `writfold-handoff/1` | prov:Plan |
+| `definition` | plan | authored | — | `writfold-gate/1`, `writfold-plan/1`, `writfold-plan-required/1`, `writfold-guard-rule/1`, `writfold-guard-site/1`, `writfold-harness/1`, `writfold-delivery-mode/1`, `writfold-deny/1`, `writfold-guard/1`, `writfold-prose-rules/1`, `writfold-vale-profile/1`, `writfold-tool/1`, `writfold-skill/1`, `writfold-agent-profile/1`, `writfold-source/1`, `writfold-repo/1`, `writfold-store/1`, `writfold-asset-catalog/1`, `writfold-handoff/1`, `writfold-run-policy/1` | prov:Plan |
 | `subject` | entity | external | — | — | — |
 | `document` | entity | authored | subject | `asset`, `relationship`, `dossier`, `signature`, `runbook`, `correction`, `project`, `log`, `evidence`, `doc` | prov:Entity; an edit is wasRevisionOf; a cited revision is a specializationOf the file |
 | `decision` | entity | rewritten | document, subject | `decision` | prov:Entity; superseded_by is dcterms:isReplacedBy |

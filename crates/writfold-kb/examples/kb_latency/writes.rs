@@ -52,6 +52,7 @@ fn cases(kb: String) -> Vec<Case> {
                         project: "proj3".into(),
                         task: format!("Task {n}"),
                         mode: None,
+                        key: None,
                     }),
                     note: format!("Start {n}."),
                 }))
@@ -136,6 +137,7 @@ fn records(kb: String) -> Vec<Case> {
                 open: true,
                 project: None,
                 plan: false,
+                key: None,
             }),
         ),
     ]

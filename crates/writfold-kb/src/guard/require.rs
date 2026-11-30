@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 use writfold_core::guard::Fact;
 use writfold_core::guard::require::{Looked, gate_fact, run_current, settled_fact, step_fact};
 
+pub(crate) mod close;
 mod gates;
 pub(crate) mod needs;
 mod saw;

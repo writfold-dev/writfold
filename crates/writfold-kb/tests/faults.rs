@@ -39,6 +39,7 @@ fn write(name: &str, note: &str) -> Write {
                 project: "harbor".into(),
                 task: "Faults".into(),
                 mode: None,
+                key: None,
             }),
             note: note.into(),
         }),

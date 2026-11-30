@@ -129,6 +129,16 @@ fn check(root: &Path, op: &Op) -> Result<()> {
                 return Err(conflict(format!("{path} changed since it was read")));
             }
         }
+        Op::KeyFree { key } => {
+            let found = crate::runs::key::carrying(root, key);
+            let open = crate::runs::key::open(&found);
+            if writfold_core::runs::keyed(open.len()) != writfold_core::runs::Keyed::New {
+                return Err(conflict(format!(
+                    "run {} is already open for key {key}",
+                    open.join(", ")
+                )));
+            }
+        }
         Op::AbsentPrefix { dir, prefix, what } => {
             let Ok(entries) = std::fs::read_dir(root.join(dir)) else {
                 return Ok(());
@@ -152,7 +162,7 @@ fn check(root: &Path, op: &Op) -> Result<()> {
 /// Publish one operation.
 fn publish(root: &Path, staging: &Path, op: &Op, probe: Probe) -> Result<()> {
     match op {
-        Op::AbsentPrefix { .. } | Op::Plan { .. } => Ok(()),
+        Op::AbsentPrefix { .. } | Op::Plan { .. } | Op::KeyFree { .. } => Ok(()),
         Op::Create { path, bytes } => {
             let target = root.join(path);
             directories(root, &target)?;

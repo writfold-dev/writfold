@@ -21,12 +21,14 @@ use writfold_runtime::git::{GitExecutable, KbRepository, kb_status};
 
 pub const MODES: [&str; 3] = ["advice", "authoring", "review"];
 
-/// `--new-run --project P --task T [--mode M]`.
+/// `--new-run --project P --task T [--mode M] [--key K]`.
 #[derive(Clone, Debug)]
 pub struct NewRun {
     pub project: String,
     pub task: String,
     pub mode: Option<String>,
+    /// One open run per key (#244): continue the run that carries it.
+    pub key: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -86,7 +88,7 @@ pub fn plan(session: &Session<'_>, request: &Checkpoint, cwd: &Path) -> Result<P
     }
     let stamp = time::stamp(session.now);
     if let Some(new) = &request.new_run {
-        return new_run(session, new, (note, &request.artifacts), &stamp, cwd);
+        return keyed(session, request, new, (note, &stamp), cwd);
     }
     let rec = target(session, request.run.as_deref())?;
     if runs::state(session, &rec) == "closed" {
@@ -156,6 +158,98 @@ pub(crate) fn target(session: &Session<'_>, named: Option<&str>) -> Result<Rec> 
     }
 }
 
+/// `--new-run`, with or without `--key`: create, continue or refuse, as
+/// the proved `runs::keyed` decides over the open runs that carry the key.
+fn keyed(
+    session: &Session<'_>,
+    request: &Checkpoint,
+    new: &NewRun,
+    (note, stamp): (&str, &str),
+    cwd: &Path,
+) -> Result<Plan> {
+    let Some(key) = new.key.as_deref() else {
+        let mut plan = new_run(session, new, (note, &request.artifacts), stamp, cwd)?;
+        plan.notes.extend(same_task(session, new)?);
+        return Ok(plan);
+    };
+    let key = runs::key::valid(key).map_err(KbError::Usage)?;
+    let found = runs::key::carrying(&session.ws.root, key);
+    let open = runs::key::open(&found);
+    match writfold_core::runs::keyed(open.len()) {
+        writfold_core::runs::Keyed::Ambiguous => Err(KbError::Refused(format!(
+            "!duplicate-key: runs {} are all open for key {key}; close all but one (writfold kb status RUN --set closed)",
+            open.join(" and ")
+        ))),
+        writfold_core::runs::Keyed::Existing => {
+            let id = open.first().cloned().unwrap_or_default();
+            continued(session, request, &id, key)
+        }
+        writfold_core::runs::Keyed::New => {
+            let mut plan = new_run(session, new, (note, &request.artifacts), stamp, cwd)?;
+            plan.ops.insert(
+                0,
+                Op::KeyFree {
+                    key: key.to_owned(),
+                },
+            );
+            for (id, state) in &found {
+                plan.notes.push(format!(
+                    "run {id} carries this key and is {state}; it does not count"
+                ));
+            }
+            Ok(plan)
+        }
+    }
+}
+
+/// One open run carries the key: no run is created; it becomes current
+/// and the note is appended unless its last entry already holds it.
+fn continued(session: &Session<'_>, request: &Checkpoint, id: &str, key: &str) -> Result<Plan> {
+    let again = Checkpoint {
+        run: Some(id.to_owned()),
+        new_run: None,
+        note: request.note.clone(),
+        artifacts: request.artifacts.clone(),
+    };
+    let already = format!("run {id} is already open for key {key}; no run was created");
+    match plan(session, &again, Path::new(".")) {
+        Ok(mut found) => {
+            found.notes.insert(0, already);
+            Ok(found)
+        }
+        Err(KbError::Refused(why)) if why.contains("already holds this note") => Ok(Plan {
+            ops: Vec::new(),
+            show: Some(id.to_owned()),
+            notes: vec![already, "its last entry already holds this note".into()],
+            current: Some(id.to_owned()),
+            verb: "checkpoint",
+            args: vec![id.to_owned()],
+        }),
+        Err(other) => Err(other),
+    }
+}
+
+/// Without `--key`: a note naming an open run with the same project and
+/// task text, so a second run for one piece of work is visible.
+fn same_task(session: &Session<'_>, new: &NewRun) -> Result<Vec<String>> {
+    let mut notes = Vec::new();
+    for rec in query::records(&session.conn, "kind = 'run' ORDER BY id", &[])? {
+        let manifest = session.text(&rec.path).unwrap_or_default();
+        let Ok(value) = serde_json::from_str::<serde_json::Value>(&manifest) else {
+            continue;
+        };
+        let same = value.get("project").and_then(|v| v.as_str()) == Some(new.project.trim())
+            && value.get("task").and_then(|v| v.as_str()) == Some(new.task.trim());
+        if same && runs::state(session, &rec) == "open" {
+            notes.push(format!(
+                "run {} is open with the same project and task; to continue it: writfold kb resume {} --here",
+                rec.id, rec.id
+            ));
+        }
+    }
+    Ok(notes)
+}
+
 fn new_run(
     session: &Session<'_>,
     new: &NewRun,
@@ -199,6 +293,9 @@ fn new_run(
         ("run_id", Json::Text(id.clone())),
         ("state", Json::Text("open".into())),
     ];
+    if let Some(key) = &new.key {
+        extra.push(("key", Json::Text(key.clone())));
+    }
     extra.extend(place(session, cwd)?);
     let mut notes = Vec::new();
     if query::record(&session.conn, &format!("project:{project}"))?.is_none() {

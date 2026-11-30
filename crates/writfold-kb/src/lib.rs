@@ -138,6 +138,8 @@ pub enum Verb {
         open: bool,
         project: Option<String>,
         plan: bool,
+        /// `--key K` (#244): only the runs that carry this key.
+        key: Option<String>,
     },
     /// `repos [--missing|--need-blobs]`: the cited repositories and their
     /// local clones, or the blobs partial clones lack (#215).
@@ -442,14 +444,16 @@ fn graph(session: &Session<'_>, verb: &Verb) -> Result<(Answer, &'static str, Ve
             open,
             project,
             plan,
+            key,
         } => {
             let mut args = vec![format!("open={open}")];
             args.extend(project.iter().map(|p| format!("project={p}")));
+            args.extend(key.iter().map(|k| format!("key={k}")));
             if *plan {
                 args.push("plan=true".into());
             }
             (
-                verbs::runs::list(session, *open, project.as_deref(), *plan)?,
+                verbs::runs::list(session, (*open, project.as_deref(), key.as_deref()), *plan)?,
                 "runs",
                 args,
             )
