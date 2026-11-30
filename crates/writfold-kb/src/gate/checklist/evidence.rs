@@ -67,7 +67,8 @@ fn from(c: &mut Check<'_>, items: &[Item]) -> Option<From> {
 }
 
 /// Read both keys and set each item's need and named gates.
-pub fn check(c: &mut Check<'_>, items: &mut [Item]) -> Option<(Listed, From)> {
+/// `default_own`: the gate says `evidence = "own"` ([`super::takes`]).
+pub fn check(c: &mut Check<'_>, items: &mut [Item], default_own: bool) -> Option<(Listed, From)> {
     let own = super::allowed::listed(c, "own_evidence", items);
     let from = from(c, items);
     let (own, from) = (own?, from?);
@@ -75,8 +76,7 @@ pub fn check(c: &mut Check<'_>, items: &mut [Item]) -> Option<(Listed, From)> {
         let mine = own.as_ref().is_some_and(|l| l.contains(&item.id));
         let named = (from.iter().flatten()).find(|(id, _)| *id == item.id);
         item.from = named.map(|(_, g)| g.clone()).unwrap_or_default();
-        // `evidence = "own"` on the gate is not read yet (#232).
-        item.need = writfold_core::bind::need(false, mine, named.is_some());
+        item.need = writfold_core::bind::need(default_own, mine, named.is_some());
     }
     Some((own, from))
 }

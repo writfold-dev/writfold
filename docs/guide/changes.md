@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **`saw:` second slice** ([#186](https://github.com/writfold-dev/writfold/issues/186)): `saw:file.read:<glob>`, `saw:spawn:<type>`, `saw:tool:<name>`, and the rule keys `saw_since`, `saw_by` and `agents`. A rule without them is judged as before; an older binary refuses a rule with them. A ledger line for a read now holds the file's absolute path uncut, its path in its repository and the SHA-256 of its bytes.
 - **The guard log carries the actor**: `actor` and `actor_type` on every entry.
+- **`takes` and `evidence = "own"` on a checklist** ([#232](https://github.com/writfold-dev/writfold/issues/232)): new optional keys; a checklist without them reads as before and keeps its digest. `gate status` adds `shared=N` to its trailer (and JSON counts) when a reference backs more than one checklist item; a status with none is unchanged. `kb lint` warns `value.conflict` (a warning). An older binary refuses a checklist with either key.
 - **`session` beside `by`**: a statement (`gate attest`, `gate waive`, `deliver attest`, `deliver waive`), a cover row and an observation written inside a session record `session`, and `gate status` shows it. Outside a session the bytes are as before; an older binary reads the new records.
 
 ## v0.6.0-dev.35

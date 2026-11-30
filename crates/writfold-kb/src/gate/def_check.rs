@@ -9,7 +9,7 @@ use crate::defs::{Check, Field, Slot, Spanned, Text, Value};
 use std::path::Path;
 use writfold_core::diag::Report;
 
-const KEYS: [&str; 25] = [
+const KEYS: [&str; 27] = [
     "items_from",
     "units",
     "empty",
@@ -33,6 +33,8 @@ const KEYS: [&str; 25] = [
     "snapshot",
     "own_evidence",
     "evidence_from",
+    "takes",
+    "evidence",
     "ages_as",
     "retain",
 ];
@@ -72,6 +74,8 @@ fn keys_for(class: Option<&str>) -> Vec<&'static str> {
             "snapshot",
             "own_evidence",
             "evidence_from",
+            "takes",
+            "evidence",
         ],
         _ => return KEYS.to_vec(),
     };

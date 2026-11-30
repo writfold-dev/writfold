@@ -300,5 +300,18 @@ fn counts(report: &status::Report<'_>, filings: &Filings) -> Vec<(&'static str, 
     if refused > 0 {
         out.push(("not-accepted", refused));
     }
+    // References that back more than one checklist item (report only,
+    // #232); counted only when there is one.
+    let mut shared = std::collections::BTreeSet::new();
+    for view in report.gates.iter().filter_map(|j| j.checklist.as_ref()) {
+        for more in view.entries.iter().flat_map(|e| &e.bound) {
+            if more.flags.iter().any(|f| f == "shared") {
+                shared.insert(more.path.clone().unwrap_or_else(|| more.text.clone()));
+            }
+        }
+    }
+    if !shared.is_empty() {
+        out.push(("shared", shared.len()));
+    }
     out
 }

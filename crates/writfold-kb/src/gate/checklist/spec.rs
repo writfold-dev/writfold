@@ -14,7 +14,9 @@ use crate::defs::{Check, Spanned, Text};
 use crate::write::is_slug;
 
 /// The keys only a checklist gate may use.
-pub const KEYS: [&str; 10] = [
+pub const KEYS: [&str; 12] = [
+    "takes",
+    "evidence",
     "items_from",
     "units",
     "empty",
@@ -59,6 +61,8 @@ pub struct Spec {
     /// `own_evidence` and `evidence_from` as written ([`super::evidence`]).
     pub own_evidence: super::allowed::Listed,
     pub evidence_from: super::evidence::From,
+    /// `takes` and `evidence` as written ([`super::takes`]).
+    pub provenance: super::takes::Provenance,
     /// `items_from`: the items are made from a scope gate's manifest when
     /// judged ([`super::generated`]); `items` is then empty here.
     pub generated: Option<super::generated::From>,
@@ -81,6 +85,7 @@ impl Spec {
         let own = super::allowed::canonical(&self.items, &self.lists);
         let needs =
             super::evidence::canonical(&self.items, &self.own_evidence, &self.evidence_from);
+        let needs = needs + &self.provenance.canonical();
         let generated = self
             .generated
             .as_ref()
@@ -237,12 +242,14 @@ pub fn check(c: &mut Check<'_>, class: &str) -> Option<Option<Spec>> {
         }
     }
     let lists = super::allowed::check(c, &mut items)?;
-    let (own_evidence, evidence_from) = super::evidence::check(c, &mut items)?;
+    let provenance = super::takes::check(c)?;
+    let (own_evidence, evidence_from) = super::evidence::check(c, &mut items, provenance.own)?;
     ok.then_some(Some(Spec {
         items,
         lists,
         own_evidence,
         evidence_from,
+        provenance,
         generated,
     }))
 }

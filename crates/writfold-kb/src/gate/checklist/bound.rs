@@ -12,6 +12,7 @@
 use super::cover::{Cited, Cover};
 use super::judge::Entry;
 use super::spec::Item as Spec;
+use super::takes::{ALL, phrase, word};
 use crate::emit::More;
 use crate::error::{KbError, Result};
 use crate::gate::def::Definition;
@@ -20,6 +21,7 @@ use crate::observe::Filed;
 use std::collections::{BTreeMap, BTreeSet};
 use writfold_core::bind::{self, Bound, For, Issuer, Need, Ref, Takes};
 use writfold_core::checklist::Item;
+use writfold_core::checklist::Outcome;
 
 /// Where a run's references were recorded for: its looks (`observe
 /// --for`), and the KB root its reports' invocation records are read from.
@@ -89,15 +91,6 @@ pub fn issuer(c: &Cited) -> Issuer {
         Issuer::Citation
     }
 }
-
-/// Every issuer: a checklist without `takes` (#232) takes them all.
-const ALL: Takes = Takes {
-    check: true,
-    citation: true,
-    report: true,
-    look: true,
-    statement: true,
-};
 
 /// What identifies a reference across rows: its file, else its text.
 fn key(c: &Cited) -> &str {
@@ -176,14 +169,15 @@ pub fn annotate(looks: &Looks<'_>, judged: &mut [Judged<'_>]) {
     }
 }
 
-/// Whether the cited references answer `item` ([`bind::answered_under`]);
-/// `grounded` says whether they are all grounded now.
+/// Whether the cited references answer `item` under `allowed`
+/// ([`bind::answered_under`]); `grounded` says whether they are all
+/// grounded now.
 pub fn answered(
     looks: &Looks<'_>,
-    gate: &str,
-    item: &Spec,
+    (gate, item): (&str, &Spec),
     cited: &[Cited],
     grounded: bool,
+    allowed: &Takes,
 ) -> bool {
     let refs: Vec<Ref> = (cited.iter())
         .map(|c| Ref {
@@ -192,20 +186,72 @@ pub fn answered(
             issuer: issuer(c),
         })
         .collect();
-    bind::answered_under(item.need, &ALL, &refs)
+    bind::answered_under(item.need, allowed, &refs)
+}
+
+/// The issuers a row of `outcome` is judged under: the checklist's
+/// `takes` for `supported`; every issuer for `none-found`, whose looks
+/// `takes` does not narrow.
+pub fn allowed(d: &Definition, outcome: Outcome) -> Takes {
+    match (outcome, d.checklist.as_ref()) {
+        (Outcome::Supported, Some(s)) => s.provenance.allowed(),
+        _ => ALL,
+    }
+}
+
+/// The issuers cited that `takes` leaves out, and where `takes` is.
+pub fn untaken(d: &Definition, cited: &[Cited]) -> Option<(Vec<Issuer>, String)> {
+    let list = d.checklist.as_ref()?.provenance.takes.as_ref()?;
+    let mut out: Vec<Issuer> = Vec::new();
+    for i in cited.iter().map(issuer) {
+        if !list.contains(&i) && !out.contains(&i) {
+            out.push(i);
+        }
+    }
+    let at = crate::gate::policy::key_line(d, "takes");
+    Some((out, format!("takes @{}:{at}", d.path)))
+}
+
+/// The refusal for references that would answer with every issuer taken
+/// but are of issuers `takes` leaves out.
+fn issuer_refusal(d: &Definition, item: &str, cited: &[Cited]) -> Option<KbError> {
+    let list = d.checklist.as_ref()?.provenance.takes.as_ref()?;
+    let (_, at) = untaken(d, cited)?;
+    let first = cited.iter().find(|c| !list.contains(&issuer(c)))?;
+    let shown = first
+        .path
+        .clone()
+        .unwrap_or_else(|| first.reference.clone());
+    Some(KbError::Refused(format!(
+        "{}.{item} takes evidence issued by {} ({at}): {shown} is a {}",
+        d.id,
+        phrase(list),
+        word(issuer(first))
+    )))
 }
 
 /// Refuse a new `supported` or `none-found` row whose references do not
 /// answer its item.
-pub fn require(looks: &Looks<'_>, d: &Definition, item: &str, cited: &[Cited]) -> Result<()> {
+pub fn require(
+    looks: &Looks<'_>,
+    d: &Definition,
+    (item, outcome): (&str, Outcome),
+    cited: &[Cited],
+) -> Result<()> {
     let Some(spec) = d.checklist.as_ref().and_then(|s| s.item(item)) else {
         return Ok(());
     };
-    if answered(looks, &d.id, spec, cited, true) {
+    if answered(looks, (&d.id, spec), cited, true, &allowed(d, outcome)) {
         return Ok(());
+    }
+    if answered(looks, (&d.id, spec), cited, true, &ALL)
+        && let Some(refused) = issuer_refusal(d, item, cited)
+    {
+        return Err(refused);
     }
     let key = match spec.need {
         Need::Named => "evidence_from",
+        Need::Own if !spec_listed(d, item) => "evidence",
         Need::Any | Need::Own => "own_evidence",
     };
     let at = crate::gate::policy::key_line(d, key);
@@ -215,6 +261,13 @@ pub fn require(looks: &Looks<'_>, d: &Definition, item: &str, cited: &[Cited]) -
         super::evidence::wanted(&d.id, spec),
         d.path
     )))
+}
+
+/// Whether `item` is in the checklist's `own_evidence`.
+fn spec_listed(d: &Definition, item: &str) -> bool {
+    (d.checklist.as_ref())
+        .and_then(|s| s.own_evidence.as_ref())
+        .is_some_and(|l| l.iter().any(|i| i == item))
 }
 
 #[cfg(test)]

@@ -33,6 +33,34 @@ fn waivable(f: &File) -> Option<Report> {
     Some(sink.report())
 }
 
+/// The warning for a checklist whose `takes` leaves out `look` while it
+/// lists items in `none_found` (#232): a none-found row cites looks, and
+/// `takes` does not narrow it, so the two keys say different things.
+fn none_found_untaken(f: &File) -> Option<Report> {
+    let d = crate::gate::def_check::check(&f.text, &f.stem, f.origin, &f.dir, &f.shown).ok()?;
+    let spec = d.checklist.as_ref()?;
+    let list = spec.provenance.takes.as_ref()?;
+    let none = spec.lists.none.as_ref().is_some_and(|l| !l.is_empty());
+    if !none || list.contains(&writfold_core::bind::Issuer::Look) {
+        return None;
+    }
+    let mut sink = Sink::new(&f.shown, &f.text);
+    let doc = toml::read(&f.text, &mut Sink::new("", &f.text));
+    let span = doc.get("takes").and_then(|e| match &e.value {
+        Slot::Value(v) => Some(v.span),
+        Slot::Broken => None,
+    });
+    let why = format!(
+        "checklist {} takes {} but lists items in none_found, whose rows cite looks: takes does not narrow a none-found row",
+        d.id,
+        crate::gate::checklist::takes::phrase(list)
+    );
+    let w = sink.push(Severity::Warning, "value.conflict", span, why);
+    w.label = "no look here".into();
+    w.help = Some("add \"look\" to takes, or take the items out of none_found".into());
+    Some(sink.report())
+}
+
 /// The warning for a delivery mode that lists `references.denied` or a
 /// mechanical gate and still takes a waiver of it (no `waivable`, or one
 /// that names it): the deny list is then one `deliver waive` from moot.
@@ -118,7 +146,12 @@ pub fn check(all: &[File]) -> Report {
     let mut report = Report::default();
     for f in all.iter() {
         let found = match f.kind {
-            Kind::Gate => waivable(f),
+            Kind::Gate => {
+                if let Some(found) = none_found_untaken(f) {
+                    report.extend(found);
+                }
+                waivable(f)
+            }
             Kind::Mode => mode_waivable(f),
             Kind::Template => self_exit(f, all),
             _ => None,

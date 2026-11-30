@@ -220,7 +220,7 @@ fn rows(
                         root: &session.ws.root,
                     },
                     d,
-                    &c.item,
+                    (&c.item, c.outcome),
                     &evidence,
                 )?;
             }

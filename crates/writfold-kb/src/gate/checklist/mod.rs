@@ -27,6 +27,7 @@ mod judge;
 mod looks;
 mod show;
 pub mod spec;
+pub mod takes;
 mod unit;
 pub mod write;
 

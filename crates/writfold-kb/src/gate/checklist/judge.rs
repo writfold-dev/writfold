@@ -227,12 +227,16 @@ fn entry<'a>(
         (true, Outcome::NoneFound) => super::looks::moved(present.cx, c)?,
         _ => None,
     };
-    let answered = match c.outcome {
+    let all = moved.is_none();
+    let judge = |t: &writfold_core::bind::Takes| {
+        super::bound::answered(&present.looks(), (&d.id, spec), &c.evidence, all, t)
+    };
+    let (answered, untaken) = match c.outcome {
         Outcome::Supported | Outcome::NoneFound => {
-            let all = moved.is_none();
-            super::bound::answered(&present.looks(), &d.id, spec, &c.evidence, all)
+            let yes = judge(&super::bound::allowed(d, c.outcome));
+            (yes, !yes && judge(&super::takes::ALL))
         }
-        Outcome::Unsupported | Outcome::NotApplicable => true,
+        Outcome::Unsupported | Outcome::NotApplicable => (true, false),
     };
     let row = checklist::Row {
         outcome: c.outcome,
@@ -247,6 +251,13 @@ fn entry<'a>(
             "cited evidence moved: {} was {then}, now {now}",
             short(&reference)
         )),
+        (Item::Stale, None) if untaken => super::bound::untaken(d, &c.evidence).map(|(l, at)| {
+            let words: Vec<&str> = l.iter().map(|i| super::takes::word(*i)).collect();
+            format!(
+                "the checklist no longer takes a {} ({at})",
+                words.join(" or a ")
+            )
+        }),
         (Item::Stale, None) if !answered => Some(format!(
             "no cited reference answers it: it takes {}",
             super::evidence::wanted(&d.id, spec)
