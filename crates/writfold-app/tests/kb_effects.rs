@@ -78,8 +78,21 @@ use writfold_app::kb::{USAGE, cli, main};
 
 /// The verbs whose second word names a form of its own.
 const GROUPS: [&str; 15] = [
-    "index", "agent", "guard", "record", "cite", "checker", "propose", "proposals", "gate",
-    "deliver", "handoff", "catalog", "plan", "hook", "delta",
+    "index",
+    "agent",
+    "guard",
+    "record",
+    "cite",
+    "checker",
+    "propose",
+    "proposals",
+    "gate",
+    "deliver",
+    "handoff",
+    "catalog",
+    "plan",
+    "hook",
+    "delta",
 ];
 
 /// Each form `kb help` lists: a verb, or a group verb and its second word
@@ -104,7 +117,8 @@ fn forms() -> Vec<String> {
             let second = second.map(|w| w.trim_start_matches('[').trim_end_matches(']'));
             let word = second.filter(|w| {
                 GROUPS.contains(&verb)
-                    && w.chars().all(|c| c.is_ascii_lowercase() || c == '-' || c == '|')
+                    && w.chars()
+                        .all(|c| c.is_ascii_lowercase() || c == '-' || c == '|')
             });
             let named: Vec<String> = match word {
                 Some(w) if verb != "propose" => {
@@ -127,7 +141,10 @@ fn forms() -> Vec<String> {
 /// and a flag (`find --each` covers nothing but itself; `find` covers
 /// `find`).
 fn covers(e: &Effect<'_>, form: &str) -> bool {
-    e.form == form || e.form.strip_prefix(form).is_some_and(|r| r.starts_with(" --"))
+    e.form == form
+        || e.form
+            .strip_prefix(form)
+            .is_some_and(|r| r.starts_with(" --"))
 }
 
 #[test]
@@ -245,7 +262,10 @@ fn the_guide_table_is_the_source_table() -> TestResult {
             std::fs::write(&guide, fixed)?;
             return Ok(());
         }
-        return Err("docs/guide/kb-layout.md's effects table differs; WRITFOLD_KB_BLESS=1 rewrites it".into());
+        return Err(
+            "docs/guide/kb-layout.md's effects table differs; WRITFOLD_KB_BLESS=1 rewrites it"
+                .into(),
+        );
     }
     Ok(())
 }

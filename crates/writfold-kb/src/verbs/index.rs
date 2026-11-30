@@ -84,7 +84,11 @@ fn ignored(session: &Session<'_>, answer: &mut Answer) -> Result<()> {
             "ignored: {}, declared out by .gitignore (not indexed, not counted): {}{}",
             ignored.len(),
             first.join(", "),
-            if more > 0 { format!(" and {more} more") } else { String::new() }
+            if more > 0 {
+                format!(" and {more} more")
+            } else {
+                String::new()
+            }
         ));
     }
     Ok(())

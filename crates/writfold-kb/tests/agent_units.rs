@@ -172,7 +172,12 @@ fn handoff_refuses_a_gate_that_stands_on_reports() -> TestResult {
     let (text, exit) = outcome(&request);
     assert_eq!(exit, 2, "{text}");
     assert!(text.contains("handoff pair-review [refused] "), "{text}");
-    assert!(text.contains("[refused] statement: pair-review is a checklist, which stands on statements at best"), "{text}");
+    assert!(
+        text.contains(
+            "[refused] statement: pair-review is a checklist, which stands on statements at best"
+        ),
+        "{text}"
+    );
     assert!(
         text.contains("next: require a command gate that checks the same thing in .writfold/handoff.toml in place of pair-review"),
         "{text}"

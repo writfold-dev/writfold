@@ -8,9 +8,9 @@
 use super::checks::{Evaluated, Finding, cites};
 use super::markdown::{Block as Text, blocks};
 use crate::Result;
+use crate::gate::checklist::blocks::Excuse;
 use crate::session::Session;
 use crate::stale::Verdict;
-use crate::gate::checklist::blocks::Excuse;
 use writfold_core::claims::{Block, Standing, accounted};
 use writfold_core::diag::suggest::suggest;
 

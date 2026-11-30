@@ -61,7 +61,6 @@ fn manifest_of(w: &World) -> TestResult<(String, u8, serde_json::Value)> {
 /// `partial` as the answer does, never `complete` over the members it saw.
 #[test]
 fn an_unreadable_manifest_member_is_left_over() -> TestResult {
-    use std::os::unix::fs::PermissionsExt;
     let (_, _, before) = manifest_of(&world(&[])?)?;
     assert_eq!(before["coverage"], "complete", "{before}");
     assert_eq!(before["unreadable"], 0);
@@ -73,8 +72,10 @@ fn an_unreadable_manifest_member_is_left_over() -> TestResult {
         &[first.as_str()],
         || world(&[]),
         |w, place| {
+            // A dangling symlink: no one, root included, reads its bytes.
             let file = w.kb.join(place);
-            std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o000))?;
+            std::fs::remove_file(&file)?;
+            std::os::unix::fs::symlink(w.base.join("nowhere.json"), &file)?;
             Ok(())
         },
         |w| {
@@ -105,7 +106,9 @@ fn a_record_git_ignores_is_declared_out_by_index_status() -> TestResult {
     let (text, _) = w.run(&w.request(Verb::IndexStatus))?;
     assert!(text.contains(" ignored=1"), "{text}");
     assert!(
-        text.contains("ignored: 1, declared out by .gitignore (not indexed, not counted): scratch/draft.md"),
+        text.contains(
+            "ignored: 1, declared out by .gitignore (not indexed, not counted): scratch/draft.md"
+        ),
         "{text}"
     );
     Ok(())

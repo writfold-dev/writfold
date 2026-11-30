@@ -35,7 +35,9 @@ fn batch(w: &World, text: &str) -> TestResult<(String, u8)> {
 }
 
 fn row(unit: &str, candidate: &str) -> String {
-    format!("{{\"item\":\"{unit}\",\"outcome\":\"supported\",\"refs\":[\"delivery:{candidate}\"]}}\n")
+    format!(
+        "{{\"item\":\"{unit}\",\"outcome\":\"supported\",\"refs\":[\"delivery:{candidate}\"]}}\n"
+    )
 }
 
 #[test]
@@ -89,6 +91,12 @@ fn timing_one_call_over_2016_units() -> TestResult {
     let read = started.elapsed();
     println!("cover --from 2016 rows: exit {exit} in {cover:?}; gate status in {read:?}");
     println!("{}", out.lines().last().unwrap_or_default());
-    println!("{}", shown.lines().find(|l| l.contains("checklist")).unwrap_or_default());
+    println!(
+        "{}",
+        shown
+            .lines()
+            .find(|l| l.contains("checklist"))
+            .unwrap_or_default()
+    );
     Ok(())
 }

@@ -139,7 +139,9 @@ fn an_excused_block_is_bare_again_once_edited() -> TestResult {
     let (out, exit) = judged(&w, "brief", text)?;
     assert_ne!(exit, 0, "{out}");
     let item = writfold_kb::gate::checklist::blocks::name("With that settled, on to the flush.");
-    let next = format!("next: if it makes no checkable claim, writfold kb gate cover claims-reviewed {item} not-applicable --reason TEXT");
+    let next = format!(
+        "next: if it makes no checkable claim, writfold kb gate cover claims-reviewed {item} not-applicable --reason TEXT"
+    );
     assert!(out.contains(&next), "{out}");
     // Only a block's name, and only not-applicable.
     let (refused, code) = excuse(&w, "errors")?;
@@ -153,10 +155,16 @@ fn an_excused_block_is_bare_again_once_edited() -> TestResult {
     let edited = text.replace("on to the flush", "on to the flush, which is slow");
     let (out, exit) = judged(&w, "brief", &edited)?;
     assert_ne!(exit, 0, "{out}");
-    let renamed = writfold_kb::gate::checklist::blocks::name("With that settled, on to the flush, which is slow.");
-    assert!(out.contains("line 3 bare") && out.contains(&renamed), "{out}");
+    let renamed = writfold_kb::gate::checklist::blocks::name(
+        "With that settled, on to the flush, which is slow.",
+    );
+    assert!(
+        out.contains("line 3 bare") && out.contains(&renamed),
+        "{out}"
+    );
     // A row for a tagged block's text changes nothing: it was judged.
-    let tagged = writfold_kb::gate::checklist::blocks::name("Batching is live in staging. [inferred]");
+    let tagged =
+        writfold_kb::gate::checklist::blocks::name("Batching is live in staging. [inferred]");
     assert_eq!(excuse(&w, &tagged)?.1, 0);
     let (out, _) = judged(&w, "brief", text)?;
     assert!(out.contains("1 tagged, 1 excused"), "{out}");
@@ -168,13 +176,19 @@ fn excuse_needs_claims_accounted_and_a_block_checklist() -> TestResult {
     let bad = "schema = \"writfold-delivery-mode/1\"\nmode = \"notes\"\nchecks = [\"claims.cited-fresh\"]\nexcuse = \"claims-reviewed\"\n";
     let w = world(&[("notes.toml", bad)])?;
     let refused = format!("{:?}", judged(&w, "notes", "Text.\n").err());
-    assert!(refused.contains("`excuse` needs claims.accounted in checks"), "{refused}");
+    assert!(
+        refused.contains("`excuse` needs claims.accounted in checks"),
+        "{refused}"
+    );
     let w = world(&[("brief.toml", EXCUSING)])?;
     std::fs::create_dir_all(w.kb.join(".writfold/gates"))?;
     let plain = "schema = \"writfold-gate/1\"\nid = \"claims-reviewed\"\nversion = 1\nclass = \"checklist\"\nscope = [\"**\"]\nitems = [\"errors: errors handled\"]\n";
     std::fs::write(w.kb.join(".writfold/gates/claims-reviewed.toml"), plain)?;
     let (out, exit) = judged(&w, "brief", "Text.\n")?;
     assert_ne!(exit, 0, "{out}");
-    assert!(out.contains("not a checklist with items_from = \"candidate\""), "{out}");
+    assert!(
+        out.contains("not a checklist with items_from = \"candidate\""),
+        "{out}"
+    );
     Ok(())
 }

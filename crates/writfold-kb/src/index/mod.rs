@@ -403,8 +403,14 @@ pub fn input(root: &Path, path: String) -> Option<Input> {
         let bytes = Err("path is not UTF-8".to_owned());
         return Some(Input { path, kind, bytes });
     }
-    let bytes = match std::fs::read(root.join(&path)) {
+    let file = root.join(&path);
+    let bytes = match std::fs::read(&file) {
         Ok(bytes) => Ok(bytes),
+        // A link that is there but leads nowhere is a file nobody can
+        // read, not a file that is gone (#220): it is counted unreadable.
+        Err(_) if std::fs::read_link(&file).is_ok() && !file.exists() => {
+            Err("cannot read: a symbolic link to nothing".to_owned())
+        }
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return None,
         Err(error) => Err(format!("cannot read: {error}")),
     };

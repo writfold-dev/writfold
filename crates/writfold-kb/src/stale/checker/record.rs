@@ -144,14 +144,19 @@ fn compare(root: &Path, new: &Receipt) -> (usize, usize) {
     let mut held: BTreeMap<&str, (i64, Said)> = BTreeMap::new();
     for old in &found {
         for e in &old.verdicts {
-            let newer = held.get(e.token.as_str()).is_none_or(|(at, _)| *at <= old.at);
+            let newer = held
+                .get(e.token.as_str())
+                .is_none_or(|(at, _)| *at <= old.at);
             if newer {
                 held.insert(e.token.as_str(), (old.at, e.said));
             }
         }
     }
     let renewed = (new.verdicts.iter())
-        .filter(|e| held.get(e.token.as_str()).is_some_and(|(_, s)| *s == e.said))
+        .filter(|e| {
+            held.get(e.token.as_str())
+                .is_some_and(|(_, s)| *s == e.said)
+        })
         .count();
     (new.verdicts.len() - renewed, renewed)
 }

@@ -23,7 +23,8 @@ fn declared_out(path: &str) -> bool {
     parts.iter().any(|p| p.starts_with('.'))
         || matches!(
             parts.as_slice(),
-            ["runs", _, "observations" | "receipts" | "evidence", ..] | ["inventory", "cursors", ..]
+            ["runs", _, "observations" | "receipts" | "evidence", ..]
+                | ["inventory", "cursors", ..]
         )
 }
 
