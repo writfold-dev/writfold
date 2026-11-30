@@ -17,6 +17,9 @@ Theorems over the Aeneas translation of `writfold_core::runs`: what
 - `complete_spec`, `no_manifest_incomplete`, `unreadable_incomplete`: the
   list is complete exactly when no manifest is unreadable and no run
   directory lacks one.
+- `keyed_spec`, `keyed_new_iff_none`, `ambiguous_never_chooses` (#241):
+  which run a key names. No open run with the key: a new one; exactly
+  one: it; more than one: ambiguous, never a choice between them.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -78,5 +81,35 @@ theorem unreadable_incomplete (u n : Usize) (h : 0 < u.val) :
   apply WP.spec_mono (complete_spec u n)
   intro b hb
   cases b <;> simp_all
+
+/-- `keyed`, over the number of open runs that carry the key. -/
+def keyedOf (n : Nat) : runs.Keyed :=
+  if n = 0 then .New else if n = 1 then .Existing else .Ambiguous
+
+theorem keyed_spec (n : Usize) : runs.keyed n ⦃ k => k = keyedOf n.val ⦄ := by
+  unfold runs.keyed
+  split
+  · rename_i h0; simp [keyedOf, UScalar.val_eq_of_eq h0]
+  · rename_i h0
+    have h0' : n.val ≠ 0 := fun e => h0 (UScalar.eq_of_val_eq (by simpa using e))
+    split
+    · rename_i h1; simp [keyedOf, UScalar.val_eq_of_eq h1]
+    · rename_i h1
+      have h1' : n.val ≠ 1 := fun e => h1 (UScalar.eq_of_val_eq (by simpa using e))
+      simp [keyedOf, h0', h1']
+
+/-- A new run is opened exactly when no open run carries the key. -/
+theorem keyed_new_iff_none (n : Nat) : keyedOf n = .New ↔ n = 0 := by
+  unfold keyedOf; split <;> (try split) <;> simp_all
+
+/-- Two or more open runs with one key are never chosen between. -/
+theorem ambiguous_never_chooses (n : Usize) (h : 2 ≤ n.val) :
+    runs.keyed n ⦃ k => k = .Ambiguous ⦄ := by
+  apply WP.spec_mono (keyed_spec n)
+  intro k hk; subst hk
+  unfold keyedOf
+  have : n.val ≠ 0 := by omega
+  have : n.val ≠ 1 := by omega
+  simp_all
 
 end Writfold.Core.Runs

@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=126 declared_out=162 remainder=0 of 288`
+`LAW_COVERAGE judged=128 declared_out=162 remainder=0 of 290`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -312,6 +312,72 @@ no_never_passes (a : Action) {reqs : List Tri} (h : .no ∈ reqs) : admit a reqs
 
 - Implemented by: `guard.decide`
 - Derived: admit_pass_iff
+
+### `Calculus.pass_clean_iff`
+
+A change is clean exactly when no way past was asked for and every requirement of the policy holds, or there is no policy.
+
+```lean
+pass_clean_iff (policy : Option (List Tri)) (past reasoned : Bool) : pass policy past reasoned = .clean ↔ past = false ∧ ∀ reqs, policy = some reqs → ∀ t ∈ reqs, t = .yes
+```
+
+- Implemented by: `passage.pass`
+- Caught by: `pass-past-clean`, `pass-ignores-reqs`
+
+### `Calculus.unknown_never_clean`
+
+A requirement that could not be told never gives a clean passage.
+
+```lean
+unknown_never_clean {reqs : List Tri} (h : .unknown ∈ reqs) (past reasoned : Bool) : pass (some reqs) past reasoned ≠ .clean
+```
+
+- Implemented by: `passage.pass`
+- Derived: pass_clean_iff at a policy holding unknown
+
+### `Calculus.past_never_clean`
+
+The way past never reads as the clean passage.
+
+```lean
+past_never_clean (policy : Option (List Tri)) (reasoned : Bool) : pass policy true reasoned ≠ .clean
+```
+
+- Implemented by: `passage.pass`
+- Caught by: `pass-past-clean`
+
+### `Calculus.past_needs_reason`
+
+The way past is on the record only with a reason.
+
+```lean
+past_needs_reason (policy : Option (List Tri)) (past reasoned : Bool) : pass policy past reasoned = .onRecord → past = true ∧ reasoned = true
+```
+
+- Implemented by: `passage.pass`
+- Caught by: `pass-past-unreasoned`
+
+### `Calculus.no_policy_is_declared`
+
+The only clean passage over an unmet requirement is under no policy: the exemption is declared, never implied.
+
+```lean
+no_policy_is_declared {reqs : List Tri} (h : ∃ t ∈ reqs, t ≠ .yes) (past reasoned : Bool) {policy : Option (List Tri)} (hc : pass policy past reasoned = .clean) : policy ≠ some reqs
+```
+
+- Implemented by: `passage.pass`
+- Derived: pass_clean_iff at a policy with an unmet requirement
+
+### `Calculus.pass_refines_admit`
+
+Under a policy and with no way past, a change is clean exactly when `admit` passes.
+
+```lean
+pass_refines_admit (a : Action) (reqs : List Tri) (reasoned : Bool) : pass (some reqs) false reasoned = .clean ↔ admit a reqs = .pass
+```
+
+- Implemented by: `passage.pass`
+- Derived: pass_clean_iff with admit_pass_iff
 
 ## The accounted universe (law U)
 
@@ -1017,7 +1083,7 @@ Law R: with no candidate there is no referent.
 resolve_nil : resolve ([] : List (Candidate ρ)) = .none
 ```
 
-- Implemented by: `store.claim`, `store.resolve`
+- Implemented by: `runs.keyed`, `store.claim`, `store.resolve`
 - Derived: the definition of resolve
 
 ### `Calculus.resolve_one_mem`
@@ -1028,7 +1094,7 @@ What `resolve` chose was offered, at the deciding level.
 resolve_one_mem {cs : List (Candidate ρ)} {r : ρ} (h : resolve cs = .one r) : ∃ c ∈ cs, Candidate.top cs c = true ∧ c.referent = some r
 ```
 
-- Implemented by: `pointer.level`, `pointer.open`, `store.resolve`, `subject.pick`, `target.choose_in`, `target.choose`
+- Implemented by: `pointer.level`, `pointer.open`, `runs.keyed`, `store.resolve`, `subject.pick`, `target.choose_in`, `target.choose`
 - Caught by: `resolve-first-wins`, `resolve-falls-back`
 
 ### `Calculus.resolve_one_agree`
@@ -1039,7 +1105,7 @@ Every candidate at the deciding level agreed: two that disagree, or one that off
 resolve_one_agree {cs : List (Candidate ρ)} {r : ρ} (h : resolve cs = .one r) {c : Candidate ρ} (hc : c ∈ cs) (ht : Candidate.top cs c = true) : c.referent = some r
 ```
 
-- Implemented by: `pointer.level`, `pointer.open`, `store.claim`, `store.resolve`, `subject.pick`, `target.choose_in`, `target.choose`
+- Implemented by: `pointer.level`, `pointer.open`, `runs.keyed`, `store.claim`, `store.resolve`, `subject.pick`, `target.choose_in`, `target.choose`
 - Caught by: `resolve-first-wins`, `resolve-falls-back`, `resolve-ignores-missing-offer`
 
 ### `Calculus.resolve_order_free`
@@ -1050,7 +1116,7 @@ The choice does not depend on the order the candidates were found in: two listin
 resolve_order_free {cs ds : List (Candidate ρ)} {r s : ρ} (hmem : ∀ c, c ∈ cs ↔ c ∈ ds) (hc : resolve cs = .one r) (hd : resolve ds = .one s) : r = s
 ```
 
-- Implemented by: `pointer.level`, `store.resolve`, `subject.pick`, `target.choose_in`, `target.choose`
+- Implemented by: `pointer.level`, `runs.keyed`, `store.resolve`, `subject.pick`, `target.choose_in`, `target.choose`
 - Derived: resolve_one_mem, resolve_one_agree
 
 ### `Calculus.settle_only_withholds`
@@ -1361,6 +1427,7 @@ settle_below (r f : Bool) (w : W) : ws.refines (settle ws r f w) w
 | `invoke.prepare_check` | `Calculus.admit` | `Writfold.Core.Conform.prepare_check_implements` |
 | `packet.complete` | `Calculus.whole` | `Writfold.Core.Conform.packet_complete_implements` |
 | `packet.required_omitted` | `Calculus.remainder` | `Writfold.Core.Conform.required_omitted_implements` |
+| `passage.pass` | `Calculus.pass` | `Writfold.Core.Conform.pass_implements` |
 | `pin.current_under` | `Calculus.Tri.all` | `Writfold.Core.Conform.pin_current_under_implements` |
 | `pin.holds` | `Calculus.Tri.all` | `Writfold.Core.Conform.pin_holds_implements` |
 | `pin.nothing_found` | `Calculus.search` | `Writfold.Core.Conform.pin_nothing_found_implements` |
@@ -1385,6 +1452,7 @@ settle_below (r f : Bool) (w : W) : ws.refines (settle ws r f w) w
 | `referent.judge` | `Calculus.judge` | `Writfold.Core.Conform.judge_implements` |
 | `referent.settle` | `Calculus.settle` | `Writfold.Core.Conform.settle_implements` |
 | `runs.complete` | `Calculus.whole` | `Writfold.Core.Conform.runs_complete_implements` |
+| `runs.keyed` | `Calculus.resolve` | `Writfold.Core.Conform.keyed_implements` |
 | `site.decide` | `Calculus.Site.decide` | `Writfold.Core.Conform.site_decide_implements` |
 | `site.stricter` | `Calculus.Posture.stricter` | `Writfold.Core.Conform.site_stricter_implements` |
 | `store.artifact` | `Calculus.Tri.all` | `Writfold.Core.Conform.store_artifact_implements` |
@@ -1430,6 +1498,7 @@ settle_below (r f : Bool) (w : W) : ws.refines (settle ws r f w) w
 | `guard.Action` | `Calculus.Action` | `actionOf` (onto: `actionOf_onto`) |
 | `guard.Decision` | `Calculus.Decision` | `decisionOf` (onto: `decisionOf_onto`) |
 | `guard.Fact` | `Calculus.Tri` | `factTri` (onto: `factTri_onto`) |
+| `passage.Passage` | `Calculus.Passage` | `passageOf` (onto: `passageOf_onto`) |
 | `policy.How` | `Calculus.Class` | `howClass` (onto: `howClass_onto`) |
 | `site.Basis` | `Calculus.Basis` | `basisOf` (onto: `basisOf_onto`) |
 | `site.Posture` | `Calculus.Posture` | `postureOf` (onto: `postureOf_onto`) |

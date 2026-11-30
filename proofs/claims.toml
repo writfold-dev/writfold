@@ -3228,6 +3228,44 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/runs.rs"
+function = "keyed"
+lean = "writfold_core.runs.keyed"
+theorems = [
+  "Writfold.Core.Runs.keyed_spec",
+  "Writfold.Core.Runs.ambiguous_never_chooses",
+  "Writfold.Core.Conform.keyed_implements",
+]
+total = "Writfold.Core.Runs.keyed_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "keyed-first-wins",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/passage.rs"
+function = "pass"
+lean = "writfold_core.passage.pass"
+theorems = [
+  "Writfold.Core.Passage.pass_spec",
+  "Writfold.Core.Passage.no_policy_unchanged",
+  "Writfold.Core.Passage.clean_needs_met",
+  "Writfold.Core.Passage.unknown_never_clean",
+  "Writfold.Core.Passage.past_needs_reason",
+  "Writfold.Core.Passage.past_never_clean",
+  "Writfold.Core.Conform.pass_implements",
+]
+total = "Writfold.Core.Passage.pass_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "pass-ignores-policy",
+  "past-without-reason",
+  "past-reads-clean",
+]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/vale.rs"
 function = "weigh"
 lean = "writfold_core.vale.weigh"

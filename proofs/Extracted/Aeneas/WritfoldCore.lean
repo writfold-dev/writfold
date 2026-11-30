@@ -5605,6 +5605,36 @@ def packet.complete
        else ok false
   else ok false
 
+/-- [writfold_core::passage::Passage]
+    Source: 'crates/writfold-core/src/passage.rs', lines 13:0-19:1
+    Visibility: public -/
+@[discriminant isize]
+inductive passage.Passage where
+| Clean : passage.Passage
+| OnRecord : passage.Passage
+| Refused : passage.Passage
+
+/-- [writfold_core::passage::pass]:
+    Source: 'crates/writfold-core/src/passage.rs', lines 23:0-35:1
+    Visibility: public -/
+def passage.pass
+  (asked : Bool) (facts : Slice guard.Fact) (past : Bool) (reasoned : Bool) :
+  Result passage.Passage
+  := do
+  if past
+  then
+    if reasoned
+    then ok passage.Passage.OnRecord
+    else ok passage.Passage.Refused
+  else
+    if asked
+    then
+      let b ← guard.all_met facts
+      if b
+      then ok passage.Passage.Clean
+      else ok passage.Passage.Refused
+    else ok passage.Passage.Clean
+
 /-- [writfold_core::pin::Pin]
     Source: 'crates/writfold-core/src/pin.rs', lines 27:0-37:1
     Visibility: public -/
@@ -7471,7 +7501,7 @@ def referent.judge
   referent.settle resolved relation v
 
 /-- [writfold_core::runs::State]
-    Source: 'crates/writfold-core/src/runs.rs', lines 14:0-19:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 15:0-20:1
     Visibility: public -/
 @[discriminant isize]
 inductive runs.State where
@@ -7480,7 +7510,7 @@ inductive runs.State where
 | Other : runs.State
 
 /-- [writfold_core::runs::Shown]
-    Source: 'crates/writfold-core/src/runs.rs', lines 23:0-30:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 24:0-31:1
     Visibility: public -/
 @[discriminant isize]
 inductive runs.Shown where
@@ -7489,7 +7519,7 @@ inductive runs.Shown where
 | Flagged : runs.Shown
 
 /-- [writfold_core::runs::shown]:
-    Source: 'crates/writfold-core/src/runs.rs', lines 33:0-45:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 34:0-46:1
     Visibility: public -/
 def runs.shown
   (state : runs.State) (open_only : Bool) : Result runs.Shown := do
@@ -7502,13 +7532,33 @@ def runs.shown
   | runs.State.Other => ok runs.Shown.Flagged
 
 /-- [writfold_core::runs::complete]:
-    Source: 'crates/writfold-core/src/runs.rs', lines 50:0-52:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 51:0-53:1
     Visibility: public -/
 def runs.complete
   (unreadable : Std.Usize) (no_manifest : Std.Usize) : Result Bool := do
   if unreadable = 0#usize
   then ok (no_manifest = 0#usize)
   else ok false
+
+/-- [writfold_core::runs::Keyed]
+    Source: 'crates/writfold-core/src/runs.rs', lines 59:0-66:1
+    Visibility: public -/
+@[discriminant isize]
+inductive runs.Keyed where
+| New : runs.Keyed
+| Existing : runs.Keyed
+| Ambiguous : runs.Keyed
+
+/-- [writfold_core::runs::keyed]:
+    Source: 'crates/writfold-core/src/runs.rs', lines 69:0-77:1
+    Visibility: public -/
+def runs.keyed (open_with_key : Std.Usize) : Result runs.Keyed := do
+  if open_with_key = 0#usize
+  then ok runs.Keyed.New
+  else
+    if open_with_key = 1#usize
+    then ok runs.Keyed.Existing
+    else ok runs.Keyed.Ambiguous
 
 /-- [writfold_core::scope::STAR]
     Source: 'crates/writfold-core/src/scope.rs', lines 19:0-19:25

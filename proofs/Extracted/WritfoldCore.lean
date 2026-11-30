@@ -29,6 +29,7 @@ public import Extracted.WritfoldCore.Investigation
 public import Extracted.WritfoldCore.Invoke
 public import Extracted.WritfoldCore.Order
 public import Extracted.WritfoldCore.Packet
+public import Extracted.WritfoldCore.Passage
 public import Extracted.WritfoldCore.Pin
 public import Extracted.WritfoldCore.Pointer
 public import Extracted.WritfoldCore.Prose

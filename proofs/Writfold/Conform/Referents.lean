@@ -3,6 +3,7 @@ import Writfold.Policy
 import Writfold.Pointer
 import Writfold.Subject
 import Writfold.Store
+import Writfold.Runs
 import Writfold.Referent
 import Calculus.Evidence
 import Calculus.Referent
@@ -160,6 +161,24 @@ theorem claim_implements (a e : Bool) (n : Usize) :
           have h1' : n.val ≠ 1 := fun e => h1 (UScalar.eq_of_val_eq (by simpa using e))
           simp [h0', h1', claimOf]
     · simp [named, Calculus.resolve, Calculus.Candidate.top, claimOf]
+
+/-! ## Law R: which run a key names (#241) -/
+
+/-- The kernel's answer, from the calculus's: a new run, the one run, or
+ambiguous. -/
+def keyedRes : Calculus.Resolution Nat → runs.Keyed
+  | .one _ => .Existing
+  | .ambiguous => .Ambiguous
+  | .none => .New
+
+/-- `runs::keyed` is `Calculus.resolve` over the open runs that carry the
+key, all at one level, each offering itself. -/
+theorem keyed_implements (n : Usize) :
+    runs.keyed n ⦃ k => k = keyedRes (Calculus.resolve (named false n.val)) ⦄ := by
+  apply WP.spec_mono (Core.Runs.keyed_spec n)
+  intro k hk; subst hk
+  simp only [named, Bool.false_eq_true, ite_false, resolve_aliases, Core.Runs.keyedOf]
+  split <;> (try split) <;> simp [keyedRes]
 
 /-! ## Law A: the asset boundary -/
 

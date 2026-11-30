@@ -1,5 +1,6 @@
 import Writfold.Conform.Words
 import Writfold.Guard
+import Writfold.Passage
 import Writfold.Walk
 import Writfold.Packet
 import Writfold.Runs
@@ -276,5 +277,44 @@ theorem bind_other_never_answers (need : bind.Need) (a : bind.Takes) (r : bind.R
   apply Calculus.other_never_answers_bound
   · cases need <;> simp_all [needBinding]
   · simp [citedOf, hr, boundTie, tieCited]
+
+/-! ## Law L: `passage::pass` is `Calculus.pass` (#241) -/
+
+/-- The kernel's passage, as the calculus's. -/
+def passageOf : passage.Passage → Calculus.Passage
+  | .Clean => .clean
+  | .OnRecord => .onRecord
+  | .Refused => .refused
+
+theorem passageOf_onto (p : Calculus.Passage) : ∃ x, passageOf x = p := by
+  cases p
+  · exact ⟨.Clean, rfl⟩
+  · exact ⟨.OnRecord, rfl⟩
+  · exact ⟨.Refused, rfl⟩
+
+/-- Every fact met, said of the facts or of their words. -/
+theorem all_metF_admits (fs : List guard.Fact) :
+    (Calculus.Tri.all (fs.map factTri)).admits = fs.all Core.Guard.metF := by
+  rw [Bool.eq_iff_iff, Calculus.Tri.admits_iff, Calculus.Tri.all_eq_yes, List.all_eq_true]
+  simp only [List.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+  constructor
+  · intro h f hf; have := h f hf; cases f <;> simp_all [factTri, Core.Guard.metF]
+  · intro h f hf; have := h f hf; cases f <;> simp_all [factTri, Core.Guard.metF]
+
+/-- Born linked: `passage::pass` is `Calculus.pass`, the policy's
+requirements being the facts' words when one is asked. -/
+theorem pass_implements (a : Bool) (fs : Slice guard.Fact) (p r : Bool) :
+    passage.pass a fs p r ⦃ x =>
+      passageOf x = Calculus.pass (if a then some (fs.val.map factTri) else none) p r ⦄ := by
+  apply WP.spec_mono (Core.Passage.pass_spec a fs p r)
+  intro x hx; subst hx
+  cases p
+  · cases a
+    · simp [Core.Passage.passOf, Calculus.pass, passageOf]
+    · have h := all_metF_admits fs.val
+      simp only [Core.Passage.passOf, Calculus.pass, Bool.false_eq_true, ↓reduceIte,
+        Bool.not_true, Bool.false_or, h]
+      cases fs.val.all Core.Guard.metF <;> rfl
+  · cases r <;> simp [Core.Passage.passOf, Calculus.pass, passageOf]
 
 end Writfold.Core.Conform

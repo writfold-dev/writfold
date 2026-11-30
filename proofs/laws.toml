@@ -62,6 +62,24 @@ theorem = "Writfold.Core.Conform.runs_complete_implements"
 laws = ["Calculus.whole_counts"]
 
 [[link]]
+function = "runs.keyed"
+implements = "Calculus.resolve"
+theorem = "Writfold.Core.Conform.keyed_implements"
+laws = ["Calculus.resolve_nil", "Calculus.resolve_one_mem", "Calculus.resolve_one_agree", "Calculus.resolve_order_free"]
+
+[[link]]
+function = "passage.pass"
+implements = "Calculus.pass"
+theorem = "Writfold.Core.Conform.pass_implements"
+laws = ["Calculus.pass_clean_iff", "Calculus.unknown_never_clean", "Calculus.past_never_clean", "Calculus.past_needs_reason", "Calculus.no_policy_is_declared", "Calculus.pass_refines_admit"]
+
+[[word]]
+type = "passage.Passage"
+core = "Calculus.Passage"
+abstraction = "passageOf"
+onto = "passageOf_onto"
+
+[[link]]
 function = "inventory.complete"
 implements = "Calculus.whole"
 theorem = "Writfold.Core.Conform.inventory_complete_implements"
@@ -1514,6 +1532,10 @@ why = "Git's ancestry relation of two commits: a fact handed to Calculus.settle,
 [[local]]
 type = "runs.Shown"
 why = "how a listing shows a run: presentation, not a word"
+
+[[local]]
+type = "runs.Keyed"
+why = "which run a key names: a referent of Calculus.resolve (runs::keyed is linked), not a word"
 
 [[local]]
 type = "runs.State"

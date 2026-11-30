@@ -7,7 +7,8 @@
 //! readable, unique `manifest.json`: a directory under `runs/` without one
 //! is a run the list cannot show. Translated and proved
 //! (`proofs/Writfold/Runs.lean`); reading the state word, the sidecar and
-//! the index is tested IO in `writfold-kb`.
+//! the index is tested IO in `writfold-kb`. `keyed` (#241) says which run
+//! a key names.
 
 /// A run's effective state, classified.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -51,9 +52,41 @@ pub fn complete(unreadable: usize, no_manifest: usize) -> bool {
     unreadable == 0 && no_manifest == 0
 }
 
+/// Which run a key names (law R, `Calculus.resolve`, #241): the open runs
+/// that carry the key are the candidates, all at one level, each offering
+/// itself.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Keyed {
+    /// No open run carries the key: create one.
+    New,
+    /// Exactly one does: continue it.
+    Existing,
+    /// More than one does: refuse and name them, never choose.
+    Ambiguous,
+}
+
+/// The run `open_with_key` open runs carrying one key name.
+pub fn keyed(open_with_key: usize) -> Keyed {
+    if open_with_key == 0 {
+        Keyed::New
+    } else if open_with_key == 1 {
+        Keyed::Existing
+    } else {
+        Keyed::Ambiguous
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{Shown, State, complete, shown};
+    use super::{Keyed, Shown, State, complete, keyed, shown};
+
+    #[test]
+    fn two_open_runs_with_one_key_are_never_chosen_between() {
+        assert_eq!(keyed(0), Keyed::New);
+        assert_eq!(keyed(1), Keyed::Existing);
+        assert_eq!(keyed(2), Keyed::Ambiguous);
+        assert_eq!(keyed(usize::MAX), Keyed::Ambiguous);
+    }
 
     #[test]
     fn open_hides_only_a_closed_run() {

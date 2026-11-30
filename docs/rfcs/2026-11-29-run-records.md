@@ -2,7 +2,7 @@
 rfc: "2026-11-29-run-records"
 title: "Law L, passage, and two instances of laws R and U: a run opened once per key, closed on the record, and published"
 status: accepted
-implementation: not-started
+implementation: partial
 authors:
   - tknawara
 created: 2026-11-29

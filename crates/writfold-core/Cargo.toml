@@ -153,6 +153,8 @@ start_from = [
     "writfold_core::idle::idle",
     "writfold_core::runs::shown",
     "writfold_core::runs::complete",
+    "writfold_core::runs::keyed",
+    "writfold_core::passage::pass",
     "writfold_core::packet::cut",
     "writfold_core::packet::required_omitted",
     "writfold_core::packet::complete",

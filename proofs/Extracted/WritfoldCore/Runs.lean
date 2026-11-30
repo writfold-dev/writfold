@@ -22,7 +22,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::runs::shown]:
-    Source: 'crates/writfold-core/src/runs.rs', lines 33:0-45:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 34:0-46:1
     Visibility: public -/
 def runs.shown
   (state : runs.State) (open_only : Bool) : Result runs.Shown := do
@@ -35,12 +35,23 @@ def runs.shown
   | runs.State.Other => ok runs.Shown.Flagged
 
 /-- [writfold_core::runs::complete]:
-    Source: 'crates/writfold-core/src/runs.rs', lines 50:0-52:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 51:0-53:1
     Visibility: public -/
 def runs.complete
   (unreadable : Std.Usize) (no_manifest : Std.Usize) : Result Bool := do
   if unreadable = 0#usize
   then ok (no_manifest = 0#usize)
   else ok false
+
+/-- [writfold_core::runs::keyed]:
+    Source: 'crates/writfold-core/src/runs.rs', lines 69:0-77:1
+    Visibility: public -/
+def runs.keyed (open_with_key : Std.Usize) : Result runs.Keyed := do
+  if open_with_key = 0#usize
+  then ok runs.Keyed.New
+  else
+    if open_with_key = 1#usize
+    then ok runs.Keyed.Existing
+    else ok runs.Keyed.Ambiguous
 
 end writfold_core

@@ -199,4 +199,75 @@ theorem no_never_passes (a : Action) {reqs : List Tri} (h : .no ∈ reqs) :
   have := (admit_pass_iff a reqs).mp hp _ h
   cases this
 
+/-- How a change to a record's state is answered. -/
+inductive Passage where
+  /-- Every requirement held, or none was asked. -/
+  | clean
+  /-- The declared way past, taken by name, with its reason. -/
+  | onRecord
+  | refused
+  deriving DecidableEq, Repr
+
+/-- Law L: a record changes state cleanly only when every requirement its
+policy names holds. The way past is asked for by name, needs a reason and
+is never the clean passage. With no policy the change is clean: a declared
+exemption, as `open` is for a site. -/
+def pass (policy : Option (List Tri)) (past reasoned : Bool) : Passage :=
+  if past then (if reasoned then .onRecord else .refused)
+  else match policy with
+    | none => .clean
+    | some reqs => if (Tri.all reqs).admits then .clean else .refused
+
+/-- A change is clean exactly when no way past was asked for and every
+requirement of the policy holds, or there is no policy. -/
+theorem pass_clean_iff (policy : Option (List Tri)) (past reasoned : Bool) :
+    pass policy past reasoned = .clean ↔
+      past = false ∧ ∀ reqs, policy = some reqs → ∀ t ∈ reqs, t = .yes := by
+  cases past
+  · cases policy with
+    | none => simp [pass]
+    | some reqs =>
+      simp only [pass, Bool.false_eq_true, ite_false, true_and, Option.some.injEq, forall_eq']
+      rw [← Tri.all_eq_yes, ← Tri.admits_iff]
+      split <;> simp_all
+  · cases reasoned <;> simp [pass]
+
+/-- A requirement that could not be told never gives a clean passage. -/
+theorem unknown_never_clean {reqs : List Tri} (h : .unknown ∈ reqs) (past reasoned : Bool) :
+    pass (some reqs) past reasoned ≠ .clean := by
+  intro hp
+  have := ((pass_clean_iff _ _ _).mp hp).2 reqs rfl _ h
+  cases this
+
+/-- The way past never reads as the clean passage. -/
+theorem past_never_clean (policy : Option (List Tri)) (reasoned : Bool) :
+    pass policy true reasoned ≠ .clean := by
+  cases reasoned <;> simp [pass]
+
+/-- The way past is on the record only with a reason. -/
+theorem past_needs_reason (policy : Option (List Tri)) (past reasoned : Bool) :
+    pass policy past reasoned = .onRecord → past = true ∧ reasoned = true := by
+  intro h
+  cases past
+  · exfalso
+    cases policy <;> simp only [pass, Bool.false_eq_true, ite_false] at h
+    all_goals (try split at h) <;> cases h
+  · cases reasoned <;> simp_all [pass]
+
+/-- The only clean passage over an unmet requirement is under no policy:
+the exemption is declared, never implied. -/
+theorem no_policy_is_declared {reqs : List Tri} (h : ∃ t ∈ reqs, t ≠ .yes)
+    (past reasoned : Bool) {policy : Option (List Tri)}
+    (hc : pass policy past reasoned = .clean) : policy ≠ some reqs := by
+  intro he
+  obtain ⟨t, ht, hne⟩ := h
+  exact hne (((pass_clean_iff _ _ _).mp hc).2 reqs he t ht)
+
+/-- Under a policy and with no way past, a change is clean exactly when
+`admit` passes. -/
+theorem pass_refines_admit (a : Action) (reqs : List Tri) (reasoned : Bool) :
+    pass (some reqs) false reasoned = .clean ↔ admit a reqs = .pass := by
+  rw [admit_pass_iff, pass_clean_iff]
+  simp
+
 end Calculus

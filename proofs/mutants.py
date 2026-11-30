@@ -552,6 +552,26 @@ MUTANTS = (
            "    unreadable == 0 && no_manifest == 0",
            "    unreadable == 0",
            ("Writfold.Core.Runs.complete_spec",)),
+    # passage (#241): an unmet requirement never passes cleanly
+    Mutant("pass-ignores-policy", "passage.rs",
+           "    } else if !asked || all_met(facts) {",
+           "    } else if !asked || all_met(facts) || asked {",
+           ("Writfold.Core.Passage.pass_spec",)),
+    # passage: the way past needs a reason
+    Mutant("past-without-reason", "passage.rs",
+           "        if reasoned {",
+           "        if reasoned || !reasoned {",
+           ("Writfold.Core.Passage.pass_spec",)),
+    # passage: the way past never reads as clean
+    Mutant("past-reads-clean", "passage.rs",
+           "            Passage::OnRecord\n",
+           "            Passage::Clean\n",
+           ("Writfold.Core.Passage.pass_spec",)),
+    # runs (#241): two open runs with one key are never chosen between
+    Mutant("keyed-first-wins", "runs.rs",
+           "    } else if open_with_key == 1 {",
+           "    } else if open_with_key >= 1 {",
+           ("Writfold.Core.Runs.keyed_spec",)),
     # inventory (#56): an unreadable root is never readable
     Mutant("readable-all", "inventory.rs",
            "    !matches!(root, Root::Unreadable)",
@@ -2160,6 +2180,21 @@ CORE_MUTANTS = (
                "def admits : Tri → Bool\n  | yes => true\n  | _ => false",
                "def admits : Tri → Bool\n  | yes => true\n  | unknown => true\n  | _ => false",
                ("Calculus.Tri.admits_iff", "Calculus.Tri.unknown_mem_never_admits", "Calculus.Tri.unknown_never_admits")),
+    # law L (#241): the way past is never clean
+    CoreMutant("pass-past-clean", "Word.lean",
+               "  if past then (if reasoned then .onRecord else .refused)",
+               "  if past then (if reasoned then .clean else .refused)",
+               ("Calculus.pass_clean_iff", "Calculus.past_never_clean")),
+    # law L: the way past needs a reason
+    CoreMutant("pass-past-unreasoned", "Word.lean",
+               "  if past then (if reasoned then .onRecord else .refused)",
+               "  if past then (if reasoned then .onRecord else .onRecord)",
+               ("Calculus.past_needs_reason",)),
+    # law L: a policy's requirements are read
+    CoreMutant("pass-ignores-reqs", "Word.lean",
+               "    | some reqs => if (Tri.all reqs).admits then .clean else .refused",
+               "    | some reqs => .clean",
+               ("Calculus.pass_clean_iff",)),
     CoreMutant("and-unknown-beats-no", "Word.lean",
                "  | no, _ => no\n  | _, no => no\n  | unknown, _ => unknown\n",
                "  | unknown, _ => unknown\n  | no, _ => no\n  | _, no => no\n",
@@ -2475,6 +2510,9 @@ def calibrate_core(mutant: CoreMutant, scratch: Path) -> None:
 # a mutated definition breaks the claims they follow from, and these still
 # build. Each names what it follows from, so the list is reviewed with it.
 DERIVED = {
+    "Calculus.unknown_never_clean": "pass_clean_iff at a policy holding unknown",
+    "Calculus.no_policy_is_declared": "pass_clean_iff at a policy with an unmet requirement",
+    "Calculus.pass_refines_admit": "pass_clean_iff with admit_pass_iff",
     "Calculus.settle_and": "settle withholds on a guard of resolved and passes w otherwise; no definition of settle that only withholds breaks it",
     "Calculus.settle_idem": "settle_only_withholds with settle_unknown: settling a word settle gave changes nothing",
     "Calculus.answered_iff_witness": "List.any over answers: a witness search for every definition of answers",
