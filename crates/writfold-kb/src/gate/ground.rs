@@ -113,6 +113,14 @@ pub fn resolve(cx: &Context<'_, '_>, reference: &str) -> Result<Resolved> {
             _ => Ok(ungrounded(reference, "unresolved", Some(&path))),
         };
     }
+    // A file of the run named by path that is not in this clone (#239).
+    if r.starts_with("runs/")
+        && r.split('/').count() >= 4
+        && crate::gate::places::contained(r)
+        && !cx.session.ws.root.join(r).exists()
+    {
+        return Ok(ungrounded(reference, "not-here", Some(r)));
+    }
     if locator(r, 1).is_some() {
         return token(cx, reference, None);
     }

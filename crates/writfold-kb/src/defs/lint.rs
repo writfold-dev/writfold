@@ -268,6 +268,7 @@ pub fn execute(
     report.sort();
     if !records && paths.is_empty() {
         report.extend(super::lint_looks::check(kb));
+        report.extend(super::lint_covers::check(kb));
     }
     let label = if records { "record" } else { "definition" };
     Ok(super::lint_out::output(

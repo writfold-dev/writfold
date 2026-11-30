@@ -15,6 +15,8 @@ use writfold_core::observe::Status;
 /// Every negative look of an undeclared kind, as one warning per kind.
 pub fn check(kb: &Path) -> Report {
     let mut by_kind: BTreeMap<String, (usize, String)> = BTreeMap::new();
+    // An absent runs/ has no looks; one that cannot be listed is named by
+    // `lint_covers` (`file.unlisted`), never read as empty (#239).
     let Ok(runs) = std::fs::read_dir(kb.join("runs")) else {
         return Report::default();
     };

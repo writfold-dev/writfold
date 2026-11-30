@@ -370,7 +370,7 @@ A row whose outcome the policy does not take (hand-written, or merged) keeps its
 
 **A whole-gate waiver.** `gate waive` still sets a checklist aside unless the definition says `accept = ["attested"]`. `kb lint` warns (`policy.waivable`, a warning: exit unchanged without `--deny-warnings`) when a checklist restricts `not_applicable` and still accepts a waiver, because the restriction is then one command from being moot.
 
-Each `REF` is one argument: a citation token, a locator, `gate:<id>`, or a gate receipt, attestation or observation of this run. Anything else, including receipts of tools removed in November 2026, is `unresolved`.
+Each `REF` is one argument: a citation token, a locator, `gate:<id>`, or a gate receipt, attestation or observation of this run. Anything else, including receipts of tools removed in November 2026, is `unresolved`; a path under `runs/` that is not in this clone is `not-here`. A row whose cited file is later absent (a clone that did not get it) keeps its item `stale` with `why: cited file is not here: <path> (recorded <word>)`, flagged `!dangling`, never `moved`: there is nothing to compare (the proved `ground::cited`, `absent_never_moved`, [#239](https://github.com/writfold-dev/writfold/issues/239)). `gate status` counts such items as `dangling=N`, and `kb lint` names every such row in the KB (`error[ref.absent]`), so `kb check`'s definitions row is not clean meanwhile. Commit the file where the row was written, or cover the item again.
 
 | Reference | Grounded when |
 |---|---|
@@ -403,7 +403,7 @@ Each item stands on its newest row by `seq` (file name on ties; never the clock)
 | `not-applicable` | the row is current and says so, with a reason |
 | `none-found` | the row is current, says so, and cites at least one look of this run that still reads as `no-data` or `not-found` |
 | `unsupported` | the row is current and says so, with a reason |
-| `stale` | the row is about another definition or other content, or a reference it cites moved |
+| `stale` | the row is about another definition or other content, a reference it cites moved, or a file it cites is not in this clone (`!dangling`, from v0.6.0-dev.37) |
 
 A checklist with every required item covered (`supported`; `not-applicable` where its policy takes it; `none-found` where its policy takes it) stands as **`attested`**: a cover row is someone's judgement with checked evidence, never a passing check, so a checklist is never `satisfied`. A required item that is `stale` makes the gate `stale`; otherwise an uncovered one keeps it `open`. `gate waive` sets the whole gate aside as for any gate; `gate attest` and `gate run` are refused and name `gate cover`, and `gate verify` answers `unverifiable` for a row.
 

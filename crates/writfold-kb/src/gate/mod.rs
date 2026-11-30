@@ -314,5 +314,13 @@ fn counts(report: &status::Report<'_>, filings: &Filings) -> Vec<(&'static str, 
     if !shared.is_empty() {
         out.push(("shared", shared.len()));
     }
+    // Items whose row cites a file that is not here (#239); only when any.
+    let dangling = (report.gates.iter().filter_map(|j| j.checklist.as_ref()))
+        .flat_map(|v| &v.entries)
+        .filter(|e| e.dangling())
+        .count();
+    if dangling > 0 {
+        out.push(("dangling", dangling));
+    }
     out
 }

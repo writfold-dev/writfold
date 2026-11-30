@@ -5,10 +5,11 @@
 //! ([`crate::gate::ground`]); then the kernel's [`item`] and [`rollup`].
 use super::cover::Cover;
 use super::generated::Universe;
+use super::present::Present;
 use super::{Filed, rows_of};
 use crate::error::Result;
 use crate::gate::def::Definition;
-use crate::gate::ground::{self, Context};
+use crate::gate::ground::Context;
 use crate::gate::statement;
 use crate::gate::status::{Filings, Judged, Report};
 use crate::gate::subject::Subject;
@@ -16,7 +17,6 @@ use crate::session::Session;
 use std::collections::BTreeMap;
 use writfold_core::checklist::{self, Item, Outcome, Rollup, item, rollup_under};
 use writfold_core::gate::about;
-use writfold_core::grounding::Grounding;
 
 /// One declared item, as it stands now.
 pub struct Entry<'a> {
@@ -43,6 +43,13 @@ impl Entry<'_> {
     /// Covered under the checklist's policy ([`checklist::covered_under`]).
     pub fn covers(&self) -> bool {
         checklist::covered_under(self.item, self.spec.na, self.spec.none, self.unsnapped)
+    }
+
+    /// Its row cites a file of the run that is not in this clone (#239).
+    pub fn dangling(&self) -> bool {
+        self.why
+            .as_deref()
+            .is_some_and(|w| w.starts_with("cited file is not here"))
     }
 
     /// A current row whose outcome the policy does not take for this item.
@@ -86,94 +93,6 @@ impl View<'_> {
             .filter_map(|e| e.row)
             .max_by(|a, b| (&a.1.recorded, &a.0.name).cmp(&(&b.1.recorded, &b.0.name)))
             .map(|(f, _)| f)
-    }
-}
-
-/// The present standing of each reference, read once per reference.
-struct Present<'c, 's, 'r> {
-    cx: &'c Context<'s, 'r>,
-    /// The run's observations, for what a look was recorded for.
-    observed: Vec<crate::observe::Filed>,
-    seen: BTreeMap<String, (Grounding, String)>,
-    /// References grounded by a verdict read from a check receipt.
-    recorded: std::collections::BTreeSet<String>,
-}
-
-impl Present<'_, '_, '_> {
-    fn looks(&self) -> super::bound::Looks<'_> {
-        super::bound::Looks {
-            observed: &self.observed,
-            root: &self.cx.session.ws.root,
-        }
-    }
-
-    /// The `looked:` line for `gate`.`item`; when the newest look kept a
-    /// snapshot, JSON also carries what that snapshot reads now.
-    fn looked(&self, gate: &str, item: &str) -> Result<Option<crate::emit::More>> {
-        let Some(mut more) = crate::observe::looked(&self.observed, gate, item) else {
-            return Ok(None);
-        };
-        let newest = more.path.clone().unwrap_or_default();
-        let token = (self.observed.iter())
-            .find(|f| f.path == newest)
-            .and_then(|f| f.parsed.as_ref().ok()?.snapshot.clone());
-        if let Some(token) = token {
-            let found = crate::parse::cite::tokens(&token);
-            let (repo, rev, path) = match found.first() {
-                Some(c) => (c.repo.clone(), c.rev.clone(), c.path.clone()),
-                None => (None, None, None),
-            };
-            let checked = ground::verdicts(self.cx, found, &newest)?;
-            let verdict = checked.first().map(|c| c.verdict.name());
-            let value = serde_json::json!({
-                "store": repo, "rev": rev, "path": path,
-                "verdict": verdict, "basis": "pin",
-            });
-            more.extra.push(("snapshot", value));
-        }
-        Ok(Some(more))
-    }
-
-    /// The first cited reference that is not grounded as recorded:
-    /// `(reference, then, now)`.
-    fn moved(&mut self, c: &Cover) -> Result<Option<(String, String, String)>> {
-        for e in &c.evidence {
-            let now = match self.seen.get(&e.reference) {
-                Some(now) => now.clone(),
-                None => {
-                    let r = ground::resolve(self.cx, &e.reference)?;
-                    if r.recorded {
-                        self.recorded.insert(e.reference.clone());
-                    }
-                    let now = (r.grounding, r.standing);
-                    self.seen.insert(e.reference.clone(), now.clone());
-                    now
-                }
-            };
-            // `present`: whether the cited file is here is wired in #239.
-            let compared = writfold_core::ground::cited(true, now.0, now.1 == e.standing);
-            if compared == writfold_core::ground::Cited::Moved {
-                return Ok(Some((e.reference.clone(), e.standing.clone(), now.1)));
-            }
-        }
-        Ok(None)
-    }
-
-    /// How many of the row's references were grounded by a receipt.
-    /// Whether the row cites a look of this run that kept a snapshot (its
-    /// grounding already requires the snapshot to read fresh).
-    fn snapshotted(&self, c: &Cover) -> bool {
-        (c.evidence.iter())
-            .filter_map(|e| e.path.as_deref())
-            .filter_map(|p| self.observed.iter().find(|f| f.path == p))
-            .any(|f| f.parsed.as_ref().is_ok_and(|o| o.snapshot.is_some()))
-    }
-
-    fn recorded(&self, c: &Cover) -> usize {
-        let cited = c.evidence.iter();
-        cited
-            .filter(|e| self.recorded.contains(&e.reference))
-            .count()
     }
 }
 
@@ -252,6 +171,9 @@ fn entry<'a>(
     let got = writfold_core::bind::item_under(Some(row), answered);
     let why = match (got, moved) {
         (Item::Stale, _) if !current => unwhy,
+        (Item::Stale, Some((path, then, now))) if now == super::present::NOT_HERE => Some(format!(
+            "cited file is not here: {path} (recorded {then}); next: commit {path} where the row was written"
+        )),
         (Item::Stale, Some((reference, then, now))) => Some(format!(
             "cited evidence moved: {} was {then}, now {now}",
             short(&reference)

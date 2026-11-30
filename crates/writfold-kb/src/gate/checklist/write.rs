@@ -106,7 +106,7 @@ fn observations(cx: &Context<'_, '_>, c: &Cover) -> Result<Vec<Cited>> {
             p.strip_prefix(&format!("{}/observed/", cx.run_dir))
                 .is_some_and(|name| !name.contains('/'))
         });
-        if !observed || r.standing == "not-a-valid-observation" {
+        if !observed || matches!(r.standing.as_str(), "not-a-valid-observation" | "not-here") {
             return Err(KbError::Refused(format!(
                 "gate cover … {} takes a reason, not references other than observations of this run: {reference:?} is not one (runs/<run>/observed/…)",
                 c.outcome.name()

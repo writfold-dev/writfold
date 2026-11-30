@@ -83,6 +83,9 @@ pub(crate) fn item_line(e: &Entry<'_>) -> More {
     if e.recorded > 0 {
         flags.push("recorded".to_owned());
     }
+    if e.dangling() {
+        flags.push("dangling".to_owned());
+    }
     for flag in e.bound.iter().flat_map(|n| &n.flags) {
         if !flags.contains(flag) {
             flags.push(flag.clone());
