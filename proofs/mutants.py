@@ -674,9 +674,39 @@ MUTANTS = (
            ("Writfold.Core.Plan.splice_check_spec",)),
     # gate: a subject that moved while the command ran is never a pass
     Mutant("outcome-ignores-moved", "gate.rs",
-           "    if subject_moved {\n        return Outcome::Unknown;",
-           "    if false {\n        return Outcome::Unknown;",
+           "    if subject_moved || !answered {\n        return Outcome::Unknown;",
+           "    if !answered {\n        return Outcome::Unknown;",
            ("Writfold.Core.Gate.outcome_spec",)),
+    # gate (#236): a listed exit status is not the check's answer
+    Mutant("answered-ignores-list", "gate.rs",
+           "        if unknown_exit[at] == code {\n            return false;",
+           "        if unknown_exit[at] == code && false {\n            return false;",
+           ("Writfold.Core.Gate.answered_loop_spec", "Writfold.Core.Gate.answered_spec")),
+    # gate (#236): only the listed statuses withhold
+    Mutant("answered-any-listed", "gate.rs",
+           "        if unknown_exit[at] == code {\n            return false;",
+           "        if unknown_exit[at] == code || true {\n            return false;",
+           ("Writfold.Core.Gate.answered_loop_spec", "Writfold.Core.Gate.answered_spec")),
+    # gate (#236): an ending that is not the check's answer is unknown
+    Mutant("outcome-ignores-answered", "gate.rs",
+           "    if subject_moved || !answered {\n        return Outcome::Unknown;",
+           "    if subject_moved {\n        return Outcome::Unknown;",
+           ("Writfold.Core.Gate.outcome_spec",)),
+    # gate (#236): outcome_kept passes answered on
+    Mutant("kept-ignores-answered", "gate.rs",
+           "    let o = outcome(ending, subject_moved, answered);",
+           "    let o = outcome(ending, subject_moved, true);",
+           ("Writfold.Core.Gate.outcome_kept_spec",)),
+    # ground (#236): a file that is not here is never moved
+    Mutant("absent-reads-moved", "ground.rs",
+           "    if !present {\n        Cited::NotHere",
+           "    if !present {\n        Cited::Moved",
+           ("Writfold.Core.Ground.cited_spec",)),
+    # ground (#236): a file that is not here never stands
+    Mutant("absent-stands", "ground.rs",
+           "    if !present {\n        Cited::NotHere",
+           "    if !present {\n        Cited::Stands",
+           ("Writfold.Core.Ground.cited_spec",)),
     # gate: only exit status 0 passes
     Mutant("outcome-any-exit-passes", "gate.rs",
            "        Ending::Exited(0) => Outcome::Pass,",
@@ -2280,7 +2310,7 @@ CORE_MUTANTS = (
                ("Calculus.Words.refines_trans", "Calculus.Words.unknown_refines",
                 "Calculus.Words.refines_unknown_iff", "Calculus.Words.told_refines",
                 "Calculus.Words.refines_disagree", "Calculus.Tri.words_refines_iff",
-                "Calculus.settle_monotone")),
+                "Calculus.settle_monotone", "Calculus.settle_below")),
     CoreMutant("unknown-told", "Knowledge.lean",
                "def Words.told (w : W) : Prop := w ≠ ws.unknown",
                "def Words.told (w : W) : Prop := True",
@@ -2445,6 +2475,8 @@ def calibrate_core(mutant: CoreMutant, scratch: Path) -> None:
 # a mutated definition breaks the claims they follow from, and these still
 # build. Each names what it follows from, so the list is reviewed with it.
 DERIVED = {
+    "Calculus.settle_and": "settle withholds on a guard of resolved and passes w otherwise; no definition of settle that only withholds breaks it",
+    "Calculus.settle_idem": "settle_only_withholds with settle_unknown: settling a word settle gave changes nothing",
     "Calculus.answered_iff_witness": "List.any over answers: a witness search for every definition of answers",
     "Calculus.answered_is_search": "search_yes_iff with answered_iff_witness",
     "Calculus.issuer_never_promoted": "class_never_promoted at the issuer's class",

@@ -129,7 +129,7 @@ inductive catalog.Verdict where
 | Clean : catalog.Verdict
 
 /-- [writfold_core::gate::State]
-    Source: 'crates/writfold-core/src/gate.rs', lines 105:0-117:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 124:0-136:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.State where
@@ -140,7 +140,7 @@ inductive gate.State where
 | Unknown : gate.State
 
 /-- [writfold_core::gate::Standing]
-    Source: 'crates/writfold-core/src/gate.rs', lines 247:0-253:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 266:0-272:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Standing where
@@ -299,7 +299,7 @@ inductive gate.Ending where
 | Error : gate.Ending
 
 /-- [writfold_core::gate::Kept]
-    Source: 'crates/writfold-core/src/gate.rs', lines 78:0-86:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 97:0-105:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Kept where
@@ -336,6 +336,15 @@ inductive observe.Status where
 | Timeout : observe.Status
 | Denied : observe.Status
 | Error : observe.Status
+
+/-- [writfold_core::ground::Cited]
+    Source: 'crates/writfold-core/src/ground.rs', lines 107:0-115:1
+    Visibility: public -/
+@[discriminant isize]
+inductive ground.Cited where
+| Stands : ground.Cited
+| Moved : ground.Cited
+| NotHere : ground.Cited
 
 /-- [writfold_core::guard::Mode]
     Source: 'crates/writfold-core/src/guard.rs', lines 128:0-131:1

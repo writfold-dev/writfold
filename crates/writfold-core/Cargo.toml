@@ -30,6 +30,7 @@ start_from = [
     "writfold_core::handoff",
     "writfold_core::publish",
     "writfold_core::graph",
+    "writfold_core::gate::answered",
     "writfold_core::gate::outcome",
     "writfold_core::gate::outcome_kept",
     "writfold_core::gate::bound",

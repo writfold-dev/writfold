@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=125 declared_out=161 remainder=0 of 286`
+`LAW_COVERAGE judged=126 declared_out=162 remainder=0 of 288`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1072,7 +1072,7 @@ Law A: an unresolved referent supports no verdict.
 unresolved_never_judged (f : Bool) (w : W) : settle ws false f w = ws.unknown
 ```
 
-- Implemented by: `gate.outcome`, `invoke.bound`, `prose.verdict`, `referent.settle`, `vale.settle`
+- Implemented by: `gate.outcome`, `ground.cited`, `invoke.bound`, `prose.verdict`, `referent.settle`, `vale.settle`
 - Caught by: `settle-judges-unresolved`
 
 ### `Calculus.change_needs_refutable`
@@ -1083,7 +1083,7 @@ A claim of change needs a resolved referent that could have shown the opposite.
 change_needs_refutable (r f : Bool) (w : W) (h : ws.claimsChange (settle ws r f w) = true) : r = true ∧ f = true
 ```
 
-- Implemented by: `referent.settle`
+- Implemented by: `ground.cited`, `referent.settle`
 - Caught by: `settle-keeps-change-behind`, `settle-judges-unresolved`
 
 ### `Calculus.settle_identity`
@@ -1116,6 +1116,36 @@ settle_refines (r f r' f' : Bool) (w : W) (hr : r = true → r' = true) (hf : f 
 
 - Implemented by: `referent.settle`
 - Derived: decided over the definition of settle
+
+### `Calculus.settle_unknown`
+
+Settling the unknown word gives the unknown word.
+
+```lean
+settle_unknown (r f : Bool) : settle ws r f ws.unknown = ws.unknown
+```
+
+
+### `Calculus.settle_and`
+
+Two reasons to withhold are one: a verdict stands only when neither holds, whichever is asked first.
+
+```lean
+settle_and (r₁ r₂ f : Bool) (w : W) : settle ws (r₁ && r₂) f w = settle ws r₁ f (settle ws r₂ f w) ∧ settle ws (r₁ && r₂) f w = settle ws r₂ f (settle ws r₁ f w)
+```
+
+- Implemented by: `gate.outcome`
+- Derived: settle withholds on a guard of resolved and passes w otherwise; no definition of settle that only withholds breaks it
+
+### `Calculus.settle_idem`
+
+Withholding twice is withholding once.
+
+```lean
+settle_idem (r f : Bool) (w : W) : settle ws r f (settle ws r f w) = settle ws r f w
+```
+
+- Derived: settle_only_withholds with settle_unknown: settling a word settle gave changes nothing
 
 ### `Calculus.judge_needs`
 
@@ -1238,6 +1268,17 @@ settle_monotone (r f r' f' : Bool) {v w : W} (hr : r = true → r' = true) (hf :
 
 - Caught by: `refines-up-to-unknown`
 
+### `Calculus.settle_below`
+
+What the boundary gives refines to what it was given: it can lose a verdict and never invent or reverse one.
+
+```lean
+settle_below (r f : Bool) (w : W) : ws.refines (settle ws r f w) w
+```
+
+- Implemented by: `gate.outcome`
+- Caught by: `refines-up-to-unknown`
+
 ## Links
 
 | Function | Implements | Theorem |
@@ -1283,6 +1324,7 @@ settle_monotone (r f r' f' : Bool) {v w : W} (hr : r = true → r' = true) (hf :
 | `gate.standing` | `Calculus.stand` | `Writfold.Core.Conform.gate_standing_implements` |
 | `gate.state` | `Calculus.deciding` | `Writfold.Core.Conform.gate_state_implements` |
 | `graph.plan` | `Calculus.search` | `Writfold.Core.Conform.graph_plan_implements` |
+| `ground.cited` | `Calculus.settle` | `Writfold.Core.Conform.cited_implements` |
 | `ground.of_delivery` | `Calculus.stand` | `Writfold.Core.Conform.ground_of_delivery_implements` |
 | `ground.of_gate` | `Calculus.Standing.cls` | `Writfold.Core.Conform.ground_of_gate_implements` |
 | `ground.of_observation` | `Calculus.stand` | `Writfold.Core.Conform.ground_of_observation_implements` |
@@ -1383,6 +1425,7 @@ settle_monotone (r f r' f' : Bool) {v w : W} (hr : r = true → r' = true) (hf :
 | `gate.Outcome` | `Calculus.Tri` | `outcomeTri` (onto: `outcomeTri_onto`) |
 | `gate.Standing` | `Calculus.Standing` | `standingOf` (onto: `standingOf_onto`) |
 | `gate.State` | `Calculus.Tri` | `stateTri` (onto: `stateTri_onto`) |
+| `ground.Cited` | `Calculus.Tri` | `citedTri` (onto: `citedTri_onto`) |
 | `grounding.Grounding` | `Calculus.Standing` | `groundingOf` (onto: `groundingOf_onto`) |
 | `guard.Action` | `Calculus.Action` | `actionOf` (onto: `actionOf_onto`) |
 | `guard.Decision` | `Calculus.Decision` | `decisionOf` (onto: `decisionOf_onto`) |
@@ -1445,6 +1488,7 @@ settle_monotone (r f r' f' : Bool) {v w : W} (hr : r = true → r' = true) (hf :
 | `find.starts` | whether a word starts with a prefix (starts_spec) |
 | `find.strong` | whether a find hit is strong enough for neighbour lines; display, never rows (strong_spec) |
 | `gate.about` | byte equality of a record's definition and content with the present ones (about_spec); an input of the deciding record's counts predicate |
+| `gate.answered` | membership of an exit status in the declared list (answered_spec); the resolved input of gate.outcome, linked through it |
 | `gate.attests` | whether one statement is a bound attestation (attests_spec); inside gate.statements |
 | `gate.bound` | a conjunction of three facts (bound_spec); an input of the counts predicate |
 | `gate.current` | the counts predicate of the deciding receipt (current_spec); linked through gate.state |
@@ -1453,7 +1497,7 @@ settle_monotone (r f r' f' : Bool) {v w : W} (hr : r = true → r' = true) (hf :
 | `gate.statements` | folds statements into three flags (statements_spec); the flags are gate.standing's inputs, linked there |
 | `graph.affected` | whether one file's edges may have changed: a disjunction of three change facts (affected_iff), inside graph::plan's input |
 | `graph.any` | the fold inside graph::plan, linked through it (any_spec) |
-| `ground.moved` | compares a recorded grounding with today's (moved_iff): change detection, about no law of the core |
+| `ground.moved` | the comparison inside ground.cited, linked through it (moved_iff) |
 | `guard.call.logged` | whether a decision is written to the guard log; a record of the decision, not a decision (logged_iff) |
 | `handoff.first_failing` | names the lowest failing item, the refusal's index; strict decides (first_failing_spec) |
 | `handoff.item` | one item's refusal reason; strict decides acceptance through itemOf (item_spec) |

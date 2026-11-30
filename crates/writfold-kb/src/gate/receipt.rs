@@ -115,7 +115,7 @@ pub fn bytes(f: &Facts<'_>) -> Vec<u8> {
         },
         "command": {"argv": command(d), "workdir": d.workdir, "timeout_seconds": d.timeout_seconds},
         "result": {
-            "outcome": outcome_kept(e.ending, f.subject_moved, f.kept.map_or(Kept::Nothing, Gathered::kept)).name(),
+            "outcome": outcome_kept(e.ending, f.subject_moved, true, f.kept.map_or(Kept::Nothing, Gathered::kept)).name(),
             "exit_code": e.exit_code,
             "signal": e.signal,
             "timed_out": e.timed_out,
@@ -266,7 +266,7 @@ pub fn parse(text: &str, run: &str, name: &str) -> Result<Receipt, String> {
     let stated = Outcome::parse(&s(&value, &["result", "outcome"])?)
         .ok_or("result.outcome is not pass, fail or unknown")?;
     let (retained, kept) = retain::read(&value)?;
-    if stated != outcome_kept(ending, moved, kept) {
+    if stated != outcome_kept(ending, moved, true, kept) {
         return Err("its outcome disagrees with how the command ended".into());
     }
     let argv = strings(&value, &["command", "argv"])?;

@@ -873,7 +873,7 @@ def checklist.rollup_under
   ok { covered := b, stale := b1, first_owed := first }
 
 /-- [writfold_core::gate::State]
-    Source: 'crates/writfold-core/src/gate.rs', lines 105:0-117:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 124:0-136:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.State where
@@ -892,7 +892,7 @@ def checklist.state (rollup : checklist.Rollup) : Result gate.State := do
   else ok gate.State.Open
 
 /-- [writfold_core::gate::Statements]
-    Source: 'crates/writfold-core/src/gate.rs', lines 277:0-284:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 296:0-303:1
     Visibility: public -/
 structure gate.Statements where
   attested_current : Bool
@@ -900,7 +900,7 @@ structure gate.Statements where
   waived_current : Bool
 
 /-- [writfold_core::gate::Standing]
-    Source: 'crates/writfold-core/src/gate.rs', lines 247:0-253:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 266:0-272:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Standing where
@@ -909,7 +909,7 @@ inductive gate.Standing where
 | Waived : gate.Standing
 
 /-- [writfold_core::gate::standing]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 348:0-364:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 367:0-383:1
     Visibility: public -/
 def gate.standing
   (attested_class : Bool) (state : gate.State) (statements : gate.Statements) :
@@ -2860,7 +2860,7 @@ def delivery.ready (owed : Slice delivery.Owed) : Result Bool := do
     | some _ => ok false
 
 /-- [writfold_core::gate::{writfold_core::gate::Standing}::met]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 266:4-271:5
+    Source: 'crates/writfold-core/src/gate.rs', lines 285:4-290:5
     Visibility: public -/
 def gate.Standing.met (self : gate.Standing) : Result Bool := do
   let b ←
@@ -3505,25 +3505,71 @@ inductive gate.Ending where
 | TimedOut : gate.Ending
 | Error : gate.Ending
 
+/-- [writfold_core::gate::answered]: loop body 0:
+    Source: 'crates/writfold-core/src/gate.rs', lines 69:4-76:1
+    Visibility: public -/
+@[rust_loop_body]
+def gate.answered_loop.body
+  (unknown_exit : Slice Std.I32) (code : Std.I32) («at» : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i := Slice.len unknown_exit
+  if «at» < i
+  then
+    let i1 ← Slice.index_usize unknown_exit «at»
+    if i1 = code
+    then ok (done false)
+    else let at1 ← «at» + 1#usize
+         ok (cont at1)
+  else ok (done true)
+
+/-- [writfold_core::gate::answered]: loop 0:
+    Source: 'crates/writfold-core/src/gate.rs', lines 69:4-76:1
+    Visibility: public -/
+@[rust_loop]
+def gate.answered_loop
+  (unknown_exit : Slice Std.I32) (code : Std.I32) («at» : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun at1 => gate.answered_loop.body unknown_exit code at1)
+    «at»
+
+/-- [writfold_core::gate::answered]:
+    Source: 'crates/writfold-core/src/gate.rs', lines 64:0-76:1
+    Visibility: public -/
+def gate.answered
+  (ending : gate.Ending) (unknown_exit : Slice Std.I32) : Result Bool := do
+  match ending with
+  | gate.Ending.Exited code => gate.answered_loop unknown_exit code 0#usize
+  | gate.Ending.Signaled => ok true
+  | gate.Ending.TimedOut => ok true
+  | gate.Ending.Error => ok true
+
 /-- [writfold_core::gate::outcome]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 64:0-73:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 83:0-92:1
     Visibility: public -/
 def gate.outcome
-  (ending : gate.Ending) (subject_moved : Bool) : Result gate.Outcome := do
+  (ending : gate.Ending) (subject_moved : Bool) (answered : Bool) :
+  Result gate.Outcome
+  := do
   if subject_moved
   then ok gate.Outcome.Unknown
   else
-    match ending with
-    | gate.Ending.Exited i =>
-      match i with
-      | 0#iscalar => ok gate.Outcome.Pass
-      | _ => ok gate.Outcome.Fail
-    | gate.Ending.Signaled => ok gate.Outcome.Unknown
-    | gate.Ending.TimedOut => ok gate.Outcome.Unknown
-    | gate.Ending.Error => ok gate.Outcome.Unknown
+    if answered
+    then
+      match ending with
+      | gate.Ending.Exited i =>
+        match i with
+        | 0#iscalar => ok gate.Outcome.Pass
+        | _ => ok gate.Outcome.Fail
+      | gate.Ending.Signaled => ok gate.Outcome.Unknown
+      | gate.Ending.TimedOut => ok gate.Outcome.Unknown
+      | gate.Ending.Error => ok gate.Outcome.Unknown
+    else ok gate.Outcome.Unknown
 
 /-- [writfold_core::gate::Kept]
-    Source: 'crates/writfold-core/src/gate.rs', lines 78:0-86:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 97:0-105:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Kept where
@@ -3532,13 +3578,14 @@ inductive gate.Kept where
 | Missing : gate.Kept
 
 /-- [writfold_core::gate::outcome_kept]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 91:0-101:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 110:0-120:1
     Visibility: public -/
 def gate.outcome_kept
-  (ending : gate.Ending) (subject_moved : Bool) (kept : gate.Kept) :
+  (ending : gate.Ending) (subject_moved : Bool) (answered : Bool)
+  (kept : gate.Kept) :
   Result gate.Outcome
   := do
-  let o ← gate.outcome ending subject_moved
+  let o ← gate.outcome ending subject_moved answered
   match kept with
   | gate.Kept.Nothing => ok o
   | gate.Kept.All => ok o
@@ -3549,7 +3596,7 @@ def gate.outcome_kept
     | gate.Outcome.Unknown => ok gate.Outcome.Unknown
 
 /-- [writfold_core::gate::Evidence]
-    Source: 'crates/writfold-core/src/gate.rs', lines 133:0-142:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 152:0-161:1
     Visibility: public -/
 structure gate.Evidence where
   outcome : gate.Outcome
@@ -3558,7 +3605,7 @@ structure gate.Evidence where
   bound : Bool
 
 /-- [writfold_core::gate::bound]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 147:0-149:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 166:0-168:1
     Visibility: public -/
 def gate.bound
   (same_run : Bool) (same_subject : Bool) (intact : Bool) : Result Bool := do
@@ -3569,7 +3616,7 @@ def gate.bound
   else ok false
 
 /-- [writfold_core::gate::current]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 153:0-155:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 172:0-174:1
     Visibility: public -/
 def gate.current (evidence : gate.Evidence) : Result Bool := do
   if evidence.bound
@@ -3579,7 +3626,7 @@ def gate.current (evidence : gate.Evidence) : Result Bool := do
   else ok false
 
 /-- [writfold_core::gate::newest_bound]: loop body 0:
-    Source: 'crates/writfold-core/src/gate.rs', lines 160:4-167:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 179:4-186:1
     Visibility: public -/
 @[rust_loop_body]
 def gate.newest_bound_loop.body
@@ -3596,7 +3643,7 @@ def gate.newest_bound_loop.body
   else ok (done none)
 
 /-- [writfold_core::gate::newest_bound]: loop 0:
-    Source: 'crates/writfold-core/src/gate.rs', lines 160:4-167:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 179:4-186:1
     Visibility: public -/
 @[rust_loop]
 def gate.newest_bound_loop
@@ -3608,7 +3655,7 @@ def gate.newest_bound_loop
     index
 
 /-- [writfold_core::gate::newest_bound]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 158:0-167:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 177:0-186:1
     Visibility: public -/
 def gate.newest_bound
   (receipts : Slice gate.Evidence) : Result (Option Std.Usize) := do
@@ -3616,7 +3663,7 @@ def gate.newest_bound
   gate.newest_bound_loop receipts index
 
 /-- [writfold_core::gate::state]: loop body 0:
-    Source: 'crates/writfold-core/src/gate.rs', lines 175:4-191:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 194:4-210:1
     Visibility: public -/
 @[rust_loop_body]
 def gate.state_loop.body
@@ -3642,7 +3689,7 @@ def gate.state_loop.body
     | some _ => ok (done (gate.State.Stale, o))
 
 /-- [writfold_core::gate::state]: loop 0:
-    Source: 'crates/writfold-core/src/gate.rs', lines 175:4-191:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 194:4-210:1
     Visibility: public -/
 @[rust_loop]
 def gate.state_loop
@@ -3654,7 +3701,7 @@ def gate.state_loop
     index
 
 /-- [writfold_core::gate::state]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 173:0-191:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 192:0-210:1
     Visibility: public -/
 def gate.state
   (receipts : Slice gate.Evidence) :
@@ -3664,7 +3711,7 @@ def gate.state
   gate.state_loop receipts index
 
 /-- [writfold_core::gate::about]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 196:0-204:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 215:0-223:1
     Visibility: public -/
 def gate.about
   (recorded_definition : Slice Std.U8) (recorded_content : Slice Std.U8)
@@ -3677,7 +3724,7 @@ def gate.about
   else ok false
 
 /-- [writfold_core::gate::Recorded]
-    Source: 'crates/writfold-core/src/gate.rs', lines 208:0-216:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 227:0-235:1
     Visibility: public -/
 structure gate.Recorded where
   outcome : gate.Outcome
@@ -3686,7 +3733,7 @@ structure gate.Recorded where
   bound : Bool
 
 /-- [writfold_core::gate::evidence]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 221:0-228:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 240:0-247:1
     Visibility: public -/
 def gate.evidence
   (receipt : gate.Recorded) (definition : Slice Std.U8)
@@ -3717,7 +3764,7 @@ def gate.evidence
       }
 
 /-- [writfold_core::gate::judge]: loop body 0:
-    Source: 'crates/writfold-core/src/gate.rs', lines 235:4-238:5
+    Source: 'crates/writfold-core/src/gate.rs', lines 254:4-257:5
     Visibility: public -/
 @[rust_loop_body]
 def gate.judge_loop.body
@@ -3738,7 +3785,7 @@ def gate.judge_loop.body
   else ok (done all)
 
 /-- [writfold_core::gate::judge]: loop 0:
-    Source: 'crates/writfold-core/src/gate.rs', lines 235:4-238:5
+    Source: 'crates/writfold-core/src/gate.rs', lines 254:4-257:5
     Visibility: public -/
 @[rust_loop]
 def gate.judge_loop
@@ -3753,7 +3800,7 @@ def gate.judge_loop
     (all, index)
 
 /-- [writfold_core::gate::judge]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 232:0-240:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 251:0-259:1
     Visibility: public -/
 def gate.judge
   (receipts : Slice gate.Recorded) (definition : Slice Std.U8)
@@ -3767,7 +3814,7 @@ def gate.judge
   gate.state s
 
 /-- [writfold_core::gate::Said]
-    Source: 'crates/writfold-core/src/gate.rs', lines 288:0-294:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 307:0-313:1
     Visibility: public -/
 structure gate.Said where
   attested : Bool
@@ -3776,7 +3823,7 @@ structure gate.Said where
   bound : Bool
 
 /-- [writfold_core::gate::stands]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 300:0-308:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 319:0-327:1
     Visibility: public -/
 def gate.stands
   (said : gate.Said) (attested : Bool) (definition : Slice Std.U8)
@@ -3794,7 +3841,7 @@ def gate.stands
     else ok false
 
 /-- [writfold_core::gate::attests]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 312:0-314:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 331:0-333:1
     Visibility: public -/
 def gate.attests (said : gate.Said) : Result Bool := do
   if said.attested
@@ -3802,7 +3849,7 @@ def gate.attests (said : gate.Said) : Result Bool := do
   else ok false
 
 /-- [writfold_core::gate::statements]: loop body 0:
-    Source: 'crates/writfold-core/src/gate.rs', lines 325:4-336:5
+    Source: 'crates/writfold-core/src/gate.rs', lines 344:4-355:5
     Visibility: public -/
 @[rust_loop_body]
 def gate.statements_loop.body
@@ -3833,7 +3880,7 @@ def gate.statements_loop.body
   else ok (done (attested_current, attested_any, waived_current))
 
 /-- [writfold_core::gate::statements]: loop 0:
-    Source: 'crates/writfold-core/src/gate.rs', lines 325:4-336:5
+    Source: 'crates/writfold-core/src/gate.rs', lines 344:4-355:5
     Visibility: public -/
 @[rust_loop]
 def gate.statements_loop
@@ -3849,7 +3896,7 @@ def gate.statements_loop
     (attested_current, attested_any, waived_current, index)
 
 /-- [writfold_core::gate::statements]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 320:0-342:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 339:0-361:1
     Visibility: public -/
 def gate.statements
   (said : Slice gate.Said) (definition : Slice Std.U8) (content : Slice Std.U8)
@@ -4082,6 +4129,103 @@ def ground.moved
   if b
   then ok true
   else ok (¬ same_word)
+
+/-- [writfold_core::ground::Cited]
+    Source: 'crates/writfold-core/src/ground.rs', lines 107:0-115:1
+    Visibility: public -/
+@[discriminant isize]
+inductive ground.Cited where
+| Stands : ground.Cited
+| Moved : ground.Cited
+| NotHere : ground.Cited
+
+/-- [writfold_core::ground::{impl core::clone::Clone for writfold_core::ground::Cited}::clone]:
+    Source: 'crates/writfold-core/src/ground.rs', lines 106:9-106:14
+    Visibility: public -/
+def ground.Cited.Insts.CoreCloneClone.clone
+  (self : ground.Cited) : Result ground.Cited := do
+  ok self
+
+/-- Trait implementation: [writfold_core::ground::{impl core::clone::Clone for writfold_core::ground::Cited}]
+    Source: 'crates/writfold-core/src/ground.rs', lines 106:9-106:14 -/
+@[reducible]
+def ground.Cited.Insts.CoreCloneClone : core.clone.Clone ground.Cited := {
+  clone := ground.Cited.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [writfold_core::ground::{impl core::marker::Copy for writfold_core::ground::Cited}]
+    Source: 'crates/writfold-core/src/ground.rs', lines 106:16-106:20 -/
+@[reducible]
+def ground.Cited.Insts.CoreMarkerCopy : core.marker.Copy ground.Cited := {
+  cloneInst := ground.Cited.Insts.CoreCloneClone
+}
+
+/-- [writfold_core::ground::{impl core::fmt::Debug for writfold_core::ground::Cited}::fmt]:
+    Source: 'crates/writfold-core/src/ground.rs', lines 106:22-106:27
+    Visibility: public -/
+def ground.Cited.Insts.CoreFmtDebug.fmt
+  (self : ground.Cited) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | ground.Cited.Stands => core.fmt.Formatter.write_str f (toStr "Stands")
+  | ground.Cited.Moved => core.fmt.Formatter.write_str f (toStr "Moved")
+  | ground.Cited.NotHere => core.fmt.Formatter.write_str f (toStr "NotHere")
+
+/-- Trait implementation: [writfold_core::ground::{impl core::fmt::Debug for writfold_core::ground::Cited}]
+    Source: 'crates/writfold-core/src/ground.rs', lines 106:22-106:27 -/
+@[reducible]
+def ground.Cited.Insts.CoreFmtDebug : core.fmt.Debug ground.Cited := {
+  fmt := ground.Cited.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::ground::{impl core::cmp::PartialEq<writfold_core::ground::Cited> for writfold_core::ground::Cited}::eq]:
+    Source: 'crates/writfold-core/src/ground.rs', lines 106:33-106:42
+    Visibility: public -/
+def ground.Cited.Insts.CoreCmpPartialEqCited.eq
+  (self : ground.Cited) (other : ground.Cited) : Result Bool := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- Trait implementation: [writfold_core::ground::{impl core::cmp::PartialEq<writfold_core::ground::Cited> for writfold_core::ground::Cited}]
+    Source: 'crates/writfold-core/src/ground.rs', lines 106:33-106:42 -/
+@[reducible]
+def ground.Cited.Insts.CoreCmpPartialEqCited : core.cmp.PartialEq ground.Cited
+  ground.Cited := {
+  eq := ground.Cited.Insts.CoreCmpPartialEqCited.eq
+}
+
+/-- Trait implementation: [writfold_core::ground::{impl core::cmp::Eq for writfold_core::ground::Cited}]
+    Source: 'crates/writfold-core/src/ground.rs', lines 106:29-106:31 -/
+@[reducible]
+impl_def ground.Cited.Insts.CoreCmpEq : core.cmp.Eq ground.Cited := {
+  partialEqInst := ground.Cited.Insts.CoreCmpPartialEqCited
+  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
+    ground.Cited.Insts.CoreCmpEq
+}
+
+/-- Trait implementation: [writfold_core::ground::{impl core::marker::StructuralPartialEq for writfold_core::ground::Cited}]
+    Source: 'crates/writfold-core/src/ground.rs', lines 106:33-106:42 -/
+@[reducible]
+def ground.Cited.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq ground.Cited := {
+}
+
+/-- [writfold_core::ground::cited]:
+    Source: 'crates/writfold-core/src/ground.rs', lines 120:0-128:1
+    Visibility: public -/
+def ground.cited
+  (present : Bool) (now : grounding.Grounding) (same_word : Bool) :
+  Result ground.Cited
+  := do
+  if present
+  then
+    let b ← ground.moved now same_word
+    if b
+    then ok ground.Cited.Moved
+    else ok ground.Cited.Stands
+  else ok ground.Cited.NotHere
 
 /-- [writfold_core::guard::Mode]
     Source: 'crates/writfold-core/src/guard.rs', lines 128:0-131:1

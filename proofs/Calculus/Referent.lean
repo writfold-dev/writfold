@@ -162,6 +162,24 @@ theorem settle_refines (r f r' f' : Bool) (w : W) (hr : r = true → r' = true)
   unfold settle
   cases r <;> cases f <;> cases r' <;> cases f' <;> cases ws.claimsChange w <;> simp_all
 
+/-- Settling the unknown word gives the unknown word. -/
+theorem settle_unknown (r f : Bool) : settle ws r f ws.unknown = ws.unknown := by
+  unfold settle; cases r <;> cases f <;> simp [ws.unknown_claims_nothing]
+
+/-- Two reasons to withhold are one: a verdict stands only when neither
+holds, whichever is asked first. -/
+theorem settle_and (r₁ r₂ f : Bool) (w : W) :
+    settle ws (r₁ && r₂) f w = settle ws r₁ f (settle ws r₂ f w) ∧
+      settle ws (r₁ && r₂) f w = settle ws r₂ f (settle ws r₁ f w) := by
+  unfold settle
+  cases r₁ <;> cases r₂ <;> cases f <;> cases h : ws.claimsChange w <;>
+    simp [h, ws.unknown_claims_nothing]
+
+/-- Withholding twice is withholding once. -/
+theorem settle_idem (r f : Bool) (w : W) : settle ws r f (settle ws r f w) = settle ws r f w := by
+  unfold settle
+  cases r <;> cases f <;> cases h : ws.claimsChange w <;> simp [h, ws.unknown_claims_nothing]
+
 /-- Law A: a verdict other than unknown needs a resolved referent and is what the provider observed. -/
 theorem judge_needs (observe : Fact → W) (r f : Bool) (fact : Fact)
     (h : judge ws observe r f fact ≠ ws.unknown) :

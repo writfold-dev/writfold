@@ -102,11 +102,36 @@ pub fn moved(now: Grounding, same_word: bool) -> bool {
     matches!(now, Grounding::Ungrounded) || !same_word
 }
 
+/// How a recorded reference compares with the present (#236).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Cited {
+    /// It grounds with the standing recorded.
+    Stands,
+    /// It changed: it no longer grounds, or its standing word differs.
+    Moved,
+    /// The file the row names is not in this clone: nothing to compare,
+    /// so neither stands nor moved (`Calculus.settle`, unresolved).
+    NotHere,
+}
+
+/// A recorded reference compared with the present. `present`: the file the
+/// row names is in this clone (always true for a reference that names no
+/// file of the run).
+pub fn cited(present: bool, now: Grounding, same_word: bool) -> Cited {
+    if !present {
+        Cited::NotHere
+    } else if moved(now, same_word) {
+        Cited::Moved
+    } else {
+        Cited::Stands
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
-        ReceiptFacts, moved, of_delivery, of_gate, of_observation, of_receipt, of_statement,
-        of_token,
+        Cited, ReceiptFacts, cited, moved, of_delivery, of_gate, of_observation, of_receipt,
+        of_statement, of_token,
     };
     use crate::gate::{Standing, State};
     use crate::grounding::Grounding;
@@ -164,5 +189,24 @@ mod tests {
         assert!(moved(Grounding::Ungrounded, true));
         assert!(moved(Grounding::Grounded, false));
         assert!(!moved(Grounding::Attested, true));
+    }
+
+    #[test]
+    fn an_absent_file_is_not_here_never_moved() {
+        for now in [
+            Grounding::Grounded,
+            Grounding::Attested,
+            Grounding::Ungrounded,
+        ] {
+            for same in [false, true] {
+                assert_eq!(cited(false, now, same), Cited::NotHere);
+                let want = if moved(now, same) {
+                    Cited::Moved
+                } else {
+                    Cited::Stands
+                };
+                assert_eq!(cited(true, now, same), want);
+            }
+        }
     }
 }

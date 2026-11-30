@@ -144,4 +144,92 @@ def ground.moved
   then ok true
   else ok (¬ same_word)
 
+/-- [writfold_core::ground::{impl core::clone::Clone for writfold_core::ground::Cited}::clone]:
+    Source: 'crates/writfold-core/src/ground.rs', lines 106:9-106:14
+    Visibility: public -/
+def ground.Cited.Insts.CoreCloneClone.clone
+  (self : ground.Cited) : Result ground.Cited := do
+  ok self
+
+/-- Trait implementation: [writfold_core::ground::{impl core::clone::Clone for writfold_core::ground::Cited}]
+    Source: 'crates/writfold-core/src/ground.rs', lines 106:9-106:14 -/
+@[reducible]
+def ground.Cited.Insts.CoreCloneClone : core.clone.Clone ground.Cited := {
+  clone := ground.Cited.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [writfold_core::ground::{impl core::marker::Copy for writfold_core::ground::Cited}]
+    Source: 'crates/writfold-core/src/ground.rs', lines 106:16-106:20 -/
+@[reducible]
+def ground.Cited.Insts.CoreMarkerCopy : core.marker.Copy ground.Cited := {
+  cloneInst := ground.Cited.Insts.CoreCloneClone
+}
+
+/-- [writfold_core::ground::{impl core::fmt::Debug for writfold_core::ground::Cited}::fmt]:
+    Source: 'crates/writfold-core/src/ground.rs', lines 106:22-106:27
+    Visibility: public -/
+def ground.Cited.Insts.CoreFmtDebug.fmt
+  (self : ground.Cited) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | ground.Cited.Stands => core.fmt.Formatter.write_str f (toStr "Stands")
+  | ground.Cited.Moved => core.fmt.Formatter.write_str f (toStr "Moved")
+  | ground.Cited.NotHere => core.fmt.Formatter.write_str f (toStr "NotHere")
+
+/-- Trait implementation: [writfold_core::ground::{impl core::fmt::Debug for writfold_core::ground::Cited}]
+    Source: 'crates/writfold-core/src/ground.rs', lines 106:22-106:27 -/
+@[reducible]
+def ground.Cited.Insts.CoreFmtDebug : core.fmt.Debug ground.Cited := {
+  fmt := ground.Cited.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::ground::{impl core::cmp::PartialEq<writfold_core::ground::Cited> for writfold_core::ground::Cited}::eq]:
+    Source: 'crates/writfold-core/src/ground.rs', lines 106:33-106:42
+    Visibility: public -/
+def ground.Cited.Insts.CoreCmpPartialEqCited.eq
+  (self : ground.Cited) (other : ground.Cited) : Result Bool := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- Trait implementation: [writfold_core::ground::{impl core::cmp::PartialEq<writfold_core::ground::Cited> for writfold_core::ground::Cited}]
+    Source: 'crates/writfold-core/src/ground.rs', lines 106:33-106:42 -/
+@[reducible]
+def ground.Cited.Insts.CoreCmpPartialEqCited : core.cmp.PartialEq ground.Cited
+  ground.Cited := {
+  eq := ground.Cited.Insts.CoreCmpPartialEqCited.eq
+}
+
+/-- Trait implementation: [writfold_core::ground::{impl core::cmp::Eq for writfold_core::ground::Cited}]
+    Source: 'crates/writfold-core/src/ground.rs', lines 106:29-106:31 -/
+@[reducible]
+impl_def ground.Cited.Insts.CoreCmpEq : core.cmp.Eq ground.Cited := {
+  partialEqInst := ground.Cited.Insts.CoreCmpPartialEqCited
+  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
+    ground.Cited.Insts.CoreCmpEq
+}
+
+/-- Trait implementation: [writfold_core::ground::{impl core::marker::StructuralPartialEq for writfold_core::ground::Cited}]
+    Source: 'crates/writfold-core/src/ground.rs', lines 106:33-106:42 -/
+@[reducible]
+def ground.Cited.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq ground.Cited := {
+}
+
+/-- [writfold_core::ground::cited]:
+    Source: 'crates/writfold-core/src/ground.rs', lines 120:0-128:1
+    Visibility: public -/
+def ground.cited
+  (present : Bool) (now : grounding.Grounding) (same_word : Bool) :
+  Result ground.Cited
+  := do
+  if present
+  then
+    let b ← ground.moved now same_word
+    if b
+    then ok ground.Cited.Moved
+    else ok ground.Cited.Stands
+  else ok ground.Cited.NotHere
+
 end writfold_core

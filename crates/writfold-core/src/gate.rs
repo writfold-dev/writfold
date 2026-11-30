@@ -57,12 +57,31 @@ impl Outcome {
     }
 }
 
+/// Whether an ending is the check's own answer (`Calculus.settle`'s
+/// `resolved`, #236): an exit status the definition lists in
+/// `unknown_exit` is not (its wrapper says the check did not run). Every
+/// other ending is.
+pub fn answered(ending: Ending, unknown_exit: &[i32]) -> bool {
+    let Ending::Exited(code) = ending else {
+        return true;
+    };
+    let mut at = 0;
+    while at < unknown_exit.len() {
+        if unknown_exit[at] == code {
+            return false;
+        }
+        at += 1;
+    }
+    true
+}
+
 /// Only exit status 0 is a pass; any other exit status is a failure; every
 /// other ending is unknown. `subject_moved` (an in-scope path changed while
 /// the command ran) makes any ending unknown: the result is about no single
-/// subject.
-pub fn outcome(ending: Ending, subject_moved: bool) -> Outcome {
-    if subject_moved {
+/// subject. An ending that is not the check's answer ([`answered`]) is
+/// unknown too.
+pub fn outcome(ending: Ending, subject_moved: bool, answered: bool) -> Outcome {
+    if subject_moved || !answered {
         return Outcome::Unknown;
     }
     match ending {
@@ -88,8 +107,8 @@ pub enum Kept {
 /// The outcome of a gate that may retain evidence: [`outcome`], except
 /// that missing evidence turns a pass into unknown. A failure stays a
 /// failure (the checker said no), and nothing is ever promoted.
-pub fn outcome_kept(ending: Ending, subject_moved: bool, kept: Kept) -> Outcome {
-    let o = outcome(ending, subject_moved);
+pub fn outcome_kept(ending: Ending, subject_moved: bool, answered: bool, kept: Kept) -> Outcome {
+    let o = outcome(ending, subject_moved, answered);
     match kept {
         Kept::Missing => match o {
             Outcome::Pass => Outcome::Unknown,

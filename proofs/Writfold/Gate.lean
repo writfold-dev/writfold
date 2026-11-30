@@ -11,7 +11,11 @@ Theorems over the Aeneas translation of `writfold_core::gate`'s decisions
 
 - Only a clean exit with status 0 on an unmoved subject is a pass; any other
   exit status is a failure; every other ending is unknown (`outcome_spec`,
-  `outcome_pass_iff`, `outcome_fail_iff`).
+  `outcome_pass_iff`, `outcome_fail_iff`); an exit status the definition
+  lists in `unknown_exit` is not the check's answer and is unknown
+  (`answered_spec`, `empty_list_unchanged`, `outcome_only_withholds`,
+  `listed_exit_unknown`, `unlisted_exit_unchanged`, `more_listed_refines`;
+  #236).
 - Retained evidence (#121): declaring nothing or keeping every file changes
   nothing (`kept_none_unchanged`, `kept_all_present_unchanged`); missing
   evidence is never a pass (`kept_missing_never_pass`), never promotes
@@ -47,56 +51,165 @@ open writfold_core
 
 namespace Writfold.Core.Gate
 
+/-! ## `answered` (#236) -/
+
+/-- Whether an ending is the check's own answer, on the model: an exit
+status the definition lists is not. -/
+def answeredOf (e : gate.Ending) (l : List I32) : Bool :=
+  match e with
+  | .Exited c => !(l.contains c)
+  | _ => true
+
+theorem answered_loop_spec (l : Slice I32) (code : I32) (i : Usize)
+    (hi : i.val ≤ l.val.length)
+    (hprefix : ∀ j (hj : j < i.val) (hj' : j < l.val.length), l.val[j] ≠ code) :
+    gate.answered_loop l code i ⦃ b => b = !(l.val.contains code) ⦄ := by
+  unfold gate.answered_loop
+  apply loop.spec_decr_nat (fun i : Usize => l.val.length - i.val)
+    (fun i : Usize => i.val ≤ l.val.length ∧
+      ∀ j (hj : j < i.val) (hj' : j < l.val.length), l.val[j] ≠ code)
+  · intro i ⟨hi, hprefix⟩
+    unfold gate.answered_loop.body
+    dsimp only
+    split
+    · rename_i hlt
+      step as ⟨ x, hx ⟩
+      split
+      · rename_i heq
+        simp only [WP.spec_ok]
+        have : code ∈ l.val := by
+          rw [← heq, hx]; exact List.getElem_mem _
+        simp [List.contains_iff_mem, this]
+      · rename_i hne
+        step as ⟨ i', hi' ⟩
+        refine ⟨by scalar_tac, ?_, by scalar_tac⟩
+        intro j hj hj'
+        by_cases hji : j < i.val
+        · exact hprefix j hji hj'
+        · have : j = i.val := by scalar_tac
+          subst this
+          rw [← hx]; exact hne
+    · rename_i hge
+      simp only [WP.spec_ok]
+      have : code ∉ l.val := by
+        intro hm
+        obtain ⟨j, hj, hjc⟩ := List.getElem_of_mem hm
+        exact hprefix j (by scalar_tac) hj hjc
+      simp [List.contains_iff_mem, this]
+  · exact ⟨hi, hprefix⟩
+
+/-- An ending is not the check's answer exactly when it is an exit status
+the definition lists. -/
+theorem answered_spec (e : gate.Ending) (l : Slice I32) :
+    gate.answered e l ⦃ b => b = answeredOf e l.val ⦄ := by
+  unfold gate.answered
+  cases e with
+  | Exited c =>
+    simp only
+    apply WP.spec_mono (answered_loop_spec l c 0#usize (by simp) (by intro j hj; simp at hj))
+    intro b hb; simp [hb, answeredOf]
+  | _ => simp [answeredOf]
+
+/-- The empty list answers every ending. -/
+theorem answeredOf_nil (e : gate.Ending) : answeredOf e [] = true := by
+  cases e <;> rfl
+
+attribute [local step] answered_loop_spec in
+/-- `answered` never fails (tauten's total shape). -/
+theorem answered_total (e : gate.Ending) (l : Slice I32) :
+    gate.answered e l ⦃ _ => True ⦄ := by
+  apply WP.spec_mono (answered_spec e l)
+  intro _ _; trivial
+
 /-! ## `outcome` -/
 
 /-- The outcome a receipt records for an ending. -/
-def outcomeOf (e : gate.Ending) (moved : Bool) : gate.Outcome :=
-  if moved then .Unknown else
+def outcomeOf (e : gate.Ending) (moved answered : Bool) : gate.Outcome :=
+  if moved || !answered then .Unknown else
   match e with
   | .Exited i => if i.val = 0 then .Pass else .Fail
   | _ => .Unknown
 
-theorem outcome_spec (e : gate.Ending) (moved : Bool) :
-    gate.outcome e moved ⦃ o => o = outcomeOf e moved ⦄ := by
+theorem outcome_spec (e : gate.Ending) (moved answered : Bool) :
+    gate.outcome e moved answered ⦃ o => o = outcomeOf e moved answered ⦄ := by
   unfold gate.outcome outcomeOf
   cases moved
-  · cases e with
-    | Exited i =>
-      simp only [Bool.false_eq_true, ↓reduceIte]
-      split
-      · simp only [WP.spec_ok]
-        rfl
-      · rename_i h
-        simp only [WP.spec_ok]
-        have : i.val ≠ 0 := by
-          intro h0
-          apply h
-          exact IScalar.eq_of_val_eq (by rw [h0]; rfl)
-        simp [this]
-    | _ => simp
+  · cases answered
+    · simp
+    · cases e with
+      | Exited i =>
+        simp only [Bool.false_eq_true, ↓reduceIte, Bool.not_true, Bool.or_false]
+        split
+        · simp only [WP.spec_ok]
+          rfl
+        · rename_i h
+          simp only [WP.spec_ok]
+          have : i.val ≠ 0 := by
+            intro h0
+            apply h
+            exact IScalar.eq_of_val_eq (by rw [h0]; rfl)
+          simp [this]
+      | _ => simp
   · simp
 
-/-- Only a clean exit with status 0, on a subject that did not move while the
-command ran, is a pass. -/
-theorem outcome_pass_iff (e : gate.Ending) (moved : Bool) :
-    gate.outcome e moved ⦃ o =>
-      o = .Pass ↔ moved = false ∧ ∃ i : I32, e = .Exited i ∧ i.val = 0 ⦄ := by
-  apply WP.spec_mono (outcome_spec e moved)
+/-- Only a clean exit with status 0 that is the check's answer, on a
+subject that did not move while the command ran, is a pass. -/
+theorem outcome_pass_iff (e : gate.Ending) (moved answered : Bool) :
+    gate.outcome e moved answered ⦃ o =>
+      o = .Pass ↔ moved = false ∧ answered = true ∧ ∃ i : I32, e = .Exited i ∧ i.val = 0 ⦄ := by
+  apply WP.spec_mono (outcome_spec e moved answered)
   intro o ho
   subst ho
   unfold outcomeOf
-  cases moved <;> cases e <;> simp
+  cases moved <;> cases answered <;> cases e <;> simp
 
-/-- Any other exit status on an unmoved subject is a failure, and nothing
-else is. -/
-theorem outcome_fail_iff (e : gate.Ending) (moved : Bool) :
-    gate.outcome e moved ⦃ o =>
-      o = .Fail ↔ moved = false ∧ ∃ i : I32, e = .Exited i ∧ i.val ≠ 0 ⦄ := by
-  apply WP.spec_mono (outcome_spec e moved)
+/-- Any other exit status that is the check's answer, on an unmoved
+subject, is a failure, and nothing else is. -/
+theorem outcome_fail_iff (e : gate.Ending) (moved answered : Bool) :
+    gate.outcome e moved answered ⦃ o =>
+      o = .Fail ↔ moved = false ∧ answered = true ∧ ∃ i : I32, e = .Exited i ∧ i.val ≠ 0 ⦄ := by
+  apply WP.spec_mono (outcome_spec e moved answered)
   intro o ho
   subst ho
   unfold outcomeOf
-  cases moved <;> cases e <;> simp
+  cases moved <;> cases answered <;> cases e <;> simp
+
+/-- A definition without `unknown_exit` decides as before: the outcome is
+the two-input outcome for every ending. -/
+theorem empty_list_unchanged (e : gate.Ending) (moved : Bool) :
+    outcomeOf e moved (answeredOf e []) = outcomeOf e moved true := by
+  rw [answeredOf_nil]
+
+/-- The third input only withholds: the outcome is the answered outcome or
+unknown. -/
+theorem outcome_only_withholds (e : gate.Ending) (moved answered : Bool) :
+    outcomeOf e moved answered = outcomeOf e moved true ∨
+      outcomeOf e moved answered = .Unknown := by
+  cases answered <;> simp [outcomeOf]
+
+/-- A listed exit status is unknown. -/
+theorem listed_exit_unknown (c : I32) (l : List I32) (moved : Bool) (h : c ∈ l) :
+    outcomeOf (.Exited c) moved (answeredOf (.Exited c) l) = .Unknown := by
+  simp [outcomeOf, answeredOf, List.contains_iff_mem, h]
+
+/-- An unlisted exit status decides as before. -/
+theorem unlisted_exit_unchanged (c : I32) (l : List I32) (moved : Bool) (h : c ∉ l) :
+    outcomeOf (.Exited c) moved (answeredOf (.Exited c) l) = outcomeOf (.Exited c) moved true := by
+  simp [outcomeOf, answeredOf, List.contains_iff_mem, h]
+
+/-- Listing more statuses changes an outcome only to unknown. -/
+theorem more_listed_refines (e : gate.Ending) (l l' : List I32) (moved : Bool)
+    (h : ∀ c, c ∈ l → c ∈ l') :
+    outcomeOf e moved (answeredOf e l') = outcomeOf e moved (answeredOf e l) ∨
+      outcomeOf e moved (answeredOf e l') = .Unknown := by
+  cases e with
+  | Exited c =>
+    by_cases h' : c ∈ l'
+    · right; exact listed_exit_unknown c l' moved h'
+    · left
+      have hl : c ∉ l := fun hm => h' (h c hm)
+      rw [unlisted_exit_unchanged c l' moved h', unlisted_exit_unchanged c l moved hl]
+  | _ => left; rfl
 
 /-! ## `outcome_kept` (retained evidence, #121) -/
 
@@ -106,43 +219,44 @@ def keptOf (o : gate.Outcome) (k : gate.Kept) : gate.Outcome :=
   | .Missing, .Pass => .Unknown
   | _, o => o
 
-theorem outcome_kept_spec (e : gate.Ending) (moved : Bool) (k : gate.Kept) :
-    gate.outcome_kept e moved k ⦃ o => o = keptOf (outcomeOf e moved) k ⦄ := by
+theorem outcome_kept_spec (e : gate.Ending) (moved answered : Bool) (k : gate.Kept) :
+    gate.outcome_kept e moved answered k ⦃ o => o = keptOf (outcomeOf e moved answered) k ⦄ := by
   unfold gate.outcome_kept
   step with outcome_spec as ⟨ o, ho ⟩
   rw [← ho]
   cases k <;> cases o <;> simp [keptOf]
 
 /-- A gate that declares nothing to retain behaves as before. -/
-theorem kept_none_unchanged (e : gate.Ending) (moved : Bool) :
-    gate.outcome_kept e moved .Nothing ⦃ o => o = outcomeOf e moved ⦄ := by
-  apply WP.spec_mono (outcome_kept_spec e moved .Nothing)
+theorem kept_none_unchanged (e : gate.Ending) (moved answered : Bool) :
+    gate.outcome_kept e moved answered .Nothing ⦃ o => o = outcomeOf e moved answered ⦄ := by
+  apply WP.spec_mono (outcome_kept_spec e moved answered .Nothing)
   intro o ho; rw [ho]; simp [keptOf]
 
 /-- Keeping every declared file changes nothing. -/
-theorem kept_all_present_unchanged (e : gate.Ending) (moved : Bool) :
-    gate.outcome_kept e moved .All ⦃ o => o = outcomeOf e moved ⦄ := by
-  apply WP.spec_mono (outcome_kept_spec e moved .All)
+theorem kept_all_present_unchanged (e : gate.Ending) (moved answered : Bool) :
+    gate.outcome_kept e moved answered .All ⦃ o => o = outcomeOf e moved answered ⦄ := by
+  apply WP.spec_mono (outcome_kept_spec e moved answered .All)
   intro o ho; rw [ho]; simp [keptOf]
 
 /-- Missing evidence is never a pass, whatever the exit status. -/
-theorem kept_missing_never_pass (e : gate.Ending) (moved : Bool) :
-    gate.outcome_kept e moved .Missing ⦃ o => o ≠ .Pass ⦄ := by
-  apply WP.spec_mono (outcome_kept_spec e moved .Missing)
+theorem kept_missing_never_pass (e : gate.Ending) (moved answered : Bool) :
+    gate.outcome_kept e moved answered .Missing ⦃ o => o ≠ .Pass ⦄ := by
+  apply WP.spec_mono (outcome_kept_spec e moved answered .Missing)
   intro o ho; rw [ho]
-  cases outcomeOf e moved <;> simp [keptOf]
+  cases outcomeOf e moved answered <;> simp [keptOf]
 
 /-- Nothing is promoted: a pass with evidence is a pass without it. -/
-theorem kept_never_promotes (e : gate.Ending) (moved : Bool) (k : gate.Kept) :
-    gate.outcome_kept e moved k ⦃ o => o = .Pass → outcomeOf e moved = .Pass ⦄ := by
-  apply WP.spec_mono (outcome_kept_spec e moved k)
+theorem kept_never_promotes (e : gate.Ending) (moved answered : Bool) (k : gate.Kept) :
+    gate.outcome_kept e moved answered k ⦃ o => o = .Pass → outcomeOf e moved answered = .Pass ⦄ := by
+  apply WP.spec_mono (outcome_kept_spec e moved answered k)
   intro o ho; rw [ho]
-  cases k <;> cases outcomeOf e moved <;> simp [keptOf]
+  cases k <;> cases outcomeOf e moved answered <;> simp [keptOf]
 
-/-- The checker said no: missing evidence only blocks a pass. -/
-theorem kept_fail_stays_fail (e : gate.Ending) (moved : Bool) (k : gate.Kept) :
-    gate.outcome_kept e moved k ⦃ o => outcomeOf e moved = .Fail → o = .Fail ⦄ := by
-  apply WP.spec_mono (outcome_kept_spec e moved k)
+/-- The checker said no: a `Fail` of the three-input `outcome` stays
+`Fail`; missing evidence only blocks a pass. -/
+theorem kept_fail_stays_fail (e : gate.Ending) (moved answered : Bool) (k : gate.Kept) :
+    gate.outcome_kept e moved answered k ⦃ o => outcomeOf e moved answered = .Fail → o = .Fail ⦄ := by
+  apply WP.spec_mono (outcome_kept_spec e moved answered k)
   intro o ho hf; rw [ho, hf]
   cases k <;> simp [keptOf]
 

@@ -244,6 +244,12 @@ why = "a tip compared with a commit, inside choose_in (tip_is_spec)"
 # --- #209 admission ---
 
 [[word]]
+type = "ground.Cited"
+core = "Calculus.Tri"
+abstraction = "citedTri"
+onto = "citedTri_onto"
+
+[[word]]
 type = "gate.Ending"
 core = "Calculus.Tri"
 abstraction = "endingTri"
@@ -467,7 +473,13 @@ laws = ["Calculus.Tri.all_eq_yes"]
 function = "gate.outcome"
 implements = "Calculus.settle"
 theorem = "Writfold.Core.Conform.gate_outcome_implements"
-laws = ["Calculus.settle_only_withholds", "Calculus.unresolved_never_judged"]
+laws = ["Calculus.settle_only_withholds", "Calculus.unresolved_never_judged", "Calculus.settle_and", "Calculus.settle_below"]
+
+[[link]]
+function = "ground.cited"
+implements = "Calculus.settle"
+theorem = "Writfold.Core.Conform.cited_implements"
+laws = ["Calculus.unresolved_never_judged", "Calculus.change_needs_refutable"]
 
 [[link]]
 function = "gate.outcome_kept"
@@ -1219,7 +1231,11 @@ why = "packages delivery.standing and delivery.ready as a plan gate fact (fact_m
 
 [[out]]
 function = "ground.moved"
-why = "compares a recorded grounding with today's (moved_iff): change detection, about no law of the core"
+why = "the comparison inside ground.cited, linked through it (moved_iff)"
+
+[[out]]
+function = "gate.answered"
+why = "membership of an exit status in the declared list (answered_spec); the resolved input of gate.outcome, linked through it"
 
 [[out]]
 function = "observe.grounds"

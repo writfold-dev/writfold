@@ -1026,6 +1026,7 @@ mutants = [
   "kept-missing-passes",
   "kept-all-unknown",
   "kept-fail-unknown",
+  "kept-ignores-answered",
 ]
 
 [[claim]]
@@ -1086,12 +1087,53 @@ mutants = [
 [[claim]]
 crate = "writfold-core"
 file = "crates/writfold-core/src/gate.rs"
+function = "answered"
+lean = "writfold_core.gate.answered"
+theorems = [
+  "Writfold.Core.Gate.answered_loop_spec",
+  "Writfold.Core.Gate.answered_spec",
+  "Writfold.Core.Gate.answered_total",
+]
+total = "Writfold.Core.Gate.answered_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "answered-ignores-list",
+  "answered-any-listed",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ground.rs"
+function = "cited"
+lean = "writfold_core.ground.cited"
+theorems = [
+  "Writfold.Core.Ground.cited_spec",
+  "Writfold.Core.Ground.absent_never_stands",
+  "Writfold.Core.Ground.absent_never_moved",
+  "Writfold.Core.Ground.present_unchanged",
+  "Writfold.Core.Conform.cited_implements",
+]
+total = "Writfold.Core.Ground.cited_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "absent-reads-moved",
+  "absent-stands",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate.rs"
 function = "outcome"
 lean = "writfold_core.gate.outcome"
 theorems = [
   "Writfold.Core.Gate.outcome_fail_iff",
   "Writfold.Core.Gate.outcome_pass_iff",
   "Writfold.Core.Gate.outcome_spec",
+  "Writfold.Core.Gate.empty_list_unchanged",
+  "Writfold.Core.Gate.outcome_only_withholds",
+  "Writfold.Core.Gate.listed_exit_unknown",
+  "Writfold.Core.Gate.unlisted_exit_unchanged",
+  "Writfold.Core.Gate.more_listed_refines",
   "Writfold.Core.Conform.gate_outcome_implements",
   "Writfold.Core.Conform.outcomeOf_settle",
 ]
@@ -1101,6 +1143,7 @@ mutants = [
   "outcome-ignores-moved",
   "outcome-any-exit-passes",
   "outcome-nonzero-unknown",
+  "outcome-ignores-answered",
 ]
 
 [[claim]]

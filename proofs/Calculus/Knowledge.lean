@@ -80,4 +80,11 @@ theorem settle_monotone (r f r' f' : Bool) {v w : W} (hr : r = true → r' = tru
   · right; unfold settle
     cases r <;> cases f <;> simp [ws.unknown_claims_nothing]
 
+/-- What the boundary gives refines to what it was given: it can lose a
+verdict and never invent or reverse one. -/
+theorem settle_below (r f : Bool) (w : W) : ws.refines (settle ws r f w) w := by
+  rcases settle_only_withholds ws r f w with h | h
+  · exact Or.inl h
+  · exact Or.inr h
+
 end Calculus

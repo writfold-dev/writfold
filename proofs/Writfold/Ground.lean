@@ -23,6 +23,9 @@ rows alike.
 - `of_observation_grounded_iff`: an observation grounds only for an `ok` look
   with at least one citation, all fresh; `grounds_iff`, `embeds_iff`.
 - `of_statement_spec`, `moved_iff`.
+- `cited_spec`, `absent_never_stands`, `absent_never_moved`,
+  `present_unchanged` (#236): a cited file that is not here is neither
+  standing nor moved.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -173,6 +176,49 @@ theorem moved_iff (g : grounding.Grounding) (same : Bool) :
     ground.moved g same ⦃ b => b = true ↔ g = .Ungrounded ∨ same = false ⦄ := by
   unfold ground.moved
   cases g <;> cases same <;> simp
+
+/-! ## A cited reference compared with the present (#236) -/
+
+/-- `moved` on the model. -/
+def movedB (g : grounding.Grounding) (same : Bool) : Bool :=
+  match g with
+  | .Ungrounded => true
+  | _ => !same
+
+/-- `cited` on the model. -/
+def citedOf (present : Bool) (g : grounding.Grounding) (same : Bool) : ground.Cited :=
+  if !present then .NotHere else if movedB g same then .Moved else .Stands
+
+theorem cited_spec (present : Bool) (g : grounding.Grounding) (same : Bool) :
+    ground.cited present g same ⦃ c => c = citedOf present g same ⦄ := by
+  unfold ground.cited citedOf
+  cases present
+  · simp
+  · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+    unfold ground.moved movedB
+    cases g <;> cases same <;> simp
+
+/-- A file that is not here never stands. -/
+theorem absent_never_stands (g : grounding.Grounding) (same : Bool) :
+    ground.cited false g same ⦃ c => c ≠ .Stands ⦄ := by
+  apply WP.spec_mono (cited_spec false g same)
+  intro c hc; simp [hc, citedOf]
+
+/-- A file that is not here is never reported as change: there is nothing
+to compare. -/
+theorem absent_never_moved (g : grounding.Grounding) (same : Bool) :
+    ground.cited false g same ⦃ c => c ≠ .Moved ⦄ := by
+  apply WP.spec_mono (cited_spec false g same)
+  intro c hc; simp [hc, citedOf]
+
+/-- With the file here, a reference stands exactly when it did not move,
+as before. -/
+theorem present_unchanged (g : grounding.Grounding) (same : Bool) :
+    ground.cited true g same ⦃ c => (c = .Stands ↔ movedB g same = false) ∧
+      (c = .Moved ↔ movedB g same = true) ⦄ := by
+  apply WP.spec_mono (cited_spec true g same)
+  intro c hc; subst hc
+  cases h : movedB g same <;> simp [citedOf, h]
 
 /-! ## A worker's report (#156) -/
 

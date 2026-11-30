@@ -150,7 +150,9 @@ impl Present<'_, '_, '_> {
                     now
                 }
             };
-            if writfold_core::ground::moved(now.0, now.1 == e.standing) {
+            // `present`: whether the cited file is here is wired in #239.
+            let compared = writfold_core::ground::cited(true, now.0, now.1 == e.standing);
+            if compared == writfold_core::ground::Cited::Moved {
                 return Ok(Some((e.reference.clone(), e.standing.clone(), now.1)));
             }
         }

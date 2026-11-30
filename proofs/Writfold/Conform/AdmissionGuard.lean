@@ -1,6 +1,7 @@
 import Writfold.Conform.Links
 import Writfold.Guard
 import Writfold.Gate
+import Writfold.Ground
 import Writfold.Prose
 import Writfold.Vale
 import Writfold.Invoke
@@ -272,29 +273,58 @@ theorem nudge_with_implements (rep : guard.Repeat) (active nudged : Bool) (fs : 
 
 /-! ## Outcomes: a moved source or a missing output withholds a verdict -/
 
-theorem outcomeOf_settle (e : gate.Ending) (moved : Bool) :
-    outcomeTri (Core.Gate.outcomeOf e moved) =
-      Calculus.settle Calculus.Tri.words (!moved) true (endingTri e) := by
-  cases moved
+theorem outcomeOf_settle (e : gate.Ending) (moved answered : Bool) :
+    outcomeTri (Core.Gate.outcomeOf e moved answered) =
+      Calculus.settle Calculus.Tri.words (!moved && answered) true (endingTri e) := by
+  cases moved <;> cases answered
+  · rfl
   · cases e with
     | Exited i =>
       by_cases h : i.val = 0 <;>
         simp [h, Core.Gate.outcomeOf, endingTri, outcomeTri, Calculus.settle, Calculus.Tri.words]
     | _ => rfl
   · rfl
+  · rfl
 
-theorem gate_outcome_implements (e : gate.Ending) (moved : Bool) :
-    gate.outcome e moved ⦃ o => outcomeTri o =
-      Calculus.settle Calculus.Tri.words (!moved) true (endingTri e) ⦄ := by
-  apply WP.spec_mono (Core.Gate.outcome_spec e moved)
+/-- `gate::outcome` is `Calculus.settle`, resolved when the subject did not
+move and the ending is the check's answer (#236). -/
+theorem gate_outcome_implements (e : gate.Ending) (moved answered : Bool) :
+    gate.outcome e moved answered ⦃ o => outcomeTri o =
+      Calculus.settle Calculus.Tri.words (!moved && answered) true (endingTri e) ⦄ := by
+  apply WP.spec_mono (Core.Gate.outcome_spec e moved answered)
   intro o ho; rw [ho, outcomeOf_settle]
 
-theorem gate_outcome_kept_implements (e : gate.Ending) (moved : Bool) (k : gate.Kept) :
-    gate.outcome_kept e moved k ⦃ o => outcomeTri o = Calculus.Tri.and
-      (Calculus.settle Calculus.Tri.words (!moved) true (endingTri e)) (keptTri k) ⦄ := by
-  apply WP.spec_mono (Core.Gate.outcome_kept_spec e moved k)
+theorem gate_outcome_kept_implements (e : gate.Ending) (moved answered : Bool) (k : gate.Kept) :
+    gate.outcome_kept e moved answered k ⦃ o => outcomeTri o = Calculus.Tri.and
+      (Calculus.settle Calculus.Tri.words (!moved && answered) true (endingTri e)) (keptTri k) ⦄ := by
+  apply WP.spec_mono (Core.Gate.outcome_kept_spec e moved answered k)
   intro o ho; rw [ho, ← outcomeOf_settle]
-  cases k <;> cases Core.Gate.outcomeOf e moved <;> rfl
+  cases k <;> cases Core.Gate.outcomeOf e moved answered <;> rfl
+
+/-- How a recorded reference compares with the present: it stands (`yes`),
+it moved, a claim of change (`no`), or it is not here (`unknown`). -/
+def citedTri : ground.Cited → Calculus.Tri
+  | .Stands => .yes
+  | .Moved => .no
+  | .NotHere => .unknown
+
+theorem citedTri_onto (t : Calculus.Tri) : ∃ c, citedTri c = t := by
+  cases t
+  · exact ⟨.Stands, rfl⟩
+  · exact ⟨.Moved, rfl⟩
+  · exact ⟨.NotHere, rfl⟩
+
+/-- `ground::cited` is `Calculus.settle` over the comparison: resolved when
+the cited file is here; a reference not here supports no verdict, so it is
+never `moved` (#236). -/
+theorem cited_implements (present : Bool) (g : grounding.Grounding) (same : Bool) :
+    ground.cited present g same ⦃ c => citedTri c =
+      Calculus.settle Calculus.Tri.words present true
+        (if Core.Ground.movedB g same then .no else .yes) ⦄ := by
+  apply WP.spec_mono (Core.Ground.cited_spec present g same)
+  intro c hc; subst hc
+  cases present <;> cases h : Core.Ground.movedB g same <;>
+    simp [Core.Ground.citedOf, citedTri, h, Calculus.settle, Calculus.Tri.words]
 
 theorem prose_verdict_implements (rules : Usize) (found : Slice prose.Weight) :
     prose.verdict rules found ⦃ o => outcomeTri o = Calculus.settle Calculus.Tri.words

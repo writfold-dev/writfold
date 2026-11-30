@@ -17,10 +17,10 @@ fn kept_evidence_only_blocks_a_pass() {
     ];
     for ending in endings {
         for moved in [false, true] {
-            let plain = outcome(ending, moved);
-            assert_eq!(outcome_kept(ending, moved, Kept::Nothing), plain);
-            assert_eq!(outcome_kept(ending, moved, Kept::All), plain);
-            let missing = outcome_kept(ending, moved, Kept::Missing);
+            let plain = outcome(ending, moved, true);
+            assert_eq!(outcome_kept(ending, moved, true, Kept::Nothing), plain);
+            assert_eq!(outcome_kept(ending, moved, true, Kept::All), plain);
+            let missing = outcome_kept(ending, moved, true, Kept::Missing);
             assert_ne!(missing, Outcome::Pass);
             let want = if plain == Outcome::Pass {
                 Outcome::Unknown
@@ -80,7 +80,7 @@ fn only_a_clean_zero_exit_passes() {
             Ending::TimedOut,
             Ending::Error,
         ] {
-            let got = outcome(ending, moved);
+            let got = outcome(ending, moved, true);
             let pass = ending == Ending::Exited(0) && !moved;
             assert_eq!(got == Outcome::Pass, pass, "{ending:?} moved={moved}");
             let fail = matches!(ending, Ending::Exited(n) if n != 0) && !moved;
@@ -148,4 +148,41 @@ fn a_receipt_about_another_subject_never_satisfies() {
             }
         }
     }
+}
+
+#[test]
+fn a_listed_exit_is_unknown_and_an_empty_list_changes_nothing() {
+    use super::answered;
+    let endings = [
+        Ending::Exited(0),
+        Ending::Exited(1),
+        Ending::Exited(127),
+        Ending::Signaled,
+        Ending::TimedOut,
+        Ending::Error,
+    ];
+    for e in endings {
+        assert!(answered(e, &[]));
+        for moved in [false, true] {
+            assert_eq!(outcome(e, moved, answered(e, &[])), outcome(e, moved, true));
+        }
+    }
+    assert!(!answered(Ending::Exited(127), &[126, 127]));
+    assert!(answered(Ending::Exited(128), &[126, 127]));
+    assert_eq!(
+        outcome(
+            Ending::Exited(127),
+            false,
+            answered(Ending::Exited(127), &[127])
+        ),
+        Outcome::Unknown
+    );
+    assert_eq!(
+        outcome(
+            Ending::Exited(128),
+            false,
+            answered(Ending::Exited(128), &[127])
+        ),
+        Outcome::Fail
+    );
 }

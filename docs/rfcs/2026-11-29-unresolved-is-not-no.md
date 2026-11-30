@@ -535,3 +535,4 @@ nothing.
   not wait for the rest; the `settle` corollaries, `gate::answered` and
   `ground::cited` in v0.6.0-dev.37 (#236), wired there (#238, #239).
 - 2026-11-29 (#223): implementation `partial`: `command.direct` and the definition error shipped with #228 (v0.6.0-dev.33); #236, #238, #239 are left (v0.6.0-dev.37).
+- 2026-11-30: the kernels of the second slice landed (#236, v0.6.0-dev.37), no verb, key or output change: `gate::answered` (`[[out]]`, linked through `gate.outcome`), a third input to `gate::outcome` and `gate::outcome_kept` (callers pass `true`), and `ground::cited` linked to `Calculus.settle` by `cited_implements` (callers pass `present = true`). `settle_and` and `settle_idem` (in `Referent.lean`) are listed as derived in the mutants register: no definition of `settle` that only withholds breaks them; `settle_below` (in `Knowledge.lean`) is caught by `refines-up-to-unknown`. Six kernel mutants added, each calibrated.
