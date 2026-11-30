@@ -16,8 +16,9 @@ pub const SCHEMA: &str = "writfold-guard-rule/1";
 pub const DIR: &str = ".writfold/guards";
 /// The requirement names a rule may use; `gate:<id>` names one gate, and
 /// `saw:<kind>:<pattern>` an event the harness reported this session.
-pub const REQUIREMENTS: [&str; 11] = [
+pub const REQUIREMENTS: [&str; 12] = [
     "run.current",
+    "never",
     "kb.published",
     "gates.met",
     "gate:<id>",
@@ -104,6 +105,9 @@ pub enum Require {
     /// Every KB record of this clone is on the upstream its branch tracks,
     /// as last fetched or pushed (#243).
     Published,
+    /// Never met (#247): a matched rule always takes its action. The
+    /// constant fact `Unmet` (`Calculus.no_never_passes`).
+    Never,
 }
 
 impl Require {
@@ -112,6 +116,7 @@ impl Require {
         match self {
             Require::RunCurrent => "run.current".into(),
             Require::Published => "kb.published".into(),
+            Require::Never => "never".into(),
             Require::GatesMet => "gates.met".into(),
             Require::StepMet => "step.met".into(),
             Require::StepSettled => "step.settled".into(),
@@ -124,6 +129,7 @@ impl Require {
         match text {
             "run.current" => Some(Require::RunCurrent),
             "kb.published" => Some(Require::Published),
+            "never" => Some(Require::Never),
             "gates.met" => Some(Require::GatesMet),
             "step.met" => Some(Require::StepMet),
             "step.settled" => Some(Require::StepSettled),

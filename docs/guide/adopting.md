@@ -77,7 +77,7 @@ What this gives you:
 - The run never reads plain `complete`. It reads `complete-with-exceptions … 1 attested`, and the statement, its author and its time are a tracked file in the run.
 - `accept = ["attested"]` keeps a waiver from standing in for the statement.
 
-To make a person decide before an agent takes the short path by itself, use the harness's own permission rule on `writfold kb gate attest lite` (an `ask` entry, as in [policy](policy.md)); a Writfold guard rule that always asks is planned ([#247](https://github.com/writfold-dev/writfold/issues/247)).
+To make a person decide before an agent takes the short path by itself, use the harness's own permission rule on `writfold kb gate attest lite` (an `ask` entry, as in [policy](policy.md)); or, from v0.6.0-dev.39, a Writfold guard rule with `commands = ["writfold kb gate attest lite"]`, `require = ["never"]` and `action = "ask"` ([#247](https://github.com/writfold-dev/writfold/issues/247)), which asks every time.
 
 ## 4. Gates for some repositories only
 

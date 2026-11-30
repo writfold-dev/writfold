@@ -266,6 +266,16 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Rule, Report> {
     );
     let repos = repos(&mut c);
     let require = requirements(&mut c);
+    if stop
+        && require
+            .as_ref()
+            .is_some_and(|r| r.contains(&Require::Never))
+    {
+        let why = "a stop rule cannot require never: it would end no turn".to_owned();
+        c.error("value.unmeetable", None, why).help(
+            "require never on a pre-tool-use rule, which it refuses every matched call".into(),
+        );
+    }
     let agents = agent_key(&mut c, pre || event.is_none());
     let saw = saw_keys(&mut c, require.as_deref());
     let description = description(&mut c);

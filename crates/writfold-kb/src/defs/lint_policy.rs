@@ -200,6 +200,27 @@ fn self_exit(f: &File, all: &[File]) -> Option<Report> {
     Some(sink.report())
 }
 
+/// A rule that requires `never` with `deny` and nothing narrowing it (#247):
+/// every matched call is refused, for everyone, everywhere.
+fn always_deny(f: &File) -> Option<Report> {
+    let rule = crate::guard::rules::parse(&f.text, &f.stem, &f.shown).ok()?;
+    let never = rule.require.contains(&crate::guard::rules::Require::Never);
+    let narrowed = !rule.agents.is_empty() || !rule.repos.is_empty() || !rule.paths.is_empty();
+    if !never || rule.action != writfold_core::guard::Action::Deny || narrowed {
+        return None;
+    }
+    let mut sink = Sink::new(&f.shown, &f.text);
+    let why = format!(
+        "rule {} requires never with action = \"deny\" and no agents, repos or paths: it denies every matched call",
+        rule.id
+    );
+    let w = sink.push(Severity::Warning, "policy.always-deny", None, why);
+    w.help = Some(
+        "narrow it with agents, repos or paths, or use action = \"ask\" for an approval".into(),
+    );
+    Some(sink.report())
+}
+
 /// Every policy warning of the definition files.
 pub fn check(all: &[File]) -> Report {
     let mut report = Report::default();
@@ -216,6 +237,7 @@ pub fn check(all: &[File]) -> Report {
             }
             Kind::Mode => mode_waivable(f),
             Kind::Template => self_exit(f, all),
+            Kind::Guard => always_deny(f),
             _ => None,
         };
         if let Some(found) = found {

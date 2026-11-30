@@ -6,6 +6,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.39
+
+- **`require = ["never"]`** ([#247](https://github.com/writfold-dev/writfold/issues/247)): a new requirement; a rule without it is judged as before. An older binary refuses a rule that names it. `kb lint` may warn `policy.always-deny`; with `--deny-warnings` a KB with such a rule exits 2.
+
 ## v0.6.0-dev.38
 
 - **Session start names what is held here only** ([#243](https://github.com/writfold-dev/writfold/issues/243)): a clone with uncommitted KB files or commits not on its upstream now gets one more line at session start (`KB has … ; they exist on this machine only until you commit and push.`), and a branch with no upstream in a clone with a remote gets `KB branch tracks no upstream: …`. A published clone, a clone with no remote and a clone whose Git cannot be read print as before. The hook spends one more Git spawn.

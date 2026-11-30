@@ -32,6 +32,10 @@ pub(super) fn fact(facts: &Facts, saw_keys: (Since, By), require: &Require) -> O
                 Owed::of(fact, "the step was not judged".into())
             }),
         Require::Published => published::owed(facts.published.as_ref()),
+        Require::Never => Owed::of(
+            Fact::Unmet,
+            "this rule always takes its action (require = [\"never\"])".into(),
+        ),
         Require::GatesMet => gates::met(facts),
         Require::Gate(id) => match &facts.gates {
             None => Owed::of(

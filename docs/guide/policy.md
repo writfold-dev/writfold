@@ -112,7 +112,19 @@ action = "deny"
 description = "edit source only once the research gate is met"
 ```
 
-- **Approval by a person, and its limit.** Today the harness's own permission rule (below) makes the harness ask a person before `writfold kb gate attest`, `gate waive`, `gate set-aside`, `plan skip` or `plan repin` writes a statement. A Writfold guard rule cannot do it yet: `require` needs a fact about the run, and once the fact is met the rule passes in silence; a rule that always asks is planned ([#247](https://github.com/writfold-dev/writfold/issues/247)). Once the harness asked, the statement is bound to the definition and bytes it was made about. Writfold has no record that the harness asked or who answered: `--by` is text, recorded as given. A policy that needs an authenticated approval is not supported. For deliveries, the same holds for `deliver waive` and `deliver withdraw` (built in v0.6.0-dev.4); the delivery example's `guard.toml` carries the permission rule for `.claude/settings.json` in a comment:
+- **Approval by a person, and its limit.** Today the harness's own permission rule (below) makes the harness ask a person before `writfold kb gate attest`, `gate waive`, `gate set-aside`, `plan skip` or `plan repin` writes a statement. From v0.6.0-dev.39 a Writfold guard rule can do it too ([#247](https://github.com/writfold-dev/writfold/issues/247)): `require = ["never"]` is never met, so a matched rule always takes its action:
+
+  ```toml
+  # .writfold/guards/approve-waivers.toml
+  schema = "writfold-guard-rule/1"
+  id = "approve-waivers"
+  event = "pre-tool-use"
+  commands = ["writfold kb gate waive", "writfold kb gate set-aside", "writfold kb plan skip"]
+  require = ["never"]
+  action = "ask"
+  ```
+
+  With `agents` it says which actors a call is not for: `agents = ["*", "!reviewer"]` with `action = "deny"` on `writfold kb gate cover review` leaves only the reviewer able to cover the review checklist. Once the harness asked, the statement is bound to the definition and bytes it was made about. Writfold has no record that the harness asked or who answered: `--by` is text, recorded as given. A policy that needs an authenticated approval is not supported. For deliveries, the same holds for `deliver waive` and `deliver withdraw` (built in v0.6.0-dev.4); the delivery example's `guard.toml` carries the permission rule for `.claude/settings.json` in a comment:
 
   ```json
   {"permissions": {"ask": ["Bash(writfold kb deliver waive:*)", "Bash(writfold kb deliver withdraw:*)"]}}

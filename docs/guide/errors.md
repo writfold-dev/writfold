@@ -117,7 +117,7 @@ error[value.unknown]: unknown requirement "gates.mett"
   |            ^^^^^^^^^^^^ not a requirement
   |
   = help: did you mean "gates.met"?
-  = note: a rule may require run.current, kb.published, gates.met, step.met or gate:<id>
+  = note: a rule may require run.current, kb.published, never, gates.met, step.met or gate:<id>
 
 error[value.unknown]: unknown action "warn"
  --> .writfold/guards/commit.toml:6:10
@@ -310,6 +310,7 @@ A code is `<class>.<what>`. Codes are never renamed or reused; the same code mea
 | `value.form` | a string that does not have its form (`id: gate …`, a relative glob, a slug) |
 | `value.shell` | shell syntax in a gate's `argv`, which no shell reads: an element `&&` or `||`, or a reserved word (`!`, `if`, `{`) as the program; the help line gives the `sh -c` form (from v0.6.0-dev.33) |
 | `value.twice` | the same item listed twice |
+| `value.unmeetable` | a stop rule that requires `never`: it would end no turn (from v0.6.0-dev.39) |
 | `value.pattern` | a regular expression that does not compile |
 | `value.class` | a standing the gate's class cannot reach in `accept` (`a mechanical gate is never attested`) |
 | `value.unmeetable` | an `accept` list without the class's own standing: the gate could never be met by its own evidence |
@@ -328,6 +329,7 @@ A code is `<class>.<what>`. Codes are never renamed or reused; the same code mea
 | `policy.never-ages` | a warning: `no-data` or `not-found` looks of a source kind with no declaration in `.writfold/sources/`, which never age (built in v0.6.0-dev.11) |
 | `policy.self-exit` | warning: a loop step (`loop=`) ends only on gates its walker can meet with a statement (attested or checklist class, or accepting a waiver) (from v0.6.0-dev.15) |
 | `policy.narrow-scope` | warning: a generated checklist's scope gate (`items_from`) has a `scope` narrower than `**`, so a related record added outside it leaves the scope current (from v0.6.0-dev.24) |
+| `policy.always-deny` | warning: a guard rule requires `never` with `action = "deny"` and no `agents`, `repos` or `paths`, so it denies every matched call (from v0.6.0-dev.39) |
 | `policy.required-audit` | warning: a rule the guard site file (`.writfold/guards.toml`) requires is in audit mode, so it never decides a call (from v0.6.0-dev.30) |
 | `policy.none-found-untaken` | warning: a checklist's `takes` leaves out `look` while it lists items in `none_found`, whose rows cite looks and are not narrowed by `takes` (from v0.6.0-dev.37; v0.6.0-dev.36 gave it as `value.conflict`) |
 | `policy.argv-builtin` | warning: a gate's `argv[0]` is a shell builtin that is not also a program (`cd`, `source`, `export` …): executed directly it never runs (from v0.6.0-dev.37) |
