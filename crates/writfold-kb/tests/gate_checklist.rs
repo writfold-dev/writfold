@@ -41,7 +41,7 @@ fn a_covered_checklist_stands_as_attested() -> TestResult {
         "{text}"
     );
     assert!(
-        text.contains("  next: writfold kb gate cover review errors supported REF… --by WHO"),
+        text.contains("  next: writfold kb observe --source KIND --locator TEXT --status ok --for review.errors, then: writfold kb gate cover review errors supported FILE --by WHO"),
         "{text}"
     );
     run_unit(&w)?;
@@ -365,7 +365,7 @@ fn a_plan_step_owing_a_checklist_advances_once_covered() -> TestResult {
     assert_eq!(exit, 3, "{text}");
     assert!(text.contains("owes: review [open]"), "{text}");
     assert!(
-        text.contains("next: writfold kb gate cover review errors supported REF… --by WHO"),
+        text.contains("next: writfold kb observe --source KIND --locator TEXT --status ok --for review.errors, then: writfold kb gate cover review errors supported FILE --by WHO"),
         "{text}"
     );
     cover_all(&w)?;

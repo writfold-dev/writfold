@@ -260,7 +260,7 @@ none of them, and the first row says so:
  # run   run-20261101T090000Z-a1b2c3
  # step  change#1/review/review#1/findings/findings#1/check
  # read  .writfold/gates/signoff.md
- writfold kb gate cover review-list tests supported REF… --by WHO
+ writfold kb gate cover review-list tests supported gate:notes gate:unit --by WHO
  any key closes
 ```
 

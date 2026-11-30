@@ -420,8 +420,10 @@ gate review [stale] checklist 1/2 required covered at demo-service@bcacd8cac84e 
   item: errors [stale] 1 reference by agent; cited evidence moved: gate:unit was satisfied, now stale @runs/run-…/covers/review.errors-20261111T000000Z-….json:1 !stale
   item: record [supported] 1 reference by agent @runs/run-…/covers/review.record-20261111T000000Z-….json:1
   item: perf [not-applicable] (optional) no hot path is touched by agent @runs/run-…/covers/review.perf-20261111T000000Z-….json:1
-  next: writfold kb gate cover review errors supported REF… --by WHO
+  next: writfold kb gate run unit
 ```
+
+The `next:` line (from v0.6.0-dev.36, [#234](https://github.com/writfold-dev/writfold/issues/234)) is the one command for the first owed item, chosen in this order: the cover command with up to three references of the run that answer the item now (a gate of the run, a look recorded `--for` it, a delivered report); the command that meets a gate the item names, or its newest row stood on, when that gate is not met (above: `unit` went stale); `agent prepare <profile> --input FILE --out DIR --for gate.item` for an item that names an agent profile; otherwise `observe … --for gate.item` and the cover command for the path it prints. A reference is proposed only when it answers the item alone under law P (`bind.answered_under` with the checklist's `takes`), never because it is present in the run. Placeholders come from one closed list: `TEXT`, `FILE`, `DIR`, `URL`, `KIND`, `WHO`.
 
 `gate lines` prints the gate, then one line per item. A plan step that owes a checklist advances once it stands as `attested`, and its done event names a covering row.
 

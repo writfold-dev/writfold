@@ -60,6 +60,9 @@ pub struct View<'a> {
     pub content: String,
     /// A generated checklist's universe ([`super::generated`]).
     pub universe: Option<Universe>,
+    /// The `next:` command for the first required item still owed
+    /// ([`super::propose`]).
+    pub proposal: Option<String>,
 }
 
 impl View<'_> {
@@ -354,6 +357,13 @@ pub fn judge<'a>(
             ),
             _ => rollup_under(&cells),
         };
+        let proposal = (rollup.first_owed.and_then(|i| entries.get(i))).map(|e| {
+            let cited = e
+                .row
+                .map(|(_, c)| c.evidence.as_slice())
+                .unwrap_or_default();
+            super::propose::next(&cx, &present.looks(), (&d, &e.spec), cited, "WHO")
+        });
         let statements = statement::summary(
             &filings.statements,
             &d.id,
@@ -373,6 +383,7 @@ pub fn judge<'a>(
                 commit: plain.snapshot.commit.as_str().to_owned(),
                 content,
                 universe,
+                proposal,
             }),
             definition: d,
         });

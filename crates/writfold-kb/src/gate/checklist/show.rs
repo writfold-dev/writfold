@@ -108,13 +108,10 @@ pub(crate) fn item_line(e: &Entry<'_>) -> More {
     }
 }
 
-/// The command that would cover the first required item still owed.
-pub fn next(id: &str, view: &View<'_>) -> Option<String> {
-    let first = view.rollup.first_owed.and_then(|i| view.entries.get(i))?;
-    Some(format!(
-        "writfold kb gate cover {id} {} supported REF… --by WHO",
-        first.spec.id
-    ))
+/// The command for the first required item still owed
+/// ([`super::propose`]).
+pub fn next(view: &View<'_>) -> Option<String> {
+    view.proposal.clone()
 }
 
 /// The row of one checklist gate.
@@ -178,7 +175,7 @@ pub fn row(subject: &Subject, judged: &Judged<'_>, view: &View<'_>) -> Row {
             "a waiver exists, but for other content or another definition".into(),
         ));
     }
-    if let Some(next) = next(&d.id, view) {
+    if let Some(next) = next(view) {
         row.more.push(more("next", next));
     }
     row

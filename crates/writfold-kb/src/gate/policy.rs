@@ -92,10 +92,9 @@ pub fn shown(j: &super::status::Judged<'_>) -> String {
 pub fn no_waiver(d: &super::def::Definition, subject: &super::subject::Subject) -> String {
     let shown = super::status::shown_path(d, subject);
     let meet = if d.is_checklist() {
-        format!(
-            "writfold kb gate cover {} <item> supported REF… --by WHO",
-            d.id
-        )
+        // The command for the first owed item needs the run's evidence
+        // (#234): `gate status` prints it.
+        "writfold kb gate status (its next: line covers the first owed item)".to_owned()
     } else if d.attested() {
         format!("writfold kb gate attest {} --statement TEXT --by WHO", d.id)
     } else {

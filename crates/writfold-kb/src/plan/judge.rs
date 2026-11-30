@@ -161,7 +161,7 @@ fn gate(j: &Judged<'_>, repo: &str, detail: bool) -> Gate {
         read: status::read_line(d, repo).and_then(|m| m.path),
         attested: d.attested(),
         run_record: d.run_record(),
-        command: (j.checklist.as_ref()).and_then(|v| crate::gate::checklist::next(&d.id, v)),
+        command: (j.checklist.as_ref()).and_then(|v| crate::gate::checklist::next(v)),
         class: if detail {
             d.class.clone()
         } else {
