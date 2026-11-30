@@ -34,6 +34,11 @@ fn next(reason: &Reason, id: &str, run: &str, policy: &str) -> String {
     }
 }
 
+/// Why a required checklist gate is refused (#169): its class, not its rows.
+fn checklist_next(id: &str) -> String {
+    format!("{id} is a checklist, which stands on statements at best (attested, never satisfied), and a handoff needs a mechanical pass; next: require a command gate that checks the same thing in .writfold/handoff.toml in place of {id}")
+}
+
 fn row(j: &Judged, rec: &Rec, policy: &str) -> Row {
     let refused = item(&j.item);
     let (status, text) = match &refused {
@@ -43,7 +48,10 @@ fn row(j: &Judged, rec: &Rec, policy: &str) -> Row {
         ),
         Some(reason) => (
             "refused",
-            format!("{}: {}", word(reason), next(reason, &j.id, &rec.id, policy)),
+            format!("{}: {}", word(reason), match (reason, j.checklist) {
+                (Reason::Statement, true) => checklist_next(&j.id),
+                _ => next(reason, &j.id, &rec.id, policy),
+            }),
         ),
     };
     let mut more = Vec::new();

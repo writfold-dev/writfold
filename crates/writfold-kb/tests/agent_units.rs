@@ -140,9 +140,8 @@ fn commit(w: &World, files: &[(&str, &str)], message: &str) -> TestResult<String
 /// Pins: `handoff check` refuses a required gate that stands on workers'
 /// reports. Every unit covered by a report bound to its invocation reads
 /// `attested` (a statement), and a receiver accepts only a mechanical
-/// pass. The reason shown is `no-evidence` (a checklist gate has no
-/// receipt to find), not `statement`; that is reported on #168, so the
-/// reason word is not pinned here.
+/// pass. The reason is `statement`, with a `next:` that fits a checklist
+/// (#169), never `no-evidence` as if the gate had not run.
 #[test]
 fn handoff_refuses_a_gate_that_stands_on_reports() -> TestResult {
     let w = world()?;
@@ -173,6 +172,12 @@ fn handoff_refuses_a_gate_that_stands_on_reports() -> TestResult {
     let (text, exit) = outcome(&request);
     assert_eq!(exit, 2, "{text}");
     assert!(text.contains("handoff pair-review [refused] "), "{text}");
+    assert!(text.contains("[refused] statement: pair-review is a checklist, which stands on statements at best"), "{text}");
+    assert!(
+        text.contains("next: require a command gate that checks the same thing in .writfold/handoff.toml in place of pair-review"),
+        "{text}"
+    );
+    assert!(!text.contains("no-evidence"), "{text}");
     assert!(text.contains("handoff=refused"), "{text}");
     assert!(!text.contains("[accepted]"), "{text}");
     // A mode and a profile edited locally change nothing the receiver

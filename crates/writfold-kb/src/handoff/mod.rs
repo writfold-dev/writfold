@@ -25,6 +25,8 @@ pub struct Judged {
     pub definition: std::result::Result<String, String>,
     /// The receipt the standing rests on, and the commit it was taken at.
     pub receipt: Option<(String, String)>,
+    /// A checklist gate (#169): it stands on statements at best.
+    pub checklist: bool,
 }
 
 fn commit(
@@ -84,6 +86,7 @@ pub fn check(
                 },
                 definition: Err(why),
                 receipt: None,
+                checklist: false,
             },
             Ok(d) => {
                 let content = snapshot.scoped(&d.patterns()).digest;
@@ -91,16 +94,26 @@ pub fn check(
                 let approved =
                     (mine.iter()).any(|(_, r)| r.gate == d.id && r.definition == d.digest);
                 let path = format!("{}/{}.toml", crate::gate::def::DIR, d.id);
+                let checklist = d.is_checklist();
                 let one = judge_gate(d, &valid, &filings, &subject.name, &content, None);
+                // A checklist stands `attested` at best and is never
+                // `satisfied` (`checklist.standing`), so a receiver refuses
+                // it by its class, as a statement, whatever its rows say
+                // (#169); its rows are not read here.
+                let standing = match checklist {
+                    true => writfold_core::gate::Standing::Attested,
+                    false => one.standing,
+                };
                 Judged {
                     id: id.clone(),
                     item: Item {
                         defined: true,
                         approved,
-                        standing: one.standing,
+                        standing,
                     },
                     definition: Ok(path),
                     receipt: one.receipt.map(|(f, r)| (f.path.clone(), r.commit.clone())),
+                    checklist,
                 }
             }
         });

@@ -33,6 +33,8 @@ exec sh /srv/writfold/pre-receive
 | a failing candidate with a forged receipt and a plan that skips the gate | refused: neither is read |
 | a push to another branch | not judged |
 
+A checklist gate in `required` is always refused, as `statement`: a checklist stands `attested` at best, never `satisfied`, and a receiver takes only a mechanical pass. The refusal says so and names the fix, a command gate that checks the same thing (from v0.6.0-dev.35, #169; before, it read `no-evidence: not run`).
+
 A push that creates the protected ref (there is no approved policy yet) or deletes it is refused.
 
 ## A required status check
