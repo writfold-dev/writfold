@@ -146,6 +146,10 @@ A code is `<class>.<what>`, lower case, the same for every kind of file; the fil
 | `policy.self-exit` | warning: a loop step (`loop=`) ends only on gates its walker can meet with a statement (attested or checklist class, or accepting a waiver) (from v0.6.0-dev.15) |
 | `policy.narrow-scope` | warning: a generated checklist's scope gate (`items_from`) has a `scope` narrower than `**`, so a related record added outside it leaves the scope current (from v0.6.0-dev.24) |
 | `policy.required-audit` | warning: a rule the guard site file (`.writfold/guards.toml`) requires is in audit mode, so it never decides a call (from v0.6.0-dev.30) |
+| `policy.none-found-untaken` | warning: a checklist's `takes` leaves out `look` while it lists items in `none_found`, whose rows cite looks and are not narrowed by `takes` (from v0.6.0-dev.37; v0.6.0-dev.36 gave it as `value.conflict`) |
+| `policy.argv-builtin` | warning: a gate's `argv[0]` is a shell builtin that is not also a program (`cd`, `source`, `export` …): executed directly it never runs (from v0.6.0-dev.37) |
+| `policy.argv-not-found` | warning: a gate's `argv[0]` names no path and is not on `PATH` here: the check would not start (from v0.6.0-dev.37) |
+| `ref.absent` | a cover row cites a file of its run that is not in this clone (from v0.6.0-dev.37) |
 
 ### 2.2 The renderer
 

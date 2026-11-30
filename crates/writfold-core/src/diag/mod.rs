@@ -21,7 +21,7 @@ pub use suggest::{distance, suggest};
 /// Every code a diagnostic may carry. Codes are never renamed or reused;
 /// a test holds this list, the specification's table, the guide's table
 /// and the codes the source emits to the same set.
-pub const CODES: [&str; 35] = [
+pub const CODES: [&str; 39] = [
     "syntax.unclosed-array",
     "syntax.unclosed-string",
     "syntax.expected",
@@ -46,6 +46,7 @@ pub const CODES: [&str; 35] = [
     "ref.undefined",
     "ref.wrong-kind",
     "ref.cycle",
+    "ref.absent",
     "file.name",
     "file.twice",
     "file.unreadable",
@@ -57,6 +58,9 @@ pub const CODES: [&str; 35] = [
     "policy.self-exit",
     "policy.narrow-scope",
     "policy.required-audit",
+    "policy.none-found-untaken",
+    "policy.argv-builtin",
+    "policy.argv-not-found",
 ];
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
