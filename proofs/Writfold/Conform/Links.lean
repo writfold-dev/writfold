@@ -317,4 +317,43 @@ theorem pass_implements (a : Bool) (fs : Slice guard.Fact) (p r : Bool) :
       cases fs.val.all Core.Guard.metF <;> rfl
   · cases r <;> simp [Core.Passage.passOf, Calculus.pass, passageOf]
 
+/-! ## Law U: `kb.published` (#242) -/
+
+/-- A clone's KB records as a universe: each unpublished file and each
+commit ahead is judged `no`; a branch that tracks nothing holds at least
+its own tip, judged `no`; an upstream that cannot be read is left over. -/
+def publishedMembers (u : guard.require.Upstream) (a f : Nat) :
+    List (Calculus.Member × Calculus.Tri) :=
+  List.replicate f (.judged, .no) ++
+    match u with
+    | .Tracked => List.replicate a (.judged, .no)
+    | .Absent => [(.judged, .no)]
+    | .Unreadable => [(.remainder, .unknown)]
+
+theorem published_implements (u : guard.require.Upstream) (a f : U64) :
+    guard.require.published_fact u a f ⦃ x =>
+      factTri x = Calculus.universal true (publishedMembers u a.val f.val) ⦄ := by
+  apply WP.spec_mono (Core.Guard.published_spec u a f)
+  intro x hx; subst hx
+  by_cases hf : 0 < f.val
+  · rw [Calculus.universal_no_of_witness]
+    · simp [Core.Guard.publishedOf, hf, factTri]
+    · simp [publishedMembers, Calculus.judgedOf, List.mem_filterMap]
+      omega
+  · have hf0 : f.val = 0 := by omega
+    cases u
+    · by_cases ha : 0 < a.val
+      · rw [Calculus.universal_no_of_witness]
+        · simp [Core.Guard.publishedOf, hf, ha, factTri]
+        · simp [publishedMembers, Calculus.judgedOf, List.mem_filterMap]
+          omega
+      · have ha0 : a.val = 0 := by omega
+        simp [Core.Guard.publishedOf, hf, ha, factTri, publishedMembers, hf0, ha0,
+          Calculus.universal, Calculus.judgedOf, Calculus.whole, Calculus.remainder,
+          Calculus.Tri.all]
+    · simp [Core.Guard.publishedOf, hf, factTri, publishedMembers, hf0,
+        Calculus.universal, Calculus.judgedOf]
+    · simp [Core.Guard.publishedOf, hf, factTri, publishedMembers, hf0,
+        Calculus.universal, Calculus.judgedOf, Calculus.whole, Calculus.remainder]
+
 end Writfold.Core.Conform

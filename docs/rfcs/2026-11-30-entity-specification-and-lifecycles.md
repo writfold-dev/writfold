@@ -2,7 +2,7 @@
 rfc: "2026-11-30-entity-specification-and-lifecycles"
 title: "The sorts and law T, transitions: what Writfold's records are, how their states change, and a register that keeps Lean, Rust and the files together"
 status: accepted
-implementation: not-started
+implementation: partial
 authors:
   - tknawara
 created: 2026-11-30
@@ -59,30 +59,30 @@ inductive Keeping where
 
 /-- The sorts. Two schemas that share role, keeping, references and
 lifecycle are one sort. -/
-inductive Sort where
+inductive Thing where
   | definition | subject | document
   | decision | investigation | ticket
   | run | planEvent | pin | invocation | candidate
   | receipt | statement | row | observation | post
   | event | index | scratch | actor
 
-def Sort.role : Sort → Role
-def Sort.keeping : Sort → Keeping
+def Thing.role : Thing → Role
+def Thing.keeping : Thing → Keeping
 /-- A record of this sort stands for something on an evidence class. -/
-def Sort.evidence : Sort → Bool
+def Thing.evidence : Thing → Bool
 /-- The sorts a record of this sort may name. -/
-def Sort.names : Sort → List Sort
+def Thing.names : Thing → List Thing
 ```
 
-`Sort` is as coarse as the laws need. About fifty schema names and the
+`Thing` is as coarse as the laws need. About fifty schema names and the
 KB kinds map onto these twenty sorts in the register; the Lean type does
 not list schemas.
 
 | Law | Doc comment | Kind |
 |---|---|---|
-| `Calculus.Sort.names_acyclic` | No sort names itself, directly or through others: references have no cycle. | new (prose in the agent-vocabulary RFC until now) |
-| `Calculus.Sort.agent_never_stored` | An actor is never a record: it is a name some record reports (law S). | new |
-| `Calculus.Sort.evidence_never_rewritten` | A sort that stands for something on an evidence class is written once or only grows: a new fact is a new record. | new; the storage half of "an earlier receipt is never relabelled" |
+| `Calculus.Thing.names_acyclic` | No sort names itself, directly or through others: references have no cycle. | new (prose in the agent-vocabulary RFC until now) |
+| `Calculus.Thing.agent_never_stored` | An actor is never a record: it is a name some record reports (law S). | new |
+| `Calculus.Thing.evidence_never_rewritten` | A sort that stands for something on an evidence class is written once or only grows: a new fact is a new record. | new; the storage half of "an earlier receipt is never relabelled" |
 | `Calculus.use_needs_generation` | Generation precedes use, said without a clock: a verdict told about what a record names needs that thing found among what the reader holds. | derived from `unresolved_never_judged` and `resolve_one_mem` |
 | `Calculus.evidence_needs_generation` | An obligation is answered only by a reference that grounds. | derived from `answered_iff_witness` and `answers_needs_ground` |
 
@@ -102,7 +102,7 @@ They need no new kernel. The kernels that already implement `settle` and
 `answered` gain them in their `laws` lists, so the laws page shows who
 keeps the rule:
 
-| Use (an edge of `Sort.names`) | Kernel, linked to | Gains | Interleaving side (TLA+) |
+| Use (an edge of `Thing.names`) | Kernel, linked to | Gains | Interleaving side (TLA+) |
 |---|---|---|---|
 | candidate names an invocation | `invoke.bound`, `Calculus.settle` | `use_needs_generation` | `Invocation.tla`: `BoundOnlyWithIntent` |
 | citation names a file at a revision | `referent.judge`, `Calculus.judge` | already `judge_needs`: a verdict other than unknown needs a resolved referent | none: one reader |
@@ -111,7 +111,7 @@ keeps the rule:
 | any create-new record and its own name | none (a protocol) | none | `KbWrite.tla`: `CreateNewNeverOverwrites` (a name is generated once) |
 
 PROV-CONSTRAINTS' other two families need no theorem: typing is the
-function `Sort.role` (one role each, so entity and activity are disjoint
+function `Thing.role` (one role each, so entity and activity are disjoint
 by construction), and uniqueness of generation is the last row.
 
 Two more theorems of this file arrive with law T (#269), because they
@@ -119,8 +119,8 @@ mention a lifecycle:
 
 | Law | Doc comment |
 |---|---|
-| `Calculus.Sort.definition_has_no_life` | A definition has no states: a changed definition is a moved pin (3.1), never a transition. |
-| `Calculus.Sort.rewritten_has_table` | A sort rewritten in place has a table of the changes Writfold writes, or is declared free. |
+| `Calculus.Thing.definition_has_no_life` | A definition has no states: a changed definition is a moved pin (3.1), never a transition. |
+| `Calculus.Thing.rewritten_has_table` | A sort rewritten in place has a table of the changes Writfold writes, or is declared free. |
 
 ### Law T, transitions: new, in `proofs/Calculus/Life.lean`, built on law L
 
@@ -497,7 +497,7 @@ run run-20261129T091500Z-4c1e2a [open] Retry ledger connections reopened: review
 
 ```toml
 [[sort]]
-sort = "Calculus.Sort.receipt"
+sort = "Calculus.Thing.receipt"
 schema = ["writfold-gate-receipt/1", "writfold-delivery-receipt/1", "writfold-check-receipt/1"]
 rust = ["writfold_kb::gate::receipt::Receipt", "writfold_kb::deliver::receipt::Receipt"]
 facts = ["gate.Recorded", "gate.Evidence"]
@@ -526,7 +526,7 @@ existing ones:
 7. Every `"writfold-<name>/<n>"` string literal in `crates/**/*.rs` and
    every KB kind name is in exactly one `[[sort]]` row's `schema`, or in
    one row that has `out` and `why` in place of `sort`. A row's `sort` is a constructor of
-   `Calculus.Sort`. A schema in a row that no source file holds is an
+   `Calculus.Thing`. A schema in a row that no source file holds is an
    error. Prints `SORT_COVERAGE`.
 8. A `[[word]]` with `life` names a definition under `proofs/Calculus`,
    and some `[[sort]]` row carries that lifecycle.
@@ -700,7 +700,7 @@ rubric that must make a receipt stale, is #116.
    the page, the two derived laws on two existing links. Droppable to
    v0.6.0-dev.40.
 2. **#269, v0.6.0-dev.40, after #103, before #102.** `Life.lean`, the
-   seven links, three words, rule 8, `Sort.life` and its two theorems.
+   seven links, three words, rule 8, `Thing.life` and its two theorems.
 3. **#270, v0.6.0-dev.41, first.** The kernels and the model; one claims
    run; then wired with output unchanged except the unreadable sidecar.
 4. **#271, then #272, v0.6.0-dev.41.** No file under
@@ -754,3 +754,9 @@ rubric that must make a receipt stale, is #116.
   so a skip and a reopen are never clean by the table itself. The
   `[[state]]` table was dropped for one key on `[[word]]`. Which file
   says a run's state is a decision of its own, with a kernel.
+- 2026-11-30 (#268): the type of sorts is `Calculus.Thing`, not
+  `Calculus.Sort`: `Sort` is a reserved word in Lean. `Thing.names` lists
+  references between different sorts; a definition naming another
+  definition stays with `compose::closure`. `names_acyclic` is proved
+  through a rank (`names_lower`, `reaches_lower`). Rule 7 runs in the
+  quality gate only: the proofs image holds `writfold-core` alone.

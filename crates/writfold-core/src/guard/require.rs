@@ -114,6 +114,39 @@ pub fn saw_fact(ledger: Ledger, current: bool) -> Fact {
     }
 }
 
+/// What the KB clone's branch tracks (`kb.published`, #242).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Upstream {
+    /// The branch tracks a remote-tracking ref that exists.
+    Tracked,
+    /// It tracks none, or the one it tracks is gone.
+    Absent,
+    /// `HEAD` is detached, the branch has no commit, or Git could not be read.
+    Unreadable,
+}
+
+/// `kb.published`: every KB record of this clone is on the upstream its
+/// branch tracks, as last fetched or pushed. An unpublished file or a
+/// commit ahead is a witness; a branch that tracks nothing holds at least
+/// its own tip; an upstream that cannot be read is unknown, never met.
+pub fn published_fact(upstream: Upstream, ahead: u64, unpublished_files: u64) -> Fact {
+    if unpublished_files > 0 {
+        Fact::Unmet
+    } else {
+        match upstream {
+            Upstream::Tracked => {
+                if ahead > 0 {
+                    Fact::Unmet
+                } else {
+                    Fact::Met
+                }
+            }
+            Upstream::Absent => Fact::Unmet,
+            Upstream::Unreadable => Fact::Unknown,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Ledger, Looked, gate_fact, gates_read, run_current, saw_fact, step_fact};
@@ -174,5 +207,15 @@ mod tests {
             Looked::Failed => Looked::Failed,
             Looked::Read => Looked::Read,
         }
+    }
+
+    #[test]
+    fn published_is_met_only_when_tracked_and_nothing_is_ahead() {
+        use super::{Upstream, published_fact};
+        assert_eq!(published_fact(Upstream::Tracked, 0, 0), Fact::Met);
+        assert_eq!(published_fact(Upstream::Tracked, 1, 0), Fact::Unmet);
+        assert_eq!(published_fact(Upstream::Unreadable, 0, 1), Fact::Unmet);
+        assert_eq!(published_fact(Upstream::Absent, 0, 0), Fact::Unmet);
+        assert_eq!(published_fact(Upstream::Unreadable, 0, 0), Fact::Unknown);
     }
 }

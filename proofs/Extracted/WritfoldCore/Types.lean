@@ -263,6 +263,16 @@ inductive delivery.outbound.Unclassified where
 | Ask : delivery.outbound.Unclassified
 | Deny : delivery.outbound.Unclassified
 
+/-- [writfold_core::delivery::parts::Part]
+    Source: 'crates/writfold-core/src/delivery/parts.rs', lines 10:0-19:1
+    Visibility: public -/
+@[discriminant isize]
+inductive delivery.parts.Part where
+| Same : delivery.parts.Part
+| Differs : delivery.parts.Part
+| Unread : delivery.parts.Part
+| NotInCandidate : delivery.parts.Part
+
 /-- [writfold_core::delivery::Place]
     Source: 'crates/writfold-core/src/delivery.rs', lines 30:0-37:1
     Visibility: public -/
@@ -381,6 +391,15 @@ inductive guard.require.Ledger where
 | Unreadable : guard.require.Ledger
 | Unreported : guard.require.Ledger
 | None : guard.require.Ledger
+
+/-- [writfold_core::guard::require::Upstream]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 119:0-126:1
+    Visibility: public -/
+@[discriminant isize]
+inductive guard.require.Upstream where
+| Tracked : guard.require.Upstream
+| Absent : guard.require.Upstream
+| Unreadable : guard.require.Upstream
 
 /-- [writfold_core::guard::Repeat]
     Source: 'crates/writfold-core/src/guard.rs', lines 173:0-179:1

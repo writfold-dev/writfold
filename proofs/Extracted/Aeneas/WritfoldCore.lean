@@ -2620,6 +2620,58 @@ def delivery.outbound.outbound
   := do
   delivery.outbound.outbound_loop classes policy guard.Decision.Pass 0#usize
 
+/-- [writfold_core::delivery::parts::Part]
+    Source: 'crates/writfold-core/src/delivery/parts.rs', lines 10:0-19:1
+    Visibility: public -/
+@[discriminant isize]
+inductive delivery.parts.Part where
+| Same : delivery.parts.Part
+| Differs : delivery.parts.Part
+| Unread : delivery.parts.Part
+| NotInCandidate : delivery.parts.Part
+
+/-- [writfold_core::delivery::parts::parts_match]: loop body 0:
+    Source: 'crates/writfold-core/src/delivery/parts.rs', lines 24:4-31:1
+    Visibility: public -/
+@[rust_loop_body]
+def delivery.parts.parts_match_loop.body
+  (parts : Slice delivery.parts.Part) (index : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i := Slice.len parts
+  if index < i
+  then
+    let p ← Slice.index_usize parts index
+    let b ←
+      match p with
+      | delivery.parts.Part.Same => ok true
+      | delivery.parts.Part.Differs => ok false
+      | delivery.parts.Part.Unread => ok false
+      | delivery.parts.Part.NotInCandidate => ok false
+    if b
+    then let index1 ← index + 1#usize
+         ok (cont index1)
+    else ok (done false)
+  else ok (done (index > 0#usize))
+
+/-- [writfold_core::delivery::parts::parts_match]: loop 0:
+    Source: 'crates/writfold-core/src/delivery/parts.rs', lines 24:4-31:1
+    Visibility: public -/
+@[rust_loop]
+def delivery.parts.parts_match_loop
+  (parts : Slice delivery.parts.Part) (index : Std.Usize) : Result Bool := do
+  loop
+    (fun index1 => delivery.parts.parts_match_loop.body parts index1)
+    index
+
+/-- [writfold_core::delivery::parts::parts_match]:
+    Source: 'crates/writfold-core/src/delivery/parts.rs', lines 22:0-31:1
+    Visibility: public -/
+@[reducible]
+def delivery.parts.parts_match
+  (parts : Slice delivery.parts.Part) : Result Bool := do
+  delivery.parts.parts_match_loop parts 0#usize
+
 /-- [writfold_core::policy::Accept]
     Source: 'crates/writfold-core/src/policy.rs', lines 18:0-22:1
     Visibility: public -/
@@ -4470,6 +4522,116 @@ def guard.require.saw_fact
   | guard.require.Ledger.Unreadable => ok guard.Fact.Unknown
   | guard.require.Ledger.Unreported => ok guard.Fact.Unknown
   | guard.require.Ledger.None => ok guard.Fact.Unknown
+
+/-- [writfold_core::guard::require::Upstream]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 119:0-126:1
+    Visibility: public -/
+@[discriminant isize]
+inductive guard.require.Upstream where
+| Tracked : guard.require.Upstream
+| Absent : guard.require.Upstream
+| Unreadable : guard.require.Upstream
+
+/-- [writfold_core::guard::require::{impl core::clone::Clone for writfold_core::guard::require::Upstream}::clone]:
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 118:9-118:14
+    Visibility: public -/
+def guard.require.Upstream.Insts.CoreCloneClone.clone
+  (self : guard.require.Upstream) : Result guard.require.Upstream := do
+  ok self
+
+/-- Trait implementation: [writfold_core::guard::require::{impl core::clone::Clone for writfold_core::guard::require::Upstream}]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 118:9-118:14 -/
+@[reducible]
+def guard.require.Upstream.Insts.CoreCloneClone : core.clone.Clone
+  guard.require.Upstream := {
+  clone := guard.require.Upstream.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [writfold_core::guard::require::{impl core::marker::Copy for writfold_core::guard::require::Upstream}]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 118:16-118:20 -/
+@[reducible]
+def guard.require.Upstream.Insts.CoreMarkerCopy : core.marker.Copy
+  guard.require.Upstream := {
+  cloneInst := guard.require.Upstream.Insts.CoreCloneClone
+}
+
+/-- [writfold_core::guard::require::{impl core::fmt::Debug for writfold_core::guard::require::Upstream}::fmt]:
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 118:22-118:27
+    Visibility: public -/
+def guard.require.Upstream.Insts.CoreFmtDebug.fmt
+  (self : guard.require.Upstream) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | guard.require.Upstream.Tracked =>
+    core.fmt.Formatter.write_str f (toStr "Tracked")
+  | guard.require.Upstream.Absent =>
+    core.fmt.Formatter.write_str f (toStr "Absent")
+  | guard.require.Upstream.Unreadable =>
+    core.fmt.Formatter.write_str f (toStr "Unreadable")
+
+/-- Trait implementation: [writfold_core::guard::require::{impl core::fmt::Debug for writfold_core::guard::require::Upstream}]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 118:22-118:27 -/
+@[reducible]
+def guard.require.Upstream.Insts.CoreFmtDebug : core.fmt.Debug
+  guard.require.Upstream := {
+  fmt := guard.require.Upstream.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::guard::require::{impl core::cmp::PartialEq<writfold_core::guard::require::Upstream> for writfold_core::guard::require::Upstream}::eq]:
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 118:33-118:42
+    Visibility: public -/
+def guard.require.Upstream.Insts.CoreCmpPartialEqUpstream.eq
+  (self : guard.require.Upstream) (other : guard.require.Upstream) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- Trait implementation: [writfold_core::guard::require::{impl core::cmp::PartialEq<writfold_core::guard::require::Upstream> for writfold_core::guard::require::Upstream}]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 118:33-118:42 -/
+@[reducible]
+def guard.require.Upstream.Insts.CoreCmpPartialEqUpstream : core.cmp.PartialEq
+  guard.require.Upstream guard.require.Upstream := {
+  eq := guard.require.Upstream.Insts.CoreCmpPartialEqUpstream.eq
+}
+
+/-- Trait implementation: [writfold_core::guard::require::{impl core::cmp::Eq for writfold_core::guard::require::Upstream}]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 118:29-118:31 -/
+@[reducible]
+impl_def guard.require.Upstream.Insts.CoreCmpEq : core.cmp.Eq
+  guard.require.Upstream := {
+  partialEqInst := guard.require.Upstream.Insts.CoreCmpPartialEqUpstream
+  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
+    guard.require.Upstream.Insts.CoreCmpEq
+}
+
+/-- Trait implementation: [writfold_core::guard::require::{impl core::marker::StructuralPartialEq for writfold_core::guard::require::Upstream}]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 118:33-118:42 -/
+@[reducible]
+def guard.require.Upstream.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq guard.require.Upstream := {
+}
+
+/-- [writfold_core::guard::require::published_fact]:
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 132:0-148:1
+    Visibility: public -/
+def guard.require.published_fact
+  (upstream : guard.require.Upstream) (ahead : Std.U64)
+  (unpublished_files : Std.U64) :
+  Result guard.Fact
+  := do
+  if unpublished_files > 0#u64
+  then ok guard.Fact.Unmet
+  else
+    match upstream with
+    | guard.require.Upstream.Tracked =>
+      if ahead > 0#u64
+      then ok guard.Fact.Unmet
+      else ok guard.Fact.Met
+    | guard.require.Upstream.Absent => ok guard.Fact.Unmet
+    | guard.require.Upstream.Unreadable => ok guard.Fact.Unknown
 
 /-- [writfold_core::guard::met]:
     Source: 'crates/writfold-core/src/guard.rs', lines 67:0-69:1

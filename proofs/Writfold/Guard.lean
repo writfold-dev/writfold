@@ -594,4 +594,49 @@ theorem decide_never (a : guard.Action) (fs : Slice guard.Fact) (h : guard.Fact.
   · cases h'
   · cases h' _ h
 
+/-! ## `kb.published` (#242) -/
+
+/-- `published_fact`, as a table, first row that applies. -/
+def publishedOf (u : guard.require.Upstream) (ahead files : Nat) : guard.Fact :=
+  if 0 < files then .Unmet
+  else match u with
+    | .Tracked => if 0 < ahead then .Unmet else .Met
+    | .Absent => .Unmet
+    | .Unreadable => .Unknown
+
+theorem published_spec (u : guard.require.Upstream) (a f : U64) :
+    guard.require.published_fact u a f ⦃ x => x = publishedOf u a.val f.val ⦄ := by
+  unfold guard.require.published_fact
+  split
+  · rename_i h; simp [publishedOf, show 0 < f.val by scalar_tac]
+  · rename_i h
+    have hf : ¬ 0 < f.val := by scalar_tac
+    cases u
+    · simp only
+      split
+      · rename_i ha; simp [publishedOf, hf, show 0 < a.val by scalar_tac]
+      · rename_i ha; simp [publishedOf, hf, show ¬ 0 < a.val by scalar_tac]
+    · simp [publishedOf, hf]
+    · simp [publishedOf, hf]
+
+/-- Published exactly when the branch tracks an upstream and neither a
+file nor a commit is ahead of it. -/
+theorem published_met_iff (u : guard.require.Upstream) (a f : Nat) :
+    publishedOf u a f = .Met ↔ u = .Tracked ∧ a = 0 ∧ f = 0 := by
+  unfold publishedOf
+  cases u <;> by_cases hf : 0 < f <;> by_cases ha : 0 < a <;> simp_all <;> omega
+
+/-- One unpublished file is a witness, whatever the upstream. -/
+theorem unpublished_is_witness (u : guard.require.Upstream) (a f : Nat) (h : 0 < f) :
+    publishedOf u a f = .Unmet := by
+  simp [publishedOf, h]
+
+/-- A branch that tracks no upstream is never published. -/
+theorem no_upstream_never_published (a f : Nat) : publishedOf .Absent a f ≠ .Met := by
+  unfold publishedOf; split <;> simp
+
+/-- An upstream that cannot be read is never published. -/
+theorem unreadable_never_met (a f : Nat) : publishedOf .Unreadable a f ≠ .Met := by
+  unfold publishedOf; split <;> simp
+
 end Writfold.Core.Guard

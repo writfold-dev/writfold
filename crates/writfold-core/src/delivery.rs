@@ -264,6 +264,7 @@ pub fn guard(body: Body, unread: Unread, seen: &[Seen]) -> bool {
 }
 
 pub mod outbound;
+pub mod parts;
 
 #[cfg(test)]
 mod tests;

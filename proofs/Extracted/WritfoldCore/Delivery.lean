@@ -97,6 +97,48 @@ def delivery.outbound.outbound
   := do
   delivery.outbound.outbound_loop classes policy guard.Decision.Pass 0#usize
 
+/-- [writfold_core::delivery::parts::parts_match]: loop body 0:
+    Source: 'crates/writfold-core/src/delivery/parts.rs', lines 24:4-31:1
+    Visibility: public -/
+@[rust_loop_body]
+def delivery.parts.parts_match_loop.body
+  (parts : Slice delivery.parts.Part) (index : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i := Slice.len parts
+  if index < i
+  then
+    let p ← Slice.index_usize parts index
+    let b ←
+      match p with
+      | delivery.parts.Part.Same => ok true
+      | delivery.parts.Part.Differs => ok false
+      | delivery.parts.Part.Unread => ok false
+      | delivery.parts.Part.NotInCandidate => ok false
+    if b
+    then let index1 ← index + 1#usize
+         ok (cont index1)
+    else ok (done false)
+  else ok (done (index > 0#usize))
+
+/-- [writfold_core::delivery::parts::parts_match]: loop 0:
+    Source: 'crates/writfold-core/src/delivery/parts.rs', lines 24:4-31:1
+    Visibility: public -/
+@[rust_loop]
+def delivery.parts.parts_match_loop
+  (parts : Slice delivery.parts.Part) (index : Std.Usize) : Result Bool := do
+  loop
+    (fun index1 => delivery.parts.parts_match_loop.body parts index1)
+    index
+
+/-- [writfold_core::delivery::parts::parts_match]:
+    Source: 'crates/writfold-core/src/delivery/parts.rs', lines 22:0-31:1
+    Visibility: public -/
+@[reducible]
+def delivery.parts.parts_match
+  (parts : Slice delivery.parts.Part) : Result Bool := do
+  delivery.parts.parts_match_loop parts 0#usize
+
 /-- [writfold_core::delivery::Owed]
     Source: 'crates/writfold-core/src/delivery.rs', lines 22:0-25:1
     Visibility: public -/

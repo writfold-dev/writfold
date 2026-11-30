@@ -17,8 +17,15 @@ is not a required claim, is not stated over its function or does not name
 its `implements` constant; a law that is not a calculus theorem naming
 that constant; a function whose result is a registered word declared out;
 an enum neither a word nor local; a word whose abstraction or `_onto`
-theorem is missing; a `proofs/unlinked.txt` (the closed backlog). It reads
-text files only: tested, not proved.
+theorem is missing; a `proofs/unlinked.txt` (the closed backlog).
+
+Rule 7 (#268): every `"writfold-<name>/<n>"` string literal under
+`crates/` and every KB kind in `writfold-kb`'s layout is in exactly one
+`[[sort]]` row: judged (`sort` names a constructor of `Calculus.Thing`)
+or declared out (`out` with a `why`). A schema in a row that no source
+holds is refused. It prints SORT_COVERAGE, in the quality gate only (the
+proofs image holds `writfold-core` alone). It reads text files only:
+tested, not proved.
 
     python3 proofs/law_coverage.py [PROOFS_DIR]
 """
@@ -146,13 +153,70 @@ def check(proofs: Path) -> tuple[list[str], str]:
     return errors, line
 
 
+SCHEMA = re.compile(r'"(writfold-[a-z0-9-]+/[0-9]+)"')
+KB_KIND = re.compile(r'\(Kind::\w+,\s*"([a-z-]+)"\)')
+THING = re.compile(r"^inductive Thing where\n(?P<body>(?:  .*\n|\n)*)", re.M)
+
+
+def sorts_check(proofs: Path, crates: Path) -> tuple[list[str], str]:
+    """Rule 7: the schema names and KB kinds against the `[[sort]]` rows."""
+    errors: list[str] = []
+    found: set[str] = set()
+    for path in sorted(crates.rglob("*.rs")):
+        if "target" in path.parts:
+            continue
+        text = path.read_text()
+        found |= set(SCHEMA.findall(text))
+        if path.name == "layout.rs":
+            found |= set(KB_KIND.findall(text))
+    entity = proofs / "Calculus" / "Entity.lean"
+    match = THING.search(entity.read_text()) if entity.is_file() else None
+    constructors = set(re.findall(r"^  \| (\w+(?: \| \w+)*)", match.group("body"), re.M)) if match else set()
+    constructors = {c for group in constructors for c in group.split(" | ")}
+    if not constructors:
+        errors.append("Calculus/Entity.lean: no inductive Thing")
+    rows = tomllib.loads((proofs / "laws.toml").read_text()).get("sort", [])
+    placed: dict[str, int] = {}
+    judged = declared = 0
+    for row in rows:
+        names = row.get("schema", []) if "sort" in row else row.get("out", [])
+        if "sort" in row:
+            sort = str(row["sort"])
+            if not sort.startswith("Calculus.Thing.") or sort.removeprefix("Calculus.Thing.") not in constructors:
+                errors.append(f"sort row {sort}: not a constructor of Calculus.Thing")
+            judged += len(names)
+        elif not str(row.get("why", "")).strip():
+            errors.append(f"sort row {names}: declared out without a reason")
+        else:
+            declared += len(names)
+        for name in names:
+            placed[name] = placed.get(name, 0) + 1
+            if name not in found:
+                errors.append(f"sort row: {name} is held by no source under crates/")
+    for name in sorted(found):
+        if placed.get(name, 0) == 0:
+            errors.append(f"{name}: a schema or KB kind in no [[sort]] row")
+        elif placed[name] > 1:
+            errors.append(f"{name}: in more than one [[sort]] row")
+    remainder = len([n for n in found if n not in placed])
+    line = f"SORT_COVERAGE judged={judged} declared_out={declared} remainder={remainder} of {len(found)}"
+    return errors, line
+
+
 def main() -> int:
     proofs = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent
     errors, line = check(proofs)
-    for error in errors:
+    crates = proofs.parent / "crates"
+    # The proofs image holds crates/writfold-core only; rule 7 runs where the
+    # whole tree is, in the quality gate.
+    whole = (crates / "writfold-kb" / "src" / "layout.rs").is_file()
+    sort_errors, sort_line = sorts_check(proofs, crates) if whole else ([], "")
+    for error in errors + sort_errors:
         print(f"law_coverage: {error}")
     print(line)
-    return 1 if errors else 0
+    if sort_line:
+        print(sort_line)
+    return 1 if errors or sort_errors else 0
 
 
 if __name__ == "__main__":

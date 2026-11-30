@@ -572,6 +572,31 @@ MUTANTS = (
            "    } else if open_with_key == 1 {",
            "    } else if open_with_key >= 1 {",
            ("Writfold.Core.Runs.keyed_spec",)),
+    # guard (#242): a commit ahead is a witness
+    Mutant("ahead-ignored", "guard/require.rs",
+           "                if ahead > 0 {",
+           "                if ahead > ahead {",
+           ("Writfold.Core.Guard.published_spec",)),
+    # guard: a branch that tracks nothing is never published
+    Mutant("no-upstream-met", "guard/require.rs",
+           "            Upstream::Absent => Fact::Unmet,",
+           "            Upstream::Absent => Fact::Met,",
+           ("Writfold.Core.Guard.published_spec",)),
+    # guard: an upstream that cannot be read is never published
+    Mutant("unreadable-met", "guard/require.rs",
+           "            Upstream::Unreadable => Fact::Unknown,",
+           "            Upstream::Unreadable => Fact::Met,",
+           ("Writfold.Core.Guard.published_spec",)),
+    # delivery (#188, #242): every part must hold the same bytes
+    Mutant("parts-any", "delivery/parts.rs",
+           "        if !matches!(parts[index], Part::Same) {",
+           "        if matches!(parts[index], Part::Differs) && index > index {",
+           ("Writfold.Core.Delivery.parts_match_loop_spec",)),
+    # delivery: no part is never a match
+    Mutant("parts-empty-matches", "delivery/parts.rs",
+           "    index > 0\n",
+           "    index >= 0\n",
+           ("Writfold.Core.Delivery.parts_match_loop_spec",)),
     # inventory (#56): an unreadable root is never readable
     Mutant("readable-all", "inventory.rs",
            "    !matches!(root, Root::Unreadable)",
@@ -2180,6 +2205,21 @@ CORE_MUTANTS = (
                "def admits : Tri → Bool\n  | yes => true\n  | _ => false",
                "def admits : Tri → Bool\n  | yes => true\n  | unknown => true\n  | _ => false",
                ("Calculus.Tri.admits_iff", "Calculus.Tri.unknown_mem_never_admits", "Calculus.Tri.unknown_never_admits")),
+    # the sorts (#268): references only point to lower ranks
+    CoreMutant("names-cycle", "Entity.lean",
+               "  | observation => [run, subject]",
+               "  | observation => [run, subject, row]",
+               ("Calculus.Thing.names_lower",)),
+    # the sorts: an actor is only ever a reported name
+    CoreMutant("actor-stored", "Entity.lean",
+               "  | actor => .reported",
+               "  | actor => .local",
+               ("Calculus.Thing.agent_never_stored",)),
+    # the sorts: a record kept on an evidence class is never rewritten
+    CoreMutant("evidence-rewritten", "Entity.lean",
+               "  | planEvent | receipt | statement | row | observation => true",
+               "  | planEvent | receipt | statement | row | observation | decision => true",
+               ("Calculus.Thing.evidence_never_rewritten",)),
     # law L (#241): the way past is never clean
     CoreMutant("pass-past-clean", "Word.lean",
                "  if past then (if reasoned then .onRecord else .refused)",
@@ -2510,6 +2550,11 @@ def calibrate_core(mutant: CoreMutant, scratch: Path) -> None:
 # a mutated definition breaks the claims they follow from, and these still
 # build. Each names what it follows from, so the list is reviewed with it.
 DERIVED = {
+    "Calculus.Thing.mem_all": "decided over the constructors of Thing",
+    "Calculus.Thing.reaches_lower": "names_lower along a chain of references",
+    "Calculus.Thing.names_acyclic": "reaches_lower: a rank never below itself",
+    "Calculus.use_needs_generation": "resolve_one_mem with unresolved_never_judged",
+    "Calculus.evidence_needs_generation": "answered_iff_witness with answers_needs_ground",
     "Calculus.unknown_never_clean": "pass_clean_iff at a policy holding unknown",
     "Calculus.no_policy_is_declared": "pass_clean_iff at a policy with an unmet requirement",
     "Calculus.pass_refines_admit": "pass_clean_iff with admit_pass_iff",

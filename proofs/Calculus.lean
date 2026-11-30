@@ -4,6 +4,7 @@ import Calculus.Evidence
 import Calculus.Site
 import Calculus.Referent
 import Calculus.Knowledge
+import Calculus.Entity
 
 /-!
 # The calculus (docs/rfcs/2026-11-27-calculus-in-lean.md)

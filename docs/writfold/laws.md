@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=128 declared_out=162 remainder=0 of 290`
+`LAW_COVERAGE judged=130 declared_out=162 remainder=0 of 292`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -468,7 +468,7 @@ Law U: a universal word holds exactly when the universe is whole, every judged m
 universal_yes_iff (e : Bool) (ms : List (Member × Tri)) : universal e ms = .yes ↔ whole (ms.map (·.1)) = true ∧ (∀ t ∈ judgedOf ms, t = .yes) ∧ (e = true ∨ judgedOf ms ≠ [])
 ```
 
-- Implemented by: `catalog.verdict`, `checklist.rollup_under`, `delivery.guard_all`, `delivery.guard`, `delivery.ready`, `handoff.checked`, `handoff.strict`, `inventory.all_true`, `inventory.lines_clean_over`, `inventory.unplanned_clean`, `policy.lines.lines_clean`, `policy.lines.owed_met`, `policy.summary`, `units.generated`
+- Implemented by: `catalog.verdict`, `checklist.rollup_under`, `delivery.guard_all`, `delivery.guard`, `delivery.ready`, `guard.require.published_fact`, `handoff.checked`, `handoff.strict`, `inventory.all_true`, `inventory.lines_clean_over`, `inventory.unplanned_clean`, `policy.lines.lines_clean`, `policy.lines.owed_met`, `policy.summary`, `units.generated`
 - Caught by: `universal-skips-whole`, `universal-empty-yes`
 
 ### `Calculus.remainder_never_whole`
@@ -479,7 +479,7 @@ Law U: the word holds only when the remainder is zero.
 remainder_never_whole (e : Bool) (ms : List (Member × Tri)) (h : Member.remainder ∈ ms.map (·.1)) : universal e ms ≠ .yes
 ```
 
-- Implemented by: `catalog.plan`, `catalog.verdict`, `checklist.rollup_under`, `delivery.guard_all`, `delivery.guard`, `delivery.ready`, `handoff.checked`, `handoff.strict`, `inventory.lines_clean_over`, `inventory.unplanned_clean`, `policy.lines.lines_clean`, `policy.lines.owed_met`, `policy.summary`, `units.generated`
+- Implemented by: `catalog.plan`, `catalog.verdict`, `checklist.rollup_under`, `delivery.guard_all`, `delivery.guard`, `delivery.parts.parts_match`, `delivery.ready`, `guard.require.published_fact`, `handoff.checked`, `handoff.strict`, `inventory.lines_clean_over`, `inventory.unplanned_clean`, `policy.lines.lines_clean`, `policy.lines.owed_met`, `policy.summary`, `units.generated`
 - Derived: universal_yes_iff, whole_iff_no_remainder
 
 ### `Calculus.empty_never_yes`
@@ -490,7 +490,7 @@ remainder_never_whole (e : Bool) (ms : List (Member × Tri)) (h : Member.remaind
 empty_never_yes (ms : List (Member × Tri)) (h : judgedOf ms = []) : universal false ms ≠ .yes
 ```
 
-- Implemented by: `delivery.guard_all`, `delivery.guard`, `delivery.ready`, `handoff.checked`, `handoff.strict`, `inventory.unplanned_clean`, `policy.summary`, `units.generated`
+- Implemented by: `delivery.guard_all`, `delivery.guard`, `delivery.parts.parts_match`, `delivery.ready`, `handoff.checked`, `handoff.strict`, `inventory.unplanned_clean`, `policy.summary`, `units.generated`
 - Derived: universal_yes_iff
 
 ### `Calculus.universal_sound`
@@ -512,7 +512,7 @@ A failing member is a witness in any universe, whole or not.
 universal_no_of_witness (e : Bool) (ms : List (Member × Tri)) (h : Tri.no ∈ judgedOf ms) : universal e ms = .no
 ```
 
-- Implemented by: `catalog.plan`, `catalog.verdict`, `inventory.all_true`
+- Implemented by: `catalog.plan`, `catalog.verdict`, `delivery.parts.parts_match`, `guard.require.published_fact`, `inventory.all_true`
 - Derived: the first branch of universal
 
 ### `Calculus.search_yes_iff`
@@ -1345,6 +1345,92 @@ settle_below (r f : Bool) (w : W) : ws.refines (settle ws r f w) w
 - Implemented by: `gate.outcome`
 - Caught by: `refines-up-to-unknown`
 
+## The sorts: what Writfold's records are
+
+From `proofs/Calculus/Entity.lean`.
+
+### `Calculus.Thing.names_lower`
+
+A sort names only sorts of lower rank.
+
+```lean
+names_lower : ∀ s ∈ all, ∀ t ∈ s.names, t.rank < s.rank
+```
+
+- Caught by: `names-cycle`
+
+### `Calculus.Thing.mem_all`
+
+Every sort is listed in `all`.
+
+```lean
+mem_all (s : Thing) : s ∈ all
+```
+
+- Derived: decided over the constructors of Thing
+
+### `Calculus.Thing.reaches_lower`
+
+A chain of references only goes down in rank.
+
+```lean
+reaches_lower {s t : Thing} (h : Reaches s t) : t.rank < s.rank
+```
+
+- Derived: names_lower along a chain of references
+
+### `Calculus.Thing.names_acyclic`
+
+No sort names itself, directly or through others: references have no cycle.
+
+```lean
+names_acyclic (s : Thing) : ¬ Reaches s s
+```
+
+- Derived: reaches_lower: a rank never below itself
+
+### `Calculus.Thing.agent_never_stored`
+
+An actor is never a record: it is a name some record reports (law S).
+
+```lean
+agent_never_stored : ∀ s ∈ all, s.role = .agent → s.keeping = .reported
+```
+
+- Caught by: `actor-stored`
+
+### `Calculus.Thing.evidence_never_rewritten`
+
+A sort that stands for something on an evidence class is written once or only grows: a new fact is a new record.
+
+```lean
+evidence_never_rewritten : ∀ s ∈ all, s.evidence = true → s.keeping = .createNew ∨ s.keeping = .appended
+```
+
+- Caught by: `evidence-rewritten`
+
+### `Calculus.use_needs_generation`
+
+Generation precedes use, said without a clock: a verdict told about what a record names needs that thing found among what the reader holds.
+
+```lean
+use_needs_generation {W ρ : Type} [DecidableEq ρ] (ws : Words W) (cs : List (Candidate ρ)) (f : Bool) (w : W) (h : settle ws (resolve cs).resolved f w ≠ ws.unknown) : ∃ r, resolve cs = .one r ∧ ∃ c ∈ cs, c.referent = some r
+```
+
+- Implemented by: `prose.verdict`
+- Derived: resolve_one_mem with unresolved_never_judged
+
+### `Calculus.evidence_needs_generation`
+
+An obligation is answered only by a reference that grounds.
+
+```lean
+evidence_needs_generation (w : Want) (cs : List Cited) (h : answered w cs = true) : ∃ c ∈ cs, c.grounds = true ∧ answers w c = true
+```
+
+- Implemented by: `bind.answered_under`
+- Derived: answered_iff_witness with answers_needs_ground
+
 ## Links
 
 | Function | Implements | Theorem |
@@ -1376,6 +1462,7 @@ settle_below (r f : Bool) (w : W) : ws.refines (settle ws r f w) w
 | `delivery.outbound.contribution` | `Calculus.Site.decide` | `Writfold.Core.Conform.outbound_contribution_implements` |
 | `delivery.outbound.left_over` | `Calculus.Site.decide` | `Writfold.Core.Conform.outbound_left_over_implements` |
 | `delivery.outbound.outbound` | `Calculus.Decision.join` | `Writfold.Core.Conform.outbound_implements` |
+| `delivery.parts.parts_match` | `Calculus.universal` | `Writfold.Core.Conform.delivery_parts_match_implements` |
 | `delivery.postable` | `Calculus.Tri.all` | `Writfold.Core.Conform.delivery_postable_implements` |
 | `delivery.posted` | `Calculus.stand` | `Writfold.Core.Conform.delivery_posted_implements` |
 | `delivery.ready` | `Calculus.universal` | `Writfold.Core.Conform.delivery_ready_implements` |
@@ -1410,6 +1497,7 @@ settle_below (r f : Bool) (w : W) : ws.refines (settle ws r f w) w
 | `guard.nudge_with` | `Calculus.Tri.all` | `Writfold.Core.Conform.nudge_with_implements` |
 | `guard.require.gate_fact` | `Calculus.Tri.all` | `Writfold.Core.Conform.gate_fact_implements` |
 | `guard.require.gates_read` | `Calculus.Tri.all` | `Writfold.Core.Conform.gates_read_implements` |
+| `guard.require.published_fact` | `Calculus.universal` | `Writfold.Core.Conform.published_implements` |
 | `guard.require.run_current` | `Calculus.Tri.all` | `Writfold.Core.Conform.run_current_implements` |
 | `guard.require.saw_fact` | `Calculus.search` | `Writfold.Core.Conform.saw_fact_implements` |
 | `guard.require.settled_fact` | `Calculus.Tri.all` | `Writfold.Core.Conform.settled_fact_implements` |

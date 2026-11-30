@@ -4227,3 +4227,41 @@ mutants = [
   "skip-on-doubt",
   "applies-ignores-exclusion",
 ]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/guard/require.rs"
+function = "published_fact"
+lean = "writfold_core.guard.require.published_fact"
+theorems = [
+  "Writfold.Core.Guard.published_spec",
+  "Writfold.Core.Conform.published_implements",
+]
+total = "Writfold.Core.Guard.published_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "ahead-ignored",
+  "no-upstream-met",
+  "unreadable-met",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/delivery/parts.rs"
+function = "parts_match"
+lean = "writfold_core.delivery.parts.parts_match"
+theorems = [
+  "Writfold.Core.Delivery.parts_match_loop_spec",
+  "Writfold.Core.Delivery.parts_match_spec",
+  "Writfold.Core.Delivery.one_differs_never_matches",
+  "Writfold.Core.Delivery.unread_part_never_matches",
+  "Writfold.Core.Delivery.single_part_unchanged",
+  "Writfold.Core.Delivery.empty_never_matches",
+  "Writfold.Core.Conform.delivery_parts_match_implements",
+]
+total = "Writfold.Core.Delivery.parts_match_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "parts-any",
+  "parts-empty-matches",
+]

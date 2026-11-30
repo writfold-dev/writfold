@@ -102,5 +102,52 @@ class LawCoverage(unittest.TestCase):
         self.refused("no onto theorem", **{"Writfold/Conform/Words.lean": words})
 
 
+ENTITY = "namespace Calculus\n\ninductive Thing where\n  | definition\n  | receipt | run\n  deriving DecidableEq\n\nend Calculus\n"
+SORTS = ('\n[[sort]]\nsort = "Calculus.Thing.definition"\nschema = ["writfold-gate/1"]\n'
+         '\n[[sort]]\nsort = "Calculus.Thing.run"\nschema = ["run"]\n'
+         '\n[[sort]]\nout = ["writfold-fixture/2"]\nwhy = "a refused version"\n')
+SOURCES = {
+    "crates/k/src/gate.rs": 'const S: &str = "writfold-gate/1";\nconst T: &str = "writfold-fixture/2";\n',
+    "crates/k/src/layout.rs": 'const KINDS: [(Kind, &str); 1] = [(Kind::Run, "run")];\n',
+}
+
+
+class SortCoverage(unittest.TestCase):
+    def check(self, laws: str = SORTS, entity: str = ENTITY, **sources: str) -> tuple[list[str], str]:
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        files = {"proofs/laws.toml": laws, "proofs/Calculus/Entity.lean": entity, **SOURCES, **sources}
+        for name, text in files.items():
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+        return law_coverage.sorts_check(root / "proofs", root / "crates")
+
+    def refused(self, needle: str, **kw: str) -> None:
+        errors, _ = self.check(**kw)
+        self.assertTrue(any(needle in e for e in errors), f"{needle!r} not in {errors}")
+
+    def test_the_fixture_passes(self) -> None:
+        errors, line = self.check()
+        self.assertEqual(errors, [])
+        self.assertEqual(line, "SORT_COVERAGE judged=2 declared_out=1 remainder=0 of 3")
+
+    def test_a_literal_with_no_row(self) -> None:
+        extra = SOURCES["crates/k/src/gate.rs"] + 'const N: &str = "writfold-new/1";\n'
+        self.refused("writfold-new/1: a schema or KB kind in no [[sort]] row", **{"crates/k/src/gate.rs": extra})
+
+    def test_a_row_naming_no_literal(self) -> None:
+        self.refused("writfold-gone/1 is held by no source",
+                     laws=SORTS + '\n[[sort]]\nsort = "Calculus.Thing.receipt"\nschema = ["writfold-gone/1"]\n')
+
+    def test_a_sort_that_is_not_a_constructor(self) -> None:
+        self.refused("not a constructor of Calculus.Thing",
+                     laws=SORTS.replace("Calculus.Thing.run", "Calculus.Thing.ticket"))
+
+    def test_twice_and_without_reason(self) -> None:
+        self.refused("in more than one [[sort]] row",
+                     laws=SORTS + '\n[[sort]]\nsort = "Calculus.Thing.receipt"\nschema = ["run"]\n')
+        self.refused("declared out without a reason", laws=SORTS.replace('why = "a refused version"', 'why = " "'))
+
+
 if __name__ == "__main__":
     unittest.main()

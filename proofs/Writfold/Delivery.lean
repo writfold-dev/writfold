@@ -975,4 +975,98 @@ theorem guard_spent_never_passes (u : delivery.Unread) (cs : Slice delivery.Seen
       rw [hp.2.2.2.2] at this; cases this
     · cases h1
 
+/-! ## A bundle's parts (#188, #242) -/
+
+theorem parts_match_loop_spec (ps : Slice delivery.parts.Part) (i : Usize)
+    (hi : i.val ≤ ps.val.length)
+    (hprefix : ∀ j (hj : j < i.val) (hj' : j < ps.val.length), ps.val[j] = .Same) :
+    delivery.parts.parts_match_loop ps i ⦃ b =>
+      b = true ↔ ps.val ≠ [] ∧ ∀ p ∈ ps.val, p = .Same ⦄ := by
+  unfold delivery.parts.parts_match_loop
+  apply loop.spec_decr_nat (fun i : Usize => ps.val.length - i.val)
+    (fun i : Usize => i.val ≤ ps.val.length ∧
+      ∀ j (hj : j < i.val) (hj' : j < ps.val.length), ps.val[j] = .Same)
+  · intro i ⟨hi, hprefix⟩
+    unfold delivery.parts.parts_match_loop.body
+    dsimp only
+    split
+    · rename_i hlt
+      have hil : i.val < ps.val.length := by scalar_tac
+      step as ⟨ x, hx ⟩
+      cases x
+      · simp only [bind_ok, bind_tc_ok, ite_true]
+        step as ⟨ i', hi' ⟩
+        refine ⟨by scalar_tac, ?_, by scalar_tac⟩
+        intro j hj hj'
+        by_cases hji : j < i.val
+        · exact hprefix j hji hj'
+        · have : j = i.val := by scalar_tac
+          subst this
+          rw [← hx]
+      all_goals
+        simp only [bind_ok, bind_tc_ok, Bool.false_eq_true, ite_false, WP.spec_ok]
+        constructor
+        · intro h; cases h
+        · rintro ⟨_, hall⟩
+          have := hall _ (List.getElem_mem hil)
+          rw [← hx] at this; cases this
+    · rename_i hge
+      have hlen : i.val = ps.val.length := by scalar_tac
+      simp only [WP.spec_ok, decide_eq_true_eq]
+      constructor
+      · intro h
+        refine ⟨?_, ?_⟩
+        · intro hn; rw [hn] at hlen; simp at hlen; scalar_tac
+        · intro p hp
+          obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hp
+          exact hprefix j (by omega) hj
+      · rintro ⟨hne, _⟩
+        have : 0 < ps.val.length := List.length_pos_of_ne_nil hne
+        scalar_tac
+  · exact ⟨hi, hprefix⟩
+
+/-- `parts_match` is true exactly when there is a part and every part is
+the same bytes. -/
+theorem parts_match_spec (ps : Slice delivery.parts.Part) :
+    delivery.parts.parts_match ps ⦃ b =>
+      b = true ↔ ps.val ≠ [] ∧ ∀ p ∈ ps.val, p = .Same ⦄ := by
+  unfold delivery.parts.parts_match
+  apply parts_match_loop_spec
+  · simp
+  · intro j hj; simp at hj
+
+/-- One part that differs and the bundle never matches. -/
+theorem one_differs_never_matches (ps : Slice delivery.parts.Part)
+    (h : delivery.parts.Part.Differs ∈ ps.val) :
+    delivery.parts.parts_match ps ⦃ b => b = false ⦄ := by
+  apply WP.spec_mono (parts_match_spec ps)
+  intro b hb
+  cases b <;> simp_all
+  have := hb.2 _ h; cases this
+
+/-- A part that could not be read and the bundle never matches. -/
+theorem unread_part_never_matches (ps : Slice delivery.parts.Part)
+    (h : delivery.parts.Part.Unread ∈ ps.val) :
+    delivery.parts.parts_match ps ⦃ b => b = false ⦄ := by
+  apply WP.spec_mono (parts_match_spec ps)
+  intro b hb
+  cases b <;> simp_all
+  have := hb.2 _ h; cases this
+
+/-- A candidate without parts is one part, `body`: the same bytes match,
+as before. -/
+theorem single_part_unchanged (ps : Slice delivery.parts.Part)
+    (h : ps.val = [.Same]) :
+    delivery.parts.parts_match ps ⦃ b => b = true ⦄ := by
+  apply WP.spec_mono (parts_match_spec ps)
+  intro b hb
+  rw [hb, h]; simp
+
+/-- No part is never a match. -/
+theorem empty_never_matches (ps : Slice delivery.parts.Part) (h : ps.val = []) :
+    delivery.parts.parts_match ps ⦃ b => b = false ⦄ := by
+  apply WP.spec_mono (parts_match_spec ps)
+  intro b hb
+  cases b <;> simp_all
+
 end Writfold.Core.Delivery

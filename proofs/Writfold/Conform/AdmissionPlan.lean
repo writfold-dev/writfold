@@ -332,6 +332,51 @@ theorem delivery_guard_all_implements (cs : Slice delivery.Seen) :
     this, Core.Delivery.AllLiveReady]
   simp
 
+/-- A bundle's parts as a universe (#188, #242): the same bytes `yes`,
+other bytes or a part the candidate lacks `no`, an unread part left over. -/
+def partMember : delivery.parts.Part → Calculus.Member × Calculus.Tri
+  | .Same => (.judged, .yes)
+  | .Differs => (.judged, .no)
+  | .Unread => (.remainder, .unknown)
+  | .NotInCandidate => (.judged, .no)
+
+theorem delivery_parts_match_implements (ps : Slice delivery.parts.Part) :
+    delivery.parts.parts_match ps ⦃ b =>
+      b = Calculus.Tri.admits (Calculus.universal false (ps.val.map partMember)) ⦄ := by
+  apply WP.spec_mono (Core.Delivery.parts_match_spec ps)
+  intro b hb
+  rw [Bool.eq_iff_iff, hb, Calculus.Tri.admits_iff, Calculus.universal_yes_iff,
+    Calculus.whole_iff_no_remainder]
+  constructor
+  · rintro ⟨hne, hall⟩
+    have hmap : ps.val.map partMember =
+        ps.val.map (fun _ => (Calculus.Member.judged, Calculus.Tri.yes)) :=
+      List.map_congr_left (fun p hp => by rw [hall p hp]; rfl)
+    rw [hmap]
+    refine ⟨?_, ?_, Or.inr ?_⟩
+    · simp
+    · intro t ht
+      simp [Calculus.judgedOf, List.mem_filterMap] at ht
+      exact ht.2
+    · simp [Calculus.judgedOf, hne]
+  · rintro ⟨hw, hy, hj⟩
+    refine ⟨?_, ?_⟩
+    · intro hn; simp [hn, Calculus.judgedOf] at hj
+    · intro p hp
+      cases p with
+      | Same => rfl
+      | Differs =>
+        exfalso
+        have := hy .no (by simp [Calculus.judgedOf, List.mem_filterMap]; exact ⟨_, hp, rfl, rfl⟩)
+        cases this
+      | NotInCandidate =>
+        exfalso
+        have := hy .no (by simp [Calculus.judgedOf, List.mem_filterMap]; exact ⟨_, hp, rfl, rfl⟩)
+        cases this
+      | Unread =>
+        exfalso
+        exact hw (by simp; exact ⟨_, hp, rfl⟩)
+
 theorem delivery_guard_any_implements (cs : Slice delivery.Seen) :
     delivery.guard_any cs ⦃ b => b = Calculus.Tri.admits
       (Calculus.search true (cs.val.any Core.Delivery.postableB)) ⦄ := by
