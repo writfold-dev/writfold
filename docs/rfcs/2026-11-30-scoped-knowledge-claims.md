@@ -48,9 +48,16 @@ Proposed obligations:
 - claim_same_snapshot_same_judgment: explicit scope, policy, time if used,
   source observations and snapshot pins determine the result.
 
+- claim_prov_class_preserved: standard lineage terms cannot strengthen evidence.
+- claim_activity_requires_observation: a prepared invocation cannot be projected
+  as an observed execution.
+- claim_projection_keeps_scope: flattening RDF triples cannot merge scoped
+  assertions or count repeated origins as independent support.
+
 Mutants: latest-for-pinned; unknown-scope-as-match; fresh-as-true; proposed-as-
 accepted; hidden-conflict-after-cut; dropped-provenance; support-cycle-as-proof;
-missing-evidence-as-fresh. Map each mutant to a named property before coding.
+missing-evidence-as-fresh; attribution-as-authentication; prepared-as-executed;
+flatten-scopes. Map each mutant to a named property before coding.
 
 Tested and unproved: claim/evidence parsing, exact snapshot binding, source
 providers, scope normalization, SQLite projection, IO and rendering. Authored
@@ -155,6 +162,30 @@ Writes use the existing proposal/record path and KbWrite. A stale expected
 revision refuses the write without partial changes. Extend the protocol model
 only if the chosen multi-record operation adds real atomicity/crash points.
 
+### Standard provenance projection
+
+Use PROV-O terms for interchange while preserving existing Writfold identities
+and evidence classes. An exact claim/source/report revision can be a prov:Entity;
+an observed execution a prov:Activity; a recorded actor a prov:Agent. The
+[semantic tools companion](2026-11-30-knowledge-cycle/semantic-tools.md) gives
+the mapping and its limits. Preparation alone is not an observed execution,
+and wasAttributedTo does not authenticate the actor.
+
+The [authoring example](2026-11-30-knowledge-cycle/authoring.md) gives a domain
+assertion its own RDF statement ID. Bind that identity to this RFC's one claim
+contract; do not add a second RDF-only lifecycle beside JSON or lesson records.
+Turtle/native records versus projected JSON is a format decision. Each claim
+has one editable authority, exact revision, scope and disposition either way.
+
+The provenance/scope obligations above must be linked before a projection is
+allowed to feed admission. Parsers and projection fact gathering remain
+tested-only.
+
+SWRL or other future rule-derived claims must retain the engine/profile,
+exact rule and premise revisions and an invalidation contract. A derivation is
+never its own evidence source or an implicit policy update. Generic inference
+is not part of this slice.
+
 ## Compatibility and reversibility
 
 No existing record must be decomposed automatically. Ordinary prose and current
@@ -208,6 +239,9 @@ Later, pending grooming:
 - Where explicit disposition events live without duplicating decision history.
 
 ## Decision log
+
+- 2026-11-30: Added the owner-requested PROV-O mapping and standard RDF assertion
+  identity, preserving evidence classes, scope and the single claim lifecycle.
 
 - 2026-11-30: Owner-requested planning for later grooming. Kept draft and
   not-started. Integrates existing lesson/conflict work; no automatic acceptance,

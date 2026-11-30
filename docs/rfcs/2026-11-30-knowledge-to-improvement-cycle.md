@@ -19,10 +19,21 @@ blocked_on: []
 
 ## Proof obligations
 
-None added by this integration proposal. Decisions belong to the ontology,
-claim, premise, lesson and conflict kernels and their owning RFCs. The fixture
-must name the implementation/receipt for each claim it makes; creating a demo
-is not proof that an unimplemented boundary exists.
+The owner-requested amendment adds a composition specification over observable
+transitions. The [flow contract](2026-11-30-knowledge-cycle/flow-contract.md)
+states proposed laws for exact admission bindings, no evidence promotion,
+rechecks at use, preserved history, explicit policy changes, visible exceptions
+and projection agreement. These are new proof obligations, not shipped theorems.
+
+Component decisions remain owned by ontology, claim, premise, lesson and conflict
+kernels. State the composition laws in Calculus and link the participating
+operations before claiming the complete cycle. Do not introduce a generic stored
+phase machine; the existing event fold and fact-gathering remain tested boundaries
+unless separately proved. Reuse #241's planned passage law without treating it
+as implemented.
+
+The fixture must name the implementation/receipt for each claim it makes;
+creating a demo is not proof that an unimplemented boundary exists.
 
 Tested and unproved: the future end-to-end fixture, the correspondence of its
 displayed output to a pinned binary, references to exact revisions across
@@ -81,6 +92,25 @@ flowchart TD
 A user can inspect why knowledge was selected, what assumption used it, which
 check produced an outcome, what improvement was proposed and which revision
 a later run used. Any unsupported link remains explicitly unknown.
+
+## Observable flow and standard languages
+
+The [flow contract](2026-11-30-knowledge-cycle/flow-contract.md) specifies each
+transition's inputs, admission site, durable result and owner. Existing plan,
+loop and invocation formalizations are reused. Research may repeat; a run may
+stop blocked or conclude with no lesson. No unconditional progress or semantic
+truth theorem is claimed.
+
+The [authoring walkthrough](2026-11-30-knowledge-cycle/authoring.md) supplies
+concrete domain definitions, instances and a relationship. The [semantic tools
+comparison](2026-11-30-knowledge-cycle/semantic-tools.md) distinguishes standard
+vocabularies (SKOS/RDFS/PROV-O/ODRL), validation (SHACL), inference (SWRL) and an
+actual checker/evaluator. TOML is retained for configuration, without inventing
+an independent semantic language for every concept.
+
+The knowledge-to-plan demonstration must not imply that a SHACL-conforming
+assertion is true, that a provenance graph authenticates its author, or that
+describing an ODRL duty fulfills it.
 
 ## Design: the first reference journey
 
@@ -239,6 +269,12 @@ retrieval/lesson work on the entire ontology programme.
 - Final website headline and placement, keeping the current visual style.
 
 ## Decision log
+
+- 2026-11-30: Expanded the integration proposal with observable transition
+  contracts and composition obligations on the owner's request. Added standard
+  language authoring/checker/provenance/policy companions. Provisional #258 size
+  becomes L for composition plus fixture; grooming can split them. Draft remains
+  not-started and no stored worker-phase machine is reintroduced.
 
 - 2026-11-30: Drafted for the owner's later grooming. Preserves #112's explicit
   closed/not-planned decision and #141's pause. No feature implementation,

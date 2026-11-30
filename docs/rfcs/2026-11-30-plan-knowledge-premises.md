@@ -48,9 +48,20 @@ Link its Aeneas translation in proofs/laws.toml before any caller is wired.
 - premise_order_independent: ordering bindings cannot settle an ambiguous
   claim or conflicting revision differently.
 
+- policy_profile_exact: only the declared policy profile is interpreted.
+- policy_unknown_never_grants: unresolved/unsupported constraints cannot widen
+  the permission admitted by the operative policy.
+- policy_duty_needs_bound_evidence: a duty requires its declared evidence for
+  the exact run, step, subject and policy revision.
+- policy_conflict_explicit: conflicts/defaults follow the declared profile;
+  unrelated permission cannot relax a prohibition.
+- policy_projection_preserves_admission: a policy mapping preserves the
+  supported source semantics; unsupported constructs remain explicit.
+
 Mutants: resolve latest; admit unknown scope; ignore one required premise;
 empty-passes; carry the old pass across a changed claim; infer evidence from
-retrieval; rewrite historical completion; omit an obligation on rebind.
+retrieval; rewrite historical completion; omit an obligation on rebind;
+unknown-policy-as-permit; duty-description-as-fulfillment; drop-prohibition.
 
 Tested and unproved: scope/evidence fact capture, parsers, atomic writes,
 receipt binding, index lookups and text/JSON rendering. The model choosing a
@@ -152,6 +163,38 @@ concurrent binds and Git merges. Ambiguous merged successors must not choose
 a current binding by wall clock or filename order. Read-only diagnostics alone
 do not need a new protocol.
 
+### Semantic policy and transition sites
+
+The [flow contract](2026-11-30-knowledge-cycle/flow-contract.md) makes explicit
+which observable transitions consume these premises. Recheck at each configured
+use site; a prior step's postcondition is not automatically a later precondition.
+A policy/shape/schema change is a binding change just as a subject change is.
+
+The owner also requested ODRL policy expressions. Treat an ODRL profile as a
+candidate vocabulary for actions, targets, permissions, prohibitions, duties and
+constraints; it is not itself an evaluator. The [language comparison](
+2026-11-30-knowledge-cycle/semantic-tools.md) gives a proposed profile example
+and the required mapping decisions.
+
+Before an ODRL expression can influence admission, specify a small supported
+profile, evaluator or translation, exact rule precedence/defaults, explicit
+unknown handling, and how existing bound gate evidence fulfills each duty.
+The profile, evaluator and policy revisions join the premise binding. Existing
+policy authority remains operative; a retrieved policy document does not install
+itself. An unresolved or unsupported permission cannot widen admission, and a
+prohibition cannot disappear through unknown target matching.
+
+The policy obligations above require conformance cases and a stated refinement
+boundary for any compiler or mapping to existing requirements. Full ODRL semantics
+and an arbitrary rule language are not claimed. OPA/Rego is an evaluator
+alternative to investigate if the narrow mapping is insufficient; OPA does not
+evaluate ODRL directly.
+
+This is explicit planning intake for the owner's request to expand expression,
+revisiting the earlier fixed-predicate boundary. It is not permission to restore
+the removed assessed gate or to skip its design review. Reuse #241's planned
+passage law for clean, exception and refused outcomes when that law is available.
+
 ## Compatibility and reversibility
 
 This is opt-in for ordinary workflows. A receiver whose policy requires the
@@ -203,6 +246,10 @@ Later, pending grooming:
   slice; either must expose conservative/partial behavior honestly.
 
 ## Decision log
+
+- 2026-11-30: Added explicit transition-site rechecks and a scoped ODRL profile
+  exploration, with evaluator/translation and evidence-duty obligations before
+  adoption. No policy engine or syntax is accepted by this amendment.
 
 - 2026-11-30: Owner-requested RFC/issues for later grooming. No gate or command
   is implemented by this draft; no worker is scheduled and no existing issue

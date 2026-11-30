@@ -4,14 +4,35 @@ Owner request, 30 November 2026: create RFCs/issues for grooming after work.
 [Planning epic #259](https://github.com/writfold-dev/writfold/issues/259)
 is the entry point. These are drafts, with no release commitment.
 
+## Follow-up amendment
+
+The owner asked to amend the set after Frank Coyle's [talk](
+https://www.youtube.com/watch?v=438fSpJ-FjE): taxonomy, ontology, graph and
+guardrails; user authoring; observable flow contracts; SHACL/SWRL plus PROV-O
+and ODRL as reusable semantic languages.
+
+Read these concrete companions:
+- [Authoring entities and relationships](authoring.md): standard Turtle example
+  with SKOS/RDFS definitions, instances, statement identity and SHACL shapes.
+- [Semantic tools and backend choices](semantic-tools.md): the Vale-style
+  adapter boundary, PROV-O mapping, ODRL profile decisions, SWRL limits, and
+  current Omnigraph relocation RFC/implementation status.
+- [Observable transition contracts](flow-contract.md): existing formalization,
+  component ownership, composition laws and required positive/adverse traces.
+
+Preferred first slice: standard vocabularies plus one pinned SHACL checker over
+Git records, with SQLite derived. No custom all-TOML ontology interpreter and no
+mandatory graph server. PROV-O maps existing evidence; ODRL needs a scoped
+execution contract; general rule inference stays a separately selected extension.
+
 ## New slices
 
 | Issue | Design | Provisional size | Dependencies / first cut |
 |---|---|---|---|
-| [#255](https://github.com/writfold-dev/writfold/issues/255) | [Versioned project ontology](../2026-11-30-project-ontology.md) | L | Small authored Package/Contract vocabulary; type/endpoint/property validation |
-| [#256](https://github.com/writfold-dev/writfold/issues/256) | [Scoped claims](../2026-11-30-scoped-knowledge-claims.md) | L | #255 vocabulary; exact revision/scope/evidence; shared #139 conflict resolver |
-| [#257](https://github.com/writfold-dev/writfold/issues/257) | [Plan premises](../2026-11-30-plan-knowledge-premises.md) | L | #256; direct bindings first; #110 owns obligation amendments |
-| [#258](https://github.com/writfold-dev/writfold/issues/258) | [Reference journey and website proposal](../2026-11-30-knowledge-to-improvement-cycle.md) | M after selected prerequisites | Scope the fixture first; exercise slices as they land |
+| [#255](https://github.com/writfold-dev/writfold/issues/255) | [Versioned project ontology](../2026-11-30-project-ontology.md) | L | Standard Package/Contract vocabulary; user authoring; bound SHACL checker |
+| [#256](https://github.com/writfold-dev/writfold/issues/256) | [Scoped claims](../2026-11-30-scoped-knowledge-claims.md) | L | #255 vocabulary; exact revision/scope/evidence, PROV-O mapping; shared #139 conflict resolver |
+| [#257](https://github.com/writfold-dev/writfold/issues/257) | [Plan premises](../2026-11-30-plan-knowledge-premises.md) | L | #256; use-site rechecks and policy-profile decision; #110 owns amendments |
+| [#258](https://github.com/writfold-dev/writfold/issues/258) | [Reference journey and website proposal](../2026-11-30-knowledge-to-improvement-cycle.md) | L; split composition and fixture | Specify observable contracts, then exercise selected slices |
 
 All new issues are unassigned in Later and labelled needs-triage. L/M are
 rough implementation sizes under the repository's conventions, not estimates
@@ -35,14 +56,18 @@ of elapsed time or commitments to deliver the whole programme.
 1. Choose package identity or a service investigation as the first daily task.
    The included package story is synthetic and cannot be cited as a verified
    incident diagnosis.
-2. Agree the minimum entity/relation definitions; avoid modeling every kind
-   before a question needs it.
+2. Agree the standard language/profile, user authoring surface and one checker.
+   Choose authoritative RDF roots versus projection of existing records.
 3. Choose the claim payload and explicit scope predicates with #108/#139.
 4. Choose an authoritative premise inventory and an explicit empty policy.
 5. Select direct bindings versus support-chain invalidation for the first
    release; conservative invalidation is acceptable, hidden gaps are not.
 6. Put only selected slices into a release milestone. Leave the rest draft.
 7. Keep website current/planned claims aligned with exercised release output.
+8. Scope PROV-O mappings and any ODRL profile; choose an evaluator/translation
+   before promising executable policy. Keep SWRL/richer inference separate.
+9. Link composition laws to actual kernels; preserve tested-only fold/IO and
+   harness limits, and reuse #241's planned passage law.
 
 ## Preserve the parked work
 
@@ -73,7 +98,11 @@ it cannot establish causal improvement or benchmark performance.
 ## Review basis
 
 Read on 30 November 2026:
-- Product main: 611cc1b4c8ac4e524dfb4e6158d75a710b59e179.
+- Initial product main: 611cc1b4c8ac4e524dfb4e6158d75a710b59e179.
+- Follow-up main: df4a4629dbf5cedb1092079b4e2898054cc266e6; calculus, assurance,
+  plan/round kernels, grounding, Vale adapter and run-record/passage proposal.
+- W3C SKOS/RDFS/Turtle/SHACL/PROV-O/ODRL/SWRL sources; pySHACL and rudof docs;
+  Omnigraph main 38ca41a9bbd53ef6a947d149a8ce0664a0337851 and #1233/#1234/#1235/#1451.
 - Website main: ca9bd6ff56a0ff053ff3a297a74c6ce2a5dc57c9; the homepage source
   already has the continuity hero and Remember / Verify / Improve.
 - AGENTS.md, CONTRIBUTING.md, RFC process/template, KB layout/feedback/
