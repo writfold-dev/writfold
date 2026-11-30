@@ -29,6 +29,12 @@ references a checklist cover row cites answer the item they cover.
   supported under its need exactly when its newest row is current,
   supported and grounded as before, and some cited reference is grounded
   and answers the item.
+- Law P (RFC 2026-11-29-evidence-provenance): `takes_spec`, `need_spec`,
+  `relate_spec` (the tables), `need_without_default` (the match
+  `writfold-kb` computed), `own_default_narrows`, `own_default_keeps_named`,
+  `other_item_never_answers`, `named_needs_naming`, `answered_under_spec`,
+  `takes_all_unchanged`, `answered_under_narrows`, `untaken_never_answers`,
+  `check_only_needs_check`, `answered_under_never_widens`.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -267,6 +273,220 @@ theorem answered_from_total (need : bind.Need) (refs : Slice bind.Ref) (index : 
   apply loop.spec_decr_nat (fun i : Usize => refs.val.length - i.val) (fun _ => True)
   · intro i _
     unfold bind.answered_from_loop.body
+    step*
+  · trivial
+
+/-! ## Law P: issuers, needs, ties -/
+
+/-- `takes` on the model. -/
+def takesB (a : bind.Takes) : bind.Issuer → Bool
+  | .Check => a.check
+  | .Citation => a.citation
+  | .Report => a.report
+  | .Look => a.look
+  | .Statement => a.statement
+
+theorem takes_spec (a : bind.Takes) (i : bind.Issuer) :
+    bind.takes a i ⦃ b => b = takesB a i ⦄ := by
+  unfold bind.takes
+  cases i <;> simp [takesB]
+
+/-- `need` on the model. -/
+def needOf (d o n : Bool) : bind.Need :=
+  if o then .Own else if n then .Named else if d then .Own else .Any
+
+theorem need_spec (d o n : Bool) : bind.need d o n ⦃ x => x = needOf d o n ⦄ := by
+  unfold bind.need
+  cases d <;> cases o <;> cases n <;> simp [needOf]
+
+/-- Without the gate's default, `need` is the match `writfold-kb` computed
+before law P: listed as its own, its own; naming its evidence, named; else
+any. -/
+theorem need_without_default (o n : Bool) :
+    bind.need false o n ⦃ x => x = (match o, n with
+      | true, _ => .Own
+      | false, true => .Named
+      | false, false => .Any) ⦄ := by
+  apply WP.spec_mono (need_spec false o n)
+  intro x hx; subst hx
+  cases o <;> cases n <;> rfl
+
+/-- The gate's default of own evidence only narrows what answers an item. -/
+theorem own_default_narrows (o n : Bool) (b : bind.Bound) :
+    answersB (needOf true o n) b = true → answersB (needOf false o n) b = true := by
+  cases o <;> cases n <;> cases b <;> simp [needOf, answersB]
+
+/-- The gate's default never loosens an item that names its evidence. -/
+theorem own_default_keeps_named : bind.need true false true ⦃ x => x = .Named ⦄ := by
+  apply WP.spec_mono (need_spec true false true)
+  intro x hx; simp [hx, needOf]
+
+/-- `relate` on the model. -/
+def relateOf (n : Bool) : bind.For → bind.Bound
+  | .Other => .Other
+  | .This => if n then .Named else .This
+  | .Nobody => if n then .Named else .Unbound
+
+theorem relate_spec (n : Bool) (f : bind.For) :
+    bind.relate n f ⦃ b => b = relateOf n f ⦄ := by
+  unfold bind.relate
+  cases f <;> cases n <;> simp [relateOf]
+
+/-- A reference made for another item answers no item that asks for its own
+evidence or names its evidence, named or not. -/
+theorem other_item_never_answers (n : Bool) :
+    answersB .Own (relateOf n .Other) = false ∧ answersB .Named (relateOf n .Other) = false := by
+  simp [relateOf, answersB]
+
+/-- Only a reference the item names is tied as named. -/
+theorem named_needs_naming (n : Bool) (f : bind.For) (h : relateOf n f = .Named) : n = true := by
+  cases f <;> cases n <;> simp_all [relateOf]
+
+/-! ## `answered_under` -/
+
+/-- One reference grounds, is of an issuer taken, and answers the item. -/
+def hitUnderB (need : bind.Need) (a : bind.Takes) (r : bind.Ref) : Bool :=
+  r.grounded && takesB a r.issuer && answersB need r.bound
+
+/-- `answered_under` on the model. -/
+def answeredUnderB (need : bind.Need) (a : bind.Takes) (l : List bind.Ref) : Bool :=
+  l.any (hitUnderB need a)
+
+theorem answered_under_loop_spec (need : bind.Need) (a : bind.Takes) (refs : Slice bind.Ref)
+    (i : Usize) (hi : i.val ≤ refs.val.length)
+    (hprefix : ∀ j (hj : j < i.val) (hj' : j < refs.val.length),
+      hitUnderB need a refs.val[j] = false) :
+    bind.answered_under_loop need a refs i ⦃ b =>
+      b = true ↔ ∃ r ∈ refs.val, hitUnderB need a r = true ⦄ := by
+  unfold bind.answered_under_loop
+  apply loop.spec_decr_nat (fun i : Usize => refs.val.length - i.val)
+    (fun i : Usize => i.val ≤ refs.val.length ∧
+      ∀ j (hj : j < i.val) (hj' : j < refs.val.length), hitUnderB need a refs.val[j] = false)
+  · intro i ⟨hi, hprefix⟩
+    unfold bind.answered_under_loop.body
+    dsimp only
+    split
+    · rename_i hlt
+      step as ⟨ x, hx ⟩
+      split
+      · rename_i hg
+        step with takes_spec as ⟨ t, ht ⟩
+        split
+        · rename_i htt
+          step with answers_spec as ⟨ b, hb ⟩
+          split
+          · rename_i hbt
+            simp only [WP.spec_ok, true_iff]
+            refine ⟨refs.val[i.val]'(by scalar_tac), List.getElem_mem _, ?_⟩
+            rw [← hx]; simp [hitUnderB, hg, ← ht, htt, ← hb, hbt]
+          · rename_i hbt
+            step as ⟨ i', hi' ⟩
+            refine ⟨by scalar_tac, ?_, by scalar_tac⟩
+            intro j hj hj'
+            by_cases hji : j < i.val
+            · exact hprefix j hji hj'
+            · have : j = i.val := by scalar_tac
+              subst this
+              rw [← hx]; simp [hitUnderB, hg, ← ht, htt, ← hb, hbt]
+        · rename_i htt
+          step as ⟨ i', hi' ⟩
+          refine ⟨by scalar_tac, ?_, by scalar_tac⟩
+          intro j hj hj'
+          by_cases hji : j < i.val
+          · exact hprefix j hji hj'
+          · have : j = i.val := by scalar_tac
+            subst this
+            rw [← hx]; simp [hitUnderB, hg, ← ht, htt]
+      · rename_i hg
+        step as ⟨ i', hi' ⟩
+        refine ⟨by scalar_tac, ?_, by scalar_tac⟩
+        intro j hj hj'
+        by_cases hji : j < i.val
+        · exact hprefix j hji hj'
+        · have : j = i.val := by scalar_tac
+          subst this
+          rw [← hx]; simp [hitUnderB, hg]
+    · rename_i hge
+      simp only [WP.spec_ok, Bool.false_eq_true, false_iff, not_exists, not_and]
+      intro r hr hhit
+      obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hr
+      have := hprefix j (by scalar_tac) hj
+      simp_all
+  · exact ⟨hi, hprefix⟩
+
+/-- An item is answered under law P exactly when some cited reference
+grounds, is of an issuer the checklist takes, and answers the item. -/
+theorem answered_under_spec (need : bind.Need) (a : bind.Takes) (refs : Slice bind.Ref) :
+    bind.answered_under need a refs ⦃ b => b = answeredUnderB need a refs.val ⦄ := by
+  unfold bind.answered_under
+  apply WP.spec_mono (answered_under_loop_spec need a refs 0#usize (by simp)
+    (by intro j hj; simp at hj))
+  intro b hb
+  apply Bool.eq_iff_iff.mpr
+  rw [hb]
+  simp [answeredUnderB, List.any_eq_true]
+
+/-- Every issuer: a checklist without `takes`. -/
+def allTakes : bind.Takes :=
+  { check := true, citation := true, report := true, look := true, statement := true }
+
+/-- Taking every issuer, `answered_under` is `answered`: a checklist without
+`takes` reads as before law P. -/
+theorem takes_all_unchanged (need : bind.Need) (l : List bind.Ref) :
+    answeredUnderB need allTakes l = answeredB need l := by
+  have : ∀ r : bind.Ref, hitUnderB need allTakes r = hitB need r := by
+    intro r; cases h : r.issuer <;> simp [hitUnderB, hitB, takesB, allTakes, h]
+  have h : hitUnderB need allTakes = hitB need := funext this
+  simp only [answeredUnderB, answeredB, h]
+
+/-- `answered_under` only narrows `answered`. -/
+theorem answered_under_narrows (need : bind.Need) (a : bind.Takes) (l : List bind.Ref)
+    (h : answeredUnderB need a l = true) : answeredB need l = true := by
+  simp only [answeredUnderB, answeredB, List.any_eq_true] at h ⊢
+  obtain ⟨r, hr, hh⟩ := h
+  refine ⟨r, hr, ?_⟩
+  simp only [hitUnderB, hitB, Bool.and_eq_true] at hh ⊢
+  exact ⟨hh.1.1, hh.2⟩
+
+/-- No reference of an issuer the checklist does not take answers it. -/
+theorem untaken_never_answers (need : bind.Need) (a : bind.Takes) (l : List bind.Ref)
+    (h : ∀ r ∈ l, takesB a r.issuer = false) : answeredUnderB need a l = false := by
+  simp only [answeredUnderB, List.any_eq_false]
+  intro r hr
+  simp [hitUnderB, h r hr]
+
+/-- Only checks. -/
+def onlyCheck : bind.Takes :=
+  { check := true, citation := false, report := false, look := false, statement := false }
+
+/-- A checklist that takes only checks is answered only by a grounded
+reference a check issued. -/
+theorem check_only_needs_check (need : bind.Need) (l : List bind.Ref)
+    (h : answeredUnderB need onlyCheck l = true) :
+    ∃ r ∈ l, r.grounded = true ∧ r.issuer = .Check := by
+  simp only [answeredUnderB, List.any_eq_true] at h
+  obtain ⟨r, hr, hh⟩ := h
+  refine ⟨r, hr, ?_⟩
+  cases hi : r.issuer <;> simp_all [hitUnderB, takesB, onlyCheck]
+
+/-- Binding never widens, under law P: whatever `item_under` covers on an
+`answered_under` answer, `checklist.item` covered already. -/
+theorem answered_under_never_widens (need : bind.Need) (a : bind.Takes) (refs : Slice bind.Ref)
+    (r : Option checklist.Row) (na nf u : Bool) :
+    (do let x ← bind.answered_under need a refs; bind.item_under r x) ⦃ i =>
+      Checklist.coveredB i na nf u = true → Checklist.coveredB (itemOf r) na nf u = true ⦄ := by
+  step with answered_under_spec as ⟨ x, _ ⟩
+  exact item_under_narrows r x na nf u
+
+attribute [local step] answers_spec takes_spec in
+/-- `answered_under` never fails (tauten's total shape): the loop reads only
+in-bounds positions and its increment cannot overflow. -/
+theorem answered_under_total (need : bind.Need) (a : bind.Takes) (refs : Slice bind.Ref) :
+    bind.answered_under need a refs ⦃ _ => True ⦄ := by
+  unfold bind.answered_under bind.answered_under_loop
+  apply loop.spec_decr_nat (fun i : Usize => refs.val.length - i.val) (fun _ => True)
+  · intro i _
+    unfold bind.answered_under_loop.body
     step*
   · trivial
 

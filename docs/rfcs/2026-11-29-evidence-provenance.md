@@ -2,11 +2,11 @@
 rfc: "2026-11-29-evidence-provenance"
 title: "Law P, provenance: a cited reference answers an obligation only by an issuer it takes and a binding it has"
 status: accepted
-implementation: not-started
+implementation: partial
 authors:
   - tknawara
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-11-30
 issue: "https://github.com/writfold-dev/writfold/issues/231"
 milestone: "v0.6.0-dev.36"
 supersedes: []
@@ -565,3 +565,4 @@ law first, and the claims run is taken again.
   with the reason `agent_type` in tracked rows is. The law issue is the
   first of v0.6.0-dev.36 (#231), and the wiring follows that milestone's
   claims run (#232 to #235).
+- 2026-11-30: the law and its kernels landed (#231, v0.6.0-dev.36); no verb, flag, output or format changes. Amended while proving: (1) `need` is linked to a new `Calculus.Binding.need` (the table), with the laws `need_default_narrows` and `need_default_keeps_named`, rather than to `Want.inf`: an item both listed and named is `Own`, which is not a meet. (2) `bind.Bound` is a word onto a new `Calculus.Tie` (`Tie.of named aim`, made for another wins over being named) and `answers` is stated over it; `bind.Issuer` and `bind.For` are words onto `Calculus.Issuer` and `Calculus.Aim`. (3) `takes_implements` and `answers_implements` name `Calculus.answers` through a reference read back from its tie (`tieCited`). (4) Added `attested_only_statement`, `bound_mono`, `answered_is_search`, `issuers_top`, `tie_other_wins` and `tie_named_needs_naming`; `own_default_narrows` is stated over the model (`answersB`). (5) Mutants: the five named here, `answered-under-ignores-takes`, and nine Calculus mutants. `writfold-kb` now takes an item's need from `bind::need` (with `default_own = false`) and a reference's tie from `bind::relate`, and judges `answered_under` with every issuer taken; each reference is classed by issuer from its form (`bound.rs` `issuer`), read by nothing until `takes` is wired (#232). LAW_COVERAGE judged=125 declared_out=161 remainder=0 of 286 (was 119, 163 of 282).

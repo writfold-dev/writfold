@@ -1,4 +1,5 @@
 import Calculus.Word
+import Calculus.Account
 /-!
 # Evidence: classes, policy, one record decides (calculus.md 3.2 to 3.4, 3.13)
 -/
@@ -205,5 +206,227 @@ theorem older_never_outvotes {α : Type} (seq : α → Nat) (counts : α → Boo
   intro h
   have := deciding_is_newest seq counts rs older h newer hn hc
   omega
+
+/-! ## Law P, provenance (RFC 2026-11-29-evidence-provenance) -/
+
+/-- Who issued a cited reference. Writfold ran a command (`check`) or
+compared bytes (`citation`); a worker's report bound to a prepared
+invocation (`report`); a recorded look, which is its recorder's word
+(`look`); a statement (`statement`). Fixed by the reference's form, never
+by what it says. -/
+inductive Issuer where
+  | check | citation | report | look | statement
+  deriving DecidableEq, Repr
+
+/-- The class an issuer's reference reaches when it grounds (3.3, as
+built: `ground` gives a look and a report the checked class). -/
+def Issuer.cls : Issuer → Class
+  | .statement => .attested
+  | _ => .checked
+
+/-- Only a statement stands on the attested class; every other issuer's
+reference is checked when it grounds. -/
+theorem attested_only_statement (i : Issuer) : i.cls = .attested ↔ i = .statement := by
+  cases i <;> simp [Issuer.cls]
+
+/-- What a reference was made for, seen from the obligation citing it. -/
+inductive Aim where
+  | this | other | nobody
+  deriving DecidableEq, Repr
+
+/-- How an obligation asks its references to be bound to it: any grounded
+reference; evidence of its own; only evidence it names. A chain:
+`named ≤ own ≤ any`. -/
+inductive Binding where
+  | named | own | any
+  deriving DecidableEq, Repr
+
+/-- A binding's place in the chain `named ≤ own ≤ any`. -/
+def Binding.rank : Binding → Nat
+  | .named => 0
+  | .own => 1
+  | .any => 2
+
+/-- The tighter of two bindings. -/
+def Binding.min (a b : Binding) : Binding := if a.rank ≤ b.rank then a else b
+
+/-- What an item asks of its references (`evidence = "own"` on the gate,
+the item in `own_evidence`, an `evidence_from` entry naming its evidence):
+listed as its own, it asks for its own; naming its evidence, only what it
+names; else the gate's default. -/
+def Binding.need (defaultOwn listedOwn named : Bool) : Binding :=
+  if listedOwn then .own else if named then .named else if defaultOwn then .own else .any
+
+/-- A gate's default of own evidence only narrows what an item takes. -/
+theorem need_default_narrows (o n : Bool) :
+    (Binding.need true o n).rank ≤ (Binding.need false o n).rank := by
+  cases o <;> cases n <;> simp [Binding.need, Binding.rank]
+
+/-- A gate's default never loosens an item that names its evidence. -/
+theorem need_default_keeps_named : Binding.need true false true = .named := rfl
+
+/-- One cited reference, as the caller found it. `named`: the obligation
+names it (a gate, an agent profile). -/
+structure Cited where
+  grounds : Bool
+  issuer : Issuer
+  aim : Aim
+  named : Bool
+
+/-- What an obligation wants of the references cited for it. -/
+structure Want where
+  takes : Issuer → Bool
+  binding : Binding
+
+/-- The widest want: any grounded reference of any issuer. -/
+def Want.top : Want := ⟨fun _ => true, .any⟩
+
+/-- Narrowing two wants: an issuer both take, the tighter binding. -/
+def Want.inf (a b : Want) : Want := ⟨fun i => a.takes i && b.takes i, a.binding.min b.binding⟩
+
+/-- `a` is at least as narrow as `b`. -/
+def Want.le (a b : Want) : Prop :=
+  (∀ i, a.takes i = true → b.takes i = true) ∧ a.binding.rank ≤ b.binding.rank
+
+/-- How a reference made for `aim`, named or not, relates to an obligation:
+the classes `answers` tells apart. Made for another obligation wins over
+being named. -/
+inductive Tie where
+  | named | this | other | unbound
+  deriving DecidableEq, Repr
+
+/-- The tie of a reference. -/
+def Tie.of (named : Bool) (aim : Aim) : Tie :=
+  match aim, named with
+  | .other, _ => .other
+  | _, true => .named
+  | .this, false => .this
+  | .nobody, false => .unbound
+
+/-- Made for another obligation wins over being named. -/
+theorem tie_other_wins (named : Bool) : Tie.of named .other = .other := rfl
+
+/-- Only a reference the obligation names is tied as named. -/
+theorem tie_named_needs_naming (named : Bool) (aim : Aim) (h : Tie.of named aim = .named) :
+    named = true := by
+  cases aim <;> cases named <;> simp_all [Tie.of]
+
+/-- Whether a reference tied this way is bound as a binding asks. -/
+def Tie.bound : Binding → Tie → Bool
+  | .any, _ => true
+  | .own, .named | .own, .this => true
+  | .own, _ => false
+  | .named, .named => true
+  | .named, _ => false
+
+/-- Law P: a cited reference answers an obligation only when it grounds,
+its issuer is one the obligation takes, and it is bound as the obligation
+asks: not made for another obligation, and named where the obligation
+names its evidence. -/
+def answers (w : Want) (c : Cited) : Bool :=
+  c.grounds && w.takes c.issuer && (Tie.of c.named c.aim).bound w.binding
+
+/-- An obligation is answered when some cited reference answers it. -/
+def answered (w : Want) (cs : List Cited) : Bool := cs.any (answers w)
+
+/-- The aim of a reference made for `m`, seen from obligation `i`. -/
+def aimOf {ι : Type} [DecidableEq ι] (m : Option ι) (i : ι) : Aim :=
+  match m with
+  | none => .nobody
+  | some j => if j = i then .this else .other
+
+/-- An ungrounded reference answers nothing. -/
+theorem answers_needs_ground (w : Want) (c : Cited) (h : c.grounds = false) :
+    answers w c = false := by simp [answers, h]
+
+/-- A reference of an issuer the obligation does not take answers nothing. -/
+theorem answers_needs_taken (w : Want) (c : Cited) (h : w.takes c.issuer = false) :
+    answers w c = false := by simp [answers, h]
+
+/-- Evidence made for another obligation answers none that asks for its own
+or names its evidence, whoever issued it. -/
+theorem other_never_answers_bound (w : Want) (c : Cited) (hb : w.binding ≠ .any)
+    (ha : c.aim = .other) : answers w c = false := by
+  cases hw : w.binding <;> simp_all [answers, Tie.of, Tie.bound]
+
+/-- The bindings form a chain: what a tighter binding takes, a looser one
+takes too. -/
+theorem bound_mono (t : Tie) {a b : Binding} (h : a.rank ≤ b.rank) :
+    t.bound a = true → t.bound b = true := by
+  cases a <;> cases b <;> cases t <;> simp_all [Tie.bound, Binding.rank]
+
+/-- Narrowing is a meet, exactly: a reference answers the narrowed want when
+it answers both. -/
+theorem answers_inf (a b : Want) (c : Cited) :
+    answers (a.inf b) c = (answers a c && answers b c) := by
+  simp only [answers, Want.inf, Binding.min]
+  cases c.grounds <;> cases a.takes c.issuer <;> cases b.takes c.issuer <;> simp
+  cases ha : a.binding <;> cases hb : b.binding <;> cases Tie.of c.named c.aim <;>
+    simp [Tie.bound, Binding.rank]
+
+/-- A narrower want is answered by no more references. -/
+theorem want_narrows {a b : Want} (h : a.le b) (c : Cited) :
+    answers a c = true → answers b c = true := by
+  simp only [answers, Bool.and_eq_true]
+  intro ⟨⟨g, t⟩, bd⟩
+  exact ⟨⟨g, h.1 _ t⟩, bound_mono _ h.2 bd⟩
+
+/-- The widest want is answered by any grounded reference (the rule before
+binding existed). -/
+theorem want_top (c : Cited) : answers .top c = c.grounds := by
+  cases h : Tie.of c.named c.aim <;> simp [answers, Want.top, Tie.bound, h]
+
+/-- An obligation is answered exactly when some cited reference answers it:
+`Calculus.search` over the cited references, found by a witness. -/
+theorem answered_iff_witness (w : Want) (cs : List Cited) :
+    answered w cs = true ↔ ∃ c ∈ cs, answers w c = true := by
+  simp [answered, List.any_eq_true]
+
+/-- `answered` is the existential word: its yes is `search_yes_iff`. -/
+theorem answered_is_search (w : Want) (cs : List Cited) (isWhole : Bool) :
+    search isWhole (answered w cs) = .yes ↔ ∃ c ∈ cs, answers w c = true := by
+  rw [search_yes_iff, answered_iff_witness]
+
+/-- A reference made for one obligation and named by none answers at most
+one obligation that asks for its own evidence. -/
+theorem own_is_unshared {ι : Type} [DecidableEq ι] (m : Option ι) (i j : ι)
+    (g : Bool) (is : Issuer) (w v : Want) (hw : w.binding = .own) (hv : v.binding = .own)
+    (hi : answers w ⟨g, is, aimOf m i, false⟩ = true)
+    (hj : answers v ⟨g, is, aimOf m j, false⟩ = true) : i = j := by
+  cases m with
+  | none => simp [answers, aimOf, Tie.of, Tie.bound, hw] at hi
+  | some k =>
+    by_cases hki : k = i <;> by_cases hkj : k = j <;>
+      simp_all [answers, aimOf, Tie.of, Tie.bound]
+
+/-- The standing a grounded reference of a class reaches. -/
+def Class.standing : Class → Standing
+  | .checked => .satisfied
+  | .attested => .attested
+  | .waived => .waived
+  | .reported => .reported
+
+/-- The issuers whose class a policy accepts. -/
+def Accept.issuers (a : Accept) (i : Issuer) : Bool := met i.cls.standing a
+
+/-- Taking exactly the issuers whose class a policy accepts answers as
+accepting by class does: `takes` is `Accept` one level down. -/
+theorem issuer_refines_class (a : Accept) (b : Binding) (c : Cited) :
+    answers ⟨a.issuers, b⟩ c =
+      (c.grounds && met c.issuer.cls.standing a && (Tie.of c.named c.aim).bound b) := rfl
+
+/-- The widest policy takes every issuer. -/
+theorem issuers_top (i : Issuer) : Accept.top.issuers i = true := by
+  cases i <;> rfl
+
+/-- A reference as it grounds now. -/
+def Cited.ground (c : Cited) (g : Bool) : Cited := { c with grounds := g }
+
+/-- Grounding never changes a reference's issuer, nor the class it can
+stand on. -/
+theorem issuer_never_promoted (c : Cited) (g : Bool) (p : Bool) (o : Tri) (k : Class)
+    (h : (stand (c.ground g).issuer.cls p o).cls = some k) :
+    (c.ground g).issuer = c.issuer ∧ k = c.issuer.cls :=
+  ⟨rfl, class_never_promoted _ p o k h⟩
 
 end Calculus

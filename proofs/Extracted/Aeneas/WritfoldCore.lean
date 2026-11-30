@@ -196,7 +196,7 @@ def account.search (whole : Bool) (found : Bool) : Result guard.Fact := do
        else ok guard.Fact.Unknown
 
 /-- [writfold_core::bind::Bound]
-    Source: 'crates/writfold-core/src/bind.rs', lines 26:0-37:1
+    Source: 'crates/writfold-core/src/bind.rs', lines 30:0-41:1
     Visibility: public -/
 @[discriminant isize]
 inductive bind.Bound where
@@ -206,7 +206,7 @@ inductive bind.Bound where
 | Unbound : bind.Bound
 
 /-- [writfold_core::bind::Need]
-    Source: 'crates/writfold-core/src/bind.rs', lines 41:0-49:1
+    Source: 'crates/writfold-core/src/bind.rs', lines 45:0-53:1
     Visibility: public -/
 @[discriminant isize]
 inductive bind.Need where
@@ -214,15 +214,88 @@ inductive bind.Need where
 | Own : bind.Need
 | Named : bind.Need
 
+/-- [writfold_core::bind::Issuer]
+    Source: 'crates/writfold-core/src/bind.rs', lines 61:0-67:1
+    Visibility: public -/
+@[discriminant isize]
+inductive bind.Issuer where
+| Check : bind.Issuer
+| Citation : bind.Issuer
+| Report : bind.Issuer
+| Look : bind.Issuer
+| Statement : bind.Issuer
+
+/-- [writfold_core::bind::Takes]
+    Source: 'crates/writfold-core/src/bind.rs', lines 72:0-78:1
+    Visibility: public -/
+structure bind.Takes where
+  check : Bool
+  citation : Bool
+  report : Bool
+  look : Bool
+  statement : Bool
+
+/-- [writfold_core::bind::takes]:
+    Source: 'crates/writfold-core/src/bind.rs', lines 81:0-89:1
+    Visibility: public -/
+def bind.takes
+  (allowed : bind.Takes) (issuer : bind.Issuer) : Result Bool := do
+  match issuer with
+  | bind.Issuer.Check => ok allowed.check
+  | bind.Issuer.Citation => ok allowed.citation
+  | bind.Issuer.Report => ok allowed.report
+  | bind.Issuer.Look => ok allowed.look
+  | bind.Issuer.Statement => ok allowed.statement
+
+/-- [writfold_core::bind::need]:
+    Source: 'crates/writfold-core/src/bind.rs', lines 94:0-104:1
+    Visibility: public -/
+def bind.need
+  (default_own : Bool) (listed_own : Bool) (named : Bool) :
+  Result bind.Need
+  := do
+  if listed_own
+  then ok bind.Need.Own
+  else
+    if named
+    then ok bind.Need.Named
+    else if default_own
+         then ok bind.Need.Own
+         else ok bind.Need.Any
+
+/-- [writfold_core::bind::For]
+    Source: 'crates/writfold-core/src/bind.rs', lines 109:0-113:1
+    Visibility: public -/
+@[discriminant isize]
+inductive bind.For where
+| Nobody : bind.For
+| This : bind.For
+| Other : bind.For
+
+/-- [writfold_core::bind::relate]:
+    Source: 'crates/writfold-core/src/bind.rs', lines 117:0-135:1
+    Visibility: public -/
+def bind.relate (names : Bool) (made_for : bind.For) : Result bind.Bound := do
+  match made_for with
+  | bind.For.Nobody =>
+    if names
+    then ok bind.Bound.Named
+    else ok bind.Bound.Unbound
+  | bind.For.This => if names
+                     then ok bind.Bound.Named
+                     else ok bind.Bound.This
+  | bind.For.Other => ok bind.Bound.Other
+
 /-- [writfold_core::bind::Ref]
-    Source: 'crates/writfold-core/src/bind.rs', lines 53:0-57:1
+    Source: 'crates/writfold-core/src/bind.rs', lines 139:0-144:1
     Visibility: public -/
 structure bind.Ref where
   grounded : Bool
   bound : bind.Bound
+  issuer : bind.Issuer
 
 /-- [writfold_core::bind::answers]:
-    Source: 'crates/writfold-core/src/bind.rs', lines 60:0-72:1
+    Source: 'crates/writfold-core/src/bind.rs', lines 147:0-159:1
     Visibility: public -/
 def bind.answers (need : bind.Need) (bound : bind.Bound) : Result Bool := do
   match need with
@@ -241,7 +314,7 @@ def bind.answers (need : bind.Need) (bound : bind.Bound) : Result Bool := do
     | bind.Bound.Unbound => ok false
 
 /-- [writfold_core::bind::answered_from]: loop body 0:
-    Source: 'crates/writfold-core/src/bind.rs', lines 77:4-84:1
+    Source: 'crates/writfold-core/src/bind.rs', lines 164:4-171:1
     Visibility: public -/
 @[rust_loop_body]
 def bind.answered_from_loop.body
@@ -264,7 +337,7 @@ def bind.answered_from_loop.body
   else ok (done false)
 
 /-- [writfold_core::bind::answered_from]: loop 0:
-    Source: 'crates/writfold-core/src/bind.rs', lines 77:4-84:1
+    Source: 'crates/writfold-core/src/bind.rs', lines 164:4-171:1
     Visibility: public -/
 @[rust_loop]
 def bind.answered_from_loop
@@ -276,7 +349,7 @@ def bind.answered_from_loop
     «at»
 
 /-- [writfold_core::bind::answered_from]:
-    Source: 'crates/writfold-core/src/bind.rs', lines 75:0-84:1
+    Source: 'crates/writfold-core/src/bind.rs', lines 162:0-171:1
     Visibility: public -/
 @[reducible]
 def bind.answered_from
@@ -286,11 +359,63 @@ def bind.answered_from
   bind.answered_from_loop need refs index
 
 /-- [writfold_core::bind::answered]:
-    Source: 'crates/writfold-core/src/bind.rs', lines 87:0-89:1
+    Source: 'crates/writfold-core/src/bind.rs', lines 174:0-176:1
     Visibility: public -/
 def bind.answered
   (need : bind.Need) (refs : Slice bind.Ref) : Result Bool := do
   bind.answered_from need refs 0#usize
+
+/-- [writfold_core::bind::answered_under]: loop body 0:
+    Source: 'crates/writfold-core/src/bind.rs', lines 182:4-190:1
+    Visibility: public -/
+@[rust_loop_body]
+def bind.answered_under_loop.body
+  (need : bind.Need) (allowed : bind.Takes) (refs : Slice bind.Ref)
+  («at» : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i := Slice.len refs
+  if «at» < i
+  then
+    let r ← Slice.index_usize refs «at»
+    if r.grounded
+    then
+      let b ← bind.takes allowed r.issuer
+      if b
+      then
+        let b1 ← bind.answers need r.bound
+        if b1
+        then ok (done true)
+        else let at1 ← «at» + 1#usize
+             ok (cont at1)
+      else let at1 ← «at» + 1#usize
+           ok (cont at1)
+    else let at1 ← «at» + 1#usize
+         ok (cont at1)
+  else ok (done false)
+
+/-- [writfold_core::bind::answered_under]: loop 0:
+    Source: 'crates/writfold-core/src/bind.rs', lines 182:4-190:1
+    Visibility: public -/
+@[rust_loop]
+def bind.answered_under_loop
+  (need : bind.Need) (allowed : bind.Takes) (refs : Slice bind.Ref)
+  («at» : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun at1 => bind.answered_under_loop.body need allowed refs at1)
+    «at»
+
+/-- [writfold_core::bind::answered_under]:
+    Source: 'crates/writfold-core/src/bind.rs', lines 180:0-190:1
+    Visibility: public -/
+@[reducible]
+def bind.answered_under
+  (need : bind.Need) (allowed : bind.Takes) (refs : Slice bind.Ref) :
+  Result Bool
+  := do
+  bind.answered_under_loop need allowed refs 0#usize
 
 /-- [writfold_core::checklist::Item]
     Source: 'crates/writfold-core/src/checklist.rs', lines 78:0-93:1
@@ -353,7 +478,7 @@ def checklist.item
     else ok checklist.Item.Stale
 
 /-- [writfold_core::bind::item_under]:
-    Source: 'crates/writfold-core/src/bind.rs', lines 94:0-106:1
+    Source: 'crates/writfold-core/src/bind.rs', lines 195:0-207:1
     Visibility: public -/
 def bind.item_under
   (newest : Option checklist.Row) (answered : Bool) :

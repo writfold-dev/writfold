@@ -38,12 +38,107 @@ theorems = [
   "Writfold.Core.Bind.named_need_iff",
   "Writfold.Core.Bind.other_never_answers",
   "Writfold.Core.Bind.unbound_never_answers",
+  "Writfold.Core.Conform.answers_implements",
 ]
 total = "Writfold.Core.Bind.answers_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "own-accepts-other",
   "named-accepts-this",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/bind.rs"
+function = "answered"
+lean = "writfold_core.bind.answered"
+theorems = [
+  "Writfold.Core.Bind.answered_spec",
+  "Writfold.Core.Bind.answered_iff",
+  "Writfold.Core.Bind.answeredB_skip",
+  "Writfold.Core.Bind.answered_unrelated",
+  "Writfold.Core.Bind.bound_supported_iff",
+  "Writfold.Core.Conform.answered_implements",
+]
+total = "Writfold.Core.Bind.answered_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "answered-ignores-grounded",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/bind.rs"
+function = "answered_under"
+lean = "writfold_core.bind.answered_under"
+theorems = [
+  "Writfold.Core.Bind.answered_under_loop_spec",
+  "Writfold.Core.Bind.answered_under_spec",
+  "Writfold.Core.Bind.answered_under_total",
+  "Writfold.Core.Bind.takes_all_unchanged",
+  "Writfold.Core.Bind.answered_under_narrows",
+  "Writfold.Core.Bind.untaken_never_answers",
+  "Writfold.Core.Bind.check_only_needs_check",
+  "Writfold.Core.Bind.answered_under_never_widens",
+  "Writfold.Core.Conform.answered_under_implements",
+  "Writfold.Core.Conform.bind_other_never_answers",
+]
+total = "Writfold.Core.Bind.answered_under_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "answered-under-ignores-takes",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/bind.rs"
+function = "need"
+lean = "writfold_core.bind.need"
+theorems = [
+  "Writfold.Core.Bind.need_spec",
+  "Writfold.Core.Bind.need_without_default",
+  "Writfold.Core.Bind.own_default_narrows",
+  "Writfold.Core.Bind.own_default_keeps_named",
+  "Writfold.Core.Conform.need_implements",
+]
+total = "Writfold.Core.Bind.need_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "default-ignored",
+  "default-loosens-named",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/bind.rs"
+function = "relate"
+lean = "writfold_core.bind.relate"
+theorems = [
+  "Writfold.Core.Bind.relate_spec",
+  "Writfold.Core.Bind.other_item_never_answers",
+  "Writfold.Core.Bind.named_needs_naming",
+  "Writfold.Core.Conform.relate_implements",
+]
+total = "Writfold.Core.Bind.relate_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "other-is-named",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/bind.rs"
+function = "takes"
+lean = "writfold_core.bind.takes"
+theorems = [
+  "Writfold.Core.Bind.takes_spec",
+  "Writfold.Core.Conform.takes_implements",
+]
+total = "Writfold.Core.Bind.takes_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "takes-ignored",
+  "look-read-as-check",
 ]
 
 [[claim]]

@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=119 declared_out=163 remainder=0 of 282`
+`LAW_COVERAGE judged=125 declared_out=161 remainder=0 of 286`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -668,6 +668,197 @@ older_never_outvotes {α : Type} (seq : α → Nat) (counts : α → Bool) (rs :
 - Implemented by: `delivery.deciding`, `gate.judge`, `gate.state`
 - Derived: deciding_is_newest
 
+### `Calculus.attested_only_statement`
+
+Only a statement stands on the attested class; every other issuer's reference is checked when it grounds.
+
+```lean
+attested_only_statement (i : Issuer) : i.cls = .attested ↔ i = .statement
+```
+
+- Caught by: `statement-checked`
+
+### `Calculus.need_default_narrows`
+
+A gate's default of own evidence only narrows what an item takes.
+
+```lean
+need_default_narrows (o n : Bool) : (Binding.need true o n).rank ≤ (Binding.need false o n).rank
+```
+
+- Implemented by: `bind.need`
+- Caught by: `need-default-loosens-named`
+
+### `Calculus.need_default_keeps_named`
+
+A gate's default never loosens an item that names its evidence.
+
+```lean
+need_default_keeps_named : Binding.need true false true = .named
+```
+
+- Implemented by: `bind.need`
+- Caught by: `need-default-loosens-named`
+
+### `Calculus.tie_other_wins`
+
+Made for another obligation wins over being named.
+
+```lean
+tie_other_wins (named : Bool) : Tie.of named .other = .other
+```
+
+- Implemented by: `bind.relate`
+- Caught by: `named-wins-over-other`
+
+### `Calculus.tie_named_needs_naming`
+
+Only a reference the obligation names is tied as named.
+
+```lean
+tie_named_needs_naming (named : Bool) (aim : Aim) (h : Tie.of named aim = .named) : named = true
+```
+
+- Implemented by: `bind.relate`
+- Caught by: `unnamed-this-named`
+
+### `Calculus.answers_needs_ground`
+
+An ungrounded reference answers nothing.
+
+```lean
+answers_needs_ground (w : Want) (c : Cited) (h : c.grounds = false) : answers w c = false
+```
+
+- Caught by: `answers-ignores-ground`
+
+### `Calculus.answers_needs_taken`
+
+A reference of an issuer the obligation does not take answers nothing.
+
+```lean
+answers_needs_taken (w : Want) (c : Cited) (h : w.takes c.issuer = false) : answers w c = false
+```
+
+- Implemented by: `bind.takes`
+- Caught by: `answers-ignores-takes`
+
+### `Calculus.other_never_answers_bound`
+
+Evidence made for another obligation answers none that asks for its own or names its evidence, whoever issued it.
+
+```lean
+other_never_answers_bound (w : Want) (c : Cited) (hb : w.binding ≠ .any) (ha : c.aim = .other) : answers w c = false
+```
+
+- Implemented by: `bind.answers`
+- Caught by: `own-takes-other`, `named-wins-over-other`
+
+### `Calculus.bound_mono`
+
+The bindings form a chain: what a tighter binding takes, a looser one takes too.
+
+```lean
+bound_mono (t : Tie) {a b : Binding} (h : a.rank ≤ b.rank) : t.bound a = true → t.bound b = true
+```
+
+- Caught by: `own-drops-named`
+
+### `Calculus.answers_inf`
+
+Narrowing is a meet, exactly: a reference answers the narrowed want when it answers both.
+
+```lean
+answers_inf (a b : Want) (c : Cited) : answers (a.inf b) c = (answers a c && answers b c)
+```
+
+- Implemented by: `bind.answers`
+- Caught by: `answers-ignores-ground`, `answers-ignores-takes`, `own-drops-named`, `inf-takes-looser`
+
+### `Calculus.want_narrows`
+
+A narrower want is answered by no more references.
+
+```lean
+want_narrows {a b : Want} (h : a.le b) (c : Cited) : answers a c = true → answers b c = true
+```
+
+- Implemented by: `bind.answers`
+- Caught by: `answers-ignores-ground`, `answers-ignores-takes`
+
+### `Calculus.want_top`
+
+The widest want is answered by any grounded reference (the rule before binding existed).
+
+```lean
+want_top (c : Cited) : answers .top c = c.grounds
+```
+
+- Caught by: `answers-ignores-ground`
+
+### `Calculus.answered_iff_witness`
+
+An obligation is answered exactly when some cited reference answers it: `Calculus.search` over the cited references, found by a witness.
+
+```lean
+answered_iff_witness (w : Want) (cs : List Cited) : answered w cs = true ↔ ∃ c ∈ cs, answers w c = true
+```
+
+- Implemented by: `bind.answered_under`, `bind.answered`
+- Derived: List.any over answers: a witness search for every definition of answers
+
+### `Calculus.answered_is_search`
+
+`answered` is the existential word: its yes is `search_yes_iff`.
+
+```lean
+answered_is_search (w : Want) (cs : List Cited) (isWhole : Bool) : search isWhole (answered w cs) = .yes ↔ ∃ c ∈ cs, answers w c = true
+```
+
+- Implemented by: `bind.answered_under`, `bind.answered`
+- Derived: search_yes_iff with answered_iff_witness
+
+### `Calculus.own_is_unshared`
+
+A reference made for one obligation and named by none answers at most one obligation that asks for its own evidence.
+
+```lean
+own_is_unshared {ι : Type} [DecidableEq ι] (m : Option ι) (i j : ι) (g : Bool) (is : Issuer) (w v : Want) (hw : w.binding = .own) (hv : v.binding = .own) (hi : answers w ⟨g, is, aimOf m i, false⟩ = true) (hj : answers v ⟨g, is, aimOf m j, false⟩ = true) : i = j
+```
+
+- Caught by: `own-takes-other`
+
+### `Calculus.issuer_refines_class`
+
+Taking exactly the issuers whose class a policy accepts answers as accepting by class does: `takes` is `Accept` one level down.
+
+```lean
+issuer_refines_class (a : Accept) (b : Binding) (c : Cited) : answers ⟨a.issuers, b⟩ c = (c.grounds && met c.issuer.cls.standing a && (Tie.of c.named c.aim).bound b)
+```
+
+- Implemented by: `bind.takes`
+- Caught by: `answers-ignores-ground`, `answers-ignores-takes`
+
+### `Calculus.issuers_top`
+
+The widest policy takes every issuer.
+
+```lean
+issuers_top (i : Issuer) : Accept.top.issuers i = true
+```
+
+- Derived: decided over Accept.top and the table of met
+
+### `Calculus.issuer_never_promoted`
+
+Grounding never changes a reference's issuer, nor the class it can stand on.
+
+```lean
+issuer_never_promoted (c : Cited) (g : Bool) (p : Bool) (o : Tri) (k : Class) (h : (stand (c.ground g).issuer.cls p o).cls = some k) : (c.ground g).issuer = c.issuer ∧ k = c.issuer.cls
+```
+
+- Derived: class_never_promoted at the issuer's class
+
 ## Sites and postures (law S)
 
 From `proofs/Calculus/Site.lean`.
@@ -1055,6 +1246,12 @@ settle_monotone (r f r' f' : Bool) {v w : W} (hr : r = true → r' = true) (hf :
 | `account.remainder` | `Calculus.remainder` | `Writfold.Core.Conform.remainder_implements` |
 | `account.search` | `Calculus.search` | `Writfold.Core.Conform.search_implements` |
 | `account.whole` | `Calculus.whole` | `Writfold.Core.Conform.whole_implements` |
+| `bind.answered` | `Calculus.answered` | `Writfold.Core.Conform.answered_implements` |
+| `bind.answered_under` | `Calculus.answered` | `Writfold.Core.Conform.answered_under_implements` |
+| `bind.answers` | `Calculus.answers` | `Writfold.Core.Conform.answers_implements` |
+| `bind.need` | `Calculus.Binding.need` | `Writfold.Core.Conform.need_implements` |
+| `bind.relate` | `Calculus.Tie.of` | `Writfold.Core.Conform.relate_implements` |
+| `bind.takes` | `Calculus.answers` | `Writfold.Core.Conform.takes_implements` |
 | `catalog.plan` | `Calculus.universal` | `Writfold.Core.Conform.catalog_plan_implements` |
 | `catalog.verdict` | `Calculus.universal` | `Writfold.Core.Conform.catalog_verdict_implements` |
 | `checklist.rollup_under` | `Calculus.universal` | `Writfold.Core.Conform.rollup_under_implements` |
@@ -1176,6 +1373,10 @@ settle_monotone (r f r' f' : Bool) {v w : W} (hr : r = true → r' = true) (hf :
 | Rust type | Calculus word | Abstraction |
 |---|---|---|
 | `account.Member` | `Calculus.Member` | `memberOf` (onto: `memberOf_onto`) |
+| `bind.Bound` | `Calculus.Tie` | `boundTie` (onto: `boundTie_onto`) |
+| `bind.For` | `Calculus.Aim` | `forAim` (onto: `forAim_onto`) |
+| `bind.Issuer` | `Calculus.Issuer` | `issuerOf` (onto: `issuerOf_onto`) |
+| `bind.Need` | `Calculus.Binding` | `needBinding` (onto: `needBinding_onto`) |
 | `catalog.Verdict` | `Calculus.Tri` | `catalogTri` (onto: `catalogTri_onto`) |
 | `delivery.outbound.Unclassified` | `Calculus.Posture` | `policyPosture` (onto: `policyPosture_onto`) |
 | `gate.Ending` | `Calculus.Tri` | `endingTri` (onto: `endingTri_onto`) |
@@ -1197,9 +1398,7 @@ settle_monotone (r f r' f' : Bool) {v w : W} (hr : r = true → r' = true) (hf :
 | Function | Why |
 |---|---|
 | `account.left` | the per-member test inside account::remainder, linked through it (left_spec) |
-| `bind.answered` | whether some grounded reference answers a need (answered_iff); a witness search with no account of a universe |
 | `bind.answered_from` | the loop inside bind.answered (answered_from_loop_spec) |
-| `bind.answers` | whether a reference's binding answers a need (answers_spec); a matching table, about no law of the core |
 | `bind.item_under` | a row's item under a binding answer (item_under_spec); returns the local checklist.Item |
 | `bytes.same` | byte equality, the plumbing under every key and path comparison (same_spec) |
 | `catalog.action` | one slot's write action (create, replace, remove, keep, conflict): a table of writes, not a word of the calculus |

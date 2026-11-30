@@ -39,7 +39,7 @@ inductive guard.Fact where
 | Unknown : guard.Fact
 
 /-- [writfold_core::bind::Bound]
-    Source: 'crates/writfold-core/src/bind.rs', lines 26:0-37:1
+    Source: 'crates/writfold-core/src/bind.rs', lines 30:0-41:1
     Visibility: public -/
 @[discriminant isize]
 inductive bind.Bound where
@@ -49,13 +49,33 @@ inductive bind.Bound where
 | Unbound : bind.Bound
 
 /-- [writfold_core::bind::Need]
-    Source: 'crates/writfold-core/src/bind.rs', lines 41:0-49:1
+    Source: 'crates/writfold-core/src/bind.rs', lines 45:0-53:1
     Visibility: public -/
 @[discriminant isize]
 inductive bind.Need where
 | Any : bind.Need
 | Own : bind.Need
 | Named : bind.Need
+
+/-- [writfold_core::bind::Issuer]
+    Source: 'crates/writfold-core/src/bind.rs', lines 61:0-67:1
+    Visibility: public -/
+@[discriminant isize]
+inductive bind.Issuer where
+| Check : bind.Issuer
+| Citation : bind.Issuer
+| Report : bind.Issuer
+| Look : bind.Issuer
+| Statement : bind.Issuer
+
+/-- [writfold_core::bind::For]
+    Source: 'crates/writfold-core/src/bind.rs', lines 109:0-113:1
+    Visibility: public -/
+@[discriminant isize]
+inductive bind.For where
+| Nobody : bind.For
+| This : bind.For
+| Other : bind.For
 
 /-- [writfold_core::checklist::Item]
     Source: 'crates/writfold-core/src/checklist.rs', lines 78:0-93:1

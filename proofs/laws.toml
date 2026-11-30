@@ -140,6 +140,42 @@ theorem = "Writfold.Core.Conform.member_implements"
 laws = ["Calculus.read_never_set_aside", "Calculus.set_aside_never_judged", "Calculus.set_aside_needs_present"]
 
 [[link]]
+function = "bind.need"
+implements = "Calculus.Binding.need"
+theorem = "Writfold.Core.Conform.need_implements"
+laws = ["Calculus.need_default_narrows", "Calculus.need_default_keeps_named"]
+
+[[link]]
+function = "bind.relate"
+implements = "Calculus.Tie.of"
+theorem = "Writfold.Core.Conform.relate_implements"
+laws = ["Calculus.tie_other_wins", "Calculus.tie_named_needs_naming"]
+
+[[link]]
+function = "bind.takes"
+implements = "Calculus.answers"
+theorem = "Writfold.Core.Conform.takes_implements"
+laws = ["Calculus.answers_needs_taken", "Calculus.issuer_refines_class"]
+
+[[link]]
+function = "bind.answers"
+implements = "Calculus.answers"
+theorem = "Writfold.Core.Conform.answers_implements"
+laws = ["Calculus.other_never_answers_bound", "Calculus.want_narrows", "Calculus.answers_inf"]
+
+[[link]]
+function = "bind.answered_under"
+implements = "Calculus.answered"
+theorem = "Writfold.Core.Conform.answered_under_implements"
+laws = ["Calculus.answered_iff_witness", "Calculus.answered_is_search"]
+
+[[link]]
+function = "bind.answered"
+implements = "Calculus.answered"
+theorem = "Writfold.Core.Conform.answered_implements"
+laws = ["Calculus.answered_iff_witness", "Calculus.answered_is_search"]
+
+[[link]]
 function = "account.search"
 implements = "Calculus.search"
 theorem = "Writfold.Core.Conform.search_implements"
@@ -955,13 +991,29 @@ why = "the seven-word report of a plan; its complete word is linked to Calculus.
 type = "pin.Pin"
 why = "a citation pin's four states; the core reads them as requirements that hold or not (pinHeldTri, Tri.all)"
 
-[[local]]
+[[word]]
 type = "bind.Bound"
-why = "what a reference is bound to; a matching table input"
+core = "Calculus.Tie"
+abstraction = "boundTie"
+onto = "boundTie_onto"
 
-[[local]]
+[[word]]
+type = "bind.Issuer"
+core = "Calculus.Issuer"
+abstraction = "issuerOf"
+onto = "issuerOf_onto"
+
+[[word]]
+type = "bind.For"
+core = "Calculus.Aim"
+abstraction = "forAim"
+onto = "forAim_onto"
+
+[[word]]
 type = "bind.Need"
-why = "what a checklist item needs bound; a matching table input"
+core = "Calculus.Binding"
+abstraction = "needBinding"
+onto = "needBinding_onto"
 
 [[local]]
 type = "observe.Status"
@@ -1186,16 +1238,8 @@ function = "pin.timed"
 why = "a pin's age from a lifetime and a clock (timed_spec); arithmetic on time, about no law of the core"
 
 [[out]]
-function = "bind.answers"
-why = "whether a reference's binding answers a need (answers_spec); a matching table, about no law of the core"
-
-[[out]]
 function = "bind.answered_from"
 why = "the loop inside bind.answered (answered_from_loop_spec)"
-
-[[out]]
-function = "bind.answered"
-why = "whether some grounded reference answers a need (answered_iff); a witness search with no account of a universe"
 
 [[out]]
 function = "bind.item_under"

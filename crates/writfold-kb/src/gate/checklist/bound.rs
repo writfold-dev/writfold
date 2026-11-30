@@ -18,7 +18,7 @@ use crate::gate::def::Definition;
 use crate::gate::status::Judged;
 use crate::observe::Filed;
 use std::collections::{BTreeMap, BTreeSet};
-use writfold_core::bind::{self, Bound, Need, Ref};
+use writfold_core::bind::{self, Bound, For, Issuer, Need, Ref, Takes};
 use writfold_core::checklist::Item;
 
 /// Where a run's references were recorded for: its looks (`observe
@@ -48,9 +48,7 @@ fn gate_of(c: &Cited) -> Option<&str> {
 /// recorded for another item names: `Named` when it is a gate the item's
 /// `evidence_from` names.
 pub fn classify(looks: &Looks<'_>, c: &Cited, gate: &str, item: &Spec) -> (Bound, Option<String>) {
-    if gate_of(c).is_some_and(|g| item.from.iter().any(|f| f == g)) {
-        return (Bound::Named, None);
-    }
+    let names = gate_of(c).is_some_and(|g| item.from.iter().any(|f| f == g));
     let item = item.id.as_str();
     // A worker's report (`delivery:`) is bound by its invocation's `--for`.
     let made_for = match c.path.as_deref() {
@@ -63,12 +61,43 @@ pub fn classify(looks: &Looks<'_>, c: &Cited, gate: &str, item: &Spec) -> (Bound
             .and_then(|o| o.item.clone()),
         None => None,
     };
-    match made_for.as_ref() {
-        None => (Bound::Unbound, None),
-        Some((g, i)) if g == gate && i == item => (Bound::This, None),
-        Some((g, i)) => (Bound::Other, Some(format!("{g}.{i}"))),
+    let (aim, other) = match made_for.as_ref() {
+        None => (For::Nobody, None),
+        Some((g, i)) if g == gate && i == item => (For::This, None),
+        Some((g, i)) => (For::Other, Some(format!("{g}.{i}"))),
+    };
+    (bind::relate(names, aim), other)
+}
+
+/// Who issued a reference (law P), from its form: a worker's report, a
+/// look, a statement file, a gate's receipt or standing (a statement when
+/// it grounds as attested), else a citation compared by bytes.
+pub fn issuer(c: &Cited) -> Issuer {
+    let path = c.path.as_deref().unwrap_or("");
+    if path.contains("/invocations/") || c.reference.trim().starts_with("delivery:") {
+        Issuer::Report
+    } else if path.contains("/observed/") {
+        Issuer::Look
+    } else if path.contains("/statements/") {
+        Issuer::Statement
+    } else if gate_of(c).is_some() {
+        match c.grounding {
+            writfold_core::grounding::Grounding::Attested => Issuer::Statement,
+            _ => Issuer::Check,
+        }
+    } else {
+        Issuer::Citation
     }
 }
+
+/// Every issuer: a checklist without `takes` (#232) takes them all.
+const ALL: Takes = Takes {
+    check: true,
+    citation: true,
+    report: true,
+    look: true,
+    statement: true,
+};
 
 /// What identifies a reference across rows: its file, else its text.
 fn key(c: &Cited) -> &str {
@@ -147,7 +176,7 @@ pub fn annotate(looks: &Looks<'_>, judged: &mut [Judged<'_>]) {
     }
 }
 
-/// Whether the cited references answer `item` ([`bind::answered`]);
+/// Whether the cited references answer `item` ([`bind::answered_under`]);
 /// `grounded` says whether they are all grounded now.
 pub fn answered(
     looks: &Looks<'_>,
@@ -160,9 +189,10 @@ pub fn answered(
         .map(|c| Ref {
             grounded,
             bound: classify(looks, c, gate, item).0,
+            issuer: issuer(c),
         })
         .collect();
-    bind::answered(item.need, &refs)
+    bind::answered_under(item.need, &ALL, &refs)
 }
 
 /// Refuse a new `supported` or `none-found` row whose references do not

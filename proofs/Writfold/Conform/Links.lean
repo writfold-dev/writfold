@@ -5,6 +5,7 @@ import Writfold.Packet
 import Writfold.Runs
 import Writfold.Inventory
 import Writfold.Account
+import Writfold.Bind
 import Calculus.Site
 
 /-!
@@ -172,5 +173,98 @@ theorem inventory_complete_implements (roots : Slice inventory.Root) :
   · intro h r hr hu
     subst hu
     exact h (List.mem_map.mpr ⟨_, hr, rfl⟩)
+
+/-! ## Law P (#231): `bind` -/
+
+/-- `bind::need` is `Calculus.Binding.need`. -/
+theorem need_implements (d o n : Bool) :
+    bind.need d o n ⦃ x => needBinding x = Calculus.Binding.need d o n ⦄ := by
+  apply WP.spec_mono (Core.Bind.need_spec d o n)
+  intro x hx; subst hx
+  cases d <;> cases o <;> cases n <;> rfl
+
+/-- `bind::relate` is `Calculus.Tie.of`. -/
+theorem relate_implements (n : Bool) (f : bind.For) :
+    bind.relate n f ⦃ b => boundTie b = Calculus.Tie.of n (forAim f) ⦄ := by
+  apply WP.spec_mono (Core.Bind.relate_spec n f)
+  intro b hb; subst hb
+  cases f <;> cases n <;> rfl
+
+/-- `bind::takes` is the issuer clause of `Calculus.answers`: under the
+widest binding, a grounded reference answers exactly when its issuer is
+taken. -/
+theorem takes_implements (a : bind.Takes) (i : bind.Issuer) :
+    bind.takes a i ⦃ b => b = Calculus.answers ⟨takesFn a, .any⟩ ⟨true, issuerOf i, .nobody, false⟩ ⦄ := by
+  apply WP.spec_mono (Core.Bind.takes_spec a i)
+  intro b hb; subst hb
+  cases i <;> simp [Calculus.answers, Calculus.Tie.of, Calculus.Tie.bound, takesFn, issuerOf,
+    Core.Bind.takesB]
+
+/-- `bind::answers` is the binding clause of `Calculus.answers`: a grounded
+reference of an issuer taken answers exactly when its tie is bound as the
+need asks. -/
+theorem answers_implements (need : bind.Need) (b : bind.Bound) :
+    bind.answers need b ⦃ x =>
+      x = Calculus.answers ⟨Calculus.Want.top.takes, needBinding need⟩
+        (tieCited true .check (boundTie b)) ⦄ := by
+  apply WP.spec_mono (Core.Bind.answers_spec need b)
+  intro x hx; subst hx
+  cases need <;> cases b <;> rfl
+
+/-- The tie a cited reference is read back with is its tie. -/
+theorem tie_of_tieCited (g : Bool) (i : Calculus.Issuer) (t : Calculus.Tie) :
+    Calculus.Tie.of (tieCited g i t).named (tieCited g i t).aim = t := by
+  cases t <;> rfl
+
+theorem hitUnder_answers (need : bind.Need) (a : bind.Takes) (r : bind.Ref) :
+    Core.Bind.hitUnderB need a r =
+      Calculus.answers ⟨takesFn a, needBinding need⟩ (citedOf r) := by
+  have ht : Calculus.Tie.of (citedOf r).named (citedOf r).aim = boundTie r.bound :=
+    tie_of_tieCited _ _ _
+  have hg : (citedOf r).grounds = r.grounded := by
+    unfold citedOf; cases boundTie r.bound <;> rfl
+  have hi : (citedOf r).issuer = issuerOf r.issuer := by
+    unfold citedOf; cases boundTie r.bound <;> rfl
+  simp only [Calculus.answers, ht, hg, hi, Core.Bind.hitUnderB]
+  congr 1
+  · cases r.issuer <;> rfl
+  · cases need <;> cases r.bound <;> rfl
+
+/-- `bind::answered_under` is `Calculus.answered`. -/
+theorem answered_under_implements (need : bind.Need) (a : bind.Takes) (refs : Slice bind.Ref) :
+    bind.answered_under need a refs ⦃ x =>
+      x = Calculus.answered ⟨takesFn a, needBinding need⟩ (refs.val.map citedOf) ⦄ := by
+  apply WP.spec_mono (Core.Bind.answered_under_spec need a refs)
+  intro x hx; subst hx
+  simp only [Core.Bind.answeredUnderB, Calculus.answered, List.any_map]
+  congr 1
+  funext r
+  exact hitUnder_answers need a r
+
+/-- `bind::answered` is `Calculus.answered` at `Want.top`'s issuers. -/
+theorem answered_implements (need : bind.Need) (refs : Slice bind.Ref) :
+    bind.answered need refs ⦃ x =>
+      x = Calculus.answered ⟨Calculus.Want.top.takes, needBinding need⟩ (refs.val.map citedOf) ⦄ := by
+  apply WP.spec_mono (Core.Bind.answered_spec need refs)
+  intro x hx; subst hx
+  have h := Core.Bind.takes_all_unchanged need refs.val
+  rw [← h]
+  simp only [Core.Bind.answeredUnderB, Calculus.answered, List.any_map]
+  congr 1
+  funext r
+  rw [hitUnder_answers]
+  have hall : takesFn Core.Bind.allTakes = Calculus.Want.top.takes := by
+    funext i; cases i <;> rfl
+  simp only [Function.comp, hall]
+
+/-- Law P at the kernel, transferred: a reference made for another item
+answers no item that asks for its own evidence or names it. -/
+theorem bind_other_never_answers (need : bind.Need) (a : bind.Takes) (r : bind.Ref)
+    (hn : need ≠ .Any) (hr : r.bound = .Other) :
+    Core.Bind.hitUnderB need a r = false := by
+  rw [hitUnder_answers]
+  apply Calculus.other_never_answers_bound
+  · cases need <;> simp_all [needBinding]
+  · simp [citedOf, hr, boundTie, tieCited]
 
 end Writfold.Core.Conform

@@ -75,11 +75,8 @@ pub fn check(c: &mut Check<'_>, items: &mut [Item]) -> Option<(Listed, From)> {
         let mine = own.as_ref().is_some_and(|l| l.contains(&item.id));
         let named = (from.iter().flatten()).find(|(id, _)| *id == item.id);
         item.from = named.map(|(_, g)| g.clone()).unwrap_or_default();
-        item.need = match (mine, named.is_some()) {
-            (true, _) => Need::Own,
-            (false, true) => Need::Named,
-            (false, false) => Need::Any,
-        };
+        // `evidence = "own"` on the gate is not read yet (#232).
+        item.need = writfold_core::bind::need(false, mine, named.is_some());
     }
     Some((own, from))
 }

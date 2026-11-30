@@ -106,11 +106,6 @@ Writfold.Core.Delivery.accept_only_narrows
 Writfold.Core.Delivery.deciding_withdrawn_irrelevant
 Writfold.Core.Delivery.guard_withdrawn_irrelevant
 Writfold.Core.Pointer.other_session_undisturbed
-Writfold.Core.Bind.answered_spec
-Writfold.Core.Bind.answered_iff
-Writfold.Core.Bind.answeredB_skip
-Writfold.Core.Bind.answered_unrelated
-Writfold.Core.Bind.bound_supported_iff
 Writfold.Core.Pin.holds_nil
 Writfold.Core.Pin.unheld_never_holds
 Writfold.Core.Pin.timed_untimed
