@@ -63,7 +63,31 @@ pub fn status(session: &Session<'_>) -> Result<Answer> {
         });
     }
     runs_not_indexed(session, &mut answer)?;
+    ignored(session, &mut answer)?;
     Ok(answer)
+}
+
+/// The KB input files Git ignores (#218), counted and said to be declared
+/// out by `.gitignore`: the index's universe is what Git lists, so they are
+/// out of it by the KB's own committed text, never a silent remainder. One
+/// Git call, on `index status` only.
+fn ignored(session: &Session<'_>, answer: &mut Answer) -> Result<()> {
+    let (Some(repo), Some(git)) = (&session.ws.repo, &session.git) else {
+        return Ok(());
+    };
+    let ignored = index::ignored(repo, git)?;
+    answer.counts.push(("ignored", ignored.len()));
+    if !ignored.is_empty() {
+        let first: Vec<&str> = ignored.iter().take(3).map(String::as_str).collect();
+        let more = ignored.len().saturating_sub(first.len());
+        answer.notes.push(format!(
+            "ignored: {}, declared out by .gitignore (not indexed, not counted): {}{}",
+            ignored.len(),
+            first.join(", "),
+            if more > 0 { format!(" and {more} more") } else { String::new() }
+        ));
+    }
+    Ok(())
 }
 
 /// Run directories without `manifest.json`, and manifests outside

@@ -22,7 +22,7 @@ use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use writfold_core::publish::{Publish, derived};
-use writfold_runtime::git::{GitExecutable, kb_ls_files, kb_status};
+use writfold_runtime::git::{GitExecutable, kb_ls_files, kb_ls_ignored, kb_status};
 
 /// The observed snapshot: HEAD (if any), the number of dirty KB inputs, and
 /// a digest binding both (the index pin and the cursor binding).
@@ -290,6 +290,29 @@ pub fn snapshot_meta(snapshot: &Snapshot) -> [(&'static str, String); 4] {
 pub fn listed(repo: &Repo, git: &GitExecutable<'_>) -> Result<Vec<String>> {
     let listed = kb_ls_files(git, repo.reads(), repo.pathspec(), budgets()?, &CANCELLED)?;
     Ok(listed
+        .iter()
+        .filter_map(|p| p.strip_prefix(repo.prefix.as_str()))
+        .filter(|p| classify(p).is_some())
+        .map(str::to_owned)
+        .collect())
+}
+
+/// Every path Git lists under the KB (tracked, or untracked and not
+/// ignored), relative to the root, whatever its kind (#217).
+pub fn listed_all(repo: &Repo, git: &GitExecutable<'_>) -> Result<Vec<String>> {
+    let listed = kb_ls_files(git, repo.reads(), repo.pathspec(), budgets()?, &CANCELLED)?;
+    Ok(listed
+        .iter()
+        .filter_map(|p| p.strip_prefix(repo.prefix.as_str()))
+        .map(str::to_owned)
+        .collect())
+}
+
+/// The KB input paths Git ignores (#218): out of the index's universe by
+/// the KB's own committed ignore rules, so declared out, never remainder.
+pub fn ignored(repo: &Repo, git: &GitExecutable<'_>) -> Result<Vec<String>> {
+    let ignored = kb_ls_ignored(git, repo.reads(), repo.pathspec(), budgets()?, &CANCELLED)?;
+    Ok(ignored
         .iter()
         .filter_map(|p| p.strip_prefix(repo.prefix.as_str()))
         .filter(|p| classify(p).is_some())

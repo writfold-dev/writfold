@@ -18,6 +18,8 @@ investigation inv:2026/2026-06-01-flush-stalls-again [open] opened after sig:fsy
 
 (Four of the nine rows are left out here.) `stale` prints one row per citation that is not fresh. Narrow it with `stale <project>` or `stale <path>`.
 
+`stale` scans the KB's records. A file Git lists under the KB that is not a record kind (a `.txt`, `.yaml` or `.toml` beside the records) and holds a citation token is not scanned: it is counted as `unscanned=N`, the first are named in a note, and the answer is partial (exit 2) until it moves into a record or out of the KB (from v0.6.0-dev.35, #217). Dot-paths such as `.writfold/`, a run's observations, receipts and evidence, and `inventory/cursors/` are out by the layout and are not counted.
+
 | Flag | Meaning | What to do |
 |---|---|---|
 | `!moved→a-b` | the cited lines are intact at a new range or path | usually nothing; re-cite when convenient |
@@ -169,7 +171,7 @@ check fts-integrity [ok]
 
 (Eight table rows are left out.)
 
-- `index status` shows the pin and counts per record kind.
+- `index status` shows the pin and counts per record kind. Files Git ignores are outside the index's universe by the KB's own `.gitignore`: `ignored=N` in the trailer and a note naming the first (from v0.6.0-dev.35, #218).
 - An in-place refresh (any read after an edit) rewrites only the links of the files whose references changed; a changed record, alias or duplicate resolves every link again. `index status` shows which, as `last-refresh: files=N graph=skip|delta|whole edges-deleted=N edges-written=N` (from v0.6.0-dev.14).
 - `index verify` builds a second index from scratch and compares every table. Use it when an answer looks wrong. Both sides are streamed, one row at a time (from v0.6.0-dev.14; on a generated 2-million-edge KB its peak memory fell from 2.5 GB to 19 MB), and it needs disk for a second index. A difference replaces the index only while the KB and the live index are both still where they were compared; if either moved meanwhile, nothing is replaced and the answer is partial (exit 2): run it again ([RFC](../rfcs/2026-11-21-streamed-verify-same-pin-repair.md)).
 - `index rebuild` replaces the index. Deleting the file has the same effect; the next read rebuilds it.

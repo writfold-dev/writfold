@@ -224,7 +224,7 @@ Built in v0.6.0-dev.31 ([#190](https://github.com/writfold-dev/writfold/issues/1
 | `ready` | a delivery candidate (the run's current candidates) | every check the mode names | the open checks in `deliver status` | `delivery_ready_implements` (`Calculus.universal`) |
 | `met` | a gate, a plan step, a policy (the run's pin) | every owed gate or fact | each unmet item with its `next:` | `policy_met_implements`, `gate_met_implements`, `plan_fact_met_implements` |
 | `pass` | one tool call (the guard site, the matched rules) | the rules that apply where the command acts | `owes:` per rule; an undecided event's cause | `decide_implements`, `guard_decide_all_implements` |
-| `covered` | a checklist item (the gate's checklist) | every required item | the first owed item; stale items | `rollup_under_implements` (`Calculus.universal`) |
+| `covered` | a checklist item (the gate's checklist) | every required item (a hand-written checklist's items, never its scope; a generated one's units) | the first owed item; stale items | `rollup_under_implements` (`Calculus.universal`) |
 | no rule matched | one event (the guard site) | the loaded rules; a rule file that does not parse is a cause, not a miss | the posture's reason when undecided | `site_decide_implements` (`Calculus.Site.decide`) |
 | `packet=complete` | a resume packet (the run) | every required row | `omitted=` and the omitted required rows | `packet_complete_implements`, `required_omitted_implements` |
 | `coverage=complete` | the KB's records (the inventory roots) | every listed root | `unreadable=` per root | `inventory_complete_implements`, `whole_implements` |
@@ -247,7 +247,14 @@ Built in v0.6.0-dev.31 ([#190](https://github.com/writfold-dev/writfold/issues/1
 
 The `origin` conventions found on 27 November are resolved: the gate's subject name, the brief's project and a run's place go through `declared` and the clone's remotes (#198), and the store reader no longer reads `[remote "origin"]` (#190).
 
-**Universes walked for a silent remainder** (#190): files with a citation in a format `stale` does not scan; `kb index status` over files Git ignores; a checklist's items against the gate's `scope`; `impact --manifest` members that do not read. Each has its own issue: [#217](https://github.com/writfold-dev/writfold/issues/217), [#218](https://github.com/writfold-dev/writfold/issues/218), [#219](https://github.com/writfold-dev/writfold/issues/219), [#220](https://github.com/writfold-dev/writfold/issues/220).
+**Universes walked for a silent remainder** (#190, settled in v0.6.0-dev.35):
+
+| Universe | Answer | Printed as |
+|---|---|---|
+| citations `kb stale` does not scan ([#217](https://github.com/writfold-dev/writfold/issues/217)) | a malformed token already reads `unverifiable`, and a record that does not parse already makes the answer partial; a file Git lists that is not a KB record kind (a `.txt`, `.yaml`, `.toml` beside the records) and holds a citation token is left over (`account::whole`); dot-paths, a run's observations, receipts and evidence, and `inventory/cursors/` are declared out by the layout | `unscanned=N` in the trailer, the first files named, `coverage=partial` |
+| `kb index status` over files Git ignores ([#218](https://github.com/writfold-dev/writfold/issues/218)) | declared out by the KB's own `.gitignore`: the index's universe is what Git lists | `ignored=N` and `ignored: N, declared out by .gitignore` on `index status` only (one more Git call, never on the hot path) |
+| a checklist's items against the gate's `scope` ([#219](https://github.com/writfold-dev/writfold/issues/219)) | a generated checklist's universe is its units (judged since v0.6.0-dev.24: a member with no covered unit keeps it open); a hand-written checklist's items are statements, not paths, so "uncovered path" cannot be computed and that universe is declared out: it covers its items, never its scope | `checklist N/M required covered` (items), never "scope covered" |
+| `impact --manifest` members that do not read ([#220](https://github.com/writfold-dev/writfold/issues/220)) | a KB file the index could not read, or a member whose bytes do not read, is left over (`account::whole`), so the manifest says `partial` and a scope gate keeps no universe over it | `unreadable=N` (index), `unread_members=N`, `"unreadable": N` in the manifest |
 
 ## Limits
 

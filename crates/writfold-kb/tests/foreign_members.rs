@@ -86,3 +86,62 @@ fn an_unreadable_manifest_member_is_left_over() -> TestResult {
         },
     )
 }
+
+/// #218: a record file Git ignores is outside the index's universe by the
+/// KB's own `.gitignore`; `index status` counts it and says so.
+#[test]
+fn a_record_git_ignores_is_declared_out_by_index_status() -> TestResult {
+    let w = world(&[])?;
+    let (text, _) = w.run(&w.request(Verb::IndexStatus))?;
+    assert!(text.contains(" ignored=0"), "{text}");
+    std::fs::write(w.kb.join(".gitignore"), "scratch/\n")?;
+    support::git(&w.kb, &["add", ".gitignore"])?;
+    support::git(&w.kb, &["commit", "-qm", "ignore scratch"])?;
+    std::fs::create_dir_all(w.kb.join("scratch"))?;
+    std::fs::write(
+        w.kb.join("scratch/draft.md"),
+        "---\nid: draft-note\nkind: note\n---\nA draft.\n",
+    )?;
+    let (text, _) = w.run(&w.request(Verb::IndexStatus))?;
+    assert!(text.contains(" ignored=1"), "{text}");
+    assert!(
+        text.contains("ignored: 1, declared out by .gitignore (not indexed, not counted): scratch/draft.md"),
+        "{text}"
+    );
+    Ok(())
+}
+
+/// #217: a citation in a file that is not a KB record kind is neither
+/// judged nor silently left out: `kb stale` counts it and is partial.
+#[test]
+fn a_citation_stale_does_not_scan_is_counted() -> TestResult {
+    let stale = |w: &World| {
+        w.run(&w.request(Verb::Stale {
+            scope: None,
+            offline: true,
+            cached: false,
+        }))
+    };
+    let (before, _) = stale(&world(&[])?)?;
+    assert!(!before.contains("unscanned="), "{before}");
+    assert_foreign_counted(
+        &["notes/plan.txt", "harbor/notes.yaml"],
+        || world(&[]),
+        |w, place| {
+            let file = w.kb.join(place);
+            std::fs::create_dir_all(file.parent().ok_or("no parent")?)?;
+            std::fs::write(
+                file,
+                "see ⟦cite kind=web url=https://example.invalid/x seen=2026-01-01T00:00Z ttl=1d⟧\n",
+            )?;
+            Ok(())
+        },
+        stale,
+        |text, code| {
+            code == 2
+                && text.contains("coverage=partial")
+                && text.contains("unscanned=1")
+                && text.contains("files hold citation tokens kb stale does not scan")
+        },
+    )
+}

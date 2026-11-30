@@ -193,6 +193,40 @@ pub fn kb_ls_files(
         .collect())
 }
 
+/// Untracked files under the pathspec that Git ignores (`ls-files --others
+/// --ignored --exclude-standard`), as work-tree-relative paths in Git's
+/// order: the files `kb_ls_files` leaves out by the repository's own
+/// ignore rules (#218).
+pub fn kb_ls_ignored(
+    executable: &GitExecutable<'_>,
+    repository: KbRepository<'_>,
+    pathspec: &str,
+    budgets: GitBudgets,
+    cancelled: &AtomicBool,
+) -> Result<Vec<String>, GitError> {
+    let output = run(
+        executable,
+        repository,
+        &[
+            "ls-files",
+            "-z",
+            "--others",
+            "--ignored",
+            "--exclude-standard",
+            "--",
+            pathspec,
+        ],
+        &[],
+        budgets,
+        cancelled,
+    )?;
+    Ok(output
+        .split(|&b| b == 0)
+        .filter(|r| !r.is_empty())
+        .map(|r| String::from_utf8_lossy(r).into_owned())
+        .collect())
+}
+
 /// Tracked files under the pathspec, staged additions included (`ls-files
 /// --cached`), as work-tree-relative paths in Git's order: what a catalog
 /// may read (#86). An untracked file is not listed.

@@ -89,12 +89,17 @@ pub fn verdict_row(
     }
 }
 
-fn load(session: &Session<'_>, scope: Option<&str>) -> Result<Vec<Cite>> {
-    let prefix = match scope {
+/// The path prefix a scope names: a project's directory, or a path.
+fn prefix(scope: Option<&str>) -> String {
+    match scope {
         Some(s) if !s.contains('/') && project_name(s).is_some() => format!("{s}/"),
         Some(s) => s.to_owned(),
         None => String::new(),
-    };
+    }
+}
+
+fn load(session: &Session<'_>, scope: Option<&str>) -> Result<Vec<Cite>> {
+    let prefix = prefix(scope);
     let sql = format!(
         "SELECT {CITE_COLUMNS} FROM citations \
          WHERE illustrative = 0 AND substr(path, 1, length(?1)) = ?1 ORDER BY path, ord"
@@ -236,6 +241,7 @@ pub fn report(
         );
     }
     answer.notes.extend(never_note(session, &cites)?);
+    stale::unscanned::report(session, &prefix(scope), &mut answer)?;
     mode_notes(&mut answer, offline, cached);
     Ok((answer, cites, judged))
 }
