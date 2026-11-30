@@ -1086,7 +1086,7 @@ MUTANTS = (
     Mutant("moved-ignores-word", "ground.rs",
            "    matches!(now, Grounding::Ungrounded) || !same_word",
            "    matches!(now, Grounding::Ungrounded)",
-           ("Writfold.Core.Ground.moved_iff",)),
+           ("Writfold.Core.Ground.moved_iff", "Writfold.Core.Ground.cited_spec")),
     # observations: a partial look never grounds
     Mutant("observation-partial-grounds", "observe.rs",
            "        Status::Ok => cites_fresh,\n        Status::Partial\n        | Status::NoData",
