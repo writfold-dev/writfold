@@ -7,7 +7,8 @@ use crate::gate::def_check::{description, globs, schema};
 use writfold_core::diag::Report;
 use writfold_core::guard::{Action, Mode, Repeat};
 
-const KEYS: [&str; 16] = [
+const KEYS: [&str; 17] = [
+    "spawns",
     "agents",
     "saw_since",
     "saw_by",
@@ -25,7 +26,8 @@ const KEYS: [&str; 16] = [
     "description",
     "repeat",
 ];
-const PRE: [&str; 14] = [
+const PRE: [&str; 15] = [
+    "spawns",
     "agents",
     "saw_since",
     "saw_by",
@@ -54,6 +56,9 @@ const STOP: [&str; 11] = [
     "repeat",
     "description",
 ];
+
+/// The tools the built-in Claude Code binding reads as a spawn.
+pub const SPAWN_TOOLS: [&str; 2] = ["Task", "Agent"];
 
 fn event(c: &mut Check<'_>) -> Option<Event> {
     let event = c.need_text("event", "event = \"pre-tool-use\"")?;
@@ -247,8 +252,18 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Rule, Report> {
     let id = id.filter(|id| c.named("id", id, stem));
     let event = event(&mut c);
     let commands = commands(&mut c);
-    let tools =
-        strings(&mut c, "tools").map(|t| t.into_iter().map(|t| t.value.text).collect::<Vec<_>>());
+    let spawns =
+        strings(&mut c, "spawns").map(|t| t.into_iter().map(|t| t.value.text).collect::<Vec<_>>());
+    // `spawns` (#250) names agent types a spawn starts; with no `tools` it
+    // judges the built-in Claude Code spawn tools.
+    let tools = strings(&mut c, "tools")
+        .map(|t| t.into_iter().map(|t| t.value.text).collect::<Vec<_>>())
+        .map(|t| match (&spawns, t.is_empty()) {
+            (Some(s), true) if !s.is_empty() => {
+                SPAWN_TOOLS.iter().map(|t| (*t).to_owned()).collect()
+            }
+            _ => t,
+        });
     let pre = event == Some(Event::PreToolUse);
     let stop = event == Some(Event::Stop);
     let action = match stop {
@@ -308,6 +323,7 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Rule, Report> {
             paths: paths?,
             repos: repos?,
             agents: agents?,
+            spawns: spawns?,
             saw_since: saw?.0,
             saw_by: saw?.1,
             require: require?,

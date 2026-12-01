@@ -167,7 +167,9 @@ pub fn groups<'r>(loaded: &'r Loaded, call: &Call<'_>) -> Vec<Group<'r>> {
     let cwd: PathBuf = call.cwd.components().collect();
     let here = Dir::At(cwd.to_string_lossy().into_owned());
     for rule in loaded.at(Some(call.cwd)) {
-        if rule.tools.iter().any(|t| t == call.tool) && paths::admits(&rule.paths, file.as_deref())
+        if rule.tools.iter().any(|t| t == call.tool)
+            && paths::admits(&rule.paths, file.as_deref())
+            && spawned(&rule.spawns, call.input)
         {
             hits.push((here.clone(), rule, None));
         }
@@ -218,4 +220,32 @@ pub fn groups<'r>(loaded: &'r Loaded, call: &Call<'_>) -> Vec<Group<'r>> {
         }
     }
     out.into_iter().map(|(_, group)| group).collect()
+}
+
+/// Whether a rule's `spawns` takes this call (#250): the spawn's agent type
+/// (`subagent_type`) against the patterns, as `agents` judges an actor; a
+/// call that does not tell its type is a doubt, which keeps the rule.
+fn spawned(spawns: &[String], input: &Map<String, Value>) -> bool {
+    use writfold_core::guard::{Fact, applies};
+    if spawns.is_empty() {
+        return true;
+    }
+    let kind = input
+        .get("tool_input")
+        .and_then(|t| t.get("subagent_type"))
+        .and_then(Value::as_str);
+    let (inc, exc) = match kind {
+        None => (Fact::Unknown, Fact::Unknown),
+        Some(k) => {
+            let hit = |exclude: bool| {
+                spawns.iter().any(|p| match p.strip_prefix('!') {
+                    Some(rest) => exclude && writfold_core::scope::glob(rest, k),
+                    None => !exclude && writfold_core::scope::glob(p, k),
+                })
+            };
+            let told = |b: bool| if b { Fact::Met } else { Fact::Unmet };
+            (told(hit(false)), told(hit(true)))
+        }
+    };
+    applies(inc, exc)
 }

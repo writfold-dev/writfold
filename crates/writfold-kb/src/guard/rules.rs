@@ -16,8 +16,9 @@ pub const SCHEMA: &str = "writfold-guard-rule/1";
 pub const DIR: &str = ".writfold/guards";
 /// The requirement names a rule may use; `gate:<id>` names one gate, and
 /// `saw:<kind>:<pattern>` an event the harness reported this session.
-pub const REQUIREMENTS: [&str; 12] = [
+pub const REQUIREMENTS: [&str; 13] = [
     "run.current",
+    "invocation.prepared:<profile>",
     "never",
     "kb.published",
     "gates.met",
@@ -108,6 +109,9 @@ pub enum Require {
     /// Never met (#247): a matched rule always takes its action. The
     /// constant fact `Unmet` (`Calculus.no_never_passes`).
     Never,
+    /// The current run holds an invocation of this agent profile with no
+    /// report yet (#250).
+    Prepared(String),
 }
 
 impl Require {
@@ -117,6 +121,7 @@ impl Require {
             Require::RunCurrent => "run.current".into(),
             Require::Published => "kb.published".into(),
             Require::Never => "never".into(),
+            Require::Prepared(p) => format!("invocation.prepared:{p}"),
             Require::GatesMet => "gates.met".into(),
             Require::StepMet => "step.met".into(),
             Require::StepSettled => "step.settled".into(),
@@ -134,6 +139,10 @@ impl Require {
             "step.met" => Some(Require::StepMet),
             "step.settled" => Some(Require::StepSettled),
             _ if text.starts_with("saw:") => saw(text),
+            _ if text.starts_with("invocation.prepared:") => text
+                .strip_prefix("invocation.prepared:")
+                .filter(|p| crate::write::is_slug(p))
+                .map(|p| Require::Prepared(p.to_owned())),
             _ => text
                 .strip_prefix("gate:")
                 .filter(|id| crate::write::is_slug(id))
@@ -171,6 +180,9 @@ pub struct Rule {
     /// Actor-type patterns with `!` exclusions (`main` for the main
     /// conversation); empty: every actor.
     pub agents: Vec<String>,
+    /// `spawns` (#250): the agent types a spawn starts that this rule
+    /// judges; `*` and `!` as in `repos`; empty: every call it matches.
+    pub spawns: Vec<String>,
     /// What a `saw:` requirement reads, and whose events meet it.
     pub saw_since: Since,
     pub saw_by: By,

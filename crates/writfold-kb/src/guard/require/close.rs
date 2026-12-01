@@ -34,6 +34,7 @@ pub(crate) fn for_run(
         actor_type: None,
         published: None,
         declared: None,
+        prepared: None,
     };
     if requires
         .iter()

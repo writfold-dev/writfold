@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **`repos = ["@declared"]`** ([#248](https://github.com/writfold-dev/writfold/issues/248)): a new word in a rule's `repos`. **Roll it out first:** an older binary reads `@declared` as a repository name that matches nothing, so a rule that uses it silently never applies on such a machine; list it in the site file's `required` only once every machine has this release. A `repos` entry other than `@declared` that starts with `@` is now refused (`value.form`).
 - **`status --set closed --idle AGE`** ([#246](https://github.com/writfold-dev/writfold/issues/246)): new; it needs `.writfold/runs.toml` with `close_requires`. `status` now accepts `--project` for it.
+- **`spawns` and `invocation.prepared:<profile>`** ([#250](https://github.com/writfold-dev/writfold/issues/250)): a new rule key and a new requirement; a rule without them decides as before. An older binary refuses a rule with either.
 - **`require = ["never"]`** ([#247](https://github.com/writfold-dev/writfold/issues/247)): a new requirement; a rule without it is judged as before. An older binary refuses a rule that names it. `kb lint` may warn `policy.always-deny`; with `--deny-warnings` a KB with such a rule exits 2.
 
 ## v0.6.0-dev.38

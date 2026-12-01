@@ -22,6 +22,7 @@ mod fact;
 use fact::fact;
 mod gates;
 pub(crate) mod needs;
+mod prepared;
 mod published;
 mod saw;
 mod scope;
@@ -100,6 +101,7 @@ struct Facts {
     actor_type: Option<String>,
     /// What the clone holds on no other machine (#243); `None` until asked.
     published: Option<crate::published::Publication>,
+    prepared: Option<prepared::Found>,
     /// Whether the subject is a declared repository (#248); `None` until a
     /// rule's `repos` asks.
     declared: Option<Fact>,
@@ -245,7 +247,13 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> F
         actor_type: who.actor_type.clone(),
         published: None,
         declared: None,
+        prepared: None,
     };
+    if wants(|q| matches!(q, Require::Prepared(_)))
+        && let Ok(rec) = &facts.run
+    {
+        facts.prepared = Some(prepared::gather(&session.ws.root, rec));
+    }
     if rules.iter().any(|r| scope::asks_declared(&r.repos))
         && let Ok(Some(s)) = &facts.subject
     {

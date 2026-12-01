@@ -1,6 +1,6 @@
 //! One requirement's fact from what [`super::gather`] found: the dispatch
 //! from a requirement to the kernel that decides it.
-use super::{Facts, Owed, START, gates, published, saw};
+use super::{Facts, Owed, START, gates, prepared, published, saw};
 use crate::guard::rules::{By, Require, Since};
 use writfold_core::guard::Fact;
 use writfold_core::guard::require::{Looked, gate_fact, run_current, settled_fact, step_fact};
@@ -32,6 +32,7 @@ pub(super) fn fact(facts: &Facts, saw_keys: (Since, By), require: &Require) -> O
                 Owed::of(fact, "the step was not judged".into())
             }),
         Require::Published => published::owed(facts.published.as_ref()),
+        Require::Prepared(p) => prepared::owed(facts.prepared.as_ref(), p),
         Require::Never => Owed::of(
             Fact::Unmet,
             "this rule always takes its action (require = [\"never\"])".into(),

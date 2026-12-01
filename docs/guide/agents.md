@@ -242,6 +242,19 @@ A receiver's `handoff check` reads neither modes nor profiles: it judges the gat
 
 ## Inherited obligations and an independent review
 
+**A spawn that waits for its invocation** (from v0.6.0-dev.39, [#250](https://github.com/writfold-dev/writfold/issues/250)). When the harness starts the reviewer with its own spawn tool, nothing prepared an invocation, so its report can be bound to nothing. A guard rule refuses the spawn until one is prepared:
+
+```toml
+schema = "writfold-guard-rule/1"
+id = "review-needs-invocation"
+event = "pre-tool-use"
+spawns = ["reviewer"]
+require = ["invocation.prepared:reviewer"]
+action = "deny"
+```
+
+The denial names `writfold kb agent prepare reviewer … --for <gate>.<item>`. The requirement asks for an invocation of the profile in the current run with no report yet; it does not narrow to the current step.
+
 A team that asks for "workers inherit obligations" and "an independent review" gets, from v0.6.0-dev.22 to dev.25: a profile's `needs`, which a prepared invocation carries to the worker; `invocation.bound`, which says a report belongs to the invocation it answers; a bound reviewer report a gate can require; and the [receiver](receiver.md), which re-judges what arrives. What these do not cover: a worker the harness spawns by itself, without `kb agent prepare`. Writfold sees that worker only through the calls a hook is shown (a `spawn` event when the harness reports one), and inherits nothing to it, unless the spawn was handed a prepared package.
 
 ### Recipe: a reviewer the harness spawns carries a prepared invocation
