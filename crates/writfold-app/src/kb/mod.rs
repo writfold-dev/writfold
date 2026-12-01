@@ -7,6 +7,7 @@ mod cite;
 pub mod cli;
 mod deliver;
 pub mod effects;
+mod flags;
 mod gate;
 mod guard;
 mod hook;

@@ -4,72 +4,7 @@ use writfold_kb::Verb;
 use writfold_kb::write::Write;
 use writfold_kb::write::record::{Decision, Link, Ticket};
 
-/// Flags that take a value.
-pub const VALUES: [&str; 46] = [
-    "policy",
-    "candidate",
-    "artifact",
-    "idle",
-    "example",
-    "mark",
-    "since-mark",
-    "rule",
-    "since",
-    "from",
-    "session",
-    "audience",
-    "destination",
-    "check",
-    "statement",
-    "reason",
-    "note",
-    "worktree",
-    "repo",
-    "from-draft",
-    "key",
-    "run",
-    "task",
-    "mode",
-    "title",
-    "assets",
-    "status",
-    "summary",
-    "prs",
-    "origin",
-    "context",
-    "evidence",
-    "change",
-    "why",
-    "target-source",
-    "references",
-    "applicability",
-    "set",
-    "by",
-    "superseded-by",
-    "sym",
-    "ttl",
-    "commit",
-    "ref",
-    "to",
-    "invocation",
-];
-/// Flags without a value.
-pub const SWITCHES: [&str; 14] = [
-    "each",
-    "here",
-    "deny-warnings",
-    "records",
-    "eval",
-    "open",
-    "new-run",
-    "allow-dirty",
-    "dry-run",
-    "abandon",
-    "plan",
-    "gates",
-    "packet",
-    "incomplete",
-];
+pub use super::flags::{SWITCHES, VALUES};
 
 /// The write flags each verb accepts.
 pub fn allowed(verb: &str) -> &'static [&'static str] {
