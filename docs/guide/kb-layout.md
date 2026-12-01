@@ -121,7 +121,8 @@ runs/run-20261112T211025Z-7fe148/
   policy/              pins: the gate and required-step definitions the run adopted
                        (writfold-policy-pin/1; moved by plan repin)
   evidence/<receipt>/  files a gate run retained, by receipt stem (gate retain)
-  deliveries/<id>/     candidate.md, delivery.json, checks/, statements/,
+  deliveries/<id>/     candidate.md (or parts/<name>, one file per part of a bundle, built in
+                       v0.6.0-dev.43), delivery.json, checks/, statements/,
                        payload.md (the rendered form of a mode that renders one),
                        posts/ (one post-<time>-<hex>.json per recorded post)
   invocations/<id>.json  one file per agent prepare: what a worker was handed, as paths and

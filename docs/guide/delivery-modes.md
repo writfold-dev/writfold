@@ -41,6 +41,23 @@ delivery 20261112T211045Z-ee94cc [blocked] pr-comment audience=external destinat
 
 `prepare` copies the file byte for byte into `runs/<run>/deliveries/<id>/candidate.md`. `--from -` reads standard input, with the same limits; the manifest's source name is then `-`. `--audience` is `internal` (the default) or `external`, unless the mode fixes it ([below](#a-modes-audience)); `--destination` is a free one-line name. `check` writes one receipt per check, bound to the candidate's bytes.
 
+### A bundle of parts
+
+A PR has a title and a body; a document has the diagram it embeds. `deliver prepare --mode M --part title=title.txt --part body=body.md` (built in v0.6.0-dev.41, [#188](https://github.com/writfold-dev/writfold/issues/188); `--part` takes the place of `--from`, and a name is lower-case letters, digits and `-`) files each part as `runs/<run>/deliveries/<id>/parts/<name>`, with no `candidate.md`, and records `parts` in `delivery.json`: each part's `name`, `digest` and `length`, in order. The candidate's digest is the SHA-256 of the canonical encoding of its parts: the line `writfold-parts/1`, then for each part in order the line `part <name length> <name> <byte length>`, the part's bytes exactly and one line break; lengths are decimal byte counts, so one part cannot be taken for another and the order is part of the digest. A candidate prepared with `--from` is one part named `body` with the bytes, files and digest it has always had; it has no `parts` key. A bundle takes a mode whose `rendering` is `verbatim`, and a mode's script gates do not run on it (they read one file). The candidate is written through the one create-new rename of its directory, as any candidate is.
+
+**Checks per part.** `checks = [...]` alone applies to every part. `checks.<part> = [...]` replaces that list for the part it names: a PR's `checks.title = ["length.bounded"]` with `max_chars` bounds the title, and `checks = ["paragraphs.bounded"]` the rest. A part's check shows as `<check>@<part>`, `paragraphs.bounded@body`, and its receipt is about that part's digest only (`deliver check --check paragraphs.bounded` runs it on every part). Mode gates, attested names and `invocation.bound` judge the bundle as a whole. The bundle is ready when every part's checks are met; a part edited after its check makes that check `stale` and so the candidate not ready, while the other parts' receipts stand. `checks.<part>` is the one dotted key a mode file takes. A single-part candidate ignores `checks.<part>`.
+
+```toml
+# .writfold/deliveries/doc.toml
+schema = "writfold-delivery-mode/1"
+mode = "doc"
+checks = ["paragraphs.bounded"]
+checks.diagram = ["length.bounded"]
+max_lines = 40
+```
+
+`deliver payload --part NAME` shows one part (a bundle needs it); `deliver posted` records each part's digest in the post record.
+
 **Findings drawn.** For each failed or unknown check whose receipt is about the present bytes, `deliver check` and `deliver status` draw the findings on stderr, in the form of [file diagnostics](errors.md), up to ten, then `… and N more: <receipt path>`. The rows stay on stdout; with `--json` nothing is drawn. The span is found again by matching the rule on that line of the present payload; receipts copy no matched text. Nothing is drawn for a stale receipt.
 
 ```text
@@ -346,6 +363,8 @@ A body the guard **cannot read** is denied under a route. It is unread when: no 
 
 **A positional body** (built in v0.6.0-dev.31, [#187](https://github.com/writfold-dev/writfold/issues/187)). `file=@1`, `@2` … `@9` or `@last` names the command's first, second or last positional argument as the body file, and `flags=` the flags that take a value, so their values are not counted as positionals: `gh gist create: mode=pr-comment file=@last flags=--desc,-d`. An unlisted flag followed by a word might take that word as its value, so the body is unread (and denied under the route): list the flag in `flags=`. A positional `file` stands alone: no `body=`, no second `file`.
 
+**Routes for a bundle** (built in v0.6.0-dev.41). `part.<name>=<flags>` lists the flags whose value is that part's text and `part.<name>.file=<flags>` those whose value is a path: `gh pr create: mode=pr part.title=--title,-t part.body=--body,-b part.body.file=--body-file,-F`. Such a route takes no `body=`, `file=`, `field=` or `flags=` (`value.conflict`). The call passes only when every part the route names holds the candidate's bytes for that part (trailing whitespace ignored), decided by the kernel's `parts_match`, and the candidate is otherwise postable. A part the call does not carry, cannot be read, or that differs is denied with the part named: `part title differs from candidate X's`, `part body could not be read (…)`. A route that names a part the candidate does not have is denied too, naming the parts it has. A route that names `body` alone also fits a candidate of one part.
+
 ### Listed commands and tools: the lenient rule
 
 A Bash call that begins with a `commands` entry is read by `--body`, `-b`, `--body-file` or `-F`; a `tools` entry is guarded as a whole, its body never read. A listed call keeps the rule it had:
@@ -428,7 +447,7 @@ With the delivery guard configured, the plugin's `PostToolUse` hook (built in v0
 
 This is one of the checks that take no harness ([hooks: without a harness](hooks.md#without-a-harness)); since v0.6.0-dev.30 `writfold kb guard check` asks the delivery guard and the guard rules together for any harness.
 
-`deliver match --from FILE|- [--mode M] [--run ID]` asks the guard's question of some bytes: are they the payload of a postable candidate of mode `M` (any mode without `--mode`)? It is read-only and runs no check. It exits 0 exactly when the guard would pass these bytes under a route for `M`, except that a candidate recorded as posted still matches (the text has been posted; that is what is being confirmed) and shows its `posted:` line. Otherwise it exits 2 with the guard's reason as a note.
+`deliver match --from FILE|- [--mode M] [--run ID]` (for a bundle, `--part NAME=FILE …` in place of `--from`: it exits 0 only when every part named holds the candidate's bytes, and says which part does not) asks the guard's question of some bytes: are they the payload of a postable candidate of mode `M` (any mode without `--mode`)? It is read-only and runs no check. It exits 0 exactly when the guard would pass these bytes under a route for `M`, except that a candidate recorded as posted still matches (the text has been posted; that is what is being confirmed) and shows its `posted:` line. Otherwise it exits 2 with the guard's reason as a note.
 
 ```text
 $ git log -1 --format=%B | writfold kb deliver match --from - --mode commit-message
