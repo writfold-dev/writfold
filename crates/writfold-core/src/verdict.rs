@@ -331,7 +331,12 @@ pub fn decide(fact: Observed, marked: bool) -> Verdict {
 pub fn with_mark(reached: Verdict, marked: bool) -> Verdict {
     match reached {
         Verdict::Changed | Verdict::Gone | Verdict::Expired => reached,
-        _ => {
+        Verdict::Fresh
+        | Verdict::Moved
+        | Verdict::Renamed
+        | Verdict::Unverifiable
+        | Verdict::Marked
+        | Verdict::Due => {
             if marked {
                 Verdict::Marked
             } else {

@@ -38,7 +38,7 @@ fn pieces(line: &str, cell: fn(char) -> usize) -> Vec<Piece> {
             start: at,
             width,
         });
-        at += width;
+        at = at.saturating_add(width);
     }
     out
 }
@@ -54,10 +54,11 @@ pub fn draw(line: &str, col: u32, len: u32, room: usize, cell: fn(char) -> usize
     let span_end = pieces
         .get(first..pieces.len().min(first.saturating_add(len)))
         .map_or(caret_at, |s| {
-            s.last().map_or(caret_at, |p| p.start + p.width)
+            s.last()
+                .map_or(caret_at, |p| p.start.saturating_add(p.width))
         });
     let carets = span_end.saturating_sub(caret_at).max(1);
-    if total.max(caret_at + 1) <= room {
+    if total.max(caret_at.saturating_add(1)) <= room {
         let text = pieces.iter().map(|p| p.text.as_str()).collect();
         return Drawn {
             text,
@@ -76,16 +77,16 @@ fn window(
     room: usize,
     mark: usize,
 ) -> Drawn {
-    let content = room.saturating_sub(2 * mark).max(1);
-    let mut from = caret_at.saturating_sub(content / 3);
-    if from + content > total + 1 {
-        from = (total + 1).saturating_sub(content);
+    let content = room.saturating_sub(mark.saturating_mul(2)).max(1);
+    let mut from = caret_at.saturating_sub(content.checked_div(3).unwrap_or(0));
+    if from.saturating_add(content) > total.saturating_add(1) {
+        from = total.saturating_add(1).saturating_sub(content);
     }
-    let to = from + content;
+    let to = from.saturating_add(content);
     let mut text = String::new();
     let mut shown_from = None;
     for p in pieces {
-        if p.start >= from && p.start + p.width <= to {
+        if p.start >= from && p.start.saturating_add(p.width) <= to {
             if shown_from.is_none() {
                 shown_from = Some(p.start);
                 if p.start > 0 {
@@ -99,13 +100,17 @@ fn window(
     let left = if start > 0 { mark } else { 0 };
     let shown_to = pieces
         .iter()
-        .rfind(|p| p.start >= from && p.start + p.width <= to)
-        .map_or(start, |p| p.start + p.width);
+        .rfind(|p| p.start >= from && p.start.saturating_add(p.width) <= to)
+        .map_or(start, |p| p.start.saturating_add(p.width));
     if shown_to < total {
         text.push('…');
     }
-    let at = caret_at.saturating_sub(start) + left;
-    let room_left = (shown_to.saturating_sub(start) + left + 1).saturating_sub(at);
+    let at = caret_at.saturating_sub(start).saturating_add(left);
+    let room_left = shown_to
+        .saturating_sub(start)
+        .saturating_add(left)
+        .saturating_add(1)
+        .saturating_sub(at);
     Drawn {
         text,
         caret_at: at,

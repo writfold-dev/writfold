@@ -97,19 +97,22 @@ pub fn locate(
     };
     let cited = cited.is_some_and(|start| matches(start, height));
     let mut windows: Vec<bool> = Vec::new();
-    let mut start = 0;
-    while !cited && start + height <= lines {
+    let mut start = 0usize;
+    while !cited && start.saturating_add(height) <= lines {
         let hit = matches(start, height);
         windows.push(hit);
         if hit {
             break;
         }
-        start += 1;
+        start = start.saturating_add(1);
     }
     let to = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
     match place(cited, &windows) {
         Place::Same => Located::Same,
-        Place::At(start) => Located::At(to(start + 1), to(start + height)),
+        Place::At(start) => Located::At(
+            to(start.saturating_add(1)),
+            to(start.saturating_add(height)),
+        ),
         Place::Absent => Located::Absent,
     }
 }

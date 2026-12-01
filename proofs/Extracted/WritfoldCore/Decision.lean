@@ -22,7 +22,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::decision::Needs]
-    Source: 'crates/writfold-core/src/decision.rs', lines 86:0-97:1
+    Source: 'crates/writfold-core/src/decision.rs', lines 82:0-93:1
     Visibility: public -/
 structure decision.Needs where
   ready : Bool
@@ -32,7 +32,7 @@ structure decision.Needs where
   successor : Bool
 
 /-- [writfold_core::decision::needs]:
-    Source: 'crates/writfold-core/src/decision.rs', lines 100:0-108:1
+    Source: 'crates/writfold-core/src/decision.rs', lines 96:0-104:1
     Visibility: public -/
 def decision.needs
   (ready : Bool) (actor : Bool) (commit : Bool) (evidence : Bool)
@@ -42,7 +42,7 @@ def decision.needs
   ok { ready, actor, commit, evidence, successor }
 
 /-- [writfold_core::decision::step]:
-    Source: 'crates/writfold-core/src/decision.rs', lines 113:0-149:1
+    Source: 'crates/writfold-core/src/decision.rs', lines 109:0-217:1
     Visibility: public -/
 def decision.step
   («from» : decision.State) («to» : decision.State) :
@@ -192,7 +192,7 @@ def decision.step
   | decision.State.Other => ok none
 
 /-- [writfold_core::decision::Given]
-    Source: 'crates/writfold-core/src/decision.rs', lines 154:0-160:1
+    Source: 'crates/writfold-core/src/decision.rs', lines 222:0-228:1
     Visibility: public -/
 structure decision.Given where
   actor : Bool
@@ -202,7 +202,7 @@ structure decision.Given where
   successor : Bool
 
 /-- [writfold_core::decision::given_flags]:
-    Source: 'crates/writfold-core/src/decision.rs', lines 163:0-177:1
+    Source: 'crates/writfold-core/src/decision.rs', lines 231:0-245:1
     Visibility: public -/
 def decision.given_flags
   (actor : Bool) (commit : Bool) (evidence : Bool) (run_or_repo : Bool)
@@ -212,7 +212,7 @@ def decision.given_flags
   ok { actor, commit, evidence, run_or_repo, successor }
 
 /-- [writfold_core::decision::flags]:
-    Source: 'crates/writfold-core/src/decision.rs', lines 201:0-224:1
+    Source: 'crates/writfold-core/src/decision.rs', lines 269:0-292:1
     Visibility: public -/
 def decision.flags
   (needs : decision.Needs) (got : decision.Given) :
@@ -982,7 +982,7 @@ def decision.flags
                       else ok none
 
 /-- [writfold_core::decision::Facts]
-    Source: 'crates/writfold-core/src/decision.rs', lines 229:0-234:1
+    Source: 'crates/writfold-core/src/decision.rs', lines 297:0-302:1
     Visibility: public -/
 structure decision.Facts where
   ready : Bool
@@ -991,7 +991,7 @@ structure decision.Facts where
   successor : Bool
 
 /-- [writfold_core::decision::facts]:
-    Source: 'crates/writfold-core/src/decision.rs', lines 237:0-244:1
+    Source: 'crates/writfold-core/src/decision.rs', lines 305:0-312:1
     Visibility: public -/
 def decision.facts
   (ready : Bool) (on_ref : Bool) (grounded : Bool) (successor : Bool) :
@@ -1000,7 +1000,7 @@ def decision.facts
   ok { ready, on_ref, grounded, successor }
 
 /-- [writfold_core::decision::writes]:
-    Source: 'crates/writfold-core/src/decision.rs', lines 247:0-252:1
+    Source: 'crates/writfold-core/src/decision.rs', lines 315:0-320:1
     Visibility: public -/
 def decision.writes
   (needs : decision.Needs) (facts : decision.Facts) : Result Bool := do

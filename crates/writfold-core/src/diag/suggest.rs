@@ -7,26 +7,35 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 /// Optimal string alignment distance (one transposition counts once).
+/// Kept three rows at a time: the row two back, the last and this one.
 pub fn distance(a: &str, b: &str) -> usize {
     let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
-    let mut rows = alloc::vec![alloc::vec![0usize; b.len() + 1]; a.len() + 1];
-    for (i, row) in rows.iter_mut().enumerate() {
-        row[0] = i;
-    }
-    rows[0] = (0..=b.len()).collect();
-    for i in 1..=a.len() {
-        for j in 1..=b.len() {
-            let cost = usize::from(a[i - 1] != b[j - 1]);
-            let mut best = (rows[i - 1][j] + 1)
-                .min(rows[i][j - 1] + 1)
-                .min(rows[i - 1][j - 1] + cost);
-            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
-                best = best.min(rows[i - 2][j - 2] + 1);
+    let width = b.len().saturating_add(1);
+    let at = |row: &[usize], k: usize| row.get(k).copied().unwrap_or(usize::MAX);
+    let mut back: Vec<usize> = Vec::new();
+    let mut last: Vec<usize> = (0..width).collect();
+    for (i, ca) in a.iter().enumerate() {
+        let mut row = alloc::vec![i.saturating_add(1); width];
+        for (j, cb) in b.iter().enumerate() {
+            let cost = usize::from(ca != cb);
+            let mut best = at(&last, j.saturating_add(1))
+                .saturating_add(1)
+                .min(at(&row, j).saturating_add(1))
+                .min(at(&last, j).saturating_add(cost));
+            let swapped = i.checked_sub(1).zip(j.checked_sub(1));
+            if let Some((pi, pj)) = swapped
+                && Some(ca) == b.get(pj)
+                && a.get(pi) == Some(cb)
+            {
+                best = best.min(at(&back, pj).saturating_add(1));
             }
-            rows[i][j] = best;
+            if let Some(cell) = row.get_mut(j.saturating_add(1)) {
+                *cell = best;
+            }
         }
+        back = core::mem::replace(&mut last, row);
     }
-    rows[a.len()][b.len()]
+    last.last().copied().unwrap_or(0)
 }
 
 fn normal(text: &str) -> String {

@@ -164,5 +164,5 @@ pub fn command(words: &[Word]) -> &[Word] {
             })
         })
         .count();
-    &words[skip..]
+    words.get(skip..).unwrap_or_default()
 }

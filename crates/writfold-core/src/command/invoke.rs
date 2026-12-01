@@ -119,7 +119,7 @@ fn changed(words: &[Word], dir: &Dir, home: Option<&str>) -> Option<Dir> {
         .iter()
         .take_while(|w| KEYWORDS.contains(&w.text.as_str()) && w.text != "time")
         .count();
-    let words = &words[start..];
+    let words = words.get(start..).unwrap_or_default();
     let first = words.first()?;
     let new = match (first.text.as_str(), words.get(1), words.len()) {
         ("pushd" | "popd", _, _) => Dir::Unresolved(Why::Previous),
@@ -147,14 +147,14 @@ fn skipped(words: &[Word]) -> (usize, bool) {
         if let Some(name) = assigned(text) {
             git_dir |= name == "GIT_DIR" || name == "GIT_WORK_TREE";
         } else if !KEYWORDS.contains(&text) {
-            let next = words.get(i + 1);
+            let next = words.get(i.saturating_add(1));
             let wrapped =
                 WRAPPERS.contains(&text) && next.is_some_and(|n| !n.text.starts_with('-'));
             if !wrapped {
                 break;
             }
         }
-        i += 1;
+        i = i.saturating_add(1);
     }
     (i, git_dir)
 }
@@ -185,7 +185,7 @@ fn git_options(words: &[Word], mut dir: Dir, home: Option<&str>) -> (usize, Dir)
                 };
                 (option, Some(value), 1)
             }
-            _ if VALUED.contains(&text) => (text, words.get(k + 1).cloned(), 2),
+            _ if VALUED.contains(&text) => (text, words.get(k.saturating_add(1)).cloned(), 2),
             _ => (text, None, 1),
         };
         match (option, value) {
@@ -196,7 +196,7 @@ fn git_options(words: &[Word], mut dir: Dir, home: Option<&str>) -> (usize, Dir)
             ("--git-dir", _) => git_dir = true,
             _ => {}
         }
-        k += step;
+        k = k.saturating_add(step);
     }
     if git_dir && !work_tree {
         dir = Dir::Unresolved(Why::GitDir);
@@ -207,7 +207,7 @@ fn git_options(words: &[Word], mut dir: Dir, home: Option<&str>) -> (usize, Dir)
 /// One simple command as an invocation at `dir`.
 fn invocation(words: &[Word], dir: &Dir, home: Option<&str>) -> Invocation {
     let (start, git_dir) = skipped(words);
-    let words = &words[start..];
+    let words = words.get(start..).unwrap_or_default();
     let mut dir = match git_dir {
         true => Dir::Unresolved(Why::GitDir),
         false => dir.clone(),
@@ -218,12 +218,18 @@ fn invocation(words: &[Word], dir: &Dir, home: Option<&str>) -> Invocation {
     };
     out.push(String::from(name(&first.text)));
     let mut rest = 1;
-    if out[0] == "git" {
+    if name(&first.text) == "git" {
         let (k, at) = git_options(words, dir, home);
         rest = k;
         dir = at;
     }
-    out.extend(words[rest..].iter().map(|w| w.text.clone()));
+    out.extend(
+        words
+            .get(rest..)
+            .unwrap_or_default()
+            .iter()
+            .map(|w| w.text.clone()),
+    );
     Invocation { words: out, dir }
 }
 
@@ -245,12 +251,13 @@ pub fn invocations(line: &str, cwd: &str, home: Option<&str>) -> Vec<Invocation>
                             dir = d;
                         }
                     }
-                    _ => {}
+                    Sep::Semi | Sep::And | Sep::Or | Sep::Pipe | Sep::Background | Sep::Newline => {
+                    }
                 }
                 before = *sep;
             }
             Piece::Words(words) => {
-                let after = match all.get(i + 1) {
+                let after = match all.get(i.saturating_add(1)) {
                     Some(Piece::Sep(sep)) => Some(*sep),
                     _ => None,
                 };

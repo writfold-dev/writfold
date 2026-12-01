@@ -221,7 +221,7 @@ inductive decision.State where
 | Other : decision.State
 
 /-- [writfold_core::decision::Flag]
-    Source: 'crates/writfold-core/src/decision.rs', lines 181:0-196:1
+    Source: 'crates/writfold-core/src/decision.rs', lines 249:0-264:1
     Visibility: public -/
 @[discriminant isize]
 inductive decision.Flag where

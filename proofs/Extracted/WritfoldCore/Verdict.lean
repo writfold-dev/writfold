@@ -22,7 +22,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::verdict::expired]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 348:0-356:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 353:0-361:1
     Visibility: public -/
 def verdict.expired
   (now : Std.I64) (seen : Std.I64) (ttl : Std.I64) : Result Bool := do
@@ -537,7 +537,7 @@ def verdict.lifetime
     | some ttl => ok (verdict.Lifetime.Token ttl)
 
 /-- [writfold_core::verdict::with_mark]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 331:0-342:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 331:0-347:1
     Visibility: public -/
 def verdict.with_mark
   (reached : verdict.Verdict) (marked : Bool) : Result verdict.Verdict := do

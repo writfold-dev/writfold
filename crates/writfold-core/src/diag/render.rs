@@ -88,7 +88,7 @@ fn push_block(out: &mut String, head: &str, lead: usize, body: &[String]) {
 fn one_diagnostic(out: &mut String, d: &Diagnostic, text: Option<&str>, style: &Style) {
     let room = style.room();
     let head = format!("{}[{}]", d.severity.name(), d.code);
-    let lead = head.chars().count() + 2;
+    let lead = head.chars().count().saturating_add(2);
     let body = wrapped(&d.message, lead, room, style);
     let first = format!("{}: ", paint(style, tone(d.severity), &head));
     let painted: Vec<String> = body.iter().map(|l| paint(style, BOLD, l)).collect();
@@ -106,7 +106,7 @@ fn one_diagnostic(out: &mut String, d: &Diagnostic, text: Option<&str>, style: &
     let shown = d.at.zip(text);
     if let Some((at, text)) = shown {
         let source = LineIndex::new(text).line(text, at.line);
-        let room_line = room.saturating_sub(gutter + 3);
+        let room_line = room.saturating_sub(gutter.saturating_add(3));
         let drawn = draw(source, at.col, at.len, room_line, style.cell);
         let number = paint(style, BLUE, &format!("{}", at.line));
         out.push_str(&format!("{pad} {bar}\n{number} {bar} {}\n", drawn.text));
@@ -151,18 +151,19 @@ pub fn render(report: &Report, style: &Style) -> String {
 /// `N errors, M warnings in K files`.
 pub fn render_capped(report: &Report, style: &Style, per_file: usize, total: usize) -> String {
     let mut out = String::new();
-    let mut shown = 0;
+    let mut shown = 0usize;
     let mut n = 0;
     let all = &report.diagnostics;
-    while n < all.len() {
-        let file = &all[n].file;
-        let end = all[n..]
+    while let Some(first) = all.get(n) {
+        let file = &first.file;
+        let rest = all.get(n..).unwrap_or_default();
+        let len = rest
             .iter()
             .position(|d| d.file != *file)
-            .map_or(all.len(), |p| n + p);
+            .unwrap_or(rest.len());
         let text = report.text(file);
-        let mut here = 0;
-        for d in &all[n..end] {
+        let mut here = 0usize;
+        for d in rest.get(..len).unwrap_or_default() {
             if here == per_file || shown == total {
                 break;
             }
@@ -170,17 +171,20 @@ pub fn render_capped(report: &Report, style: &Style, per_file: usize, total: usi
                 out.push('\n');
             }
             one_diagnostic(&mut out, d, text, style);
-            here += 1;
-            shown += 1;
+            here = here.saturating_add(1);
+            shown = shown.saturating_add(1);
         }
-        let cut = end - n - here;
+        let cut = len.saturating_sub(here);
         if cut > 0 && shown < total {
             out.push_str(&format!("\n… and {cut} more in this file\n"));
         }
-        n = end;
+        n = n.saturating_add(len);
     }
     if shown < all.len() && shown == total {
-        out.push_str(&format!("\n… and {} more\n", all.len() - shown));
+        out.push_str(&format!(
+            "\n… and {} more\n",
+            all.len().saturating_sub(shown)
+        ));
     }
     if all.len() > 1 || shown < all.len() {
         let line = tally(report.errors(), report.warnings(), report.files());

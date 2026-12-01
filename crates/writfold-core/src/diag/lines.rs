@@ -17,7 +17,7 @@ impl LineIndex {
         let mut starts = alloc::vec![0];
         for (at, byte) in text.bytes().enumerate() {
             if byte == b'\n' {
-                starts.push(at + 1);
+                starts.push(at.saturating_add(1));
             }
         }
         LineIndex { starts }
@@ -39,7 +39,10 @@ impl LineIndex {
         let Some(&start) = self.starts.get(n) else {
             return "";
         };
-        let end = self.starts.get(n + 1).map_or(text.len(), |e| e - 1);
+        let end = self
+            .starts
+            .get(n.saturating_add(1))
+            .map_or(text.len(), |e| e.saturating_sub(1));
         let found = text.get(start..end.max(start)).unwrap_or("");
         found.strip_suffix('\r').unwrap_or(found)
     }
@@ -56,8 +59,8 @@ impl LineIndex {
         let len = rest.split('\n').next().map_or(0, |t| t.chars().count());
         let n = |v: usize| u32::try_from(v).unwrap_or(u32::MAX);
         At {
-            line: n(row + 1),
-            col: n(col + 1),
+            line: n(row.saturating_add(1)),
+            col: n(col.saturating_add(1)),
             len: n(len),
         }
     }
@@ -67,7 +70,7 @@ impl LineIndex {
 fn floor(text: &str, at: usize) -> usize {
     let mut at = at.min(text.len());
     while at > 0 && !text.is_char_boundary(at) {
-        at -= 1;
+        at = at.saturating_sub(1);
     }
     at
 }
@@ -88,7 +91,7 @@ pub fn clean(text: &str) -> String {
 
 /// The display width of `text` under `cell`.
 pub fn width(text: &str, cell: fn(char) -> usize) -> usize {
-    text.chars().map(cell).sum()
+    text.chars().map(cell).fold(0, usize::saturating_add)
 }
 
 /// Wrap `text` at word boundaries: the first line has `first` cells, the
@@ -96,20 +99,20 @@ pub fn width(text: &str, cell: fn(char) -> usize) -> usize {
 pub fn wrap(text: &str, first: usize, rest: usize, cell: fn(char) -> usize) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut current = String::new();
-    let mut used = 0;
+    let mut used = 0usize;
     for word in text.split(' ') {
         let size = width(word, cell);
         let room = if out.is_empty() { first } else { rest };
-        if !current.is_empty() && used + 1 + size > room {
+        if !current.is_empty() && used.saturating_add(1).saturating_add(size) > room {
             out.push(core::mem::take(&mut current));
             used = 0;
         }
         if !current.is_empty() {
             current.push(' ');
-            used += 1;
+            used = used.saturating_add(1);
         }
         current.push_str(word);
-        used += size;
+        used = used.saturating_add(size);
     }
     out.push(current);
     out

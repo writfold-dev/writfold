@@ -10,7 +10,7 @@ use super::{Checker, Said};
 pub fn recordable(checker: Checker) -> bool {
     match checker {
         Checker::Said(said) => !matches!(said, Said::Unverifiable),
-        _ => false,
+        Checker::Absent | Checker::Failed | Checker::Version | Checker::Expired => false,
     }
 }
 

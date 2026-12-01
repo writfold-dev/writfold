@@ -69,15 +69,11 @@ impl State {
 
     /// The state a status names; `Other` for anything else.
     pub fn parse(text: &str) -> State {
-        let mut index = 0;
-        while index < STATES.len() {
-            let state = STATES[index];
-            if !matches!(state, State::Other) && state.name() == text {
-                return state;
-            }
-            index += 1;
-        }
-        State::Other
+        STATES
+            .iter()
+            .copied()
+            .find(|state| !matches!(state, State::Other) && state.name() == text)
+            .unwrap_or(State::Other)
     }
 }
 
@@ -114,35 +110,107 @@ pub fn step(from: State, to: State) -> Option<Needs> {
     match to {
         State::Superseded => match from {
             State::Superseded => None,
-            _ => Some(needs(false, false, false, false, true)),
+            State::Draft
+            | State::Proposed
+            | State::Accepted
+            | State::Deferred
+            | State::Rejected
+            | State::Landing
+            | State::Applied
+            | State::Verified
+            | State::Regressed
+            | State::Other => Some(needs(false, false, false, false, true)),
         },
         State::Proposed => match from {
             State::Draft => Some(needs(true, false, false, false, false)),
-            _ => None,
+            State::Proposed
+            | State::Accepted
+            | State::Deferred
+            | State::Rejected
+            | State::Landing
+            | State::Applied
+            | State::Verified
+            | State::Regressed
+            | State::Superseded
+            | State::Other => None,
         },
         State::Draft => match from {
             State::Proposed => Some(needs(false, false, false, false, false)),
-            _ => None,
+            State::Draft
+            | State::Accepted
+            | State::Deferred
+            | State::Rejected
+            | State::Landing
+            | State::Applied
+            | State::Verified
+            | State::Regressed
+            | State::Superseded
+            | State::Other => None,
         },
         State::Accepted => match from {
             State::Proposed => Some(needs(true, true, false, false, false)),
-            _ => None,
+            State::Draft
+            | State::Accepted
+            | State::Deferred
+            | State::Rejected
+            | State::Landing
+            | State::Applied
+            | State::Verified
+            | State::Regressed
+            | State::Superseded
+            | State::Other => None,
         },
         State::Rejected => match from {
             State::Proposed => Some(needs(false, true, false, false, false)),
-            _ => None,
+            State::Draft
+            | State::Accepted
+            | State::Deferred
+            | State::Rejected
+            | State::Landing
+            | State::Applied
+            | State::Verified
+            | State::Regressed
+            | State::Superseded
+            | State::Other => None,
         },
         State::Deferred => match from {
             State::Accepted => Some(needs(false, false, false, false, false)),
-            _ => None,
+            State::Draft
+            | State::Proposed
+            | State::Deferred
+            | State::Rejected
+            | State::Landing
+            | State::Applied
+            | State::Verified
+            | State::Regressed
+            | State::Superseded
+            | State::Other => None,
         },
         State::Applied => match from {
             State::Accepted => Some(needs(false, false, true, false, false)),
-            _ => None,
+            State::Draft
+            | State::Proposed
+            | State::Deferred
+            | State::Rejected
+            | State::Landing
+            | State::Applied
+            | State::Verified
+            | State::Regressed
+            | State::Superseded
+            | State::Other => None,
         },
         State::Verified => match from {
             State::Applied => Some(needs(false, false, false, true, false)),
-            _ => None,
+            State::Draft
+            | State::Proposed
+            | State::Accepted
+            | State::Deferred
+            | State::Rejected
+            | State::Landing
+            | State::Verified
+            | State::Regressed
+            | State::Superseded
+            | State::Other => None,
         },
         State::Landing | State::Regressed | State::Other => None,
     }

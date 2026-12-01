@@ -162,7 +162,8 @@ pub fn walk<E: Clone>(
     }
     out.frontier = frontier.len();
     for (reason, _) in skipped {
-        *out.skipped.entry(reason).or_insert(0) += 1;
+        let count = out.skipped.entry(reason).or_insert(0);
+        *count = count.saturating_add(1);
     }
     out
 }

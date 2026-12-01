@@ -178,7 +178,7 @@ impl Report {
     }
 
     pub fn warnings(&self) -> usize {
-        self.diagnostics.len() - self.errors()
+        self.diagnostics.len().saturating_sub(self.errors())
     }
 
     /// The files with at least one diagnostic.
