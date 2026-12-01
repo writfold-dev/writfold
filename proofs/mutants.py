@@ -1320,6 +1320,11 @@ MUTANTS = (
            "            Fact::Unknown => Fit::Untyped,",
            "            Fact::Unknown => Fit::Fits,",
            ("Writfold.Core.Vocab.placed_spec",)),
+    # law V: a place is found by its fit, not missed
+    Mutant("absent-inverted", "vocab.rs",
+           "        if rank(&places[index]) == rank(wanted) {",
+           "        if rank(&places[index]) != rank(wanted) {",
+           ("Writfold.Core.Vocab.absent_loop_spec",)),
     # law V: a record's fit reads every place
     Mutant("all-first-wins", "vocab.rs",
            "pub fn all(places: &[Fit]) -> Fit {\n",

@@ -4685,3 +4685,18 @@ mutants = [
   "unlisted-clean",
   "same-written",
 ]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/vocab.rs"
+function = "absent"
+lean = "writfold_core.vocab.absent"
+theorems = [
+  "Writfold.Core.Vocab.absent_loop_spec",
+  "Writfold.Core.Vocab.absent_spec",
+]
+total = "Writfold.Core.Vocab.absent_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "absent-inverted",
+]

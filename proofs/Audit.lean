@@ -83,6 +83,7 @@ def claims : List Name := [
   ``Writfold.Core.Vocab.placed_spec,
   ``Writfold.Core.Vocab.free_only_when_undeclared,
   ``Writfold.Core.Vocab.absent_loop_spec,
+  ``Writfold.Core.Vocab.absent_spec,
   ``Writfold.Core.Vocab.all_spec,
   ``Writfold.Core.Vocab.admits_spec,
   ``Writfold.Core.Vocab.misfit_never_admitted,
