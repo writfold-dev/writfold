@@ -26,10 +26,16 @@ RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
 # full-MIR sysroot on first use.
 ARG CHARON_RUST_TOOLCHAIN=nightly-2026-09-17
 ENV RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo PATH=/opt/cargo/bin:$PATH
-RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --no-modify-path \
+# The same reviewed rustup-init as docker/Dockerfile.tools, pinned by its
+# SHA-256 in toolchains.lock.json (#52): BuildKit refuses a mismatched
+# download before anything runs.
+ARG RUSTUP_VERSION=1.29.2
+ARG RUSTUP_SHA256=5be191e8c70a5007074254cb74d78dbfdd25cd5a61c27de7b8e5410122ec24f4
+ADD --checksum=sha256:${RUSTUP_SHA256} https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/x86_64-unknown-linux-gnu/rustup-init /tmp/rustup-init
+RUN chmod 755 /tmp/rustup-init && /tmp/rustup-init -y --profile minimal --no-modify-path \
       --default-toolchain ${CHARON_RUST_TOOLCHAIN} \
       --component rustc-dev --component llvm-tools --component rust-src --component miri \
-    && rustc --version
+    && rm /tmp/rustup-init && rustc --version
 
 # Charon from source at the commit Aeneas's `charon-pin` names. No Charon
 # release was cut at that commit (the nightlies before and after it carry

@@ -35,7 +35,7 @@
       "archive_sha256": "5be191e8c70a5007074254cb74d78dbfdd25cd5a61c27de7b8e5410122ec24f4",
       "executable_sha256": "5be191e8c70a5007074254cb74d78dbfdd25cd5a61c27de7b8e5410122ec24f4",
       "license": "Apache-2.0 OR MIT",
-      "provenance": "Published upstream release bytes, checksum-enforced by docker/Dockerfile.tools; executed identity retained in qualification/toolchain-observation.json."
+      "provenance": "Published upstream release bytes, checksum-enforced by docker/Dockerfile.tools and proofs/Dockerfile (#52); executed identity retained in qualification/toolchain-observation.json."
     },
     {
       "name": "verus",
