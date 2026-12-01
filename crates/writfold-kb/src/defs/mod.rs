@@ -148,6 +148,10 @@ pub fn why(report: &Report) -> String {
 }
 
 /// Read a file's text, reporting what makes it unusable.
+#[expect(
+    clippy::map_err_ignore,
+    reason = "Utf8Error only carries a byte offset; the refusal names the field that was not UTF-8"
+)]
 pub fn read_text(path: &std::path::Path, shown: &str) -> Result<String, Problem> {
     let bytes = std::fs::read(path).map_err(|e| {
         Problem::whole(

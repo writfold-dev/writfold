@@ -97,6 +97,10 @@ pub fn pinned_tree(
 }
 
 /// `<mode> SP <type> SP <id> TAB <path>`; gitlinks are skipped.
+#[expect(
+    clippy::map_err_ignore,
+    reason = "Utf8Error only carries a byte offset; the refusal names the field that was not UTF-8; the refusal names the malformed field; the validation error adds nothing an operator can act on"
+)]
 fn tree_entry(entry: &[u8], commit: &GitObjectId) -> Result<Option<TreeBlob>, GitError> {
     let tab = entry
         .iter()
@@ -156,6 +160,10 @@ pub fn pinned_blobs(
     Ok(out)
 }
 
+#[expect(
+    clippy::map_err_ignore,
+    reason = "Utf8Error only carries a byte offset; the refusal names the field that was not UTF-8"
+)]
 fn batch(
     executable: &GitExecutable<'_>,
     git_dir: &Path,

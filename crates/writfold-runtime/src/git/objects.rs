@@ -137,6 +137,10 @@ impl<'a, 'file> Session<'a, 'file> {
         })
     }
 
+    #[expect(
+        clippy::map_err_ignore,
+        reason = "the refusal names the malformed field; the validation error adds nothing an operator can act on"
+    )]
     pub(super) fn object(
         &self,
         object: &GitObjectId,
@@ -247,6 +251,10 @@ fn parse_size(bytes: &[u8]) -> Result<u64, GitError> {
         .ok_or(GitError::Malformed("size overflow"))
 }
 
+#[expect(
+    clippy::map_err_ignore,
+    reason = "fmt::Error from writing hex into a String carries no data; the refusal names the malformed field; the validation error adds nothing an operator can act on"
+)]
 fn content_digest(bytes: &[u8]) -> Result<ContentDigest, GitError> {
     use std::fmt::Write;
     let hash = Sha256::digest(bytes);

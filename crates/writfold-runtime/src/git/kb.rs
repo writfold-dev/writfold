@@ -101,6 +101,10 @@ fn ahead_behind(text: &str) -> Option<(u64, u64)> {
     ))
 }
 
+#[expect(
+    clippy::map_err_ignore,
+    reason = "Utf8Error only carries a byte offset; the refusal names the field that was not UTF-8"
+)]
 fn utf8(bytes: &[u8], what: &'static str) -> Result<String, GitError> {
     String::from_utf8(bytes.to_vec()).map_err(|_| GitError::Malformed(what))
 }

@@ -100,6 +100,10 @@ pub fn discover(explicit: Option<&Path>, cwd: &Path) -> Result<Workspace> {
 
 /// The nearest enclosing work tree and its Git directory (a `.git`
 /// directory, or the one a `.git` file points at).
+#[expect(
+    clippy::map_err_ignore,
+    reason = "StripPrefixError carries no data; the refusal names the cause"
+)]
 pub fn find_repo(root: &Path) -> Result<Option<Repo>> {
     for dir in root.ancestors() {
         let dot = dir.join(".git");
