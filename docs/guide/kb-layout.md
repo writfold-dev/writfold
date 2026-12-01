@@ -106,7 +106,7 @@ A decision is `proposal.md` with front matter (`id`, `kind`, `title`, `status`, 
 ```text
 runs/run-20261112T211025Z-7fe148/
   manifest.json        task, project, mode, created
-  writfold-run.json    open or closed; key (#244); repo, branch, worktree, base commit
+  writfold-run.json    the run's state (open or closed); key (#244); repo, branch, worktree, base commit; closed* and reopened* keys
   checkpoint.md        one "## <UTC time>" entry per checkpoint
   gates/               one receipt per gate run
   statements/          gate attestations and waivers
@@ -126,6 +126,8 @@ runs/run-20261112T211025Z-7fe148/
   invocations/<id>.json  one file per agent prepare: what a worker was handed, as paths and
                        digests (built in v0.6.0-dev.22; see agents.md)
 ```
+
+The sidecar is the run's state: when `writfold-run.json` says a `state`, that is the run's state, and the manifest's `state` is read only for a run without one (from v0.6.0-dev.41, [#270](https://github.com/writfold-dev/writfold/issues/270); the proved `runs::state`). A sidecar that is there and cannot be read (not a JSON object, or a `state` that is not a string) makes the run read `other`, flagged `!sidecar-unreadable`, never `open`. A close writes `closed` (the time), `closed_note`, and on the record `closed_incomplete` and `closed_over`; a reopen keeps them and adds `reopened`, `reopened_note` and `reopened_by`.
 
 The worktree is recorded, not created. `writfold-run.json` holds its local path; everything else in a run is free of local paths.
 
