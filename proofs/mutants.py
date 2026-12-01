@@ -1382,8 +1382,8 @@ MUTANTS = (
            ("Writfold.Core.Verdict.missing_spec",)),
     # verdict: a mark never hides a change
     Mutant("mark-hides-change", "verdict.rs",
-           "        Verdict::Changed | Verdict::Gone | Verdict::Expired => reached,",
-           "        Verdict::Gone | Verdict::Expired => reached,",
+           "        Verdict::Changed | Verdict::Gone | Verdict::Expired => reached,\n        Verdict::Fresh\n",
+           "        Verdict::Gone | Verdict::Expired => reached,\n        Verdict::Changed\n        | Verdict::Fresh\n",
            ("Writfold.Core.Verdict.with_mark_spec",)),
     # verdict: decide applies the authored mark (#212)
     Mutant("decide-drops-mark", "verdict.rs",
