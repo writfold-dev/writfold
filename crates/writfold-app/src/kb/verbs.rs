@@ -5,17 +5,6 @@ use writfold_kb::Verb;
 use writfold_kb::verbs::find::Filter;
 use writfold_kb::verbs::impact::Direction;
 
-fn why_sections() -> Vec<String> {
-    std::env::var("WRITFOLD_KB_WHY_SECTIONS")
-        .map(|v| {
-            v.split(',')
-                .map(|s| s.trim().to_owned())
-                .filter(|s| !s.is_empty())
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
 /// The typed verb, or why the arguments do not name one.
 pub fn verb(
     name: &str,
@@ -72,7 +61,7 @@ pub fn verb(
         },
         "why" => Verb::Why {
             text: text("an ID or some text")?,
-            sections: why_sections(),
+            sections: Vec::new(),
         },
         "stale" if common.record => Verb::StaleRecord { scope: optional()? },
         "stale" => Verb::Stale {
