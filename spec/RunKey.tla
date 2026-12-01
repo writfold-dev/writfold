@@ -21,10 +21,16 @@
 (*                                                                         *)
 (* NoRecheck = TRUE counts before taking the lock (the mutant): it must    *)
 (* violate OneOpenPerKeyPerClone.                                          *)
+(*                                                                         *)
+(* Close and Reopen (#270, #271): each under the write lock. A reopen is   *)
+(* written only when no open run carries the key, re-checked under the     *)
+(* lock. ReopenNoRecheck = TRUE skips that check (the mutant): it must     *)
+(* violate OneOpenPerKeyPerClone. A merge can still leave two open runs,   *)
+(* one of them reopened (the probe MergeTwoReopened, reachable).           *)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets
 
-CONSTANTS Writers, MaxCrashes, NoRecheck
+CONSTANTS Writers, MaxCrashes, NoRecheck, MaxReopens, ReopenNoRecheck
 
 VARIABLES
   runs,     \* the open runs carrying K in this clone: [id, origin]
@@ -34,9 +40,11 @@ VARIABLES
   staged,   \* writers with a staged run directory
   crashes,  \* crashes so far
   merged,   \* whether the other clone's run was merged
-  chose     \* for each writer that continued: how many runs of this clone carried K then
+  chose,    \* for each writer that continued: how many runs of this clone carried K then
+  closed,   \* the closed runs carrying K in this clone
+  reopened  \* the runs reopened so far, by id
 
-vars == <<runs, lock, pc, seen, staged, crashes, merged, chose>>
+vars == <<runs, lock, pc, seen, staged, crashes, merged, chose, closed, reopened>>
 
 Places == {"idle", "counted", "locked", "ready", "staged", "done"}
 
@@ -60,6 +68,8 @@ Init ==
   /\ crashes = 0
   /\ merged = FALSE
   /\ chose = [w \in Writers |-> 0]
+  /\ closed = {}
+  /\ reopened = {}
 
 \* The mutant reads the open runs before it holds the lock.
 CountEarly(w) ==
@@ -67,7 +77,7 @@ CountEarly(w) ==
   /\ pc[w] = "idle"
   /\ seen' = [seen EXCEPT ![w] = Open]
   /\ pc' = [pc EXCEPT ![w] = "counted"]
-  /\ UNCHANGED <<runs, lock, staged, crashes, merged, chose>>
+  /\ UNCHANGED <<closed, reopened, runs, lock, staged, crashes, merged, chose>>
 
 Lock(w) ==
   /\ lock = "none"
@@ -75,14 +85,14 @@ Lock(w) ==
      \/ /\ NoRecheck /\ pc[w] = "counted"
   /\ lock' = w
   /\ pc' = [pc EXCEPT ![w] = IF NoRecheck THEN "ready" ELSE "locked"]
-  /\ UNCHANGED <<runs, seen, staged, crashes, merged, chose>>
+  /\ UNCHANGED <<closed, reopened, runs, seen, staged, crashes, merged, chose>>
 
 \* As shipped: the count is taken under the lock.
 Count(w) ==
   /\ pc[w] = "locked"
   /\ seen' = [seen EXCEPT ![w] = Open]
   /\ pc' = [pc EXCEPT ![w] = "ready"]
-  /\ UNCHANGED <<runs, lock, staged, crashes, merged, chose>>
+  /\ UNCHANGED <<closed, reopened, runs, lock, staged, crashes, merged, chose>>
 
 Release(w) == lock' = "none" /\ pc' = [pc EXCEPT ![w] = "done"]
 
@@ -92,14 +102,14 @@ Decide(w) ==
   /\ \/ /\ seen[w] = 0
         /\ staged' = staged \cup {w}
         /\ pc' = [pc EXCEPT ![w] = "staged"]
-        /\ UNCHANGED <<runs, lock, seen, crashes, merged, chose>>
+        /\ UNCHANGED <<closed, reopened, runs, lock, seen, crashes, merged, chose>>
      \/ /\ seen[w] = 1
         /\ chose' = [chose EXCEPT ![w] = Cardinality(Local)]
         /\ Release(w)
-        /\ UNCHANGED <<runs, seen, staged, crashes, merged>>
+        /\ UNCHANGED <<closed, reopened, runs, seen, staged, crashes, merged>>
      \/ /\ seen[w] > 1
         /\ Release(w)
-        /\ UNCHANGED <<runs, seen, staged, crashes, merged, chose>>
+        /\ UNCHANGED <<closed, reopened, runs, seen, staged, crashes, merged, chose>>
 
 \* The rename publishes the staged directory as a run.
 Rename(w) ==
@@ -107,7 +117,7 @@ Rename(w) ==
   /\ runs' = runs \cup {[id |-> w, origin |-> "here"]}
   /\ staged' = staged \ {w}
   /\ Release(w)
-  /\ UNCHANGED <<seen, crashes, merged, chose>>
+  /\ UNCHANGED <<closed, reopened, seen, crashes, merged, chose>>
 
 \* A crash anywhere between the lock and the rename: the lock is reclaimed,
 \* the staged directory is left behind and never read as a run, the writer
@@ -119,17 +129,39 @@ Crash(w) ==
   /\ lock' = IF lock = w THEN "none" ELSE lock
   /\ staged' = staged \ {w}
   /\ pc' = [pc EXCEPT ![w] = "idle"]
-  /\ UNCHANGED <<runs, seen, merged, chose>>
+  /\ UNCHANGED <<closed, reopened, runs, seen, merged, chose>>
 
 \* The other clone's run for the same key arrives by a merge.
 Merge ==
   /\ ~merged
   /\ merged' = TRUE
   /\ runs' = runs \cup {[id |-> "other", origin |-> "there"]}
-  /\ UNCHANGED <<lock, pc, seen, staged, crashes, chose>>
+  /\ UNCHANGED <<closed, reopened, lock, pc, seen, staged, crashes, chose>>
+
+\* A close, under the lock: an open run of this clone or the merged one.
+Close(r) ==
+  /\ lock = "none"
+  /\ r \in runs
+  /\ runs' = runs \ {r}
+  /\ closed' = closed \cup {r}
+  /\ UNCHANGED <<lock, pc, seen, staged, crashes, merged, chose, reopened>>
+
+\* A reopen, under the lock, on the record: re-checks that no open run
+\* carries the key (runs::keyed), unless the mutant skips it.
+Reopen(r) ==
+  /\ lock = "none"
+  /\ r \in closed
+  /\ Cardinality(reopened) < MaxReopens
+  /\ ReopenNoRecheck \/ Open = 0
+  /\ closed' = closed \ {r}
+  /\ runs' = runs \cup {r}
+  /\ reopened' = reopened \cup {r.id}
+  /\ UNCHANGED <<lock, pc, seen, staged, crashes, merged, chose>>
 
 Next ==
   \/ Merge
+  \/ \E r \in runs : Close(r)
+  \/ \E r \in closed : Reopen(r)
   \/ \E w \in Writers :
        CountEarly(w) \/ Lock(w) \/ Count(w) \/ Decide(w) \/ Rename(w) \/ Crash(w)
 
@@ -138,5 +170,9 @@ Spec == Init /\ [][Next]_vars
 OneOpenPerKeyPerClone == Cardinality(Local) <= 1
 
 NeverChoosesBetweenTwo == \A w \in Writers : chose[w] \in {0, 1}
+
+\* The probe: a merge can leave two open runs, one of them reopened. TLC
+\* must find a state that violates it (the race is reported, not prevented).
+NotMergeTwoReopened == ~(merged /\ Open = 2 /\ \E r \in runs : r.id \in reopened)
 
 =============================================================================

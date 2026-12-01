@@ -66,6 +66,7 @@ pub mod invoke;
 pub mod observe;
 pub mod order;
 pub mod packet;
+pub mod life;
 pub mod passage;
 pub mod pin;
 pub mod plan;

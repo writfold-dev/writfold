@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=137 declared_out=155 remainder=0 of 292`
+`LAW_COVERAGE judged=141 declared_out=154 remainder=0 of 295`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -170,7 +170,7 @@ All hold exactly when each one holds.
 all_eq_yes (ts : List Tri) : all ts = yes ↔ ∀ t ∈ ts, t = yes
 ```
 
-- Implemented by: `command.direct.direct`, `compose.covers`, `decision.writes`, `delivery.postable`, `guard.all_met`, `guard.gates_fact`, `guard.nudge_with`, `guard.nudge`, `guard.require.gate_fact`, `guard.require.gates_read`, `guard.require.run_current`, `guard.require.settled_fact`, `guard.require.step_fact`, `pin.current_under`, `pin.holds`, `plan.first_owed`, `plan.round.all_met`, `plan.round.exit`, `store.artifact`, `store.snapshot`
+- Implemented by: `command.direct.direct`, `compose.covers`, `decision.writes`, `delivery.postable`, `guard.all_met`, `guard.gates_fact`, `guard.nudge_with`, `guard.nudge`, `guard.require.gate_fact`, `guard.require.gates_read`, `guard.require.run_current`, `guard.require.settled_fact`, `guard.require.step_fact`, `investigation.conclude`, `pin.current_under`, `pin.holds`, `plan.first_owed`, `plan.round.all_met`, `plan.round.exit`, `store.artifact`, `store.snapshot`
 - Caught by: `all-empty-unknown`
 
 ### `Calculus.Tri.all_eq_no`
@@ -1232,6 +1232,7 @@ A judgment about an unresolved referent is unknown.
 unresolved_unknown {ρ : Type} (res : Resolution ρ) (judgeAt : ρ → Tri) (h : res.resolved = false) : about res judgeAt = .unknown
 ```
 
+- Implemented by: `runs.state`
 - Derived: the definition of about
 
 ## Knowledge: knowing more only refines
@@ -1463,7 +1464,7 @@ A change off the table is refused, whatever holds and whatever way past is asked
 off_table_refused (l : Life S) {s t : S} (h : l.way s t = .none) (a : Passage) : l.change s t a = .refused
 ```
 
-- Implemented by: `decision.step`
+- Implemented by: `decision.step`, `life.change`, `runs.way`
 - Caught by: `take-off-table`
 
 ### `Calculus.Life.change_only_withholds`
@@ -1474,6 +1475,7 @@ A table takes answers away; it never makes one: a change is law L's answer or re
 change_only_withholds (l : Life S) (s t : S) (a : Passage) : l.change s t a = a ∨ l.change s t a = .refused
 ```
 
+- Implemented by: `life.change`
 - Caught by: `take-makes-answer`
 
 ### `Calculus.Life.past_edge_never_clean`
@@ -1484,7 +1486,7 @@ An edge taken only by the way past is never clean.
 past_edge_never_clean (l : Life S) {s t : S} (h : l.way s t = .past) (a : Passage) : l.change s t a ≠ .clean
 ```
 
-- Implemented by: `decision.step`
+- Implemented by: `decision.step`, `life.change`
 - Caught by: `past-edge-clean`
 
 ### `Calculus.Life.clean_edge_never_past`
@@ -1495,6 +1497,7 @@ An edge taken only cleanly has no way past.
 clean_edge_never_past (l : Life S) {s t : S} (h : l.way s t = .clean) (a : Passage) : l.change s t a ≠ .onRecord
 ```
 
+- Implemented by: `life.change`
 - Caught by: `clean-edge-past`
 
 ### `Calculus.Life.written_on_table`
@@ -1773,9 +1776,11 @@ Life.reopen_never_clean (s : RunState) (a : Passage) : Life.run.change s .open a
 | `inventory.lines_clean_over` | `Calculus.universal` | `Writfold.Core.Conform.lines_clean_over_implements` |
 | `inventory.unplanned_clean` | `Calculus.universal` | `Writfold.Core.Conform.unplanned_clean_implements` |
 | `inventory.unreadable` | `Calculus.whole` | `Writfold.Core.Conform.unreadable_implements` |
+| `investigation.conclude` | `Calculus.Tri.all` | `Writfold.Core.Conform.conclude_implements` |
 | `invoke.bound` | `Calculus.settle` | `Writfold.Core.Conform.invoke_bound_implements` |
 | `invoke.prepare` | `Calculus.admit` | `Writfold.Core.Conform.prepare_implements` |
 | `invoke.prepare_check` | `Calculus.admit` | `Writfold.Core.Conform.prepare_check_implements` |
+| `life.change` | `Calculus.Life.change` | `Writfold.Core.Conform.change_implements` |
 | `packet.complete` | `Calculus.whole` | `Writfold.Core.Conform.packet_complete_implements` |
 | `packet.required_omitted` | `Calculus.remainder` | `Writfold.Core.Conform.required_omitted_implements` |
 | `passage.pass` | `Calculus.pass` | `Writfold.Core.Conform.pass_implements` |
@@ -1809,6 +1814,8 @@ Life.reopen_never_clean (s : RunState) (a : Passage) : Life.run.change s .open a
 | `referent.settle` | `Calculus.settle` | `Writfold.Core.Conform.settle_implements` |
 | `runs.complete` | `Calculus.whole` | `Writfold.Core.Conform.runs_complete_implements` |
 | `runs.keyed` | `Calculus.resolve` | `Writfold.Core.Conform.keyed_implements` |
+| `runs.state` | `Calculus.about` | `Writfold.Core.Conform.runs_state_implements` |
+| `runs.way` | `Calculus.Life.way` | `Writfold.Core.Conform.runs_way_implements` |
 | `site.decide` | `Calculus.Site.decide` | `Writfold.Core.Conform.site_decide_implements` |
 | `site.stricter` | `Calculus.Posture.stricter` | `Writfold.Core.Conform.site_stricter_implements` |
 | `store.artifact` | `Calculus.Tri.all` | `Writfold.Core.Conform.store_artifact_implements` |
@@ -1856,9 +1863,11 @@ Life.reopen_never_clean (s : RunState) (a : Passage) : Life.run.change s .open a
 | `guard.Action` | `Calculus.Action` | `actionOf` (onto: `actionOf_onto`) |
 | `guard.Decision` | `Calculus.Decision` | `decisionOf` (onto: `decisionOf_onto`) |
 | `guard.Fact` | `Calculus.Tri` | `factTri` (onto: `factTri_onto`) |
+| `life.Way` | `Calculus.Way` | `lifeWayOf` (onto: `lifeWayOf_onto`) |
 | `passage.Passage` | `Calculus.Passage` | `passageOf` (onto: `passageOf_onto`) |
 | `policy.Close` | `Calculus.StepState` | `closeState` (onto: `closeState_onto`) |
 | `policy.How` | `Calculus.Class` | `howClass` (onto: `howClass_onto`) |
+| `runs.State` | `Calculus.RunState` | `runStateOf` (onto: `runStateOf_onto`) |
 | `site.Basis` | `Calculus.Basis` | `basisOf` (onto: `basisOf_onto`) |
 | `site.Posture` | `Calculus.Posture` | `postureOf` (onto: `postureOf_onto`) |
 | `verdict.Said` | `Calculus.Tri` | `saidTri` (onto: `saidTri_onto`) |
@@ -1933,7 +1942,6 @@ Life.reopen_never_clean (s : RunState) (a : Passage) : Life.run.change s .open a
 | `idle.since` | saturating difference of two timestamps (since_spec) |
 | `inventory.readable` | the per-root test inside inventory::complete and unreadable, linked through them (readable_spec) |
 | `investigation.Missing.none` | whether an investigation conclusion lacks nothing; the investigation-state table (none_spec) |
-| `investigation.conclude` | what an investigation conclusion still lacks; the investigation-state table (conclude_spec) |
 | `invoke.first_unmet` | names the lowest unmet need, the refusal's index; prepare decides (first_unmet_spec) |
 | `observe.embeds` | whether a look's status carries citations to embed (embeds_iff); a rendering choice |
 | `observe.grounds` | an ok look with fresh citations (grounds_iff); inside ground.of_observation, linked there |

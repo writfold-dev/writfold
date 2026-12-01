@@ -8,7 +8,10 @@
 //! is a run the list cannot show. Translated and proved
 //! (`proofs/Writfold/Runs.lean`); reading the state word, the sidecar and
 //! the index is tested IO in `writfold-kb`. `keyed` (#241) says which run
-//! a key names.
+//! a key names. `state` and `way` (#270) say which file decides a run's
+//! state and which changes of it Writfold writes (law T, `Life.run`).
+
+use crate::life::Way;
 
 /// A run's effective state, classified.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -76,9 +79,69 @@ pub fn keyed(open_with_key: usize) -> Keyed {
     }
 }
 
+/// What a run's sidecar (`writfold-run.json`) says of its state.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Sidecar {
+    /// There is no sidecar.
+    Absent,
+    /// There is one and it cannot be read.
+    Unreadable,
+    /// It is read and names this state.
+    Says(State),
+}
+
+/// A run's state from its two files (law R, `Calculus.about`): the
+/// sidecar when there is one; an unreadable sidecar is unresolved, so the
+/// run reads `Other`, never open; the manifest's word only without one.
+pub fn state(sidecar: Sidecar, manifest: State) -> State {
+    match sidecar {
+        Sidecar::Says(said) => said,
+        Sidecar::Unreadable => State::Other,
+        Sidecar::Absent => manifest,
+    }
+}
+
+/// The way a run goes from one state to another (law T, `Life.run`): no
+/// change to the state it has or to a word Writfold does not know; a close
+/// either way; a reopen only by the way past.
+pub fn way(from: State, to: State) -> Way {
+    match to {
+        State::Other => Way::None,
+        State::Closed => match from {
+            State::Closed => Way::None,
+            State::Open | State::Other => Way::Either,
+        },
+        State::Open => match from {
+            State::Open => Way::None,
+            State::Closed | State::Other => Way::Past,
+        },
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{Keyed, Shown, State, complete, keyed, shown};
+    use super::{Keyed, Shown, Sidecar, State, Way, complete, keyed, shown, state, way};
+
+    #[test]
+    fn the_sidecar_decides_and_unreadable_is_other() {
+        for m in [State::Open, State::Closed, State::Other] {
+            assert_eq!(state(Sidecar::Absent, m), m);
+            assert_eq!(state(Sidecar::Unreadable, m), State::Other);
+            assert_eq!(state(Sidecar::Says(State::Closed), m), State::Closed);
+        }
+    }
+
+    #[test]
+    fn a_reopen_is_past_and_no_change_is_to_itself() {
+        for s in [State::Open, State::Closed, State::Other] {
+            assert_eq!(way(s, s), Way::None);
+            assert_eq!(way(s, State::Other), Way::None);
+        }
+        assert_eq!(way(State::Open, State::Closed), Way::Either);
+        assert_eq!(way(State::Other, State::Closed), Way::Either);
+        assert_eq!(way(State::Closed, State::Open), Way::Past);
+        assert_eq!(way(State::Other, State::Open), Way::Past);
+    }
 
     #[test]
     fn two_open_runs_with_one_key_are_never_chosen_between() {

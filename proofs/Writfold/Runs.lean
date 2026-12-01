@@ -112,4 +112,48 @@ theorem ambiguous_never_chooses (n : Usize) (h : 2 ≤ n.val) :
   have : n.val ≠ 1 := by omega
   simp_all
 
+
+/-! ## A run's state and its changes (#270) -/
+
+/-- The table of `runs::way`: no change to the state a run has or to a
+word Writfold does not know; a close either way; a reopen by the way past. -/
+def wayOf : runs.State → runs.State → life.Way
+  | _, .Other => .None
+  | .Closed, .Closed => .None
+  | _, .Closed => .Either
+  | .Open, .Open => .None
+  | _, .Open => .Past
+
+theorem way_spec (f t : runs.State) : runs.way f t ⦃ r => r = wayOf f t ⦄ := by
+  unfold runs.way
+  cases t <;> cases f <;> simp [wayOf]
+
+/-- A reopen is taken only by the way past, so it needs its reason. -/
+theorem reopen_needs_reason : runs.way .Closed .Open ⦃ r => r = .Past ⦄ := by
+  unfold runs.way; simp
+
+/-- A change to the state a run already has is never written. -/
+theorem same_state_unwritten (s : runs.State) : runs.way s s ⦃ r => r = .None ⦄ := by
+  unfold runs.way; cases s <;> simp
+
+/-- The table of `runs::state`. -/
+def stateOf : runs.Sidecar → runs.State → runs.State
+  | .Says s, _ => s
+  | .Unreadable, _ => .Other
+  | .Absent, m => m
+
+theorem state_spec (sc : runs.Sidecar) (m : runs.State) :
+    runs.state sc m ⦃ r => r = stateOf sc m ⦄ := by
+  unfold runs.state
+  cases sc <;> simp [stateOf]
+
+/-- A sidecar that cannot be read never makes a run read open. -/
+theorem unreadable_never_open (m : runs.State) :
+    runs.state .Unreadable m ⦃ r => r ≠ .Open ⦄ := by
+  unfold runs.state; simp
+
+/-- A readable sidecar decides, whatever the manifest says. -/
+theorem sidecar_decides (s m : runs.State) : runs.state (.Says s) m ⦃ r => r = s ⦄ := by
+  unfold runs.state; simp
+
 end Writfold.Core.Runs

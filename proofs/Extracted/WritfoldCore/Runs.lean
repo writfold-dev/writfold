@@ -22,7 +22,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::runs::shown]:
-    Source: 'crates/writfold-core/src/runs.rs', lines 34:0-46:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 37:0-49:1
     Visibility: public -/
 def runs.shown
   (state : runs.State) (open_only : Bool) : Result runs.Shown := do
@@ -35,7 +35,7 @@ def runs.shown
   | runs.State.Other => ok runs.Shown.Flagged
 
 /-- [writfold_core::runs::complete]:
-    Source: 'crates/writfold-core/src/runs.rs', lines 51:0-53:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 54:0-56:1
     Visibility: public -/
 def runs.complete
   (unreadable : Std.Usize) (no_manifest : Std.Usize) : Result Bool := do
@@ -44,7 +44,7 @@ def runs.complete
   else ok false
 
 /-- [writfold_core::runs::keyed]:
-    Source: 'crates/writfold-core/src/runs.rs', lines 69:0-77:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 72:0-80:1
     Visibility: public -/
 def runs.keyed (open_with_key : Std.Usize) : Result runs.Keyed := do
   if open_with_key = 0#usize
@@ -53,5 +53,33 @@ def runs.keyed (open_with_key : Std.Usize) : Result runs.Keyed := do
     if open_with_key = 1#usize
     then ok runs.Keyed.Existing
     else ok runs.Keyed.Ambiguous
+
+/-- [writfold_core::runs::state]:
+    Source: 'crates/writfold-core/src/runs.rs', lines 96:0-102:1
+    Visibility: public -/
+def runs.state
+  (sidecar : runs.Sidecar) (manifest : runs.State) : Result runs.State := do
+  match sidecar with
+  | runs.Sidecar.Absent => ok manifest
+  | runs.Sidecar.Unreadable => ok runs.State.Other
+  | runs.Sidecar.Says said => ok said
+
+/-- [writfold_core::runs::way]:
+    Source: 'crates/writfold-core/src/runs.rs', lines 107:0-119:1
+    Visibility: public -/
+def runs.way
+  («from» : runs.State) («to» : runs.State) : Result life.Way := do
+  match «to» with
+  | runs.State.Open =>
+    match «from» with
+    | runs.State.Open => ok life.Way.None
+    | runs.State.Closed => ok life.Way.Past
+    | runs.State.Other => ok life.Way.Past
+  | runs.State.Closed =>
+    match «from» with
+    | runs.State.Open => ok life.Way.Either
+    | runs.State.Closed => ok life.Way.None
+    | runs.State.Other => ok life.Way.Either
+  | runs.State.Other => ok life.Way.None
 
 end writfold_core

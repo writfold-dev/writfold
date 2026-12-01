@@ -833,10 +833,6 @@ function = "investigation.Missing.none"
 why = "whether an investigation conclusion lacks nothing; the investigation-state table (none_spec)"
 
 [[out]]
-function = "investigation.conclude"
-why = "what an investigation conclusion still lacks; the investigation-state table (conclude_spec)"
-
-[[out]]
 function = "invoke.first_unmet"
 why = "names the lowest unmet need, the refusal's index; prepare decides (first_unmet_spec)"
 
@@ -1538,9 +1534,12 @@ why = "how a listing shows a run: presentation, not a word"
 type = "runs.Keyed"
 why = "which run a key names: a referent of Calculus.resolve (runs::keyed is linked), not a word"
 
-[[local]]
+[[word]]
 type = "runs.State"
-why = "a run's recorded state as a listing reads it: an input fact, not a word"
+core = "Calculus.RunState"
+abstraction = "runStateOf"
+onto = "runStateOf_onto"
+life = "Calculus.Life.run"
 
 [[local]]
 type = "subject.Pick"
@@ -1934,6 +1933,42 @@ function = "plan.stale"
 implements = "Calculus.Reading.refresh"
 theorem = "Writfold.Core.Conform.plan_stale_implements"
 laws = ["Calculus.Reading.refresh_keeps"]
+
+# --- #270 law T's edge, a run's state and its changes ---
+
+[[word]]
+type = "life.Way"
+core = "Calculus.Way"
+abstraction = "lifeWayOf"
+onto = "lifeWayOf_onto"
+
+[[local]]
+type = "runs.Sidecar"
+why = "what a run's sidecar file holds: an input fact read from disk, resolved by runs.state"
+
+[[link]]
+function = "life.change"
+implements = "Calculus.Life.change"
+theorem = "Writfold.Core.Conform.change_implements"
+laws = ["Calculus.Life.off_table_refused", "Calculus.Life.change_only_withholds", "Calculus.Life.past_edge_never_clean", "Calculus.Life.clean_edge_never_past"]
+
+[[link]]
+function = "runs.way"
+implements = "Calculus.Life.way"
+theorem = "Writfold.Core.Conform.runs_way_implements"
+laws = ["Calculus.Life.off_table_refused"]
+
+[[link]]
+function = "runs.state"
+implements = "Calculus.about"
+theorem = "Writfold.Core.Conform.runs_state_implements"
+laws = ["Calculus.unresolved_unknown"]
+
+[[link]]
+function = "investigation.conclude"
+implements = "Calculus.Tri.all"
+theorem = "Writfold.Core.Conform.conclude_implements"
+laws = ["Calculus.Tri.all_eq_yes"]
 
 [[sort]]
 sort = "Calculus.Thing.definition"

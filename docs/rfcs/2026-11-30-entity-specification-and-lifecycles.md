@@ -777,3 +777,15 @@ rubric that must make a receipt stale, is #116.
   a calculus mutant or listed as derived. `decision.step` cites
   `off_table_refused`, `decision_never_past` and `past_edge_never_clean`
   (the coverage rule asks a cited law to mention `way`).
+- 2026-12-01: #270's kernels landed: `life::change` (linked to
+  `Life.change` over a one-state lifecycle per edge, `edgeLife`),
+  `runs::way` (`Life.way` at `Life.run`), `runs::state` (`Calculus.about`:
+  a readable sidecar or, without one, the manifest; an unreadable sidecar
+  resolves nothing, so the run reads `other`), and `investigation.conclude`
+  linked to `Tri.all`. Two differences from the text: `runs.State` is a
+  word onto `Calculus.RunState` with `life = Life.run`, not onto `Tri`
+  (the open/closed reading is the abstraction `runOpen` in the link); and
+  no `invoke::state` was added: `runs::keyed` (#241) is already the count
+  of candidates at one level that `Calculus.resolve` names, so the
+  invocation rows call it. `spec/RunKey.tla` gains `Close` and `Reopen`
+  (mutant `ReopenNoRecheck`, probe `MergeTwoReopened`).

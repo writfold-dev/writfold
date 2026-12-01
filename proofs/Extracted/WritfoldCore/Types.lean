@@ -487,6 +487,16 @@ inductive invoke.PrepareRefusal where
 | ForUnknown : invoke.PrepareRefusal
 | Needs : Std.Usize → invoke.PrepareRefusal
 
+/-- [writfold_core::life::Way]
+    Source: 'crates/writfold-core/src/life.rs', lines 10:0-19:1
+    Visibility: public -/
+@[discriminant isize]
+inductive life.Way where
+| None : life.Way
+| Clean : life.Way
+| Past : life.Way
+| Either : life.Way
+
 /-- [writfold_core::passage::Passage]
     Source: 'crates/writfold-core/src/passage.rs', lines 13:0-19:1
     Visibility: public -/
@@ -779,7 +789,7 @@ inductive verdict.Observed where
 | Checked : verdict.Checker → verdict.Observed
 
 /-- [writfold_core::runs::State]
-    Source: 'crates/writfold-core/src/runs.rs', lines 15:0-20:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 18:0-23:1
     Visibility: public -/
 @[discriminant isize]
 inductive runs.State where
@@ -788,7 +798,7 @@ inductive runs.State where
 | Other : runs.State
 
 /-- [writfold_core::runs::Shown]
-    Source: 'crates/writfold-core/src/runs.rs', lines 24:0-31:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 27:0-34:1
     Visibility: public -/
 @[discriminant isize]
 inductive runs.Shown where
@@ -797,13 +807,22 @@ inductive runs.Shown where
 | Flagged : runs.Shown
 
 /-- [writfold_core::runs::Keyed]
-    Source: 'crates/writfold-core/src/runs.rs', lines 59:0-66:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 62:0-69:1
     Visibility: public -/
 @[discriminant isize]
 inductive runs.Keyed where
 | New : runs.Keyed
 | Existing : runs.Keyed
 | Ambiguous : runs.Keyed
+
+/-- [writfold_core::runs::Sidecar]
+    Source: 'crates/writfold-core/src/runs.rs', lines 84:0-91:1
+    Visibility: public -/
+@[discriminant isize]
+inductive runs.Sidecar where
+| Absent : runs.Sidecar
+| Unreadable : runs.Sidecar
+| Says : runs.State → runs.Sidecar
 
 /-- [writfold_core::site::Basis]
     Source: 'crates/writfold-core/src/site.rs', lines 14:0-19:1

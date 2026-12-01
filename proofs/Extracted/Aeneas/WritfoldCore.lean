@@ -5571,6 +5571,44 @@ def invoke.bound (named : invoke.Named) : Result gate.Outcome := do
     else ok gate.Outcome.Unknown
   else ok gate.Outcome.Fail
 
+/-- [writfold_core::life::Way]
+    Source: 'crates/writfold-core/src/life.rs', lines 10:0-19:1
+    Visibility: public -/
+@[discriminant isize]
+inductive life.Way where
+| None : life.Way
+| Clean : life.Way
+| Past : life.Way
+| Either : life.Way
+
+/-- [writfold_core::passage::Passage]
+    Source: 'crates/writfold-core/src/passage.rs', lines 13:0-19:1
+    Visibility: public -/
+@[discriminant isize]
+inductive passage.Passage where
+| Clean : passage.Passage
+| OnRecord : passage.Passage
+| Refused : passage.Passage
+
+/-- [writfold_core::life::change]:
+    Source: 'crates/writfold-core/src/life.rs', lines 24:0-37:1
+    Visibility: public -/
+def life.change
+  (way : life.Way) (answer : passage.Passage) : Result passage.Passage := do
+  match way with
+  | life.Way.None => ok passage.Passage.Refused
+  | life.Way.Clean =>
+    match answer with
+    | passage.Passage.Clean => ok passage.Passage.Clean
+    | passage.Passage.OnRecord => ok passage.Passage.Refused
+    | passage.Passage.Refused => ok passage.Passage.Refused
+  | life.Way.Past =>
+    match answer with
+    | passage.Passage.Clean => ok passage.Passage.Refused
+    | passage.Passage.OnRecord => ok passage.Passage.OnRecord
+    | passage.Passage.Refused => ok passage.Passage.Refused
+  | life.Way.Either => ok answer
+
 /-- [writfold_core::observe::embeds]:
     Source: 'crates/writfold-core/src/observe.rs', lines 71:0-78:1
     Visibility: public -/
@@ -5766,15 +5804,6 @@ def packet.complete
        then ok (unread = 0#usize)
        else ok false
   else ok false
-
-/-- [writfold_core::passage::Passage]
-    Source: 'crates/writfold-core/src/passage.rs', lines 13:0-19:1
-    Visibility: public -/
-@[discriminant isize]
-inductive passage.Passage where
-| Clean : passage.Passage
-| OnRecord : passage.Passage
-| Refused : passage.Passage
 
 /-- [writfold_core::passage::pass]:
     Source: 'crates/writfold-core/src/passage.rs', lines 23:0-35:1
@@ -7663,7 +7692,7 @@ def referent.judge
   referent.settle resolved relation v
 
 /-- [writfold_core::runs::State]
-    Source: 'crates/writfold-core/src/runs.rs', lines 15:0-20:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 18:0-23:1
     Visibility: public -/
 @[discriminant isize]
 inductive runs.State where
@@ -7672,7 +7701,7 @@ inductive runs.State where
 | Other : runs.State
 
 /-- [writfold_core::runs::Shown]
-    Source: 'crates/writfold-core/src/runs.rs', lines 24:0-31:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 27:0-34:1
     Visibility: public -/
 @[discriminant isize]
 inductive runs.Shown where
@@ -7681,7 +7710,7 @@ inductive runs.Shown where
 | Flagged : runs.Shown
 
 /-- [writfold_core::runs::shown]:
-    Source: 'crates/writfold-core/src/runs.rs', lines 34:0-46:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 37:0-49:1
     Visibility: public -/
 def runs.shown
   (state : runs.State) (open_only : Bool) : Result runs.Shown := do
@@ -7694,7 +7723,7 @@ def runs.shown
   | runs.State.Other => ok runs.Shown.Flagged
 
 /-- [writfold_core::runs::complete]:
-    Source: 'crates/writfold-core/src/runs.rs', lines 51:0-53:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 54:0-56:1
     Visibility: public -/
 def runs.complete
   (unreadable : Std.Usize) (no_manifest : Std.Usize) : Result Bool := do
@@ -7703,7 +7732,7 @@ def runs.complete
   else ok false
 
 /-- [writfold_core::runs::Keyed]
-    Source: 'crates/writfold-core/src/runs.rs', lines 59:0-66:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 62:0-69:1
     Visibility: public -/
 @[discriminant isize]
 inductive runs.Keyed where
@@ -7712,7 +7741,7 @@ inductive runs.Keyed where
 | Ambiguous : runs.Keyed
 
 /-- [writfold_core::runs::keyed]:
-    Source: 'crates/writfold-core/src/runs.rs', lines 69:0-77:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 72:0-80:1
     Visibility: public -/
 def runs.keyed (open_with_key : Std.Usize) : Result runs.Keyed := do
   if open_with_key = 0#usize
@@ -7721,6 +7750,43 @@ def runs.keyed (open_with_key : Std.Usize) : Result runs.Keyed := do
     if open_with_key = 1#usize
     then ok runs.Keyed.Existing
     else ok runs.Keyed.Ambiguous
+
+/-- [writfold_core::runs::Sidecar]
+    Source: 'crates/writfold-core/src/runs.rs', lines 84:0-91:1
+    Visibility: public -/
+@[discriminant isize]
+inductive runs.Sidecar where
+| Absent : runs.Sidecar
+| Unreadable : runs.Sidecar
+| Says : runs.State → runs.Sidecar
+
+/-- [writfold_core::runs::state]:
+    Source: 'crates/writfold-core/src/runs.rs', lines 96:0-102:1
+    Visibility: public -/
+def runs.state
+  (sidecar : runs.Sidecar) (manifest : runs.State) : Result runs.State := do
+  match sidecar with
+  | runs.Sidecar.Absent => ok manifest
+  | runs.Sidecar.Unreadable => ok runs.State.Other
+  | runs.Sidecar.Says said => ok said
+
+/-- [writfold_core::runs::way]:
+    Source: 'crates/writfold-core/src/runs.rs', lines 107:0-119:1
+    Visibility: public -/
+def runs.way
+  («from» : runs.State) («to» : runs.State) : Result life.Way := do
+  match «to» with
+  | runs.State.Open =>
+    match «from» with
+    | runs.State.Open => ok life.Way.None
+    | runs.State.Closed => ok life.Way.Past
+    | runs.State.Other => ok life.Way.Past
+  | runs.State.Closed =>
+    match «from» with
+    | runs.State.Open => ok life.Way.Either
+    | runs.State.Closed => ok life.Way.None
+    | runs.State.Other => ok life.Way.Either
+  | runs.State.Other => ok life.Way.None
 
 /-- [writfold_core::scope::STAR]
     Source: 'crates/writfold-core/src/scope.rs', lines 19:0-19:25

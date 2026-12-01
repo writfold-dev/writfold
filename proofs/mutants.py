@@ -1300,6 +1300,26 @@ MUTANTS = (
            "        State::Landing => Some(needs(false, false, false, false, false)),\n"
            "        State::Regressed | State::Other => None,",
            ("Writfold.Core.Decision.step_spec",)),
+    # law T (#270): off the table, nothing is written, not even on the record
+    Mutant("change-past-off-table", "life.rs",
+           "        Way::None => Passage::Refused,",
+           "        Way::None => answer,",
+           ("Writfold.Core.Life.change_spec",)),
+    # law T: a reopen is never clean
+    Mutant("reopen-clean", "runs.rs",
+           "            State::Closed | State::Other => Way::Past,",
+           "            State::Closed | State::Other => Way::Either,",
+           ("Writfold.Core.Runs.way_spec", "Writfold.Core.Runs.reopen_needs_reason")),
+    # law T: a close of a closed run is never written
+    Mutant("same-state-written", "runs.rs",
+           "            State::Closed => Way::None,",
+           "            State::Closed => Way::Either,",
+           ("Writfold.Core.Runs.way_spec", "Writfold.Core.Runs.same_state_unwritten")),
+    # law R: an unreadable sidecar never makes a run open
+    Mutant("unreadable-reads-open", "runs.rs",
+           "        Sidecar::Unreadable => State::Other,",
+           "        Sidecar::Unreadable => State::Open,",
+           ("Writfold.Core.Runs.state_spec", "Writfold.Core.Runs.unreadable_never_open")),
     # law T (#269): an edge off the decision table is never written
     Mutant("step-edge-any", "decision.rs",
            "            State::Proposed => Some(needs(true, true, false, false, false)),",

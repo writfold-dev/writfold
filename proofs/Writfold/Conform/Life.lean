@@ -3,6 +3,10 @@ import Writfold.Decision
 import Writfold.Policy
 import Writfold.Plan
 import Calculus.Life
+import Calculus.Referent
+import Writfold.Life
+import Writfold.Runs
+import Writfold.Conform.Links
 
 /-!
 # Law T: the transition kernels linked (#269)
@@ -197,5 +201,86 @@ theorem plan_stale_implements (node : plan.Node) (met : Slice Bool) :
   rcases node with ⟨d, s⟩
   by_cases hf : false ∈ met.val <;> cases d <;> cases s <;>
     simp [Calculus.Reading.refresh, nodeState, metTri, hf]
+
+/-! ## #270: law T's edge, a run's state and its changes, a conclusion -/
+
+def lifeWayOf : life.Way → Calculus.Way
+  | .None => .none
+  | .Clean => .clean
+  | .Past => .past
+  | .Either => .either
+
+theorem lifeWayOf_onto (w : Calculus.Way) : ∃ x, lifeWayOf x = w := by
+  cases w
+  · exact ⟨.None, rfl⟩
+  · exact ⟨.Clean, rfl⟩
+  · exact ⟨.Past, rfl⟩
+  · exact ⟨.Either, rfl⟩
+
+def runStateOf : runs.State → Calculus.RunState
+  | .Open => .open
+  | .Closed => .closed
+  | .Other => .other
+
+theorem runStateOf_onto (s : Calculus.RunState) : ∃ x, runStateOf x = s := by
+  cases s
+  · exact ⟨.Open, rfl⟩
+  · exact ⟨.Closed, rfl⟩
+  · exact ⟨.Other, rfl⟩
+
+/-- One edge as a lifecycle of one state: the edge from it to itself. -/
+def edgeLife (w : Calculus.Way) : Calculus.Life Unit where
+  way _ _ := w
+  final _ := false
+  final_absorbs := by intro s t h; simp at h
+
+theorem change_implements (w : life.Way) (a : passage.Passage) :
+    life.change w a ⦃ r =>
+      passageOf r = Calculus.Life.change (edgeLife (lifeWayOf w)) () () (passageOf a) ⦄ := by
+  apply WP.spec_mono (Core.Life.change_spec w a)
+  intro r hr; subst hr
+  cases w <;> cases a <;> rfl
+
+theorem runs_way_implements (f t : runs.State) :
+    runs.way f t ⦃ r =>
+      lifeWayOf r = Calculus.Life.way Calculus.Life.run (runStateOf f) (runStateOf t) ⦄ := by
+  apply WP.spec_mono (Core.Runs.way_spec f t)
+  intro r hr; subst hr
+  cases f <;> cases t <;> rfl
+
+/-- Is the run open: the run's state as a word of law R. -/
+def runOpen : runs.State → Calculus.Tri
+  | .Open => .yes
+  | .Closed => .no
+  | .Other => .unknown
+
+/-- Which file says a run's state, as a resolution: a readable sidecar, or
+the manifest without one; an unreadable sidecar resolves nothing. -/
+def sidecarRes (m : runs.State) : runs.Sidecar → Calculus.Resolution runs.State
+  | .Says s => .one s
+  | .Unreadable => .ambiguous
+  | .Absent => .one m
+
+theorem runs_state_implements (sc : runs.Sidecar) (m : runs.State) :
+    runs.state sc m ⦃ r => runOpen r = Calculus.about (sidecarRes m sc) runOpen ⦄ := by
+  apply WP.spec_mono (Core.Runs.state_spec sc m)
+  intro r hr; subst hr
+  cases sc <;> rfl
+
+/-- What concluding an investigation requires, each as a word. -/
+def concludeReqs (c s : Bool) (hs : List investigation.Hypothesis) : List Calculus.Tri :=
+  (if c then .yes else .no) :: (if s then .yes else .no) ::
+    hs.map (fun h => if Core.Decision.isOpen h then .no else .yes)
+
+theorem conclude_implements (c s : Bool) (hs : Slice investigation.Hypothesis) :
+    investigation.conclude c s hs ⦃ m =>
+      (m.checked_against = false ∧ m.scope_and_limits = false ∧ m.open.val = 0) ↔
+        Calculus.Tri.all (concludeReqs c s hs.val) = .yes ⦄ := by
+  apply WP.spec_mono (Core.Decision.conclude_spec c s hs)
+  intro m ⟨hc, hsl, ho⟩
+  rw [hc, hsl, ho, Calculus.Tri.all_eq_yes, List.countP_eq_zero]
+  simp only [concludeReqs, List.mem_cons, List.mem_map, forall_eq_or_imp]
+  cases c <;> cases s <;> simp
+
 
 end Writfold.Core.Conform

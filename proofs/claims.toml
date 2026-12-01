@@ -1672,6 +1672,7 @@ file = "crates/writfold-core/src/investigation.rs"
 function = "conclude"
 lean = "writfold_core.investigation.conclude"
 theorems = [
+  "Writfold.Core.Conform.conclude_implements",
   "Writfold.Core.Decision.conclude_none_iff",
   "Writfold.Core.Decision.conclude_loop_spec",
   "Writfold.Core.Decision.conclude_spec",
@@ -4541,4 +4542,56 @@ total = "Writfold.Core.Round.next_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "next-spent-again",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/life.rs"
+function = "change"
+lean = "writfold_core.life.change"
+theorems = [
+  "Writfold.Core.Conform.change_implements",
+  "Writfold.Core.Conform.lifeWayOf_onto",
+  "Writfold.Core.Life.change_spec",
+]
+total = "Writfold.Core.Life.change_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "change-past-off-table",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/runs.rs"
+function = "way"
+lean = "writfold_core.runs.way"
+theorems = [
+  "Writfold.Core.Conform.runStateOf_onto",
+  "Writfold.Core.Conform.runs_way_implements",
+  "Writfold.Core.Runs.reopen_needs_reason",
+  "Writfold.Core.Runs.same_state_unwritten",
+  "Writfold.Core.Runs.way_spec",
+]
+total = "Writfold.Core.Runs.way_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "reopen-clean",
+  "same-state-written",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/runs.rs"
+function = "state"
+lean = "writfold_core.runs.state"
+theorems = [
+  "Writfold.Core.Conform.runs_state_implements",
+  "Writfold.Core.Runs.sidecar_decides",
+  "Writfold.Core.Runs.state_spec",
+  "Writfold.Core.Runs.unreadable_never_open",
+]
+total = "Writfold.Core.Runs.state_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "unreadable-reads-open",
 ]
