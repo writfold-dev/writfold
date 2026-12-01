@@ -59,6 +59,16 @@ fn a_cursor_refuses_another_program_commit_or_result() -> Result {
     Ok(())
 }
 
+/// A cursor from before the domain string was renamed (#125) carries the
+/// check the old string produced: it parses and is refused, never resumed.
+#[test]
+fn a_cursor_checked_under_the_old_domain_is_refused() -> Result {
+    let here = binding(PROGRAM, COMMIT, VIEW);
+    let old = Cursor::parse("v2.9558f72e.e56621f0.3.9dbbf586")?;
+    assert_eq!(old.resume(&here, 10), Err(CursorError::Tampered));
+    Ok(())
+}
+
 #[test]
 fn an_edited_offset_or_an_offset_past_the_end_refuses() -> Result {
     let here = binding(PROGRAM, COMMIT, VIEW);
