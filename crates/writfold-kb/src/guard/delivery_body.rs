@@ -137,6 +137,9 @@ fn covered(
     if let Some(r) =
         (guard.routes.iter()).find(|r| !r.is_tool() && shell::matches(&r.words, acting))
     {
+        if !r.parts.is_empty() {
+            return Some(routed(r, parts(r, words, cwd, elsewhere)));
+        }
         if let Some(read) = super::positional::read(r, words, cwd, elsewhere) {
             return Some(routed(r, read));
         }
@@ -155,6 +158,22 @@ fn covered(
         });
     }
     None
+}
+
+/// What a route for a bundled candidate posts: each part's text, read by
+/// that part's flags (#188).
+fn parts(r: &Route, words: &[Word], cwd: &Path, elsewhere: bool) -> Read {
+    Read::Parts(
+        r.parts
+            .iter()
+            .map(|p| {
+                let flags: Vec<(&str, bool)> = (p.body.iter().map(|f| (f.as_str(), false)))
+                    .chain(p.file.iter().map(|f| (f.as_str(), true)))
+                    .collect();
+                (p.name.clone(), read(words, &flags, cwd, elsewhere))
+            })
+            .collect(),
+    )
 }
 
 /// The body named by exactly one of `flags` in `words`.
