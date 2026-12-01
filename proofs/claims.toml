@@ -232,6 +232,7 @@ file = "crates/writfold-core/src/checklist.rs"
 function = "item"
 lean = "writfold_core.checklist.item"
 theorems = [
+  "Writfold.Core.Checklist.item_covered_iff",
   "Writfold.Core.Checklist.item_none_found_iff",
   "Writfold.Core.Checklist.item_spec",
   "Writfold.Core.Checklist.item_supported_iff",
@@ -279,6 +280,7 @@ file = "crates/writfold-core/src/checklist.rs"
 function = "standing"
 lean = "writfold_core.checklist.standing"
 theorems = [
+  "Writfold.Core.Checklist.standing_met_iff",
   "Writfold.Core.Checklist.standing_attested_iff",
   "Writfold.Core.Checklist.standing_never_satisfied",
   "Writfold.Core.Checklist.standing_spec",
@@ -378,6 +380,8 @@ file = "crates/writfold-core/src/decision.rs"
 function = "step"
 lean = "writfold_core.decision.step"
 theorems = [
+  "Writfold.Core.Conform.decision_step_implements",
+  "Writfold.Core.Conform.decisionStateOf_onto",
   "Writfold.Core.Decision.accepted_needs_ready_and_actor",
   "Writfold.Core.Decision.applied_needs_commit",
   "Writfold.Core.Decision.never_written",
@@ -401,6 +405,11 @@ file = "crates/writfold-core/src/decision.rs"
 function = "writes"
 lean = "writfold_core.decision.writes"
 theorems = [
+  "Writfold.Core.Decision.verified_written_only_grounded",
+  "Writfold.Core.Decision.applied_written_only_on_ref",
+  "Writfold.Core.Decision.accepted_written_only_ready",
+  "Writfold.Core.Decision.superseded_written_only_to_successor",
+  "Writfold.Core.Conform.decision_writes_implements",
   "Writfold.Core.Decision.writes_spec",
 ]
 total = "Writfold.Core.Decision.writes_spec"
@@ -416,6 +425,8 @@ file = "crates/writfold-core/src/delivery.rs"
 function = "deciding"
 lean = "writfold_core.delivery.deciding"
 theorems = [
+  "Writfold.Core.Delivery.deciding_withdrawn_irrelevant",
+  "Writfold.Core.Conform.placeState_onto",
   "Writfold.Core.Delivery.deciding_loop_spec",
   "Writfold.Core.Delivery.deciding_none_after_bound",
   "Writfold.Core.Delivery.deciding_spec",
@@ -463,6 +474,7 @@ file = "crates/writfold-core/src/delivery.rs"
 function = "guard"
 lean = "writfold_core.delivery.guard"
 theorems = [
+  "Writfold.Core.Delivery.guard_withdrawn_irrelevant",
   "Writfold.Core.Delivery.guard_allow_iff",
   "Writfold.Core.Delivery.guard_deny_unread",
   "Writfold.Core.Delivery.guard_spent_never_passes",
@@ -553,6 +565,9 @@ file = "crates/writfold-core/src/delivery.rs"
 function = "ready"
 lean = "writfold_core.delivery.ready"
 theorems = [
+  "Writfold.Core.Delivery.default_accept_is_before",
+  "Writfold.Core.Delivery.accept_only_narrows",
+  "Writfold.Core.Delivery.standing_met_iff",
   "Writfold.Core.Delivery.empty_never_ready",
   "Writfold.Core.Delivery.ready_iff",
   "Writfold.Core.Delivery.waiver_rejected_never_ready",
@@ -601,6 +616,8 @@ file = "crates/writfold-core/src/delivery.rs"
 function = "standing"
 lean = "writfold_core.delivery.standing"
 theorems = [
+  "Writfold.Core.Delivery.is_attested_spec",
+  "Writfold.Core.Delivery.is_waived_spec",
   "Writfold.Core.Delivery.standing_first_unmet",
   "Writfold.Core.Delivery.standing_loop_spec",
   "Writfold.Core.Delivery.standing_satisfied_iff",
@@ -745,6 +762,8 @@ file = "crates/writfold-core/src/find.rs"
 function = "full"
 lean = "writfold_core.find.full"
 theorems = [
+  "Writfold.Core.Find.emb_first",
+  "Writfold.Core.Walk.full_admits_nothing",
   "Writfold.Core.Walk.full_spec",
   "Writfold.Core.Walk.not_full_admits",
 ]
@@ -804,6 +823,13 @@ file = "crates/writfold-core/src/find.rs"
 function = "show"
 lean = "writfold_core.find.show"
 theorems = [
+  "Writfold.Core.Show.limit_prefix",
+  "Writfold.Core.Show.stop_is_prefix",
+  "Writfold.Core.Show.shown_le_limit",
+  "Writfold.Core.Show.shown_once",
+  "Writfold.Core.Show.shown_in_order",
+  "Writfold.Core.Show.shown_passes",
+  "Writfold.Core.Show.shown_first",
   "Writfold.Core.Show.show_loop_spec",
   "Writfold.Core.Show.show_spec",
 ]
@@ -925,6 +951,7 @@ file = "crates/writfold-core/src/gate.rs"
 function = "judge"
 lean = "writfold_core.gate.judge"
 theorems = [
+  "Writfold.Core.Gate.met_only_when_current",
   "Writfold.Core.Gate.judge_empty_content",
   "Writfold.Core.Gate.judge_loop_spec",
   "Writfold.Core.Gate.judge_other_bytes",
@@ -1152,6 +1179,7 @@ file = "crates/writfold-core/src/gate.rs"
 function = "standing"
 lean = "writfold_core.gate.standing"
 theorems = [
+  "Writfold.Core.Gate.standing_met_iff",
   "Writfold.Core.Gate.standing_attested_iff",
   "Writfold.Core.Gate.standing_satisfied_iff",
   "Writfold.Core.Gate.standing_spec",
@@ -1187,6 +1215,7 @@ file = "crates/writfold-core/src/gate.rs"
 function = "state"
 lean = "writfold_core.gate.state"
 theorems = [
+  "Writfold.Core.Gate.satisfied_only_by_current_pass",
   "Writfold.Core.Gate.state_ignores_unbound",
   "Writfold.Core.Gate.state_loop_spec",
   "Writfold.Core.Gate.state_other_subject",
@@ -1336,6 +1365,9 @@ file = "crates/writfold-core/src/guard.rs"
 function = "combine"
 lean = "writfold_core.guard.combine"
 theorems = [
+  "Writfold.Core.Guard.combineOf_comm",
+  "Writfold.Core.Guard.combineOf_assoc",
+  "Writfold.Core.Guard.combineOf_pass_left",
   "Writfold.Core.Guard.combine_deny_iff",
   "Writfold.Core.Guard.combine_pass_iff",
   "Writfold.Core.Guard.combine_spec",
@@ -1389,6 +1421,7 @@ file = "crates/writfold-core/src/guard.rs"
 function = "gates_fact"
 lean = "writfold_core.guard.gates_fact"
 theorems = [
+  "Writfold.Core.Inventory.gates_unmet_when_incomplete",
   "Writfold.Core.Guard.gates_fact_met_iff",
   "Writfold.Core.Guard.gates_fact_never_unknown",
   "Writfold.Core.Conform.gates_fact_implements",
@@ -1467,6 +1500,7 @@ file = "crates/writfold-core/src/guard/call.rs"
 function = "decide_all"
 lean = "writfold_core.guard.call.decide_all"
 theorems = [
+  "Writfold.Core.Guard.ruled_spec",
   "Writfold.Core.Guard.decide_all_deny_iff",
   "Writfold.Core.Guard.decide_all_loop_spec",
   "Writfold.Core.Guard.decide_all_pass_iff",
@@ -1638,6 +1672,7 @@ file = "crates/writfold-core/src/investigation.rs"
 function = "conclude"
 lean = "writfold_core.investigation.conclude"
 theorems = [
+  "Writfold.Core.Decision.conclude_none_iff",
   "Writfold.Core.Decision.conclude_loop_spec",
   "Writfold.Core.Decision.conclude_spec",
 ]
@@ -1682,6 +1717,9 @@ file = "crates/writfold-core/src/order.rs"
 function = "less"
 lean = "writfold_core.order.less"
 theorems = [
+  "Writfold.Core.Order.lex_irrefl",
+  "Writfold.Core.Order.lex_trans",
+  "Writfold.Core.Order.lex_total",
   "Writfold.Core.Order.less_loop_spec",
   "Writfold.Core.Order.less_spec",
 ]
@@ -1715,6 +1753,9 @@ file = "crates/writfold-core/src/order.rs"
 function = "precedes"
 lean = "writfold_core.order.precedes"
 theorems = [
+  "Writfold.Core.Order.prec_irrefl",
+  "Writfold.Core.Order.prec_trans",
+  "Writfold.Core.Order.prec_total",
   "Writfold.Core.Order.precedes_spec",
 ]
 total = "Writfold.Core.Order.precedes_spec"
@@ -1778,6 +1819,8 @@ file = "crates/writfold-core/src/pin.rs"
 function = "timed"
 lean = "writfold_core.pin.timed"
 theorems = [
+  "Writfold.Core.Pin.timed_untimed",
+  "Writfold.Core.Pin.timed_aged_iff",
   "Writfold.Core.Pin.timed_never_moved",
   "Writfold.Core.Pin.timed_spec",
 ]
@@ -1844,6 +1887,7 @@ file = "crates/writfold-core/src/plan.rs"
 function = "closed"
 lean = "writfold_core.plan.closed"
 theorems = [
+  "Writfold.Core.Conform.plan_closed_implements",
   "Writfold.Core.Plan.closed_spec",
 ]
 total = "Writfold.Core.Plan.closed_spec"
@@ -1873,6 +1917,7 @@ file = "crates/writfold-core/src/plan.rs"
 function = "current"
 lean = "writfold_core.plan.current"
 theorems = [
+  "Writfold.Core.Conform.plan_current_implements",
   "Writfold.Core.Plan.current_least",
   "Writfold.Core.Plan.current_loop_spec",
   "Writfold.Core.Plan.current_spec",
@@ -1969,6 +2014,10 @@ file = "crates/writfold-core/src/plan.rs"
 function = "splice"
 lean = "writfold_core.plan.splice"
 theorems = [
+  "Writfold.Core.Plan.splice_keeps_existing",
+  "Writfold.Core.Plan.splice_keeps_prefix",
+  "Writfold.Core.Plan.splice_new_open",
+  "Writfold.Core.Plan.splice_current",
   "Writfold.Core.Plan.splice_loop0_spec",
   "Writfold.Core.Plan.splice_loop1_spec",
   "Writfold.Core.Plan.splice_loop2_spec",
@@ -2007,6 +2056,7 @@ file = "crates/writfold-core/src/plan.rs"
 function = "stale"
 lean = "writfold_core.plan.stale"
 theorems = [
+  "Writfold.Core.Conform.plan_stale_implements",
   "Writfold.Core.Plan.stale_never_current",
   "Writfold.Core.Plan.stale_spec",
 ]
@@ -2099,6 +2149,7 @@ file = "crates/writfold-core/src/pointer.rs"
 function = "open"
 lean = "writfold_core.pointer.open"
 theorems = [
+  "Writfold.Core.Pointer.other_session_undisturbed",
   "Writfold.Core.Pointer.ended_not_skipped",
   "Writfold.Core.Pointer.open_spec",
   "Writfold.Core.Pointer.session_decides",
@@ -2136,6 +2187,7 @@ file = "crates/writfold-core/src/policy.rs"
 function = "all_passed"
 lean = "writfold_core.policy.all_passed"
 theorems = [
+  "Writfold.Core.Conform.all_passed_implements",
   "Writfold.Core.Policy.all_passed_loop_spec",
   "Writfold.Core.Policy.all_passed_spec",
 ]
@@ -2226,6 +2278,8 @@ file = "crates/writfold-core/src/policy.rs"
 function = "close"
 lean = "writfold_core.policy.close"
 theorems = [
+  "Writfold.Core.Conform.policy_close_implements",
+  "Writfold.Core.Conform.closeState_onto",
   "Writfold.Core.Policy.close_open_iff",
   "Writfold.Core.Policy.close_passed_iff",
   "Writfold.Core.Policy.close_spec",
@@ -2243,6 +2297,8 @@ file = "crates/writfold-core/src/policy.rs"
 function = "met"
 lean = "writfold_core.policy.met"
 theorems = [
+  "Writfold.Core.Policy.waiver_rejected_never_met",
+  "Writfold.Core.Policy.met_narrows",
   "Writfold.Core.Policy.met_default",
   "Writfold.Core.Policy.met_spec",
   "Writfold.Core.Conform.policy_met_implements",
@@ -2294,6 +2350,7 @@ file = "crates/writfold-core/src/policy.rs"
 function = "summary"
 lean = "writfold_core.policy.summary"
 theorems = [
+  "Writfold.Core.Policy.lines_agree_with_summary",
   "Writfold.Core.Policy.empty_never_complete",
   "Writfold.Core.Policy.exception_never_clean",
   "Writfold.Core.Policy.moved_never_complete",
@@ -2316,6 +2373,7 @@ file = "crates/writfold-core/src/policy/lines.rs"
 function = "all_skipped"
 lean = "writfold_core.policy.lines.all_skipped"
 theorems = [
+  "Writfold.Core.Policy.is_skipped_spec",
   "Writfold.Core.Policy.all_skipped_loop_spec",
   "Writfold.Core.Policy.all_skipped_spec",
 ]
@@ -2470,6 +2528,8 @@ file = "crates/writfold-core/src/scope.rs"
 function = "include"
 lean = "writfold_core.scope.include"
 theorems = [
+  "Writfold.Core.Scope.segment_iff",
+  "Writfold.Core.Scope.segments_iff",
   "Writfold.Core.Scope.include_spec",
 ]
 total = "Writfold.Core.Scope.include_spec"
@@ -3136,6 +3196,9 @@ file = "crates/writfold-core/src/plan/round.rs"
 function = "again_check"
 lean = "writfold_core.plan.round.again_check"
 theorems = [
+  "Writfold.Core.Round.again_admitted_iff",
+  "Writfold.Core.Round.again_bounded",
+  "Writfold.Core.Round.spent_never_again",
   "Writfold.Core.Round.again_spec",
   "Writfold.Core.Round.again_total",
   "Writfold.Core.Conform.round_again_check_implements",
@@ -3152,6 +3215,8 @@ file = "crates/writfold-core/src/plan/round.rs"
 function = "advance_check"
 lean = "writfold_core.plan.round.advance_check"
 theorems = [
+  "Writfold.Core.Round.advance_implies_plan_advance",
+  "Writfold.Core.Round.spent_never_advances",
   "Writfold.Core.Round.advance_iff",
   "Writfold.Core.Round.advance_total",
   "Writfold.Core.Conform.round_advance_check_implements",
@@ -3168,6 +3233,7 @@ file = "crates/writfold-core/src/catalog.rs"
 function = "any_conflict"
 lean = "writfold_core.catalog.any_conflict"
 theorems = [
+  "Writfold.Core.Catalog.conflicts_spec",
   "Writfold.Core.Catalog.any_conflict_loop_spec",
   "Writfold.Core.Catalog.any_conflict_spec",
   "Writfold.Core.Catalog.any_conflict_total",
@@ -3184,6 +3250,7 @@ file = "crates/writfold-core/src/catalog.rs"
 function = "any_change"
 lean = "writfold_core.catalog.any_change"
 theorems = [
+  "Writfold.Core.Catalog.changes_spec",
   "Writfold.Core.Catalog.any_change_loop_spec",
   "Writfold.Core.Catalog.any_change_spec",
   "Writfold.Core.Catalog.any_change_total",
@@ -3200,6 +3267,9 @@ file = "crates/writfold-core/src/runs.rs"
 function = "shown"
 lean = "writfold_core.runs.shown"
 theorems = [
+  "Writfold.Core.Runs.hidden_iff",
+  "Writfold.Core.Runs.all_listed",
+  "Writfold.Core.Runs.flagged_iff",
   "Writfold.Core.Runs.shown_spec",
 ]
 total = "Writfold.Core.Runs.shown_spec"
@@ -3215,6 +3285,8 @@ file = "crates/writfold-core/src/runs.rs"
 function = "complete"
 lean = "writfold_core.runs.complete"
 theorems = [
+  "Writfold.Core.Runs.no_manifest_incomplete",
+  "Writfold.Core.Runs.unreadable_incomplete",
   "Writfold.Core.Runs.complete_spec",
   "Writfold.Core.Conform.runs_complete_implements",
   "Writfold.Core.Conform.runs_no_manifest_incomplete",
@@ -3779,6 +3851,7 @@ file = "crates/writfold-core/src/guard/require.rs"
 function = "settled_fact"
 lean = "writfold_core.guard.require.settled_fact"
 theorems = [
+  "Writfold.Core.Guard.not_spent_equals_step_fact",
   "Writfold.Core.Guard.settled_met_iff",
   "Writfold.Core.Guard.settled_unknown_iff_unread",
   "Writfold.Core.Conform.settled_fact_implements",
@@ -3795,6 +3868,14 @@ file = "crates/writfold-core/src/plan/round.rs"
 function = "exit"
 lean = "writfold_core.plan.round.exit"
 theorems = [
+  "Writfold.Core.Round.again_advance_exclusive",
+  "Writfold.Core.Round.loop_step_progress",
+  "Writfold.Core.Round.one_round_is_plain",
+  "Writfold.Core.Round.one_round_never_again",
+  "Writfold.Core.Round.exit_met_iff",
+  "Writfold.Core.Round.exit_again_below_max",
+  "Writfold.Core.Round.exit_spent_iff",
+  "Writfold.Core.Round.all_met_spec",
   "Writfold.Core.Round.exit_spec",
   "Writfold.Core.Conform.round_exit_implements",
   "Writfold.Core.Conform.round_all_met_implements",
@@ -3810,6 +3891,11 @@ file = "crates/writfold-core/src/handoff.rs"
 function = "strict"
 lean = "writfold_core.handoff.strict"
 theorems = [
+  "Writfold.Core.Handoff.complete_evidence_unchanged",
+  "Writfold.Core.Handoff.strict_accepted_iff",
+  "Writfold.Core.Handoff.strict_refused_names_lowest",
+  "Writfold.Core.Handoff.failing_member_refused",
+  "Writfold.Core.Handoff.strict_total",
   "Writfold.Core.Handoff.strict_spec",
   "Writfold.Core.Conform.handoff_strict_implements",
 ]
@@ -3837,6 +3923,8 @@ file = "crates/writfold-core/src/inventory.rs"
 function = "unplanned_clean"
 lean = "writfold_core.inventory.unplanned_clean"
 theorems = [
+  "Writfold.Core.Inventory.unplanned_clean_empty",
+  "Writfold.Core.Inventory.unplanned_clean_total",
   "Writfold.Core.Inventory.unplanned_clean_iff",
   "Writfold.Core.Conform.unplanned_clean_implements",
 ]
@@ -3877,6 +3965,8 @@ file = "crates/writfold-core/src/pin.rs"
 function = "holds"
 lean = "writfold_core.pin.holds"
 theorems = [
+  "Writfold.Core.Pin.holds_nil",
+  "Writfold.Core.Pin.unheld_never_holds",
   "Writfold.Core.Pin.holds_spec",
   "Writfold.Core.Conform.pin_holds_implements",
 ]
@@ -3907,6 +3997,7 @@ file = "crates/writfold-core/src/catalog.rs"
 function = "plan"
 lean = "writfold_core.catalog.plan"
 theorems = [
+  "Writfold.Core.Catalog.partial_never_patches",
   "Writfold.Core.Catalog.plan_spec",
   "Writfold.Core.Catalog.clean_iff",
   "Writfold.Core.Catalog.invalid_iff",
@@ -3926,6 +4017,7 @@ file = "crates/writfold-core/src/checklist.rs"
 function = "rollup_under"
 lean = "writfold_core.checklist.rollup_under"
 theorems = [
+  "Writfold.Core.Checklist.checklist_met_iff",
   "Writfold.Core.Checklist.rollup_under_spec",
   "Writfold.Core.Checklist.rollup_covered_iff",
   "Writfold.Core.Checklist.rollup_optional_irrelevant",
@@ -3943,6 +4035,9 @@ file = "crates/writfold-core/src/graph.rs"
 function = "plan"
 lean = "writfold_core.graph.plan"
 theorems = [
+  "Writfold.Core.Graph.delta_eq_full_keyed",
+  "Writfold.Core.Graph.frame",
+  "Writfold.Core.Graph.delta_eq_full",
   "Writfold.Core.Graph.plan_skip_iff",
   "Writfold.Core.Graph.plan_delta_iff",
   "Writfold.Core.Graph.plan_total",
@@ -4271,4 +4366,178 @@ subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "parts-any",
   "parts-empty-matches",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/catalog.rs"
+function = "action"
+lean = "writfold_core.catalog.action"
+theorems = [
+  "Writfold.Core.Catalog.absent_unwanted_kept",
+  "Writfold.Core.Catalog.action_spec",
+  "Writfold.Core.Catalog.create_only_absent",
+  "Writfold.Core.Catalog.foreign_never_written",
+  "Writfold.Core.Catalog.owned_delta_exact",
+  "Writfold.Core.Catalog.replace_remove_only_owned",
+]
+total = "Writfold.Core.Catalog.action_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "catalog-foreign-replaced",
+  "catalog-foreign-removed",
+  "catalog-owned-keeps-unwanted",
+  "catalog-owned-rewrites-unchanged",
+  "catalog-creates-over-nothing-unwanted",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/catalog.rs"
+function = "patches"
+lean = "writfold_core.catalog.patches"
+theorems = [
+  "Writfold.Core.Catalog.patches_spec",
+]
+total = "Writfold.Core.Catalog.patches_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "catalog-invalid-patches",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/graph.rs"
+function = "affected"
+lean = "writfold_core.graph.affected"
+theorems = [
+  "Writfold.Core.Graph.affected_iff",
+]
+total = "Writfold.Core.Graph.affected_iff"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "affected-ignores-dups",
+  "affected-ignores-tokens",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/handoff.rs"
+function = "item"
+lean = "writfold_core.handoff.item"
+theorems = [
+  "Writfold.Core.Handoff.itemOf_none_iff",
+  "Writfold.Core.Handoff.item_spec",
+  "Writfold.Core.Handoff.statement_never_passes",
+]
+total = "Writfold.Core.Handoff.item_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "item-ignores-approved",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/inventory.rs"
+function = "readable"
+lean = "writfold_core.inventory.readable"
+theorems = [
+  "Writfold.Core.Inventory.readable_spec",
+]
+total = "Writfold.Core.Inventory.readable_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "readable-all",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/plan/round.rs"
+function = "over"
+lean = "writfold_core.plan.round.over"
+theorems = [
+  "Writfold.Core.Round.over_iff",
+]
+total = "Writfold.Core.Round.over_iff"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "round-over-at-max",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/plan/round.rs"
+function = "stale"
+lean = "writfold_core.plan.round.stale"
+theorems = [
+  "Writfold.Core.Round.newest_round_unchanged",
+  "Writfold.Core.Round.superseded_never_stale",
+]
+total = "Writfold.Core.Round.superseded_never_stale"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "round-stale-ignores-superseded",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/plan/round.rs"
+function = "superseded"
+lean = "writfold_core.plan.round.superseded"
+theorems = [
+  "Writfold.Core.Round.superseded_iff",
+]
+total = "Writfold.Core.Round.superseded_iff"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "round-superseded-newest",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/publish.rs"
+function = "derived"
+lean = "writfold_core.publish.derived"
+theorems = [
+  "Writfold.Core.Publish.derived_replace_iff",
+]
+total = "Writfold.Core.Publish.derived_replace_iff"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "derived-ignores-move",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/publish.rs"
+function = "repair"
+lean = "writfold_core.publish.repair"
+theorems = [
+  "Writfold.Core.Publish.drift_never_replaces",
+  "Writfold.Core.Publish.equal_keeps",
+  "Writfold.Core.Publish.repair_replace_iff",
+]
+total = "Writfold.Core.Publish.repair_replace_iff"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "repair-on-drift",
+  "repair-without-mismatch",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/plan/round.rs"
+function = "next"
+lean = "writfold_core.plan.round.next"
+theorems = [
+  "Writfold.Core.Round.next_advance_iff",
+  "Writfold.Core.Round.next_again_implies_admissible",
+  "Writfold.Core.Round.next_judge_first",
+  "Writfold.Core.Round.next_report_implies_spent",
+  "Writfold.Core.Round.next_spec",
+]
+total = "Writfold.Core.Round.next_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "next-spent-again",
 ]

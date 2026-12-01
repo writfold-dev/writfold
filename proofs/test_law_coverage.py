@@ -101,6 +101,15 @@ class LawCoverage(unittest.TestCase):
         words = FILES["Writfold/Conform/Words.lean"].replace("theorem wordOf_onto", "theorem other")
         self.refused("no onto theorem", **{"Writfold/Conform/Words.lean": words})
 
+    def test_a_life_must_be_defined_and_carried(self) -> None:
+        laws = FILES["laws.toml"].replace('onto = "wordOf_onto"\n', 'onto = "wordOf_onto"\nlife = "Calculus.Life.fixture"\n')
+        self.refused("is not defined under proofs/Calculus", **{"laws.toml": laws})
+        self.refused("is carried by no [[sort]] row", **{"laws.toml": laws})
+        calculus = FILES["Calculus/Word.lean"].replace("end Calculus", "def Life.fixture : Nat := 0\n\nend Calculus")
+        carried = laws + '\n[[sort]]\nsort = "Calculus.Thing.run"\nschema = []\nlife = "Calculus.Life.fixture"\n'
+        errors, _ = law_coverage.check(self.project(**{"laws.toml": carried, "Calculus/Word.lean": calculus}))
+        self.assertEqual(errors, [])
+
 
 ENTITY = "namespace Calculus\n\ninductive Thing where\n  | definition\n  | receipt | run\n  deriving DecidableEq\n\nend Calculus\n"
 SORTS = ('\n[[sort]]\nsort = "Calculus.Thing.definition"\nschema = ["writfold-gate/1"]\n'

@@ -169,6 +169,27 @@ or only grows: a new fact is a new record. -/
 theorem evidence_never_rewritten :
     ∀ s ∈ all, s.evidence = true → s.keeping = .createNew ∨ s.keeping = .appended := by decide
 
+/-- The lifecycle a sort's state moves along (law T, `Calculus.Life`):
+none, a word Writfold does not judge (declared free), or a table. -/
+inductive Table where
+  | none | free | decision | run | candidate
+  deriving DecidableEq, Repr
+
+def life : Thing → Table
+  | decision => .decision
+  | run => .run
+  | candidate => .candidate
+  | investigation | ticket => .free
+  | _ => .none
+
+/-- A definition has no states: a changed definition is a moved pin (3.1),
+never a transition. -/
+theorem definition_has_no_life : definition.life = .none := rfl
+
+/-- A sort rewritten in place has a table of the changes Writfold writes,
+or is declared free. -/
+theorem rewritten_has_table : ∀ s ∈ all, s.keeping = .rewritten → s.life ≠ .none := by decide
+
 end Thing
 
 /-- Generation precedes use, said without a clock: a verdict told about

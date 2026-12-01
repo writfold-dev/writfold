@@ -309,9 +309,12 @@ why = "a closure refusal's reason and index; a refusal is never a pass"
 type = "decision.Flag"
 why = "a decision write's missing fact; the decision-state table"
 
-[[local]]
+[[word]]
 type = "decision.State"
-why = "a decision's state; the decision-state table"
+core = "Calculus.DecisionState"
+abstraction = "decisionStateOf"
+onto = "decisionStateOf_onto"
+life = "Calculus.Life.decision"
 
 [[local]]
 type = "delivery.Body"
@@ -738,14 +741,6 @@ function = "decision.needs"
 why = "what a decision-state transition needs; the decision-state table"
 
 [[out]]
-function = "decision.step"
-why = "the decision-state transition table (step_spec)"
-
-[[out]]
-function = "decision.writes"
-why = "whether a decision write has what its transition needs; the decision-state table (writes_spec)"
-
-[[out]]
 function = "delivery.first_unmet"
 why = "names the lowest unmet line, the refusal's index; ready decides (first_unmet_spec)"
 
@@ -850,16 +845,8 @@ function = "plan.close_check"
 why = "names the first owed line when the last step closes; the refusal's index (close_check_spec)"
 
 [[out]]
-function = "plan.closed"
-why = "whether a plan node is done or skipped; the plan's order (closed_spec)"
-
-[[out]]
 function = "plan.contains"
 why = "whether a splice key is already in the plan; the plan's order (contains_spec)"
-
-[[out]]
-function = "plan.current"
-why = "the plan's current step, the least open node; the plan's order (current_spec)"
 
 [[out]]
 function = "plan.recheck.still_stands"
@@ -916,10 +903,6 @@ why = "inserts nodes into the plan; the plan's order (splice_spec)"
 [[out]]
 function = "plan.splice_check"
 why = "where a splice inserts, or that it already did; the plan's order (splice_check_spec)"
-
-[[out]]
-function = "plan.stale"
-why = "whether a done step's gates no longer hold; the plan's order (stale_spec, stale_never_current)"
 
 [[out]]
 function = "policy.lines.all_skipped"
@@ -1021,13 +1004,19 @@ why = "a checklist row's six states; its coverage is decided per policy by cover
 type = "checklist.Outcome"
 why = "a parsed row's outcome, the input of checklist.item"
 
-[[local]]
+[[word]]
 type = "delivery.Place"
-why = "a candidate's place; Calculus.deciding counts every place but withdrawn (placeLive) and the kernel names the decider when open"
+core = "Calculus.CandidateState"
+abstraction = "placeState"
+onto = "placeState_onto"
+life = "Calculus.Life.candidate"
 
-[[local]]
+[[word]]
 type = "policy.Close"
-why = "a step's close; policy.summary reads it as a member of the plan's universe (closeMember)"
+core = "Calculus.StepState"
+abstraction = "closeState"
+onto = "closeState_onto"
+life = "Calculus.Life.step"
 
 [[local]]
 type = "policy.Pin"
@@ -1364,10 +1353,6 @@ function = "policy.any_attested"
 why = "whether any gate was met by attestation (any_attested_spec); inside policy.close"
 
 [[out]]
-function = "policy.close"
-why = "a step's close: done (with its weakest class), skipped or open (close_spec); the core has no weakest-class operation, and summary reads the close as a member (closeMember)"
-
-[[out]]
 function = "policy.is_open"
 why = "a constructor test on a close (is_open_spec); inside summary"
 
@@ -1378,10 +1363,6 @@ why = "a constructor test on a close (is_passed_spec); inside summary"
 [[out]]
 function = "policy.any_open"
 why = "whether any step is open (any_open_spec); inside summary, linked there"
-
-[[out]]
-function = "policy.all_passed"
-why = "whether every step passed (all_passed_spec); inside summary, linked there"
 
 # --- #211 universal ---
 
@@ -1910,6 +1891,50 @@ why = "a block that cannot be told, inside accounted; linked through it (unsure_
 # exactly one row, judged (a constructor of Calculus.Thing) or declared out
 # with a reason. Checked by proofs/law_coverage.py (SORT_COVERAGE).
 
+# --- #269 law T, transitions ---
+
+[[link]]
+function = "decision.step"
+implements = "Calculus.Life.way"
+theorem = "Writfold.Core.Conform.decision_step_implements"
+laws = ["Calculus.Life.off_table_refused", "Calculus.Life.decision_never_past", "Calculus.Life.past_edge_never_clean"]
+
+[[link]]
+function = "decision.writes"
+implements = "Calculus.Tri.all"
+theorem = "Writfold.Core.Conform.decision_writes_implements"
+laws = ["Calculus.Tri.all_eq_yes"]
+
+[[link]]
+function = "policy.close"
+implements = "Calculus.Manner.joinAll"
+theorem = "Writfold.Core.Conform.policy_close_implements"
+laws = ["Calculus.Manner.join_clean_iff", "Calculus.Manner.past_absorbs", "Calculus.Manner.never_promoted"]
+
+[[link]]
+function = "policy.all_passed"
+implements = "Calculus.Manner.clean"
+theorem = "Writfold.Core.Conform.all_passed_implements"
+laws = ["Calculus.Manner.join_clean_iff"]
+
+[[link]]
+function = "plan.closed"
+implements = "Calculus.Life.final"
+theorem = "Writfold.Core.Conform.plan_closed_implements"
+laws = ["Calculus.Life.final_along"]
+
+[[link]]
+function = "plan.current"
+implements = "Calculus.Life.firstOpen"
+theorem = "Writfold.Core.Conform.plan_current_implements"
+laws = ["Calculus.Life.cursor_never_back", "Calculus.Life.firstOpen_some"]
+
+[[link]]
+function = "plan.stale"
+implements = "Calculus.Reading.refresh"
+theorem = "Writfold.Core.Conform.plan_stale_implements"
+laws = ["Calculus.Reading.refresh_keeps"]
+
 [[sort]]
 sort = "Calculus.Thing.definition"
 schema = ["writfold-gate/1", "writfold-plan/1", "writfold-plan-required/1", "writfold-guard-rule/1", "writfold-guard-site/1", "writfold-harness/1", "writfold-delivery-mode/1", "writfold-deny/1", "writfold-guard/1", "writfold-prose-rules/1", "writfold-vale-profile/1", "writfold-tool/1", "writfold-skill/1", "writfold-agent-profile/1", "writfold-source/1", "writfold-repo/1", "writfold-store/1", "writfold-asset-catalog/1", "writfold-handoff/1", "writfold-run-policy/1"]
@@ -1924,6 +1949,7 @@ note = "authored: an asset's lifecycle, a relationship's, signature's and projec
 
 [[sort]]
 sort = "Calculus.Thing.decision"
+life = "Calculus.Life.decision"
 schema = ["decision"]
 prov = "prov:Entity; superseded_by is dcterms:isReplacedBy"
 note = "status rewritten in place by the proved decision table"
@@ -1942,12 +1968,14 @@ note = "status rewritten in place, any of six words to any: a tracker's vocabula
 
 [[sort]]
 sort = "Calculus.Thing.run"
+life = "Calculus.Life.run"
 schema = ["writfold-run/1", "writfold-artifacts/1", "run", "checkpoint"]
 prov = "prov:Activity; its directory a prov:Bundle"
 note = "the sidecar's state is rewritten in place; the manifest is written once"
 
 [[sort]]
 sort = "Calculus.Thing.planEvent"
+life = "Calculus.Life.step"
 schema = ["writfold-plan-event/1"]
 prov = "prov:Entity, generated by the step's activity (P-PLAN: corresponds to the step)"
 
@@ -1963,6 +1991,7 @@ prov = "prov:Entity that is a prov:Plan for a worker Writfold did not observe"
 
 [[sort]]
 sort = "Calculus.Thing.candidate"
+life = "Calculus.Life.candidate"
 schema = ["writfold-delivery/1"]
 prov = "prov:Entity, wasDerivedFrom its invocation"
 note = "candidate.md may be edited in place; a check made before the edit is stale by its digest"

@@ -760,3 +760,20 @@ rubric that must make a receipt stale, is #116.
   definition stays with `compose::closure`. `names_acyclic` is proved
   through a rank (`names_lower`, `reaches_lower`). Rule 7 runs in the
   quality gate only: the proofs image holds `writfold-core` alone.
+- 2026-12-01: law T landed (#269) in `proofs/Calculus/Life.lean`, with
+  these differences from the text above. `Life.change` is `Way.take` of
+  the edge's way, so the #270 kernel `life.change` implements `Way.take`.
+  `Life.firstOpen` returns `Option Nat` (`none` when every place is
+  final), as `plan.current` does. `Manner` keeps `reported` in its chain
+  (checked, attested, waived, reported, past), since `Class` has it.
+  `cursor_never_back` takes two lists of one length whose places each
+  moved along written changes (`Along`), and proves "final stays final"
+  from `final_absorbs` (`final_along`). The decision table's `landing`,
+  `regressed` and `other` have one edge each, to `superseded`, as
+  `decision.rs` writes. `Thing.life` is a `Table` (none, free, decision,
+  run, candidate); `investigation` and `ticket` are declared free. The
+  link theorems are derived from the kernels' spec theorems, so the Rust
+  mutants break the spec theorems, not the links; each law is broken by
+  a calculus mutant or listed as derived. `decision.step` cites
+  `off_table_refused`, `decision_never_past` and `past_edge_never_clean`
+  (the coverage rule asks a cited law to mention `way`).

@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=130 declared_out=162 remainder=0 of 292`
+`LAW_COVERAGE judged=137 declared_out=155 remainder=0 of 292`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -170,7 +170,7 @@ All hold exactly when each one holds.
 all_eq_yes (ts : List Tri) : all ts = yes ↔ ∀ t ∈ ts, t = yes
 ```
 
-- Implemented by: `command.direct.direct`, `compose.covers`, `delivery.postable`, `guard.all_met`, `guard.gates_fact`, `guard.nudge_with`, `guard.nudge`, `guard.require.gate_fact`, `guard.require.gates_read`, `guard.require.run_current`, `guard.require.settled_fact`, `guard.require.step_fact`, `pin.current_under`, `pin.holds`, `plan.first_owed`, `plan.round.all_met`, `plan.round.exit`, `store.artifact`, `store.snapshot`
+- Implemented by: `command.direct.direct`, `compose.covers`, `decision.writes`, `delivery.postable`, `guard.all_met`, `guard.gates_fact`, `guard.nudge_with`, `guard.nudge`, `guard.require.gate_fact`, `guard.require.gates_read`, `guard.require.run_current`, `guard.require.settled_fact`, `guard.require.step_fact`, `pin.current_under`, `pin.holds`, `plan.first_owed`, `plan.round.all_met`, `plan.round.exit`, `store.artifact`, `store.snapshot`
 - Caught by: `all-empty-unknown`
 
 ### `Calculus.Tri.all_eq_no`
@@ -1409,6 +1409,26 @@ evidence_never_rewritten : ∀ s ∈ all, s.evidence = true → s.keeping = .cre
 
 - Caught by: `evidence-rewritten`
 
+### `Calculus.Thing.definition_has_no_life`
+
+A definition has no states: a changed definition is a moved pin (3.1), never a transition.
+
+```lean
+definition_has_no_life : definition.life = .none
+```
+
+- Caught by: `definition-has-life`
+
+### `Calculus.Thing.rewritten_has_table`
+
+A sort rewritten in place has a table of the changes Writfold writes, or is declared free.
+
+```lean
+rewritten_has_table : ∀ s ∈ all, s.keeping = .rewritten → s.life ≠ .none
+```
+
+- Caught by: `ticket-no-table`
+
 ### `Calculus.use_needs_generation`
 
 Generation precedes use, said without a clock: a verdict told about what a record names needs that thing found among what the reader holds.
@@ -1430,6 +1450,247 @@ evidence_needs_generation (w : Want) (cs : List Cited) (h : answered w cs = true
 
 - Implemented by: `bind.answered_under`
 - Derived: answered_iff_witness with answers_needs_ground
+
+## Transitions (law T): lifecycles and manners
+
+From `proofs/Calculus/Life.lean`.
+
+### `Calculus.Life.off_table_refused`
+
+A change off the table is refused, whatever holds and whatever way past is asked for.
+
+```lean
+off_table_refused (l : Life S) {s t : S} (h : l.way s t = .none) (a : Passage) : l.change s t a = .refused
+```
+
+- Implemented by: `decision.step`
+- Caught by: `take-off-table`
+
+### `Calculus.Life.change_only_withholds`
+
+A table takes answers away; it never makes one: a change is law L's answer or refused.
+
+```lean
+change_only_withholds (l : Life S) (s t : S) (a : Passage) : l.change s t a = a ∨ l.change s t a = .refused
+```
+
+- Caught by: `take-makes-answer`
+
+### `Calculus.Life.past_edge_never_clean`
+
+An edge taken only by the way past is never clean.
+
+```lean
+past_edge_never_clean (l : Life S) {s t : S} (h : l.way s t = .past) (a : Passage) : l.change s t a ≠ .clean
+```
+
+- Implemented by: `decision.step`
+- Caught by: `past-edge-clean`
+
+### `Calculus.Life.clean_edge_never_past`
+
+An edge taken only cleanly has no way past.
+
+```lean
+clean_edge_never_past (l : Life S) {s t : S} (h : l.way s t = .clean) (a : Passage) : l.change s t a ≠ .onRecord
+```
+
+- Caught by: `clean-edge-past`
+
+### `Calculus.Life.written_on_table`
+
+A change that is not refused is on the table.
+
+```lean
+written_on_table (l : Life S) {s t : S} {a : Passage} (h : l.change s t a ≠ .refused) : l.way s t ≠ .none
+```
+
+
+### `Calculus.Life.final_stays`
+
+Nothing is written after a final state.
+
+```lean
+final_stays (l : Life S) {s : S} (h : l.final s = true) (t : S) (a : Passage) : l.change s t a = .refused
+```
+
+- Derived: off_table_refused at final_absorbs
+
+### `Calculus.Life.kept_along`
+
+A kept set, once entered, is never left by any sequence of written changes.
+
+```lean
+kept_along (l : Life S) {p : S → Bool} (hk : l.Kept p) {s t : S} (h : Along l s t) (hp : p s = true) : p t = true
+```
+
+- Caught by: `along-off-table`
+
+### `Calculus.Life.final_along`
+
+No sequence of written changes leaves a final state.
+
+```lean
+final_along (l : Life S) {s t : S} (h : Along l s t) (hf : l.final s = true) : t = s
+```
+
+- Implemented by: `plan.closed`
+- Caught by: `along-off-table`
+
+### `Calculus.Life.firstOpen_some`
+
+The cursor names a place that is not final, after places that all are.
+
+```lean
+firstOpen_some {l : Life S} {xs : List S} {i : Nat} (h : l.firstOpen xs = some i) : ∃ hi : i < xs.length, l.final xs[i] = false ∧ ∀ j (hj : j < i), l.final (xs[j]'(by omega)) = true
+```
+
+- Implemented by: `plan.current`
+- Caught by: `first-open-final`
+
+### `Calculus.Life.firstOpen_none`
+
+With no cursor, every place is final.
+
+```lean
+firstOpen_none {l : Life S} {xs : List S} (h : l.firstOpen xs = none) : ∀ x ∈ xs, l.final x = true
+```
+
+- Caught by: `first-open-final`
+
+### `Calculus.Life.firstOpen_le`
+
+The cursor is before or at any place that is not final.
+
+```lean
+firstOpen_le {l : Life S} {xs : List S} {j : Nat} (hj : j < xs.length) (hf : l.final xs[j] = false) : ∃ i, l.firstOpen xs = some i ∧ i ≤ j
+```
+
+- Caught by: `first-open-final`
+
+### `Calculus.Life.cursor_never_back`
+
+When every final state stays final, the first open place never moves back: each place moved only along written changes, the cursor of the later list is at or after that of the earlier, and a list with no open place keeps none.
+
+```lean
+cursor_never_back (l : Life S) {xs ys : List S} (hlen : xs.length = ys.length) (hat : ∀ k (hk : k < xs.length), Along l xs[k] (ys[k]'(by omega))) : (l.firstOpen xs = none → l.firstOpen ys = none) ∧ (∀ i j, l.firstOpen xs = some i → l.firstOpen ys = some j → i ≤ j)
+```
+
+- Implemented by: `plan.current`
+- Derived: firstOpen_some, firstOpen_none and firstOpen_le with final_along
+
+### `Calculus.Manner.rank_inj`
+
+Two manners at one place in the chain are one manner.
+
+```lean
+rank_inj {a b : Manner} (h : a.rank = b.rank) : a = b
+```
+
+- Caught by: `past-not-weakest`
+
+### `Calculus.Manner.clean_iff_rank`
+
+Clean is the strongest place in the chain.
+
+```lean
+clean_iff_rank (m : Manner) : m.clean = true ↔ m.rank = 0
+```
+
+
+### `Calculus.Manner.rank_join`
+
+The join sits at the weaker of the two places.
+
+```lean
+rank_join (a b : Manner) : (join a b).rank = max a.rank b.rank
+```
+
+- Caught by: `join-stronger`
+
+### `Calculus.Manner.rank_joinAll`
+
+Every part sits at or above the whole's place.
+
+```lean
+rank_joinAll (ms : List Manner) (m : Manner) (h : m ∈ ms) : m.rank ≤ (joinAll ms).rank
+```
+
+
+### `Calculus.Manner.never_promoted`
+
+The manner of a whole is never stronger than that of any part.
+
+```lean
+never_promoted (ms : List Manner) (m : Manner) (h : m ∈ ms) : m.rank ≤ (joinAll ms).rank
+```
+
+- Implemented by: `policy.close`
+- Derived: rank_joinAll, from rank_join
+
+### `Calculus.Manner.join_clean_iff`
+
+A whole closed cleanly exactly when every part did.
+
+```lean
+join_clean_iff (ms : List Manner) : (joinAll ms).clean = true ↔ ∀ m ∈ ms, m.clean = true
+```
+
+- Implemented by: `policy.all_passed`, `policy.close`
+- Caught by: `join-empty-past`
+
+### `Calculus.Manner.past_absorbs`
+
+One part closed by the way past, and the whole reads as closed by the way past.
+
+```lean
+past_absorbs (ms : List Manner) (h : past ∈ ms) : joinAll ms = past
+```
+
+- Implemented by: `policy.close`
+- Caught by: `past-not-weakest`
+
+### `Calculus.Reading.refresh_keeps`
+
+Judging a record against the present changes whether it is current, never its state or its manner.
+
+```lean
+Reading.refresh_keeps {S : Type} (r : Reading S) (now : Tri) : (r.refresh now).state = r.state ∧ (r.refresh now).manner = r.manner ∧ (r.refresh now).current = now
+```
+
+- Implemented by: `plan.stale`
+- Caught by: `refresh-drops-manner`
+
+### `Calculus.Life.decided_kept`
+
+A decided decision is never undecided.
+
+```lean
+Life.decided_kept : Life.decision.Kept decided
+```
+
+- Caught by: `decided-undone`
+
+### `Calculus.Life.decision_never_past`
+
+No edge of the decision table is taken by the way past.
+
+```lean
+Life.decision_never_past (s t : DecisionState) : Life.decision.way s t ≠ .past
+```
+
+- Implemented by: `decision.step`
+- Caught by: `decision-edge-past`
+
+### `Calculus.Life.reopen_never_clean`
+
+A reopened run is never clean.
+
+```lean
+Life.reopen_never_clean (s : RunState) (a : Passage) : Life.run.change s .open a ≠ .clean
+```
+
+- Caught by: `take-off-table`
 
 ## Links
 
@@ -1455,6 +1716,8 @@ evidence_needs_generation (w : Want) (cs : List Cited) (h : answered w cs = true
 | `command.direct.direct` | `Calculus.Tri.all` | `Writfold.Core.Conform.direct_implements` |
 | `compose.closure` | `Calculus.admit` | `Writfold.Core.Conform.compose_closure_implements` |
 | `compose.covers` | `Calculus.Tri.all` | `Writfold.Core.Conform.compose_covers_implements` |
+| `decision.step` | `Calculus.Life.way` | `Writfold.Core.Conform.decision_step_implements` |
+| `decision.writes` | `Calculus.Tri.all` | `Writfold.Core.Conform.decision_writes_implements` |
 | `delivery.deciding` | `Calculus.deciding` | `Writfold.Core.Conform.delivery_deciding_implements` |
 | `delivery.guard` | `Calculus.universal` | `Writfold.Core.Conform.delivery_guard_implements` |
 | `delivery.guard_all` | `Calculus.universal` | `Writfold.Core.Conform.delivery_guard_all_implements` |
@@ -1521,6 +1784,8 @@ evidence_needs_generation (w : Want) (cs : List Cited) (h : answered w cs = true
 | `pin.nothing_found` | `Calculus.search` | `Writfold.Core.Conform.pin_nothing_found_implements` |
 | `plan.advance` | `Calculus.admit` | `Writfold.Core.Conform.plan_advance_implements` |
 | `plan.advance_check` | `Calculus.admit` | `Writfold.Core.Conform.plan_advance_check_implements` |
+| `plan.closed` | `Calculus.Life.final` | `Writfold.Core.Conform.plan_closed_implements` |
+| `plan.current` | `Calculus.Life.firstOpen` | `Writfold.Core.Conform.plan_current_implements` |
 | `plan.fact_met` | `Calculus.met` | `Writfold.Core.Conform.plan_fact_met_implements` |
 | `plan.first_owed` | `Calculus.Tri.all` | `Writfold.Core.Conform.plan_first_owed_implements` |
 | `plan.met_all` | `Calculus.Tri.admits` | `Writfold.Core.Conform.plan_met_all_implements` |
@@ -1529,8 +1794,11 @@ evidence_needs_generation (w : Want) (cs : List Cited) (h : answered w cs = true
 | `plan.round.all_met` | `Calculus.Tri.all` | `Writfold.Core.Conform.round_all_met_implements` |
 | `plan.round.exit` | `Calculus.Tri.all` | `Writfold.Core.Conform.round_exit_implements` |
 | `plan.skip_check` | `Calculus.admit` | `Writfold.Core.Conform.plan_skip_check_implements` |
+| `plan.stale` | `Calculus.Reading.refresh` | `Writfold.Core.Conform.plan_stale_implements` |
 | `pointer.level` | `Calculus.resolve` | `Writfold.Core.Conform.level_implements` |
 | `pointer.open` | `Calculus.resolve` | `Writfold.Core.Conform.open_implements` |
+| `policy.all_passed` | `Calculus.Manner.clean` | `Writfold.Core.Conform.all_passed_implements` |
+| `policy.close` | `Calculus.Manner.joinAll` | `Writfold.Core.Conform.policy_close_implements` |
 | `policy.lines.lines_clean` | `Calculus.universal` | `Writfold.Core.Conform.lines_clean_implements` |
 | `policy.lines.owed_met` | `Calculus.universal` | `Writfold.Core.Conform.owed_met_implements` |
 | `policy.met` | `Calculus.met` | `Writfold.Core.Conform.policy_met_implements` |
@@ -1576,6 +1844,8 @@ evidence_needs_generation (w : Want) (cs : List Cited) (h : answered w cs = true
 | `bind.Issuer` | `Calculus.Issuer` | `issuerOf` (onto: `issuerOf_onto`) |
 | `bind.Need` | `Calculus.Binding` | `needBinding` (onto: `needBinding_onto`) |
 | `catalog.Verdict` | `Calculus.Tri` | `catalogTri` (onto: `catalogTri_onto`) |
+| `decision.State` | `Calculus.DecisionState` | `decisionStateOf` (onto: `decisionStateOf_onto`) |
+| `delivery.Place` | `Calculus.CandidateState` | `placeState` (onto: `placeState_onto`) |
 | `delivery.outbound.Unclassified` | `Calculus.Posture` | `policyPosture` (onto: `policyPosture_onto`) |
 | `gate.Ending` | `Calculus.Tri` | `endingTri` (onto: `endingTri_onto`) |
 | `gate.Outcome` | `Calculus.Tri` | `outcomeTri` (onto: `outcomeTri_onto`) |
@@ -1587,6 +1857,7 @@ evidence_needs_generation (w : Want) (cs : List Cited) (h : answered w cs = true
 | `guard.Decision` | `Calculus.Decision` | `decisionOf` (onto: `decisionOf_onto`) |
 | `guard.Fact` | `Calculus.Tri` | `factTri` (onto: `factTri_onto`) |
 | `passage.Passage` | `Calculus.Passage` | `passageOf` (onto: `passageOf_onto`) |
+| `policy.Close` | `Calculus.StepState` | `closeState` (onto: `closeState_onto`) |
 | `policy.How` | `Calculus.Class` | `howClass` (onto: `howClass_onto`) |
 | `site.Basis` | `Calculus.Basis` | `basisOf` (onto: `basisOf_onto`) |
 | `site.Posture` | `Calculus.Posture` | `postureOf` (onto: `postureOf_onto`) |
@@ -1622,8 +1893,6 @@ evidence_needs_generation (w : Want) (cs : List Cited) (h : answered w cs = true
 | `decision.flags` | names the first missing fact of a decision write; the decision-state table (flags_none_iff) |
 | `decision.given_flags` | collects the flags given to a decision write; the decision-state table |
 | `decision.needs` | what a decision-state transition needs; the decision-state table |
-| `decision.step` | the decision-state transition table (step_spec) |
-| `decision.writes` | whether a decision write has what its transition needs; the decision-state table (writes_spec) |
 | `delivery.fact` | packages delivery.standing and delivery.ready as a plan gate fact (fact_met_iff_ready); linked through delivery.standing |
 | `delivery.first_unmet` | names the lowest unmet line, the refusal's index; ready decides (first_unmet_spec) |
 | `delivery.is_attested` | a constructor test on a standing, inside delivery.standing (is_attested_spec) |
@@ -1675,9 +1944,7 @@ evidence_needs_generation (w : Want) (cs : List Cited) (h : answered w cs = true
 | `pin.holds_from` | the loop inside pin.holds, linked through it (holds_from_loop_spec) |
 | `pin.timed` | a pin's age from a lifetime and a clock (timed_spec); arithmetic on time, about no law of the core |
 | `plan.close_check` | names the first owed line when the last step closes; the refusal's index (close_check_spec) |
-| `plan.closed` | whether a plan node is done or skipped; the plan's order (closed_spec) |
 | `plan.contains` | whether a splice key is already in the plan; the plan's order (contains_spec) |
-| `plan.current` | the plan's current step, the least open node; the plan's order (current_spec) |
 | `plan.recheck.still_stands` | whether a recorded recheck decision still stands; plan bookkeeping (still_stands_spec) |
 | `plan.recheck.writable` | whether a recheck may be written, sidecar over manifest (writable_spec) |
 | `plan.round.bounds_ok` | whether a loop step's round bounds are well formed; a parser check |
@@ -1692,16 +1959,13 @@ evidence_needs_generation (w : Want) (cs : List Cited) (h : answered w cs = true
 | `plan.skipped` | whether a skip was recorded and the step is not locked (skipped_spec) |
 | `plan.splice` | inserts nodes into the plan; the plan's order (splice_spec) |
 | `plan.splice_check` | where a splice inserts, or that it already did; the plan's order (splice_check_spec) |
-| `plan.stale` | whether a done step's gates no longer hold; the plan's order (stale_spec, stale_never_current) |
 | `pointer.is_set` | whether one pointer level is set, inside pointer::level, linked through it (is_set_spec) |
 | `pointer.writes` | which pointer files a run writes (writes_spec): file protocol, not a word of the calculus |
-| `policy.all_passed` | whether every step passed (all_passed_spec); inside summary, linked there |
 | `policy.any_attested` | whether any gate was met by attestation (any_attested_spec); inside policy.close |
 | `policy.any_moved` | whether any pin moved (any_moved_spec); inside pin_all |
 | `policy.any_open` | whether any step is open (any_open_spec); inside summary, linked there |
 | `policy.any_unpinned` | whether any pin is unpinned (any_unpinned_spec); inside pin_all |
 | `policy.any_waived` | whether any gate was met by waiver (any_waived_spec); inside policy.close |
-| `policy.close` | a step's close: done (with its weakest class), skipped or open (close_spec); the core has no weakest-class operation, and summary reads the close as a member (closeMember) |
 | `policy.how_attested` | a constructor test on how a gate was met (how_attested_spec); inside policy.close |
 | `policy.how_waived` | a constructor test on how a gate was met (how_waived_spec); inside policy.close |
 | `policy.is_moved` | a constructor test on a policy pin (is_moved_spec) |

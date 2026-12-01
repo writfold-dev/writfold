@@ -1300,6 +1300,16 @@ MUTANTS = (
            "        State::Landing => Some(needs(false, false, false, false, false)),\n"
            "        State::Regressed | State::Other => None,",
            ("Writfold.Core.Decision.step_spec",)),
+    # law T (#269): an edge off the decision table is never written
+    Mutant("step-edge-any", "decision.rs",
+           "            State::Proposed => Some(needs(true, true, false, false, false)),",
+           "            State::Proposed | State::Draft => Some(needs(true, true, false, false, false)),",
+           ("Writfold.Core.Decision.step_spec",)),
+    # law T: nothing leaves superseded, the final state
+    Mutant("step-final-leaves", "decision.rs",
+           "            State::Proposed => Some(needs(false, false, false, false, false)),",
+           "            State::Proposed | State::Superseded => Some(needs(false, false, false, false, false)),",
+           ("Writfold.Core.Decision.step_spec",)),
     # investigations: a missing section stops the conclusion
     Mutant("conclude-ignores-section", "investigation.rs",
            "        checked_against: !checked_against,",
@@ -2176,6 +2186,16 @@ MUTANTS = (
            "    while index + 1 < closes.len() {\n        if is_open(&closes[index]) {",
            ("Writfold.Core.Policy.any_open_loop_spec",)),
     # policy: the last step must have passed too
+    # law T: a skipped step is never a clean close
+    Mutant("passed-ignores-skip", "policy.rs",
+           "        if !is_passed(&closes[index]) {",
+           "        if !is_passed(&closes[index]) && !matches!(closes[index], Close::Skipped) {",
+           ("Writfold.Core.Policy.all_passed_loop_spec",)),
+    # rounds (#102): a spent loop reports, never asks for another round
+    Mutant("next-spent-again", "plan/round.rs",
+           "        Exit::Spent => owed_or(met, judged, Next::Report),",
+           "        Exit::Spent => owed_or(met, judged, Next::Again),",
+           ("Writfold.Core.Round.next_spec",)),
     Mutant("all-passed-skips-last", "policy.rs",
            "    while index < closes.len() {\n        if !is_passed(&closes[index]) {",
            "    while index + 1 < closes.len() {\n        if !is_passed(&closes[index]) {",
@@ -2220,6 +2240,76 @@ CORE_MUTANTS = (
                "  | planEvent | receipt | statement | row | observation => true",
                "  | planEvent | receipt | statement | row | observation | decision => true",
                ("Calculus.Thing.evidence_never_rewritten",)),
+    # law T (#269): off the table, refused
+    CoreMutant("take-off-table", "Life.lean",
+               "  | .none, _ => .refused\n",
+               "  | .none, a => a\n",
+               ("Calculus.Life.off_table_refused", "Calculus.Life.reopen_never_clean")),
+    # law T: an edge taken only cleanly refuses the way past
+    CoreMutant("clean-edge-past", "Life.lean",
+               "  | .clean, .onRecord => .refused\n",
+               "",
+               ("Calculus.Life.clean_edge_never_past",)),
+    # law T: an edge taken only by the way past refuses a clean answer
+    CoreMutant("past-edge-clean", "Life.lean",
+               "  | .past, .clean => .refused\n",
+               "",
+               ("Calculus.Life.past_edge_never_clean",)),
+    # law T: a table never makes an answer
+    CoreMutant("take-makes-answer", "Life.lean",
+               "  | .past, .clean => .refused\n",
+               "  | .past, .clean => .onRecord\n",
+               ("Calculus.Life.change_only_withholds",)),
+    # law T: a sequence of changes is along written edges
+    CoreMutant("along-off-table", "Life.lean",
+               "  | step {s t u : S} : l.way s t ≠ .none → Along l t u → Along l s u",
+               "  | step {s t u : S} : Along l t u → Along l s u",
+               ("Calculus.Life.kept_along", "Calculus.Life.final_along")),
+    # law T: the cursor is the first open place
+    CoreMutant("first-open-final", "Life.lean",
+               "  | x :: xs => if l.final x then (firstOpen l xs).map (· + 1) else some 0",
+               "  | x :: xs => if l.final x then some 0 else (firstOpen l xs).map (· + 1)",
+               ("Calculus.Life.firstOpen_some", "Calculus.Life.firstOpen_none", "Calculus.Life.firstOpen_le")),
+    # law T: a whole over no part closed cleanly
+    CoreMutant("join-empty-past", "Life.lean",
+               "  | [] => on .checked\n",
+               "  | [] => past\n",
+               ("Calculus.Manner.join_clean_iff",)),
+    # law T: the join is the weaker of two
+    CoreMutant("join-stronger", "Life.lean",
+               "def join (a b : Manner) : Manner := if a.rank < b.rank then b else a",
+               "def join (a b : Manner) : Manner := if a.rank < b.rank then a else b",
+               ("Calculus.Manner.rank_join",)),
+    # law T: the way past is the weakest manner
+    CoreMutant("past-not-weakest", "Life.lean",
+               "  | past => 4\n",
+               "  | past => 2\n",
+               ("Calculus.Manner.rank_inj", "Calculus.Manner.past_absorbs")),
+    # law T: judging against the present keeps state and manner
+    CoreMutant("refresh-drops-manner", "Life.lean",
+               "  { r with current := now }",
+               "  { r with current := now, manner := none }",
+               ("Calculus.Reading.refresh_keeps",)),
+    # law T: a decided decision is never undecided
+    CoreMutant("decided-undone", "Life.lean",
+               "  | .accepted, .deferred => .clean",
+               "  | .accepted, .draft => .clean",
+               ("Calculus.Life.decided_kept",)),
+    # law T: no decision edge is the way past
+    CoreMutant("decision-edge-past", "Life.lean",
+               "  | .applied, .verified => .clean",
+               "  | .applied, .verified => .past",
+               ("Calculus.Life.decision_never_past",)),
+    # the sorts: a rewritten sort has a table or is declared free
+    CoreMutant("ticket-no-table", "Entity.lean",
+               "  | investigation | ticket => .free",
+               "  | investigation => .free",
+               ("Calculus.Thing.rewritten_has_table",)),
+    # the sorts: a definition has no states
+    CoreMutant("definition-has-life", "Entity.lean",
+               "  | run => .run\n",
+               "  | run | definition => .run\n",
+               ("Calculus.Thing.definition_has_no_life",)),
     # law L (#241): the way past is never clean
     CoreMutant("pass-past-clean", "Word.lean",
                "  if past then (if reasoned then .onRecord else .refused)",
@@ -2603,6 +2693,9 @@ DERIVED = {
     "Calculus.settle_refines": "decided over the definition of settle",
     "Calculus.unresolved_unknown": "the definition of about",
     "Calculus.Words.refines_refl": "the first disjunct of refines",
+    "Calculus.Life.final_stays": "off_table_refused at final_absorbs",
+    "Calculus.Life.cursor_never_back": "firstOpen_some, firstOpen_none and firstOpen_le with final_along",
+    "Calculus.Manner.never_promoted": "rank_joinAll, from rank_join",
 }
 
 

@@ -19,6 +19,9 @@ that constant; a function whose result is a registered word declared out;
 an enum neither a word nor local; a word whose abstraction or `_onto`
 theorem is missing; a `proofs/unlinked.txt` (the closed backlog).
 
+Rule 8 (#269): a `[[word]]` with `life` names a `def Life.<name>` under
+proofs/Calculus, and some `[[sort]]` row has the same `life`.
+
 Rule 7 (#268): every `"writfold-<name>/<n>"` string literal under
 `crates/` and every KB kind in `writfold-kb`'s layout is in exactly one
 `[[sort]]` row: judged (`sort` names a constructor of `Calculus.Thing`)
@@ -147,10 +150,30 @@ def check(proofs: Path) -> tuple[list[str], str]:
             errors.append(f"word {name}: abstraction {abstraction} is not defined in proofs/Writfold/Conform")
         if f"Writfold.Core.Conform.{word.get('onto', '')}" not in stated:
             errors.append(f"word {name}: no onto theorem {word.get('onto')}")
+    errors += lives_check(proofs, words, register)
     remainder = len(set(universe) - set(links) - set(outs))
     line = (f"LAW_COVERAGE judged={len(links)} declared_out={len(outs)} "
             f"remainder={remainder} of {len(universe)}")
     return errors, line
+
+
+def lives_check(proofs: Path, words: dict, register: dict) -> list[str]:
+    """Rule 8 (#269): a `[[word]]` with `life` names a lifecycle defined
+    under proofs/Calculus (`def Life.<name>`), and a `[[sort]]` row
+    carries that lifecycle."""
+    calculus = "\n".join(p.read_text() for p in sorted((proofs / "Calculus").rglob("*.lean")))
+    carried = {row.get("life") for row in register.get("sort", [])}
+    errors = []
+    for name, word in sorted(words.items()):
+        life = word.get("life")
+        if life is None:
+            continue
+        short = str(life).removeprefix("Calculus.")
+        if not re.search(rf"^def {re.escape(short)}\b", calculus, re.M):
+            errors.append(f"word {name}: life {life} is not defined under proofs/Calculus")
+        if life not in carried:
+            errors.append(f"word {name}: life {life} is carried by no [[sort]] row")
+    return errors
 
 
 SCHEMA = re.compile(r'"(writfold-[a-z0-9-]+/[0-9]+)"')

@@ -38,6 +38,7 @@ SECTIONS = {
     "Referent.lean": "Referents and the asset boundary (laws R and A)",
     "Knowledge.lean": "Knowledge: knowing more only refines",
     "Entity.lean": "The sorts: what Writfold's records are",
+    "Life.lean": "Transitions (law T): lifecycles and manners",
 }
 
 
