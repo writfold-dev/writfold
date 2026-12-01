@@ -15,9 +15,11 @@ use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use std::path::{Path, PathBuf};
 use writfold_core::guard::Fact;
-use writfold_core::guard::require::{Looked, gate_fact, run_current, settled_fact, step_fact};
+use writfold_core::guard::require::{Looked, settled_fact, step_fact};
 
 pub(crate) mod close;
+mod fact;
+use fact::fact;
 mod gates;
 pub(crate) mod needs;
 mod published;
@@ -96,8 +98,7 @@ struct Facts {
     saw: Option<saw::Seen>,
     /// The judged actor's type, for `agents`.
     actor_type: Option<String>,
-    /// What the clone holds that is on no other machine (#243); `None`
-    /// until a rule asks, or when the KB is not under Git.
+    /// What the clone holds on no other machine (#243); `None` until asked.
     published: Option<crate::published::Publication>,
 }
 
@@ -412,53 +413,3 @@ fn step(session: &Session<'_>, facts: &Facts, cwd: &Path) -> (Owed, Owed) {
 
 /// `saw_since` and `saw_by` when a rule does not set them.
 const DEFAULT_SAW: (Since, By) = (Since::Cut, By::Actor);
-
-fn fact(facts: &Facts, saw_keys: (Since, By), require: &Require) -> Owed {
-    match require {
-        Require::Saw(kind, pattern) => saw::fact(facts.saw.as_ref(), *kind, pattern, saw_keys),
-        Require::RunCurrent => {
-            let text = match &facts.run {
-                Err(why) => why.clone(),
-                Ok(rec) => format!("run {} is {}; {START}", rec.id, facts.state),
-            };
-            Owed::of(run_current(facts.run.is_ok(), facts.state == "open"), text)
-        }
-        Require::StepMet => facts
-            .step
-            .as_ref()
-            .map(|(met, _)| met.clone())
-            .unwrap_or_else(|| {
-                let fact = step_fact(Looked::Failed, true, true, 0);
-                Owed::of(fact, "the step was not judged".into())
-            }),
-        Require::StepSettled => facts
-            .step
-            .as_ref()
-            .map(|(_, settled)| settled.clone())
-            .unwrap_or_else(|| {
-                let fact = settled_fact(Looked::Failed, true, true, 0, false);
-                Owed::of(fact, "the step was not judged".into())
-            }),
-        Require::Published => published::owed(facts.published.as_ref()),
-        Require::GatesMet => gates::met(facts),
-        Require::Gate(id) => match &facts.gates {
-            None => Owed::of(
-                gate_fact(Looked::No, false, false),
-                "the gates were not judged".into(),
-            ),
-            Some(Err(why)) => Owed::of(gate_fact(Looked::Failed, false, false), why.clone()),
-            Some(Ok((lines, _, _, _))) => {
-                let found = lines.iter().find(|g| &g.id == id);
-                let fact = gate_fact(Looked::Read, found.is_some(), found.is_some_and(|g| g.met));
-                match found {
-                    Some(g) if fact == Fact::Met => Owed {
-                        waived: g.waived.iter().cloned().collect(),
-                        ..Owed::met()
-                    },
-                    Some(g) => Owed::of(fact, g.line.clone()),
-                    None => Owed::of(fact, gates::undefined(id)),
-                }
-            }
-        },
-    }
-}
