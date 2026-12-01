@@ -84,6 +84,7 @@ def claims : List Name := [
   ``Calculus.Reading.refresh_keeps,
   ``Calculus.Thing.definition_has_no_life,
   ``Calculus.Thing.rewritten_has_table,
+  ``Writfold.Core.Round.round_stale_total,
   ``Writfold.Core.Conform.decision_step_implements,
   ``Writfold.Core.Conform.decisionStateOf_onto,
   ``Writfold.Core.Conform.decision_writes_implements,

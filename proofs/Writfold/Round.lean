@@ -381,6 +381,14 @@ theorem newest_round_unchanged (n : plan.Node) (met : Slice Bool) :
   try (split; · rename_i h; simp at h)
   exact stale_spec n met
 
+/-- `stale` over every input: a superseded round is never stale; the
+newest is stale exactly when its step is done and a gate no longer holds. -/
+theorem round_stale_total (n : plan.Node) (met : Slice Bool) (sup : Bool) :
+    plan.round.stale n met sup ⦃ s => s = true ↔ sup = false ∧ n.done = true ∧ false ∈ met.val ⦄ := by
+  cases sup
+  · apply WP.spec_mono (newest_round_unchanged n met); intro s hs; simpa using hs
+  · apply WP.spec_mono (superseded_never_stale n met); intro s hs; simp [hs]
+
 theorem over_iff (b : plan.round.Bounds) (r : Usize) :
     plan.round.over b r ⦃ o => o = true ↔ b.max.val < r.val ⦄ := by
   unfold plan.round.over; simp

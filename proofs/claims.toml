@@ -4471,9 +4471,10 @@ function = "stale"
 lean = "writfold_core.plan.round.stale"
 theorems = [
   "Writfold.Core.Round.newest_round_unchanged",
+  "Writfold.Core.Round.round_stale_total",
   "Writfold.Core.Round.superseded_never_stale",
 ]
-total = "Writfold.Core.Round.superseded_never_stale"
+total = "Writfold.Core.Round.round_stale_total"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "round-stale-ignores-superseded",
