@@ -25,6 +25,7 @@ Each write is atomic: after a kill at any step the file holds its old bytes or i
 |---|---|---|---|---|
 | Research | a citation token for lines of code | `cite make <repo> <path> <a-b>` | printed only; paste it into a record | whoever commits that record |
 | Research | a link between two assets, with its evidence | `record link <type> <from> <to> --evidence …` | `inventory/relationships/` | you |
+| Research | an asset (built in v0.6.0-dev.42, [#277](https://github.com/writfold-dev/writfold/issues/277)) | `record asset <ID> --kind K --name TEXT [--owner O] [--lifecycle STATE] [--locator L] [--projects a,b] [--aliases a,b] [--notes TEXT]` | `inventory/assets/` | you |
 | Research | a ticket | `record ticket <ID> --title …` | `ktlo/<year>/` | you |
 | Research | an investigation, `open`, with empty Question, Hypotheses, Checked against, Scope and limits and Conclusion sections (built in v0.5.0-dev.9) | `record investigation --title T [--trigger TEXT] [--tickets a,b] [--assets a,b] [--alerts a,b] [--signatures a,b] [--summary S] [--question TEXT]` | `investigations/<year>/<date>-<slug>/` | you |
 | Plan | a run: task, project, repository, branch, worktree, base commit | `checkpoint --new-run --project P --task T --note TEXT` | `runs/<id>/` | you |
@@ -60,6 +61,19 @@ writfold kb record ticket HBR-102 --title "Replay too slow" --assets harbor-api,
 ```
 
 A token pasted into any tracked Markdown file is found by the index and re-checked by `kb stale` from then on.
+
+**Writes under a vocabulary** (built in v0.6.0-dev.42, [#277](https://github.com/writfold-dev/writfold/issues/277)). When `.writfold/vocabulary/` declares kinds, relations or lifecycles, the writes that make an asset or a relationship judge it as a read would, and refuse (exit 3, nothing written, the declaration's file and line cited) what a read would flag `!vocab=misfit` or `!vocab=untyped`:
+
+```sh
+writfold kb record link hosts harbor-db harbor-api
+# refused: hosts takes from = cluster, and harbor-db is a database (.writfold/vocabulary/relations/hosts.toml:4)
+writfold kb record asset dock-2 --kind cluster --name "Dock 2"
+# asset dock-2 [active] Dock 2 @inventory/assets/dock-2.json:5
+writfold kb record asset tide-2 --kind dashboard --name "Tide 2"
+# refused: kind "dashboard" is not declared (cluster, database, service, team); add .writfold/vocabulary/kinds/dashboard.toml or use a declared kind
+```
+
+`record link TYPE` takes the built-in ten types and the declared relations; `--status` takes the relation's lifecycle states when it names one, else the built-in five. `record asset` writes the first state of the kind's lifecycle (else `active`) unless `--lifecycle` says one, and refuses an undeclared kind, a missing `required` key and a state outside the list. With no vocabulary every kind is written and nothing else differs. The file written is the one a hand-written asset or relationship is.
 
 ## Plan and execute: the run
 

@@ -50,6 +50,7 @@ A catalog **creates** a record only where nothing is, **replaces or removes** on
 - the input or a declaration is missing, unreadable, untracked, not UTF-8, invalid JSON, holds a duplicate key, or a field of the wrong type;
 - a directory with no tracked `.json` file (an empty inventory is an explicit `[]` in one file, never an empty folder);
 - the same ID twice, a conflict, or another catalog that is itself invalid (no catalog patches while another cannot be checked);
+- a wanted row the declared vocabulary does not admit (built in v0.6.0-dev.42, [#277](https://github.com/writfold-dev/writfold/issues/277)): an undeclared kind, a missing `required` key, or a state word outside the lifecycle its kind names. With no vocabulary nothing is judged. A row's later change of state word is not judged here; `kb vocab check --since REV` sees it;
 - a managed record whose catalog is no longer declared: empty the catalog's input and apply its removal patch before removing the declaration, or delete the `writfold_catalog` marker to keep the record by hand;
 - an input or record that changed while it was read.
 

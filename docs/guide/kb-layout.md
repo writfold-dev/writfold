@@ -387,6 +387,7 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `record ticket` | always | index | no | declared out: a write by design: a record |
 | `record decision` | always | index | no | declared out: a write by design: a record |
 | `record link` | always | index | no | declared out: a write by design: a record |
+| `record asset` | always | index | no | declared out: a write by design: a record |
 | `record investigation` | always | index | no | declared out: a write by design: a record |
 | `cite make` | never | no | checkers | `writfold kb cite make demo-service src/lib.rs 1-1` leaves `HEAD` and `git status` unchanged |
 | `observe` | always | index | no | declared out: a write by design: an observation in the run |

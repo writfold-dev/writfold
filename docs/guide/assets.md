@@ -27,6 +27,10 @@ A provider (Git today) finds the replica, resolves the line (`writfold_core::tar
 | a checker kind (`web`, `ticket`, …) | the checker's | the checker's | the checker's word, mapped by the verdict kernel |
 | `ttl=`, `seen=` | none | time | the lifetime rules |
 
+## Recording an asset
+
+`writfold kb record asset <ID> --kind K --name TEXT [--owner O] [--lifecycle STATE] [--locator L] [--projects a,b] [--aliases a,b] [--notes TEXT]` (built in v0.6.0-dev.42, [#277](https://github.com/writfold-dev/writfold/issues/277)) writes one `inventory/assets/<id>.json`, create-new: an ID that is already a record's ID or alias is a conflict (exit 3). With a vocabulary declared, the kind must be declared, its `required` keys given and the state one of its lifecycle's (the default is the first). The record is the file a hand-written asset is; a catalog (`catalog diff`) is how a project's own inventory becomes assets in bulk.
+
 ## Where Git is required
 
 - **The KB:** records, runs and receipts are Git text, and the index is rebuilt from a commit.
