@@ -86,6 +86,7 @@ writes (atomic; they leave the work tree dirty for you to commit):
   status <id> --set STATE [--by WHO] [--superseded-by ID] [--note TEXT]
                   [--commit REPO@SHA] [--evidence REF [--run ID] [--repo DIR]]
                   [--incomplete]   (a run closed unfinished, with --note, past close_requires)
+  status --set closed --idle AGE [--project P] --note TEXT [--dry-run]   (the idle runs that close clean)
   cite make <repo> <path> <a-b> [--allow-dirty] [--sym S] [--ttl T]   (prints a token)
   cite make --kind K key=value …   a checked kind's token from its checker's make (prints it)
   observe --source KIND --locator TEXT --status ok|partial|no-data|not-found|timeout|denied|error

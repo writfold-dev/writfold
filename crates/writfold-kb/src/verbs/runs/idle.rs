@@ -159,3 +159,36 @@ pub fn idle(
     runs::inventory(session, &mut answer)?;
     Ok(answer)
 }
+
+/// The runs not closed whose last recorded write is older than `age`,
+/// oldest first, with the idle line `runs --idle` shows (#246).
+pub fn idle_runs(
+    session: &Session<'_>,
+    age: i64,
+    project: Option<&str>,
+) -> Result<Vec<(Rec, String)>> {
+    let mut found = Vec::new();
+    for (rec, at) in runs::all(session)? {
+        let state = runs::state(session, &rec);
+        if state != "open" || project.is_some_and(|p| rec.project.as_deref() != Some(p)) {
+            continue;
+        }
+        let writes = stamps(session, &rec, &at);
+        let instants: Vec<i64> = writes.iter().map(|(t, _)| *t).collect();
+        let Some((i, since)) = writfold_core::idle::idle(session.now, &instants, age) else {
+            continue;
+        };
+        let (last, what) = writes[i];
+        let line = format!(
+            "idle: {} since {} ({what})",
+            shown(since),
+            crate::time::stamp(last)
+        );
+        found.push((last, rec, line));
+    }
+    found.sort_by(|a, b| (a.0, &a.1.id).cmp(&(b.0, &b.1.id)));
+    Ok(found
+        .into_iter()
+        .map(|(_, rec, line)| (rec, line))
+        .collect())
+}

@@ -14,7 +14,7 @@ mod packet;
 mod plan;
 mod unread;
 
-pub use idle::{age as idle_age, idle};
+pub use idle::{age as idle_age, idle, idle_runs};
 pub use packet::packet;
 
 use super::{BOUNDARY, brief, record_row};

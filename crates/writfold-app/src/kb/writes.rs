@@ -157,6 +157,9 @@ pub fn runs_and_writes(
             super::lists::resume(switch(common, "here"), switch(common, "packet"), positional)
         }
         ("runs", _) => Err(format!("{name}: too many arguments")),
+        ("status", []) if common.values.contains_key("idle") => {
+            super::set::close_idle(common).map(Verb::Write)
+        }
         ("status", [target]) if common.values.contains_key("set") => {
             super::set::status(common, target.clone()).map(Verb::Write)
         }

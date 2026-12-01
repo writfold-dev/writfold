@@ -51,7 +51,7 @@ pub(crate) fn allowed(verb: &str) -> &'static [&'static str] {
         "match" => &["kind", "project"],
         "cite" => &["kind"],
         "impact" => &["depth", "direction", "include"],
-        "runs" | "checkpoint" | "record" | "propose" => &["project"],
+        "runs" | "checkpoint" | "record" | "propose" | "status" => &["project"],
         _ => &[],
     }
 }

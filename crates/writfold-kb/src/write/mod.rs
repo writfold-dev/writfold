@@ -11,6 +11,7 @@ pub mod artifact;
 pub mod atomic;
 pub mod cite;
 pub mod close;
+pub mod close_idle;
 pub mod conclude;
 pub mod decide;
 pub mod investigation;
@@ -134,6 +135,8 @@ pub enum Write {
     CiteMake(cite::CiteMake),
     /// `observe`: one look at an outside source, in a run.
     Observe(observe::Observe),
+    /// `status --set closed --idle AGE` (#246): the idle runs that close clean.
+    CloseIdle(close_idle::CloseIdle),
 }
 
 /// Plan, apply and answer one write.
@@ -141,6 +144,9 @@ pub fn execute(ws: &Workspace, request: &Request, write: &Write, now: i64) -> Re
     let tool = GitTool::locate()?;
     if let Write::CiteMake(make) = write {
         return cite::make(ws, &tool, request, make, now);
+    }
+    if let Write::CloseIdle(c) = write {
+        return close_idle::run(ws, request, c, now);
     }
     let Some(repo) = &ws.repo else {
         return Err(KbError::Refused(
@@ -162,7 +168,9 @@ pub fn execute(ws: &Workspace, request: &Request, write: &Write, now: i64) -> Re
             Write::Investigation(i) => investigation::plan(&session, i)?,
             Write::SetStatus(s) => status::plan(&session, s, &request.cwd)?,
             Write::Observe(o) => observe::plan(&session, o)?,
-            Write::CiteMake(_) => return Err(KbError::Usage("unreachable".into())),
+            Write::CiteMake(_) | Write::CloseIdle(_) => {
+                return Err(KbError::Usage("unreachable".into()));
+            }
         }
     };
     atomic::apply(&ws.root, &state, &plan.ops, request.probe)?;

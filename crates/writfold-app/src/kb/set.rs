@@ -4,6 +4,7 @@ use super::args::Common;
 use super::writes::{get, need, switch};
 use std::path::PathBuf;
 use writfold_kb::write::Write;
+use writfold_kb::write::close_idle::CloseIdle;
 use writfold_kb::write::status::SetStatus;
 
 /// The flags `status --set` accepts.
@@ -17,6 +18,8 @@ pub const FLAGS: &[&str] = &[
     "run",
     "repo",
     "incomplete",
+    "idle",
+    "dry-run",
 ];
 
 pub fn status(common: &Common, target: String) -> Result<Write, String> {
@@ -31,6 +34,25 @@ pub fn status(common: &Common, target: String) -> Result<Write, String> {
         run: get(common, "run"),
         repo: get(common, "repo").map(PathBuf::from),
         incomplete: switch(common, "incomplete"),
+    }))
+}
+
+/// `status --set closed --idle AGE [--project P] --note TEXT [--dry-run]`
+/// (#246): no record is named; the idle runs that close clean are closed.
+pub fn close_idle(common: &Common) -> Result<Write, String> {
+    if need(common, "status", "set")? != "closed" {
+        return Err("--idle goes with --set closed".into());
+    }
+    if switch(common, "incomplete") {
+        return Err(
+            "--incomplete is refused with --idle: the way past is taken one run at a time".into(),
+        );
+    }
+    Ok(Write::CloseIdle(CloseIdle {
+        age: need(common, "--idle", "idle")?,
+        project: common.project.clone(),
+        note: need(common, "--idle", "note")?,
+        dry_run: switch(common, "dry-run"),
     }))
 }
 

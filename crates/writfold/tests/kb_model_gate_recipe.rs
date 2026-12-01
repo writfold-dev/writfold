@@ -47,12 +47,27 @@ fn only_a_judgment_that_the_rubric_is_met_satisfies_the_gate() -> Result {
             .to_owned()
     };
     let cases = [
-        ("evaluator not installed", "[unknown] observed unknown exit=127"),
+        (
+            "evaluator not installed",
+            "[unknown] observed unknown exit=127",
+        ),
         ("evaluator abstains", "[unknown] observed unknown exit=2"),
-        ("evaluator judges a violation", "[failed] observed fail exit=1"),
-        ("evaluator judges the rubric met", "[satisfied] observed pass exit=0"),
-        ("rubric edited", "why: changed in scope: policies/release-claims/rubric.md"),
-        ("fresh clone without the evidence", "retained evidence result.json is not here"),
+        (
+            "evaluator judges a violation",
+            "[failed] observed fail exit=1",
+        ),
+        (
+            "evaluator judges the rubric met",
+            "[satisfied] observed pass exit=0",
+        ),
+        (
+            "rubric edited",
+            "why: changed in scope: policies/release-claims/rubric.md",
+        ),
+        (
+            "fresh clone without the evidence",
+            "retained evidence result.json is not here",
+        ),
     ];
     for (title, want) in cases {
         let s = section(title);
