@@ -249,6 +249,7 @@ pub fn run_as(request: &Request, session: Option<&str>) -> Result<Output> {
         Verb::Write(v) => return write::execute(&ws, request, v, now),
         Verb::Gate(v) => return gate::execute(&ws, request, v, now),
         Verb::Guard(guard::GuardVerb::Status) => return guard::status::execute(&ws, request, now),
+        Verb::Guard(guard::GuardVerb::Ways) => return Ok(guard::status::ways(request.json)),
         Verb::Guard(guard::GuardVerb::Log { rule, since }) => {
             return guard::log_report(&ws, request, (rule.as_deref(), *since), now);
         }

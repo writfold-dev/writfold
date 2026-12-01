@@ -39,12 +39,16 @@ pub mod site;
 pub mod status;
 pub mod stop;
 pub mod waived;
+pub mod ways;
 pub mod witness;
 
 /// One read-only guard verb.
 #[derive(Clone, Debug)]
 pub enum GuardVerb {
     Status,
+    /// `guard status --ways [--json]` (#249): the table of ways past a
+    /// guard.
+    Ways,
     /// `guard log [--rule ID] [--since AGE]` (AGE in seconds).
     Log {
         rule: Option<String>,

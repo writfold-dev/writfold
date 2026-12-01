@@ -3,7 +3,7 @@ use super::args::Common;
 use writfold_kb::Verb;
 use writfold_kb::guard::GuardVerb;
 
-pub const USAGE: &str = "usage: guard status | guard log [--rule ID] [--since AGE] | guard check ... | guard record ... (see guard check --help, guard record --help)";
+pub const USAGE: &str = "usage: guard status [--ways] | guard log [--rule ID] [--since AGE] | guard check ... | guard record ... (see guard check --help, guard record --help)";
 
 /// `status`, or `log` with its two flags; common flags are parsed
 /// separately.
@@ -12,7 +12,10 @@ pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
     let since = common.values.get("since");
     match positional {
         [sub] if sub == "status" && rule.is_none() && since.is_none() => {
-            Ok(Verb::Guard(GuardVerb::Status))
+            match super::writes::switch(common, "ways") {
+                true => Ok(Verb::Guard(GuardVerb::Ways)),
+                false => Ok(Verb::Guard(GuardVerb::Status)),
+            }
         }
         [sub] if sub == "log" => {
             let since = match since {

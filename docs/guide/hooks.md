@@ -254,17 +254,36 @@ Like a guard, a permission rule reads the command line; it is not enforcement ei
 
 ### Past a guard
 
-A refusal names what is owed. Each kind of refusal has one way past, and each way leaves a record:
+A refusal names what is owed. Each kind of refusal has one way past, and each way leaves a record. The ways, as `writfold kb guard status --ways` prints them (the table is data: [`guard check --json`](#any-harness-guard-check) gives each judged rule the rows for its requirements as `way_past`). A way for an `agent` meets the obligation; every way for a `person` sets one aside and leaves the record shown, and none of them makes a gate read `satisfied`:
 
-| The refusal names | The way past, and the record it leaves |
-|---|---|
-| a gate that is `open`, `stale`, `failed` or `unknown` | meet it, or `writfold kb gate waive <id> --reason TEXT --by WHO`: a tracked file in `runs/<run>/statements/`, bound to the gate's definition and the bytes in its scope, so it lapses when either changes; shown as `[waived]` by `gate status`, `resume` and the session-start context, as a `waived by … : reason` line by `gate lines` (so it reaches the commit message), and in `guard status` and the guard log |
-| a gate whose `accept` leaves out `waived` (`gate unit [waived, not accepted]`) | meet it; there is no waiver route. Or change the definition in a reviewed commit: the change makes earlier evidence stale (built in v0.6.0-dev.3) |
-| an invalid receipt, statement or cover row (`invalid=N`) | `writfold kb gate set-aside FILE… --reason TEXT --by WHO`: a tracked statement about the file's bytes, shown `!set-aside` with who and why; it lapses (`[spent]`) when the file changes or comes to read (from v0.6.0-dev.37) |
-| no current run, or a closed one | start a run; there is nothing to waive |
-| an undefined gate, or no gate owed | define the gate, or narrow the rule with `repos` |
-| "cannot tell which repository" | repeat the command with the directory written literally |
-| a rule that matches what it should not, or a KB that cannot be read | set `mode = "audit"` in the rule file: a one-line tracked change, visible in `git diff`, in `guard status` and in every trailer's `+dirty` count until it is committed or reverted, with the guard log recording what the rule would have refused meanwhile |
+| For | Actor | Kind | Command | Record |
+|---|---|---|---|---|
+| a gate that is open, stale, failed or unknown | agent | meet | `writfold kb gate run <id>` | `runs/<run>/gates/<id>-*.json` |
+| a gate that is open, stale, failed or unknown | person | waive | `writfold kb gate waive <id> --reason TEXT --by WHO` | `runs/<run>/statements/<id>-*.json` |
+| a gate that is open, stale, failed or unknown | person | attest | `writfold kb gate attest <id> --statement TEXT --by WHO` | `runs/<run>/statements/<id>-*.json` |
+| a receipt, statement or cover row that is invalid | person | set-aside | `writfold kb gate set-aside FILE... --reason TEXT --by WHO` | `runs/<run>/statements/set-aside-*.json` |
+| no current run, or a closed one | agent | meet | `writfold kb checkpoint --new-run --project P --task T --note TEXT` | `runs/<run>/writfold-run.json` |
+| a plan step that is not done | agent | meet | `writfold kb plan advance` | `runs/<run>/plan/done-*.json` |
+| a plan step that is not done | person | skip | `writfold kb plan skip --reason TEXT --by WHO` | `runs/<run>/plan/skip-*.json` |
+| a plan step locked by a policy that has moved | person | repin | `writfold kb plan repin --reason TEXT --by WHO` | `runs/<run>/policy/pin-*.json` |
+| a delivery check that is not met | person | waive | `writfold kb deliver waive --check NAME --reason TEXT --by WHO` | `runs/<run>/deliveries/<candidate>/statements/<check>-*.json` |
+| a delivery candidate that is not meant | person | withdraw | `writfold kb deliver withdraw --reason TEXT --by WHO` | `runs/<run>/deliveries/<candidate>/statements/withdrawn-*.json` |
+| a run's close_requires that is unmet | person | close-incomplete | `writfold kb status <run> --set closed --incomplete --note TEXT` | `runs/<run>/writfold-run.json` |
+| a saw: requirement for a call another harness ran | person | record | `writfold kb guard record --session ID (the call's flags)` | `<git dir>/writfold/sessions/<session>.jsonl` |
+| a rule that matches what it should not | person | edit | `edit .writfold/guards/<id>.toml` | `.writfold/guards/<id>.toml` |
+| a gate whose definition asks too much | person | edit | `edit .writfold/gates/<id>.toml` | `.writfold/gates/<id>.toml` |
+| a close_requires that asks too much | person | edit | `edit .writfold/runs.toml` | `.writfold/runs.toml` |
+| a rule to be watched before it refuses | person | edit | `set mode = "audit" in the rule file` | `.writfold/guards/<id>.toml` |
+
+What each refusal means, and what its way past shows once taken:
+
+- A gate that is `open`, `stale`, `failed` or `unknown`: meet it, or `writfold kb gate waive <id> --reason TEXT --by WHO`: a tracked file in `runs/<run>/statements/`, bound to the gate's definition and the bytes in its scope, so it lapses when either changes; shown as `[waived]` by `gate status`, `resume` and the session-start context, as a `waived by … : reason` line by `gate lines` (so it reaches the commit message), and in `guard status` and the guard log
+- A gate whose `accept` leaves out `waived` (`gate unit [waived, not accepted]`): meet it; there is no waiver route. Or change the definition in a reviewed commit: the change makes earlier evidence stale (built in v0.6.0-dev.3)
+- An invalid receipt, statement or cover row (`invalid=N`): `writfold kb gate set-aside FILE… --reason TEXT --by WHO`: a tracked statement about the file's bytes, shown `!set-aside` with who and why; it lapses (`[spent]`) when the file changes or comes to read (from v0.6.0-dev.37)
+- No current run, or a closed one: start a run; there is nothing to waive
+- An undefined gate, or no gate owed: define the gate, or narrow the rule with `repos`
+- "cannot tell which repository": repeat the command with the directory written literally
+- A rule that matches what it should not, or a KB that cannot be read: set `mode = "audit"` in the rule file: a one-line tracked change, visible in `git diff`, in `guard status` and in every trailer's `+dirty` count until it is committed or reverted, with the guard log recording what the rule would have refused meanwhile
 
 There is no rule-level waiver. A refusal does not name a waive command, and an agent that is refused is not told how to excuse itself: the way past is in this guide. To keep `gate waive` and `gate attest` for people, make Claude Code ask before they run, and before a rule file is edited, in `.claude/settings.json`:
 

@@ -65,6 +65,22 @@ pub fn execute(ws: &Workspace, request: &Request, now: i64) -> Result<Output> {
     Ok(output)
 }
 
+/// `guard status --ways` (#249): the table of ways past a guard; it reads
+/// no KB record and decides nothing.
+pub fn ways(json: bool) -> Output {
+    let text = match json {
+        true => format!("{}\n", super::ways::table_json()),
+        false => super::ways::table_text(),
+    };
+    Output {
+        text,
+        exit: 0,
+        report: None,
+        shown: None,
+        drawn: None,
+    }
+}
+
 fn notes(answer: &mut Answer, session: &Session<'_>, request: &Request) {
     let current = crate::seat::current(session.ws, &session.ws.seat);
     answer.notes.push(format!(
