@@ -6,6 +6,13 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.40
+
+- **Resume cursors from an older binary are refused** ([#125](https://github.com/writfold-dev/writfold/issues/125)): the string a cursor's check is computed under changed (`tuft-cursor/2` to `writfold-cursor/1`). A `--cursor` copied from an earlier release now fails with `cursor check failed: its offset was edited or the result changed`; run the verb again for a new one. Cursors are short-lived and bound to one commit already.
+- **`WRITFOLD_KB_WHY_SECTIONS` is no longer read**: `why` always takes its rationale from the first present of `Decision`, `Rationale`, `Why`, `Why general / justification`, `Context`, `Proposed change`. It was in no guide or help.
+- **`--at COMMIT` message**: the refusal now reads `--at COMMIT is not built yet`; it is still refused.
+- The audit found no command alias, unused feature or unused dependency, and leaves every reading of an earlier record as it was; see `docs/writfold/cleanup-2026-12.md`.
+
 ## v0.6.0-dev.39
 
 - **`repos = ["@declared"]`** ([#248](https://github.com/writfold-dev/writfold/issues/248)): a new word in a rule's `repos`. **Roll it out first:** an older binary reads `@declared` as a repository name that matches nothing, so a rule that uses it silently never applies on such a machine; list it in the site file's `required` only once every machine has this release. A `repos` entry other than `@declared` that starts with `@` is now refused (`value.form`).
