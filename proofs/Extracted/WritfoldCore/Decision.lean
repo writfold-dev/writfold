@@ -42,7 +42,7 @@ def decision.needs
   ok { ready, actor, commit, evidence, successor }
 
 /-- [writfold_core::decision::step]:
-    Source: 'crates/writfold-core/src/decision.rs', lines 109:0-217:1
+    Source: 'crates/writfold-core/src/decision.rs', lines 110:0-162:1
     Visibility: public -/
 def decision.step
   («from» : decision.State) («to» : decision.State) :
@@ -192,7 +192,7 @@ def decision.step
   | decision.State.Other => ok none
 
 /-- [writfold_core::decision::Given]
-    Source: 'crates/writfold-core/src/decision.rs', lines 222:0-228:1
+    Source: 'crates/writfold-core/src/decision.rs', lines 167:0-173:1
     Visibility: public -/
 structure decision.Given where
   actor : Bool
@@ -202,7 +202,7 @@ structure decision.Given where
   successor : Bool
 
 /-- [writfold_core::decision::given_flags]:
-    Source: 'crates/writfold-core/src/decision.rs', lines 231:0-245:1
+    Source: 'crates/writfold-core/src/decision.rs', lines 176:0-190:1
     Visibility: public -/
 def decision.given_flags
   (actor : Bool) (commit : Bool) (evidence : Bool) (run_or_repo : Bool)
@@ -212,7 +212,7 @@ def decision.given_flags
   ok { actor, commit, evidence, run_or_repo, successor }
 
 /-- [writfold_core::decision::flags]:
-    Source: 'crates/writfold-core/src/decision.rs', lines 269:0-292:1
+    Source: 'crates/writfold-core/src/decision.rs', lines 214:0-237:1
     Visibility: public -/
 def decision.flags
   (needs : decision.Needs) (got : decision.Given) :
@@ -982,7 +982,7 @@ def decision.flags
                       else ok none
 
 /-- [writfold_core::decision::Facts]
-    Source: 'crates/writfold-core/src/decision.rs', lines 297:0-302:1
+    Source: 'crates/writfold-core/src/decision.rs', lines 242:0-247:1
     Visibility: public -/
 structure decision.Facts where
   ready : Bool
@@ -991,7 +991,7 @@ structure decision.Facts where
   successor : Bool
 
 /-- [writfold_core::decision::facts]:
-    Source: 'crates/writfold-core/src/decision.rs', lines 305:0-312:1
+    Source: 'crates/writfold-core/src/decision.rs', lines 250:0-257:1
     Visibility: public -/
 def decision.facts
   (ready : Bool) (on_ref : Bool) (grounded : Bool) (successor : Bool) :
@@ -1000,7 +1000,7 @@ def decision.facts
   ok { ready, on_ref, grounded, successor }
 
 /-- [writfold_core::decision::writes]:
-    Source: 'crates/writfold-core/src/decision.rs', lines 315:0-320:1
+    Source: 'crates/writfold-core/src/decision.rs', lines 260:0-265:1
     Visibility: public -/
 def decision.writes
   (needs : decision.Needs) (facts : decision.Facts) : Result Bool := do

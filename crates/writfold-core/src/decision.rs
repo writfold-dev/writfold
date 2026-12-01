@@ -106,111 +106,56 @@ pub fn needs(ready: bool, actor: bool, commit: bool, evidence: bool, successor: 
 /// What going from `from` to `to` needs, or `None` when Writfold does not
 /// write that change. Matched on the target first, then on where it may
 /// come from (one flat match each, for the translation).
+#[rustfmt::skip]
 pub fn step(from: State, to: State) -> Option<Needs> {
     match to {
         State::Superseded => match from {
             State::Superseded => None,
-            State::Draft
-            | State::Proposed
-            | State::Accepted
-            | State::Deferred
-            | State::Rejected
-            | State::Landing
-            | State::Applied
-            | State::Verified
-            | State::Regressed
-            | State::Other => Some(needs(false, false, false, false, true)),
+            State::Draft | State::Proposed | State::Accepted | State::Deferred | State::Rejected
+                | State::Landing | State::Applied | State::Verified | State::Regressed
+                | State::Other => Some(needs(false, false, false, false, true)),
         },
         State::Proposed => match from {
             State::Draft => Some(needs(true, false, false, false, false)),
-            State::Proposed
-            | State::Accepted
-            | State::Deferred
-            | State::Rejected
-            | State::Landing
-            | State::Applied
-            | State::Verified
-            | State::Regressed
-            | State::Superseded
-            | State::Other => None,
+            State::Proposed | State::Accepted | State::Deferred | State::Rejected | State::Landing
+                | State::Applied | State::Verified | State::Regressed | State::Superseded
+                | State::Other => None,
         },
         State::Draft => match from {
             State::Proposed => Some(needs(false, false, false, false, false)),
-            State::Draft
-            | State::Accepted
-            | State::Deferred
-            | State::Rejected
-            | State::Landing
-            | State::Applied
-            | State::Verified
-            | State::Regressed
-            | State::Superseded
-            | State::Other => None,
+            State::Draft | State::Accepted | State::Deferred | State::Rejected | State::Landing
+                | State::Applied | State::Verified | State::Regressed | State::Superseded
+                | State::Other => None,
         },
         State::Accepted => match from {
             State::Proposed => Some(needs(true, true, false, false, false)),
-            State::Draft
-            | State::Accepted
-            | State::Deferred
-            | State::Rejected
-            | State::Landing
-            | State::Applied
-            | State::Verified
-            | State::Regressed
-            | State::Superseded
-            | State::Other => None,
+            State::Draft | State::Accepted | State::Deferred | State::Rejected | State::Landing
+                | State::Applied | State::Verified | State::Regressed | State::Superseded
+                | State::Other => None,
         },
         State::Rejected => match from {
             State::Proposed => Some(needs(false, true, false, false, false)),
-            State::Draft
-            | State::Accepted
-            | State::Deferred
-            | State::Rejected
-            | State::Landing
-            | State::Applied
-            | State::Verified
-            | State::Regressed
-            | State::Superseded
-            | State::Other => None,
+            State::Draft | State::Accepted | State::Deferred | State::Rejected | State::Landing
+                | State::Applied | State::Verified | State::Regressed | State::Superseded
+                | State::Other => None,
         },
         State::Deferred => match from {
             State::Accepted => Some(needs(false, false, false, false, false)),
-            State::Draft
-            | State::Proposed
-            | State::Deferred
-            | State::Rejected
-            | State::Landing
-            | State::Applied
-            | State::Verified
-            | State::Regressed
-            | State::Superseded
-            | State::Other => None,
+            State::Draft | State::Proposed | State::Deferred | State::Rejected | State::Landing
+                | State::Applied | State::Verified | State::Regressed | State::Superseded
+                | State::Other => None,
         },
         State::Applied => match from {
             State::Accepted => Some(needs(false, false, true, false, false)),
-            State::Draft
-            | State::Proposed
-            | State::Deferred
-            | State::Rejected
-            | State::Landing
-            | State::Applied
-            | State::Verified
-            | State::Regressed
-            | State::Superseded
-            | State::Other => None,
+            State::Draft | State::Proposed | State::Deferred | State::Rejected | State::Landing
+                | State::Applied | State::Verified | State::Regressed | State::Superseded
+                | State::Other => None,
         },
         State::Verified => match from {
             State::Applied => Some(needs(false, false, false, true, false)),
-            State::Draft
-            | State::Proposed
-            | State::Accepted
-            | State::Deferred
-            | State::Rejected
-            | State::Landing
-            | State::Verified
-            | State::Regressed
-            | State::Superseded
-            | State::Other => None,
+            State::Draft | State::Proposed | State::Accepted | State::Deferred | State::Rejected
+                | State::Landing | State::Verified | State::Regressed | State::Superseded
+                | State::Other => None,
         },
         State::Landing | State::Regressed | State::Other => None,
     }

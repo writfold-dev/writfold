@@ -59,4 +59,5 @@ PROV reading is a mapping only: no verb reads it.
 |---|---|
 | `writfold-check-receipt/2`, `writfold-gate/2`, `writfold-store/2` | test fixtures: versions a reader refuses |
 | `writfold-guard-expected/1`, `writfold-guard-suite/1`, `writfold-guard-world/1` | the guard conformance suite's own fixture formats, under tests/ |
+| `writfold-cursor/1` | the resume cursor's hash domain string: not a file, a cursor is opaque text and is never stored |
 | `writfold-checker/1` | the checker protocol's name, carried in a request and a receipt: not a file |
