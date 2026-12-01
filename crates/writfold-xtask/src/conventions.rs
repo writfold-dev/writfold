@@ -12,7 +12,7 @@ use syn::visit::{self, Visit};
 /// Where a convention literal is allowed: the module, its class and why.
 /// `docs/guide/assurance.md`'s register lists the same modules (a test
 /// checks that the two agree).
-pub const ALLOWED: [(&str, &str, &str); 11] = [
+pub const ALLOWED: [(&str, &str, &str); 12] = [
     (
         "crates/writfold-kb/src/guard/binding.rs",
         "resolver",
@@ -27,6 +27,11 @@ pub const ALLOWED: [(&str, &str, &str); 11] = [
         "crates/writfold-app/src/kb/writes.rs",
         "not a convention",
         "`origin` is a record field (how a record came to be)",
+    ),
+    (
+        "crates/writfold-app/src/kb/flags.rs",
+        "not a convention",
+        "`origin` is a flag naming a record field (how a record came to be)",
     ),
     (
         "crates/writfold-app/src/kb/kinds.rs",

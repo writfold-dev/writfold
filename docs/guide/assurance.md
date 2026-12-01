@@ -278,6 +278,7 @@ Built in v0.6.0-dev.31 ([#190](https://github.com/writfold-dev/writfold/issues/1
 | `crates/writfold-kb/src/guard/binding.rs` | resolver | Claude Code's built-in binding names its own tools |
 | `crates/writfold-kb/src/guard/event.rs` | resolver | a map with no kind is Claude Code's own event, whose shell is `Bash` |
 | `crates/writfold-app/src/kb/writes.rs` | not a convention | `origin` is a record field |
+| `crates/writfold-app/src/kb/flags.rs` | not a convention | `origin` is a flag naming a record field |
 | `crates/writfold-app/src/kb/kinds.rs` | not a convention | `origin` is a record field |
 | `crates/writfold-kb/src/write/record.rs` | not a convention | `origin` is a record field |
 | `crates/writfold-kb/src/proposal/codec.rs` | not a convention | `origin` is a proposal field |
