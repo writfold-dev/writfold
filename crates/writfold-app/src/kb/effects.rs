@@ -45,6 +45,8 @@ init | always | no | no | - a write by design: it makes a KB
 init --dry-run | never | no | no | init --dry-run
 policy | never | index | no | policy
 policy --paths | never | index | no | policy --paths unit
+vocab | never | index | no | vocab
+vocab check | never | index | no | vocab check
 lint | never | no | no | lint
 agent inspect | never | index | no | agent inspect reviewer
 agent prepare | always | index | no | - a write by design: an invocation record and the package

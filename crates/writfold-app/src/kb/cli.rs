@@ -25,6 +25,7 @@ pub const VERBS: &[&str] = &[
     "check",
     "init",
     "policy",
+    "vocab",
     "lint",
     "agent",
     "runs",

@@ -24,6 +24,9 @@ pub fn verb(
     if name == "catalog" {
         return catalog(positional);
     }
+    if name == "vocab" {
+        return vocab(positional);
+    }
     let one = |what: &str| -> Result<String, String> {
         match positional {
             [single] => Ok(single.clone()),
@@ -216,4 +219,13 @@ fn catalog(positional: &[String]) -> Result<Verb, String> {
         },
         _ => return Err("usage: catalog diff NAME | catalog check [NAME]".into()),
     }))
+}
+
+/// `vocab` and `vocab check` (#276).
+fn vocab(positional: &[String]) -> Result<Verb, String> {
+    match positional {
+        [] => Ok(Verb::Vocab { check: false }),
+        [c] if c == "check" => Ok(Verb::Vocab { check: true }),
+        _ => Err("usage: vocab | vocab check".into()),
+    }
 }

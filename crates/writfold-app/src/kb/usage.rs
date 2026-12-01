@@ -44,6 +44,10 @@ verbs:
                                    item choices, guard rules) and the current run's pin beside it;
                                    identity= is one digest two clones can compare (exit 2 if moved)
   policy --paths GATE              the paths GATE's scope covers now, one per row (the declared scope)
+  vocab                            the kinds, relations and lifecycles .writfold/vocabulary/ declares,
+                                   with instance counts and identity= (no vocabulary: unknown, exit 2)
+  vocab check                      every asset and relationship that does not fit, and
+                                   vocabulary=conforms|misfit|unknown (exit 0, 2; 3 if a file does not read)
   lint [PATH…] [--repo DIR] [--deny-warnings] [--records]
                                    every fault of the files you wrote (gates, guards, plans,
                                    delivery modes, kinds, queries.jsonl), each at its line and
