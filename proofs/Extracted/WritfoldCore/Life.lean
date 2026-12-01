@@ -40,4 +40,25 @@ def life.change
     | passage.Passage.Refused => ok passage.Passage.Refused
   | life.Way.Either => ok answer
 
+/-- [writfold_core::life::way_of]:
+    Source: 'crates/writfold-core/src/life.rs', lines 42:0-52:1
+    Visibility: public -/
+def life.way_of
+  (final_from : Bool) (same : Bool) (listed : Bool) (past : Bool) :
+  Result life.Way
+  := do
+  if final_from
+  then ok life.Way.None
+  else
+    if same
+    then ok life.Way.None
+    else
+      if listed
+      then if past
+           then ok life.Way.Either
+           else ok life.Way.Clean
+      else if past
+           then ok life.Way.Past
+           else ok life.Way.None
+
 end writfold_core

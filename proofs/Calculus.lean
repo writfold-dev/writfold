@@ -6,6 +6,7 @@ import Calculus.Referent
 import Calculus.Knowledge
 import Calculus.Entity
 import Calculus.Life
+import Calculus.Vocabulary
 
 /-!
 # The calculus (docs/rfcs/2026-11-27-calculus-in-lean.md)

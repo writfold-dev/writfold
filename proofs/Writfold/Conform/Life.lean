@@ -4,6 +4,8 @@ import Writfold.Policy
 import Writfold.Plan
 import Calculus.Life
 import Calculus.Referent
+import Calculus.Vocabulary
+import Writfold.Vocab
 import Writfold.Life
 import Writfold.Runs
 import Writfold.Conform.Links
@@ -282,5 +284,75 @@ theorem conclude_implements (c s : Bool) (hs : Slice investigation.Hypothesis) :
   simp only [concludeReqs, List.mem_cons, List.mem_map, forall_eq_or_imp]
   cases c <;> cases s <;> simp
 
+
+/-! ## #275: law V and a user's table -/
+
+def fitOf : vocab.Fit → Calculus.Fit
+  | .Free => .free
+  | .Fits => .fits
+  | .Misfit => .misfit
+  | .Untyped => .untyped
+
+theorem fitOf_onto (f : Calculus.Fit) : ∃ x, fitOf x = f := by
+  cases f
+  · exact ⟨.Free, rfl⟩
+  · exact ⟨.Fits, rfl⟩
+  · exact ⟨.Misfit, rfl⟩
+  · exact ⟨.Untyped, rfl⟩
+
+theorem fitOf_inj {a b : vocab.Fit} (h : fitOf a = fitOf b) : a = b := by
+  cases a <;> cases b <;> simp_all [fitOf]
+
+theorem mem_fitOf (ps : List vocab.Fit) (x : vocab.Fit) : fitOf x ∈ ps.map fitOf ↔ x ∈ ps := by
+  constructor
+  · intro h
+    obtain ⟨y, hy, he⟩ := List.mem_map.mp h
+    rw [← fitOf_inj he]; exact hy
+  · intro h; exact List.mem_map.mpr ⟨x, h, rfl⟩
+
+theorem placed_implements (d l : guard.Fact) :
+    vocab.placed d l ⦃ r => fitOf r = Calculus.placed (factTri d) (factTri l) ⦄ := by
+  apply WP.spec_mono (Core.Vocab.placed_spec d l)
+  intro r hr; subst hr
+  cases d <;> cases l <;> rfl
+
+theorem fit_all_implements (ps : Slice vocab.Fit) :
+    vocab.all ps ⦃ r => fitOf r = Calculus.Fit.all (ps.val.map fitOf) ⦄ := by
+  apply WP.spec_mono (Core.Vocab.all_spec ps)
+  intro r hr; subst hr
+  have hm := mem_fitOf ps.val .Misfit
+  have hu := mem_fitOf ps.val .Untyped
+  have hf := mem_fitOf ps.val .Fits
+  simp only [fitOf] at hm hu hf
+  unfold Core.Vocab.allOf Calculus.Fit.all
+  by_cases h1 : vocab.Fit.Misfit ∈ ps.val <;> by_cases h2 : vocab.Fit.Untyped ∈ ps.val <;>
+    by_cases h3 : vocab.Fit.Fits ∈ ps.val <;> simp [h1, h2, h3, hm, hu, hf, fitOf]
+
+theorem fit_admits_implements (f : vocab.Fit) :
+    vocab.admits f ⦃ b => b = Calculus.Fit.admits (fitOf f) ⦄ := by
+  apply WP.spec_mono (Core.Vocab.admits_spec f)
+  intro b hb; subst hb
+  cases f <;> rfl
+
+theorem conforms_implements (f m u : Usize) :
+    vocab.conforms f m u ⦃ r => ∀ rs : List Calculus.Fit, rs.count .fits = f.val →
+      rs.count .misfit = m.val → rs.count .untyped = u.val → factTri r = Calculus.conforms rs ⦄ := by
+  apply WP.spec_mono (Core.Vocab.conforms_spec f m u)
+  intro r hr rs hf hm hu; subst hr
+  have em : Calculus.Fit.misfit ∈ rs ↔ m.val > 0 := by rw [← hm, gt_iff_lt, List.count_pos_iff]
+  have eu : Calculus.Fit.untyped ∈ rs ↔ u.val > 0 := by rw [← hu, gt_iff_lt, List.count_pos_iff]
+  have ef : Calculus.Fit.fits ∈ rs ↔ f.val ≠ 0 := by
+    rw [← hf, ← Nat.pos_iff_ne_zero, List.count_pos_iff]
+  rw [Calculus.conforms_table]
+  unfold Core.Vocab.conformsOf
+  by_cases h1 : m.val > 0 <;> by_cases h2 : u.val > 0 <;> by_cases h3 : f.val = 0 <;>
+    simp [h1, h2, h3, em, eu, ef, factTri]
+
+theorem way_of_implements (a s l p : Bool) :
+    life.way_of a s l p ⦃ r => lifeWayOf r =
+      Calculus.Life.way (Calculus.Life.ofTable (fun _ _ => l) (fun _ _ => p) (fun _ => a)) false (!s) ⦄ := by
+  apply WP.spec_mono (Core.Life.way_of_spec a s l p)
+  intro r hr; subst hr
+  cases a <;> cases s <;> cases l <;> cases p <;> rfl
 
 end Writfold.Core.Conform

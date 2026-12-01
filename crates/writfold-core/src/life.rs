@@ -36,6 +36,21 @@ pub fn change(way: Way, answer: Passage) -> Passage {
     }
 }
 
+/// The way of one edge of a table that is data (law T, `Life.ofTable`,
+/// #275): nothing leaves a final state, no state has an edge to itself,
+/// and otherwise the edge is what the table lists.
+pub fn way_of(final_from: bool, same: bool, listed: bool, past: bool) -> Way {
+    if final_from || same {
+        Way::None
+    } else if listed {
+        if past { Way::Either } else { Way::Clean }
+    } else if past {
+        Way::Past
+    } else {
+        Way::None
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -51,5 +66,11 @@ mod tests {
         assert_eq!(change(Way::Clean, Passage::OnRecord), Passage::Refused);
         assert_eq!(change(Way::Past, Passage::Clean), Passage::Refused);
         assert_eq!(change(Way::Past, Passage::OnRecord), Passage::OnRecord);
+        assert_eq!(way_of(true, false, true, true), Way::None);
+        assert_eq!(way_of(false, true, true, false), Way::None);
+        assert_eq!(way_of(false, false, true, true), Way::Either);
+        assert_eq!(way_of(false, false, true, false), Way::Clean);
+        assert_eq!(way_of(false, false, false, true), Way::Past);
+        assert_eq!(way_of(false, false, false, false), Way::None);
     }
 }

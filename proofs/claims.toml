@@ -4595,3 +4595,93 @@ subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "unreadable-reads-open",
 ]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/vocab.rs"
+function = "placed"
+lean = "writfold_core.vocab.placed"
+theorems = [
+  "Writfold.Core.Conform.fitOf_onto",
+  "Writfold.Core.Conform.placed_implements",
+  "Writfold.Core.Vocab.free_only_when_undeclared",
+  "Writfold.Core.Vocab.placed_spec",
+]
+total = "Writfold.Core.Vocab.placed_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "silence-closes",
+  "unread-frees",
+  "untyped-is-misfit",
+  "untyped-fits",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/vocab.rs"
+function = "all"
+lean = "writfold_core.vocab.all"
+theorems = [
+  "Writfold.Core.Conform.fit_all_implements",
+  "Writfold.Core.Vocab.absent_loop_spec",
+  "Writfold.Core.Vocab.all_spec",
+]
+total = "Writfold.Core.Vocab.all_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "all-first-wins",
+  "all-untyped-beats-misfit",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/vocab.rs"
+function = "admits"
+lean = "writfold_core.vocab.admits"
+theorems = [
+  "Writfold.Core.Conform.fit_admits_implements",
+  "Writfold.Core.Vocab.admits_spec",
+  "Writfold.Core.Vocab.misfit_never_admitted",
+  "Writfold.Core.Vocab.untyped_never_admitted",
+]
+total = "Writfold.Core.Vocab.admits_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "untyped-admits",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/vocab.rs"
+function = "conforms"
+lean = "writfold_core.vocab.conforms"
+theorems = [
+  "Writfold.Core.Conform.conforms_implements",
+  "Writfold.Core.Vocab.conforms_spec",
+  "Writfold.Core.Vocab.empty_never_conforms",
+]
+total = "Writfold.Core.Vocab.conforms_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "empty-conforms",
+  "conforms-ignores-untyped",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/life.rs"
+function = "way_of"
+lean = "writfold_core.life.way_of"
+theorems = [
+  "Writfold.Core.Conform.way_of_implements",
+  "Writfold.Core.Life.final_never_leaves",
+  "Writfold.Core.Life.unlisted_unwritten",
+  "Writfold.Core.Life.way_of_spec",
+]
+total = "Writfold.Core.Life.way_of_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "final-leaves",
+  "unlisted-clean",
+  "same-written",
+]

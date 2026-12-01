@@ -1094,4 +1094,14 @@ inductive verdict.Handshake where
 | Kind : verdict.Handshake
 | Op : verdict.Handshake
 
+/-- [writfold_core::vocab::Fit]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 12:0-20:1
+    Visibility: public -/
+@[discriminant isize]
+inductive vocab.Fit where
+| Free : vocab.Fit
+| Fits : vocab.Fit
+| Misfit : vocab.Fit
+| Untyped : vocab.Fit
+
 end writfold_core

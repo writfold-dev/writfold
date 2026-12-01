@@ -27,4 +27,23 @@ theorem change_spec (w : life.Way) (a : passage.Passage) :
   unfold life.change
   cases w <;> cases a <;> simp [changeOf]
 
+
+/-- The table of `way_of` (law T over data, #275). -/
+def wayOfTable (finalFrom same listed past : Bool) : life.Way :=
+  if finalFrom || same then .None
+  else if listed then (if past then .Either else .Clean)
+  else if past then .Past else .None
+
+theorem way_of_spec (a s l p : Bool) : life.way_of a s l p ⦃ r => r = wayOfTable a s l p ⦄ := by
+  unfold life.way_of wayOfTable
+  cases a <;> cases s <;> cases l <;> cases p <;> simp
+
+/-- Nothing leaves a state a table calls final, whatever it lists. -/
+theorem final_never_leaves (s l p : Bool) : life.way_of true s l p ⦃ r => r = .None ⦄ := by
+  unfold life.way_of; simp
+
+/-- An edge a table does not list is never written. -/
+theorem unlisted_unwritten (f s : Bool) : life.way_of f s false false ⦃ r => r = .None ⦄ := by
+  unfold life.way_of; cases f <;> cases s <;> simp
+
 end Writfold.Core.Life

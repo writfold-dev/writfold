@@ -45,6 +45,7 @@ pub mod stale;
 pub mod store;
 pub mod time;
 pub mod verbs;
+pub mod vocab;
 pub mod watch;
 pub mod workspace;
 pub mod write;

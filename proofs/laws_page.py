@@ -39,6 +39,7 @@ SECTIONS = {
     "Knowledge.lean": "Knowledge: knowing more only refines",
     "Entity.lean": "The sorts: what Writfold's records are",
     "Life.lean": "Transitions (law T): lifecycles and manners",
+    "Vocabulary.lean": "Vocabulary (law V): what a team declares",
 }
 
 

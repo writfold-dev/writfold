@@ -1300,6 +1300,66 @@ MUTANTS = (
            "        State::Landing => Some(needs(false, false, false, false, false)),\n"
            "        State::Regressed | State::Other => None,",
            ("Writfold.Core.Decision.step_spec",)),
+    # law V (#275): where nothing is declared, a word is free
+    Mutant("silence-closes", "vocab.rs",
+           "        Fact::Unmet => Fit::Free,",
+           "        Fact::Unmet => Fit::Misfit,",
+           ("Writfold.Core.Vocab.placed_spec",)),
+    # law V: a place that could not be read is never free
+    Mutant("unread-frees", "vocab.rs",
+           "        Fact::Unmet => Fit::Free,\n        Fact::Unknown => Fit::Untyped,",
+           "        Fact::Unmet => Fit::Free,\n        Fact::Unknown => Fit::Free,",
+           ("Writfold.Core.Vocab.placed_spec", "Writfold.Core.Vocab.free_only_when_undeclared")),
+    # law V: a list that could not be read is never a misfit
+    Mutant("untyped-is-misfit", "vocab.rs",
+           "            Fact::Unknown => Fit::Untyped,",
+           "            Fact::Unknown => Fit::Misfit,",
+           ("Writfold.Core.Vocab.placed_spec",)),
+    # law V: nor a fit
+    Mutant("untyped-fits", "vocab.rs",
+           "            Fact::Unknown => Fit::Untyped,",
+           "            Fact::Unknown => Fit::Fits,",
+           ("Writfold.Core.Vocab.placed_spec",)),
+    # law V: a record's fit reads every place
+    Mutant("all-first-wins", "vocab.rs",
+           "pub fn all(places: &[Fit]) -> Fit {\n",
+           "pub fn all(places: &[Fit]) -> Fit {\n    if !places.is_empty() {\n        return places[0];\n    }\n",
+           ("Writfold.Core.Vocab.all_spec",)),
+    # law V: one misfit decides, whatever is untyped
+    Mutant("all-untyped-beats-misfit", "vocab.rs",
+           "    if !absent(places, &Fit::Misfit) {\n        Fit::Misfit\n    } else if !absent(places, &Fit::Untyped) {\n        Fit::Untyped\n",
+           "    if !absent(places, &Fit::Untyped) {\n        Fit::Untyped\n    } else if !absent(places, &Fit::Misfit) {\n        Fit::Misfit\n",
+           ("Writfold.Core.Vocab.all_spec",)),
+    # law V: an untyped record is never admitted
+    Mutant("untyped-admits", "vocab.rs",
+           "        Fit::Misfit | Fit::Untyped => false,",
+           "        Fit::Misfit => false,\n        Fit::Untyped => true,",
+           ("Writfold.Core.Vocab.admits_spec", "Writfold.Core.Vocab.untyped_never_admitted")),
+    # law V: nothing judged never conforms
+    Mutant("empty-conforms", "vocab.rs",
+           "    } else if fits == 0 {\n        Fact::Unknown",
+           "    } else if fits == 0 {\n        Fact::Met",
+           ("Writfold.Core.Vocab.conforms_spec", "Writfold.Core.Vocab.empty_never_conforms")),
+    # law V: an untyped record keeps the KB from conforming
+    Mutant("conforms-ignores-untyped", "vocab.rs",
+           "    } else if untyped > 0 {",
+           "    } else if untyped > untyped {",
+           ("Writfold.Core.Vocab.conforms_spec",)),
+    # law T over data: nothing leaves a final state
+    Mutant("final-leaves", "life.rs",
+           "    if final_from || same {",
+           "    if same {",
+           ("Writfold.Core.Life.way_of_spec", "Writfold.Core.Life.final_never_leaves")),
+    # law T over data: an unlisted edge is never written
+    Mutant("unlisted-clean", "life.rs",
+           "    } else if past {\n        Way::Past\n    } else {\n        Way::None",
+           "    } else if past {\n        Way::Past\n    } else {\n        Way::Clean",
+           ("Writfold.Core.Life.way_of_spec", "Writfold.Core.Life.unlisted_unwritten")),
+    # law T over data: a change to the same state is not a change
+    Mutant("same-written", "life.rs",
+           "    if final_from || same {",
+           "    if final_from {",
+           ("Writfold.Core.Life.way_of_spec",)),
     # law T (#270): off the table, nothing is written, not even on the record
     Mutant("change-past-off-table", "life.rs",
            "        Way::None => Passage::Refused,",
@@ -2260,6 +2320,56 @@ CORE_MUTANTS = (
                "  | planEvent | receipt | statement | row | observation => true",
                "  | planEvent | receipt | statement | row | observation | decision => true",
                ("Calculus.Thing.evidence_never_rewritten",)),
+    # law V (#275): silence is free
+    CoreMutant("silence-misfits", "Vocabulary.lean",
+               "  | .no, _ => .free",
+               "  | .no, _ => .misfit",
+               ("Calculus.silence_is_free",)),
+    # law V: an unread declaration is untyped, never free
+    CoreMutant("unread-declared-free", "Vocabulary.lean",
+               "  | .unknown, _ => .untyped",
+               "  | .unknown, _ => .free",
+               ("Calculus.free_needs_whole",)),
+    # law V: an unread list is untyped, never a misfit
+    CoreMutant("unread-list-misfit", "Vocabulary.lean",
+               "  | .yes, .unknown => .untyped",
+               "  | .yes, .unknown => .misfit",
+               ("Calculus.untyped_never_misfit", "Calculus.misfit_needs_declared")),
+    # law V: a misfit decides a record
+    CoreMutant("all-untyped-first", "Vocabulary.lean",
+               "  if .misfit ∈ ps then .misfit\n  else if .untyped ∈ ps then .untyped\n",
+               "  if .untyped ∈ ps then .untyped\n  else if .misfit ∈ ps then .misfit\n",
+               ("Calculus.Fit.all_is_universal", "Calculus.Fit.misfit_is_witness")),
+    # law V: a record of free places is free
+    CoreMutant("all-empty-fits", "Vocabulary.lean",
+               "  else if .fits ∈ ps then .fits\n  else .free",
+               "  else if .fits ∈ ps then .fits\n  else .fits",
+               ("Calculus.Fit.free_iff_silent", "Calculus.Fit.all_admits_iff")),
+    # law V: a record that fits is admitted
+    CoreMutant("fits-refused", "Vocabulary.lean",
+               "def admits : Fit → Bool\n  | .free => true\n  | .fits => true",
+               "def admits : Fit → Bool\n  | .free => true\n  | .fits => false",
+               ("Calculus.Fit.all_admits_iff",)),
+    # law V: conforms never holds of an empty universe
+    CoreMutant("conforms-empty-allowed", "Vocabulary.lean",
+               "def conforms (rs : List Fit) : Tri := universal false (rs.map Fit.account)",
+               "def conforms (rs : List Fit) : Tri := universal true (rs.map Fit.account)",
+               ("Calculus.silent_never_conforms", "Calculus.conforms_table")),
+    # law T over data: an unlisted edge is off the table
+    CoreMutant("table-unlisted-clean", "Life.lean",
+               "      | false, false => .none\n  final := final",
+               "      | false, false => .clean\n  final := final",
+               ("Calculus.Life.ofTable_unlisted",)),
+    # law T over data: a change to the same state is not a change
+    CoreMutant("table-same-edge", "Life.lean",
+               "    if final s || decide (s = t) then .none",
+               "    if final s then .none",
+               ("Calculus.Life.ofTable_same",)),
+    # law T over data: an edge listed only as past is never clean
+    CoreMutant("table-past-clean", "Life.lean",
+               "      | false, true => .past",
+               "      | false, true => .either",
+               ("Calculus.Life.ofTable_past",)),
     # law T (#269): off the table, refused
     CoreMutant("take-off-table", "Life.lean",
                "  | .none, _ => .refused\n",
@@ -2716,6 +2826,11 @@ DERIVED = {
     "Calculus.Life.final_stays": "off_table_refused at final_absorbs",
     "Calculus.Life.cursor_never_back": "firstOpen_some, firstOpen_none and firstOpen_le with final_along",
     "Calculus.Manner.never_promoted": "rank_joinAll, from rank_join",
+    "Calculus.declaring_only_withholds": "Fit.all_admits_iff at the free and declared readings of one place",
+    "Calculus.silent_admits_all": "Fit.free_iff_silent: a free record is admitted",
+    "Calculus.conforms_needs_whole": "remainder_never_whole at an untyped record",
+    "Calculus.misfit_never_conforms": "universal_no_of_witness at a misfit record",
+    "Calculus.Life.ofTable_final": "final_stays: Life.ofTable proves final_absorbs in its definition",
 }
 
 

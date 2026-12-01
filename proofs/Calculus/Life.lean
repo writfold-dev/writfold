@@ -413,4 +413,53 @@ theorem Life.reopen_never_clean (s : RunState) (a : Passage) :
   · exact Life.past_edge_never_clean _ rfl a
   · exact Life.past_edge_never_clean _ rfl a
 
+/-! ## A user's table (law T over data, #275) -/
+
+/-- A lifecycle from a table of data: the edges a file lists, those it
+lists as taken only on the record, and the states it calls final. A final
+state has no edge out and no state has an edge to itself, whatever the
+file lists. -/
+def Life.ofTable {S : Type} [DecidableEq S] (listed past : S → S → Bool) (final : S → Bool) :
+    Life S where
+  way s t :=
+    if final s || decide (s = t) then .none
+    else match listed s t, past s t with
+      | true, true => .either
+      | true, false => .clean
+      | false, true => .past
+      | false, false => .none
+  final := final
+  final_absorbs := by intro s t h; simp [h]
+
+/-- An edge a table does not list is never written. -/
+theorem Life.ofTable_unlisted {S : Type} [DecidableEq S] (listed past : S → S → Bool)
+    (final : S → Bool) {s t : S} (h : listed s t = false) (hp : past s t = false) (a : Passage) :
+    (Life.ofTable listed past final).change s t a = .refused := by
+  apply Life.off_table_refused
+  simp only [Life.ofTable, h, hp]
+  split <;> rfl
+
+/-- Whatever a table lists, nothing leaves a state it calls final. -/
+theorem Life.ofTable_final {S : Type} [DecidableEq S] (listed past : S → S → Bool)
+    (final : S → Bool) {s : S} (h : final s = true) (t : S) (a : Passage) :
+    (Life.ofTable listed past final).change s t a = .refused :=
+  Life.final_stays _ h t a
+
+/-- A change to the state a record has is not a change. -/
+theorem Life.ofTable_same {S : Type} [DecidableEq S] (listed past : S → S → Bool)
+    (final : S → Bool) (s : S) (a : Passage) :
+    (Life.ofTable listed past final).change s s a = .refused := by
+  apply Life.off_table_refused
+  simp [Life.ofTable]
+
+/-- An edge a table lists only as on the record is never clean. -/
+theorem Life.ofTable_past {S : Type} [DecidableEq S] (listed past : S → S → Bool)
+    (final : S → Bool) {s t : S} (h : listed s t = false) (a : Passage) :
+    (Life.ofTable listed past final).change s t a ≠ .clean := by
+  unfold Life.change
+  simp only [Life.ofTable, h]
+  split
+  · simp [Way.take]
+  · cases past s t <;> cases a <;> simp [Way.take]
+
 end Calculus

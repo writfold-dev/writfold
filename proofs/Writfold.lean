@@ -32,6 +32,7 @@ import Writfold.Show
 import Writfold.Inventory
 import Writfold.Runs
 import Writfold.Life
+import Writfold.Vocab
 import Writfold.Passage
 import Writfold.Account
 import Writfold.Packet

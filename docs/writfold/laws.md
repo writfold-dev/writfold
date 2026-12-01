@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=141 declared_out=154 remainder=0 of 295`
+`LAW_COVERAGE judged=146 declared_out=156 remainder=0 of 302`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1695,6 +1695,244 @@ Life.reopen_never_clean (s : RunState) (a : Passage) : Life.run.change s .open a
 
 - Caught by: `take-off-table`
 
+### `Calculus.Life.ofTable_unlisted`
+
+An edge a table does not list is never written.
+
+```lean
+Life.ofTable_unlisted {S : Type} [DecidableEq S] (listed past : S → S → Bool) (final : S → Bool) {s t : S} (h : listed s t = false) (hp : past s t = false) (a : Passage) : (Life.ofTable listed past final).change s t a = .refused
+```
+
+- Implemented by: `life.way_of`
+- Caught by: `table-unlisted-clean`
+
+### `Calculus.Life.ofTable_final`
+
+Whatever a table lists, nothing leaves a state it calls final.
+
+```lean
+Life.ofTable_final {S : Type} [DecidableEq S] (listed past : S → S → Bool) (final : S → Bool) {s : S} (h : final s = true) (t : S) (a : Passage) : (Life.ofTable listed past final).change s t a = .refused
+```
+
+- Implemented by: `life.way_of`
+- Derived: final_stays: Life.ofTable proves final_absorbs in its definition
+
+### `Calculus.Life.ofTable_same`
+
+A change to the state a record has is not a change.
+
+```lean
+Life.ofTable_same {S : Type} [DecidableEq S] (listed past : S → S → Bool) (final : S → Bool) (s : S) (a : Passage) : (Life.ofTable listed past final).change s s a = .refused
+```
+
+- Implemented by: `life.way_of`
+- Caught by: `table-same-edge`
+
+### `Calculus.Life.ofTable_past`
+
+An edge a table lists only as on the record is never clean.
+
+```lean
+Life.ofTable_past {S : Type} [DecidableEq S] (listed past : S → S → Bool) (final : S → Bool) {s t : S} (h : listed s t = false) (a : Passage) : (Life.ofTable listed past final).change s t a ≠ .clean
+```
+
+- Implemented by: `life.way_of`
+- Caught by: `table-past-clean`
+
+## Vocabulary (law V): what a team declares
+
+From `proofs/Calculus/Vocabulary.lean`.
+
+### `Calculus.silence_is_free`
+
+Where nothing is declared, a word is free whatever it is.
+
+```lean
+silence_is_free (l : Tri) : placed .no l = .free
+```
+
+- Implemented by: `vocab.placed`
+- Caught by: `silence-misfits`
+
+### `Calculus.free_needs_whole`
+
+A place reads free only when every declaration was read and none speaks of it.
+
+```lean
+free_needs_whole (w f : Bool) (l : Tri) (h : placed (search w f) l = .free) : w = true ∧ f = false
+```
+
+- Implemented by: `vocab.placed`
+- Caught by: `unread-declared-free`
+
+### `Calculus.untyped_never_misfit`
+
+A word that could not be read, or a list that could not be read whole, is never a misfit.
+
+```lean
+untyped_never_misfit (d l : Tri) (h : d = .unknown ∨ l = .unknown) : placed d l ≠ .misfit
+```
+
+- Implemented by: `vocab.placed`
+- Caught by: `unread-list-misfit`
+
+### `Calculus.misfit_needs_declared`
+
+A misfit names a declaration: its place is declared and its word was read and is not listed.
+
+```lean
+misfit_needs_declared (d l : Tri) (h : placed d l = .misfit) : d = .yes ∧ l = .no
+```
+
+- Implemented by: `vocab.placed`
+- Caught by: `unread-list-misfit`
+
+### `Calculus.mem_judgedOf`
+
+A judged member's answer is among the judged answers.
+
+```lean
+mem_judgedOf {ms : List (Member × Tri)} {t : Tri} (h : (Member.judged, t) ∈ ms) : t ∈ judgedOf ms
+```
+
+
+### `Calculus.judgedOf_fits`
+
+A judged answer of a record's places comes from a judged place.
+
+```lean
+judgedOf_fits {ps : List Fit} {t : Tri} (h : t ∈ judgedOf (ps.map Fit.account)) : ∃ p ∈ ps, p.account = (.judged, t)
+```
+
+
+### `Calculus.remainder_fits`
+
+A place left over is an untyped one.
+
+```lean
+remainder_fits {ps : List Fit} (h : Member.remainder ∈ (ps.map Fit.account).map (·.1)) : Fit.untyped ∈ ps
+```
+
+
+### `Calculus.untyped_remainder`
+
+An untyped place is left over.
+
+```lean
+untyped_remainder {ps : List Fit} (h : Fit.untyped ∈ ps) : Member.remainder ∈ (ps.map Fit.account).map (·.1)
+```
+
+
+### `Calculus.Fit.all_is_universal`
+
+A record's fit is law U said of its places.
+
+```lean
+Fit.all_is_universal (ps : List Fit) : (Fit.all ps).tri = universal true (ps.map Fit.account)
+```
+
+- Implemented by: `vocab.all`
+- Caught by: `all-untyped-first`
+
+### `Calculus.Fit.misfit_is_witness`
+
+One misfit place and the record does not fit, whatever else is free or unread.
+
+```lean
+Fit.misfit_is_witness (ps : List Fit) (h : Fit.misfit ∈ ps) : Fit.all ps = .misfit
+```
+
+- Implemented by: `vocab.all`
+- Caught by: `all-untyped-first`
+
+### `Calculus.Fit.free_iff_silent`
+
+A record is free exactly when every place of it is.
+
+```lean
+Fit.free_iff_silent (ps : List Fit) : Fit.all ps = .free ↔ ∀ p ∈ ps, p = .free
+```
+
+- Implemented by: `vocab.all`
+- Caught by: `all-empty-fits`
+
+### `Calculus.Fit.all_admits_iff`
+
+A record is admitted exactly when none of its places is a misfit or untyped.
+
+```lean
+Fit.all_admits_iff (ps : List Fit) : (Fit.all ps).admits = true ↔ Fit.misfit ∉ ps ∧ Fit.untyped ∉ ps
+```
+
+- Implemented by: `vocab.admits`
+- Caught by: `all-empty-fits`, `fits-refused`
+
+### `Calculus.declaring_only_withholds`
+
+A declaration takes admissions away; it never makes one.
+
+```lean
+declaring_only_withholds (l : Tri) (ps : List Fit) (h : (Fit.all (placed .yes l :: ps)).admits = true) : (Fit.all (placed .no l :: ps)).admits = true
+```
+
+- Implemented by: `vocab.admits`
+- Derived: Fit.all_admits_iff at the free and declared readings of one place
+
+### `Calculus.silent_admits_all`
+
+With nothing declared, every write is admitted.
+
+```lean
+silent_admits_all (ps : List Fit) (h : ∀ p ∈ ps, p = .free) : (Fit.all ps).admits = true
+```
+
+- Implemented by: `vocab.admits`
+- Derived: Fit.free_iff_silent: a free record is admitted
+
+### `Calculus.silent_never_conforms`
+
+With nothing declared, nothing is said to conform.
+
+```lean
+silent_never_conforms (rs : List Fit) (h : ∀ r ∈ rs, r = .free) : conforms rs ≠ .yes
+```
+
+- Implemented by: `vocab.conforms`
+- Caught by: `conforms-empty-allowed`
+
+### `Calculus.conforms_needs_whole`
+
+The KB conforms only when no record is untyped.
+
+```lean
+conforms_needs_whole (rs : List Fit) (h : Fit.untyped ∈ rs) : conforms rs ≠ .yes
+```
+
+- Implemented by: `vocab.conforms`
+- Derived: remainder_never_whole at an untyped record
+
+### `Calculus.misfit_never_conforms`
+
+One misfit record and the KB does not conform, whatever was left unread.
+
+```lean
+misfit_never_conforms (rs : List Fit) (h : Fit.misfit ∈ rs) : conforms rs = .no
+```
+
+- Implemented by: `vocab.conforms`
+- Derived: universal_no_of_witness at a misfit record
+
+### `Calculus.conforms_table`
+
+"Conforms" read as a table: a misfit record decides; else an untyped one; else it holds when some record fits, and is unknown when nothing was judged.
+
+```lean
+conforms_table (rs : List Fit) : conforms rs = if Fit.misfit ∈ rs then .no else if Fit.untyped ∈ rs then .unknown else if Fit.fits ∈ rs then .yes else .unknown
+```
+
+- Implemented by: `vocab.conforms`
+- Caught by: `conforms-empty-allowed`
+
 ## Links
 
 | Function | Implements | Theorem |
@@ -1781,6 +2019,7 @@ Life.reopen_never_clean (s : RunState) (a : Passage) : Life.run.change s .open a
 | `invoke.prepare` | `Calculus.admit` | `Writfold.Core.Conform.prepare_implements` |
 | `invoke.prepare_check` | `Calculus.admit` | `Writfold.Core.Conform.prepare_check_implements` |
 | `life.change` | `Calculus.Life.change` | `Writfold.Core.Conform.change_implements` |
+| `life.way_of` | `Calculus.Life.ofTable` | `Writfold.Core.Conform.way_of_implements` |
 | `packet.complete` | `Calculus.whole` | `Writfold.Core.Conform.packet_complete_implements` |
 | `packet.required_omitted` | `Calculus.remainder` | `Writfold.Core.Conform.required_omitted_implements` |
 | `passage.pass` | `Calculus.pass` | `Writfold.Core.Conform.pass_implements` |
@@ -1838,6 +2077,10 @@ Life.reopen_never_clean (s : RunState) (a : Passage) : Life.run.change s .open a
 | `verdict.recorded.recordable` | `Calculus.Words.told` | `Writfold.Core.Conform.recorded_recordable_implements` |
 | `verdict.recorded.usable` | `Calculus.Words.told` | `Writfold.Core.Conform.recorded_usable_implements` |
 | `verdict.with_mark` | `Calculus.Words.refines` | `Writfold.Core.Conform.verdict_with_mark_implements` |
+| `vocab.admits` | `Calculus.Fit.admits` | `Writfold.Core.Conform.fit_admits_implements` |
+| `vocab.all` | `Calculus.Fit.all` | `Writfold.Core.Conform.fit_all_implements` |
+| `vocab.conforms` | `Calculus.conforms` | `Writfold.Core.Conform.conforms_implements` |
+| `vocab.placed` | `Calculus.placed` | `Writfold.Core.Conform.placed_implements` |
 | `walk.complete` | `Calculus.whole` | `Writfold.Core.Conform.walk_complete_implements` |
 | `walk.complete_within` | `Calculus.whole` | `Writfold.Core.Conform.walk_complete_within_implements` |
 
@@ -1872,6 +2115,7 @@ Life.reopen_never_clean (s : RunState) (a : Passage) : Life.run.change s .open a
 | `site.Posture` | `Calculus.Posture` | `postureOf` (onto: `postureOf_onto`) |
 | `verdict.Said` | `Calculus.Tri` | `saidTri` (onto: `saidTri_onto`) |
 | `verdict.Verdict` | `Calculus.Tri` | `verdictTri` (onto: `verdictTri_onto`) |
+| `vocab.Fit` | `Calculus.Fit` | `fitOf` (onto: `fitOf_onto`) |
 
 ## Declared out
 
@@ -2031,3 +2275,5 @@ Life.reopen_never_clean (s : RunState) (a : Passage) : Life.run.change s .open a
 | `verdict.recorded.recorded_age` | a receipt's age, clamped, over the integers (recorded_age_spec): arithmetic |
 | `verdict.recorded.worst` | a said word's rank inside before (worst_spec) |
 | `verdict.reply` | reading one checker reply (reply_spec): protocol, not judgment |
+| `vocab.absent` | whether no place has a given fit; the membership all is built from (absent_spec, all_spec) |
+| `vocab.rank` | a fit's place in the order all reads them; a helper of all (rank_spec, all_spec) |

@@ -44,4 +44,5 @@ public import Extracted.WritfoldCore.Subject
 public import Extracted.WritfoldCore.Target
 public import Extracted.WritfoldCore.Units
 public import Extracted.WritfoldCore.Vale
+public import Extracted.WritfoldCore.Vocab
 public import Extracted.WritfoldCore.Walk

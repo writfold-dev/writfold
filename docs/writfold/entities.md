@@ -13,7 +13,7 @@ PROV reading is a mapping only: no verb reads it.
 
 | Sort | Role | Kept | May name | Schemas and kinds | PROV reading |
 |---|---|---|---|---|---|
-| `definition` | plan | authored | — | `writfold-gate/1`, `writfold-plan/1`, `writfold-plan-required/1`, `writfold-guard-rule/1`, `writfold-guard-site/1`, `writfold-harness/1`, `writfold-delivery-mode/1`, `writfold-deny/1`, `writfold-guard/1`, `writfold-prose-rules/1`, `writfold-vale-profile/1`, `writfold-tool/1`, `writfold-skill/1`, `writfold-agent-profile/1`, `writfold-source/1`, `writfold-repo/1`, `writfold-store/1`, `writfold-asset-catalog/1`, `writfold-handoff/1`, `writfold-run-policy/1` | prov:Plan |
+| `definition` | plan | authored | — | `writfold-gate/1`, `writfold-plan/1`, `writfold-plan-required/1`, `writfold-guard-rule/1`, `writfold-guard-site/1`, `writfold-harness/1`, `writfold-delivery-mode/1`, `writfold-deny/1`, `writfold-guard/1`, `writfold-prose-rules/1`, `writfold-vale-profile/1`, `writfold-tool/1`, `writfold-skill/1`, `writfold-agent-profile/1`, `writfold-source/1`, `writfold-repo/1`, `writfold-store/1`, `writfold-asset-catalog/1`, `writfold-handoff/1`, `writfold-run-policy/1`, `writfold-asset-kind/1`, `writfold-relation/1`, `writfold-lifecycle/1` | prov:Plan |
 | `subject` | entity | external | — | — | — |
 | `document` | entity | authored | subject | `asset`, `relationship`, `dossier`, `signature`, `runbook`, `correction`, `project`, `log`, `evidence`, `doc` | prov:Entity; an edit is wasRevisionOf; a cited revision is a specializationOf the file |
 | `decision` | entity | rewritten | document, subject | `decision` | prov:Entity; superseded_by is dcterms:isReplacedBy |
@@ -38,7 +38,7 @@ PROV reading is a mapping only: no verb reads it.
 
 - **`definition`**: A definition under `.writfold/`: a gate, a plan template, a mode, a rule, a tool, a skill, a profile, a store, a source kind. A changed definition is a moved pin (3.1), never a transition; a plan template is also snapshotted into its run.
 - **`subject`**: Bytes judged: a cited file at a revision, a repository, a payload.
-- **`document`**: A KB document: an asset, a relationship, a dossier, a runbook. Authored: an asset's lifecycle, a relationship's, signature's and project's words are written by hand and flagged when unknown.
+- **`document`**: A KB document: an asset, a relationship, a dossier, a runbook. Authored: an asset's lifecycle, a relationship's, signature's and project's words are written by hand and flagged when unknown; where an asset's kind names a declared lifecycle, its state word is rewritten along Life.ofTable (#278).
 - **`decision`**: Status rewritten in place by the proved decision table.
 - **`investigation`**: Status rewritten in place; concluded asks investigation::conclude.
 - **`ticket`**: Status rewritten in place, any of six words to any: a tracker's vocabulary.
