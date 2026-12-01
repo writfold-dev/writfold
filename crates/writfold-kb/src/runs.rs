@@ -7,6 +7,7 @@
 //! ([`crate::seat`]).
 pub mod key;
 pub mod policy;
+pub mod reopened;
 use crate::emit::{More, Row};
 use crate::error::Result;
 use crate::index::query::{self, Rec};
@@ -117,6 +118,7 @@ pub fn rows(session: &Session<'_>, rec: &Rec) -> Result<Vec<Row>> {
     if unreadable(session, rec) {
         row.flags.push("sidecar-unreadable".into());
     }
+    reopened::show(session, rec, &mut row);
     for key in ["project", "mode", "created"] {
         if let Some(value) = rec.field(key) {
             row.more.push(field(

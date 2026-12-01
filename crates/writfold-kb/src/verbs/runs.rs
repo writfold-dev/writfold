@@ -96,6 +96,7 @@ pub(crate) fn run_row(
     if runs::unreadable(session, rec) {
         row.flags.push("sidecar-unreadable".into());
     }
+    runs::reopened::show(session, rec, &mut row);
     row.status = Some(state);
     if current == Some(rec.id.as_str()) {
         row.flags.push("current".into());
