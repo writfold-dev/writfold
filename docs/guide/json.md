@@ -221,7 +221,8 @@ Every `writfold kb` verb, including the writes and the run verbs: `record`, `sta
 These outputs are not this envelope:
 
 - The hook commands (`writfold kb hook <event>`) print the JSON Claude Code expects.
-- `writfold kb guard check --json` prints one object with `"writfold_guard": 1` ([hooks](hooks.md#any-harness-guard-check)); its exit code is the decision.
+- `writfold kb guard check --json` prints one object with `"writfold_guard": 1` ([hooks](hooks.md#any-harness-guard-check)); its exit code is the decision. Each judged rule in its `rules` array has `way_past` (from v0.6.0-dev.41, [#249](https://github.com/writfold-dev/writfold/issues/249)): an array of `{"for", "actor", "kind", "command", "record"}` objects, the ways past the rule's requirements (empty when none is offered, as for `never`); an `actor` of `agent` with `kind` `meet` is the way to meet it. No other key moved.
+- `writfold kb guard status --ways --json` prints one object, `{"writfold_ways": 1, "ways": [...]}`, the whole table with the same five keys; it reads no record and exits 0.
 
 ## Loops in `plan status` (from v0.6.0-dev.15)
 

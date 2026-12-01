@@ -301,6 +301,8 @@ There is no rule-level waiver. A refusal does not name a waive command, and an a
 
 A permission rule, like a guard, reads what the harness shows it; it is not enforcement either.
 
+Both can be printed from the table, so the guard and the permission rule say the same thing: [`recipes/claude-permissions.sh`](recipes/claude-permissions.sh) prints the `permissions.ask` block for every way whose actor is `person`, and [`recipes/person-verbs.sh`](recipes/person-verbs.sh) `[ask|deny]` prints a rule file for each (`require = ["never"]`, so a matched call always takes the action; a rule on `writfold kb status` matches every `status` write, because a rule reads words, not flags). Both are run by `crates/writfold/tests/kb_person_verbs_recipe.rs`.
+
 A waiver is visible where a guard passes on it (built in v0.6.0-dev.1): `guard status` flags the rule `!waived` with a `waived:` line naming the gate, the reason, who and when, and the statement's file; the hook writes `writfold kb hook: guard rule <id> passed on a waiver: gate <gate>` to stderr and adds an entry to the [guard log](#the-guard-log).
 
 ### Trying a rule: audit mode

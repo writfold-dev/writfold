@@ -6,6 +6,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.41
+
+- **`way_past` in `guard check --json`** ([#249](https://github.com/writfold-dev/writfold/issues/249)): each entry of `rules` gains one key, an array of the ways past the rule's requirements (`for`, `actor`, `kind`, `command`, `record`). Nothing else in the JSON, and no text a refused agent reads, changed. `guard status --ways` is new.
+
 ## v0.6.0-dev.40
 
 - **Refusal messages keep the underlying error** ([#177](https://github.com/writfold-dev/writfold/issues/177)): a delta mark that cannot be read now says `no mark named NAME (ERROR): take one with delta --mark NAME`; a gate definition's `file` that cannot be resolved says `FILE is not a file beside the definition: ERROR`; a write plan's `replace` whose file cannot be read for a reason other than being missing says `PATH cannot be read: ERROR` instead of `PATH is gone` (a missing file still says `PATH is gone`). Exit codes are unchanged.
