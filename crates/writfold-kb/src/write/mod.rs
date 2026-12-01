@@ -17,6 +17,8 @@ pub mod conclude;
 pub mod decide;
 pub mod investigation;
 pub mod json;
+pub mod json_edit;
+pub mod lifecycle;
 pub mod link;
 pub mod observe;
 pub mod record;

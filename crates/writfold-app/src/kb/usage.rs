@@ -46,8 +46,9 @@ verbs:
   policy --paths GATE              the paths GATE's scope covers now, one per row (the declared scope)
   vocab                            the kinds, relations and lifecycles .writfold/vocabulary/ declares,
                                    with instance counts and identity= (no vocabulary: unknown, exit 2)
-  vocab check                      every asset and relationship that does not fit, and
-                                   vocabulary=conforms|misfit|unknown (exit 0, 2; 3 if a file does not read)
+  vocab check [--since REV]        every asset and relationship that does not fit, and
+                                   vocabulary=conforms|misfit|unknown (exit 0, 2; 3 if a file does not read);
+                                   --since: state words that left their lifecycle since REV (!vocab=off-table)
   lint [PATH…] [--repo DIR] [--deny-warnings] [--records]
                                    every fault of the files you wrote (gates, guards, plans,
                                    delivery modes, kinds, queries.jsonl), each at its line and

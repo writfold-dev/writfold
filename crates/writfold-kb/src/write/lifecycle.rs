@@ -1,0 +1,180 @@
+//! `status ID --set WORD` on an asset (`lifecycle`) or a relationship
+//! (`status`) whose kind or relation names a lifecycle (#278, law T said
+//! of a user's table). The answer is
+//! `life::change(life::way_of(final, same, listed, past), passage::pass(..))`:
+//! an edge in `edges` is clean, one in `past` needs `--note` and is a
+//! change on the record (`writfold_change` beside the word), nothing
+//! leaves a final state, and any other change is refused with the changes
+//! the table has from the present state. The file is edited in place
+//! ([`super::json_edit`]) against the digest of the bytes read. A record
+//! whose kind names no lifecycle is not written, as before; a record a
+//! catalog manages is refused (its input is its authority).
+use super::json_edit::{self, Change};
+use super::status::SetStatus;
+use super::{Op, Plan, atomic::digest, one_line};
+use crate::error::{KbError, Result};
+use crate::index::query::Rec;
+use crate::session::Session;
+use crate::time;
+use crate::vocab::admit::{admit_state, pending, shown};
+use crate::vocab::places::{Owner, owner};
+use crate::vocab::places_rel::Table;
+use crate::vocab::{Lifecycle, Vocabulary};
+use writfold_core::life::{Way, change, way_of};
+use writfold_core::passage::{Passage, pass};
+
+fn refused(text: String) -> KbError {
+    KbError::Refused(text)
+}
+
+/// The key that holds the record's state word and the lifecycle its kind
+/// or relation names, when it names one.
+fn named(v: &Vocabulary, rec: &Rec) -> Option<(&'static str, String)> {
+    match rec.kind.as_str() {
+        "asset" => match owner(&v.kinds, &rec.field("kind")?) {
+            Owner::Read(kind) => Some(("lifecycle", kind.lifecycle.clone()?)),
+            _ => None,
+        },
+        _ => match owner(&v.relations, &rec.field("type")?) {
+            Owner::Read(relation) => Some(("status", relation.lifecycle.clone()?)),
+            _ => None,
+        },
+    }
+}
+
+/// `deprecated, retired (on the record)`: the changes the table has from
+/// `from`.
+fn changes_from(l: &Lifecycle, from: &str) -> String {
+    let mut out: Vec<String> = Vec::new();
+    for (_, b) in l.edges.iter().filter(|(a, _)| a == from) {
+        out.push(b.clone());
+    }
+    for (a, b) in l.past.iter().filter(|(a, _)| a == from) {
+        if !l.edges.contains(&(a.clone(), b.clone())) {
+            out.push(format!("{b} (on the record)"));
+        }
+    }
+    if out.is_empty() {
+        format!("nothing leaves {from}")
+    } else {
+        format!("from {from}: {}", out.join(", "))
+    }
+}
+
+/// Why a change is refused, or the usage error a clean-only edge gives
+/// to `--note`.
+fn why_not(l: &Lifecycle, (from, to): (&str, &str), way: Way, noted: bool) -> KbError {
+    let at = shown(&l.at);
+    match way {
+        Way::Clean if noted => KbError::Usage(format!(
+            "--note and --by go with a change taken on the record; {from} -> {to} is a clean change in lifecycle {}",
+            l.name
+        )),
+        Way::Past => refused(format!(
+            "{from} -> {to} is taken only on the record: add --note TEXT [--by WHO] ({at})"
+        )),
+        _ if l.finals.iter().any(|f| f == from) => refused(format!(
+            "{from} -> {to} is not a change lifecycle {} lists; {from} is final, so nothing leaves it ({at})",
+            l.name
+        )),
+        _ => refused(format!(
+            "{from} -> {to} is not a change lifecycle {} lists; {} ({at})",
+            l.name,
+            changes_from(l, from)
+        )),
+    }
+}
+
+/// The plan of one state change, or `None` when the record's kind or
+/// relation names no lifecycle (the caller refuses as it always did).
+pub fn plan(session: &Session<'_>, rec: &Rec, s: &SetStatus, word: &str) -> Result<Option<Plan>> {
+    let Some(v) = session.vocabulary() else {
+        return Ok(None);
+    };
+    let Some((key, life)) = named(v, rec) else {
+        return Ok(None);
+    };
+    let Table::Declared(l) = Table::of(v, Some(&life)) else {
+        return Err(refused(format!(
+            "lifecycle {life} is not declared or did not read, so the state of {} cannot be told",
+            rec.id
+        )));
+    };
+    let text = session
+        .text(&rec.path)
+        .ok_or_else(|| refused(format!("{} cannot be read", rec.path)))?;
+    if !matches!(crate::catalog::slots::marker(&text), Ok(None)) {
+        return Err(refused(format!(
+            "{} is managed by a catalog: its input is its authority, so change the input and run catalog diff",
+            rec.path
+        )));
+    }
+    let from = json_edit::string_of(&text, key)
+        .ok_or_else(|| refused(format!("{} has no {key} to change ({})", rec.id, rec.path)))?;
+    if from == word {
+        return Ok(Some(Plan {
+            ops: Vec::new(),
+            show: Some(rec.id.clone()),
+            notes: vec![format!("already {word}")],
+            current: None,
+            verb: "status-set",
+            args: vec![rec.id.clone(), word.to_owned()],
+        }));
+    }
+    admit_state(
+        &pending(&rec.kind, &rec.id, Some(word), &rec.extra),
+        &Table::Declared(l),
+    )?;
+    let note = s
+        .note
+        .as_deref()
+        .map(|n| one_line("--note", n))
+        .transpose()?;
+    let by = s.by.as_deref().map(|b| one_line("--by", b)).transpose()?;
+    let pair = |list: &[(String, String)]| list.iter().any(|(a, b)| *a == from && b == word);
+    let way = way_of(
+        l.finals.contains(&from),
+        false,
+        pair(&l.edges),
+        pair(&l.past),
+    );
+    let answer = change(way, pass(false, &[], note.is_some(), note.is_some()));
+    let on_record = match answer {
+        Passage::Clean if by.is_some() => {
+            return Err(KbError::Usage("--by goes with --note".into()));
+        }
+        Passage::Clean => false,
+        Passage::OnRecord => true,
+        Passage::Refused => return Err(why_not(l, (&from, word), way, note.is_some())),
+    };
+    let fields = vec![
+        ("from", from.clone()),
+        ("to", word.to_owned()),
+        ("at", time::stamp(session.now)),
+        ("note", note.clone().unwrap_or_default()),
+        ("by", by.unwrap_or_default()),
+    ];
+    let beside = on_record.then_some(("writfold_change", fields.as_slice()));
+    let edited = json_edit::apply(&text, &Change { key, word, beside }).ok_or_else(|| {
+        refused(format!(
+            "{} cannot be edited in place: {key} must be one string, once, in a JSON object",
+            rec.path
+        ))
+    })?;
+    let notes = match (&note, on_record) {
+        (Some(n), true) => vec![format!("{key}: {from} -> {word} on the record: {n}")],
+        _ => Vec::new(),
+    };
+    Ok(Some(Plan {
+        ops: vec![Op::Replace {
+            path: rec.path.clone(),
+            expected: digest(text.as_bytes()),
+            bytes: edited.into_bytes(),
+        }],
+        show: Some(rec.id.clone()),
+        notes,
+        current: None,
+        verb: "status-set",
+        args: vec![rec.id.clone(), word.to_owned()],
+    }))
+}
