@@ -105,7 +105,7 @@ pub fn resolve(dir: &Path, relative: &str) -> Result<PathBuf, String> {
     }
     let base = std::fs::canonicalize(dir).map_err(|e| format!("{}: {e}", dir_name(dir)))?;
     let real = std::fs::canonicalize(dir.join(relative))
-        .map_err(|_| format!("{relative} is not a file beside the definition"))?;
+        .map_err(|e| format!("{relative} is not a file beside the definition: {e}"))?;
     if !real.starts_with(&base) {
         return Err(format!("{relative} escapes the definition's directory"));
     }

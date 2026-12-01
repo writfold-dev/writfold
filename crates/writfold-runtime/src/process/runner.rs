@@ -255,6 +255,10 @@ fn read_bounded<R: Read>(
     Ok(progressed)
 }
 
+#[expect(
+    clippy::map_err_ignore,
+    reason = "TryReserveError is reported as the allocation budget refusal, which names the limit"
+)]
 fn read_once<R: Read>(
     pipe: &mut Option<R>,
     bytes: &mut Vec<u8>,

@@ -1,3 +1,4 @@
+use crate::slice;
 use crate::unicode::{self, trim};
 use writfold_domain::text::whitespace;
 
@@ -20,13 +21,13 @@ fn marker(line: &str) -> Option<(char, usize, &str)> {
     if indent > 3 {
         return None;
     }
-    let rest = &line[indent..];
+    let rest = slice::from(line, indent);
     let kind = rest.chars().next()?;
     if kind != '`' && kind != '~' {
         return None;
     }
     let width = rest.chars().take_while(|&c| c == kind).count();
-    (width >= 3).then_some((kind, width, &rest[width..]))
+    (width >= 3).then_some((kind, width, slice::from(rest, width)))
 }
 
 impl<'a> Iterator for UnfencedLines<'a> {
@@ -60,7 +61,9 @@ impl<'a> Iterator for UnfencedLines<'a> {
 /// Equivalent to Python ^##\s+(.+?)\s*#*\s*$ over a split line.
 pub(crate) fn heading(line: &str) -> Option<&str> {
     let text = line.trim_end_matches(['\r', '\n']).strip_prefix("##")?;
-    let width = text.len() - text.trim_start_matches(whitespace).len();
+    let width = text
+        .len()
+        .saturating_sub(text.trim_start_matches(whitespace).len());
     if width == 0 {
         return None;
     }
@@ -71,11 +74,11 @@ pub(crate) fn heading(line: &str) -> Option<&str> {
             return None;
         }
     }
-    let rest = &text[start..];
+    let rest = slice::from(text, start);
     let suffix = rest
         .trim_end_matches(whitespace)
         .trim_end_matches('#')
         .trim_end_matches(whitespace);
     let first_end = rest.chars().next()?.len_utf8();
-    Some(trim(&rest[..suffix.len().max(first_end)]))
+    Some(trim(slice::to(rest, suffix.len().max(first_end))))
 }

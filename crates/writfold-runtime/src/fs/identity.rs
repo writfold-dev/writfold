@@ -39,6 +39,10 @@ pub(super) struct FileStamp {
 }
 
 impl FileStamp {
+    #[expect(
+        clippy::map_err_ignore,
+        reason = "TryFromIntError carries no data; the refusal names the quantity that was out of range"
+    )]
     pub fn regular(stat: &Stat) -> Result<Self, FsError> {
         match FileType::from_raw_mode(stat.st_mode) {
             FileType::RegularFile => {}

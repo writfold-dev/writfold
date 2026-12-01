@@ -10,6 +10,10 @@ use crate::layout::Kind;
 use crate::model::{Facts, Reference, Section};
 
 /// Facts for `path` (root-relative) of `kind`, or why it is unreadable.
+#[expect(
+    clippy::map_err_ignore,
+    reason = "Utf8Error only carries a byte offset; the refusal names the field that was not UTF-8"
+)]
 pub fn parse(path: &str, kind: Kind, bytes: &[u8]) -> Result<Facts, String> {
     let text = std::str::from_utf8(bytes).map_err(|_| "not UTF-8 text".to_owned())?;
     let mut facts = match kind {

@@ -100,6 +100,10 @@ impl OpenedFile<'_> {
 
     /// At most `limit` retained bytes plus a one-byte EOF probe are read. A
     /// truncated prefix is explicit, including the zero-budget/nonempty case.
+    #[expect(
+        clippy::map_err_ignore,
+        reason = "TryFromIntError carries no data; the refusal names the quantity that was out of range; TryReserveError is reported as the allocation budget refusal, which names the limit"
+    )]
     pub fn read(&self, limit: ByteCount) -> Result<ReadResult, FsError> {
         self.ensure_unchanged()?;
         let capacity =

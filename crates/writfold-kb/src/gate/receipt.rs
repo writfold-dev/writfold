@@ -238,6 +238,10 @@ fn strings(value: &Value, path: &[&str]) -> Result<Vec<String>, String> {
 }
 
 /// How the receipt says the command ended, if its fields agree.
+#[expect(
+    clippy::map_err_ignore,
+    reason = "TryFromIntError carries no data; the refusal names the quantity that was out of range"
+)]
 fn ending(value: &Value) -> Result<Ending, String> {
     let error = !matches!(at(value, &["result", "error"]), Some(Value::Null) | None);
     let timed_out = flag(value, &["result", "timed_out"])?;

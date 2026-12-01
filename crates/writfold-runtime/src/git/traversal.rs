@@ -4,6 +4,10 @@ use std::fmt::Write;
 use std::os::unix::ffi::OsStrExt;
 use writfold_domain::{GitObjectFormat, GitObjectId};
 
+#[expect(
+    clippy::map_err_ignore,
+    reason = "Utf8Error only carries a byte offset; the refusal names the field that was not UTF-8; the refusal names the malformed field; the validation error adds nothing an operator can act on"
+)]
 pub(super) fn lookup(
     session: &Session<'_, '_>,
     commit: &GitObjectId,
@@ -37,6 +41,10 @@ pub(super) fn lookup(
     Ok(object)
 }
 
+#[expect(
+    clippy::map_err_ignore,
+    reason = "fmt::Error from writing hex into a String carries no data; the refusal names the malformed field; the validation error adds nothing an operator can act on"
+)]
 fn tree_entry<'a>(
     bytes: &'a [u8],
     name: &[u8],

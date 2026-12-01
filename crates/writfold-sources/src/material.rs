@@ -2,6 +2,7 @@
 use crate::{
     CodecError,
     documents::{MarkdownDocument, unfenced_lines},
+    slice,
 };
 use serde::ser::{Serialize, SerializeMap, SerializeSeq, Serializer};
 use sha2::{Digest, Sha256};
@@ -55,7 +56,7 @@ pub fn material_revision(document: &MarkdownDocument) -> Result<MaterialIdentity
         .unwrap_or(body.len());
     let projection = Projection {
         fields: &fields,
-        preamble: &body[..end],
+        preamble: slice::to(body, end),
         document,
     };
     let mut hash = Sha256::new();
@@ -67,10 +68,10 @@ pub fn material_revision(document: &MarkdownDocument) -> Result<MaterialIdentity
     if design {
         identity.push_str("design-v3:");
     }
-    const HEX: &[u8; 16] = b"0123456789abcdef";
     for byte in hash.finalize() {
-        identity.push(char::from(HEX[usize::from(byte >> 4)]));
-        identity.push(char::from(HEX[usize::from(byte & 15)]));
+        for nibble in [byte >> 4, byte & 15] {
+            identity.push(char::from_digit(u32::from(nibble), 16).unwrap_or('0'));
+        }
     }
     if design {
         DesignRevision::try_from(identity).map(MaterialIdentity::Design)

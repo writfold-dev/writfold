@@ -121,8 +121,10 @@ fn race(w: &World, mine: &str, theirs: &[&str]) -> TestResult<String> {
         std::fs::remove_file(path)?;
     }
     assert_eq!(files(w)?, before, "B's files taken back out");
-    let serial = SERIAL.lock().map_err(|_| "a probed test panicked")?;
-    *INJECT.lock().map_err(|_| "poisoned")? = written.clone();
+    let serial = SERIAL
+        .lock()
+        .map_err(|e| format!("a probed test panicked: {e}"))?;
+    *INJECT.lock().map_err(|e| format!("poisoned: {e}"))? = written.clone();
     let mut request = w.request(Verb::Plan(verb(mine)));
     request.probe = inject;
     let result = writfold_kb::run(&request);
@@ -225,7 +227,9 @@ fn an_undisturbed_write_passes_the_recheck() -> TestResult {
     let w = planned()?;
     let mut request = w.request(Verb::Plan(verb("use side")));
     request.probe = inject;
-    let serial = SERIAL.lock().map_err(|_| "a probed test panicked")?;
+    let serial = SERIAL
+        .lock()
+        .map_err(|e| format!("a probed test panicked: {e}"))?;
     let exit = w.run(&request)?.1;
     drop(serial);
     assert_eq!(exit, 0);

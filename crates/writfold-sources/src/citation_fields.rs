@@ -1,4 +1,4 @@
-use crate::{CodecError, unicode};
+use crate::{CodecError, slice, unicode};
 use std::{collections::HashSet, ops::Range};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -47,28 +47,28 @@ pub fn parse_cite_body(body: &str) -> Result<CiteFields<'_>, CodecError> {
     let mut fields = Vec::new();
     let mut keys = HashSet::new();
     while offset < body.len() {
-        let Some((relative, _)) = body[offset..]
+        let Some((relative, _)) = slice::from(body, offset)
             .char_indices()
             .find(|&(_, c)| unicode::word(c))
         else {
             break;
         };
-        let start = offset + relative;
-        let key_len = body[start..]
+        let start = offset.saturating_add(relative);
+        let key_len = slice::from(body, start)
             .chars()
             .take_while(|&c| unicode::word(c))
             .map(char::len_utf8)
             .sum::<usize>();
-        let key_end = start + key_len;
+        let key_end = start.saturating_add(key_len);
         offset = key_end;
-        if !body[key_end..].starts_with('=') {
+        if !slice::from(body, key_end).starts_with('=') {
             continue;
         }
-        let value_start = key_end + 1;
+        let value_start = key_end.saturating_add(1);
         let Some((value, end)) = field_value(body, value_start) else {
             continue;
         };
-        let key = &body[start..key_end];
+        let key = slice::span(body, start, key_end);
         if !keys.insert(key) {
             return Err(CodecError::malformed(format!(
                 "duplicate citation field {key:?}"
@@ -85,18 +85,21 @@ pub fn parse_cite_body(body: &str) -> Result<CiteFields<'_>, CodecError> {
 }
 
 fn field_value(body: &str, start: usize) -> Option<(&str, usize)> {
-    let rest = &body[start..];
+    let rest = slice::from(body, start);
     if let Some(quoted) = rest.strip_prefix('"')
         && let Some(end) = quoted.find('"')
     {
-        return Some((&quoted[..end], start + 1 + end + 1));
+        return Some((
+            slice::to(quoted, end),
+            start.saturating_add(end).saturating_add(2),
+        ));
     }
     let length = rest
         .chars()
         .take_while(|&c| !writfold_domain::text::whitespace(c) && c != '⟧')
         .map(char::len_utf8)
         .sum::<usize>();
-    (length > 0).then_some((&rest[..length], start + length))
+    (length > 0).then_some((slice::to(rest, length), start.saturating_add(length)))
 }
 
 pub(crate) fn format_field(key: &str, value: &str) -> Result<String, CodecError> {

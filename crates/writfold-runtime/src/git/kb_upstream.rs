@@ -24,6 +24,10 @@ pub struct KbUpstream {
 
 /// The upstream of `branch` (a full ref name such as `refs/heads/main`),
 /// or `None` when the branch is absent or has no upstream configured.
+#[expect(
+    clippy::map_err_ignore,
+    reason = "Utf8Error only carries a byte offset; the refusal names the field that was not UTF-8"
+)]
 pub fn kb_upstream(
     executable: &GitExecutable<'_>,
     repository: KbRepository<'_>,

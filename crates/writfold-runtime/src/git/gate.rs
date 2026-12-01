@@ -19,6 +19,10 @@ pub struct GateEntry {
 
 /// Every entry of `commit`'s tree, recursively (`ls-tree -r -z`), as
 /// top-relative paths. Non-UTF-8 paths are refused.
+#[expect(
+    clippy::map_err_ignore,
+    reason = "Utf8Error only carries a byte offset; the refusal names the field that was not UTF-8"
+)]
 pub fn gate_ls_tree(
     executable: &GitExecutable<'_>,
     git_dir: &Path,
@@ -60,6 +64,10 @@ pub struct SizedEntry {
 /// Every blob of `commit`'s tree, recursively, with its size (`ls-tree -r
 /// -l -z`). Submodules and other non-blob entries are left out; non-UTF-8
 /// paths are refused.
+#[expect(
+    clippy::map_err_ignore,
+    reason = "Utf8Error only carries a byte offset; the refusal names the field that was not UTF-8"
+)]
 pub fn store_ls_tree(
     executable: &GitExecutable<'_>,
     git_dir: &Path,
@@ -100,6 +108,10 @@ pub fn store_ls_tree(
 /// The blob ID Git would store for each work-tree file (`hash-object
 /// --stdin-paths`, with the repository's filters, writing nothing). Paths
 /// are relative to the top of `work_tree`.
+#[expect(
+    clippy::map_err_ignore,
+    reason = "Utf8Error only carries a byte offset; the refusal names the field that was not UTF-8"
+)]
 pub fn gate_hash_paths(
     executable: &GitExecutable<'_>,
     git_dir: &Path,

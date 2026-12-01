@@ -123,8 +123,13 @@ fn check(root: &Path, op: &Op) -> Result<()> {
             }
         }
         Op::Replace { path, expected, .. } => {
-            let now =
-                std::fs::read(root.join(path)).map_err(|_| conflict(format!("{path} is gone")))?;
+            let now = std::fs::read(root.join(path)).map_err(|e| {
+                if e.kind() == std::io::ErrorKind::NotFound {
+                    conflict(format!("{path} is gone"))
+                } else {
+                    conflict(format!("{path} cannot be read: {e}"))
+                }
+            })?;
             if digest(&now) != *expected {
                 return Err(conflict(format!("{path} changed since it was read")));
             }

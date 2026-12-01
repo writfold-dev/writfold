@@ -1,7 +1,7 @@
 use crate::{
     CodecError,
     documents::{MarkdownDocument, parse_document},
-    unicode,
+    slice, unicode,
 };
 use std::collections::HashSet;
 use std::ops::Range;
@@ -13,16 +13,17 @@ struct Patch<'a> {
 
 fn apply(text: &str, patches: &[Patch<'_>]) -> String {
     let capacity = patches.iter().fold(text.len(), |size, patch| {
-        size - patch.range.len() + patch.value.len()
+        size.saturating_sub(patch.range.len())
+            .saturating_add(patch.value.len())
     });
     let mut output = String::with_capacity(capacity);
     let mut offset = 0;
     for patch in patches {
-        output.push_str(&text[offset..patch.range.start]);
+        output.push_str(slice::span(text, offset, patch.range.start));
         output.push_str(patch.value);
         offset = patch.range.end;
     }
-    output.push_str(&text[offset..]);
+    output.push_str(slice::from(text, offset));
     output
 }
 
@@ -111,11 +112,17 @@ impl MarkdownDocument {
         let content = normalize(content, self.newline());
         let content = unicode::trim(&content);
         if let Some(span) = self.sections.iter().find(|span| span.name == name) {
-            let raw = &self.text[span.range.clone()];
+            let raw = slice::span(self.text.as_str(), span.range.start, span.range.end);
             let (range, replacement);
             if !unicode::trim(raw).is_empty() {
-                let start = span.range.start + raw.len() - unicode::trim_start(raw).len();
-                let end = span.range.start + unicode::trim_end(raw).len();
+                let start = span
+                    .range
+                    .start
+                    .saturating_add(raw.len().saturating_sub(unicode::trim_start(raw).len()));
+                let end = span
+                    .range
+                    .start
+                    .saturating_add(unicode::trim_end(raw).len());
                 return parse_document(apply(
                     &self.text,
                     &[Patch {
@@ -170,19 +177,21 @@ impl MarkdownDocument {
             return self.update_section(name, content);
         };
         let content = normalize(content, self.newline());
-        let raw = &self.text[span.range.clone()];
+        let raw = slice::span(self.text.as_str(), span.range.start, span.range.end);
         let nonempty = !unicode::trim(raw).is_empty();
         let end = if nonempty {
-            span.range.start + raw.trim_end_matches(['\r', '\n']).len()
+            span.range
+                .start
+                .saturating_add(raw.trim_end_matches(['\r', '\n']).len())
         } else {
             span.range.end
         };
-        let prefix = if nonempty || !self.text[..end].ends_with(self.newline()) {
+        let prefix = if nonempty || !slice::to(&self.text, end).ends_with(self.newline()) {
             self.newline()
         } else {
             ""
         };
-        let suffix = if self.text[end..].starts_with(['\n', '\r']) {
+        let suffix = if slice::from(&self.text, end).starts_with(['\n', '\r']) {
             ""
         } else {
             self.newline()
