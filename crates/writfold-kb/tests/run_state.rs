@@ -60,6 +60,9 @@ fn the_sidecar_decides_over_the_manifest() -> TestResult {
     assert!(listed(&w)?.contains("closed"));
     sidecar(&w, "{\"state\": \"parked\"}")?;
     let row = listed(&w)?;
-    assert!(row.contains("parked") && row.contains("vocab=unknown"), "{row}");
+    assert!(
+        row.contains("parked") && row.contains("vocab=unknown"),
+        "{row}"
+    );
     Ok(())
 }
