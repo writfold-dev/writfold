@@ -19,6 +19,7 @@ fn prepare(w: &World, mode: &str, text: &str) -> TestResult<(String, u8)> {
     let from = w.base.join("message.txt");
     std::fs::write(&from, text)?;
     let verb = DeliverVerb::Prepare(Prepare {
+        parts: Vec::new(),
         mode: mode.into(),
         from,
         audience: Some("internal".into()),

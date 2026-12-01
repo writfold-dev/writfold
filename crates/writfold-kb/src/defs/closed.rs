@@ -8,6 +8,14 @@ use writfold_core::diag::suggest::{did_you_mean, listed};
 use writfold_core::diag::{Span, suggest};
 
 impl Check<'_> {
+    /// The keys of the file that start with `prefix`, in order.
+    pub fn keys_with(&self, prefix: &str) -> Vec<String> {
+        (self.doc.entries.iter())
+            .map(|e| e.key.value.clone())
+            .filter(|k| k.starts_with(prefix))
+            .collect()
+    }
+
     /// Report every key not in `allowed`; suggestions come from
     /// `candidates` minus the keys already in the file.
     pub fn unknown_keys(&mut self, allowed: &[&str], candidates: &[&str], label: &str) {

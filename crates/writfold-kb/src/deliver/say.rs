@@ -81,7 +81,7 @@ pub(super) fn say(
         run: rec.id.clone(),
         subject: c.id.clone(),
         commit: None,
-        content: c.digest(),
+        content: c.scope(ob.part.as_deref()),
         definition: ob.digest.clone(),
         text,
         by,

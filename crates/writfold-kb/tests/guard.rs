@@ -85,6 +85,7 @@ fn prepare(w: &World, from: &Path) -> TestResult<String> {
     deliver(
         w,
         DeliverVerb::Prepare(Prepare {
+            parts: Vec::new(),
             mode: "pr-comment".into(),
             from: from.to_path_buf(),
             audience: Some("internal".into()),

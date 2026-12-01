@@ -78,11 +78,13 @@ pub fn next(root: &Path, c: &Candidate, judged: &[Judged<'_>]) -> Option<String>
         return Some(format!("{fix}, then: {check}"));
     }
     match j.standing {
-        Standing::Checked(State::Failed) => Some(format!(
-            "edit {}{}, then: {check}",
-            c.payload_path(),
-            lines(j)
-        )),
+        Standing::Checked(State::Failed) => {
+            let file = match &j.obligation.part {
+                Some(name) => super::parts::path(&c.dir, name),
+                None => c.payload_path(),
+            };
+            Some(format!("edit {file}{}, then: {check}", lines(j)))
+        }
         _ => Some(check),
     }
 }

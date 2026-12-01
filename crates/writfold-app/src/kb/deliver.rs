@@ -8,19 +8,26 @@ use writfold_kb::deliver::DeliverVerb;
 use writfold_kb::deliver::candidate::Prepare;
 use writfold_kb::gate::statement::Kind;
 
-pub const USAGE: &str = "usage: deliver modes [MODE] | deliver prepare --mode MODE --from FILE|- [--audience internal|external] [--destination NAME] [--invocation ID] [--run ID] | deliver check [CANDIDATE] [--mode MODE] [--check NAME] [--run ID] | deliver attest [CANDIDATE] [--mode MODE] --check NAME --statement TEXT --by WHO [--run ID] | deliver waive [CANDIDATE] [--mode MODE] --check NAME --reason TEXT --by WHO [--run ID] | deliver withdraw [CANDIDATE] [--mode MODE] --reason TEXT --by WHO [--run ID] | deliver payload [CANDIDATE] [--mode MODE] [--to FILE] [--run ID] | deliver posted [CANDIDATE] [--mode MODE] --ref TEXT --by WHO [--run ID] | deliver match --from FILE|- [--mode MODE] [--run ID] | deliver status [CANDIDATE] [--all] [--run ID]";
+pub const USAGE: &str = "usage: deliver modes [MODE] | deliver prepare --mode MODE (--from FILE|- | --part NAME=FILE ...) [--audience internal|external] [--destination NAME] [--invocation ID] [--run ID] | deliver check [CANDIDATE] [--mode MODE] [--check NAME] [--run ID] | deliver attest [CANDIDATE] [--mode MODE] --check NAME --statement TEXT --by WHO [--run ID] | deliver waive [CANDIDATE] [--mode MODE] --check NAME --reason TEXT --by WHO [--run ID] | deliver withdraw [CANDIDATE] [--mode MODE] --reason TEXT --by WHO [--run ID] | deliver payload [CANDIDATE] [--mode MODE] [--part NAME] [--to FILE] [--run ID] | deliver posted [CANDIDATE] [--mode MODE] --ref TEXT --by WHO [--run ID] | deliver match (--from FILE|- | --part NAME=FILE ...) [--mode MODE] [--run ID] | deliver status [CANDIDATE] [--all] [--run ID]";
 
 /// The flags each deliver verb takes, beyond `--run`.
 fn flags(sub: &str) -> &'static [&'static str] {
     match sub {
-        "prepare" => &["mode", "from", "audience", "destination", "invocation"],
+        "prepare" => &[
+            "mode",
+            "from",
+            "audience",
+            "destination",
+            "invocation",
+            "part",
+        ],
         "check" => &["check", "mode"],
         "attest" => &["check", "statement", "by", "mode"],
         "waive" => &["check", "reason", "by", "mode"],
         "withdraw" => &["reason", "by", "mode"],
         "posted" => &["ref", "by", "mode"],
-        "payload" => &["to", "mode"],
-        "match" => &["from", "mode"],
+        "payload" => &["to", "mode", "part"],
+        "match" => &["from", "mode", "part"],
         _ => &[],
     }
 }
@@ -55,7 +62,8 @@ pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
     let verb = match sub.as_str() {
         "prepare" if candidate.is_none() => DeliverVerb::Prepare(Prepare {
             mode: need("mode")?,
-            from: PathBuf::from(need("from")?),
+            from: super::deliver_parts::from_or_parts(common, sub)?,
+            parts: super::deliver_parts::named_files(common)?,
             audience: get(common, "audience"),
             destination: get(common, "destination"),
             run,
@@ -130,11 +138,13 @@ fn records(
         "payload" => DeliverVerb::Payload {
             candidate,
             to: get(common, "to").map(PathBuf::from),
+            part: get(common, "part"),
             run,
             mode,
         },
         "match" if candidate.is_none() => DeliverVerb::Match {
-            from: PathBuf::from(need("from")?),
+            from: super::deliver_parts::from_or_parts(common, sub)?,
+            parts: super::deliver_parts::named_files(common)?,
             mode,
             run,
         },

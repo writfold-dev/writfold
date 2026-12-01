@@ -35,6 +35,7 @@ fn a_modes_audience_and_the_modes_list() -> TestResult {
     std::fs::write(&from, "Batch the ledger writes\n")?;
     let prep = |audience: Option<&str>| {
         DeliverVerb::Prepare(writfold_kb::deliver::candidate::Prepare {
+            parts: Vec::new(),
             mode: "commit-message".into(),
             from: from.clone(),
             audience: audience.map(str::to_owned),
@@ -94,6 +95,7 @@ fn the_example_commit_message_flow() -> TestResult {
         "Batch the ledger writes\n\nThe staging ledger keeps up.\n",
     )?;
     let prep = DeliverVerb::Prepare(writfold_kb::deliver::candidate::Prepare {
+        parts: Vec::new(),
         mode: "commit-message".into(),
         from,
         audience: None,
@@ -147,6 +149,7 @@ fn the_example_design_doc_flow() -> TestResult {
             format!("<!-- standin: {standin} -->\n# A design\n\nText.\n"),
         )?;
         let prep = DeliverVerb::Prepare(writfold_kb::deliver::candidate::Prepare {
+            parts: Vec::new(),
             mode: "design-doc".into(),
             from: from.clone(),
             audience: Some("internal".into()),

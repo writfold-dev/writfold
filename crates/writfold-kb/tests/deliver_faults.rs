@@ -36,6 +36,7 @@ fn request(kb: &Path, verb: DeliverVerb) -> Request {
 
 fn prepare(from: &Path) -> DeliverVerb {
     DeliverVerb::Prepare(Prepare {
+        parts: Vec::new(),
         mode: "pr-comment".into(),
         from: from.to_path_buf(),
         audience: Some("internal".into()),
@@ -159,6 +160,7 @@ fn a_script_gate_receipt_survives_every_fault_point() -> TestResult {
         let w = world(&["commit-message"])?;
         std::fs::write(w.kb.join("source.md"), BODY)?;
         let p = DeliverVerb::Prepare(Prepare {
+            parts: Vec::new(),
             mode: "commit-message".into(),
             from: w.kb.join("source.md"),
             audience: Some("external".into()),

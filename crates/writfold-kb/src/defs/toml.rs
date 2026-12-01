@@ -73,9 +73,7 @@ fn key_of(text: &str, start: usize) -> Option<Spanned<String>> {
         return None;
     }
     let rest = &text[start..];
-    let end = rest
-        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '-'))
-        .unwrap_or(rest.len());
+    let end = super::lex::key_len(rest);
     let span = Span::new(start, start + end);
     let value = rest[..end].to_owned();
     Some(Spanned { value, span })
@@ -136,9 +134,7 @@ fn key(cur: &mut Cursor<'_>) -> Read<Spanned<String>> {
         let fault = fault.help("remove this line: keys are written at the top level".into());
         return Err((fault, resume));
     }
-    while matches!(cur.peek(), Some(c) if c.is_ascii_alphanumeric() || c == '_' || c == '-') {
-        cur.bump();
-    }
+    cur.pos += super::lex::key_len(&cur.text[start..]);
     let value = cur.text[start..cur.pos].to_owned();
     let span = Span::new(start, cur.pos);
     if !value.is_empty() {

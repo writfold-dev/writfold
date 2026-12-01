@@ -112,6 +112,7 @@ fn a_candidate_gate_reads_a_listed_exit_as_unknown() -> TestResult {
     };
     deliver(
         DeliverVerb::Prepare(Prepare {
+            parts: Vec::new(),
             mode: "m".into(),
             from,
             audience: Some("external".into()),

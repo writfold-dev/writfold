@@ -61,6 +61,7 @@ fn report(w: &World, invocation: Option<&str>, text: &str, at: i64) -> TestResul
     std::fs::write(&from, text)?;
     let before = helpers::ids(w)?;
     let p = Prepare {
+        parts: Vec::new(),
         mode: "review".into(),
         from,
         audience: Some("internal".into()),
@@ -198,6 +199,7 @@ fn an_unreadable_record_is_unknown_and_a_missing_one_is_refused() -> TestResult 
     let got = outcome_of(&w, &c, NOW + 20)?;
     assert!(got.starts_with("(unknown)"), "{got}");
     let p = Prepare {
+        parts: Vec::new(),
         mode: "review".into(),
         from: w.base.join("report-1.md"),
         audience: None,

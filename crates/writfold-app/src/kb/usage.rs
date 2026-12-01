@@ -133,20 +133,22 @@ gates (checks with pinned receipts; definitions in .writfold/gates/<id>.toml):
 
 deliveries (offline candidates: the exact payload, checked mechanically; nothing is sent):
   deliver modes [MODE]             what each mode asks for: audience, checks, waivers, deny rules, routes
-  deliver prepare --mode MODE --from FILE|- [--audience internal|external]
+  deliver prepare --mode MODE --from FILE|- | --part NAME=FILE… [--audience internal|external]
                   [--destination NAME] [--invocation ID] [--run ID]
                                    MODE: pr-comment, slack-summary, or .writfold/deliveries/MODE.toml;
-                                   --invocation: the agent invocation this report answers
+                                   --invocation: the agent invocation this report answers;
+                                   --part: a bundle of named parts (a title and a body), each
+                                   checked and routed on its own
   deliver check [CANDIDATE] [--mode MODE] [--check NAME] [--run ID]
                                    run the mode's checks and script gates on the payload
   deliver attest|waive [CANDIDATE] [--mode MODE] --check NAME --statement TEXT|--reason TEXT --by WHO
   deliver withdraw [CANDIDATE] [--mode MODE] --reason TEXT --by WHO
                                    the candidate is not meant: it decides no step, the guard never passes it
-  deliver payload [CANDIDATE] [--mode MODE] [--to FILE]
+  deliver payload [CANDIDATE] [--mode MODE] [--part NAME] [--to FILE]
                                    the bytes to post (citation tokens stripped when the mode says so)
   deliver posted [CANDIDATE] [--mode MODE] --ref TEXT --by WHO
                                    record that the payload was posted (a statement; nothing is fetched)
-  deliver match --from FILE|- [--mode MODE] [--run ID]
+  deliver match --from FILE|- | --part NAME=FILE… [--mode MODE] [--run ID]
                                    are these bytes a ready candidate's payload? (exit 0 only if so)
   deliver status [CANDIDATE] [--all] [--run ID]
                                    each candidate's checks (exit 0 only if all are met)

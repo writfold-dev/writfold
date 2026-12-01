@@ -25,6 +25,25 @@ pub struct Found {
 }
 
 impl Found {
+    /// The present bytes of the part `name` a route can name (#188): a
+    /// bundle's part, or `body` of a candidate of one part (its payload).
+    pub fn part(&self, name: &str) -> Option<&[u8]> {
+        match self.c.is_bundle() {
+            true => self.c.part(name)?.bytes.as_deref(),
+            false => (name == super::parts::BODY)
+                .then_some(self.payload.as_deref())
+                .flatten(),
+        }
+    }
+
+    /// The names of the parts a route can name.
+    pub fn part_names(&self) -> Vec<&str> {
+        match self.c.is_bundle() {
+            true => self.c.parts.iter().map(|p| p.name.as_str()).collect(),
+            false => vec![super::parts::BODY],
+        }
+    }
+
     /// The KB path of the file to post ([`Found::path_of`]).
     pub fn post_path(&self, root: &std::path::Path) -> String {
         Self::path_of(root, &self.c)

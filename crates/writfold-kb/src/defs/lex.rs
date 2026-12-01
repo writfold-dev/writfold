@@ -95,10 +95,23 @@ impl Cursor<'_> {
     /// Whether the text from here looks like `bare_key =`.
     pub fn at_key_line(&self) -> bool {
         let rest = &self.text[self.pos..];
-        let key = rest
-            .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '-'))
-            .unwrap_or(rest.len());
+        let key = key_len(rest);
         key > 0 && rest[key..].trim_start_matches([' ', '\t']).starts_with('=')
+    }
+}
+
+/// The length of the bare key `text` starts with. One dotted form is read
+/// as a single key: `checks.<part>` in a delivery mode (a bundled
+/// candidate's per-part checks, #188); every other dotted key stays refused.
+pub fn key_len(text: &str) -> usize {
+    let bare = |s: &str| {
+        s.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '-'))
+            .unwrap_or(s.len())
+    };
+    let first = bare(text);
+    match (&text[..first], text[first..].strip_prefix('.')) {
+        ("checks", Some(rest)) if bare(rest) > 0 => first + 1 + bare(rest),
+        _ => first,
     }
 }
 

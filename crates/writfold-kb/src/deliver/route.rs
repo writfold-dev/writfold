@@ -7,6 +7,13 @@
 //! whose value is a path; `field` the key of a tool's input that holds the
 //! text, which makes the route a tool route. Under a route, a body the
 //! guard cannot read is denied.
+//!
+//! A route for a bundled candidate (#188) names each part it posts:
+//! `part.<name>=<flags>` for the flags whose value is that part's text and
+//! `part.<name>.file=<flags>` for those whose value is a path, as in
+//! `gh pr create: mode=pr part.title=--title,-t part.body=--body,-b
+//! part.body.file=--body-file,-F`. It takes no `body=`, `file=`, `field=`
+//! or `flags=`.
 use crate::defs::{Check, Spanned, Text};
 use std::path::Path;
 
@@ -22,6 +29,42 @@ pub struct Route {
     pub field: Option<String>,
     /// With a positional `file=@N`, the flags that take a value (#187).
     pub flags: Vec<String>,
+    /// The parts a route for a bundled candidate posts (#188).
+    pub parts: Vec<RoutePart>,
+}
+
+/// One part of a route: where its text is in the call.
+#[derive(Clone, Debug, Default)]
+pub struct RoutePart {
+    pub name: String,
+    pub body: Vec<String>,
+    pub file: Vec<String>,
+}
+
+/// The part `name` of `route`, added when new.
+fn part_of<'r>(route: &'r mut Route, name: &str) -> &'r mut RoutePart {
+    let at = match route.parts.iter().position(|p| p.name == name) {
+        Some(at) => at,
+        None => {
+            route.parts.push(RoutePart {
+                name: name.to_owned(),
+                ..RoutePart::default()
+            });
+            route.parts.len() - 1
+        }
+    };
+    &mut route.parts[at]
+}
+
+/// `part.<name>` or `part.<name>.file`: the part's name and whether the
+/// flags name files.
+fn part_key(key: &str) -> Option<(&str, bool)> {
+    let rest = key.strip_prefix("part.")?;
+    let (name, file) = match rest.strip_suffix(".file") {
+        Some(name) => (name, true),
+        None => (rest, false),
+    };
+    super::parts::is_name(name).then_some((name, file))
 }
 
 impl Route {
@@ -82,8 +125,17 @@ pub fn read(
             Some(("file", v)) => route.file = split(v),
             Some(("field", v)) if !v.is_empty() => route.field = Some(v.to_owned()),
             Some(("flags", v)) => route.flags = split(v),
+            Some((k, v)) if part_key(k).is_some() && !split(v).is_empty() => {
+                let (name, file) = part_key(k).unwrap_or_default();
+                let part = part_of(&mut route, name);
+                match file {
+                    true => part.file = split(v),
+                    false => part.body = split(v),
+                }
+            }
             _ => {
-                let why = format!("{pair:?} is not mode=, body=, file=, flags= or field=");
+                let why =
+                    format!("{pair:?} is not mode=, body=, file=, flags=, field= or part.NAME=");
                 c.error("value.form", Some(at), why)
                     .label("not a route key");
                 ok = false;
@@ -91,7 +143,15 @@ pub fn read(
         }
     }
     let conflict = |why: &str| (why.to_owned(), "conflicting");
-    let fault = match (&route.field, route.body.is_empty() && route.file.is_empty()) {
+    let bare = route.body.is_empty() && route.file.is_empty();
+    let fault = match (&route.field, bare && route.parts.is_empty()) {
+        _ if !route.parts.is_empty()
+            && !(bare && route.field.is_none() && route.flags.is_empty()) =>
+        {
+            Some(conflict(
+                "a route with part.NAME= takes no body=, file=, field= or flags=",
+            ))
+        }
         (Some(_), false) => Some(conflict("a tool route (field=) takes no body= or file=")),
         (None, true) => Some(conflict("a route needs body=, file= or field=")),
         _ if !positional_ok(&route) => Some(conflict(

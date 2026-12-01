@@ -20,36 +20,41 @@ use crate::stale::{self, Verdict};
 use writfold_core::delivery::rechecked;
 use writfold_core::gate::{State, standing};
 
-/// Re-check the citations behind a passed `claims.cited-fresh` receipt.
+/// Re-check the citations behind each passed `claims.cited-fresh` receipt
+/// (one per part of a bundled candidate, each over its own part).
 pub fn apply(session: &Session<'_>, c: &Candidate, judged: &mut [Judged<'_>]) {
-    let Some(j) = judged
-        .iter_mut()
-        .find(|j| j.obligation.name == CLAIMS && j.obligation.gate.is_none())
-        .filter(|j| j.checked == State::Satisfied)
-    else {
-        return;
-    };
-    let Some(bytes) = &c.bytes else {
-        return;
-    };
-    let cites = checks::cites(&String::from_utf8_lossy(bytes), &c.payload_path());
-    if cites.is_empty() {
-        return;
+    for j in judged.iter_mut().filter(|j| {
+        j.obligation.is(CLAIMS) && j.obligation.gate.is_none() && j.checked == State::Satisfied
+    }) {
+        let (bytes, path) = match &j.obligation.part {
+            Some(name) => (
+                c.part(name).and_then(|h| h.bytes.as_ref()),
+                super::parts::path(&c.dir, name),
+            ),
+            None => (c.bytes.as_ref(), c.payload_path()),
+        };
+        let Some(bytes) = bytes else {
+            continue;
+        };
+        let cites = checks::cites(&String::from_utf8_lossy(bytes), &path);
+        if cites.is_empty() {
+            continue;
+        }
+        // A re-check that cannot run cannot show the evidence still holds.
+        let moved = match stale::check(session, &cites, false) {
+            Ok(checked) => checked
+                .iter()
+                .filter(|c| c.verdict != Verdict::Fresh)
+                .count(),
+            Err(_) => cites.len(),
+        };
+        if moved == 0 {
+            continue;
+        }
+        j.checked = rechecked(j.checked, moved);
+        j.standing = standing(false, j.checked, j.statements.statements);
+        j.moved = Some((moved, cites.len()));
     }
-    // A re-check that cannot run cannot show the evidence still holds.
-    let moved = match stale::check(session, &cites, false) {
-        Ok(checked) => checked
-            .iter()
-            .filter(|c| c.verdict != Verdict::Fresh)
-            .count(),
-        Err(_) => cites.len(),
-    };
-    if moved == 0 {
-        return;
-    }
-    j.checked = rechecked(j.checked, moved);
-    j.standing = standing(false, j.checked, j.statements.statements);
-    j.moved = Some((moved, cites.len()));
 }
 
 /// Every obligation of `c`, judged, with the re-check.

@@ -71,6 +71,7 @@ pub fn prepare(w: &World, mode: &str, text: &str, at: i64) -> TestResult<String>
     let from = file(w, &format!("draft-{at}.md"), text)?;
     let before = ids(w);
     let verb = DeliverVerb::Prepare(Prepare {
+        parts: Vec::new(),
         mode: mode.into(),
         from,
         audience: None,

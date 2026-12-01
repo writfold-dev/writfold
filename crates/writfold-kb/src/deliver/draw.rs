@@ -23,6 +23,18 @@ struct Ctx<'a> {
     check: String,
 }
 
+impl<'a> Ctx<'a> {
+    fn clone_in(&self) -> Ctx<'a> {
+        Ctx {
+            root: self.root,
+            c: self.c,
+            payload: String::new(),
+            path: String::new(),
+            check: self.check.clone(),
+        }
+    }
+}
+
 fn caret(out: &mut String, n: u32, text: &str, col: usize, width: usize, label: &str) {
     let pad = n.to_string().len();
     let blank = " ".repeat(pad);
@@ -105,6 +117,12 @@ fn paragraphs(x: &Ctx<'_>, f: &Finding, name: &str) -> String {
     out
 }
 
+/// The check an obligation name runs (`paragraphs.bounded@title` runs
+/// `paragraphs.bounded` on the part `title`).
+fn base(name: &str) -> &str {
+    name.split('@').next().unwrap_or(name)
+}
+
 /// One finding of a failed check.
 fn finding(x: &Ctx<'_>, j: &Judged<'_>, f: &Finding) -> String {
     let name = &j.obligation.name;
@@ -113,7 +131,7 @@ fn finding(x: &Ctx<'_>, j: &Judged<'_>, f: &Finding) -> String {
         .lines()
         .nth(f.line.saturating_sub(1) as usize)
         .unwrap_or("");
-    match name.as_str() {
+    match base(name) {
         REFERENCES => references(x, f, name, line_text),
         PARAGRAPHS => paragraphs(x, f, name),
         CLAIMS => {
@@ -171,7 +189,7 @@ pub fn draw(root: &Path, c: &Candidate, judged: &[Judged<'_>]) -> String {
     let Some(payload) = super::render::payload(root, c) else {
         return String::new();
     };
-    let x = Ctx {
+    let whole = Ctx {
         root,
         c,
         payload: String::from_utf8_lossy(&payload).into_owned(),
@@ -184,10 +202,25 @@ pub fn draw(root: &Path, c: &Candidate, judged: &[Judged<'_>]) -> String {
         let Some((filed, r)) = j.receipt else {
             continue;
         };
+        // A part's finding is drawn against that part (#188).
+        let held = j.obligation.part.as_deref().and_then(|n| c.part(n));
+        let mine;
+        let x = match held {
+            Some(h) => {
+                mine = Ctx {
+                    payload: String::from_utf8_lossy(h.bytes.as_deref().unwrap_or_default())
+                        .into_owned(),
+                    path: super::parts::path(&c.dir, &h.name),
+                    ..whole.clone_in()
+                };
+                &mine
+            }
+            None => &whole,
+        };
         match j.standing {
             Standing::Checked(State::Failed) => {
                 let room = MAX.saturating_sub(parts.len());
-                parts.extend(r.findings.iter().take(room).map(|f| finding(&x, j, f)));
+                parts.extend(r.findings.iter().take(room).map(|f| finding(x, j, f)));
                 let total = usize::try_from(r.total).unwrap_or(r.findings.len());
                 let left = total.saturating_sub(room.min(r.findings.len()));
                 if left > 0 {
@@ -196,7 +229,7 @@ pub fn draw(root: &Path, c: &Candidate, judged: &[Judged<'_>]) -> String {
             }
             Standing::Checked(State::Unknown) if parts.len() < MAX => {
                 parts.push(unknown(
-                    &x,
+                    x,
                     j,
                     r.note.as_deref().unwrap_or("the check could not decide"),
                 ));
@@ -206,7 +239,7 @@ pub fn draw(root: &Path, c: &Candidate, judged: &[Judged<'_>]) -> String {
         // Advice about other bytes is not drawn (as for findings).
         if j.moved.is_none() {
             let room = MAX.saturating_sub(parts.len());
-            parts.extend(r.advice.iter().take(room).map(|f| advised(&x, j, f)));
+            parts.extend(r.advice.iter().take(room).map(|f| advised(x, j, f)));
         }
     }
     let mut out = parts.join("\n");
@@ -218,7 +251,7 @@ pub fn draw(root: &Path, c: &Candidate, judged: &[Judged<'_>]) -> String {
 
 fn unknown(x: &Ctx<'_>, j: &Judged<'_>, note: &str) -> String {
     let name = &j.obligation.name;
-    if name == REFERENCES && note.contains("no deny list") {
+    if base(name) == REFERENCES && note.contains("no deny list") {
         let audience =
             x.c.manifest
                 .as_ref()

@@ -57,6 +57,7 @@ pub fn prepare(
     at: i64,
 ) -> TestResult<(String, u8)> {
     let p = Prepare {
+        parts: Vec::new(),
         mode: mode.into(),
         from: from.to_path_buf(),
         audience: Some(audience.into()),
@@ -348,6 +349,7 @@ fn refusals() -> TestResult {
     std::fs::write(&from, "hello\n")?;
     let refused = |verb| writfold_kb::run(&w.request(Verb::Deliver(verb))).map(|o| o.exit);
     let p = |mode: &str, audience: &str| Prepare {
+        parts: Vec::new(),
         mode: mode.into(),
         from: from.clone(),
         audience: Some(audience.into()),

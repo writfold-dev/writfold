@@ -19,12 +19,14 @@ pub mod draw;
 mod evaluate;
 pub mod found;
 pub mod guarded;
+mod guarded_parts;
 pub mod markdown;
 pub mod mode;
 mod mode_check;
 mod mode_keys;
 pub mod modes;
 pub mod next;
+pub mod parts;
 mod pick;
 pub mod policy;
 pub mod post;
@@ -109,12 +111,16 @@ pub enum DeliverVerb {
     Payload {
         candidate: Option<String>,
         to: Option<std::path::PathBuf>,
+        /// `--part NAME`: one part of a candidate with parts (#188).
+        part: Option<String>,
         run: Option<String>,
         mode: Option<String>,
     },
     /// `deliver match`: whether these bytes are a ready candidate's payload.
     Match {
         from: std::path::PathBuf,
+        /// `--part NAME=FILE`, in order (#188); then `from` is empty.
+        parts: Vec<(String, std::path::PathBuf)>,
         mode: Option<String>,
         run: Option<String>,
     },

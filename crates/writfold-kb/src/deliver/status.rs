@@ -66,12 +66,14 @@ pub fn obligations(root: &Path, c: &Candidate) -> Result<Vec<Obligation>> {
         .map_err(|why| crate::error::KbError::Refused(format!("candidate {}: {why}", c.id)))?;
     let mode = config::mode(root, &m.mode)?;
     let deny = config::deny(root, &m.audience)?;
-    Ok(config::obligations(&mode, &deny))
+    Ok(match c.is_bundle() {
+        true => super::parts::obligations(&mode, &deny, c),
+        false => config::obligations(&mode, &deny),
+    })
 }
 
 /// Judge every obligation of `c` from its filings.
 pub fn judge<'a>(obligations: Vec<Obligation>, c: &Candidate, f: &'a Filings) -> Vec<Judged<'a>> {
-    let content = c.digest();
     let mut valid: Vec<(&receipt::Filed, &Receipt)> = f
         .receipts
         .iter()
@@ -81,6 +83,8 @@ pub fn judge<'a>(obligations: Vec<Obligation>, c: &Candidate, f: &'a Filings) ->
     obligations
         .into_iter()
         .map(|ob| {
+            // A part's check is about that part's bytes alone (#188).
+            let content = c.scope(ob.part.as_deref());
             let mine: Vec<(&receipt::Filed, &Receipt)> = valid
                 .iter()
                 .filter(|(_, r)| r.check == ob.name)
@@ -168,6 +172,13 @@ pub fn row(c: &Candidate, judged: &[Judged<'_>]) -> Row {
             if m.prepared != content {
                 row.flags.push("edited".into());
             }
+            let parts = (c.parts.iter())
+                .map(|p| serde_json::json!({"name": p.name, "digest": p.digest(), "bytes": p.bytes.as_ref().map(Vec::len)}))
+                .collect::<Vec<_>>();
+            if !parts.is_empty() {
+                let names: Vec<&str> = c.parts.iter().map(|p| p.name.as_str()).collect();
+                row.text.push_str(&format!(" parts={}", names.join(",")));
+            }
             row.extra = vec![
                 ("mode", serde_json::json!(m.mode)),
                 ("audience", serde_json::json!(m.audience)),
@@ -176,6 +187,9 @@ pub fn row(c: &Candidate, judged: &[Judged<'_>]) -> Row {
                 ("bytes", serde_json::json!(bytes)),
                 ("seq", serde_json::json!(m.seq)),
             ];
+            if !parts.is_empty() {
+                row.extra.push(("parts", serde_json::Value::Array(parts)));
+            }
         }
         Err(why) => {
             row.status = Some("invalid".into());

@@ -142,10 +142,20 @@ const KEYS: [&str; 19] = [
     "excuse",
 ];
 
+/// Refuse a key a mode file does not take; `checks.<part>` is one it does
+/// (#188).
+fn keys(c: &mut Check<'_>) {
+    let dotted = c.keys_with("checks.");
+    let allowed: Vec<&str> = (KEYS.iter().copied())
+        .chain(dotted.iter().map(String::as_str))
+        .collect();
+    c.unknown_keys(&allowed, &KEYS, "not a delivery mode key");
+}
+
 /// `<mode>.toml`, over the mode's defaults.
 pub fn mode(root: &Path, mut mode: Mode, path: &str, text: &str) -> Result<Mode, Report> {
     let mut c = Check::read(path, text, "a delivery mode");
-    c.unknown_keys(&KEYS, &KEYS, "not a delivery mode key");
+    keys(&mut c);
     schema(&mut c, "writfold-delivery-mode/1");
     let ok = named(
         &mut c,
@@ -173,11 +183,13 @@ pub fn mode(root: &Path, mut mode: Mode, path: &str, text: &str) -> Result<Mode,
     if let Some(Some(checks)) = &checks {
         mode.checks = checks.iter().map(|x| x.value.text.clone()).collect();
     }
-    let declared: Vec<String> = (mode.checks.iter())
+    let part_checks = super::mode_keys::part_checks(&mut c);
+    mode.part_checks = part_checks.clone().unwrap_or_default();
+    let declared: Vec<String> = (mode.every_check())
         .chain(attest.iter().flatten().map(|a| &a.value.text))
         .cloned()
         .collect();
-    let listed = |check: &str| mode.checks.iter().any(|x| x == check);
+    let listed = |check: &str| mode.every_check().any(|x| x == check);
     let prose = super::mode_keys::prose(&mut c, root, listed(super::config::PROSE));
     let vale = super::vale_profile::key(&mut c, root, listed(super::config::VALE));
     let agent = super::mode_keys::agent(&mut c, listed(super::config::BOUND));
@@ -187,7 +199,7 @@ pub fn mode(root: &Path, mut mode: Mode, path: &str, text: &str) -> Result<Mode,
         listed(super::config::ACCOUNTED),
     );
     let excuse = super::mode_keys::excuse(&mut c, listed(super::config::ACCOUNTED));
-    let measured = (mode.checks.iter()).any(|x| x == super::config::LENGTH);
+    let measured = (mode.every_check()).any(|x| x == super::config::LENGTH);
     let unbounded = matches!((&max_chars, &max_lines), (Some(None), Some(None)));
     if measured && unbounded {
         let why = "length.bounded needs max_chars or max_lines".to_owned();
@@ -216,7 +228,7 @@ pub fn mode(root: &Path, mut mode: Mode, path: &str, text: &str) -> Result<Mode,
         (mode.min_citations, mode.status_tags) = cites?;
         mode.excuse = excuse?;
         mode.source = path.to_owned();
-        (ok && unique && !(measured && unbounded)).then_some(mode)
+        (ok && unique && part_checks.is_some() && !(measured && unbounded)).then_some(mode)
     })();
     c.finish(built)
 }

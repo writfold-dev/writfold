@@ -21,6 +21,7 @@ pub(super) fn answer(
         DeliverVerb::Payload {
             candidate,
             to,
+            part,
             run,
             mode,
         } => {
@@ -33,16 +34,19 @@ pub(super) fn answer(
                 verb: None,
             };
             let c = pick::pick(session, &rec, &cands, &want)?;
-            let payload = render::payload(root, c).ok_or_else(|| {
-                KbError::Refused(format!("candidate {} has no readable payload", c.id))
-            })?;
+            let payload = wanted(root, c, part.as_deref())?;
             payload_out(session, request, (&rec, c), &payload, to.as_deref())
         }
-        DeliverVerb::Match { from, mode, run } => {
+        DeliverVerb::Match {
+            from,
+            parts,
+            mode,
+            run,
+        } => {
             let rec = open_run(session, run.as_deref(), false)?;
-            let bytes = read_from(&request.cwd, from)?;
+            let read = given(&request.cwd, from, parts)?;
             let found = found::all(session, &rec);
-            let answer = matched(session, &rec, &found, &bytes, mode.as_deref());
+            let answer = matched(session, &rec, &found, &read, mode.as_deref());
             let frame = crate::gate::frame(request, "deliver-match", vec![rec.id.clone()]);
             session.emit(&answer, &frame)
         }
@@ -52,6 +56,54 @@ pub(super) fn answer(
             session.emit(&answer, &frame)
         }
         _ => Err(KbError::Usage("not a read-only deliver verb".into())),
+    }
+}
+
+/// The bytes `--from FILE` or each `--part NAME=FILE` carries; a part file
+/// that cannot be read is an unread part, named in the denial.
+fn given(
+    cwd: &std::path::Path,
+    from: &std::path::Path,
+    parts: &[(String, std::path::PathBuf)],
+) -> Result<Read> {
+    if parts.is_empty() {
+        return Ok(Read::Bytes(read_from(cwd, from)?));
+    }
+    Ok(Read::Parts(
+        parts
+            .iter()
+            .map(|(name, file)| {
+                let read = match std::fs::read(cwd.join(file)) {
+                    Ok(bytes) => Read::Bytes(bytes),
+                    Err(e) => Read::Unread(format!("{}: {e}", file.display())),
+                };
+                (name.clone(), read)
+            })
+            .collect(),
+    ))
+}
+
+/// The bytes `deliver payload` shows: the candidate's payload, or the part
+/// asked for; a candidate with parts needs `--part`.
+fn wanted(root: &std::path::Path, c: &candidate::Candidate, part: Option<&str>) -> Result<Vec<u8>> {
+    let unreadable = || KbError::Refused(format!("candidate {} has no readable payload", c.id));
+    match (c.is_bundle(), part) {
+        (false, None | Some(super::parts::BODY)) => render::payload(root, c).ok_or_else(unreadable),
+        (false, Some(name)) => Err(KbError::Refused(format!(
+            "candidate {} has one part, body, not {name}",
+            c.id
+        ))),
+        (true, Some(name)) => (c.part(name)).and_then(|h| h.bytes.clone()).ok_or_else(|| {
+            KbError::Refused(format!("candidate {} has no readable part {name}", c.id))
+        }),
+        (true, None) => {
+            let names: Vec<&str> = c.parts.iter().map(|p| p.name.as_str()).collect();
+            Err(KbError::Usage(format!(
+                "candidate {} has parts {}: name one with --part",
+                c.id,
+                names.join(", ")
+            )))
+        }
     }
 }
 
@@ -113,7 +165,7 @@ fn matched(
     session: &Session<'_>,
     rec: &crate::index::query::Rec,
     found: &[found::Found],
-    bytes: &[u8],
+    read: &Read,
     mode: Option<&str>,
 ) -> Answer {
     let root = &session.ws.root;
@@ -124,14 +176,14 @@ fn matched(
         unread: Unread::Deny,
         spent_matches: true,
     };
-    let seen = guarded::seen(found, &call, Some(bytes));
+    let seen = guarded::seen(found, &call, read);
     let matched = seen.iter().filter(|s| s.same).count();
     let postable = seen
         .iter()
         .filter(|s| writfold_core::delivery::postable(s))
         .count();
     let mut answer = Answer::default();
-    let reason = guarded::decide(root, &rec.id, found, &call, &Read::Bytes(bytes.to_vec()));
+    let reason = guarded::decide(root, &rec.id, found, &call, read);
     // The row shown: a matching candidate with a post record about its
     // present bytes (what is being confirmed), else the newest postable
     // one, else the newest holding the bytes; never the IDs' chance order.
@@ -147,12 +199,16 @@ fn matched(
         let mut row = super::status::row(&f.c, &judged);
         row.more
             .retain(|m| m.label != "check" && m.label != "read" && m.label != "why");
-        row.more.push(More {
-            label: "match",
-            text: format!(
+        let said = match read {
+            Read::Bytes(bytes) => format!(
                 "these bytes are this candidate's payload ({})",
                 candidate::sha(bytes)
             ),
+            _ => format!("these parts hold this candidate's bytes ({})", f.c.digest()),
+        };
+        row.more.push(More {
+            label: "match",
+            text: said,
             ..More::default()
         });
         let posts = super::post::all(root, &f.c, &rec.id);

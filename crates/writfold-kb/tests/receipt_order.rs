@@ -43,6 +43,7 @@ fn a_delivery_receipt_written_after_a_clock_ran_back_still_decides() -> TestResu
     let from = w.base.join("update.md");
     std::fs::write(&from, "One short paragraph.\n")?;
     let p = Prepare {
+        parts: Vec::new(),
         mode: "slack-summary".into(),
         from: from.clone(),
         audience: Some("internal".into()),
@@ -95,6 +96,7 @@ fn a_receipt_without_seq_is_read_and_comes_first() -> TestResult {
     let from = w.base.join("update.md");
     std::fs::write(&from, "One short paragraph.\n")?;
     let p = Prepare {
+        parts: Vec::new(),
         mode: "slack-summary".into(),
         from,
         audience: Some("internal".into()),

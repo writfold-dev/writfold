@@ -188,6 +188,7 @@ fn delivery_labels_are_documented() -> TestResult {
     let from = w.base.join("comment.md");
     std::fs::write(&from, "Batching is live in staging.\n")?;
     let prepare = DeliverVerb::Prepare(Prepare {
+        parts: Vec::new(),
         mode: "pr-comment".into(),
         from,
         audience: Some("external".into()),

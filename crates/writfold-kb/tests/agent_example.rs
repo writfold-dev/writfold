@@ -72,6 +72,7 @@ fn work(w: &World, pkg: &str, report: &str) -> TestResult {
 fn deliver(w: &World, report: &str, id: &str, at: i64) -> TestResult<String> {
     let before = helpers::ids(w)?;
     let p = writfold_kb::deliver::candidate::Prepare {
+        parts: Vec::new(),
         mode: "claims-report".into(),
         from: w.base.join(report),
         audience: None,

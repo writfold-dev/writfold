@@ -66,9 +66,25 @@ pub struct Mode {
     /// `excuse`: the checklist gate whose rows may excuse a bare block
     /// (#221, [`crate::gate::checklist::blocks`]).
     pub excuse: Option<String>,
+    /// `checks.<part>` (#188): the checks a named part of a bundled
+    /// candidate takes in place of `checks`; a part not named here takes
+    /// `checks`. Unused by a single-part candidate.
+    pub part_checks: Vec<(String, Vec<String>)>,
 }
 
 impl Mode {
+    /// The checks part `name` of a bundled candidate takes.
+    pub fn checks_of(&self, name: &str) -> &[String] {
+        (self.part_checks.iter())
+            .find(|(part, _)| part == name)
+            .map_or(self.checks.as_slice(), |(_, checks)| checks.as_slice())
+    }
+
+    /// The mode's own checks, then every part's.
+    pub fn every_check(&self) -> impl Iterator<Item = &String> {
+        (self.checks.iter()).chain(self.part_checks.iter().flat_map(|(_, c)| c))
+    }
+
     /// Whether the mode takes a waiver of obligation `name` (a mode gate's
     /// own `accept` decides for it instead).
     pub fn waivable(&self, name: &str) -> bool {
@@ -135,6 +151,7 @@ pub(super) fn default(name: &str) -> Mode {
         min_citations: 0,
         status_tags: Vec::new(),
         excuse: None,
+        part_checks: Vec::new(),
     }
 }
 

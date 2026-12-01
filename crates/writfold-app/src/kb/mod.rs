@@ -6,6 +6,7 @@ mod checkpoint;
 mod cite;
 pub mod cli;
 mod deliver;
+mod deliver_parts;
 pub mod effects;
 mod flags;
 mod gate;

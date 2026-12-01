@@ -96,7 +96,7 @@ fn posted(
         post::PREFIX,
         unique(session.now, &c.id)
     );
-    let bytes = super::record::seal(json!({
+    let mut record = json!({
         "schema": post::SCHEMA,
         "run": run,
         "candidate": c.id,
@@ -107,7 +107,15 @@ fn posted(
         "ready": ready,
         "seq": seq,
         "recorded": crate::time::stamp(session.now),
-    }));
+    });
+    // A bundle's record says which part bytes were posted (#188).
+    if let (false, Some(map)) = (c.parts.is_empty(), record.as_object_mut()) {
+        let each = (c.parts.iter())
+            .map(|p| json!({"name": p.name, "digest": p.digest()}))
+            .collect::<Vec<_>>();
+        map.insert("parts".into(), json!(each));
+    }
+    let bytes = super::record::seal(record);
     let mut notes = vec![format!(
         "recorded {path} (a statement; Writfold sent nothing and saw no post)"
     )];

@@ -130,6 +130,7 @@ fn a_posted_candidate_is_spent_and_a_withdrawn_one_never_passes() -> TestResult 
     assert_eq!(guard(&w, &pr)?, None);
     // deliver match: the same bytes are this candidate's payload.
     let verb = |from: &std::path::Path| DeliverVerb::Match {
+        parts: Vec::new(),
         from: from.to_path_buf(),
         mode: Some("pr-comment".into()),
         run: Some(RUN.into()),
@@ -193,6 +194,7 @@ fn citation_tokens_are_stripped_from_the_payload() -> TestResult {
     assert_eq!(payload, "The entry point prints one line.\n");
     assert!(out.contains("payload="), "{out}");
     let verb = DeliverVerb::Payload {
+        part: None,
         candidate: Some(id.clone()),
         to: None,
         run: Some(RUN.into()),
@@ -277,6 +279,7 @@ fn match_shows_the_posted_candidate_among_equal_bytes() -> TestResult {
     posted(&w, &newer, NOW + 140)?;
     let body = file(&w, "comment.md", CLEAN)?;
     let verb = DeliverVerb::Match {
+        parts: Vec::new(),
         from: body,
         mode: Some("pr-comment".into()),
         run: Some(RUN.into()),

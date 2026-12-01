@@ -8,7 +8,7 @@ use writfold_kb::write::run::{Checkpoint, FromDraft, NewRun};
 
 /// Value flags that may be given more than once; their values are kept in
 /// order, separated by a line break.
-pub const REPEATS: [&str; 1] = ["artifact"];
+pub const REPEATS: [&str; 2] = ["artifact", "part"];
 
 /// Record `value` for `flag`: once, or appended for a repeatable flag.
 pub fn put(values: &mut std::collections::BTreeMap<String, String>, flag: &str, value: String) {

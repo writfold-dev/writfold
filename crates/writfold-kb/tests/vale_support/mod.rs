@@ -27,6 +27,7 @@ pub fn prepare(w: &World, text: &str) -> TestResult<(String, u8)> {
     let from = w.base.join("message.md");
     std::fs::write(&from, text)?;
     let verb = DeliverVerb::Prepare(Prepare {
+        parts: Vec::new(),
         mode: "note".into(),
         from,
         audience: Some("internal".into()),

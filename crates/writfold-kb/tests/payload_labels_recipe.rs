@@ -47,6 +47,7 @@ fn check(payload: &str, name: &str, at: i64) -> TestResult<String> {
         w.run(&request)
     };
     deliver(DeliverVerb::Prepare(Prepare {
+        parts: Vec::new(),
         mode: "diagram".into(),
         from,
         audience: Some("external".into()),

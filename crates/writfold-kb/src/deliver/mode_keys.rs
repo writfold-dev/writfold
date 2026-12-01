@@ -250,3 +250,51 @@ pub(super) fn citations(
     };
     Some((min?, tags?))
 }
+
+/// `checks.<part>` keys (#188): the built-in checks one part of a bundled
+/// candidate takes in place of `checks`. Each name is a part name and each
+/// check a built-in one; `None` on a fault.
+pub(super) fn part_checks(c: &mut Check<'_>) -> Option<Vec<(String, Vec<String>)>> {
+    let mut out = Some(Vec::new());
+    for key in c.keys_with("checks.") {
+        let part = key.trim_start_matches("checks.").to_owned();
+        let Field::Got(list) = c.list(&key) else {
+            out = None;
+            continue;
+        };
+        if !super::parts::is_name(&part) {
+            let why = format!("{part:?} is not a part name ([a-z0-9-])");
+            let at = c.key_span(&key);
+            c.error("value.form", at, why).label("not a part name");
+            out = None;
+        }
+        for check in list
+            .value
+            .iter()
+            .filter(|x| x.str() == super::config::BOUND)
+        {
+            let why =
+                "invocation.bound judges the whole candidate: list it under checks".to_owned();
+            c.error("value.conflict", Some(check.span), why)
+                .label("not a per-part check");
+            out = None;
+        }
+        for check in list.value.iter().filter(|x| !BUILTIN.contains(&x.str())) {
+            let why = format!("{} is not a built-in check", check.str());
+            c.unknown_value(
+                check.span,
+                why,
+                "not a built-in check",
+                check.str(),
+                &BUILTIN,
+                '"',
+            );
+            out = None;
+        }
+        if let Some(o) = out.as_mut() {
+            let names = list.value.iter().map(|x| x.value.text.clone());
+            o.push((part, names.collect()));
+        }
+    }
+    out
+}

@@ -32,20 +32,23 @@ pub(super) fn run(
         .as_ref()
         .map_err(|why| KbError::Refused(format!("candidate {}: {why}", c.id)))?;
     let bytes = c.bytes.as_ref().ok_or_else(|| {
-        KbError::Refused(format!("candidate {} has no {}", c.id, candidate::PAYLOAD))
+        let missing = match c.parts.iter().find(|p| p.bytes.is_none()) {
+            Some(p) => format!("no readable part {}", p.name),
+            None => format!("no {}", candidate::PAYLOAD),
+        };
+        KbError::Refused(format!("candidate {} has {missing}", c.id))
     })?;
     let mode = config::mode(root, &m.mode)?;
     let payload = super::render::render(bytes, &mode.rendering);
-    let payload_path = write_payload(root, c, &mode.rendering, &payload, (state, probe))?;
-    let text = (
-        String::from_utf8_lossy(&payload).into_owned(),
-        String::from_utf8_lossy(bytes).into_owned(),
-    );
+    let payload_path = match c.is_bundle() {
+        true => c.payload_path(),
+        false => write_payload(root, c, &mode.rendering, &payload, (state, probe))?,
+    };
     let deny = config::deny(root, &m.audience)?;
-    let wanted: Vec<config::Obligation> = config::obligations(&mode, &deny)
+    let wanted: Vec<config::Obligation> = super::status::obligations(root, c)?
         .into_iter()
         .filter(|o| o.class != "attested")
-        .filter(|o| only.is_none_or(|n| n == o.name))
+        .filter(|o| only.is_none_or(|n| o.is(n)))
         .collect();
     if wanted.is_empty() {
         return Err(KbError::Refused(match only {
@@ -54,19 +57,12 @@ pub(super) fn run(
         }));
     }
     let now = session.now;
-    let content = candidate::sha(bytes);
     let mut ops = Vec::new();
     let mut notes = Vec::new();
     let filed = receipt::filed(root, &c.dir, &rec.id, &c.id);
     for ob in &wanted {
-        let evaluated = evaluate(
-            (session, rec),
-            c,
-            (&text.0, &text.1),
-            ob,
-            (&mode, &deny),
-            &payload_path,
-        )?;
+        let scope = scope(c, ob, &mode, (bytes, &payload))?;
+        let evaluated = evaluate((session, rec), c, &scope, ob, (&mode, &deny), &payload_path)?;
         let path = format!(
             "{}/{}/{}-{}.json",
             c.dir,
@@ -83,7 +79,7 @@ pub(super) fn run(
                 definition: &ob.digest,
                 run: &rec.id,
                 candidate: &c.id,
-                content: &content,
+                content: &scope.content,
                 evaluated: &evaluated,
                 seq: receipt::next_seq(&filed, &ob.name),
                 recorded: &time::stamp(now),
@@ -92,6 +88,49 @@ pub(super) fn run(
     }
     atomic::apply(root, state, &ops, probe)?;
     Ok((c.id.clone(), notes))
+}
+
+/// What one obligation reads: the text it judges, the candidate's text it
+/// reads citations from, where that text is filed and its digest (the
+/// bytes the receipt is about). A part's check reads that part.
+struct Scope {
+    payload: String,
+    source: String,
+    path: String,
+    content: String,
+}
+
+fn scope(
+    c: &Candidate,
+    ob: &config::Obligation,
+    mode: &config::Mode,
+    (bytes, payload): (&[u8], &[u8]),
+) -> Result<Scope> {
+    let lossy = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
+    let Some(name) = &ob.part else {
+        if c.is_bundle() && ob.gate.is_some() {
+            return Err(KbError::Refused(format!(
+                "{} is a script gate; a candidate with parts takes built-in checks and attested names only",
+                ob.name
+            )));
+        }
+        return Ok(Scope {
+            payload: lossy(payload),
+            source: lossy(bytes),
+            path: c.payload_path(),
+            content: c.digest(),
+        });
+    };
+    let held = c
+        .part(name)
+        .and_then(|h| h.bytes.as_deref().map(|b| (h, b)))
+        .ok_or_else(|| KbError::Refused(format!("candidate {} has no part {name}", c.id)))?;
+    Ok(Scope {
+        payload: lossy(&super::render::render(held.1, &mode.rendering)),
+        source: lossy(held.1),
+        path: super::parts::path(&c.dir, name),
+        content: held.0.digest(),
+    })
 }
 
 /// Write `payload.md` beside the candidate when the rendering is not
@@ -128,7 +167,7 @@ fn write_payload(
 fn evaluate(
     (session, rec): (&Session<'_>, &Rec),
     c: &Candidate,
-    (payload, source): (&str, &str),
+    scope: &Scope,
     ob: &config::Obligation,
     (mode, deny): (&config::Mode, &config::Deny),
     payload_path: &str,
@@ -141,16 +180,18 @@ fn evaluate(
             payload_path,
         ));
     }
-    Ok(match ob.name.as_str() {
+    let (payload, source) = (scope.payload.as_str(), scope.source.as_str());
+    let base = ob.name.split('@').next().unwrap_or(&ob.name);
+    Ok(match base {
         PARAGRAPHS => checks::paragraphs(payload, mode),
         REFERENCES => checks::references(payload, deny),
-        CLAIMS => checks::claims(session, source, &c.payload_path(), mode.min_citations)?,
+        CLAIMS => checks::claims(session, source, &scope.path, mode.min_citations)?,
         ACCOUNTED => {
             let excuse = (mode.excuse.as_deref())
                 .map(|g| crate::gate::checklist::blocks::Excuse::read(session, rec, g))
                 .transpose()?;
             let tags = (mode.status_tags.as_slice(), excuse.as_ref());
-            super::accounted::evaluate(session, source, &c.payload_path(), tags)?
+            super::accounted::evaluate(session, source, &scope.path, tags)?
         }
         LENGTH => checks::length(payload, mode),
         BOUND => super::bound::evaluate(session, rec, c, mode.agent.as_deref()),

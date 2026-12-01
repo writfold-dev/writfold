@@ -115,9 +115,19 @@ pub struct Obligation {
     pub waivable: bool,
     /// The mode's `waivable` key and where it is, for a refusal.
     pub waivable_at: String,
+    /// The part of a bundled candidate it judges (#188); `None` judges the
+    /// candidate as a whole.
+    pub part: Option<String>,
 }
 
 impl Obligation {
+    /// Whether `--check NAME` names it: its own name, or a check it runs
+    /// on each part.
+    pub fn is(&self, name: &str) -> bool {
+        self.name == name
+            || (self.part.as_ref()).is_some_and(|p| self.name == format!("{name}@{p}"))
+    }
+
     /// The standings that meet it: a mode gate's `accept`; otherwise every
     /// word, `waived` only when the mode takes a waiver of it.
     pub fn accept(&self) -> writfold_core::policy::Accept {
@@ -187,6 +197,7 @@ pub fn obligations(mode: &Mode, deny: &Deny) -> Vec<Obligation> {
             gate: None,
             waivable: mode.waivable(check),
             waivable_at: mode.waivable_at(),
+            part: None,
         });
     }
     // A gate's obligation digest is its definition digest, which covers
@@ -206,6 +217,7 @@ pub fn obligations(mode: &Mode, deny: &Deny) -> Vec<Obligation> {
             gate: Some(gate.clone()),
             waivable: true,
             waivable_at: String::new(),
+            part: None,
         });
     }
     for name in &mode.attest {
@@ -216,6 +228,7 @@ pub fn obligations(mode: &Mode, deny: &Deny) -> Vec<Obligation> {
             gate: None,
             waivable: mode.waivable(name),
             waivable_at: mode.waivable_at(),
+            part: None,
         });
     }
     out

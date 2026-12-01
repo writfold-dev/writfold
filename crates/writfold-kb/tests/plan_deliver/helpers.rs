@@ -111,6 +111,7 @@ pub fn prepare(w: &World, mode: &str, text: &str, at: i64) -> TestResult<String>
     std::fs::write(&from, text)?;
     let before = ids(w)?;
     let p = Prepare {
+        parts: Vec::new(),
         mode: mode.into(),
         from,
         audience: Some("external".into()),

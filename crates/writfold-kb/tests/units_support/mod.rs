@@ -100,6 +100,7 @@ pub fn report(w: &World, unit: &str, text: &str, n: i64) -> TestResult<String> {
     std::fs::write(&from, text)?;
     let cands = helpers::ids(w)?;
     let p = writfold_kb::deliver::candidate::Prepare {
+        parts: Vec::new(),
         mode: "review".into(),
         from,
         audience: None,

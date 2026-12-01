@@ -4,6 +4,7 @@
 //! builds each candidate's [`Seen`] and words the refusal so that it names
 //! the repair.
 use super::found::Found;
+use writfold_core::delivery::parts::{Part, parts_match};
 use writfold_core::delivery::{self, Body, Seen, Unread};
 
 /// What a guarded call posts, as the caller read it.
@@ -11,6 +12,10 @@ pub enum Read {
     Bytes(Vec<u8>),
     /// The bytes cannot be read, and why.
     Unread(String),
+    /// A route for a bundled candidate (#188): the call's bytes for each
+    /// part the route names, in the route's order (each `Bytes` or
+    /// `Unread`).
+    Parts(Vec<(String, Read)>),
 }
 
 /// The call: its command words or tool name, the mode a route names, the
@@ -33,19 +38,47 @@ pub fn trimmed(bytes: &[u8]) -> &[u8] {
     &bytes[..end]
 }
 
-fn same(f: &Found, bytes: Option<&[u8]>) -> bool {
-    match (bytes, f.payload.as_deref()) {
-        (Some(b), Some(p)) => trimmed(p) == trimmed(b),
+fn same_bytes(f: &Found, bytes: &[u8]) -> bool {
+    match (f.c.is_bundle(), f.payload.as_deref()) {
+        (false, Some(p)) => trimmed(p) == trimmed(bytes),
         _ => false,
     }
 }
 
+/// How the call's bytes for the part `name` stand against `f`'s.
+fn standing(f: &Found, name: &str, read: &Read) -> Part {
+    let Some(held) = f.part(name) else {
+        return Part::NotInCandidate;
+    };
+    match read {
+        Read::Bytes(given) if trimmed(given) == trimmed(held) => Part::Same,
+        Read::Bytes(_) => Part::Differs,
+        _ => Part::Unread,
+    }
+}
+
+/// Whether the call's bytes are `f`'s: a plain body is the payload of a
+/// candidate of one part; a route's parts all hold the candidate's bytes,
+/// as the kernel decides ([`parts_match`]).
+fn same(f: &Found, read: &Read) -> bool {
+    match read {
+        Read::Bytes(b) => same_bytes(f, b),
+        Read::Unread(_) => false,
+        Read::Parts(named) => {
+            let each: Vec<Part> = (named.iter())
+                .map(|(name, read)| standing(f, name, read))
+                .collect();
+            parts_match(&each)
+        }
+    }
+}
+
 /// Each candidate as the kernel sees it.
-pub fn seen(found: &[Found], call: &Call<'_>, bytes: Option<&[u8]>) -> Vec<Seen> {
+pub fn seen(found: &[Found], call: &Call<'_>, read: &Read) -> Vec<Seen> {
     found
         .iter()
         .map(|f| Seen {
-            same: same(f, bytes),
+            same: same(f, read),
             ready: f.ready,
             live: f.withdrawn.is_none(),
             routed: call.mode.is_none_or(|m| f.mode.as_deref() == Some(m)),
@@ -62,9 +95,9 @@ pub fn decide(
     call: &Call<'_>,
     read: &Read,
 ) -> Option<String> {
-    let (body, bytes) = match read {
-        Read::Bytes(b) => (Body::Known, Some(b.as_slice())),
-        Read::Unread(_) => (Body::Unknown, None),
+    let body = match read {
+        Read::Bytes(_) | Read::Parts(_) => Body::Known,
+        Read::Unread(_) => Body::Unknown,
     };
     // `Unread` is the kernel's and is not `Copy`: rebuild it.
     let unread = if matches!(call.unread, Unread::Deny) {
@@ -72,11 +105,12 @@ pub fn decide(
     } else {
         Unread::AllReady
     };
-    if delivery::guard(body, unread, &seen(found, call, bytes)) {
+    if delivery::guard(body, unread, &seen(found, call, read)) {
         return None;
     }
     Some(match read {
         Read::Bytes(b) => known(root, run, found, call, b),
+        Read::Parts(named) => super::guarded_parts::refusal(run, found, call, named),
         Read::Unread(why) => match call.unread {
             Unread::Deny => unread_route(root, run, found, call, why),
             Unread::AllReady => unread_listed(run, found, why),
@@ -89,8 +123,8 @@ pub fn decide(
 /// call's bytes, or, with the bytes unread, the one `ready_one` picks.
 pub fn posting<'f>(found: &'f [Found], call: &Call<'_>, read: &Read) -> Option<&'f Found> {
     match read {
-        Read::Bytes(b) => found.iter().rev().find(|f| {
-            same(f, Some(b))
+        Read::Bytes(_) | Read::Parts(_) => found.iter().rev().find(|f| {
+            same(f, read)
                 && f.ready
                 && f.withdrawn.is_none()
                 && f.posted.is_none()
@@ -114,6 +148,40 @@ fn ready_one<'f>(found: &'f [Found], call: &Call<'_>) -> Option<&'f Found> {
     })
 }
 
+/// Why a candidate that holds the call's bytes still cannot be posted by
+/// this call: withdrawn, of another mode, not ready, or already posted.
+pub(super) fn held(f: &Found, call: &Call<'_>) -> Option<String> {
+    if let Some(w) = &f.withdrawn {
+        return Some(format!(
+            "candidate {} was withdrawn (by {}: {})",
+            f.c.id, w.by, w.reason
+        ));
+    }
+    let mode = f.mode.as_deref().unwrap_or("invalid");
+    if let Some(want) = call.mode.filter(|m| *m != mode) {
+        return Some(format!(
+            "candidate {} holds these bytes but is a {mode} candidate; {} posts {want}",
+            f.c.id, call.name
+        ));
+    }
+    if !f.ready {
+        let next = (f.next.as_ref())
+            .map(|n| format!("; next: {n}"))
+            .unwrap_or_default();
+        return Some(format!(
+            "candidate {} owes {}{next}",
+            f.c.id,
+            f.owed.join(", ")
+        ));
+    }
+    f.posted.as_ref().map(|p| {
+        format!(
+            "candidate {} was recorded as posted (by {}: {}). To post these bytes again, prepare a new candidate",
+            f.c.id, p.by, p.reference
+        )
+    })
+}
+
 fn known(
     root: &std::path::Path,
     run: &str,
@@ -122,39 +190,14 @@ fn known(
     bytes: &[u8],
 ) -> String {
     let digest = super::candidate::sha(bytes);
-    let holders: Vec<&Found> = found.iter().filter(|f| same(f, Some(bytes))).collect();
+    let holders: Vec<&Found> = found.iter().filter(|f| same_bytes(f, bytes)).collect();
     if let Some(f) = holders
         .iter()
         .find(|f| f.withdrawn.is_none())
         .or(holders.first())
+        && let Some(why) = held(f, call)
     {
-        if let Some(w) = &f.withdrawn {
-            return format!(
-                "candidate {} was withdrawn (by {}: {})",
-                f.c.id, w.by, w.reason
-            );
-        }
-        let mode = f.mode.as_deref().unwrap_or("invalid");
-        if let Some(want) = call.mode.filter(|m| *m != mode) {
-            return format!(
-                "candidate {} holds these bytes but is a {mode} candidate; {} posts {want}",
-                f.c.id, call.name
-            );
-        }
-        if !f.ready {
-            let next = f
-                .next
-                .as_ref()
-                .map(|n| format!("; next: {n}"))
-                .unwrap_or_default();
-            return format!("candidate {} owes {}{next}", f.c.id, f.owed.join(", "));
-        }
-        if let Some(p) = &f.posted {
-            return format!(
-                "candidate {} was recorded as posted (by {}: {}). To post these bytes again, prepare a new candidate",
-                f.c.id, p.by, p.reference
-            );
-        }
+        return why;
     }
     if let Some(f) = found.iter().find(|f| stale_payload_file(root, f, bytes)) {
         return format!(

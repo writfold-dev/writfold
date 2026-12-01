@@ -71,6 +71,7 @@ fn report(
     std::fs::write(&from, "Errors are handled.\n")?;
     let cands = helpers::ids(w)?;
     let p = writfold_kb::deliver::candidate::Prepare {
+        parts: Vec::new(),
         mode: mode.into(),
         from,
         audience: None,
@@ -202,6 +203,7 @@ fn the_spawn_recipe_covers_and_a_report_without_invocation_is_refused() -> TestR
     std::fs::write(&from, "Errors are handled.\n")?;
     let cands = helpers::ids(&w)?;
     let p = writfold_kb::deliver::candidate::Prepare {
+        parts: Vec::new(),
         mode: "review".into(),
         from,
         audience: None,
