@@ -34,6 +34,8 @@ $ writfold kb why "batch ledger" --json
 | `more` | array | the indented lines under the row |
 | `section` | string or null | the output section, used for `omitted_by` |
 
+A run row (`runs`, `resume`) of a run that was closed and is open again (from v0.6.0-dev.41, #271) gains the key `reopened`, an object `{"at", "note", "by", "was_closed"}` (`by` and `was_closed` null when not recorded), and a `more` entry with the `label` `reopened`. A run whose `writfold-run.json` cannot be read has the flag `sidecar-unreadable` and the status `other`. The key is absent from every other row.
+
 Each entry of `more` has `label` (`why`, `note`, `cite`, `next` and so on), `text`, `path`, `line` and `flags`, with the same meanings. It may also have `status` (a string): the continuation's state. This key is absent, not null, when the verb does not supply a state.
 
 ### Keys only some verbs add

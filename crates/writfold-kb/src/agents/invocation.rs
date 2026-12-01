@@ -265,16 +265,32 @@ pub fn single(named: &[&Candidate]) -> bool {
     digests.windows(2).all(|w| w[0] == w[1]) && !digests.iter().any(|d| d == "missing")
 }
 
-/// The derived state of invocation `id`.
+/// How many distinct payloads the live candidates hold: the distinct
+/// digests, and never fewer than two when one is unreadable (a payload
+/// that cannot be read agrees with none).
+pub fn payloads(named: &[&Candidate]) -> usize {
+    let mut digests: Vec<String> = named.iter().map(|c| c.digest()).collect();
+    digests.sort();
+    digests.dedup();
+    if digests.iter().any(|d| d == "missing") {
+        digests.len().max(2)
+    } else {
+        digests.len()
+    }
+}
+
+/// The derived state of invocation `id`: the proved
+/// [`writfold_core::runs::keyed`] over the distinct live payloads (none:
+/// prepared, or retried; one: delivered; more: conflicting; law R).
 pub fn state(found: &[Found], cands: &[Candidate], withdrawn: &[String], id: &str) -> &'static str {
+    use writfold_core::runs::{Keyed, keyed};
     let retried = (found.iter())
         .any(|f| (f.record.as_ref()).is_ok_and(|r| r.retry_of.as_deref() == Some(id)));
-    let named = naming(cands, withdrawn, id);
-    match (named.is_empty(), single(&named), retried) {
-        (false, false, _) => "conflicting",
-        (false, true, _) => "delivered",
-        (true, _, true) => "retried",
-        (true, _, false) => "prepared",
+    match (keyed(payloads(&naming(cands, withdrawn, id))), retried) {
+        (Keyed::Ambiguous, _) => "conflicting",
+        (Keyed::Existing, _) => "delivered",
+        (Keyed::New, true) => "retried",
+        (Keyed::New, false) => "prepared",
     }
 }
 
