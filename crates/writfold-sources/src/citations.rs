@@ -1,6 +1,6 @@
 pub use crate::citation_fields::{CiteFields, format_cite, parse_cite_body};
 pub use crate::line_range::{LineNumber, LineRange, parse_range};
-use crate::{CodecError, citation_fields::format_field, unicode};
+use crate::{CodecError, citation_fields::format_field, slice, unicode};
 use sha2::{Digest, Sha256};
 use std::ops::Range;
 
@@ -61,9 +61,11 @@ impl<'a> Iterator for CiteTokens<'a> {
     type Item = CiteToken<'a>;
 
     fn next(&mut self) -> Option<Self::Item> {
-        let start = self.offset + self.text[self.offset..].find(OPENER)?;
-        let body_start = start + OPENER.len();
-        let rest = &self.text[body_start..];
+        let start = self
+            .offset
+            .saturating_add(slice::from(self.text, self.offset).find(OPENER)?);
+        let body_start = start.saturating_add(OPENER.len());
+        let rest = slice::from(self.text, body_start);
         let closing = rest.find(CLOSER);
         let next = if self.split_openers {
             rest.find(OPENER)
@@ -72,7 +74,7 @@ impl<'a> Iterator for CiteTokens<'a> {
         };
         let (body_end, end, complete) = match (closing, next) {
             (Some(close), Some(open)) if open < close => (open, open, false),
-            (Some(close), _) => (close, close + CLOSER.len_utf8(), true),
+            (Some(close), _) => (close, close.saturating_add(CLOSER.len_utf8()), true),
             (None, Some(open)) => (open, open, false),
             (None, None) if self.split_openers => (rest.len(), rest.len(), false),
             _ => {
@@ -80,17 +82,21 @@ impl<'a> Iterator for CiteTokens<'a> {
                 return None;
             }
         };
-        self.line += self.text[self.offset..start]
-            .bytes()
-            .filter(|&byte| byte == b'\n')
-            .count();
+        self.line = self.line.saturating_add(
+            slice::span(self.text, self.offset, start)
+                .bytes()
+                .filter(|&byte| byte == b'\n')
+                .count(),
+        );
         let line_no = self.line;
-        let end = body_start + end;
-        let raw = &self.text[start..end];
-        self.line += raw.bytes().filter(|&byte| byte == b'\n').count();
+        let end = body_start.saturating_add(end);
+        let raw = slice::span(self.text, start, end);
+        self.line = self
+            .line
+            .saturating_add(raw.bytes().filter(|&byte| byte == b'\n').count());
         self.offset = end;
         Some(CiteToken {
-            body: &self.text[body_start..body_start + body_end],
+            body: slice::span(self.text, body_start, body_start.saturating_add(body_end)),
             raw,
             line_no,
             complete,
@@ -140,17 +146,21 @@ pub fn replace_field(raw: &str, key: &str, new_value: &str) -> Result<String, Co
     let body = complete_body(raw)?;
     let fields = parse_cite_body(body)?;
     if let Some(range) = fields.span(key) {
-        let start = OPENER.len() + range.start;
-        let end = OPENER.len() + range.end;
-        let mut output = String::with_capacity(raw.len() - (end - start) + replacement.len());
-        output.push_str(&raw[..start]);
+        let start = OPENER.len().saturating_add(range.start);
+        let end = OPENER.len().saturating_add(range.end);
+        let mut output = String::with_capacity(
+            raw.len()
+                .saturating_sub(end.saturating_sub(start))
+                .saturating_add(replacement.len()),
+        );
+        output.push_str(slice::to(raw, start));
         output.push_str(&replacement);
-        output.push_str(&raw[end..]);
+        output.push_str(slice::from(raw, end));
         Ok(output)
     } else {
         Ok(format!(
             "{} {replacement}⟧",
-            unicode::trim_end(&raw[..raw.len() - CLOSER.len_utf8()])
+            unicode::trim_end(slice::to(raw, raw.len().saturating_sub(CLOSER.len_utf8())))
         ))
     }
 }
@@ -161,11 +171,13 @@ pub fn remove_field(raw: &str, key: &str) -> Result<String, CodecError> {
     let Some(range) = fields.span(key) else {
         return Ok(raw.into());
     };
-    let start = OPENER.len() + unicode::trim_end(&body[..range.start]).len();
-    let end = OPENER.len() + range.end;
-    let mut output = String::with_capacity(raw.len() - (end - start));
-    output.push_str(&raw[..start]);
-    output.push_str(&raw[end..]);
+    let start = OPENER
+        .len()
+        .saturating_add(unicode::trim_end(slice::to(body, range.start)).len());
+    let end = OPENER.len().saturating_add(range.end);
+    let mut output = String::with_capacity(raw.len().saturating_sub(end.saturating_sub(start)));
+    output.push_str(slice::to(raw, start));
+    output.push_str(slice::from(raw, end));
     Ok(output)
 }
 
@@ -190,9 +202,9 @@ pub fn normalize_span(lines: &[&str]) -> String {
     for byte in digest.iter().take(8) {
         for nibble in [byte >> 4, byte & 15] {
             output.push(char::from(if nibble < 10 {
-                b'0' + nibble
+                b'0'.saturating_add(nibble)
             } else {
-                b'a' + nibble - 10
+                b'a'.saturating_add(nibble).saturating_sub(10)
             }));
         }
     }
@@ -204,7 +216,12 @@ pub fn find_unpinned(text: &str) -> impl Iterator<Item = (usize, &str)> {
     text.match_indices('@').filter_map(|(start, _)| {
         ["@main:", "@HEAD:", "@master:"]
             .into_iter()
-            .find(|prefix| text[start..].starts_with(*prefix))
-            .map(|prefix| (start, &text[start..start + prefix.len()]))
+            .find(|prefix| slice::from(text, start).starts_with(*prefix))
+            .map(|prefix| {
+                (
+                    start,
+                    slice::span(text, start, start.saturating_add(prefix.len())),
+                )
+            })
     })
 }

@@ -53,7 +53,7 @@ fn number(raw: &str) -> Option<LineNumber> {
     for character in raw.chars() {
         let digit = unicode::decimal(character)?;
         if digit != 0 || !digits.is_empty() {
-            digits.push(char::from(b'0' + digit));
+            digits.push(char::from(b'0'.saturating_add(digit)));
         }
     }
     if digits.is_empty() {

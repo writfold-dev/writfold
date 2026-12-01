@@ -1,4 +1,5 @@
 //! Handwritten algorithms over pinned, generated Python Unicode tables.
+use crate::slice;
 use crate::unicode_data::{DECIMAL, LINE_BREAK, WORD};
 use writfold_domain::text::whitespace;
 
@@ -40,7 +41,7 @@ pub(crate) fn decimal(character: char) -> Option<u8> {
     DECIMAL
         .iter()
         .find(|&&(first, last)| first <= value && value <= last)
-        .map(|&(first, _)| ((value - first) % 10) as u8)
+        .and_then(|&(first, _)| u8::try_from(value.saturating_sub(first) % 10).ok())
 }
 
 /// Python str.splitlines(keepends=True), with byte offsets and no phantom tail.
@@ -61,19 +62,21 @@ impl<'a> Iterator for Lines<'a> {
             return None;
         }
         let start = self.offset;
-        let rest = &self.text[start..];
+        let rest = slice::from(self.text, start);
         let mut end = self.text.len();
         for (index, character) in rest.char_indices() {
             if contains(LINE_BREAK, character) {
-                end = start + index + character.len_utf8();
-                if character == '\r' && self.text[end..].starts_with('\n') {
-                    end += 1;
+                end = start
+                    .saturating_add(index)
+                    .saturating_add(character.len_utf8());
+                if character == '\r' && slice::from(self.text, end).starts_with('\n') {
+                    end = end.saturating_add(1);
                 }
                 break;
             }
         }
         self.offset = end;
-        Some((start, &self.text[start..end]))
+        Some((start, slice::span(self.text, start, end)))
     }
 }
 

@@ -1,7 +1,7 @@
 use crate::{
     CodecError,
     documents::{MarkdownDocument, parse_document},
-    unicode,
+    slice, unicode,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -66,19 +66,19 @@ pub fn split_commas_respecting_brackets(raw: &str) -> Vec<&str> {
     for (index, character) in raw.char_indices() {
         match character {
             '"' if track_quotes => quoted = !quoted,
-            '⟦' if !quoted => depth += 1,
+            '⟦' if !quoted => depth = depth.saturating_add(1),
             '⟧' if !quoted => depth = depth.saturating_sub(1),
             ',' if depth == 0 && !quoted => {
-                let item = unicode::trim(&raw[start..index]);
+                let item = unicode::trim(slice::span(raw, start, index));
                 if !item.is_empty() {
                     items.push(item);
                 }
-                start = index + 1;
+                start = index.saturating_add(1);
             }
             _ => {}
         }
     }
-    let item = unicode::trim(&raw[start..]);
+    let item = unicode::trim(slice::from(raw, start));
     if !item.is_empty() {
         items.push(item);
     }

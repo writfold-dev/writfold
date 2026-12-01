@@ -405,3 +405,14 @@ below are history; the end state and the ordered steps are in the
 
 Replaced on 28 November 2026 by the [adoption RFC](../rfcs/2026-11-27-tauten-adoption.md)'s
 rollout table and [#171](https://github.com/writfold-dev/writfold/issues/171).
+
+### 1 December 2026: no baseline entries outside the kernel
+
+[#177](https://github.com/writfold-dev/writfold/issues/177): `writfold-sources`,
+`writfold-runtime` and `writfold-kb` have no entries in `tauten-baseline.json`.
+The 30 TAU-E001 sites were decided one by one (three refusals now carry the
+source error, the rest are `#[expect(clippy::map_err_ignore, reason = ...)]`),
+and the 92 parser findings were removed with `slice::from`, `slice::to`,
+`slice::span` (`get`-based views), saturating arithmetic and `try_from`. From
+now on any error in these crates fails the gate with no baseline to hide in.
+Only `writfold-core` entries remain ([#103](https://github.com/writfold-dev/writfold/issues/103)).

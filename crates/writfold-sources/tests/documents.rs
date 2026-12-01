@@ -215,3 +215,19 @@ fn render_order_and_citation_aware_lists() -> Result<(), Box<dyn std::error::Err
     assert!(split_list_value("a,b").is_empty());
     Ok(())
 }
+
+#[test]
+fn multibyte_frontmatter_values_and_edges_keep_exact_spans()
+-> Result<(), Box<dyn std::error::Error>> {
+    let raw = "---\nname: 三  \n---\n## é\n\n⟦x⟧\n";
+    let document = parse_document(raw)?;
+    assert_eq!(document.field("name"), Some("三"));
+    let span = document.field_span("name").ok_or("missing span")?;
+    assert_eq!(raw.get(span), Some("三"));
+    assert_eq!(document.section("é"), Some("⟦x⟧"));
+    let empty = parse_document("---\n---\n")?;
+    assert_eq!(empty.body(), "");
+    assert_eq!(empty.unfenced_lines().count(), 0);
+    assert_eq!(split_commas_respecting_brackets("三, é,"), ["三", "é"]);
+    Ok(())
+}

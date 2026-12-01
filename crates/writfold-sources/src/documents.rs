@@ -1,5 +1,5 @@
 pub use crate::document_lines::{UnfencedLines, unfenced_lines};
-use crate::{CodecError, document_lines, unicode};
+use crate::{CodecError, document_lines, slice, unicode};
 use std::collections::HashSet;
 use std::ops::Range;
 
@@ -27,19 +27,21 @@ impl MarkdownDocument {
     }
 
     pub fn newline(&self) -> &str {
-        newline_at(&self.text).map_or("\n", |range| &self.text[range])
+        newline_at(&self.text).map_or("\n", |range| {
+            slice::span(&self.text, range.start, range.end)
+        })
     }
 
     pub fn body(&self) -> &str {
-        let rest = &self.text[self.frontmatter_end..];
-        newline_at(rest).map_or("", |range| &rest[range.end..])
+        let rest = slice::from(&self.text, self.frontmatter_end);
+        newline_at(rest).map_or("", |range| slice::from(rest, range.end))
     }
 
     pub fn frontmatter(&self) -> impl Iterator<Item = (&str, &str)> {
         self.fields.iter().map(|span| {
             (
                 span.name.as_str(),
-                unicode::trim(&self.text[span.range.clone()]),
+                unicode::trim(slice::span(&self.text, span.range.start, span.range.end)),
             )
         })
     }
@@ -48,7 +50,7 @@ impl MarkdownDocument {
         self.sections.iter().map(|span| {
             (
                 span.name.as_str(),
-                unicode::trim(&self.text[span.range.clone()]),
+                unicode::trim(slice::span(&self.text, span.range.start, span.range.end)),
             )
         })
     }
@@ -81,8 +83,10 @@ impl MarkdownDocument {
 
     /// Matches the historical LF-based body selection of this particular view.
     pub fn unfenced_lines(&self) -> impl Iterator<Item = &str> {
-        let rest = &self.text[self.frontmatter_end..];
-        let body = rest.find('\n').map_or("", |index| &rest[index + 1..]);
+        let rest = slice::from(&self.text, self.frontmatter_end);
+        let body = rest
+            .find('\n')
+            .map_or("", |index| slice::from(rest, index.saturating_add(1)));
         unfenced_lines(body).map(|(_, line)| line.trim_end_matches(['\r', '\n']))
     }
 
@@ -107,12 +111,12 @@ impl MarkdownDocument {
 
 fn newline_at(text: &str) -> Option<Range<usize>> {
     let start = text.find(['\r', '\n'])?;
-    let width = if text[start..].starts_with("\r\n") {
+    let width = if slice::from(text, start).starts_with("\r\n") {
         2
     } else {
         1
     };
-    Some(start..start + width)
+    Some(start..start.saturating_add(width))
 }
 
 pub fn parse_document(text: impl Into<String>) -> Result<MarkdownDocument, CodecError> {
@@ -149,24 +153,27 @@ fn parse_fields(text: &str) -> Result<(Vec<Span>, usize, usize), CodecError> {
     let mut names = HashSet::new();
     for (offset, line) in lines {
         if unicode::trim(line) == "---" {
-            return Ok((fields, offset, offset + line.len()));
+            return Ok((fields, offset, offset.saturating_add(line.len())));
         }
         if unicode::trim_start(line).starts_with('#') {
             continue;
         }
         if let Some(colon) = line.find(':') {
-            let key = unicode::trim(&line[..colon]);
+            let key = unicode::trim(slice::to(line, colon));
             if !names.insert(key) {
                 return Err(CodecError::malformed(format!(
                     "duplicate frontmatter key {key:?}"
                 )));
             }
-            let value = line[colon + 1..].trim_end_matches(['\r', '\n']);
-            let leading = value.len() - unicode::trim_start(value).len();
-            let start = offset + colon + 1 + leading;
+            let value = slice::from(line, colon.saturating_add(1)).trim_end_matches(['\r', '\n']);
+            let leading = value.len().saturating_sub(unicode::trim_start(value).len());
+            let start = offset
+                .saturating_add(colon)
+                .saturating_add(1)
+                .saturating_add(leading);
             fields.push(Span {
                 name: key.into(),
-                range: start..start + unicode::trim(value).len(),
+                range: start..start.saturating_add(unicode::trim(value).len()),
             });
         }
     }
@@ -178,20 +185,20 @@ fn parse_fields(text: &str) -> Result<(Vec<Span>, usize, usize), CodecError> {
 fn parse_sections(text: &str, body_start: usize) -> Result<Vec<Span>, CodecError> {
     let mut sections: Vec<Span> = Vec::new();
     let mut names = HashSet::new();
-    for (relative, line) in unfenced_lines(&text[body_start..]) {
+    for (relative, line) in unfenced_lines(slice::from(text, body_start)) {
         if let Some(name) = document_lines::heading(line) {
             if !names.insert(name) {
                 return Err(CodecError::malformed(format!(
                     "duplicate section heading {name:?}"
                 )));
             }
-            let start = body_start + relative;
+            let start = body_start.saturating_add(relative);
             if let Some(previous) = sections.last_mut() {
                 previous.range.end = start;
             }
             sections.push(Span {
                 name: name.into(),
-                range: start + line.len()..text.len(),
+                range: start.saturating_add(line.len())..text.len(),
             });
         }
     }

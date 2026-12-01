@@ -222,3 +222,37 @@ fn normalized_hash_and_unpinned_warnings_do_not_resolve_sources() {
         assert_eq!(&text[offset..offset + raw.len()], raw);
     }
 }
+
+#[test]
+fn tokens_at_multibyte_and_end_of_text_boundaries() -> Result<(), Box<dyn std::error::Error>> {
+    let text = "三\n⟦cite a=1⟧é⟦cite b=\"二\"⟧\n⟦cite c=3";
+    let tokens: Vec<_> = iter_cite_tokens(text).collect();
+    assert_eq!(
+        tokens.iter().map(|token| token.raw()).collect::<Vec<_>>(),
+        ["⟦cite a=1⟧", "⟦cite b=\"二\"⟧", "⟦cite c=3"]
+    );
+    assert_eq!(
+        tokens
+            .iter()
+            .map(|token| token.line_no())
+            .collect::<Vec<_>>(),
+        [2, 2, 3]
+    );
+    assert_eq!(
+        tokens
+            .iter()
+            .map(|token| token.complete())
+            .collect::<Vec<_>>(),
+        [true, true, false]
+    );
+    assert_eq!(
+        replace_field("⟦cite a=三 b=2⟧", "a", "é")?,
+        "⟦cite a=é b=2⟧"
+    );
+    assert_eq!(remove_field("⟦cite a=三 b=2⟧", "b")?, "⟦cite a=三⟧");
+    assert_eq!(
+        find_unpinned("三@main:x é@HEAD:y @mai").collect::<Vec<_>>(),
+        [(3, "@main:"), (13, "@HEAD:")]
+    );
+    Ok(())
+}
