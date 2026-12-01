@@ -64,7 +64,8 @@ pub struct Instructions {
 pub struct Definition {
     pub id: String,
     pub version: i64,
-    /// `mechanical`, `observed` or `attested` (no command).
+    /// One of [`CLASSES`]: `mechanical`, `observed`, `attested` (no
+    /// command), `run-record` or `checklist`.
     pub class: String,
     pub argv: Vec<String>,
     pub workdir: String,

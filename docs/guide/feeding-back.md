@@ -86,6 +86,8 @@ Every run write needs a run. `checkpoint --note`, `gate run|cover|attest|waive`,
 | decision | `draft`↔`proposed`, `proposed`→`accepted` (needs `--by`), `proposed`→`rejected` (needs `--by`), `accepted`→`deferred`, `accepted`→`applied` (needs `--commit`), `applied`→`verified` (needs `--evidence`), any→`superseded` (needs `--superseded-by`) |
 | run | `open`, `closed` |
 
+**`landing` and `regressed`.** These two decision states are words Writfold reads and never writes. `status --set landing` and `--set regressed` are refused: no row of the table above leads to either (`decision::step` returns nothing for them), and nothing moves a record out of them except `superseded`. A record that already says `landing` or `regressed`, because a person or another tool wrote it, is shown as written, never rewritten. Write them by hand if your process needs them; Writfold will not contradict you, and will not take part.
+
 `proposed` requires the decision's Research, two Alternatives and an Acceptance gates table to be filled. `--by` is recorded as given; the Git commit that adds the change is the record of who made it. Every decision change sets `updated` and `last_actor` and adds a line to the Decision log.
 
 The three later states (built in v0.5.0-dev.2) each need one thing, and are refused with exit 3 and nothing written without it. No state can be skipped: `applied` only follows `accepted`, `verified` only follows `applied`.

@@ -1,0 +1,164 @@
+# The glossary on docs/writfold/entities.md (#272). One `[[term]]` per meaning of a
+# word Writfold uses for more than one thing. Read by proofs/laws_page.py; the page is
+# generated, so edit this file and run `python3 proofs/laws_page.py --write`.
+# `where` names paths or qualified names (`module::Type`, writfold-core unless said).
+
+[[term]]
+term = "claim"
+meaning = "the index table `claims`: which file claims a record id (one row per record a file defines)"
+where = ["crates/writfold-kb/src/index/schema.rs"]
+
+[[term]]
+term = "claim"
+meaning = "a prose block of a delivery candidate and how its citation tokens stand (`claims::Block`, `claims::Standing`); `claims.cited-fresh` decides over them"
+where = ["claims", "crates/writfold-core/src/claims.rs"]
+
+[[term]]
+term = "claim"
+meaning = "`proofs/claims.json`: the record of a proofs-gate run (drift check, build, axiom audit, mutants), made by `scripts/release claims`"
+where = ["proofs/claims.json"]
+
+[[term]]
+term = "proposal"
+meaning = "the decision kind: `layout::Kind::Proposal`, whose KB kind word is `decision` and whose record id is `proposal/<id>`"
+where = ["crates/writfold-kb/src/layout.rs", "crates/writfold-kb/src/parse/document.rs"]
+
+[[term]]
+term = "proposal"
+meaning = "the `proposals/` tree: `proposals/<kind>/<date>-<slug>/proposal.md` (or the older flat file)"
+where = ["crates/writfold-kb/src/layout.rs"]
+
+[[term]]
+term = "proposal"
+meaning = "`writfold-proposal/1`: a queued `record` call, kept as work in hand until it is taken or dropped, never a fact"
+where = ["crates/writfold-kb/src/proposal/mod.rs"]
+
+[[term]]
+term = "agent"
+meaning = "a profile: a definition (`writfold-agent-profile/1`, role plan) saying what a worker may be handed"
+where = ["crates/writfold-kb/src/agents/manifest.rs", "docs/guide/agents.md"]
+
+[[term]]
+term = "agent"
+meaning = "an actor: a name some record reports (`--by`, `last_actor`, `executor`; role agent). Never a record of its own"
+where = ["proofs/Calculus/Entity.lean"]
+
+[[term]]
+term = "state"
+meaning = "a run's key: `state` in `manifest.json` and the sidecar `writfold-run.json` (`open`, `closed`, any other word kept as written); indexed as the record's status"
+where = ["crates/writfold-kb/src/runs.rs", "crates/writfold-kb/src/parse/json.rs", "runs::State"]
+
+[[term]]
+term = "status"
+meaning = "the state key of a decision, ticket, investigation, signature and relationship (a relationship's `status` defaults to `explicit`); a Markdown record's front matter or the JSON field"
+where = ["crates/writfold-kb/src/parse/document.rs", "crates/writfold-kb/src/parse/json.rs", "decision::State"]
+
+[[term]]
+term = "lifecycle"
+meaning = "an asset's key (`lifecycle` in its JSON), indexed as the record's status; authored by hand"
+where = ["crates/writfold-kb/src/parse/json.rs", "crates/writfold-kb/src/verbs/status.rs"]
+
+[[term]]
+term = "phase"
+meaning = "a project's key: `phase` in the front matter of `<project>/STATUS.md`, indexed as the record's status"
+where = ["crates/writfold-kb/src/parse/document.rs"]
+
+[[term]]
+term = "kind"
+meaning = "a record's kind word (`layout::Kind`: asset, relationship, dossier, decision, ticket, investigation, signature, runbook, run, checkpoint, correction, project, log, evidence, doc); also an asset's own `kind` field and a citation's `kind=`"
+where = ["crates/writfold-kb/src/layout.rs"]
+
+[[term]]
+term = "outcome"
+meaning = "what a receipt records (`pass`, `fail`, `unknown`: `gate::Outcome`, in a gate or delivery receipt's `outcome`); also a checklist cover row's `outcome` (`checklist::Outcome`)"
+where = ["crates/writfold-kb/src/gate/receipt.rs", "crates/writfold-kb/src/deliver/receipt.rs", "crates/writfold-kb/src/gate/checklist/cover.rs"]
+
+[[term]]
+term = "standing"
+meaning = "how a gate's obligation stands: `gate::Standing` (a checked state, attested or waived), written as `standing` in cover rows and in a plan event's `until` and met entries; also how a block's citations stand (`claims::Standing`)"
+where = ["crates/writfold-kb/src/gate/checklist/cover.rs", "crates/writfold-kb/src/plan/until.rs", "crates/writfold-kb/src/plan/event.rs"]
+
+[[term]]
+term = "State"
+meaning = "`gate::State`: a gate's obligation on one subject (open, satisfied, stale, failed, ...)"
+where = ["gate"]
+
+[[term]]
+term = "State"
+meaning = "`decision::State`: a decision's status (draft to verified, superseded; `landing` and `regressed` are read, never written). Carries a lifecycle"
+where = ["decision"]
+
+[[term]]
+term = "State"
+meaning = "`runs::State`: a run's effective state (open, closed, other)"
+where = ["runs"]
+
+[[term]]
+term = "Verdict"
+meaning = "`verdict::Verdict`: one verdict per citation (fresh, moved, renamed, changed, gone, expired, unverifiable)"
+where = ["verdict"]
+
+[[term]]
+term = "Verdict"
+meaning = "`handoff::Verdict`: the receiver's answer (accepted, or refused at an item with a reason)"
+where = ["handoff"]
+
+[[term]]
+term = "Verdict"
+meaning = "`catalog::Verdict`: a whole catalog plan's verdict (invalid, drift, clean)"
+where = ["catalog"]
+
+[[term]]
+term = "Standing"
+meaning = "`gate::Standing`: a checked state, attested or waived"
+where = ["gate"]
+
+[[term]]
+term = "Standing"
+meaning = "`claims::Standing`: how a block's citation tokens stand together (fresh, stale, unverifiable)"
+where = ["claims"]
+
+[[term]]
+term = "Outcome"
+meaning = "`gate::Outcome`: what a receipt records (pass, fail, unknown)"
+where = ["gate"]
+
+[[term]]
+term = "Outcome"
+meaning = "`checklist::Outcome`: what a cover row says about its item (supported, unsupported, not-applicable, none-found)"
+where = ["checklist"]
+
+[[term]]
+term = "Pin"
+meaning = "`pin::Pin`: one pin of a piece of evidence against the present (held, moved, aged, unreadable)"
+where = ["pin"]
+
+[[term]]
+term = "Pin"
+meaning = "`policy::Pin`: one pinned gate or required file against the present (unpinned, same, moved)"
+where = ["policy"]
+
+[[term]]
+term = "Place"
+meaning = "`delivery::Place`: where a delivery candidate stands among a run's done records (open, bound, withdrawn). Carries a lifecycle"
+where = ["delivery"]
+
+[[term]]
+term = "Place"
+meaning = "`verdict::locate::Place`: where a cited span is, by window start. Not a lifecycle"
+where = ["verdict::locate"]
+
+[[term]]
+term = "Close"
+meaning = "`policy::Close`: how a plan step was closed (open, passed, attested, waived). Carries a lifecycle"
+where = ["policy"]
+
+[[term]]
+term = "Refusal"
+meaning = "`compose::Refusal`, `plan::Refusal`, `plan::round::Refusal`, `policy::repin::Refusal` and `store::Refusal`: each is the refusals of its own module's decision"
+where = ["compose", "plan", "plan::round", "policy::repin", "store"]
+
+[[term]]
+term = "Refusal"
+meaning = "the named refusals: `invoke::PrepareRefusal`, `plan::SpliceRefusal`, `plan::SkipRefusal` and `plan::round::AgainRefusal`"
+where = ["invoke", "plan"]

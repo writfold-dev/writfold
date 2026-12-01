@@ -61,3 +61,45 @@ PROV reading is a mapping only: no verb reads it.
 | `writfold-guard-expected/1`, `writfold-guard-suite/1`, `writfold-guard-world/1` | the guard conformance suite's own fixture formats, under tests/ |
 | `writfold-cursor/1` | the resume cursor's hash domain string: not a file, a cursor is opaque text and is never stored |
 | `writfold-checker/1` | the checker protocol's name, carried in a request and a receipt: not a file |
+
+## Glossary
+
+One line per meaning of a word Writfold uses for more than one thing, from
+`proofs/glossary.toml` (#272). Rust names are `module::Type` in `writfold-core`.
+`decision::State`, `policy::Close` and `delivery::Place` carry a lifecycle
+(`life` in `proofs/laws.toml`).
+
+| Word | Meaning | Where |
+|---|---|---|
+| `claim` | the index table `claims`: which file claims a record id (one row per record a file defines) | `crates/writfold-kb/src/index/schema.rs` |
+| `claim` | a prose block of a delivery candidate and how its citation tokens stand (`claims::Block`, `claims::Standing`); `claims.cited-fresh` decides over them | `claims`, `crates/writfold-core/src/claims.rs` |
+| `claim` | `proofs/claims.json`: the record of a proofs-gate run (drift check, build, axiom audit, mutants), made by `scripts/release claims` | `proofs/claims.json` |
+| `proposal` | the decision kind: `layout::Kind::Proposal`, whose KB kind word is `decision` and whose record id is `proposal/<id>` | `crates/writfold-kb/src/layout.rs`, `crates/writfold-kb/src/parse/document.rs` |
+| `proposal` | the `proposals/` tree: `proposals/<kind>/<date>-<slug>/proposal.md` (or the older flat file) | `crates/writfold-kb/src/layout.rs` |
+| `proposal` | `writfold-proposal/1`: a queued `record` call, kept as work in hand until it is taken or dropped, never a fact | `crates/writfold-kb/src/proposal/mod.rs` |
+| `agent` | a profile: a definition (`writfold-agent-profile/1`, role plan) saying what a worker may be handed | `crates/writfold-kb/src/agents/manifest.rs`, `docs/guide/agents.md` |
+| `agent` | an actor: a name some record reports (`--by`, `last_actor`, `executor`; role agent). Never a record of its own | `proofs/Calculus/Entity.lean` |
+| `state` | a run's key: `state` in `manifest.json` and the sidecar `writfold-run.json` (`open`, `closed`, any other word kept as written); indexed as the record's status | `crates/writfold-kb/src/runs.rs`, `crates/writfold-kb/src/parse/json.rs`, `runs::State` |
+| `status` | the state key of a decision, ticket, investigation, signature and relationship (a relationship's `status` defaults to `explicit`); a Markdown record's front matter or the JSON field | `crates/writfold-kb/src/parse/document.rs`, `crates/writfold-kb/src/parse/json.rs`, `decision::State` |
+| `lifecycle` | an asset's key (`lifecycle` in its JSON), indexed as the record's status; authored by hand | `crates/writfold-kb/src/parse/json.rs`, `crates/writfold-kb/src/verbs/status.rs` |
+| `phase` | a project's key: `phase` in the front matter of `<project>/STATUS.md`, indexed as the record's status | `crates/writfold-kb/src/parse/document.rs` |
+| `kind` | a record's kind word (`layout::Kind`: asset, relationship, dossier, decision, ticket, investigation, signature, runbook, run, checkpoint, correction, project, log, evidence, doc); also an asset's own `kind` field and a citation's `kind=` | `crates/writfold-kb/src/layout.rs` |
+| `outcome` | what a receipt records (`pass`, `fail`, `unknown`: `gate::Outcome`, in a gate or delivery receipt's `outcome`); also a checklist cover row's `outcome` (`checklist::Outcome`) | `crates/writfold-kb/src/gate/receipt.rs`, `crates/writfold-kb/src/deliver/receipt.rs`, `crates/writfold-kb/src/gate/checklist/cover.rs` |
+| `standing` | how a gate's obligation stands: `gate::Standing` (a checked state, attested or waived), written as `standing` in cover rows and in a plan event's `until` and met entries; also how a block's citations stand (`claims::Standing`) | `crates/writfold-kb/src/gate/checklist/cover.rs`, `crates/writfold-kb/src/plan/until.rs`, `crates/writfold-kb/src/plan/event.rs` |
+| `State` | `gate::State`: a gate's obligation on one subject (open, satisfied, stale, failed, ...) | `gate` |
+| `State` | `decision::State`: a decision's status (draft to verified, superseded; `landing` and `regressed` are read, never written). Carries a lifecycle | `decision` |
+| `State` | `runs::State`: a run's effective state (open, closed, other) | `runs` |
+| `Verdict` | `verdict::Verdict`: one verdict per citation (fresh, moved, renamed, changed, gone, expired, unverifiable) | `verdict` |
+| `Verdict` | `handoff::Verdict`: the receiver's answer (accepted, or refused at an item with a reason) | `handoff` |
+| `Verdict` | `catalog::Verdict`: a whole catalog plan's verdict (invalid, drift, clean) | `catalog` |
+| `Standing` | `gate::Standing`: a checked state, attested or waived | `gate` |
+| `Standing` | `claims::Standing`: how a block's citation tokens stand together (fresh, stale, unverifiable) | `claims` |
+| `Outcome` | `gate::Outcome`: what a receipt records (pass, fail, unknown) | `gate` |
+| `Outcome` | `checklist::Outcome`: what a cover row says about its item (supported, unsupported, not-applicable, none-found) | `checklist` |
+| `Pin` | `pin::Pin`: one pin of a piece of evidence against the present (held, moved, aged, unreadable) | `pin` |
+| `Pin` | `policy::Pin`: one pinned gate or required file against the present (unpinned, same, moved) | `policy` |
+| `Place` | `delivery::Place`: where a delivery candidate stands among a run's done records (open, bound, withdrawn). Carries a lifecycle | `delivery` |
+| `Place` | `verdict::locate::Place`: where a cited span is, by window start. Not a lifecycle | `verdict::locate` |
+| `Close` | `policy::Close`: how a plan step was closed (open, passed, attested, waived). Carries a lifecycle | `policy` |
+| `Refusal` | `compose::Refusal`, `plan::Refusal`, `plan::round::Refusal`, `policy::repin::Refusal` and `store::Refusal`: each is the refusals of its own module's decision | `compose`, `plan`, `plan::round`, `policy::repin`, `store` |
+| `Refusal` | the named refusals: `invoke::PrepareRefusal`, `plan::SpliceRefusal`, `plan::SkipRefusal` and `plan::round::AgainRefusal` | `invoke`, `plan` |

@@ -1,5 +1,6 @@
 //! KB runs: `runs/<id>/manifest.json` (the shape the prototype reads, which
-//! rejects unknown keys and knows only the state `open`), Writfold's
+//! rejects unknown keys and knows only the state `open`; its `state` is read
+//! here and indexed as the record's status), Writfold's
 //! sidecar `runs/<id>/writfold-run.json` (the working repository, branch,
 //! worktree and base commit, and the `closed` state), `checkpoint.md`, and
 //! the local current-run pointers under `<git dir>/writfold/`

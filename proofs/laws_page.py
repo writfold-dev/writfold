@@ -232,6 +232,18 @@ def entities_page() -> str:
     for r in rows:
         if "out" in r:
             out.append(f"| {', '.join(f'`{s}`' for s in r['out'])} | {r['why']} |")
+    terms = tomllib.loads((HERE / "glossary.toml").read_text()).get("term", [])
+    out += [
+        "", "## Glossary", "",
+        "One line per meaning of a word Writfold uses for more than one thing, from",
+        "`proofs/glossary.toml` (#272). Rust names are `module::Type` in `writfold-core`.",
+        "`decision::State`, `policy::Close` and `delivery::Place` carry a lifecycle",
+        "(`life` in `proofs/laws.toml`).",
+        "", "| Word | Meaning | Where |", "|---|---|---|",
+    ]
+    for t in terms:
+        where = ", ".join(f"`{w}`" for w in t["where"])
+        out.append(f"| `{t['term']}` | {t['meaning']} | {where} |")
     return "\n".join(out) + "\n"
 
 

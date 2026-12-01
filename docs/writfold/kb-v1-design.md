@@ -41,6 +41,8 @@ All IDs are compared byte-exactly.
 
 Reserved top-level names, never treated as projects: `inventory`, `runs`, `proposals`, `tools`, `ktlo`, `investigations`, `signatures`, `runbooks`, `queries`.
 
+> **As built (December 2026).** The table is the historical record. The code now classifies fifteen kinds (`crates/writfold-kb/src/layout.rs`: also checkpoint, log and doc), keeps a run's `state` in `manifest.json` and its sidecar `writfold-run.json`, indexes a relationship under `rel:<stem>`, and keys a project's state as `phase`. What each kind is, how it is kept and what it may name is in [`entities.md`](entities.md), with a glossary of the words that name more than one thing.
+
 ### 1.3 Markdown dialect
 
 Already implemented byte-preservingly in `crates/writfold-sources`:
@@ -369,6 +371,8 @@ CREATE TABLE embeddings(record_id TEXT NOT NULL, chunk INTEGER NOT NULL, model_i
 ```
 
 No derived table holds a timestamp or an auto-assigned row ID, so equal inputs give equal rows.
+
+> **As built (December 2026).** The schema above is the first design. The index as built is `crates/writfold-kb/src/index/schema.rs`: for instance Phase A holds a `claims` table (which file claims a record id) where this section has `records`, and later tables came with later milestones. The code is the schema; [`entities.md`](entities.md) lists what each kind of record is.
 
 ### 4.3 Rebuild and incremental refresh, keyed by Git commit
 
@@ -1041,6 +1045,8 @@ The static musl binary still builds offline in the tools image (`cargo build -p 
 
 Owner decision, 12 November 2026: Tuft stays frozen at v0 as a language and gains one narrow adapter, so its results share the KB's vocabulary. No grammar, operator, field or query feature was added; the pure `tuft` crate is unchanged. New code: `crates/writfold-kb/src/write/{span,retrieval}.rs`, `crates/writfold-app/src/tuft/kb.rs`, and the `run` path of `crates/writfold-app/src/tuft/cli.rs`. The user-facing description was in Tuft's language reference (archived with the adapter).
 
+> **As built (December 2026).** Tuft was removed on 21 November 2026 ([#54](https://github.com/writfold-dev/writfold/issues/54)); this section records what the adapter was. Retrieval receipts remain readable. See [`entities.md`](entities.md) for the records Writfold keeps now.
+
 ### 15.1 Citations (`tuft run --cite`)
 
 - For each shown row (the page the budget and cursor select), the adapter asks `writfold_kb::write::retrieval::cite_spans` for a code citation at the program's pinned commit. The span is the row's byte range; `write::span` turns it into the lines of its first and last byte, reads every cited file with one `cat-file --batch-check` and one blob read, and digests the lines with `normalize_span`. `cite make` now uses the same `span::spans` and `cite::code_token`, so the two produce the same field order and the same `blob` and `span` for the same lines at the same commit; the M3 `cite make` tests pass unchanged.
@@ -1583,6 +1589,8 @@ The kernel's `state` (16.6) still derives a check's state from its receipts. The
 - A `deliver show` or `diff` against the source; pruning candidates.
 - The two-week count of catches and waivers (mission item 10): the receipts and statements hold what it needs (a `fail` followed by a `pass` of the same check on a candidate is a catch; every statement of kind `waived` is a waiver).
 - An interactive Claude Code smoke test of the guard; it was exercised through the binary and the shell form only.
+
+> **As built (December 2026).** Section 19 describes G2 as first built. A delivery candidate now lives at `runs/<run>/deliveries/<id>/` with `candidate.md`, `delivery.json`, `checks/`, `statements/`, the rendered `payload.md` and `posts/`, and its states are the lifecycle in [`entities.md`](entities.md); later sections (20 onward) supersede the verbs and checks listed here.
 
 ## 20. Instruction gates and delivery modes as built
 

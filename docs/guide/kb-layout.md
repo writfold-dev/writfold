@@ -14,6 +14,7 @@ proposals/decision/<date>-<slug>/     a decision: proposal.md, gates.json
 ktlo/<year>/<ticket>-<slug>.md        a ticket record
 investigations/<year>/<date>-<slug>/  an investigation: README.md, evidence/
 signatures/<id>.md                    a known failure pattern
+corrections/<date>-<slug>.md          a correction record (not a project)
 runbooks/<group>/<name>.md            a runbook
 runs/<run-id>/                        one run (below)
 <project>/                            any other top-level directory: README.md,
@@ -24,6 +25,8 @@ runs/<run-id>/                        one run (below)
 Every tracked `.md` and `.json` file is scanned for citations, even when it matches none of these shapes. Unknown fields are kept and shown, never rejected.
 
 ## Records
+
+A relationship's index id is `rel:<stem>`, where the stem is its file name without `.json`; an asset's id is its own `id`.
 
 A ticket, as `writfold kb record ticket HBR-102 --title "Replay too slow" --assets harbor-api,harbor-db` wrote it (the four empty sections are shortened here):
 
@@ -111,7 +114,15 @@ runs/run-20261112T211025Z-7fe148/
   observed/            one file per look at an outside source (observe; built in v0.5.0-dev.3)
   artifacts/           one file per checkpoint naming what the run made in an attached store
                        (checkpoint --artifact; built in v0.6.0-dev.8)
-  deliveries/<id>/     candidate.md, delivery.json, checks/, statements/
+  plan/                the run graph's event log: one splice-, done- or skip- file per event
+                       (writfold-plan-event/1; see run-graph.md)
+  plan/templates/      the plan templates a run spliced, kept by digest
+  policy/              pins: the gate and required-step definitions the run adopted
+                       (writfold-policy-pin/1; moved by plan repin)
+  evidence/<receipt>/  files a gate run retained, by receipt stem (gate retain)
+  deliveries/<id>/     candidate.md, delivery.json, checks/, statements/,
+                       payload.md (the rendered form of a mode that renders one),
+                       posts/ (one post-<time>-<hex>.json per recorded post)
   invocations/<id>.json  one file per agent prepare: what a worker was handed, as paths and
                        digests (built in v0.6.0-dev.22; see agents.md)
 ```
