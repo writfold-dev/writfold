@@ -1,6 +1,6 @@
 //! `status <id|project>` (read): the state of one record and, for a ticket
 //! or any record others point at, the records that track it. Tracker links
-//! come from fields (`prs`); commit trailers are M4.
+//! come from fields (`prs`); commit trailers are not read yet.
 use super::{BOUNDARY, ambiguous, link, node_row, record_row, unknown};
 use crate::emit::{Answer, More, Row};
 use crate::error::Result;

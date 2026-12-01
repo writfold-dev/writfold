@@ -9,6 +9,10 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 ## v0.6.0-dev.40
 
 - **Refusal messages keep the underlying error** ([#177](https://github.com/writfold-dev/writfold/issues/177)): a delta mark that cannot be read now says `no mark named NAME (ERROR): take one with delta --mark NAME`; a gate definition's `file` that cannot be resolved says `FILE is not a file beside the definition: ERROR`; a write plan's `replace` whose file cannot be read for a reason other than being missing says `PATH cannot be read: ERROR` instead of `PATH is gone` (a missing file still says `PATH is gone`). Exit codes are unchanged.
+- **Resume cursors from an older binary are refused** ([#125](https://github.com/writfold-dev/writfold/issues/125)): the string a cursor's check is computed under changed (`tuft-cursor/2` to `writfold-cursor/1`). A `--cursor` copied from an earlier release now fails with `cursor check failed: its offset was edited or the result changed`; run the verb again for a new one. Cursors are short-lived and bound to one commit already.
+- **`WRITFOLD_KB_WHY_SECTIONS` is no longer read**: `why` always takes its rationale from the first present of `Decision`, `Rationale`, `Why`, `Why general / justification`, `Context`, `Proposed change`. It was in no guide or help.
+- **`--at COMMIT` message**: the refusal now reads `--at COMMIT is not built yet`; it is still refused.
+- The audit found no command alias, unused feature or unused dependency, and leaves every reading of an earlier record as it was; see `docs/writfold/cleanup-2026-12.md`.
 
 ## v0.6.0-dev.39
 

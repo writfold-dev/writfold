@@ -1,7 +1,7 @@
 //! `timeline <id>`: the target's own dates, then the investigations, ticket
 //! records and decisions linked to it (either direction, any origin), and
 //! the run checkpoint entries that mention it, in date order. Commits
-//! touching it are M4.
+//! touching it are not listed yet.
 use super::{BOUNDARY, ambiguous, record_row, unknown};
 use crate::emit::{Answer, Row};
 use crate::error::Result;

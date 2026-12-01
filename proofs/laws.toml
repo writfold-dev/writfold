@@ -2049,5 +2049,9 @@ out = ["writfold-guard-expected/1", "writfold-guard-suite/1", "writfold-guard-wo
 why = "the guard conformance suite's own fixture formats, under tests/"
 
 [[sort]]
+out = ["writfold-cursor/1"]
+why = "the resume cursor's hash domain string: not a file, a cursor is opaque text and is never stored"
+
+[[sort]]
 out = ["writfold-checker/1"]
 why = "the checker protocol's name, carried in a request and a receipt: not a file"

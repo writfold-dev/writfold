@@ -1,13 +1,14 @@
 //! `cursor`: the resume cursor, a serialized continuation of one paged
-//! view (moved from the retired Tuft crate on 21 November 2026, #54; its
-//! canonical text and domain string are unchanged, so issued cursors still
-//! resume).
+//! view (moved from the retired Tuft crate on 21 November 2026, #54). Its
+//! domain string was renamed from the retired crate's name on 1 December
+//! 2026 (#125): a cursor issued by an older binary reads as
+//! [`CursorError::Tampered`], a typed refusal; re-run the verb for a new one.
 //!
 //! Canonical text (version 2): `v2.<P>.<C>.<OFFSET>.<K>`, where `P` and `C`
 //! are the first 8 lowercase hex digits of the program digest and the
 //! commit, `OFFSET` is the first row to show (decimal, no leading zeros) and
 //! `K` is the first 8 hex digits of SHA-256 over
-//! `tuft-cursor/2\n<program>\n<commit>\n<offset>\n<view digest>` with the
+//! `writfold-cursor/1\n<program>\n<commit>\n<offset>\n<view digest>` with the
 //! full program digest and commit. The view digest covers every compact row,
 //! so a cursor binds its program, commit, offset and result.
 //!
@@ -27,7 +28,7 @@ fn digest_hex(bytes: &[u8]) -> String {
 }
 
 const VERSION: &str = "v2";
-const DOMAIN: &str = "tuft-cursor/2";
+const DOMAIN: &str = "writfold-cursor/1";
 const PREFIX: usize = 8;
 
 /// Why a cursor does not resume this run.

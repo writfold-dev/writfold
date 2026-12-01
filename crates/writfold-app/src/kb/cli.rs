@@ -207,7 +207,7 @@ pub fn command() -> Command {
 pub fn common(verb: &str, m: &ArgMatches) -> Result<(Common, Vec<String>), String> {
     let mut c = Common::default();
     if m.contains_id("at") && m.get_one::<String>("at").is_some() {
-        return Err("--at COMMIT is not built in v1 (planned for M4)".into());
+        return Err("--at COMMIT is not built yet".into());
     }
     for name in every_flag() {
         match shape(verb, name) {
