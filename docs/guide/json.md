@@ -131,7 +131,7 @@ The delivery keys (built in v0.6.0-dev.4), all additive; `writfold_kb` stays 1. 
 | `delivery` row | `mode`, `audience`, `destination` | string (`destination` may be null) | from the manifest |
 | | `digest`, `payload_digest` | string (`payload_digest` may be null) | the candidate's present digest; the digest of its payload under the mode's rendering |
 | | `bytes`, `seq` | integer | the candidate's size; its place among the run's candidates of its mode |
-| | `parts` | array, absent for one part | a bundle's parts in order (built in v0.6.0-dev.41): `{name, digest, bytes}` (`bytes` null when the file is unreadable); `digest` is the part's present digest, and `digest` above the candidate's, over the canonical encoding of the parts |
+| | `parts` | array, absent for one part | a bundle's parts in order (built in v0.6.0-dev.43): `{name, digest, bytes}` (`bytes` null when the file is unreadable); `digest` is the part's present digest, and `digest` above the candidate's, over the canonical encoding of the parts |
 | | `ready` | boolean | the candidate is ready |
 | | `posts` | integer | how many valid post records it has |
 | | `next` | string, absent when nothing is owed | the `next:` line's text |
