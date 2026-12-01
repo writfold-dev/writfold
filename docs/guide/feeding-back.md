@@ -25,6 +25,7 @@ Each write is atomic: after a kill at any step the file holds its old bytes or i
 |---|---|---|---|---|
 | Research | a citation token for lines of code | `cite make <repo> <path> <a-b>` | printed only; paste it into a record | whoever commits that record |
 | Research | a link between two assets, with its evidence | `record link <type> <from> <to> --evidence …` | `inventory/relationships/` | you |
+| Research | an asset (built in v0.6.0-dev.42, [#277](https://github.com/writfold-dev/writfold/issues/277)) | `record asset <ID> --kind K --name TEXT [--owner O] [--lifecycle STATE] [--locator L] [--projects a,b] [--aliases a,b] [--notes TEXT]` | `inventory/assets/` | you |
 | Research | a ticket | `record ticket <ID> --title …` | `ktlo/<year>/` | you |
 | Research | an investigation, `open`, with empty Question, Hypotheses, Checked against, Scope and limits and Conclusion sections (built in v0.5.0-dev.9) | `record investigation --title T [--trigger TEXT] [--tickets a,b] [--assets a,b] [--alerts a,b] [--signatures a,b] [--summary S] [--question TEXT]` | `investigations/<year>/<date>-<slug>/` | you |
 | Plan | a run: task, project, repository, branch, worktree, base commit | `checkpoint --new-run --project P --task T --note TEXT` | `runs/<id>/` | you |
@@ -61,6 +62,19 @@ writfold kb record ticket HBR-102 --title "Replay too slow" --assets harbor-api,
 
 A token pasted into any tracked Markdown file is found by the index and re-checked by `kb stale` from then on.
 
+**Writes under a vocabulary** (built in v0.6.0-dev.42, [#277](https://github.com/writfold-dev/writfold/issues/277)). When `.writfold/vocabulary/` declares kinds, relations or lifecycles, the writes that make an asset or a relationship judge it as a read would, and refuse (exit 3, nothing written, the declaration's file and line cited) what a read would flag `!vocab=misfit` or `!vocab=untyped`:
+
+```sh
+writfold kb record link hosts harbor-db harbor-api
+# refused: hosts takes from = cluster, and harbor-db is a database (.writfold/vocabulary/relations/hosts.toml:4)
+writfold kb record asset dock-2 --kind cluster --name "Dock 2"
+# asset dock-2 [active] Dock 2 @inventory/assets/dock-2.json:5
+writfold kb record asset tide-2 --kind dashboard --name "Tide 2"
+# refused: kind "dashboard" is not declared (cluster, database, service, team); add .writfold/vocabulary/kinds/dashboard.toml or use a declared kind
+```
+
+`record link TYPE` takes the built-in ten types and the declared relations; `--status` takes the relation's lifecycle states when it names one, else the built-in five. `record asset` writes the first state of the kind's lifecycle (else `active`) unless `--lifecycle` says one, and refuses an undeclared kind, a missing `required` key and a state outside the list. With no vocabulary every kind is written and nothing else differs. The file written is the one a hand-written asset or relationship is.
+
 ## Plan and execute: the run
 
 ```sh
@@ -85,6 +99,25 @@ Every run write needs a run. `checkpoint --note`, `gate run|cover|attest|waive`,
 | investigation | created `open` by `record investigation` (built in v0.5.0-dev.9); `open`, `monitoring`, `abandoned`, and `concluded` once the write-up is complete (below) |
 | decision | `draft`↔`proposed`, `proposed`→`accepted` (needs `--by`), `proposed`→`rejected` (needs `--by`), `accepted`→`deferred`, `accepted`→`applied` (needs `--commit`), `applied`→`verified` (needs `--evidence`), any→`superseded` (needs `--superseded-by`) |
 | run | `open`, `closed` |
+| asset, relationship | with a vocabulary, when its kind or relation names a lifecycle: along that lifecycle's table, below (built in v0.6.0-dev.42, [#278](https://github.com/writfold-dev/writfold/issues/278)); otherwise refused |
+
+**Changing a state along a lifecycle** (built in v0.6.0-dev.42, [#278](https://github.com/writfold-dev/writfold/issues/278)). `status ID --set WORD [--note TEXT] [--by WHO]` on an asset (its `lifecycle`) or a relationship (its `status`) whose kind or relation names a lifecycle in `.writfold/vocabulary/lifecycles/`:
+
+| The change | `status --set` |
+|---|---|
+| an edge in `edges` | written; `--note` and `--by` are a usage error |
+| an edge in `past` | needs `--note` (`--by` optional): written with `"writfold_change": {"from", "to", "at", "note", "by"}` beside the word |
+| an edge in both | either way: with `--note` it is on the record |
+| out of a `final` state, or any other change | refused (exit 3); the refusal lists the changes the table has from the present state and cites the lifecycle file's line |
+| to the word the record has | nothing written: exit 0, `already WORD` |
+
+```sh
+writfold kb status harbor-api --set retired
+# refused: active -> retired is taken only on the record: add --note TEXT [--by WHO] (.writfold/vocabulary/lifecycles/service.toml:5)
+writfold kb status harbor-api --set retired --note "the vendor shut the API down" --by tarek
+```
+
+The edit replaces the one JSON value against the digest of the bytes read and keeps every other byte (key order, indentation, line ends). A later clean change leaves `writfold_change` as it is, so the file holds the last change made on the record; earlier ones are in Git history. A record a catalog manages is refused (its input is its authority), as is one with no state key. `kb vocab check --since REV` is how a hand edit or a catalog patch that left the table is seen: neither is ever refused.
 
 **`landing` and `regressed`.** These two decision states are words Writfold reads and never writes. `status --set landing` and `--set regressed` are refused: no row of the table above leads to either (`decision::step` returns nothing for them), and nothing moves a record out of them except `superseded`. A record that already says `landing` or `regressed`, because a person or another tool wrote it, is shown as written, never rewritten. Write them by hand if your process needs them; Writfold will not contradict you, and will not take part.
 

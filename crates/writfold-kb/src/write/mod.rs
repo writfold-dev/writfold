@@ -8,6 +8,7 @@
 //! the earlier prototype keeps accepting them. Writes leave the work tree
 //! dirty; committing is the user's (or agent's) step.
 pub mod artifact;
+pub mod asset;
 pub mod atomic;
 pub mod cite;
 pub mod close;
@@ -16,6 +17,9 @@ pub mod conclude;
 pub mod decide;
 pub mod investigation;
 pub mod json;
+pub mod json_edit;
+pub mod lifecycle;
+pub mod link;
 pub mod observe;
 pub mod record;
 pub mod reopen;
@@ -131,6 +135,8 @@ pub enum Write {
     Ticket(record::Ticket),
     Decision(record::Decision),
     Link(record::Link),
+    /// `record asset`: a new asset record (#277).
+    Asset(asset::Asset),
     /// `record investigation`: a new, open investigation.
     Investigation(investigation::Investigation),
     SetStatus(status::SetStatus),
@@ -167,6 +173,7 @@ pub fn execute(ws: &Workspace, request: &Request, write: &Write, now: i64) -> Re
             Write::Ticket(t) => record::ticket(&session, t)?,
             Write::Decision(d) => record::decision(&session, d)?,
             Write::Link(l) => record::link(&session, l)?,
+            Write::Asset(a) => asset::plan(&session, a)?,
             Write::Investigation(i) => investigation::plan(&session, i)?,
             Write::SetStatus(s) => status::plan(&session, s, &request.cwd)?,
             Write::Observe(o) => observe::plan(&session, o)?,

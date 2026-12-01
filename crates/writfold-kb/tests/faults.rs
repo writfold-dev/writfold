@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 use support::{NOW, TestResult, World, world};
+use writfold_kb::write::asset::Asset;
 use writfold_kb::write::record::Ticket;
 use writfold_kb::write::run::{Checkpoint, NewRun};
 use writfold_kb::write::status::SetStatus;
@@ -48,6 +49,18 @@ fn write(name: &str, note: &str) -> Write {
             title: "Fault ticket".into(),
             assets: vec!["harbor-api".into()],
             ..Ticket::default()
+        }),
+        "asset" => Write::Asset(Asset {
+            id: "fault-asset".into(),
+            kind: "gadget".into(),
+            name: "Fault asset".into(),
+            ..Asset::default()
+        }),
+        "lifeset" => Write::SetStatus(SetStatus {
+            target: "harbor-api".into(),
+            state: "retired".into(),
+            note: Some("The fault note.".into()),
+            ..SetStatus::default()
         }),
         _ => Write::SetStatus(SetStatus {
             target: "HBR-101".into(),
@@ -142,6 +155,19 @@ fn leftovers(dir: &Path, found: &mut Vec<String>) -> TestResult {
     Ok(())
 }
 
+/// The vocabulary `lifeset` needs: the fixture's services take a lifecycle
+/// whose `active -> retired` is taken only on the record.
+fn declare_lifecycle(kb: &Path) -> TestResult {
+    let dir = kb.join(".writfold/vocabulary");
+    std::fs::create_dir_all(dir.join("kinds"))?;
+    std::fs::create_dir_all(dir.join("lifecycles"))?;
+    let kind = "schema = \"writfold-asset-kind/1\"\nkind = \"service\"\ndescription = \"A service\"\nlifecycle = \"svc\"\n";
+    let life = "schema = \"writfold-lifecycle/1\"\nlifecycle = \"svc\"\nstates = [\"planned\", \"active\", \"retired\"]\nedges = [\"planned -> active\"]\npast = [\"active -> retired\"]\nfinal = [\"retired\"]\n";
+    std::fs::write(dir.join("kinds/service.toml"), kind)?;
+    std::fs::write(dir.join("lifecycles/svc.toml"), life)?;
+    Ok(())
+}
+
 /// The KB reads completely and its index equals a rebuild.
 fn sound(w: &World) -> TestResult {
     let (text, exit) = w.run(&w.request(Verb::IndexVerify))?;
@@ -192,6 +218,22 @@ fn state(kb: &Path, what: &str, old: &str) -> TestResult<bool> {
             Some(text) if text.ends_with("## Outcome\n\n\n") => Ok(true),
             Some(text) => Err(format!("partial ticket:\n{text}").into()),
         },
+        "asset" => match read(kb, "inventory/assets/fault-asset.json") {
+            None => Ok(false),
+            Some(text) if serde_json::from_str::<serde_json::Value>(&text).is_ok() => Ok(true),
+            Some(text) => Err(format!("partial asset:\n{text}").into()),
+        },
+        "lifeset" => {
+            let now = read(kb, "inventory/assets/harbor-api.json").ok_or("asset gone")?;
+            let value: serde_json::Value = serde_json::from_str(&now)?;
+            match value["lifecycle"].as_str() {
+                Some("retired") if value["writfold_change"]["note"] == "The fault note." => {
+                    Ok(true)
+                }
+                Some("active") if value.get("writfold_change").is_none() => Ok(false),
+                _ => Err(format!("asset holds neither old nor new bytes:\n{now}").into()),
+            }
+        }
         _ => {
             let now = read(kb, "ktlo/2026/hbr-101-slow-ledger-flush.md").ok_or("ticket gone")?;
             let new = old
@@ -208,9 +250,19 @@ fn state(kb: &Path, what: &str, old: &str) -> TestResult<bool> {
 
 #[test]
 fn every_fault_point_leaves_old_or_new_bytes() -> TestResult {
-    for what in ["checkpoint", "new-run", "ticket", "status"] {
+    for what in [
+        "checkpoint",
+        "new-run",
+        "ticket",
+        "asset",
+        "lifeset",
+        "status",
+    ] {
         for step in Step::ALL {
             let w = world(&[])?;
+            if what == "lifeset" {
+                declare_lifecycle(&w.kb)?;
+            }
             let old = match what {
                 "checkpoint" => read(&w.kb, &format!("runs/{RUN}/checkpoint.md")),
                 _ => read(&w.kb, "ktlo/2026/hbr-101-slow-ledger-flush.md"),
@@ -230,7 +282,7 @@ fn every_fault_point_leaves_old_or_new_bytes() -> TestResult {
             match (&rerun, published, what) {
                 (Ok(_), false, _) | (Ok(_), true, "new-run") => {}
                 (Err(error), true, _) if error.exit_code() == 3 => {}
-                (Ok(_), true, "status") => {}
+                (Ok(_), true, "status" | "lifeset") => {}
                 _ => {
                     return Err(
                         format!("{what} at {}: rerun gave {:?}", step.name(), rerun.err()).into(),

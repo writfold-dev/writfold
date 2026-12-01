@@ -368,6 +368,7 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `policy --paths` | never | index | no | `writfold kb policy --paths unit` leaves `HEAD` and `git status` unchanged |
 | `vocab` | never | index | no | `writfold kb vocab` leaves `HEAD` and `git status` unchanged |
 | `vocab check` | never | index | no | `writfold kb vocab check` leaves `HEAD` and `git status` unchanged |
+| `vocab check --since` | never | index | no | `writfold kb vocab check --since HEAD` leaves `HEAD` and `git status` unchanged |
 | `lint` | never | no | no | `writfold kb lint` leaves `HEAD` and `git status` unchanged |
 | `agent inspect` | never | index | no | `writfold kb agent inspect reviewer` leaves `HEAD` and `git status` unchanged |
 | `agent prepare` | always | index | no | declared out: a write by design: an invocation record and the package |
@@ -387,6 +388,7 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `record ticket` | always | index | no | declared out: a write by design: a record |
 | `record decision` | always | index | no | declared out: a write by design: a record |
 | `record link` | always | index | no | declared out: a write by design: a record |
+| `record asset` | always | index | no | declared out: a write by design: a record |
 | `record investigation` | always | index | no | declared out: a write by design: a record |
 | `cite make` | never | no | checkers | `writfold kb cite make demo-service src/lib.rs 1-1` leaves `HEAD` and `git status` unchanged |
 | `observe` | always | index | no | declared out: a write by design: an observation in the run |

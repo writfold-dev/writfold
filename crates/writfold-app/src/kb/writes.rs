@@ -2,6 +2,7 @@
 use super::args::Common;
 use writfold_kb::Verb;
 use writfold_kb::write::Write;
+use writfold_kb::write::asset::Asset;
 use writfold_kb::write::record::{Decision, Link, Ticket};
 
 pub use super::flags::{SWITCHES, VALUES};
@@ -14,6 +15,7 @@ pub fn allowed(verb: &str) -> &'static [&'static str] {
         "resume" => &["here", "packet"],
         "guard" => &["rule", "since", "ways"],
         "delta" => &["mark", "since-mark", "since"],
+        "vocab" => &["since"],
         "checkpoint" => &[
             "note",
             "from-draft",
@@ -142,6 +144,7 @@ pub fn record(kind: &str, common: &Common, rest: &[String]) -> Result<Write, Str
             origin: get(common, "origin"),
         }),
         ("investigation", []) => super::investigation::write(common)?,
+        ("asset", [id]) => Write::Asset(asset(common, id)?),
         ("link", [rel, from, to]) => Write::Link(Link {
             rel: rel.clone(),
             from: from.clone(),
@@ -152,10 +155,29 @@ pub fn record(kind: &str, common: &Common, rest: &[String]) -> Result<Write, Str
         }),
         _ => {
             return Err(
-                "usage: record ticket <ID> | record decision | record link <type> <from> <to> | record investigation"
+                "usage: record ticket <ID> | record decision | record link <type> <from> <to> | record investigation | record asset <ID>"
                     .into(),
             );
         }
+    })
+}
+
+/// `record asset <ID> --kind K --name TEXT [...]` (#277).
+fn asset(common: &Common, id: &str) -> Result<Asset, String> {
+    let kind = match common.kinds.as_slice() {
+        [one] => one.clone(),
+        _ => return Err("record asset needs one --kind".into()),
+    };
+    Ok(Asset {
+        id: id.to_owned(),
+        kind,
+        name: need(common, "record asset", "name")?,
+        owner: get(common, "owner"),
+        lifecycle: get(common, "lifecycle"),
+        locator: get(common, "locator"),
+        projects: items(common, "projects"),
+        aliases: items(common, "aliases"),
+        notes: get(common, "notes"),
     })
 }
 
@@ -189,6 +211,22 @@ mod tests {
             Verb::Runs { open: true, .. }
         ));
         assert!(matches!(verb("resume")?, Verb::Resume { run: None }));
+        Ok(())
+    }
+
+    #[test]
+    fn record_asset_takes_its_own_options() -> Result<(), String> {
+        let full = verb(
+            "record asset dock-2 --kind cluster --name Dock --owner team-a --lifecycle active --locator x --projects p,q --aliases d2 --notes n",
+        )?;
+        assert!(matches!(full, Verb::Write(Write::Asset(a))
+            if a.kind == "cluster" && a.projects == ["p", "q"] && a.aliases == ["d2"]
+                && a.owner.as_deref() == Some("team-a")));
+        assert!(verb("record asset dock-2 --name Dock").is_err());
+        assert!(verb("record asset dock-2 --kind a,b --name Dock").is_err());
+        assert!(verb("record ticket ab-1 --title x --kind cluster").is_err());
+        assert!(verb("record asset dock-2 --kind c --name n --title t").is_err());
+        assert!(verb("record link depends-on a b --name x").is_err());
         Ok(())
     }
 

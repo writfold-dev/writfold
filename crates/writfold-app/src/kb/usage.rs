@@ -46,8 +46,9 @@ verbs:
   policy --paths GATE              the paths GATE's scope covers now, one per row (the declared scope)
   vocab                            the kinds, relations and lifecycles .writfold/vocabulary/ declares,
                                    with instance counts and identity= (no vocabulary: unknown, exit 2)
-  vocab check                      every asset and relationship that does not fit, and
-                                   vocabulary=conforms|misfit|unknown (exit 0, 2; 3 if a file does not read)
+  vocab check [--since REV]        every asset and relationship that does not fit, and
+                                   vocabulary=conforms|misfit|unknown (exit 0, 2; 3 if a file does not read);
+                                   --since: state words that left their lifecycle since REV (!vocab=off-table)
   lint [PATH…] [--repo DIR] [--deny-warnings] [--records]
                                    every fault of the files you wrote (gates, guards, plans,
                                    delivery modes, kinds, queries.jsonl), each at its line and
@@ -87,6 +88,8 @@ writes (atomic; they leave the work tree dirty for you to commit):
   record link <type> <from> <to> [--status S] [--evidence e1,e2] [--applicability A]
   record investigation --title T [--trigger TEXT] [--tickets a,b] [--assets a,b]
                   [--alerts a,b] [--signatures a,b] [--summary S] [--question TEXT]
+  record asset <ID> --kind K --name TEXT [--owner O] [--lifecycle STATE] [--locator L]
+                  [--projects a,b] [--aliases a,b] [--notes TEXT]   (a kind a vocabulary declares, if any)
   status <id> --set STATE [--by WHO] [--superseded-by ID] [--note TEXT]
                   [--commit REPO@SHA] [--evidence REF [--run ID] [--repo DIR]]
                   [--incomplete]   (a run closed unfinished, with --note, past close_requires)

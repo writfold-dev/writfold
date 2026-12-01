@@ -47,6 +47,7 @@ policy | never | index | no | policy
 policy --paths | never | index | no | policy --paths unit
 vocab | never | index | no | vocab
 vocab check | never | index | no | vocab check
+vocab check --since | never | index | no | vocab check --since HEAD
 lint | never | no | no | lint
 agent inspect | never | index | no | agent inspect reviewer
 agent prepare | always | index | no | - a write by design: an invocation record and the package
@@ -66,6 +67,7 @@ checkpoint | always | yes | no | - a write by design: the run's checkpoint
 record ticket | always | index | no | - a write by design: a record
 record decision | always | index | no | - a write by design: a record
 record link | always | index | no | - a write by design: a record
+record asset | always | index | no | - a write by design: a record
 record investigation | always | index | no | - a write by design: a record
 cite make | never | no | checkers | cite make demo-service src/lib.rs 1-1
 observe | always | index | no | - a write by design: an observation in the run

@@ -174,6 +174,7 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &CatalogVerb, now: i64) 
         CatalogVerb::Check { name } => name.as_deref(),
     };
     let mut plans = planned_all(&world, only)?;
+    misfits(&session, &world, &mut plans);
     if !unchanged(&ws.root, &world) {
         for p in &mut plans {
             p.faults
@@ -184,6 +185,25 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &CatalogVerb, now: i64) 
     match verb {
         CatalogVerb::Diff { .. } => diff(&session, request, plans),
         CatalogVerb::Check { name } => check(&session, request, &world, plans, name.as_deref()),
+    }
+}
+
+/// A wanted row whose kind, required keys or state word the vocabulary
+/// does not admit is a fault of the input, as a field of the wrong type
+/// is: the plan is invalid and no patch is printed (#277). Without a
+/// vocabulary nothing is judged.
+fn misfits(session: &Session<'_>, world: &World, plans: &mut [Planned]) {
+    for plan in plans {
+        let Some((_, read)) = world.decls.iter().find(|(d, _)| d.name == plan.name) else {
+            continue;
+        };
+        for row in &read.rows {
+            if let Some(why) = crate::vocab::admit::row_refusal(session, &row.id, &row.bytes) {
+                plan.faults
+                    .push(format!("{} does not fit the vocabulary: {why}", row.id));
+                plan.verdict = writfold_core::catalog::Verdict::Invalid;
+            }
+        }
     }
 }
 

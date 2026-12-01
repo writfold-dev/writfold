@@ -217,6 +217,11 @@ pub enum Verb {
     Vocab {
         check: bool,
     },
+    /// `vocab check --since REV`: `vocab check`, and the state words that
+    /// left their table since REV (#278).
+    VocabSince {
+        since: String,
+    },
 }
 
 /// One invocation.
@@ -366,6 +371,11 @@ fn answer(session: &Session<'_>, request: &Request) -> Result<(Answer, &'static 
             vocab::check::answer(session)?,
             "vocab",
             vec!["check".to_owned()],
+        ),
+        Verb::VocabSince { since } => (
+            vocab::since::answer(session, since)?,
+            "vocab",
+            vec!["check".to_owned(), "--since".to_owned(), since.clone()],
         ),
         Verb::Handoff {
             policy,

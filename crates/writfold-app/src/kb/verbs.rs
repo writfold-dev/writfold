@@ -25,7 +25,7 @@ pub fn verb(
         return catalog(positional);
     }
     if name == "vocab" {
-        return vocab(positional);
+        return vocab(common, positional);
     }
     let one = |what: &str| -> Result<String, String> {
         match positional {
@@ -222,10 +222,12 @@ fn catalog(positional: &[String]) -> Result<Verb, String> {
 }
 
 /// `vocab` and `vocab check` (#276).
-fn vocab(positional: &[String]) -> Result<Verb, String> {
-    match positional {
-        [] => Ok(Verb::Vocab { check: false }),
-        [c] if c == "check" => Ok(Verb::Vocab { check: true }),
-        _ => Err("usage: vocab | vocab check".into()),
+fn vocab(common: &Common, positional: &[String]) -> Result<Verb, String> {
+    let since = super::writes::get(common, "since");
+    match (positional, since) {
+        ([], None) => Ok(Verb::Vocab { check: false }),
+        ([c], None) if c == "check" => Ok(Verb::Vocab { check: true }),
+        ([c], Some(since)) if c == "check" => Ok(Verb::VocabSince { since }),
+        _ => Err("usage: vocab | vocab check [--since REV]".into()),
     }
 }

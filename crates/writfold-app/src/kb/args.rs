@@ -51,7 +51,8 @@ pub(crate) fn allowed(verb: &str) -> &'static [&'static str] {
         "match" => &["kind", "project"],
         "cite" => &["kind"],
         "impact" => &["depth", "direction", "include"],
-        "runs" | "checkpoint" | "record" | "propose" | "status" => &["project"],
+        "record" => &["project", "kind"],
+        "runs" | "checkpoint" | "propose" | "status" => &["project"],
         _ => &[],
     }
 }
@@ -207,6 +208,12 @@ mod tests {
         assert!(req("index verify").is_ok_and(|r| matches!(r.verb, Verb::IndexVerify)));
         assert!(req("vocab").is_ok_and(|r| matches!(r.verb, Verb::Vocab { check: false })));
         assert!(req("vocab check").is_ok_and(|r| matches!(r.verb, Verb::Vocab { check: true })));
+        assert!(
+            req("vocab check --since HEAD~1")
+                .is_ok_and(|r| matches!(r.verb, Verb::VocabSince { since } if since == "HEAD~1"))
+        );
+        assert!(req("vocab --since HEAD").is_err());
+        assert!(req("status x --set y --since HEAD").is_err());
         assert!(req("vocab list").is_err());
         assert_eq!(req("brief --help").err().as_deref(), Some("help"));
         Ok(())

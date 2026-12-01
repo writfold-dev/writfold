@@ -59,6 +59,11 @@ pub fn plan(session: &Session<'_>, s: &SetStatus, cwd: &Path) -> Result<Plan> {
             "--commit and --evidence go with a decision's --set applied or verified".into(),
         ));
     }
+    if matches!(rec.kind.as_str(), "asset" | "relationship")
+        && let Some(plan) = super::lifecycle::plan(session, &rec, s, &state)?
+    {
+        return Ok(plan);
+    }
     let mut notes = Vec::new();
     let op = match rec.kind.as_str() {
         "run" => {

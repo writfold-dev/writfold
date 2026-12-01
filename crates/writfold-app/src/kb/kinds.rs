@@ -8,7 +8,7 @@ use super::args::Common;
 use std::sync::LazyLock;
 
 /// The record kinds.
-pub const KINDS: [&str; 4] = ["ticket", "decision", "link", "investigation"];
+pub const KINDS: [&str; 5] = ["ticket", "decision", "link", "investigation", "asset"];
 
 /// `propose`'s own options: the session, the run and the store.
 pub const PROPOSE_ONLY: [&str; 4] = ["session", "run", "tracked", "local"];
@@ -39,6 +39,16 @@ pub fn options(kind: &str) -> Option<&'static [&'static str]> {
             "summary",
             "question",
         ],
+        "asset" => &[
+            "kind",
+            "name",
+            "owner",
+            "lifecycle",
+            "locator",
+            "projects",
+            "aliases",
+            "notes",
+        ],
         _ => return None,
     })
 }
@@ -55,9 +65,12 @@ fn union() -> Vec<&'static str> {
 }
 
 /// The write flags `record` accepts before the kind is known: the union
-/// (`--project` is checked as a typed field).
-pub static RECORD: LazyLock<Vec<&'static str>> =
-    LazyLock::new(|| union().into_iter().filter(|f| *f != "project").collect());
+/// (`--project` and `--kind` are checked as typed fields).
+pub static RECORD: LazyLock<Vec<&'static str>> = LazyLock::new(|| {
+    (union().into_iter())
+        .filter(|f| !matches!(*f, "project" | "kind"))
+        .collect()
+});
 
 /// [`RECORD`] and `propose`'s own options.
 pub static PROPOSE: LazyLock<Vec<&'static str>> = LazyLock::new(|| {
@@ -76,7 +89,8 @@ pub fn check(verb: &str, kind: &str, common: &Common) -> Result<(), String> {
         .values
         .keys()
         .map(String::as_str)
-        .chain(common.project.as_ref().map(|_| "project"));
+        .chain(common.project.as_ref().map(|_| "project"))
+        .chain((!common.kinds.is_empty()).then_some("kind"));
     for flag in given {
         if union().contains(&flag) && !own.contains(&flag) {
             let takers: Vec<&str> = (KINDS.iter().copied())
