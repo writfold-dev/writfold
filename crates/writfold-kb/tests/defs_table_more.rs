@@ -151,7 +151,8 @@ fn delivery_and_kind_files_name_the_wrong_key_at_its_line() -> TestResult {
                         block.at
                     );
                 }
-                if key.len() >= 4 {
+                // `checks.<part>` names a part: any part name is a key (#188).
+                if key.len() >= 4 && !key.starts_with("checks.") {
                     let mut wrong = key.clone();
                     wrong.remove(key.len() / 2);
                     let original = e.lines().nth(usize::try_from(line - 1)?).unwrap_or("");
