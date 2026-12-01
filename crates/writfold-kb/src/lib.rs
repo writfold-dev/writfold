@@ -212,6 +212,11 @@ pub enum Verb {
     Catalog(catalog::CatalogVerb),
     /// `agent inspect|prepare` ([`agents`]).
     Agent(agents::AgentVerb),
+    /// `vocab` and `vocab check`: the vocabulary a team declares, and every
+    /// asset and relationship judged against it (#276).
+    Vocab {
+        check: bool,
+    },
 }
 
 /// One invocation.
@@ -356,6 +361,12 @@ fn answer(session: &Session<'_>, request: &Request) -> Result<(Answer, &'static 
             Vec::new(),
         ),
         Verb::PolicyPaths { gate } => verbs::policy_paths::answer(session, &request.cwd, gate)?,
+        Verb::Vocab { check: false } => (vocab::listing::answer(session)?, "vocab", Vec::new()),
+        Verb::Vocab { check: true } => (
+            vocab::check::answer(session)?,
+            "vocab",
+            vec!["check".to_owned()],
+        ),
         Verb::Handoff {
             policy,
             candidate,

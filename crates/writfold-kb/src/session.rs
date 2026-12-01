@@ -19,6 +19,9 @@ pub struct Session<'a> {
     pub now: i64,
     /// What readers show for a citation, loaded on first use (#35).
     view: std::cell::OnceCell<crate::stale::effective::View>,
+    /// The KB's vocabulary, read on first use; `None` when none is
+    /// declared (one `stat` of `.writfold/vocabulary`).
+    vocab: std::cell::OnceCell<Option<crate::vocab::Vocabulary>>,
 }
 
 impl<'a> Session<'a> {
@@ -49,7 +52,15 @@ impl<'a> Session<'a> {
             file: opened.file,
             now,
             view: std::cell::OnceCell::new(),
+            vocab: std::cell::OnceCell::new(),
         })
+    }
+
+    /// The vocabulary the KB declares, or `None` (nothing is judged).
+    pub fn vocabulary(&self) -> Option<&crate::vocab::Vocabulary> {
+        self.vocab
+            .get_or_init(|| crate::vocab::load(&self.ws.root))
+            .as_ref()
     }
 
     /// The verdict a reader shows for `cite`, as the gates see it

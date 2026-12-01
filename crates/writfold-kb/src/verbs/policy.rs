@@ -195,6 +195,11 @@ pub fn policy(session: &Session<'_>, cwd: &Path) -> Result<Answer> {
     let stores = store_lines(root, &mut lines)?;
     site_line(root, &mut lines, &mut answer.rows);
     run_policy_line(root, &mut lines, &mut answer.rows);
+    // A declared vocabulary joins the identity as one line (#276); a KB
+    // without one keeps the identity it had.
+    if let Some(vocabulary) = crate::vocab::load(root) {
+        lines.push(format!("vocabulary:\t{}", vocabulary.identity()));
+    }
     lines.sort();
     let mut material = lines.join("\n");
     material.push('\n');

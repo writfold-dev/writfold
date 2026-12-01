@@ -34,7 +34,7 @@ pub const BOUNDARY: &str = "absence in the KB is not evidence of absence in the 
 
 /// The authored vocabulary of a kind's status field. Values outside it are
 /// kept as opaque text and flagged, never rejected.
-fn vocabulary(kind: &str) -> &'static [&'static str] {
+pub(crate) fn vocabulary(kind: &str) -> &'static [&'static str] {
     match kind {
         "asset" => &["active", "deprecated", "retired"],
         "relationship" => &["confirmed", "disputed", "explicit", "inferred", "retired"],
@@ -78,13 +78,19 @@ pub fn kind_label(kind: &str) -> &'static str {
 
 /// The standard row for a record, with its vocabulary and TTL flags.
 pub fn record_row(session: &Session<'_>, rec: &Rec) -> Row {
+    let judged = session
+        .vocabulary()
+        .map(|v| crate::vocab::places::judge(v, &session.conn, rec));
+    record_row_with(session, rec, judged.as_ref())
+}
+
+/// [`record_row`] for a record already judged against the vocabulary.
+pub fn record_row_with(
+    session: &Session<'_>,
+    rec: &Rec,
+    judged: Option<&crate::vocab::places::Judged>,
+) -> Row {
     let mut flags = Vec::new();
-    if let Some(status) = &rec.status {
-        let known = vocabulary(&rec.kind);
-        if !known.is_empty() && !known.contains(&status.as_str()) {
-            flags.push("vocab=unknown".to_owned());
-        }
-    }
     if rec.kind == "asset"
         && let Some(verified) = rec.field("verified_at")
         && time::expired(&verified, rec.field("ttl").as_deref(), session.now) == Some(true)
@@ -96,7 +102,7 @@ pub fn record_row(session: &Session<'_>, rec: &Rec) -> Row {
     {
         flags.push(format!("superseded→{successor}"));
     }
-    Row {
+    let mut row = Row {
         kind: kind_label(&rec.kind),
         id: rec.id.clone(),
         status: rec.status.clone(),
@@ -105,7 +111,9 @@ pub fn record_row(session: &Session<'_>, rec: &Rec) -> Row {
         line: Some(rec.line),
         flags,
         ..Row::default()
-    }
+    };
+    crate::vocab::render::apply(&mut row, rec, judged);
+    row
 }
 
 /// A continuation line for an edge: `via: <rel> <other>` at its provenance.

@@ -7,6 +7,7 @@
     reason = "shared by several test binaries; each one uses only part of it"
 )]
 pub mod foreign;
+pub mod vocab;
 
 use std::error::Error;
 use std::path::{Path, PathBuf};

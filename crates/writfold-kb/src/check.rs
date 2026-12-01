@@ -107,6 +107,13 @@ fn parts(ws: &Workspace, request: &Request, scope: Option<&str>) -> Vec<Part> {
         records: false,
     };
     parts.push(sub(request, "definitions", "writfold kb lint".into(), lint));
+    // The vocabulary (#276), only where one is declared: a KB without
+    // one reads as before.
+    if crate::vocab::load(&ws.root).is_some() {
+        let verb = Verb::Vocab { check: true };
+        let command = "writfold kb vocab check".into();
+        parts.push(sub(request, "vocabulary", command, verb));
+    }
     parts.extend(guards(ws, request));
     // Project asset catalogs (#86), only where one is declared or a
     // managed record exists: a KB without them reads as before.

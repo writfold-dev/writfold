@@ -34,6 +34,9 @@ pub enum Kind {
     Skill,
     Agent,
     RunPolicy,
+    VocabKind,
+    VocabRelation,
+    VocabLifecycle,
 }
 
 /// One file read: where it is, how it is shown, its text and its faults.
@@ -49,7 +52,7 @@ pub struct File {
     pub report: Report,
 }
 
-const DIRS: [(&str, Kind); 12] = [
+const DIRS: [(&str, Kind); 15] = [
     (crate::gate::def::DIR, Kind::Gate),
     (crate::guard::rules::DIR, Kind::Guard),
     (crate::plan::template::DIR, Kind::Template),
@@ -62,6 +65,9 @@ const DIRS: [(&str, Kind); 12] = [
     (crate::agents::TOOLS, Kind::Tool),
     (crate::agents::SKILLS, Kind::Skill),
     (crate::agents::AGENTS, Kind::Agent),
+    (crate::vocab::KINDS, Kind::VocabKind),
+    (crate::vocab::RELATIONS, Kind::VocabRelation),
+    (crate::vocab::LIFECYCLES, Kind::VocabLifecycle),
 ];
 
 fn check(kind: Kind, origin: Origin, dir: &Path, stem: &str, shown: &str, text: &str) -> Report {
@@ -80,6 +86,9 @@ fn check(kind: Kind, origin: Origin, dir: &Path, stem: &str, shown: &str, text: 
         Kind::Record => None,
         Kind::Catalog => crate::catalog::decl::check(text, stem, shown).err(),
         Kind::Harness => crate::guard::binding::check(text, stem, shown).err(),
+        Kind::VocabKind => crate::vocab::decl::kind(text, stem, shown).err(),
+        Kind::VocabRelation => crate::vocab::decl::relation(text, stem, shown).err(),
+        Kind::VocabLifecycle => crate::vocab::decl_life::lifecycle(text, stem, shown).err(),
         Kind::Site => crate::guard::posture::check(text, shown).err(),
         Kind::RunPolicy => {
             Some(super::lint_runs::report(text)).filter(|r| !r.diagnostics.is_empty())
@@ -107,6 +116,15 @@ fn check(kind: Kind, origin: Origin, dir: &Path, stem: &str, shown: &str, text: 
 pub fn files(top: &Path, origin: Origin, prefix: &str) -> Vec<File> {
     let mut out = Vec::new();
     for (rel, kind) in DIRS {
+        // A vocabulary is the KB root's: a code repository's is not read.
+        if origin == Origin::Repo
+            && matches!(
+                kind,
+                Kind::VocabKind | Kind::VocabRelation | Kind::VocabLifecycle
+            )
+        {
+            continue;
+        }
         let dir = top.join(rel);
         let (_, names, why) = crate::gate::def::classify(&dir, crate::gate::def::list);
         if let Some(why) = why {

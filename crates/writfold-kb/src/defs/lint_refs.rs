@@ -258,5 +258,6 @@ pub fn check(all: &[File], repo: bool) -> Report {
     report.extend(crate::agents::refs::lint(all));
     report.extend(super::lint_items_from::check(all, repo));
     report.extend(super::lint_agents_from::check(all));
+    report.extend(super::lint_vocab::check(all));
     report
 }
