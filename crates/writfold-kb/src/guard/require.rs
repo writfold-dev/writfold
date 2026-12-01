@@ -20,6 +20,7 @@ use writfold_core::guard::require::{Looked, gate_fact, run_current, settled_fact
 pub(crate) mod close;
 mod gates;
 pub(crate) mod needs;
+mod published;
 mod saw;
 mod scope;
 pub use saw::{REPORTS, Who};
@@ -438,7 +439,7 @@ fn fact(facts: &Facts, saw_keys: (Since, By), require: &Require) -> Owed {
                 let fact = settled_fact(Looked::Failed, true, true, 0, false);
                 Owed::of(fact, "the step was not judged".into())
             }),
-        Require::Published => published(facts.published.as_ref()),
+        Require::Published => published::owed(facts.published.as_ref()),
         Require::GatesMet => gates::met(facts),
         Require::Gate(id) => match &facts.gates {
             None => Owed::of(
@@ -460,21 +461,4 @@ fn fact(facts: &Facts, saw_keys: (Since, By), require: &Require) -> Owed {
             }
         },
     }
-}
-
-/// `kb.published`: the proved fact, with what is held here only.
-fn published(found: Option<&crate::published::Publication>) -> Owed {
-    use writfold_core::guard::require::Upstream;
-    let Some(p) = found else {
-        return Owed::of(Fact::Unknown, "cannot tell: the KB is not under Git".into());
-    };
-    let text = match p.upstream {
-        Upstream::Unreadable => "cannot tell: the KB's branch or upstream could not be read".into(),
-        Upstream::Absent => "the KB branch tracks no upstream; push it (git push -u)".into(),
-        Upstream::Tracked => format!(
-            "KB has {}; commit and push them (git push)",
-            crate::published::held(p)
-        ),
-    };
-    Owed::of(p.fact(), text)
 }
