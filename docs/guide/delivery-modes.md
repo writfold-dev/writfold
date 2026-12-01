@@ -210,6 +210,8 @@ Editing the deny list or the bound makes the matching receipts stale and leaves 
 
 ## Prose rules
 
+**Labels of a diagram or a JSON payload** (a recipe, from v0.6.0-dev.39, [#251](https://github.com/writfold-dev/writfold/issues/251)). `references.denied` matches every line of a payload, keys and ids included. To check only what a reader sees, use a candidate gate with your own extractor: [`recipes/payload-labels.sh`](recipes/payload-labels.sh) reads the `label`, `title` and `text` values of a JSON payload or the `<text>` and `<title>` of an SVG and matches them against a deny list beside the gate (`argv = ["sh", "{gate}/payload-labels.sh", "{candidate}", "{gate}/deny-labels.txt"]`, `subject = "candidate"`, `unknown_exit = [2]`). A denied label fails the check and is named; the same word in a key or an `id` does not; the script's bytes are in the gate's digest, so editing it makes earlier checks stale. `crates/writfold-kb/tests/payload_labels_recipe.rs` runs it.
+
 Built in v0.6.0-dev.20 ([#127](https://github.com/writfold-dev/writfold/issues/127), [RFC](../rfcs/2026-11-25-prose-rules-and-advice.md)). You keep a rule set as data beside the deny lists, and a mode names it:
 
 ```toml
