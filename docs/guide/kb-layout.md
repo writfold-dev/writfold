@@ -1,13 +1,14 @@
 # The knowledge base on disk
 
-> **Status:** built in v0.3.0-dev.1; kind declarations (`.writfold/sources/`) built in v0.5.0-dev.1; check receipts (`.writfold/checks/`) and the investigation template of `record investigation` built in v0.5.0-dev.9. The lookup tiers `normalized`, `prefix` and `heading`, suggestions on an empty answer, the guard log and marks built in v0.6.0-dev.1.
+> **Status:** built in v0.3.0-dev.1; kind declarations (`.writfold/sources/`) built in v0.5.0-dev.1; check receipts (`.writfold/checks/`) and the investigation template of `record investigation` built in v0.5.0-dev.9. Vocabulary definitions (`.writfold/vocabulary/`) built in v0.6.0-dev.42 ([vocabulary](vocabulary.md)). The lookup tiers `normalized`, `prefix` and `heading`, suggestions on an empty answer, the guard log and marks built in v0.6.0-dev.1.
 
 A knowledge base (KB) is a directory holding `inventory/assets/`, normally a Git repository. Writfold finds it from `--kb DIR`, then `$WRITFOLD_KB`, then the nearest such directory above the working directory. Outside Git, reads still work and writes are refused.
 
 ## The tree
 
 ```text
-inventory/assets/<id>.json            an asset: a service, store, dashboard
+inventory/assets/<id>.json            an asset: a service, store, dashboard (its kind
+                                      is your word; declare it in .writfold/vocabulary/)
 inventory/relationships/<id>.json     a link between two assets
 inventory/dossiers/<asset>.md         notes about one asset
 proposals/decision/<date>-<slug>/     a decision: proposal.md, gates.json
@@ -19,7 +20,7 @@ runbooks/<group>/<name>.md            a runbook
 runs/<run-id>/                        one run (below)
 <project>/                            any other top-level directory: README.md,
                                       STATUS.md, log/, evidence/
-.writfold/                            gates and delivery rules (below)
+.writfold/                            gates, delivery rules and your vocabulary (below)
 ```
 
 Every tracked `.md` and `.json` file is scanned for citations, even when it matches none of these shapes. Unknown fields are kept and shown, never rejected.
@@ -229,6 +230,9 @@ When one of these files is wrong, `writfold kb lint` reports every fault with it
 | `.writfold/guards.toml` | the guard site file (`writfold-guard-site/1`, built in v0.6.0-dev.30): the posture an undecided event gets and the rules that must load; KB root only | [hooks](hooks.md#failing-open) |
 | `.writfold/harness/<id>.toml` | a harness binding (`writfold-harness/1`, built in v0.6.0-dev.30): how another harness's event becomes `writfold-event/1` for `guard check --from-event --harness <id>` | [hooks](hooks.md#any-harness-guard-check) |
 | `.writfold/plans/` | plan templates | [run-graph](run-graph.md) |
+| `.writfold/vocabulary/kinds/<kind>.toml` | an asset kind your team uses: description, optional `lifecycle` and `required` keys (`writfold-asset-kind/1`, built in v0.6.0-dev.42); KB root only | [vocabulary](vocabulary.md) |
+| `.writfold/vocabulary/relations/<relation>.toml` | a relationship type, with the kinds at its ends (`writfold-relation/1`); a file named for a built-in type types it | [vocabulary](vocabulary.md) |
+| `.writfold/vocabulary/lifecycles/<lifecycle>.toml` | the states of a kind, the changes between them, those taken only on the record, and the final states (`writfold-lifecycle/1`) | [vocabulary](vocabulary.md#changing-a-state-on-the-record) |
 | `.writfold/sources/<kind>.toml` | a citation kind's freshness rule, default lifetime and required fields, or its external checker; KB root only | [above](#a-citation-token) |
 | `.writfold/checks/<kind>/<time>-<hex>.json` | a check receipt: what a checked kind's checker said about each token in one `kb stale --record` run (built in v0.5.0-dev.9); written once, superseded files removed | [checkers](checkers.md#sharing-verdicts-check-receipts) |
 

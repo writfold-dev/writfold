@@ -187,6 +187,7 @@ limits.
 | Citations | `kb stale`, `check`, `index`; external checkers (`checker list`, `stale --record`); attached stores judged at their pin, and run artifacts in them (`checkpoint --artifact`) | [validation](validation.md), [checkers](checkers.md), [stores](stores.md) |
 | Gates | `kb gate run`, `status`, `verify`, `lines`, `attest`, `waive`, `cover` | [gates](gates.md) |
 | Handoffs | `kb handoff check`: only a current mechanical pass for every required gate at a policy revision | [gates](gates.md), [validation](validation.md#handing-a-change-over-handoff-check) |
+| Your vocabulary | `kb vocab`, `vocab check [--since REV]`, `record asset`, `record link` and `status --set` under declared kinds, relations and lifecycles; `kb init --example vocabulary` | [vocabulary](vocabulary.md) |
 | Asset catalogs | `kb catalog diff`, `catalog check`: a project's JSON inventory as a reviewable patch of asset records | [catalogs](catalogs.md) |
 | Plans | `kb plan set`, `use`, `status`, `advance`, `skip`, `repin`, `again`; required steps; loops (`loop=`, `max=`, `min=`) | [run-graph](run-graph.md) |
 | Policy | `accept`, `not_applicable`, `none_found`, `snapshot`, `unskippable`, `waivable`; pins and drift; `kb policy`, `policy --paths` | [policy](policy.md) |

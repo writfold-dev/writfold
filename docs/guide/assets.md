@@ -31,6 +31,10 @@ A provider (Git today) finds the replica, resolves the line (`writfold_core::tar
 
 `writfold kb record asset <ID> --kind K --name TEXT [--owner O] [--lifecycle STATE] [--locator L] [--projects a,b] [--aliases a,b] [--notes TEXT]` (built in v0.6.0-dev.42, [#277](https://github.com/writfold-dev/writfold/issues/277)) writes one `inventory/assets/<id>.json`, create-new: an ID that is already a record's ID or alias is a conflict (exit 3). With a vocabulary declared, the kind must be declared, its `required` keys given and the state one of its lifecycle's (the default is the first). The record is the file a hand-written asset is; a catalog (`catalog diff`) is how a project's own inventory becomes assets in bulk.
 
+## A kind is your team's word
+
+An asset record's `kind` (`service`, `cluster`, `dashboard`) is the team's word for what the asset is. It is not a provider's: it does not say which provider judges a citation of it, and Writfold reads none of the kinds above (`code`, `gate`, `ticket`) from it. Nothing checks it until you declare kinds under `.writfold/vocabulary/kinds/`; then a record of another kind is flagged `!vocab=misfit` and `record asset` refuses to write one ([vocabulary](vocabulary.md), built in v0.6.0-dev.42).
+
 ## Where Git is required
 
 - **The KB:** records, runs and receipts are Git text, and the index is rebuilt from a commit.

@@ -62,7 +62,7 @@ writfold kb record ticket HBR-102 --title "Replay too slow" --assets harbor-api,
 
 A token pasted into any tracked Markdown file is found by the index and re-checked by `kb stale` from then on.
 
-**Writes under a vocabulary** (built in v0.6.0-dev.42, [#277](https://github.com/writfold-dev/writfold/issues/277)). When `.writfold/vocabulary/` declares kinds, relations or lifecycles, the writes that make an asset or a relationship judge it as a read would, and refuse (exit 3, nothing written, the declaration's file and line cited) what a read would flag `!vocab=misfit` or `!vocab=untyped`:
+**Writes under a vocabulary** (built in v0.6.0-dev.42, [#277](https://github.com/writfold-dev/writfold/issues/277)). When `.writfold/vocabulary/` declares kinds, relations or lifecycles, the writes that make an asset or a relationship judge it as a read would, and refuse (exit 3, nothing written, the declaration's file and line cited) what a read would flag `!vocab=misfit` or `!vocab=untyped` (the whole story, with real output, is in [vocabulary](vocabulary.md)):
 
 ```sh
 writfold kb record link hosts harbor-db harbor-api
@@ -117,7 +117,7 @@ writfold kb status harbor-api --set retired
 writfold kb status harbor-api --set retired --note "the vendor shut the API down" --by tarek
 ```
 
-The edit replaces the one JSON value against the digest of the bytes read and keeps every other byte (key order, indentation, line ends). A later clean change leaves `writfold_change` as it is, so the file holds the last change made on the record; earlier ones are in Git history. A record a catalog manages is refused (its input is its authority), as is one with no state key. `kb vocab check --since REV` is how a hand edit or a catalog patch that left the table is seen: neither is ever refused.
+The edit replaces the one JSON value against the digest of the bytes read and keeps every other byte (key order, indentation, line ends). A later clean change leaves `writfold_change` as it is, so the file holds the last change made on the record; earlier ones are in Git history. A record a catalog manages is refused (its input is its authority), as is one with no state key. `kb vocab check --since REV` is how a hand edit or a catalog patch that left the table is seen: neither is ever refused ([vocabulary](vocabulary.md#hand-edits-and-catalog-patches-since)).
 
 **`landing` and `regressed`.** These two decision states are words Writfold reads and never writes. `status --set landing` and `--set regressed` are refused: no row of the table above leads to either (`decision::step` returns nothing for them), and nothing moves a record out of them except `superseded`. A record that already says `landing` or `regressed`, because a person or another tool wrote it, is shown as written, never rewritten. Write them by hand if your process needs them; Writfold will not contradict you, and will not take part.
 

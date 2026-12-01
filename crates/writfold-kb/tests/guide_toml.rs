@@ -16,7 +16,7 @@ use blocks::blocks;
 
 type TestResult<T = ()> = Result<T, Box<dyn Error>>;
 
-const PAGES: [&str; 17] = [
+const PAGES: [&str; 18] = [
     "adopting",
     "tour",
     "README",
@@ -34,6 +34,7 @@ const PAGES: [&str; 17] = [
     "policy",
     "agents",
     "research",
+    "vocabulary",
 ];
 
 fn guide() -> PathBuf {
@@ -159,6 +160,36 @@ fn guard_file(
     Ok(())
 }
 
+/// A vocabulary definition (#279), read by the reader `kb lint` uses; its
+/// name is the file's stem, as the block's own name key says.
+fn vocabulary(
+    schema: &str,
+    text: &str,
+    map: &std::collections::BTreeMap<String, Value>,
+) -> TestResult {
+    use writfold_kb::vocab::{decl, decl_life};
+    let why = |r: writfold_core::diag::Report| writfold_kb::defs::why(&r);
+    match schema {
+        "writfold-asset-kind/1" => {
+            let name = string(map, "kind")?;
+            decl::kind(text, &name, "guide").map(|_| ()).map_err(why)?
+        }
+        "writfold-relation/1" => {
+            let name = string(map, "relation")?;
+            decl::relation(text, &name, "guide")
+                .map(|_| ())
+                .map_err(why)?
+        }
+        _ => {
+            let name = string(map, "lifecycle")?;
+            decl_life::lifecycle(text, &name, "guide")
+                .map(|_| ())
+                .map_err(why)?
+        }
+    }
+    Ok(())
+}
+
 /// Accept the block with the real parser for its `schema`, or say why not.
 fn accept(text: &str) -> TestResult {
     let map = toml::parse(text)?;
@@ -229,6 +260,9 @@ fn accept(text: &str) -> TestResult {
         "writfold-tool/1" => manifest(writfold_kb::agents::DefKind::Tool, text, &map),
         "writfold-skill/1" => manifest(writfold_kb::agents::DefKind::Skill, text, &map),
         "writfold-agent-profile/1" => manifest(writfold_kb::agents::DefKind::Agent, text, &map),
+        schema @ ("writfold-asset-kind/1" | "writfold-relation/1" | "writfold-lifecycle/1") => {
+            vocabulary(schema, text, &map)
+        }
         other => Err(format!("no parser reads schema {other:?}").into()),
     }
 }

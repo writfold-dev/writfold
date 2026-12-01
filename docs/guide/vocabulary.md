@@ -1,0 +1,296 @@
+# Your vocabulary: kinds, relations and lifecycles
+
+> **Status:** built in v0.6.0-dev.42 ([RFC](../rfcs/2026-11-30-user-vocabulary.md), [#259](https://github.com/writfold-dev/writfold/issues/259)). The three definition files, `kb lint`, `kb vocab` and `kb vocab check` and the flags on reads are #276; the refusals of `record link`, the new `record asset` and the check of catalog rows are #277; `status --set` along a lifecycle and `vocab check --since REV` are #278; `kb init --example vocabulary` and the gate recipe are #279. The decisions are proved in Lean (law V and law T over a table, [laws](../writfold/laws.md)); reading the files, finding a record's words and printing are tested. What is not built is [listed at the end](#what-is-not-built) and labelled planned.
+
+A team has its own words: a `service` and a `cluster`, `hosts` and `owns-contract`, `planned` and `retired`. An asset's `kind` and a relationship's `type` have always been free text. This page is how to **declare** those words in three small TOML files, what Writfold then **flags** when it reads a record that does not fit, and what it **refuses** to write. Declaring is optional: a KB with no `.writfold/vocabulary/` directory behaves exactly as before.
+
+- A **kind** is the team's word for what an asset is (`service`, `database`).
+- A **relation** is the team's word for a link between two assets (`hosts`, `depends-on`), with the kinds it may join.
+- A **lifecycle** is the states a kind of asset moves through and the changes between them.
+
+All three are definitions, not records. They live in Git text under the KB root, one file per name, and nobody has to commit them to use Writfold.
+
+## Try it
+
+`kb init --example vocabulary` writes an editable example, create-new, never committing:
+
+```text
+$ writfold kb init --example vocabulary
+wrote inventory/assets/.gitkeep
+wrote .writfold/vocabulary/kinds/service.toml
+wrote .writfold/vocabulary/kinds/database.toml
+wrote .writfold/vocabulary/kinds/cluster.toml
+wrote .writfold/vocabulary/relations/hosts.toml
+wrote .writfold/vocabulary/relations/depends-on.toml
+wrote .writfold/vocabulary/lifecycles/service.toml
+# note: the kinds, relations and lifecycle are an example: these files are yours to edit or delete; delete the directory and nothing is judged again
+# note: next: writfold kb checkpoint --new-run --project NAME --task TEXT --note TEXT
+# note: written to the work tree; commit it to share it
+# coverage=complete wrote=7 kept=0 dry_run=false
+$ writfold kb lint
+# coverage=complete files=6 clean=6 invalid=0 errors=0 warnings=0
+```
+
+The rest of the page uses that KB (an invented `harbor` estate). The files are yours after `init`.
+
+## The three files
+
+Each file is flat TOML with a `schema`, and its name is its stem: `kinds/service.toml` declares the kind `service`.
+
+```toml
+# .writfold/vocabulary/kinds/service.toml
+schema = "writfold-asset-kind/1"
+kind = "service"
+description = "A deployed process with an owner and an API"
+lifecycle = "service"
+required = ["owner", "locator"]
+```
+
+`lifecycle` names a lifecycle file; the kind's state word then takes that lifecycle's states. `required` lists keys a record of this kind must carry with a non-empty value (presence only, no types).
+
+```toml
+# .writfold/vocabulary/relations/hosts.toml
+schema = "writfold-relation/1"
+relation = "hosts"
+description = "The cluster a service or a database runs on"
+from = ["cluster"]
+to = ["service", "database"]
+```
+
+`from` and `to` list the kinds at each end. Write no key for "any kind"; an empty list is a fault. A relation may also name a `lifecycle` for the relationship's `status`.
+
+```toml
+# .writfold/vocabulary/relations/depends-on.toml
+schema = "writfold-relation/1"
+relation = "depends-on"
+description = "A service needs another service or a database to work"
+from = ["service"]
+to = ["service", "database"]
+```
+
+`depends-on` is one of the ten built-in relation types; a file named for a built-in type **types that type**, so it is listed once, as declared (`relations=2+10` in the trailer below counts the declared and the built-in ones). The other built-in types (`owned-by`, `deploys`, `monitors` and the rest) stay allowed with any kind at either end until a file speaks of them.
+
+```toml
+# .writfold/vocabulary/lifecycles/service.toml
+schema = "writfold-lifecycle/1"
+lifecycle = "service"
+states = ["planned", "active", "deprecated", "retired"]
+edges = ["planned -> active", "active -> deprecated", "deprecated -> active", "deprecated -> retired"]
+past = ["active -> retired"]
+final = ["retired"]
+```
+
+`edges` are the changes anyone may make with one command. `past` are changes taken **only on the record**: they need a reason (below). An edge in both is taken either way. `final` states have no way out, whatever the file lists. A state twice, an edge that names no state, an edge from a state to itself and an edge out of a final state are faults that `kb lint` reports at their line.
+
+These files are read from the KB root only, never from a code repository's `.writfold/`.
+
+## What a vocabulary says of a record
+
+`kb vocab` lists what is declared, with how many records use each and an `identity=` digest two clones can compare:
+
+```text
+$ writfold kb vocab
+kind cluster [declared] Where services and databases run assets=1 @.writfold/vocabulary/kinds/cluster.toml:2
+kind database [declared] A store of records that services read and write assets=1 required=owner @.writfold/vocabulary/kinds/database.toml:2
+kind service [declared] A deployed process with an owner and an API assets=1 lifecycle=service required=owner,locator @.writfold/vocabulary/kinds/service.toml:2
+relation depends-on [declared] A service needs another service or a database to work service -> service|database links=1 @.writfold/vocabulary/relations/depends-on.toml:2
+relation hosts [declared] The cluster a service or a database runs on cluster -> service|database links=1 @.writfold/vocabulary/relations/hosts.toml:2
+relation alerts-on [built-in] any -> any links=0
+relation consumes [built-in] any -> any links=0
+…
+lifecycle service [declared] 4 states, 5 changes, final: retired @.writfold/vocabulary/lifecycles/service.toml:2
+# coverage=complete records=5/5 shown=15 omitted=0 kinds=3 lifecycles=1 relations=2+10 identity=ea18292db0d8 kb=04e4086a0093 index=fresh cursor=none q=a5fd9aff9273
+```
+
+Each word in each **place** of a record is judged into one of four:
+
+| Judgment | Meant by | Example |
+|---|---|---|
+| **free** | no file speaks of that place | an asset's kind, in a KB with nothing under `kinds/` |
+| **fits** | a file speaks of it and lists the word | a `service` where `kinds/service.toml` exists |
+| **misfit** | a file speaks of it and does not list the word | a `dashboard` once any file is under `kinds/` and none is `dashboard.toml` |
+| **untyped** | it could not be told | an end of a link that is not an asset in this KB; an asset with no `kind`; a definition file that does not read |
+
+The places are an asset's `kind`, its required keys and its state word, and a relationship's `type`, the kind of the asset at each end and its state word. A record's judgment is its worst place: a misfit decides; else an untyped place; else it fits if any place was judged; else it is free.
+
+Three things follow, and each is a theorem of law V:
+
+- **A place is closed by its first declaration.** Silence is free; one file under `kinds/` and every asset's kind is judged. One file under `relations/` and every relationship's type is judged against the declared relations and the ten built-in ones.
+- **Not being able to tell is not a misfit.** A broken file under `kinds/` leaves the kinds that did read as `fits` and every other kind `untyped`, never `misfit` and never `free`. Fix the file; `kb lint` names it.
+- **A KB conforms only when something was judged.** With no vocabulary, or no records in it, `kb vocab check` says `unknown`, never `conforms`.
+
+## What reads flag
+
+Reads show a record and flag it; no read changes its rows, order, ranks or exit code. A record that does not fit carries `!vocab=misfit` or `!vocab=untyped` and one `vocab:` line for each place, citing the declaration:
+
+```text
+$ writfold kb context tide-board
+asset tide-board [active] Tide board @inventory/assets/tide-board.json:5 !vocab=misfit
+  vocab: kind "dashboard" is not declared (cluster, database, service) @.writfold/vocabulary/kinds
+  field: kind=dashboard
+# coverage=complete records=7/7 shown=1 omitted=0 kb=04e4086a0093+dirty:2 index=fresh cursor=none q=c2857604c2fa
+```
+
+`vocab=unknown`, the older flag, keeps its meaning (a state word outside its list) and now reads the states of the lifecycle a kind or relation names. With `--json` the row has a `vocab` key ([json](json.md#vocabulary-from-v0-6-0-dev-42)).
+
+`kb vocab check` lists every record that is not `fits` or `free`, and says whether the KB conforms:
+
+```text
+$ writfold kb vocab check
+asset tide-board [active] Tide board @inventory/assets/tide-board.json:5 !vocab=misfit
+  vocab: kind "dashboard" is not declared (cluster, database, service) @.writfold/vocabulary/kinds
+relationship rel:depends-on__harbor-api__ledger-2 [explicit] harbor-api depends-on ledger-2 @inventory/relationships/depends-on__harbor-api__ledger-2.json:4 !vocab=untyped
+  vocab: to ledger-2 is not an asset in this KB, so its kind cannot be told @.writfold/vocabulary/relations/depends-on.toml:5
+# coverage=complete records=7/7 shown=2 omitted=0 vocabulary=misfit judged=7 fits=5 misfit=1 untyped=1 free=0 identity=ea18292db0d8 kb=04e4086a0093+dirty:2 index=refreshed:2 cursor=none q=343ca7b2744f
+```
+
+The exit codes: `vocabulary=conforms` is 0; `misfit` or `unknown` is 2; a definition that does not read is 3, naming the file. `kb check` gains a `check vocabulary` row when a vocabulary is declared, and `kb policy`'s `identity=` gains one line then; a KB without a vocabulary reads as before.
+
+A record the vocabulary rejects is **never set aside**: it is flagged and counted until it is fixed. The ways out are Git text, in a reviewed commit: fix the record, or change the declaration.
+
+## What writes refuse
+
+The verbs that make a record judge it first and refuse, with exit 3 and nothing written, naming the declaration:
+
+```text
+$ writfold kb record asset harbor-cluster --kind cluster --name "Harbor cluster"
+asset harbor-cluster [active] Harbor cluster @inventory/assets/harbor-cluster.json:5
+$ writfold kb record asset harbor-api --kind service --name "Harbor billing API" --owner team-harbor --locator https://harbor.example/api
+asset harbor-api [planned] Harbor billing API @inventory/assets/harbor-api.json:6
+$ writfold kb record asset tide-board --kind dashboard --name "Tide board"
+writfold kb: refused: kind "dashboard" is not declared (cluster, database, service); add .writfold/vocabulary/kinds/dashboard.toml or use a declared kind
+$ writfold kb record asset quay-worker --kind service --name "Quay worker" --owner team-quay
+writfold kb: refused: kind service requires locator, and this asset has none (.writfold/vocabulary/kinds/service.toml:2)
+$ writfold kb record link hosts harbor-db harbor-api
+writfold kb: refused: hosts takes from = cluster, and harbor-db is a database (.writfold/vocabulary/relations/hosts.toml:4)
+$ writfold kb record link hosts harbor-cluster harbor-api
+relationship rel:hosts__harbor-cluster__harbor-api [explicit] harbor-cluster hosts harbor-api @inventory/relationships/hosts__harbor-cluster__harbor-api.json:4
+```
+
+- **`record asset ID --kind K --name TEXT`** writes one create-new `inventory/assets/<id>.json`; `--owner`, `--lifecycle`, `--locator`, `--projects`, `--aliases` and `--notes` are optional. With no `--lifecycle` it writes the first state of the kind's lifecycle (`planned` above), or `active` for a kind without one. It refuses an undeclared kind, a missing required key and a state outside the lifecycle.
+- **`record link TYPE FROM TO`** takes the ten built-in types and the declared relations. An end whose kind the relation does not list, or whose kind cannot be told (an end that is not an asset yet), is refused. `--status` takes the relation's lifecycle states when it names one.
+- **`catalog check` and `catalog diff`** judge each wanted row's kind, required keys and state word. A row that does not fit makes the plan invalid, and no patch is printed, for the rows that fit too ([catalogs](catalogs.md)).
+
+With no vocabulary every one of these is open, as before.
+
+## Changing a state on the record
+
+When a kind (or a relation) names a lifecycle, `kb status ID --set WORD` writes the asset's `lifecycle` (or the relationship's `status`) along that lifecycle's table. An edge in `edges` is clean. An edge in `past` needs `--note TEXT` (and may take `--by WHO`) and is a change **on the record**. Any other change is refused with the changes the table has from the present state:
+
+```text
+$ writfold kb status harbor-api --set retired
+writfold kb: refused: planned -> retired is not a change lifecycle service lists; from planned: active (.writfold/vocabulary/lifecycles/service.toml:2)
+$ writfold kb status harbor-api --set active
+asset harbor-api [active] Harbor billing API @inventory/assets/harbor-api.json:6
+# note: written to the work tree; commit it to share it
+$ writfold kb status harbor-api --set planned
+writfold kb: refused: active -> planned is not a change lifecycle service lists; from active: deprecated, retired (on the record) (.writfold/vocabulary/lifecycles/service.toml:2)
+$ writfold kb status harbor-api --set retired
+writfold kb: refused: active -> retired is taken only on the record: add --note TEXT [--by WHO] (.writfold/vocabulary/lifecycles/service.toml:2)
+$ writfold kb status harbor-api --set retired --note "the vendor shut the API down" --by tarek
+asset harbor-api [retired] Harbor billing API @inventory/assets/harbor-api.json:6
+# note: lifecycle: active -> retired on the record: the vendor shut the API down
+# note: written to the work tree; commit it to share it
+$ writfold kb status harbor-api --set active
+writfold kb: refused: retired -> active is not a change lifecycle service lists; retired is final, so nothing leaves it (.writfold/vocabulary/lifecycles/service.toml:2)
+```
+
+A change on the record writes, beside the word, a `writfold_change` key and nothing else changes in the file (every other byte, key order and indentation are kept):
+
+```json
+  "lifecycle": "retired",
+  "writfold_change": {
+    "from": "active",
+    "to": "retired",
+    "at": "2026-12-01T12:47:22Z",
+    "note": "the vendor shut the API down",
+    "by": "tarek"
+  },
+```
+
+The file holds the last change made on the record; earlier ones are in Git history. `--note` or `--by` on an edge listed only in `edges` is a usage error: a clean edge has no way past to give a reason for. `--set` to the word the record already has writes nothing (`# note: already active`, exit 0). Refused as before: a record whose kind names no lifecycle (`status --set does not write asset records in v1`), and a record a catalog manages (its input is its authority).
+
+### Hand edits and catalog patches: `--since`
+
+A table is enforced where Writfold writes. A person can still edit the JSON, and a catalog patch can still set a word. Neither is ever refused; `kb vocab check --since REV` shows them. For each asset and relationship whose state word differs between REV and the work tree it asks for the way of that edge, and flags an edge the table does not list, a change out of a final state, and a `past` edge with no matching `writfold_change`:
+
+```text
+$ writfold kb vocab check --since HEAD
+asset harbor-api [active] Harbor billing API @inventory/assets/harbor-api.json:6 !vocab=off-table
+  vocab: retired -> active since HEAD; retired is final in lifecycle service @.writfold/vocabulary/lifecycles/service.toml:2
+# coverage=complete records=5/5 shown=1 omitted=0 vocabulary=conforms judged=5 fits=5 misfit=0 untyped=0 free=0 identity=ea18292db0d8 off-table=1 kb=129818efb461+dirty:1 index=refreshed:1 cursor=none q=d1517a3bfab5
+$ writfold kb vocab check --since HEAD
+asset edge-gw [retired] Edge gateway @inventory/assets/edge-gw.json:6 !vocab=off-table
+  vocab: active -> retired since HEAD; lifecycle service takes it only on the record, and the record has no writfold_change for it @.writfold/vocabulary/lifecycles/service.toml:2
+# coverage=complete records=6/6 shown=1 omitted=0 vocabulary=conforms judged=6 fits=6 misfit=0 untyped=0 free=0 identity=ea18292db0d8 off-table=1 kb=2800a2ce6112+dirty:1 index=refreshed:1 cursor=none q=d1517a3bfab5
+$ writfold kb vocab check --since no-such-rev
+# note: no-such-rev is not in this clone, so state changes since it cannot be judged (untyped: history-not-local)
+# coverage=partial records=6/6 shown=0 omitted=0 answer=unknown reason=history-not-local vocabulary=conforms judged=6 fits=6 misfit=0 untyped=0 free=0 identity=ea18292db0d8 kb=2800a2ce6112 index=refreshed:1 cursor=none q=3963a787334d
+```
+
+(The two answers above are from two edits of two different assets, each made after a commit; the work tree was restored between them.) A REV that is not in this clone is `unknown`: missing history is not evidence of a change. A record that did not exist at REV is not judged. Each exits 2.
+
+## Keeping the KB conforming: a gate
+
+A gate whose command is `kb vocab check` and whose `scope` covers the vocabulary and the inventory reads `stale` as soon as either moves, so the receipt is never about files that have since changed ([gates](gates.md)). [`recipes/vocabulary-gate.sh`](recipes/vocabulary-gate.sh) rehearses it end to end and is run by `crates/writfold/tests/kb_vocabulary_gate_recipe.rs`:
+
+```toml
+# .writfold/gates/vocabulary.toml
+schema = "writfold-gate/1"
+id = "vocabulary"
+version = 1
+class = "mechanical"
+timeout_seconds = 120
+argv = ["writfold", "kb", "vocab", "check"]
+scope = [".writfold/vocabulary/**", "inventory/**"]
+description = "every asset and relationship fits the declared vocabulary"
+```
+
+```text
+## a conforming KB
+$ writfold kb gate run vocabulary --run RUN --repo DIR/kb
+gate vocabulary [satisfied] mechanical pass exit=0 at kb@cbbbed4ce804 scope=417cf61bff05 paths=11 @runs/…/gates/vocabulary-….json:1
+
+## an asset of a kind nobody declared
+$ writfold kb gate run vocabulary --run RUN --repo DIR/kb
+gate vocabulary [failed] mechanical fail exit=2 at kb@cbbbed4ce804+dirty:1 scope=daca324186fc paths=12 @runs/…/gates/vocabulary-….json:1 !failed
+
+## the vocabulary edited after a pass
+$ writfold kb gate status --run RUN --repo DIR/kb
+gate vocabulary [stale] mechanical pass exit=0 at kb@cbbbed4ce804 scope=417cf61bff05 paths=11 @runs/…/gates/vocabulary-….json:1 !stale
+  why: changed in scope: .writfold/vocabulary/kinds/dashboard.toml
+```
+
+A gate needs `timeout_seconds` (it is a mechanical gate). `vocab check` exits 2 for a misfit and for `unknown`, and a gate reads any non-zero exit as a failure unless it lists `unknown_exit`.
+
+## Rolling it out
+
+- **Opt in by adding a file.** Until `.writfold/vocabulary/` holds one `.toml`, nothing is judged, no verb refuses and no output differs. Delete the directory to go back: records keep their words, and `writfold_change` keys stay as unknown keys that are kept and shown.
+- **Start with one kind.** One file under `kinds/` closes the place: every asset whose kind is not declared becomes a misfit. Run `kb vocab check` first, declare the kinds you already have, then add relations and lifecycles.
+- **Reads before writes.** Flags cost nobody anything; refusals only apply to the verbs that write. A team can run with flags for a while before it adds the gate.
+- **Roll the binary out first.** An older binary does not read `.writfold/vocabulary/`: it flags nothing and `record link` takes its ten types. A later key added to a `/1` file would make that file unread, and its places `untyped`, for a binary that predates it.
+- **Two clones that add the same file** meet as a Git conflict; the file name is the name, so a word has one declaration.
+
+## Names from standards
+
+A mapping for people who know the standards, **read by no verb**. Writfold takes the names, not the machinery: no RDF, no inference, no schema language.
+
+| Writfold | Name taken | Not taken |
+|---|---|---|
+| the files under `.writfold/vocabulary/` | `skos:ConceptScheme` | concept scheme files |
+| a kind; its `description` | `skos:Concept`; `skos:definition` | `rdfs:Class` with inference; `skos:broader` (no subkinds) |
+| an asset's `name`, `aliases` | `skos:prefLabel`, `skos:altLabel` | |
+| an asset of any kind | `prov:Entity` | a second sort |
+| a relation's `from`, `to` | the names `rdfs:domain`, `rdfs:range` | their meaning: RDFS infers a type from them, Writfold checks one |
+| a relationship record with `evidence` | a qualified relation (`prov:Influence`'s pattern) | |
+| `owned-by`; `produces`, `consumes` | `prov:wasAttributedTo`; the inverses of `prov:wasGeneratedBy`, `prov:used` | the other built-in types have no PROV term |
+| a lifecycle's states | `skos:Concept`s of a scheme of their own | no standard supplies the transitions |
+
+## What is not built
+
+Planned, each with the law it would use ([#280](https://github.com/writfold-dev/writfold/issues/280)); none of it is read today, and a key for one is an unknown key that `kb lint` refuses:
+
+- subkinds (`is_a`), cardinality (at most one owner), a required relation (every service is owned), field types and enumerations, kind aliases and labels in `find`, requirements on an edge (`deprecated -> retired` needs a gate), listing assets by kind in `find`;
+- new record kinds (not planned);
+- an export of the vocabulary as RDF (no verb reads the table above);
+- the website describes none of this until the verbs are exercised on `main`.

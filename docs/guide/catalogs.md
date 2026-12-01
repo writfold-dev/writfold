@@ -43,6 +43,21 @@ $ writfold kb catalog check     # exit 0: clean
 - `catalog check [NAME]` reports the same rows without a patch: exit **0** clean, **2** drift, **3** invalid or conflicting. `kb check` includes it when a catalog is declared or a managed record exists; a KB without catalogs reads as before.
 - Each generated record carries `"writfold_catalog": {"name": …, "source": …}`. Reordering the input changes nothing; editing a managed record by hand shows as drift, and the next patch shows the exact lines it would undo.
 
+A team that declares a [vocabulary](vocabulary.md) has each wanted row judged against it, before any patch exists. Here `mail-relay` has no `locator` (kind `service` requires one) and `tide-board-2` is of a kind nobody declared:
+
+```text
+$ writfold kb catalog check
+asset mail-relay [create] catalog estate would create inventory/assets/mail-relay.json @inventory/assets/mail-relay.json
+asset tide-board-2 [create] catalog estate would create inventory/assets/tide-board-2.json @inventory/assets/tide-board-2.json
+# note: catalog estate: invalid
+# note: catalog estate: mail-relay does not fit the vocabulary: kind service requires locator, and this asset has none (.writfold/vocabulary/kinds/service.toml:2)
+# note: catalog estate: tide-board-2 does not fit the vocabulary: kind "dashboard" is not declared (cluster, database, service); add .writfold/vocabulary/kinds/dashboard.toml or use a declared kind
+$ writfold kb catalog diff estate
+writfold kb: refused: catalog estate is invalid; no patch: mail-relay does not fit the vocabulary: kind service requires locator, and this asset has none (.writfold/vocabulary/kinds/service.toml:2); tide-board-2 does not fit the vocabulary: kind "dashboard" is not declared (cluster, database, service); add .writfold/vocabulary/kinds/dashboard.toml or use a declared kind
+```
+
+Both exit 3. Fix the input (or declare the kind) and the plan is valid again.
+
 ## Ownership and failure
 
 A catalog **creates** a record only where nothing is, **replaces or removes** only records it generated, and never writes anything else. Wanting an ID or path that something else holds (a hand-written asset, another catalog's record, any record or alias that already answers to that ID) is a **conflict**. Any of these makes the plan invalid, and an invalid plan prints **no patch at all**, not even the part that was fine:
