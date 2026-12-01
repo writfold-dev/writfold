@@ -1309,7 +1309,7 @@ MUTANTS = (
     Mutant("unread-frees", "vocab.rs",
            "        Fact::Unmet => Fit::Free,\n        Fact::Unknown => Fit::Untyped,",
            "        Fact::Unmet => Fit::Free,\n        Fact::Unknown => Fit::Free,",
-           ("Writfold.Core.Vocab.placed_spec", "Writfold.Core.Vocab.free_only_when_undeclared")),
+           ("Writfold.Core.Vocab.placed_spec",)),
     # law V: a list that could not be read is never a misfit
     Mutant("untyped-is-misfit", "vocab.rs",
            "            Fact::Unknown => Fit::Untyped,",
@@ -1337,13 +1337,13 @@ MUTANTS = (
            ("Writfold.Core.Vocab.admits_spec", "Writfold.Core.Vocab.untyped_never_admitted")),
     # law V: nothing judged never conforms
     Mutant("empty-conforms", "vocab.rs",
-           "    } else if fits == 0 {\n        Fact::Unknown",
-           "    } else if fits == 0 {\n        Fact::Met",
+           "    } else if untyped > 0 || fits == 0 {",
+           "    } else if untyped > 0 {",
            ("Writfold.Core.Vocab.conforms_spec", "Writfold.Core.Vocab.empty_never_conforms")),
     # law V: an untyped record keeps the KB from conforming
     Mutant("conforms-ignores-untyped", "vocab.rs",
-           "    } else if untyped > 0 {",
-           "    } else if untyped > untyped {",
+           "    } else if untyped > 0 || fits == 0 {",
+           "    } else if fits == 0 {",
            ("Writfold.Core.Vocab.conforms_spec",)),
     # law T over data: nothing leaves a final state
     Mutant("final-leaves", "life.rs",
@@ -2324,7 +2324,8 @@ CORE_MUTANTS = (
     CoreMutant("silence-misfits", "Vocabulary.lean",
                "  | .no, _ => .free",
                "  | .no, _ => .misfit",
-               ("Calculus.silence_is_free",)),
+               ("Calculus.declaring_only_withholds", "Calculus.misfit_needs_declared",
+                "Calculus.silence_is_free", "Calculus.untyped_never_misfit")),
     # law V: an unread declaration is untyped, never free
     CoreMutant("unread-declared-free", "Vocabulary.lean",
                "  | .unknown, _ => .untyped",
@@ -2339,12 +2340,12 @@ CORE_MUTANTS = (
     CoreMutant("all-untyped-first", "Vocabulary.lean",
                "  if .misfit ∈ ps then .misfit\n  else if .untyped ∈ ps then .untyped\n",
                "  if .untyped ∈ ps then .untyped\n  else if .misfit ∈ ps then .misfit\n",
-               ("Calculus.Fit.all_is_universal", "Calculus.Fit.misfit_is_witness")),
+               ("Calculus.Fit.all_admits_iff", "Calculus.Fit.all_is_universal", "Calculus.Fit.misfit_is_witness")),
     # law V: a record of free places is free
     CoreMutant("all-empty-fits", "Vocabulary.lean",
                "  else if .fits ∈ ps then .fits\n  else .free",
                "  else if .fits ∈ ps then .fits\n  else .fits",
-               ("Calculus.Fit.free_iff_silent", "Calculus.Fit.all_admits_iff")),
+               ("Calculus.Fit.free_iff_silent",)),
     # law V: a record that fits is admitted
     CoreMutant("fits-refused", "Vocabulary.lean",
                "def admits : Fit → Bool\n  | .free => true\n  | .fits => true",
@@ -2359,7 +2360,7 @@ CORE_MUTANTS = (
     CoreMutant("table-unlisted-clean", "Life.lean",
                "      | false, false => .none\n  final := final",
                "      | false, false => .clean\n  final := final",
-               ("Calculus.Life.ofTable_unlisted",)),
+               ("Calculus.Life.ofTable_past", "Calculus.Life.ofTable_unlisted")),
     # law T over data: a change to the same state is not a change
     CoreMutant("table-same-edge", "Life.lean",
                "    if final s || decide (s = t) then .none",
@@ -2826,7 +2827,6 @@ DERIVED = {
     "Calculus.Life.final_stays": "off_table_refused at final_absorbs",
     "Calculus.Life.cursor_never_back": "firstOpen_some, firstOpen_none and firstOpen_le with final_along",
     "Calculus.Manner.never_promoted": "rank_joinAll, from rank_join",
-    "Calculus.declaring_only_withholds": "Fit.all_admits_iff at the free and declared readings of one place",
     "Calculus.silent_admits_all": "Fit.free_iff_silent: a free record is admitted",
     "Calculus.conforms_needs_whole": "remainder_never_whole at an untyped record",
     "Calculus.misfit_never_conforms": "universal_no_of_witness at a misfit record",

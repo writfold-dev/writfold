@@ -85,9 +85,7 @@ pub fn admits(fit: &Fit) -> bool {
 pub fn conforms(fits: usize, misfits: usize, untyped: usize) -> Fact {
     if misfits > 0 {
         Fact::Unmet
-    } else if untyped > 0 {
-        Fact::Unknown
-    } else if fits == 0 {
+    } else if untyped > 0 || fits == 0 {
         Fact::Unknown
     } else {
         Fact::Met

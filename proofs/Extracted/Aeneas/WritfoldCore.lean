@@ -10377,7 +10377,7 @@ def vocab.admits (fit : vocab.Fit) : Result Bool := do
   | vocab.Fit.Untyped => ok false
 
 /-- [writfold_core::vocab::conforms]:
-    Source: 'crates/writfold-core/src/vocab.rs', lines 85:0-95:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 85:0-93:1
     Visibility: public -/
 def vocab.conforms
   (fits : Std.Usize) (misfits : Std.Usize) (untyped : Std.Usize) :
