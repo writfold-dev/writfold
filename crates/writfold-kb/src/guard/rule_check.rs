@@ -57,6 +57,30 @@ const STOP: [&str; 11] = [
     "description",
 ];
 
+/// `spawns` (#250) and `tools`: with `spawns` and no `tools`, the rule
+/// judges the built-in Claude Code spawn tools.
+fn spawns_and_tools(c: &mut Check<'_>) -> (Option<Vec<String>>, Option<Vec<String>>) {
+    let texts = |c: &mut Check<'_>, key: &str| {
+        strings(c, key).map(|t| t.into_iter().map(|t| t.value.text).collect::<Vec<_>>())
+    };
+    let spawns = texts(c, "spawns");
+    let tools = texts(c, "tools").map(|t| match (&spawns, t.is_empty()) {
+        (Some(s), true) if !s.is_empty() => SPAWN_TOOLS.iter().map(|t| (*t).to_owned()).collect(),
+        _ => t,
+    });
+    (spawns, tools)
+}
+
+/// A stop rule that requires `never` would end no turn (#247).
+fn never_on_stop(c: &mut Check<'_>, stop: bool, require: Option<&[Require]>) {
+    if stop && require.is_some_and(|r| r.contains(&Require::Never)) {
+        let why = "a stop rule cannot require never: it would end no turn".to_owned();
+        c.error("value.unmeetable", None, why).help(
+            "require never on a pre-tool-use rule, which it refuses every matched call".into(),
+        );
+    }
+}
+
 /// The tools the built-in Claude Code binding reads as a spawn.
 pub const SPAWN_TOOLS: [&str; 2] = ["Task", "Agent"];
 
@@ -252,18 +276,7 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Rule, Report> {
     let id = id.filter(|id| c.named("id", id, stem));
     let event = event(&mut c);
     let commands = commands(&mut c);
-    let spawns =
-        strings(&mut c, "spawns").map(|t| t.into_iter().map(|t| t.value.text).collect::<Vec<_>>());
-    // `spawns` (#250) names agent types a spawn starts; with no `tools` it
-    // judges the built-in Claude Code spawn tools.
-    let tools = strings(&mut c, "tools")
-        .map(|t| t.into_iter().map(|t| t.value.text).collect::<Vec<_>>())
-        .map(|t| match (&spawns, t.is_empty()) {
-            (Some(s), true) if !s.is_empty() => {
-                SPAWN_TOOLS.iter().map(|t| (*t).to_owned()).collect()
-            }
-            _ => t,
-        });
+    let (spawns, tools) = spawns_and_tools(&mut c);
     let pre = event == Some(Event::PreToolUse);
     let stop = event == Some(Event::Stop);
     let action = match stop {
@@ -281,16 +294,7 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Rule, Report> {
     );
     let repos = repos(&mut c);
     let require = requirements(&mut c);
-    if stop
-        && require
-            .as_ref()
-            .is_some_and(|r| r.contains(&Require::Never))
-    {
-        let why = "a stop rule cannot require never: it would end no turn".to_owned();
-        c.error("value.unmeetable", None, why).help(
-            "require never on a pre-tool-use rule, which it refuses every matched call".into(),
-        );
-    }
+    never_on_stop(&mut c, stop, require.as_deref());
     let agents = agent_key(&mut c, pre || event.is_none());
     let saw = saw_keys(&mut c, require.as_deref());
     let description = description(&mut c);

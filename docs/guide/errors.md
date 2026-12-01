@@ -310,10 +310,9 @@ A code is `<class>.<what>`. Codes are never renamed or reused; the same code mea
 | `value.form` | a string that does not have its form (`id: gate …`, a relative glob, a slug) |
 | `value.shell` | shell syntax in a gate's `argv`, which no shell reads: an element `&&` or `||`, or a reserved word (`!`, `if`, `{`) as the program; the help line gives the `sh -c` form (from v0.6.0-dev.33) |
 | `value.twice` | the same item listed twice |
-| `value.unmeetable` | a stop rule that requires `never`: it would end no turn (from v0.6.0-dev.39) |
 | `value.pattern` | a regular expression that does not compile |
 | `value.class` | a standing the gate's class cannot reach in `accept` (`a mechanical gate is never attested`) |
-| `value.unmeetable` | an `accept` list without the class's own standing: the gate could never be met by its own evidence |
+| `value.unmeetable` | an `accept` list without the class's own standing: the gate could never be met by its own evidence; or a stop rule that requires `never`, which would end no turn (from v0.6.0-dev.39) |
 | `value.conflict` | two settings that cannot stand together: a mode gate named in a mode's `waivable` (its own `accept` decides), a guard route with `field` and `body`/`file`, a route with none of them, a route for a command or tool also under `commands` or `tools` |
 | `value.no-exit` | a plan step loops (`loop=`) with no gate and `min=1`: nothing of its own ends it (from v0.6.0-dev.15) |
 | `ref.undefined` | a name that should be defined elsewhere and is not: a gate, a template, a mode, a checklist item |

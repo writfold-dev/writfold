@@ -1,5 +1,4 @@
-//! The write verbs' arguments: `checkpoint`, `record ticket|decision|link|investigation`,
-//! `status --set` and `cite make`. Parsing only; `writfold-kb` decides.
+//! The write verbs' arguments (`checkpoint`, `record`, `status --set`, `cite make`); parsing only.
 use super::args::Common;
 use writfold_kb::Verb;
 use writfold_kb::write::Write;

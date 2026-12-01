@@ -46,46 +46,11 @@ pub fn run(ws: &Workspace, request: &Request, c: &CloseIdle, now: i64) -> Result
     let mut answer = Answer::default();
     let (mut closing, mut skipped) = (0, 0);
     for (rec, idle) in &found {
-        let decided = close::decide(&session, rec, (false, Some(&note)), &request.cwd);
-        let (word, text) = match decided {
-            Ok(None) => {
-                closing += 1;
-                if !c.dry_run {
-                    let set = SetStatus {
-                        target: rec.id.clone(),
-                        state: "closed".into(),
-                        by: None,
-                        superseded_by: None,
-                        note: Some(note.clone()),
-                        commit: None,
-                        evidence: None,
-                        run: None,
-                        repo: None,
-                        incomplete: false,
-                    };
-                    let one = plan(&session, &set, &request.cwd)?;
-                    atomic::apply(&ws.root, &state, &one.ops, request.probe)?;
-                }
-                let word = if c.dry_run { "would close" } else { "closed" };
-                (word, idle.clone())
-            }
-            Ok(Some(_)) => {
-                skipped += 1;
-                ("skip", format!("{idle}; closes only on the record"))
-            }
-            Err(KbError::Refused(why)) => {
-                skipped += 1;
-                let owes = why
-                    .split_once("owes: ")
-                    .map_or(why.as_str(), |(_, rest)| rest)
-                    .split("; or close it as unfinished")
-                    .next()
-                    .unwrap_or_default()
-                    .to_owned();
-                ("skip", format!("{idle}; owes: {owes}"))
-            }
-            Err(other) => return Err(other),
-        };
+        let (word, text) = one(&session, (&state, request), (rec, idle), (&note, c.dry_run))?;
+        match word {
+            "skip" => skipped += 1,
+            _ => closing += 1,
+        }
         answer.rows.push(Row {
             kind: "run",
             id: rec.id.clone(),
@@ -114,4 +79,47 @@ pub fn run(ws: &Workspace, request: &Request, c: &CloseIdle, now: i64) -> Result
         json: request.json,
     };
     session.emit(&answer, &frame)
+}
+
+/// One idle run: closed (or would be), or skipped with what it owes.
+fn one(
+    session: &Session<'_>,
+    (state, request): (&std::path::Path, &Request),
+    (rec, idle): (&crate::index::query::Rec, &String),
+    (note, dry_run): (&str, bool),
+) -> Result<(&'static str, String)> {
+    match close::decide(session, rec, (false, Some(note)), &request.cwd) {
+        Ok(None) => {
+            if !dry_run {
+                let set = SetStatus {
+                    target: rec.id.clone(),
+                    state: "closed".into(),
+                    by: None,
+                    superseded_by: None,
+                    note: Some(note.to_owned()),
+                    commit: None,
+                    evidence: None,
+                    run: None,
+                    repo: None,
+                    incomplete: false,
+                };
+                let one = plan(session, &set, &request.cwd)?;
+                atomic::apply(&session.ws.root, state, &one.ops, request.probe)?;
+            }
+            let word = if dry_run { "would close" } else { "closed" };
+            Ok((word, idle.clone()))
+        }
+        Ok(Some(_)) => Ok(("skip", format!("{idle}; closes only on the record"))),
+        Err(KbError::Refused(why)) => {
+            let owes = why
+                .split_once("owes: ")
+                .map_or(why.as_str(), |(_, rest)| rest)
+                .split("; or close it as unfinished")
+                .next()
+                .unwrap_or_default()
+                .to_owned();
+            Ok(("skip", format!("{idle}; owes: {owes}")))
+        }
+        Err(other) => Err(other),
+    }
 }

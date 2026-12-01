@@ -149,6 +149,7 @@ A code is `<class>.<what>`, lower case, the same for every kind of file; the fil
 | `policy.none-found-untaken` | warning: a checklist's `takes` leaves out `look` while it lists items in `none_found`, whose rows cite looks and are not narrowed by `takes` (from v0.6.0-dev.37; v0.6.0-dev.36 gave it as `value.conflict`) |
 | `policy.argv-builtin` | warning: a gate's `argv[0]` is a shell builtin that is not also a program (`cd`, `source`, `export` …): executed directly it never runs (from v0.6.0-dev.37) |
 | `policy.argv-not-found` | warning: a gate's `argv[0]` names no path and is not on `PATH` here: the check would not start (from v0.6.0-dev.37) |
+| `policy.always-deny` | warning: a guard rule requires `never` with `action = "deny"` and no `agents`, `repos` or `paths`, so it denies every matched call (from v0.6.0-dev.39) |
 | `ref.absent` | a cover row cites a file of its run that is not in this clone (from v0.6.0-dev.37) |
 
 ### 2.2 The renderer
