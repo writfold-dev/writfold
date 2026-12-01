@@ -236,4 +236,6 @@ With a vocabulary declared under `.writfold/vocabulary/`, a row of an asset or a
 
 A write refused by the vocabulary (`record link`, `record asset`) is an error, not a row: exit 3 and the text on stderr, as for every refusal. `record asset` answers with the new asset's row, as `record link` does.
 
+`vocab check --since REV` adds, to a row that left its lifecycle's table since REV, the flag `vocab=off-table`, a `vocab` continuation citing the lifecycle file, and the key `off_table`: `{"fit": "off-table", "place": "state", "word", "path", "line", "why"}`; its trailer gains the number `off-table`. A REV that is not in this clone answers `answer: "unknown"`, `reason: "history-not-local"`.
+
 `vocab` answers rows of kind `kind`, `relation` and `lifecycle` (status `declared` or `built-in`; `invalid` for a file that does not read). Its trailer has the counts `kinds` and `lifecycles`, and the strings `relations` (`<declared>+<built-in>`) and `identity` (twelve hex digits). `vocab check` answers the rows that do not fit, and its trailer has `vocabulary` (`conforms`, `misfit` or `unknown`) and the numbers `judged`, `fits`, `misfit`, `untyped` and `free`, then `identity`. With no vocabulary both answer `answer: "unknown"`, `reason: "no-vocabulary"`.

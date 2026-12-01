@@ -99,6 +99,25 @@ Every run write needs a run. `checkpoint --note`, `gate run|cover|attest|waive`,
 | investigation | created `open` by `record investigation` (built in v0.5.0-dev.9); `open`, `monitoring`, `abandoned`, and `concluded` once the write-up is complete (below) |
 | decision | `draft`↔`proposed`, `proposed`→`accepted` (needs `--by`), `proposed`→`rejected` (needs `--by`), `accepted`→`deferred`, `accepted`→`applied` (needs `--commit`), `applied`→`verified` (needs `--evidence`), any→`superseded` (needs `--superseded-by`) |
 | run | `open`, `closed` |
+| asset, relationship | with a vocabulary, when its kind or relation names a lifecycle: along that lifecycle's table, below (built in v0.6.0-dev.42, [#278](https://github.com/writfold-dev/writfold/issues/278)); otherwise refused |
+
+**Changing a state along a lifecycle** (built in v0.6.0-dev.42, [#278](https://github.com/writfold-dev/writfold/issues/278)). `status ID --set WORD [--note TEXT] [--by WHO]` on an asset (its `lifecycle`) or a relationship (its `status`) whose kind or relation names a lifecycle in `.writfold/vocabulary/lifecycles/`:
+
+| The change | `status --set` |
+|---|---|
+| an edge in `edges` | written; `--note` and `--by` are a usage error |
+| an edge in `past` | needs `--note` (`--by` optional): written with `"writfold_change": {"from", "to", "at", "note", "by"}` beside the word |
+| an edge in both | either way: with `--note` it is on the record |
+| out of a `final` state, or any other change | refused (exit 3); the refusal lists the changes the table has from the present state and cites the lifecycle file's line |
+| to the word the record has | nothing written: exit 0, `already WORD` |
+
+```sh
+writfold kb status harbor-api --set retired
+# refused: active -> retired is taken only on the record: add --note TEXT [--by WHO] (.writfold/vocabulary/lifecycles/service.toml:5)
+writfold kb status harbor-api --set retired --note "the vendor shut the API down" --by tarek
+```
+
+The edit replaces the one JSON value against the digest of the bytes read and keeps every other byte (key order, indentation, line ends). A later clean change leaves `writfold_change` as it is, so the file holds the last change made on the record; earlier ones are in Git history. A record a catalog manages is refused (its input is its authority), as is one with no state key. `kb vocab check --since REV` is how a hand edit or a catalog patch that left the table is seen: neither is ever refused.
 
 **`landing` and `regressed`.** These two decision states are words Writfold reads and never writes. `status --set landing` and `--set regressed` are refused: no row of the table above leads to either (`decision::step` returns nothing for them), and nothing moves a record out of them except `superseded`. A record that already says `landing` or `regressed`, because a person or another tool wrote it, is shown as written, never rewritten. Write them by hand if your process needs them; Writfold will not contradict you, and will not take part.
 
