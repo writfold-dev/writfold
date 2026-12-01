@@ -343,6 +343,16 @@ fn close_and_reopen(w: &World, id: &str, manifest: &str) -> TestResult {
         key: None,
     }))?;
     assert!(all.contains(&format!("run {id} [closed]")), "{all}");
-    write(w, close("open"))?;
+    // A reopen is a change on the record: it needs its note (#271).
+    assert!(refused(w, close("open"))?.contains("--note TEXT"));
+    write(
+        w,
+        Write::SetStatus(SetStatus {
+            target: id.clone(),
+            state: "open".into(),
+            note: Some("one more thing".into()),
+            ..SetStatus::default()
+        }),
+    )?;
     verified(w)
 }
