@@ -366,6 +366,8 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `init --dry-run` | never | no | no | `writfold kb init --dry-run` leaves `HEAD` and `git status` unchanged |
 | `policy` | never | index | no | `writfold kb policy` leaves `HEAD` and `git status` unchanged |
 | `policy --paths` | never | index | no | `writfold kb policy --paths unit` leaves `HEAD` and `git status` unchanged |
+| `vocab` | never | index | no | `writfold kb vocab` leaves `HEAD` and `git status` unchanged |
+| `vocab check` | never | index | no | `writfold kb vocab check` leaves `HEAD` and `git status` unchanged |
 | `lint` | never | no | no | `writfold kb lint` leaves `HEAD` and `git status` unchanged |
 | `agent inspect` | never | index | no | `writfold kb agent inspect reviewer` leaves `HEAD` and `git status` unchanged |
 | `agent prepare` | always | index | no | declared out: a write by design: an invocation record and the package |

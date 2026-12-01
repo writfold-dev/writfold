@@ -317,6 +317,9 @@ Built in v0.6.0-dev.31 ([#190](https://github.com/writfold-dev/writfold/issues/1
 | no rule matched | one event (the guard site) | the loaded rules; a rule file that does not parse is a cause, not a miss | the posture's reason when undecided | `site_decide_implements` (`Calculus.Site.decide`) |
 | `packet=complete` | a resume packet (the run) | every required row | `omitted=` and the omitted required rows | `packet_complete_implements`, `required_omitted_implements` |
 | `coverage=complete` | the KB's records (the inventory roots) | every listed root | `unreadable=` per root | `inventory_complete_implements`, `whole_implements` |
+| `conforms` (`vocabulary=conforms`, #276) | the assets and relationships of the KB as the session reads them (the verb) | every asset and relationship record | `untyped=N` in the trailer; a record that does not parse counts as untyped and is listed as `unreadable=` | `conforms_implements` (`Calculus.conforms`, `silent_never_conforms`) |
+| `!vocab=misfit` (#276) | one record's places against the declaration each names (the file whose name is the word; one file per name) | the record's places | `!vocab=untyped` on the row, with a `vocab:` line naming the declaration | `placed_implements`, `fit_all_implements` (`Calculus.placed`, `Fit.all_is_universal`) |
+| no vocabulary flag (free) (#276) | the listing of one vocabulary directory | every `.toml` file there | a file that does not read makes the place `untyped`, with `kb lint` named; a directory that cannot be listed is `file.unlisted` | `placed_implements` (`Calculus.free_needs_whole`) |
 
 **Convention literals.** The literals `origin`, `refs/remotes/origin`, `"Bash"` and `.claude` choose a referent by convention. `writfold-xtask` refuses them in product code outside these modules (`conventions::ALLOWED`); test code and the xtask itself are not product code:
 

@@ -6,6 +6,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.42
+
+- **A declared vocabulary flags reads** ([#276](https://github.com/writfold-dev/writfold/issues/276)): a KB with a file under `.writfold/vocabulary/` (`kinds/`, `relations/`, `lifecycles/`) now reads asset and relationship rows with `!vocab=misfit` or `!vocab=untyped`, one `vocab:` line for each place that does not fit, and a `vocab` key in `--json`. A KB with no such file reads exactly as before: no row, flag, exit code or trailer differs. `vocab=unknown` keeps its meaning and, where a kind or a relation names a lifecycle, judges the state word against that lifecycle's states. No row is added, dropped or reordered, and no exit code changes.
+- **`kb vocab` and `kb vocab check`** ([#276](https://github.com/writfold-dev/writfold/issues/276)): new verbs. With no vocabulary they answer `answer=unknown reason=no-vocabulary` (exit 2). `kb check` gains a `check vocabulary` row only when a vocabulary is declared, and `kb policy`'s `identity=` gains one line only then.
+- **`kb lint` reads the three vocabulary schemas** ([#276](https://github.com/writfold-dev/writfold/issues/276)): `writfold-asset-kind/1`, `writfold-relation/1`, `writfold-lifecycle/1`, each with every fault at its line. A file under `.writfold/vocabulary/` that an older binary skipped is now checked; a KB without one is unchanged.
+
 ## v0.6.0-dev.41
 
 - **A run whose sidecar cannot be read reads `other`** ([#270](https://github.com/writfold-dev/writfold/issues/270)): a `writfold-run.json` that is there but is not a JSON object, or whose `state` is not a string, used to be passed over, so the run read the manifest's word (usually `open`). The run now reads `other`, with the flag `!sidecar-unreadable` (and `vocab=unknown`); `status` on it is refused until the file is mended. A sidecar that is an object with no `state` says nothing of the state, as before. The decision is the proved `runs::state`: the sidecar decides when it says a state, the manifest's word only without one.
