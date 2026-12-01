@@ -294,6 +294,29 @@ What a pass means today: the pinned checker exited 0 and its report was kept. Wr
 
 The test suite runs the rehearsal (`kb_plyrune_recipe`). Running it with a pinned real checker instead of the stand-in is the paired smoke test, planned once the profile is fixed.
 
+### A gate whose command asks a model
+
+Any command can be a gate's check, a local model or a service included ([#266](https://github.com/writfold-dev/writfold/issues/266)); Writfold adds nothing for it. It runs the command, binds the receipt to the definition and the bytes in `scope`, and reads the exit status and the files `retain` names. The wrapper [`recipes/ask-model.sh`](recipes/ask-model.sh) keeps one contract: 0 for a judgment that the rubric is met, 1 for a judged violation, 2 for an abstention or an unusable answer, 127 when the evaluator is not installed. An unexpected failure must not exit 1, because a failure is a judgment.
+
+```toml
+schema = "writfold-gate/1"
+id = "release-claims"
+version = 1
+class = "observed"
+description = "A model's judgment of the release note against the evidence files"
+argv = ["sh", "{gate}/ask-model.sh", "{artifacts}", "policies/release-claims/rubric.md", "docs/release.md", "evidence/release/tests.txt"]
+timeout_seconds = 120
+scope = ["docs/release.md", "evidence/release/**", "policies/release-claims/**"]
+retain = ["result.json"]
+unknown_exit = [2, 127]
+accept = ["satisfied"]
+```
+
+- An abstention and a missing evaluator read `unknown` and stay owed; only exit 0 with `result.json` kept satisfies the gate.
+- Keep the rubric and the evaluator's pin inside `scope` (or beside the gate), so editing either makes the receipt stale. Binding declared input files into the definition is [#116](https://github.com/writfold-dev/writfold/issues/116).
+- The receipt says that this command exited so on these bytes. It does not say the judgment is right. Start advisory: in no plan and no guard rule, until the team trusts it. A team that wants the result to read as a person's statement records it with `gate attest --by`.
+- [`recipes/model-gate.sh`](recipes/model-gate.sh) rehearses the four outcomes against a stand-in evaluator that asks no model; `crates/writfold/tests/kb_model_gate_recipe.rs` runs it in the unit gate.
+
 ## Run-record checks
 
 A gate of class `run-record` runs no command: `gate run` judges the run's own records against the built-in requirements its `require` list names, and records a receipt like any other (exit status 0 for met, 1 for not met, with the reason as a note).

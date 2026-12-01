@@ -1,0 +1,9 @@
+#!/bin/sh
+# A stand-in evaluator for docs/guide/recipes/model-gate.sh: it asks no
+# model and reaches no network. MODEL_STANDIN_MODE picks its answer:
+# pass (exit 0), fail (exit 1), abstain (exit 2). It prints one JSON line.
+case "${MODEL_STANDIN_MODE:-pass}" in
+  pass) echo '{"verdict":"met","rubric":"'"$1"'"}'; exit 0 ;;
+  fail) echo '{"verdict":"violated","rubric":"'"$1"'"}'; exit 1 ;;
+  *) echo '{"verdict":"abstain"}'; exit 2 ;;
+esac
