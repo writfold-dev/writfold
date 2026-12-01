@@ -93,6 +93,9 @@ pub(crate) fn run_row(
     {
         row.flags.push("duplicate-key".into());
     }
+    if runs::unreadable(session, rec) {
+        row.flags.push("sidecar-unreadable".into());
+    }
     row.status = Some(state);
     if current == Some(rec.id.as_str()) {
         row.flags.push("current".into());

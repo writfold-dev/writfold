@@ -16,6 +16,7 @@ use crate::verbs::record_row;
 use crate::workspace::Workspace;
 use serde_json::{Map, Value};
 use std::path::Path;
+use writfold_core::runs::{Sidecar, State, state as core_state};
 
 pub const SIDECAR: &str = "writfold-run.json";
 /// Sidecar fields shown with a run, in order.
@@ -35,12 +36,44 @@ pub fn sidecar(session: &Session<'_>, rec: &Rec) -> Option<(String, Map<String, 
     }
 }
 
-/// The effective state: the sidecar's, else the manifest's, else `open`.
+/// What the sidecar says of the run's state, and the word it used: absent
+/// when there is no file or no `state` key, unreadable when the file is
+/// not a JSON object or its `state` is not a string.
+fn said(session: &Session<'_>, rec: &Rec) -> (Sidecar, Option<String>) {
+    let Some(text) = session.text(&format!("{}/{SIDECAR}", dir(rec))) else {
+        return (Sidecar::Absent, None);
+    };
+    match serde_json::from_str::<Value>(&text) {
+        Ok(Value::Object(map)) => match map.get("state") {
+            None => (Sidecar::Absent, None),
+            Some(Value::String(word)) => (Sidecar::Says(classify(word)), Some(word.clone())),
+            Some(_) => (Sidecar::Unreadable, None),
+        },
+        _ => (Sidecar::Unreadable, None),
+    }
+}
+
+/// Whether the run has a sidecar that cannot be read (its state reads
+/// `other`, flagged `!sidecar-unreadable`).
+pub fn unreadable(session: &Session<'_>, rec: &Rec) -> bool {
+    said(session, rec).0 == Sidecar::Unreadable
+}
+
+/// The effective state: the sidecar's, else the manifest's, else `open`;
+/// a sidecar that cannot be read makes the run `other`
+/// ([`writfold_core::runs::state`], law R).
 pub fn state(session: &Session<'_>, rec: &Rec) -> String {
-    sidecar(session, rec)
-        .and_then(|(_, map)| map.get("state")?.as_str().map(str::to_owned))
-        .or_else(|| rec.status.clone())
-        .unwrap_or_else(|| "open".into())
+    let manifest = rec.status.clone().unwrap_or_else(|| "open".into());
+    let (sidecar, word) = said(session, rec);
+    match core_state(sidecar, classify(&manifest)) {
+        State::Open => "open".into(),
+        State::Closed => "closed".into(),
+        State::Other => match sidecar {
+            Sidecar::Unreadable => "other".into(),
+            Sidecar::Says(_) => word.unwrap_or(manifest),
+            Sidecar::Absent => manifest,
+        },
+    }
 }
 
 /// The checkpoint file's path and its entries (`## <time>` sections).
@@ -81,6 +114,9 @@ pub fn rows(session: &Session<'_>, rec: &Rec) -> Result<Vec<Row>> {
     let mut row = record_row(session, rec);
     row.kind = "run";
     row.status = Some(state(session, rec));
+    if unreadable(session, rec) {
+        row.flags.push("sidecar-unreadable".into());
+    }
     for key in ["project", "mode", "created"] {
         if let Some(value) = rec.field(key) {
             row.more.push(field(
@@ -174,8 +210,7 @@ pub fn all(session: &Session<'_>) -> Result<Vec<(Rec, String)>> {
 }
 
 /// A state word, classified for the kernel: `open`, `closed`, else other.
-pub fn classify(state: &str) -> writfold_core::runs::State {
-    use writfold_core::runs::State;
+pub fn classify(state: &str) -> State {
     match state {
         "open" => State::Open,
         "closed" => State::Closed,
