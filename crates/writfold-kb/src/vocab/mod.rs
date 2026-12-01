@@ -8,6 +8,7 @@
 //! and `kb vocab check` ([`check`]) and their rows ([`render`]). All of
 //! it is tested IO: no decision is made outside the kernel.
 
+pub mod admit;
 pub mod check;
 pub mod decl;
 pub mod decl_life;

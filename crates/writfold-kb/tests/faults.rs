@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 use support::{NOW, TestResult, World, world};
+use writfold_kb::write::asset::Asset;
 use writfold_kb::write::record::Ticket;
 use writfold_kb::write::run::{Checkpoint, NewRun};
 use writfold_kb::write::status::SetStatus;
@@ -48,6 +49,12 @@ fn write(name: &str, note: &str) -> Write {
             title: "Fault ticket".into(),
             assets: vec!["harbor-api".into()],
             ..Ticket::default()
+        }),
+        "asset" => Write::Asset(Asset {
+            id: "fault-asset".into(),
+            kind: "gadget".into(),
+            name: "Fault asset".into(),
+            ..Asset::default()
         }),
         _ => Write::SetStatus(SetStatus {
             target: "HBR-101".into(),
@@ -192,6 +199,11 @@ fn state(kb: &Path, what: &str, old: &str) -> TestResult<bool> {
             Some(text) if text.ends_with("## Outcome\n\n\n") => Ok(true),
             Some(text) => Err(format!("partial ticket:\n{text}").into()),
         },
+        "asset" => match read(kb, "inventory/assets/fault-asset.json") {
+            None => Ok(false),
+            Some(text) if serde_json::from_str::<serde_json::Value>(&text).is_ok() => Ok(true),
+            Some(text) => Err(format!("partial asset:\n{text}").into()),
+        },
         _ => {
             let now = read(kb, "ktlo/2026/hbr-101-slow-ledger-flush.md").ok_or("ticket gone")?;
             let new = old
@@ -208,7 +220,7 @@ fn state(kb: &Path, what: &str, old: &str) -> TestResult<bool> {
 
 #[test]
 fn every_fault_point_leaves_old_or_new_bytes() -> TestResult {
-    for what in ["checkpoint", "new-run", "ticket", "status"] {
+    for what in ["checkpoint", "new-run", "ticket", "asset", "status"] {
         for step in Step::ALL {
             let w = world(&[])?;
             let old = match what {

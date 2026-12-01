@@ -66,6 +66,7 @@ checkpoint | always | yes | no | - a write by design: the run's checkpoint
 record ticket | always | index | no | - a write by design: a record
 record decision | always | index | no | - a write by design: a record
 record link | always | index | no | - a write by design: a record
+record asset | always | index | no | - a write by design: a record
 record investigation | always | index | no | - a write by design: a record
 cite make | never | no | checkers | cite make demo-service src/lib.rs 1-1
 observe | always | index | no | - a write by design: an observation in the run
