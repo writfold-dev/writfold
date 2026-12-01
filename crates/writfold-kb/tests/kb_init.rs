@@ -184,6 +184,44 @@ fn init_writes_the_delivery_example() -> TestResult {
     Ok(())
 }
 
+/// Pins: `kb init --example vocabulary` writes the six definition files with
+/// the bytes of `fixtures/kb/vocabulary-example/`, `kb lint` reads them
+/// clean, and a second run keeps every file.
+#[test]
+fn init_writes_the_vocabulary_example_and_it_lints_clean() -> TestResult {
+    let dir = scratch("vocabulary")?;
+    let (text, exit) = init(&dir, Some("vocabulary"), false)?;
+    assert_eq!(exit, 0, "{text}");
+    assert!(
+        text.contains("wrote .writfold/vocabulary/lifecycles/service.toml"),
+        "{text}"
+    );
+    let fixture = support::fixture("vocabulary-example");
+    for file in [
+        ".writfold/vocabulary/kinds/service.toml",
+        ".writfold/vocabulary/kinds/database.toml",
+        ".writfold/vocabulary/kinds/cluster.toml",
+        ".writfold/vocabulary/relations/hosts.toml",
+        ".writfold/vocabulary/relations/depends-on.toml",
+        ".writfold/vocabulary/lifecycles/service.toml",
+    ] {
+        assert_eq!(
+            std::fs::read(dir.join(file))?,
+            std::fs::read(fixture.join(file))?,
+            "{file}"
+        );
+    }
+    let loaded = writfold_kb::vocab::load(&dir).ok_or("no vocabulary read")?;
+    assert!(loaded.problems().is_empty(), "{:?}", loaded.problems());
+    let (again, _) = init(&dir, Some("vocabulary"), false)?;
+    assert!(
+        !again.contains("wrote .writfold/"),
+        "a second run overwrote: {again}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+    Ok(())
+}
+
 /// Pins: `kb init --example agent` writes the eight definition files with
 /// the bytes of `fixtures/kb/agent-review/` (and not its test-only
 /// `worker.sh`), and is create-new only: a second run keeps every file,

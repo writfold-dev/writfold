@@ -37,7 +37,7 @@ verbs:
   index status|rebuild|verify      what the derived index holds; rebuild it; check it equals a rebuild
   check [<project>|<path>]         stale, index verify and the current run's gate status in one
                                    summary (the worst exit code of the three)
-  init [DIR] [--example research-policy|delivery|agent] [--dry-run]
+  init [DIR] [--example research-policy|delivery|agent|vocabulary] [--dry-run]
                                    make DIR (default: here) a KB: inventory/assets/.gitkeep, and with
                                    --example an editable example policy; create-new only, never commits
   policy                           the policy as it is now (required steps, gates with accept and

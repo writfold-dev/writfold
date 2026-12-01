@@ -1,0 +1,5 @@
+schema = "writfold-relation/1"
+relation = "depends-on"
+description = "A service needs another service or a database to work"
+from = ["service"]
+to = ["service", "database"]

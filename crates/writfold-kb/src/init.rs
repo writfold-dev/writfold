@@ -1,4 +1,4 @@
-//! `kb init [DIR] [--example research-policy|delivery|agent] [--dry-run]`: the shortest
+//! `kb init [DIR] [--example research-policy|delivery|agent|vocabulary] [--dry-run]`: the shortest
 //! path from an ordinary directory to a KB. The one `kb` verb that needs
 //! no KB. It creates `inventory/assets/.gitkeep` (the directory every verb
 //! looks for) and, with `--example`, an editable example policy. Every
@@ -89,8 +89,29 @@ const AGENT: [(&str, &str); 8] = [
     agent!(".writfold/deliveries/claims-report.toml"),
 ];
 
+/// One file of the vocabulary example (#279), at the same path in the new KB.
+macro_rules! vocabulary {
+    ($path:literal) => {
+        (
+            $path,
+            include_str!(concat!("../../../fixtures/kb/vocabulary-example/", $path)),
+        )
+    };
+}
+
+/// What `init` writes with `--example vocabulary`: the bytes of
+/// `fixtures/kb/vocabulary-example/`, which are the user's after `init`.
+const VOCABULARY: [(&str, &str); 6] = [
+    vocabulary!(".writfold/vocabulary/kinds/service.toml"),
+    vocabulary!(".writfold/vocabulary/kinds/database.toml"),
+    vocabulary!(".writfold/vocabulary/kinds/cluster.toml"),
+    vocabulary!(".writfold/vocabulary/relations/hosts.toml"),
+    vocabulary!(".writfold/vocabulary/relations/depends-on.toml"),
+    vocabulary!(".writfold/vocabulary/lifecycles/service.toml"),
+];
+
 /// The examples `--example` names.
-pub const EXAMPLES: [&str; 3] = ["research-policy", "delivery", "agent"];
+pub const EXAMPLES: [&str; 4] = ["research-policy", "delivery", "agent", "vocabulary"];
 
 /// `kb init`'s arguments.
 #[derive(Clone, Debug, Default)]
@@ -108,6 +129,7 @@ fn plan(example: Option<&str>) -> Result<Vec<(&'static str, &'static str)>> {
         Some("research-policy") => files.extend(RESEARCH),
         Some("delivery") => files.extend(DELIVERY),
         Some("agent") => files.extend(AGENT),
+        Some("vocabulary") => files.extend(VOCABULARY),
         Some(other) => {
             return Err(KbError::Usage(format!(
                 "unknown example {other}; known: {}",
@@ -202,6 +224,7 @@ fn notes(init: &Init) -> Vec<String> {
     let mut notes = Vec::new();
     match init.example.as_deref() {
         Some("delivery") => notes.push("the delivery modes, deny lists, guard routes and plan are an example: these files are yours to edit or delete, and the built-in modes are unchanged".to_owned()),
+        Some("vocabulary") => notes.push("the kinds, relations and lifecycle are an example: these files are yours to edit or delete; delete the directory and nothing is judged again".to_owned()),
         Some(_) => notes.push("the research policy is an example: these files are yours to edit or delete, and Writfold reads only what they say".to_owned()),
         None => {}
     }
