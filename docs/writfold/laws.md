@@ -1737,7 +1737,7 @@ Life.ofTable_past {S : Type} [DecidableEq S] (listed past : S → S → Bool) (f
 ```
 
 - Implemented by: `life.way_of`
-- Caught by: `table-past-clean`
+- Caught by: `table-unlisted-clean`, `table-past-clean`
 
 ## Vocabulary (law V): what a team declares
 
@@ -1774,7 +1774,7 @@ untyped_never_misfit (d l : Tri) (h : d = .unknown ∨ l = .unknown) : placed d 
 ```
 
 - Implemented by: `vocab.placed`
-- Caught by: `unread-list-misfit`
+- Caught by: `silence-misfits`, `unread-list-misfit`
 
 ### `Calculus.misfit_needs_declared`
 
@@ -1785,7 +1785,7 @@ misfit_needs_declared (d l : Tri) (h : placed d l = .misfit) : d = .yes ∧ l = 
 ```
 
 - Implemented by: `vocab.placed`
-- Caught by: `unread-list-misfit`
+- Caught by: `silence-misfits`, `unread-list-misfit`
 
 ### `Calculus.mem_judgedOf`
 
@@ -1865,7 +1865,7 @@ Fit.all_admits_iff (ps : List Fit) : (Fit.all ps).admits = true ↔ Fit.misfit �
 ```
 
 - Implemented by: `vocab.admits`
-- Caught by: `all-empty-fits`, `fits-refused`
+- Caught by: `all-untyped-first`, `fits-refused`
 
 ### `Calculus.declaring_only_withholds`
 
@@ -1876,7 +1876,7 @@ declaring_only_withholds (l : Tri) (ps : List Fit) (h : (Fit.all (placed .yes l 
 ```
 
 - Implemented by: `vocab.admits`
-- Derived: Fit.all_admits_iff at the free and declared readings of one place
+- Caught by: `silence-misfits`
 
 ### `Calculus.silent_admits_all`
 

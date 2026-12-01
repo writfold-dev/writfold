@@ -177,11 +177,13 @@ fn each_fault_is_reported_at_its_line() -> TestResult {
 
 #[test]
 fn a_declaration_keeps_what_the_file_says() -> TestResult {
-    let found = decl::kind(KIND, "service", "k.toml").map_err(|e| format!("kind did not read: {e:?}"))?;
+    let found =
+        decl::kind(KIND, "service", "k.toml").map_err(|e| format!("kind did not read: {e:?}"))?;
     assert_eq!(found.lifecycle.as_deref(), Some("svc"));
     assert_eq!(found.required, ["owner", "locator"]);
     assert_eq!(found.at.line, 2);
-    let l = decl_life::lifecycle(LIFE, "svc", "l.toml").map_err(|e| format!("lifecycle did not read: {e:?}"))?;
+    let l = decl_life::lifecycle(LIFE, "svc", "l.toml")
+        .map_err(|e| format!("lifecycle did not read: {e:?}"))?;
     assert_eq!(l.edges.len(), 2);
     assert_eq!(l.past, [("active".to_owned(), "retired".to_owned())]);
     assert_eq!(l.finals, ["retired"]);
