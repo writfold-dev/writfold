@@ -108,7 +108,8 @@ fn row(rule: &Rule, owed: &[Owed], command: &str) -> Value {
         .collect();
     json!({"id": rule.id, "path": rule.path, "mode": rule.mode.name(), "command": command,
         "decided": name(decided), "effect": name(effect(rule.mode, decided)),
-        "waived": owed.iter().any(|o| !o.waived.is_empty()), "owes": owes})
+        "waived": owed.iter().any(|o| !o.waived.is_empty()), "owes": owes,
+        "way_past": super::ways::for_requirements(&rule.require)})
 }
 
 /// Decide every group, log what the log keeps, and say what passed only

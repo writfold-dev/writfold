@@ -51,7 +51,7 @@ pub const VALUES: [&str; 46] = [
 ];
 
 /// Flags without a value.
-pub const SWITCHES: [&str; 14] = [
+pub const SWITCHES: [&str; 15] = [
     "each",
     "here",
     "deny-warnings",
@@ -66,4 +66,5 @@ pub const SWITCHES: [&str; 14] = [
     "gates",
     "packet",
     "incomplete",
+    "ways",
 ];

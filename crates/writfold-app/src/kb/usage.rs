@@ -65,7 +65,7 @@ verbs:
   resume <run> --here              first make it the current run of this session and work tree
   resume [<run>] --packet          the bounded handover: required rows first, cut to --budget-tokens
                                    (local pointers only; a closed run is refused)
-  guard status                    would guard rules pass, deny, ask or nudge for the current run?
+  guard status [--ways]           would guard rules pass, deny, ask or nudge for the current run? --ways: the ways past a guard
                                    a read-only judgment, not enforcement; no command is run
   guard check KIND SUBJECT | EVENT  the guard site's decision for one event (its own help: guard check -h)
   guard record KIND SUBJECT | EVENT  record a call for saw: requirements (its own help: guard record -h)
