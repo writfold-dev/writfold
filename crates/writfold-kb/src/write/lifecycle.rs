@@ -85,6 +85,32 @@ fn why_not(l: &Lifecycle, (from, to): (&str, &str), way: Way, noted: bool) -> Kb
     }
 }
 
+/// The record's text, refused when a catalog manages it.
+fn unmanaged_text(session: &Session<'_>, rec: &Rec) -> Result<String> {
+    let text = session
+        .text(&rec.path)
+        .ok_or_else(|| refused(format!("{} cannot be read", rec.path)))?;
+    if !matches!(crate::catalog::slots::marker(&text), Ok(None)) {
+        return Err(refused(format!(
+            "{} is managed by a catalog: its input is its authority, so change the input and run catalog diff",
+            rec.path
+        )));
+    }
+    Ok(text)
+}
+
+/// The plan of a change to the state the record already has.
+fn unchanged(rec: &Rec, word: &str) -> Plan {
+    Plan {
+        ops: Vec::new(),
+        show: Some(rec.id.clone()),
+        notes: vec![format!("already {word}")],
+        current: None,
+        verb: "status-set",
+        args: vec![rec.id.clone(), word.to_owned()],
+    }
+}
+
 /// The plan of one state change, or `None` when the record's kind or
 /// relation names no lifecycle (the caller refuses as it always did).
 pub fn plan(session: &Session<'_>, rec: &Rec, s: &SetStatus, word: &str) -> Result<Option<Plan>> {
@@ -100,26 +126,11 @@ pub fn plan(session: &Session<'_>, rec: &Rec, s: &SetStatus, word: &str) -> Resu
             rec.id
         )));
     };
-    let text = session
-        .text(&rec.path)
-        .ok_or_else(|| refused(format!("{} cannot be read", rec.path)))?;
-    if !matches!(crate::catalog::slots::marker(&text), Ok(None)) {
-        return Err(refused(format!(
-            "{} is managed by a catalog: its input is its authority, so change the input and run catalog diff",
-            rec.path
-        )));
-    }
+    let text = unmanaged_text(session, rec)?;
     let from = json_edit::string_of(&text, key)
         .ok_or_else(|| refused(format!("{} has no {key} to change ({})", rec.id, rec.path)))?;
     if from == word {
-        return Ok(Some(Plan {
-            ops: Vec::new(),
-            show: Some(rec.id.clone()),
-            notes: vec![format!("already {word}")],
-            current: None,
-            verb: "status-set",
-            args: vec![rec.id.clone(), word.to_owned()],
-        }));
+        return Ok(Some(unchanged(rec, word)));
     }
     admit_state(
         &pending(&rec.kind, &rec.id, Some(word), &rec.extra),

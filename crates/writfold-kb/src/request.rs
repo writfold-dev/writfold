@@ -1,0 +1,182 @@
+//! The typed verb and the request that carries it.
+use crate::{
+    agents, catalog, deliver, delta, gate, guard, init, plan, proposal, stale, verbs, write,
+};
+use std::path::PathBuf;
+
+/// One verb with its arguments.
+#[derive(Clone, Debug)]
+pub enum Verb {
+    Brief {
+        project: Option<String>,
+        all: bool,
+    },
+    Context {
+        target: String,
+        depth: usize,
+    },
+    Why {
+        text: String,
+        sections: Vec<String>,
+    },
+    Stale {
+        scope: Option<String>,
+        offline: bool,
+        cached: bool,
+    },
+    /// `stale [<project>|<path>] --record`: `stale`, then what the checkers
+    /// said written to check receipts.
+    StaleRecord {
+        scope: Option<String>,
+    },
+    Find {
+        text: String,
+        filter: verbs::find::Filter,
+        signatures: bool,
+    },
+    /// `find --each Q…`: each query answered as `find` answers it, in one
+    /// process: a `query` row, then that query's rows.
+    FindEach {
+        texts: Vec<String>,
+        filter: verbs::find::Filter,
+        signatures: bool,
+    },
+    /// `runs --idle AGE`: open runs whose last recorded write is older
+    /// than `age` seconds (`age_text` as given).
+    RunsIdle {
+        age: i64,
+        age_text: String,
+        project: Option<String>,
+        plan: bool,
+    },
+    /// `delta --mark NAME | --since-mark NAME | --since REV`.
+    Delta(delta::DeltaVerb),
+    /// `find --eval [FILE]`: the query file (absolute), else
+    /// `.writfold/queries.jsonl`.
+    FindEval {
+        file: Option<PathBuf>,
+    },
+    Status {
+        target: String,
+    },
+    Impact {
+        target: String,
+        depth: usize,
+        direction: verbs::impact::Direction,
+        inferred: bool,
+        /// `--manifest FILE` (#155).
+        manifest: Option<PathBuf>,
+    },
+    Uses {
+        target: String,
+    },
+    Timeline {
+        target: String,
+    },
+    IndexStatus,
+    IndexRebuild,
+    IndexVerify,
+    Runs {
+        open: bool,
+        project: Option<String>,
+        plan: bool,
+        /// `--key K` (#244): only the runs that carry this key.
+        key: Option<String>,
+    },
+    /// `repos [--missing|--need-blobs]`: the cited repositories and their
+    /// local clones, or the blobs partial clones lack (#215).
+    Repos {
+        missing: bool,
+        need_blobs: bool,
+    },
+    Resume {
+        run: Option<String>,
+    },
+    /// `resume [<run>] --packet`: the run's rows a fresh session needs,
+    /// required ones first, cut to the budget, and whether nothing
+    /// required was left out ([`verbs::runs::packet`]).
+    Packet {
+        run: Option<String>,
+    },
+    /// `resume <run> --here`: make the run the seat's current run (local
+    /// pointers only, [`seat`]), then show it as `resume` does.
+    Attach {
+        run: String,
+    },
+    /// A write verb (`checkpoint`, `record`, `status --set`, `cite make`).
+    Write(write::Write),
+    /// `gate run|status|verify|lines`.
+    Gate(gate::GateVerb),
+    /// `guard status`: rules judged for the current run, as if matched.
+    Guard(guard::GuardVerb),
+    /// `deliver prepare|check|attest|waive|status` (G2; nothing is sent).
+    Deliver(deliver::DeliverVerb),
+    /// `plan set|use|status|advance|skip` (the run graph).
+    Plan(plan::PlanVerb),
+    /// `propose …` and `proposals list|show|accept|drop` (the local queue).
+    Proposal(proposal::ProposalVerb),
+    /// `check [<project>|<path>]`: the existing checks composed.
+    /// `lint [PATH…] [--repo DIR] [--deny-warnings]`: the files a person
+    /// writes, every fault reported ([`defs::lint`]).
+    Lint {
+        paths: Vec<PathBuf>,
+        repo: Option<PathBuf>,
+        deny_warnings: bool,
+        /// `--records`: the records' front matter, JSON and citation
+        /// tokens instead of the definition files.
+        records: bool,
+    },
+    Check {
+        scope: Option<String>,
+    },
+    /// `checker list` and `cite make --kind <kind> key=value …`.
+    Checker(stale::checker::verb::CheckerVerb),
+    /// `init [DIR] [--example NAME] [--dry-run]`: the one verb that needs
+    /// no KB.
+    Init(init::Init),
+    /// `policy`: the policy as it is now and the current run's pin.
+    Policy,
+    /// `policy --paths GATE`: the paths in a gate's scope, now.
+    PolicyPaths {
+        gate: String,
+    },
+    /// `handoff check --policy REV --candidate REV [--run ID] [--repo DIR]`:
+    /// the operator's required gates at the policy revision, judged on the
+    /// candidate from the run's receipts (#57).
+    Handoff {
+        policy: String,
+        candidate: String,
+        run: Option<String>,
+        repo: Option<PathBuf>,
+    },
+    /// `catalog diff|check`: asset catalogs as reviewable patches (#86).
+    Catalog(catalog::CatalogVerb),
+    /// `agent inspect|prepare` ([`agents`]).
+    Agent(agents::AgentVerb),
+    /// `vocab` and `vocab check`: the vocabulary a team declares, and every
+    /// asset and relationship judged against it (#276).
+    Vocab {
+        check: bool,
+    },
+    /// `vocab check --since REV`: `vocab check`, and the state words that
+    /// left their table since REV (#278).
+    VocabSince {
+        since: String,
+    },
+}
+
+/// One invocation.
+#[derive(Clone, Debug)]
+pub struct Request {
+    pub verb: Verb,
+    pub kb: Option<PathBuf>,
+    pub cwd: PathBuf,
+    pub budget: usize,
+    pub cursor: Option<String>,
+    pub json: bool,
+    /// Seconds since the epoch; `None` reads the clock.
+    pub now: Option<i64>,
+    /// Called after each step of the write protocol; fault tests stop the
+    /// process there. Production passes [`write::no_probe`].
+    pub probe: write::Probe,
+}

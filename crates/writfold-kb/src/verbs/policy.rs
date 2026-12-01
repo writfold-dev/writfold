@@ -140,6 +140,38 @@ fn unlisted_dirs(root: &Path, top: Option<&Path>, answer: &mut Answer) {
     answer.report = (!report.diagnostics.is_empty()).then_some(report);
 }
 
+/// The `required` row: the plan template's start, end and unskippable nodes.
+fn required_row(required: &crate::plan::required::Required) -> Option<Row> {
+    let source = required.source.as_ref()?;
+    let text = format!(
+        "start={} end={} unskippable={}",
+        required.start.join(","),
+        required.end.join(","),
+        required.unskippable.join(",")
+    );
+    Some(Row {
+        kind: "required",
+        id: "required".into(),
+        text,
+        path: Some(source.clone()),
+        line: Some(1),
+        section: Some("policy"),
+        ..Row::default()
+    })
+}
+
+/// The policy identity: a digest of the sorted lines and the required digest.
+fn identity(mut lines: Vec<String>, required_digest: Option<&str>) -> String {
+    lines.sort();
+    let mut material = lines.join("\n");
+    material.push('\n');
+    material.push_str(required_digest.unwrap_or("absent"));
+    format!(
+        "sha256:{}",
+        crate::index::hex(&Sha256::digest(material.as_bytes()))
+    )
+}
+
 /// The `kb policy` answer.
 pub fn policy(session: &Session<'_>, cwd: &Path) -> Result<Answer> {
     let root = &session.ws.root;
@@ -156,25 +188,7 @@ pub fn policy(session: &Session<'_>, cwd: &Path) -> Result<Answer> {
     let repo = top.as_deref().map(|t| (t, ""));
     let required = crate::plan::required::find(root, repo).unwrap_or_default();
     let pin = super::policy_pin::current(session, cwd);
-    if let Some(source) = &required.source {
-        let text = format!(
-            "start={} end={} unskippable={}",
-            required.start.join(","),
-            required.end.join(","),
-            required.unskippable.join(",")
-        );
-        let path = Some(source.clone());
-        let row = Row {
-            kind: "required",
-            id: "required".into(),
-            text,
-            path,
-            line: Some(1),
-            section: Some("policy"),
-            ..Row::default()
-        };
-        answer.rows.push(row);
-    }
+    answer.rows.extend(required_row(&required));
     // An unreadable gate directory leaves the inventory partial (#56), and
     // a definition that does not parse is reported, never dropped.
     reported(&found, &mut answer);
@@ -200,14 +214,7 @@ pub fn policy(session: &Session<'_>, cwd: &Path) -> Result<Answer> {
     if let Some(vocabulary) = crate::vocab::load(root) {
         lines.push(format!("vocabulary:\t{}", vocabulary.identity()));
     }
-    lines.sort();
-    let mut material = lines.join("\n");
-    material.push('\n');
-    material.push_str(required.digest.as_deref().unwrap_or("absent"));
-    let identity = format!(
-        "sha256:{}",
-        crate::index::hex(&Sha256::digest(material.as_bytes()))
-    );
+    let identity = identity(lines, required.digest.as_deref());
     let dirs = |d: &str| {
         count(&root.join(".writfold").join(d))
             + top

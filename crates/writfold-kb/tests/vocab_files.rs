@@ -19,10 +19,18 @@ fn life(t: &str, s: &str, f: &str) -> Result<(), writfold_core::diag::Report> {
 }
 
 /// `(reader, file name, text, code, line)`: one fault each.
-fn faults() -> Vec<(Read, &'static str, String, &'static str, u32)> {
+type Fault = (Read, &'static str, String, &'static str, u32);
+
+/// Every fault, for the three readers.
+fn faults() -> Vec<Fault> {
+    let mut all = kind_faults();
+    all.extend(relation_faults());
+    all.extend(life_faults());
+    all
+}
+
+fn kind_faults() -> Vec<Fault> {
     let k = |from: &str, to: &str| KIND.replace(from, to);
-    let r = |from: &str, to: &str| RELATION.replace(from, to);
-    let l = |from: &str, to: &str| LIFE.replace(from, to);
     vec![
         (
             kind,
@@ -66,6 +74,12 @@ fn faults() -> Vec<(Read, &'static str, String, &'static str, u32)> {
             "value.unknown",
             1,
         ),
+    ]
+}
+
+fn relation_faults() -> Vec<Fault> {
+    let r = |from: &str, to: &str| RELATION.replace(from, to);
+    vec![
         (
             relation,
             "hosts",
@@ -82,6 +96,12 @@ fn faults() -> Vec<(Read, &'static str, String, &'static str, u32)> {
             5,
         ),
         (relation, "hosts", r("from =", "frm ="), "key.unknown", 4),
+    ]
+}
+
+fn life_faults() -> Vec<Fault> {
+    let l = |from: &str, to: &str| LIFE.replace(from, to);
+    vec![
         (
             life,
             "svc",

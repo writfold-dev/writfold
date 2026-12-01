@@ -27,6 +27,11 @@ pub fn verb(
     if name == "vocab" {
         return vocab(common, positional);
     }
+    plain(name, common, positional, cwd)
+}
+
+/// The verbs that take a plain positional list.
+fn plain(name: &str, common: &Common, positional: &[String], cwd: &Path) -> Result<Verb, String> {
     let one = |what: &str| -> Result<String, String> {
         match positional {
             [single] => Ok(single.clone()),
