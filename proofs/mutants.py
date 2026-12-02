@@ -2550,7 +2550,7 @@ CORE_MUTANTS = (
     CoreMutant("take-off-table", "Life.lean",
                "  | .none, _ => .refused\n",
                "  | .none, a => a\n",
-               ("Calculus.Life.off_table_refused", "Calculus.Life.reopen_never_clean")),
+               ("Calculus.Life.off_table_refused", "Calculus.Life.ofTable_past", "Calculus.Life.reopen_never_clean")),
     # law T: an edge taken only cleanly refuses the way past
     CoreMutant("clean-edge-past", "Life.lean",
                "  | .clean, .onRecord => .refused\n",
@@ -2560,7 +2560,7 @@ CORE_MUTANTS = (
     CoreMutant("past-edge-clean", "Life.lean",
                "  | .past, .clean => .refused\n",
                "",
-               ("Calculus.Life.past_edge_never_clean",)),
+               ("Calculus.Life.ofTable_past", "Calculus.Life.past_edge_never_clean")),
     # law T: a table never makes an answer
     CoreMutant("take-makes-answer", "Life.lean",
                "  | .past, .clean => .refused\n",
