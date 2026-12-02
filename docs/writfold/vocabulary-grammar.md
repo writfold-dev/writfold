@@ -14,8 +14,8 @@ The [vocabulary guide](../guide/vocabulary.md) says how to use a vocabulary. Thi
 | Rung | What it adds | Shipped | Planned |
 |---|---|---|---|
 | 1 Taxonomy | kinds, required keys | `kind`, `description`, `required`, `lifecycle` | `is_a`, `[field.*]`, namespaces: shipped in dev.44 ([#283](https://github.com/writfold-dev/writfold/issues/283), [#298](https://github.com/writfold-dev/writfold/issues/298)) |
-| 2 Ontology | relations and lifecycles | `from`, `to`, `states`, `edges`, `past`, `final` | `each_from`, `[needs]` ([#284](https://github.com/writfold-dev/writfold/issues/284), [#285](https://github.com/writfold-dev/writfold/issues/285)) |
-| 3 Knowledge base | records as instances | places and fits, `kb vocab`, `kb vocab check [--since]`, record citations, `is_a` chains and typed fields (dev.44) | counts, `kind=vocab` citations, `find --where`, the normal form |
+| 2 Ontology | relations and lifecycles | `from`, `to`, `states`, `edges`, `past`, `final` | `each_from`: shipped in dev.45 ([#284](https://github.com/writfold-dev/writfold/issues/284)); `[needs]` ([#285](https://github.com/writfold-dev/writfold/issues/285)) |
+| 3 Knowledge base | records as instances | places and fits, `kb vocab`, `kb vocab check [--since]`, record citations, `is_a` chains and typed fields (dev.44), counted relations (dev.45) | `kind=vocab` citations, `find --where`, the normal form |
 | 4 Guardrails | rules in ontology terms | a gate over `kb vocab check`; guard `require = ["gate:<id>"]` | `--expect`, `@record`, gates on an edge |
 
 ## L0: the TOML subset
@@ -185,7 +185,7 @@ Required keys: `schema`, the name key, and `description` in a kind and a relatio
 
 An edge may be in both `edges` and `past`; it is then taken either way. A state twice in `final` is not reported today (owner question 10 in [#320](https://github.com/writfold-dev/writfold/issues/320)).
 
-**Planned** ([RFC](../rfcs/2026-12-01-vocabulary-expressiveness.md); v0.6.0-dev.44 to dev.46). The three files as they will be after dev.46. These productions replace the shipped ones of the same name; `LifeKey` and `Line` do not change. What is new: `is_a` and `[field.*]` ([#283](https://github.com/writfold-dev/writfold/issues/283), the readers in dev.44 and the judgments with them), `each_from` ([#284](https://github.com/writfold-dev/writfold/issues/284)), `[needs]` ([#285](https://github.com/writfold-dev/writfold/issues/285)), and a `QName` wherever a file names another declaration ([#298](https://github.com/writfold-dev/writfold/issues/298), shipped in dev.44 with `is_a`, `[field.*]`, `from`, `to` and `lifecycle`). `each_from` and `[needs]` are read and decide nothing yet.
+**Planned** ([RFC](../rfcs/2026-12-01-vocabulary-expressiveness.md); v0.6.0-dev.44 to dev.46). The three files as they will be after dev.46. These productions replace the shipped ones of the same name; `LifeKey` and `Line` do not change. What is new: `is_a` and `[field.*]` ([#283](https://github.com/writfold-dev/writfold/issues/283), the readers in dev.44 and the judgments with them), `each_from` ([#284](https://github.com/writfold-dev/writfold/issues/284)), `[needs]` ([#285](https://github.com/writfold-dev/writfold/issues/285)), and a `QName` wherever a file names another declaration ([#298](https://github.com/writfold-dev/writfold/issues/298), shipped in dev.44 with `is_a`, `[field.*]`, `from`, `to` and `lifecycle`). `each_from` judges records from dev.45; `[needs]` is read and decides nothing yet.
 
 <!-- planned -->
 ```ebnf
@@ -253,7 +253,7 @@ Each place is judged `free`, `fits`, `misfit` or `untyped` (law V, `placed`); a 
 | the file did not parse | `unread` |
 | no such key | no place |
 
-**Planned.** An `each_from` adds a `count` place ([#284](https://github.com/writfold-dev/writfold/issues/284)).
+**Shipped in v0.6.0-dev.45** (`vocab/counted.rs`, [#284](https://github.com/writfold-dev/writfold/issues/284)). An `each_from` adds a `counted` place to each asset whose kind the relation's `from` takes through `is_a` (any asset when `from` is absent): `placed(Met, counted(ask, whole, ends))`, with `ends` the distinct resolved targets of the asset's relationship records of that type whose status is not `closed`, `retired` or a final state of the relation's lifecycle, and `whole` true only when every relationship file parsed, every matching end resolved and the lifecycle read. The place cites the `each_from` line. It is added by `kb vocab check` and `kb context`, never on `find` rows, and `record link` refuses a link for which `counted` is `Unmet` without `whole`.
 
 ## Citations
 

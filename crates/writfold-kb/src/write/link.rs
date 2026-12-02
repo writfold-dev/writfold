@@ -9,7 +9,7 @@ use super::record::{LINK_STATES, assets, choose, fresh_id};
 use super::{Op, Plan, is_slug};
 use crate::error::{KbError, Result};
 use crate::session::Session;
-use crate::vocab::admit;
+use crate::vocab::{admit, counted};
 
 #[derive(Clone, Debug, Default)]
 pub struct Link {
@@ -101,6 +101,9 @@ pub fn link(session: &Session<'_>, l: &Link) -> Result<Plan> {
             &bytes,
         ),
     )?;
+    if let Some(why) = counted::refusal(session, &rel, (&l.from, &l.to), &status) {
+        return Err(KbError::Refused(why));
+    }
     Ok(Plan {
         ops: vec![Op::Create {
             path: format!("inventory/relationships/{stem}.json"),

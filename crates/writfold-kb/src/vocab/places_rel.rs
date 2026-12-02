@@ -136,7 +136,7 @@ fn end_place(
 /// Whether an end's kind, or a kind above it, is one the relation lists
 /// (law V over `is_a`). A word that names no declared kind lists nothing;
 /// an ambiguous one may list it, so "no" is then not told.
-fn listed_end(v: &Vocabulary, ns: &str, words: &Words, kind: &str) -> Fact {
+pub(super) fn listed_end(v: &Vocabulary, ns: &str, words: &Words, kind: &str) -> Fact {
     let by_name = || search(true, words.words.iter().any(|w| w == kind));
     let at = match v.kinds.find("", kind) {
         Found::One(at) => at,

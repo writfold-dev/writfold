@@ -60,7 +60,7 @@ pub fn context(session: &Session<'_>, target: &str, depth: usize) -> Result<Answ
 }
 
 fn primary(session: &Session<'_>, rec: &Rec) -> Row {
-    let mut row = record_row(session, rec);
+    let mut row = crate::vocab::counted::row(session, rec);
     for key in ["kind", "owner", "locator", "projects", "verified_at", "ttl"] {
         if let Some(value) = rec.field(key).filter(|_| rec.kind == "asset") {
             row.more.push(More {

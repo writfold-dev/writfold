@@ -61,8 +61,10 @@ pub(super) fn judged(
     let clause = "kind IN ('asset', 'relationship') ORDER BY kind, id";
     let mut counts = Counts::default();
     let mut answer = Answer::default();
+    let ends =
+        super::counted::needed(vocabulary).then(|| super::counted::Ends::load(&session.conn, None));
     for rec in query::records(&session.conn, clause, &[])? {
-        let judged = super::places::judge(vocabulary, &session.conn, &rec);
+        let judged = super::places::judge_with(vocabulary, &session.conn, &rec, ends.as_ref());
         match judged.fit {
             Fit::Free => counts.free += 1,
             Fit::Fits => counts.fits += 1,

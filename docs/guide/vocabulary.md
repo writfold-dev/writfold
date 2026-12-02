@@ -1,6 +1,6 @@
 # Your vocabulary: kinds, relations and lifecycles
 
-> **Status:** built in v0.6.0-dev.42 ([RFC](../rfcs/2026-11-30-user-vocabulary.md), [#259](https://github.com/writfold-dev/writfold/issues/259)). The three definition files, `kb lint`, `kb vocab` and `kb vocab check` and the flags on reads are #276; the refusals of `record link`, the new `record asset` and the check of catalog rows are #277; `status --set` along a lifecycle and `vocab check --since REV` are #278; `kb init --example vocabulary` and the gate recipe are #279. The decisions are proved in Lean (law V and law T over a table, [laws](../writfold/laws.md)); reading the files, finding a record's words and printing are tested. From v0.6.0-dev.44 the files may also hold `is_a`, `[field.<key>]` tables, `each_from` and a `[needs]` table ([#290](https://github.com/writfold-dev/writfold/issues/290)), and [`kb lint` and `kb vocab check` catch the obvious mistakes in them](#mistakes-writfold-catches) ([#291](https://github.com/writfold-dev/writfold/issues/291)); `is_a`, `[field.<key>]` and subdirectories judge records from [subkinds and typed fields](#subkinds-and-typed-fields) and [namespaces](#namespaces) on; `each_from` and `[needs]` decide nothing yet. What is not built is [listed at the end](#what-is-not-built) and labelled planned.
+> **Status:** built in v0.6.0-dev.42 ([RFC](../rfcs/2026-11-30-user-vocabulary.md), [#259](https://github.com/writfold-dev/writfold/issues/259)). The three definition files, `kb lint`, `kb vocab` and `kb vocab check` and the flags on reads are #276; the refusals of `record link`, the new `record asset` and the check of catalog rows are #277; `status --set` along a lifecycle and `vocab check --since REV` are #278; `kb init --example vocabulary` and the gate recipe are #279. The decisions are proved in Lean (law V and law T over a table, [laws](../writfold/laws.md)); reading the files, finding a record's words and printing are tested. From v0.6.0-dev.44 the files may also hold `is_a`, `[field.<key>]` tables, `each_from` and a `[needs]` table ([#290](https://github.com/writfold-dev/writfold/issues/290)), and [`kb lint` and `kb vocab check` catch the obvious mistakes in them](#mistakes-writfold-catches) ([#291](https://github.com/writfold-dev/writfold/issues/291)); `is_a`, `[field.<key>]` and subdirectories judge records from [subkinds and typed fields](#subkinds-and-typed-fields) and [namespaces](#namespaces) on; `each_from` judges records from v0.6.0-dev.45 ([counted relations](#counted-relations), [#284](https://github.com/writfold-dev/writfold/issues/284)); `[needs]` decides nothing yet. What is not built is [listed at the end](#what-is-not-built) and labelled planned.
 
 A team has its own words: a `service` and a `cluster`, `hosts` and `owns-contract`, `planned` and `retired`. An asset's `kind` and a relationship's `type` have always been free text. This page is how to **declare** those words in three small TOML files, what Writfold then **flags** when it reads a record that does not fit, and what it **refuses** to write. Declaring is optional: a KB with no `.writfold/vocabulary/` directory behaves exactly as before.
 
@@ -88,7 +88,7 @@ These files are read from the KB root only, never from a code repository's `.wri
 
 ## The keys the next releases use
 
-Four more keys are read and checked from v0.6.0-dev.44. `is_a` and `[field.<key>]` also judge records from that release ([subkinds](#subkinds-and-typed-fields) below); nothing yet acts on `each_from` and `[needs]`: a later release makes each decide something ([#284](https://github.com/writfold-dev/writfold/issues/284), [#285](https://github.com/writfold-dev/writfold/issues/285)). Writing those two costs nothing and judges no record; it lets `kb lint` find your mistakes first.
+Four more keys are read and checked from v0.6.0-dev.44. `is_a` and `[field.<key>]` also judge records from that release ([subkinds](#subkinds-and-typed-fields) below); `each_from` also judges records from v0.6.0-dev.45 ([counted relations](#counted-relations)); nothing yet acts on `[needs]`: a later release makes it decide something ([#285](https://github.com/writfold-dev/writfold/issues/285)). Writing it costs nothing and judges no record; it lets `kb lint` find your mistakes first.
 
 ```toml
 # .writfold/vocabulary/kinds/service.toml
@@ -108,7 +108,7 @@ enum = ["low", "medium", "high"]
 ```
 
 - **`is_a`** names the kind this one is a subkind of. **`[field.<key>]`** declares a key's `type` (`string`, `integer` or `boolean`) and, optionally, `minimum` and `maximum` (integers only) and `enum` (the values it may take).
-- **`each_from`** in a relation file is `"one"`, `"some"` or `"at-most-one"`: how many of the relation may start from one record.
+- **`each_from`** in a relation file is `"one"`, `"some"` or `"at-most-one"`: how many distinct targets a record of the `from` kinds has over the relation ([counted relations](#counted-relations)).
 - **`[needs]`** in a lifecycle file maps an edge, quoted, to what must hold before that change:
 
 ```toml
@@ -149,6 +149,60 @@ asset harbor-api [active] Harbor API @inventory/assets/harbor-api.json:1 !vocab=
 ```
 
 The `required[workload]=owner` text says which ancestor a requirement came from. The place a misfit cites is the field's table in the kind file. `false` counts as a value for a key a field declares, so `required = ["live"]` is met by `"live": false` (before, a boolean read as absent for every key). A bound that no integer can meet across a kind and its parent (a `minimum` above the parent's `maximum`) is a warning (`value.unmeetable`), and a field a subkind redeclares keeps its parent's type and takes only values of the parent's `enum`.
+
+## Counted relations
+
+Built in v0.6.0-dev.45 ([#284](https://github.com/writfold-dev/writfold/issues/284)). `each_from` in a relation file asks every asset of the relation's `from` kinds (a subkind counts, through `is_a`; a relation with no `from` asks every asset) for a number of distinct targets:
+
+| `each_from` | the asset must have | a misfit when |
+|---|---|---|
+| `"one"` | exactly one end | there are none, or two different ends |
+| `"some"` | at least one end | there are none |
+| `"at-most-one"` | no second end | there are two different ends |
+
+```toml
+# .writfold/vocabulary/relations/owned-by.toml
+schema = "writfold-relation/1"
+relation = "owned-by"
+description = "The team answerable for a service"
+from = ["service"]
+to = ["team"]
+each_from = "one"
+```
+
+The ends of an asset are its relationship records of that type with it as `from`, counted by the distinct target they resolve to: two links to one team are one owner. A link does not count when its status is `closed` or `retired`, or a `final` state of the relation's lifecycle. Every other status counts, including `disputed` and `inferred`.
+
+The answer follows the same rule as every place of the vocabulary. Two different ends are a misfit even when some relationship file did not read, because they are a witness. No end, or one end where `"one"` also needs no other, is only certain when every relationship file read and every end resolved to an asset; otherwise the asset is `untyped` (`vocab=untyped`), never a misfit.
+
+```text
+$ writfold kb vocab check
+asset harbor-api [active] harbor-api @inventory/assets/harbor-api.json:1 !vocab=misfit
+  vocab: owned-by takes one per service; harbor-api has none @.writfold/vocabulary/relations/owned-by.toml:6
+asset harbor-db [active] harbor-db @inventory/assets/harbor-db.json:1 !vocab=misfit
+  vocab: owned-by takes one per service; harbor-db has none @.writfold/vocabulary/relations/owned-by.toml:6
+# coverage=complete records=4/4 shown=2 omitted=0 vocabulary=misfit judged=4 fits=2 misfit=2 untyped=0 free=0 identity=bc6ab2c79a6c kb=130a3bf433b6 index=rebuilt cursor=none q=343ca7b2744f
+```
+
+The place cited is the `each_from` line. A count is judged by `kb vocab check` and by `kb context ID` (for the asset asked about), and never on `find` rows, which run at the start of every session and stay as fast as they were. A KB whose relations have no `each_from` reads exactly as before.
+
+A write refuses an excess and never a missing end. `record link` stops a second different target (exit 3, nothing written) and names the end already there and the line; `record asset` never asks for an owner, since the asset has to exist before its link does. The missing owner is flagged by `vocab check` until the link is written.
+
+```text
+$ writfold kb record link owned-by harbor-api team-a
+relationship rel:owned-by__harbor-api__team-a [explicit] harbor-api owned-by team-a @inventory/relationships/owned-by__harbor-api__team-a.json:4
+$ writfold kb record link owned-by harbor-api team-b
+writfold kb: refused: owned-by takes one per service; harbor-api already has team-a, so linking team-b would make 2 (.writfold/vocabulary/relations/owned-by.toml:6)
+```
+
+A link written by hand, or merged from another branch, can still make an excess. A read then names the ends:
+
+```text
+$ writfold kb context harbor-api
+asset harbor-api [active] harbor-api @inventory/assets/harbor-api.json:1 !vocab=misfit
+  vocab: owned-by takes one per service; harbor-api has 2: team-a, team-b @.writfold/vocabulary/relations/owned-by.toml:6
+```
+
+In `--json`, the row's `vocab` array has an object with `"place": "counted"` and the relation's name as `word` ([json](json.md)). The counts are of links in the KB root only; an attached store or another repository is not read, and nothing here says an owner does not exist in the world. A link is matched on the asset's own ID: a link whose `from` is an alias is not counted for the asset.
 
 ## Namespaces
 
@@ -464,8 +518,9 @@ A mapping for people who know the standards, **read by no verb**. Writfold takes
 
 Planned, each with the law it would use ([#280](https://github.com/writfold-dev/writfold/issues/280); the accepted designs are the [vocabulary expressiveness](../rfcs/2026-12-01-vocabulary-expressiveness.md) and [ontology ladder](../rfcs/2026-12-02-ontology-ladder.md) RFCs); none of it acts today, and a key for anything not listed above is an unknown key that `kb lint` refuses:
 
-- acting on `each_from` and `[needs]`: they are read and checked today ([above](#the-keys-the-next-releases-use)), and no record is judged, no write refused and no state change gated by them yet ([#284](https://github.com/writfold-dev/writfold/issues/284), [#285](https://github.com/writfold-dev/writfold/issues/285));
-- a required relation (every service is owned), kind aliases and labels in `find`, listing assets by kind in `find`;
+- acting on `[needs]`: it is read and checked today ([above](#the-keys-the-next-releases-use)), and no state change is gated by it yet ([#285](https://github.com/writfold-dev/writfold/issues/285));
+- counts above one (`min` and `max N`), incoming direction and a filter on a link's status in a relation file (a count takes every status but the [closed ones](#counted-relations));
+- kind aliases and labels in `find`, listing assets by kind in `find`;
 - new record kinds (not planned);
 - an export of the vocabulary as RDF (no verb reads the table above);
 - the website describes none of this until the verbs are exercised on `main`.

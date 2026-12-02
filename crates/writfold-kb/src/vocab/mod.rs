@@ -11,6 +11,7 @@
 pub mod admit;
 pub mod chain;
 pub mod check;
+pub mod counted;
 pub mod decl;
 pub mod decl_field;
 pub mod decl_life;

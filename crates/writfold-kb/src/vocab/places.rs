@@ -3,6 +3,7 @@
 //! word listed. "None" needs the directory read whole: a file that did
 //! not read never frees a place and never makes a misfit. The kernel
 //! ([`writfold_core::vocab`]) decides; this finds the words (tested IO).
+use super::counted::{self, Ends};
 use super::names::Found;
 use super::places_rel::{Table, state};
 use super::{Decl, Group, KINDS, Parsed, Vocabulary};
@@ -170,8 +171,18 @@ fn asset(v: &Vocabulary, rec: &Rec) -> Vec<Place> {
 /// The judgment of an asset or a relationship against a vocabulary; any
 /// other record kind is free. A record whose places are all free is free.
 pub fn judge(v: &Vocabulary, conn: &Connection, rec: &Rec) -> Judged {
+    judge_with(v, conn, rec, None)
+}
+
+/// [`judge`], and with the relationship records of the asset (`ends`) the
+/// counted relations too (#284). Reads that must stay cheap pass `None`.
+pub fn judge_with(v: &Vocabulary, conn: &Connection, rec: &Rec, ends: Option<&Ends>) -> Judged {
     let places = match rec.kind.as_str() {
-        "asset" => asset(v, rec),
+        "asset" => {
+            let mut places = asset(v, rec);
+            places.extend(ends.map(|e| counted::places(v, rec, e)).unwrap_or_default());
+            places
+        }
         "relationship" => super::places_rel::relationship(v, conn, rec),
         _ => Vec::new(),
     };

@@ -6,6 +6,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.45
+
+- **`each_from` judges records** ([#284](https://github.com/writfold-dev/writfold/issues/284)): in a KB whose relation file says `each_from = "one"`, `"some"` or `"at-most-one"`, `kb vocab check` and `kb context ID` flag an asset of the relation's `from` kinds with the wrong number of distinct targets (`vocab=misfit`, or `vocab=untyped` when a relationship file did not read), and `record link` refuses, with exit 3 and nothing written, a link that would give an asset a second different target. A link with a `closed` or `retired` status, or in a final state of the relation's lifecycle, is not counted. `kb find` rows are never counted. A KB with no `each_from` gives the same answers as before.
+
 ## v0.6.0-dev.44
 
 - **Two diagnostic codes** ([#291](https://github.com/writfold-dev/writfold/issues/291), [#298](https://github.com/writfold-dev/writfold/issues/298)): `value.unreachable`, a warning for a lifecycle state no edge reaches from the first state (it was `value.unmeetable` before this release was cut), and `ref.ambiguous`, a short vocabulary name two declarations answer, every candidate listed and nothing chosen.
