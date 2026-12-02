@@ -2,20 +2,34 @@
 //! that reads the vocabulary): each reports every fault of its file at its
 //! position and returns the declaration only when there is none. Tested
 //! with a golden diagnostic per fault; no decision is made here.
-use super::{Decl, KIND_SCHEMA, Kind, RELATION_SCHEMA, Relation, Words};
-use crate::defs::{Check, Field};
+//!
+//! Both files may have tables ([`Dialect::Tables`]): a kind's
+//! `[field.<key>]` ([`super::decl_field`]). They are read into the
+//! declaration for the verbs that will use them; an older binary refuses
+//! the keys and tables as unknown, so its places go untyped.
+use super::decl_field::{fields, tables};
+use super::{Decl, EachFrom, KIND_SCHEMA, Kind, RELATION_SCHEMA, Relation, Words};
+use crate::defs::{Check, Dialect, Field, Spanned};
 use crate::gate::def_check::schema;
 use crate::write::is_slug;
 use writfold_core::diag::{Report, Span};
 
-const KIND_KEYS: [&str; 5] = ["schema", "kind", "description", "lifecycle", "required"];
-const RELATION_KEYS: [&str; 6] = [
+const KIND_KEYS: [&str; 6] = [
+    "schema",
+    "kind",
+    "description",
+    "lifecycle",
+    "required",
+    "is_a",
+];
+const RELATION_KEYS: [&str; 7] = [
     "schema",
     "relation",
     "description",
     "from",
     "to",
     "lifecycle",
+    "each_from",
 ];
 
 pub(super) fn line_of(c: &Check<'_>, span: Span) -> u32 {
@@ -48,7 +62,7 @@ fn description(c: &mut Check<'_>) -> Option<String> {
 
 /// `lifecycle`, the name of a lifecycle file (a slug); `Some(None)` when
 /// absent. Whether the file exists is `kb lint`'s reference check.
-pub(super) fn lifecycle(c: &mut Check<'_>) -> Option<Option<String>> {
+pub(super) fn lifecycle(c: &mut Check<'_>) -> Option<Option<Spanned<String>>> {
     let v = match c.text("lifecycle") {
         Field::Absent => return Some(None),
         Field::Bad => return None,
@@ -60,7 +74,10 @@ pub(super) fn lifecycle(c: &mut Check<'_>) -> Option<Option<String>> {
             .label("not a lifecycle name");
         return None;
     }
-    Some(Some(v.value.text))
+    Some(Some(Spanned {
+        value: v.value.text,
+        span: v.span,
+    }))
 }
 
 fn is_key(word: &str) -> bool {
@@ -108,38 +125,94 @@ fn words(
         seen.push(item.str().to_owned());
     }
     let line = line_of(c, list.span);
-    fine.then_some(Some(Words { words: seen, line }))
+    let spans = list.value.iter().map(|i| i.span).collect();
+    fine.then_some(Some(Words {
+        words: seen,
+        line,
+        spans,
+    }))
+}
+
+/// `is_a`: the name of another kind (a slug); `Some(None)` when absent.
+/// Whether it is declared is [`super::sema`]'s.
+fn is_a(c: &mut Check<'_>) -> Option<Option<Spanned<String>>> {
+    let v = match c.text("is_a") {
+        Field::Absent => return Some(None),
+        Field::Bad => return None,
+        Field::Got(v) => v,
+    };
+    if !is_slug(v.str()) {
+        let why = format!("`is_a` {:?} is not a slug", v.str());
+        c.error("value.form", Some(v.span), why)
+            .label("not a kind name");
+        return None;
+    }
+    Some(Some(Spanned {
+        value: v.value.text,
+        span: v.span,
+    }))
 }
 
 /// Every fault of one kind declaration, or the declaration.
 pub fn kind(text: &str, stem: &str, shown: &str) -> Result<Kind, Report> {
-    let mut c = Check::read(shown, text, "an asset kind declaration");
+    let what = "an asset kind declaration";
+    let mut c = Check::read_in(shown, text, what, Dialect::Tables);
     c.unknown_keys(&KIND_KEYS, &KIND_KEYS, "not an asset kind key");
+    let known = tables(&mut c, &[("field", 2, "[field.<key>]")]);
     schema(&mut c, KIND_SCHEMA);
     let name = name(&mut c, "kind", stem);
     let description = description(&mut c);
     let lifecycle = lifecycle(&mut c);
     let required = words(&mut c, "required", (is_key, "a key name"), true);
+    let is_a = is_a(&mut c);
+    let fields = fields(&mut c);
     let at = Decl {
         path: shown.to_owned(),
         line: key_line(&c, "kind"),
     };
     let built = (|| {
+        let required = required?;
+        let lifecycle = lifecycle?;
+        known.then_some(())?;
         Some(Kind {
             name: name?,
             description: description?,
-            lifecycle: lifecycle?,
-            required: required?.map(|w| w.words).unwrap_or_default(),
+            lifecycle_at: lifecycle.as_ref().map(|l| l.span),
+            lifecycle: lifecycle.map(|l| l.value),
+            is_a: is_a?,
+            required_at: required.as_ref().map_or_else(Vec::new, |w| w.spans.clone()),
+            required: required.map(|w| w.words).unwrap_or_default(),
+            fields: fields?,
             at,
         })
     })();
     c.finish(built)
 }
 
+/// `each_from`: one of three words; `Some(None)` when absent.
+fn each_from(c: &mut Check<'_>) -> Option<Option<Spanned<EachFrom>>> {
+    let v = match c.text("each_from") {
+        Field::Absent => return Some(None),
+        Field::Bad => return None,
+        Field::Got(v) => v,
+    };
+    let Some(each) = EachFrom::of(v.str()) else {
+        let why = format!("`each_from` {:?} is not one of the three words", v.str());
+        let set = EachFrom::WORDS;
+        c.unknown_value(v.span, why, "not a count", v.str(), &set, '"');
+        return None;
+    };
+    Some(Some(Spanned {
+        value: each,
+        span: v.span,
+    }))
+}
+
 /// Every fault of one relation declaration, or the declaration.
 pub fn relation(text: &str, stem: &str, shown: &str) -> Result<Relation, Report> {
     let mut c = Check::read(shown, text, "a relation declaration");
     c.unknown_keys(&RELATION_KEYS, &RELATION_KEYS, "not a relation key");
+    let each_from = each_from(&mut c);
     schema(&mut c, RELATION_SCHEMA);
     let name = name(&mut c, "relation", stem);
     let description = description(&mut c);
@@ -152,12 +225,15 @@ pub fn relation(text: &str, stem: &str, shown: &str) -> Result<Relation, Report>
         line: key_line(&c, "relation"),
     };
     let built = (|| {
+        let lifecycle = lifecycle?;
         Some(Relation {
             name: name?,
             description: description?,
             from: from?,
             to: to?,
-            lifecycle: lifecycle?,
+            lifecycle_at: lifecycle.as_ref().map(|l| l.span),
+            lifecycle: lifecycle.map(|l| l.value),
+            each_from: each_from?,
             at,
         })
     })();

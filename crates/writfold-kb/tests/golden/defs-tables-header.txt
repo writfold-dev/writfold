@@ -1,0 +1,61 @@
+=== not closed
+error[syntax.expected]: this table header is not closed
+ --> kinds/service.toml:2:1
+  |
+2 | [field.latency
+  | ^^^^^^^^^^^^^^ expected `]`
+  |
+  = help: add `]` at the end of the header
+
+=== empty segment
+error[syntax.expected]: expected a name after `.` in a table header
+ --> kinds/service.toml:1:8
+  |
+1 | [field..latency]
+  |        ^ expected a name
+  |
+  = help: write a name after the `.`, or remove the `.`
+
+=== no name
+error[syntax.expected]: a table header needs a name
+ --> kinds/service.toml:1:2
+  |
+1 | []
+  |  ^ expected a name
+  |
+  = help: write the name between the brackets: [name]
+
+=== trailing dot
+error[syntax.expected]: expected a name after `.` in a table header
+ --> kinds/service.toml:1:8
+  |
+1 | [field.]
+  |        ^ expected a name
+  |
+  = help: write a name after the `.`, or remove the `.`
+
+=== two words
+error[syntax.expected]: expected `.` or `]` in a table header
+ --> kinds/service.toml:1:8
+  |
+1 | [field latency]
+  |        ^ expected `.` or `]`
+  |
+  = help: separate the names with `.`
+
+=== array of tables
+error[syntax.subset]: arrays of tables are not used in these files
+ --> kinds/service.toml:1:1
+  |
+1 | [[field]]
+  | ^^
+  |
+  = help: write a table as [name]
+
+=== text after it
+error[syntax.expected]: expected the end of the line after a table header
+ --> kinds/service.toml:1:17
+  |
+1 | [field.latency] type = "integer"
+  |                 ^ unexpected after the header
+

@@ -20,6 +20,8 @@ pub struct Parsed<T> {
     pub shown: String,
     /// SHA-256 of the file's bytes, in hex; `unreadable` when it was not.
     pub digest: String,
+    /// The file's text, empty when it could not be read as text.
+    pub text: String,
     pub value: Result<T, Problem>,
 }
 
@@ -136,21 +138,23 @@ fn group<T>(
     for name in names {
         let stem = name.trim_end_matches(".toml").to_owned();
         let shown = format!("{dir}/{name}");
-        let (digest, value) = match std::fs::read(root.join(&shown)) {
+        let (digest, text, value) = match std::fs::read(root.join(&shown)) {
             Err(e) => {
                 let why = format!("cannot be read: {e}");
                 let problem = Problem::whole(&shown, &shown, "file.unreadable", why);
-                ("unreadable".to_owned(), Err(problem))
+                ("unreadable".to_owned(), String::new(), Err(problem))
             }
             Ok(bytes) => {
                 let digest = crate::index::hex(&Sha256::digest(&bytes));
-                (digest, parse(&bytes, (&stem, &shown), reader))
+                let text = String::from_utf8_lossy(&bytes).into_owned();
+                (digest, text, parse(&bytes, (&stem, &shown), reader))
             }
         };
         files.push(Parsed {
             stem,
             shown,
             digest,
+            text,
             value,
         });
     }

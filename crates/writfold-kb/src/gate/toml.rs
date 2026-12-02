@@ -44,6 +44,8 @@ fn plain(value: defs::Value) -> Value {
         defs::Value::Int(n) => Value::Int(n),
         defs::Value::List(items) => Value::List(items.into_iter().map(|i| i.value.text).collect()),
         defs::Value::Ints(items) => Value::Ints(items.into_iter().map(|i| i.value).collect()),
+        // Only a schema that allows tables reads booleans; this one does not.
+        defs::Value::Bool(b) => Value::Str(b.to_string()),
     }
 }
 

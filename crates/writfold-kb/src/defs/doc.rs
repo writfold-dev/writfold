@@ -40,6 +40,9 @@ pub enum Value {
     List(Vec<Spanned<Text>>),
     /// An array of integers (`unknown_exit = [127]`, #238).
     Ints(Vec<Spanned<i64>>),
+    /// `true` or `false`; read only where a schema allows tables
+    /// ([`super::toml::Dialect::Tables`]).
+    Bool(bool),
 }
 
 impl Value {
@@ -50,6 +53,7 @@ impl Value {
             Value::Int(_) => "an integer",
             Value::List(_) => "an array",
             Value::Ints(_) => "an array of integers",
+            Value::Bool(_) => "a boolean",
         }
     }
 }
@@ -67,15 +71,46 @@ pub struct Entry {
     pub value: Slot,
 }
 
-/// The entries of one file, in file order.
+/// One `[a.b]` table: its name as the segments written, its header's
+/// span and its entries, in file order.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Table {
+    pub path: Vec<Spanned<String>>,
+    pub header: Span,
+    pub entries: Vec<Entry>,
+}
+
+impl Table {
+    /// `field.latency`, the segments joined as written in the header.
+    pub fn name(&self) -> String {
+        let parts: Vec<&str> = self.path.iter().map(|p| p.value.as_str()).collect();
+        parts.join(".")
+    }
+
+    pub fn get(&self, key: &str) -> Option<&Entry> {
+        self.entries.iter().find(|e| e.key.value == key)
+    }
+}
+
+/// The entries of one file, in file order: the top-level ones, then the
+/// tables (none unless the schema allows them).
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Doc {
     pub entries: Vec<Entry>,
+    pub tables: Vec<Table>,
 }
 
 impl Doc {
     pub fn get(&self, key: &str) -> Option<&Entry> {
         self.entries.iter().find(|e| e.key.value == key)
+    }
+
+    /// The table whose header names exactly `path`.
+    pub fn table(&self, path: &[&str]) -> Option<&Table> {
+        let same = |t: &&Table| {
+            t.path.len() == path.len() && t.path.iter().zip(path).all(|(a, b)| a.value == *b)
+        };
+        self.tables.iter().find(same)
     }
 
     pub fn has(&self, key: &str) -> bool {

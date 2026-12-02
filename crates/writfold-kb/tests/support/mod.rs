@@ -8,6 +8,7 @@
 )]
 pub mod foreign;
 pub mod vocab;
+pub mod vocab_mistakes;
 
 use std::error::Error;
 use std::path::{Path, PathBuf};

@@ -192,7 +192,10 @@ fn vocabulary(
 
 /// Accept the block with the real parser for its `schema`, or say why not.
 fn accept(text: &str) -> TestResult {
-    let map = toml::parse(text)?;
+    // The flat keys before the first `[table]`, which only the vocabulary
+    // schemas have; their readers take the whole text.
+    let flat = text.find("\n[").map_or(text, |at| &text[..=at]);
+    let map = toml::parse(flat)?;
     match string(&map, "schema")?.as_str() {
         "writfold-gate/1" => gate(text, &map),
         "writfold-delivery-mode/1" => {

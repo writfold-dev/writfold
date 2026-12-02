@@ -113,11 +113,15 @@ pub(super) fn summarise(answer: &mut Answer, c: &Counts, s: Since, v: &super::Vo
     }
     answer.words.push(("identity", short(&v.identity())));
     answer.flagged = verdict != Fact::Met;
+    let mut report = v.report();
+    report.extend(super::sema::of_vocabulary(v));
+    report.sort();
     if !v.problems().is_empty() {
         answer.refused = true;
-        answer.report = Some(v.report());
         answer.rows.extend(super::listing::invalid_rows(v));
     }
+    // The faults between files are shown, and decide nothing (#291).
+    answer.report = Some(report).filter(|r| !r.diagnostics.is_empty());
 }
 
 /// The first twelve hex digits, as the trailer shows an identity.

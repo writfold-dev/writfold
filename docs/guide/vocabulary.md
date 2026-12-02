@@ -1,6 +1,6 @@
 # Your vocabulary: kinds, relations and lifecycles
 
-> **Status:** built in v0.6.0-dev.42 ([RFC](../rfcs/2026-11-30-user-vocabulary.md), [#259](https://github.com/writfold-dev/writfold/issues/259)). The three definition files, `kb lint`, `kb vocab` and `kb vocab check` and the flags on reads are #276; the refusals of `record link`, the new `record asset` and the check of catalog rows are #277; `status --set` along a lifecycle and `vocab check --since REV` are #278; `kb init --example vocabulary` and the gate recipe are #279. The decisions are proved in Lean (law V and law T over a table, [laws](../writfold/laws.md)); reading the files, finding a record's words and printing are tested. What is not built is [listed at the end](#what-is-not-built) and labelled planned.
+> **Status:** built in v0.6.0-dev.42 ([RFC](../rfcs/2026-11-30-user-vocabulary.md), [#259](https://github.com/writfold-dev/writfold/issues/259)). The three definition files, `kb lint`, `kb vocab` and `kb vocab check` and the flags on reads are #276; the refusals of `record link`, the new `record asset` and the check of catalog rows are #277; `status --set` along a lifecycle and `vocab check --since REV` are #278; `kb init --example vocabulary` and the gate recipe are #279. The decisions are proved in Lean (law V and law T over a table, [laws](../writfold/laws.md)); reading the files, finding a record's words and printing are tested. From v0.6.0-dev.44 the files may also hold `is_a`, `[field.<key>]` tables, `each_from` and a `[needs]` table ([#290](https://github.com/writfold-dev/writfold/issues/290)), and [`kb lint` and `kb vocab check` catch the obvious mistakes in them](#mistakes-writfold-catches) ([#291](https://github.com/writfold-dev/writfold/issues/291)); no verb uses those keys yet. What is not built is [listed at the end](#what-is-not-built) and labelled planned.
 
 A team has its own words: a `service` and a `cluster`, `hosts` and `owns-contract`, `planned` and `retired`. An asset's `kind` and a relationship's `type` have always been free text. This page is how to **declare** those words in three small TOML files, what Writfold then **flags** when it reads a record that does not fit, and what it **refuses** to write. Declaring is optional: a KB with no `.writfold/vocabulary/` directory behaves exactly as before.
 
@@ -83,6 +83,141 @@ final = ["retired"]
 `edges` are the changes anyone may make with one command. `past` are changes taken **only on the record**: they need a reason (below). An edge in both is taken either way. `final` states have no way out, whatever the file lists. A state twice, an edge that names no state, an edge from a state to itself and an edge out of a final state are faults that `kb lint` reports at their line.
 
 These files are read from the KB root only, never from a code repository's `.writfold/`.
+
+## The keys the next releases use
+
+Four more keys are read and checked from v0.6.0-dev.44, and nothing acts on them yet: a later release makes each one decide something ([#283](https://github.com/writfold-dev/writfold/issues/283), [#284](https://github.com/writfold-dev/writfold/issues/284), [#285](https://github.com/writfold-dev/writfold/issues/285)). Writing them today costs nothing and judges no record; it lets `kb lint` find your mistakes first.
+
+```toml
+# .writfold/vocabulary/kinds/service.toml
+schema = "writfold-asset-kind/1"
+kind = "service"
+description = "A deployed process with an owner and an API"
+is_a = "workload"
+
+[field.latency_budget_ms]
+type = "integer"
+minimum = 0
+maximum = 60000
+
+[field.criticality]
+type = "string"
+enum = ["low", "medium", "high"]
+```
+
+- **`is_a`** names the kind this one is a subkind of. **`[field.<key>]`** declares a key's `type` (`string`, `integer` or `boolean`) and, optionally, `minimum` and `maximum` (integers only) and `enum` (the values it may take).
+- **`each_from`** in a relation file is `"one"`, `"some"` or `"at-most-one"`: how many of the relation may start from one record.
+- **`[needs]`** in a lifecycle file maps an edge, quoted, to what must hold before that change:
+
+```toml
+# .writfold/vocabulary/lifecycles/service.toml
+schema = "writfold-lifecycle/1"
+lifecycle = "service"
+states = ["planned", "active", "deprecated", "retired"]
+edges = ["planned -> active", "active -> deprecated", "deprecated -> retired"]
+final = ["retired"]
+
+[needs]
+"deprecated -> retired" = ["gate:decommission"]
+```
+
+The files are still TOML, now with standard `[table]` headers, quoted keys and `true`/`false` in the kind and lifecycle schemas only. Every other definition file keeps refusing tables. An older binary refuses these keys and tables as unknown, so for it a file that uses them is unread and its places are `untyped` (nothing is judged `fits` on a guess); roll the binary out before the files.
+
+## Mistakes Writfold catches
+
+> Built in v0.6.0-dev.44 ([#291](https://github.com/writfold-dev/writfold/issues/291)).
+
+`kb lint` and `kb vocab check` read every file in `.writfold/vocabulary/` and then look at all of them together. Each mistake is reported at the line and column where it was made, says what was written, and names the one change that fixes it. Errors fail `kb lint` (exit 2); warnings do not, unless `--deny-warnings` is given. In `kb vocab check` the same diagnostics are printed to stderr and change no verdict, count or exit code: whether a record fits is decided from the declarations, never from these checks.
+
+| Mistake | Code | Level |
+|---|---|---|
+| a `lifecycle`, a relation's `from` or `to`, or `is_a` that names a file that is not there (with the closest names offered) | `ref.undefined` | error |
+| a file whose `kind`, `relation` or `lifecycle` is not its file name | `file.name` | error |
+| a state no edge reaches from the first state | `value.unmeetable` | warning |
+| a state that is not `final` and has no edge out | `value.no-exit` | warning |
+| an edge in both `edges` and `past` (it is taken either way) | `value.twice` | warning |
+| a `[needs]` key that is not an edge of the lifecycle | `ref.undefined` | error |
+| an `is_a` loop, naming the whole loop | `ref.cycle` | error |
+| a subkind that gives a parent's field another `type`, or an `enum` value the parent does not allow | `value.conflict` | error |
+| `minimum` above `maximum`; `enum` values that are not the field's `type`; a bound on a field that is not an integer | `value.conflict` | error |
+| an unknown field `type` or `each_from` (with the closest word offered) | `value.unknown` | error |
+| `required` naming a key no `[field.*]` declares, in a kind that declares fields | `ref.undefined` | warning |
+
+Two things that look like mistakes are not reported: a `from` or `to` kind that no record uses, and a state word that no asset has reached. Neither can be told from the files alone.
+
+A fixture with one mistake of each kind, and the output of `writfold kb lint` on it:
+
+```text
+$ writfold kb lint
+error[ref.undefined]: kind "wokload" is not defined
+ --> .writfold/vocabulary/kinds/batch.toml:4:8
+  |
+4 | is_a = "wokload"
+  |        ^^^^^^^^^ no .writfold/vocabulary/kinds/wokload.toml
+  |
+  = help: did you mean `workload`?
+
+error[ref.cycle]: `is_a` makes a loop: ring-a -> ring-b -> ring-a
+ --> .writfold/vocabulary/kinds/ring-a.toml:4:8
+  |
+4 | is_a = "ring-b"
+  |        ^^^^^^^^ closes a loop
+  |
+  = help: remove the `is_a` line of one kind in the loop
+
+error[value.conflict]: `minimum` 10 is above `maximum` 5 in field `size`
+ --> .writfold/vocabulary/kinds/bounds.toml:6:11
+  |
+6 | minimum = 10
+  |           ^^ above the maximum
+  |
+  = help: write a `minimum` of at most 5, or raise `maximum`
+  = note: `maximum` is on line 7
+
+warning[ref.undefined]: `required` names "criticalty", which no `[field.*]` declares
+ --> .writfold/vocabulary/kinds/service.toml:5:13
+  |
+5 | required = ["criticalty"]
+  |             ^^^^^^^^^^^^ no field of this name
+  |
+  = help: add a `[field.criticalty]` table, or remove "criticalty" from `required`
+  = note: did you mean `criticality`?
+
+error[value.conflict]: field `criticality` lists "extreme", which kind "workload" does not allow
+ --> .writfold/vocabulary/kinds/service.toml:9:16
+  |
+9 | enum = ["low", "extreme"]
+  |                ^^^^^^^^^ outside the parent's `enum`
+  |
+  = help: write one of "low", "medium", "high", or add it to the parent's `enum`
+  = note: the parent's `enum` is at .writfold/vocabulary/kinds/workload.toml line 7
+
+error[value.unknown]: `each_from` "atmost-one" is not one of the three words
+ --> .writfold/vocabulary/relations/owns.toml:6:13
+  |
+6 | each_from = "atmost-one"
+  |             ^^^^^^^^^^^^ not a count
+  |
+  = help: did you mean "at-most-one"?
+
+warning[value.unmeetable]: state "orphan" is never reached from "planned", the first state
+ --> .writfold/vocabulary/lifecycles/svc.toml:3:57
+  |
+3 | states = ["planned", "active", "deprecated", "retired", "orphan", "limbo"]
+  |                                                         ^^^^^^^^ no edge leads here
+  |
+  = help: add an edge into it, such as "planned -> orphan", or remove the state
+
+error[ref.undefined]: `[needs]` key "active -> deprecatd" is not an edge of this lifecycle
+  --> .writfold/vocabulary/lifecycles/svc.toml:10:1
+   |
+10 | "active -> deprecatd" = ["gate:review"]
+   | ^^^^^^^^^^^^^^^^^^^^^ in neither `edges` nor `past`
+   |
+   = help: did you mean "active -> deprecated"?
+```
+
+(Eight of the eighteen diagnostics the fixture produces, in the order `kb lint` prints them; the run ends `14 errors, 4 warnings in 10 files`.) The mistakes inside one file, such as a key given twice, a table given twice or a quoted key that is not closed, are reported by the reader at their line ([errors](errors.md)).
 
 ## What a vocabulary says of a record
 
@@ -290,9 +425,10 @@ A mapping for people who know the standards, **read by no verb**. Writfold takes
 
 ## What is not built
 
-Planned, each with the law it would use ([#280](https://github.com/writfold-dev/writfold/issues/280)); none of it is read today, and a key for one is an unknown key that `kb lint` refuses:
+Planned, each with the law it would use ([#280](https://github.com/writfold-dev/writfold/issues/280)); none of it acts today, and a key for anything not listed above is an unknown key that `kb lint` refuses:
 
-- subkinds (`is_a`), cardinality (at most one owner), a required relation (every service is owned), field types and enumerations, kind aliases and labels in `find`, requirements on an edge (`deprecated -> retired` needs a gate), listing assets by kind in `find`;
+- acting on `is_a`, `[field.<key>]`, `each_from` and `[needs]`: they are read and checked today ([above](#the-keys-the-next-releases-use)), and no record is judged, no write refused and no state change gated by them yet ([#283](https://github.com/writfold-dev/writfold/issues/283), [#284](https://github.com/writfold-dev/writfold/issues/284), [#285](https://github.com/writfold-dev/writfold/issues/285));
+- a required relation (every service is owned), kind aliases and labels in `find`, listing assets by kind in `find`;
 - new record kinds (not planned);
 - an export of the vocabulary as RDF (no verb reads the table above);
 - the website describes none of this until the verbs are exercised on `main`.

@@ -1,79 +1,52 @@
-//! `kb lint` of the references between vocabulary files (#276): a kind or
-//! a relation names a lifecycle that has no file, and a relation's `from`
-//! or `to` names a kind that has no file. Both are `ref.undefined`. A
-//! name whose file exists but has errors is not reported again. (The
-//! faults inside one file, such as an edge out of a final state, are the
-//! readers' own: [`crate::vocab::decl`], [`crate::vocab::decl_life`].)
+//! `kb lint` of the whole vocabulary (#276, #291): the files that parsed
+//! are handed to [`crate::vocab::sema`], which checks the names they use
+//! and what the files say together. A name whose file exists but has
+//! errors is not reported again. (The faults inside one file, such as an
+//! edge out of a final state, are the readers': [`crate::vocab::decl`],
+//! [`crate::vocab::decl_life`].)
 use super::lint::{File, Kind};
-use super::{Check, Field};
-use writfold_core::diag::suggest::{did_you_mean, suggest};
-use writfold_core::diag::{Report, Severity, Span};
-
-/// The names the vocabulary files define, by file kind.
-fn stems(all: &[File], kind: Kind) -> Vec<&str> {
-    all.iter()
-        .filter(|f| f.kind == kind)
-        .map(|f| f.stem.as_str())
-        .collect()
-}
-
-fn undefined(
-    c: &mut Check<'_>,
-    span: Option<Span>,
-    (what, name, dir): (&str, &str, &str),
-    known: &[&str],
-) {
-    let why = format!("{what} {name:?} is not defined");
-    let d = c.sink.push(Severity::Error, "ref.undefined", span, why);
-    d.label = format!("no {dir}/{name}.toml");
-    d.help = did_you_mean(&suggest(name, known), '`');
-}
-
-/// The `lifecycle` a kind or a relation names, when it has no file.
-fn lifecycle(c: &mut Check<'_>, known: &[&str]) {
-    let Field::Got(named) = c.text("lifecycle") else {
-        return;
-    };
-    if !known.contains(&named.str()) {
-        let dir = crate::vocab::LIFECYCLES;
-        undefined(c, Some(named.span), ("lifecycle", named.str(), dir), known);
-    }
-}
-
-/// The kinds in `from` and `to` that have no file.
-fn ends(c: &mut Check<'_>, known: &[&str]) {
-    for key in ["from", "to"] {
-        let Field::Got(list) = c.list(key) else {
-            continue;
-        };
-        for item in list.value.iter().filter(|i| !known.contains(&i.str())) {
-            let dir = crate::vocab::KINDS;
-            undefined(c, Some(item.span), ("kind", item.str(), dir), known);
-        }
-    }
-}
+use crate::vocab::sema::{Ent, Input};
+use crate::vocab::{decl, decl_life};
+use writfold_core::diag::Report;
 
 fn clean(f: &File) -> bool {
     !writfold_core::diag::blocks(f.report.errors(), 0, false)
 }
 
-/// Every reference fault among the vocabulary files of `all`.
-pub fn check(all: &[File]) -> Report {
-    let kinds = stems(all, Kind::VocabKind);
-    let lives = stems(all, Kind::VocabLifecycle);
-    let mut report = Report::default();
-    for f in all.iter().filter(|f| clean(f)) {
-        if !matches!(f.kind, Kind::VocabKind | Kind::VocabRelation) {
-            continue;
-        }
-        let mut c = Check::read(&f.shown, &f.text, "a vocabulary file");
-        lifecycle(&mut c, &lives);
-        if f.kind == Kind::VocabRelation {
-            ends(&mut c, &kinds);
-        }
-        if !c.sink.found.is_empty() {
-            report.extend(c.sink.report());
-        }
+fn ent<'a, T>((f, d): &'a (&'a File, T)) -> Ent<'a, T> {
+    Ent {
+        shown: f.shown.as_str(),
+        text: f.text.as_str(),
+        decl: d,
     }
-    report
+}
+
+/// Every fault among the vocabulary files of `all`.
+pub fn check(all: &[File]) -> Report {
+    let of = |kind: Kind| all.iter().filter(move |f| f.kind == kind);
+    let stems = |kind: Kind| of(kind).map(|f| f.stem.clone()).collect();
+    let names = crate::vocab::sema::Names {
+        kinds: stems(Kind::VocabKind),
+        lifecycles: stems(Kind::VocabLifecycle),
+    };
+    // Each parsed once more, so the declarations outlive the pass.
+    let kinds: Vec<_> = of(Kind::VocabKind)
+        .filter(|f| clean(f))
+        .filter_map(|f| Some((f, decl::kind(&f.text, &f.stem, &f.shown).ok()?)))
+        .collect();
+    let relations: Vec<_> = of(Kind::VocabRelation)
+        .filter(|f| clean(f))
+        .filter_map(|f| Some((f, decl::relation(&f.text, &f.stem, &f.shown).ok()?)))
+        .collect();
+    let lifecycles: Vec<_> = of(Kind::VocabLifecycle)
+        .filter(|f| clean(f))
+        .filter_map(|f| Some((f, decl_life::lifecycle(&f.text, &f.stem, &f.shown).ok()?)))
+        .collect();
+    let input = Input {
+        kinds: kinds.iter().map(ent).collect(),
+        relations: relations.iter().map(ent).collect(),
+        lifecycles: lifecycles.iter().map(ent).collect(),
+        names,
+    };
+    crate::vocab::sema::check(&input)
 }

@@ -1,0 +1,20 @@
+=== duplicate table
+error[key.twice]: table `[field.latency]` is given twice
+ --> kinds/service.toml:4:1
+  |
+4 | [field.latency]
+  | ^^^^^^^^^^^^^^^ given again
+  |
+  = help: merge the two tables into one, or rename one
+  = note: first given on line 1
+
+=== duplicate key in a table
+error[key.twice]: `type` is given twice
+ --> kinds/service.toml:4:1
+  |
+4 | type = "string"
+  | ^^^^ given again
+  |
+  = help: remove one of the two lines
+  = note: first given on line 2
+

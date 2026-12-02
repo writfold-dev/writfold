@@ -1,0 +1,27 @@
+=== double quote
+error[syntax.unclosed-string]: this quoted key is not closed on its line
+ --> kinds/service.toml:2:1
+  |
+2 | "deprecated -> retired = 1
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: add `"` at the end of the key
+
+=== single quote
+error[syntax.unclosed-string]: this quoted key is not closed on its line
+ --> kinds/service.toml:2:1
+  |
+2 | 'deprecated -> retired = ["x"]
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: add `'` at the end of the key
+
+=== empty key
+error[syntax.expected]: a quoted key is one non-empty line of text
+ --> kinds/service.toml:2:1
+  |
+2 | "" = ["x"]
+  | ^^
+  |
+  = help: write the key between the quotes
+

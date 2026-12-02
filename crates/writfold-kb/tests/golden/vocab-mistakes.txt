@@ -1,0 +1,149 @@
+error[ref.undefined]: kind "wokload" is not defined
+ --> .writfold/vocabulary/kinds/batch.toml:4:8
+  |
+4 | is_a = "wokload"
+  |        ^^^^^^^^^ no .writfold/vocabulary/kinds/wokload.toml
+  |
+  = help: did you mean `workload`?
+
+error[ref.undefined]: lifecycle "sv" is not defined
+ --> .writfold/vocabulary/kinds/batch.toml:5:13
+  |
+5 | lifecycle = "sv"
+  |             ^^^^ no .writfold/vocabulary/lifecycles/sv.toml
+  |
+  = help: add .writfold/vocabulary/lifecycles/sv.toml, or name one that exists
+
+error[value.conflict]: `minimum` 10 is above `maximum` 5 in field `size`
+ --> .writfold/vocabulary/kinds/bounds.toml:6:11
+  |
+6 | minimum = 10
+  |           ^^ above the maximum
+  |
+  = help: write a `minimum` of at most 5, or raise `maximum`
+  = note: `maximum` is on line 7
+
+error[value.conflict]: field `size` is `integer` but `enum` lists "small"
+ --> .writfold/vocabulary/kinds/mismatch.toml:6:9
+  |
+6 | enum = ["small", "large"]
+  |         ^^^^^^^ does not match `type`
+  |
+  = help: write integers, or change `type` to "string"
+
+error[value.conflict]: `minimum` bounds an integer, and field `title` is `string`
+  --> .writfold/vocabulary/kinds/mismatch.toml:10:11
+   |
+10 | minimum = 1
+   |           ^ not an integer field
+   |
+   = help: remove `minimum`, or write type = "integer"
+
+error[file.name]: `kind` is "other", but the file is named named.toml
+ --> .writfold/vocabulary/kinds/named.toml:2:8
+  |
+2 | kind = "other"
+  |        ^^^^^^^ does not match the file name
+  |
+  = help: write kind = "named", or rename the file to other.toml
+
+error[ref.cycle]: `is_a` makes a loop: ring-a -> ring-b -> ring-a
+ --> .writfold/vocabulary/kinds/ring-a.toml:4:8
+  |
+4 | is_a = "ring-b"
+  |        ^^^^^^^^ closes a loop
+  |
+  = help: remove the `is_a` line of one kind in the loop
+
+warning[ref.undefined]: `required` names "criticalty", which no `[field.*]` declares
+ --> .writfold/vocabulary/kinds/service.toml:5:13
+  |
+5 | required = ["criticalty"]
+  |             ^^^^^^^^^^^^ no field of this name
+  |
+  = help: add a `[field.criticalty]` table, or remove "criticalty" from `required`
+  = note: did you mean `criticality`?
+
+error[value.conflict]: field `criticality` lists "extreme", which kind "workload" does not allow
+ --> .writfold/vocabulary/kinds/service.toml:9:16
+  |
+9 | enum = ["low", "extreme"]
+  |                ^^^^^^^^^ outside the parent's `enum`
+  |
+  = help: write one of "low", "medium", "high", or add it to the parent's `enum`
+  = note: the parent's `enum` is at .writfold/vocabulary/kinds/workload.toml line 7
+
+error[value.conflict]: field `latency_budget_ms` is `string` here, and `integer` in kind "workload"
+  --> .writfold/vocabulary/kinds/service.toml:12:8
+   |
+12 | type = "string"
+   |        ^^^^^^^^ a subkind keeps its parent's type
+   |
+   = help: write type = "integer"
+   = note: the parent declares it at .writfold/vocabulary/kinds/workload.toml line 11
+
+error[value.unknown]: "integr" is not a field type
+ --> .writfold/vocabulary/kinds/typo.toml:5:8
+  |
+5 | type = "integr"
+  |        ^^^^^^^^ not a type
+  |
+  = help: did you mean "integer"?
+
+error[ref.undefined]: kind "clustre" is not defined
+ --> .writfold/vocabulary/relations/hosts.toml:4:9
+  |
+4 | from = ["clustre"]
+  |         ^^^^^^^^^ no .writfold/vocabulary/kinds/clustre.toml
+  |
+  = help: did you mean `cluster`?
+
+error[value.unknown]: `each_from` "atmost-one" is not one of the three words
+ --> .writfold/vocabulary/relations/owns.toml:6:13
+  |
+6 | each_from = "atmost-one"
+  |             ^^^^^^^^^^^^ not a count
+  |
+  = help: did you mean "at-most-one"?
+
+warning[value.unmeetable]: state "orphan" is never reached from "planned", the first state
+ --> .writfold/vocabulary/lifecycles/svc.toml:3:57
+  |
+3 | states = ["planned", "active", "deprecated", "retired", "orphan", "limbo"]
+  |                                                         ^^^^^^^^ no edge leads here
+  |
+  = help: add an edge into it, such as "planned -> orphan", or remove the state
+
+warning[value.no-exit]: state "limbo" has no way out and is not final
+ --> .writfold/vocabulary/lifecycles/svc.toml:3:67
+  |
+3 | states = ["planned", "active", "deprecated", "retired", "orphan", "limbo"]
+  |                                                                   ^^^^^^^ a record that reaches it stays there
+  |
+  = help: add an edge out of it, or write "limbo" in `final`
+
+warning[value.twice]: edge "active -> deprecated" is in `past` and in `edges`
+ --> .writfold/vocabulary/lifecycles/svc.toml:5:34
+  |
+5 | past = ["deprecated -> retired", "active -> deprecated"]
+  |                                  ^^^^^^^^^^^^^^^^^^^^^^ taken either way
+  |
+  = help: remove it from `past`
+
+error[ref.undefined]: `[needs]` key "active -> deprecatd" is not an edge of this lifecycle
+  --> .writfold/vocabulary/lifecycles/svc.toml:10:1
+   |
+10 | "active -> deprecatd" = ["gate:review"]
+   | ^^^^^^^^^^^^^^^^^^^^^ in neither `edges` nor `past`
+   |
+   = help: did you mean "active -> deprecated"?
+
+error[ref.undefined]: `[needs]` key "planned -> retired" is not an edge of this lifecycle
+  --> .writfold/vocabulary/lifecycles/svc.toml:11:1
+   |
+11 | "planned -> retired" = ["gate:review"]
+   | ^^^^^^^^^^^^^^^^^^^^ in neither `edges` nor `past`
+   |
+   = help: add "planned -> retired" to `edges`, or remove this entry
+
+14 errors, 4 warnings in 10 files

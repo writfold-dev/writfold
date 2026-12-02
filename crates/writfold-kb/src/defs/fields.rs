@@ -47,9 +47,34 @@ pub struct Check<'t> {
 impl<'t> Check<'t> {
     /// Read `text` (shown as `file`), reporting syntax faults.
     pub fn read(file: &str, text: &'t str, what: &'static str) -> Self {
+        Self::read_in(file, text, what, toml::Dialect::Flat)
+    }
+
+    /// [`Check::read`] in the dialect of the file's schema.
+    pub fn read_in(file: &str, text: &'t str, what: &'static str, d: toml::Dialect) -> Self {
         let mut sink = Sink::new(file, text);
-        let doc = toml::read(text, &mut sink);
+        let doc = toml::read_in(text, &mut sink, d);
         Check { doc, sink, what }
+    }
+
+    /// Run `f` with table `at`'s entries as the file's entries, so every
+    /// accessor reads that table; `what` names it in messages.
+    pub fn within<R>(
+        &mut self,
+        at: usize,
+        what: &'static str,
+        f: impl FnOnce(&mut Self) -> R,
+    ) -> Option<R> {
+        let inner = std::mem::take(&mut self.doc.tables.get_mut(at)?.entries);
+        let outer = std::mem::replace(&mut self.doc.entries, inner);
+        let was = std::mem::replace(&mut self.what, what);
+        let out = f(self);
+        self.what = was;
+        let inner = std::mem::replace(&mut self.doc.entries, outer);
+        if let Some(t) = self.doc.tables.get_mut(at) {
+            t.entries = inner;
+        }
+        Some(out)
     }
 
     /// The report, or `Ok` when nothing is an error.
@@ -172,7 +197,7 @@ impl<'t> Check<'t> {
                 self.wrong(key, &v, "an integer", label).help(help);
                 Field::Bad
             }
-            Value::List(_) | Value::Ints(_) => {
+            Value::List(_) | Value::Ints(_) | Value::Bool(_) => {
                 self.wrong(key, &v, "an integer", label);
                 Field::Bad
             }
@@ -216,7 +241,7 @@ impl<'t> Check<'t> {
                     .help(help);
                 Field::Bad
             }
-            Value::Int(_) | Value::Ints(_) => {
+            Value::Int(_) | Value::Ints(_) | Value::Bool(_) => {
                 self.wrong(key, &v, "an array of strings", "expected an array".into());
                 Field::Bad
             }

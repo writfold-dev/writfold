@@ -4,12 +4,15 @@
 //! position, in the file: an edge that names no state, the same state
 //! twice, an edge out of a final state (the kernel would never take it:
 //! `value.conflict`, the RFC's `life.final-leaves`). Tested, with a golden
-//! diagnostic per fault.
+//! diagnostic per fault. A `[needs]` table ([`super::decl_needs`]) is
+//! read too, for the verbs that will use it (#285).
 use super::decl::{key_line, name};
+use super::decl_field::tables;
+use super::decl_needs::needs;
 use super::{Decl, LIFECYCLE_SCHEMA, Lifecycle};
-use crate::defs::{Check, Field, Spanned, Text};
+use crate::defs::{Check, Dialect, Field, Spanned, Text};
 use crate::gate::def_check::schema;
-use writfold_core::diag::Report;
+use writfold_core::diag::{Report, Span};
 
 const KEYS: [&str; 6] = ["schema", "lifecycle", "states", "edges", "past", "final"];
 
@@ -41,14 +44,13 @@ fn states(c: &mut Check<'_>, key: &str, given: &[Spanned<Text>]) -> Option<Vec<S
     fine.then_some(out)
 }
 
+/// The edges of one array, and where each is written.
+type Edges = (Vec<(String, String)>, Vec<Span>);
+
 /// The edges of one array, each `a -> b` between two states.
-fn edges(
-    c: &mut Check<'_>,
-    key: &str,
-    (states, finals): (&[String], &[String]),
-) -> Option<Vec<(String, String)>> {
+fn edges(c: &mut Check<'_>, key: &str, (states, finals): (&[String], &[String])) -> Option<Edges> {
     let given = match c.list(key) {
-        Field::Absent => return Some(Vec::new()),
+        Field::Absent => return Some((Vec::new(), Vec::new())),
         Field::Bad => return None,
         Field::Got(given) => given.value,
     };
@@ -73,7 +75,8 @@ fn edges(
         }
         out.push(edge);
     }
-    fine.then_some(out)
+    let spans = given.iter().map(|i| i.span).collect();
+    fine.then_some((out, spans))
 }
 
 /// Whether one edge is between two listed states, two states, and not out
@@ -118,9 +121,9 @@ fn edge_faults(
 }
 
 /// The `final` states: each one of `states`.
-fn finals(c: &mut Check<'_>, states: &[String]) -> Option<Vec<String>> {
+fn finals(c: &mut Check<'_>, states: &[String]) -> Option<(Vec<String>, Vec<Span>)> {
     let given = match c.list("final") {
-        Field::Absent => return Some(Vec::new()),
+        Field::Absent => return Some((Vec::new(), Vec::new())),
         Field::Bad => return None,
         Field::Got(given) => given.value,
     };
@@ -133,13 +136,16 @@ fn finals(c: &mut Check<'_>, states: &[String]) -> Option<Vec<String>> {
             fine = false;
         }
     }
-    fine.then(|| given.iter().map(|i| i.str().to_owned()).collect())
+    let names = given.iter().map(|i| i.str().to_owned()).collect();
+    fine.then(|| (names, given.iter().map(|i| i.span).collect()))
 }
 
 /// Every fault of one lifecycle declaration, or the declaration.
 pub fn lifecycle(text: &str, stem: &str, shown: &str) -> Result<Lifecycle, Report> {
-    let mut c = Check::read(shown, text, "a lifecycle declaration");
+    let what = "a lifecycle declaration";
+    let mut c = Check::read_in(shown, text, what, Dialect::Tables);
     c.unknown_keys(&KEYS, &KEYS, "not a lifecycle key");
+    let known = tables(&mut c, &[("needs", 1, "[needs]")]);
     schema(&mut c, LIFECYCLE_SCHEMA);
     let name = name(&mut c, "lifecycle", stem);
     let given = c.need_list(
@@ -147,25 +153,38 @@ pub fn lifecycle(text: &str, stem: &str, shown: &str) -> Result<Lifecycle, Repor
         "a lifecycle",
         "states = [\"active\", \"retired\"]",
     );
+    let states_at: Vec<Span> = given.iter().flatten().map(|i| i.span).collect();
     let states = given.and_then(|g| states(&mut c, "states", &g));
     if c.doc.get("edges").is_none() {
         c.missing("edges", "a lifecycle", "edges = [\"active -> retired\"]");
     }
     let finals = states.as_deref().and_then(|s| finals(&mut c, s));
-    let table = states.as_deref().zip(finals.as_deref());
+    let table = states
+        .as_deref()
+        .zip(finals.as_ref().map(|f| f.0.as_slice()));
     let listed = table.and_then(|t| edges(&mut c, "edges", t));
     let past = table.and_then(|t| edges(&mut c, "past", t));
+    let needs = needs(&mut c);
     let at = Decl {
         path: shown.to_owned(),
         line: key_line(&c, "lifecycle"),
     };
     let built = (|| {
+        known.then_some(())?;
+        let (edges, edges_at) = listed?;
+        let (past, past_at) = past?;
+        let (finals, finals_at) = finals?;
         Some(Lifecycle {
             name: name?,
             states: states?,
-            edges: listed?,
-            past: past?,
-            finals: finals?,
+            states_at,
+            edges,
+            edges_at,
+            past,
+            past_at,
+            finals,
+            finals_at,
+            needs: needs?,
             at,
         })
     })();

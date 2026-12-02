@@ -1,0 +1,120 @@
+=== kind: unknown table
+error[key.unknown]: unknown table `[fields.criticality]` in an asset kind declaration
+  --> kinds/service.toml:12:1
+   |
+12 | [fields.criticality]
+   | ^^^^^^^^^^^^^^^^^^^^ not a table of this file
+   |
+   = help: did you mean `field`?
+
+=== kind: field without a key
+error[key.unknown]: `[field]` is not a table of an asset kind declaration
+  --> kinds/service.toml:12:1
+   |
+12 | [field]
+   | ^^^^^^^ wrong shape
+   |
+   = help: write [field.<key>]
+
+=== kind: field key that is not a key
+error[value.form]: "a b" is not a key name
+  --> kinds/service.toml:12:8
+   |
+12 | [field."a b"]
+   |        ^^^^^ not a key name
+   |
+   = help: use letters, digits, `_` and `-`
+
+=== kind: field without a type
+error[key.missing]: a field needs `type`
+  --> kinds/service.toml:12:1
+   |
+12 | [field.criticality]
+   | ^^^^^^^^^^^^^^^^^^^
+   |
+   = help: add a line: type = "string"
+
+=== kind: unknown field key
+error[key.unknown]: unknown key `minimun` in a field
+ --> kinds/service.toml:9:1
+  |
+9 | minimun = 0
+  | ^^^^^^^ not a field key
+  |
+  = help: did you mean `minimum`?
+
+=== kind: bound that is not an integer
+error[key.type]: `minimum` must be an integer, and this is a string
+ --> kinds/service.toml:9:11
+  |
+9 | minimum = "0"
+  |           ^^^ expected an integer from -9223372036854775808 to 9223372036854775807
+  |
+  = help: write it without quotes: minimum = 0
+
+=== kind: empty enum
+error[key.range]: `enum` is empty
+  --> kinds/service.toml:14:8
+   |
+14 | enum = []
+   |        ^^ empty
+   |
+   = help: list the values the key may take, or remove `enum`
+
+=== kind: enum value twice
+error[value.twice]: "low" is in `enum` twice
+  --> kinds/service.toml:14:16
+   |
+14 | enum = ["low", "low", "high"]
+   |                ^^^^^ given again
+
+=== kind: is_a that is not a slug
+error[value.form]: `is_a` "Work Load" is not a slug
+ --> kinds/service.toml:4:8
+  |
+4 | is_a = "Work Load"
+  |        ^^^^^^^^^^^ not a kind name
+
+=== relation: a table
+error[syntax.subset]: tables are not used in these files
+ --> relations/hosts.toml:8:1
+  |
+8 | [field.x]
+  | ^^^^^^^^^
+  |
+  = help: remove this line: keys are written at the top level
+
+=== lifecycle: needs key that is not an edge form
+error[value.form]: "retired" is not an edge
+ --> lifecycles/svc.toml:9:1
+  |
+9 | "retired" = ["gate:decommission"]
+  | ^^^^^^^^^ not `a -> b`
+  |
+  = help: write the key as an edge, quoted: "a -> b"
+
+=== lifecycle: needs value that is not an array
+error[key.type]: `deprecated -> retired` must be an array of strings, and this is a string
+ --> lifecycles/svc.toml:9:27
+  |
+9 | "deprecated -> retired" = "gate:decommission"
+  |                           ^^^^^^^^^^^^^^^^^^^ expected an array
+  |
+  = help: write an array: deprecated -> retired = ["gate:decommission"]
+
+=== lifecycle: needs edge twice
+error[value.twice]: edge "deprecated -> retired" is in `[needs]` twice
+  --> lifecycles/svc.toml:10:1
+   |
+10 | "deprecated -> retired" = ["gate:decommission"]
+   | ^^^^^^^^^^^^^^^^^^^^^^^ given again
+
+=== lifecycle: sub-table of needs
+error[key.unknown]: `[needs.deprecated]` is not a table of a lifecycle declaration
+ --> lifecycles/svc.toml:8:1
+  |
+8 | [needs.deprecated]
+  | ^^^^^^^^^^^^^^^^^^ wrong shape
+  |
+  = help: write [needs]
+

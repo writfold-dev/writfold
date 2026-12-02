@@ -25,10 +25,11 @@ pub mod lint_runs;
 pub mod lint_site;
 pub mod lint_vocab;
 pub mod records;
+pub mod table;
 pub mod toml;
 
 pub use fields::{Check, Field};
-pub use toml::{Doc, Entry, Slot, Spanned, Text, Value};
+pub use toml::{Dialect, Doc, Entry, Slot, Spanned, Table, Text, Value};
 
 /// Where one file's diagnostics are collected.
 pub struct Sink<'t> {

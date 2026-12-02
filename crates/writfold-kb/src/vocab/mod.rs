@@ -11,15 +11,22 @@
 pub mod admit;
 pub mod check;
 pub mod decl;
+pub mod decl_field;
 pub mod decl_life;
+pub mod decl_needs;
 pub mod listing;
 pub mod load;
 pub mod places;
 pub mod places_rel;
 pub mod render;
+pub mod sema;
+pub mod sema_kind;
+pub mod sema_life;
 pub mod since;
 
+use crate::defs::Spanned;
 pub use load::{Group, Parsed, Vocabulary, load};
+use writfold_core::diag::Span;
 
 /// Where the vocabulary lives, under the KB root.
 pub const DIR: &str = ".writfold/vocabulary";
@@ -42,11 +49,103 @@ pub struct Decl {
     pub line: u32,
 }
 
-/// A list of words and the line its key is on.
+/// A list of words and the line its key is on; `spans` has the span of
+/// each word, in the same order.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Words {
     pub words: Vec<String>,
     pub line: u32,
+    pub spans: Vec<Span>,
+}
+
+/// The type a field's value takes (`type = "string"`).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum FieldType {
+    String,
+    Integer,
+    Boolean,
+}
+
+impl FieldType {
+    pub const WORDS: [&'static str; 3] = ["string", "integer", "boolean"];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            FieldType::String => "string",
+            FieldType::Integer => "integer",
+            FieldType::Boolean => "boolean",
+        }
+    }
+
+    pub fn of(word: &str) -> Option<Self> {
+        match word {
+            "string" => Some(FieldType::String),
+            "integer" => Some(FieldType::Integer),
+            "boolean" => Some(FieldType::Boolean),
+            _ => None,
+        }
+    }
+}
+
+/// One value an `enum` lists: a string, or an integer.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Allowed {
+    Text(String),
+    Int(i64),
+}
+
+impl Allowed {
+    /// As the file writes it: `"low"`, `3`.
+    pub fn shown(&self) -> String {
+        match self {
+            Allowed::Text(t) => format!("{t:?}"),
+            Allowed::Int(n) => n.to_string(),
+        }
+    }
+}
+
+/// A `[field.<key>]` table of a kind: the type and limits a record's key
+/// takes. `header` is the table's header, `key` the key's segment.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FieldDecl {
+    pub key: Spanned<String>,
+    pub header: Span,
+    pub ty: Spanned<FieldType>,
+    pub minimum: Option<Spanned<i64>>,
+    pub maximum: Option<Spanned<i64>>,
+    /// `enum`, with the span of each value; never empty.
+    pub allowed: Option<Vec<Spanned<Allowed>>>,
+}
+
+/// How many records of the relation may start from one record
+/// (`each_from`, #284).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum EachFrom {
+    One,
+    Some,
+    AtMostOne,
+}
+
+impl EachFrom {
+    pub const WORDS: [&'static str; 3] = ["one", "some", "at-most-one"];
+
+    pub fn of(word: &str) -> Option<Self> {
+        match word {
+            "one" => Some(EachFrom::One),
+            "some" => Some(EachFrom::Some),
+            "at-most-one" => Some(EachFrom::AtMostOne),
+            _ => None,
+        }
+    }
+}
+
+/// One `[needs]` entry of a lifecycle (#285): the edge its key names and
+/// the words that must hold before that change.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Need {
+    pub edge: (String, String),
+    pub key: Spanned<String>,
+    pub gates: Vec<String>,
 }
 
 /// An asset kind (`writfold-asset-kind/1`).
@@ -56,7 +155,12 @@ pub struct Kind {
     pub description: String,
     /// The lifecycle whose states the kind's state word takes.
     pub lifecycle: Option<String>,
+    pub lifecycle_at: Option<Span>,
+    /// The kind this one is a subkind of (`is_a`, #283).
+    pub is_a: Option<Spanned<String>>,
     pub required: Vec<String>,
+    pub required_at: Vec<Span>,
+    pub fields: Vec<FieldDecl>,
     pub at: Decl,
 }
 
@@ -68,17 +172,25 @@ pub struct Relation {
     pub from: Option<Words>,
     pub to: Option<Words>,
     pub lifecycle: Option<String>,
+    pub lifecycle_at: Option<Span>,
+    pub each_from: Option<Spanned<EachFrom>>,
     pub at: Decl,
 }
 
 /// A lifecycle (`writfold-lifecycle/1`): its states and the changes it
-/// lists, `past` ones taken only on the record.
+/// lists, `past` ones taken only on the record. The `_at` lists hold the
+/// span of each item, in the same order.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Lifecycle {
     pub name: String,
     pub states: Vec<String>,
+    pub states_at: Vec<Span>,
     pub edges: Vec<(String, String)>,
+    pub edges_at: Vec<Span>,
     pub past: Vec<(String, String)>,
+    pub past_at: Vec<Span>,
     pub finals: Vec<String>,
+    pub finals_at: Vec<Span>,
+    pub needs: Vec<Need>,
     pub at: Decl,
 }

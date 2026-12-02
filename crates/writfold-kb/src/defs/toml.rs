@@ -4,6 +4,10 @@
 //! guessed at; every file in the subset is valid TOML and means the same
 //! thing to a full TOML parser.
 //!
+//! A schema may also allow tables ([`Dialect::Tables`]): standard
+//! `[a.b]` headers ([`super::table`]), quoted keys and booleans. Every
+//! other schema refuses all three, with the same diagnostics as ever.
+//!
 //! Every key and value keeps its byte span. A fault is reported and
 //! reading goes on at a line boundary: the entry it broke is
 //! [`Slot::Broken`], which silences every later check on that key.
@@ -11,7 +15,17 @@ use super::Sink;
 use super::lex::{Cursor, Fault, integer, string};
 use writfold_core::diag::Span;
 
-pub use super::doc::{Doc, Entry, Slot, Spanned, Text, Value};
+pub use super::doc::{Doc, Entry, Slot, Spanned, Table, Text, Value};
+
+/// What a schema's files may use beyond the flat subset.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum Dialect {
+    /// Top-level `key = value` lines only.
+    #[default]
+    Flat,
+    /// Also `[table]` headers, quoted keys and booleans.
+    Tables,
+}
 
 /// How reading goes on after a fault in a value.
 pub enum Resume {
@@ -27,15 +41,27 @@ pub type Read<T> = Result<T, (Fault, Resume)>;
 
 /// Read `text`, reporting every fault to `sink`.
 pub fn read(text: &str, sink: &mut Sink<'_>) -> Doc {
+    read_in(text, sink, Dialect::Flat)
+}
+
+/// [`read`] in the dialect of the file's schema.
+pub fn read_in(text: &str, sink: &mut Sink<'_>, dialect: Dialect) -> Doc {
     let mut cur = Cursor { text, pos: 0 };
     let mut doc = Doc::default();
+    let mut target = Target::Top;
+    let mut scratch: Vec<Entry> = Vec::new();
     loop {
         cur.space();
         let Some(first) = cur.peek() else {
             return doc;
         };
         let start = cur.pos;
-        let entry = match entry(&mut cur) {
+        if first == '[' && dialect == Dialect::Tables {
+            target = super::table::header(&mut cur, &mut doc, sink);
+            scratch.clear();
+            continue;
+        }
+        let entry = match entry(&mut cur, dialect) {
             Ok(entry) => entry,
             Err((fault, resume)) => {
                 sink.fault(fault);
@@ -49,13 +75,29 @@ pub fn read(text: &str, sink: &mut Sink<'_>) -> Doc {
                 }
             }
         };
-        twice(&mut doc, entry, sink);
+        let into = match target {
+            Target::Top => &mut doc.entries,
+            Target::Table(at) => match doc.tables.get_mut(at) {
+                Some(t) => &mut t.entries,
+                None => &mut scratch,
+            },
+            Target::Discard => &mut scratch,
+        };
+        twice(into, entry, sink);
     }
 }
 
-fn twice(doc: &mut Doc, entry: Entry, sink: &mut Sink<'_>) {
-    let Some(first) = doc.get(&entry.key.value) else {
-        doc.entries.push(entry);
+/// Where the entries after a header go.
+pub enum Target {
+    Top,
+    Table(usize),
+    /// A header that was refused: its entries are read, and dropped.
+    Discard,
+}
+
+fn twice(into: &mut Vec<Entry>, entry: Entry, sink: &mut Sink<'_>) {
+    let Some(first) = into.iter().find(|e| e.key.value == entry.key.value) else {
+        into.push(entry);
         return;
     };
     let line = sink.at(first.key.span).line;
@@ -122,8 +164,34 @@ pub fn here_fault(cur: &Cursor<'_>, why: String, label: &'static str) -> (Fault,
     )
 }
 
-fn key(cur: &mut Cursor<'_>) -> Read<Spanned<String>> {
+/// A quoted key (basic or literal string) of a [`Dialect::Tables`] file.
+pub fn quoted_key(cur: &mut Cursor<'_>) -> Read<Spanned<String>> {
     let start = cur.pos;
+    let s = string(cur).map_err(|mut f| {
+        if f.code == "syntax.unclosed-string" {
+            f.message = "this quoted key is not closed on its line".into();
+            let q = cur.text[start..].chars().next().unwrap_or('"');
+            f.help = Some(format!("add `{q}` at the end of the key"));
+        }
+        (f, Resume::Line)
+    })?;
+    if s.value.text.is_empty() || s.value.text.contains('\n') {
+        let why = "a quoted key is one non-empty line of text";
+        let fault = Fault::new("syntax.expected", s.span, why.into(), "");
+        let fault = fault.help("write the key between the quotes".into());
+        return Err((fault, Resume::Line));
+    }
+    Ok(Spanned {
+        value: s.value.text,
+        span: s.span,
+    })
+}
+
+fn key(cur: &mut Cursor<'_>, dialect: Dialect) -> Read<Spanned<String>> {
+    let start = cur.pos;
+    if dialect == Dialect::Tables && matches!(cur.peek(), Some('"' | '\'')) {
+        return quoted_key(cur);
+    }
     if cur.peek() == Some('[') {
         let (fault, resume) = line_fault(
             "syntax.subset",
@@ -152,9 +220,9 @@ fn key(cur: &mut Cursor<'_>) -> Read<Spanned<String>> {
 }
 
 /// One `key = value` line.
-fn entry(cur: &mut Cursor<'_>) -> Read<Entry> {
+fn entry(cur: &mut Cursor<'_>, dialect: Dialect) -> Read<Entry> {
     let start = cur.pos;
-    let key = key(cur)?;
+    let key = key(cur, dialect)?;
     cur.blank();
     if cur.peek() == Some('.') {
         let (fault, resume) = line_fault(
@@ -171,7 +239,7 @@ fn entry(cur: &mut Cursor<'_>) -> Read<Entry> {
     }
     cur.bump();
     cur.blank();
-    let value = value(cur)?;
+    let value = value(cur, dialect)?;
     cur.blank();
     match cur.peek() {
         None => {}
@@ -192,7 +260,7 @@ fn entry(cur: &mut Cursor<'_>) -> Read<Entry> {
     Ok(Entry { key, value })
 }
 
-fn value(cur: &mut Cursor<'_>) -> Read<Spanned<Value>> {
+fn value(cur: &mut Cursor<'_>, dialect: Dialect) -> Read<Spanned<Value>> {
     match cur.peek() {
         Some('"' | '\'') => {
             let s = string(cur).map_err(|f| (f, Resume::Line))?;
@@ -216,10 +284,33 @@ fn value(cur: &mut Cursor<'_>) -> Read<Spanned<Value>> {
             cur.pos,
             "inline tables are not used in these files",
         )),
-        Some(c) if c.is_alphabetic() => Err((super::array::word(cur), Resume::Line)),
+        Some(c) if c.is_alphabetic() => match (dialect, bool_word(cur)) {
+            (Dialect::Tables, Some(b)) => {
+                let start = cur.pos;
+                cur.pos += if b { 4 } else { 5 };
+                Ok(Spanned {
+                    value: Value::Bool(b),
+                    span: Span::new(start, cur.pos),
+                })
+            }
+            _ => Err((super::array::word(cur), Resume::Line)),
+        },
         _ => {
             let label = "expected a string, an integer or an array of strings";
             Err(here_fault(cur, "expected a value after `=`".into(), label))
         }
+    }
+}
+
+/// `true` or `false` as a whole word at the cursor.
+fn bool_word(cur: &Cursor<'_>) -> Option<bool> {
+    let rest = &cur.text[cur.pos..];
+    let end = rest
+        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '-'))
+        .unwrap_or(rest.len());
+    match &rest[..end] {
+        "true" => Some(true),
+        "false" => Some(false),
+        _ => None,
     }
 }
