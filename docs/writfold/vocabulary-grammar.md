@@ -75,14 +75,14 @@ Refused though TOML 1.0 allows it (`syntax.subset`, unless another code is given
 | four or five quotes at the close of a block | TOML reads the extra quotes as text |
 | code points U+0080 to U+009F in a string | `syntax.escape`; write the escape |
 
-Accepted though TOML 1.0 refuses it. These four are faults of the reader, not features, and are due to be refused in [#290](https://github.com/writfold-dev/writfold/issues/290) (owner question 9 in [#320](https://github.com/writfold-dev/writfold/issues/320)). The grammar above leaves them out, so today the reader accepts the grammar and these. Each was confirmed by running the reader on the input:
+Refused since v0.6.0-dev.44 ([#290](https://github.com/writfold-dev/writfold/issues/290), owner question 9 in [#320](https://github.com/writfold-dev/writfold/issues/320)), each `syntax.escape` at its byte; earlier releases accepted them though TOML 1.0 refuses them. `crates/writfold-kb/tests/defs_strict.rs` holds one case each:
 
-| Accepted | Where |
+| Refused | Where |
 |---|---|
 | a carriage return with no line feed, between entries or inside a block string | `Cursor::space`, `multi_body` in `lex.rs` |
 | a control character in a comment | `Cursor::blank` in `lex.rs` |
-| a `+` as the first character of a unicode escape: `"\u+041"` reads as `A` | `escape` in `lex.rs` |
-| a block string closed by one or two quotes when the file ends there: `a = """abc"` with nothing after it reads as `abc` | `multi_body` in `lex.rs` |
+| a `+` (any non-hex character) in a unicode escape: `"\u+041"` | `escape` in `lex.rs` |
+| a block string closed by one or two quotes when the file ends there: `a = """abc"` | `multi_body` in `lex.rs` |
 
 ### Tables and quoted keys
 
