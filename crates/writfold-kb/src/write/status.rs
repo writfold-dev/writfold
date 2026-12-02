@@ -60,7 +60,7 @@ pub fn plan(session: &Session<'_>, s: &SetStatus, cwd: &Path) -> Result<Plan> {
         ));
     }
     if matches!(rec.kind.as_str(), "asset" | "relationship")
-        && let Some(plan) = super::lifecycle::plan(session, &rec, s, &state)?
+        && let Some(plan) = super::lifecycle::plan(session, &rec, s, (&state, cwd))?
     {
         return Ok(plan);
     }

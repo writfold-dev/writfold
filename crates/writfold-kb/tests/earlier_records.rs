@@ -79,6 +79,7 @@ fn a_gate_receipt_without_seq_is_invalid_and_counts_for_nothing() -> TestResult 
         id: "ok".into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
+        record: None,
     };
     let (text, exit) = gate(&w, run, NOW)?;
     assert_eq!(exit, 0, "{text}");

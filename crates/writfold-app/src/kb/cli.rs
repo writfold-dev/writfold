@@ -85,7 +85,8 @@ enum Shape {
 
 /// How `flag` is written on `verb`'s line.
 fn shape(verb: &str, flag: &str) -> Shape {
-    let switch = FIELD_SWITCHES.contains(&flag)
+    // `gate run --record ID` takes a value; elsewhere `--record` is a switch.
+    let switch = (FIELD_SWITCHES.contains(&flag) && !(verb == "gate" && flag == "record"))
         || flag == "json"
         || flag == "again"
         || writes::SWITCHES.contains(&flag)

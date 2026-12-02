@@ -22,12 +22,14 @@ pub mod exec;
 pub(crate) mod ground;
 mod ground_delivery;
 mod head;
+mod judged;
 mod lines;
 pub(crate) mod own;
 pub mod pins;
 pub mod places;
 pub mod policy;
 pub mod receipt;
+pub mod record;
 pub mod repos;
 pub mod retain;
 mod run;
@@ -62,6 +64,8 @@ pub enum GateVerb {
         id: String,
         run: Option<String>,
         repo: Option<PathBuf>,
+        /// `--record ID`: the KB record the run is about (#295).
+        record: Option<String>,
     },
     Status {
         run: Option<String>,
@@ -105,8 +109,15 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &GateVerb, now: i64) -> 
     }
     let tool = GitTool::locate()?;
     match verb {
-        GateVerb::Run { id, run, repo } => {
-            run::run(ws, &tool, request, id, run.as_deref(), repo.as_deref(), now)
+        GateVerb::Run {
+            id,
+            run,
+            repo,
+            record,
+        } => {
+            let named = (run.as_deref(), id.as_str());
+            let at = (repo.as_deref(), record.as_deref());
+            run::run(ws, &tool, request, named, at, now)
         }
         GateVerb::Say(say) => say::record(ws, &tool, request, say, now),
         GateVerb::Cover(cover) => checklist::write::record(ws, &tool, request, cover, now),

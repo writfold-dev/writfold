@@ -1,6 +1,6 @@
 # Your vocabulary: kinds, relations and lifecycles
 
-> **Status:** built in v0.6.0-dev.42 ([RFC](../rfcs/2026-11-30-user-vocabulary.md), [#259](https://github.com/writfold-dev/writfold/issues/259)). The three definition files, `kb lint`, `kb vocab` and `kb vocab check` and the flags on reads are #276; the refusals of `record link`, the new `record asset` and the check of catalog rows are #277; `status --set` along a lifecycle and `vocab check --since REV` are #278; `kb init --example vocabulary` and the gate recipe are #279. The decisions are proved in Lean (law V and law T over a table, [laws](../writfold/laws.md)); reading the files, finding a record's words and printing are tested. From v0.6.0-dev.44 the files may also hold `is_a`, `[field.<key>]` tables, `each_from` and a `[needs]` table ([#290](https://github.com/writfold-dev/writfold/issues/290)), and [`kb lint` and `kb vocab check` catch the obvious mistakes in them](#mistakes-writfold-catches) ([#291](https://github.com/writfold-dev/writfold/issues/291)); `is_a`, `[field.<key>]` and subdirectories judge records from [subkinds and typed fields](#subkinds-and-typed-fields) and [namespaces](#namespaces) on; `each_from` judges records from v0.6.0-dev.45 ([counted relations](#counted-relations), [#284](https://github.com/writfold-dev/writfold/issues/284)); `[needs]` decides nothing yet. What is not built is [listed at the end](#what-is-not-built) and labelled planned.
+> **Status:** built in v0.6.0-dev.42 ([RFC](../rfcs/2026-11-30-user-vocabulary.md), [#259](https://github.com/writfold-dev/writfold/issues/259)). The three definition files, `kb lint`, `kb vocab` and `kb vocab check` and the flags on reads are #276; the refusals of `record link`, the new `record asset` and the check of catalog rows are #277; `status --set` along a lifecycle and `vocab check --since REV` are #278; `kb init --example vocabulary` and the gate recipe are #279. The decisions are proved in Lean (law V and law T over a table, [laws](../writfold/laws.md)); reading the files, finding a record's words and printing are tested. From v0.6.0-dev.44 the files may also hold `is_a`, `[field.<key>]` tables, `each_from` and a `[needs]` table ([#290](https://github.com/writfold-dev/writfold/issues/290)), and [`kb lint` and `kb vocab check` catch the obvious mistakes in them](#mistakes-writfold-catches) ([#291](https://github.com/writfold-dev/writfold/issues/291)); `is_a`, `[field.<key>]` and subdirectories judge records from [subkinds and typed fields](#subkinds-and-typed-fields) and [namespaces](#namespaces) on; `each_from` judges records from v0.6.0-dev.45 ([counted relations](#counted-relations), [#284](https://github.com/writfold-dev/writfold/issues/284)); `[needs]` gates a state change from v0.6.0-dev.46 ([gated edges](#gated-edges), [#285](https://github.com/writfold-dev/writfold/issues/285), [#295](https://github.com/writfold-dev/writfold/issues/295)). What is not built is [listed at the end](#what-is-not-built) and labelled planned.
 
 A team has its own words: a `service` and a `cluster`, `hosts` and `owns-contract`, `planned` and `retired`. An asset's `kind` and a relationship's `type` have always been free text. This page is how to **declare** those words in three small TOML files, what Writfold then **flags** when it reads a record that does not fit, and what it **refuses** to write. Declaring is optional: a KB with no `.writfold/vocabulary/` directory behaves exactly as before.
 
@@ -88,7 +88,7 @@ These files are read from the KB root only, never from a code repository's `.wri
 
 ## The keys the next releases use
 
-Four more keys are read and checked from v0.6.0-dev.44. `is_a` and `[field.<key>]` also judge records from that release ([subkinds](#subkinds-and-typed-fields) below); `each_from` also judges records from v0.6.0-dev.45 ([counted relations](#counted-relations)); nothing yet acts on `[needs]`: a later release makes it decide something ([#285](https://github.com/writfold-dev/writfold/issues/285)). Writing it costs nothing and judges no record; it lets `kb lint` find your mistakes first.
+Four more keys are read and checked from v0.6.0-dev.44. `is_a` and `[field.<key>]` also judge records from that release ([subkinds](#subkinds-and-typed-fields) below); `each_from` also judges records from v0.6.0-dev.45 ([counted relations](#counted-relations)); `[needs]` gates a state change from v0.6.0-dev.46 ([gated edges](#gated-edges)). Before that release writing it judged no record; it still lets `kb lint` find your mistakes first.
 
 ```toml
 # .writfold/vocabulary/kinds/service.toml
@@ -152,7 +152,7 @@ The `required[workload]=owner` text says which ancestor a requirement came from.
 
 ## Counted relations
 
-Built in v0.6.0-dev.45 ([#284](https://github.com/writfold-dev/writfold/issues/284)). `each_from` in a relation file asks every asset of the relation's `from` kinds (a subkind counts, through `is_a`; a relation with no `from` asks every asset) for a number of distinct targets:
+Built in v0.6.0-dev.45 ([#284](https://github.com/writfold-dev/writfold/issues/284)). `each_from` in a relation file asks every asset of the relation's `from` kinds (a subkind counts, through `is_a`; a relation with no `from` asks every asset, and `kb lint` warns about it; a link whose `from` is another name of the asset counts for the asset, from v0.6.0-dev.46) for a number of distinct targets:
 
 | `each_from` | the asset must have | a misfit when |
 |---|---|---|
@@ -232,6 +232,7 @@ Built in v0.6.0-dev.44 ([#298](https://github.com/writfold-dev/writfold/issues/2
 | a subkind that gives a parent's field another `type`, or an `enum` value the parent does not allow | `value.conflict` | error |
 | `minimum` above `maximum`; `enum` values that are not the field's `type`; a bound on a field that is not an integer | `value.conflict` | error |
 | an unknown field `type` or `each_from` (with the closest word offered) | `value.unknown` | error |
+| a relation with `each_from` and no `from` (it judges every asset of every kind; built in v0.6.0-dev.46, [#321](https://github.com/writfold-dev/writfold/issues/321)) | `value.conflict` | warning |
 | `required` naming a key no `[field.*]` declares, in a kind that declares fields | `ref.undefined` | warning |
 
 Two things that look like mistakes are not reported: a `from` or `to` kind that no record uses, and a state word that no asset has reached. Neither can be told from the files alone.
@@ -514,11 +515,46 @@ A mapping for people who know the standards, **read by no verb**. Writfold takes
 | `owned-by`; `produces`, `consumes` | `prov:wasAttributedTo`; the inverses of `prov:wasGeneratedBy`, `prov:used` | the other built-in types have no PROV term |
 | a lifecycle's states | `skos:Concept`s of a scheme of their own | no standard supplies the transitions |
 
+## Gated edges
+
+Built in v0.6.0-dev.46 ([#285](https://github.com/writfold-dev/writfold/issues/285), [#295](https://github.com/writfold-dev/writfold/issues/295)). An edge named in a lifecycle's `[needs]` table is taken by `kb status ID --set WORD` only when each gate it names has a **current passing receipt whose subject is that record**. A pass taken for another service, or for the same service before its file changed, is not one. The value is `gate:<id>` and nothing else yet; the key is matched by the edge it spells, so `"deprecated->retired"` matches `"deprecated -> retired"` (the change says so in a note; write it with the spaces).
+
+```text
+$ writfold kb status harbor-api --set retired
+writfold kb: refused: deprecated -> retired of harbor-api needs gate decommission passed for it: no receipt of this run is about it; next: writfold kb gate run decommission --record harbor-api
+$ writfold kb gate run decommission --record harbor-api
+gate decommission [pass] mechanical pass exit=0 record=harbor-api@39b7f6933ab1 @runs/run-…/gates/decommission-20261202T091500Z-0d5b48.json:1
+# note: recorded runs/run-…/gates/decommission-20261202T091500Z-0d5b48.json (pass in 5 ms)
+# note: written to the KB work tree; commit it to share it
+$ writfold kb status harbor-api --set retired
+asset harbor-api [retired] Harbor billing API @inventory/assets/harbor-api.json:6
+# note: written to the work tree; commit it to share it
+```
+
+- **Which run and repository.** The receipts are the run's: `--run ID`, else the current run, and the repository is `--repo DIR`, else the one around the working directory, as for [`gate run`](gates.md#running-and-the-receipt). The refusal's `next:` line repeats `--run` when you passed it.
+- **What counts as current.** The newest receipt of that gate in the run that names this record and the digest of its file's bytes, taken under the gate's present definition, over the present content of its `scope`, and that passed. The record's bytes change when anyone edits the file, so a state change, a rename or a new key all make an earlier pass about another record. A failed, unknown, stale or absent receipt refuses the edge (`unknown` also when the run or repository could not be found). An attestation or a waiver is not a pass here, and only a gate that runs a command can be about a record.
+- **No `past` edge is made clean.** An edge listed in `past` that is also in `[needs]` is still taken only with `--note`; the note puts it on the record whether or not the gate passed, and nothing leaves a final state. On a clean-only edge a note does not help: `… needs gate decommission passed for it …(a note is not a way past a clean change)`.
+- **What is written.** A change across a gated edge writes `writfold_change` even when it is clean, with the receipts it stood on (those of a `past` edge are the ones that were met, possibly none):
+
+```json
+  "lifecycle": "retired",
+  "writfold_change": {
+    "from": "deprecated",
+    "to": "retired",
+    "at": "2026-12-02T09:16:02Z",
+    "receipts": ["runs/run-20261202T090000Z-a1b2c3/gates/decommission-20261202T091500Z-0d5b48.json"]
+  },
+```
+
+`kb vocab check --since REV` judges the edge off the table when the record has no such `writfold_change` (a hand edit across a gated edge), unless the edge is a `past` one with its note. Like the rest of `--since`, it compares two states: it does not rebuild what happened between them, and a hand-written `writfold_change` is as good as a written one; Git history is the evidence.
+
+The decision is the proved law T over law L's requirement list (`Life.gated`, `passage::pass_named`): a requirement that is named and not read is never a clean pass, and a receipt binds to a record by `gate::bound_record` ([laws](../writfold/laws.md)). Reading the run, the record and the receipts is tested.
+
 ## What is not built
 
 Planned, each with the law it would use ([#280](https://github.com/writfold-dev/writfold/issues/280); the accepted designs are the [vocabulary expressiveness](../rfcs/2026-12-01-vocabulary-expressiveness.md) and [ontology ladder](../rfcs/2026-12-02-ontology-ladder.md) RFCs); none of it acts today, and a key for anything not listed above is an unknown key that `kb lint` refuses:
 
-- acting on `[needs]`: it is read and checked today ([above](#the-keys-the-next-releases-use)), and no state change is gated by it yet ([#285](https://github.com/writfold-dev/writfold/issues/285));
+- a `[needs]` value other than `gate:<id>` (a value that is not one is read, and refuses the edge: it cannot be met);
 - counts above one (`min` and `max N`), incoming direction and a filter on a link's status in a relation file (a count takes every status but the [closed ones](#counted-relations));
 - kind aliases and labels in `find`, listing assets by kind in `find`;
 - new record kinds (not planned);

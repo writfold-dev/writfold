@@ -126,6 +126,7 @@ fn the_script_rubric_runs_to_completion_under_its_own_rules() -> TestResult {
         id: "research-doc".into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
+        record: None,
     };
     let (text, exit) = call(&w, Verb::Gate(run.clone()))?;
     assert_eq!(exit, 2, "a note without its headings fails: {text}");

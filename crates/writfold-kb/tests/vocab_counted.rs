@@ -206,3 +206,49 @@ fn without_each_from_nothing_is_counted() -> TestResult {
     assert!(!text.contains("asset svc "), "{text}");
     Ok(())
 }
+
+/// A link whose `from` is another name of the asset counts for the asset
+/// (#321): the index resolves it, as reads do.
+#[test]
+fn a_link_from_another_name_counts_for_the_asset() -> TestResult {
+    let w = setup("one")?;
+    let named = "{\"id\": \"svc-b\", \"kind\": \"service\", \"name\": \"b\", \"owner\": \"team-quay\", \"lifecycle\": \"active\", \"aliases\": [\"bee\"]}\n";
+    put(&w, "inventory/assets/svc-b.json", named)?;
+    assert!(check_lines(&w, "svc-b")?.contains("svc-b has none"));
+    link(&w, "owned-by", "bee", "team-a")?;
+    assert_eq!(check_lines(&w, "svc-b")?, "");
+    Ok(())
+}
+
+/// `each_from` with no `from` judges every asset: a warning at its line.
+#[test]
+fn each_from_without_from_is_a_warning() -> TestResult {
+    let w = world(&[])?;
+    put_relation(&w, "owned-by", "to = [\"team\"]\neach_from = \"one\"\n")?;
+    let verb = Verb::Lint {
+        paths: Vec::new(),
+        repo: None,
+        deny_warnings: false,
+        records: false,
+    };
+    let output = writfold_kb::run(&w.request(verb))?;
+    let report = output.shown.unwrap_or_default();
+    let found: Vec<_> = report
+        .diagnostics
+        .iter()
+        .filter(|d| d.message.contains("has `each_from` and no `from`"))
+        .collect();
+    assert_eq!(found.len(), 1, "{:?}", report.diagnostics);
+    let d = found[0];
+    assert_eq!(
+        (d.code.to_string().as_str(), d.is_error()),
+        ("value.conflict", false)
+    );
+    assert_eq!(d.at.map(|a| a.line), Some(5), "{d:?}");
+    assert!(
+        d.help
+            .as_deref()
+            .is_some_and(|h| h.contains("from = [...]"))
+    );
+    Ok(())
+}

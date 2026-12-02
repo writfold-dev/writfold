@@ -120,6 +120,23 @@ The receipt is one JSON file, `runs/<run>/gates/<gate>-<UTC time>-<6 hex>.json` 
 
 Receipts are a log: a rerun adds a file. Only `gate run` writes them. A hand-edited outcome, a file without the right digest and a real receipt copied under another gate's name all read as `[invalid]` and count for nothing. Output tails (the last 64 KiB of stdout and stderr) stay local and untracked; the receipt holds only their sizes and digests. Files a gate declares in `retain` are the exception (above).
 
+### A gate about a KB record (built in v0.6.0-dev.46)
+
+`writfold kb gate run NAME --record ID` names a KB record (an asset, say) as the receipt's subject, beside the repository: the receipt gains `subject.record` with the record's `id` and the `digest` (`sha256:`) of its file's bytes at the time. Only a gate that runs a command can take it; a run-record gate refuses it.
+
+```text
+$ writfold kb gate run decommission --record harbor-api
+gate decommission [pass] mechanical pass exit=0 record=harbor-api@39b7f6933ab1 @runs/run-…/gates/decommission-20261202T091500Z-0d5b48.json:1
+# note: recorded runs/run-…/gates/decommission-20261202T091500Z-0d5b48.json (pass in 5 ms)
+```
+
+```json
+"subject": { "repo": "harbor-api", "commit": "4be03f78…", "scope": "sha256:01cc14a5…", "paths": 2, "dirty": 0,
+             "dirty_digest": null, "record": { "id": "harbor-api", "digest": "sha256:39b7f693…" } },
+```
+
+A receipt is current for a record only when it names that record, in those bytes ([`gate::bound_record`](../writfold/laws.md)), and its definition and scope are current as for any gate. So a pass for another record, or for the same record after its file changed, is not current for it; and a record's receipts count for nothing in the repository's standing (they have their own rows in `gate status` and lines in `gate lines`, which never change the run's tally or exit status). If the record's file changes while the command runs, the receipt is `unknown` (the subject moved). This is what a lifecycle's [`[needs]`](vocabulary.md#gated-edges) asks for. A repository receipt keeps its bytes: the key is written only with `--record`. The command does not receive the record's ID yet. `gate verify` re-runs the recorded command as it always did and does not read the record.
+
 **Setting an unreadable filing aside** (built in v0.6.0-dev.37, [#240](https://github.com/writfold-dev/writfold/issues/240)). A receipt, statement or cover row that reads `[invalid]` keeps `gates.met`, `gate status`, `gate lines`, `plan advance`, `resume` and `kb check` from reading clean for its run (a receipt written before `seq`, v0.6.0-dev.19, is one). `writfold kb gate set-aside FILE… --reason TEXT --by WHO [--run ID]` records, per file, a statement `runs/<run>/statements/set-aside-<time>-<hex>.json` (`kind: "set-aside"`: the file, the SHA-256 of its bytes, why it read invalid, the reason, who, when, `seq`). The row stays `[invalid]`, flagged `!set-aside` with who and why, and the trailer prints `invalid=N set_aside=M`; an invalid filing counts only while it is not set aside. It is about bytes: if the file changes, or comes to read, the statement sets nothing aside and is shown `[spent]`. A filing that reads is refused (exit 3, nothing written) with `… reads; a filing that reads is judged. To set a failing gate aside: writfold kb gate waive <gate> --reason TEXT --by WHO`; so is a file of another run, an absent file and a definition. The decision is the proved `account::member` (law U: a filing that reads is judged whatever anyone stated; a statement about other bytes sets nothing aside), counted through `account::remainder`, and `gates_fact_whole` holds `gates.met` to a whole account. A run with no set-aside statement reads as before.
 
 ## Standing

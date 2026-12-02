@@ -159,6 +159,16 @@ fn lifecycle_ref(
 fn relation(s: &mut Sink<'_>, e: &Ent<'_, Relation>, input: &Input) {
     let r = e.decl;
     lifecycle_ref(s, (&r.lifecycle, r.lifecycle_at), (e.ns(), input));
+    if let (Some(each), None) = (&r.each_from, &r.from) {
+        // No `from` means every asset of every kind is judged (#321).
+        let why = format!(
+            "relation {:?} has `each_from` and no `from`, so every asset of every kind is judged",
+            e.qname
+        );
+        let d = s.push(Severity::Warning, "value.conflict", Some(each.span), why);
+        d.label = "counted over every asset".into();
+        d.help = Some("add `from = [...]` naming the kinds that must have it".into());
+    }
     for end in [&r.from, &r.to].into_iter().flatten() {
         for (word, span) in end.words.iter().zip(&end.spans) {
             let known = input.names.kind_choices();

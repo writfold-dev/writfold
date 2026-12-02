@@ -294,6 +294,7 @@ fn attest_and_run_are_refused_and_waive_sets_the_gate_aside() -> TestResult {
         id: "review".into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
+        record: None,
     };
     let why = refusal(writfold_kb::run(&w.request(Verb::Gate(run))));
     assert!(

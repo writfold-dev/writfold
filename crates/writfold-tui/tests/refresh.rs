@@ -59,6 +59,7 @@ fn subject_source(w: &World) -> TestResult<Source> {
             id: "subject".into(),
             run: Some(RUN.into()),
             repo: Some(repo.clone()),
+            record: None,
         }),
         false,
     )?;

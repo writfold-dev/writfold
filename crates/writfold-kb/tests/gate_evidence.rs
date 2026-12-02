@@ -335,6 +335,7 @@ fn a_repo_scope_entry_stales_a_receipt_when_the_store_moves() -> TestResult {
             id: "unit".into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
+            record: None,
         },
     ))));
     assert!(

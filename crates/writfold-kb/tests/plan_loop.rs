@@ -109,6 +109,7 @@ fn gate(w: &World, id: &str) -> TestResult<u8> {
         id: id.into(),
         run: run(),
         repo: Some(w.code.clone()),
+        record: None,
     };
     Ok(writfold_kb::run(&w.request(Verb::Gate(verb)))?.exit)
 }

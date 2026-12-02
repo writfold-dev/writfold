@@ -83,6 +83,7 @@ fn run(w: &World, id: &str, repo: &Path, at: i64) -> TestResult<(String, u8)> {
         id: id.into(),
         run: Some(RUN.into()),
         repo: Some(repo.to_path_buf()),
+        record: None,
     };
     gate(w, verb, at)
 }
@@ -296,6 +297,7 @@ fn paths_that_escape_the_definition_directory_are_refused() -> TestResult {
             id: id.into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
+            record: None,
         })));
         assert!(refused.is_err(), "{id} ran");
     }

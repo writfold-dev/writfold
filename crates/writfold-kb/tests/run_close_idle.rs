@@ -100,6 +100,7 @@ fn only_the_idle_runs_that_close_clean_are_closed() -> TestResult {
             id: "unit".into(),
             run: Some(clean.clone()),
             repo: Some(w.code.clone()),
+            record: None,
         }),
         NOW,
     )?;

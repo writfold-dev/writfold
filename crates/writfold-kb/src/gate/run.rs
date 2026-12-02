@@ -67,15 +67,16 @@ struct Target<'a> {
     subject: &'a subject::Subject,
     definition: &'a def::Definition,
     seq: u64,
+    /// The KB record the run is about, and where its file is (#295).
+    record: Option<(&'a str, &'a super::record::About)>,
 }
 
 pub(super) fn run(
     ws: &Workspace,
     tool: &GitTool,
     request: &Request,
-    id: &str,
-    named: Option<&str>,
-    repo: Option<&Path>,
+    (named, id): (Option<&str>, &str),
+    (repo, record): (Option<&Path>, Option<&str>),
     now: i64,
 ) -> Result<Output> {
     let session = Session::open(ws, Some(tool), false, now)?;
@@ -100,12 +101,21 @@ pub(super) fn run(
             "gate {id} is a checklist: it runs nothing; record each item with gate cover {id} <item> supported REF…|not-applicable --reason TEXT --by WHO"
         )));
     }
+    let about = record
+        .map(|named| super::record::read(&session, named))
+        .transpose()?;
+    if about.is_some() && definition.run_record() {
+        return Err(KbError::Refused(format!(
+            "gate {id} judges the run's own records: --record does not apply"
+        )));
+    }
     let seq = next_seq(&ws.root, &runs::dir(&rec), &rec.id, &subject.name, id);
     let target = Target {
         rec: &rec,
         subject: &subject,
         definition: &definition,
         seq,
+        record: about.as_ref().map(|(r, a)| (r.path.as_str(), a)),
     };
     if definition.run_record() {
         let (records, window) = run_records(&session, &rec)?;
@@ -205,6 +215,7 @@ fn judged_records(
         recorded: &time::stamp(now),
         seq: t.seq,
         kept: None,
+        record: None,
     });
     publish(ws, request, (&path, bytes), Vec::new())?;
     let mut notes: Vec<String> = verdict.findings.clone();
@@ -220,6 +231,7 @@ fn judged_records(
         moved: false,
         evaluation: &evaluation,
         now,
+        record: None,
     };
     answer(ws, tool, request, (t.rec, t.subject), done, notes)
 }
@@ -252,7 +264,10 @@ fn command(
     let gathered = super::retain::gather(&artifacts, &definition.retain);
     let mut after = subject::snapshot(&git, subject, &wanted)?;
     after.attach(&git, ws, patterns.iter().copied());
-    let moved = after.commit != before.commit || after.scoped(&patterns) != scoped;
+    let record_moved = t.record.is_some_and(|(path, about)| {
+        std::fs::read(ws.root.join(path)).map_or(true, |b| receipt::sha(&b) != about.digest)
+    });
+    let moved = after.commit != before.commit || after.scoped(&patterns) != scoped || record_moved;
     let bytes = receipt::bytes(&Facts {
         definition,
         run: &rec.id,
@@ -264,6 +279,7 @@ fn command(
         recorded: &time::stamp(now),
         seq: t.seq,
         kept: (!definition.retain.is_empty()).then_some(&gathered),
+        record: t.record.map(|(_, a)| a),
     });
     let path = format!("{}/{}/{stem}.json", runs::dir(rec), receipt::DIR);
     let kept = gathered.kept();
@@ -287,6 +303,7 @@ fn command(
         moved,
         evaluation: &evaluation,
         now,
+        record: t.record.map(|(_, a)| a),
     };
     answer(ws, tool, request, (rec, subject), done, notes)
 }
@@ -299,6 +316,7 @@ struct Done<'a> {
     moved: bool,
     evaluation: &'a exec::Evaluation,
     now: i64,
+    record: Option<&'a super::record::About>,
 }
 
 /// The gate's row as `gate status` now derives it, with what was recorded.
@@ -325,11 +343,16 @@ fn answer(
         .into_iter()
         .filter(|r| r.kind == "gate" && r.id == done.id)
         .collect();
-    let state = report
-        .gates
-        .iter()
-        .find(|j| j.definition.id == done.id)
-        .map_or("unknown", |j| j.state.name());
+    // A record's receipt is not the repository's: its row and state are
+    // the record's own (#295).
+    let state = match done.record {
+        Some(about) => record_state(&session, subject, &filed, &mut answer, done.id, about),
+        None => report
+            .gates
+            .iter()
+            .find(|j| j.definition.id == done.id)
+            .map_or("unknown", |j| j.state.name()),
+    };
     if state != "satisfied" {
         answer.counts.push((
             match state {
@@ -378,4 +401,24 @@ fn answer(
         vec![done.id.to_owned(), rec.id.clone()],
     );
     session.emit(&answer, &frame)
+}
+
+/// The state of gate `id` for the record just run, and its row in place of
+/// the repository's.
+fn record_state(
+    session: &Session<'_>,
+    subject: &subject::Subject,
+    filed: &status::Filings,
+    answer: &mut Answer,
+    id: &str,
+    about: &super::record::About,
+) -> &'static str {
+    answer.rows = super::record::rows(filed)
+        .into_iter()
+        .filter(|r| r.id == id && r.text.ends_with(&format!("record={}", about.shown())))
+        .collect();
+    match super::record::judge(session, subject, filed, id, about) {
+        Ok(s) => s.state.name(),
+        Err(_) => "unknown",
+    }
 }

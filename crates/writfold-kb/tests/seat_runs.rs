@@ -82,6 +82,7 @@ fn pass_unit(w: &World, run: &str, repo: &Path) -> TestResult {
         id: "unit".into(),
         run: Some(run.into()),
         repo: Some(repo.to_path_buf()),
+        record: None,
     });
     let output = writfold_kb::run(&w.request(verb))?;
     assert_eq!(output.exit, 0, "{}", output.text);
@@ -345,6 +346,7 @@ fn a_plan_narrows_the_kb_root_gates_a_run_owes() -> TestResult {
         id: "py-unit".into(),
         run: Some(run),
         repo: Some(w.code.clone()),
+        record: None,
     });
     assert_eq!(writfold_kb::run(&w.request(pass))?.exit, 0);
     let passed = commit_hook(&w, &w.code, "session-a");

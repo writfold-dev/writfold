@@ -47,6 +47,7 @@ fn run_gate(w: &World, id: &str) -> TestResult<(String, u8)> {
         id: id.into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
+        record: None,
     };
     gate(w, verb)
 }

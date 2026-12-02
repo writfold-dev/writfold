@@ -127,6 +127,7 @@ impl World {
             id: id.into(),
             run: Some(RUN.into()),
             repo: None,
+            record: None,
         });
         writfold_kb::run(&self.request(verb, false, at))?;
         Ok(())

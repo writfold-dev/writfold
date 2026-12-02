@@ -14,10 +14,11 @@ use crate::emit::{More, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;
 use std::path::Path;
-use writfold_core::gate::{Evidence, Recorded, Standing, State, standing};
+use writfold_core::gate::{Standing, State};
 use writfold_core::scope::in_scope;
 use writfold_runtime::git::GitExecutable;
 
+pub use super::judged::{judge_gate, judge_gate_for};
 pub use super::receipt::{Filed, filed};
 
 /// What a run's plan does to its gates: which gates it owes (all defined
@@ -239,56 +240,6 @@ pub fn judge_plain<'a>(
     Ok((report, later))
 }
 
-/// Judge one gate from the run's receipts (in judging order) against the
-/// present `content`: the scope digest of a repository gate, the
-/// run-record digest of a run-record gate. Each receipt goes to the kernel
-/// with whether it is bound: filed in this run (it parsed), about `repo`,
-/// and intact (it parsed); one that is not counts as absent.
-pub fn judge_gate<'a>(
-    definition: Definition,
-    valid: &[(&'a Filed, &'a Receipt)],
-    filings: &'a Filings,
-    repo: &str,
-    content: &str,
-    clock: Option<&super::pins::Clock>,
-) -> Judged<'a> {
-    let mine: Vec<(&Filed, &Receipt)> = valid
-        .iter()
-        .filter(|(_, r)| r.gate == definition.id)
-        .copied()
-        .collect();
-    let recorded: Vec<Recorded> = mine
-        .iter()
-        .map(|(_, r)| Recorded {
-            outcome: r.outcome,
-            definition: r.definition.as_bytes().to_vec(),
-            content: r.scope.as_bytes().to_vec(),
-            bound: writfold_core::gate::bound(true, r.repo == repo, true),
-        })
-        .collect();
-    let stamps: Vec<&str> = mine.iter().map(|(_, r)| r.recorded.as_str()).collect();
-    let evidence: Vec<Evidence> =
-        super::pins::evidence(&recorded, &stamps, &definition, content, clock);
-    let (state, at) = writfold_core::gate::state(&evidence);
-    let receipt = at.and_then(|i| mine.get(i).copied());
-    let statements = statement::summary(
-        &filings.statements,
-        &definition.id,
-        repo,
-        &definition.digest,
-        content,
-    );
-    Judged {
-        same_definition: receipt.is_none_or(|(_, r)| r.definition == definition.digest),
-        standing: standing(definition.attested(), state, statements.statements),
-        definition,
-        state,
-        receipt,
-        statements,
-        checklist: None,
-    }
-}
-
 fn short(text: &str) -> &str {
     let text = text.strip_prefix("sha256:").unwrap_or(text);
     text.get(..12).unwrap_or(text)
@@ -380,6 +331,7 @@ pub fn rows(
         ));
     }
     out.extend(super::set_aside_verb::statement_rows(filings));
+    out.extend(super::record::rows(filings));
     for (_, problem) in &report.problems {
         let row =
             crate::defs::invalid_row("gate-definition", &problem.path, problem, Some("gates"));

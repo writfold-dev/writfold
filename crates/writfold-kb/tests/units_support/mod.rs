@@ -58,6 +58,7 @@ pub fn scope(w: &World) -> TestResult {
             id: "related-scope".into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
+            record: None,
         },
     );
     assert_eq!(exit, 0, "{text}");

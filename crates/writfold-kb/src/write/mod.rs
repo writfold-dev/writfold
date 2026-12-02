@@ -15,6 +15,7 @@ pub mod close;
 pub mod close_idle;
 pub mod conclude;
 pub mod decide;
+pub mod gated;
 pub mod investigation;
 pub mod json;
 pub mod json_edit;

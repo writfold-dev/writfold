@@ -35,6 +35,7 @@ fn quick(kb: &Path) -> GateVerb {
         id: "quick".into(),
         run: Some(RUN.into()),
         repo: Some(kb.to_path_buf()),
+        record: None,
     }
 }
 

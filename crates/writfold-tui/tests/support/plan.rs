@@ -172,6 +172,7 @@ fn steps(w: &World) -> TestResult {
             id: "notes".into(),
             run: Some(RUN.into()),
             repo: None,
+            record: None,
         }),
         NOW - 840,
     )?;
@@ -183,6 +184,7 @@ fn steps(w: &World) -> TestResult {
                 id: id.into(),
                 run: Some(RUN.into()),
                 repo: None,
+                record: None,
             }),
             at,
         )?;

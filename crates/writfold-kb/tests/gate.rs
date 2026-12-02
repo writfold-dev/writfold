@@ -69,6 +69,7 @@ fn run(w: &World, id: &str, at: i64) -> TestResult<(String, u8)> {
             id: id.into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
+            record: None,
         },
         at,
     )

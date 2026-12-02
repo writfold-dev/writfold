@@ -57,6 +57,7 @@ pub(super) fn lines(
     for line in plan.iter().flat_map(|p| &p.loops) {
         text.push_str(&format!("{line}\n"));
     }
+    text.push_str(&super::record::lines(&filings));
     let invalid = filings.invalid() + report.problems.len();
     if invalid > 0 {
         text.push_str(&format!(

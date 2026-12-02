@@ -29,6 +29,7 @@ fn run(w: &World) -> TestResult<(String, u8)> {
             id: "check".into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
+            record: None,
         },
     )
 }

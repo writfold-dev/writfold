@@ -116,13 +116,49 @@ pub fn string_of(text: &str, key: &str) -> Option<String> {
     serde_json::from_str::<String>(text.get(one.value.0..one.value.1)?).ok()
 }
 
+/// The value of one field of the member added beside the word: a line of
+/// text, or a list of lines (the receipts a gated change stood on).
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Val {
+    Text(String),
+    List(Vec<String>),
+}
+
+impl From<String> for Val {
+    fn from(text: String) -> Self {
+        Val::Text(text)
+    }
+}
+
+impl From<&str> for Val {
+    fn from(text: &str) -> Self {
+        Val::Text(text.to_owned())
+    }
+}
+
+impl Val {
+    fn render(&self) -> String {
+        match self {
+            Val::Text(text) => quote(text),
+            Val::List(items) => format!(
+                "[{}]",
+                items
+                    .iter()
+                    .map(|i| quote(i))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        }
+    }
+}
+
 /// What an edit of one member is made of.
 pub struct Change<'a> {
     /// The key whose string value becomes `word`.
     pub key: &'a str,
     pub word: &'a str,
     /// A member `(key, object fields)` added after it, or replaced.
-    pub beside: Option<(&'a str, &'a [(&'a str, String)])>,
+    pub beside: Option<(&'a str, &'a [(&'a str, Val)])>,
 }
 
 /// The whitespace before the first non-space of the line `at` is on, when
@@ -136,8 +172,8 @@ fn indent_of(text: &str, at: usize) -> Option<&str> {
 
 /// A rendered object: one field a line in the file's own layout, or on
 /// one line when the file keeps its members on one.
-fn object(fields: &[(&str, String)], indent: Option<&str>, eol: &str) -> String {
-    let one = |(k, v): &(&str, String)| format!("{}: {}", quote(k), quote(v));
+fn object(fields: &[(&str, Val)], indent: Option<&str>, eol: &str) -> String {
+    let one = |(k, v): &(&str, Val)| format!("{}: {}", quote(k), v.render());
     match indent {
         None => format!(
             "{{{}}}",
@@ -199,11 +235,11 @@ pub fn apply(text: &str, change: &Change<'_>) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Change, apply, members, string_of};
+    use super::{Change, Val, apply, members, string_of};
 
     const FILE: &str = "{\n  \"id\": \"a\",\n  \"lifecycle\": \"active\",\n  \"notes\": \"has \\\"lifecycle\\\": {\\\"x\\\": 1}\",\n  \"n\": [1, {\"lifecycle\": \"x\"}],\n  \"schema_version\": 1\n}\n";
 
-    fn change<'a>(word: &'a str, beside: Option<(&'a str, &'a [(&'a str, String)])>) -> Change<'a> {
+    fn change<'a>(word: &'a str, beside: Option<(&'a str, &'a [(&'a str, Val)])>) -> Change<'a> {
         Change {
             key: "lifecycle",
             word,
@@ -211,7 +247,7 @@ mod tests {
         }
     }
 
-    fn fields() -> Vec<(&'static str, String)> {
+    fn fields() -> Vec<(&'static str, Val)> {
         vec![("from", "active".into()), ("to", "retired".into())]
     }
 
@@ -286,5 +322,20 @@ mod tests {
         );
         assert!(apply("{\"lifecycle\": 3}", &change("x", None)).is_none());
         assert!(apply("[\"lifecycle\"]", &change("x", None)).is_none());
+    }
+
+    #[test]
+    fn a_list_field_is_one_json_array() {
+        let f = vec![
+            ("to", Val::from("retired")),
+            ("receipts", Val::List(vec!["runs/r/gates/g-1.json".into()])),
+        ];
+        let out =
+            apply(FILE, &change("retired", Some(("writfold_change", &f)))).unwrap_or_default();
+        assert!(
+            out.contains("\"receipts\": [\"runs/r/gates/g-1.json\"]"),
+            "{out}"
+        );
+        assert!(serde_json::from_str::<serde_json::Value>(&out).is_ok());
     }
 }

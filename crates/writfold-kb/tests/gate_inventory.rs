@@ -67,6 +67,7 @@ fn met() -> TestResult<World> {
             id: "pass".into(),
             run,
             repo,
+            record: None,
         },
     )?;
     assert_eq!(exit, 0, "{text}");
@@ -155,6 +156,7 @@ fn an_unreadable_kb_root_is_partial_too() -> TestResult {
             id: "pass".into(),
             run,
             repo,
+            record: None,
         },
     )?;
     assert_eq!(exit, 0, "{text}");

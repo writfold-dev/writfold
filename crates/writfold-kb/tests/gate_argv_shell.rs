@@ -27,6 +27,7 @@ fn run(w: &World) -> String {
         id: "check".into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
+        record: None,
     });
     let mut request = w.request(verb);
     request.now = Some(NOW);

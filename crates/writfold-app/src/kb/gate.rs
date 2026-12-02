@@ -8,10 +8,19 @@ use writfold_kb::gate::checklist::{Batch, Cover, Outcome, Rows};
 use writfold_kb::gate::statement::Kind;
 use writfold_kb::gate::{GateVerb, Say};
 
-pub const USAGE: &str = "usage: gate run <id> [--run ID] [--repo DIR] | gate attest <id> --statement TEXT --by WHO | gate waive <id> --reason TEXT --by WHO | gate cover <id> <item> supported REF… [--note TEXT] | gate cover <id> <item> unsupported|not-applicable --reason TEXT | gate cover <id> <item> none-found OBS… --reason TEXT | gate cover <id> --from FILE|- (JSON lines; each with --by WHO) | gate status [--run ID] [--repo DIR] | gate verify <receipt> [--repo DIR] | gate lines [--run ID] [--repo DIR] | gate set-aside FILE… --reason TEXT --by WHO [--run ID]";
+pub const USAGE: &str = "usage: gate run <id> [--run ID] [--repo DIR] [--record ID] | gate attest <id> --statement TEXT --by WHO | gate waive <id> --reason TEXT --by WHO | gate cover <id> <item> supported REF… [--note TEXT] | gate cover <id> <item> unsupported|not-applicable --reason TEXT | gate cover <id> <item> none-found OBS… --reason TEXT | gate cover <id> --from FILE|- (JSON lines; each with --by WHO) | gate status [--run ID] [--repo DIR] | gate verify <receipt> [--repo DIR] | gate lines [--run ID] [--repo DIR] | gate set-aside FILE… --reason TEXT --by WHO [--run ID]";
+
+/// `--record` goes with `gate run <id>` only.
+fn record_only_on_run(common: &Common, positional: &[String]) -> Result<(), String> {
+    match get(common, "record").is_some() && !matches!(positional, [sub, _] if sub == "run") {
+        true => Err("--record belongs to gate run <id>".into()),
+        false => Ok(()),
+    }
+}
 
 /// The gate verb, or why the arguments do not name one.
 pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
+    record_only_on_run(common, positional)?;
     let run = get(common, "run");
     let repo = get(common, "repo").map(PathBuf::from);
     let verb = match positional {
@@ -19,6 +28,7 @@ pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
             id: id.clone(),
             run,
             repo,
+            record: get(common, "record"),
         },
         _ if get(common, "from").is_some() => return batch(common, positional, run, repo),
         [sub, _, _, _, ..] if sub == "cover" && get(common, "statement").is_some() => {
@@ -144,8 +154,13 @@ mod tests {
         let run = verb("gate run unit --repo . --run r1")?;
         assert!(matches!(
             run,
-            Verb::Gate(GateVerb::Run { ref id, run: Some(ref r), repo: Some(_) }) if id == "unit" && r == "r1"
+            Verb::Gate(GateVerb::Run { ref id, run: Some(ref r), repo: Some(_), record: None }) if id == "unit" && r == "r1"
         ));
+        assert!(matches!(
+            verb("gate run decommission --record harbor-api")?,
+            Verb::Gate(GateVerb::Run { ref id, record: Some(ref r), .. }) if id == "decommission" && r == "harbor-api"
+        ));
+        assert!(verb("gate status --record x").is_err());
         assert!(matches!(
             verb("gate status")?,
             Verb::Gate(GateVerb::Status {

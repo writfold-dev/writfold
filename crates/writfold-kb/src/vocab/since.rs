@@ -27,16 +27,32 @@ fn off_table(l: &Lifecycle, (from, to): (&str, &str), record: &Value) -> Option<
     let pair = |list: &[(String, String)]| list.iter().any(|(a, b)| a == from && b == to);
     let finals = l.finals.iter().any(|f| f == from);
     let way = way_of(finals, false, pair(&l.edges), pair(&l.past));
+    let held = || record.get("writfold_change");
     let on_record = || {
-        let held = record.get("writfold_change");
-        let said = |key: &str| held.and_then(|c| c.get(key)).and_then(Value::as_str);
+        let said = |key: &str| held().and_then(|c| c.get(key)).and_then(Value::as_str);
         said("from") == Some(from) && said("to") == Some(to)
+    };
+    // An edge with `[needs]` is on the table only with the receipts it
+    // stood on, or the way past (a `past` edge with its note) (#285).
+    let gated = l.needs.iter().any(|n| n.edge.0 == from && n.edge.1 == to);
+    let receipts = || {
+        let list = held().and_then(|c| c.get("receipts"));
+        list.and_then(Value::as_array)
+            .is_some_and(|a| !a.is_empty())
+    };
+    let past_noted = || {
+        let note = held().and_then(|c| c.get("note")).and_then(Value::as_str);
+        pair(&l.past) && note.is_some_and(|n| !n.is_empty())
     };
     match way {
         Way::None if finals => Some(format!("{from} is final in lifecycle {}", l.name)),
         Way::None => Some(format!("lifecycle {} lists no such change", l.name)),
         Way::Past if !on_record() => Some(format!(
             "lifecycle {} takes it only on the record, and the record has no writfold_change for it",
+            l.name
+        )),
+        _ if gated && !(on_record() && (receipts() || past_noted())) => Some(format!(
+            "lifecycle {} needs gates for it, and the record holds no receipts it stood on",
             l.name
         )),
         _ => None,

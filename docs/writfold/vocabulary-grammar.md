@@ -14,7 +14,7 @@ The [vocabulary guide](../guide/vocabulary.md) says how to use a vocabulary. Thi
 | Rung | What it adds | Shipped | Planned |
 |---|---|---|---|
 | 1 Taxonomy | kinds, required keys | `kind`, `description`, `required`, `lifecycle` | `is_a`, `[field.*]`, namespaces: shipped in dev.44 ([#283](https://github.com/writfold-dev/writfold/issues/283), [#298](https://github.com/writfold-dev/writfold/issues/298)) |
-| 2 Ontology | relations and lifecycles | `from`, `to`, `states`, `edges`, `past`, `final` | `each_from`: shipped in dev.45 ([#284](https://github.com/writfold-dev/writfold/issues/284)); `[needs]` ([#285](https://github.com/writfold-dev/writfold/issues/285)) |
+| 2 Ontology | relations and lifecycles | `from`, `to`, `states`, `edges`, `past`, `final` | `each_from`: shipped in dev.45 ([#284](https://github.com/writfold-dev/writfold/issues/284)); `[needs]`: shipped in dev.46, gating `status --set` ([#285](https://github.com/writfold-dev/writfold/issues/285), [#295](https://github.com/writfold-dev/writfold/issues/295)) |
 | 3 Knowledge base | records as instances | places and fits, `kb vocab`, `kb vocab check [--since]`, record citations, `is_a` chains and typed fields (dev.44), counted relations (dev.45) | `kind=vocab` citations, `find --where`, the normal form |
 | 4 Guardrails | rules in ontology terms | a gate over `kb vocab check`; guard `require = ["gate:<id>"]` | `--expect`, `@record`, gates on an edge |
 
@@ -125,10 +125,10 @@ DeclPath    ::= ".writfold/vocabulary/" ( "kinds" | "relations" | "lifecycles" )
 
 <!-- planned -->
 ```ebnf
-Requirement ::= "gate:" Slug                            /* #285: a value in [needs] */
+Requirement ::= "gate:" Slug                            /* #285: a value in [needs]; shipped in dev.46, the only form it takes (owner question 4 of #320) */
 ```
 
-A subdirectory is a namespace ([#298](https://github.com/writfold-dev/writfold/issues/298), shipped); a record's short `kind` or `type` resolves in the root namespace only (owner question 1 of [#320](https://github.com/writfold-dev/writfold/issues/320)), and a namespaced relationship type is written in its file stem with `.` for `/`. A subdirectory whose name is not a `Slug` is not read. A short name resolves in the namespace of the file that wrote it, then in the root namespace, and in no other; another namespace's name is written qualified. `gate:<id>` is one of the requirement names guard rules take today (`Require::parse` in `guard/rules.rs`); whether `[needs]` takes the others is owner question 4 in [#320](https://github.com/writfold-dev/writfold/issues/320).
+A subdirectory is a namespace ([#298](https://github.com/writfold-dev/writfold/issues/298), shipped); a record's short `kind` or `type` resolves in the root namespace only (owner question 1 of [#320](https://github.com/writfold-dev/writfold/issues/320)), and a namespaced relationship type is written in its file stem with `.` for `/`. A subdirectory whose name is not a `Slug` is not read. A short name resolves in the namespace of the file that wrote it, then in the root namespace, and in no other; another namespace's name is written qualified. `gate:<id>` is one of the requirement names guard rules take today (`Require::parse` in `guard/rules.rs`); `[needs]` takes `gate:<id>` only (owner default for question 4 of [#320](https://github.com/writfold-dev/writfold/issues/320)), and a key is matched to an edge by its parsed pair (question 2), so `"a->b"` matches `"a -> b"`.
 
 ## L2: the three files
 
@@ -185,7 +185,7 @@ Required keys: `schema`, the name key, and `description` in a kind and a relatio
 
 An edge may be in both `edges` and `past`; it is then taken either way. A state twice in `final` is not reported today (owner question 10 in [#320](https://github.com/writfold-dev/writfold/issues/320)).
 
-**Planned** ([RFC](../rfcs/2026-12-01-vocabulary-expressiveness.md); v0.6.0-dev.44 to dev.46). The three files as they will be after dev.46. These productions replace the shipped ones of the same name; `LifeKey` and `Line` do not change. What is new: `is_a` and `[field.*]` ([#283](https://github.com/writfold-dev/writfold/issues/283), the readers in dev.44 and the judgments with them), `each_from` ([#284](https://github.com/writfold-dev/writfold/issues/284)), `[needs]` ([#285](https://github.com/writfold-dev/writfold/issues/285)), and a `QName` wherever a file names another declaration ([#298](https://github.com/writfold-dev/writfold/issues/298), shipped in dev.44 with `is_a`, `[field.*]`, `from`, `to` and `lifecycle`). `each_from` judges records from dev.45; `[needs]` is read and decides nothing yet.
+**Planned** ([RFC](../rfcs/2026-12-01-vocabulary-expressiveness.md); v0.6.0-dev.44 to dev.46). The three files as they will be after dev.46. These productions replace the shipped ones of the same name; `LifeKey` and `Line` do not change. What is new: `is_a` and `[field.*]` ([#283](https://github.com/writfold-dev/writfold/issues/283), the readers in dev.44 and the judgments with them), `each_from` ([#284](https://github.com/writfold-dev/writfold/issues/284)), `[needs]` ([#285](https://github.com/writfold-dev/writfold/issues/285)), and a `QName` wherever a file names another declaration ([#298](https://github.com/writfold-dev/writfold/issues/298), shipped in dev.44 with `is_a`, `[field.*]`, `from`, `to` and `lifecycle`). `each_from` judges records from dev.45; `[needs]` gates `status --set` from dev.46 (shipped).
 
 <!-- planned -->
 ```ebnf

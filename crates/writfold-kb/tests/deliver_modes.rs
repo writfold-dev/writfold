@@ -273,6 +273,7 @@ fn bad_modes_are_refused_when_loaded() -> TestResult {
             id: "commit-format".into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
+            record: None,
         },
         writfold_kb::gate::GateVerb::Say(writfold_kb::gate::Say {
             kind: Kind::Attested,

@@ -111,6 +111,7 @@ fn gate_run(w: &World, id: &str) -> TestResult<u8> {
         id: id.into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
+        record: None,
     };
     gate(w, verb)
 }

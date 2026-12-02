@@ -113,8 +113,8 @@ proposals (record calls not yet made, in a local untracked queue; at most 10 per
                                    accept replays it through record (refused on a stale citation)
 
 gates (checks with pinned receipts; definitions in .writfold/gates/<id>.toml):
-  gate run <id> [--run ID] [--repo DIR]
-                                   run the command, record one receipt in the run
+  gate run <id> [--run ID] [--repo DIR] [--record ID]
+                                   run the command, record one receipt in the run (--record: about that KB record)
   gate status [--run ID] [--repo DIR]
                                    open, satisfied, stale, failed or unknown, per gate
   gate verify <receipt> [--repo DIR]

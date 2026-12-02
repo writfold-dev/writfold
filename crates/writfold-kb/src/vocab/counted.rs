@@ -20,6 +20,12 @@ use writfold_core::vocab::{Ask, counted, placed};
 /// Statuses no lifecycle needs to name: a link in one is over.
 const CLOSED: [&str; 2] = ["closed", "retired"];
 
+/// The record a link's `from` names when it names exactly one (an ID or
+/// another name of it), for a relationship row `r`.
+const RESOLVE: &str = "(SELECT min(a.record_id) FROM aliases a \
+    WHERE a.alias = json_extract(r.extra, '$.from') \
+    GROUP BY a.alias HAVING COUNT(DISTINCT a.record_id) = 1)";
+
 /// One relationship record, as the index holds it.
 pub struct Link {
     pub status: String,
@@ -55,12 +61,17 @@ impl Ends {
     }
 
     fn read(&mut self, conn: &Connection, subject: Option<&str>) -> rusqlite::Result<()> {
-        let sql = "SELECT json_extract(r.extra, '$.from'), json_extract(r.extra, '$.type'), \
-            r.status, (SELECT dst FROM edges e WHERE e.prov_path = r.path \
-            AND e.origin = 'authored' LIMIT 1) FROM records r \
-            WHERE r.kind = 'relationship' AND r.path GLOB 'inventory/relationships/*' \
-            AND (?1 IS NULL OR json_extract(r.extra, '$.from') = ?1)";
-        let mut st = conn.prepare_cached(sql)?;
+        // A link's `from` may be an alternate name: it counts for the asset
+        // the index resolves it to (law R), as reads do.
+        let sql = format!(
+            "SELECT src, ty, status, dst FROM (SELECT COALESCE({RESOLVE}, \
+            json_extract(r.extra, '$.from')) AS src, json_extract(r.extra, '$.type') AS ty, \
+            r.status AS status, (SELECT dst FROM edges e WHERE e.prov_path = r.path \
+            AND e.origin = 'authored' LIMIT 1) AS dst FROM records r \
+            WHERE r.kind = 'relationship' AND r.path GLOB 'inventory/relationships/*') \
+            WHERE ?1 IS NULL OR src = ?1"
+        );
+        let mut st = conn.prepare_cached(&sql)?;
         let rows = st.query_map([subject], |r| {
             let key = (r.get::<_, String>(0)?, r.get::<_, String>(1)?);
             let status: Option<String> = r.get(2)?;

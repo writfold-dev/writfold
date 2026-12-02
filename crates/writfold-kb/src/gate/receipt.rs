@@ -27,7 +27,7 @@ pub fn evaluator() -> String {
     format!("writfold {}", env!("CARGO_PKG_VERSION"))
 }
 
-fn sha(bytes: &[u8]) -> String {
+pub(super) fn sha(bytes: &[u8]) -> String {
     format!("sha256:{}", crate::index::hex(&Sha256::digest(bytes)))
 }
 
@@ -67,6 +67,9 @@ pub struct Facts<'a> {
     /// What was kept of the files the gate declares in `retain`; `None`
     /// when it declares none, so its receipt has the bytes it always had.
     pub kept: Option<&'a Gathered>,
+    /// The KB record the run is about (`gate run --record ID`, #295);
+    /// `None` for a repository subject, whose receipt keeps its bytes.
+    pub record: Option<&'a super::record::About>,
 }
 
 /// The argv a receipt records: the definition's, or for a run-record gate
@@ -131,6 +134,11 @@ pub fn bytes(f: &Facts<'_>) -> Vec<u8> {
     if let Some(kept) = f.kept {
         kept.record(&mut value);
     }
+    // Only when the subject is a record, so a repository receipt keeps its
+    // bytes (#295).
+    if let (Some(about), Some(subject)) = (f.record, value.get_mut("subject")) {
+        subject["record"] = json!({"id": about.id, "digest": about.digest});
+    }
     // Only when listed, so a receipt without it keeps its bytes (#238).
     if let (false, Some(command)) = (d.unknown_exit.is_empty(), value.get_mut("command")) {
         command["unknown_exit"] = json!(d.unknown_exit);
@@ -176,6 +184,9 @@ pub struct Receipt {
     /// Files kept with the receipt ([`super::retain`]); checked against
     /// the KB on every read ([`filed`]).
     pub retained: Vec<Retained>,
+    /// The KB record this receipt is about, as its id and the digest of
+    /// its bytes then (#295); `None` for a repository subject.
+    pub record: Option<super::record::About>,
 }
 
 fn at<'a>(value: &'a Value, path: &[&str]) -> Option<&'a Value> {
@@ -327,7 +338,20 @@ pub fn parse(text: &str, run: &str, name: &str) -> Result<Receipt, String> {
             .filter(|n| *n > 0)
             .ok_or("seq is missing or not a count")?,
         retained,
+        record: record_of(&value)?,
     })
+}
+
+/// `subject.record`: absent for a repository subject, else its id and
+/// digest, both one-line strings.
+fn record_of(value: &Value) -> Result<Option<super::record::About>, String> {
+    match at(value, &["subject", "record"]) {
+        None => Ok(None),
+        Some(_) => Ok(Some(super::record::About {
+            id: s(value, &["subject", "record", "id"])?,
+            digest: s(value, &["subject", "record", "digest"])?,
+        })),
+    }
 }
 
 /// A short form of how it ended: `exit=N`, `signal=N`, `timeout` or

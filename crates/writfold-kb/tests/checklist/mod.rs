@@ -85,6 +85,7 @@ pub fn run_unit(w: &World) -> TestResult {
             id: "unit".into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
+            record: None,
         },
     )?;
     assert_eq!(exit, 0, "{text}");
