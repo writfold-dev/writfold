@@ -66,11 +66,23 @@ fn next(id: &str, record: &str, s: &SetStatus) -> String {
     format!("writfold kb gate run {id} --record {record}{run}")
 }
 
-/// Judge each requirement of `need` for `rec`.
-pub fn judge(session: &Session<'_>, rec: &Rec, s: &SetStatus, cwd: &Path, need: &Need) -> Owed {
-    let about = match record::about(session, rec) {
-        Ok(about) => about,
-        Err(e) => return Owed::all(need, Fact::Unknown, &e.to_string()),
+/// Judge each requirement of `need` for `rec`. A write passes the bytes
+/// it was computed from in `bytes`, so the receipts are judged against
+/// exactly what the write replaces (#324); a read passes `None` and the
+/// record is read here.
+pub fn judge(
+    session: &Session<'_>,
+    (rec, bytes): (&Rec, Option<&[u8]>),
+    s: &SetStatus,
+    cwd: &Path,
+    need: &Need,
+) -> Owed {
+    let about = match bytes {
+        Some(bytes) => record::of_bytes(rec, bytes),
+        None => match record::about(session, rec) {
+            Ok(about) => about,
+            Err(e) => return Owed::all(need, Fact::Unknown, &e.to_string()),
+        },
     };
     let run = match crate::gate::target(session, s.run.as_deref()) {
         Ok(run) => run,

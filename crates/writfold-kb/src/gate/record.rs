@@ -75,10 +75,16 @@ pub fn read(session: &Session<'_>, named: &str) -> Result<(Rec, About)> {
 pub fn about(session: &Session<'_>, rec: &Rec) -> Result<About> {
     let bytes = std::fs::read(session.ws.root.join(&rec.path))
         .map_err(|e| KbError::Refused(format!("{} cannot be read ({e})", rec.path)))?;
-    Ok(About {
+    Ok(of_bytes(rec, &bytes))
+}
+
+/// The record as the given bytes of it: a write judges its gates against
+/// the bytes it was computed from, never a second read (#324).
+pub fn of_bytes(rec: &Rec, bytes: &[u8]) -> About {
+    About {
         id: rec.id.clone(),
-        digest: sha(&bytes),
-    })
+        digest: sha(bytes),
+    }
 }
 
 /// What one gate stands at for one record.

@@ -121,6 +121,8 @@ fn unchanged(rec: &Rec, word: &str) -> Plan {
 /// What the table and the gates it names say of one change.
 struct Ask<'a> {
     edge: (&'a str, &'a str),
+    /// The record's bytes the write is computed from.
+    text: &'a str,
     note: Option<&'a str>,
     by: Option<&'a str>,
 }
@@ -151,7 +153,7 @@ fn settle<'a>(
         pair(&l.past),
     );
     let need = gated::of(l, from, word).filter(|_| way != Way::None);
-    let owed = need.map(|n| gated::judge(session, rec, s, cwd, n));
+    let owed = need.map(|n| gated::judge(session, (rec, Some(ask.text.as_bytes())), s, cwd, n));
     let (names, facts) = owed
         .as_ref()
         .map_or((0, &[][..]), |o| (o.facts.len(), &o.facts));
@@ -215,6 +217,7 @@ pub fn plan(
     let by = s.by.as_deref().map(|b| one_line("--by", b)).transpose()?;
     let ask = Ask {
         edge: (&from, word),
+        text: &text,
         note: note.as_deref(),
         by: by.as_deref(),
     };

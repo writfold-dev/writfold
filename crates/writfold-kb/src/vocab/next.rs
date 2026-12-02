@@ -79,7 +79,7 @@ fn needs(ctx: Ctx<'_>, l: &Lifecycle, (from, to): (&str, &str)) -> (Vec<More>, V
     let Some(need) = gated::of(l, from, to) else {
         return (out, commands);
     };
-    let owed = gated::judge(session, rec, s, cwd, need);
+    let owed = gated::judge(session, (rec, None), s, cwd, need);
     for (gate, fact) in need.gates.iter().zip(&owed.facts) {
         let id = gate.strip_prefix("gate:").unwrap_or(gate);
         let (state, why) = match fact {
