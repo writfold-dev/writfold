@@ -2,6 +2,7 @@ use super::{
     Ending, Evidence, Kept, Outcome, Standing, State, Statements, bound, outcome, outcome_kept,
     standing, state,
 };
+use super::{bound_record, same_record};
 
 /// Missing evidence only ever blocks a pass; declaring nothing or keeping
 /// everything changes nothing, and a failure stays a failure.
@@ -185,4 +186,29 @@ fn a_listed_exit_is_unknown_and_an_empty_list_changes_nothing() {
         ),
         Outcome::Fail
     );
+}
+
+/// A receipt for a KB record is about that record in those bytes only; a
+/// record that could not be read is no subject; the other subjects are
+/// untouched.
+#[test]
+fn a_receipt_for_a_record_is_about_that_record_in_those_bytes() {
+    let (id, digest) = (b"svc-a".as_slice(), b"d1".as_slice());
+    assert!(same_record(id, digest, id, digest));
+    assert!(!same_record(b"svc-b", digest, id, digest));
+    assert!(!same_record(id, b"d2", id, digest));
+    assert!(!same_record(b"", digest, b"", digest));
+    assert!(!same_record(id, b"", id, b""));
+    for same_run in [false, true] {
+        for intact in [false, true] {
+            assert_eq!(
+                bound_record(same_run, id, digest, id, digest, intact),
+                bound(same_run, true, intact)
+            );
+            assert!(!bound_record(
+                same_run, b"svc-b", digest, id, digest, intact
+            ));
+            assert!(!bound_record(same_run, id, b"d2", id, digest, intact));
+        }
+    }
 }

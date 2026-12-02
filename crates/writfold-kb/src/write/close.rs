@@ -13,7 +13,7 @@ use crate::session::Session;
 use std::path::Path;
 use writfold_core::guard::Fact;
 use writfold_core::life::{Way, change};
-use writfold_core::passage::{Passage, pass};
+use writfold_core::passage::{Passage, pass_named};
 
 /// What a change of a run's state comes to.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -63,7 +63,10 @@ pub fn decide(
     let answer = if way == Way::None {
         Passage::Clean
     } else {
-        pass(asked, &facts, incomplete, note.is_some())
+        // The count is what the policy names: a list that lost facts is
+        // never clean (#294).
+        let names = if asked { requires.len() } else { 0 };
+        pass_named(names, &facts, incomplete, note.is_some())
     };
     match change(way, answer) {
         Passage::Clean => Ok(Verdict::Clean),

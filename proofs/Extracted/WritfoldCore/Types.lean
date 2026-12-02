@@ -140,7 +140,7 @@ inductive gate.State where
 | Unknown : gate.State
 
 /-- [writfold_core::gate::Standing]
-    Source: 'crates/writfold-core/src/gate.rs', lines 266:0-272:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 296:0-302:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Standing where

@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=150 declared_out=158 remainder=0 of 308`
+`LAW_COVERAGE judged=152 declared_out=159 remainder=0 of 311`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1933,6 +1933,149 @@ conforms_table (rs : List Fit) : conforms rs = if Fit.misfit ∈ rs then .no els
 - Implemented by: `vocab.conforms`
 - Caught by: `conforms-empty-allowed`
 
+## Gated edges and gates on a KB record (law T over law L; law L over a record)
+
+From `proofs/Calculus/Gated.lean`.
+
+### `Calculus.Life.gated_clean_iff`
+
+A gated change is clean exactly when its edge is taken cleanly, no way past was asked for, and every requirement a policy names holds.
+
+```lean
+gated_clean_iff (l : Life S) (policy : Option (List Tri)) (s t : S) (past reasoned : Bool) : l.gated policy s t past reasoned = .clean ↔ (l.way s t = .clean ∨ l.way s t = .either) ∧ past = false ∧ ∀ reqs, policy = some reqs → ∀ r ∈ reqs, r = .yes
+```
+
+- Caught by: `gated-skips-table`, `gated-none-refused`
+
+### `Calculus.Life.asking_only_withholds`
+
+Asking only withholds: a change that is clean under a policy is clean under none, so naming requirements never makes a change possible.
+
+```lean
+asking_only_withholds (l : Life S) (reqs : List Tri) (s t : S) (past reasoned : Bool) (h : l.gated (some reqs) s t past reasoned = .clean) : l.gated none s t past reasoned = .clean
+```
+
+- Derived: gated_clean_iff at both policies: the iff has the policy only as a hypothesis, so no definition of gated that keeps it can break this
+
+### `Calculus.Life.clean_edge_unmet_refused`
+
+On an edge taken only cleanly, a requirement that does not hold refuses the change, whatever way past is asked for and with whatever reason.
+
+```lean
+clean_edge_unmet_refused (l : Life S) {s t : S} (hw : l.way s t = .clean) {reqs : List Tri} {r : Tri} (hr : r ∈ reqs) (hne : r ≠ .yes) (past reasoned : Bool) : l.gated (some reqs) s t past reasoned = .refused
+```
+
+- Caught by: `gated-skips-table`
+
+### `Calculus.Life.gated_final_stays`
+
+Nothing is written after a final state, gated or not.
+
+```lean
+gated_final_stays (l : Life S) {s : S} (h : l.final s = true) (t : S) (policy : Option (List Tri)) (past reasoned : Bool) : l.gated policy s t past reasoned = .refused
+```
+
+- Caught by: `gated-skips-table`
+
+### `Calculus.owed_none_iff`
+
+An edge that names nothing asks nothing, and only such an edge.
+
+```lean
+owed_none_iff (names : Nat) (facts : List Tri) : owed names facts = none ↔ names = 0
+```
+
+- Implemented by: `passage.pass_named`
+- Caught by: `owed-named-is-none`
+
+### `Calculus.owed_counted`
+
+With as many facts as names, the policy is the facts.
+
+```lean
+owed_counted (names : Nat) (facts : List Tri) (h0 : names ≠ 0) (h : facts.length = names) : owed names facts = some facts
+```
+
+- Implemented by: `passage.pass_named`
+- Caught by: `owed-named-is-none`
+
+### `Calculus.miscounted_never_clean`
+
+A list of facts that lost some, or gained some, for an edge that names requirements is never clean: law L's `pass` over an empty list of requirements is clean, and a miscounted list must not reach it.
+
+```lean
+miscounted_never_clean (names : Nat) (facts : List Tri) (h0 : names ≠ 0) (h : facts.length ≠ names) (reasoned : Bool) : pass (owed names facts) false reasoned ≠ .clean
+```
+
+- Implemented by: `passage.pass_named`
+- Caught by: `owed-short-is-some`, `owed-named-is-none`
+
+### `Calculus.gated_owed_clean_iff`
+
+A change along an edge that names requirements is clean exactly when its edge is taken cleanly, no way past was asked for, and, when it names any, as many facts were judged as it names and every one holds.
+
+```lean
+gated_owed_clean_iff {S : Type} (l : Life S) (names : Nat) (facts : List Tri) (s t : S) (past reasoned : Bool) : l.gated (owed names facts) s t past reasoned = .clean ↔ (l.way s t = .clean ∨ l.way s t = .either) ∧ past = false ∧ (names ≠ 0 → facts.length = names ∧ ∀ r ∈ facts, r = .yes)
+```
+
+- Implemented by: `passage.pass_named`
+- Caught by: `owed-short-is-some`, `owed-named-is-none`
+
+### `Calculus.record_receipt_other_never_bound`
+
+A receipt taken for another record is never bound to this one.
+
+```lean
+record_receipt_other_never_bound (sameRun intact : Bool) {recId recDigest id digest : List α} (h : recId ≠ id) : recordBound sameRun recId recDigest id digest intact = false
+```
+
+- Implemented by: `gate.bound_record`
+- Caught by: `record-same-ignores-id`
+
+### `Calculus.record_receipt_other_never_current`
+
+A receipt taken for another record is never bound and never current, whatever its definition and scope say.
+
+```lean
+record_receipt_other_never_current (sameRun intact sameDefinition sameScope : Bool) {recId recDigest id digest : List α} (h : recId ≠ id) : recordBound sameRun recId recDigest id digest intact = false ∧ recordCurrent sameRun recId recDigest id digest intact sameDefinition sameScope = false
+```
+
+- Implemented by: `gate.bound_record`
+- Caught by: `record-current-ignores-bound`
+
+### `Calculus.record_receipt_moved_never_current`
+
+A receipt taken for the same record in other bytes is never bound and never current.
+
+```lean
+record_receipt_moved_never_current (sameRun intact sameDefinition sameScope : Bool) {recId recDigest id digest : List α} (h : recDigest ≠ digest) : recordBound sameRun recId recDigest id digest intact = false ∧ recordCurrent sameRun recId recDigest id digest intact sameDefinition sameScope = false
+```
+
+- Implemented by: `gate.bound_record`
+- Caught by: `record-same-ignores-digest`, `record-current-ignores-bound`
+
+### `Calculus.record_unread_never_current`
+
+A record that could not be read (no id, or no digest) is never the subject of a bound or current receipt.
+
+```lean
+record_unread_never_current (sameRun intact sameDefinition sameScope : Bool) {recId recDigest id digest : List α} (h : id = [] ∨ digest = []) : recordBound sameRun recId recDigest id digest intact = false ∧ recordCurrent sameRun recId recDigest id digest intact sameDefinition sameScope = false
+```
+
+- Implemented by: `gate.bound_record`
+- Caught by: `record-unread-is-same`, `record-current-ignores-bound`
+
+### `Calculus.record_bound_same`
+
+For the same record in the same bytes, a receipt is bound as for any other subject: filed in this run and intact. The old subjects' `bound` (the third fact true) is the case.
+
+```lean
+record_bound_same (sameRun intact : Bool) {id digest : List α} (hi : id ≠ []) (hd : digest ≠ []) : recordBound sameRun id digest id digest intact = (sameRun && true && intact)
+```
+
+- Implemented by: `gate.bound_record`
+- Caught by: `record-bound-forgets-intact`
+
 ## Counted relations (law V over a count)
 
 From `proofs/Calculus/Counted.lean`.
@@ -2374,6 +2517,7 @@ scopedAt_root (ds : Decls ρ) (short : String) : scopedAt ds "" short = qualifie
 | `delivery.standing` | `Calculus.met` | `Writfold.Core.Conform.delivery_standing_implements` |
 | `delivery.unmet` | `Calculus.met` | `Writfold.Core.Conform.delivery_unmet_implements` |
 | `gate.Standing.met` | `Calculus.met` | `Writfold.Core.Conform.gate_met_implements` |
+| `gate.bound_record` | `Calculus.recordBound` | `Writfold.Core.Conform.gate_bound_record_implements` |
 | `gate.judge` | `Calculus.deciding` | `Writfold.Core.Conform.gate_judge_implements` |
 | `gate.newest_bound` | `Calculus.deciding` | `Writfold.Core.Conform.gate_newest_bound_implements` |
 | `gate.outcome` | `Calculus.settle` | `Writfold.Core.Conform.gate_outcome_implements` |
@@ -2423,6 +2567,7 @@ scopedAt_root (ds : Decls ρ) (short : String) : scopedAt ds "" short = qualifie
 | `packet.complete` | `Calculus.whole` | `Writfold.Core.Conform.packet_complete_implements` |
 | `packet.required_omitted` | `Calculus.remainder` | `Writfold.Core.Conform.required_omitted_implements` |
 | `passage.pass` | `Calculus.pass` | `Writfold.Core.Conform.pass_implements` |
+| `passage.pass_named` | `Calculus.owed` | `Writfold.Core.Conform.pass_named_implements` |
 | `pin.current_under` | `Calculus.Tri.all` | `Writfold.Core.Conform.pin_current_under_implements` |
 | `pin.holds` | `Calculus.Tri.all` | `Writfold.Core.Conform.pin_holds_implements` |
 | `pin.nothing_found` | `Calculus.search` | `Writfold.Core.Conform.pin_nothing_found_implements` |
@@ -2576,6 +2721,7 @@ scopedAt_root (ds : Decls ρ) (short : String) : scopedAt ds "" short = qualifie
 | `gate.bound` | a conjunction of three facts (bound_spec); an input of the counts predicate |
 | `gate.current` | the counts predicate of the deciding receipt (current_spec); linked through gate.state |
 | `gate.evidence` | assembles a receipt's facts from bytes (evidence_spec); linked through gate.judge |
+| `gate.same_record` | byte equality of a receipt's recorded id and digest with the present ones, and a present record that was read (same_record_spec); an input of bound_record, linked as Calculus.sameRecord |
 | `gate.stands` | whether one statement is about the present (stands_spec); inside gate.statements, whose flags gate.standing reads |
 | `gate.statements` | folds statements into three flags (statements_spec); the flags are gate.standing's inputs, linked there |
 | `graph.affected` | whether one file's edges may have changed: a disjunction of three change facts (affected_iff), inside graph::plan's input |

@@ -167,6 +167,36 @@ pub fn bound(same_run: bool, same_subject: bool, intact: bool) -> bool {
     same_run && same_subject && intact
 }
 
+/// Whether a receipt is about the KB record a gate run is judged for
+/// (`gate run NAME --record ID`, #295): the id it recorded and the digest
+/// of the record's bytes it recorded are the present ones, byte for byte.
+/// A record that could not be read (an empty id or digest) is never the
+/// same record.
+pub fn same_record(recorded_id: &[u8], recorded_digest: &[u8], id: &[u8], digest: &[u8]) -> bool {
+    !id.is_empty()
+        && !digest.is_empty()
+        && crate::bytes::same(recorded_id, id)
+        && crate::bytes::same(recorded_digest, digest)
+}
+
+/// [`bound`] for a receipt whose subject is a KB record: filed in this run,
+/// about this record in these bytes ([`same_record`]), and intact. The
+/// repository and candidate subjects keep calling [`bound`].
+pub fn bound_record(
+    same_run: bool,
+    recorded_id: &[u8],
+    recorded_digest: &[u8],
+    id: &[u8],
+    digest: &[u8],
+    intact: bool,
+) -> bool {
+    bound(
+        same_run,
+        same_record(recorded_id, recorded_digest, id, digest),
+        intact,
+    )
+}
+
 /// Whether a receipt decides: bound, and about the current definition and
 /// the current content in scope.
 pub fn current(evidence: &Evidence) -> bool {

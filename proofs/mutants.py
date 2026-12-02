@@ -567,6 +567,36 @@ MUTANTS = (
            "            Passage::OnRecord\n",
            "            Passage::Clean\n",
            ("Writfold.Core.Passage.pass_spec",)),
+    # law T over law L's policy (#294): a list that lost facts is never read as a shorter policy
+    Mutant("short-is-clean", "passage.rs",
+           "        pass(true, &[Fact::Unknown], past, reasoned)",
+           "        pass(true, facts, past, reasoned)",
+           ("Writfold.Core.Passage.pass_named_spec",)),
+    # law T over law L's policy (#294): a named requirement is asked, not exempt
+    Mutant("named-is-unasked", "passage.rs",
+           "    } else if facts.len() == names {\n        pass(true, facts, past, reasoned)",
+           "    } else if facts.len() == names {\n        pass(false, facts, past, reasoned)",
+           ("Writfold.Core.Passage.pass_named_spec",)),
+    # a gate on a KB record (#295): the same id in other bytes is another subject
+    Mutant("record-ignores-digest", "gate.rs",
+           "        && crate::bytes::same(recorded_id, id)\n        && crate::bytes::same(recorded_digest, digest)",
+           "        && crate::bytes::same(recorded_id, id)",
+           ("Writfold.Core.Gate.same_record_spec",)),
+    # a gate on a KB record (#295): the same bytes of another record are another subject
+    Mutant("record-ignores-id", "gate.rs",
+           "        && crate::bytes::same(recorded_id, id)\n        && crate::bytes::same(recorded_digest, digest)",
+           "        && crate::bytes::same(recorded_digest, digest)",
+           ("Writfold.Core.Gate.same_record_spec",)),
+    # a gate on a KB record (#295): a record that could not be read is no subject
+    Mutant("record-unread-same", "gate.rs",
+           "    !id.is_empty()\n        && !digest.is_empty()\n        && crate::bytes::same",
+           "    crate::bytes::same",
+           ("Writfold.Core.Gate.same_record_spec",)),
+    # a gate on a KB record (#295): bound still needs the run and an intact digest
+    Mutant("record-bound-ignores-record", "gate.rs",
+           "        same_record(recorded_id, recorded_digest, id, digest),\n        intact,",
+           "        true,\n        intact,",
+           ("Writfold.Core.Gate.bound_record_spec",)),
     # runs (#241): two open runs with one key are never chosen between
     Mutant("keyed-first-wins", "runs.rs",
            "    } else if open_with_key == 1 {",
@@ -2453,6 +2483,54 @@ CORE_MUTANTS = (
                "  | .one, w, es => atLeastOne w es",
                ("Calculus.excess_is_witness", "Calculus.one_is_resolve",
                 "Calculus.single_needs_whole")),
+    # law T over law L's policy (#294): a list of facts that lost some is never clean
+    CoreMutant("owed-short-is-some", "Gated.lean",
+               "if facts.length = names then some facts else some [.unknown]",
+               "some facts",
+               ("Calculus.miscounted_never_clean", "Calculus.gated_owed_clean_iff")),
+    # law T over law L's policy (#294): a named edge is asked
+    CoreMutant("owed-named-is-none", "Gated.lean",
+               "  if names = 0 then none else",
+               "  if names = 1 then none else",
+               ("Calculus.owed_none_iff", "Calculus.owed_counted", "Calculus.miscounted_never_clean",
+                "Calculus.gated_owed_clean_iff")),
+    # law T over law L's policy (#294): the table takes what law L answers
+    CoreMutant("gated-skips-table", "Gated.lean",
+               "  l.change s t (pass policy past reasoned)",
+               "  pass policy past reasoned",
+               ("Calculus.Life.gated_clean_iff", "Calculus.Life.clean_edge_unmet_refused",
+                "Calculus.Life.gated_final_stays")),
+    # law T over law L's policy (#294): asking only withholds
+    CoreMutant("gated-none-refused", "Gated.lean",
+               "  l.change s t (pass policy past reasoned)",
+               "  l.change s t (match policy with | none => .refused | some _ => pass policy past reasoned)",
+               ("Calculus.Life.gated_clean_iff",)),
+    # a gate on a KB record (#295): the same record in other bytes is another subject
+    CoreMutant("record-same-ignores-digest", "Gated.lean",
+               " && decide (recId = id) && decide (recDigest = digest)",
+               " && decide (recId = id)",
+               ("Calculus.record_receipt_moved_never_current",)),
+    # a gate on a KB record (#295): the bytes of another record are another subject
+    CoreMutant("record-same-ignores-id", "Gated.lean",
+               " && decide (recId = id) && decide (recDigest = digest)",
+               " && decide (recDigest = digest)",
+               ("Calculus.record_receipt_other_never_bound",)),
+    # a gate on a KB record (#295): a record that could not be read is no subject
+    CoreMutant("record-unread-is-same", "Gated.lean",
+               "  !id.isEmpty && !digest.isEmpty && decide (recId = id)",
+               "  decide (recId = id)",
+               ("Calculus.record_unread_never_current",)),
+    # a gate on a KB record (#295): a receipt decides only when bound
+    CoreMutant("record-current-ignores-bound", "Gated.lean",
+               "  recordBound sameRun recId recDigest id digest intact && sameDefinition && sameScope",
+               "  sameDefinition && sameScope",
+               ("Calculus.record_receipt_other_never_current", "Calculus.record_receipt_moved_never_current",
+                "Calculus.record_unread_never_current")),
+    # a gate on a KB record (#295): bound still needs an intact digest
+    CoreMutant("record-bound-forgets-intact", "Gated.lean",
+               "  sameRun && sameRecord recId recDigest id digest && intact",
+               "  sameRun && sameRecord recId recDigest id digest",
+               ("Calculus.record_bound_same",)),
     # law T over data: an unlisted edge is off the table
     CoreMutant("table-unlisted-clean", "Life.lean",
                "      | false, false => .none\n  final := final",
@@ -2928,6 +3006,7 @@ DERIVED = {
     "Calculus.pass_refines_admit": "pass_clean_iff with admit_pass_iff",
     "Calculus.settle_and": "settle withholds on a guard of resolved and passes w otherwise; no definition of settle that only withholds breaks it",
     "Calculus.settle_idem": "settle_only_withholds with settle_unknown: settling a word settle gave changes nothing",
+    "Calculus.Life.asking_only_withholds": "gated_clean_iff at both policies: the iff has the policy only as a hypothesis, so no definition of gated that keeps it can break this",
     "Calculus.differ_perm": "differ_iff: the members decide differ, and a permutation keeps them",
     "Calculus.isEmpty_perm": "List.isEmpty_iff: only the empty list permutes to the empty list",
     "Calculus.counted_place": "decided over the table of placed at declared yes, and Fit.tri",

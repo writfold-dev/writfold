@@ -43,4 +43,23 @@ def passage.pass
       else ok passage.Passage.Refused
     else ok passage.Passage.Clean
 
+/-- [writfold_core::passage::pass_named]:
+    Source: 'crates/writfold-core/src/passage.rs', lines 43:0-51:1
+    Visibility: public -/
+def passage.pass_named
+  (names : Std.Usize) (facts : Slice guard.Fact) (past : Bool)
+  (reasoned : Bool) :
+  Result passage.Passage
+  := do
+  if names = 0#usize
+  then passage.pass false facts past reasoned
+  else
+    let i := Slice.len facts
+    if i = names
+    then passage.pass true facts past reasoned
+    else
+      let s ←
+        lift (Array.to_slice (Array.make 1#usize [ guard.Fact.Unknown ]))
+      passage.pass true s past reasoned
+
 end writfold_core

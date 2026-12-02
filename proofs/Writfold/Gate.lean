@@ -661,4 +661,80 @@ theorem satisfied_only_by_current_pass (rs : Slice gate.Evidence) (ac : Bool)
   obtain ⟨hac, hs⟩ := hx.mp hsat
   exact ⟨hac, hr.mp hs⟩
 
+/-! ## A gate whose subject is a KB record (#295) -/
+
+/-- `same_record` says the receipt's id and digest are the present ones,
+and that the present ones are not empty. -/
+theorem same_record_spec (ri rd i d : Slice U8) :
+    gate.same_record ri rd i d ⦃ b =>
+      b = true ↔ (i.val ≠ [] ∧ d.val ≠ [] ∧ ri.val = i.val ∧ rd.val = d.val) ⦄ := by
+  unfold gate.same_record
+  step with core.slice.Slice.is_empty_spec as ⟨ e1, he1 ⟩
+  split
+  · rename_i h1
+    simp only [WP.spec_ok, Bool.false_eq_true, false_iff, not_and]
+    intro hne; apply absurd _ hne
+    have : i.length = 0 := by simpa [h1] using he1.symm
+    simpa [Slice.length] using this
+  · rename_i h1
+    step with core.slice.Slice.is_empty_spec as ⟨ e2, he2 ⟩
+    split
+    · rename_i h2
+      simp only [WP.spec_ok, Bool.false_eq_true, false_iff, not_and]
+      intro _ hne; apply absurd _ hne
+      have : d.length = 0 := by simpa [h2] using he2.symm
+      simpa [Slice.length] using this
+    · rename_i h2
+      step with same_spec as ⟨ b3, hb3 ⟩
+      split
+      · rename_i h3
+        step with same_spec as ⟨ b4, hb4 ⟩
+        have hi : i.val ≠ [] := by
+          intro h0; apply h1; rw [he1]; simp [Slice.length, h0]
+        have hd : d.val ≠ [] := by
+          intro h0; apply h2; rw [he2]; simp [Slice.length, h0]
+        simp only [hi, hd, ne_eq, not_false_eq_true, true_and]
+        constructor
+        · intro h; exact ⟨hb3.mp h3, by rw [← hb4]; exact h⟩
+        · intro h; rw [hb4]; exact h.2
+      · rename_i h3
+        simp only [WP.spec_ok, Bool.false_eq_true, false_iff, not_and]
+        intro _ _ hr _; exact h3 (hb3.mpr hr)
+
+/-- A receipt for a record is bound exactly when it is filed in this run, is
+intact, and is about this record in these bytes. -/
+theorem bound_record_spec (sr : Bool) (ri rd i d : Slice U8) (intact : Bool) :
+    gate.bound_record sr ri rd i d intact ⦃ b =>
+      b = true ↔ (sr = true ∧ (i.val ≠ [] ∧ d.val ≠ [] ∧ ri.val = i.val ∧ rd.val = d.val) ∧
+        intact = true) ⦄ := by
+  unfold gate.bound_record
+  step with same_record_spec as ⟨ s, hs ⟩
+  step with bound_spec as ⟨ b, hb ⟩
+  rw [hb]; simp [Bool.and_eq_true, hs]
+
+/-- A receipt taken for another record is never bound to this one. -/
+theorem record_receipt_other_never_bound (sr : Bool) (ri rd i d : Slice U8) (intact : Bool)
+    (h : ri.val ≠ i.val) : gate.bound_record sr ri rd i d intact ⦃ b => b = false ⦄ := by
+  apply WP.spec_mono (bound_record_spec sr ri rd i d intact)
+  intro b hb; cases b
+  · rfl
+  · have := (hb.mp rfl).2.1.2.2.1; exact absurd this h
+
+/-- A receipt taken for the same record in other bytes is never bound. -/
+theorem record_receipt_moved_never_bound (sr : Bool) (ri rd i d : Slice U8) (intact : Bool)
+    (h : rd.val ≠ d.val) : gate.bound_record sr ri rd i d intact ⦃ b => b = false ⦄ := by
+  apply WP.spec_mono (bound_record_spec sr ri rd i d intact)
+  intro b hb; cases b
+  · rfl
+  · have := (hb.mp rfl).2.1.2.2.2; exact absurd this h
+
+/-- For the same record in the same bytes, a receipt is bound as for any
+other subject: `bound` with the subject fact true. -/
+theorem bound_record_same (sr : Bool) (i d : Slice U8) (intact : Bool)
+    (hi : i.val ≠ []) (hd : d.val ≠ []) :
+    gate.bound_record sr i d i d intact ⦃ b => b = (sr && true && intact) ⦄ := by
+  apply WP.spec_mono (bound_record_spec sr i d i d intact)
+  intro b hb
+  cases b <;> cases sr <;> cases intact <;> simp_all
+
 end Writfold.Core.Gate

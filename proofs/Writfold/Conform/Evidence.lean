@@ -1,3 +1,4 @@
+import Calculus.Gated
 import Writfold.Conform.Words
 import Writfold.Gate
 import Writfold.Current
@@ -323,5 +324,20 @@ theorem done_only_when_met (nodes : Slice plan.Node) (pos : Usize) (gs : Slice p
     · exact ⟨.checked, by decide, rfl⟩
     · exact ⟨.attested, by decide, rfl⟩
     · exact ⟨.waived, by decide, rfl⟩
+
+/-! ## A gate whose subject is a KB record (#295) -/
+
+/-- Born linked: a receipt for a KB record is bound exactly as
+`Calculus.recordBound` says, over the bytes of its recorded and present
+id and digest. -/
+theorem gate_bound_record_implements (sr : Bool) (ri rd i d : Slice U8) (intact : Bool) :
+    gate.bound_record sr ri rd i d intact ⦃ b =>
+      b = Calculus.recordBound sr ri.val rd.val i.val d.val intact ⦄ := by
+  apply WP.spec_mono (Core.Gate.bound_record_spec sr ri rd i d intact)
+  intro b hb
+  rw [Bool.eq_iff_iff, hb]
+  simp only [Calculus.recordBound, Calculus.sameRecord, Bool.and_eq_true, Bool.not_eq_true',
+    decide_eq_true_eq, List.isEmpty_eq_false_iff, ne_eq]
+  tauto
 
 end Writfold.Core.Conform

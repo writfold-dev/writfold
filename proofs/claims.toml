@@ -4798,3 +4798,56 @@ mutants = [
   "unread-is-zero",
   "unknown-hides-excess",
 ]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/passage.rs"
+function = "pass_named"
+lean = "writfold_core.passage.pass_named"
+theorems = [
+  "Writfold.Core.Passage.pass_named_spec",
+  "Writfold.Core.Passage.short_never_clean",
+  "Writfold.Core.Passage.no_names_unchanged",
+  "Writfold.Core.Passage.counted_unchanged",
+  "Writfold.Core.Conform.pass_named_implements",
+]
+total = "Writfold.Core.Passage.pass_named_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "short-is-clean",
+  "named-is-unasked",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate.rs"
+function = "same_record"
+lean = "writfold_core.gate.same_record"
+theorems = [
+  "Writfold.Core.Gate.same_record_spec",
+]
+total = "Writfold.Core.Gate.same_record_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "record-ignores-digest",
+  "record-ignores-id",
+  "record-unread-same",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate.rs"
+function = "bound_record"
+lean = "writfold_core.gate.bound_record"
+theorems = [
+  "Writfold.Core.Gate.bound_record_spec",
+  "Writfold.Core.Gate.record_receipt_other_never_bound",
+  "Writfold.Core.Gate.record_receipt_moved_never_bound",
+  "Writfold.Core.Gate.bound_record_same",
+  "Writfold.Core.Conform.gate_bound_record_implements",
+]
+total = "Writfold.Core.Gate.bound_record_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "record-bound-ignores-record",
+]

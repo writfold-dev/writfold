@@ -1,3 +1,4 @@
+import Calculus.Gated
 import Writfold.Conform.Words
 import Writfold.Guard
 import Writfold.Passage
@@ -316,6 +317,31 @@ theorem pass_implements (a : Bool) (fs : Slice guard.Fact) (p r : Bool) :
         Bool.not_true, Bool.false_or, h]
       cases fs.val.all Core.Guard.metF <;> rfl
   · cases r <;> simp [Core.Passage.passOf, Calculus.pass, passageOf]
+
+/-- Born linked: `passage::pass_named` is `Calculus.pass` over `Calculus.owed`
+of the number of requirements the edge names and the facts' words, so a
+list of facts that lost some is never clean (#294). -/
+theorem pass_named_implements (names : Usize) (fs : Slice guard.Fact) (p r : Bool) :
+    passage.pass_named names fs p r ⦃ x =>
+      passageOf x = Calculus.pass (Calculus.owed names.val (fs.val.map factTri)) p r ⦄ := by
+  apply WP.spec_mono (Core.Passage.pass_named_spec names fs p r)
+  intro x hx; subst hx
+  by_cases h0 : names.val = 0
+  · cases p <;> cases r <;> simp [Core.Passage.passNamedOf, Core.Passage.passOf, Calculus.owed,
+      Calculus.pass, passageOf, h0]
+  · by_cases hl : fs.val.length = names.val
+    · have h := all_metF_admits fs.val
+      have hb : (names.val != 0) = true := by simpa using h0
+      cases p
+      · simp only [Core.Passage.passNamedOf, Core.Passage.passOf, Calculus.owed, Calculus.pass,
+          h0, hl, hb, decide_true, Bool.true_and, List.length_map,
+          Bool.false_eq_true, ↓reduceIte, Bool.not_true, Bool.false_or, h]
+        cases fs.val.all Core.Guard.metF <;> rfl
+      · cases r <;> simp [Core.Passage.passNamedOf, Core.Passage.passOf, Calculus.owed,
+          Calculus.pass, passageOf, h0, hl]
+    · have hb : (names.val != 0) = true := by simpa using h0
+      cases p <;> cases r <;> simp [Core.Passage.passNamedOf, Core.Passage.passOf, Calculus.owed,
+        Calculus.pass, passageOf, h0, hl, hb, Calculus.Tri.all, Calculus.Tri.admits, Calculus.Tri.and]
 
 /-! ## Law U: `kb.published` (#242) -/
 

@@ -94,4 +94,60 @@ theorem past_never_clean (a : Bool) (fs : Slice guard.Fact) (r : Bool) :
   intro x hx; subst hx
   cases r <;> simp [passOf]
 
+/-- `pass_named`, as a table: with no names nothing is asked; with names,
+the requirements are met only when there are as many facts as names and
+every one is met. -/
+def passNamedOf (names : Nat) (facts : List guard.Fact) (past reasoned : Bool) : passage.Passage :=
+  passOf (names != 0) (decide (facts.length = names) && facts.all Core.Guard.metF) past reasoned
+
+theorem pass_named_spec (names : Usize) (fs : Slice guard.Fact) (p r : Bool) :
+    passage.pass_named names fs p r ⦃ x => x = passNamedOf names.val fs.val p r ⦄ := by
+  unfold passage.pass_named
+  have hL : (Slice.len fs).val = fs.val.length := by simp
+  split
+  · rename_i h0
+    have : names.val = 0 := by rw [h0]; rfl
+    apply WP.spec_mono (pass_spec false fs p r)
+    intro x hx; rw [hx]; simp [passNamedOf, this, passOf]
+  · rename_i h0
+    have hn : names.val ≠ 0 := by
+      intro h; apply h0; apply UScalar.eq_of_val_eq; simpa using h
+    simp only []
+    split
+    · rename_i hl
+      have hl' : fs.val.length = names.val := by rw [← hL, hl]
+      apply WP.spec_mono (pass_spec true fs p r)
+      have hb : (names.val != 0) = true := by simpa using hn
+      intro x hx; rw [hx]; simp [passNamedOf, hb, hl']
+    · rename_i hl
+      have hl' : fs.val.length ≠ names.val := by
+        intro h; apply hl; apply UScalar.eq_of_val_eq; rw [hL, h]
+      simp only [lift, bind_tc_ok]
+      have hb : (names.val != 0) = true := by simpa using hn
+      step with pass_spec as ⟨ x, hx ⟩
+      rw [hx]
+      simp [passNamedOf, hb, hl', Array.to_slice, Array.make, Core.Guard.metF, passOf]
+
+/-- A named requirement with no fact, or with the wrong number, is never
+clean. -/
+theorem short_never_clean (names : Usize) (fs : Slice guard.Fact) (p r : Bool)
+    (h0 : names.val ≠ 0) (h : fs.val.length ≠ names.val) :
+    passage.pass_named names fs p r ⦃ x => x ≠ .Clean ⦄ := by
+  apply WP.spec_mono (pass_named_spec names fs p r)
+  intro x hx; subst hx
+  cases p <;> cases r <;> simp [passNamedOf, passOf, h0, h]
+
+/-- With no names, `pass_named` is `pass` with nothing asked. -/
+theorem no_names_unchanged (fs : Slice guard.Fact) (p r : Bool) :
+    passage.pass_named 0#usize fs p r ⦃ x => x = passOf false true p r ⦄ := by
+  apply WP.spec_mono (pass_named_spec 0#usize fs p r)
+  intro x hx; subst hx; simp [passNamedOf, passOf]
+
+/-- With as many facts as names, `pass_named` is `pass` with a policy. -/
+theorem counted_unchanged (names : Usize) (fs : Slice guard.Fact) (p r : Bool)
+    (h0 : names.val ≠ 0) (h : fs.val.length = names.val) :
+    passage.pass_named names fs p r ⦃ x => x = passOf true (fs.val.all Core.Guard.metF) p r ⦄ := by
+  apply WP.spec_mono (pass_named_spec names fs p r)
+  intro x hx; subst hx; simp [passNamedOf, h0, h, passOf]
+
 end Writfold.Core.Passage

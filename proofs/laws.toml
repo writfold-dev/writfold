@@ -2190,3 +2190,21 @@ why = "the resume cursor's hash domain string: not a file, a cursor is opaque te
 [[sort]]
 out = ["writfold-checker/1"]
 why = "the checker protocol's name, carried in a request and a receipt: not a file"
+
+# --- #294 law T over law L's policy; #295 a gate on a KB record ---
+
+[[link]]
+function = "passage.pass_named"
+implements = "Calculus.owed"
+theorem = "Writfold.Core.Conform.pass_named_implements"
+laws = ["Calculus.owed_none_iff", "Calculus.owed_counted", "Calculus.miscounted_never_clean", "Calculus.gated_owed_clean_iff"]
+
+[[link]]
+function = "gate.bound_record"
+implements = "Calculus.recordBound"
+theorem = "Writfold.Core.Conform.gate_bound_record_implements"
+laws = ["Calculus.record_receipt_other_never_bound", "Calculus.record_receipt_other_never_current", "Calculus.record_receipt_moved_never_current", "Calculus.record_unread_never_current", "Calculus.record_bound_same"]
+
+[[out]]
+function = "gate.same_record"
+why = "byte equality of a receipt's recorded id and digest with the present ones, and a present record that was read (same_record_spec); an input of bound_record, linked as Calculus.sameRecord"

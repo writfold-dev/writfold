@@ -34,9 +34,25 @@ pub fn pass(asked: bool, facts: &[Fact], past: bool, reasoned: bool) -> Passage 
     }
 }
 
+/// [`pass`] over a policy that names `names` requirements, judged as
+/// `facts` (`Calculus.owed`, #294). No names, no policy: the declared
+/// exemption. Names with as many facts: the policy. Names with any other
+/// number of facts, a list that lost some: one requirement that could not
+/// be told, so the change is never clean (`pass(true, &[], ..)` is clean,
+/// and a miscounted list must not reach it).
+pub fn pass_named(names: usize, facts: &[Fact], past: bool, reasoned: bool) -> Passage {
+    if names == 0 {
+        pass(false, facts, past, reasoned)
+    } else if facts.len() == names {
+        pass(true, facts, past, reasoned)
+    } else {
+        pass(true, &[Fact::Unknown], past, reasoned)
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{Passage, pass};
+    use super::{Passage, pass, pass_named};
     use crate::guard::Fact;
 
     #[test]
@@ -51,6 +67,23 @@ mod tests {
         assert_eq!(pass(true, &[], false, false), Passage::Clean);
         assert_eq!(pass(true, &unmet, false, true), Passage::Refused);
         assert_eq!(pass(true, &unknown, false, true), Passage::Refused);
+    }
+
+    #[test]
+    fn a_named_requirement_with_no_fact_is_never_clean() {
+        let met = [Fact::Met, Fact::Met];
+        assert_eq!(pass_named(0, &[], false, false), Passage::Clean);
+        assert_eq!(pass_named(0, &[Fact::Unmet], false, false), Passage::Clean);
+        assert_eq!(pass_named(2, &met, false, false), Passage::Clean);
+        assert_eq!(
+            pass_named(2, &[Fact::Met, Fact::Unmet], false, false),
+            Passage::Refused
+        );
+        for facts in [&[][..], &met[..1], &[Fact::Met, Fact::Met, Fact::Met][..]] {
+            assert_eq!(pass_named(2, facts, false, true), Passage::Refused);
+            assert_eq!(pass_named(2, facts, true, true), Passage::OnRecord);
+            assert_eq!(pass_named(2, facts, true, false), Passage::Refused);
+        }
     }
 
     #[test]
