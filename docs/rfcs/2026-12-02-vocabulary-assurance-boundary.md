@@ -1,14 +1,14 @@
 ---
 rfc: "2026-12-02-vocabulary-assurance-boundary"
 title: "Vocabulary assurance: an executable well-formedness checker and explicit trust boundaries"
-status: draft
+status: accepted
 implementation: not-started
 authors:
   - tknawara
 created: 2026-12-02
 updated: 2026-12-02
 issue: "https://github.com/writfold-dev/writfold/issues/331"
-milestone: "Later"
+milestone: "v0.6.0-dev.55"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -180,13 +180,16 @@ not replace the tests of construction and wiring.
 
 ## Rollout
 
-All work is tracked by #331 (L, Later), split during scheduling if needed:
+Milestone v0.6.0-dev.55, in two issues, law first:
 
-1. Inventory clauses/boundaries and add generated parity cases.
-2. Introduce the pure representation/checker and discharge its proofs.
-3. Compare old and new diagnostics, wire the proved checker and update
-   assurance documentation.
-4. Use the same normalized cases in #329/#330 where their structural
+1. #331 (L): inventory the clauses of `WF` against the Rust passes, then
+   the pure representation and checker in `writfold-core`, its theorems and
+   mutants, and one claims run. Nothing is wired.
+2. #336 (M), only after that claims run is on `main`: compare old and new
+   diagnostics, wire the proved checker, add the generated parity cases and
+   the TOML subset comparison, and update the assurance guide. No file
+   under `crates/writfold-core/` or `proofs/` changes.
+3. The same normalized cases feed the fixture of #329 where its structural
    profile overlaps. Neither project depends on a new parser language.
 
 ## Unresolved questions
@@ -202,3 +205,10 @@ not require an owner to choose a new syntax.
   well-formedness decisions and their refinement, with parser/IO testing
   kept explicit. No new proof or generated test run is claimed by this
   drafting change.
+- 2026-12-02 (triage): accepted under the standing acceptance of 21
+  November 2026, unchanged in design. It is independent of the
+  [standards decision](2026-12-02-ontology-standards-decision.md) and is
+  the counterpart of keeping a language of our own: its well-formedness
+  check becomes a proved kernel. Split into #331 (kernel and proofs) and
+  #336 (wiring and tests) and scheduled as v0.6.0-dev.55. The two
+  unresolved questions are the implementer's and are recorded as built.

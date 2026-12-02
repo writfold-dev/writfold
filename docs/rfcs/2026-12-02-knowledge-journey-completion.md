@@ -1,20 +1,17 @@
 ---
 rfc: "2026-12-02-knowledge-journey-completion"
 title: "Complete the knowledge journey: premise-aware gates, explicit rebinding and exercised claims"
-status: draft
+status: accepted
 implementation: not-started
 authors:
   - tknawara
 created: 2026-12-02
 updated: 2026-12-02
 issue: "https://github.com/writfold-dev/writfold/issues/286"
-milestone: "Later"
+milestone: "v0.6.0-dev.56"
 supersedes: []
 superseded_by: []
-blocked_on:
-  - "https://github.com/writfold-dev/writfold/issues/329"
-  - "https://github.com/writfold-dev/writfold/issues/326"
-  - "https://github.com/writfold-dev/writfold/issues/327"
+blocked_on: []
 ---
 
 # RFC: Complete the knowledge journey
@@ -206,20 +203,22 @@ by this proposal.
 
 ## Rollout and ownership
 
-| Order | Issue | Deliverable | Size |
+| Milestone | Issue | Deliverable | Size |
 |---|---|---|---|
-| Now | #333 | Accurate status/claim-to-recipe links | S |
-| Now | #286 | Replay the already-shipped step-premise stage | M |
-| First wave | #329 | Standards comparison report | M |
-| Next | #326 | Gate premises and currency | M |
-| Next | #327 | Explicit, history-preserving adoption | M |
-| Integration | #286 | Full revised journey and failure matrix | M |
-| Later addition | #332 / #146 | Execution-view and actual contract examples | L each |
+| v0.6.0-dev.53 | #333 | Accurate status and claim-to-recipe links | S |
+| v0.6.0-dev.53 | #335 | Replay the already-shipped step-premise stage (stages 1 and 2) | S |
+| v0.6.0-dev.53 | #329 | The standards comparison fixture | M |
+| v0.6.0-dev.56 | #326 | Gate premises and currency: proofs and model first, then wiring | M |
+| v0.6.0-dev.57 | #327 | Explicit, history-preserving adoption: proofs first, then the verb | M |
+| v0.6.0-dev.57 | #286 | The full journey and its failure matrix, replayed; closes | M |
+| Later | #332, #146 | Execution view and actual contract examples (stage 9) | L each |
 
-All remain in Later for release scheduling. This table is the recommended
-order, not a promise of release dates. #280 tracks the whole follow-through;
-#113 can publish only the stages that the recipe has actually exercised.
-Do not close #286 on the basis of #257 alone.
+Within dev.56 and dev.57 the order is law first: the theorems and mutants
+above, the protocol model, one claims run, and only then a commit that
+changes a verb. #280 tracks the whole follow-through; #113 can publish only
+the stages that the recipe has actually exercised. Do not close #286 on the
+basis of #257 alone. Stage 9 does not hold #286 open: the recipe says which
+notions it exercises, and #332 adds the rest when it is built.
 
 ## Unresolved questions
 
@@ -233,3 +232,11 @@ contract supplied to a checker. Neither needs a global replan engine.
 - 2026-12-02: drafted at the owner's request. Recognize #257 as shipped,
   retain #326/#327 as the implementation owners, and make the unfinished
   replay, standards experiment and documentation work explicit.
+- 2026-12-02 (triage): accepted under the standing acceptance of 21
+  November 2026. Scheduled: #335 (the shipped stage, split from #286) in
+  v0.6.0-dev.53, #326 in dev.56, #327 and #286 in dev.57. No longer blocked
+  on #329, which is in dev.53 and whose decision was taken in the
+  [standards decision](2026-12-02-ontology-standards-decision.md). The two
+  unresolved questions (the adoption command and its display; the snapshot
+  contract of a checker) are settled in amendments to the
+  [premise RFC](2026-12-02-premise-pins.md) before their wiring.

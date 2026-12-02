@@ -11,7 +11,9 @@ issue: "https://github.com/writfold-dev/writfold/issues/332"
 milestone: "Later"
 supersedes: []
 superseded_by: []
-blocked_on: []
+blocked_on:
+  - "an amendment with the exact CLI and JSON normal form of the view"
+  - "a named consumer of the view (the journey's stage 9, or a harness)"
 ---
 
 # RFC: Execution vocabulary
@@ -237,3 +239,11 @@ by the fixtures; they do not block the existing native domain vocabulary.
   derived execution view; #146 retains schemas/effects, and existing
   harness-binding ownership is preserved. No new inspection command or
   tool-validation capability is claimed by this RFC alone.
+- 2026-12-02 (triage): kept as a draft in Later; not accepted, so nothing
+  is built on it. Reasons: its public surface is not designed yet (the
+  first unresolved question), it is the largest of the four follow-ups, and
+  it has no consumer until the journey (#286, v0.6.0-dev.57) closes. It is
+  next in line after dev.57; its first slice (the inventory, the normal
+  form and the fixture against `agent inspect`) can then be accepted on its
+  own. #146 stays behind it. See the
+  [standards decision](2026-12-02-ontology-standards-decision.md).

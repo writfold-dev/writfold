@@ -1,14 +1,14 @@
 ---
 rfc: "2026-12-02-vocabulary-standards-profile"
 title: "Vocabulary standards profile: reproducible comparison and a derived interchange view"
-status: draft
+status: accepted
 implementation: not-started
 authors:
   - tknawara
 created: 2026-12-02
 updated: 2026-12-02
 issue: "https://github.com/writfold-dev/writfold/issues/329"
-milestone: "Later"
+milestone: "v0.6.0-dev.53"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -18,60 +18,58 @@ blocked_on: []
 
 ## Summary
 
-Keep the native structural TOML source selected by #282 while completing
-the comparison that decision requested. #329 owns the reproducible
-experiment and the resulting profile decision; #330 owns the derived
-projection that the experiment consumes. A public export or an alternative
-authoring frontend follows a recorded result, not an assumption about a
-standard's limitations.
+This is the design of the two pieces of work the
+[standards decision](2026-12-02-ontology-standards-decision.md) keeps:
+the replayable comparison (#329, v0.6.0-dev.53) and the derived projection
+(#330, v0.6.0-dev.54). The decision itself, its measurements and the
+options it declined are in that RFC and are not repeated here. Native
+structural TOML stays the only source (#282).
 
 The product remains Git text plus a rebuildable SQLite index and a static
-binary. This RFC proposes no full OWL reasoner, general SPARQL runtime,
-ODRL evaluator, remote imports or production Python dependency. A pinned
-external validator may run in the developer fixture. Its execution and
-deployment costs must be measured and reported before runtime adoption.
+binary. Nothing here adds an OWL reasoner, a SPARQL runtime, an ODRL
+evaluator, remote imports, an RDF crate or a Python dependency to the
+product. A pinned external validator runs in the developer fixture only.
 
 ## Proof obligations
 
-The comparison itself changes no product decision. The following are
-obligations for #330's finite abstract projection, before its results
-can be used by any admission path. The theorem names are proposed work,
-not claims that proofs exist.
+No new kernel and no new theorem. The comparison changes no product
+decision, and the projection is rendering: it admits and refuses nothing.
 
-| Operation | Proposed theorem | Meaning |
-|---|---|---|
-| `project(profile, vocabulary, records)` | `project_supported_or_refused` | Every constraint selected by the profile is represented, or the result names what it cannot represent |
-| Target and identifier mapping | `project_targets_exact`, `project_identity_injective` | Each selected record has exactly its intended target and distinct resolved identities remain distinct |
-| Bounded structural interpretation | `structural_projection_iff` | For well-formed, complete, supported inputs, native structural satisfaction equals the formal interpretation of the projected constraints |
-| Relationship projection | `project_distinct_targets` | Duplicate links to one resolved target count once; two distinct targets remain two |
-| Input accounting | `project_remainder_preserved` | Unread or unresolved in-scope input never yields a whole projection |
-| Evidence adapter, if later added | `structural_pass_not_admission` | A structural report alone does not establish scope, currency, provenance or permission |
+| Operation | Law | Kernel | Link |
+|---|---|---|---|
+| Whether an export is whole | U | `account::remainder`, `account::whole` (shipped, proved in `proofs/Writfold/Account.lean`) | to `Calculus.remainder` and `Calculus.whole`, as shipped |
 
-The abstract structural interpretation covers the exact SHACL components
-selected below. It must be defined against their normative semantics;
-calling a bespoke predicate "SHACL" does not prove agreement with SHACL.
-The result is not a proof of an external engine or serializer.
+Each entity of the normal form (`kb vocab --json`) and each selected record
+is classed by the caller as carried (`Judged`), set out by a named rule of
+the profile (`DeclaredOut`: lifecycle changes, gated edges, invariants,
+citations, the query surface), or left over (`Remainder`: unread, an end
+that does not resolve, a construct the profile does not name). The export
+says `whole` only when nothing is left over. The classing is tested; a test
+removes a profile row and expects `partial`.
 
-Reuse laws R, U and V, the existing scope accounting and the pin/gate
-kernels. Add conformance links or explicit out-of-scope register entries
-before wiring. Mutants: discard an unsupported constraint; mark an unread
-parent whole; merge two identifiers; count duplicate relationship records
-as two owners; discard an inherited bound; turn an engine error into a
-pass. Each must fail its named property or boundary test.
+**Withdrawn on 2 December 2026** (see the decision RFC): the seven theorems
+this section first proposed for the projection
+(`project_supported_or_refused`, `project_targets_exact`,
+`project_identity_injective`, `structural_projection_iff`,
+`project_distinct_targets`, `project_remainder_preserved`,
+`structural_pass_not_admission`). The remainder property is law U as
+shipped. The equivalence would need a Lean model of SHACL's components that
+nothing else in the product uses; it becomes an obligation again only if a
+projection result is ever read by an admission path or a standard becomes a
+source. The mutants listed with them stay as test cases of the fixture:
+discard an unsupported constraint, mark an unread parent whole, merge two
+identifiers, count two records to one target as two owners, discard an
+inherited bound, turn an engine error into a pass.
 
-Tested boundaries: reading TOML and JSON, resolving source paths, interning
-names, escaping RDF terms, serializing the graph, launching the pinned
-validator and interpreting its report. The external implementation is
-trusted for its reported structural result and checked by differential
-fixtures; it is never described as Lean-verified.
+Tested, not proved: reading TOML and JSON, resolving source paths, minting
+IRIs, escaping RDF terms, writing N-Triples, starting the pinned validator
+and reading its report. The external validator is trusted for its reported
+result and checked by the fixture; it is never described as Lean-verified.
 
-**Referent:** selected structural constraints of named vocabulary
-declarations and identified records at one captured snapshot.
-**Universe:** those declarations and records plus the relationships needed
-for counts; the manifest lists excluded classes of obligation and unread
-or unresolved inputs separately.
-**Site:** comparison/export first, with no admission effect. A later gate
-adapter must retain the existing unknown/refusal posture.
+**Referent:** the declarations of one vocabulary identity and the asset and
+relationship records of one snapshot. **Universe:** those entities; the
+manifest lists what the profile sets out and what is left over, separately.
+**Site:** export and comparison. No admission effect.
 
 ## Motivation and evidence
 
@@ -90,24 +88,63 @@ value.
 
 ## Behaviour
 
-The first deliverable is a repository fixture and offline replay command,
-not a new public CLI flag. Suggested layout:
+### The fixture (#329, v0.6.0-dev.53)
 
-- `fixtures/vocabulary-interop/cases/`: native declarations, input records,
-  an independently authored reference shapes graph and expected outcomes.
-- `fixtures/vocabulary-interop/profile.json`: exact supported constructs,
-  target selection, numeric limits, status filtering and intentional gaps.
-- `scripts/vocabulary-interop`: replay a named Writfold binary and the
-  checker version recorded by the fixture lock.
-- A retained report per case: native structural result, raw validator
-  result, Writfold scope verdict, diagnostics and source mappings.
+A repository fixture and an offline replay command. No product flag.
 
-These paths are proposals and do not exist merely because this RFC does.
-The implementation must select and record actual checker versions,
-dependency hashes and invocation flags. Do not use "latest". Installation
-may fetch dependencies during setup; the replay must then work offline.
-An unsupported construct, invocation failure or malformed report has its
-own result and never appears as conforming.
+- `fixtures/vocabulary-interop/cases/<case>/`: the native declarations and
+  records, a reference shapes graph and data graph written by hand, and the
+  expected outcome of each side.
+- `fixtures/vocabulary-interop/lock.txt`: the validator and its
+  dependencies by version and hash. The seed is what the decision RFC ran:
+  pySHACL 0.40.2 on rdflib 7.6.0. Never "latest".
+- `scripts/vocabulary-interop`: replays a named `writfold` binary and the
+  locked validator, offline after setup, and keeps a report per case: the
+  native verdict and diagnostics, the raw validation report, and whether
+  the pair is expected to agree.
+
+The thirteen cases the decision RFC ran are the seed: `c01` to `c11`, `l1`,
+`l2`. The matrix below adds the rest. An unsupported construct, a failed
+start and a malformed report each have their own result and never read as
+conforming. A hand-written shapes graph is a test oracle and never a second
+production schema.
+
+In the same milestone, with no code: the grammar reference gains the
+**standards map** (one row per construct: the standard term it is the
+checked reading of, or "Writfold only" with the reason) and the **growth
+rule** of the decision RFC.
+
+### The projection (#330, v0.6.0-dev.54)
+
+```text
+writfold kb export --shapes [--base IRI]
+writfold kb export --graph  [--base IRI]
+writfold kb export --manifest
+```
+
+- `--shapes` prints the vocabulary: each kind as an `rdfs:Class` that is
+  also a `sh:NodeShape` (an implicit class target), `is_a` as
+  `rdfs:subClassOf`, and the constraints of the table below.
+- `--graph` prints the asset and relationship records. A relationship
+  record is a node with its type, ends, status and evidence. For a relation
+  with `each_from`, a direct edge is added per distinct live target, as the
+  shipped count reader computes them, each with a trace to its records.
+- `--manifest` prints, as JSON, the profile name, the vocabulary identity,
+  what was carried, what the profile sets out and what is left over.
+- Output is N-Triples in sorted order, one triple per line, with
+  deterministic blank-node labels, so that two runs are byte-equal and a
+  diff is a diff of facts. It is written by hand: IRIs are built from names
+  the grammar already restricts, and only string literals need escaping.
+- The last line is a `#` comment (legal in N-Triples) with the usual
+  trailer and `export=whole|partial carried=N set_out=N left=N`. Exit 0
+  when whole and 2 otherwise, as `kb vocab check` exits on an unknown.
+- `--base` defaults to `urn:writfold:`. Nothing is minted under a web
+  domain (owner question 2 of the decision RFC).
+
+`kb export --prov` (#273) joins the same verb when it has a consumer and
+reuses these names. If the manifest is given a schema name
+(`writfold-export/1`), its `[[sort]]` row lands in the same commit and one
+claims run records it.
 
 ## Design
 
@@ -218,12 +255,11 @@ required by this proposal.
 
 ## Alternatives
 
-Native-only authoring plus a derived export is the default to evaluate.
-A bounded standards importer may be useful if it reduces real authoring or
-integration work; a continuously interpreted second frontend costs more
-and needs its own lowering contract. A full reasoner is outside this
-problem. LinkML is an alternative generator to measure if a consumer needs
-it, not an assumed replacement or mandatory Python runtime.
+Native authoring with a derived export is the decision; the
+[decision RFC](2026-12-02-ontology-standards-decision.md) weighs the others
+with measurements. A bounded importer and further targets (JSON Schema,
+LinkML, JSON-LD) wait for a named consumer in #337. A second, continuously
+read frontend and a full reasoner were declined there.
 
 ## Evidence and tests
 
@@ -237,23 +273,20 @@ checks. This is a correctness experiment, not a new benchmark programme.
 
 ## Rollout
 
-1. #329 (M, Later): define and replay the common subset, using a small
-   prototype projector as needed. Amend the source-choice rationale.
-2. #330 (L, Later): harden the projection and its formal mapping after the
-   profile is established. The fixture is its initial named consumer.
-3. #286: include the comparison artifact in the complete journey.
-4. Public export/import exposure needs a follow-up RFC amendment recording
-   the consumer and exact CLI. #273 continues to own PROV provenance export.
-
-The prototype in step 1 prevents a circular dependency between comparison
-and production-quality projection.
+1. #329 (M, v0.6.0-dev.53): the fixture, the replay script, the standards
+   map and the growth rule.
+2. #330 (M, v0.6.0-dev.54): `kb export`, tested by the fixture with the
+   generated graphs in place of the hand-written ones. The hand-written
+   ones stay as the oracle.
+3. #286 (v0.6.0-dev.57): the journey replays the comparison.
+4. #337 (Later): an importer and further targets, on a named consumer.
+   #273 continues to own PROV export.
 
 ## Unresolved questions
 
-Before a public interface is accepted: exact supported-profile version,
-checker/version pin demonstrated by #329, and whether its evidence warrants
-an importer. None prevents executing the comparison or continuing native
-features.
+For the implementer, before #330 is wired: the exact trailer keys and the
+manifest's JSON keys, recorded here as built. Neither needs the owner. The
+namespace default is owner question 2 of the decision RFC.
 
 ## Decision log
 
@@ -261,3 +294,11 @@ features.
   #282 as the historical native-source choice; track missing comparative
   evidence in #329 and projection work in #330. No equivalence experiment
   or new proof was executed while authoring this proposal.
+- 2026-12-02 (triage): accepted under the standing acceptance of 21
+  November 2026, as amended by the
+  [standards decision](2026-12-02-ontology-standards-decision.md), which
+  ran thirteen of the cases and took the source decision this RFC had left
+  to the experiment. Amended: the summary; the proof obligations (the seven
+  proposed theorems withdrawn, the law U link in their place); the fixture
+  layout with its seed pins; the exact `kb export` surface; the rollout
+  into v0.6.0-dev.53 and dev.54. The design sections are unchanged.
