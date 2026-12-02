@@ -6,6 +6,11 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.43
+
+- **fix: `kb vocab check --since REV`: the word agrees with the exit status** ([#288](https://github.com/writfold-dev/writfold/issues/288)): `vocabulary=` now judges the records and the changes since REV together. A change off its table is a witness, so the word is `misfit` (it read `conforms` beside `off-table=N`, exit 2); a change whose kind, relation or lifecycle did not read is counted untyped (it was skipped), and history that is not local makes the word `unknown`. The numbers `fits`, `misfit` and `untyped` are still those of the records.
+- **fix: `writfold_change.by` is written only with `--by`** ([#288](https://github.com/writfold-dev/writfold/issues/288)): without it the key is left out (it was `""`).
+
 ## v0.6.0-dev.42
 
 - **`status ID --set WORD` on an asset or a relationship** ([#278](https://github.com/writfold-dev/writfold/issues/278)): when its kind (or its relation) names a lifecycle, `--set` writes the asset's `lifecycle` or the relationship's `status` along that lifecycle's table: an edge in `edges` is clean, an edge in `past` needs `--note TEXT [--by WHO]` and is a change on the record, an edge in both is taken either way, and any other change, and any change out of a `final` state, is refused (exit 3, nothing written) with the changes the table has from the present state. `--note` or `--by` on a clean-only edge is a usage error. `--set` to the word the record has writes nothing: exit 0, `already WORD`. A change on the record writes `"writfold_change": {"from", "to", "at", "note", "by"}` beside the word; a later clean change leaves it as it is. One JSON value is replaced and every other byte of the file is kept. A record whose kind names no lifecycle is refused as before (`status --set does not write asset records in v1`), and so is a record a catalog manages (its input is its authority) and a record with no state key.

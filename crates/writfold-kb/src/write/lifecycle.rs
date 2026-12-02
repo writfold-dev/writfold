@@ -158,13 +158,13 @@ pub fn plan(session: &Session<'_>, rec: &Rec, s: &SetStatus, word: &str) -> Resu
         Passage::OnRecord => true,
         Passage::Refused => return Err(why_not(l, (&from, word), way, note.is_some())),
     };
-    let fields = vec![
+    let mut fields = vec![
         ("from", from.clone()),
         ("to", word.to_owned()),
         ("at", time::stamp(session.now)),
         ("note", note.clone().unwrap_or_default()),
-        ("by", by.unwrap_or_default()),
     ];
+    fields.extend(by.map(|who| ("by", who)));
     let beside = on_record.then_some(("writfold_change", fields.as_slice()));
     let edited = json_edit::apply(&text, &Change { key, word, beside }).ok_or_else(|| {
         refused(format!(

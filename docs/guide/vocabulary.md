@@ -208,6 +208,8 @@ A change on the record writes, beside the word, a `writfold_change` key and noth
   },
 ```
 
+`by` is written only with `--by` (since v0.6.0-dev.43; before, an empty `"by": ""` was written without it).
+
 The file holds the last change made on the record; earlier ones are in Git history. `--note` or `--by` on an edge listed only in `edges` is a usage error: a clean edge has no way past to give a reason for. `--set` to the word the record already has writes nothing (`# note: already active`, exit 0). Refused as before: a record whose kind names no lifecycle (`status --set does not write asset records in v1`), and a record a catalog manages (its input is its authority).
 
 ### Hand edits and catalog patches: `--since`
@@ -218,17 +220,17 @@ A table is enforced where Writfold writes. A person can still edit the JSON, and
 $ writfold kb vocab check --since HEAD
 asset harbor-api [active] Harbor billing API @inventory/assets/harbor-api.json:6 !vocab=off-table
   vocab: retired -> active since HEAD; retired is final in lifecycle service @.writfold/vocabulary/lifecycles/service.toml:2
-# coverage=complete records=5/5 shown=1 omitted=0 vocabulary=conforms judged=5 fits=5 misfit=0 untyped=0 free=0 identity=ea18292db0d8 off-table=1 kb=129818efb461+dirty:1 index=refreshed:1 cursor=none q=d1517a3bfab5
+# coverage=complete records=5/5 shown=1 omitted=0 vocabulary=misfit judged=5 fits=5 misfit=0 untyped=0 free=0 identity=ea18292db0d8 off-table=1 kb=129818efb461+dirty:1 index=refreshed:1 cursor=none q=d1517a3bfab5
 $ writfold kb vocab check --since HEAD
 asset edge-gw [retired] Edge gateway @inventory/assets/edge-gw.json:6 !vocab=off-table
   vocab: active -> retired since HEAD; lifecycle service takes it only on the record, and the record has no writfold_change for it @.writfold/vocabulary/lifecycles/service.toml:2
-# coverage=complete records=6/6 shown=1 omitted=0 vocabulary=conforms judged=6 fits=6 misfit=0 untyped=0 free=0 identity=ea18292db0d8 off-table=1 kb=2800a2ce6112+dirty:1 index=refreshed:1 cursor=none q=d1517a3bfab5
+# coverage=complete records=6/6 shown=1 omitted=0 vocabulary=misfit judged=6 fits=6 misfit=0 untyped=0 free=0 identity=ea18292db0d8 off-table=1 kb=2800a2ce6112+dirty:1 index=refreshed:1 cursor=none q=d1517a3bfab5
 $ writfold kb vocab check --since no-such-rev
 # note: no-such-rev is not in this clone, so state changes since it cannot be judged (untyped: history-not-local)
-# coverage=partial records=6/6 shown=0 omitted=0 answer=unknown reason=history-not-local vocabulary=conforms judged=6 fits=6 misfit=0 untyped=0 free=0 identity=ea18292db0d8 kb=2800a2ce6112 index=refreshed:1 cursor=none q=3963a787334d
+# coverage=partial records=6/6 shown=0 omitted=0 answer=unknown reason=history-not-local vocabulary=unknown judged=6 fits=6 misfit=0 untyped=0 free=0 identity=ea18292db0d8 kb=2800a2ce6112 index=refreshed:1 cursor=none q=3963a787334d
 ```
 
-(The two answers above are from two edits of two different assets, each made after a commit; the work tree was restored between them.) A REV that is not in this clone is `unknown`: missing history is not evidence of a change. A record that did not exist at REV is not judged. Each exits 2.
+(The two answers above are from two edits of two different assets, each made after a commit; the work tree was restored between them.) A REV that is not in this clone is `unknown`: missing history is not evidence of a change. A record that did not exist at REV is not judged. Each exits 2. The word `vocabulary=` judges the records and the changes together (`conforms` from the proved kernel, law V): a change off its table is a witness, so the word is `misfit` even when every record fits now; a change whose kind, relation or lifecycle did not read, and history that is not local, make it `unknown`. The numbers `fits`, `misfit` and `untyped` stay those of the records (since v0.6.0-dev.43, [#288](https://github.com/writfold-dev/writfold/issues/288); before, the word could read `conforms` beside `off-table=1`).
 
 ## Keeping the KB conforming: a gate
 

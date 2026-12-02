@@ -9,6 +9,7 @@
 //! (history-not-local)`: missing history is not evidence of a change. A
 //! record that did not exist at REV is not judged. Git reads and rows are
 //! tested IO; the way is the kernel's.
+use super::check::Since;
 use super::places::{Owner, owner};
 use super::places_rel::Table;
 use super::{Lifecycle, Vocabulary};
@@ -42,21 +43,35 @@ fn off_table(l: &Lifecycle, (from, to): (&str, &str), record: &Value) -> Option<
     }
 }
 
-/// The key of the state word and the lifecycle named for `rec`.
-fn table<'a>(v: &'a Vocabulary, rec: &Rec) -> Option<(&'static str, &'a Lifecycle)> {
+/// How a record's state word is judged since REV.
+enum Judge<'a> {
+    /// The key of the state word and the lifecycle that read.
+    Along(&'static str, &'a Lifecycle),
+    /// Its kind or relation, or the lifecycle it names, did not read: a
+    /// change cannot be told, so it is untyped.
+    Unread,
+    /// No lifecycle is named (or no kind is declared): nothing to judge.
+    Not,
+}
+
+/// How the state word of `rec` is judged.
+fn table<'a>(v: &'a Vocabulary, rec: &Rec) -> Judge<'a> {
     let (key, named) = match rec.kind.as_str() {
-        "asset" => match owner(&v.kinds, &rec.field("kind")?) {
-            Owner::Read(k) => ("lifecycle", k.lifecycle.as_deref()?),
-            _ => return None,
+        "asset" => match rec.field("kind").map(|k| owner(&v.kinds, &k)) {
+            Some(Owner::Read(k)) => ("lifecycle", k.lifecycle.as_deref()),
+            Some(Owner::Unread) => return Judge::Unread,
+            _ => return Judge::Not,
         },
-        _ => match owner(&v.relations, &rec.field("type")?) {
-            Owner::Read(r) => ("status", r.lifecycle.as_deref()?),
-            _ => return None,
+        _ => match rec.field("type").map(|t| owner(&v.relations, &t)) {
+            Some(Owner::Read(r)) => ("status", r.lifecycle.as_deref()),
+            Some(Owner::Unread) => return Judge::Unread,
+            _ => return Judge::Not,
         },
     };
-    match Table::of(v, Some(named)) {
-        Table::Declared(l) => Some((key, l)),
-        _ => None,
+    match (named, Table::of(v, named)) {
+        (Some(_), Table::Declared(l)) => Judge::Along(key, l),
+        (Some(_), Table::Unread) => Judge::Unread,
+        _ => Judge::Not,
     }
 }
 
@@ -96,12 +111,38 @@ fn mark(answer: &mut Answer, session: &Session<'_>, rec: &Rec, line: String, l: 
 }
 
 /// The answer of `vocab check --since REV`: the plain check, and the
-/// records whose state word left its table since REV.
+/// records whose state word left its table since REV. One verdict from
+/// [`writfold_core::vocab::conforms`] over both: an off-table change is a
+/// misfit (a witness), a change that cannot be judged and history that is
+/// not local are untyped, so the word and the exit status agree (#288).
 pub fn answer(session: &Session<'_>, rev: &str) -> Result<Answer> {
-    let mut answer = super::check::answer(session)?;
     let Some(v) = session.vocabulary() else {
-        return Ok(answer);
+        return super::check::answer(session);
     };
+    let (mut answer, counts) = super::check::judged(session, v)?;
+    let since = match changes(session, v, rev, &mut answer)? {
+        Some((off, unjudged)) => {
+            answer.words.push(("off-table", off.to_string()));
+            answer.trailer_json.push(("off-table", json!(off)));
+            Since { off, unjudged }
+        }
+        None => Since {
+            off: 0,
+            unjudged: 1,
+        },
+    };
+    super::check::summarise(&mut answer, &counts, since, v);
+    Ok(answer)
+}
+
+/// The changes since REV that left their table, and those that could not
+/// be judged; `None` when REV is not in this clone.
+fn changes(
+    session: &Session<'_>,
+    v: &Vocabulary,
+    rev: &str,
+    answer: &mut Answer,
+) -> Result<Option<(usize, usize)>> {
     let (Some(git), Some(repo)) = (session.git.as_ref(), session.ws.repo.as_ref()) else {
         return Err(KbError::Refused(
             "vocab check --since needs a KB under Git".into(),
@@ -113,11 +154,10 @@ pub fn answer(session: &Session<'_>, rev: &str) -> Result<Answer> {
     };
     let Some(commit) = kb_commit(git, reads, rev, budgets()?, &CANCELLED)? else {
         answer.unknown = Some("history-not-local");
-        answer.flagged = true;
         answer.notes.push(format!(
             "{rev} is not in this clone, so state changes since it cannot be judged (untyped: history-not-local)"
         ));
-        return Ok(answer);
+        return Ok(None);
     };
     let clause = "kind IN ('asset', 'relationship') ORDER BY kind, id";
     let recs = query::records(&session.conn, clause, &[])?;
@@ -127,29 +167,39 @@ pub fn answer(session: &Session<'_>, rev: &str) -> Result<Answer> {
         .collect();
     let names: Vec<&str> = paths.iter().map(String::as_str).collect();
     let before = crate::write::span::blobs(git, &repo.git_dir, commit.as_str(), &names)?;
-    let mut count = 0usize;
+    let (mut off, mut unjudged) = (0usize, 0usize);
     for (rec, old) in recs.iter().zip(before) {
-        let Some((key, l)) = table(v, rec) else {
-            continue;
-        };
         let (Some((_, bytes)), Some(now)) = (old, rec.status.as_deref()) else {
             continue;
+        };
+        let judge = table(v, rec);
+        let key = match judge {
+            Judge::Along(key, _) => key,
+            Judge::Unread => {
+                if rec.kind == "asset" {
+                    "lifecycle"
+                } else {
+                    "status"
+                }
+            }
+            Judge::Not => continue,
         };
         let Some(was) = then(&bytes, key) else {
             continue;
         };
-        let record: Value = serde_json::from_str(&rec.extra).unwrap_or(Value::Null);
         if was == now {
             continue;
         }
+        let Judge::Along(_, l) = judge else {
+            unjudged += 1;
+            continue;
+        };
+        let record: Value = serde_json::from_str(&rec.extra).unwrap_or(Value::Null);
         if let Some(why) = off_table(l, (&was, now), &record) {
             let line = format!("{was} -> {now} since {rev}; {why}");
-            mark(&mut answer, session, rec, line, l);
-            count += 1;
+            mark(answer, session, rec, line, l);
+            off += 1;
         }
     }
-    answer.words.push(("off-table", count.to_string()));
-    answer.trailer_json.push(("off-table", json!(count)));
-    answer.flagged |= count > 0;
-    Ok(answer)
+    Ok(Some((off, unjudged)))
 }

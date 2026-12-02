@@ -26,11 +26,11 @@ pub fn none() -> Answer {
 
 /// How many records of each fit.
 #[derive(Default)]
-struct Counts {
-    fits: usize,
-    misfit: usize,
-    untyped: usize,
-    free: usize,
+pub(super) struct Counts {
+    pub fits: usize,
+    pub misfit: usize,
+    pub untyped: usize,
+    pub free: usize,
 }
 
 /// Records of the two kinds the vocabulary judges whose file did not
@@ -47,6 +47,17 @@ pub fn answer(session: &Session<'_>) -> Result<Answer> {
     let Some(vocabulary) = session.vocabulary() else {
         return Ok(none());
     };
+    let (mut answer, counts) = judged(session, vocabulary)?;
+    summarise(&mut answer, &counts, Since::default(), vocabulary);
+    Ok(answer)
+}
+
+/// Every asset and relationship judged: the rows that do not fit, and the
+/// counts. The verdict is left to [`summarise`].
+pub(super) fn judged(
+    session: &Session<'_>,
+    vocabulary: &super::Vocabulary,
+) -> Result<(Answer, Counts)> {
     let clause = "kind IN ('asset', 'relationship') ORDER BY kind, id";
     let mut counts = Counts::default();
     let mut answer = Answer::default();
@@ -65,12 +76,23 @@ pub fn answer(session: &Session<'_>) -> Result<Answer> {
         }
     }
     counts.untyped += unreadable(session);
-    let verdict = conforms(counts.fits, counts.misfit, counts.untyped);
-    summarise(&mut answer, &counts, verdict, vocabulary);
-    Ok(answer)
+    Ok((answer, counts))
 }
 
-fn summarise(answer: &mut Answer, c: &Counts, verdict: Fact, v: &super::Vocabulary) {
+/// What `vocab check --since` adds to the verdict (#288): each change that
+/// left its table is a witness, as a misfit is; each change that could not
+/// be judged, and history that is not local, is untyped. The numbers shown
+/// stay those of the records.
+#[derive(Default, Clone, Copy)]
+pub(super) struct Since {
+    pub off: usize,
+    pub unjudged: usize,
+}
+
+/// The verdict word from the counts ([`conforms`]), the numbers, and any
+/// declaration that did not read.
+pub(super) fn summarise(answer: &mut Answer, c: &Counts, s: Since, v: &super::Vocabulary) {
+    let verdict = conforms(c.fits, c.misfit + s.off, c.untyped + s.unjudged);
     let said = match verdict {
         Fact::Met => "conforms",
         Fact::Unmet => "misfit",
