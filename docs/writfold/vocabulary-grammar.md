@@ -451,6 +451,8 @@ Sources: [SHACL](https://www.w3.org/TR/shacl/) (W3C Recommendation, 2017), [RDFS
 | (verdict) | `unknown` when a file did not read, or when nothing was judged | **Writfold only**: SHACL judges the graph it is given | `c04`, `c05`, `m06`, `m07`, `m08` |
 | (verdict) | `misfit` for a kind nothing declares | **Writfold only**: an untargeted node conforms in SHACL | `c09` |
 
+**As shipped in v0.6.0-dev.53, three atoms do not yet read as their rows say** ([#340](https://github.com/writfold-dev/writfold/issues/340); [audit](../rfcs/2026-12-02-semantic-core.md#three-places-where-they-differ-on-the-shipped-binary)): `out:R` and `in:R` count a link whose status is `closed`, `retired` or final, which `each_from` does not; `has:K` holds for an empty array, an object and `true`, which `required` reads as absent; and `fit:` judges a record without its counted relations, so a record `kb vocab check` calls a misfit for its count is not matched by `fit:misfit`.
+
 A query clause reads as a node shape: `find --where` lists the assets that conform to it. A question the expression cannot state (a path, a join, an aggregate) is asked of an exported graph with SPARQL tooling outside Writfold, and that answer is not a Writfold verdict.
 
 ## The growth rule

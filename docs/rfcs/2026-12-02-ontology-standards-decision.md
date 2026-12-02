@@ -345,3 +345,14 @@ For the owner, each with the default work proceeds on (also in #320):
   of the matrix, as `fixtures/vocabulary-interop/` and replayed on the
   v0.6.0-dev.52 release. Open: decision 2, the derived projection (#330),
   and decision 4, import on a named consumer (#337).
+- 2026-12-02 (a later look, same day): the owner asked for a wider
+  evaluation, of what everything lowers to and not of syntax. It is the
+  draft [semantic-core RFC](2026-12-02-semantic-core.md). Nothing here is
+  reversed or superseded: the Lean calculus is the core, native TOML stays
+  the only source, the projection of #330 goes ahead, the growth rule
+  applies. One correction to this record. "SHACL Core says what law V says,
+  case for case" was measured for `kb vocab check`. The standards map's rows
+  for the `--where` atoms were not measured, and two are not true of
+  v0.6.0-dev.53: `out:R` counts a closed link where `each_from` does not,
+  and `has:K` does not use the presence rule of `required` (#340). The
+  thirteen cases and the four divergences are unaffected.
