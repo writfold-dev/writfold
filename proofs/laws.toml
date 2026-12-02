@@ -2060,6 +2060,32 @@ why = "what a count is asked of the ends a subject has: a question put to counte
 function = "vocab.differs"
 why = "whether two ends differ; the search counted is built from (differs_spec, counted_spec, Calculus.differ_iff)"
 
+# --- #340 the words the readers share: a live link, a present key, a fit word ---
+
+[[word]]
+type = "vocab.Held"
+core = "Calculus.Instance.Held"
+abstraction = "heldOf"
+onto = "heldOf_onto"
+
+[[link]]
+function = "vocab.live"
+implements = "Calculus.Instance.live"
+theorem = "Writfold.Core.Conform.live_implements"
+laws = ["Calculus.Instance.live_closed_never_counts", "Calculus.Instance.live_unknown_when_lifecycle_unread", "Calculus.Instance.live_final_never_counts", "Calculus.Instance.live_told_known", "Calculus.Instance.live_yes_iff", "Calculus.Instance.in_iff_live_end"]
+
+[[link]]
+function = "vocab.present"
+implements = "Calculus.Instance.Held.present"
+theorem = "Writfold.Core.Conform.present_implements"
+laws = ["Calculus.Instance.present_never_empty", "Calculus.Instance.present_bool_iff_typed", "Calculus.Instance.has_iff_present", "Calculus.Instance.has_no_iff_required_misfit"]
+
+[[link]]
+function = "vocab.fit_is"
+implements = "Calculus.Instance.fitIs"
+theorem = "Writfold.Core.Conform.fit_is_implements"
+laws = ["Calculus.Instance.fit_is_iff", "Calculus.Instance.fit_atom_eq_fit"]
+
 # --- #292 law V over a chain and a typed value; #298 namespaces ---
 
 [[local]]

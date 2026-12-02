@@ -115,6 +115,77 @@ The Lean is a sketch, not compiled.
 - **Site:** the read verb. What it cannot decide is `answer=unknown`, exit
   2, never `none`.
 
+## Amendment (#340): what `out:`, `in:`, `has:` and `fit:` read
+
+Added 2 December 2026 for [#340](https://github.com/writfold-dev/writfold/issues/340),
+found by the audit of the [semantic-core report](2026-12-02-semantic-core.md#three-places-where-they-differ-on-the-shipped-binary).
+On v0.6.0-dev.53 `kb vocab check` and `find --where` gave different
+answers about the same record in three cases: a closed link was no link to
+a count and a link to `out:` (D1); `fit:misfit` left out the counted
+places `vocab check` judges (D2); and `has:` read `[]`, an object and `true`
+as present where `required` read them absent (D3). Each reader was right
+about the facts it was handed; nothing said the facts once.
+
+**Proof obligations, first.** Law V and law U as they stand; no new law.
+`live` (a link that counts) and `present` (a key that is there) are each
+defined once in `proofs/Calculus/Instance.lean` and read by the count
+(`endsOf`), by a `required` place and by the atoms, which
+`proofs/Calculus/Where.lean` states over the same record model (`KB`,
+`Asset`, `Link`):
+
+| Theorem | Says |
+|---|---|
+| `live_closed_never_counts` | a link whose status is `closed` or `retired` never counts, told or not |
+| `live_unknown_when_lifecycle_unread` | with the relation's lifecycle unread, a link that is not closed is not told |
+| `live_final_never_counts`, `live_told_known`, `live_yes_iff` | a final state never counts; with the lifecycle told, liveness is always told |
+| `out_is_count` | `out:R` is `atLeastOne` over the ends the count of `R` finds, with the same account of what was read |
+| `out_iff_live_end`, `out_agrees_with_count` | `out:R` holds exactly when the count finds an end; `!out:R` holds exactly when `each_from` asking for some end finds none |
+| `out_no_needs_whole`, `in_no_needs_whole` | on a partial input neither is told no |
+| `out_closed_never_counts` | a closed link is never a witness of `out:` |
+| `in_iff_live_end` | `in:R` holds exactly when a live link of `R` resolved to the record |
+| `present_never_empty`, `present_bool_iff_typed` | `null`, blank text, an object and an empty list are never present; a boolean is present exactly when a field declares the key |
+| `has_iff_present`, `has_no_iff_required_misfit` | `has:K` holds exactly when a `required` `K`'s place fits; with the raw JSON read, `!has:K` holds exactly when it is a misfit |
+| `fit_atom_eq_fit`, `fit_is_iff`, `count_misfit_matches` | the `fit:` atom is `Instance.fit`, counted places included; an untyped record is refused no word |
+
+**Kernels**, each linked in `proofs/laws.toml`: `vocab::live(closed, told,
+last) -> Fact` (`Calculus.Instance.live`, `live_implements`; the caller
+says whether the status is a closed word and whether it is a final state),
+`vocab::present(Held, typed) -> bool` (`Calculus.Instance.Held.present`,
+`present_implements`; `vocab::Held` is a word, `heldOf`) and
+`vocab::fit_is(fit, word) -> Fact` (`Calculus.Instance.fitIs`,
+`fit_is_implements`). Mutants: a `live` that ignores the status, that
+counts a link under an unread lifecycle or a final state; a `present` that
+takes an empty list or any boolean; a `fit:` that refuses an untyped
+record; and on the calculus, an `out:` or `in:` over any link, a `has:`
+over any value, a `fit:` without the counted places. Each breaks a theorem
+above.
+
+**Tested, not proved:** the SQL that finds a record's relationship records
+and edges, reading a status and a raw JSON value (`vocab/live.rs`), and the
+lifecycle a relation names. The words that close a link are `closedWords`
+in Lean and `CLOSED` in `vocab/live.rs`; a unit test holds the second to the
+first.
+
+**Decisions** (the owner's questions 15 to 17 in
+[#320](https://github.com/writfold-dev/writfold/issues/320), taken at their
+defaults):
+
+- `out:R` and `in:R` count live links only, as `each_from` does: a status
+  of `closed`, `retired` or a final state of the relation's lifecycle is no
+  link; a link whose relation names a lifecycle that did not read is
+  undecided. No atom for "any link, closed or not" is added until someone
+  needs one.
+- `has:K` takes the presence of `required`: a non-blank string, any number
+  or a list with a string in it, and `false` or `true` only for a key a
+  field of the record's kind chain declares. `null`, `[]`, an object and an
+  undeclared boolean are absent. A record whose raw JSON did not parse is
+  undecided, as before.
+- The `fit:` atom includes the counted relations when it is used: an
+  expression with `fit:` reads every relationship record once. A row
+  printed without the atom stays as cheap as before.
+
+Referent, universe and site are unchanged: "none" still needs the whole.
+
 ## Motivation
 
 What a cold session can ask today, at `main` `0e069a97`: `find TEXT`;
@@ -338,3 +409,11 @@ None before acceptance. For the owner to amend: question 6 in
   and `delta --where`), `walk_rel.rs` (`--rel` and `kb path`) and
   `vocab_next.rs`, by `matching/expr_tests.rs`, and by the witnesses stage
   of `docs/guide/recipes/ontology-journey.sh`.
+- 2026-12-02 (#340): amended with what `out:`, `in:`, `has:` and `fit:`
+  read, after the semantic-core audit found three cases where `kb vocab
+  check` and `find --where` disagreed on one record. The owner's
+  questions 15 to 17 in #320 are taken at their defaults (live links only;
+  `required`'s presence; `fit:` with its counts). `live`, `present` and
+  `fitIs` are said once in `Calculus.Instance` and linked to the kernels
+  `vocab::live`, `vocab::present` and `vocab::fit_is` before any verb reads
+  them. Implementation stays `complete`: the amendment ships with #340.

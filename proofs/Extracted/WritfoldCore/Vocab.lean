@@ -686,4 +686,94 @@ def vocab.counted
       | guard.Fact.Unmet => ok guard.Fact.Unmet
       | guard.Fact.Unknown => ok guard.Fact.Unknown
 
+/-- [writfold_core::vocab::live]:
+    Source: 'crates/writfold-core/src/vocab.rs', lines 292:0-302:1
+    Visibility: public -/
+def vocab.live
+  (closed : Bool) (told : Bool) (last : Bool) : Result guard.Fact := do
+  if closed
+  then ok guard.Fact.Unmet
+  else
+    if told
+    then if last
+         then ok guard.Fact.Unmet
+         else ok guard.Fact.Met
+    else ok guard.Fact.Unknown
+
+/-- [writfold_core::vocab::{impl core::clone::Clone for writfold_core::vocab::Held}::clone]:
+    Source: 'crates/writfold-core/src/vocab.rs', lines 306:9-306:14
+    Visibility: public -/
+def vocab.Held.Insts.CoreCloneClone.clone
+  (self : vocab.Held) : Result vocab.Held := do
+  ok self
+
+/-- Trait implementation: [writfold_core::vocab::{impl core::clone::Clone for writfold_core::vocab::Held}]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 306:9-306:14 -/
+@[reducible]
+def vocab.Held.Insts.CoreCloneClone : core.clone.Clone vocab.Held := {
+  clone := vocab.Held.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [writfold_core::vocab::{impl core::marker::Copy for writfold_core::vocab::Held}]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 306:16-306:20 -/
+@[reducible]
+def vocab.Held.Insts.CoreMarkerCopy : core.marker.Copy vocab.Held := {
+  cloneInst := vocab.Held.Insts.CoreCloneClone
+}
+
+/-- [writfold_core::vocab::{impl core::fmt::Debug for writfold_core::vocab::Held}::fmt]:
+    Source: 'crates/writfold-core/src/vocab.rs', lines 306:22-306:27
+    Visibility: public -/
+def vocab.Held.Insts.CoreFmtDebug.fmt
+  (self : vocab.Held) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | vocab.Held.Absent => core.fmt.Formatter.write_str f (toStr "Absent")
+  | vocab.Held.Null => core.fmt.Formatter.write_str f (toStr "Null")
+  | vocab.Held.Blank => core.fmt.Formatter.write_str f (toStr "Blank")
+  | vocab.Held.Text => core.fmt.Formatter.write_str f (toStr "Text")
+  | vocab.Held.Number => core.fmt.Formatter.write_str f (toStr "Number")
+  | vocab.Held.Bool => core.fmt.Formatter.write_str f (toStr "Bool")
+  | vocab.Held.List __self_0 =>
+    let __self_01 :=
+      Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) __self_0
+    core.fmt.Formatter.debug_tuple_field1_finish f (toStr "List") __self_01
+  | vocab.Held.Object => core.fmt.Formatter.write_str f (toStr "Object")
+
+/-- Trait implementation: [writfold_core::vocab::{impl core::fmt::Debug for writfold_core::vocab::Held}]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 306:22-306:27 -/
+@[reducible]
+def vocab.Held.Insts.CoreFmtDebug : core.fmt.Debug vocab.Held := {
+  fmt := vocab.Held.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::vocab::present]:
+    Source: 'crates/writfold-core/src/vocab.rs', lines 324:0-331:1
+    Visibility: public -/
+def vocab.present (held : vocab.Held) (typed : Bool) : Result Bool := do
+  match held with
+  | vocab.Held.Absent => ok false
+  | vocab.Held.Null => ok false
+  | vocab.Held.Blank => ok false
+  | vocab.Held.Text => ok true
+  | vocab.Held.Number => ok true
+  | vocab.Held.Bool => ok typed
+  | vocab.Held.List text => ok text
+  | vocab.Held.Object => ok false
+
+/-- [writfold_core::vocab::fit_is]:
+    Source: 'crates/writfold-core/src/vocab.rs', lines 335:0-343:1
+    Visibility: public -/
+def vocab.fit_is (fit : vocab.Fit) (word : vocab.Fit) : Result guard.Fact := do
+  let i ← vocab.rank fit
+  let i1 ← vocab.rank word
+  if i = i1
+  then ok guard.Fact.Met
+  else
+    let i2 ← vocab.rank vocab.Fit.Untyped
+    if i = i2
+    then ok guard.Fact.Unknown
+    else ok guard.Fact.Unmet
+
 end writfold_core

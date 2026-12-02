@@ -10,6 +10,11 @@ state), as `vocab/places.rs`, `places_kind.rs`, `places_rel.rs` and
 `counted.rs` find them, each handed to law V's `placed`. A record's fit is
 `Fit.all` of its places.
 
+Two words are said here once and read by every reader (#340): `live`,
+whether a link counts, read by the count (`endsOf`) and by `out:` and `in:`
+(`Calculus/Where.lean`); and `present`, whether a key is there, read by a
+`required` place and by `has:`.
+
 Finding a record's words (SQL, raw JSON) stays tested IO: here a record is
 the words found, as data.
 -/
@@ -17,22 +22,58 @@ namespace Calculus.Instance
 
 open Calculus.Ontology
 
+/-- How a record holds a value for a key, as its raw JSON has it: for
+presence, text that is only white space is `blank`, and a list says whether
+any item is text. -/
+inductive Held where
+  | absent
+  | null
+  | blank
+  | text
+  | number
+  | bool
+  | list (text : Bool)
+  | object
+  deriving DecidableEq, Repr
+
+/-- Whether a value is there, said once (#340): text that is not blank, any
+number, or a list with a text item; a boolean only for a key a field
+declares (`typed`: `false` is then a value); never `null`, an object, an
+empty list or a list of other things. -/
+def Held.present : Held → Bool → Bool
+  | .text, _ => true
+  | .number, _ => true
+  | .list t, _ => t
+  | .bool, typed => typed
+  | .absent, _ => false
+  | .null, _ => false
+  | .blank, _ => false
+  | .object, _ => false
+
+/-- An empty list, an object and `null` are never present, typed or not. -/
+theorem present_never_empty (typed : Bool) :
+    Held.present (.list false) typed = false ∧ Held.present .object typed = false ∧
+      Held.present .null typed = false ∧ Held.present .blank typed = false := by
+  simp [Held.present]
+
+/-- A boolean is present exactly when a field declares its key. -/
+theorem present_bool_iff_typed (typed : Bool) : Held.present .bool typed = typed := rfl
+
 /-- A value as read from the record's raw JSON: its key, the shape it has,
-and its text when it is text. -/
+how it is held, and its text when it is text. -/
 structure Reading where
   key : String
   seen : Seen
+  held : Held
   text : String := ""
   deriving DecidableEq, Repr
 
-/-- An asset as the index holds it. `keys`: the keys with a value
-(`Rec::field`: a non-empty string, a number, a list with a string).
-`values`: the raw JSON read; `none` when it did not parse. -/
+/-- An asset as the index holds it. `values`: the raw JSON read; `none`
+when it did not parse. -/
 structure Asset where
   id : String
   kind : Option Name := none
   state : Option String := none
-  keys : List String := []
   values : Option (List Reading) := some []
   deriving DecidableEq, Repr
 
@@ -55,8 +96,45 @@ structure KB where
   builtin : List String := []
   deriving DecidableEq, Repr
 
-/-- The statuses no lifecycle needs to name: a link in one is over. -/
+/-- The statuses no lifecycle needs to name: a link in one is over. The
+one list: `vocab/live.rs` in `writfold-kb` is tested against this line. -/
 def closedWords : List String := ["closed", "retired"]
+
+/-- Whether a link counts, said once (#340): a built-in closed word ends it
+whatever its lifecycle says; otherwise the lifecycle of its relation must
+be told (`told`), and a final state of it (`finals`) ends the link. -/
+def live (finals : List String) (told : Bool) (state : String) : Tri :=
+  if state ∈ closedWords then .no
+  else if told then (if state ∈ finals then .no else .yes)
+  else .unknown
+
+/-- A link whose status is a closed word never counts, told or not. -/
+theorem live_closed_never_counts (finals : List String) (told : Bool) (s : String)
+    (h : s ∈ closedWords) : live finals told s = .no := by
+  simp [live, h]
+
+/-- With the lifecycle unread, a link that is not closed is not told. -/
+theorem live_unknown_when_lifecycle_unread (finals : List String) (s : String)
+    (h : s ∉ closedWords) : live finals false s = .unknown := by
+  simp [live, h]
+
+/-- A final state of the relation's lifecycle never counts. -/
+theorem live_final_never_counts (finals : List String) (told : Bool) (s : String)
+    (h : s ∈ finals) : live finals told s ≠ .yes := by
+  unfold live
+  by_cases hc : s ∈ closedWords <;> cases told <;> simp [hc, h]
+
+/-- With its lifecycle told, whether a link counts is always told. -/
+theorem live_told_known (finals : List String) (s : String) : live finals true s ≠ .unknown := by
+  unfold live
+  by_cases hc : s ∈ closedWords <;> by_cases hf : s ∈ finals <;> simp [hc, hf]
+
+/-- A link counts exactly when its status is no closed word, its lifecycle
+was told, and the status is no final state of it. -/
+theorem live_yes_iff (finals : List String) (told : Bool) (s : String) :
+    live finals told s = .yes ↔ s ∉ closedWords ∧ told = true ∧ s ∉ finals := by
+  unfold live
+  by_cases hc : s ∈ closedWords <;> by_cases hf : s ∈ finals <;> cases told <;> simp [hc, hf]
 
 /-- The kind of the asset an end names, or none when it cannot be told:
 the end is no asset in this KB, or it has no kind. -/
@@ -107,13 +185,17 @@ def Asset.reading (a : Asset) (key : String) : Option Reading :=
   | none => none
   | some vs => vs.find? (fun r => r.key = key)
 
-/-- Whether a key is there: a non-empty value, and for a key a field
-declares a boolean too (`false` is a value). -/
+/-- How the record holds a key: absent when there is no value for it, or
+the raw JSON did not parse. -/
+def Asset.held (a : Asset) (key : String) : Held :=
+  match a.reading key with
+  | some r => r.held
+  | none => .absent
+
+/-- Whether a key is there: `Held.present`, typed when a field of the
+chain declares the key. -/
 def Asset.present (a : Asset) (typedKeys : List String) (key : String) : Bool :=
-  decide (key ∈ a.keys) ||
-    (decide (key ∈ typedKeys) && (match a.reading key with
-      | some r => decide (r.seen = .bool)
-      | none => false))
+  (a.held key).present (decide (key ∈ typedKeys))
 
 /-- The kind place: is the kind declared. -/
 def kindPlace (v : Vocabulary) (a : Asset) : Fit :=
@@ -170,21 +252,26 @@ def _root_.Calculus.Ontology.Vocabulary.takes (v : Vocabulary) (r : RelationDecl
   | some ws, some k => decide (isA v.up v.kinds.length (fun x => decide (x ∈ ws)) k = .yes)
   | some _, none => false
 
-/-- The words that end a link, and whether they could be told. -/
-def closedOf (v : Vocabulary) (r : RelationDecl) : List String × Bool :=
-  match Table.of v r.lifecycle with
-  | .declared l => (closedWords ++ l.final, true)
-  | .unread => (closedWords, false)
-  | .builtin => (closedWords, true)
+/-- The final states of a link's lifecycle, and whether they could be
+told: a lifecycle named and not read is not. -/
+def Table.finals : Table → List String × Bool
+  | .declared l => (l.final, true)
+  | .unread => ([], false)
+  | .builtin => ([], true)
+
+/-- Whether a link counts under its relation's table. -/
+def Link.live (t : Table) (l : Link) : Tri :=
+  Instance.live t.finals.1 t.finals.2 (l.state.getD "")
 
 /-- The ends of a subject over one relation, and whether they are the
-whole of it: every relationship file read, the lifecycle told, every end
-resolved. -/
+whole of it: the targets of its live links; whole when every relationship
+file read, every link's liveness was told and every live link resolved. -/
 def endsOf (v : Vocabulary) (kb : KB) (a : Asset) (r : RelationDecl) : List String × Bool :=
-  let c := closedOf v r
-  let ls := kb.links.filter (fun l =>
-    l.src = a.id ∧ l.rel = r.name ∧ ¬ (c.2 = true ∧ l.state.getD "" ∈ c.1))
-  (ls.filterMap (·.target), kb.whole && c.2 && ls.all (fun l => l.target.isSome))
+  let t := Table.of v r.lifecycle
+  let ls := kb.links.filter (fun l => l.src = a.id ∧ l.rel = r.name)
+  let yes := ls.filter (fun l => l.live t = .yes)
+  (yes.filterMap (·.target),
+    kb.whole && ls.all (fun l => l.live t ≠ .unknown) && yes.all (fun l => l.target.isSome))
 
 /-- A place for each counted relation whose `from` takes the asset. -/
 def countPlaces (v : Vocabulary) (kb : KB) (a : Asset) : List Fit :=
@@ -392,12 +479,21 @@ theorem wf_decides (v : Vocabulary) (kb : KB) (hwf : WF v) (hv : v.whole = true)
         have hu : Table.of v r.lifecycle ≠ .unread :=
           table_not_unread (fun l hl => hwf.lives_declared.2 r hr l hl)
         have hw : (endsOf v kb a r).2 = true := by
-          unfold endsOf closedOf
-          cases hT : Table.of v r.lifecycle <;> simp [hc.links, hT] at hu ⊢ <;>
-            (intro l hl
-             by_cases hs : l.src = a.id
-             · right; exact Option.isSome_iff_ne_none.mpr (hc.resolved l hl hs)
-             · simp [hs])
+          have ht : (Table.of v r.lifecycle).finals.2 = true := by
+            cases hT : Table.of v r.lifecycle
+            · rfl
+            · rfl
+            · exact absurd hT hu
+          have hlive : ∀ l : Link, l.live (Table.of v r.lifecycle) ≠ .unknown := by
+            intro l
+            unfold Link.live
+            rw [ht]
+            exact live_told_known _ _
+          simp only [endsOf, hc.links, Bool.true_and, Bool.and_eq_true, List.all_eq_true,
+            List.mem_filter, decide_eq_true_eq]
+          refine ⟨fun l _ => by simpa using hlive l, ?_⟩
+          rintro l ⟨⟨hl, hs, _⟩, _⟩
+          exact Option.isSome_iff_ne_none.mpr (hc.resolved l hl hs)
         rw [hw]
         apply placed_ne _ _ (by simp)
         intro _
@@ -538,7 +634,8 @@ theorem ancestor_speaks (v : Vocabulary) (kb : KB) (a : Asset) (w : Name) (hw : 
 
 /-- A service with its own required key and not its ancestor's. -/
 def lonelyService : Asset :=
-  { id := "svc/a", kind := some "service", keys := ["criticality"] }
+  { id := "svc/a", kind := some "service",
+    values := some [{ key := "criticality", seen := .text, held := .text, text := "high" }] }
 
 /-- Its KB: the service depends on itself, so its count holds. -/
 def lonelyKB : KB :=

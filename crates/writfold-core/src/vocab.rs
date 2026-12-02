@@ -284,6 +284,64 @@ pub fn counted(ask: Ask, whole: bool, ends: &[usize]) -> Fact {
     }
 }
 
+/// Whether a link counts (`Calculus.Instance.live`, #340), said once for
+/// the count and for `out:` and `in:`. `closed`: its status is a built-in
+/// closed word, which ends it whatever its lifecycle says; `told`: its
+/// relation's lifecycle read (or none is named); `last`: its status is a
+/// final state of that lifecycle.
+pub fn live(closed: bool, told: bool, last: bool) -> Fact {
+    if closed {
+        Fact::Unmet
+    } else if !told {
+        Fact::Unknown
+    } else if last {
+        Fact::Unmet
+    } else {
+        Fact::Met
+    }
+}
+
+/// How a record holds a value for a key, as its raw JSON has it
+/// (`Calculus.Instance.Held`).
+#[derive(Clone, Copy, Debug)]
+pub enum Held {
+    Absent,
+    Null,
+    /// Text that is only white space.
+    Blank,
+    Text,
+    Number,
+    Bool,
+    /// A list, and whether any item of it is text.
+    List(bool),
+    Object,
+}
+
+/// Whether a key is there (`Calculus.Instance.Held.present`, #340), said
+/// once for a `required` place and for `has:`: text that is not blank,
+/// any number, or a list with a text item; a boolean only for a key a
+/// field declares (`typed`); never `null`, an object or an empty list.
+pub fn present(held: Held, typed: bool) -> bool {
+    match held {
+        Held::Text | Held::Number => true,
+        Held::List(text) => text,
+        Held::Bool => typed,
+        Held::Absent | Held::Null | Held::Blank | Held::Object => false,
+    }
+}
+
+/// `fit:W` (`Calculus.Instance.fitIs`, #340): met when the record's fit is
+/// the word named; an untyped record is a doubt, refused no other word.
+pub fn fit_is(fit: Fit, word: Fit) -> Fact {
+    if rank(&fit) == rank(&word) {
+        Fact::Met
+    } else if rank(&fit) == rank(&Fit::Untyped) {
+        Fact::Unknown
+    } else {
+        Fact::Unmet
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -356,6 +414,30 @@ mod tests {
         assert_eq!(scoped(0, 1), Scope::Root);
         assert_eq!(scoped(0, 2), Scope::Ambiguous);
         assert_eq!(scoped(0, 0), Scope::Missing);
+    }
+
+    #[test]
+    fn a_link_counts_and_a_key_is_present() {
+        for told in [true, false] {
+            for last in [true, false] {
+                assert_eq!(live(true, told, last), Fact::Unmet);
+            }
+        }
+        assert_eq!(live(false, false, true), Fact::Unknown);
+        assert_eq!(live(false, true, true), Fact::Unmet);
+        assert_eq!(live(false, true, false), Fact::Met);
+        for typed in [true, false] {
+            assert!(present(Held::Text, typed) && present(Held::Number, typed));
+            assert!(present(Held::List(true), typed) && !present(Held::List(false), typed));
+            for held in [Held::Absent, Held::Null, Held::Blank, Held::Object] {
+                assert!(!present(held, typed));
+            }
+            assert_eq!(present(Held::Bool, typed), typed);
+        }
+        assert_eq!(fit_is(Fit::Misfit, Fit::Misfit), Fact::Met);
+        assert_eq!(fit_is(Fit::Fits, Fit::Misfit), Fact::Unmet);
+        assert_eq!(fit_is(Fit::Untyped, Fit::Misfit), Fact::Unknown);
+        assert_eq!(fit_is(Fit::Untyped, Fit::Untyped), Fact::Met);
     }
 
     #[test]

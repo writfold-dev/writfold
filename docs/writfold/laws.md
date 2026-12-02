@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=166 declared_out=166 remainder=0 of 332`
+`LAW_COVERAGE judged=169 declared_out=166 remainder=0 of 335`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -3064,6 +3064,83 @@ harbor_wf : check harbor = []
 
 From `proofs/Calculus/Instance.lean`.
 
+### `Calculus.Instance.present_never_empty`
+
+An empty list, an object and `null` are never present, typed or not.
+
+```lean
+present_never_empty (typed : Bool) : Held.present (.list false) typed = false ∧ Held.present .object typed = false ∧ Held.present .null typed = false ∧ Held.present .blank typed = false
+```
+
+- Implemented by: `vocab.present`
+- Caught by: `present-empty-list`
+
+### `Calculus.Instance.present_bool_iff_typed`
+
+A boolean is present exactly when a field declares its key.
+
+```lean
+present_bool_iff_typed (typed : Bool) : Held.present .bool typed = typed
+```
+
+- Implemented by: `vocab.present`
+- Caught by: `present-bool-always`
+
+### `Calculus.Instance.live_closed_never_counts`
+
+A link whose status is a closed word never counts, told or not.
+
+```lean
+live_closed_never_counts (finals : List String) (told : Bool) (s : String) (h : s ∈ closedWords) : live finals told s = .no
+```
+
+- Implemented by: `vocab.live`
+- Caught by: `live-closed-counts`
+
+### `Calculus.Instance.live_unknown_when_lifecycle_unread`
+
+With the lifecycle unread, a link that is not closed is not told.
+
+```lean
+live_unknown_when_lifecycle_unread (finals : List String) (s : String) (h : s ∉ closedWords) : live finals false s = .unknown
+```
+
+- Implemented by: `vocab.live`
+- Caught by: `live-unread-counts`
+
+### `Calculus.Instance.live_final_never_counts`
+
+A final state of the relation's lifecycle never counts.
+
+```lean
+live_final_never_counts (finals : List String) (told : Bool) (s : String) (h : s ∈ finals) : live finals told s ≠ .yes
+```
+
+- Implemented by: `vocab.live`
+- Caught by: `live-unread-counts`, `live-final-counts`
+
+### `Calculus.Instance.live_told_known`
+
+With its lifecycle told, whether a link counts is always told.
+
+```lean
+live_told_known (finals : List String) (s : String) : live finals true s ≠ .unknown
+```
+
+- Implemented by: `vocab.live`
+- Caught by: `live-told-doubts`
+
+### `Calculus.Instance.live_yes_iff`
+
+A link counts exactly when its status is no closed word, its lifecycle was told, and the status is no final state of it.
+
+```lean
+live_yes_iff (finals : List String) (told : Bool) (s : String) : live finals told s = .yes ↔ s ∉ closedWords ∧ told = true ∧ s ∉ finals
+```
+
+- Implemented by: `vocab.live`
+- Caught by: `live-closed-counts`, `live-unread-counts`, `live-final-counts`, `live-told-doubts`
+
 ### `Calculus.Instance.wf_decides`
 
 Under a well-formed vocabulary read whole, a closed record is decided: no place of an asset or of a relationship is untyped, so its fit is never untyped. The closure is needed: a link to something that is no asset is untyped today, whatever the vocabulary says.
@@ -3103,6 +3180,153 @@ lonely_misfit : fit harbor lonelyKB lonelyService = .misfit
 ```
 
 - Caught by: `own-kind-only`
+
+## What a `--where` atom reads of a record: the readers agree
+
+From `proofs/Calculus/Where.lean`.
+
+### `Calculus.Instance.any_live_resolved`
+
+A live, resolved link is found exactly when the live links' targets are not empty.
+
+```lean
+any_live_resolved (t : Table) (ls : List Link) : ls.any (fun l => decide (l.live t = .yes) && l.target.isSome) = !((ls.filter (fun l => decide (l.live t = .yes))).filterMap (·.target)).isEmpty
+```
+
+
+### `Calculus.Instance.all_live_resolved`
+
+Every link told and every live one resolved, read link by link or as two passes.
+
+```lean
+all_live_resolved (t : Table) (ls : List Link) : ls.all (fun l => decide (l.live t ≠ .unknown) && (decide (l.live t ≠ .yes) || l.target.isSome)) = (ls.all (fun l => decide (l.live t ≠ .unknown)) && (ls.filter (fun l => decide (l.live t = .yes))).all (fun l => l.target.isSome))
+```
+
+
+### `Calculus.Instance.out_is_count`
+
+`out:R` is the count's search for one end: over the ends `endsOf` finds, the targets of the live links from the record, and the same account of what was read.
+
+```lean
+out_is_count (v : Vocabulary) (kb : KB) (a : Asset) (r : RelationDecl) (hr : v.relationDecl r.name = some r) : outAtom v kb a r.name none = atLeastOne (endsOf v kb a r).2 (endsOf v kb a r).1
+```
+
+- Caught by: `out-any-link`, `out-none-partial`
+
+### `Calculus.Instance.out_iff_live_end`
+
+`out:R` holds exactly when the count of `R` finds an end from the record, in any universe: a live, resolved link is a witness.
+
+```lean
+out_iff_live_end (v : Vocabulary) (kb : KB) (a : Asset) (r : RelationDecl) (hr : v.relationDecl r.name = some r) : outAtom v kb a r.name none = .yes ↔ (endsOf v kb a r).1 ≠ []
+```
+
+- Derived: out_is_count with search_yes_iff: a witness of atLeastOne is an end
+
+### `Calculus.Instance.out_agrees_with_count`
+
+`!out:R` holds exactly when `each_from` asking for some end finds none, so a guardrail "no service is without an owner" and the count agree.
+
+```lean
+out_agrees_with_count (v : Vocabulary) (kb : KB) (a : Asset) (r : RelationDecl) (hr : v.relationDecl r.name = some r) : (outAtom v kb a r.name none).not = .yes ↔ counted .some (endsOf v kb a r).2 (endsOf v kb a r).1 = .no
+```
+
+- Derived: out_is_count: counted .some is atLeastOne, and Tri.not swaps yes and no
+
+### `Calculus.Instance.out_no_needs_whole`
+
+On a partial input `out:` is never told no (law U).
+
+```lean
+out_no_needs_whole (v : Vocabulary) (kb : KB) (a : Asset) (rel : Name) (to : Option String) (h : outAtom v kb a rel to = .no) : kb.whole = true
+```
+
+- Caught by: `out-none-partial`
+
+### `Calculus.Instance.out_closed_never_counts`
+
+A closed link is never a witness of `out:`.
+
+```lean
+out_closed_never_counts (v : Vocabulary) (a : Asset) (l : Link) (rel : Name) (hs : l.src = a.id) (hrel : l.rel = rel) (hc : l.state.getD "" ∈ closedWords) : outAtom v { assets
+```
+
+- Caught by: `out-any-link`
+
+### `Calculus.Instance.in_iff_live_end`
+
+`in:R` holds exactly when a live link of `R` resolved to the record.
+
+```lean
+in_iff_live_end (v : Vocabulary) (kb : KB) (a : Asset) (r : RelationDecl) (hr : v.relationDecl r.name = some r) : inAtom v kb a r.name none = .yes ↔ ∃ l ∈ kb.links, l.rel = r.name ∧ l.target = some a.id ∧ l.live (Table.of v r.lifecycle) = .yes
+```
+
+- Implemented by: `vocab.live`
+- Caught by: `in-any-link`
+
+### `Calculus.Instance.in_no_needs_whole`
+
+On a partial input `in:` is never told no (law U).
+
+```lean
+in_no_needs_whole (v : Vocabulary) (kb : KB) (a : Asset) (rel : Name) (src : Option String) (h : inAtom v kb a rel src = .no) : kb.whole = true
+```
+
+- Caught by: `in-none-partial`
+
+### `Calculus.Instance.has_iff_present`
+
+`has:K` holds exactly when a `required` `K` is present: the place `ancestor_speaks` finds for it fits.
+
+```lean
+has_iff_present (v : Vocabulary) (a : Asset) (w : Name) (hw : a.kind = some w) (key : String) : hasAtom v a key = .yes ↔ placed .yes (search true (a.present (v.typedKeys w) key)) = .fits
+```
+
+- Implemented by: `vocab.present`
+- Caught by: `has-any-value`
+
+### `Calculus.Instance.has_no_iff_required_misfit`
+
+With the raw JSON read, `!has:K` holds exactly when a `required` `K` is a misfit.
+
+```lean
+has_no_iff_required_misfit (v : Vocabulary) (a : Asset) (w : Name) (hw : a.kind = some w) (vs : List Reading) (hv : a.values = some vs) (key : String) : (hasAtom v a key).not = .yes ↔ placed .yes (search true (a.present (v.typedKeys w) key)) = .misfit
+```
+
+- Implemented by: `vocab.present`
+- Caught by: `has-any-value`
+
+### `Calculus.Instance.fit_atom_eq_fit`
+
+The `fit:` atom is the record's fit, counted places included.
+
+```lean
+fit_atom_eq_fit (v : Vocabulary) (kb : KB) (a : Asset) (w : Fit) : fitAtom v kb a w = fitIs (fit v kb a) w
+```
+
+- Implemented by: `vocab.fit_is`
+- Caught by: `fit-without-count`
+
+### `Calculus.Instance.fit_is_iff`
+
+`fit:W` holds exactly when the record's fit is `W`; an untyped record is never told no.
+
+```lean
+fit_is_iff (f w : Fit) : (fitIs f w = .yes ↔ f = w) ∧ (f = .untyped → fitIs f w ≠ .no)
+```
+
+- Implemented by: `vocab.fit_is`
+- Caught by: `fit-untyped-refused`
+
+### `Calculus.Instance.count_misfit_matches`
+
+A record `vocab check` calls a misfit for its count is matched by `fit:misfit`.
+
+```lean
+count_misfit_matches (v : Vocabulary) (kb : KB) (a : Asset) (h : fit v kb a = .misfit) : fitAtom v kb a .misfit = .yes
+```
+
+- Derived: fit_atom_eq_fit at a misfit, and the definition of fitIs at equal words
 
 ## Links
 
@@ -3267,8 +3491,11 @@ lonely_misfit : fit harbor lonelyKB lonelyService = .misfit
 | `vocab.all` | `Calculus.Fit.all` | `Writfold.Core.Conform.fit_all_implements` |
 | `vocab.conforms` | `Calculus.conforms` | `Writfold.Core.Conform.conforms_implements` |
 | `vocab.counted` | `Calculus.counted` | `Writfold.Core.Conform.counted_implements` |
+| `vocab.fit_is` | `Calculus.Instance.fitIs` | `Writfold.Core.Conform.fit_is_implements` |
 | `vocab.is_a` | `Calculus.isA` | `Writfold.Core.Conform.is_a_implements` |
+| `vocab.live` | `Calculus.Instance.live` | `Writfold.Core.Conform.live_implements` |
 | `vocab.placed` | `Calculus.placed` | `Writfold.Core.Conform.placed_implements` |
+| `vocab.present` | `Calculus.Instance.Held.present` | `Writfold.Core.Conform.present_implements` |
 | `vocab.scoped` | `Calculus.«scoped»` | `Writfold.Core.Conform.scoped_implements` |
 | `vocab.typed` | `Calculus.typed` | `Writfold.Core.Conform.typed_implements` |
 | `walk.chain` | `Calculus.chain` | `Writfold.Core.Conform.chain_implements` |
@@ -3310,6 +3537,7 @@ lonely_misfit : fit harbor lonelyKB lonelyService = .misfit
 | `verdict.Said` | `Calculus.Tri` | `saidTri` (onto: `saidTri_onto`) |
 | `verdict.Verdict` | `Calculus.Tri` | `verdictTri` (onto: `verdictTri_onto`) |
 | `vocab.Fit` | `Calculus.Fit` | `fitOf` (onto: `fitOf_onto`) |
+| `vocab.Held` | `Calculus.Instance.Held` | `heldOf` (onto: `heldOf_onto`) |
 
 ## Declared out
 

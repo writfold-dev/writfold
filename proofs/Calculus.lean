@@ -16,6 +16,7 @@ import Calculus.Cited
 import Calculus.Query
 import Calculus.Ontology
 import Calculus.Instance
+import Calculus.Where
 import Calculus.OntologyCases
 
 /-!

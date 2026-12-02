@@ -1552,6 +1552,36 @@ MUTANTS = (
            "        Way::Clean | Way::Either => true,\n        Way::Past => false,",
            ("Writfold.Core.Life.takes_spec",)),
     # law V over a chain (#292): the kind itself is a candidate, not only its parents
+    # the words the readers share (#340): a closed word ends a link whatever its lifecycle says
+    Mutant("live-ignores-status", "vocab.rs",
+           "    if closed {\n        Fact::Unmet\n    } else if !told {",
+           "    if false {\n        Fact::Unmet\n    } else if !told {",
+           ("Writfold.Core.Vocab.live_spec", "Writfold.Core.Vocab.closed_never_live")),
+    # an unread lifecycle does not make a link count
+    Mutant("unread-lifecycle-counts", "vocab.rs",
+           "    } else if !told {\n        Fact::Unknown",
+           "    } else if !told {\n        Fact::Met",
+           ("Writfold.Core.Vocab.live_spec",)),
+    # a final state ends a link
+    Mutant("final-counts", "vocab.rs",
+           "    } else if last {\n        Fact::Unmet",
+           "    } else if last {\n        Fact::Met",
+           ("Writfold.Core.Vocab.live_spec",)),
+    # an empty list is no value
+    Mutant("empty-list-present", "vocab.rs",
+           "        Held::List(text) => text,",
+           "        Held::List(_) => true,",
+           ("Writfold.Core.Vocab.present_spec",)),
+    # a boolean is a value only for a key a field declares
+    Mutant("bool-always-present", "vocab.rs",
+           "        Held::Bool => typed,",
+           "        Held::Bool => typed || true,",
+           ("Writfold.Core.Vocab.present_spec",)),
+    # fit: an untyped record is refused no word
+    Mutant("untyped-refused", "vocab.rs",
+           "    } else if rank(&fit) == rank(&Fit::Untyped) {\n        Fact::Unknown",
+           "    } else if rank(&fit) == rank(&Fit::Untyped) {\n        Fact::Unmet",
+           ("Writfold.Core.Vocab.fit_is_spec",)),
     Mutant("parent-only", "vocab.rs",
            "        if at < listed.len() && listed[at] {",
            "        if at != kind && at < listed.len() && listed[at] {",
@@ -3208,9 +3238,75 @@ CORE_MUTANTS = (
                ("Calculus.Instance.ancestor_speaks", "Calculus.Instance.lonely_misfit")),
     # a record against a vocabulary (#301): a count over a whole KB is told
     CoreMutant("count-never-whole", "Instance.lean",
-               "kb.whole && c.2 && ls.all (fun l => l.target.isSome)",
-               "kb.whole && c.2 && false",
+               "&& yes.all (fun l => l.target.isSome))",
+               "&& false)",
                ("Calculus.Instance.wf_decides",)),
+    # the words the readers share (#340): a closed word ends a link, told or not
+    CoreMutant("live-closed-counts", "Instance.lean",
+               "  if state ∈ closedWords then .no\n",
+               "  if False then .no\n",
+               ("Calculus.Instance.live_closed_never_counts", "Calculus.Instance.live_yes_iff")),
+    # an unread lifecycle leaves a link untold
+    CoreMutant("live-unread-counts", "Instance.lean",
+               "  else .unknown\n\n/-- A link whose status",
+               "  else .yes\n\n/-- A link whose status",
+               ("Calculus.Instance.live_final_never_counts", "Calculus.Instance.live_unknown_when_lifecycle_unread",
+                "Calculus.Instance.live_yes_iff")),
+    # a final state ends a link
+    CoreMutant("live-final-counts", "Instance.lean",
+               "  else if told then (if state ∈ finals then .no else .yes)\n",
+               "  else if told then .yes\n",
+               ("Calculus.Instance.live_final_never_counts", "Calculus.Instance.live_yes_iff")),
+    # a told lifecycle tells every link
+    CoreMutant("live-told-doubts", "Instance.lean",
+               "  else if told then (if state ∈ finals then .no else .yes)\n",
+               "  else if told then (if state ∈ finals then .no else .unknown)\n",
+               ("Calculus.Instance.live_told_known", "Calculus.Instance.live_yes_iff")),
+    # an empty list is no value
+    CoreMutant("present-empty-list", "Instance.lean",
+               "  | .list t, _ => t\n",
+               "  | .list _, _ => true\n",
+               ("Calculus.Instance.present_never_empty",)),
+    # a boolean is a value only for a key a field declares
+    CoreMutant("present-bool-always", "Instance.lean",
+               "  | .bool, typed => typed\n",
+               "  | .bool, _ => true\n",
+               ("Calculus.Instance.present_bool_iff_typed",)),
+    # out: counts live links only (D1)
+    CoreMutant("out-any-link", "Where.lean",
+               "    (ls.any (fun l => decide (l.live t = .yes) && l.target.isSome))",
+               "    (ls.any (fun l => l.target.isSome))",
+               ("Calculus.Instance.out_is_count", "Calculus.Instance.out_closed_never_counts")),
+    # out: "none" needs the whole
+    CoreMutant("out-none-partial", "Where.lean",
+               "  search (kb.whole && ls.all (fun l => decide (l.live t ≠ .unknown) &&",
+               "  search (ls.all (fun l => decide (l.live t ≠ .unknown) &&",
+               ("Calculus.Instance.out_is_count", "Calculus.Instance.out_no_needs_whole")),
+    # in: counts live links only
+    CoreMutant("in-any-link", "Where.lean",
+               "    (ls.any (fun l => decide (l.live t = .yes)))",
+               "    (!ls.isEmpty)",
+               ("Calculus.Instance.in_iff_live_end",)),
+    # in: "none" needs the whole
+    CoreMutant("in-none-partial", "Where.lean",
+               "  search (kb.whole && ls.all (fun l => decide (l.live t ≠ .unknown)))",
+               "  search (ls.all (fun l => decide (l.live t ≠ .unknown)))",
+               ("Calculus.Instance.in_no_needs_whole",)),
+    # has: reads a key as `required` does (D3)
+    CoreMutant("has-any-value", "Where.lean",
+               "  | some _ => search true (a.present (typedOf v a) key)",
+               "  | some _ => search true (decide (a.held key ≠ .absent))",
+               ("Calculus.Instance.has_iff_present", "Calculus.Instance.has_no_iff_required_misfit")),
+    # fit: includes the counted places (D2)
+    CoreMutant("fit-without-count", "Where.lean",
+               "    statePlace a.state (assetTable v a) ++ countPlaces v kb a)) w",
+               "    statePlace a.state (assetTable v a))) w",
+               ("Calculus.Instance.fit_atom_eq_fit",)),
+    # fit: an untyped record is refused no word
+    CoreMutant("fit-untyped-refused", "Where.lean",
+               "  if f = w then .yes else if f = .untyped then .unknown else .no",
+               "  if f = w then .yes else .no",
+               ("Calculus.Instance.fit_is_iff",)),
     # a record against a vocabulary (#301): an end's chain is climbed to its root
     CoreMutant("end-fuel-zero", "Instance.lean",
                "  if k ∈ v.kindNames then isA v.up v.kinds.length (fun x => decide (x ∈ ws)) k\n",
@@ -3454,6 +3550,9 @@ DERIVED = {
     "Calculus.Invariant.passesVia_witness": "passesVia_iff and along_iff_walk: a broken invariant is a path that leaves the state out",
     "Calculus.Invariant.canFinish_fails": "canFinish_iff: no final state reached is no final state along any path",
     "Calculus.Invariant.Inv.holds_iff": "noPath_iff, canFinish_iff and passesVia_iff at the three forms of Inv",
+    "Calculus.Instance.out_iff_live_end": "out_is_count with search_yes_iff: a witness of atLeastOne is an end",
+    "Calculus.Instance.out_agrees_with_count": "out_is_count: counted .some is atLeastOne, and Tri.not swaps yes and no",
+    "Calculus.Instance.count_misfit_matches": "fit_atom_eq_fit at a misfit, and the definition of fitIs at equal words",
     "Calculus.Instance.subkind_accepted": "isA_witness and isA_complete: a chain WF reads whole is searched by the shipped kernels, so no definition of the places can break it",
 }
 

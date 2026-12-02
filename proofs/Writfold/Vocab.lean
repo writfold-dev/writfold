@@ -451,4 +451,38 @@ theorem excess_never_hidden (w : Bool) (ends : Slice Usize) {x y : Usize}
   rw [this]
   simp [countedOf, Core.Account.searchF, notF]
 
+/-! ## The words the readers share (#340) -/
+
+/-- The table of `live`. -/
+def liveOf (closed told last : Bool) : guard.Fact :=
+  if closed then .Unmet else if told then (if last then .Unmet else .Met) else .Unknown
+
+theorem live_spec (c t l : Bool) : vocab.live c t l ⦃ r => r = liveOf c t l ⦄ := by
+  unfold vocab.live liveOf
+  cases c <;> cases t <;> cases l <;> simp
+
+/-- A closed link never counts, whatever its lifecycle says. -/
+theorem closed_never_live (t l : Bool) : vocab.live true t l ⦃ r => r = .Unmet ⦄ := by
+  unfold vocab.live; simp
+
+/-- The table of `present`. -/
+def presentOf : vocab.Held → Bool → Bool
+  | .Text, _ => true
+  | .Number, _ => true
+  | .List t, _ => t
+  | .Bool, typed => typed
+  | _, _ => false
+
+theorem present_spec (h : vocab.Held) (t : Bool) : vocab.present h t ⦃ r => r = presentOf h t ⦄ := by
+  unfold vocab.present
+  cases h <;> simp [presentOf]
+
+/-- The table of `fit_is`. -/
+def fitIsOf (f w : vocab.Fit) : guard.Fact :=
+  if f = w then .Met else if f = .Untyped then .Unknown else .Unmet
+
+theorem fit_is_spec (f w : vocab.Fit) : vocab.fit_is f w ⦃ r => r = fitIsOf f w ⦄ := by
+  unfold vocab.fit_is
+  cases f <;> cases w <;> simp [vocab.rank, fitIsOf]
+
 end Writfold.Core.Vocab

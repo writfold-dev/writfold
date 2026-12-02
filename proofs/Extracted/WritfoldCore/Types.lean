@@ -1216,4 +1216,18 @@ inductive vocab.Ask where
 | AtMostOne : vocab.Ask
 | One : vocab.Ask
 
+/-- [writfold_core::vocab::Held]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 307:0-318:1
+    Visibility: public -/
+@[discriminant isize]
+inductive vocab.Held where
+| Absent : vocab.Held
+| Null : vocab.Held
+| Blank : vocab.Held
+| Text : vocab.Held
+| Number : vocab.Held
+| Bool : vocab.Held
+| List : Bool → vocab.Held
+| Object : vocab.Held
+
 end writfold_core

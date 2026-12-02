@@ -5216,3 +5216,53 @@ subsumes = ["TAU-N001"]
 mutants = [
   "can-finish-or",
 ]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/vocab.rs"
+function = "live"
+lean = "writfold_core.vocab.live"
+theorems = [
+  "Writfold.Core.Conform.live_implements",
+  "Writfold.Core.Vocab.closed_never_live",
+  "Writfold.Core.Vocab.live_spec",
+]
+total = "Writfold.Core.Vocab.live_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "live-ignores-status",
+  "unread-lifecycle-counts",
+  "final-counts",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/vocab.rs"
+function = "present"
+lean = "writfold_core.vocab.present"
+theorems = [
+  "Writfold.Core.Conform.heldOf_onto",
+  "Writfold.Core.Conform.present_implements",
+  "Writfold.Core.Vocab.present_spec",
+]
+total = "Writfold.Core.Vocab.present_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "empty-list-present",
+  "bool-always-present",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/vocab.rs"
+function = "fit_is"
+lean = "writfold_core.vocab.fit_is"
+theorems = [
+  "Writfold.Core.Conform.fit_is_implements",
+  "Writfold.Core.Vocab.fit_is_spec",
+]
+total = "Writfold.Core.Vocab.fit_is_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "untyped-refused",
+]
