@@ -177,6 +177,13 @@ theorem Fit.all_admits_iff (ps : List Fit) :
     · simp [Fit.all, hm, hu, Fit.admits]
     · by_cases hf : Fit.fits ∈ ps <;> simp [Fit.all, hm, hu, hf, Fit.admits]
 
+/-- A record fits exactly when none of its places is a misfit or untyped
+and one place was judged and fits. -/
+theorem Fit.fits_iff (ps : List Fit) :
+    Fit.all ps = .fits ↔ .misfit ∉ ps ∧ .untyped ∉ ps ∧ .fits ∈ ps := by
+  by_cases hm : Fit.misfit ∈ ps <;> by_cases hu : Fit.untyped ∈ ps <;>
+    by_cases hf : Fit.fits ∈ ps <;> simp [Fit.all, hm, hu, hf]
+
 /-- A declaration takes admissions away; it never makes one. -/
 theorem declaring_only_withholds (l : Tri) (ps : List Fit)
     (h : (Fit.all (placed .yes l :: ps)).admits = true) :

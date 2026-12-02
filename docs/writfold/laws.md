@@ -1832,7 +1832,7 @@ Fit.all_is_universal (ps : List Fit) : (Fit.all ps).tri = universal true (ps.map
 ```
 
 - Implemented by: `vocab.all`
-- Caught by: `all-untyped-first`
+- Caught by: `all-untyped-first`, `fits-with-untyped`
 
 ### `Calculus.Fit.misfit_is_witness`
 
@@ -1854,7 +1854,7 @@ Fit.free_iff_silent (ps : List Fit) : Fit.all ps = .free ↔ ∀ p ∈ ps, p = .
 ```
 
 - Implemented by: `vocab.all`
-- Caught by: `all-empty-fits`
+- Caught by: `all-empty-fits`, `fits-with-untyped`
 
 ### `Calculus.Fit.all_admits_iff`
 
@@ -1865,7 +1865,17 @@ Fit.all_admits_iff (ps : List Fit) : (Fit.all ps).admits = true ↔ Fit.misfit �
 ```
 
 - Implemented by: `vocab.admits`
-- Caught by: `all-untyped-first`, `fits-refused`
+- Caught by: `all-untyped-first`, `fits-refused`, `fits-with-untyped`
+
+### `Calculus.Fit.fits_iff`
+
+A record fits exactly when none of its places is a misfit or untyped and one place was judged and fits.
+
+```lean
+Fit.fits_iff (ps : List Fit) : Fit.all ps = .fits ↔ .misfit ∉ ps ∧ .untyped ∉ ps ∧ .fits ∈ ps
+```
+
+- Caught by: `all-empty-fits`, `fits-with-untyped`
 
 ### `Calculus.declaring_only_withholds`
 
@@ -2475,6 +2485,94 @@ scopedAt_root (ds : Decls ρ) (short : String) : scopedAt ds "" short = qualifie
 ```
 
 - Derived: scoped_flat at the root namespace
+
+## A whole vocabulary: when it is well formed, and a checker
+
+From `proofs/Calculus/Ontology.lean`.
+
+### `Calculus.Ontology.check_witness`
+
+A reported fault is true of the vocabulary: no false positive.
+
+```lean
+check_witness (v : Vocabulary) (f : Fault) (h : f ∈ check v) : f.Holds v
+```
+
+- Caught by: `check-reports-all`
+
+### `Calculus.Ontology.check_complete`
+
+A well-formed vocabulary has nothing to report.
+
+```lean
+check_complete (v : Vocabulary) (h : WF v) : check v = []
+```
+
+- Caught by: `extra-fault`, `check-reports-all`
+
+### `Calculus.Ontology.check_sound`
+
+A vocabulary with nothing to report is well formed.
+
+```lean
+check_sound (v : Vocabulary) (h : check v = []) : WF v
+```
+
+- Caught by: `cycle-is-wf`, `undeclared-parent-ok`, `final-leaves-ok`, `extra-fault`
+
+### `Calculus.Ontology.harbor_wf`
+
+The harbor vocabulary has nothing to report: `WF` is decidable, by running `check`.
+
+```lean
+harbor_wf : check harbor = []
+```
+
+- Caught by: `extra-fault`, `check-reports-all`
+
+## A record against a vocabulary: places, fit and what WF buys
+
+From `proofs/Calculus/Instance.lean`.
+
+### `Calculus.Instance.wf_decides`
+
+Under a well-formed vocabulary read whole, a closed record is decided: no place of an asset or of a relationship is untyped, so its fit is never untyped. The closure is needed: a link to something that is no asset is untyped today, whatever the vocabulary says.
+
+```lean
+wf_decides (v : Vocabulary) (kb : KB) (hwf : WF v) (hv : v.whole = true) : (∀ a, a.Closed kb → fit v kb a ≠ .untyped) ∧ (∀ l, l.Closed kb → linkFit v kb l ≠ .untyped)
+```
+
+- Caught by: `count-never-whole`, `end-fuel-zero`
+
+### `Calculus.Instance.subkind_accepted`
+
+A listed kind accepts its subkinds: under a well-formed vocabulary the search up the chain says yes exactly when a declared parent step reaches a listed kind.
+
+```lean
+subkind_accepted (v : Vocabulary) (hwf : WF v) (k : KindDecl) (hk : k ∈ v.kinds) (ks : List Name) : isA v.up v.kinds.length (fun x => decide (x ∈ ks)) k.name = .yes ↔ ∃ a ∈ ks, Reaches v.up k.name a
+```
+
+- Derived: isA_witness and isA_complete: a chain WF reads whole is searched by the shipped kernels, so no definition of the places can break it
+
+### `Calculus.Instance.ancestor_speaks`
+
+A key an ancestor of the record's kind requires is among the record's places, so by `Fit.misfit_is_witness` a child cannot drop it: with the key absent the record is a misfit.
+
+```lean
+ancestor_speaks (v : Vocabulary) (kb : KB) (a : Asset) (w : Name) (hw : a.kind = some w) (d : KindDecl) (hd : v.kindDecl w = some d) (anc : KindDecl) (hanc : anc ∈ v.chainDecls w) (key : String) (hkey : key ∈ anc.required) : placed .yes (search true (a.present (v.typedKeys w) key)) ∈ assetPlaces v kb a ∧ (a.present (v.typedKeys w) key = false → fit v kb a = .misfit)
+```
+
+- Caught by: `own-kind-only`
+
+### `Calculus.Instance.lonely_misfit`
+
+It is a misfit: the `locator` its parent kind requires is absent.
+
+```lean
+lonely_misfit : fit harbor lonelyKB lonelyService = .misfit
+```
+
+- Caught by: `own-kind-only`
 
 ## Links
 

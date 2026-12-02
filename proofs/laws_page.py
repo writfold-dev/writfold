@@ -44,6 +44,8 @@ SECTIONS = {
     "Counted.lean": "Counted relations (law V over a count)",
     "Kinds.lean": "Vocabulary over a chain and a typed value (law V)",
     "Namespaces.lean": "Namespaces (law R): short and qualified names",
+    "Ontology.lean": "A whole vocabulary: when it is well formed, and a checker",
+    "Instance.lean": "A record against a vocabulary: places, fit and what WF buys",
 }
 
 

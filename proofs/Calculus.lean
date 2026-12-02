@@ -11,6 +11,8 @@ import Calculus.Vocabulary
 import Calculus.Counted
 import Calculus.Kinds
 import Calculus.Namespaces
+import Calculus.Ontology
+import Calculus.Instance
 
 /-!
 # The calculus (docs/rfcs/2026-11-27-calculus-in-lean.md)

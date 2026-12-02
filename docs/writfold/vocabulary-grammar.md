@@ -241,6 +241,8 @@ A `[field.k]` with `enum` and no `type` is a string. `minimum` and `maximum` are
 
 Each place is judged `free`, `fits`, `misfit` or `untyped` (law V, `placed`); a record is its worst place (`Fit.all`); the KB conforms only when something was judged and nothing is a misfit or untyped (`conforms`).
 
+**The whole meaning** (stated in Lean, `proofs/Calculus/Instance.lean`, [#301](https://github.com/writfold-dev/writfold/issues/301)). A record **fits** iff no place of it is a misfit, none is untyped, and at least one place was judged and fits (`Fit.fits_iff`). Under a well-formed vocabulary read whole (`WF`, [#300](https://github.com/writfold-dev/writfold/issues/300)), a *closed* record is never untyped (`wf_decides`): an asset has a `kind` word, its raw JSON parsed, every relationship file was read and every link from it resolved; a relationship has an asset with a kind at each end. A link to something that is not an asset is untyped whatever the vocabulary says. A kind listed in a relation's `from` or `to` accepts every kind below it (`subkind_accepted`), and a key an ancestor requires is a place of the record, so a subkind cannot drop it (`ancestor_speaks`).
+
 **Shipped in v0.6.0-dev.44** (`vocab/places_kind.rs`, `vocab/chain.rs`, [#283](https://github.com/writfold-dev/writfold/issues/283)). A `[field.k]` adds a `field` place for each asset that has the key; a kind's `is_a` chain adds the `required` and field places of every ancestor, and a `kind` place that is untyped when the chain does not read to a root. A relation's `from` and `to` list a kind and every kind below it (`is_a`). For a key a field declares, `false` counts as present. The raw JSON value is classified, with no coercion (`typed`):
 
 | JSON value | Read as |

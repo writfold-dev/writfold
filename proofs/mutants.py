@@ -2440,7 +2440,7 @@ CORE_MUTANTS = (
     CoreMutant("all-empty-fits", "Vocabulary.lean",
                "  else if .fits ∈ ps then .fits\n  else .free",
                "  else if .fits ∈ ps then .fits\n  else .fits",
-               ("Calculus.Fit.free_iff_silent",)),
+               ("Calculus.Fit.fits_iff", "Calculus.Fit.free_iff_silent")),
     # law V: a record that fits is admitted
     CoreMutant("fits-refused", "Vocabulary.lean",
                "def admits : Fit → Bool\n  | .free => true\n  | .fits => true",
@@ -2840,6 +2840,54 @@ CORE_MUTANTS = (
                "  (ds.filter (fun d => d.1 == path)).map",
                "  (ds.filter (fun d => d.1 != path)).map",
                ("Calculus.qualified_exact",)),
+    # the vocabulary checker (#300): a chain that never ends is reported
+    CoreMutant("cycle-is-wf", "Ontology.lean",
+               "  [.kindTwice d.name, .chainBroken d.name] ++\n",
+               "  [.kindTwice d.name] ++\n",
+               ("Calculus.Ontology.check_sound",)),
+    # the vocabulary checker (#300): an `is_a` naming nothing is reported
+    CoreMutant("undeclared-parent-ok", "Ontology.lean",
+               "  d.parent.toList.map (.parentUndeclared d.name) ++\n",
+               "  ([] : List Fault) ++\n",
+               ("Calculus.Ontology.check_sound",)),
+    # the vocabulary checker (#300): an edge out of a final state is reported
+    CoreMutant("final-leaves-ok", "Ontology.lean",
+               "    [.edgeUndeclared d.name e.1 e.2, .edgeFromFinal d.name e.1 e.2, .edgeTwice d.name e.1 e.2]) ++",
+               "    [.edgeUndeclared d.name e.1 e.2, .edgeTwice d.name e.1 e.2]) ++",
+               ("Calculus.Ontology.check_sound",)),
+    # the vocabulary checker (#300): a sound field is never reported
+    CoreMutant("extra-fault", "Ontology.lean",
+               "(fun f => f.key = key ∧ f.shape.inverted = true))",
+               "(fun f => f.key = key ∧ f.shape.inverted = false))",
+               ("Calculus.Ontology.check_complete", "Calculus.Ontology.check_sound",
+                "Calculus.Ontology.harbor_wf")),
+    # the vocabulary checker (#300): everything it reports holds
+    CoreMutant("check-reports-all", "Ontology.lean",
+               "def check (v : Vocabulary) : List Fault := (candidates v).filter (·.bad v)",
+               "def check (v : Vocabulary) : List Fault := (candidates v).filter (fun f => f.bad v || true)",
+               ("Calculus.Ontology.check_witness", "Calculus.Ontology.check_complete",
+                "Calculus.Ontology.harbor_wf")),
+    # a record against a vocabulary (#301): an untyped place is not a fit
+    CoreMutant("fits-with-untyped", "Vocabulary.lean",
+               "  else if .untyped ∈ ps then .untyped\n  else if .fits ∈ ps then .fits\n",
+               "  else if .fits ∈ ps then .fits\n",
+               ("Calculus.Fit.all_admits_iff", "Calculus.Fit.all_is_universal", "Calculus.Fit.fits_iff",
+                "Calculus.Fit.free_iff_silent")),
+    # a record against a vocabulary (#301): a key an ancestor requires is a place
+    CoreMutant("own-kind-only", "Instance.lean",
+               "    let ds := v.chainDecls w\n",
+               "    let ds := (v.chainDecls w).take 1\n",
+               ("Calculus.Instance.ancestor_speaks", "Calculus.Instance.lonely_misfit")),
+    # a record against a vocabulary (#301): a count over a whole KB is told
+    CoreMutant("count-never-whole", "Instance.lean",
+               "kb.whole && c.2 && ls.all (fun l => l.target.isSome)",
+               "kb.whole && c.2 && false",
+               ("Calculus.Instance.wf_decides",)),
+    # a record against a vocabulary (#301): an end's chain is climbed to its root
+    CoreMutant("end-fuel-zero", "Instance.lean",
+               "  if k ∈ v.kindNames then isA v.up v.kinds.length (fun x => decide (x ∈ ws)) k\n",
+               "  if k ∈ v.kindNames then isA v.up 0 (fun x => decide (x ∈ ws)) k\n",
+               ("Calculus.Instance.wf_decides",)),
 )
 
 # lake reports `error: <path>.lean:<line>:<col>: <message>`
@@ -3068,6 +3116,7 @@ DERIVED = {
     "Calculus.scoped_not_found": "the definition of scopedRes at two empty steps",
     "Calculus.scoped_flat": "the definition of scopedRes: a step that found nothing is its own fall-back",
     "Calculus.scopedAt_root": "scoped_flat at the root namespace",
+    "Calculus.Instance.subkind_accepted": "isA_witness and isA_complete: a chain WF reads whole is searched by the shipped kernels, so no definition of the places can break it",
 }
 
 
