@@ -278,7 +278,7 @@ checks. This is a correctness experiment, not a new benchmark programme.
 2. #330 (M, v0.6.0-dev.54): `kb export`, tested by the fixture with the
    generated graphs in place of the hand-written ones. The hand-written
    ones stay as the oracle.
-3. #286 (v0.6.0-dev.57): the journey replays the comparison.
+3. #286 (v0.6.0-dev.58): the journey replays the comparison.
 4. #337 (Later): an importer and further targets, on a named consumer.
    #273 continues to own PROV export.
 

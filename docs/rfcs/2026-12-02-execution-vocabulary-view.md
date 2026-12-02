@@ -242,8 +242,8 @@ by the fixtures; they do not block the existing native domain vocabulary.
 - 2026-12-02 (triage): kept as a draft in Later; not accepted, so nothing
   is built on it. Reasons: its public surface is not designed yet (the
   first unresolved question), it is the largest of the four follow-ups, and
-  it has no consumer until the journey (#286, v0.6.0-dev.57) closes. It is
-  next in line after dev.57; its first slice (the inventory, the normal
+  it has no consumer until the journey (#286, v0.6.0-dev.58) closes. It is
+  next in line after dev.58; its first slice (the inventory, the normal
   form and the fixture against `agent inspect`) can then be accepted on its
   own. #146 stays behind it. See the
   [standards decision](2026-12-02-ontology-standards-decision.md).

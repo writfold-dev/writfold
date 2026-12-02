@@ -309,9 +309,9 @@ directions.
 |---|---|---|
 | v0.6.0-dev.53 | #328, #333, #329, #335 | none expected; a resolver rule first if #328 needs one |
 | v0.6.0-dev.54 | #330 | none; law U's shipped kernel; a `[[sort]]` row if the manifest gets a schema name |
-| v0.6.0-dev.55 | #331, then #336 | the well-formedness checker, proved before wiring |
-| v0.6.0-dev.56 | #326 | premise currency of a receipt, proved before wiring |
-| v0.6.0-dev.57 | #327, then #286 | premise adoption, proved before wiring |
+| v0.6.0-dev.56 | #331, then #336 | the well-formedness checker, proved before wiring |
+| v0.6.0-dev.57 | #326 | premise currency of a receipt, proved before wiring |
+| v0.6.0-dev.58 | #327, then #286 | premise adoption, proved before wiring |
 | Later | #332, #146, #337, #273 | named in each issue |
 
 ## Unresolved questions
@@ -360,3 +360,4 @@ For the owner, each with the default work proceeds on (also in #320):
   --manifest`, derived and never read back, with no new crate (see the
   [profile RFC's as-built notes](2026-12-02-vocabulary-standards-profile.md#as-built-330-v060-dev54)).
   Open: decision 4 (#337).
+- 2026-12-02 (after dev.54): #340 (the readers' three disagreements, found by the [semantic-core audit](2026-12-02-semantic-core.md)) takes v0.6.0-dev.55; the rollout above moves one release later: #331 and #336 in dev.56, #326 in dev.57, #327 and #286 in dev.58.

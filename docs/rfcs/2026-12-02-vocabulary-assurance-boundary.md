@@ -8,7 +8,7 @@ authors:
 created: 2026-12-02
 updated: 2026-12-02
 issue: "https://github.com/writfold-dev/writfold/issues/331"
-milestone: "v0.6.0-dev.55"
+milestone: "v0.6.0-dev.56"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -180,7 +180,7 @@ not replace the tests of construction and wiring.
 
 ## Rollout
 
-Milestone v0.6.0-dev.55, in two issues, law first:
+Milestone v0.6.0-dev.56, in two issues, law first:
 
 1. #331 (L): inventory the clauses of `WF` against the Rust passes, then
    the pure representation and checker in `writfold-core`, its theorems and

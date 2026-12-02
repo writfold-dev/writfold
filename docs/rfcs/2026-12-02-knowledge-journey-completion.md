@@ -8,7 +8,7 @@ authors:
 created: 2026-12-02
 updated: 2026-12-02
 issue: "https://github.com/writfold-dev/writfold/issues/286"
-milestone: "v0.6.0-dev.56"
+milestone: "v0.6.0-dev.57"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -208,12 +208,12 @@ by this proposal.
 | v0.6.0-dev.53 | #333 | Accurate status and claim-to-recipe links | S |
 | v0.6.0-dev.53 | #335 | Replay the already-shipped step-premise stage (stages 1 and 2) | S |
 | v0.6.0-dev.53 | #329 | The standards comparison fixture | M |
-| v0.6.0-dev.56 | #326 | Gate premises and currency: proofs and model first, then wiring | M |
-| v0.6.0-dev.57 | #327 | Explicit, history-preserving adoption: proofs first, then the verb | M |
-| v0.6.0-dev.57 | #286 | The full journey and its failure matrix, replayed; closes | M |
+| v0.6.0-dev.57 | #326 | Gate premises and currency: proofs and model first, then wiring | M |
+| v0.6.0-dev.58 | #327 | Explicit, history-preserving adoption: proofs first, then the verb | M |
+| v0.6.0-dev.58 | #286 | The full journey and its failure matrix, replayed; closes | M |
 | Later | #332, #146 | Execution view and actual contract examples (stage 9) | L each |
 
-Within dev.56 and dev.57 the order is law first: the theorems and mutants
+Within dev.57 and dev.58 the order is law first: the theorems and mutants
 above, the protocol model, one claims run, and only then a commit that
 changes a verb. #280 tracks the whole follow-through; #113 can publish only
 the stages that the recipe has actually exercised. Do not close #286 on the
