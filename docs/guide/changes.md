@@ -6,6 +6,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.53
+
+- **Documentation and test only: the journey replays a step premise** ([#335](https://github.com/writfold-dev/writfold/issues/335), part of [#286](https://github.com/writfold-dev/writfold/issues/286)): in [`recipes/ontology-journey.sh`](recipes/ontology-journey.sh) the plan's `retire` step names `premise=HBR-7`, a ticket; `plan advance` pins its blob when the step is done, and editing only the ticket makes the step read `!stale` with `premise: HBR-7 [moved]` while it stays done, the receipt stays met and the vocabulary's identity and citations do not move. [The journey page](ontology-journey.md) shows that run from the v0.6.0-dev.52 release and says when the pin is taken. No behaviour of the binary changed; gate premises ([#326](https://github.com/writfold-dev/writfold/issues/326)) and adopting a moved premise ([#327](https://github.com/writfold-dev/writfold/issues/327)) stay planned.
+
 ## v0.6.0-dev.52
 
 - **Premise pins: a plan step can name the KB records it relies on** ([#257](https://github.com/writfold-dev/writfold/issues/257); [RFC](../rfcs/2026-12-02-premise-pins.md)): a step string may carry `premise=<ID>`, once per record. `plan advance` checks the step's gates first, then resolves each premise; one that does not resolve refuses the advance (exit 3, nothing written). The done event records each premise's record, path and Git blob. `plan status` and `resume` then show a done step whose premise moved, or no longer resolves, as `!stale` naming the record, and the step stays done. A step that declares no premise writes and reads exactly as before. The two decisions (`pin::revision`, `plan::premise::stale`) are proved in Lean. Gate premises ([#326](https://github.com/writfold-dev/writfold/issues/326)) and rebinding through `plan repin` ([#327](https://github.com/writfold-dev/writfold/issues/327)) are planned. See [the run graph guide](run-graph.md).

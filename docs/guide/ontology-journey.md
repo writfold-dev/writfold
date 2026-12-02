@@ -1,6 +1,6 @@
 # The journey: knowledge, plan, improvement
 
-> **Status:** built in v0.6.0-dev.50 for every stage but one: the recipe [`recipes/ontology-journey.sh`](recipes/ontology-journey.sh) runs the whole journey on the built binary and `crates/writfold/tests/kb_ontology_journey_recipe.rs` replays it in the test suite ([#286](https://github.com/writfold-dev/writfold/issues/286), part of [#280](https://github.com/writfold-dev/writfold/issues/280)). **Planned:** pinning the records a plan relies on ([#257](https://github.com/writfold-dev/writfold/issues/257), in Later), so the premise stage is shown only as far as a citation goes. The output below is from the v0.6.0-dev.49 binary built on this branch (the version before dev.50's tag); run ids, times and digests are those of one run, and a `…` stands for text left out.
+> **Status:** built in v0.6.0-dev.50; the step-premise stage since v0.6.0-dev.53. The recipe [`recipes/ontology-journey.sh`](recipes/ontology-journey.sh) runs the whole journey on a `writfold` binary and `crates/writfold/tests/kb_ontology_journey_recipe.rs` replays it in the test suite on the binary it builds ([#286](https://github.com/writfold-dev/writfold/issues/286), part of [#280](https://github.com/writfold-dev/writfold/issues/280)). A plan step's premise, pinned when the step is done ([#257](https://github.com/writfold-dev/writfold/issues/257), built in v0.6.0-dev.52), is replayed since [#335](https://github.com/writfold-dev/writfold/issues/335). **Planned:** premises on a gate ([#326](https://github.com/writfold-dev/writfold/issues/326)), adopting a moved premise on the record ([#327](https://github.com/writfold-dev/writfold/issues/327)), the structural cases of the standards comparison (#329) inside the journey, and the rest of [the journey RFC](../rfcs/2026-12-02-knowledge-journey-completion.md)'s stages 3 to 9 (#286). The output of the premise stage (section 3 and the premise row of section 6) is from the v0.6.0-dev.52 release binary (`writfold-x86_64-linux-musl`, SHA-256 `26a6e7ae…2eb091`); the rest is from the v0.6.0-dev.49 binary built on the branch before dev.50's tag. Run ids, times and digests are those of one run, and a `…` stands for text left out.
 
 [The ontology ladder](ontology-ladder.md) shows each verb on its own. This page uses them together, once, on one estate: declare words, write records that fit and records that do not, plan a retirement, let gates judge it, write down what the run learned, change a constraint through review, and check that the judgments hold when the index is rebuilt and the repository is cloned. Writfold keeps the words, the records and the evidence in Git text. Nothing here learns by itself: a person or an agent reads a reflection and edits a file, and a reviewer reads the diff.
 
@@ -12,9 +12,10 @@
 | Knowledge | `inventory/assets/*.json` and `inventory/relationships/*.json` | `record asset`, `record link`, `status --set`, or by hand |
 | Judgment of knowledge | `kb vocab check`, `kb find --where … [--expect]`, `kb context`; derived from the two rows above, never stored | the binary |
 | Plan | `.writfold/plans/retire.toml` (`writfold-plan/1`); a run `runs/RUN/` with `plan/splice-*.json` and `plan/done-*.json` | `checkpoint --new-run`, `plan set`, `plan advance` |
+| Premise | `premise=HBR-7` on the `retire` step; the ticket `ktlo/2026/hbr-7-*.md`; its blob ID in the step's done event under `premises` | `record ticket`; the pin by `plan advance` |
 | Gate | `.writfold/gates/*.toml` (`writfold-gate/1`): `vocabulary` and `decommission` run a command, `reflected` judges the run's records | you |
 | Evidence | receipts `runs/RUN/gates/*.json` (`writfold-gate-receipt/1`), and `writfold_change` on a record that crossed a gated edge | `gate run`, `status --set` |
-| Reliance | a `kind=vocab` citation token in a checkpoint entry | `cite make --kind vocab` |
+| Reliance on a declaration | a `kind=vocab` citation token in a checkpoint entry | `cite make --kind vocab` |
 | Reflection | checkpoint entries `reflection:` and `no proposal:` in `runs/RUN/checkpoint.md`, judged by the `run.reflected` check | you or an agent, with `checkpoint` |
 | Improvement | a Git change to a vocabulary file, on a branch, merged after its diff is read | you, in Git |
 
@@ -94,20 +95,46 @@ asset harbor-api [planned] Harbor API @inventory/assets/harbor-api.json:6
 
 `harbor-ledger` is a `database` by the `is_a` line at `postgres-database.toml:2`, and the file `harbor-ledger.json` says `"kind": "postgres-database"` and no more. `kind:database` finds only what was written as `database`. Editing the declaration changes the first answer without touching the record; editing the record changes it without touching the declaration.
 
-## 3. The plan, and what a premise is today
+## 3. The plan, and its premise
+
+The plan's middle step relies on a record: `"retire: premise=HBR-7"`, the ticket that asked for the retirement. A premise need not exist when the plan is set; the ticket is written before the step is done.
 
 ```text
 $ writfold kb cite make --kind vocab id=lifecycle:workload#edge:deprecated->retired
-cite vocab:lifecycle:workload#edge:deprecated->retired ⟦cite kind=vocab id=lifecycle:workload#edge:deprecated->retired def=47373b7f74b3bb69 seen=2026-12-02T10:58Z⟧
+cite vocab:lifecycle:workload#edge:deprecated->retired ⟦cite kind=vocab id=lifecycle:workload#edge:deprecated->retired def=47373b7f74b3bb69 seen=2026-12-02T20:07Z⟧
 $ writfold kb checkpoint --new-run --project harbor --task "Retire the harbor estate" --note "started"
 $ writfold kb plan set retire --run RUN --repo .
 step retire#1/check [current] owes: vocabulary [open] @runs/RUN/plan/splice-retire.1.json:1
 step retire#1/retire [later] no gates @runs/RUN/plan/splice-retire.1.json:1
 step retire#1/reflect [later] gates: reflected @runs/RUN/plan/splice-retire.1.json:1
 plan incomplete step 1/3 open; 3 steps: 0 passed @runs/RUN/plan/
+$ writfold kb record ticket HBR-7 --title "Retire the harbor estate" --assets harbor-ledger,harbor-reports --status todo --summary "retire harbor-ledger and harbor-reports once nothing in service depends on them"
+ticket HBR-7 [todo] Retire the harbor estate @ktlo/2026/hbr-7-retire-the-harbor-estate.md:5
 ```
 
-The plan's text goes into a checkpoint entry with the token (`Plan: retire harbor-ledger once harbor-api is gone. Relying on ⟦cite …⟧`). That is a reliance written down, and `kb stale` reports it when the declaration moves (stage 6). **It is not a premise pin.** Retrieval leaves no premise either: reading the vocabulary, running `find` or `context` does not change `plan status`, which is derived from the plan's own events. Pins that the plan itself checks, so that a step is not done on premises that moved, are [#257](https://github.com/writfold-dev/writfold/issues/257), planned and not built; the recipe prints `Premise pins are not built (#257)` rather than a case for them.
+`plan status` shows no premise before the step is done: nothing is pinned yet. When the retirements of section 4 are done, `plan advance` completes the step and records the premise's revision, the Git blob ID of the ticket file as it is in the work tree at that moment:
+
+```text
+$ writfold kb plan advance --run RUN --repo .
+…
+step retire#1/retire [done] no gates @runs/RUN/plan/done-retire.1~retire.json:1
+  done: recorded 2026-12-02T20:07:10Z
+  premise: HBR-7 [held] @ktlo/2026/hbr-7-retire-the-harbor-estate.md:1
+…
+$ sed -n '/"premises"/,/]/p' runs/RUN/plan/done-retire.1~retire.json
+  "premises": [
+    {
+      "blob": "c4497e485fb4230771f6ce82f6328fc961b7c175",
+      "path": "ktlo/2026/hbr-7-retire-the-harbor-estate.md",
+      "record": "HBR-7"
+    }
+  ],
+pinned blob is the ticket file now: yes
+```
+
+**The pin is taken when the step is completed.** It says which bytes of the ticket the step was done against. It is not evidence of the revision a worker read while planning, nor that anyone read it at all: an edit between `plan set` and `plan advance` is pinned as if it had always been there. What the pin buys is the later question, answered in section 6: has the ticket moved since the step was done?
+
+The plan's text also goes into a checkpoint entry with a citation token (`Plan: retire harbor-ledger once harbor-api is gone. Relying on ⟦cite …⟧`). That is a reliance on a declaration written down, and `kb stale` reports it when the declaration moves (section 6); `plan status` does not read it. Retrieval leaves no premise either: reading the vocabulary, running `find` or `context` does not change `plan status`, which is derived from the plan's own events. A premise is a record ID named in a step string, nothing else ([premises](run-graph.md#premises-the-records-a-step-relies-on)).
 
 ## 4. Guarded retirement
 
@@ -220,17 +247,30 @@ Nothing decides what to do about `harbor-reports`; the check says that one retir
 
 ## 6. Drift, one input at a time
 
-A gate receipt, a citation and the vocabulary's identity each depend on different inputs. The recipe adds a deprecated database with a passing `decommission` receipt, a citation of `kind:service` and one of `kind:service#field:criticality`, then edits one thing, reads, and restores it. After the edit, the receipt of this record is `[met]` or `[open]` (read from `kb vocab next`), the citations that are not fresh are listed, and `identity=` is the first digits of the vocabulary's identity:
+A gate receipt, a citation, the vocabulary's identity and a step's premise each depend on different inputs. The recipe adds a deprecated database with a passing `decommission` receipt, a citation of `kind:service` and one of `kind:service#field:criticality`, then edits one thing, reads, and restores it. After the edit, the receipt of this record is `[met]` or `[open]` (read from `kb vocab next`), the citations that are not fresh are listed, `identity=` is the first digits of the vocabulary's identity, and the last column is the `retire` step and its premise as `plan status` reads them:
 
-| Edited | receipt | citations not fresh | `identity=` |
-|---|---|---|---|
-| nothing | `[met]` | `kind:postgres-database#field:pg_version` (from stage 5) | `3c80a477e93d` |
-| the description of kind `service` (**vocabulary**) | `[open]` | the pg_version one, and `kind:service`; not `kind:service#field:criticality` | `eafa640191d2` |
-| the name in the record `harbor-spare` (**source record**) | `[open]` | the pg_version one only | `3c80a477e93d` |
-| `timeout_seconds` of the `decommission` gate (**gate input**) | `[open]` | the pg_version one only | `3c80a477e93d` |
-| the records a plan relies on (**premise**) | planned, [#257](https://github.com/writfold-dev/writfold/issues/257) | | |
+| Edited | receipt | citations not fresh | `identity=` | step `retire`, premise |
+|---|---|---|---|---|
+| nothing | `[met]` | `kind:postgres-database#field:pg_version` (from stage 5) | `3c80a477e93d` | `[done]`, `HBR-7 [held]` |
+| the description of kind `service` (**vocabulary**) | `[open]` | the pg_version one, and `kind:service`; not `kind:service#field:criticality` | `eafa640191d2` | `[done]`, `HBR-7 [held]` |
+| the name in the record `harbor-spare` (**source record**) | `[open]` | the pg_version one only | `3c80a477e93d` | `[done]`, `HBR-7 [held]` |
+| `timeout_seconds` of the `decommission` gate (**gate input**) | `[open]` | the pg_version one only | `3c80a477e93d` | `[done]`, `HBR-7 [held]` |
+| the summary of ticket `HBR-7` (**premise**) | `[met]` | the pg_version one only | `3c80a477e93d` | `[done] !stale`, `HBR-7 [moved]` |
 
-The receipt stales in all three built cases because the gate's scope covers the vocabulary and the inventory, and its definition is part of what it binds. The other two columns tell the cases apart: only an edit to the vocabulary moves its identity and its citations, and the citation of a field does not move when the description of its kind does.
+The receipt stales in the first three edits because the gate's scope covers the vocabulary and the inventory, and its definition is part of what it binds. The other columns tell the cases apart: only an edit to the vocabulary moves its identity and its citations, the citation of a field does not move when the description of its kind does, and only an edit to the ticket moves the premise. The ticket is outside the gate's scope, so its receipt stays met. The premise row, from the v0.6.0-dev.52 release:
+
+```text
+$ writfold kb plan status --run RUN --repo .
+…
+step retire#1/retire [done] no gates @runs/RUN/plan/done-retire.1~retire.json:1 !stale
+  why: no longer holds: premise HBR-7 [moved] (done stays done; list the gate or premise again on a later step if it must hold there)
+  done: recorded 2026-12-02T20:07:10Z
+  premise: HBR-7 [moved] recorded c4497e48, now 61836b87 @ktlo/2026/hbr-7-retire-the-harbor-estate.md:1
+step retire#1/reflect [done] reflected [satisfied] @runs/RUN/plan/done-retire.1~reflect.json:1
+plan complete-stale 3 steps: 3 passed; policy=same @runs/RUN/plan/
+```
+
+The step stays done and the plan does not move back; it reads `complete-stale`, as it did for the stale gate of step 1. Nothing re-runs and nothing adopts the new ticket: to rely on it, a later step names the premise again. Adopting a moved premise on the record is [#327](https://github.com/writfold-dev/writfold/issues/327), and a gate's own premises are [#326](https://github.com/writfold-dev/writfold/issues/326); neither is built.
 
 ## 7. Replay
 
@@ -257,4 +297,5 @@ It deletes the index file and judges again, clones the repository and judges the
 - The kernel's judgments (met, stale, refused, unknown) are proved in Lean for the decisions they make; this page tests that they are wired to the verbs. Reading files, running commands, rendering and the index are tested only. Nothing here proves a third-party engine.
 - The vocabulary is native structural TOML. The recipe does not run SHACL or any other schema language, and claims no equivalence with one.
 - No stage learns. The reflection is text someone wrote, the constraint changes because a reviewer merged it, and a changed constraint can flag more records, not fewer; whether the change is an improvement is for the people who review it. The journey does not guarantee one.
-- Planned: premise pins ([#257](https://github.com/writfold-dev/writfold/issues/257)); `[needs]` values other than `gate:<id>`; counts above one ([vocabulary, what is not built](vocabulary.md#what-is-not-built)). The website describes the journey only as far as this page shows it.
+- A premise pin says which bytes a step was completed against, taken at `plan advance`. It is not what an agent read while planning, and a held premise says the record has not moved, not that the step's reasoning still holds.
+- Planned: premises on a gate ([#326](https://github.com/writfold-dev/writfold/issues/326)); adopting a moved premise ([#327](https://github.com/writfold-dev/writfold/issues/327)); the standards comparison inside the journey (#329); `[needs]` values other than `gate:<id>`; counts above one ([vocabulary, what is not built](vocabulary.md#what-is-not-built)). The website describes the journey only as far as this page shows it.

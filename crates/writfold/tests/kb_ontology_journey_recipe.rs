@@ -1,9 +1,11 @@
 //! The knowledge, plan and improvement journey (#286) run as published in
 //! `docs/guide/recipes/ontology-journey.sh`, on the built binary: a vocabulary
 //! of services, databases and teams; records that fit, do not fit and cannot
-//! be told; guarded retirement with fresh, failed, stale and wrong-subject
+//! be told; a plan step that relies on a ticket (a premise, pinned when the
+//! step is done, #335); guarded retirement with fresh, failed, stale and wrong-subject
 //! evidence and a declared on-record exception; a reflection and a reviewed
-//! change to a constraint; each input drifting on its own; and the same
+//! change to a constraint; each input drifting on its own, the premise among
+//! them; and the same
 //! judgments from a rebuilt index, a fresh clone and an earlier commit.
 use std::path::Path;
 use std::process::Command;
@@ -11,7 +13,7 @@ use std::process::Command;
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 /// Each section of the recipe and a line it must hold.
-const CASES: [(&str, &str); 45] = [
+const CASES: [(&str, &str); 51] = [
     (
         "setup",
         "# coverage=complete files=12 clean=12 invalid=0 errors=0",
@@ -46,6 +48,7 @@ const CASES: [(&str, &str); 45] = [
         "premises",
         "Relying on ⟦cite kind=vocab id=lifecycle:workload#edge:deprecated->retired",
     ),
+    ("premises", "ticket HBR-7 [todo] Retire the harbor estate"),
     ("step 1", "gate vocabulary [satisfied]"),
     ("step 1", "step retire#1/check [done]"),
     ("retirement refused", "no receipt of this run is about it"),
@@ -83,6 +86,14 @@ const CASES: [(&str, &str); 45] = [
     ),
     ("an edge that is not clean", "\"by\": \"owner\""),
     ("a hand edit across a gated edge", "!vocab=off-table"),
+    ("step 2 done", "step retire#1/retire [done] no gates"),
+    ("step 2 done", "premise: HBR-7 [held]"),
+    ("step 2 done", "\"record\": \"HBR-7\""),
+    ("step 2 done", "pinned blob is the ticket file now: yes"),
+    (
+        "drift, premise",
+        "why: no longer holds: premise HBR-7 [moved]",
+    ),
     ("reflection", "gate reflected [satisfied]"),
     ("reflection", "step retire#1/reflect [done]"),
     (
@@ -161,8 +172,14 @@ fn the_journey_runs_on_the_built_binary_and_each_input_drifts_on_its_own() -> Re
     assert!(!section("evidence about another record").contains("[retired]"));
     // An unrunnable checker is unknown, never satisfied.
     assert!(!section("a checker that cannot run").contains("[satisfied]"));
-    // Drift: the vocabulary moves the vocabulary's identity and its citation;
-    // a record or a gate definition moves the receipt and nothing else.
+    drift_moves_only_its_own(&section);
+    Ok(())
+}
+
+/// Drift: the vocabulary moves the vocabulary's identity and its citation; a
+/// record or a gate definition moves the receipt and nothing else; a premise
+/// moves only the step that pinned it (#335).
+fn drift_moves_only_its_own(section: &dyn Fn(&str) -> String) {
     let none = section("drift, none");
     assert!(none.contains("receipt: [met]"), "{none}");
     let vocabulary = section("drift, vocabulary");
@@ -179,7 +196,31 @@ fn the_journey_runs_on_the_built_binary_and_each_input_drifts_on_its_own() -> Re
         assert!(s.contains("citations checked=4 stale=1"), "{title}\n{s}");
         assert_eq!(identity(&s), identity(&none), "{title}");
     }
-    // Premise pins are not built: the recipe says so and shows no pin.
-    assert!(section("drift, premise").contains("#257"));
-    Ok(())
+    // A premise moves only with its record: every other drift holds it, and
+    // the premise drift moves nothing but the step it pins (#335).
+    for title in [
+        "drift, none",
+        "drift, vocabulary",
+        "drift, source record",
+        "drift, gate definition",
+    ] {
+        let s = section(title);
+        assert!(s.contains("premise: HBR-7 [held]"), "{title}\n{s}");
+        assert!(!s.contains("!stale"), "{title}\n{s}");
+    }
+    let premise = section("drift, premise");
+    assert!(premise.contains("receipt: [met]"), "{premise}");
+    assert!(premise.contains("citations checked=4 stale=1"), "{premise}");
+    assert!(!premise.contains("cite kind:service"), "{premise}");
+    assert_eq!(identity(&premise), identity(&none));
+    assert!(
+        premise.contains("step: retire#1/retire [done] !stale"),
+        "{premise}"
+    );
+    assert!(premise.contains("premise: HBR-7 [moved]"), "{premise}");
+    // Done stays done: the plan is complete, and stale, not rewound.
+    assert!(
+        premise.contains("plan complete-stale 3 steps: 3 passed"),
+        "{premise}"
+    );
 }

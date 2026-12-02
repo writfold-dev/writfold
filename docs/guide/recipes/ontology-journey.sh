@@ -1,10 +1,12 @@
 #!/bin/sh
 # Rehearse the knowledge, plan and improvement journey (#286) over a declared
 # vocabulary, end to end on the built binary: declared words, valid, invalid
-# and incomplete records, a plan, guarded retirement with fresh, failed, stale
-# and wrong-subject evidence, a declared on-record exception, a reflection and
-# a reviewed change to a constraint, drift of each input on its own, and a
-# replay on a rebuilt index and an earlier commit. Each case prints a "## "
+# and incomplete records, a plan whose retire step relies on a ticket (a
+# premise, pinned when the step is done), guarded retirement with fresh,
+# failed, stale and wrong-subject evidence, a declared on-record exception, a
+# reflection and a reviewed change to a constraint, drift of each input on its
+# own (the premise among them), and a replay on a rebuilt index and an earlier
+# commit. Each case prints a "## "
 # section with what the verbs said.
 #
 #   ontology-journey.sh DIR    DIR must not exist
@@ -136,7 +138,7 @@ cat > .writfold/plans/retire.toml <<'TOML'
 schema = "writfold-plan/1"
 name = "retire"
 description = "check the vocabulary, retire what is owed, reflect"
-steps = ["check: vocabulary", "retire:", "reflect: reflected"]
+steps = ["check: vocabulary", "retire: premise=HBR-7", "reflect: reflected"]
 TOML
 show writfold kb lint
 show writfold kb vocab
@@ -193,7 +195,7 @@ show writfold kb find --where 'is:database !kind:postgres-database'
 show writfold kb context harbor-ledger
 cat inventory/assets/harbor-ledger.json
 
-say "the plan: a run, a plan, the vocabulary cited, premises not yet pinned"
+say "the plan: a run, a plan whose retire step names a premise, the vocabulary cited"
 writfold kb status harbor-api --set active >/dev/null
 git add -A && git commit -qm "harbor-api is active"
 show writfold kb cite make --kind vocab id=kind:postgres-database#field:pg_version
@@ -203,7 +205,9 @@ show writfold kb plan set retire --run "$RUN" --repo "$DIR/kb"
 show writfold kb plan status --gates --run "$RUN" --repo "$DIR/kb"
 show writfold kb vocab next harbor-ledger --run "$RUN" --repo "$DIR/kb"
 
-say "premises: the plan cites what it relies on; a citation is not yet a pin"
+say "premises: the ticket the retire step relies on, and a citation, which is not a pin"
+show writfold kb record ticket HBR-7 --title "Retire the harbor estate" --assets harbor-ledger,harbor-reports \
+  --status todo --summary "retire harbor-ledger and harbor-reports once nothing in service depends on them"
 TOKEN=$(writfold kb cite make --kind vocab id=lifecycle:workload#edge:deprecated-\>retired | sed -n 's/^cite [^ ]* \(⟦.*⟧\)$/\1/p')
 show writfold kb checkpoint --run "$RUN" --note "Plan: retire harbor-ledger once harbor-api is gone. Relying on $TOKEN"
 show writfold kb plan status --run "$RUN" --repo "$DIR/kb"
@@ -258,8 +262,13 @@ show writfold kb vocab check --since HEAD
 git checkout -q -- inventory
 show writfold kb gate status --run "$RUN" --repo "$DIR/kb"
 
-say "reflection: what the run learned is written down and cites the constraint it concerns"
+say "step 2 done: its premise is pinned now, at completion, not when the plan was read"
 show writfold kb plan advance --run "$RUN" --repo "$DIR/kb"
+sed -n '/"premises"/,/]/p' runs/"$RUN"/plan/done-retire.1~retire.json
+printf 'pinned blob is the ticket file now: %s\n' \
+  "$(grep -q "$(git hash-object ktlo/*/hbr-7-*.md)" runs/"$RUN"/plan/done-retire.1~retire.json && echo yes || echo no)"
+
+say "reflection: what the run learned is written down and cites the constraint it concerns"
 OLD=$(ls runs/"$RUN"/gates/vocabulary-*.json | head -1)
 OLDSUM=$(sha256sum "$OLD" | cut -d' ' -f1)
 PIN=$(writfold kb cite make --kind vocab id=kind:postgres-database#field:pg_version | sed -n 's/^cite [^ ]* \(⟦.*⟧\)$/\1/p')
@@ -300,6 +309,8 @@ judge() { # what moved, in three lines
   printf '  receipt: %s\n' "$(writfold kb vocab next harbor-spare --run "$RUN" --repo "$DIR/kb" 2>&1 | sed -n 's/^ *needs: gate:decommission \(\[[a-z]*\]\).*/\1/p')"
   writfold kb stale runs 2>&1 | sed -n -e 's/^cite vocab:\([^ ]*\) \[\([a-z]*\)\].*/  cite \1 [\2]/p' -e 's/.* checked=\([0-9]*\) stale=\([0-9]*\) .*/  citations checked=\1 stale=\2/p'
   printf '  identity: %s\n' "$(writfold kb vocab check 2>&1 | sed -n 's/.* identity=\([0-9a-f]*\) .*/\1/p')"
+  writfold kb plan status --run "$RUN" --repo "$DIR/kb" 2>&1 | sed -n -e 's/^step \(retire#1\/retire \[done\]\).*\( !stale\)$/  step: \1\2/p' \
+    -e 's/^step \(retire#1\/retire \[done\]\).*/  step: \1/p' -e 's/^ *premise: \(HBR-7 \[[a-z]*\]\).*/  premise: \1/p'
 }
 say "drift, none: the baseline"
 judge
@@ -315,8 +326,11 @@ say "drift, gate definition: the decommission gate's timeout is edited"
 sed -i 's/timeout_seconds = 60/timeout_seconds = 90/' .writfold/gates/decommission.toml
 judge
 git checkout -q -- .
-say "drift, premise: planned"
-echo "Premise pins are not built (#257): a citation in a checkpoint is a reliance written down, not a pin the plan checks."
+say "drift, premise: the ticket the retire step relies on is edited, and nothing else"
+sed -i 's/^summary: .*/summary: retire harbor-ledger only; harbor-reports stays until the audit closes/' ktlo/*/hbr-7-*.md
+judge
+show writfold kb plan status --run "$RUN" --repo "$DIR/kb"
+git checkout -q -- .
 
 say "a checker that cannot run is not a pass"
 cat > .writfold/gates/external.toml <<'TOML'
