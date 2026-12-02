@@ -174,3 +174,50 @@ pub fn answer(
         .extend(super::impact::rel_notes(session, rels)?);
     Ok((answer, "path", args))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::checked;
+    use crate::index::query::Edge;
+    use writfold_core::walk::Reached;
+
+    fn hop(from: &str, node: &str) -> Reached<Edge> {
+        let edge = Edge {
+            src: from.into(),
+            rel: "depends-on".into(),
+            dst: node.into(),
+            origin: "relationship".into(),
+            status: "active".into(),
+            path: String::new(),
+            line: 1,
+            cite: None,
+        };
+        Reached {
+            node: node.into(),
+            depth: 1,
+            from: from.into(),
+            edge,
+        }
+    }
+
+    /// A path is printed only when `walk::chain` accepts it: a forged hop
+    /// list that skips an edge the walk read is refused, so removing the
+    /// `chain` call fails this test.
+    #[test]
+    fn a_hop_list_with_a_gap_is_refused() {
+        let read = vec![
+            ("a".to_owned(), "b".to_owned()),
+            ("b".to_owned(), "c".to_owned()),
+        ];
+        let (ab, bc, ac) = (hop("a", "b"), hop("b", "c"), hop("a", "c"));
+        assert!(checked(&read, ("a", "c"), &[&ab, &bc]));
+        assert!(
+            !checked(&read, ("a", "c"), &[&ac]),
+            "a hop the walk never read passed"
+        );
+        assert!(
+            !checked(&read, ("a", "c"), &[&ab]),
+            "a path that stops short passed"
+        );
+    }
+}
