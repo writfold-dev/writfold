@@ -2875,6 +2875,28 @@ mutants = [
 [[claim]]
 crate = "writfold-core"
 file = "crates/writfold-core/src/verdict.rs"
+function = "declared"
+lean = "writfold_core.verdict.declared"
+theorems = [
+  "Writfold.Core.Verdict.declared_spec",
+  "Writfold.Core.Verdict.declared_gone_needs_whole",
+  "Writfold.Core.Verdict.declared_ambiguous_unverifiable",
+  "Writfold.Core.Verdict.declared_changed_names_one",
+  "Writfold.Core.Verdict.declared_renamed_needs_whole",
+  "Writfold.Core.Conform.declared_implements",
+]
+total = "Writfold.Core.Verdict.declared_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "partial-is-gone",
+  "ambiguous-takes-first",
+  "unread-is-changed",
+  "rename-ignored",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/verdict.rs"
 function = "other_blob"
 lean = "writfold_core.verdict.other_blob"
 theorems = [

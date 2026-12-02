@@ -61,6 +61,19 @@ def missingOf : verdict.Absence → verdict.Verdict
   | .Followed _ | .NoRename => .Gone
   | .RevAbsent | .NoRev | .Capped | .Unfetched => .Unverifiable
 
+/-- `declared`: a cited vocabulary declaration (#305), the table
+`Calculus.cited` over one resolved name: one found is told by its pin, an
+ambiguity is never settled, no name is gone or renamed only over a whole
+vocabulary. -/
+def declaredOf : verdict.Found → Bool → verdict.Pinned → Bool → verdict.Verdict
+  | .One, _, .Same, _ => .Fresh
+  | .One, _, .Differs, _ => .Changed
+  | .One, _, .Unread, _ => .Unverifiable
+  | .Ambiguous, _, _, _ => .Unverifiable
+  | .None, false, _, _ => .Unverifiable
+  | .None, true, _, true => .Renamed
+  | .None, true, _, false => .Gone
+
 /-- The verdict of each observation, as `verdict.rs` lists it. -/
 def observedOf : verdict.Observed → verdict.Verdict
   | .Malformed | .Unresolved => .Unverifiable
@@ -84,6 +97,15 @@ def observedOf : verdict.Observed → verdict.Verdict
   | .Checked (.Said .Changed) => .Changed
   | .Checked (.Said .Gone) => .Gone
   | .Checked _ => .Unverifiable
+  | .Declared f w p e => declaredOf f w p e
+
+/-- `declared` is the table `declaredOf`. -/
+theorem declared_spec (f : verdict.Found) (w : Bool) (p : verdict.Pinned) (e : Bool) :
+    verdict.declared f w p e ⦃ v => v = declaredOf f w p e ⦄ := by
+  unfold verdict.declared
+  rcases f with _ | _ | _ <;> try rcases p with _ | _ | _
+  all_goals try simp [declaredOf]
+  all_goals cases w <;> cases e <;> simp [declaredOf]
 
 theorem other_blob_spec (k : Bool) (l : Option verdict.Located) :
     verdict.other_blob k l ⦃ v => v = otherBlobOf k l ⦄ := by
@@ -104,7 +126,7 @@ theorem missing_spec (a : verdict.Absence) :
 theorem observed_spec (f : verdict.Observed) :
     verdict.observed f ⦃ v => v = observedOf f ⦄ := by
   unfold verdict.observed
-  rcases f with _ | _ | t | b | o | o | b | _ | c
+  rcases f with _ | _ | t | b | o | o | b | _ | c | ⟨fd, wd, pd, ed⟩
   all_goals try simp [observedOf]
   · rcases t with _ | ⟨k, l⟩ | a
     · simp [observedOf]
@@ -118,6 +140,7 @@ theorem observed_spec (f : verdict.Observed) :
   · cases b <;> simp [observedOf]
   · rcases c with _ | _ | _ | s | _ <;> try simp [observedOf]
     cases s <;> simp [observedOf]
+  · simpa [observedOf] using declared_spec fd wd pd ed
 
 /-! ## Knowing more (#212): `observed` is monotone
 
@@ -208,14 +231,14 @@ theorem observed_undecided {f g₁ g₂ : verdict.Observed} (h₁ : Knows f g₁
 def FreshFact (f : verdict.Observed) : Prop :=
   f = .Code .SameBlob ∨ (∃ k, f = .Code (.OtherBlob k (some .Same))) ∨ f = .Gate true ∨
   f = .State (some (some true)) ∨ f = .Timed (some false) ∨ f = .Offline false ∨
-  f = .Immutable ∨ f = .Checked (.Said .Fresh)
+  f = .Immutable ∨ f = .Checked (.Said .Fresh) ∨ (∃ w e, f = .Declared .One w .Same e)
 
 /-- A citation reads fresh exactly for the fresh facts. -/
 theorem observed_fresh_iff (f : verdict.Observed) :
     verdict.observed f ⦃ v => v = .Fresh ↔ FreshFact f ⦄ := by
   apply WP.spec_mono (observed_spec f)
   intro v hv; subst hv
-  rcases f with _ | _ | t | b | o | o | b | _ | c
+  rcases f with _ | _ | t | b | o | o | b | _ | c | ⟨fd, wd, pd, ed⟩
   all_goals try simp [observedOf, FreshFact]
   · rcases t with _ | ⟨k, l⟩ | a
     · simp [observedOf]
@@ -235,6 +258,7 @@ theorem observed_fresh_iff (f : verdict.Observed) :
   · cases b <;> simp [observedOf]
   · rcases c with _ | _ | _ | s | _ <;> try simp [observedOf]
     cases s <;> simp [observedOf]
+  · cases fd <;> cases pd <;> cases wd <;> cases ed <;> simp [observedOf, declaredOf]
 
 /-- A span found at other lines reads moved, never fresh. -/
 theorem moved_span_never_fresh (k : Bool) (a b : U32) :
@@ -262,6 +286,32 @@ theorem checker_fresh_iff (c : verdict.Checker) :
     verdict.observed (.Checked c) ⦃ v => v = .Fresh ↔ c = .Said .Fresh ⦄ := by
   apply WP.spec_mono (observed_fresh_iff _)
   intro v hv; rw [hv]; simp [FreshFact]
+
+/-! ## A cited declaration (#305, law R, law U) -/
+
+/-- A gone citation of a declaration needs a vocabulary read whole and no
+declaration under the name. -/
+theorem declared_gone_needs_whole (f : verdict.Found) (w : Bool) (p : verdict.Pinned) (e : Bool) :
+    verdict.declared f w p e ⦃ v => v = .Gone → w = true ∧ f = .None ⦄ := by
+  apply WP.spec_mono (declared_spec f w p e); intro v hv; subst hv
+  cases f <;> cases p <;> cases w <;> cases e <;> simp [declaredOf]
+
+/-- An ambiguous name is never settled by a choice. -/
+theorem declared_ambiguous_unverifiable (w : Bool) (p : verdict.Pinned) (e : Bool) :
+    verdict.declared .Ambiguous w p e ⦃ v => v = .Unverifiable ⦄ := by
+  apply WP.spec_mono (declared_spec _ w p e); intro v hv; subst hv; rfl
+
+/-- A change is told only of one declaration whose pin differs. -/
+theorem declared_changed_names_one (f : verdict.Found) (w : Bool) (p : verdict.Pinned) (e : Bool) :
+    verdict.declared f w p e ⦃ v => v = .Changed → f = .One ∧ p = .Differs ⦄ := by
+  apply WP.spec_mono (declared_spec f w p e); intro v hv; subst hv
+  cases f <;> cases p <;> cases w <;> cases e <;> simp [declaredOf]
+
+/-- A rename, like a gone, needs a vocabulary read whole. -/
+theorem declared_renamed_needs_whole (f : verdict.Found) (w : Bool) (p : verdict.Pinned) (e : Bool) :
+    verdict.declared f w p e ⦃ v => v = .Renamed → w = true ∧ f = .None ∧ e = true ⦄ := by
+  apply WP.spec_mono (declared_spec f w p e); intro v hv; subst hv
+  cases f <;> cases p <;> cases w <;> cases e <;> simp [declaredOf]
 
 /-! ## Missing history is not evidence (#90) -/
 

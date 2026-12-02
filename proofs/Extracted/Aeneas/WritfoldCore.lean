@@ -5030,7 +5030,7 @@ def idle.since (now : Std.I64) (last : Std.I64) : Result Std.I64 := do
     else now - last
 
 /-- [writfold_core::verdict::expired]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 353:0-361:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 413:0-421:1
     Visibility: public -/
 def verdict.expired
   (now : Std.I64) (seen : Std.I64) (ttl : Std.I64) : Result Bool := do
@@ -5954,7 +5954,7 @@ def pin.holds (pins : Slice pin.Pin) : Result Bool := do
   pin.holds_from pins 0#usize
 
 /-- [writfold_core::verdict::Lifetime]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 298:0-307:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 358:0-367:1
     Visibility: public -/
 @[discriminant isize]
 inductive verdict.Lifetime (T : Type _) where
@@ -7537,7 +7537,7 @@ def referent.Relation.Insts.CoreMarkerStructuralPartialEq :
 }
 
 /-- [writfold_core::verdict::Verdict]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 117:0-131:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 148:0-162:1
     Visibility: public -/
 @[discriminant isize]
 inductive verdict.Verdict where
@@ -7611,7 +7611,7 @@ inductive verdict.Absence where
 | Unfetched : verdict.Absence
 
 /-- [writfold_core::verdict::missing]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 187:0-202:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 247:0-262:1
     Visibility: public -/
 def verdict.missing (absence : verdict.Absence) : Result verdict.Verdict := do
   match absence with
@@ -7633,7 +7633,7 @@ def verdict.missing (absence : verdict.Absence) : Result verdict.Verdict := do
   | verdict.Absence.Unfetched => ok verdict.Verdict.Unverifiable
 
 /-- [writfold_core::verdict::other_blob]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 169:0-183:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 229:0-243:1
     Visibility: public -/
 def verdict.other_blob
   (known : Bool) (located : Option verdict.Located) :
@@ -7655,8 +7655,49 @@ def verdict.other_blob
       else ok verdict.Verdict.Unverifiable
     | verdict.Located.Unfetched => ok verdict.Verdict.Unverifiable
 
+/-- [writfold_core::verdict::Pinned]
+    Source: 'crates/writfold-core/src/verdict.rs', lines 110:0-117:1
+    Visibility: public -/
+@[discriminant isize]
+inductive verdict.Pinned where
+| Same : verdict.Pinned
+| Differs : verdict.Pinned
+| Unread : verdict.Pinned
+
+/-- [writfold_core::verdict::Found]
+    Source: 'crates/writfold-core/src/verdict.rs', lines 99:0-106:1
+    Visibility: public -/
+@[discriminant isize]
+inductive verdict.Found where
+| One : verdict.Found
+| Ambiguous : verdict.Found
+| None : verdict.Found
+
+/-- [writfold_core::verdict::declared]:
+    Source: 'crates/writfold-core/src/verdict.rs', lines 206:0-224:1
+    Visibility: public -/
+def verdict.declared
+  (found : verdict.Found) (whole : Bool) (pinned : verdict.Pinned)
+  (elsewhere : Bool) :
+  Result verdict.Verdict
+  := do
+  match found with
+  | verdict.Found.One =>
+    match pinned with
+    | verdict.Pinned.Same => ok verdict.Verdict.Fresh
+    | verdict.Pinned.Differs => ok verdict.Verdict.Changed
+    | verdict.Pinned.Unread => ok verdict.Verdict.Unverifiable
+  | verdict.Found.Ambiguous => ok verdict.Verdict.Unverifiable
+  | verdict.Found.None =>
+    if whole
+    then
+      if elsewhere
+      then ok verdict.Verdict.Renamed
+      else ok verdict.Verdict.Gone
+    else ok verdict.Verdict.Unverifiable
+
 /-- [writfold_core::verdict::Said]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 90:0-96:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 121:0-127:1
     Visibility: public -/
 @[discriminant isize]
 inductive verdict.Said where
@@ -7667,7 +7708,7 @@ inductive verdict.Said where
 | Unverifiable : verdict.Said
 
 /-- [writfold_core::verdict::Checker]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 100:0-113:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 131:0-144:1
     Visibility: public -/
 @[discriminant isize]
 inductive verdict.Checker where
@@ -7687,7 +7728,7 @@ inductive verdict.Target where
 | Missing : verdict.Absence → verdict.Target
 
 /-- [writfold_core::verdict::Observed]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 65:0-86:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 65:0-95:1
     Visibility: public -/
 @[discriminant isize]
 inductive verdict.Observed where
@@ -7700,9 +7741,15 @@ inductive verdict.Observed where
 | Offline : Bool → verdict.Observed
 | Immutable : verdict.Observed
 | Checked : verdict.Checker → verdict.Observed
+| Declared :
+  verdict.Found →
+  Bool →
+  verdict.Pinned →
+  Bool →
+  verdict.Observed
 
 /-- [writfold_core::verdict::observed]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 134:0-164:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 165:0-201:1
     Visibility: public -/
 def verdict.observed (fact : verdict.Observed) : Result verdict.Verdict := do
   match fact with
@@ -7753,6 +7800,8 @@ def verdict.observed (fact : verdict.Observed) : Result verdict.Verdict := do
       | verdict.Said.Gone => ok verdict.Verdict.Gone
       | verdict.Said.Unverifiable => ok verdict.Verdict.Unverifiable
     | verdict.Checker.Expired => ok verdict.Verdict.Unverifiable
+  | verdict.Observed.Declared found whole pinned elsewhere =>
+    verdict.declared found whole pinned elsewhere
 
 /-- [writfold_core::referent::judge]:
     Source: 'crates/writfold-core/src/referent.rs', lines 51:0-53:1
@@ -10104,7 +10153,7 @@ def verdict.recorded.newest
       else ok (some (verdict.recorded.Pick.Recorded i))
 
 /-- [writfold_core::verdict::Described]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 206:0-213:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 266:0-273:1
     Visibility: public -/
 structure verdict.Described where
   protocol : Bool
@@ -10112,7 +10161,7 @@ structure verdict.Described where
   has_op : Bool
 
 /-- [writfold_core::verdict::Handshake]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 217:0-225:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 277:0-285:1
     Visibility: public -/
 @[discriminant isize]
 inductive verdict.Handshake where
@@ -10122,7 +10171,7 @@ inductive verdict.Handshake where
 | Op : verdict.Handshake
 
 /-- [writfold_core::verdict::handshake]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 230:0-245:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 290:0-305:1
     Visibility: public -/
 def verdict.handshake
   (described : Option verdict.Described) : Result verdict.Handshake := do
@@ -10140,7 +10189,7 @@ def verdict.handshake
     else ok verdict.Handshake.Protocol
 
 /-- [writfold_core::verdict::reply]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 270:0-275:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 330:0-335:1
     Visibility: public -/
 def verdict.reply (reply : Option verdict.Said) : Result verdict.Checker := do
   match reply with
@@ -10148,7 +10197,7 @@ def verdict.reply (reply : Option verdict.Said) : Result verdict.Checker := do
   | some said => ok (verdict.Checker.Said said)
 
 /-- [writfold_core::verdict::exchange]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 251:0-267:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 311:0-327:1
     Visibility: public -/
 def verdict.exchange
   (handshake : verdict.Handshake) (clean_exit : Bool) (readable : Bool)
@@ -10177,7 +10226,7 @@ def verdict.exchange
   else ok verdict.Checker.Failed
 
 /-- [writfold_core::verdict::aged]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 280:0-294:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 340:0-354:1
     Visibility: public -/
 def verdict.aged
   (cached : verdict.Checker) (age : Option Std.I64) (max_age : Option Std.I64)
@@ -10195,7 +10244,7 @@ def verdict.aged
       else ok verdict.Checker.Expired
 
 /-- [writfold_core::verdict::lifetime]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 311:0-322:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 371:0-382:1
     Visibility: public -/
 def verdict.lifetime
   {T : Type _} (immutable : Bool) (token : Option T) (default : Option T) :
@@ -10212,7 +10261,7 @@ def verdict.lifetime
     | some ttl => ok (verdict.Lifetime.Token ttl)
 
 /-- [writfold_core::verdict::with_mark]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 331:0-347:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 391:0-407:1
     Visibility: public -/
 def verdict.with_mark
   (reached : verdict.Verdict) (marked : Bool) : Result verdict.Verdict := do
@@ -10246,7 +10295,7 @@ def verdict.with_mark
     else ok verdict.Verdict.Due
 
 /-- [writfold_core::verdict::decide]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 326:0-328:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 386:0-388:1
     Visibility: public -/
 def verdict.decide
   (fact : verdict.Observed) (marked : Bool) : Result verdict.Verdict := do

@@ -64,4 +64,5 @@ import Writfold.Conform.Claims
 import Writfold.Conform.Direct
 import Writfold.Conform.Life
 import Writfold.Conform.Counted
+import Writfold.Conform.Cited
 import Writfold.Conform.Kinds

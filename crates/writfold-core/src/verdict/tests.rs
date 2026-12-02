@@ -1,7 +1,8 @@
 //! Exhaustive tests of the verdict kernel.
 use super::{
-    Absence, Checker, Described, Handshake, Lifetime, Located, Observed, Said, Target, Verdict,
-    aged, decide, exchange, handshake, lifetime, locate, missing, observed, other_blob,
+    Absence, Checker, Described, Found, Handshake, Lifetime, Located, Observed, Pinned, Said,
+    Target, Verdict, aged, decide, declared, exchange, handshake, lifetime, locate, missing,
+    observed, other_blob,
 };
 
 #[test]
@@ -284,4 +285,51 @@ fn a_reply_counts_only_after_everything_else_held() {
             }
         }
     }
+}
+
+#[test]
+fn declared_is_told_by_its_pin_when_one_is_found() {
+    for whole in [false, true] {
+        for elsewhere in [false, true] {
+            let at = |pinned| declared(Found::One, whole, pinned, elsewhere);
+            assert_eq!(at(Pinned::Same), Verdict::Fresh);
+            assert_eq!(at(Pinned::Differs), Verdict::Changed);
+            assert_eq!(at(Pinned::Unread), Verdict::Unverifiable);
+        }
+    }
+}
+
+#[test]
+fn declared_never_settles_an_ambiguity() {
+    for whole in [false, true] {
+        for pinned in [Pinned::Same, Pinned::Differs, Pinned::Unread] {
+            for elsewhere in [false, true] {
+                let said = declared(Found::Ambiguous, whole, pinned, elsewhere);
+                assert_eq!(said, Verdict::Unverifiable);
+            }
+        }
+    }
+}
+
+#[test]
+fn declared_no_name_is_gone_or_renamed_only_over_the_whole() {
+    for pinned in [Pinned::Same, Pinned::Differs, Pinned::Unread] {
+        for elsewhere in [false, true] {
+            let partial = declared(Found::None, false, pinned, elsewhere);
+            assert_eq!(partial, Verdict::Unverifiable);
+        }
+        assert_eq!(declared(Found::None, true, pinned, false), Verdict::Gone);
+        assert_eq!(declared(Found::None, true, pinned, true), Verdict::Renamed);
+    }
+}
+
+#[test]
+fn observed_declared_is_the_declared_verdict() {
+    let fact = Observed::Declared {
+        found: Found::None,
+        whole: true,
+        pinned: Pinned::Unread,
+        elsewhere: true,
+    };
+    assert_eq!(observed(fact), Verdict::Renamed);
 }

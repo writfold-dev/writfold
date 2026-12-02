@@ -1405,6 +1405,26 @@ MUTANTS = (
            "        if first != here {",
            "        if first == here {",
            ("Writfold.Core.Vocab.differs_loop_spec",)),
+    # citations of the vocabulary (#305): a vocabulary not read whole never says gone
+    Mutant("partial-is-gone", "verdict.rs",
+           "            if !whole {\n                Verdict::Unverifiable\n            } else if elsewhere {",
+           "            if false {\n                Verdict::Unverifiable\n            } else if elsewhere {",
+           ("Writfold.Core.Verdict.declared_spec",)),
+    # citations of the vocabulary (#305): an ambiguous name is never settled by a choice
+    Mutant("ambiguous-takes-first", "verdict.rs",
+           "        Found::Ambiguous => Verdict::Unverifiable,",
+           "        Found::Ambiguous => Verdict::Fresh,",
+           ("Writfold.Core.Verdict.declared_spec",)),
+    # citations of the vocabulary (#305): a pin that could not be taken is not a change
+    Mutant("unread-is-changed", "verdict.rs",
+           "            Pinned::Unread => Verdict::Unverifiable,",
+           "            Pinned::Unread => Verdict::Changed,",
+           ("Writfold.Core.Verdict.declared_spec",)),
+    # citations of the vocabulary (#305): the same body under another name reads renamed
+    Mutant("rename-ignored", "verdict.rs",
+           "            } else if elsewhere {\n                Verdict::Renamed",
+           "            } else if false {\n                Verdict::Renamed",
+           ("Writfold.Core.Verdict.declared_spec",)),
     # law V over a chain (#292): the kind itself is a candidate, not only its parents
     Mutant("parent-only", "vocab.rs",
            "        if at < listed.len() && listed[at] {",
@@ -2531,6 +2551,22 @@ CORE_MUTANTS = (
                "  sameRun && sameRecord recId recDigest id digest && intact",
                "  sameRun && sameRecord recId recDigest id digest",
                ("Calculus.record_bound_same",)),
+    # citations of the vocabulary (#305): a vocabulary not read whole never says gone or renamed
+    CoreMutant("cited-partial-gone", "Cited.lean",
+               "    if whole then (if elsewhere then .renamed else .gone) else .unverifiable",
+               "    if elsewhere then .renamed else .gone",
+               ("Calculus.cited_gone_needs_whole", "Calculus.cited_renamed_needs_whole",
+                "Calculus.cited_partial_unverifiable")),
+    # citations of the vocabulary (#305): an ambiguous name is never settled by a choice
+    CoreMutant("cited-ambiguous-first", "Cited.lean",
+               "  | .ambiguous => .unverifiable",
+               "  | .ambiguous => .fresh",
+               ("Calculus.cited_ambiguous_unverifiable", "Calculus.cited_fresh_iff")),
+    # citations of the vocabulary (#305): a pin that could not be taken is not a change
+    CoreMutant("cited-unread-changed", "Cited.lean",
+               "    | .unread => .unverifiable",
+               "    | .unread => .changed",
+               ("Calculus.cited_told_names_one", "Calculus.cited_unread_unverifiable")),
     # law T over data: an unlisted edge is off the table
     CoreMutant("table-unlisted-clean", "Life.lean",
                "      | false, false => .none\n  final := final",
@@ -3044,6 +3080,7 @@ def calibrate_core(mutant: CoreMutant, scratch: Path) -> None:
 # a mutated definition breaks the claims they follow from, and these still
 # build. Each names what it follows from, so the list is reviewed with it.
 DERIVED = {
+    "Calculus.cited_scoped_ambiguous_untold": "cited_fresh_iff and cited_told_names_one over scoped_ambiguous_never_one: an ambiguous name is not one declaration",
     "Calculus.Thing.mem_all": "decided over the constructors of Thing",
     "Calculus.Thing.reaches_lower": "names_lower along a chain of references",
     "Calculus.Thing.names_acyclic": "reaches_lower: a rank never below itself",

@@ -517,7 +517,7 @@ inductive pin.Pin where
 | Unreadable : pin.Pin
 
 /-- [writfold_core::verdict::Lifetime]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 298:0-307:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 358:0-367:1
     Visibility: public -/
 @[discriminant isize]
 inductive verdict.Lifetime (T : Type _) where
@@ -704,7 +704,7 @@ inductive referent.Relation where
 | Unknown : referent.Relation
 
 /-- [writfold_core::verdict::Verdict]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 117:0-131:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 148:0-162:1
     Visibility: public -/
 @[discriminant isize]
 inductive verdict.Verdict where
@@ -742,8 +742,26 @@ inductive verdict.Absence where
 | Capped : verdict.Absence
 | Unfetched : verdict.Absence
 
+/-- [writfold_core::verdict::Pinned]
+    Source: 'crates/writfold-core/src/verdict.rs', lines 110:0-117:1
+    Visibility: public -/
+@[discriminant isize]
+inductive verdict.Pinned where
+| Same : verdict.Pinned
+| Differs : verdict.Pinned
+| Unread : verdict.Pinned
+
+/-- [writfold_core::verdict::Found]
+    Source: 'crates/writfold-core/src/verdict.rs', lines 99:0-106:1
+    Visibility: public -/
+@[discriminant isize]
+inductive verdict.Found where
+| One : verdict.Found
+| Ambiguous : verdict.Found
+| None : verdict.Found
+
 /-- [writfold_core::verdict::Said]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 90:0-96:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 121:0-127:1
     Visibility: public -/
 @[discriminant isize]
 inductive verdict.Said where
@@ -754,7 +772,7 @@ inductive verdict.Said where
 | Unverifiable : verdict.Said
 
 /-- [writfold_core::verdict::Checker]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 100:0-113:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 131:0-144:1
     Visibility: public -/
 @[discriminant isize]
 inductive verdict.Checker where
@@ -774,7 +792,7 @@ inductive verdict.Target where
 | Missing : verdict.Absence → verdict.Target
 
 /-- [writfold_core::verdict::Observed]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 65:0-86:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 65:0-95:1
     Visibility: public -/
 @[discriminant isize]
 inductive verdict.Observed where
@@ -787,6 +805,12 @@ inductive verdict.Observed where
 | Offline : Bool → verdict.Observed
 | Immutable : verdict.Observed
 | Checked : verdict.Checker → verdict.Observed
+| Declared :
+  verdict.Found →
+  Bool →
+  verdict.Pinned →
+  Bool →
+  verdict.Observed
 
 /-- [writfold_core::runs::State]
     Source: 'crates/writfold-core/src/runs.rs', lines 18:0-23:1
@@ -1085,7 +1109,7 @@ inductive verdict.recorded.Pick where
 | Recorded : Std.Usize → verdict.recorded.Pick
 
 /-- [writfold_core::verdict::Handshake]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 217:0-225:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 277:0-285:1
     Visibility: public -/
 @[discriminant isize]
 inductive verdict.Handshake where

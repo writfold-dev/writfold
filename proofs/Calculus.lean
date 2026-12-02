@@ -11,6 +11,7 @@ import Calculus.Vocabulary
 import Calculus.Counted
 import Calculus.Kinds
 import Calculus.Namespaces
+import Calculus.Cited
 import Calculus.Ontology
 import Calculus.Instance
 import Calculus.OntologyCases

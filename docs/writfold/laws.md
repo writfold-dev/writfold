@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=152 declared_out=159 remainder=0 of 311`
+`LAW_COVERAGE judged=153 declared_out=159 remainder=0 of 312`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2197,6 +2197,98 @@ counted_place (ask : Ask) (w : Bool) (es : List ρ) : (placed .yes (counted ask 
 - Implemented by: `vocab.counted`
 - Derived: decided over the table of placed at declared yes, and Fit.tri
 
+## A cited declaration (law R, law U)
+
+From `proofs/Calculus/Cited.lean`.
+
+### `Calculus.cited_gone_needs_whole`
+
+Law U: a name that is gone needs a vocabulary read whole, and no resolution at all.
+
+```lean
+cited_gone_needs_whole {res : Resolution ρ} {w : Bool} {p : ρ → Pinned} {e : Bool} (h : cited res w p e = .gone) : w = true ∧ res = .none
+```
+
+- Implemented by: `verdict.declared`
+- Caught by: `cited-partial-gone`
+
+### `Calculus.cited_renamed_needs_whole`
+
+Law U: so does a rename, which says no declaration answers to the name.
+
+```lean
+cited_renamed_needs_whole {res : Resolution ρ} {w : Bool} {p : ρ → Pinned} {e : Bool} (h : cited res w p e = .renamed) : w = true ∧ res = .none ∧ e = true
+```
+
+- Implemented by: `verdict.declared`
+- Caught by: `cited-partial-gone`
+
+### `Calculus.cited_ambiguous_unverifiable`
+
+Law R: an ambiguous name is never settled by a choice.
+
+```lean
+cited_ambiguous_unverifiable (w : Bool) (p : ρ → Pinned) (e : Bool) : cited .ambiguous w p e = .unverifiable
+```
+
+- Implemented by: `verdict.declared`
+- Caught by: `cited-ambiguous-first`
+
+### `Calculus.cited_fresh_iff`
+
+A citation reads fresh exactly when its name resolved to one declaration whose pin is the cited one.
+
+```lean
+cited_fresh_iff (res : Resolution ρ) (w : Bool) (p : ρ → Pinned) (e : Bool) : cited res w p e = .fresh ↔ ∃ r, res = .one r ∧ p r = .same
+```
+
+- Implemented by: `verdict.declared`
+- Caught by: `cited-ambiguous-first`
+
+### `Calculus.cited_told_names_one`
+
+A change is told of one declaration whose pin differs, and of nothing else.
+
+```lean
+cited_told_names_one {res : Resolution ρ} {w : Bool} {p : ρ → Pinned} {e : Bool} (h : cited res w p e = .changed) : ∃ r, res = .one r ∧ p r = .differs
+```
+
+- Implemented by: `verdict.declared`
+- Caught by: `cited-unread-changed`
+
+### `Calculus.cited_partial_unverifiable`
+
+A vocabulary not read whole, with no name resolved, says nothing.
+
+```lean
+cited_partial_unverifiable (p : ρ → Pinned) (e : Bool) : cited (.none : Resolution ρ) false p e = .unverifiable
+```
+
+- Implemented by: `verdict.declared`
+- Caught by: `cited-partial-gone`
+
+### `Calculus.cited_unread_unverifiable`
+
+A pin that could not be taken is never a verdict about the declaration.
+
+```lean
+cited_unread_unverifiable {res : Resolution ρ} {w : Bool} {p : ρ → Pinned} {e : Bool} {r : ρ} (hr : res = .one r) (hp : p r = .unread) : cited res w p e = .unverifiable
+```
+
+- Implemented by: `verdict.declared`
+- Caught by: `cited-unread-changed`
+
+### `Calculus.cited_scoped_ambiguous_untold`
+
+Law R through a namespace: when the short name is ambiguous in its own namespace, or absent there and ambiguous at the root, the citation is neither fresh nor changed.
+
+```lean
+cited_scoped_ambiguous_untold [DecidableEq ρ] (own root : List (Candidate ρ)) (w : Bool) (p : ρ → Pinned) (e : Bool) (h : resolve own = .ambiguous ∨ (resolve own = .none ∧ resolve root = .ambiguous)) : cited («scoped» own root) w p e ≠ .fresh ∧ cited («scoped» own root) w p e ≠ .changed
+```
+
+- Implemented by: `verdict.declared`
+- Derived: cited_fresh_iff and cited_told_names_one over scoped_ambiguous_never_one: an ambiguous name is not one declaration
+
 ## Vocabulary over a chain and a typed value (law V)
 
 From `proofs/Calculus/Kinds.lean`.
@@ -2714,6 +2806,7 @@ lonely_misfit : fit harbor lonelyKB lonelyService = .misfit
 | `units.universe` | `Calculus.whole` | `Writfold.Core.Conform.universe_implements` |
 | `vale.settle` | `Calculus.settle` | `Writfold.Core.Conform.vale_settle_implements` |
 | `verdict.decide` | `Calculus.Words.refines` | `Writfold.Core.Conform.verdict_decide_implements` |
+| `verdict.declared` | `Calculus.cited` | `Writfold.Core.Conform.declared_implements` |
 | `verdict.missing` | `Calculus.Words.refines` | `Writfold.Core.Conform.verdict_missing_implements` |
 | `verdict.observed` | `Calculus.Words.refines` | `Writfold.Core.Verdict.observed_monotone` |
 | `verdict.other_blob` | `Calculus.Words.refines` | `Writfold.Core.Conform.verdict_other_blob_implements` |
@@ -2760,6 +2853,7 @@ lonely_misfit : fit harbor lonelyKB lonelyService = .misfit
 | `runs.State` | `Calculus.RunState` | `runStateOf` (onto: `runStateOf_onto`) |
 | `site.Basis` | `Calculus.Basis` | `basisOf` (onto: `basisOf_onto`) |
 | `site.Posture` | `Calculus.Posture` | `postureOf` (onto: `postureOf_onto`) |
+| `verdict.Pinned` | `Calculus.Pinned` | `pinOf` (onto: `pinOf_onto`) |
 | `verdict.Said` | `Calculus.Tri` | `saidTri` (onto: `saidTri_onto`) |
 | `verdict.Verdict` | `Calculus.Tri` | `verdictTri` (onto: `verdictTri_onto`) |
 | `vocab.Fit` | `Calculus.Fit` | `fitOf` (onto: `fitOf_onto`) |

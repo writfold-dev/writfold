@@ -1567,6 +1567,16 @@ core = "Calculus.Tri"
 abstraction = "saidTri"
 onto = "saidTri_onto"
 
+[[word]]
+type = "verdict.Pinned"
+core = "Calculus.Pinned"
+abstraction = "pinOf"
+onto = "pinOf_onto"
+
+[[local]]
+type = "verdict.Found"
+why = "how a cited vocabulary name resolved: law R's Resolution of one point (foundRes), the fact declared reads"
+
 [[local]]
 type = "verdict.Absence"
 why = "a fact a provider supplies (law A), ordered by Core.Verdict.Knows, the domain of observed_monotone"
@@ -1672,6 +1682,12 @@ function = "verdict.observed"
 implements = "Calculus.Words.refines"
 theorem = "Writfold.Core.Verdict.observed_monotone"
 laws = ["Calculus.Words.refines_trans", "Calculus.Words.told_refines", "Calculus.Words.refines_disagree", "Calculus.Words.refines_unknown_iff"]
+
+[[link]]
+function = "verdict.declared"
+implements = "Calculus.cited"
+theorem = "Writfold.Core.Conform.declared_implements"
+laws = ["Calculus.cited_gone_needs_whole", "Calculus.cited_renamed_needs_whole", "Calculus.cited_ambiguous_unverifiable", "Calculus.cited_fresh_iff", "Calculus.cited_told_names_one", "Calculus.cited_partial_unverifiable", "Calculus.cited_unread_unverifiable", "Calculus.cited_scoped_ambiguous_untold"]
 
 [[link]]
 function = "verdict.other_blob"

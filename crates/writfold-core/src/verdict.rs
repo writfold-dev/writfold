@@ -83,6 +83,37 @@ pub enum Observed {
     Immutable,
     /// A kind declared `checked`: what its external checker said.
     Checked(Checker),
+    /// A citation of a vocabulary declaration (#305): how its name
+    /// resolved, whether the vocabulary was read whole, what the pin read
+    /// of the one found, and whether another name holds the cited body.
+    Declared {
+        found: Found,
+        whole: bool,
+        pinned: Pinned,
+        elsewhere: bool,
+    },
+}
+
+/// How the name a vocabulary citation cites resolved (law R).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Found {
+    /// Exactly one declaration answers to the name.
+    One,
+    /// Two or more do, at the deciding step.
+    Ambiguous,
+    /// None does.
+    None,
+}
+
+/// What the pin read of the one declaration found.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Pinned {
+    /// Its digest is the cited one.
+    Same,
+    /// Its digest is another.
+    Differs,
+    /// A digest could not be taken.
+    Unread,
 }
 
 /// The status an external checker gave one token.
@@ -149,6 +180,12 @@ pub fn observed(fact: Observed) -> Verdict {
         Observed::Offline { due: true } => Verdict::Due,
         Observed::Offline { due: false } => Verdict::Fresh,
         Observed::Immutable => Verdict::Fresh,
+        Observed::Declared {
+            found,
+            whole,
+            pinned,
+            elsewhere,
+        } => declared(found, whole, pinned, elsewhere),
         Observed::Checked(checker) => match checker {
             Checker::Said(Said::Fresh) => Verdict::Fresh,
             Checker::Said(Said::Moved) => Verdict::Moved,
@@ -160,6 +197,29 @@ pub fn observed(fact: Observed) -> Verdict {
             | Checker::Version
             | Checker::Expired => Verdict::Unverifiable,
         },
+    }
+}
+
+/// A cited vocabulary declaration. One found is told by its pin; an
+/// ambiguity is never settled; no name is gone (or renamed) only when the
+/// vocabulary was read whole, and unverifiable otherwise (laws R and U).
+pub fn declared(found: Found, whole: bool, pinned: Pinned, elsewhere: bool) -> Verdict {
+    match found {
+        Found::One => match pinned {
+            Pinned::Same => Verdict::Fresh,
+            Pinned::Differs => Verdict::Changed,
+            Pinned::Unread => Verdict::Unverifiable,
+        },
+        Found::Ambiguous => Verdict::Unverifiable,
+        Found::None => {
+            if !whole {
+                Verdict::Unverifiable
+            } else if elsewhere {
+                Verdict::Renamed
+            } else {
+                Verdict::Gone
+            }
+        }
     }
 }
 
