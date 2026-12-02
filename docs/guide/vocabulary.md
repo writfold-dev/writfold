@@ -185,7 +185,9 @@ asset harbor-db [active] harbor-db @inventory/assets/harbor-db.json:1 !vocab=mis
 # coverage=complete records=4/4 shown=2 omitted=0 vocabulary=misfit judged=4 fits=2 misfit=2 untyped=0 free=0 identity=bc6ab2c79a6c kb=130a3bf433b6 index=rebuilt cursor=none q=343ca7b2744f
 ```
 
-The place cited is the `each_from` line. A count is judged by `kb vocab check` and by `kb context ID` (for the asset asked about), and never on `find` rows, which run at the start of every session and stay as fast as they were. A KB whose relations have no `each_from` reads exactly as before.
+The place cited is the `each_from` line. A count is judged by `kb vocab check`, by `kb context ID` (for the asset asked about) and, from v0.6.0-dev.55, by a `find --where` expression with a `fit:` clause ([#340](https://github.com/writfold-dev/writfold/issues/340)); never on other `find` rows, which run at the start of every session and stay as fast as they were. A KB whose relations have no `each_from` reads exactly as before.
+
+A link that is `closed` or `retired`, or in a final state of the relation's lifecycle, is not counted; while that lifecycle does not read, a link that is not closed cannot be told. From v0.6.0-dev.55 `out:` and `in:` in `find --where` read links the same way, so a guardrail written `is:service !out:owned-by` and a count `each_from = "one"` agree on every record ([the ontology ladder](ontology-ladder.md#asking-in-these-words)).
 
 A write refuses an excess and never a missing end. `record link` stops a second different target (exit 3, nothing written) and names the end already there and the line; `record asset` never asks for an owner, since the asset has to exist before its link does. The missing owner is flagged by `vocab check` until the link is written.
 

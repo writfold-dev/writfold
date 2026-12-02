@@ -251,7 +251,7 @@ A `[field.k]` needs `type`. `minimum` and `maximum` are inclusive and go with `i
 | | `evidence` | strings; `<repo>@<commit>:<path>[:a-b]` is read as a code citation | none |
 
 - A relationship's ID is `rel:<stem>`; `record link` writes the stem `<type>__<from>__<to>`.
-- **Present**, for a required key, means a non-empty string, any number, or an array with at least one string in it. A boolean, `null`, an object and an array of other things read as absent.
+- **Present**, for a required key, means a non-empty string, any number, or an array with at least one string in it; a boolean only for a key a field of the kind's chain declares. `null`, blank text, an object, an empty array and an array of other things read as absent. From v0.6.0-dev.55 `has:K` in `find --where` reads the same rule ([#340](https://github.com/writfold-dev/writfold/issues/340); `vocab::present`, proved as `Calculus.Instance.Held.present`).
 - An end that is not an asset in this KB, or an asset with no `kind`, is untyped: its kind cannot be told.
 - A relationship whose type is one of the ten built-in types is always listed, with any kind at either end until a file speaks of that type.
 - An inventory file that does not parse counts as one untyped record in `kb vocab check`.
@@ -272,7 +272,7 @@ Each place is judged `free`, `fits`, `misfit` or `untyped` (law V, `placed`); a 
 | the file did not parse | `unread` |
 | no such key | no place |
 
-**Shipped in v0.6.0-dev.45** (`vocab/counted.rs`, [#284](https://github.com/writfold-dev/writfold/issues/284)). An `each_from` adds a `counted` place to each asset whose kind the relation's `from` takes through `is_a` (any asset when `from` is absent): `placed(Met, counted(ask, whole, ends))`, with `ends` the distinct resolved targets of the asset's relationship records of that type whose status is not `closed`, `retired` or a final state of the relation's lifecycle, and `whole` true only when every relationship file parsed, every matching end resolved and the lifecycle read. The place cites the `each_from` line. It is added by `kb vocab check` and `kb context`, never on `find` rows, and `record link` refuses a link for which `counted` is `Unmet` without `whole`.
+**Shipped in v0.6.0-dev.45** (`vocab/counted.rs`, [#284](https://github.com/writfold-dev/writfold/issues/284)). An `each_from` adds a `counted` place to each asset whose kind the relation's `from` takes through `is_a` (any asset when `from` is absent): `placed(Met, counted(ask, whole, ends))`, with `ends` the distinct resolved targets of the asset's live relationship records of that type, and `whole` true only when every relationship file parsed, every link's liveness was told and every live end resolved. A link is **live** (`vocab::live`, proved as `Calculus.Instance.live`) when its status is not `closed` or `retired` and, its relation's lifecycle having read, not a final state of it; with the lifecycle unread a link that is not closed is not told. `out:` and `in:` read the same liveness from v0.6.0-dev.55 ([#340](https://github.com/writfold-dev/writfold/issues/340)). The place cites the `each_from` line. It is added by `kb vocab check`, `kb context` and, from v0.6.0-dev.55, a `find --where` expression with a `fit:` clause (never on other `find` rows), and `record link` refuses a link for which `counted` is `Unmet` without `whole`.
 
 ## Citations
 
@@ -307,6 +307,8 @@ Stamp     ::= [0-9]+ "-" [0-9]+ "-" [0-9]+ "T" [0-9]+ ":" [0-9]+ "Z"   /* as `se
 
 **Shipped in v0.6.0-dev.49** ([queries RFC](../rfcs/2026-12-02-kb-queries-in-ontology-terms.md); [#311](https://github.com/writfold-dev/writfold/issues/311), [#314](https://github.com/writfold-dev/writfold/issues/314); `crates/writfold-kb/src/matching/`). The argument of `kb find --where` and of `kb delta --since REV --where`: the asset records every clause holds of, in ID order. The reader is tested (`matching/expr_tests.rs`), and every fault carries a column. Beyond the grammar, three refusals are made before any query runs: a name nothing declares (a kind, a relation, a field key; with the nearest declared names), a comparison other than `=` with a text value (an order needs integers), and, in dev.49, `@record`, which was built in dev.50 ([#317](https://github.com/writfold-dev/writfold/issues/317), below) and is a usage error only outside a record gate run. A quoted literal is always text; a bare literal is an integer when it is `-?[0-9]+` and text otherwise; nothing converts between them, so `"250"` is not `250`. `is:` takes subkinds (`is_a`), `kind:` only the authored kind. Clauses may be separated by any white space.
 
+**Shipped in v0.6.0-dev.55** ([#340](https://github.com/writfold-dev/writfold/issues/340); [amendment](../rfcs/2026-12-02-kb-queries-in-ontology-terms.md#amendment-340-what-out-in-has-and-fit-read)). Four atoms read a record as the vocabulary does, each word said once in Lean (`proofs/Calculus/Where.lean`) and proved to agree: `out:R` and `in:R` count **live** links only, as a counted relation does (a status of `closed`, `retired` or a final state of the relation's lifecycle is no link; with that lifecycle unread, a link that is not closed is undecided), so `!out:R` holds exactly when `each_from` finds no end (`out_agrees_with_count`); `has:K` holds exactly when a `required` `K` would be present (`has_iff_present`); and `fit:` is the fit `kb vocab check` prints, counted relations included (`fit_atom_eq_fit`), so an expression with `fit:` reads the relationship records once, and its rows show the counted places. Other rows are as cheap as before.
+
 **Shipped in v0.6.0-dev.50** ([guardrails RFC](../rfcs/2026-12-02-ontology-guardrails.md); [#317](https://github.com/writfold-dev/writfold/issues/317)). `kb find --where EXPR` takes one more flag, `--expect none|some`, which turns the listing into a verdict (`expect=holds|violated|unknown` in the trailer; exit 0 only for `holds`), and the target `@record` stands for the record of a `gate run NAME --record ID`, handed to the command as the environment variable `WRITFOLD_RECORD`. The grammar of the expression below is the same; only `Target` gains its last alternative as built. [A query as a gate](../guide/gates.md#a-query-as-a-gate-built-in-v060-dev50) shows it.
 
 
@@ -316,9 +318,9 @@ Clause    ::= "!"? Atom
 Atom      ::= "is:" QName                             /* the kind or a subkind */
             | "kind:" QName                           /* the authored kind exactly */
             | "state:" State ( "," State )*
-            | "out:" QName ( "=" Target )?            /* a record with a link out over the relation */
-            | "in:" QName ( "=" Target )?             /* a record with a link in */
-            | "has:" FieldKey
+            | "out:" QName ( "=" Target )?            /* a record with a live link out over the relation */
+            | "in:" QName ( "=" Target )?             /* a record with a live link in */
+            | "has:" FieldKey                         /* present, as `required` reads it */
             | FieldKey Op Literal
             | "fit:" ( "fits" | "misfit" | "untyped" | "free" )
 Op        ::= "=" | "<=" | ">=" | "<" | ">"
@@ -439,19 +441,17 @@ Sources: [SHACL](https://www.w3.org/TR/shacl/) (W3C Recommendation, 2017), [RDFS
 | `Atom` | `is:Q` | being a SHACL instance of `Q` (SHACL 1.1: `rdf:type` then `rdfs:subClassOf*`), as `sh:class` tests it | `m01` |
 | `Atom` | `kind:Q` | `rdf:type Q` exactly, with no subclass | (none) |
 | `Atom` | `state:S,…` | `sh:in (S …)` on the `lifecycle` key | (none) |
-| `Atom` | `out:R`, `out:R=T` | `sh:minCount 1` on `sh:path R`; with a target, `sh:hasValue T` | (none) |
+| `Atom` | `out:R`, `out:R=T` | `sh:minCount 1` on `sh:path R`, over the live links `each_from` counts; with a target, `sh:hasValue T` | (none) |
 | `Atom` | `in:R`, `in:R=T` | the same over `sh:inversePath R` | (none) |
 | `Atom` | `has:K` | `sh:minCount 1` on `K`, with Writfold's presence (see `required`) | (none) |
 | `Atom` | `K = L`, `K < L`, `K <= L`, `K > L`, `K >= L` | `sh:hasValue L`; `sh:maxExclusive`, `sh:maxInclusive`, `sh:minExclusive`, `sh:minInclusive`. No coercion between text and integer | (none) |
-| `Atom` | `fit:fits \| misfit \| untyped \| free` | **Writfold only**: law V's four answers; no standard has `untyped` or `free` | (none) |
+| `Atom` | `fit:fits \| misfit \| untyped \| free` | **Writfold only**: law V's four answers, counted relations included; no standard has `untyped` or `free` | (none) |
 | `Clause`, `Where` | `!`, and clauses side by side | `sh:not`; the conjunction of a shape's constraints (`sh:and`) | (none) |
 | `Target` | `rel:<stem>` | **Writfold only**: names a relationship record, which the standards have no node for | (none) |
 | `Target` | `@record` | **Writfold only**: the record of a gate run | `m15`, `m16` |
 | (verb) | `find --where … --expect none \| some` | **Writfold only**: a verdict with a third answer, `unknown`, when a record did not read; a SHACL report has two | (none) |
 | (verdict) | `unknown` when a file did not read, or when nothing was judged | **Writfold only**: SHACL judges the graph it is given | `c04`, `c05`, `m06`, `m07`, `m08` |
 | (verdict) | `misfit` for a kind nothing declares | **Writfold only**: an untargeted node conforms in SHACL | `c09` |
-
-**As shipped in v0.6.0-dev.53, three atoms do not yet read as their rows say** ([#340](https://github.com/writfold-dev/writfold/issues/340); [audit](../rfcs/2026-12-02-semantic-core.md#three-places-where-they-differ-on-the-shipped-binary)): `out:R` and `in:R` count a link whose status is `closed`, `retired` or final, which `each_from` does not; `has:K` holds for an empty array, an object and `true`, which `required` reads as absent; and `fit:` judges a record without its counted relations, so a record `kb vocab check` calls a misfit for its count is not matched by `fit:misfit`.
 
 A query clause reads as a node shape: `find --where` lists the assets that conform to it. A question the expression cannot state (a path, a join, an aggregate) is asked of an exported graph with SPARQL tooling outside Writfold, and that answer is not a Writfold verdict.
 

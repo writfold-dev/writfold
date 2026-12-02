@@ -290,11 +290,13 @@ An expression is clauses separated by spaces, and every clause must hold. A clau
 | `is:KIND` | has that kind **or a kind below it** (`is_a`) |
 | `kind:KIND` | has that kind as written, nothing below it |
 | `state:S` or `state:S,T` | is in one of those states (its lifecycle word) |
-| `out:REL` or `out:REL=ID` | has a link out over the relation, or to that record |
-| `in:REL` or `in:REL=ID` | has a link in, or from that record |
-| `has:KEY` | has a value for the key |
+| `out:REL` or `out:REL=ID` | has a live link out over the relation, or to that record |
+| `in:REL` or `in:REL=ID` | has a live link in, or from that record |
+| `has:KEY` | has a value for the key, as a `required` key is read |
 | `KEY=V`, `KEY<=N`, `KEY>=N`, `KEY<N`, `KEY>N` | has a field of that value; the orders need an integer |
-| `fit:fits`, `fit:misfit`, `fit:untyped`, `fit:free` | [fits the vocabulary](#rung-3-the-knowledge-base), or not |
+| `fit:fits`, `fit:misfit`, `fit:untyped`, `fit:free` | [fits the vocabulary](#rung-3-the-knowledge-base), or not, as `kb vocab check` says, counted relations included |
+
+From v0.6.0-dev.55 ([#340](https://github.com/writfold-dev/writfold/issues/340)) these atoms read a record exactly as the vocabulary does, and Lean proves the two readers agree: a link is **live** unless its status is `closed`, `retired` or a final state of its relation's lifecycle (as [counted relations](vocabulary.md#counted-relations) count), a key is there as a `required` key is (a non-blank string, a number or a list with a string; `[]`, an object, `null` and an undeclared `true` or `false` are not), and `fit:` includes the counts. Before, a gate built on `out:` treated a closed link as a use, and `has:owner` held of `"owner": []`.
 
 ```text
 $ writfold kb find --where 'is:database'

@@ -112,6 +112,17 @@ it separately, and nothing compares them.
 
 ### Three places where they differ, on the shipped binary
 
+> **Closed by [#340](https://github.com/writfold-dev/writfold/issues/340)
+> (v0.6.0-dev.55).** `live`, `present` and `fitIs` are said once in
+> `Calculus.Instance` and proved to agree with `out:`, `in:`, `has:` and
+> `fit:` (`proofs/Calculus/Where.lean`); the kernels `vocab::live`,
+> `vocab::present` and `vocab::fit_is` are what both readers call, and
+> `closedWords` has one definition, with a test holding the Rust list to
+> it. Replayed on the #340 build, the three cases below now agree: D1's
+> guardrail is `violated` by `api`, `fit:misfit` lists `api`, and D3's
+> guardrail is `violated` by `api` and `web`. The text below records the
+> dev.53 binary as it was.
+
 Each was run on the v0.6.0-dev.53 release binary over the fixture's base
 vocabulary (`fixtures/vocabulary-interop/base/vocabulary`: `owned-by` goes
 from a workload to a team, `each_from = "one"`; `workload` requires
@@ -558,3 +569,7 @@ Marked *memory* where not fetched.
   fixed that the Lean calculus is the core for everything and that any
   surface lowers into it; the report was written to that. The filename
   carries the day drafting started.
+- 2026-12-02 (#340): the seam section ("Three places where they differ")
+  is closed by #340, which takes the owner's questions 15 to 17 in #320 at
+  their defaults and amends the queries RFC. The report itself stays a
+  draft; nothing else in it changes.
