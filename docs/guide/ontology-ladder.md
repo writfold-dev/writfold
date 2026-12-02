@@ -246,11 +246,11 @@ kind kind:service A deployed process with an API @.writfold/vocabulary/kinds/ser
   cited: 1 citation(s); writfold kb uses kind:service
 ```
 
-`kb stale` judges the citation against the vocabulary as the KB has it, with no Git run and nothing stored. The words are the shipped ones; the decision is proved ([laws](../writfold/laws.md), law U: `gone` is said only of a directory read whole). When the lifecycle file is renamed with its body unchanged, the citation of the whole lifecycle follows it and the citation of the edge, which cannot say where an edge went, is `gone`; when the edge loses its `[needs]` line both read `changed`; when a file of the directory does not read, nothing is `gone`:
+`kb stale` judges the citation against the vocabulary as the KB has it, with no Git run and nothing stored. The words are the shipped ones; the decision is proved ([laws](../writfold/laws.md), law U: `gone` is said only of a directory read whole). When the lifecycle file is renamed with its body unchanged, the citation of the whole lifecycle and the citation of the edge both read `renamed` and name the new file's declaration (a part is found elsewhere only when exactly one other declaration has the same part, else it is `gone`); when the edge loses its `[needs]` line both read `changed`; when a file of the directory does not read, nothing is `gone`:
 
 ```text
 $ writfold kb stale proposals
-cite vocab:lifecycle:service#edge:deprecated->retired [gone] at 72c4bc696ce6 lifecycle:service is not declared @proposals/decision/2026-12-02-retire-quay-api/proposal.md:9 !gone
+cite vocab:lifecycle:service#edge:deprecated->retired [renamed] at 72c4bc696ce6 @proposals/decision/2026-12-02-retire-quay-api/proposal.md:9 !renamed→svc
 cite vocab:lifecycle:service [renamed] at 72c4bc696ce6 @proposals/decision/2026-12-02-retire-quay-api/proposal.md:11 !renamed→svc
 $ writfold kb stale proposals
 cite vocab:lifecycle:service#edge:deprecated->retired [changed] at 617ba5599f95 lifecycle:service#edge:deprecated->retired def 47373b7f74b3bb69 → 62fcb0b32b278084 @proposals/decision/2026-12-02-retire-quay-api/proposal.md:9 !changed

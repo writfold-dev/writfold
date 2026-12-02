@@ -364,3 +364,36 @@ fn uses_of_an_undeclared_reference_is_unknown_as_any_target_is() -> TestResult {
     );
     Ok(())
 }
+
+#[test]
+fn a_declared_relation_named_like_a_link_type_is_never_the_built_in() -> TestResult {
+    let w = world(&[])?;
+    declare(&w)?;
+    let path = ".writfold/vocabulary/relations/owned-by.toml";
+    let extra = "from = [\"service\"]\nto = [\"queue\"]\n";
+    put(&w, path, &relation("owned-by", extra))?;
+    let token = make(&w, "relation:owned-by")?;
+    note(&w, &[token])?;
+    let (text, _) = stale(&w)?;
+    assert_eq!(rows(&text).len(), 0, "{text}");
+    std::fs::remove_file(w.kb.join(path))?;
+    let (text, _) = stale(&w)?;
+    assert!(text.contains("!gone"), "{text}");
+    assert!(!text.contains("!changed"), "{text}");
+    Ok(())
+}
+
+#[test]
+fn a_part_of_a_renamed_declaration_reads_renamed() -> TestResult {
+    let w = world(&[])?;
+    declare(&w)?;
+    let state = make(&w, "lifecycle:svc#state:deprecated")?;
+    let edge = make(&w, "lifecycle:svc#edge:deprecated->retired")?;
+    note(&w, &[state, edge])?;
+    std::fs::remove_file(w.kb.join(".writfold/vocabulary/lifecycles/svc.toml"))?;
+    let body = SVC.replace("lifecycle = \"svc\"", "lifecycle = \"svc2\"");
+    put(&w, ".writfold/vocabulary/lifecycles/svc2.toml", &body)?;
+    let (text, _) = stale(&w)?;
+    assert_eq!(text.matches("renamed→svc2").count(), 2, "{text}");
+    Ok(())
+}

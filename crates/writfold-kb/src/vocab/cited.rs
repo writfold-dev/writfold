@@ -8,7 +8,8 @@
 use super::load::{Group, Vocabulary};
 use super::names::{Found, near};
 use super::normal::{def, document};
-use super::vref::{End, Part, Sort, VRef};
+use super::parts::{listing, part_value};
+use super::vref::{Part, Sort, VRef};
 use serde_json::Value;
 
 /// What a reference resolved to.
@@ -87,10 +88,13 @@ impl<'a> Lookup<'a> {
                 Some((name, false)) => Located::Unread { name: name.clone() },
                 None => self.missing(r, &known, whole, cited),
             },
-            Found::Missing => match builtin(entries, r) {
-                Some(entry) => self.part_of(r, &r.name, entry),
-                None => self.missing(r, &known, whole, cited),
-            },
+            Found::Missing => {
+                let built = builtin(entries, r).map(|e| self.part_of(r, &r.name, e));
+                match built {
+                    Some(l) if !was_declared(&l, cited) => l,
+                    _ => self.missing(r, &known, whole, cited),
+                }
+            }
         }
     }
 
@@ -147,6 +151,7 @@ impl<'a> Lookup<'a> {
         let names: Vec<&str> = known.iter().map(|k| k.0.as_str()).collect();
         let elsewhere = match (whole, &r.part, cited) {
             (true, None, Some(cited)) => self.rebodied(r, cited),
+            (true, Some(part), Some(cited)) => self.part_elsewhere(r, part, cited),
             _ => None,
         };
         Located::Missing(Gone {
@@ -171,6 +176,33 @@ impl<'a> Lookup<'a> {
             None => one["name"].as_str().map(str::to_owned),
             Some(_) => None,
         }
+    }
+}
+
+impl Lookup<'_> {
+    /// The one other declaration of the sort that has the cited part with
+    /// the cited digest (a part's digest does not hold its declaration's
+    /// name).
+    fn part_elsewhere(&self, r: &VRef, part: &Part, cited: &str) -> Option<String> {
+        let mut same = self.entries(r.sort).iter().filter(|e| {
+            e["name"].as_str() != Some(&r.name)
+                && part_value(e, part).is_some_and(|v| def(&v) == cited)
+        });
+        let one = same.next()?;
+        match same.next() {
+            None => one["name"].as_str().map(str::to_owned),
+            Some(_) => None,
+        }
+    }
+}
+
+/// A built-in answer that is not what the citation pinned: the pin was
+/// taken of a declared relation whose file is gone, and a citation of a
+/// declared relation never resolves to a link type (#323).
+fn was_declared(built: &Located, cited: Option<&str>) -> bool {
+    match (built, cited) {
+        (Located::One { def, .. }, Some(c)) => def != c,
+        _ => false,
     }
 }
 
@@ -206,44 +238,4 @@ fn under(entry: &Value, name: &str) -> Option<String> {
         object.insert("namespace".into(), Value::String(ns.to_owned()));
     }
     Some(def(&e))
-}
-
-/// The part of an entry, as the value its digest is taken over.
-fn part_value(entry: &Value, part: &Part) -> Option<Value> {
-    let item = |list: &str, test: &dyn Fn(&Value) -> bool| {
-        let found = entry.get(list)?.as_array()?.iter().find(|i| test(i))?;
-        Some(found.clone())
-    };
-    match part {
-        Part::Field(k) => {
-            let mut f = item("fields", &|i| i["key"].as_str() == Some(k))?;
-            f.as_object_mut()?.remove("from");
-            Some(f)
-        }
-        Part::State(s) => item("states", &|i| i["state"].as_str() == Some(s)),
-        Part::Edge(a, b) => item("edges", &|i| {
-            i["from"].as_str() == Some(a) && i["to"].as_str() == Some(b)
-        }),
-        Part::End(End::From) => entry.get("from").cloned(),
-        Part::End(End::To) => entry.get("to").cloned(),
-    }
-}
-
-/// The parts of the cited part's class an entry has, as people write
-/// them: its field keys, its states, its edges as `a -> b`.
-fn listing(entry: &Value, part: &Part) -> Vec<String> {
-    let list = match part {
-        Part::Field(_) => "fields",
-        Part::State(_) => "states",
-        Part::Edge(..) => "edges",
-        Part::End(_) => return vec!["from".to_owned(), "to".to_owned()],
-    };
-    let text = |i: &Value, key: &str| i[key].as_str().map(str::to_owned);
-    let one = |i: &Value| match part {
-        Part::Field(_) => text(i, "key"),
-        Part::State(_) => text(i, "state"),
-        _ => Some(format!("{} -> {}", text(i, "from")?, text(i, "to")?)),
-    };
-    let items = entry.get(list).and_then(Value::as_array);
-    items.map_or_else(Vec::new, |a| a.iter().filter_map(one).collect())
 }

@@ -24,6 +24,7 @@ pub mod names;
 pub mod next;
 pub mod normal;
 pub mod normal_life;
+mod parts;
 pub mod places;
 pub mod places_kind;
 pub mod places_rel;

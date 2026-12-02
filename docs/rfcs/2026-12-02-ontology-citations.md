@@ -166,7 +166,7 @@ stored.
 
 ```text
 $ writfold kb stale
-cite lifecycle:service#edge:deprecated->retired [changed] at kb@4ba5227faf95 needs gate:decommission → none @proposals/decision/2026-12-02-retire-harbor-api/proposal.md:14 !changed
+cite vocab:lifecycle:service#edge:deprecated->retired [changed] at kb@4ba5227faf95 needs gate:decommission → none @proposals/decision/2026-12-02-retire-harbor-api/proposal.md:14 !changed
 ```
 
 ### What `kb lint --records` reports
