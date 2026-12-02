@@ -67,7 +67,7 @@ fn lexeme(raw: &str) -> Out<Tok> {
             let digits: String = raw.chars().filter(|c| *c != '_').collect();
             digits
                 .parse::<i64>()
-                .map_err(|_| format!("{raw} does not fit in 64 bits"))?;
+                .map_err(|e| format!("{raw} does not fit in 64 bits: {e}"))?;
             Ok(word(raw))
         }
     }
