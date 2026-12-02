@@ -6,6 +6,11 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.51
+
+- **Two index rebuilds in one process no longer share a temporary file** ([#281](https://github.com/writfold-dev/writfold/issues/281)): a rebuild's or verification's temporary index is now named `.kb-<what>-<pid>-<n>.tmp`, `n` a per-process counter, where it was `.kb-<what>-<pid>.tmp`. Two threads of one process rebuilding at once could lose a rename (a bare `No such file or directory`, exit 2) or publish an empty index; each now publishes its own file. Separate processes never collided. `sweep` reads both name forms, so a dead process's old temporary files are still removed.
+- **`kb vocab --json` lists a lifecycle's `[invariants]`** ([#325](https://github.com/writfold-dev/writfold/issues/325)): each lifecycle has an `invariants` array of `{form, from, to, via}` (`never`, `reaches_final`, `through`). A lifecycle with no invariants keeps its `def` digest, so its citations do not read `changed`; one with invariants gets a new `def`. The [grammar](../writfold/vocabulary-grammar.md) and its JSON Schema list the key.
+
 ## v0.6.0-dev.50
 
 - **Vocabulary citations: a declared relation never resolves to a link type, and a part follows its renamed declaration** ([#323](https://github.com/writfold-dev/writfold/issues/323)): when the file of a declared relation named like a built-in link type (`owned-by`) is removed, its `kind=vocab` citation reads `gone` (or `renamed`), no longer `changed` against the built-in. A citation of a field, state or edge whose declaration was renamed reads `renamed→<new name>` when exactly one other declaration has that part unchanged; it read `gone` before. The `vocab:<reference>` in `kb stale` rows is the shipped row form (the RFC's example omitted it and is corrected).
