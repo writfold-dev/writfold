@@ -2073,7 +2073,7 @@ prov = "prov:Entity that is a prov:Plan for a worker Writfold did not observe"
 [[sort]]
 sort = "Calculus.Thing.candidate"
 life = "Calculus.Life.candidate"
-schema = ["writfold-delivery/1"]
+schema = ["writfold-delivery/1", "writfold-parts/1"]
 prov = "prov:Entity, wasDerivedFrom its invocation"
 note = "candidate.md may be edited in place; a check made before the edit is stale by its digest"
 
