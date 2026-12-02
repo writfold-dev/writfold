@@ -6,6 +6,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.52
+
+- **Premise pins: a plan step can name the KB records it relies on** ([#257](https://github.com/writfold-dev/writfold/issues/257); [RFC](../rfcs/2026-12-02-premise-pins.md)): a step string may carry `premise=<ID>`, once per record. `plan advance` checks the step's gates first, then resolves each premise; one that does not resolve refuses the advance (exit 3, nothing written). The done event records each premise's record, path and Git blob. `plan status` and `resume` then show a done step whose premise moved, or no longer resolves, as `!stale` naming the record, and the step stays done. A step that declares no premise writes and reads exactly as before. The two decisions (`pin::revision`, `plan::premise::stale`) are proved in Lean. Gate premises ([#326](https://github.com/writfold-dev/writfold/issues/326)) and rebinding through `plan repin` ([#327](https://github.com/writfold-dev/writfold/issues/327)) are planned. See [the run graph guide](run-graph.md).
+
 ## v0.6.0-dev.51
 
 - **Two index rebuilds in one process no longer share a temporary file** ([#281](https://github.com/writfold-dev/writfold/issues/281)): a rebuild's or verification's temporary index is now named `.kb-<what>-<pid>-<n>.tmp`, `n` a per-process counter, where it was `.kb-<what>-<pid>.tmp`. Two threads of one process rebuilding at once could lose a rename (a bare `No such file or directory`, exit 2) or publish an empty index; each now publishes its own file. Separate processes never collided. `sweep` reads both name forms, so a dead process's old temporary files are still removed.
