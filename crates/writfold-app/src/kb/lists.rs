@@ -26,12 +26,23 @@ pub fn delta(common: &Common, positional: &[String]) -> Result<Verb, String> {
         return Err("delta takes no arguments, only one of --mark, --since-mark or --since".into());
     }
     let get = |k: &str| common.values.get(k).cloned();
-    match (get("mark"), get("since-mark"), get("since")) {
-        (Some(name), None, None) => Ok(Verb::Delta(DeltaVerb::Mark(name))),
-        (None, Some(name), None) => Ok(Verb::Delta(DeltaVerb::SinceMark(name))),
-        (None, None, Some(rev)) => Ok(Verb::Delta(DeltaVerb::Since(rev))),
-        _ => Err("delta takes exactly one of --mark NAME, --since-mark NAME or --since REV".into()),
-    }
+    let built = match (get("mark"), get("since-mark"), get("since")) {
+        (Some(_), _, _) if get("where").is_some() => {
+            return Err("delta --mark records a baseline and judges nothing: drop --where".into());
+        }
+        (Some(name), None, None) => DeltaVerb::Mark(name),
+        (None, Some(name), None) => DeltaVerb::SinceMark(name),
+        (None, None, Some(rev)) => DeltaVerb::Since(rev),
+        _ => {
+            return Err(
+                "delta takes exactly one of --mark NAME, --since-mark NAME or --since REV".into(),
+            );
+        }
+    };
+    Ok(Verb::Delta(match get("where") {
+        Some(expr) => DeltaVerb::Narrowed(Box::new(built), expr),
+        None => built,
+    }))
 }
 
 /// `resume [<run>]`, `resume [<run>] --packet` (the bounded handover), and

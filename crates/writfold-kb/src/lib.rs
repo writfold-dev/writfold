@@ -31,6 +31,7 @@ pub mod hook;
 pub mod index;
 pub mod init;
 pub mod layout;
+pub mod matching;
 pub mod model;
 pub mod observe;
 pub mod parse;

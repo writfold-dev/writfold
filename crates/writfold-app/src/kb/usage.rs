@@ -21,6 +21,12 @@ verbs:
                                    strong hit (never adds or drops a row)
   find --each Q… [--kind K] [--project P] [--context project=P]
                                    several queries in one call: a query row, then its first five rows
+  find --where EXPR                the asset records an expression holds of, by ID, each with a via:
+                                   line: is:KIND (subkinds count) kind:KIND state:S[,S] out:REL[=ID]
+                                   in:REL[=ID] has:KEY KEY=V KEY<=N fit:fits|misfit|untyped|free,
+                                   `!` before an atom, clauses separated by spaces; a record that
+                                   cannot be decided is counted, never shown or dropped; none is
+                                   answer=none only when every file read (else answer=unknown, exit 2)
   find --eval [FILE]               run each query of FILE (.writfold/queries.jsonl) as find does:
                                    hit@1, hit@5 or miss per query (exit 0 only if all hit@5)
   match <text>                     find, testing signature patterns first
@@ -72,9 +78,10 @@ verbs:
                                    every run: state, place, last checkpoint; --plan adds its position
   runs --idle AGE [--project P] [--plan]
                                    open runs whose last recorded write is older than AGE (7d, 36h)
-  delta --mark NAME | --since-mark NAME | --since REV
+  delta --mark NAME | --since-mark NAME | --since REV [--where EXPR]
                                    what differs in the KB since a local mark or a commit (exit 2 if
-                                   nothing); a mark is local, and session start takes the session's
+                                   nothing); a mark is local, and session start takes the session's;
+                                   --where keeps the changed asset records that match now (as find --where)
   resume [<run>]                   one run: manifest, coverage, rechecks, checkpoint tail
   resume <run> --here              first make it the current run of this session and work tree
   resume [<run>] --packet          the bounded handover: required rows first, cut to --budget-tokens

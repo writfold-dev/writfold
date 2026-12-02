@@ -77,7 +77,7 @@ fn required(rec: &Rec, seen: (&Raw, &[&str]), kind: &Kind, from: &(&str, String)
     out
 }
 
-fn seen(value: &Value) -> Seen {
+pub(crate) fn seen(value: &Value) -> Seen {
     match value {
         Value::String(_) => Seen::Text,
         Value::Bool(_) => Seen::Bool,

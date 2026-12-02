@@ -44,9 +44,9 @@ const ROOTS: [(&str, &str, &str); 3] = [
     ("relations", "RelationFile", "relation"),
     ("lifecycles", "LifecycleFile", "lifecycle"),
 ];
-/// Planned blocks that are not about the three files: the query string
-/// and its reader are other code (#311).
-const OTHER_PLANNED: [&str; 1] = ["Where"];
+/// Planned blocks that are not about the three files. None is left: the
+/// query string (`Where`) shipped in v0.6.0-dev.49 (#311).
+const OTHER_PLANNED: [&str; 0] = [];
 
 struct Block {
     planned: bool,

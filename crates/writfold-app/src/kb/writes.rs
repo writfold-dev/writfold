@@ -11,10 +11,10 @@ pub use super::flags::{SWITCHES, VALUES};
 pub fn allowed(verb: &str) -> &'static [&'static str] {
     match verb {
         "runs" => &["open", "plan", "idle", "key"],
-        "find" => &["eval", "each", "context"],
+        "find" => &["eval", "each", "context", "where"],
         "resume" => &["here", "packet"],
         "guard" => &["rule", "since", "ways"],
-        "delta" => &["mark", "since-mark", "since"],
+        "delta" => &["mark", "since-mark", "since", "where"],
         "vocab" => &["since", "run", "repo"],
         "checkpoint" => &[
             "note",

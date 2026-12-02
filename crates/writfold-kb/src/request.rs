@@ -55,6 +55,11 @@ pub enum Verb {
         filter: verbs::find::Filter,
         signatures: bool,
     },
+    /// `find --where EXPR`: the asset records an expression holds of
+    /// ([`crate::matching`], #311).
+    FindWhere {
+        expr: String,
+    },
     /// `find --each Q…`: each query answered as `find` answers it, in one
     /// process: a `query` row, then that query's rows.
     FindEach {

@@ -10,6 +10,7 @@ use crate::Request;
 use crate::emit::{Answer, Frame, Output, Row};
 use crate::error::{KbError, Result};
 use crate::gate::subject::{self, Snapshot, Subject};
+use crate::matching;
 use crate::session::Session;
 use crate::workspace::{CANCELLED, GitTool, Workspace, budgets};
 use mark::Mark;
@@ -24,6 +25,9 @@ pub enum DeltaVerb {
     Mark(String),
     SinceMark(String),
     Since(String),
+    /// Any of the above, narrowed to the asset records an expression
+    /// holds of now (`--where`, #314).
+    Narrowed(Box<DeltaVerb>, String),
 }
 
 fn kb_subject(ws: &Workspace) -> Result<(Subject, String)> {
@@ -159,6 +163,7 @@ fn baseline(
     verb: &DeltaVerb,
 ) -> Result<(Mark, String)> {
     match verb {
+        DeltaVerb::Narrowed(inner, _) => baseline(git, subject, state, inner),
         DeltaVerb::Mark(name) | DeltaVerb::SinceMark(name) => {
             let m = mark::read(state, name)?;
             let said = format!(
@@ -187,8 +192,50 @@ fn baseline(
     }
 }
 
+/// Why a delta cannot say what changed: its base is not in this clone.
+fn not_local(error: &KbError) -> bool {
+    matches!(error, KbError::Refused(m)
+        if m.ends_with("names no commit of the KB repository") || m.ends_with("is not in this clone"))
+}
+
+/// A narrowed delta whose history is not here: unknown, never "none".
+fn history_missing(session: &Session<'_>, request: &Request, name: &str) -> Result<Output> {
+    let mut answer = matching::listing::answer(Vec::new(), 0, false);
+    answer.unknown = Some("history-not-local");
+    answer.notes = vec![format!(
+        "{name} is not in this clone: what changed since it cannot be told"
+    )];
+    session.emit(&answer, &frame(request, "delta", name))
+}
+
 /// Answer one `delta` form.
 pub fn execute(ws: &Workspace, request: &Request, verb: &DeltaVerb, now: i64) -> Result<Output> {
+    if let DeltaVerb::Narrowed(inner, text) = verb {
+        return narrowed(ws, request, (inner, text), now);
+    }
+    plain(ws, request, verb, now, None)
+}
+
+fn narrowed(
+    ws: &Workspace,
+    request: &Request,
+    (inner, text): (&DeltaVerb, &str),
+    now: i64,
+) -> Result<Output> {
+    let tool = GitTool::locate()?;
+    let session = Session::open(ws, Some(&tool), false, now)?;
+    let expr = matching::listing::read(&session, text)?;
+    drop(session);
+    plain(ws, request, inner, now, Some((expr, text.to_owned())))
+}
+
+fn plain(
+    ws: &Workspace,
+    request: &Request,
+    verb: &DeltaVerb,
+    now: i64,
+    narrow: Option<(matching::expr::Expr, String)>,
+) -> Result<Output> {
     let tool = GitTool::locate()?;
     let session = Session::open(ws, Some(&tool), false, now)?;
     let git = session
@@ -208,7 +255,17 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &DeltaVerb, now: i64) ->
         ));
         return session.emit(&answer, &frame(request, "delta-mark", name));
     }
-    let (base, said) = baseline(git, &subject, &state, verb)?;
+    let name = match verb {
+        DeltaVerb::Since(rev) => rev.clone(),
+        DeltaVerb::SinceMark(n) | DeltaVerb::Mark(n) => n.clone(),
+        DeltaVerb::Narrowed(..) => String::new(),
+    };
+    let (base, said) = match baseline(git, &subject, &state, verb) {
+        Err(e) if narrow.is_some() && not_local(&e) => {
+            return history_missing(&session, request, &name);
+        }
+        found => found?,
+    };
     let base_id =
         kb_commit(git, reads(&subject), &base.head, budgets()?, &CANCELLED)?.ok_or_else(|| {
             KbError::Refused(format!(
@@ -219,6 +276,14 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &DeltaVerb, now: i64) ->
     let snap = subject::snapshot(git, &subject, &|p| p.starts_with(&prefix))?;
     let changed = differ(git, &subject, &prefix, &base, &snap)?;
     let mut answer = report(&session, &changed, &prefix);
+    if let Some((expr, _)) = &narrow {
+        let kept = matching::listing::narrow(&session, expr, std::mem::take(&mut answer.rows))?;
+        answer.rows = kept.rows;
+        answer.counts = vec![("changed", changed.len())];
+        answer.counts.extend(kept.counts);
+        (answer.words, answer.unknown, answer.partial) = (kept.words, kept.unknown, kept.partial);
+        answer.notes.extend(kept.notes);
+    }
     answer.notes.push(format!("compared with {said}"));
     if base.head != snap.commit.as_str() {
         let behind = !kb_is_ancestor(
@@ -239,12 +304,14 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &DeltaVerb, now: i64) ->
             .notes
             .push(format!("nothing in the KB differs from {said}"));
     }
-    let name = match verb {
-        DeltaVerb::Since(rev) => rev.clone(),
-        DeltaVerb::SinceMark(n) | DeltaVerb::Mark(n) => n.clone(),
+    let asked = match &narrow {
+        Some((_, text)) => format!("{name} where={text}"),
+        None => name,
     };
-    let mut output = session.emit(&answer, &frame(request, "delta", &name))?;
-    output.exit = if changed.is_empty() { 2 } else { 0 };
+    let mut output = session.emit(&answer, &frame(request, "delta", &asked))?;
+    if narrow.is_none() {
+        output.exit = if changed.is_empty() { 2 } else { 0 };
+    }
     Ok(output)
 }
 

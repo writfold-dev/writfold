@@ -1,6 +1,6 @@
 # The ontology ladder: taxonomy, ontology, knowledge base, guardrails
 
-> **Status:** built in v0.6.0-dev.48 for the parts it shows, which are the vocabulary keys and verbs of v0.6.0-dev.42 to dev.48 ([#304](https://github.com/writfold-dev/writfold/issues/304), part of [#299](https://github.com/writfold-dev/writfold/issues/299); the design is the [ontology ladder RFC](../rfcs/2026-12-02-ontology-ladder.md)). Every command and output below was run against the v0.6.0-dev.47 or v0.6.0-dev.48 binary in a scratch KB (the section on citing the vocabulary against dev.48); run ids, digests and paths are the ones of that run, and a `…` stands for text left out. What is not built is [listed at the end](#what-is-not-built) and labelled planned, with its issues.
+> **Status:** built in v0.6.0-dev.49 for the parts it shows, which are the vocabulary keys and verbs of v0.6.0-dev.42 to dev.49 ([#304](https://github.com/writfold-dev/writfold/issues/304), part of [#299](https://github.com/writfold-dev/writfold/issues/299); the design is the [ontology ladder RFC](../rfcs/2026-12-02-ontology-ladder.md)). Every command and output below was run against the v0.6.0-dev.47 or v0.6.0-dev.48 binary in a scratch KB (the section on citing the vocabulary against dev.48, the section on asking in these words against dev.49); run ids, digests and paths are the ones of that run, and a `…` stands for text left out. What is not built is [listed at the end](#what-is-not-built) and labelled planned, with its issues.
 
 The [vocabulary guide](vocabulary.md) explains each file and key. This page puts them in order. A team's words come in four rungs, each built on the one below it, and each rung does three things with its words: it **declares** them in a file, it **flags** the records that do not fit when it reads, and it **refuses** the writes that would not fit. Declaring is optional at every rung: a KB with no `.writfold/vocabulary/` directory behaves as it always did.
 
@@ -279,6 +279,79 @@ A part its declaration lacks is `ref.undefined` with the parts it has in a note,
 - **Flagged:** by `kb stale` (five words) and, for a reference that never resolved, `kb lint --records`.
 - **Refused:** `cite make` of a name or part that is not declared. No write of a record is refused by a citation.
 
+### Asking in these words
+
+Built in v0.6.0-dev.49 ([#311](https://github.com/writfold-dev/writfold/issues/311), [#314](https://github.com/writfold-dev/writfold/issues/314); [RFC](../rfcs/2026-12-02-kb-queries-in-ontology-terms.md)). The records are only as useful as the questions that reach them. `kb find --where EXPR` lists the **asset records** an expression holds of, in the words the vocabulary declares. The output below is from the v0.6.0-dev.49 binary in a scratch KB of the shape above: a `service` with the typed fields `latency_budget_ms` and `criticality`, a `database`, and a `postgres-database` that is a `database`; two services, a postgres database and a planned database; `harbor-api` depends on `harbor-db` and is `owned-by` the `team-quay` of a relationship file whose end is no record in this KB.
+
+An expression is clauses separated by spaces, and every clause must hold. A clause is an atom, with `!` before it to negate it:
+
+| Atom | Holds of a record that |
+|---|---|
+| `is:KIND` | has that kind **or a kind below it** (`is_a`) |
+| `kind:KIND` | has that kind as written, nothing below it |
+| `state:S` or `state:S,T` | is in one of those states (its lifecycle word) |
+| `out:REL` or `out:REL=ID` | has a link out over the relation, or to that record |
+| `in:REL` or `in:REL=ID` | has a link in, or from that record |
+| `has:KEY` | has a value for the key |
+| `KEY=V`, `KEY<=N`, `KEY>=N`, `KEY<N`, `KEY>N` | has a field of that value; the orders need an integer |
+| `fit:fits`, `fit:misfit`, `fit:untyped`, `fit:free` | [fits the vocabulary](#rung-3-the-knowledge-base), or not |
+
+```text
+$ writfold kb find --where 'is:database'
+asset harbor-db [active] harbor-db @inventory/assets/harbor-db.json:1
+  via: postgres-database is a database @.writfold/vocabulary/kinds/postgres-database.toml:2
+asset ledger-db [planned] ledger-db @inventory/assets/ledger-db.json:1 !vocab=unknown
+  via: kind database @.writfold/vocabulary/kinds/database.toml:2
+# coverage=complete records=6/6 shown=2 omitted=0 matched=2 undecided=0 kb=f671ebd91f3c index=rebuilt cursor=none q=177efd881bdf
+```
+
+The subkind is found, and the `via:` line says why: the declaration that made the record match, with its line. A row is shown only when every clause is met, so every row is a witness. A comparison is on the type the file has: `"250"` is not `250`, an integer has no text order, and a missing value is no match.
+
+```text
+$ writfold kb find --where 'is:service latency_budget_ms<=500 criticality=high'
+asset harbor-api [active] harbor-api @inventory/assets/harbor-api.json:1
+  via: kind service @.writfold/vocabulary/kinds/service.toml:2
+# coverage=complete records=8/8 shown=1 omitted=0 matched=1 undecided=0 kb=7fb7f4fee928 index=fresh cursor=none q=…
+$ writfold kb find --where 'latency_budget_ms="250"'
+# coverage=complete records=8/8 shown=0 omitted=0 matched=0 undecided=0 answer=none kb=7fb7f4fee928 index=fresh cursor=none q=fa3a8ef9ef77
+```
+
+Nothing shown is not always "none". "No service has an owner link" is true only of links Writfold can see. Here `harbor-api` is `owned-by` something that is no record in this KB, so whether it has an owner is not told, and it is counted, not shown and not dropped:
+
+```text
+$ writfold kb find --where 'is:service !out:owned-by'
+asset quay-worker [active] quay-worker @inventory/assets/quay-worker.json:1
+  via: kind service @.writfold/vocabulary/kinds/service.toml:2
+# note: 1 record(s) could not be decided and are not shown
+# coverage=partial records=8/8 shown=1 omitted=0 matched=1 undecided=1 kb=7fb7f4fee928 index=fresh cursor=none q=d4a19473fc2a
+```
+
+`undecided=1` makes the answer partial (exit 2). The trailer prints `answer=none` only when nothing matched, every file was read, and nothing was undecided (exit 0, as in the `"250"` query above); when nothing is shown and something is undecided, or a record file did not parse, it prints `answer=unknown reason=undecided` or `reason=incomplete` and exits 2. A negation keeps a doubt a doubt: `!is:database` of a record whose kind file did not read is undecided, not a match. These words are the proved [law U and law V](../writfold/laws.md) (`query::holds`, `negate`, `matched` and `any`).
+
+A name that nothing declares is refused before any query runs, with its column and the nearest declared names:
+
+```text
+$ writfold kb find --where 'is:databse'
+writfold kb: --where, column 4: kind "databse" is not declared (declared: cluster, database, postgres-database or service); did you mean `database`?
+```
+
+`kb delta --since REV --where EXPR` limits the records that changed since REV to those that match now. After the tag `before`, one commit added `audit-db` (a postgres database), changed `quay-worker` and added a note: A REV that is not in this clone is `unknown` (`reason=history-not-local`, exit 2), never "nothing changed":
+
+```text
+$ writfold kb delta --since before --where 'is:database'
+delta audit-db [added] asset @inventory/assets/audit-db.json
+  via: postgres-database is a database @.writfold/vocabulary/kinds/postgres-database.toml:2
+# note: 1 changed path(s) are not asset records now and were not judged
+# note: compared with before (f671ebd91f3c5a9f29312bfc7c8374c33bf56d5c)
+# note: commits made since the base are included, whoever made them; a delta says what differs, not who wrote it
+# coverage=complete records=8/8 shown=1 omitted=0 changed=3 matched=1 undecided=0 kb=7fb7f4fee928 index=fresh cursor=none q=ad58eafb9fe8
+$ writfold kb delta --since 0000000000000000000000000000000000000000 --where is:database
+# note: 0000000000000000000000000000000000000000 is not in this clone: what changed since it cannot be told
+# coverage=partial records=8/8 shown=0 omitted=0 answer=unknown reason=history-not-local matched=0 undecided=0 kb=7fb7f4fee928 index=fresh cursor=none q=f12193e5d2db
+```
+
+`find --where` is its own listing: it takes no text and no `--kind`, `--project`, `--limit`, `--signatures` or `--context`. Without `--where`, `find` is exactly what it was. `is:`, `kind:`, a field and `fit:` need a vocabulary that declares what they name; `state:`, `has:`, `out:` and `in:` of the [built-in link types](vocabulary.md) do not. `@record` (the record a gate is bound to) is not built. The grammar is [on the reference page](../writfold/vocabulary-grammar.md#queries), and the JSON is [in the JSON guide](json.md#queries-from-v060-dev49).
+
 ## Rung 4: guardrails
 
 A guardrail turns a judgment into something that holds without anyone remembering to ask. Two are built.
@@ -335,10 +408,9 @@ asset quay-api [retired] Quay API @inventory/assets/quay-api.json:6
 
 ## What is not built
 
-Everything below is **planned**; none of it acts in v0.6.0-dev.48, and the commands in these lists are not on the binary. They are accepted designs, each with its issues:
+Everything below is **planned**; none of it acts in v0.6.0-dev.49, and the commands in these lists are not on the binary. They are accepted designs, each with its issues:
 
 - **Typed mentions of the vocabulary** ([RFC](../rfcs/2026-12-02-ontology-citations.md), Later): `kind:service` written in prose, unpinned and inferred. Citations of the vocabulary are [built](#citing-the-vocabulary); a bare word is still never a reference.
-- **Queries in ontology terms** (v0.6.0-dev.49, [#309](https://github.com/writfold-dev/writfold/issues/309) to [#315](https://github.com/writfold-dev/writfold/issues/315); [RFC](../rfcs/2026-12-02-kb-queries-in-ontology-terms.md)): `kb find --where` (every asset of a kind or below it, in a state, with a field or a link) and `delta --where`. Today `find` lists by record kind only. `context --rel`, `impact --rel`, `kb path` and `kb vocab next ID` are [built](vocabulary.md#paths-and-next-steps-from-v0600-dev49) ([#312](https://github.com/writfold-dev/writfold/issues/312), [#313](https://github.com/writfold-dev/writfold/issues/313)).
 - **Query gates** (v0.6.0-dev.50, [#316](https://github.com/writfold-dev/writfold/issues/316) to [#319](https://github.com/writfold-dev/writfold/issues/319); [RFC](../rfcs/2026-12-02-ontology-guardrails.md)): a query with an expectation as a gate (`--expect none|some`), `@record` for the record a gate is bound to, and a check that a gate named in `[needs]` exists. Today a gate over the vocabulary is the `kb vocab check` one above.
 - **`[needs]` values other than `gate:<id>`**, and counts above one: see [what is not built](vocabulary.md#what-is-not-built) in the vocabulary guide.
 - The website describes none of this until the verbs are exercised on `main`.

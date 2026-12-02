@@ -10,6 +10,7 @@ Each section is one idea, with the file or command that shows it and a link to i
 writfold kb brief               # where the project stands
 writfold kb why "batch writes"  # why something was decided
 writfold kb find ledger         # look a record up by name or text
+writfold kb find --where 'is:database'   # list records in your vocabulary's words
 writfold kb impact ASSET        # what changing it touches
 writfold kb resume              # where the run stopped
 ```

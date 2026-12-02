@@ -27,6 +27,7 @@ why | never | index | no | why harbor-api
 status | never | index | no | status harbor-api
 status --set | always | index | no | - a write by design: it records the state
 find | never | index | no | find flush
+find --where | never | index | no | find --where state:active
 find --each | never | index | no | find --each flush stall
 find --eval | never | index | no | find --eval
 match | never | index | no | match flush
@@ -58,6 +59,7 @@ runs --idle | never | index | no | runs --idle 7d
 delta --mark | never | yes | no | delta --mark effects
 delta --since-mark | never | yes | no | delta --since-mark effects
 delta --since | never | index | no | delta --since HEAD
+delta --since --where | never | index | no | delta --since HEAD --where state:active
 resume | never | index | no | resume
 resume --here | never | yes | no | resume --here
 resume --packet | never | index | no | resume --packet

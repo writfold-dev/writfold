@@ -368,6 +368,7 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `status` | never | index | no | `writfold kb status harbor-api` leaves `HEAD` and `git status` unchanged |
 | `status --set` | always | index | no | declared out: a write by design: it records the state |
 | `find` | never | index | no | `writfold kb find flush` leaves `HEAD` and `git status` unchanged |
+| `find --where` | never | index | no | `writfold kb find --where state:active` leaves `HEAD` and `git status` unchanged |
 | `find --each` | never | index | no | `writfold kb find --each flush stall` leaves `HEAD` and `git status` unchanged |
 | `find --eval` | never | index | no | `writfold kb find --eval` leaves `HEAD` and `git status` unchanged |
 | `match` | never | index | no | `writfold kb match flush` leaves `HEAD` and `git status` unchanged |
@@ -399,6 +400,7 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `delta --mark` | never | yes | no | `writfold kb delta --mark effects` leaves `HEAD` and `git status` unchanged |
 | `delta --since-mark` | never | yes | no | `writfold kb delta --since-mark effects` leaves `HEAD` and `git status` unchanged |
 | `delta --since` | never | index | no | `writfold kb delta --since HEAD` leaves `HEAD` and `git status` unchanged |
+| `delta --since --where` | never | index | no | `writfold kb delta --since HEAD --where state:active` leaves `HEAD` and `git status` unchanged |
 | `resume` | never | index | no | `writfold kb resume` leaves `HEAD` and `git status` unchanged |
 | `resume --here` | never | yes | no | `writfold kb resume --here` leaves `HEAD` and `git status` unchanged |
 | `resume --packet` | never | index | no | `writfold kb resume --packet` leaves `HEAD` and `git status` unchanged |

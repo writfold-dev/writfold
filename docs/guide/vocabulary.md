@@ -624,13 +624,17 @@ $ writfold kb vocab next quay-db
 
 Which steps are listed is the proved `life::takes` over `life::way_of`, the same table `status --set` reads: every step printed is one `status --set` then takes, and no other is ([laws](../writfold/laws.md)). A test runs `status --set` for each state and compares. Listing the steps is not taking one: nothing is written. The [JSON shapes](json.md#paths-and-next-steps-from-v0600-dev49) are in the JSON guide.
 
+## Asking in these words
+
+Built in v0.6.0-dev.49 ([#311](https://github.com/writfold-dev/writfold/issues/311), [#314](https://github.com/writfold-dev/writfold/issues/314)). `find --where EXPR` lists the asset records an expression holds of, and `delta --since REV --where EXPR` limits what changed to them. `kb find --where 'is:database'` lists every asset of the kind `database` or a kind below it, each with a `via:` line citing the declaration; `'is:service !out:owned-by'` lists the services with no owner link, and says `undecided=N` for those it cannot tell. Every kind, relation and field you write must be declared (an undeclared one is an error with a did-you-mean), values are compared with no coercion (`"250"` is not `250`), and `answer=none` is printed only when every file read. The atoms, with real output, are in [the ontology ladder](ontology-ladder.md#asking-in-these-words); the grammar is [on the reference page](../writfold/vocabulary-grammar.md#queries).
+
 ## What is not built
 
 Planned, each with the law it would use ([#280](https://github.com/writfold-dev/writfold/issues/280); the accepted designs are the [vocabulary expressiveness](../rfcs/2026-12-01-vocabulary-expressiveness.md) and [ontology ladder](../rfcs/2026-12-02-ontology-ladder.md) RFCs); none of it acts today, and a key for anything not listed above is an unknown key that `kb lint` refuses:
 
 - a `[needs]` value other than `gate:<id>` (a value that is not one is read, and refuses the edge: it cannot be met);
 - counts above one (`min` and `max N`), incoming direction and a filter on a link's status in a relation file (a count takes every status but the [closed ones](#counted-relations));
-- kind aliases and labels in `find`, listing assets by kind in `find` (`find --where` is planned, [#311](https://github.com/writfold-dev/writfold/issues/311));
+- kind aliases and labels in `find`;
 - new record kinds (not planned);
 - an export of the vocabulary as RDF (no verb reads the table above);
 - the website describes none of this until the verbs are exercised on `main`.

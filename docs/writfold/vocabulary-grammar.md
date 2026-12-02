@@ -15,7 +15,7 @@ The [vocabulary guide](../guide/vocabulary.md) says how to use a vocabulary. Thi
 |---|---|---|---|
 | 1 Taxonomy | kinds, required keys | `kind`, `description`, `required`, `lifecycle` | `is_a`, `[field.*]`, namespaces: shipped in dev.44 ([#283](https://github.com/writfold-dev/writfold/issues/283), [#298](https://github.com/writfold-dev/writfold/issues/298)) |
 | 2 Ontology | relations and lifecycles | `from`, `to`, `states`, `edges`, `past`, `final` | `each_from`: shipped in dev.45 ([#284](https://github.com/writfold-dev/writfold/issues/284)); `[needs]`: shipped in dev.46, gating `status --set` ([#285](https://github.com/writfold-dev/writfold/issues/285), [#295](https://github.com/writfold-dev/writfold/issues/295)) |
-| 3 Knowledge base | records as instances | places and fits, `kb vocab`, `kb vocab check [--since]`, record citations, `is_a` chains and typed fields (dev.44), counted relations (dev.45) | `kind=vocab` citations, `find --where` |
+| 3 Knowledge base | records as instances | places and fits, `kb vocab`, `kb vocab check [--since]`, record citations, `is_a` chains and typed fields (dev.44), counted relations (dev.45) | `kind=vocab` citations: shipped in dev.48; `find --where` and `delta --where`: shipped in dev.49 ([#311](https://github.com/writfold-dev/writfold/issues/311), [#314](https://github.com/writfold-dev/writfold/issues/314)) |
 | 4 Guardrails | rules in ontology terms | a gate over `kb vocab check`; guard `require = ["gate:<id>"]` | `--expect`, `@record`, gates on an edge |
 
 ## L0: the TOML subset
@@ -290,9 +290,8 @@ Stamp     ::= [0-9]+ "-" [0-9]+ "-" [0-9]+ "T" [0-9]+ ":" [0-9]+ "Z"   /* as `se
 
 ## Queries
 
-**Planned** ([queries RFC](../rfcs/2026-12-02-kb-queries-in-ontology-terms.md); [#311](https://github.com/writfold-dev/writfold/issues/311); v0.6.0-dev.49). The argument of `kb find --where`. Today `find` lists by record kind only (`find --kind asset`).
+**Shipped in v0.6.0-dev.49** ([queries RFC](../rfcs/2026-12-02-kb-queries-in-ontology-terms.md); [#311](https://github.com/writfold-dev/writfold/issues/311), [#314](https://github.com/writfold-dev/writfold/issues/314); `crates/writfold-kb/src/matching/`). The argument of `kb find --where` and of `kb delta --since REV --where`: the asset records every clause holds of, in ID order. The reader is tested (`matching/expr_tests.rs`), and every fault carries a column. Beyond the grammar, three refusals are made before any query runs: a name nothing declares (a kind, a relation, a field key; with the nearest declared names), a comparison other than `=` with a text value (an order needs integers), and `@record`, which is not built ([#317](https://github.com/writfold-dev/writfold/issues/317)). A quoted literal is always text; a bare literal is an integer when it is `-?[0-9]+` and text otherwise; nothing converts between them, so `"250"` is not `250`. `is:` takes subkinds (`is_a`), `kind:` only the authored kind. Clauses may be separated by any white space.
 
-<!-- planned -->
 ```ebnf
 Where     ::= Clause ( " "+ Clause )*                 /* every clause must hold */
 Clause    ::= "!"? Atom
@@ -307,7 +306,7 @@ Atom      ::= "is:" QName                             /* the kind or a subkind *
 Op        ::= "=" | "<=" | ">=" | "<" | ">"
 Literal   ::= Integer | Word | #x22 [^#x22]* #x22
 Word      ::= [A-Za-z0-9_./-]+
-Target    ::= Word | "rel:" Word | "@record"          /* @record: the record a gate run is bound to (#317) */
+Target    ::= Word | "rel:" Word | "@record"          /* @record: refused, not built (#317) */
 ```
 
 ## The normal form
@@ -394,6 +393,6 @@ Target    ::= Word | "rel:" Word | "@record"          /* @record: the record a g
 3. every `toml` block on this page read by the reader of its schema, and every block after `<!-- planned -->` refused;
 4. the key names in the grammar compared with the readers' constants (`KIND_KEYS`, `RELATION_KEYS`, `decl_life::KEYS`, `decl_field::KEYS`);
 5. random files of the grammar read without such a fault;
-6. a planned block of the three file rules reads differently from the shipped one (a sentence only the plan takes is refused today, one only the shipped rules take is read), so a mark cannot outlive what it labels. The normal form's schema is held by `crates/writfold-kb/tests/vocab_normal.rs`, which checks the output of every `ok-*` case and of the example against it, key by key. The shipped blocks of citations are held by the unit tests of `vocab/vref.rs` (every form of a reference is read and written back, and a form outside the grammar is refused) and `crates/writfold-kb/tests/vocab_cite.rs`; the planned block of queries is not yet held by a test.
+6. a planned block of the three file rules reads differently from the shipped one (a sentence only the plan takes is refused today, one only the shipped rules take is read), so a mark cannot outlive what it labels. The normal form's schema is held by `crates/writfold-kb/tests/vocab_normal.rs`, which checks the output of every `ok-*` case and of the example against it, key by key. The shipped blocks of citations are held by the unit tests of `vocab/vref.rs` (every form of a reference is read and written back, and a form outside the grammar is refused) and `crates/writfold-kb/tests/vocab_cite.rs`; the shipped block of queries is held by `matching/expr_tests.rs` (every atom and operator is read, a fault names its column) and `crates/writfold-kb/tests/find_where.rs` (what each atom says of a record).
 
 A key the readers know and this page lacks, or a production this page states that the reader does not read, fails the test.
