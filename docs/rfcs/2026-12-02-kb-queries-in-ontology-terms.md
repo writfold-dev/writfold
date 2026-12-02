@@ -322,3 +322,13 @@ None before acceptance. For the owner to amend: question 6 in
   --direction` and `--depth` are shipped, so only `--rel` is new there;
   `life::takes` is added as the kernel behind `vocab next`; and
   `holds_unread_unknown` is named as its own theorem.
+- 2026-12-02: #309 and #310 landed on the branch. Against the sketch:
+  `takes_implements` already names `bind::takes`, so the link theorem is
+  `life_takes_implements`; `query::negate` is added (a kernel for
+  `Tri.not`, so a verb never negates a clause itself) with
+  `negate_implements`; `Scan.ofRows`, `shown` and `undecidedIn` model a
+  listing, so `listing_complete` and `none_means_no_row_matches` are
+  stated over records; `walk::has_edge` is the helper `chain` is built
+  from; `unreachable_needs_complete` and `listing_complete` are laws with
+  no kernel of their own (the walk's `complete_within` and the verb's
+  counts are what they bind).

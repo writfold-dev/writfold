@@ -693,6 +693,37 @@ inductive publish.Publish where
 | Keep : publish.Publish
 | Retry : publish.Publish
 
+/-- [writfold_core::query::Op]
+    Source: 'crates/writfold-core/src/query.rs', lines 15:0-21:1
+    Visibility: public -/
+@[discriminant isize]
+inductive query.Op where
+| Eq : query.Op
+| Le : query.Op
+| Ge : query.Op
+| Lt : query.Op
+| Gt : query.Op
+
+/-- [writfold_core::query::Lit]
+    Source: 'crates/writfold-core/src/query.rs', lines 26:0-29:1
+    Visibility: public -/
+@[discriminant isize]
+inductive query.Lit where
+| Int : Std.I64 → query.Lit
+| Text : query.Lit
+
+/-- [writfold_core::vocab::Seen]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 148:0-156:1
+    Visibility: public -/
+@[discriminant isize]
+inductive vocab.Seen where
+| Text : vocab.Seen
+| Int : Std.I64 → vocab.Seen
+| Bool : vocab.Seen
+| Null : vocab.Seen
+| Other : vocab.Seen
+| Unread : vocab.Seen
+
 /-- [writfold_core::referent::Relation]
     Source: 'crates/writfold-core/src/referent.rs', lines 19:0-28:1
     Visibility: public -/
@@ -1146,18 +1177,6 @@ inductive vocab.Shape where
 | Int : Option Std.I64 → Option Std.I64 → vocab.Shape
 | Bool : vocab.Shape
 | OneOf : vocab.Shape
-
-/-- [writfold_core::vocab::Seen]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 148:0-156:1
-    Visibility: public -/
-@[discriminant isize]
-inductive vocab.Seen where
-| Text : vocab.Seen
-| Int : Std.I64 → vocab.Seen
-| Bool : vocab.Seen
-| Null : vocab.Seen
-| Other : vocab.Seen
-| Unread : vocab.Seen
 
 /-- [writfold_core::vocab::Scope]
     Source: 'crates/writfold-core/src/vocab.rs', lines 208:0-217:1

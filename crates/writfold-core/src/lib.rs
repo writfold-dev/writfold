@@ -74,6 +74,7 @@ pub mod pointer;
 pub mod policy;
 pub mod prose;
 pub mod publish;
+pub mod query;
 pub mod referent;
 pub mod runs;
 pub mod scope;

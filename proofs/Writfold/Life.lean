@@ -46,4 +46,13 @@ theorem final_never_leaves (s l p : Bool) : life.way_of true s l p ⦃ r => r = 
 theorem unlisted_unwritten (f s : Bool) : life.way_of f s false false ⦃ r => r = .None ⦄ := by
   unfold life.way_of; cases f <;> cases s <;> simp
 
+/-- `takes`: a table writes a change unless its way is none (#310). -/
+theorem takes_spec (w : life.Way) : life.takes w ⦃ b => b = true ↔ w ≠ .None ⦄ := by
+  unfold life.takes
+  cases w <;> simp
+
+/-- A change off the table is never listed as a next step. -/
+theorem none_never_taken : life.takes .None ⦃ b => b = false ⦄ := by
+  unfold life.takes; simp
+
 end Writfold.Core.Life

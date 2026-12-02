@@ -1425,6 +1425,71 @@ MUTANTS = (
            "            } else if elsewhere {\n                Verdict::Renamed",
            "            } else if false {\n                Verdict::Renamed",
            ("Writfold.Core.Verdict.declared_spec",)),
+    # a query in the vocabulary's words (#310): an unread value is never told
+    Mutant("unknown-is-no", "query.rs",
+           "        Seen::Unread => Fact::Unknown,",
+           "        Seen::Unread => Fact::Unmet,",
+           ("Writfold.Core.Query.holds_spec", "Writfold.Core.Query.holds_unread_unknown")),
+    # a query (#310): nothing converts, a text is no integer
+    Mutant("coerce-text", "query.rs",
+           "            Lit::Int(_) => Fact::Unmet,\n        },\n        Seen::Bool",
+           "            Lit::Int(_) => Fact::Met,\n        },\n        Seen::Bool",
+           ("Writfold.Core.Query.holds_spec", "Writfold.Core.Query.holds_text_is_no_integer")),
+    # a query (#310): a comparison is the one it names
+    Mutant("le-is-lt", "query.rs",
+           "        Op::Le => value <= bound,",
+           "        Op::Le => value < bound,",
+           ("Writfold.Core.Query.compare_spec",)),
+    # a query (#310): a doubt stays a doubt under negation
+    Mutant("negate-unknown-met", "query.rs",
+           "        Fact::Unmet => Fact::Met,\n        Fact::Unknown => Fact::Unknown,",
+           "        Fact::Unmet => Fact::Met,\n        Fact::Unknown => Fact::Met,",
+           ("Writfold.Core.Query.negate_spec",)),
+    # a query (#310): one unknown clause keeps a conjunction from matching
+    Mutant("doubt-is-met", "query.rs",
+           "            Fact::Unknown => doubt = true,",
+           "            Fact::Unknown => {}",
+           ("Writfold.Core.Query.matched_loop_spec",)),
+    # a query (#310): one unmet clause decides a conjunction
+    Mutant("miss-is-doubt", "query.rs",
+           "            Fact::Unmet => return Fact::Unmet,",
+           "            Fact::Unmet => doubt = true,",
+           ("Writfold.Core.Query.matched_loop_spec",)),
+    # a query (#310): "none" needs a whole scan
+    Mutant("partial-is-none", "query.rs",
+           "    search(whole && undecided == 0, rows != 0)",
+           "    search(undecided == 0, rows != 0)",
+           ("Writfold.Core.Query.any_spec",)),
+    # a query (#310): "none" needs nothing undecided
+    Mutant("undecided-is-none", "query.rs",
+           "    search(whole && undecided == 0, rows != 0)",
+           "    search(whole, rows != 0)",
+           ("Writfold.Core.Query.any_spec",)),
+    # a path (#310): every hop is an edge
+    Mutant("gap-in-chain", "walk.rs",
+           "        if !has_edge(edges, at, next) {\n            return false;",
+           "        if false {\n            return false;",
+           ("Writfold.Core.Walk.chain_loop_spec",)),
+    # a path (#310): the last node is the target
+    Mutant("chain-ignores-end", "walk.rs",
+           "    at == to\n}",
+           "    true\n}",
+           ("Writfold.Core.Walk.chain_loop_spec",)),
+    # a path (#310): an edge is read from its tail to its head
+    Mutant("edge-either-end", "walk.rs",
+           "        if edge.0 == a && edge.1 == b {",
+           "        if edge.0 == a || edge.1 == b {",
+           ("Writfold.Core.Walk.has_edge_loop_spec",)),
+    # the next steps (#310): nothing leaves a state by a change that is off the table
+    Mutant("final-takes", "life.rs",
+           "        Way::None => false,",
+           "        Way::None => true,",
+           ("Writfold.Core.Life.takes_spec", "Writfold.Core.Life.none_never_taken")),
+    # the next steps (#310): an edge taken only by the way past is still written
+    Mutant("past-not-listed", "life.rs",
+           "        Way::Clean | Way::Past | Way::Either => true,",
+           "        Way::Clean | Way::Either => true,\n        Way::Past => false,",
+           ("Writfold.Core.Life.takes_spec",)),
     # law V over a chain (#292): the kind itself is a candidate, not only its parents
     Mutant("parent-only", "vocab.rs",
            "        if at < listed.len() && listed[at] {",
@@ -2567,6 +2632,56 @@ CORE_MUTANTS = (
                "    | .unread => .unverifiable",
                "    | .unread => .changed",
                ("Calculus.cited_told_names_one", "Calculus.cited_unread_unverifiable")),
+    # a query (#309): a doubt stays a doubt under negation
+    CoreMutant("not-flips-unknown", "Query.lean",
+               "  | .no => .yes\n  | .unknown => .unknown",
+               "  | .no => .yes\n  | .unknown => .yes",
+               ("Calculus.not_keeps_unknown", "Calculus.lacks_needs_whole")),
+    # a query (#309): "none" needs nothing undecided
+    CoreMutant("any-ignores-undecided", "Query.lean",
+               "search (s.whole && s.undecided == 0) (s.rows != 0)",
+               "search s.whole (s.rows != 0)",
+               ("Calculus.none_needs_whole",)),
+    # a path (#309): every hop is an edge
+    CoreMutant("chain-skips-hop", "Query.lean",
+               "  | a, p :: ps, b => decide ((a, p) \u2208 es) && chain es p ps b",
+               "  | a, p :: ps, b => chain es p ps b",
+               ("Calculus.chain_spec",)),
+    # a path (#309): the empty path ends where it began
+    CoreMutant("chain-nil-anywhere", "Query.lean",
+               "  | a, [], b => a == b",
+               "  | a, [], b => true",
+               ("Calculus.chain_spec",)),
+    # a path (#309): "no path" needs a walk that was complete
+    CoreMutant("unreachable-ignores-complete", "Query.lean",
+               "def unreachable (complete found : Bool) : Tri := search complete found",
+               "def unreachable (complete found : Bool) : Tri := search true found",
+               ("Calculus.unreachable_needs_complete",)),
+    # the next steps (#309): nothing is listed from a final state, nor an edge off the table
+    CoreMutant("next-from-final", "Query.lean",
+               "  (states.filter fun t => decide (l.way s t \u2260 .none)).map fun t => (t, l.way s t)",
+               "  (states.filter fun _ => true).map fun t => (t, l.way s t)",
+               ("Calculus.Life.next_complete", "Calculus.Life.next_final_empty")),
+    # a query (#309): an unread value is never told
+    CoreMutant("holds-unread-no", "Query.lean",
+               "  | .unread, _ => .unknown\n  | .int i, .int j",
+               "  | .unread, _ => .no\n  | .int i, .int j",
+               ("Calculus.holds_unread_unknown",)),
+    # a query (#309): nothing converts, a text is no integer
+    CoreMutant("holds-coerces", "Query.lean",
+               "  | _, _ => .no\n\n/-- A text against",
+               "  | .text, .int _ => .yes\n  | _, _ => .no\n\n/-- A text against",
+               ("Calculus.holds_no_coercion",)),
+    # a query (#309): a row that matches is a witness
+    CoreMutant("matched-skips-first", "Query.lean",
+               "def matched (clauses : List Tri) : Tri := Tri.all clauses",
+               "def matched (clauses : List Tri) : Tri := Tri.all clauses.tail",
+               ("Calculus.shown_is_witness",)),
+    # a query (#309): a record that could not be told is counted, never dropped
+    CoreMutant("listing-ignores-undecided", "Query.lean",
+               "  rs.countP fun cs => decide (matched cs = .unknown)",
+               "  rs.countP fun _ => false",
+               ("Calculus.listing_complete",)),
     # law T over data: an unlisted edge is off the table
     CoreMutant("table-unlisted-clean", "Life.lean",
                "      | false, false => .none\n  final := final",
@@ -3080,6 +3195,8 @@ def calibrate_core(mutant: CoreMutant, scratch: Path) -> None:
 # a mutated definition breaks the claims they follow from, and these still
 # build. Each names what it follows from, so the list is reviewed with it.
 DERIVED = {
+    "Calculus.none_means_no_row_matches": "none_needs_whole with listing_complete: a whole scan with nothing undecided that shows no row has no record that is yes",
+    "Calculus.path_witness": "search_yes_iff at a checker that said true: a path that passes is found, whatever the walk's extent",
     "Calculus.cited_scoped_ambiguous_untold": "cited_fresh_iff and cited_told_names_one over scoped_ambiguous_never_one: an ambiguous name is not one declaration",
     "Calculus.Thing.mem_all": "decided over the constructors of Thing",
     "Calculus.Thing.reaches_lower": "names_lower along a chain of references",

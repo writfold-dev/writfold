@@ -35,6 +35,7 @@ public import Extracted.WritfoldCore.Pin
 public import Extracted.WritfoldCore.Pointer
 public import Extracted.WritfoldCore.Prose
 public import Extracted.WritfoldCore.Publish
+public import Extracted.WritfoldCore.Query
 public import Extracted.WritfoldCore.Referent
 public import Extracted.WritfoldCore.Runs
 public import Extracted.WritfoldCore.Scope

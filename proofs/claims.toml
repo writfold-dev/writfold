@@ -4873,3 +4873,135 @@ subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "record-bound-ignores-record",
 ]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/query.rs"
+function = "compare"
+lean = "writfold_core.query.compare"
+theorems = [
+  "Writfold.Core.Query.compare_spec",
+]
+total = "Writfold.Core.Query.compare_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "le-is-lt",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/query.rs"
+function = "holds"
+lean = "writfold_core.query.holds"
+theorems = [
+  "Writfold.Core.Conform.holds_implements",
+  "Writfold.Core.Query.holds_spec",
+  "Writfold.Core.Query.holds_unread_unknown",
+  "Writfold.Core.Query.holds_text_is_no_integer",
+]
+total = "Writfold.Core.Query.holds_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "unknown-is-no",
+  "coerce-text",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/query.rs"
+function = "negate"
+lean = "writfold_core.query.negate"
+theorems = [
+  "Writfold.Core.Conform.negate_implements",
+  "Writfold.Core.Query.negate_spec",
+]
+total = "Writfold.Core.Query.negate_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "negate-unknown-met",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/query.rs"
+function = "matched"
+lean = "writfold_core.query.matched"
+theorems = [
+  "Writfold.Core.Conform.matched_implements",
+  "Writfold.Core.Query.matched_loop_spec",
+  "Writfold.Core.Query.matched_spec",
+  "Writfold.Core.Query.matched_unmet_decides",
+  "Writfold.Core.Query.matched_met_only_all",
+]
+total = "Writfold.Core.Query.matched_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "doubt-is-met",
+  "miss-is-doubt",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/query.rs"
+function = "any"
+lean = "writfold_core.query.any"
+theorems = [
+  "Writfold.Core.Conform.any_implements",
+  "Writfold.Core.Query.any_spec",
+  "Writfold.Core.Query.any_unmet_needs_whole",
+]
+total = "Writfold.Core.Query.any_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "partial-is-none",
+  "undecided-is-none",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/walk.rs"
+function = "has_edge"
+lean = "writfold_core.walk.has_edge"
+theorems = [
+  "Writfold.Core.Walk.has_edge_loop_spec",
+  "Writfold.Core.Walk.has_edge_spec",
+]
+total = "Writfold.Core.Walk.has_edge_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "edge-either-end",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/walk.rs"
+function = "chain"
+lean = "writfold_core.walk.chain"
+theorems = [
+  "Writfold.Core.Conform.chain_implements",
+  "Writfold.Core.Walk.chain_loop_spec",
+  "Writfold.Core.Walk.chain_spec",
+]
+total = "Writfold.Core.Walk.chain_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "gap-in-chain",
+  "chain-ignores-end",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/life.rs"
+function = "takes"
+lean = "writfold_core.life.takes"
+theorems = [
+  "Writfold.Core.Conform.life_takes_implements",
+  "Writfold.Core.Life.takes_spec",
+  "Writfold.Core.Life.none_never_taken",
+]
+total = "Writfold.Core.Life.takes_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "final-takes",
+  "past-not-listed",
+]

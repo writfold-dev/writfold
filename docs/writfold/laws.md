@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=153 declared_out=159 remainder=0 of 312`
+`LAW_COVERAGE judged=159 declared_out=161 remainder=0 of 320`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2289,6 +2289,151 @@ cited_scoped_ambiguous_untold [DecidableEq ρ] (own root : List (Candidate ρ)) 
 - Implemented by: `verdict.declared`
 - Derived: cited_fresh_iff and cited_told_names_one over scoped_ambiguous_never_one: an ambiguous name is not one declaration
 
+## A query in the vocabulary's words (law U, law V, law T)
+
+From `proofs/Calculus/Query.lean`.
+
+### `Calculus.not_keeps_unknown`
+
+Negation never settles a doubt, and never raises one.
+
+```lean
+not_keeps_unknown (t : Tri) : t.not = .unknown ↔ t = .unknown
+```
+
+- Implemented by: `query.negate`
+- Caught by: `not-flips-unknown`
+
+### `Calculus.lacks_needs_whole`
+
+A negated search is an absence: it says yes only over a whole universe (`!out:owned-by` is yes only when no link was found and every file was read).
+
+```lean
+lacks_needs_whole (w f : Bool) (h : (search w f).not = .yes) : w = true
+```
+
+- Implemented by: `query.negate`
+- Caught by: `not-flips-unknown`
+
+### `Calculus.holds_no_coercion`
+
+A text against an integer literal, and an integer against a text literal, are no, whatever the comparison: `"250"` does not match `<=250`.
+
+```lean
+holds_no_coercion (op : Op) (i j : Int) (s : Bool) : holds .text op (.int j) s = .no ∧ holds (.int i) op .text s = .no
+```
+
+- Implemented by: `query.holds`
+- Caught by: `holds-coerces`
+
+### `Calculus.holds_unread_unknown`
+
+A value that could not be read is unknown against any literal.
+
+```lean
+holds_unread_unknown (op : Op) (lit : Lit) (s : Bool) : holds .unread op lit s = .unknown
+```
+
+- Implemented by: `query.holds`
+- Caught by: `holds-unread-no`
+
+### `Calculus.shown_is_witness`
+
+A row that matches is a witness: every clause of it is yes.
+
+```lean
+shown_is_witness (cs : List Tri) (h : matched cs = .yes) : ∀ c ∈ cs, c = .yes
+```
+
+- Implemented by: `query.matched`
+- Caught by: `matched-skips-first`
+
+### `Calculus.none_needs_whole`
+
+Law U: "none" needs the whole, and nothing in it undecided.
+
+```lean
+none_needs_whole (s : Scan) (h : s.any = .no) : s.whole = true ∧ s.undecided = 0
+```
+
+- Implemented by: `query.any`
+- Caught by: `any-ignores-undecided`
+
+### `Calculus.listing_complete`
+
+With nothing undecided, a record is shown exactly when it matches, and one that is not shown does not: it is no, never silently dropped on a doubt.
+
+```lean
+listing_complete (rs : List (List Tri)) (w : Bool) (h : (Scan.ofRows rs w).undecided = 0) : ∀ cs ∈ rs, (cs ∈ shown rs ↔ matched cs = .yes) ∧ (cs ∉ shown rs → matched cs = .no)
+```
+
+- Caught by: `listing-ignores-undecided`
+
+### `Calculus.none_means_no_row_matches`
+
+"None" from a whole scan with nothing undecided: no record matches, and every one is a no.
+
+```lean
+none_means_no_row_matches (rs : List (List Tri)) (h : (Scan.ofRows rs true).any = .no) : ∀ cs ∈ rs, matched cs = .no
+```
+
+- Implemented by: `query.any`
+- Derived: none_needs_whole with listing_complete: a whole scan with nothing undecided that shows no row has no record that is yes
+
+### `Calculus.chain_spec`
+
+The checker accepts exactly the paths.
+
+```lean
+chain_spec (es : List (Nat × Nat)) (a : Nat) (ps : List Nat) (b : Nat) : chain es a ps b = true ↔ Chain (fun x y => (x, y) ∈ es) a ps b
+```
+
+- Implemented by: `walk.chain`
+- Caught by: `chain-skips-hop`, `chain-nil-anywhere`
+
+### `Calculus.unreachable_needs_complete`
+
+Law U said of a walk: "no path" needs the walk to have been complete within its limits.
+
+```lean
+unreachable_needs_complete (complete found : Bool) (h : unreachable complete found = .no) : complete = true
+```
+
+- Caught by: `unreachable-ignores-complete`
+
+### `Calculus.path_witness`
+
+A path that passes the checker is a witness, in a walk of any extent.
+
+```lean
+path_witness (c : Bool) (es : List (Nat × Nat)) (a : Nat) (ps : List Nat) (b : Nat) (h : chain es a ps b = true) : unreachable c (chain es a ps b) = .yes
+```
+
+- Implemented by: `walk.chain`
+- Derived: search_yes_iff at a checker that said true: a path that passes is found, whatever the walk's extent
+
+### `Calculus.Life.next_complete`
+
+Law T: an edge is listed exactly when the table writes it, with its way.
+
+```lean
+next_complete (l : Life S) (states : List S) (s t : S) (w : Way) (ht : t ∈ states) : (t, w) ∈ l.next states s ↔ l.way s t = w ∧ w ≠ .none
+```
+
+- Implemented by: `life.takes`
+- Caught by: `next-from-final`
+
+### `Calculus.Life.next_final_empty`
+
+Nothing leaves a final state: no step is listed.
+
+```lean
+next_final_empty (l : Life S) (states : List S) (s : S) (h : l.final s = true) : l.next states s = []
+```
+
+- Implemented by: `life.takes`
+- Caught by: `next-from-final`
+
 ## Vocabulary over a chain and a typed value (law V)
 
 From `proofs/Calculus/Kinds.lean`.
@@ -2753,6 +2898,7 @@ lonely_misfit : fit harbor lonelyKB lonelyService = .misfit
 | `invoke.prepare` | `Calculus.admit` | `Writfold.Core.Conform.prepare_implements` |
 | `invoke.prepare_check` | `Calculus.admit` | `Writfold.Core.Conform.prepare_check_implements` |
 | `life.change` | `Calculus.Life.change` | `Writfold.Core.Conform.change_implements` |
+| `life.takes` | `Calculus.Life.next` | `Writfold.Core.Conform.life_takes_implements` |
 | `life.way_of` | `Calculus.Life.ofTable` | `Writfold.Core.Conform.way_of_implements` |
 | `packet.complete` | `Calculus.whole` | `Writfold.Core.Conform.packet_complete_implements` |
 | `packet.required_omitted` | `Calculus.remainder` | `Writfold.Core.Conform.required_omitted_implements` |
@@ -2784,6 +2930,10 @@ lonely_misfit : fit harbor lonelyKB lonelyService = .misfit
 | `policy.repin.repin_check` | `Calculus.admit` | `Writfold.Core.Conform.repin_check_implements` |
 | `policy.summary` | `Calculus.universal` | `Writfold.Core.Conform.policy_summary_implements` |
 | `prose.verdict` | `Calculus.settle` | `Writfold.Core.Conform.prose_verdict_implements` |
+| `query.any` | `Calculus.Scan.any` | `Writfold.Core.Conform.any_implements` |
+| `query.holds` | `Calculus.holds` | `Writfold.Core.Conform.holds_implements` |
+| `query.matched` | `Calculus.matched` | `Writfold.Core.Conform.matched_implements` |
+| `query.negate` | `Calculus.Tri.not` | `Writfold.Core.Conform.negate_implements` |
 | `referent.judge` | `Calculus.judge` | `Writfold.Core.Conform.judge_implements` |
 | `referent.settle` | `Calculus.settle` | `Writfold.Core.Conform.settle_implements` |
 | `runs.complete` | `Calculus.whole` | `Writfold.Core.Conform.runs_complete_implements` |
@@ -2821,6 +2971,7 @@ lonely_misfit : fit harbor lonelyKB lonelyService = .misfit
 | `vocab.placed` | `Calculus.placed` | `Writfold.Core.Conform.placed_implements` |
 | `vocab.scoped` | `Calculus.«scoped»` | `Writfold.Core.Conform.scoped_implements` |
 | `vocab.typed` | `Calculus.typed` | `Writfold.Core.Conform.typed_implements` |
+| `walk.chain` | `Calculus.chain` | `Writfold.Core.Conform.chain_implements` |
 | `walk.complete` | `Calculus.whole` | `Writfold.Core.Conform.walk_complete_implements` |
 | `walk.complete_within` | `Calculus.whole` | `Writfold.Core.Conform.walk_complete_within_implements` |
 
@@ -2850,6 +3001,7 @@ lonely_misfit : fit harbor lonelyKB lonelyService = .misfit
 | `passage.Passage` | `Calculus.Passage` | `passageOf` (onto: `passageOf_onto`) |
 | `policy.Close` | `Calculus.StepState` | `closeState` (onto: `closeState_onto`) |
 | `policy.How` | `Calculus.Class` | `howClass` (onto: `howClass_onto`) |
+| `query.Op` | `Calculus.Op` | `opOf` (onto: `opOf_onto`) |
 | `runs.State` | `Calculus.RunState` | `runStateOf` (onto: `runStateOf_onto`) |
 | `site.Basis` | `Calculus.Basis` | `basisOf` (onto: `basisOf_onto`) |
 | `site.Posture` | `Calculus.Posture` | `postureOf` (onto: `postureOf_onto`) |
@@ -2976,6 +3128,7 @@ lonely_misfit : fit harbor lonelyKB lonelyService = .misfit
 | `prose.blocking` | counts blocking alerts; plumbing inside prose::verdict (blocking_spec) |
 | `publish.derived` | index publication of a derived file: protocol (derived_replace_iff), not a word of the calculus |
 | `publish.repair` | index publication's repair choice (replace, keep, retry) against concurrent writers: protocol, modelled in TLA+, not a word of the calculus |
+| `query.compare` | the comparison of two integers a query names; the test holds is built from (compare_spec, holds_spec, Calculus.Op.on) |
 | `referent.claims_change` | which said verdicts claim change, inside referent::settle, linked through it (Calculus.settle's refutable test) |
 | `runs.shown` | which runs a listing shows under a filter: presentation (shown_spec), no law of the calculus |
 | `scope.char_step` | one step of glob matching on characters (char_step_spec) |
@@ -3021,3 +3174,4 @@ lonely_misfit : fit harbor lonelyKB lonelyService = .misfit
 | `vocab.differs` | whether two ends differ; the search counted is built from (differs_spec, counted_spec, Calculus.differ_iff) |
 | `vocab.rank` | a fit's place in the order all reads them; a helper of all (rank_spec, all_spec) |
 | `vocab.within` | whether an integer is within bounds, each open or given; the test typed is built from (within_spec, typed_spec) |
+| `walk.has_edge` | whether an edge is listed; the membership chain is built from (has_edge_spec, chain_spec) |

@@ -61,4 +61,14 @@ def life.way_of
            then ok life.Way.Past
            else ok life.Way.None
 
+/-- [writfold_core::life::takes]:
+    Source: 'crates/writfold-core/src/life.rs', lines 56:0-61:1
+    Visibility: public -/
+def life.takes (way : life.Way) : Result Bool := do
+  match way with
+  | life.Way.None => ok false
+  | life.Way.Clean => ok true
+  | life.Way.Past => ok true
+  | life.Way.Either => ok true
+
 end writfold_core

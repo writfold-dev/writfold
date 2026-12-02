@@ -43,6 +43,7 @@ SECTIONS = {
     "Gated.lean": "Gated edges and gates on a KB record (law T over law L; law L over a record)",
     "Counted.lean": "Counted relations (law V over a count)",
     "Cited.lean": "A cited declaration (law R, law U)",
+    "Query.lean": "A query in the vocabulary's words (law U, law V, law T)",
     "Kinds.lean": "Vocabulary over a chain and a typed value (law V)",
     "Namespaces.lean": "Namespaces (law R): short and qualified names",
     "Ontology.lean": "A whole vocabulary: when it is well formed, and a checker",

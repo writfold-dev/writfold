@@ -19,6 +19,7 @@ import Writfold.Decision
 import Writfold.Verdict
 import Writfold.Recorded
 import Writfold.Walk
+import Writfold.Query
 import Writfold.Command
 import Writfold.Find
 import Writfold.Context
@@ -65,4 +66,5 @@ import Writfold.Conform.Direct
 import Writfold.Conform.Life
 import Writfold.Conform.Counted
 import Writfold.Conform.Cited
+import Writfold.Conform.Query
 import Writfold.Conform.Kinds

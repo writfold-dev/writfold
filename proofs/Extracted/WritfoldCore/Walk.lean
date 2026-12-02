@@ -40,4 +40,94 @@ def walk.complete_within
   then ok false
   else walk.complete frontier skipped
 
+/-- [writfold_core::walk::has_edge]: loop body 0:
+    Source: 'crates/writfold-core/src/walk.rs', lines 92:4-100:1
+    Visibility: public -/
+@[rust_loop_body]
+def walk.has_edge_loop.body
+  (edges : Slice (Std.Usize × Std.Usize)) (a : Std.Usize) (b : Std.Usize)
+  (index : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i := Slice.len edges
+  if index < i
+  then
+    let (i1, i2) ← Slice.index_usize edges index
+    if i1 = a
+    then
+      if i2 = b
+      then ok (done true)
+      else let index1 ← index + 1#usize
+           ok (cont index1)
+    else let index1 ← index + 1#usize
+         ok (cont index1)
+  else ok (done false)
+
+/-- [writfold_core::walk::has_edge]: loop 0:
+    Source: 'crates/writfold-core/src/walk.rs', lines 92:4-100:1
+    Visibility: public -/
+@[rust_loop]
+def walk.has_edge_loop
+  (edges : Slice (Std.Usize × Std.Usize)) (a : Std.Usize) (b : Std.Usize)
+  (index : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun index1 => walk.has_edge_loop.body edges a b index1)
+    index
+
+/-- [writfold_core::walk::has_edge]:
+    Source: 'crates/writfold-core/src/walk.rs', lines 90:0-100:1
+    Visibility: public -/
+@[reducible]
+def walk.has_edge
+  (edges : Slice (Std.Usize × Std.Usize)) (a : Std.Usize) (b : Std.Usize) :
+  Result Bool
+  := do
+  walk.has_edge_loop edges a b 0#usize
+
+/-- [writfold_core::walk::chain]: loop body 0:
+    Source: 'crates/writfold-core/src/walk.rs', lines 109:4-118:1
+    Visibility: public -/
+@[rust_loop_body]
+def walk.chain_loop.body
+  (edges : Slice (Std.Usize × Std.Usize)) (path : Slice Std.Usize)
+  («to» : Std.Usize) («at» : Std.Usize) (index : Std.Usize) :
+  Result (ControlFlow (Std.Usize × Std.Usize) Bool)
+  := do
+  let i := Slice.len path
+  if index < i
+  then
+    let next ← Slice.index_usize path index
+    let b ← walk.has_edge edges «at» next
+    if b
+    then let index1 ← index + 1#usize
+         ok (cont (next, index1))
+    else ok (done false)
+  else ok (done («at» = «to»))
+
+/-- [writfold_core::walk::chain]: loop 0:
+    Source: 'crates/writfold-core/src/walk.rs', lines 109:4-118:1
+    Visibility: public -/
+@[rust_loop]
+def walk.chain_loop
+  (edges : Slice (Std.Usize × Std.Usize)) (path : Slice Std.Usize)
+  («to» : Std.Usize) («at» : Std.Usize) (index : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun (at1, index1) => walk.chain_loop.body edges path «to» at1 index1)
+    («at», index)
+
+/-- [writfold_core::walk::chain]:
+    Source: 'crates/writfold-core/src/walk.rs', lines 106:0-118:1
+    Visibility: public -/
+@[reducible]
+def walk.chain
+  (edges : Slice (Std.Usize × Std.Usize)) («from» : Std.Usize)
+  (path : Slice Std.Usize) («to» : Std.Usize) :
+  Result Bool
+  := do
+  walk.chain_loop edges path «to» «from» 0#usize
+
 end writfold_core

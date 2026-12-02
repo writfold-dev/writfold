@@ -86,6 +86,37 @@ pub fn complete_within(frontier: usize, skipped: usize, truncated: bool) -> bool
     complete(frontier, skipped)
 }
 
+/// Whether the edges list `a -> b`.
+pub fn has_edge(edges: &[(usize, usize)], a: usize, b: usize) -> bool {
+    let mut index = 0;
+    while index < edges.len() {
+        let edge = edges[index];
+        if edge.0 == a && edge.1 == b {
+            return true;
+        }
+        index += 1;
+    }
+    false
+}
+
+/// Whether `path` is a path of edges from `from` to `to` (`Calculus.chain`,
+/// #310): each hop is an edge, and the last node is `to`. `path` lists the
+/// nodes after `from`. Every path a verb prints first passes this; the
+/// search that found it is property-tested, not proved.
+pub fn chain(edges: &[(usize, usize)], from: usize, path: &[usize], to: usize) -> bool {
+    let mut at = from;
+    let mut index = 0;
+    while index < path.len() {
+        let next = path[index];
+        if !has_edge(edges, at, next) {
+            return false;
+        }
+        at = next;
+        index += 1;
+    }
+    at == to
+}
+
 /// Walk from `start` to `depth` levels. `arcs` lists a node's edges (in a
 /// deterministic order), `follow` classifies one, and a `terminal` node
 /// (other than the start) is reached but never expanded.
@@ -170,7 +201,7 @@ pub fn walk<E: Clone>(
 
 #[cfg(test)]
 mod tests {
-    use super::{Arc, Follow, walk};
+    use super::{Arc, Follow, chain, walk};
     use alloc::borrow::ToOwned;
     use alloc::collections::{BTreeMap, BTreeSet};
     use alloc::format;
@@ -321,5 +352,18 @@ mod tests {
             );
             assert_eq!(result.complete(), frontier == 0 && skipped == 0);
         }
+    }
+
+    #[test]
+    fn a_chain_is_hops_along_listed_edges_ending_at_the_target() {
+        let edges = [(0, 1), (1, 2), (2, 0)];
+        assert!(chain(&edges, 0, &[], 0));
+        assert!(!chain(&edges, 0, &[], 1));
+        assert!(chain(&edges, 0, &[1, 2], 2));
+        assert!(chain(&edges, 0, &[1, 2, 0, 1], 1));
+        assert!(!chain(&edges, 0, &[2], 2), "a gap in the path");
+        assert!(!chain(&edges, 0, &[1, 0], 0), "an edge read backwards");
+        assert!(!chain(&edges, 0, &[1, 2], 1), "it ends elsewhere");
+        assert!(!chain(&[], 0, &[1], 1));
     }
 }

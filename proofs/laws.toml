@@ -2224,3 +2224,59 @@ laws = ["Calculus.record_receipt_other_never_bound", "Calculus.record_receipt_ot
 [[out]]
 function = "gate.same_record"
 why = "byte equality of a receipt's recorded id and digest with the present ones, and a present record that was read (same_record_spec); an input of bound_record, linked as Calculus.sameRecord"
+
+# --- #309, #310 a query in the vocabulary's words ---
+
+[[word]]
+type = "query.Op"
+core = "Calculus.Op"
+abstraction = "opOf"
+onto = "opOf_onto"
+
+[[local]]
+type = "query.Lit"
+why = "what a query compares a value with, an i64 integer or a text the caller compares; read through litOf as Calculus.Lit, not onto it (i64 is bounded) and not a word"
+
+[[link]]
+function = "query.holds"
+implements = "Calculus.holds"
+theorem = "Writfold.Core.Conform.holds_implements"
+laws = ["Calculus.holds_no_coercion", "Calculus.holds_unread_unknown"]
+
+[[link]]
+function = "query.negate"
+implements = "Calculus.Tri.not"
+theorem = "Writfold.Core.Conform.negate_implements"
+laws = ["Calculus.not_keeps_unknown", "Calculus.lacks_needs_whole"]
+
+[[link]]
+function = "query.matched"
+implements = "Calculus.matched"
+theorem = "Writfold.Core.Conform.matched_implements"
+laws = ["Calculus.shown_is_witness"]
+
+[[link]]
+function = "query.any"
+implements = "Calculus.Scan.any"
+theorem = "Writfold.Core.Conform.any_implements"
+laws = ["Calculus.none_needs_whole", "Calculus.none_means_no_row_matches"]
+
+[[link]]
+function = "walk.chain"
+implements = "Calculus.chain"
+theorem = "Writfold.Core.Conform.chain_implements"
+laws = ["Calculus.chain_spec", "Calculus.path_witness"]
+
+[[link]]
+function = "life.takes"
+implements = "Calculus.Life.next"
+theorem = "Writfold.Core.Conform.life_takes_implements"
+laws = ["Calculus.Life.next_complete", "Calculus.Life.next_final_empty"]
+
+[[out]]
+function = "query.compare"
+why = "the comparison of two integers a query names; the test holds is built from (compare_spec, holds_spec, Calculus.Op.on)"
+
+[[out]]
+function = "walk.has_edge"
+why = "whether an edge is listed; the membership chain is built from (has_edge_spec, chain_spec)"

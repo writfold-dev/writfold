@@ -51,6 +51,15 @@ pub fn way_of(final_from: bool, same: bool, listed: bool, past: bool) -> Way {
     }
 }
 
+/// Whether a table writes a change at all: the edges `kb vocab next`
+/// lists are exactly those it does (`Calculus.Life.next`, #310).
+pub fn takes(way: Way) -> bool {
+    match way {
+        Way::None => false,
+        Way::Clean | Way::Past | Way::Either => true,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -66,6 +75,10 @@ mod tests {
         assert_eq!(change(Way::Clean, Passage::OnRecord), Passage::Refused);
         assert_eq!(change(Way::Past, Passage::Clean), Passage::Refused);
         assert_eq!(change(Way::Past, Passage::OnRecord), Passage::OnRecord);
+        assert!(!takes(Way::None));
+        for way in [Way::Clean, Way::Past, Way::Either] {
+            assert!(takes(way));
+        }
         assert_eq!(way_of(true, false, true, true), Way::None);
         assert_eq!(way_of(false, true, true, false), Way::None);
         assert_eq!(way_of(false, false, true, true), Way::Either);

@@ -5663,6 +5663,16 @@ def life.way_of
            then ok life.Way.Past
            else ok life.Way.None
 
+/-- [writfold_core::life::takes]:
+    Source: 'crates/writfold-core/src/life.rs', lines 56:0-61:1
+    Visibility: public -/
+def life.takes (way : life.Way) : Result Bool := do
+  match way with
+  | life.Way.None => ok false
+  | life.Way.Clean => ok true
+  | life.Way.Past => ok true
+  | life.Way.Either => ok true
+
 /-- [writfold_core::observe::embeds]:
     Source: 'crates/writfold-core/src/observe.rs', lines 71:0-78:1
     Visibility: public -/
@@ -7445,6 +7455,242 @@ def publish.derived (source_moved : Bool) : Result publish.Publish := do
   if source_moved
   then ok publish.Publish.Retry
   else ok publish.Publish.Replace
+
+/-- [writfold_core::query::Op]
+    Source: 'crates/writfold-core/src/query.rs', lines 15:0-21:1
+    Visibility: public -/
+@[discriminant isize]
+inductive query.Op where
+| Eq : query.Op
+| Le : query.Op
+| Ge : query.Op
+| Lt : query.Op
+| Gt : query.Op
+
+/-- [writfold_core::query::{impl core::clone::Clone for writfold_core::query::Op}::clone]:
+    Source: 'crates/writfold-core/src/query.rs', lines 14:9-14:14
+    Visibility: public -/
+def query.Op.Insts.CoreCloneClone.clone
+  (self : query.Op) : Result query.Op := do
+  ok self
+
+/-- Trait implementation: [writfold_core::query::{impl core::clone::Clone for writfold_core::query::Op}]
+    Source: 'crates/writfold-core/src/query.rs', lines 14:9-14:14 -/
+@[reducible]
+def query.Op.Insts.CoreCloneClone : core.clone.Clone query.Op := {
+  clone := query.Op.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [writfold_core::query::{impl core::marker::Copy for writfold_core::query::Op}]
+    Source: 'crates/writfold-core/src/query.rs', lines 14:16-14:20 -/
+@[reducible]
+def query.Op.Insts.CoreMarkerCopy : core.marker.Copy query.Op := {
+  cloneInst := query.Op.Insts.CoreCloneClone
+}
+
+/-- [writfold_core::query::{impl core::cmp::PartialEq<writfold_core::query::Op> for writfold_core::query::Op}::eq]:
+    Source: 'crates/writfold-core/src/query.rs', lines 14:26-14:35
+    Visibility: public -/
+def query.Op.Insts.CoreCmpPartialEqOp.eq
+  (self : query.Op) (other : query.Op) : Result Bool := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- Trait implementation: [writfold_core::query::{impl core::cmp::PartialEq<writfold_core::query::Op> for writfold_core::query::Op}]
+    Source: 'crates/writfold-core/src/query.rs', lines 14:26-14:35 -/
+@[reducible]
+def query.Op.Insts.CoreCmpPartialEqOp : core.cmp.PartialEq query.Op query.Op
+  := {
+  eq := query.Op.Insts.CoreCmpPartialEqOp.eq
+}
+
+/-- Trait implementation: [writfold_core::query::{impl core::cmp::Eq for writfold_core::query::Op}]
+    Source: 'crates/writfold-core/src/query.rs', lines 14:22-14:24 -/
+@[reducible]
+impl_def query.Op.Insts.CoreCmpEq : core.cmp.Eq query.Op := {
+  partialEqInst := query.Op.Insts.CoreCmpPartialEqOp
+  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
+    query.Op.Insts.CoreCmpEq
+}
+
+/-- Trait implementation: [writfold_core::query::{impl core::marker::StructuralPartialEq for writfold_core::query::Op}]
+    Source: 'crates/writfold-core/src/query.rs', lines 14:26-14:35 -/
+@[reducible]
+def query.Op.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq query.Op := {
+}
+
+/-- [writfold_core::query::{impl core::fmt::Debug for writfold_core::query::Op}::fmt]:
+    Source: 'crates/writfold-core/src/query.rs', lines 14:37-14:42
+    Visibility: public -/
+def query.Op.Insts.CoreFmtDebug.fmt
+  (self : query.Op) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | query.Op.Eq => core.fmt.Formatter.write_str f (toStr "Eq")
+  | query.Op.Le => core.fmt.Formatter.write_str f (toStr "Le")
+  | query.Op.Ge => core.fmt.Formatter.write_str f (toStr "Ge")
+  | query.Op.Lt => core.fmt.Formatter.write_str f (toStr "Lt")
+  | query.Op.Gt => core.fmt.Formatter.write_str f (toStr "Gt")
+
+/-- Trait implementation: [writfold_core::query::{impl core::fmt::Debug for writfold_core::query::Op}]
+    Source: 'crates/writfold-core/src/query.rs', lines 14:37-14:42 -/
+@[reducible]
+def query.Op.Insts.CoreFmtDebug : core.fmt.Debug query.Op := {
+  fmt := query.Op.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::query::Lit]
+    Source: 'crates/writfold-core/src/query.rs', lines 26:0-29:1
+    Visibility: public -/
+@[discriminant isize]
+inductive query.Lit where
+| Int : Std.I64 → query.Lit
+| Text : query.Lit
+
+/-- [writfold_core::query::{impl core::clone::Clone for writfold_core::query::Lit}::clone]:
+    Source: 'crates/writfold-core/src/query.rs', lines 25:9-25:14
+    Visibility: public -/
+def query.Lit.Insts.CoreCloneClone.clone
+  (self : query.Lit) : Result query.Lit := do
+  ok self
+
+/-- Trait implementation: [writfold_core::query::{impl core::clone::Clone for writfold_core::query::Lit}]
+    Source: 'crates/writfold-core/src/query.rs', lines 25:9-25:14 -/
+@[reducible]
+def query.Lit.Insts.CoreCloneClone : core.clone.Clone query.Lit := {
+  clone := query.Lit.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [writfold_core::query::{impl core::marker::Copy for writfold_core::query::Lit}]
+    Source: 'crates/writfold-core/src/query.rs', lines 25:16-25:20 -/
+@[reducible]
+def query.Lit.Insts.CoreMarkerCopy : core.marker.Copy query.Lit := {
+  cloneInst := query.Lit.Insts.CoreCloneClone
+}
+
+/-- [writfold_core::query::compare]:
+    Source: 'crates/writfold-core/src/query.rs', lines 32:0-40:1
+    Visibility: public -/
+def query.compare
+  (op : query.Op) (value : Std.I64) (bound : Std.I64) : Result Bool := do
+  match op with
+  | query.Op.Eq => ok (value = bound)
+  | query.Op.Le => ok (value <= bound)
+  | query.Op.Ge => ok (value >= bound)
+  | query.Op.Lt => ok (value < bound)
+  | query.Op.Gt => ok (value > bound)
+
+/-- [writfold_core::vocab::Seen]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 148:0-156:1
+    Visibility: public -/
+@[discriminant isize]
+inductive vocab.Seen where
+| Text : vocab.Seen
+| Int : Std.I64 → vocab.Seen
+| Bool : vocab.Seen
+| Null : vocab.Seen
+| Other : vocab.Seen
+| Unread : vocab.Seen
+
+/-- [writfold_core::query::holds]:
+    Source: 'crates/writfold-core/src/query.rs', lines 46:0-74:1
+    Visibility: public -/
+def query.holds
+  (seen : vocab.Seen) (op : query.Op) (lit : query.Lit) (same : Bool) :
+  Result guard.Fact
+  := do
+  match seen with
+  | vocab.Seen.Text =>
+    match lit with
+    | query.Lit.Int _ => ok guard.Fact.Unmet
+    | query.Lit.Text =>
+      match op with
+      | query.Op.Eq => if same
+                       then ok guard.Fact.Met
+                       else ok guard.Fact.Unmet
+      | query.Op.Le => ok guard.Fact.Unmet
+      | query.Op.Ge => ok guard.Fact.Unmet
+      | query.Op.Lt => ok guard.Fact.Unmet
+      | query.Op.Gt => ok guard.Fact.Unmet
+  | vocab.Seen.Int value =>
+    match lit with
+    | query.Lit.Int bound =>
+      let b ← query.compare op value bound
+      if b
+      then ok guard.Fact.Met
+      else ok guard.Fact.Unmet
+    | query.Lit.Text => ok guard.Fact.Unmet
+  | vocab.Seen.Bool => ok guard.Fact.Unmet
+  | vocab.Seen.Null => ok guard.Fact.Unmet
+  | vocab.Seen.Other => ok guard.Fact.Unmet
+  | vocab.Seen.Unread => ok guard.Fact.Unknown
+
+/-- [writfold_core::query::negate]:
+    Source: 'crates/writfold-core/src/query.rs', lines 78:0-84:1
+    Visibility: public -/
+def query.negate (clause : guard.Fact) : Result guard.Fact := do
+  match clause with
+  | guard.Fact.Met => ok guard.Fact.Unmet
+  | guard.Fact.Unmet => ok guard.Fact.Met
+  | guard.Fact.Unknown => ok guard.Fact.Unknown
+
+/-- [writfold_core::query::matched]: loop body 0:
+    Source: 'crates/writfold-core/src/query.rs', lines 91:4-101:1
+    Visibility: public -/
+@[rust_loop_body]
+def query.matched_loop.body
+  (clauses : Slice guard.Fact) (doubt : Bool) (index : Std.Usize) :
+  Result (ControlFlow (Bool × Std.Usize) guard.Fact)
+  := do
+  let i := Slice.len clauses
+  if index < i
+  then
+    let clause ← Slice.index_usize clauses index
+    match clause with
+    | guard.Fact.Met =>
+      let index1 ← index + 1#usize
+      ok (cont (doubt, index1))
+    | guard.Fact.Unmet => ok (done guard.Fact.Unmet)
+    | guard.Fact.Unknown =>
+      let index1 ← index + 1#usize
+      ok (cont (true, index1))
+  else if doubt
+       then ok (done guard.Fact.Unknown)
+       else ok (done guard.Fact.Met)
+
+/-- [writfold_core::query::matched]: loop 0:
+    Source: 'crates/writfold-core/src/query.rs', lines 91:4-101:1
+    Visibility: public -/
+@[rust_loop]
+def query.matched_loop
+  (clauses : Slice guard.Fact) (doubt : Bool) (index : Std.Usize) :
+  Result guard.Fact
+  := do
+  loop
+    (fun (doubt1, index1) => query.matched_loop.body clauses doubt1 index1)
+    (doubt, index)
+
+/-- [writfold_core::query::matched]:
+    Source: 'crates/writfold-core/src/query.rs', lines 88:0-101:1
+    Visibility: public -/
+@[reducible]
+def query.matched (clauses : Slice guard.Fact) : Result guard.Fact := do
+  query.matched_loop clauses false 0#usize
+
+/-- [writfold_core::query::any]:
+    Source: 'crates/writfold-core/src/query.rs', lines 106:0-108:1
+    Visibility: public -/
+def query.any
+  (rows : Std.Usize) (undecided : Std.Usize) (whole : Bool) :
+  Result guard.Fact
+  := do
+  let b ← if whole
+            then ok (undecided = 0#usize)
+            else ok false
+  account.search b (rows != 0#usize)
 
 /-- [writfold_core::referent::Relation]
     Source: 'crates/writfold-core/src/referent.rs', lines 19:0-28:1
@@ -10688,18 +10934,6 @@ def vocab.Shape.Insts.CoreMarkerCopy : core.marker.Copy vocab.Shape := {
   cloneInst := vocab.Shape.Insts.CoreCloneClone
 }
 
-/-- [writfold_core::vocab::Seen]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 148:0-156:1
-    Visibility: public -/
-@[discriminant isize]
-inductive vocab.Seen where
-| Text : vocab.Seen
-| Int : Std.I64 → vocab.Seen
-| Bool : vocab.Seen
-| Null : vocab.Seen
-| Other : vocab.Seen
-| Unread : vocab.Seen
-
 /-- [writfold_core::vocab::{impl core::clone::Clone for writfold_core::vocab::Seen}::clone]:
     Source: 'crates/writfold-core/src/vocab.rs', lines 147:9-147:14
     Visibility: public -/
@@ -11045,5 +11279,95 @@ def walk.complete_within
   if truncated
   then ok false
   else walk.complete frontier skipped
+
+/-- [writfold_core::walk::has_edge]: loop body 0:
+    Source: 'crates/writfold-core/src/walk.rs', lines 92:4-100:1
+    Visibility: public -/
+@[rust_loop_body]
+def walk.has_edge_loop.body
+  (edges : Slice (Std.Usize × Std.Usize)) (a : Std.Usize) (b : Std.Usize)
+  (index : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i := Slice.len edges
+  if index < i
+  then
+    let (i1, i2) ← Slice.index_usize edges index
+    if i1 = a
+    then
+      if i2 = b
+      then ok (done true)
+      else let index1 ← index + 1#usize
+           ok (cont index1)
+    else let index1 ← index + 1#usize
+         ok (cont index1)
+  else ok (done false)
+
+/-- [writfold_core::walk::has_edge]: loop 0:
+    Source: 'crates/writfold-core/src/walk.rs', lines 92:4-100:1
+    Visibility: public -/
+@[rust_loop]
+def walk.has_edge_loop
+  (edges : Slice (Std.Usize × Std.Usize)) (a : Std.Usize) (b : Std.Usize)
+  (index : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun index1 => walk.has_edge_loop.body edges a b index1)
+    index
+
+/-- [writfold_core::walk::has_edge]:
+    Source: 'crates/writfold-core/src/walk.rs', lines 90:0-100:1
+    Visibility: public -/
+@[reducible]
+def walk.has_edge
+  (edges : Slice (Std.Usize × Std.Usize)) (a : Std.Usize) (b : Std.Usize) :
+  Result Bool
+  := do
+  walk.has_edge_loop edges a b 0#usize
+
+/-- [writfold_core::walk::chain]: loop body 0:
+    Source: 'crates/writfold-core/src/walk.rs', lines 109:4-118:1
+    Visibility: public -/
+@[rust_loop_body]
+def walk.chain_loop.body
+  (edges : Slice (Std.Usize × Std.Usize)) (path : Slice Std.Usize)
+  («to» : Std.Usize) («at» : Std.Usize) (index : Std.Usize) :
+  Result (ControlFlow (Std.Usize × Std.Usize) Bool)
+  := do
+  let i := Slice.len path
+  if index < i
+  then
+    let next ← Slice.index_usize path index
+    let b ← walk.has_edge edges «at» next
+    if b
+    then let index1 ← index + 1#usize
+         ok (cont (next, index1))
+    else ok (done false)
+  else ok (done («at» = «to»))
+
+/-- [writfold_core::walk::chain]: loop 0:
+    Source: 'crates/writfold-core/src/walk.rs', lines 109:4-118:1
+    Visibility: public -/
+@[rust_loop]
+def walk.chain_loop
+  (edges : Slice (Std.Usize × Std.Usize)) (path : Slice Std.Usize)
+  («to» : Std.Usize) («at» : Std.Usize) (index : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun (at1, index1) => walk.chain_loop.body edges path «to» at1 index1)
+    («at», index)
+
+/-- [writfold_core::walk::chain]:
+    Source: 'crates/writfold-core/src/walk.rs', lines 106:0-118:1
+    Visibility: public -/
+@[reducible]
+def walk.chain
+  (edges : Slice (Std.Usize × Std.Usize)) («from» : Std.Usize)
+  (path : Slice Std.Usize) («to» : Std.Usize) :
+  Result Bool
+  := do
+  walk.chain_loop edges path «to» «from» 0#usize
 
 end writfold_core
