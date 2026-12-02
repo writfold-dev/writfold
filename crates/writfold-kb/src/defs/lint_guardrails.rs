@@ -74,7 +74,7 @@ fn lifecycle(sink: &mut Sink<'_>, f: &File, n: &Names, all: &[File]) {
                     sink,
                     Severity::Warning,
                     span,
-                    ("policy.narrow-scope", why, "owed on an edge".into()),
+                    ("policy.unbound-subject", why, "owed on an edge".into()),
                     Some(help),
                 );
             }

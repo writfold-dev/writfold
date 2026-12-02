@@ -46,7 +46,7 @@ const CASES: [(&str, &str); 13] = [
     ),
     (
         "a lifecycle edge that needs gates",
-        "warning[policy.narrow-scope]: gate `hosted` never sees the record",
+        "warning[policy.unbound-subject]: gate `hosted` never sees the record",
     ),
     (
         "a lifecycle edge that needs gates",

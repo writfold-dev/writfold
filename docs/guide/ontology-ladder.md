@@ -475,7 +475,7 @@ The pass for `harbor-api` is about `harbor-api`; `harbor-db`'s failure stands, a
 
 ```text
 $ writfold kb lint
-warning[policy.narrow-scope]: gate `hosted` never sees the record: a pass for one record would let
+warning[policy.unbound-subject]: gate `hosted` never sees the record: a pass for one record would let
                               another through
  --> .writfold/vocabulary/lifecycles/guarded.toml:8:25
   |
@@ -494,7 +494,7 @@ error[ref.undefined]: lifecycle `guarded` owes gate `decomission`, which is not 
   = help: did you mean `decommission`?
 ```
 
-A gate whose argv is `find --where EXPR` has its expression checked against the vocabulary at the line of the `argv` item (`ref.undefined` for a kind, relation or field nothing declares, `value.form` for text that is not an expression). The warning for a gate that never sees its record uses the existing code `policy.narrow-scope`, since a gate scoped to the repository is not scoped to the record it guards; a warning fails `kb lint` only with `--deny-warnings`.
+A gate whose argv is `find --where EXPR` has its expression checked against the vocabulary at the line of the `argv` item (`ref.undefined` for a kind, relation or field nothing declares, `value.form` for text that is not an expression). The warning for a gate that never sees its record is `policy.unbound-subject`; a warning fails `kb lint` only with `--deny-warnings`.
 
 ## What is not built
 

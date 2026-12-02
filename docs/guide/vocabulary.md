@@ -231,7 +231,7 @@ Built in v0.6.0-dev.44 ([#298](https://github.com/writfold-dev/writfold/issues/2
 | an edge in both `edges` and `past` (it is taken either way) | `value.twice` | warning |
 | a `[needs]` key that is not an edge of the lifecycle | `ref.undefined` | error |
 | a `gate:<id>` in `[needs]` that names no gate definition (with the closest gate offered; from v0.6.0-dev.50) | `ref.undefined` | error |
-| a gate in `[needs]` whose command never sees the record (no `@record` in its argv, no `WRITFOLD_RECORD` in it or in a script beside it; from v0.6.0-dev.50) | `policy.narrow-scope` | warning |
+| a gate in `[needs]` whose command never sees the record (no `@record` in its argv, no `WRITFOLD_RECORD` in it or in a script beside it; from v0.6.0-dev.50) | `policy.unbound-subject` | warning |
 | a gate whose argv is `find --where EXPR` and whose expression names a kind, relation or field nothing declares, or is not an expression (reported at the `argv` item; from v0.6.0-dev.50) | `ref.undefined`, `value.form` | error |
 | an `is_a` loop, naming the whole loop | `ref.cycle` | error |
 | a subkind that gives a parent's field another `type`, or an `enum` value the parent does not allow | `value.conflict` | error |
