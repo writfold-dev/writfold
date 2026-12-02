@@ -570,6 +570,13 @@ The decision is the proved law T over law L's requirement list (`Life.gated`, `p
 Built in v0.6.0-dev.50 ([#297](https://github.com/writfold-dev/writfold/issues/297)). A lifecycle file may end with an `[invariants]` table: what must stay true of the changes the lifecycle writes (`edges` and `past` together). A lifecycle is finite, so each is decided by searching every sequence of changes, with no tool on your side but `kb lint` and `kb vocab check`. Three forms, each an array of strings:
 
 ```toml
+schema = "writfold-lifecycle/1"
+lifecycle = "service"
+states = ["planned", "active", "deprecated", "retired"]
+edges = ["planned -> active", "active -> deprecated", "deprecated -> active", "deprecated -> retired"]
+past = ["active -> retired"]
+final = ["retired"]
+
 [invariants]
 never = ["retired -> active"]                    # no sequence of changes leads from retired to active
 reaches_final = ["*"]                            # a final state can be reached from every state ("*"), or from the states named
