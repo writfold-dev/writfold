@@ -1,0 +1,6 @@
+title = "A Postgres database where a database is expected"
+matrix = "Postgres subtype used where Database is expected"
+native = "conforms"
+shacl = "conforms"
+components = []
+pair = "agree"

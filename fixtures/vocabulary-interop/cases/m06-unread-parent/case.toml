@@ -1,0 +1,12 @@
+title = "The parent kind's file does not read"
+matrix = "Unread parent or unresolved endpoint"
+native = "unknown"
+native_says = ["chain does not read to a root", "kinds/database.toml:4"]
+shacl = "conforms"
+components = []
+pair = "diverge"
+why = """No clean equivalence is claimed. database.toml does not read, so a
+projection can carry only what did: postgres-database with no parent, and so no
+owner or owned-by requirement. SHACL conforms on that partial graph. Writfold's
+chain for postgres-database is unread and the answer is unknown. The manifest
+of #330 is to say partial here."""

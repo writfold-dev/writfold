@@ -1,0 +1,8 @@
+title = "The owner is a database, not a team"
+matrix = "Relation endpoints"
+seed = "c10"
+native = "misfit"
+native_says = ["relations/owned-by.toml:5"]
+shacl = "violates"
+components = ["Class"]
+pair = "agree"

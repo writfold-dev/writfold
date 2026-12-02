@@ -1,0 +1,7 @@
+{
+  "id": "billing",
+  "kind": "service",
+  "owner": "x",
+  "locator": "https://billing.example",
+  "lifecycle": "deprecated"
+}

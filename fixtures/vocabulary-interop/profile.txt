@@ -1,0 +1,22 @@
+# The SHACL Core terms the comparison profile names (#329). A shapes graph
+# that uses any other term of the SHACL namespace is reported unsupported and
+# is not validated. Adding a line here is a change to the profile: it goes
+# with a row of the standards map in docs/writfold/vocabulary-grammar.md.
+sh:NodeShape
+sh:property
+sh:path
+sh:inversePath
+sh:minCount
+sh:maxCount
+sh:datatype
+sh:minInclusive
+sh:maxInclusive
+sh:minLength
+sh:in
+sh:class
+sh:or
+sh:not
+sh:hasValue
+sh:qualifiedValueShape
+sh:qualifiedMinCount
+sh:qualifiedMaxCount

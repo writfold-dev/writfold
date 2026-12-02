@@ -1,0 +1,8 @@
+title = "pg_version 11, below the minimum"
+matrix = "Text instead of integer; negative budget; bad enum"
+seed = "c08"
+native = "misfit"
+native_says = ["takes an integer from 12 to 17, and this asset has 11", "kinds/postgres-database.toml:7"]
+shacl = "violates"
+components = ["MinInclusive"]
+pair = "agree"

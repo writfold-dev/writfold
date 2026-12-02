@@ -1,0 +1,11 @@
+title = "A record of a kind nothing declares"
+matrix = "A kind nothing declares (decision RFC)"
+seed = "c09"
+native = "misfit"
+native_says = ["kind \"lambda\" is not declared"]
+shacl = "conforms"
+components = []
+pair = "diverge"
+why = """Expected divergence 3 of 4. No shape targets k:lambda, and an untargeted
+node conforms in SHACL. Writfold places the kind word of every asset, and a
+kind no file declares is a misfit."""

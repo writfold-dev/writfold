@@ -1,0 +1,7 @@
+title = "A negative latency budget"
+matrix = "Text instead of integer; negative budget; bad enum"
+native = "misfit"
+native_says = ["latency_budget_ms", "kinds/service.toml"]
+shacl = "violates"
+components = ["MinInclusive"]
+pair = "agree"

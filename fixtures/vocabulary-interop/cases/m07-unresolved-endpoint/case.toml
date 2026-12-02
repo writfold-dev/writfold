@@ -1,0 +1,12 @@
+title = "An owned-by link to an asset that does not exist"
+matrix = "Unread parent or unresolved endpoint"
+native = "unknown"
+native_says = ["to ghost is not an asset in this KB"]
+shacl = "violates"
+components = ["Class"]
+pair = "diverge"
+why = """No clean equivalence is claimed. The end ghost names no asset, so its
+kind cannot be told: Writfold says untyped and the answer is unknown. In the
+graph, a:ghost is a node with no type, which fails sh:class: a violation. The
+two agree that the KB does not conform and disagree on why; only Writfold
+separates "cannot be told" from "is wrong"."""

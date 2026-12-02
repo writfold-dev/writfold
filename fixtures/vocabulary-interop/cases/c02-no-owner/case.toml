@@ -1,0 +1,8 @@
+title = "A service with no owning team"
+matrix = "Zero, one, two distinct owning teams"
+seed = "c02"
+native = "misfit"
+native_says = ["owned-by takes one per service; api has none", "relations/owned-by.toml:6"]
+shacl = "violates"
+components = ["MinCount"]
+pair = "agree"

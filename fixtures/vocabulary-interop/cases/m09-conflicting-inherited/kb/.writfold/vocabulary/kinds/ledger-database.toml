@@ -1,0 +1,8 @@
+schema = "writfold-asset-kind/1"
+kind = "ledger-database"
+description = "A Postgres database that holds the ledger"
+is_a = "postgres-database"
+
+[field.pg_version]
+type = "integer"
+minimum = 20

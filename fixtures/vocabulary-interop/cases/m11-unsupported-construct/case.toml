@@ -1,0 +1,10 @@
+title = "A pattern constraint, which neither side's profile names"
+matrix = "Unsupported shape/native key"
+native = "unknown"
+native_says = ["unknown key `pattern` in a field"]
+shacl = "unsupported"
+pair = "unsupported"
+why = """Native: pattern is not a key of a field, so service.toml does not read
+and the answer is unknown, with the key named. Standard: sh:pattern is outside
+the profile (profile.txt), so the validator is not run and the case reads
+unsupported, never conforms."""

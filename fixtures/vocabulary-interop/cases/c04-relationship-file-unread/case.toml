@@ -1,0 +1,13 @@
+title = "Two owners, one relationship file unreadable"
+matrix = "One relationship file unread"
+seed = "c04"
+native = "unknown"
+native_says = ["cannot be told", "coverage=partial"]
+shacl = "conforms"
+components = []
+pair = "diverge"
+why = """Expected divergence 1 of 4. The graph a projection of this KB can hold
+has one owned-by edge, because the second relationship file did not read; SHACL
+judges the graph it is given and conforms. Writfold judges the KB that was asked
+about, and one of its files did not read, so the answer is unknown, never
+conforms."""

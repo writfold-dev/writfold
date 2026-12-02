@@ -409,6 +409,8 @@ memory, not checked.
 | Datalog rules | poor | poor | fair | fair | good | fair | poor | good |
 | Structured Markdown | good | good | good | fair | poor | fair | fair | poor |
 
+> **Note, 2 December 2026** ([#329](https://github.com/writfold-dev/writfold/issues/329)): the RDF-family row was rated from memory. It has since been measured: the [standards decision](2026-12-02-ontology-standards-decision.md#evidence) ran thirteen cases through pySHACL and `kb vocab check`, and the [vocabulary standards fixture](../../fixtures/vocabulary-interop/README.md) replays them with the rest of the profile's matrix, 31 cases on the v0.6.0-dev.52 release ([results](../../fixtures/vocabulary-interop/results/v0.6.0-dev.52.md)). On complete, declared, non-empty input SHACL Core agreed with law V case for case; the differences are the four the decision names (an unread file, no record, an undeclared kind, two records to one target) and differences of scope and admission. The scorecard's text is kept as the record of the choice.
+
 The deciding point: laws V, T, U, L and R are stated over a core model.
 A surface with no semantics of its own lowers into that core by parsing
 alone, so it adds no proof. A surface with its own (SHACL, OWL, Datalog,

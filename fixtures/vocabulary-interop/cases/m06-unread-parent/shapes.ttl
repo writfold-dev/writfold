@@ -1,0 +1,33 @@
+# Hand-written reference shapes: the RDFS and SHACL Core reading of the
+# vocabulary, written as the oracle of the comparison. Never a production schema.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix k: <urn:writfold:kind:> .
+@prefix f: <urn:writfold:field:> .
+@prefix r: <urn:writfold:relation:> .
+@prefix a: <urn:writfold:asset:> .
+@prefix rel: <urn:writfold:rel:> .
+@prefix wf: <urn:writfold:record:> .
+
+# workload.toml: required owner
+k:workload a rdfs:Class, sh:NodeShape ;
+  sh:property [ sh:path f:owner ; sh:minCount 1 ] ;
+  # owned-by.toml, each_from = "one", over the direct edge: one per workload
+  sh:property [ sh:path r:owned-by ; sh:minCount 1 ; sh:maxCount 1 ; sh:class <urn:writfold:kind:org/team> ] .
+
+# service.toml
+k:service a rdfs:Class, sh:NodeShape ;
+  rdfs:subClassOf k:workload ;
+  sh:property [ sh:path f:locator ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+  sh:property [ sh:path f:criticality ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:in ( "low" "medium" "high" ) ] ;
+  sh:property [ sh:path f:latency_budget_ms ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+  sh:property [ sh:path f:public ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
+  sh:property [ sh:path r:depends-on ; sh:class k:service ] .
+
+# database.toml did not read: no k:database, and postgres-database has no parent
+k:postgres-database a rdfs:Class, sh:NodeShape ;
+  sh:property [ sh:path f:pg_version ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ;
+                sh:minInclusive 12 ; sh:maxInclusive 17 ] .
+<urn:writfold:kind:org/team> a rdfs:Class, sh:NodeShape .

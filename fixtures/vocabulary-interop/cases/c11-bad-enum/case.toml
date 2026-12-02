@@ -1,0 +1,8 @@
+title = "criticality is not one of the enum"
+matrix = "Text instead of integer; negative budget; bad enum"
+seed = "c11"
+native = "misfit"
+native_says = ["kinds/service.toml:10"]
+shacl = "violates"
+components = ["In"]
+pair = "agree"

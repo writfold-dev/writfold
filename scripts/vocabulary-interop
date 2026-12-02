@@ -1,0 +1,296 @@
+#!/usr/bin/env python3
+"""Replay the vocabulary standards fixture (#329): a named writfold binary and
+the locked SHACL validator on the same cases, one report per case.
+
+    scripts/vocabulary-interop setup [--cache DIR]
+    scripts/vocabulary-interop run --writfold BIN [--cache DIR] [--out DIR] [CASE ...]
+    scripts/vocabulary-interop --self-test
+
+`setup` makes a virtual environment under the cache (default
+$XDG_CACHE_HOME/writfold/vocabulary-interop, else ~/.cache/...) and installs
+fixtures/vocabulary-interop/lock.txt into it with pip's --require-hashes and
+--no-deps. It is the only step that uses the network. `run` uses no network:
+for each case it builds a KB in a temporary Git repository from the base
+vocabulary and the case's files, runs `writfold kb vocab check` (or the case's
+native.sh), runs the validator on the case's hand-written shapes and data
+graphs, and compares both with what case.toml expects. Exit 0 only when every
+case met its expectation.
+
+This is a developer fixture. It is not part of the product build, the unit
+gate or the quality gate; nothing here enters Cargo.lock or the release image.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+FIXTURE = ROOT / "fixtures" / "vocabulary-interop"
+LOCK = FIXTURE / "lock.txt"
+NATIVE = {"conforms", "misfit", "unknown", "refused", "admitted"}
+SHACL = {"conforms", "violates", "unsupported", "engine-error", "malformed-report"}
+PAIRS = {"agree", "diverge", "unsupported", "engine-error", "malformed-report"}
+
+
+def cache_dir(arg: str | None) -> Path:
+    if arg:
+        return Path(arg).resolve()
+    base = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+    return Path(base) / "writfold" / "vocabulary-interop"
+
+
+def venv_dir(cache: Path) -> Path:
+    digest = hashlib.sha256(LOCK.read_bytes()).hexdigest()[:12]
+    return cache / f"venv-{digest}"
+
+
+def setup(cache: Path) -> int:
+    venv = venv_dir(cache)
+    if (venv / "ok").exists():
+        print(f"ready: {venv}")
+        return 0
+    shutil.rmtree(venv, ignore_errors=True)
+    subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True)
+    pip = [str(venv / "bin" / "python"), "-m", "pip", "install", "--quiet", "--disable-pip-version-check"]
+    subprocess.run(
+        pip + ["--require-hashes", "--no-deps", "--only-binary", ":all:", "-r", str(LOCK)],
+        check=True,
+    )
+    (venv / "ok").write_text(hashlib.sha256(LOCK.read_bytes()).hexdigest() + "\n")
+    print(f"ready: {venv}")
+    return 0
+
+
+def read_case(path: Path) -> dict:
+    case = tomllib.loads((path / "case.toml").read_text(encoding="utf-8"))
+    for key in ("title", "matrix", "native", "shacl", "pair"):
+        if not isinstance(case.get(key), str):
+            raise ValueError(f"{path.name}: case.toml needs {key}")
+    if case["native"] not in NATIVE or case["shacl"] not in SHACL or case["pair"] not in PAIRS:
+        raise ValueError(f"{path.name}: unknown native, shacl or pair word")
+    if case["pair"] != "agree" and not case.get("why"):
+        raise ValueError(f"{path.name}: a case that does not agree says why")
+    return case
+
+
+def build_kb(case_dir: Path, case: dict, kb: Path, env: dict) -> None:
+    kb.mkdir(parents=True)
+    if case.get("vocabulary", "base") == "base":
+        shutil.copytree(FIXTURE / "base" / "vocabulary", kb / ".writfold" / "vocabulary")
+    for sub in ("inventory/assets", "inventory/relationships"):
+        (kb / sub).mkdir(parents=True, exist_ok=True)
+    if (case_dir / "kb").is_dir():
+        shutil.copytree(case_dir / "kb", kb, dirs_exist_ok=True)
+    for name in case.get("remove", []):
+        target = kb / name
+        shutil.rmtree(target) if target.is_dir() else target.unlink()
+    git = ["git", "-C", str(kb)]
+    subprocess.run(git + ["init", "-q", "-b", "main"], check=True, env=env)
+    subprocess.run(git + ["add", "-A"], check=True, env=env)
+    subprocess.run(git + ["commit", "-q", "--allow-empty", "-m", "case"], check=True, env=env)
+
+
+def native_verdict(exit_code: int, text: str, scripted: bool) -> str:
+    if scripted:
+        return {0: "admitted", 3: "refused"}.get(exit_code, "unknown")
+    words = re.findall(r" vocabulary=([a-z]+)", text)
+    if words and words[-1] in NATIVE:
+        return words[-1]
+    return "unknown"
+
+
+def run_native(case_dir: Path, kb: Path, env: dict) -> tuple[str, int, str]:
+    script = case_dir / "native.sh"
+    argv = ["sh", str(script)] if script.exists() else ["writfold", "kb", "vocab", "check"]
+    proc = subprocess.run(argv, cwd=kb, env=env, capture_output=True, text=True, timeout=300)
+    text = proc.stdout + proc.stderr
+    return native_verdict(proc.returncode, text, script.exists()), proc.returncode, text
+
+
+def component(name: str) -> str:
+    return name.removeprefix("sh:").removesuffix("ConstraintComponent")
+
+
+def classify_shacl(exit_code: int | None, stdout: str) -> tuple[str, list[str], str]:
+    """The validator's answer: (result, components, detail). A start that
+    failed, a non-zero exit and a report that does not hold together are each
+    their own result and never a conformance."""
+    if exit_code is None:
+        return "engine-error", [], "the validator did not start"
+    if exit_code != 0:
+        return "engine-error", [], f"the validator exited {exit_code}"
+    try:
+        report = json.loads(stdout)
+    except json.JSONDecodeError:
+        return "malformed-report", [], "the report is not JSON"
+    if not isinstance(report, dict):
+        return "malformed-report", [], "the report is not an object"
+    if isinstance(report.get("unsupported"), list) and report["unsupported"]:
+        return "unsupported", [], "outside the profile: " + ", ".join(report["unsupported"])
+    conforms, results = report.get("conforms"), report.get("results")
+    if not isinstance(conforms, bool) or not isinstance(results, list):
+        return "malformed-report", [], "the report has no conforms or no results"
+    if conforms == bool(results):
+        return "malformed-report", [], "conforms disagrees with the number of results"
+    comps = sorted({component(str(r.get("component", ""))) for r in results if isinstance(r, dict)})
+    return ("conforms" if conforms else "violates"), comps, ""
+
+
+def run_shacl(case_dir: Path, case: dict, venv: Path, out: Path) -> tuple[str, list[str], str, str]:
+    python = str(venv / "bin" / "python")
+    shapes = case_dir / "shapes.ttl"
+    if not shapes.exists():
+        shapes = FIXTURE / "base" / "shapes.ttl"
+    report = out / "report.ttl"
+    argv = [python, "-I", str(FIXTURE / "validate.py"), str(FIXTURE / "profile.txt"),
+            str(shapes), str(case_dir / "data.ttl"), str(report)]
+    engine = case.get("engine", "pyshacl")
+    if engine == "missing":
+        argv[0] = str(venv / "bin" / "no-such-validator")
+    elif engine == "malformed":
+        argv = [python, "-I", "-c", "print('conforms')"]
+    try:
+        proc = subprocess.run(argv, capture_output=True, text=True, timeout=300, env={"PATH": "/usr/bin:/bin"})
+    except OSError as err:
+        return (*classify_shacl(None, ""), f"{err}")
+    result, comps, detail = classify_shacl(proc.returncode, proc.stdout)
+    return result, comps, detail, proc.stdout + proc.stderr
+
+
+def pair_of(native: str, shacl: str) -> str:
+    if shacl in ("unsupported", "engine-error", "malformed-report"):
+        return shacl
+    agree = (native, shacl) in (("conforms", "conforms"), ("misfit", "violates"))
+    return "agree" if agree else "diverge"
+
+
+def check(case: dict, got: dict) -> list[str]:
+    misses = []
+    for key in ("native", "shacl", "pair"):
+        if got[key] != case[key]:
+            misses.append(f"{key}: expected {case[key]}, got {got[key]}")
+    want = case.get("components")
+    if want is not None and sorted(want) != got["components"]:
+        misses.append(f"components: expected {sorted(want)}, got {got['components']}")
+    for text in case.get("native_says", []):
+        if text not in got["native_text"]:
+            misses.append(f"native output lacks {text!r}")
+    return misses
+
+
+def env_for(bindir: Path, home: Path) -> dict:
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("WRITFOLD_", "GIT_"))}
+    env.update(PATH=f"{bindir}:{env.get('PATH', '/usr/bin:/bin')}", HOME=str(home),
+               GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_NOSYSTEM="1",
+               GIT_AUTHOR_NAME="fixture", GIT_AUTHOR_EMAIL="fixture@example.invalid",
+               GIT_COMMITTER_NAME="fixture", GIT_COMMITTER_EMAIL="fixture@example.invalid")
+    return env
+
+
+def run(args: argparse.Namespace) -> int:
+    venv = venv_dir(cache_dir(args.cache))
+    if not (venv / "ok").exists():
+        print(f"not set up: run `scripts/vocabulary-interop setup` first ({venv})", file=sys.stderr)
+        return 2
+    binary = Path(args.writfold).resolve()
+    out = Path(args.out).resolve() if args.out else Path(tempfile.mkdtemp(prefix="vocabulary-interop-"))
+    out.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix="vocabulary-interop-kb-"))
+    (work / "bin").mkdir()
+    (work / "bin" / "writfold").symlink_to(binary)
+    env = env_for(work / "bin", work)
+    version = subprocess.run([str(binary), "--version"], capture_output=True, text=True, env=env).stdout.strip()
+    names = args.cases or sorted(p.name for p in (FIXTURE / "cases").iterdir() if p.is_dir())
+    rows, failed = [], 0
+    for name in names:
+        case_dir = FIXTURE / "cases" / name
+        case = read_case(case_dir)
+        case_out = out / name
+        case_out.mkdir(parents=True, exist_ok=True)
+        kb = work / name / "kb"
+        build_kb(case_dir, case, kb, env)
+        native, code, text = run_native(case_dir, kb, env)
+        shacl, comps, detail, raw = run_shacl(case_dir, case, venv, case_out)
+        got = {"native": native, "native_exit": code, "native_text": text, "shacl": shacl,
+               "components": comps, "shacl_detail": detail, "pair": pair_of(native, shacl)}
+        misses = check(case, got)
+        failed += bool(misses)
+        (case_out / "native.txt").write_text(f"exit={code}\n{text}", encoding="utf-8")
+        (case_out / "validator.txt").write_text(raw, encoding="utf-8")
+        record = {"case": name, "expected": {k: case.get(k) for k in ("native", "shacl", "components", "pair", "why")},
+                  "actual": {k: v for k, v in got.items() if k != "native_text"}, "misses": misses}
+        (case_out / "result.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+        rows.append((name, native, shacl + (f" {'+'.join(comps)}" if comps else ""), got["pair"],
+                     "ok" if not misses else "FAIL: " + "; ".join(misses)))
+    shutil.rmtree(work, ignore_errors=True)
+    lock = hashlib.sha256(LOCK.read_bytes()).hexdigest()
+    engine = subprocess.run([str(venv / "bin" / "python"), "-I", "-c",
+                             "from importlib.metadata import version as v; print('pyshacl', v('pyshacl'), 'rdflib', v('rdflib'))"],
+                            capture_output=True, text=True).stdout.strip()
+    lines = [f"writfold: {version} ({binary}, sha256 {hashlib.sha256(binary.read_bytes()).hexdigest()})",
+             f"validator: {engine}; lock.txt sha256 {lock}", "",
+             "| case | Writfold | SHACL | pair | expectation |", "|---|---|---|---|---|"]
+    lines += [f"| {' | '.join(row)} |" for row in rows]
+    counts = {p: sum(1 for r in rows if r[3] == p) for p in sorted(PAIRS)}
+    lines += ["", f"cases={len(rows)} met={len(rows) - failed} failed={failed} "
+              + " ".join(f"{k}={v}" for k, v in counts.items())]
+    (out / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\n".join(lines))
+    print(f"reports: {out}")
+    return 1 if failed else 0
+
+
+def self_test() -> int:
+    """The classifier never turns an engine fault into a conformance."""
+    assert classify_shacl(None, "")[0] == "engine-error"
+    assert classify_shacl(1, '{"conforms": true, "results": []}')[0] == "engine-error"
+    assert classify_shacl(0, "conforms")[0] == "malformed-report"
+    assert classify_shacl(0, '{"results": []}')[0] == "malformed-report"
+    assert classify_shacl(0, '{"conforms": true, "results": [{}]}')[0] == "malformed-report"
+    assert classify_shacl(0, '{"conforms": false, "results": []}')[0] == "malformed-report"
+    assert classify_shacl(0, '{"unsupported": ["sh:pattern"]}')[0] == "unsupported"
+    ok = classify_shacl(0, '{"conforms": false, "results": [{"component": "sh:MinCountConstraintComponent"}]}')
+    assert ok == ("violates", ["MinCount"], "")
+    assert pair_of("unknown", "conforms") == "diverge"
+    assert pair_of("conforms", "engine-error") == "engine-error"
+    assert pair_of("misfit", "violates") == "agree"
+    assert native_verdict(2, "# coverage=partial vocabulary=unknown judged=1", False) == "unknown"
+    assert native_verdict(3, "refused", True) == "refused"
+    for path in sorted((FIXTURE / "cases").iterdir()):
+        read_case(path)
+    print("self-test ok")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--self-test", action="store_true")
+    sub = parser.add_subparsers(dest="verb")
+    s = sub.add_parser("setup")
+    s.add_argument("--cache")
+    r = sub.add_parser("run")
+    r.add_argument("--writfold", required=True)
+    r.add_argument("--cache")
+    r.add_argument("--out")
+    r.add_argument("cases", nargs="*")
+    args = parser.parse_args()
+    if args.self_test:
+        return self_test()
+    if args.verb == "setup":
+        return setup(cache_dir(args.cache))
+    if args.verb == "run":
+        return run(args)
+    parser.print_help()
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,10 @@
+schema = "writfold-asset-kind/1"
+kind = "postgres-database"
+description = "A database that speaks the Postgres protocol"
+is_a = "database"
+required = ["pg_version"]
+
+[field.pg_version]
+type = "integer"
+minimum = 12
+maximum = 17

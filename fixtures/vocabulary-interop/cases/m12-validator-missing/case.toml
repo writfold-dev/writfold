@@ -1,0 +1,7 @@
+title = "The validator is not installed"
+matrix = "Checker missing, crashes or malformed output"
+engine = "missing"
+native = "conforms"
+shacl = "engine-error"
+pair = "engine-error"
+why = "The validator did not start. That is an engine error, never a pass."

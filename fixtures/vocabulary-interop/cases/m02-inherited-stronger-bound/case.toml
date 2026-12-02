@@ -1,0 +1,7 @@
+title = "A subkind narrows an inherited bound; the ancestor's bound still holds"
+matrix = "Child inherits a required field or stronger bound"
+native = "misfit"
+native_says = ["this asset has 14", "this asset has 18"]
+shacl = "violates"
+components = ["MaxInclusive", "MinInclusive"]
+pair = "agree"

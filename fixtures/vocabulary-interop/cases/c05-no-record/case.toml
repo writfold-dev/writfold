@@ -1,0 +1,11 @@
+title = "No record at all"
+matrix = "Empty target set or no vocabulary"
+seed = "c05"
+native = "unknown"
+native_says = ["judged=0"]
+shacl = "conforms"
+components = []
+pair = "diverge"
+why = """Expected divergence 2 of 4. An empty data graph has no focus node, so
+every shape holds vacuously and SHACL conforms. Writfold conforms only when
+something was judged; with nothing judged the answer is unknown."""

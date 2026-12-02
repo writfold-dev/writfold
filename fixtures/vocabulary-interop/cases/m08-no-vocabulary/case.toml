@@ -1,0 +1,11 @@
+title = "Records and no vocabulary"
+matrix = "Empty target set or no vocabulary"
+vocabulary = "none"
+native = "unknown"
+native_says = ["reason=no-vocabulary"]
+shacl = "conforms"
+components = []
+pair = "diverge"
+why = """With no shapes there is nothing to violate and SHACL conforms. Writfold
+with no vocabulary has nothing to judge the records by: it does not say
+conforms."""

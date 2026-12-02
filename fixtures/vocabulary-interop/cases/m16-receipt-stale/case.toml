@@ -1,0 +1,10 @@
+title = "A structurally valid estate; the pass went stale"
+matrix = "Stale receipt or a receipt for another service"
+native = "refused"
+native_says = ["vocabulary=conforms", "its receipt is about other bytes of the record, another definition or other content in scope"]
+shacl = "conforms"
+components = []
+pair = "diverge"
+why = """Outside the structural profile. The graph conforms; the pass for api was
+taken, then the inventory in the gate's scope moved, so the receipt no longer
+stands for the present bytes. Structural conformance is not admission."""

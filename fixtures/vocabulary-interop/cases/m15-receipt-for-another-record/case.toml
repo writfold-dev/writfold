@@ -1,0 +1,10 @@
+title = "A structurally valid estate; the only pass is about another record"
+matrix = "Stale receipt or a receipt for another service"
+native = "refused"
+native_says = ["vocabulary=conforms", "needs gate decommission passed for it: no receipt of this run is about it"]
+shacl = "conforms"
+components = []
+pair = "diverge"
+why = """Outside the structural profile. The graph conforms; the change from
+deprecated to retired needs a pass of gate decommission about this record, and
+the only pass is about billing. Structural conformance is not admission."""

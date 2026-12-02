@@ -1,0 +1,8 @@
+title = "One team and no workload"
+matrix = "Empty target set or no vocabulary"
+seed = "c05"
+native = "conforms"
+shacl = "conforms"
+components = []
+pair = "agree"
+why = ""

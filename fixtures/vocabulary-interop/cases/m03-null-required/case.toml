@@ -1,0 +1,8 @@
+title = "A required field written as null"
+matrix = "Missing required value; null; zero; false"
+native = "misfit"
+native_says = ["locator"]
+shacl = "violates"
+components = ["MinCount"]
+pair = "agree"
+why = ""

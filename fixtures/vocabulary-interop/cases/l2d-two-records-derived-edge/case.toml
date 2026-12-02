@@ -1,0 +1,6 @@
+title = "Two owned-by records to one team, with the derived direct edge"
+matrix = "Two links to the same resolved team"
+native = "conforms"
+shacl = "conforms"
+components = []
+pair = "agree"

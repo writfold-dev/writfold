@@ -1,0 +1,5 @@
+schema = "writfold-asset-kind/1"
+kind = "workload"
+description = "Anything that runs"
+required = ["owner"]
+lifecycle = "workload"

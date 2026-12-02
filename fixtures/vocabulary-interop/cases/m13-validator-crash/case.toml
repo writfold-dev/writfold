@@ -1,0 +1,7 @@
+title = "The validator fails on its input"
+matrix = "Checker missing, crashes or malformed output"
+native = "conforms"
+shacl = "engine-error"
+pair = "engine-error"
+why = """The data graph is not Turtle, so the validator raises and exits non-zero.
+That is an engine error, never a pass."""

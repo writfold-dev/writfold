@@ -1,0 +1,5 @@
+{
+  "type": "owned-by",
+  "from": "billing",
+  "to": "payments"
+}

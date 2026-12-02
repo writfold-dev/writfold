@@ -1,0 +1,8 @@
+title = "A service with two owning teams"
+matrix = "Zero, one, two distinct owning teams"
+seed = "c03"
+native = "misfit"
+native_says = ["api has 2: payments, platform", "relations/owned-by.toml:6"]
+shacl = "violates"
+components = ["MaxCount"]
+pair = "agree"

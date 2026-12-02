@@ -1,0 +1,9 @@
+title = "The validator's report does not hold together"
+matrix = "Checker missing, crashes or malformed output"
+engine = "malformed"
+native = "conforms"
+shacl = "malformed-report"
+pair = "malformed-report"
+why = """In place of the validator a command prints the word conforms and exits
+0. A report that is not the expected document is a malformed report, never a
+pass."""

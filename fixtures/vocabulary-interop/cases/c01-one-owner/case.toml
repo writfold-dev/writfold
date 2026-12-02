@@ -1,0 +1,7 @@
+title = "A service with one owning team"
+matrix = "Zero, one, two distinct owning teams"
+seed = "c01"
+native = "conforms"
+shacl = "conforms"
+components = []
+pair = "agree"

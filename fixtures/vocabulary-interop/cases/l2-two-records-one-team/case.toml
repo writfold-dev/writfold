@@ -1,0 +1,11 @@
+title = "Two owned-by records to the same team, counted as records"
+matrix = "Two links to the same resolved team"
+seed = "l2"
+native = "conforms"
+shacl = "violates"
+components = ["QualifiedMaxCount"]
+pair = "diverge"
+why = """Expected divergence 4 of 4. SHACL Core counts value nodes of a path,
+here relationship records, so two records to one team are two. Writfold counts
+distinct live targets: one owner. The divergence closes when the graph carries
+the derived direct edge (case l2d), which #330 adds."""

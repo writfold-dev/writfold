@@ -1,0 +1,8 @@
+title = "pg_version is the text \"14\""
+matrix = "Text instead of integer; negative budget; bad enum"
+seed = "c07"
+native = "misfit"
+native_says = ["takes an integer from 12 to 17, and this asset has \"14\"", "kinds/postgres-database.toml:7"]
+shacl = "violates"
+components = ["Datatype", "MaxInclusive", "MinInclusive"]
+pair = "agree"

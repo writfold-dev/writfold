@@ -1,0 +1,6 @@
+{
+  "type": "owned-by",
+  "from": "api",
+  "to": "platform",
+  "status": "closed"
+}

@@ -1,0 +1,5 @@
+{
+  "type": "owned-by",
+  "from": "api",
+  "to": "ghost"
+}

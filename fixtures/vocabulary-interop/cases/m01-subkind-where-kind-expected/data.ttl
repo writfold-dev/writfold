@@ -1,0 +1,14 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix k: <urn:writfold:kind:> .
+@prefix f: <urn:writfold:field:> .
+@prefix r: <urn:writfold:relation:> .
+@prefix a: <urn:writfold:asset:> .
+@prefix rel: <urn:writfold:rel:> .
+@prefix wf: <urn:writfold:record:> .
+
+a:api a k:service ; f:owner "x" ; f:locator "https://api.example" ; r:owned-by a:payments ; r:depends-on a:ledger .
+a:ledger a k:postgres-database ; f:owner "x" ; f:pg_version 15 ; r:owned-by a:payments .
+a:payments a <urn:writfold:kind:org/team> .

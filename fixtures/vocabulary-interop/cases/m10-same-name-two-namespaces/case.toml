@@ -1,0 +1,7 @@
+title = "team in two namespaces; the owner is the wrong one"
+matrix = "Same short name in two namespaces"
+native = "misfit"
+native_says = ["relations/owned-by.toml:5"]
+shacl = "violates"
+components = ["Class"]
+pair = "agree"

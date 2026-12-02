@@ -409,6 +409,73 @@ Target    ::= Word | "rel:" Word | "@record"          /* @record: the record of 
 - In the JSON of the verb, `rows` and `trailer` are those of `kb vocab`; with no vocabulary there is no `vocabulary` key and the trailer says `answer` `unknown`, `reason` `no-vocabulary`.
 - Instance counts stay on the rows of `kb vocab`, so this document depends on the vocabulary alone.
 
+## The standards map
+
+**Added in v0.6.0-dev.53** ([#329](https://github.com/writfold-dev/writfold/issues/329); [standards decision](../rfcs/2026-12-02-ontology-standards-decision.md)). Native structural TOML is the only source. This table says, for each production of the three file grammars and each `--where` atom, which term of RDFS, SHACL Core or JSON Schema it is the checked reading of, or that it is Writfold only and why. A "checked reading" means the two agree on a complete, declared, non-empty input; where they differ on other input, the [fixture](../../fixtures/vocabulary-interop/README.md) shows how, and the cases are named in the last column (replayed on the v0.6.0-dev.52 release: [results](../../fixtures/vocabulary-interop/results/v0.6.0-dev.52.md)). Nothing here is exported yet: a derived export is planned ([#330](https://github.com/writfold-dev/writfold/issues/330)).
+
+Sources: [SHACL](https://www.w3.org/TR/shacl/) (W3C Recommendation, 2017), [RDFS 1.1](https://www.w3.org/TR/rdf-schema/) (2014), [JSON Schema 2020-12](https://json-schema.org/draft/2020-12/json-schema-validation) (validation vocabulary).
+
+| Production | Construct | Checked reading of, or Writfold only | Fixture cases |
+|---|---|---|---|
+| `KindKey`, `RelationKey`, `LifeKey` | `schema` | **Writfold only**: names the file's format and its version; a graph carries its vocabulary by IRI and has no file schema tag | (every case) |
+| `KindKey` | `kind`, the file's stem and directory (`QName`) | `rdfs:Class`, and a `sh:NodeShape` with an implicit class target (SHACL 2.1.3.3). The name being a file path is **Writfold only**: one file per name is what lets two agents add two kinds without a merge conflict | `c01`, `m10` |
+| `KindKey`, `RelationKey` | `description` | carried as `rdfs:comment`; it decides nothing on either side | (none) |
+| `KindKey` | `is_a` | `rdfs:subClassOf`; a SHACL class target and `sh:class` take instances of a subclass (SHACL 1.1, "SHACL subclass") | `c06`, `m01`, `m02` |
+| `KindKey` | `lifecycle` | **Writfold only**: names the lifecycle whose states the record's `lifecycle` key takes; see `LifecycleFile` | `m15`, `m16` |
+| `KindKey` | `required` | `sh:minCount 1` on the key; JSON Schema `required`. Presence is Writfold's: a non-empty string, a number or a non-empty array, so a required string is also `sh:minLength 1`, and `null` writes no triple | `c06`, `m03` |
+| `FieldTable` | `[field.<key>]` | a `sh:property` with `sh:path` the key and `sh:maxCount 1`; JSON Schema `properties` | `c07`, `m04` |
+| `FieldLine` | `type = "string" \| "integer" \| "boolean"` | `sh:datatype` `xsd:string`, `xsd:integer`, `xsd:boolean`; JSON Schema `type`. No coercion on either side: `"14"` is not `14` | `c07`, `m04` |
+| `FieldLine` | `minimum`, `maximum` | `sh:minInclusive`, `sh:maxInclusive`; JSON Schema `minimum`, `maximum`. A bound a subkind adds is conjoined with its parent's on both sides | `c08`, `m02`, `m05`, `m09` |
+| `FieldLine` | `enum` | `sh:in`; JSON Schema `enum` | `c11` |
+| `RelationKey` | `relation`, the file's stem | carried as an `rdf:Property`. A relationship *record* (with `status` and `evidence`) is **Writfold only**: a node of its own, which a direct triple flattens | `l1`, `l2` |
+| `RelationKey` | `from`, `to` | `sh:class` at each end (`sh:or` of several when the list has more than one kind); not `rdfs:domain` and `rdfs:range`, which infer a type and check none | `c10`, `m01`, `m07`, `m10` |
+| `RelationKey` | `each_from = "one" \| "some" \| "at-most-one"` | `one`: `sh:minCount 1` and `sh:maxCount 1`; `some`: `sh:minCount 1`; `at-most-one`: `sh:maxCount 1`; each over a direct edge to each distinct live target. Over relationship records SHACL Core counts records, not targets (`l2`); the derived edge closes that (`l2d`) | `c01`, `c02`, `c03`, `l1`, `l2`, `l2d` |
+| `RelationKey` | `lifecycle` | **Writfold only**: the lifecycle of a relationship's `status`; the reading carries only its effect, that a `closed`, `retired` or final link does not count | `l1` |
+| `LifeKey` | `lifecycle`, `states` | the set of states is `sh:in` over the record's `lifecycle` key; the lifecycle itself is **Writfold only** | (none) |
+| `LifeKey` | `edges`, `past`, `final` | **Writfold only**: a change between two states needs a before and an after, and a SHACL graph is one state. (SCXML describes state machines and has no RDF or TOML form.) | (none) |
+| `NeedsTable` | `[needs]` | **Writfold only**: a change that needs a current receipt of a gate about the record; admission, not structure | `m15`, `m16` |
+| `InvariantsTable` | `never`, `reaches_final`, `through` | **Writfold only**: properties of the lifecycle's graph of changes, not of a record | (none) |
+| `Atom` | `is:Q` | being a SHACL instance of `Q` (SHACL 1.1: `rdf:type` then `rdfs:subClassOf*`), as `sh:class` tests it | `m01` |
+| `Atom` | `kind:Q` | `rdf:type Q` exactly, with no subclass | (none) |
+| `Atom` | `state:S,…` | `sh:in (S …)` on the `lifecycle` key | (none) |
+| `Atom` | `out:R`, `out:R=T` | `sh:minCount 1` on `sh:path R`; with a target, `sh:hasValue T` | (none) |
+| `Atom` | `in:R`, `in:R=T` | the same over `sh:inversePath R` | (none) |
+| `Atom` | `has:K` | `sh:minCount 1` on `K`, with Writfold's presence (see `required`) | (none) |
+| `Atom` | `K = L`, `K < L`, `K <= L`, `K > L`, `K >= L` | `sh:hasValue L`; `sh:maxExclusive`, `sh:maxInclusive`, `sh:minExclusive`, `sh:minInclusive`. No coercion between text and integer | (none) |
+| `Atom` | `fit:fits \| misfit \| untyped \| free` | **Writfold only**: law V's four answers; no standard has `untyped` or `free` | (none) |
+| `Clause`, `Where` | `!`, and clauses side by side | `sh:not`; the conjunction of a shape's constraints (`sh:and`) | (none) |
+| `Target` | `rel:<stem>` | **Writfold only**: names a relationship record, which the standards have no node for | (none) |
+| `Target` | `@record` | **Writfold only**: the record of a gate run | `m15`, `m16` |
+| (verb) | `find --where … --expect none \| some` | **Writfold only**: a verdict with a third answer, `unknown`, when a record did not read; a SHACL report has two | (none) |
+| (verdict) | `unknown` when a file did not read, or when nothing was judged | **Writfold only**: SHACL judges the graph it is given | `c04`, `c05`, `m06`, `m07`, `m08` |
+| (verdict) | `misfit` for a kind nothing declares | **Writfold only**: an untargeted node conforms in SHACL | `c09` |
+
+A query clause reads as a node shape: `find --where` lists the assets that conform to it. A question the expression cannot state (a path, a join, an aggregate) is asked of an exported graph with SPARQL tooling outside Writfold, and that answer is not a Writfold verdict.
+
+## The growth rule
+
+**Applied from v0.6.0-dev.53** ([standards decision](../rfcs/2026-12-02-ontology-standards-decision.md#the-growth-rule)), word for word:
+
+- The three vocabulary files and the `find --where` expression are closed
+  at what v0.6.0-dev.52 reads. A release that adds a key, a table, a value
+  form or a query atom does it through an RFC that carries one of two
+  lines: **"the checked reading of"** a named term of RDFS, SHACL Core or
+  JSON Schema, with its row in the standards map and its triple in the
+  projection; or **"Writfold only"**, with the reason no standard has it,
+  as lifecycles, gated edges, remainders and citations are today.
+- `find --where` gains no path expressions, joins or aggregates. A question
+  it cannot state is asked of the exported graph with SPARQL tooling
+  outside Writfold, and that answer is not a Writfold verdict.
+- **The trip-wire.** The third "checked reading of" addition after dev.52
+  reopens option D for kinds and fields. Three such keys would mean the
+  structural part is converging on SHACL, and then reading SHACL is cheaper
+  than imitating it.
+
+This does not freeze the product: gates, plans, premises and the proofs are
+outside it.
+
+Additions counted against the trip-wire since dev.52: none.
+
 ## How this page is kept true
 
 **Shipped** ([#303](https://github.com/writfold-dev/writfold/issues/303); `crates/writfold-kb/tests/vocab_grammar.rs`). The reader is written by hand, with recovery, so the grammar is checked against it and not generated from it:

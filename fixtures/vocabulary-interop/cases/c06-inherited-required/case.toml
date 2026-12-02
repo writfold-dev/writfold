@@ -1,0 +1,8 @@
+title = "A subkind inherits required owner from two levels up"
+matrix = "Child inherits a required field or stronger bound"
+seed = "c06"
+native = "misfit"
+native_says = ["requires owner, from kind workload", "kinds/workload.toml:2"]
+shacl = "violates"
+components = ["MinCount"]
+pair = "agree"

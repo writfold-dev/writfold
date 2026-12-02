@@ -1,0 +1,6 @@
+title = "Zero and false are values, not absence"
+matrix = "Missing required value; null; zero; false"
+native = "conforms"
+shacl = "conforms"
+components = []
+pair = "agree"
