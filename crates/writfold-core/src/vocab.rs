@@ -5,6 +5,7 @@
 //! `proofs/Calculus/Vocabulary.lean`. Reading the declarations and
 //! finding a place's two words are tested IO in `writfold-kb`.
 
+use crate::account::search;
 use crate::guard::Fact;
 
 /// What a vocabulary says of a word, or of a record.
@@ -92,6 +93,146 @@ pub fn conforms(fits: usize, misfits: usize, untyped: usize) -> Fact {
     }
 }
 
+/// What a kind says of its parent (law V over a chain, #292).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Up {
+    /// The kind has no `is_a`.
+    Root,
+    /// Its parent, as an index into the kinds.
+    Parent(usize),
+    /// Its declaration could not be read: what is above it is not known.
+    Unread,
+}
+
+/// Whether `kind`, or an ancestor of it, is listed (`Calculus.isA`): a
+/// search up the `is_a` chain with fuel equal to the number of kinds, so
+/// a cycle ends the search. An index outside `up` is an unread kind and a
+/// `listed` that is too short lists nothing. Met when a listed kind was
+/// reached; unmet only when the chain was read whole, up to a root.
+pub fn is_a(up: &[Up], listed: &[bool], kind: usize) -> Fact {
+    let mut at = kind;
+    let mut fuel = up.len();
+    let mut found = false;
+    loop {
+        if at < listed.len() && listed[at] {
+            found = true;
+        }
+        if fuel == 0 || at >= up.len() {
+            return search(false, found);
+        }
+        let step = up[at];
+        match step {
+            Up::Root => return search(true, found),
+            Up::Unread => return search(false, found),
+            Up::Parent(parent) => {
+                at = parent;
+                fuel -= 1;
+            }
+        }
+    }
+}
+
+/// The shape a field declares. An integer may have either bound open.
+#[derive(Clone, Copy)]
+pub enum Shape {
+    Text,
+    Int(Option<i64>, Option<i64>),
+    Bool,
+    /// Text that is one of a listed set of words.
+    OneOf,
+}
+
+/// What a record's value is, as read. An integer outside `i64` reads as
+/// `Other`.
+#[derive(Clone, Copy)]
+pub enum Seen {
+    Text,
+    Int(i64),
+    Bool,
+    Null,
+    Other,
+    /// The value could not be read.
+    Unread,
+}
+
+/// Whether an integer is within bounds, a missing bound being open.
+pub fn within(lo: Option<i64>, hi: Option<i64>, value: i64) -> bool {
+    let above = match lo {
+        None => true,
+        Some(bound) => bound <= value,
+    };
+    let below = match hi {
+        None => true,
+        Some(bound) => value <= bound,
+    };
+    above && below
+}
+
+/// Whether a value has the shape (`Calculus.typed`), with no coercion
+/// between kinds of value. `among`: for `OneOf`, whether the text is one
+/// of the listed words. An unread value is not told.
+pub fn typed(shape: &Shape, seen: &Seen, among: bool) -> Fact {
+    match seen {
+        Seen::Unread => Fact::Unknown,
+        Seen::Text => match shape {
+            Shape::Text => Fact::Met,
+            Shape::OneOf => {
+                if among {
+                    Fact::Met
+                } else {
+                    Fact::Unmet
+                }
+            }
+            Shape::Int(..) | Shape::Bool => Fact::Unmet,
+        },
+        Seen::Int(value) => match shape {
+            Shape::Int(lo, hi) => {
+                if within(*lo, *hi, *value) {
+                    Fact::Met
+                } else {
+                    Fact::Unmet
+                }
+            }
+            Shape::Text | Shape::Bool | Shape::OneOf => Fact::Unmet,
+        },
+        Seen::Bool => match shape {
+            Shape::Bool => Fact::Met,
+            Shape::Text | Shape::Int(..) | Shape::OneOf => Fact::Unmet,
+        },
+        Seen::Null | Seen::Other => Fact::Unmet,
+    }
+}
+
+/// Which namespace a short name resolved in (`Calculus.scoped`, #298).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Scope {
+    /// Exactly one declaration, in the reference's own namespace.
+    Own,
+    /// Exactly one, in the root namespace.
+    Root,
+    /// Two or more at the step that decided: never a choice.
+    Ambiguous,
+    /// None in either.
+    Missing,
+}
+
+/// A short name from the counts of its declarations in the reference's
+/// own namespace and in the root: the own namespace decides alone when it
+/// has any; then the root; no other namespace is read.
+pub fn scoped(own: usize, root: usize) -> Scope {
+    if own == 1 {
+        Scope::Own
+    } else if own > 1 {
+        Scope::Ambiguous
+    } else if root == 1 {
+        Scope::Root
+    } else if root > 1 {
+        Scope::Ambiguous
+    } else {
+        Scope::Missing
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -112,5 +253,57 @@ mod tests {
         assert_eq!(conforms(3, 0, 1), Fact::Unknown);
         assert_eq!(conforms(3, 1, 1), Fact::Unmet);
         assert_eq!(conforms(3, 0, 0), Fact::Met);
+    }
+
+    #[test]
+    fn a_chain_is_searched_up_and_a_cycle_ends() {
+        let up = [Up::Parent(1), Up::Parent(2), Up::Root, Up::Root];
+        assert_eq!(is_a(&up, &[false, false, true, false], 0), Fact::Met);
+        assert_eq!(is_a(&up, &[false, false, false, true], 0), Fact::Unmet);
+        assert_eq!(is_a(&up, &[true, false, false, false], 0), Fact::Met);
+        let cycle = [Up::Parent(1), Up::Parent(0)];
+        assert_eq!(is_a(&cycle, &[false, false], 0), Fact::Unknown);
+        assert_eq!(is_a(&cycle, &[false, true], 0), Fact::Met);
+        let unread = [Up::Parent(1), Up::Unread];
+        assert_eq!(is_a(&unread, &[false, false], 0), Fact::Unknown);
+        assert_eq!(is_a(&[Up::Root], &[false], 5), Fact::Unknown);
+        assert_eq!(is_a(&[Up::Root], &[true], 0), Fact::Met);
+        assert_eq!(is_a(&[], &[], 0), Fact::Unknown);
+    }
+
+    #[test]
+    fn values_are_typed_without_coercion() {
+        let int = Shape::Int(Some(0), Some(10));
+        assert_eq!(typed(&int, &Seen::Int(10), false), Fact::Met);
+        assert_eq!(typed(&int, &Seen::Int(11), false), Fact::Unmet);
+        assert_eq!(typed(&int, &Seen::Int(-1), false), Fact::Unmet);
+        let below = Shape::Int(None, Some(3));
+        assert_eq!(typed(&below, &Seen::Int(-9), false), Fact::Met);
+        let above = Shape::Int(Some(3), None);
+        assert_eq!(typed(&above, &Seen::Int(99), false), Fact::Met);
+        assert_eq!(typed(&int, &Seen::Text, true), Fact::Unmet);
+        assert_eq!(typed(&int, &Seen::Bool, true), Fact::Unmet);
+        assert_eq!(typed(&Shape::Text, &Seen::Int(1), true), Fact::Unmet);
+        assert_eq!(typed(&Shape::Bool, &Seen::Int(1), true), Fact::Unmet);
+        assert_eq!(typed(&Shape::Text, &Seen::Text, false), Fact::Met);
+        assert_eq!(typed(&Shape::Bool, &Seen::Bool, false), Fact::Met);
+        assert_eq!(typed(&Shape::OneOf, &Seen::Text, true), Fact::Met);
+        assert_eq!(typed(&Shape::OneOf, &Seen::Text, false), Fact::Unmet);
+        assert_eq!(typed(&Shape::OneOf, &Seen::Int(1), true), Fact::Unmet);
+        assert_eq!(typed(&Shape::Text, &Seen::Null, true), Fact::Unmet);
+        assert_eq!(typed(&Shape::Text, &Seen::Other, true), Fact::Unmet);
+        for shape in [Shape::Text, int, Shape::Bool, Shape::OneOf] {
+            assert_eq!(typed(&shape, &Seen::Unread, true), Fact::Unknown);
+        }
+    }
+
+    #[test]
+    fn a_short_name_prefers_its_own_namespace() {
+        assert_eq!(scoped(1, 1), Scope::Own);
+        assert_eq!(scoped(1, 0), Scope::Own);
+        assert_eq!(scoped(2, 1), Scope::Ambiguous);
+        assert_eq!(scoped(0, 1), Scope::Root);
+        assert_eq!(scoped(0, 2), Scope::Ambiguous);
+        assert_eq!(scoped(0, 0), Scope::Missing);
     }
 }

@@ -40,6 +40,8 @@ SECTIONS = {
     "Entity.lean": "The sorts: what Writfold's records are",
     "Life.lean": "Transitions (law T): lifecycles and manners",
     "Vocabulary.lean": "Vocabulary (law V): what a team declares",
+    "Kinds.lean": "Vocabulary over a chain and a typed value (law V)",
+    "Namespaces.lean": "Namespaces (law R): short and qualified names",
 }
 
 

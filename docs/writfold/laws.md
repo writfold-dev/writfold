@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=146 declared_out=156 remainder=0 of 302`
+`LAW_COVERAGE judged=149 declared_out=157 remainder=0 of 306`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1933,6 +1933,295 @@ conforms_table (rs : List Fit) : conforms rs = if Fit.misfit ∈ rs then .no els
 - Implemented by: `vocab.conforms`
 - Caught by: `conforms-empty-allowed`
 
+## Vocabulary over a chain and a typed value (law V)
+
+From `proofs/Calculus/Kinds.lean`.
+
+### `Calculus.climb_root`
+
+A kind with no parent ends the climb, whole.
+
+```lean
+climb_root (up : K → Up K) (n : Nat) (k : K) (h : up k = .root) : climb up (n + 1) k = ([k], true)
+```
+
+
+### `Calculus.climb_unread`
+
+An unread declaration ends the climb, not whole.
+
+```lean
+climb_unread (up : K → Up K) (n : Nat) (k : K) (h : up k = .unread) : climb up (n + 1) k = ([k], false)
+```
+
+- Caught by: `climb-unread-whole`
+
+### `Calculus.climb_parent`
+
+A kind with a parent is the head of the climb from its parent.
+
+```lean
+climb_parent (up : K → Up K) (n : Nat) (k p : K) (h : up k = .parent p) : climb up (n + 1) k = (k :: (climb up n p).1, (climb up n p).2)
+```
+
+
+### `Calculus.climb_head`
+
+The climb from a kind begins at it.
+
+```lean
+climb_head (up : K → Up K) (n : Nat) (k : K) : k ∈ (climb up n k).1
+```
+
+
+### `Calculus.climb_reaches`
+
+Every kind a climb passes is reached by the declared parents.
+
+```lean
+climb_reaches (up : K → Up K) (n : Nat) : ∀ (k a : K), a ∈ (climb up n k).1 → Reaches up k a
+```
+
+
+### `Calculus.climb_whole_root`
+
+A climb that was whole passed a kind with no parent.
+
+```lean
+climb_whole_root (up : K → Up K) (n : Nat) : ∀ k, (climb up n k).2 = true → ∃ a ∈ (climb up n k).1, up a = .root
+```
+
+- Caught by: `climb-fuel-out-whole`
+
+### `Calculus.climb_complete`
+
+A whole climb passes every kind the declared parents reach.
+
+```lean
+climb_complete (up : K → Up K) (n : Nat) {k a : K} (hr : Reaches up k a) : (climb up n k).2 = true → a ∈ (climb up n k).1
+```
+
+- Caught by: `climb-fuel-out-whole`
+
+### `Calculus.isA_flat`
+
+With no `is_a` above it, dev.42 is unchanged: a search of the kind alone.
+
+```lean
+isA_flat (up : K → Up K) (n : Nat) (listed : K → Bool) (k : K) (h : up k = .root) : isA up (n + 1) listed k = search true (listed k)
+```
+
+- Implemented by: `vocab.is_a`
+- Caught by: `isA-skips-kind`
+
+### `Calculus.isA_witness`
+
+A listed ancestor is a witness: `yes` names a kind the chain reaches that is listed.
+
+```lean
+isA_witness (up : K → Up K) (n : Nat) (listed : K → Bool) (k : K) (h : isA up n listed k = .yes) : ∃ a, Reaches up k a ∧ listed a = true
+```
+
+- Implemented by: `vocab.is_a`
+- Caught by: `isA-skips-kind`
+
+### `Calculus.isA_no_needs_whole`
+
+"No" needs the whole chain: out of fuel or at an unread declaration the answer is never no.
+
+```lean
+isA_no_needs_whole (up : K → Up K) (n : Nat) (listed : K → Bool) (k : K) (h : isA up n listed k = .no) : (climb up n k).2 = true
+```
+
+- Implemented by: `vocab.is_a`
+- Derived: absence_needs_whole at the chain's search
+
+### `Calculus.isA_complete`
+
+A chain read whole that reaches a listed kind gives yes.
+
+```lean
+isA_complete (up : K → Up K) (n : Nat) (listed : K → Bool) (k a : K) (hw : (climb up n k).2 = true) (hr : Reaches up k a) (hl : listed a = true) : isA up n listed k = .yes
+```
+
+- Implemented by: `vocab.is_a`
+- Caught by: `isA-skips-kind`
+
+### `Calculus.cycle_never_no`
+
+A chain that never reaches a root (a cycle) is never told no, whatever the fuel.
+
+```lean
+cycle_never_no (up : K → Up K) (n : Nat) (listed : K → Bool) (k : K) (hc : ∀ a, Reaches up k a → up a ≠ .root) : isA up n listed k ≠ .no
+```
+
+- Implemented by: `vocab.is_a`
+- Derived: climb_whole_root with climb_reaches: a whole chain ends at a root
+
+### `Calculus.unread_never_no`
+
+An unread declaration at the kind is never told no.
+
+```lean
+unread_never_no (up : K → Up K) (listed : K → Bool) (k : K) (h : up k = .unread) : ∀ n, isA up n listed k ≠ .no
+```
+
+- Implemented by: `vocab.is_a`
+- Caught by: `climb-fuel-out-whole`
+
+### `Calculus.typed_no_coercion`
+
+A text or a bool is no integer, and an integer is no text.
+
+```lean
+typed_no_coercion (lo hi : Option Int) (a : Bool) (i : Int) : typed (.int lo hi) .text a = .no ∧ typed (.int lo hi) .bool a = .no ∧ typed .text (.int i) a = .no ∧ typed .bool (.int i) a = .no ∧ typed .oneOf (.int i) a = .no
+```
+
+- Implemented by: `vocab.typed`
+- Caught by: `typed-coerces`
+
+### `Calculus.typed_range`
+
+An integer is within its bounds exactly when each bound that is there holds.
+
+```lean
+typed_range (lo hi : Option Int) (i : Int) (a : Bool) : typed (.int lo hi) (.int i) a = .yes ↔ (∀ l, lo = some l → l ≤ i) ∧ (∀ h, hi = some h → i ≤ h)
+```
+
+- Implemented by: `vocab.typed`
+- Caught by: `range-strict`
+
+### `Calculus.typed_range_closed`
+
+Both bounds given: the closed interval.
+
+```lean
+typed_range_closed (lo hi i : Int) (a : Bool) : typed (.int (some lo) (some hi)) (.int i) a = .yes ↔ lo ≤ i ∧ i ≤ hi
+```
+
+- Derived: typed_range at two given bounds
+
+### `Calculus.typed_enum`
+
+A text is one of the listed words exactly when the caller found it so.
+
+```lean
+typed_enum (a : Bool) : typed .oneOf .text a = .yes ↔ a = true
+```
+
+- Implemented by: `vocab.typed`
+- Caught by: `enum-always`
+
+### `Calculus.unread_value_untyped`
+
+A value that could not be read has no type told.
+
+```lean
+unread_value_untyped (s : Shape) (a : Bool) : typed s .unread a = .unknown
+```
+
+- Implemented by: `vocab.typed`
+- Caught by: `unread-value-no`
+
+### `Calculus.unread_value_never_misfit`
+
+An unread value is untyped in its (declared) place, never a misfit: the place is `placed .yes (typed …)`, so every law V theorem applies.
+
+```lean
+unread_value_never_misfit (s : Shape) (a : Bool) : placed .yes (typed s .unread a) = .untyped
+```
+
+- Implemented by: `vocab.typed`
+- Derived: unread_value_untyped, placed at a declared place
+
+### `Calculus.typed_misfit_needs_read`
+
+A misfit value is one that was read.
+
+```lean
+typed_misfit_needs_read (s : Shape) (v : Seen) (a : Bool) (h : placed .yes (typed s v a) = .misfit) : v ≠ .unread
+```
+
+- Derived: unread_value_never_misfit
+
+## Namespaces (law R): short and qualified names
+
+From `proofs/Calculus/Namespaces.lean`.
+
+### `Calculus.scoped_own_first`
+
+Something in the reference's own namespace decides alone: the root is never looked at.
+
+```lean
+scoped_own_first (own root : List (Candidate ρ)) (h : resolve own ≠ .none) : «scoped» own root = resolve own
+```
+
+- Implemented by: `vocab.scoped`
+- Caught by: `scoped-ambiguous-falls`, `scoped-root-first`
+
+### `Calculus.scoped_ambiguous_never_one`
+
+An ambiguity in either step is never settled by a choice: an ambiguous own namespace, or an empty one over an ambiguous root.
+
+```lean
+scoped_ambiguous_never_one (own root : List (Candidate ρ)) (h : resolve own = .ambiguous ∨ (resolve own = .none ∧ resolve root = .ambiguous)) : ∀ r, «scoped» own root ≠ .one r
+```
+
+- Implemented by: `vocab.scoped`
+- Caught by: `scoped-ambiguous-falls`, `scoped-root-first`
+
+### `Calculus.scoped_one_from`
+
+What `scoped` chose was chosen by `resolve` in one namespace.
+
+```lean
+scoped_one_from (own root : List (Candidate ρ)) (r : ρ) (h : «scoped» own root = .one r) : resolve own = .one r ∨ (resolve own = .none ∧ resolve root = .one r)
+```
+
+- Caught by: `scoped-ambiguous-falls`, `scoped-root-first`
+
+### `Calculus.scoped_not_found`
+
+A name in neither namespace is not found, whatever other namespaces hold.
+
+```lean
+scoped_not_found (own root : List (Candidate ρ)) (h1 : resolve own = .none) (h2 : resolve root = .none) : «scoped» own root = .none
+```
+
+- Implemented by: `vocab.scoped`
+- Derived: the definition of scopedRes at two empty steps
+
+### `Calculus.scoped_flat`
+
+With one namespace, scoping is plain `resolve`.
+
+```lean
+scoped_flat (cs : List (Candidate ρ)) : «scoped» cs cs = resolve cs
+```
+
+- Implemented by: `vocab.scoped`
+- Derived: the definition of scopedRes: a step that found nothing is its own fall-back
+
+### `Calculus.qualified_exact`
+
+One declaration at a path, and that path written qualified, resolves to it.
+
+```lean
+qualified_exact (ds : Decls ρ) (path : String) (r : ρ) (h : ds.filter (fun d => d.1 == path) = [(path, r)]) : qualified ds path = .one r
+```
+
+- Caught by: `qualified-other-paths`
+
+### `Calculus.scopedAt_root`
+
+Written inside the root namespace a short name is plain `resolve`.
+
+```lean
+scopedAt_root (ds : Decls ρ) (short : String) : scopedAt ds "" short = qualified ds short
+```
+
+- Derived: scoped_flat at the root namespace
+
 ## Links
 
 | Function | Implements | Theorem |
@@ -2080,7 +2369,10 @@ conforms_table (rs : List Fit) : conforms rs = if Fit.misfit ∈ rs then .no els
 | `vocab.admits` | `Calculus.Fit.admits` | `Writfold.Core.Conform.fit_admits_implements` |
 | `vocab.all` | `Calculus.Fit.all` | `Writfold.Core.Conform.fit_all_implements` |
 | `vocab.conforms` | `Calculus.conforms` | `Writfold.Core.Conform.conforms_implements` |
+| `vocab.is_a` | `Calculus.isA` | `Writfold.Core.Conform.is_a_implements` |
 | `vocab.placed` | `Calculus.placed` | `Writfold.Core.Conform.placed_implements` |
+| `vocab.scoped` | `Calculus.«scoped»` | `Writfold.Core.Conform.scoped_implements` |
+| `vocab.typed` | `Calculus.typed` | `Writfold.Core.Conform.typed_implements` |
 | `walk.complete` | `Calculus.whole` | `Writfold.Core.Conform.walk_complete_implements` |
 | `walk.complete_within` | `Calculus.whole` | `Writfold.Core.Conform.walk_complete_within_implements` |
 
@@ -2277,3 +2569,4 @@ conforms_table (rs : List Fit) : conforms rs = if Fit.misfit ∈ rs then .no els
 | `verdict.reply` | reading one checker reply (reply_spec): protocol, not judgment |
 | `vocab.absent` | whether no place has a given fit; the membership all is built from (absent_spec, all_spec) |
 | `vocab.rank` | a fit's place in the order all reads them; a helper of all (rank_spec, all_spec) |
+| `vocab.within` | whether an integer is within bounds, each open or given; the test typed is built from (within_spec, typed_spec) |

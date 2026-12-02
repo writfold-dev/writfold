@@ -63,3 +63,4 @@ import Writfold.Conform.Outbound
 import Writfold.Conform.Claims
 import Writfold.Conform.Direct
 import Writfold.Conform.Life
+import Writfold.Conform.Kinds

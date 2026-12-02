@@ -1350,6 +1350,41 @@ MUTANTS = (
            "    } else if untyped > 0 || fits == 0 {",
            "    } else if fits == 0 {",
            ("Writfold.Core.Vocab.conforms_spec",)),
+    # law V over a chain (#292): the kind itself is a candidate, not only its parents
+    Mutant("parent-only", "vocab.rs",
+           "        if at < listed.len() && listed[at] {",
+           "        if at != kind && at < listed.len() && listed[at] {",
+           ("Writfold.Core.Vocab.is_a_loop_spec",)),
+    # law V: a declaration that could not be read is not a root
+    Mutant("unread-is-root", "vocab.rs",
+           "            Up::Unread => return search(false, found),",
+           "            Up::Unread => return search(true, found),",
+           ("Writfold.Core.Vocab.is_a_loop_spec",)),
+    # law V: running out of fuel never says no
+    Mutant("fuel-out-is-no", "vocab.rs",
+           "        if fuel == 0 || at >= up.len() {\n            return search(false, found);",
+           "        if fuel == 0 || at >= up.len() {\n            return search(true, found);",
+           ("Writfold.Core.Vocab.is_a_loop_spec",)),
+    # law V over a typed value: a text is no integer
+    Mutant("string-is-int", "vocab.rs",
+           "            Shape::Int(..) | Shape::Bool => Fact::Unmet,",
+           "            Shape::Int(..) => Fact::Met,\n            Shape::Bool => Fact::Unmet,",
+           ("Writfold.Core.Vocab.typed_spec",)),
+    # law V: nor is a bool
+    Mutant("bool-is-int", "vocab.rs",
+           "            Shape::Text | Shape::Int(..) | Shape::OneOf => Fact::Unmet,",
+           "            Shape::Int(..) => Fact::Met,\n            Shape::Text | Shape::OneOf => Fact::Unmet,",
+           ("Writfold.Core.Vocab.typed_spec",)),
+    # law V: a bound that is given holds
+    Mutant("bound-open", "vocab.rs",
+           "        Some(bound) => value <= bound,",
+           "        Some(_) => true,",
+           ("Writfold.Core.Vocab.within_spec",)),
+    # law R over namespaces (#298): an ambiguity in the own namespace is never settled by the root
+    Mutant("own-ambiguous-falls-through", "vocab.rs",
+           "    } else if own > 1 {\n        Scope::Ambiguous",
+           "    } else if own > 1 && root == 0 {\n        Scope::Ambiguous",
+           ("Writfold.Core.Vocab.scoped_spec",)),
     # law T over data: nothing leaves a final state
     Mutant("final-leaves", "life.rs",
            "    if final_from || same {",
@@ -2620,6 +2655,56 @@ CORE_MUTANTS = (
                "  if found then .yes else if isWhole then .no else .unknown",
                "  if found then .yes else .no",
                ("Calculus.absence_needs_whole",)),
+    # law V over a chain (#292): out of fuel is not a whole chain
+    CoreMutant("climb-fuel-out-whole", "Kinds.lean",
+               "  | 0, k => ([k], false)",
+               "  | 0, k => ([k], true)",
+               ("Calculus.climb_complete", "Calculus.climb_whole_root", "Calculus.unread_never_no")),
+    # law V: an unread declaration is not a root
+    CoreMutant("climb-unread-whole", "Kinds.lean",
+               "    | .unread => ([k], false)",
+               "    | .unread => ([k], true)",
+               ("Calculus.climb_unread",)),
+    # law V: the kind itself is a candidate
+    CoreMutant("isA-skips-kind", "Kinds.lean",
+               "  search (climb up fuel k).2 ((climb up fuel k).1.any listed)",
+               "  search (climb up fuel k).2 ((climb up fuel k).1.tail.any listed)",
+               ("Calculus.isA_complete", "Calculus.isA_flat", "Calculus.isA_witness")),
+    # law V over a typed value: nothing converts
+    CoreMutant("typed-coerces", "Kinds.lean",
+               "  | .bool, .bool, _ => .yes\n",
+               "  | .bool, .bool, _ => .yes\n  | .int _ _, .bool, _ => .yes\n",
+               ("Calculus.typed_no_coercion",)),
+    # law V: a bound that is given holds
+    CoreMutant("range-strict", "Kinds.lean",
+               "| some l => decide (l ≤ i)",
+               "| some l => decide (l < i)",
+               ("Calculus.typed_range",)),
+    # law V: an enumerated word is one of those listed
+    CoreMutant("enum-always", "Kinds.lean",
+               "  | .oneOf, .text, a => if a then .yes else .no",
+               "  | .oneOf, .text, _ => .yes",
+               ("Calculus.typed_enum",)),
+    # law V: a value that could not be read is not told
+    CoreMutant("unread-value-no", "Kinds.lean",
+               "  | _, .unread, _ => .unknown",
+               "  | _, .unread, _ => .no",
+               ("Calculus.unread_value_untyped",)),
+    # law R over namespaces (#298): an ambiguity in the own namespace is never settled by the root
+    CoreMutant("scoped-ambiguous-falls", "Namespaces.lean",
+               "  | .none => root\n  | r => r",
+               "  | .none => root\n  | .ambiguous => root\n  | r => r",
+               ("Calculus.scoped_ambiguous_never_one", "Calculus.scoped_one_from", "Calculus.scoped_own_first")),
+    # law R: the own namespace comes first
+    CoreMutant("scoped-root-first", "Namespaces.lean",
+               "  scopedRes (resolve own) (resolve root)",
+               "  scopedRes (resolve root) (resolve own)",
+               ("Calculus.scoped_ambiguous_never_one", "Calculus.scoped_one_from", "Calculus.scoped_own_first")),
+    # law R: a qualified name is exactly the declarations at its path
+    CoreMutant("qualified-other-paths", "Namespaces.lean",
+               "  (ds.filter (fun d => d.1 == path)).map",
+               "  (ds.filter (fun d => d.1 != path)).map",
+               ("Calculus.qualified_exact",)),
 )
 
 # lake reports `error: <path>.lean:<line>:<col>: <message>`
@@ -2836,6 +2921,14 @@ DERIVED = {
     "Calculus.conforms_needs_whole": "remainder_never_whole at an untyped record",
     "Calculus.misfit_never_conforms": "universal_no_of_witness at a misfit record",
     "Calculus.Life.ofTable_final": "final_stays: Life.ofTable proves final_absorbs in its definition",
+    "Calculus.isA_no_needs_whole": "absence_needs_whole at the chain's search",
+    "Calculus.cycle_never_no": "climb_whole_root with climb_reaches: a whole chain ends at a root",
+    "Calculus.typed_range_closed": "typed_range at two given bounds",
+    "Calculus.unread_value_never_misfit": "unread_value_untyped, placed at a declared place",
+    "Calculus.typed_misfit_needs_read": "unread_value_never_misfit",
+    "Calculus.scoped_not_found": "the definition of scopedRes at two empty steps",
+    "Calculus.scoped_flat": "the definition of scopedRes: a step that found nothing is its own fall-back",
+    "Calculus.scopedAt_root": "scoped_flat at the root namespace",
 }
 
 

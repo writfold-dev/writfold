@@ -1095,7 +1095,7 @@ inductive verdict.Handshake where
 | Op : verdict.Handshake
 
 /-- [writfold_core::vocab::Fit]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 12:0-20:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 13:0-21:1
     Visibility: public -/
 @[discriminant isize]
 inductive vocab.Fit where
@@ -1103,5 +1103,46 @@ inductive vocab.Fit where
 | Fits : vocab.Fit
 | Misfit : vocab.Fit
 | Untyped : vocab.Fit
+
+/-- [writfold_core::vocab::Up]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 98:0-105:1
+    Visibility: public -/
+@[discriminant isize]
+inductive vocab.Up where
+| Root : vocab.Up
+| Parent : Std.Usize → vocab.Up
+| Unread : vocab.Up
+
+/-- [writfold_core::vocab::Shape]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 137:0-143:1
+    Visibility: public -/
+@[discriminant isize]
+inductive vocab.Shape where
+| Text : vocab.Shape
+| Int : Option Std.I64 → Option Std.I64 → vocab.Shape
+| Bool : vocab.Shape
+| OneOf : vocab.Shape
+
+/-- [writfold_core::vocab::Seen]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 148:0-156:1
+    Visibility: public -/
+@[discriminant isize]
+inductive vocab.Seen where
+| Text : vocab.Seen
+| Int : Std.I64 → vocab.Seen
+| Bool : vocab.Seen
+| Null : vocab.Seen
+| Other : vocab.Seen
+| Unread : vocab.Seen
+
+/-- [writfold_core::vocab::Scope]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 208:0-217:1
+    Visibility: public -/
+@[discriminant isize]
+inductive vocab.Scope where
+| Own : vocab.Scope
+| Root : vocab.Scope
+| Ambiguous : vocab.Scope
+| Missing : vocab.Scope
 
 end writfold_core

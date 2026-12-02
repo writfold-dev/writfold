@@ -2008,6 +2008,46 @@ implements = "Calculus.Life.ofTable"
 theorem = "Writfold.Core.Conform.way_of_implements"
 laws = ["Calculus.Life.ofTable_unlisted", "Calculus.Life.ofTable_final", "Calculus.Life.ofTable_same", "Calculus.Life.ofTable_past"]
 
+# --- #292 law V over a chain and a typed value; #298 namespaces ---
+
+[[local]]
+type = "vocab.Up"
+why = "what a kind says of its parent: a root, an index, or unread; read through upOf as Calculus.Up over indices, not a word"
+
+[[local]]
+type = "vocab.Shape"
+why = "a field's declared shape, with i64 bounds; read through shapeOf as Calculus.Shape, not onto it (i64 is bounded) and not a word"
+
+[[local]]
+type = "vocab.Seen"
+why = "what a value read as, with an i64 integer; read through seenOf as Calculus.Seen, not onto it and not a word"
+
+[[local]]
+type = "vocab.Scope"
+why = "which namespace a short name resolved in; read from the two resolutions by scoped_implements, not a word"
+
+[[link]]
+function = "vocab.is_a"
+implements = "Calculus.isA"
+theorem = "Writfold.Core.Conform.is_a_implements"
+laws = ["Calculus.isA_flat", "Calculus.isA_witness", "Calculus.isA_no_needs_whole", "Calculus.isA_complete", "Calculus.cycle_never_no", "Calculus.unread_never_no"]
+
+[[link]]
+function = "vocab.typed"
+implements = "Calculus.typed"
+theorem = "Writfold.Core.Conform.typed_implements"
+laws = ["Calculus.typed_no_coercion", "Calculus.typed_range", "Calculus.typed_enum", "Calculus.unread_value_untyped", "Calculus.unread_value_never_misfit"]
+
+[[link]]
+function = "vocab.scoped"
+implements = "Calculus.«scoped»"
+theorem = "Writfold.Core.Conform.scoped_implements"
+laws = ["Calculus.scoped_own_first", "Calculus.scoped_ambiguous_never_one", "Calculus.scoped_not_found", "Calculus.scoped_flat"]
+
+[[out]]
+function = "vocab.within"
+why = "whether an integer is within bounds, each open or given; the test typed is built from (within_spec, typed_spec)"
+
 [[out]]
 function = "vocab.rank"
 why = "a fit's place in the order all reads them; a helper of all (rank_spec, all_spec)"

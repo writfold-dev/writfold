@@ -4700,3 +4700,67 @@ subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "absent-inverted",
 ]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/vocab.rs"
+function = "is_a"
+lean = "writfold_core.vocab.is_a"
+theorems = [
+  "Writfold.Core.Conform.is_a_implements",
+  "Writfold.Core.Vocab.is_a_loop_spec",
+  "Writfold.Core.Vocab.is_a_spec",
+]
+total = "Writfold.Core.Vocab.is_a_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "parent-only",
+  "unread-is-root",
+  "fuel-out-is-no",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/vocab.rs"
+function = "typed"
+lean = "writfold_core.vocab.typed"
+theorems = [
+  "Writfold.Core.Conform.typed_implements",
+  "Writfold.Core.Vocab.typed_spec",
+  "Writfold.Core.Vocab.unread_value_unknown",
+]
+total = "Writfold.Core.Vocab.typed_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "string-is-int",
+  "bool-is-int",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/vocab.rs"
+function = "within"
+lean = "writfold_core.vocab.within"
+theorems = [
+  "Writfold.Core.Vocab.within_spec",
+]
+total = "Writfold.Core.Vocab.within_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "bound-open",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/vocab.rs"
+function = "scoped"
+lean = "writfold_core.vocab.scoped"
+theorems = [
+  "Writfold.Core.Conform.scoped_implements",
+  "Writfold.Core.Vocab.scoped_spec",
+]
+total = "Writfold.Core.Vocab.scoped_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "own-ambiguous-falls-through",
+]
