@@ -2,11 +2,11 @@
 rfc: "2026-11-30-user-vocabulary"
 title: "Law V, vocabulary, and law T said of a user's table: kinds, relations and lifecycles a team declares in TOML, and what Writfold then flags and refuses"
 status: accepted
-implementation: not-started
+implementation: complete
 authors:
   - tknawara
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-02
 issue: "https://github.com/writfold-dev/writfold/issues/259"
 milestone: "v0.6.0-dev.42"
 supersedes: []
@@ -794,3 +794,16 @@ module stays under the 250-line budget.
      patches are seen by `vocab check --since`.
   6. Not built: subkinds, cardinality, field types, kind aliases,
      requirements on edges, inference of any sort.
+- 2026-12-02: implemented, marked complete. #275 to #279 landed and are
+  closed, released in v0.6.0-dev.42 (1 December): law V and `Life.ofTable`
+  (#275), the three definition schemas, `kb lint`, `kb vocab` and
+  `vocab check` (#276), `record link`, `record asset` and catalog rows under
+  a vocabulary (#277), `status --set` along a lifecycle with
+  `writfold_change` and `vocab check --since` (#278), and the guide, the
+  `kb init --example vocabulary` example and a vocabulary gate recipe
+  (#279). One kernel was added beyond the spec, `vocab::absent` (a helper of
+  `all`, declared out in `proofs/laws.toml`, with a claim for its total
+  theorem). Decision 6 is superseded in part by the
+  [vocabulary-expressiveness RFC](2026-12-01-vocabulary-expressiveness.md),
+  which builds subkinds, field types and cardinality; kind aliases (#24) and
+  inference stay unbuilt.
