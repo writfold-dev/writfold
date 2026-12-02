@@ -1,6 +1,6 @@
 # The ontology ladder: taxonomy, ontology, knowledge base, guardrails
 
-> **Status:** built in v0.6.0-dev.50 for the parts it shows (the query gates of rung 4 against the dev.50 binary, [recipe](recipes/guardrail-gate.sh)), which are the vocabulary keys and verbs of v0.6.0-dev.42 to dev.49 ([#304](https://github.com/writfold-dev/writfold/issues/304), part of [#299](https://github.com/writfold-dev/writfold/issues/299); the design is the [ontology ladder RFC](../rfcs/2026-12-02-ontology-ladder.md)). Every command and output below was run against the v0.6.0-dev.47 or v0.6.0-dev.48 binary in a scratch KB (the section on citing the vocabulary against dev.48, the section on asking in these words against dev.49); run ids, digests and paths are the ones of that run, and a `…` stands for text left out. What is not built is [listed at the end](#what-is-not-built) and labelled planned, with its issues.
+> **Status:** built in v0.6.0-dev.50 for the parts it shows (the query gates of rung 4 against the dev.50 binary, [recipe](recipes/guardrail-gate.sh)), which are the vocabulary keys and verbs of v0.6.0-dev.42 to dev.49 ([#304](https://github.com/writfold-dev/writfold/issues/304), part of [#299](https://github.com/writfold-dev/writfold/issues/299); the design is the [ontology ladder RFC](../rfcs/2026-12-02-ontology-ladder.md)). Every command and output below was run against the v0.6.0-dev.47 or v0.6.0-dev.48 binary in a scratch KB (the section on citing the vocabulary against dev.48, its two `renamed` rows of `kb stale` against the dev.50 tree, [#325](https://github.com/writfold-dev/writfold/issues/325); the section on asking in these words against dev.49); run ids, digests and paths are the ones of that run, and a `…` stands for text left out. What is not built is [listed at the end](#what-is-not-built) and labelled planned, with its issues.
 
 The [vocabulary guide](vocabulary.md) explains each file and key. This page puts them in order. A team's words come in four rungs, each built on the one below it, and each rung does three things with its words: it **declares** them in a file, it **flags** the records that do not fit when it reads, and it **refuses** the writes that would not fit. Declaring is optional at every rung: a KB with no `.writfold/vocabulary/` directory behaves as it always did.
 
@@ -250,8 +250,8 @@ kind kind:service A deployed process with an API @.writfold/vocabulary/kinds/ser
 
 ```text
 $ writfold kb stale proposals
-cite vocab:lifecycle:service#edge:deprecated->retired [renamed] at 72c4bc696ce6 @proposals/decision/2026-12-02-retire-quay-api/proposal.md:9 !renamed→svc
-cite vocab:lifecycle:service [renamed] at 72c4bc696ce6 @proposals/decision/2026-12-02-retire-quay-api/proposal.md:11 !renamed→svc
+cite vocab:lifecycle:service#edge:deprecated->retired [renamed] at 541fdbee21c8 @proposals/decision/2026-12-02-retire-quay-api/proposal.md:9 !renamed→svc
+cite vocab:lifecycle:service [renamed] at 541fdbee21c8 @proposals/decision/2026-12-02-retire-quay-api/proposal.md:11 !renamed→svc
 $ writfold kb stale proposals
 cite vocab:lifecycle:service#edge:deprecated->retired [changed] at 617ba5599f95 lifecycle:service#edge:deprecated->retired def 47373b7f74b3bb69 → 62fcb0b32b278084 @proposals/decision/2026-12-02-retire-quay-api/proposal.md:9 !changed
 cite vocab:lifecycle:service [changed] at 617ba5599f95 lifecycle:service def 98e31b4ab735d83b → 1a1401f13d332061 @proposals/decision/2026-12-02-retire-quay-api/proposal.md:11 !changed
