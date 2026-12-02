@@ -128,11 +128,17 @@ fn finals(c: &mut Check<'_>, states: &[String]) -> Option<(Vec<String>, Vec<Span
         Field::Got(given) => given.value,
     };
     let mut fine = true;
-    for item in &given {
+    for (n, item) in given.iter().enumerate() {
         if !states.iter().any(|s| s == item.str()) {
             let why = format!("final state {:?} is not in `states`", item.str());
             c.error("ref.undefined", Some(item.span), why)
                 .label("names no state");
+            fine = false;
+        } else if given[..n].iter().any(|e| e.str() == item.str()) {
+            let why = format!("state {:?} is in `final` twice", item.str());
+            c.error("value.twice", Some(item.span), why)
+                .label("already listed")
+                .help("list each final state once".into());
             fine = false;
         }
     }

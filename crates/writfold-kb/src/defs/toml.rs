@@ -46,13 +46,14 @@ pub fn read(text: &str, sink: &mut Sink<'_>) -> Doc {
 
 /// [`read`] in the dialect of the file's schema.
 pub fn read_in(text: &str, sink: &mut Sink<'_>, dialect: Dialect) -> Doc {
-    let mut cur = Cursor { text, pos: 0 };
+    let mut cur = Cursor::at(text, 0);
     let mut doc = Doc::default();
     let mut target = Target::Top;
     let mut scratch: Vec<Entry> = Vec::new();
     loop {
         cur.space();
         let Some(first) = cur.peek() else {
+            stray(&mut cur, sink);
             return doc;
         };
         let start = cur.pos;
@@ -87,6 +88,30 @@ pub fn read_in(text: &str, sink: &mut Sink<'_>, dialect: Dialect) -> Doc {
     }
 }
 
+/// The control characters met in comments and the lone carriage returns
+/// between lines, each reported once: TOML 1.0 refuses both (#290).
+fn stray(cur: &mut Cursor<'_>, sink: &mut Sink<'_>) {
+    let mut seen = std::mem::take(&mut cur.stray);
+    seen.sort_unstable();
+    seen.dedup();
+    for at in seen {
+        let lone = cur.text[at..].starts_with('\r');
+        let (why, help) = match lone {
+            true => (
+                "a carriage return not followed by a line feed",
+                "end lines with \\n or \\r\\n",
+            ),
+            false => (
+                "a control character in a comment",
+                "remove it from the comment",
+            ),
+        };
+        let width = cur.text[at..].chars().next().map_or(1, char::len_utf8);
+        let fault = Fault::new("syntax.escape", Span::new(at, at + width), why.into(), "");
+        sink.fault(fault.help(help.into()));
+    }
+}
+
 /// Where the entries after a header go.
 pub enum Target {
     Top,
@@ -110,7 +135,7 @@ fn twice(into: &mut Vec<Entry>, entry: Entry, sink: &mut Sink<'_>) {
 
 /// The key a broken line starts with, if it has one followed by `=`.
 fn key_of(text: &str, start: usize) -> Option<Spanned<String>> {
-    let cur = Cursor { text, pos: start };
+    let cur = Cursor::at(text, start);
     if !cur.at_key_line() {
         return None;
     }
@@ -132,10 +157,7 @@ fn skip(cur: &mut Cursor<'_>, resume: Resume) {
                 return;
             }
             cur.skip_line();
-            let mut probe = Cursor {
-                text: cur.text,
-                pos: cur.pos,
-            };
+            let mut probe = Cursor::at(cur.text, cur.pos);
             probe.space();
             if probe.at_key_line() || probe.peek().is_none() {
                 cur.pos = probe.pos;

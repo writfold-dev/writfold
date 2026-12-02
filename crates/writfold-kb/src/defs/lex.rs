@@ -36,6 +36,19 @@ impl Fault {
 pub struct Cursor<'t> {
     pub text: &'t str,
     pub pos: usize,
+    /// Offsets of control characters met inside comments: TOML refuses
+    /// them, and [`Cursor::blank`] cannot stop to say so (#290).
+    pub stray: Vec<usize>,
+}
+
+impl<'t> Cursor<'t> {
+    pub fn at(text: &'t str, pos: usize) -> Self {
+        Cursor {
+            text,
+            pos,
+            stray: Vec::new(),
+        }
+    }
 }
 
 impl Cursor<'_> {
@@ -56,7 +69,11 @@ impl Cursor<'_> {
         }
         if self.peek() == Some('#') {
             while !matches!(self.peek(), None | Some('\n')) {
-                self.bump();
+                let at = self.pos;
+                let crlf = self.text[at..].starts_with("\r\n");
+                if self.bump().is_some_and(|c| c.is_control() && c != '\t') && !crlf {
+                    self.stray.push(at);
+                }
             }
         }
     }
@@ -66,6 +83,10 @@ impl Cursor<'_> {
         loop {
             self.blank();
             match self.peek() {
+                Some('\r') if !self.text[self.pos..].starts_with("\r\n") => {
+                    self.stray.push(self.pos);
+                    self.bump();
+                }
                 Some('\n' | '\r') => {
                     self.bump();
                 }
@@ -221,7 +242,9 @@ fn multi_body(
                 let fault = Fault::new("syntax.unclosed-string", span(start, at), why, "");
                 return Err(fault.help(format!("add {q}{q}{q} where the string ends")));
             }
-            Some(c) if Some(c) == quote && rest.chars().take(3).all(|r| r == c) => {
+            Some(c)
+                if Some(c) == quote && rest.chars().take(3).filter(|r| *r == c).count() == 3 =>
+            {
                 if rest.chars().nth(3) == Some(c) {
                     let why = "more than three quotes close this string".into();
                     let fault = Fault::new("syntax.subset", span(at, at + 4), why, "");
@@ -240,6 +263,11 @@ fn multi_body(
                 }
                 text.text.push(escape(cur, at)?);
                 text.plain = false;
+            }
+            Some('\r') if !rest.starts_with("\r\n") => {
+                let why = "a carriage return not followed by a line feed".into();
+                let fault = Fault::new("syntax.escape", span(at, at + 1), why, "");
+                return Err(fault.help("end lines with \\n or \\r\\n, or write \\r".into()));
             }
             Some(c) if c.is_control() && !matches!(c, '\t' | '\n' | '\r') => {
                 let why = "a control character in a string".into();
@@ -295,7 +323,7 @@ fn escape(cur: &mut Cursor<'_>, start: usize) -> Result<char, Fault> {
             _ => break,
         }
     }
-    let decoded = (hex.chars().count() == width)
+    let decoded = (hex.chars().count() == width && hex.chars().all(|c| c.is_ascii_hexdigit()))
         .then(|| u32::from_str_radix(&hex, 16).ok())
         .flatten()
         .and_then(char::from_u32);
