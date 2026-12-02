@@ -151,7 +151,22 @@ The worktree is recorded, not created. `writfold-run.json` holds its local path;
 
 Other kinds (`web`, `record`, `ticket` and so on) carry a `seen` time and `ttl`, or a record `state` that is compared with the record's current status. A token starting `⟦cite illus` is illustrative and never checked.
 
-Every kind other than `code`, `gate`, `record` and `proposal` is checked by time: fresh until `seen` plus its lifetime, `expired` after. **A token without `ttl=` never expires** unless its kind is declared with a default. A KB whose tokens leave out `ttl=` should declare its kinds, one file per kind at the KB root:
+**A citation of the vocabulary** (`kind=vocab`, built in v0.6.0-dev.48, [#306](https://github.com/writfold-dev/writfold/issues/306)) pins a kind, a relation, a lifecycle or one part of one by the digest of its normal form, and is checked against the vocabulary, not Git:
+
+```text
+$ writfold kb cite make --kind vocab id=lifecycle:service#edge:deprecated->retired
+cite vocab:lifecycle:service#edge:deprecated->retired ⟦cite kind=vocab id=lifecycle:service#edge:deprecated->retired def=47373b7f74b3bb69 seen=2026-12-02T08:03Z⟧
+```
+
+| Field | Meaning |
+|---|---|
+| `id` | `<kind\|relation\|lifecycle>:<name>`, then optionally `#field:KEY`, `#state:WORD`, `#edge:A->B`, `#end:from` or `#end:to`; a namespaced name is qualified (`kind:infra/queue`) |
+| `def` | 16 hex digits of SHA-256 over the cited entity in the normal form: a whole declaration with its description and what it inherits, a part alone |
+| `seen` | when it was made; it does not age the token |
+
+`kb stale` reads it `fresh`, `changed`, `gone`, `renamed→<name>` (exactly one other declaration of the sort has the cited body) or `unverifiable` (two declarations answer the name, the declaration's file does not read, or a file of the sort's directory did not read, so the name may be in it). `kb lint --records` reports a reference that never resolved. The guide has [the whole walk](ontology-ladder.md#citing-the-vocabulary); the strings are on [the grammar page](../writfold/vocabulary-grammar.md#citations). An older binary reads `kind=vocab` as a time-based kind and never ages it, so roll the binary out before the first token.
+
+Every kind other than `code`, `gate`, `record`, `proposal` and `vocab` is checked by time: fresh until `seen` plus its lifetime, `expired` after. **A token without `ttl=` never expires** unless its kind is declared with a default. A KB whose tokens leave out `ttl=` should declare its kinds, one file per kind at the KB root:
 
 ```toml
 # .writfold/sources/ticket.toml
@@ -165,7 +180,7 @@ description = "tracker items"
 
 | Key | Meaning |
 |---|---|
-| `kind` | the kind, equal to the file name; `code`, `gate`, `record` and `proposal` cannot be declared |
+| `kind` | the kind, equal to the file name; `code`, `gate`, `record`, `proposal` and `vocab` cannot be declared |
 | `freshness` | `ttl`: fresh until `seen` plus the lifetime; `immutable`: fresh at any age, without `seen=`; `checked`: asked of an external checker by `stale` ([checkers](checkers.md), built in v0.5.0-dev.2) |
 | `default_ttl` | the lifetime of a token without `ttl=`, as `<N>d` or `<N>h`; not allowed with `immutable` or `checked` |
 | `required` | fields every token of the kind must carry; a token without one is `unverifiable`, naming the field |

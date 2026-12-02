@@ -111,6 +111,7 @@ impl View {
 fn from_checked(checked: &Checked) -> Shown {
     let moved = match &checked.verdict {
         Verdict::Moved { path, first, last } => (Some(*first), Some(*last), path.clone()),
+        Verdict::Renamed { to } => (None, None, Some(to.clone())),
         _ => (None, None, None),
     };
     Shown {

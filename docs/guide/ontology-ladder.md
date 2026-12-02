@@ -1,6 +1,6 @@
 # The ontology ladder: taxonomy, ontology, knowledge base, guardrails
 
-> **Status:** built in v0.6.0-dev.47 for the parts it shows, which are the vocabulary keys and verbs of v0.6.0-dev.42 to dev.47 ([#304](https://github.com/writfold-dev/writfold/issues/304), part of [#299](https://github.com/writfold-dev/writfold/issues/299); the design is the [ontology ladder RFC](../rfcs/2026-12-02-ontology-ladder.md)). Every command and output below was run against the v0.6.0-dev.47 binary in a scratch KB; run ids, digests and paths are the ones of that run, and a `…` stands for text left out. What is not built is [listed at the end](#what-is-not-built) and labelled planned, with its issues.
+> **Status:** built in v0.6.0-dev.48 for the parts it shows, which are the vocabulary keys and verbs of v0.6.0-dev.42 to dev.48 ([#304](https://github.com/writfold-dev/writfold/issues/304), part of [#299](https://github.com/writfold-dev/writfold/issues/299); the design is the [ontology ladder RFC](../rfcs/2026-12-02-ontology-ladder.md)). Every command and output below was run against the v0.6.0-dev.47 or v0.6.0-dev.48 binary in a scratch KB (the section on citing the vocabulary against dev.48); run ids, digests and paths are the ones of that run, and a `…` stands for text left out. What is not built is [listed at the end](#what-is-not-built) and labelled planned, with its issues.
 
 The [vocabulary guide](vocabulary.md) explains each file and key. This page puts them in order. A team's words come in four rungs, each built on the one below it, and each rung does three things with its words: it **declares** them in a file, it **flags** the records that do not fit when it reads, and it **refuses** the writes that would not fit. Declaring is optional at every rung: a KB with no `.writfold/vocabulary/` directory behaves as it always did.
 
@@ -214,6 +214,71 @@ $ writfold kb vocab --json | jq -c '.vocabulary.lifecycles[0].edges[]'
 - **Flagged:** by `kb vocab check`, and in `kb context ID` on the record asked about; `kb vocab check --since REV` also judges the changes made since a revision, such as a state set by hand.
 - **Refused:** by the two writes of the rungs below, which is the only place a record is stopped.
 
+### Citing the vocabulary
+
+A decision can rely on a declaration, and notice when it moves. A `kind=vocab` citation names a kind, a relation or a lifecycle, or one part of it (`kind:service#field:criticality`, `lifecycle:service#state:deprecated`, `lifecycle:service#edge:deprecated->retired`, `relation:owned-by#end:to`), and pins it by the `def` digest of the normal form: a whole declaration by its description, what it inherits and its parts, a part by that part alone, so editing a kind's description does not move a citation of one of its fields (built in v0.6.0-dev.48, [#306](https://github.com/writfold-dev/writfold/issues/306); the strings are on [the grammar page](../writfold/vocabulary-grammar.md#citations)). `cite make` prints the token, and refuses a name nothing declares or a part it lacks, with what is near:
+
+```text
+$ writfold kb cite make --kind vocab id=lifecycle:service#edge:deprecated->retired
+cite vocab:lifecycle:service#edge:deprecated->retired ⟦cite kind=vocab id=lifecycle:service#edge:deprecated->retired def=47373b7f74b3bb69 seen=2026-12-02T08:03Z⟧
+# note: pinned to the vocabulary as it reads now
+$ writfold kb cite make --kind vocab id=kind:sevice
+writfold kb: refused: kind "sevice" is not declared; did you mean `kind:service`?
+$ writfold kb cite make --kind vocab id=lifecycle:service#edge:active->retire
+writfold kb: refused: lifecycle:service has no edge "active -> retire"; its edges are: active -> deprecated, active -> retired, deprecated -> retired, planned -> active
+```
+
+The decision to retire the service, written in `proposals/decision/2026-12-02-retire-quay-api/proposal.md`, holds that token, one of the field `kind:service#field:criticality` and one of the whole `lifecycle:service`. `kb uses` lists what cites a declaration, each row with the verdict its citation reads now, and `kb context` shows the declaration:
+
+```text
+$ writfold kb uses lifecycle:service#edge:deprecated->retired
+decision proposal/2026-12-02-retire-quay-api [proposed] Retire the Quay API @proposals/decision/2026-12-02-retire-quay-api/proposal.md:3
+  via: cites (cite) @proposals/decision/2026-12-02-retire-quay-api/proposal.md:9
+  cites: lifecycle:service#edge:deprecated->retired [fresh] @proposals/decision/2026-12-02-retire-quay-api/proposal.md:9
+# note: citations of lifecycle:service; a verdict is read from the vocabulary as it is now, and reliance that no citation names is not traced
+$ writfold kb context kind:service
+kind kind:service A deployed process with an API @.writfold/vocabulary/kinds/service.toml:2
+  chain: service -> workload
+  field: locator: string (from service)
+  field: criticality: string (from service)
+  lifecycle: service (from service)
+  records: 1 asset record(s) are of this kind
+  cited: 1 citation(s); writfold kb uses kind:service
+```
+
+`kb stale` judges the citation against the vocabulary as the KB has it, with no Git run and nothing stored. The words are the shipped ones; the decision is proved ([laws](../writfold/laws.md), law U: `gone` is said only of a directory read whole). When the lifecycle file is renamed with its body unchanged, the citation of the whole lifecycle follows it and the citation of the edge, which cannot say where an edge went, is `gone`; when the edge loses its `[needs]` line both read `changed`; when a file of the directory does not read, nothing is `gone`:
+
+```text
+$ writfold kb stale proposals
+cite vocab:lifecycle:service#edge:deprecated->retired [gone] at 72c4bc696ce6 lifecycle:service is not declared @proposals/decision/2026-12-02-retire-quay-api/proposal.md:9 !gone
+cite vocab:lifecycle:service [renamed] at 72c4bc696ce6 @proposals/decision/2026-12-02-retire-quay-api/proposal.md:11 !renamed→svc
+$ writfold kb stale proposals
+cite vocab:lifecycle:service#edge:deprecated->retired [changed] at 617ba5599f95 lifecycle:service#edge:deprecated->retired def 47373b7f74b3bb69 → 62fcb0b32b278084 @proposals/decision/2026-12-02-retire-quay-api/proposal.md:9 !changed
+cite vocab:lifecycle:service [changed] at 617ba5599f95 lifecycle:service def 98e31b4ab735d83b → 1a1401f13d332061 @proposals/decision/2026-12-02-retire-quay-api/proposal.md:11 !changed
+$ writfold kb stale proposals
+cite vocab:lifecycle:service#edge:deprecated->retired [unverifiable] at e877fe59f7ba a file of .writfold/vocabulary/lifecycles did not read, so lifecycle:service may be in it @proposals/decision/2026-12-02-retire-quay-api/proposal.md:9 !unverifiable
+cite vocab:lifecycle:service [unverifiable] at e877fe59f7ba a file of .writfold/vocabulary/lifecycles did not read, so lifecycle:service may be in it @proposals/decision/2026-12-02-retire-quay-api/proposal.md:11 !unverifiable
+```
+
+`kb lint --records` reports what never resolved, at the line and column of the value; `stale` reports what resolved once and has since changed. A name is not called undeclared while a file of its directory did not read:
+
+```text
+$ writfold kb lint --records
+error[ref.undefined]: kind "servce" is not declared
+  --> proposals/decision/2026-12-02-retire-quay-api/proposal.md:10:48
+   |
+10 | …judged by: ⟦cite kind=vocab id=kind:servce#field:criticality def=a6d62c7cfdb898ec seen=2026-1…
+   |                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no .writfold/vocabulary/kinds/servce.toml
+   |
+   = help: did you mean `kind:service`?
+```
+
+A part its declaration lacks is `ref.undefined` with the parts it has in a note, an `id` that is not a reference or a `def` that is not 16 hexadecimal digits is `value.form`, and two declarations answering one name is `ref.ambiguous`. A vocabulary citation that is not `fresh` grounds nothing: a checklist row never takes it as evidence.
+
+- **Declared:** nothing; a citation is written in a record, by `cite make`.
+- **Flagged:** by `kb stale` (five words) and, for a reference that never resolved, `kb lint --records`.
+- **Refused:** `cite make` of a name or part that is not declared. No write of a record is refused by a citation.
+
 ## Rung 4: guardrails
 
 A guardrail turns a judgment into something that holds without anyone remembering to ask. Two are built.
@@ -270,9 +335,9 @@ asset quay-api [retired] Quay API @inventory/assets/quay-api.json:6
 
 ## What is not built
 
-Everything below is **planned**; none of it acts in v0.6.0-dev.47, and the commands in these lists are not on the binary. They are accepted designs, each with its issues:
+Everything below is **planned**; none of it acts in v0.6.0-dev.48, and the commands in these lists are not on the binary. They are accepted designs, each with its issues:
 
-- **Citations of the vocabulary** (v0.6.0-dev.48, [#305](https://github.com/writfold-dev/writfold/issues/305) to [#308](https://github.com/writfold-dev/writfold/issues/308); [RFC](../rfcs/2026-12-02-ontology-citations.md)): a document citing a kind, relation or lifecycle by the `def` digest the normal form carries, and `stale` saying when that declaration has moved. The digest is printed today, and nothing reads it.
+- **Typed mentions of the vocabulary** ([RFC](../rfcs/2026-12-02-ontology-citations.md), Later): `kind:service` written in prose, unpinned and inferred. Citations of the vocabulary are [built](#citing-the-vocabulary); a bare word is still never a reference.
 - **Queries in ontology terms** (v0.6.0-dev.49, [#309](https://github.com/writfold-dev/writfold/issues/309) to [#315](https://github.com/writfold-dev/writfold/issues/315); [RFC](../rfcs/2026-12-02-kb-queries-in-ontology-terms.md)): `kb find --where` (every asset of a kind or below it, in a state, with a field or a link), `context --rel`, `impact --rel` and `kb path`, `kb vocab next ID` (the changes a record may take now) and `delta --where`. Today `find` lists by record kind only and `context` shows a record's neighbours.
 - **Query gates** (v0.6.0-dev.50, [#316](https://github.com/writfold-dev/writfold/issues/316) to [#319](https://github.com/writfold-dev/writfold/issues/319); [RFC](../rfcs/2026-12-02-ontology-guardrails.md)): a query with an expectation as a gate (`--expect none|some`), `@record` for the record a gate is bound to, and a check that a gate named in `[needs]` exists. Today a gate over the vocabulary is the `kb vocab check` one above.
 - **`[needs]` values other than `gate:<id>`**, and counts above one: see [what is not built](vocabulary.md#what-is-not-built) in the vocabulary guide.

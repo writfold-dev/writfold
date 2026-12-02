@@ -127,6 +127,7 @@ pub fn target(c: &Citation) -> Option<String> {
         "proposal" => get("id").map(|id| super::typed("proposal/", &id)),
         "gate" => get("proposal").map(|id| super::typed("proposal/", &id)),
         "record" => c.path.as_ref().map(|path| format!("path:{path}")),
+        "vocab" => crate::vocab::vref::parse(&get("id")?).map(|r| r.node()),
         "deploy" => get("asset").or_else(|| get("service")),
         _ => None,
     }

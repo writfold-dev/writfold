@@ -23,8 +23,9 @@ investigation inv:2026/2026-06-01-flush-stalls-again [open] opened after sig:fsy
 | Flag | Meaning | What to do |
 |---|---|---|
 | `!moved→a-b` | the cited lines are intact at a new range or path | usually nothing; re-cite when convenient |
-| `!changed` | the cited lines were edited, or a cited record changed state | read the source again before relying on the row |
-| `!gone` | the file or lines no longer exist | find what replaced them |
+| `!changed` | the cited lines were edited, or a cited record changed state, or a cited declaration of the vocabulary (a `kind=vocab` token) or part of it no longer has the pinned digest | read the source again before relying on the row |
+| `!gone` | the file or lines no longer exist, or a cited vocabulary declaration or part is no longer declared (said only when its directory was read whole) | find what replaced them |
+| `!renamed→<name>` | a `kind=vocab` citation whose declaration is now under another name, with the same body | re-cite under the new name |
 | `!expired` | a time-limited citation (`ttl`, or its kind's `default_ttl`) ran out | look again and re-cite |
 | `!unverifiable` | no local clone of the cited repository (`repo-not-local`), bytes a partial clone lacks (`blob-not-local`), a Git failure in that clone (`git-error: …`); or a token without `seen=`, or without a field its kind declaration requires (the reason names it) | add or replace the clone ([`kb repos`](#local-clones-kb-repos)), or complete the token |
 | `!superseded→<id>` | a decision was replaced | follow the arrow |

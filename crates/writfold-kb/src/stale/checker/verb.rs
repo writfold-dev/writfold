@@ -32,6 +32,14 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &CheckerVerb, now: i64) 
     let declared = kinds::read(&ws.root)?;
     let (answer, name, args) = match verb {
         CheckerVerb::List => (list(ws, &declared), "checker-list", Vec::new()),
+        CheckerVerb::Make { kind, fields } if kind == "vocab" => {
+            let lookup = crate::vocab::cited::Lookup::new(session.vocabulary());
+            let token = crate::stale::vocab_cite::make(&lookup, fields, now)?;
+            let mut args = vec![kind.clone()];
+            args.extend(fields.iter().map(|(k, v)| format!("{k}={v}")));
+            let note = "pinned to the vocabulary as it reads now";
+            (made(token, note), "cite-make", args)
+        }
         CheckerVerb::Make { kind, fields } => {
             let decl = declared
                 .get(kind)
@@ -125,6 +133,20 @@ fn receipts_line(ws: &Workspace, kind: &Kind, checker: &str) -> Option<More> {
         text,
         ..More::default()
     })
+}
+
+/// The answer for a token the binary wrote itself.
+fn made(token: String, note: &str) -> Answer {
+    Answer {
+        rows: vec![Row {
+            kind: "cite",
+            id: crate::verbs::stale::target(&token),
+            text: token,
+            ..Row::default()
+        }],
+        notes: vec![note.to_owned()],
+        ..Answer::default()
+    }
 }
 
 fn refused(kind: &str, why: String) -> KbError {

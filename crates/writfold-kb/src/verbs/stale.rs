@@ -15,7 +15,7 @@ pub fn severity(verdict: &str) -> u8 {
         "gone" => 0,
         "changed" => 1,
         "unverifiable" => 2,
-        "moved" => 3,
+        "moved" | "renamed" => 3,
         "expired" => 4,
         "marked" => 5,
         "due" => 6,
@@ -59,6 +59,7 @@ pub fn flag(verdict: &str, moved: (Option<u32>, Option<u32>, Option<String>)) ->
         ("moved", (Some(a), Some(b), Some(p))) => format!("moved→{p}:{a}-{b}"),
         ("moved", (Some(a), Some(b), None)) => format!("moved→{a}-{b}"),
         ("marked", _) => "stale".to_owned(),
+        ("renamed", (_, _, Some(to))) => format!("renamed→{to}"),
         (other, _) => other.to_owned(),
     }
 }
@@ -152,6 +153,7 @@ fn detail(verdict: &Verdict) -> Option<String> {
 fn remember(session: &Session<'_>, cite: &Cite, checked: &Checked) -> Result<()> {
     let (first, last, path) = match &checked.verdict {
         Verdict::Moved { path, first, last } => (Some(*first), Some(*last), path.clone()),
+        Verdict::Renamed { to } => (None, None, Some(to.clone())),
         _ => (None, None, None),
     };
     session
@@ -264,6 +266,7 @@ fn mode_notes(answer: &mut Answer, offline: bool, cached: bool) {
 fn cite_row(cite: &Cite, checked: &Checked, name: &str) -> Row {
     let moved = match &checked.verdict {
         Verdict::Moved { path, first, last } => (Some(*first), Some(*last), path.clone()),
+        Verdict::Renamed { to } => (None, None, Some(to.clone())),
         _ => (None, None, None),
     };
     let head = Some(checked.head.as_str());

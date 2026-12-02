@@ -9,6 +9,7 @@ use super::lint::{File, Kind as FileKind};
 use crate::gate::def::Origin;
 use crate::layout::{Kind, classify};
 use crate::stale::kinds::Kinds;
+use crate::vocab::cited::Lookup;
 use std::path::Path;
 use writfold_core::diag::suggest::{did_you_mean, suggest};
 use writfold_core::diag::{LineIndex, Report, Span};
@@ -114,7 +115,7 @@ fn front(sink: &mut Sink<'_>, kind: Kind, text: &str) -> bool {
 }
 
 /// Citation tokens that do not read, and a declared field a token lacks.
-fn tokens(sink: &mut Sink<'_>, text: &str, kinds: &Kinds) {
+fn tokens(sink: &mut Sink<'_>, text: &str, (kinds, lookup): (&Kinds, &Lookup<'_>)) {
     let index = LineIndex::new(text);
     for c in crate::parse::cite::tokens(text)
         .into_iter()
@@ -130,6 +131,10 @@ fn tokens(sink: &mut Sink<'_>, text: &str, kinds: &Kinds) {
         if let Some(why) = &c.malformed {
             sink.error("value.form", Some(span), format!("citation token: {why}"))
                 .label("does not read");
+            continue;
+        }
+        if c.kind.as_deref() == Some("vocab") {
+            super::records_vocab::check(sink, span, &c, lookup);
             continue;
         }
         let fields: serde_json::Map<String, serde_json::Value> =
@@ -158,7 +163,7 @@ fn tokens(sink: &mut Sink<'_>, text: &str, kinds: &Kinds) {
 }
 
 /// One record file's faults.
-fn record(rel: &str, kind: Kind, text: &str, kinds: &Kinds) -> Report {
+fn record(rel: &str, kind: Kind, text: &str, with: (&Kinds, &Lookup<'_>)) -> Report {
     let mut sink = Sink::new(rel, text);
     let readable = match kind {
         _ if rel.ends_with(".json") => json(&mut sink, text),
@@ -174,7 +179,7 @@ fn record(rel: &str, kind: Kind, text: &str, kinds: &Kinds) -> Report {
         sink.error(code, None, format!("this record cannot be read: {why}"));
     }
     if rel.ends_with(".md") {
-        tokens(&mut sink, text, kinds);
+        tokens(&mut sink, text, with);
     }
     let mut report = sink.report();
     if report.diagnostics.is_empty() {
@@ -186,6 +191,8 @@ fn record(rel: &str, kind: Kind, text: &str, kinds: &Kinds) -> Report {
 /// Every record of the KB root, read and checked.
 pub fn files(kb: &Path) -> Vec<File> {
     let kinds = crate::stale::kinds::read(kb).unwrap_or_default();
+    let vocabulary = crate::vocab::load(kb);
+    let lookup = Lookup::new(vocabulary.as_ref());
     let mut paths = Vec::new();
     walk(kb, kb, &mut paths);
     paths.sort();
@@ -194,7 +201,7 @@ pub fn files(kb: &Path) -> Vec<File> {
         let Some(kind) = classify(&rel) else { continue };
         let (text, report) = match super::read_text(&kb.join(&rel), &rel) {
             Ok(text) => {
-                let report = record(&rel, kind, &text, &kinds);
+                let report = record(&rel, kind, &text, (&kinds, &lookup));
                 (text, report)
             }
             Err(problem) => (String::new(), problem.report),

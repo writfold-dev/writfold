@@ -25,6 +25,7 @@ pub mod lint_runs;
 pub mod lint_site;
 pub mod lint_vocab;
 pub mod records;
+mod records_vocab;
 pub mod table;
 pub mod toml;
 

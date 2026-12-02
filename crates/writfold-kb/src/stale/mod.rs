@@ -21,6 +21,7 @@ pub mod repos;
 pub mod span;
 pub mod target;
 pub(crate) mod unscanned;
+pub(crate) mod vocab_cite;
 
 pub(crate) use code::valid_path as code_path;
 pub(crate) use pinned::full as full_rev;
@@ -99,6 +100,11 @@ pub enum Verdict {
         detail: Option<String>,
     },
     Expired,
+    /// A vocabulary citation whose declaration is now under another
+    /// name (#306).
+    Renamed {
+        to: String,
+    },
     Unverifiable(String),
     /// An authored `stale=` mark, passed through.
     Marked(String),
@@ -114,6 +120,7 @@ impl Verdict {
             Self::Changed { .. } => "changed",
             Self::Gone { .. } => "gone",
             Self::Expired => "expired",
+            Self::Renamed { .. } => "renamed",
             Self::Unverifiable(_) => "unverifiable",
             Self::Marked(_) => "marked",
             Self::Due => "due",
@@ -192,6 +199,7 @@ fn judge(
 ) -> Result<Vec<Checked>> {
     let mut out: Vec<Option<Checked>> = vec![None; cites.len()];
     let mut code = Vec::new();
+    let mut lookup = None;
     for (index, cite) in cites.iter().enumerate() {
         if let Some(reason) = &cite.malformed {
             out[index] = Some(unverifiable(format!("malformed: {reason}")));
@@ -208,6 +216,13 @@ fn judge(
         } else {
             match cite.kind.as_deref() {
                 Some("code" | "gate") => code.push(index),
+                Some("vocab") => {
+                    let lookup = lookup.get_or_insert_with(|| {
+                        crate::vocab::cited::Lookup::new(session.vocabulary())
+                    });
+                    let head = session.pin.label();
+                    out[index] = Some(vocab_cite::check(lookup, cite, &head));
+                }
                 _ => out[index] = Some(other(session, kinds, cite, answers, receipts)?),
             }
         }
@@ -259,6 +274,7 @@ pub(crate) fn kernel(verdict: &Verdict) -> writfold_core::verdict::Verdict {
         Verdict::Changed { .. } => K::Changed,
         Verdict::Gone { .. } => K::Gone,
         Verdict::Expired => K::Expired,
+        Verdict::Renamed { .. } => K::Renamed,
         Verdict::Unverifiable(_) => K::Unverifiable,
         Verdict::Marked(_) => K::Marked,
         Verdict::Due => K::Due,

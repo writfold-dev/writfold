@@ -86,6 +86,9 @@ fn home(target: &Rec, src: &str, src_path: Option<&str>) -> bool {
 }
 
 pub fn uses(session: &Session<'_>, target: &str) -> Result<Answer> {
+    if let Some(r) = crate::vocab::vref::parse(target) {
+        return super::vocab_refs::uses(session, target, &r);
+    }
     let (node, range, rec) = match code_target(target) {
         Some((node, range)) => (node, range, None),
         None => match query::resolve(&session.conn, target)? {

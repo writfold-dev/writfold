@@ -23,6 +23,7 @@ pub fn word(v: &Verdict) -> Kernel {
         Verdict::Changed { .. } => Kernel::Changed,
         Verdict::Gone { .. } => Kernel::Gone,
         Verdict::Expired => Kernel::Expired,
+        Verdict::Renamed { .. } => Kernel::Renamed,
         Verdict::Unverifiable(_) => Kernel::Unverifiable,
         Verdict::Marked(_) => Kernel::Marked,
         Verdict::Due => Kernel::Due,

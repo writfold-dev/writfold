@@ -28,6 +28,9 @@ fn rank(kind: &str) -> u8 {
 }
 
 pub fn context(session: &Session<'_>, target: &str, depth: usize) -> Result<Answer> {
+    if let Some(r) = crate::vocab::vref::parse(target) {
+        return super::vocab_refs::context(session, target, &r);
+    }
     let rec = match query::resolve(&session.conn, target)? {
         Resolved::One(rec) => *rec,
         Resolved::Many(candidates) => return Ok(ambiguous(session, target, &candidates)),

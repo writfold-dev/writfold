@@ -19,6 +19,7 @@ pub mod stale;
 pub mod status;
 pub mod timeline;
 pub mod uses;
+mod vocab_refs;
 pub mod why;
 
 use crate::emit::{Answer, More, Row};

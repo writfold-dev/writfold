@@ -1,7 +1,7 @@
 //! Kind declarations: `.writfold/sources/<kind>.toml` at the KB root, one
 //! file per citation kind that is checked by time (every kind except
-//! `code`, `gate`, `record` and `proposal`, which are checked against Git
-//! and the index and cannot be declared).
+//! `code`, `gate`, `record`, `proposal` and `vocab`, which are checked
+//! against Git, the index or the vocabulary and cannot be declared).
 //!
 //! A declaration gives the kind's freshness rule (`ttl`; `immutable`:
 //! fresh at any age; or `checked`: asked of an external checker named by
@@ -26,7 +26,7 @@ use writfold_core::verdict::{self as kernel, Lifetime, Observed};
 pub const DIR: &str = ".writfold/sources";
 pub const SCHEMA: &str = "writfold-source/1";
 /// Kinds checked against Git or the index, which a file may not declare.
-pub const BUILT_IN: [&str; 4] = ["code", "gate", "record", "proposal"];
+pub const BUILT_IN: [&str; 5] = ["code", "gate", "record", "proposal", "vocab"];
 /// Fields Writfold writes itself, which a checker may never return.
 pub const OWNED: [&str; 5] = ["kind", "seen", "ttl", "stale", "v"];
 

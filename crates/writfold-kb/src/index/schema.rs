@@ -13,7 +13,7 @@
 /// Bumped when the schema changes; a different stored value rebuilds.
 pub const SCHEMA: &str = "7";
 /// Bumped when derivation changes; a different stored value rebuilds.
-pub const EXTRACTOR: &str = "writfold-kb-extract/2";
+pub const EXTRACTOR: &str = "writfold-kb-extract/3";
 
 pub const DDL: &str = "
 PRAGMA user_version = 7;
@@ -98,7 +98,8 @@ INSERT OR IGNORE INTO aliases SELECT a.alias, c.id, a.source
 
 /// Phase B, edges: a token resolves to a record ID exactly; else through an
 /// alias that names one record only; `path:<file>` names the records of a
-/// file; `code:`, `commit:` and `pr:` tokens are nodes outside the KB. A
+/// file; `code:`, `commit:` and `pr:` tokens are nodes outside the KB, and so are the
+/// `kind:`, `relation:` and `lifecycle:` tokens of a `kind=vocab` citation (#306). A
 /// mention of the file's own record is not an edge. Rows are inserted in
 /// key order, so which duplicate provenance wins does not depend on the
 /// order files were indexed in.
@@ -125,7 +126,8 @@ pub const PHASE_B_EDGES: [&str; 4] = [
     "INSERT OR IGNORE INTO edges
   SELECT r.src, r.rel, r.token, r.origin, r.status, r.path, r.line, r.cite_ord
   FROM refs r
-  WHERE (r.token GLOB 'code:*' OR r.token GLOB 'commit:*' OR r.token GLOB 'pr:*')
+  WHERE (r.token GLOB 'code:*' OR r.token GLOB 'commit:*' OR r.token GLOB 'pr:*'
+         OR (r.origin = 'cite' AND (r.token GLOB 'kind:*' OR r.token GLOB 'relation:*' OR r.token GLOB 'lifecycle:*')))
     AND r.path NOT IN (SELECT path FROM dups)
   ORDER BY r.path, r.ord",
 ];
@@ -156,7 +158,8 @@ pub const PHASE_B_EDGES_OF: [&str; 4] = [
     "INSERT OR IGNORE INTO edges
   SELECT r.src, r.rel, r.token, r.origin, r.status, r.path, r.line, r.cite_ord
   FROM refs r
-  WHERE (r.token GLOB 'code:*' OR r.token GLOB 'commit:*' OR r.token GLOB 'pr:*')
+  WHERE (r.token GLOB 'code:*' OR r.token GLOB 'commit:*' OR r.token GLOB 'pr:*'
+         OR (r.origin = 'cite' AND (r.token GLOB 'kind:*' OR r.token GLOB 'relation:*' OR r.token GLOB 'lifecycle:*')))
     AND r.path IN (SELECT path FROM temp.affected) AND r.path NOT IN (SELECT path FROM dups)
   ORDER BY r.path, r.ord",
 ];

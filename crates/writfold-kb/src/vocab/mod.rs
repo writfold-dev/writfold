@@ -11,6 +11,7 @@
 pub mod admit;
 pub mod chain;
 pub mod check;
+pub mod cited;
 pub mod counted;
 pub mod decl;
 pub mod decl_field;
@@ -29,6 +30,7 @@ pub mod sema;
 pub mod sema_kind;
 pub mod sema_life;
 pub mod since;
+pub mod vref;
 pub mod walk;
 
 use crate::defs::Spanned;

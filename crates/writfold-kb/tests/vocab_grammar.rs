@@ -44,9 +44,9 @@ const ROOTS: [(&str, &str, &str); 3] = [
     ("relations", "RelationFile", "relation"),
     ("lifecycles", "LifecycleFile", "lifecycle"),
 ];
-/// Planned blocks that are not about the three files: the citation and
-/// query strings and their readers are other code (#305, #306, #311).
-const OTHER_PLANNED: [&str; 3] = ["VRef", "VocabCite", "Where"];
+/// Planned blocks that are not about the three files: the query string
+/// and its reader are other code (#311).
+const OTHER_PLANNED: [&str; 1] = ["Where"];
 
 struct Block {
     planned: bool,

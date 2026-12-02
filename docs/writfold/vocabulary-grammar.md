@@ -273,9 +273,8 @@ BareChar  ::= [^⟧] - Sp                      /* Sp: Unicode white space */
 
 A key is given once. A value that is empty, holds white space or starts with a quote is written quoted. The reader is more lenient than the writer: it takes every `key=value` it finds in the body and passes over the rest. A record is already citable: `⟦cite kind=record path=inventory/assets/harbor-api.json state=active⟧` reads `changed` when the record's state differs and `gone` when the record is.
 
-**Planned** ([citations RFC](../rfcs/2026-12-02-ontology-citations.md); [#305](https://github.com/writfold-dev/writfold/issues/305), [#306](https://github.com/writfold-dev/writfold/issues/306); v0.6.0-dev.48). A reference to a declaration, and the citation kind that pins one:
+**Shipped in v0.6.0-dev.48** ([citations RFC](../rfcs/2026-12-02-ontology-citations.md); [#305](https://github.com/writfold-dev/writfold/issues/305), [#306](https://github.com/writfold-dev/writfold/issues/306), [#307](https://github.com/writfold-dev/writfold/issues/307); `vocab/vref.rs`, `vocab/cited.rs`, `stale/vocab_cite.rs`). A reference to a declaration, and the citation kind that pins one:
 
-<!-- planned -->
 ```ebnf
 VRef      ::= Sort ":" QName ( "#" Part )?
 Sort      ::= "kind" | "relation" | "lifecycle"
@@ -395,6 +394,6 @@ Target    ::= Word | "rel:" Word | "@record"          /* @record: the record a g
 3. every `toml` block on this page read by the reader of its schema, and every block after `<!-- planned -->` refused;
 4. the key names in the grammar compared with the readers' constants (`KIND_KEYS`, `RELATION_KEYS`, `decl_life::KEYS`, `decl_field::KEYS`);
 5. random files of the grammar read without such a fault;
-6. a planned block of the three file rules reads differently from the shipped one (a sentence only the plan takes is refused today, one only the shipped rules take is read), so a mark cannot outlive what it labels. The normal form's schema is held by `crates/writfold-kb/tests/vocab_normal.rs`, which checks the output of every `ok-*` case and of the example against it, key by key. The planned blocks of citations and queries are not yet held by a test.
+6. a planned block of the three file rules reads differently from the shipped one (a sentence only the plan takes is refused today, one only the shipped rules take is read), so a mark cannot outlive what it labels. The normal form's schema is held by `crates/writfold-kb/tests/vocab_normal.rs`, which checks the output of every `ok-*` case and of the example against it, key by key. The shipped blocks of citations are held by the unit tests of `vocab/vref.rs` (every form of a reference is read and written back, and a form outside the grammar is refused) and `crates/writfold-kb/tests/vocab_cite.rs`; the planned block of queries is not yet held by a test.
 
 A key the readers know and this page lacks, or a production this page states that the reader does not read, fails the test.
