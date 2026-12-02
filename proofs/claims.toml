@@ -1833,6 +1833,30 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/pin.rs"
+function = "revision"
+lean = "writfold_core.pin.revision"
+theorems = [
+  "Writfold.Core.Premise.revision_empty_never_holds",
+  "Writfold.Core.Premise.revision_held_iff",
+  "Writfold.Core.Premise.revision_moved_resolved",
+  "Writfold.Core.Premise.revision_never_aged",
+  "Writfold.Core.Premise.revision_spec",
+  "Writfold.Core.Premise.revision_total",
+  "Writfold.Core.Premise.revision_unresolved",
+  "Writfold.Core.Conform.pin_revision_implements",
+]
+total = "Writfold.Core.Premise.revision_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "revision-unresolved-held",
+  "revision-unresolved-moved",
+  "revision-empty-holds",
+  "revision-other-holds",
+]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/plan.rs"
 function = "advance"
 lean = "writfold_core.plan.advance"
@@ -4501,6 +4525,29 @@ total = "Writfold.Core.Round.round_stale_total"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "round-stale-ignores-superseded",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/plan/premise.rs"
+function = "stale"
+lean = "writfold_core.plan.premise.stale"
+theorems = [
+  "Writfold.Core.Premise.stale_needs_done",
+  "Writfold.Core.Premise.stale_never_current",
+  "Writfold.Core.Premise.stale_refines",
+  "Writfold.Core.Premise.stale_spec",
+  "Writfold.Core.Premise.stale_total",
+  "Writfold.Core.Premise.unheld_premise_stale",
+  "Writfold.Core.Conform.premise_stale_implements",
+]
+total = "Writfold.Core.Premise.stale_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "premise-stale-ignores-premises",
+  "premise-stale-ignores-gates",
+  "premise-stale-revives-superseded",
+  "premise-stale-undone",
 ]
 
 [[claim]]

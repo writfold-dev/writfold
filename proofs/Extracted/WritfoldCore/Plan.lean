@@ -5,6 +5,7 @@ public import Aeneas
 public import Extracted.WritfoldCore.Types
 public import Extracted.WritfoldCore.Bytes
 public import Extracted.WritfoldCore.Policy
+public import Extracted.WritfoldCore.Pin
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -74,6 +75,73 @@ def plan.contains
 inductive plan.GateFact where
 | Undefined : plan.GateFact
 | Stands : gate.Standing → policy.Accept → plan.GateFact
+
+/-- [writfold_core::plan::Node]
+    Source: 'crates/writfold-core/src/plan.rs', lines 23:0-26:1
+    Visibility: public -/
+structure plan.Node where
+  done : Bool
+  skipped : Bool
+
+/-- [writfold_core::plan::first_owed]: loop body 0:
+    Source: 'crates/writfold-core/src/plan.rs', lines 82:4-89:1
+    Visibility: public -/
+@[rust_loop_body]
+def plan.first_owed_loop.body
+  (met : Slice Bool) (index : Std.Usize) :
+  Result (ControlFlow Std.Usize (Option Std.Usize))
+  := do
+  let i := Slice.len met
+  if index < i
+  then
+    let b ← Slice.index_usize met index
+    if b
+    then let index1 ← index + 1#usize
+         ok (cont index1)
+    else ok (done (some index))
+  else ok (done none)
+
+/-- [writfold_core::plan::first_owed]: loop 0:
+    Source: 'crates/writfold-core/src/plan.rs', lines 82:4-89:1
+    Visibility: public -/
+@[rust_loop]
+def plan.first_owed_loop
+  (met : Slice Bool) (index : Std.Usize) : Result (Option Std.Usize) := do
+  loop
+    (fun index1 => plan.first_owed_loop.body met index1)
+    index
+
+/-- [writfold_core::plan::first_owed]:
+    Source: 'crates/writfold-core/src/plan.rs', lines 80:0-89:1
+    Visibility: public -/
+@[reducible]
+def plan.first_owed (met : Slice Bool) : Result (Option Std.Usize) := do
+  plan.first_owed_loop met 0#usize
+
+/-- [writfold_core::plan::round::all_met]:
+    Source: 'crates/writfold-core/src/plan/round.rs', lines 43:0-45:1
+    Visibility: public -/
+def plan.round.all_met (met : Slice Bool) : Result Bool := do
+  let o ← plan.first_owed met
+  ok (core.option.Option.is_none o)
+
+/-- [writfold_core::plan::premise::stale]:
+    Source: 'crates/writfold-core/src/plan/premise.rs', lines 21:0-26:1
+    Visibility: public -/
+def plan.premise.stale
+  (node : plan.Node) (met : Slice Bool) (superseded : Bool)
+  (premises : Slice pin.Pin) :
+  Result Bool
+  := do
+  if superseded
+  then ok false
+  else
+    if node.done
+    then
+      let b ← plan.round.all_met met
+      let b1 ← pin.current_under b premises
+      ok (¬ b1)
+    else ok false
 
 /-- [writfold_core::plan::recheck::still_stands]:
     Source: 'crates/writfold-core/src/plan/recheck.rs', lines 38:0-73:1
@@ -151,48 +219,6 @@ def plan.round.has_exit
   then ok true
   else ok (b.min > 1#usize)
 
-/-- [writfold_core::plan::first_owed]: loop body 0:
-    Source: 'crates/writfold-core/src/plan.rs', lines 82:4-89:1
-    Visibility: public -/
-@[rust_loop_body]
-def plan.first_owed_loop.body
-  (met : Slice Bool) (index : Std.Usize) :
-  Result (ControlFlow Std.Usize (Option Std.Usize))
-  := do
-  let i := Slice.len met
-  if index < i
-  then
-    let b ← Slice.index_usize met index
-    if b
-    then let index1 ← index + 1#usize
-         ok (cont index1)
-    else ok (done (some index))
-  else ok (done none)
-
-/-- [writfold_core::plan::first_owed]: loop 0:
-    Source: 'crates/writfold-core/src/plan.rs', lines 82:4-89:1
-    Visibility: public -/
-@[rust_loop]
-def plan.first_owed_loop
-  (met : Slice Bool) (index : Std.Usize) : Result (Option Std.Usize) := do
-  loop
-    (fun index1 => plan.first_owed_loop.body met index1)
-    index
-
-/-- [writfold_core::plan::first_owed]:
-    Source: 'crates/writfold-core/src/plan.rs', lines 80:0-89:1
-    Visibility: public -/
-@[reducible]
-def plan.first_owed (met : Slice Bool) : Result (Option Std.Usize) := do
-  plan.first_owed_loop met 0#usize
-
-/-- [writfold_core::plan::round::all_met]:
-    Source: 'crates/writfold-core/src/plan/round.rs', lines 43:0-45:1
-    Visibility: public -/
-def plan.round.all_met (met : Slice Bool) : Result Bool := do
-  let o ← plan.first_owed met
-  ok (core.option.Option.is_none o)
-
 /-- [writfold_core::plan::round::exit]:
     Source: 'crates/writfold-core/src/plan/round.rs', lines 49:0-57:1
     Visibility: public -/
@@ -213,13 +239,6 @@ def plan.round.exit
     if rounds < b.max
     then ok plan.round.Exit.Again
     else ok plan.round.Exit.Spent
-
-/-- [writfold_core::plan::Node]
-    Source: 'crates/writfold-core/src/plan.rs', lines 23:0-26:1
-    Visibility: public -/
-structure plan.Node where
-  done : Bool
-  skipped : Bool
 
 /-- [writfold_core::plan::closed]:
     Source: 'crates/writfold-core/src/plan.rs', lines 62:0-64:1

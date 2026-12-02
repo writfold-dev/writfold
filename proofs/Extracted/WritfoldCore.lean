@@ -11,6 +11,8 @@ public import Extracted.WritfoldCore.Catalog
 public import Extracted.WritfoldCore.Claims
 public import Extracted.WritfoldCore.Command
 public import Extracted.WritfoldCore.Policy
+public import Extracted.WritfoldCore.Verdict
+public import Extracted.WritfoldCore.Pin
 public import Extracted.WritfoldCore.Plan
 public import Extracted.WritfoldCore.Compose
 public import Extracted.WritfoldCore.Decision
@@ -22,7 +24,6 @@ public import Extracted.WritfoldCore.Graph
 public import Extracted.WritfoldCore.Observe
 public import Extracted.WritfoldCore.Ground
 public import Extracted.WritfoldCore.Handoff
-public import Extracted.WritfoldCore.Verdict
 public import Extracted.WritfoldCore.Idle
 public import Extracted.WritfoldCore.Invariant
 public import Extracted.WritfoldCore.Inventory
@@ -32,7 +33,6 @@ public import Extracted.WritfoldCore.Life
 public import Extracted.WritfoldCore.Order
 public import Extracted.WritfoldCore.Packet
 public import Extracted.WritfoldCore.Passage
-public import Extracted.WritfoldCore.Pin
 public import Extracted.WritfoldCore.Pointer
 public import Extracted.WritfoldCore.Prose
 public import Extracted.WritfoldCore.Publish

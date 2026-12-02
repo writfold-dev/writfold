@@ -3,6 +3,7 @@
 module
 public import Aeneas
 public import Extracted.WritfoldCore.Types
+public import Extracted.WritfoldCore.Bytes
 public import Extracted.WritfoldCore.Verdict
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
@@ -23,7 +24,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::pin::holds_from]: loop body 0:
-    Source: 'crates/writfold-core/src/pin.rs', lines 42:4-50:1
+    Source: 'crates/writfold-core/src/pin.rs', lines 45:4-53:1
     Visibility: public -/
 @[rust_loop_body]
 def pin.holds_from_loop.body
@@ -43,7 +44,7 @@ def pin.holds_from_loop.body
   else ok (done true)
 
 /-- [writfold_core::pin::holds_from]: loop 0:
-    Source: 'crates/writfold-core/src/pin.rs', lines 42:4-50:1
+    Source: 'crates/writfold-core/src/pin.rs', lines 45:4-53:1
     Visibility: public -/
 @[rust_loop]
 def pin.holds_from_loop
@@ -53,7 +54,7 @@ def pin.holds_from_loop
     «at»
 
 /-- [writfold_core::pin::holds_from]:
-    Source: 'crates/writfold-core/src/pin.rs', lines 40:0-50:1
+    Source: 'crates/writfold-core/src/pin.rs', lines 43:0-53:1
     Visibility: public -/
 @[reducible]
 def pin.holds_from
@@ -61,13 +62,13 @@ def pin.holds_from
   pin.holds_from_loop pins index
 
 /-- [writfold_core::pin::holds]:
-    Source: 'crates/writfold-core/src/pin.rs', lines 53:0-55:1
+    Source: 'crates/writfold-core/src/pin.rs', lines 56:0-58:1
     Visibility: public -/
 def pin.holds (pins : Slice pin.Pin) : Result Bool := do
   pin.holds_from pins 0#usize
 
 /-- [writfold_core::pin::timed]:
-    Source: 'crates/writfold-core/src/pin.rs', lines 60:0-71:1
+    Source: 'crates/writfold-core/src/pin.rs', lines 63:0-74:1
     Visibility: public -/
 def pin.timed
   (life : verdict.Lifetime Std.I64) (seen : Std.I64) (now : Std.I64) :
@@ -88,7 +89,7 @@ def pin.timed
   | verdict.Lifetime.Never => ok pin.Pin.Held
 
 /-- [writfold_core::pin::nothing_found]:
-    Source: 'crates/writfold-core/src/pin.rs', lines 75:0-80:1
+    Source: 'crates/writfold-core/src/pin.rs', lines 78:0-83:1
     Visibility: public -/
 def pin.nothing_found
   (status : observe.Status) (pins : Slice pin.Pin) : Result Bool := do
@@ -102,11 +103,30 @@ def pin.nothing_found
   | observe.Status.Error => ok false
 
 /-- [writfold_core::pin::current_under]:
-    Source: 'crates/writfold-core/src/pin.rs', lines 84:0-86:1
+    Source: 'crates/writfold-core/src/pin.rs', lines 87:0-89:1
     Visibility: public -/
 def pin.current_under (about : Bool) (pins : Slice pin.Pin) : Result Bool := do
   if about
   then pin.holds pins
   else ok false
+
+/-- [writfold_core::pin::revision]:
+    Source: 'crates/writfold-core/src/pin.rs', lines 99:0-112:1
+    Visibility: public -/
+def pin.revision
+  (recorded : Slice Std.U8) (present : Option (Slice Std.U8)) :
+  Result pin.Pin
+  := do
+  match present with
+  | none => ok pin.Pin.Unreadable
+  | some now =>
+    let b ← core.slice.Slice.is_empty recorded
+    if b
+    then ok pin.Pin.Unreadable
+    else
+      let b1 ← bytes.same recorded now
+      if b1
+      then ok pin.Pin.Held
+      else ok pin.Pin.Moved
 
 end writfold_core

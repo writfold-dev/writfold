@@ -507,7 +507,7 @@ inductive passage.Passage where
 | Refused : passage.Passage
 
 /-- [writfold_core::pin::Pin]
-    Source: 'crates/writfold-core/src/pin.rs', lines 27:0-37:1
+    Source: 'crates/writfold-core/src/pin.rs', lines 30:0-40:1
     Visibility: public -/
 @[discriminant isize]
 inductive pin.Pin where

@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=163 declared_out=166 remainder=0 of 329`
+`LAW_COVERAGE judged=165 declared_out=166 remainder=0 of 331`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1138,7 +1138,7 @@ Law A: an unresolved referent supports no verdict.
 unresolved_never_judged (f : Bool) (w : W) : settle ws false f w = ws.unknown
 ```
 
-- Implemented by: `gate.outcome`, `ground.cited`, `invoke.bound`, `prose.verdict`, `referent.settle`, `vale.settle`
+- Implemented by: `gate.outcome`, `ground.cited`, `invoke.bound`, `pin.revision`, `prose.verdict`, `referent.settle`, `vale.settle`
 - Caught by: `settle-judges-unresolved`
 
 ### `Calculus.change_needs_refutable`
@@ -1149,7 +1149,7 @@ A claim of change needs a resolved referent that could have shown the opposite.
 change_needs_refutable (r f : Bool) (w : W) (h : ws.claimsChange (settle ws r f w) = true) : r = true ∧ f = true
 ```
 
-- Implemented by: `ground.cited`, `referent.settle`
+- Implemented by: `ground.cited`, `pin.revision`, `referent.settle`
 - Caught by: `settle-keeps-change-behind`, `settle-judges-unresolved`
 
 ### `Calculus.settle_identity`
@@ -1661,7 +1661,7 @@ Judging a record against the present changes whether it is current, never its st
 Reading.refresh_keeps {S : Type} (r : Reading S) (now : Tri) : (r.refresh now).state = r.state ∧ (r.refresh now).manner = r.manner ∧ (r.refresh now).current = now
 ```
 
-- Implemented by: `plan.stale`
+- Implemented by: `plan.premise.stale`, `plan.stale`
 - Caught by: `refresh-drops-manner`
 
 ### `Calculus.Life.decided_kept`
@@ -3203,6 +3203,7 @@ lonely_misfit : fit harbor lonelyKB lonelyService = .misfit
 | `pin.current_under` | `Calculus.Tri.all` | `Writfold.Core.Conform.pin_current_under_implements` |
 | `pin.holds` | `Calculus.Tri.all` | `Writfold.Core.Conform.pin_holds_implements` |
 | `pin.nothing_found` | `Calculus.search` | `Writfold.Core.Conform.pin_nothing_found_implements` |
+| `pin.revision` | `Calculus.settle` | `Writfold.Core.Conform.pin_revision_implements` |
 | `plan.advance` | `Calculus.admit` | `Writfold.Core.Conform.plan_advance_implements` |
 | `plan.advance_check` | `Calculus.admit` | `Writfold.Core.Conform.plan_advance_check_implements` |
 | `plan.closed` | `Calculus.Life.final` | `Writfold.Core.Conform.plan_closed_implements` |
@@ -3210,6 +3211,7 @@ lonely_misfit : fit harbor lonelyKB lonelyService = .misfit
 | `plan.fact_met` | `Calculus.met` | `Writfold.Core.Conform.plan_fact_met_implements` |
 | `plan.first_owed` | `Calculus.Tri.all` | `Writfold.Core.Conform.plan_first_owed_implements` |
 | `plan.met_all` | `Calculus.Tri.admits` | `Writfold.Core.Conform.plan_met_all_implements` |
+| `plan.premise.stale` | `Calculus.Reading.refresh` | `Writfold.Core.Conform.premise_stale_implements` |
 | `plan.round.advance_check` | `Calculus.admit` | `Writfold.Core.Conform.round_advance_check_implements` |
 | `plan.round.again_check` | `Calculus.admit` | `Writfold.Core.Conform.round_again_check_implements` |
 | `plan.round.all_met` | `Calculus.Tri.all` | `Writfold.Core.Conform.round_all_met_implements` |

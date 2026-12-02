@@ -215,6 +215,7 @@ start_from = [
     "writfold_core::pin::timed",
     "writfold_core::pin::nothing_found",
     "writfold_core::pin::current_under",
+    "writfold_core::pin::revision",
 ]
 
 

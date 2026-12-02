@@ -6183,7 +6183,7 @@ def passage.pass_named
       passage.pass true s past reasoned
 
 /-- [writfold_core::pin::Pin]
-    Source: 'crates/writfold-core/src/pin.rs', lines 27:0-37:1
+    Source: 'crates/writfold-core/src/pin.rs', lines 30:0-40:1
     Visibility: public -/
 @[discriminant isize]
 inductive pin.Pin where
@@ -6193,7 +6193,7 @@ inductive pin.Pin where
 | Unreadable : pin.Pin
 
 /-- [writfold_core::pin::holds_from]: loop body 0:
-    Source: 'crates/writfold-core/src/pin.rs', lines 42:4-50:1
+    Source: 'crates/writfold-core/src/pin.rs', lines 45:4-53:1
     Visibility: public -/
 @[rust_loop_body]
 def pin.holds_from_loop.body
@@ -6213,7 +6213,7 @@ def pin.holds_from_loop.body
   else ok (done true)
 
 /-- [writfold_core::pin::holds_from]: loop 0:
-    Source: 'crates/writfold-core/src/pin.rs', lines 42:4-50:1
+    Source: 'crates/writfold-core/src/pin.rs', lines 45:4-53:1
     Visibility: public -/
 @[rust_loop]
 def pin.holds_from_loop
@@ -6223,7 +6223,7 @@ def pin.holds_from_loop
     «at»
 
 /-- [writfold_core::pin::holds_from]:
-    Source: 'crates/writfold-core/src/pin.rs', lines 40:0-50:1
+    Source: 'crates/writfold-core/src/pin.rs', lines 43:0-53:1
     Visibility: public -/
 @[reducible]
 def pin.holds_from
@@ -6231,7 +6231,7 @@ def pin.holds_from
   pin.holds_from_loop pins index
 
 /-- [writfold_core::pin::holds]:
-    Source: 'crates/writfold-core/src/pin.rs', lines 53:0-55:1
+    Source: 'crates/writfold-core/src/pin.rs', lines 56:0-58:1
     Visibility: public -/
 def pin.holds (pins : Slice pin.Pin) : Result Bool := do
   pin.holds_from pins 0#usize
@@ -6247,7 +6247,7 @@ inductive verdict.Lifetime (T : Type _) where
 | Never : verdict.Lifetime T
 
 /-- [writfold_core::pin::timed]:
-    Source: 'crates/writfold-core/src/pin.rs', lines 60:0-71:1
+    Source: 'crates/writfold-core/src/pin.rs', lines 63:0-74:1
     Visibility: public -/
 def pin.timed
   (life : verdict.Lifetime Std.I64) (seen : Std.I64) (now : Std.I64) :
@@ -6268,7 +6268,7 @@ def pin.timed
   | verdict.Lifetime.Never => ok pin.Pin.Held
 
 /-- [writfold_core::pin::nothing_found]:
-    Source: 'crates/writfold-core/src/pin.rs', lines 75:0-80:1
+    Source: 'crates/writfold-core/src/pin.rs', lines 78:0-83:1
     Visibility: public -/
 def pin.nothing_found
   (status : observe.Status) (pins : Slice pin.Pin) : Result Bool := do
@@ -6282,12 +6282,98 @@ def pin.nothing_found
   | observe.Status.Error => ok false
 
 /-- [writfold_core::pin::current_under]:
-    Source: 'crates/writfold-core/src/pin.rs', lines 84:0-86:1
+    Source: 'crates/writfold-core/src/pin.rs', lines 87:0-89:1
     Visibility: public -/
 def pin.current_under (about : Bool) (pins : Slice pin.Pin) : Result Bool := do
   if about
   then pin.holds pins
   else ok false
+
+/-- [writfold_core::pin::revision]:
+    Source: 'crates/writfold-core/src/pin.rs', lines 99:0-112:1
+    Visibility: public -/
+def pin.revision
+  (recorded : Slice Std.U8) (present : Option (Slice Std.U8)) :
+  Result pin.Pin
+  := do
+  match present with
+  | none => ok pin.Pin.Unreadable
+  | some now =>
+    let b ← core.slice.Slice.is_empty recorded
+    if b
+    then ok pin.Pin.Unreadable
+    else
+      let b1 ← bytes.same recorded now
+      if b1
+      then ok pin.Pin.Held
+      else ok pin.Pin.Moved
+
+/-- [writfold_core::plan::Node]
+    Source: 'crates/writfold-core/src/plan.rs', lines 23:0-26:1
+    Visibility: public -/
+structure plan.Node where
+  done : Bool
+  skipped : Bool
+
+/-- [writfold_core::plan::first_owed]: loop body 0:
+    Source: 'crates/writfold-core/src/plan.rs', lines 82:4-89:1
+    Visibility: public -/
+@[rust_loop_body]
+def plan.first_owed_loop.body
+  (met : Slice Bool) (index : Std.Usize) :
+  Result (ControlFlow Std.Usize (Option Std.Usize))
+  := do
+  let i := Slice.len met
+  if index < i
+  then
+    let b ← Slice.index_usize met index
+    if b
+    then let index1 ← index + 1#usize
+         ok (cont index1)
+    else ok (done (some index))
+  else ok (done none)
+
+/-- [writfold_core::plan::first_owed]: loop 0:
+    Source: 'crates/writfold-core/src/plan.rs', lines 82:4-89:1
+    Visibility: public -/
+@[rust_loop]
+def plan.first_owed_loop
+  (met : Slice Bool) (index : Std.Usize) : Result (Option Std.Usize) := do
+  loop
+    (fun index1 => plan.first_owed_loop.body met index1)
+    index
+
+/-- [writfold_core::plan::first_owed]:
+    Source: 'crates/writfold-core/src/plan.rs', lines 80:0-89:1
+    Visibility: public -/
+@[reducible]
+def plan.first_owed (met : Slice Bool) : Result (Option Std.Usize) := do
+  plan.first_owed_loop met 0#usize
+
+/-- [writfold_core::plan::round::all_met]:
+    Source: 'crates/writfold-core/src/plan/round.rs', lines 43:0-45:1
+    Visibility: public -/
+def plan.round.all_met (met : Slice Bool) : Result Bool := do
+  let o ← plan.first_owed met
+  ok (core.option.Option.is_none o)
+
+/-- [writfold_core::plan::premise::stale]:
+    Source: 'crates/writfold-core/src/plan/premise.rs', lines 21:0-26:1
+    Visibility: public -/
+def plan.premise.stale
+  (node : plan.Node) (met : Slice Bool) (superseded : Bool)
+  (premises : Slice pin.Pin) :
+  Result Bool
+  := do
+  if superseded
+  then ok false
+  else
+    if node.done
+    then
+      let b ← plan.round.all_met met
+      let b1 ← pin.current_under b premises
+      ok (¬ b1)
+    else ok false
 
 /-- [writfold_core::plan::recheck::Decided]
     Source: 'crates/writfold-core/src/plan/recheck.rs', lines 12:0-21:1
@@ -6392,48 +6478,6 @@ inductive plan.round.Exit where
 | Again : plan.round.Exit
 | Spent : plan.round.Exit
 
-/-- [writfold_core::plan::first_owed]: loop body 0:
-    Source: 'crates/writfold-core/src/plan.rs', lines 82:4-89:1
-    Visibility: public -/
-@[rust_loop_body]
-def plan.first_owed_loop.body
-  (met : Slice Bool) (index : Std.Usize) :
-  Result (ControlFlow Std.Usize (Option Std.Usize))
-  := do
-  let i := Slice.len met
-  if index < i
-  then
-    let b ← Slice.index_usize met index
-    if b
-    then let index1 ← index + 1#usize
-         ok (cont index1)
-    else ok (done (some index))
-  else ok (done none)
-
-/-- [writfold_core::plan::first_owed]: loop 0:
-    Source: 'crates/writfold-core/src/plan.rs', lines 82:4-89:1
-    Visibility: public -/
-@[rust_loop]
-def plan.first_owed_loop
-  (met : Slice Bool) (index : Std.Usize) : Result (Option Std.Usize) := do
-  loop
-    (fun index1 => plan.first_owed_loop.body met index1)
-    index
-
-/-- [writfold_core::plan::first_owed]:
-    Source: 'crates/writfold-core/src/plan.rs', lines 80:0-89:1
-    Visibility: public -/
-@[reducible]
-def plan.first_owed (met : Slice Bool) : Result (Option Std.Usize) := do
-  plan.first_owed_loop met 0#usize
-
-/-- [writfold_core::plan::round::all_met]:
-    Source: 'crates/writfold-core/src/plan/round.rs', lines 43:0-45:1
-    Visibility: public -/
-def plan.round.all_met (met : Slice Bool) : Result Bool := do
-  let o ← plan.first_owed met
-  ok (core.option.Option.is_none o)
-
 /-- [writfold_core::plan::round::exit]:
     Source: 'crates/writfold-core/src/plan/round.rs', lines 49:0-57:1
     Visibility: public -/
@@ -6465,13 +6509,6 @@ inductive plan.round.AgainRefusal where
 | NotLoop : plan.round.AgainRefusal
 | Met : plan.round.AgainRefusal
 | Spent : plan.round.AgainRefusal
-
-/-- [writfold_core::plan::Node]
-    Source: 'crates/writfold-core/src/plan.rs', lines 23:0-26:1
-    Visibility: public -/
-structure plan.Node where
-  done : Bool
-  skipped : Bool
 
 /-- [writfold_core::plan::closed]:
     Source: 'crates/writfold-core/src/plan.rs', lines 62:0-64:1

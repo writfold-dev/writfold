@@ -1169,6 +1169,12 @@ theorem = "Writfold.Core.Conform.pin_current_under_implements"
 laws = ["Calculus.Tri.all_eq_yes", "Calculus.Tri.more_never_admits"]
 
 [[link]]
+function = "pin.revision"
+implements = "Calculus.settle"
+theorem = "Writfold.Core.Conform.pin_revision_implements"
+laws = ["Calculus.unresolved_never_judged", "Calculus.change_needs_refutable"]
+
+[[link]]
 function = "pin.nothing_found"
 implements = "Calculus.search"
 theorem = "Writfold.Core.Conform.pin_nothing_found_implements"
@@ -1948,6 +1954,12 @@ laws = ["Calculus.Life.cursor_never_back", "Calculus.Life.firstOpen_some"]
 function = "plan.stale"
 implements = "Calculus.Reading.refresh"
 theorem = "Writfold.Core.Conform.plan_stale_implements"
+laws = ["Calculus.Reading.refresh_keeps"]
+
+[[link]]
+function = "plan.premise.stale"
+implements = "Calculus.Reading.refresh"
+theorem = "Writfold.Core.Conform.premise_stale_implements"
 laws = ["Calculus.Reading.refresh_keeps"]
 
 # --- #270 law T's edge, a run's state and its changes ---

@@ -44,6 +44,7 @@ import Writfold.Handoff
 import Writfold.Publish
 import Writfold.Graph
 import Writfold.Round
+import Writfold.Premise
 import Writfold.Compose
 import Writfold.Invoke
 import Writfold.Units
@@ -69,3 +70,4 @@ import Writfold.Conform.Cited
 import Writfold.Conform.Query
 import Writfold.Conform.Kinds
 import Writfold.Conform.Invariant
+import Writfold.Conform.Premise

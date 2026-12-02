@@ -2442,6 +2442,46 @@ MUTANTS = (
            "    about && holds(pins)",
            "    holds(pins)",
            ("Writfold.Core.Pin.current_under_spec",)),
+    # premise pins (#257): an unresolved premise is unreadable, never held
+    Mutant("revision-unresolved-held", "pin.rs",
+           "        None => Pin::Unreadable,\n        Some(now) => {",
+           "        None => Pin::Held,\n        Some(now) => {",
+           ("Writfold.Core.Premise.revision_spec",)),
+    # premise pins: an unresolved premise never claims the record moved (law R)
+    Mutant("revision-unresolved-moved", "pin.rs",
+           "        None => Pin::Unreadable,\n        Some(now) => {",
+           "        None => Pin::Moved,\n        Some(now) => {",
+           ("Writfold.Core.Premise.revision_spec",)),
+    # premise pins: an empty recorded revision never holds
+    Mutant("revision-empty-holds", "pin.rs",
+           "            if recorded.is_empty() {",
+           "            if false {",
+           ("Writfold.Core.Premise.revision_spec",)),
+    # premise pins: other bytes are a move
+    Mutant("revision-other-holds", "pin.rs",
+           "                Pin::Held\n            } else {\n                Pin::Moved\n            }",
+           "                Pin::Held\n            } else {\n                Pin::Held\n            }",
+           ("Writfold.Core.Premise.revision_spec",)),
+    # premise pins: a done step reads stale when a premise does not hold
+    Mutant("premise-stale-ignores-premises", "plan/premise.rs",
+           "    node.done && !current_under(all_met(met), premises)",
+           "    node.done && !current_under(all_met(met), &[])",
+           ("Writfold.Core.Premise.stale_spec",)),
+    # premise pins: declaring premises never drops the gates
+    Mutant("premise-stale-ignores-gates", "plan/premise.rs",
+           "    node.done && !current_under(all_met(met), premises)",
+           "    node.done && !current_under(true, premises)",
+           ("Writfold.Core.Premise.stale_spec",)),
+    # premise pins: an earlier round is history, premises or not
+    Mutant("premise-stale-revives-superseded", "plan/premise.rs",
+           "    if superseded {\n        return false;",
+           "    if false {\n        return false;",
+           ("Writfold.Core.Premise.stale_spec",)),
+    # premise pins: only a done step reads stale
+    Mutant("premise-stale-undone", "plan/premise.rs",
+           "    node.done && !current_under(all_met(met), premises)",
+           "    !current_under(all_met(met), premises)",
+           ("Writfold.Core.Premise.stale_spec",)),
     # the total theorems (no panic for any input) catch an out-of-bounds read
     Mutant("answered-reads-past-end", "bind.rs",
            "        if refs[at].grounded && answers(need, refs[at].bound) {",
