@@ -12,7 +12,8 @@ is a module of its own, as RunKey is, so that KbWrite's 18 million states
 are not multiplied.
 
 The record is one file. Its bytes are identified by a digest, here a number:
-every write gives the record a fresh digest (no ABA, as in KbWrite). It
+an edit may give the record any digest of a small set, so A -> B -> A
+(a revert) is in the model. It
 holds a state word (`old`, `new`) and, once taken across the gated edge,
 `writfold_change` (chg): the digest it was taken from and the receipts it
 stood on.
@@ -26,9 +27,10 @@ A setter does, in the code's order:
   Read     lifecycle.rs `unmanaged_text`: the record's bytes (rd), whose
            digest becomes the `expected` of the Replace; the new bytes are
            computed from them.
-  Judge    gated.rs `judge` -> record.rs `about`: reads the file AGAIN (jd,
-           a second read) and takes, for each needed gate, the newest
-           receipt bound to jd. All met: the receipts' paths are kept; else
+  Judge    gated.rs `judge` over the bytes of that read (#324,
+           `record::of_bytes`; no second read): for each needed gate, the
+           newest receipt bound to rd's digest. (SecondRead models the code
+           before #324: `record::about` read the file AGAIN, jd.) All met: the receipts' paths are kept; else
            a refusal that writes nothing.
   Lock     `atomic::apply` takes the per-KB lock.
   Check    `Op::Replace`: the file's digest now must equal `expected`
@@ -42,8 +44,8 @@ and same writfold_change). By default it is another Writfold write, which
 takes the lock; with OutsideEditor it is another tool, which does not.
 
 Mutants (constants): Recheck (the digest check under the lock),
-ExpectFromRead (`expected` is the digest of the first read; FALSE takes it
-from the judging read), BindDigest (a receipt meets a gate only when bound
+SecondRead (judge by a second read of the file, the code before #324),
+BindDigest (a receipt meets a gate only when bound
 to the judged digest).
 
 Properties: GatedBound (a gated edge is taken only on receipts bound to the
@@ -57,16 +59,17 @@ Not modelled: a receipt's definition and scope digests (a stale receipt here
 is one about other bytes of the record), a user reverting the record to
 earlier bytes (ABA), more than one record, Git.
 ***************************************************************************)
-CONSTANTS MaxSeq, MaxCrashes, Recheck, ExpectFromRead, BindDigest, OutsideEditor
+CONSTANTS MaxSeq, MaxCrashes, Recheck, SecondRead, BindDigest, OutsideEditor
 CONSTANTS None
 
+Contents == 0..2
 Gates == {"g1", "g2"}
 Setters == {"s1", "s2"}
 Digests == Nat
 
 VARIABLES
   file, dfile,        \* the record: visible and durable
-  seq,                \* the last fresh digest
+  seq,                \* edits made
   receipts,           \* filed receipts: <<gate, digest>>
   lock,
   pc, rd, jd, plan,   \* each setter: place, first read, judging read, its write
@@ -87,7 +90,7 @@ Init ==
 
 \* A gate run files a receipt about the bytes now, or about older ones.
 FileReceipt ==
-  \E g \in Gates, d \in 0..seq :
+  \E g \in Gates, d \in Contents :
     /\ <<g, d>> \notin receipts
     /\ receipts' = receipts \cup {<<g, d>>}
     /\ UNCHANGED <<file, dfile, seq, lock, pc, rd, jd, plan, crashes, taken>>
@@ -96,7 +99,8 @@ FileReceipt ==
 Edit ==
   /\ seq < MaxSeq
   /\ OutsideEditor \/ lock = None
-  /\ file' = Rec(seq + 1, file.st, file.chg) /\ dfile' = file'
+  /\ \E c \in Contents \ {file.id} :
+       file' = Rec(c, file.st, file.chg) /\ dfile' = file'
   /\ seq' = seq + 1
   /\ UNCHANGED <<receipts, lock, pc, rd, jd, plan, crashes, taken>>
 
@@ -109,7 +113,7 @@ Read(s) ==
 \* The second read and the judging. Unmet: nothing is written.
 Judge(s) ==
   /\ pc[s] = "read"
-  /\ LET d == file.id
+  /\ LET d == IF SecondRead THEN file.id ELSE rd[s].id
          bound(g) == IF BindDigest THEN {r \in receipts : r[1] = g /\ r[2] = d}
                                    ELSE {r \in receipts : r[1] = g}
          met == \A g \in Gates : bound(g) /= {}
@@ -117,8 +121,8 @@ Judge(s) ==
      IN /\ jd' = [jd EXCEPT ![s] = d]
         /\ IF met
              THEN /\ plan' = [plan EXCEPT ![s] =
-                      [expected |-> IF ExpectFromRead THEN rd[s].id ELSE d,
-                       new |-> Rec(seq + 1, "new", [from |-> rd[s].id, rc |-> used])]]
+                      [expected |-> rd[s].id,
+                       new |-> Rec(10 + rd[s].id, "new", [from |-> rd[s].id, rc |-> used])]]
                   /\ pc' = [pc EXCEPT ![s] = "judged"]
              ELSE /\ plan' = plan
                   /\ pc' = [pc EXCEPT ![s] = "idle"]
@@ -138,11 +142,11 @@ Check(s) ==
 
 Publish(s) ==
   /\ pc[s] = "checked"
-  /\ file' = plan[s].new /\ seq' = seq + 1
+  /\ file' = plan[s].new
   /\ taken' = taken \cup {[from |-> rd[s].id, replaced |-> file.id,
                            judged |-> jd[s], rc |-> plan[s].new.chg.rc]}
   /\ pc' = [pc EXCEPT ![s] = "published"]
-  /\ UNCHANGED <<dfile, receipts, lock, rd, jd, plan, crashes>>
+  /\ UNCHANGED <<dfile, seq, receipts, lock, rd, jd, plan, crashes>>
 
 SyncDir(s) ==
   /\ pc[s] = "published"
