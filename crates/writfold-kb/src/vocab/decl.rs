@@ -14,7 +14,8 @@ use crate::defs::{Check, Dialect, Field, Spanned};
 use crate::gate::def_check::schema;
 use writfold_core::diag::{Report, Span};
 
-const KIND_KEYS: [&str; 6] = [
+/// The keys a kind file may have (the grammar page is held to them).
+pub const KIND_KEYS: [&str; 6] = [
     "schema",
     "kind",
     "description",
@@ -22,7 +23,8 @@ const KIND_KEYS: [&str; 6] = [
     "required",
     "is_a",
 ];
-const RELATION_KEYS: [&str; 7] = [
+/// The keys a relation file may have.
+pub const RELATION_KEYS: [&str; 7] = [
     "schema",
     "relation",
     "description",

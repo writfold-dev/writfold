@@ -1,0 +1,7 @@
+schema = "writfold-lifecycle/1"
+lifecycle = "needs-not-list"
+states = ["a", "b"]
+edges = ["a -> b"]
+
+[needs]
+"a -> b" = "gate:x"

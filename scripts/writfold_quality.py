@@ -340,6 +340,9 @@ class Producer:
         self.simple("law-coverage", [sys.executable, "proofs/law_coverage.py"])
         self.simple("laws-page", [sys.executable, "proofs/laws_page.py"])
         self.simple("law-coverage-tests", [sys.executable, "proofs/test_law_coverage.py"])
+        # The Rust sema and Lean's `check` agree on shared cases (#302).
+        self.simple("wf-cases-self-test", [sys.executable, "proofs/wf_cases.py", "--self-test"])
+        self.simple("wf-cases", [sys.executable, "proofs/wf_cases.py"])
         self.simple("kb-timing-self-test", [sys.executable, "scripts/kb_timing.py", "--self-test"])
         # Every RFC's status and implementation are README values, and the
         # README's index agrees with the frontmatter (#223).

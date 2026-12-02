@@ -1,0 +1,3 @@
+schema = "writfold-relation/2"
+relation = "wrong-schema"
+description = "A thing"

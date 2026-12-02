@@ -1,0 +1,6 @@
+schema = "writfold-asset-kind/1"
+kind = "other-table"
+description = "A thing"
+
+[widget]
+x = 1

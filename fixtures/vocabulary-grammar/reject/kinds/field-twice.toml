@@ -1,0 +1,9 @@
+schema = "writfold-asset-kind/1"
+kind = "field-twice"
+description = "A thing"
+
+[field.size]
+type = "string"
+
+[field.size]
+type = "string"

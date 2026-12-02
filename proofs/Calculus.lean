@@ -13,6 +13,7 @@ import Calculus.Kinds
 import Calculus.Namespaces
 import Calculus.Ontology
 import Calculus.Instance
+import Calculus.OntologyCases
 
 /-!
 # The calculus (docs/rfcs/2026-11-27-calculus-in-lean.md)

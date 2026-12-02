@@ -1,0 +1,5 @@
+schema = "writfold-lifecycle/1"
+lifecycle = "final-undeclared"
+states = ["a", "b"]
+edges = ["a -> b"]
+final = ["c"]

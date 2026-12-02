@@ -1,0 +1,4 @@
+schema = "writfold-lifecycle/1"
+lifecycle = "edge-self"
+states = ["a"]
+edges = ["a -> a"]

@@ -1,0 +1,4 @@
+schema = "writfold-asset-kind/1"
+kind = "empty-required"
+description = "A thing"
+required = []

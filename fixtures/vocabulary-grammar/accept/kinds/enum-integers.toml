@@ -1,0 +1,7 @@
+schema = "writfold-asset-kind/1"
+kind = "enum-integers"
+description = "A thing"
+
+[field.n]
+type = "integer"
+enum = [1, 2, 3]

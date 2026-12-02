@@ -1,0 +1,5 @@
+schema = "writfold-relation/1"
+relation = "r"
+description = "The r"
+from = []
+to = ["a"]

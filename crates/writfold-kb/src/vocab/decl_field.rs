@@ -9,7 +9,8 @@ use crate::defs::{Check, Field, Slot, Spanned, Value};
 use writfold_core::diag::Span;
 use writfold_core::diag::suggest::{did_you_mean, suggest};
 
-const KEYS: [&str; 4] = ["type", "minimum", "maximum", "enum"];
+/// The keys a `[field.<key>]` table may have.
+pub const KEYS: [&str; 4] = ["type", "minimum", "maximum", "enum"];
 
 /// A table a schema takes: its first segment, how many segments its
 /// header has, and how to write it.

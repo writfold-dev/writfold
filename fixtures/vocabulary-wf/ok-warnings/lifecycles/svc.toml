@@ -1,0 +1,5 @@
+schema = "writfold-lifecycle/1"
+lifecycle = "svc"
+states = ["draft", "live", "orphan", "stuck"]
+edges = ["draft -> live", "orphan -> live"]
+past = ["draft -> live"]

@@ -1,0 +1,4 @@
+schema = "writfold-lifecycle/1"
+lifecycle = "state-bad-word"
+states = ["a b"]
+edges = []

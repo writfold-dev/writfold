@@ -1,0 +1,4 @@
+schema = "writfold-asset-kind/1"
+kind = "bad-is-a"
+description = "A thing"
+is_a = "Bad Name"

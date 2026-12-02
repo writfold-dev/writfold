@@ -1,0 +1,6 @@
+schema = "writfold-relation/1"
+relation = "field-table"
+description = "A thing"
+
+[field.x]
+type = "string"

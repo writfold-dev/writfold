@@ -1,0 +1,1 @@
+lean-only: two declarations at one step need two files of one name; the sema's `ref.ambiguous` is tested on its own, in names.rs

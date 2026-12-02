@@ -1,0 +1,9 @@
+schema = "writfold-lifecycle/1"
+lifecycle = "full"
+states = ["planned", "active", "retired"]
+edges = ["planned -> active"]
+past = ["active -> retired"]
+final = ["retired"]
+
+[needs]
+"planned -> active" = ["gate:review"]

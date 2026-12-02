@@ -1,0 +1,9 @@
+schema = "writfold-lifecycle/1"
+lifecycle = "table-twice"
+states = ["a", "b"]
+edges = ["a -> b"]
+
+[needs]
+"a -> b" = ["x"]
+
+[needs]

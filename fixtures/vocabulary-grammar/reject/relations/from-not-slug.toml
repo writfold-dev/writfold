@@ -1,0 +1,4 @@
+schema = "writfold-relation/1"
+relation = "from-not-slug"
+description = "A thing"
+from = ["Bad Name"]

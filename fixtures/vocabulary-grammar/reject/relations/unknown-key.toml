@@ -1,0 +1,4 @@
+schema = "writfold-relation/1"
+relation = "unknown-key"
+description = "A thing"
+each_to = "one"

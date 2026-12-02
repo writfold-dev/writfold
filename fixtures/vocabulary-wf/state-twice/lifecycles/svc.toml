@@ -1,0 +1,4 @@
+schema = "writfold-lifecycle/1"
+lifecycle = "svc"
+states = ["a", "a"]
+edges = []

@@ -1,0 +1,4 @@
+schema = "writfold-asset-kind/1"
+kind = "required-twice"
+description = "A thing"
+required = ["a", "a"]

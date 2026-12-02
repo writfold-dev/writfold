@@ -14,7 +14,8 @@ use crate::defs::{Check, Dialect, Field, Spanned, Text};
 use crate::gate::def_check::schema;
 use writfold_core::diag::{Report, Span};
 
-const KEYS: [&str; 6] = ["schema", "lifecycle", "states", "edges", "past", "final"];
+/// The keys a lifecycle file may have.
+pub const KEYS: [&str; 6] = ["schema", "lifecycle", "states", "edges", "past", "final"];
 
 fn is_state(word: &str) -> bool {
     !word.is_empty()

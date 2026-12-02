@@ -1,0 +1,5 @@
+schema = "writfold-lifecycle/1"
+lifecycle = "two"
+states = ["draft", "live", "retired"]
+edges = ["draft -> live", "live -> retired"]
+final = ["retired"]

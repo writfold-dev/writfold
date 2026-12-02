@@ -1,0 +1,4 @@
+schema = "writfold-lifecycle/1"
+lifecycle = "edge-no-arrow"
+states = ["a", "b"]
+edges = ["a to b"]

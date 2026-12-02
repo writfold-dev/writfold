@@ -1,0 +1,4 @@
+schema = "writfold-asset-kind/1"
+kind = "multi-line-description"
+description = """a
+b"""

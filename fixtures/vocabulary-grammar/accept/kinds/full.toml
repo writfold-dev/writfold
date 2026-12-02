@@ -1,0 +1,18 @@
+schema = "writfold-asset-kind/1"
+kind = "full"
+description = "A thing"
+is_a = "minimal"
+lifecycle = "svc"
+required = ["owner", "locator"]
+
+[field.size]
+type = "integer"
+minimum = 0
+maximum = 10
+
+[field.tier]
+type = "string"
+enum = ["low", "high"]
+
+[field.flag]
+type = "boolean"

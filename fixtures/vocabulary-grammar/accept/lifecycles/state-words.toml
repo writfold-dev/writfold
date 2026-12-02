@@ -1,0 +1,4 @@
+schema = "writfold-lifecycle/1"
+lifecycle = "state-words"
+states = ["a.b", "c/d", "E_f-g"]
+edges = ["a.b -> c/d"]

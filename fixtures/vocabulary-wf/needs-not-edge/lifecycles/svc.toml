@@ -1,0 +1,7 @@
+schema = "writfold-lifecycle/1"
+lifecycle = "svc"
+states = ["a", "b"]
+edges = ["a -> b"]
+
+[needs]
+"b -> a" = ["gate:x"]

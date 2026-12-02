@@ -1,0 +1,3 @@
+schema = "writfold-asset-kind/2"
+kind = "wrong-schema"
+description = "A thing"

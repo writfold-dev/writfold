@@ -8,6 +8,7 @@ What stands behind `writfold kb`, sorted by how strong the claim is. The short v
 
 | What | How |
 |---|---|
+| The vocabulary sema (`writfold-kb` `vocab/sema*.rs`, `decl_life.rs`, `decl.rs`) against Lean's `check` | 28 small vocabularies, each as files the Rust reads and as a Lean literal `Calculus.Ontology.check` judges; the quality gate's `wf-cases` step holds the two sets and the diagnostic codes together (`proofs/wf_cases.py`). This is tested parity on those cases, not a proof about the sema: three fault kinds (a name declared twice, which the files cannot say) are Lean-only |
 | Gate scopes (`writfold_core::scope`) | decoding patterns and paths into code points (`in_scope`, `glob`); the matcher, proved (below), is also compared with a recursive definition over every pattern and segment of up to four characters |
 | The plan fold (`writfold-kb`) | every rotation and reversal of the event listing folds to the same steps and current step; a Git clone answers the same; the kernel's `splice` agrees with the fold step for step |
 | Citation verdicts (`writfold_core::verdict`) | 3,000 random files, ranges and edits: fresh means unchanged lines, moved names a range carrying the same digest, changed lines are never fresh. The verdict from the facts is proved (below); gathering the facts (blobs, paths, the span comparison `locate` drives) is what these test |

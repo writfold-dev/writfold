@@ -1,8 +1,8 @@
 # The vocabulary grammar
 
-> **Status:** a reference for the vocabulary files, the records they judge, and the strings that name them. Written on 2 December 2026 from the source at `main` `0e069a97` (v0.6.0-dev.43) for the [ontology ladder](../rfcs/2026-12-02-ontology-ladder.md) ([#299](https://github.com/writfold-dev/writfold/issues/299)). Every block is marked **shipped** (the binary does it today) or **planned** (an accepted RFC, not built; the issue is named). The grammar is not yet machine-checked against the reader: the corpus and the test that hold this page to the code are [#303](https://github.com/writfold-dev/writfold/issues/303). Until then, where this page and the reader disagree, the reader is right and the page has a bug.
+> **Status:** a reference for the vocabulary files, the records they judge, and the strings that name them. Written on 2 December 2026 from the source at `main` `0e069a97` (v0.6.0-dev.43) for the [ontology ladder](../rfcs/2026-12-02-ontology-ladder.md) ([#299](https://github.com/writfold-dev/writfold/issues/299)). Every block is marked **shipped** (the binary does it today) or **planned** (an accepted RFC, not built; the issue is named). The grammar is checked against the reader by `crates/writfold-kb/tests/vocab_grammar.rs` ([#303](https://github.com/writfold-dev/writfold/issues/303), [below](#how-this-page-is-kept-true)). Where this page and the reader disagree, the reader is right and the page has a bug.
 
-The [vocabulary guide](../guide/vocabulary.md) says how to use a vocabulary. This page says exactly what may be written. The decisions made over these files are proved in Lean ([laws](laws.md), law V and law T); reading them is tested, and this page is the specification those tests will be held to.
+The [vocabulary guide](../guide/vocabulary.md) says how to use a vocabulary. This page says exactly what may be written. The decisions made over these files are proved in Lean ([laws](laws.md), law V and law T); reading them is tested, and this page is the specification those tests are held to.
 
 ## How to read this page
 
@@ -31,7 +31,7 @@ Value        ::= String | Integer | Array
 
 WS           ::= #x20 | #x9
 NL           ::= #xA | #xD #xA
-Comment      ::= "#" [^#xA]*
+Comment      ::= "#" [^#x0-#x8#xA-#x1F#x7F]*
 Gap          ::= ( WS | Comment | NL )*
 Trail        ::= WS* Comment?
 
@@ -43,8 +43,10 @@ LiteralChar  ::= [^'#x0-#x8#xA-#x1F#x7F-#x9F]
 Escape       ::= #x5C ( [#x22#x5Cntrbf] | "u" Hex4 | "U" Hex4 Hex4 )
 Hex4         ::= Hex Hex Hex Hex
 Hex          ::= [0-9A-Fa-f]
-BasicBlock   ::= #x22 #x22 #x22 NL? ( BasicChar | NL | Escape | #x22 | #x22 #x22 )* #x22 #x22 #x22
-LiteralBlock ::= "'''" NL? ( LiteralChar | NL | "'" | "''" )* "'''"
+BasicBlock   ::= #x22 #x22 #x22 NL? ( BasicBody | #x22 BasicBody | #x22 #x22 BasicBody )* #x22 #x22 #x22
+BasicBody    ::= BasicChar | NL | Escape
+LiteralBlock ::= "'''" NL? ( LitBody | "'" LitBody | "''" LitBody )* "'''"
+LitBody      ::= LiteralChar | NL
 
 Integer      ::= [+-]? ( "0" | [1-9] ( "_"? [0-9] )* )
 Array        ::= "[" Gap ( Item Gap ( "," Gap Item Gap )* ( "," Gap )? )? "]"
@@ -66,8 +68,9 @@ Refused though TOML 1.0 allows it (`syntax.subset`, unless another code is given
 
 | Refused | Note |
 |---|---|
-| tables (`[a]`), arrays of tables (`[[a]]`), inline tables (`{…}`) | tables are planned for the three vocabulary schemas, below |
-| quoted keys; dotted keys | one dotted key is read, `checks.<part>` |
+| arrays of tables (`[[a]]`), inline tables (`{…}`) | |
+| tables (`[a]`) outside a kind and a lifecycle file | a kind takes `[field.<key>]` and a lifecycle `[needs]`, [below](#tables-and-quoted-keys) |
+| quoted keys outside a table; dotted keys | one dotted key is read, `checks.<part>` |
 | booleans, floats, `inf`, `nan`, dates | |
 | hexadecimal, octal and binary integers | `syntax.expected` or `syntax.subset`, by spelling |
 | arrays of mixed kinds, nested arrays | |
@@ -86,9 +89,8 @@ Refused since v0.6.0-dev.44 ([#290](https://github.com/writfold-dev/writfold/iss
 
 ### Tables and quoted keys
 
-**Planned** ([#290](https://github.com/writfold-dev/writfold/issues/290), v0.6.0-dev.44). Today a line that starts with `[` is `syntax.subset`. A schema reader will name the tables it allows; every other header stays refused, and so do tables in every schema but the three vocabulary ones.
+**Shipped in v0.6.0-dev.44** ([#290](https://github.com/writfold-dev/writfold/issues/290); `defs/table.rs`). A schema reader names the tables it allows (`[field.<key>]` in a kind, `[needs]` in a lifecycle); a header it does not name is `key.unknown`, and in a schema that names no table (a relation) a line that starts with `[` is `syntax.subset`. These productions replace `Doc` above:
 
-<!-- planned -->
 ```ebnf
 Doc          ::= Gap ( Entry Gap )* ( Table Gap )*
 Table        ::= "[" WS* TableKey ( WS* "." WS* TableKey )* WS* "]" Trail ( NL | EOF ) ( Gap TableEntry )*
@@ -96,7 +98,7 @@ TableEntry   ::= TableKey WS* "=" WS* Value Trail ( NL | EOF )
 TableKey     ::= BareKey | BasicLine | LiteralLine      /* a quoted key, inside a table only */
 ```
 
-A table or a key given twice is `key.twice`. No key after dev.46 takes a boolean, so the value forms stay strings, integers and arrays.
+A table or a key given twice is `key.twice`. No key takes a boolean, so the value forms stay strings, integers and arrays.
 
 ## L1: names
 
@@ -126,6 +128,7 @@ DeclPath    ::= ".writfold/vocabulary/" ( "kinds" | "relations" | "lifecycles" )
 <!-- planned -->
 ```ebnf
 Requirement ::= "gate:" Slug                            /* #285: a value in [needs]; shipped in dev.46, the only form it takes (owner question 4 of #320) */
+NeedsTable  ::= "[" "needs" "]" ( K(Edge) "=" "[" S(Requirement)+ "]" )*
 ```
 
 A subdirectory is a namespace ([#298](https://github.com/writfold-dev/writfold/issues/298), shipped); a record's short `kind` or `type` resolves in the root namespace only (owner question 1 of [#320](https://github.com/writfold-dev/writfold/issues/320)), and a namespaced relationship type is written in its file stem with `.` for `/`. A subdirectory whose name is not a `Slug` is not read. A short name resolves in the namespace of the file that wrote it, then in the root namespace, and in no other; another namespace's name is written qualified. `gate:<id>` is one of the requirement names guard rules take today (`Require::parse` in `guard/rules.rs`); `[needs]` takes `gate:<id>` only (owner default for question 4 of [#320](https://github.com/writfold-dev/writfold/issues/320)), and a key is matched to an edge by its parsed pair (question 2), so `"a->b"` matches `"a -> b"`.
@@ -181,13 +184,12 @@ Required keys: `schema`, the name key, and `description` in a kind and a relatio
 | lifecycle | an edge joins two different states | `value.form` |
 | lifecycle | no edge leaves a final state | `value.conflict` |
 | lifecycle | no edge twice in one list | `value.twice` |
-| lifecycle | each `final` word is in `states` | `ref.undefined` |
+| lifecycle | each `final` word is in `states`; none twice | `ref.undefined`; `value.twice` |
 
-An edge may be in both `edges` and `past`; it is then taken either way. A state twice in `final` is not reported today (owner question 10 in [#320](https://github.com/writfold-dev/writfold/issues/320)).
+An edge may be in both `edges` and `past`; it is then taken either way. A state twice in `final` is `value.twice`, as in `states`.
 
-**Planned** ([RFC](../rfcs/2026-12-01-vocabulary-expressiveness.md); v0.6.0-dev.44 to dev.46). The three files as they will be after dev.46. These productions replace the shipped ones of the same name; `LifeKey` and `Line` do not change. What is new: `is_a` and `[field.*]` ([#283](https://github.com/writfold-dev/writfold/issues/283), the readers in dev.44 and the judgments with them), `each_from` ([#284](https://github.com/writfold-dev/writfold/issues/284)), `[needs]` ([#285](https://github.com/writfold-dev/writfold/issues/285)), and a `QName` wherever a file names another declaration ([#298](https://github.com/writfold-dev/writfold/issues/298), shipped in dev.44 with `is_a`, `[field.*]`, `from`, `to` and `lifecycle`). `each_from` judges records from dev.45; `[needs]` gates `status --set` from dev.46 (shipped).
+**Shipped in v0.6.0-dev.44 to dev.46** ([RFC](../rfcs/2026-12-01-vocabulary-expressiveness.md)). The three files as they are now. These productions replace the ones above of the same name; `LifeKey` and `Line` do not change. What is new: `is_a` and `[field.*]` ([#283](https://github.com/writfold-dev/writfold/issues/283), the readers in dev.44 and the judgments with them), `each_from` ([#284](https://github.com/writfold-dev/writfold/issues/284), judging records from dev.45), `[needs]` ([#285](https://github.com/writfold-dev/writfold/issues/285), read and deciding nothing yet), and a `QName` wherever a file names another declaration ([#298](https://github.com/writfold-dev/writfold/issues/298), shipped in dev.44 with `is_a`, `[field.*]`, `from`, `to` and `lifecycle`).
 
-<!-- planned -->
 ```ebnf
 KindFile      ::= KindKey* FieldTable*
 KindKey       ::= "schema" "=" S("writfold-asset-kind/1")
@@ -200,7 +202,7 @@ FieldTable    ::= "[" "field" "." FieldKey "]" FieldLine+
 FieldLine     ::= "type" "=" S("string" | "integer" | "boolean")
                 | "minimum" "=" Integer
                 | "maximum" "=" Integer
-                | "enum" "=" "[" String+ "]"               /* none twice */
+                | "enum" "=" "[" ( String+ | Integer+ ) "]" /* none twice */
 
 RelationFile  ::= RelationKey*
 RelationKey   ::= "schema" "=" S("writfold-relation/1")
@@ -212,10 +214,10 @@ RelationKey   ::= "schema" "=" S("writfold-relation/1")
                 | "each_from" "=" S("one" | "some" | "at-most-one")
 
 LifecycleFile ::= LifeKey* NeedsTable?
-NeedsTable    ::= "[" "needs" "]" ( K(Edge) "=" "[" S(Requirement)+ "]" )*
+NeedsTable    ::= "[" "needs" "]" ( K(Edge) "=" "[" String+ "]" )*
 ```
 
-A `[field.k]` with `enum` and no `type` is a string. `minimum` and `maximum` are inclusive and go with `integer` only. The planned well-formedness rules over a whole vocabulary (a declared parent, no cycle, bounds in order, a `[needs]` key that is an edge) are in the [grammar RFC](../rfcs/2026-12-02-vocabulary-grammar-and-well-formedness.md).
+A `[field.k]` needs `type`. `minimum` and `maximum` are inclusive and go with `integer` only. A `[needs]` value is read as any strings today; the planned form of a requirement is below. The planned well-formedness rules over a whole vocabulary (a declared parent, no cycle, bounds in order, a `[needs]` key that is an edge) are in the [grammar RFC](../rfcs/2026-12-02-vocabulary-grammar-and-well-formedness.md).
 
 ## Records as the vocabulary sees them
 
@@ -282,6 +284,7 @@ Part      ::= "field:" FieldKey                           /* of a kind */
             | "end:from" | "end:to"                       /* of a relation */
 VocabCite ::= "⟦cite" " kind=vocab" " id=" VRef " def=" Hex16 ( " seen=" Stamp )? ( " " CiteField )* "⟧"
 Hex16     ::= Hex4 Hex4 Hex4 Hex4
+Stamp     ::= [0-9]+ "-" [0-9]+ "-" [0-9]+ "T" [0-9]+ ":" [0-9]+ "Z"   /* as `seen=2026-12-02T10:00Z` */
 ```
 
 `relation:` names a declaration; the shipped `rel:` names one relationship record. `def` is 16 hexadecimal digits of SHA-256 over the cited entity in the normal form below.
@@ -381,12 +384,13 @@ Target    ::= Word | "rel:" Word | "@record"          /* @record: the record a g
 
 ## How this page is kept true
 
-**Planned** ([#303](https://github.com/writfold-dev/writfold/issues/303)). The reader is written by hand, with recovery, so the grammar is checked against it and not generated from it:
+**Shipped** ([#303](https://github.com/writfold-dev/writfold/issues/303); `crates/writfold-kb/tests/vocab_grammar.rs`). The reader is written by hand, with recovery, so the grammar is checked against it and not generated from it:
 
-1. a corpus of accepted and refused files, each refusal with its code and position;
-2. a test that reads the `ebnf` blocks of this page into a small recogniser and compares it with the reader, file by file;
+1. a corpus of accepted and refused files, `fixtures/vocabulary-grammar/{accept,reject}/`, each refusal with its code and `line:col`;
+2. a small recogniser, built from the `ebnf` blocks of this page, compared with the reader file by file: it accepts a file exactly when the reader reports no `syntax.*`, `key.*`, `value.form` or `value.unknown` fault. The conditions this page states in prose (a key given once, an integer in 64 bits, an array of one kind, an escape that is a scalar value, an edge between two different states, the required keys, a description that is not blank, a `type` in every field) are checked by the test next to the rules;
 3. every `toml` block on this page read by the reader of its schema, and every block after `<!-- planned -->` refused;
-4. the key names in the grammar compared with the readers' constants;
-5. random sentences of the grammar read without a fault.
+4. the key names in the grammar compared with the readers' constants (`KIND_KEYS`, `RELATION_KEYS`, `decl_life::KEYS`, `decl_field::KEYS`);
+5. random files of the grammar read without such a fault;
+6. a planned block of the three file rules reads differently from the shipped one (a sentence only the plan takes is refused today, one only the shipped rules take is read), so a mark cannot outlive what it labels. The planned blocks of citations, queries and the normal form are not yet held by a test.
 
-Until that test exists, this page is reviewed text.
+A key the readers know and this page lacks, or a production this page states that the reader does not read, fails the test.

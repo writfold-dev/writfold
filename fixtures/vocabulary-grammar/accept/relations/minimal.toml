@@ -1,0 +1,3 @@
+schema = "writfold-relation/1"
+relation = "minimal"
+description = "A thing"

@@ -1,0 +1,10 @@
+schema = "writfold-asset-kind/1"
+kind = "comments"
+# a leading comment
+
+description = "A thing" # trailing
+	# an indented comment with a tab
+required = [ # inside
+  "a", # one
+  "b",
+]

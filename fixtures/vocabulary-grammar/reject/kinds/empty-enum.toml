@@ -1,0 +1,7 @@
+schema = "writfold-asset-kind/1"
+kind = "empty-enum"
+description = "A thing"
+
+[field.size]
+type = "string"
+enum = []

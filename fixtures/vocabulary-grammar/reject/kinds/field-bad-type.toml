@@ -1,0 +1,6 @@
+schema = "writfold-asset-kind/1"
+kind = "field-bad-type"
+description = "A thing"
+
+[field.size]
+type = "float"

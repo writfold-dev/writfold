@@ -1,0 +1,3 @@
+schema = "writfold-lifecycle/1"
+lifecycle = "missing-edges"
+states = ["a"]

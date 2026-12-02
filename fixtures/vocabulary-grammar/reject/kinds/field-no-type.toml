@@ -1,0 +1,6 @@
+schema = "writfold-asset-kind/1"
+kind = "field-no-type"
+description = "A thing"
+
+[field.size]
+minimum = 1

@@ -1,0 +1,37 @@
+# Each constructor of `Calculus.Ontology.Fault` (proofs/Calculus/Ontology.lean)
+# and the diagnostic code the Rust sema or readers give the same mistake
+# (#302). `proofs/wf_cases.py` reads this file: every constructor is here,
+# and a case's expected codes (`<case>/expected.codes`) are the codes of its
+# Lean faults. "lean-only": the files cannot say it (a name is one file), so
+# the Lean case has no Rust twin; its `expected.codes` says why.
+[fault]
+kindTwice = "lean-only"
+relationTwice = "lean-only"
+lifecycleTwice = "lean-only"
+parentUndeclared = "ref.undefined"
+chainBroken = "ref.cycle"
+kindLifeUndeclared = "ref.undefined"
+relationLifeUndeclared = "ref.undefined"
+endEmpty = "key.range"
+endUndeclared = "ref.undefined"
+endTwice = "value.twice"
+keyTwice = "key.twice"
+boundsInverted = "value.conflict"
+enumEmpty = "key.range"
+enumTwice = "value.twice"
+lifeConflict = "value.conflict"
+statesEmpty = "key.range"
+stateTwice = "value.twice"
+edgeUndeclared = "ref.undefined"
+edgeSelf = "value.form"
+edgeFromFinal = "value.conflict"
+edgeTwice = "value.twice"
+finalUndeclared = "ref.undefined"
+finalTwice = "value.twice"
+needsNotEdge = "ref.undefined"
+
+# A fault the checker also reports as a consequence of another in the same
+# case: a kind whose parent is undeclared has a broken chain, which the sema
+# does not say a second time.
+[consequence]
+chainBroken = "parentUndeclared"

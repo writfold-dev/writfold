@@ -1,0 +1,4 @@
+schema = "writfold-lifecycle/1"
+lifecycle = "edges-empty"
+states = ["a"]
+edges = []

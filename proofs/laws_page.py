@@ -48,6 +48,10 @@ SECTIONS = {
     "Instance.lean": "A record against a vocabulary: places, fit and what WF buys",
 }
 
+# Files of `proofs/Calculus` that state no law: test cases that `decide` runs
+# (#302), held to the Rust by `proofs/wf_cases.py`, not claimed.
+NOT_LAWS = {"OntologyCases.lean"}
+
 
 def laws(path: Path) -> tuple[list[tuple[str, str, str]], list[str]]:
     """(name, doc, statement) of each theorem in a calculus file, and the
@@ -124,7 +128,8 @@ def page() -> tuple[str, list[str]]:
     ]
     problems = list(errors)
     problems += [f"Calculus/{p.name}: no section in laws_page.SECTIONS"
-                 for p in sorted((HERE / "Calculus").glob("*.lean")) if p.name not in SECTIONS]
+                 for p in sorted((HERE / "Calculus").glob("*.lean"))
+                 if p.name not in SECTIONS and p.name not in NOT_LAWS]
     rows: list[str] = []
     for file, title in SECTIONS.items():
         found, undocumented = laws(HERE / "Calculus" / file)

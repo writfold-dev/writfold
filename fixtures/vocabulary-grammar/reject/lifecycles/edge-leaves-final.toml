@@ -1,0 +1,5 @@
+schema = "writfold-lifecycle/1"
+lifecycle = "edge-leaves-final"
+states = ["a", "b"]
+edges = ["a -> b", "b -> a"]
+final = ["b"]

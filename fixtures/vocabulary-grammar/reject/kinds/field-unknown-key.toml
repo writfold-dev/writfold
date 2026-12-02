@@ -1,0 +1,7 @@
+schema = "writfold-asset-kind/1"
+kind = "field-unknown-key"
+description = "A thing"
+
+[field.size]
+type = "string"
+color = "red"

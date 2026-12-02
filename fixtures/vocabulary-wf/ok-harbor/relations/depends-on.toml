@@ -1,0 +1,5 @@
+schema = "writfold-relation/1"
+relation = "depends-on"
+description = "The depends-on"
+from = ["service"]
+to = ["workload", "database"]

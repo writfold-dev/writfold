@@ -1,0 +1,4 @@
+schema = "writfold-relation/1"
+relation = "each-from-bad"
+description = "A thing"
+each_from = "many"

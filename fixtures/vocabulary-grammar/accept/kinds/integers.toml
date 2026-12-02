@@ -1,0 +1,8 @@
+schema = "writfold-asset-kind/1"
+kind = "integers"
+description = "A thing"
+
+[field.n]
+type = "integer"
+minimum = -5
+maximum = +1_000

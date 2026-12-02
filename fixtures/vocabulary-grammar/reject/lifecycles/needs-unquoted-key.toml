@@ -1,0 +1,7 @@
+schema = "writfold-lifecycle/1"
+lifecycle = "needs-unquoted-key"
+states = ["a", "b"]
+edges = ["a -> b"]
+
+[needs]
+a = ["x"]
