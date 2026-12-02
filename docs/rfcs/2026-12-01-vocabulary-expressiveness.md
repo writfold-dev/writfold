@@ -537,6 +537,10 @@ docs and `changes.md`.
 | dev.46 | #294, #295, #285 | `Life.gated`, `owed`, `pass_named`; gates on a KB record; `[needs]` wired in `status --set` |
 | Later | #296, #297, #286, #280 | `kb vocab --json`; lifecycle invariants; the worked journey; the parent issue |
 
+The Later row was rescheduled on 2 December by the
+[ontology ladder](2026-12-02-ontology-ladder.md): #296 is in dev.47, and
+#297 and #286 are in dev.50. #280 stays in Later.
+
 For #288, route the `--since` verdict at `vocab/since.rs:37` through
 `life::change`, or declare it out with a reason: "a `past` edge with no
 `writfold_change` is off-table" is decided in wiring today.
@@ -570,3 +574,13 @@ None before acceptance. For the owner to amend: namespaces nest to any depth
   5. Milestones: dev.43 (#289, #282, #288, #188); dev.44 (#290, #291, #292,
      #298, #283); dev.45 (#293, #284); dev.46 (#294, #295, #285); Later
      (#296, #297, #286, #280).
+- 2026-12-02: extended, not changed, by the
+  [ontology ladder](2026-12-02-ontology-ladder.md) and its four RFCs
+  (#299), written at the owner's request the same day. They add a grammar,
+  a core model with well-formedness, vocabulary citations, queries and
+  guardrails, in dev.47 to dev.50, and move #296 to dev.47 and #297 and
+  #286 to dev.50. Points they raise for this RFC's issues are comments on
+  #290, #291, #298 and #283, and owner questions in #320: the `scoped`
+  sketch above predates the root-only fall-back; whether a child inherits
+  a `lifecycle`; how a `[needs]` key is matched; and that `0` already
+  counts as present for a required key, so only booleans change.

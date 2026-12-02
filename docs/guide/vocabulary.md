@@ -10,6 +10,8 @@ A team has its own words: a `service` and a `cluster`, `hosts` and `owns-contrac
 
 All three are definitions, not records. They live in Git text under the KB root, one file per name, and nobody has to commit them to use Writfold.
 
+The exact grammar of the three files, of the records they judge and of what is planned next is the reference page [the vocabulary grammar](../writfold/vocabulary-grammar.md); each block there is marked shipped or planned.
+
 ## Try it
 
 `kb init --example vocabulary` writes an editable example, create-new, never committing:
@@ -425,7 +427,7 @@ A mapping for people who know the standards, **read by no verb**. Writfold takes
 
 ## What is not built
 
-Planned, each with the law it would use ([#280](https://github.com/writfold-dev/writfold/issues/280)); none of it acts today, and a key for anything not listed above is an unknown key that `kb lint` refuses:
+Planned, each with the law it would use ([#280](https://github.com/writfold-dev/writfold/issues/280); the accepted designs are the [vocabulary expressiveness](../rfcs/2026-12-01-vocabulary-expressiveness.md) and [ontology ladder](../rfcs/2026-12-02-ontology-ladder.md) RFCs); none of it acts today, and a key for anything not listed above is an unknown key that `kb lint` refuses:
 
 - acting on `is_a`, `[field.<key>]`, `each_from` and `[needs]`: they are read and checked today ([above](#the-keys-the-next-releases-use)), and no record is judged, no write refused and no state change gated by them yet ([#283](https://github.com/writfold-dev/writfold/issues/283), [#284](https://github.com/writfold-dev/writfold/issues/284), [#285](https://github.com/writfold-dev/writfold/issues/285));
 - a required relation (every service is owned), kind aliases and labels in `find`, listing assets by kind in `find`;

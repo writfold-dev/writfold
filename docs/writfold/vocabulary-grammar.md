@@ -1,0 +1,383 @@
+# The vocabulary grammar
+
+> **Status:** a reference for the vocabulary files, the records they judge, and the strings that name them. Written on 2 December 2026 from the source at `main` `0e069a97` (v0.6.0-dev.43) for the [ontology ladder](../rfcs/2026-12-02-ontology-ladder.md) ([#299](https://github.com/writfold-dev/writfold/issues/299)). Every block is marked **shipped** (the binary does it today) or **planned** (an accepted RFC, not built; the issue is named). The grammar is not yet machine-checked against the reader: the corpus and the test that hold this page to the code are [#303](https://github.com/writfold-dev/writfold/issues/303). Until then, where this page and the reader disagree, the reader is right and the page has a bug.
+
+The [vocabulary guide](../guide/vocabulary.md) says how to use a vocabulary. This page says exactly what may be written. The decisions made over these files are proved in Lean ([laws](laws.md), law V and law T); reading them is tested, and this page is the specification those tests will be held to.
+
+## How to read this page
+
+- **Notation.** W3C EBNF, as in the XML specification: `[a-z]` is a character class, `[^…]` its complement, `#xN` a code point, `* + ?` repetition, `/* … */` a comment. `EOF` is the end of the file. W3C EBNF has character classes, so each lexical rule here is the byte test in the code.
+- **`S(X)`** in a file grammar is a string value (any of the four string forms of L0) whose decoded text matches `X`. **`K(X)`** is a quoted key whose decoded text matches `X`.
+- **Layers.** L0 is the TOML subset every definition file uses. L1 is the names. L2 is the three vocabulary files. Then come the records a vocabulary judges, the citation and query strings, and the normal form.
+- **Marks.** A block under a **shipped** line describes v0.6.0-dev.43. A block under a **planned** line is preceded by `<!-- planned -->` and is refused or ignored by that binary.
+
+| Rung | What it adds | Shipped | Planned |
+|---|---|---|---|
+| 1 Taxonomy | kinds, required keys | `kind`, `description`, `required`, `lifecycle` | `is_a`, `[field.*]`, namespaces ([#283](https://github.com/writfold-dev/writfold/issues/283), [#298](https://github.com/writfold-dev/writfold/issues/298)) |
+| 2 Ontology | relations and lifecycles | `from`, `to`, `states`, `edges`, `past`, `final` | `each_from`, `[needs]` ([#284](https://github.com/writfold-dev/writfold/issues/284), [#285](https://github.com/writfold-dev/writfold/issues/285)) |
+| 3 Knowledge base | records as instances | places and fits, `kb vocab`, `kb vocab check [--since]`, record citations | typed fields, counts, `kind=vocab` citations, `find --where`, the normal form |
+| 4 Guardrails | rules in ontology terms | a gate over `kb vocab check`; guard `require = ["gate:<id>"]` | `--expect`, `@record`, gates on an edge |
+
+## L0: the TOML subset
+
+**Shipped** (`crates/writfold-kb/src/defs/toml.rs`, `lex.rs`, `array.rs`). Every definition file under `.writfold/` is read by this one reader.
+
+```ebnf
+Doc          ::= Gap ( Entry Gap )*
+Entry        ::= Key WS* "=" WS* Value Trail ( NL | EOF )
+Key          ::= BareKey | "checks." BareKey      /* the one dotted key, in delivery modes */
+BareKey      ::= [A-Za-z0-9_-]+
+Value        ::= String | Integer | Array
+
+WS           ::= #x20 | #x9
+NL           ::= #xA | #xD #xA
+Comment      ::= "#" [^#xA]*
+Gap          ::= ( WS | Comment | NL )*
+Trail        ::= WS* Comment?
+
+String       ::= BasicLine | LiteralLine | BasicBlock | LiteralBlock
+BasicLine    ::= #x22 ( BasicChar | Escape )* #x22
+LiteralLine  ::= "'" LiteralChar* "'"
+BasicChar    ::= [^#x22#x5C#x0-#x8#xA-#x1F#x7F-#x9F]
+LiteralChar  ::= [^'#x0-#x8#xA-#x1F#x7F-#x9F]
+Escape       ::= #x5C ( [#x22#x5Cntrbf] | "u" Hex4 | "U" Hex4 Hex4 )
+Hex4         ::= Hex Hex Hex Hex
+Hex          ::= [0-9A-Fa-f]
+BasicBlock   ::= #x22 #x22 #x22 NL? ( BasicChar | NL | Escape | #x22 | #x22 #x22 )* #x22 #x22 #x22
+LiteralBlock ::= "'''" NL? ( LiteralChar | NL | "'" | "''" )* "'''"
+
+Integer      ::= [+-]? ( "0" | [1-9] ( "_"? [0-9] )* )
+Array        ::= "[" Gap ( Item Gap ( "," Gap Item Gap )* ( "," Gap )? )? "]"
+Item         ::= String | Integer
+```
+
+Side conditions, each a refusal with a diagnostic at its line and column:
+
+- **A key is given once** (`key.twice`).
+- **An escape names a Unicode scalar value** (`syntax.escape`): `\uD800` is refused.
+- **A block string closes at the first three quotes.** A fourth quote there is refused (`syntax.subset`), so one or two quotes may appear inside a block but never directly before its close. In a basic block, a backslash before a space, a tab or a line end is refused (`syntax.subset`).
+- **An integer fits in 64 bits, signed** (`key.range`).
+- **An array holds strings or integers, never both** (`syntax.subset`), and a string item may be any of the four forms.
+- **A tab is the only control character in a string on one line**; a block also takes line breaks. Others are written as escapes (`syntax.escape`).
+
+### Where the subset and TOML 1.0 differ
+
+Refused though TOML 1.0 allows it (`syntax.subset`, unless another code is given):
+
+| Refused | Note |
+|---|---|
+| tables (`[a]`), arrays of tables (`[[a]]`), inline tables (`{…}`) | tables are planned for the three vocabulary schemas, below |
+| quoted keys; dotted keys | one dotted key is read, `checks.<part>` |
+| booleans, floats, `inf`, `nan`, dates | |
+| hexadecimal, octal and binary integers | `syntax.expected` or `syntax.subset`, by spelling |
+| arrays of mixed kinds, nested arrays | |
+| a line-ending backslash in a basic block | |
+| four or five quotes at the close of a block | TOML reads the extra quotes as text |
+| code points U+0080 to U+009F in a string | `syntax.escape`; write the escape |
+
+Accepted though TOML 1.0 refuses it. These four are faults of the reader, not features, and are due to be refused in [#290](https://github.com/writfold-dev/writfold/issues/290) (owner question 9 in [#320](https://github.com/writfold-dev/writfold/issues/320)). The grammar above leaves them out, so today the reader accepts the grammar and these. Each was confirmed by running the reader on the input:
+
+| Accepted | Where |
+|---|---|
+| a carriage return with no line feed, between entries or inside a block string | `Cursor::space`, `multi_body` in `lex.rs` |
+| a control character in a comment | `Cursor::blank` in `lex.rs` |
+| a `+` as the first character of a unicode escape: `"\u+041"` reads as `A` | `escape` in `lex.rs` |
+| a block string closed by one or two quotes when the file ends there: `a = """abc"` with nothing after it reads as `abc` | `multi_body` in `lex.rs` |
+
+### Tables and quoted keys
+
+**Planned** ([#290](https://github.com/writfold-dev/writfold/issues/290), v0.6.0-dev.44). Today a line that starts with `[` is `syntax.subset`. A schema reader will name the tables it allows; every other header stays refused, and so do tables in every schema but the three vocabulary ones.
+
+<!-- planned -->
+```ebnf
+Doc          ::= Gap ( Entry Gap )* ( Table Gap )*
+Table        ::= "[" WS* TableKey ( WS* "." WS* TableKey )* WS* "]" Trail ( NL | EOF ) ( Gap TableEntry )*
+TableEntry   ::= TableKey WS* "=" WS* Value Trail ( NL | EOF )
+TableKey     ::= BareKey | BasicLine | LiteralLine      /* a quoted key, inside a table only */
+```
+
+A table or a key given twice is `key.twice`. No key after dev.46 takes a boolean, so the value forms stay strings, integers and arrays.
+
+## L1: names
+
+**Shipped.**
+
+```ebnf
+Slug      ::= [a-z0-9] ( [a-z0-9-]* [a-z0-9] )?       /* write::is_slug */
+FieldKey  ::= [A-Za-z0-9_-]+                            /* a key of a record: vocab/decl.rs, is_key */
+State     ::= [A-Za-z0-9_./-]+                          /* vocab/decl_life.rs, is_state */
+Edge      ::= Sp* State Sp* "->" Sp* State Sp*          /* Sp: Unicode white space */
+DeclPath  ::= ".writfold/vocabulary/" ( "kinds" | "relations" | "lifecycles" ) "/" Slug ".toml"
+```
+
+- A kind, a relation and a lifecycle are each named by a `Slug`, and the name is the file's stem.
+- An `Edge` splits at its first `->`. No state word holds `>`, so the split is never in doubt. The usual spelling is `a -> b`.
+- A file whose name starts with `.` or does not end in `.toml` is not read.
+
+**Planned.**
+
+<!-- planned -->
+```ebnf
+QName       ::= Slug ( "/" Slug )*                      /* #298: no "/" is a short name */
+DeclPath    ::= ".writfold/vocabulary/" ( "kinds" | "relations" | "lifecycles" ) "/" ( Slug "/" )* Slug ".toml"
+Requirement ::= "gate:" Slug                            /* #285: a value in [needs] */
+```
+
+A subdirectory is a namespace ([#298](https://github.com/writfold-dev/writfold/issues/298)). A short name resolves in the namespace of the file that wrote it, then in the root namespace, and in no other; another namespace's name is written qualified. `gate:<id>` is one of the requirement names guard rules take today (`Require::parse` in `guard/rules.rs`); whether `[needs]` takes the others is owner question 4 in [#320](https://github.com/writfold-dev/writfold/issues/320).
+
+## L2: the three files
+
+**Shipped** (`vocab/decl.rs`, `vocab/decl_life.rs`). Keys come in any order, each at most once. A key outside the set is `key.unknown`.
+
+```ebnf
+KindFile      ::= KindKey*
+KindKey       ::= "schema" "=" S("writfold-asset-kind/1")
+                | "kind" "=" S(Slug)                       /* = the file's stem */
+                | "description" "=" S(Line)
+                | "lifecycle" "=" S(Slug)
+                | "required" "=" "[" S(FieldKey)* "]"      /* may be empty */
+
+RelationFile  ::= RelationKey*
+RelationKey   ::= "schema" "=" S("writfold-relation/1")
+                | "relation" "=" S(Slug)                   /* = the file's stem */
+                | "description" "=" S(Line)
+                | "from" "=" "[" S(Slug)+ "]"              /* no key: any kind */
+                | "to" "=" "[" S(Slug)+ "]"
+                | "lifecycle" "=" S(Slug)
+
+LifecycleFile ::= LifeKey*
+LifeKey       ::= "schema" "=" S("writfold-lifecycle/1")
+                | "lifecycle" "=" S(Slug)                  /* = the file's stem */
+                | "states" "=" "[" S(State)+ "]"
+                | "edges" "=" "[" S(Edge)* "]"             /* the key is required; the list may be empty */
+                | "past" "=" "[" S(Edge)* "]"
+                | "final" "=" "[" S(State)* "]"
+
+Line          ::= [^#xA#xD]+                               /* and not white space alone */
+```
+
+Required keys: `schema`, the name key, and `description` in a kind and a relation; `schema`, `lifecycle`, `states` and `edges` in a lifecycle. What each file must also satisfy, with the diagnostic a fault gets:
+
+| File | Condition | Code |
+|---|---|---|
+| all | `schema` is this file's schema | `value.unknown` |
+| all | the name is a slug | `value.form` |
+| all | the name equals the file's stem | `file.name` |
+| all | a required key is present; a value has its key's type | `key.missing`; `key.type` |
+| kind, relation | `description` is one non-empty line | `value.form` |
+| kind, relation | `lifecycle` is a slug | `value.form` |
+| kind | each `required` item is a key word; none twice | `value.form`; `value.twice` |
+| relation | `from`, `to`: not empty; each a slug; none twice | `key.range`; `value.form`; `value.twice` |
+| kind, relation | `lifecycle` names a lifecycle file | `ref.undefined` |
+| relation | each kind in `from` and `to` has a file | `ref.undefined` |
+| lifecycle | `states` is not empty; each a state word; none twice | `key.range`; `value.form`; `value.twice` |
+| lifecycle | each edge is `a -> b` | `value.form` |
+| lifecycle | both ends of an edge are in `states` | `ref.undefined` |
+| lifecycle | an edge joins two different states | `value.form` |
+| lifecycle | no edge leaves a final state | `value.conflict` |
+| lifecycle | no edge twice in one list | `value.twice` |
+| lifecycle | each `final` word is in `states` | `ref.undefined` |
+
+An edge may be in both `edges` and `past`; it is then taken either way. A state twice in `final` is not reported today (owner question 10 in [#320](https://github.com/writfold-dev/writfold/issues/320)).
+
+**Planned** ([RFC](../rfcs/2026-12-01-vocabulary-expressiveness.md); v0.6.0-dev.44 to dev.46). The three files as they will be after dev.46. These productions replace the shipped ones of the same name; `LifeKey` and `Line` do not change. What is new: `is_a` and `[field.*]` ([#283](https://github.com/writfold-dev/writfold/issues/283)), `each_from` ([#284](https://github.com/writfold-dev/writfold/issues/284)), `[needs]` ([#285](https://github.com/writfold-dev/writfold/issues/285)), and a `QName` wherever a file names another declaration ([#298](https://github.com/writfold-dev/writfold/issues/298)). The shipped reader refuses each of them.
+
+<!-- planned -->
+```ebnf
+KindFile      ::= KindKey* FieldTable*
+KindKey       ::= "schema" "=" S("writfold-asset-kind/1")
+                | "kind" "=" S(Slug)                       /* the short name, = the file's stem */
+                | "description" "=" S(Line)
+                | "is_a" "=" S(QName)
+                | "lifecycle" "=" S(QName)
+                | "required" "=" "[" S(FieldKey)* "]"
+FieldTable    ::= "[" "field" "." FieldKey "]" FieldLine+
+FieldLine     ::= "type" "=" S("string" | "integer" | "boolean")
+                | "minimum" "=" Integer
+                | "maximum" "=" Integer
+                | "enum" "=" "[" String+ "]"               /* none twice */
+
+RelationFile  ::= RelationKey*
+RelationKey   ::= "schema" "=" S("writfold-relation/1")
+                | "relation" "=" S(Slug)
+                | "description" "=" S(Line)
+                | "from" "=" "[" S(QName)+ "]"
+                | "to" "=" "[" S(QName)+ "]"
+                | "lifecycle" "=" S(QName)
+                | "each_from" "=" S("one" | "some" | "at-most-one")
+
+LifecycleFile ::= LifeKey* NeedsTable?
+NeedsTable    ::= "[" "needs" "]" ( K(Edge) "=" "[" S(Requirement)+ "]" )*
+```
+
+A `[field.k]` with `enum` and no `type` is a string. `minimum` and `maximum` are inclusive and go with `integer` only. The planned well-formedness rules over a whole vocabulary (a declared parent, no cycle, bounds in order, a `[needs]` key that is an edge) are in the [grammar RFC](../rfcs/2026-12-02-vocabulary-grammar-and-well-formedness.md).
+
+## Records as the vocabulary sees them
+
+**Shipped** (`parse/json.rs`, `index/query.rs`, `vocab/places.rs`, `vocab/places_rel.rs`). A vocabulary judges two kinds of record. Each word it looks at sits in a *place*.
+
+| File | Key | Shape | Place |
+|---|---|---|---|
+| `inventory/assets/<id>.json` | `id` | a string; required | none |
+| | `kind` | a string | `kind`. With no `kind` key the place is untyped when any kind is declared, and free otherwise |
+| | `lifecycle` | a string | `state`, when the kind names a lifecycle |
+| | each key in the kind's `required` | see "present" below | `required`, one per key |
+| | `writfold_change` | `{from, to, at, note, by?}` | none; read by `kb vocab check --since` |
+| `inventory/relationships/<stem>.json` | `type` | a string; required | `type` |
+| | `from`, `to` | asset IDs; required | `from`, `to`: the kind of the asset at that end |
+| | `status` | a string; `explicit` when absent | `state`, when the relation names a lifecycle |
+| | `evidence` | strings; `<repo>@<commit>:<path>[:a-b]` is read as a code citation | none |
+
+- A relationship's ID is `rel:<stem>`; `record link` writes the stem `<type>__<from>__<to>`.
+- **Present**, for a required key, means a non-empty string, any number, or an array with at least one string in it. A boolean, `null`, an object and an array of other things read as absent.
+- An end that is not an asset in this KB, or an asset with no `kind`, is untyped: its kind cannot be told.
+- A relationship whose type is one of the ten built-in types is always listed, with any kind at either end until a file speaks of that type.
+- An inventory file that does not parse counts as one untyped record in `kb vocab check`.
+
+Each place is judged `free`, `fits`, `misfit` or `untyped` (law V, `placed`); a record is its worst place (`Fit.all`); the KB conforms only when something was judged and nothing is a misfit or untyped (`conforms`).
+
+**Planned.** A `[field.k]` adds a `typed` place for each asset that has the key ([#283](https://github.com/writfold-dev/writfold/issues/283)), and an `each_from` adds a `count` place ([#284](https://github.com/writfold-dev/writfold/issues/284)). The raw JSON value is classified, with no coercion:
+
+| JSON value | Read as |
+|---|---|
+| a string | `text` |
+| an integer within 64 bits, signed | `int` |
+| `true`, `false` | `bool` |
+| `null` | `null` |
+| anything else (a float, a larger integer, an array, an object) | `other` |
+| the file did not parse | `unread` |
+| no such key | no place |
+
+## Citations
+
+**Shipped** (`crates/writfold-sources/src/citations.rs`; [kb-layout](../guide/kb-layout.md#a-citation-token)). As `cite make` writes a token:
+
+```ebnf
+Cite      ::= "⟦cite" ( " " "illus" )? ( " " CiteField )* "⟧"
+CiteField ::= CiteKey "=" ( Bare | #x22 [^#x22]* #x22 )
+CiteKey   ::= [A-Za-z0-9_]+                  /* and any other Unicode letter or digit */
+Bare      ::= ( BareChar - #x22 ) BareChar*
+BareChar  ::= [^⟧] - Sp                      /* Sp: Unicode white space */
+```
+
+A key is given once. A value that is empty, holds white space or starts with a quote is written quoted. The reader is more lenient than the writer: it takes every `key=value` it finds in the body and passes over the rest. A record is already citable: `⟦cite kind=record path=inventory/assets/harbor-api.json state=active⟧` reads `changed` when the record's state differs and `gone` when the record is.
+
+**Planned** ([citations RFC](../rfcs/2026-12-02-ontology-citations.md); [#305](https://github.com/writfold-dev/writfold/issues/305), [#306](https://github.com/writfold-dev/writfold/issues/306); v0.6.0-dev.48). A reference to a declaration, and the citation kind that pins one:
+
+<!-- planned -->
+```ebnf
+VRef      ::= Sort ":" QName ( "#" Part )?
+Sort      ::= "kind" | "relation" | "lifecycle"
+Part      ::= "field:" FieldKey                           /* of a kind */
+            | "state:" State | "edge:" State "->" State   /* of a lifecycle */
+            | "end:from" | "end:to"                       /* of a relation */
+VocabCite ::= "⟦cite" " kind=vocab" " id=" VRef " def=" Hex16 ( " seen=" Stamp )? ( " " CiteField )* "⟧"
+Hex16     ::= Hex4 Hex4 Hex4 Hex4
+```
+
+`relation:` names a declaration; the shipped `rel:` names one relationship record. `def` is 16 hexadecimal digits of SHA-256 over the cited entity in the normal form below.
+
+## Queries
+
+**Planned** ([queries RFC](../rfcs/2026-12-02-kb-queries-in-ontology-terms.md); [#311](https://github.com/writfold-dev/writfold/issues/311); v0.6.0-dev.49). The argument of `kb find --where`. Today `find` lists by record kind only (`find --kind asset`).
+
+<!-- planned -->
+```ebnf
+Where     ::= Clause ( " "+ Clause )*                 /* every clause must hold */
+Clause    ::= "!"? Atom
+Atom      ::= "is:" QName                             /* the kind or a subkind */
+            | "kind:" QName                           /* the authored kind exactly */
+            | "state:" State ( "," State )*
+            | "out:" QName ( "=" Target )?            /* a record with a link out over the relation */
+            | "in:" QName ( "=" Target )?             /* a record with a link in */
+            | "has:" FieldKey
+            | FieldKey Op Literal
+            | "fit:" ( "fits" | "misfit" | "untyped" | "free" )
+Op        ::= "=" | "<=" | ">=" | "<" | ">"
+Literal   ::= Integer | Word | #x22 [^#x22]* #x22
+Word      ::= [A-Za-z0-9_./-]+
+Target    ::= Word | "rel:" Word | "@record"          /* @record: the record a gate run is bound to (#317) */
+```
+
+## The normal form
+
+**Planned** ([#296](https://github.com/writfold-dev/writfold/issues/296), v0.6.0-dev.47). `kb vocab --json` will print the vocabulary as one derived document, never read back as a source. The schema name `writfold-vocabulary/1` does not exist yet.
+
+<!-- planned -->
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["schema", "identity", "whole", "namespaces", "kinds", "relations", "lifecycles", "unread"],
+  "properties": {
+    "schema": {"const": "writfold-vocabulary/1"},
+    "identity": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "whole": {"type": "boolean"},
+    "namespaces": {"type": "array", "items": {"type": "string"}},
+    "kinds": {"type": "array", "items": {
+      "type": "object",
+      "required": ["name", "short", "namespace", "description", "is_a", "chain", "ancestors", "lifecycle", "required", "fields", "def", "at"],
+      "properties": {
+        "name": {"type": "string"},
+        "short": {"type": "string"},
+        "namespace": {"type": "string"},
+        "description": {"type": "string"},
+        "is_a": {"type": ["string", "null"]},
+        "chain": {"enum": ["whole", "cycle", "unread"]},
+        "ancestors": {"type": ["array", "null"], "items": {"type": "string"}},
+        "lifecycle": {"type": ["object", "null"], "properties": {"name": {"type": "string"}, "from": {"type": "string"}}},
+        "required": {"type": "array", "items": {"type": "object", "properties": {"key": {"type": "string"}, "from": {"type": "string"}}}},
+        "fields": {"type": "array", "items": {"type": "object", "properties": {
+          "key": {"type": "string"},
+          "type": {"enum": ["string", "integer", "boolean"]},
+          "minimum": {"type": ["integer", "null"]},
+          "maximum": {"type": ["integer", "null"]},
+          "enum": {"type": ["array", "null"], "items": {"type": "string"}},
+          "from": {"type": "string"}}}},
+        "def": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+        "at": {"type": "object", "properties": {"path": {"type": "string"}, "line": {"type": "integer"}}}}}},
+    "relations": {"type": "array", "items": {
+      "type": "object",
+      "required": ["name", "builtin", "from", "to", "each_from", "lifecycle", "def"],
+      "properties": {
+        "name": {"type": "string"},
+        "builtin": {"type": "boolean"},
+        "from": {"type": ["array", "null"], "items": {"type": "string"}},
+        "to": {"type": ["array", "null"], "items": {"type": "string"}},
+        "each_from": {"enum": ["one", "some", "at-most-one", null]},
+        "lifecycle": {"type": ["string", "null"]},
+        "def": {"type": "string"}}}},
+    "lifecycles": {"type": "array", "items": {
+      "type": "object",
+      "required": ["name", "states", "edges", "def"],
+      "properties": {
+        "name": {"type": "string"},
+        "states": {"type": "array", "items": {"type": "object", "properties": {"state": {"type": "string"}, "final": {"type": "boolean"}}}},
+        "edges": {"type": "array", "items": {"type": "object", "properties": {
+          "from": {"type": "string"},
+          "to": {"type": "string"},
+          "way": {"enum": ["clean", "past", "either"]},
+          "needs": {"type": "array", "items": {"type": "string"}}}}},
+        "def": {"type": "string"}}}},
+    "unread": {"type": "array", "items": {"type": "object", "properties": {"path": {"type": "string"}, "code": {"type": "string"}}}}
+  }
+}
+```
+
+- Every name is qualified, and each list is sorted by name.
+- `null` in a relation's `from` or `to` means any kind. `ancestors` is `null` when the chain is not whole.
+- `from` on an inherited `required` key, field or lifecycle names the kind that declares it.
+- `def` is the pin a `kind=vocab` citation carries.
+- Instance counts stay on the rows of `kb vocab`, so this document depends on the vocabulary alone.
+
+## How this page is kept true
+
+**Planned** ([#303](https://github.com/writfold-dev/writfold/issues/303)). The reader is written by hand, with recovery, so the grammar is checked against it and not generated from it:
+
+1. a corpus of accepted and refused files, each refusal with its code and position;
+2. a test that reads the `ebnf` blocks of this page into a small recogniser and compares it with the reader, file by file;
+3. every `toml` block on this page read by the reader of its schema, and every block after `<!-- planned -->` refused;
+4. the key names in the grammar compared with the readers' constants;
+5. random sentences of the grammar read without a fault.
+
+Until that test exists, this page is reviewed text.
