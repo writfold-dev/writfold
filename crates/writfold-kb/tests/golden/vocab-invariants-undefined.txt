@@ -1,0 +1,16 @@
+error[ref.undefined]: invariant never "retired -> activ" names "activ", which is not in `states`
+ --> .writfold/vocabulary/lifecycles/svc.toml:8:10
+  |
+8 | never = ["retired -> activ"]
+  |          ^^^^^^^^^^^^^^^^^^ names no state
+  |
+  = help: did you mean "active"?
+
+error[ref.undefined]: invariant through "active -> retired" via "nowhere" names "nowhere", which is
+                      not in `states`
+ --> .writfold/vocabulary/lifecycles/svc.toml:9:12
+  |
+9 | through = ["active -> retired via nowhere"]
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ names no state
+
+2 errors in 1 file

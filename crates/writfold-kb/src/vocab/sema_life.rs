@@ -15,6 +15,7 @@ pub(super) fn lifecycle(s: &mut Sink<'_>, l: &Lifecycle) {
     reach(s, l, &all);
     both(s, l);
     needs(s, l);
+    super::sema_invariant::invariants(s, l);
 }
 
 /// The states reachable from the first, over `edges` and `past`.

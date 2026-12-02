@@ -5,9 +5,11 @@
 //! twice, an edge out of a final state (the kernel would never take it:
 //! `value.conflict`, the RFC's `life.final-leaves`). Tested, with a golden
 //! diagnostic per fault. A `[needs]` table ([`super::decl_needs`]) is
-//! read too, for the verbs that will use it (#285).
+//! read too, for the verbs that will use it (#285), and an `[invariants]`
+//! table ([`super::decl_invariants`], #297).
 use super::decl::{key_line, name};
 use super::decl_field::tables;
+use super::decl_invariants::invariants;
 use super::decl_needs::needs;
 use super::{Decl, LIFECYCLE_SCHEMA, Lifecycle};
 use crate::defs::{Check, Dialect, Field, Spanned, Text};
@@ -17,7 +19,7 @@ use writfold_core::diag::{Report, Span};
 /// The keys a lifecycle file may have.
 pub const KEYS: [&str; 6] = ["schema", "lifecycle", "states", "edges", "past", "final"];
 
-fn is_state(word: &str) -> bool {
+pub(super) fn is_state(word: &str) -> bool {
     !word.is_empty()
         && word
             .bytes()
@@ -152,7 +154,10 @@ pub fn lifecycle(text: &str, stem: &str, shown: &str) -> Result<Lifecycle, Repor
     let what = "a lifecycle declaration";
     let mut c = Check::read_in(shown, text, what, Dialect::Tables);
     c.unknown_keys(&KEYS, &KEYS, "not a lifecycle key");
-    let known = tables(&mut c, &[("needs", 1, "[needs]")]);
+    let known = tables(
+        &mut c,
+        &[("needs", 1, "[needs]"), ("invariants", 1, "[invariants]")],
+    );
     schema(&mut c, LIFECYCLE_SCHEMA);
     let name = name(&mut c, "lifecycle", stem);
     let given = c.need_list(
@@ -172,6 +177,7 @@ pub fn lifecycle(text: &str, stem: &str, shown: &str) -> Result<Lifecycle, Repor
     let listed = table.and_then(|t| edges(&mut c, "edges", t));
     let past = table.and_then(|t| edges(&mut c, "past", t));
     let needs = needs(&mut c);
+    let invariants = invariants(&mut c);
     let at = Decl {
         path: shown.to_owned(),
         line: key_line(&c, "lifecycle"),
@@ -192,6 +198,7 @@ pub fn lifecycle(text: &str, stem: &str, shown: &str) -> Result<Lifecycle, Repor
             finals,
             finals_at,
             needs: needs?,
+            invariants: invariants?,
             at,
         })
     })();

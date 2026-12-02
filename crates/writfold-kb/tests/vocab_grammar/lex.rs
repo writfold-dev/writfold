@@ -95,9 +95,9 @@ fn array(g: &Grammar, ch: &[Tok], from: usize, key: &str, out: &mut Vec<Tok>) ->
         let t = lexeme(&text(ch, at, end))?;
         kinds.insert(t.dec.is_some());
         let ends = t.dec.as_deref().and_then(|d| d.split_once("->"));
-        if matches!(key, "edges" | "past")
+        if matches!(key, "edges" | "past" | "never" | "through")
             && let Some((from, to)) = ends
-            && from.trim() == to.trim()
+            && from.trim() == to.split_whitespace().next().unwrap_or("")
         {
             return Err("an edge joins a state to itself".into());
         }

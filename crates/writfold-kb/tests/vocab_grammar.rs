@@ -19,7 +19,7 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use writfold_core::diag::Report;
-use writfold_kb::vocab::{decl, decl_field, decl_life};
+use writfold_kb::vocab::{decl, decl_field, decl_invariants, decl_life};
 
 #[path = "vocab_grammar/ebnf.rs"]
 mod ebnf;
@@ -239,11 +239,12 @@ fn alt_keys(g: &Grammar, rule: &str) -> BTreeSet<String> {
 #[test]
 fn the_key_names_of_the_page_are_the_readers() -> TestResult {
     let g = grammar(&page()?, false)?;
-    let pairs: [(&str, &[&str]); 4] = [
+    let pairs: [(&str, &[&str]); 5] = [
         ("KindKey", &decl::KIND_KEYS),
         ("RelationKey", &decl::RELATION_KEYS),
         ("LifeKey", &decl_life::KEYS),
         ("FieldLine", &decl_field::KEYS),
+        ("InvariantLine", &decl_invariants::KEYS),
     ];
     for (rule, keys) in pairs {
         let want: BTreeSet<String> = keys.iter().map(|k| (*k).to_owned()).collect();

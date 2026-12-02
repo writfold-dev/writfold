@@ -1,0 +1,34 @@
+warning[value.no-exit]: state "stuck" has no way out and is not final
+ --> .writfold/vocabulary/lifecycles/svc.toml:3:58
+  |
+3 | states = ["active", "deprecated", "retired", "archived", "stuck"]
+  |                                                          ^^^^^^^ a record that reaches it stays there
+  |
+  = help: add an edge out of it, or write "stuck" in `final`
+
+error[value.conflict]: retired -> active breaks never "retired -> active"
+ --> .writfold/vocabulary/lifecycles/svc.toml:8:10
+  |
+8 | never = ["retired -> active", "archived -> active"]
+  |          ^^^^^^^^^^^^^^^^^^^ broken by the lifecycle's edges
+  |
+  = help: remove an edge of that path, or take the invariant out
+
+error[value.conflict]: reaches_final "*" is broken: no final state can be reached from "stuck"
+ --> .writfold/vocabulary/lifecycles/svc.toml:9:18
+  |
+9 | reaches_final = ["*"]
+  |                  ^^^ a record that reaches it never finishes
+  |
+  = help: "stuck" has no edge out; add an edge to a final state, or make it final
+
+error[value.conflict]: active -> deprecated -> retired -> archived breaks through "active ->
+                       archived" via "stuck"
+  --> .writfold/vocabulary/lifecycles/svc.toml:10:49
+   |
+10 | through = ["active -> archived via deprecated", "active -> archived via stuck"]
+   |                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ broken by the lifecycle's edges
+   |
+   = help: remove an edge of that path, or take the invariant out
+
+3 errors, 1 warning in 1 file

@@ -14,9 +14,9 @@ The [vocabulary guide](../guide/vocabulary.md) says how to use a vocabulary. Thi
 | Rung | What it adds | Shipped | Planned |
 |---|---|---|---|
 | 1 Taxonomy | kinds, required keys | `kind`, `description`, `required`, `lifecycle` | `is_a`, `[field.*]`, namespaces: shipped in dev.44 ([#283](https://github.com/writfold-dev/writfold/issues/283), [#298](https://github.com/writfold-dev/writfold/issues/298)) |
-| 2 Ontology | relations and lifecycles | `from`, `to`, `states`, `edges`, `past`, `final` | `each_from`: shipped in dev.45 ([#284](https://github.com/writfold-dev/writfold/issues/284)); `[needs]`: shipped in dev.46, gating `status --set` ([#285](https://github.com/writfold-dev/writfold/issues/285), [#295](https://github.com/writfold-dev/writfold/issues/295)) |
+| 2 Ontology | relations and lifecycles | `from`, `to`, `states`, `edges`, `past`, `final` | `each_from`: shipped in dev.45 ([#284](https://github.com/writfold-dev/writfold/issues/284)); `[needs]`: shipped in dev.46, gating `status --set` ([#285](https://github.com/writfold-dev/writfold/issues/285), [#295](https://github.com/writfold-dev/writfold/issues/295)); `[invariants]`: shipped in dev.50 ([#297](https://github.com/writfold-dev/writfold/issues/297)) |
 | 3 Knowledge base | records as instances | places and fits, `kb vocab`, `kb vocab check [--since]`, record citations, `is_a` chains and typed fields (dev.44), counted relations (dev.45) | `kind=vocab` citations: shipped in dev.48; `find --where` and `delta --where`: shipped in dev.49 ([#311](https://github.com/writfold-dev/writfold/issues/311), [#314](https://github.com/writfold-dev/writfold/issues/314)) |
-| 4 Guardrails | rules in ontology terms | a gate over `kb vocab check`; guard `require = ["gate:<id>"]` | gates on an edge: shipped in dev.46; `find --where --expect none\|some`, `@record` and the lint of gates named in `[needs]` and of query gates: shipped in dev.50 ([#317](https://github.com/writfold-dev/writfold/issues/317), [#318](https://github.com/writfold-dev/writfold/issues/318)) |
+| 4 Guardrails | rules in ontology terms | a gate over `kb vocab check`; guard `require = ["gate:<id>"]` | gates on an edge: shipped in dev.46; `find --where --expect none\|some`, `@record` and the lint of gates named in `[needs]` and of query gates: shipped in dev.50 ([#317](https://github.com/writfold-dev/writfold/issues/317), [#318](https://github.com/writfold-dev/writfold/issues/318)); `[invariants]` on a lifecycle: shipped in dev.50 ([#297](https://github.com/writfold-dev/writfold/issues/297)) |
 
 ## L0: the TOML subset
 
@@ -89,7 +89,7 @@ Refused since v0.6.0-dev.44 ([#290](https://github.com/writfold-dev/writfold/iss
 
 ### Tables and quoted keys
 
-**Shipped in v0.6.0-dev.44** ([#290](https://github.com/writfold-dev/writfold/issues/290); `defs/table.rs`). A schema reader names the tables it allows (`[field.<key>]` in a kind, `[needs]` in a lifecycle); a header it does not name is `key.unknown`, and in a schema that names no table (a relation) a line that starts with `[` is `syntax.subset`. These productions replace `Doc` above:
+**Shipped in v0.6.0-dev.44** ([#290](https://github.com/writfold-dev/writfold/issues/290); `defs/table.rs`). A schema reader names the tables it allows (`[field.<key>]` in a kind, `[needs]` and `[invariants]` in a lifecycle); a header it does not name is `key.unknown`, and in a schema that names no table (a relation) a line that starts with `[` is `syntax.subset`. These productions replace `Doc` above:
 
 ```ebnf
 Doc          ::= Gap ( Entry Gap )* ( Table Gap )*
@@ -213,9 +213,23 @@ RelationKey   ::= "schema" "=" S("writfold-relation/1")
                 | "lifecycle" "=" S(QName)
                 | "each_from" "=" S("one" | "some" | "at-most-one")
 
-LifecycleFile ::= LifeKey* NeedsTable?
+LifecycleFile ::= LifeKey* NeedsTable? InvariantsTable?
 NeedsTable    ::= "[" "needs" "]" ( K(Edge) "=" "[" String+ "]" )*
 ```
+
+**Shipped in v0.6.0-dev.50** ([#297](https://github.com/writfold-dev/writfold/issues/297); `vocab/decl_invariants.rs`, `vocab/sema_invariant.rs`). A lifecycle file may end with an `[invariants]` table: what must hold of the changes the lifecycle writes (`edges` and `past` together), judged by `kb lint` and `kb vocab check`. These productions replace `LifecycleFile` above:
+
+```ebnf
+LifecycleFile    ::= LifeKey* NeedsTable? InvariantsTable?
+InvariantsTable  ::= "[" "invariants" "]" InvariantLine*
+InvariantLine    ::= "never" "=" "[" S(Edge)+ "]"             /* no sequence of changes leads from a to b */
+                   | "reaches_final" "=" "[" S(Reach)+ "]"    /* a final state can be reached from the state */
+                   | "through" "=" "[" S(Via)+ "]"            /* every sequence from a to b visits z */
+Reach            ::= Sp* ( State | "*" ) Sp*                  /* "*": every state */
+Via              ::= Sp* State Sp* "->" Sp* State Sp+ "via" Sp+ State Sp*
+```
+
+An invariant's two ends are two different states (`value.form`), and none is written twice (`value.twice`). That every state is one of the lifecycle's is `ref.undefined`, at the invariant, and an invariant that names a state the lifecycle lacks is not judged. A broken invariant is an error, `value.conflict`, at its line, with a path of the written changes as witness; a lifecycle that did not read is not judged at all. `through` holds trivially when `z` is one of the two ends.
 
 A `[field.k]` needs `type`. `minimum` and `maximum` are inclusive and go with `integer` only. A `[needs]` value is read as any strings today; the planned form of a requirement is below. The planned well-formedness rules over a whole vocabulary (a declared parent, no cycle, bounds in order, a `[needs]` key that is an edge) are in the [grammar RFC](../rfcs/2026-12-02-vocabulary-grammar-and-well-formedness.md).
 

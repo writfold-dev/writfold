@@ -1,0 +1,97 @@
+== unknown form
+error[key.unknown]: unknown key `sometimes` in [invariants]
+ --> lifecycles/svc.toml:8:1
+  |
+8 | sometimes = ["a -> b"]
+  | ^^^^^^^^^ not an invariant form
+  |
+  = note: the keys [invariants] takes are never, reaches_final or through
+
+== not an edge
+error[value.form]: "retired" is not an edge `a -> b`
+ --> lifecycles/svc.toml:8:10
+  |
+8 | never = ["retired"]
+  |          ^^^^^^^^^ not an invariant
+  |
+  = help: write the invariant as "a -> b"
+
+== not a state
+error[value.form]: "re tired -> active" is not an edge `a -> b`
+ --> lifecycles/svc.toml:8:10
+  |
+8 | never = ["re tired -> active"]
+  |          ^^^^^^^^^^^^^^^^^^^^ not an invariant
+  |
+  = help: a state is letters, digits, `_`, `-`, `.` and `/`
+
+== same state
+error[value.form]: "active -> active" names the same state at both ends
+ --> lifecycles/svc.toml:8:10
+  |
+8 | never = ["active -> active"]
+  |          ^^^^^^^^^^^^^^^^^^ a state is on its own path
+  |
+  = help: name two different states
+
+== twice
+error[value.twice]: invariant never "retired -> active" is in `[invariants]` twice
+ --> lifecycles/svc.toml:8:31
+  |
+8 | never = ["retired -> active", "retired->active"]
+  |                               ^^^^^^^^^^^^^^^^^ given again
+
+== not an array
+error[key.type]: `never` must be an array of strings, and this is a string
+ --> lifecycles/svc.toml:8:9
+  |
+8 | never = "retired -> active"
+  |         ^^^^^^^^^^^^^^^^^^^ expected an array
+  |
+  = help: write an array: never = ["retired -> active"]
+
+== through without via
+error[value.form]: "active -> retired" is not an invariant `a -> b via z`
+ --> lifecycles/svc.toml:8:12
+  |
+8 | through = ["active -> retired"]
+  |            ^^^^^^^^^^^^^^^^^^^ not an invariant
+  |
+  = help: write the invariant as "a -> b via z"
+
+== through with a word too many
+error[value.form]: "a -> b via c d" is not an invariant `a -> b via z`
+ --> lifecycles/svc.toml:8:12
+  |
+8 | through = ["a -> b via c d"]
+  |            ^^^^^^^^^^^^^^^^ not an invariant
+  |
+  = help: write the invariant as "a -> b via z"
+
+== reaches_final not a state
+error[value.form]: "two words" is not a state
+ --> lifecycles/svc.toml:8:18
+  |
+8 | reaches_final = ["two words"]
+  |                  ^^^^^^^^^^^ not an invariant
+  |
+  = help: write a state word, or "*" for every state
+
+== table of the wrong shape
+error[key.unknown]: `[invariants.never]` is not a table of a lifecycle declaration
+ --> lifecycles/svc.toml:7:1
+  |
+7 | [invariants.never]
+  | ^^^^^^^^^^^^^^^^^^ wrong shape
+  |
+  = help: write [invariants]
+
+== unknown table
+error[key.unknown]: unknown table `[invariant]` in a lifecycle declaration
+ --> lifecycles/svc.toml:7:1
+  |
+7 | [invariant]
+  | ^^^^^^^^^^^ not a table of this file
+  |
+  = help: did you mean `invariants`?
+

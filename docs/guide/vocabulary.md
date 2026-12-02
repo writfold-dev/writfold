@@ -233,6 +233,7 @@ Built in v0.6.0-dev.44 ([#298](https://github.com/writfold-dev/writfold/issues/2
 | a `gate:<id>` in `[needs]` that names no gate definition (with the closest gate offered; from v0.6.0-dev.50) | `ref.undefined` | error |
 | a gate in `[needs]` whose command never sees the record (no `@record` in its argv, no `WRITFOLD_RECORD` in it or in a script beside it; from v0.6.0-dev.50) | `policy.unbound-subject` | warning |
 | a gate whose argv is `find --where EXPR` and whose expression names a kind, relation or field nothing declares, or is not an expression (reported at the `argv` item; from v0.6.0-dev.50) | `ref.undefined`, `value.form` | error |
+| an `[invariants]` entry that names a state the lifecycle lacks; one the lifecycle's changes break, with a path (from v0.6.0-dev.50, [#297](https://github.com/writfold-dev/writfold/issues/297)) | `ref.undefined`; `value.conflict` | error |
 | an `is_a` loop, naming the whole loop | `ref.cycle` | error |
 | a subkind that gives a parent's field another `type`, or an `enum` value the parent does not allow | `value.conflict` | error |
 | `minimum` above `maximum`; `enum` values that are not the field's `type`; a bound on a field that is not an integer | `value.conflict` | error |
@@ -563,6 +564,40 @@ asset svc-2 [retired] svc-2 @inventory/assets/svc-2.json:… !vocab=off-table
 A change that `status --set` wrote stands on its receipts and is not flagged. A record that was edited by another hand between REV and the change is judged against its bytes at REV, so the receipt no longer binds: take REV to be the commit just before the change, or run the gate again. Like the rest of `--since`, it compares two states and does not rebuild what happened between them; Git history is the evidence, and a list is a pointer, never a pass: nothing here widens what a write allows.
 
 The decision is the proved law T over law L's requirement list (`Life.gated`, `passage::pass_named`): a requirement that is named and not read is never a clean pass, and a receipt binds to a record by `gate::bound_record` ([laws](../writfold/laws.md)). Reading the run, the record and the receipts is tested.
+
+## Invariants of a lifecycle (from v0.6.0-dev.50)
+
+Built in v0.6.0-dev.50 ([#297](https://github.com/writfold-dev/writfold/issues/297)). A lifecycle file may end with an `[invariants]` table: what must stay true of the changes the lifecycle writes (`edges` and `past` together). A lifecycle is finite, so each is decided by searching every sequence of changes, with no tool on your side but `kb lint` and `kb vocab check`. Three forms, each an array of strings:
+
+```toml
+[invariants]
+never = ["retired -> active"]                    # no sequence of changes leads from retired to active
+reaches_final = ["*"]                            # a final state can be reached from every state ("*"), or from the states named
+through = ["active -> retired via deprecated"]   # every sequence from active to retired visits deprecated
+```
+
+The example lifecycle, with the first two lines added, is clean. Adding the third breaks it, because the example lets `active -> retired` happen directly, on the record:
+
+```text
+$ writfold kb lint
+error[value.conflict]: active -> retired breaks through "active -> retired" via "deprecated"
+  --> .writfold/vocabulary/lifecycles/service.toml:11:12
+   |
+11 | through = ["active -> retired via deprecated"]
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ broken by the lifecycle's edges
+   |
+   = help: remove an edge of that path, or take the invariant out
+
+# coverage=complete files=6 clean=5 invalid=1 errors=1 warnings=0
+```
+
+- **A broken invariant is an error at its line** (`value.conflict`), and prints a path of written changes as the proof: `retired -> archived -> active breaks never "retired -> active"`. The path is a shortest one, and it is checked as a path of the lifecycle's changes before it is printed. `reaches_final` prints the states that cannot reach a final state and what they can reach.
+- **It judges the changes that are written**, so `past` edges count: they are taken on the record, but they are changes. An edge that no table lists is not one. A state cannot leave a final state, so a final state reaches itself and no other.
+- **A name the lifecycle lacks is `ref.undefined`**, with the nearest state, and that invariant is not judged. A lifecycle file that did not read is not judged at all: its own faults are shown, and no invariant is said to hold or break.
+- **Both ends of `never` and `through` are two states** (`value.form`); `through` holds trivially when `z` is one of the two ends. Writing the same invariant twice is `value.twice`.
+- `kb lint` and `kb vocab check` run it; nothing else does, and records are not judged by it.
+
+The decision is the proved law T over the table (`Calculus.Invariant`: the check holds exactly when no sequence of changes breaks the invariant, and a broken one has a path; `writfold_core::invariant`, [laws](../writfold/laws.md)). Reading the table, finding the printed path and the rendering are tested. The grammar is in [the vocabulary grammar](../writfold/vocabulary-grammar.md).
 
 ## Paths and next steps (from v0.6.0-dev.49)
 

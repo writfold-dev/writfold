@@ -15,6 +15,7 @@ pub mod cited;
 pub mod counted;
 pub mod decl;
 pub mod decl_field;
+pub mod decl_invariants;
 pub mod decl_life;
 pub mod decl_needs;
 pub mod listing;
@@ -28,6 +29,7 @@ pub mod places_kind;
 pub mod places_rel;
 pub mod render;
 pub mod sema;
+pub mod sema_invariant;
 pub mod sema_kind;
 pub mod sema_life;
 pub mod since;
@@ -211,5 +213,6 @@ pub struct Lifecycle {
     pub finals: Vec<String>,
     pub finals_at: Vec<Span>,
     pub needs: Vec<Need>,
+    pub invariants: Vec<decl_invariants::Invariant>,
     pub at: Decl,
 }

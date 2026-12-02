@@ -313,7 +313,7 @@ A code is `<class>.<what>`. Codes are never renamed or reused; the same code mea
 | `value.pattern` | a regular expression that does not compile |
 | `value.class` | a standing the gate's class cannot reach in `accept` (`a mechanical gate is never attested`) |
 | `value.unmeetable` | an `accept` list without the class's own standing: the gate could never be met by its own evidence; or a stop rule that requires `never`, which would end no turn (from v0.6.0-dev.39); a warning: a vocabulary field whose bounds no integer meets across a kind and its parents (from v0.6.0-dev.44) |
-| `value.conflict` | two settings that cannot stand together: a mode gate named in a mode's `waivable` (its own `accept` decides), a guard route with `field` and `body`/`file`, a route with none of them, a route for a command or tool also under `commands` or `tools` |
+| `value.conflict` | two settings that cannot stand together: a mode gate named in a mode's `waivable` (its own `accept` decides), a guard route with `field` and `body`/`file`, a route with none of them, a route for a command or tool also under `commands` or `tools`; an `[invariants]` entry of a lifecycle that its changes break (from v0.6.0-dev.50) |
 | `value.no-exit` | a plan step loops (`loop=`) with no gate and `min=1`: nothing of its own ends it (from v0.6.0-dev.15); a warning: a vocabulary lifecycle state that is not final and has no edge out (from v0.6.0-dev.44) |
 | `value.unreachable` | a warning: a vocabulary lifecycle state no edge reaches from the first state (from v0.6.0-dev.44) |
 | `ref.undefined` | a name that should be defined elsewhere and is not: a gate, a template, a mode, a checklist item |

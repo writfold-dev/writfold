@@ -1,0 +1,8 @@
+schema = "writfold-lifecycle/1"
+lifecycle = "invariant-not-edge"
+states = ["active", "retired", "archived"]
+edges = ["active -> retired", "retired -> archived"]
+final = ["archived"]
+
+[invariants]
+never = ["retired"]
