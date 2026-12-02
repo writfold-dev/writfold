@@ -127,7 +127,7 @@ DeclPath    ::= ".writfold/vocabulary/" ( "kinds" | "relations" | "lifecycles" )
 
 <!-- planned -->
 ```ebnf
-Requirement ::= "gate:" Slug                            /* #285: a value in [needs]; shipped in dev.46, the only form it takes (owner question 4 of #320) */
+Requirement ::= "gate:" Slug                            /* #285: the reader takes any string in [needs] today; only gate:<id> is acted on (owner question 4 of #320), so this narrower form stays planned */
 NeedsTable  ::= "[" "needs" "]" ( K(Edge) "=" "[" S(Requirement)+ "]" )*
 ```
 
