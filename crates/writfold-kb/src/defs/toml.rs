@@ -18,10 +18,9 @@ use writfold_core::diag::Span;
 pub use super::doc::{Doc, Entry, Slot, Spanned, Table, Text, Value};
 
 /// What a schema's files may use beyond the flat subset.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Dialect {
     /// Top-level `key = value` lines only.
-    #[default]
     Flat,
     /// Also `[table]` headers, quoted keys and booleans.
     Tables,
