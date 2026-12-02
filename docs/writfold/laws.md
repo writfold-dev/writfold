@@ -1737,7 +1737,7 @@ Life.ofTable_past {S : Type} [DecidableEq S] (listed past : S → S → Bool) (f
 ```
 
 - Implemented by: `life.way_of`
-- Caught by: `table-unlisted-clean`, `table-past-clean`
+- Caught by: `table-unlisted-clean`, `table-past-clean`, `take-off-table`, `past-edge-clean`
 
 ## Vocabulary (law V): what a team declares
 
