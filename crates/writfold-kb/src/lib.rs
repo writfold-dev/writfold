@@ -135,10 +135,25 @@ fn answer(session: &Session<'_>, request: &Request) -> Result<(Answer, &'static 
     Ok(match &request.verb {
         Verb::Brief { project, all } => brief_answer(session, request, project.as_deref(), *all)?,
         Verb::Context { target, depth } => (
-            verbs::context::context(session, target, *depth)?,
+            verbs::context::context(session, target, (*depth, &[]))?,
             "context",
             vec![target.clone(), format!("depth={depth}")],
         ),
+        Verb::Narrowed { rels, verb } => verbs::narrowed::answer(session, rels, verb)?,
+        Verb::Path {
+            from,
+            to,
+            rels,
+            direction,
+            depth,
+        } => verbs::path::answer(session, (from, to), rels, (*direction, *depth))?,
+        Verb::VocabNext { id, run, repo } => {
+            let given = (run.as_deref(), repo.as_deref());
+            let mut args = vec!["next".to_owned(), id.clone()];
+            args.extend(run.iter().map(|r| format!("run={r}")));
+            let answer = vocab::next::answer(session, id, given, &request.cwd)?;
+            (answer, "vocab", args)
+        }
         Verb::Why { text, sections } => (
             verbs::why::why(session, text, sections)?,
             "why",
@@ -278,7 +293,7 @@ fn graph(session: &Session<'_>, verb: &Verb) -> Result<(Answer, &'static str, Ve
             manifest,
         } => {
             let walk = (*depth, *direction, *inferred);
-            verbs::impact::answer(session, target, walk, manifest.as_deref())?
+            verbs::impact::answer(session, target, walk, (manifest.as_deref(), &[]))?
         }
         Verb::Uses { target } => (
             verbs::uses::uses(session, target)?,

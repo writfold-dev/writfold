@@ -3,7 +3,6 @@ use super::args::Common;
 use std::path::Path;
 use writfold_kb::Verb;
 use writfold_kb::verbs::find::Filter;
-use writfold_kb::verbs::impact::Direction;
 
 /// The typed verb, or why the arguments do not name one.
 pub fn verb(
@@ -63,10 +62,14 @@ fn plain(name: &str, common: &Common, positional: &[String], cwd: &Path) -> Resu
                 all: common.all,
             }
         }
-        "context" => Verb::Context {
-            target: one("target")?,
-            depth: common.depth.unwrap_or(2),
-        },
+        "context" => super::walks::narrowed(
+            common,
+            Verb::Context {
+                target: one("target")?,
+                depth: common.depth.unwrap_or(2),
+            },
+        )?,
+        "path" => super::walks::path(common, positional)?,
         "why" => Verb::Why {
             text: text("an ID or some text")?,
             sections: Vec::new(),
@@ -82,7 +85,7 @@ fn plain(name: &str, common: &Common, positional: &[String], cwd: &Path) -> Resu
         "status" => Verb::Status {
             target: one("ID or project")?,
         },
-        "impact" => impact(common, one("target")?)?,
+        "impact" => super::walks::impact(common, one("target")?)?,
         "uses" => Verb::Uses {
             target: one("target")?,
         },
@@ -178,26 +181,6 @@ fn repos(common: &Common, positional: &[String]) -> Result<Verb, String> {
     }
 }
 
-fn impact(common: &Common, target: String) -> Result<Verb, String> {
-    let direction = match common.direction.as_deref() {
-        None => Direction::Both,
-        Some(text) => Direction::parse(text)
-            .ok_or_else(|| format!("--direction must be in, out or both, not {text}"))?,
-    };
-    let inferred = match common.include.as_deref() {
-        None => false,
-        Some("inferred") => true,
-        Some(other) => return Err(format!("--include takes only inferred, not {other}")),
-    };
-    Ok(Verb::Impact {
-        target,
-        depth: common.depth.unwrap_or(2),
-        direction,
-        inferred,
-        manifest: super::writes::get(common, "manifest").map(std::path::PathBuf::from),
-    })
-}
-
 /// `handoff check --policy REV --candidate REV [--run ID] [--repo DIR]`.
 fn handoff(common: &Common, positional: &[String]) -> Result<Verb, String> {
     if positional != ["check"] {
@@ -229,10 +212,22 @@ fn catalog(positional: &[String]) -> Result<Verb, String> {
 /// `vocab` and `vocab check` (#276).
 fn vocab(common: &Common, positional: &[String]) -> Result<Verb, String> {
     let since = super::writes::get(common, "since");
+    let given = ["run", "repo"]
+        .iter()
+        .any(|k| common.values.contains_key(*k));
     match (positional, since) {
+        ([n, id], None) if n == "next" => Ok(Verb::VocabNext {
+            id: id.clone(),
+            run: super::writes::get(common, "run"),
+            repo: super::writes::get(common, "repo").map(std::path::PathBuf::from),
+        }),
+        _ if given => Err("--run and --repo go with vocab next".into()),
         ([], None) => Ok(Verb::Vocab { check: false }),
         ([c], None) if c == "check" => Ok(Verb::Vocab { check: true }),
         ([c], Some(since)) if c == "check" => Ok(Verb::VocabSince { since }),
-        _ => Err("usage: vocab | vocab check [--since REV]".into()),
+        _ => Err(
+            "usage: vocab | vocab check [--since REV] | vocab next ID [--run ID] [--repo DIR]"
+                .into(),
+        ),
     }
 }

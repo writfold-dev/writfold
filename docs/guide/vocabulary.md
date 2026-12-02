@@ -552,13 +552,85 @@ asset harbor-api [retired] Harbor billing API @inventory/assets/harbor-api.json:
 
 The decision is the proved law T over law L's requirement list (`Life.gated`, `passage::pass_named`): a requirement that is named and not read is never a clean pass, and a receipt binds to a record by `gate::bound_record` ([laws](../writfold/laws.md)). Reading the run, the record and the receipts is tested.
 
+## Paths and next steps (from v0.6.0-dev.49)
+
+Three reads ask the KB in the vocabulary's terms ([#312](https://github.com/writfold-dev/writfold/issues/312), [#313](https://github.com/writfold-dev/writfold/issues/313); [RFC](../rfcs/2026-12-02-kb-queries-in-ontology-terms.md)). The output below is from the built binary on a scratch KB where `quay-worker` depends on `quay-api`, which depends on `quay-db` and is owned by it.
+
+**Follow one relation.** `context ID --rel R[,R]` and `impact ID --rel R[,R]` walk only links of the named relations. A relation is matched by its exact name, so a subrelation is not applicable. A name no link in the KB has is said in a note, so a typo does not read as an empty graph.
+
+```text
+$ writfold kb impact quay-api --direction in --rel depends-on
+asset quay-worker [planned] depth=1 quay-worker depends-on quay-api (authored) @inventory/relationships/depends-on__quay-worker__quay-api.json:1
+# note: walked from quay-api: depth 2, direction in; project records are homes and are not walked through
+# note: only the relations depends-on are followed (exact names; subrelations are not applicable)
+# coverage=complete records=8/8 shown=1 omitted=0 frontier=0 skipped_retired=0 skipped_disputed=0 skipped_inferred=0 examined=1 kb=25a89cf5de1b index=fresh cursor=none q=583f23b87863
+```
+
+**A path.** `kb path A B [--rel R,...] [--direction in|out|both] [--depth N]` prints a shortest path of authored links as `hop` rows (direction defaults to `out`, depth to 6), each citing the link that made it. A hop walked against its link's direction carries `!against`. A path is printed only after the proved `chain` check accepts it against the links the search read.
+
+```text
+$ writfold kb path quay-worker quay-db --rel depends-on
+hop quay-worker depends-on quay-api @inventory/relationships/depends-on__quay-worker__quay-api.json:1
+hop quay-api depends-on quay-db @inventory/relationships/depends-on__quay-api__quay-db.json:1
+# note: a shortest path of 2 hop(s) from quay-worker to quay-db
+# coverage=complete records=8/8 shown=2 omitted=0 hops=2 frontier=0 skipped_retired=0 skipped_disputed=0 skipped_inferred=0 examined=2 path=found kb=25a89cf5de1b index=rebuilt cursor=none q=85aa4a383b62
+```
+
+"No path" is said only when the walk was complete within its depth and work limit (`frontier=0`, nothing skipped, not truncated). Otherwise the answer is unknown (exit 2), and a walk that was cut by `WRITFOLD_KB_WORK` says `reason=work-limit`:
+
+```text
+$ writfold kb path quay-db quay-worker --rel depends-on
+# note: no path from quay-db to quay-worker within depth 6, direction out
+# coverage=complete records=8/8 shown=0 omitted=0 frontier=0 skipped_retired=0 skipped_disputed=0 skipped_inferred=0 examined=0 path=none kb=25a89cf5de1b index=fresh cursor=none q=0f29237a8772
+$ writfold kb path quay-worker quay-db --rel depends-on --depth 1
+# note: no path was found from quay-worker to quay-db, but the walk did not cover everything reachable (frontier or skipped links left, or the work limit hit): this is not a no
+# coverage=partial records=8/8 shown=0 omitted=0 answer=unknown reason=walk-incomplete frontier=1 skipped_retired=0 skipped_disputed=0 skipped_inferred=0 examined=2 path=unknown kb=25a89cf5de1b index=fresh cursor=none q=b39126c8e0aa
+```
+
+**What may I do next.** `kb vocab next ID [--run ID] [--repo DIR]` prints one `step` row for each change `status --set` would take from the record's state, in the lifecycle's order, found through `is_a` as for any record. The status word is `clean`, `on-record` (needs `--note`) or `either`. Each step shows the gates the edge needs and whether each has a current receipt for this record, then the commands: the `gate run` for an open gate and the `status --set` that takes it. A record in a final state has no step, and says so.
+
+```text
+$ writfold kb vocab next quay-api
+step quay-api [clean] active -> deprecated @.writfold/vocabulary/lifecycles/service.toml:4
+  next: writfold kb status quay-api --set deprecated
+step quay-api [on-record] active -> retired @.writfold/vocabulary/lifecycles/service.toml:5
+  needs: a note: --note TEXT [--by WHO], taken on the record
+  next: writfold kb status quay-api --set retired --note TEXT
+# note: quay-api is active in lifecycle service (.writfold/vocabulary/lifecycles/service.toml)
+# coverage=complete records=8/8 shown=2 omitted=0 steps=2 kb=25a89cf5de1b index=fresh cursor=none q=f62ac785f2fa
+$ writfold kb vocab next old-api --repo .
+step old-api [clean] deprecated -> retired @.writfold/vocabulary/lifecycles/service.toml:4
+  needs: gate:decommission [open] for old-api
+  next: writfold kb gate run decommission --record old-api
+  next: writfold kb status old-api --set retired
+$ writfold kb gate run decommission --record old-api --repo .
+gate decommission [pass] mechanical pass exit=0 record=old-api@a616b6c85104 @runs/run-20261202T090050Z-01f438/gates/decommission-20261202T090054Z-d5b6eb.json:1
+$ writfold kb vocab next old-api --repo .
+step old-api [clean] deprecated -> retired @.writfold/vocabulary/lifecycles/service.toml:4
+  needs: gate:decommission [met] for old-api
+  next: writfold kb status old-api --set retired
+$ writfold kb vocab next gone-api
+# note: retired is final: nothing leaves it
+# coverage=complete records=8/8 shown=0 omitted=0 steps=0 kb=25a89cf5de1b index=fresh cursor=none q=40d9d9bbb922
+```
+
+A gate is `[unknown]`, with the reason, when it cannot be judged (no run to judge in, no subject repository); pass `--run` and `--repo` as for `status --set`. A record whose kind names no lifecycle, a lifecycle that did not read, or a state the lifecycle does not list is `answer=unknown` (`reason=no-lifecycle`, `lifecycle-unread` or `state-off-table`; exit 2), never an empty list:
+
+```text
+$ writfold kb vocab next quay-db
+# note: quay-db has no lifecycle: its kind or relation names none, or did not read, so what it may become cannot be told
+# coverage=partial records=8/8 shown=0 omitted=0 answer=unknown reason=no-lifecycle kb=25a89cf5de1b index=fresh cursor=none q=cfb0b5471590
+```
+
+Which steps are listed is the proved `life::takes` over `life::way_of`, the same table `status --set` reads: every step printed is one `status --set` then takes, and no other is ([laws](../writfold/laws.md)). A test runs `status --set` for each state and compares. Listing the steps is not taking one: nothing is written. The [JSON shapes](json.md#paths-and-next-steps-from-v0600-dev49) are in the JSON guide.
+
 ## What is not built
 
 Planned, each with the law it would use ([#280](https://github.com/writfold-dev/writfold/issues/280); the accepted designs are the [vocabulary expressiveness](../rfcs/2026-12-01-vocabulary-expressiveness.md) and [ontology ladder](../rfcs/2026-12-02-ontology-ladder.md) RFCs); none of it acts today, and a key for anything not listed above is an unknown key that `kb lint` refuses:
 
 - a `[needs]` value other than `gate:<id>` (a value that is not one is read, and refuses the edge: it cannot be met);
 - counts above one (`min` and `max N`), incoming direction and a filter on a link's status in a relation file (a count takes every status but the [closed ones](#counted-relations));
-- kind aliases and labels in `find`, listing assets by kind in `find`;
+- kind aliases and labels in `find`, listing assets by kind in `find` (`find --where` is planned, [#311](https://github.com/writfold-dev/writfold/issues/311));
 - new record kinds (not planned);
 - an export of the vocabulary as RDF (no verb reads the table above);
 - the website describes none of this until the verbs are exercised on `main`.

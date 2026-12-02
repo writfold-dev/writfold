@@ -10,6 +10,8 @@ pub mod index;
 pub mod material;
 pub mod measured;
 pub mod names;
+pub mod narrowed;
+pub mod path;
 pub mod policy;
 pub mod policy_paths;
 mod policy_pin;

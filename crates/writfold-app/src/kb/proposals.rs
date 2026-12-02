@@ -13,7 +13,7 @@ pub const SESSION_ENV: &str = "WRITFOLD_SESSION";
 pub const SWITCHES: [&str; 2] = ["tracked", "local"];
 
 /// Flags here that take a value: `policy --paths GATE`.
-pub const VALUES: [&str; 5] = ["paths", "input", "out", "retry-of", "manifest"];
+pub const VALUES: [&str; 6] = ["paths", "input", "out", "retry-of", "manifest", "rel"];
 
 pub const AGENT: &str = "usage: agent inspect <id> [--repo DIR] | agent prepare <id> --input FILE --out DIR [--for GATE.ITEM] [--retry-of ID] [--by WHO] [--run ID] [--repo DIR]";
 
@@ -57,7 +57,8 @@ pub fn allowed(verb: &str) -> &'static [&'static str] {
         "agent" => &["repo", "input", "out", "retry-of", "by", "run", "for"],
         "init" => &["example", "dry-run"],
         "policy" => &["paths"],
-        "impact" => &["manifest"],
+        "impact" => &["manifest", "rel"],
+        "context" | "path" => &["rel"],
         _ => &[],
     }
 }

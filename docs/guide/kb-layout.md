@@ -371,6 +371,7 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `find --each` | never | index | no | `writfold kb find --each flush stall` leaves `HEAD` and `git status` unchanged |
 | `find --eval` | never | index | no | `writfold kb find --eval` leaves `HEAD` and `git status` unchanged |
 | `match` | never | index | no | `writfold kb match flush` leaves `HEAD` and `git status` unchanged |
+| `path` | never | index | no | `writfold kb path harbor-api harbor-db` leaves `HEAD` and `git status` unchanged |
 | `impact` | never | index | no | `writfold kb impact harbor-api` leaves `HEAD` and `git status` unchanged |
 | `impact --manifest` | the file named | index | no | declared out: writes the file the caller names, which a scope gate retains |
 | `uses` | never | index | no | `writfold kb uses harbor-api` leaves `HEAD` and `git status` unchanged |
@@ -389,6 +390,7 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `vocab` | never | index | no | `writfold kb vocab` leaves `HEAD` and `git status` unchanged |
 | `vocab check` | never | index | no | `writfold kb vocab check` leaves `HEAD` and `git status` unchanged |
 | `vocab check --since` | never | index | no | `writfold kb vocab check --since HEAD` leaves `HEAD` and `git status` unchanged |
+| `vocab next` | never | index | no | `writfold kb vocab next harbor-api` leaves `HEAD` and `git status` unchanged |
 | `lint` | never | no | no | `writfold kb lint` leaves `HEAD` and `git status` unchanged |
 | `agent inspect` | never | index | no | `writfold kb agent inspect reviewer` leaves `HEAD` and `git status` unchanged |
 | `agent prepare` | always | index | no | declared out: a write by design: an invocation record and the package |

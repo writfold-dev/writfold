@@ -27,7 +27,11 @@ fn rank(kind: &str) -> u8 {
     }
 }
 
-pub fn context(session: &Session<'_>, target: &str, depth: usize) -> Result<Answer> {
+pub fn context(
+    session: &Session<'_>,
+    target: &str,
+    (depth, rels): (usize, &[String]),
+) -> Result<Answer> {
     if let Some(r) = crate::vocab::vref::parse(target) {
         return super::vocab_refs::context(session, target, &r);
     }
@@ -40,7 +44,10 @@ pub fn context(session: &Session<'_>, target: &str, depth: usize) -> Result<Answ
     answer.rows.push(primary(session, &rec));
     let mut shown: BTreeSet<String> = BTreeSet::from([rec.id.clone()]);
     siblings(session, &rec, &mut answer, &mut shown)?;
-    neighbours(session, &rec, &mut answer, &mut shown, depth)?;
+    neighbours(session, &rec, &mut answer, &mut shown, (depth, rels))?;
+    answer
+        .notes
+        .extend(super::impact::rel_notes(session, rels)?);
     dossier(session, &rec, &mut answer)?;
     runs(session, &rec, &mut answer, &shown)?;
     let mut paths = vec![rec.path.clone()];
@@ -118,7 +125,7 @@ fn neighbours(
     rec: &Rec,
     answer: &mut Answer,
     shown: &mut BTreeSet<String>,
-    depth: usize,
+    (depth, rels): (usize, &[String]),
 ) -> Result<()> {
     let mut level = vec![rec.id.clone()];
     let mut frontier = 0usize;
@@ -139,6 +146,7 @@ fn neighbours(
             for (edge, outgoing) in both {
                 let other = if outgoing { &edge.dst } else { &edge.src };
                 if shown.contains(other)
+                    || (!rels.is_empty() && !rels.contains(&edge.rel))
                     || !matches!(edge.status.as_str(), "explicit" | "confirmed")
                     || !matches!(edge.origin.as_str(), "authored" | "field")
                 {

@@ -15,6 +15,27 @@ pub enum Verb {
         target: String,
         depth: usize,
     },
+    /// `context|impact … --rel R[,R]`: the inner verb's walk, following
+    /// only those relations by their exact names (#312).
+    Narrowed {
+        rels: Vec<String>,
+        verb: Box<Verb>,
+    },
+    /// `path A B [--rel R,…] [--direction …] [--depth N]` (#312).
+    Path {
+        from: String,
+        to: String,
+        rels: Vec<String>,
+        direction: verbs::impact::Direction,
+        depth: usize,
+    },
+    /// `vocab next ID [--run ID] [--repo DIR]`: the changes a record may
+    /// take now (#313).
+    VocabNext {
+        id: String,
+        run: Option<String>,
+        repo: Option<PathBuf>,
+    },
     Why {
         text: String,
         sections: Vec<String>,

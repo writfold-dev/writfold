@@ -6,8 +6,9 @@ pub const USAGE: &str =
 
 verbs:
   brief [<project>|--all]          where do we stand (project inferred from the working directory)
-  context <id|alias|locator|ticket> [--depth N]
-                                   everything around one record
+  context <id|alias|locator|ticket> [--depth N] [--rel R[,R]]
+                                   everything around one record; --rel follows only those
+                                   relations (exact names, no subrelations)
   why <id|text>                    why did we decide X (accepted decisions first)
   status <id|project>              the state of one record and what tracks it
   find <text> [--kind K[,K]] [--project P] [--signatures] [--limit N] [--context project=P]
@@ -23,9 +24,12 @@ verbs:
   find --eval [FILE]               run each query of FILE (.writfold/queries.jsonl) as find does:
                                    hit@1, hit@5 or miss per query (exit 0 only if all hit@5)
   match <text>                     find, testing signature patterns first
-  impact <id> [--depth N] [--direction in|out|both] [--include inferred] [--manifest FILE]
+  impact <id> [--depth N] [--direction in|out|both] [--rel R[,R]] [--include inferred] [--manifest FILE]
                                    what does changing X touch (bounded walk, frontier stated);
                                    --manifest keeps the members, sorted, with path and digest
+  path <from> <to> [--rel R[,R]] [--direction in|out|both] [--depth N]
+                                   a shortest path of authored links as hop rows, each citing its
+                                   link; none only when the walk was complete, else unknown (exit 2)
   uses <target>                    who relies on a record or a code locator
   timeline <id>                    linked investigations, tickets, decisions, checkpoints by date
   stale [<project>|<path>] [--offline|--cached|--record]
@@ -49,6 +53,11 @@ verbs:
   vocab check [--since REV]        every asset and relationship that does not fit, and
                                    vocabulary=conforms|misfit|unknown (exit 0, 2; 3 if a file does not read);
                                    --since: state words that left their lifecycle since REV (!vocab=off-table)
+  vocab next <id> [--run ID] [--repo DIR]
+                                   the changes the record may take now: one step row for each
+                                   change its lifecycle lists from its state, the gates it needs
+                                   and their standing for this record, and the commands to take it
+                                   (no lifecycle: unknown, exit 2)
   lint [PATH…] [--repo DIR] [--deny-warnings] [--records]
                                    every fault of the files you wrote (gates, guards, plans,
                                    delivery modes, kinds, queries.jsonl), each at its line and

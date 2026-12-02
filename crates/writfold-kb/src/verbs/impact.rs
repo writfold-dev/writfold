@@ -102,6 +102,37 @@ pub fn arcs(
     Ok((out, more))
 }
 
+/// The edges of the named relations only; every edge when `rels` is empty.
+/// A relation is matched by its name: a subrelation is not applicable.
+pub fn restrict(arcs: Vec<Arc<Edge>>, rels: &[String]) -> Vec<Arc<Edge>> {
+    if rels.is_empty() {
+        return arcs;
+    }
+    arcs.into_iter()
+        .filter(|a| rels.contains(&a.edge.rel))
+        .collect()
+}
+
+/// What `--rel` restricted the answer to, and a warning for a relation no
+/// link in the KB has (a typo would otherwise read as an empty graph).
+pub fn rel_notes(session: &Session<'_>, rels: &[String]) -> Result<Vec<String>> {
+    let mut notes = Vec::new();
+    if rels.is_empty() {
+        return Ok(notes);
+    }
+    notes.push(format!(
+        "only the relations {} are followed (exact names; subrelations are not applicable)",
+        rels.join(", ")
+    ));
+    for rel in rels {
+        let seen = query::any_edge_of(&session.conn, rel)?;
+        if !seen {
+            notes.push(format!("no link of relation {rel} is in the KB"));
+        }
+    }
+    Ok(notes)
+}
+
 /// A node the walk reaches but does not expand.
 pub fn terminal(node: &str) -> bool {
     node.starts_with("project:")
@@ -109,7 +140,10 @@ pub fn terminal(node: &str) -> bool {
 
 /// Where the walk starts: a code node with referrers, else the record
 /// `target` names; or the answer for an ambiguous or unknown target.
-fn start(session: &Session<'_>, target: &str) -> Result<std::result::Result<String, Answer>> {
+pub(super) fn start(
+    session: &Session<'_>,
+    target: &str,
+) -> Result<std::result::Result<String, Answer>> {
     let referred = target.starts_with("code:")
         && !query::edges_within(&session.conn, target, false, 1)?
             .0
@@ -128,7 +162,7 @@ pub fn impact(
     session: &Session<'_>,
     target: &str,
     (depth, direction, inferred): (usize, Direction, bool),
-    manifest: Option<&std::path::Path>,
+    (manifest, rels): (Option<&std::path::Path>, &[String]),
 ) -> Result<Answer> {
     let start = match start(session, target)? {
         Ok(start) => start,
@@ -146,6 +180,7 @@ pub fn impact(
                 failure.get_or_insert(error);
                 (Vec::new(), true)
             });
+            let found = (restrict(found.0, rels), found.1);
             match manifest {
                 // A scope is over records: an edge a run's own files declare
                 // (a report, a receipt) is not part of it (#155).
@@ -185,6 +220,7 @@ pub fn impact(
         direction.name(),
         if inferred { ", inferred edges included" } else { "" }
     ));
+    answer.notes.extend(rel_notes(session, rels)?);
     if answer.rows.is_empty() {
         answer.notes.push(BOUNDARY.to_owned());
     }
@@ -246,7 +282,7 @@ fn reached_row(
 }
 
 /// The trailer's counts of a walk.
-fn tally(answer: &mut Answer, result: &writfold_core::walk::Walk<Edge>, stale: usize) {
+pub(super) fn tally(answer: &mut Answer, result: &writfold_core::walk::Walk<Edge>, stale: usize) {
     answer.counts.push(("frontier", result.frontier));
     for reason in SKIPS {
         let count = result.skipped.get(reason).copied().unwrap_or(0);
@@ -265,16 +301,23 @@ pub fn answer(
     session: &Session<'_>,
     target: &str,
     walk: (usize, Direction, bool),
-    manifest: Option<&std::path::Path>,
+    (manifest, rels): (Option<&std::path::Path>, &[String]),
 ) -> Result<(Answer, &'static str, Vec<String>)> {
     let (depth, direction, inferred) = walk;
-    let args = vec![
+    let mut args = vec![
         target.to_owned(),
         format!("depth={depth}"),
         format!("direction={}", direction.name()),
         format!("inferred={inferred}"),
     ];
-    Ok((impact(session, target, walk, manifest)?, "impact", args))
+    if !rels.is_empty() {
+        args.push(format!("rel={}", rels.join(",")));
+    }
+    Ok((
+        impact(session, target, walk, (manifest, rels))?,
+        "impact",
+        args,
+    ))
 }
 
 fn skip_label(reason: &str) -> &'static str {

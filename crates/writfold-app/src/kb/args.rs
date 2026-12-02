@@ -51,6 +51,7 @@ pub(crate) fn allowed(verb: &str) -> &'static [&'static str] {
         "match" => &["kind", "project"],
         "cite" => &["kind"],
         "impact" => &["depth", "direction", "include"],
+        "path" => &["depth", "direction"],
         "record" => &["project", "kind"],
         "runs" | "checkpoint" | "propose" | "status" => &["project"],
         _ => &[],
@@ -155,6 +156,7 @@ pub fn verb_of(args: &[String]) -> Result<Verb, String> {
 mod tests {
     use super::{Parsed, parse};
     use std::path::PathBuf;
+    use writfold_kb::verbs::impact::Direction;
     use writfold_kb::{Request, Verb};
 
     /// The request `text` parses to, or the message of its refusal.
@@ -215,6 +217,40 @@ mod tests {
         assert!(req("vocab --since HEAD").is_err());
         assert!(req("status x --set y --since HEAD").is_err());
         assert!(req("vocab list").is_err());
+        assert!(req("vocab next svc-1 --run r1").is_ok_and(|r| matches!(
+            r.verb,
+            Verb::VocabNext { ref id, run: Some(_), .. } if id == "svc-1"
+        )));
+        assert!(req("vocab next").is_err());
+        assert!(req("vocab --run r1").is_err());
+        assert!(req("vocab check --repo x").is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn walks_take_relations() -> Result<(), String> {
+        let path = req("path a b --rel depends-on,owned-by --depth 4");
+        assert!(path.is_ok_and(|r| matches!(
+            r.verb,
+            Verb::Path { ref rels, depth: 4, direction: Direction::Out, .. }
+                if rels == &["depends-on", "owned-by"]
+        )));
+        assert!(req("path a").is_err());
+        assert!(req("path a b --include inferred").is_err());
+        let context = req("context a --rel depends-on");
+        assert!(context.is_ok_and(|r| matches!(
+            r.verb,
+            Verb::Narrowed { ref rels, ref verb } if rels == &["depends-on"]
+                && matches!(**verb, Verb::Context { .. })
+        )));
+        let impact = req("impact a --rel owned-by --direction in");
+        assert!(impact.is_ok_and(|r| matches!(
+            r.verb,
+            Verb::Narrowed { ref verb, .. } if matches!(**verb, Verb::Impact { direction: Direction::In, .. })
+        )));
+        assert!(req("impact a --rel ,").is_err());
+        assert!(req("find x --rel y").is_err());
+        assert!(req("uses a --rel y").is_err());
         assert_eq!(req("brief --help").err().as_deref(), Some("help"));
         Ok(())
     }

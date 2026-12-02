@@ -210,6 +210,12 @@ pub fn edges(conn: &Connection, id: &str, outgoing: bool) -> Result<Vec<Edge>> {
     Ok(edges_within(conn, id, outgoing, usize::MAX)?.0)
 }
 
+/// Whether any link of relation `rel` is in the index.
+pub fn any_edge_of(conn: &Connection, rel: &str) -> Result<bool> {
+    let mut statement = conn.prepare_cached("SELECT 1 FROM edges WHERE rel = ?1 LIMIT 1")?;
+    Ok(statement.exists([rel])?)
+}
+
 /// At most `room` edges leaving or reaching `id`, in key order, and
 /// whether more were left unread (#60). Both directions read an index in
 /// that order (the primary key, `edges_dst`), so a hub's first page costs

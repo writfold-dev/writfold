@@ -30,6 +30,7 @@ find | never | index | no | find flush
 find --each | never | index | no | find --each flush stall
 find --eval | never | index | no | find --eval
 match | never | index | no | match flush
+path | never | index | no | path harbor-api harbor-db
 impact | never | index | no | impact harbor-api
 impact --manifest | the file named | index | no | - writes the file the caller names, which a scope gate retains
 uses | never | index | no | uses harbor-api
@@ -48,6 +49,7 @@ policy --paths | never | index | no | policy --paths unit
 vocab | never | index | no | vocab
 vocab check | never | index | no | vocab check
 vocab check --since | never | index | no | vocab check --since HEAD
+vocab next | never | index | no | vocab next harbor-api
 lint | never | no | no | lint
 agent inspect | never | index | no | agent inspect reviewer
 agent prepare | always | index | no | - a write by design: an invocation record and the package

@@ -17,6 +17,7 @@ pub const VERBS: &[&str] = &[
     "find",
     "match",
     "impact",
+    "path",
     "uses",
     "timeline",
     "stale",

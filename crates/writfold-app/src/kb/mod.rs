@@ -22,6 +22,7 @@ mod set;
 mod shown;
 mod usage;
 mod verbs;
+mod walks;
 mod writes;
 
 pub use writfold_kb::diag::Style;
