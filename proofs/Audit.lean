@@ -1408,6 +1408,12 @@ def claims : List Name := [
   ``Writfold.Core.Conform.no_path_implements,
   ``Writfold.Core.Conform.passes_via_implements,
   ``Writfold.Core.Conform.can_finish_implements,
+  ``Writfold.Core.Invariant.reach_loop_total,
+  ``Writfold.Core.Invariant.reach_total,
+  ``Writfold.Core.Invariant.no_path_total,
+  ``Writfold.Core.Invariant.passes_via_total,
+  ``Writfold.Core.Invariant.can_finish_loop_total,
+  ``Writfold.Core.Invariant.can_finish_total,
 ]
 
 /-- Every theorem under `Writfold.Core` or `Calculus`, sorted by name. -/

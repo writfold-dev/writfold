@@ -5090,10 +5090,12 @@ file = "crates/writfold-core/src/invariant.rs"
 function = "reach"
 lean = "writfold_core.invariant.reach"
 theorems = [
+  "Writfold.Core.Invariant.reach_loop_total",
+  "Writfold.Core.Invariant.reach_total",
   "Writfold.Core.Conform.reach_loop_spec",
   "Writfold.Core.Conform.reach_spec",
 ]
-total = "Writfold.Core.Conform.reach_spec"
+total = "Writfold.Core.Invariant.reach_total"
 subsumes = ["TAU-N001"]
 mutants = [
   "reach-one-round-short",
@@ -5105,9 +5107,10 @@ file = "crates/writfold-core/src/invariant.rs"
 function = "no_path"
 lean = "writfold_core.invariant.no_path"
 theorems = [
+  "Writfold.Core.Invariant.no_path_total",
   "Writfold.Core.Conform.no_path_implements",
 ]
-total = "Writfold.Core.Conform.no_path_implements"
+total = "Writfold.Core.Invariant.no_path_total"
 subsumes = []
 mutants = [
   "no-path-unnegated",
@@ -5119,9 +5122,10 @@ file = "crates/writfold-core/src/invariant.rs"
 function = "passes_via"
 lean = "writfold_core.invariant.passes_via"
 theorems = [
+  "Writfold.Core.Invariant.passes_via_total",
   "Writfold.Core.Conform.passes_via_implements",
 ]
-total = "Writfold.Core.Conform.passes_via_implements"
+total = "Writfold.Core.Invariant.passes_via_total"
 subsumes = []
 mutants = [
   "through-blocks-nothing",
@@ -5133,11 +5137,13 @@ file = "crates/writfold-core/src/invariant.rs"
 function = "can_finish"
 lean = "writfold_core.invariant.can_finish"
 theorems = [
+  "Writfold.Core.Invariant.can_finish_loop_total",
+  "Writfold.Core.Invariant.can_finish_total",
   "Writfold.Core.Invariant.can_finish_loop_spec",
   "Writfold.Core.Invariant.can_finish_scan_spec",
   "Writfold.Core.Conform.can_finish_implements",
 ]
-total = "Writfold.Core.Conform.can_finish_implements"
+total = "Writfold.Core.Invariant.can_finish_total"
 subsumes = ["TAU-N001"]
 mutants = [
   "can-finish-or",

@@ -357,4 +357,73 @@ theorem can_finish_scan_spec (finals : Slice Bool) (n : Usize) (seen : alloc.vec
   rw [hr]
   simp
 
+/-! ## Never fails (tauten's total shape) -/
+
+theorem reach_loop_total (f t : Slice Usize) (n blocked : Usize) (seen : alloc.vec.Vec Bool)
+    (round : Usize) :
+    invariant.reach_loop f t n blocked seen round ⦃ _ => True ⦄ := by
+  unfold invariant.reach_loop
+  apply loop.spec_decr_nat (fun p : alloc.vec.Vec Bool × Usize => n.val - p.2.val)
+    (fun _ => True)
+  · rintro ⟨seen, round⟩ _
+    unfold invariant.reach_loop.body
+    dsimp only
+    split
+    · rename_i hlt
+      step with grow_spec as ⟨ s1, hs1 ⟩
+      step as ⟨ r1, hr1 ⟩
+      scalar_tac
+    · simp
+  · trivial
+
+/-- `reach` never fails, for any input. -/
+theorem reach_total (f t : Slice Usize) (n x blocked : Usize) :
+    invariant.reach f t n x blocked ⦃ _ => True ⦄ := by
+  unfold invariant.reach
+  step with seed_spec as ⟨ s0, hs0 ⟩
+  exact reach_loop_total f t n blocked s0 0#usize
+
+/-- `no_path` never fails, for any input. -/
+theorem no_path_total (f t : Slice Usize) (n a b : Usize) :
+    invariant.no_path f t n a b ⦃ _ => True ⦄ := by
+  unfold invariant.no_path
+  step with reach_total as ⟨ seen ⟩
+  step with at_spec as ⟨ r, hr ⟩
+
+/-- `passes_via` never fails, for any input. -/
+theorem passes_via_total (f t : Slice Usize) (n a b z : Usize) :
+    invariant.passes_via f t n a b z ⦃ _ => True ⦄ := by
+  unfold invariant.passes_via
+  step with reach_total as ⟨ seen ⟩
+  step with at_spec as ⟨ r, hr ⟩
+
+theorem can_finish_loop_total (finals : Slice Bool) (n : Usize) (seen : alloc.vec.Vec Bool)
+    (t : Usize) :
+    invariant.can_finish_loop finals n seen t ⦃ _ => True ⦄ := by
+  unfold invariant.can_finish_loop
+  apply loop.spec_decr_nat (fun t : Usize => n.val - t.val) (fun _ => True)
+  · intro t _
+    unfold invariant.can_finish_loop.body
+    dsimp only
+    split
+    · rename_i hlt
+      step with at_spec as ⟨ s, hs ⟩
+      split
+      · step with at_spec as ⟨ b1, hb1 ⟩
+        split
+        · simp
+        · step as ⟨ t1, ht1 ⟩
+          scalar_tac
+      · step as ⟨ t1, ht1 ⟩
+        scalar_tac
+    · simp
+  · trivial
+
+/-- `can_finish` never fails, for any input. -/
+theorem can_finish_total (f t : Slice Usize) (finals : Slice Bool) (n a : Usize) :
+    invariant.can_finish f t finals n a ⦃ _ => True ⦄ := by
+  unfold invariant.can_finish
+  step with reach_total as ⟨ seen ⟩
+  exact can_finish_loop_total finals n seen 0#usize
+
 end Writfold.Core.Invariant

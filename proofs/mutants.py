@@ -1509,7 +1509,7 @@ MUTANTS = (
     Mutant("reach-one-round-short", "invariant.rs",
            "    while round < n {\n        seen = grow",
            "    while round + 1 < n {\n        seen = grow",
-           ("Writfold.Core.Conform.reach_loop_spec",)),
+           ("Writfold.Core.Invariant.reach_loop_total",)),
     # lifecycle invariants (#297): "never" holds when the end is not reached
     Mutant("no-path-unnegated", "invariant.rs",
            "    let seen = reach(from, to, n, a, n);\n    !at(&seen, b)",
@@ -1524,7 +1524,8 @@ MUTANTS = (
     Mutant("can-finish-or", "invariant.rs",
            "        if at(&seen, t) && at(finals, t) {",
            "        if at(&seen, t) || at(finals, t) {",
-           ("Writfold.Core.Invariant.can_finish_loop_spec",)),
+           ("Writfold.Core.Invariant.can_finish_loop_spec",
+            "Writfold.Core.Invariant.can_finish_loop_total")),
     # a path (#310): every hop is an edge
     Mutant("gap-in-chain", "walk.rs",
            "        if !has_edge(edges, at, next) {\n            return false;",
