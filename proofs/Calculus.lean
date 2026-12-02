@@ -7,6 +7,7 @@ import Calculus.Knowledge
 import Calculus.Entity
 import Calculus.Life
 import Calculus.Vocabulary
+import Calculus.Counted
 import Calculus.Kinds
 import Calculus.Namespaces
 

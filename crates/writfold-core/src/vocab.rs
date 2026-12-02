@@ -233,6 +233,57 @@ pub fn scoped(own: usize, root: usize) -> Scope {
     }
 }
 
+/// What a counted relation is asked of the ends a subject has.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Ask {
+    /// At least one end.
+    Some,
+    /// No two different ends.
+    AtMostOne,
+    /// Exactly one end.
+    One,
+}
+
+/// Whether two of the ends are different. A repeated end counts once.
+pub fn differs(ends: &[usize]) -> bool {
+    let mut index = 1;
+    while index < ends.len() {
+        let first = ends[0];
+        let here = ends[index];
+        if first != here {
+            return true;
+        }
+        index += 1;
+    }
+    false
+}
+
+/// Law V over a count: the resolved targets of a subject's links of one
+/// relation. `whole`: every relationship file was parsed and every
+/// matching end resolved. An excess is a witness in any universe; a
+/// missing end and a single end each need the whole one.
+pub fn counted(ask: Ask, whole: bool, ends: &[usize]) -> Fact {
+    let some = search(whole, !ends.is_empty());
+    let seen = search(whole, differs(ends));
+    let most = match seen {
+        Fact::Met => Fact::Unmet,
+        Fact::Unmet => Fact::Met,
+        Fact::Unknown => Fact::Unknown,
+    };
+    match ask {
+        Ask::Some => some,
+        Ask::AtMostOne => most,
+        Ask::One => match some {
+            Fact::Unmet => Fact::Unmet,
+            Fact::Met => most,
+            Fact::Unknown => match most {
+                Fact::Unmet => Fact::Unmet,
+                Fact::Met | Fact::Unknown => Fact::Unknown,
+            },
+        },
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -305,5 +356,33 @@ mod tests {
         assert_eq!(scoped(0, 1), Scope::Root);
         assert_eq!(scoped(0, 2), Scope::Ambiguous);
         assert_eq!(scoped(0, 0), Scope::Missing);
+    }
+
+    #[test]
+    fn the_counts() {
+        assert_eq!(counted(Ask::One, true, &[4]), Fact::Met);
+        assert_eq!(counted(Ask::One, false, &[4]), Fact::Unknown);
+        assert_eq!(counted(Ask::One, true, &[]), Fact::Unmet);
+        assert_eq!(counted(Ask::One, false, &[]), Fact::Unknown);
+        assert_eq!(counted(Ask::Some, false, &[4]), Fact::Met);
+        assert_eq!(counted(Ask::Some, false, &[]), Fact::Unknown);
+        assert_eq!(counted(Ask::AtMostOne, true, &[]), Fact::Met);
+        assert_eq!(counted(Ask::AtMostOne, false, &[]), Fact::Unknown);
+        // a repeated end counts once
+        assert_eq!(counted(Ask::One, true, &[4, 4, 4]), Fact::Met);
+        // two different ends are an excess, whole or not
+        for ask in [Ask::AtMostOne, Ask::One] {
+            assert_eq!(counted(ask, true, &[4, 5]), Fact::Unmet);
+            assert_eq!(counted(ask, false, &[4, 5]), Fact::Unmet);
+            assert_eq!(counted(ask, false, &[4, 4, 5]), Fact::Unmet);
+        }
+        assert_eq!(counted(Ask::Some, true, &[4, 5]), Fact::Met);
+        for ask in [Ask::Some, Ask::AtMostOne, Ask::One] {
+            assert_eq!(
+                counted(ask, true, &[1, 2, 3]),
+                counted(ask, true, &[3, 1, 2])
+            );
+        }
+        assert!(!differs(&[]) && !differs(&[2, 2]) && differs(&[2, 2, 3]));
     }
 }

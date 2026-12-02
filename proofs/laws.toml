@@ -2003,10 +2003,24 @@ theorem = "Writfold.Core.Conform.conforms_implements"
 laws = ["Calculus.silent_never_conforms", "Calculus.conforms_needs_whole", "Calculus.misfit_never_conforms", "Calculus.conforms_table"]
 
 [[link]]
+function = "vocab.counted"
+implements = "Calculus.counted"
+theorem = "Writfold.Core.Conform.counted_implements"
+laws = ["Calculus.excess_is_witness", "Calculus.missing_needs_whole", "Calculus.single_needs_whole", "Calculus.repeat_counts_once", "Calculus.counted_order_free", "Calculus.one_is_resolve", "Calculus.counted_place"]
+
+[[link]]
 function = "life.way_of"
 implements = "Calculus.Life.ofTable"
 theorem = "Writfold.Core.Conform.way_of_implements"
 laws = ["Calculus.Life.ofTable_unlisted", "Calculus.Life.ofTable_final", "Calculus.Life.ofTable_same", "Calculus.Life.ofTable_past"]
+
+[[local]]
+type = "vocab.Ask"
+why = "what a count is asked of the ends a subject has: a question put to counted, not a word"
+
+[[out]]
+function = "vocab.differs"
+why = "whether two ends differ; the search counted is built from (differs_spec, counted_spec, Calculus.differ_iff)"
 
 # --- #292 law V over a chain and a typed value; #298 namespaces ---
 

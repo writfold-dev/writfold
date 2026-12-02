@@ -1350,6 +1350,31 @@ MUTANTS = (
            "    } else if untyped > 0 || fits == 0 {",
            "    } else if fits == 0 {",
            ("Writfold.Core.Vocab.conforms_spec",)),
+    # law V over a count: two ends are told apart by their values, not their rows
+    Mutant("count-rows", "vocab.rs",
+           "    let seen = search(whole, differs(ends));",
+           "    let seen = search(whole, ends.len() > 1);",
+           ("Writfold.Core.Vocab.counted_spec",)),
+    # law V over a count: a partial universe never says at most one
+    Mutant("partial-is-one", "vocab.rs",
+           "        Fact::Unknown => Fact::Unknown,\n    };\n    match ask {",
+           "        Fact::Unknown => Fact::Met,\n    };\n    match ask {",
+           ("Writfold.Core.Vocab.counted_spec",)),
+    # law V over a count: an end not yet read is not a missing one
+    Mutant("unread-is-zero", "vocab.rs",
+           "    let some = search(whole, !ends.is_empty());",
+           "    let some = search(true, !ends.is_empty());",
+           ("Writfold.Core.Vocab.counted_spec",)),
+    # law V over a count: an excess is a witness in any universe
+    Mutant("unknown-hides-excess", "vocab.rs",
+           "    let seen = search(whole, differ",
+           "    let seen = search(whole, whole && differ",
+           ("Writfold.Core.Vocab.counted_spec",)),
+    # law V over a count: the pass finds the end that differs
+    Mutant("differs-inverted", "vocab.rs",
+           "        if first != here {",
+           "        if first == here {",
+           ("Writfold.Core.Vocab.differs_loop_spec",)),
     # law V over a chain (#292): the kind itself is a candidate, not only its parents
     Mutant("parent-only", "vocab.rs",
            "        if at < listed.len() && listed[at] {",
@@ -2396,6 +2421,38 @@ CORE_MUTANTS = (
                "def conforms (rs : List Fit) : Tri := universal false (rs.map Fit.account)",
                "def conforms (rs : List Fit) : Tri := universal true (rs.map Fit.account)",
                ("Calculus.silent_never_conforms", "Calculus.conforms_table")),
+    # law V over a count: two ends differ when their values do, not their rows
+    CoreMutant("differ-counts-rows", "Counted.lean",
+               "  | a :: r => r.any (fun b => decide (b ≠ a))",
+               "  | _ :: r => !r.isEmpty",
+               ("Calculus.differ_iff",)),
+    # law V over a count: every end is weighed, not all but the first
+    CoreMutant("atmost-tail-only", "Counted.lean",
+               "  match search w (differ es) with",
+               "  match search w (differ es.tail) with",
+               ("Calculus.counted_order_free", "Calculus.excess_is_witness", "Calculus.one_is_resolve",
+                "Calculus.repeat_counts_once", "Calculus.single_needs_whole")),
+    # law V over a count: a missing end needs every file read
+    CoreMutant("atleast-partial-none", "Counted.lean",
+               "def atLeastOne (w : Bool) (es : List ρ) : Tri := search w (!es.isEmpty)",
+               "def atLeastOne (w : Bool) (es : List ρ) : Tri := search true (!es.isEmpty)",
+               ("Calculus.missing_needs_whole",)),
+    # law V over a count: a single end needs every file read
+    CoreMutant("atmost-partial-yes", "Counted.lean",
+               "  | .unknown => .unknown\n\n/-- What a counted",
+               "  | .unknown => .yes\n\n/-- What a counted",
+               ("Calculus.repeat_counts_once", "Calculus.single_needs_whole")),
+    # law V over a count: an excess is a witness in any universe
+    CoreMutant("excess-needs-whole", "Counted.lean",
+               "  match search w (differ es) with",
+               "  match search w (w && differ es) with",
+               ("Calculus.excess_is_witness",)),
+    # law V over a count: exactly one is at least one and at most one
+    CoreMutant("one-is-some", "Counted.lean",
+               "  | .one, w, es => (atLeastOne w es).and (atMostOne w es)",
+               "  | .one, w, es => atLeastOne w es",
+               ("Calculus.excess_is_witness", "Calculus.one_is_resolve",
+                "Calculus.single_needs_whole")),
     # law T over data: an unlisted edge is off the table
     CoreMutant("table-unlisted-clean", "Life.lean",
                "      | false, false => .none\n  final := final",
@@ -2871,6 +2928,9 @@ DERIVED = {
     "Calculus.pass_refines_admit": "pass_clean_iff with admit_pass_iff",
     "Calculus.settle_and": "settle withholds on a guard of resolved and passes w otherwise; no definition of settle that only withholds breaks it",
     "Calculus.settle_idem": "settle_only_withholds with settle_unknown: settling a word settle gave changes nothing",
+    "Calculus.differ_perm": "differ_iff: the members decide differ, and a permutation keeps them",
+    "Calculus.isEmpty_perm": "List.isEmpty_iff: only the empty list permutes to the empty list",
+    "Calculus.counted_place": "decided over the table of placed at declared yes, and Fit.tri",
     "Calculus.answered_iff_witness": "List.any over answers: a witness search for every definition of answers",
     "Calculus.answered_is_search": "search_yes_iff with answered_iff_witness",
     "Calculus.issuer_never_promoted": "class_never_promoted at the issuer's class",

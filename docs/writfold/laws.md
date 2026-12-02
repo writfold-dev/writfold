@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=149 declared_out=157 remainder=0 of 306`
+`LAW_COVERAGE judged=150 declared_out=158 remainder=0 of 308`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1933,6 +1933,117 @@ conforms_table (rs : List Fit) : conforms rs = if Fit.misfit ∈ rs then .no els
 - Implemented by: `vocab.conforms`
 - Caught by: `conforms-empty-allowed`
 
+## Counted relations (law V over a count)
+
+From `proofs/Calculus/Counted.lean`.
+
+### `Calculus.differ_iff`
+
+Two ends differ exactly when two members of the list are unequal.
+
+```lean
+differ_iff (es : List ρ) : differ es = true ↔ ∃ a ∈ es, ∃ b ∈ es, a ≠ b
+```
+
+- Caught by: `differ-counts-rows`
+
+### `Calculus.excess_is_witness`
+
+Two distinct ends are a witness of an excess, whole universe or not: a count that forbids two answers no, whatever `w` says.
+
+```lean
+excess_is_witness (ask : Ask) (hask : ask ≠ .some) (w : Bool) {es : List ρ} {a b : ρ} (ha : a ∈ es) (hb : b ∈ es) (hab : a ≠ b) : counted ask w es = .no
+```
+
+- Implemented by: `vocab.counted`
+- Caught by: `atmost-tail-only`, `excess-needs-whole`, `one-is-some`
+
+### `Calculus.missing_needs_whole`
+
+Saying a subject has no end needs every relationship file read.
+
+```lean
+missing_needs_whole (w : Bool) (es : List ρ) (h : counted .some w es = .no) : w = true
+```
+
+- Implemented by: `vocab.counted`
+- Caught by: `atleast-partial-none`
+
+### `Calculus.single_needs_whole`
+
+Saying a subject has at most one end, or exactly one, needs every relationship file read.
+
+```lean
+single_needs_whole (ask : Ask) (hask : ask ≠ .some) (w : Bool) (es : List ρ) (h : counted ask w es = .yes) : w = true
+```
+
+- Implemented by: `vocab.counted`
+- Caught by: `atmost-tail-only`, `atmost-partial-yes`, `one-is-some`
+
+### `Calculus.repeat_counts_once`
+
+A relation written twice to the same end is one end: with every file read, at most one holds, however often the end repeats.
+
+```lean
+repeat_counts_once (w : Bool) {es : List ρ} {a : ρ} (h : ∀ x ∈ es, x = a) : counted .atMostOne w es = (if w then .yes else .unknown)
+```
+
+- Implemented by: `vocab.counted`
+- Caught by: `atmost-tail-only`, `atmost-partial-yes`
+
+### `Calculus.differ_perm`
+
+Whether two lists hold the same ends decides `differ`.
+
+```lean
+differ_perm {es es' : List ρ} (h : es.Perm es') : differ es = differ es'
+```
+
+- Derived: differ_iff: the members decide differ, and a permutation keeps them
+
+### `Calculus.isEmpty_perm`
+
+Whether there is any end is unchanged by order.
+
+```lean
+isEmpty_perm {es es' : List ρ} (h : es.Perm es') : es.isEmpty = es'.isEmpty
+```
+
+- Derived: List.isEmpty_iff: only the empty list permutes to the empty list
+
+### `Calculus.counted_order_free`
+
+The order the ends were found in changes no answer.
+
+```lean
+counted_order_free (ask : Ask) (w : Bool) {es es' : List ρ} (h : es.Perm es') : counted ask w es = counted ask w es'
+```
+
+- Implemented by: `vocab.counted`
+- Caught by: `atmost-tail-only`
+
+### `Calculus.one_is_resolve`
+
+A count holds exactly when one end is named and no other: law R's `resolve`, over candidates of one level, finds one referent.
+
+```lean
+one_is_resolve (es : List ρ) : counted .one true es = .yes ↔ ∃ r, resolve (es.map (fun e => (⟨0, some e⟩ : Candidate ρ))) = .one r
+```
+
+- Implemented by: `vocab.counted`
+- Caught by: `atmost-tail-only`, `one-is-some`
+
+### `Calculus.counted_place`
+
+A count is judged, never free: the place `placed .yes (counted ask w es)` reads as the count itself, so a counted relation adds a place to a record and changes neither `Fit.all` nor `conforms`.
+
+```lean
+counted_place (ask : Ask) (w : Bool) (es : List ρ) : (placed .yes (counted ask w es)).tri = counted ask w es ∧ placed .yes (counted ask w es) ≠ .free
+```
+
+- Implemented by: `vocab.counted`
+- Derived: decided over the table of placed at declared yes, and Fit.tri
+
 ## Vocabulary over a chain and a typed value (law V)
 
 From `proofs/Calculus/Kinds.lean`.
@@ -2369,6 +2480,7 @@ scopedAt_root (ds : Decls ρ) (short : String) : scopedAt ds "" short = qualifie
 | `vocab.admits` | `Calculus.Fit.admits` | `Writfold.Core.Conform.fit_admits_implements` |
 | `vocab.all` | `Calculus.Fit.all` | `Writfold.Core.Conform.fit_all_implements` |
 | `vocab.conforms` | `Calculus.conforms` | `Writfold.Core.Conform.conforms_implements` |
+| `vocab.counted` | `Calculus.counted` | `Writfold.Core.Conform.counted_implements` |
 | `vocab.is_a` | `Calculus.isA` | `Writfold.Core.Conform.is_a_implements` |
 | `vocab.placed` | `Calculus.placed` | `Writfold.Core.Conform.placed_implements` |
 | `vocab.scoped` | `Calculus.«scoped»` | `Writfold.Core.Conform.scoped_implements` |
@@ -2568,5 +2680,6 @@ scopedAt_root (ds : Decls ρ) (short : String) : scopedAt ds "" short = qualifie
 | `verdict.recorded.worst` | a said word's rank inside before (worst_spec) |
 | `verdict.reply` | reading one checker reply (reply_spec): protocol, not judgment |
 | `vocab.absent` | whether no place has a given fit; the membership all is built from (absent_spec, all_spec) |
+| `vocab.differs` | whether two ends differ; the search counted is built from (differs_spec, counted_spec, Calculus.differ_iff) |
 | `vocab.rank` | a fit's place in the order all reads them; a helper of all (rank_spec, all_spec) |
 | `vocab.within` | whether an integer is within bounds, each open or given; the test typed is built from (within_spec, typed_spec) |

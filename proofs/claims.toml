@@ -4764,3 +4764,37 @@ subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "own-ambiguous-falls-through",
 ]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/vocab.rs"
+function = "differs"
+lean = "writfold_core.vocab.differs"
+theorems = [
+  "Writfold.Core.Vocab.differs_loop_spec",
+  "Writfold.Core.Vocab.differs_spec",
+]
+total = "Writfold.Core.Vocab.differs_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "differs-inverted",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/vocab.rs"
+function = "counted"
+lean = "writfold_core.vocab.counted"
+theorems = [
+  "Writfold.Core.Conform.counted_implements",
+  "Writfold.Core.Vocab.counted_spec",
+  "Writfold.Core.Vocab.excess_never_hidden",
+]
+total = "Writfold.Core.Vocab.counted_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "count-rows",
+  "partial-is-one",
+  "unread-is-zero",
+  "unknown-hides-excess",
+]

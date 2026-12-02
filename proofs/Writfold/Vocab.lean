@@ -322,4 +322,133 @@ theorem scoped_spec (own root : Usize) :
           have h4' : ¬ root.val > 1 := by scalar_tac
           simp [h1', h2', h3', h4']
 
+
+/-- Whether two ends differ, found by one pass against the first. -/
+theorem differs_loop_spec (xs : Slice Usize) (i : Usize) (hi : 1 ≤ i.val)
+    (hprefix : ∀ j, 1 ≤ j → j < i.val → j < xs.val.length → xs.val[j]? = xs.val[0]?) :
+    vocab.differs_loop xs i ⦃ b => b = true ↔
+      ∃ j, 1 ≤ j ∧ j < xs.val.length ∧ xs.val[j]? ≠ xs.val[0]? ⦄ := by
+  unfold vocab.differs_loop
+  apply loop.spec_decr_nat (fun i : Usize => xs.val.length - i.val)
+    (fun i : Usize => 1 ≤ i.val ∧
+      ∀ j, 1 ≤ j → j < i.val → j < xs.val.length → xs.val[j]? = xs.val[0]?)
+  · intro i ⟨hi, hprefix⟩
+    unfold vocab.differs_loop.body
+    dsimp only
+    split
+    · rename_i hlt
+      step as ⟨ first, hfirst ⟩
+      step as ⟨ here, hhere ⟩
+      split
+      · rename_i hne
+        simp only [WP.spec_ok, true_iff]
+        refine ⟨i.val, hi, by scalar_tac, ?_⟩
+        have h0 : xs.val[0]? = some first := by
+          rw [List.getElem?_eq_getElem (by scalar_tac)]; simp [hfirst]
+        have h1 : xs.val[i.val]? = some here := by
+          rw [List.getElem?_eq_getElem (by scalar_tac)]; simp [hhere]
+        rw [h0, h1]
+        intro h
+        have : here = first := by injection h with h
+        subst this
+        simp at hne
+      · rename_i heq
+        step as ⟨ i', hi' ⟩
+        refine ⟨by scalar_tac, ?_, by scalar_tac⟩
+        intro j hj1 hj2 hj3
+        by_cases hji : j < i.val
+        · exact hprefix j hj1 hji hj3
+        · have : j = i.val := by scalar_tac
+          subst this
+          have h0 : xs.val[0]? = some first := by
+            rw [List.getElem?_eq_getElem (by scalar_tac)]; simp [hfirst]
+          have h1 : xs.val[i.val]? = some here := by
+            rw [List.getElem?_eq_getElem (by scalar_tac)]; simp [hhere]
+          rw [h0, h1]
+          have : first = here := UScalar.eq_of_val_eq (by simpa using heq)
+          simp [this]
+    · rename_i hge
+      simp only [WP.spec_ok]
+      have hl : xs.val.length ≤ i.val := by scalar_tac
+      refine ⟨fun h => by simp at h, ?_⟩
+      rintro ⟨j, hj1, hj2, hj3⟩
+      exact absurd (hprefix j hj1 (lt_of_lt_of_le hj2 hl) hj2) hj3
+  · exact ⟨hi, hprefix⟩
+
+/-- `differs` says whether two ends differ. -/
+theorem differs_spec (xs : Slice Usize) :
+    vocab.differs xs ⦃ b => b = true ↔ ∃ x ∈ xs.val, ∃ y ∈ xs.val, x ≠ y ⦄ := by
+  unfold vocab.differs
+  apply WP.spec_mono (differs_loop_spec xs 1#usize (by simp) (by intro j h1 h2; simp at h2; omega))
+  intro b hb
+  rw [hb]
+  constructor
+  · rintro ⟨j, hj1, hj2, hj3⟩
+    have hz : 0 < xs.val.length := by omega
+    refine ⟨xs.val[j], List.getElem_mem _, xs.val[0], List.getElem_mem _, ?_⟩
+    intro h
+    apply hj3
+    rw [List.getElem?_eq_getElem hj2, List.getElem?_eq_getElem hz, h]
+  · rintro ⟨x, hx, y, hy, hxy⟩
+    obtain ⟨a, ha, rfl⟩ := List.getElem_of_mem hx
+    obtain ⟨b, hb, rfl⟩ := List.getElem_of_mem hy
+    have hz : 0 < xs.val.length := by omega
+    by_cases hb0 : xs.val[b] = xs.val[0]
+    · have ha0 : xs.val[a] ≠ xs.val[0] := by rw [← hb0]; exact hxy
+      have : a ≠ 0 := by rintro rfl; exact ha0 rfl
+      exact ⟨a, by omega, ha, by rw [List.getElem?_eq_getElem ha, List.getElem?_eq_getElem hz]; simpa using ha0⟩
+    · have : b ≠ 0 := by rintro rfl; exact hb0 rfl
+      exact ⟨b, by omega, hb, by rw [List.getElem?_eq_getElem hb, List.getElem?_eq_getElem hz]; simpa using hb0⟩
+
+/-- A count's tables: a search, and the negation of one. -/
+def notF : guard.Fact → guard.Fact
+  | .Met => .Unmet
+  | .Unmet => .Met
+  | .Unknown => .Unknown
+
+/-- Both hold: a refusal wins, then a doubt. -/
+def bothF : guard.Fact → guard.Fact → guard.Fact
+  | .Unmet, _ => .Unmet
+  | .Met, m => m
+  | .Unknown, .Unmet => .Unmet
+  | .Unknown, _ => .Unknown
+
+/-- The table of `counted`, given whether there is an end and whether two differ. -/
+def countedOf (ask : vocab.Ask) (w some differ : Bool) : guard.Fact :=
+  match ask with
+  | .Some => Core.Account.searchF w some
+  | .AtMostOne => notF (Core.Account.searchF w differ)
+  | .One => bothF (Core.Account.searchF w some) (notF (Core.Account.searchF w differ))
+
+theorem counted_spec (ask : vocab.Ask) (w : Bool) (ends : Slice Usize) :
+    vocab.counted ask w ends ⦃ r => ∀ d : Bool,
+      (d = true ↔ ∃ x ∈ ends.val, ∃ y ∈ ends.val, x ≠ y) →
+        r = countedOf ask w (!ends.val.isEmpty) d ⦄ := by
+  unfold vocab.counted
+  step with core.slice.Slice.is_empty_spec as ⟨ e, he ⟩
+  step with Core.Account.search_spec as ⟨ some1, hs ⟩
+  step with differs_spec as ⟨ b1, hb1 ⟩
+  step with Core.Account.search_spec as ⟨ seen, hseen ⟩
+  have he' : e = ends.val.isEmpty := by
+    cases e <;> cases h : ends.val.isEmpty <;> simp_all [Slice.length]
+  subst he'
+  subst hs
+  subst hseen
+  refine WP.spec_mono (P₀ := fun r => r = countedOf ask w (!ends.val.isEmpty) b1) ?_ ?_
+  · cases ask <;> cases w <;> cases b1 <;> cases hn : ends.val.isEmpty <;>
+      simp [Core.Account.searchF, hn, countedOf, notF, bothF]
+  · intro r hr d hd
+    have hdb : b1 = d := Bool.eq_iff_iff.mpr (hb1.trans hd.symm)
+    subst hdb; exact hr
+
+/-- An excess is never hidden by a partial universe. -/
+theorem excess_never_hidden (w : Bool) (ends : Slice Usize) {x y : Usize}
+    (hx : x ∈ ends.val) (hy : y ∈ ends.val) (hxy : x ≠ y) :
+    vocab.counted .AtMostOne w ends ⦃ r => r = .Unmet ⦄ := by
+  apply WP.spec_mono (counted_spec .AtMostOne w ends)
+  intro r hr
+  have := hr true ⟨fun _ => ⟨x, hx, y, hy, hxy⟩, fun _ => rfl⟩
+  rw [this]
+  simp [countedOf, Core.Account.searchF, notF]
+
 end Writfold.Core.Vocab

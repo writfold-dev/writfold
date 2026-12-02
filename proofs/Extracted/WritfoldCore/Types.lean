@@ -1145,4 +1145,13 @@ inductive vocab.Scope where
 | Ambiguous : vocab.Scope
 | Missing : vocab.Scope
 
+/-- [writfold_core::vocab::Ask]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 238:0-245:1
+    Visibility: public -/
+@[discriminant isize]
+inductive vocab.Ask where
+| Some : vocab.Ask
+| AtMostOne : vocab.Ask
+| One : vocab.Ask
+
 end writfold_core
