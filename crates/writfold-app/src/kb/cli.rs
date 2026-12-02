@@ -4,7 +4,7 @@
 //! which flags apply to a verb and what they mean stays in [`super::args`]
 //! and the verb modules. Tested, not proved: no decision is made here.
 use super::args::Common;
-use super::{investigation, observe, proposals, usage, writes};
+use super::{export, investigation, observe, proposals, usage, writes};
 use clap::{Arg, ArgAction, ArgMatches, Command};
 use std::path::PathBuf;
 
@@ -27,6 +27,7 @@ pub const VERBS: &[&str] = &[
     "init",
     "policy",
     "vocab",
+    "export",
     "lint",
     "agent",
     "runs",
@@ -91,6 +92,7 @@ fn shape(verb: &str, flag: &str) -> Shape {
         || flag == "json"
         || flag == "again"
         || writes::SWITCHES.contains(&flag)
+        || (export::SWITCHES.contains(&flag) && (flag != "manifest" || verb == "export"))
         || proposals::SWITCHES.contains(&flag)
         // `record|propose investigation --signatures a,b` takes a value.
         || (flag == "signatures" && !matches!(verb, "record" | "propose"));
@@ -104,7 +106,8 @@ fn shape(verb: &str, flag: &str) -> Shape {
 /// Every flag any verb takes, once each.
 fn every_flag() -> Vec<&'static str> {
     let mut all: Vec<&'static str> = SHARED.iter().chain(FIELDS.iter()).copied().collect();
-    let tables: [&[&'static str]; 6] = [
+    let tables: [&[&'static str]; 7] = [
+        export::FLAGS,
         &writes::VALUES,
         &writes::SWITCHES,
         &observe::VALUES,

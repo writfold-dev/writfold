@@ -191,6 +191,12 @@ pub enum Verb {
     VocabSince {
         since: String,
     },
+    /// `export --shapes|--graph|--manifest [--base IRI]`: the vocabulary
+    /// and records as RDFS, SHACL Core and a data graph, derived (#330).
+    Export {
+        part: crate::export::Part,
+        base: String,
+    },
 }
 
 /// One invocation.

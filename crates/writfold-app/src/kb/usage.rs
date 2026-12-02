@@ -68,6 +68,10 @@ verbs:
                                    change its lifecycle lists from its state, the gates it needs
                                    and their standing for this record, and the commands to take it
                                    (no lifecycle: unknown, exit 2)
+  export --shapes|--graph|--manifest [--base IRI]
+                                   the vocabulary as RDFS and SHACL Core, the records as a data graph
+                                   (sorted N-Triples), or the manifest of what is carried, set out and
+                                   left over (JSON); derived, never read back; export=whole|partial (exit 0, 2)
   lint [PATH…] [--repo DIR] [--deny-warnings] [--records]
                                    every fault of the files you wrote (gates, guards, plans,
                                    delivery modes, kinds, queries.jsonl), each at its line and

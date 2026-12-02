@@ -26,6 +26,9 @@ pub fn verb(
     if name == "vocab" {
         return vocab(common, positional);
     }
+    if name == "export" {
+        return super::export::verb(common, positional);
+    }
     plain(name, common, positional, cwd)
 }
 

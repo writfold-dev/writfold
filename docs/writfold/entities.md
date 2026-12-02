@@ -30,7 +30,7 @@ PROV reading is a mapping only: no verb reads it.
 | `observation` | entity | createNew | run, subject | `writfold-observation/1` | prov:Entity, wasGeneratedBy the run of a checker |
 | `post` | entity | createNew | candidate, run | `writfold-delivery-post/1` | prov:Entity, wasAttributedTo the name given with --by |
 | `event` | activity | local | — | `writfold-session-event/1`, `writfold-event/1`, `writfold-guard-log/1` | prov:Activity reported by the harness (wasAssociatedWith); class reported |
-| `index` | entity | derived | — | `writfold-kb-extract/4`, `writfold-snapshot/1`, `writfold-manifest/1`, `writfold-vocabulary/1` | derived; no PROV term |
+| `index` | entity | derived | — | `writfold-kb-extract/4`, `writfold-snapshot/1`, `writfold-manifest/1`, `writfold-vocabulary/1`, `writfold-export/1` | derived; no PROV term |
 | `scratch` | entity | local | document | `writfold-proposal/1`, `writfold-draft/1`, `writfold-kb-mark/1` | none: work in hand, never a fact |
 | `actor` | agent | reported | — | — | — |
 
@@ -49,7 +49,7 @@ PROV reading is a mapping only: no verb reads it.
 - **`statement`**: An attestation, a waiver, a set-aside, a withdrawal.
 - **`row`**: A checklist row.
 - **`event`**: A session or guard event, appended on this machine. Local to the machine; a harness event is input only.
-- **`index`**: The SQLite index and other derived files. Rebuilt from the records: the index's extractor version, a store snapshot, an impact manifest.
+- **`index`**: The SQLite index and other derived files. Rebuilt from the records: the index's extractor version, a store snapshot, an impact manifest, the vocabulary's normal form, kb export's manifest (#330).
 - **`scratch`**: A queued call, a draft, a mark: work in hand, never a fact. A queued record call is deleted when taken or dropped; drafts and marks are local.
 - **`actor`**: A person or a worker: only ever a reported name.
 
@@ -61,6 +61,7 @@ PROV reading is a mapping only: no verb reads it.
 | `writfold-guard-expected/1`, `writfold-guard-suite/1`, `writfold-guard-world/1` | the guard conformance suite's own fixture formats, under tests/ |
 | `writfold-cursor/1` | the resume cursor's hash domain string: not a file, a cursor is opaque text and is never stored |
 | `writfold-checker/1` | the checker protocol's name, carried in a request and a receipt: not a file |
+| `writfold-shacl-core/1` | the name of kb export's profile (#330), printed in its manifest: not a file and not read back |
 
 ## Glossary
 

@@ -2203,9 +2203,9 @@ note = "local to the machine; a harness event is input only"
 
 [[sort]]
 sort = "Calculus.Thing.index"
-schema = ["writfold-kb-extract/4", "writfold-snapshot/1", "writfold-manifest/1", "writfold-vocabulary/1"]
+schema = ["writfold-kb-extract/4", "writfold-snapshot/1", "writfold-manifest/1", "writfold-vocabulary/1", "writfold-export/1"]
 prov = "derived; no PROV term"
-note = "rebuilt from the records: the index's extractor version, a store snapshot, an impact manifest"
+note = "rebuilt from the records: the index's extractor version, a store snapshot, an impact manifest, the vocabulary's normal form, kb export's manifest (#330)"
 
 [[sort]]
 sort = "Calculus.Thing.scratch"
@@ -2228,6 +2228,10 @@ why = "the resume cursor's hash domain string: not a file, a cursor is opaque te
 [[sort]]
 out = ["writfold-checker/1"]
 why = "the checker protocol's name, carried in a request and a receipt: not a file"
+
+[[sort]]
+out = ["writfold-shacl-core/1"]
+why = "the name of kb export's profile (#330), printed in its manifest: not a file and not read back"
 
 # --- #294 law T over law L's policy; #295 a gate on a KB record ---
 

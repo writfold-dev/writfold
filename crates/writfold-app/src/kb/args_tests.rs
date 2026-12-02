@@ -144,3 +144,42 @@ fn expect_is_a_guardrail_flag_of_where_alone() -> Result<(), String> {
     assert!(req("delta --since HEAD --where is:database --expect none").is_err());
     Ok(())
 }
+
+#[test]
+fn export_takes_one_part_and_a_base() {
+    use writfold_kb::export::Part;
+    let part = |text: &str| req(text).map(|r| r.verb);
+    let shapes = part("export --shapes");
+    assert!(
+        matches!(shapes, Ok(Verb::Export { part: Part::Shapes, ref base }) if base == "urn:writfold:")
+    );
+    let graph = part("export --graph --base urn:x:");
+    assert!(matches!(graph, Ok(Verb::Export { part: Part::Graph, ref base }) if base == "urn:x:"));
+    let manifest = part("export --manifest --json");
+    assert!(matches!(
+        manifest,
+        Ok(Verb::Export {
+            part: Part::Manifest,
+            ..
+        })
+    ));
+    for bad in [
+        "export",
+        "export --shapes --graph",
+        "export --shapes --json",
+        "export --graph --base not-an-iri",
+        "export --graph --base urn:a<b",
+        "export --shapes x",
+        "vocab --shapes",
+    ] {
+        assert!(req(bad).is_err(), "{bad}");
+    }
+    let impact = part("impact x --manifest m.json");
+    assert!(matches!(
+        impact,
+        Ok(Verb::Impact {
+            manifest: Some(_),
+            ..
+        })
+    ));
+}

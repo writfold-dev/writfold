@@ -1,0 +1,454 @@
+{
+  "base": "urn:writfold:",
+  "carried": [
+    {
+      "at": {
+        "line": 1,
+        "path": "inventory/assets/api.json"
+      },
+      "construct": "asset",
+      "entity": "asset:api",
+      "word": "api"
+    },
+    {
+      "at": {
+        "line": 1,
+        "path": "inventory/assets/ledger.json"
+      },
+      "construct": "asset",
+      "entity": "asset:ledger",
+      "word": "ledger"
+    },
+    {
+      "at": {
+        "line": 1,
+        "path": "inventory/assets/payments.json"
+      },
+      "construct": "asset",
+      "entity": "asset:payments",
+      "word": "payments"
+    },
+    {
+      "at": {
+        "line": 1,
+        "path": "inventory/assets/platform.json"
+      },
+      "construct": "asset",
+      "entity": "asset:platform",
+      "word": "platform"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/database.toml"
+      },
+      "construct": "description",
+      "entity": "kind:database",
+      "word": ""
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/database.toml"
+      },
+      "construct": "is_a",
+      "entity": "kind:database",
+      "word": "workload"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/database.toml"
+      },
+      "construct": "kind",
+      "entity": "kind:database",
+      "word": "database"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/org/team.toml"
+      },
+      "construct": "description",
+      "entity": "kind:org/team",
+      "word": ""
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/org/team.toml"
+      },
+      "construct": "kind",
+      "entity": "kind:org/team",
+      "word": "org/team"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/postgres-database.toml"
+      },
+      "construct": "description",
+      "entity": "kind:postgres-database",
+      "word": ""
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/postgres-database.toml"
+      },
+      "construct": "field",
+      "entity": "kind:postgres-database",
+      "word": "pg_version"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/postgres-database.toml"
+      },
+      "construct": "is_a",
+      "entity": "kind:postgres-database",
+      "word": "database"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/postgres-database.toml"
+      },
+      "construct": "kind",
+      "entity": "kind:postgres-database",
+      "word": "postgres-database"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/postgres-database.toml"
+      },
+      "construct": "required",
+      "entity": "kind:postgres-database",
+      "word": "pg_version"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/service.toml"
+      },
+      "construct": "description",
+      "entity": "kind:service",
+      "word": ""
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/service.toml"
+      },
+      "construct": "field",
+      "entity": "kind:service",
+      "word": "locator"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/service.toml"
+      },
+      "construct": "field",
+      "entity": "kind:service",
+      "word": "public"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/service.toml"
+      },
+      "construct": "field",
+      "entity": "kind:service",
+      "word": "tier"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/service.toml"
+      },
+      "construct": "is_a",
+      "entity": "kind:service",
+      "word": "workload"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/service.toml"
+      },
+      "construct": "kind",
+      "entity": "kind:service",
+      "word": "service"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/service.toml"
+      },
+      "construct": "required",
+      "entity": "kind:service",
+      "word": "locator"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/service.toml"
+      },
+      "construct": "states",
+      "entity": "kind:service",
+      "word": "svc"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/workload.toml"
+      },
+      "construct": "description",
+      "entity": "kind:workload",
+      "word": ""
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/workload.toml"
+      },
+      "construct": "kind",
+      "entity": "kind:workload",
+      "word": "workload"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/workload.toml"
+      },
+      "construct": "required",
+      "entity": "kind:workload",
+      "word": "owner"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/lifecycles/svc.toml"
+      },
+      "construct": "states",
+      "entity": "lifecycle:svc",
+      "word": "planned,active,retired"
+    },
+    {
+      "construct": "relation",
+      "entity": "relation:alerts-on",
+      "word": "built-in"
+    },
+    {
+      "construct": "relation",
+      "entity": "relation:consumes",
+      "word": "built-in"
+    },
+    {
+      "construct": "relation",
+      "entity": "relation:defines-contract-for",
+      "word": "built-in"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/relations/depends-on.toml"
+      },
+      "construct": "description",
+      "entity": "relation:depends-on",
+      "word": ""
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/relations/depends-on.toml"
+      },
+      "construct": "ends",
+      "entity": "relation:depends-on",
+      "word": "from=service"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/relations/depends-on.toml"
+      },
+      "construct": "ends",
+      "entity": "relation:depends-on",
+      "word": "to=service,database"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/relations/depends-on.toml"
+      },
+      "construct": "relation",
+      "entity": "relation:depends-on",
+      "word": "depends-on"
+    },
+    {
+      "construct": "relation",
+      "entity": "relation:deploys",
+      "word": "built-in"
+    },
+    {
+      "construct": "relation",
+      "entity": "relation:documents",
+      "word": "built-in"
+    },
+    {
+      "construct": "relation",
+      "entity": "relation:implements",
+      "word": "built-in"
+    },
+    {
+      "construct": "relation",
+      "entity": "relation:monitors",
+      "word": "built-in"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/relations/owned-by.toml"
+      },
+      "construct": "description",
+      "entity": "relation:owned-by",
+      "word": ""
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/relations/owned-by.toml"
+      },
+      "construct": "each_from",
+      "entity": "relation:owned-by",
+      "word": "one"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/relations/owned-by.toml"
+      },
+      "construct": "ends",
+      "entity": "relation:owned-by",
+      "word": "from=workload"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/relations/owned-by.toml"
+      },
+      "construct": "ends",
+      "entity": "relation:owned-by",
+      "word": "to=org/team"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/relations/owned-by.toml"
+      },
+      "construct": "relation",
+      "entity": "relation:owned-by",
+      "word": "owned-by"
+    },
+    {
+      "construct": "relation",
+      "entity": "relation:produces",
+      "word": "built-in"
+    },
+    {
+      "at": {
+        "line": 1,
+        "path": "inventory/relationships/depends-on__api__ledger.json"
+      },
+      "construct": "relationship",
+      "entity": "relationship:rel:depends-on__api__ledger",
+      "word": "rel:depends-on__api__ledger"
+    },
+    {
+      "at": {
+        "line": 1,
+        "path": "inventory/relationships/owned-by__api__payments.json"
+      },
+      "construct": "relationship",
+      "entity": "relationship:rel:owned-by__api__payments",
+      "word": "rel:owned-by__api__payments"
+    },
+    {
+      "at": {
+        "line": 1,
+        "path": "inventory/relationships/owned-by__api__payments__observed.json"
+      },
+      "construct": "relationship",
+      "entity": "relationship:rel:owned-by__api__payments__observed",
+      "word": "rel:owned-by__api__payments__observed"
+    },
+    {
+      "at": {
+        "line": 1,
+        "path": "inventory/relationships/owned-by__api__platform.json"
+      },
+      "construct": "relationship",
+      "entity": "relationship:rel:owned-by__api__platform",
+      "word": "rel:owned-by__api__platform"
+    },
+    {
+      "at": {
+        "line": 1,
+        "path": "inventory/relationships/owned-by__ledger__platform.json"
+      },
+      "construct": "relationship",
+      "entity": "relationship:rel:owned-by__ledger__platform",
+      "word": "rel:owned-by__ledger__platform"
+    }
+  ],
+  "export": "whole",
+  "identity": "b3d61d754181840425e09e409e785d2e5632a2f0bf3a5747960b9ab30eae1c24",
+  "left": [],
+  "profile": "writfold-shacl-core/1",
+  "schema": "writfold-export/1",
+  "set_out": [
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/lifecycles/svc.toml"
+      },
+      "construct": "changes",
+      "entity": "lifecycle:svc",
+      "rule": "lifecycle-changes",
+      "word": "edges=1 past=1 final=1"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/lifecycles/svc.toml"
+      },
+      "construct": "invariants",
+      "entity": "lifecycle:svc",
+      "rule": "invariants",
+      "word": "1"
+    },
+    {
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/lifecycles/svc.toml"
+      },
+      "construct": "needs",
+      "entity": "lifecycle:svc",
+      "rule": "gated-edges",
+      "word": "1"
+    },
+    {
+      "construct": "citations",
+      "entity": "profile",
+      "rule": "citations",
+      "word": "kind=vocab citations and def digests"
+    },
+    {
+      "construct": "query",
+      "entity": "profile",
+      "rule": "query-surface",
+      "word": "find --where"
+    }
+  ]
+}

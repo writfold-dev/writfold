@@ -8,7 +8,7 @@
 //! (never on `find` rows) and refused at `record link` on an excess.
 use super::places::{Owner, Place, end_kind, owner};
 use super::places_rel::{Table, listed_end};
-use super::{Decl, EachFrom, Relation, Vocabulary};
+use super::{Decl, EachFrom, Parsed, Relation, Vocabulary};
 use crate::emit::Row;
 use crate::index::query::Rec;
 use crate::session::Session;
@@ -29,6 +29,8 @@ const RESOLVE: &str = "(SELECT min(a.record_id) FROM aliases a \
 /// One relationship record, as the index holds it.
 pub struct Link {
     pub status: String,
+    /// The record's file, as the index holds it.
+    pub path: String,
     /// The target the index resolved the link to; `None` when it did not.
     pub to: Option<String>,
 }
@@ -64,9 +66,9 @@ impl Ends {
         // A link's `from` may be an alternate name: it counts for the asset
         // the index resolves it to (law R), as reads do.
         let sql = format!(
-            "SELECT src, ty, status, dst FROM (SELECT COALESCE({RESOLVE}, \
+            "SELECT src, ty, status, dst, path FROM (SELECT COALESCE({RESOLVE}, \
             json_extract(r.extra, '$.from')) AS src, json_extract(r.extra, '$.type') AS ty, \
-            r.status AS status, (SELECT dst FROM edges e WHERE e.prov_path = r.path \
+            r.status AS status, r.path AS path, (SELECT dst FROM edges e WHERE e.prov_path = r.path \
             AND e.origin = 'authored' LIMIT 1) AS dst FROM records r \
             WHERE r.kind = 'relationship' AND r.path GLOB 'inventory/relationships/*') \
             WHERE ?1 IS NULL OR src = ?1"
@@ -76,11 +78,12 @@ impl Ends {
             let key = (r.get::<_, String>(0)?, r.get::<_, String>(1)?);
             let status: Option<String> = r.get(2)?;
             let to: Option<String> = r.get(3)?;
-            Ok((key, status.unwrap_or_default(), to))
+            Ok((key, status.unwrap_or_default(), to, r.get::<_, String>(4)?))
         })?;
         for row in rows {
-            let (key, status, to) = row?;
-            self.by.entry(key).or_default().push(Link { status, to });
+            let (key, status, to, path) = row?;
+            let link = Link { status, path, to };
+            self.by.entry(key).or_default().push(link);
         }
         Ok(())
     }
@@ -123,23 +126,54 @@ fn phrase(each: EachFrom) -> &'static str {
     }
 }
 
-/// The ends of a subject over one relation: the distinct targets (in the
-/// order met), and whether they are the whole of it.
-fn distinct(ends: &Ends, rel: Rel<'_>, (id, ty): (&str, &str)) -> (Vec<String>, bool) {
+/// The live ends of a subject over one relation: each distinct target
+/// (in the order met) with the files of the links that name it, and
+/// whether they are the whole of it.
+fn traced<'e>(ends: &'e Ends, rel: Rel<'_>, (id, ty): (&str, &str)) -> Traced<'e> {
     let (closed, told) = closed(rel);
     let mut whole = ends.whole && told;
-    let mut seen: Vec<String> = Vec::new();
+    let mut seen: Vec<(String, Vec<&str>)> = Vec::new();
     for link in ends.of(id, ty) {
         if told && closed.contains(&link.status) {
             continue;
         }
-        match &link.to {
-            Some(to) if !seen.contains(to) => seen.push(to.clone()),
-            Some(_) => {}
-            None => whole = false,
+        match (
+            &link.to,
+            seen.iter_mut().find(|(t, _)| Some(t) == link.to.as_ref()),
+        ) {
+            (Some(_), Some((_, paths))) => paths.push(&link.path),
+            (Some(to), None) => seen.push((to.clone(), vec![&link.path])),
+            (None, _) => whole = false,
         }
     }
     (seen, whole)
+}
+
+type Traced<'e> = (Vec<(String, Vec<&'e str>)>, bool);
+
+/// The ends of a subject over one relation: the distinct targets (in the
+/// order met), and whether they are the whole of it.
+fn distinct(ends: &Ends, rel: Rel<'_>, key: (&str, &str)) -> (Vec<String>, bool) {
+    let (seen, whole) = traced(ends, rel, key);
+    (seen.into_iter().map(|(to, _)| to).collect(), whole)
+}
+
+/// The direct edges `kb export` derives (#330): the live ends of
+/// `subject` (of kind `kind`) over the counted relation of `file`, as the
+/// count reads them, each with the files of its links; and whether the
+/// count is told (always, when the relation does not count the subject).
+pub fn live<'e>(
+    v: &Vocabulary,
+    file: &Parsed<Relation>,
+    ends: &'e Ends,
+    (subject, kind): (&str, Option<&str>),
+) -> Traced<'e> {
+    let Ok(rel) = &file.value else {
+        return (Vec::new(), false);
+    };
+    let here: Rel<'_> = (v, rel, &file.ns);
+    let (seen, whole) = traced(ends, here, (subject, &file.qname()));
+    (seen, whole || !applies(here, kind))
 }
 
 /// Whether an asset of kind `kind` is one the relation's `from` takes.

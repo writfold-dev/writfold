@@ -405,6 +405,9 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `vocab check` | never | index | no | `writfold kb vocab check` leaves `HEAD` and `git status` unchanged |
 | `vocab check --since` | never | index | no | `writfold kb vocab check --since HEAD` leaves `HEAD` and `git status` unchanged |
 | `vocab next` | never | index | no | `writfold kb vocab next harbor-api` leaves `HEAD` and `git status` unchanged |
+| `export --shapes` | never | index | no | `writfold kb export --shapes` leaves `HEAD` and `git status` unchanged |
+| `export --graph` | never | index | no | `writfold kb export --graph` leaves `HEAD` and `git status` unchanged |
+| `export --manifest` | never | index | no | `writfold kb export --manifest` leaves `HEAD` and `git status` unchanged |
 | `lint` | never | no | no | `writfold kb lint` leaves `HEAD` and `git status` unchanged |
 | `agent inspect` | never | index | no | `writfold kb agent inspect reviewer` leaves `HEAD` and `git status` unchanged |
 | `agent prepare` | always | index | no | declared out: a write by design: an invocation record and the package |
