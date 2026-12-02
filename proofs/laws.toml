@@ -2165,7 +2165,7 @@ note = "local to the machine; a harness event is input only"
 
 [[sort]]
 sort = "Calculus.Thing.index"
-schema = ["writfold-kb-extract/2", "writfold-snapshot/1", "writfold-manifest/1"]
+schema = ["writfold-kb-extract/2", "writfold-snapshot/1", "writfold-manifest/1", "writfold-vocabulary/1"]
 prov = "derived; no PROV term"
 note = "rebuilt from the records: the index's extractor version, a store snapshot, an impact manifest"
 
