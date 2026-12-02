@@ -99,6 +99,27 @@ pub fn owes(row: &mut Row, gates: &[Gate]) {
     }
 }
 
+/// The `why:` of a stale done step: the gates, then the premises, that no
+/// longer hold.
+fn why(owed: &[&Gate], step: &Step) -> String {
+    let premises = super::premise::unheld(step);
+    if premises.is_empty() {
+        return format!(
+            "no longer holds: {} (done stays done; list the gate again on a later step if it must hold there)",
+            listed(owed)
+        );
+    }
+    let mut parts: Vec<String> = (!owed.is_empty())
+        .then(|| listed(owed))
+        .into_iter()
+        .collect();
+    parts.extend(premises);
+    format!(
+        "no longer holds: {} (done stays done; list the gate or premise again on a later step if it must hold there)",
+        parts.join(", ")
+    )
+}
+
 /// One step's row; `gates` is empty for steps not judged.
 pub fn step_row(
     step: &Step,
@@ -127,23 +148,17 @@ pub fn step_row(
             _ => names,
         };
         let facts: Vec<_> = gates.iter().map(Gate::fact).collect();
-        let met = writfold_core::plan::met_all(&facts);
-        let node = writfold_core::plan::Node {
-            done: true,
-            skipped: step.skipped.is_some(),
+        let met = match judged {
+            true => writfold_core::plan::met_all(&facts),
+            false => Vec::new(),
         };
-        if judged && writfold_core::plan::round::stale(&node, &met, superseded) {
+        if super::premise::stale(step, &met, superseded) {
             row.flags.push("stale".into());
-            row.more.push(line(
-                "why",
-                format!(
-                    "no longer holds: {} (done stays done; list the gate again on a later step if it must hold there)",
-                    listed(&owed)
-                ),
-            ));
+            row.more.push(line("why", why(&owed, step)));
         }
         row.more
             .push(line("done", format!("recorded {}", done.recorded)));
+        super::premise::lines(&mut row, step);
     } else if let Some((path, skip)) = &step.skipped {
         row.status = Some("skipped".into());
         row.path = Some(path.clone());
@@ -247,6 +262,7 @@ pub fn resume_row(graph: &Graph, gates: Option<&[Vec<Gate>]>, moved: &[Moved]) -
             .zip(g)
             .any(|(s, judged)| s.done.is_some() && judged.iter().any(|j| !j.met()))
     });
+    let stale = stale || super::summary::premise_stale(graph);
     if stale {
         row.flags.push("stale".into());
     }

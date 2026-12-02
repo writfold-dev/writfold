@@ -70,6 +70,11 @@ pub struct Step {
     pub begin: Baseline,
     /// A loop step's body and bounds (#76).
     pub repeat: Option<(String, super::template::Repeat)>,
+    /// The records its template says it relies on (`premise=`, #257).
+    pub premises: Vec<String>,
+    /// Each premise its done event recorded, judged against the present;
+    /// filled by [`super::Loaded::open`], empty elsewhere.
+    pub premised: Vec<super::premise::Judged>,
 }
 
 impl Step {

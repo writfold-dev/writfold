@@ -82,6 +82,9 @@ pub struct Met {
 pub struct Done {
     pub node: String,
     pub met: Vec<Met>,
+    /// The revision of each declared premise (#257); written only when
+    /// the step declares one, so other done events keep their bytes.
+    pub premises: Vec<super::premise::Recorded>,
     pub records: Baseline,
     pub recorded: String,
 }
@@ -166,8 +169,9 @@ fn body(event: &Event) -> Value {
                     })
                 })
                 .collect();
-            json!({"event": "done", "node": d.node, "met": met,
-                   "records": baseline_json(&d.records), "recorded": d.recorded})
+            let value = json!({"event": "done", "node": d.node, "met": met,
+                   "records": baseline_json(&d.records), "recorded": d.recorded});
+            super::premise::with(value, &d.premises)
         }
         Event::Skip(s) => json!({
             "event": "skip", "node": s.node, "reason": s.reason, "by": s.by,
@@ -277,6 +281,7 @@ fn event(v: &Value) -> Parsed<Event> {
                 Some(Value::Array(items)) => items.iter().map(met).collect::<Parsed<_>>()?,
                 _ => return Err("met is not a list".into()),
             },
+            premises: super::premise::parse(v)?,
             records,
             recorded,
         }),
@@ -383,6 +388,7 @@ mod tests {
                 definition: "sha256:11".into(),
                 content: "sha256:22".into(),
             }],
+            premises: Vec::new(),
             records: Baseline::default(),
             recorded: "2026-11-12T00:00:00Z".into(),
         });

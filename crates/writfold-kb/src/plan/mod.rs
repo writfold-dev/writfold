@@ -15,7 +15,9 @@
 //! spliced; required start and end templates are spliced into every new
 //! plan ([`required`]); a spliced template whose file has since changed
 //! is shown `!template-moved` ([`moved`]). `plan repin` adopts a policy
-//! that moved since the run pinned it ([`repin`]).
+//! that moved since the run pinned it ([`repin`]). A step may declare the
+//! KB records it relies on; a done step whose premise moved reads stale
+//! ([`premise`]).
 mod again;
 pub mod agent_pins;
 pub(crate) mod delivery;
@@ -33,6 +35,7 @@ pub mod moved;
 pub mod pin;
 mod pin_write;
 mod place;
+pub mod premise;
 pub(crate) use place::ancestors;
 pub mod recheck;
 pub mod records;
@@ -163,7 +166,8 @@ impl Loaded {
         cwd: &Path,
     ) -> Result<Self> {
         let rec = crate::gate::target(session, run)?;
-        let graph = fold::read(&session.ws.root, &runs::dir(&rec), &rec.id);
+        let mut graph = fold::read(&session.ws.root, &runs::dir(&rec), &rec.id);
+        premise::judge(session, &mut graph);
         let records = records::observe(session, &rec)?;
         let subject = crate::gate::locate(session, &rec, repo, cwd)?;
         let top = subject.as_ref().map(|s| (s.top.as_path(), s.name.as_str()));

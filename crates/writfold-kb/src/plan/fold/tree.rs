@@ -78,6 +78,8 @@ fn steps_of(
             skipped: None,
             begin: s.records.clone(),
             repeat: (step.include.clone()).zip(step.repeat),
+            premises: step.premises.clone(),
+            premised: Vec::new(),
         });
     }
 }

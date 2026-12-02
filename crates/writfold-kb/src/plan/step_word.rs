@@ -1,6 +1,6 @@
 //! One plan step as a template writes it, `id: gate gate …`, read with
 //! the position of each fault inside the string: the step's ID, a word
-//! that is not a gate ID, a second `use=`. [`super::template::step`]
+//! that is not a gate ID, a second `use=`, a `premise=` twice. [`super::template::step`]
 //! keeps the plain form; [`check`] reports into a definition check.
 use super::template::{RESERVED, Repeat, Step};
 use crate::defs::{Check, Spanned, Text};
@@ -74,6 +74,9 @@ fn no_colon(text: &str) -> Fault {
 /// One word after the colon, against what the step already owes.
 fn word(id: &str, (at, word): (usize, &str), step: &mut Step) -> Result<(), Fault> {
     let here = Some((at, word.len()));
+    if let Some(record) = word.strip_prefix(super::premise::PREFIX) {
+        return premise(id, record, here, step);
+    }
     if let Some(name) = word.strip_prefix("use=") {
         if !is_slug(name) || name == RESERVED {
             let why = format!("step {id}: {word} does not name a template");
@@ -107,6 +110,25 @@ fn word(id: &str, (at, word): (usize, &str), step: &mut Step) -> Result<(), Faul
     Ok(())
 }
 
+/// A `premise=<ID>` word: an ID the index could hold, once per step.
+fn premise(
+    id: &str,
+    record: &str,
+    here: Option<(usize, usize)>,
+    step: &mut Step,
+) -> Result<(), Fault> {
+    if !super::premise::is_id(record) {
+        let why = format!("step {id}: premise={record} does not name a record ID");
+        return Err(fault("value.form", why, "not a record ID", here));
+    }
+    if step.premises.iter().any(|p| p == record) {
+        let why = format!("step {id} names premise {record} twice");
+        return Err(fault("value.twice", why, "named again", here));
+    }
+    step.premises.push(record.to_owned());
+    Ok(())
+}
+
 /// Read one `id: gate gate …` string.
 pub fn read(text: &str) -> Result<Step, Fault> {
     let Some((raw, _)) = text.split_once(':') else {
@@ -124,6 +146,7 @@ pub fn read(text: &str) -> Result<Step, Fault> {
         gates: Vec::new(),
         include: None,
         repeat: None,
+        premises: Vec::new(),
     };
     let mut looping = Looping::default();
     for found in words(text, raw.len() + 1) {

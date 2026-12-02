@@ -12,6 +12,9 @@
 //! spliced ([`closure`]), every included template is snapshotted, and a
 //! cycle or a nesting deeper than [`writfold_core::plan::MAX_DEPTH`] is
 //! refused.
+//!
+//! A step may declare the KB records it relies on, `premise=<ID>`, once
+//! each ([`super::premise`], #257).
 use crate::error::{KbError, Result};
 use crate::write::is_slug;
 use sha2::{Digest, Sha256};
@@ -36,6 +39,9 @@ pub struct Step {
     pub include: Option<String>,
     /// A loop's bounds (`loop=` with `max=` and `min=`, #76).
     pub repeat: Option<Repeat>,
+    /// The KB records the step relies on (`premise=<ID>`, #257), in the
+    /// order written; `plan advance` records the revision of each.
+    pub premises: Vec<String>,
 }
 
 /// A loop step's bounds: at least `min` rounds of its body, at most `max`.

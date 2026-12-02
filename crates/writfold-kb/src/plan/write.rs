@@ -110,8 +110,9 @@ pub(super) fn advance(
             )));
         }
     };
+    let premises = super::premise::record(&session, step)?;
     complete_guard(ws, &loaded, at)?;
-    let done = done(step, &gates, &loaded, now);
+    let done = done(step, &gates, (&loaded, premises), now);
     let path = format!(
         "{}/{}/{}",
         runs::dir(&loaded.rec),
@@ -225,7 +226,12 @@ fn refused(step: &super::fold::Step, gates: &[judge::Gate], first: usize) -> Ans
 }
 
 /// The `done-` event: what met each gate, and the run's records now.
-fn done(step: &super::fold::Step, gates: &[judge::Gate], loaded: &Loaded, now: i64) -> Event {
+fn done(
+    step: &super::fold::Step,
+    gates: &[judge::Gate],
+    (loaded, premises): (&Loaded, Vec<super::premise::Recorded>),
+    now: i64,
+) -> Event {
     Event::Done(Done {
         node: step.path.clone(),
         met: gates
@@ -238,6 +244,7 @@ fn done(step: &super::fold::Step, gates: &[judge::Gate], loaded: &Loaded, now: i
                 content: g.content.clone(),
             })
             .collect(),
+        premises,
         records: loaded.records.baseline(),
         recorded: time::stamp(now),
     })

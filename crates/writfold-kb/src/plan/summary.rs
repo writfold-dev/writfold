@@ -49,6 +49,12 @@ pub fn required_present(graph: &Graph, names: &[String]) -> Vec<bool> {
         .collect()
 }
 
+/// Whether a done step of a newest round has a premise that no longer
+/// holds ([`super::premise::stale`] with no gates).
+pub fn premise_stale(graph: &Graph) -> bool {
+    (graph.steps.iter()).any(|s| super::premise::stale(s, &[], graph.superseded(&s.path)))
+}
+
 /// The plan's word. `judged` holds each judged step's gates (for
 /// `complete-stale`); `present` is [`required_present`].
 pub fn ended(
@@ -89,6 +95,7 @@ pub fn decide(
             s.done.is_some() && !graph.superseded(&s.path) && gates.iter().any(|j| !j.met())
         })
     });
+    let stale = stale || premise_stale(graph);
     let facts = Facts {
         run_closed,
         required_present: writfold_core::plan::first_owed(present).is_none(),
