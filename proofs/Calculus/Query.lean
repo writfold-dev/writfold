@@ -155,6 +155,45 @@ theorem none_means_no_row_matches (rs : List (List Tri))
   rw [h0] at hm
   simp at hm
 
+/-! ## An expectation -/
+
+/-- What a guardrail expects of a query: that it finds nothing, or something. -/
+inductive Expect where
+  | none
+  | some
+  deriving DecidableEq, Repr
+
+/-- Whether a scan meets an expectation. "None" is the negated search, so it
+holds only over a whole scan with nothing undecided; "some" is the search,
+so a witness holds it in any universe. -/
+def expect (e : Expect) (s : Scan) : Tri :=
+  match e with
+  | .none => s.any.not
+  | .some => s.any
+
+/-- "None" held means the scan was whole, nothing in it was undecided, and no
+row matched. -/
+theorem expect_none_needs_whole (s : Scan) (h : expect .none s = .yes) :
+    s.whole = true ∧ s.undecided = 0 ∧ s.rows = 0 := by
+  simp only [expect, Scan.any, search] at h
+  cases hw : s.whole <;> cases hr : s.rows <;> cases hu : s.undecided <;>
+    simp_all [Tri.not]
+
+/-- A row that matched refutes "none", whatever is unread elsewhere. -/
+theorem expect_none_refuted_by_witness (s : Scan) (h : s.rows ≠ 0) :
+    expect .none s = .no := by
+  simp [expect, Scan.any, search, h, Tri.not]
+
+/-- "Some" holds exactly when a row matched, in any universe. -/
+theorem expect_some_is_witness (s : Scan) : expect .some s = .yes ↔ s.rows ≠ 0 := by
+  simp only [expect, Scan.any, search_yes_iff]
+  simp
+
+/-- A doubt about an expectation is never a pass: unknown does not admit. -/
+theorem expect_unknown_never_passes (e : Expect) (s : Scan) (h : expect e s = .unknown) :
+    (expect e s).admits = false := by
+  rw [h]; rfl
+
 /-! ## A path -/
 
 /-- A path as a list of hops: from `a`, each node of the list is reached

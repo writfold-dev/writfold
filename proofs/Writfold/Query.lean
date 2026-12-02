@@ -10,6 +10,9 @@ table. From them: `holds_unread_unknown` (an unread value is never told),
 `holds_text_is_no_integer` (nothing converts), `matched_unmet_decides` and
 `matched_met_only_all` (a conjunction is met only when every clause is),
 `any_unmet_needs_whole` ("none" needs a whole scan with nothing undecided).
+`expect_spec`: an expectation is the scan's word, negated for none;
+`expect_none_met_needs_whole`: "none" met needs a whole scan, nothing
+undecided and no row.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -206,5 +209,31 @@ theorem any_unmet_needs_whole (rows undecided : Usize) (whole : Bool) :
   intro r hr; subst hr
   cases whole <;> by_cases h : undecided.val = 0 <;> by_cases h' : rows.val = 0 <;>
     simp [anyOf, Account.searchF, h, h']
+
+/-- The table of `expect`. -/
+def expectOf (e : query.Expect) (rows undecided : Nat) (whole : Bool) : guard.Fact :=
+  match e with
+  | .None => negateOf (anyOf rows undecided whole)
+  | .Some => anyOf rows undecided whole
+
+theorem expect_spec (e : query.Expect) (rows undecided : Usize) (whole : Bool) :
+    query.expect e rows undecided whole ⦃ r => r = expectOf e rows.val undecided.val whole ⦄ := by
+  unfold query.expect
+  step with any_spec as ⟨ f, hf ⟩
+  subst hf
+  cases e
+  · simp only [expectOf]
+    step with negate_spec as ⟨ r, r_post ⟩
+    exact r_post
+  · simp [expectOf]
+
+/-- "None" met needs a whole scan, nothing undecided and no row. -/
+theorem expect_none_met_needs_whole (rows undecided : Usize) (whole : Bool) :
+    query.expect .None rows undecided whole ⦃ r =>
+      r = .Met → whole = true ∧ undecided.val = 0 ∧ rows.val = 0 ⦄ := by
+  apply WP.spec_mono (expect_spec .None rows undecided whole)
+  intro r hr; subst hr
+  cases whole <;> by_cases h : undecided.val = 0 <;> by_cases h' : rows.val = 0 <;>
+    simp [expectOf, anyOf, negateOf, Account.searchF, h, h']
 
 end Writfold.Core.Query

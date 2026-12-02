@@ -4959,6 +4959,23 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/query.rs"
+function = "expect"
+lean = "writfold_core.query.expect"
+theorems = [
+  "Writfold.Core.Conform.expect_implements",
+  "Writfold.Core.Query.expect_spec",
+  "Writfold.Core.Query.expect_none_met_needs_whole",
+]
+total = "Writfold.Core.Query.expect_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "partial-holds",
+  "unknown-is-zero",
+]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/walk.rs"
 function = "has_edge"
 lean = "writfold_core.walk.has_edge"

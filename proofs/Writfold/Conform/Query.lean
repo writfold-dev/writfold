@@ -32,6 +32,16 @@ def opOf : query.Op → Calculus.Op
   | .Lt => .lt
   | .Gt => .gt
 
+/-- An expectation as a word of the calculus. -/
+def expectOf : query.Expect → Calculus.Expect
+  | .None => .none
+  | .Some => .some
+
+theorem expectOf_onto (e : Calculus.Expect) : ∃ x, expectOf x = e := by
+  cases e
+  · exact ⟨.None, rfl⟩
+  · exact ⟨.Some, rfl⟩
+
 theorem opOf_onto (o : Calculus.Op) : ∃ x, opOf x = o := by
   cases o
   · exact ⟨.Eq, rfl⟩
@@ -89,20 +99,33 @@ theorem matched_implements (clauses : Slice guard.Fact) :
   rw [matched_all]
   simp [Calculus.matched, Calculus.Tri.and_yes]
 
+theorem anyOf_tri (rows undecided : Nat) (whole : Bool) :
+    factTri (Core.Query.anyOf rows undecided whole) =
+      Calculus.Scan.any ⟨rows, undecided, whole⟩ := by
+  unfold Core.Query.anyOf Calculus.Scan.any
+  rw [searchF_tri]
+  have e1 : (undecided == 0) = decide (undecided = 0) := by
+    rw [Bool.eq_iff_iff]; simp
+  have e2 : (rows != 0) = !decide (rows = 0) := by
+    rw [Bool.eq_iff_iff]; simp
+  simp [e1, e2]
+
 theorem any_implements (rows undecided : Usize) (whole : Bool) :
     query.any rows undecided whole ⦃ r =>
       factTri r = Calculus.Scan.any ⟨rows.val, undecided.val, whole⟩ ⦄ := by
   apply WP.spec_mono (Core.Query.any_spec rows undecided whole)
   intro r hr; subst hr
-  unfold Core.Query.anyOf Calculus.Scan.any
-  rw [searchF_tri]
-  have e1 : (undecided.val == 0) = decide (undecided.val = 0) := by
-    rw [Bool.eq_iff_iff]; simp
-  have e2 : (rows.val != 0) = !decide (rows.val = 0) := by
-    rw [Bool.eq_iff_iff]; simp
-  simp [e1, e2]
+  exact anyOf_tri _ _ _
 
-/-- The edges of a slice, as the calculus's list of pairs. -/
+theorem expect_implements (e : query.Expect) (rows undecided : Usize) (whole : Bool) :
+    query.expect e rows undecided whole ⦃ r =>
+      factTri r = Calculus.expect (expectOf e) ⟨rows.val, undecided.val, whole⟩ ⦄ := by
+  apply WP.spec_mono (Core.Query.expect_spec e rows undecided whole)
+  intro r hr; subst hr
+  have ha := anyOf_tri rows.val undecided.val whole
+  cases e <;> simp [Core.Query.expectOf, expectOf, Calculus.expect, ← ha]
+  cases Core.Query.anyOf rows.val undecided.val whole <;> rfl
+
 def edgesOf (es : List (Usize × Usize)) : List (Nat × Nat) :=
   es.map fun e => (e.1.val, e.2.val)
 

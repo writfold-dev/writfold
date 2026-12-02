@@ -724,6 +724,14 @@ inductive vocab.Seen where
 | Other : vocab.Seen
 | Unread : vocab.Seen
 
+/-- [writfold_core::query::Expect]
+    Source: 'crates/writfold-core/src/query.rs', lines 112:0-115:1
+    Visibility: public -/
+@[discriminant isize]
+inductive query.Expect where
+| None : query.Expect
+| Some : query.Expect
+
 /-- [writfold_core::referent::Relation]
     Source: 'crates/writfold-core/src/referent.rs', lines 19:0-28:1
     Visibility: public -/

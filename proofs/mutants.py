@@ -1465,6 +1465,16 @@ MUTANTS = (
            "    search(whole && undecided == 0, rows != 0)",
            "    search(whole, rows != 0)",
            ("Writfold.Core.Query.any_spec",)),
+    # an expectation (#316): "none" needs a whole scan
+    Mutant("partial-holds", "query.rs",
+           "        Expect::None => negate(found),",
+           "        Expect::None => if rows == 0 { Fact::Met } else { Fact::Unmet },",
+           ("Writfold.Core.Query.expect_spec",)),
+    # an expectation (#316): a doubt never passes
+    Mutant("unknown-is-zero", "query.rs",
+           "        Expect::Some => found,",
+           "        Expect::Some => if found == Fact::Unknown { Fact::Met } else { found },",
+           ("Writfold.Core.Query.expect_spec",)),
     # a path (#310): every hop is an edge
     Mutant("gap-in-chain", "walk.rs",
            "        if !has_edge(edges, at, next) {\n            return false;",
@@ -2642,6 +2652,21 @@ CORE_MUTANTS = (
                "search (s.whole && s.undecided == 0) (s.rows != 0)",
                "search s.whole (s.rows != 0)",
                ("Calculus.none_needs_whole",)),
+    # an expectation (#316): "none" needs a whole scan
+    CoreMutant("expect-none-partial", "Query.lean",
+               "  | .none => s.any.not",
+               "  | .none => if s.rows = 0 then .yes else .no",
+               ("Calculus.expect_none_needs_whole",)),
+    # an expectation (#316): a row refutes "none"
+    CoreMutant("expect-none-small-witness", "Query.lean",
+               "  | .none => s.any.not",
+               "  | .none => (search (s.whole && s.undecided == 0) (s.rows > 5)).not",
+               ("Calculus.expect_none_needs_whole", "Calculus.expect_none_refuted_by_witness")),
+    # an expectation (#316): "some" is a witness
+    CoreMutant("expect-some-negated", "Query.lean",
+               "  | .some => s.any\n",
+               "  | .some => s.any.not\n",
+               ("Calculus.expect_some_is_witness",)),
     # a path (#309): every hop is an edge
     CoreMutant("chain-skips-hop", "Query.lean",
                "  | a, p :: ps, b => decide ((a, p) \u2208 es) && chain es p ps b",
@@ -3195,6 +3220,7 @@ def calibrate_core(mutant: CoreMutant, scratch: Path) -> None:
 # a mutated definition breaks the claims they follow from, and these still
 # build. Each names what it follows from, so the list is reviewed with it.
 DERIVED = {
+    "Calculus.expect_unknown_never_passes": "Tri.unknown_never_admits at the word expect gave: a doubt is not admitted whatever the expectation",
     "Calculus.none_means_no_row_matches": "none_needs_whole with listing_complete: a whole scan with nothing undecided that shows no row has no record that is yes",
     "Calculus.path_witness": "search_yes_iff at a checker that said true: a path that passes is found, whatever the walk's extent",
     "Calculus.cited_scoped_ambiguous_untold": "cited_fresh_iff and cited_told_names_one over scoped_ambiguous_never_one: an ambiguous name is not one declaration",

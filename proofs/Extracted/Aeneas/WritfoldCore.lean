@@ -7692,6 +7692,99 @@ def query.any
             else ok false
   account.search b (rows != 0#usize)
 
+/-- [writfold_core::query::Expect]
+    Source: 'crates/writfold-core/src/query.rs', lines 112:0-115:1
+    Visibility: public -/
+@[discriminant isize]
+inductive query.Expect where
+| None : query.Expect
+| Some : query.Expect
+
+/-- [writfold_core::query::{impl core::clone::Clone for writfold_core::query::Expect}::clone]:
+    Source: 'crates/writfold-core/src/query.rs', lines 111:9-111:14
+    Visibility: public -/
+def query.Expect.Insts.CoreCloneClone.clone
+  (self : query.Expect) : Result query.Expect := do
+  ok self
+
+/-- Trait implementation: [writfold_core::query::{impl core::clone::Clone for writfold_core::query::Expect}]
+    Source: 'crates/writfold-core/src/query.rs', lines 111:9-111:14 -/
+@[reducible]
+def query.Expect.Insts.CoreCloneClone : core.clone.Clone query.Expect := {
+  clone := query.Expect.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [writfold_core::query::{impl core::marker::Copy for writfold_core::query::Expect}]
+    Source: 'crates/writfold-core/src/query.rs', lines 111:16-111:20 -/
+@[reducible]
+def query.Expect.Insts.CoreMarkerCopy : core.marker.Copy query.Expect := {
+  cloneInst := query.Expect.Insts.CoreCloneClone
+}
+
+/-- [writfold_core::query::{impl core::cmp::PartialEq<writfold_core::query::Expect> for writfold_core::query::Expect}::eq]:
+    Source: 'crates/writfold-core/src/query.rs', lines 111:26-111:35
+    Visibility: public -/
+def query.Expect.Insts.CoreCmpPartialEqExpect.eq
+  (self : query.Expect) (other : query.Expect) : Result Bool := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- Trait implementation: [writfold_core::query::{impl core::cmp::PartialEq<writfold_core::query::Expect> for writfold_core::query::Expect}]
+    Source: 'crates/writfold-core/src/query.rs', lines 111:26-111:35 -/
+@[reducible]
+def query.Expect.Insts.CoreCmpPartialEqExpect : core.cmp.PartialEq query.Expect
+  query.Expect := {
+  eq := query.Expect.Insts.CoreCmpPartialEqExpect.eq
+}
+
+/-- Trait implementation: [writfold_core::query::{impl core::cmp::Eq for writfold_core::query::Expect}]
+    Source: 'crates/writfold-core/src/query.rs', lines 111:22-111:24 -/
+@[reducible]
+impl_def query.Expect.Insts.CoreCmpEq : core.cmp.Eq query.Expect := {
+  partialEqInst := query.Expect.Insts.CoreCmpPartialEqExpect
+  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
+    query.Expect.Insts.CoreCmpEq
+}
+
+/-- Trait implementation: [writfold_core::query::{impl core::marker::StructuralPartialEq for writfold_core::query::Expect}]
+    Source: 'crates/writfold-core/src/query.rs', lines 111:26-111:35 -/
+@[reducible]
+def query.Expect.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq query.Expect := {
+}
+
+/-- [writfold_core::query::{impl core::fmt::Debug for writfold_core::query::Expect}::fmt]:
+    Source: 'crates/writfold-core/src/query.rs', lines 111:37-111:42
+    Visibility: public -/
+def query.Expect.Insts.CoreFmtDebug.fmt
+  (self : query.Expect) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | query.Expect.None => core.fmt.Formatter.write_str f (toStr "None")
+  | query.Expect.Some => core.fmt.Formatter.write_str f (toStr "Some")
+
+/-- Trait implementation: [writfold_core::query::{impl core::fmt::Debug for writfold_core::query::Expect}]
+    Source: 'crates/writfold-core/src/query.rs', lines 111:37-111:42 -/
+@[reducible]
+def query.Expect.Insts.CoreFmtDebug : core.fmt.Debug query.Expect := {
+  fmt := query.Expect.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::query::expect]:
+    Source: 'crates/writfold-core/src/query.rs', lines 120:0-126:1
+    Visibility: public -/
+def query.expect
+  (expectation : query.Expect) (rows : Std.Usize) (undecided : Std.Usize)
+  (whole : Bool) :
+  Result guard.Fact
+  := do
+  let found ← query.any rows undecided whole
+  match expectation with
+  | query.Expect.None => query.negate found
+  | query.Expect.Some => ok found
+
 /-- [writfold_core::referent::Relation]
     Source: 'crates/writfold-core/src/referent.rs', lines 19:0-28:1
     Visibility: public -/

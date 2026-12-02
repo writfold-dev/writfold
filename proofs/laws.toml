@@ -2233,6 +2233,12 @@ core = "Calculus.Op"
 abstraction = "opOf"
 onto = "opOf_onto"
 
+[[word]]
+type = "query.Expect"
+core = "Calculus.Expect"
+abstraction = "expectOf"
+onto = "expectOf_onto"
+
 [[local]]
 type = "query.Lit"
 why = "what a query compares a value with, an i64 integer or a text the caller compares; read through litOf as Calculus.Lit, not onto it (i64 is bounded) and not a word"
@@ -2260,6 +2266,12 @@ function = "query.any"
 implements = "Calculus.Scan.any"
 theorem = "Writfold.Core.Conform.any_implements"
 laws = ["Calculus.none_needs_whole", "Calculus.none_means_no_row_matches"]
+
+[[link]]
+function = "query.expect"
+implements = "Calculus.expect"
+theorem = "Writfold.Core.Conform.expect_implements"
+laws = ["Calculus.expect_none_needs_whole", "Calculus.expect_none_refuted_by_witness", "Calculus.expect_some_is_witness", "Calculus.expect_unknown_never_passes"]
 
 [[link]]
 function = "walk.chain"

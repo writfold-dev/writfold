@@ -107,6 +107,24 @@ pub fn any(rows: usize, undecided: usize, whole: bool) -> Fact {
     search(whole && undecided == 0, rows != 0)
 }
 
+/// What a guardrail expects of a query: nothing found, or something found.
+#[derive(Clone, Copy, Eq, PartialEq, Debug)]
+pub enum Expect {
+    None,
+    Some,
+}
+
+/// Whether a scan meets an expectation (`Calculus.expect`): `None` is met
+/// only by a whole scan with nothing undecided and no row, `Some` by a row in
+/// any universe. A doubt stays unknown, which never passes.
+pub fn expect(expectation: Expect, rows: usize, undecided: usize, whole: bool) -> Fact {
+    let found = any(rows, undecided, whole);
+    match expectation {
+        Expect::None => negate(found),
+        Expect::Some => found,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -186,6 +204,21 @@ mod tests {
         assert_eq!(any(0, 2, false), Fact::Unknown);
         for (undecided, whole) in [(0, true), (3, true), (0, false), (3, false)] {
             assert_eq!(any(1, undecided, whole), Fact::Met);
+        }
+    }
+
+    #[test]
+    fn an_expectation_passes_only_on_proof() {
+        let none = |rows, undecided, whole| expect(Expect::None, rows, undecided, whole);
+        let some = |rows, undecided, whole| expect(Expect::Some, rows, undecided, whole);
+        assert_eq!(none(0, 0, true), Fact::Met);
+        assert_eq!(none(0, 0, false), Fact::Unknown);
+        assert_eq!(none(0, 2, true), Fact::Unknown);
+        assert_eq!(some(0, 0, false), Fact::Unknown);
+        assert_eq!(some(0, 0, true), Fact::Unmet);
+        for (undecided, whole) in [(0, true), (3, true), (0, false), (3, false)] {
+            assert_eq!(none(1, undecided, whole), Fact::Unmet);
+            assert_eq!(some(1, undecided, whole), Fact::Met);
         }
     }
 }

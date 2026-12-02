@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=159 declared_out=161 remainder=0 of 320`
+`LAW_COVERAGE judged=160 declared_out=161 remainder=0 of 321`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2380,6 +2380,50 @@ none_means_no_row_matches (rs : List (List Tri)) (h : (Scan.ofRows rs true).any 
 - Implemented by: `query.any`
 - Derived: none_needs_whole with listing_complete: a whole scan with nothing undecided that shows no row has no record that is yes
 
+### `Calculus.expect_none_needs_whole`
+
+"None" held means the scan was whole, nothing in it was undecided, and no row matched.
+
+```lean
+expect_none_needs_whole (s : Scan) (h : expect .none s = .yes) : s.whole = true ∧ s.undecided = 0 ∧ s.rows = 0
+```
+
+- Implemented by: `query.expect`
+- Caught by: `expect-none-partial`, `expect-none-small-witness`
+
+### `Calculus.expect_none_refuted_by_witness`
+
+A row that matched refutes "none", whatever is unread elsewhere.
+
+```lean
+expect_none_refuted_by_witness (s : Scan) (h : s.rows ≠ 0) : expect .none s = .no
+```
+
+- Implemented by: `query.expect`
+- Caught by: `expect-none-small-witness`
+
+### `Calculus.expect_some_is_witness`
+
+"Some" holds exactly when a row matched, in any universe.
+
+```lean
+expect_some_is_witness (s : Scan) : expect .some s = .yes ↔ s.rows ≠ 0
+```
+
+- Implemented by: `query.expect`
+- Caught by: `expect-some-negated`
+
+### `Calculus.expect_unknown_never_passes`
+
+A doubt about an expectation is never a pass: unknown does not admit.
+
+```lean
+expect_unknown_never_passes (e : Expect) (s : Scan) (h : expect e s = .unknown) : (expect e s).admits = false
+```
+
+- Implemented by: `query.expect`
+- Derived: Tri.unknown_never_admits at the word expect gave: a doubt is not admitted whatever the expectation
+
 ### `Calculus.chain_spec`
 
 The checker accepts exactly the paths.
@@ -2931,6 +2975,7 @@ lonely_misfit : fit harbor lonelyKB lonelyService = .misfit
 | `policy.summary` | `Calculus.universal` | `Writfold.Core.Conform.policy_summary_implements` |
 | `prose.verdict` | `Calculus.settle` | `Writfold.Core.Conform.prose_verdict_implements` |
 | `query.any` | `Calculus.Scan.any` | `Writfold.Core.Conform.any_implements` |
+| `query.expect` | `Calculus.expect` | `Writfold.Core.Conform.expect_implements` |
 | `query.holds` | `Calculus.holds` | `Writfold.Core.Conform.holds_implements` |
 | `query.matched` | `Calculus.matched` | `Writfold.Core.Conform.matched_implements` |
 | `query.negate` | `Calculus.Tri.not` | `Writfold.Core.Conform.negate_implements` |
@@ -3001,6 +3046,7 @@ lonely_misfit : fit harbor lonelyKB lonelyService = .misfit
 | `passage.Passage` | `Calculus.Passage` | `passageOf` (onto: `passageOf_onto`) |
 | `policy.Close` | `Calculus.StepState` | `closeState` (onto: `closeState_onto`) |
 | `policy.How` | `Calculus.Class` | `howClass` (onto: `howClass_onto`) |
+| `query.Expect` | `Calculus.Expect` | `expectOf` (onto: `expectOf_onto`) |
 | `query.Op` | `Calculus.Op` | `opOf` (onto: `opOf_onto`) |
 | `runs.State` | `Calculus.RunState` | `runStateOf` (onto: `runStateOf_onto`) |
 | `site.Basis` | `Calculus.Basis` | `basisOf` (onto: `basisOf_onto`) |
