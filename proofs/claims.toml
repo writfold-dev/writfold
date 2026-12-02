@@ -5022,3 +5022,123 @@ mutants = [
   "final-takes",
   "past-not-listed",
 ]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/invariant.rs"
+function = "at"
+lean = "writfold_core.invariant.at"
+theorems = [
+  "Writfold.Core.Invariant.at_spec",
+]
+total = "Writfold.Core.Invariant.at_spec"
+subsumes = ["TAU-P003"]
+mutants = [
+  "at-one-past",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/invariant.rs"
+function = "entered"
+lean = "writfold_core.invariant.entered"
+theorems = [
+  "Writfold.Core.Invariant.entered_loop_spec",
+  "Writfold.Core.Invariant.entered_spec",
+]
+total = "Writfold.Core.Invariant.entered_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "entered-ignores-end",
+  "entered-ignores-reached",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/invariant.rs"
+function = "grow"
+lean = "writfold_core.invariant.grow"
+theorems = [
+  "Writfold.Core.Invariant.grow_loop_spec",
+  "Writfold.Core.Invariant.grow_spec",
+]
+total = "Writfold.Core.Invariant.grow_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "round-ignores-entry",
+  "round-ignores-blocked",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/invariant.rs"
+function = "seed"
+lean = "writfold_core.invariant.seed"
+theorems = [
+  "Writfold.Core.Invariant.seed_loop_spec",
+  "Writfold.Core.Invariant.seed_spec",
+]
+total = "Writfold.Core.Invariant.seed_spec"
+subsumes = ["TAU-N001"]
+mutants = [
+  "seed-ignores-blocked",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/invariant.rs"
+function = "reach"
+lean = "writfold_core.invariant.reach"
+theorems = [
+  "Writfold.Core.Conform.reach_loop_spec",
+  "Writfold.Core.Conform.reach_spec",
+]
+total = "Writfold.Core.Conform.reach_spec"
+subsumes = ["TAU-N001"]
+mutants = [
+  "reach-one-round-short",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/invariant.rs"
+function = "no_path"
+lean = "writfold_core.invariant.no_path"
+theorems = [
+  "Writfold.Core.Conform.no_path_implements",
+]
+total = "Writfold.Core.Conform.no_path_implements"
+subsumes = []
+mutants = [
+  "no-path-unnegated",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/invariant.rs"
+function = "passes_via"
+lean = "writfold_core.invariant.passes_via"
+theorems = [
+  "Writfold.Core.Conform.passes_via_implements",
+]
+total = "Writfold.Core.Conform.passes_via_implements"
+subsumes = []
+mutants = [
+  "through-blocks-nothing",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/invariant.rs"
+function = "can_finish"
+lean = "writfold_core.invariant.can_finish"
+theorems = [
+  "Writfold.Core.Invariant.can_finish_loop_spec",
+  "Writfold.Core.Invariant.can_finish_scan_spec",
+  "Writfold.Core.Conform.can_finish_implements",
+]
+total = "Writfold.Core.Conform.can_finish_implements"
+subsumes = ["TAU-N001"]
+mutants = [
+  "can-finish-or",
+]

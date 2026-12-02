@@ -1475,6 +1475,56 @@ MUTANTS = (
            "        Expect::Some => found,",
            "        Expect::Some => if found == Fact::Unknown { Fact::Met } else { found },",
            ("Writfold.Core.Query.expect_spec",)),
+    # lifecycle invariants (#297): a position out of range is never reached
+    Mutant("at-one-past", "invariant.rs",
+           "    if i < seen.len() { seen[i] } else { false }",
+           "    if i <= seen.len() { seen[i] } else { false }",
+           ("Writfold.Core.Invariant.at_spec",)),
+    # lifecycle invariants (#297): a change leads to the state it ends at
+    Mutant("entered-ignores-end", "invariant.rs",
+           "        if b == t && at(seen, a) {",
+           "        if at(seen, a) {",
+           ("Writfold.Core.Invariant.entered_loop_spec", "Writfold.Core.Invariant.entered_spec",)),
+    # lifecycle invariants (#297): a change counts from a state that was reached
+    Mutant("entered-ignores-reached", "invariant.rs",
+           "        if b == t && at(seen, a) {",
+           "        if b == t {",
+           ("Writfold.Core.Invariant.entered_loop_spec", "Writfold.Core.Invariant.entered_spec",)),
+    # lifecycle invariants (#297): a round follows the changes
+    Mutant("round-ignores-entry", "invariant.rs",
+           "            entered(from, to, seen, t)\n        };",
+           "            false\n        };",
+           ("Writfold.Core.Invariant.entered_loop_spec", "Writfold.Core.Invariant.entered_spec", "Writfold.Core.Invariant.grow_loop_spec", "Writfold.Core.Invariant.grow_spec",)),
+    # lifecycle invariants (#297): a round never reaches the blocked state
+    Mutant("round-ignores-blocked", "invariant.rs",
+           "        let now = if t == blocked {",
+           "        let now = if false {",
+           ("Writfold.Core.Invariant.grow_loop_spec", "Writfold.Core.Invariant.grow_spec",)),
+    # lifecycle invariants (#297): the start is not the blocked state
+    Mutant("seed-ignores-blocked", "invariant.rs",
+           "        out.push(t == x && t != blocked);",
+           "        out.push(t == x);",
+           ("Writfold.Core.Invariant.seed_loop_spec", "Writfold.Core.Invariant.seed_spec",)),
+    # lifecycle invariants (#297): as many rounds as there are states
+    Mutant("reach-one-round-short", "invariant.rs",
+           "    while round < n {\n        seen = grow",
+           "    while round + 1 < n {\n        seen = grow",
+           ("Writfold.Core.Conform.reach_loop_spec",)),
+    # lifecycle invariants (#297): "never" holds when the end is not reached
+    Mutant("no-path-unnegated", "invariant.rs",
+           "    let seen = reach(from, to, n, a, n);\n    !at(&seen, b)",
+           "    let seen = reach(from, to, n, a, n);\n    at(&seen, b)",
+           ("Writfold.Core.Conform.no_path_implements",)),
+    # lifecycle invariants (#297): "through z" searches with z left out
+    Mutant("through-blocks-nothing", "invariant.rs",
+           "    let seen = reach(from, to, n, a, z);",
+           "    let seen = reach(from, to, n, a, n);",
+           ("Writfold.Core.Conform.passes_via_implements",)),
+    # lifecycle invariants (#297): a final state that is reached
+    Mutant("can-finish-or", "invariant.rs",
+           "        if at(&seen, t) && at(finals, t) {",
+           "        if at(&seen, t) || at(finals, t) {",
+           ("Writfold.Core.Invariant.can_finish_loop_spec",)),
     # a path (#310): every hop is an edge
     Mutant("gap-in-chain", "walk.rs",
            "        if !has_edge(edges, at, next) {\n            return false;",
@@ -2667,6 +2717,52 @@ CORE_MUTANTS = (
                "  | .some => s.any\n",
                "  | .some => s.any.not\n",
                ("Calculus.expect_some_is_witness",)),
+    # lifecycle invariants (#297): the search has as many rounds as there are states
+    CoreMutant("reach-no-fuel", "Invariant.lean",
+               "  iter es ok a states.length b",
+               "  iter es ok a 0 b",
+               ("Calculus.Invariant.reaches_iff",)),
+    # lifecycle invariants (#297): a round reaches only allowed states
+    CoreMutant("grow-no-ok", "Invariant.lean",
+               "  fun t => ok t && (seen t ||",
+               "  fun t => (seen t ||",
+               ("Calculus.Invariant.iter_ok", "Calculus.Invariant.iter_sound",
+                "Calculus.Invariant.stable_closed")),
+    # lifecycle invariants (#297): an edge leads to the state it ends at
+    CoreMutant("grow-any-end", "Invariant.lean",
+               "decide (e.2 = t) && seen e.1)",
+               "seen e.1)",
+               ("Calculus.Invariant.iter_sound", "Calculus.Invariant.stable_closed")),
+    # lifecycle invariants (#297): the start is the one state reached before any round
+    CoreMutant("seed-anywhere", "Invariant.lean",
+               "  fun t => decide (t = x) && ok t",
+               "  fun t => ok t",
+               ("Calculus.Invariant.iter_ok", "Calculus.Invariant.iter_sound")),
+    # lifecycle invariants (#297): a written change is an edge of the lifecycle
+    CoreMutant("edges-all-pairs", "Invariant.lean",
+               "    (states.filter fun t => decide (l.way s t \u2260 .none)).map fun t => (s, t)",
+               "    (states.filter fun _ => true).map fun t => (s, t)",
+               ("Calculus.Invariant.mem_edges",)),
+    # lifecycle invariants (#297): "never" holds when the end is not reached
+    CoreMutant("invariant-no-path-unnegated", "Invariant.lean",
+               "  !reaches (edges l states) states (fun _ => true) a b",
+               "  reaches (edges l states) states (fun _ => true) a b",
+               ("Calculus.Invariant.noPath_iff",)),
+    # lifecycle invariants (#297): "reaches final" needs the state reached to be final
+    CoreMutant("can-finish-any-reached", "Invariant.lean",
+               "reaches (edges l states) states (fun _ => true) a t && l.final t",
+               "reaches (edges l states) states (fun _ => true) a t",
+               ("Calculus.Invariant.canFinish_iff",)),
+    # lifecycle invariants (#297): "through z" leaves z out of the search
+    CoreMutant("through-visits-all", "Invariant.lean",
+               "  !reaches (edges l states) states (fun t => decide (t \u2260 z)) a b",
+               "  !reaches (edges l states) states (fun _ => true) a b",
+               ("Calculus.Invariant.passesVia_iff",)),
+    # lifecycle invariants (#297): a round follows the edges
+    CoreMutant("grow-no-edges", "Invariant.lean",
+               "(seen t || es.any fun e => decide (e.2 = t) && seen e.1)",
+               "(seen t || false)",
+               ("Calculus.Invariant.iter_sound", "Calculus.Invariant.stable_closed")),
     # a path (#309): every hop is an edge
     CoreMutant("chain-skips-hop", "Query.lean",
                "  | a, p :: ps, b => decide ((a, p) \u2208 es) && chain es p ps b",
@@ -3296,6 +3392,12 @@ DERIVED = {
     "Calculus.scoped_not_found": "the definition of scopedRes at two empty steps",
     "Calculus.scoped_flat": "the definition of scopedRes: a step that found nothing is its own fall-back",
     "Calculus.scopedAt_root": "scoped_flat at the root namespace",
+    "Calculus.Invariant.iter_complete": "exists_stable, stable_closed and iter_mono: a fixed point before as many rounds as there are states holds every state a path reaches",
+    "Calculus.Invariant.along_iff_walk": "mem_edges: an Along step is an edge exactly when the lifecycle writes it, so a path of edges is an Along sequence",
+    "Calculus.Invariant.noPath_witness": "noPath_iff and along_iff_walk: a broken invariant is a path, and a path is an Along sequence",
+    "Calculus.Invariant.passesVia_witness": "passesVia_iff and along_iff_walk: a broken invariant is a path that leaves the state out",
+    "Calculus.Invariant.canFinish_fails": "canFinish_iff: no final state reached is no final state along any path",
+    "Calculus.Invariant.Inv.holds_iff": "noPath_iff, canFinish_iff and passesVia_iff at the three forms of Inv",
     "Calculus.Instance.subkind_accepted": "isA_witness and isA_complete: a chain WF reads whole is searched by the shipped kernels, so no definition of the places can break it",
 }
 

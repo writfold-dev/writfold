@@ -60,6 +60,7 @@ pub mod grounding;
 pub mod guard;
 pub mod handoff;
 pub mod idle;
+pub mod invariant;
 pub mod inventory;
 pub mod investigation;
 pub mod invoke;

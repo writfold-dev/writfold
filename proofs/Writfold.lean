@@ -68,3 +68,4 @@ import Writfold.Conform.Counted
 import Writfold.Conform.Cited
 import Writfold.Conform.Query
 import Writfold.Conform.Kinds
+import Writfold.Conform.Invariant

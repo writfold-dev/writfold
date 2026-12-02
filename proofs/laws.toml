@@ -2292,3 +2292,43 @@ why = "the comparison of two integers a query names; the test holds is built fro
 [[out]]
 function = "walk.has_edge"
 why = "whether an edge is listed; the membership chain is built from (has_edge_spec, chain_spec)"
+
+# --- #297 lifecycle invariants a team declares ---
+
+[[link]]
+function = "invariant.no_path"
+implements = "Calculus.Invariant.noPath"
+theorem = "Writfold.Core.Conform.no_path_implements"
+laws = ["Calculus.Invariant.noPath_iff", "Calculus.Invariant.noPath_witness"]
+
+[[link]]
+function = "invariant.passes_via"
+implements = "Calculus.Invariant.passesVia"
+theorem = "Writfold.Core.Conform.passes_via_implements"
+laws = ["Calculus.Invariant.passesVia_iff", "Calculus.Invariant.passesVia_witness"]
+
+[[link]]
+function = "invariant.can_finish"
+implements = "Calculus.Invariant.canFinish"
+theorem = "Writfold.Core.Conform.can_finish_implements"
+laws = ["Calculus.Invariant.canFinish_iff", "Calculus.Invariant.canFinish_fails"]
+
+[[out]]
+function = "invariant.at"
+why = "a bit of a list, false out of range; the reached set is read through it (at_spec, atB)"
+
+[[out]]
+function = "invariant.entered"
+why = "whether a change leads to a state from a reached one; one round is built from it (entered_spec, Calculus.Invariant.grow)"
+
+[[out]]
+function = "invariant.grow"
+why = "one round of the reached set; the search is built from it (grow_spec, grow_iff, Calculus.Invariant.grow)"
+
+[[out]]
+function = "invariant.seed"
+why = "the reached set before any round; the search is built from it (seed_spec, Calculus.Invariant.seed)"
+
+[[out]]
+function = "invariant.reach"
+why = "the reached set after as many rounds as there are states; the three verdicts are built from it (reach_spec, Calculus.Invariant.reaches_iff)"

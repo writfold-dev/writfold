@@ -5078,6 +5078,279 @@ def idle.idle
          ok (some («at», i))
     else ok none
 
+/-- [writfold_core::invariant::at]:
+    Source: 'crates/writfold-core/src/invariant.rs', lines 16:0-18:1
+    Visibility: public -/
+def invariant.at (seen : Slice Bool) (i : Std.Usize) : Result Bool := do
+  let i1 := Slice.len seen
+  if i < i1
+  then Slice.index_usize seen i
+  else ok false
+
+/-- [writfold_core::invariant::entered]: loop body 0:
+    Source: 'crates/writfold-core/src/invariant.rs', lines 23:4-32:1
+    Visibility: public -/
+@[rust_loop_body]
+def invariant.entered_loop.body
+  («from» : Slice Std.Usize) («to» : Slice Std.Usize) (seen : Slice Bool)
+  (t : Std.Usize) (e : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i := Slice.len «from»
+  if e < i
+  then
+    let i1 := Slice.len «to»
+    if e < i1
+    then
+      let a ← Slice.index_usize «from» e
+      let b ← Slice.index_usize «to» e
+      if b = t
+      then
+        let b1 ← invariant.at seen a
+        if b1
+        then ok (done true)
+        else let e1 ← e + 1#usize
+             ok (cont e1)
+      else let e1 ← e + 1#usize
+           ok (cont e1)
+    else ok (done false)
+  else ok (done false)
+
+/-- [writfold_core::invariant::entered]: loop 0:
+    Source: 'crates/writfold-core/src/invariant.rs', lines 23:4-32:1
+    Visibility: public -/
+@[rust_loop]
+def invariant.entered_loop
+  («from» : Slice Std.Usize) («to» : Slice Std.Usize) (seen : Slice Bool)
+  (t : Std.Usize) (e : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun e1 => invariant.entered_loop.body «from» «to» seen t e1)
+    e
+
+/-- [writfold_core::invariant::entered]:
+    Source: 'crates/writfold-core/src/invariant.rs', lines 21:0-32:1
+    Visibility: public -/
+@[reducible]
+def invariant.entered
+  («from» : Slice Std.Usize) («to» : Slice Std.Usize) (seen : Slice Bool)
+  (t : Std.Usize) :
+  Result Bool
+  := do
+  invariant.entered_loop «from» «to» seen t 0#usize
+
+/-- [writfold_core::invariant::grow]: loop body 0:
+    Source: 'crates/writfold-core/src/invariant.rs', lines 39:4-50:5
+    Visibility: public -/
+@[rust_loop_body]
+def invariant.grow_loop.body
+  («from» : Slice Std.Usize) («to» : Slice Std.Usize) (seen : Slice Bool)
+  (blocked : Std.Usize) (out : alloc.vec.Vec Bool) (t : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Bool) × Std.Usize) (alloc.vec.Vec Bool))
+  := do
+  let i := Slice.len seen
+  if t < i
+  then
+    let was ← Slice.index_usize seen t
+    let now ←
+      if t = blocked
+      then ok false
+      else if was
+           then ok true
+           else invariant.entered «from» «to» seen t
+    let out1 ← alloc.vec.Vec.push out now
+    let t1 ← t + 1#usize
+    ok (cont (out1, t1))
+  else ok (done out)
+
+/-- [writfold_core::invariant::grow]: loop 0:
+    Source: 'crates/writfold-core/src/invariant.rs', lines 39:4-50:5
+    Visibility: public -/
+@[rust_loop]
+def invariant.grow_loop
+  («from» : Slice Std.Usize) («to» : Slice Std.Usize) (seen : Slice Bool)
+  (blocked : Std.Usize) (out : alloc.vec.Vec Bool) (t : Std.Usize) :
+  Result (alloc.vec.Vec Bool)
+  := do
+  loop
+    (fun (out1, t1) => invariant.grow_loop.body «from» «to» seen blocked
+      out1 t1)
+    (out, t)
+
+/-- [writfold_core::invariant::grow]:
+    Source: 'crates/writfold-core/src/invariant.rs', lines 36:0-52:1
+    Visibility: public -/
+@[reducible]
+def invariant.grow
+  («from» : Slice Std.Usize) («to» : Slice Std.Usize) (seen : Slice Bool)
+  (blocked : Std.Usize) :
+  Result (alloc.vec.Vec Bool)
+  := do
+  invariant.grow_loop «from» «to» seen blocked (alloc.vec.Vec.new Bool)
+    0#usize
+
+/-- [writfold_core::invariant::seed]: loop body 0:
+    Source: 'crates/writfold-core/src/invariant.rs', lines 58:4-61:5
+    Visibility: public -/
+@[rust_loop_body]
+def invariant.seed_loop.body
+  (n : Std.Usize) (x : Std.Usize) (blocked : Std.Usize)
+  (out : alloc.vec.Vec Bool) (t : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Bool) × Std.Usize) (alloc.vec.Vec Bool))
+  := do
+  if t < n
+  then
+    if t = x
+    then
+      let out1 ← alloc.vec.Vec.push out (t != blocked)
+      let t1 ← t + 1#usize
+      ok (cont (out1, t1))
+    else
+      let out1 ← alloc.vec.Vec.push out false
+      let t1 ← t + 1#usize
+      ok (cont (out1, t1))
+  else ok (done out)
+
+/-- [writfold_core::invariant::seed]: loop 0:
+    Source: 'crates/writfold-core/src/invariant.rs', lines 58:4-61:5
+    Visibility: public -/
+@[rust_loop]
+def invariant.seed_loop
+  (n : Std.Usize) (x : Std.Usize) (blocked : Std.Usize)
+  (out : alloc.vec.Vec Bool) (t : Std.Usize) :
+  Result (alloc.vec.Vec Bool)
+  := do
+  loop
+    (fun (out1, t1) => invariant.seed_loop.body n x blocked out1 t1)
+    (out, t)
+
+/-- [writfold_core::invariant::seed]:
+    Source: 'crates/writfold-core/src/invariant.rs', lines 55:0-63:1
+    Visibility: public -/
+@[reducible]
+def invariant.seed
+  (n : Std.Usize) (x : Std.Usize) (blocked : Std.Usize) :
+  Result (alloc.vec.Vec Bool)
+  := do
+  invariant.seed_loop n x blocked (alloc.vec.Vec.new Bool) 0#usize
+
+/-- [writfold_core::invariant::reach]: loop body 0:
+    Source: 'crates/writfold-core/src/invariant.rs', lines 69:4-72:5
+    Visibility: public -/
+@[rust_loop_body]
+def invariant.reach_loop.body
+  («from» : Slice Std.Usize) («to» : Slice Std.Usize) (n : Std.Usize)
+  (blocked : Std.Usize) (seen : alloc.vec.Vec Bool) (round : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Bool) × Std.Usize) (alloc.vec.Vec Bool))
+  := do
+  if round < n
+  then
+    let s := alloc.vec.Vec.deref seen
+    let seen1 ← invariant.grow «from» «to» s blocked
+    let round1 ← round + 1#usize
+    ok (cont (seen1, round1))
+  else ok (done seen)
+
+/-- [writfold_core::invariant::reach]: loop 0:
+    Source: 'crates/writfold-core/src/invariant.rs', lines 69:4-72:5
+    Visibility: public -/
+@[rust_loop]
+def invariant.reach_loop
+  («from» : Slice Std.Usize) («to» : Slice Std.Usize) (n : Std.Usize)
+  (blocked : Std.Usize) (seen : alloc.vec.Vec Bool) (round : Std.Usize) :
+  Result (alloc.vec.Vec Bool)
+  := do
+  loop
+    (fun (seen1, round1) => invariant.reach_loop.body «from» «to» n blocked
+      seen1 round1)
+    (seen, round)
+
+/-- [writfold_core::invariant::reach]:
+    Source: 'crates/writfold-core/src/invariant.rs', lines 66:0-74:1
+    Visibility: public -/
+def invariant.reach
+  («from» : Slice Std.Usize) («to» : Slice Std.Usize) (n : Std.Usize)
+  (x : Std.Usize) (blocked : Std.Usize) :
+  Result (alloc.vec.Vec Bool)
+  := do
+  let seen ← invariant.seed n x blocked
+  invariant.reach_loop «from» «to» n blocked seen 0#usize
+
+/-- [writfold_core::invariant::no_path]:
+    Source: 'crates/writfold-core/src/invariant.rs', lines 78:0-81:1
+    Visibility: public -/
+def invariant.no_path
+  («from» : Slice Std.Usize) («to» : Slice Std.Usize) (n : Std.Usize)
+  (a : Std.Usize) (b : Std.Usize) :
+  Result Bool
+  := do
+  let seen ← invariant.reach «from» «to» n a n
+  let s := alloc.vec.Vec.deref seen
+  let b1 ← invariant.at s b
+  ok (¬ b1)
+
+/-- [writfold_core::invariant::passes_via]:
+    Source: 'crates/writfold-core/src/invariant.rs', lines 84:0-87:1
+    Visibility: public -/
+def invariant.passes_via
+  («from» : Slice Std.Usize) («to» : Slice Std.Usize) (n : Std.Usize)
+  (a : Std.Usize) (b : Std.Usize) (z : Std.Usize) :
+  Result Bool
+  := do
+  let seen ← invariant.reach «from» «to» n a z
+  let s := alloc.vec.Vec.deref seen
+  let b1 ← invariant.at s b
+  ok (¬ b1)
+
+/-- [writfold_core::invariant::can_finish]: loop body 0:
+    Source: 'crates/writfold-core/src/invariant.rs', lines 93:4-100:1
+    Visibility: public -/
+@[rust_loop_body]
+def invariant.can_finish_loop.body
+  (finals : Slice Bool) (n : Std.Usize) (seen : alloc.vec.Vec Bool)
+  (t : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  if t < n
+  then
+    let s := alloc.vec.Vec.deref seen
+    let b ← invariant.at s t
+    if b
+    then
+      let b1 ← invariant.at finals t
+      if b1
+      then ok (done true)
+      else let t1 ← t + 1#usize
+           ok (cont t1)
+    else let t1 ← t + 1#usize
+         ok (cont t1)
+  else ok (done false)
+
+/-- [writfold_core::invariant::can_finish]: loop 0:
+    Source: 'crates/writfold-core/src/invariant.rs', lines 93:4-100:1
+    Visibility: public -/
+@[rust_loop]
+def invariant.can_finish_loop
+  (finals : Slice Bool) (n : Std.Usize) (seen : alloc.vec.Vec Bool)
+  (t : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun t1 => invariant.can_finish_loop.body finals n seen t1)
+    t
+
+/-- [writfold_core::invariant::can_finish]:
+    Source: 'crates/writfold-core/src/invariant.rs', lines 90:0-100:1
+    Visibility: public -/
+def invariant.can_finish
+  («from» : Slice Std.Usize) («to» : Slice Std.Usize) (finals : Slice Bool)
+  (n : Std.Usize) (a : Std.Usize) :
+  Result Bool
+  := do
+  let seen ← invariant.reach «from» «to» n a n
+  invariant.can_finish_loop finals n seen 0#usize
+
 /-- [writfold_core::inventory::Root]
     Source: 'crates/writfold-core/src/inventory.rs', lines 13:0-21:1
     Visibility: public -/

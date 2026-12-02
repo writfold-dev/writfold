@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=160 declared_out=161 remainder=0 of 321`
+`LAW_COVERAGE judged=163 declared_out=166 remainder=0 of 329`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1739,6 +1739,255 @@ Life.ofTable_past {S : Type} [DecidableEq S] (listed past : S → S → Bool) (f
 - Implemented by: `life.way_of`
 - Caught by: `table-unlisted-clean`, `table-past-clean`, `take-off-table`, `past-edge-clean`
 
+## Invariants of a lifecycle (law T): a team declares them, a search over Along decides them
+
+From `proofs/Calculus/Invariant.lean`.
+
+### `Calculus.Invariant.Walk.ok_all`
+
+Every state a path visits is allowed.
+
+```lean
+Walk.ok_all {es : List (S × S)} {ok : S → Bool} {w : List S} {s t : S} (h : Walk es ok w s t) : ∀ x ∈ w, ok x = true
+```
+
+
+### `Calculus.Invariant.Walk.ok_left`
+
+A path starts at an allowed state.
+
+```lean
+Walk.ok_left {es : List (S × S)} {ok : S → Bool} {w : List S} {s t : S} (h : Walk es ok w s t) : ok s = true
+```
+
+
+### `Calculus.Invariant.Walk.ok_right`
+
+A path ends at an allowed state.
+
+```lean
+Walk.ok_right {es : List (S × S)} {ok : S → Bool} {w : List S} {s t : S} (h : Walk es ok w s t) : ok t = true
+```
+
+
+### `Calculus.Invariant.Walk.snoc`
+
+A path continues over one more edge to an allowed state.
+
+```lean
+Walk.snoc {es : List (S × S)} {ok : S → Bool} {w : List S} {x a t : S} (h : Walk es ok w x a) (he : (a, t) ∈ es) (ht : ok t = true) : Walk es ok (w ++ [t]) x t
+```
+
+
+### `Calculus.Invariant.Walk.mono_ok`
+
+A path that visits only states a wider rule allows is a path under that rule.
+
+```lean
+Walk.mono_ok {es : List (S × S)} {ok ok' : S → Bool} {w : List S} {s t : S} (h : Walk es ok w s t) (hw : ∀ x ∈ w, ok' x = true) : Walk es ok' w s t
+```
+
+
+### `Calculus.Invariant.Walk.right_mem`
+
+A path from a listed state, over edges that end in listed states, ends in a listed state.
+
+```lean
+Walk.right_mem {es : List (S × S)} {ok : S → Bool} {w : List S} {s t : S} {states : List S} (hcl : ∀ e ∈ es, e.2 ∈ states) (h : Walk es ok w s t) (hs : s ∈ states) : t ∈ states
+```
+
+
+### `Calculus.Invariant.iter_ok`
+
+A state reached is allowed.
+
+```lean
+iter_ok (es : List (S × S)) (ok : S → Bool) (x : S) (k : Nat) (t : S) (h : iter es ok x k t = true) : ok t = true
+```
+
+- Caught by: `grow-no-ok`, `seed-anywhere`
+
+### `Calculus.Invariant.iter_succ`
+
+A round never loses a state.
+
+```lean
+iter_succ (es : List (S × S)) (ok : S → Bool) (x : S) (k : Nat) (t : S) (h : iter es ok x k t = true) : iter es ok x (k + 1) t = true
+```
+
+
+### `Calculus.Invariant.iter_mono`
+
+Later rounds hold what earlier ones reached.
+
+```lean
+iter_mono (es : List (S × S)) (ok : S → Bool) (x : S) {j k : Nat} (hjk : j ≤ k) (t : S) (h : iter es ok x j t = true) : iter es ok x k t = true
+```
+
+
+### `Calculus.Invariant.iter_sound`
+
+A state reached by rounds ends a path from the start.
+
+```lean
+iter_sound (es : List (S × S)) (ok : S → Bool) (x : S) (k : Nat) (t : S) (h : iter es ok x k t = true) : ∃ w, Walk es ok w x t
+```
+
+- Caught by: `grow-no-ok`, `grow-any-end`, `seed-anywhere`, `grow-no-edges`
+
+### `Calculus.Invariant.countP_lt_of`
+
+Counting: a predicate that holds of more of a list is true of more elements.
+
+```lean
+countP_lt_of {p q : S → Bool} (l : List S) (h : ∀ x ∈ l, p x = true → q x = true) {x : S} (hx : x ∈ l) (hq : q x = true) (hp : p x = false) : l.countP p < l.countP q
+```
+
+
+### `Calculus.Invariant.exists_stable`
+
+Fuel equal to the number of states reaches a fixed point: some round before then adds no listed state.
+
+```lean
+exists_stable (es : List (S × S)) (ok : S → Bool) (x : S) (states : List S) (hx : x ∈ states) (hok : ok x = true) : ∃ j, j < states.length ∧ Stable es ok x states j
+```
+
+
+### `Calculus.Invariant.stable_closed`
+
+At a fixed point the reached set holds every state a path from a reached state arrives at.
+
+```lean
+stable_closed (es : List (S × S)) (ok : S → Bool) (x : S) (states : List S) {j : Nat} (hs : Stable es ok x states j) (hcl : ∀ e ∈ es, e.2 ∈ states) {w : List S} {s y : S} (h : Walk es ok w s y) (hsr : iter es ok x j s = true) : iter es ok x j y = true
+```
+
+- Caught by: `grow-no-ok`, `grow-any-end`, `grow-no-edges`
+
+### `Calculus.Invariant.iter_complete`
+
+Fuel equal to the number of states is enough: a state a path reaches is reached within as many rounds as there are states.
+
+```lean
+iter_complete (es : List (S × S)) (ok : S → Bool) (x : S) (states : List S) (hcl : ∀ e ∈ es, e.2 ∈ states) (hx : x ∈ states) {w : List S} {y : S} (h : Walk es ok w x y) : iter es ok x states.length y = true
+```
+
+- Derived: exists_stable, stable_closed and iter_mono: a fixed point before as many rounds as there are states holds every state a path reaches
+
+### `Calculus.Invariant.reaches_iff`
+
+The search is sound and complete: `b` is reached exactly when a path from `a` to it exists, and the path is a witness.
+
+```lean
+reaches_iff (es : List (S × S)) (states : List S) (ok : S → Bool) (a b : S) (hcl : ∀ e ∈ es, e.2 ∈ states) (ha : a ∈ states) : reaches es states ok a b = true ↔ ∃ w, Walk es ok w a b
+```
+
+- Caught by: `reach-no-fuel`
+
+### `Calculus.Invariant.mem_edges`
+
+An edge is a written change between listed states.
+
+```lean
+mem_edges (l : Life S) (states : List S) (s t : S) : (s, t) ∈ edges l states ↔ s ∈ states ∧ t ∈ states ∧ l.way s t ≠ .none
+```
+
+- Caught by: `edges-all-pairs`
+
+### `Calculus.Invariant.edges_closed`
+
+Edges end in listed states.
+
+```lean
+edges_closed (l : Life S) (states : List S) : ∀ e ∈ edges l states, e.2 ∈ states
+```
+
+
+### `Calculus.Invariant.along_iff_walk`
+
+A written sequence of changes is a path over the edges, and the other way: law T's `Along` is a path of the lifecycle's edges.
+
+```lean
+along_iff_walk (l : Life S) (states : List S) (hc : Covers l states) (s t : S) : Life.Along l s t ↔ ∃ w, Walk (edges l states) (fun _ => true) w s t
+```
+
+- Derived: mem_edges: an Along step is an edge exactly when the lifecycle writes it, so a path of edges is an Along sequence
+
+### `Calculus.Invariant.noPath_iff`
+
+`never` holds exactly when no sequence of written changes leads from `a` to `b`.
+
+```lean
+noPath_iff (l : Life S) (states : List S) (hc : Covers l states) {a : S} (ha : a ∈ states) (b : S) : noPath l states a b = true ↔ ¬ Life.Along l a b
+```
+
+- Implemented by: `invariant.no_path`
+- Caught by: `invariant-no-path-unnegated`
+
+### `Calculus.Invariant.noPath_witness`
+
+A broken `never` has a witness: a path of written changes from `a` to `b`, each state a step, that is a real `Along` path.
+
+```lean
+noPath_witness (l : Life S) (states : List S) (hc : Covers l states) {a : S} (ha : a ∈ states) (b : S) (h : noPath l states a b = false) : ∃ w, Walk (edges l states) (fun _ => true) w a b ∧ Life.Along l a b
+```
+
+- Implemented by: `invariant.no_path`
+- Derived: noPath_iff and along_iff_walk: a broken invariant is a path, and a path is an Along sequence
+
+### `Calculus.Invariant.canFinish_iff`
+
+`reachesFinal` holds exactly when some sequence of written changes leads from `a` to a final state (possibly none: `a` is final).
+
+```lean
+canFinish_iff (l : Life S) (states : List S) (hc : Covers l states) {a : S} (ha : a ∈ states) : canFinish l states a = true ↔ ∃ t, Life.Along l a t ∧ l.final t = true
+```
+
+- Implemented by: `invariant.can_finish`
+- Caught by: `can-finish-any-reached`
+
+### `Calculus.Invariant.canFinish_fails`
+
+A state with no way to a final state: when `reachesFinal` fails, nothing `a` can reach is final.
+
+```lean
+canFinish_fails (l : Life S) (states : List S) (hc : Covers l states) {a : S} (ha : a ∈ states) (h : canFinish l states a = false) : ∀ t, Life.Along l a t → l.final t = false
+```
+
+- Implemented by: `invariant.can_finish`
+- Derived: canFinish_iff: no final state reached is no final state along any path
+
+### `Calculus.Invariant.passesVia_iff`
+
+`through` holds exactly when every path of written changes from `a` to `b` visits `z`.
+
+```lean
+passesVia_iff (l : Life S) (states : List S) (hc : Covers l states) {a : S} (ha : a ∈ states) (b z : S) : passesVia l states a b z = true ↔ ∀ w, Walk (edges l states) (fun _ => true) w a b → z ∈ w
+```
+
+- Implemented by: `invariant.passes_via`
+- Caught by: `through-visits-all`
+
+### `Calculus.Invariant.passesVia_witness`
+
+A broken `through` has a witness: a path of written changes from `a` to `b` that never visits `z`, a real `Along` path.
+
+```lean
+passesVia_witness (l : Life S) (states : List S) (hc : Covers l states) {a : S} (ha : a ∈ states) (b z : S) (h : passesVia l states a b z = false) : ∃ w, Walk (edges l states) (fun _ => true) w a b ∧ z ∉ w ∧ Life.Along l a b
+```
+
+- Implemented by: `invariant.passes_via`
+- Derived: passesVia_iff and along_iff_walk: a broken invariant is a path that leaves the state out
+
+### `Calculus.Invariant.Inv.holds_iff`
+
+Sound and complete: an invariant holds exactly when no sequence of written changes breaks it.
+
+```lean
+Inv.holds_iff (l : Life S) (states : List S) (hc : Covers l states) (i : Inv S) (ha : i.start ∈ states) : i.holds l states = true ↔ ¬ i.Broken l states
+```
+
+- Derived: noPath_iff, canFinish_iff and passesVia_iff at the three forms of Inv
+
 ## Vocabulary (law V): what a team declares
 
 From `proofs/Calculus/Vocabulary.lean`.
@@ -2932,6 +3181,9 @@ lonely_misfit : fit harbor lonelyKB lonelyService = .misfit
 | `guard.verdict` | `Calculus.admit` | `Writfold.Core.Conform.guard_verdict_implements` |
 | `handoff.checked` | `Calculus.universal` | `Writfold.Core.Conform.handoff_checked_implements` |
 | `handoff.strict` | `Calculus.universal` | `Writfold.Core.Conform.handoff_strict_implements` |
+| `invariant.can_finish` | `Calculus.Invariant.canFinish` | `Writfold.Core.Conform.can_finish_implements` |
+| `invariant.no_path` | `Calculus.Invariant.noPath` | `Writfold.Core.Conform.no_path_implements` |
+| `invariant.passes_via` | `Calculus.Invariant.passesVia` | `Writfold.Core.Conform.passes_via_implements` |
 | `inventory.all_true` | `Calculus.universal` | `Writfold.Core.Conform.all_true_implements` |
 | `inventory.complete` | `Calculus.whole` | `Writfold.Core.Conform.inventory_complete_implements` |
 | `inventory.lines_clean_over` | `Calculus.universal` | `Writfold.Core.Conform.lines_clean_over_implements` |
@@ -3124,6 +3376,11 @@ lonely_misfit : fit harbor lonelyKB lonelyService = .misfit
 | `idle.newer` | compares two timestamps (newer_spec) |
 | `idle.newest` | the newest timestamp of a list (newest_spec) |
 | `idle.since` | saturating difference of two timestamps (since_spec) |
+| `invariant.at` | a bit of a list, false out of range; the reached set is read through it (at_spec, atB) |
+| `invariant.entered` | whether a change leads to a state from a reached one; one round is built from it (entered_spec, Calculus.Invariant.grow) |
+| `invariant.grow` | one round of the reached set; the search is built from it (grow_spec, grow_iff, Calculus.Invariant.grow) |
+| `invariant.reach` | the reached set after as many rounds as there are states; the three verdicts are built from it (reach_spec, Calculus.Invariant.reaches_iff) |
+| `invariant.seed` | the reached set before any round; the search is built from it (seed_spec, Calculus.Invariant.seed) |
 | `inventory.readable` | the per-root test inside inventory::complete and unreadable, linked through them (readable_spec) |
 | `investigation.Missing.none` | whether an investigation conclusion lacks nothing; the investigation-state table (none_spec) |
 | `invoke.first_unmet` | names the lowest unmet need, the refusal's index; prepare decides (first_unmet_spec) |

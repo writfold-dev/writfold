@@ -39,6 +39,7 @@ SECTIONS = {
     "Knowledge.lean": "Knowledge: knowing more only refines",
     "Entity.lean": "The sorts: what Writfold's records are",
     "Life.lean": "Transitions (law T): lifecycles and manners",
+    "Invariant.lean": "Invariants of a lifecycle (law T): a team declares them, a search over Along decides them",
     "Vocabulary.lean": "Vocabulary (law V): what a team declares",
     "Gated.lean": "Gated edges and gates on a KB record (law T over law L; law L over a record)",
     "Counted.lean": "Counted relations (law V over a count)",
