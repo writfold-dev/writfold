@@ -337,7 +337,9 @@ root namespace. The file name is still the name, so there is one declaration
 per name within a namespace and a Git conflict if two collide there. A
 reference writes a short name (`service`) or a qualified one
 (`platform/service`). A short name resolves with `scoped`: the reference's
-own namespace first, then the others, one answer or a listed ambiguity.
+own namespace first, then the root namespace; a name in neither is not
+found, and a short name that matches two declarations at the same step is a
+listed ambiguity. Another namespace's name is reached only qualified.
 Imports from other repositories come later. A KB with no subdirectory has
 one namespace, and `scoped_flat` says it reads as before.
 
