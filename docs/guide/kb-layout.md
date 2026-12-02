@@ -23,7 +23,9 @@ runs/<run-id>/                        one run (below)
 .writfold/                            gates, delivery rules and your vocabulary (below)
 ```
 
-Every tracked `.md` and `.json` file is scanned for citations, even when it matches none of these shapes. Unknown fields are kept and shown, never rejected.
+Every tracked `.md` file is scanned for citation tokens, even when it matches none of these shapes. A JSON file's citations are those its record's fields carry (a relationship's evidence) and, from v0.6.0-dev.53, the `tokens` of a run's artifacts file ([#328](https://github.com/writfold-dev/writfold/issues/328)); before, this line said every `.json` file was scanned, which was never so. Unknown fields are kept and shown, never rejected.
+
+**A repository that is its own KB.** A KB may sit at the root of a code repository. The layout is the same, so every top-level directory outside the names above is a project: a `docs/` holding `research/batch-writes.md` is `project:docs`, with its record at the first file in path order. Give such a directory a `README.md` with a heading to name it, or keep notes under one of the record directories.
 
 ## Records
 
@@ -114,7 +116,8 @@ runs/run-20261112T211025Z-7fe148/
   covers/              one row per checklist item judgement (gate cover; v0.5.0-dev.1)
   observed/            one file per look at an outside source (observe; built in v0.5.0-dev.3)
   artifacts/           one file per checkpoint naming what the run made in an attached store
-                       (checkpoint --artifact; built in v0.6.0-dev.8)
+                       (checkpoint --artifact; built in v0.6.0-dev.8); its tokens are
+                       citations that stale judges (from v0.6.0-dev.53)
   plan/                the run graph's event log: one splice-, done- or skip- file per event
                        (writfold-plan-event/1; see run-graph.md)
   plan/templates/      the plan templates a run spliced, kept by digest
@@ -191,6 +194,16 @@ description = "tracker items"
 A token's own `ttl=` wins over `default_ttl`. A kind without a file behaves as described above; `writfold kb stale` adds a note naming each such kind that holds tokens without `ttl=`, with their count, for example `# note: undeclared kinds whose tokens lack ttl= never expire: web (3), wiki (1); a .writfold/sources/<kind>.toml with default_ttl ages them` (built in v0.5.0-dev.3; a note only, verdicts are unchanged). Unknown keys, a wrong `schema` and bad values are refused: `stale` (and every check that judges citations) then exits 3 naming the file, and `kb check` shows it on its `stale` row. Declarations are read from the KB root only, never from a code repository.
 
 `brief`, `context` and `why` show cached verdicts, which only `stale` rewrites, so a new or changed declaration takes effect at the next `writfold kb stale`.
+
+## Which project a brief is for
+
+`writfold kb brief P` is for project `P` and `brief --all` for the whole KB. With neither, `brief` (and session start) takes the first of these that names anything, strongest first (from v0.6.0-dev.53, [#328](https://github.com/writfold-dev/writfold/issues/328)):
+
+1. **A project directory.** The working directory is under a top-level directory of the KB that is a project: that project.
+2. **This repository's assets.** The assets whose `locator` names the repository enclosing the working directory (its declared URL when a remote is at one, else its first remote's; compared by the last two path segments, so `git@host:acme/api.git` and `https://host/acme/api` agree). Exactly one project among their `projects`: that project. Two or more: no home (`answer=unknown reason=no-home`, exit 2), with a note naming them; the KB is never the answer then.
+3. **The KB itself.** The working directory is inside the KB but in no project directory, as at the root of a repository that is its own KB: a KB-wide brief, answered (exit 0), with the note `the working directory is in the KB, in no project directory: a KB-wide brief (pass a project to narrow it)`.
+
+Otherwise there is no home: a KB-wide brief, `answer=unknown reason=no-home`, exit 2, and a note saying what would give one. For a repository with a remote it names the declaration, `writfold kb record asset ID --kind K --name NAME --locator <its URL> --projects PROJECT`. Before v0.6.0-dev.53 step 3 did not exist, so `brief` at the root of a KB answered `no-home`. The choice is the proved `home::home` (`proofs/Writfold/Home.lean`), linked to law R's `Calculus.resolve` (`home_implements`): a stronger step that names anything decides alone. Finding the candidates (the index, the clone's remotes) is tested, not proved.
 
 ## The trailer
 

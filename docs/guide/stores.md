@@ -93,6 +93,8 @@ $ writfold kb checkpoint --note "Fuzzer found a crash in the parser; reproducer 
 
 `resume` lists the run's artifacts as `artifact` rows, each with its verdict now and the checkpoint it came with. Since they are judged at their pin, tidying the store later leaves them fresh; deleting the only branch that holds them turns them `gone`.
 
+`writfold kb stale` judges them too, by the same rule as any citation into a store (from v0.6.0-dev.53, [#328](https://github.com/writfold-dev/writfold/issues/328); before, they were not counted in `checked=` and nothing said so). A stale row points at the token's line in `runs/<run>/artifacts/<time>-<hex>.json`, `stale runs/<run>` limits the check to one run, and `brief`, `context` and session start count their cached verdicts. On a clone without the store, each reads `unverifiable` with `store-not-local` and says how to clone it.
+
 ## Keeping a look's bytes: snapshots
 
 A look at a page or a dashboard is evidence only for as long as its kind's lifetime, and the page may change or vanish. `observe … --snapshot FILE` keeps the bytes you saw in a store declared `pinned` and cites them from the observation. Writfold never commits, so it is one command run twice with your commit between:

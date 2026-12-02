@@ -212,6 +212,7 @@ Dependencies:
 - The trailer reports per-section omissions.
 - Target: under 150 ms.
 - Unknown: with no project match it prints `reason=no-home`, lists the known projects, and falls back to a KB-wide brief with `coverage=partial`.
+- As built in v0.6.0-dev.53 ([#328](https://github.com/writfold-dev/writfold/issues/328)): a working directory inside the KB and in no project directory has the KB itself as home (an answered KB-wide brief); the proved `home::home` decides ([kb-layout](../guide/kb-layout.md#which-project-a-brief-is-for)).
 
 **2. `context <id|alias|locator|ticket>` — everything around one thing**
 
