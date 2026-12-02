@@ -42,6 +42,7 @@ def claims : List Name := [
   ``Writfold.Core.Conform.level_implements,
   ``Writfold.Core.Conform.open_implements,
   ``Writfold.Core.Conform.pick_implements,
+  ``Writfold.Core.Conform.home_implements,
   ``Writfold.Core.Conform.claim_implements,
   ``Writfold.Core.Conform.settle_implements,
   ``Writfold.Core.Conform.judge_implements,
@@ -1231,6 +1232,12 @@ def claims : List Name := [
   ``Writfold.Core.Subject.kb_only_for_checkout,
   ``Writfold.Core.Subject.unchanged_unless_checkout,
   ``Writfold.Core.Subject.some_subject,
+  -- the home a brief is for (writfold_core::home, #328)
+  ``Writfold.Core.Home.home_spec,
+  ``Writfold.Core.Home.directory_wins,
+  ``Writfold.Core.Home.kb_only_without_candidates,
+  ``Writfold.Core.Home.ambiguous_never_kb,
+  ``Writfold.Core.Home.outside_unchanged,
   -- the order receipts are judged in, without a clock (step 11)
   ``Writfold.Core.Order.less_loop_spec,
   ``Writfold.Core.Order.less_spec,

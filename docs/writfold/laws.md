@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=165 declared_out=166 remainder=0 of 331`
+`LAW_COVERAGE judged=166 declared_out=166 remainder=0 of 332`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1083,7 +1083,7 @@ Law R: with no candidate there is no referent.
 resolve_nil : resolve ([] : List (Candidate ρ)) = .none
 ```
 
-- Implemented by: `runs.keyed`, `store.claim`, `store.resolve`
+- Implemented by: `home.home`, `runs.keyed`, `store.claim`, `store.resolve`
 - Derived: the definition of resolve
 
 ### `Calculus.resolve_one_mem`
@@ -1094,7 +1094,7 @@ What `resolve` chose was offered, at the deciding level.
 resolve_one_mem {cs : List (Candidate ρ)} {r : ρ} (h : resolve cs = .one r) : ∃ c ∈ cs, Candidate.top cs c = true ∧ c.referent = some r
 ```
 
-- Implemented by: `pointer.level`, `pointer.open`, `runs.keyed`, `store.resolve`, `subject.pick`, `target.choose_in`, `target.choose`
+- Implemented by: `home.home`, `pointer.level`, `pointer.open`, `runs.keyed`, `store.resolve`, `subject.pick`, `target.choose_in`, `target.choose`
 - Caught by: `resolve-first-wins`, `resolve-falls-back`
 
 ### `Calculus.resolve_one_agree`
@@ -1105,7 +1105,7 @@ Every candidate at the deciding level agreed: two that disagree, or one that off
 resolve_one_agree {cs : List (Candidate ρ)} {r : ρ} (h : resolve cs = .one r) {c : Candidate ρ} (hc : c ∈ cs) (ht : Candidate.top cs c = true) : c.referent = some r
 ```
 
-- Implemented by: `pointer.level`, `pointer.open`, `runs.keyed`, `store.claim`, `store.resolve`, `subject.pick`, `target.choose_in`, `target.choose`
+- Implemented by: `home.home`, `pointer.level`, `pointer.open`, `runs.keyed`, `store.claim`, `store.resolve`, `subject.pick`, `target.choose_in`, `target.choose`
 - Caught by: `resolve-first-wins`, `resolve-falls-back`, `resolve-ignores-missing-offer`
 
 ### `Calculus.resolve_order_free`
@@ -3181,6 +3181,7 @@ lonely_misfit : fit harbor lonelyKB lonelyService = .misfit
 | `guard.verdict` | `Calculus.admit` | `Writfold.Core.Conform.guard_verdict_implements` |
 | `handoff.checked` | `Calculus.universal` | `Writfold.Core.Conform.handoff_checked_implements` |
 | `handoff.strict` | `Calculus.universal` | `Writfold.Core.Conform.handoff_strict_implements` |
+| `home.home` | `Calculus.resolve` | `Writfold.Core.Conform.home_implements` |
 | `invariant.can_finish` | `Calculus.Invariant.canFinish` | `Writfold.Core.Conform.can_finish_implements` |
 | `invariant.no_path` | `Calculus.Invariant.noPath` | `Writfold.Core.Conform.no_path_implements` |
 | `invariant.passes_via` | `Calculus.Invariant.passesVia` | `Writfold.Core.Conform.passes_via_implements` |

@@ -136,6 +136,12 @@ theorem = "Writfold.Core.Conform.pick_implements"
 laws = ["Calculus.resolve_one_mem", "Calculus.resolve_one_agree", "Calculus.resolve_order_free"]
 
 [[link]]
+function = "home.home"
+implements = "Calculus.resolve"
+theorem = "Writfold.Core.Conform.home_implements"
+laws = ["Calculus.resolve_nil", "Calculus.resolve_one_mem", "Calculus.resolve_one_agree"]
+
+[[link]]
 function = "store.claim"
 implements = "Calculus.resolve"
 theorem = "Writfold.Core.Conform.claim_implements"
@@ -1548,6 +1554,10 @@ onto = "runStateOf_onto"
 life = "Calculus.Life.run"
 
 [[local]]
+type = "home.Home"
+why = "which project brief calls home: a referent of Calculus.resolve (home::home is linked, homeOf), not a word"
+
+[[local]]
 type = "subject.Pick"
 why = "which subject was chosen: a referent of Calculus.resolve (subject::pick is linked), not a word"
 
@@ -2193,7 +2203,7 @@ note = "local to the machine; a harness event is input only"
 
 [[sort]]
 sort = "Calculus.Thing.index"
-schema = ["writfold-kb-extract/3", "writfold-snapshot/1", "writfold-manifest/1", "writfold-vocabulary/1"]
+schema = ["writfold-kb-extract/4", "writfold-snapshot/1", "writfold-manifest/1", "writfold-vocabulary/1"]
 prov = "derived; no PROV term"
 note = "rebuilt from the records: the index's extractor version, a store snapshot, an impact manifest"
 

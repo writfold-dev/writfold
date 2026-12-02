@@ -24,6 +24,7 @@ public import Extracted.WritfoldCore.Graph
 public import Extracted.WritfoldCore.Observe
 public import Extracted.WritfoldCore.Ground
 public import Extracted.WritfoldCore.Handoff
+public import Extracted.WritfoldCore.Home
 public import Extracted.WritfoldCore.Idle
 public import Extracted.WritfoldCore.Invariant
 public import Extracted.WritfoldCore.Inventory

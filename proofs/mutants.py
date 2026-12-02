@@ -1902,6 +1902,21 @@ MUTANTS = (
            "    if recorded {\n        return Pick::Nothing;",
            ("Writfold.Core.Subject.pick_spec",
             "Writfold.Core.Subject.some_subject")),
+    # home (#328): two asset projects are ambiguous, never the KB
+    Mutant("home-ambiguous-falls-to-kb", "home.rs",
+           "    if assets > 1 {\n",
+           "    if assets > 1 && !inside {\n",
+           ("Writfold.Core.Home.home_spec",)),
+    # home (#328): the KB is home only for a working directory inside it
+    Mutant("home-kb-anywhere", "home.rs",
+           "    if inside {\n",
+           "    if inside || true {\n",
+           ("Writfold.Core.Home.home_spec",)),
+    # home (#328): a project directory decides alone
+    Mutant("home-directory-ignored", "home.rs",
+           "    if directory {\n",
+           "    if directory && assets == 0 {\n",
+           ("Writfold.Core.Home.home_spec", "Writfold.Core.Home.directory_wins")),
     # gate lines: a gate is skipped only when every step naming it was
     Mutant("skipped-any-step", "policy/lines.rs",
            "        if !is_skipped(&owners[index]) {",

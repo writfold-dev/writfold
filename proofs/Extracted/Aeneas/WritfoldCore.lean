@@ -4939,6 +4939,36 @@ def handoff.checked
   then handoff.strict complete items
   else ok (handoff.Verdict.Refused 0#usize handoff.Reason.Incomplete)
 
+/-- [writfold_core::home::Home]
+    Source: 'crates/writfold-core/src/home.rs', lines 14:0-25:1
+    Visibility: public -/
+@[discriminant isize]
+inductive home.Home where
+| Directory : home.Home
+| Asset : home.Home
+| Kb : home.Home
+| Ambiguous : home.Home
+| Nothing : home.Home
+
+/-- [writfold_core::home::home]:
+    Source: 'crates/writfold-core/src/home.rs', lines 31:0-45:1
+    Visibility: public -/
+def home.home
+  (directory : Bool) (assets : Std.Usize) (inside : Bool) :
+  Result home.Home
+  := do
+  if directory
+  then ok home.Home.Directory
+  else
+    if assets = 1#usize
+    then ok home.Home.Asset
+    else
+      if assets > 1#usize
+      then ok home.Home.Ambiguous
+      else if inside
+           then ok home.Home.Kb
+           else ok home.Home.Nothing
+
 /-- [writfold_core::idle::newer]:
     Source: 'crates/writfold-core/src/idle.rs', lines 10:0-18:1
     Visibility: public -/

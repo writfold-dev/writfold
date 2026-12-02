@@ -431,6 +431,17 @@ inductive handoff.Verdict where
 | Accepted : handoff.Verdict
 | Refused : Std.Usize → handoff.Reason → handoff.Verdict
 
+/-- [writfold_core::home::Home]
+    Source: 'crates/writfold-core/src/home.rs', lines 14:0-25:1
+    Visibility: public -/
+@[discriminant isize]
+inductive home.Home where
+| Directory : home.Home
+| Asset : home.Home
+| Kb : home.Home
+| Ambiguous : home.Home
+| Nothing : home.Home
+
 /-- [writfold_core::inventory::Root]
     Source: 'crates/writfold-core/src/inventory.rs', lines 13:0-21:1
     Visibility: public -/

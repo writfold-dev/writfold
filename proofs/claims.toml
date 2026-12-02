@@ -2795,6 +2795,27 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/home.rs"
+function = "home"
+lean = "writfold_core.home.home"
+theorems = [
+  "Writfold.Core.Home.ambiguous_never_kb",
+  "Writfold.Core.Home.directory_wins",
+  "Writfold.Core.Home.home_spec",
+  "Writfold.Core.Home.kb_only_without_candidates",
+  "Writfold.Core.Home.outside_unchanged",
+  "Writfold.Core.Conform.home_implements",
+]
+total = "Writfold.Core.Home.home_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "home-ambiguous-falls-to-kb",
+  "home-kb-anywhere",
+  "home-directory-ignored",
+]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/verdict.rs"
 function = "aged"
 lean = "writfold_core.verdict.aged"

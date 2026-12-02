@@ -2,6 +2,7 @@ import Writfold.Conform.Words
 import Writfold.Policy
 import Writfold.Pointer
 import Writfold.Subject
+import Writfold.Home
 import Writfold.Store
 import Writfold.Runs
 import Writfold.Referent
@@ -21,6 +22,7 @@ open Aeneas Aeneas.Std Result
 open writfold_core
 
 deriving instance DecidableEq for writfold_core.subject.Pick
+deriving instance DecidableEq for writfold_core.home.Home
 deriving instance DecidableEq for writfold_core.pointer.Level
 deriving instance DecidableEq for writfold_core.pointer.Pointer
 
@@ -103,6 +105,115 @@ theorem pick_implements (h hk r rk : Bool) :
   intro p hp; rw [hp]
   cases h <;> cases hk <;> cases r <;> cases rk <;>
     simp [Core.Subject.Rule, subjects, pickOf, resolvedOf, Calculus.resolve, Calculus.Candidate.top]
+
+/-! ## Law R: the home a brief is for (#328) -/
+
+/-- A stronger level that offers anything decides alone: the weaker
+candidates behind it change nothing. -/
+theorem resolve_above {hi lo : List (Calculus.Candidate Nat)} {l : Nat}
+    (hne : hi ≠ []) (hhi : ∀ c ∈ hi, c.level = l) (hlo : ∀ c ∈ lo, c.level < l) :
+    Calculus.resolve (hi ++ lo) = Calculus.resolve hi := by
+  have top_hi : ∀ cs : List (Calculus.Candidate Nat), (∀ c ∈ cs, c.level ≤ l) →
+      hi.filter (Calculus.Candidate.top cs) = hi := by
+    intro cs hcs
+    apply List.filter_eq_self.mpr
+    intro c hc
+    simp only [Calculus.Candidate.top, List.all_eq_true, decide_eq_true_eq]
+    intro c' hc'; rw [hhi c hc]; exact hcs c' hc'
+  have all_le : ∀ c ∈ hi ++ lo, c.level ≤ l := by
+    intro c hc
+    rcases List.mem_append.mp hc with h | h
+    · exact Nat.le_of_eq (hhi c h)
+    · exact Nat.le_of_lt (hlo c h)
+  have lo_none : lo.filter (Calculus.Candidate.top (hi ++ lo)) = [] := by
+    apply List.filter_eq_nil_iff.mpr
+    intro c hc
+    obtain ⟨c0, hc0⟩ := List.exists_mem_of_ne_nil hi hne
+    simp only [Calculus.Candidate.top, List.all_eq_true, decide_eq_true_eq, not_forall]
+    exact ⟨c0, List.mem_append_left _ hc0, by rw [hhi c0 hc0]; exact Nat.not_le.mpr (hlo c hc)⟩
+  unfold Calculus.resolve
+  rw [List.filter_append, top_hi _ all_le, lo_none, List.append_nil,
+    top_hi _ (fun c hc => Nat.le_of_eq (hhi c hc))]
+
+/-- `n` candidates at one level, each offering its own referent. -/
+theorem resolve_range (l k n : Nat) :
+    Calculus.resolve ((List.range n).map fun i => (⟨l, some (i + k)⟩ : Calculus.Candidate Nat)) =
+      if n = 0 then .none else if n = 1 then .one k else .ambiguous := by
+  have htop : ∀ cs : List (Calculus.Candidate Nat), (∀ c ∈ cs, c.level = l) →
+      cs.filter (Calculus.Candidate.top cs) = cs := by
+    intro cs hcs
+    apply List.filter_eq_self.mpr
+    intro c hc
+    simp only [Calculus.Candidate.top, List.all_eq_true, decide_eq_true_eq]
+    intro c' hc'; rw [hcs c' hc', hcs c hc]
+  unfold Calculus.resolve
+  rw [htop _ (by intro c hc; simp at hc; obtain ⟨_, _, rfl⟩ := hc; rfl)]
+  match n with
+  | 0 => rfl
+  | 1 => simp
+  | m + 2 =>
+    rw [List.range_succ_eq_map]
+    simp only [List.map_cons, List.map_map]
+    simp only [Nat.add_one_ne_zero, ite_false]
+    split
+    · rename_i hall
+      have h1 : (⟨l, some (1 + k)⟩ : Calculus.Candidate Nat) ∈
+          (List.map ((fun i => (⟨l, some (i + k)⟩ : Calculus.Candidate Nat)) ∘ Nat.succ)
+            (List.range (m + 1))) := by
+        simp only [List.mem_map, List.mem_range, Function.comp]
+        exact ⟨0, by omega, by simp [Nat.add_comm]⟩
+      have := List.all_eq_true.mp hall _ h1
+      simp at this
+    · rfl
+
+/-- The candidates for home, strongest first: the project directory
+(offering 0), each asset project (offering its own), the KB (offering 1). -/
+def homes (d : Bool) (n : Nat) (k : Bool) : List (Calculus.Candidate Nat) :=
+  (if d then [⟨2, some 0⟩] else []) ++
+  ((List.range n).map fun i => ⟨1, some (i + 2)⟩) ++
+  (if k then [⟨0, some 1⟩] else [])
+
+def homeOf : Calculus.Resolution Nat → home.Home
+  | .one 0 => .Directory
+  | .one 1 => .Kb
+  | .one _ => .Asset
+  | .ambiguous => .Ambiguous
+  | .none => .Nothing
+
+theorem home_implements (d : Bool) (n : Usize) (k : Bool) :
+    home.home d n k ⦃ h => h = homeOf (Calculus.resolve (homes d n.val k)) ⦄ := by
+  apply WP.spec_mono (Core.Home.home_spec d n k)
+  intro h hh; subst hh
+  cases d
+  · by_cases hz : n.val = 0
+    · rw [hz]
+      cases k <;> simp [homes, Core.Home.Rule, homeOf, Calculus.resolve, Calculus.Candidate.top]
+    · have hne : (List.range n.val).map (fun i => (⟨1, some (i + 2)⟩ : Calculus.Candidate Nat)) ≠ [] := by
+        simp [hz]
+      have hres : Calculus.resolve (homes false n.val k) =
+          Calculus.resolve ((List.range n.val).map fun i => (⟨1, some (i + 2)⟩ : Calculus.Candidate Nat)) := by
+        unfold homes
+        simp only [Bool.false_eq_true, ite_false, List.nil_append]
+        apply resolve_above hne
+        · intro c hc; simp at hc; obtain ⟨_, _, rfl⟩ := hc; rfl
+        · intro c hc; cases k <;> simp at hc; subst hc; decide
+      rw [hres, resolve_range]
+      by_cases h1 : n.val = 1
+      · simp [h1, Core.Home.Rule, homeOf]
+      · have h2 : 1 < n.val := by omega
+        simp [hz, h1, h2, Core.Home.Rule, homeOf]
+  · have hres : Calculus.resolve (homes true n.val k) =
+        Calculus.resolve [(⟨2, some 0⟩ : Calculus.Candidate Nat)] := by
+      unfold homes
+      simp only [ite_true, List.append_assoc]
+      apply resolve_above (by simp)
+      · intro c hc; simp at hc; subst hc; rfl
+      · intro c hc
+        rcases List.mem_append.mp hc with h | h
+        · simp at h; obtain ⟨_, _, rfl⟩ := h; simp
+        · cases k <;> simp at h; subst h; decide
+    rw [hres]
+    simp [Core.Home.Rule, homeOf, Calculus.resolve, Calculus.Candidate.top]
 
 /-! ## Law R: which record a store's `subject:` names -/
 
