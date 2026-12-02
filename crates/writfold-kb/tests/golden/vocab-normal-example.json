@@ -1,0 +1,244 @@
+{
+  "identity": "ea18292db0d809cb52eb351a60566acc6c53cfb7b6468c3cd0ea22d0fac7520f",
+  "kinds": [
+    {
+      "ancestors": [],
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/cluster.toml"
+      },
+      "chain": "whole",
+      "def": "e6107d43484322d4",
+      "description": "Where services and databases run",
+      "fields": [],
+      "is_a": null,
+      "lifecycle": null,
+      "name": "cluster",
+      "namespace": "",
+      "required": [],
+      "short": "cluster"
+    },
+    {
+      "ancestors": [],
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/database.toml"
+      },
+      "chain": "whole",
+      "def": "4fb227959415f570",
+      "description": "A store of records that services read and write",
+      "fields": [],
+      "is_a": null,
+      "lifecycle": null,
+      "name": "database",
+      "namespace": "",
+      "required": [
+        {
+          "from": "database",
+          "key": "owner"
+        }
+      ],
+      "short": "database"
+    },
+    {
+      "ancestors": [],
+      "at": {
+        "line": 2,
+        "path": ".writfold/vocabulary/kinds/service.toml"
+      },
+      "chain": "whole",
+      "def": "f0d94879887ead69",
+      "description": "A deployed process with an owner and an API",
+      "fields": [],
+      "is_a": null,
+      "lifecycle": {
+        "from": "service",
+        "name": "service"
+      },
+      "name": "service",
+      "namespace": "",
+      "required": [
+        {
+          "from": "service",
+          "key": "owner"
+        },
+        {
+          "from": "service",
+          "key": "locator"
+        }
+      ],
+      "short": "service"
+    }
+  ],
+  "lifecycles": [
+    {
+      "def": "31e2013d27e7069e",
+      "edges": [
+        {
+          "from": "active",
+          "needs": [],
+          "to": "deprecated",
+          "way": "clean"
+        },
+        {
+          "from": "active",
+          "needs": [],
+          "to": "retired",
+          "way": "past"
+        },
+        {
+          "from": "deprecated",
+          "needs": [],
+          "to": "active",
+          "way": "clean"
+        },
+        {
+          "from": "deprecated",
+          "needs": [],
+          "to": "retired",
+          "way": "clean"
+        },
+        {
+          "from": "planned",
+          "needs": [],
+          "to": "active",
+          "way": "clean"
+        }
+      ],
+      "name": "service",
+      "states": [
+        {
+          "final": false,
+          "state": "planned"
+        },
+        {
+          "final": false,
+          "state": "active"
+        },
+        {
+          "final": false,
+          "state": "deprecated"
+        },
+        {
+          "final": true,
+          "state": "retired"
+        }
+      ]
+    }
+  ],
+  "namespaces": [],
+  "relations": [
+    {
+      "builtin": true,
+      "def": "aee1efa46e6a838a",
+      "each_from": null,
+      "from": null,
+      "lifecycle": null,
+      "name": "alerts-on",
+      "to": null
+    },
+    {
+      "builtin": true,
+      "def": "a1a73a1a46c08970",
+      "each_from": null,
+      "from": null,
+      "lifecycle": null,
+      "name": "consumes",
+      "to": null
+    },
+    {
+      "builtin": true,
+      "def": "190fe167a58da835",
+      "each_from": null,
+      "from": null,
+      "lifecycle": null,
+      "name": "defines-contract-for",
+      "to": null
+    },
+    {
+      "builtin": false,
+      "def": "c26162a02ca7af64",
+      "each_from": null,
+      "from": [
+        "service"
+      ],
+      "lifecycle": null,
+      "name": "depends-on",
+      "to": [
+        "service",
+        "database"
+      ]
+    },
+    {
+      "builtin": true,
+      "def": "50f20d9969b195c4",
+      "each_from": null,
+      "from": null,
+      "lifecycle": null,
+      "name": "deploys",
+      "to": null
+    },
+    {
+      "builtin": true,
+      "def": "13ce76cf690e0393",
+      "each_from": null,
+      "from": null,
+      "lifecycle": null,
+      "name": "documents",
+      "to": null
+    },
+    {
+      "builtin": false,
+      "def": "c9d773d37f7be371",
+      "each_from": null,
+      "from": [
+        "cluster"
+      ],
+      "lifecycle": null,
+      "name": "hosts",
+      "to": [
+        "service",
+        "database"
+      ]
+    },
+    {
+      "builtin": true,
+      "def": "9532a78830c9446a",
+      "each_from": null,
+      "from": null,
+      "lifecycle": null,
+      "name": "implements",
+      "to": null
+    },
+    {
+      "builtin": true,
+      "def": "d31affa031115e31",
+      "each_from": null,
+      "from": null,
+      "lifecycle": null,
+      "name": "monitors",
+      "to": null
+    },
+    {
+      "builtin": true,
+      "def": "7d9ee455b51579fb",
+      "each_from": null,
+      "from": null,
+      "lifecycle": null,
+      "name": "owned-by",
+      "to": null
+    },
+    {
+      "builtin": true,
+      "def": "f3d5ab5ca2bd0f77",
+      "each_from": null,
+      "from": null,
+      "lifecycle": null,
+      "name": "produces",
+      "to": null
+    }
+  ],
+  "schema": "writfold-vocabulary/1",
+  "unread": [],
+  "whole": true
+}

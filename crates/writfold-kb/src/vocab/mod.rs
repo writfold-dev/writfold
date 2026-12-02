@@ -19,6 +19,8 @@ pub mod decl_needs;
 pub mod listing;
 pub mod load;
 pub mod names;
+pub mod normal;
+pub mod normal_life;
 pub mod places;
 pub mod places_kind;
 pub mod places_rel;
@@ -133,6 +135,14 @@ pub enum EachFrom {
 
 impl EachFrom {
     pub const WORDS: [&'static str; 3] = ["one", "some", "at-most-one"];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            EachFrom::One => "one",
+            EachFrom::Some => "some",
+            EachFrom::AtMostOne => "at-most-one",
+        }
+    }
 
     pub fn of(word: &str) -> Option<Self> {
         match word {

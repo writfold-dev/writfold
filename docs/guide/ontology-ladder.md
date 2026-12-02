@@ -1,0 +1,279 @@
+# The ontology ladder: taxonomy, ontology, knowledge base, guardrails
+
+> **Status:** built in v0.6.0-dev.47 for the parts it shows, which are the vocabulary keys and verbs of v0.6.0-dev.42 to dev.47 ([#304](https://github.com/writfold-dev/writfold/issues/304), part of [#299](https://github.com/writfold-dev/writfold/issues/299); the design is the [ontology ladder RFC](../rfcs/2026-12-02-ontology-ladder.md)). Every command and output below was run against the v0.6.0-dev.47 binary in a scratch KB; run ids, digests and paths are the ones of that run, and a `…` stands for text left out. What is not built is [listed at the end](#what-is-not-built) and labelled planned, with its issues.
+
+The [vocabulary guide](vocabulary.md) explains each file and key. This page puts them in order. A team's words come in four rungs, each built on the one below it, and each rung does three things with its words: it **declares** them in a file, it **flags** the records that do not fit when it reads, and it **refuses** the writes that would not fit. Declaring is optional at every rung: a KB with no `.writfold/vocabulary/` directory behaves as it always did.
+
+| Rung | What it is | Declared in | Flagged by | Refused by |
+|---|---|---|---|---|
+| 1 Taxonomy | the kinds of thing, in a tree | `kinds/*.toml`: `is_a`, `required`, `[field.*]`, subdirectories | `kb vocab check`, `kb context` | `record asset` |
+| 2 Ontology | how things relate and change | `relations/*.toml`, `lifecycles/*.toml`: `from`, `to`, `each_from`, `edges`, `past`, `[needs]` | `kb vocab check`, `kb context` | `record link`, `status --set` |
+| 3 Knowledge base | the records, as instances of the first two | `inventory/assets/`, `inventory/relationships/` | `kb vocab check [--since REV]`; `kb vocab --json` gives the whole to a tool | the same two writes |
+| 4 Guardrails | rules that hold the three below | a gate over `kb vocab check`; `[needs]` naming a gate | the gate's receipt, `stale` when anything in its scope moved | `status --set` across a gated edge |
+
+One rule runs up all four: **a rung only withholds.** A declaration takes admissions away and never makes one; "no" is said only of a universe that was read whole; a word that cannot be told is `untyped`, never a misfit; and a gate never passes on what it could not judge ([laws](../writfold/laws.md): law V, law T, law L). The reference for every file and string is [the vocabulary grammar](../writfold/vocabulary-grammar.md).
+
+## The domain
+
+A small platform team keeps its estate in a KB. It has services and databases, which are both things that run, and teams that answer for them. A service goes from `planned` to `active` to `deprecated`, and may not be `retired` until someone has switched it off. The KB is a Git repository with `inventory/assets/` and `inventory/relationships/`; the vocabulary goes in `.writfold/vocabulary/`.
+
+## Rung 1: taxonomy
+
+A taxonomy says what kinds of thing there are and which are kinds of which. One file per kind; its name is the file's stem, and a subdirectory is a namespace (`org/team`).
+
+```toml
+# .writfold/vocabulary/kinds/workload.toml
+schema = "writfold-asset-kind/1"
+kind = "workload"
+description = "Anything that runs"
+required = ["owner"]
+```
+
+```toml
+# .writfold/vocabulary/kinds/service.toml
+schema = "writfold-asset-kind/1"
+kind = "service"
+description = "A deployed process with an API"
+is_a = "workload"
+required = ["locator"]
+
+[field.locator]
+type = "string"
+
+[field.criticality]
+type = "string"
+enum = ["low", "medium", "high"]
+```
+
+```toml
+# .writfold/vocabulary/kinds/database.toml
+schema = "writfold-asset-kind/1"
+kind = "database"
+description = "A store of records"
+is_a = "workload"
+```
+
+```toml
+# .writfold/vocabulary/kinds/org/team.toml
+schema = "writfold-asset-kind/1"
+kind = "team"
+description = "A group answerable for workloads"
+```
+
+A service and a database are workloads, so both need an `owner` as well as what their own file asks. `kb vocab` lists the kinds, and a requirement that came from above says where:
+
+```text
+$ writfold kb lint
+# coverage=complete files=4 clean=4 invalid=0 errors=0 warnings=0
+$ writfold kb vocab
+kind database [declared] A store of records assets=0 is_a=workload required[workload]=owner @.writfold/vocabulary/kinds/database.toml:2
+kind org/team [declared] A group answerable for workloads assets=0 @.writfold/vocabulary/kinds/org/team.toml:2
+kind service [declared] A deployed process with an API assets=0 required=locator fields=locator:string,criticality:string is_a=workload required[workload]=owner @.writfold/vocabulary/kinds/service.toml:2
+kind workload [declared] Anything that runs assets=0 required=owner @.writfold/vocabulary/kinds/workload.toml:2
+relation alerts-on [built-in] any -> any links=0
+…
+# coverage=complete records=0/0 shown=14 omitted=0 kinds=4 lifecycles=0 relations=0+10 identity=d9ffe74f359c kb=none index=rebuilt cursor=none q=a5fd9aff9273
+```
+
+- **Declared:** the kinds, the tree between them, the keys each requires and the type of a key's value.
+- **Flagged:** an asset whose kind is not declared, whose required key is missing, or whose value is not of the declared type, once any kind file exists. A hand-written asset with `"criticality": "urgent"`:
+
+  ```text
+  $ writfold kb vocab check
+  asset quay-cache [active] Quay cache @inventory/assets/quay-cache.json:1 !vocab=misfit
+    vocab: field "criticality" of kind service takes one of "low", "medium", "high", and this asset has "urgent" @.writfold/vocabulary/kinds/service.toml:10
+  # coverage=complete records=1/1 shown=1 omitted=0 vocabulary=misfit judged=1 fits=0 misfit=1 untyped=0 free=0 identity=d9ffe74f359c kb=none index=refreshed:1 cursor=none q=343ca7b2744f
+  ```
+
+- **Refused:** a write of an asset that does not fit.
+
+  ```text
+  $ writfold kb record asset quay-ui --kind dashboard --name "Quay board"
+  writfold kb: refused: kind "dashboard" is not declared (database, org/team, service, workload); add .writfold/vocabulary/kinds/dashboard.toml or use a declared kind
+  ```
+
+Details: [subkinds and typed fields](vocabulary.md#subkinds-and-typed-fields), [namespaces](vocabulary.md#namespaces).
+
+## Rung 2: ontology
+
+An ontology adds the relations between the kinds and the changes a kind goes through. `from` and `to` name kinds, and a subkind counts as its parent; `each_from = "one"` asks every workload for exactly one owner. A lifecycle lists the changes taken on the record (`edges`), those taken only after the fact (`past`), the final states, and what a change needs.
+
+```toml
+# .writfold/vocabulary/relations/owned-by.toml
+schema = "writfold-relation/1"
+relation = "owned-by"
+description = "The team answerable for a workload"
+from = ["workload"]
+to = ["org/team"]
+each_from = "one"
+```
+
+```toml
+# .writfold/vocabulary/relations/depends-on.toml
+schema = "writfold-relation/1"
+relation = "depends-on"
+description = "A service needs another service or a database"
+from = ["service"]
+to = ["service", "database"]
+```
+
+```toml
+# .writfold/vocabulary/lifecycles/service.toml
+schema = "writfold-lifecycle/1"
+lifecycle = "service"
+states = ["planned", "active", "deprecated", "retired"]
+edges = ["planned -> active", "active -> deprecated", "deprecated -> retired"]
+past = ["active -> retired"]
+final = ["retired"]
+
+[needs]
+"deprecated -> retired" = ["gate:decommission"]
+```
+
+The service kind takes the lifecycle with one more line, `lifecycle = "service"`, under `is_a`. `kb vocab` now lists two declared relations and the lifecycle:
+
+```text
+$ writfold kb vocab
+kind database [declared] A store of records assets=0 is_a=workload required[workload]=owner @.writfold/vocabulary/kinds/database.toml:2
+…
+kind service [declared] A deployed process with an API assets=0 lifecycle=service required=locator fields=locator:string,criticality:string is_a=workload required[workload]=owner @.writfold/vocabulary/kinds/service.toml:2
+…
+relation depends-on [declared] A service needs another service or a database service -> service|database links=0 @.writfold/vocabulary/relations/depends-on.toml:2
+relation owned-by [declared] The team answerable for a workload workload -> org/team links=0 @.writfold/vocabulary/relations/owned-by.toml:2
+…
+lifecycle service [declared] 4 states, 4 changes, final: retired @.writfold/vocabulary/lifecycles/service.toml:2
+# coverage=complete records=0/0 shown=15 omitted=0 kinds=4 lifecycles=1 relations=2+10 identity=20308addd83e kb=none index=refreshed:1 cursor=none q=a5fd9aff9273
+```
+
+- **Declared:** which kinds a relation joins, how many ends each subject takes, the states and the changes between them.
+- **Flagged:** a workload with no owner (below), a relationship whose ends are of the wrong kind, a state word the lifecycle does not list.
+- **Refused:** a link that breaks the ends or the count, and a state change the lifecycle does not list (shown here with the assets written in the next rung, `quay-api` owned by `team-quay`, and a second team, `team-dock`):
+
+  ```text
+  $ writfold kb record link owned-by quay-api team-dock
+  writfold kb: refused: owned-by takes one per service; quay-api already has team-quay, so linking team-dock would make 2 (.writfold/vocabulary/relations/owned-by.toml:6)
+  $ writfold kb status quay-api --set retired
+  writfold kb: refused: planned -> retired is not a change lifecycle service lists; from planned: active (.writfold/vocabulary/lifecycles/service.toml:2)
+  ```
+
+Details: [counted relations](vocabulary.md#counted-relations), [changing a state on the record](vocabulary.md#changing-a-state-on-the-record).
+
+## Rung 3: the knowledge base
+
+The records are the instances. An asset is a thing of a kind; a relationship is a link of a relation. Writing them is how the KB grows, and the two rungs below judge each one as it is written and again when it is read:
+
+```text
+$ writfold kb record asset team-quay --kind org/team --name "Quay team"
+asset team-quay [active] Quay team @inventory/assets/team-quay.json:5
+$ writfold kb record asset quay-api --kind service --name "Quay API" --owner team-quay --locator https://quay.example/api
+asset quay-api [planned] Quay API @inventory/assets/quay-api.json:6
+$ writfold kb record asset quay-db --kind database --name "Quay database" --owner team-quay
+asset quay-db [active] Quay database @inventory/assets/quay-db.json:6
+$ writfold kb record link depends-on quay-api quay-db
+relationship rel:depends-on__quay-api__quay-db [explicit] quay-api depends-on quay-db @inventory/relationships/depends-on__quay-api__quay-db.json:4
+```
+
+A new asset is allowed to be written before its owner link exists, since the asset has to exist first, so `kb vocab check` reports it until the link is there:
+
+```text
+$ writfold kb vocab check
+asset quay-api [planned] Quay API @inventory/assets/quay-api.json:6 !vocab=misfit
+  vocab: owned-by takes one per service; quay-api has none @.writfold/vocabulary/relations/owned-by.toml:6
+asset quay-db [active] Quay database @inventory/assets/quay-db.json:6 !vocab=misfit
+  vocab: owned-by takes one per database; quay-db has none @.writfold/vocabulary/relations/owned-by.toml:6
+# coverage=complete records=4/4 shown=2 omitted=0 vocabulary=misfit judged=4 fits=2 misfit=2 untyped=0 free=0 identity=20308addd83e kb=none index=fresh cursor=none q=343ca7b2744f
+$ writfold kb record link owned-by quay-api team-quay
+relationship rel:owned-by__quay-api__team-quay [explicit] quay-api owned-by team-quay @inventory/relationships/owned-by__quay-api__team-quay.json:4
+$ writfold kb record link owned-by quay-db team-quay
+relationship rel:owned-by__quay-db__team-quay [explicit] quay-db owned-by team-quay @inventory/relationships/owned-by__quay-db__team-quay.json:4
+$ writfold kb vocab check
+# coverage=complete records=7/7 shown=0 omitted=0 vocabulary=conforms judged=7 fits=7 misfit=0 untyped=0 free=0 identity=20308addd83e kb=none index=fresh cursor=none q=343ca7b2744f
+```
+
+`conforms` is said only because something was judged and all of it fit: with no vocabulary, or no records, the answer is `unknown`. The trailer's `identity=` is the first twelve digits of the identity of the vocabulary, so two clones can tell whether they are judging by the same one.
+
+### The vocabulary itself, for tools
+
+`kb vocab --json` also prints the whole vocabulary as one derived document under the key `vocabulary` (schema `writfold-vocabulary/1`; the shape is [on the reference page](../writfold/vocabulary-grammar.md#the-normal-form)). It depends on the declarations alone, never on the records, and nothing reads it back as a source. An agent that wants to know what a `service` is, and where each requirement came from, reads it rather than the three directories:
+
+```text
+$ writfold kb vocab --json | jq -c '.vocabulary.kinds[] | select(.name == "service")'
+{"ancestors":["workload"],"at":{"line":2,"path":".writfold/vocabulary/kinds/service.toml"},"chain":"whole","def":"462da6578e766388","description":"A deployed process with an API","fields":[{"enum":null,"from":"service","key":"locator","maximum":null,"minimum":null,"type":"string"},{"enum":["low","medium","high"],"from":"service","key":"criticality","maximum":null,"minimum":null,"type":"string"}],"is_a":"workload","lifecycle":{"from":"service","name":"service"},"name":"service","namespace":"","required":[{"from":"service","key":"locator"},{"from":"workload","key":"owner"}],"short":"service"}
+$ writfold kb vocab --json | jq -c '.vocabulary | del(.kinds, .relations, .lifecycles)'
+{"identity":"20308addd83e6c843f6955b713b5c470f68fafd787bb2805366953f2db82e322","namespaces":["org"],"schema":"writfold-vocabulary/1","unread":[],"whole":true}
+$ writfold kb vocab --json | jq -c '.vocabulary.lifecycles[0].edges[]'
+{"from":"active","needs":[],"to":"deprecated","way":"clean"}
+{"from":"active","needs":[],"to":"retired","way":"past"}
+{"from":"deprecated","needs":["gate:decommission"],"to":"retired","way":"clean"}
+{"from":"planned","needs":[],"to":"active","way":"clean"}
+```
+
+`whole` is true when every file of the three directories read; with one that did not, `whole` is false and `unread` names it, so a reader knows that a kind it does not find may merely be unread. The `identity` begins with the `identity=` of the trailer. See [json](json.md#vocabulary-from-v0-6-0-dev-42).
+
+- **Declared:** nothing new; the records are what the first two rungs judge.
+- **Flagged:** by `kb vocab check`, and in `kb context ID` on the record asked about; `kb vocab check --since REV` also judges the changes made since a revision, such as a state set by hand.
+- **Refused:** by the two writes of the rungs below, which is the only place a record is stopped.
+
+## Rung 4: guardrails
+
+A guardrail turns a judgment into something that holds without anyone remembering to ask. Two are built.
+
+**A gate over the vocabulary.** A mechanical gate whose command is `kb vocab check` and whose scope covers the vocabulary and the inventory. Its receipt goes `stale` as soon as either moves ([gates](gates.md), [the recipe](vocabulary.md#keeping-the-kb-conforming-a-gate)):
+
+```toml
+# .writfold/gates/vocabulary.toml
+schema = "writfold-gate/1"
+id = "vocabulary"
+version = 1
+class = "mechanical"
+timeout_seconds = 120
+argv = ["writfold", "kb", "vocab", "check"]
+scope = [".writfold/vocabulary/**", "inventory/**"]
+description = "every asset and relationship fits the declared vocabulary"
+```
+
+```text
+$ writfold kb gate run vocabulary --run RUN --repo .
+gate vocabulary [satisfied] mechanical pass exit=0 at ladder-kb@044819455b2e scope=8be84e4307f2 paths=14 @runs/RUN/gates/vocabulary-….json:1
+```
+
+**A gate on a change.** The `[needs]` entry of the lifecycle names a gate that must have passed for this record before the change is taken:
+
+```toml
+# .writfold/gates/decommission.toml
+schema = "writfold-gate/1"
+id = "decommission"
+version = 1
+class = "mechanical"
+timeout_seconds = 60
+argv = ["true"]
+scope = ["inventory/**"]
+description = "the service has been switched off"
+```
+
+```text
+$ writfold kb status quay-api --set active
+asset quay-api [active] Quay API @inventory/assets/quay-api.json:6
+$ writfold kb status quay-api --set deprecated
+asset quay-api [deprecated] Quay API @inventory/assets/quay-api.json:6
+$ writfold kb status quay-api --set retired
+writfold kb: refused: deprecated -> retired of quay-api needs gate decommission passed for it: no receipt of this run is about it; next: writfold kb gate run decommission --record quay-api
+$ writfold kb gate run decommission --record quay-api --run RUN --repo .
+gate decommission [pass] mechanical pass exit=0 record=quay-api@8d9fc6c23fcc @runs/RUN/gates/decommission-….json:1
+$ writfold kb status quay-api --set retired
+asset quay-api [retired] Quay API @inventory/assets/quay-api.json:6
+```
+
+- **Declared:** a gate, and the edge that needs it.
+- **Flagged:** a gate whose receipt is `stale` or `failed`; `kb vocab check --since` for a hand edit across a gated edge.
+- **Refused:** the change across the edge, with the command that would allow it ([gated edges](vocabulary.md#gated-edges)). A receipt about another record, or about this one before its file changed, does not count.
+
+## What is not built
+
+Everything below is **planned**; none of it acts in v0.6.0-dev.47, and the commands in these lists are not on the binary. They are accepted designs, each with its issues:
+
+- **Citations of the vocabulary** (v0.6.0-dev.48, [#305](https://github.com/writfold-dev/writfold/issues/305) to [#308](https://github.com/writfold-dev/writfold/issues/308); [RFC](../rfcs/2026-12-02-ontology-citations.md)): a document citing a kind, relation or lifecycle by the `def` digest the normal form carries, and `stale` saying when that declaration has moved. The digest is printed today, and nothing reads it.
+- **Queries in ontology terms** (v0.6.0-dev.49, [#309](https://github.com/writfold-dev/writfold/issues/309) to [#315](https://github.com/writfold-dev/writfold/issues/315); [RFC](../rfcs/2026-12-02-kb-queries-in-ontology-terms.md)): `kb find --where` (every asset of a kind or below it, in a state, with a field or a link), `context --rel`, `impact --rel` and `kb path`, `kb vocab next ID` (the changes a record may take now) and `delta --where`. Today `find` lists by record kind only and `context` shows a record's neighbours.
+- **Query gates** (v0.6.0-dev.50, [#316](https://github.com/writfold-dev/writfold/issues/316) to [#319](https://github.com/writfold-dev/writfold/issues/319); [RFC](../rfcs/2026-12-02-ontology-guardrails.md)): a query with an expectation as a gate (`--expect none|some`), `@record` for the record a gate is bound to, and a check that a gate named in `[needs]` exists. Today a gate over the vocabulary is the `kb vocab check` one above.
+- **`[needs]` values other than `gate:<id>`**, and counts above one: see [what is not built](vocabulary.md#what-is-not-built) in the vocabulary guide.
+- The website describes none of this until the verbs are exercised on `main`.

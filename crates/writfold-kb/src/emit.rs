@@ -89,6 +89,9 @@ pub struct Answer {
     /// Text the application draws on stderr beside the rows, as it is
     /// (a delivery's findings drawn against the candidate). Not in JSON.
     pub drawn: Option<String>,
+    /// JSON only: a derived document the verb adds to the envelope, under
+    /// the key and as the value given (`kb vocab`'s normal form).
+    pub document: Option<(&'static str, serde_json::Value)>,
 }
 
 /// The invocation: verb and arguments (they make the query digest), budget,

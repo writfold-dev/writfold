@@ -9,6 +9,9 @@ pub fn body(answer: &Answer, frame: &Frame, trailer: Value, rows: &[Row]) -> Str
     let rows: Vec<Value> = rows.iter().map(row_json).collect();
     let mut body = json!({"writfold_kb": 1, "verb": frame.verb, "rows": rows,
                       "notes": answer.notes, "trailer": trailer});
+    if let Some((key, document)) = &answer.document {
+        body[*key] = document.clone();
+    }
     if let Some(report) = &answer.report {
         body["diagnostics"] = crate::defs::json(report);
     }

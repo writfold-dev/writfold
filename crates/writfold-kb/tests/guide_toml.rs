@@ -16,7 +16,7 @@ use blocks::blocks;
 
 type TestResult<T = ()> = Result<T, Box<dyn Error>>;
 
-const PAGES: [&str; 18] = [
+const PAGES: [&str; 19] = [
     "adopting",
     "tour",
     "README",
@@ -35,6 +35,7 @@ const PAGES: [&str; 18] = [
     "agents",
     "research",
     "vocabulary",
+    "ontology-ladder",
 ];
 
 fn guide() -> PathBuf {

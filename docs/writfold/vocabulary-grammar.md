@@ -8,14 +8,14 @@ The [vocabulary guide](../guide/vocabulary.md) says how to use a vocabulary. Thi
 
 - **Notation.** W3C EBNF, as in the XML specification: `[a-z]` is a character class, `[^…]` its complement, `#xN` a code point, `* + ?` repetition, `/* … */` a comment. `EOF` is the end of the file. W3C EBNF has character classes, so each lexical rule here is the byte test in the code.
 - **`S(X)`** in a file grammar is a string value (any of the four string forms of L0) whose decoded text matches `X`. **`K(X)`** is a quoted key whose decoded text matches `X`.
-- **Layers.** L0 is the TOML subset every definition file uses. L1 is the names. L2 is the three vocabulary files. Then come the records a vocabulary judges, the citation and query strings, and the normal form.
+- **Layers.** L0 is the TOML subset every definition file uses. L1 is the names. L2 is the three vocabulary files. Then come the records a vocabulary judges, the citation and query strings, and the normal form (shipped in dev.47).
 - **Marks.** A block under a **shipped** line describes v0.6.0-dev.43. A block under a **planned** line is preceded by `<!-- planned -->` and is refused or ignored by that binary.
 
 | Rung | What it adds | Shipped | Planned |
 |---|---|---|---|
 | 1 Taxonomy | kinds, required keys | `kind`, `description`, `required`, `lifecycle` | `is_a`, `[field.*]`, namespaces: shipped in dev.44 ([#283](https://github.com/writfold-dev/writfold/issues/283), [#298](https://github.com/writfold-dev/writfold/issues/298)) |
 | 2 Ontology | relations and lifecycles | `from`, `to`, `states`, `edges`, `past`, `final` | `each_from`: shipped in dev.45 ([#284](https://github.com/writfold-dev/writfold/issues/284)); `[needs]`: shipped in dev.46, gating `status --set` ([#285](https://github.com/writfold-dev/writfold/issues/285), [#295](https://github.com/writfold-dev/writfold/issues/295)) |
-| 3 Knowledge base | records as instances | places and fits, `kb vocab`, `kb vocab check [--since]`, record citations, `is_a` chains and typed fields (dev.44), counted relations (dev.45) | `kind=vocab` citations, `find --where`, the normal form |
+| 3 Knowledge base | records as instances | places and fits, `kb vocab`, `kb vocab check [--since]`, record citations, `is_a` chains and typed fields (dev.44), counted relations (dev.45) | `kind=vocab` citations, `find --where` |
 | 4 Guardrails | rules in ontology terms | a gate over `kb vocab check`; guard `require = ["gate:<id>"]` | `--expect`, `@record`, gates on an edge |
 
 ## L0: the TOML subset
@@ -313,9 +313,8 @@ Target    ::= Word | "rel:" Word | "@record"          /* @record: the record a g
 
 ## The normal form
 
-**Planned** ([#296](https://github.com/writfold-dev/writfold/issues/296), v0.6.0-dev.47). `kb vocab --json` will print the vocabulary as one derived document, never read back as a source. The schema name `writfold-vocabulary/1` does not exist yet.
+**Shipped in v0.6.0-dev.47** ([#296](https://github.com/writfold-dev/writfold/issues/296); `crates/writfold-kb/src/vocab/normal.rs`). `writfold kb vocab --json` prints the vocabulary as one derived document under the envelope key `vocabulary`, never read back as a source. Its schema name is `writfold-vocabulary/1`.
 
-<!-- planned -->
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -344,7 +343,7 @@ Target    ::= Word | "rel:" Word | "@record"          /* @record: the record a g
           "type": {"enum": ["string", "integer", "boolean"]},
           "minimum": {"type": ["integer", "null"]},
           "maximum": {"type": ["integer", "null"]},
-          "enum": {"type": ["array", "null"], "items": {"type": "string"}},
+          "enum": {"type": ["array", "null"], "items": {"type": ["string", "integer"]}},
           "from": {"type": "string"}}}},
         "def": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
         "at": {"type": "object", "properties": {"path": {"type": "string"}, "line": {"type": "integer"}}}}}},
@@ -379,7 +378,12 @@ Target    ::= Word | "rel:" Word | "@record"          /* @record: the record a g
 - Every name is qualified, and each list is sorted by name.
 - `null` in a relation's `from` or `to` means any kind. `ancestors` is `null` when the chain is not whole.
 - `from` on an inherited `required` key, field or lifecycle names the kind that declares it.
-- `def` is the pin a `kind=vocab` citation carries.
+- `def` is the pin a `kind=vocab` citation carries: 16 hexadecimal digits of SHA-256 over the entry's canonical JSON (keys sorted, no spaces) without `def` and `at`, so it moves when the declaration or a kind above it moves, and not when the file moves.
+- `lifecycle` on a kind is the nearest one in its chain, qualified; `from` names the kind that wrote it. A relation's `lifecycle` is qualified the same way. A name that finds no declaration, or more than one, is printed as written.
+- `ancestors` lists the kinds above, nearest first. `chain` is `cycle` when the parents lead back to a kind already passed, and `unread` when a parent is missing, ambiguous or did not read.
+- A lifecycle's `states` keep the order of the file; its `edges` are the changes of `edges` and `past` together, sorted, with `way` `clean` (listed in `edges`), `past` or `either`, and `needs` the words of its `[needs]` entry. The built-in relations are listed with `builtin` true and no ends.
+- An `enum` lists strings or integers as the file does. `unread` lists each file that did not read, with the code of its first error; `whole` is false while any is there or a directory could not be listed.
+- In the JSON of the verb, `rows` and `trailer` are those of `kb vocab`; with no vocabulary there is no `vocabulary` key and the trailer says `answer` `unknown`, `reason` `no-vocabulary`.
 - Instance counts stay on the rows of `kb vocab`, so this document depends on the vocabulary alone.
 
 ## How this page is kept true
@@ -391,6 +395,6 @@ Target    ::= Word | "rel:" Word | "@record"          /* @record: the record a g
 3. every `toml` block on this page read by the reader of its schema, and every block after `<!-- planned -->` refused;
 4. the key names in the grammar compared with the readers' constants (`KIND_KEYS`, `RELATION_KEYS`, `decl_life::KEYS`, `decl_field::KEYS`);
 5. random files of the grammar read without such a fault;
-6. a planned block of the three file rules reads differently from the shipped one (a sentence only the plan takes is refused today, one only the shipped rules take is read), so a mark cannot outlive what it labels. The planned blocks of citations, queries and the normal form are not yet held by a test.
+6. a planned block of the three file rules reads differently from the shipped one (a sentence only the plan takes is refused today, one only the shipped rules take is read), so a mark cannot outlive what it labels. The normal form's schema is held by `crates/writfold-kb/tests/vocab_normal.rs`, which checks the output of every `ok-*` case and of the example against it, key by key. The planned blocks of citations and queries are not yet held by a test.
 
 A key the readers know and this page lacks, or a production this page states that the reader does not read, fails the test.

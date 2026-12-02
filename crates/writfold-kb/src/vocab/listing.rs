@@ -186,6 +186,7 @@ pub fn answer(session: &Session<'_>) -> Result<Answer> {
     answer
         .words
         .push(("identity", super::check::short(&v.identity())));
+    answer.document = Some(("vocabulary", super::normal::document(v)));
     answer.partial = !v.problems().is_empty();
     if answer.partial {
         answer.report = Some(v.report());
