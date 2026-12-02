@@ -30,7 +30,7 @@ PROV reading is a mapping only: no verb reads it.
 | `observation` | entity | createNew | run, subject | `writfold-observation/1` | prov:Entity, wasGeneratedBy the run of a checker |
 | `post` | entity | createNew | candidate, run | `writfold-delivery-post/1` | prov:Entity, wasAttributedTo the name given with --by |
 | `event` | activity | local | — | `writfold-session-event/1`, `writfold-event/1`, `writfold-guard-log/1` | prov:Activity reported by the harness (wasAssociatedWith); class reported |
-| `index` | entity | derived | — | `writfold-kb-extract/3`, `writfold-snapshot/1`, `writfold-manifest/1`, `writfold-vocabulary/1` | derived; no PROV term |
+| `index` | entity | derived | — | `writfold-kb-extract/4`, `writfold-snapshot/1`, `writfold-manifest/1`, `writfold-vocabulary/1` | derived; no PROV term |
 | `scratch` | entity | local | document | `writfold-proposal/1`, `writfold-draft/1`, `writfold-kb-mark/1` | none: work in hand, never a fact |
 | `actor` | agent | reported | — | — | — |
 

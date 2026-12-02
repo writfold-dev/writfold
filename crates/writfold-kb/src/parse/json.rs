@@ -54,9 +54,50 @@ pub fn parse(path: &str, kind: Kind, raw: &str) -> Result<Facts, String> {
 }
 
 /// Any other JSON file: scanned as a document; it need not be an object.
-pub fn document(_path: &str, raw: &str) -> Result<Facts, String> {
-    serde_json::from_str::<Value>(raw).map_err(|error| format!("invalid JSON: {error}"))?;
-    Ok(Facts::default())
+pub fn document(path: &str, raw: &str) -> Result<Facts, String> {
+    let value =
+        serde_json::from_str::<Value>(raw).map_err(|error| format!("invalid JSON: {error}"))?;
+    let mut facts = Facts::default();
+    if let Value::Object(map) = value
+        && is_artifacts(path, &map)
+    {
+        facts.citations = artifact_citations(raw, &map);
+    }
+    Ok(facts)
+}
+
+/// A run's artifacts file (`runs/<run>/artifacts/<name>.json`, schema
+/// `writfold-artifacts/1`): its `tokens` are citations like any other
+/// (#328), so `stale` judges them and the read verbs show their verdicts.
+fn is_artifacts(path: &str, map: &Map<String, Value>) -> bool {
+    matches!(
+        path.split('/').collect::<Vec<_>>().as_slice(),
+        ["runs", _, "artifacts", _]
+    ) && text(map, "schema").as_deref() == Some("writfold-artifacts/1")
+}
+
+/// Each token of `tokens`, at the line of its list item (the writer puts
+/// one item per line; a file on one line gives line 1 for each).
+fn artifact_citations(raw: &str, map: &Map<String, Value>) -> Vec<crate::model::Citation> {
+    let start = line_of(raw, "tokens");
+    let lines: Vec<u32> = raw
+        .lines()
+        .enumerate()
+        .skip(usize::try_from(start).unwrap_or(usize::MAX))
+        .filter(|(_, line)| line.trim_start().starts_with('"'))
+        .filter_map(|(index, _)| u32::try_from(index + 1).ok())
+        .collect();
+    strings(map, "tokens")
+        .iter()
+        .enumerate()
+        .flat_map(|(index, token)| {
+            let line = lines.get(index).copied().unwrap_or(start);
+            cite::tokens(token).into_iter().map(move |mut c| {
+                c.line = line;
+                c
+            })
+        })
+        .collect()
 }
 
 fn asset(raw: &str, map: Map<String, Value>) -> Result<Facts, String> {

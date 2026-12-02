@@ -13,7 +13,7 @@
 /// Bumped when the schema changes; a different stored value rebuilds.
 pub const SCHEMA: &str = "7";
 /// Bumped when derivation changes; a different stored value rebuilds.
-pub const EXTRACTOR: &str = "writfold-kb-extract/3";
+pub const EXTRACTOR: &str = "writfold-kb-extract/4";
 
 pub const DDL: &str = "
 PRAGMA user_version = 7;

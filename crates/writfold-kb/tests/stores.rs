@@ -215,6 +215,54 @@ fn a_run_artifact_is_a_pinned_citation_that_survives_reorganising() -> TestResul
     Ok(())
 }
 
+/// `stale` judges a run's artifacts as it judges any store citation (#328):
+/// fresh at the pin after the store is reorganised, and, once the store is
+/// not declared, judged at head like any repository.
+#[test]
+fn stale_judges_a_run_artifact_in_its_store() -> TestResult {
+    let (w, origin, clone) = stored()?;
+    let rev = git(&clone, &["rev-parse", "HEAD"])?;
+    let (text, code) = checkpoint(
+        &w,
+        "Probe written.",
+        &[format!("scratch@{rev}:work/probe/run.sh")],
+    )?;
+    assert_eq!(code, 0, "{text}");
+    git(&w.kb, &["add", "-A"])?;
+    git(&w.kb, &["commit", "-q", "-m", "artifact"])?;
+    reorganise(&origin, &clone)?;
+    let scoped = |w: &World| -> TestResult<String> {
+        let (text, _) = w.run(&w.request(Verb::Stale {
+            scope: Some(format!("runs/{RUN}")),
+            offline: false,
+            cached: false,
+        }))?;
+        Ok(text)
+    };
+    let text = scoped(&w)?;
+    assert!(
+        text.contains(" checked=1 ") && !text.contains("artifacts/"),
+        "{text}"
+    );
+    std::fs::remove_file(w.kb.join(".writfold/stores/scratch.toml"))?;
+    let map = w.kb.join(".git/writfold/repos");
+    let mut lines = std::fs::read_to_string(&map)?;
+    lines.push_str(&format!("scratch {}\n", clone.display()));
+    std::fs::write(&map, lines)?;
+    let text = scoped(&w)?;
+    assert!(text.contains(" checked=1 "), "{text}");
+    let at = text
+        .find(&format!("@runs/{RUN}/artifacts/"))
+        .ok_or_else(|| format!("no artifact row:\n{text}"))?;
+    // The row points at the token's own line of the artifacts file.
+    assert!(text[at..].contains(".json:"), "{text}");
+    assert!(
+        text.contains("[gone]") || text.contains("[moved]"),
+        "{text}"
+    );
+    Ok(())
+}
+
 #[test]
 fn an_artifact_is_refused_unless_its_pin_would_read_fresh() -> TestResult {
     let (w, _, clone) = stored()?;
