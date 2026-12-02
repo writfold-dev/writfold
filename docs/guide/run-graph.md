@@ -12,7 +12,7 @@ Writfold is a record keeper. It never schedules the agent or its subagents, and 
 
 Version 1 is one ordered spine of steps. There is no branching and no general graph. A step may have children, spliced under it from another template; the spine lists them before the step itself.
 
-A plan comes from a template, `.writfold/plans/<name>.toml` in the KB root or in the repository (the same name in both is refused). A step is one string, `id: gate gate …`: a slug, a colon, and the IDs of the gates it owes (none is allowed), with at most one `use=<template>` include ([below](#static-includes-use)). Unknown keys are refused, as for gates.
+A plan comes from a template, `.writfold/plans/<name>.toml` in the KB root or in the repository (the same name in both is refused). A step is one string, `id: gate gate …`: a slug, a colon, and the IDs of the gates it owes (none is allowed), with at most one `use=<template>` include ([below](#static-includes-use)) and any number of `premise=<record-id>` words ([below](#premises-the-records-a-step-relies-on)). Unknown keys are refused, as for gates.
 
 ```toml
 # .writfold/plans/change.toml
@@ -89,11 +89,51 @@ step change#1/reflect [later] gates: reflected @runs/run-…/plan/splice-change.
 |---|---|
 | `[done]` | an advance was recorded: at that moment every gate of the step was met, and the record names what met each |
 | `[skipped]` | a skip was recorded, with a reason and a name. Never shown as done |
-| `[done] !stale` | the step is done, but a gate that met it no longer holds for the present bytes |
+| `[done] !stale` | the step is done, but a gate that met it no longer holds for the present bytes, or a record it relies on moved or no longer resolves ([premises](#premises-the-records-a-step-relies-on)) |
 | `[current]` | the first step neither done nor skipped, with what it owes |
 | `[later]` | after the current step: its gates are not owed yet |
 
 Stale never moves the current step back. Done is history; what is owed is the present. If a check must still hold at delivery, list the gate again on the delivery step.
+
+### Premises: the records a step relies on
+
+> **Status:** built in v0.6.0-dev.52 ([#257](https://github.com/writfold-dev/writfold/issues/257), [RFC](../rfcs/2026-12-02-premise-pins.md)). A gate definition's own premises, and rebinding a premise with `plan repin`, are not built.
+
+A step can rely on a KB record: a decision, a constraint, a finding. It says so with `premise=<record-id>` in its step string, once per record, after its gates:
+
+```toml
+# .writfold/plans/relies.toml
+schema = "writfold-plan/1"
+name = "relies"
+steps = [
+  "decide: premise=HBR-101",
+  "build: unit",
+]
+```
+
+- The ID is the record's ID as the index holds it (the ID `kb find` prints). A premise need not exist when the plan is set; an earlier step may write it. The same ID twice on one step, or a `premise=` with no ID, is refused at `plan set` with the position of the word.
+- **`plan advance`** checks the step's gates first, as always, then resolves each premise. One that no record answers, that two files claim, or whose file cannot be read refuses the advance (exit 3, nothing written): `writfold kb: refused: not advanced: relies#1/decide relies on NOPE-1, which does not resolve here (missing: no record answers this ID); nothing written`. Otherwise the done event records each premise's revision, the Git blob ID of the record file's bytes in the work tree (uncommitted edits count), under `premises`: `[{"record": "HBR-101", "path": "ktlo/2026/hbr-101-slow-ledger-flush.md", "blob": "…"}]`. A step that declares no premise writes the done event it always wrote, with no `premises` key.
+- **`plan status`** judges each recorded premise against the record as it is now. A premise that moved (other bytes) or no longer resolves makes the done step read `!stale`, naming the record; the step stays done and the current step does not move back:
+
+```text
+step relies#1/decide [done] no gates @runs/run-…/plan/done-relies.1~decide.json:1 !stale
+  why: no longer holds: premise HBR-101 [moved] (done stays done; list the gate or premise again on a later step if it must hold there)
+  done: recorded 2026-11-11T00:00:00Z
+  premise: HBR-101 [moved] recorded 3f2a1b0c, now 77d0e9a4 @ktlo/2026/hbr-101-slow-ledger-flush.md:1
+step relies#1/build [current] owes: unit [open] @runs/run-…/plan/splice-relies.1.json:1
+```
+
+| Premise word | When |
+|---|---|
+| `held` | one record answers the ID, at the recorded blob |
+| `moved` | it answers, at other bytes |
+| `unresolved: missing` | no record answers the ID |
+| `unresolved: ambiguous` | two files claim it |
+| `unresolved: unreadable` | its file cannot be read here |
+
+An unresolved premise is never read as held, and never as moved: nothing was compared. In JSON each premise is a `more` entry of the step row with `label` `premise`; the row's `flags` gain `stale` as for a gate. A stale premise counts toward `stale=` and the plan's `complete-stale` word, and `resume`'s plan line (and so `writfold watch`) carries `!stale`. A step of an earlier loop round is history and never reads stale. Done is not rewritten: to rely on the new revision, name the premise again on a later step. A record that a verb only showed (`find`, `context`, the session-start hook) is never a premise.
+
+Whether a premise holds is the proved kernel `writfold_core::pin::revision` and whether a done step is stale is `writfold_core::plan::premise::stale` ([assurance](assurance.md)); `crates/writfold-kb/tests/plan_premise.rs` runs each case.
 
 ## Run-record checks
 

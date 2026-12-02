@@ -2,7 +2,7 @@
 rfc: "2026-12-02-premise-pins"
 title: "Premise pins: a plan step pins the KB record revisions it relies on"
 status: accepted
-implementation: in-progress
+implementation: partial
 authors:
   - tknawara
 created: 2026-12-02
@@ -169,7 +169,8 @@ was rewritten.
 
 ## Behaviour
 
-**Planned; none of this is wired.** Outputs are illustrative shapes.
+**Step premises are built in v0.6.0-dev.52** (as-built notes below);
+gate premises are planned. Outputs are illustrative shapes.
 
 ### Declaring a premise
 
@@ -187,10 +188,10 @@ steps = [
 ]
 ```
 
-- The ID is a record ID as the lookup's exact match takes it (a decision,
-  a constraint, a finding, any Markdown record with an ID or alias). The
-  template check refuses a value that is not ID-shaped, and the same ID
-  twice on one step.
+- The ID is a record ID as the index holds it (a decision, a
+  constraint, a finding, any record with an ID; aliases are not
+  followed). The template check refuses a value that is not ID-shaped,
+  and the same ID twice on one step.
 - A premise need not resolve at `plan set`: a record may be written by an
   earlier step of the same run. It must resolve at `plan advance`.
 - There is no `premise=` with no value and no list form, so a declared set
@@ -207,8 +208,7 @@ one, the advance is refused (exit 3, nothing written):
 
 ```text
 $ writfold kb plan advance
-step change#1/implement [current] premise D-0042 does not resolve: no record answers this ID @runs/run-…/plan/splice-change.1.json:1
-# note: not advanced: change#1/implement relies on D-0042, which does not resolve here (missing); nothing written
+writfold kb: refused: not advanced: change#1/implement relies on D-0042, which does not resolve here (missing: no record answers this ID); nothing written
 ```
 
 The two checks are conjunctive, so their order changes only which refusal
@@ -362,8 +362,38 @@ with no premise against the previous binary.
 | Milestone | Issue | Ships |
 |---|---|---|
 | dev.52 | [#257](https://github.com/writfold-dev/writfold/issues/257) | this RFC; `pin::revision`, `plan::premise::stale`, their claims and mutants |
-| dev.52 | #257 | step premises: `premise=`, the done event's `premises`, the rows |
+| dev.52 | #257 | step premises: `premise=`, the done event's `premises`, the rows (built) |
 | later | #257 | gate premises |
+
+## As built (v0.6.0-dev.52)
+
+- **Slice 1, step premises, is built.** `crates/writfold-kb/src/plan/premise.rs`
+  resolves, hashes, records and renders; `plan::premise::stale` replaces
+  `round::stale` for a step's row, and the plan's summary and `resume`'s
+  line add a premise-only check (`premise::stale` with no gates), so their
+  gate rule is unchanged byte for byte.
+- **Resolution** is by the index's `claims` table: the files that claim
+  the ID (one, none, or several). An ID is printable ASCII without space
+  (`[A-Za-z0-9._/:-]`), since record IDs hold `/`; aliases are not
+  followed.
+- **The refusal** at `plan advance` is a one-line refusal (exit 3), not a
+  step row: `not advanced: <step> relies on <ID>, which does not resolve
+  here (<missing|ambiguous|unreadable>: <why>); nothing written`.
+- **Rendering:** the `why:` line keeps its old text when only gates no
+  longer hold; when a premise does not hold it lists the gates and then
+  `premise <ID> [<word>]`, and ends "list the gate or premise again". A
+  `premise:` line follows the `done:` line, one per recorded premise; a
+  moved one names the first eight hex digits of both blobs.
+- `docs/writfold/kb-v1-design.md` gains no section: since 20 November
+  2026 the as-built record of new work is its RFC.
+- **Tests:** `crates/writfold-kb/tests/plan_premise.rs` (a moved record
+  reads `!stale` naming it, the step stays done, JSON and `resume`; a
+  deleted record reads `unresolved: missing`; an unresolved premise
+  refuses the advance and writes nothing; a duplicate or empty premise is
+  refused at its column; a step with no premise writes the done event's
+  old key set). Replacing the `premise::stale` call with `round::stale`
+  fails the first test; disabling the `first_owed` refusal fails the
+  second.
 
 ## Unresolved questions
 
