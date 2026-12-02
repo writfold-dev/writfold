@@ -13,11 +13,33 @@ use crate::index::{IndexState, query};
 use crate::session::Session;
 use crate::verbs::record_row;
 use writfold_core::guard::Fact;
-use writfold_core::query::any;
+use writfold_core::query::expect as verdict;
+use writfold_core::query::{Expect, any};
+
+/// The variable `gate run --record ID` sets for the command it runs: the
+/// record `@record` stands for (#317).
+pub const RECORD_VAR: &str = "WRITFOLD_RECORD";
+
+/// Read an expression and bind its `@record` to `record`; with no record
+/// bound, `@record` is a usage error.
+pub fn bind(text: &str, record: Option<&str>) -> Result<Expr> {
+    let mut expr = parse(text).map_err(|fault| KbError::Usage(fault.to_string()))?;
+    match (expr.record_col(), record) {
+        (Some(col), None) => Err(KbError::Usage(format!(
+            "--where, column {col}: `@record` needs a record: run it as a gate with `gate run NAME --record ID`"
+        ))),
+        (Some(_), Some(id)) => {
+            expr.bind(id);
+            Ok(expr)
+        }
+        (None, _) => Ok(expr),
+    }
+}
 
 /// Read and check an expression against the KB's vocabulary.
 pub fn read(session: &Session<'_>, text: &str) -> Result<Expr> {
-    let expr = parse(text).map_err(|fault| KbError::Usage(fault.to_string()))?;
+    let record = std::env::var(RECORD_VAR).ok().filter(|r| !r.is_empty());
+    let expr = bind(text, record.as_deref())?;
     validate(&expr, session.vocabulary()).map_err(|fault| KbError::Usage(fault.to_string()))?;
     Ok(expr)
 }
@@ -28,8 +50,20 @@ pub fn whole(session: &Session<'_>) -> Result<bool> {
     Ok(unreadable == 0 && !matches!(session.index, IndexState::Behind(_)))
 }
 
-/// `find --where EXPR`.
-pub fn find_where(session: &Session<'_>, text: &str) -> Result<Answer> {
+/// The arguments `find --where` is recorded with: they make the query
+/// digest.
+pub fn args(text: &str, want: Option<Expect>) -> Vec<String> {
+    let mut args = vec![format!("where={text}")];
+    match want {
+        Some(Expect::None) => args.push("expect=none".into()),
+        Some(Expect::Some) => args.push("expect=some".into()),
+        None => {}
+    }
+    args
+}
+
+/// `find --where EXPR [--expect none|some]`.
+pub fn find_where(session: &Session<'_>, text: &str, want: Option<Expect>) -> Result<Answer> {
     let expr = read(session, text)?;
     let whole = whole(session)?;
     let eval = Evaluator::new(session, &expr.clauses, whole)?;
@@ -47,7 +81,24 @@ pub fn find_where(session: &Session<'_>, text: &str) -> Result<Answer> {
             (Fact::Unmet, _) => {}
         }
     }
-    Ok(answer(rows, undecided, whole))
+    let mut found = answer(rows, undecided, whole);
+    if let Some(wanted) = want {
+        settle(&mut found, wanted, (undecided, whole));
+    }
+    Ok(found)
+}
+
+/// Judge the listing as a guardrail: the kernel's `expect` over the rows,
+/// the undecided and whether the scan was whole. `holds` exits 0; `violated`
+/// (the rows are the witnesses) and `unknown` exit 2, so a gate fails.
+fn settle(found: &mut Answer, wanted: Expect, (undecided, whole): (usize, bool)) {
+    let (word, holds) = match verdict(wanted, found.rows.len(), undecided, whole) {
+        Fact::Met => ("holds", true),
+        Fact::Unmet => ("violated", false),
+        Fact::Unknown => ("unknown", false),
+    };
+    found.words.push(("expect", word.to_owned()));
+    found.expected = Some(holds);
 }
 
 /// The counts and the word of a listing: `matched=` and `undecided=`, and

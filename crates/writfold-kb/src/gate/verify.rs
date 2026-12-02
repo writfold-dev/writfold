@@ -91,7 +91,19 @@ pub(super) fn verify(
     let shown = path
         .strip_prefix(&ws.root)
         .map_or_else(|_| path.display().to_string(), |p| p.display().to_string());
-    let (status, text, flag) = check(ws, &git, &git_dir, &r, &run, stem, now)?;
+    let moved = record_moved(ws, tool, &r, now);
+    let (status, mut text, flag) = check(ws, &git, &git_dir, &r, (&run, stem), now)?;
+    let (status, flag) = match (moved, status) {
+        (Some(note), "agree") => {
+            text.push_str(&format!("; {note}"));
+            ("inconclusive", Some("unverifiable"))
+        }
+        (Some(note), _) => {
+            text.push_str(&format!("; {note}"));
+            (status, flag)
+        }
+        (None, _) => (status, flag),
+    };
     let mut answer = Answer::default();
     answer.rows.push(Row {
         kind: "verify",
@@ -113,6 +125,33 @@ pub(super) fn verify(
     let session = Session::open(ws, Some(tool), false, now)?;
     let frame = super::frame(request, "gate-verify", vec![stem.to_owned()]);
     session.emit(&answer, &frame)
+}
+
+/// For a receipt about a record (#295): what changed about the record since,
+/// when it did. The re-run is about the same record ID (`WRITFOLD_RECORD`)
+/// and its bytes now, so a receipt for earlier bytes cannot agree.
+fn record_moved(ws: &Workspace, tool: &GitTool, r: &Receipt, now: i64) -> Option<String> {
+    let about = r.record.as_ref()?;
+    let now_about = Session::open(ws, Some(tool), false, now)
+        .map_err(|e| e.to_string())
+        .and_then(|session| {
+            super::record::read(&session, &about.id)
+                .map(|(_, a)| a)
+                .map_err(|e| e.to_string())
+        });
+    match now_about {
+        Ok(a) if a.digest == about.digest => None,
+        Ok(a) => Some(format!(
+            "record {} is {} now, not {} as in the receipt, so the re-run is about other bytes",
+            about.id,
+            a.shown(),
+            about.shown()
+        )),
+        Err(why) => Some(format!(
+            "record {} cannot be read now ({why}), so the re-run is about other bytes",
+            about.id
+        )),
+    }
 }
 
 /// A cover row is a judgement with evidence, not a command: nothing can
@@ -159,8 +198,7 @@ fn check(
     git: &GitExecutable<'_>,
     git_dir: &Path,
     r: &Receipt,
-    run: &str,
-    stem: &str,
+    (run, stem): (&str, &str),
     now: i64,
 ) -> Result<Checked> {
     let unverifiable = |why: String| Ok(("unverifiable", why, Some("unverifiable")));
@@ -259,6 +297,7 @@ fn rerun(
         artifacts: Some(&artifacts),
         candidate: None,
         source: None,
+        record: r.record.as_ref().map(|a| a.id.as_str()),
     };
     let e = exec::execute(
         &r.gate,

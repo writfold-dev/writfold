@@ -38,7 +38,10 @@ fn link(w: &World, ty: &str, from: &str, to: &str) -> TestResult {
 }
 
 fn run(w: &World, expr: &str) -> TestResult<(Value, u8)> {
-    let mut request = w.request(Verb::FindWhere { expr: expr.into() });
+    let mut request = w.request(Verb::FindWhere {
+        expr: expr.into(),
+        want: None,
+    });
     request.json = true;
     request.budget = writfold_kb::MAX_BUDGET;
     let out = writfold_kb::run(&request)?;
@@ -57,7 +60,10 @@ fn found(w: &World, expr: &str) -> TestResult<Vec<String>> {
 }
 
 fn refused(w: &World, expr: &str) -> String {
-    let request = w.request(Verb::FindWhere { expr: expr.into() });
+    let request = w.request(Verb::FindWhere {
+        expr: expr.into(),
+        want: None,
+    });
     (writfold_kb::run(&request).err())
         .map(|e| e.to_string())
         .unwrap_or_default()

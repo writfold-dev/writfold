@@ -106,7 +106,10 @@ fn plain(name: &str, common: &Common, positional: &[String], cwd: &Path) -> Resu
 /// `find TEXT` and `match TEXT`; `find --kind K` with no text lists records.
 fn find(name: &str, common: &Common, positional: &[String]) -> Result<Verb, String> {
     if let Some(expr) = common.values.get("where") {
-        return find_where(common, positional, expr);
+        return super::find_where::find_where(common, positional, expr);
+    }
+    if common.values.contains_key("expect") {
+        return Err("--expect needs --where".into());
     }
     let context = match common.values.get("context") {
         None => None,
@@ -152,24 +155,6 @@ fn find(name: &str, common: &Common, positional: &[String]) -> Result<Verb, Stri
     })
 }
 
-/// `find --where EXPR`: an expression and nothing else (#311).
-fn find_where(common: &Common, positional: &[String], expr: &str) -> Result<Verb, String> {
-    let others = common.signatures
-        || !common.kinds.is_empty()
-        || common.project.is_some()
-        || common.limit.is_some()
-        || common.values.contains_key("context")
-        || common.switches.iter().any(|s| s == "each");
-    if others || !positional.is_empty() {
-        return Err(
-            "find --where takes an expression and no text; narrow it with more clauses".into(),
-        );
-    }
-    Ok(Verb::FindWhere {
-        expr: expr.to_owned(),
-    })
-}
-
 /// `find --eval [FILE]`: FILE from the working directory; no other flag.
 fn eval(common: &Common, positional: &[String], cwd: &Path) -> Result<Verb, String> {
     if common.signatures
@@ -178,6 +163,7 @@ fn eval(common: &Common, positional: &[String], cwd: &Path) -> Result<Verb, Stri
         || common.limit.is_some()
         || common.values.contains_key("context")
         || common.values.contains_key("where")
+        || common.values.contains_key("expect")
     {
         return Err("find --eval takes only a query file".into());
     }

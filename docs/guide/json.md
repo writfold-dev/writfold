@@ -266,3 +266,11 @@ A write refused by the vocabulary (`record link`, `record asset`) is an error, n
 ```
 
 An expression that does not read, or names a kind, relation or field nothing declares, is an error before any query (exit 1, on stderr, the message beginning `--where, column N:`), as for any usage error: it is not a row and not an `answer`. `find` without `--where` has none of these keys.
+
+### The expectation of `find --where --expect` (from v0.6.0-dev.50)
+
+With `--expect none|some` ([#317](https://github.com/writfold-dev/writfold/issues/317); [a query as a gate](gates.md#a-query-as-a-gate-built-in-v060-dev50)) the trailer gains the string key `expect`: `"holds"`, `"violated"` or `"unknown"`. `holds` exits 0 even when `coverage` is `partial` (a match meets `some`, in any universe); `violated` and `unknown` exit 2. The `rows` of a violated `none` are its witnesses. `answer` and `reason` mean what they did without the flag, and `expect` is the verdict a gate takes. Without `--expect` the key is absent.
+
+```json
+{"counts": {"matched": 2, "undecided": 0}, "coverage": "complete", "answer": "known", "reason": null, "expect": "violated", "shown": 2, "omitted": 0, "records_examined": 3, "records_total": 3, "unreadable": 0, "cursor": null}
+```

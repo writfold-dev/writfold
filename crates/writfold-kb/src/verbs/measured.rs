@@ -40,10 +40,10 @@ pub fn measured(
             "find",
             crate::verbs::find_each::args(texts, filter, *signatures),
         ),
-        Verb::FindWhere { expr } => answered(
-            crate::matching::listing::find_where(session, expr),
+        Verb::FindWhere { expr, want } => answered(
+            crate::matching::listing::find_where(session, expr, *want),
             "find",
-            vec![format!("where={expr}")],
+            crate::matching::listing::args(expr, *want),
         ),
         Verb::FindEval { file } => answered(
             crate::verbs::eval::eval(session, file.as_deref()),

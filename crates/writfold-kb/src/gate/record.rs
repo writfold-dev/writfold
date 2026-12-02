@@ -36,7 +36,7 @@ impl About {
 /// Whether a receipt with `got` as its record subject is bound to a
 /// judgment whose subject is `want`: both repository (neither names a
 /// record), or both about the same record in the same bytes.
-pub(super) fn bound(want: Option<&About>, got: Option<&About>) -> bool {
+pub(crate) fn bound(want: Option<&About>, got: Option<&About>) -> bool {
     match (want, got) {
         (None, None) => true,
         (Some(w), Some(g)) => bound_record(

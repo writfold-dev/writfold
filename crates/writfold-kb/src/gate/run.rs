@@ -258,7 +258,12 @@ fn command(
         .ok_or_else(|| KbError::Refused("gates need a KB under Git".into()))?;
     let artifacts = local.join("artifacts");
     std::fs::create_dir_all(&artifacts)?;
-    let evaluation = exec::run(definition, &subject.top, &artifacts);
+    let evaluation = exec::run(
+        definition,
+        &subject.top,
+        &artifacts,
+        t.record.map(|(_, a)| a.id.as_str()),
+    );
     std::fs::write(local.join("stdout.tail"), &evaluation.stdout.bytes)?;
     std::fs::write(local.join("stderr.tail"), &evaluation.stderr.bytes)?;
     let gathered = super::retain::gather(&artifacts, &definition.retain);

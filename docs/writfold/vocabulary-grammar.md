@@ -16,7 +16,7 @@ The [vocabulary guide](../guide/vocabulary.md) says how to use a vocabulary. Thi
 | 1 Taxonomy | kinds, required keys | `kind`, `description`, `required`, `lifecycle` | `is_a`, `[field.*]`, namespaces: shipped in dev.44 ([#283](https://github.com/writfold-dev/writfold/issues/283), [#298](https://github.com/writfold-dev/writfold/issues/298)) |
 | 2 Ontology | relations and lifecycles | `from`, `to`, `states`, `edges`, `past`, `final` | `each_from`: shipped in dev.45 ([#284](https://github.com/writfold-dev/writfold/issues/284)); `[needs]`: shipped in dev.46, gating `status --set` ([#285](https://github.com/writfold-dev/writfold/issues/285), [#295](https://github.com/writfold-dev/writfold/issues/295)) |
 | 3 Knowledge base | records as instances | places and fits, `kb vocab`, `kb vocab check [--since]`, record citations, `is_a` chains and typed fields (dev.44), counted relations (dev.45) | `kind=vocab` citations: shipped in dev.48; `find --where` and `delta --where`: shipped in dev.49 ([#311](https://github.com/writfold-dev/writfold/issues/311), [#314](https://github.com/writfold-dev/writfold/issues/314)) |
-| 4 Guardrails | rules in ontology terms | a gate over `kb vocab check`; guard `require = ["gate:<id>"]` | `--expect`, `@record`, gates on an edge |
+| 4 Guardrails | rules in ontology terms | a gate over `kb vocab check`; guard `require = ["gate:<id>"]` | gates on an edge: shipped in dev.46; `find --where --expect none\|some`, `@record` and the lint of gates named in `[needs]` and of query gates: shipped in dev.50 ([#317](https://github.com/writfold-dev/writfold/issues/317), [#318](https://github.com/writfold-dev/writfold/issues/318)) |
 
 ## L0: the TOML subset
 
@@ -292,6 +292,9 @@ Stamp     ::= [0-9]+ "-" [0-9]+ "-" [0-9]+ "T" [0-9]+ ":" [0-9]+ "Z"   /* as `se
 
 **Shipped in v0.6.0-dev.49** ([queries RFC](../rfcs/2026-12-02-kb-queries-in-ontology-terms.md); [#311](https://github.com/writfold-dev/writfold/issues/311), [#314](https://github.com/writfold-dev/writfold/issues/314); `crates/writfold-kb/src/matching/`). The argument of `kb find --where` and of `kb delta --since REV --where`: the asset records every clause holds of, in ID order. The reader is tested (`matching/expr_tests.rs`), and every fault carries a column. Beyond the grammar, three refusals are made before any query runs: a name nothing declares (a kind, a relation, a field key; with the nearest declared names), a comparison other than `=` with a text value (an order needs integers), and `@record`, which is not built ([#317](https://github.com/writfold-dev/writfold/issues/317)). A quoted literal is always text; a bare literal is an integer when it is `-?[0-9]+` and text otherwise; nothing converts between them, so `"250"` is not `250`. `is:` takes subkinds (`is_a`), `kind:` only the authored kind. Clauses may be separated by any white space.
 
+**Shipped in v0.6.0-dev.50** ([guardrails RFC](../rfcs/2026-12-02-ontology-guardrails.md); [#317](https://github.com/writfold-dev/writfold/issues/317)). `kb find --where EXPR` takes one more flag, `--expect none|some`, which turns the listing into a verdict (`expect=holds|violated|unknown` in the trailer; exit 0 only for `holds`), and the target `@record` stands for the record of a `gate run NAME --record ID`, handed to the command as the environment variable `WRITFOLD_RECORD`. The grammar of the expression below is the same; only `Target` gains its last alternative as built. [A query as a gate](../guide/gates.md#a-query-as-a-gate-built-in-v060-dev50) shows it.
+
+
 ```ebnf
 Where     ::= Clause ( " "+ Clause )*                 /* every clause must hold */
 Clause    ::= "!"? Atom
@@ -306,7 +309,7 @@ Atom      ::= "is:" QName                             /* the kind or a subkind *
 Op        ::= "=" | "<=" | ">=" | "<" | ">"
 Literal   ::= Integer | Word | #x22 [^#x22]* #x22
 Word      ::= [A-Za-z0-9_./-]+
-Target    ::= Word | "rel:" Word | "@record"          /* @record: refused, not built (#317) */
+Target    ::= Word | "rel:" Word | "@record"          /* @record: the record of the gate run, shipped in dev.50 (#317); outside one, a usage error */
 ```
 
 ## The normal form

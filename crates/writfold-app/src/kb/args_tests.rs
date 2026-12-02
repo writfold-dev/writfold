@@ -104,7 +104,8 @@ fn walks_take_relations() -> Result<(), String> {
 fn where_takes_an_expression_and_nothing_else() -> Result<(), String> {
     let found = req("find --where is:database");
     assert!(
-        found.is_ok_and(|r| matches!(r.verb, Verb::FindWhere { expr } if expr == "is:database"))
+        found
+            .is_ok_and(|r| matches!(r.verb, Verb::FindWhere { expr, .. } if expr == "is:database"))
     );
     assert!(req("find flush --where is:database").is_err());
     assert!(req("find --where is:database --kind asset").is_err());
@@ -116,5 +117,30 @@ fn where_takes_an_expression_and_nothing_else() -> Result<(), String> {
     assert!(delta.is_ok_and(|r| matches!(r.verb, Verb::Delta(_))));
     assert!(req("delta --mark a --where is:database").is_err());
     assert!(req("delta --where is:database").is_err());
+    Ok(())
+}
+
+#[test]
+fn expect_is_a_guardrail_flag_of_where_alone() -> Result<(), String> {
+    let found = req("find --where is:database --expect none");
+    assert!(found.is_ok_and(|r| matches!(
+        r.verb,
+        Verb::FindWhere {
+            want: Some(writfold_kb::Expect::None),
+            ..
+        }
+    )));
+    let some = req("find --where is:database --expect some");
+    assert!(some.is_ok_and(|r| matches!(
+        r.verb,
+        Verb::FindWhere {
+            want: Some(writfold_kb::Expect::Some),
+            ..
+        }
+    )));
+    assert!(req("find --where is:database --expect all").is_err());
+    assert!(req("find flush --expect none").is_err());
+    assert!(req("find --eval --expect none").is_err());
+    assert!(req("delta --since HEAD --where is:database --expect none").is_err());
     Ok(())
 }

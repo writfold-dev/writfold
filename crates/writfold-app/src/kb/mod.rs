@@ -8,6 +8,7 @@ pub mod cli;
 mod deliver;
 mod deliver_parts;
 pub mod effects;
+mod find_where;
 mod flags;
 mod gate;
 mod guard;

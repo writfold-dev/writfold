@@ -56,6 +56,31 @@ impl fmt::Display for Fault {
     }
 }
 
+/// The target that stands for the record a gate run is bound to (#317). It
+/// is replaced by [`Expr::bind`] before the expression is judged.
+pub const RECORD: &str = "@record";
+
+impl Expr {
+    /// The column of the first `@record`, when the expression has one.
+    pub fn record_col(&self) -> Option<usize> {
+        self.clauses.iter().find_map(|c| match &c.atom {
+            Atom::Out(_, Some(t)) | Atom::In(_, Some(t)) if t == RECORD => Some(c.col),
+            _ => None,
+        })
+    }
+
+    /// Replace every `@record` with the record `id`.
+    pub fn bind(&mut self, id: &str) {
+        for clause in &mut self.clauses {
+            if let Atom::Out(_, Some(t)) | Atom::In(_, Some(t)) = &mut clause.atom
+                && t == RECORD
+            {
+                id.clone_into(t);
+            }
+        }
+    }
+}
+
 /// The atoms that end in a colon.
 pub const ATOMS: [&str; 7] = ["is", "kind", "state", "out", "in", "has", "fit"];
 /// The words `fit:` takes.
@@ -233,7 +258,13 @@ fn atom(scan: &mut Scan, head: &str, start: usize) -> Result<Atom, Fault> {
 fn target(scan: &mut Scan) -> Result<String, Fault> {
     let col = scan.col();
     if scan.eat('@') {
-        return scan.fault(col, "`@record` is not built yet (#317); name a record ID");
+        return match named(scan, "`record` after `@`")?.as_str() {
+            "record" => Ok(RECORD.to_owned()),
+            other => scan.fault(
+                col,
+                format!("unknown target `@{other}`; the only one is `@record`"),
+            ),
+        };
     }
     let mut word = named(scan, "a record ID after `=`")?;
     if word == "rel" && scan.eat(':') {

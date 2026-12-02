@@ -1,6 +1,6 @@
 # The ontology ladder: taxonomy, ontology, knowledge base, guardrails
 
-> **Status:** built in v0.6.0-dev.49 for the parts it shows, which are the vocabulary keys and verbs of v0.6.0-dev.42 to dev.49 ([#304](https://github.com/writfold-dev/writfold/issues/304), part of [#299](https://github.com/writfold-dev/writfold/issues/299); the design is the [ontology ladder RFC](../rfcs/2026-12-02-ontology-ladder.md)). Every command and output below was run against the v0.6.0-dev.47 or v0.6.0-dev.48 binary in a scratch KB (the section on citing the vocabulary against dev.48, the section on asking in these words against dev.49); run ids, digests and paths are the ones of that run, and a `…` stands for text left out. What is not built is [listed at the end](#what-is-not-built) and labelled planned, with its issues.
+> **Status:** built in v0.6.0-dev.50 for the parts it shows (the query gates of rung 4 against the dev.50 binary, [recipe](recipes/guardrail-gate.sh)), which are the vocabulary keys and verbs of v0.6.0-dev.42 to dev.49 ([#304](https://github.com/writfold-dev/writfold/issues/304), part of [#299](https://github.com/writfold-dev/writfold/issues/299); the design is the [ontology ladder RFC](../rfcs/2026-12-02-ontology-ladder.md)). Every command and output below was run against the v0.6.0-dev.47 or v0.6.0-dev.48 binary in a scratch KB (the section on citing the vocabulary against dev.48, the section on asking in these words against dev.49); run ids, digests and paths are the ones of that run, and a `…` stands for text left out. What is not built is [listed at the end](#what-is-not-built) and labelled planned, with its issues.
 
 The [vocabulary guide](vocabulary.md) explains each file and key. This page puts them in order. A team's words come in four rungs, each built on the one below it, and each rung does three things with its words: it **declares** them in a file, it **flags** the records that do not fit when it reads, and it **refuses** the writes that would not fit. Declaring is optional at every rung: a KB with no `.writfold/vocabulary/` directory behaves as it always did.
 
@@ -9,7 +9,7 @@ The [vocabulary guide](vocabulary.md) explains each file and key. This page puts
 | 1 Taxonomy | the kinds of thing, in a tree | `kinds/*.toml`: `is_a`, `required`, `[field.*]`, subdirectories | `kb vocab check`, `kb context` | `record asset` |
 | 2 Ontology | how things relate and change | `relations/*.toml`, `lifecycles/*.toml`: `from`, `to`, `each_from`, `edges`, `past`, `[needs]` | `kb vocab check`, `kb context` | `record link`, `status --set` |
 | 3 Knowledge base | the records, as instances of the first two | `inventory/assets/`, `inventory/relationships/` | `kb vocab check [--since REV]`; `kb vocab --json` gives the whole to a tool | the same two writes |
-| 4 Guardrails | rules that hold the three below | a gate over `kb vocab check`; `[needs]` naming a gate | the gate's receipt, `stale` when anything in its scope moved | `status --set` across a gated edge |
+| 4 Guardrails | rules that hold the three below | a gate over `kb vocab check` or over a query (`find --where … --expect`); `[needs]` naming a gate | the gate's receipt, `stale` when anything in its scope moved; `kb lint` of the gates named | `status --set` across a gated edge |
 
 One rule runs up all four: **a rung only withholds.** A declaration takes admissions away and never makes one; "no" is said only of a universe that was read whole; a word that cannot be told is `untyped`, never a misfit; and a gate never passes on what it could not judge ([laws](../writfold/laws.md): law V, law T, law L). The reference for every file and string is [the vocabulary grammar](../writfold/vocabulary-grammar.md).
 
@@ -354,7 +354,7 @@ $ writfold kb delta --since 0000000000000000000000000000000000000000 --where is:
 
 ## Rung 4: guardrails
 
-A guardrail turns a judgment into something that holds without anyone remembering to ask. Two are built.
+A guardrail turns a judgment into something that holds without anyone remembering to ask. Three are built.
 
 **A gate over the vocabulary.** A mechanical gate whose command is `kb vocab check` and whose scope covers the vocabulary and the inventory. Its receipt goes `stale` as soon as either moves ([gates](gates.md), [the recipe](vocabulary.md#keeping-the-kb-conforming-a-gate)):
 
@@ -406,11 +406,101 @@ asset quay-api [retired] Quay API @inventory/assets/quay-api.json:6
 - **Flagged:** a gate whose receipt is `stale` or `failed`; `kb vocab check --since` for a hand edit across a gated edge.
 - **Refused:** the change across the edge, with the command that would allow it ([gated edges](vocabulary.md#gated-edges)). A receipt about another record, or about this one before its file changed, does not count.
 
+**A query as a gate** (built in v0.6.0-dev.50, [#316](https://github.com/writfold-dev/writfold/issues/316) to [#319](https://github.com/writfold-dev/writfold/issues/319); [RFC](../rfcs/2026-12-02-ontology-guardrails.md)). A rule in the vocabulary's words is a query with an expectation: `find --where EXPR --expect none` holds only when the whole KB was read and no record matches, and `--expect some` holds when a record matches. The gate runs it, so the receipt, its scope and its staleness are the gate's. The rule "every service runs on a cluster":
+
+```toml
+# .writfold/gates/hosted.toml
+schema = "writfold-gate/1"
+id = "hosted"
+version = 1
+class = "mechanical"
+timeout_seconds = 60
+argv = ["writfold", "kb", "find", "--where", "is:service !in:hosts", "--expect", "none"]
+scope = [".writfold/vocabulary/**", "inventory/**"]
+description = "every service runs on a cluster"
+```
+
+```text
+$ writfold kb find --where 'is:service !in:hosts' --expect none
+# coverage=complete records=10/10 shown=0 omitted=0 matched=0 undecided=0 answer=none expect=holds kb=8410af1aecd2 index=rebuilt cursor=none q=754a933b6777
+$ writfold kb gate run hosted --run RUN --repo .
+gate hosted [satisfied] mechanical pass exit=0 at kb@8410af1aecd2 scope=bbd175e62b4a paths=14 @runs/RUN/gates/hosted-….json:1
+```
+
+A service nobody hosts is a witness. The rows are the matches, the trailer says `expect=violated`, and the exit is 2, so the gate fails:
+
+```text
+$ writfold kb find --where 'is:service !in:hosts' --expect none
+asset harbor-cron [planned] Harbor cron @inventory/assets/harbor-cron.json:6
+  via: kind service @.writfold/vocabulary/kinds/service.toml:2
+# coverage=complete records=12/12 shown=1 omitted=0 matched=1 undecided=0 expect=violated kb=8410af1aecd2+dirty:2 index=fresh cursor=none q=754a933b6777
+$ writfold kb gate run hosted --run RUN --repo .
+gate hosted [failed] mechanical fail exit=2 at kb@8410af1aecd2+dirty:1 scope=02339e8892b0 paths=15 @runs/RUN/gates/hosted-….json:1 !failed
+```
+
+A record file that did not read leaves the answer unknown, never `holds`: "none" is told only of a whole scan.
+
+```text
+$ writfold kb find --where 'is:service !in:hosts' --expect none
+# note: a record file did not read or the index is behind, so none is not told
+# coverage=partial records=15/16 shown=0 omitted=0 answer=unknown reason=incomplete matched=0 undecided=0 expect=unknown unreadable=1 kb=8410af1aecd2+dirty:6 index=refreshed:1 cursor=none q=754a933b6777
+```
+
+To make a rule about one record, write `@record`: it is the record a gate run is bound to (`gate run NAME --record ID`). The command finds the ID in the environment variable `WRITFOLD_RECORD`, which `gate run --record` sets for it and no other run does; `find` replaces `@record` with it before it reads the expression. Outside such a run `@record` is a usage error.
+
+```toml
+# .writfold/gates/decommission.toml
+schema = "writfold-gate/1"
+id = "decommission"
+version = 1
+class = "mechanical"
+timeout_seconds = 60
+argv = ["writfold", "kb", "find", "--where", "out:depends-on=@record !state:retired", "--expect", "none"]
+scope = [".writfold/vocabulary/**", "inventory/**"]
+description = "nothing that is still in service depends on this record"
+```
+
+```text
+$ writfold kb gate run decommission --record harbor-db --run RUN --repo .
+gate decommission [fail] mechanical fail exit=2 record=harbor-db@5dd00e48fda0 @runs/RUN/gates/decommission-….json:1
+$ writfold kb gate run decommission --record harbor-api --run RUN --repo .
+gate decommission [pass] mechanical pass exit=0 record=harbor-api@1d5bf47bf167 @runs/RUN/gates/decommission-….json:1
+$ writfold kb find --where 'out:depends-on=@record' --expect none
+writfold kb: --where, column 5: `@record` needs a record: run it as a gate with `gate run NAME --record ID`
+```
+
+The pass for `harbor-api` is about `harbor-api`; `harbor-db`'s failure stands, and a lifecycle edge that needs `gate:decommission` for `harbor-db` is still refused. The whole run is [`recipes/guardrail-gate.sh`](recipes/guardrail-gate.sh), which the test suite runs.
+
+`kb lint` reads the gates a lifecycle names and the queries a gate runs, in files only:
+
+```text
+$ writfold kb lint
+warning[policy.narrow-scope]: gate `hosted` never sees the record: a pass for one record would let
+                              another through
+ --> .writfold/vocabulary/lifecycles/guarded.toml:8:25
+  |
+8 | "active -> retired" = ["gate:hosted", "gate:decomission"]
+  |                         ^^^^^^^^^^^ owed on an edge
+  |
+  = help: name `@record` in its `find --where` argv, or read $WRITFOLD_RECORD in its command;
+          .writfold/gates/hosted.toml must be about the record it guards
+
+error[ref.undefined]: lifecycle `guarded` owes gate `decomission`, which is not defined
+ --> .writfold/vocabulary/lifecycles/guarded.toml:8:40
+  |
+8 | "active -> retired" = ["gate:hosted", "gate:decomission"]
+  |                                        ^^^^^^^^^^^^^^^^ no .writfold/gates/decomission.toml in the KB root or the repository
+  |
+  = help: did you mean `decommission`?
+```
+
+A gate whose argv is `find --where EXPR` has its expression checked against the vocabulary at the line of the `argv` item (`ref.undefined` for a kind, relation or field nothing declares, `value.form` for text that is not an expression). The warning for a gate that never sees its record uses the existing code `policy.narrow-scope`, since a gate scoped to the repository is not scoped to the record it guards; a warning fails `kb lint` only with `--deny-warnings`.
+
 ## What is not built
 
 Everything below is **planned**; none of it acts in v0.6.0-dev.49, and the commands in these lists are not on the binary. They are accepted designs, each with its issues:
 
 - **Typed mentions of the vocabulary** ([RFC](../rfcs/2026-12-02-ontology-citations.md), Later): `kind:service` written in prose, unpinned and inferred. Citations of the vocabulary are [built](#citing-the-vocabulary); a bare word is still never a reference.
-- **Query gates** (v0.6.0-dev.50, [#316](https://github.com/writfold-dev/writfold/issues/316) to [#319](https://github.com/writfold-dev/writfold/issues/319); [RFC](../rfcs/2026-12-02-ontology-guardrails.md)): a query with an expectation as a gate (`--expect none|some`), `@record` for the record a gate is bound to, and a check that a gate named in `[needs]` exists. Today a gate over the vocabulary is the `kb vocab check` one above.
+- **A guard rule that requires a query gate** is the existing `require = ["gate:<id>"]`; its recipe is not yet run by the test suite.
 - **`[needs]` values other than `gate:<id>`**, and counts above one: see [what is not built](vocabulary.md#what-is-not-built) in the vocabulary guide.
 - The website describes none of this until the verbs are exercised on `main`.

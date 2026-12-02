@@ -97,6 +97,15 @@ fn an_unknown_atom_suggests() {
 }
 
 #[test]
-fn the_unbuilt_target_is_refused() {
-    assert!(fault("out:depends-on=@record").message.contains("#317"));
+fn record_is_the_one_variable_target() -> Result<(), Fault> {
+    let mut expr = parse("in:depends-on=@record state:deprecated")?;
+    assert_eq!(expr.record_col(), Some(4));
+    expr.bind("harbor-api");
+    assert_eq!(expr.record_col(), None);
+    assert_eq!(
+        expr.clauses[0].atom,
+        Atom::In("depends-on".into(), Some("harbor-api".into()))
+    );
+    assert!(fault("out:depends-on=@asset").message.contains("@record"));
+    Ok(())
 }

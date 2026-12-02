@@ -59,6 +59,8 @@ pub enum Verb {
     /// ([`crate::matching`], #311).
     FindWhere {
         expr: String,
+        /// `--expect none|some`: judge the scan as a guardrail (#317).
+        want: Option<writfold_core::query::Expect>,
     },
     /// `find --each Q…`: each query answered as `find` answers it, in one
     /// process: a `query` row, then that query's rows.

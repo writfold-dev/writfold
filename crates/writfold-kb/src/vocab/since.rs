@@ -214,7 +214,11 @@ fn changes(
             continue;
         };
         let record: Value = serde_json::from_str(&rec.extra).unwrap_or(Value::Null);
-        if let Some(why) = off_table(l, (&was, now), &record) {
+        let why = off_table(l, (&was, now), &record).or_else(|| {
+            let held = (rec.id.as_str(), bytes.as_slice(), &record);
+            super::since_receipts::unbacked(session, l, (&was, now), held)
+        });
+        if let Some(why) = why {
             let line = format!("{was} -> {now} since {rev}; {why}");
             mark(answer, session, rec, line, l);
             off += 1;

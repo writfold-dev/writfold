@@ -16,6 +16,7 @@ pub mod lint_agents_from;
 pub mod lint_aliases;
 pub mod lint_covers;
 pub mod lint_cycles;
+mod lint_guardrails;
 pub mod lint_items_from;
 pub mod lint_looks;
 pub mod lint_out;

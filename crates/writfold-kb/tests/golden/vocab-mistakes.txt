@@ -130,6 +130,12 @@ warning[value.twice]: edge "active -> deprecated" is in `past` and in `edges`
   |
   = help: remove it from `past`
 
+error[ref.undefined]: lifecycle `svc` owes gate `decommission`, which is not defined
+ --> .writfold/vocabulary/lifecycles/svc.toml:9:29
+  |
+9 | "deprecated -> retired" = ["gate:decommission"]
+  |                             ^^^^^^^^^^^^^^^^^ no .writfold/gates/decommission.toml in the KB root or the repository
+
 error[ref.undefined]: `[needs]` key "active -> deprecatd" is not an edge of this lifecycle
   --> .writfold/vocabulary/lifecycles/svc.toml:10:1
    |
@@ -137,6 +143,12 @@ error[ref.undefined]: `[needs]` key "active -> deprecatd" is not an edge of this
    | ^^^^^^^^^^^^^^^^^^^^^ in neither `edges` nor `past`
    |
    = help: did you mean "active -> deprecated"?
+
+error[ref.undefined]: lifecycle `svc` owes gate `review`, which is not defined
+  --> .writfold/vocabulary/lifecycles/svc.toml:10:27
+   |
+10 | "active -> deprecatd" = ["gate:review"]
+   |                           ^^^^^^^^^^^ no .writfold/gates/review.toml in the KB root or the repository
 
 error[ref.undefined]: `[needs]` key "planned -> retired" is not an edge of this lifecycle
   --> .writfold/vocabulary/lifecycles/svc.toml:11:1
@@ -146,4 +158,10 @@ error[ref.undefined]: `[needs]` key "planned -> retired" is not an edge of this 
    |
    = help: add "planned -> retired" to `edges`, or remove this entry
 
-14 errors, 4 warnings in 10 files
+error[ref.undefined]: lifecycle `svc` owes gate `review`, which is not defined
+  --> .writfold/vocabulary/lifecycles/svc.toml:11:26
+   |
+11 | "planned -> retired" = ["gate:review"]
+   |                          ^^^^^^^^^^^ no .writfold/gates/review.toml in the KB root or the repository
+
+17 errors, 4 warnings in 10 files

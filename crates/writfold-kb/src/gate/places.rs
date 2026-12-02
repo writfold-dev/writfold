@@ -33,6 +33,9 @@ pub struct Places<'a> {
     pub artifacts: Option<&'a Path>,
     pub candidate: Option<&'a Path>,
     pub source: Option<&'a Path>,
+    /// The record a `gate run --record` is about, handed to the command as
+    /// `WRITFOLD_RECORD` (#317).
+    pub record: Option<&'a str>,
 }
 
 /// One placeholder found in an argument: its text and byte offset.
@@ -205,6 +208,7 @@ mod tests {
             artifacts: None,
             candidate: Some(Path::new("/r/{gate}/candidate.md")),
             source: None,
+            record: None,
         };
         let argv = vec![
             "{gate}/a.sh".to_owned(),

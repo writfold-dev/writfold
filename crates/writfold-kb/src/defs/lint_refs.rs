@@ -24,14 +24,14 @@ fn item_span(text: &str, key: &str, value: &str) -> Option<Span> {
     items.iter().find(|i| i.str() == value).map(|i| i.span)
 }
 
-struct Names {
+pub(super) struct Names {
     gates: Vec<(String, bool)>,
     broken: Vec<String>,
     templates: Vec<String>,
     repo: bool,
 }
 
-fn clean(f: &File) -> bool {
+pub(super) fn clean(f: &File) -> bool {
     !writfold_core::diag::blocks(f.report.errors(), 0, false)
 }
 
@@ -61,7 +61,7 @@ fn names(all: &[File], repo: bool) -> Names {
     names
 }
 
-fn push(
+pub(super) fn push(
     sink: &mut Sink<'_>,
     severity: Severity,
     span: Option<Span>,
@@ -74,12 +74,13 @@ fn push(
 }
 
 /// A gate word: defined and judging the repository, or reported.
-fn gate_ref(
+pub(super) fn gate_ref(
     sink: &mut Sink<'_>,
     f: &File,
     n: &Names,
     (owner, gate): (&str, &str),
     span: Option<Span>,
+    strict: bool,
 ) {
     if n.broken.iter().any(|b| b == gate) {
         return;
@@ -104,7 +105,7 @@ fn gate_ref(
                 .filter(|(_, c)| !c)
                 .map(|(id, _)| id.as_str())
                 .collect();
-            let severity = match f.origin == Origin::Kb && !n.repo {
+            let severity = match f.origin == Origin::Kb && !n.repo && !strict {
                 true => Severity::Warning,
                 false => Severity::Error,
             };
@@ -175,7 +176,7 @@ fn template(sink: &mut Sink<'_>, f: &File, n: &Names) {
             let span = span_of(&f.text, &step.id, word);
             match crate::deliver::step::mode_of(word) {
                 Some(mode) => mode_ref(sink, f, &owner, mode, span),
-                None => gate_ref(sink, f, n, (&owner, word), span),
+                None => gate_ref(sink, f, n, (&owner, word), span, false),
             }
         }
         if let Some(name) = &step.include {
@@ -213,7 +214,14 @@ fn file(f: &File, n: &Names) -> Report {
                     let at = |n: u32| usize::try_from(n).unwrap_or(0);
                     let span =
                         span.map(|s| Span::new(at(s.start) + 6, at(s.end).saturating_sub(1)));
-                    gate_ref(&mut sink, f, n, (&format!("rule `{}`", f.stem), gate), span);
+                    gate_ref(
+                        &mut sink,
+                        f,
+                        n,
+                        (&format!("rule `{}`", f.stem), gate),
+                        span,
+                        false,
+                    );
                 }
             }
         }
@@ -259,5 +267,6 @@ pub fn check(all: &[File], repo: bool) -> Report {
     report.extend(super::lint_items_from::check(all, repo));
     report.extend(super::lint_agents_from::check(all));
     report.extend(super::lint_vocab::check(all));
+    report.extend(super::lint_guardrails::check(all, &n));
     report
 }

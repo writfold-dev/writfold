@@ -53,8 +53,9 @@ pub mod watch;
 pub mod workspace;
 pub mod write;
 
-/// The diagnostics model and renderer ([`writfold_core::diag`]).
 pub use writfold_core::diag;
+/// The diagnostics model and renderer ([`writfold_core::diag`]).
+pub use writfold_core::query::Expect;
 
 use emit::{Answer, Frame, Output};
 use error::Result;

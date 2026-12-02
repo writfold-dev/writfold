@@ -27,7 +27,7 @@ pub fn evaluator() -> String {
     format!("writfold {}", env!("CARGO_PKG_VERSION"))
 }
 
-pub(super) fn sha(bytes: &[u8]) -> String {
+pub(crate) fn sha(bytes: &[u8]) -> String {
     format!("sha256:{}", crate::index::hex(&Sha256::digest(bytes)))
 }
 

@@ -73,6 +73,10 @@ pub fn execute(
     if let Some(artifacts) = places.artifacts {
         command.env("WRITFOLD_GATE_ARTIFACTS", artifacts);
     }
+    match places.record {
+        Some(record) => command.env(crate::matching::listing::RECORD_VAR, record),
+        None => command.env_remove(crate::matching::listing::RECORD_VAR),
+    };
     if let Some(candidate) = places.candidate {
         command.env("WRITFOLD_CANDIDATE", candidate);
     }
@@ -112,12 +116,13 @@ fn millis(d: Duration) -> u64 {
 }
 
 /// Run a repository gate's definition as it stands on `top`.
-pub fn run(d: &Definition, top: &Path, artifacts: &Path) -> Evaluation {
+pub fn run(d: &Definition, top: &Path, artifacts: &Path, record: Option<&str>) -> Evaluation {
     let places = Places {
         gate: &d.dir,
         artifacts: Some(artifacts),
         candidate: None,
         source: None,
+        record,
     };
     execute(&d.id, &d.argv, &d.workdir, d.timeout_seconds, top, &places)
 }
@@ -134,6 +139,7 @@ pub fn run_on_candidate(
         artifacts: None,
         candidate: Some(candidate),
         source: Some(source),
+        record: None,
     };
     execute(&d.id, &d.argv, &d.workdir, d.timeout_seconds, root, &places)
 }

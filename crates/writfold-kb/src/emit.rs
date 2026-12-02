@@ -82,6 +82,10 @@ pub struct Answer {
     /// The answer is not clean for a verb-specific reason (exit 2), such as
     /// a run whose policy moved since its pin.
     pub flagged: bool,
+    /// A guardrail's verdict (`find --where --expect`, #317): `Some(true)`
+    /// holds (exit 0 even when the scope is partial, since a witness holds in
+    /// any universe), `Some(false)` is violated or unknown (exit 2).
+    pub expected: Option<bool>,
     /// The diagnostics of the files a person wrote that this verb read:
     /// `diagnostics` in JSON (present, maybe empty, when `Some`), and
     /// drawn on stderr by the application.
@@ -241,6 +245,22 @@ fn page(groups: &[String], frame: &Frame, query: &str, pin: &Pin) -> Result<Page
     })
 }
 
+/// The exit status of an answer: 1 failed, 3 refused, a guardrail's own
+/// verdict when it has one, else 2 for anything partial or flagged.
+fn exit_code(answer: &Answer, uneasy: bool) -> u8 {
+    if answer.failed {
+        1
+    } else if answer.refused {
+        3
+    } else if let Some(holds) = answer.expected {
+        if holds { 0 } else { 2 }
+    } else if uneasy || answer.flagged {
+        2
+    } else {
+        0
+    }
+}
+
 /// Page, render and classify one answer.
 pub fn emit(answer: &Answer, frame: &Frame, scope: &Scope<'_>) -> Result<Output> {
     let query = query_digest(frame);
@@ -276,15 +296,7 @@ pub fn emit(answer: &Answer, frame: &Frame, scope: &Scope<'_>) -> Result<Output>
                     | "not-accepted"
             )
     });
-    let exit = if answer.failed {
-        1
-    } else if answer.refused {
-        3
-    } else if partial || flagged || answer.flagged {
-        2
-    } else {
-        0
-    };
+    let exit = exit_code(answer, partial || flagged);
     let trailer = Trailer {
         answer,
         scope,
