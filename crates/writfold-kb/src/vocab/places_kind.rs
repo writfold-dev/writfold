@@ -29,7 +29,7 @@ pub fn of(v: &Vocabulary, rec: &Rec, at: usize) -> Vec<Place> {
     for file in &files {
         let Ok(kind) = &file.value else { continue };
         let from = (own.as_str(), file.qname());
-        out.extend(required(rec, (&raw, &typed_keys), kind, &from));
+        out.extend(required((&raw, &typed_keys), kind, &from));
         out.extend(fields(&raw, (kind, file)));
     }
     if !whole {
@@ -46,22 +46,25 @@ pub fn of(v: &Vocabulary, rec: &Rec, at: usize) -> Vec<Place> {
     out
 }
 
-/// Whether a key is there: a non-empty value, and for a key a field
-/// declares a boolean too (`false` is a value).
-fn present(rec: &Rec, (raw, typed_keys): (&Raw, &[&str]), key: &str) -> bool {
-    let boolean = || {
-        let found = raw.as_ref().and_then(|r| r.get(key));
-        typed_keys.contains(&key) && matches!(found, Some(Value::Bool(_)))
-    };
-    rec.field(key).is_some() || boolean()
+/// The keys a field of the chain of the kind at `at` declares: for these
+/// a boolean is a value.
+pub(crate) fn typed_keys(v: &Vocabulary, at: usize) -> Vec<String> {
+    let (chain, _) = v.chain(at);
+    (chain.iter().filter_map(|i| v.kinds.files.get(*i)))
+        .filter_map(|f| f.value.as_ref().ok())
+        .flat_map(|k| k.fields.iter().map(|f| f.key.value.clone()))
+        .collect()
 }
 
-/// `required` keys of a kind: each present and non-empty, or a misfit.
-fn required(rec: &Rec, seen: (&Raw, &[&str]), kind: &Kind, from: &(&str, String)) -> Vec<Place> {
+/// `required` keys of a kind: each present ([`super::live::present`],
+/// the presence `has:` reads too), or a misfit.
+fn required((raw, typed_keys): (&Raw, &[&str]), kind: &Kind, from: &(&str, String)) -> Vec<Place> {
     let (own, here) = (from.0, &from.1);
     let mut out = Vec::new();
     for key in &kind.required {
-        let fit = placed(Fact::Met, search(true, present(rec, seen, key)));
+        let typed = typed_keys.contains(&key.as_str());
+        let there = super::live::present(raw.as_ref(), key, typed);
+        let fit = placed(Fact::Met, search(true, there));
         let via = match own == here {
             true => String::new(),
             false => format!(", from kind {here}"),

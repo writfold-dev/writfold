@@ -19,6 +19,7 @@ pub mod decl_invariants;
 pub mod decl_life;
 pub mod decl_needs;
 pub mod listing;
+pub mod live;
 pub mod load;
 pub mod names;
 pub mod next;

@@ -1,11 +1,14 @@
 //! Counted relations (#284): a relation file's `each_from` asks each asset
 //! of its `from` kinds (a subkind counts, through `is_a`) for one, some
 //! or at most one end. The ends of a subject are the distinct resolved
-//! targets of its relationship records of that type; a link whose status
-//! is a final state of the relation's lifecycle, or a built-in closed
-//! word, is not an end. [`writfold_core::vocab::counted`] decides; this
-//! finds the ends (tested IO). Judged by `kb vocab check` and `kb context`
-//! (never on `find` rows) and refused at `record link` on an excess.
+//! targets of its live relationship records of that type: a link whose
+//! status is a built-in closed word, or a final state of the relation's
+//! lifecycle, is not an end ([`super::live`], the liveness `out:` and
+//! `in:` read too, #340). [`writfold_core::vocab::counted`] decides; this
+//! finds the ends (tested IO). Judged by `kb vocab check`, `kb context` and
+//! the `fit:` atom of `find --where` (never on plain `find` rows) and
+//! refused at `record link` on an excess.
+use super::live::Closes;
 use super::places::{Owner, Place, end_kind, owner};
 use super::places_rel::{Table, listed_end};
 use super::{Decl, EachFrom, Parsed, Relation, Vocabulary};
@@ -16,9 +19,6 @@ use rusqlite::Connection;
 use std::collections::HashMap;
 use writfold_core::guard::Fact;
 use writfold_core::vocab::{Ask, counted, placed};
-
-/// Statuses no lifecycle needs to name: a link in one is over.
-const CLOSED: [&str; 2] = ["closed", "retired"];
 
 /// The record a link's `from` names when it names exactly one (an ID or
 /// another name of it), for a relationship row `r`.
@@ -98,16 +98,9 @@ impl Ends {
 /// relation and the namespace of its file.
 type Rel<'a> = (&'a Vocabulary, &'a Relation, &'a str);
 
-/// What a relation's links do not count, and whether that could be told:
-/// the final states of its lifecycle are not ends.
-fn closed((v, rel, ns): Rel<'_>) -> (Vec<String>, bool) {
-    let mut words: Vec<String> = CLOSED.iter().map(|w| (*w).to_owned()).collect();
-    match Table::of(v, ns, rel.lifecycle.as_deref()) {
-        Table::Declared(l) => words.extend(l.finals.iter().cloned()),
-        Table::Unread => return (words, false),
-        Table::Builtin => {}
-    }
-    (words, true)
+/// What ends a link of the relation: its lifecycle's final states.
+fn closes((v, rel, ns): Rel<'_>) -> Closes {
+    Closes::of(&Table::of(v, ns, rel.lifecycle.as_deref()))
 }
 
 fn ask_of(each: EachFrom) -> Ask {
@@ -126,16 +119,22 @@ fn phrase(each: EachFrom) -> &'static str {
     }
 }
 
-/// The live ends of a subject over one relation: each distinct target
-/// (in the order met) with the files of the links that name it, and
-/// whether they are the whole of it.
+/// The live ends of a subject over one relation: each distinct target of
+/// its live links (in the order met) with the files of the links that name
+/// it, and whether they are the whole of it (`Calculus.Instance.endsOf`):
+/// every file read, every link's liveness told and every live link resolved.
 fn traced<'e>(ends: &'e Ends, rel: Rel<'_>, (id, ty): (&str, &str)) -> Traced<'e> {
-    let (closed, told) = closed(rel);
-    let mut whole = ends.whole && told;
+    let closes = closes(rel);
+    let mut whole = ends.whole;
     let mut seen: Vec<(String, Vec<&str>)> = Vec::new();
     for link in ends.of(id, ty) {
-        if told && closed.contains(&link.status) {
-            continue;
+        match closes.live(&link.status) {
+            Fact::Met => {}
+            Fact::Unmet => continue,
+            Fact::Unknown => {
+                whole = false;
+                continue;
+            }
         }
         match (
             &link.to,
@@ -233,7 +232,7 @@ pub fn places(v: &Vocabulary, rec: &Rec, ends: &Ends) -> Vec<Place> {
 }
 
 /// A record's row, judged with the counts: for the verbs that read one
-/// record in full (`context`), never `find`.
+/// record in full (`context`), never plain `find`.
 pub fn row(session: &Session<'_>, rec: &Rec) -> Row {
     let judged = session.vocabulary().map(|v| {
         let ends =
@@ -264,8 +263,7 @@ pub fn refusal(
     if !applies(here, kind.as_deref()) {
         return None;
     }
-    let (closed, told) = closed(here);
-    if !told || closed.iter().any(|w| w == status) {
+    if closes(here).live(status) != Fact::Met {
         return None;
     }
     let ends = Ends::load(&session.conn, Some(from));

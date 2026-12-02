@@ -2,34 +2,44 @@
 //! the kernel's three-valued [`Fact`]: a value is compared by
 //! `query::holds` (no coercion, an unread value is unknown), a negation
 //! by `query::negate` (a doubt stays a doubt), a clause list by
-//! `query::matched`. A subkind is `vocab::is_a`. A link absent from the
-//! index is "none" only when every file read and every end resolved
-//! (`search`). Tested IO: the SQL, and handing raw JSON to the kernel.
+//! `query::matched`. A subkind is `vocab::is_a`. `out:` and `in:` read a
+//! link as the count does (`vocab::live`), `has:` a key as `required` does
+//! (`vocab::present`) and `fit:` the fit `kb vocab check` prints, counted
+//! relations included (`vocab::fit_is`; #340, `Calculus/Where.lean`). A
+//! link absent from the index is "none" only when every file read, every
+//! link's liveness was told and every live end resolved (`search`).
+//! Tested IO: the SQL, and handing raw JSON to the kernel.
 use super::expr::{Atom, Clause, Literal};
-use crate::emit::More;
+use crate::emit::{More, Row};
 use crate::error::Result;
 use crate::index::query::{self, Rec};
 use crate::session::Session;
 use crate::vocab::Vocabulary;
+use crate::vocab::counted::{self, Ends};
+use crate::vocab::live::{self, Closes};
 use crate::vocab::names::Found;
-use crate::vocab::places::{Owner, judge, owner};
-use crate::vocab::places_kind::seen;
-use rusqlite::OptionalExtension;
+use crate::vocab::places::{Owner, judge_with, owner};
+use crate::vocab::places_kind::{seen, typed_keys};
 use serde_json::Value;
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use writfold_core::account::search;
 use writfold_core::guard::Fact;
 use writfold_core::query::{Lit, holds, matched, negate};
-use writfold_core::vocab::{Fit, Seen, is_a};
+use writfold_core::vocab::{Fit, Seen, fit_is, is_a};
 
 /// What a clause needs resolved once, before any record is judged.
 enum Prep {
     Nothing,
     /// `is:`: the kinds that are the named one.
     Kinds(Vec<bool>),
-    /// `out:` or `in:` with a target: the record it names.
-    End(String),
+    /// `out:` or `in:`: the record a target names, and what ends a link
+    /// of the relation.
+    Link(Option<String>, Closes),
 }
+
+/// An edge of one relation from or to a record: the other end, the status,
+/// and the file and line of the record that made it.
+type Edge = (String, String, String, u32);
 
 pub struct Evaluator<'s, 'a> {
     session: &'s Session<'a>,
@@ -38,9 +48,11 @@ pub struct Evaluator<'s, 'a> {
     prep: Vec<Prep>,
     /// Every file read and the index is current: "none" may be said.
     whole: bool,
-    /// `(source, relation)` of a reference no edge resolved: a link out
-    /// that exists and whose end is not a record here.
-    unresolved: BTreeSet<(String, String)>,
+    /// `(source, relation)` of a reference no edge resolved, with its
+    /// status: a link out that exists and whose end is not a record here.
+    unresolved: BTreeMap<(String, String), Vec<String>>,
+    /// Every relationship record, when a `fit:` clause needs the counts.
+    ends: Option<Ends>,
 }
 
 fn known(fact: bool) -> Fact {
@@ -62,16 +74,20 @@ impl<'s, 'a> Evaluator<'s, 'a> {
                     }
                     Prep::Kinds(flags)
                 }
-                (Atom::Out(_, Some(end)) | Atom::In(_, Some(end)), _) => {
-                    Prep::End(end_id(session, end)?)
+                (Atom::Out(rel, end) | Atom::In(rel, end), _) => {
+                    let end = end.as_deref().map(|e| end_id(session, e)).transpose()?;
+                    Prep::Link(end, Closes::named(vocab, rel))
                 }
                 _ => Prep::Nothing,
             });
         }
         let unresolved = match clauses.iter().any(|c| matches!(c.atom, Atom::Out(..))) {
             true => unresolved(session)?,
-            false => BTreeSet::new(),
+            false => BTreeMap::new(),
         };
+        let fits = clauses.iter().any(|c| matches!(c.atom, Atom::Fit(_)));
+        let ends =
+            (vocab.filter(|v| fits && counted::needed(v))).map(|_| Ends::load(&session.conn, None));
         Ok(Self {
             session,
             vocab,
@@ -79,6 +95,7 @@ impl<'s, 'a> Evaluator<'s, 'a> {
             prep,
             whole,
             unresolved,
+            ends,
         })
     }
 
@@ -118,7 +135,7 @@ impl<'s, 'a> Evaluator<'s, 'a> {
             }
             Atom::Out(rel, _) => self.link(at, rec, (true, rel)),
             Atom::In(rel, _) => self.link(at, rec, (false, rel)),
-            Atom::Has(key) => plain(has(raw, key)),
+            Atom::Has(key) => plain(self.has(rec, raw, key)),
             Atom::Field(key, op, lit) => {
                 let value = raw.map(|r| r.get(key));
                 let seen = match value {
@@ -169,81 +186,112 @@ impl<'s, 'a> Evaluator<'s, 'a> {
         }
     }
 
+    /// A matched record's row: judged with its counts when a `fit:` clause
+    /// read them, so the row says the fit it matched on; else as cheap as
+    /// any `find` row.
+    pub fn row(&self, rec: &Rec) -> Row {
+        match (self.vocab, &self.ends) {
+            (Some(v), Some(ends)) => {
+                let judged = judge_with(v, &self.session.conn, rec, Some(ends));
+                crate::verbs::record_row_with(self.session, rec, Some(&judged))
+            }
+            _ => crate::verbs::record_row(self.session, rec),
+        }
+    }
+
+    /// `fit:`: the record's fit as `kb vocab check` judges it, counted
+    /// relations included (`Calculus.Instance.fit_atom_eq_fit`).
     fn fit(&self, rec: &Rec, word: &str) -> Fact {
         let Some(v) = self.vocab else {
             return Fact::Unknown;
         };
-        let fit = judge(v, &self.session.conn, rec).fit;
-        let (name, told) = match fit {
-            Fit::Fits => ("fits", true),
-            Fit::Misfit => ("misfit", true),
-            Fit::Free => ("free", true),
-            Fit::Untyped => ("untyped", false),
+        let fit = judge_with(v, &self.session.conn, rec, self.ends.as_ref()).fit;
+        let word = match word {
+            "fits" => Fit::Fits,
+            "misfit" => Fit::Misfit,
+            "free" => Fit::Free,
+            _ => Fit::Untyped,
         };
-        match (told, name == word) {
-            (_, true) => Fact::Met,
-            (true, false) => Fact::Unmet,
-            // Untyped: it could not be told, so no other word is refused.
-            (false, false) => Fact::Unknown,
-        }
+        fit_is(fit, word)
     }
 
-    /// `out:` and `in:`: the index's edges, each with the file and line
-    /// of the relationship record that made it.
+    /// `has:`: the key is there as a `required` place reads it
+    /// (`Calculus.Instance.has_iff_present`); a boolean is a value only
+    /// for a key a field of the record's kind chain declares.
+    fn has(&self, rec: &Rec, raw: Option<&Value>, key: &str) -> Fact {
+        let Some(raw) = raw else {
+            return Fact::Unknown;
+        };
+        let typed = match (self.vocab, rec.field("kind")) {
+            (Some(v), Some(kind)) => match owner(&v.kinds, "", &kind) {
+                Owner::Read(hit) => typed_keys(v, hit.index).iter().any(|k| k == key),
+                _ => false,
+            },
+            _ => false,
+        };
+        known(live::present(Some(raw), key, typed))
+    }
+
+    /// `out:` and `in:`: the index's live edges, the witness with the file
+    /// and line of the relationship record that made it
+    /// (`Calculus.Instance.outAtom`, `inAtom`).
     fn link(&self, at: usize, rec: &Rec, (out, rel): (bool, &str)) -> Result<(Fact, Option<More>)> {
-        let end = match self.prep.get(at) {
-            Some(Prep::End(id)) => Some(id.as_str()),
-            _ => None,
+        let Some(Prep::Link(end, closes)) = self.prep.get(at) else {
+            return Ok((Fact::Unknown, None));
         };
-        let (mine, theirs) = match out {
-            true => ("src", "dst"),
-            false => ("dst", "src"),
-        };
-        let sql = format!(
-            "SELECT src, dst, prov_path, prov_line FROM edges WHERE {mine} = ?1 AND rel = ?2 \
-             AND (?3 IS NULL OR {theirs} = ?3) ORDER BY src, rel, dst, prov_path, prov_line LIMIT 1"
-        );
-        let found = (self.session.conn.prepare_cached(&sql)?)
-            .query_row((&rec.id, rel, end), |r| {
-                Ok((
-                    r.get::<_, String>(0)?,
-                    r.get::<_, String>(1)?,
-                    r.get(2)?,
-                    r.get(3)?,
-                ))
-            })
-            .optional()?;
-        if let Some((src, dst, path, line)) = found {
-            let via = More {
-                label: "via",
-                text: format!("{src} {rel} {dst}"),
-                path: Some(path),
-                line: Some(line),
-                ..More::default()
-            };
-            return Ok((Fact::Met, Some(via)));
+        let mut doubt = false;
+        for (other, status, path, line) in self.edges(rec, (out, rel), end.as_deref())? {
+            match closes.live(&status) {
+                Fact::Met => {
+                    let (src, dst) = match out {
+                        true => (rec.id.as_str(), other.as_str()),
+                        false => (other.as_str(), rec.id.as_str()),
+                    };
+                    let via = More {
+                        label: "via",
+                        text: format!("{src} {rel} {dst}"),
+                        path: Some(path),
+                        line: Some(line),
+                        ..More::default()
+                    };
+                    return Ok((Fact::Met, Some(via)));
+                }
+                Fact::Unknown => doubt = true,
+                Fact::Unmet => {}
+            }
         }
-        // A link written out whose end is no record here may be the one
-        // asked for: not told.
-        let hidden = out && self.unresolved.contains(&(rec.id.clone(), rel.to_owned()));
-        let fact = match hidden {
+        // A live link written out whose end is no record here may be the
+        // one asked for: not told.
+        let key = (rec.id.clone(), rel.to_owned());
+        let hidden = (out.then(|| self.unresolved.get(&key)).flatten())
+            .is_some_and(|all| all.iter().any(|s| closes.live(s) != Fact::Unmet));
+        let fact = match doubt || hidden {
             true => Fact::Unknown,
             false => search(self.whole, false),
         };
         Ok((fact, None))
     }
-}
 
-/// Whether a key holds a value (`false` and `0` are values).
-fn has(raw: Option<&Value>, key: &str) -> Fact {
-    let Some(raw) = raw else {
-        return Fact::Unknown;
-    };
-    known(match raw.get(key) {
-        None | Some(Value::Null) => false,
-        Some(Value::String(s)) => !s.trim().is_empty(),
-        Some(_) => true,
-    })
+    /// The edges of `rel` from (`out`) or to the record, narrowed to an
+    /// end when the clause names one.
+    fn edges(&self, rec: &Rec, (out, rel): (bool, &str), end: Option<&str>) -> Result<Vec<Edge>> {
+        let (mine, theirs) = match out {
+            true => ("src", "dst"),
+            false => ("dst", "src"),
+        };
+        let sql = format!(
+            "SELECT {theirs}, status, prov_path, prov_line FROM edges WHERE {mine} = ?1 \
+             AND rel = ?2 AND (?3 IS NULL OR {theirs} = ?3) \
+             ORDER BY src, rel, dst, prov_path, prov_line"
+        );
+        let mut statement = self.session.conn.prepare_cached(&sql)?;
+        let rows = statement
+            .query_map((&rec.id, rel, end), |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(rows)
+    }
 }
 
 /// The record a target names, as its ID; text no record answers to stays
@@ -255,14 +303,18 @@ fn end_id(session: &Session<'_>, text: &str) -> Result<String> {
     })
 }
 
-fn unresolved(session: &Session<'_>) -> Result<BTreeSet<(String, String)>> {
+fn unresolved(session: &Session<'_>) -> Result<BTreeMap<(String, String), Vec<String>>> {
     let mut statement = session.conn.prepare_cached(
-        "SELECT DISTINCT r.src, r.rel FROM refs r WHERE r.origin = 'authored' AND NOT EXISTS \
+        "SELECT r.src, r.rel, r.status FROM refs r WHERE r.origin = 'authored' AND NOT EXISTS \
          (SELECT 1 FROM edges e WHERE e.src = r.src AND e.rel = r.rel \
           AND e.prov_path = r.path AND e.prov_line = r.line)",
     )?;
     let rows = statement
-        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
-        .collect::<rusqlite::Result<BTreeSet<_>>>()?;
-    Ok(rows)
+        .query_map([], |r| Ok(((r.get(0)?, r.get(1)?), r.get(2)?)))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let mut out: BTreeMap<(String, String), Vec<String>> = BTreeMap::new();
+    for (key, status) in rows {
+        out.entry(key).or_default().push(status);
+    }
+    Ok(out)
 }

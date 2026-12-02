@@ -11,7 +11,6 @@ use crate::emit::{Answer, Row};
 use crate::error::{KbError, Result};
 use crate::index::{IndexState, query};
 use crate::session::Session;
-use crate::verbs::record_row;
 use writfold_core::guard::Fact;
 use writfold_core::query::expect as verdict;
 use writfold_core::query::{Expect, any};
@@ -72,7 +71,7 @@ pub fn find_where(session: &Session<'_>, text: &str, want: Option<Expect>) -> Re
     for rec in query::records(&session.conn, "kind = 'asset' ORDER BY id", &[])? {
         match eval.judge(&rec)? {
             (Fact::Met, via) => {
-                let mut row = record_row(session, &rec);
+                let mut row = eval.row(&rec);
                 row.matched_on = Some("where");
                 row.more.extend(via);
                 rows.push(row);
