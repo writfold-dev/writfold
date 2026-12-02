@@ -66,7 +66,7 @@ fn each_mistake_is_reported_where_it_was_made() -> TestResult {
         format!("{v}/relations/hosts.toml:4 error ref.undefined"),
         format!("{v}/kinds/named.toml:2 error file.name"),
         // lifecycles
-        format!("{v}/lifecycles/svc.toml:3 warning value.unmeetable"),
+        format!("{v}/lifecycles/svc.toml:3 warning value.unreachable"),
         format!("{v}/lifecycles/svc.toml:3 warning value.no-exit"),
         format!("{v}/lifecycles/svc.toml:5 warning value.twice"),
         format!("{v}/lifecycles/svc.toml:10 error ref.undefined"),

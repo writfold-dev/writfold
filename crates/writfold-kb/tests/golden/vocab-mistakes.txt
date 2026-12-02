@@ -106,7 +106,7 @@ error[value.unknown]: `each_from` "atmost-one" is not one of the three words
   |
   = help: did you mean "at-most-one"?
 
-warning[value.unmeetable]: state "orphan" is never reached from "planned", the first state
+warning[value.unreachable]: state "orphan" is never reached from "planned", the first state
  --> .writfold/vocabulary/lifecycles/svc.toml:3:57
   |
 3 | states = ["planned", "active", "deprecated", "retired", "orphan", "limbo"]

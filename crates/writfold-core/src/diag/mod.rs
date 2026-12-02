@@ -21,7 +21,7 @@ pub use suggest::{distance, suggest};
 /// Every code a diagnostic may carry. Codes are never renamed or reused;
 /// a test holds this list, the specification's table, the guide's table
 /// and the codes the source emits to the same set.
-pub const CODES: [&str; 40] = [
+pub const CODES: [&str; 42] = [
     "syntax.unclosed-array",
     "syntax.unclosed-string",
     "syntax.expected",
@@ -42,10 +42,12 @@ pub const CODES: [&str; 40] = [
     "value.unmeetable",
     "value.conflict",
     "value.no-exit",
+    "value.unreachable",
     "value.shell",
     "ref.undefined",
     "ref.wrong-kind",
     "ref.cycle",
+    "ref.ambiguous",
     "ref.absent",
     "file.name",
     "file.twice",

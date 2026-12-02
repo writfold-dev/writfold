@@ -57,11 +57,12 @@ fn a_control_character_in_a_comment_is_refused() {
 }
 
 #[test]
-fn a_final_state_listed_twice_is_refused() {
+fn a_final_state_listed_twice_is_refused() -> Result<(), String> {
     let text = "schema = \"writfold-lifecycle/1\"\nlifecycle = \"svc\"\nstates = [\"active\", \"retired\"]\nedges = [\"active -> retired\"]\nfinal = [\"retired\", \"retired\"]\n";
     let Err(report) = writfold_kb::vocab::decl_life::lifecycle(text, "svc", "svc.toml") else {
-        panic!("a doubled final state read");
+        return Err("a doubled final state read".into());
     };
     let codes: Vec<&str> = report.diagnostics.iter().map(|d| d.code).collect();
     assert_eq!(codes, ["value.twice"], "{report:?}");
+    Ok(())
 }

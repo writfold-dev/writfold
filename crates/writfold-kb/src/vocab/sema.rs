@@ -109,8 +109,7 @@ pub(super) fn undefined(
 }
 
 /// A short name that two declarations answer at the step that decided.
-/// There is no code of its own yet, so it is `ref.undefined`: nothing is
-/// chosen, and every candidate is listed.
+/// `ref.ambiguous`: nothing is chosen, and every candidate is listed.
 pub(super) fn ambiguous(
     s: &mut Sink<'_>,
     span: Option<Span>,
@@ -119,7 +118,7 @@ pub(super) fn ambiguous(
 ) {
     let all = candidates.join(" or ");
     let why = format!("{what} {name:?} is ambiguous: {all}");
-    let d = s.push(Severity::Error, "ref.undefined", span, why);
+    let d = s.push(Severity::Error, "ref.ambiguous", span, why);
     d.label = "more than one declaration".into();
     d.help = Some(format!("write the qualified name: {all}"));
 }

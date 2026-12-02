@@ -38,7 +38,7 @@ fn reach(s: &mut Sink<'_>, l: &Lifecycle, all: &[&Edge]) {
     for (state, span) in l.states.iter().zip(&l.states_at) {
         if !seen.contains(&state.as_str()) {
             let why = format!("state {state:?} is never reached from {first:?}, the first state");
-            let d = s.push(Severity::Warning, "value.unmeetable", Some(*span), why);
+            let d = s.push(Severity::Warning, "value.unreachable", Some(*span), why);
             d.label = "no edge leads here".into();
             d.help = Some(format!(
                 "add an edge into it, such as \"{first} -> {state}\", or remove the state"

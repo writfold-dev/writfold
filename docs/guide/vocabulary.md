@@ -170,7 +170,7 @@ Built in v0.6.0-dev.44 ([#298](https://github.com/writfold-dev/writfold/issues/2
 |---|---|---|
 | a `lifecycle`, a relation's `from` or `to`, or `is_a` that names a file that is not there (with the closest names offered) | `ref.undefined` | error |
 | a file whose `kind`, `relation` or `lifecycle` is not its file name | `file.name` | error |
-| a state no edge reaches from the first state | `value.unmeetable` | warning |
+| a state no edge reaches from the first state | `value.unreachable` | warning |
 | a state that is not `final` and has no edge out | `value.no-exit` | warning |
 | an edge in both `edges` and `past` (it is taken either way) | `value.twice` | warning |
 | a `[needs]` key that is not an edge of the lifecycle | `ref.undefined` | error |
@@ -237,7 +237,7 @@ error[value.unknown]: `each_from` "atmost-one" is not one of the three words
   |
   = help: did you mean "at-most-one"?
 
-warning[value.unmeetable]: state "orphan" is never reached from "planned", the first state
+warning[value.unreachable]: state "orphan" is never reached from "planned", the first state
  --> .writfold/vocabulary/lifecycles/svc.toml:3:57
   |
 3 | states = ["planned", "active", "deprecated", "retired", "orphan", "limbo"]
