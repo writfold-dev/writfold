@@ -1,6 +1,6 @@
 # Your vocabulary: kinds, relations and lifecycles
 
-> **Status:** built in v0.6.0-dev.42 ([RFC](../rfcs/2026-11-30-user-vocabulary.md), [#259](https://github.com/writfold-dev/writfold/issues/259)). The three definition files, `kb lint`, `kb vocab` and `kb vocab check` and the flags on reads are #276; the refusals of `record link`, the new `record asset` and the check of catalog rows are #277; `status --set` along a lifecycle and `vocab check --since REV` are #278; `kb init --example vocabulary` and the gate recipe are #279. The decisions are proved in Lean (law V and law T over a table, [laws](../writfold/laws.md)); reading the files, finding a record's words and printing are tested. From v0.6.0-dev.44 the files may also hold `is_a`, `[field.<key>]` tables, `each_from` and a `[needs]` table ([#290](https://github.com/writfold-dev/writfold/issues/290)), and [`kb lint` and `kb vocab check` catch the obvious mistakes in them](#mistakes-writfold-catches) ([#291](https://github.com/writfold-dev/writfold/issues/291)); no verb uses those keys yet. What is not built is [listed at the end](#what-is-not-built) and labelled planned.
+> **Status:** built in v0.6.0-dev.42 ([RFC](../rfcs/2026-11-30-user-vocabulary.md), [#259](https://github.com/writfold-dev/writfold/issues/259)). The three definition files, `kb lint`, `kb vocab` and `kb vocab check` and the flags on reads are #276; the refusals of `record link`, the new `record asset` and the check of catalog rows are #277; `status --set` along a lifecycle and `vocab check --since REV` are #278; `kb init --example vocabulary` and the gate recipe are #279. The decisions are proved in Lean (law V and law T over a table, [laws](../writfold/laws.md)); reading the files, finding a record's words and printing are tested. From v0.6.0-dev.44 the files may also hold `is_a`, `[field.<key>]` tables, `each_from` and a `[needs]` table ([#290](https://github.com/writfold-dev/writfold/issues/290)), and [`kb lint` and `kb vocab check` catch the obvious mistakes in them](#mistakes-writfold-catches) ([#291](https://github.com/writfold-dev/writfold/issues/291)); `is_a`, `[field.<key>]` and subdirectories judge records from [subkinds and typed fields](#subkinds-and-typed-fields) and [namespaces](#namespaces) on; `each_from` and `[needs]` decide nothing yet. What is not built is [listed at the end](#what-is-not-built) and labelled planned.
 
 A team has its own words: a `service` and a `cluster`, `hosts` and `owns-contract`, `planned` and `retired`. An asset's `kind` and a relationship's `type` have always been free text. This page is how to **declare** those words in three small TOML files, what Writfold then **flags** when it reads a record that does not fit, and what it **refuses** to write. Declaring is optional: a KB with no `.writfold/vocabulary/` directory behaves exactly as before.
 
@@ -88,7 +88,7 @@ These files are read from the KB root only, never from a code repository's `.wri
 
 ## The keys the next releases use
 
-Four more keys are read and checked from v0.6.0-dev.44, and nothing acts on them yet: a later release makes each one decide something ([#283](https://github.com/writfold-dev/writfold/issues/283), [#284](https://github.com/writfold-dev/writfold/issues/284), [#285](https://github.com/writfold-dev/writfold/issues/285)). Writing them today costs nothing and judges no record; it lets `kb lint` find your mistakes first.
+Four more keys are read and checked from v0.6.0-dev.44. `is_a` and `[field.<key>]` also judge records from that release ([subkinds](#subkinds-and-typed-fields) below); nothing yet acts on `each_from` and `[needs]`: a later release makes each decide something ([#284](https://github.com/writfold-dev/writfold/issues/284), [#285](https://github.com/writfold-dev/writfold/issues/285)). Writing those two costs nothing and judges no record; it lets `kb lint` find your mistakes first.
 
 ```toml
 # .writfold/vocabulary/kinds/service.toml
@@ -124,6 +124,41 @@ final = ["retired"]
 ```
 
 The files are still TOML, now with standard `[table]` headers, quoted keys and `true`/`false` in the kind and lifecycle schemas only. Every other definition file keeps refusing tables. An older binary refuses these keys and tables as unknown, so for it a file that uses them is unread and its places are `untyped` (nothing is judged `fits` on a guess); roll the binary out before the files.
+
+## Subkinds and typed fields
+
+Built in v0.6.0-dev.44 ([#283](https://github.com/writfold-dev/writfold/issues/283)). A kind with `is_a = "workload"` is a subkind of `workload`:
+
+- a relation whose `from` or `to` lists `workload` takes an asset of any kind below it;
+- an asset of the subkind is also judged against each ancestor's `required` and `[field.*]` tables, and its state word against the lifecycle of the nearest kind above it that names one (a subkind that names a different lifecycle than an ancestor is a `value.conflict` for `kb lint`);
+- a chain that does not read to a root (a loop, a parent that is not declared, or one whose file did not read) leaves the asset `untyped`, never a misfit.
+
+A `[field.<key>]` table gives the key a `type`. A record that has the key is judged: its value must be that type, an integer inside `minimum` and `maximum`, a string among the `enum`. Nothing is converted: `"5"` is not an integer, `1.5` is not an integer, and `null` is no type. A record without the key is not judged by the field (a missing key is the job of `required`). With the example's service kind extended:
+
+```text
+$ writfold kb vocab
+kind infra/queue [declared] A message queue assets=1 is_a=workload required[workload]=owner @.writfold/vocabulary/kinds/infra/queue.toml:2
+kind service [declared] A deployed process with an owner and an API assets=1 lifecycle=service required=locator fields=latency_budget_ms:integer,criticality:string,locator:string is_a=workload required[workload]=owner @.writfold/vocabulary/kinds/service.toml:2
+kind workload [declared] Anything that runs assets=0 required=owner @.writfold/vocabulary/kinds/workload.toml:2
+...
+$ writfold kb vocab check
+asset harbor-api [active] Harbor API @inventory/assets/harbor-api.json:1 !vocab=misfit
+  vocab: field "latency_budget_ms" of kind service takes an integer from 0 to 60000, and this asset has 90000 @.writfold/vocabulary/kinds/service.toml:8
+  vocab: field "criticality" of kind service takes one of "low", "medium", "high", and this asset has "urgent" @.writfold/vocabulary/kinds/service.toml:13
+# coverage=complete records=2/2 shown=1 omitted=0 vocabulary=misfit judged=2 fits=1 misfit=1 untyped=0 free=0 identity=4e9cf07ff619 kb=none index=rebuilt cursor=none q=343ca7b2744f
+```
+
+The `required[workload]=owner` text says which ancestor a requirement came from. The place a misfit cites is the field's table in the kind file. `false` counts as a value for a key a field declares, so `required = ["live"]` is met by `"live": false` (before, a boolean read as absent for every key). A bound that no integer can meet across a kind and its parent (a `minimum` above the parent's `maximum`) is a warning (`value.unmeetable`), and a field a subkind redeclares keeps its parent's type and takes only values of the parent's `enum`.
+
+## Namespaces
+
+Built in v0.6.0-dev.44 ([#298](https://github.com/writfold-dev/writfold/issues/298)). A subdirectory of `kinds/`, `relations/` or `lifecycles/` is a namespace: `kinds/infra/queue.toml` declares `queue` in `infra`, written `infra/queue` (nesting joins with `/`). Wherever a file names another declaration (`is_a`, `from`, `to`, `lifecycle`) the name is qualified, or short:
+
+- a short name resolves in the namespace of the file that wrote it, then in the root, and nowhere else (a third namespace is reached only qualified);
+- an asset's `kind` and a relationship's `type` sit in no namespace: a short word resolves in the root only, and a namespaced kind is written in full, `"kind": "infra/queue"`;
+- a name nothing declares is `ref.undefined`, with the qualified names near it as the fix (`did you mean `infra/queue`?`); a short name that two declarations answer at the step that decides is reported with every candidate and never chosen;
+- a relationship of a namespaced type is written to a file whose name has `.` for `/`: `infra.uses__a__b.json`;
+- a vocabulary with no subdirectory reads as it always did, and its `identity=` is the same; an older binary does not read subdirectories at all, so roll it out first.
 
 ## Mistakes Writfold catches
 
@@ -429,7 +464,7 @@ A mapping for people who know the standards, **read by no verb**. Writfold takes
 
 Planned, each with the law it would use ([#280](https://github.com/writfold-dev/writfold/issues/280); the accepted designs are the [vocabulary expressiveness](../rfcs/2026-12-01-vocabulary-expressiveness.md) and [ontology ladder](../rfcs/2026-12-02-ontology-ladder.md) RFCs); none of it acts today, and a key for anything not listed above is an unknown key that `kb lint` refuses:
 
-- acting on `is_a`, `[field.<key>]`, `each_from` and `[needs]`: they are read and checked today ([above](#the-keys-the-next-releases-use)), and no record is judged, no write refused and no state change gated by them yet ([#283](https://github.com/writfold-dev/writfold/issues/283), [#284](https://github.com/writfold-dev/writfold/issues/284), [#285](https://github.com/writfold-dev/writfold/issues/285));
+- acting on `each_from` and `[needs]`: they are read and checked today ([above](#the-keys-the-next-releases-use)), and no record is judged, no write refused and no state change gated by them yet ([#284](https://github.com/writfold-dev/writfold/issues/284), [#285](https://github.com/writfold-dev/writfold/issues/285));
 - a required relation (every service is owned), kind aliases and labels in `find`, listing assets by kind in `find`;
 - new record kinds (not planned);
 - an export of the vocabulary as RDF (no verb reads the table above);

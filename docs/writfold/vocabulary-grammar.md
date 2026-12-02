@@ -13,9 +13,9 @@ The [vocabulary guide](../guide/vocabulary.md) says how to use a vocabulary. Thi
 
 | Rung | What it adds | Shipped | Planned |
 |---|---|---|---|
-| 1 Taxonomy | kinds, required keys | `kind`, `description`, `required`, `lifecycle` | `is_a`, `[field.*]`, namespaces ([#283](https://github.com/writfold-dev/writfold/issues/283), [#298](https://github.com/writfold-dev/writfold/issues/298)) |
+| 1 Taxonomy | kinds, required keys | `kind`, `description`, `required`, `lifecycle` | `is_a`, `[field.*]`, namespaces: shipped in dev.44 ([#283](https://github.com/writfold-dev/writfold/issues/283), [#298](https://github.com/writfold-dev/writfold/issues/298)) |
 | 2 Ontology | relations and lifecycles | `from`, `to`, `states`, `edges`, `past`, `final` | `each_from`, `[needs]` ([#284](https://github.com/writfold-dev/writfold/issues/284), [#285](https://github.com/writfold-dev/writfold/issues/285)) |
-| 3 Knowledge base | records as instances | places and fits, `kb vocab`, `kb vocab check [--since]`, record citations | typed fields, counts, `kind=vocab` citations, `find --where`, the normal form |
+| 3 Knowledge base | records as instances | places and fits, `kb vocab`, `kb vocab check [--since]`, record citations, `is_a` chains and typed fields (dev.44) | counts, `kind=vocab` citations, `find --where`, the normal form |
 | 4 Guardrails | rules in ontology terms | a gate over `kb vocab check`; guard `require = ["gate:<id>"]` | `--expect`, `@record`, gates on an edge |
 
 ## L0: the TOML subset
@@ -114,16 +114,21 @@ DeclPath  ::= ".writfold/vocabulary/" ( "kinds" | "relations" | "lifecycles" ) "
 - An `Edge` splits at its first `->`. No state word holds `>`, so the split is never in doubt. The usual spelling is `a -> b`.
 - A file whose name starts with `.` or does not end in `.toml` is not read.
 
+**Shipped in v0.6.0-dev.44** ([#298](https://github.com/writfold-dev/writfold/issues/298); `vocab/names.rs`, `vocab/walk.rs`). These replace the shipped `DeclPath` above:
+
+```ebnf
+QName       ::= Slug ( "/" Slug )*                      /* no "/" is a short name */
+DeclPath    ::= ".writfold/vocabulary/" ( "kinds" | "relations" | "lifecycles" ) "/" ( Slug "/" )* Slug ".toml"
+```
+
 **Planned.**
 
 <!-- planned -->
 ```ebnf
-QName       ::= Slug ( "/" Slug )*                      /* #298: no "/" is a short name */
-DeclPath    ::= ".writfold/vocabulary/" ( "kinds" | "relations" | "lifecycles" ) "/" ( Slug "/" )* Slug ".toml"
 Requirement ::= "gate:" Slug                            /* #285: a value in [needs] */
 ```
 
-A subdirectory is a namespace ([#298](https://github.com/writfold-dev/writfold/issues/298)). A short name resolves in the namespace of the file that wrote it, then in the root namespace, and in no other; another namespace's name is written qualified. `gate:<id>` is one of the requirement names guard rules take today (`Require::parse` in `guard/rules.rs`); whether `[needs]` takes the others is owner question 4 in [#320](https://github.com/writfold-dev/writfold/issues/320).
+A subdirectory is a namespace ([#298](https://github.com/writfold-dev/writfold/issues/298), shipped); a record's short `kind` or `type` resolves in the root namespace only (owner question 1 of [#320](https://github.com/writfold-dev/writfold/issues/320)), and a namespaced relationship type is written in its file stem with `.` for `/`. A subdirectory whose name is not a `Slug` is not read. A short name resolves in the namespace of the file that wrote it, then in the root namespace, and in no other; another namespace's name is written qualified. `gate:<id>` is one of the requirement names guard rules take today (`Require::parse` in `guard/rules.rs`); whether `[needs]` takes the others is owner question 4 in [#320](https://github.com/writfold-dev/writfold/issues/320).
 
 ## L2: the three files
 
@@ -180,7 +185,7 @@ Required keys: `schema`, the name key, and `description` in a kind and a relatio
 
 An edge may be in both `edges` and `past`; it is then taken either way. A state twice in `final` is not reported today (owner question 10 in [#320](https://github.com/writfold-dev/writfold/issues/320)).
 
-**Planned** ([RFC](../rfcs/2026-12-01-vocabulary-expressiveness.md); v0.6.0-dev.44 to dev.46). The three files as they will be after dev.46. These productions replace the shipped ones of the same name; `LifeKey` and `Line` do not change. What is new: `is_a` and `[field.*]` ([#283](https://github.com/writfold-dev/writfold/issues/283)), `each_from` ([#284](https://github.com/writfold-dev/writfold/issues/284)), `[needs]` ([#285](https://github.com/writfold-dev/writfold/issues/285)), and a `QName` wherever a file names another declaration ([#298](https://github.com/writfold-dev/writfold/issues/298)). The shipped reader refuses each of them.
+**Planned** ([RFC](../rfcs/2026-12-01-vocabulary-expressiveness.md); v0.6.0-dev.44 to dev.46). The three files as they will be after dev.46. These productions replace the shipped ones of the same name; `LifeKey` and `Line` do not change. What is new: `is_a` and `[field.*]` ([#283](https://github.com/writfold-dev/writfold/issues/283), the readers in dev.44 and the judgments with them), `each_from` ([#284](https://github.com/writfold-dev/writfold/issues/284)), `[needs]` ([#285](https://github.com/writfold-dev/writfold/issues/285)), and a `QName` wherever a file names another declaration ([#298](https://github.com/writfold-dev/writfold/issues/298), shipped in dev.44 with `is_a`, `[field.*]`, `from`, `to` and `lifecycle`). `each_from` and `[needs]` are read and decide nothing yet.
 
 <!-- planned -->
 ```ebnf
@@ -236,7 +241,7 @@ A `[field.k]` with `enum` and no `type` is a string. `minimum` and `maximum` are
 
 Each place is judged `free`, `fits`, `misfit` or `untyped` (law V, `placed`); a record is its worst place (`Fit.all`); the KB conforms only when something was judged and nothing is a misfit or untyped (`conforms`).
 
-**Planned.** A `[field.k]` adds a `typed` place for each asset that has the key ([#283](https://github.com/writfold-dev/writfold/issues/283)), and an `each_from` adds a `count` place ([#284](https://github.com/writfold-dev/writfold/issues/284)). The raw JSON value is classified, with no coercion:
+**Shipped in v0.6.0-dev.44** (`vocab/places_kind.rs`, `vocab/chain.rs`, [#283](https://github.com/writfold-dev/writfold/issues/283)). A `[field.k]` adds a `field` place for each asset that has the key; a kind's `is_a` chain adds the `required` and field places of every ancestor, and a `kind` place that is untyped when the chain does not read to a root. A relation's `from` and `to` list a kind and every kind below it (`is_a`). For a key a field declares, `false` counts as present. The raw JSON value is classified, with no coercion (`typed`):
 
 | JSON value | Read as |
 |---|---|
@@ -247,6 +252,8 @@ Each place is judged `free`, `fits`, `misfit` or `untyped` (law V, `placed`); a 
 | anything else (a float, a larger integer, an array, an object) | `other` |
 | the file did not parse | `unread` |
 | no such key | no place |
+
+**Planned.** An `each_from` adds a `count` place ([#284](https://github.com/writfold-dev/writfold/issues/284)).
 
 ## Citations
 

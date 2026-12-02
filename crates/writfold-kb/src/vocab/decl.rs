@@ -8,10 +8,10 @@
 //! declaration for the verbs that will use them; an older binary refuses
 //! the keys and tables as unknown, so its places go untyped.
 use super::decl_field::{fields, tables};
+use super::names::is_qname;
 use super::{Decl, EachFrom, KIND_SCHEMA, Kind, RELATION_SCHEMA, Relation, Words};
 use crate::defs::{Check, Dialect, Field, Spanned};
 use crate::gate::def_check::schema;
-use crate::write::is_slug;
 use writfold_core::diag::{Report, Span};
 
 const KIND_KEYS: [&str; 6] = [
@@ -68,7 +68,7 @@ pub(super) fn lifecycle(c: &mut Check<'_>) -> Option<Option<Spanned<String>>> {
         Field::Bad => return None,
         Field::Got(v) => v,
     };
-    if !is_slug(v.str()) {
+    if !is_qname(v.str()) {
         let why = format!("lifecycle {:?} is not a slug", v.str());
         c.error("value.form", Some(v.span), why)
             .label("not a lifecycle name");
@@ -141,7 +141,7 @@ fn is_a(c: &mut Check<'_>) -> Option<Option<Spanned<String>>> {
         Field::Bad => return None,
         Field::Got(v) => v,
     };
-    if !is_slug(v.str()) {
+    if !is_qname(v.str()) {
         let why = format!("`is_a` {:?} is not a slug", v.str());
         c.error("value.form", Some(v.span), why)
             .label("not a kind name");
@@ -216,7 +216,7 @@ pub fn relation(text: &str, stem: &str, shown: &str) -> Result<Relation, Report>
     schema(&mut c, RELATION_SCHEMA);
     let name = name(&mut c, "relation", stem);
     let description = description(&mut c);
-    let ends: (fn(&str) -> bool, &str) = (is_slug, "a kind name");
+    let ends: (fn(&str) -> bool, &str) = (is_qname, "a kind name");
     let from = words(&mut c, "from", ends, false);
     let to = words(&mut c, "to", ends, false);
     let lifecycle = lifecycle(&mut c);

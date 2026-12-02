@@ -2,6 +2,7 @@
 //! the state word of an asset or a relationship against the lifecycle its
 //! kind or relation names. Same shape as [`super::places`]: two
 //! `search` words per place, the kernel decides. Tested IO.
+use super::names::Found;
 use super::places::{Owner, Place, dir, end_kind, names, owner};
 use super::{Decl, LIFECYCLES, RELATIONS, Relation, Vocabulary, Words};
 use crate::index::query::Rec;
@@ -9,7 +10,7 @@ use crate::write::record::LINK_TYPES;
 use rusqlite::Connection;
 use writfold_core::account::search;
 use writfold_core::guard::Fact;
-use writfold_core::vocab::{Fit, placed};
+use writfold_core::vocab::{Fit, is_a, placed};
 
 /// The list a state word is judged against.
 pub enum Table<'a> {
@@ -23,10 +24,11 @@ pub enum Table<'a> {
 }
 
 impl<'a> Table<'a> {
-    pub fn of(v: &'a Vocabulary, named: Option<&str>) -> Self {
-        match named.map(|n| owner(&v.lifecycles, n)) {
+    /// The lifecycle `named`, written in namespace `from`.
+    pub fn of(v: &'a Vocabulary, from: &str, named: Option<&str>) -> Self {
+        match named.map(|n| owner(&v.lifecycles, from, n)) {
             None => Table::Builtin,
-            Some(Owner::Read(l)) => Table::Declared(l),
+            Some(Owner::Read(hit)) => Table::Declared(hit.decl),
             Some(_) => Table::Unread,
         }
     }
@@ -66,10 +68,11 @@ fn type_place(v: &Vocabulary, ty: &str) -> Place {
     let declared = search(g.whole(), g.found());
     let listed = match LINK_TYPES.contains(&ty) {
         true => Fact::Met,
+        false if matches!(g.find("", ty), Found::Many(_)) => Fact::Unknown,
         false => search(g.whole(), g.get(ty).is_some()),
     };
     let fit = placed(declared, listed);
-    let known = names(g, |r| &r.name);
+    let known = names(g);
     let why = match fit {
         Fit::Misfit => {
             format!("type {ty:?} is not declared ({known}; the built-in types are always listed)")
@@ -86,22 +89,23 @@ fn type_place(v: &Vocabulary, ty: &str) -> Place {
 }
 
 fn end_place(
-    conn: &Connection,
+    (v, conn): (&Vocabulary, &Connection),
     rel: &Owner<'_, Relation>,
     (which, id): (&'static str, &str),
 ) -> Place {
-    let (declared, words, at): (Fact, Option<&Words>, Decl) = match rel {
+    let (declared, words, at, ns): (Fact, Option<&Words>, Decl, &str) = match rel {
         Owner::Read(r) => {
             let words = if which == "from" { &r.from } else { &r.to };
-            (search(true, words.is_some()), words.as_ref(), r.at.clone())
+            let said = search(true, words.is_some());
+            (said, words.as_ref(), r.at.clone(), r.ns)
         }
-        Owner::Unread => (search(false, false), None, dir(RELATIONS)),
-        Owner::Absent => (search(true, false), None, dir(RELATIONS)),
+        Owner::Unread => (search(false, false), None, dir(RELATIONS), ""),
+        Owner::Absent => (search(true, false), None, dir(RELATIONS), ""),
     };
     let at = at_line(at, words);
     let found = end_kind(conn, id);
     let listed = match (&found, words) {
-        (Ok(kind), Some(w)) => search(true, w.words.contains(kind)),
+        (Ok(kind), Some(w)) => listed_end(v, ns, w, kind),
         _ => Fact::Unknown,
     };
     let fit = placed(declared, listed);
@@ -129,6 +133,35 @@ fn end_place(
     }
 }
 
+/// Whether an end's kind, or a kind above it, is one the relation lists
+/// (law V over `is_a`). A word that names no declared kind lists nothing;
+/// an ambiguous one may list it, so "no" is then not told.
+fn listed_end(v: &Vocabulary, ns: &str, words: &Words, kind: &str) -> Fact {
+    let by_name = || search(true, words.words.iter().any(|w| w == kind));
+    let at = match v.kinds.find("", kind) {
+        Found::One(at) => at,
+        Found::Missing => return by_name(),
+        Found::Many(_) => return Fact::Unknown,
+    };
+    let mut flags = vec![false; v.up().len()];
+    let mut unsure = false;
+    for word in &words.words {
+        match v.kinds.find(ns, word) {
+            Found::One(i) => {
+                if let Some(flag) = flags.get_mut(i) {
+                    *flag = true;
+                }
+            }
+            Found::Many(_) => unsure = true,
+            Found::Missing => {}
+        }
+    }
+    match (is_a(v.up(), &flags, at), unsure) {
+        (Fact::Unmet, true) => Fact::Unknown,
+        (fact, _) => fact,
+    }
+}
+
 fn at_line(mut at: Decl, words: Option<&Words>) -> Decl {
     if let Some(w) = words {
         at.line = w.line;
@@ -142,17 +175,14 @@ pub fn relationship(v: &Vocabulary, conn: &Connection, rec: &Rec) -> Vec<Place> 
     else {
         return Vec::new();
     };
-    let rel = owner(&v.relations, &ty);
+    let rel = owner(&v.relations, "", &ty);
     let mut out = vec![type_place(v, &ty)];
-    out.push(end_place(conn, &rel, ("from", &from)));
-    out.push(end_place(conn, &rel, ("to", &to)));
-    let named = match &rel {
-        Owner::Read(r) => r.lifecycle.as_deref(),
-        _ => None,
-    };
-    let table = match (&rel, named) {
-        (Owner::Unread, _) => Table::Unread,
-        _ => Table::of(v, named),
+    out.push(end_place((v, conn), &rel, ("from", &from)));
+    out.push(end_place((v, conn), &rel, ("to", &to)));
+    let table = match &rel {
+        Owner::Unread => Table::Unread,
+        Owner::Read(r) => Table::of(v, r.ns, r.lifecycle.as_deref()),
+        Owner::Absent => Table::Builtin,
     };
     out.extend(state(rec, &table));
     out

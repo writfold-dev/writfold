@@ -74,7 +74,8 @@ pub fn link(session: &Session<'_>, l: &Link) -> Result<Plan> {
             "evidence {bad:?} is neither ev:<home>/<slug> nor <repo>@<commit>:<path>[:a-b]"
         )));
     }
-    let stem = format!("{rel}__{}__{}", l.from, l.to);
+    // A namespaced type holds `/`, which a file name cannot (#298).
+    let stem = format!("{}__{}__{}", rel.replace('/', "."), l.from, l.to);
     fresh_id(session, &format!("rel:{stem}"))?;
     let applicability = l
         .applicability

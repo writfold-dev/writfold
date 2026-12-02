@@ -9,6 +9,7 @@
 //! it is tested IO: no decision is made outside the kernel.
 
 pub mod admit;
+pub mod chain;
 pub mod check;
 pub mod decl;
 pub mod decl_field;
@@ -16,13 +17,16 @@ pub mod decl_life;
 pub mod decl_needs;
 pub mod listing;
 pub mod load;
+pub mod names;
 pub mod places;
+pub mod places_kind;
 pub mod places_rel;
 pub mod render;
 pub mod sema;
 pub mod sema_kind;
 pub mod sema_life;
 pub mod since;
+pub mod walk;
 
 use crate::defs::Spanned;
 pub use load::{Group, Parsed, Vocabulary, load};

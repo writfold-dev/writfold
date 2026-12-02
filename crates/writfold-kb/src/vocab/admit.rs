@@ -108,7 +108,7 @@ fn refusal(v: &Vocabulary, conn: &Connection, judged: &Judged) -> String {
 /// `hosts takes from = cluster, and harbor-db is a database`.
 fn end_text(v: &Vocabulary, conn: &Connection, judged: &Judged, end: &Place) -> Option<String> {
     let ty = &judged.places.iter().find(|p| p.name == "type")?.word;
-    let Owner::Read(rel) = owner(&v.relations, ty) else {
+    let Owner::Read(rel) = owner(&v.relations, "", ty) else {
         return None;
     };
     let words = if end.name == "from" {
@@ -132,8 +132,9 @@ pub fn link_types(session: &Session<'_>) -> Vec<String> {
         // A file that did not read still names its type: the kernel then
         // says it cannot be told, rather than the list refusing it.
         for file in &v.relations.files {
-            if !types.contains(&file.stem) {
-                types.push(file.stem.clone());
+            let name = file.qname();
+            if !types.contains(&name) {
+                types.push(name);
             }
         }
     }
@@ -144,23 +145,24 @@ pub fn link_types(session: &Session<'_>) -> Vec<String> {
 /// read.
 pub fn link_states(session: &Session<'_>, ty: &str) -> Option<Vec<String>> {
     let v = session.vocabulary()?;
-    let Owner::Read(rel) = owner(&v.relations, ty) else {
+    let Owner::Read(rel) = owner(&v.relations, "", ty) else {
         return None;
     };
-    declared(v, rel.lifecycle.as_deref())
+    declared(v, rel.ns, rel.lifecycle.as_deref())
 }
 
 /// The states of the lifecycle a kind names, when it names one that read.
 pub fn kind_states(session: &Session<'_>, kind: &str) -> Option<Vec<String>> {
     let v = session.vocabulary()?;
-    let Owner::Read(k) = owner(&v.kinds, kind) else {
+    let Owner::Read(k) = owner(&v.kinds, "", kind) else {
         return None;
     };
-    declared(v, k.lifecycle.as_deref())
+    let (name, ns) = v.lifecycle_of(k.index)?;
+    declared(v, ns, Some(name))
 }
 
-fn declared(v: &Vocabulary, named: Option<&str>) -> Option<Vec<String>> {
-    match Table::of(v, named) {
+fn declared(v: &Vocabulary, ns: &str, named: Option<&str>) -> Option<Vec<String>> {
+    match Table::of(v, ns, named) {
         Table::Declared(l) => Some(l.states.clone()),
         _ => None,
     }

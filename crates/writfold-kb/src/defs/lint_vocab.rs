@@ -13,8 +13,14 @@ fn clean(f: &File) -> bool {
     !writfold_core::diag::blocks(f.report.errors(), 0, false)
 }
 
+/// The short name of a file: its stem is qualified (`infra/service`).
+fn short(f: &File) -> &str {
+    crate::vocab::names::split(&f.stem).1
+}
+
 fn ent<'a, T>((f, d): &'a (&'a File, T)) -> Ent<'a, T> {
     Ent {
+        qname: f.stem.clone(),
         shown: f.shown.as_str(),
         text: f.text.as_str(),
         decl: d,
@@ -32,15 +38,15 @@ pub fn check(all: &[File]) -> Report {
     // Each parsed once more, so the declarations outlive the pass.
     let kinds: Vec<_> = of(Kind::VocabKind)
         .filter(|f| clean(f))
-        .filter_map(|f| Some((f, decl::kind(&f.text, &f.stem, &f.shown).ok()?)))
+        .filter_map(|f| Some((f, decl::kind(&f.text, short(f), &f.shown).ok()?)))
         .collect();
     let relations: Vec<_> = of(Kind::VocabRelation)
         .filter(|f| clean(f))
-        .filter_map(|f| Some((f, decl::relation(&f.text, &f.stem, &f.shown).ok()?)))
+        .filter_map(|f| Some((f, decl::relation(&f.text, short(f), &f.shown).ok()?)))
         .collect();
     let lifecycles: Vec<_> = of(Kind::VocabLifecycle)
         .filter(|f| clean(f))
-        .filter_map(|f| Some((f, decl_life::lifecycle(&f.text, &f.stem, &f.shown).ok()?)))
+        .filter_map(|f| Some((f, decl_life::lifecycle(&f.text, short(f), &f.shown).ok()?)))
         .collect();
     let input = Input {
         kinds: kinds.iter().map(ent).collect(),

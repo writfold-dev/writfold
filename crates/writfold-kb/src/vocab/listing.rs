@@ -39,7 +39,41 @@ fn row(kind: &'static str, (id, status): (&str, &str), text: String, at: (&str, 
     }
 }
 
-fn kind_row(k: &Kind, assets: usize) -> Row {
+/// The inherited parts of a kind's row: its parent, and what each kind
+/// above it adds (`required`, fields, the lifecycle).
+fn inherited(v: &Vocabulary, at: usize, own: &Kind) -> String {
+    let mut text = String::new();
+    let (chain, whole) = v.chain(at);
+    if let Some(p) = &own.is_a {
+        text.push_str(&format!(" is_a={}", p.value));
+        if !whole {
+            text.push_str(" (chain not read to a root)");
+        }
+    }
+    for file in chain.iter().skip(1).filter_map(|i| v.kinds.files.get(*i)) {
+        let Ok(k) = &file.value else { continue };
+        let from = file.qname();
+        if !k.required.is_empty() {
+            text.push_str(&format!(" required[{from}]={}", k.required.join(",")));
+        }
+        if !k.fields.is_empty() {
+            text.push_str(&format!(" fields[{from}]={}", fields(k)));
+        }
+        if let (Some(l), None) = (&k.lifecycle, &own.lifecycle) {
+            text.push_str(&format!(" lifecycle[{from}]={l}"));
+        }
+    }
+    text
+}
+
+fn fields(k: &Kind) -> String {
+    let one = |f: &super::FieldDecl| format!("{}:{}", f.key.value, f.ty.value.word());
+    k.fields.iter().map(one).collect::<Vec<_>>().join(",")
+}
+
+fn kind_row(v: &Vocabulary, at: usize, assets: usize) -> Option<Row> {
+    let file = v.kinds.files.get(at)?;
+    let k = file.value.as_ref().ok()?;
     let mut text = format!("{} assets={assets}", k.description);
     if let Some(l) = &k.lifecycle {
         text.push_str(&format!(" lifecycle={l}"));
@@ -47,7 +81,17 @@ fn kind_row(k: &Kind, assets: usize) -> Row {
     if !k.required.is_empty() {
         text.push_str(&format!(" required={}", k.required.join(",")));
     }
-    row("kind", (&k.name, "declared"), text, (&k.at.path, k.at.line))
+    if !k.fields.is_empty() {
+        text.push_str(&format!(" fields={}", fields(k)));
+    }
+    text.push_str(&inherited(v, at, k));
+    let id = file.qname();
+    Some(row(
+        "kind",
+        (&id, "declared"),
+        text,
+        (&k.at.path, k.at.line),
+    ))
 }
 
 fn ends(r: &Relation) -> String {
@@ -58,20 +102,15 @@ fn ends(r: &Relation) -> String {
     format!("{} -> {}", side(&r.from), side(&r.to))
 }
 
-fn relation_row(r: &Relation, links: usize) -> Row {
+fn relation_row(id: &str, r: &Relation, links: usize) -> Row {
     let mut text = format!("{} {} links={links}", r.description, ends(r));
     if let Some(l) = &r.lifecycle {
         text.push_str(&format!(" lifecycle={l}"));
     }
-    row(
-        "relation",
-        (&r.name, "declared"),
-        text,
-        (&r.at.path, r.at.line),
-    )
+    row("relation", (id, "declared"), text, (&r.at.path, r.at.line))
 }
 
-fn lifecycle_row(l: &Lifecycle) -> Row {
+fn lifecycle_row(id: &str, l: &Lifecycle) -> Row {
     let mut text = format!(
         "{} states, {} changes",
         l.states.len(),
@@ -80,18 +119,13 @@ fn lifecycle_row(l: &Lifecycle) -> Row {
     if !l.finals.is_empty() {
         text.push_str(&format!(", final: {}", l.finals.join(",")));
     }
-    row(
-        "lifecycle",
-        (&l.name, "declared"),
-        text,
-        (&l.at.path, l.at.line),
-    )
+    row("lifecycle", (id, "declared"), text, (&l.at.path, l.at.line))
 }
 
 fn invalid<T>(kind: &'static str, files: &[super::Parsed<T>], out: &mut Vec<Row>) {
     for file in files {
         if let Err(problem) = &file.value {
-            out.push(crate::defs::invalid_row(kind, &file.stem, problem, None));
+            out.push(crate::defs::invalid_row(kind, &file.qname(), problem, None));
         }
     }
 }
@@ -115,15 +149,15 @@ pub fn answer(session: &Session<'_>) -> Result<Answer> {
         count(session, "relationship", "type")?,
     );
     let mut answer = Answer::default();
-    answer.rows.extend(
-        v.kinds
-            .read()
-            .map(|k| kind_row(k, assets.get(&k.name).copied().unwrap_or(0))),
-    );
-    for r in v.relations.read() {
-        answer
-            .rows
-            .push(relation_row(r, links.get(&r.name).copied().unwrap_or(0)));
+    for (at, file) in v.kinds.files.iter().enumerate() {
+        let n = assets.get(&file.qname()).copied().unwrap_or(0);
+        answer.rows.extend(kind_row(v, at, n));
+    }
+    for file in &v.relations.files {
+        let Ok(r) = &file.value else { continue };
+        let id = file.qname();
+        let n = links.get(&id).copied().unwrap_or(0);
+        answer.rows.push(relation_row(&id, r, n));
     }
     for ty in LINK_TYPES.iter().filter(|t| v.relations.get(t).is_none()) {
         let n = links.get(*ty).copied().unwrap_or(0);
@@ -136,7 +170,10 @@ pub fn answer(session: &Session<'_>) -> Result<Answer> {
             ..Row::default()
         });
     }
-    answer.rows.extend(v.lifecycles.read().map(lifecycle_row));
+    for file in &v.lifecycles.files {
+        let Ok(l) = &file.value else { continue };
+        answer.rows.push(lifecycle_row(&file.qname(), l));
+    }
     answer.rows.extend(invalid_rows(v));
     answer.counts = vec![
         ("kinds", v.kinds.read().count()),

@@ -4,10 +4,11 @@
 //! `whole` of the `search` words a place hands the kernel. A KB without
 //! `.writfold/vocabulary/` is looked at once (one `stat`) and no file is
 //! read. Tested IO.
+use super::names::{self, Found};
 use super::{DIR, KINDS, Kind, LIFECYCLES, Lifecycle, RELATIONS, Relation};
 use super::{KIND_SCHEMA, LIFECYCLE_SCHEMA, RELATION_SCHEMA};
 use crate::defs::Problem;
-use crate::gate::discover::{Lister, classify, list, unlisted};
+use crate::gate::discover::{Lister, list, unlisted};
 use sha2::{Digest, Sha256};
 use std::path::Path;
 use writfold_core::diag::Report;
@@ -15,7 +16,11 @@ use writfold_core::diag::Report;
 /// One file of a directory: read, or the problem that it did not.
 #[derive(Clone, Debug)]
 pub struct Parsed<T> {
+    /// The file's name without `.toml`: the short name it declares.
     pub stem: String,
+    /// The namespace: the subdirectories under the schema's directory,
+    /// joined with `/`; empty for the root namespace (#298).
+    pub ns: String,
     /// As rows show it: `.writfold/vocabulary/kinds/service.toml`.
     pub shown: String,
     /// SHA-256 of the file's bytes, in hex; `unreadable` when it was not.
@@ -35,6 +40,13 @@ pub struct Group<T> {
     pub files: Vec<Parsed<T>>,
 }
 
+impl<T> Parsed<T> {
+    /// `infra/service`, or `service` in the root.
+    pub fn qname(&self) -> String {
+        names::qualify(&self.ns, &self.stem)
+    }
+}
+
 impl<T> Group<T> {
     /// Listed in full and every file parsed: "none" may be said of it.
     pub fn whole(&self) -> bool {
@@ -46,10 +58,20 @@ impl<T> Group<T> {
         !self.files.is_empty()
     }
 
-    /// The declaration named `stem`, when its file read.
-    pub fn get(&self, stem: &str) -> Option<&T> {
-        let file = self.files.iter().find(|f| f.stem == stem)?;
-        file.value.as_ref().ok()
+    /// What a reference written in namespace `from` finds among the
+    /// files, read or not ([`super::names::find`]).
+    pub fn find(&self, from: &str, name: &str) -> Found {
+        let known: Vec<String> = self.files.iter().map(Parsed::qname).collect();
+        names::find(known.iter().map(String::as_str), from, name)
+    }
+
+    /// The declaration a record's `name` finds (a record is in the root
+    /// namespace), when it is one and its file read.
+    pub fn get(&self, name: &str) -> Option<&T> {
+        match self.find("", name) {
+            Found::One(i) => self.files.get(i)?.value.as_ref().ok(),
+            _ => None,
+        }
     }
 
     /// Every declaration that read, in file-name order.
@@ -70,6 +92,8 @@ pub struct Vocabulary {
     pub kinds: Group<Kind>,
     pub relations: Group<Relation>,
     pub lifecycles: Group<Lifecycle>,
+    /// The kinds' `is_a` as the kernel reads it ([`Vocabulary::up`]).
+    pub(super) up: std::cell::OnceCell<Vec<writfold_core::vocab::Up>>,
 }
 
 impl Vocabulary {
@@ -119,7 +143,7 @@ impl Vocabulary {
 }
 
 fn line<T>(schema: &str, file: &Parsed<T>) -> String {
-    format!("{schema}\t{}\t{}", file.stem, file.digest)
+    format!("{schema}\t{}\t{}", file.qname(), file.digest)
 }
 
 type Reader<T> = fn(&str, &str, &str) -> Result<T, Report>;
@@ -130,14 +154,19 @@ fn group<T>(
     reader: Reader<T>,
     lister: Lister,
 ) -> Group<T> {
-    let (_, mut names, why) = classify(&root.join(dir), lister);
-    names.retain(|n| n.ends_with(".toml") && !n.starts_with('.'));
-    names.sort();
-    let unlisted = why.map(|why| unlisted(dir, dir, &why));
+    let found = super::walk::walk(root, dir, lister);
+    let unlisted = found
+        .unlisted
+        .first()
+        .map(|(path, why)| unlisted(path, path, why));
     let mut files = Vec::new();
-    for name in names {
+    for entry in found.files {
+        let (ns, name) = (entry.ns, entry.name);
         let stem = name.trim_end_matches(".toml").to_owned();
-        let shown = format!("{dir}/{name}");
+        let shown = match ns.is_empty() {
+            true => format!("{dir}/{name}"),
+            false => format!("{dir}/{ns}/{name}"),
+        };
         let (digest, text, value) = match std::fs::read(root.join(&shown)) {
             Err(e) => {
                 let why = format!("cannot be read: {e}");
@@ -152,6 +181,7 @@ fn group<T>(
         };
         files.push(Parsed {
             stem,
+            ns,
             shown,
             digest,
             text,
@@ -210,6 +240,7 @@ pub fn load_with(root: &Path, lister: Lister) -> Option<Vocabulary> {
             super::decl_life::lifecycle,
             lister,
         ),
+        up: std::cell::OnceCell::new(),
     };
     let declared = found.kinds.found()
         || found.relations.found()

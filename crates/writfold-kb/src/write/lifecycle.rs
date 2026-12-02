@@ -29,14 +29,20 @@ fn refused(text: String) -> KbError {
 
 /// The key that holds the record's state word and the lifecycle its kind
 /// or relation names, when it names one.
-fn named(v: &Vocabulary, rec: &Rec) -> Option<(&'static str, String)> {
+fn named(v: &Vocabulary, rec: &Rec) -> Option<(&'static str, String, String)> {
     match rec.kind.as_str() {
-        "asset" => match owner(&v.kinds, &rec.field("kind")?) {
-            Owner::Read(kind) => Some(("lifecycle", kind.lifecycle.clone()?)),
+        "asset" => match owner(&v.kinds, "", &rec.field("kind")?) {
+            Owner::Read(kind) => {
+                let (name, ns) = v.lifecycle_of(kind.index)?;
+                Some(("lifecycle", name.to_owned(), ns.to_owned()))
+            }
             _ => None,
         },
-        _ => match owner(&v.relations, &rec.field("type")?) {
-            Owner::Read(relation) => Some(("status", relation.lifecycle.clone()?)),
+        _ => match owner(&v.relations, "", &rec.field("type")?) {
+            Owner::Read(relation) => {
+                let life = relation.lifecycle.clone()?;
+                Some(("status", life, relation.ns.to_owned()))
+            }
             _ => None,
         },
     }
@@ -117,10 +123,10 @@ pub fn plan(session: &Session<'_>, rec: &Rec, s: &SetStatus, word: &str) -> Resu
     let Some(v) = session.vocabulary() else {
         return Ok(None);
     };
-    let Some((key, life)) = named(v, rec) else {
+    let Some((key, life, ns)) = named(v, rec) else {
         return Ok(None);
     };
-    let Table::Declared(l) = Table::of(v, Some(&life)) else {
+    let Table::Declared(l) = Table::of(v, &ns, Some(&life)) else {
         return Err(refused(format!(
             "lifecycle {life} is not declared or did not read, so the state of {} cannot be told",
             rec.id

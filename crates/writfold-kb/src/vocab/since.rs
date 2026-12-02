@@ -57,18 +57,21 @@ enum Judge<'a> {
 /// How the state word of `rec` is judged.
 fn table<'a>(v: &'a Vocabulary, rec: &Rec) -> Judge<'a> {
     let (key, named) = match rec.kind.as_str() {
-        "asset" => match rec.field("kind").map(|k| owner(&v.kinds, &k)) {
-            Some(Owner::Read(k)) => ("lifecycle", k.lifecycle.as_deref()),
+        "asset" => match rec.field("kind").map(|k| owner(&v.kinds, "", &k)) {
+            Some(Owner::Read(k)) => match v.lifecycle_of(k.index) {
+                Some((name, ns)) => ("lifecycle", (Some(name), ns)),
+                None => ("lifecycle", (None, "")),
+            },
             Some(Owner::Unread) => return Judge::Unread,
             _ => return Judge::Not,
         },
-        _ => match rec.field("type").map(|t| owner(&v.relations, &t)) {
-            Some(Owner::Read(r)) => ("status", r.lifecycle.as_deref()),
+        _ => match rec.field("type").map(|t| owner(&v.relations, "", &t)) {
+            Some(Owner::Read(r)) => ("status", (r.decl.lifecycle.as_deref(), r.ns)),
             Some(Owner::Unread) => return Judge::Unread,
             _ => return Judge::Not,
         },
     };
-    match (named, Table::of(v, named)) {
+    match (named.0, Table::of(v, named.1, named.0)) {
         (Some(_), Table::Declared(l)) => Judge::Along(key, l),
         (Some(_), Table::Unread) => Judge::Unread,
         _ => Judge::Not,

@@ -52,6 +52,9 @@ pub struct File {
     pub report: Report,
 }
 
+/// Pairs of words: a namespace and a file name, or a path and why.
+type Pairs = Vec<(String, String)>;
+
 const DIRS: [(&str, Kind); 15] = [
     (crate::gate::def::DIR, Kind::Gate),
     (crate::guard::rules::DIR, Kind::Guard),
@@ -112,6 +115,26 @@ fn check(kind: Kind, origin: Origin, dir: &Path, stem: &str, shown: &str, text: 
     report
 }
 
+/// The file names under `rel` (each with its namespace), and each
+/// directory that could not be listed in full with why. A vocabulary's
+/// subdirectories are namespaces (#298).
+fn listing(top: &Path, rel: &str, kind: Kind) -> (Pairs, Pairs) {
+    let vocab = matches!(
+        kind,
+        Kind::VocabKind | Kind::VocabRelation | Kind::VocabLifecycle
+    );
+    if vocab {
+        let found = crate::vocab::walk::walk(top, rel, crate::gate::def::list);
+        let names = found.files.into_iter().map(|e| (e.ns, e.name)).collect();
+        return (names, found.unlisted);
+    }
+    let dir = top.join(rel);
+    let (_, names, why) = crate::gate::def::classify(&dir, crate::gate::def::list);
+    let names = names.into_iter().map(|n| (String::new(), n)).collect();
+    let whys = why.map(|w| (rel.to_owned(), w)).into_iter().collect();
+    (names, whys)
+}
+
 /// Every definition file under `top`'s `.writfold/`, read and checked.
 pub fn files(top: &Path, origin: Origin, prefix: &str) -> Vec<File> {
     let mut out = Vec::new();
@@ -125,12 +148,12 @@ pub fn files(top: &Path, origin: Origin, prefix: &str) -> Vec<File> {
         {
             continue;
         }
-        let dir = top.join(rel);
-        let (_, names, why) = crate::gate::def::classify(&dir, crate::gate::def::list);
-        if let Some(why) = why {
+        let (names, whys) = listing(top, rel, kind);
+        for (at, why) in whys {
+            let dir = top.join(&at);
             // A directory that cannot be listed is a fault at its path (#56).
-            let shown = format!("{prefix}{rel}");
-            let report = crate::gate::def::unlisted(rel, &shown, &why).report;
+            let shown = format!("{prefix}{at}");
+            let report = crate::gate::def::unlisted(&at, &shown, &why).report;
             out.push(File {
                 kind,
                 origin,
@@ -141,11 +164,15 @@ pub fn files(top: &Path, origin: Origin, prefix: &str) -> Vec<File> {
                 report,
             });
         }
-        let mut names: Vec<String> = (names.into_iter())
-            .filter(|n| n.ends_with(".toml") && !n.starts_with('.'))
+        let mut names: Vec<(String, String)> = (names.into_iter())
+            .filter(|(_, n)| n.ends_with(".toml") && !n.starts_with('.'))
             .collect();
         names.sort();
-        for name in names {
+        for (ns, name) in names {
+            let dir = match ns.is_empty() {
+                true => top.join(rel),
+                false => top.join(rel).join(&ns),
+            };
             let stem = name.trim_end_matches(".toml").to_owned();
             let kind = match (kind, stem.as_str()) {
                 (Kind::Template, crate::plan::template::RESERVED) => Kind::Required,
@@ -158,7 +185,11 @@ pub fn files(top: &Path, origin: Origin, prefix: &str) -> Vec<File> {
                 }
                 _ => kind,
             };
-            let shown = format!("{prefix}{rel}/{name}");
+            let place = match ns.is_empty() {
+                true => String::new(),
+                false => format!("{ns}/"),
+            };
+            let shown = format!("{prefix}{rel}/{place}{name}");
             let (text, report) = match super::read_text(&dir.join(&name), &shown) {
                 Ok(text) => {
                     let report = check(kind, origin, &dir, &stem, &shown, &text);
@@ -170,7 +201,7 @@ pub fn files(top: &Path, origin: Origin, prefix: &str) -> Vec<File> {
                 kind,
                 origin,
                 dir: dir.clone(),
-                stem,
+                stem: crate::vocab::names::qualify(&ns, &stem),
                 shown,
                 text,
                 report,
