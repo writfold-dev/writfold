@@ -2,7 +2,7 @@
 rfc: "2026-12-01-vocabulary-expressiveness"
 title: "Vocabulary expressiveness: subkinds, typed fields, counted relations, gates on an edge and namespaces, in structural TOML"
 status: accepted
-implementation: not-started
+implementation: complete
 authors:
   - tknawara
 created: 2026-12-01
@@ -586,3 +586,15 @@ None before acceptance. For the owner to amend: namespaces nest to any depth
   sketch above predates the root-only fall-back; whether a child inherits
   a `lifecycle`; how a `[needs]` key is matched; and that `0` already
   counts as present for a required key, so only booleans change.
+- 2026-12-02 (#333): implementation marked `complete`, checked against
+  `main` at `0877962c` (v0.6.0-dev.52). Every row of the rollout shipped:
+  dev.43 to dev.46 as listed (#282, #283 to #285, #288, #290 to #295, #298,
+  all closed), and the Later row as rescheduled by the ontology ladder
+  (#296 in dev.47, #297 in dev.50). Exercised by
+  `crates/writfold-kb/tests/vocab_subkinds.rs`, `vocab_counted.rs`,
+  `vocab_gated.rs` and `vocab_decl_tables.rs`, and by the recipes
+  `docs/guide/recipes/vocabulary-gate.sh` and `ontology-journey.sh`. What
+  stays open is tracked elsewhere: the journey's remaining stages (#286) by
+  the [journey RFC](2026-12-02-knowledge-journey-completion.md), the
+  standards question (#280) by the
+  [standards decision](2026-12-02-ontology-standards-decision.md).

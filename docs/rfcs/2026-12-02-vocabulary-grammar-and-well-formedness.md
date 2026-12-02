@@ -2,7 +2,7 @@
 rfc: "2026-12-02-vocabulary-grammar-and-well-formedness"
 title: "The vocabulary's grammar, its well-formedness and what a record means against it"
 status: accepted
-implementation: not-started
+implementation: complete
 authors:
   - tknawara
 created: 2026-12-02
@@ -419,3 +419,12 @@ None before acceptance. For the owner to amend, each with its default, in
   `wf_decides`, and the third and fourth reader faults, which the report
   did not have). The reader's behaviour on each input named here was run,
   not only read.
+- 2026-12-02 (#333): implementation marked `complete`, checked against
+  `main` at `0877962c` (v0.6.0-dev.52). Every issue of the rollout shipped
+  in dev.47 (#296, #300 to #304, closed). Exercised by
+  `crates/writfold-kb/tests/vocab_grammar.rs` (the page against the reader),
+  `vocab_normal.rs`, `vocab_wf_cases.rs` and the quality gate's `wf-cases`
+  step. The proof is of Lean's `check`; the Rust sema agrees with it on 28
+  cases, which is tested parity, not a proof. Connecting an executable
+  checker to `WF` is the [assurance RFC](2026-12-02-vocabulary-assurance-boundary.md)'s
+  (#331, #336), not this RFC's.

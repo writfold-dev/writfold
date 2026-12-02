@@ -2,7 +2,7 @@
 rfc: "2026-12-02-ontology-citations"
 title: "Citations of the vocabulary: a pinned reference to a kind, a field, a state or an edge"
 status: accepted
-implementation: not-started
+implementation: complete
 authors:
   - tknawara
 created: 2026-12-02
@@ -268,3 +268,9 @@ judged kind `vocab` with `id=` and `def=`; default: yes).
   rename case reads `renamed`, the shipped word, not `moved`; typed
   mentions are left out of #307; and the collision with a declared
   `.writfold/sources/vocab.toml` is recorded.
+- 2026-12-02 (#333): implementation marked `complete`, checked against
+  `main` at `0877962c` (v0.6.0-dev.52). #305 to #308 shipped in dev.48,
+  with #323 and #325 as follow-ups in dev.50 and dev.51. Exercised by
+  `crates/writfold-kb/tests/vocab_cite.rs` and the drift stage of
+  `docs/guide/recipes/ontology-journey.sh`. Typed mentions stay out of
+  scope (Later), as decided above.

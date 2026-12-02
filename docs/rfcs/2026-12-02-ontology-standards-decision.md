@@ -2,7 +2,7 @@
 rfc: "2026-12-02-ontology-standards-decision"
 title: "Ontology standards: native TOML stays the source, a standard is its published reading, and the language stops growing"
 status: accepted
-implementation: not-started
+implementation: partial
 authors:
   - tknawara
 created: 2026-12-02
@@ -339,3 +339,9 @@ For the owner, each with the default work proceeds on (also in #320):
   journey RFCs of PR #334 are accepted with the amendments listed; the
   execution vocabulary RFC stays a draft. Milestones v0.6.0-dev.53 to dev.57
   were created the same day.
+- 2026-12-02 (#329, #333): implementation marked `partial`. Decision 3
+  (the growth rule) is recorded in the grammar reference and applies from
+  dev.53; the thirteen cases of the evidence are checked in, with the rest
+  of the matrix, as `fixtures/vocabulary-interop/` and replayed on the
+  v0.6.0-dev.52 release. Open: decision 2, the derived projection (#330),
+  and decision 4, import on a named consumer (#337).

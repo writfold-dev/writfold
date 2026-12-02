@@ -2,7 +2,7 @@
 rfc: "2026-12-02-vocabulary-standards-profile"
 title: "Vocabulary standards profile: reproducible comparison and a derived interchange view"
 status: accepted
-implementation: not-started
+implementation: partial
 authors:
   - tknawara
 created: 2026-12-02
@@ -302,3 +302,10 @@ namespace default is owner question 2 of the decision RFC.
   proposed theorems withdrawn, the law U link in their place); the fixture
   layout with its seed pins; the exact `kb export` surface; the rollout
   into v0.6.0-dev.53 and dev.54. The design sections are unchanged.
+- 2026-12-02 (#329, #333): implementation marked `partial`. The fixture
+  is built: `fixtures/vocabulary-interop/` with 31 cases, the replay
+  command `scripts/vocabulary-interop`, and a recorded replay on the
+  v0.6.0-dev.52 release (31 of 31 met their expectations). The standards
+  map and the growth rule are in the
+  [grammar reference](../writfold/vocabulary-grammar.md#the-standards-map).
+  Open: the projection, `kb export` (#330, dev.54).

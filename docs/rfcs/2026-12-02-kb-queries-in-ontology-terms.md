@@ -2,7 +2,7 @@
 rfc: "2026-12-02-kb-queries-in-ontology-terms"
 title: "The KB speaks the ontology: queries, paths and next steps in vocabulary terms"
 status: accepted
-implementation: not-started
+implementation: complete
 authors:
   - tknawara
 created: 2026-12-02
@@ -332,3 +332,9 @@ None before acceptance. For the owner to amend: question 6 in
   from; `unreachable_needs_complete` and `listing_complete` are laws with
   no kernel of their own (the walk's `complete_within` and the verb's
   counts are what they bind).
+- 2026-12-02 (#333): implementation marked `complete`, checked against
+  `main` at `0877962c` (v0.6.0-dev.52). #309 to #315 shipped in dev.49.
+  Exercised by `crates/writfold-kb/tests/find_where.rs` (`find --where`
+  and `delta --where`), `walk_rel.rs` (`--rel` and `kb path`) and
+  `vocab_next.rs`, by `matching/expr_tests.rs`, and by the witnesses stage
+  of `docs/guide/recipes/ontology-journey.sh`.

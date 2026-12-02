@@ -2,7 +2,7 @@
 rfc: "2026-12-02-ontology-ladder"
 title: "The ontology ladder: taxonomy, ontology, knowledge base and guardrails as one formal model"
 status: accepted
-implementation: not-started
+implementation: partial
 authors:
   - tknawara
 created: 2026-12-02
@@ -435,3 +435,11 @@ Not known when this was written, and not asked of the owner:
   4. Every claim about shipped behaviour was checked against `main` at
      `0e069a97`. Where the design report was wrong it was corrected, and
      each child RFC's decision log says where.
+- 2026-12-02 (#333): implementation marked `partial`, checked against
+  `main` at `0877962c` (v0.6.0-dev.52). dev.47 to dev.50 shipped (#296,
+  #297, #300 to #319, all closed; the epic #299 closed in dev.50); the
+  [ladder guide](../guide/ontology-ladder.md#where-each-claim-is-exercised)
+  maps each rung to the test or recipe that exercises it. Open: the worked
+  journey #286 (dev.57, under the
+  [journey RFC](2026-12-02-knowledge-journey-completion.md)), the owner
+  questions #320, and #280 and #273 in Later.

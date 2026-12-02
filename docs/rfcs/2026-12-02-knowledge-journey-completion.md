@@ -2,7 +2,7 @@
 rfc: "2026-12-02-knowledge-journey-completion"
 title: "Complete the knowledge journey: premise-aware gates, explicit rebinding and exercised claims"
 status: accepted
-implementation: not-started
+implementation: partial
 authors:
   - tknawara
 created: 2026-12-02
@@ -240,3 +240,10 @@ contract supplied to a checker. Neither needs a global replan engine.
   unresolved questions (the adoption command and its display; the snapshot
   contract of a checker) are settled in amendments to the
   [premise RFC](2026-12-02-premise-pins.md) before their wiring.
+- 2026-12-02 (#335, #333): implementation marked `partial`. Stages 1 and
+  2 are replayed: the journey recipe's `retire` step names
+  `premise=HBR-7`, its pin is taken at `plan advance`, and editing only
+  the ticket makes the step read `!stale` while it stays done
+  (`crates/writfold/tests/kb_ontology_journey_recipe.rs`; output in the
+  [journey guide](../guide/ontology-journey.md) from the v0.6.0-dev.52
+  release). Open: stages 3 to 9, with #326, #327 and #286.

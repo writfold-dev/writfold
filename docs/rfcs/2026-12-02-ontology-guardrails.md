@@ -2,7 +2,7 @@
 rfc: "2026-12-02-ontology-guardrails"
 title: "Guardrails over the ontology: a query with an expectation, run as a gate bound to a record"
 status: accepted
-implementation: not-started
+implementation: partial
 authors:
   - tknawara
 created: 2026-12-02
@@ -260,3 +260,11 @@ The gate definition key that says "the subject is a record" is #295's.
   acceptance of 21 November 2026. Against the design report:
   `expect_unknown_never_passes` is stated over `Tri.admits`, not over an
   exit status, and `expect_some_is_witness` is added.
+- 2026-12-02 (#333): implementation marked `partial`, checked against
+  `main` at `0877962c` (v0.6.0-dev.52). #316 to #319 and #297 shipped in
+  dev.50, with #322 and #324; exercised by
+  `crates/writfold-kb/tests/guardrails.rs`, `vocab_invariants.rs` and the
+  recipe `docs/guide/recipes/guardrail-gate.sh`
+  (`crates/writfold/tests/kb_guardrail_gate_recipe.rs`). Open: #286, the
+  worked journey of the dev.50 row, which exercises guarded retirement
+  today and stays open for its remaining stages (dev.57).

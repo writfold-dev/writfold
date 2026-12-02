@@ -1,6 +1,6 @@
 # The ontology ladder: taxonomy, ontology, knowledge base, guardrails
 
-> **Status:** built in v0.6.0-dev.50 for the parts it shows (the query gates of rung 4 against the dev.50 binary, [recipe](recipes/guardrail-gate.sh)), which are the vocabulary keys and verbs of v0.6.0-dev.42 to dev.49 ([#304](https://github.com/writfold-dev/writfold/issues/304), part of [#299](https://github.com/writfold-dev/writfold/issues/299); the design is the [ontology ladder RFC](../rfcs/2026-12-02-ontology-ladder.md)). Every command and output below was run against the v0.6.0-dev.47 or v0.6.0-dev.48 binary in a scratch KB (the section on citing the vocabulary against dev.48, its two `renamed` rows of `kb stale` against the dev.50 tree, [#325](https://github.com/writfold-dev/writfold/issues/325); the section on asking in these words against dev.49); run ids, digests and paths are the ones of that run, and a `…` stands for text left out. What is not built is [listed at the end](#what-is-not-built) and labelled planned, with its issues.
+> **Status:** built in v0.6.0-dev.50 for the parts it shows (the query gates of rung 4 against the dev.50 binary, [recipe](recipes/guardrail-gate.sh)), which are the vocabulary keys and verbs of v0.6.0-dev.42 to dev.49 ([#304](https://github.com/writfold-dev/writfold/issues/304), part of [#299](https://github.com/writfold-dev/writfold/issues/299); the design is the [ontology ladder RFC](../rfcs/2026-12-02-ontology-ladder.md)). Every command and output below was run against the v0.6.0-dev.47 or v0.6.0-dev.48 binary in a scratch KB (the section on citing the vocabulary against dev.48, its two `renamed` rows of `kb stale` against the dev.50 tree, [#325](https://github.com/writfold-dev/writfold/issues/325); the section on asking in these words against dev.49); run ids, digests and paths are the ones of that run, and a `…` stands for text left out. Reconciled with v0.6.0-dev.52 on 2 December 2026 ([#333](https://github.com/writfold-dev/writfold/issues/333)): [where each claim is exercised](#where-each-claim-is-exercised) names the test or recipe that runs it, and [what is Writfold's own](#what-is-writfolds-own-and-what-is-proved) separates what is proved from what is tested. What is not built is [listed at the end](#what-is-not-built) and labelled planned, with its issues.
 
 The [vocabulary guide](vocabulary.md) explains each file and key. This page puts them in order. A team's words come in four rungs, each built on the one below it, and each rung does three things with its words: it **declares** them in a file, it **flags** the records that do not fit when it reads, and it **refuses** the writes that would not fit. Declaring is optional at every rung: a KB with no `.writfold/vocabulary/` directory behaves as it always did.
 
@@ -496,10 +496,46 @@ error[ref.undefined]: lifecycle `guarded` owes gate `decomission`, which is not 
 
 A gate whose argv is `find --where EXPR` has its expression checked against the vocabulary at the line of the `argv` item (`ref.undefined` for a kind, relation or field nothing declares, `value.form` for text that is not an expression). The warning for a gate that never sees its record is `policy.unbound-subject`; a warning fails `kb lint` only with `--deny-warnings`.
 
+## Where each claim is exercised
+
+Each built claim of this page, the release it shipped in, and the executable check that runs it on every `cargo test` (the unit gate), unless marked otherwise. A recipe under [`recipes/`](recipes/) is a shell script a test runs on the built binary.
+
+| Claim | Shipped | Exercised by |
+|---|---|---|
+| Kinds, relations and lifecycles declared, flagged and refused on write | dev.42 | `crates/writfold-kb/tests/vocab_files.rs`, `vocab_writes.rs`, `vocab_status.rs`; recipe [`vocabulary-gate.sh`](recipes/vocabulary-gate.sh) (`crates/writfold/tests/kb_vocabulary_gate_recipe.rs`) |
+| `is_a`, `[field.*]` with inherited constraints, namespaces | dev.44 | `vocab_subkinds.rs`, `vocab_decl_tables.rs`, `vocab_sema.rs` |
+| `each_from`: a count over distinct live ends, unknown when a file did not read | dev.45 | `vocab_counted.rs`; the "incomplete" and "a graph that conforms" stages of [`ontology-journey.sh`](recipes/ontology-journey.sh) |
+| `[needs]`: a change across a gated edge needs a current pass about the record | dev.46 | `vocab_gated.rs`, `vocab_since.rs`; the guarded retirement stage of the journey |
+| `kb vocab --json`, the normal form | dev.47 | `vocab_normal.rs` |
+| The grammar reference agrees with the reader | dev.47 | `vocab_grammar.rs` |
+| The Rust sema agrees with Lean's `check` on shared cases | dev.47 | `vocab_wf_cases.rs`; the quality gate's `wf-cases` step |
+| `kind=vocab` citations and `kb stale` over them | dev.48 | `vocab_cite.rs`; the drift stage of the journey |
+| `find --where`, `delta --where` | dev.49 | `find_where.rs`, `matching/expr_tests.rs`; the witnesses stage of the journey |
+| `context --rel`, `impact --rel`, `kb path` | dev.49 | `walk_rel.rs` |
+| `kb vocab next` | dev.49 | `vocab_next.rs` |
+| `find --where … --expect`, `@record`, a query as a gate, the lint of guardrails | dev.50 | `guardrails.rs`; recipe [`guardrail-gate.sh`](recipes/guardrail-gate.sh) (`kb_guardrail_gate_recipe.rs`) |
+| `[invariants]` on a lifecycle | dev.50 | `vocab_invariants.rs` |
+| A plan step's premise, pinned at `plan advance` and read `!stale` when the record moves | dev.52 | `plan_premise.rs`; the premise stage of the journey ([guide](ontology-journey.md#3-the-plan-and-its-premise)) |
+| The structural part compared with SHACL Core on 31 cases | dev.53 (fixture) | [`fixtures/vocabulary-interop/`](../../fixtures/vocabulary-interop/README.md), replayed by `scripts/vocabulary-interop`: a developer fixture, **not** run by `cargo test` or any gate; last recorded on the v0.6.0-dev.52 release |
+
+Test files are under `crates/writfold-kb/tests/` unless a path says otherwise.
+
+## What is Writfold's own, and what is proved
+
+- **The syntax is a subset of TOML 1.0**, one reader for every definition file under `.writfold/` ([L0 of the grammar](../writfold/vocabulary-grammar.md#l0-the-toml-subset)): no inline tables, arrays of tables, booleans, floats or dates, and tables only where a schema names them. Every file it accepts is meant to be valid TOML, so any TOML tool reads a vocabulary; what the subset refuses is listed there.
+- **The meaning is Writfold's**: law V (`free`, `fits`, `misfit`, `untyped`, and "conforms" only when the universe was read whole), law T (a lifecycle's changes and the gates they need) and law U (what was left over). The key names are borrowed (`type`, `minimum`, `maximum`, `enum` from JSON Schema; `is_a`, `required` from LinkML), the semantics is not: the [standards map](../writfold/vocabulary-grammar.md#the-standards-map) gives each construct's standard reading or says it is Writfold only.
+- **Proved in Lean**: the decisions. The kernels `vocab::*`, `query::*`, `life::*`, `walk::chain`, `verdict::declared`, `pin::revision` and `plan::premise::stale` are extracted from the shipped Rust and proved to implement the laws ([assurance](assurance.md), [laws](../writfold/laws.md)); `Calculus.Ontology.check` is proved sound and complete for `WF` in Lean.
+- **Tested, not proved**: reading the files (the TOML reader, the declaration readers, the semantic passes that report faults at a line), gathering the facts a kernel judges, rendering, and the index. The Rust semantic passes agree with Lean's `check` on 28 shared cases; connecting an executable checker to `WF` by proof is planned ([#331](https://github.com/writfold-dev/writfold/issues/331), [#336](https://github.com/writfold-dev/writfold/issues/336)).
+- **Standards**: nothing reads or writes RDF, SHACL, OWL or LinkML. The fixture above compares answers with a pinned SHACL validator on its cases and proves nothing about other inputs; a derived export is planned ([#330](https://github.com/writfold-dev/writfold/issues/330)). The vocabulary files and `find --where` are closed at what v0.6.0-dev.52 reads, under the [growth rule](../writfold/vocabulary-grammar.md#the-growth-rule).
+
 ## What is not built
 
-Everything below is **planned**; none of it acts in v0.6.0-dev.49, and the commands in these lists are not on the binary. They are accepted designs, each with its issues:
+Everything below is **planned**; none of it acts in v0.6.0-dev.52, and the commands in these lists are not on the binary. They are accepted designs, each with its issues:
 
+- **Premises on a gate** ([#326](https://github.com/writfold-dev/writfold/issues/326), dev.56) and **adopting a moved premise on the record** ([#327](https://github.com/writfold-dev/writfold/issues/327), dev.57); the [journey RFC](../rfcs/2026-12-02-knowledge-journey-completion.md). A plan step's own premise is built (above).
+- **A derived export** of the vocabulary and the records as RDFS and SHACL Core, with a manifest of what it does not carry ([#330](https://github.com/writfold-dev/writfold/issues/330), dev.54). Import and other targets wait for a named consumer ([#337](https://github.com/writfold-dev/writfold/issues/337), Later).
+- **A well-formedness checker proved against `WF`** and wired in place of the tested semantic passes ([#331](https://github.com/writfold-dev/writfold/issues/331), [#336](https://github.com/writfold-dev/writfold/issues/336), dev.55).
+- **The rest of the worked journey**, stages 3 to 9 of the [journey RFC](../rfcs/2026-12-02-knowledge-journey-completion.md) (gate premises, adoption, the standards cases inside it, and what depends on them): [#286](https://github.com/writfold-dev/writfold/issues/286), dev.57.
 - **Typed mentions of the vocabulary** ([RFC](../rfcs/2026-12-02-ontology-citations.md), Later): `kind:service` written in prose, unpinned and inferred. Citations of the vocabulary are [built](#citing-the-vocabulary); a bare word is still never a reference.
 - **A guard rule that requires a query gate** is the existing `require = ["gate:<id>"]`; its recipe is not yet run by the test suite.
 - **`[needs]` values other than `gate:<id>`**, and counts above one: see [what is not built](vocabulary.md#what-is-not-built) in the vocabulary guide.

@@ -97,7 +97,7 @@ Stale never moves the current step back. Done is history; what is owed is the pr
 
 ### Premises: the records a step relies on
 
-> **Status:** built in v0.6.0-dev.52 ([#257](https://github.com/writfold-dev/writfold/issues/257), [RFC](../rfcs/2026-12-02-premise-pins.md)). A gate definition's own premises, and rebinding a premise with `plan repin`, are not built.
+> **Status:** built in v0.6.0-dev.52 ([#257](https://github.com/writfold-dev/writfold/issues/257), [RFC](../rfcs/2026-12-02-premise-pins.md)). A gate definition's own premises ([#326](https://github.com/writfold-dev/writfold/issues/326)), and rebinding a premise with `plan repin` ([#327](https://github.com/writfold-dev/writfold/issues/327)), are not built. Replayed end to end in [the journey](ontology-journey.md#3-the-plan-and-its-premise) since v0.6.0-dev.53.
 
 A step can rely on a KB record: a decision, a constraint, a finding. It says so with `premise=<record-id>` in its step string, once per record, after its gates:
 
