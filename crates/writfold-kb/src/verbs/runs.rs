@@ -176,7 +176,7 @@ fn pick(
     {
         return Ok(Ok(rec));
     }
-    let project = brief::infer(session, cwd)?;
+    let project = brief::infer(session, cwd)?.project();
     let all = runs::all(session)?;
     let by_project = all
         .iter()

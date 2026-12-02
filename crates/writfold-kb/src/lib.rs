@@ -61,6 +61,7 @@ use emit::{Answer, Frame, Output};
 use error::Result;
 use session::Session;
 use verbs::brief::Home;
+use verbs::home::Inferred;
 
 /// Default and bounds of `--budget-tokens`.
 pub const DEFAULT_BUDGET: usize = 1000;
@@ -222,17 +223,20 @@ fn brief_answer(
     all: bool,
 ) -> Result<(Answer, &'static str, Vec<String>)> {
     let (home, inferred) = match (project, all) {
-        (_, true) => (Home::All, true),
-        (Some(name), false) => (Home::Project(name.to_owned()), true),
+        (_, true) => (Home::All, None),
+        (Some(name), false) => (Home::Project(name.to_owned()), None),
         (None, false) => match verbs::brief::infer(session, &request.cwd)? {
-            Some(name) => (Home::Project(name), true),
-            None => (Home::All, false),
+            Inferred::Project(name) => (Home::Project(name), None),
+            other => (Home::All, Some(other)),
         },
     };
     let mut answer = verbs::brief::brief(session, &home, request.budget)?;
-    if !inferred {
-        answer.unknown = Some("no-home");
-        answer.notes.push("no project matched the working directory; showing a KB-wide brief (pass a project, or --all)".into());
+    if let Some(inferred) = inferred {
+        // The KB itself is a home (#328); nothing, or two asset projects, is not.
+        if !matches!(inferred, Inferred::Kb) {
+            answer.unknown = Some("no-home");
+        }
+        answer.notes.extend(inferred.note());
     }
     let scope = match home {
         Home::Project(name) => name,

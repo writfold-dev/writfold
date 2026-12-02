@@ -4,6 +4,7 @@ pub mod context;
 pub mod eval;
 pub mod find;
 pub mod find_each;
+pub mod home;
 pub mod impact;
 pub mod impact_manifest;
 pub mod index;

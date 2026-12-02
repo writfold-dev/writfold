@@ -156,9 +156,9 @@ pub fn block(ws: &Workspace, cwd: &Path, run: Option<&str>) -> Option<String> {
     let task = run
         .and_then(|r| query::record(&conn, r).ok().flatten())
         .and_then(|rec| rec.title);
-    let project = crate::verbs::brief::infer_in(ws, &conn, ws.repo.is_some(), cwd)
+    let project = crate::verbs::home::infer_in(ws, &conn, ws.repo.is_some(), cwd)
         .ok()
-        .flatten();
+        .and_then(crate::verbs::home::Inferred::project);
     let mut rows: Vec<String> = Vec::new();
     for (name, from) in names(ws, cwd, task.as_deref()) {
         let found = match query::resolve(&conn, &name).ok()? {

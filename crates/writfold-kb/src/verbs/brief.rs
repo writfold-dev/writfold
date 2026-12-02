@@ -1,12 +1,12 @@
 //! `brief [<project>|--all]`: where do we stand. Sections in fixed priority,
 //! each with a share of the budget; rows beyond a share move after every
 //! section, so the cursor still resumes them in order.
+use super::home::Inferred;
 use super::{cached_verdicts, record_row, why};
 use crate::emit::{Answer, More, Row, render_row};
 use crate::error::Result;
 use crate::index::query::{self, Rec};
 use crate::session::Session;
-use crate::stale::repos;
 use crate::workspace::{CANCELLED, budgets};
 use std::path::Path;
 use writfold_runtime::git::kb_log;
@@ -27,64 +27,9 @@ pub enum Home {
     All,
 }
 
-fn last_two(url: &str) -> Option<String> {
-    let url = url
-        .trim()
-        .trim_end_matches('/')
-        .trim_end_matches(".git")
-        .to_lowercase();
-    let mut parts = url.rsplit(['/', ':']);
-    let (name, org) = (parts.next()?, parts.next()?);
-    (!name.is_empty() && !org.is_empty()).then(|| format!("{org}/{name}"))
-}
-
-/// The project for `cwd`: a project directory of the KB containing it, else
-/// the single project of the assets whose locator matches the enclosing
-/// repository's `origin`.
-pub fn infer(session: &Session<'_>, cwd: &Path) -> Result<Option<String>> {
-    infer_in(session.ws, &session.conn, session.git.is_some(), cwd)
-}
-
-/// [`infer`] over an open index: what session start also uses (#25).
-pub fn infer_in(
-    ws: &crate::workspace::Workspace,
-    conn: &rusqlite::Connection,
-    git: bool,
-    cwd: &Path,
-) -> Result<Option<String>> {
-    if let Ok(inside) = cwd.strip_prefix(&ws.root)
-        && let Some(top) = inside
-            .components()
-            .next()
-            .and_then(|c| c.as_os_str().to_str())
-        && query::record(conn, &format!("project:{top}"))?.is_some()
-    {
-        return Ok(Some(top.to_owned()));
-    }
-    let (true, Some(dir)) = (git, cwd.ancestors().find_map(repos::git_dir)) else {
-        return Ok(None);
-    };
-    // The repository's declared URL when a remote is at one, else its first
-    // remote's (#198).
-    let declared = crate::declared::read(&ws.root).unwrap_or_default();
-    let url = match crate::declared::of_clone(&declared, &dir) {
-        Some(d) => Some(d.url.clone()),
-        None => crate::declared::remote_urls(&dir).into_iter().next(),
-    };
-    let Some(origin) = url.and_then(|u| last_two(&u)) else {
-        return Ok(None);
-    };
-    let assets = query::records(conn, "kind = 'asset' ORDER BY id", &[])?;
-    let mut projects: Vec<String> = assets
-        .iter()
-        .filter(|a| {
-            a.field("locator").and_then(|l| last_two(&l)).as_deref() == Some(origin.as_str())
-        })
-        .flat_map(|a| a.list("projects"))
-        .collect();
-    projects.sort();
-    projects.dedup();
-    Ok((projects.len() == 1).then(|| projects.remove(0)))
+/// The home for `cwd`: [`super::home::infer_in`] over this session's index.
+pub fn infer(session: &Session<'_>, cwd: &Path) -> Result<Inferred> {
+    super::home::infer_in(session.ws, &session.conn, session.git.is_some(), cwd)
 }
 
 pub fn brief(session: &Session<'_>, home: &Home, budget: usize) -> Result<Answer> {
