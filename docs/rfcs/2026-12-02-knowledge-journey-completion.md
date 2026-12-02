@@ -1,0 +1,235 @@
+---
+rfc: "2026-12-02-knowledge-journey-completion"
+title: "Complete the knowledge journey: premise-aware gates, explicit rebinding and exercised claims"
+status: draft
+implementation: not-started
+authors:
+  - tknawara
+created: 2026-12-02
+updated: 2026-12-02
+issue: "https://github.com/writfold-dev/writfold/issues/286"
+milestone: "Later"
+supersedes: []
+superseded_by: []
+blocked_on:
+  - "https://github.com/writfold-dev/writfold/issues/329"
+  - "https://github.com/writfold-dev/writfold/issues/326"
+  - "https://github.com/writfold-dev/writfold/issues/327"
+---
+
+# RFC: Complete the knowledge journey
+
+## Summary
+
+Finish the exercised path from domain declarations to knowledge, a plan,
+evidence, reflection and a reviewed change. Build on step-premise pins
+already shipped in dev.52. Use #326 for gate premises, #327 for explicit
+premise rebinding, #286 for the recipe, and #333 for consistent status
+documentation. These remain the implementation issues; this RFC does not
+create duplicate premise tickets.
+
+A reflected entry is retained feedback. A reviewed Git change may improve
+a rule. Neither proves learning, skill adherence or improved model output.
+
+## Proof obligations
+
+### Gate premises (#326)
+
+Reuse `pin::revision`, `pin::current_under`, `gate::bound` and the
+existing subject/run/definition bindings. A gate's declared record
+premises become part of the receipt's applicability. Proposed additional
+conformance statements and mutants:
+
+| Statement | Required property | Mutant |
+|---|---|---|
+| `gate_premises_current` | Current requires all declared premise pins held along with existing gate conditions | Drop premise pins from currency |
+| `gate_premise_unresolved` | Missing, ambiguous or unreadable premise never counts as held | Convert unresolved to an empty set |
+| `gate_premise_set_bound` | Adding/removing a declared premise changes the definition binding | Ignore the declared set in identity |
+| `gate_premises_no_bypass` | A premise pass does not replace subject/run/content or checker-result checks | Accept on premises alone |
+| `gate_no_premises_refines` | No declared premises preserves the current gate decision | Treat absence as invalid |
+
+These may be corollaries of existing theorems; do not duplicate kernels
+for different labels. Bind the facts supplied to the kernel to the bytes
+actually captured for the run. Parsing, hashing and gathering those facts
+remain tested boundaries.
+
+### Explicit rebinding (#327)
+
+A premise adoption is a new recorded event. It names the old and new
+revision, the particular run/step/premise, the actor's reported identity
+and the reason. It does not rewrite the original done event or its
+receipt, rerun a checker, authenticate the actor, or certify old work under
+new premises.
+
+Proposed pure admission extends the current repin decision with an
+explicit selected set of changed premises and their resolution facts:
+
+| Proposed theorem | Required property |
+|---|---|
+| `rebind_requires_resolved_selection` | Every selected new premise resolves uniquely and is explicitly named |
+| `rebind_is_local` | Unselected premises, other steps and other runs are unchanged |
+| `rebind_preserves_history` | The original completion and its old premise revisions remain represented |
+| `rebind_does_not_satisfy_gate` | Adopting a premise revision cannot make stale/failed/missing mechanical evidence pass |
+| `rebind_does_not_rewind` | The plan's cursor and done-event history remain monotone |
+| `rebind_not_mechanical_evidence` | The adoption remains an on-record decision, not a new mechanical check |
+
+Mutants: update every step; silently adopt the latest revision; erase the
+old pin; treat rebinding as a new passing receipt; accept an unresolved
+target; move the cursor back. Tie each to a named theorem before wiring.
+
+The exact command flags and display words belong in the implementation
+amendment to the [premise RFC](2026-12-02-premise-pins.md). Existing
+`plan repin` for policy drift must not silently acquire broader effects.
+
+### Protocol and trust boundary
+
+Extend the smallest existing gate/repin write model that actually matches
+the implementation. Model capture, execution, concurrent premise changes,
+receipt publication, explicit adoption and crash points. A before/after
+digest comparison alone does not prove a checker read an immutable
+snapshot; include edit-and-revert cases. Either provide captured inputs to
+the checker or state the weaker observed-input claim exactly.
+
+Use kill/fault tests for the concrete write path. Keep original receipt
+files immutable. Reuse the write lock and recheck protocol; do not introduce
+a second publication protocol without necessity.
+
+**Referents:** each selected record ID and revision, plus run/step/gate.
+**Universe:** the declared premise set, its resolved records and existing
+receipt inputs. Unresolved entries are printed, not dropped.
+**Sites:** gate execution/currency and explicit rebinding. Unknown input
+cannot make a current mechanical pass; later-step behavior remains the
+existing policy unless that later step explicitly owes the premise/gate.
+
+## Motivation and current evidence
+
+The [journey guide](../guide/ontology-journey.md) and executable recipe
+exercise the ontology and reflection flow from dev.50, but still describe
+plan premises as unavailable. #257 shipped in dev.52:
+`plan advance` records record revisions and later edits mark a done step
+stale. This is a completion-time snapshot, not evidence of what the worker
+read at planning time.
+
+[#286](https://github.com/writfold-dev/writfold/issues/286) still owns its
+unfinished replay and structural comparison acceptance.
+[#326](https://github.com/writfold-dev/writfold/issues/326) and
+[#327](https://github.com/writfold-dev/writfold/issues/327) contain the
+remaining premise work. #329 now owns the missing standards experiment.
+
+## Behaviour
+
+The existing dev.52 behavior is the first recipe stage: an explicitly
+declared step premise is recorded at advance, and a later edit is visible
+as staleness while the step stays done. Do not imply that this checks the
+revision the agent originally used.
+
+The next stage declares premises on a gate. A changed or unresolved
+premise makes its old result inapplicable through normal currency
+judgment. A fresh check can then establish new evidence for the new
+inputs.
+
+An explicit adoption can acknowledge a new premise for a selected step.
+It must remain visibly different from rechecking work. If downstream work
+requires a fresh gate, adoption cannot bypass that requirement.
+Automatic invalidation of every downstream step is outside this RFC;
+a later step must declare what it needs.
+
+## Design and exercised sequence
+
+Extend `docs/guide/recipes/ontology-journey.sh` and its existing test
+instead of creating a second disconnected demo.
+
+1. Declare service/database/team kinds, inherited typed constraints,
+   ownership and the retirement lifecycle. Show valid, invalid and
+   unread-scope cases.
+2. Create knowledge records and a plan with a real `premise=<ID>`.
+   Complete the step, record its exact premise revision, then change only
+   the premise. Assert the original step remains done and is stale.
+3. Add the #326 gate-premise case when it lands. Independently vary the
+   declared premise set, record bytes, gate definition, checker inputs
+   and checked subject. Record which binding became stale or unknown.
+4. Try retirement with no receipt, failed evidence, a wrong-service
+   receipt and a stale receipt. A current record-bound pass permits the
+   configured transition; an allowed on-record exception stays visible.
+5. Exercise #327's explicit adoption. Assert original done/receipt bytes
+   are unchanged, the adoption names exact revisions, and a stale
+   mechanical gate remains stale until checked again.
+6. Retain a reflection citing the affected declaration. Make a reviewed
+   Git change to that declaration. Preserve old receipt bytes and show
+   the newly computed judgment. Do not label the reflection's quality
+   as mechanically verified.
+7. Replay the common structural cases from #329. Preserve differences
+   caused by incomplete scope, empty targets and execution obligations.
+8. Rebuild the SQLite index and repeat from a fresh clone. Compare
+   semantic judgments, pins and source witnesses; normalize run IDs,
+   timestamps and absolute paths only where the fixture documents why.
+9. Extend the recipe with #332's execution view when available. The
+   current recipe must say which notions it exercises and which it does
+   not; a fake worker exercises plumbing, not model adherence.
+
+Stages 1-2 can run immediately. Later stages keep their named dependencies
+visible; do not leave the whole existing recipe blocked behind optional
+future query or tool-contract features.
+
+## Compatibility and reversibility
+
+New receipt/adoption fields need a concrete schema decision in the
+implementation RFC amendment. The owner permits pre-alpha breaking
+changes. Older evidence must remain historical, or explicitly unreadable
+under a documented new schema; it cannot be reinterpreted as a new pass.
+
+No-premise runs retain their current semantics. Reverting the feature
+must not remove historical events or quietly turn unrecognized evidence
+into success.
+
+## Alternatives
+
+Citing a record in prose alone does not provide a declared plan dependency.
+Silently rebinding on every status read would hide why earlier work was
+done. Rerunning every old step on any change would discard the recorded
+history and is unnecessary. Explicit new checks or recorded adoption
+provide distinct, reviewable actions.
+
+## Evidence and tests
+
+Use the real binary's commands and keep expected/actual outputs in the
+existing recipe tests. Exercise missing/ambiguous/unreadable premises,
+wrong run/step/subject, changed definition membership, malformed receipts,
+concurrent changes and edit-and-revert. Verify old event/receipt hashes
+before and after adoption.
+
+Run the named proof gates before kernel wiring, the matching TLC model
+where the protocol changes, and quality/unit for implementation. Pure
+documentation reconciliation runs link/metadata checks; changed example
+output must come from a replay. No runtime test or new proof is claimed
+by this proposal.
+
+## Rollout and ownership
+
+| Order | Issue | Deliverable | Size |
+|---|---|---|---|
+| Now | #333 | Accurate status/claim-to-recipe links | S |
+| Now | #286 | Replay the already-shipped step-premise stage | M |
+| First wave | #329 | Standards comparison report | M |
+| Next | #326 | Gate premises and currency | M |
+| Next | #327 | Explicit, history-preserving adoption | M |
+| Integration | #286 | Full revised journey and failure matrix | M |
+| Later addition | #332 / #146 | Execution-view and actual contract examples | L each |
+
+All remain in Later for release scheduling. This table is the recommended
+order, not a promise of release dates. #280 tracks the whole follow-through;
+#113 can publish only the stages that the recipe has actually exercised.
+Do not close #286 on the basis of #257 alone.
+
+## Unresolved questions
+
+For #327, settle the exact selected-premise command and the displayed
+distinction between adopted premises and mechanically checked work before
+accepting its implementation amendment. For #326, settle the snapshot
+contract supplied to a checker. Neither needs a global replan engine.
+
+## Decision log
+
+- 2026-12-02: drafted at the owner's request. Recognize #257 as shipped,
+  retain #326/#327 as the implementation owners, and make the unfinished
+  replay, standards experiment and documentation work explicit.
