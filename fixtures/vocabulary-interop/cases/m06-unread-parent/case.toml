@@ -10,3 +10,10 @@ projection can carry only what did: postgres-database with no parent, and so no
 owner or owned-by requirement. SHACL conforms on that partial graph. Writfold's
 chain for postgres-database is unread and the answer is unknown. The manifest
 of #330 is to say partial here."""
+
+[export]
+export = "partial"
+pair = "incomplete"
+why = """The parent kind's file did not read: it, the subkind whose chain it
+breaks, the relation that names it and the asset of that subkind are left over,
+so the export is partial."""

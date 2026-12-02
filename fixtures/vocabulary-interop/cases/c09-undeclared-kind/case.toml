@@ -9,3 +9,10 @@ pair = "diverge"
 why = """Expected divergence 3 of 4. No shape targets k:lambda, and an untargeted
 node conforms in SHACL. Writfold places the kind word of every asset, and a
 kind no file declares is a misfit."""
+
+[export]
+export = "partial"
+pair = "incomplete"
+why = """Divergence 3 of 4, as kb export states it: an asset of a kind nothing
+declares is left over (no shape targets it), so the export is partial. The
+validator still conforms on the graph: an untargeted node conforms."""

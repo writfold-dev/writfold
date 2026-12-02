@@ -356,3 +356,7 @@ For the owner, each with the default work proceeds on (also in #320):
   v0.6.0-dev.53: `out:R` counts a closed link where `each_from` does not,
   and `has:K` does not use the presence rule of `required` (#340). The
   thirteen cases and the four divergences are unaffected.
+- 2026-12-02 (#330): decision 2 built: `kb export --shapes|--graph|
+  --manifest`, derived and never read back, with no new crate (see the
+  [profile RFC's as-built notes](2026-12-02-vocabulary-standards-profile.md#as-built-330-v060-dev54)).
+  Open: decision 4 (#337).

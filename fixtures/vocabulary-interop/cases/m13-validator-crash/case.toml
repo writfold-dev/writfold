@@ -5,3 +5,10 @@ shacl = "engine-error"
 pair = "engine-error"
 why = """The data graph is not Turtle, so the validator raises and exits non-zero.
 That is an engine error, never a pass."""
+
+[export]
+# The crash is made by the hand-written data graph, which is not Turtle; the
+# generated graph is well formed, so the validator runs and conforms.
+shacl = "conforms"
+components = []
+pair = "agree"

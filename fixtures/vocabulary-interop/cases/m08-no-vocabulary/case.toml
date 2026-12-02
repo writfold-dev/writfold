@@ -9,3 +9,9 @@ pair = "diverge"
 why = """With no shapes there is nothing to violate and SHACL conforms. Writfold
 with no vocabulary has nothing to judge the records by: it does not say
 conforms."""
+
+[export]
+export = "partial"
+pair = "incomplete"
+why = """With no vocabulary nothing can be carried: the vocabulary and every
+record are left over, so the export is partial, never a vacuous pass."""

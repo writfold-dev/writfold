@@ -10,3 +10,11 @@ kind cannot be told: Writfold says untyped and the answer is unknown. In the
 graph, a:ghost is a node with no type, which fails sh:class: a violation. The
 two agree that the KB does not conform and disagree on why; only Writfold
 separates "cannot be told" from "is wrong"."""
+
+[export]
+export = "partial"
+components = ["Class", "MinCount"]
+pair = "incomplete"
+why = """The end ghost is not an asset: the record and the count of api over
+owned-by are left over, so the export is partial. The generated graph has no
+direct edge to ghost (the count reader resolves none), hence MinCount too."""

@@ -2,13 +2,13 @@
 rfc: "2026-12-02-vocabulary-standards-profile"
 title: "Vocabulary standards profile: reproducible comparison and a derived interchange view"
 status: accepted
-implementation: partial
+implementation: complete
 authors:
   - tknawara
 created: 2026-12-02
 updated: 2026-12-02
 issue: "https://github.com/writfold-dev/writfold/issues/329"
-milestone: "v0.6.0-dev.53"
+milestone: "v0.6.0-dev.54"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -282,11 +282,70 @@ checks. This is a correctness experiment, not a new benchmark programme.
 4. #337 (Later): an importer and further targets, on a named consumer.
    #273 continues to own PROV export.
 
+### As built (#330, v0.6.0-dev.54)
+
+- **Code.** `crates/writfold-kb/src/export/`: `nt` (terms, escaping,
+  digest-labelled blank nodes, sorted lines), `names` (the minted names),
+  `shapes` and `shapes_rel` (the vocabulary), `graph` and `graph_rel` (the
+  records), `profile` (the profile's rows and the account). The CLI is
+  `crates/writfold-app/src/kb/export.rs`. No RDF, HTTP or other new crate.
+- **Names**, under the base (`urn:writfold:` by default): `kind:<qname>`,
+  `field:<key>`, `relation:<qname>` (the direct edge), `relationship:<qname>`
+  (the class of a relation's records), `asset:<id>`, `rel:<stem>` (a
+  relationship record) and `record:type|from|to|status|evidence|edge`. A
+  character outside letters, digits and `-._~/:` is percent-encoded, `%`
+  included, so two names never mint one IRI.
+- **Values.** A string, a signed 64-bit integer and a boolean are written
+  as such; any other JSON value as its text typed `rdf:JSON`, which fails
+  every `sh:datatype`, so a present invalid value is never absence. A
+  `required` key that no field types is written only when the native
+  presence rule finds it (the map's `required` row). Integer fields carry
+  their bounds or the signed 64-bit limits.
+- **Relations.** `from` and `to` are `sh:class` (or `sh:or`) on the
+  records' `record:from` and `record:to`, so every record's ends are checked
+  as the native end check does, closed ones included; `each_from` is a count
+  on the direct edge, which is written per distinct live target by the
+  shipped count reader (`vocab::counted::live`, which now also returns each
+  link's file) and reified as an `rdf:Statement` named by its records with
+  `record:edge`. A relation's lifecycle states are `sh:in` on the record's
+  status.
+- **Account.** The profile is a table of construct rows (carried or set out
+  by a rule: `lifecycle-changes`, `gated-edges`, `invariants`, `citations`,
+  `query-surface`). An entry is left over when its file did not read, a
+  name does not resolve, an end is not an asset, a count cannot be told, a
+  value cannot be carried exactly (a blank string for a required typed key;
+  a state word that is not one untrimmed string), a subkind names a
+  lifecycle over its parent's, or its construct has no row. A left-over
+  declaration is never shaped. The universe is the pair (vocabulary and
+  records), so the three parts print the same trailer.
+- **Trailer and manifest keys.** The trailer adds `export=whole|partial`,
+  `carried`, `set_out`, `left` and `identity` (12 digits) to the usual
+  keys; each left-over entry is a `# note: left over: …` line. The manifest
+  is the `--json` envelope with the key `export`: `schema`
+  (`writfold-export/1`, a `[[sort]]` row under `index`), `profile`
+  (`writfold-shacl-core/1`, declared out: a name, not a file), `base`,
+  `identity` (the vocabulary's, in full), `export`, and `carried`,
+  `set_out`, `left`, each a sorted list of `{entity, construct, word, at?,
+  rule?, why?}`. Exit 0 when whole, else 2 (and 2 when the KB's coverage
+  is partial, as on every verb). `--json` is refused on `--shapes` and
+  `--graph`.
+- **Tests.** `crates/writfold-kb/tests/export.rs`: golden graphs and
+  manifest on the fixture's base vocabulary with a lifecycle, gates and an
+  invariant; two runs byte-equal; a refused key leaves the kind over and
+  writes no shape for it; a record file that did not read is partial (the
+  test that fails without the remainder); each profile row removed makes the
+  export partial exactly when the vocabulary meets it; distinct live edges
+  and their traces; a `null` written as `rdf:JSON`; `--base`.
+- **Fixture.** `scripts/vocabulary-interop run --export` validates the
+  exported graphs; 31 of 31 cases met their expectations, with `[export]`
+  tables for the nine that differ from the hand-written graphs (results in
+  `fixtures/vocabulary-interop/results/kb-export-330.md`).
+
 ## Unresolved questions
 
-For the implementer, before #330 is wired: the exact trailer keys and the
-manifest's JSON keys, recorded here as built. Neither needs the owner. The
-namespace default is owner question 2 of the decision RFC.
+None for the implementer: the trailer keys and the manifest's JSON keys are
+recorded above as built. The namespace default is owner question 2 of the
+decision RFC; `--base` lets a team choose its own without it.
 
 ## Decision log
 
@@ -309,3 +368,7 @@ namespace default is owner question 2 of the decision RFC.
   map and the growth rule are in the
   [grammar reference](../writfold/vocabulary-grammar.md#the-standards-map).
   Open: the projection, `kb export` (#330, dev.54).
+- 2026-12-02 (#330): implementation `complete`. `kb export --shapes|--graph|
+  --manifest [--base IRI]` built as above; the fixture replays its cases on
+  the exported graphs. The manifest's schema is `writfold-export/1`; its
+  `whole` is law U's shipped kernel, and no kernel or theorem was added.

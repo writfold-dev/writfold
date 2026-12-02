@@ -2,7 +2,7 @@
 
 The same vocabulary questions put to a named `writfold` binary and to an independent SHACL validator, case by case, with what each side is expected to say ([#329](https://github.com/writfold-dev/writfold/issues/329); design in the [standards profile RFC](../../docs/rfcs/2026-12-02-vocabulary-standards-profile.md#the-fixture-329-v060-dev53), decision in the [standards decision RFC](../../docs/rfcs/2026-12-02-ontology-standards-decision.md)). Native structural TOML is the only source; the shapes and data graphs here are hand-written test oracles, never a second production schema.
 
-It tests law V's shipped decisions from outside. It proves nothing: the validator is trusted for the result it reports and checked only on these cases, and agreement here says nothing about inputs that are not here. The projection that would write these graphs from a KB (`kb export`, [#330](https://github.com/writfold-dev/writfold/issues/330)) is planned, not built.
+It tests law V's shipped decisions from outside. It proves nothing: the validator is trusted for the result it reports and checked only on these cases, and agreement here says nothing about inputs that are not here. From v0.6.0-dev.54 the binary writes these graphs from a KB (`kb export`, [#330](https://github.com/writfold-dev/writfold/issues/330), [guide](../../docs/guide/export.md)); `run --export` validates those in place of the hand-written ones, which stay the oracle.
 
 **Developer-only.** The validator is not part of the product build, the unit gate or the quality gate. Nothing here enters `Cargo.lock` or the release image, and the replay is never run by `cargo test`.
 
@@ -10,7 +10,7 @@ It tests law V's shipped decisions from outside. It proves nothing: the validato
 
 ```sh
 scripts/vocabulary-interop setup                       # once; the only step that uses the network
-scripts/vocabulary-interop run --writfold PATH/TO/writfold [--out DIR] [CASE ...]
+scripts/vocabulary-interop run --writfold PATH/TO/writfold [--export] [--out DIR] [CASE ...]
 scripts/vocabulary-interop --self-test                 # the result classifier and every case.toml
 ```
 
@@ -22,6 +22,8 @@ scripts/vocabulary-interop --self-test                 # the result classifier a
 | `validator.txt` | the validator's JSON summary and its standard error |
 | `report.ttl` | the raw SHACL validation report, as Turtle |
 | `result.json` | expected and actual outcome of each side, the pair, and each unmet expectation |
+
+With `--export` each case directory also holds `shapes.nt`, `data.nt` and `manifest.json`, the output of `writfold kb export --shapes`, `--graph` and `--manifest` on the case's KB, and the validator reads those two graphs instead of `shapes.ttl` and `data.ttl`.
 
 and `summary.md` over all cases: the binary's version and SHA-256, the validator's versions, the SHA-256 of `lock.txt`, and one row per case. `run` exits 0 only when every case met its expectation. Recorded runs are in [`results/`](results/).
 
@@ -42,7 +44,7 @@ fixtures/vocabulary-interop/
   results/                 recorded replays
 ```
 
-`case.toml` keys: `title`; `matrix` (the row of the profile RFC's matrix it covers); `seed` (the decision RFC's case it reproduces, if any); `native` (`conforms`, `misfit` or `unknown` from the trailer's `vocabulary=`; `refused` or `admitted` from a `native.sh`'s exit 3 or 0); `native_says` (text the native output must hold: a diagnostic, its declaring `file:line`); `shacl` (`conforms`, `violates`, `unsupported`, `engine-error`, `malformed-report`); `components` (the exact set of constraint components reported); `pair`; `why` (required unless the pair is `agree`); `vocabulary = "none"` to start with no vocabulary; `engine` (`missing` or `malformed`, to put a broken validator in place of the real one).
+`case.toml` keys: `title`; `matrix` (the row of the profile RFC's matrix it covers); `seed` (the decision RFC's case it reproduces, if any); `native` (`conforms`, `misfit` or `unknown` from the trailer's `vocabulary=`; `refused` or `admitted` from a `native.sh`'s exit 3 or 0); `native_says` (text the native output must hold: a diagnostic, its declaring `file:line`); `shacl` (`conforms`, `violates`, `unsupported`, `engine-error`, `malformed-report`); `components` (the exact set of constraint components reported); `pair`; `why` (required unless the pair is `agree`); `vocabulary = "none"` to start with no vocabulary; `engine` (`missing` or `malformed`, to put a broken validator in place of the real one); `[export]`, a table of what differs under `run --export`: `export` (`whole`, the default, or `partial`, from the manifest), and `shacl`, `components`, `pair` and `why` over the keys above.
 
 ## Outcomes
 
@@ -53,6 +55,8 @@ The pair is computed, never declared: `agree` when Writfold says `conforms` and 
 - **`malformed-report`**: its output is not the expected document, or `conforms` disagrees with the number of results.
 
 None of the three is ever read as conforming; `--self-test` checks the classifier on each.
+
+Under `run --export` two more: **`incomplete`** when the manifest says the export is `partial` (something was left over, so no equivalence is claimed whatever the validator says), and **`export-error`** when `kb export` did not exit 0 or 2 or its manifest is not the expected document.
 
 ## Cases
 
@@ -81,6 +85,8 @@ The first thirteen are the cases the standards decision RFC ran on 2 December 20
 | `m11` a `pattern` constraint | unsupported shape or native key | unsupported: Writfold refuses the key, the profile does not name `sh:pattern` |
 | `m12` validator missing, `m13` crashing, `m14` a malformed report | checker missing, crashes or malformed output | engine-error, engine-error, malformed-report |
 | `m15` the only pass is about another record; `m16` the pass went stale | stale receipt or a receipt for another service | diverge: `refused` though the estate conforms; structure is not admission |
+
+Under `run --export` (recorded in [`results/kb-export-330.md`](results/kb-export-330.md), a debug build of the branch that added it) the four divergences read: `c04` and `c09` **incomplete** (the manifest leaves the unread file and the undeclared kind over, so the export is partial), `c05` still **diverge** (nothing is left over in an empty KB, and SHACL conforms on it), and `l2` **agree** (the export writes the derived edge). `m06`, `m07`, `m08` and `m11` are incomplete for the same reason; `m03` reports `Datatype` (a `null` is written as `rdf:JSON`); `m13`'s crash comes from its hand-written data, so the generated graph conforms.
 
 Each `why` in `case.toml` says what the difference is. The four expected divergences of the issue are the bold rows; the others are differences of scope (`m06`, `m07`, `m08`) or of admission (`m15`, `m16`), outside the structural profile.
 

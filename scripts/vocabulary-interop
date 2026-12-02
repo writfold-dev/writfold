@@ -3,7 +3,7 @@
 the locked SHACL validator on the same cases, one report per case.
 
     scripts/vocabulary-interop setup [--cache DIR]
-    scripts/vocabulary-interop run --writfold BIN [--cache DIR] [--out DIR] [CASE ...]
+    scripts/vocabulary-interop run --writfold BIN [--export] [--cache DIR] [--out DIR] [CASE ...]
     scripts/vocabulary-interop --self-test
 
 `setup` makes a virtual environment under the cache (default
@@ -15,6 +15,13 @@ vocabulary and the case's files, runs `writfold kb vocab check` (or the case's
 native.sh), runs the validator on the case's hand-written shapes and data
 graphs, and compares both with what case.toml expects. Exit 0 only when every
 case met its expectation.
+
+With `--export` (#330) the graphs the validator reads are not the hand-written
+ones: they are `writfold kb export --shapes` and `--graph` of the case's KB,
+and `--manifest` says whether that export is whole. A partial export makes the
+pair `incomplete`, never `agree`; the case's `[export]` table states what
+differs from the hand-written expectation. The hand-written graphs stay the
+oracle.
 
 This is a developer fixture. It is not part of the product build, the unit
 gate or the quality gate; nothing here enters Cargo.lock or the release image.
@@ -37,7 +44,8 @@ FIXTURE = ROOT / "fixtures" / "vocabulary-interop"
 LOCK = FIXTURE / "lock.txt"
 NATIVE = {"conforms", "misfit", "unknown", "refused", "admitted"}
 SHACL = {"conforms", "violates", "unsupported", "engine-error", "malformed-report"}
-PAIRS = {"agree", "diverge", "unsupported", "engine-error", "malformed-report"}
+PAIRS = {"agree", "diverge", "unsupported", "engine-error", "malformed-report", "incomplete", "export-error"}
+EXPORT_KEYS = {"export", "shacl", "components", "pair", "why"}
 
 
 def cache_dir(arg: str | None) -> Path:
@@ -78,7 +86,46 @@ def read_case(path: Path) -> dict:
         raise ValueError(f"{path.name}: unknown native, shacl or pair word")
     if case["pair"] != "agree" and not case.get("why"):
         raise ValueError(f"{path.name}: a case that does not agree says why")
+    extra = case.get("export", {})
+    if not isinstance(extra, dict) or set(extra) - EXPORT_KEYS:
+        raise ValueError(f"{path.name}: [export] takes only {sorted(EXPORT_KEYS)}")
+    if extra.get("export", "whole") not in ("whole", "partial") or extra.get("pair", "agree") not in PAIRS:
+        raise ValueError(f"{path.name}: unknown word in [export]")
     return case
+
+
+def expected(case: dict, export: bool) -> dict:
+    """What a run expects: the case, with its [export] table over it when the
+    graphs are generated. A generated export is expected whole unless said."""
+    if not export:
+        return {k: v for k, v in case.items() if k != "export"}
+    merged = {**case, "export": "whole"}
+    merged.update(case.get("export", {}))
+    if merged["pair"] != "agree" and not merged.get("why"):
+        raise ValueError(f"{case['title']}: an export case that does not agree says why")
+    return merged
+
+
+def run_export(kb: Path, env: dict, out: Path) -> tuple[str, Path, Path, str]:
+    """`kb export` of the case's KB: the shapes and data graphs as files, and
+    whether the manifest says the export is whole. Anything but exit 0 or 2
+    with a readable manifest is an export error, never a graph."""
+    shapes, data = out / "shapes.nt", out / "data.nt"
+    texts = {}
+    for part, path in (("shapes", shapes), ("graph", data), ("manifest", out / "manifest.json")):
+        proc = subprocess.run(["writfold", "kb", "export", f"--{part}"], cwd=kb, env=env,
+                              capture_output=True, text=True, timeout=300)
+        path.write_text(proc.stdout, encoding="utf-8")
+        if proc.returncode not in (0, 2):
+            return "error", shapes, data, f"export --{part} exited {proc.returncode}: {proc.stderr.strip()}"
+        texts[part] = proc.stdout
+    try:
+        word = json.loads(texts["manifest"])["export"]["export"]
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return "error", shapes, data, "the manifest is not the expected document"
+    lines = [line for line in texts["shapes"].splitlines() + texts["graph"].splitlines()
+             if line.startswith("# note: left over:")]
+    return (word if word in ("whole", "partial") else "error"), shapes, data, "\n".join(lines)
 
 
 def build_kb(case_dir: Path, case: dict, kb: Path, env: dict) -> None:
@@ -144,14 +191,18 @@ def classify_shacl(exit_code: int | None, stdout: str) -> tuple[str, list[str], 
     return ("conforms" if conforms else "violates"), comps, ""
 
 
-def run_shacl(case_dir: Path, case: dict, venv: Path, out: Path) -> tuple[str, list[str], str, str]:
+def run_shacl(case_dir: Path, case: dict, venv: Path, out: Path,
+              graphs: tuple[Path, Path] | None = None) -> tuple[str, list[str], str, str]:
     python = str(venv / "bin" / "python")
     shapes = case_dir / "shapes.ttl"
     if not shapes.exists():
         shapes = FIXTURE / "base" / "shapes.ttl"
+    data = case_dir / "data.ttl"
+    if graphs:
+        shapes, data = graphs
     report = out / "report.ttl"
     argv = [python, "-I", str(FIXTURE / "validate.py"), str(FIXTURE / "profile.txt"),
-            str(shapes), str(case_dir / "data.ttl"), str(report)]
+            str(shapes), str(data), str(report)]
     engine = case.get("engine", "pyshacl")
     if engine == "missing":
         argv[0] = str(venv / "bin" / "no-such-validator")
@@ -165,18 +216,22 @@ def run_shacl(case_dir: Path, case: dict, venv: Path, out: Path) -> tuple[str, l
     return result, comps, detail, proc.stdout + proc.stderr
 
 
-def pair_of(native: str, shacl: str) -> str:
+def pair_of(native: str, shacl: str, export: str | None = None) -> str:
     if shacl in ("unsupported", "engine-error", "malformed-report"):
         return shacl
+    if export == "error":
+        return "export-error"
+    if export == "partial":
+        return "incomplete"
     agree = (native, shacl) in (("conforms", "conforms"), ("misfit", "violates"))
     return "agree" if agree else "diverge"
 
 
 def check(case: dict, got: dict) -> list[str]:
     misses = []
-    for key in ("native", "shacl", "pair"):
-        if got[key] != case[key]:
-            misses.append(f"{key}: expected {case[key]}, got {got[key]}")
+    for key in ("native", "shacl", "pair", "export"):
+        if key in case and got.get(key) != case[key]:
+            misses.append(f"{key}: expected {case[key]}, got {got.get(key)}")
     want = case.get("components")
     if want is not None and sorted(want) != got["components"]:
         misses.append(f"components: expected {sorted(want)}, got {got['components']}")
@@ -213,29 +268,38 @@ def run(args: argparse.Namespace) -> int:
     for name in names:
         case_dir = FIXTURE / "cases" / name
         case = read_case(case_dir)
+        want = expected(case, args.export)
         case_out = out / name
         case_out.mkdir(parents=True, exist_ok=True)
         kb = work / name / "kb"
         build_kb(case_dir, case, kb, env)
         native, code, text = run_native(case_dir, kb, env)
-        shacl, comps, detail, raw = run_shacl(case_dir, case, venv, case_out)
+        exported, graphs, left = None, None, ""
+        if args.export:
+            exported, shapes, data, left = run_export(kb, env, case_out)
+            graphs = (shapes, data)
+        shacl, comps, detail, raw = run_shacl(case_dir, case, venv, case_out, graphs)
         got = {"native": native, "native_exit": code, "native_text": text, "shacl": shacl,
-               "components": comps, "shacl_detail": detail, "pair": pair_of(native, shacl)}
-        misses = check(case, got)
+               "components": comps, "shacl_detail": detail, "pair": pair_of(native, shacl, exported)}
+        if exported:
+            got.update(export=exported, export_left=left)
+        misses = check(want, got)
         failed += bool(misses)
         (case_out / "native.txt").write_text(f"exit={code}\n{text}", encoding="utf-8")
         (case_out / "validator.txt").write_text(raw, encoding="utf-8")
-        record = {"case": name, "expected": {k: case.get(k) for k in ("native", "shacl", "components", "pair", "why")},
+        record = {"case": name, "expected": {k: want.get(k) for k in ("native", "shacl", "components", "pair", "why", "export")},
                   "actual": {k: v for k, v in got.items() if k != "native_text"}, "misses": misses}
         (case_out / "result.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-        rows.append((name, native, shacl + (f" {'+'.join(comps)}" if comps else ""), got["pair"],
+        shown = shacl + (f" {'+'.join(comps)}" if comps else "") + (f" ({exported})" if exported else "")
+        rows.append((name, native, shown, got["pair"],
                      "ok" if not misses else "FAIL: " + "; ".join(misses)))
     shutil.rmtree(work, ignore_errors=True)
     lock = hashlib.sha256(LOCK.read_bytes()).hexdigest()
     engine = subprocess.run([str(venv / "bin" / "python"), "-I", "-c",
                              "from importlib.metadata import version as v; print('pyshacl', v('pyshacl'), 'rdflib', v('rdflib'))"],
                             capture_output=True, text=True).stdout.strip()
-    lines = [f"writfold: {version} ({binary}, sha256 {hashlib.sha256(binary.read_bytes()).hexdigest()})",
+    graphs_line = "graphs: kb export --shapes and --graph (#330)" if args.export else "graphs: hand-written"
+    lines = [f"writfold: {version} ({binary}, sha256 {hashlib.sha256(binary.read_bytes()).hexdigest()})", graphs_line,
              f"validator: {engine}; lock.txt sha256 {lock}", "",
              "| case | Writfold | SHACL | pair | expectation |", "|---|---|---|---|---|"]
     lines += [f"| {' | '.join(row)} |" for row in rows]
@@ -262,10 +326,14 @@ def self_test() -> int:
     assert pair_of("unknown", "conforms") == "diverge"
     assert pair_of("conforms", "engine-error") == "engine-error"
     assert pair_of("misfit", "violates") == "agree"
+    assert pair_of("conforms", "conforms", "partial") == "incomplete"
+    assert pair_of("conforms", "conforms", "error") == "export-error"
+    assert pair_of("conforms", "engine-error", "partial") == "engine-error"
+    assert pair_of("conforms", "conforms", "whole") == "agree"
     assert native_verdict(2, "# coverage=partial vocabulary=unknown judged=1", False) == "unknown"
     assert native_verdict(3, "refused", True) == "refused"
     for path in sorted((FIXTURE / "cases").iterdir()):
-        read_case(path)
+        expected(read_case(path), True)
     print("self-test ok")
     return 0
 
@@ -278,6 +346,7 @@ def main() -> int:
     s.add_argument("--cache")
     r = sub.add_parser("run")
     r.add_argument("--writfold", required=True)
+    r.add_argument("--export", action="store_true", help="validate kb export's graphs (#330)")
     r.add_argument("--cache")
     r.add_argument("--out")
     r.add_argument("cases", nargs="*")

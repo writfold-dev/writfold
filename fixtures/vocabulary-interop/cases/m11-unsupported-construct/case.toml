@@ -8,3 +8,12 @@ why = """Native: pattern is not a key of a field, so service.toml does not read
 and the answer is unknown, with the key named. Standard: sh:pattern is outside
 the profile (profile.txt), so the validator is not run and the case reads
 unsupported, never conforms."""
+
+[export]
+export = "partial"
+shacl = "violates"
+components = ["Class"]
+pair = "incomplete"
+why = """service.toml does not read (the key pattern is refused), so the kind
+and everything that names it are left over and no sh:pattern is ever written:
+the export is partial. The validator reports the Class of the unshaped ends."""

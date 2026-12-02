@@ -6,3 +6,9 @@ shacl = "violates"
 components = ["MinCount"]
 pair = "agree"
 why = ""
+
+[export]
+# A null for a typed key is written as "null"^^rdf:JSON, which no datatype
+# takes, so the validator reports the datatype where the hand-written graph,
+# which writes nothing, reports the count. Both are violations.
+components = ["Datatype"]

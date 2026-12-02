@@ -9,3 +9,10 @@ why = """Expected divergence 4 of 4. SHACL Core counts value nodes of a path,
 here relationship records, so two records to one team are two. Writfold counts
 distinct live targets: one owner. The divergence closes when the graph carries
 the derived direct edge (case l2d), which #330 adds."""
+
+[export]
+# Divergence 4 of 4 closes: the export writes the derived direct edge, one per
+# distinct live target, as case l2d writes it by hand.
+shacl = "conforms"
+components = []
+pair = "agree"

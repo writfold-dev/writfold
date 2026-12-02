@@ -11,3 +11,11 @@ has one owned-by edge, because the second relationship file did not read; SHACL
 judges the graph it is given and conforms. Writfold judges the KB that was asked
 about, and one of its files did not read, so the answer is unknown, never
 conforms."""
+
+[export]
+export = "partial"
+pair = "incomplete"
+why = """Divergence 1 of 4, as kb export states it: the relationship file that
+did not read is left over in the manifest, and so is the count of api over
+owned-by, so the export is partial and claims no equivalence. The validator,
+given the graph that could be written, still conforms."""

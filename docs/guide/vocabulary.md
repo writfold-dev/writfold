@@ -690,5 +690,5 @@ Planned, each with the law it would use ([#280](https://github.com/writfold-dev/
 - counts above one (`min` and `max N`), incoming direction and a filter on a link's status in a relation file (a count takes every status but the [closed ones](#counted-relations));
 - kind aliases and labels in `find`;
 - new record kinds (not planned);
-- an export of the vocabulary as RDF: a derived export is planned ([#330](https://github.com/writfold-dev/writfold/issues/330)); no verb reads the table above. Each item of this list that is built goes through the [growth rule](../writfold/vocabulary-grammar.md#the-growth-rule);
+- import from a standard, and export to JSON Schema, LinkML or JSON-LD ([#337](https://github.com/writfold-dev/writfold/issues/337)); the RDFS and SHACL Core export is built in v0.6.0-dev.54 ([export](export.md)), and no verb reads the table of names above. Each item of this list that is built goes through the [growth rule](../writfold/vocabulary-grammar.md#the-growth-rule);
 - the website describes none of this until the verbs are exercised on `main`.
