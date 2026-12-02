@@ -1,0 +1,358 @@
+#!/bin/sh
+# Rehearse the knowledge, plan and improvement journey (#286) over a declared
+# vocabulary, end to end on the built binary: declared words, valid, invalid
+# and incomplete records, a plan, guarded retirement with fresh, failed, stale
+# and wrong-subject evidence, a declared on-record exception, a reflection and
+# a reviewed change to a constraint, drift of each input on its own, and a
+# replay on a rebuilt index and an earlier commit. Each case prints a "## "
+# section with what the verbs said.
+#
+#   ontology-journey.sh DIR    DIR must not exist
+#
+# Needs `writfold` and `git` on PATH. Nothing outside DIR is written.
+set -eu
+DIR=$1
+[ ! -e "$DIR" ] || { echo "refusing: $DIR exists" >&2; exit 1; }
+mkdir -p "$DIR" && DIR=$(cd "$DIR" && pwd)
+export GIT_AUTHOR_NAME=rehearsal GIT_AUTHOR_EMAIL=rehearsal@example.invalid
+export GIT_COMMITTER_NAME=rehearsal GIT_COMMITTER_EMAIL=rehearsal@example.invalid
+unset WRITFOLD_KB WRITFOLD_SESSION WRITFOLD_RECORD
+say() { printf '\n## %s\n' "$*"; }
+show() { printf '$ %s\n' "$*"; "$@" 2>&1 || true; }
+norm() { sed -e 's/ kb=[^ ]*//' -e 's/ index=[^ ]*//'; } # the two trailer words that say how, not what
+V=.writfold/vocabulary
+asset() { # ID KIND NAME OWNER [EXTRA JSON LINES]
+  printf '{\n  "id": "%s",\n  "kind": "%s",\n  "name": "%s",\n  "owner": "%s",\n  "lifecycle": "active",\n%s  "schema_version": 1\n}\n' \
+    "$1" "$2" "$3" "$4" "${5:-}" > "inventory/assets/$1.json"
+}
+
+say "setup: a vocabulary of services, databases and teams, two gates and a plan"
+git init -q -b main "$DIR/kb"
+cd "$DIR/kb"
+writfold kb init >/dev/null
+mkdir -p $V/kinds/org $V/relations $V/lifecycles .writfold/gates .writfold/plans
+cat > $V/kinds/workload.toml <<'TOML'
+schema = "writfold-asset-kind/1"
+kind = "workload"
+description = "Anything that runs"
+required = ["owner"]
+lifecycle = "workload"
+TOML
+cat > $V/kinds/service.toml <<'TOML'
+schema = "writfold-asset-kind/1"
+kind = "service"
+description = "A deployed process with an API"
+is_a = "workload"
+required = ["locator"]
+
+[field.locator]
+type = "string"
+
+[field.criticality]
+type = "string"
+enum = ["low", "medium", "high"]
+TOML
+cat > $V/kinds/database.toml <<'TOML'
+schema = "writfold-asset-kind/1"
+kind = "database"
+description = "A store of records"
+is_a = "workload"
+TOML
+cat > $V/kinds/postgres-database.toml <<'TOML'
+schema = "writfold-asset-kind/1"
+kind = "postgres-database"
+description = "A database that speaks the Postgres protocol"
+is_a = "database"
+required = ["pg_version"]
+
+[field.pg_version]
+type = "integer"
+minimum = 12
+maximum = 17
+TOML
+cat > $V/kinds/org/team.toml <<'TOML'
+schema = "writfold-asset-kind/1"
+kind = "team"
+description = "A group answerable for workloads"
+TOML
+cat > $V/relations/owned-by.toml <<'TOML'
+schema = "writfold-relation/1"
+relation = "owned-by"
+description = "The team answerable for a workload"
+from = ["workload"]
+to = ["org/team"]
+each_from = "one"
+TOML
+cat > $V/relations/depends-on.toml <<'TOML'
+schema = "writfold-relation/1"
+relation = "depends-on"
+description = "A service needs another service or a database"
+from = ["service"]
+to = ["service", "database"]
+TOML
+cat > $V/lifecycles/workload.toml <<'TOML'
+schema = "writfold-lifecycle/1"
+lifecycle = "workload"
+states = ["planned", "active", "deprecated", "retired"]
+edges = ["planned -> active", "active -> deprecated", "deprecated -> retired"]
+past = ["active -> retired"]
+final = ["retired"]
+
+[needs]
+"deprecated -> retired" = ["gate:decommission"]
+
+[invariants]
+never = ["retired -> active"]
+TOML
+cat > .writfold/gates/vocabulary.toml <<'TOML'
+schema = "writfold-gate/1"
+id = "vocabulary"
+version = 1
+class = "mechanical"
+timeout_seconds = 120
+argv = ["writfold", "kb", "vocab", "check"]
+scope = [".writfold/vocabulary/**", "inventory/**"]
+description = "every asset and relationship fits the declared vocabulary"
+TOML
+cat > .writfold/gates/decommission.toml <<'TOML'
+schema = "writfold-gate/1"
+id = "decommission"
+version = 1
+class = "mechanical"
+timeout_seconds = 60
+argv = ["writfold", "kb", "find", "--where", "out:depends-on=@record !state:retired", "--expect", "none"]
+scope = [".writfold/vocabulary/**", "inventory/**"]
+description = "nothing still in service depends on this record"
+TOML
+cat > .writfold/gates/reflected.toml <<'TOML'
+schema = "writfold-gate/1"
+id = "reflected"
+version = 1
+class = "run-record"
+require = ["run.reflected"]
+description = "the run holds a reflection entry and a proposal or an explicit none"
+TOML
+cat > .writfold/plans/retire.toml <<'TOML'
+schema = "writfold-plan/1"
+name = "retire"
+description = "check the vocabulary, retire what is owed, reflect"
+steps = ["check: vocabulary", "retire:", "reflect: reflected"]
+TOML
+show writfold kb lint
+show writfold kb vocab
+
+say "valid knowledge: a team, a service, a database, and the links between them"
+writfold kb record asset team-harbor --kind org/team --name "Harbor team" >/dev/null
+writfold kb record asset harbor-api --kind service --name "Harbor API" \
+  --owner team-harbor --locator https://harbor.example/api >/dev/null
+asset harbor-ledger postgres-database "Harbor ledger" team-harbor '  "pg_version": 15,
+'
+asset harbor-reports postgres-database "Harbor reports" team-harbor '  "pg_version": 14,
+'
+asset harbor-cache database "Harbor cache" team-harbor
+writfold kb record link owned-by harbor-api team-harbor >/dev/null
+writfold kb record link owned-by harbor-ledger team-harbor >/dev/null
+writfold kb record link owned-by harbor-reports team-harbor >/dev/null
+writfold kb record link owned-by harbor-cache team-harbor >/dev/null
+writfold kb record link depends-on harbor-api harbor-ledger >/dev/null
+show writfold kb vocab check
+git add -A && git commit -qm "KB with a vocabulary and a conforming estate"
+GOOD=$(git rev-parse HEAD)
+judged_good() { writfold kb vocab check 2>&1; writfold kb find --where 'is:database' 2>&1; }
+judged_good | norm > "$DIR/judged-good.txt"
+
+say "invalid: a kind nobody declared, a value of the wrong type, a value out of range"
+show writfold kb record asset harbor-queue --kind queue --name "Harbor queue"
+asset harbor-ledger postgres-database "Harbor ledger" team-harbor '  "pg_version": "15",
+'
+asset harbor-reports postgres-database "Harbor reports" team-harbor '  "pg_version": 18,
+'
+show writfold kb vocab check
+git checkout -q -- inventory
+
+say "incomplete: a required field missing, an owner missing, a second owner"
+show writfold kb record asset harbor-orders --kind postgres-database --name "Harbor orders" --owner team-harbor
+asset harbor-orders postgres-database "Harbor orders" team-harbor '  "pg_version": 16,
+'
+show writfold kb vocab check
+writfold kb record asset team-dock --kind org/team --name "Dock team" >/dev/null
+show writfold kb record link owned-by harbor-api team-dock
+git checkout -q -- inventory
+git clean -fdq inventory
+
+say "a graph that conforms, a scope that is not whole: an unread file is not a pass"
+printf '{ not json' > inventory/relationships/owned-by__harbor-cache__team-harbor.json
+show writfold kb vocab check
+show writfold kb find --where 'is:workload !out:owned-by' --expect none
+git checkout -q -- inventory
+
+say "witnesses: what is written is not what is derived"
+show writfold kb find --where 'is:database'
+show writfold kb find --where 'kind:database'
+show writfold kb find --where 'is:database !kind:postgres-database'
+show writfold kb context harbor-ledger
+cat inventory/assets/harbor-ledger.json
+
+say "the plan: a run, a plan, the vocabulary cited, premises not yet pinned"
+writfold kb status harbor-api --set active >/dev/null
+git add -A && git commit -qm "harbor-api is active"
+show writfold kb cite make --kind vocab id=kind:postgres-database#field:pg_version
+show writfold kb checkpoint --new-run --project harbor --task "Retire the harbor estate" --note "started"
+RUN=$(ls runs | head -1)
+show writfold kb plan set retire --run "$RUN" --repo "$DIR/kb"
+show writfold kb plan status --gates --run "$RUN" --repo "$DIR/kb"
+show writfold kb vocab next harbor-ledger --run "$RUN" --repo "$DIR/kb"
+
+say "premises: the plan cites what it relies on; a citation is not yet a pin"
+TOKEN=$(writfold kb cite make --kind vocab id=lifecycle:workload#edge:deprecated-\>retired | sed -n 's/^cite [^ ]* \(⟦.*⟧\)$/\1/p')
+show writfold kb checkpoint --run "$RUN" --note "Plan: retire harbor-ledger once harbor-api is gone. Relying on $TOKEN"
+show writfold kb plan status --run "$RUN" --repo "$DIR/kb"
+git add -A && git commit -qm "run, plan and a cited reliance"
+
+say "step 1: the vocabulary gate, then the step is done"
+show writfold kb gate run vocabulary --run "$RUN" --repo "$DIR/kb"
+show writfold kb plan advance --run "$RUN" --repo "$DIR/kb"
+
+say "retirement refused: no evidence for this record"
+writfold kb status harbor-ledger --set deprecated >/dev/null
+show writfold kb status harbor-ledger --set retired
+
+say "evidence that fails: a service in use still depends on the database"
+show writfold kb gate run decommission --record harbor-ledger --run "$RUN" --repo "$DIR/kb"
+show writfold kb find --where 'out:depends-on=harbor-ledger !state:retired'
+show writfold kb status harbor-ledger --set retired
+
+say "evidence about another record does not count"
+writfold kb status harbor-reports --set deprecated >/dev/null
+show writfold kb gate run decommission --record harbor-api --run "$RUN" --repo "$DIR/kb"
+show writfold kb status harbor-reports --set retired
+
+say "evidence that went stale: the inventory moved after the pass"
+show writfold kb gate run decommission --record harbor-reports --run "$RUN" --repo "$DIR/kb"
+writfold kb record asset team-dock --kind org/team --name "Dock team" >/dev/null
+show writfold kb status harbor-reports --set retired
+show writfold kb gate run decommission --record harbor-reports --run "$RUN" --repo "$DIR/kb"
+show writfold kb status harbor-reports --set retired
+
+say "fresh evidence: the dependent is retired, so the database may be"
+writfold kb status harbor-api --set deprecated >/dev/null
+show writfold kb gate run decommission --record harbor-api --run "$RUN" --repo "$DIR/kb"
+show writfold kb status harbor-api --set retired
+show writfold kb gate run decommission --record harbor-ledger --run "$RUN" --repo "$DIR/kb"
+show writfold kb status harbor-ledger --set retired
+git add -A && git commit -qm "harbor-api, harbor-ledger and harbor-reports retired"
+
+say "an edge that is not clean: retiring without deprecating, on the record"
+show writfold kb status harbor-cache --set retired
+show writfold kb status harbor-cache --set retired --note "never used; switched off in the console" --by owner
+grep -A6 writfold_change inventory/assets/harbor-cache.json
+git add -A && git commit -qm "harbor-cache retired on the record"
+
+say "a hand edit across a gated edge is flagged, not taken"
+asset harbor-batch database "Harbor batch" team-harbor
+sed -i 's/"lifecycle": "active"/"lifecycle": "deprecated"/' inventory/assets/harbor-batch.json
+writfold kb record link owned-by harbor-batch team-harbor >/dev/null
+git add -A && git commit -qm "harbor-batch is deprecated"
+sed -i 's/"lifecycle": "deprecated"/"lifecycle": "retired"/' inventory/assets/harbor-batch.json
+show writfold kb vocab check --since HEAD
+git checkout -q -- inventory
+show writfold kb gate status --run "$RUN" --repo "$DIR/kb"
+
+say "reflection: what the run learned is written down and cites the constraint it concerns"
+show writfold kb plan advance --run "$RUN" --repo "$DIR/kb"
+OLD=$(ls runs/"$RUN"/gates/vocabulary-*.json | head -1)
+OLDSUM=$(sha256sum "$OLD" | cut -d' ' -f1)
+PIN=$(writfold kb cite make --kind vocab id=kind:postgres-database#field:pg_version | sed -n 's/^cite [^ ]* \(⟦.*⟧\)$/\1/p')
+show writfold kb checkpoint --run "$RUN" --note "reflection: retiring went by the gates, and harbor-reports still ran Postgres 14, which no longer gets fixes. The constraint to review is $PIN"
+show writfold kb checkpoint --run "$RUN" --note "no proposal: the constraint changes through a reviewed Git change, not a record"
+show writfold kb gate run reflected --run "$RUN" --repo "$DIR/kb"
+show writfold kb plan advance --run "$RUN" --repo "$DIR/kb"
+git add -A && git commit -qm "the run's reflection"
+
+say "a reviewed change to a constraint: a branch, its diff, a merge"
+git switch -q -c tighten-pg-version
+sed -i 's/minimum = 12/minimum = 15/' $V/kinds/postgres-database.toml
+show writfold kb delta --since main
+show writfold kb vocab check
+git commit -qam "postgres-database: pg_version from 15 (Refs reflection of the retire run)"
+git switch -q main
+git merge -q --no-ff tighten-pg-version -m "Review: tighten pg_version to 15 and above"
+git log --oneline -3
+
+say "after the change: old receipts keep their inputs, new checks use the new definition"
+printf 'old receipt unchanged: %s\n' "$([ "$(sha256sum "$OLD" | cut -d' ' -f1)" = "$OLDSUM" ] && echo yes || echo no)"
+show writfold kb gate status --run "$RUN" --repo "$DIR/kb"
+show writfold kb gate run vocabulary --run "$RUN" --repo "$DIR/kb"
+show writfold kb vocab check
+show writfold kb stale runs
+git add -A && git commit -qm "a check under the new definition"
+
+say "drift: each input moves on its own and only its own judgment follows"
+asset harbor-spare database "Harbor spare" team-harbor
+sed -i 's/"lifecycle": "active"/"lifecycle": "deprecated"/' inventory/assets/harbor-spare.json
+writfold kb record link owned-by harbor-spare team-harbor >/dev/null
+CITES=$(writfold kb cite make --kind vocab id=kind:service | sed -n 's/^cite [^ ]* \(⟦.*⟧\)$/\1/p')
+CITEF=$(writfold kb cite make --kind vocab id=kind:service#field:criticality | sed -n 's/^cite [^ ]* \(⟦.*⟧\)$/\1/p')
+writfold kb checkpoint --run "$RUN" --note "Relying on $CITES and $CITEF" >/dev/null
+writfold kb gate run decommission --record harbor-spare --run "$RUN" --repo "$DIR/kb" >/dev/null
+git add -A && git commit -qm "harbor-spare, a pass for it, and two citations"
+judge() { # what moved, in three lines
+  printf '  receipt: %s\n' "$(writfold kb vocab next harbor-spare --run "$RUN" --repo "$DIR/kb" 2>&1 | sed -n 's/^ *needs: gate:decommission \(\[[a-z]*\]\).*/\1/p')"
+  writfold kb stale runs 2>&1 | sed -n -e 's/^cite vocab:\([^ ]*\) \[\([a-z]*\)\].*/  cite \1 [\2]/p' -e 's/.* checked=\([0-9]*\) stale=\([0-9]*\) .*/  citations checked=\1 stale=\2/p'
+  printf '  identity: %s\n' "$(writfold kb vocab check 2>&1 | sed -n 's/.* identity=\([0-9a-f]*\) .*/\1/p')"
+}
+say "drift, none: the baseline"
+judge
+say "drift, vocabulary: the description of kind service is edited"
+sed -i 's/A deployed process with an API/A deployed process with a public API/' $V/kinds/service.toml
+judge
+git checkout -q -- .
+say "drift, source record: harbor-spare is renamed"
+sed -i 's/Harbor spare/Harbor spare database/' inventory/assets/harbor-spare.json
+judge
+git checkout -q -- .
+say "drift, gate definition: the decommission gate's timeout is edited"
+sed -i 's/timeout_seconds = 60/timeout_seconds = 90/' .writfold/gates/decommission.toml
+judge
+git checkout -q -- .
+say "drift, premise: planned"
+echo "Premise pins are not built (#257): a citation in a checkpoint is a reliance written down, not a pin the plan checks."
+
+say "a checker that cannot run is not a pass"
+cat > .writfold/gates/external.toml <<'TOML'
+schema = "writfold-gate/1"
+id = "external"
+version = 1
+class = "mechanical"
+timeout_seconds = 10
+argv = ["writfold-no-such-validator", "--graph", "inventory"]
+scope = ["inventory/**"]
+description = "a validator that is not installed here"
+TOML
+show writfold kb gate run external --run "$RUN" --repo "$DIR/kb"
+rm .writfold/gates/external.toml
+rm runs/"$RUN"/gates/external-*.json
+
+say "replay: the same judgments from a rebuilt index, a fresh clone and an earlier commit"
+judged_now() {
+  writfold kb vocab check 2>&1
+  writfold kb find --where 'is:database' 2>&1
+  writfold kb vocab next harbor-spare --run "$RUN" --repo "$PWD" 2>&1
+  writfold kb stale runs 2>&1
+  writfold kb gate status --run "$RUN" --repo "$PWD" 2>&1
+}
+judged_now | norm > "$DIR/judged-now.txt"
+rm -f "$DIR"/kb/.git/writfold/kb-index-*.sqlite
+judged_now | norm > "$DIR/judged-rebuilt.txt"
+printf 'rebuilt index, same judgments: %s\n' "$(cmp -s "$DIR/judged-now.txt" "$DIR/judged-rebuilt.txt" && echo yes || echo no)"
+show writfold kb index verify
+git clone -q "$DIR/kb" "$DIR/clone"
+(cd "$DIR/clone" && judged_now | norm > "$DIR/judged-clone.txt")
+printf 'fresh clone, same judgments: %s\n' "$(cmp -s "$DIR/judged-now.txt" "$DIR/judged-clone.txt" && echo yes || echo no)"
+(cd "$DIR/clone" && git checkout -q "$GOOD" && judged_good | norm > "$DIR/judged-replay-good.txt")
+printf 'clone at the conforming commit, the judgments recorded then: %s\n' \
+  "$(cmp -s "$DIR/judged-good.txt" "$DIR/judged-replay-good.txt" && echo yes || echo no)"
+printf 'and they are not today'"'"'s: %s\n' \
+  "$(head -1 "$DIR/judged-good.txt" | cmp -s - "$DIR/judged-now.txt" && echo same || echo different)"
+sed -n 's/.* \(vocabulary=[a-z]*\) .*/then: \1/p' "$DIR/judged-good.txt"
+sed -n 's/.* \(vocabulary=[a-z]*\) .*/now:  \1/p' "$DIR/judged-now.txt" | head -1

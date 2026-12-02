@@ -1,0 +1,185 @@
+//! The knowledge, plan and improvement journey (#286) run as published in
+//! `docs/guide/recipes/ontology-journey.sh`, on the built binary: a vocabulary
+//! of services, databases and teams; records that fit, do not fit and cannot
+//! be told; guarded retirement with fresh, failed, stale and wrong-subject
+//! evidence and a declared on-record exception; a reflection and a reviewed
+//! change to a constraint; each input drifting on its own; and the same
+//! judgments from a rebuilt index, a fresh clone and an earlier commit.
+use std::path::Path;
+use std::process::Command;
+
+type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+/// Each section of the recipe and a line it must hold.
+const CASES: [(&str, &str); 45] = [
+    (
+        "setup",
+        "# coverage=complete files=12 clean=12 invalid=0 errors=0",
+    ),
+    ("valid knowledge", "vocabulary=conforms judged=10 fits=10"),
+    ("invalid", "kind \"queue\" is not declared"),
+    (
+        "invalid",
+        "takes an integer from 12 to 17, and this asset has \"15\"",
+    ),
+    (
+        "invalid",
+        "takes an integer from 12 to 17, and this asset has 18",
+    ),
+    ("incomplete", "kind postgres-database requires pg_version"),
+    (
+        "incomplete",
+        "owned-by takes one per postgres-database; harbor-orders has none",
+    ),
+    (
+        "incomplete",
+        "harbor-api already has team-harbor, so linking team-dock would make 2",
+    ),
+    ("a graph that conforms", "vocabulary=unknown"),
+    ("a graph that conforms", "!vocab=untyped"),
+    ("a graph that conforms", "answer=unknown reason=undecided"),
+    ("witnesses", "via: postgres-database is a database"),
+    ("witnesses", "field: kind=postgres-database"),
+    ("witnesses", "\"kind\": \"postgres-database\""),
+    ("the plan", "summary=incomplete"),
+    (
+        "premises",
+        "Relying on ⟦cite kind=vocab id=lifecycle:workload#edge:deprecated->retired",
+    ),
+    ("step 1", "gate vocabulary [satisfied]"),
+    ("step 1", "step retire#1/check [done]"),
+    ("retirement refused", "no receipt of this run is about it"),
+    (
+        "evidence that fails",
+        "gate decommission [fail] mechanical fail exit=2 record=harbor-ledger@",
+    ),
+    (
+        "evidence that fails",
+        "via: harbor-api depends-on harbor-ledger",
+    ),
+    ("evidence that fails", "its newest receipt failed"),
+    (
+        "evidence about another record",
+        "[pass] mechanical pass exit=0 record=harbor-api@",
+    ),
+    (
+        "evidence about another record",
+        "of harbor-reports needs gate decommission passed for it: no receipt",
+    ),
+    (
+        "evidence that went stale",
+        "its receipt is about other bytes of the record, another definition or other content in scope",
+    ),
+    ("evidence that went stale", "asset harbor-reports [retired]"),
+    ("fresh evidence", "asset harbor-api [retired]"),
+    ("fresh evidence", "asset harbor-ledger [retired]"),
+    (
+        "an edge that is not clean",
+        "active -> retired is taken only on the record",
+    ),
+    (
+        "an edge that is not clean",
+        "lifecycle: active -> retired on the record: never used",
+    ),
+    ("an edge that is not clean", "\"by\": \"owner\""),
+    ("a hand edit across a gated edge", "!vocab=off-table"),
+    ("reflection", "gate reflected [satisfied]"),
+    ("reflection", "step retire#1/reflect [done]"),
+    (
+        "a reviewed change to a constraint",
+        "postgres-database.toml [modified] config",
+    ),
+    (
+        "a reviewed change to a constraint",
+        "takes an integer from 15 to 17, and this asset has 14",
+    ),
+    ("after the change", "old receipt unchanged: yes"),
+    ("after the change", "gate vocabulary [failed]"),
+    ("after the change", "[changed] at"),
+    ("a checker that cannot run", "gate external [unknown]"),
+    ("replay", "rebuilt index, same judgments: yes"),
+    ("replay", "fresh clone, same judgments: yes"),
+    ("replay", "recorded then: yes"),
+    ("replay", "then: vocabulary=conforms"),
+    ("replay", "now:  vocabulary=misfit"),
+];
+
+/// The `identity:` line of a drift section.
+fn identity(section: &str) -> String {
+    section
+        .lines()
+        .find(|l| l.trim_start().starts_with("identity:"))
+        .unwrap_or_default()
+        .to_owned()
+}
+
+#[test]
+fn the_journey_runs_on_the_built_binary_and_each_input_drifts_on_its_own() -> Result {
+    let dir =
+        std::env::temp_dir().join(format!("writfold-ontology-journey-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let bin = dir.with_extension("bin");
+    let _ = std::fs::remove_dir_all(&bin);
+    std::fs::create_dir_all(&bin)?;
+    std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_writfold"), bin.join("writfold"))?;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let out = Command::new("sh")
+        .arg(root.join("docs/guide/recipes/ontology-journey.sh"))
+        .arg(&dir)
+        .env(
+            "PATH",
+            format!(
+                "{}:{}",
+                bin.display(),
+                std::env::var("PATH").unwrap_or_default()
+            ),
+        )
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env_remove("WRITFOLD_KB")
+        .env_remove("WRITFOLD_SESSION")
+        .output()?;
+    let text =
+        String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
+    let _ = std::fs::remove_dir_all(&dir);
+    let _ = std::fs::remove_dir_all(&bin);
+    assert!(out.status.success(), "{text}");
+    let section = |title: &str| -> String {
+        text.split("\n## ")
+            .find(|s| s.starts_with(title))
+            .unwrap_or_default()
+            .to_owned()
+    };
+    for (title, want) in CASES {
+        let s = section(title);
+        assert!(s.contains(want), "{title}: want {want:?}\n{s}");
+    }
+    // A graph that parses is not admission when part of it did not read.
+    assert!(!section("a graph that conforms").contains("vocabulary=conforms"));
+    assert!(!section("a graph that conforms").contains("expect=holds"));
+    // The failing and the wrong-subject passes never let the database go.
+    assert!(!section("evidence that fails").contains("asset harbor-ledger [retired]"));
+    assert!(!section("evidence about another record").contains("[retired]"));
+    // An unrunnable checker is unknown, never satisfied.
+    assert!(!section("a checker that cannot run").contains("[satisfied]"));
+    // Drift: the vocabulary moves the vocabulary's identity and its citation;
+    // a record or a gate definition moves the receipt and nothing else.
+    let none = section("drift, none");
+    assert!(none.contains("receipt: [met]"), "{none}");
+    let vocabulary = section("drift, vocabulary");
+    assert!(
+        vocabulary.contains("cite kind:service [changed]"),
+        "{vocabulary}"
+    );
+    assert!(vocabulary.contains("receipt: [open]"), "{vocabulary}");
+    assert_ne!(identity(&vocabulary), identity(&none));
+    for title in ["drift, source record", "drift, gate definition"] {
+        let s = section(title);
+        assert!(s.contains("receipt: [open]"), "{title}\n{s}");
+        assert!(!s.contains("cite kind:service"), "{title}\n{s}");
+        assert!(s.contains("citations checked=4 stale=1"), "{title}\n{s}");
+        assert_eq!(identity(&s), identity(&none), "{title}");
+    }
+    // Premise pins are not built: the recipe says so and shows no pin.
+    assert!(section("drift, premise").contains("#257"));
+    Ok(())
+}

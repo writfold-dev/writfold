@@ -1,0 +1,260 @@
+# The journey: knowledge, plan, improvement
+
+> **Status:** built in v0.6.0-dev.50 for every stage but one: the recipe [`recipes/ontology-journey.sh`](recipes/ontology-journey.sh) runs the whole journey on the built binary and `crates/writfold/tests/kb_ontology_journey_recipe.rs` replays it in the test suite ([#286](https://github.com/writfold-dev/writfold/issues/286), part of [#280](https://github.com/writfold-dev/writfold/issues/280)). **Planned:** pinning the records a plan relies on ([#257](https://github.com/writfold-dev/writfold/issues/257), in Later), so the premise stage is shown only as far as a citation goes. The output below is from the v0.6.0-dev.49 binary built on this branch (the version before dev.50's tag); run ids, times and digests are those of one run, and a `…` stands for text left out.
+
+[The ontology ladder](ontology-ladder.md) shows each verb on its own. This page uses them together, once, on one estate: declare words, write records that fit and records that do not, plan a retirement, let gates judge it, write down what the run learned, change a constraint through review, and check that the judgments hold when the index is rebuilt and the repository is cloned. Writfold keeps the words, the records and the evidence in Git text. Nothing here learns by itself: a person or an agent reads a reflection and edits a file, and a reviewer reads the diff.
+
+## What each stage uses
+
+| Stage | The native definition or record | Written by |
+|---|---|---|
+| Words | `.writfold/vocabulary/kinds/*.toml` (`writfold-asset-kind/1`), `relations/*.toml` (`writfold-relation/1`), `lifecycles/*.toml` (`writfold-lifecycle/1`); the vocabulary is plain structural TOML, the language [selected](../rfcs/2026-12-01-vocabulary-expressiveness.md) for it | you, reviewed in Git |
+| Knowledge | `inventory/assets/*.json` and `inventory/relationships/*.json` | `record asset`, `record link`, `status --set`, or by hand |
+| Judgment of knowledge | `kb vocab check`, `kb find --where … [--expect]`, `kb context`; derived from the two rows above, never stored | the binary |
+| Plan | `.writfold/plans/retire.toml` (`writfold-plan/1`); a run `runs/RUN/` with `plan/splice-*.json` and `plan/done-*.json` | `checkpoint --new-run`, `plan set`, `plan advance` |
+| Gate | `.writfold/gates/*.toml` (`writfold-gate/1`): `vocabulary` and `decommission` run a command, `reflected` judges the run's records | you |
+| Evidence | receipts `runs/RUN/gates/*.json` (`writfold-gate-receipt/1`), and `writfold_change` on a record that crossed a gated edge | `gate run`, `status --set` |
+| Reliance | a `kind=vocab` citation token in a checkpoint entry | `cite make --kind vocab` |
+| Reflection | checkpoint entries `reflection:` and `no proposal:` in `runs/RUN/checkpoint.md`, judged by the `run.reflected` check | you or an agent, with `checkpoint` |
+| Improvement | a Git change to a vocabulary file, on a branch, merged after its diff is read | you, in Git |
+
+The tool in this journey is `writfold kb` and nothing else; a gate runs a command and records how it exited. No skill ran. The bundled [`writfold:evaluate`](skills.md) skill writes the same kind of reflection entries, and what a declaration or a receipt shows is only that the entry or the command exists, never that a tool was used well or a skill was followed.
+
+The vocabulary has `workload` (needs an owner and a lifecycle), `service` and `database` below it, `postgres-database` below `database` with a required integer `pg_version` from 12 to 17, and `org/team`; `owned-by` takes `each_from = "one"`; the lifecycle `workload` goes `planned`, `active`, `deprecated`, `retired`, with `deprecated -> retired` needing `gate:decommission` and `active -> retired` allowed only on the record. The files are in the recipe.
+
+## 1. Valid, invalid and incomplete knowledge
+
+An estate that fits (a team, a service, two Postgres databases and a plain database, each with one owner):
+
+```text
+$ writfold kb vocab check
+# coverage=complete records=10/10 shown=0 omitted=0 vocabulary=conforms judged=10 fits=10 misfit=0 untyped=0 free=0 identity=0176e565fa89 kb=none index=fresh cursor=none q=343ca7b2744f
+```
+
+**Invalid.** A write is refused when it names a kind nobody declared. A value of the wrong type, or out of range, written by hand is flagged with the line of the declaration it breaks:
+
+```text
+$ writfold kb record asset harbor-queue --kind queue --name "Harbor queue"
+writfold kb: refused: kind "queue" is not declared (database, org/team, postgres-database, service, workload); add .writfold/vocabulary/kinds/queue.toml or use a declared kind
+$ writfold kb vocab check
+asset harbor-ledger [active] Harbor ledger @inventory/assets/harbor-ledger.json:6 !vocab=misfit
+  vocab: field "pg_version" of kind postgres-database takes an integer from 12 to 17, and this asset has "15" @.writfold/vocabulary/kinds/postgres-database.toml:7
+asset harbor-reports [active] Harbor reports @inventory/assets/harbor-reports.json:6 !vocab=misfit
+  vocab: field "pg_version" of kind postgres-database takes an integer from 12 to 17, and this asset has 18 @.writfold/vocabulary/kinds/postgres-database.toml:7
+# coverage=complete records=10/10 shown=2 … vocabulary=misfit judged=10 fits=8 misfit=2 …
+```
+
+**Incomplete.** A subkind inherits what its parents require, and a count is a requirement too. A missing required field is refused at the write. A missing owner cannot be refused at the write (the asset has to exist before its link does), so it is flagged until the link exists, and a second owner is refused:
+
+```text
+$ writfold kb record asset harbor-orders --kind postgres-database --name "Harbor orders" --owner team-harbor
+writfold kb: refused: kind postgres-database requires pg_version, and this asset has none (.writfold/vocabulary/kinds/postgres-database.toml:2)
+$ writfold kb vocab check
+asset harbor-orders [active] Harbor orders @inventory/assets/harbor-orders.json:6 !vocab=misfit
+  vocab: owned-by takes one per postgres-database; harbor-orders has none @.writfold/vocabulary/relations/owned-by.toml:6
+$ writfold kb record link owned-by harbor-api team-dock
+writfold kb: refused: owned-by takes one per service; harbor-api already has team-harbor, so linking team-dock would make 2 (.writfold/vocabulary/relations/owned-by.toml:6)
+```
+
+**Conforming data, incomplete scope.** One relationship file that does not parse leaves every asset whose count it might change `untyped`, the verdict `unknown`, and the guardrail `expect=unknown`. The records that did read fit, and that is not admission:
+
+```text
+$ writfold kb vocab check
+asset harbor-api [planned] Harbor API @inventory/assets/harbor-api.json:6 !vocab=untyped
+  vocab: owned-by takes one per service; harbor-api cannot be told: a relationship file did not read or an end does not resolve @.writfold/vocabulary/relations/owned-by.toml:6
+…
+# coverage=partial records=9/10 shown=4 … vocabulary=unknown judged=10 fits=5 misfit=0 untyped=5 free=0 … unreadable=1 …
+$ writfold kb find --where 'is:workload !out:owned-by' --expect none
+# note: 1 records could not be decided (a value or a declaration did not read); none is not told
+# coverage=partial records=9/10 … answer=unknown reason=undecided matched=0 undecided=1 expect=unknown unreadable=1 …
+```
+
+The recipe tests, in the same sections, that `vocabulary=conforms` and `expect=holds` are absent. This is the case the kernel's scope judgment exists for: a structural check of the graph that was supplied says nothing about the graph that was asked about.
+
+## 2. What is written and what is derived
+
+A record file holds only what someone wrote. Membership of a broader kind is derived from the declarations, and every row says which one:
+
+```text
+$ writfold kb find --where 'is:database'
+asset harbor-cache [active] Harbor cache @inventory/assets/harbor-cache.json:6
+  via: kind database @.writfold/vocabulary/kinds/database.toml:2
+asset harbor-ledger [active] Harbor ledger @inventory/assets/harbor-ledger.json:6
+  via: postgres-database is a database @.writfold/vocabulary/kinds/postgres-database.toml:2
+…
+$ writfold kb find --where 'kind:database'
+asset harbor-cache [active] Harbor cache @inventory/assets/harbor-cache.json:6
+$ writfold kb context harbor-ledger
+asset harbor-ledger [active] Harbor ledger @inventory/assets/harbor-ledger.json:6
+  field: kind=postgres-database
+  field: owner=team-harbor
+asset harbor-api [planned] Harbor API @inventory/assets/harbor-api.json:6
+  via: depends-on (from) harbor-ledger @inventory/relationships/depends-on__harbor-api__harbor-ledger.json:6
+```
+
+`harbor-ledger` is a `database` by the `is_a` line at `postgres-database.toml:2`, and the file `harbor-ledger.json` says `"kind": "postgres-database"` and no more. `kind:database` finds only what was written as `database`. Editing the declaration changes the first answer without touching the record; editing the record changes it without touching the declaration.
+
+## 3. The plan, and what a premise is today
+
+```text
+$ writfold kb cite make --kind vocab id=lifecycle:workload#edge:deprecated->retired
+cite vocab:lifecycle:workload#edge:deprecated->retired ⟦cite kind=vocab id=lifecycle:workload#edge:deprecated->retired def=47373b7f74b3bb69 seen=2026-12-02T10:58Z⟧
+$ writfold kb checkpoint --new-run --project harbor --task "Retire the harbor estate" --note "started"
+$ writfold kb plan set retire --run RUN --repo .
+step retire#1/check [current] owes: vocabulary [open] @runs/RUN/plan/splice-retire.1.json:1
+step retire#1/retire [later] no gates @runs/RUN/plan/splice-retire.1.json:1
+step retire#1/reflect [later] gates: reflected @runs/RUN/plan/splice-retire.1.json:1
+plan incomplete step 1/3 open; 3 steps: 0 passed @runs/RUN/plan/
+```
+
+The plan's text goes into a checkpoint entry with the token (`Plan: retire harbor-ledger once harbor-api is gone. Relying on ⟦cite …⟧`). That is a reliance written down, and `kb stale` reports it when the declaration moves (stage 6). **It is not a premise pin.** Retrieval leaves no premise either: reading the vocabulary, running `find` or `context` does not change `plan status`, which is derived from the plan's own events. Pins that the plan itself checks, so that a step is not done on premises that moved, are [#257](https://github.com/writfold-dev/writfold/issues/257), planned and not built; the recipe prints `Premise pins are not built (#257)` rather than a case for them.
+
+## 4. Guarded retirement
+
+`deprecated -> retired` needs `gate:decommission` passed for the record. The gate is the query `out:depends-on=@record !state:retired` with `--expect none`: nothing still in service depends on the record. Five cases, in the order the recipe runs them:
+
+**No evidence.**
+
+```text
+$ writfold kb status harbor-ledger --set retired
+writfold kb: refused: deprecated -> retired of harbor-ledger needs gate decommission passed for it: no receipt of this run is about it; next: writfold kb gate run decommission --record harbor-ledger
+```
+
+**Failed evidence.** A service still in use depends on the database. The query's rows are the witness, and the receipt stays a failure:
+
+```text
+$ writfold kb gate run decommission --record harbor-ledger --run RUN --repo .
+gate decommission [fail] mechanical fail exit=2 record=harbor-ledger@a33632e47327 @runs/RUN/gates/decommission-….json:1
+$ writfold kb find --where 'out:depends-on=harbor-ledger !state:retired'
+asset harbor-api [active] Harbor API @inventory/assets/harbor-api.json:6
+  via: harbor-api depends-on harbor-ledger @inventory/relationships/depends-on__harbor-api__harbor-ledger.json:6
+$ writfold kb status harbor-ledger --set retired
+writfold kb: refused: deprecated -> retired of harbor-ledger needs gate decommission passed for it: its newest receipt failed; next: writfold kb gate run decommission --record harbor-ledger
+```
+
+**Wrong subject.** A pass for `harbor-api` does not stand for `harbor-reports`:
+
+```text
+$ writfold kb gate run decommission --record harbor-api --run RUN --repo .
+gate decommission [pass] mechanical pass exit=0 record=harbor-api@1bd8a8fd7a5b @runs/RUN/gates/decommission-….json:1
+$ writfold kb status harbor-reports --set retired
+writfold kb: refused: deprecated -> retired of harbor-reports needs gate decommission passed for it: no receipt of this run is about it; next: writfold kb gate run decommission --record harbor-reports
+```
+
+The same refusal reads when the pass is about the same record before its file changed: a pass for `harbor-api` taken while it was `active` does not count once it is `deprecated`.
+
+**Stale evidence.** A pass for `harbor-reports` is taken, then another record is added, which moves the gate's `scope`:
+
+```text
+$ writfold kb status harbor-reports --set retired
+writfold kb: refused: deprecated -> retired of harbor-reports needs gate decommission passed for it: its receipt is about other bytes of the record, another definition or other content in scope; next: writfold kb gate run decommission --record harbor-reports
+```
+
+**Fresh evidence.** `harbor-api` is deprecated, passes its own gate and is retired; then the gate for `harbor-ledger` passes, because nothing in service depends on it, and the change is taken. The change records the receipts it stood on in the record's `writfold_change`.
+
+**A declared exception.** `active -> retired` is a `past` edge: it is taken only on the record, with a note and a name, and the note stays in the record's file.
+
+```text
+$ writfold kb status harbor-cache --set retired
+writfold kb: refused: active -> retired is taken only on the record: add --note TEXT [--by WHO] (.writfold/vocabulary/lifecycles/workload.toml:2)
+$ writfold kb status harbor-cache --set retired --note "never used; switched off in the console" --by owner
+asset harbor-cache [retired] Harbor cache @inventory/assets/harbor-cache.json:6
+# note: lifecycle: active -> retired on the record: never used; switched off in the console
+```
+
+**A hand edit across a gated edge** is flagged by the next `--since` read, not taken:
+
+```text
+$ writfold kb vocab check --since HEAD
+asset harbor-batch [retired] Harbor batch @inventory/assets/harbor-batch.json:6 !vocab=off-table
+  vocab: deprecated -> retired since HEAD; lifecycle workload needs gates for it, and the record holds no receipts it stood on @.writfold/vocabulary/lifecycles/workload.toml:2
+```
+
+**A checker that cannot run.** A gate whose command is not installed is `unknown` and records why; it never reads as a pass, and the recipe asserts it is not `[satisfied]`:
+
+```text
+$ writfold kb gate run external --run RUN --repo .
+gate external [unknown] mechanical unknown error at kb@6ffb3ebb85aa scope=cae847de56c8 paths=16 @runs/RUN/gates/external-….json:1 !unknown
+# note: the command did not run: could not run writfold-no-such-validator: native process IO failed: No such file or directory (os error 2); install it, name it by path, or list a wrapper's status in unknown_exit
+```
+
+A gate judges the exit of a command and the files it covers. It does not read the command's report, so a validator whose output is wrong but whose exit is 0 is a pass, and what the validator's own language can express is for that validator to say. The [language comparison](../rfcs/2026-12-01-vocabulary-expressiveness.md) records which structural checks a standards-based schema would add; this page runs none of them.
+
+## 5. Reflection, and a reviewed change to a constraint
+
+The run's reflection is two checkpoint entries and the gate that judges them. The first cites the field it concerns:
+
+```text
+$ writfold kb checkpoint --run RUN --note "reflection: retiring went by the gates, and harbor-reports still ran Postgres 14, which no longer gets fixes. The constraint to review is ⟦cite kind=vocab id=kind:postgres-database#field:pg_version def=1383d95122d0d491 seen=2026-12-02T11:00Z⟧"
+$ writfold kb checkpoint --run RUN --note "no proposal: the constraint changes through a reviewed Git change, not a record"
+$ writfold kb gate run reflected --run RUN --repo .
+gate reflected [satisfied] run-record pass exit=0 at kb@688ca2b5fb9b scope=dd028f597c44 paths=1 @runs/RUN/gates/reflected-….json:1
+$ writfold kb plan advance --run RUN --repo .
+step retire#1/reflect [done] reflected [satisfied] @runs/RUN/plan/done-retire.1~reflect.json:1
+plan complete-stale 3 steps: 3 passed; policy=same @runs/RUN/plan/
+```
+
+`reflected` shows that an entry exists, not that it is good ([run-record checks](gates.md#run-record-checks)). The plan reads `complete-stale` because the `vocabulary` gate that step 1 stood on is stale after the inventory moved; a done step stays done and says so.
+
+The improvement is a Git change. On a branch, `minimum = 12` becomes `minimum = 15` in `postgres-database.toml`; the diff and `kb delta` are what a reviewer reads, and the merge is the review:
+
+```text
+$ writfold kb delta --since main
+delta .writfold/vocabulary/kinds/postgres-database.toml [modified] config @.writfold/vocabulary/kinds/postgres-database.toml
+$ writfold kb vocab check
+asset harbor-reports [retired] Harbor reports @inventory/assets/harbor-reports.json:6 !vocab=misfit
+  vocab: field "pg_version" of kind postgres-database takes an integer from 15 to 17, and this asset has 14 @.writfold/vocabulary/kinds/postgres-database.toml:7
+$ git merge --no-ff tighten-pg-version -m "Review: tighten pg_version to 15 and above"
+```
+
+After the merge, the old pass receipt is the same file byte for byte (the recipe compares its SHA-256), still naming the `scope=` digest of the vocabulary it judged; `gate status` reads it `[stale]`, and a new `gate run vocabulary` writes a second receipt under the new definition, which fails because of the record the new constraint flags. The citation of the field reports the move:
+
+```text
+$ writfold kb gate run vocabulary --run RUN --repo .
+gate vocabulary [failed] mechanical fail exit=2 at kb@05a21269e8bb scope=3014edd93a2f paths=22 @runs/RUN/gates/vocabulary-….json:1 !failed
+$ writfold kb stale runs
+cite vocab:kind:postgres-database#field:pg_version [changed] at 05a21269e8bb (1) kind:postgres-database#field:pg_version def 1383d95122d0d491 → 5fdedbf8c114b0af @runs/RUN/checkpoint.md:12 !changed
+```
+
+Nothing decides what to do about `harbor-reports`; the check says that one retired record is below the new minimum, and a person chooses.
+
+## 6. Drift, one input at a time
+
+A gate receipt, a citation and the vocabulary's identity each depend on different inputs. The recipe adds a deprecated database with a passing `decommission` receipt, a citation of `kind:service` and one of `kind:service#field:criticality`, then edits one thing, reads, and restores it. After the edit, the receipt of this record is `[met]` or `[open]` (read from `kb vocab next`), the citations that are not fresh are listed, and `identity=` is the first digits of the vocabulary's identity:
+
+| Edited | receipt | citations not fresh | `identity=` |
+|---|---|---|---|
+| nothing | `[met]` | `kind:postgres-database#field:pg_version` (from stage 5) | `3c80a477e93d` |
+| the description of kind `service` (**vocabulary**) | `[open]` | the pg_version one, and `kind:service`; not `kind:service#field:criticality` | `eafa640191d2` |
+| the name in the record `harbor-spare` (**source record**) | `[open]` | the pg_version one only | `3c80a477e93d` |
+| `timeout_seconds` of the `decommission` gate (**gate input**) | `[open]` | the pg_version one only | `3c80a477e93d` |
+| the records a plan relies on (**premise**) | planned, [#257](https://github.com/writfold-dev/writfold/issues/257) | | |
+
+The receipt stales in all three built cases because the gate's scope covers the vocabulary and the inventory, and its definition is part of what it binds. The other two columns tell the cases apart: only an edit to the vocabulary moves its identity and its citations, and the citation of a field does not move when the description of its kind does.
+
+## 7. Replay
+
+The state of the KB is the Git text; the SQLite file is derived. The recipe records the judgments of `vocab check`, `find --where 'is:database'`, `vocab next`, `stale` and `gate status` (with the `kb=` and `index=` words of the trailer left out, since they say how and where, not what), then:
+
+```text
+rebuilt index, same judgments: yes
+$ writfold kb index verify
+table files [equal] rows=33 sha256=…
+…
+check fts-integrity [ok]
+fresh clone, same judgments: yes
+clone at the conforming commit, the judgments recorded then: yes
+and they are not today's: different
+then: vocabulary=conforms
+now:  vocabulary=misfit
+```
+
+It deletes the index file and judges again, clones the repository and judges there, and checks out the commit from the start of the journey in the clone and gets the judgments that were recorded then. The earlier commit still judges as it did, and differs from today's, which is what Git history of the words and the records is for.
+
+## What this shows, and what it does not
+
+- A declaration is a statement about records. It is not evidence that a tool ran, that a skill was followed, or that a person read it. A receipt shows that a command exited a certain way over certain bytes.
+- The kernel's judgments (met, stale, refused, unknown) are proved in Lean for the decisions they make; this page tests that they are wired to the verbs. Reading files, running commands, rendering and the index are tested only. Nothing here proves a third-party engine.
+- The vocabulary is native structural TOML. The recipe does not run SHACL or any other schema language, and claims no equivalence with one.
+- No stage learns. The reflection is text someone wrote, the constraint changes because a reviewer merged it, and a changed constraint can flag more records, not fewer; whether the change is an improvement is for the people who review it. The journey does not guarantee one.
+- Planned: premise pins ([#257](https://github.com/writfold-dev/writfold/issues/257)); `[needs]` values other than `gate:<id>`; counts above one ([vocabulary, what is not built](vocabulary.md#what-is-not-built)). The website describes the journey only as far as this page shows it.
