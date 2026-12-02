@@ -4,10 +4,13 @@
 //! from the printed JSON. The two must be equal. Lists that are sets are
 //! sorted on both sides; states and enum words keep their order.
 use serde_json::Value;
+use writfold_kb::vocab::decl_invariants::Form;
 use writfold_kb::vocab::names::Found;
 use writfold_kb::vocab::{Vocabulary, load::Group};
 
 type Edge = (String, String);
+/// An invariant: its form, its ends and its `via`.
+type Inv = (String, String, Option<String>, Option<String>);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FieldCore {
@@ -44,6 +47,7 @@ pub struct LifeCore {
     pub edges: Vec<Edge>,
     pub past: Vec<Edge>,
     pub needs: Vec<(Edge, Vec<String>)>,
+    pub invariants: Vec<Inv>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -110,9 +114,24 @@ pub fn of_vocabulary(v: &Vocabulary) -> Core {
             edges: l.edges.clone(),
             past: l.past.clone(),
             needs: needs.map(|n| (n.edge.clone(), n.gates.clone())).collect(),
+            invariants: l.invariants.iter().map(|i| inv(&i.form)).collect(),
         });
     }
     sorted(core)
+}
+
+fn inv(form: &Form) -> Inv {
+    let s = |w: &str| w.to_owned();
+    match form {
+        Form::Never(a, b) => (s("never"), s(a), Some(s(b)), None),
+        Form::ReachesFinal(a) => (
+            s("reaches_final"),
+            s(a.as_deref().unwrap_or("*")),
+            None,
+            None,
+        ),
+        Form::Through(a, b, z) => (s("through"), s(a), Some(s(b)), Some(s(z))),
+    }
 }
 
 fn sorted(mut core: Core) -> Core {
@@ -124,6 +143,7 @@ fn sorted(mut core: Core) -> Core {
         l.edges.sort();
         l.past.sort();
         l.needs.sort();
+        l.invariants.sort();
     }
     core
 }
@@ -191,6 +211,17 @@ fn life(l: &Value) -> LifeCore {
         edges: edges(l, ["clean", "either"]),
         past: edges(l, ["past", "either"]),
         needs: needs.collect(),
+        invariants: (l["invariants"].as_array().into_iter().flatten())
+            .map(|i| {
+                let opt = |v: &Value| v.as_str().map(str::to_owned);
+                (
+                    text(&i["form"]),
+                    text(&i["from"]),
+                    opt(&i["to"]),
+                    opt(&i["via"]),
+                )
+            })
+            .collect(),
     }
 }
 

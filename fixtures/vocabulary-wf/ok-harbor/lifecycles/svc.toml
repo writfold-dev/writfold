@@ -3,3 +3,8 @@ lifecycle = "svc"
 states = ["draft", "live", "retired"]
 edges = ["draft -> live", "live -> retired"]
 final = ["retired"]
+
+[invariants]
+never = ["live -> draft"]
+reaches_final = ["*"]
+through = ["draft -> retired via live"]

@@ -3,7 +3,8 @@
 //! `docs/writfold/vocabulary-grammar.md`; reading what was printed gives
 //! the declarations that were loaded (the example vocabulary and every
 //! `fixtures/vocabulary-wf/ok-*` case); it is deterministic; a `def`
-//! moves when a declaration or one above it moves; what did not read is
+//! moves when a declaration or one above it moves (a lifecycle's
+//! `[invariants]` included, #325); what did not read is
 //! listed; and with no vocabulary the answer is unknown. Tested IO.
 #[path = "vocab_normal/reader.rs"]
 mod reader;
@@ -186,6 +187,38 @@ fn inherited_keys_name_the_kind_and_def_moves_with_the_chain() -> TestResult {
     assert_ne!(after["kinds"][0]["def"], part["def"]);
     assert_ne!(after["kinds"][1]["def"], doc["kinds"][1]["def"]);
     assert_ne!(after["identity"], doc["identity"]);
+    std::fs::remove_dir_all(at)?;
+    Ok(())
+}
+
+#[test]
+fn invariants_are_listed_and_move_the_lifecycle_def_only() -> TestResult {
+    let at = std::env::temp_dir().join(format!("writfold-normal-{}-inv", std::process::id()));
+    let _ = std::fs::remove_dir_all(&at);
+    let life = "schema = \"writfold-lifecycle/1\"\nlifecycle = \"svc\"\n\
+                states = [\"draft\", \"live\", \"gone\"]\n\
+                edges = [\"draft -> live\", \"live -> gone\"]\nfinal = [\"gone\"]\n";
+    tree(&at, &[("lifecycles/svc.toml", life)])?;
+    let before = document_of(&at)?;
+    assert_eq!(before["lifecycles"][0]["invariants"], serde_json::json!([]));
+    let table = "\n[invariants]\nthrough = [\"draft -> gone via live\"]\n\
+                 reaches_final = [\"*\"]\nnever = [\"live -> draft\"]\n";
+    tree(&at, &[("lifecycles/svc.toml", &format!("{life}{table}"))])?;
+    let after = document_of(&at)?;
+    let svc = &after["lifecycles"][0];
+    assert_eq!(
+        svc["invariants"],
+        serde_json::json!([
+            {"form": "never", "from": "live", "to": "draft", "via": null},
+            {"form": "reaches_final", "from": "*", "to": null, "via": null},
+            {"form": "through", "from": "draft", "to": "gone", "via": "live"}
+        ])
+    );
+    assert_ne!(svc["def"], before["lifecycles"][0]["def"]);
+    assert_eq!(svc["edges"], before["lifecycles"][0]["edges"]);
+    let mut faults = Vec::new();
+    schema::faults(&schema::page_schema()?, &after, "$", &mut faults);
+    assert!(faults.is_empty(), "{faults:#?}");
     std::fs::remove_dir_all(at)?;
     Ok(())
 }

@@ -59,10 +59,20 @@ pub(super) fn qualified<T>(group: &Group<T>, from: &str, name: &str) -> String {
     }
 }
 
-/// 16 hex digits of SHA-256 over the canonical JSON of an entry.
+/// 16 hex digits of SHA-256 over the canonical JSON of an entry. A
+/// lifecycle's empty `invariants` is left out, so one with no
+/// `[invariants]` keeps the pin it had before the list was printed.
 pub(super) fn def(entry: &Value) -> String {
     let mut text = String::new();
-    canonical(entry, &mut text);
+    let empty = |v: &Value| v.as_array().is_some_and(Vec::is_empty);
+    match entry.as_object() {
+        Some(map) if map.get("invariants").is_some_and(empty) => {
+            let mut map = map.clone();
+            map.remove("invariants");
+            canonical(&Value::Object(map), &mut text);
+        }
+        _ => canonical(entry, &mut text),
+    }
     crate::index::hex(&Sha256::digest(text.as_bytes()))
         .chars()
         .take(16)

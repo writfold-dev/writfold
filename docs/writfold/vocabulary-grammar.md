@@ -375,7 +375,7 @@ Target    ::= Word | "rel:" Word | "@record"          /* @record: the record of 
         "def": {"type": "string"}}}},
     "lifecycles": {"type": "array", "items": {
       "type": "object",
-      "required": ["name", "states", "edges", "def"],
+      "required": ["name", "states", "edges", "invariants", "def"],
       "properties": {
         "name": {"type": "string"},
         "states": {"type": "array", "items": {"type": "object", "properties": {"state": {"type": "string"}, "final": {"type": "boolean"}}}},
@@ -384,6 +384,14 @@ Target    ::= Word | "rel:" Word | "@record"          /* @record: the record of 
           "to": {"type": "string"},
           "way": {"enum": ["clean", "past", "either"]},
           "needs": {"type": "array", "items": {"type": "string"}}}}},
+        "invariants": {"type": "array", "items": {
+          "type": "object",
+          "required": ["form", "from", "to", "via"],
+          "properties": {
+            "form": {"enum": ["never", "reaches_final", "through"]},
+            "from": {"type": "string"},
+            "to": {"type": ["string", "null"]},
+            "via": {"type": ["string", "null"]}}}},
         "def": {"type": "string"}}}},
     "unread": {"type": "array", "items": {"type": "object", "properties": {"path": {"type": "string"}, "code": {"type": "string"}}}}
   }
@@ -393,10 +401,10 @@ Target    ::= Word | "rel:" Word | "@record"          /* @record: the record of 
 - Every name is qualified, and each list is sorted by name.
 - `null` in a relation's `from` or `to` means any kind. `ancestors` is `null` when the chain is not whole.
 - `from` on an inherited `required` key, field or lifecycle names the kind that declares it.
-- `def` is the pin a `kind=vocab` citation carries: 16 hexadecimal digits of SHA-256 over the entry's canonical JSON (keys sorted, no spaces) without `def` and `at`, so it moves when the declaration or a kind above it moves, and not when the file moves.
+- `def` is the pin a `kind=vocab` citation carries: 16 hexadecimal digits of SHA-256 over the entry's canonical JSON (keys sorted, no spaces) without `def` and `at`, so it moves when the declaration or a kind above it moves, and not when the file moves. A lifecycle's `invariants` is left out of it while empty, so a lifecycle with no `[invariants]` keeps the pin it had before the list was printed ([#325](https://github.com/writfold-dev/writfold/issues/325)).
 - `lifecycle` on a kind is the nearest one in its chain, qualified; `from` names the kind that wrote it. A relation's `lifecycle` is qualified the same way. A name that finds no declaration, or more than one, is printed as written.
 - `ancestors` lists the kinds above, nearest first. `chain` is `cycle` when the parents lead back to a kind already passed, and `unread` when a parent is missing, ambiguous or did not read.
-- A lifecycle's `states` keep the order of the file; its `edges` are the changes of `edges` and `past` together, sorted, with `way` `clean` (listed in `edges`), `past` or `either`, and `needs` the words of its `[needs]` entry. The built-in relations are listed with `builtin` true and no ends.
+- A lifecycle's `states` keep the order of the file; its `edges` are the changes of `edges` and `past` together, sorted, with `way` `clean` (listed in `edges`), `past` or `either`, and `needs` the words of its `[needs]` entry. Its `invariants` are the entries of its `[invariants]` table, sorted, one per string: `form` is the key it is written under, `from` and `to` its two ends (`to` null for `reaches_final`, and `from` `"*"` for `reaches_final = ["*"]`), `via` the state of a `through` (null otherwise). The built-in relations are listed with `builtin` true and no ends.
 - An `enum` lists strings or integers as the file does. `unread` lists each file that did not read, with the code of its first error; `whole` is false while any is there or a directory could not be listed.
 - In the JSON of the verb, `rows` and `trailer` are those of `kb vocab`; with no vocabulary there is no `vocabulary` key and the trailer says `answer` `unknown`, `reason` `no-vocabulary`.
 - Instance counts stay on the rows of `kb vocab`, so this document depends on the vocabulary alone.
