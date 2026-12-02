@@ -20,6 +20,7 @@ use build::Input;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 use writfold_core::publish::{Publish, derived};
 use writfold_runtime::git::{GitExecutable, kb_ls_files, kb_ls_ignored, kb_status};
@@ -201,7 +202,7 @@ fn attempt(
             refresh::Outcome::Rebuild => {}
         }
     }
-    let temporary = file.with_file_name(format!(".kb-rebuild-{}.tmp", std::process::id()));
+    let temporary = temporary(file, "rebuild");
     sweep(file);
     build_file(&temporary, inputs(&ws.root, listed(repo, git)?), &snapshot)?;
     let moved = observe(ws, repo, git)?.pin.digest != snapshot.pin.digest;
@@ -320,9 +321,34 @@ pub fn ignored(repo: &Repo, git: &GitExecutable<'_>) -> Result<Vec<String>> {
         .collect())
 }
 
+static NEXT: AtomicU64 = AtomicU64::new(0);
+
+/// A temporary index file beside `file` that no other rebuild or verify
+/// uses: `.kb-<what>-<pid>-<n>.tmp`, `n` counting this process's calls.
+/// The process id alone is not enough (#281): two threads of one process
+/// opening a session at once built into, removed and renamed one file,
+/// and the second rename found nothing to move.
+pub fn temporary(file: &Path, what: &str) -> PathBuf {
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    file.with_file_name(format!(".kb-{what}-{}-{n}.tmp", std::process::id()))
+}
+
+/// The process id in the rest of a temporary index file's name: `<pid>`
+/// (as named before #281) or `<pid>-<n>`, each all digits.
+fn owner(rest: &str) -> Option<&str> {
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    let pid = match rest.split_once('-') {
+        Some((pid, n)) if digits(n) => pid,
+        Some(_) => return None,
+        None => rest,
+    };
+    digits(pid).then_some(pid)
+}
+
 /// Remove the temporary index files a killed rebuild or verify left
-/// beside `file` (`.kb-rebuild-<pid>.tmp`, `.kb-verify-<pid>.tmp`) whose
-/// process is gone. Best effort: a file that cannot be removed is left.
+/// beside `file` (`.kb-rebuild-<pid>-<n>.tmp`, `.kb-verify-<pid>-<n>.tmp`)
+/// whose process is gone. Best effort: a file that cannot be removed is
+/// left.
 pub fn sweep(file: &Path) {
     let Some(dir) = file.parent() else {
         return;
@@ -332,9 +358,9 @@ pub fn sweep(file: &Path) {
         let pid = (name
             .strip_prefix(".kb-rebuild-")
             .or_else(|| name.strip_prefix(".kb-verify-")))
-        .and_then(|rest| rest.strip_suffix(".tmp"));
-        let Some(pid) = pid.filter(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
-        else {
+        .and_then(|rest| rest.strip_suffix(".tmp"))
+        .and_then(owner);
+        let Some(pid) = pid else {
             continue;
         };
         if pid != std::process::id().to_string() && !Path::new("/proc").join(pid).exists() {

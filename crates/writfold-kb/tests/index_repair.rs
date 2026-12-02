@@ -160,12 +160,48 @@ fn a_dead_process_temporary_file_is_swept() -> TestResult {
     let (w, file) = built()?;
     let dir = file.parent().ok_or("parent")?;
     let dead = dir.join(".kb-verify-4194999.tmp");
+    let counted = dir.join(".kb-rebuild-4194999-7.tmp");
     let other = dir.join(".kb-verify-notapid.tmp");
+    let odd = dir.join(".kb-verify-4194999-x.tmp");
     std::fs::write(&dead, "left by a killed verify")?;
+    std::fs::write(&counted, "left by a killed rebuild")?;
     std::fs::write(&other, "not ours")?;
+    std::fs::write(&odd, "not ours either")?;
     let (text, exit) = verify(&w)?;
     assert_eq!(exit, 0, "{text}");
     assert!(!dead.exists(), "a dead process's file is swept");
+    assert!(!counted.exists(), "a dead process's counted file is swept");
     assert!(other.exists(), "a name that is not ours is left");
+    assert!(odd.exists(), "a name that is not ours is left");
+    Ok(())
+}
+
+/// Two rebuilds in one process, interleaved as two threads' `Session::open`
+/// can interleave them (#281): each builds its file, then each moves it
+/// over the index. Neither finds its file gone.
+#[test]
+fn two_rebuilds_in_one_process_each_publish_their_own_file() -> TestResult {
+    let (_w, file) = built()?;
+    let snapshot = writfold_kb::index::Snapshot {
+        pin: writfold_kb::index::Pin {
+            head: None,
+            dirty: 0,
+            digest: "interleaved".into(),
+        },
+        dirty: Vec::new(),
+    };
+    let first = writfold_kb::index::temporary(&file, "rebuild");
+    writfold_kb::index::build_file(&first, std::iter::empty(), &snapshot)?;
+    let second = writfold_kb::index::temporary(&file, "rebuild");
+    writfold_kb::index::build_file(&second, std::iter::empty(), &snapshot)?;
+    writfold_kb::index::replace(&file, &first)?;
+    writfold_kb::index::replace(&file, &second)?;
+    assert!(!first.exists() && !second.exists(), "both were moved");
+    let pin: String = Connection::open(&file)?.query_row(
+        "SELECT value FROM meta WHERE key = 'pin'",
+        [],
+        |r| r.get(0),
+    )?;
+    assert_eq!(pin, "interleaved");
     Ok(())
 }

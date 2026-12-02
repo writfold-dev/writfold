@@ -177,8 +177,13 @@ fn two_writers_at_once_give_one_run() -> TestResult {
     assert_eq!(keyed_runs, 1, "one run for the key; results {results:?}");
     assert_eq!(runs(&w)?.len(), before + 1);
     // The loser either continued the winner's run or met a conflict under
-    // the lock; it never made a second run for the key.
+    // the lock; it never made a second run for the key, and never ended
+    // with a bare IO error (#281).
     let ok = results.iter().filter(|r| matches!(r, Ok((_, 0)))).count();
     assert!(ok >= 1, "{results:?}");
+    assert!(
+        results.iter().all(|r| matches!(r, Ok((_, 0 | 3)))),
+        "each call continues or is refused: {results:?}"
+    );
     Ok(())
 }

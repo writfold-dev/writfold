@@ -185,7 +185,7 @@ pub fn against_rebuild(
     snapshot: &Snapshot,
     after_build: &dyn Fn(),
 ) -> Result<Report> {
-    let temporary = file.with_file_name(format!(".kb-verify-{}.tmp", std::process::id()));
+    let temporary = super::temporary(file, "verify");
     super::sweep(file);
     // Its own connection: the comparison's read transaction and the
     // repair's write lock end with it, whatever the caller's connection
