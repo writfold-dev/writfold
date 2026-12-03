@@ -187,6 +187,37 @@ theorem judge_needs (observe : Fact → W) (r f : Bool) (fact : Fact)
   revert h; unfold judge settle
   cases r <;> cases f <;> cases ws.claimsChange (observe fact) <;> simp
 
+/-- An answer as of commit `c` (`--at`, #43). A verdict carries the
+snapshot `s` its referent was resolved at; as of `c` it is shown only when
+`s = c`, and is the unknown word otherwise: `settle` with "resolved at the
+commit asked about" as its resolution. A check made today, or recorded at
+some other snapshot, is not a verdict as of `c`. -/
+def asOf (c s : ρ) (w : W) : W :=
+  settle ws (decide (s = c)) true w
+
+/-- Law A as of a commit: a verdict whose referent was resolved at another
+snapshot is not shown; the answer says unknown. -/
+theorem asOf_elsewhere_unknown {c s : ρ} (h : s ≠ c) (w : W) : asOf ws c s w = ws.unknown := by
+  have hd : decide (s = c) = false := decide_eq_false h
+  simp only [asOf, hd]
+  exact unresolved_never_judged ws true w
+
+/-- As of the commit its referent was resolved at, a verdict is shown as it
+was said. -/
+theorem asOf_at_commit (c : ρ) (w : W) : asOf ws c c w = w := by
+  have hd : decide (c = c) = true := decide_eq_true rfl
+  simp only [asOf, hd]
+  exact settle_identity ws w
+
+/-- Law A as of a commit: an answer as of `c` shows a verdict other than
+unknown only for a referent resolved at `c`, and then the verdict said. -/
+theorem asOf_needs_commit {c s : ρ} (w : W) (h : asOf ws c s w ≠ ws.unknown) :
+    s = c ∧ asOf ws c s w = w := by
+  by_cases hs : s = c
+  · subst hs
+    exact ⟨rfl, asOf_at_commit ws s w⟩
+  · exact absurd (asOf_elsewhere_unknown ws hs w) h
+
 /-- A judgment about a chosen referent: unresolved is unknown. -/
 def about {ρ : Type} (res : Resolution ρ) (judgeAt : ρ → Tri) : Tri :=
   match res with

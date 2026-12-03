@@ -1224,6 +1224,36 @@ judge_needs (observe : Fact → W) (r f : Bool) (fact : Fact) (h : judge ws obse
 - Implemented by: `referent.judge`
 - Caught by: `settle-judges-unresolved`
 
+### `Calculus.asOf_elsewhere_unknown`
+
+Law A as of a commit: a verdict whose referent was resolved at another snapshot is not shown; the answer says unknown.
+
+```lean
+asOf_elsewhere_unknown {c s : ρ} (h : s ≠ c) (w : W) : asOf ws c s w = ws.unknown
+```
+
+- Caught by: `as-of-any-snapshot`
+
+### `Calculus.asOf_at_commit`
+
+As of the commit its referent was resolved at, a verdict is shown as it was said.
+
+```lean
+asOf_at_commit (c : ρ) (w : W) : asOf ws c c w = w
+```
+
+- Caught by: `as-of-withholds-all`
+
+### `Calculus.asOf_needs_commit`
+
+Law A as of a commit: an answer as of `c` shows a verdict other than unknown only for a referent resolved at `c`, and then the verdict said.
+
+```lean
+asOf_needs_commit {c s : ρ} (w : W) (h : asOf ws c s w ≠ ws.unknown) : s = c ∧ asOf ws c s w = w
+```
+
+- Derived: asOf_elsewhere_unknown and asOf_at_commit, by cases on whether the snapshot is the commit
+
 ### `Calculus.unresolved_unknown`
 
 A judgment about an unresolved referent is unknown.
