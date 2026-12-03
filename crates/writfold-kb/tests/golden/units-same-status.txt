@@ -1,0 +1,16 @@
+gate pair-review [stale] checklist 1/10 units covered at demo-service@bcacd8cac84e scope=015933d018a9 @.writfold/gates/pair-review.toml:1 !stale
+  item: a~b [stale] 1 reference by agent; cited evidence moved: delivery:20261111T000010Z-XXXXXX was ready, now withdrawn @runs/run-20261101T090000Z-a1b2c3/covers/pair-review.a~b-20261111T000140Z-XXXXXX.json:1 !stale
+  item: a~c [stale] 1 reference by agent; cited evidence moved: delivery:20261111T000011Z-XXXXXX was ready, now unbound @runs/run-20261101T090000Z-a1b2c3/covers/pair-review.a~c-20261111T000140Z-XXXXXX.json:1 !stale
+  item: a~d [open] a and d are consistent
+  item: a~e [open] a and e are consistent
+  item: b~c [supported] 1 reference by agent @runs/run-20261101T090000Z-a1b2c3/covers/pair-review.b~c-20261111T000140Z-XXXXXX.json:1
+  item: b~d [open] b and d are consistent
+  item: b~e [open] b and e are consistent
+  item: c~d [open] c and d are consistent
+  item: c~e [open] c and e are consistent
+  item: d~e [open] d and e are consistent
+  next: writfold kb observe --source KIND --locator TEXT --status ok --for pair-review.a~b, then: writfold kb gate cover pair-review a~b supported FILE --by WHO (FILE: the path it prints)
+# note: the plan also owes deliver:review at claims-review#1/review; a delivery is judged at its step: writfold kb plan status
+# note: receipts of run run-20261101T090000Z-a1b2c3 for demo-service; state is derived on every read, never stored
+# coverage=complete records=53/53 shown=1 omitted=0 gates=1 satisfied=0 open=0 stale=1 failed=0 unknown=0 attested=0 waived=0 invalid=0 kb=f22eaa2acfdf+dirty:25 index=fresh cursor=none q=bfe0854a0d1f
+# exit=0

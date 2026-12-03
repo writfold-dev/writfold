@@ -294,6 +294,7 @@ fn grounded(session: &Session<'_>, s: &SetStatus, evidence: &str, cwd: &Path) ->
         plain: &plain,
         filings: &filings,
         run_dir: &filings.run_dir,
+        known: Default::default(),
     };
     let r = ground::resolve(&cx, evidence)?;
     let receipt = r

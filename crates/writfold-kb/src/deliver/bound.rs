@@ -12,10 +12,10 @@
 //! it: the closure (an edited profile, skill, tool or instructions file)
 //! and a second report. Either makes it `stale` ([`recheck`]).
 //! Gathering the facts is tested IO; the decision is the proved kernel.
-use super::candidate::{self, Candidate};
+use super::candidate::Candidate;
 use super::checks::{Evaluated, Finding};
+use super::known::Known;
 use super::status::Judged;
-use super::withdraw;
 use crate::agents::invocation::{self, Record};
 use crate::index::query::Rec;
 use crate::session::Session;
@@ -38,7 +38,7 @@ fn record(session: &Session<'_>, c: &Candidate, id: &str) -> Result<Record, Stri
 }
 
 /// The closure digest of profile `agent` now, with the run's repository.
-fn closure_now(session: &Session<'_>, rec: &Rec, agent: &str) -> Option<String> {
+pub(super) fn closure_now(session: &Session<'_>, rec: &Rec, agent: &str) -> Option<String> {
     let subject = crate::gate::locate(session, rec, None, &session.ws.root).ok()?;
     let top = subject.as_ref().map(|s| s.top.as_path());
     let t = crate::agents::inspect::table_at(&session.ws.root, top);
@@ -46,11 +46,10 @@ fn closure_now(session: &Session<'_>, rec: &Rec, agent: &str) -> Option<String> 
 }
 
 /// Whether every live candidate naming `id` holds the same bytes.
-fn single(session: &Session<'_>, c: &Candidate, id: &str, run: &str) -> bool {
-    let root = &session.ws.root;
-    let cands = candidate::list(root, run_dir(c), run);
-    let withdrawn = withdraw::ids(root, &cands, run);
-    invocation::single(&invocation::naming(&cands, &withdrawn, id))
+fn single(session: &Session<'_>, known: &Known, c: &Candidate, (id, run): (&str, &str)) -> bool {
+    known.with_run(&session.ws.root, (run_dir(c), run), |l| {
+        invocation::single(&invocation::naming(&l.cands, &l.withdrawn, id))
+    })
 }
 
 /// The step that owes `deliver:<mode>` for this candidate, when it does:
@@ -111,7 +110,7 @@ fn named(
             this_agent: agent == Some(r.agent.as_str()),
             closure_current: closure_now(session, rec, &r.agent).as_deref()
                 == Some(r.closure.as_str()),
-            single: single(session, c, &id, run),
+            single: single(session, &Known::default(), c, (&id, run)),
         },
     };
     (facts, found)
@@ -216,8 +215,9 @@ pub fn evaluate(session: &Session<'_>, rec: &Rec, c: &Candidate, agent: Option<&
 }
 
 /// Judge a passed `invocation.bound` receipt again: the closure as it is
-/// now, and no second report.
-pub fn recheck(session: &Session<'_>, c: &Candidate, judged: &mut [Judged<'_>]) {
+/// now, and no second report. `known` holds what was already read of the
+/// run in this call.
+pub fn recheck(session: &Session<'_>, known: &Known, c: &Candidate, judged: &mut [Judged<'_>]) {
     let Some(j) = (judged.iter_mut())
         .find(|j| j.obligation.name == super::config::BOUND && j.obligation.gate.is_none())
         .filter(|j| j.checked == State::Satisfied)
@@ -235,10 +235,12 @@ pub fn recheck(session: &Session<'_>, c: &Candidate, judged: &mut [Judged<'_>]) 
     };
     let why = match record(session, c, id) {
         Err(_) => Some("the invocation record no longer reads"),
-        Ok(r) if closure_now(session, &rec, &r.agent).as_deref() != Some(r.closure.as_str()) => {
+        Ok(r) if known.closure(session, &rec, &r.agent).as_deref() != Some(r.closure.as_str()) => {
             Some("the profile's closure moved")
         }
-        Ok(_) if !single(session, c, id, &m.run) => Some("a second report names the invocation"),
+        Ok(_) if !single(session, known, c, (id, &m.run)) => {
+            Some("a second report names the invocation")
+        }
         Ok(_) => None,
     };
     if let Some(why) = why {

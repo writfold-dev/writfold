@@ -247,6 +247,7 @@ pub fn judge<'a>(
         plain,
         filings,
         run_dir: &filings.run_dir,
+        known: Default::default(),
     };
     let mut present = Present {
         cx: &cx,

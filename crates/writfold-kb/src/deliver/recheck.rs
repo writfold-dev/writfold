@@ -13,6 +13,7 @@
 use super::candidate::Candidate;
 use super::checks;
 use super::config::CLAIMS;
+use super::known::Known;
 use super::status::{self, Filings, Judged};
 use crate::error::Result;
 use crate::session::Session;
@@ -59,9 +60,19 @@ pub fn apply(session: &Session<'_>, c: &Candidate, judged: &mut [Judged<'_>]) {
 
 /// Every obligation of `c`, judged, with the re-check.
 pub fn judged<'a>(session: &Session<'_>, c: &Candidate, f: &'a Filings) -> Result<Vec<Judged<'a>>> {
+    judged_in(session, &Known::default(), c, f)
+}
+
+/// [`judged`], with what was already read of the run in this call (#254).
+pub fn judged_in<'a>(
+    session: &Session<'_>,
+    known: &Known,
+    c: &Candidate,
+    f: &'a Filings,
+) -> Result<Vec<Judged<'a>>> {
     let mut judged = status::judge(status::obligations(&session.ws.root, c)?, c, f);
     apply(session, c, &mut judged);
-    super::bound::recheck(session, c, &mut judged);
+    super::bound::recheck(session, known, c, &mut judged);
     Ok(judged)
 }
 

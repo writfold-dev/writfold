@@ -197,6 +197,7 @@ fn rows(
         plain: &plain,
         filings: &filings,
         run_dir: &filings.run_dir,
+        known: Default::default(),
     };
     let content = plain.snapshot.scoped(&d.patterns()).digest;
     crate::gate::repos::readable(&content, &d.patterns())?;

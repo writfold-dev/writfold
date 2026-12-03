@@ -55,6 +55,8 @@ pub struct Context<'s, 'r> {
     pub filings: &'r Filings,
     /// `runs/<run>`.
     pub run_dir: &'s str,
+    /// The run's candidates and closures, read once per pass (#254).
+    pub known: crate::deliver::known::Known,
 }
 
 fn found(reference: &str, grounding: Grounding, standing: &str, path: Option<&str>) -> Resolved {
