@@ -242,6 +242,9 @@ pub fn report(
             "a checked kind's checker is not on PATH; `writfold kb checker list` names it".into(),
         );
     }
+    answer
+        .notes
+        .extend(super::stale_fresh::note(&cites, checked, offline));
     answer.notes.extend(never_note(session, &cites)?);
     stale::unscanned::report(session, &prefix(scope), &mut answer)?;
     mode_notes(&mut answer, offline, cached);

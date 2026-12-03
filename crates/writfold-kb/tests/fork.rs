@@ -113,7 +113,7 @@ fn repos(w: &World) -> TestResult<(String, u8)> {
 fn row(text: &str, path: &str) -> String {
     let at = format!("code:org/service:{path}:");
     text.lines()
-        .find(|l| l.contains(&at))
+        .find(|l| !l.starts_with('#') && l.contains(&at))
         .map_or_else(|| "[fresh]".into(), str::to_owned)
 }
 

@@ -5,11 +5,11 @@
 //! without being counted: the listed and the left out add up to every
 //! open run, and the left out are the oldest ones.
 //!
-//! The caller orders the open runs (newest first: `created`, then ID) and
+//! The caller orders the open runs (newest activity first, as `runs`) and
 //! takes the first [`listed`] of them; the note says [`left`]. Translated
 //! and proved (`proofs/Writfold/Brief.lean`); `left` is linked to
 //! `Calculus.remainder`. Querying the runs and the rows are tested IO in
-//! `writfold-kb` (`tests/brief_kb.rs`).
+//! `writfold-kb` (`crates/writfold/tests/kb_brief_self.rs`).
 
 /// How many of `open` open runs a brief lists, `limit` at most: the
 /// newest ones, in the caller's order.

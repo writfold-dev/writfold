@@ -6,5 +6,6 @@ cite code:demo-service:src/retry.rs:2-3 [changed] at bcacd8cac84e (HEAD) @invent
 cite code:demo-service:src/batch.rs:2-4 [moved] at bcacd8cac84e (HEAD) @proposals/decision/2026-03-02-batch-ledger-writes/proposal.md:31 !moved→5-7
 asset harbor-api [active] verified_at 2026-01-05 ttl 30d @inventory/assets/harbor-api.json:10 !past-ttl
 investigation inv:2026/2026-06-01-flush-stalls-again [open] opened after sig:fsync-stall was marked fixed @investigations/2026/2026-06-01-flush-stalls-again/README.md:7 !regression
+# note: 3 of 9 checked citation(s) found fresh: demo-service@0bb94c03d11fcae64e73b5aa59f9a2e0d4a0ba10:src/le @inventory/relationships/depends-on__harbor-api__harbor-db.json:6, code:demo-service:src/ledger.rs:3-5 @proposals/decision/2026-03-02-batch-ledger-writes/proposal.md:31, demo-service@0bb94c03d11fcae64e73b5aa59f9a2e0d4a0ba10:src/le @signatures/fsync-stall.md:11
 # coverage=complete records=28/28 shown=8 omitted=0 checked=9 stale=8 unverifiable=0 kb=d5db758bda80 index=fresh cursor=none q=4b50c68a7933
 # exit=2

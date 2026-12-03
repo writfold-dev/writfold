@@ -157,9 +157,17 @@ fn cite_make_round_trips_through_stale() -> TestResult {
         cached: false,
     }))?;
     // Checked once, and not listed: fresh (the other rows are the
-    // fixture's own past-TTL asset and regression).
+    // fixture's own past-TTL asset and regression); the note names it
+    // (#339).
     assert!(
-        text.contains(" checked=1 ") && !text.contains("batching.md"),
+        text.contains(" checked=1 ")
+            && !text
+                .lines()
+                .any(|l| !l.starts_with('#') && l.contains("batching.md")),
+        "{text}"
+    );
+    assert!(
+        text.contains("# note: 1 of 1 checked citation(s) found fresh: code:demo-service:src/batch.rs:4-6 @harbor/evidence/batching.md:3"),
         "{text}"
     );
     let _ = exit;

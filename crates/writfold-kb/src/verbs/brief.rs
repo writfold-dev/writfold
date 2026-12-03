@@ -53,8 +53,9 @@ pub fn brief(session: &Session<'_>, home: &Home, budget: usize) -> Result<Answer
         "header",
         header(session, project.as_ref().map(|(_, rec)| rec))?,
     ));
-    let (checkpoint, since) = checkpoint(session, scope)?;
+    let (checkpoint, since, left) = super::brief_runs::section(session, scope)?;
     sections.push(("checkpoint", checkpoint));
+    answer.notes.extend(left);
     sections.push(("open", open(session, scope)?));
     sections.push(("decisions", decisions(session, scope)?));
     sections.push(("commits", commits(session, scope, since.as_deref())?));
@@ -133,53 +134,18 @@ fn header(session: &Session<'_>, project: Option<&Rec>) -> Result<Vec<Row>> {
         return Ok(vec![row]);
     }
     let projects = query::records(&session.conn, "kind = 'project' ORDER BY id", &[])?;
-    Ok(projects
-        .iter()
-        .map(|rec| record_row(session, rec))
-        .collect())
-}
-
-/// The newest run's last checkpoint entry, and its date (for `commits`).
-fn checkpoint(session: &Session<'_>, scope: Option<&str>) -> Result<(Vec<Row>, Option<String>)> {
-    let runs = query::records(
-        &session.conn,
-        "kind = 'run' AND (?1 IS NULL OR project = ?1) ORDER BY coalesce(created, '') DESC, id DESC LIMIT 1",
-        &[&scope],
-    )?;
-    let Some(run) = runs.into_iter().next() else {
-        return Ok((Vec::new(), None));
+    // A KB-wide brief (#339) is headed by the KB, never by a project: one
+    // `kb` row for its root (`.`, the place every row's path is relative
+    // to), then each project's row as before, so a reader can narrow it.
+    let head = Row {
+        kind: "kb",
+        id: ".".into(),
+        text: format!("KB-wide brief: {} project(s)", projects.len()),
+        ..Row::default()
     };
-    let directory = run.path.rsplit_once('/').map_or("", |(d, _)| d).to_owned();
-    let path = format!("{directory}/checkpoint.md");
-    let text = session.text(&path).unwrap_or_default();
-    let entries = crate::parse::sections(&text);
-    let mut row = record_row(session, &run);
-    let mut since = run.created.clone();
-    if let Some(entry) = entries.last() {
-        row.text = format!("{} (checkpoint {})", run.label(), entry.name);
-        row.path = Some(path.clone());
-        row.line = Some(entry.first);
-        since = Some(entry.name.clone());
-        for (offset, line) in session
-            .lines(&path, entry.first + 1, entry.last)
-            .iter()
-            .enumerate()
-        {
-            if !line.trim().is_empty() && row.more.len() < 12 {
-                let at = entry.first + 1 + u32::try_from(offset).unwrap_or(0);
-                row.more.push(More {
-                    extra: Vec::new(),
-                    status: None,
-                    label: "note",
-                    text: line.trim().to_owned(),
-                    path: Some(path.clone()),
-                    line: Some(at),
-                    flags: Vec::new(),
-                });
-            }
-        }
-    }
-    Ok((vec![row], since))
+    Ok(std::iter::once(head)
+        .chain(projects.iter().map(|rec| record_row(session, rec)))
+        .collect())
 }
 
 /// Open ticket records and investigations, and decisions not yet decided or

@@ -172,7 +172,9 @@ fn a_partial_clone_decides_by_blob_id() -> TestResult {
     let (text, code) = stale(&w)?;
     assert_eq!(code, 2, "{text}");
     assert!(
-        !text.lines().any(|l| l.contains("@lantern/repos.md:3")),
+        !text
+            .lines()
+            .any(|l| !l.starts_with('#') && l.contains("@lantern/repos.md:3")),
         "the same blob reads fresh: {text}"
     );
     let differs = text

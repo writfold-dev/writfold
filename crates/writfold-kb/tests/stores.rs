@@ -77,7 +77,7 @@ fn a_reorganised_store_keeps_its_evidence_fresh() -> TestResult {
     reorganise(&origin, &clone)?;
     let text = stale(&w)?;
     assert!(
-        text.contains(" checked=1 ") && !text.contains("probe.md"),
+        text.contains(" checked=1 ") && !rows(&text).contains("probe.md"),
         "{text}"
     );
     // Without the declaration the store is any repository, found through
@@ -241,7 +241,7 @@ fn stale_judges_a_run_artifact_in_its_store() -> TestResult {
     };
     let text = scoped(&w)?;
     assert!(
-        text.contains(" checked=1 ") && !text.contains("artifacts/"),
+        text.contains(" checked=1 ") && !rows(&text).contains("artifacts/"),
         "{text}"
     );
     std::fs::remove_file(w.kb.join(".writfold/stores/scratch.toml"))?;
@@ -305,4 +305,13 @@ fn an_artifact_is_refused_unless_its_pin_would_read_fresh() -> TestResult {
     // Nothing was written: the run has no artifacts directory.
     assert!(!w.kb.join(format!("runs/{RUN}/artifacts")).exists());
     Ok(())
+}
+
+/// The rows of an answer: its lines without the `#` notes and trailer
+/// (`stale` names fresh citations in a note, #339).
+fn rows(text: &str) -> String {
+    text.lines()
+        .filter(|l| !l.starts_with('#'))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
