@@ -6,7 +6,7 @@ implementation: partial
 authors:
   - tknawara
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 issue: "https://github.com/writfold-dev/writfold/issues/286"
 milestone: "v0.6.0-dev.57"
 supersedes: []
@@ -247,3 +247,13 @@ contract supplied to a checker. Neither needs a global replan engine.
   (`crates/writfold/tests/kb_ontology_journey_recipe.rs`; output in the
   [journey guide](../guide/ontology-journey.md) from the v0.6.0-dev.52
   release). Open: stages 3 to 9, with #326, #327 and #286.
+- 2026-12-03 (#326): gate premises built in v0.6.0-dev.57, as the
+  [premise RFC's amendment](2026-12-02-premise-pins.md#gate-premises-implementation-amendment-326)
+  states them: the five conformance statements are theorems of
+  `gate::premise` with their mutants, the snapshot contract is the
+  observed-input one (the checker is handed nothing), and
+  `spec/KbWriteGated.tla` models capture, an edit and revert during the
+  check, and a crash. Stage 3 is replayed: the recipe moves the declared
+  set, the ticket's bytes, the gate's definition, a file in its scope and
+  the subject one at a time and shows which binding each moves. Open:
+  stages 4 to 9 that the recipe does not yet replay, #327 and #286.

@@ -550,7 +550,7 @@ with no premise against the previous binary.
 |---|---|---|
 | dev.52 | [#257](https://github.com/writfold-dev/writfold/issues/257) | this RFC; `pin::revision`, `plan::premise::stale`, their claims and mutants |
 | dev.52 | #257 | step premises: `premise=`, the done event's `premises`, the rows (built) |
-| dev.57 | [#326](https://github.com/writfold-dev/writfold/issues/326) | gate premises: the amendment, `gate::premise`, its claims, mutants and model, then `premises = [...]` and the receipt key |
+| dev.57 | [#326](https://github.com/writfold-dev/writfold/issues/326) | gate premises: the amendment, `gate::premise`, its claims, mutants and model, then `premises = [...]` and the receipt key (built) |
 
 ## As built (v0.6.0-dev.52)
 
@@ -581,6 +581,54 @@ with no premise against the previous binary.
   old key set). Replacing the `premise::stale` call with `round::stale`
   fails the first test; disabling the `first_owed` refusal fails the
   second.
+
+## As built: gate premises (v0.6.0-dev.57)
+
+- **Proofs before wiring.** The law, the three kernels, their theorems
+  and mutants, and the extended model were committed before any verb
+  changed, as the amendment says. All ten new mutants (six over the
+  kernels, four over the law, each law named by one) are calibrated with
+  `proofs/mutants.py --only`, and so are the 48 earlier mutants of
+  `gate.rs`, `pin.rs` and `command/mod.rs`, whose proofs the new
+  theorems reuse; the proofs
+  build, the axiom audit and the law and claims coverage pass in the
+  developer loop. The claims record is written by `scripts/release
+  claims` on `main`.
+- **The model.** `spec/KbWriteGated.tla`, main configuration (two setters,
+  a lock-taking editor, three record edits, two premise edits between two
+  revisions, two receipts, one power loss): complete, no error, 631,042,113
+  states generated (148,241,767 distinct, depth 31) in ten minutes. The
+  mutants `NoPremiseRecheck` and `NoPremisePin` fail `ObservedInput` and
+  `GatedPremiseHeld`; the probe `CheckerReadRecorded` is reachable at
+  depth 8 (A to B to A while the command runs, the checker reads B, the
+  receipt records A and passes). The three earlier mutants and the
+  `OutsideEdit` probe still fail as before. The receipts a run files are
+  now bounded (`MaxReceipts`, two in the main configuration, three in the
+  others), where any set of the six possible receipts could be filed
+  before; see the [assurance page](../guide/assurance.md).
+- **Wiring** (`crates/writfold-kb/src/gate/premises.rs`): the key's check,
+  the digest line, resolution (the step premises' resolver, one per ID
+  for every definition a reader judges), the capture refusal, the read
+  after the command, the judgment of a receipt's entries against the
+  declared IDs (a declared ID the receipt did not record has an empty
+  revision: `not recorded`, never held), and the rendering. The receipt
+  key reuses the done event's `premises` writer and reader. `gate/pins.rs`
+  now calls `gate::premise::evidence` for every receipt, with the time pin
+  and the premise pins in one list. `gate/ground.rs` grounds a cited
+  receipt only while its premises hold.
+- **Rendering:** one `premise:` line per declared premise on the gate row
+  (the deciding receipt's), and a stale row's `why:` is `no longer holds:
+  premise D-0042 [moved]; run the gate again to check against the record
+  as it is now` when the definition is unchanged. A set change reads `the
+  definition changed since this receipt`, since the digest moves with it.
+- **Tests:** `crates/writfold-kb/tests/gate_premises.rs` (held, moved,
+  rerun, deleted, unresolved refusal with the command not run, an edit
+  during the command, the set in the definition and its order, the key's
+  checks) and `gate_faults.rs` (every kill point of the receipt write, with
+  a premise declared: no receipt or a whole one). Removing the premise
+  pins from `gate/pins.rs` fails two of those tests; removing the read
+  after the command fails one. The journey recipe's stage 3 moves each
+  binding on its own (`crates/writfold/tests/kb_ontology_journey_recipe.rs`).
 
 ## Unresolved questions
 
@@ -615,3 +663,6 @@ None blocks the kernels. For the owner to amend:
   nothing; the receipt's revision is the one read before and after the
   command), `spec/KbWriteGated.tla` extended, and the additive receipt key
   under the unchanged schema `writfold-gate-receipt/1`.
+- 2026-12-03: gate premises built (#326, v0.6.0-dev.57) as amended; as
+  built above. The model's receipts are now filed by gate runs, bounded by
+  `MaxReceipts` so that the check with the premise completes.

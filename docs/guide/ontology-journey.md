@@ -1,6 +1,6 @@
 # The journey: knowledge, plan, improvement
 
-> **Status:** built in v0.6.0-dev.50; the step-premise stage since v0.6.0-dev.53. The recipe [`recipes/ontology-journey.sh`](recipes/ontology-journey.sh) runs the whole journey on a `writfold` binary and `crates/writfold/tests/kb_ontology_journey_recipe.rs` replays it in the test suite on the binary it builds ([#286](https://github.com/writfold-dev/writfold/issues/286), part of [#280](https://github.com/writfold-dev/writfold/issues/280)). A plan step's premise, pinned when the step is done ([#257](https://github.com/writfold-dev/writfold/issues/257), built in v0.6.0-dev.52), is replayed since [#335](https://github.com/writfold-dev/writfold/issues/335). **Planned:** premises on a gate ([#326](https://github.com/writfold-dev/writfold/issues/326)), adopting a moved premise on the record ([#327](https://github.com/writfold-dev/writfold/issues/327)), the structural cases of the [standards fixture](../../fixtures/vocabulary-interop/README.md) ([#329](https://github.com/writfold-dev/writfold/issues/329)) inside the journey, and the rest of [the journey RFC](../rfcs/2026-12-02-knowledge-journey-completion.md)'s stages 3 to 9 (#286). The output of the premise stage (section 3 and the premise row of section 6) is from the v0.6.0-dev.52 release binary (`writfold-x86_64-linux-musl`, SHA-256 `26a6e7ae…2eb091`); the rest is from the v0.6.0-dev.49 binary built on the branch before dev.50's tag. Run ids, times and digests are those of one run, and a `…` stands for text left out.
+> **Status:** built in v0.6.0-dev.50; the step-premise stage since v0.6.0-dev.53; the gate-premise stage (section 6b) since v0.6.0-dev.57. The recipe [`recipes/ontology-journey.sh`](recipes/ontology-journey.sh) runs the whole journey on a `writfold` binary and `crates/writfold/tests/kb_ontology_journey_recipe.rs` replays it in the test suite on the binary it builds ([#286](https://github.com/writfold-dev/writfold/issues/286), part of [#280](https://github.com/writfold-dev/writfold/issues/280)). A plan step's premise, pinned when the step is done ([#257](https://github.com/writfold-dev/writfold/issues/257), built in v0.6.0-dev.52), is replayed since [#335](https://github.com/writfold-dev/writfold/issues/335). Premises on a gate ([#326](https://github.com/writfold-dev/writfold/issues/326)) are replayed since v0.6.0-dev.57. **Planned:** adopting a moved premise on the record ([#327](https://github.com/writfold-dev/writfold/issues/327)), the structural cases of the [standards fixture](../../fixtures/vocabulary-interop/README.md) ([#329](https://github.com/writfold-dev/writfold/issues/329)) inside the journey, and the rest of [the journey RFC](../rfcs/2026-12-02-knowledge-journey-completion.md)'s stages 4 to 9 that the recipe does not yet replay (#286). The output of the premise stage (section 3 and the premise row of section 6) is from the v0.6.0-dev.52 release binary (`writfold-x86_64-linux-musl`, SHA-256 `26a6e7ae…2eb091`); the rest is from the v0.6.0-dev.49 binary built on the branch before dev.50's tag. Run ids, times and digests are those of one run, and a `…` stands for text left out.
 
 [The ontology ladder](ontology-ladder.md) shows each verb on its own. This page uses them together, once, on one estate: declare words, write records that fit and records that do not, plan a retirement, let gates judge it, write down what the run learned, change a constraint through review, and check that the judgments hold when the index is rebuilt and the repository is cloned. Writfold keeps the words, the records and the evidence in Git text. Nothing here learns by itself: a person or an agent reads a reflection and edits a file, and a reviewer reads the diff.
 
@@ -13,7 +13,7 @@
 | Judgment of knowledge | `kb vocab check`, `kb find --where … [--expect]`, `kb context`; derived from the two rows above, never stored | the binary |
 | Plan | `.writfold/plans/retire.toml` (`writfold-plan/1`); a run `runs/RUN/` with `plan/splice-*.json` and `plan/done-*.json` | `checkpoint --new-run`, `plan set`, `plan advance` |
 | Premise | `premise=HBR-7` on the `retire` step; the ticket `ktlo/2026/hbr-7-*.md`; its blob ID in the step's done event under `premises` | `record ticket`; the pin by `plan advance` |
-| Gate | `.writfold/gates/*.toml` (`writfold-gate/1`): `vocabulary` and `decommission` run a command, `reflected` judges the run's records | you |
+| Gate | `.writfold/gates/*.toml` (`writfold-gate/1`): `vocabulary` and `decommission` run a command, `reflected` judges the run's records, `ticketed` declares `premises = ["HBR-7"]` (section 6b) | you |
 | Evidence | receipts `runs/RUN/gates/*.json` (`writfold-gate-receipt/1`), and `writfold_change` on a record that crossed a gated edge | `gate run`, `status --set` |
 | Reliance on a declaration | a `kind=vocab` citation token in a checkpoint entry | `cite make --kind vocab` |
 | Reflection | checkpoint entries `reflection:` and `no proposal:` in `runs/RUN/checkpoint.md`, judged by the `run.reflected` check | you or an agent, with `checkpoint` |
@@ -270,7 +270,32 @@ step retire#1/reflect [done] reflected [satisfied] @runs/RUN/plan/done-retire.1~
 plan complete-stale 3 steps: 3 passed; policy=same @runs/RUN/plan/
 ```
 
-The step stays done and the plan does not move back; it reads `complete-stale`, as it did for the stale gate of step 1. Nothing re-runs and nothing adopts the new ticket: to rely on it, a later step names the premise again. Adopting a moved premise on the record is [#327](https://github.com/writfold-dev/writfold/issues/327), and a gate's own premises are [#326](https://github.com/writfold-dev/writfold/issues/326); neither is built.
+The step stays done and the plan does not move back; it reads `complete-stale`, as it did for the stale gate of step 1. Nothing re-runs and nothing adopts the new ticket: to rely on it, a later step names the premise again. Adopting a moved premise on the record is [#327](https://github.com/writfold-dev/writfold/issues/327) and is not built; a gate's own premises are built from v0.6.0-dev.57 (below).
+
+## 6b. A gate that declares a premise
+
+From v0.6.0-dev.57 ([#326](https://github.com/writfold-dev/writfold/issues/326)) a gate can name the records its check is about. The recipe defines `ticketed`, a command that checks that ticket `HBR-7` still names the ledger and that the spare database is inventoried, with `scope = ["inventory/**"]` and `premises = ["HBR-7"]`, runs it in a run of its own, commits, and then moves one binding at a time and restores it. The receipt records the ticket's blob, as the step's done event does:
+
+```json
+  "premises": [
+    {
+      "blob": "2493b63cecf7734411493e8f8358029227e88af1",
+      "path": "ktlo/2026/hbr-7-retire-the-harbor-estate.md",
+      "record": "HBR-7"
+    }
+  ],
+```
+
+| Moved | the gate reads | premise line | why |
+|---|---|---|---|
+| nothing | `[satisfied]` | `HBR-7 [held]` | |
+| a second premise declared (**premise set**) | `[stale]` | `HBR-7 [held]`, `HBR-8 [not recorded]` | `the definition changed since this receipt` |
+| the ticket's summary (**record bytes**) | `[stale]` | `HBR-7 [moved] recorded 2493b63c, now 6c5957bb` | `no longer holds: premise HBR-7 [moved]; run the gate again …` |
+| `timeout_seconds` (**gate definition**) | `[stale]` | `HBR-7 [held]` | `the definition changed since this receipt` |
+| a file in scope (**checker input**) | `[stale]` | `HBR-7 [held]` | `changed in scope: inventory/assets/harbor-spare.json` |
+| judged for another repository (**subject**) | `[open]` | none | `no receipt in this run for other` |
+
+After the ticket edit the recipe runs the gate again: the new receipt records the new blob and the gate reads `[satisfied]`; the first receipt's bytes are unchanged in every row (`receipt unchanged: yes`). This output is from the v0.6.0-dev.56 binary built on the #326 branch, not from a release. The checker here happens to read the ticket, but Writfold does not hand it the ticket or check that it read it: a held premise says the ticket had these bytes before and after the check and has them now ([snapshot contract](../rfcs/2026-12-02-premise-pins.md#the-snapshot-contract-observed-input)).
 
 ## 7. Replay
 

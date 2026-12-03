@@ -5,8 +5,9 @@
 # premise, pinned when the step is done), guarded retirement with fresh,
 # failed, stale and wrong-subject evidence, a declared on-record exception, a
 # reflection and a reviewed change to a constraint, drift of each input on its
-# own (the premise among them), and a replay on a rebuilt index and an earlier
-# commit. Each case prints a "## "
+# own (the premise among them), a gate that declares a premise with each of
+# its bindings moved in turn (stage 3, #326), and a replay on a rebuilt index
+# and an earlier commit. Each case prints a "## "
 # section with what the verbs said.
 #
 #   ontology-journey.sh DIR    DIR must not exist
@@ -331,6 +332,57 @@ sed -i 's/^summary: .*/summary: retire harbor-ledger only; harbor-reports stays 
 judge
 show writfold kb plan status --run "$RUN" --repo "$DIR/kb"
 git checkout -q -- .
+
+say "stage 3, gate premises: a gate declares the ticket its check is about (#326)"
+cat > .writfold/gates/ticketed.toml <<'TOML'
+schema = "writfold-gate/1"
+id = "ticketed"
+version = 1
+class = "mechanical"
+timeout_seconds = 60
+argv = ["sh", "-c", "grep -q harbor-ledger ktlo/*/hbr-7-*.md && test -f inventory/assets/harbor-spare.json"]
+scope = ["inventory/**"]
+premises = ["HBR-7"]
+description = "the retirement ticket still names the ledger, and the spare is inventoried"
+TOML
+writfold kb checkpoint --new-run --project harbor --task "Check the ticket" --note "started" >/dev/null
+RUN2=$(ls runs | grep -v "^$RUN\$" | head -1)
+show writfold kb gate run ticketed --run "$RUN2" --repo "$DIR/kb"
+TICKETED=$(ls runs/"$RUN2"/gates/ticketed-*.json)
+sed -n '/"premises"/,/]/p' "$TICKETED"
+printf 'pinned blob is the ticket file now: %s\n' \
+  "$(grep -q "$(git hash-object ktlo/*/hbr-7-*.md)" "$TICKETED" && echo yes || echo no)"
+TSUM=$(sha256sum "$TICKETED" | cut -d' ' -f1)
+git add -A && git commit -qm "a gate that declares the ticket, and its receipt"
+gjudge() { # the gate's row, its premise and why lines
+  writfold kb gate status --run "$RUN2" --repo "${1:-$DIR/kb}" 2>&1 |
+    awk '/^gate ticketed /{p=1; print "  " $0; next} p && /^ +(premise|why):/{print "  " $0; next} /^[^ ]/{p=0}'
+  printf '  receipt unchanged: %s\n' "$([ "$(sha256sum "$TICKETED" | cut -d' ' -f1)" = "$TSUM" ] && echo yes || echo no)"
+}
+say "stage 3, none: the baseline"
+gjudge
+say "stage 3, premise set: a second premise is declared"
+sed -i 's/^premises = \["HBR-7"\]/premises = ["HBR-7", "HBR-8"]/' .writfold/gates/ticketed.toml
+gjudge
+git checkout -q -- .
+say "stage 3, record bytes: only the ticket is edited"
+sed -i 's/^summary: .*/summary: retire harbor-ledger only; harbor-reports stays until the audit closes/' ktlo/*/hbr-7-*.md
+gjudge
+show writfold kb gate run ticketed --run "$RUN2" --repo "$DIR/kb"
+gjudge
+git checkout -q -- . && git clean -fdq runs
+say "stage 3, gate definition: the timeout is edited"
+sed -i 's/timeout_seconds = 60/timeout_seconds = 90/' .writfold/gates/ticketed.toml
+gjudge
+git checkout -q -- .
+say "stage 3, checker input: a file in the gate's scope changes"
+sed -i 's/Harbor spare/Harbor spare database/' inventory/assets/harbor-spare.json
+gjudge
+git checkout -q -- .
+say "stage 3, subject: the same gate judged for another repository"
+git init -q -b main "$DIR/other"
+(cd "$DIR/other" && mkdir inventory && printf 'x\n' > inventory/x && git add -A && git commit -qm other)
+gjudge "$DIR/other"
 
 say "a checker that cannot run is not a pass"
 cat > .writfold/gates/external.toml <<'TOML'

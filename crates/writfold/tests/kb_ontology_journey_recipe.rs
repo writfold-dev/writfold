@@ -5,7 +5,8 @@
 //! step is done, #335); guarded retirement with fresh, failed, stale and wrong-subject
 //! evidence and a declared on-record exception; a reflection and a reviewed
 //! change to a constraint; each input drifting on its own, the premise among
-//! them; and the same
+//! them; a gate that declares a premise, each of its bindings moved in turn
+//! (stage 3, #326); and the same
 //! judgments from a rebuilt index, a fresh clone and an earlier commit.
 use std::path::Path;
 use std::process::Command;
@@ -13,7 +14,7 @@ use std::process::Command;
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 /// Each section of the recipe and a line it must hold.
-const CASES: [(&str, &str); 51] = [
+const CASES: [(&str, &str); 53] = [
     (
         "setup",
         "# coverage=complete files=12 clean=12 invalid=0 errors=0",
@@ -107,6 +108,11 @@ const CASES: [(&str, &str); 51] = [
     ("after the change", "old receipt unchanged: yes"),
     ("after the change", "gate vocabulary [failed]"),
     ("after the change", "[changed] at"),
+    ("stage 3, gate premises", "\"record\": \"HBR-7\""),
+    (
+        "stage 3, gate premises",
+        "pinned blob is the ticket file now: yes",
+    ),
     ("a checker that cannot run", "gate external [unknown]"),
     ("replay", "rebuilt index, same judgments: yes"),
     ("replay", "fresh clone, same judgments: yes"),
@@ -173,7 +179,55 @@ fn the_journey_runs_on_the_built_binary_and_each_input_drifts_on_its_own() -> Re
     // An unrunnable checker is unknown, never satisfied.
     assert!(!section("a checker that cannot run").contains("[satisfied]"));
     drift_moves_only_its_own(&section);
+    gate_premise_bindings(&section);
     Ok(())
+}
+
+/// Stage 3 (#326): each binding of a gate with a premise moves on its own,
+/// the receipt reads stale (or, for another subject, absent) naming why,
+/// the premise is held unless its record moved, and the receipt's bytes
+/// never change.
+fn gate_premise_bindings(section: &dyn Fn(&str) -> String) {
+    let none = section("stage 3, none");
+    assert!(none.contains("gate ticketed [satisfied]"), "{none}");
+    assert!(none.contains("premise: HBR-7 [held]"), "{none}");
+    let cases = [
+        (
+            "stage 3, premise set",
+            "why: the definition changed since this receipt",
+        ),
+        (
+            "stage 3, record bytes",
+            "why: no longer holds: premise HBR-7 [moved]",
+        ),
+        (
+            "stage 3, gate definition",
+            "why: the definition changed since this receipt",
+        ),
+        (
+            "stage 3, checker input",
+            "why: changed in scope: inventory/assets/harbor-spare.json",
+        ),
+        ("stage 3, subject", "gate ticketed [open]"),
+    ];
+    for (title, want) in cases {
+        let s = section(title);
+        assert!(s.contains(want), "{title}: want {want:?}\n{s}");
+        assert!(s.contains("receipt unchanged: yes"), "{title}\n{s}");
+        // Only the record's own drift moves the premise (the rerun after it
+        // holds again); another subject has no receipt to show one.
+        match title {
+            "stage 3, record bytes" => {}
+            "stage 3, subject" => assert!(!s.contains("premise:"), "{s}"),
+            _ => assert!(s.contains("premise: HBR-7 [held]"), "{title}\n{s}"),
+        }
+    }
+    let set = section("stage 3, premise set");
+    assert!(set.contains("premise: HBR-8 [not recorded]"), "{set}");
+    let bytes = section("stage 3, record bytes");
+    assert!(bytes.contains("premise: HBR-7 [moved] recorded"), "{bytes}");
+    // Running it again rebinds: a new receipt, current, the old one kept.
+    assert!(bytes.contains("gate ticketed [satisfied]"), "{bytes}");
 }
 
 /// Drift: the vocabulary moves the vocabulary's identity and its citation; a
