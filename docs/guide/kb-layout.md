@@ -227,6 +227,7 @@ Every answer ends with one line:
 | `kb=<commit>+dirty:N` | the KB commit, and how many KB files have uncommitted changes |
 | `index` | `fresh`, `refreshed:N`, `rebuilt`, `behind:N`, or `at` for an answer as of a commit |
 | `answer=unknown reason=…` | the KB has no answer; that is not evidence about the world |
+| `tracker` | `found`, `none` or `unknown`: whether the commits behind the record (`status`) or the KB's history (`uses <reference>`) name a tracker item; [below](#tracker-items-from-commit-trailers) |
 
 ## Answers as of a commit (`--at`)
 
@@ -243,6 +244,40 @@ decision proposal/decision/2026-03-02-batch-ledger-writes [accepted] Batch ledge
 - **Refusals.** A name Git does not resolve to a commit (a typo, or a commit a shallow clone does not hold), or a commit at which the KB root has no `inventory/assets/` (before the KB existed), is refused, exit 3, with no answer. A verb not in the list above refuses the flag (exit 1), and so do `find --where` and `find --each`.
 - **No citation verdicts.** An answer as of a commit shows no verdict on a cited source: no `!changed` flag, no `Citations:` line, no `stale=` count, and a `why` citation reads `unchecked`. This machine's cached checks were judged against today's state of the cited repository, and a check receipt committed in the KB was judged when it was written; neither was judged at the commit you asked about. That is law A as of a commit, `Calculus.asOf_needs_commit` ([laws](../writfold/laws.md)); `writfold kb stale` checks today's.
 - **Today's parts are left out.** The scratch KB is outside Git, so the parts of an answer about today (the current run, the commits since, the behind-remote line) are not shown. A brief without a project infers its home from the working directory as usual, within the KB.
+
+## Tracker items from commit trailers
+
+"What is the tracker item for Z" is answered from the commits behind a record (from v0.6.0-dev.62, [#31](https://github.com/writfold-dev/writfold/issues/31); [RFC](../rfcs/2026-11-20-links-from-trailers-and-at-commit.md#links-from-history-v060-dev62)). A commit that changed the record's file and carries a counted trailer, `Refs #31` or `Closes: HBR-7`, names that tracker item.
+
+```text
+$ writfold kb status decision/2026-05-01-batch
+decision proposal/decision/2026-05-01-batch [accepted] Batch ledger writes @proposals/decision/2026-05-01-batch.md:5
+  field: status=accepted @proposals/decision/2026-05-01-batch.md:5
+tracker #31 outside the KB
+  via: trailer 48fba6c9a5a8 Refs: decision: batch writes
+tracker HBR-7 [open] HBR-7 Batch the writes @ktlo/2026/hbr-7-batch.md:4
+  via: trailer 48fba6c9a5a8 Refs: decision: batch writes
+# coverage=complete records=2/2 shown=3 omitted=0 tracker=found kb=ff4527d66edd index=fresh cursor=none q=…
+```
+
+- **`status <id>`** adds one `tracker` row per item named, with up to three `via: trailer <commit> <Key>: <subject>` lines. An item that is a KB record (a ticket `HBR-7`) names it; one that is two records is flagged `!ambiguous` and names neither; anything else is `outside the KB`. The trailer gains `tracker=found|none|unknown`.
+- **`why`** adds up to three `tracker: <item> via trailer <commit> <Key>` lines to each decision.
+- **`uses <reference>`** (`uses '#31'`, `uses HBR-7`) lists the commits of the KB's history whose trailers name it, each with a `touched:` line per record whose file it changed. A reference that is also a record lists these after the record's referrers.
+- **Which lines count.** Only trailers: never the subject line, and never prose. A paragraph of the message is a trailer block when every line in it is a trailer, `Key: value`, or `Key value` for a counted key whose value is all references (so `Refs #31` on its own line counts and "Closes the gap between …" does not). The counted keys are `Refs` and `Closes`, in any case; `Fixes: #9` adds nothing until you count `Fixes`. A value is split at commas and spaces; a GitHub issue or pull URL reads as `owner/repo#N`, and a ticket-shaped word is upper-cased (`hbr-7` is `HBR-7`).
+- **"None" needs the whole history** (law U, `Calculus.History.no_tracker_needs_whole`, [laws](../writfold/laws.md)). `tracker=none` is said only when every commit behind the record was read. A shallow clone, a walk that stopped at its limit (`WRITFOLD_KB_HISTORY`, default 1000 commits), a counted trailer whose value named nothing readable (`Refs: the design doc`), a KB outside Git, and an unreadable `links.toml` each make it `tracker=unknown`, with a note saying which. An item found is found whatever the walk. The exit code does not change.
+- **Never a link.** Nothing read from history is written to the index or counted by the vocabulary: `out:`, `in:`, the counts of `kb vocab check` and `fit:` never see a trailer (`Calculus.History.derived_never_a_record`). Each answer reads Git, so another clone with the same history gives the same rows.
+- **As of a commit.** With `--at COMMIT` the walk starts at that commit.
+- **Renames.** The walk follows the record's file across renames (`git log --follow`).
+
+**`.writfold/links.toml`** changes the vocabulary; without it the defaults apply:
+
+```toml
+schema = "writfold-links/1"
+trailers = ["Refs", "Closes"]   # the counted keys, matched in any case
+forms = ['#[0-9]+', '[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+', '[A-Z][A-Z0-9]*-[0-9]+']
+```
+
+Each form is a regular expression a whole reference must match. `kb lint` checks the file.
 
 ## What a lookup matches
 
@@ -283,6 +318,7 @@ When one of these files is wrong, `writfold kb lint` reports every fault with it
 | `.writfold/vocabulary/kinds/<kind>.toml` | an asset kind your team uses: description, optional `lifecycle` and `required` keys (`writfold-asset-kind/1`, built in v0.6.0-dev.42); KB root only | [vocabulary](vocabulary.md) |
 | `.writfold/vocabulary/relations/<relation>.toml` | a relationship type, with the kinds at its ends (`writfold-relation/1`); a file named for a built-in type types it | [vocabulary](vocabulary.md) |
 | `.writfold/vocabulary/lifecycles/<lifecycle>.toml` | the states of a kind, the changes between them, those taken only on the record, and the final states (`writfold-lifecycle/1`) | [vocabulary](vocabulary.md#changing-a-state-on-the-record) |
+| `.writfold/links.toml` | the tracker vocabulary: which commit trailer keys count and the reference forms (`writfold-links/1`, built in v0.6.0-dev.62); KB root only | [above](#tracker-items-from-commit-trailers) |
 | `.writfold/sources/<kind>.toml` | a citation kind's freshness rule, default lifetime and required fields, or its external checker; KB root only | [above](#a-citation-token) |
 | `.writfold/checks/<kind>/<time>-<hex>.json` | a check receipt: what a checked kind's checker said about each token in one `kb stale --record` run (built in v0.5.0-dev.9); written once, superseded files removed | [checkers](checkers.md#sharing-verdicts-check-receipts) |
 

@@ -236,7 +236,7 @@ Dependencies:
   - for a decision, its lifecycle;
   - for an asset, lifecycle and `verified_at`/`ttl` (with `!past-ttl`);
   - for a project, the `STATUS.md` fields.
-- Tracker links come from fields in M2 and from commits in M4.
+- Tracker links come from fields in M2 and from commits in M4 (built in v0.6.0-dev.62 as commit trailers read per answer, never stored in the index: [RFC](../rfcs/2026-11-20-links-from-trailers-and-at-commit.md#links-from-history-v060-dev62)).
 - Target: under 100 ms.
 - `--set` is a write (M3).
 - Unknown: `reason=no-record`, with tracker IDs of similar spelling.

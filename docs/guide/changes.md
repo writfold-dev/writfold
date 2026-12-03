@@ -6,6 +6,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.62
+
+- **Tracker items from commit trailers** ([#31](https://github.com/writfold-dev/writfold/issues/31); [kb-layout](kb-layout.md#tracker-items-from-commit-trailers)): `status <id>` now ends with one `tracker` row for each item a counted trailer (`Refs`, `Closes`) of a commit behind the record names, and its trailer gains `tracker=found|none|unknown`, with a note when `unknown` (a shallow clone, a walk cut at `WRITFOLD_KB_HISTORY` commits, an unread trailer, a KB outside Git). `why` adds `tracker:` lines to each decision. `uses '#31'` (a target in the reference forms that no record answers to) lists the commits naming it instead of answering only `reason=unresolved-id`; when none does, the answer is as before, with `tracker=none` or `tracker=unknown` added. Exit codes are unchanged. `status`, `why` and `uses` of a reference now run one `git log` each. `kb lint` checks `.writfold/links.toml` when there is one.
+
 ## v0.6.0-dev.61
 
 - **`--at COMMIT` answers** ([#43](https://github.com/writfold-dev/writfold/issues/43); [kb-layout](kb-layout.md#answers-as-of-a-commit---at)): `brief`, `context`, `why`, `find`, `status`, `impact`, `path` and `uses` take `--at COMMIT` and answer from the KB's files at that commit, read from Git's objects, with `index=at` in the trailer and no citation verdict. Before, every verb refused the flag with `--at COMMIT is not built yet` (exit 1). Now an unknown commit, or one before the KB existed, is refused with exit 3, and another verb refuses the flag with `--at applies to brief, context, …; not to VERB` (exit 1), as `find --where` and `find --each` do with `--at does not apply to find --where or find --each`. Answers without `--at` are unchanged.

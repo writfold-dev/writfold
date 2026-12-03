@@ -2,7 +2,7 @@
 rfc: "2026-11-20-links-from-trailers-and-at-commit"
 title: "Links from commit trailers and tracker references, and answers as of a commit (M4b)"
 status: accepted
-implementation: partial
+implementation: complete
 authors:
   - tknawara
 created: 2026-11-20
@@ -24,7 +24,7 @@ Two read-side additions:
 1. **Links from history.** The index derives `link` edges from commit trailers (for example `Refs: PROJ-123`) and from tracker references in commit messages and record bodies.
 2. **Answers as of a commit.** `--at COMMIT` makes `brief`, `context`, `why`, `uses` and `impact` answer as of a KB commit.
 
-Until v0.6.0-dev.61 the binary refused the flag. `--at` is built as amended in [As built (v0.6.0-dev.61)](#as-built-v060-dev61-answers-as-of-a-commit); the links from history are not.
+Until v0.6.0-dev.61 the binary refused the flag. `--at` is built as amended in [As built (v0.6.0-dev.61)](#as-built-v060-dev61-answers-as-of-a-commit); the links from history are built as amended in [Links from history (v0.6.0-dev.62)](#links-from-history-v060-dev62).
 
 ## Motivation
 
@@ -97,7 +97,7 @@ No kernel is added and none changes. The law is `settle` with "resolved at the c
 
 ## Links from history (v0.6.0-dev.62)
 
-[#31](https://github.com/writfold-dev/writfold/issues/31). This section replaces "Links from history" under "Behaviour" and the first two rollout steps. The tracker vocabulary is the default of the 29 November comment on #31 (owner question 8 of #226, the standing rule): trailer keys `Refs` and `Closes`; reference forms `#N`, `owner/repo#N` and ticket-shaped words; all data in `links.toml`.
+[#31](https://github.com/writfold-dev/writfold/issues/31). Built as written here. This section replaces "Links from history" under "Behaviour" and the first two rollout steps. The tracker vocabulary is the default of the 29 November comment on #31 (owner question 8 of #226, the standing rule): trailer keys `Refs` and `Closes`; reference forms `#N`, `owner/repo#N` and ticket-shaped words; all data in `links.toml`.
 
 **Proof obligations first.** Two statements in `proofs/Calculus/History.lean` before any parser, as the grooming of #344 asked:
 
@@ -121,6 +121,9 @@ No kernel is added and none changes. The law is `settle` with "resolved at the c
 - **`why <decision>`.** Each decision row gains up to three `tracker:` lines (`<ref> via trailer <commit> <Key>`), or one `tracker: unknown (<why>)` line when nothing was found over a partial walk.
 - **`uses <reference>`.** A target in one of the forms lists the commits whose counted trailers name it (section `trailers`), each with the records at the paths it touched (`touched:` lines), over the KB root's history with the same limit; the trailer gains `tracker=`. A reference that is also a record (a ticket) gets these rows after its referrers.
 - **Never stored.** Nothing derived from history is written to the index: each answer reads Git, so an index rebuilt on another machine is unchanged, and the same history gives the same rows. Session start does not walk history.
+- **As of a commit.** With `--at COMMIT` the walk starts at that commit (the trailer half #43 left to this issue).
+
+**As built, tested:** `crates/writfold-kb/src/history/` (the walk, `links.toml`, the trailer reader with seeded property tests), `crates/writfold-runtime/src/git/kb_history.rs` (one `git log -z --name-only` spawn), `crates/writfold-kb/src/verbs/tracker.rs` (the rows), and through the binary `crates/writfold/tests/kb_trackers.rs`: the rows with their commits in `status`, `why` and JSON; another clone gives the same rows; an uncounted key, the subject and prose add nothing; `uses` of a reference and of a ticket; `--at`; `none` over a whole walk and `unknown` for a shallow clone, a cut walk, an unread trailer and a KB outside Git (removing the shallow member from the walk fails it); no trailer among `uses` or `impact` of the record and `index verify` clean; `links.toml` declaring a key and a broken one. Not built: tracker URL forms beyond GitHub's issue and pull URLs (a team declares other forms as regular expressions over the reference as written), `#N` and `owner/repo#N` are not read as the same item, and a commit message holding the bytes 0x1E or 0x1F is misread.
 
 ## Decision log
 
@@ -128,3 +131,4 @@ No kernel is added and none changes. The law is `settle` with "resolved at the c
 - 2026-11-21: owner decision ([#40](https://github.com/writfold-dev/writfold/issues/40), question 6): split. `--at COMMIT` (read-only, no kernel) is planned for v0.6.0; trailer and tracker links wait for the tracker vocabulary and stay Later.
 - 2026-12-03: the `--at` half accepted under the standing rule (owner, 21 November 2026) when work started on [#43](https://github.com/writfold-dev/writfold/issues/43), and amended as built in v0.6.0-dev.61 (no cache file, no citation verdict, eight verbs; law `Calculus.asOf_needs_commit`). The links from history are not accepted by this line: they stay blocked on the tracker vocabulary ([#31](https://github.com/writfold-dev/writfold/issues/31)).
 - 2026-12-03: the links from history accepted under the standing rule (owner, 21 November 2026) when work started on [#31](https://github.com/writfold-dev/writfold/issues/31) (v0.6.0-dev.62), on the default vocabulary of the 29 November comment; proof obligations first (`proofs/Calculus/History.lean`: a derived edge is never a live link; "no tracker item" needs the whole walk, law U). No index table: each answer reads Git.
+- 2026-12-03: links from history built in v0.6.0-dev.62 as accepted above; `implementation: complete`.
