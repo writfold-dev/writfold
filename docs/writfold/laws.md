@@ -3779,6 +3779,130 @@ unread_never_none (w : Walk) (h : 0 < w.unread) : tracked w ≠ .no
 
 - Caught by: `unread-trailer-ignored`
 
+## The execution view (laws U and P): an asserted edge has a source; "no edge" needs the whole; a class is never promoted
+
+From `proofs/Calculus/Execution.lean`.
+
+### `Calculus.Execution.execution_edge_has_source`
+
+Every edge the view asserts is the edge of a field it was given: its site, relation and reference are that field's.
+
+```lean
+execution_edge_has_source (ds : List Def) (fs : List Field) (e : Edge) (h : e ∈ asserted ds fs) : ∃ f ∈ fs, f.site = e.site ∧ f.rel = e.rel ∧ f.ref = e.ref
+```
+
+- Caught by: `edge-from-name`, `unresolved-edge-dropped`
+
+### `Calculus.Execution.execution_unresolved_kept`
+
+A reference that does not resolve is not deleted: each field's edge is in the view, resolved or not.
+
+```lean
+execution_unresolved_kept (ds : List Def) (fs : List Field) (f : Field) (h : f ∈ fs) : f.edge ds ∈ edges ds fs
+```
+
+- Caught by: `edge-from-name`, `unresolved-edge-dropped`
+
+### `Calculus.Execution.execution_reference_unique`
+
+A resolved reference points at the one definition of the expected sort with that identifier.
+
+```lean
+execution_reference_unique (ds : List Def) (sort id : String) (d : Def) (h : resolveRef ds sort id = .one d) : d ∈ ds ∧ d.sort = sort ∧ d.id = id ∧ ∀ d' ∈ ds, d'.sort = sort → d'.id = id → d' = d
+```
+
+- Caught by: `ambiguous-picked`
+
+### `Calculus.Execution.execution_edge_witness`
+
+An edge found is found in any scope, whole or not.
+
+```lean
+execution_edge_witness (s : Scope) : anyEdge s true = .yes
+```
+
+- Caught by: `edge-witness-ignored`
+
+### `Calculus.Execution.execution_whole_none`
+
+A scope with every root read and every reference resolved that found nothing says there is none.
+
+```lean
+execution_whole_none (s : Scope) (hr : ∀ r ∈ s.roots, r = .read) (hu : s.unresolved = 0) : anyEdge s false = .no
+```
+
+- Caught by: `edge-never-none`
+
+### `Calculus.Execution.execution_absence_needs_whole`
+
+Law U: "there is no such edge" is said only over a scope with nothing left over.
+
+```lean
+execution_absence_needs_whole (s : Scope) (f : Bool) (h : anyEdge s f = .no) : whole s.members = true
+```
+
+- Caught by: `edge-absence-without-whole`, `edge-never-none`
+
+### `Calculus.Execution.execution_unread_root_never_none`
+
+An unread, missing or ambiguous root never lets the view say there is no such edge.
+
+```lean
+execution_unread_root_never_none (s : Scope) (f : Bool) (r : Root) (hm : r ∈ s.roots) (hr : r ≠ .read) : anyEdge s f ≠ .no
+```
+
+- Caught by: `unread-root-judged`, `unresolved-not-counted`
+
+### `Calculus.Execution.execution_unresolved_never_none`
+
+A reference that did not resolve leaves "none" untold.
+
+```lean
+execution_unresolved_never_none (s : Scope) (f : Bool) (h : 0 < s.unresolved) : anyEdge s f ≠ .no
+```
+
+- Caught by: `unresolved-not-counted`
+
+### `Calculus.Execution.execution_class_not_promoted`
+
+Law P said of the view: the standing shown for an edge stands on the class of its source and no other.
+
+```lean
+execution_class_not_promoted (s : Source) (c : Class) (h : s.standing.bind Standing.cls = some c) : s.cls = some c
+```
+
+- Caught by: `observation-checked`, `grant-observed`
+
+### `Calculus.Execution.execution_grant_never_observed`
+
+A grant is never an observed call: a declaration has no standing.
+
+```lean
+execution_grant_never_observed : Source.declaration.standing = none
+```
+
+- Caught by: `grant-observed`
+
+### `Calculus.Execution.execution_observation_never_met`
+
+An observation meets no policy: a reported call is not checked evidence.
+
+```lean
+execution_observation_never_met (a : Accept) (st : Standing) (h : Source.observation.standing = some st) : met st a = false
+```
+
+- Caught by: `observation-checked`
+
+### `Calculus.Execution.execution_satisfied_only_checked`
+
+Only a current mechanical pass of a checked record is satisfied.
+
+```lean
+execution_satisfied_only_checked (s : Source) (h : s.standing = some .satisfied) : ∃ p o, s = .record .checked p o ∧ p = true ∧ o = .yes
+```
+
+- Caught by: `observation-checked`
+
 ## Links
 
 | Function | Implements | Theorem |

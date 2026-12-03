@@ -1,8 +1,8 @@
 ---
 rfc: "2026-12-02-execution-vocabulary-view"
 title: "Execution vocabulary: sourced definitions, instances and tool contracts"
-status: draft
-implementation: not-started
+status: accepted
+implementation: in-progress
 authors:
   - tknawara
 created: 2026-12-02
@@ -12,8 +12,8 @@ milestone: "v0.6.0-dev.64"
 supersedes: []
 superseded_by: []
 blocked_on:
-  - "an amendment with the exact CLI and JSON normal form of the view"
-  - "stage 9 fixture and normal-form review before public query wiring"
+  - "public query wiring only: an amendment with the exact CLI and JSON normal form of the view"
+  - "public query wiring only: stage 9 fixture and normal-form review"
 ---
 
 # RFC: Execution vocabulary
@@ -71,6 +71,30 @@ the IO/wiring test when the decision is in trusted plumbing.
 Tested boundaries include file parsing, graph construction, path/span
 rendering, SQLite storage, adapter observations and external validator
 execution. A JSON Schema engine is not proved by checking its exit code.
+
+**As proved for the first slice (3 December 2026, v0.6.0-dev.64).**
+`proofs/Calculus/Execution.lean` states the three obligations the grooming
+of #344 put first, as links to the laws that already exist; no kernel is
+added, because the view decides nothing the shipped kernels do not:
+
+| Theorem | Law | Caught by |
+|---|---|---|
+| `execution_edge_has_source`: every asserted edge is the edge of a field it was given | R (sourced) | `edge-from-name`, `unresolved-edge-dropped` |
+| `execution_unresolved_kept`: a reference that does not resolve stays an edge | U | `edge-from-name`, `unresolved-edge-dropped` |
+| `execution_reference_unique`: a resolved edge names the one definition of its sort and id | R | `ambiguous-picked` |
+| `execution_edge_witness`, `execution_whole_none` | U (`search`) | `edge-witness-ignored`, `edge-never-none` |
+| `execution_absence_needs_whole`: "no edge" only over a scope with nothing left over | U (`absence_needs_whole`) | `edge-absence-without-whole`, `edge-never-none` |
+| `execution_unread_root_never_none`, `execution_unresolved_never_none` | U | `unread-root-judged`, `unresolved-not-counted` |
+| `execution_class_not_promoted`: a shown standing stands on its source's class | P (`class_never_promoted`) | `observation-checked`, `grant-observed` |
+| `execution_grant_never_observed`, `execution_observation_never_met`, `execution_satisfied_only_checked` | P, S | `grant-observed`, `observation-checked` |
+
+The Rust says "no edge" through the proved `account::whole` and
+`account::search`, resolves the agent closure's references through the
+facts `agent inspect` reads (`compose::RefFact`), and copies each standing
+from `plan::judge`, the judgment `plan status` shows
+(`execution_view_preserves_judgment` holds by construction and is tested,
+not proved). `execution_reference_unique`'s resolver over the other
+definition kinds is tested. The contract theorems stay with #146.
 
 **Referent:** the identified definition or run record asked about.
 **Universe:** the declared definition roots and selected run/record set,
@@ -258,3 +282,8 @@ by the fixtures; they do not block the existing native domain vocabulary.
   own. #146 stays behind it. See the
   [standards decision](2026-12-02-ontology-standards-decision.md).
 - 2026-12-03: proposed owner-review amendment after dev.60; stage 9 is now the named consumer and dev.64 the scheduled first slice. Added internal model constraints and evidence matrix; no acceptance or public API change.
+- 2026-12-03 (#332, dev.64): accepted under the standing acceptance of 21
+  November 2026, in the text of the owner's amendment (#348), for the first
+  slice only: the theorems above, then the inventory, the finite normal form
+  and the fixture. Public query wiring and #146 stay out and keep their
+  `blocked_on` lines.
