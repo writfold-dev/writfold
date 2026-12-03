@@ -197,6 +197,48 @@ git add .writfold/proposals && git commit -m "Propose HBR-130"   # commit it wit
 - **The cap of ten per session counts both stores**, one per ID.
 - Proposing a call the chosen store already holds writes nothing; proposing it into the other store adds a copy (to promote a local proposal to a tracked one, propose it again with `--tracked`).
 
+### Aliases from a reported miss: `propose alias`
+
+> **Status:** built in v0.6.0-dev.63 ([#22](https://github.com/writfold-dev/writfold/issues/22); [RFC](../rfcs/2026-11-21-reviewed-lookup-misses.md#as-built-v060-dev63)).
+
+When a lookup missed and you found the record some other way, say so: the phrase you tried and the record you meant. Nothing else records phrases: not `find`, not a hook, not a citation.
+
+```sh
+writfold kb propose alias runbook:ops/restart-harbor --phrase "zebra bounce"
+writfold kb proposals show 5290cd5998fa40d2     # the phrase, the first rows, the pin and an eval line
+writfold kb proposals accept 5290cd5998fa40d2   # adds the phrase to the runbook's aliases
+```
+
+```text
+proposal 5290cd5998fa40d2 [pending] alias "zebra bounce" for runbook:ops/restart-harbor @…/.git/writfold/proposals/5290cd5998fa40d2.json !proposal !local
+  field: created=2026-12-03T14:49:24Z session=s1
+  accept: writfold kb proposals accept 5290cd5998fa40d2
+  phrase: zebra bounce
+  first: nothing
+  pin: 4574bc6aa78b
+  eval: {"query":"zebra bounce","expect":["runbook:ops/restart-harbor"],"note":"real miss: caller identified target"}
+# note: queued locally (untracked, never in the work tree; lost with this clone). Accept with `writfold kb proposals accept 5290cd5998fa40d2` when the user asks; keeping the eval row is a separate choice
+# coverage=complete records=28/28 shown=1 omitted=0 offer=offer kb=4574bc6aa78b index=rebuilt cursor=none q=610d46e3a67c
+```
+
+A phrase that already names a record is not queued:
+
+```text
+runbook runbook:ops/restart-harbor Restart the Harbor API @runbooks/ops/restart-harbor.md:1
+  phrase: HBR-101
+  first: HBR-101, doc:runs/run-20261101T090000Z-a1b2c3/checkpoint.md, project:harbor, HBR-99, inv:2026/2026-02-10-flush-stalls
+  eval: {"query":"HBR-101","expect":["runbook:ops/restart-harbor"],"note":"real miss: caller identified target"}
+# note: "HBR-101" already names HBR-101 exactly: an alias would collide with it; nothing was queued
+# coverage=complete records=28/28 shown=1 omitted=0 offer=named kb=4574bc6aa78b index=fresh cursor=none q=4b7450865ae5
+```
+
+- **The phrase is looked up again**, against the KB as it is now, as an unscoped `find` with suggestions left out. The pair is queued only when the target is a Markdown record (its `aliases` are front matter), it is not among the first five rows, and the phrase names no record exactly (by ID, ticket, typed ID or another record's alias; one record or several). Otherwise the answer is the target's row and a note saying which (`offer=named`, `found` or `ineligible` in the trailer), exit 2, and nothing is queued. An unknown or ambiguous target is refused (exit 3).
+- **Local only.** The proposal goes to the local queue even when `.writfold/proposals/.tracked` exists, and `--tracked` is refused: the phrase reaches no tracked file until you accept it. Its ID is the target and the phrase, so the same pair reported again, from any session, is one proposal. The cap of ten per session applies.
+- **Accept rechecks.** `proposals accept` looks the phrase up again and compares the target's bytes with those seen when it was proposed. It writes only if the pair is still a miss, the phrase is still unclaimed and the target is unchanged, and then only the `aliases` line (`aliases: [a, zebra bounce]`, or a new `aliases: [zebra bounce]` at the end of the front matter); every other field stays as it was. Anything else is refused (exit 3) with the reason, and the record and the proposal are kept. If the alias is already on the target alone (a retry after an interrupted accept), the proposal is removed and nothing is written. `drop` writes nothing.
+- **The eval line is yours to keep.** Each report shows one line in the [`find --eval`](validation.md#lookups-find---eval) format. Adding it to `.writfold/queries.jsonl` (or a private file) is a separate, deliberate edit; nothing writes it for you, and a report you do not accept can still be kept there.
+- The phrase is one line with no comma, bracket or quote. A JSON record such as an asset keeps its `aliases` in its JSON: edit them in Git.
+- The decisions are proved: `miss::propose` (`proposal_only_after_miss`, `no_proposal_when_phrase_names_another`, `offer_iff`) and `miss::accept` (`apply_iff`, `retry_iff`), linked to `Calculus.nameable` (law R).
+
 ## What was written since: `kb delta`
 
 > Built in v0.6.0-dev.1.

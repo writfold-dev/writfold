@@ -2,11 +2,11 @@
 rfc: "2026-11-21-reviewed-lookup-misses"
 title: "Turn a reported lookup miss into a reviewable alias"
 status: accepted
-implementation: not-started
+implementation: complete
 authors:
   - astra
 created: 2026-11-21
-updated: 2026-11-21
+updated: 2026-12-03
 issue: https://github.com/writfold-dev/writfold/issues/22
 milestone: "v0.6.0"
 supersedes: []
@@ -51,6 +51,27 @@ After #41 and owner acceptance: prove the kernel; exercise rank five vs six, an 
 
 - 2026-11-21: draft for owner review. Is explicit reporting plus opt-in retention sufficient, instead of passively recording searches? No format or new verb accepted here.
 
+## As built (v0.6.0-dev.63)
+
+This section amends the proposal above where the code differs; the rest stands as written.
+
+**Proof obligations.** The kernel is `writfold_core::miss` (not `find::propose`), proved in `proofs/Writfold/Miss.lean`:
+
+- `miss::propose(hits, target, eligible, exact) → Offer | Named | Found | Ineligible`. `hits` are the numbered records of `find`'s actual rows in order (suggestions dropped by the caller); the kernel itself looks at the first `FIRST = 5`. The target is always identified: an unknown or ambiguous target is refused by the caller (exit 3) before the kernel, so the kernel takes no "identified" input. `exact` is the number of records the phrase resolves to exactly, so one and several are both a collision. The non-offers say why, for the caller's message; each is a non-offer for the theorems.
+- `proposal_only_after_miss`, `no_proposal_when_phrase_names_another` and `offer_iff` as stated above (`offer_iff`: `Offer` iff eligible, `exact = 0` and the target not in the first five). The two theorems about the first five unfold `FIRST` themselves, so the mutant `miss-first-row-only` (`FIRST = 1`) breaks them on a rank-five target, not only a lemma. Mutants: `miss-one-exact-offered`, `miss-ambiguous-offered` (the collision check weakened), `miss-unsupported-offered`, `miss-always-refuses`.
+- `miss::accept(owner, eligible_now, pin_matches) → Apply | AlreadyApplied | Refuse` with `owner : Nobody | This | Other` (the `exact_owner` above: `This` is the target alone through this alias; the target by its own ID, another record or several are `Other`). `apply_iff` and `retry_iff` as stated; mutants `alias-pin-ignored`, `alias-recheck-ignored`, `alias-collision-retried`.
+- Law R: `propose` is linked to `Calculus.nameable` (`proofs/Calculus/Referent.lean`: the phrase's resolution is `none`, the thing was not shown first, it can carry a name), with `nameable_unresolved`, `nameable_unshown` and `nameable_ambiguous_never` (core mutants `nameable-ignores-resolution`, `nameable-ignores-shown`); `found` and `accept` are declared out.
+
+**Behaviour.**
+
+- `writfold kb propose alias TARGET --phrase PHRASE [--session ID] [--local]`. `--tracked` is refused (exit 1), as is any record option. The phrase is one line with no comma, bracket or quote (it is written into a front-matter list).
+- Eligible means a Markdown record: the `aliases` key of #41 is front matter. A JSON record (an asset, whose `aliases` came later with `record asset`) is `ineligible` and the message says to edit it in Git.
+- A non-qualifying pair answers the target's row with `phrase`, `first` and `eval` lines, the trailer word `offer` (`named`, `found` or `ineligible`) and exit 2; nothing is queued. An offer answers the proposal's row (trailer `offer=offer`, exit 0).
+- The proposal is an ordinary `writfold-proposal/1` file of kind `alias` in the local queue, whatever the marker says. Its ID is the digest of the target and the phrase only, so the same pair from any session is one proposal; it also keeps the target's path, the SHA-256 of its bytes, the KB pin and the first five IDs. `proposals list` summarises it as `alias "PHRASE" for TARGET`; `proposals show` adds `phrase`, `first`, `pin` and `eval` lines instead of `call`. It has no run.
+- `proposals accept` answers the target's row with the trailer word `accept` (`applied` or `already-applied`); a refusal is exit 3 and keeps the record and the queue. The write is one `Replace` of the target expecting the bytes recorded at proposal time, under the existing lock, so a change between the check and the write is refused too. The new value appends the phrase to the list as written (`aliases: [a, PHRASE]`), or adds `aliases: [PHRASE]` at the end of the front matter; `updated` is not touched.
+- Exercised by `crates/writfold-kb/tests/alias_proposals.rs`: rank five against rank six through the real `find`, a phrase that names a record, a JSON target, an unknown target, a repeated pair from a second session, the tracked marker (no file in the work tree), a target changed since the proposal, a new owner of the phrase, and a retry after the write and before the queue's removal. Not exercised: two processes reporting at the same instant (the queue's create-new link is the existing proposal protocol) and a second clone (the queue is in the Git directory, so a clone has none).
+
 ## Decision log
 
 - 2026-11-21: accepted under the owner's standing acceptance of RFCs (owner, 21 November: proceed, review and amend later). #4 and #41 have landed on main (v0.6.0-dev.12).
+- 2026-12-03: implemented in v0.6.0-dev.63 (#22) as amended in [As built](#as-built-v060-dev63): the kernel is `miss::propose` and `miss::accept` with an identified target and a count of exact owners, linked to `Calculus.nameable` (law R); only Markdown records are eligible.
