@@ -36,6 +36,8 @@ $ writfold kb why "batch ledger" --json
 
 A run row (`runs`, `resume`) of a run that was closed and is open again (from v0.6.0-dev.41, #271) gains the key `reopened`, an object `{"at", "note", "by", "was_closed"}` (`by` and `was_closed` null when not recorded), and a `more` entry with the `label` `reopened`. A run whose `writfold-run.json` cannot be read has the flag `sidecar-unreadable` and the status `other`. The key is absent from every other row.
 
+A KB-wide `brief` (`--all`, or no project named and none inferred) starts with a row of kind `kb` (from v0.6.0-dev.59, [#339](https://github.com/writfold-dev/writfold/issues/339)): `id` `.`, `text` `KB-wide brief: N project(s)`, `section` `header`, no `status`, `path`, `line` or `more`. The project rows that followed the header before still follow it, unchanged, so a reader that takes the rows of kind `project` reads the same projects. The `checkpoint` section may now hold more than one `run` row: the newest run with its `note` entries, then up to five other open runs without entries; a `notes` entry counts any left out. `stale` may add one `notes` entry naming the citations it found fresh; its rows and counts are unchanged.
+
 Each entry of `more` has `label` (`why`, `note`, `cite`, `next` and so on), `text`, `path`, `line` and `flags`, with the same meanings. It may also have `status` (a string): the continuation's state. This key is absent, not null, when the verb does not supply a state.
 
 ### Keys only some verbs add

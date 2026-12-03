@@ -6,7 +6,7 @@ implementation: complete
 authors:
   - tknawara
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 issue: "https://github.com/writfold-dev/writfold/issues/328"
 milestone: "v0.6.0-dev.53"
 supersedes: []
@@ -81,7 +81,99 @@ store kernels), unchanged.
   layout's rule (every other top-level directory is a project) is
   unchanged and is now written down.
 
+## Amendment (#339): the KB-wide brief's header and open runs; what `stale` found fresh
+
+Found with v0.6.0-dev.53 on the same demo, after the home above
+([#339](https://github.com/writfold-dev/writfold/issues/339)): at the root
+of `harbor` the KB-wide brief was headed `project project:docs`, its first
+row, because the header of a KB-wide brief was the list of every project
+record and `docs/` is a project by the layout's rule; it listed only the
+newest run, so the second open run was left out without being counted;
+and `kb stale` with nothing stale printed only its trailer.
+
+### Proof obligations (calculus first)
+
+1. **Kernel.** `writfold_core::brief::listed(open, limit) -> usize` and
+   `left(open, limit) -> usize`: besides the newest run, whose last
+   checkpoint the brief shows as before, it lists `listed` of the `open`
+   open runs in scope, at most `limit`, and counts `left` in a note.
+2. **Theorems** (`proofs/Writfold/Brief.lean`): `listed_spec` (`min open
+   limit`), `left_spec`, `listed_bounded`, `accounted` (listed and left
+   out add up to every open run: none is dropped uncounted),
+   `left_zero_iff` (nothing is left out exactly when every open run fits),
+   `listed_newest` (over the caller's newest-first list the listed are its
+   first ones and the left out are exactly the rest). Mutants:
+   `brief-listed-past-limit` (breaks `listed_spec`), `brief-left-uncounted`
+   (breaks `left_spec`).
+3. **Law.** `brief.left` implements `Calculus.remainder` (law U):
+   `brief_left_implements`, `brief_left_counted` in
+   `proofs/Writfold/Conform/Universal.lean`. `brief.listed` is declared
+   out: min arithmetic, with the remainder linked.
+4. **Tested, not proved.** Which runs are open (`runs::state`, as `runs
+   --open` reads it) and their order (newest activity first, the order of
+   `runs --open`); the header row; the rows and the notes; the fresh note
+   of `stale` (display over verdicts already decided by
+   `referent::settle`). `crates/writfold/tests/kb_brief_self.rs` runs all
+   three through the binary.
+
+### Behaviour
+
+- **Header.** A KB-wide brief (`--all`, a KB home, no home, an unknown
+  project) is headed by one row `kb . KB-wide brief: N project(s)`: kind
+  `kb`, ID `.` (the KB's root, which every row's path is relative to), in
+  the `header` section. Each project record's row follows it, as before,
+  so the brief is never headed by a project and a reader still sees what
+  to narrow it to; JSON readers that take the project rows of `brief
+  --all` (`writfold watch`) read them unchanged. A brief for a project is
+  headed by that project's row, as before. Dropping the project rows was
+  considered and rejected: it would break those readers and leave no list
+  of what a project argument may be.
+- **Open runs.** After the newest run and its last checkpoint entry, the
+  `checkpoint` section lists the other open runs in scope (a project's,
+  for a project brief), newest activity first, one row each
+  (`run ID [open] TASK (checkpoint WHEN) @runs/ID/checkpoint.md:N`, no
+  entry lines: `resume ID` has them), at most 5. Past that a note says
+  ``N more open run(s) left out of the brief (it lists 5, newest first);
+  `writfold kb runs --open` lists them all`` (`--project P` for a project
+  brief), as `resume --packet` notes the rows it left out. Rows the budget
+  cannot hold still move after every section and are counted in
+  `omitted=`, as before.
+- **Fresh citations.** `stale` adds one note when any citation it checked
+  is fresh: `F of N checked citation(s) found fresh: TARGET @PATH:LINE, …`,
+  naming the first three and `(+K more)`. Rows, counts and the trailer are
+  unchanged, so JSON gains only the note. `--offline`, which checks few
+  kinds, adds no such note.
+
+### As built (v0.6.0-dev.59)
+
+As above. On `harbor` (second clone, two open runs), `writfold kb brief`
+was:
+
+```
+project project:docs project:docs @docs/research/batch-writes.md:1
+run run-…-d742f7 [open] Rotate the signing key (checkpoint …) @runs/run-…-d742f7/checkpoint.md:2
+  note: start @runs/run-…-d742f7/checkpoint.md:4
+```
+
+and is:
+
+```
+kb . KB-wide brief: 1 project(s)
+project project:docs project:docs @docs/research/batch-writes.md:1
+run run-…-d742f7 [open] Rotate the signing key (checkpoint …) @runs/run-…-d742f7/checkpoint.md:2
+  note: start @runs/run-…-d742f7/checkpoint.md:4
+run run-…-b4b0be [open] Batch ledger writes (checkpoint …) @runs/run-…-b4b0be/checkpoint.md:10
+```
+
+On the first clone, with the store mapped, `writfold kb stale` printed only
+its trailer and now prints first
+`# note: 1 of 1 checked citation(s) found fresh: code:scratch:replay/timing.txt:1-3 @runs/run-…/artifacts/….json:6`.
+
 ## Decision log
 
 - 2026-12-02: drafted and accepted under the standing acceptance (owner,
   21 November 2026); implemented on the branch for #328.
+- 2026-12-03: amended for #339 (the KB-wide brief's `kb` header row, its
+  open runs counted through the proved `brief::listed`/`brief::left`, and
+  `stale`'s fresh note); accepted under the standing acceptance and
+  implemented on the branch for #339.

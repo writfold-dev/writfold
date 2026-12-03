@@ -18,6 +18,16 @@ investigation inv:2026/2026-06-01-flush-stalls-again [open] opened after sig:fsy
 
 (Four of the nine rows are left out here.) `stale` prints one row per citation that is not fresh. Narrow it with `stale <project>` or `stale <path>`.
 
+A fresh citation has no row. When any checked citation is fresh, one note says so, naming the first three and counting the rest (from v0.6.0-dev.59, [#339](https://github.com/writfold-dev/writfold/issues/339)), so a run with nothing stale still says what it checked:
+
+```text
+$ writfold kb stale
+# note: 1 of 1 checked citation(s) found fresh: code:scratch:replay/timing.txt:1-3 @runs/run-20261203T083947Z-b4b0be/artifacts/20261203T083955Z-316193.json:6
+# coverage=complete records=35/35 shown=0 omitted=0 checked=1 stale=0 unverifiable=0 kb=228bb3933d50 index=fresh cursor=none q=4b50c68a7933
+```
+
+More than three read `… found fresh: A @p:l, B @p:l, C @p:l (+N more)`. Rows, counts and the trailer are unchanged; in JSON it is one more entry of `notes`. `stale --offline`, which checks few kinds, adds no such note.
+
 `stale` scans the KB's records. A file Git lists under the KB that is not a record kind (a `.txt`, `.yaml` or `.toml` beside the records) and holds a citation token is not scanned: it is counted as `unscanned=N`, the first are named in a note, and the answer is partial (exit 2) until it moves into a record or out of the KB (from v0.6.0-dev.35, #217). Dot-paths such as `.writfold/`, a run's observations, receipts and evidence, and `inventory/cursors/` are out by the layout and are not counted.
 
 | Flag | Meaning | What to do |
