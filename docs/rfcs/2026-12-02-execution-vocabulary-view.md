@@ -221,6 +221,63 @@ Stage 1–8 of the journey shipped in dev.58; stage 9 is a concrete consumer, an
 
 **Scheduling recommendation for grooming.** Keep #332's dev.64 first slice. Make #116's checker-resource completeness/currency and #146's actual observed request/response checks explicit near-term successors (coordinate shared bindings rather than two mechanisms). #108 owns reviewed lesson applicability and use; connect lesson/observation sources without a new automatic-learning claim. Neither the deferred contract validator nor new public query syntax blocks the finite view. All new decisions still need the obligations above and gate evidence before wiring.
 
+## As built: the first slice (#332, v0.6.0-dev.64)
+
+The proofs first (above, "As proved for the first slice"), then:
+
+- **The inventory and the normal form.** `crates/writfold-kb/src/execution/`
+  builds one `View` from the files and records that already exist, through
+  their own readers: `kb lint`'s file reader and the closure table
+  `agent inspect` reads (`agents::refs`), `plan::template`, `plan::Loaded`
+  and `plan::judge`, `agents::invocation::list` and
+  `deliver::candidate::list`. Nothing is written and no record kind is
+  added; no built-in definition is copied. The normal form is
+  `writfold-execution-view/1` (`json::to_json`), registered in the sort
+  register under `index` (derived) and documented in the
+  [agents guide](../guide/agents.md#the-execution-view-internal):
+  `snapshot` (a digest over the roots and each node's identity and
+  revision, the run, each root of the scopes `definitions`, `run` and
+  `calls` with `read|unread|missing`), `nodes`, `edges`, `remainder` and
+  `scopes` (`whole`, `left`), every list sorted.
+- **Identities.** A definition is `<kind>:<root>:<name>`, its root `kb`
+  or the subject repository's name (never a machine path); a template step
+  `template-step:<root>:<template>/<step>`; an instantiated step
+  `step:<run>:<path>`; a run record `<kind>:<KB path>`; a premise
+  `record:<ID>`. A revision is the digest of the file's bytes (a premise's
+  Git blob), kept apart from the identity; an edge that pins one (a step's
+  snapshot, a closure, a used definition's recorded digest, a recorded
+  premise) carries it as its own `revision`.
+- **Classes.** Authored fields are `declaration`; a run's events,
+  invocations and candidates are `observation`; a check receipt is
+  `checked`, a statement `attested` or `waived` by its own `kind`. Only a
+  `stands-on` edge carries a standing, and it is `plan::judge`'s,
+  copied; a profile's closure is `agent inspect`'s, copied. No standing is
+  computed by the view.
+- **Remainder and scopes.** Each root not read, each edge that did not
+  resolve and each file or record that did not read is left over in its
+  scope; `View::any` is `account::search` over `account::whole` of the
+  scope. The `calls` scope's one root is unread: nothing in this slice
+  reads a worker's tool calls (#146).
+- **Fixture.** `tests/execution_view.rs` walks the agent example (the
+  plan's step also owing a repository gate and relying on `HBR-101`) with
+  the fake worker and checks the trace from profile to reflection, the
+  agreement with `agent inspect --json`, `plan status --gates --json` and
+  `gate status --json` before and after the gate and the advance, the
+  classes, and the same normal form after `kb index` is rebuilt.
+  `tests/execution_adverse.rs`: a whole scope says none and a witness yes;
+  a missing tool (unresolved, kept, left over, unknown, inspect refused
+  with the same reason); a tool in both roots (ambiguous, never a witness);
+  an unread repository and a missing run (unknown, not none); a stale
+  receipt (never `satisfied`, as `gate status` and `plan status` say); a
+  candidate naming an invocation the run does not hold (unresolved); a
+  skill edited after prepare (the recorded revision beside the present).
+- **Not in this slice.** No verb, flag or query atom; no public schema
+  commitment (internal until the CLI amendment). A template's `premise=`
+  declarations are not drawn (a done step's recorded premises are). The
+  contract theorems, the `reported call` and `failing payload` rows of the
+  acceptance matrix, and a domain asset beyond a premise record wait for
+  #146, the next slice and stage 9 of the journey.
+
 ## Compatibility and reversibility
 
 Existing definitions and record formats remain the source. A derived view
@@ -287,3 +344,5 @@ by the fixtures; they do not block the existing native domain vocabulary.
   slice only: the theorems above, then the inventory, the finite normal form
   and the fixture. Public query wiring and #146 stay out and keep their
   `blocked_on` lines.
+- 2026-12-03 (#332, dev.64): first slice built as recorded under "As
+  built"; implementation `in-progress`. No kernel and no public surface.

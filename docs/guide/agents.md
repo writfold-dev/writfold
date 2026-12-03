@@ -278,6 +278,30 @@ From v0.6.0-dev.36 ([#233](https://github.com/writfold-dev/writfold/issues/233))
 
 The harness's `agent_type` never enters a checklist's standing: a forged session ledger changes no item.
 
+## The execution view (internal)
+
+> **Status:** v0.6.0-dev.64, the first slice of [#332](https://github.com/writfold-dev/writfold/issues/332) ([RFC](../rfcs/2026-12-02-execution-vocabulary-view.md)). No verb prints it yet: it is a library function (`writfold_kb::execution::build`) and a fixture. Its command and its JSON become public only after the RFC is amended with them.
+
+The execution view puts the files on this page and one run's records into one sourced graph: the profile, the skills it includes and the tools it grants, the tools each skill requires and the plan it names, the template's steps and what each owes, the run's steps, the invocation `agent prepare` recorded, the candidate that reports it, its check receipts and statements, the receipt or statement each gate stands on, the KB records a done step recorded as premises, and the run's checkpoint. It writes nothing and holds nothing of its own: rebuilt from the same files and records it reads the same, also after `kb index` is rebuilt.
+
+Its normal form, schema `writfold-execution-view/1`:
+
+| Key | What it holds |
+|---|---|
+| `snapshot` | `digest` (over the roots and each node's identity and revision), `run`, and `roots`: each root of each scope (`definitions`: `kb` and the repository by its name; `run`: the run and its subject repository; `calls`: the tool calls a worker made, which nothing reads yet) and whether it was `read`, `unread` or `missing` |
+| `nodes` | `id` (`<kind>:<root>:<name>` for a definition, `step:<run>:<path>` for a step, `<kind>:<path>` for a record), `kind`, `root`, `path`, `revision` (the digest of the bytes, or a premise's Git blob), and, where an existing verb already decides one, `state` (a step's, folded from its events) and `judgment` (a profile's closure as `agent inspect` gives it; each gate of a judged step with its standing as `plan status` gives it) |
+| `edges` | `from`, `rel` (`includes`, `grants`, `requires`, `names-plan`, `needs`, `has-step`, `owes`, `uses`, `instance-of`, `premise`, `prepared-for`, `at-step`, `used`, `reports`, `of-mode`, `checks`, `states`, `stands-on`, `reflection`), `to`, `target` (`resolved`, `unresolved` or `ambiguous`), `source` (the file and key, or the record, that states it), `class` (`declaration`, `observation`, `checked`, `attested`, `waived`), and, when the source pins one, `revision`; only `stands-on` carries a `standing` |
+| `remainder` | each root not read, each edge that did not resolve and each file or record that did not read, with why |
+| `scopes` | for each scope, whether it is `whole` and how much is `left` |
+
+What it may say is proved in `proofs/Calculus/Execution.lean`:
+
+- Every edge has a source, and a definition whose name only matches is never an edge. A reference that does not resolve stays an edge, unresolved or ambiguous, and is left over; a tool defined in both roots is ambiguous, never a witness.
+- "There is no such edge" is said only over a scope with nothing left over (law U, through the proved `account::whole` and `account::search`). A missing tool, a repository that is not there, a run that cannot be read: each leaves the answer unknown, never no.
+- An edge keeps its source's class (law P). A profile's grant is a declaration and never an observed call: the view reads no tool call, so "was `repo.read` called?" is unknown. An invocation or a report is an observation and carries no standing. The only standings shown are the ones `plan status` shows, copied; a receipt about other bytes stands `stale`, never `satisfied`.
+
+The fixture (`crates/writfold-kb/tests/execution_view.rs`, `execution_adverse.rs`) walks the example above with the fake worker, adds a repository gate and a premise to its step, and checks the view against `agent inspect`, `plan status --gates` and `gate status` on the same snapshot, before and after the index is rebuilt; then a missing and a duplicated tool, an unread repository and run, a stale receipt, a candidate naming an invocation the run does not hold, and a skill edited after prepare. It is a fixture: the fake worker proves nothing about a real model.
+
 ## What is proved and what is tested
 
 The decisions are kernels in `writfold-core`, proved in Lean ([assurance](assurance.md)):
