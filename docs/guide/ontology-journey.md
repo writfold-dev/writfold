@@ -295,7 +295,7 @@ From v0.6.0-dev.57 ([#326](https://github.com/writfold-dev/writfold/issues/326))
 | a file in scope (**checker input**) | `[stale]` | `HBR-7 [held]` | `changed in scope: inventory/assets/harbor-spare.json` |
 | judged for another repository (**subject**) | `[open]` | none | `no receipt in this run for other` |
 
-After the ticket edit the recipe runs the gate again: the new receipt records the new blob and the gate reads `[satisfied]`; the first receipt's bytes are unchanged in every row (`receipt unchanged: yes`). This output is from the v0.6.0-dev.56 binary built on the #326 branch, not from a release. The checker here happens to read the ticket, but Writfold does not hand it the ticket or check that it read it: a held premise says the ticket had these bytes before and after the check and has them now ([snapshot contract](../rfcs/2026-12-02-premise-pins.md#the-snapshot-contract-observed-input)).
+After the ticket edit the recipe runs the gate again: the new receipt records the new blob and the gate reads `[satisfied]`; the first receipt's bytes are unchanged in every row (`receipt unchanged: yes`). This output is from the v0.6.0-dev.57 release binary (`writfold-x86_64-linux-musl`, SHA-256 `9db63910…2746ad`), replayed after the tag; it matches the branch build's. The checker here happens to read the ticket, but Writfold does not hand it the ticket or check that it read it: a held premise says the ticket had these bytes before and after the check and has them now ([snapshot contract](../rfcs/2026-12-02-premise-pins.md#the-snapshot-contract-observed-input)).
 
 ## 7. Replay
 
