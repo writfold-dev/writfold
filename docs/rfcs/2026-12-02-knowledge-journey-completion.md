@@ -222,10 +222,15 @@ notions it exercises, and #332 adds the rest when it is built.
 
 ## Unresolved questions
 
-For #327, settle the exact selected-premise command and the displayed
-distinction between adopted premises and mechanically checked work before
-accepting its implementation amendment. For #326, settle the snapshot
-contract supplied to a checker. Neither needs a global replan engine.
+None. Both questions are settled in the
+[premise RFC](2026-12-02-premise-pins.md). For #326, the
+[snapshot contract](2026-12-02-premise-pins.md#the-snapshot-contract-observed-input)
+is observed input: the checker is handed nothing, and a receipt says only
+that a premise had the same bytes before and after the check. For #327,
+the [adoption amendment](2026-12-02-premise-pins.md#adoption-implementation-amendment-327)
+fixes the command (`plan repin --step --premise --revision --reason --by`)
+and the display (`[adopted]`, never a satisfied gate). Neither needed a
+global replan engine.
 
 ## Decision log
 
