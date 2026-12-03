@@ -37,6 +37,7 @@ pub enum Kind {
     VocabKind,
     VocabRelation,
     VocabLifecycle,
+    Links,
 }
 
 /// One file read: where it is, how it is shown, its text and its faults.
@@ -87,6 +88,7 @@ fn check(kind: Kind, origin: Origin, dir: &Path, stem: &str, shown: &str, text: 
         Kind::Repo => crate::declared::check::check(text, stem, shown).err(),
         Kind::Queries => crate::verbs::eval::lint(text, shown),
         Kind::Record => None,
+        Kind::Links => crate::history::links::check(text, shown).err(),
         Kind::Catalog => crate::catalog::decl::check(text, stem, shown).err(),
         Kind::Harness => crate::guard::binding::check(text, stem, shown).err(),
         Kind::VocabKind => crate::vocab::decl::kind(text, stem, shown).err(),
@@ -295,6 +297,7 @@ pub fn execute(
         all.extend(queries(kb));
         all.extend(super::lint_site::file(kb));
         all.extend(super::lint_runs::file(kb));
+        all.extend(super::lint_links::file(kb));
     }
     if let Some(top) = &repo {
         let name = top

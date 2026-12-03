@@ -29,6 +29,7 @@ pub mod gate;
 pub mod guard;
 pub mod handoff;
 pub use verbs::index::index_verify_with;
+pub mod history;
 pub mod hook;
 pub mod index;
 pub mod init;

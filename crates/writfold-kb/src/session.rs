@@ -17,6 +17,9 @@ pub struct Session<'a> {
     pub file: Option<PathBuf>,
     /// The commit an `--at` answer is as of (#43); `None` for today's KB.
     pub at: Option<String>,
+    /// The repository and commit an `--at` answer reads history from
+    /// (#31); `None` for today's KB, which reads it from `HEAD`.
+    pub origin: Option<(crate::workspace::Repo, String)>,
     /// Seconds since the epoch, for `ttl` checks.
     pub now: i64,
     /// What readers show for a citation, loaded on first use (#35).
@@ -53,6 +56,7 @@ impl<'a> Session<'a> {
             index: opened.state,
             file: opened.file,
             at: None,
+            origin: None,
             now,
             view: std::cell::OnceCell::new(),
             vocab: std::cell::OnceCell::new(),

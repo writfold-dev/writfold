@@ -247,6 +247,9 @@ fn accept(text: &str) -> TestResult {
         schema @ ("writfold-guard-rule/1" | "writfold-guard-site/1" | "writfold-harness/1") => {
             guard_file(schema, text, &map)
         }
+        "writfold-links/1" => writfold_kb::history::links::check(text, "links.toml")
+            .map(|_| ())
+            .map_err(|r| format!("{r:?}").into()),
         "writfold-run-policy/1" => Ok(writfold_kb::runs::policy::parse_policy(text).map(|_| ())?),
         "writfold-plan/1" => {
             let name = string(&map, "name")?;

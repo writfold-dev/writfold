@@ -2,7 +2,9 @@
 //! `ev:<home>/<stem>`, `sig:<id>`, `inv:<id>`, `proposal/<id>`, a ticket)
 //! or a code locator (`<repo>@<commit>:<path>[:a-b]`, `code:<repo>:<path>`).
 //! Referrers come from the edges table, so the ID-boundary rule of mentions
-//! applies; the record's own home files are marked `self`.
+//! applies; the record's own home files are marked `self`. A target in the
+//! tracker vocabulary's forms also lists the commits whose trailers name it
+//! ([`super::tracker`], #31).
 use super::{BOUNDARY, ambiguous, link, node_row, unknown};
 use crate::emit::{Answer, More};
 use crate::error::Result;
@@ -94,7 +96,7 @@ pub fn uses(session: &Session<'_>, target: &str) -> Result<Answer> {
         None => match query::resolve(&session.conn, target)? {
             Resolved::One(rec) => (rec.id.clone(), None, Some(*rec)),
             Resolved::Many(candidates) => return Ok(ambiguous(session, target, &candidates)),
-            Resolved::None => return unknown(session, "unresolved-id", target, &[]),
+            Resolved::None => return named_only(session, target),
         },
     };
     let mut groups: BTreeMap<(u8, String), Vec<More>> = BTreeMap::new();
@@ -154,6 +156,31 @@ pub fn uses(session: &Session<'_>, target: &str) -> Result<Answer> {
     }
     if let Some(rec) = &rec {
         super::material::append(session, rec, &mut answer)?;
+        if let Some(named) = super::tracker::uses(session, target)? {
+            join(&mut answer, named);
+        }
     }
     Ok(answer)
+}
+
+fn join(answer: &mut Answer, other: Answer) {
+    answer.rows.extend(other.rows);
+    answer.words.extend(other.words);
+    answer.notes.extend(other.notes);
+}
+
+/// A target no record answers to: the commits whose trailers name it when
+/// it is a tracker reference (#31), else unknown.
+fn named_only(session: &Session<'_>, target: &str) -> Result<Answer> {
+    let named = super::tracker::uses(session, target)?;
+    match named {
+        Some(named) if !named.rows.is_empty() => Ok(named),
+        _ => {
+            let mut answer = unknown(session, "unresolved-id", target, &[])?;
+            if let Some(named) = named {
+                join(&mut answer, named);
+            }
+            Ok(answer)
+        }
+    }
 }

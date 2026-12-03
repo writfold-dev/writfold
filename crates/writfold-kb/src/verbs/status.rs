@@ -1,6 +1,7 @@
 //! `status <id|project>` (read): the state of one record and, for a ticket
 //! or any record others point at, the records that track it. Tracker links
-//! come from fields (`prs`); commit trailers are not read yet.
+//! come from fields (`prs`) and from the trailers of the commits behind the
+//! record's file ([`super::tracker`], #31).
 use super::{BOUNDARY, ambiguous, link, node_row, record_row, unknown};
 use crate::emit::{Answer, More, Row};
 use crate::error::Result;
@@ -101,6 +102,7 @@ pub fn status(session: &Session<'_>, target: &str) -> Result<Answer> {
     let mut answer = Answer::default();
     answer.rows.push(row);
     answer.rows.extend(trackers(session, &rec)?);
+    super::tracker::status(session, &rec, &mut answer)?;
     Ok(answer)
 }
 

@@ -47,6 +47,10 @@ pub fn run(
     session.pin = pin(commit.as_str());
     session.index = IndexState::At;
     session.at = Some(short.clone());
+    session.origin = ws
+        .repo
+        .clone()
+        .map(|repo| (repo, commit.as_str().to_owned()));
     let cwd = match request.cwd.strip_prefix(&ws.root) {
         Ok(inside) => scratch.root.join(inside),
         Err(_) => request.cwd.clone(),

@@ -22,5 +22,5 @@ run run-20261101T090000Z-a1b2c3 [open] Batch ledger writes rollout @runs/run-202
   via: project (field) @runs/run-20261101T090000Z-a1b2c3/manifest.json:4
 asset tide-dashboard [active] Tide latency dashboard @inventory/assets/tide-dashboard.json:8
   via: project (field) @inventory/assets/tide-dashboard.json:9
-# coverage=complete records=28/28 shown=11 omitted=0 kb=d5db758bda80 index=fresh cursor=none q=44aa4060e4e0
+# coverage=complete records=28/28 shown=11 omitted=0 tracker=none kb=d5db758bda80 index=fresh cursor=none q=44aa4060e4e0
 # exit=0

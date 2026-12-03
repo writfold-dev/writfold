@@ -17,5 +17,5 @@ asset tide-dashboard [active] Tide latency dashboard @inventory/assets/tide-dash
   via: monitors (authored) @inventory/relationships/monitors__tide-dashboard__harbor-api.json:4
 doc doc:runs/run-20261101T090000Z-a1b2c3/checkpoint.md @runs/run-20261101T090000Z-a1b2c3/checkpoint.md
   via: mentions (mention) @runs/run-20261101T090000Z-a1b2c3/checkpoint.md:4 !inferred
-# coverage=complete records=28/28 shown=8 omitted=0 kb=d5db758bda80 index=fresh cursor=none q=684e80fee6ec
+# coverage=complete records=28/28 shown=8 omitted=0 tracker=none kb=d5db758bda80 index=fresh cursor=none q=684e80fee6ec
 # exit=0

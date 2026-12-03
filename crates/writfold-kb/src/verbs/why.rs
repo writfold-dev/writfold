@@ -172,6 +172,7 @@ fn decision(
         });
     }
     row.more.extend(rationale(session, rec, sections)?);
+    row.more.extend(super::tracker::lines(session, rec)?);
     let cites = crate::stale::effective::cites(&session.conn, &rec.path)?;
     for cite in cites.into_iter().take(5) {
         let line = cite.line;

@@ -8,5 +8,5 @@ project project:harbor [build] Harbor status @harbor/STATUS.md:2
   via: cites (cite) @harbor/STATUS.md:11
 doc doc:runs/run-20261101T090000Z-a1b2c3/checkpoint.md @runs/run-20261101T090000Z-a1b2c3/checkpoint.md
   via: mentions (mention) @runs/run-20261101T090000Z-a1b2c3/checkpoint.md:9 !inferred
-# coverage=complete records=28/28 shown=3 omitted=0 kb=d5db758bda80 index=rebuilt cursor=none q=a668b212156b
+# coverage=complete records=28/28 shown=3 omitted=0 tracker=none kb=d5db758bda80 index=rebuilt cursor=none q=a668b212156b
 # exit=0
