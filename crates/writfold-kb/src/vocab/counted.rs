@@ -4,10 +4,14 @@
 //! targets of its live relationship records of that type: a link whose
 //! status is a built-in closed word, or a final state of the relation's
 //! lifecycle, is not an end ([`super::live`], the liveness `out:` and
-//! `in:` read too, #340). [`writfold_core::vocab::counted`] decides; this
-//! finds the ends (tested IO). Judged by `kb vocab check`, `kb context` and
-//! the `fit:` atom of `find --where` (never on plain `find` rows) and
-//! refused at `record link` on an excess.
+//! `in:` read too, #340); a link's `from` names the record
+//! [`super::link_end`] resolves it to, as `out:` and `in:` read it (#343).
+//! [`writfold_core::vocab::counted`] decides; this finds the ends (tested
+//! IO). Judged by `kb vocab check`, `kb context` and the `fit:` atom of
+//! `find --where` (never on plain `find` rows) and refused at `record link`
+//! on an excess.
+pub use super::count_ends::{Ends, Link};
+use super::link_end::{self, From};
 use super::live::Closes;
 use super::places::{Owner, Place, end_kind, owner};
 use super::places_rel::{Table, listed_end};
@@ -15,83 +19,12 @@ use super::{Decl, EachFrom, Parsed, Relation, Vocabulary};
 use crate::emit::Row;
 use crate::index::query::Rec;
 use crate::session::Session;
-use rusqlite::Connection;
-use std::collections::HashMap;
 use writfold_core::guard::Fact;
 use writfold_core::vocab::{Ask, counted, placed};
-
-/// The record a link's `from` names when it names exactly one (an ID or
-/// another name of it), for a relationship row `r`.
-const RESOLVE: &str = "(SELECT min(a.record_id) FROM aliases a \
-    WHERE a.alias = json_extract(r.extra, '$.from') \
-    GROUP BY a.alias HAVING COUNT(DISTINCT a.record_id) = 1)";
-
-/// One relationship record, as the index holds it.
-pub struct Link {
-    pub status: String,
-    /// The record's file, as the index holds it.
-    pub path: String,
-    /// The target the index resolved the link to; `None` when it did not.
-    pub to: Option<String>,
-}
-
-/// The relationship records of a KB (or of one subject), by `(from, type)`.
-pub struct Ends {
-    /// Every relationship file parsed.
-    whole: bool,
-    by: HashMap<(String, String), Vec<Link>>,
-}
 
 /// Whether any relation of the vocabulary asks for a count.
 pub fn needed(v: &Vocabulary) -> bool {
     v.relations.read().any(|r| r.each_from.is_some())
-}
-
-impl Ends {
-    /// The relationship records of `subject`, or of every record.
-    pub fn load(conn: &Connection, subject: Option<&str>) -> Self {
-        let bad = "SELECT COUNT(*) FROM files WHERE parse_status <> 'ok' \
-                   AND path GLOB 'inventory/relationships/*'";
-        let bad: rusqlite::Result<i64> = conn.query_row(bad, [], |r| r.get(0));
-        let mut ends = Ends {
-            whole: bad.is_ok_and(|n| n == 0),
-            by: HashMap::new(),
-        };
-        // A query that failed is an index that cannot be told: not whole.
-        ends.whole &= ends.read(conn, subject).is_ok();
-        ends
-    }
-
-    fn read(&mut self, conn: &Connection, subject: Option<&str>) -> rusqlite::Result<()> {
-        // A link's `from` may be an alternate name: it counts for the asset
-        // the index resolves it to (law R), as reads do.
-        let sql = format!(
-            "SELECT src, ty, status, dst, path FROM (SELECT COALESCE({RESOLVE}, \
-            json_extract(r.extra, '$.from')) AS src, json_extract(r.extra, '$.type') AS ty, \
-            r.status AS status, r.path AS path, (SELECT dst FROM edges e WHERE e.prov_path = r.path \
-            AND e.origin = 'authored' LIMIT 1) AS dst FROM records r \
-            WHERE r.kind = 'relationship' AND r.path GLOB 'inventory/relationships/*') \
-            WHERE ?1 IS NULL OR src = ?1"
-        );
-        let mut st = conn.prepare_cached(&sql)?;
-        let rows = st.query_map([subject], |r| {
-            let key = (r.get::<_, String>(0)?, r.get::<_, String>(1)?);
-            let status: Option<String> = r.get(2)?;
-            let to: Option<String> = r.get(3)?;
-            Ok((key, status.unwrap_or_default(), to, r.get::<_, String>(4)?))
-        })?;
-        for row in rows {
-            let (key, status, to, path) = row?;
-            let link = Link { status, path, to };
-            self.by.entry(key).or_default().push(link);
-        }
-        Ok(())
-    }
-
-    fn of(&self, subject: &str, ty: &str) -> &[Link] {
-        let key = (subject.to_owned(), ty.to_owned());
-        self.by.get(&key).map_or(&[], Vec::as_slice)
-    }
 }
 
 /// The relation declaration a count is read from: the vocabulary, the
@@ -122,10 +55,16 @@ fn phrase(each: EachFrom) -> &'static str {
 /// The live ends of a subject over one relation: each distinct target of
 /// its live links (in the order met) with the files of the links that name
 /// it, and whether they are the whole of it (`Calculus.Instance.endsOf`):
-/// every file read, every link's liveness told and every live link resolved.
+/// every file read, every link's liveness told, every live link resolved,
+/// and no link whose `from` may be the subject (an ambiguous name) live or
+/// untold.
 fn traced<'e>(ends: &'e Ends, rel: Rel<'_>, (id, ty): (&str, &str)) -> Traced<'e> {
     let closes = closes(rel);
     let mut whole = ends.whole;
+    let maybe = ends.maybe_of(id, ty).iter();
+    whole &= maybe
+        .into_iter()
+        .all(|l| closes.live(&l.status) == Fact::Unmet);
     let mut seen: Vec<(String, Vec<&str>)> = Vec::new();
     for link in ends.of(id, ty) {
         match closes.live(&link.status) {
@@ -259,6 +198,12 @@ pub fn refusal(
         return None;
     }
     let here: Rel<'_> = (v, hit.decl, hit.ns);
+    // The link will count for the record its `from` names (#343).
+    let from = match link_end::resolve(&session.conn, from) {
+        Ok(From::One(id)) => id,
+        _ => from.to_owned(),
+    };
+    let from = from.as_str();
     let kind = end_kind(&session.conn, from).ok();
     if !applies(here, kind.as_deref()) {
         return None;

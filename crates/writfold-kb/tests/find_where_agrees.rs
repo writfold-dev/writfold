@@ -181,3 +181,39 @@ fn has_reads_a_key_as_required_does() -> TestResult {
     assert_eq!(found(&w, "!has:paged")?, ["platform"]);
     Ok(())
 }
+
+/// A link written from another name of an asset is its link to both
+/// readers, and one written from a name two assets answer to is neither a
+/// match nor a miss for either (#343). Failed on v0.6.0-dev.58: `out:`
+/// read the `from` as written while the count resolved it.
+#[test]
+fn a_link_from_another_name_is_the_assets_link() -> TestResult {
+    let w = owned()?;
+    let api = ", \"owner\": \"x\", \"aliases\": [\"api-svc\", \"shared\"]";
+    record(&w, "api", "service", api)?;
+    record(
+        &w,
+        "web",
+        "service",
+        ", \"owner\": \"x\", \"aliases\": [\"shared\"]",
+    )?;
+    tie(&w, "owned-by", ("api-svc", "platform"), "explicit")?;
+    assert_eq!(misfits(&w)?, ["web"]);
+    assert_eq!(found(&w, "out:owned-by")?, ["api"]);
+    assert_eq!(found(&w, "in:owned-by=api")?, ["platform"]);
+    let (body, exit) = find(&w, "is:service !out:owned-by", Some(Expect::None))?;
+    assert_eq!((ids(&body), exit), (vec!["web".to_owned()], 2), "{body}");
+    // `shared` names both services: web's count and `out:` are not told.
+    tie(&w, "owned-by", ("shared", "platform"), "explicit")?;
+    assert_eq!(misfits(&w)?, Vec::<String>::new());
+    let (body, exit) = find(&w, "is:service !out:owned-by", Some(Expect::None))?;
+    assert_eq!(ids(&body), Vec::<String>::new(), "{body}");
+    assert_eq!(body["trailer"]["counts"]["undecided"], 1, "{body}");
+    assert_eq!(
+        (body["trailer"]["expect"].as_str(), exit),
+        (Some("unknown"), 2)
+    );
+    let (body, _) = find(&w, "in:owned-by=web", None)?;
+    assert_eq!(body["trailer"]["counts"]["undecided"], 1, "{body}");
+    Ok(())
+}

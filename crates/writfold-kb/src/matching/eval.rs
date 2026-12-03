@@ -3,7 +3,8 @@
 //! `query::holds` (no coercion, an unread value is unknown), a negation
 //! by `query::negate` (a doubt stays a doubt), a clause list by
 //! `query::matched`. A subkind is `vocab::is_a`. `out:` and `in:` read a
-//! link as the count does (`vocab::live`), `has:` a key as `required` does
+//! link as the count does (`vocab::live`, its `from` through `vocab::link_end`,
+//! #343), `has:` a key as `required` does
 //! (`vocab::present`) and `fit:` the fit `kb vocab check` prints, counted
 //! relations included (`vocab::fit_is`; #340, `Calculus/Where.lean`). A
 //! link absent from the index is "none" only when every file read, every
@@ -16,6 +17,7 @@ use crate::index::query::{self, Rec};
 use crate::session::Session;
 use crate::vocab::Vocabulary;
 use crate::vocab::counted::{self, Ends};
+use crate::vocab::link_end;
 use crate::vocab::live::{self, Closes};
 use crate::vocab::names::Found;
 use crate::vocab::places::{Owner, judge_with, owner};
@@ -36,10 +38,6 @@ enum Prep {
     /// of the relation.
     Link(Option<String>, Closes),
 }
-
-/// An edge of one relation from or to a record: the other end, the status,
-/// and the file and line of the record that made it.
-type Edge = (String, String, String, u32);
 
 pub struct Evaluator<'s, 'a> {
     session: &'s Session<'a>,
@@ -82,7 +80,7 @@ impl<'s, 'a> Evaluator<'s, 'a> {
             });
         }
         let unresolved = match clauses.iter().any(|c| matches!(c.atom, Atom::Out(..))) {
-            true => unresolved(session)?,
+            true => link_end::unresolved(&session.conn)?,
             false => BTreeMap::new(),
         };
         let fits = clauses.iter().any(|c| matches!(c.atom, Atom::Fit(_)));
@@ -232,17 +230,25 @@ impl<'s, 'a> Evaluator<'s, 'a> {
         known(live::present(Some(raw), key, typed))
     }
 
-    /// `out:` and `in:`: the index's live edges, the witness with the file
-    /// and line of the relationship record that made it
+    /// `out:` and `in:`: the index's live edges, each `from` read as the
+    /// count reads it ([`link_end`], #343), the witness with the file and
+    /// line of the relationship record that made it
     /// (`Calculus.Instance.outAtom`, `inAtom`).
     fn link(&self, at: usize, rec: &Rec, (out, rel): (bool, &str)) -> Result<(Fact, Option<More>)> {
         let Some(Prep::Link(end, closes)) = self.prep.get(at) else {
             return Ok((Fact::Unknown, None));
         };
         let mut doubt = false;
-        for (other, status, path, line) in self.edges(rec, (out, rel), end.as_deref())? {
-            match closes.live(&status) {
-                Fact::Met => {
+        let conn = &self.session.conn;
+        for edge in link_end::edges(conn, &rec.id, (out, rel), end.as_deref())? {
+            let (other, path, line) = (edge.other, edge.path, edge.line);
+            // `from`: whether the link is from the one asked about; one
+            // that may be it (an ambiguous name) is a doubt while the link
+            // is live or untold, never a match or a miss.
+            match (edge.from, closes.live(&edge.status)) {
+                (Fact::Unmet, _) | (_, Fact::Unmet) => {}
+                (Fact::Unknown, _) | (Fact::Met, Fact::Unknown) => doubt = true,
+                (Fact::Met, Fact::Met) => {
                     let (src, dst) = match out {
                         true => (rec.id.as_str(), other.as_str()),
                         false => (other.as_str(), rec.id.as_str()),
@@ -256,8 +262,6 @@ impl<'s, 'a> Evaluator<'s, 'a> {
                     };
                     return Ok((Fact::Met, Some(via)));
                 }
-                Fact::Unknown => doubt = true,
-                Fact::Unmet => {}
             }
         }
         // A live link written out whose end is no record here may be the
@@ -271,27 +275,6 @@ impl<'s, 'a> Evaluator<'s, 'a> {
         };
         Ok((fact, None))
     }
-
-    /// The edges of `rel` from (`out`) or to the record, narrowed to an
-    /// end when the clause names one.
-    fn edges(&self, rec: &Rec, (out, rel): (bool, &str), end: Option<&str>) -> Result<Vec<Edge>> {
-        let (mine, theirs) = match out {
-            true => ("src", "dst"),
-            false => ("dst", "src"),
-        };
-        let sql = format!(
-            "SELECT {theirs}, status, prov_path, prov_line FROM edges WHERE {mine} = ?1 \
-             AND rel = ?2 AND (?3 IS NULL OR {theirs} = ?3) \
-             ORDER BY src, rel, dst, prov_path, prov_line"
-        );
-        let mut statement = self.session.conn.prepare_cached(&sql)?;
-        let rows = statement
-            .query_map((&rec.id, rel, end), |r| {
-                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
-            })?
-            .collect::<rusqlite::Result<Vec<_>>>()?;
-        Ok(rows)
-    }
 }
 
 /// The record a target names, as its ID; text no record answers to stays
@@ -301,20 +284,4 @@ fn end_id(session: &Session<'_>, text: &str) -> Result<String> {
         query::Resolved::One(rec) => rec.id,
         _ => text.to_owned(),
     })
-}
-
-fn unresolved(session: &Session<'_>) -> Result<BTreeMap<(String, String), Vec<String>>> {
-    let mut statement = session.conn.prepare_cached(
-        "SELECT r.src, r.rel, r.status FROM refs r WHERE r.origin = 'authored' AND NOT EXISTS \
-         (SELECT 1 FROM edges e WHERE e.src = r.src AND e.rel = r.rel \
-          AND e.prov_path = r.path AND e.prov_line = r.line)",
-    )?;
-    let rows = statement
-        .query_map([], |r| Ok(((r.get(0)?, r.get(1)?), r.get(2)?)))?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    let mut out: BTreeMap<(String, String), Vec<String>> = BTreeMap::new();
-    for (key, status) in rows {
-        out.entry(key).or_default().push(status);
-    }
-    Ok(out)
 }
