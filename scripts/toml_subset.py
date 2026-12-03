@@ -60,7 +60,15 @@ def compare(rows: list[dict]) -> tuple[list[str], str]:
     return errors, line
 
 
+def rows_of(text: str) -> list[dict]:
+    """One JSON object per `\\n`. Not `splitlines`: a document may hold U+2028
+    or U+0085, which JSON leaves unescaped and `splitlines` would cut at."""
+    return [json.loads(line) for line in text.split("\n") if line.strip()]
+
+
 def self_test() -> int:
+    line = json.dumps({"text": "a = \"x\u2028\\u0085\"\n"}, ensure_ascii=False)
+    assert len(rows_of(line + "\n" + line + "\n")) == 2, "a row is not cut at U+2028"
     good = {"text": 'a = "x"\n[t]\nb = [1, 2]\n', "accepted": True, "codes": [],
             "value": {"a": "x", "t": {"b": [1, 2]}}}
     errors, _ = compare([good])
@@ -89,7 +97,7 @@ def main(argv: list[str]) -> int:
         if test.returncode != 0:
             print("toml_subset: the Rust test failed", file=sys.stderr)
             return 1
-        rows = [json.loads(line) for line in out.read_text().splitlines() if line.strip()]
+        rows = rows_of(out.read_text(encoding="utf-8"))
     errors, line = compare(rows)
     for error in errors[:20]:
         print(f"toml_subset: {error}", file=sys.stderr)
