@@ -200,7 +200,7 @@ The command that would move a row forward is a `more` entry with `label` `next`,
 | `unreadable` | integer | files that could not be read |
 | `needs` | integer or null | the tokens the next row needs, when not even one row fits the budget |
 | `kb` | string | the KB commit, with `+dirty:N` |
-| `index` | string | `fresh`, `refreshed:N`, `rebuilt` or `behind:N` |
+| `index` | string | `fresh`, `refreshed:N`, `rebuilt`, `behind:N`, or `at` for an answer as of a commit (`--at`) |
 | `cursor` | string or null | the value for `--cursor` to get the next page |
 | `q` | string | the query digest |
 

@@ -225,8 +225,24 @@ Every answer ends with one line:
 | `shown`, `omitted`, `cursor` | rows printed, rows held back by the budget, and the value for `--cursor` to get the rest |
 | `stale`, `unverifiable` | cited sources that moved, or could not be checked |
 | `kb=<commit>+dirty:N` | the KB commit, and how many KB files have uncommitted changes |
-| `index` | `fresh`, `refreshed:N` or `rebuilt` |
+| `index` | `fresh`, `refreshed:N`, `rebuilt`, `behind:N`, or `at` for an answer as of a commit |
 | `answer=unknown reason=…` | the KB has no answer; that is not evidence about the world |
+
+## Answers as of a commit (`--at`)
+
+`brief`, `context`, `why`, `find`, `status`, `impact`, `path` and `uses` take `--at COMMIT` (from v0.6.0-dev.61, [#43](https://github.com/writfold-dev/writfold/issues/43); [RFC](../rfcs/2026-11-20-links-from-trailers-and-at-commit.md#as-built-v060-dev61-answers-as-of-a-commit)): the answer is the one the KB's files gave at that commit. `COMMIT` is anything Git names a commit by (`v1.2`, `main~3`, a hash).
+
+```text
+$ writfold kb find ledger --at v1
+decision proposal/decision/2026-03-02-batch-ledger-writes [accepted] Batch ledger writes in the API @proposals/decision/2026-03-02-batch-ledger-writes/proposal.md:5
+# note: as of 00913b8e516e: answered from that commit's KB files; no citation verdict is shown (none was judged at 00913b8e516e); `writfold kb stale` checks today's
+# coverage=complete records=26/26 shown=1 omitted=0 kb=00913b8e516e index=at cursor=none q=…
+```
+
+- **Where it reads.** The KB's files at the commit are read from Git's objects (`ls-tree`, `cat-file`) into a scratch directory under the system's temporary directory and indexed in memory; the directory is removed before the command exits. Nothing is checked out: your work tree, Git's index and the KB's index file are neither read nor written, and uncommitted changes play no part. The trailer reads `kb=<commit> index=at`.
+- **Refusals.** A name Git does not resolve to a commit (a typo, or a commit a shallow clone does not hold), or a commit at which the KB root has no `inventory/assets/` (before the KB existed), is refused, exit 3, with no answer. A verb not in the list above refuses the flag (exit 1), and so do `find --where` and `find --each`.
+- **No citation verdicts.** An answer as of a commit shows no verdict on a cited source: no `!changed` flag, no `Citations:` line, no `stale=` count, and a `why` citation reads `unchecked`. This machine's cached checks were judged against today's state of the cited repository, and a check receipt committed in the KB was judged when it was written; neither was judged at the commit you asked about. That is law A as of a commit, `Calculus.asOf_needs_commit` ([laws](../writfold/laws.md)); `writfold kb stale` checks today's.
+- **Today's parts are left out.** The scratch KB is outside Git, so the parts of an answer about today (the current run, the commits since, the behind-remote line) are not shown. A brief without a project infers its home from the working directory as usual, within the KB.
 
 ## What a lookup matches
 

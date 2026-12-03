@@ -1,12 +1,12 @@
 ---
 rfc: "2026-11-20-links-from-trailers-and-at-commit"
 title: "Links from commit trailers and tracker references, and answers as of a commit (M4b)"
-status: draft
-implementation: not-started
+status: accepted
+implementation: partial
 authors:
   - tknawara
 created: 2026-11-20
-updated: 2026-11-20
+updated: 2026-12-03
 issue: https://github.com/writfold-dev/writfold/issues/31
 milestone: "v0.6.0"
 supersedes: []
@@ -24,7 +24,7 @@ Two read-side additions:
 1. **Links from history.** The index derives `link` edges from commit trailers (for example `Refs: PROJ-123`) and from tracker references in commit messages and record bodies.
 2. **Answers as of a commit.** `--at COMMIT` makes `brief`, `context`, `why`, `uses` and `impact` answer as of a KB commit.
 
-Today the binary refuses the flag with "`--at COMMIT is not built in v1 (planned for M4)`".
+Until v0.6.0-dev.61 the binary refused the flag. `--at` is built as amended in [As built (v0.6.0-dev.61)](#as-built-v060-dev61-answers-as-of-a-commit); the links from history are not.
 
 ## Motivation
 
@@ -72,7 +72,31 @@ Each step ships on its own.
 - **Owner:** the tracker vocabulary (design §10 question 7).
 - **Owner:** does this wait for the "two-week pause" of real use (mission item 10)?
 
+## As built (v0.6.0-dev.61): answers as of a commit
+
+[#43](https://github.com/writfold-dev/writfold/issues/43). The `--at` half, as built, amends "Behaviour" above in three places: no per-commit cache file, no citation verdict, and eight verbs.
+
+**Proof obligations first.** One statement under the calculus-first rule, in `proofs/Calculus/Referent.lean` (law A), before any wiring:
+
+- `Calculus.asOf ws c s w := settle ws (decide (s = c)) true w`: a verdict whose referent was resolved at snapshot `s`, as shown in an answer as of commit `c`.
+- `asOf_elsewhere_unknown`: a verdict resolved at another snapshot is the unknown word. Caught by the core mutant `as-of-any-snapshot`.
+- `asOf_at_commit`: a verdict resolved at `c` is shown as said. Caught by `as-of-withholds-all`.
+- `asOf_needs_commit`: the headline. An answer as of `c` shows a verdict other than unknown only for a referent resolved at `c`. Derived from the two above.
+
+No kernel is added and none changes. The law is `settle` with "resolved at the commit asked about" as its resolution. Its one use today is a constant: no verdict source records the KB commit it was judged at, so `Session::shown` withholds every verdict in an `--at` answer. This machine's cache (`cite_checks`) was judged against the cited repository as it is now, and a committed check receipt was judged when it was written. A later source that records the commit would go through the shipped `referent::settle` with that resolution.
+
+**Behaviour as built:**
+
+- **Verbs.** `brief`, `context`, `why`, `find`, `status`, `impact`, `path` and `uses` take `--at COMMIT`, along with `context` and `impact` with `--rel`. `find --where` and `find --each` refuse it, and so does every other verb (a usage error, exit 1). `stale` and the write verbs are among those.
+- **Resolution.** `rev-parse --verify COMMIT^{commit}` resolves the name. A name that resolves to no commit, which includes a commit a shallow clone does not hold, is a refusal (exit 3). So is a commit at which the KB root holds no `inventory/assets/`. The current answer is never given in place of either.
+- **Reads, no cache file.** The KB's files at the commit come from Git's objects (`ls-tree -r`, `cat-file --batch`, the pinned whole-tree reads). They are written into a scratch directory under the system's temporary directory, indexed in memory as a KB outside Git is, and removed when the answer is rendered. There is no checkout. The work tree, Git's index, the KB's index file and its cached verdicts are neither read nor written; a test compares them, and the temporary directory, before and after. The RFC planned a cached index keyed by the commit. It was not built: one in-memory build per call costs what a rebuild costs, and nothing derived from a past commit is stored beside the user's index.
+- **Citations.** The RFC said citations "are still judged against the present repositories, and each answer says so". As built, none is judged and no verdict is shown, so an as-of answer never mixes today's check into a past state; `writfold kb stale` remains the present-day check. Each answer carries the note `as of <commit>: answered from that commit's KB files; no citation verdict is shown …`, and its trailer reads `kb=<commit> index=at`. The pin's digest differs from any live snapshot's, so a cursor never crosses between them.
+- **Today's parts.** The scratch KB is outside Git, so the parts of an answer that are about today (the current run, recent commits, the behind-remote line) are not shown.
+
+**Tested, not proved:** resolving the name, listing and reading the tree, writing and removing the scratch copy, the refusals, and the flag's parsing (`crates/writfold/tests/kb_at.rs`, `kb_at_receipts.rs`, `args_tests.rs`). Removing the check in `Session::shown` fails `kb_at_receipts.rs`, where a committed receipt would otherwise show its verdict. Known limits: a symbolic link in the tree is written as a file holding its target, and a submodule is skipped.
+
 ## Decision log
 
 - 2026-11-20: written from the mission roadmap and design §9 when the RFC process was adopted.
 - 2026-11-21: owner decision ([#40](https://github.com/writfold-dev/writfold/issues/40), question 6): split. `--at COMMIT` (read-only, no kernel) is planned for v0.6.0; trailer and tracker links wait for the tracker vocabulary and stay Later.
+- 2026-12-03: the `--at` half accepted under the standing rule (owner, 21 November 2026) when work started on [#43](https://github.com/writfold-dev/writfold/issues/43), and amended as built in v0.6.0-dev.61 (no cache file, no citation verdict, eight verbs; law `Calculus.asOf_needs_commit`). The links from history are not accepted by this line: they stay blocked on the tracker vocabulary ([#31](https://github.com/writfold-dev/writfold/issues/31)).

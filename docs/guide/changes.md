@@ -6,6 +6,11 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.61
+
+- **`--at COMMIT` answers** ([#43](https://github.com/writfold-dev/writfold/issues/43); [kb-layout](kb-layout.md#answers-as-of-a-commit---at)): `brief`, `context`, `why`, `find`, `status`, `impact`, `path` and `uses` take `--at COMMIT` and answer from the KB's files at that commit, read from Git's objects, with `index=at` in the trailer and no citation verdict. Before, every verb refused the flag with `--at COMMIT is not built yet` (exit 1). Now an unknown commit, or one before the KB existed, is refused with exit 3, and another verb refuses the flag with `--at applies to brief, context, …; not to VERB` (exit 1), as `find --where` and `find --each` do with `--at does not apply to find --where or find --each`. Answers without `--at` are unchanged.
+- **Developer tools only: cargo-tauten 0.2.2** ([#101](https://github.com/writfold-dev/writfold/issues/101); [tauten adoption](../writfold/tauten-adoption.md#moving-the-pin-to-022-3-december-2026)): the tools image and `toolchains.lock.json` pin cargo-tauten 0.2.2, and the proof tree no longer keeps Aeneas's single translation file. Nothing in the binary changes.
+
 ## v0.6.0-dev.60
 
 - **fix: `out:` and `in:` read a link's `from` as the count does** ([#343](https://github.com/writfold-dev/writfold/issues/343); [amendment to the queries RFC](../rfcs/2026-12-02-kb-queries-in-ontology-terms.md#amendment-343-a-links-end)). A relationship record whose `from` is another name of an asset (one of its `aliases`, or its `locator`) counted for `kb vocab check`, `kb context` and `fit:`, but `out:R` did not find it, so `is:service !out:owned-by --expect none` could be `violated` by a service whose owner link was written with its alias. Now `out:R`, `out:R=T` and `in:R=S` find such a link from the asset (`in:R=S` with `S` the asset, too).

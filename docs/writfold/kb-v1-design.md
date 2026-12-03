@@ -390,7 +390,7 @@ No derived table holds a timestamp or an auto-assigned row ID, so equal inputs g
 - **Why Phase B is recomputed in full.** Phase A is a pure function of one file. Phase B is a pure function of all Phase A rows. Recomputing it removes every cross-file invalidation case: a new alias, a deleted record, a renamed ID. At tens of thousands of references it is a single join costing a few milliseconds.
 - **Concurrency.** WAL readers see the old or the new state, never a mixture. A process that cannot get the write lock within 500 ms answers from the existing index with `index=behind:<n>` and `coverage=partial`.
 - **Full rebuild.** Same code with every path treated as changed, written to a temporary database and renamed into place. It is triggered by a missing index, a schema or extractor version change, or an unknown stored head.
-- **`--at COMMIT`.** Builds from `pinned_tree`/`pinned_blobs` into a separate per-commit cache file (M4).
+- **`--at COMMIT`.** Planned as a build from `pinned_tree`/`pinned_blobs` into a separate per-commit cache file (M4). Built in v0.6.0-dev.61 without the cache file: an in-memory index over the commit's files, no citation verdict ([RFC as built](../rfcs/2026-11-20-links-from-trailers-and-at-commit.md#as-built-v060-dev61-answers-as-of-a-commit)).
 
 Targets: rebuild under 2 s at five thousand records; refresh of fifty changed files under 200 ms.
 
@@ -691,7 +691,7 @@ M1 landed as the crate `crates/writfold-kb`, the reads in `crates/writfold-runti
 - `why`: candidates are an exact decision, then decisions whose ID, title or `target` contains the text, then full-text matches. Superseded and rejected records are followed through `superseded_by` to the live record. Rationale is the first present section of `Decision`, `Rationale`, `Why`, `Why general / justification`, `Context`, `Proposed change`, its first paragraph up to three lines, else the summary.
 - `stale`: as 6.2, except that rename following through `log --follow` (M4) is not done, so a path renamed with edits is `gone` with that note; a pure rename is found by blob. `gate` citations (`rev=<repo>@<sha>`) are checked against the repository's target commit. Repositories are found through a hand-written map at `<git dir>/writfold/repos` (`<name> <path>` per line, until `repo add` exists), the search roots in `$WRITFOLD_KB_REPOS` (`<root>/<repo>` or `<root>/<name>`), a `repo=` that is an absolute path, or a `file://` `url=`. `--offline` reports only authored marks and due TTLs.
 - KB discovery added a fourth step after the working directory: `root` from the prototype's configuration file. Prototype-configuration root discovery was removed on 16 November 2026; use `$WRITFOLD_KB` or the plugin's `kb_root`.
-- `--at COMMIT` is refused (M4).
+- `--at COMMIT` is refused (M4). Built in v0.6.0-dev.61 (#43).
 
 ### 11.6 Tests and latency
 
