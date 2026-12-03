@@ -2,11 +2,11 @@
 rfc: "2026-12-02-vocabulary-assurance-boundary"
 title: "Vocabulary assurance: an executable well-formedness checker and explicit trust boundaries"
 status: accepted
-implementation: not-started
+implementation: complete
 authors:
   - tknawara
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 issue: "https://github.com/writfold-dev/writfold/issues/331"
 milestone: "v0.6.0-dev.56"
 supersedes: []
@@ -192,12 +192,145 @@ Milestone v0.6.0-dev.56, in two issues, law first:
 3. The same normalized cases feed the fixture of #329 where its structural
    profile overlaps. Neither project depends on a new parser language.
 
+## As built (#331, #336, v0.6.0-dev.56)
+
+### The inventory of `WF`
+
+Every clause of `Calculus.Ontology.WF`, the Rust that decided it before
+this work, and where its diagnostic is said now. *Reader*: a per-file
+check in `decl.rs`, `decl_field.rs` or `decl_life.rs` that refuses the
+file, so the declaration never reaches the checker; a file layout or the
+TOML subset may make the clause impossible to break at all.
+
+| Clause (`Fault`) | Decided before | Decided now | Diagnostic |
+|---|---|---|---|
+| `names_unique` (`kindTwice`, `relationTwice`, `lifecycleTwice`) | the layout: one file per qualified name | the checker; the layout still prevents it | `value.twice` at the file (never seen through files) |
+| `parents_declared` (`parentUndeclared`) | `sema_kind::parent_ref` | the checker | `ref.undefined` or `ref.ambiguous` at `is_a` |
+| `chains_whole` (`chainBroken`) | `sema_kind::looped` | the checker; said as the loop | `ref.cycle` once per loop, in the file of its first name; a chain that ends at an undeclared parent is said as that parent |
+| `lives_declared` (`kindLifeUndeclared`, `relationLifeUndeclared`) | `sema::lifecycle_ref` | the checker | `ref.undefined` or `ref.ambiguous` at `lifecycle` |
+| `ends_declared`: not empty (`endEmpty`), once (`endTwice`) | reader (`decl::words`) | reader, and the checker | `key.range`, `value.twice` |
+| `ends_declared`: declared (`endUndeclared`) | `sema::relation` | the checker | `ref.undefined` or `ref.ambiguous` at the end |
+| `fields_sound`: keys distinct (`keyTwice`) | the TOML subset (a table twice) | reader, and the checker | `key.twice` |
+| `fields_sound`: bounds in order (`boundsInverted`) | `sema_kind::own` | the checker | `value.conflict` at `minimum` |
+| `fields_sound`: enum not empty, no word twice (`enumEmpty`, `enumTwice`) | reader (`decl_field::allowed`) | reader, and the checker | `key.range`, `value.twice` |
+| `one_lifecycle` (`lifeConflict`) | `sema_kind::lifecycle_conflict`, nearest named parent only | the checker, every kind in the chain | `value.conflict` at `lifecycle`, once per kind |
+| `lives_sound`: states (`statesEmpty`, `stateTwice`), edges (`edgeUndeclared`, `edgeSelf`, `edgeFromFinal`, `edgeTwice`), finals (`finalUndeclared`, `finalTwice`) | reader (`decl_life`) | reader, and the checker | `key.range`, `value.twice`, `ref.undefined`, `value.form`, `value.conflict` |
+| `lives_sound`: a `[needs]` key is an edge (`needsNotEdge`) | `sema_life::needs` | the checker | `ref.undefined` at the key |
+
+Outside `WF`, unchanged and tested: the warnings (#320, question 8: an
+unreachable state, a dead end, an edge in both lists, `required` naming
+no field, `each_from` with no `from`, bounds a parent's bounds leave
+empty) and four errors the sema says that `WF` does not state: an `enum`
+value not of the field's `type`, `minimum` or `maximum` on a field that is
+not an integer (both are faults of decoding a field into a `Shape`), a
+subkind's field of another type than its parent's, and a subkind's
+`enum` value its parent does not allow. The last two are candidates for a
+later clause of `WF`; this RFC does not add them. A short name that two
+declarations answer is a resolution fault (`ref.ambiguous`), kept by the
+normal form and said in place of the undeclared fault the checker reports
+for it. Invariants keep their shipped kernels (`invariant::*`).
+
+### The representation
+
+`crates/writfold-core/src/ontology.rs` (the types, `bad` and the hits),
+`ontology/search.rs` (counts, searches, the climb) and
+`ontology/candidates.rs` (`check` and the candidate lists). Every name is
+an index into one interning: kinds, relations, lifecycles, field keys,
+enum words and states share it, as `Calculus.Ontology.Name` is one
+`String`. A field is its key, `vocab::Shape` and its words; an edge is a
+pair of indices. `check` walks the candidates of `Calculus.Ontology.check`
+in its order and keeps each one `bad` holds of, so the list is the Lean
+list, not only the same set. Loops are explicit `while` loops, one per
+function; a fault is pushed only while the list is shorter than
+`usize::MAX`, so `check` never fails.
+
+### The theorems
+
+In `proofs/Writfold/Ontology.lean` (each function is its pure model) and
+`proofs/Writfold/Conform/Ontology.lean` (the models through an interning
+`σ : Nat → String` that keeps names apart):
+
+| Theorem | Statement as built |
+|---|---|
+| `wf_check_implements` | `check v`, read through `σ`, is `(Calculus.Ontology.check (absVocab σ v)).take Usize.max`: the calculus's list, in its order, cut only at a length no list in memory reaches |
+| `wf_check_sound` | an empty result is `WF (absVocab σ v)` |
+| `wf_check_complete` | `WF (absVocab σ v)` gives an empty result |
+| `wf_fault_witness` | every fault returned `Holds` of the vocabulary: it is the clause its constructor names |
+| `check_total` (`wf_check_total`) | `check` terminates without failure for every vocabulary; no hypothesis |
+| `wf_alpha_invariant` | two internings that each keep names apart agree on `WF`; renaming every name by an injective `ρ` is the interning `ρ ∘ σ` |
+| `normalization_not_empty_success` | `well_formed false _` is never `Met`: a vocabulary not read whole is never a well-formed empty one |
+| `well_formed_implements`, `wf_verdict_yes_iff` | the verdict is `Tri.not (search whole faulty)` (law U's absence needs the whole); it is yes exactly when the vocabulary was read whole and is `WF` |
+
+Fault order: the list is `check`'s order. No user-visible first error
+depends on it (`kb lint` sorts its report by place), so no separate
+ordering theorem is needed. The mutants of the RFC, each failing exactly
+its theorem: `wf-parent-exists-omitted`, `wf-cycle-one-early`,
+`wf-duplicate-name-ignored`, `wf-inverted-bound-accepted`,
+`wf-inherited-conflict-lost`, `wf-edge-from-final-accepted`,
+`wf-needs-not-edge-ignored`, `wf-unread-is-success`; and one more for
+every other function of the checker (`proofs/mutants.py`, 44 in all).
+
+### The wiring
+
+`vocab/wf.rs` interns the parsed declarations, resolving each reference
+in the namespace of the file that wrote it; a reference that finds no
+declaration, or several, gets a name of its own that no declaration has,
+and how it failed is kept. A name whose file did not read is kept as
+unread, and a fault about it is not said again (the reader said the
+file). `vocab/wf_render.rs` says each fault where its declaration wrote
+it, with the message the sema gave before. `sema::check` calls the
+checker once; the warnings and the four errors outside `WF` stay in their
+own passes. `kb vocab check --json` gains the trailer key `well_formed`
+(`yes`, `no`, `unknown`): the proved verdict.
+
+### The shadow comparison
+
+Before the old passes were removed, the binary of v0.6.0-dev.55 and the
+branch build linted 1,900 random vocabularies (kinds, relations and
+lifecycles, some in a namespace, with parents, lifecycles, ends, bounds
+and `[needs]` keys that may name nothing, loop or cross) and every
+diagnostic was compared in full (code, place, message, label, help,
+notes). Four differed, all in one way: the old pass compared a kind's
+lifecycle with the nearest kind above it that names one and stopped
+there, even when that one agreed or did not resolve, while `WF` says a
+kind and *every* kind above it name one lifecycle. Settled against the
+written semantics: the checker is right. The minimal case is
+`fixtures/vocabulary-wf/life-conflict-far` (with its Lean twin in
+`OntologyCases.lean`): `c` is a `b` is an `a`, `b` and `c` name `two`,
+`a` names `one`; `c` now has its own `value.conflict` against `a`. Codes
+and severities are unchanged everywhere else; the vocabulary was already
+an error in each such case.
+
+### The tests
+
+- `crates/writfold-kb/tests/vocab_wf_parity.rs`: 300 generated
+  vocabularies through the readers and the sema, each held to the
+  checker's faults (an error exactly when a fault was found; the codes of
+  the faults; a conflict once per kind and a bound once per field), and
+  the `life-conflict-far` case. Replacing the call to the checker with an
+  empty list fails it, `vocab_sema` and `vocab_wf_cases`.
+- `crates/writfold-kb/tests/toml_subset.rs` with `scripts/toml_subset.py`
+  (quality step `toml-subset`): the grammar corpus, the well-formedness
+  fixtures, 1,200 random documents of the page's L0 grammar (with and
+  without tables) and each document cut short, read by the shipped reader
+  and by Python's `tomllib`. Every document the reader accepts is TOML and
+  means the same to `tomllib`; every one it refuses has a diagnostic; TOML
+  the subset refuses is counted as outside it. The reference parser is the
+  interpreter's own, so nothing enters `Cargo.lock`.
+- `crates/writfold/tests/kb_vocab_unread.rs`: through the binary, a file
+  cut short, a malformed file, a file that is not text and a directory
+  that cannot be listed each leave `well_formed` `unknown` (or `no` when
+  a declaration names the unread file), never `yes`; a declaration that
+  does not read refuses with exit 3.
+
 ## Unresolved questions
 
 Before wiring: the finite representation best supported by the current
 Charon/Aeneas pins, and any fault-order requirement exposed by current
 diagnostics. Settle these with extraction and parity evidence; they do
-not require an owner to choose a new syntax.
+not require an owner to choose a new syntax. *(Settled as built, above:
+indices into one interning, and the list in `check`'s order with no
+user-visible first error depending on it.)*
 
 ## Decision log
 
@@ -212,3 +345,15 @@ not require an owner to choose a new syntax.
   check becomes a proved kernel. Split into #331 (kernel and proofs) and
   #336 (wiring and tests) and scheduled as v0.6.0-dev.55. The two
   unresolved questions are the implementer's and are recorded as built.
+- 2026-12-03 (#331, #336): built, both slices on one branch, proofs first.
+  The checker `ontology::check` and the verdict `ontology::well_formed`
+  are proved (`wf_check_implements` as list equality cut at `Usize.max`,
+  sound, complete, witness, total, alpha-invariant over the interning,
+  `normalization_not_empty_success`), with the eight named mutants and one
+  per other function. Wired into `sema::check` with the same codes and
+  messages; the shadow comparison found one difference, settled for the
+  written semantics (a lifecycle conflict with any kind above, not only
+  the nearest that names one), now the fixture `life-conflict-far`.
+  `kb vocab check --json` gains `well_formed`. The TOML subset is compared
+  with Python's `tomllib` in the quality gate. `scripts/release claims`
+  remains for `main`.

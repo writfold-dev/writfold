@@ -985,6 +985,10 @@ Four kernels, each proved before it was wired ([#56](https://github.com/writfold
 
 Two mutants first failed for the wrong reason: `plan-skip-ignores-changes` (removing the call to `any` broke an unrelated proof script; it now keeps the call, `any(changed) && false`) and the first draft of `KbRepair` (TLC found that a pin-only re-check lets a repair replace a healthy index a refresh committed during the comparison; the repair now confirms the generation).
 
+### The well-formedness round (3 December 2026)
+
+The checker over a whole vocabulary ([#331](https://github.com/writfold-dev/writfold/issues/331), [RFC](../rfcs/2026-12-02-vocabulary-assurance-boundary.md)): `ontology` (`Ontology.lean`, `Conform/Ontology.lean`). Each function is its pure model over the translated types (a count is `countP`, a search `any`, the climb a recursion on the fuel, a candidate list kept fault by fault); an interning `σ : Nat → String` that keeps names apart carries the models to the calculus: `wf_check_implements` (the faults are `Calculus.Ontology.check`'s, in its order, cut at `Usize.max`), `wf_check_sound`, `wf_check_complete`, `wf_fault_witness`, `check_total`, `wf_alpha_invariant`, `normalization_not_empty_success`, `well_formed_implements`, `wf_verdict_yes_iff`. Two lessons: a `let (a, b) := p` in Rust translates to a pattern Charon keeps even when the pair is indexed (`step as ⟨a, b, h⟩` takes it); and `simp` rewrites inside a `decide` without its instance, so a goal of `decide P = true` that will not close is first turned into `P` by a `simp only [decide_eq_true_eq, …]` before the unfolding simp. 44 mutants, one per function and the eight the RFC names (`wf-*`).
+
 ### The claims and their mutants
 
 <!-- generated from proofs/mutants.py -->

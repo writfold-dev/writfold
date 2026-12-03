@@ -6,6 +6,14 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.56
+
+- **`kb lint` and `kb vocab check` decide well-formedness with a proved checker** ([#331](https://github.com/writfold-dev/writfold/issues/331), [#336](https://github.com/writfold-dev/writfold/issues/336); [assurance RFC](../rfcs/2026-12-02-vocabulary-assurance-boundary.md#as-built-331-336-v060-dev56)). The faults between vocabulary files (an undeclared parent, lifecycle or end, a loop of `is_a`, bounds the wrong way round, a lifecycle conflict along a chain, a `[needs]` key that is no edge) are now found by `ontology::check`, extracted from the shipped Rust and proved to return `Calculus.Ontology.check`'s faults. Codes, severities, places and wording are as before on every vocabulary but one kind of case:
+  - **fix:** a kind conflicts with every kind above it that names another lifecycle, not only with the nearest kind above that names one. When `c` is a `b` is an `a`, `b` and `c` name `two` and `a` names `one`, `c` now has its own `value.conflict` against `a` (before, only `b` was reported); and a kind above whose `lifecycle` names nothing no longer hides a conflict further up (that name is still reported as `ref.undefined`). Such a vocabulary was already an error; `kb lint` exits 2 as before, with one more error.
+- **`kb vocab check --json` has `well_formed`** in its trailer: `yes` when every file of the three directories read and the checker found no fault, `no` when it found one, `unknown` otherwise. A vocabulary that did not read is never `yes`. The text trailer is unchanged.
+- **The note under an unknown key lists every key the table takes** ([#338](https://github.com/writfold-dev/writfold/issues/338)): it listed only the keys not yet written, so an unknown key in a `[field.<key>]` table that has `type` read `the keys a field takes are minimum, maximum or enum`. It now lists the reader's whole table (`type, minimum, maximum or enum`), for every file kind that prints the note.
+- **Quality gate: `toml-subset`** (internal): the definition files' TOML subset is read again by Python's `tomllib` on the grammar corpus and random documents; a document the reader accepts must be TOML and mean the same.
+
 ## v0.6.0-dev.55
 
 - **fix: `find --where` reads a record as `kb vocab check` does** ([#340](https://github.com/writfold-dev/writfold/issues/340); [amendment to the queries RFC](../rfcs/2026-12-02-kb-queries-in-ontology-terms.md#amendment-340-what-out-in-has-and-fit-read); found by the [semantic-core audit](../rfcs/2026-12-02-semantic-core.md)). Three atoms disagreed with the vocabulary about the same record, and a gate or query depending on the old answers was depending on the fault:
