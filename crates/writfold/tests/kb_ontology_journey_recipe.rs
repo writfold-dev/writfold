@@ -6,8 +6,11 @@
 //! evidence and a declared on-record exception; a reflection and a reviewed
 //! change to a constraint; each input drifting on its own, the premise among
 //! them; a gate that declares a premise, each of its bindings moved in turn
-//! (stage 3, #326); and the same
-//! judgments from a rebuilt index, a fresh clone and an earlier commit.
+//! (stage 3, #326); a moved premise adopted on the record, its done event and
+//! receipt kept byte for byte, its gate stale until checked again (stage 5,
+//! #327); the standards fixture's native verdicts (stage 7, #329); the same
+//! judgments, pins and witnesses from a rebuilt index, a fresh clone and an
+//! earlier commit (stage 8); and what it does not exercise (stage 9).
 use std::path::Path;
 use std::process::Command;
 
@@ -180,7 +183,90 @@ fn the_journey_runs_on_the_built_binary_and_each_input_drifts_on_its_own() -> Re
     assert!(!section("a checker that cannot run").contains("[satisfied]"));
     drift_moves_only_its_own(&section);
     gate_premise_bindings(&section);
+    adoption_is_not_a_check(&section);
+    fixture_and_replay(&section);
     Ok(())
+}
+
+/// Stage 5 (#327): status reads adopt nothing; every wrong target is
+/// refused with nothing written; the adoption names both revisions, keeps
+/// the done event and the receipt byte for byte, and leaves the gate stale
+/// until a separate fresh check.
+fn adoption_is_not_a_check(section: &dyn Fn(&str) -> String) {
+    let moved = section("stage 5, the ticket is edited");
+    assert!(
+        moved.contains("why: no longer holds: ticketed [stale], premise HBR-7 [moved]"),
+        "{moved}"
+    );
+    assert!(
+        moved.contains("adoption files after two status reads: 0"),
+        "{moved}"
+    );
+    let refused = section("stage 5, adoption refused");
+    for want in [
+        "review the record as it is now and name that revision; nothing written",
+        "ticket#1/close is not done",
+        "recorded no premise HBR-8 (it recorded: HBR-7)",
+        "ticket#1/nope is not a step of run",
+        "plan repin --premise needs --step PATH, --premise ID and --revision REV",
+        "adoption files after the refusals: 0",
+    ] {
+        assert!(refused.contains(want), "want {want:?}\n{refused}");
+    }
+    let adopted = section("stage 5, the adoption");
+    for want in [
+        "\"schema\": \"writfold-plan-adoption/1\"",
+        "from is the revision the done event recorded: yes",
+        "to is the ticket file now: yes",
+        "done event unchanged: yes",
+        "first receipt unchanged: yes",
+        "premise: HBR-7 [adopted] recorded",
+        "why: no longer holds: ticketed [stale] (done stays done",
+    ] {
+        assert!(adopted.contains(want), "want {want:?}\n{adopted}");
+    }
+    let fresh = section("stage 5, a fresh check");
+    assert!(
+        fresh.contains("gate ticketed [satisfied] mechanical pass"),
+        "{fresh}"
+    );
+    assert!(
+        fresh.contains("step ticket#1/check [done] ticketed [satisfied]"),
+        "{fresh}"
+    );
+    assert!(!fresh.contains("!stale"), "{fresh}");
+    assert!(fresh.contains("done event unchanged: yes"), "{fresh}");
+    assert!(fresh.contains("first receipt unchanged: yes"), "{fresh}");
+}
+
+/// Stage 7 (#329): every replayed case's native verdict is the expected
+/// one and the divergences stay; stage 8: the adoption reads the same from
+/// a fresh clone; stage 9 says what is not exercised.
+fn fixture_and_replay(section: &dyn Fn(&str) -> String) {
+    let fixture = section("stage 7, the standards fixture");
+    assert!(
+        fixture
+            .contains("cases replayed: 28, native verdicts as expected: 28, kept divergences: 9"),
+        "{fixture}"
+    );
+    for want in [
+        "c04-relationship-file-unread       native unknown",
+        "c05-no-record                      native unknown",
+        "m15-receipt-for-another-record     native refused",
+    ] {
+        assert!(fixture.contains(want), "want {want:?}\n{fixture}");
+    }
+    let replay = section("replay");
+    assert!(
+        replay.contains("the adoption and its pins in the clone: 1"),
+        "{replay}"
+    );
+    let not = section("stage 9");
+    assert!(
+        not.contains("not exercised: tools, skills, profiles"),
+        "{not}"
+    );
+    assert!(not.contains("never whether a model"), "{not}");
 }
 
 /// Stage 3 (#326): each binding of a gate with a premise moves on its own,

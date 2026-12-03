@@ -6,14 +6,20 @@
 # failed, stale and wrong-subject evidence, a declared on-record exception, a
 # reflection and a reviewed change to a constraint, drift of each input on its
 # own (the premise among them), a gate that declares a premise with each of
-# its bindings moved in turn (stage 3, #326), and a replay on a rebuilt index
-# and an earlier commit. Each case prints a "## "
-# section with what the verbs said.
+# its bindings moved in turn (stage 3, #326), an adoption of a moved premise
+# and the fresh check it does not replace (stage 5, #327), the standards
+# fixture's cases on their native side (stage 7, #329), and a replay on a
+# rebuilt index, a fresh clone and an earlier commit. It runs no worker, tool,
+# skill or profile (stage 9, #332, #146): its last section says so. Each case
+# prints a "## " section with what the verbs said.
 #
 #   ontology-journey.sh DIR    DIR must not exist
 #
-# Needs `writfold` and `git` on PATH. Nothing outside DIR is written.
+# Needs `writfold` and `git` on PATH, and the repository's
+# fixtures/vocabulary-interop/ beside this recipe. Nothing outside DIR is
+# written.
 set -eu
+HERE=$(cd "$(dirname "$0")" && pwd)
 DIR=$1
 [ ! -e "$DIR" ] || { echo "refusing: $DIR exists" >&2; exit 1; }
 mkdir -p "$DIR" && DIR=$(cd "$DIR" && pwd)
@@ -161,7 +167,7 @@ writfold kb record link depends-on harbor-api harbor-ledger >/dev/null
 show writfold kb vocab check
 git add -A && git commit -qm "KB with a vocabulary and a conforming estate"
 GOOD=$(git rev-parse HEAD)
-judged_good() { writfold kb vocab check 2>&1; writfold kb find --where 'is:database' 2>&1; }
+judged_good() { writfold kb vocab check 2>&1 || true; writfold kb find --where 'is:database' 2>&1 || true; }
 judged_good | norm > "$DIR/judged-good.txt"
 
 say "invalid: a kind nobody declared, a value of the wrong type, a value out of range"
@@ -384,6 +390,56 @@ git init -q -b main "$DIR/other"
 (cd "$DIR/other" && mkdir inventory && printf 'x\n' > inventory/x && git add -A && git commit -qm other)
 gjudge "$DIR/other"
 
+say "stage 5, adoption: a step relies on the ticket and owes the gate that declares it (#327)"
+cat > .writfold/plans/ticket.toml <<'TOML'
+schema = "writfold-plan/1"
+name = "ticket"
+description = "check the ticket, then close"
+steps = ["check: ticketed premise=HBR-7", "close:"]
+TOML
+show writfold kb plan set ticket --run "$RUN2" --repo "$DIR/kb"
+show writfold kb plan advance --run "$RUN2" --repo "$DIR/kb"
+DONE2=runs/"$RUN2"/plan/done-ticket.1~check.json
+DSUM=$(sha256sum "$DONE2" | cut -d' ' -f1)
+RECORDED=$(git hash-object ktlo/*/hbr-7-*.md)
+git add -A && git commit -qm "a step that relies on the ticket and owes its gate"
+kept() { # the done event and the gate's first receipt, byte for byte
+  printf 'done event unchanged: %s\n' "$([ "$(sha256sum "$DONE2" | cut -d' ' -f1)" = "$DSUM" ] && echo yes || echo no)"
+  printf 'first receipt unchanged: %s\n' "$([ "$(sha256sum "$TICKETED" | cut -d' ' -f1)" = "$TSUM" ] && echo yes || echo no)"
+}
+
+say "stage 5, the ticket is edited: the step reads stale on its premise and on its gate"
+sed -i 's/^summary: .*/summary: retire harbor-ledger only; harbor-reports stays until the audit closes/' ktlo/*/hbr-7-*.md
+NOW=$(git hash-object ktlo/*/hbr-7-*.md | cut -c1-8)
+show writfold kb plan status --run "$RUN2" --repo "$DIR/kb"
+writfold kb plan status --run "$RUN2" --repo "$DIR/kb" >/dev/null 2>&1 || true
+printf 'adoption files after two status reads: %s\n' "$(ls runs/"$RUN2"/plan/adoptions 2>/dev/null | wc -l)"
+
+say "stage 5, adoption refused: another revision, a step not done, a premise not recorded, no revision named"
+show writfold kb plan repin --step ticket#1/check --premise HBR-7 --revision "$(echo "$RECORDED" | cut -c1-8)" --reason "reviewed" --by owner
+show writfold kb plan repin --step ticket#1/close --premise HBR-7 --revision "$NOW" --reason "reviewed" --by owner
+show writfold kb plan repin --step ticket#1/check --premise HBR-8 --revision "$NOW" --reason "reviewed" --by owner
+show writfold kb plan repin --step ticket#1/nope --premise HBR-7 --revision "$NOW" --reason "reviewed" --by owner
+show writfold kb plan repin --step ticket#1/check --premise HBR-7 --reason "reviewed" --by owner
+printf 'adoption files after the refusals: %s\n' "$(ls runs/"$RUN2"/plan/adoptions 2>/dev/null | wc -l)"
+
+say "stage 5, the adoption: a statement beside the done event; the gate stays stale"
+show writfold kb plan repin --step ticket#1/check --premise HBR-7 --revision "$NOW" \
+  --reason "the edit narrows the ticket to the ledger; the step's work still stands" --by owner
+ADOPTION=$(ls runs/"$RUN2"/plan/adoptions/*.json)
+printf '%s\n' "$ADOPTION"
+sed -n -e '/"schema"/p' -e '/"from"/p' -e '/"blob"/p' -e '/"by"/p' "$ADOPTION"
+printf 'from is the revision the done event recorded: %s\n' "$(grep -q "\"from\": \"$RECORDED\"" "$ADOPTION" && echo yes || echo no)"
+printf 'to is the ticket file now: %s\n' "$(grep -q "\"blob\": \"$(git hash-object ktlo/*/hbr-7-*.md)\"" "$ADOPTION" && echo yes || echo no)"
+kept
+show writfold kb plan status --run "$RUN2" --repo "$DIR/kb"
+
+say "stage 5, a fresh check, separately: only gate run makes the gate current again"
+show writfold kb gate run ticketed --run "$RUN2" --repo "$DIR/kb"
+show writfold kb plan status --run "$RUN2" --repo "$DIR/kb"
+kept
+git add -A && git commit -qm "the ticket edited, its premise adopted, its gate checked again"
+
 say "a checker that cannot run is not a pass"
 cat > .writfold/gates/external.toml <<'TOML'
 schema = "writfold-gate/1"
@@ -399,13 +455,46 @@ show writfold kb gate run external --run "$RUN" --repo "$DIR/kb"
 rm .writfold/gates/external.toml
 rm runs/"$RUN"/gates/external-*.json
 
+say "stage 7, the standards fixture: each case's native verdict as #329 expects it, differences kept"
+FIX=$HERE/../../../fixtures/vocabulary-interop
+field() { sed -n -e '/^\[export\]/q' -e "s/^$1 = \"\\(.*\\)\"\$/\\1/p" "$2"; }
+interop() { # CASE_DIR: build its KB as scripts/vocabulary-interop does, run the native side
+  c=$1; n=$(basename "$c"); kb="$DIR/interop/$n"
+  mkdir -p "$kb/inventory/assets" "$kb/inventory/relationships"
+  if [ "$(field vocabulary "$c/case.toml")" != none ]; then
+    mkdir -p "$kb/.writfold" && cp -R "$FIX/base/vocabulary" "$kb/.writfold/vocabulary"
+  fi
+  if [ -d "$c/kb" ]; then cp -R "$c/kb/." "$kb/"; fi
+  (cd "$kb" && git init -q -b main && git add -A && git commit -q --allow-empty -m case)
+  if [ -f "$c/native.sh" ]; then
+    code=0; (cd "$kb" && sh "$c/native.sh") >/dev/null 2>&1 || code=$?
+    case $code in 0) got=admitted ;; 3) got=refused ;; *) got=unknown ;; esac
+  else
+    got=$( (cd "$kb" && writfold kb vocab check 2>&1) | sed -n 's/.* vocabulary=\([a-z]*\).*/\1/p' | tail -1)
+    got=${got:-unknown} # no vocabulary= word is no verdict, as the fixture reads it
+  fi
+  want=$(field native "$c/case.toml")
+  printf '%-34s native %-9s expected %-9s %s  shacl expected %-11s pair %s\n' "$n" "$got" "$want" \
+    "$([ "$got" = "$want" ] && echo met || echo UNMET)" "$(field shacl "$c/case.toml")" "$(field pair "$c/case.toml")"
+}
+for c in "$FIX"/cases/*/; do
+  case $(field shacl "$c/case.toml") in engine-error | malformed-report) continue ;; esac
+  interop "${c%/}"
+done > "$DIR/interop.txt"
+cat "$DIR/interop.txt"
+printf 'cases replayed: %s, native verdicts as expected: %s, kept divergences: %s\n' \
+  "$(wc -l < "$DIR/interop.txt" | tr -d ' ')" "$(grep -c ' met ' "$DIR/interop.txt")" "$(grep -c 'pair diverge' "$DIR/interop.txt")"
+
 say "replay: the same judgments from a rebuilt index, a fresh clone and an earlier commit"
-judged_now() {
-  writfold kb vocab check 2>&1
-  writfold kb find --where 'is:database' 2>&1
-  writfold kb vocab next harbor-spare --run "$RUN" --repo "$PWD" 2>&1
-  writfold kb stale runs 2>&1
-  writfold kb gate status --run "$RUN" --repo "$PWD" 2>&1
+judged_now() { # judgments, pins and their witnesses (paths, revisions), both runs; each
+  # verb's exit is ignored (a misfit exits 2) so that every one of them is compared
+  writfold kb vocab check 2>&1 || true
+  writfold kb find --where 'is:database' 2>&1 || true
+  writfold kb vocab next harbor-spare --run "$RUN" --repo "$PWD" 2>&1 || true
+  writfold kb stale runs 2>&1 || true
+  writfold kb gate status --run "$RUN" --repo "$PWD" 2>&1 || true
+  writfold kb plan status --run "$RUN" --repo "$PWD" 2>&1 || true
+  writfold kb plan status --gates --run "$RUN2" --repo "$PWD" 2>&1 || true
 }
 judged_now | norm > "$DIR/judged-now.txt"
 rm -f "$DIR"/kb/.git/writfold/kb-index-*.sqlite
@@ -422,3 +511,17 @@ printf 'and they are not today'"'"'s: %s\n' \
   "$(head -1 "$DIR/judged-good.txt" | cmp -s - "$DIR/judged-now.txt" && echo same || echo different)"
 sed -n 's/.* \(vocabulary=[a-z]*\) .*/then: \1/p' "$DIR/judged-good.txt"
 sed -n 's/.* \(vocabulary=[a-z]*\) .*/now:  \1/p' "$DIR/judged-now.txt" | head -1
+printf 'the adoption and its pins in the clone: %s\n' \
+  "$(grep -c 'premise: HBR-7 \[adopted\]' "$DIR/judged-clone.txt")"
+
+say "stage 9, not exercised: what this journey does not show"
+printf '%s\n' \
+  "exercised: kinds, relations and lifecycles; records that fit, misfit or cannot be told; gates and" \
+  "  their receipts; guarded transitions and an on-record exception; plan steps, step and gate premises," \
+  "  an adoption and a fresh check; a reflection and a reviewed Git change; the standards fixture's" \
+  "  native verdicts; a rebuilt index and a fresh clone" \
+  "not exercised: tools, skills, profiles, invocations and an execution view (#332, #146). No worker" \
+  "  runs here: every check is a shell command, so this exercises plumbing, never whether a model" \
+  "  followed a skill. The reflection is retained text; its quality is not verified, and nothing here" \
+  "  shows that anything was learned. The SHACL side of the fixture is replayed by" \
+  "  scripts/vocabulary-interop, not by this recipe."

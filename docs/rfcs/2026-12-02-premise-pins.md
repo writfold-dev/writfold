@@ -2,7 +2,7 @@
 rfc: "2026-12-02-premise-pins"
 title: "Premise pins: a plan step pins the KB record revisions it relies on"
 status: accepted
-implementation: partial
+implementation: complete
 authors:
   - tknawara
 created: 2026-12-02
@@ -785,7 +785,7 @@ with no premise against the previous binary.
 | dev.52 | [#257](https://github.com/writfold-dev/writfold/issues/257) | this RFC; `pin::revision`, `plan::premise::stale`, their claims and mutants |
 | dev.52 | #257 | step premises: `premise=`, the done event's `premises`, the rows (built) |
 | dev.57 | [#326](https://github.com/writfold-dev/writfold/issues/326) | gate premises: the amendment, `gate::premise`, its claims, mutants and model, then `premises = [...]` and the receipt key (built) |
-| dev.58 | [#327](https://github.com/writfold-dev/writfold/issues/327) | adoption: the amendment, `Calculus.adopt`, `plan::adopt`, its claims, mutants and model, then `plan repin --premise` and the adoption file |
+| dev.58 | [#327](https://github.com/writfold-dev/writfold/issues/327) | adoption: the amendment, `Calculus.adopt`, `plan::adopt`, its claims, mutants and model, then `plan repin --premise` and the adoption file (built) |
 
 ## As built (v0.6.0-dev.52)
 
@@ -865,6 +865,43 @@ with no premise against the previous binary.
   after the command fails one. The journey recipe's stage 3 moves each
   binding on its own (`crates/writfold/tests/kb_ontology_journey_recipe.rs`).
 
+## As built: adoption (v0.6.0-dev.58)
+
+- **Proofs before wiring.** The law, the four kernels, their theorems and
+  the thirteen mutants were committed before any verb changed; the
+  developer loop in the proofs image ran the drift check, `lake build`, the
+  axiom audit (3346 theorems) and law and claims coverage, and calibrated
+  the new mutants and the earlier ones of `plan/premise.rs`,
+  `plan/recheck.rs`, `plan::current` and the sorts. The claims record is
+  written by `scripts/release claims` on `main`.
+- **The model.** `spec/Loop.tla` with `Loop.adopt.cfg` (two clones, three
+  edits, a crash): complete, no error, 48,404,321 states generated
+  (1,663,904 distinct, depth 31); `Loop.adopt-same.cfg`: 755,768 distinct.
+  The three mutants fail their property and the probe is reachable; the
+  four earlier configurations run as before.
+- **Wiring.** `crates/writfold-kb/src/plan/adoption.rs` (the file: name,
+  bytes, parse, read, next ordinal) and `plan/adopt.rs` (the verb, the
+  refusals, the rendered line, the re-check under the lock, a new
+  `Decided::Adoption` beside the plan's other decisions). `Loaded::open`
+  reads the run's adoptions with its events, lists an invalid adoption with
+  the invalid events, and `premise::judge` reads each recorded premise
+  through `adopt::in_force` and `adopt::read`; the pin it keeps is the one
+  in force, so `premise::stale`, the plan's summary and `resume`'s line take
+  it unchanged. The run accounting judges `plan/adoptions/*.json`.
+- **CLI.** `--step`, `--premise` and `--revision` are taken by `plan repin`
+  only; all three or none. `--revision` is eight to 64 hex digits, compared
+  as a prefix of the present blob (text, tested).
+- **Tests:** `crates/writfold-kb/tests/plan_adopt.rs` (status reads adopt
+  nothing; the adoption file, both revisions, the done event's blob before
+  and after; `[adopted]` and `[adopted, moved]`; a second adoption in force;
+  every refusal; an adoption changes its own step only; the policy repin
+  takes no premise) and `plan_adopt_faults.rs` (every kill point of the
+  write: no adoption or a whole one, the done event's blob unchanged, a
+  rerun writes it or finds nothing to adopt; another session's adoption
+  between read and lock refused by the re-check). Reading premises without
+  their adoptions fails two tests; dropping the named-revision comparison
+  fails one. The journey replays it (stage 5).
+
 ## Unresolved questions
 
 None blocks the kernels. For the owner to amend:
@@ -911,3 +948,6 @@ None blocks the kernels. For the owner to amend:
   the revision the person names; `--by` is reported, not authenticated.
   Chosen over a premise form of the policy repin that adopted every moved
   premise at once, which would silently adopt revisions nobody reviewed.
+- 2026-12-03: adoption built (#327, v0.6.0-dev.58) as amended; as built
+  above. Implementation marked `complete`: step premises, gate premises and
+  adoption are all built.

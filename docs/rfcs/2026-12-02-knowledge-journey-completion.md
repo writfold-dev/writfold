@@ -8,7 +8,7 @@ authors:
 created: 2026-12-02
 updated: 2026-12-03
 issue: "https://github.com/writfold-dev/writfold/issues/286"
-milestone: "v0.6.0-dev.57"
+milestone: "v0.6.0-dev.58"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -209,7 +209,7 @@ by this proposal.
 | v0.6.0-dev.53 | #335 | Replay the already-shipped step-premise stage (stages 1 and 2) | S |
 | v0.6.0-dev.53 | #329 | The standards comparison fixture | M |
 | v0.6.0-dev.57 | #326 | Gate premises and currency: proofs and model first, then wiring | M |
-| v0.6.0-dev.58 | #327 | Explicit, history-preserving adoption: proofs first, then the verb | M |
+| v0.6.0-dev.58 | #327 | Explicit, history-preserving adoption: proofs first, then the verb (built) | M |
 | v0.6.0-dev.58 | #286 | The full journey and its failure matrix, replayed; closes | M |
 | Later | #332, #146 | Execution view and actual contract examples (stage 9) | L each |
 
@@ -257,3 +257,23 @@ contract supplied to a checker. Neither needs a global replan engine.
   set, the ticket's bytes, the gate's definition, a file in its scope and
   the subject one at a time and shows which binding each moves. Open:
   stages 4 to 9 that the recipe does not yet replay, #327 and #286.
+- 2026-12-03 (#327, #286): adoption built in v0.6.0-dev.58 as the
+  [adoption amendment](2026-12-02-premise-pins.md#adoption-implementation-amendment-327)
+  states it. The six theorems of "Explicit rebinding" are theorems of
+  `plan::adopt` (`proofs/Writfold/Adopt.lean`), each unfolding its function,
+  with the six mutants this RFC names (`adopt-every-step`,
+  `adopt-latest-on-read` and `adopt-ignores-named`, `adopt-erases-recorded`,
+  `adopt-passes`, `adopt-unresolved-accepted`, `adopt-open-step`) and three
+  more; the law is `Calculus.adopt`. The protocol model is the smallest
+  that matched, `spec/Loop.tla` (a create-new append named by an ordinal),
+  not `KbWriteGated.tla`: an adoption writes no receipt and runs no checker.
+  The recipe now replays stage 5 (adoption, both revisions named, the done
+  event and the receipt kept by hash, the gate stale until a separate
+  `gate run`), stage 7 (the native side of the fixture's 28 structural and
+  scope cases, every verdict as expected, the nine divergences kept; the
+  validator's side beside it met all 31 cases on the same build), and stage
+  8 with both runs' plan judgments (the replay compared only `vocab check`
+  before: the recipe stopped at its exit 2); stage 4 was already replayed
+  in section 4 of the guide; stage 9 is not built, and the recipe ends by
+  saying what it does not exercise. Open for #286: the replay on the
+  v0.6.0-dev.58 release binary, and the website (#113).

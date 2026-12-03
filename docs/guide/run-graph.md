@@ -36,6 +36,8 @@ writfold kb plan status [--gates]               each step; --gates adds gate and
 writfold kb plan advance                         record the current step as done, or refuse (exit 3)
 writfold kb plan skip --reason TEXT --by WHO     close the current step without calling it done
 writfold kb plan repin --reason TEXT --by WHO    adopt the policy as it is now, when it moved since the run pinned it
+writfold kb plan repin --step PATH --premise ID --revision REV --reason TEXT --by WHO
+                                                 adopt a record's revision for one premise of one done step
 writfold kb runs --plan [--open] [--project P]    each listed run's recorded plan position
 ```
 
@@ -97,7 +99,7 @@ Stale never moves the current step back. Done is history; what is owed is the pr
 
 ### Premises: the records a step relies on
 
-> **Status:** built in v0.6.0-dev.52 ([#257](https://github.com/writfold-dev/writfold/issues/257), [RFC](../rfcs/2026-12-02-premise-pins.md)). A gate definition's own premises ([#326](https://github.com/writfold-dev/writfold/issues/326)), and rebinding a premise with `plan repin` ([#327](https://github.com/writfold-dev/writfold/issues/327)), are not built. Replayed end to end in [the journey](ontology-journey.md#3-the-plan-and-its-premise) since v0.6.0-dev.53.
+> **Status:** built in v0.6.0-dev.52 ([#257](https://github.com/writfold-dev/writfold/issues/257), [RFC](../rfcs/2026-12-02-premise-pins.md)). A gate definition's own premises are built in v0.6.0-dev.57 ([#326](https://github.com/writfold-dev/writfold/issues/326), [gates](gates.md)); adopting a moved premise with `plan repin --premise` in v0.6.0-dev.58 ([#327](https://github.com/writfold-dev/writfold/issues/327), [below](#adopting-a-moved-premise-plan-repin---premise)). Replayed end to end in [the journey](ontology-journey.md#3-the-plan-and-its-premise) since v0.6.0-dev.53.
 
 A step can rely on a KB record: a decision, a constraint, a finding. It says so with `premise=<record-id>` in its step string, once per record, after its gates:
 
@@ -131,9 +133,29 @@ step relies#1/build [current] owes: unit [open] @runs/run-…/plan/splice-relies
 | `unresolved: ambiguous` | two files claim it |
 | `unresolved: unreadable` | its file cannot be read here |
 
-An unresolved premise is never read as held, and never as moved: nothing was compared. In JSON each premise is a `more` entry of the step row with `label` `premise`; the row's `flags` gain `stale` as for a gate. A stale premise counts toward `stale=` and the plan's `complete-stale` word, and `resume`'s plan line (and so `writfold watch`) carries `!stale`. A step of an earlier loop round is history and never reads stale. Done is not rewritten: to rely on the new revision, name the premise again on a later step. A record that a verb only showed (`find`, `context`, the session-start hook) is never a premise.
+An unresolved premise is never read as held, and never as moved: nothing was compared. In JSON each premise is a `more` entry of the step row with `label` `premise`; the row's `flags` gain `stale` as for a gate. A stale premise counts toward `stale=` and the plan's `complete-stale` word, and `resume`'s plan line (and so `writfold watch`) carries `!stale`. A step of an earlier loop round is history and never reads stale. Done is not rewritten: to rely on the new revision, name the premise again on a later step, or adopt it on the record ([below](#adopting-a-moved-premise-plan-repin---premise)). A record that a verb only showed (`find`, `context`, the session-start hook) is never a premise.
 
 Whether a premise holds is the proved kernel `writfold_core::pin::revision` and whether a done step is stale is `writfold_core::plan::premise::stale` ([assurance](assurance.md)); `crates/writfold-kb/tests/plan_premise.rs` runs each case.
+
+#### Adopting a moved premise: `plan repin --premise`
+
+> **Status:** built in v0.6.0-dev.58 ([#327](https://github.com/writfold-dev/writfold/issues/327), [amendment](../rfcs/2026-12-02-premise-pins.md#adoption-implementation-amendment-327)). Replayed in [the journey](ontology-journey.md#6c-adopting-a-moved-premise).
+
+When a premise moved and a person has reviewed the record as it is now, they can say on the record that the step's completion still stands on it:
+
+```text
+writfold kb plan repin --step relies#1/decide --premise HBR-101 --revision 77d0e9a4 \
+    --reason "the edit keeps the finding the step relied on" --by owner [--run ID] [--repo DIR]
+```
+
+- **One premise of one done step.** `--step` is the step's path as `plan status` prints it, `--premise` an ID its done event recorded. There is no form for every step or every premise. Without `--premise`, `plan repin` is the policy repin, unchanged; `--step` and `--revision` without `--premise`, or `--premise` without both, are a usage error.
+- **The revision you reviewed.** `--revision` is the record's present blob as `plan status` prints it after `now` (eight hex digits, or more). If the record is at another revision now, the command refuses: nothing adopts "the latest" without naming it.
+- **A statement, not a check.** The command writes one file, `runs/<run>/plan/adoptions/adopt-<step>@<record>.<n>.json` (schema `writfold-plan-adoption/1`), naming the done event and the SHA-256 of its bytes, the revision in force before (`from`), the revision adopted (`to`), the reason and `by`. The done event, every receipt and every other step are untouched; no gate is run. `--by` is the name given, reported and not authenticated, as for `plan skip`.
+- **What reads change.** The step reads by the adopted revision; the done line stays the record of completion and the premise line says what it stands on: `premise: HBR-101 [adopted] recorded 3f2a1b0c, adopted 77d0e9a4 by owner: … @runs/…/plan/adoptions/adopt-relies.1~decide@HBR-101.1.json:1`. If the record moves again it reads `[adopted, moved] recorded …, adopted …, now …`, and a second adoption (ordinal 2) is the one in force. A gate that no longer holds keeps the step `!stale`: an adoption never satisfies a gate, including a gate that declares the same record as its own premise, whose receipt stays stale until `gate run` checks it again. `plan status` never adopts anything by reading.
+
+Refusals (exit 3, nothing written) name the reason: the step is not a step of the run, is not done (open or skipped), is an earlier loop round, recorded no premise with that ID, the record does not resolve here (`missing`, `ambiguous`, `unreadable`), it is at another revision than the one named, or it is at the revision already in force (`nothing to adopt`). Another adoption of the same premise landing first is refused by the re-check under the lock (`another adoption of … took ordinal 1`).
+
+Whether an adoption may be written and how a premise reads under one are the proved kernels `writfold_core::plan::adopt::check` and `read` (law `Calculus.adopt`, [assurance](assurance.md)); `spec/Loop.tla` models the append with concurrent edits and crashes. `crates/writfold-kb/tests/plan_adopt.rs` and `plan_adopt_faults.rs` run each case, every kill point of the write and the race.
 
 ## Run-record checks
 
@@ -202,7 +224,7 @@ A template given with `plan set --from FILE` has no file to compare and is never
 
 ### Two sessions and two clones
 
-Every plan write decides from the plan as it read it, then checks under the KB write lock that the decision still stands: `plan set` that no plan was set meanwhile, `plan advance` and `plan skip` that the step is still current, `plan use` that the step is still current and nothing was spliced under it since, `plan repin` that the current step is still current (or that there is still none). If another session in the same clone wrote first, the command is refused (exit 3) and writes nothing: `the plan changed since this command read it (…); nothing written; rerun`. Rerunning decides again from the new plan.
+Every plan write decides from the plan as it read it, then checks under the KB write lock that the decision still stands: `plan set` that no plan was set meanwhile, `plan advance` and `plan skip` that the step is still current, `plan use` that the step is still current and nothing was spliced under it since, `plan repin` that the current step is still current (or that there is still none), `plan repin --premise` that the adoption's ordinal is still the next one for that premise of that step. If another session in the same clone wrote first, the command is refused (exit 3) and writes nothing: `the plan changed since this command read it (…); nothing written; rerun`. Rerunning decides again from the new plan.
 
 No lock spans two clones, so a merge can combine decisions that were each right in their own clone. Nothing is lost, and the current step is still the first open one. `plan status` flags what the merge left, and exits 2:
 
