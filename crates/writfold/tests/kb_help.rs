@@ -75,7 +75,7 @@ fn usage_errors_exit_1_with_a_suggestion() -> Result {
         ),
         (
             &["kb", "stale", "--at", "x"],
-            "--at COMMIT is not built yet",
+            "--at applies to brief, context, why, find, status, impact, path, uses; not to stale",
         ),
         (
             &["kb", "find", "--kind", "a", "--kind", "b"],

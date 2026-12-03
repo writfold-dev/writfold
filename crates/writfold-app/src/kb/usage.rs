@@ -222,6 +222,8 @@ harness:
 
 The KB root is --kb, else $WRITFOLD_KB, else the nearest directory above the
 working directory holding inventory/assets/. Git is $WRITFOLD_GIT or git on PATH.
+--at COMMIT (brief context why find status impact path uses): the KB's files at that commit,
+from Git's objects; no citation verdicts; exit 3 if COMMIT names none or predates the KB.
 Without --run, the current run is the session's ($WRITFOLD_SESSION; the session-start
 hook exports it), else the enclosing work tree's, else the clone's shared pointer.
 Exit codes: 0 complete, 2 partial/unknown/stale (or a gate not satisfied), 3 refused

@@ -25,6 +25,12 @@ fn verbs_and_flags() -> Result<(), String> {
     assert!(req("brief x --all").is_err());
     assert!(req("brief --budget-tokens 0").is_err());
     assert!(req("stale --at abc").is_err());
+    let at = req("impact x --depth 2 --at v1");
+    assert!(at.is_ok_and(|r| matches!(
+        r.verb,
+        Verb::At { ref commit, ref verb } if commit == "v1" && matches!(**verb, Verb::Impact { depth: 2, .. })
+    )));
+    assert!(req("find --where kind=decision --at v1").is_err());
     assert!(req("impact x --direction sideways").is_err());
     assert!(req("impact x --include everything").is_err());
     assert!(req("status x --kind ticket").is_err());

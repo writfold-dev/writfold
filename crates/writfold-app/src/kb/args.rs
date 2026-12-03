@@ -27,6 +27,8 @@ pub struct Common {
     pub limit: Option<usize>,
     /// `--color auto|always|never`: how diagnostics are drawn.
     pub color: Option<String>,
+    /// `--at COMMIT` on a verb of [`AT_VERBS`] (#43).
+    pub at: Option<String>,
     /// The write verbs' value flags (`--note`, `--title` …) and switches.
     pub values: BTreeMap<String, String>,
     pub switches: Vec<String>,
@@ -39,6 +41,11 @@ pub(crate) fn number(flag: &str, value: &str, low: usize, high: usize) -> Result
         _ => Err(format!("{flag} must be an integer from {low} to {high}")),
     }
 }
+
+/// The read verbs that answer `--at COMMIT` from the KB as it was then.
+pub const AT_VERBS: [&str; 8] = [
+    "brief", "context", "why", "find", "status", "impact", "path", "uses",
+];
 
 /// The flags each verb accepts beyond the shared ones.
 pub(crate) fn allowed(verb: &str) -> &'static [&'static str] {
@@ -128,7 +135,20 @@ fn request(verb: &str, sub: &clap::ArgMatches, cwd: PathBuf) -> Result<Request, 
     if common.record && (common.offline || common.cached) {
         return Err("--record needs the checkers to be asked; it cannot be combined with --offline or --cached".into());
     }
-    let built: Verb = verbs::verb(verb, &common, &positional, &cwd)?;
+    let mut built: Verb = verbs::verb(verb, &common, &positional, &cwd)?;
+    if let Some(commit) = common.at.clone() {
+        if !AT_VERBS.contains(&verb) {
+            let verbs = AT_VERBS.join(", ");
+            return Err(format!("--at applies to {verbs}; not to {verb}"));
+        }
+        if !as_of(&built) {
+            return Err("--at does not apply to find --where or find --each".into());
+        }
+        built = Verb::At {
+            commit,
+            verb: Box::new(built),
+        };
+    }
     Ok(Request {
         verb: built,
         kb: common.kb,
@@ -139,6 +159,24 @@ fn request(verb: &str, sub: &clap::ArgMatches, cwd: PathBuf) -> Result<Request, 
         now: None,
         probe: writfold_kb::write::no_probe,
     })
+}
+
+/// Whether `verb` reads only the KB's files, so an answer as of a commit
+/// means something: `find --where` and `find --each` are not (yet) among
+/// them.
+fn as_of(verb: &Verb) -> bool {
+    match verb {
+        Verb::Narrowed { verb, .. } => as_of(verb),
+        Verb::Brief { .. }
+        | Verb::Context { .. }
+        | Verb::Why { .. }
+        | Verb::Find { .. }
+        | Verb::Status { .. }
+        | Verb::Impact { .. }
+        | Verb::Path { .. }
+        | Verb::Uses { .. } => true,
+        _ => false,
+    }
 }
 
 /// The verb `args` parse to, or the refusal's message (module tests).

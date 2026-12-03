@@ -63,6 +63,9 @@ pub enum IndexState {
     /// The write lock was not free within 500 ms: the answer comes from
     /// the stored index, this many changed paths behind.
     Behind(usize),
+    /// Built in memory from a commit's files for one `--at` answer
+    /// ([`crate::at`]); the index file is not opened.
+    At,
 }
 
 impl IndexState {
@@ -72,6 +75,7 @@ impl IndexState {
             Self::Refreshed(n) => format!("refreshed:{n}"),
             Self::Rebuilt => "rebuilt".into(),
             Self::Behind(n) => format!("behind:{n}"),
+            Self::At => "at".into(),
         }
     }
 }

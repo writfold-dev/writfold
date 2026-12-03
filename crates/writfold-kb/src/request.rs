@@ -40,6 +40,12 @@ pub enum Verb {
         text: String,
         sections: Vec<String>,
     },
+    /// `<verb> … --at COMMIT`: a read verb answered from the KB as it was
+    /// at that commit ([`crate::at`], #43).
+    At {
+        commit: String,
+        verb: Box<Verb>,
+    },
     Stale {
         scope: Option<String>,
         offline: bool,

@@ -12,6 +12,7 @@
 #![forbid(unsafe_code)]
 
 pub mod agents;
+pub mod at;
 pub mod catalog;
 pub mod check;
 pub mod cursor;
@@ -85,6 +86,7 @@ pub fn run_as(request: &Request, session: Option<&str>) -> Result<Output> {
     ws.seat.session = seat::session_id(session);
     let now = request.now.unwrap_or_else(time::now);
     match &request.verb {
+        Verb::At { commit, verb } => return at::run(&ws, request, commit, verb, now),
         Verb::Write(v) => return write::execute(&ws, request, v, now),
         Verb::Gate(v) => return gate::execute(&ws, request, v, now),
         Verb::Guard(guard::GuardVerb::Status) => return guard::status::execute(&ws, request, now),

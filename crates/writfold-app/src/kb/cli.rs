@@ -168,12 +168,13 @@ fn verb_command(verb: &'static str) -> Command {
                 .action(ArgAction::Append)
                 .value_name("ARG"),
         )
-        // `--at COMMIT` is refused with its own message ([`super::args`]).
+        // `--at COMMIT` (#43): which verbs take it is [`super::args`]'s.
         .arg(
             Arg::new("at")
                 .long("at")
-                .hide(true)
-                .allow_hyphen_values(true),
+                .hide(!super::args::AT_VERBS.contains(&verb))
+                .value_name("COMMIT")
+                .help("answer from the KB as it was at this commit"),
         );
     for name in every_flag() {
         command = command.arg(flag(verb, name));
@@ -211,10 +212,10 @@ pub fn command() -> Command {
 /// `verb`'s flags and positionals from clap's matches into [`Common`],
 /// with the same messages for bad numbers as before.
 pub fn common(verb: &str, m: &ArgMatches) -> Result<(Common, Vec<String>), String> {
-    let mut c = Common::default();
-    if m.contains_id("at") && m.get_one::<String>("at").is_some() {
-        return Err("--at COMMIT is not built yet".into());
-    }
+    let mut c = Common {
+        at: m.get_one::<String>("at").cloned(),
+        ..Common::default()
+    };
     for name in every_flag() {
         match shape(verb, name) {
             Shape::Switch if m.get_flag(name) => switch(&mut c, name),

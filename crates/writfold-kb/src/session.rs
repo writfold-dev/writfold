@@ -15,6 +15,8 @@ pub struct Session<'a> {
     pub pin: Pin,
     pub index: IndexState,
     pub file: Option<PathBuf>,
+    /// The commit an `--at` answer is as of (#43); `None` for today's KB.
+    pub at: Option<String>,
     /// Seconds since the epoch, for `ttl` checks.
     pub now: i64,
     /// What readers show for a citation, loaded on first use (#35).
@@ -50,6 +52,7 @@ impl<'a> Session<'a> {
             pin: opened.pin,
             index: opened.state,
             file: opened.file,
+            at: None,
             now,
             view: std::cell::OnceCell::new(),
             vocab: std::cell::OnceCell::new(),
@@ -69,6 +72,13 @@ impl<'a> Session<'a> {
         &self,
         cite: &crate::stale::Cite,
     ) -> Result<Option<crate::stale::effective::Shown>> {
+        // Law A as of a commit (`Calculus.asOf_elsewhere_unknown`, #43): a
+        // verdict is shown only when judged at the commit asked about. The
+        // cached checks and the committed receipts were judged against
+        // other snapshots, so an `--at` answer shows none.
+        if self.at.is_some() {
+            return Ok(None);
+        }
         let view = (self.view).get_or_init(|| crate::stale::effective::View::load(&self.ws.root));
         view.shown(&self.conn, self.now, cite)
     }
