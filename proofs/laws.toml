@@ -1468,6 +1468,20 @@ implements = "Calculus.remainder"
 theorem = "Writfold.Core.Conform.brief_left_implements"
 laws = ["Calculus.remainder_counts", "Calculus.remainder_append"]
 
+[[link]]
+function = "miss.propose"
+implements = "Calculus.nameable"
+theorem = "Writfold.Core.Conform.propose_implements"
+laws = ["Calculus.nameable_unresolved", "Calculus.nameable_unshown", "Calculus.nameable_ambiguous_never"]
+
+[[out]]
+function = "miss.found"
+why = "the scan of the first five hits inside miss::propose, linked through it (found_spec)"
+
+[[out]]
+function = "miss.accept"
+why = "whether an accepted alias proposal writes: miss::propose (linked) rechecked, under the target's pin, by cases over the owner (apply_iff, retry_iff)"
+
 [[out]]
 function = "brief.listed"
 why = "how many open runs fit a brief's limit: min arithmetic (listed_spec); the runs it leaves out are brief.left, linked to Calculus.remainder"
@@ -1570,6 +1584,18 @@ why = "which project brief calls home: a referent of Calculus.resolve (home::hom
 [[local]]
 type = "subject.Pick"
 why = "which subject was chosen: a referent of Calculus.resolve (subject::pick is linked), not a word"
+
+[[local]]
+type = "miss.Offer"
+why = "whether a reported pair is queued, or why not: a proposal's reason; miss::propose is linked through Calculus.nameable"
+
+[[local]]
+type = "miss.Owner"
+why = "who a phrase names exactly at acceptance: a referent of Calculus.resolve read by the caller, not a word"
+
+[[local]]
+type = "miss.Accept"
+why = "what accepting an alias proposal does: a write decision, not a word"
 
 [[local]]
 type = "units.Absent"

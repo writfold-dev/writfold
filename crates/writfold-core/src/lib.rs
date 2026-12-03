@@ -67,6 +67,7 @@ pub mod inventory;
 pub mod investigation;
 pub mod invoke;
 pub mod life;
+pub mod miss;
 pub mod observe;
 pub mod ontology;
 pub mod order;

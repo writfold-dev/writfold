@@ -29,6 +29,7 @@ import Writfold.Order
 import Writfold.Subject
 import Writfold.Home
 import Writfold.Brief
+import Writfold.Miss
 import Writfold.Bind
 import Writfold.Pin
 import Writfold.Show
@@ -79,3 +80,4 @@ import Writfold.Conform.Where
 import Writfold.Conform.Invariant
 import Writfold.Conform.Premise
 import Writfold.Conform.Adopt
+import Writfold.Conform.Miss

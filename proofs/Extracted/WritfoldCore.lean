@@ -32,6 +32,7 @@ public import Extracted.WritfoldCore.Inventory
 public import Extracted.WritfoldCore.Investigation
 public import Extracted.WritfoldCore.Invoke
 public import Extracted.WritfoldCore.Life
+public import Extracted.WritfoldCore.Miss
 public import Extracted.WritfoldCore.Ontology
 public import Extracted.WritfoldCore.Order
 public import Extracted.WritfoldCore.Packet

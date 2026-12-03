@@ -2850,6 +2850,59 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/miss.rs"
+function = "found"
+lean = "writfold_core.miss.found"
+theorems = [
+  "Writfold.Core.Miss.found_loop_spec",
+  "Writfold.Core.Miss.found_spec",
+]
+total = "Writfold.Core.Miss.found_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "miss-first-row-only",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/miss.rs"
+function = "propose"
+lean = "writfold_core.miss.propose"
+theorems = [
+  "Writfold.Core.Conform.propose_implements",
+  "Writfold.Core.Conform.propose_named_never",
+  "Writfold.Core.Miss.no_proposal_when_phrase_names_another",
+  "Writfold.Core.Miss.offer_iff",
+  "Writfold.Core.Miss.proposal_only_after_miss",
+]
+total = "Writfold.Core.Miss.offer_iff"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "miss-always-refuses",
+  "miss-ambiguous-offered",
+  "miss-one-exact-offered",
+  "miss-unsupported-offered",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/miss.rs"
+function = "accept"
+lean = "writfold_core.miss.accept"
+theorems = [
+  "Writfold.Core.Miss.apply_iff",
+  "Writfold.Core.Miss.retry_iff",
+]
+total = "Writfold.Core.Miss.apply_iff"
+subsumes = []
+mutants = [
+  "alias-collision-retried",
+  "alias-pin-ignored",
+  "alias-recheck-ignored",
+]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/verdict.rs"
 function = "aged"
 lean = "writfold_core.verdict.aged"

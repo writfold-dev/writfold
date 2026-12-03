@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=177 declared_out=210 remainder=0 of 387`
+`LAW_COVERAGE judged=178 declared_out=212 remainder=0 of 390`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1264,6 +1264,39 @@ unresolved_unknown {ρ : Type} (res : Resolution ρ) (judgeAt : ρ → Tri) (h :
 
 - Implemented by: `runs.state`
 - Derived: the definition of about
+
+### `Calculus.nameable_unresolved`
+
+Law R for a new name: a phrase that already resolves, to one referent or ambiguously, is never offered as another name.
+
+```lean
+nameable_unresolved {ρ σ : Type} {res : Resolution σ} {shown : List ρ} {t : ρ} {c : Bool} (h : nameable res shown t c) : res = .none
+```
+
+- Implemented by: `miss.propose`
+- Caught by: `nameable-ignores-resolution`
+
+### `Calculus.nameable_unshown`
+
+A name is offered only for a thing the lookup did not show first: a found thing was not missed.
+
+```lean
+nameable_unshown {ρ σ : Type} {res : Resolution σ} {shown : List ρ} {t : ρ} {c : Bool} (h : nameable res shown t c) : t ∉ shown
+```
+
+- Implemented by: `miss.propose`
+- Caught by: `nameable-ignores-shown`
+
+### `Calculus.nameable_ambiguous_never`
+
+An ambiguous phrase is never offered: law R settles no ambiguity by a choice, and a new name would only add to it.
+
+```lean
+nameable_ambiguous_never {ρ σ : Type} (shown : List ρ) (t : ρ) (c : Bool) : ¬ nameable (.ambiguous : Resolution σ) shown t c
+```
+
+- Implemented by: `miss.propose`
+- Caught by: `nameable-ignores-resolution`
 
 ## Knowledge: knowing more only refines
 
@@ -3842,6 +3875,7 @@ unread_never_none (w : Walk) (h : 0 < w.unread) : tracked w ≠ .no
 | `life.change` | `Calculus.Life.change` | `Writfold.Core.Conform.change_implements` |
 | `life.takes` | `Calculus.Life.next` | `Writfold.Core.Conform.life_takes_implements` |
 | `life.way_of` | `Calculus.Life.ofTable` | `Writfold.Core.Conform.way_of_implements` |
+| `miss.propose` | `Calculus.nameable` | `Writfold.Core.Conform.propose_implements` |
 | `ontology.candidates.check` | `Calculus.Ontology.check` | `Writfold.Core.Conform.wf_check_implements` |
 | `ontology.well_formed` | `Calculus.search` | `Writfold.Core.Conform.well_formed_implements` |
 | `packet.complete` | `Calculus.whole` | `Writfold.Core.Conform.packet_complete_implements` |
@@ -4043,6 +4077,8 @@ unread_never_none (w : Walk) (h : 0 < w.unread) : tracked w ≠ .no
 | `inventory.readable` | the per-root test inside inventory::complete and unreadable, linked through them (readable_spec) |
 | `investigation.Missing.none` | whether an investigation conclusion lacks nothing; the investigation-state table (none_spec) |
 | `invoke.first_unmet` | names the lowest unmet need, the refusal's index; prepare decides (first_unmet_spec) |
+| `miss.accept` | whether an accepted alias proposal writes: miss::propose (linked) rechecked, under the target's pin, by cases over the owner (apply_iff, retry_iff) |
+| `miss.found` | the scan of the first five hits inside miss::propose, linked through it (found_spec) |
 | `observe.embeds` | whether a look's status carries citations to embed (embeds_iff); a rendering choice |
 | `observe.grounds` | an ok look with fresh citations (grounds_iff); inside ground.of_observation, linked there |
 | `ontology.bad` | whether one fault holds; Calculus.Ontology.Fault.bad through the interning (bad_spec, bad_abs) |

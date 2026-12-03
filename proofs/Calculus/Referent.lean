@@ -229,4 +229,30 @@ theorem unresolved_unknown {ρ : Type} (res : Resolution ρ) (judgeAt : ρ → T
     (h : res.resolved = false) : about res judgeAt = .unknown := by
   cases res <;> simp_all [about, Resolution.resolved]
 
+/-! ## Another name for a thing (law R, #22) -/
+
+/-- Whether a phrase may be offered as another name of `t`: law R's
+resolution of the phrase found no referent (a phrase that already names one
+thing, or several, is never given to another), `t` was not among what the
+lookup showed first (`shown`), and `t` can carry a name (`carries`). A
+reported miss is the evidence; the offer is a proposal, never a write. -/
+def nameable {ρ σ : Type} (res : Resolution σ) (shown : List ρ) (t : ρ)
+    (carries : Bool) : Prop :=
+  res = .none ∧ carries = true ∧ t ∉ shown
+
+/-- Law R for a new name: a phrase that already resolves, to one referent
+or ambiguously, is never offered as another name. -/
+theorem nameable_unresolved {ρ σ : Type} {res : Resolution σ} {shown : List ρ} {t : ρ}
+    {c : Bool} (h : nameable res shown t c) : res = .none := h.1
+
+/-- A name is offered only for a thing the lookup did not show first: a
+found thing was not missed. -/
+theorem nameable_unshown {ρ σ : Type} {res : Resolution σ} {shown : List ρ} {t : ρ}
+    {c : Bool} (h : nameable res shown t c) : t ∉ shown := h.2.2
+
+/-- An ambiguous phrase is never offered: law R settles no ambiguity by a
+choice, and a new name would only add to it. -/
+theorem nameable_ambiguous_never {ρ σ : Type} (shown : List ρ) (t : ρ) (c : Bool) :
+    ¬ nameable (.ambiguous : Resolution σ) shown t c := fun h => by cases h.1
+
 end Calculus

@@ -1942,6 +1942,50 @@ MUTANTS = (
            "    if recorded {\n        return Pick::Nothing;",
            ("Writfold.Core.Subject.pick_spec",
             "Writfold.Core.Subject.some_subject")),
+    # miss (#22): only the first five rows count as found; a kernel that
+    # looks at the first row alone offers a target found at rank five
+    Mutant("miss-first-row-only", "miss.rs",
+           "pub const FIRST: usize = 5;\n",
+           "pub const FIRST: usize = 1;\n",
+           ("Writfold.Core.Miss.proposal_only_after_miss",
+            "Writfold.Core.Miss.offer_iff")),
+    # miss (#22): a phrase that names one record already is never offered
+    Mutant("miss-one-exact-offered", "miss.rs",
+           "    if exact > 0 {\n        Offer::Named\n",
+           "    if exact > 1 {\n        Offer::Named\n",
+           ("Writfold.Core.Miss.no_proposal_when_phrase_names_another",
+            "Writfold.Core.Miss.offer_iff")),
+    # miss (#22): nor one that is ambiguous among several
+    Mutant("miss-ambiguous-offered", "miss.rs",
+           "    if exact > 0 {\n        Offer::Named\n",
+           "    if exact == 1 {\n        Offer::Named\n",
+           ("Writfold.Core.Miss.no_proposal_when_phrase_names_another",
+            "Writfold.Core.Miss.offer_iff")),
+    # miss (#22): a target that cannot carry aliases is not offered
+    Mutant("miss-unsupported-offered", "miss.rs",
+           "    } else if !eligible {\n        Offer::Ineligible\n",
+           "    } else if !eligible {\n        Offer::Offer\n",
+           ("Writfold.Core.Miss.offer_iff",)),
+    # miss (#22): a qualifying miss is offered
+    Mutant("miss-always-refuses", "miss.rs",
+           "    } else {\n        Offer::Offer\n    }\n",
+           "    } else {\n        Offer::Ineligible\n    }\n",
+           ("Writfold.Core.Miss.offer_iff",)),
+    # miss (#22): accepting writes only on the target's bytes as proposed
+    Mutant("alias-pin-ignored", "miss.rs",
+           "            if eligible_now && pin_matches {\n",
+           "            if eligible_now {\n",
+           ("Writfold.Core.Miss.apply_iff",)),
+    # miss (#22): accepting rechecks the miss against the current KB
+    Mutant("alias-recheck-ignored", "miss.rs",
+           "            if eligible_now && pin_matches {\n",
+           "            if pin_matches {\n",
+           ("Writfold.Core.Miss.apply_iff",)),
+    # miss (#22): a phrase another record owns is refused, never a retry
+    Mutant("alias-collision-retried", "miss.rs",
+           "        Owner::Other => Accept::Refuse,\n",
+           "        Owner::Other => Accept::AlreadyApplied,\n",
+           ("Writfold.Core.Miss.retry_iff",)),
     # brief (#339): never more open runs listed than the limit
     Mutant("brief-listed-past-limit", "brief.rs",
            "    if open <= limit { open } else { limit }\n",
@@ -3456,6 +3500,16 @@ CORE_MUTANTS = (
                "  else if ws.claimsChange w && !refutable then ws.unknown\n",
                "",
                ("Calculus.change_needs_refutable",)),
+    # another name (#22): a phrase that resolves is never offered
+    CoreMutant("nameable-ignores-resolution", "Referent.lean",
+               "  res = .none ∧ carries = true ∧ t ∉ shown\n",
+               "  True ∧ carries = true ∧ t ∉ shown\n",
+               ("Calculus.nameable_unresolved", "Calculus.nameable_ambiguous_never")),
+    # another name (#22): a thing shown first was not missed
+    CoreMutant("nameable-ignores-shown", "Referent.lean",
+               "  res = .none ∧ carries = true ∧ t ∉ shown\n",
+               "  res = .none ∧ carries = true ∧ True\n",
+               ("Calculus.nameable_unshown",)),
     # --at (#43): as of a commit, only a verdict resolved at that commit
     CoreMutant("as-of-any-snapshot", "Referent.lean",
                "  settle ws (decide (s = c)) true w",

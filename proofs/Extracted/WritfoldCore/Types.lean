@@ -527,6 +527,34 @@ inductive passage.Passage where
 | OnRecord : passage.Passage
 | Refused : passage.Passage
 
+/-- [writfold_core::miss::Offer]
+    Source: 'crates/writfold-core/src/miss.rs', lines 22:0-32:1
+    Visibility: public -/
+@[discriminant isize]
+inductive miss.Offer where
+| Offer : miss.Offer
+| Named : miss.Offer
+| Found : miss.Offer
+| Ineligible : miss.Offer
+
+/-- [writfold_core::miss::Owner]
+    Source: 'crates/writfold-core/src/miss.rs', lines 67:0-75:1
+    Visibility: public -/
+@[discriminant isize]
+inductive miss.Owner where
+| Nobody : miss.Owner
+| This : miss.Owner
+| Other : miss.Owner
+
+/-- [writfold_core::miss::Accept]
+    Source: 'crates/writfold-core/src/miss.rs', lines 79:0-87:1
+    Visibility: public -/
+@[discriminant isize]
+inductive miss.Accept where
+| Apply : miss.Accept
+| AlreadyApplied : miss.Accept
+| Refuse : miss.Accept
+
 /-- [writfold_core::ontology::Fault]
     Source: 'crates/writfold-core/src/ontology.rs', lines 77:0-107:1
     Visibility: public -/

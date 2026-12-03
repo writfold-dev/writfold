@@ -86,6 +86,15 @@ never fails, result as stated):
   counted; the listed and the left out add up to every open run, and over
   the caller's newest-first list the listed are its first ones
   (`Brief.lean`; `left` linked to `Calculus.remainder`).
+- A reported lookup miss (3 December 2026; v0.6.0-dev.63, #22): an alias
+  is offered only for a target missing from the first five hits of a
+  phrase that resolves to nothing, and only for a record that can carry
+  `aliases` (`proposal_only_after_miss`,
+  `no_proposal_when_phrase_names_another`, `offer_iff`); accepting writes
+  only an unclaimed phrase, still offered, on the target's bytes as
+  proposed, and a retry is only this alias on this target alone
+  (`apply_iff`, `retry_iff`) (`Miss.lean`; `propose` linked to
+  `Calculus.nameable`).
 
 The gate (`docker compose -f compose.proofs.yaml run --build --rm proofs`,
 or the `docker run` form below) regenerates the translation and refuses
