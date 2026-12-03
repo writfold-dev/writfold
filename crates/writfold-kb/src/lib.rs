@@ -24,6 +24,7 @@ pub mod draft;
 pub mod emit;
 mod emit_json;
 pub mod error;
+pub mod execution;
 pub mod export;
 pub mod gate;
 pub mod guard;
