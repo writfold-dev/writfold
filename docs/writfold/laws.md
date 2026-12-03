@@ -2344,7 +2344,7 @@ premised_iff (decides sameSet : Bool) (pins : List Tri) : premised decides sameS
 ```
 
 - Implemented by: `gate.premise.evidence`
-- Caught by: `premised-ignores-pins`, `premised-ignores-set`
+- Caught by: `premised-ignores-pins`, `premised-ignores-decides`, `premised-absence-invalid`, `premised-ignores-set`
 
 ### `Calculus.premises_only_withhold`
 
@@ -2355,6 +2355,7 @@ premises_only_withhold {decides sameSet : Bool} {pins : List Tri} (h : premised 
 ```
 
 - Implemented by: `gate.premise.evidence`
+- Caught by: `premised-ignores-decides`
 
 ### `Calculus.premise_unheld_never_decides`
 
@@ -2365,6 +2366,7 @@ premise_unheld_never_decides (decides sameSet : Bool) {pins : List Tri} {t : Tri
 ```
 
 - Implemented by: `gate.premise.evidence`
+- Caught by: `premised-ignores-pins`
 
 ### `Calculus.premise_unresolved_never_decides`
 
@@ -2375,6 +2377,7 @@ premise_unresolved_never_decides (decides sameSet : Bool) {pins : List Tri} (h :
 ```
 
 - Implemented by: `gate.premise.evidence`
+- Caught by: `premised-ignores-pins`
 
 ### `Calculus.premise_set_bound`
 
@@ -2396,6 +2399,7 @@ no_premises_refines (decides : Bool) : premised decides true [] = decides
 ```
 
 - Implemented by: `gate.premise.evidence`
+- Caught by: `premised-ignores-decides`, `premised-absence-invalid`
 
 ## Counted relations (law V over a count)
 
