@@ -10,6 +10,7 @@ public import Extracted.WritfoldCore.Pin
 public import Extracted.WritfoldCore.Gate
 public import Extracted.WritfoldCore.Checklist
 public import Extracted.WritfoldCore.Bind
+public import Extracted.WritfoldCore.Brief
 public import Extracted.WritfoldCore.Catalog
 public import Extracted.WritfoldCore.Claims
 public import Extracted.WritfoldCore.Policy

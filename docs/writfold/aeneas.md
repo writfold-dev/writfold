@@ -80,6 +80,11 @@ never fails, result as stated):
   partition and a permutation, nothing moves outside the name tiers, and
   a hit's neighbour lines are bounded and only on a strong hit
   (`Context.lean`).
+- The brief's open runs (3 December 2026; v0.6.0-dev.59, #339): how many
+  open runs a brief lists under its limit and how many it leaves out,
+  counted; the listed and the left out add up to every open run, and over
+  the caller's newest-first list the listed are its first ones
+  (`Brief.lean`; `left` linked to `Calculus.remainder`).
 
 The gate (`docker compose -f compose.proofs.yaml run --build --rm proofs`,
 or the `docker run` form below) regenerates the translation and refuses

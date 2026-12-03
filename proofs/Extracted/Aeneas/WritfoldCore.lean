@@ -499,6 +499,23 @@ def bind.item_under
   | checklist.Item.Unsupported => ok checklist.Item.Unsupported
   | checklist.Item.Stale => ok checklist.Item.Stale
 
+/-- [writfold_core::brief::listed]:
+    Source: 'crates/writfold-core/src/brief.rs', lines 16:0-18:1
+    Visibility: public -/
+def brief.listed
+  («open» : Std.Usize) (limit : Std.Usize) : Result Std.Usize := do
+  if «open» <= limit
+  then ok «open»
+  else ok limit
+
+/-- [writfold_core::brief::left]:
+    Source: 'crates/writfold-core/src/brief.rs', lines 22:0-24:1
+    Visibility: public -/
+def brief.left
+  («open» : Std.Usize) (limit : Std.Usize) : Result Std.Usize := do
+  let i ← brief.listed «open» limit
+  «open» - i
+
 /-- [writfold_core::bytes::same]: loop body 0:
     Source: 'crates/writfold-core/src/bytes.rs', lines 10:4-17:1
     Visibility: public -/

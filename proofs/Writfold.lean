@@ -28,6 +28,7 @@ import Writfold.Idle
 import Writfold.Order
 import Writfold.Subject
 import Writfold.Home
+import Writfold.Brief
 import Writfold.Bind
 import Writfold.Pin
 import Writfold.Show

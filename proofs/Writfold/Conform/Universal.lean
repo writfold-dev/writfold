@@ -5,6 +5,7 @@ import Writfold.Checklist
 import Writfold.Units
 import Writfold.Inventory
 import Writfold.Packet
+import Writfold.Brief
 import Writfold.Runs
 import Writfold.Graph
 import Writfold.Walk
@@ -291,6 +292,25 @@ theorem packet_omitted_counted (kept required : Usize) :
     packet.required_omitted kept required ⦃ n =>
       n.val = 0 ↔ required.val ≤ kept.val ⦄ := by
   apply WP.spec_mono (required_omitted_implements kept required)
+  intro n hn
+  rw [hn, Calculus.remainder_counts]
+  omega
+
+/-- Law U at the brief's open runs (#339): the runs it leaves out are the
+remainder of an account whose listed runs are judged. -/
+theorem brief_left_implements (o l : Usize) :
+    brief.left o l ⦃ n =>
+      n.val = Calculus.remainder
+        (Calculus.Member.counts (min o.val l.val) 0 (o.val - min o.val l.val)) ⦄ := by
+  apply WP.spec_mono (Core.Brief.left_spec o l)
+  intro n hn
+  rw [hn, Calculus.remainder_counts]
+
+/-- Law U at the brief, transferred from `Calculus.remainder_counts`: none is
+reported left out exactly when every open run was listed. -/
+theorem brief_left_counted (o l : Usize) :
+    brief.left o l ⦃ n => n.val = 0 ↔ o.val ≤ l.val ⦄ := by
+  apply WP.spec_mono (brief_left_implements o l)
   intro n hn
   rw [hn, Calculus.remainder_counts]
   omega

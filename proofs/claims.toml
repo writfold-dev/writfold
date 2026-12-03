@@ -2816,6 +2816,40 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/brief.rs"
+function = "listed"
+lean = "writfold_core.brief.listed"
+theorems = [
+  "Writfold.Core.Brief.listed_bounded",
+  "Writfold.Core.Brief.listed_spec",
+]
+total = "Writfold.Core.Brief.listed_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "brief-listed-past-limit",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/brief.rs"
+function = "left"
+lean = "writfold_core.brief.left"
+theorems = [
+  "Writfold.Core.Brief.accounted",
+  "Writfold.Core.Brief.left_spec",
+  "Writfold.Core.Brief.left_zero_iff",
+  "Writfold.Core.Brief.listed_newest",
+  "Writfold.Core.Conform.brief_left_counted",
+  "Writfold.Core.Conform.brief_left_implements",
+]
+total = "Writfold.Core.Brief.left_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "brief-left-uncounted",
+]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/verdict.rs"
 function = "aged"
 lean = "writfold_core.verdict.aged"

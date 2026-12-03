@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=175 declared_out=209 remainder=0 of 384`
+`LAW_COVERAGE judged=176 declared_out=210 remainder=0 of 386`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -391,7 +391,7 @@ The remainder of two parts is the sum of their remainders.
 remainder_append (xs ys : List Member) : remainder (xs ++ ys) = remainder xs + remainder ys
 ```
 
-- Implemented by: `account.remainder`, `packet.required_omitted`
+- Implemented by: `account.remainder`, `brief.left`, `packet.required_omitted`
 - Derived: List.countP_append
 
 ### `Calculus.whole_iff_no_remainder`
@@ -446,7 +446,7 @@ An account by counts has exactly the remainder it was given.
 remainder_counts (j o r : Nat) : remainder (Member.counts j o r) = r
 ```
 
-- Implemented by: `packet.required_omitted`
+- Implemented by: `brief.left`, `packet.required_omitted`
 - Caught by: `remainder-counts-declared-out`
 
 ### `Calculus.whole_counts`
@@ -3469,6 +3469,7 @@ count_misfit_matches (v : Vocabulary) (kb : KB) (a : Asset) (h : fit v kb a = .m
 | `bind.need` | `Calculus.Binding.need` | `Writfold.Core.Conform.need_implements` |
 | `bind.relate` | `Calculus.Tie.of` | `Writfold.Core.Conform.relate_implements` |
 | `bind.takes` | `Calculus.answers` | `Writfold.Core.Conform.takes_implements` |
+| `brief.left` | `Calculus.remainder` | `Writfold.Core.Conform.brief_left_implements` |
 | `catalog.plan` | `Calculus.universal` | `Writfold.Core.Conform.catalog_plan_implements` |
 | `catalog.verdict` | `Calculus.universal` | `Writfold.Core.Conform.catalog_verdict_implements` |
 | `checklist.rollup_under` | `Calculus.universal` | `Writfold.Core.Conform.rollup_under_implements` |
@@ -3679,6 +3680,7 @@ count_misfit_matches (v : Vocabulary) (kb : KB) (a : Asset) (h : fit v kb a = .m
 | `account.left` | the per-member test inside account::remainder, linked through it (left_spec) |
 | `bind.answered_from` | the loop inside bind.answered (answered_from_loop_spec) |
 | `bind.item_under` | a row's item under a binding answer (item_under_spec); returns the local checklist.Item |
+| `brief.listed` | how many open runs fit a brief's limit: min arithmetic (listed_spec); the runs it leaves out are brief.left, linked to Calculus.remainder |
 | `bytes.same` | byte equality, the plumbing under every key and path comparison (same_spec) |
 | `catalog.action` | one slot's write action (create, replace, remove, keep, conflict): a table of writes, not a word of the calculus |
 | `catalog.any_change` | the change fold inside catalog::plan, linked through it (any_change_spec) |

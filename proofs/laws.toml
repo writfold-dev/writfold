@@ -1462,6 +1462,16 @@ why = "whether a verdict may write: any verdict but invalid; the verdict itself 
 function = "inventory.readable"
 why = "the per-root test inside inventory::complete and unreadable, linked through them (readable_spec)"
 
+[[link]]
+function = "brief.left"
+implements = "Calculus.remainder"
+theorem = "Writfold.Core.Conform.brief_left_implements"
+laws = ["Calculus.remainder_counts", "Calculus.remainder_append"]
+
+[[out]]
+function = "brief.listed"
+why = "how many open runs fit a brief's limit: min arithmetic (listed_spec); the runs it leaves out are brief.left, linked to Calculus.remainder"
+
 [[out]]
 function = "packet.cut"
 why = "how many rows fit a byte budget: prefix-sum arithmetic (cut_spec), no law of the calculus"

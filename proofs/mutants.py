@@ -1932,6 +1932,16 @@ MUTANTS = (
            "    if recorded {\n        return Pick::Nothing;",
            ("Writfold.Core.Subject.pick_spec",
             "Writfold.Core.Subject.some_subject")),
+    # brief (#339): never more open runs listed than the limit
+    Mutant("brief-listed-past-limit", "brief.rs",
+           "    if open <= limit { open } else { limit }\n",
+           "    if open <= limit { open } else { open }\n",
+           ("Writfold.Core.Brief.listed_spec",)),
+    # brief (#339): every open run not listed is counted
+    Mutant("brief-left-uncounted", "brief.rs",
+           "    open - listed(open, limit)\n",
+           "    open - open\n",
+           ("Writfold.Core.Brief.left_spec",)),
     # home (#328): two asset projects are ambiguous, never the KB
     Mutant("home-ambiguous-falls-to-kb", "home.rs",
            "    if assets > 1 {\n",

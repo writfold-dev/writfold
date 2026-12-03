@@ -43,6 +43,8 @@ def claims : List Name := [
   ``Writfold.Core.Conform.open_implements,
   ``Writfold.Core.Conform.pick_implements,
   ``Writfold.Core.Conform.home_implements,
+  ``Writfold.Core.Conform.brief_left_implements,
+  ``Writfold.Core.Conform.brief_left_counted,
   ``Writfold.Core.Conform.claim_implements,
   ``Writfold.Core.Conform.settle_implements,
   ``Writfold.Core.Conform.judge_implements,
@@ -1352,6 +1354,13 @@ def claims : List Name := [
   ``Writfold.Core.Subject.kb_only_for_checkout,
   ``Writfold.Core.Subject.unchanged_unless_checkout,
   ``Writfold.Core.Subject.some_subject,
+  -- the open runs a brief lists (writfold_core::brief, #339)
+  ``Writfold.Core.Brief.listed_spec,
+  ``Writfold.Core.Brief.left_spec,
+  ``Writfold.Core.Brief.listed_bounded,
+  ``Writfold.Core.Brief.accounted,
+  ``Writfold.Core.Brief.left_zero_iff,
+  ``Writfold.Core.Brief.listed_newest,
   -- the home a brief is for (writfold_core::home, #328)
   ``Writfold.Core.Home.home_spec,
   ``Writfold.Core.Home.directory_wins,
