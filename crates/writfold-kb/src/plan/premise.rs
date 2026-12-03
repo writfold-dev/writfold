@@ -180,6 +180,17 @@ fn unresolved(now: &Now) -> &'static str {
     }
 }
 
+/// `missing: no record answers this ID`: why a premise does not resolve,
+/// for a refusal.
+pub fn why(now: &Now) -> String {
+    let detail = match now {
+        Now::Missing => "no record answers this ID".to_owned(),
+        Now::Ambiguous(n) => format!("{n} files claim this ID"),
+        Now::At { .. } | Now::Unreadable => "its file cannot be read".to_owned(),
+    };
+    format!("{}: {detail}", unresolved(now))
+}
+
 /// The revisions `plan advance` records for `step`'s premises, or a
 /// refusal naming the first that does not resolve
 /// ([`writfold_core::plan::first_owed`]). No premises, nothing recorded.
@@ -191,16 +202,11 @@ pub fn record(session: &Session<'_>, step: &Step) -> Result<Vec<Recorded>> {
     let now = present(session, &ids);
     let resolved: Vec<bool> = now.iter().map(|n| matches!(n, Now::At { .. })).collect();
     if let Some(i) = writfold_core::plan::first_owed(&resolved) {
-        let why = match &now[i] {
-            Now::Missing => "no record answers this ID".to_owned(),
-            Now::Ambiguous(n) => format!("{n} files claim this ID"),
-            Now::At { .. } | Now::Unreadable => "its file cannot be read".to_owned(),
-        };
         return Err(KbError::Refused(format!(
-            "not advanced: {} relies on {}, which does not resolve here ({}: {why}); nothing written",
+            "not advanced: {} relies on {}, which does not resolve here ({}); nothing written",
             step.path,
             ids[i],
-            unresolved(&now[i])
+            why(&now[i])
         )));
     }
     let recorded = (step.premises.iter().zip(now)).filter_map(|(id, n)| match n {
@@ -252,8 +258,12 @@ pub fn stale(step: &Step, met: &[bool], superseded: bool) -> bool {
     writfold_core::plan::premise::stale(&node, met, superseded, &pins)
 }
 
-/// A premise's word: `held`, `moved`, `unresolved: missing`.
+/// A premise's word: `held`, `moved`, `unresolved: missing`, or (a gate
+/// receipt taken before the premise was declared, #326) `not recorded`.
 pub fn word(j: &Judged) -> String {
+    if j.recorded.blob.is_empty() {
+        return "not recorded".into();
+    }
     match j.pin {
         Pin::Held => "held".into(),
         Pin::Moved | Pin::Aged => "moved".into(),
@@ -276,7 +286,13 @@ fn short(blob: &str) -> &str {
 
 /// One `premise:` line per recorded premise of a done step.
 pub fn lines(row: &mut Row, step: &Step) {
-    for j in &step.premised {
+    more(row, &step.premised);
+}
+
+/// One `premise:` line per judged premise (a done step's, or a gate
+/// receipt's, #326).
+pub fn more(row: &mut Row, judged: &[Judged]) {
+    for j in judged {
         let (path, text) = match (&j.now, j.pin) {
             (Now::At { path, blob }, Pin::Moved) => (
                 path,
@@ -293,11 +309,12 @@ pub fn lines(row: &mut Row, step: &Step) {
                 format!("{} [{}]", j.recorded.record, word(j)),
             ),
         };
+        let here = !path.is_empty();
         row.more.push(More {
             label: "premise",
             text,
-            path: Some(path.clone()),
-            line: Some(1),
+            path: here.then(|| path.clone()),
+            line: here.then_some(1),
             ..More::default()
         });
     }

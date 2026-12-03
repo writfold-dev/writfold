@@ -94,6 +94,9 @@ pub struct Definition {
     /// `retain`: files the command writes into `{artifacts}` to keep with
     /// the receipt ([`super::retain`]); empty when not written.
     pub retain: Vec<String>,
+    /// `premises`: the KB records the check is about, sorted
+    /// ([`super::premises`], #326); empty when not written.
+    pub premises: Vec<String>,
     /// The directory holding the definition: what `{gate}` expands to.
     pub dir: PathBuf,
     /// `.writfold/gates/<id>.toml`, relative to its root.
@@ -193,6 +196,7 @@ pub fn digest(d: &Definition) -> String {
     if !d.retain.is_empty() {
         canonical.push_str(&format!("retain={}\n", json(&d.retain)));
     }
+    canonical.push_str(&super::premises::canonical(&d.premises));
     format!(
         "sha256:{}",
         crate::index::hex(&Sha256::digest(canonical.as_bytes()))

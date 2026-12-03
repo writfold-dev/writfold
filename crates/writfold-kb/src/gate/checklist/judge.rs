@@ -310,6 +310,7 @@ pub fn judge<'a>(
                 proposal,
             }),
             definition: d,
+            premises: Default::default(),
         });
     }
     super::bound::annotate(&present.looks(), &mut out);

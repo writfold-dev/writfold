@@ -70,6 +70,9 @@ pub struct Facts<'a> {
     /// The KB record the run is about (`gate run --record ID`, #295);
     /// `None` for a repository subject, whose receipt keeps its bytes.
     pub record: Option<&'a super::record::About>,
+    /// The declared premises' revisions read before the command (#326);
+    /// empty when none are declared, so the receipt keeps its bytes.
+    pub premises: &'a [crate::plan::premise::Recorded],
 }
 
 /// The argv a receipt records: the definition's, or for a run-record gate
@@ -143,6 +146,7 @@ pub fn bytes(f: &Facts<'_>) -> Vec<u8> {
     if let (false, Some(command)) = (d.unknown_exit.is_empty(), value.get_mut("command")) {
         command["unknown_exit"] = json!(d.unknown_exit);
     }
+    let mut value = crate::plan::premise::with(value, f.premises);
     let digest = sha(canonical(&value).as_bytes());
     if let Value::Object(map) = &mut value {
         map.insert("digest".into(), Value::String(digest));
@@ -187,6 +191,8 @@ pub struct Receipt {
     /// The KB record this receipt is about, as its id and the digest of
     /// its bytes then (#295); `None` for a repository subject.
     pub record: Option<super::record::About>,
+    /// The premise revisions it recorded (#326), in declared order.
+    pub premises: Vec<crate::plan::premise::Recorded>,
 }
 
 fn at<'a>(value: &'a Value, path: &[&str]) -> Option<&'a Value> {
@@ -339,6 +345,7 @@ pub fn parse(text: &str, run: &str, name: &str) -> Result<Receipt, String> {
             .ok_or("seq is missing or not a count")?,
         retained,
         record: record_of(&value)?,
+        premises: crate::plan::premise::parse(&value)?,
     })
 }
 

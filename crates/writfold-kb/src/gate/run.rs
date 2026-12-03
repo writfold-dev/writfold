@@ -69,6 +69,8 @@ struct Target<'a> {
     seq: u64,
     /// The KB record the run is about, and where its file is (#295).
     record: Option<(&'a str, &'a super::record::About)>,
+    /// The declared premises' revisions, read before anything runs (#326).
+    premises: &'a [crate::plan::premise::Recorded],
 }
 
 pub(super) fn run(
@@ -109,6 +111,7 @@ pub(super) fn run(
             "gate {id} judges the run's own records: --record does not apply"
         )));
     }
+    let premises = super::premises::capture(&session, &definition)?;
     let seq = next_seq(&ws.root, &runs::dir(&rec), &rec.id, &subject.name, id);
     let target = Target {
         rec: &rec,
@@ -116,6 +119,7 @@ pub(super) fn run(
         definition: &definition,
         seq,
         record: about.as_ref().map(|(r, a)| (r.path.as_str(), a)),
+        premises: &premises,
     };
     if definition.run_record() {
         let (records, window) = run_records(&session, &rec)?;
@@ -216,6 +220,7 @@ fn judged_records(
         seq: t.seq,
         kept: None,
         record: None,
+        premises: t.premises,
     });
     publish(ws, request, (&path, bytes), Vec::new())?;
     let mut notes: Vec<String> = verdict.findings.clone();
@@ -272,7 +277,9 @@ fn command(
     let record_moved = t.record.is_some_and(|(path, about)| {
         std::fs::read(ws.root.join(path)).map_or(true, |b| receipt::sha(&b) != about.digest)
     });
-    let moved = after.commit != before.commit || after.scoped(&patterns) != scoped || record_moved;
+    let premise_moved = super::premises::moved_after(ws, tool, now, t.premises)?;
+    let in_scope = after.commit != before.commit || after.scoped(&patterns) != scoped;
+    let moved = in_scope || record_moved || !premise_moved.is_empty();
     let bytes = receipt::bytes(&Facts {
         definition,
         run: &rec.id,
@@ -285,12 +292,14 @@ fn command(
         seq: t.seq,
         kept: (!definition.retain.is_empty()).then_some(&gathered),
         record: t.record.map(|(_, a)| a),
+        premises: t.premises,
     });
     let path = format!("{}/{}/{stem}.json", runs::dir(rec), receipt::DIR);
     let kept = gathered.kept();
-    let notes: Vec<String> = (gathered.missing.iter())
+    let mut notes: Vec<String> = (gathered.missing.iter())
         .map(|n| format!("retain: {n} was not kept (absent from {{artifacts}}, not a regular file, or past the size cap), so this receipt cannot pass"))
         .collect();
+    notes.extend(super::premises::moved_note(&premise_moved));
     let evidence = (gathered.kept.into_iter())
         .map(|(name, b)| (super::retain::path(&runs::dir(rec), &stem, &name), b))
         .collect();
@@ -305,7 +314,7 @@ fn command(
             answered(evaluation.ending, &definition.unknown_exit),
             kept,
         ),
-        moved,
+        moved: in_scope || record_moved,
         evaluation: &evaluation,
         now,
         record: t.record.map(|(_, a)| a),

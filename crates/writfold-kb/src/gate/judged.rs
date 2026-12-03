@@ -19,9 +19,16 @@ pub fn judge_gate<'a>(
     filings: &'a Filings,
     repo: &str,
     content: &str,
-    clock: Option<&super::pins::Clock>,
+    (clock, present): (Option<&super::pins::Clock>, &super::premises::Present),
 ) -> Judged<'a> {
-    judge_gate_for(definition, valid, filings, (repo, None), content, clock)
+    judge_gate_for(
+        definition,
+        valid,
+        filings,
+        (repo, None),
+        content,
+        (clock, present),
+    )
 }
 
 /// [`judge_gate`] for a subject that is a KB record (#295) when `record`
@@ -33,7 +40,7 @@ pub fn judge_gate_for<'a>(
     filings: &'a Filings,
     (repo, record): (&str, Option<&super::record::About>),
     content: &str,
-    clock: Option<&super::pins::Clock>,
+    (clock, present): (Option<&super::pins::Clock>, &super::premises::Present),
 ) -> Judged<'a> {
     let mine: Vec<(&Filed, &Receipt)> = valid
         .iter()
@@ -50,10 +57,17 @@ pub fn judge_gate_for<'a>(
         })
         .collect();
     let stamps: Vec<&str> = mine.iter().map(|(_, r)| r.recorded.as_str()).collect();
+    let mut premised: Vec<super::premises::Premised> = (mine.iter())
+        .map(|(_, r)| super::premises::judge(&definition, &r.premises, present))
+        .collect();
     let evidence: Vec<Evidence> =
-        super::pins::evidence(&recorded, &stamps, &definition, content, clock);
+        super::pins::evidence(&recorded, (&stamps, &premised), &definition, content, clock);
     let (state, at) = writfold_core::gate::state(&evidence);
     let receipt = at.and_then(|i| mine.get(i).copied());
+    let premises = at
+        .filter(|i| *i < premised.len())
+        .map(|i| premised.swap_remove(i))
+        .unwrap_or_default();
     let statements = statement::summary(
         &filings.statements,
         &definition.id,
@@ -69,5 +83,6 @@ pub fn judge_gate_for<'a>(
         receipt,
         statements,
         checklist: None,
+        premises,
     }
 }

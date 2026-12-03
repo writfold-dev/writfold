@@ -79,13 +79,26 @@ fn valid_receipts(kb: &Path) -> TestResult<usize> {
 
 #[test]
 fn every_fault_point_leaves_no_receipt_or_a_valid_one() -> TestResult {
+    every_fault_point("")
+}
+
+/// The same with a declared premise (#326): its revisions are part of the
+/// one create-new receipt, so a death leaves it whole or absent.
+#[test]
+fn every_fault_point_with_a_premise_leaves_no_receipt_or_a_valid_one() -> TestResult {
+    every_fault_point("premises = [\"HBR-101\"]\n")
+}
+
+fn every_fault_point(extra: &str) -> TestResult {
     for step in Step::ALL {
         let w = world(&[])?;
         let gates = w.kb.join(".writfold/gates");
         std::fs::create_dir_all(&gates)?;
         std::fs::write(
             gates.join("quick.toml"),
-            "schema = \"writfold-gate/1\"\nid = \"quick\"\nversion = 1\nclass = \"mechanical\"\nargv = [\"true\"]\ntimeout_seconds = 30\nscope = [\"inventory/**\"]\n",
+            format!(
+                "schema = \"writfold-gate/1\"\nid = \"quick\"\nversion = 1\nclass = \"mechanical\"\nargv = [\"true\"]\ntimeout_seconds = 30\nscope = [\"inventory/**\"]\n{extra}"
+            ),
         )?;
         let status = Command::new(std::env::current_exe()?)
             .args(["--exact", "child", "--nocapture", "--test-threads", "1"])

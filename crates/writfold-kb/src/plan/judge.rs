@@ -254,7 +254,15 @@ fn judge_steps(
                 continue;
             }
             let d = j.definition.clone();
-            let judged = status::judge_gate(d, &valid, &filings, &subject.name, &digest, None);
+            let present = crate::gate::premises::Present::read(session, [&d]);
+            let judged = status::judge_gate(
+                d,
+                &valid,
+                &filings,
+                &subject.name,
+                &digest,
+                (None, &present),
+            );
             gates.push(gate(&judged, &subject.name, detail));
             // A run-record gate's content is its window, receipt or not.
             if let Some(last) = gates.last_mut() {

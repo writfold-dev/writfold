@@ -95,7 +95,15 @@ pub fn check(
                     (mine.iter()).any(|(_, r)| r.gate == d.id && r.definition == d.digest);
                 let path = format!("{}/{}.toml", crate::gate::def::DIR, d.id);
                 let checklist = d.is_checklist();
-                let one = judge_gate(d, &valid, &filings, &subject.name, &content, None);
+                let present = crate::gate::premises::Present::read(session, [&d]);
+                let one = judge_gate(
+                    d,
+                    &valid,
+                    &filings,
+                    &subject.name,
+                    &content,
+                    (None, &present),
+                );
                 // A checklist stands `attested` at best and is never
                 // `satisfied` (`checklist.standing`), so a receiver refuses
                 // it by its class, as a statement, whatever its rows say

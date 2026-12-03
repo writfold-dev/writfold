@@ -215,10 +215,14 @@ fn receipt(cx: &Context<'_, '_>, reference: &str, path: &str) -> Resolved {
         return ungrounded(reference, "no-such-gate", Some(path));
     };
     let present = cx.plain.snapshot.scoped(&j.definition.patterns()).digest;
+    // A receipt's premises are part of what it is about (#326).
+    let now = super::premises::Present::read(cx.session, [&j.definition]);
+    let premised = super::premises::judge(&j.definition, &r.premises, &now);
+    let held = premised.same_set && premised.pins().all(|p| p == writfold_core::pin::Pin::Held);
     let facts = ReceiptFacts {
         same_subject: r.repo == cx.subject.name,
         same_definition: r.definition == j.definition.digest,
-        same_content: r.scope == present,
+        same_content: r.scope == present && held,
         passed: r.outcome == Outcome::Pass,
         gate_met: j.met(),
     };

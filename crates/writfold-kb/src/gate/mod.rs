@@ -28,6 +28,7 @@ pub(crate) mod own;
 pub mod pins;
 pub mod places;
 pub mod policy;
+pub mod premises;
 pub mod receipt;
 pub mod record;
 pub mod repos;

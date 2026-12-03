@@ -128,6 +128,8 @@ pub struct Judged<'a> {
     pub statements: statement::Summary<'a>,
     /// A checklist gate's items (its `receipt` is `None`).
     pub checklist: Option<super::checklist::View<'a>>,
+    /// The deciding receipt's premises, one per declared premise (#326).
+    pub premises: super::premises::Premised,
 }
 
 /// The whole picture for one run and subject.
@@ -216,6 +218,7 @@ pub fn judge_plain<'a>(
     let valid = filings.parsed();
     let records = filings.owed.records.clone().unwrap_or_default();
     let clock = super::pins::Clock::read(session);
+    let present = super::premises::Present::read(session, &definitions);
     let mut gates = Vec::new();
     for definition in definitions {
         let content = match definition.run_record() {
@@ -228,7 +231,7 @@ pub fn judge_plain<'a>(
             filings,
             &subject.name,
             &content,
-            Some(&clock),
+            (Some(&clock), &present),
         ));
     }
     let report = Report {
@@ -355,6 +358,7 @@ fn gate_row(
         ..Row::default()
     };
     super::head::head(&mut row, judged, subject);
+    super::premises::lines(&mut row, &judged.premises.judged);
     if let Some(more) = read_line(d, &subject.name) {
         row.more.push(more);
     }
@@ -411,6 +415,9 @@ fn stale_why(
         return Ok(
             "the run's records changed since this receipt, or it is about another step".into(),
         );
+    }
+    if let Some(why) = super::premises::why(&judged.premises) {
+        return Ok(why);
     }
     let patterns = judged.definition.patterns();
     let present = report.snapshot.scoped(&patterns).digest;

@@ -109,30 +109,32 @@ pub fn receipt(clock: Option<&Clock>, ages_as: Option<&str>, recorded: &str) -> 
     }
 }
 
-/// Each receipt through the gate kernel ([`writfold_core::gate::evidence`]),
-/// about the present only while its pins hold
-/// ([`writfold_core::pin::current_under`]); `stamps` are their recorded
-/// times, in the same order.
+/// Each receipt through the gate kernel
+/// ([`writfold_core::gate::premise::evidence`]): about the current
+/// definition only when it recorded the declared premise set, and about
+/// the present only while its pins hold, its time pin and one per declared
+/// premise (#326); `stamps` are their recorded times and `premised` their
+/// judged premises, in the same order. With no premise this is
+/// [`writfold_core::gate::evidence`] under the time pin, as before.
 pub fn evidence(
     recorded: &[writfold_core::gate::Recorded],
-    stamps: &[&str],
+    (stamps, premised): (&[&str], &[super::premises::Premised]),
     definition: &super::def::Definition,
     content: &str,
     clock: Option<&Clock>,
 ) -> Vec<writfold_core::gate::Evidence> {
     let ages_as = definition.ages_as.as_deref();
-    (recorded.iter().zip(stamps))
-        .map(|(rec, at)| {
-            let e = writfold_core::gate::evidence(
+    (recorded.iter().zip(stamps).zip(premised))
+        .map(|((rec, at), premises)| {
+            let mut pins = receipt(clock, ages_as, at);
+            pins.extend(premises.pins());
+            writfold_core::gate::premise::evidence(
                 rec,
                 definition.digest.as_bytes(),
                 content.as_bytes(),
-            );
-            let pins = receipt(clock, ages_as, at);
-            writfold_core::gate::Evidence {
-                same_scope: pin::current_under(e.same_scope, &pins),
-                ..e
-            }
+                premises.same_set,
+                &pins,
+            )
         })
         .collect()
 }
