@@ -63,37 +63,43 @@ fn from_rows_name_units_and_delivery_references_in_one_plan() -> TestResult {
     Ok(())
 }
 
-/// Opt in with `WRITFOLD_KB_TIMING=1` (about 75 minutes): the unit gate
-/// counts an ignored test as skipped, so this one returns at once without it.
+/// Opt in with `WRITFOLD_KB_TIMING=1` (most of an hour, nearly all of it
+/// making the reports): the unit gate counts an ignored test as skipped, so
+/// this one returns at once without it. `WRITFOLD_KB_TIMING_MEMBERS=N`
+/// measures N members (N·(N−1)/2 units) instead of 64, for profiling.
 #[test]
 fn timing_one_call_over_2016_units() -> TestResult {
     if std::env::var_os("WRITFOLD_KB_TIMING").is_none() {
         return Ok(());
     }
     let w = world()?;
-    let ids: Vec<String> = (0..64).map(|i| format!("m{i:02}")).collect();
+    let k: usize = (std::env::var("WRITFOLD_KB_TIMING_MEMBERS").ok())
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(64);
+    let ids: Vec<String> = (0..k).map(|i| format!("m{i:02}")).collect();
     members(&w, &ids.iter().map(String::as_str).collect::<Vec<_>>())?;
     scope(&w)?;
     // Each unit takes only its own report, prepared `--for` it.
     let mut text = String::new();
     let mut n = 10;
     let made = std::time::Instant::now();
-    for a in 0..64 {
-        for b in (a + 1)..64 {
+    for a in 0..k {
+        for b in (a + 1)..k {
             let unit = format!("m{a:02}~m{b:02}");
             let c = report(&w, &unit, "The two records agree.\n", n)?;
             n += 1;
             text.push_str(&row(&unit, &c));
         }
     }
-    println!("2016 reports made in {:?}", made.elapsed());
+    println!("{} reports made in {:?}", n - 10, made.elapsed());
     let started = std::time::Instant::now();
     let (out, exit) = batch(&w, &text)?;
     let cover = started.elapsed();
     let started = std::time::Instant::now();
     let shown = status(&w);
     let read = started.elapsed();
-    println!("cover --from 2016 rows: exit {exit} in {cover:?}; gate status in {read:?}");
+    let rows = n - 10;
+    println!("cover --from {rows} rows: exit {exit} in {cover:?}; gate status in {read:?}");
     println!("{}", out.lines().last().unwrap_or_default());
     println!(
         "{}",
