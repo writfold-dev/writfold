@@ -3213,6 +3213,78 @@ present_bool_iff_typed (typed : Bool) : Held.present .bool typed = typed
 - Implemented by: `vocab.present`
 - Caught by: `present-bool-always`
 
+### `Calculus.Instance.resolve_agree`
+
+Candidates that all offer one referent at one level resolve to it.
+
+```lean
+resolve_agree (cs : List (Candidate String)) (r : String) (hne : cs ≠ []) (h : ∀ c ∈ cs, c.level = 0 ∧ c.referent = some r) : resolve cs = .one r
+```
+
+
+### `Calculus.Instance.resolve_differ`
+
+Candidates at one level, two of which offer different referents, are ambiguous.
+
+```lean
+resolve_differ (cs : List (Candidate String)) (h0 : ∀ c ∈ cs, c.level = 0) (x y : Candidate String) (hx : x ∈ cs) (hy : y ∈ cs) (hxy : x.referent ≠ y.referent) : resolve cs = .ambiguous
+```
+
+
+### `Calculus.Instance.endOf_id`
+
+An asset's own ID names it, whatever another name says: the ID decides alone.
+
+```lean
+endOf_id (kb : KB) (a : Asset) (ha : a ∈ kb.assets) : kb.endOf a.id = .one a.id
+```
+
+- Implemented by: `vocab.link_end`
+- Caught by: `endof-name-first`
+
+### `Calculus.Instance.endOf_no_id`
+
+With no asset of that ID, another name resolves through `byName` alone.
+
+```lean
+endOf_no_id (kb : KB) (text : String) (hid : ∀ a ∈ kb.assets, a.id ≠ text) : kb.endOf text = resolve (kb.byName text)
+```
+
+- Caught by: `endof-name-first`
+
+### `Calculus.Instance.endOf_name`
+
+With no asset of that ID, another name that names one asset resolves to it.
+
+```lean
+endOf_name (kb : KB) (text x : String) (hid : ∀ a ∈ kb.assets, a.id ≠ text) (hn : (text, x) ∈ kb.names) (hone : ∀ n ∈ kb.names, n.1 = text → n.2 = x) : kb.endOf text = .one x
+```
+
+- Implemented by: `vocab.link_end`
+- Caught by: `byname-first-only`
+
+### `Calculus.Instance.endOf_two_names`
+
+Another name of two assets, with no asset of that ID, is ambiguous: never one of them.
+
+```lean
+endOf_two_names (kb : KB) (text x y : String) (hid : ∀ a ∈ kb.assets, a.id ≠ text) (hx : (text, x) ∈ kb.names) (hy : (text, y) ∈ kb.names) (hxy : x ≠ y) : kb.endOf text = .ambiguous
+```
+
+- Implemented by: `vocab.link_end`
+- Caught by: `byname-first-only`
+
+### `Calculus.Instance.fromIs_ambiguous`
+
+An ambiguous `from` that may name an asset is neither a match nor a miss for it: it is unknown.
+
+```lean
+fromIs_ambiguous (kb : KB) (src id : String) (h : kb.endOf src = .ambiguous) (hm : (src, id) ∈ kb.names) : kb.fromIs src id = .unknown
+```
+
+- Implemented by: `vocab.link_end`
+- Caught by: `fromis-ambiguous-miss`, `byname-first-only`
+
 ### `Calculus.Instance.live_closed_never_counts`
 
 A link whose status is a closed word never counts, told or not.
@@ -3268,6 +3340,27 @@ live_yes_iff (finals : List String) (told : Bool) (s : String) : live finals tol
 - Implemented by: `vocab.live`
 - Caught by: `live-closed-counts`, `live-unread-counts`, `live-final-counts`, `live-told-doubts`
 
+### `Calculus.Instance.ends_alias_counted`
+
+A live link written from another name of the subject is counted: its target is among the subject's ends (#343).
+
+```lean
+ends_alias_counted (v : Vocabulary) (kb : KB) (a : Asset) (r : RelationDecl) (l : Link) (hl : l ∈ kb.links) (hid : ∀ b ∈ kb.assets, b.id ≠ l.src) (hn : (l.src, a.id) ∈ kb.names) (hone : ∀ n ∈ kb.names, n.1 = l.src → n.2 = a.id) (hrel : l.rel = r.name) (hy : l.live (Table.of v r.lifecycle) = .yes) (x : String) (ht : l.target = some x) : x ∈ (endsOf v kb a r).1
+```
+
+- Caught by: `count-raw-from`
+
+### `Calculus.Instance.ends_ambiguous_not_whole`
+
+A live or untold link whose `from` is a name of two assets, one of them the subject, leaves the subject's ends untold (law R, law U).
+
+```lean
+ends_ambiguous_not_whole (v : Vocabulary) (kb : KB) (a : Asset) (r : RelationDecl) (l : Link) (hl : l ∈ kb.links) (ha : kb.endOf l.src = .ambiguous) (hn : (l.src, a.id) ∈ kb.names) (hrel : l.rel = r.name) (hlive : l.live (Table.of v r.lifecycle) ≠ .no) : (endsOf v kb a r).2 = false
+```
+
+- Implemented by: `vocab.link_end`
+- Caught by: `count-ambiguous-ignored`
+
 ### `Calculus.Instance.wf_decides`
 
 Under a well-formed vocabulary read whole, a closed record is decided: no place of an asset or of a relationship is untyped, so its fit is never untyped. The closure is needed: a link to something that is no asset is untyped today, whatever the vocabulary says.
@@ -3276,7 +3369,7 @@ Under a well-formed vocabulary read whole, a closed record is decided: no place 
 wf_decides (v : Vocabulary) (kb : KB) (hwf : WF v) (hv : v.whole = true) : (∀ a, a.Closed kb → fit v kb a ≠ .untyped) ∧ (∀ l, l.Closed kb → linkFit v kb l ≠ .untyped)
 ```
 
-- Caught by: `count-never-whole`, `end-fuel-zero`
+- Caught by: `count-never-whole`, `end-fuel-zero`, `count-raw-from`, `count-ambiguous-ignored`
 
 ### `Calculus.Instance.subkind_accepted`
 
@@ -3338,7 +3431,7 @@ all_live_resolved (t : Table) (ls : List Link) : ls.all (fun l => decide (l.live
 out_is_count (v : Vocabulary) (kb : KB) (a : Asset) (r : RelationDecl) (hr : v.relationDecl r.name = some r) : outAtom v kb a r.name none = atLeastOne (endsOf v kb a r).2 (endsOf v kb a r).1
 ```
 
-- Caught by: `out-any-link`, `out-none-partial`
+- Caught by: `out-any-link`, `out-none-partial`, `out-raw-from`, `out-ambiguous-ignored`
 
 ### `Calculus.Instance.out_iff_live_end`
 
@@ -3368,7 +3461,7 @@ On a partial input `out:` is never told no (law U).
 out_no_needs_whole (v : Vocabulary) (kb : KB) (a : Asset) (rel : Name) (to : Option String) (h : outAtom v kb a rel to = .no) : kb.whole = true
 ```
 
-- Caught by: `out-none-partial`
+- Caught by: `out-none-partial`, `out-ambiguous-ignored`
 
 ### `Calculus.Instance.out_closed_never_counts`
 
@@ -3400,6 +3493,60 @@ in_no_needs_whole (v : Vocabulary) (kb : KB) (a : Asset) (rel : Name) (src : Opt
 ```
 
 - Caught by: `in-none-partial`
+
+### `Calculus.Instance.out_alias_witness`
+
+`out:R` holds of an asset through a live, resolved link written from another name of it: the name is the asset, for `out:` as for the count (`out_is_count`), so `out_agrees_with_count` holds on an alias `from`.
+
+```lean
+out_alias_witness (v : Vocabulary) (kb : KB) (a : Asset) (l : Link) (rel : Name) (hl : l ∈ kb.links) (hid : ∀ b ∈ kb.assets, b.id ≠ l.src) (hn : (l.src, a.id) ∈ kb.names) (hone : ∀ n ∈ kb.names, n.1 = l.src → n.2 = a.id) (hrel : l.rel = rel) (hy : l.live (linkTable v (v.relationDecl rel)) = .yes) (ht : l.target.isSome) : outAtom v kb a rel none = .yes
+```
+
+- Caught by: `out-any-link`, `out-raw-from`
+
+### `Calculus.Instance.out_ambiguous_never_no`
+
+A link whose `from` is another name of two assets is never a miss for an asset it may name: while it is live or untold, `!out:R` is not told.
+
+```lean
+out_ambiguous_never_no (v : Vocabulary) (kb : KB) (a : Asset) (l : Link) (rel : Name) (hl : l ∈ kb.links) (ha : kb.endOf l.src = .ambiguous) (hn : (l.src, a.id) ∈ kb.names) (hrel : l.rel = rel) (hlive : l.live (linkTable v (v.relationDecl rel)) ≠ .no) : outAtom v kb a rel none ≠ .no
+```
+
+- Implemented by: `vocab.link_end`
+- Caught by: `out-ambiguous-ignored`
+
+### `Calculus.Instance.out_ambiguous_no_witness`
+
+Nor is it a match: links whose `from` is ambiguous are no witness.
+
+```lean
+out_ambiguous_no_witness (v : Vocabulary) (kb : KB) (a : Asset) (rel : Name) (h : ∀ l ∈ kb.links, l.rel = rel → kb.endOf l.src = .ambiguous) : outAtom v kb a rel none ≠ .yes
+```
+
+- Implemented by: `vocab.link_end`
+- Caught by: `out-raw-from`
+
+### `Calculus.Instance.in_ambiguous_never_no`
+
+From the other end: `in:R=S` is never told no of a record a live link reaches whose `from` is a name of two assets, one of them `S`.
+
+```lean
+in_ambiguous_never_no (v : Vocabulary) (kb : KB) (a : Asset) (l : Link) (rel : Name) (s : String) (hl : l ∈ kb.links) (ha : kb.endOf l.src = .ambiguous) (hn : (l.src, s) ∈ kb.names) (ht : l.target = some a.id) (hrel : l.rel = rel) (hlive : l.live (linkTable v (v.relationDecl rel)) ≠ .no) : inAtom v kb a rel (some s) ≠ .no
+```
+
+- Implemented by: `vocab.link_end`
+- Caught by: `in-ambiguous-ignored`
+
+### `Calculus.Instance.count_ambiguous_never_missing`
+
+The count says the same of an ambiguous `from`: a subject it may name is never told it has no end (`out_agrees_with_count`).
+
+```lean
+count_ambiguous_never_missing (v : Vocabulary) (kb : KB) (a : Asset) (r : RelationDecl) (hr : v.relationDecl r.name = some r) (l : Link) (hl : l ∈ kb.links) (ha : kb.endOf l.src = .ambiguous) (hn : (l.src, a.id) ∈ kb.names) (hrel : l.rel = r.name) (hlive : l.live (Table.of v r.lifecycle) ≠ .no) : counted .some (endsOf v kb a r).2 (endsOf v kb a r).1 ≠ .no
+```
+
+- Implemented by: `vocab.link_end`
+- Derived: out_agrees_with_count with out_ambiguous_never_no: the count says of an ambiguous from what out: says
 
 ### `Calculus.Instance.has_iff_present`
 
@@ -3627,6 +3774,7 @@ count_misfit_matches (v : Vocabulary) (kb : KB) (a : Asset) (h : fit v kb a = .m
 | `vocab.counted` | `Calculus.counted` | `Writfold.Core.Conform.counted_implements` |
 | `vocab.fit_is` | `Calculus.Instance.fitIs` | `Writfold.Core.Conform.fit_is_implements` |
 | `vocab.is_a` | `Calculus.isA` | `Writfold.Core.Conform.is_a_implements` |
+| `vocab.link_end` | `Calculus.Instance.KB.endOf` | `Writfold.Core.Conform.link_end_implements` |
 | `vocab.live` | `Calculus.Instance.live` | `Writfold.Core.Conform.live_implements` |
 | `vocab.placed` | `Calculus.placed` | `Writfold.Core.Conform.placed_implements` |
 | `vocab.present` | `Calculus.Instance.Held.present` | `Writfold.Core.Conform.present_implements` |

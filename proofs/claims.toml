@@ -5433,6 +5433,23 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/vocab.rs"
+function = "link_end"
+lean = "writfold_core.vocab.link_end"
+theorems = [
+  "Writfold.Core.Conform.link_end_implements",
+  "Writfold.Core.Vocab.id_decides",
+  "Writfold.Core.Vocab.link_end_spec",
+]
+total = "Writfold.Core.Vocab.link_end_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "end-name-over-id",
+  "end-ambiguous-chosen",
+]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/ontology/search.rs"
 function = "count_id"
 lean = "writfold_core.ontology.search.count_id"

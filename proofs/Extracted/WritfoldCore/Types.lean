@@ -1250,8 +1250,18 @@ inductive vocab.Scope where
 | Ambiguous : vocab.Scope
 | Missing : vocab.Scope
 
+/-- [writfold_core::vocab::End]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 239:0-248:1
+    Visibility: public -/
+@[discriminant isize]
+inductive vocab.End where
+| Id : vocab.End
+| Name : vocab.End
+| Ambiguous : vocab.End
+| Missing : vocab.End
+
 /-- [writfold_core::vocab::Ask]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 238:0-245:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 267:0-274:1
     Visibility: public -/
 @[discriminant isize]
 inductive vocab.Ask where
@@ -1260,7 +1270,7 @@ inductive vocab.Ask where
 | One : vocab.Ask
 
 /-- [writfold_core::vocab::Held]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 307:0-318:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 336:0-347:1
     Visibility: public -/
 @[discriminant isize]
 inductive vocab.Held where

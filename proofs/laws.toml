@@ -2070,7 +2070,7 @@ why = "what a count is asked of the ends a subject has: a question put to counte
 function = "vocab.differs"
 why = "whether two ends differ; the search counted is built from (differs_spec, counted_spec, Calculus.differ_iff)"
 
-# --- #340 the words the readers share: a live link, a present key, a fit word ---
+# --- #340, #343 the words the readers share: a live link, a link's end, a present key, a fit word ---
 
 [[word]]
 type = "vocab.Held"
@@ -2089,6 +2089,16 @@ function = "vocab.present"
 implements = "Calculus.Instance.Held.present"
 theorem = "Writfold.Core.Conform.present_implements"
 laws = ["Calculus.Instance.present_never_empty", "Calculus.Instance.present_bool_iff_typed", "Calculus.Instance.has_iff_present", "Calculus.Instance.has_no_iff_required_misfit"]
+
+[[local]]
+type = "vocab.End"
+why = "how a link's written end resolved (its ID, another name, ambiguous, none); read through link_end_implements as Calculus.Instance.KB.endOf, not a word"
+
+[[link]]
+function = "vocab.link_end"
+implements = "Calculus.Instance.KB.endOf"
+theorem = "Writfold.Core.Conform.link_end_implements"
+laws = ["Calculus.Instance.endOf_id", "Calculus.Instance.endOf_name", "Calculus.Instance.endOf_two_names", "Calculus.Instance.fromIs_ambiguous", "Calculus.Instance.ends_ambiguous_not_whole", "Calculus.Instance.out_ambiguous_never_no", "Calculus.Instance.out_ambiguous_no_witness", "Calculus.Instance.in_ambiguous_never_no", "Calculus.Instance.count_ambiguous_never_missing"]
 
 [[link]]
 function = "vocab.fit_is"

@@ -13608,8 +13608,106 @@ def vocab.scoped
         then ok vocab.Scope.Ambiguous
         else ok vocab.Scope.Missing
 
+/-- [writfold_core::vocab::End]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 239:0-248:1
+    Visibility: public -/
+@[discriminant isize]
+inductive vocab.End where
+| Id : vocab.End
+| Name : vocab.End
+| Ambiguous : vocab.End
+| Missing : vocab.End
+
+/-- [writfold_core::vocab::{impl core::clone::Clone for writfold_core::vocab::End}::clone]:
+    Source: 'crates/writfold-core/src/vocab.rs', lines 238:9-238:14
+    Visibility: public -/
+def vocab.End.Insts.CoreCloneClone.clone
+  (self : vocab.End) : Result vocab.End := do
+  ok self
+
+/-- Trait implementation: [writfold_core::vocab::{impl core::clone::Clone for writfold_core::vocab::End}]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 238:9-238:14 -/
+@[reducible]
+def vocab.End.Insts.CoreCloneClone : core.clone.Clone vocab.End := {
+  clone := vocab.End.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [writfold_core::vocab::{impl core::marker::Copy for writfold_core::vocab::End}]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 238:16-238:20 -/
+@[reducible]
+def vocab.End.Insts.CoreMarkerCopy : core.marker.Copy vocab.End := {
+  cloneInst := vocab.End.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [writfold_core::vocab::{impl core::marker::StructuralPartialEq for writfold_core::vocab::End}]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 238:22-238:31 -/
+@[reducible]
+def vocab.End.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq vocab.End := {
+}
+
+/-- [writfold_core::vocab::{impl core::cmp::PartialEq<writfold_core::vocab::End> for writfold_core::vocab::End}::eq]:
+    Source: 'crates/writfold-core/src/vocab.rs', lines 238:22-238:31
+    Visibility: public -/
+def vocab.End.Insts.CoreCmpPartialEqEnd.eq
+  (self : vocab.End) (other : vocab.End) : Result Bool := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- Trait implementation: [writfold_core::vocab::{impl core::cmp::PartialEq<writfold_core::vocab::End> for writfold_core::vocab::End}]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 238:22-238:31 -/
+@[reducible]
+def vocab.End.Insts.CoreCmpPartialEqEnd : core.cmp.PartialEq vocab.End
+  vocab.End := {
+  eq := vocab.End.Insts.CoreCmpPartialEqEnd.eq
+}
+
+/-- Trait implementation: [writfold_core::vocab::{impl core::cmp::Eq for writfold_core::vocab::End}]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 238:33-238:35 -/
+@[reducible]
+impl_def vocab.End.Insts.CoreCmpEq : core.cmp.Eq vocab.End := {
+  partialEqInst := vocab.End.Insts.CoreCmpPartialEqEnd
+  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
+    vocab.End.Insts.CoreCmpEq
+}
+
+/-- [writfold_core::vocab::{impl core::fmt::Debug for writfold_core::vocab::End}::fmt]:
+    Source: 'crates/writfold-core/src/vocab.rs', lines 238:37-238:42
+    Visibility: public -/
+def vocab.End.Insts.CoreFmtDebug.fmt
+  (self : vocab.End) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | vocab.End.Id => core.fmt.Formatter.write_str f (toStr "Id")
+  | vocab.End.Name => core.fmt.Formatter.write_str f (toStr "Name")
+  | vocab.End.Ambiguous => core.fmt.Formatter.write_str f (toStr "Ambiguous")
+  | vocab.End.Missing => core.fmt.Formatter.write_str f (toStr "Missing")
+
+/-- Trait implementation: [writfold_core::vocab::{impl core::fmt::Debug for writfold_core::vocab::End}]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 238:37-238:42 -/
+@[reducible]
+def vocab.End.Insts.CoreFmtDebug : core.fmt.Debug vocab.End := {
+  fmt := vocab.End.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::vocab::link_end]:
+    Source: 'crates/writfold-core/src/vocab.rs', lines 253:0-263:1
+    Visibility: public -/
+def vocab.link_end (id : Bool) (named : Std.Usize) : Result vocab.End := do
+  if id
+  then ok vocab.End.Id
+  else
+    if named = 1#usize
+    then ok vocab.End.Name
+    else
+      if named > 1#usize
+      then ok vocab.End.Ambiguous
+      else ok vocab.End.Missing
+
 /-- [writfold_core::vocab::Ask]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 238:0-245:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 267:0-274:1
     Visibility: public -/
 @[discriminant isize]
 inductive vocab.Ask where
@@ -13618,35 +13716,35 @@ inductive vocab.Ask where
 | One : vocab.Ask
 
 /-- [writfold_core::vocab::{impl core::clone::Clone for writfold_core::vocab::Ask}::clone]:
-    Source: 'crates/writfold-core/src/vocab.rs', lines 237:9-237:14
+    Source: 'crates/writfold-core/src/vocab.rs', lines 266:9-266:14
     Visibility: public -/
 def vocab.Ask.Insts.CoreCloneClone.clone
   (self : vocab.Ask) : Result vocab.Ask := do
   ok self
 
 /-- Trait implementation: [writfold_core::vocab::{impl core::clone::Clone for writfold_core::vocab::Ask}]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 237:9-237:14 -/
+    Source: 'crates/writfold-core/src/vocab.rs', lines 266:9-266:14 -/
 @[reducible]
 def vocab.Ask.Insts.CoreCloneClone : core.clone.Clone vocab.Ask := {
   clone := vocab.Ask.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [writfold_core::vocab::{impl core::marker::Copy for writfold_core::vocab::Ask}]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 237:16-237:20 -/
+    Source: 'crates/writfold-core/src/vocab.rs', lines 266:16-266:20 -/
 @[reducible]
 def vocab.Ask.Insts.CoreMarkerCopy : core.marker.Copy vocab.Ask := {
   cloneInst := vocab.Ask.Insts.CoreCloneClone
 }
 
 /-- Trait implementation: [writfold_core::vocab::{impl core::marker::StructuralPartialEq for writfold_core::vocab::Ask}]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 237:22-237:31 -/
+    Source: 'crates/writfold-core/src/vocab.rs', lines 266:22-266:31 -/
 @[reducible]
 def vocab.Ask.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq vocab.Ask := {
 }
 
 /-- [writfold_core::vocab::{impl core::cmp::PartialEq<writfold_core::vocab::Ask> for writfold_core::vocab::Ask}::eq]:
-    Source: 'crates/writfold-core/src/vocab.rs', lines 237:22-237:31
+    Source: 'crates/writfold-core/src/vocab.rs', lines 266:22-266:31
     Visibility: public -/
 def vocab.Ask.Insts.CoreCmpPartialEqAsk.eq
   (self : vocab.Ask) (other : vocab.Ask) : Result Bool := do
@@ -13655,7 +13753,7 @@ def vocab.Ask.Insts.CoreCmpPartialEqAsk.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [writfold_core::vocab::{impl core::cmp::PartialEq<writfold_core::vocab::Ask> for writfold_core::vocab::Ask}]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 237:22-237:31 -/
+    Source: 'crates/writfold-core/src/vocab.rs', lines 266:22-266:31 -/
 @[reducible]
 def vocab.Ask.Insts.CoreCmpPartialEqAsk : core.cmp.PartialEq vocab.Ask
   vocab.Ask := {
@@ -13663,7 +13761,7 @@ def vocab.Ask.Insts.CoreCmpPartialEqAsk : core.cmp.PartialEq vocab.Ask
 }
 
 /-- Trait implementation: [writfold_core::vocab::{impl core::cmp::Eq for writfold_core::vocab::Ask}]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 237:33-237:35 -/
+    Source: 'crates/writfold-core/src/vocab.rs', lines 266:33-266:35 -/
 @[reducible]
 impl_def vocab.Ask.Insts.CoreCmpEq : core.cmp.Eq vocab.Ask := {
   partialEqInst := vocab.Ask.Insts.CoreCmpPartialEqAsk
@@ -13672,7 +13770,7 @@ impl_def vocab.Ask.Insts.CoreCmpEq : core.cmp.Eq vocab.Ask := {
 }
 
 /-- [writfold_core::vocab::{impl core::fmt::Debug for writfold_core::vocab::Ask}::fmt]:
-    Source: 'crates/writfold-core/src/vocab.rs', lines 237:37-237:42
+    Source: 'crates/writfold-core/src/vocab.rs', lines 266:37-266:42
     Visibility: public -/
 def vocab.Ask.Insts.CoreFmtDebug.fmt
   (self : vocab.Ask) (f : core.fmt.Formatter) :
@@ -13684,14 +13782,14 @@ def vocab.Ask.Insts.CoreFmtDebug.fmt
   | vocab.Ask.One => core.fmt.Formatter.write_str f (toStr "One")
 
 /-- Trait implementation: [writfold_core::vocab::{impl core::fmt::Debug for writfold_core::vocab::Ask}]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 237:37-237:42 -/
+    Source: 'crates/writfold-core/src/vocab.rs', lines 266:37-266:42 -/
 @[reducible]
 def vocab.Ask.Insts.CoreFmtDebug : core.fmt.Debug vocab.Ask := {
   fmt := vocab.Ask.Insts.CoreFmtDebug.fmt
 }
 
 /-- [writfold_core::vocab::differs]: loop body 0:
-    Source: 'crates/writfold-core/src/vocab.rs', lines 250:4-259:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 279:4-288:1
     Visibility: public -/
 @[rust_loop_body]
 def vocab.differs_loop.body
@@ -13710,7 +13808,7 @@ def vocab.differs_loop.body
   else ok (done false)
 
 /-- [writfold_core::vocab::differs]: loop 0:
-    Source: 'crates/writfold-core/src/vocab.rs', lines 250:4-259:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 279:4-288:1
     Visibility: public -/
 @[rust_loop]
 def vocab.differs_loop
@@ -13720,14 +13818,14 @@ def vocab.differs_loop
     index
 
 /-- [writfold_core::vocab::differs]:
-    Source: 'crates/writfold-core/src/vocab.rs', lines 248:0-259:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 277:0-288:1
     Visibility: public -/
 @[reducible]
 def vocab.differs (ends : Slice Std.Usize) : Result Bool := do
   vocab.differs_loop ends 1#usize
 
 /-- [writfold_core::vocab::counted]:
-    Source: 'crates/writfold-core/src/vocab.rs', lines 265:0-285:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 294:0-314:1
     Visibility: public -/
 def vocab.counted
   (ask : vocab.Ask) (whole : Bool) (ends : Slice Std.Usize) :
@@ -13756,7 +13854,7 @@ def vocab.counted
       | guard.Fact.Unknown => ok guard.Fact.Unknown
 
 /-- [writfold_core::vocab::live]:
-    Source: 'crates/writfold-core/src/vocab.rs', lines 292:0-302:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 321:0-331:1
     Visibility: public -/
 def vocab.live
   (closed : Bool) (told : Bool) (last : Bool) : Result guard.Fact := do
@@ -13770,7 +13868,7 @@ def vocab.live
     else ok guard.Fact.Unknown
 
 /-- [writfold_core::vocab::Held]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 307:0-318:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 336:0-347:1
     Visibility: public -/
 @[discriminant isize]
 inductive vocab.Held where
@@ -13784,28 +13882,28 @@ inductive vocab.Held where
 | Object : vocab.Held
 
 /-- [writfold_core::vocab::{impl core::clone::Clone for writfold_core::vocab::Held}::clone]:
-    Source: 'crates/writfold-core/src/vocab.rs', lines 306:9-306:14
+    Source: 'crates/writfold-core/src/vocab.rs', lines 335:9-335:14
     Visibility: public -/
 def vocab.Held.Insts.CoreCloneClone.clone
   (self : vocab.Held) : Result vocab.Held := do
   ok self
 
 /-- Trait implementation: [writfold_core::vocab::{impl core::clone::Clone for writfold_core::vocab::Held}]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 306:9-306:14 -/
+    Source: 'crates/writfold-core/src/vocab.rs', lines 335:9-335:14 -/
 @[reducible]
 def vocab.Held.Insts.CoreCloneClone : core.clone.Clone vocab.Held := {
   clone := vocab.Held.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [writfold_core::vocab::{impl core::marker::Copy for writfold_core::vocab::Held}]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 306:16-306:20 -/
+    Source: 'crates/writfold-core/src/vocab.rs', lines 335:16-335:20 -/
 @[reducible]
 def vocab.Held.Insts.CoreMarkerCopy : core.marker.Copy vocab.Held := {
   cloneInst := vocab.Held.Insts.CoreCloneClone
 }
 
 /-- [writfold_core::vocab::{impl core::fmt::Debug for writfold_core::vocab::Held}::fmt]:
-    Source: 'crates/writfold-core/src/vocab.rs', lines 306:22-306:27
+    Source: 'crates/writfold-core/src/vocab.rs', lines 335:22-335:27
     Visibility: public -/
 def vocab.Held.Insts.CoreFmtDebug.fmt
   (self : vocab.Held) (f : core.fmt.Formatter) :
@@ -13825,14 +13923,14 @@ def vocab.Held.Insts.CoreFmtDebug.fmt
   | vocab.Held.Object => core.fmt.Formatter.write_str f (toStr "Object")
 
 /-- Trait implementation: [writfold_core::vocab::{impl core::fmt::Debug for writfold_core::vocab::Held}]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 306:22-306:27 -/
+    Source: 'crates/writfold-core/src/vocab.rs', lines 335:22-335:27 -/
 @[reducible]
 def vocab.Held.Insts.CoreFmtDebug : core.fmt.Debug vocab.Held := {
   fmt := vocab.Held.Insts.CoreFmtDebug.fmt
 }
 
 /-- [writfold_core::vocab::present]:
-    Source: 'crates/writfold-core/src/vocab.rs', lines 324:0-331:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 353:0-360:1
     Visibility: public -/
 def vocab.present (held : vocab.Held) (typed : Bool) : Result Bool := do
   match held with
@@ -13846,7 +13944,7 @@ def vocab.present (held : vocab.Held) (typed : Bool) : Result Bool := do
   | vocab.Held.Object => ok false
 
 /-- [writfold_core::vocab::fit_is]:
-    Source: 'crates/writfold-core/src/vocab.rs', lines 335:0-343:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 364:0-372:1
     Visibility: public -/
 def vocab.fit_is (fit : vocab.Fit) (word : vocab.Fit) : Result guard.Fact := do
   let i ← vocab.rank fit

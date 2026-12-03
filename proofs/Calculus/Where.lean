@@ -18,6 +18,12 @@ constraint put to the same record agree:
 - `has_iff_present`: `has:K` holds exactly when a `required` `K` is present.
 - `fit_atom_eq_fit`: the `fit:` atom is `Instance.fit`, counted places
   included.
+- `out_alias_witness`, `out_ambiguous_never_no`, `out_ambiguous_no_witness`,
+  `in_ambiguous_never_no`, `count_ambiguous_never_missing` (#343): `out:`,
+  `in:` and the count read a link's `from` through one resolution
+  (`KB.endOf`, law R), so a link written from another name of an asset is
+  its link, and one written from a name of two assets is neither a match nor
+  a miss for either.
 
 Finding the links and reading raw JSON stay tested IO.
 -/
@@ -34,25 +40,32 @@ def aims (to : Option String) (target : Option String) : Bool :=
   | none => true
   | some x => to.all (fun e => decide (e = x))
 
-/-- `out:R` and `out:R=T`: a search over the links of type `R` from the
-record. A live, resolved link is a witness; "none" needs every
-relationship file read, every link's liveness told and every live link
-resolved. -/
+/-- `out:R` and `out:R=T`: a search over the links of type `R` whose
+`from` resolves to the record (`KB.fromIs`, as the count reads it, #343).
+A live, resolved link is a witness; "none" needs every relationship file
+read, every link's liveness told, every live link resolved, and no link
+whose `from` is ambiguous and may be the record live or untold. -/
 def outAtom (v : Vocabulary) (kb : KB) (a : Asset) (rel : Name) (to : Option String) : Tri :=
   let t := linkTable v (v.relationDecl rel)
-  let ls := kb.links.filter (fun l => l.src = a.id ∧ l.rel = rel ∧ aims to l.target = true)
+  let ls := kb.links.filter (fun l =>
+    kb.fromIs l.src a.id = .yes ∧ l.rel = rel ∧ aims to l.target = true)
+  let maybe := kb.links.filter (fun l =>
+    kb.fromIs l.src a.id = .unknown ∧ l.rel = rel ∧ aims to l.target = true)
   search (kb.whole && ls.all (fun l => decide (l.live t ≠ .unknown) &&
-      (decide (l.live t ≠ .yes) || l.target.isSome)))
+      (decide (l.live t ≠ .yes) || l.target.isSome)) && maybe.all (fun l => decide (l.live t = .no)))
     (ls.any (fun l => decide (l.live t = .yes) && l.target.isSome))
 
 /-- `in:R` and `in:R=S`: a search over the links of type `R` that resolved
-to the record. A live one is a witness; "none" needs every relationship
-file read and every such link's liveness told. -/
+to the record, from `S` as `KB.fromIs` resolves it. A live one is a
+witness; "none" needs every relationship file read, every such link's
+liveness told, and no live or untold link whose `from` may be `S`. -/
 def inAtom (v : Vocabulary) (kb : KB) (a : Asset) (rel : Name) (src : Option String) : Tri :=
   let t := linkTable v (v.relationDecl rel)
-  let ls := kb.links.filter (fun l =>
-    l.target = some a.id ∧ l.rel = rel ∧ src.all (fun s => decide (s = l.src)) = true)
-  search (kb.whole && ls.all (fun l => decide (l.live t ≠ .unknown)))
+  let to := kb.links.filter (fun l => l.target = some a.id ∧ l.rel = rel)
+  let ls := to.filter (fun l => src.all (fun s => decide (kb.fromIs l.src s = .yes)))
+  let maybe := to.filter (fun l => src.any (fun s => decide (kb.fromIs l.src s = .unknown)))
+  search (kb.whole && ls.all (fun l => decide (l.live t ≠ .unknown)) &&
+      maybe.all (fun l => decide (l.live t = .no)))
     (ls.any (fun l => decide (l.live t = .yes)))
 
 /-- A live, resolved link is found exactly when the live links' targets are
@@ -98,7 +111,8 @@ theorem out_is_count (v : Vocabulary) (kb : KB) (a : Asset) (r : RelationDecl)
   have ha : ∀ x : Option String, aims none x = true := by
     intro x; cases x <;> rfl
   simp only [outAtom, endsOf, atLeastOne, hr, linkTable, ha, and_true]
-  rw [any_live_resolved, all_live_resolved, Bool.and_assoc]
+  rw [any_live_resolved, all_live_resolved]
+  simp only [Bool.and_assoc]
 
 /-- `out:R` holds exactly when the count of `R` finds an end from the
 record, in any universe: a live, resolved link is a witness. -/
@@ -123,7 +137,7 @@ theorem out_no_needs_whole (v : Vocabulary) (kb : KB) (a : Asset) (rel : Name)
     (to : Option String) (h : outAtom v kb a rel to = .no) : kb.whole = true := by
   have := absence_needs_whole _ _ h
   simp only [Bool.and_eq_true] at this
-  exact this.1
+  exact this.1.1
 
 /-- A closed link is never a witness of `out:`. -/
 theorem out_closed_never_counts (v : Vocabulary) (a : Asset) (l : Link) (rel : Name)
@@ -133,7 +147,8 @@ theorem out_closed_never_counts (v : Vocabulary) (a : Asset) (l : Link) (rel : N
     unfold Link.live
     exact live_closed_never_counts _ _ _ hc
   have ha : aims none l.target = true := by cases l.target <;> rfl
-  simp [outAtom, hs, hrel, ha, hl, search]
+  simp [outAtom, KB.fromIs, KB.endOf, «scoped», scopedRes, KB.byId, KB.byName, resolve_nil,
+    hs, hrel, ha, hl, search]
 
 /-- `in:R` holds exactly when a live link of `R` resolved to the record. -/
 theorem in_iff_live_end (v : Vocabulary) (kb : KB) (a : Asset) (r : RelationDecl)
@@ -154,7 +169,74 @@ theorem in_no_needs_whole (v : Vocabulary) (kb : KB) (a : Asset) (rel : Name)
     (src : Option String) (h : inAtom v kb a rel src = .no) : kb.whole = true := by
   have := absence_needs_whole _ _ h
   simp only [Bool.and_eq_true] at this
-  exact this.1
+  exact this.1.1
+
+/-! ## A link written from another name (law R, #343) -/
+
+/-- `out:R` holds of an asset through a live, resolved link written from
+another name of it: the name is the asset, for `out:` as for the count
+(`out_is_count`), so `out_agrees_with_count` holds on an alias `from`. -/
+theorem out_alias_witness (v : Vocabulary) (kb : KB) (a : Asset) (l : Link) (rel : Name)
+    (hl : l ∈ kb.links) (hid : ∀ b ∈ kb.assets, b.id ≠ l.src)
+    (hn : (l.src, a.id) ∈ kb.names) (hone : ∀ n ∈ kb.names, n.1 = l.src → n.2 = a.id)
+    (hrel : l.rel = rel) (hy : l.live (linkTable v (v.relationDecl rel)) = .yes)
+    (ht : l.target.isSome) : outAtom v kb a rel none = .yes := by
+  have hf : kb.fromIs l.src a.id = .yes := by
+    simp [KB.fromIs, endOf_name kb l.src a.id hid hn hone]
+  have ha : aims none l.target = true := by cases l.target <;> rfl
+  simp only [outAtom, search_yes_iff, List.any_eq_true, List.mem_filter, decide_eq_true_eq,
+    Bool.and_eq_true]
+  exact ⟨l, ⟨hl, hf, hrel, ha⟩, hy, ht⟩
+
+/-- A link whose `from` is another name of two assets is never a miss for
+an asset it may name: while it is live or untold, `!out:R` is not told. -/
+theorem out_ambiguous_never_no (v : Vocabulary) (kb : KB) (a : Asset) (l : Link) (rel : Name)
+    (hl : l ∈ kb.links) (ha : kb.endOf l.src = .ambiguous) (hn : (l.src, a.id) ∈ kb.names)
+    (hrel : l.rel = rel) (hlive : l.live (linkTable v (v.relationDecl rel)) ≠ .no) :
+    outAtom v kb a rel none ≠ .no := by
+  intro h
+  have hw := absence_needs_whole _ _ h
+  simp only [Bool.and_eq_true, List.all_eq_true, List.mem_filter, decide_eq_true_eq] at hw
+  have haim : aims none l.target = true := by cases l.target <;> rfl
+  exact hlive (hw.2 l ⟨hl, fromIs_ambiguous kb _ _ ha hn, hrel, haim⟩)
+
+/-- Nor is it a match: links whose `from` is ambiguous are no witness. -/
+theorem out_ambiguous_no_witness (v : Vocabulary) (kb : KB) (a : Asset) (rel : Name)
+    (h : ∀ l ∈ kb.links, l.rel = rel → kb.endOf l.src = .ambiguous) :
+    outAtom v kb a rel none ≠ .yes := by
+  intro hy
+  simp only [outAtom, search_yes_iff, List.any_eq_true, List.mem_filter, decide_eq_true_eq] at hy
+  obtain ⟨l, ⟨hl, hf, hrel, _⟩, _⟩ := hy
+  have hne : kb.fromIs l.src a.id ≠ .yes := by
+    unfold KB.fromIs; rw [h l hl hrel]; dsimp only; split <;> simp
+  exact hne hf
+
+/-- From the other end: `in:R=S` is never told no of a record a live link
+reaches whose `from` is a name of two assets, one of them `S`. -/
+theorem in_ambiguous_never_no (v : Vocabulary) (kb : KB) (a : Asset) (l : Link) (rel : Name)
+    (s : String) (hl : l ∈ kb.links) (ha : kb.endOf l.src = .ambiguous)
+    (hn : (l.src, s) ∈ kb.names) (ht : l.target = some a.id) (hrel : l.rel = rel)
+    (hlive : l.live (linkTable v (v.relationDecl rel)) ≠ .no) :
+    inAtom v kb a rel (some s) ≠ .no := by
+  intro h
+  have hw := absence_needs_whole _ _ h
+  simp only [Bool.and_eq_true, List.all_eq_true, List.mem_filter, decide_eq_true_eq,
+    Option.any_some] at hw
+  exact hlive (hw.2 l ⟨⟨hl, ht, hrel⟩, fromIs_ambiguous kb _ _ ha hn⟩)
+
+/-- The count says the same of an ambiguous `from`: a subject it may name
+is never told it has no end (`out_agrees_with_count`). -/
+theorem count_ambiguous_never_missing (v : Vocabulary) (kb : KB) (a : Asset) (r : RelationDecl)
+    (hr : v.relationDecl r.name = some r) (l : Link) (hl : l ∈ kb.links)
+    (ha : kb.endOf l.src = .ambiguous) (hn : (l.src, a.id) ∈ kb.names) (hrel : l.rel = r.name)
+    (hlive : l.live (Table.of v r.lifecycle) ≠ .no) :
+    counted .some (endsOf v kb a r).2 (endsOf v kb a r).1 ≠ .no := by
+  intro hc
+  have hl' : l.live (linkTable v (v.relationDecl r.name)) ≠ .no := by
+    simpa [linkTable, hr] using hlive
+  have := (out_agrees_with_count v kb a r hr).mpr hc
+  apply out_ambiguous_never_no v kb a l r.name hl ha hn hrel hl'
+  cases ho : outAtom v kb a r.name none <;> simp_all [Tri.not]
 
 /-! ## `has:` -/
 

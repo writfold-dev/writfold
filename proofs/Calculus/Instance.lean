@@ -1,4 +1,5 @@
 import Calculus.Ontology
+import Calculus.Namespaces
 /-!
 # What a record means against a vocabulary (#301, RFC 2026-12-02)
 
@@ -10,8 +11,9 @@ state), as `vocab/places.rs`, `places_kind.rs`, `places_rel.rs` and
 `counted.rs` find them, each handed to law V's `placed`. A record's fit is
 `Fit.all` of its places.
 
-Two words are said here once and read by every reader (#340): `live`,
-whether a link counts, read by the count (`endsOf`) and by `out:` and `in:`
+Three words are said here once and read by every reader (#340, #343):
+`live`, whether a link counts, and `KB.endOf`, which asset a link's `from`
+names (law R), each read by the count (`endsOf`) and by `out:` and `in:`
 (`Calculus/Where.lean`); and `present`, whether a key is there, read by a
 `required` place and by `has:`.
 
@@ -78,7 +80,8 @@ structure Asset where
   deriving DecidableEq, Repr
 
 /-- A relationship record: its type, the two ends as written, its state,
-and the target the index resolved it to (`none`: it did not resolve). -/
+and the target the index resolved it to (`none`: it did not resolve). The
+`from` end is resolved where it is read, by `KB.endOf`. -/
 structure Link where
   rel : Name
   src : String
@@ -88,13 +91,155 @@ structure Link where
   deriving DecidableEq, Repr
 
 /-- The records of a KB. `whole`: every relationship file parsed.
-`builtin`: the relation types that are always listed. -/
+`builtin`: the relation types that are always listed. `names`: the other
+names an asset answers to, as `(name, ID)` (its `aliases` and `locator`). -/
 structure KB where
   assets : List Asset
   links : List Link
   whole : Bool := true
   builtin : List String := []
+  names : List (String × String) := []
   deriving DecidableEq, Repr
+
+/-! ## A link's end (law R, #343) -/
+
+/-- The first step of resolving a written end: the assets with that ID,
+each offering the ID itself. -/
+def KB.byId (kb : KB) (text : String) : List (Candidate String) :=
+  (kb.assets.filter (fun a => a.id = text)).map (fun a => ⟨0, some a.id⟩)
+
+/-- The second step: the assets the text is another name of. -/
+def KB.byName (kb : KB) (text : String) : List (Candidate String) :=
+  (kb.names.filter (fun n => n.1 = text)).map (fun n => ⟨0, some n.2⟩)
+
+/-- Which asset a link's written end names (law R, #343), said once for the
+count and for `out:` and `in:`: an ID names its asset and decides alone;
+else another name that names one asset; another name of two is ambiguous,
+never a choice; text nothing answers to names no asset. -/
+def KB.endOf (kb : KB) (text : String) : Resolution String :=
+  «scoped» (kb.byId text) (kb.byName text)
+
+/-- Whether a link written from `src` is from the asset `id`: yes when
+`src` resolves to it; unknown when `src` is ambiguous and `id` is one of
+the assets it may name; no otherwise. Text no asset answers to is the node
+it says (as a `code:` end is), so it is from `id` only when it is `id`. -/
+def KB.fromIs (kb : KB) (src id : String) : Tri :=
+  match kb.endOf src with
+  | .one x => if x = id then .yes else .no
+  | .ambiguous =>
+    if (kb.byId src ++ kb.byName src).any (fun c => c.referent = some id) then .unknown else .no
+  | .none => if src = id then .yes else .no
+
+/-- Candidates that all offer one referent at one level resolve to it. -/
+theorem resolve_agree (cs : List (Candidate String)) (r : String) (hne : cs ≠ [])
+    (h : ∀ c ∈ cs, c.level = 0 ∧ c.referent = some r) : resolve cs = .one r := by
+  have htop : cs.filter (Candidate.top cs) = cs := by
+    apply List.filter_eq_self.mpr
+    intro c hc
+    simp only [Candidate.top, List.all_eq_true, decide_eq_true_eq]
+    intro c' hc'; rw [(h c' hc').1, (h c hc).1]; exact Nat.le_refl _
+  unfold resolve
+  rw [htop]
+  match cs, hne with
+  | c :: rest, _ =>
+    simp only [(h c List.mem_cons_self).2]
+    have hall : rest.all (fun c' => c'.referent == some r) = true := by
+      simp only [List.all_eq_true, beq_iff_eq]
+      intro c' hc'; exact (h c' (List.mem_cons_of_mem _ hc')).2
+    simp [hall]
+
+/-- Candidates at one level, two of which offer different referents, are
+ambiguous. -/
+theorem resolve_differ (cs : List (Candidate String)) (h0 : ∀ c ∈ cs, c.level = 0)
+    (x y : Candidate String) (hx : x ∈ cs) (hy : y ∈ cs) (hxy : x.referent ≠ y.referent) :
+    resolve cs = .ambiguous := by
+  have htop : ∀ c ∈ cs, Candidate.top cs c = true := by
+    intro c hc
+    simp only [Candidate.top, List.all_eq_true, decide_eq_true_eq]
+    intro c' hc'; rw [h0 c' hc', h0 c hc]; exact Nat.le_refl _
+  cases hr : resolve cs with
+  | ambiguous => rfl
+  | one r =>
+    have h1 := resolve_one_agree hr hx (htop x hx)
+    have h2 := resolve_one_agree hr hy (htop y hy)
+    exact absurd (h1.trans h2.symm) hxy
+  | none =>
+    have hm : x ∈ cs.filter (Candidate.top cs) := List.mem_filter.mpr ⟨hx, htop x hx⟩
+    unfold resolve at hr
+    split at hr
+    · rename_i hf; rw [hf] at hm; cases hm
+    · split at hr
+      · cases hr
+      · split at hr <;> cases hr
+
+/-- An asset's own ID names it, whatever another name says: the ID decides
+alone. -/
+theorem endOf_id (kb : KB) (a : Asset) (ha : a ∈ kb.assets) : kb.endOf a.id = .one a.id := by
+  have hid : resolve (kb.byId a.id) = .one a.id := by
+    apply resolve_agree
+    · intro he
+      have : a ∈ kb.assets.filter (fun b => b.id = a.id) := List.mem_filter.mpr ⟨ha, by simp⟩
+      simp only [KB.byId, List.map_eq_nil_iff] at he
+      rw [he] at this; cases this
+    · intro c hc
+      simp only [KB.byId, List.mem_map, List.mem_filter, decide_eq_true_eq] at hc
+      obtain ⟨b, ⟨_, hb⟩, rfl⟩ := hc
+      simp [hb]
+  unfold KB.endOf
+  rw [scoped_own_first _ _ (by rw [hid]; simp), hid]
+
+/-- With no asset of that ID, another name resolves through `byName` alone. -/
+theorem endOf_no_id (kb : KB) (text : String) (hid : ∀ a ∈ kb.assets, a.id ≠ text) :
+    kb.endOf text = resolve (kb.byName text) := by
+  have hnil : kb.byId text = [] := by
+    simp only [KB.byId, List.map_eq_nil_iff, List.filter_eq_nil_iff, decide_eq_true_eq]
+    exact hid
+  unfold KB.endOf «scoped» scopedRes
+  rw [hnil, resolve_nil]
+
+/-- With no asset of that ID, another name that names one asset resolves to
+it. -/
+theorem endOf_name (kb : KB) (text x : String) (hid : ∀ a ∈ kb.assets, a.id ≠ text)
+    (hn : (text, x) ∈ kb.names) (hone : ∀ n ∈ kb.names, n.1 = text → n.2 = x) :
+    kb.endOf text = .one x := by
+  rw [endOf_no_id kb text hid]
+  apply resolve_agree
+  · intro he
+    have : (text, x) ∈ kb.names.filter (fun n => n.1 = text) := List.mem_filter.mpr ⟨hn, by simp⟩
+    simp only [KB.byName, List.map_eq_nil_iff] at he
+    rw [he] at this; cases this
+  · intro c hc
+    simp only [KB.byName, List.mem_map, List.mem_filter, decide_eq_true_eq] at hc
+    obtain ⟨n, ⟨hm, ht⟩, rfl⟩ := hc
+    simp [hone n hm ht]
+
+/-- Another name of two assets, with no asset of that ID, is ambiguous:
+never one of them. -/
+theorem endOf_two_names (kb : KB) (text x y : String) (hid : ∀ a ∈ kb.assets, a.id ≠ text)
+    (hx : (text, x) ∈ kb.names) (hy : (text, y) ∈ kb.names) (hxy : x ≠ y) :
+    kb.endOf text = .ambiguous := by
+  rw [endOf_no_id kb text hid]
+  refine resolve_differ _ ?_ ⟨0, some x⟩ ⟨0, some y⟩ ?_ ?_ ?_
+  · intro c hc
+    simp only [KB.byName, List.mem_map] at hc
+    obtain ⟨_, _, rfl⟩ := hc
+    rfl
+  · simp only [KB.byName, List.mem_map, List.mem_filter, decide_eq_true_eq]
+    exact ⟨_, ⟨hx, rfl⟩, rfl⟩
+  · simp only [KB.byName, List.mem_map, List.mem_filter, decide_eq_true_eq]
+    exact ⟨_, ⟨hy, rfl⟩, rfl⟩
+  · simpa using hxy
+
+/-- An ambiguous `from` that may name an asset is neither a match nor a
+miss for it: it is unknown. -/
+theorem fromIs_ambiguous (kb : KB) (src id : String) (h : kb.endOf src = .ambiguous)
+    (hm : (src, id) ∈ kb.names) : kb.fromIs src id = .unknown := by
+  have hc : (kb.byId src ++ kb.byName src).any (fun c => c.referent = some id) = true := by
+    simp only [List.any_eq_true, List.mem_append, decide_eq_true_eq]
+    refine ⟨⟨0, some id⟩, Or.inr ?_, rfl⟩
+    simp only [KB.byName, List.mem_map, List.mem_filter, decide_eq_true_eq]
+    exact ⟨_, ⟨hm, rfl⟩, rfl⟩
+  simp [KB.fromIs, h, hc]
 
 /-- The statuses no lifecycle needs to name: a link in one is over. The
 one list: `vocab/live.rs` in `writfold-kb` is tested against this line. -/
@@ -264,14 +409,45 @@ def Link.live (t : Table) (l : Link) : Tri :=
   Instance.live t.finals.1 t.finals.2 (l.state.getD "")
 
 /-- The ends of a subject over one relation, and whether they are the
-whole of it: the targets of its live links; whole when every relationship
-file read, every link's liveness was told and every live link resolved. -/
+whole of it: the targets of its live links, those whose `from` resolves to
+it (`KB.fromIs`); whole when every relationship file read, every link's
+liveness was told, every live link resolved, and no link that may be from
+it (an ambiguous `from`) is live or untold. -/
 def endsOf (v : Vocabulary) (kb : KB) (a : Asset) (r : RelationDecl) : List String × Bool :=
   let t := Table.of v r.lifecycle
-  let ls := kb.links.filter (fun l => l.src = a.id ∧ l.rel = r.name)
+  let ls := kb.links.filter (fun l => kb.fromIs l.src a.id = .yes ∧ l.rel = r.name)
+  let maybe := kb.links.filter (fun l => kb.fromIs l.src a.id = .unknown ∧ l.rel = r.name)
   let yes := ls.filter (fun l => l.live t = .yes)
   (yes.filterMap (·.target),
-    kb.whole && ls.all (fun l => l.live t ≠ .unknown) && yes.all (fun l => l.target.isSome))
+    kb.whole && ls.all (fun l => l.live t ≠ .unknown) && yes.all (fun l => l.target.isSome) &&
+      maybe.all (fun l => l.live t = .no))
+
+/-- A live link written from another name of the subject is counted: its
+target is among the subject's ends (#343). -/
+theorem ends_alias_counted (v : Vocabulary) (kb : KB) (a : Asset) (r : RelationDecl) (l : Link)
+    (hl : l ∈ kb.links) (hid : ∀ b ∈ kb.assets, b.id ≠ l.src)
+    (hn : (l.src, a.id) ∈ kb.names) (hone : ∀ n ∈ kb.names, n.1 = l.src → n.2 = a.id)
+    (hrel : l.rel = r.name) (hy : l.live (Table.of v r.lifecycle) = .yes) (x : String)
+    (ht : l.target = some x) : x ∈ (endsOf v kb a r).1 := by
+  have hf : kb.fromIs l.src a.id = .yes := by
+    simp [KB.fromIs, endOf_name kb l.src a.id hid hn hone]
+  simp only [endsOf, List.mem_filterMap, List.mem_filter, decide_eq_true_eq]
+  exact ⟨l, ⟨⟨hl, hf, hrel⟩, hy⟩, ht⟩
+
+/-- A live or untold link whose `from` is a name of two assets, one of them
+the subject, leaves the subject's ends untold (law R, law U). -/
+theorem ends_ambiguous_not_whole (v : Vocabulary) (kb : KB) (a : Asset) (r : RelationDecl)
+    (l : Link) (hl : l ∈ kb.links) (ha : kb.endOf l.src = .ambiguous)
+    (hn : (l.src, a.id) ∈ kb.names) (hrel : l.rel = r.name)
+    (hlive : l.live (Table.of v r.lifecycle) ≠ .no) : (endsOf v kb a r).2 = false := by
+  have hm : (kb.links.filter (fun l => kb.fromIs l.src a.id = .unknown ∧ l.rel = r.name)).all
+      (fun l => l.live (Table.of v r.lifecycle) = .no) = false := by
+    rw [List.all_eq_false]
+    refine ⟨l, List.mem_filter.mpr ⟨hl, ?_⟩, by simpa using hlive⟩
+    simp [fromIs_ambiguous kb _ _ ha hn, hrel]
+  simp only [endsOf]
+  rw [hm]
+  simp
 
 /-- A place for each counted relation whose `from` takes the asset. -/
 def countPlaces (v : Vocabulary) (kb : KB) (a : Asset) : List Fit :=
@@ -334,12 +510,14 @@ def linkFit (v : Vocabulary) (kb : KB) (l : Link) : Fit := Fit.all (linkPlaces v
 
 /-- An asset is closed when everything the vocabulary cannot be blamed for
 was read: it has a kind word, its raw JSON parsed with no value unread,
-every relationship file read, and every link from it resolved. -/
+every relationship file read, every link from it resolved, and no link's
+`from` an ambiguous name that may be it. -/
 structure Asset.Closed (kb : KB) (a : Asset) : Prop where
   kind : a.kind ≠ none
   values : ∃ vs, a.values = some vs ∧ ∀ r ∈ vs, r.seen ≠ .unread
   links : kb.whole = true
-  resolved : ∀ l ∈ kb.links, l.src = a.id → l.target ≠ none
+  resolved : ∀ l ∈ kb.links, kb.fromIs l.src a.id = .yes → l.target ≠ none
+  decided : ∀ l ∈ kb.links, kb.fromIs l.src a.id ≠ .unknown
 
 /-- A relationship is closed when both its ends are assets with a kind:
 a link to something that is no asset is untyped today (`end_kind`). -/
@@ -491,9 +669,11 @@ theorem wf_decides (v : Vocabulary) (kb : KB) (hwf : WF v) (hv : v.whole = true)
             exact live_told_known _ _
           simp only [endsOf, hc.links, Bool.true_and, Bool.and_eq_true, List.all_eq_true,
             List.mem_filter, decide_eq_true_eq]
-          refine ⟨fun l _ => by simpa using hlive l, ?_⟩
-          rintro l ⟨⟨hl, hs, _⟩, _⟩
-          exact Option.isSome_iff_ne_none.mpr (hc.resolved l hl hs)
+          refine ⟨⟨fun l _ => by simpa using hlive l, ?_⟩, ?_⟩
+          · rintro l ⟨⟨hl, hs, _⟩, _⟩
+            exact Option.isSome_iff_ne_none.mpr (hc.resolved l hl hs)
+          · rintro l ⟨hl, hs, _⟩
+            exact absurd hs (hc.decided l hl)
         rw [hw]
         apply placed_ne _ _ (by simp)
         intro _

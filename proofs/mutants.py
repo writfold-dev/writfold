@@ -1577,6 +1577,16 @@ MUTANTS = (
            "        Held::Bool => typed,",
            "        Held::Bool => typed || true,",
            ("Writfold.Core.Vocab.present_spec",)),
+    # a link's end (#343): an ID decides alone, whatever another name says
+    Mutant("end-name-over-id", "vocab.rs",
+           "    if id {\n        End::Id\n",
+           "    if id && named == 0 {\n        End::Id\n",
+           ("Writfold.Core.Vocab.link_end_spec", "Writfold.Core.Vocab.id_decides")),
+    # a link's end: another name of two records is never a choice
+    Mutant("end-ambiguous-chosen", "vocab.rs",
+           "        End::Ambiguous\n    } else {\n        End::Missing",
+           "        End::Name\n    } else {\n        End::Missing",
+           ("Writfold.Core.Vocab.link_end_spec",)),
     # fit: an untyped record is refused no word
     Mutant("untyped-refused", "vocab.rs",
            "    } else if rank(&fit) == rank(&Fit::Untyped) {\n        Fact::Unknown",
@@ -3559,8 +3569,8 @@ CORE_MUTANTS = (
                ("Calculus.Instance.ancestor_speaks", "Calculus.Instance.lonely_misfit")),
     # a record against a vocabulary (#301): a count over a whole KB is told
     CoreMutant("count-never-whole", "Instance.lean",
-               "&& yes.all (fun l => l.target.isSome))",
-               "&& false)",
+               "&& yes.all (fun l => l.target.isSome) &&",
+               "&& false &&",
                ("Calculus.Instance.wf_decides",)),
     # the words the readers share (#340): a closed word ends a link, told or not
     CoreMutant("live-closed-counts", "Instance.lean",
@@ -3597,7 +3607,8 @@ CORE_MUTANTS = (
     CoreMutant("out-any-link", "Where.lean",
                "    (ls.any (fun l => decide (l.live t = .yes) && l.target.isSome))",
                "    (ls.any (fun l => l.target.isSome))",
-               ("Calculus.Instance.out_is_count", "Calculus.Instance.out_closed_never_counts")),
+               ("Calculus.Instance.out_is_count", "Calculus.Instance.out_closed_never_counts",
+                "Calculus.Instance.out_alias_witness")),
     # out: "none" needs the whole
     CoreMutant("out-none-partial", "Where.lean",
                "  search (kb.whole && ls.all (fun l => decide (l.live t ≠ .unknown) &&",
@@ -3610,9 +3621,26 @@ CORE_MUTANTS = (
                ("Calculus.Instance.in_iff_live_end",)),
     # in: "none" needs the whole
     CoreMutant("in-none-partial", "Where.lean",
-               "  search (kb.whole && ls.all (fun l => decide (l.live t ≠ .unknown)))",
-               "  search (ls.all (fun l => decide (l.live t ≠ .unknown)))",
+               "  search (kb.whole && ls.all (fun l => decide (l.live t ≠ .unknown)) &&",
+               "  search (ls.all (fun l => decide (l.live t ≠ .unknown)) &&",
                ("Calculus.Instance.in_no_needs_whole",)),
+    # out: reads the from as written (#343)
+    CoreMutant("out-raw-from", "Where.lean",
+               "    kb.fromIs l.src a.id = .yes ∧ l.rel = rel ∧ aims to l.target = true)\n  let maybe",
+               "    l.src = a.id ∧ l.rel = rel ∧ aims to l.target = true)\n  let maybe",
+               ("Calculus.Instance.out_is_count", "Calculus.Instance.out_alias_witness",
+                "Calculus.Instance.out_ambiguous_no_witness")),
+    # out: a link whose from may be the record is ignored
+    CoreMutant("out-ambiguous-ignored", "Where.lean",
+               " && maybe.all (fun l => decide (l.live t = .no)))\n    (ls.any (fun l => decide (l.live t = .yes) && l.target.isSome))",
+               ")\n    (ls.any (fun l => decide (l.live t = .yes) && l.target.isSome))",
+               ("Calculus.Instance.out_is_count", "Calculus.Instance.out_ambiguous_never_no",
+                "Calculus.Instance.out_no_needs_whole")),
+    # in: a link whose from may be the source asked for is ignored
+    CoreMutant("in-ambiguous-ignored", "Where.lean",
+               "  search (kb.whole && ls.all (fun l => decide (l.live t ≠ .unknown)) &&\n      maybe.all (fun l => decide (l.live t = .no)))",
+               "  search (kb.whole && ls.all (fun l => decide (l.live t ≠ .unknown)) &&\n      true)",
+               ("Calculus.Instance.in_ambiguous_never_no",)),
     # has: reads a key as `required` does (D3)
     CoreMutant("has-any-value", "Where.lean",
                "  | some _ => search true (a.present (typedOf v a) key)",
@@ -3633,6 +3661,32 @@ CORE_MUTANTS = (
                "  if k ∈ v.kindNames then isA v.up v.kinds.length (fun x => decide (x ∈ ws)) k\n",
                "  if k ∈ v.kindNames then isA v.up 0 (fun x => decide (x ∈ ws)) k\n",
                ("Calculus.Instance.wf_decides",)),
+    # a link's end (#343): an ID decides alone, before another name
+    CoreMutant("endof-name-first", "Instance.lean",
+               "  «scoped» (kb.byId text) (kb.byName text)",
+               "  «scoped» (kb.byName text) (kb.byId text)",
+               ("Calculus.Instance.endOf_id", "Calculus.Instance.endOf_no_id")),
+    # an ambiguous from is a doubt for each asset it may name, never a miss
+    CoreMutant("fromis-ambiguous-miss", "Instance.lean",
+               "    if (kb.byId src ++ kb.byName src).any (fun c => c.referent = some id) then .unknown else .no",
+               "    .no",
+               ("Calculus.Instance.fromIs_ambiguous",)),
+    # the count reads the from as written: the #343 seam
+    CoreMutant("count-raw-from", "Instance.lean",
+               "  let ls := kb.links.filter (fun l => kb.fromIs l.src a.id = .yes ∧ l.rel = r.name)",
+               "  let ls := kb.links.filter (fun l => l.src = a.id ∧ l.rel = r.name)",
+               ("Calculus.Instance.ends_alias_counted", "Calculus.Instance.wf_decides")),
+    # the count ignores a link whose from may be the subject
+    CoreMutant("count-ambiguous-ignored", "Instance.lean",
+               "&& yes.all (fun l => l.target.isSome) &&\n      maybe.all (fun l => l.live t = .no))",
+               "&& yes.all (fun l => l.target.isSome))",
+               ("Calculus.Instance.ends_ambiguous_not_whole", "Calculus.Instance.wf_decides")),
+    # another name is read whole: every asset it names is a candidate
+    CoreMutant("byname-first-only", "Instance.lean",
+               "  (kb.names.filter (fun n => n.1 = text)).map (fun n => ⟨0, some n.2⟩)",
+               "  ((kb.names.filter (fun n => n.1 = text)).take 1).map (fun n => ⟨0, some n.2⟩)",
+               ("Calculus.Instance.endOf_name", "Calculus.Instance.endOf_two_names",
+                "Calculus.Instance.fromIs_ambiguous")),
 )
 
 # lake reports `error: <path>.lean:<line>:<col>: <message>`
@@ -3875,6 +3929,7 @@ DERIVED = {
     "Calculus.Instance.out_iff_live_end": "out_is_count with search_yes_iff: a witness of atLeastOne is an end",
     "Calculus.Instance.out_agrees_with_count": "out_is_count: counted .some is atLeastOne, and Tri.not swaps yes and no",
     "Calculus.Instance.count_misfit_matches": "fit_atom_eq_fit at a misfit, and the definition of fitIs at equal words",
+    "Calculus.Instance.count_ambiguous_never_missing": "out_agrees_with_count with out_ambiguous_never_no: the count says of an ambiguous from what out: says",
     "Calculus.Instance.subkind_accepted": "isA_witness and isA_complete: a chain WF reads whole is searched by the shipped kernels, so no definition of the places can break it",
 }
 

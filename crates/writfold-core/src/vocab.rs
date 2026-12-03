@@ -233,6 +233,35 @@ pub fn scoped(own: usize, root: usize) -> Scope {
     }
 }
 
+/// How a link's written end resolves (`Calculus.Instance.KB.endOf`, law
+/// R, #343): said once for the count and for `out:` and `in:`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum End {
+    /// A record has it as its ID: that record, whatever other names say.
+    Id,
+    /// No record has it as its ID, and it is another name of exactly one.
+    Name,
+    /// Another name of two or more records: never a choice.
+    Ambiguous,
+    /// Neither: no record here answers to it.
+    Missing,
+}
+
+/// A written end, from whether a record has it as its ID and how many
+/// distinct records it is another name of: the ID decides alone; then the
+/// other names, where two are an ambiguity.
+pub fn link_end(id: bool, named: usize) -> End {
+    if id {
+        End::Id
+    } else if named == 1 {
+        End::Name
+    } else if named > 1 {
+        End::Ambiguous
+    } else {
+        End::Missing
+    }
+}
+
 /// What a counted relation is asked of the ends a subject has.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Ask {
@@ -414,6 +443,15 @@ mod tests {
         assert_eq!(scoped(0, 1), Scope::Root);
         assert_eq!(scoped(0, 2), Scope::Ambiguous);
         assert_eq!(scoped(0, 0), Scope::Missing);
+    }
+
+    #[test]
+    fn a_link_end_is_its_id_first() {
+        assert_eq!(link_end(true, 0), End::Id);
+        assert_eq!(link_end(true, 2), End::Id);
+        assert_eq!(link_end(false, 1), End::Name);
+        assert_eq!(link_end(false, 2), End::Ambiguous);
+        assert_eq!(link_end(false, 0), End::Missing);
     }
 
     #[test]

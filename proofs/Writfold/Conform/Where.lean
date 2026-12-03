@@ -4,13 +4,15 @@ import Writfold.Vocab
 import Calculus.Where
 
 /-!
-# The words the readers share: `vocab.live`, `vocab.present`, `vocab.fit_is` linked (#340)
+# The words the readers share: `vocab.live`, `vocab.link_end`, `vocab.present`, `vocab.fit_is` linked (#340, #343)
 
 `live_implements`: the kernel is `Calculus.Instance.live` once the caller has
 said whether the status is a closed word and whether it is a final state, so
 the count and `out:`/`in:` read one liveness. `present_implements`: the kernel
 is `Calculus.Instance.Held.present`, read by a `required` place and by
-`has:`. `fit_is_implements`: `fit:W` is `Calculus.Instance.fitIs`. Each is
+`has:`. `fit_is_implements`: `fit:W` is `Calculus.Instance.fitIs`.
+`link_end_implements`: the kernel is `Calculus.Instance.KB.endOf`, which asset
+a link's `from` names, read by the count and by `out:`/`in:`. Each is
 derived from the kernel's spec theorem.
 -/
 
@@ -55,6 +57,57 @@ theorem present_implements (h : vocab.Held) (t : Bool) :
   apply WP.spec_mono (Core.Vocab.present_spec h t)
   intro r hr; subst hr
   cases h <;> rfl
+
+/-- `link_end` is `Calculus.Instance.KB.endOf` once the caller has said
+whether an asset has the text as its ID (`id`) and counted the distinct
+assets it is another name of (`named`: none, one, or more), so the count
+and `out:`/`in:` resolve a link's `from` alike (#343). -/
+theorem link_end_implements (kb : Calculus.Instance.KB) (text : String) (id : Bool)
+    (named : Usize) (hid : id = kb.assets.any (fun a => a.id = text))
+    (h0 : named.val = 0 ↔ ∀ n ∈ kb.names, n.1 ≠ text)
+    (h1 : named.val = 1 ↔ ∃ x, (text, x) ∈ kb.names ∧ ∀ n ∈ kb.names, n.1 = text → n.2 = x) :
+    vocab.link_end id named ⦃ e =>
+      (e = .Id → Calculus.Instance.KB.endOf kb text = .one text) ∧
+      (e = .Name → ∃ x, Calculus.Instance.KB.endOf kb text = .one x) ∧
+      (e = .Ambiguous ↔ Calculus.Instance.KB.endOf kb text = .ambiguous) ∧
+      (e = .Missing ↔ Calculus.Instance.KB.endOf kb text = .none) ⦄ := by
+  apply WP.spec_mono (Core.Vocab.link_end_spec id named)
+  intro e he; subst he
+  unfold Core.Vocab.linkEndOf
+  cases id with
+  | true =>
+    obtain ⟨a, ha, hat⟩ : ∃ a ∈ kb.assets, a.id = text := by simpa using hid.symm
+    have hend := Calculus.Instance.endOf_id kb a ha
+    rw [hat] at hend
+    simp [hend]
+  | false =>
+    have hno : ∀ a ∈ kb.assets, a.id ≠ text := by
+      intro a ha h
+      have := hid.symm
+      simp only [List.any_eq_false, decide_eq_true_eq] at this
+      exact this a ha h
+    by_cases hz : named.val = 0
+    · have hnil : kb.byName text = [] := by
+        simp only [Calculus.Instance.KB.byName, List.map_eq_nil_iff, List.filter_eq_nil_iff,
+          decide_eq_true_eq]
+        exact h0.mp hz
+      have hend : kb.endOf text = .none := by
+        rw [Calculus.Instance.endOf_no_id kb text hno, hnil]; rfl
+      simp [hz, hend]
+    · by_cases ho : named.val = 1
+      · obtain ⟨x, hx, hu⟩ := h1.mp ho
+        have hend := Calculus.Instance.endOf_name kb text x hno hx hu
+        simp [ho, hend]
+      · have hgt : named.val > 1 := by omega
+        obtain ⟨n, hn, hnt⟩ : ∃ n ∈ kb.names, n.1 = text :=
+          Classical.byContradiction fun hc => hz (h0.mpr fun n hn ht => hc ⟨n, hn, ht⟩)
+        have hn' : (text, n.2) ∈ kb.names := by rw [← hnt]; exact hn
+        obtain ⟨m, hm, hmt, hmx⟩ : ∃ m ∈ kb.names, m.1 = text ∧ m.2 ≠ n.2 :=
+          Classical.byContradiction fun hc => ho (h1.mpr ⟨n.2, hn', fun k hk ht =>
+            Classical.byContradiction fun hk2 => hc ⟨k, hk, ht, hk2⟩⟩)
+        have hm' : (text, m.2) ∈ kb.names := by rw [← hmt]; exact hm
+        have hend := Calculus.Instance.endOf_two_names kb text n.2 m.2 hno hn' hm' (Ne.symm hmx)
+        simp [hz, ho, hgt, hend]
 
 theorem fit_is_implements (f w : vocab.Fit) :
     vocab.fit_is f w ⦃ r => factTri r = Calculus.Instance.fitIs (fitOf f) (fitOf w) ⦄ := by

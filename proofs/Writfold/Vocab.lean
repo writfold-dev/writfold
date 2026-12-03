@@ -322,6 +322,32 @@ theorem scoped_spec (own root : Usize) :
           have h4' : ¬ root.val > 1 := by scalar_tac
           simp [h1', h2', h3', h4']
 
+/-- The table of `link_end` (#343). -/
+def linkEndOf (id : Bool) (named : Nat) : vocab.End :=
+  if id then .Id else if named = 1 then .Name else if named > 1 then .Ambiguous else .Missing
+
+theorem link_end_spec (id : Bool) (named : Usize) :
+    vocab.link_end id named ⦃ r => r = linkEndOf id named.val ⦄ := by
+  unfold vocab.link_end linkEndOf
+  cases id
+  · simp only [Bool.false_eq_true, ite_false]
+    split
+    · rename_i h; simp [UScalar.val_eq_of_eq h]
+    · rename_i h1
+      have h1' : named.val ≠ 1 := fun e => h1 (UScalar.eq_of_val_eq (by simpa using e))
+      split
+      · rename_i h2
+        have : named.val > 1 := by scalar_tac
+        simp [h1', this]
+      · rename_i h2
+        have h2' : ¬ named.val > 1 := by scalar_tac
+        simp [h1', h2']
+  · simp
+
+/-- An ID decides alone, whatever other names say. -/
+theorem id_decides (named : Usize) : vocab.link_end true named ⦃ r => r = .Id ⦄ := by
+  unfold vocab.link_end; simp
+
 
 /-- Whether two ends differ, found by one pass against the first. -/
 theorem differs_loop_spec (xs : Slice Usize) (i : Usize) (hi : 1 ≤ i.val)
