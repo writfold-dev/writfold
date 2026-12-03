@@ -20,6 +20,7 @@ mod lists;
 mod observe;
 mod plan;
 mod proposals;
+mod propose_alias;
 mod set;
 mod shown;
 mod usage;

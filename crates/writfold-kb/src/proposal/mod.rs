@@ -13,8 +13,14 @@
 //! citation; the proposal is removed only after the record is published.
 //! There is no second write path and no new record kind.
 //!
+//! One other kind is not a `record` call: an alias proposal ([`alias`],
+//! #22), a reported lookup miss queued locally only, whose acceptance
+//! adds the phrase to the target's `aliases` front matter.
+//!
 //! [`for_run`] is the public count a run-record check (`run.reflected`)
 //! uses to ask "does this run hold a proposal?".
+pub mod alias;
+mod alias_accept;
 pub mod codec;
 mod inbox;
 mod store;
@@ -28,6 +34,7 @@ use sha2::{Digest, Sha256};
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
+pub use alias::ProposeAlias;
 pub use inbox::{inbox, rows};
 pub use store::{Copy, MARKER, Pending, Store, Stores, TRACKED_DIR};
 pub use verb::{ProposalVerb, Propose, execute};

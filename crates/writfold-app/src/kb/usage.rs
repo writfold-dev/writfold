@@ -133,6 +133,8 @@ proposals (record calls not yet made, in a local untracked queue; at most 10 per
                                    the arguments of record; session: --session, else $WRITFOLD_SESSION
                                    --tracked: .writfold/proposals/ in the work tree, to commit
                                    (the default when .writfold/proposals/.tracked exists)
+  propose alias TARGET --phrase P  a lookup miss you report: P is looked up again; queued locally
+                                   only when TARGET is not in its first five rows (exit 2 otherwise)
   proposals [list] | proposals show|accept|drop <id>
                                    accept replays it through record (refused on a stale citation)
 

@@ -13,7 +13,9 @@ pub const SESSION_ENV: &str = "WRITFOLD_SESSION";
 pub const SWITCHES: [&str; 2] = ["tracked", "local"];
 
 /// Flags here that take a value: `policy --paths GATE`.
-pub const VALUES: [&str; 6] = ["paths", "input", "out", "retry-of", "manifest", "rel"];
+pub const VALUES: [&str; 7] = [
+    "paths", "input", "out", "retry-of", "manifest", "rel", "phrase",
+];
 
 pub const AGENT: &str = "usage: agent inspect <id> [--repo DIR] | agent prepare <id> --input FILE --out DIR [--for GATE.ITEM] [--retry-of ID] [--by WHO] [--run ID] [--repo DIR]";
 
@@ -52,7 +54,7 @@ fn agent(sub: &str, id: &str, common: &Common) -> Result<Verb, String> {
 /// The write flags each verb here accepts.
 pub fn allowed(verb: &str) -> &'static [&'static str] {
     match verb {
-        "propose" => super::kinds::PROPOSE.as_slice(),
+        "propose" => super::kinds::PROPOSE_ALIAS.as_slice(),
         "lint" => &["repo", "deny-warnings", "records"],
         "agent" => &["repo", "input", "out", "retry-of", "by", "run", "for"],
         "init" => &["example", "dry-run"],
@@ -67,6 +69,10 @@ pub fn allowed(verb: &str) -> &'static [&'static str] {
 /// other verb.
 pub fn verb(name: &str, common: &Common, positional: &[String]) -> Option<Result<Verb, String>> {
     let verb = match (name, positional) {
+        ("propose", [kind, rest @ ..]) if kind == "alias" => super::propose_alias::verb(common, rest),
+        ("propose", [_, ..]) if get(common, "phrase").is_some() => {
+            Err("--phrase goes with propose alias".into())
+        }
         ("propose", [kind, rest @ ..]) => (super::kinds::check("propose", kind, common))
             .and_then(|()| store(common))
             .and_then(|store| {
@@ -82,7 +88,7 @@ pub fn verb(name: &str, common: &Common, positional: &[String]) -> Option<Result
                 })
             }),
         ("propose", []) => {
-            Err("usage: propose ticket|decision|link|investigation … (as record)".into())
+            Err("usage: propose ticket|decision|link|investigation … (as record) | propose alias TARGET --phrase PHRASE".into())
         }
         ("proposals", [] | [_]) => {
             let sub = positional.first().map_or("list", String::as_str);

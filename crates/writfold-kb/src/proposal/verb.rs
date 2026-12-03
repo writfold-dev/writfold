@@ -25,10 +25,18 @@ pub struct Propose {
 #[derive(Clone, Debug)]
 pub enum ProposalVerb {
     Propose(Box<Propose>),
+    /// `propose alias TARGET --phrase P` (#22).
+    Alias(Box<super::ProposeAlias>),
     List,
-    Show { id: String },
-    Accept { id: String },
-    Drop { id: String },
+    Show {
+        id: String,
+    },
+    Accept {
+        id: String,
+    },
+    Drop {
+        id: String,
+    },
 }
 
 /// Answer one proposal verb.
@@ -49,6 +57,10 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &ProposalVerb, now: i64)
             answer = propose(&session, &stores, p, request.probe, now)?;
             ("propose", Vec::new())
         }
+        ProposalVerb::Alias(p) => {
+            answer = super::alias::propose(&session, &stores, p, request.probe)?;
+            ("propose-alias", vec![p.target.clone(), p.phrase.clone()])
+        }
         ProposalVerb::List => {
             let all = stores.pending();
             answer.rows = all.iter().map(inbox::row).collect();
@@ -60,13 +72,17 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &ProposalVerb, now: i64)
         }
         ProposalVerb::Show { id } => {
             let found = existing(&stores, id)?;
-            let mut row = inbox::row(&found);
-            row.more.push(More {
-                label: "call",
-                text: codec::command(&found.proposal.kind, &found.proposal.args),
-                ..More::default()
-            });
-            answer.rows.push(row);
+            if found.proposal.kind == super::alias::KIND {
+                answer.rows.push(super::alias::row(&found));
+            } else {
+                let mut row = inbox::row(&found);
+                row.more.push(More {
+                    label: "call",
+                    text: codec::command(&found.proposal.kind, &found.proposal.args),
+                    ..More::default()
+                });
+                answer.rows.push(row);
+            }
             ("proposals-show", vec![id.clone()])
         }
         ProposalVerb::Drop { id } => {
@@ -237,6 +253,9 @@ fn accept(
     now: i64,
 ) -> Result<Output> {
     let found = existing(stores, id)?;
+    if found.proposal.kind == super::alias::KIND {
+        return super::alias_accept::accept(ws, tool, request, stores, &found, now);
+    }
     let proposal = &found.proposal;
     let write = codec::decode(&proposal.kind, &proposal.args)?;
     let stale = {

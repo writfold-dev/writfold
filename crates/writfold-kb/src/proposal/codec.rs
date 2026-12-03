@@ -165,6 +165,7 @@ pub fn summary(kind: &str, args: &Map<String, Value>) -> String {
         "ticket" => format!("ticket {}: {}", get("id"), get("title")),
         "decision" => format!("decision: {}", get("title")),
         "investigation" => format!("investigation: {}", get("title")),
+        super::alias::KIND => super::alias::summary(args),
         _ => format!("link {} {} → {}", get("type"), get("from"), get("to")),
     }
 }
