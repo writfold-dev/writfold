@@ -1949,6 +1949,12 @@ MUTANTS = (
            "pub const FIRST: usize = 1;\n",
            ("Writfold.Core.Miss.proposal_only_after_miss",
             "Writfold.Core.Miss.offer_iff")),
+    # miss (#22): membership counts the first row too; a loop that starts
+    # at the second row misses a target found at rank one
+    Mutant("miss-found-skips-first", "miss.rs",
+           "    let mut i = 0;\n    while i < hits.len() && i < FIRST {\n",
+           "    let mut i = 1;\n    while i < hits.len() && i < FIRST {\n",
+           ("Writfold.Core.Miss.found_spec",)),
     # miss (#22): a phrase that names one record already is never offered
     Mutant("miss-one-exact-offered", "miss.rs",
            "    if exact > 0 {\n        Offer::Named\n",

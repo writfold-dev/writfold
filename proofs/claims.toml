@@ -2860,7 +2860,7 @@ theorems = [
 total = "Writfold.Core.Miss.found_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
-  "miss-first-row-only",
+  "miss-found-skips-first",
 ]
 
 [[claim]]
@@ -2880,6 +2880,7 @@ subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "miss-always-refuses",
   "miss-ambiguous-offered",
+  "miss-first-row-only",
   "miss-one-exact-offered",
   "miss-unsupported-offered",
 ]
