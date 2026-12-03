@@ -20,6 +20,7 @@ Release notes are the version's section of docs/guide/changes.md.
 """
 from __future__ import annotations
 
+import datetime
 import hashlib
 import json
 from pathlib import Path
@@ -286,8 +287,13 @@ def site(directory: str | None) -> None:
     text = re.sub(r'^WRITFOLD_DEFAULT_SHA256="[^"]+"', f'WRITFOLD_DEFAULT_SHA256="{digest}"', text, flags=re.M)
     install.write_text(text)
     pages = site_dir / "scripts/build_pages.py"
-    if f'VERSION = "{tag}"' not in pages.read_text():
-        raise SystemExit(f"release: {pages} is not at {tag}: write the status, roadmap and log entry first")
+    ptext = pages.read_text()
+    if not re.search(r'^VERSION = "v[^"]+"$', ptext, re.M):
+        raise SystemExit(f"release: {pages} has no VERSION line")
+    ptext = re.sub(r'^VERSION = "v[^"]+"$', f'VERSION = "{tag}"', ptext, flags=re.M)
+    day = datetime.date.today()
+    ptext = re.sub(r'^RELEASED = "[^"]+"$', f'RELEASED = "{day.day} {day:%B %Y}"', ptext, flags=re.M)
+    pages.write_text(ptext)
     package = site_dir / "scripts/package.py"
     ptext = package.read_text()
     ptext = re.sub(r'"product_release": "[^"]+"', f'"product_release": "{tag}"', ptext)
@@ -298,6 +304,7 @@ def site(directory: str | None) -> None:
         og_image(site_dir / "assets/og-image.png", old_n, new_n)
     sh("python3", "scripts/build_pages.py", cwd=site_dir, capture=False)
     sh("bash", "scripts/test_install.sh", cwd=site_dir, capture=False)
+    sh("python3", "scripts/test_check_site.py", cwd=site_dir, capture=False)
     with tempfile.TemporaryDirectory(prefix="writfold-package-") as scratch:
         sh("python3", "scripts/package.py", "--refresh-manifest", "--output", str(Path(scratch) / "site"), cwd=site_dir, capture=False)
     sh("git", "add", "-A", cwd=site_dir)

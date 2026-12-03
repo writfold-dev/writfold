@@ -4,6 +4,12 @@
 
 Each section is one idea, with the file or command that shows it and a link to its guide. The front page is [the README](../../README.md); every guide is listed in [the guide index](README.md).
 
+There is no server and no account: one static binary and plain files in
+Git, with a local index that can always be rebuilt from them. Writfold runs
+no model and does not run or schedule your agent: it records the plan and
+what met each gate, and the agent reads the current step, does the work and
+asks to advance.
+
 ## Questions with sourced answers
 
 ```sh
@@ -208,8 +214,9 @@ built and tested, with little real use behind them yet.
 
 ## Not built
 
-- **Planned:** citations rendered as links in posted text; links read
-  from commit trailers and tracker references; answers as of a given commit.
+- **Planned:** citations rendered as links in posted text. (Tracker items
+  from commit trailers and answers as of a commit, `--at COMMIT`, are built:
+  see [kb-layout](kb-layout.md).)
 - **Not planned:** access control and signing. `--by` is text, and a post
   record is a statement: Writfold has no network code and sees no post. An
   agent can still skip a gate or edit a file by hand; Git history shows it.

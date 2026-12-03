@@ -11,6 +11,10 @@ checks its SHA-256, writes `~/.local/bin/writfold`, and asks before adding
 the Claude Code plugin. No sudo, no edits to shell startup files. Add `-s -- --dry-run` to see the plan without installing, or
 `-s -- --no-plugin` to skip the plugin.
 
+Writfold is a preview for one person and their agents, working on local
+clones; its formats and commands may still change between previews
+([changes](changes.md) lists each change).
+
 ## By hand
 
 The same steps:
