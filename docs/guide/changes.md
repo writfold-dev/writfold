@@ -6,6 +6,16 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.60
+
+- **fix: `out:` and `in:` read a link's `from` as the count does** ([#343](https://github.com/writfold-dev/writfold/issues/343); [amendment to the queries RFC](../rfcs/2026-12-02-kb-queries-in-ontology-terms.md#amendment-343-a-links-end)). A relationship record whose `from` is another name of an asset (one of its `aliases`, or its `locator`) counted for `kb vocab check`, `kb context` and `fit:`, but `out:R` did not find it, so `is:service !out:owned-by --expect none` could be `violated` by a service whose owner link was written with its alias. Now `out:R`, `out:R=T` and `in:R=S` find such a link from the asset (`in:R=S` with `S` the asset, too).
+  - A `from` that is another name of two assets is neither's: while the link is live or its lifecycle does not read, `out:R` and `!out:R` are undecided for each of them (`undecided=`, exit 2 under `--expect`), and so is their count in `kb vocab check` (the record is `untyped`, not a misfit). Before, the count read such a link as no one's.
+  - A `from` that is a record's ID now names that record even when the same text is another name of a different record; the count had put the other name first.
+  - `record link TYPE --from NAME` judges the excess against the record `NAME` resolves to; before, a `--from` written as another name was never refused.
+
+  The resolution is said once in Lean (`Calculus.Instance.KB.endOf`) and is the proved kernel `vocab::link_end`; `out_agrees_with_count` now covers it.
+- **Developer harness only: `scripts/instance-replay`** ([#341](https://github.com/writfold-dev/writfold/issues/341)): see [assurance](assurance.md#what-the-replay-checks). Nothing in the binary changes.
+
 ## v0.6.0-dev.59
 
 - **fix: a KB-wide brief is headed by the KB, and lists every open run or counts the rest** ([#339](https://github.com/writfold-dev/writfold/issues/339); [RFC amendment](../rfcs/2026-12-02-brief-home-and-run-artifacts.md#amendment-339-the-kb-wide-briefs-header-and-open-runs-what-stale-found-fresh); [kb-layout](kb-layout.md#which-project-a-brief-is-for)). `brief --all`, and `brief` with no project named and none inferred (the root of a repository that is its own KB, a directory outside the KB, an unknown project), now start with a new first row, `kb . KB-wide brief: N project(s)` (JSON: kind `kb`, ID `.`, section `header`). The project rows follow it as before, so at the root of such a repository the brief is no longer headed `project project:docs`. Every brief, KB-wide or for a project, now lists after the newest run and its last checkpoint entry the other open runs in its scope, newest activity first, one `run … [open] TASK (checkpoint WHEN)` row each, at most five, and a note counts any beyond that (``N more open run(s) left out of the brief (it lists 5, newest first); `writfold kb runs --open` lists them all``). Before, a second open run was left out without a word. Session start's brief follows. How many are listed and how many left out is decided by a proved kernel (`brief::listed`, `brief::left`, linked to `Calculus.remainder`).

@@ -6,7 +6,7 @@ implementation: n/a
 authors:
   - fable
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 issue: "https://github.com/writfold-dev/writfold/issues/280"
 milestone: null
 supersedes: []
@@ -573,3 +573,11 @@ Marked *memory* where not fetched.
   is closed by #340, which takes the owner's questions 15 to 17 in #320 at
   their defaults and amends the queries RFC. The report itself stays a
   draft; nothing else in it changes.
+- 2026-12-03 (#343, #341): a fourth seam, a link's `from` resolved by the
+  count and not by `out:`, is closed by #343 (law R said of a link's end,
+  the kernel `vocab::link_end`, one reader). The recommended differential
+  replay is built as `scripts/instance-replay` (#341): on the branch build
+  it agrees with `Calculus.Instance` on 1,000 generated KBs, and on the
+  v0.6.0-dev.58 binary it finds 11, each that resolution. It replays
+  `vocab check` only; the query atoms are left for when it is extended.
+  The report stays a draft.

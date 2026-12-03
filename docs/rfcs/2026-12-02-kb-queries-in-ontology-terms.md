@@ -6,7 +6,7 @@ implementation: complete
 authors:
   - tknawara
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 issue: "https://github.com/writfold-dev/writfold/issues/309"
 milestone: "v0.6.0-dev.49"
 supersedes: []
@@ -185,6 +185,61 @@ defaults):
   printed without the atom stays as cheap as before.
 
 Referent, universe and site are unchanged: "none" still needs the whole.
+
+## Amendment (#343): a link's end
+
+Added 3 December 2026 for [#343](https://github.com/writfold-dev/writfold/issues/343),
+found while fixing #340. The count resolved a relationship's `from` through
+the asset's other names (`aliases`, `locator`); `out:` and `in:` matched
+the `from` as written. A link written from another name counted for
+`vocab check` and `fit:` and was missed by `out:`: the seam #340 closed,
+one fact further on.
+
+**Proof obligations, first.** Law R, as it stands, said of a link's end.
+`Calculus.Instance.KB.endOf` resolves a written end once: an asset's ID
+decides alone; else another name of exactly one asset; another name of two
+is ambiguous; text nothing answers to names no asset. `KB.fromIs` reads it,
+and the count (`endsOf`), `outAtom` and `inAtom` all take a link's `from`
+from it, so `out_is_count` and `out_agrees_with_count` are unchanged in
+statement and now hold when `from` is another name.
+
+| Theorem | Says |
+|---|---|
+| `endOf_id`, `endOf_no_id` | an asset's ID names it whatever another name says; with no such ID, the other names decide |
+| `endOf_name`, `endOf_two_names` | another name of one asset is that asset; of two, ambiguous |
+| `fromIs_ambiguous` | an ambiguous `from` that may be an asset is unknown for it, never yes or no |
+| `ends_alias_counted`, `out_alias_witness` | a live, resolved link written from another name is counted, and is a witness of `out:` |
+| `ends_ambiguous_not_whole`, `out_ambiguous_never_no`, `in_ambiguous_never_no`, `count_ambiguous_never_missing` | while such a link is live or untold, neither the count nor `!out:R` nor `!in:R=S` is told no |
+| `out_ambiguous_no_witness` | and it is never a witness |
+
+**Kernel**, linked in `proofs/laws.toml`: `vocab::link_end(id, named) ->
+End` (`Calculus.Instance.KB.endOf`, `link_end_implements`; the caller says
+whether a record has the text as its ID and how many distinct records it
+is another name of). The decision was SQL in `vocab/counted.rs`
+(`COALESCE` of a unique alias and the text, which also put another name
+before an ID); it moved into the kernel before the reader was wired.
+Mutants: an alias before an ID and an ambiguity resolved as a name, on the
+kernel; on the calculus, the count or `out:` reading the `from` as
+written, an ambiguous `from` ignored by the count, `out:` or `in:`, an
+ambiguous `from` read as a miss, the ID step after the name step, and
+another name read for its first asset only.
+
+**Tested, not proved:** the reader `vocab/link_end.rs` (the two SQL
+lookups, the edges an atom reads and the unresolved links), and
+`vocab/count_ends.rs`, the count's relationship records. Both readers
+take a link's `from` only from `link_end::resolve`.
+
+**Decisions** (no owner question; taken under the standing acceptance):
+
+- An ambiguous `from` is a doubt for every asset it may name, while the
+  link is live or untold: `undecided=`, exit 2 under `--expect`. A closed
+  one says nothing.
+- `in:R=S` reads the link's `from` the same way: a link from another name
+  of `S` is a link from `S`.
+- `record link --from NAME` judges the count of the record `NAME`
+  resolves to.
+- The link's `to` end is still resolved by the index (`PHASE_B_EDGES`,
+  the same order: ID, then one other name); the model takes it as data.
 
 ## Motivation
 
@@ -417,3 +472,11 @@ None before acceptance. For the owner to amend: question 6 in
   `fitIs` are said once in `Calculus.Instance` and linked to the kernels
   `vocab::live`, `vocab::present` and `vocab::fit_is` before any verb reads
   them. Implementation stays `complete`: the amendment ships with #340.
+- 2026-12-03 (#343): amended with a link's end. The count, `out:` and
+  `in:` read a link's `from` through one resolution,
+  `Calculus.Instance.KB.endOf`, linked to the new kernel
+  `vocab::link_end` before the shared reader `vocab/link_end.rs` was
+  wired; the resolution had been SQL in `counted.rs`, which also put
+  another name before an ID. An ambiguous `from` is undecided for each
+  asset it may name. Implementation stays `complete`: the amendment ships
+  with #343 in v0.6.0-dev.60.
