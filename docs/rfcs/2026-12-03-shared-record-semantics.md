@@ -1,14 +1,14 @@
 ---
 rfc: "2026-12-03-shared-record-semantics"
 title: "One typed record interpretation: extend the semantic core beyond individual decisions"
-status: draft
+status: accepted
 implementation: not-started
 authors:
   - chatgpt
 created: 2026-12-03
 updated: 2026-12-03
 issue: "https://github.com/writfold-dev/writfold/issues/345"
-milestone: "Later"
+milestone: "v0.6.0-dev.66"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -64,3 +64,5 @@ Git remains authoritative and SQLite rebuildable. TOML and its normalized identi
 ## Decision log
 
 - 2026-12-03: owner requested RFCs/issues after dev.60 review. Draft proposal for grooming; no language decision reopened and no implementation accepted by this PR.
+
+- 2026-12-03: accepted for slice 1 by the standing rule (#359 grooming): the decision-site inventory, the kernel signature and exact Lean statements (`interpret_end_unique`, `interpret_agrees`, `interpret_absence_needs_whole`, `interpret_order_free`, one `consume_same_facts` link per wired consumer) are written into this RFC before any decision logic is wired (#345, v0.6.0-dev.66). The pilot (#357, dev.67) is accepted when that amendment lands.

@@ -1,14 +1,14 @@
 ---
 rfc: "2026-12-03-compact-public-website"
 title: "A smaller public website: one journey, four pages, measured size budgets"
-status: draft
-implementation: not-started
+status: accepted
+implementation: complete
 authors:
   - chatgpt
 created: 2026-12-03
 updated: 2026-12-03
 issue: "https://github.com/writfold-dev/writfold/issues/346"
-milestone: "Later"
+milestone: "Website: compact site"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -90,6 +90,12 @@ Baseline and after measurements from the same packaged allowlist: per-file raw b
 3. Measure and simplify build/assets; refresh allowlist and manifest through existing scripts. Test every route and redirect, anchors, 360/1440 widths, keyboard/skip/focus, light/dark/system, 200% text zoom, disabled JS and terminal glyph alignment. No third-party calls. Verify packaged output and installer pin.
 4. Owner reviews before publication. Report actual page/word/byte reductions, remaining exceptions, and any unbuilt capabilities. No deploy or release commitment in this RFC.
 
+## As built (3 December 2026)
+
+Four pages: `/`, `/quickstart.html`, `/concepts.html`, `/assurance.html`; every older page deleted with no redirect. Release log, roadmap, FAQ and status page removed from the site; their single copies are `docs/guide/changes.md`, the GitHub milestones and the guides. `scripts/check_site.py` (run from `package.py`, so `scripts/release site` and `pages.yml` both refuse) enforces the budgets and checks links, anchors, duplicate IDs, unlisted assets and off-origin URLs; `scripts/test_check_site.py` plants an oversized page, an unlisted asset and a broken anchor. Measured at the switch: 4 pages, 1,828 visible words (budget 3,350), page HTML 83,388 B (115 KiB), cold home 8,922 B gzip with no font (20 KiB), whole publication 190,561 B (256 KiB). `scripts/release site` now stamps `VERSION` and `RELEASED` itself; a release changes no other site copy.
+
 ## Decision log
 
 - 2026-12-03: owner requested a smaller site and better organization. Proposed four substantive pages and provisional budgets from source inspection; draft, no publication or automatic acceptance.
+
+- 2026-12-03: accepted by the standing rule (#359 grooming) and built in milestone "Website: compact site" (#351–#356, #347), live at writfold.dev from the v0.6.0-dev.63 site release. Budgets tightened from the draft where the old site already met them (cold home 20 KiB, JS 3 KiB, generator 80 KiB). Owner, same day: no redirect stubs for old addresses (only the owner visits), and the site stays minimal, linking to `docs/guide` on GitHub for detail instead of restating it.
