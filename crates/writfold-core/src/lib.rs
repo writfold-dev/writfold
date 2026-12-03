@@ -67,6 +67,7 @@ pub mod investigation;
 pub mod invoke;
 pub mod life;
 pub mod observe;
+pub mod ontology;
 pub mod order;
 pub mod packet;
 pub mod passage;

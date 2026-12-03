@@ -517,6 +517,55 @@ inductive passage.Passage where
 | OnRecord : passage.Passage
 | Refused : passage.Passage
 
+/-- [writfold_core::ontology::Fault]
+    Source: 'crates/writfold-core/src/ontology.rs', lines 77:0-107:1
+    Visibility: public -/
+@[discriminant isize]
+inductive ontology.Fault where
+| KindTwice : Std.Usize → ontology.Fault
+| RelationTwice : Std.Usize → ontology.Fault
+| LifecycleTwice : Std.Usize → ontology.Fault
+| ParentUndeclared : Std.Usize → Std.Usize → ontology.Fault
+| ChainBroken : Std.Usize → ontology.Fault
+| KindLifeUndeclared : Std.Usize → Std.Usize → ontology.Fault
+| RelationLifeUndeclared : Std.Usize → Std.Usize → ontology.Fault
+| EndEmpty : Std.Usize → ontology.Fault
+| EndUndeclared : Std.Usize → Std.Usize → ontology.Fault
+| EndTwice : Std.Usize → Std.Usize → ontology.Fault
+| KeyTwice : Std.Usize → Std.Usize → ontology.Fault
+| BoundsInverted : Std.Usize → Std.Usize → ontology.Fault
+| EnumEmpty : Std.Usize → Std.Usize → ontology.Fault
+| EnumTwice : Std.Usize → Std.Usize → Std.Usize → ontology.Fault
+| LifeConflict : Std.Usize → Std.Usize → ontology.Fault
+| StatesEmpty : Std.Usize → ontology.Fault
+| StateTwice : Std.Usize → Std.Usize → ontology.Fault
+| EdgeUndeclared : Std.Usize → Std.Usize → Std.Usize → ontology.Fault
+| EdgeSelf : Std.Usize → Std.Usize → ontology.Fault
+| EdgeFromFinal : Std.Usize → Std.Usize → Std.Usize → ontology.Fault
+| EdgeTwice : Std.Usize → Std.Usize → Std.Usize → ontology.Fault
+| FinalUndeclared : Std.Usize → Std.Usize → ontology.Fault
+| FinalTwice : Std.Usize → Std.Usize → ontology.Fault
+| NeedsNotEdge : Std.Usize → Std.Usize → Std.Usize → ontology.Fault
+
+/-- [writfold_core::vocab::Shape]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 137:0-143:1
+    Visibility: public -/
+@[discriminant isize]
+inductive vocab.Shape where
+| Text : vocab.Shape
+| Int : Option Std.I64 → Option Std.I64 → vocab.Shape
+| Bool : vocab.Shape
+| OneOf : vocab.Shape
+
+/-- [writfold_core::vocab::Up]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 98:0-105:1
+    Visibility: public -/
+@[discriminant isize]
+inductive vocab.Up where
+| Root : vocab.Up
+| Parent : Std.Usize → vocab.Up
+| Unread : vocab.Up
+
 /-- [writfold_core::pin::Pin]
     Source: 'crates/writfold-core/src/pin.rs', lines 30:0-40:1
     Visibility: public -/
@@ -1177,25 +1226,6 @@ inductive vocab.Fit where
 | Fits : vocab.Fit
 | Misfit : vocab.Fit
 | Untyped : vocab.Fit
-
-/-- [writfold_core::vocab::Up]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 98:0-105:1
-    Visibility: public -/
-@[discriminant isize]
-inductive vocab.Up where
-| Root : vocab.Up
-| Parent : Std.Usize → vocab.Up
-| Unread : vocab.Up
-
-/-- [writfold_core::vocab::Shape]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 137:0-143:1
-    Visibility: public -/
-@[discriminant isize]
-inductive vocab.Shape where
-| Text : vocab.Shape
-| Int : Option Std.I64 → Option Std.I64 → vocab.Shape
-| Bool : vocab.Shape
-| OneOf : vocab.Shape
 
 /-- [writfold_core::vocab::Scope]
     Source: 'crates/writfold-core/src/vocab.rs', lines 208:0-217:1

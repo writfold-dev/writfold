@@ -1,0 +1,5 @@
+schema = "writfold-asset-kind/1"
+kind = "c"
+description = "A c"
+is_a = "b"
+lifecycle = "two"

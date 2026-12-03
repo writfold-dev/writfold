@@ -195,6 +195,19 @@ def case_life_conflict : Vocabulary where
 /-- Case `life-conflict` is judged as its files are. -/
 theorem judged_life_conflict : check case_life_conflict = [.lifeConflict "b" "a"] := by decide
 
+/-- Case `life-conflict-far`: A subkind whose parent names its lifecycle, and whose
+grandparent names another: it conflicts with the grandparent too (#336). -/
+def case_life_conflict_far : Vocabulary where
+  kinds := [{ name := "a", lifecycle := some "one" },
+    { name := "b", parent := some "a", lifecycle := some "two" },
+    { name := "c", parent := some "b", lifecycle := some "two" }]
+  relations := []
+  lifecycles := [{ name := "one", states := ["draft", "live", "retired"], edges := [("draft", "live"), ("live", "retired")], final := ["retired"] },
+    { name := "two", states := ["draft", "live", "retired"], edges := [("draft", "live"), ("live", "retired")], final := ["retired"] }]
+
+/-- Case `life-conflict-far` is judged as its files are. -/
+theorem judged_life_conflict_far : check case_life_conflict_far = [.lifeConflict "b" "a", .lifeConflict "c" "a"] := by decide
+
 /-- Case `states-empty`: A lifecycle with no states. -/
 def case_states_empty : Vocabulary where
   kinds := []

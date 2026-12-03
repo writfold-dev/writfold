@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=169 declared_out=166 remainder=0 of 335`
+`LAW_COVERAGE judged=171 declared_out=206 remainder=0 of 377`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2561,7 +2561,7 @@ A negated search is an absence: it says yes only over a whole universe (`!out:ow
 lacks_needs_whole (w f : Bool) (h : (search w f).not = .yes) : w = true
 ```
 
-- Implemented by: `query.negate`
+- Implemented by: `ontology.well_formed`, `query.negate`
 - Caught by: `not-flips-unknown`
 
 ### `Calculus.holds_no_coercion`
@@ -3028,6 +3028,7 @@ A reported fault is true of the vocabulary: no false positive.
 check_witness (v : Vocabulary) (f : Fault) (h : f ∈ check v) : f.Holds v
 ```
 
+- Implemented by: `ontology.candidates.check`
 - Caught by: `check-reports-all`
 
 ### `Calculus.Ontology.check_complete`
@@ -3038,6 +3039,7 @@ A well-formed vocabulary has nothing to report.
 check_complete (v : Vocabulary) (h : WF v) : check v = []
 ```
 
+- Implemented by: `ontology.candidates.check`
 - Caught by: `extra-fault`, `check-reports-all`
 
 ### `Calculus.Ontology.check_sound`
@@ -3048,6 +3050,7 @@ A vocabulary with nothing to report is well formed.
 check_sound (v : Vocabulary) (h : check v = []) : WF v
 ```
 
+- Implemented by: `ontology.candidates.check`
 - Caught by: `cycle-is-wf`, `undeclared-parent-ok`, `final-leaves-ok`, `extra-fault`
 
 ### `Calculus.Ontology.harbor_wf`
@@ -3421,6 +3424,8 @@ count_misfit_matches (v : Vocabulary) (kb : KB) (a : Asset) (h : fit v kb a = .m
 | `life.change` | `Calculus.Life.change` | `Writfold.Core.Conform.change_implements` |
 | `life.takes` | `Calculus.Life.next` | `Writfold.Core.Conform.life_takes_implements` |
 | `life.way_of` | `Calculus.Life.ofTable` | `Writfold.Core.Conform.way_of_implements` |
+| `ontology.candidates.check` | `Calculus.Ontology.check` | `Writfold.Core.Conform.wf_check_implements` |
+| `ontology.well_formed` | `Calculus.search` | `Writfold.Core.Conform.well_formed_implements` |
 | `packet.complete` | `Calculus.whole` | `Writfold.Core.Conform.packet_complete_implements` |
 | `packet.required_omitted` | `Calculus.remainder` | `Writfold.Core.Conform.required_omitted_implements` |
 | `passage.pass` | `Calculus.pass` | `Writfold.Core.Conform.pass_implements` |
@@ -3617,6 +3622,46 @@ count_misfit_matches (v : Vocabulary) (kb : KB) (a : Asset) (h : fit v kb a = .m
 | `invoke.first_unmet` | names the lowest unmet need, the refusal's index; prepare decides (first_unmet_spec) |
 | `observe.embeds` | whether a look's status carries citations to embed (embeds_iff); a rendering choice |
 | `observe.grounds` | an ok look with fresh citations (grounds_iff); inside ground.of_observation, linked there |
+| `ontology.bad` | whether one fault holds; Calculus.Ontology.Fault.bad through the interning (bad_spec, bad_abs) |
+| `ontology.candidates.conflict_faults` | a candidate list of check, in its order (conflict_faults_spec, cand_abs) |
+| `ontology.candidates.edges_faults` | a candidate list of check, in its order (edges_faults_spec, cand_abs) |
+| `ontology.candidates.ends_faults` | a candidate list of check, in its order (ends_faults_spec, cand_abs) |
+| `ontology.candidates.field_faults` | a candidate list of check, in its order (field_faults_spec, cand_abs) |
+| `ontology.candidates.fields_faults` | a candidate list of check, in its order (fields_faults_spec, cand_abs) |
+| `ontology.candidates.finals_faults` | a candidate list of check, in its order (finals_faults_spec, cand_abs) |
+| `ontology.candidates.keep` | one candidate kept when it holds; a step of check (keep_spec, run_eq, wf_check_implements) |
+| `ontology.candidates.kind_faults` | a candidate list of check, in its order (kind_faults_spec, cand_abs) |
+| `ontology.candidates.kinds_faults` | a candidate list of check, in its order (kinds_faults_spec, cand_abs) |
+| `ontology.candidates.life_faults` | a candidate list of check, in its order (life_faults_spec, cand_abs) |
+| `ontology.candidates.lifes_faults` | a candidate list of check, in its order (lifes_faults_spec, cand_abs) |
+| `ontology.candidates.needs_faults` | a candidate list of check, in its order (needs_faults_spec, cand_abs) |
+| `ontology.candidates.relation_faults` | a candidate list of check, in its order (relation_faults_spec, cand_abs) |
+| `ontology.candidates.relations_faults` | a candidate list of check, in its order (relations_faults_spec, cand_abs) |
+| `ontology.candidates.selfs_faults` | a candidate list of check, in its order (selfs_faults_spec, cand_abs) |
+| `ontology.candidates.states_faults` | a candidate list of check, in its order (states_faults_spec, cand_abs) |
+| `ontology.candidates.words_faults` | a candidate list of check, in its order (words_faults_spec, cand_abs) |
+| `ontology.differ` | a search or count that bad is built from (differ_spec, bad_abs) |
+| `ontology.end_count` | a search or count that bad is built from (end_count_spec, bad_abs) |
+| `ontology.end_empty` | a search or count that bad is built from (end_empty_spec, bad_abs) |
+| `ontology.field_hit` | a search or count that bad is built from (field_hit_spec, bad_abs) |
+| `ontology.inverted` | a search or count that bad is built from (inverted_spec, bad_abs) |
+| `ontology.kind_hit` | a search or count that bad is built from (kind_hit_spec, bad_abs) |
+| `ontology.life_hit` | a search or count that bad is built from (life_hit_spec, bad_abs) |
+| `ontology.listed` | a search or count that bad is built from (listed_spec, bad_abs) |
+| `ontology.relation_hit` | a search or count that bad is built from (relation_hit_spec, bad_abs) |
+| `ontology.search.climb` | a search or count that bad is built from (climb_spec, bad_abs) |
+| `ontology.search.conflict_any` | a search or count that bad is built from (conflict_any_spec, bad_abs) |
+| `ontology.search.count_id` | a search or count that bad is built from (count_id_spec, bad_abs) |
+| `ontology.search.count_keys` | a search or count that bad is built from (count_keys_spec, bad_abs) |
+| `ontology.search.count_kinds` | a search or count that bad is built from (count_kinds_spec, bad_abs) |
+| `ontology.search.count_lifes` | a search or count that bad is built from (count_lifes_spec, bad_abs) |
+| `ontology.search.count_pair` | a search or count that bad is built from (count_pair_spec, bad_abs) |
+| `ontology.search.count_relations` | a search or count that bad is built from (count_relations_spec, bad_abs) |
+| `ontology.search.fields_any` | a search or count that bad is built from (fields_any_spec, bad_abs) |
+| `ontology.search.kinds_any` | a search or count that bad is built from (kinds_any_spec, bad_abs) |
+| `ontology.search.lifes_any` | a search or count that bad is built from (lifes_any_spec, bad_abs) |
+| `ontology.search.relations_any` | a search or count that bad is built from (relations_any_spec, bad_abs) |
+| `ontology.search.up` | a search or count that bad is built from (up_spec, bad_abs) |
 | `order.less` | byte-lexicographic order (less_spec); a total order, about no law of the core |
 | `order.newest` | the newest by (seq, name): Calculus.deciding orders by a Nat seq alone and cannot express the name tiebreak (newest_spec) |
 | `order.precedes` | the (seq, name) order (precedes_spec); a total order, about no law of the core |

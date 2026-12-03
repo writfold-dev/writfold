@@ -35,6 +35,7 @@ import Writfold.Inventory
 import Writfold.Runs
 import Writfold.Life
 import Writfold.Vocab
+import Writfold.Ontology
 import Writfold.Passage
 import Writfold.Account
 import Writfold.Packet
@@ -70,6 +71,7 @@ import Writfold.Conform.Counted
 import Writfold.Conform.Cited
 import Writfold.Conform.Query
 import Writfold.Conform.Kinds
+import Writfold.Conform.Ontology
 import Writfold.Conform.Where
 import Writfold.Conform.Invariant
 import Writfold.Conform.Premise

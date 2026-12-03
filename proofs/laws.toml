@@ -2384,3 +2384,181 @@ why = "the reached set before any round; the search is built from it (seed_spec,
 [[out]]
 function = "invariant.reach"
 why = "the reached set after as many rounds as there are states; the three verdicts are built from it (reach_spec, Calculus.Invariant.reaches_iff)"
+
+# --- #331 the vocabulary's well-formedness checker (law V, Calculus.Ontology) ---
+
+[[local]]
+type = "ontology.Fault"
+why = "one mistake of a vocabulary over interned indices; read through absFault as Calculus.Ontology.Fault, not a word"
+
+[[link]]
+function = "ontology.candidates.check"
+implements = "Calculus.Ontology.check"
+theorem = "Writfold.Core.Conform.wf_check_implements"
+laws = ["Calculus.Ontology.check_sound", "Calculus.Ontology.check_complete", "Calculus.Ontology.check_witness"]
+
+[[link]]
+function = "ontology.well_formed"
+implements = "Calculus.search"
+theorem = "Writfold.Core.Conform.well_formed_implements"
+laws = ["Calculus.lacks_needs_whole"]
+
+[[out]]
+function = "ontology.search.count_id"
+why = "a search or count that bad is built from (count_id_spec, bad_abs)"
+
+[[out]]
+function = "ontology.search.count_pair"
+why = "a search or count that bad is built from (count_pair_spec, bad_abs)"
+
+[[out]]
+function = "ontology.search.count_keys"
+why = "a search or count that bad is built from (count_keys_spec, bad_abs)"
+
+[[out]]
+function = "ontology.search.count_kinds"
+why = "a search or count that bad is built from (count_kinds_spec, bad_abs)"
+
+[[out]]
+function = "ontology.search.count_relations"
+why = "a search or count that bad is built from (count_relations_spec, bad_abs)"
+
+[[out]]
+function = "ontology.search.count_lifes"
+why = "a search or count that bad is built from (count_lifes_spec, bad_abs)"
+
+[[out]]
+function = "ontology.search.kinds_any"
+why = "a search or count that bad is built from (kinds_any_spec, bad_abs)"
+
+[[out]]
+function = "ontology.search.relations_any"
+why = "a search or count that bad is built from (relations_any_spec, bad_abs)"
+
+[[out]]
+function = "ontology.search.lifes_any"
+why = "a search or count that bad is built from (lifes_any_spec, bad_abs)"
+
+[[out]]
+function = "ontology.search.fields_any"
+why = "a search or count that bad is built from (fields_any_spec, bad_abs)"
+
+[[out]]
+function = "ontology.search.conflict_any"
+why = "a search or count that bad is built from (conflict_any_spec, bad_abs)"
+
+[[out]]
+function = "ontology.search.up"
+why = "a search or count that bad is built from (up_spec, bad_abs)"
+
+[[out]]
+function = "ontology.search.climb"
+why = "a search or count that bad is built from (climb_spec, bad_abs)"
+
+[[out]]
+function = "ontology.inverted"
+why = "a search or count that bad is built from (inverted_spec, bad_abs)"
+
+[[out]]
+function = "ontology.differ"
+why = "a search or count that bad is built from (differ_spec, bad_abs)"
+
+[[out]]
+function = "ontology.kind_hit"
+why = "a search or count that bad is built from (kind_hit_spec, bad_abs)"
+
+[[out]]
+function = "ontology.field_hit"
+why = "a search or count that bad is built from (field_hit_spec, bad_abs)"
+
+[[out]]
+function = "ontology.end_count"
+why = "a search or count that bad is built from (end_count_spec, bad_abs)"
+
+[[out]]
+function = "ontology.end_empty"
+why = "a search or count that bad is built from (end_empty_spec, bad_abs)"
+
+[[out]]
+function = "ontology.relation_hit"
+why = "a search or count that bad is built from (relation_hit_spec, bad_abs)"
+
+[[out]]
+function = "ontology.listed"
+why = "a search or count that bad is built from (listed_spec, bad_abs)"
+
+[[out]]
+function = "ontology.life_hit"
+why = "a search or count that bad is built from (life_hit_spec, bad_abs)"
+
+[[out]]
+function = "ontology.bad"
+why = "whether one fault holds; Calculus.Ontology.Fault.bad through the interning (bad_spec, bad_abs)"
+
+[[out]]
+function = "ontology.candidates.keep"
+why = "one candidate kept when it holds; a step of check (keep_spec, run_eq, wf_check_implements)"
+
+[[out]]
+function = "ontology.candidates.kinds_faults"
+why = "a candidate list of check, in its order (kinds_faults_spec, cand_abs)"
+
+[[out]]
+function = "ontology.candidates.kind_faults"
+why = "a candidate list of check, in its order (kind_faults_spec, cand_abs)"
+
+[[out]]
+function = "ontology.candidates.conflict_faults"
+why = "a candidate list of check, in its order (conflict_faults_spec, cand_abs)"
+
+[[out]]
+function = "ontology.candidates.fields_faults"
+why = "a candidate list of check, in its order (fields_faults_spec, cand_abs)"
+
+[[out]]
+function = "ontology.candidates.field_faults"
+why = "a candidate list of check, in its order (field_faults_spec, cand_abs)"
+
+[[out]]
+function = "ontology.candidates.words_faults"
+why = "a candidate list of check, in its order (words_faults_spec, cand_abs)"
+
+[[out]]
+function = "ontology.candidates.relations_faults"
+why = "a candidate list of check, in its order (relations_faults_spec, cand_abs)"
+
+[[out]]
+function = "ontology.candidates.relation_faults"
+why = "a candidate list of check, in its order (relation_faults_spec, cand_abs)"
+
+[[out]]
+function = "ontology.candidates.ends_faults"
+why = "a candidate list of check, in its order (ends_faults_spec, cand_abs)"
+
+[[out]]
+function = "ontology.candidates.lifes_faults"
+why = "a candidate list of check, in its order (lifes_faults_spec, cand_abs)"
+
+[[out]]
+function = "ontology.candidates.life_faults"
+why = "a candidate list of check, in its order (life_faults_spec, cand_abs)"
+
+[[out]]
+function = "ontology.candidates.states_faults"
+why = "a candidate list of check, in its order (states_faults_spec, cand_abs)"
+
+[[out]]
+function = "ontology.candidates.edges_faults"
+why = "a candidate list of check, in its order (edges_faults_spec, cand_abs)"
+
+[[out]]
+function = "ontology.candidates.selfs_faults"
+why = "a candidate list of check, in its order (selfs_faults_spec, cand_abs)"
+
+[[out]]
+function = "ontology.candidates.finals_faults"
+why = "a candidate list of check, in its order (finals_faults_spec, cand_abs)"
+
+[[out]]
+function = "ontology.candidates.needs_faults"
+why = "a candidate list of check, in its order (needs_faults_spec, cand_abs)"

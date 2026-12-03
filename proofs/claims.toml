@@ -5266,3 +5266,629 @@ subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "untyped-refused",
 ]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/search.rs"
+function = "count_id"
+lean = "writfold_core.ontology.search.count_id"
+theorems = [
+  "Writfold.Core.Ontology.cnt_spec",
+  "Writfold.Core.Ontology.count_id_loop_spec",
+  "Writfold.Core.Ontology.count_id_spec",
+]
+total = "Writfold.Core.Ontology.count_id_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-count-id-inverted",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/search.rs"
+function = "count_pair"
+lean = "writfold_core.ontology.search.count_pair"
+theorems = [
+  "Writfold.Core.Ontology.count_pair_loop_spec",
+  "Writfold.Core.Ontology.count_pair_spec",
+  "Writfold.Core.Ontology.pcnt_spec",
+]
+total = "Writfold.Core.Ontology.count_pair_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-count-pair-half",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/search.rs"
+function = "count_keys"
+lean = "writfold_core.ontology.search.count_keys"
+theorems = [
+  "Writfold.Core.Ontology.count_keys_loop_spec",
+  "Writfold.Core.Ontology.count_keys_spec",
+]
+total = "Writfold.Core.Ontology.count_keys_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-count-keys-inverted",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/search.rs"
+function = "count_kinds"
+lean = "writfold_core.ontology.search.count_kinds"
+theorems = [
+  "Writfold.Core.Ontology.count_kinds_loop_spec",
+  "Writfold.Core.Ontology.count_kinds_spec",
+]
+total = "Writfold.Core.Ontology.count_kinds_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-count-kinds-inverted",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/search.rs"
+function = "count_relations"
+lean = "writfold_core.ontology.search.count_relations"
+theorems = [
+  "Writfold.Core.Ontology.count_relations_loop_spec",
+  "Writfold.Core.Ontology.count_relations_spec",
+]
+total = "Writfold.Core.Ontology.count_relations_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-count-relations-inverted",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/search.rs"
+function = "count_lifes"
+lean = "writfold_core.ontology.search.count_lifes"
+theorems = [
+  "Writfold.Core.Ontology.count_lifes_loop_spec",
+  "Writfold.Core.Ontology.count_lifes_spec",
+]
+total = "Writfold.Core.Ontology.count_lifes_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-count-lifes-inverted",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/search.rs"
+function = "kinds_any"
+lean = "writfold_core.ontology.search.kinds_any"
+theorems = [
+  "Writfold.Core.Ontology.kinds_any_loop_spec",
+  "Writfold.Core.Ontology.kinds_any_spec",
+]
+total = "Writfold.Core.Ontology.kinds_any_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-kinds-any-inverted",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/search.rs"
+function = "relations_any"
+lean = "writfold_core.ontology.search.relations_any"
+theorems = [
+  "Writfold.Core.Ontology.relations_any_loop_spec",
+  "Writfold.Core.Ontology.relations_any_spec",
+]
+total = "Writfold.Core.Ontology.relations_any_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-relations-any-inverted",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/search.rs"
+function = "lifes_any"
+lean = "writfold_core.ontology.search.lifes_any"
+theorems = [
+  "Writfold.Core.Ontology.lifes_any_loop_spec",
+  "Writfold.Core.Ontology.lifes_any_spec",
+]
+total = "Writfold.Core.Ontology.lifes_any_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-lifes-any-inverted",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/search.rs"
+function = "fields_any"
+lean = "writfold_core.ontology.search.fields_any"
+theorems = [
+  "Writfold.Core.Ontology.fields_any_loop_spec",
+  "Writfold.Core.Ontology.fields_any_spec",
+]
+total = "Writfold.Core.Ontology.fields_any_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-fields-any-inverted",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/search.rs"
+function = "conflict_any"
+lean = "writfold_core.ontology.search.conflict_any"
+theorems = [
+  "Writfold.Core.Ontology.conflict_any_loop_spec",
+  "Writfold.Core.Ontology.conflict_any_spec",
+]
+total = "Writfold.Core.Ontology.conflict_any_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-inherited-conflict-lost",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/search.rs"
+function = "up"
+lean = "writfold_core.ontology.search.up"
+theorems = [
+  "Writfold.Core.Ontology.up_loop_spec",
+  "Writfold.Core.Ontology.up_spec",
+]
+total = "Writfold.Core.Ontology.up_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-up-rootless-unread",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/search.rs"
+function = "climb"
+lean = "writfold_core.ontology.search.climb"
+theorems = [
+  "Writfold.Core.Ontology.climb_loop_spec",
+  "Writfold.Core.Ontology.climb_spec",
+]
+total = "Writfold.Core.Ontology.climb_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-cycle-one-early",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology.rs"
+function = "inverted"
+lean = "writfold_core.ontology.inverted"
+theorems = [
+  "Writfold.Core.Ontology.inverted_spec",
+]
+total = "Writfold.Core.Ontology.inverted_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-inverted-bound-accepted",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology.rs"
+function = "differ"
+lean = "writfold_core.ontology.differ"
+theorems = [
+  "Writfold.Core.Ontology.differ_spec",
+]
+total = "Writfold.Core.Ontology.differ_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-differ-same",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology.rs"
+function = "kind_hit"
+lean = "writfold_core.ontology.kind_hit"
+theorems = [
+  "Writfold.Core.Ontology.kind_hit_spec",
+]
+total = "Writfold.Core.Ontology.kind_hit_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-key-once-is-twice",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology.rs"
+function = "field_hit"
+lean = "writfold_core.ontology.field_hit"
+theorems = [
+  "Writfold.Core.Ontology.field_hit_spec",
+]
+total = "Writfold.Core.Ontology.field_hit_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-enum-empty-inverted",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology.rs"
+function = "end_count"
+lean = "writfold_core.ontology.end_count"
+theorems = [
+  "Writfold.Core.Ontology.end_count_spec",
+]
+total = "Writfold.Core.Ontology.end_count_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-end-count-none-one",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology.rs"
+function = "end_empty"
+lean = "writfold_core.ontology.end_empty"
+theorems = [
+  "Writfold.Core.Ontology.end_empty_spec",
+]
+total = "Writfold.Core.Ontology.end_empty_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-end-empty-inverted",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology.rs"
+function = "relation_hit"
+lean = "writfold_core.ontology.relation_hit"
+theorems = [
+  "Writfold.Core.Ontology.relation_hit_spec",
+]
+total = "Writfold.Core.Ontology.relation_hit_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-end-empty-src-only",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology.rs"
+function = "listed"
+lean = "writfold_core.ontology.listed"
+theorems = [
+  "Writfold.Core.Ontology.listed_spec",
+]
+total = "Writfold.Core.Ontology.listed_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-listed-edges-only",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology.rs"
+function = "life_hit"
+lean = "writfold_core.ontology.life_hit"
+theorems = [
+  "Writfold.Core.Ontology.life_hit_spec",
+]
+total = "Writfold.Core.Ontology.life_hit_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-edge-from-final-accepted",
+  "wf-needs-not-edge-ignored",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology.rs"
+function = "bad"
+lean = "writfold_core.ontology.bad"
+theorems = [
+  "Writfold.Core.Ontology.bad_spec",
+]
+total = "Writfold.Core.Ontology.bad_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-parent-exists-omitted",
+  "wf-duplicate-name-ignored",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology.rs"
+function = "well_formed"
+lean = "writfold_core.ontology.well_formed"
+theorems = [
+  "Writfold.Core.Conform.well_formed_implements",
+  "Writfold.Core.Ontology.normalization_not_empty_success",
+  "Writfold.Core.Ontology.well_formed_spec",
+]
+total = "Writfold.Core.Ontology.well_formed_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-unread-is-success",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/candidates.rs"
+function = "keep"
+lean = "writfold_core.ontology.candidates.keep"
+theorems = [
+  "Writfold.Core.Ontology.keep_spec",
+]
+total = "Writfold.Core.Ontology.keep_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-keep-unjudged",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/candidates.rs"
+function = "check"
+lean = "writfold_core.ontology.candidates.check"
+theorems = [
+  "Writfold.Core.Conform.wf_alpha_invariant",
+  "Writfold.Core.Conform.wf_check_complete",
+  "Writfold.Core.Conform.wf_check_implements",
+  "Writfold.Core.Conform.wf_check_sound",
+  "Writfold.Core.Conform.wf_fault_witness",
+  "Writfold.Core.Conform.wf_verdict_yes_iff",
+  "Writfold.Core.Ontology.check_spec",
+  "Writfold.Core.Ontology.check_total",
+]
+total = "Writfold.Core.Ontology.check_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-check-relations-first",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/candidates.rs"
+function = "kinds_faults"
+lean = "writfold_core.ontology.candidates.kinds_faults"
+theorems = [
+  "Writfold.Core.Ontology.kinds_faults_loop_spec",
+  "Writfold.Core.Ontology.kinds_faults_spec",
+]
+total = "Writfold.Core.Ontology.kinds_faults_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-kinds-faults-first-only",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/candidates.rs"
+function = "kind_faults"
+lean = "writfold_core.ontology.candidates.kind_faults"
+theorems = [
+  "Writfold.Core.Ontology.kind_faults_spec",
+]
+total = "Writfold.Core.Ontology.kind_faults_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-kind-chain-unasked",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/candidates.rs"
+function = "conflict_faults"
+lean = "writfold_core.ontology.candidates.conflict_faults"
+theorems = [
+  "Writfold.Core.Ontology.conflict_faults_loop_spec",
+  "Writfold.Core.Ontology.conflict_faults_spec",
+]
+total = "Writfold.Core.Ontology.conflict_faults_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-conflict-faults-first-only",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/candidates.rs"
+function = "fields_faults"
+lean = "writfold_core.ontology.candidates.fields_faults"
+theorems = [
+  "Writfold.Core.Ontology.fields_faults_loop_spec",
+  "Writfold.Core.Ontology.fields_faults_spec",
+]
+total = "Writfold.Core.Ontology.fields_faults_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-fields-faults-first-only",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/candidates.rs"
+function = "field_faults"
+lean = "writfold_core.ontology.candidates.field_faults"
+theorems = [
+  "Writfold.Core.Ontology.field_faults_spec",
+]
+total = "Writfold.Core.Ontology.field_faults_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-field-enum-empty-unasked",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/candidates.rs"
+function = "words_faults"
+lean = "writfold_core.ontology.candidates.words_faults"
+theorems = [
+  "Writfold.Core.Ontology.words_faults_loop_spec",
+  "Writfold.Core.Ontology.words_faults_spec",
+]
+total = "Writfold.Core.Ontology.words_faults_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-words-faults-first-only",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/candidates.rs"
+function = "relations_faults"
+lean = "writfold_core.ontology.candidates.relations_faults"
+theorems = [
+  "Writfold.Core.Ontology.relations_faults_loop_spec",
+  "Writfold.Core.Ontology.relations_faults_spec",
+]
+total = "Writfold.Core.Ontology.relations_faults_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-relations-faults-first-only",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/candidates.rs"
+function = "relation_faults"
+lean = "writfold_core.ontology.candidates.relation_faults"
+theorems = [
+  "Writfold.Core.Ontology.relation_faults_spec",
+]
+total = "Writfold.Core.Ontology.relation_faults_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-relation-end-empty-unasked",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/candidates.rs"
+function = "ends_faults"
+lean = "writfold_core.ontology.candidates.ends_faults"
+theorems = [
+  "Writfold.Core.Ontology.ends_faults_loop_spec",
+  "Writfold.Core.Ontology.ends_faults_spec",
+]
+total = "Writfold.Core.Ontology.ends_faults_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-ends-faults-first-only",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/candidates.rs"
+function = "lifes_faults"
+lean = "writfold_core.ontology.candidates.lifes_faults"
+theorems = [
+  "Writfold.Core.Ontology.lifes_faults_loop_spec",
+  "Writfold.Core.Ontology.lifes_faults_spec",
+]
+total = "Writfold.Core.Ontology.lifes_faults_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-lifes-faults-first-only",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/candidates.rs"
+function = "life_faults"
+lean = "writfold_core.ontology.candidates.life_faults"
+theorems = [
+  "Writfold.Core.Ontology.life_faults_spec",
+]
+total = "Writfold.Core.Ontology.life_faults_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-life-past-selfs-unasked",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/candidates.rs"
+function = "states_faults"
+lean = "writfold_core.ontology.candidates.states_faults"
+theorems = [
+  "Writfold.Core.Ontology.states_faults_loop_spec",
+  "Writfold.Core.Ontology.states_faults_spec",
+]
+total = "Writfold.Core.Ontology.states_faults_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-states-faults-first-only",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/candidates.rs"
+function = "edges_faults"
+lean = "writfold_core.ontology.candidates.edges_faults"
+theorems = [
+  "Writfold.Core.Ontology.edges_faults_loop_spec",
+  "Writfold.Core.Ontology.edges_faults_spec",
+]
+total = "Writfold.Core.Ontology.edges_faults_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-edge-twice-reversed",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/candidates.rs"
+function = "selfs_faults"
+lean = "writfold_core.ontology.candidates.selfs_faults"
+theorems = [
+  "Writfold.Core.Ontology.selfs_faults_loop_spec",
+  "Writfold.Core.Ontology.selfs_faults_spec",
+]
+total = "Writfold.Core.Ontology.selfs_faults_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-edge-self-to",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/candidates.rs"
+function = "finals_faults"
+lean = "writfold_core.ontology.candidates.finals_faults"
+theorems = [
+  "Writfold.Core.Ontology.finals_faults_loop_spec",
+  "Writfold.Core.Ontology.finals_faults_spec",
+]
+total = "Writfold.Core.Ontology.finals_faults_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-finals-faults-first-only",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/ontology/candidates.rs"
+function = "needs_faults"
+lean = "writfold_core.ontology.candidates.needs_faults"
+theorems = [
+  "Writfold.Core.Ontology.needs_faults_loop_spec",
+  "Writfold.Core.Ontology.needs_faults_spec",
+]
+total = "Writfold.Core.Ontology.needs_faults_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "wf-needs-reversed",
+]

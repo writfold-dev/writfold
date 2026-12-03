@@ -170,6 +170,8 @@ start_from = [
     "writfold_core::invariant::can_finish",
     "writfold_core::query",
     "writfold_core::vocab",
+    "writfold_core::ontology::candidates::check",
+    "writfold_core::ontology::well_formed",
     "writfold_core::passage::pass",
     "writfold_core::passage::pass_named",
     "writfold_core::packet::cut",
