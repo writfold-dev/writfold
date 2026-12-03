@@ -80,6 +80,9 @@ inductive Thing where
   | scratch
   /-- A person or a worker: only ever a reported name. -/
   | actor
+  /-- An adoption of a done step's premise at a later revision (#327): a
+  statement on the record beside the plan event it is about. -/
+  | adoption
   deriving DecidableEq, Repr
 
 namespace Thing
@@ -88,7 +91,7 @@ namespace Thing
 def all : List Thing :=
   [definition, subject, document, decision, investigation, ticket, run, planEvent, pin,
    invocation, candidate, receipt, statement, row, observation, post, event, index, scratch,
-   actor]
+   actor, adoption]
 
 /-- The role each sort plays. A definition is a plan, an actor an agent,
 a run and an event activities; everything else is an entity. -/
@@ -104,7 +107,7 @@ def keeping : Thing → Keeping
   | subject => .external
   | decision | investigation | ticket | run => .rewritten
   | planEvent | pin | invocation | candidate | receipt | statement | row | observation
-    | post => .createNew
+    | post | adoption => .createNew
   | event | scratch => .local
   | index => .derived
   | actor => .reported
@@ -112,6 +115,7 @@ def keeping : Thing → Keeping
 /-- A record of this sort stands for something on an evidence class. -/
 def evidence : Thing → Bool
   | planEvent | receipt | statement | row | observation => true
+  | adoption => true
   | _ => false
 
 /-- The other sorts a record of this sort may name. A definition naming
@@ -129,6 +133,7 @@ def names : Thing → List Thing
   | row => [definition, run, receipt, statement, observation]
   | observation => [run, subject]
   | post => [candidate, run]
+  | adoption => [run, planEvent, document, decision, ticket]
   | _ => []
 
 /-- How far a sort is from the sorts that name nothing. -/
@@ -138,6 +143,7 @@ def rank : Thing → Nat
   | decision | investigation | ticket | scratch | candidate => 2
   | receipt | statement | post => 3
   | planEvent | row => 4
+  | adoption => 5
 
 /-- A sort names only sorts of lower rank. -/
 theorem names_lower : ∀ s ∈ all, ∀ t ∈ s.names, t.rank < s.rank := by decide

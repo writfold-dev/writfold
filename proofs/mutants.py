@@ -2527,6 +2527,56 @@ MUTANTS = (
            "    node.done && !current_under(all_met(met), premises)",
            "    !current_under(all_met(met), premises)",
            ("Writfold.Core.Premise.stale_spec",)),
+    # premise adoption (#327): an adoption applies to the step and record it names only
+    Mutant("adopt-every-step", "plan/adopt.rs",
+           "    same(&adoption.step, step) && same(&adoption.record, record)",
+           "    same(&adoption.record, record)",
+           ("Writfold.Core.Adopt.rebind_is_local",)),
+    # premise adoption: the newest adoption naming a premise is in force
+    Mutant("adopt-in-force-oldest", "plan/adopt.rs",
+           "            return Some(index);",
+           "            return Some(0);",
+           ("Writfold.Core.Adopt.in_force_loop_spec",)),
+    # premise adoption: the completion's own reading is the recorded revision's
+    Mutant("adopt-erases-recorded", "plan/adopt.rs",
+           "            original,\n            now: revision(revised, present),",
+           "            original: revision(revised, present),\n            now: revision(revised, present),",
+           ("Writfold.Core.Adopt.read_spec", "Writfold.Core.Adopt.rebind_preserves_history")),
+    # premise adoption: an adoption is not a pass (treated as a passing receipt)
+    Mutant("adopt-passes", "plan/adopt.rs",
+           "            now: revision(revised, present),",
+           "            now: Pin::Held,",
+           ("Writfold.Core.Adopt.read_spec", "Writfold.Core.Adopt.rebind_does_not_satisfy_gate",
+            "Writfold.Core.Adopt.rebind_not_mechanical_evidence", "Writfold.Core.Adopt.rebind_preserves_history")),
+    # premise adoption: a reading under an adoption says so
+    Mutant("adopt-unmarked", "plan/adopt.rs",
+           "            adopted: true,",
+           "            adopted: false,",
+           ("Writfold.Core.Adopt.read_spec", "Writfold.Core.Adopt.rebind_not_mechanical_evidence")),
+    # premise adoption: a status read never adopts the latest revision silently
+    Mutant("adopt-latest-on-read", "plan/adopt.rs",
+           "            original,\n            now: original,",
+           "            original,\n            now: if present.is_some() { Pin::Held } else { original },",
+           ("Writfold.Core.Adopt.read_spec", "Writfold.Core.Adopt.rebind_not_mechanical_evidence",
+            "Writfold.Core.Adopt.rebind_does_not_satisfy_gate", "Writfold.Core.Adopt.rebind_preserves_history")),
+    # premise adoption: an unresolved target is refused
+    Mutant("adopt-unresolved-accepted", "plan/adopt.rs",
+           "        None => Err(Refusal::Unresolved),",
+           "        None => Ok(()),",
+           ("Writfold.Core.Adopt.check_spec", "Writfold.Core.Adopt.rebind_requires_resolved_selection",
+            "Writfold.Core.Adopt.rebind_does_not_rewind")),
+    # premise adoption: the revision adopted is the one the request names, not the latest
+    Mutant("adopt-ignores-named", "plan/adopt.rs",
+           "            if !named {\n                return Err(Refusal::NotNamed);\n            }\n",
+           "",
+           ("Writfold.Core.Adopt.check_spec", "Writfold.Core.Adopt.rebind_requires_resolved_selection",
+            "Writfold.Core.Adopt.rebind_does_not_rewind")),
+    # premise adoption: only a done step is adopted for, so the cursor never moves back
+    Mutant("adopt-open-step", "plan/adopt.rs",
+           "    if !node.done {\n        return Err(Refusal::NotDone);\n    }\n",
+           "",
+           ("Writfold.Core.Adopt.check_spec", "Writfold.Core.Adopt.rebind_does_not_rewind",
+            "Writfold.Core.Adopt.rebind_requires_resolved_selection")),
     # gate premises (#326): a receipt decides only while every premise pin holds
     Mutant("gate-premise-drops-pins", "gate/premise.rs",
            "        same_scope: current_under(e.same_scope, pins),",
@@ -3003,6 +3053,26 @@ CORE_MUTANTS = (
                "  decides && sameSet && (Tri.all pins).admits",
                "  decides && (Tri.all pins).admits",
                ("Calculus.premised_iff", "Calculus.premise_set_bound")),
+    # an adopted premise (#327): the completion's own reading is kept
+    CoreMutant("adopt-law-erases-original", "Adopted.lean",
+               "  ⟨original, adoption.getD original, adoption.isSome⟩",
+               "  ⟨adoption.getD original, adoption.getD original, adoption.isSome⟩",
+               ("Calculus.adopt_keeps_original",)),
+    # an adopted premise: a reading under an adoption says so
+    CoreMutant("adopt-law-unmarked", "Adopted.lean",
+               "  ⟨original, adoption.getD original, adoption.isSome⟩",
+               "  ⟨original, adoption.getD original, false⟩",
+               ("Calculus.adopt_says_so",)),
+    # an adopted premise: nothing is adopted implicitly
+    CoreMutant("adopt-law-adopts-unadopted", "Adopted.lean",
+               "  ⟨original, adoption.getD original, adoption.isSome⟩",
+               "  ⟨original, adoption.getD .yes, adoption.isSome⟩",
+               ("Calculus.adopt_none_refines",)),
+    # an adopted premise: the step reads by the adopted revision's pin
+    CoreMutant("adopt-law-ignores-adoption", "Adopted.lean",
+               "  ⟨original, adoption.getD original, adoption.isSome⟩",
+               "  ⟨original, original, adoption.isSome⟩",
+               ("Calculus.adopt_in_force",)),
     # citations of the vocabulary (#305): a vocabulary not read whole never says gone or renamed
     CoreMutant("cited-partial-gone", "Cited.lean",
                "    if whole then (if elsewhere then .renamed else .gone) else .unverifiable",
@@ -3709,6 +3779,7 @@ def calibrate_core(mutant: CoreMutant, scratch: Path) -> None:
 # a mutated definition breaks the claims they follow from, and these still
 # build. Each names what it follows from, so the list is reviewed with it.
 DERIVED = {
+    "Calculus.adopt_never_meets": "Tri.all_eq_yes: a list whose first word is not yes is not all yes; adopt is not read, so no definition of it can break this",
     "Calculus.expect_unknown_never_passes": "Tri.unknown_never_admits at the word expect gave: a doubt is not admitted whatever the expectation",
     "Calculus.none_means_no_row_matches": "none_needs_whole with listing_complete: a whole scan with nothing undecided that shows no row has no record that is yes",
     "Calculus.path_witness": "search_yes_iff at a checker that said true: a path that passes is found, whatever the walk's extent",

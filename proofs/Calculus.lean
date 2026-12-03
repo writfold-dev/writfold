@@ -8,6 +8,7 @@ import Calculus.Entity
 import Calculus.Life
 import Calculus.Invariant
 import Calculus.Gated
+import Calculus.Adopted
 import Calculus.Vocabulary
 import Calculus.Counted
 import Calculus.Kinds

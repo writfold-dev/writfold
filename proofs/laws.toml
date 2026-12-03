@@ -2580,3 +2580,29 @@ why = "a candidate list of check, in its order (finals_faults_spec, cand_abs)"
 [[out]]
 function = "ontology.candidates.needs_faults"
 why = "a candidate list of check, in its order (needs_faults_spec, cand_abs)"
+
+# --- #327 adopting a premise ---
+
+[[link]]
+function = "plan.adopt.read"
+implements = "Calculus.adopt"
+theorem = "Writfold.Core.Conform.adopt_read_implements"
+laws = ["Calculus.adopt_keeps_original", "Calculus.adopt_none_refines", "Calculus.adopt_says_so", "Calculus.adopt_in_force"]
+
+[[link]]
+function = "plan.adopt.check"
+implements = "Calculus.admit"
+theorem = "Writfold.Core.Conform.adopt_check_implements"
+laws = ["Calculus.admit_pass_iff", "Calculus.unknown_never_passes"]
+
+[[out]]
+function = "plan.adopt.names"
+why = "byte equality of an adoption's step and record with the premise read (rebind_is_local); the selection in_force reads"
+
+[[out]]
+function = "plan.adopt.in_force"
+why = "the newest adoption naming a premise; an index (in_force_spec)"
+
+[[local]]
+type = "plan.adopt.Refusal"
+why = "an adoption refusal's reason; a refusal is never a pass"

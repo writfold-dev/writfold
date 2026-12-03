@@ -33,6 +33,7 @@ PROV reading is a mapping only: no verb reads it.
 | `index` | entity | derived | — | `writfold-kb-extract/4`, `writfold-snapshot/1`, `writfold-manifest/1`, `writfold-vocabulary/1`, `writfold-export/1` | derived; no PROV term |
 | `scratch` | entity | local | document | `writfold-proposal/1`, `writfold-draft/1`, `writfold-kb-mark/1` | none: work in hand, never a fact |
 | `actor` | agent | reported | — | — | — |
+| `adoption` | entity | createNew | run, planEvent, document, decision, ticket | — | — |
 
 ## Notes
 
@@ -52,6 +53,7 @@ PROV reading is a mapping only: no verb reads it.
 - **`index`**: The SQLite index and other derived files. Rebuilt from the records: the index's extractor version, a store snapshot, an impact manifest, the vocabulary's normal form, kb export's manifest (#330).
 - **`scratch`**: A queued call, a draft, a mark: work in hand, never a fact. A queued record call is deleted when taken or dropped; drafts and marks are local.
 - **`actor`**: A person or a worker: only ever a reported name.
+- **`adoption`**: An adoption of a done step's premise at a later revision (#327): a statement on the record beside the plan event it is about.
 
 ## Declared out
 

@@ -94,6 +94,35 @@ def pin.current_under (about : Bool) (pins : Slice pin.Pin) : Result Bool := do
   then pin.holds pins
   else ok false
 
+/-- [writfold_core::pin::{impl core::fmt::Debug for writfold_core::pin::Pin}::fmt]:
+    Source: 'crates/writfold-core/src/pin.rs', lines 29:22-29:27
+    Visibility: public -/
+def pin.Pin.Insts.CoreFmtDebug.fmt
+  (self : pin.Pin) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | pin.Pin.Held => core.fmt.Formatter.write_str f (toStr "Held")
+  | pin.Pin.Moved => core.fmt.Formatter.write_str f (toStr "Moved")
+  | pin.Pin.Aged => core.fmt.Formatter.write_str f (toStr "Aged")
+  | pin.Pin.Unreadable => core.fmt.Formatter.write_str f (toStr "Unreadable")
+
+/-- Trait implementation: [writfold_core::pin::{impl core::fmt::Debug for writfold_core::pin::Pin}]
+    Source: 'crates/writfold-core/src/pin.rs', lines 29:22-29:27 -/
+@[reducible]
+def pin.Pin.Insts.CoreFmtDebug : core.fmt.Debug pin.Pin := {
+  fmt := pin.Pin.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::pin::{impl core::cmp::PartialEq<writfold_core::pin::Pin> for writfold_core::pin::Pin}::eq]:
+    Source: 'crates/writfold-core/src/pin.rs', lines 29:33-29:42
+    Visibility: public -/
+def pin.Pin.Insts.CoreCmpPartialEqPin.eq
+  (self : pin.Pin) (other : pin.Pin) : Result Bool := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
 /-- [writfold_core::pin::timed]:
     Source: 'crates/writfold-core/src/pin.rs', lines 63:0-74:1
     Visibility: public -/

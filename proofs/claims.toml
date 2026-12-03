@@ -4560,6 +4560,7 @@ theorems = [
   "Writfold.Core.Premise.stale_spec",
   "Writfold.Core.Premise.stale_total",
   "Writfold.Core.Premise.unheld_premise_stale",
+  "Writfold.Core.Adopt.rebind_keeps_gates_owed",
   "Writfold.Core.Conform.premise_stale_implements",
 ]
 total = "Writfold.Core.Premise.stale_total"
@@ -4569,6 +4570,79 @@ mutants = [
   "premise-stale-ignores-gates",
   "premise-stale-revives-superseded",
   "premise-stale-undone",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/plan/adopt.rs"
+function = "names"
+lean = "writfold_core.plan.adopt.names"
+theorems = [
+  "Writfold.Core.Adopt.names_total",
+  "Writfold.Core.Adopt.rebind_is_local",
+]
+total = "Writfold.Core.Adopt.names_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "adopt-every-step",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/plan/adopt.rs"
+function = "in_force"
+lean = "writfold_core.plan.adopt.in_force"
+theorems = [
+  "Writfold.Core.Adopt.in_force_loop_spec",
+  "Writfold.Core.Adopt.in_force_spec",
+  "Writfold.Core.Adopt.in_force_total",
+]
+total = "Writfold.Core.Adopt.in_force_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "adopt-in-force-oldest",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/plan/adopt.rs"
+function = "read"
+lean = "writfold_core.plan.adopt.read"
+theorems = [
+  "Writfold.Core.Adopt.read_spec",
+  "Writfold.Core.Adopt.read_total",
+  "Writfold.Core.Adopt.rebind_does_not_satisfy_gate",
+  "Writfold.Core.Adopt.rebind_not_mechanical_evidence",
+  "Writfold.Core.Adopt.rebind_preserves_history",
+  "Writfold.Core.Conform.adopt_read_implements",
+]
+total = "Writfold.Core.Adopt.read_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "adopt-erases-recorded",
+  "adopt-passes",
+  "adopt-unmarked",
+  "adopt-latest-on-read",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/plan/adopt.rs"
+function = "check"
+lean = "writfold_core.plan.adopt.check"
+theorems = [
+  "Writfold.Core.Adopt.check_spec",
+  "Writfold.Core.Adopt.check_total",
+  "Writfold.Core.Adopt.rebind_does_not_rewind",
+  "Writfold.Core.Adopt.rebind_requires_resolved_selection",
+  "Writfold.Core.Conform.adopt_check_implements",
+]
+total = "Writfold.Core.Adopt.check_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "adopt-unresolved-accepted",
+  "adopt-ignores-named",
+  "adopt-open-step",
 ]
 
 [[claim]]

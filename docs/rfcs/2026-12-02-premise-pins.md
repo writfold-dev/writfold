@@ -283,8 +283,11 @@ History is not rewritten: a done step keeps the revision it relied on.
 To rely on the new revision, list the premise again on a later step (the
 advice the `why:` line already gives for a gate). For a gate premise
 (second slice), run the gate again: the new receipt records the revision
-now. Rebinding a step premise with `plan repin` is an open question
-(below).
+now. Since v0.6.0-dev.58 a person may also adopt the present revision of
+one premise of one done step, on the record, with `plan repin --step
+--premise --revision` (the [adoption amendment](#adoption-implementation-amendment-327)):
+the done event keeps the revision it recorded, the adoption is a new file
+beside it, and a gate is still checked only by running it again.
 
 ### Retrieval is not a premise
 
@@ -502,6 +505,237 @@ reader that forgot is stale, never satisfied. A cited receipt
 no premise passes no premise pin and the declared set is empty on both
 sides, so its decisions are the previous ones (`gate_no_premises_refines`).
 
+## Adoption: implementation amendment (#327)
+
+Accepted under the standing acceptance of 21 November 2026, before any verb
+was wired, on 3 December 2026 (v0.6.0-dev.58). It settles unresolved
+question 1 below and replaces "Rebinding" above for a step premise: a
+person may adopt, on the record, the present revision of one premise of
+one done step. The [journey RFC](2026-12-02-knowledge-journey-completion.md)
+names the six theorems; each is a theorem here, with its mutant.
+
+An adoption is a statement, not a check. It does not rewrite the done
+event or any receipt, rerun a gate, authenticate the person, or certify
+the step's work under the new revision. It says: this person, for this
+reason, accepts that this step's completion still stands on the record as
+it reads now.
+
+### Proof obligations
+
+**Law.** `Calculus.adopt` (`proofs/Calculus/Adopted.lean`, plain Lean): a
+premise of a done step reads as a triple, the completion's own pin against
+the present (`original`), the pin the step reads by (`inForce`: the
+adopted revision's, when an adoption is in force, else the original), and
+whether that pin stands on an adoption (`adopted`).
+
+| Law | Statement |
+|---|---|
+| `Calculus.adopt_keeps_original` | `(adopt o a).original = o`: history is kept |
+| `Calculus.adopt_none_refines` | `adopt o none = ⟨o, o, false⟩`: nothing is adopted implicitly |
+| `Calculus.adopt_says_so` | `(adopt o a).adopted = a.isSome`: an adopted reading says so |
+| `Calculus.adopt_in_force` | `(adopt o (some t)).inForce = t`: the adopted revision is judged against the present like any other |
+| `Calculus.adopt_never_meets` | `gates ≠ yes → Tri.all (gates :: ps.map inForce) ≠ yes`: an adoption never stands in for a gate (derived from `Tri.all_eq_yes`) |
+
+**Kernels** (`crates/writfold-core/src/plan/adopt.rs`, in the Charon
+`start_from` list with the whole `plan` module):
+
+- **`plan::adopt::names(adoption, step, record) -> bool`**: the adoption
+  names this step and this record, byte for byte (`bytes::same` twice).
+  Declared out: the selection `in_force` reads.
+- **`plan::adopt::in_force(step, record, adoptions) -> Option<usize>`**:
+  the newest adoption (the caller lists them oldest first) that `names` the
+  premise; `None` when none does. Declared out: an index.
+- **`plan::adopt::read(recorded, adopted, present) -> Reading`**:
+  `original = pin::revision(recorded, present)`; with no adoption the step
+  reads by the original, with one by `pin::revision(adopted, present)`,
+  and `adopted` says which. Link: `implements = "Calculus.adopt"`,
+  `adopt_read_implements`.
+- **`plan::adopt::check(writable, node, superseded, declared, in_force,
+  present, named) -> Result<(), Refusal>`**: the refusals in a fixed order,
+  `Closed`, `NotDone`, `Superseded`, `Undeclared`, `Unresolved`,
+  `NotNamed`, `Same`. Link: `implements = "Calculus.admit"`,
+  `adopt_check_implements`.
+
+**Reused unchanged:** `pin::revision`, `plan::premise::stale` (a done
+step reads stale while a gate no longer holds or a premise pin in force
+does not hold), `plan::current`, `plan::recheck::still_stands` (the
+ordinal re-check under the lock), `bytes::same`.
+
+**Theorems** (`proofs/Writfold/Adopt.lean`, `proofs/Writfold/Conform/Adopt.lean`;
+every `total` claim is hypothesis-free). The six of the journey RFC each
+unfold the function they are about.
+
+| Theorem | Statement |
+|---|---|
+| `rebind_requires_resolved_selection` | `check … ⦃ r => r = Ok () → declared ∧ named ∧ ∃ x, present = some x ∧ x ≠ in_force ⦄`: only a premise the done event recorded, resolved now, at the revision the request names, other than the one in force |
+| `rebind_is_local` | `names a s r ⦃ b => b ↔ a.step = s ∧ a.record = r ⦄`: an adoption applies to its own step and record only; with `in_force_spec`, the newest such adoption is in force and none of another premise, step or run ever is |
+| `rebind_preserves_history` | `read r a p ⦃ x => x.original = revisionOf r p ⦄`: the completion's own reading is the recorded revision's, whatever was adopted |
+| `rebind_does_not_satisfy_gate` | `read r a p ⦃ x => x.now = Held → (a.getD r) ≠ [] ∧ p = some (a.getD r) ⦄`: an adoption never makes a moved or unresolved premise hold |
+| `rebind_does_not_rewind` | `check w nodes[i] … ⦃ r => r = Ok () → nodes[i].done ∧ cur nodes ≠ some i ⦄`: only a done step is adopted for, and the cursor reads done and skipped only |
+| `rebind_not_mechanical_evidence` | `read r a p ⦃ x => x.adopted = a.isSome ∧ (a = none → x.now = x.original) ⦄`: a reading says when it stands on an adoption; without one it is the completion's own |
+| `rebind_keeps_gates_owed` | `n.done → false ∈ met → premise.stale n met false ps ⦃ b => b ⦄`, for any premise pins: a gate that no longer holds keeps the step stale (a corollary of `Premise.stale_spec`) |
+| `in_force_spec`, `read_spec`, `check_spec` | the models; `names_total`, `in_force_total`, `read_total`, `check_total` |
+| `Conform.adopt_read_implements` | `adoptedOf x = Calculus.adopt (premiseTri (revisionOf r p)) (a.map (premiseTri ∘ revisionOf · p))` |
+| `Conform.adopt_check_implements` | `r = Ok () ↔ Calculus.admit .deny [w, done, ¬superseded, declared, resolved, named, moved] = .pass` |
+
+**Mutants** (`proofs/mutants.py`; calibrated with `--only`; each breaks
+the theorems listed there, among them the one named here):
+
+| Mutant | Site | Breaks |
+|---|---|---|
+| `adopt-every-step` (update every step) | `names` compares the record only | `rebind_is_local` |
+| `adopt-latest-on-read` (silently adopt latest) | an unadopted premise whose record resolves reads `Held` | `rebind_not_mechanical_evidence`, `rebind_does_not_satisfy_gate`, `rebind_preserves_history`, `read_spec` |
+| `adopt-ignores-named` (silently adopt latest, at the write) | the `NotNamed` refusal removed | `rebind_requires_resolved_selection`, `rebind_does_not_rewind`, `check_spec` |
+| `adopt-erases-recorded` (erase the old pin) | `original` taken from the adopted revision | `rebind_preserves_history`, `read_spec` |
+| `adopt-passes` (rebinding as a passing receipt) | an adopted premise reads `Held` | `rebind_does_not_satisfy_gate`, `rebind_not_mechanical_evidence`, `rebind_preserves_history`, `read_spec` |
+| `adopt-unmarked` | `adopted: false` under an adoption | `rebind_not_mechanical_evidence`, `read_spec` |
+| `adopt-unresolved-accepted` (accept an unresolved target) | `None => Ok(())` | `rebind_requires_resolved_selection`, `rebind_does_not_rewind`, `check_spec` |
+| `adopt-open-step` (move the cursor back) | the `NotDone` refusal removed: an open step, the cursor's own, is adopted for | `rebind_does_not_rewind`, `rebind_requires_resolved_selection`, `check_spec` |
+| `adopt-in-force-oldest` | the first adoption is in force | `in_force_loop_spec` |
+| `adopt-law-erases-original`, `-unmarked`, `-adopts-unadopted`, `-ignores-adoption` | the law's definition | `adopt_keeps_original`, `adopt_says_so`, `adopt_none_refines`, `adopt_in_force` |
+
+A mutant also breaks the other theorems of its function whose proofs step
+through the mutated line; the table lists every theorem each one breaks, as
+calibrated. All thirteen are calibrated with `proofs/mutants.py --only`, and
+so are the earlier mutants of `plan/premise.rs`, `plan/recheck.rs`,
+`plan::current` and the sorts, whose proofs the new ones sit beside.
+
+**Tested and unproved.** Parsing `--step`, `--premise` and `--revision`;
+comparing the named revision with the present blob ID (a prefix of at
+least eight hex digits, text); finding the step by its exact path and
+whether its done event recorded the ID; resolving and hashing the record
+(the step premises' resolver); writing, naming and reading the adoption
+file; the ordinal re-check under the lock; the rendering. "Removing this
+check fails a test": reading premises without their adoptions, and
+dropping the named-revision comparison.
+
+### The command
+
+```text
+writfold kb plan repin --step <PATH> --premise <ID> --revision <REV> \
+    --reason TEXT --by WHO [--run ID] [--repo DIR]
+```
+
+- `plan repin` without `--premise` is the policy repin, unchanged, byte for
+  byte. `--premise` needs `--step` and `--revision`; `--step` and
+  `--revision` are refused without it. The premise form never adopts
+  policy, and the policy form never adopts a premise.
+- One premise of one step per command, both named exactly: the step by
+  its path as `plan status` prints it (`change#1/implement`), the premise by
+  the record ID its done event recorded. There is no "every step" and no
+  "every premise" form.
+- `--revision` names the revision the person reviewed: the record's Git
+  blob ID as `plan status` prints it after `now` (eight hex digits), or
+  longer. The command refuses when the record is at another revision now.
+  Nothing adopts "the latest" without naming it.
+- `--by` is **reported identity, not authenticated**: the text the caller
+  gives, as for `plan skip` and the policy repin. The commit that shares
+  the file carries Git's author, which is also unauthenticated.
+
+Refusals (exit 3, nothing written), in the kernel's order after the step
+is found: `not adopted: <step> is not a step of run <run>` (missing), the
+run is closed, the step is not done (open or skipped), it is an earlier
+round of its loop, its done event recorded no premise `<ID>` (naming those
+it recorded), `<ID>` does not resolve here (`missing`, `ambiguous`,
+`unreadable`, as at `plan advance`), the record is at `<now>`, not the
+named revision, or it is at the revision in force (nothing to adopt).
+
+### The adoption file
+
+`runs/<run>/plan/adoptions/adopt-<step>@<record>.<n>.json`: the step
+encoded as event file names are (`/` as `~`, `#` as `.`), the record ID
+with `/` as `~` and `:` as `+`, and `<n>` the adoption's ordinal for that
+premise of that step (1, 2, …). Create-new through the write protocol,
+never changed; a second adoption of the same premise at the same ordinal
+is a write conflict, and under the lock the ordinal is re-checked
+(`plan::recheck::still_stands`, as a splice's is). It ends with a digest
+over the rest, like a plan event; an edited file reads invalid, is listed
+with the plan's invalid events, and is never in force.
+
+```json
+{
+  "schema": "writfold-plan-adoption/1",
+  "run": "run-…",
+  "node": "change#1/implement",
+  "premise": "D-0042",
+  "ordinal": 1,
+  "done": {"path": "runs/run-…/plan/done-change.1~implement.json", "sha256": "…"},
+  "from": "3f2a1b0c…",
+  "to": {"path": "decisions/D-0042.md", "blob": "77d0e9a4…"},
+  "reason": "the rewrite keeps the rule the step relied on",
+  "by": "owner",
+  "recorded": "2026-12-03T10:00:00Z",
+  "digest": "sha256:…"
+}
+```
+
+`done` names the completion and the SHA-256 of its bytes when adopted;
+`from` is the revision in force before (the done event's, or the previous
+adoption's); `to` is the revision adopted. The directory is under `plan/`
+but not in it, so the fold, which reads `plan/*.json`, never sees an
+adoption: the cursor and every step's state are what they were. A new
+schema name, `writfold-plan-adoption/1`, and a new sort for it,
+`Calculus.Thing.adoption` (`proofs/Calculus/Entity.lean`: an entity, kept
+create-new, on an evidence class, naming a run, a plan event and the
+record, of rank 5), whose `[[sort]]` row (rule 7) lands with the schema.
+
+### Reading
+
+`plan status`, `resume`'s plan line and `writfold watch` read each recorded
+premise through `adopt::read`, with the adoption `adopt::in_force` names.
+The done line stays the record of completion; the premise line says how
+the premise reads now and on what:
+
+```text
+step change#1/implement [done] quality [satisfied] @runs/run-…/plan/done-change.1~implement.json:1
+  premise: D-0042 [adopted] recorded 3f2a1b0c, adopted 77d0e9a4 by owner: the rewrite keeps the rule @runs/run-…/plan/adoptions/adopt-change.1~implement@D-0042.1.json:1
+```
+
+| Premise word | When |
+|---|---|
+| `held` / `moved` / `unresolved: …` | no adoption: as before |
+| `adopted` | an adoption is in force and the record is at the adopted revision |
+| `adopted, moved` | the record moved again since the adoption (`recorded …, adopted …, now …`) |
+| `adopted, unresolved: …` | the record no longer resolves |
+
+- A step whose gates hold and whose premises hold or are `adopted` reads
+  `[done]` without `!stale`. A gate that no longer holds keeps `!stale`
+  whatever was adopted (`rebind_keeps_gates_owed`), including a gate that
+  declares the same record as a premise (#326): its receipt recorded the
+  old revision and stays stale until `gate run` checks it again. An
+  adoption writes no receipt and changes none.
+- A status read never adopts (`adopt_none_refines`): without an adoption
+  file a moved premise reads `moved`.
+- JSON: the same `more` entries with `label` `premise`; no key is added.
+
+### Protocol
+
+The plan's append, unchanged in shape: one create-new file under the write
+lock, after a re-check that the ordinal decided is still the next one for
+that premise. The record is resolved and hashed before the lock, as at
+`plan advance`; an edit between the hash and the write records the
+revision read, which the next status reads `adopted, moved`.
+`spec/Loop.tla` (the smallest model of a create-new append named by
+ordinal) gains the adoption: other writers edit the record in each clone's
+work tree at any moment, two operators review, name, decide and publish,
+clones merge, and a crash kills a clone's operators between any two steps.
+Properties: `HistoryKept` (the done event's revision is never rewritten),
+`AdoptedAsNamed` (every adoption is of the revision its operator named),
+`AdoptionsContiguous`, `ReadsHonest` (a status read says held exactly when
+the record is at the revision in force). Mutants: `AdoptLatest` (no named
+check) fails `AdoptedAsNamed`, `EraseOldPin` (the done event rewritten)
+fails `HistoryKept`, `StatusAdopts` (a read takes a moved record as held)
+fails `ReadsHonest`. Probe `EditAfterRead`: an adoption whose revision the
+record has already left is reachable, and reads moved.
+
+### What an existing setup can notice
+
+Nothing until `plan repin --premise` is used: the policy repin, every plan
+event, receipt and row are unchanged. An older binary reading a run with
+adoptions ignores `plan/adoptions/`, so it reads such a premise `moved`
+(the answer it gave before the adoption) and counts the files as left over
+in the run's accounting (`coverage=partial`).
+
 ## Design
 
 - **The comparison is the kernel's.** The caller resolves the record and
@@ -551,6 +785,7 @@ with no premise against the previous binary.
 | dev.52 | [#257](https://github.com/writfold-dev/writfold/issues/257) | this RFC; `pin::revision`, `plan::premise::stale`, their claims and mutants |
 | dev.52 | #257 | step premises: `premise=`, the done event's `premises`, the rows (built) |
 | dev.57 | [#326](https://github.com/writfold-dev/writfold/issues/326) | gate premises: the amendment, `gate::premise`, its claims, mutants and model, then `premises = [...]` and the receipt key (built) |
+| dev.58 | [#327](https://github.com/writfold-dev/writfold/issues/327) | adoption: the amendment, `Calculus.adopt`, `plan::adopt`, its claims, mutants and model, then `plan repin --premise` and the adoption file |
 
 ## As built (v0.6.0-dev.52)
 
@@ -634,14 +869,14 @@ with no premise against the previous binary.
 
 None blocks the kernels. For the owner to amend:
 
-1. **`plan repin` as a rebinding.** The issue names it. A repin adopts
-   policy today and "revives nothing"; for premises it would record, for
-   each done step whose premise reads `moved`, the revision now (an
-   unresolved one has nothing to adopt). That needs `repin_check`'s
-   "nothing moved" input to count moved premises, and a rule for which
-   recorded revision is in force (`policy::repin::in_force` would serve).
-   Deferred until the step premises are used; the default is "list it
-   again on a later step".
+1. **`plan repin` as a rebinding.** Settled by the
+   [adoption amendment](#adoption-implementation-amendment-327) (#327):
+   not every moved premise at once, as sketched here, but one premise of
+   one step per command, at a revision the person names, in a file of its
+   own; the policy repin is unchanged and its `repin_check` gains no input.
+   The rule for the revision in force is `plan::adopt::in_force` (the
+   newest adoption naming the premise), not `policy::repin::in_force`,
+   because it selects by step and record, not by a flag the caller computes.
 2. **The token name.** `premise=` was chosen over `relies=` and `rely=`,
    after the issue's word.
 
@@ -666,3 +901,13 @@ None blocks the kernels. For the owner to amend:
 - 2026-12-03: gate premises built (#326, v0.6.0-dev.57) as amended; as
   built above. The model's receipts are now filed by gate runs, bounded by
   `MaxReceipts` so that the check with the premise completes.
+- 2026-12-03: the adoption amendment (#327) accepted under the standing
+  acceptance, before wiring: the law `Calculus.adopt`, four kernels in
+  `plan::adopt`, the six theorems of the journey RFC with their mutants,
+  `spec/Loop.tla` extended with the adoption append, edits of the record,
+  merges and a crash, and a new file and schema,
+  `writfold-plan-adoption/1`, beside the done event. The command is
+  `plan repin --step --premise --revision`: one premise of one step, at
+  the revision the person names; `--by` is reported, not authenticated.
+  Chosen over a premise form of the policy repin that adopted every moved
+  premise at once, which would silently adopt revisions nobody reviewed.

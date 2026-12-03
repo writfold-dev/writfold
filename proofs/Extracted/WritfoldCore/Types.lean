@@ -586,6 +586,19 @@ inductive verdict.Lifetime (T : Type _) where
 | Default : T → verdict.Lifetime T
 | Never : verdict.Lifetime T
 
+/-- [writfold_core::plan::adopt::Refusal]
+    Source: 'crates/writfold-core/src/plan/adopt.rs', lines 46:0-61:1
+    Visibility: public -/
+@[discriminant isize]
+inductive plan.adopt.Refusal where
+| Closed : plan.adopt.Refusal
+| NotDone : plan.adopt.Refusal
+| Superseded : plan.adopt.Refusal
+| Undeclared : plan.adopt.Refusal
+| Unresolved : plan.adopt.Refusal
+| NotNamed : plan.adopt.Refusal
+| Same : plan.adopt.Refusal
+
 /-- [writfold_core::plan::recheck::Decided]
     Source: 'crates/writfold-core/src/plan/recheck.rs', lines 12:0-21:1
     Visibility: public -/

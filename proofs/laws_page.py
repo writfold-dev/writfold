@@ -42,6 +42,7 @@ SECTIONS = {
     "Invariant.lean": "Invariants of a lifecycle (law T): a team declares them, a search over Along decides them",
     "Vocabulary.lean": "Vocabulary (law V): what a team declares",
     "Gated.lean": "Gated edges and gates on a KB record (law T over law L; law L over a record)",
+    "Adopted.lean": "An adopted premise (law T, law R): a statement beside a completion, never in its place",
     "Counted.lean": "Counted relations (law V over a count)",
     "Cited.lean": "A cited declaration (law R, law U)",
     "Query.lean": "A query in the vocabulary's words (law U, law V, law T)",

@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=173 declared_out=207 remainder=0 of 380`
+`LAW_COVERAGE judged=175 declared_out=209 remainder=0 of 384`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -288,7 +288,7 @@ An operation passes exactly when every requirement holds.
 admit_pass_iff (a : Action) (reqs : List Tri) : admit a reqs = .pass ↔ ∀ t ∈ reqs, t = .yes
 ```
 
-- Implemented by: `compose.closure`, `guard.call.ruled`, `guard.decide`, `guard.verdict`, `invoke.prepare_check`, `invoke.prepare`, `plan.advance_check`, `plan.advance`, `plan.round.advance_check`, `plan.round.again_check`, `plan.skip_check`, `policy.repin.repin_check`
+- Implemented by: `compose.closure`, `guard.call.ruled`, `guard.decide`, `guard.verdict`, `invoke.prepare_check`, `invoke.prepare`, `plan.adopt.check`, `plan.advance_check`, `plan.advance`, `plan.round.advance_check`, `plan.round.again_check`, `plan.skip_check`, `policy.repin.repin_check`
 - Caught by: `admit-ignores-unknown`
 
 ### `Calculus.unknown_never_passes`
@@ -299,7 +299,7 @@ Law 3.5 at L4: unknown never admits.
 unknown_never_passes (a : Action) {reqs : List Tri} (h : .unknown ∈ reqs) : admit a reqs ≠ .pass
 ```
 
-- Implemented by: `compose.closure`, `guard.call.ruled`, `guard.decide`, `guard.verdict`, `invoke.prepare_check`, `invoke.prepare`, `plan.advance_check`, `plan.advance`, `plan.round.advance_check`, `plan.round.again_check`, `plan.skip_check`, `policy.repin.repin_check`
+- Implemented by: `compose.closure`, `guard.call.ruled`, `guard.decide`, `guard.verdict`, `invoke.prepare_check`, `invoke.prepare`, `plan.adopt.check`, `plan.advance_check`, `plan.advance`, `plan.round.advance_check`, `plan.round.again_check`, `plan.skip_check`, `policy.repin.repin_check`
 - Derived: admit_pass_iff
 
 ### `Calculus.no_never_passes`
@@ -2401,6 +2401,64 @@ no_premises_refines (decides : Bool) : premised decides true [] = decides
 - Implemented by: `gate.premise.evidence`
 - Caught by: `premised-ignores-decides`, `premised-absence-invalid`
 
+## An adopted premise (law T, law R): a statement beside a completion, never in its place
+
+From `proofs/Calculus/Adopted.lean`.
+
+### `Calculus.adopt_keeps_original`
+
+History is kept: the completion's own reading is the original pin, whatever was adopted since.
+
+```lean
+adopt_keeps_original (o : Tri) (a : Option Tri) : (adopt o a).original = o
+```
+
+- Implemented by: `plan.adopt.read`
+- Caught by: `adopt-law-erases-original`
+
+### `Calculus.adopt_none_refines`
+
+With no adoption a premise reads as before: nothing is adopted implicitly, by a reading or otherwise.
+
+```lean
+adopt_none_refines (o : Tri) : adopt o none = ⟨o, o, false⟩
+```
+
+- Implemented by: `plan.adopt.read`
+- Caught by: `adopt-law-adopts-unadopted`
+
+### `Calculus.adopt_says_so`
+
+A reading says whether it stands on an adoption: an adopted premise is never shown as the completion's own.
+
+```lean
+adopt_says_so (o : Tri) (a : Option Tri) : (adopt o a).adopted = a.isSome
+```
+
+- Implemented by: `plan.adopt.read`
+- Caught by: `adopt-law-unmarked`
+
+### `Calculus.adopt_in_force`
+
+Under an adoption the step reads by the adopted revision's pin, which is judged against the present like any other: an adoption of a revision the record no longer has does not hold.
+
+```lean
+adopt_in_force (o t : Tri) : (adopt o (some t)).inForce = t
+```
+
+- Implemented by: `plan.adopt.read`
+- Caught by: `adopt-law-ignores-adoption`
+
+### `Calculus.adopt_never_meets`
+
+An adoption never stands in for a gate: a step whose gates are not all met is not current, whatever its premises read under their adoptions.
+
+```lean
+adopt_never_meets {gates : Tri} (h : gates ≠ .yes) (ps : List Adopted) : Tri.all (gates :: ps.map (·.inForce)) ≠ .yes
+```
+
+- Derived: Tri.all_eq_yes: a list whose first word is not yes is not all yes; adopt is not read, so no definition of it can break this
+
 ## Counted relations (law V over a count)
 
 From `proofs/Calculus/Counted.lean`.
@@ -3502,6 +3560,8 @@ count_misfit_matches (v : Vocabulary) (kb : KB) (a : Asset) (h : fit v kb a = .m
 | `pin.holds` | `Calculus.Tri.all` | `Writfold.Core.Conform.pin_holds_implements` |
 | `pin.nothing_found` | `Calculus.search` | `Writfold.Core.Conform.pin_nothing_found_implements` |
 | `pin.revision` | `Calculus.settle` | `Writfold.Core.Conform.pin_revision_implements` |
+| `plan.adopt.check` | `Calculus.admit` | `Writfold.Core.Conform.adopt_check_implements` |
+| `plan.adopt.read` | `Calculus.adopt` | `Writfold.Core.Conform.adopt_read_implements` |
 | `plan.advance` | `Calculus.admit` | `Writfold.Core.Conform.plan_advance_implements` |
 | `plan.advance_check` | `Calculus.admit` | `Writfold.Core.Conform.plan_advance_check_implements` |
 | `plan.closed` | `Calculus.Life.final` | `Writfold.Core.Conform.plan_closed_implements` |
@@ -3737,6 +3797,8 @@ count_misfit_matches (v : Vocabulary) (kb : KB) (a : Asset) (h : fit v kb a = .m
 | `packet.cut` | how many rows fit a byte budget: prefix-sum arithmetic (cut_spec), no law of the calculus |
 | `pin.holds_from` | the loop inside pin.holds, linked through it (holds_from_loop_spec) |
 | `pin.timed` | a pin's age from a lifetime and a clock (timed_spec); arithmetic on time, about no law of the core |
+| `plan.adopt.in_force` | the newest adoption naming a premise; an index (in_force_spec) |
+| `plan.adopt.names` | byte equality of an adoption's step and record with the premise read (rebind_is_local); the selection in_force reads |
 | `plan.close_check` | names the first owed line when the last step closes; the refusal's index (close_check_spec) |
 | `plan.contains` | whether a splice key is already in the plan; the plan's order (contains_spec) |
 | `plan.recheck.still_stands` | whether a recorded recheck decision still stands; plan bookkeeping (still_stands_spec) |

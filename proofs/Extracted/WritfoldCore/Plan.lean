@@ -76,12 +76,218 @@ inductive plan.GateFact where
 | Undefined : plan.GateFact
 | Stands : gate.Standing → policy.Accept → plan.GateFact
 
+/-- [writfold_core::plan::adopt::Named]
+    Source: 'crates/writfold-core/src/plan/adopt.rs', lines 26:0-29:1
+    Visibility: public -/
+structure plan.adopt.Named where
+  step : alloc.vec.Vec Std.U8
+  record : alloc.vec.Vec Std.U8
+
+/-- [writfold_core::plan::adopt::Reading]
+    Source: 'crates/writfold-core/src/plan/adopt.rs', lines 33:0-43:1
+    Visibility: public -/
+structure plan.adopt.Reading where
+  original : pin.Pin
+  now : pin.Pin
+  adopted : Bool
+
+/-- [writfold_core::plan::adopt::{impl core::clone::Clone for writfold_core::plan::adopt::Reading}::clone]:
+    Source: 'crates/writfold-core/src/plan/adopt.rs', lines 32:9-32:14
+    Visibility: public -/
+def plan.adopt.Reading.Insts.CoreCloneClone.clone
+  (self : plan.adopt.Reading) : Result plan.adopt.Reading := do
+  ok self
+
+/-- Trait implementation: [writfold_core::plan::adopt::{impl core::clone::Clone for writfold_core::plan::adopt::Reading}]
+    Source: 'crates/writfold-core/src/plan/adopt.rs', lines 32:9-32:14 -/
+@[reducible]
+def plan.adopt.Reading.Insts.CoreCloneClone : core.clone.Clone
+  plan.adopt.Reading := {
+  clone := plan.adopt.Reading.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [writfold_core::plan::adopt::{impl core::marker::Copy for writfold_core::plan::adopt::Reading}]
+    Source: 'crates/writfold-core/src/plan/adopt.rs', lines 32:16-32:20 -/
+@[reducible]
+def plan.adopt.Reading.Insts.CoreMarkerCopy : core.marker.Copy
+  plan.adopt.Reading := {
+  cloneInst := plan.adopt.Reading.Insts.CoreCloneClone
+}
+
+/-- [writfold_core::plan::adopt::{impl core::fmt::Debug for writfold_core::plan::adopt::Reading}::fmt]:
+    Source: 'crates/writfold-core/src/plan/adopt.rs', lines 32:22-32:27
+    Visibility: public -/
+def plan.adopt.Reading.Insts.CoreFmtDebug.fmt
+  (self : plan.adopt.Reading) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn := Dyn.mk _ pin.Pin.Insts.CoreFmtDebug self.original
+  let dyn1 := Dyn.mk _ pin.Pin.Insts.CoreFmtDebug self.now
+  let dyn2 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) self.adopted
+  core.fmt.Formatter.debug_struct_field3_finish f (toStr "Reading") (toStr
+    "original") dyn (toStr "now") dyn1 (toStr "adopted") dyn2
+
+/-- Trait implementation: [writfold_core::plan::adopt::{impl core::fmt::Debug for writfold_core::plan::adopt::Reading}]
+    Source: 'crates/writfold-core/src/plan/adopt.rs', lines 32:22-32:27 -/
+@[reducible]
+def plan.adopt.Reading.Insts.CoreFmtDebug : core.fmt.Debug plan.adopt.Reading
+  := {
+  fmt := plan.adopt.Reading.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::plan::adopt::{impl core::cmp::PartialEq<writfold_core::plan::adopt::Reading> for writfold_core::plan::adopt::Reading}::eq]:
+    Source: 'crates/writfold-core/src/plan/adopt.rs', lines 32:33-32:42
+    Visibility: public -/
+def plan.adopt.Reading.Insts.CoreCmpPartialEqReading.eq
+  (self : plan.adopt.Reading) (other : plan.adopt.Reading) : Result Bool := do
+  if self.adopted = other.adopted
+  then
+    let b ← pin.Pin.Insts.CoreCmpPartialEqPin.eq self.original other.original
+    if b
+    then pin.Pin.Insts.CoreCmpPartialEqPin.eq self.now other.now
+    else ok false
+  else ok false
+
+/-- Trait implementation: [writfold_core::plan::adopt::{impl core::cmp::PartialEq<writfold_core::plan::adopt::Reading> for writfold_core::plan::adopt::Reading}]
+    Source: 'crates/writfold-core/src/plan/adopt.rs', lines 32:33-32:42 -/
+@[reducible]
+def plan.adopt.Reading.Insts.CoreCmpPartialEqReading : core.cmp.PartialEq
+  plan.adopt.Reading plan.adopt.Reading := {
+  eq := plan.adopt.Reading.Insts.CoreCmpPartialEqReading.eq
+}
+
+/-- [writfold_core::plan::adopt::{impl core::cmp::Eq for writfold_core::plan::adopt::Reading}::assert_fields_are_eq]:
+    Source: 'crates/writfold-core/src/plan/adopt.rs', lines 32:29-32:31
+    Visibility: public -/
+def plan.adopt.Reading.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : plan.adopt.Reading) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [writfold_core::plan::adopt::{impl core::cmp::Eq for writfold_core::plan::adopt::Reading}]
+    Source: 'crates/writfold-core/src/plan/adopt.rs', lines 32:29-32:31 -/
+@[reducible]
+def plan.adopt.Reading.Insts.CoreCmpEq : core.cmp.Eq plan.adopt.Reading := {
+  partialEqInst := plan.adopt.Reading.Insts.CoreCmpPartialEqReading
+  assert_fields_are_eq :=
+    plan.adopt.Reading.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- Trait implementation: [writfold_core::plan::adopt::{impl core::marker::StructuralPartialEq for writfold_core::plan::adopt::Reading}]
+    Source: 'crates/writfold-core/src/plan/adopt.rs', lines 32:33-32:42 -/
+@[reducible]
+def plan.adopt.Reading.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq plan.adopt.Reading := {
+}
+
+/-- [writfold_core::plan::adopt::names]:
+    Source: 'crates/writfold-core/src/plan/adopt.rs', lines 66:0-68:1
+    Visibility: public -/
+def plan.adopt.names
+  (adoption : plan.adopt.Named) (step : Slice Std.U8) (record : Slice Std.U8) :
+  Result Bool
+  := do
+  let s := alloc.vec.Vec.deref adoption.step
+  let b ← bytes.same s step
+  if b
+  then let s1 := alloc.vec.Vec.deref adoption.record
+       bytes.same s1 record
+  else ok false
+
+/-- [writfold_core::plan::adopt::in_force]: loop body 0:
+    Source: 'crates/writfold-core/src/plan/adopt.rs', lines 76:4-83:1
+    Visibility: public -/
+@[rust_loop_body]
+def plan.adopt.in_force_loop.body
+  (step : Slice Std.U8) (record : Slice Std.U8)
+  (adoptions : Slice plan.adopt.Named) (index : Std.Usize) :
+  Result (ControlFlow Std.Usize (Option Std.Usize))
+  := do
+  if index > 0#usize
+  then
+    let index1 ← index - 1#usize
+    let n ← Slice.index_usize adoptions index1
+    let b ← plan.adopt.names n step record
+    if b
+    then ok (done (some index1))
+    else ok (cont index1)
+  else ok (done none)
+
+/-- [writfold_core::plan::adopt::in_force]: loop 0:
+    Source: 'crates/writfold-core/src/plan/adopt.rs', lines 76:4-83:1
+    Visibility: public -/
+@[rust_loop]
+def plan.adopt.in_force_loop
+  (step : Slice Std.U8) (record : Slice Std.U8)
+  (adoptions : Slice plan.adopt.Named) (index : Std.Usize) :
+  Result (Option Std.Usize)
+  := do
+  loop
+    (fun index1 => plan.adopt.in_force_loop.body step record adoptions index1)
+    index
+
+/-- [writfold_core::plan::adopt::in_force]:
+    Source: 'crates/writfold-core/src/plan/adopt.rs', lines 74:0-83:1
+    Visibility: public -/
+def plan.adopt.in_force
+  (step : Slice Std.U8) (record : Slice Std.U8)
+  (adoptions : Slice plan.adopt.Named) :
+  Result (Option Std.Usize)
+  := do
+  let index := Slice.len adoptions
+  plan.adopt.in_force_loop step record adoptions index
+
+/-- [writfold_core::plan::adopt::read]:
+    Source: 'crates/writfold-core/src/plan/adopt.rs', lines 91:0-105:1
+    Visibility: public -/
+def plan.adopt.read
+  (recorded : Slice Std.U8) (adopted : Option (Slice Std.U8))
+  (present : Option (Slice Std.U8)) :
+  Result plan.adopt.Reading
+  := do
+  let original ← pin.revision recorded present
+  match adopted with
+  | none => ok { original, now := original, adopted := false }
+  | some revised =>
+    let p ← pin.revision revised present
+    ok { original, now := p, adopted := true }
+
 /-- [writfold_core::plan::Node]
     Source: 'crates/writfold-core/src/plan.rs', lines 23:0-26:1
     Visibility: public -/
 structure plan.Node where
   done : Bool
   skipped : Bool
+
+/-- [writfold_core::plan::adopt::check]:
+    Source: 'crates/writfold-core/src/plan/adopt.rs', lines 112:0-145:1
+    Visibility: public -/
+def plan.adopt.check
+  (writable : Bool) (node : plan.Node) (superseded : Bool) (declared : Bool)
+  (in_force : Slice Std.U8) (present : Option (Slice Std.U8)) (named : Bool) :
+  Result (core.result.Result Unit plan.adopt.Refusal)
+  := do
+  if writable
+  then
+    if node.done
+    then
+      if superseded
+      then ok (core.result.Result.Err plan.adopt.Refusal.Superseded)
+      else
+        if declared
+        then
+          match present with
+          | none => ok (core.result.Result.Err plan.adopt.Refusal.Unresolved)
+          | some now =>
+            if named
+            then
+              let b ← bytes.same in_force now
+              if b
+              then ok (core.result.Result.Err plan.adopt.Refusal.Same)
+              else ok (core.result.Result.Ok ())
+            else ok (core.result.Result.Err plan.adopt.Refusal.NotNamed)
+        else ok (core.result.Result.Err plan.adopt.Refusal.Undeclared)
+    else ok (core.result.Result.Err plan.adopt.Refusal.NotDone)
+  else ok (core.result.Result.Err plan.adopt.Refusal.Closed)
 
 /-- [writfold_core::plan::first_owed]: loop body 0:
     Source: 'crates/writfold-core/src/plan.rs', lines 82:4-89:1
