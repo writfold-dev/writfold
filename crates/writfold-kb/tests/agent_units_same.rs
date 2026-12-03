@@ -44,7 +44,8 @@ fn row(unit: &str, candidate: &str) -> String {
 
 /// The invocation candidate `c` names.
 fn invocation_of(w: &World, c: &str) -> TestResult<String> {
-    let path = w.kb.join(format!("runs/{RUN}/deliveries/{c}/delivery.json"));
+    let path =
+        w.kb.join(format!("runs/{RUN}/deliveries/{c}/delivery.json"));
     let value: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path)?)?;
     Ok((value.get("invocation").and_then(|v| v.as_str()))
         .ok_or("no invocation")?
