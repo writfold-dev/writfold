@@ -6,7 +6,7 @@ implementation: partial
 authors:
   - tknawara
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 issue: "https://github.com/writfold-dev/writfold/issues/257"
 milestone: "v0.6.0-dev.52"
 supersedes: []
@@ -315,6 +315,193 @@ waiver is not evidence and records none. Running the gate again rebinds.
 No new kernel; the theorems above cover it (`current_under_spec`,
 `unheld_never_holds`, `revision_*`).
 
+This was the sketch. The implementation amendment below (#326) settles
+it differently in three places: `gate attest` records no premise (an
+attestation, like a waiver, is a statement, not evidence; `attested` and
+`checklist` gates refuse the key), the composition is a proved kernel
+rather than caller code, and the checker's snapshot contract is stated.
+
+## Gate premises: implementation amendment (#326)
+
+Accepted under the standing acceptance of 21 November 2026, before any verb
+was wired, on 3 December 2026 (v0.6.0-dev.57). It replaces the sketch in
+"Second slice" above where the two differ: the sketch said "no new
+kernel"; this amendment adds three small ones, for the reason given under
+"Kernels". The [journey RFC](2026-12-02-knowledge-journey-completion.md)
+names the five conformance statements; each is a theorem here, with its
+mutant.
+
+### Proof obligations
+
+**Law.** `Calculus.premised` (`proofs/Calculus/Gated.lean`, plain Lean):
+a receipt decides under the premises its gate declares exactly when it
+decides without them (bound, about the current definition and the current
+content), it recorded the premise set the definition declares now, and
+`Tri.all` of its pins (one per declared premise, beside any time pin) is
+`yes`. A premise that moved is `no`; one that does not resolve is
+`unknown`.
+
+| Law | Statement |
+|---|---|
+| `Calculus.premised_iff` | `premised d s ps = true ↔ d = true ∧ s = true ∧ ∀ t ∈ ps, t = yes` |
+| `Calculus.premises_only_withhold` | `premised d s ps = true → d = true` |
+| `Calculus.premise_unheld_never_decides` | `t ∈ ps → t ≠ yes → premised d s ps = false` |
+| `Calculus.premise_unresolved_never_decides` | `unknown ∈ ps → premised d s ps = false` (law R) |
+| `Calculus.premise_set_bound` | `premised d false ps = false` |
+| `Calculus.no_premises_refines` | `premised d true [] = d` |
+
+**Kernels** (`crates/writfold-core/src/gate/premise.rs`, the whole module
+in the Charon `start_from` list):
+
+- **`gate::premise::pin(recorded, resolved, present) -> Pin`**:
+  `pin::revision(recorded, resolved.then(present))`. The one place a
+  declared premise becomes a pin; `resolved` is false for a missing,
+  ambiguous or unreadable record. Link: `implements = "Calculus.settle"`,
+  `gate_premise_pin_implements`.
+- **`gate::premise::same_set(declared, recorded) -> bool`**: the receipt's
+  recorded premise IDs are the declared ones, as many and each the same
+  bytes, in the canonical (sorted) order; it reuses `command::named`.
+  Declared out of the law register: the `sameSet` input of `premised`.
+- **`gate::premise::evidence(receipt, definition, content, same_set, pins)
+  -> Evidence`**: `gate::evidence`, with `same_definition && same_set` and
+  `pin::current_under(same_scope, pins)`. Link: `implements =
+  "Calculus.premised"`, `gate_premise_evidence_implements`.
+
+**Why kernels and not only corollaries.** Before this amendment the
+composition of a receipt with its time pin (`gate::evidence`, then
+`pin::current_under`) was made in `writfold-kb` (`gate/pins.rs`), outside
+the translation: a mutant that dropped the pins there could be caught only
+by a test. `evidence` moves that composition into the proved core, so the
+first mutant below is a Lean failure, and the time pin rides on it
+unchanged. `pin` and `same_set` are thin (each one call to a proved
+kernel); they exist so that "an unresolved premise counts as held" and "a
+removed premise is the same set" are mutations of translated code. No
+decision is duplicated under a new label: `pin::revision`,
+`pin::current_under`, `gate::evidence`, `gate::current`, `gate::state` and
+`command::named` are reused unchanged.
+
+**Theorems** (`proofs/Writfold/GatePremise.lean`,
+`proofs/Writfold/Conform/Premise.lean`; every `total` claim is
+hypothesis-free). Each of the five named in the journey RFC unfolds the
+function it is about, so its mutant breaks the theorem itself, not only a
+spec it rests on.
+
+| Theorem | Statement |
+|---|---|
+| `GatePremise.gate_premises_current` | `evidence r d c s ps ⦃ e => isCurrent e ↔ About d c r ∧ s = true ∧ ∀ p ∈ ps, p = Held ⦄` |
+| `GatePremise.gate_premise_unresolved` | `pin r false n ⦃ q => q = Unreadable ⦄`: never held, never moved |
+| `GatePremise.gate_premise_set_bound` | `evidence r d c s ps ⦃ e => e.same_definition ↔ r.definition = d ∧ s = true ⦄`, with `same_set_spec`: `same_set dl rl ⦃ b => b ↔ dl.map val = rl.map val ⦄` |
+| `GatePremise.gate_premises_no_bypass` | `evidence r d c s ps ⦃ e => e.outcome = r.outcome ∧ e.bound = r.bound ∧ (isCurrent e → About d c r) ⦄` |
+| `GatePremise.gate_no_premises_refines` | `ps = [] → evidence r d c true ps ⦃ e => e = evid d c r ⦄`: `gate::evidence` exactly |
+| `GatePremise.gate_premise_unheld_never_current` | `p ∈ ps → p ≠ Held → evidence … ⦃ e => isCurrent e = false ⦄` |
+| `GatePremise.pin_spec`, `evidence_spec` | the models; `pin_total`, `same_set_total`, `evidence_total` |
+| `Conform.gate_premise_pin_implements` | `pin` is `Calculus.settle` over the comparison, resolved only when the record answers now |
+| `Conform.gate_premise_evidence_implements` | `isCurrent e = premised (isCurrent (evid d c r)) s (ps.map premiseTri)` |
+
+**Mutants** (`proofs/mutants.py`; each must break exactly the theorems
+listed there):
+
+| Mutant | Site | Breaks |
+|---|---|---|
+| `gate-premise-drops-pins` | `same_scope: e.same_scope` (the pins dropped) | `gate_premises_current`, `evidence_spec` |
+| `gate-premise-unresolved-dropped` | an unresolved premise reads `Held` (the same as dropping it from the set) | `gate_premise_unresolved`, `pin_spec` |
+| `gate-premise-ignores-set` | `same_definition: e.same_definition` | `gate_premise_set_bound`, `gate_premises_current`, `evidence_spec` |
+| `gate-premise-accepts-on-premises` | `current_under(true, pins)` | `gate_premises_no_bypass`, `gate_premises_current`, `gate_no_premises_refines`, `evidence_spec` |
+| `gate-premise-absence-invalid` | `!pins.is_empty() && …` | `gate_no_premises_refines`, `gate_premises_current`, `evidence_spec` |
+| `gate-premise-set-prefix` | the length check of `same_set` removed | `same_set_spec` |
+| `premised-ignores-pins`, `-set`, `-decides`, `premised-absence-invalid` | the law's definition | the laws above |
+
+**Tested and unproved.** Parsing `premises` in a definition and its
+digest line; resolving an ID (the index's `claims`) and hashing its file;
+aligning a receipt's recorded entries with the declared IDs; writing and
+reading the receipt's `premises`; the capture before and the read after the
+command; rendering. Each has a test, and two "removing this check fails a
+test" pairs: judging without the premise pins, and capturing without the
+read after the command.
+
+### The snapshot contract: observed input
+
+`gate run` hands the checker **nothing** about a premise: not its bytes,
+not its revision, not a path to a copy. What a receipt's premise revision
+claims is weaker, and exactly this:
+
+1. Before the command starts, `gate run` resolves each declared ID (one
+   record in the index, or the run is refused, exit 3, nothing run or
+   written) and takes the Git blob ID of the record file's work-tree bytes.
+   The receipt records this revision.
+2. After the command exits, it resolves and hashes each again. When any
+   reads another revision, or no longer resolves, the outcome is `unknown`
+   and `result.subject_moved` is true, as for a record subject (#295).
+3. A receipt's current standing compares the recorded revision with the
+   present one on every read (`pin::revision`).
+
+So a held premise pin says: the record answered its ID at these bytes when
+the check started, when it ended, and now. It does **not** say that the
+checker read the record, read it at that revision, or relied on it.
+Declaring a premise is a statement about the gate's subject matter, not a
+proof of reliance; an edit reverted while the command ran (A to B to A) is
+not seen, and the model's probe `CheckerReadRecorded` shows it reachable.
+Handing the checker a captured copy (a snapshot path in `{artifacts}`) is
+left to #116, generic checker resources.
+
+### Protocol
+
+Unchanged in shape: one create-new receipt (and its retained files)
+through `atomic::apply` under the write lock. The two premise readings are
+made outside the lock, as the subject's before and after snapshots are; no
+re-check is added under the lock, because currency is judged at read time
+(property `GatedPremiseHeld` below). `spec/KbWriteGated.tla` is extended
+(it is the shipped model whose receipts a gated edge judges): a premise
+record that other writers edit to any revision, a gate run with capture,
+an optional checker read at any moment, the read after the command, filing,
+and a power loss at any moment (a run in progress files nothing). New
+properties: `GatedPremiseHeld` (a gated edge stood only on receipts whose
+recorded premise revision was the present one when it was judged),
+`ObservedInput` (a passing receipt whose checker read another revision
+than the recorded one saw an edit and a revert during its run). Mutants:
+`NoPremiseRecheck` (fails `ObservedInput` with a single edit) and
+`NoPremisePin` (fails `GatedPremiseHeld`). Probe: `CheckerReadRecorded`
+(reachable).
+
+### Schema decisions
+
+- **Definition.** `writfold-gate/1` gains the optional key `premises`, a
+  non-empty list of record IDs (the step premise's ID shape), no
+  duplicates, kept sorted. It is taken by `mechanical`, `observed` and
+  `run-record` gates of a repository; `attested` and `checklist` gates
+  record statements and covers, which are not evidence and record no
+  premise, and a candidate gate is judged by delivery, so all three refuse
+  the key. The digest gains `premises=[…]` only when declared: adding or
+  removing a premise changes the definition binding, and a definition
+  without the key keeps its digest.
+- **Receipt.** `writfold-gate-receipt/1` gains a top-level `premises`
+  array, written only when the gate declares premises, in declared order,
+  each `{"record", "path", "blob"}` (the done event's shape, #257), inside
+  the receipt digest. The schema string does not change, so there is no new
+  `[[sort]]` row (rule 7): the key is additive, as `subject.record` (#295)
+  and `command.unknown_exit` (#238) were.
+- **Older evidence.** A receipt written before its gate declared premises
+  has neither the definition digest nor the premise set the definition
+  declares now, so it reads `stale` (both `same_definition` and `same_set`
+  fail): it stays history and is never read as a pass. An older binary
+  refuses a definition with `premises` (unknown key), so it never judges
+  such a gate.
+
+### Readers
+
+Every reader of a gate's state judges a receipt through one path,
+`gate::judged::judge_gate_for`, then `gate::pins::evidence`, then
+`gate::premise::evidence`: `gate status`, `gate lines`, `resume`, `plan
+status` and `plan advance` (step gates), `guard` requirements, `handoff`,
+the gated `status --set` of a lifecycle edge and `gate run --record`
+(`gate/record.rs`), the decision writer and agent targets. Each resolves
+the premises the judged definitions declare before judging; a definition
+whose premises were not resolved reads every premise `unresolved`, so a
+reader that forgot is stale, never satisfied. A cited receipt
+(`ground`) is grounded only while its premises hold. A gate that declares
+no premise passes no premise pin and the declared set is empty on both
+sides, so its decisions are the previous ones (`gate_no_premises_refines`).
+
 ## Design
 
 - **The comparison is the kernel's.** The caller resolves the record and
@@ -363,7 +550,7 @@ with no premise against the previous binary.
 |---|---|---|
 | dev.52 | [#257](https://github.com/writfold-dev/writfold/issues/257) | this RFC; `pin::revision`, `plan::premise::stale`, their claims and mutants |
 | dev.52 | #257 | step premises: `premise=`, the done event's `premises`, the rows (built) |
-| later | #257 | gate premises |
+| dev.57 | [#326](https://github.com/writfold-dev/writfold/issues/326) | gate premises: the amendment, `gate::premise`, its claims, mutants and model, then `premises = [...]` and the receipt key |
 
 ## As built (v0.6.0-dev.52)
 
@@ -419,3 +606,12 @@ None blocks the kernels. For the owner to amend:
   kernels, because none reads an unresolved record as unknown; and
   `plan::premise::stale` so that the composition of gates and premises is
   a kernel, not caller code. `plan repin` rebinding is deferred (question 1).
+- 2026-12-03: the gate-premises implementation amendment (#326) accepted
+  under the standing acceptance, before wiring: the law
+  `Calculus.premised`, three kernels in `gate::premise` (the composition
+  that `gate/pins.rs` made in caller code moves into the proved core), the
+  five conformance statements of the journey RFC as theorems with their
+  mutants, the observed-input snapshot contract (the checker is handed
+  nothing; the receipt's revision is the one read before and after the
+  command), `spec/KbWriteGated.tla` extended, and the additive receipt key
+  under the unchanged schema `writfold-gate-receipt/1`.

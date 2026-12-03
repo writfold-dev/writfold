@@ -47,6 +47,7 @@ start_from = [
     "writfold_core::gate::statements",
     "writfold_core::gate::standing",
     "writfold_core::gate::Standing::met",
+    "writfold_core::gate::premise",
     "writfold_core::checklist::item",
     "writfold_core::checklist::covered_under",
     "writfold_core::checklist::owes",

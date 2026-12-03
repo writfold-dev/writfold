@@ -12,9 +12,12 @@
 //! impls and the `name`/`parse` text conveniences are never translated);
 //! `proofs/Writfold/Gate.lean` proves them for every input
 //! (docs/writfold/aeneas.md). The property tests below state the same
-//! properties for small inputs.
+//! properties for small inputs. A gate's declared premises (#326) are
+//! [`premise`], translated whole.
 
 use alloc::vec::Vec;
+
+pub mod premise;
 
 /// How one evaluation ended.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

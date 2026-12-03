@@ -162,4 +162,63 @@ theorem record_bound_same (sameRun intact : Bool) {id digest : List α}
   have h2 : digest.isEmpty = false := by cases digest <;> simp_all
   simp [recordBound, sameRecord, h1, h2]
 
+/-! ## A gate's premises (#326) -/
+
+/-- Whether a gate's receipt decides under the KB records its definition
+declares as premises: it decides without them (`decides`: bound to the run
+and subject, about the current definition and the current content), it
+recorded exactly the premise set the definition declares now (`sameSet`),
+and every pin, one per declared premise beside any time pin, is `yes`
+(`Tri.all`). A premise that moved is `no`; one that does not resolve is
+`unknown`. -/
+def premised (decides sameSet : Bool) (pins : List Tri) : Bool :=
+  decides && sameSet && (Tri.all pins).admits
+
+/-- A receipt decides under its premises exactly when it decides without
+them, it recorded the declared set, and every pin holds. -/
+theorem premised_iff (decides sameSet : Bool) (pins : List Tri) :
+    premised decides sameSet pins = true ↔
+      decides = true ∧ sameSet = true ∧ ∀ t ∈ pins, t = .yes := by
+  simp [premised, Tri.admits_iff, Tri.all_eq_yes, and_assoc]
+
+/-- Premises only withhold: a receipt that decides under its premises
+decides without them, so a premise never stands in for the subject, the
+run, the definition or the content. -/
+theorem premises_only_withhold {decides sameSet : Bool} {pins : List Tri}
+    (h : premised decides sameSet pins = true) : decides = true := by
+  unfold premised at h
+  cases decides <;> simp_all
+
+/-- A premise that does not hold (moved: `no`; unresolved: `unknown`) is
+enough: the receipt does not decide. -/
+theorem premise_unheld_never_decides (decides sameSet : Bool) {pins : List Tri} {t : Tri}
+    (ht : t ∈ pins) (hne : t ≠ .yes) : premised decides sameSet pins = false := by
+  unfold premised
+  have : (Tri.all pins).admits = false := by
+    cases h : (Tri.all pins).admits
+    · rfl
+    · exact absurd ((Tri.all_eq_yes pins).mp ((Tri.admits_iff _).mp h) t ht) hne
+  simp [this]
+
+/-- A premise that does not resolve is never held (law R): it is
+`unknown`, and the receipt does not decide. -/
+theorem premise_unresolved_never_decides (decides sameSet : Bool) {pins : List Tri}
+    (h : Tri.unknown ∈ pins) : premised decides sameSet pins = false := by
+  unfold premised
+  have : (Tri.all pins).admits = false := by
+    cases ha : (Tri.all pins).admits
+    · rfl
+    · exact absurd ((Tri.all_eq_yes pins).mp ((Tri.admits_iff _).mp ha) _ h) (by decide)
+  simp [this]
+
+/-- A receipt that recorded another premise set than the one declared now
+(a premise added or removed since) never decides, whatever its pins. -/
+theorem premise_set_bound (decides : Bool) (pins : List Tri) :
+    premised decides false pins = false := by
+  simp [premised]
+
+/-- A gate that declares no premise decides as before premises existed. -/
+theorem no_premises_refines (decides : Bool) : premised decides true [] = decides := by
+  simp [premised, Tri.all, Tri.admits]
+
 end Calculus

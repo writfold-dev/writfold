@@ -47,6 +47,7 @@ import Writfold.Publish
 import Writfold.Graph
 import Writfold.Round
 import Writfold.Premise
+import Writfold.GatePremise
 import Writfold.Compose
 import Writfold.Invoke
 import Writfold.Units

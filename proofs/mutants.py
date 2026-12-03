@@ -2527,6 +2527,40 @@ MUTANTS = (
            "    node.done && !current_under(all_met(met), premises)",
            "    !current_under(all_met(met), premises)",
            ("Writfold.Core.Premise.stale_spec",)),
+    # gate premises (#326): a receipt decides only while every premise pin holds
+    Mutant("gate-premise-drops-pins", "gate/premise.rs",
+           "        same_scope: current_under(e.same_scope, pins),",
+           "        same_scope: e.same_scope,",
+           ("Writfold.Core.GatePremise.evidence_spec", "Writfold.Core.GatePremise.gate_premises_current")),
+    # gate premises: an unresolved premise is never held (read as dropped from the set)
+    Mutant("gate-premise-unresolved-dropped", "gate/premise.rs",
+           "    } else {\n        revision(recorded, None)\n    }",
+           "    } else {\n        Pin::Held\n    }",
+           ("Writfold.Core.GatePremise.pin_spec", "Writfold.Core.GatePremise.gate_premise_unresolved")),
+    # gate premises: a receipt recorded under another declared set is not about this definition
+    Mutant("gate-premise-ignores-set", "gate/premise.rs",
+           "        same_definition: e.same_definition && same_set,",
+           "        same_definition: e.same_definition,",
+           ("Writfold.Core.GatePremise.evidence_spec", "Writfold.Core.GatePremise.gate_premises_current",
+            "Writfold.Core.GatePremise.gate_premise_set_bound")),
+    # gate premises: held premises never stand in for the subject, run or content
+    Mutant("gate-premise-accepts-on-premises", "gate/premise.rs",
+           "        same_scope: current_under(e.same_scope, pins),",
+           "        same_scope: current_under(true, pins),",
+           ("Writfold.Core.GatePremise.evidence_spec", "Writfold.Core.GatePremise.gate_premises_current",
+            "Writfold.Core.GatePremise.gate_premises_no_bypass",
+            "Writfold.Core.GatePremise.gate_no_premises_refines")),
+    # gate premises: a gate that declares none decides as before
+    Mutant("gate-premise-absence-invalid", "gate/premise.rs",
+           "        same_scope: current_under(e.same_scope, pins),",
+           "        same_scope: !pins.is_empty() && current_under(e.same_scope, pins),",
+           ("Writfold.Core.GatePremise.evidence_spec", "Writfold.Core.GatePremise.gate_premises_current",
+            "Writfold.Core.GatePremise.gate_no_premises_refines")),
+    # gate premises: a prefix of the declared set (a premise removed) is not the set
+    Mutant("gate-premise-set-prefix", "gate/premise.rs",
+           "    declared.len() == recorded.len() && crate::command::named(declared, recorded)",
+           "    crate::command::named(declared, recorded)",
+           ("Writfold.Core.GatePremise.same_set_spec",)),
     # the total theorems (no panic for any input) catch an out-of-bounds read
     Mutant("answered-reads-past-end", "bind.rs",
            "        if refs[at].grounded && answers(need, refs[at].bound) {",
@@ -2947,6 +2981,28 @@ CORE_MUTANTS = (
                "  sameRun && sameRecord recId recDigest id digest && intact",
                "  sameRun && sameRecord recId recDigest id digest",
                ("Calculus.record_bound_same",)),
+    # a gate's premises (#326): every pin holds, or the receipt does not decide
+    CoreMutant("premised-ignores-pins", "Gated.lean",
+               "  decides && sameSet && (Tri.all pins).admits",
+               "  decides && sameSet",
+               ("Calculus.premised_iff", "Calculus.premise_unheld_never_decides",
+                "Calculus.premise_unresolved_never_decides")),
+    # a gate's premises (#326): premises only withhold, never stand in for the receipt
+    CoreMutant("premised-ignores-decides", "Gated.lean",
+               "  decides && sameSet && (Tri.all pins).admits",
+               "  sameSet && (Tri.all pins).admits",
+               ("Calculus.premised_iff", "Calculus.premises_only_withhold",
+                "Calculus.no_premises_refines")),
+    # a gate's premises (#326): a gate that declares none decides as before
+    CoreMutant("premised-absence-invalid", "Gated.lean",
+               "  decides && sameSet && (Tri.all pins).admits",
+               "  decides && sameSet && !pins.isEmpty && (Tri.all pins).admits",
+               ("Calculus.premised_iff", "Calculus.no_premises_refines")),
+    # a gate's premises (#326): a receipt of another declared set does not decide
+    CoreMutant("premised-ignores-set", "Gated.lean",
+               "  decides && sameSet && (Tri.all pins).admits",
+               "  decides && (Tri.all pins).admits",
+               ("Calculus.premised_iff", "Calculus.premise_set_bound")),
     # citations of the vocabulary (#305): a vocabulary not read whole never says gone or renamed
     CoreMutant("cited-partial-gone", "Cited.lean",
                "    if whole then (if elsewhere then .renamed else .gone) else .unverifiable",

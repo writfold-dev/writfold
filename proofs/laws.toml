@@ -2273,6 +2273,24 @@ implements = "Calculus.recordBound"
 theorem = "Writfold.Core.Conform.gate_bound_record_implements"
 laws = ["Calculus.record_receipt_other_never_bound", "Calculus.record_receipt_other_never_current", "Calculus.record_receipt_moved_never_current", "Calculus.record_unread_never_current", "Calculus.record_bound_same"]
 
+# --- #326 a gate's premises ---
+
+[[link]]
+function = "gate.premise.evidence"
+implements = "Calculus.premised"
+theorem = "Writfold.Core.Conform.gate_premise_evidence_implements"
+laws = ["Calculus.premised_iff", "Calculus.premises_only_withhold", "Calculus.premise_unheld_never_decides", "Calculus.premise_unresolved_never_decides", "Calculus.premise_set_bound", "Calculus.no_premises_refines"]
+
+[[link]]
+function = "gate.premise.pin"
+implements = "Calculus.settle"
+theorem = "Writfold.Core.Conform.gate_premise_pin_implements"
+laws = ["Calculus.unresolved_never_judged", "Calculus.change_needs_refutable"]
+
+[[out]]
+function = "gate.premise.same_set"
+why = "byte equality of the receipt's recorded premise IDs with the declared ones, in order (same_set_spec); the sameSet input of premised, linked through gate.premise.evidence"
+
 [[out]]
 function = "gate.same_record"
 why = "byte equality of a receipt's recorded id and digest with the present ones, and a present record that was read (same_record_spec); an input of bound_record, linked as Calculus.sameRecord"

@@ -129,7 +129,7 @@ inductive catalog.Verdict where
 | Clean : catalog.Verdict
 
 /-- [writfold_core::gate::State]
-    Source: 'crates/writfold-core/src/gate.rs', lines 124:0-136:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 127:0-139:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.State where
@@ -140,7 +140,7 @@ inductive gate.State where
 | Unknown : gate.State
 
 /-- [writfold_core::gate::Standing]
-    Source: 'crates/writfold-core/src/gate.rs', lines 296:0-302:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 299:0-305:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Standing where
@@ -168,7 +168,7 @@ inductive claims.Block where
 | Bare : claims.Block
 
 /-- [writfold_core::gate::Outcome]
-    Source: 'crates/writfold-core/src/gate.rs', lines 34:0-39:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 37:0-42:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Outcome where
@@ -298,8 +298,18 @@ inductive delivery.Unread where
 | AllReady : delivery.Unread
 | Deny : delivery.Unread
 
+/-- [writfold_core::pin::Pin]
+    Source: 'crates/writfold-core/src/pin.rs', lines 30:0-40:1
+    Visibility: public -/
+@[discriminant isize]
+inductive pin.Pin where
+| Held : pin.Pin
+| Moved : pin.Pin
+| Aged : pin.Pin
+| Unreadable : pin.Pin
+
 /-- [writfold_core::gate::Ending]
-    Source: 'crates/writfold-core/src/gate.rs', lines 21:0-30:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 24:0-33:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Ending where
@@ -309,7 +319,7 @@ inductive gate.Ending where
 | Error : gate.Ending
 
 /-- [writfold_core::gate::Kept]
-    Source: 'crates/writfold-core/src/gate.rs', lines 97:0-105:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 100:0-108:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Kept where
@@ -565,16 +575,6 @@ inductive vocab.Up where
 | Root : vocab.Up
 | Parent : Std.Usize → vocab.Up
 | Unread : vocab.Up
-
-/-- [writfold_core::pin::Pin]
-    Source: 'crates/writfold-core/src/pin.rs', lines 30:0-40:1
-    Visibility: public -/
-@[discriminant isize]
-inductive pin.Pin where
-| Held : pin.Pin
-| Moved : pin.Pin
-| Aged : pin.Pin
-| Unreadable : pin.Pin
 
 /-- [writfold_core::verdict::Lifetime]
     Source: 'crates/writfold-core/src/verdict.rs', lines 358:0-367:1

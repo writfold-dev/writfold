@@ -4,6 +4,8 @@ module
 public import Aeneas
 public import Extracted.WritfoldCore.Types
 public import Extracted.WritfoldCore.Bytes
+public import Extracted.WritfoldCore.Command
+public import Extracted.WritfoldCore.Pin
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -23,7 +25,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::gate::Statements]
-    Source: 'crates/writfold-core/src/gate.rs', lines 326:0-333:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 329:0-336:1
     Visibility: public -/
 structure gate.Statements where
   attested_current : Bool
@@ -31,7 +33,7 @@ structure gate.Statements where
   waived_current : Bool
 
 /-- [writfold_core::gate::standing]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 397:0-413:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 400:0-416:1
     Visibility: public -/
 def gate.standing
   (attested_class : Bool) (state : gate.State) (statements : gate.Statements) :
@@ -73,7 +75,7 @@ def gate.standing
         else ok (gate.Standing.Checked state)
 
 /-- [writfold_core::gate::{writfold_core::gate::Standing}::met]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 315:4-320:5
+    Source: 'crates/writfold-core/src/gate.rs', lines 318:4-323:5
     Visibility: public -/
 def gate.Standing.met (self : gate.Standing) : Result Bool := do
   let b ←
@@ -89,250 +91,33 @@ def gate.Standing.met (self : gate.Standing) : Result Bool := do
     | gate.Standing.Waived => ok false
   ok (¬ b)
 
-/-- [writfold_core::gate::answered]: loop body 0:
-    Source: 'crates/writfold-core/src/gate.rs', lines 69:4-76:1
+/-- [writfold_core::gate::premise::pin]:
+    Source: 'crates/writfold-core/src/gate/premise.rs', lines 28:0-34:1
     Visibility: public -/
-@[rust_loop_body]
-def gate.answered_loop.body
-  (unknown_exit : Slice Std.I32) (code : Std.I32) («at» : Std.Usize) :
-  Result (ControlFlow Std.Usize Bool)
+def gate.premise.pin
+  (recorded : Slice Std.U8) (resolved : Bool) (present : Slice Std.U8) :
+  Result pin.Pin
   := do
-  let i := Slice.len unknown_exit
-  if «at» < i
-  then
-    let i1 ← Slice.index_usize unknown_exit «at»
-    if i1 = code
-    then ok (done false)
-    else let at1 ← «at» + 1#usize
-         ok (cont at1)
-  else ok (done true)
+  if resolved
+  then pin.revision recorded (some present)
+  else pin.revision recorded none
 
-/-- [writfold_core::gate::answered]: loop 0:
-    Source: 'crates/writfold-core/src/gate.rs', lines 69:4-76:1
+/-- [writfold_core::gate::premise::same_set]:
+    Source: 'crates/writfold-core/src/gate/premise.rs', lines 39:0-41:1
     Visibility: public -/
-@[rust_loop]
-def gate.answered_loop
-  (unknown_exit : Slice Std.I32) (code : Std.I32) («at» : Std.Usize) :
+def gate.premise.same_set
+  (declared : Slice (alloc.vec.Vec Std.U8))
+  (recorded : Slice (alloc.vec.Vec Std.U8)) :
   Result Bool
   := do
-  loop
-    (fun at1 => gate.answered_loop.body unknown_exit code at1)
-    «at»
-
-/-- [writfold_core::gate::answered]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 64:0-76:1
-    Visibility: public -/
-def gate.answered
-  (ending : gate.Ending) (unknown_exit : Slice Std.I32) : Result Bool := do
-  match ending with
-  | gate.Ending.Exited code => gate.answered_loop unknown_exit code 0#usize
-  | gate.Ending.Signaled => ok true
-  | gate.Ending.TimedOut => ok true
-  | gate.Ending.Error => ok true
-
-/-- [writfold_core::gate::outcome]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 83:0-92:1
-    Visibility: public -/
-def gate.outcome
-  (ending : gate.Ending) (subject_moved : Bool) (answered : Bool) :
-  Result gate.Outcome
-  := do
-  if subject_moved
-  then ok gate.Outcome.Unknown
-  else
-    if answered
-    then
-      match ending with
-      | gate.Ending.Exited i =>
-        match i with
-        | 0#iscalar => ok gate.Outcome.Pass
-        | _ => ok gate.Outcome.Fail
-      | gate.Ending.Signaled => ok gate.Outcome.Unknown
-      | gate.Ending.TimedOut => ok gate.Outcome.Unknown
-      | gate.Ending.Error => ok gate.Outcome.Unknown
-    else ok gate.Outcome.Unknown
-
-/-- [writfold_core::gate::outcome_kept]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 110:0-120:1
-    Visibility: public -/
-def gate.outcome_kept
-  (ending : gate.Ending) (subject_moved : Bool) (answered : Bool)
-  (kept : gate.Kept) :
-  Result gate.Outcome
-  := do
-  let o ← gate.outcome ending subject_moved answered
-  match kept with
-  | gate.Kept.Nothing => ok o
-  | gate.Kept.All => ok o
-  | gate.Kept.Missing =>
-    match o with
-    | gate.Outcome.Pass => ok gate.Outcome.Unknown
-    | gate.Outcome.Fail => ok gate.Outcome.Fail
-    | gate.Outcome.Unknown => ok gate.Outcome.Unknown
-
-/-- [writfold_core::gate::Evidence]
-    Source: 'crates/writfold-core/src/gate.rs', lines 152:0-161:1
-    Visibility: public -/
-structure gate.Evidence where
-  outcome : gate.Outcome
-  same_definition : Bool
-  same_scope : Bool
-  bound : Bool
-
-/-- [writfold_core::gate::bound]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 166:0-168:1
-    Visibility: public -/
-def gate.bound
-  (same_run : Bool) (same_subject : Bool) (intact : Bool) : Result Bool := do
-  if same_run
-  then if same_subject
-       then ok intact
-       else ok false
-  else ok false
-
-/-- [writfold_core::gate::same_record]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 175:0-180:1
-    Visibility: public -/
-def gate.same_record
-  (recorded_id : Slice Std.U8) (recorded_digest : Slice Std.U8)
-  (id : Slice Std.U8) (digest : Slice Std.U8) :
-  Result Bool
-  := do
-  let b ← core.slice.Slice.is_empty id
-  if b
-  then ok false
-  else
-    let b1 ← core.slice.Slice.is_empty digest
-    if b1
-    then ok false
-    else
-      let b2 ← bytes.same recorded_id id
-      if b2
-      then bytes.same recorded_digest digest
-      else ok false
-
-/-- [writfold_core::gate::bound_record]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 185:0-198:1
-    Visibility: public -/
-def gate.bound_record
-  (same_run : Bool) (recorded_id : Slice Std.U8)
-  (recorded_digest : Slice Std.U8) (id : Slice Std.U8) (digest : Slice Std.U8)
-  (intact : Bool) :
-  Result Bool
-  := do
-  let b ← gate.same_record recorded_id recorded_digest id digest
-  gate.bound same_run b intact
-
-/-- [writfold_core::gate::current]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 202:0-204:1
-    Visibility: public -/
-def gate.current (evidence : gate.Evidence) : Result Bool := do
-  if evidence.bound
-  then if evidence.same_definition
-       then ok evidence.same_scope
-       else ok false
-  else ok false
-
-/-- [writfold_core::gate::newest_bound]: loop body 0:
-    Source: 'crates/writfold-core/src/gate.rs', lines 209:4-216:1
-    Visibility: public -/
-@[rust_loop_body]
-def gate.newest_bound_loop.body
-  (receipts : Slice gate.Evidence) (index : Std.Usize) :
-  Result (ControlFlow Std.Usize (Option Std.Usize))
-  := do
-  if index > 0#usize
-  then
-    let index1 ← index - 1#usize
-    let e ← Slice.index_usize receipts index1
-    if e.bound
-    then ok (done (some index1))
-    else ok (cont index1)
-  else ok (done none)
-
-/-- [writfold_core::gate::newest_bound]: loop 0:
-    Source: 'crates/writfold-core/src/gate.rs', lines 209:4-216:1
-    Visibility: public -/
-@[rust_loop]
-def gate.newest_bound_loop
-  (receipts : Slice gate.Evidence) (index : Std.Usize) :
-  Result (Option Std.Usize)
-  := do
-  loop
-    (fun index1 => gate.newest_bound_loop.body receipts index1)
-    index
-
-/-- [writfold_core::gate::newest_bound]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 207:0-216:1
-    Visibility: public -/
-def gate.newest_bound
-  (receipts : Slice gate.Evidence) : Result (Option Std.Usize) := do
-  let index := Slice.len receipts
-  gate.newest_bound_loop receipts index
-
-/-- [writfold_core::gate::state]: loop body 0:
-    Source: 'crates/writfold-core/src/gate.rs', lines 224:4-240:1
-    Visibility: public -/
-@[rust_loop_body]
-def gate.state_loop.body
-  (receipts : Slice gate.Evidence) (index : Std.Usize) :
-  Result (ControlFlow Std.Usize (gate.State × (Option Std.Usize)))
-  := do
-  if index > 0#usize
-  then
-    let index1 ← index - 1#usize
-    let evidence ← Slice.index_usize receipts index1
-    let b ← gate.current evidence
-    if b
-    then
-      match evidence.outcome with
-      | gate.Outcome.Pass => ok (done (gate.State.Satisfied, some index1))
-      | gate.Outcome.Fail => ok (done (gate.State.Failed, some index1))
-      | gate.Outcome.Unknown => ok (done (gate.State.Unknown, some index1))
-    else ok (cont index1)
-  else
-    let o ← gate.newest_bound receipts
-    match o with
-    | none => ok (done (gate.State.Open, none))
-    | some _ => ok (done (gate.State.Stale, o))
-
-/-- [writfold_core::gate::state]: loop 0:
-    Source: 'crates/writfold-core/src/gate.rs', lines 224:4-240:1
-    Visibility: public -/
-@[rust_loop]
-def gate.state_loop
-  (receipts : Slice gate.Evidence) (index : Std.Usize) :
-  Result (gate.State × (Option Std.Usize))
-  := do
-  loop
-    (fun index1 => gate.state_loop.body receipts index1)
-    index
-
-/-- [writfold_core::gate::state]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 222:0-240:1
-    Visibility: public -/
-def gate.state
-  (receipts : Slice gate.Evidence) :
-  Result (gate.State × (Option Std.Usize))
-  := do
-  let index := Slice.len receipts
-  gate.state_loop receipts index
-
-/-- [writfold_core::gate::about]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 245:0-253:1
-    Visibility: public -/
-def gate.about
-  (recorded_definition : Slice Std.U8) (recorded_content : Slice Std.U8)
-  (definition : Slice Std.U8) (content : Slice Std.U8) :
-  Result Bool
-  := do
-  let b ← bytes.same recorded_definition definition
-  if b
-  then bytes.same recorded_content content
+  let i := Slice.len declared
+  let i1 := Slice.len recorded
+  if i = i1
+  then command.named declared recorded
   else ok false
 
 /-- [writfold_core::gate::Recorded]
-    Source: 'crates/writfold-core/src/gate.rs', lines 257:0-265:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 260:0-268:1
     Visibility: public -/
 structure gate.Recorded where
   outcome : gate.Outcome
@@ -340,8 +125,17 @@ structure gate.Recorded where
   content : alloc.vec.Vec Std.U8
   bound : Bool
 
+/-- [writfold_core::gate::Evidence]
+    Source: 'crates/writfold-core/src/gate.rs', lines 155:0-164:1
+    Visibility: public -/
+structure gate.Evidence where
+  outcome : gate.Outcome
+  same_definition : Bool
+  same_scope : Bool
+  bound : Bool
+
 /-- [writfold_core::gate::evidence]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 270:0-277:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 273:0-280:1
     Visibility: public -/
 def gate.evidence
   (receipt : gate.Recorded) (definition : Slice Std.U8)
@@ -371,8 +165,256 @@ def gate.evidence
         bound := receipt.bound
       }
 
+/-- [writfold_core::gate::premise::evidence]:
+    Source: 'crates/writfold-core/src/gate/premise.rs', lines 50:0-64:1
+    Visibility: public -/
+def gate.premise.evidence
+  (receipt : gate.Recorded) (definition : Slice Std.U8)
+  (content : Slice Std.U8) (same_set : Bool) (pins : Slice pin.Pin) :
+  Result gate.Evidence
+  := do
+  let e ← gate.evidence receipt definition content
+  let b ← if e.same_definition
+            then ok same_set
+            else ok false
+  let b1 ← pin.current_under e.same_scope pins
+  ok { e with same_definition := b, same_scope := b1 }
+
+/-- [writfold_core::gate::answered]: loop body 0:
+    Source: 'crates/writfold-core/src/gate.rs', lines 72:4-79:1
+    Visibility: public -/
+@[rust_loop_body]
+def gate.answered_loop.body
+  (unknown_exit : Slice Std.I32) (code : Std.I32) («at» : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i := Slice.len unknown_exit
+  if «at» < i
+  then
+    let i1 ← Slice.index_usize unknown_exit «at»
+    if i1 = code
+    then ok (done false)
+    else let at1 ← «at» + 1#usize
+         ok (cont at1)
+  else ok (done true)
+
+/-- [writfold_core::gate::answered]: loop 0:
+    Source: 'crates/writfold-core/src/gate.rs', lines 72:4-79:1
+    Visibility: public -/
+@[rust_loop]
+def gate.answered_loop
+  (unknown_exit : Slice Std.I32) (code : Std.I32) («at» : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun at1 => gate.answered_loop.body unknown_exit code at1)
+    «at»
+
+/-- [writfold_core::gate::answered]:
+    Source: 'crates/writfold-core/src/gate.rs', lines 67:0-79:1
+    Visibility: public -/
+def gate.answered
+  (ending : gate.Ending) (unknown_exit : Slice Std.I32) : Result Bool := do
+  match ending with
+  | gate.Ending.Exited code => gate.answered_loop unknown_exit code 0#usize
+  | gate.Ending.Signaled => ok true
+  | gate.Ending.TimedOut => ok true
+  | gate.Ending.Error => ok true
+
+/-- [writfold_core::gate::outcome]:
+    Source: 'crates/writfold-core/src/gate.rs', lines 86:0-95:1
+    Visibility: public -/
+def gate.outcome
+  (ending : gate.Ending) (subject_moved : Bool) (answered : Bool) :
+  Result gate.Outcome
+  := do
+  if subject_moved
+  then ok gate.Outcome.Unknown
+  else
+    if answered
+    then
+      match ending with
+      | gate.Ending.Exited i =>
+        match i with
+        | 0#iscalar => ok gate.Outcome.Pass
+        | _ => ok gate.Outcome.Fail
+      | gate.Ending.Signaled => ok gate.Outcome.Unknown
+      | gate.Ending.TimedOut => ok gate.Outcome.Unknown
+      | gate.Ending.Error => ok gate.Outcome.Unknown
+    else ok gate.Outcome.Unknown
+
+/-- [writfold_core::gate::outcome_kept]:
+    Source: 'crates/writfold-core/src/gate.rs', lines 113:0-123:1
+    Visibility: public -/
+def gate.outcome_kept
+  (ending : gate.Ending) (subject_moved : Bool) (answered : Bool)
+  (kept : gate.Kept) :
+  Result gate.Outcome
+  := do
+  let o ← gate.outcome ending subject_moved answered
+  match kept with
+  | gate.Kept.Nothing => ok o
+  | gate.Kept.All => ok o
+  | gate.Kept.Missing =>
+    match o with
+    | gate.Outcome.Pass => ok gate.Outcome.Unknown
+    | gate.Outcome.Fail => ok gate.Outcome.Fail
+    | gate.Outcome.Unknown => ok gate.Outcome.Unknown
+
+/-- [writfold_core::gate::bound]:
+    Source: 'crates/writfold-core/src/gate.rs', lines 169:0-171:1
+    Visibility: public -/
+def gate.bound
+  (same_run : Bool) (same_subject : Bool) (intact : Bool) : Result Bool := do
+  if same_run
+  then if same_subject
+       then ok intact
+       else ok false
+  else ok false
+
+/-- [writfold_core::gate::same_record]:
+    Source: 'crates/writfold-core/src/gate.rs', lines 178:0-183:1
+    Visibility: public -/
+def gate.same_record
+  (recorded_id : Slice Std.U8) (recorded_digest : Slice Std.U8)
+  (id : Slice Std.U8) (digest : Slice Std.U8) :
+  Result Bool
+  := do
+  let b ← core.slice.Slice.is_empty id
+  if b
+  then ok false
+  else
+    let b1 ← core.slice.Slice.is_empty digest
+    if b1
+    then ok false
+    else
+      let b2 ← bytes.same recorded_id id
+      if b2
+      then bytes.same recorded_digest digest
+      else ok false
+
+/-- [writfold_core::gate::bound_record]:
+    Source: 'crates/writfold-core/src/gate.rs', lines 188:0-201:1
+    Visibility: public -/
+def gate.bound_record
+  (same_run : Bool) (recorded_id : Slice Std.U8)
+  (recorded_digest : Slice Std.U8) (id : Slice Std.U8) (digest : Slice Std.U8)
+  (intact : Bool) :
+  Result Bool
+  := do
+  let b ← gate.same_record recorded_id recorded_digest id digest
+  gate.bound same_run b intact
+
+/-- [writfold_core::gate::current]:
+    Source: 'crates/writfold-core/src/gate.rs', lines 205:0-207:1
+    Visibility: public -/
+def gate.current (evidence : gate.Evidence) : Result Bool := do
+  if evidence.bound
+  then if evidence.same_definition
+       then ok evidence.same_scope
+       else ok false
+  else ok false
+
+/-- [writfold_core::gate::newest_bound]: loop body 0:
+    Source: 'crates/writfold-core/src/gate.rs', lines 212:4-219:1
+    Visibility: public -/
+@[rust_loop_body]
+def gate.newest_bound_loop.body
+  (receipts : Slice gate.Evidence) (index : Std.Usize) :
+  Result (ControlFlow Std.Usize (Option Std.Usize))
+  := do
+  if index > 0#usize
+  then
+    let index1 ← index - 1#usize
+    let e ← Slice.index_usize receipts index1
+    if e.bound
+    then ok (done (some index1))
+    else ok (cont index1)
+  else ok (done none)
+
+/-- [writfold_core::gate::newest_bound]: loop 0:
+    Source: 'crates/writfold-core/src/gate.rs', lines 212:4-219:1
+    Visibility: public -/
+@[rust_loop]
+def gate.newest_bound_loop
+  (receipts : Slice gate.Evidence) (index : Std.Usize) :
+  Result (Option Std.Usize)
+  := do
+  loop
+    (fun index1 => gate.newest_bound_loop.body receipts index1)
+    index
+
+/-- [writfold_core::gate::newest_bound]:
+    Source: 'crates/writfold-core/src/gate.rs', lines 210:0-219:1
+    Visibility: public -/
+def gate.newest_bound
+  (receipts : Slice gate.Evidence) : Result (Option Std.Usize) := do
+  let index := Slice.len receipts
+  gate.newest_bound_loop receipts index
+
+/-- [writfold_core::gate::state]: loop body 0:
+    Source: 'crates/writfold-core/src/gate.rs', lines 227:4-243:1
+    Visibility: public -/
+@[rust_loop_body]
+def gate.state_loop.body
+  (receipts : Slice gate.Evidence) (index : Std.Usize) :
+  Result (ControlFlow Std.Usize (gate.State × (Option Std.Usize)))
+  := do
+  if index > 0#usize
+  then
+    let index1 ← index - 1#usize
+    let evidence ← Slice.index_usize receipts index1
+    let b ← gate.current evidence
+    if b
+    then
+      match evidence.outcome with
+      | gate.Outcome.Pass => ok (done (gate.State.Satisfied, some index1))
+      | gate.Outcome.Fail => ok (done (gate.State.Failed, some index1))
+      | gate.Outcome.Unknown => ok (done (gate.State.Unknown, some index1))
+    else ok (cont index1)
+  else
+    let o ← gate.newest_bound receipts
+    match o with
+    | none => ok (done (gate.State.Open, none))
+    | some _ => ok (done (gate.State.Stale, o))
+
+/-- [writfold_core::gate::state]: loop 0:
+    Source: 'crates/writfold-core/src/gate.rs', lines 227:4-243:1
+    Visibility: public -/
+@[rust_loop]
+def gate.state_loop
+  (receipts : Slice gate.Evidence) (index : Std.Usize) :
+  Result (gate.State × (Option Std.Usize))
+  := do
+  loop
+    (fun index1 => gate.state_loop.body receipts index1)
+    index
+
+/-- [writfold_core::gate::state]:
+    Source: 'crates/writfold-core/src/gate.rs', lines 225:0-243:1
+    Visibility: public -/
+def gate.state
+  (receipts : Slice gate.Evidence) :
+  Result (gate.State × (Option Std.Usize))
+  := do
+  let index := Slice.len receipts
+  gate.state_loop receipts index
+
+/-- [writfold_core::gate::about]:
+    Source: 'crates/writfold-core/src/gate.rs', lines 248:0-256:1
+    Visibility: public -/
+def gate.about
+  (recorded_definition : Slice Std.U8) (recorded_content : Slice Std.U8)
+  (definition : Slice Std.U8) (content : Slice Std.U8) :
+  Result Bool
+  := do
+  let b ← bytes.same recorded_definition definition
+  if b
+  then bytes.same recorded_content content
+  else ok false
+
 /-- [writfold_core::gate::judge]: loop body 0:
-    Source: 'crates/writfold-core/src/gate.rs', lines 284:4-287:5
+    Source: 'crates/writfold-core/src/gate.rs', lines 287:4-290:5
     Visibility: public -/
 @[rust_loop_body]
 def gate.judge_loop.body
@@ -393,7 +435,7 @@ def gate.judge_loop.body
   else ok (done all)
 
 /-- [writfold_core::gate::judge]: loop 0:
-    Source: 'crates/writfold-core/src/gate.rs', lines 284:4-287:5
+    Source: 'crates/writfold-core/src/gate.rs', lines 287:4-290:5
     Visibility: public -/
 @[rust_loop]
 def gate.judge_loop
@@ -408,7 +450,7 @@ def gate.judge_loop
     (all, index)
 
 /-- [writfold_core::gate::judge]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 281:0-289:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 284:0-292:1
     Visibility: public -/
 def gate.judge
   (receipts : Slice gate.Recorded) (definition : Slice Std.U8)
@@ -422,7 +464,7 @@ def gate.judge
   gate.state s
 
 /-- [writfold_core::gate::Said]
-    Source: 'crates/writfold-core/src/gate.rs', lines 337:0-343:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 340:0-346:1
     Visibility: public -/
 structure gate.Said where
   attested : Bool
@@ -431,7 +473,7 @@ structure gate.Said where
   bound : Bool
 
 /-- [writfold_core::gate::stands]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 349:0-357:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 352:0-360:1
     Visibility: public -/
 def gate.stands
   (said : gate.Said) (attested : Bool) (definition : Slice Std.U8)
@@ -449,7 +491,7 @@ def gate.stands
     else ok false
 
 /-- [writfold_core::gate::attests]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 361:0-363:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 364:0-366:1
     Visibility: public -/
 def gate.attests (said : gate.Said) : Result Bool := do
   if said.attested
@@ -457,7 +499,7 @@ def gate.attests (said : gate.Said) : Result Bool := do
   else ok false
 
 /-- [writfold_core::gate::statements]: loop body 0:
-    Source: 'crates/writfold-core/src/gate.rs', lines 374:4-385:5
+    Source: 'crates/writfold-core/src/gate.rs', lines 377:4-388:5
     Visibility: public -/
 @[rust_loop_body]
 def gate.statements_loop.body
@@ -488,7 +530,7 @@ def gate.statements_loop.body
   else ok (done (attested_current, attested_any, waived_current))
 
 /-- [writfold_core::gate::statements]: loop 0:
-    Source: 'crates/writfold-core/src/gate.rs', lines 374:4-385:5
+    Source: 'crates/writfold-core/src/gate.rs', lines 377:4-388:5
     Visibility: public -/
 @[rust_loop]
 def gate.statements_loop
@@ -504,7 +546,7 @@ def gate.statements_loop
     (attested_current, attested_any, waived_current, index)
 
 /-- [writfold_core::gate::statements]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 369:0-391:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 372:0-394:1
     Visibility: public -/
 def gate.statements
   (said : Slice gate.Said) (definition : Slice Std.U8) (content : Slice Std.U8)

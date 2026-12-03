@@ -4573,6 +4573,62 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/gate/premise.rs"
+function = "pin"
+lean = "writfold_core.gate.premise.pin"
+theorems = [
+  "Writfold.Core.GatePremise.gate_premise_unresolved",
+  "Writfold.Core.GatePremise.pin_spec",
+  "Writfold.Core.GatePremise.pin_total",
+  "Writfold.Core.Conform.gate_premise_pin_implements",
+]
+total = "Writfold.Core.GatePremise.pin_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "gate-premise-unresolved-dropped",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/premise.rs"
+function = "same_set"
+lean = "writfold_core.gate.premise.same_set"
+theorems = [
+  "Writfold.Core.GatePremise.same_set_spec",
+  "Writfold.Core.GatePremise.same_set_total",
+]
+total = "Writfold.Core.GatePremise.same_set_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "gate-premise-set-prefix",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/premise.rs"
+function = "evidence"
+lean = "writfold_core.gate.premise.evidence"
+theorems = [
+  "Writfold.Core.GatePremise.evidence_spec",
+  "Writfold.Core.GatePremise.evidence_total",
+  "Writfold.Core.GatePremise.gate_no_premises_refines",
+  "Writfold.Core.GatePremise.gate_premise_set_bound",
+  "Writfold.Core.GatePremise.gate_premise_unheld_never_current",
+  "Writfold.Core.GatePremise.gate_premises_current",
+  "Writfold.Core.GatePremise.gate_premises_no_bypass",
+  "Writfold.Core.Conform.gate_premise_evidence_implements",
+]
+total = "Writfold.Core.GatePremise.evidence_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "gate-premise-drops-pins",
+  "gate-premise-ignores-set",
+  "gate-premise-accepts-on-premises",
+  "gate-premise-absence-invalid",
+]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/plan/round.rs"
 function = "superseded"
 lean = "writfold_core.plan.round.superseded"

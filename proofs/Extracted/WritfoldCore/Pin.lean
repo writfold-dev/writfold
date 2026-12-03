@@ -23,6 +23,25 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
+/-- [writfold_core::pin::revision]:
+    Source: 'crates/writfold-core/src/pin.rs', lines 99:0-112:1
+    Visibility: public -/
+def pin.revision
+  (recorded : Slice Std.U8) (present : Option (Slice Std.U8)) :
+  Result pin.Pin
+  := do
+  match present with
+  | none => ok pin.Pin.Unreadable
+  | some now =>
+    let b ← core.slice.Slice.is_empty recorded
+    if b
+    then ok pin.Pin.Unreadable
+    else
+      let b1 ← bytes.same recorded now
+      if b1
+      then ok pin.Pin.Held
+      else ok pin.Pin.Moved
+
 /-- [writfold_core::pin::holds_from]: loop body 0:
     Source: 'crates/writfold-core/src/pin.rs', lines 45:4-53:1
     Visibility: public -/
@@ -67,6 +86,14 @@ def pin.holds_from
 def pin.holds (pins : Slice pin.Pin) : Result Bool := do
   pin.holds_from pins 0#usize
 
+/-- [writfold_core::pin::current_under]:
+    Source: 'crates/writfold-core/src/pin.rs', lines 87:0-89:1
+    Visibility: public -/
+def pin.current_under (about : Bool) (pins : Slice pin.Pin) : Result Bool := do
+  if about
+  then pin.holds pins
+  else ok false
+
 /-- [writfold_core::pin::timed]:
     Source: 'crates/writfold-core/src/pin.rs', lines 63:0-74:1
     Visibility: public -/
@@ -101,32 +128,5 @@ def pin.nothing_found
   | observe.Status.Timeout => ok false
   | observe.Status.Denied => ok false
   | observe.Status.Error => ok false
-
-/-- [writfold_core::pin::current_under]:
-    Source: 'crates/writfold-core/src/pin.rs', lines 87:0-89:1
-    Visibility: public -/
-def pin.current_under (about : Bool) (pins : Slice pin.Pin) : Result Bool := do
-  if about
-  then pin.holds pins
-  else ok false
-
-/-- [writfold_core::pin::revision]:
-    Source: 'crates/writfold-core/src/pin.rs', lines 99:0-112:1
-    Visibility: public -/
-def pin.revision
-  (recorded : Slice Std.U8) (present : Option (Slice Std.U8)) :
-  Result pin.Pin
-  := do
-  match present with
-  | none => ok pin.Pin.Unreadable
-  | some now =>
-    let b ← core.slice.Slice.is_empty recorded
-    if b
-    then ok pin.Pin.Unreadable
-    else
-      let b1 ← bytes.same recorded now
-      if b1
-      then ok pin.Pin.Held
-      else ok pin.Pin.Moved
 
 end writfold_core

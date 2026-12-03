@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=171 declared_out=206 remainder=0 of 377`
+`LAW_COVERAGE judged=173 declared_out=207 remainder=0 of 380`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1138,7 +1138,7 @@ Law A: an unresolved referent supports no verdict.
 unresolved_never_judged (f : Bool) (w : W) : settle ws false f w = ws.unknown
 ```
 
-- Implemented by: `gate.outcome`, `ground.cited`, `invoke.bound`, `pin.revision`, `prose.verdict`, `referent.settle`, `vale.settle`
+- Implemented by: `gate.outcome`, `gate.premise.pin`, `ground.cited`, `invoke.bound`, `pin.revision`, `prose.verdict`, `referent.settle`, `vale.settle`
 - Caught by: `settle-judges-unresolved`
 
 ### `Calculus.change_needs_refutable`
@@ -1149,7 +1149,7 @@ A claim of change needs a resolved referent that could have shown the opposite.
 change_needs_refutable (r f : Bool) (w : W) (h : ws.claimsChange (settle ws r f w) = true) : r = true ∧ f = true
 ```
 
-- Implemented by: `ground.cited`, `pin.revision`, `referent.settle`
+- Implemented by: `gate.premise.pin`, `ground.cited`, `pin.revision`, `referent.settle`
 - Caught by: `settle-keeps-change-behind`, `settle-judges-unresolved`
 
 ### `Calculus.settle_identity`
@@ -2335,6 +2335,68 @@ record_bound_same (sameRun intact : Bool) {id digest : List α} (hi : id ≠ [])
 - Implemented by: `gate.bound_record`
 - Caught by: `record-bound-forgets-intact`
 
+### `Calculus.premised_iff`
+
+A receipt decides under its premises exactly when it decides without them, it recorded the declared set, and every pin holds.
+
+```lean
+premised_iff (decides sameSet : Bool) (pins : List Tri) : premised decides sameSet pins = true ↔ decides = true ∧ sameSet = true ∧ ∀ t ∈ pins, t = .yes
+```
+
+- Implemented by: `gate.premise.evidence`
+- Caught by: `premised-ignores-pins`, `premised-ignores-set`
+
+### `Calculus.premises_only_withhold`
+
+Premises only withhold: a receipt that decides under its premises decides without them, so a premise never stands in for the subject, the run, the definition or the content.
+
+```lean
+premises_only_withhold {decides sameSet : Bool} {pins : List Tri} (h : premised decides sameSet pins = true) : decides = true
+```
+
+- Implemented by: `gate.premise.evidence`
+
+### `Calculus.premise_unheld_never_decides`
+
+A premise that does not hold (moved: `no`; unresolved: `unknown`) is enough: the receipt does not decide.
+
+```lean
+premise_unheld_never_decides (decides sameSet : Bool) {pins : List Tri} {t : Tri} (ht : t ∈ pins) (hne : t ≠ .yes) : premised decides sameSet pins = false
+```
+
+- Implemented by: `gate.premise.evidence`
+
+### `Calculus.premise_unresolved_never_decides`
+
+A premise that does not resolve is never held (law R): it is `unknown`, and the receipt does not decide.
+
+```lean
+premise_unresolved_never_decides (decides sameSet : Bool) {pins : List Tri} (h : Tri.unknown ∈ pins) : premised decides sameSet pins = false
+```
+
+- Implemented by: `gate.premise.evidence`
+
+### `Calculus.premise_set_bound`
+
+A receipt that recorded another premise set than the one declared now (a premise added or removed since) never decides, whatever its pins.
+
+```lean
+premise_set_bound (decides : Bool) (pins : List Tri) : premised decides false pins = false
+```
+
+- Implemented by: `gate.premise.evidence`
+- Caught by: `premised-ignores-set`
+
+### `Calculus.no_premises_refines`
+
+A gate that declares no premise decides as before premises existed.
+
+```lean
+no_premises_refines (decides : Bool) : premised decides true [] = decides
+```
+
+- Implemented by: `gate.premise.evidence`
+
 ## Counted relations (law V over a count)
 
 From `proofs/Calculus/Counted.lean`.
@@ -3377,6 +3439,8 @@ count_misfit_matches (v : Vocabulary) (kb : KB) (a : Asset) (h : fit v kb a = .m
 | `gate.newest_bound` | `Calculus.deciding` | `Writfold.Core.Conform.gate_newest_bound_implements` |
 | `gate.outcome` | `Calculus.settle` | `Writfold.Core.Conform.gate_outcome_implements` |
 | `gate.outcome_kept` | `Calculus.Tri.and` | `Writfold.Core.Conform.gate_outcome_kept_implements` |
+| `gate.premise.evidence` | `Calculus.premised` | `Writfold.Core.Conform.gate_premise_evidence_implements` |
+| `gate.premise.pin` | `Calculus.settle` | `Writfold.Core.Conform.gate_premise_pin_implements` |
 | `gate.standing` | `Calculus.stand` | `Writfold.Core.Conform.gate_standing_implements` |
 | `gate.state` | `Calculus.deciding` | `Writfold.Core.Conform.gate_state_implements` |
 | `graph.plan` | `Calculus.search` | `Writfold.Core.Conform.graph_plan_implements` |
@@ -3599,6 +3663,7 @@ count_misfit_matches (v : Vocabulary) (kb : KB) (a : Asset) (h : fit v kb a = .m
 | `gate.bound` | a conjunction of three facts (bound_spec); an input of the counts predicate |
 | `gate.current` | the counts predicate of the deciding receipt (current_spec); linked through gate.state |
 | `gate.evidence` | assembles a receipt's facts from bytes (evidence_spec); linked through gate.judge |
+| `gate.premise.same_set` | byte equality of the receipt's recorded premise IDs with the declared ones, in order (same_set_spec); the sameSet input of premised, linked through gate.premise.evidence |
 | `gate.same_record` | byte equality of a receipt's recorded id and digest with the present ones, and a present record that was read (same_record_spec); an input of bound_record, linked as Calculus.sameRecord |
 | `gate.stands` | whether one statement is about the present (stands_spec); inside gate.statements, whose flags gate.standing reads |
 | `gate.statements` | folds statements into three flags (statements_spec); the flags are gate.standing's inputs, linked there |
