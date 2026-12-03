@@ -6,14 +6,14 @@ implementation: not-started
 authors:
   - tknawara
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 issue: "https://github.com/writfold-dev/writfold/issues/332"
-milestone: "Later"
+milestone: "v0.6.0-dev.64"
 supersedes: []
 superseded_by: []
 blocked_on:
   - "an amendment with the exact CLI and JSON normal form of the view"
-  - "a named consumer of the view (the journey's stage 9, or a harness)"
+  - "stage 9 fixture and normal-form review before public query wiring"
 ---
 
 # RFC: Execution vocabulary
@@ -187,6 +187,16 @@ A full contract implementation needs an RFC amendment containing the
 selected grammar, exact consuming operation and retention shape. This
 proposal does not freeze an untested JSON Schema subset.
 
+## 3 December follow-through (proposed amendment)
+
+Stage 1–8 of the journey shipped in dev.58; stage 9 is a concrete consumer, and #344 schedules the first slice of #332 for dev.64. Keep it a draft until groomed. #345 proposes a shared record-interpretation boundary; reuse identity/referent, source, coverage and evidence class abstractions where they exist, without making this read-only slice wait for a wholesale migration.
+
+**First-slice boundary.** A finite internal/fixture normal form, not a new command or schema commitment: a snapshot identity (root(s), definition/content pins and inventory account); typed nodes (definition, template step, instantiated step, run, invocation, receipt, premise, reflection, domain referent); typed edges (source ID, relation, target reference or unresolved/ambiguous outcome, source witness, evidence class); explicit unresolved/unread remainder and per-scope completeness. Keep definition identity distinct from revision, template vs instance and invocation vs receipt. Use the sort register and existing domain IDs rather than reauthoring built-ins as assets. Any queried standing must reuse the existing judgment on the same facts, not a SQL approximation. If a new public schema is later chosen, register it and amend this RFC with exact CLI/JSON first.
+
+**Acceptance extension.** Stage 9 must trace a real deterministic worker through profile → skill → tool declaration → plan step → gate/delivery → invocation/candidate → receipt and domain-premise revision, then reflection. Include a fixture with a grant and no observed call, a reported call without independent evidence, an observed payload that fails its contract (when #146 ships), a wrong-subject receipt, a stale definition/premise, duplicate/missing target and an incomplete root. Positive edges have a source; negative answers require relevant whole coverage; a grant or report never becomes checked evidence. Compare against existing inspect/status outputs and a rebuilt index. No claim that the fake worker proves real model adherence.
+
+**Scheduling recommendation for grooming.** Keep #332's dev.64 first slice. Make #116's checker-resource completeness/currency and #146's actual observed request/response checks explicit near-term successors (coordinate shared bindings rather than two mechanisms). #108 owns reviewed lesson applicability and use; connect lesson/observation sources without a new automatic-learning claim. Neither the deferred contract validator nor new public query syntax blocks the finite view. All new decisions still need the obligations above and gate evidence before wiring.
+
 ## Compatibility and reversibility
 
 Existing definitions and record formats remain the source. A derived view
@@ -247,3 +257,4 @@ by the fixtures; they do not block the existing native domain vocabulary.
   form and the fixture against `agent inspect`) can then be accepted on its
   own. #146 stays behind it. See the
   [standards decision](2026-12-02-ontology-standards-decision.md).
+- 2026-12-03: proposed owner-review amendment after dev.60; stage 9 is now the named consumer and dev.64 the scheduled first slice. Added internal model constraints and evidence matrix; no acceptance or public API change.
