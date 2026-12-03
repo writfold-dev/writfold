@@ -196,6 +196,18 @@ A token's own `ttl=` wins over `default_ttl`. A kind without a file behaves as d
 
 `brief`, `context` and `why` show cached verdicts, which only `stale` rewrites, so a new or changed declaration takes effect at the next `writfold kb stale`.
 
+### A citation of a record at a revision
+
+Built in v0.6.0-dev.65 ([#256](https://github.com/writfold-dev/writfold/issues/256)). A `kind=record` (by `path=`) or `kind=proposal` (by `id=`) token may add `blob=`, the Git blob of the record's file as it was read, the same revision a plan step's premise records:
+
+```text
+$ git hash-object proposals/decision/2026-03-02-batch-ledger-writes/proposal.md
+1e78d437…
+Writes are batched ⟦cite kind=proposal id=decision/2026-03-02-batch-ledger-writes state=accepted blob=1e78d437…⟧.
+```
+
+`kb stale` reads it `fresh` while the file has that blob and the state is the cited one; `changed` with `revision <old> → <new>` when any byte of the file moved (its `updated:` line too); `changed` with `state a → b` when the state moved, as without `blob=`; `gone` when no record answers; `unverifiable` when the file cannot be hashed here. A row that is not fresh adds `record: ID [STATE]` (the state now, flagged `!stale` when the reading no longer holds), `old:` (the newest commit of this clone that holds the cited revision at the record's path, with the `writfold kb status ID --at COMMIT` that reads it, or `[unresolved]` when no commit here holds it; it never offers the successor's text) and, for a superseded record, `successor:` (the told successor, or `unknown` with why). `why` adds the same lines under a pinned record's `cite:` line. An older binary ignores `blob=` on these kinds and compares the state only.
+
 ## Which project a brief is for
 
 `writfold kb brief P` is for project `P` and `brief --all` for the whole KB. With neither, `brief` (and session start) takes the first of these that names anything, strongest first (from v0.6.0-dev.53, [#328](https://github.com/writfold-dev/writfold/issues/328)):

@@ -39,10 +39,21 @@ More than three read `… found fresh: A @p:l, B @p:l, C @p:l (+N more)`. Rows, 
 | `!expired` | a time-limited citation (`ttl`, or its kind's `default_ttl`) ran out | look again and re-cite |
 | `!unverifiable` | no local clone of the cited repository (`repo-not-local`), bytes a partial clone lacks (`blob-not-local`), a Git failure in that clone (`git-error: …`); or a token without `seen=`, or without a field its kind declaration requires (the reason names it) | add or replace the clone ([`kb repos`](#local-clones-kb-repos)), or complete the token |
 | `!superseded→<id>` | a decision was replaced | follow the arrow |
+| `!successor-unknown` | a replaced decision's `superseded_by` chain has a gap, a branch, a cycle or more than 16 links, so no current successor can be told (from v0.6.0-dev.65) | fix the `superseded_by` field the line names |
 | `!past-ttl` | an asset's `verified_at` plus `ttl` has passed | verify the asset |
 | `!regression` | an investigation opened after its signature was marked fixed | the fix may not have held |
 
 Code citations are checked against local clones only ([below](#local-clones-kb-repos)).
+
+A record citation that pins a revision (`blob=`, from v0.6.0-dev.65, [#256](https://github.com/writfold-dev/writfold/issues/256); [kb-layout](kb-layout.md#a-citation-of-a-record-at-a-revision)) also reads `!changed` when the record's file moved under the same state, and its row keeps the record's state apart from the reading's currency:
+
+```text
+cite proposal:decision/2026-03-02-batch-ledger-writes [changed] at c49b4bbacf2d revision 1e78d437 → 350b3858 @harbor/STATUS.md:15 !changed
+  record: proposal/decision/2026-03-02-batch-ledger-writes [accepted] @proposals/decision/2026-03-02-batch-ledger-writes/proposal.md:5 !stale
+  old: 1e78d437 at d5db758bda80: writfold kb status proposal/decision/2026-03-02-batch-ledger-writes --at d5db758bda80
+```
+
+`[accepted]` is the record's state; `!stale` says the reading no longer holds. A proposed record that has not moved reads `record: … [proposed]` with no flag. `old:` is where the cited text can still be read; `old: … [unresolved]` when no commit of this clone holds it.
 
 A cited file that is no longer at its path is followed (built in v0.5.0-dev.2). An unchanged file found at another path is `!moved→<path>:a-b`. A file renamed with edits is found by Git's rename detection from the cited `rev=` to the checked commit, and is `!moved→<path>:a-b` only when the cited lines are found intact in the new file; otherwise it is `!gone` with the detail `renamed to <path>; span not found`. A renamed file is never reported fresh, even when the cited lines kept their numbers. A token without `rev=`, or whose commit is not in the local clone, stays `!gone` and the detail says why. At most 64 distinct cited commits are followed per `stale` run; citations of the rest are `!gone` with `rename-unchecked`.
 
