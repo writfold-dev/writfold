@@ -114,6 +114,12 @@ pub(super) fn summarise(answer: &mut Answer, c: &Counts, s: Since, v: &super::Vo
         answer.trailer_json.push((name, json!(n)));
     }
     answer.words.push(("identity", short(&v.identity())));
+    let well = match super::sema::well_formed(v) {
+        Fact::Met => "yes",
+        Fact::Unmet => "no",
+        Fact::Unknown => "unknown",
+    };
+    answer.trailer_json.push(("well_formed", json!(well)));
     answer.flagged = verdict != Fact::Met;
     let mut report = v.report();
     report.extend(super::sema::of_vocabulary(v));

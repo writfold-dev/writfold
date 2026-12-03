@@ -343,6 +343,9 @@ class Producer:
         # The Rust sema and Lean's `check` agree on shared cases (#302).
         self.simple("wf-cases-self-test", [sys.executable, "proofs/wf_cases.py", "--self-test"])
         self.simple("wf-cases", [sys.executable, "proofs/wf_cases.py"])
+        # The TOML subset against Python's tomllib (#336).
+        self.simple("toml-subset-self-test", [sys.executable, "scripts/toml_subset.py", "--self-test"])
+        self.simple("toml-subset", [sys.executable, "scripts/toml_subset.py"])
         self.simple("kb-timing-self-test", [sys.executable, "scripts/kb_timing.py", "--self-test"])
         # Every RFC's status and implementation are README values, and the
         # README's index agrees with the frontmatter (#223).

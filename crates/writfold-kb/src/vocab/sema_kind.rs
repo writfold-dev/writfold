@@ -4,45 +4,20 @@
 //! parent's `enum` values; `required` names a declared field. Faults are
 //! errors, but for `required`, which is a warning.
 use super::names::Found;
-use super::sema::{Ent, Input, ambiguous, undefined, whence};
+use super::sema::{Ent, Input, whence};
+use super::wf_render::Cx;
 use super::{Allowed, FieldDecl, FieldType, Kind};
 use crate::defs::{Sink, Spanned};
 use writfold_core::diag::Severity;
 
-pub(super) fn kind(s: &mut Sink<'_>, e: &Ent<'_, Kind>, input: &Input<'_>) {
-    let k = e.decl;
-    if let Some(parent) = &k.is_a {
-        parent_ref(s, e, parent, input);
-        looped(s, e, input);
-    }
-    lifecycle_conflict(s, e, input);
+pub(super) fn kind(s: &mut Sink<'_>, e: &Ent<'_, Kind>, cx: &Cx<'_, '_, '_>) {
+    let (k, input) = (e.decl, cx.input);
+    lifecycle_conflict(s, e, cx);
     for f in &k.fields {
         own(s, f);
         inherited(s, f, (e, input));
     }
     required(s, e, input);
-}
-
-/// `is_a` names one declared kind: not none, not several.
-fn parent_ref(s: &mut Sink<'_>, e: &Ent<'_, Kind>, parent: &Spanned<String>, input: &Input<'_>) {
-    let known: Vec<&str> = (input.names.kind_choices().into_iter())
-        .filter(|n| *n != e.qname)
-        .collect();
-    let all = input.names.kind_choices();
-    let at = (e.ns(), known.as_slice());
-    match input.names.kind(e.ns(), &parent.value) {
-        Found::One(_) => {}
-        Found::Missing => undefined(
-            s,
-            Some(parent.span),
-            ("kind", &parent.value, super::KINDS),
-            at,
-        ),
-        Found::Many(m) => {
-            let listed: Vec<&str> = m.iter().filter_map(|i| all.get(*i).copied()).collect();
-            ambiguous(s, Some(parent.span), ("kind", &parent.value), &listed);
-        }
-    }
 }
 
 /// The kinds `e` is a subkind of, nearest first; it stops at a name that
@@ -66,45 +41,55 @@ fn ancestors<'i, 'a>(e: &Ent<'a, Kind>, input: &'i Input<'a>) -> Vec<&'i Ent<'a,
     out
 }
 
-/// A kind that names a lifecycle other than the one a kind above it
-/// names (a subkind takes its parent's, owner question 3 of #320).
-fn lifecycle_conflict(s: &mut Sink<'_>, e: &Ent<'_, Kind>, input: &Input<'_>) {
+/// A kind that names a lifecycle other than one a kind above it names
+/// (a subkind takes its parent's, owner question 3 of #320), as the
+/// checker found it: said once, against the nearest such kind.
+fn lifecycle_conflict(s: &mut Sink<'_>, e: &Ent<'_, Kind>, cx: &Cx<'_, '_, '_>) {
     let (Some(mine), Some(at)) = (&e.decl.lifecycle, e.decl.lifecycle_at) else {
         return;
     };
-    let all = input.names.lifecycle_choices();
-    let qualified = |ns: &str, name: &str| match input.names.lifecycle(ns, name) {
+    let Some(me) = cx.n.get(&e.qname) else {
+        return;
+    };
+    let conflicts = cx.conflicts(me);
+    if conflicts.is_empty() {
+        return;
+    }
+    let all = cx.input.names.lifecycle_choices();
+    let qualified = |ns: &str, name: &str| match cx.input.names.lifecycle(ns, name) {
         Found::One(i) => all.get(i).map(|q| (*q).to_owned()),
         _ => None,
     };
     let Some(mine_q) = qualified(e.ns(), mine) else {
         return;
     };
-    for parent in ancestors(e, input) {
+    for parent in ancestors(e, cx.input) {
         let Some(theirs) = &parent.decl.lifecycle else {
             continue;
         };
+        let named = cx.n.get(&parent.qname);
         let Some(theirs_q) = qualified(parent.ns(), theirs) else {
-            return;
+            continue;
         };
-        if theirs_q != mine_q {
-            let why = format!(
-                "kind {:?} names lifecycle {mine_q:?}, and kind {:?} above it names {theirs_q:?}",
-                e.qname, parent.qname
-            );
-            let d = s.push(Severity::Error, "value.conflict", Some(at), why);
-            d.label = "a subkind takes its parent's lifecycle".into();
-            d.help = Some(format!(
-                "remove `lifecycle`, or write lifecycle = \"{theirs}\""
-            ));
+        if theirs_q == mine_q || !named.is_some_and(|a| conflicts.contains(&a)) {
+            continue;
         }
+        let why = format!(
+            "kind {:?} names lifecycle {mine_q:?}, and kind {:?} above it names {theirs_q:?}",
+            e.qname, parent.qname
+        );
+        let d = s.push(Severity::Error, "value.conflict", Some(at), why);
+        d.label = "a subkind takes its parent's lifecycle".into();
+        d.help = Some(format!(
+            "remove `lifecycle`, or write lifecycle = \"{theirs}\""
+        ));
         return;
     }
 }
 
 /// An `is_a` that leads back to the kind: reported once, in the file of
 /// the loop's first name, naming the whole loop.
-fn looped(s: &mut Sink<'_>, e: &Ent<'_, Kind>, input: &Input<'_>) {
+pub(super) fn looped(s: &mut Sink<'_>, e: &Ent<'_, Kind>, input: &Input<'_>) {
     let Some(first) = &e.decl.is_a else { return };
     let mut path = vec![e.qname.clone()];
     let mut at = e.ns().to_owned();
@@ -180,22 +165,6 @@ fn own(s: &mut Sink<'_>, f: &FieldDecl) {
             d.label = "not an integer field".into();
             d.help = Some(format!("remove `{name}`, or write type = \"integer\""));
         }
-    }
-    if let (Some(low), Some(high)) = (&f.minimum, &f.maximum)
-        && low.value > high.value
-    {
-        let line = s.at(high.span).line;
-        let why = format!(
-            "`minimum` {} is above `maximum` {} in field `{key}`",
-            low.value, high.value
-        );
-        let d = s.push(Severity::Error, "value.conflict", Some(low.span), why);
-        d.label = "above the maximum".into();
-        d.help = Some(format!(
-            "write a `minimum` of at most {}, or raise `maximum`",
-            high.value
-        ));
-        d.notes.push(format!("`maximum` is on line {line}"));
     }
 }
 

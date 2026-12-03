@@ -17,7 +17,8 @@ impl Check<'_> {
     }
 
     /// Report every key not in `allowed`; suggestions come from
-    /// `candidates` minus the keys already in the file.
+    /// `candidates` minus the keys already in the file, and the note that
+    /// lists the keys lists every candidate, the reader's own table (#338).
     pub fn unknown_keys(&mut self, allowed: &[&str], candidates: &[&str], label: &str) {
         let present: Vec<String> = self
             .doc
@@ -54,7 +55,7 @@ impl Check<'_> {
                     d.help(help);
                 }
                 None => {
-                    if let Some(set) = listed(&open) {
+                    if let Some(set) = listed(candidates) {
                         d.note(format!("the keys {what} takes are {set}"));
                     }
                 }

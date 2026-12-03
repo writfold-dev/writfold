@@ -38,6 +38,8 @@ pub mod since;
 mod since_receipts;
 pub mod vref;
 pub mod walk;
+pub mod wf;
+pub mod wf_render;
 
 use crate::defs::Spanned;
 pub use load::{Group, Parsed, Vocabulary, load};

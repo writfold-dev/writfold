@@ -16,6 +16,7 @@ use super::{Kind, Lifecycle, Relation};
 use crate::defs::Sink;
 use writfold_core::diag::suggest::did_you_mean;
 use writfold_core::diag::{Report, Severity, Span};
+use writfold_core::guard::Fact;
 
 /// One parsed file with the text it was read from.
 pub struct Ent<'a, T> {
@@ -123,42 +124,10 @@ pub(super) fn ambiguous(
     d.help = Some(format!("write the qualified name: {all}"));
 }
 
-/// Look a name up, and report it when it finds none or several. `true`
-/// when it found one.
-pub(super) fn resolve(
-    s: &mut Sink<'_>,
-    span: Option<Span>,
-    (what, name, dir): (&str, &str, &str),
-    (from, known): (&str, &[&str]),
-) -> bool {
-    match names::find(known.iter().copied(), from, name) {
-        Found::One(_) => true,
-        Found::Missing => {
-            undefined(s, span, (what, name, dir), (from, known));
-            false
-        }
-        Found::Many(at) => {
-            let listed: Vec<&str> = at.iter().filter_map(|i| known.get(*i).copied()).collect();
-            ambiguous(s, span, (what, name), &listed);
-            false
-        }
-    }
-}
-
-fn lifecycle_ref(
-    s: &mut Sink<'_>,
-    (name, span): (&Option<String>, Option<Span>),
-    (from, input): (&str, &Input),
-) {
-    let Some(name) = name else { return };
-    let dir = super::LIFECYCLES;
-    let known = input.names.lifecycle_choices();
-    resolve(s, span, ("lifecycle", name, dir), (from, &known));
-}
-
-fn relation(s: &mut Sink<'_>, e: &Ent<'_, Relation>, input: &Input) {
+/// `each_from` with no `from` (a warning; the relation's names are the
+/// checker's, [`super::wf_render::relation`]).
+fn relation(s: &mut Sink<'_>, e: &Ent<'_, Relation>) {
     let r = e.decl;
-    lifecycle_ref(s, (&r.lifecycle, r.lifecycle_at), (e.ns(), input));
     if let (Some(each), None) = (&r.each_from, &r.from) {
         // No `from` means every asset of every kind is judged (#321).
         let why = format!(
@@ -169,37 +138,41 @@ fn relation(s: &mut Sink<'_>, e: &Ent<'_, Relation>, input: &Input) {
         d.label = "counted over every asset".into();
         d.help = Some("add `from = [...]` naming the kinds that must have it".into());
     }
-    for end in [&r.from, &r.to].into_iter().flatten() {
-        for (word, span) in end.words.iter().zip(&end.spans) {
-            let known = input.names.kind_choices();
-            let at = (e.ns(), known.as_slice());
-            resolve(s, Some(*span), ("kind", word, super::KINDS), at);
-        }
-    }
 }
 
-/// Every fault among the declarations of `input`.
+/// Every fault among the declarations of `input`: the clauses of `WF`
+/// decided by the proved checker (`writfold_core::ontology::check`,
+/// [`super::wf`]) and said by [`super::wf_render`], then the warnings
+/// and the checks `WF` does not state, pass by pass.
 pub fn check(input: &Input<'_>) -> Report {
+    let normal = super::wf::normal(input, true);
+    let faults = super::wf::faults(&normal);
+    let cx = super::wf_render::Cx {
+        n: &normal,
+        faults: &faults,
+        input,
+    };
     let mut report = Report::default();
     let mut add = |s: Sink<'_>| {
         if !s.found.is_empty() {
             report.extend(s.report());
         }
     };
-    for e in &input.kinds {
+    for (at, e) in input.kinds.iter().enumerate() {
         let mut s = Sink::new(e.shown, e.text);
-        let life = (&e.decl.lifecycle, e.decl.lifecycle_at);
-        lifecycle_ref(&mut s, life, (e.ns(), input));
-        super::sema_kind::kind(&mut s, e, input);
+        super::wf_render::kind(&mut s, &cx, at, e);
+        super::sema_kind::kind(&mut s, e, &cx);
         add(s);
     }
-    for e in &input.relations {
+    for (at, e) in input.relations.iter().enumerate() {
         let mut s = Sink::new(e.shown, e.text);
-        relation(&mut s, e, input);
+        super::wf_render::relation(&mut s, &cx, at, e);
+        relation(&mut s, e);
         add(s);
     }
-    for e in &input.lifecycles {
+    for (at, e) in input.lifecycles.iter().enumerate() {
         let mut s = Sink::new(e.shown, e.text);
+        super::wf_render::lifecycle(&mut s, &cx, at, e);
         super::sema_life::lifecycle(&mut s, e.decl);
         add(s);
     }
@@ -219,24 +192,44 @@ fn ents<'a, T>(group: &'a super::Group<T>) -> Vec<Ent<'a, T>> {
     group.files.iter().filter_map(read).collect()
 }
 
-/// Every fault among the declarations of a loaded vocabulary (`kb vocab
-/// check`); the faults of files that did not parse are the readers'.
-pub fn of_vocabulary(v: &super::Vocabulary) -> Report {
-    let qnames = |files: Vec<String>| files;
-    let input = Input {
+/// The declarations of a loaded vocabulary that parsed, and every file's name.
+fn qnames<T>(files: &[super::Parsed<T>]) -> Vec<String> {
+    files.iter().map(super::Parsed::qname).collect()
+}
+
+fn input_of(v: &super::Vocabulary) -> Input<'_> {
+    Input {
         kinds: ents(&v.kinds),
         relations: ents(&v.relations),
         lifecycles: ents(&v.lifecycles),
         names: Names {
-            kinds: qnames(v.kinds.files.iter().map(super::Parsed::qname).collect()),
-            lifecycles: qnames(
-                v.lifecycles
-                    .files
-                    .iter()
-                    .map(super::Parsed::qname)
-                    .collect(),
-            ),
+            kinds: qnames(&v.kinds.files),
+            lifecycles: qnames(&v.lifecycles.files),
         },
-    };
-    check(&input)
+    }
+}
+
+/// Every fault among the declarations of a loaded vocabulary (`kb vocab
+/// check`); the faults of files that did not parse are the readers'.
+pub fn of_vocabulary(v: &super::Vocabulary) -> Report {
+    check(&input_of(v))
+}
+
+/// What the proved checker (`writfold_core::ontology::check`) finds in
+/// the declarations of a loaded vocabulary that parsed, each fault once.
+pub fn faults(v: &super::Vocabulary) -> Vec<writfold_core::ontology::Fault> {
+    super::wf::faults(&super::wf::normal(&input_of(v), whole(v)))
+}
+
+fn whole(v: &super::Vocabulary) -> bool {
+    v.kinds.whole() && v.relations.whole() && v.lifecycles.whole()
+}
+
+/// The proved verdict on a loaded vocabulary
+/// (`writfold_core::ontology::well_formed`): no when the checker found a
+/// fault; yes only when every file of the three directories read and it
+/// found none; otherwise unknown. A vocabulary that did not read is never
+/// a well-formed empty one.
+pub fn well_formed(v: &super::Vocabulary) -> Fact {
+    writfold_core::ontology::well_formed(whole(v), !faults(v).is_empty())
 }

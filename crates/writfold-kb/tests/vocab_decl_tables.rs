@@ -139,3 +139,19 @@ fn each_fault_of_the_new_keys_is_reported_at_its_place() -> TestResult {
     assert_eq!(expected, out, "golden vocab-decl-faults.txt differs");
     Ok(())
 }
+
+#[test]
+fn an_unknown_field_key_lists_every_key_a_field_takes() -> TestResult {
+    // #338: the note listed the keys not yet written, so it left out `type`.
+    let text = KIND.replace("minimum = 0\n", "pattern = \"x\"\n");
+    let report = match decl::kind(&text, "service", "kinds/service.toml") {
+        Ok(_) => return Err("an unknown key read".into()),
+        Err(report) => report,
+    };
+    let notes: Vec<&String> = report.diagnostics.iter().flat_map(|d| &d.notes).collect();
+    let all = writfold_core::diag::suggest::listed(&writfold_kb::vocab::decl_field::KEYS);
+    let want = format!("the keys a field takes are {}", all.ok_or("no list")?);
+    assert!(notes.iter().any(|n| **n == want), "{notes:?}");
+    assert!(want.contains("type"), "{want}");
+    Ok(())
+}

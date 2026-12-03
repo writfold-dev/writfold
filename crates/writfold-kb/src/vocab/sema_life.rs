@@ -14,7 +14,6 @@ pub(super) fn lifecycle(s: &mut Sink<'_>, l: &Lifecycle) {
     let all: Vec<&Edge> = l.edges.iter().chain(&l.past).collect();
     reach(s, l, &all);
     both(s, l);
-    needs(s, l);
     super::sema_invariant::invariants(s, l);
 }
 
@@ -70,8 +69,9 @@ fn both(s: &mut Sink<'_>, l: &Lifecycle) {
     }
 }
 
-/// A `[needs]` key that is in neither `edges` nor `past`.
-fn needs(s: &mut Sink<'_>, l: &Lifecycle) {
+/// A `[needs]` key that is in neither `edges` nor `past`, as the
+/// checker found it (`not_edge`).
+pub(super) fn needs(s: &mut Sink<'_>, l: &Lifecycle, not_edge: &dyn Fn(&str, &str) -> bool) {
     let mut known: Vec<String> = l
         .edges
         .iter()
@@ -82,7 +82,7 @@ fn needs(s: &mut Sink<'_>, l: &Lifecycle) {
     known.dedup();
     let choices: Vec<&str> = known.iter().map(String::as_str).collect();
     for n in &l.needs {
-        if l.edges.contains(&n.edge) || l.past.contains(&n.edge) {
+        if !not_edge(&n.edge.0, &n.edge.1) {
             continue;
         }
         let why = format!(
