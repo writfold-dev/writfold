@@ -4,9 +4,9 @@ use super::args::Common;
 use super::writes::get;
 use std::path::PathBuf;
 use writfold_kb::Verb;
-use writfold_kb::plan::PlanVerb;
+use writfold_kb::plan::{PlanVerb, Selection};
 
-pub const USAGE: &str = "usage: plan set <template>|--from FILE [--run ID] [--repo DIR] | plan use <template> [--again] [--run ID] [--repo DIR] | plan status [--run ID] [--repo DIR] [--gates] | plan again [--run ID] [--repo DIR] | plan advance [--run ID] [--repo DIR] | plan skip --reason TEXT --by WHO [--run ID] [--repo DIR] | plan repin --reason TEXT --by WHO [--run ID] [--repo DIR]";
+pub const USAGE: &str = "usage: plan set <template>|--from FILE [--run ID] [--repo DIR] | plan use <template> [--again] [--run ID] [--repo DIR] | plan status [--run ID] [--repo DIR] [--gates] | plan again [--run ID] [--repo DIR] | plan advance [--run ID] [--repo DIR] | plan skip --reason TEXT --by WHO [--run ID] [--repo DIR] | plan repin --reason TEXT --by WHO [--step PATH --premise ID --revision REV] [--run ID] [--repo DIR]";
 
 /// The plan verb, or why the arguments do not name one.
 pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
@@ -29,6 +29,7 @@ pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
     if (reason.is_some() || by.is_some()) && !matches!(sub, Some("skip" | "repin")) {
         return Err("--reason and --by belong to plan skip and plan repin".into());
     }
+    let premise = selection(common, sub)?;
     let verb = match positional {
         [s, name] if s == "set" && from.is_none() => PlanVerb::Set {
             template: Some(name.clone()),
@@ -62,10 +63,30 @@ pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
             by: by.ok_or("plan repin needs --by WHO")?,
             run,
             repo,
+            premise,
         },
         _ => return Err(USAGE.into()),
     };
     Ok(Verb::Plan(verb))
+}
+
+/// `plan repin --premise ID --step PATH --revision REV` (#327): all three
+/// or none; never on another verb.
+fn selection(common: &Common, sub: Option<&str>) -> Result<Option<Selection>, String> {
+    let (step, premise) = (get(common, "step"), get(common, "premise"));
+    let revision = get(common, "revision");
+    match (step, premise, revision) {
+        (None, None, None) => Ok(None),
+        _ if sub != Some("repin") => {
+            Err("--step, --premise and --revision belong to plan repin".into())
+        }
+        (Some(step), Some(premise), Some(revision)) => Ok(Some(Selection {
+            step,
+            premise,
+            revision,
+        })),
+        _ => Err("plan repin --premise needs --step PATH, --premise ID and --revision REV".into()),
+    }
 }
 
 #[cfg(test)]
@@ -126,6 +147,9 @@ mod tests {
             "plan repin --reason x",
             "plan repin --by me",
             "plan repin now --reason x --by me",
+            "plan repin --reason x --by me --premise D-1",
+            "plan repin --reason x --by me --step a#1/b --revision 0123abcd",
+            "plan skip --reason x --by me --premise D-1 --step a#1/b --revision 0123abcd",
             "plan",
             "plan set",
             "plan set a b",

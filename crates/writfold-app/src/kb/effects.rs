@@ -111,7 +111,7 @@ plan status | never | index | no | plan status
 plan again | always | index | no | - a write by design: the run graph
 plan advance | always | index | no | - a write by design: the run graph
 plan skip | always | index | no | - a write by design: the run graph
-plan repin | always | index | no | - a write by design: the run's pin
+plan repin | always | index | no | - a write by design: the run's pin, or a premise adoption
 hook session-start | never | yes | no | hook session-start
 hook pre-compact | never | yes | no | hook pre-compact
 hook post-compact | never | yes | no | hook post-compact

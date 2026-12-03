@@ -149,7 +149,12 @@ pub fn judge(definition: &Definition, recorded: &[Recorded], present: &Present) 
                 Now::Missing | Now::Ambiguous(_) | Now::Unreadable => (false, &[][..]),
             };
             let pin = writfold_core::gate::premise::pin(recorded.blob.as_bytes(), resolved, blob);
-            Judged { recorded, now, pin }
+            Judged {
+                recorded,
+                now,
+                pin,
+                adoption: None,
+            }
         })
         .collect();
     Premised { same_set, judged }

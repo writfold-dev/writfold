@@ -65,6 +65,7 @@ pub fn verb(w: &World, verb: &str) -> PlanVerb {
             by,
             run,
             repo,
+            premise: None,
         },
         _ => PlanVerb::Advance { run, repo },
     }

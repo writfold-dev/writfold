@@ -1,7 +1,7 @@
 //! The flag names the write verbs accept: those that take a value and the switches.
 
 /// Flags that take a value.
-pub const VALUES: [&str; 56] = [
+pub const VALUES: [&str; 59] = [
     "part",
     "policy",
     "candidate",
@@ -58,6 +58,9 @@ pub const VALUES: [&str; 56] = [
     "projects",
     "aliases",
     "notes",
+    "step",
+    "premise",
+    "revision",
 ];
 
 /// Flags without a value.

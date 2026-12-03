@@ -208,7 +208,9 @@ plans (the run graph; templates in .writfold/plans/<name>.toml; Writfold records
   plan skip --reason TEXT --by WHO [--run ID]
                                    close the current step without calling it done
   plan repin --reason TEXT --by WHO [--run ID] [--repo DIR]
-                                   adopt the policy as it is now when it moved since the run pinned it
+                                   adopt the policy as it is now when it moved since the run pinned it;
+                                   with --step PATH --premise ID --revision REV, adopt instead the record's
+                                   revision for that one premise of that done step (a statement, not a check)
 
 harness:
   hook session-start|pre-compact|post-compact|stop|session-end|pre-tool-use|post-tool-use

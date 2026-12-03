@@ -49,6 +49,7 @@ fn repin(w: &World) -> TestResult<(String, u8)> {
             by: "owner".into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
+            premise: None,
         }),
     )
 }

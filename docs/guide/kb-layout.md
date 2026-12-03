@@ -121,6 +121,7 @@ runs/run-20261112T211025Z-7fe148/
   plan/                the run graph's event log: one splice-, done- or skip- file per event
                        (writfold-plan-event/1; see run-graph.md)
   plan/templates/      the plan templates a run spliced, kept by digest
+  plan/adoptions/      premises adopted on the record (plan repin --premise), one file each
   policy/              pins: the gate and required-step definitions the run adopted
                        (writfold-policy-pin/1; moved by plan repin)
   evidence/<receipt>/  files a gate run retained, by receipt stem (gate retain)
@@ -465,7 +466,7 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `plan again` | always | index | no | declared out: a write by design: the run graph |
 | `plan advance` | always | index | no | declared out: a write by design: the run graph |
 | `plan skip` | always | index | no | declared out: a write by design: the run graph |
-| `plan repin` | always | index | no | declared out: a write by design: the run's pin |
+| `plan repin` | always | index | no | declared out: a write by design: the run's pin, or a premise adoption |
 | `hook session-start` | never | yes | no | `writfold kb hook session-start` leaves `HEAD` and `git status` unchanged |
 | `hook pre-compact` | never | yes | no | `writfold kb hook pre-compact` leaves `HEAD` and `git status` unchanged |
 | `hook post-compact` | never | yes | no | `writfold kb hook post-compact` leaves `HEAD` and `git status` unchanged |

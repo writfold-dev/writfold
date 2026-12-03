@@ -11,6 +11,7 @@
 //! and whether a step is stale is [`writfold_core::plan::premise::stale`].
 //! Retrieval is not a premise: nothing but a template's declaration is
 //! ever recorded.
+use super::adoption::Adoption;
 use super::fold::{Graph, Step};
 use crate::emit::{More, Row};
 use crate::error::{KbError, Result};
@@ -51,7 +52,11 @@ pub enum Now {
 pub struct Judged {
     pub recorded: Recorded,
     pub now: Now,
+    /// The pin the step reads by: against the adopted revision when an
+    /// adoption is in force (#327), else against the recorded one.
     pub pin: Pin,
+    /// The adoption in force, if any.
+    pub adoption: Option<super::adoption::Adoption>,
 }
 
 /// An ID the index could hold: printable, no space, not empty.
@@ -220,8 +225,11 @@ pub fn record(session: &Session<'_>, step: &Step) -> Result<Vec<Recorded>> {
     Ok(recorded.collect())
 }
 
-/// Judge every done step's recorded premises against the present.
-pub fn judge(session: &Session<'_>, graph: &mut Graph) {
+/// Judge every done step's recorded premises against the present, each
+/// under the adoption in force for it, if any (#327,
+/// [`writfold_core::plan::adopt::in_force`] and
+/// [`writfold_core::plan::adopt::read`]).
+pub fn judge(session: &Session<'_>, graph: &mut Graph, adoptions: &[Adoption]) {
     let recorded: Vec<(usize, Recorded)> = (graph.steps.iter().enumerate())
         .flat_map(|(i, s)| {
             (s.done.iter())
@@ -234,15 +242,27 @@ pub fn judge(session: &Session<'_>, graph: &mut Graph) {
     }
     let ids: Vec<&str> = recorded.iter().map(|(_, p)| p.record.as_str()).collect();
     let now = present(session, &ids);
+    let named = super::adopt::named(adoptions);
     for ((i, recorded), now) in recorded.into_iter().zip(now) {
         let blob = match &now {
             Now::At { blob, .. } => Some(blob.as_bytes()),
             _ => None,
         };
-        let pin = writfold_core::pin::revision(recorded.blob.as_bytes(), blob);
-        if let Some(step) = graph.steps.get_mut(i) {
-            step.premised.push(Judged { recorded, now, pin });
-        }
+        let Some(step) = graph.steps.get_mut(i) else {
+            continue;
+        };
+        let (path, id) = (step.path.as_bytes(), recorded.record.as_bytes());
+        let at = writfold_core::plan::adopt::in_force(path, id, &named);
+        let adoption = at.and_then(|k| adoptions.get(k));
+        let revised = adoption.map(|a| a.to.as_bytes());
+        let reading = writfold_core::plan::adopt::read(recorded.blob.as_bytes(), revised, blob);
+        let adoption = adoption.filter(|_| reading.adopted).cloned();
+        step.premised.push(Judged {
+            recorded,
+            now,
+            pin: reading.now,
+            adoption,
+        });
     }
 }
 
@@ -259,15 +279,22 @@ pub fn stale(step: &Step, met: &[bool], superseded: bool) -> bool {
 }
 
 /// A premise's word: `held`, `moved`, `unresolved: missing`, or (a gate
-/// receipt taken before the premise was declared, #326) `not recorded`.
+/// receipt taken before the premise was declared, #326) `not recorded`;
+/// under an adoption (#327) `adopted` when it holds, else `adopted, `
+/// and the word.
 pub fn word(j: &Judged) -> String {
     if j.recorded.blob.is_empty() {
         return "not recorded".into();
     }
-    match j.pin {
+    let word = match j.pin {
         Pin::Held => "held".into(),
         Pin::Moved | Pin::Aged => "moved".into(),
         Pin::Unreadable => format!("unresolved: {}", unresolved(&j.now)),
+    };
+    match (&j.adoption, j.pin) {
+        (None, _) => word,
+        (Some(_), Pin::Held) => "adopted".into(),
+        (Some(_), _) => format!("adopted, {word}"),
     }
 }
 
@@ -280,7 +307,7 @@ pub fn unheld(step: &Step) -> Vec<String> {
         .collect()
 }
 
-fn short(blob: &str) -> &str {
+pub(super) fn short(blob: &str) -> &str {
     blob.get(..8).unwrap_or(blob)
 }
 
@@ -293,6 +320,10 @@ pub fn lines(row: &mut Row, step: &Step) {
 /// receipt's, #326).
 pub fn more(row: &mut Row, judged: &[Judged]) {
     for j in judged {
+        if let Some(adoption) = &j.adoption {
+            row.more.push(super::adopt::line(j, adoption));
+            continue;
+        }
         let (path, text) = match (&j.now, j.pin) {
             (Now::At { path, blob }, Pin::Moved) => (
                 path,

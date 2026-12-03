@@ -11,6 +11,8 @@
 //! - `plan repin`: the current step is still the current one, or there
 //!   was none and there is none, so the steps done are the ones the pin
 //!   was built from;
+//! - `plan repin --premise`: the adoption's ordinal is still the next one
+//!   for that premise of that step;
 //! - `plan use`: the step it splices under is still current and nothing
 //!   was spliced under it since, so the ordinal decided is still the next
 //!   one (re-checking only the current step lets two splices decided at
@@ -39,6 +41,13 @@ pub enum Decided {
         ordinal: u64,
         current: bool,
     },
+    /// The `ordinal`-th adoption of `premise` on step `node` (#327): the
+    /// ordinal is still the next one for that premise of that step.
+    Adoption {
+        node: String,
+        premise: String,
+        ordinal: u64,
+    },
 }
 
 /// The guard op for a decision about the run filed under `run_dir`.
@@ -60,6 +69,8 @@ pub fn changed(graph: &fold::Graph, decided: &Decided) -> Option<String> {
         .map(|s| s.path.as_str());
     let (kernel, named, next) = match decided {
         Decided::Unplanned => (recheck::Decided::Unplanned, None, 0),
+        // Re-checked on the adoptions, not the fold ([`check`]).
+        Decided::Adoption { .. } => return None,
         Decided::Current(path) => (recheck::Decided::Current, Some(path.as_str()), 0),
         Decided::NoCurrent => (recheck::Decided::Current, None, 0),
         Decided::Splice {
@@ -111,6 +122,14 @@ pub fn changed(graph: &fold::Graph, decided: &Decided) -> Option<String> {
 /// Check the guard under the lock: fold again and refuse when the
 /// decision no longer stands.
 pub fn check(root: &Path, run_dir: &str, run: &str, decided: &Decided) -> Result<()> {
+    if let Decided::Adoption {
+        node,
+        premise,
+        ordinal,
+    } = decided
+    {
+        return super::adopt::recheck(root, run_dir, run, (node, premise, *ordinal));
+    }
     let graph = fold::read(root, run_dir, run);
     match changed(&graph, decided) {
         None => Ok(()),

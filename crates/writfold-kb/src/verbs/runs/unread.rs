@@ -43,6 +43,8 @@ pub fn class(path: &str) -> Member {
         ["evidence", _, _] => Member::Judged,
         // The plan template a splice pinned, by digest.
         ["plan", "templates", file] if file.ends_with(".toml") => Member::Judged,
+        // An adoption of a step's premise (#327).
+        ["plan", "adoptions", file] if file.ends_with(".json") => Member::Judged,
         ["deliveries", _, "delivery.json" | "candidate.md"] => Member::Judged,
         ["deliveries", _, dir, file] if CANDIDATE_DIRS.contains(dir) && file.ends_with(".json") => {
             Member::Judged

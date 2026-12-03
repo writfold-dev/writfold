@@ -55,7 +55,9 @@ pub fn allowed(verb: &str) -> &'static [&'static str] {
             "to",
             "part",
         ],
-        "plan" => &["run", "repo", "from", "reason", "by", "again", "gates"],
+        "plan" => &[
+            "run", "repo", "from", "reason", "by", "again", "gates", "step", "premise", "revision",
+        ],
         "handoff" => &["policy", "candidate", "run", "repo"],
         "observe" => super::observe::FLAGS,
         _ => super::proposals::allowed(verb),

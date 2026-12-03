@@ -153,6 +153,7 @@ pub(super) fn repin(
         by,
         run,
         repo,
+        premise: None,
     } = verb
     else {
         return Err(KbError::Usage("plan repin".into()));

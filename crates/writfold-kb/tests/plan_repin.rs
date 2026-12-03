@@ -295,6 +295,7 @@ fn the_reason_and_the_name_are_one_line_each() -> TestResult {
             by: by.into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
+            premise: None,
         };
         let out = writfold_kb::run(&w.request(Verb::Plan(verb)));
         assert!(out.is_err(), "{reason:?} {by:?}");

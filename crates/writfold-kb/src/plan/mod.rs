@@ -17,7 +17,10 @@
 //! is shown `!template-moved` ([`moved`]). `plan repin` adopts a policy
 //! that moved since the run pinned it ([`repin`]). A step may declare the
 //! KB records it relies on; a done step whose premise moved reads stale
-//! ([`premise`]).
+//! ([`premise`]); `plan repin --premise` adopts, on the record, the present
+//! revision of one premise of one done step ([`adopt`], [`adoption`]).
+mod adopt;
+pub mod adoption;
 mod again;
 pub mod agent_pins;
 pub(crate) mod delivery;
@@ -106,13 +109,25 @@ pub enum PlanVerb {
         run: Option<String>,
         repo: Option<PathBuf>,
     },
-    /// Adopt the policy as it is now for a run whose policy moved.
+    /// Adopt the policy as it is now for a run whose policy moved; with
+    /// `premise`, adopt instead the present revision of one premise of one
+    /// done step (#327).
     Repin {
         reason: String,
         by: String,
         run: Option<String>,
         repo: Option<PathBuf>,
+        premise: Option<Selection>,
     },
+}
+
+/// The premise `plan repin --premise` adopts: one premise (a record ID) of
+/// one step (its path), at the revision the person reviewed.
+#[derive(Clone, Debug)]
+pub struct Selection {
+    pub step: String,
+    pub premise: String,
+    pub revision: String,
 }
 
 /// Answer one plan verb.
@@ -144,6 +159,9 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &PlanVerb, now: i64) -> 
             write::advance(ws, &tool, request, (run.as_deref(), repo.as_deref()), now)
         }
         PlanVerb::Skip { .. } => write::skip(ws, &tool, request, verb, now),
+        PlanVerb::Repin {
+            premise: Some(_), ..
+        } => adopt::adopt(ws, &tool, request, verb, now),
         PlanVerb::Repin { .. } => repin::repin(ws, &tool, request, verb, now),
     }
 }
@@ -167,7 +185,9 @@ impl Loaded {
     ) -> Result<Self> {
         let rec = crate::gate::target(session, run)?;
         let mut graph = fold::read(&session.ws.root, &runs::dir(&rec), &rec.id);
-        premise::judge(session, &mut graph);
+        let (adoptions, invalid) = adoption::read(&session.ws.root, &runs::dir(&rec), &rec.id);
+        graph.invalid.extend(invalid);
+        premise::judge(session, &mut graph, &adoptions);
         let records = records::observe(session, &rec)?;
         let subject = crate::gate::locate(session, &rec, repo, cwd)?;
         let top = subject.as_ref().map(|s| (s.top.as_path(), s.name.as_str()));
