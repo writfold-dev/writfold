@@ -53,38 +53,29 @@ fn candidates(session: &Session<'_>, text: &str) -> Result<Vec<Rec>> {
     Ok(found)
 }
 
-/// Follow `superseded_by` to the live record; returns it and the chain.
-pub(crate) fn follow(session: &Session<'_>, rec: Rec) -> Result<(Rec, Vec<String>)> {
-    let mut chain = Vec::new();
-    let mut current = rec;
-    while matches!(current.status.as_deref(), Some("superseded" | "rejected")) && chain.len() < 16 {
-        let Some(next) = current.field("superseded_by") else {
-            break;
-        };
-        let id = if next.starts_with("proposal/") {
-            next
-        } else {
-            format!("proposal/{next}")
-        };
-        let Some(successor) = query::record(&session.conn, &id)? else {
-            break;
-        };
-        chain.push(current.id.clone());
-        current = successor;
-    }
-    Ok((current, chain))
+/// Follow `superseded_by` to the live record ([`crate::revision::chain`]);
+/// returns it, the records left behind, and whether the chain told it.
+pub(crate) fn follow(session: &Session<'_>, rec: Rec) -> Result<(Rec, Vec<String>, bool)> {
+    let chain = crate::revision::chain::walk(session, rec)?;
+    let told = chain.told != writfold_core::revision::Successor::Unknown;
+    Ok((chain.last, chain.passed, told))
 }
 
 pub fn why(session: &Session<'_>, text: &str, sections: &[String]) -> Result<Answer> {
     let mut answer = Answer::default();
     let mut answered = BTreeSet::new();
     let mut others = Vec::new();
+    let mut untold = Vec::new();
     let mut found: Vec<(Rec, Vec<String>)> = Vec::new();
     for rec in candidates(session, text)? {
-        let (rec, chain) = follow(session, rec)?;
-        if live(rec.status.as_deref()) && answered.insert(rec.id.clone()) {
+        let (rec, chain, told) = follow(session, rec)?;
+        let live = told && live(rec.status.as_deref());
+        if live && answered.insert(rec.id.clone()) {
             found.push((rec, chain));
-        } else if !live(rec.status.as_deref()) && !others.iter().any(|o: &Rec| o.id == rec.id) {
+        } else if !live && !others.iter().any(|o: &Rec| o.id == rec.id) {
+            if !told {
+                untold.push(rec.id.clone());
+            }
             others.push(rec);
         }
     }
@@ -127,6 +118,9 @@ pub fn why(session: &Session<'_>, text: &str, sections: &[String]) -> Result<Ans
             };
             if !row.flags.iter().any(|f| f.starts_with("superseded")) {
                 row.flags.push(label);
+            }
+            if untold.contains(&rec.id) {
+                row.flags.push("successor-unknown".into());
             }
             answer.rows.push(row);
         }
@@ -204,6 +198,7 @@ fn decision(
             line: Some(line),
             flags,
         });
+        row.more.extend(crate::revision::lines(session, &cite, &verdict)?);
     }
     Ok(row)
 }

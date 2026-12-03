@@ -119,7 +119,7 @@ fn claimants(session: &Session<'_>, id: &str) -> Option<Vec<String>> {
 
 /// The blob ID of each KB-relative file in the work tree; `None` for one
 /// that is not a file, or when Git cannot hash them.
-fn blobs(session: &Session<'_>, paths: &[String]) -> Vec<Option<String>> {
+pub(crate) fn blobs(session: &Session<'_>, paths: &[String]) -> Vec<Option<String>> {
     let mut out = vec![None; paths.len()];
     let (Some(git), Some(repo)) = (&session.git, &session.ws.repo) else {
         return out;

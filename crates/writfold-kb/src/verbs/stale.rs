@@ -217,7 +217,7 @@ pub fn report(
             }
             _ => flagged += 1,
         }
-        rows.push(cite_row(cite, checked, name));
+        rows.push(crate::revision::extend(session, cite, name, cite_row(cite, checked, name))?);
     }
     let ttl = past_ttl(session, scope)?;
     flagged += ttl.len();

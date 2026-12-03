@@ -82,22 +82,8 @@ pub fn status(session: &Session<'_>, target: &str) -> Result<Answer> {
     let mut row = record_row(session, &rec);
     row.more.extend(fields(session, &rec));
     if rec.kind == "decision" && rec.status.as_deref() == Some("superseded") {
-        let (live, _) = super::why::follow(session, rec.clone())?;
-        if live.id != rec.id {
-            row.more.push(More {
-                extra: Vec::new(),
-                status: None,
-                label: "via",
-                text: format!(
-                    "live successor {} [{}]",
-                    live.id,
-                    live.status.clone().unwrap_or_default()
-                ),
-                path: Some(live.path.clone()),
-                line: Some(live.line),
-                flags: Vec::new(),
-            });
-        }
+        let chain = crate::revision::chain::walk(session, rec.clone())?;
+        row.more.extend(crate::revision::chain::line(&chain));
     }
     let mut answer = Answer::default();
     answer.rows.push(row);

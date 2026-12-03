@@ -320,15 +320,18 @@ fn other(
             )));
         };
         let column = if by_path { "path" } else { "id" };
-        let sql = format!("SELECT status FROM records WHERE {column} = ?1 ORDER BY id LIMIT 1");
+        let sql =
+            format!("SELECT status, path FROM records WHERE {column} = ?1 ORDER BY id LIMIT 1");
         let id = if by_path {
             id
         } else {
             format!("proposal/{id}")
         };
-        let found: Option<Option<String>> = rusqlite::OptionalExtension::optional(
-            session.conn.query_row(&sql, [id], |r| r.get(0)),
+        let row: Option<(Option<String>, String)> = rusqlite::OptionalExtension::optional(
+            session.conn.query_row(&sql, [id], |r| Ok((r.get(0)?, r.get(1)?))),
         )?;
+        let at = (row.as_ref()).map(|(s, p)| (s.as_deref(), p.as_str()));
+        let found = row.as_ref().map(|(s, _)| s.clone());
         let verdict = match (found, &cite.state) {
             (None, _) => Verdict::Gone { detail: None },
             (Some(None), _) => Verdict::Unverifiable("record has no status".into()),
@@ -338,7 +341,7 @@ fn other(
             _ => Verdict::Fresh,
         };
         Ok(Checked {
-            verdict,
+            verdict: crate::revision::pinned(session, cite, at, verdict),
             head: head.clone(),
             recorded: None,
         })
