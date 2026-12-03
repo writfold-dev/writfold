@@ -16,7 +16,10 @@ use writfold_kb::defs::Sink;
 use writfold_kb::defs::toml::{Dialect, Doc, Entry, Slot, Value, read_in};
 
 #[path = "vocab_grammar/ebnf.rs"]
-#[expect(dead_code, reason = "shared with vocab_grammar; this test only samples")]
+#[expect(
+    dead_code,
+    reason = "shared with vocab_grammar; this test only samples"
+)]
 mod ebnf;
 #[path = "vocab_grammar/ebnf_parse.rs"]
 mod ebnf_parse;
