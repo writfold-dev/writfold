@@ -5,7 +5,7 @@ Each step checks what it needs, does one thing, and says what it checked;
 steps are resumable (a step already done is reported and skipped).
 
   scripts/release prepare 0.6.0-dev.16   bump Cargo.toml, Cargo.lock and README
-  scripts/release claims [--full]        refuse a claim weakened without [[amend]] or a drifted mutant site,
+  scripts/release claims [--full]        refuse a spent [[amend]] or a drifted mutant site,
                                          then `cargo tauten proofs --level ship` (--full: every mutant)
   scripts/release build COMMIT           musl binary + .sha256 from a detached worktree, smoke-tested
   scripts/release timing COMMIT          build, then hold `find` and session start to their latency budget (#222)
@@ -80,31 +80,6 @@ def prepare(new: str) -> None:
     say("next: commit, then `cargo tauten proofs --level ship` on that commit (side by side with `build`)")
 
 
-def weakened() -> list[str]:
-    """Theorems and mutants a recorded claim would lose with no `[[amend]]`.
-
-    tauten refuses these (TAU-R002) only after the whole gate has run
-    (tauten#77); checking first saves a lost claims run.
-    """
-    import tomllib
-    plan = tomllib.loads((ROOT / "proofs/claims.toml").read_text())
-    try:
-        recorded = json.loads((ROOT / "proofs/claims.json").read_text()).get("claims", [])
-    except (OSError, json.JSONDecodeError):
-        return []
-    amended = {(a["file"], a["function"], a["kind"], a["name"]) for a in plan.get("amend", [])}
-    now = {(c["file"], c["function"]): c for c in plan.get("claim", [])}
-    lost = []
-    for old in recorded:
-        key = (old["file"], old["function"])
-        new = now.get(key, {})
-        for kind, field in (("theorem", "theorems"), ("mutant", "mutants")):
-            for name in sorted(set(old.get(field, [])) - set(new.get(field, []))):
-                if (*key, kind, name) not in amended:
-                    lost.append(f"{key[0]}: `{key[1]}` loses {kind} `{name}`")
-    return lost
-
-
 def spent() -> list[str]:
     """`[[amend]]` entries that excuse nothing against the committed record
     (#99): retired in the claims commit that follows the one they excused."""
@@ -144,17 +119,13 @@ def tauten_binary() -> str:
 def claims(level: str) -> None:
     if sh("git", "status", "--porcelain", "--untracked-files=no"):
         raise SystemExit("release: commit first; tauten proves a snapshot of HEAD")
-    lost = weakened()
-    if lost:
-        raise SystemExit("release: add an [[amend]] with a reason to proofs/claims.toml for:\n  "
-                         + "\n  ".join(lost))
     left = spent()
     if left:
         raise SystemExit("release: remove the spent [[amend]] entries from proofs/claims.toml "
                          "(they excuse nothing against proofs/claims.json):\n  " + "\n  ".join(left))
     tauten = tauten_binary()
     sh("python3", "proofs/mutants.py", "--check-sites", capture=False)
-    say("no recorded claim is weakened, no amend is spent; every mutant site matches once")
+    say("no amend is spent; every mutant site matches once")
     args = [tauten, "tauten", "proofs"] + (["--level", "ship"] if level == "ship" else [])
     started = time.monotonic()
     sh(*args, capture=False)

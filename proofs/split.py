@@ -207,11 +207,11 @@ def check(text: str, files: dict[str, str], order: list[str], name: dict[str, st
 def write(directory: Path) -> None:
     source = directory / "WritfoldCore.lean"
     files = split(source.read_text())
-    # Aeneas's file stays, unbuilt (lakefile roots), as tauten's input: tauten
-    # takes a claim's reach per extracted file (tauten#79), and this one file
-    # holds every callee. Remove it once tauten takes the reach across files.
-    (directory / "Aeneas").mkdir(exist_ok=False)
-    source.rename(directory / "Aeneas" / "WritfoldCore.lean")
+    # `split` has checked that every declaration was kept, byte for byte, so
+    # Aeneas's single file goes (its path is reused by the module importing
+    # the split ones): tauten (0.2.1 and later, tauten#79) follows a claim's
+    # reach across every file under proofs/Extracted/ (#101).
+    source.unlink()
     (directory / "WritfoldCore").mkdir(exist_ok=False)
     for path, content in files.items():
         (directory / path).write_text(content)

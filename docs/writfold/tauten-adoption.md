@@ -1,6 +1,6 @@
 # tauten adoption
 
-## Current state (v0.6.0-dev.30)
+## Current state (v0.6.0-dev.61)
 
 tauten is a strictness profile for agent-written Rust: each crate declares a
 tier, and `cargo tauten check` applies that tier's rules (clippy lints plus
@@ -8,9 +8,11 @@ tauten's structural checks). The end state and its steps are in the
 [adoption RFC](../rfcs/2026-11-27-tauten-adoption.md), tracked in
 [#171](https://github.com/writfold-dev/writfold/issues/171).
 
-- **Pinned version:** `cargo-tauten` 0.2.0 from crates.io, installed in the
+- **Pinned version:** `cargo-tauten` 0.2.2 from crates.io, installed in the
   tools image (`docker/Dockerfile.tools`) and named in `toolchains.lock.json`
-  ([#100](https://github.com/writfold-dev/writfold/issues/100)). The lint and
+  ([#100](https://github.com/writfold-dev/writfold/issues/100); moved from
+  0.2.0 in [#101](https://github.com/writfold-dev/writfold/issues/101), see
+  [Moving the pin to 0.2.2](#moving-the-pin-to-022-3-december-2026)). The lint and
   the claims use it. `scripts/tauten-check` and `scripts/release claims`
   compare `cargo tauten --version` with the lock and exit 2 on a mismatch;
   `scripts/tauten-check --any-version` is for trying another version and no
@@ -46,8 +48,8 @@ tauten's structural checks). The end state and its steps are in the
   the baseline burn-down ([#103](https://github.com/writfold-dev/writfold/issues/103),
   [#177](https://github.com/writfold-dev/writfold/issues/177)).
 - **Agent profile:** [`AGENTS.tauten.md`](../../AGENTS.tauten.md) is the
-  profile 0.2.0 writes (`cargo tauten init --write` in an empty workspace),
-  unchanged. Two points where `AGENTS.md` wins, which the profile does not
+  profile 0.2.0 and 0.2.2 write (`cargo tauten init --write` in an empty
+  workspace; the two are byte-identical), unchanged. Two points where `AGENTS.md` wins, which the profile does not
   know: kernel arithmetic and indexing in extracted code are left to the
   proofs, and the profile's "Proved kernel code" notes name tauten's
   template toolchain (`lean-4.35.0-aeneas-c5eb4a2-charon-8cae8fd`) where
@@ -55,8 +57,8 @@ tauten's structural checks). The end state and its steps are in the
 
 ## Moving the pin
 
-One issue per move ([#101](https://github.com/writfold-dev/writfold/issues/101)
-is the next, to 0.2.1):
+One issue per move (the last was [#101](https://github.com/writfold-dev/writfold/issues/101),
+0.2.0 to 0.2.2):
 
 1. Rebuild the tools image with the new version (`docker/Dockerfile.tools`)
    and update `toolchains.lock.json`.
@@ -77,6 +79,39 @@ is the next, to 0.2.1):
 The sections below are the dated record of the pilot; no earlier result is
 relabelled. Where they name a revision or say "not a gate", that was true
 when written.
+
+### Moving the pin to 0.2.2 (3 December 2026)
+
+[#101](https://github.com/writfold-dev/writfold/issues/101), for
+v0.6.0-dev.61, with no kernel change in the same milestone before it.
+
+- **Image.** `docker/Dockerfile.tools` installs 0.2.2; every earlier layer
+  came from the build cache, so the distro package list is unchanged. The
+  admitted image is `writfold-tools@sha256:8b59d8a6…`; the fresh tool
+  observation differs from the retained one only in the `cargo-tauten`
+  executable and its `--version` line.
+- **Findings.** Both binaries over the same trees with `--format json`:
+  at `4e5ee1f9` (v0.6.0-dev.59, gated) 2016 findings each, identical by
+  rule, severity, file, line and column, 0 errors each (300 subsumed by
+  proofs); on the branch before this change, again 2016 identical findings.
+  No new rule fires; the baseline is unchanged.
+- **Profile.** `cargo tauten init --write` from 0.2.2 in an empty workspace
+  writes an `AGENTS.tauten.md` byte-identical to the one here.
+- **Changelog.** 0.2.1 binds a claim's inputs across every file under
+  `proofs/Extracted/` (tauten#79, #80): the first ship run after the move
+  re-runs every mutant once. It refuses an unexcused weakening (TAU-R002)
+  before the gate starts (tauten#77), so `scripts/release` no longer keeps
+  its own copy of that rule; its spent-`[[amend]]` and mutant-site checks
+  stay. With the reach taken across files, `proofs/split.py` deletes
+  Aeneas's single translation file after checking the split kept every
+  declaration, and `proofs/Extracted/Aeneas/` is gone. 0.2.2 adds a
+  prebuilt binary, a note when `clippy-driver` is from another Rust
+  release, and keeps an interrupted gate's finished calibrations.
+- **Not yet measured** (the rest of #101's acceptance): a ship and a full
+  record of one commit compared claim by claim, the ship run's
+  re-calibration count, a callee edit in one module staling its caller's
+  claim, and a version-only bump re-running 0 mutants. Each needs a
+  recording run, which is the release's `scripts/release claims`.
 
 ### The pilot's head (20 November 2026)
 
@@ -290,7 +325,7 @@ docker build -f proofs/Dockerfile --target gate -t writfold-proofs:tauten .
 docker run --rm --network none writfold-proofs:tauten \
     sh -c 'cd proofs && lake build >&2 && lake env lean Total.lean' > /tmp/total.txt
 python3 proofs/claims_coverage.py                    # every required theorem claimed or in the backlog
-scripts/release claims                               # pre-flight, then `cargo tauten proofs --level ship`; writes proofs/claims.json
+scripts/release claims                               # spent amends and mutant sites, then `cargo tauten proofs --level ship`; writes proofs/claims.json
 scripts/release claims --full                        # every mutant (~1.5 h): before a stable tag, once per milestone
 scripts/tauten-check                                 # subsumed findings are warnings
 cargo tauten baseline                                # only after the claims are proved

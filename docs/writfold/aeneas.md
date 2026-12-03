@@ -21,7 +21,8 @@ This complements, and does not replace, the existing layers:
 decision kernels. Over the translation of the functions named in
 `[package.metadata.charon] start_from` (`proofs/Extracted/WritfoldCore/`, one
 module per kernel module, split from Aeneas's single file by
-`proofs/split.py`; `proofs/Extracted/WritfoldCore.lean` imports them all),
+`proofs/split.py`, which then deletes that file;
+`proofs/Extracted/WritfoldCore.lean` imports them all),
 `proofs/Writfold/` proves, as total-correctness Hoare triples (terminates,
 never fails, result as stated):
 
@@ -95,10 +96,11 @@ must be one of them) and calibrates the semantic mutants in
 `proofs/mutants.py`, each of which must break exactly its named theorem.
 
 **Which entrance records** (#173). For a change that lands on `main`, the
-proofs gate is `scripts/release claims`: it refuses a weakened claim or a
-spent `[[amend]]`, checks the cargo-tauten version against
-`toolchains.lock.json`, then runs `cargo tauten proofs`, which runs these
-same stages and writes `proofs/claims.json`; commit that record, since the
+proofs gate is `scripts/release claims`: it refuses a spent `[[amend]]` or
+a drifted mutant site, checks the cargo-tauten version against
+`toolchains.lock.json`, then runs `cargo tauten proofs`, which refuses a
+weakened claim (TAU-R002) before its gate starts (tauten 0.2.1 and later)
+and otherwise runs these same stages and writes `proofs/claims.json`; commit that record, since the
 quality gate's `tauten-check` step refuses one older than the last change
 under `crates/writfold-core/` or `proofs/`. The compose run above and
 `cargo tauten proofs try` are the developer loop and record nothing.
