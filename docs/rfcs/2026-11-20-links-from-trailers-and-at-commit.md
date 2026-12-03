@@ -11,7 +11,7 @@ issue: https://github.com/writfold-dev/writfold/issues/31
 milestone: "v0.6.0"
 supersedes: []
 superseded_by: []
-blocked_on: ["owner: tracker vocabulary (ticket patterns, trailer keys, URL forms) per design §10 question 7"]
+blocked_on: []
 ---
 
 # RFC: Links from commit trailers and tracker references, and answers as of a commit (M4b)
@@ -95,8 +95,36 @@ No kernel is added and none changes. The law is `settle` with "resolved at the c
 
 **Tested, not proved:** resolving the name, listing and reading the tree, writing and removing the scratch copy, the refusals, and the flag's parsing (`crates/writfold/tests/kb_at.rs`, `kb_at_receipts.rs`, `args_tests.rs`). Removing the check in `Session::shown` fails `kb_at_receipts.rs`, where a committed receipt would otherwise show its verdict. Known limits: a symbolic link in the tree is written as a file holding its target, and a submodule is skipped.
 
+## Links from history (v0.6.0-dev.62)
+
+[#31](https://github.com/writfold-dev/writfold/issues/31). This section replaces "Links from history" under "Behaviour" and the first two rollout steps. The tracker vocabulary is the default of the 29 November comment on #31 (owner question 8 of #226, the standing rule): trailer keys `Refs` and `Closes`; reference forms `#N`, `owner/repo#N` and ticket-shaped words; all data in `links.toml`.
+
+**Proof obligations first.** Two statements in `proofs/Calculus/History.lean` before any parser, as the grooming of #344 asked:
+
+- **A derived edge is never a live link.** A `Derived` edge (a commit that touched a record's file names a tracker item) is held beside the records (`Held.derived`), never among them (`Held.records`). `derived_never_a_record`: whatever history adds, the records a vocabulary reads, and so the links `Instance.live` is said of, are the same. Caught by the core mutant `derived-counted`, which states each derived edge as a link. Derived from it: `ends_ignore_derived` (the count, `each_from`), `out_ignores_derived`, `in_ignores_derived`, `fit_ignores_derived`.
+- **"No tracker item" needs the whole history (law U).** The walk behind a record is a universe (`Walk`): the commits read are judged; the history past a shallow clone's boundary, the history past the walk's limit, and each counted trailer whose value names nothing readable are left over (`Walk.members`). `tracked w := search (whole w.members) w.found`.
+  - `tracked_witness`: a tracker item found is found in any walk. Caught by `tracker-ignores-witness`.
+  - `whole_walk_none`: a walk with nothing left over that found nothing says none. Caught by `tracker-never-none`.
+  - `no_tracker_needs_whole`: the headline; "none" only over a whole walk. Caught by `tracker-never-none`.
+  - `shallow_never_none`, `cut_never_none`, `unread_never_none`: a shallow clone, a cut walk or an unread trailer never says none. Caught by `shallow-walk-whole`, `cut-walk-whole` and `unread-trailer-ignored`.
+
+**No new kernel.** The Rust says the second statement through the proved `account::whole` (the members, one per commit read and one per left-over part) and `account::search`, both already linked to `Calculus.whole` and `Calculus.search`. A tracker reference resolves to a KB record through the index's existing resolution (law R): one record, or none, or several (`ambiguous`, never a choice). The first statement holds by construction in the Rust: nothing derived from history is written to the index or read by the vocabulary.
+
+**Tested, not proved:** reading `links.toml`, which trailer lines count and the reference forms, the history walk (`git log`), the shallow check, the limit, and the rows.
+
+**Behaviour:**
+
+- **`links.toml`.** An optional `.writfold/links.toml` in the KB root (schema `writfold-links/1`): `trailers`, the counted trailer keys (default `["Refs", "Closes"]`, matched without regard to case), and `forms`, regular expressions a whole reference must match (default `#N`, `owner/repo#N` and ticket-shaped words such as `ABC-123`). `kb lint` checks it. A file that cannot be read leaves every tracker answer unknown, with a note naming the fault; it never refuses the verb.
+- **Which lines count.** The subject line never counts. A paragraph of the message counts as a trailer block when each of its lines is a trailer: `Key: value`, or `Key value` for a counted key whose value is all references (so `Refs #31` counts and prose that starts with "Closes" does not). In a block, a line with a counted key is a counted trailer; its value is split at commas and spaces, and each part that matches a form, after a GitHub issue or pull URL is read as `owner/repo#N` and a ticket-shaped word is upper-cased, is a reference. A counted trailer with no reference in its value is unread. A key that is not counted adds nothing.
+- **The walk.** `git log --follow` over the record's file from `HEAD`, or from the commit of an `--at` answer, up to `WRITFOLD_KB_HISTORY` commits (default 1000). A shallow clone, a walk that stops at its limit and each unread trailer leave the walk partial. A KB outside Git has no history: the answer is unknown.
+- **`status <id>`.** One `tracker` row per reference found (section `trackers`), naming the record it resolves to, with up to three `via: trailer <commit> <Key>: <subject>` lines. The trailer gains `tracker=found|none|unknown`; with `unknown`, a note says why (a shallow clone, the limit, unread trailers, no Git, an unreadable `links.toml`). The exit code is unchanged.
+- **`why <decision>`.** Each decision row gains up to three `tracker:` lines (`<ref> via trailer <commit> <Key>`), or one `tracker: unknown (<why>)` line when nothing was found over a partial walk.
+- **`uses <reference>`.** A target in one of the forms lists the commits whose counted trailers name it (section `trailers`), each with the records at the paths it touched (`touched:` lines), over the KB root's history with the same limit; the trailer gains `tracker=`. A reference that is also a record (a ticket) gets these rows after its referrers.
+- **Never stored.** Nothing derived from history is written to the index: each answer reads Git, so an index rebuilt on another machine is unchanged, and the same history gives the same rows. Session start does not walk history.
+
 ## Decision log
 
 - 2026-11-20: written from the mission roadmap and design §9 when the RFC process was adopted.
 - 2026-11-21: owner decision ([#40](https://github.com/writfold-dev/writfold/issues/40), question 6): split. `--at COMMIT` (read-only, no kernel) is planned for v0.6.0; trailer and tracker links wait for the tracker vocabulary and stay Later.
 - 2026-12-03: the `--at` half accepted under the standing rule (owner, 21 November 2026) when work started on [#43](https://github.com/writfold-dev/writfold/issues/43), and amended as built in v0.6.0-dev.61 (no cache file, no citation verdict, eight verbs; law `Calculus.asOf_needs_commit`). The links from history are not accepted by this line: they stay blocked on the tracker vocabulary ([#31](https://github.com/writfold-dev/writfold/issues/31)).
+- 2026-12-03: the links from history accepted under the standing rule (owner, 21 November 2026) when work started on [#31](https://github.com/writfold-dev/writfold/issues/31) (v0.6.0-dev.62), on the default vocabulary of the 29 November comment; proof obligations first (`proofs/Calculus/History.lean`: a derived edge is never a live link; "no tracker item" needs the whole walk, law U). No index table: each answer reads Git.

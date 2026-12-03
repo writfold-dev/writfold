@@ -3632,6 +3632,120 @@ count_misfit_matches (v : Vocabulary) (kb : KB) (a : Asset) (h : fit v kb a = .m
 
 - Derived: fit_atom_eq_fit at a misfit, and the definition of fitIs at equal words
 
+## Links from history (law U): a derived edge is beside the records; "none" needs the whole walk
+
+From `proofs/Calculus/History.lean`.
+
+### `Calculus.History.derived_never_a_record`
+
+A derived edge is never a live link: whatever history adds, the records a vocabulary reads, and so the links `Instance.live` is said of, are the same.
+
+```lean
+derived_never_a_record (h : Held) (ds : List Derived) : (h.learn ds).records = h.records
+```
+
+- Caught by: `derived-counted`
+
+### `Calculus.History.ends_ignore_derived`
+
+The count (`each_from`) finds the same ends whatever history adds.
+
+```lean
+ends_ignore_derived (v : Vocabulary) (h : Held) (ds : List Derived) (a : Asset) (r : RelationDecl) : endsOf v (h.learn ds).records a r = endsOf v h.records a r
+```
+
+- Derived: derived_never_a_record: the count reads the records, which history does not change
+
+### `Calculus.History.out_ignores_derived`
+
+`out:` reads the same whatever history adds.
+
+```lean
+out_ignores_derived (v : Vocabulary) (h : Held) (ds : List Derived) (a : Asset) (rel : Name) (to : Option String) : outAtom v (h.learn ds).records a rel to = outAtom v h.records a rel to
+```
+
+- Derived: derived_never_a_record: out: reads the records, which history does not change
+
+### `Calculus.History.in_ignores_derived`
+
+`in:` reads the same whatever history adds.
+
+```lean
+in_ignores_derived (v : Vocabulary) (h : Held) (ds : List Derived) (a : Asset) (rel : Name) (src : Option String) : inAtom v (h.learn ds).records a rel src = inAtom v h.records a rel src
+```
+
+- Derived: derived_never_a_record: in: reads the records, which history does not change
+
+### `Calculus.History.fit_ignores_derived`
+
+`fit:` reads the same whatever history adds.
+
+```lean
+fit_ignores_derived (v : Vocabulary) (h : Held) (ds : List Derived) (a : Asset) (w : Fit) : fitAtom v (h.learn ds).records a w = fitAtom v h.records a w
+```
+
+- Derived: derived_never_a_record: fit: reads the records, which history does not change
+
+### `Calculus.History.tracked_witness`
+
+A tracker item found is found in any walk, whole or not.
+
+```lean
+tracked_witness (w : Walk) (h : w.found = true) : tracked w = .yes
+```
+
+- Caught by: `tracker-ignores-witness`
+
+### `Calculus.History.whole_walk_none`
+
+A walk with nothing left over that found nothing says none.
+
+```lean
+whole_walk_none (w : Walk) (hs : w.shallow = false) (hc : w.cut = false) (hu : w.unread = 0) (hf : w.found = false) : tracked w = .no
+```
+
+- Caught by: `tracker-never-none`
+
+### `Calculus.History.no_tracker_needs_whole`
+
+Law U: "no tracker item" is said only over a walk with nothing left over.
+
+```lean
+no_tracker_needs_whole (w : Walk) (h : tracked w = .no) : whole w.members = true
+```
+
+- Caught by: `tracker-never-none`
+
+### `Calculus.History.shallow_never_none`
+
+A shallow clone never says there is no tracker item.
+
+```lean
+shallow_never_none (w : Walk) (h : w.shallow = true) : tracked w ≠ .no
+```
+
+- Caught by: `shallow-walk-whole`
+
+### `Calculus.History.cut_never_none`
+
+A walk cut at its limit never says there is no tracker item.
+
+```lean
+cut_never_none (w : Walk) (h : w.cut = true) : tracked w ≠ .no
+```
+
+- Caught by: `cut-walk-whole`
+
+### `Calculus.History.unread_never_none`
+
+A counted trailer whose value named nothing readable leaves "none" untold.
+
+```lean
+unread_never_none (w : Walk) (h : 0 < w.unread) : tracked w ≠ .no
+```
+
+- Caught by: `unread-trailer-ignored`
+
 ## Links
 
 | Function | Implements | Theorem |

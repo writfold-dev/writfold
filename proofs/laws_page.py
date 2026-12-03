@@ -51,6 +51,7 @@ SECTIONS = {
     "Ontology.lean": "A whole vocabulary: when it is well formed, and a checker",
     "Instance.lean": "A record against a vocabulary: places, fit and what WF buys",
     "Where.lean": "What a `--where` atom reads of a record: the readers agree",
+    "History.lean": "Links from history (law U): a derived edge is beside the records; \"none\" needs the whole walk",
 }
 
 # Files of `proofs/Calculus` that state no law: test cases that `decide` runs
