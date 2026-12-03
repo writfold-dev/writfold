@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=178 declared_out=212 remainder=0 of 390`
+`LAW_COVERAGE judged=183 declared_out=212 remainder=0 of 395`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -468,7 +468,7 @@ Law U: a universal word holds exactly when the universe is whole, every judged m
 universal_yes_iff (e : Bool) (ms : List (Member × Tri)) : universal e ms = .yes ↔ whole (ms.map (·.1)) = true ∧ (∀ t ∈ judgedOf ms, t = .yes) ∧ (e = true ∨ judgedOf ms ≠ [])
 ```
 
-- Implemented by: `catalog.verdict`, `checklist.rollup_under`, `delivery.guard_all`, `delivery.guard`, `delivery.ready`, `guard.require.published_fact`, `handoff.checked`, `handoff.strict`, `inventory.all_true`, `inventory.lines_clean_over`, `inventory.unplanned_clean`, `policy.lines.lines_clean`, `policy.lines.owed_met`, `policy.summary`, `units.generated`
+- Implemented by: `catalog.verdict`, `checklist.rollup_under`, `delivery.guard_all`, `delivery.guard`, `delivery.ready`, `guard.require.published_fact`, `handoff.checked`, `handoff.strict`, `inventory.all_true`, `inventory.lines_clean_over`, `inventory.unplanned_clean`, `policy.lines.lines_clean`, `policy.lines.owed_met`, `policy.summary`, `revision.successor`, `units.generated`
 - Caught by: `universal-skips-whole`, `universal-empty-yes`
 
 ### `Calculus.remainder_never_whole`
@@ -479,7 +479,7 @@ Law U: the word holds only when the remainder is zero.
 remainder_never_whole (e : Bool) (ms : List (Member × Tri)) (h : Member.remainder ∈ ms.map (·.1)) : universal e ms ≠ .yes
 ```
 
-- Implemented by: `catalog.plan`, `catalog.verdict`, `checklist.rollup_under`, `delivery.guard_all`, `delivery.guard`, `delivery.parts.parts_match`, `delivery.ready`, `guard.require.published_fact`, `handoff.checked`, `handoff.strict`, `inventory.lines_clean_over`, `inventory.unplanned_clean`, `policy.lines.lines_clean`, `policy.lines.owed_met`, `policy.summary`, `units.generated`
+- Implemented by: `catalog.plan`, `catalog.verdict`, `checklist.rollup_under`, `delivery.guard_all`, `delivery.guard`, `delivery.parts.parts_match`, `delivery.ready`, `guard.require.published_fact`, `handoff.checked`, `handoff.strict`, `inventory.lines_clean_over`, `inventory.unplanned_clean`, `policy.lines.lines_clean`, `policy.lines.owed_met`, `policy.summary`, `revision.successor`, `units.generated`
 - Derived: universal_yes_iff, whole_iff_no_remainder
 
 ### `Calculus.empty_never_yes`
@@ -545,7 +545,7 @@ A member that was read cannot be set aside: its answer stands.
 read_never_set_aside (s p : Bool) : account true s p = .judged
 ```
 
-- Implemented by: `account.member`
+- Implemented by: `account.member`, `revision.hop`
 - Caught by: `account-read-set-aside`
 
 ### `Calculus.set_aside_never_judged`
@@ -556,7 +556,7 @@ Setting a member aside never judges it: it holds nothing.
 set_aside_never_judged (s p : Bool) : account false s p ≠ .judged
 ```
 
-- Implemented by: `account.member`
+- Implemented by: `account.member`, `revision.hop`
 - Caught by: `account-set-aside-judges`
 
 ### `Calculus.set_aside_needs_present`
@@ -1083,7 +1083,7 @@ Law R: with no candidate there is no referent.
 resolve_nil : resolve ([] : List (Candidate ρ)) = .none
 ```
 
-- Implemented by: `home.home`, `runs.keyed`, `store.claim`, `store.resolve`
+- Implemented by: `home.home`, `revision.old`, `runs.keyed`, `store.claim`, `store.resolve`
 - Derived: the definition of resolve
 
 ### `Calculus.resolve_one_mem`
@@ -1094,7 +1094,7 @@ What `resolve` chose was offered, at the deciding level.
 resolve_one_mem {cs : List (Candidate ρ)} {r : ρ} (h : resolve cs = .one r) : ∃ c ∈ cs, Candidate.top cs c = true ∧ c.referent = some r
 ```
 
-- Implemented by: `home.home`, `pointer.level`, `pointer.open`, `runs.keyed`, `store.resolve`, `subject.pick`, `target.choose_in`, `target.choose`
+- Implemented by: `home.home`, `pointer.level`, `pointer.open`, `revision.old`, `runs.keyed`, `store.resolve`, `subject.pick`, `target.choose_in`, `target.choose`
 - Caught by: `resolve-first-wins`, `resolve-falls-back`
 
 ### `Calculus.resolve_one_agree`
@@ -1127,7 +1127,7 @@ The boundary takes verdicts away; it never makes one.
 settle_only_withholds (r f : Bool) (w : W) : settle ws r f w = w ∨ settle ws r f w = ws.unknown
 ```
 
-- Implemented by: `gate.outcome`, `invoke.bound`, `prose.verdict`, `referent.settle`, `vale.settle`
+- Implemented by: `gate.outcome`, `invoke.bound`, `prose.verdict`, `referent.settle`, `revision.cited`, `vale.settle`
 - Derived: decided over the definition of settle
 
 ### `Calculus.unresolved_never_judged`
@@ -1138,7 +1138,7 @@ Law A: an unresolved referent supports no verdict.
 unresolved_never_judged (f : Bool) (w : W) : settle ws false f w = ws.unknown
 ```
 
-- Implemented by: `gate.outcome`, `gate.premise.pin`, `ground.cited`, `invoke.bound`, `pin.revision`, `prose.verdict`, `referent.settle`, `vale.settle`
+- Implemented by: `gate.outcome`, `gate.premise.pin`, `ground.cited`, `invoke.bound`, `pin.revision`, `prose.verdict`, `referent.settle`, `revision.cited`, `vale.settle`
 - Caught by: `settle-judges-unresolved`
 
 ### `Calculus.change_needs_refutable`
@@ -1149,7 +1149,7 @@ A claim of change needs a resolved referent that could have shown the opposite.
 change_needs_refutable (r f : Bool) (w : W) (h : ws.claimsChange (settle ws r f w) = true) : r = true ∧ f = true
 ```
 
-- Implemented by: `gate.premise.pin`, `ground.cited`, `pin.revision`, `referent.settle`
+- Implemented by: `gate.premise.pin`, `ground.cited`, `pin.revision`, `referent.settle`, `revision.cited`
 - Caught by: `settle-keeps-change-behind`, `settle-judges-unresolved`
 
 ### `Calculus.settle_identity`
@@ -1262,7 +1262,7 @@ A judgment about an unresolved referent is unknown.
 unresolved_unknown {ρ : Type} (res : Resolution ρ) (judgeAt : ρ → Tri) (h : res.resolved = false) : about res judgeAt = .unknown
 ```
 
-- Implemented by: `runs.state`
+- Implemented by: `revision.old`, `runs.state`
 - Derived: the definition of about
 
 ### `Calculus.nameable_unresolved`
@@ -1724,7 +1724,7 @@ Judging a record against the present changes whether it is current, never its st
 Reading.refresh_keeps {S : Type} (r : Reading S) (now : Tri) : (r.refresh now).state = r.state ∧ (r.refresh now).manner = r.manner ∧ (r.refresh now).current = now
 ```
 
-- Implemented by: `plan.premise.stale`, `plan.stale`
+- Implemented by: `plan.premise.stale`, `plan.stale`, `revision.current`
 - Caught by: `refresh-drops-manner`
 
 ### `Calculus.Life.decided_kept`
@@ -4043,6 +4043,11 @@ execution_satisfied_only_checked (s : Source) (h : s.standing = some .satisfied)
 | `query.negate` | `Calculus.Tri.not` | `Writfold.Core.Conform.negate_implements` |
 | `referent.judge` | `Calculus.judge` | `Writfold.Core.Conform.judge_implements` |
 | `referent.settle` | `Calculus.settle` | `Writfold.Core.Conform.settle_implements` |
+| `revision.cited` | `Calculus.settle` | `Writfold.Core.Conform.revision_cited_implements` |
+| `revision.current` | `Calculus.Reading.refresh` | `Writfold.Core.Conform.current_implements` |
+| `revision.hop` | `Calculus.account` | `Writfold.Core.Conform.hop_implements` |
+| `revision.old` | `Calculus.resolve` | `Writfold.Core.Conform.old_implements` |
+| `revision.successor` | `Calculus.universal` | `Writfold.Core.Conform.successor_implements` |
 | `runs.complete` | `Calculus.whole` | `Writfold.Core.Conform.runs_complete_implements` |
 | `runs.keyed` | `Calculus.resolve` | `Writfold.Core.Conform.keyed_implements` |
 | `runs.state` | `Calculus.about` | `Writfold.Core.Conform.runs_state_implements` |

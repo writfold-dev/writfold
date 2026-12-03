@@ -49,6 +49,7 @@ import Writfold.Publish
 import Writfold.Graph
 import Writfold.Round
 import Writfold.Premise
+import Writfold.Revision
 import Writfold.GatePremise
 import Writfold.Adopt
 import Writfold.Compose
@@ -79,5 +80,6 @@ import Writfold.Conform.Ontology
 import Writfold.Conform.Where
 import Writfold.Conform.Invariant
 import Writfold.Conform.Premise
+import Writfold.Conform.Revision
 import Writfold.Conform.Adopt
 import Writfold.Conform.Miss

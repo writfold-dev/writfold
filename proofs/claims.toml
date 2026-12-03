@@ -1857,6 +1857,105 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/revision.rs"
+function = "cited"
+lean = "writfold_core.revision.cited"
+theorems = [
+  "Writfold.Core.Conform.revision_cited_implements",
+  "Writfold.Core.Conform.cited_unread_unknown",
+  "Writfold.Core.Revision.cited_changed_told",
+  "Writfold.Core.Revision.cited_fresh_needs_held",
+  "Writfold.Core.Revision.cited_held_refines",
+  "Writfold.Core.Revision.cited_spec",
+  "Writfold.Core.Revision.cited_total",
+  "Writfold.Core.Revision.cited_unresolved",
+]
+total = "Writfold.Core.Revision.cited_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "cited-revision-unread-fresh",
+  "cited-revision-unread-changed",
+  "cited-moved-fresh",
+  "cited-pin-hides-state",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/revision.rs"
+function = "current"
+lean = "writfold_core.revision.current"
+theorems = [
+  "Writfold.Core.Conform.current_implements",
+  "Writfold.Core.Conform.current_keeps_state",
+  "Writfold.Core.Revision.current_met_iff",
+  "Writfold.Core.Revision.current_spec",
+]
+total = "Writfold.Core.Revision.current_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "current-unknown-met",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/revision.rs"
+function = "old"
+lean = "writfold_core.revision.old"
+theorems = [
+  "Writfold.Core.Conform.old_implements",
+  "Writfold.Core.Revision.old_here_iff",
+  "Writfold.Core.Revision.old_spec",
+  "Writfold.Core.Revision.old_total",
+  "Writfold.Core.Revision.old_unresolved",
+]
+total = "Writfold.Core.Revision.old_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "old-unresolved-earlier",
+  "old-moved-here",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/revision.rs"
+function = "hop"
+lean = "writfold_core.revision.hop"
+theorems = [
+  "Writfold.Core.Conform.hop_implements",
+  "Writfold.Core.Revision.hop_judged_iff",
+  "Writfold.Core.Revision.hop_spec",
+]
+total = "Writfold.Core.Revision.hop_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "hop-gap-judged",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/revision.rs"
+function = "successor"
+lean = "writfold_core.revision.successor"
+theorems = [
+  "Writfold.Core.Conform.successor_gap_never_told",
+  "Writfold.Core.Conform.successor_implements",
+  "Writfold.Core.Conform.superseded_never_itself",
+  "Writfold.Core.Revision.replaced_never_itself",
+  "Writfold.Core.Revision.successor_gap_unknown",
+  "Writfold.Core.Revision.successor_itself_iff",
+  "Writfold.Core.Revision.successor_spec",
+  "Writfold.Core.Revision.successor_told_iff",
+  "Writfold.Core.Revision.successor_total",
+]
+total = "Writfold.Core.Revision.successor_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "successor-skips-whole",
+  "successor-broken-itself",
+]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/plan.rs"
 function = "advance"
 lean = "writfold_core.plan.advance"

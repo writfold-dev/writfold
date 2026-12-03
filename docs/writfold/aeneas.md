@@ -95,6 +95,13 @@ never fails, result as stated):
   proposed, and a retry is only this alias on this target alone
   (`apply_iff`, `retry_iff`) (`Miss.lean`; `propose` linked to
   `Calculus.nameable`).
+- Record revisions and replacement (3 December 2026; v0.6.0-dev.65,
+  #256): the verdict of a record citation that pins a revision, whether a
+  reading is current (from the verdict alone, never the state), where the
+  cited revision's text is read (never the successor's), and whether a
+  replacement chain tells a successor (only a whole chain does)
+  (`Revision.lean`; linked to `Calculus.settle`, `Calculus.Reading.refresh`,
+  `Calculus.resolve`, `Calculus.account` and `Calculus.universal`).
 
 The gate (`docker compose -f compose.proofs.yaml run --build --rm proofs`,
 or the `docker run` form below) regenerates the translation and refuses

@@ -225,6 +225,11 @@ start_from = [
     "writfold_core::pin::nothing_found",
     "writfold_core::pin::current_under",
     "writfold_core::pin::revision",
+    "writfold_core::revision::cited",
+    "writfold_core::revision::current",
+    "writfold_core::revision::old",
+    "writfold_core::revision::hop",
+    "writfold_core::revision::successor",
 ]
 
 

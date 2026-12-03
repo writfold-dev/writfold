@@ -81,6 +81,7 @@ pub mod prose;
 pub mod publish;
 pub mod query;
 pub mod referent;
+pub mod revision;
 pub mod runs;
 pub mod scope;
 pub mod site;

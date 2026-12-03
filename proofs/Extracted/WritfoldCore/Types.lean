@@ -952,6 +952,35 @@ inductive verdict.Observed where
   Bool →
   verdict.Observed
 
+/-- [writfold_core::revision::Old]
+    Source: 'crates/writfold-core/src/revision.rs', lines 61:0-68:1
+    Visibility: public -/
+@[discriminant isize]
+inductive revision.Old where
+| Here : revision.Old
+| Earlier : revision.Old
+| Unresolved : revision.Old
+
+/-- [writfold_core::revision::Hop]
+    Source: 'crates/writfold-core/src/revision.rs', lines 88:0-99:1
+    Visibility: public -/
+@[discriminant isize]
+inductive revision.Hop where
+| One : revision.Hop
+| Missing : revision.Hop
+| Branch : revision.Hop
+| Revisit : revision.Hop
+| Cut : revision.Hop
+
+/-- [writfold_core::revision::Successor]
+    Source: 'crates/writfold-core/src/revision.rs', lines 112:0-119:1
+    Visibility: public -/
+@[discriminant isize]
+inductive revision.Successor where
+| Itself : revision.Successor
+| Told : revision.Successor
+| Unknown : revision.Successor
+
 /-- [writfold_core::runs::State]
     Source: 'crates/writfold-core/src/runs.rs', lines 18:0-23:1
     Visibility: public -/

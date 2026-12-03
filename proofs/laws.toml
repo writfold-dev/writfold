@@ -1174,6 +1174,50 @@ implements = "Calculus.Tri.all"
 theorem = "Writfold.Core.Conform.pin_current_under_implements"
 laws = ["Calculus.Tri.all_eq_yes", "Calculus.Tri.more_never_admits"]
 
+# --- #256 record revisions and replacement ---
+
+[[link]]
+function = "revision.cited"
+implements = "Calculus.settle"
+theorem = "Writfold.Core.Conform.revision_cited_implements"
+laws = ["Calculus.unresolved_never_judged", "Calculus.change_needs_refutable", "Calculus.settle_only_withholds"]
+
+[[link]]
+function = "revision.current"
+implements = "Calculus.Reading.refresh"
+theorem = "Writfold.Core.Conform.current_implements"
+laws = ["Calculus.Reading.refresh_keeps"]
+
+[[link]]
+function = "revision.old"
+implements = "Calculus.resolve"
+theorem = "Writfold.Core.Conform.old_implements"
+laws = ["Calculus.resolve_one_mem", "Calculus.resolve_nil", "Calculus.unresolved_unknown"]
+
+[[link]]
+function = "revision.hop"
+implements = "Calculus.account"
+theorem = "Writfold.Core.Conform.hop_implements"
+laws = ["Calculus.read_never_set_aside", "Calculus.set_aside_never_judged"]
+
+[[link]]
+function = "revision.successor"
+implements = "Calculus.universal"
+theorem = "Writfold.Core.Conform.successor_implements"
+laws = ["Calculus.universal_yes_iff", "Calculus.remainder_never_whole"]
+
+[[local]]
+type = "revision.Old"
+why = "where a cited revision's text is read from: a route chosen by old (old_implements), not a judgement"
+
+[[local]]
+type = "revision.Hop"
+why = "how one link of a replacement chain resolved: an input fact read from the index, accounted by hop"
+
+[[local]]
+type = "revision.Successor"
+why = "what a replacement chain tells, read onto Tri through successorTri in successor_implements"
+
 [[link]]
 function = "pin.revision"
 implements = "Calculus.settle"

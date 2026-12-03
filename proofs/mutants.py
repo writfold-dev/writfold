@@ -2557,6 +2557,55 @@ MUTANTS = (
            "    about && holds(pins)",
            "    holds(pins)",
            ("Writfold.Core.Pin.current_under_spec",)),
+    # record revisions (#256): a present revision that cannot be read is no verdict (law A)
+    Mutant("cited-revision-unread-fresh", "revision.rs",
+           "        Some(Some(true)) => match pinned {\n            Pin::Held => Verdict::Fresh,\n            Pin::Moved => Verdict::Changed,\n            Pin::Aged | Pin::Unreadable => Verdict::Unverifiable,\n",
+           "        Some(Some(true)) => match pinned {\n            Pin::Held => Verdict::Fresh,\n            Pin::Moved => Verdict::Changed,\n            Pin::Aged | Pin::Unreadable => Verdict::Fresh,\n",
+           ("Writfold.Core.Revision.cited_spec",)),
+    Mutant("cited-revision-unread-changed", "revision.rs",
+           "        Some(Some(true)) => match pinned {\n            Pin::Held => Verdict::Fresh,\n            Pin::Moved => Verdict::Changed,\n            Pin::Aged | Pin::Unreadable => Verdict::Unverifiable,\n",
+           "        Some(Some(true)) => match pinned {\n            Pin::Held => Verdict::Fresh,\n            Pin::Moved => Verdict::Changed,\n            Pin::Aged | Pin::Unreadable => Verdict::Changed,\n",
+           ("Writfold.Core.Revision.cited_spec",)),
+    # record revisions: a moved revision is never fresh
+    Mutant("cited-moved-fresh", "revision.rs",
+           "        Some(Some(true)) => match pinned {\n            Pin::Held => Verdict::Fresh,\n            Pin::Moved => Verdict::Changed,\n            Pin::Aged | Pin::Unreadable => Verdict::Unverifiable,\n",
+           "        Some(Some(true)) => match pinned {\n            Pin::Held => Verdict::Fresh,\n            Pin::Moved => Verdict::Fresh,\n            Pin::Aged | Pin::Unreadable => Verdict::Unverifiable,\n",
+           ("Writfold.Core.Revision.cited_spec",)),
+    # record revisions: away from the cited state the state decides, not the pin
+    Mutant("cited-pin-hides-state", "revision.rs",
+           "        Some(Some(true)) => match pinned {\n",
+           "        Some(Some(_)) => match pinned {\n",
+           ("Writfold.Core.Revision.cited_spec",)),
+    # record revisions: a reading that cannot be told is never current (law T)
+    Mutant("current-unknown-met", "revision.rs",
+           "        Verdict::Unverifiable | Verdict::Marked | Verdict::Due => Fact::Unknown,\n",
+           "        Verdict::Unverifiable | Verdict::Marked | Verdict::Due => Fact::Met,\n",
+           ("Writfold.Core.Revision.current_spec",)),
+    # record revisions: a revision not in the clone is unresolved (law R)
+    Mutant("old-unresolved-earlier", "revision.rs",
+           "            } else {\n                Old::Unresolved\n",
+           "            } else {\n                Old::Earlier\n",
+           ("Writfold.Core.Revision.old_spec",)),
+    # record revisions: the present file never stands in for a moved revision
+    Mutant("old-moved-here", "revision.rs",
+           "        Pin::Held => Old::Here,\n        Pin::Moved | Pin::Aged | Pin::Unreadable => {\n",
+           "        Pin::Held | Pin::Moved => Old::Here,\n        Pin::Aged | Pin::Unreadable => {\n",
+           ("Writfold.Core.Revision.old_spec",)),
+    # replacement chains (#256): a gap is never a resolved link (law U)
+    Mutant("hop-gap-judged", "revision.rs",
+           "        Hop::One => Member::Judged,\n        Hop::Missing | Hop::Branch | Hop::Revisit | Hop::Cut => Member::Remainder,\n",
+           "        Hop::One | Hop::Missing => Member::Judged,\n        Hop::Branch | Hop::Revisit | Hop::Cut => Member::Remainder,\n",
+           ("Writfold.Core.Revision.hop_spec",)),
+    # replacement chains: a chain with a link left over tells no successor
+    Mutant("successor-skips-whole", "revision.rs",
+           "    } else if whole(links) {\n",
+           "    } else if !links.is_empty() {\n",
+           ("Writfold.Core.Revision.successor_spec",)),
+    # replacement chains: a broken chain never revives the replaced record
+    Mutant("successor-broken-itself", "revision.rs",
+           "    if links.is_empty() {\n        Successor::Itself\n",
+           "    if links.is_empty() || !whole(links) {\n        Successor::Itself\n",
+           ("Writfold.Core.Revision.successor_spec",)),
     # premise pins (#257): an unresolved premise is unreadable, never held
     Mutant("revision-unresolved-held", "pin.rs",
            "        None => Pin::Unreadable,\n        Some(now) => {",
