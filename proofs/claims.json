@@ -22,7 +22,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bind.Bound": "fnv1a64:67581dc60dae4c1d",
         "lean:bind.Issuer": "fnv1a64:f9f6e06b53c923b1",
@@ -85,7 +85,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bind.Bound": "fnv1a64:67581dc60dae4c1d",
         "lean:bind.Need": "fnv1a64:8c8ef137b0a1c635",
@@ -156,7 +156,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bind.Bound": "fnv1a64:67581dc60dae4c1d",
         "lean:bind.Issuer": "fnv1a64:f9f6e06b53c923b1",
@@ -229,7 +229,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bind.Bound": "fnv1a64:67581dc60dae4c1d",
         "lean:bind.Issuer": "fnv1a64:f9f6e06b53c923b1",
@@ -299,7 +299,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bind.Need": "fnv1a64:8c8ef137b0a1c635",
         "lean:bind.need": "fnv1a64:61d083099ab6ef01",
@@ -367,7 +367,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bind.Bound": "fnv1a64:67581dc60dae4c1d",
         "lean:bind.For": "fnv1a64:16e0dc41b04bb2f4",
@@ -427,7 +427,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bind.Issuer": "fnv1a64:f9f6e06b53c923b1",
         "lean:bind.Takes": "fnv1a64:36f75b110fc832cf",
@@ -499,7 +499,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bind.item_under": "fnv1a64:db68f406f9988e86",
         "lean:checklist.Item": "fnv1a64:ae93a5f6eebc86d5",
@@ -545,7 +545,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bytes.same": "fnv1a64:6b4f8052d7dc03f6",
         "lean:bytes.same_loop": "fnv1a64:94d62684a1043845",
@@ -583,7 +583,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:checklist.Entry": "fnv1a64:e67c09276bbdd1fc",
         "lean:checklist.Item": "fnv1a64:ae93a5f6eebc86d5",
@@ -635,7 +635,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:checklist.Item": "fnv1a64:ae93a5f6eebc86d5",
         "lean:checklist.covered_under": "fnv1a64:d7709618b8b1f671",
@@ -701,7 +701,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:checklist.Entry": "fnv1a64:e67c09276bbdd1fc",
         "lean:checklist.Item": "fnv1a64:ae93a5f6eebc86d5",
@@ -753,7 +753,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:checklist.Item": "fnv1a64:ae93a5f6eebc86d5",
         "lean:checklist.Outcome": "fnv1a64:78c136a36c46d9f6",
@@ -823,7 +823,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:checklist.Entry": "fnv1a64:e67c09276bbdd1fc",
         "lean:checklist.Item": "fnv1a64:ae93a5f6eebc86d5",
@@ -866,7 +866,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:checklist.Entry": "fnv1a64:e67c09276bbdd1fc",
         "lean:checklist.Item": "fnv1a64:ae93a5f6eebc86d5",
@@ -919,7 +919,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:checklist.Rollup": "fnv1a64:875c3ac906cdb567",
         "lean:checklist.standing": "fnv1a64:fd267caf60e2d239",
@@ -973,7 +973,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:command.is_help": "fnv1a64:a699d1829898d327",
         "mutant:is-help-wrong-byte": "fnv1a64:d16bdaf0db046225",
@@ -1011,7 +1011,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bytes.same": "fnv1a64:6b4f8052d7dc03f6",
         "lean:bytes.same_loop": "fnv1a64:94d62684a1043845",
@@ -1062,7 +1062,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:command.direct.operator": "fnv1a64:e36074d35ba8b0a9",
         "mutant:operator-accepts-one-byte": "fnv1a64:cae40f0723572165",
@@ -1103,7 +1103,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:command.direct.Direct": "fnv1a64:b7e78dca839f65cc",
         "lean:command.direct.direct": "fnv1a64:11aae8bd121832ed",
@@ -1182,7 +1182,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:decision.Flag": "fnv1a64:63ef918a93fa8473",
         "lean:decision.Given": "fnv1a64:59258f1bbe192d80",
@@ -1248,7 +1248,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:decision.Needs": "fnv1a64:ce2da9a53a586e4b",
         "lean:decision.State": "fnv1a64:27d36909f2be2476",
@@ -1343,7 +1343,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:decision.Facts": "fnv1a64:b0b89b3cf6548a3c",
         "lean:decision.Needs": "fnv1a64:ce2da9a53a586e4b",
@@ -1424,7 +1424,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:delivery.Place": "fnv1a64:397f008c4435aef1",
         "lean:delivery.deciding": "fnv1a64:1bf450866d517331",
@@ -1515,7 +1515,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:delivery.Owed": "fnv1a64:51ed50ab2d935d68",
         "lean:delivery.fact": "fnv1a64:f5974aab6d5eeb96",
@@ -1572,7 +1572,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:delivery.Owed": "fnv1a64:51ed50ab2d935d68",
         "lean:delivery.first_unmet": "fnv1a64:f90a2567a7256521",
@@ -1627,7 +1627,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:delivery.Body": "fnv1a64:6f606f6e25e8877c",
         "lean:delivery.Seen": "fnv1a64:b20173800bb2c929",
@@ -1725,7 +1725,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:delivery.Seen": "fnv1a64:b20173800bb2c929",
         "lean:delivery.guard_all": "fnv1a64:57cbabacc3c07444",
@@ -1813,7 +1813,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:delivery.Seen": "fnv1a64:b20173800bb2c929",
         "lean:delivery.guard_any": "fnv1a64:bde940f2104bcdfe",
@@ -1889,7 +1889,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:delivery.Seen": "fnv1a64:b20173800bb2c929",
         "lean:delivery.postable": "fnv1a64:902af02bfa18c91a",
@@ -1993,7 +1993,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:delivery.posted": "fnv1a64:7670492bd956252e",
         "lean:gate.Standing": "fnv1a64:215589f9c3906da6",
@@ -2060,7 +2060,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:delivery.Owed": "fnv1a64:51ed50ab2d935d68",
         "lean:delivery.first_unmet": "fnv1a64:f90a2567a7256521",
@@ -2145,7 +2145,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:delivery.rechecked": "fnv1a64:c01840dd08a1b23b",
         "lean:gate.State": "fnv1a64:fae97e18dddf6287",
@@ -2194,7 +2194,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:delivery.Owed": "fnv1a64:51ed50ab2d935d68",
         "lean:delivery.first_unmet": "fnv1a64:f90a2567a7256521",
@@ -2251,7 +2251,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:delivery.Owed": "fnv1a64:51ed50ab2d935d68",
         "lean:delivery.is_attested": "fnv1a64:60b69dca169374d5",
@@ -2319,7 +2319,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:delivery.Owed": "fnv1a64:51ed50ab2d935d68",
         "lean:delivery.unmet": "fnv1a64:7fa8a80721b4e911",
@@ -2399,7 +2399,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:diag.blocks": "fnv1a64:018d65329bb86fff",
         "mutant:blocks-any-warning": "fnv1a64:a226c987b5d33116",
@@ -2434,7 +2434,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:find.admit": "fnv1a64:b2b38bbd42401cc5",
         "mutant:admit-shows-twice": "fnv1a64:e74bbe72850d52bf",
@@ -2470,7 +2470,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:find.among": "fnv1a64:76da618770883e69",
         "lean:find.among_loop": "fnv1a64:93477d4270036a3d",
@@ -2508,7 +2508,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:find.exact_stops": "fnv1a64:ed7e56384fd165f1",
         "mutant:exact-stops-on-many": "fnv1a64:828344be3f2267f1",
@@ -2552,7 +2552,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:find.context_order": "fnv1a64:e69b816dfb9c297d",
         "lean:find.context_order_loop0": "fnv1a64:2b38f3f9819448a1",
@@ -2607,7 +2607,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:find.strong": "fnv1a64:c83cb903cc9e0250",
         "mutant:strong-many-normalized": "fnv1a64:42f9bf16101cd0eb",
@@ -2644,7 +2644,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:find.Lines": "fnv1a64:8a5dabc6ecf10bd7",
         "lean:find.neighbours": "fnv1a64:906f8eb3f68d0067",
@@ -2691,7 +2691,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:find.full": "fnv1a64:623bf2cac921bf31",
         "mutant:full-late": "fnv1a64:e9f6c6bfcc677fc7",
@@ -2729,7 +2729,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:find.next_from": "fnv1a64:c79dcc3f18e284e3",
         "lean:find.next_from_loop": "fnv1a64:b94fdb092202520e",
@@ -2770,7 +2770,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:find.next_from": "fnv1a64:c79dcc3f18e284e3",
         "lean:find.next_from_loop": "fnv1a64:b94fdb092202520e",
@@ -2814,7 +2814,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:find.query_ok": "fnv1a64:79e416d76555af47",
         "mutant:query-ok-three-chars": "fnv1a64:ffda5538d337db3e",
@@ -2858,7 +2858,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:find.Hit": "fnv1a64:2bde257fd0c15654",
         "lean:find.admit": "fnv1a64:b2b38bbd42401cc5",
@@ -2910,7 +2910,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:find.starts": "fnv1a64:4c45926c3be33a79",
         "lean:find.starts_loop": "fnv1a64:0e0624a3bb3b5dde",
@@ -2948,7 +2948,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Standing": "fnv1a64:215589f9c3906da6",
         "lean:gate.Standing.met": "fnv1a64:64dc9e4f983fba87",
@@ -3000,7 +3000,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bytes.same": "fnv1a64:6b4f8052d7dc03f6",
         "lean:bytes.same_loop": "fnv1a64:94d62684a1043845",
@@ -3042,7 +3042,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Said": "fnv1a64:bc8ace95c4a45081",
         "lean:gate.attests": "fnv1a64:cc7aa606ade8530b",
@@ -3083,7 +3083,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.bound": "fnv1a64:4fc0de9c6144c44f",
         "mutant:bound-ignores-subject": "fnv1a64:f005ff0bcc30e072",
@@ -3122,7 +3122,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Evidence": "fnv1a64:39e54c244ce67524",
         "lean:gate.Outcome": "fnv1a64:5dd1bc7c0d056361",
@@ -3179,7 +3179,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bytes.same": "fnv1a64:6b4f8052d7dc03f6",
         "lean:bytes.same_loop": "fnv1a64:94d62684a1043845",
@@ -3255,7 +3255,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bytes.same": "fnv1a64:6b4f8052d7dc03f6",
         "lean:bytes.same_loop": "fnv1a64:94d62684a1043845",
@@ -3326,7 +3326,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Evidence": "fnv1a64:39e54c244ce67524",
         "lean:gate.Outcome": "fnv1a64:5dd1bc7c0d056361",
@@ -3380,7 +3380,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:prose.Weight": "fnv1a64:12fcab8f139566b1",
         "lean:prose.blocking": "fnv1a64:c5c01541057e1bae",
@@ -3425,7 +3425,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Outcome": "fnv1a64:5dd1bc7c0d056361",
         "lean:prose.Weight": "fnv1a64:12fcab8f139566b1",
@@ -3504,7 +3504,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Outcome": "fnv1a64:5dd1bc7c0d056361",
         "lean:prose.agrees": "fnv1a64:c80d71bfd3245ec7",
@@ -3549,7 +3549,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Ending": "fnv1a64:dd02663956384caa",
         "lean:gate.Kept": "fnv1a64:3d41cce62c7f4d10",
@@ -3644,7 +3644,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:packet.cut": "fnv1a64:3d74f9f155771cd5",
         "lean:packet.cut_loop": "fnv1a64:25212899e3dcdafe",
@@ -3693,7 +3693,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:packet.required_omitted": "fnv1a64:8926499f2e7dca47",
         "mutant:omitted-reads-zero": "fnv1a64:446eb4e23e70ef35",
@@ -3705,11 +3705,12 @@
         "proof:Calculus/Word.lean": "fnv1a64:4bf5ce71ea3d05cd",
         "proof:Writfold/Account.lean": "fnv1a64:1e825a28e6c180c6",
         "proof:Writfold/Bind.lean": "fnv1a64:e279d6d9a035b534",
+        "proof:Writfold/Brief.lean": "fnv1a64:01692e1a0298a5f6",
         "proof:Writfold/Bytes.lean": "fnv1a64:bc24bf61aa5b99a8",
         "proof:Writfold/Catalog.lean": "fnv1a64:d8c1a16ef83bdd58",
         "proof:Writfold/Checklist.lean": "fnv1a64:22fba8b815bbee90",
         "proof:Writfold/Conform/Links.lean": "fnv1a64:49b1bbff7d4913b1",
-        "proof:Writfold/Conform/Universal.lean": "fnv1a64:cbc81a7d43c2e54d",
+        "proof:Writfold/Conform/Universal.lean": "fnv1a64:a210539118ccf7f1",
         "proof:Writfold/Conform/Words.lean": "fnv1a64:62872edf6e2ef632",
         "proof:Writfold/Current.lean": "fnv1a64:b125d73d991d52ad",
         "proof:Writfold/Gate.lean": "fnv1a64:717450ee01178699",
@@ -3759,7 +3760,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:packet.complete": "fnv1a64:49286c1deeb0f842",
         "mutant:complete-ignores-unread": "fnv1a64:0c51299ee4310b93",
@@ -3826,7 +3827,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Ending": "fnv1a64:dd02663956384caa",
         "lean:gate.answered": "fnv1a64:a67bd466e59a2494",
@@ -3885,7 +3886,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ground.Cited": "fnv1a64:e5eac8af7db4fe89",
         "lean:ground.cited": "fnv1a64:4ae1dafb5291c844",
@@ -3971,7 +3972,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Ending": "fnv1a64:dd02663956384caa",
         "lean:gate.Outcome": "fnv1a64:5dd1bc7c0d056361",
@@ -4066,7 +4067,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Standing": "fnv1a64:215589f9c3906da6",
         "lean:gate.State": "fnv1a64:fae97e18dddf6287",
@@ -4134,7 +4135,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bytes.same": "fnv1a64:6b4f8052d7dc03f6",
         "lean:bytes.same_loop": "fnv1a64:94d62684a1043845",
@@ -4195,7 +4196,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Evidence": "fnv1a64:39e54c244ce67524",
         "lean:gate.Outcome": "fnv1a64:5dd1bc7c0d056361",
@@ -4271,7 +4272,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bytes.same": "fnv1a64:6b4f8052d7dc03f6",
         "lean:bytes.same_loop": "fnv1a64:94d62684a1043845",
@@ -4320,7 +4321,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ground.moved": "fnv1a64:0bd3a593c19eab46",
         "lean:grounding.Grounding": "fnv1a64:73a98ad17817b2d1",
@@ -4367,7 +4368,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Standing": "fnv1a64:215589f9c3906da6",
         "lean:gate.State": "fnv1a64:fae97e18dddf6287",
@@ -4435,7 +4436,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ground.of_observation": "fnv1a64:71f9255a69b82b35",
         "lean:grounding.Grounding": "fnv1a64:73a98ad17817b2d1",
@@ -4495,7 +4496,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ground.ReceiptFacts": "fnv1a64:3180094466d6931d",
         "lean:ground.of_receipt": "fnv1a64:aa9b59fb689da96d",
@@ -4560,7 +4561,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ground.of_statement": "fnv1a64:1e7dc5be3ee13edd",
         "lean:grounding.Grounding": "fnv1a64:73a98ad17817b2d1",
@@ -4616,7 +4617,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ground.of_token": "fnv1a64:cfec0e1bbdfd5bb6",
         "lean:grounding.Grounding": "fnv1a64:73a98ad17817b2d1",
@@ -4673,7 +4674,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:guard.all_met": "fnv1a64:11ce6b52f054d704",
@@ -4746,7 +4747,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Decision": "fnv1a64:0356f4a564504c46",
         "lean:guard.combine": "fnv1a64:eb75bb867c2d9a9f",
@@ -4808,7 +4809,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Action": "fnv1a64:54c8ebe0c0f06654",
         "lean:guard.Decision": "fnv1a64:0356f4a564504c46",
@@ -4879,7 +4880,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Decision": "fnv1a64:0356f4a564504c46",
         "lean:guard.Mode": "fnv1a64:8ec65cf9ade6f365",
@@ -4948,7 +4949,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:guard.gates_fact": "fnv1a64:75702bc474dbb6a0",
@@ -5020,7 +5021,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:guard.met": "fnv1a64:43ca3565fca3a019",
@@ -5084,7 +5085,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:guard.all_met": "fnv1a64:11ce6b52f054d704",
@@ -5152,7 +5153,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:guard.Repeat": "fnv1a64:87aa4f0addfc7ab0",
@@ -5222,7 +5223,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Action": "fnv1a64:54c8ebe0c0f06654",
         "lean:guard.Decision": "fnv1a64:0356f4a564504c46",
@@ -5293,7 +5294,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Action": "fnv1a64:54c8ebe0c0f06654",
         "lean:guard.Decision": "fnv1a64:0356f4a564504c46",
@@ -5365,7 +5366,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Decision": "fnv1a64:0356f4a564504c46",
         "lean:guard.Mode": "fnv1a64:8ec65cf9ade6f365",
@@ -5410,7 +5411,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:guard.require.Looked": "fnv1a64:8559de05ed44293a",
@@ -5477,7 +5478,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:guard.gates_fact": "fnv1a64:75702bc474dbb6a0",
@@ -5544,7 +5545,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:guard.require.run_current": "fnv1a64:eb010b89146f12ef",
@@ -5609,7 +5610,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:guard.require.Looked": "fnv1a64:8559de05ed44293a",
@@ -5674,7 +5675,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:idle.idle": "fnv1a64:a86b93f787227a8c",
         "lean:idle.newer": "fnv1a64:011ad74106b950bd",
@@ -5723,7 +5724,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:idle.newer": "fnv1a64:011ad74106b950bd",
         "mutant:newer-reads-past-end": "fnv1a64:648b4ab0334c21fe",
@@ -5773,7 +5774,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:idle.newer": "fnv1a64:011ad74106b950bd",
         "lean:idle.newest": "fnv1a64:78cb07c1f783d125",
@@ -5818,7 +5819,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:idle.since": "fnv1a64:6b31a19ee4e2852f",
         "mutant:since-off-by-one": "fnv1a64:97ced515dcf7bb9f",
@@ -5858,7 +5859,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:investigation.Missing": "fnv1a64:d0434129d509c460",
         "lean:investigation.Missing.none": "fnv1a64:51cfe118ec3169d1",
@@ -5898,7 +5899,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:investigation.Hypothesis": "fnv1a64:dcb51124a59a2a34",
         "lean:investigation.Missing": "fnv1a64:d0434129d509c460",
@@ -5972,7 +5973,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:observe.Status": "fnv1a64:2d8b219e7eec52a6",
         "lean:observe.embeds": "fnv1a64:7b8a8ea55a66bf73",
@@ -6013,7 +6014,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:observe.Status": "fnv1a64:2d8b219e7eec52a6",
         "lean:observe.grounds": "fnv1a64:a820f22f405f7a31",
@@ -6059,7 +6060,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:order.less": "fnv1a64:0e8ecd89b39ef4b9",
         "lean:order.less_loop": "fnv1a64:f794e91abb1eef7f",
@@ -6107,7 +6108,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:order.Keyed": "fnv1a64:998c94c9448ae84f",
         "lean:order.less": "fnv1a64:0e8ecd89b39ef4b9",
@@ -6166,7 +6167,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:order.less": "fnv1a64:0e8ecd89b39ef4b9",
         "lean:order.less_loop": "fnv1a64:f794e91abb1eef7f",
@@ -6207,7 +6208,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:pin.Pin": "fnv1a64:52136a373554f7d8",
         "lean:pin.current_under": "fnv1a64:a450422bdb477199",
@@ -6268,7 +6269,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:pin.Pin": "fnv1a64:52136a373554f7d8",
         "lean:pin.holds_from": "fnv1a64:bd84488556f7be7c",
@@ -6321,7 +6322,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:observe.Status": "fnv1a64:2d8b219e7eec52a6",
         "lean:pin.Pin": "fnv1a64:52136a373554f7d8",
@@ -6384,7 +6385,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:pin.Pin": "fnv1a64:52136a373554f7d8",
         "lean:pin.timed": "fnv1a64:963393217b43e1e5",
@@ -6436,7 +6437,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bytes.same": "fnv1a64:6b4f8052d7dc03f6",
         "lean:bytes.same_loop": "fnv1a64:94d62684a1043845",
@@ -6544,7 +6545,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Standing": "fnv1a64:215589f9c3906da6",
         "lean:gate.State": "fnv1a64:fae97e18dddf6287",
@@ -6635,7 +6636,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:plan.Node": "fnv1a64:3c07b9d3235d2554",
         "lean:plan.Refusal": "fnv1a64:e451203e88262ce9",
@@ -6719,7 +6720,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:plan.close_check": "fnv1a64:e2470c96d1c752b6",
         "lean:plan.first_owed": "fnv1a64:05e6b501ae9e9366",
@@ -6759,7 +6760,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:plan.Node": "fnv1a64:3c07b9d3235d2554",
         "lean:plan.closed": "fnv1a64:aee5455bad0f2496",
@@ -6823,7 +6824,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bytes.same": "fnv1a64:6b4f8052d7dc03f6",
         "lean:bytes.same_loop": "fnv1a64:94d62684a1043845",
@@ -6868,7 +6869,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:plan.Node": "fnv1a64:3c07b9d3235d2554",
         "lean:plan.closed": "fnv1a64:aee5455bad0f2496",
@@ -6936,7 +6937,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Standing": "fnv1a64:215589f9c3906da6",
         "lean:gate.State": "fnv1a64:fae97e18dddf6287",
@@ -7018,7 +7019,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:plan.first_owed": "fnv1a64:05e6b501ae9e9366",
         "lean:plan.first_owed_loop": "fnv1a64:e63453c0a4be9710",
@@ -7089,7 +7090,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Standing": "fnv1a64:215589f9c3906da6",
         "lean:gate.State": "fnv1a64:fae97e18dddf6287",
@@ -7166,7 +7167,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:plan.Node": "fnv1a64:3c07b9d3235d2554",
         "lean:plan.SkipRefusal": "fnv1a64:601ce422f7f6316e",
@@ -7240,7 +7241,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:plan.skipped": "fnv1a64:dff6424147a1463f",
         "mutant:skipped-ignores-lock": "fnv1a64:6db0d28352993c6c",
@@ -7283,7 +7284,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:plan.Node": "fnv1a64:3c07b9d3235d2554",
         "lean:plan.splice": "fnv1a64:dc333712757e56cb",
@@ -7349,7 +7350,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bytes.same": "fnv1a64:6b4f8052d7dc03f6",
         "lean:bytes.same_loop": "fnv1a64:94d62684a1043845",
@@ -7425,7 +7426,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:plan.Node": "fnv1a64:3c07b9d3235d2554",
         "lean:plan.first_owed": "fnv1a64:05e6b501ae9e9366",
@@ -7500,7 +7501,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:plan.recheck.Decided": "fnv1a64:cdb8780bc5bbe8c7",
         "lean:plan.recheck.Moved": "fnv1a64:0f1126144f1e8316",
@@ -7563,7 +7564,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:plan.recheck.writable": "fnv1a64:e8cf82fa38dc1e2e",
         "mutant:writable-manifest-wins": "fnv1a64:17e16e1c36836ff3",
@@ -7608,7 +7609,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:pointer.Pointer": "fnv1a64:da2cd349b8f97c44",
         "lean:pointer.is_set": "fnv1a64:0e1965f467dbcbd7",
@@ -7687,7 +7688,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:pointer.Level": "fnv1a64:f63da977820fc665",
         "lean:pointer.Pointer": "fnv1a64:da2cd349b8f97c44",
@@ -7785,7 +7786,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:pointer.Level": "fnv1a64:f63da977820fc665",
         "lean:pointer.Pointer": "fnv1a64:da2cd349b8f97c44",
@@ -7878,7 +7879,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:pointer.Writes": "fnv1a64:b0e4e2ace3c06530",
         "lean:pointer.writes": "fnv1a64:df0e397350520866",
@@ -7926,7 +7927,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:policy.Close": "fnv1a64:b92e8920408de43f",
         "lean:policy.all_passed": "fnv1a64:becb8e61bee91d24",
@@ -7993,7 +7994,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:policy.How": "fnv1a64:2192fd91c649ade8",
         "lean:policy.any_attested": "fnv1a64:3dfb60d8ca2cf637",
@@ -8035,7 +8036,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:policy.Pin": "fnv1a64:2dad9a03952a7302",
         "lean:policy.any_moved": "fnv1a64:204eec394a1780d5",
@@ -8077,7 +8078,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:policy.Close": "fnv1a64:b92e8920408de43f",
         "lean:policy.any_open": "fnv1a64:58143b5a53a157a9",
@@ -8119,7 +8120,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:policy.Pin": "fnv1a64:2dad9a03952a7302",
         "lean:policy.any_unpinned": "fnv1a64:253ff5b30fb7d35b",
@@ -8161,7 +8162,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:policy.How": "fnv1a64:2192fd91c649ade8",
         "lean:policy.any_waived": "fnv1a64:8dd81f60d91cf5a5",
@@ -8207,7 +8208,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:policy.Close": "fnv1a64:b92e8920408de43f",
         "lean:policy.How": "fnv1a64:2192fd91c649ade8",
@@ -8285,7 +8286,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Standing": "fnv1a64:215589f9c3906da6",
         "lean:gate.State": "fnv1a64:fae97e18dddf6287",
@@ -8354,7 +8355,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:policy.Pin": "fnv1a64:2dad9a03952a7302",
         "lean:policy.any_moved": "fnv1a64:204eec394a1780d5",
@@ -8403,7 +8404,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bytes.same": "fnv1a64:6b4f8052d7dc03f6",
         "lean:bytes.same_loop": "fnv1a64:94d62684a1043845",
@@ -8454,7 +8455,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:policy.Close": "fnv1a64:b92e8920408de43f",
         "lean:policy.Facts": "fnv1a64:d8c6ee180deb6581",
@@ -8540,7 +8541,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:policy.Close": "fnv1a64:b92e8920408de43f",
         "lean:policy.lines.all_skipped": "fnv1a64:5765680cace5edd8",
@@ -8590,7 +8591,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:policy.Summary": "fnv1a64:2b7483bfa1696c8a",
         "lean:policy.lines.closes": "fnv1a64:4006baedb786c073",
@@ -8630,7 +8631,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:policy.Summary": "fnv1a64:2b7483bfa1696c8a",
         "lean:policy.lines.Listed": "fnv1a64:e1dab84b870ca315",
@@ -8705,7 +8706,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:policy.lines.Listed": "fnv1a64:e1dab84b870ca315",
         "lean:policy.lines.owed_met": "fnv1a64:95c67da810eb7d7a",
@@ -8778,7 +8779,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:policy.repin.in_force": "fnv1a64:cc1cac94569a097f",
         "lean:policy.repin.in_force_loop": "fnv1a64:75672f0f094f4856",
@@ -8844,7 +8845,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:policy.Pin": "fnv1a64:2dad9a03952a7302",
         "lean:policy.repin.Refusal": "fnv1a64:5f6a87597940551b",
@@ -8964,7 +8965,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:scope.ANY": "fnv1a64:0ba80993f31754a5",
         "lean:scope.Cursor": "fnv1a64:da319b6e8c30fa7a",
@@ -9035,7 +9036,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:scope.ANY": "fnv1a64:0ba80993f31754a5",
         "lean:scope.Cursor": "fnv1a64:da319b6e8c30fa7a",
@@ -9107,7 +9108,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:scope.STAR": "fnv1a64:f2c802922393bd9d",
         "lean:scope.globstar": "fnv1a64:ac4fab193bb264d9",
@@ -9154,7 +9155,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:scope.include": "fnv1a64:2a59fb500ed88e9c",
         "mutant:include-ignores-hit": "fnv1a64:4a36806b0477fc87",
@@ -9202,7 +9203,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:scope.ANY": "fnv1a64:0ba80993f31754a5",
         "lean:scope.Cursor": "fnv1a64:da319b6e8c30fa7a",
@@ -9275,7 +9276,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:scope.ANY": "fnv1a64:0ba80993f31754a5",
         "lean:scope.same_char": "fnv1a64:c6b846dd5af66a53",
@@ -9331,7 +9332,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:store.Artifact": "fnv1a64:94ba268274506a99",
         "lean:store.Commit": "fnv1a64:ae3fa1f2fbaeb4b6",
@@ -9416,7 +9417,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:store.Basis": "fnv1a64:ea590889dbda18ad",
         "lean:store.basis": "fnv1a64:88472f32e7905652",
@@ -9460,7 +9461,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:store.Claim": "fnv1a64:3b62200e92f9310a",
         "lean:store.claim": "fnv1a64:1cf941d8958deb7d",
@@ -9544,7 +9545,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:store.pin_recordable": "fnv1a64:0ce2ef82e4567952",
         "lean:verdict.Verdict": "fnv1a64:b48ead47a4df1b7e",
@@ -9605,7 +9606,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:store.AtPin": "fnv1a64:a2d7d13f6fce2f1c",
         "lean:store.Commit": "fnv1a64:ae3fa1f2fbaeb4b6",
@@ -9682,7 +9683,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:store.Basis": "fnv1a64:ea590889dbda18ad",
         "lean:store.recorded": "fnv1a64:8dcf9f7956ff6df2",
@@ -9735,7 +9736,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:store.Candidate": "fnv1a64:00b4745626877566",
         "lean:store.Resolved": "fnv1a64:6a71c52136068bc3",
@@ -9820,7 +9821,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:store.AtPin": "fnv1a64:a2d7d13f6fce2f1c",
         "lean:store.Commit": "fnv1a64:ae3fa1f2fbaeb4b6",
@@ -9943,7 +9944,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:store.use_recorded": "fnv1a64:7a4912038a855979",
         "lean:verdict.Verdict": "fnv1a64:b48ead47a4df1b7e",
@@ -10007,11 +10008,11 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:subject.Pick": "fnv1a64:fa42ac8b0bd14c6d",
         "lean:subject.pick": "fnv1a64:200f92ad6c657d7a",
-        "mutant:pick-checkout-nothing": "fnv1a64:cb7de8a2d34a38d5",
+        "mutant:pick-checkout-nothing": "fnv1a64:2a105892373f542e",
         "mutant:pick-here-even-kb": "fnv1a64:3b2d61bbe50af382",
         "mutant:pick-recorded-checkout": "fnv1a64:50f9e4fe9837ae21",
         "proof:Calculus/Account.lean": "fnv1a64:217dac1dc74cea59",
@@ -10085,7 +10086,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:home.Home": "fnv1a64:697962e90c8eaab1",
         "lean:home.home": "fnv1a64:dec3a979917838dd",
@@ -10138,6 +10139,112 @@
     },
     {
       "crate": "writfold-core",
+      "file": "crates/writfold-core/src/brief.rs",
+      "function": "listed",
+      "lean": "writfold_core.brief.listed",
+      "theorems": [
+        "Writfold.Core.Brief.listed_bounded",
+        "Writfold.Core.Brief.listed_spec"
+      ],
+      "total": "Writfold.Core.Brief.listed_spec",
+      "subsumes": [
+        "TAU-N001",
+        "TAU-P003"
+      ],
+      "mutants": [
+        "brief-listed-past-limit"
+      ],
+      "outcome": "proved",
+      "badge": "proved",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
+      "inputs": {
+        "lean:brief.listed": "fnv1a64:15e477a89cec5f3a",
+        "mutant:brief-listed-past-limit": "fnv1a64:83f11db0d75d89b6",
+        "proof:Writfold/Account.lean": "fnv1a64:1e825a28e6c180c6",
+        "proof:Writfold/Brief.lean": "fnv1a64:01692e1a0298a5f6",
+        "proof:Writfold/Ontology.lean": "fnv1a64:5fedbd83a545bb8b",
+        "toolchain": "fnv1a64:35acd5ae62005313"
+      },
+      "mutant_results": [
+        {
+          "mutant": "brief-listed-past-limit",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Brief.listed_spec"
+          ]
+        }
+      ]
+    },
+    {
+      "crate": "writfold-core",
+      "file": "crates/writfold-core/src/brief.rs",
+      "function": "left",
+      "lean": "writfold_core.brief.left",
+      "theorems": [
+        "Writfold.Core.Brief.accounted",
+        "Writfold.Core.Brief.left_spec",
+        "Writfold.Core.Brief.left_zero_iff",
+        "Writfold.Core.Brief.listed_newest",
+        "Writfold.Core.Conform.brief_left_counted",
+        "Writfold.Core.Conform.brief_left_implements"
+      ],
+      "total": "Writfold.Core.Brief.left_spec",
+      "subsumes": [
+        "TAU-N001",
+        "TAU-P003"
+      ],
+      "mutants": [
+        "brief-left-uncounted"
+      ],
+      "outcome": "proved",
+      "badge": "proved",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
+      "inputs": {
+        "lean:brief.left": "fnv1a64:4babcc3b87f436a3",
+        "lean:brief.listed": "fnv1a64:15e477a89cec5f3a",
+        "mutant:brief-left-uncounted": "fnv1a64:f21b8fff954c0ce6",
+        "proof:Calculus/Account.lean": "fnv1a64:217dac1dc74cea59",
+        "proof:Calculus/Evidence.lean": "fnv1a64:4a425c342e45f75e",
+        "proof:Calculus/Gated.lean": "fnv1a64:1c30db24bda94091",
+        "proof:Calculus/Life.lean": "fnv1a64:20c8b77881a26485",
+        "proof:Calculus/Site.lean": "fnv1a64:f4e7452f58b1b1dd",
+        "proof:Calculus/Word.lean": "fnv1a64:4bf5ce71ea3d05cd",
+        "proof:Writfold/Account.lean": "fnv1a64:1e825a28e6c180c6",
+        "proof:Writfold/Bind.lean": "fnv1a64:e279d6d9a035b534",
+        "proof:Writfold/Brief.lean": "fnv1a64:01692e1a0298a5f6",
+        "proof:Writfold/Bytes.lean": "fnv1a64:bc24bf61aa5b99a8",
+        "proof:Writfold/Catalog.lean": "fnv1a64:d8c1a16ef83bdd58",
+        "proof:Writfold/Checklist.lean": "fnv1a64:22fba8b815bbee90",
+        "proof:Writfold/Conform/Links.lean": "fnv1a64:49b1bbff7d4913b1",
+        "proof:Writfold/Conform/Universal.lean": "fnv1a64:a210539118ccf7f1",
+        "proof:Writfold/Conform/Words.lean": "fnv1a64:62872edf6e2ef632",
+        "proof:Writfold/Current.lean": "fnv1a64:b125d73d991d52ad",
+        "proof:Writfold/Gate.lean": "fnv1a64:717450ee01178699",
+        "proof:Writfold/Get.lean": "fnv1a64:e6a60ca2de30cdcd",
+        "proof:Writfold/Graph.lean": "fnv1a64:2d361ae4385f8d8f",
+        "proof:Writfold/Guard.lean": "fnv1a64:65e1d11b94403f57",
+        "proof:Writfold/Inventory.lean": "fnv1a64:acc996849acbf3c4",
+        "proof:Writfold/Packet.lean": "fnv1a64:dea52bf2b74f51d5",
+        "proof:Writfold/Passage.lean": "fnv1a64:2645ea8026cceffe",
+        "proof:Writfold/Plan.lean": "fnv1a64:182f4554dfcf8a95",
+        "proof:Writfold/Policy.lean": "fnv1a64:3cf4dbe6b159c56f",
+        "proof:Writfold/Runs.lean": "fnv1a64:b2f84d5eba807ed5",
+        "proof:Writfold/Units.lean": "fnv1a64:28113c790d3ea6a5",
+        "proof:Writfold/Walk.lean": "fnv1a64:1f0f74159a03fb9a",
+        "toolchain": "fnv1a64:35acd5ae62005313"
+      },
+      "mutant_results": [
+        {
+          "mutant": "brief-left-uncounted",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Brief.left_spec"
+          ]
+        }
+      ]
+    },
+    {
+      "crate": "writfold-core",
       "file": "crates/writfold-core/src/verdict.rs",
       "function": "aged",
       "lean": "writfold_core.verdict.aged",
@@ -10155,7 +10262,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:verdict.Checker": "fnv1a64:7ff28c7a62e621fd",
         "lean:verdict.Said": "fnv1a64:e3405d87e7ae999b",
@@ -10197,7 +10304,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:verdict.Checker": "fnv1a64:7ff28c7a62e621fd",
         "lean:verdict.Handshake": "fnv1a64:69bf4d4315afb04a",
@@ -10249,7 +10356,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:verdict.expired": "fnv1a64:a0f0d56a13a83e39",
         "mutant:expired-overflow-kept": "fnv1a64:e9a5b6361444a885",
@@ -10287,7 +10394,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:verdict.Described": "fnv1a64:75b6e2d7bac46de3",
         "lean:verdict.Handshake": "fnv1a64:69bf4d4315afb04a",
@@ -10327,7 +10434,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:verdict.Lifetime": "fnv1a64:efa49987d6ee229b",
         "lean:verdict.lifetime": "fnv1a64:77e1584aa39667e8",
@@ -10382,7 +10489,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:verdict.Absence": "fnv1a64:94940acedfe6b650",
         "lean:verdict.Checker": "fnv1a64:7ff28c7a62e621fd",
@@ -10456,7 +10563,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:verdict.Found": "fnv1a64:a26b57b9adf510b7",
         "lean:verdict.Pinned": "fnv1a64:e71be3c86a862086",
@@ -10534,7 +10641,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:verdict.Located": "fnv1a64:cb300e9488577362",
         "lean:verdict.Verdict": "fnv1a64:b48ead47a4df1b7e",
@@ -10627,7 +10734,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:verdict.Absence": "fnv1a64:94940acedfe6b650",
         "lean:verdict.Located": "fnv1a64:cb300e9488577362",
@@ -10711,7 +10818,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:verdict.Verdict": "fnv1a64:b48ead47a4df1b7e",
         "lean:verdict.with_mark": "fnv1a64:82d949fc68505b14",
@@ -10769,7 +10876,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:verdict.locate.Place": "fnv1a64:bc8d2d7abe4efa21",
         "lean:verdict.locate.place": "fnv1a64:6748a7dda28f82d1",
@@ -10812,7 +10919,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:verdict.locate.Window": "fnv1a64:63457b58683ee036",
         "lean:verdict.locate.window": "fnv1a64:4f7f1d1f9109dd0b",
@@ -10851,7 +10958,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:verdict.Said": "fnv1a64:e3405d87e7ae999b",
         "lean:verdict.recorded.Statement": "fnv1a64:732efa3a19365d68",
@@ -10891,7 +10998,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:verdict.Said": "fnv1a64:e3405d87e7ae999b",
         "lean:verdict.recorded.Statement": "fnv1a64:732efa3a19365d68",
@@ -10938,7 +11045,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:verdict.Said": "fnv1a64:e3405d87e7ae999b",
         "lean:verdict.recorded.Statement": "fnv1a64:732efa3a19365d68",
@@ -10989,7 +11096,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:verdict.Said": "fnv1a64:e3405d87e7ae999b",
         "lean:verdict.recorded.Pick": "fnv1a64:fbc50457ead7bf02",
@@ -11041,7 +11148,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:verdict.Checker": "fnv1a64:7ff28c7a62e621fd",
         "lean:verdict.Said": "fnv1a64:e3405d87e7ae999b",
@@ -11097,7 +11204,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:verdict.recorded.CLOCK_SKEW": "fnv1a64:a8675696562ab324",
         "lean:verdict.recorded.recorded_age": "fnv1a64:1e8f489c4ba893d3",
@@ -11135,7 +11242,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:walk.complete": "fnv1a64:6570f097c307c4a5",
         "mutant:complete-ignores-skipped": "fnv1a64:cecdcec45cd53591",
@@ -11194,7 +11301,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:inventory.Root": "fnv1a64:d9a84b1f2bd43c2f",
         "lean:inventory.complete": "fnv1a64:a43e98890e9e8dc3",
@@ -11257,7 +11364,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:inventory.Root": "fnv1a64:d9a84b1f2bd43c2f",
         "lean:inventory.readable": "fnv1a64:18c6e5933c5a3fcb",
@@ -11273,11 +11380,12 @@
         "proof:Calculus/Word.lean": "fnv1a64:4bf5ce71ea3d05cd",
         "proof:Writfold/Account.lean": "fnv1a64:1e825a28e6c180c6",
         "proof:Writfold/Bind.lean": "fnv1a64:e279d6d9a035b534",
+        "proof:Writfold/Brief.lean": "fnv1a64:01692e1a0298a5f6",
         "proof:Writfold/Bytes.lean": "fnv1a64:bc24bf61aa5b99a8",
         "proof:Writfold/Catalog.lean": "fnv1a64:d8c1a16ef83bdd58",
         "proof:Writfold/Checklist.lean": "fnv1a64:22fba8b815bbee90",
         "proof:Writfold/Conform/Links.lean": "fnv1a64:49b1bbff7d4913b1",
-        "proof:Writfold/Conform/Universal.lean": "fnv1a64:cbc81a7d43c2e54d",
+        "proof:Writfold/Conform/Universal.lean": "fnv1a64:a210539118ccf7f1",
         "proof:Writfold/Conform/Words.lean": "fnv1a64:62872edf6e2ef632",
         "proof:Writfold/Current.lean": "fnv1a64:b125d73d991d52ad",
         "proof:Writfold/Gate.lean": "fnv1a64:717450ee01178699",
@@ -11325,7 +11433,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:inventory.all_true": "fnv1a64:ba0d6b2ce62a526e",
         "lean:inventory.all_true_loop": "fnv1a64:b8a5c1c29e1bf14e",
@@ -11339,11 +11447,12 @@
         "proof:Calculus/Word.lean": "fnv1a64:4bf5ce71ea3d05cd",
         "proof:Writfold/Account.lean": "fnv1a64:1e825a28e6c180c6",
         "proof:Writfold/Bind.lean": "fnv1a64:e279d6d9a035b534",
+        "proof:Writfold/Brief.lean": "fnv1a64:01692e1a0298a5f6",
         "proof:Writfold/Bytes.lean": "fnv1a64:bc24bf61aa5b99a8",
         "proof:Writfold/Catalog.lean": "fnv1a64:d8c1a16ef83bdd58",
         "proof:Writfold/Checklist.lean": "fnv1a64:22fba8b815bbee90",
         "proof:Writfold/Conform/Links.lean": "fnv1a64:49b1bbff7d4913b1",
-        "proof:Writfold/Conform/Universal.lean": "fnv1a64:cbc81a7d43c2e54d",
+        "proof:Writfold/Conform/Universal.lean": "fnv1a64:a210539118ccf7f1",
         "proof:Writfold/Conform/Words.lean": "fnv1a64:62872edf6e2ef632",
         "proof:Writfold/Current.lean": "fnv1a64:b125d73d991d52ad",
         "proof:Writfold/Gate.lean": "fnv1a64:717450ee01178699",
@@ -11390,7 +11499,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Standing": "fnv1a64:215589f9c3906da6",
         "lean:gate.State": "fnv1a64:fae97e18dddf6287",
@@ -11436,7 +11545,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:graph.any": "fnv1a64:aedb0d8c0264fe04",
         "lean:graph.any_loop": "fnv1a64:e85421586a7749c0",
@@ -11478,7 +11587,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:plan.round.Place": "fnv1a64:992b5da4e218d90a",
         "lean:plan.round.superseded": "fnv1a64:aaff2d0addb409a0",
@@ -11520,7 +11629,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:plan.round.judged_at": "fnv1a64:e05311b64cdb47d6",
         "mutant:round-judged-at-ignores-verdict": "fnv1a64:89ce65c9e1e121a5",
@@ -11554,7 +11663,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:plan.first_owed": "fnv1a64:05e6b501ae9e9366",
         "lean:plan.first_owed_loop": "fnv1a64:e63453c0a4be9710",
@@ -11601,7 +11710,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:plan.Node": "fnv1a64:3c07b9d3235d2554",
         "lean:plan.closed": "fnv1a64:aee5455bad0f2496",
@@ -11685,7 +11794,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:plan.Node": "fnv1a64:3c07b9d3235d2554",
         "lean:plan.Refusal": "fnv1a64:e451203e88262ce9",
@@ -11767,7 +11876,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:catalog.Action": "fnv1a64:d9fd45304107f5bd",
         "lean:catalog.Owner": "fnv1a64:171befe0f779c605",
@@ -11813,7 +11922,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:catalog.Action": "fnv1a64:d9fd45304107f5bd",
         "lean:catalog.Owner": "fnv1a64:171befe0f779c605",
@@ -11860,7 +11969,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:runs.Shown": "fnv1a64:8b24e0644635b585",
         "lean:runs.State": "fnv1a64:45978f785aab5c26",
@@ -11910,7 +12019,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:runs.complete": "fnv1a64:c9f00cb87b28b9d9",
         "mutant:complete-ignores-no-manifest": "fnv1a64:6fe0c3e735c9c39f",
@@ -11922,11 +12031,12 @@
         "proof:Calculus/Word.lean": "fnv1a64:4bf5ce71ea3d05cd",
         "proof:Writfold/Account.lean": "fnv1a64:1e825a28e6c180c6",
         "proof:Writfold/Bind.lean": "fnv1a64:e279d6d9a035b534",
+        "proof:Writfold/Brief.lean": "fnv1a64:01692e1a0298a5f6",
         "proof:Writfold/Bytes.lean": "fnv1a64:bc24bf61aa5b99a8",
         "proof:Writfold/Catalog.lean": "fnv1a64:d8c1a16ef83bdd58",
         "proof:Writfold/Checklist.lean": "fnv1a64:22fba8b815bbee90",
         "proof:Writfold/Conform/Links.lean": "fnv1a64:49b1bbff7d4913b1",
-        "proof:Writfold/Conform/Universal.lean": "fnv1a64:cbc81a7d43c2e54d",
+        "proof:Writfold/Conform/Universal.lean": "fnv1a64:a210539118ccf7f1",
         "proof:Writfold/Conform/Words.lean": "fnv1a64:62872edf6e2ef632",
         "proof:Writfold/Current.lean": "fnv1a64:b125d73d991d52ad",
         "proof:Writfold/Gate.lean": "fnv1a64:717450ee01178699",
@@ -11974,7 +12084,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:runs.Keyed": "fnv1a64:445d4981dac39b4b",
         "lean:runs.keyed": "fnv1a64:1004dbf9e4ea680a",
@@ -12036,7 +12146,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:guard.all_met": "fnv1a64:11ce6b52f054d704",
@@ -12118,7 +12228,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:prose.Weight": "fnv1a64:12fcab8f139566b1",
         "lean:vale.BlockFrom": "fnv1a64:be091325b52a1d55",
@@ -12171,7 +12281,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Ending": "fnv1a64:dd02663956384caa",
         "lean:vale.Ran": "fnv1a64:d0f8678ccf684cd4",
@@ -12244,7 +12354,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:vale.rules": "fnv1a64:ea79c546a7d85ee1",
         "mutant:vale-no-canary-pass": "fnv1a64:be6baf440a367239",
@@ -12290,7 +12400,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Ending": "fnv1a64:dd02663956384caa",
         "lean:gate.Outcome": "fnv1a64:5dd1bc7c0d056361",
@@ -12369,7 +12479,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bytes.same": "fnv1a64:6b4f8052d7dc03f6",
         "lean:bytes.same_loop": "fnv1a64:94d62684a1043845",
@@ -12452,7 +12562,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bytes.same": "fnv1a64:6b4f8052d7dc03f6",
         "lean:bytes.same_loop": "fnv1a64:94d62684a1043845",
@@ -12547,7 +12657,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:invoke.ForItem": "fnv1a64:cac04564aeaa2a52",
         "lean:invoke.Prepare": "fnv1a64:ca777f724597793f",
@@ -12640,7 +12750,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Outcome": "fnv1a64:5dd1bc7c0d056361",
         "lean:invoke.Named": "fnv1a64:ef935d91d91ed969",
@@ -12729,7 +12839,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:invoke.first_unmet": "fnv1a64:a1972ea0420fc876",
@@ -12776,7 +12886,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:invoke.ForItem": "fnv1a64:cac04564aeaa2a52",
@@ -12853,7 +12963,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:units.MAX_MEMBERS": "fnv1a64:ab5e04438a916008",
         "lean:units.pairs": "fnv1a64:ce2f45938b971a03",
@@ -12904,7 +13014,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:checklist.Rollup": "fnv1a64:875c3ac906cdb567",
         "lean:units.generated": "fnv1a64:a52ab6dd6749b14c",
@@ -12918,11 +13028,12 @@
         "proof:Calculus/Word.lean": "fnv1a64:4bf5ce71ea3d05cd",
         "proof:Writfold/Account.lean": "fnv1a64:1e825a28e6c180c6",
         "proof:Writfold/Bind.lean": "fnv1a64:e279d6d9a035b534",
+        "proof:Writfold/Brief.lean": "fnv1a64:01692e1a0298a5f6",
         "proof:Writfold/Bytes.lean": "fnv1a64:bc24bf61aa5b99a8",
         "proof:Writfold/Catalog.lean": "fnv1a64:d8c1a16ef83bdd58",
         "proof:Writfold/Checklist.lean": "fnv1a64:22fba8b815bbee90",
         "proof:Writfold/Conform/Links.lean": "fnv1a64:49b1bbff7d4913b1",
-        "proof:Writfold/Conform/Universal.lean": "fnv1a64:cbc81a7d43c2e54d",
+        "proof:Writfold/Conform/Universal.lean": "fnv1a64:a210539118ccf7f1",
         "proof:Writfold/Conform/Words.lean": "fnv1a64:62872edf6e2ef632",
         "proof:Writfold/Current.lean": "fnv1a64:b125d73d991d52ad",
         "proof:Writfold/Gate.lean": "fnv1a64:717450ee01178699",
@@ -12982,7 +13093,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Standing": "fnv1a64:215589f9c3906da6",
         "lean:gate.State": "fnv1a64:fae97e18dddf6287",
@@ -13004,11 +13115,12 @@
         "proof:Calculus/Word.lean": "fnv1a64:4bf5ce71ea3d05cd",
         "proof:Writfold/Account.lean": "fnv1a64:1e825a28e6c180c6",
         "proof:Writfold/Bind.lean": "fnv1a64:e279d6d9a035b534",
+        "proof:Writfold/Brief.lean": "fnv1a64:01692e1a0298a5f6",
         "proof:Writfold/Bytes.lean": "fnv1a64:bc24bf61aa5b99a8",
         "proof:Writfold/Catalog.lean": "fnv1a64:d8c1a16ef83bdd58",
         "proof:Writfold/Checklist.lean": "fnv1a64:22fba8b815bbee90",
         "proof:Writfold/Conform/Links.lean": "fnv1a64:49b1bbff7d4913b1",
-        "proof:Writfold/Conform/Universal.lean": "fnv1a64:cbc81a7d43c2e54d",
+        "proof:Writfold/Conform/Universal.lean": "fnv1a64:a210539118ccf7f1",
         "proof:Writfold/Conform/Words.lean": "fnv1a64:62872edf6e2ef632",
         "proof:Writfold/Current.lean": "fnv1a64:b125d73d991d52ad",
         "proof:Writfold/Gate.lean": "fnv1a64:717450ee01178699",
@@ -13074,7 +13186,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:units.Moved": "fnv1a64:1ac75705c2979aca",
         "lean:units.unit_moved": "fnv1a64:c3fa505c57422c44",
@@ -13129,7 +13241,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ground.of_delivery": "fnv1a64:52564a0502383456",
         "lean:grounding.Grounding": "fnv1a64:73a98ad17817b2d1",
@@ -13210,7 +13322,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:target.Choice": "fnv1a64:7540b5fe137f672d",
         "lean:target.Names": "fnv1a64:2b40c310c04af04d",
@@ -13307,7 +13419,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:referent.Relation": "fnv1a64:ec4c82d7ee23b53f",
         "lean:referent.claims_change": "fnv1a64:51f8572ff9e15e00",
@@ -13382,7 +13494,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:referent.Relation": "fnv1a64:ec4c82d7ee23b53f",
         "lean:referent.claims_change": "fnv1a64:51f8572ff9e15e00",
@@ -13452,7 +13564,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:target.Names": "fnv1a64:2b40c310c04af04d",
         "lean:target.Remote": "fnv1a64:fb80f9bf2b945985",
@@ -13494,7 +13606,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:target.Names": "fnv1a64:2b40c310c04af04d",
         "lean:target.Remote": "fnv1a64:fb80f9bf2b945985",
@@ -13538,7 +13650,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:target.Names": "fnv1a64:2b40c310c04af04d",
         "lean:target.Remote": "fnv1a64:fb80f9bf2b945985",
@@ -13581,7 +13693,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:target.Names": "fnv1a64:2b40c310c04af04d",
         "lean:target.Remote": "fnv1a64:fb80f9bf2b945985",
@@ -13627,7 +13739,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:walk.complete": "fnv1a64:6570f097c307c4a5",
         "lean:walk.complete_within": "fnv1a64:cb31af77c515e352",
@@ -13640,11 +13752,12 @@
         "proof:Calculus/Word.lean": "fnv1a64:4bf5ce71ea3d05cd",
         "proof:Writfold/Account.lean": "fnv1a64:1e825a28e6c180c6",
         "proof:Writfold/Bind.lean": "fnv1a64:e279d6d9a035b534",
+        "proof:Writfold/Brief.lean": "fnv1a64:01692e1a0298a5f6",
         "proof:Writfold/Bytes.lean": "fnv1a64:bc24bf61aa5b99a8",
         "proof:Writfold/Catalog.lean": "fnv1a64:d8c1a16ef83bdd58",
         "proof:Writfold/Checklist.lean": "fnv1a64:22fba8b815bbee90",
         "proof:Writfold/Conform/Links.lean": "fnv1a64:49b1bbff7d4913b1",
-        "proof:Writfold/Conform/Universal.lean": "fnv1a64:cbc81a7d43c2e54d",
+        "proof:Writfold/Conform/Universal.lean": "fnv1a64:a210539118ccf7f1",
         "proof:Writfold/Conform/Words.lean": "fnv1a64:62872edf6e2ef632",
         "proof:Writfold/Current.lean": "fnv1a64:b125d73d991d52ad",
         "proof:Writfold/Gate.lean": "fnv1a64:717450ee01178699",
@@ -13690,12 +13803,13 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:account.Member": "fnv1a64:d4cf82ba25812d01",
         "lean:account.left": "fnv1a64:6d76fcba1824bc2a",
         "mutant:declared-out-counts": "fnv1a64:37ce71a3a233c4ca",
         "proof:Writfold/Account.lean": "fnv1a64:1e825a28e6c180c6",
+        "proof:Writfold/Brief.lean": "fnv1a64:01692e1a0298a5f6",
         "toolchain": "fnv1a64:35acd5ae62005313"
       },
       "mutant_results": [
@@ -13731,7 +13845,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:account.Member": "fnv1a64:d4cf82ba25812d01",
         "lean:account.left": "fnv1a64:6d76fcba1824bc2a",
@@ -13793,7 +13907,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:account.Member": "fnv1a64:d4cf82ba25812d01",
         "lean:account.left": "fnv1a64:6d76fcba1824bc2a",
@@ -13862,7 +13976,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:target.Choice": "fnv1a64:7540b5fe137f672d",
         "lean:target.Names": "fnv1a64:2b40c310c04af04d",
@@ -13945,7 +14059,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:guard.require.Looked": "fnv1a64:8559de05ed44293a",
@@ -14035,7 +14149,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:plan.first_owed": "fnv1a64:05e6b501ae9e9366",
         "lean:plan.first_owed_loop": "fnv1a64:e63453c0a4be9710",
@@ -14119,7 +14233,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Standing": "fnv1a64:215589f9c3906da6",
         "lean:gate.State": "fnv1a64:fae97e18dddf6287",
@@ -14194,7 +14308,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Standing": "fnv1a64:215589f9c3906da6",
         "lean:gate.State": "fnv1a64:fae97e18dddf6287",
@@ -14272,7 +14386,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:inventory.all_true": "fnv1a64:ba0d6b2ce62a526e",
         "lean:inventory.all_true_loop": "fnv1a64:b8a5c1c29e1bf14e",
@@ -14341,7 +14455,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:inventory.lines_clean_over": "fnv1a64:7a4defd0ceb1e53a",
         "lean:policy.Summary": "fnv1a64:2b7483bfa1696c8a",
@@ -14414,7 +14528,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:checklist.Rollup": "fnv1a64:875c3ac906cdb567",
         "lean:checklist.state": "fnv1a64:e55034e1ebed1188",
@@ -14465,7 +14579,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:pin.Pin": "fnv1a64:52136a373554f7d8",
         "lean:pin.holds": "fnv1a64:4bbf3af7ef2e43c8",
@@ -14528,7 +14642,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:catalog.Verdict": "fnv1a64:17e9ab53361f4bd4",
         "lean:catalog.verdict": "fnv1a64:867204925fa6dcb7",
@@ -14543,11 +14657,12 @@
         "proof:Calculus/Word.lean": "fnv1a64:4bf5ce71ea3d05cd",
         "proof:Writfold/Account.lean": "fnv1a64:1e825a28e6c180c6",
         "proof:Writfold/Bind.lean": "fnv1a64:e279d6d9a035b534",
+        "proof:Writfold/Brief.lean": "fnv1a64:01692e1a0298a5f6",
         "proof:Writfold/Bytes.lean": "fnv1a64:bc24bf61aa5b99a8",
         "proof:Writfold/Catalog.lean": "fnv1a64:d8c1a16ef83bdd58",
         "proof:Writfold/Checklist.lean": "fnv1a64:22fba8b815bbee90",
         "proof:Writfold/Conform/Links.lean": "fnv1a64:49b1bbff7d4913b1",
-        "proof:Writfold/Conform/Universal.lean": "fnv1a64:cbc81a7d43c2e54d",
+        "proof:Writfold/Conform/Universal.lean": "fnv1a64:a210539118ccf7f1",
         "proof:Writfold/Conform/Words.lean": "fnv1a64:62872edf6e2ef632",
         "proof:Writfold/Current.lean": "fnv1a64:b125d73d991d52ad",
         "proof:Writfold/Gate.lean": "fnv1a64:717450ee01178699",
@@ -14567,13 +14682,6 @@
       },
       "mutant_results": [
         {
-          "mutant": "catalog-dirty-as-clean",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Catalog.verdict_spec"
-          ]
-        },
-        {
           "mutant": "catalog-ignores-conflict",
           "status": "killed",
           "broken": [
@@ -14582,6 +14690,13 @@
         },
         {
           "mutant": "catalog-partial-as-empty",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Catalog.verdict_spec"
+          ]
+        },
+        {
+          "mutant": "catalog-dirty-as-clean",
           "status": "killed",
           "broken": [
             "Writfold.Core.Catalog.verdict_spec"
@@ -14613,7 +14728,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:catalog.Action": "fnv1a64:d9fd45304107f5bd",
         "lean:catalog.Owner": "fnv1a64:171befe0f779c605",
@@ -14639,11 +14754,12 @@
         "proof:Calculus/Word.lean": "fnv1a64:4bf5ce71ea3d05cd",
         "proof:Writfold/Account.lean": "fnv1a64:1e825a28e6c180c6",
         "proof:Writfold/Bind.lean": "fnv1a64:e279d6d9a035b534",
+        "proof:Writfold/Brief.lean": "fnv1a64:01692e1a0298a5f6",
         "proof:Writfold/Bytes.lean": "fnv1a64:bc24bf61aa5b99a8",
         "proof:Writfold/Catalog.lean": "fnv1a64:d8c1a16ef83bdd58",
         "proof:Writfold/Checklist.lean": "fnv1a64:22fba8b815bbee90",
         "proof:Writfold/Conform/Links.lean": "fnv1a64:49b1bbff7d4913b1",
-        "proof:Writfold/Conform/Universal.lean": "fnv1a64:cbc81a7d43c2e54d",
+        "proof:Writfold/Conform/Universal.lean": "fnv1a64:a210539118ccf7f1",
         "proof:Writfold/Conform/Words.lean": "fnv1a64:62872edf6e2ef632",
         "proof:Writfold/Current.lean": "fnv1a64:b125d73d991d52ad",
         "proof:Writfold/Gate.lean": "fnv1a64:717450ee01178699",
@@ -14692,7 +14808,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:checklist.Entry": "fnv1a64:e67c09276bbdd1fc",
         "lean:checklist.Item": "fnv1a64:ae93a5f6eebc86d5",
@@ -14716,11 +14832,12 @@
         "proof:Calculus/Word.lean": "fnv1a64:4bf5ce71ea3d05cd",
         "proof:Writfold/Account.lean": "fnv1a64:1e825a28e6c180c6",
         "proof:Writfold/Bind.lean": "fnv1a64:e279d6d9a035b534",
+        "proof:Writfold/Brief.lean": "fnv1a64:01692e1a0298a5f6",
         "proof:Writfold/Bytes.lean": "fnv1a64:bc24bf61aa5b99a8",
         "proof:Writfold/Catalog.lean": "fnv1a64:d8c1a16ef83bdd58",
         "proof:Writfold/Checklist.lean": "fnv1a64:22fba8b815bbee90",
         "proof:Writfold/Conform/Links.lean": "fnv1a64:49b1bbff7d4913b1",
-        "proof:Writfold/Conform/Universal.lean": "fnv1a64:cbc81a7d43c2e54d",
+        "proof:Writfold/Conform/Universal.lean": "fnv1a64:a210539118ccf7f1",
         "proof:Writfold/Conform/Words.lean": "fnv1a64:62872edf6e2ef632",
         "proof:Writfold/Current.lean": "fnv1a64:b125d73d991d52ad",
         "proof:Writfold/Gate.lean": "fnv1a64:717450ee01178699",
@@ -14771,7 +14888,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:graph.Plan": "fnv1a64:fd0b1b5d114640d0",
         "lean:graph.any": "fnv1a64:aedb0d8c0264fe04",
@@ -14787,11 +14904,12 @@
         "proof:Calculus/Word.lean": "fnv1a64:4bf5ce71ea3d05cd",
         "proof:Writfold/Account.lean": "fnv1a64:1e825a28e6c180c6",
         "proof:Writfold/Bind.lean": "fnv1a64:e279d6d9a035b534",
+        "proof:Writfold/Brief.lean": "fnv1a64:01692e1a0298a5f6",
         "proof:Writfold/Bytes.lean": "fnv1a64:bc24bf61aa5b99a8",
         "proof:Writfold/Catalog.lean": "fnv1a64:d8c1a16ef83bdd58",
         "proof:Writfold/Checklist.lean": "fnv1a64:22fba8b815bbee90",
         "proof:Writfold/Conform/Links.lean": "fnv1a64:49b1bbff7d4913b1",
-        "proof:Writfold/Conform/Universal.lean": "fnv1a64:cbc81a7d43c2e54d",
+        "proof:Writfold/Conform/Universal.lean": "fnv1a64:a210539118ccf7f1",
         "proof:Writfold/Conform/Words.lean": "fnv1a64:62872edf6e2ef632",
         "proof:Writfold/Current.lean": "fnv1a64:b125d73d991d52ad",
         "proof:Writfold/Gate.lean": "fnv1a64:717450ee01178699",
@@ -14835,7 +14953,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:verdict.Absence": "fnv1a64:94940acedfe6b650",
         "lean:verdict.Checker": "fnv1a64:7ff28c7a62e621fd",
@@ -14906,7 +15024,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:verdict.Said": "fnv1a64:e3405d87e7ae999b",
         "lean:verdict.recorded.Statement": "fnv1a64:732efa3a19365d68",
@@ -14970,7 +15088,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Decision": "fnv1a64:0356f4a564504c46",
         "lean:site.Basis": "fnv1a64:338710d02cb1bb7b",
@@ -15036,7 +15154,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:site.Posture": "fnv1a64:53e35cf10268ebb5",
         "lean:site.stricter": "fnv1a64:2dbd8c0bd672f976",
@@ -15079,7 +15197,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:site.block_again": "fnv1a64:466eb3413210314a",
         "mutant:block-ignores-limit": "fnv1a64:9fc7c490b8001c4c",
@@ -15115,7 +15233,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:delivery.outbound.Unclassified": "fnv1a64:a31ef4dddb95f97e",
         "lean:delivery.outbound.left_over": "fnv1a64:515827cadde34351",
@@ -15169,7 +15287,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:delivery.outbound.Class": "fnv1a64:d24bc751c359ee5a",
         "lean:delivery.outbound.Unclassified": "fnv1a64:a31ef4dddb95f97e",
@@ -15238,7 +15356,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:delivery.outbound.Class": "fnv1a64:d24bc751c359ee5a",
         "lean:delivery.outbound.Unclassified": "fnv1a64:a31ef4dddb95f97e",
@@ -15296,7 +15414,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:claims.Block": "fnv1a64:5d4fdb784985aa89",
         "lean:claims.Standing": "fnv1a64:665e9a2758b4b322",
@@ -15333,7 +15451,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:claims.Block": "fnv1a64:5d4fdb784985aa89",
         "lean:claims.Standing": "fnv1a64:665e9a2758b4b322",
@@ -15377,7 +15495,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:claims.Block": "fnv1a64:5d4fdb784985aa89",
         "lean:claims.Standing": "fnv1a64:665e9a2758b4b322",
@@ -15427,7 +15545,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:claims.cited": "fnv1a64:03bc7ef54169fa1f",
         "lean:gate.Outcome": "fnv1a64:5dd1bc7c0d056361",
@@ -15481,7 +15599,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:account.Member": "fnv1a64:d4cf82ba25812d01",
         "lean:account.member": "fnv1a64:55541517f47c73f4",
@@ -15555,7 +15673,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:account.search": "fnv1a64:b8552bf03248c6af",
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
@@ -15620,7 +15738,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:account.search": "fnv1a64:b8552bf03248c6af",
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
@@ -15701,7 +15819,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:guard.applies": "fnv1a64:1a7f9108b86002ad",
@@ -15773,7 +15891,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:guard.require.Upstream": "fnv1a64:3efc6fc505da8cb2",
@@ -15854,7 +15972,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:delivery.parts.Part": "fnv1a64:723e172c9419c6b1",
         "lean:delivery.parts.parts_match": "fnv1a64:224d97a263cb7840",
@@ -15941,7 +16059,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:catalog.Action": "fnv1a64:d9fd45304107f5bd",
         "lean:catalog.Owner": "fnv1a64:171befe0f779c605",
@@ -16020,7 +16138,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:catalog.Verdict": "fnv1a64:17e9ab53361f4bd4",
         "lean:catalog.patches": "fnv1a64:1d9c5a1ed53c2b83",
@@ -16059,7 +16177,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:graph.affected": "fnv1a64:3540d918fbcd0d09",
         "mutant:affected-ignores-dups": "fnv1a64:5b29271f085d1115",
@@ -16105,7 +16223,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:gate.Standing": "fnv1a64:215589f9c3906da6",
         "lean:gate.State": "fnv1a64:fae97e18dddf6287",
@@ -16150,7 +16268,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:inventory.Root": "fnv1a64:d9a84b1f2bd43c2f",
         "lean:inventory.readable": "fnv1a64:18c6e5933c5a3fcb",
@@ -16193,7 +16311,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:plan.round.Bounds": "fnv1a64:b5468b7cc74521d5",
         "lean:plan.round.over": "fnv1a64:eef493e0d45f07ba",
@@ -16233,7 +16351,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:plan.Node": "fnv1a64:3c07b9d3235d2554",
         "lean:plan.first_owed": "fnv1a64:05e6b501ae9e9366",
@@ -16285,7 +16403,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:pin.Pin": "fnv1a64:52136a373554f7d8",
         "lean:pin.current_under": "fnv1a64:a450422bdb477199",
@@ -16396,7 +16514,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bytes.same": "fnv1a64:6b4f8052d7dc03f6",
         "lean:bytes.same_loop": "fnv1a64:94d62684a1043845",
@@ -16446,7 +16564,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bytes.same": "fnv1a64:6b4f8052d7dc03f6",
         "lean:bytes.same_loop": "fnv1a64:94d62684a1043845",
@@ -16507,7 +16625,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bytes.same": "fnv1a64:6b4f8052d7dc03f6",
         "lean:bytes.same_loop": "fnv1a64:94d62684a1043845",
@@ -16632,7 +16750,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bytes.same": "fnv1a64:6b4f8052d7dc03f6",
         "lean:bytes.same_loop": "fnv1a64:94d62684a1043845",
@@ -16744,7 +16862,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bytes.same": "fnv1a64:6b4f8052d7dc03f6",
         "lean:bytes.same_loop": "fnv1a64:94d62684a1043845",
@@ -16825,7 +16943,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bytes.same": "fnv1a64:6b4f8052d7dc03f6",
         "lean:bytes.same_loop": "fnv1a64:94d62684a1043845",
@@ -16890,7 +17008,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bytes.same": "fnv1a64:6b4f8052d7dc03f6",
         "lean:bytes.same_loop": "fnv1a64:94d62684a1043845",
@@ -17009,7 +17127,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:plan.round.Place": "fnv1a64:992b5da4e218d90a",
         "lean:plan.round.superseded": "fnv1a64:aaff2d0addb409a0",
@@ -17047,7 +17165,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:publish.Publish": "fnv1a64:b1b07639d48ce5b3",
         "lean:publish.derived": "fnv1a64:2c27ff251d3c29a2",
@@ -17087,7 +17205,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:publish.Publish": "fnv1a64:b1b07639d48ce5b3",
         "lean:publish.Repair": "fnv1a64:e6f326fe004cdbc5",
@@ -17139,7 +17257,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:plan.first_owed": "fnv1a64:05e6b501ae9e9366",
         "lean:plan.first_owed_loop": "fnv1a64:e63453c0a4be9710",
@@ -17188,7 +17306,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:life.Way": "fnv1a64:95e9b53617510ecd",
         "lean:life.change": "fnv1a64:835aa16a77582b99",
@@ -17257,7 +17375,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:life.Way": "fnv1a64:95e9b53617510ecd",
         "lean:runs.State": "fnv1a64:45978f785aab5c26",
@@ -17334,7 +17452,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:runs.Sidecar": "fnv1a64:9fd5ced55dded5c7",
         "lean:runs.State": "fnv1a64:45978f785aab5c26",
@@ -17405,7 +17523,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:vocab.Fit": "fnv1a64:ddbf0c69ccbd1533",
@@ -17496,7 +17614,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:vocab.Fit": "fnv1a64:ddbf0c69ccbd1533",
         "lean:vocab.absent": "fnv1a64:5547d0baac07eaf0",
@@ -17574,7 +17692,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:vocab.Fit": "fnv1a64:ddbf0c69ccbd1533",
         "lean:vocab.admits": "fnv1a64:1b1f78f76f607ff3",
@@ -17641,7 +17759,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:vocab.conforms": "fnv1a64:cba906c4fdde906d",
@@ -17718,7 +17836,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:life.Way": "fnv1a64:95e9b53617510ecd",
         "lean:life.way_of": "fnv1a64:36d36c9d49573e11",
@@ -17800,7 +17918,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:vocab.Fit": "fnv1a64:ddbf0c69ccbd1533",
         "lean:vocab.absent": "fnv1a64:5547d0baac07eaf0",
@@ -17844,7 +17962,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:account.search": "fnv1a64:b8552bf03248c6af",
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
@@ -17925,7 +18043,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:vocab.Seen": "fnv1a64:11d59b1f7ecdefcc",
@@ -17994,7 +18112,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:vocab.within": "fnv1a64:c358a4feb5084ddc",
         "mutant:bound-open": "fnv1a64:2317a7c2724a6202",
@@ -18031,7 +18149,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:vocab.Scope": "fnv1a64:9c4846cab3998daa",
         "lean:vocab.scoped": "fnv1a64:5860c56cc185a8a1",
@@ -18090,7 +18208,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:vocab.differs": "fnv1a64:ddec084298f2a50b",
         "lean:vocab.differs_loop": "fnv1a64:56cf5a212f5e55fa",
@@ -18133,7 +18251,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:account.search": "fnv1a64:b8552bf03248c6af",
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
@@ -18212,7 +18330,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:guard.all_met": "fnv1a64:11ce6b52f054d704",
@@ -18285,7 +18403,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bytes.same": "fnv1a64:6b4f8052d7dc03f6",
         "lean:bytes.same_loop": "fnv1a64:94d62684a1043845",
@@ -18344,7 +18462,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:bytes.same": "fnv1a64:6b4f8052d7dc03f6",
         "lean:bytes.same_loop": "fnv1a64:94d62684a1043845",
@@ -18397,7 +18515,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:query.Op": "fnv1a64:1903a77ad85be53d",
         "lean:query.compare": "fnv1a64:cdbab85ff01b3dc9",
@@ -18438,7 +18556,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:query.Lit": "fnv1a64:815b9b69a8e4dec6",
@@ -18531,7 +18649,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:query.negate": "fnv1a64:aeb0bd63309bdc71",
@@ -18613,7 +18731,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:query.matched": "fnv1a64:d585f705d09e9633",
@@ -18703,7 +18821,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:account.search": "fnv1a64:b8552bf03248c6af",
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
@@ -18794,7 +18912,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:account.search": "fnv1a64:b8552bf03248c6af",
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
@@ -18884,7 +19002,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:walk.has_edge": "fnv1a64:ddd705a01c7245bc",
         "lean:walk.has_edge_loop": "fnv1a64:f8c5135429599fa4",
@@ -18924,7 +19042,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:walk.chain": "fnv1a64:66467b5916d9233f",
         "lean:walk.chain_loop": "fnv1a64:7680c7cddafc4d24",
@@ -19016,7 +19134,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:life.Way": "fnv1a64:95e9b53617510ecd",
         "lean:life.takes": "fnv1a64:750102fe0dff459e",
@@ -19101,7 +19219,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:invariant.at": "fnv1a64:fa13ff03b76659bc",
         "mutant:at-one-past": "fnv1a64:21d6c70865b8a04a",
@@ -19138,7 +19256,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:invariant.at": "fnv1a64:fa13ff03b76659bc",
         "lean:invariant.entered": "fnv1a64:36fdca4cce75c5bb",
@@ -19188,7 +19306,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:invariant.at": "fnv1a64:fa13ff03b76659bc",
         "lean:invariant.entered": "fnv1a64:36fdca4cce75c5bb",
@@ -19241,7 +19359,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:invariant.seed": "fnv1a64:43b8a53cf9c73318",
         "lean:invariant.seed_loop": "fnv1a64:8e9057bed2c1c5f2",
@@ -19281,7 +19399,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:invariant.at": "fnv1a64:fa13ff03b76659bc",
         "lean:invariant.entered": "fnv1a64:36fdca4cce75c5bb",
@@ -19356,7 +19474,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:invariant.at": "fnv1a64:fa13ff03b76659bc",
         "lean:invariant.entered": "fnv1a64:36fdca4cce75c5bb",
@@ -19432,7 +19550,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:invariant.at": "fnv1a64:fa13ff03b76659bc",
         "lean:invariant.entered": "fnv1a64:36fdca4cce75c5bb",
@@ -19513,7 +19631,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:invariant.at": "fnv1a64:fa13ff03b76659bc",
         "lean:invariant.can_finish": "fnv1a64:df46139fe3cfba7f",
@@ -19598,7 +19716,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:vocab.live": "fnv1a64:1e570ecf90b569f6",
@@ -19688,7 +19806,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:vocab.Held": "fnv1a64:c6a782c0a22ba6c1",
         "lean:vocab.present": "fnv1a64:d66a0a81043553b2",
@@ -19767,7 +19885,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
         "lean:vocab.Fit": "fnv1a64:ddbf0c69ccbd1533",
@@ -19841,7 +19959,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.search.count_id": "fnv1a64:87ab18d6d5139173",
         "lean:ontology.search.count_id_loop": "fnv1a64:16dbec5dc1502918",
@@ -19881,7 +19999,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.search.count_pair": "fnv1a64:ac1edb1a8562751d",
         "lean:ontology.search.count_pair_loop": "fnv1a64:ae8fafc42a948f71",
@@ -19920,7 +20038,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
         "lean:ontology.search.count_keys": "fnv1a64:6d8206e2450b78df",
@@ -19961,7 +20079,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
         "lean:ontology.Kind": "fnv1a64:97c38bf5b2378c6a",
@@ -20006,7 +20124,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
         "lean:ontology.Kind": "fnv1a64:97c38bf5b2378c6a",
@@ -20051,7 +20169,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
         "lean:ontology.Kind": "fnv1a64:97c38bf5b2378c6a",
@@ -20096,7 +20214,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -20165,7 +20283,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -20217,7 +20335,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -20271,7 +20389,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -20318,7 +20436,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
         "lean:ontology.Kind": "fnv1a64:97c38bf5b2378c6a",
@@ -20371,7 +20489,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
         "lean:ontology.Kind": "fnv1a64:97c38bf5b2378c6a",
@@ -20417,7 +20535,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
         "lean:ontology.Kind": "fnv1a64:97c38bf5b2378c6a",
@@ -20465,7 +20583,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.inverted": "fnv1a64:33311168f844027c",
         "lean:vocab.Shape": "fnv1a64:b4a800dd4ebba006",
@@ -20502,7 +20620,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.differ": "fnv1a64:dec9fb875cd4cc08",
         "mutant:wf-differ-same": "fnv1a64:c70b2fb775bbdbd4",
@@ -20538,7 +20656,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -20603,7 +20721,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -20646,7 +20764,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.end_count": "fnv1a64:a61bffb5b1b7151d",
         "lean:ontology.search.count_id": "fnv1a64:87ab18d6d5139173",
@@ -20685,7 +20803,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.end_empty": "fnv1a64:b4d9338f43a2340e",
         "mutant:wf-end-empty-inverted": "fnv1a64:63f6958062fea69a",
@@ -20721,7 +20839,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Relation": "fnv1a64:1deae3b234ddb34a",
@@ -20764,7 +20882,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Lifecycle": "fnv1a64:46387258355119d4",
         "lean:ontology.listed": "fnv1a64:8a4dc373a296c8cd",
@@ -20773,6 +20891,7 @@
         "lean:ontology.search.count_pair_loop.body": "fnv1a64:98fa937634019dcb",
         "mutant:wf-listed-edges-only": "fnv1a64:4e3b241fd4623502",
         "proof:Writfold/Account.lean": "fnv1a64:1e825a28e6c180c6",
+        "proof:Writfold/Brief.lean": "fnv1a64:01692e1a0298a5f6",
         "proof:Writfold/Ontology.lean": "fnv1a64:5fedbd83a545bb8b",
         "toolchain": "fnv1a64:35acd5ae62005313"
       },
@@ -20805,7 +20924,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Lifecycle": "fnv1a64:46387258355119d4",
@@ -20859,7 +20978,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -20961,7 +21080,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:account.search": "fnv1a64:b8552bf03248c6af",
         "lean:guard.Fact": "fnv1a64:74bb4cb6e8aff33d",
@@ -21026,7 +21145,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -21126,7 +21245,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -21293,7 +21412,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -21400,7 +21519,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -21505,7 +21624,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -21602,7 +21721,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -21702,7 +21821,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -21800,7 +21919,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -21897,7 +22016,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -21997,7 +22116,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -22095,7 +22214,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -22192,7 +22311,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -22304,7 +22423,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -22414,7 +22533,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -22511,7 +22630,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -22608,7 +22727,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -22705,7 +22824,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -22802,7 +22921,7 @@
       ],
       "outcome": "proved",
       "badge": "proved",
-      "fingerprint": "fnv1a64:99f87ae820252746",
+      "fingerprint": "fnv1a64:94a8753da48e467a",
       "inputs": {
         "lean:ontology.Fault": "fnv1a64:0ed11984e827d6b3",
         "lean:ontology.Field": "fnv1a64:d301531ddaa4a10c",
@@ -22881,5 +23000,5 @@
       ]
     }
   ],
-  "commit": "2270b53bbee26bff78f6676a3ffdff69eb0f6bca"
+  "commit": "d5aec31d5d6cf9e23beadbf69081677f9e1cedd6"
 }
