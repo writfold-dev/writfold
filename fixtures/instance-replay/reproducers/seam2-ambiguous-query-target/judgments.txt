@@ -1,0 +1,4 @@
+where:out= writfold no / model unknown (seen 2 times), from seed 21 (base)
+scripts/instance-replay show --case fixtures/instance-replay/reproducers/seam2-ambiguous-query-target/case.json
+
+where:out=: out:depends-on=both of a0: writfold no, the model unknown

@@ -1,0 +1,4 @@
+binary:out-vs-count the count of needs is misfit, out:needs says unknown (seen 13 times), from seed 68812077450498507 (malformed)
+scripts/instance-replay show --case fixtures/instance-replay/reproducers/seam3-unread-asset-file/case.json
+
+binary:out-vs-count: a5: the count of needs is misfit, out:needs says unknown

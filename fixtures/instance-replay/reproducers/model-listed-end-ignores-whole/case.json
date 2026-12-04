@@ -1,0 +1,44 @@
+{
+ "assets": [
+  {
+   "id": "a4",
+   "kind": "db"
+  }
+ ],
+ "atoms": [],
+ "extra": [
+  {
+   "path": ".writfold/vocabulary/kinds/db.toml",
+   "reads": "vocab",
+   "text": "schema = \"writfold-\n"
+  }
+ ],
+ "family": "partial",
+ "links": [
+  {
+   "body": {
+    "from": "a4",
+    "to": "a4",
+    "type": "run-by"
+   },
+   "file": "r1"
+  }
+ ],
+ "proposal": null,
+ "seed": 68812077450498507,
+ "vocab": {
+  "kinds": [],
+  "lifecycles": [],
+  "relations": [
+   {
+    "dst": null,
+    "each": null,
+    "lifecycle": null,
+    "name": "run-by",
+    "src": [
+     "svc"
+    ]
+   }
+  ]
+ }
+}

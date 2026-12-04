@@ -1,0 +1,4 @@
+binary:alias-end-kind from # names # for the count, and its from place is untyped (no asset has the ID (seen 59 times), from seed 51431636756841942 (alias)
+scripts/instance-replay show --case fixtures/instance-replay/reproducers/seam1-alias-from-end-kind/case.json
+
+binary:alias-end-kind: rel:r5: from 'a0' names a2 for the count, and its from place is untyped (no asset has the ID 'a0')

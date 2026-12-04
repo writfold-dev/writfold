@@ -1,0 +1,50 @@
+{
+ "assets": [
+  {
+   "aliases": [
+    "a0"
+   ],
+   "id": "a2",
+   "kind": "svc"
+  }
+ ],
+ "atoms": [],
+ "extra": [],
+ "family": "alias",
+ "links": [
+  {
+   "body": {
+    "from": "a0",
+    "to": "other-a0",
+    "type": "run-by"
+   },
+   "file": "r5"
+  }
+ ],
+ "proposal": null,
+ "seed": 51431636756841942,
+ "vocab": {
+  "kinds": [
+   {
+    "fields": [],
+    "lifecycle": null,
+    "name": "svc",
+    "parent": null,
+    "required": []
+   }
+  ],
+  "lifecycles": [],
+  "relations": [
+   {
+    "dst": null,
+    "each": null,
+    "lifecycle": null,
+    "name": "run-by",
+    "src": [
+     "job",
+     "db"
+    ]
+   }
+  ]
+ }
+}

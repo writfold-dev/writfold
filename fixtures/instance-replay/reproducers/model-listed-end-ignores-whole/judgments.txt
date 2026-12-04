@@ -1,0 +1,4 @@
+fit writfold untyped / model misfit (seen 3 times), from seed 68812077450498507 (partial)
+scripts/instance-replay show --case fixtures/instance-replay/reproducers/model-listed-end-ignores-whole/case.json
+
+fit: rel:r1: writfold untyped, Calculus.Instance misfit

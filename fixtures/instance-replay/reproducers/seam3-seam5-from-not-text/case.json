@@ -1,0 +1,37 @@
+{
+ "assets": [
+  {
+   "id": "a5"
+  }
+ ],
+ "atoms": [
+  "out:run-by"
+ ],
+ "extra": [],
+ "family": "malformed",
+ "links": [
+  {
+   "body": {
+    "from": true,
+    "to": "a2",
+    "type": "rogue"
+   },
+   "file": "r0"
+  }
+ ],
+ "proposal": null,
+ "seed": 60316517220200389,
+ "vocab": {
+  "kinds": [],
+  "lifecycles": [],
+  "relations": [
+   {
+    "dst": null,
+    "each": "some",
+    "lifecycle": null,
+    "name": "run-by",
+    "src": null
+   }
+  ]
+ }
+}

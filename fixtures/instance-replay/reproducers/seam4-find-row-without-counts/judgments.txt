@@ -1,0 +1,4 @@
+binary:row-vs-check find row flag fits|free, vocab check misfit (seen 7 times), from seed 2 (base)
+scripts/instance-replay show --case fixtures/instance-replay/reproducers/seam4-find-row-without-counts/case.json
+
+binary:row-vs-check: a4: find row flag fits|free, vocab check misfit
