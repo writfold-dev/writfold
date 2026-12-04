@@ -221,7 +221,7 @@ are parts of rows above (W1, G2, G3), read more finely.
 | L2 | `guard/witness.rs:56-69` `judged` | which lines count: since the last cut, by this actor, of this kind | `saw_since`, `saw_by`, the judged actor, the kind; the ledger's lines in file order | lines at or before the last `cut` are dropped under `cut` (`:58`); another actor's are dropped under `actor`; a `tool` ask reads lines of every kind (`:67`); a ledger that did not read in full is L7's | – | L1 | – (modelled in `spec/SessionLedger.tla`) | C | tested |
 | L3 | `guard/witness.rs:38-53` `names` | what a pattern names: a shell line by the words of any of its simple commands, a read or write by a glob over its repository path, a tool by its name, a skill or spawn by an equal subject | the pattern; the line's `subject`, `path` and `tool` | a read with no repository path matches no glob (`:46-49`); a shell subject is the cut one (L5); no bytes for a skill, a spawn, a tool or a shell line, so a skill edited after its load still reads as loaded | – | L1 | – for which comparison a kind gets and for binding no bytes; the comparisons called are kernels (`command::named`, `scope::in_scope`) | C | tested |
 | L4 | `guard/ledger.rs:66-86` `line` | what a read's line records: the absolute path uncut, its path in its repository, and the SHA-256 of the whole file on disk when the line is written, after the call (`null` when unreadable) | the event's kind, subject and working directory; the file on disk at write time | the range a read was given and the text it returned are not inputs; a file in no repository gets `path: null` | – | `kb hook post-tool-use` (`ledger.rs:160`, `via: hook:claude-code`), `guard record` (`record.rs:72`, `via: record:<harness>` or `record:flags`) | – | C | #371 |
-| L5 | `guard/ledger.rs:36`, `:73-76` | a subject that is not a read's is cut to its first 200 characters, then read as a command by L3 | the event's subject | what is past the cut is not recorded; nothing marks a line as cut | – | L4 | – ([the cut](#l5-the-200-character-cut-of-a-shell-subject)) | C | test asked for in #378 |
+| L5 | `guard/ledger.rs:36`, `:73-76` | a subject that is not a read's is cut to its first 200 characters, then read as a command by L3 | the event's subject | what is past the cut is not recorded; nothing marks a line as cut | – | L4 | – ([the cut](#l5-the-200-character-cut-of-a-shell-subject)) | C | tested (`ledger_cut.rs`); the cut inside a word is #387 |
 | L6 | `guard/binding.rs:122-145` `read`; built-in table `:85-95` | the kind of an event: the first list entry that names the tool (`:130`), else `tool` (`:131`); the subject is one named input field (`:133-134`) | the harness's event, the binding's lists | a tool no list names is of kind `tool`; no other input field is read, so a read's range arguments are not | – | the Claude Code hooks; `guard check` and `guard record` with `--from-event` | – (`Calculus.Event.kind` is given) | C | tested |
 | L7 | `guard/require/saw.rs:123-143` `state` | reported, unreported or no session, handed to `saw_fact` as `Ledger` | the binding's `reports`, whether a session is known, how the ledger read | a partial ledger stays `Partial` (a match still meets, no match is unknown); an unreadable one, an unreported kind and no session are unknown; a ledger file that does not exist reads whole and empty (`ledger.rs:259`), so unmet | the reason text | `require/saw.rs:156` | L `saw_fact_implements` for the table; the mapping is unchecked | C | tested |
 
@@ -260,7 +260,8 @@ seam 7).
 ### L5: the 200-character cut of a shell subject
 
 The question #378 leaves open: can a command cut at 200 characters meet a `saw:shell:` requirement it should
-not, or fail to meet one it should? Read from the code; **nothing here was run**.
+not, or fail to meet one it should? Read from the code, then run by `crates/writfold-kb/tests/ledger_cut.rs`
+(below): every row of the table behaved as read.
 
 The cut is `chars().take(200)` on the subject of every event that is not a read (`guard/ledger.rs:73-76`):
 it keeps a prefix. L3 then splits that prefix with the guards' command reader
@@ -281,24 +282,20 @@ shortens a word can make a match the whole line would not make, and a cut before
 The first kind needs the cut to land exactly inside a longer word whose prefix is a pattern's word, at
 character 200 of the line.
 
-**Test asked for** (#378; no product code is changed by this page). In `crates/writfold-kb/tests/ledger.rs`,
-through `kb hook post-tool-use` and a rule requiring `saw:shell:<words>`, with the command padded so that
-character 200 falls at each place:
+**Tested** (#378; no product code is changed). `crates/writfold-kb/tests/ledger_cut.rs` reports a command
+through `kb hook post-tool-use`, padded so that character 200 falls at each place, and asks a rule that
+requires `saw:shell:git push`:
 
-1. inside a double-quoted argument and inside a single-quoted one, where the quoted text holds the
-   pattern's words: not met;
-2. inside a here-document body whose lines hold the pattern's words, with the delimiter line past the cut:
-   not met;
-3. after the here-document, a command named by the pattern lying wholly past the cut: not met, and the
-   refusal is the ordinary "has not reported" one;
-4. in the middle of a word whose prefix is the pattern's last word (`git push-mirror`), and inside a
-   trailing `--help`: the test records what the binary answers. By this reading it is met, which is the
-   fault to fix or to state in the hooks guide;
-5. a line of exactly 200 and of 201 characters whose last word is the pattern's last word: met, and met
-   only when the word is whole.
-
-If case 4 is confirmed, the repair is a product change with its own issue (record that a subject was cut
-and leave the cut word out, or do not cut inside a word); it is not made here.
+1. inside a double-quoted argument and inside a single-quoted one holding `a; git push`: not met;
+2. inside a here-document body whose line is `git push`, with the delimiter line past the cut: not met;
+3. after a here-document, `git push` lying wholly past the cut: not met, with the ordinary "has not
+   reported a shell command `git push`" refusal;
+4. in the middle of a word (`git push-mirror`), inside a trailing `--help` and inside a quote that began a
+   word (`git "push-all"`): **met**, where each whole line is not. The test asserts this current answer
+   and names [#387](https://github.com/writfold-dev/writfold/issues/387), the repair (a product change
+   that starts with the law: record that a subject was cut and leave the cut word out, or do not cut
+   inside a word);
+5. a line of exactly 200 characters ending in `git push`: met; of 201, cut to `git pus`: not met.
 
 ## Seams
 
