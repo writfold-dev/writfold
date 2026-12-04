@@ -355,3 +355,12 @@ loads. Linking `units.pairs` changes `laws/laws.toml` and the generated
   `Calculus.Enumerates`, `unnamed_is_owed`) ahead of the kernel.
   `units.each` is linked, not declared out, and `units.pairs` gains a link
   with its one-member case stated. Nothing is implemented yet.
+- 2026-12-04: the second report (#391, section 3) confirms the slice and
+  changes nothing in it. File-level units cover the field case; the
+  reporter writes its own producer for symbols, as the manifest reader
+  allows; the cap of 64 is enough for it, so unresolved question 1 keeps
+  its default. Its scorecard row "independent review spent on docs-only
+  diffs" is the case under Behaviour, "a change that touches nothing in
+  scope": with `empty = "allowed"` the review checklist is covered with no
+  unit and no statement, and the gate is still owed, so this is no field
+  case for #44.
