@@ -489,5 +489,27 @@ class Publish(unittest.TestCase):
         self.assertFalse(self.release.reuse_build(code, out / code[:12]))
 
 
+class CoreMutants(unittest.TestCase):
+    """`claims` calibrates the core mutants laws/core_mutants.py --stale names
+    against the record's commit (#390); a full run, or a record without a
+    commit, calibrates all of them."""
+
+    def test_ship_asks_for_the_stale_ones_since_the_record(self):
+        release = load_release()
+        calls = []
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "proofs").mkdir()
+            release.ROOT = root
+            release.sh = lambda *args, **_: calls.append(args) or "a,b"
+            self.assertEqual(release.core_mutants("ship"), "all")
+            (root / "proofs/claims.json").write_text(json.dumps({"commit": "c0ffee"}))
+            self.assertEqual(release.core_mutants("full"), "all")
+            self.assertEqual(release.core_mutants("ship"), "a,b")
+            self.assertEqual(calls, [("python3", "laws/core_mutants.py", "--stale", "c0ffee")])
+            release.sh = lambda *args, **_: ""
+            self.assertEqual(release.core_mutants("ship"), "all")
+
+
 if __name__ == "__main__":
     unittest.main()

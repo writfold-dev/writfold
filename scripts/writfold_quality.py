@@ -335,6 +335,9 @@ class Producer:
         # The same for the calculus's core mutants, kept outside proofs/ so
         # that a new one changes no kernel mutant's inputs (#361).
         self.simple("core-mutant-sites", [sys.executable, "laws/core_mutants.py", "--check-sites"])
+        # Which core mutants a ship run calibrates: those whose entry or
+        # calculus import cone changed since the record (#390).
+        self.simple("core-mutant-cones-self-test", [sys.executable, "laws/core_mutants.py", "--self-test"])
         # Every required theorem is claimed or in a backlog that only
         # shrinks (#124).
         self.simple("claims-coverage", [sys.executable, "laws/claims_coverage.py"])
