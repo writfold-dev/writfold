@@ -12,7 +12,7 @@ which universe, with which witness, and is that decision the one a Lean theorem 
 ## Summary
 
 - **53 decision sites** in ten families (tables below). **26 are decided by a linked kernel**: the code in
-  `writfold-kb` gathers words and a kernel with a link theorem in `proofs/laws.toml` decides. **27 decide
+  `writfold-kb` gathers words and a kernel with a link theorem in `laws/laws.toml` decides. **27 decide
   something outside a linked kernel**: 24 compose or adjust in `writfold-kb` (class C), 1 decides in SQL
   (class S), 2 are a process or parse boundary (class B).
 - **Every kernel is linked.** `LAW_COVERAGE judged=178 declared_out=212 remainder=0 of 390`
