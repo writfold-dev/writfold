@@ -3958,6 +3958,96 @@ execution_satisfied_only_checked (s : Source) (h : s.standing = some .satisfied)
 
 - Caught by: `observation-checked`
 
+### `Calculus.Execution.askStep_fold_mem`
+
+An end of the fold is one it started with or the target of a resolved edge of the relation from the node.
+
+```lean
+askStep_fold_mem (s r : String) (d : Def) : ∀ (hs : List Hop) (acc : List Def × Bool), d ∈ (hs.foldl (askStep s r) acc).1 ↔ d ∈ acc.1 ∨ ∃ h ∈ hs, h.src = s ∧ h.rel = r ∧ h.target = .one d | [], acc => by simp | h :: hs, acc => by rw [List.foldl_cons, askStep_fold_mem s r d hs] unfold askStep by_cases hc : h.src = s ∧ h.rel = r · rw [if_pos hc] cases ht : h.target with | one e =
+```
+
+- Caught by: `ask-end-from-name`
+
+### `Calculus.Execution.askStep_fold_whole`
+
+The fold's ends are whole exactly when they started whole and every edge of the relation from the node resolved.
+
+```lean
+askStep_fold_whole (s r : String) : ∀ (hs : List Hop) (acc : List Def × Bool), (hs.foldl (askStep s r) acc).2 = true ↔ acc.2 = true ∧ ∀ h ∈ hs, h.src = s → h.rel = r → h.target.isOne = true | [], acc => by simp | h :: hs, acc => by rw [List.foldl_cons, askStep_fold_whole s r hs] unfold askStep by_cases hc : h.src = s ∧ h.rel = r · rw [if_pos hc] cases ht : h.target with | one e =
+```
+
+- Caught by: `ask-unresolved-whole`, `ask-ambiguous-whole`, `ask-end-from-name`
+
+### `Calculus.Execution.execution_ask_end_has_source`
+
+Every end a question gives is the target of an edge of that relation from that node: an end is never invented from a matching name (law R).
+
+```lean
+execution_ask_end_has_source (w : Bool) (hs : List Hop) (s r : String) (d : Def) (h : d ∈ (askEnds w hs s r).1) : ∃ k ∈ hs, k.src = s ∧ k.rel = r ∧ k.target = .one d
+```
+
+- Derived: askStep_fold_mem at the empty start: an end is in the fold only from an edge
+
+### `Calculus.Execution.execution_ask_witness`
+
+A resolved edge of the relation from the node is a witness, in any scope, whole or not; and it answers the question about its own target.
+
+```lean
+execution_ask_witness (w : Bool) (hs : List Hop) (s r : String) (d : Def) (h : ∃ k ∈ hs, k.src = s ∧ k.rel = r ∧ k.target = .one d) : ask w hs s r = .yes ∧ askTo w hs s r d = .yes
+```
+
+- Caught by: `ask-witness-ignored`
+
+### `Calculus.Execution.execution_ask_none_needs_whole`
+
+Law U: "none" is said only over a scope read whole, with every edge of the relation from the node resolved.
+
+```lean
+execution_ask_none_needs_whole (w : Bool) (hs : List Hop) (s r : String) (h : ask w hs s r = .no) : w = true ∧ ∀ k ∈ hs, k.src = s → k.rel = r → k.target.isOne = true
+```
+
+- Caught by: `ask-ignores-whole`, `ask-witness-ignored`, `ask-never-none`
+
+### `Calculus.Execution.execution_ask_to_none_needs_whole`
+
+The same for a named end.
+
+```lean
+execution_ask_to_none_needs_whole (w : Bool) (hs : List Hop) (s r : String) (d : Def) (h : askTo w hs s r d = .no) : w = true ∧ ∀ k ∈ hs, k.src = s → k.rel = r → k.target.isOne = true
+```
+
+- Caught by: `ask-to-ignores-whole`
+
+### `Calculus.Execution.execution_ask_unread_never_none`
+
+A scope not read whole (the `calls` scope among them) never says "none": whether a tool was called is never "no" from a grant.
+
+```lean
+execution_ask_unread_never_none (hs : List Hop) (s r : String) (d : Def) : ask false hs s r ≠ .no ∧ askTo false hs s r d ≠ .no
+```
+
+- Derived: execution_ask_none_needs_whole and execution_ask_to_none_needs_whole at a scope not read whole
+
+### `Calculus.Execution.execution_ask_unresolved_never_none`
+
+An edge of the relation from the node that is missing or ambiguous leaves "none" untold, for every end.
+
+```lean
+execution_ask_unresolved_never_none (w : Bool) (hs : List Hop) (s r : String) (d : Def) (h : ∃ k ∈ hs, k.src = s ∧ k.rel = r ∧ k.target.isOne = false) : ask w hs s r ≠ .no ∧ askTo w hs s r d ≠ .no
+```
+
+- Derived: execution_ask_none_needs_whole and execution_ask_to_none_needs_whole at an edge that did not resolve
+
+### `Calculus.Execution.execution_ask_whole_none`
+
+Over a whole scope with no edge of the relation from the node, the answer is "none".
+
+```lean
+execution_ask_whole_none (hs : List Hop) (s r : String) (h : ∀ k ∈ hs, k.src = s → k.rel ≠ r) : ask true hs s r = .no
+```
+
+- Caught by: `ask-never-none`
+
 ## A gate's declared inputs (law I over law U): membership and bytes are what the definition means
 
 From `proofs/Calculus/Inputs.lean`.

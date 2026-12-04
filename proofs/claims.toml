@@ -6323,6 +6323,8 @@ function = "interpret"
 lean = "writfold_core.instance.interpret"
 theorems = [
   "Writfold.Core.Conform.consume_same_facts_where",
+  "Writfold.Core.Conform.execution_ask_implements",
+  "Writfold.Core.Conform.execution_ask_to_implements",
   "Writfold.Core.Conform.interpret_absence_needs_whole_kb",
   "Writfold.Core.Conform.interpret_agrees",
   "Writfold.Core.Interpret.consume_same_facts",

@@ -6,14 +6,13 @@ implementation: in-progress
 authors:
   - tknawara
 created: 2026-12-02
-updated: 2026-12-03
+updated: 2026-12-04
 issue: "https://github.com/writfold-dev/writfold/issues/332"
-milestone: "v0.6.0-dev.64"
+milestone: "v0.6.0-dev.68"
 supersedes: []
 superseded_by: []
 blocked_on:
-  - "public query wiring only: an amendment with the exact CLI and JSON normal form of the view"
-  - "public query wiring only: stage 9 fixture and normal-form review"
+  - "tool contracts and the failing-payload row: #146"
 ---
 
 # RFC: Execution vocabulary
@@ -278,6 +277,90 @@ The proofs first (above, "As proved for the first slice"), then:
   acceptance matrix, and a domain asset beyond a premise record wait for
   #146, the next slice and stage 9 of the journey.
 
+## 4 December amendment: the command and the question (#358, v0.6.0-dev.68)
+
+Stage 9 of the journey (#358) needs the view on the release binary, so the
+public surface is fixed here before it is wired.
+
+**Theorems first.** A question adds one queried standing, `out:R` over the
+view's edges, and it reuses the existing judgment on the same facts: the
+Rust asks `writfold_core::instance::interpret` (#357), the call `find
+--where`'s `out:R` and `vocab check`'s count read. No kernel is added.
+`proofs/Calculus/Execution.lean` states what a question says
+(`Hop`, `askEnds`, `ask`, `askTo`):
+
+| Theorem | Law | Caught by |
+|---|---|---|
+| `execution_ask_end_has_source`: every end is the target of a resolved edge of that relation from that node | R | `ask-end-from-name` (through `askStep_fold_mem`) |
+| `execution_ask_witness`: such an edge answers yes, in any scope, also about its own target | U | `ask-witness-ignored` |
+| `execution_ask_none_needs_whole`, `execution_ask_to_none_needs_whole`: "no" only over a scope read whole with every such edge resolved | U | `ask-ignores-whole`, `ask-to-ignores-whole`, `ask-unresolved-whole`, `ask-ambiguous-whole` (through `askStep_fold_whole`) |
+| `execution_ask_unread_never_none`, `execution_ask_unresolved_never_none` | U | derived from the two above |
+| `execution_ask_whole_none`: a whole scope with no such edge says no | U | `ask-never-none` |
+
+`proofs/Writfold/Conform/Execution.lean` links the shipped call:
+`execution_ask_implements` (the ends `instance::interpret` returns are
+`askEnds` of the view's edges and its `out:R` is `ask`) and
+`execution_ask_to_implements` (a named end is `askTo`), both claims of
+`instance::interpret`. The gather they assume (`HopIs`: distinct names are
+distinct positions, an edge is a link never closed with its lifecycle told,
+a target that did not resolve is `Missing`) is the tested reader
+`crates/writfold-kb/src/execution/ask.rs`. Class is not decided by a
+question: each end is printed with its edge's class, and a grant is an edge
+`grants`, never `called`.
+
+**The command.** One verb under `agent`, read only, exit 0 whatever the
+answer, 1 for a usage or IO error:
+
+```text
+writfold kb agent view [--run ID] [--repo DIR] [--json]
+writfold kb agent view --from NODE --rel REL [--to NODE] [--run ID] [--repo DIR] [--json]
+```
+
+Without `--from`, the text form is one line per root, node and edge, then
+what is left over and each scope's account:
+
+```text
+view sha256:… run=RUN nodes=N edges=M
+root SCOPE ROOT [read|unread|missing]
+node ID KIND PATH [STATE] KEY=WORD… revision=REV
+edge FROM REL TO [resolved|unresolved|ambiguous] CLASS standing=S revision=REV @SOURCE
+left SCOPE WHAT: WHY
+# scope SCOPE whole=true|false left=N
+# note: read only; nothing was recorded
+```
+
+and `--json` prints the normal form `writfold-execution-view/1` as built in
+the first slice, unchanged. With `--from NODE --rel REL`, REL one of the
+view's relations or `called`:
+
+```text
+ask NODE REL [TO] scope=definitions|run|calls answer=yes|no|unknown
+  end FROM REL TO [resolved] CLASS … @SOURCE        each end found (only TO's, with --to)
+  left: WHAT [WHY]                                   what keeps the scope from being whole
+# note: read only; nothing was recorded
+# coverage=complete|partial answer=yes|no|unknown
+```
+
+The scope is the node's: `definitions` for a tool, skill, agent, template,
+template step, gate or delivery mode, `run` for any other node, and `calls`
+for `called`, whose one root nothing reads, so whether a worker called a
+tool is never "no". The scope is told whole when every root of it was read
+and nothing in it is left over; an edge of the relation from the node that
+did not resolve keeps the ends from being whole. `--json` prints
+`writfold-execution-answer/1` (registered under `index`, derived):
+
+```text
+{"schema": "writfold-execution-answer/1",
+ "snapshot": {"digest", "run"}, "from", "rel", "to": NODE|null,
+ "scope", "whole", "out": "yes|no|unknown", "answer": "yes|no|unknown",
+ "ends": [{"to", "class", "source", "standing", "revision"}],
+ "left": [{"what", "why"}]}
+```
+
+`out` is `out:R`; `answer` is the named end's when `--to` is given, else
+`out`. Not added: `find --where` atoms over the view, a contract or
+adherence claim, or any reading of a worker's tool calls (#146).
+
 ## Compatibility and reversibility
 
 Existing definitions and record formats remain the source. A derived view
@@ -346,3 +429,8 @@ by the fixtures; they do not block the existing native domain vocabulary.
   `blocked_on` lines.
 - 2026-12-03 (#332, dev.64): first slice built as recorded under "As
   built"; implementation `in-progress`. No kernel and no public surface.
+- 2026-12-04 (#358, dev.68): amended with the exact command and JSON of
+  `agent view` and its question, and accepted under the standing rule;
+  the question's theorems are proved before it is wired and link the
+  shipped `instance::interpret`. Stage 9 of the journey replays it. The
+  public-query blocks are lifted; #146 keeps the contract rows.

@@ -984,6 +984,36 @@ CORE_MUTANTS = (
                "  sameText && read.admits && decide (recorded = present)",
                "  sameText && read.admits && decide (recorded = present) && !present.isEmpty",
                ("Calculus.about_inputs_iff", "Calculus.no_inputs_about")),
+    # a question of the execution view (#358): out:R over the view's edges;
+    # an end has its edge, "none" needs the scope whole and every edge resolved
+    CoreMutant("ask-unresolved-whole", "Execution.lean",
+               "    | .none => (acc.1, false)\n    | .ambiguous => (acc.1, false)\n  else acc",
+               "    | .none => acc\n    | .ambiguous => (acc.1, false)\n  else acc",
+               ("Calculus.Execution.askStep_fold_whole",)),
+    CoreMutant("ask-ambiguous-whole", "Execution.lean",
+               "    | .none => (acc.1, false)\n    | .ambiguous => (acc.1, false)\n  else acc",
+               "    | .none => (acc.1, false)\n    | .ambiguous => acc\n  else acc",
+               ("Calculus.Execution.askStep_fold_whole",)),
+    CoreMutant("ask-end-from-name", "Execution.lean",
+               "  if h.src = src ∧ h.rel = rel then\n    match h.target with",
+               "  if h.rel = rel then\n    match h.target with",
+               ("Calculus.Execution.askStep_fold_mem", "Calculus.Execution.askStep_fold_whole")),
+    CoreMutant("ask-ignores-whole", "Execution.lean",
+               "  atLeastOne (askEnds whole hs src rel).2 (askEnds whole hs src rel).1",
+               "  atLeastOne true (askEnds whole hs src rel).1",
+               ("Calculus.Execution.execution_ask_none_needs_whole",)),
+    CoreMutant("ask-witness-ignored", "Execution.lean",
+               "  atLeastOne (askEnds whole hs src rel).2 (askEnds whole hs src rel).1",
+               "  atLeastOne (askEnds whole hs src rel).2 ([] : List Def)",
+               ("Calculus.Execution.execution_ask_none_needs_whole", "Calculus.Execution.execution_ask_witness")),
+    CoreMutant("ask-never-none", "Execution.lean",
+               "  atLeastOne (askEnds whole hs src rel).2 (askEnds whole hs src rel).1",
+               "  atLeastOne false (askEnds whole hs src rel).1",
+               ("Calculus.Execution.execution_ask_none_needs_whole", "Calculus.Execution.execution_ask_whole_none")),
+    CoreMutant("ask-to-ignores-whole", "Execution.lean",
+               "  search (askEnds whole hs src rel).2 ((askEnds whole hs src rel).1.contains d)",
+               "  search true ((askEnds whole hs src rel).1.contains d)",
+               ("Calculus.Execution.execution_ask_to_none_needs_whole",)),
 )
 
 
@@ -1120,6 +1150,9 @@ DERIVED = {
     "Calculus.Instance.count_ambiguous_never_missing": "out_agrees_with_count with out_ambiguous_never_no: the count says of an ambiguous from what out: says",
     "Calculus.Instance.subkind_accepted": "isA_witness and isA_complete: a chain WF reads whole is searched by the shipped kernels, so no definition of the places can break it",
     "Calculus.no_inputs_read": "the definition of Tri.all over no flags: no input reads whole, as before inputs existed",
+    "Calculus.Execution.execution_ask_end_has_source": "askStep_fold_mem at the empty start: an end is in the fold only from an edge",
+    "Calculus.Execution.execution_ask_unread_never_none": "execution_ask_none_needs_whole and execution_ask_to_none_needs_whole at a scope not read whole",
+    "Calculus.Execution.execution_ask_unresolved_never_none": "execution_ask_none_needs_whole and execution_ask_to_none_needs_whole at an edge that did not resolve",
 }
 
 

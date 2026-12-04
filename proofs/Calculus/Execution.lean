@@ -1,4 +1,5 @@
 import Calculus.Account
+import Calculus.Counted
 import Calculus.Evidence
 /-!
 # The execution view (#332, RFC 2026-12-02-execution-vocabulary-view)
@@ -25,6 +26,13 @@ that already exist. Three statements come before the view is built:
   record that stands (a receipt or statement of a class). The standing the
   view shows stands on the class of its source: a declaration has none, an
   observation is reported, and a record stands as `stand` says.
+
+A fourth comes with the question the view answers (stage 9 of the journey,
+#358): **a question is `out:R` over the view's edges**
+(`execution_ask_end_has_source`, `execution_ask_none_needs_whole`). It
+asks of one node and one relation which ends its edges of that relation
+reach; every end is the target of such an edge, a witness is enough in any
+scope, and "none" needs the scope read whole and every such edge resolved.
 
 Reading the files, naming the identities, walking the run and rendering the
 view are tested IO (`writfold-kb`'s `execution` module). The Rust says the
@@ -264,5 +272,219 @@ theorem execution_satisfied_only_checked (s : Source) (h : s.standing = some .sa
     simp only [Source.standing, Option.some.injEq] at h
     obtain ⟨hc, hp, ho⟩ := satisfied_only_by_current_pass c p o h
     exact ⟨p, o, by rw [hc], hp, ho⟩
+
+/-! ## A question is `out:R` over the view's edges (stage 9, #358)
+
+`writfold kb agent view --from NODE --rel REL [--to NODE]` asks of one node
+and one relation: which ends do its edges of that relation reach, is there
+one, and is a named one among them. It is law V's `out:R` (`atLeastOne`)
+read over the view's edges, and the Rust asks the one judgment `find
+--where`'s `out:R` reads (`instance::interpret`, #357); the link is
+`Writfold/Conform/Execution.lean`. The scope is the node's: the definitions
+for a definition, the run for a run's record, and `calls` for `called`,
+whose root nothing reads, so whether a tool was called is never "no". -/
+
+/-- Whether a reference resolved to one definition. -/
+def Target.isOne : Target → Bool
+  | .one _ => true
+  | .none | .ambiguous => false
+
+/-- One edge as a question reads it: the node it is from, its relation and
+what its reference resolved to. -/
+structure Hop where
+  src : String
+  rel : String
+  target : Target
+  deriving DecidableEq, Repr
+
+/-- One edge read into the ends of `src` over `rel`: a resolved one adds the
+definition it names; one that did not resolve leaves the ends not whole; any
+other edge changes nothing. -/
+def askStep (src rel : String) (acc : List Def × Bool) (h : Hop) : List Def × Bool :=
+  if h.src = src ∧ h.rel = rel then
+    match h.target with
+    | .one d => (acc.1 ++ [d], acc.2)
+    | .none => (acc.1, false)
+    | .ambiguous => (acc.1, false)
+  else acc
+
+/-- The ends of `src` over `rel` in edge order, and whether they are all of
+them: the scope was read whole and every such edge resolved. -/
+def askEnds (whole : Bool) (hs : List Hop) (src rel : String) : List Def × Bool :=
+  hs.foldl (askStep src rel) ([], whole)
+
+/-- "Is there an edge `rel` from `src`": `out:R` over its ends (law V). -/
+def ask (whole : Bool) (hs : List Hop) (src rel : String) : Tri :=
+  atLeastOne (askEnds whole hs src rel).2 (askEnds whole hs src rel).1
+
+/-- "Does an edge `rel` from `src` reach `d`": a search over the same ends. -/
+def askTo (whole : Bool) (hs : List Hop) (src rel : String) (d : Def) : Tri :=
+  search (askEnds whole hs src rel).2 ((askEnds whole hs src rel).1.contains d)
+
+/-- An end of the fold is one it started with or the target of a resolved
+edge of the relation from the node. -/
+theorem askStep_fold_mem (s r : String) (d : Def) :
+    ∀ (hs : List Hop) (acc : List Def × Bool),
+      d ∈ (hs.foldl (askStep s r) acc).1 ↔
+        d ∈ acc.1 ∨ ∃ h ∈ hs, h.src = s ∧ h.rel = r ∧ h.target = .one d
+  | [], acc => by simp
+  | h :: hs, acc => by
+    rw [List.foldl_cons, askStep_fold_mem s r d hs]
+    unfold askStep
+    by_cases hc : h.src = s ∧ h.rel = r
+    · rw [if_pos hc]
+      cases ht : h.target with
+      | one e =>
+        simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false]
+        constructor
+        · rintro ((h1 | rfl) | ⟨k, hk, hk1⟩)
+          · exact Or.inl h1
+          · exact Or.inr ⟨h, Or.inl rfl, hc.1, hc.2, ht⟩
+          · exact Or.inr ⟨k, Or.inr hk, hk1⟩
+        · rintro (h1 | ⟨k, (rfl | hk), hk1⟩)
+          · exact Or.inl (Or.inl h1)
+          · rw [ht] at hk1
+            exact Or.inl (Or.inr (Target.one.inj hk1.2.2).symm)
+          · exact Or.inr ⟨k, hk, hk1⟩
+      | none =>
+        simp only [List.mem_cons]
+        constructor
+        · rintro (h1 | ⟨k, hk, hk1⟩)
+          · exact Or.inl h1
+          · exact Or.inr ⟨k, Or.inr hk, hk1⟩
+        · rintro (h1 | ⟨k, (rfl | hk), hk1⟩)
+          · exact Or.inl h1
+          · rw [ht] at hk1; cases hk1.2.2
+          · exact Or.inr ⟨k, hk, hk1⟩
+      | ambiguous =>
+        simp only [List.mem_cons]
+        constructor
+        · rintro (h1 | ⟨k, hk, hk1⟩)
+          · exact Or.inl h1
+          · exact Or.inr ⟨k, Or.inr hk, hk1⟩
+        · rintro (h1 | ⟨k, (rfl | hk), hk1⟩)
+          · exact Or.inl h1
+          · rw [ht] at hk1; cases hk1.2.2
+          · exact Or.inr ⟨k, hk, hk1⟩
+    · rw [if_neg hc]
+      simp only [List.mem_cons]
+      constructor
+      · rintro (h1 | ⟨k, hk, hk1⟩)
+        · exact Or.inl h1
+        · exact Or.inr ⟨k, Or.inr hk, hk1⟩
+      · rintro (h1 | ⟨k, (rfl | hk), hk1⟩)
+        · exact Or.inl h1
+        · exact absurd ⟨hk1.1, hk1.2.1⟩ hc
+        · exact Or.inr ⟨k, hk, hk1⟩
+
+/-- The fold's ends are whole exactly when they started whole and every edge
+of the relation from the node resolved. -/
+theorem askStep_fold_whole (s r : String) :
+    ∀ (hs : List Hop) (acc : List Def × Bool),
+      (hs.foldl (askStep s r) acc).2 = true ↔
+        acc.2 = true ∧ ∀ h ∈ hs, h.src = s → h.rel = r → h.target.isOne = true
+  | [], acc => by simp
+  | h :: hs, acc => by
+    rw [List.foldl_cons, askStep_fold_whole s r hs]
+    unfold askStep
+    by_cases hc : h.src = s ∧ h.rel = r
+    · rw [if_pos hc]
+      cases ht : h.target with
+      | one e =>
+        simp only [List.mem_cons, forall_eq_or_imp, ht, Target.isOne]
+        constructor
+        · rintro ⟨h1, h2⟩; exact ⟨h1, fun _ _ => trivial, h2⟩
+        · rintro ⟨h1, _, h2⟩; exact ⟨h1, h2⟩
+      | none =>
+        simp only [List.mem_cons, forall_eq_or_imp, ht, Target.isOne]
+        constructor
+        · rintro ⟨h1, _⟩; cases h1
+        · rintro ⟨_, h2, _⟩; exact absurd (h2 hc.1 hc.2) (by simp)
+      | ambiguous =>
+        simp only [List.mem_cons, forall_eq_or_imp, ht, Target.isOne]
+        constructor
+        · rintro ⟨h1, _⟩; cases h1
+        · rintro ⟨_, h2, _⟩; exact absurd (h2 hc.1 hc.2) (by simp)
+    · rw [if_neg hc]
+      simp only [List.mem_cons, forall_eq_or_imp]
+      constructor
+      · rintro ⟨h1, h2⟩; exact ⟨h1, fun h3 h4 => absurd ⟨h3, h4⟩ hc, h2⟩
+      · rintro ⟨h1, _, h2⟩; exact ⟨h1, h2⟩
+
+/-- Every end a question gives is the target of an edge of that relation
+from that node: an end is never invented from a matching name (law R). -/
+theorem execution_ask_end_has_source (w : Bool) (hs : List Hop) (s r : String) (d : Def)
+    (h : d ∈ (askEnds w hs s r).1) :
+    ∃ k ∈ hs, k.src = s ∧ k.rel = r ∧ k.target = .one d := by
+  rw [askEnds, askStep_fold_mem] at h
+  rcases h with h | h
+  · cases h
+  · exact h
+
+/-- A resolved edge of the relation from the node is a witness, in any
+scope, whole or not; and it answers the question about its own target. -/
+theorem execution_ask_witness (w : Bool) (hs : List Hop) (s r : String) (d : Def)
+    (h : ∃ k ∈ hs, k.src = s ∧ k.rel = r ∧ k.target = .one d) :
+    ask w hs s r = .yes ∧ askTo w hs s r d = .yes := by
+  have hm : d ∈ (askEnds w hs s r).1 := by
+    rw [askEnds, askStep_fold_mem]; exact Or.inr h
+  have hne : (askEnds w hs s r).1.isEmpty = false := by
+    cases he : (askEnds w hs s r).1 with
+    | nil => rw [he] at hm; cases hm
+    | cons _ _ => rfl
+  refine ⟨?_, ?_⟩
+  · simp [ask, atLeastOne, search, hne]
+  · simp [askTo, search, hm]
+
+/-- Law U: "none" is said only over a scope read whole, with every edge of
+the relation from the node resolved. -/
+theorem execution_ask_none_needs_whole (w : Bool) (hs : List Hop) (s r : String)
+    (h : ask w hs s r = .no) :
+    w = true ∧ ∀ k ∈ hs, k.src = s → k.rel = r → k.target.isOne = true := by
+  have hw := absence_needs_whole _ _ h
+  rw [askEnds, askStep_fold_whole] at hw
+  exact hw
+
+/-- The same for a named end. -/
+theorem execution_ask_to_none_needs_whole (w : Bool) (hs : List Hop) (s r : String) (d : Def)
+    (h : askTo w hs s r d = .no) :
+    w = true ∧ ∀ k ∈ hs, k.src = s → k.rel = r → k.target.isOne = true := by
+  have hw := absence_needs_whole _ _ h
+  rw [askEnds, askStep_fold_whole] at hw
+  exact hw
+
+/-- A scope not read whole (the `calls` scope among them) never says
+"none": whether a tool was called is never "no" from a grant. -/
+theorem execution_ask_unread_never_none (hs : List Hop) (s r : String) (d : Def) :
+    ask false hs s r ≠ .no ∧ askTo false hs s r d ≠ .no := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · have := (execution_ask_none_needs_whole _ _ _ _ h).1; cases this
+  · have := (execution_ask_to_none_needs_whole _ _ _ _ _ h).1; cases this
+
+/-- An edge of the relation from the node that is missing or ambiguous
+leaves "none" untold, for every end. -/
+theorem execution_ask_unresolved_never_none (w : Bool) (hs : List Hop) (s r : String) (d : Def)
+    (h : ∃ k ∈ hs, k.src = s ∧ k.rel = r ∧ k.target.isOne = false) :
+    ask w hs s r ≠ .no ∧ askTo w hs s r d ≠ .no := by
+  obtain ⟨k, hk, hs', hr, ho⟩ := h
+  refine ⟨fun hn => ?_, fun hn => ?_⟩
+  · have := (execution_ask_none_needs_whole _ _ _ _ hn).2 k hk hs' hr
+    rw [ho] at this; cases this
+  · have := (execution_ask_to_none_needs_whole _ _ _ _ _ hn).2 k hk hs' hr
+    rw [ho] at this; cases this
+
+/-- Over a whole scope with no edge of the relation from the node, the
+answer is "none". -/
+theorem execution_ask_whole_none (hs : List Hop) (s r : String)
+    (h : ∀ k ∈ hs, k.src = s → k.rel ≠ r) : ask true hs s r = .no := by
+  have he : (askEnds true hs s r).1 = [] := by
+    apply List.eq_nil_iff_forall_not_mem.mpr
+    intro d hd
+    obtain ⟨k, hk, h1, h2, _⟩ := execution_ask_end_has_source _ _ _ _ _ hd
+    exact h k hk h1 h2
+  have hw : (askEnds true hs s r).2 = true := by
+    rw [askEnds, askStep_fold_whole]
+    exact ⟨rfl, fun k hk h1 h2 => absurd h2 (h k hk h1)⟩
+  simp [ask, atLeastOne, search, he, hw]
 
 end Calculus.Execution

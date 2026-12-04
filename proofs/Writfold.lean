@@ -85,6 +85,7 @@ import Writfold.Conform.Invariant
 import Writfold.Conform.Premise
 import Writfold.Conform.Revision
 import Writfold.Conform.Interpret
+import Writfold.Conform.Execution
 import Writfold.Conform.Adopt
 import Writfold.Conform.Miss
 import Writfold.Conform.Input
