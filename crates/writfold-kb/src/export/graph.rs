@@ -15,9 +15,10 @@ use crate::error::Result;
 use crate::index::query::{self, Rec};
 use crate::session::Session;
 use crate::vocab::Vocabulary;
-use crate::vocab::counted::{Ends, live};
+use crate::vocab::counted::live;
 use crate::vocab::names::Found;
 use crate::vocab::places_rel::Table;
+use crate::vocab::snapshot::Snapshot;
 use serde_json::{Map, Value};
 
 /// What a kind's chain asks of an asset's keys.
@@ -53,9 +54,9 @@ pub fn project(
     out: &mut Vec<Entry>,
 ) -> Result<()> {
     super::graph_rel::unread(&session.conn, out)?;
-    let ends = Ends::load(&session.conn, None);
+    let ends = session.snapshot();
     for rec in query::records(&session.conn, "kind = 'asset' ORDER BY id", &[])? {
-        asset((v, kept, &ends), &rec, (n, &mut *g), out);
+        asset((v, kept, ends), &rec, (n, &mut *g), out);
     }
     let clause = "kind = 'relationship' ORDER BY id";
     for rec in query::records(&session.conn, clause, &[])? {
@@ -99,7 +100,7 @@ fn kind_of(
     }
 }
 
-type Ctx<'a> = (Option<&'a Vocabulary>, &'a Kept, &'a Ends);
+type Ctx<'a> = (Option<&'a Vocabulary>, &'a Kept, &'a Snapshot);
 
 fn asset((v, kept, ends): Ctx<'_>, rec: &Rec, (n, g): (&Names, &mut Graph), out: &mut Vec<Entry>) {
     let me = n.asset(&rec.id);
@@ -166,7 +167,7 @@ fn asset((v, kept, ends): Ctx<'_>, rec: &Rec, (n, g): (&Names, &mut Graph), out:
 
 /// The direct edges of an asset over every counted relation carried.
 fn edges(
-    (v, kept, ends): (&Vocabulary, &Kept, &Ends),
+    (v, kept, ends): (&Vocabulary, &Kept, &Snapshot),
     (rec, kind): (&Rec, Option<String>),
     (n, g): (&Names, &mut Graph),
     left: &mut Vec<String>,
@@ -191,7 +192,7 @@ fn edges(
             g.add(&statement, &iri(RDF, "predicate"), &edge);
             g.add(&statement, &iri(RDF, "object"), &target);
             for path in paths {
-                let id = format!("rel:{}", crate::layout::stem(path));
+                let id = format!("rel:{}", crate::layout::stem(&path));
                 g.add(&n.record(&id), &n.of_record("edge"), &statement);
             }
         }

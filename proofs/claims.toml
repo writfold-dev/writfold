@@ -6230,3 +6230,112 @@ subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "wf-needs-reversed",
 ]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/instance.rs"
+function = "among"
+lean = "writfold_core.instance.among"
+theorems = [
+  "Writfold.Core.Instance.among_loop_spec",
+  "Writfold.Core.Instance.among_total",
+]
+total = "Writfold.Core.Instance.among_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "ends-out-of-range-whole",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/instance.rs"
+function = "from_is"
+lean = "writfold_core.instance.from_is"
+theorems = [
+  "Writfold.Core.Conform.end_ambiguous_never_one",
+  "Writfold.Core.Conform.endpointOf_onto",
+  "Writfold.Core.Conform.from_is_implements",
+  "Writfold.Core.Conform.interpret_end_unique",
+  "Writfold.Core.Instance.from_is_ambiguous_never_met",
+  "Writfold.Core.Instance.from_is_spec",
+  "Writfold.Core.Instance.from_is_total",
+]
+total = "Writfold.Core.Instance.from_is_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "from-first-of-ambiguous",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/instance.rs"
+function = "ends_of"
+lean = "writfold_core.instance.ends_of"
+theorems = [
+  "Writfold.Core.Conform.ends_of_implements",
+  "Writfold.Core.Instance.ends_of_loop_spec",
+  "Writfold.Core.Instance.ends_of_spec",
+  "Writfold.Core.Instance.ends_of_total",
+]
+total = "Writfold.Core.Instance.ends_of_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "ends-count-closed",
+  "ends-untold-is-live",
+  "ends-ambiguous-whole",
+  "ends-unresolved-whole",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/instance.rs"
+function = "out_atom"
+lean = "writfold_core.instance.out_atom"
+theorems = [
+  "Writfold.Core.Conform.out_atom_implements",
+  "Writfold.Core.Instance.out_atom_spec",
+]
+total = "Writfold.Core.Instance.out_atom_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "out-ignores-whole",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/instance.rs"
+function = "count_place"
+lean = "writfold_core.instance.count_place"
+theorems = [
+  "Writfold.Core.Conform.count_place_implements",
+  "Writfold.Core.Instance.count_place_spec",
+]
+total = "Writfold.Core.Instance.count_place_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "count-ignores-whole",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/instance.rs"
+function = "interpret"
+lean = "writfold_core.instance.interpret"
+theorems = [
+  "Writfold.Core.Conform.consume_same_facts_where",
+  "Writfold.Core.Conform.interpret_absence_needs_whole_kb",
+  "Writfold.Core.Conform.interpret_agrees",
+  "Writfold.Core.Interpret.consume_same_facts",
+  "Writfold.Core.Interpret.interpret_invalid_is_remainder",
+  "Writfold.Core.Interpret.interpret_order_free",
+  "Writfold.Core.Interpret.out_none_is_count_misfit",
+  "Writfold.Core.Interpret.resolve_perm",
+  "Writfold.Core.Instance.interpret_absence_needs_whole",
+  "Writfold.Core.Instance.interpret_spec",
+  "Writfold.Core.Instance.interpret_total",
+]
+total = "Writfold.Core.Instance.interpret_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "out-own-filter",
+]

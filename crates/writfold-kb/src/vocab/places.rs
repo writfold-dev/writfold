@@ -3,9 +3,10 @@
 //! word listed. "None" needs the directory read whole: a file that did
 //! not read never frees a place and never makes a misfit. The kernel
 //! ([`writfold_core::vocab`]) decides; this finds the words (tested IO).
-use super::counted::{self, Ends};
+use super::counted;
 use super::names::Found;
 use super::places_rel::{Table, state};
+use super::snapshot::Snapshot;
 use super::{Decl, Group, KINDS, Parsed, Vocabulary};
 use crate::index::query::Rec;
 use rusqlite::Connection;
@@ -35,14 +36,63 @@ pub struct Judged {
     pub unknown: bool,
 }
 
-/// The lookup of an end's kind in the index: the kind, or why it cannot
+/// The lookup of an end's kind: the asset the written end names, as
+/// [`super::link_end::resolve`] reads it for the count (law R,
+/// `Calculus.Instance.KB.endKindOf`, #379), and its kind; or why it cannot
 /// be told.
-pub fn end_kind(conn: &Connection, id: &str) -> Result<String, &'static str> {
-    let found = match crate::index::query::record(conn, id) {
+pub fn end_kind(conn: &Connection, text: &str) -> Result<String, &'static str> {
+    let id = match super::link_end::resolve(conn, text) {
+        Ok(super::link_end::From::One(id)) => id,
+        Ok(super::link_end::From::Ambiguous(_)) => return Err("is another name of two records"),
+        Ok(super::link_end::From::Missing(_)) | Err(_) => return Err("is not an asset in this KB"),
+    };
+    let found = match crate::index::query::record(conn, &id) {
         Ok(Some(rec)) if rec.kind == "asset" => rec,
         _ => return Err("is not an asset in this KB"),
     };
-    found.field("kind").ok_or("has no kind")
+    match kind_word(&found) {
+        Word::Text(kind) => Ok(kind),
+        Word::Absent => Err("has no kind"),
+        Word::Invalid => Err("has a kind that is not text"),
+    }
+}
+
+/// A record's word for a key, as written (the amendment's rule 2, #383):
+/// text, absent (or blank), or present and not text, which is never
+/// coerced to text.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Word {
+    Text(String),
+    Absent,
+    Invalid,
+}
+
+impl Word {
+    /// The text, when the word is text.
+    pub fn text(self) -> Option<String> {
+        match self {
+            Word::Text(t) => Some(t),
+            Word::Absent | Word::Invalid => None,
+        }
+    }
+}
+
+/// The word a record's raw JSON holds for `key`.
+pub fn word(rec: &Rec, key: &str) -> Word {
+    let Ok(raw) = serde_json::from_str::<serde_json::Value>(&rec.extra) else {
+        return Word::Absent;
+    };
+    match raw.get(key) {
+        None => Word::Absent,
+        Some(serde_json::Value::String(s)) if s.trim().is_empty() => Word::Absent,
+        Some(serde_json::Value::String(s)) => Word::Text(s.trim().to_owned()),
+        Some(_) => Word::Invalid,
+    }
+}
+
+/// An asset's `kind` word.
+pub fn kind_word(rec: &Rec) -> Word {
+    word(rec, "kind")
 }
 
 /// A declaration found: the declaration, the namespace of its file and
@@ -113,7 +163,9 @@ pub(super) fn names<T>(group: &Group<T>) -> String {
     all.join(", ")
 }
 
-fn kind_place(v: &Vocabulary, word: Option<&str>) -> Place {
+fn kind_place(v: &Vocabulary, written: &Word) -> Place {
+    let text = written.clone().text();
+    let word = text.as_deref();
     let g = &v.kinds;
     let declared = search(g.whole(), g.found());
     let listed = match word {
@@ -128,6 +180,10 @@ fn kind_place(v: &Vocabulary, word: Option<&str>) -> Place {
         (Fit::Misfit, _) => {
             let known = names(g);
             let why = format!("kind {shown:?} is not declared ({known})");
+            (why, dir(KINDS))
+        }
+        (_, _) if *written == Word::Invalid => {
+            let why = "the asset's kind is not text, so its kind cannot be told".to_owned();
             (why, dir(KINDS))
         }
         (_, _) if word.is_none() => {
@@ -150,8 +206,9 @@ fn kind_place(v: &Vocabulary, word: Option<&str>) -> Place {
 
 /// Every place of an asset.
 fn asset(v: &Vocabulary, rec: &Rec) -> Vec<Place> {
-    let word = rec.field("kind");
-    let mut out = vec![kind_place(v, word.as_deref())];
+    let written = kind_word(rec);
+    let mut out = vec![kind_place(v, &written)];
+    let word = written.text();
     let owner = word.as_deref().map(|w| owner(&v.kinds, "", w));
     let table = match &owner {
         Some(Owner::Read(hit)) => {
@@ -174,13 +231,13 @@ pub fn judge(v: &Vocabulary, conn: &Connection, rec: &Rec) -> Judged {
     judge_with(v, conn, rec, None)
 }
 
-/// [`judge`], and with the relationship records of the asset (`ends`) the
-/// counted relations too (#284). Reads that must stay cheap pass `None`.
-pub fn judge_with(v: &Vocabulary, conn: &Connection, rec: &Rec, ends: Option<&Ends>) -> Judged {
+/// [`judge`], and with the snapshot (`snap`) the counted relations too
+/// (#284, #357). Only admission passes `None`: an excess is its witness.
+pub fn judge_with(v: &Vocabulary, conn: &Connection, rec: &Rec, snap: Option<&Snapshot>) -> Judged {
     let places = match rec.kind.as_str() {
         "asset" => {
             let mut places = asset(v, rec);
-            places.extend(ends.map(|e| counted::places(v, rec, e)).unwrap_or_default());
+            places.extend(snap.map(|s| counted::places(v, rec, s)).unwrap_or_default());
             places
         }
         "relationship" => super::places_rel::relationship(v, conn, rec),

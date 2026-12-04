@@ -327,6 +327,13 @@ Read from the code. None has been run; each names the replay case that would con
 7. **A gate over a query is a second snapshot.** G1 runs the binary again; the child's index state and
    scope are its own, and only its exit code reaches the receipt.
 
+**Closed in v0.6.0-dev.67** (#357, #379 to #384): seams 1 to 5. R5 resolves through R1 and the calculus's
+`endPlace` reads `KB.endKindOf`; an ambiguous R4 target is read per candidate (`Calculus.Instance.overTarget`);
+U1, U2 and U3 are one coverage (`vocab/snapshot.rs`); V3 is the counted fit; a non-text word is untyped and
+a remainder member. P9, P10, Q5, Q6 (`out:R`) and V1, V3, V4 read `writfold_core::instance::interpret` (class K).
+Seam 6 has one reader now (a failed read is a remainder member, never zero), not replayed. Still outside
+the boundary: `out:R=T`, `in:` (edges, R3), A1 to A3, and seam 7.
+
 **Replayed on v0.6.0-dev.65** ([results](../../fixtures/instance-replay/results/v0.6.0-dev.66.md)): seams 1
 to 5 confirmed, each with a shrunk reproducer under `fixtures/instance-replay/reproducers/`; 6 and 7 not
 reached. Seam 1 is shared by the model (`Calculus.Instance.endPlace` reads the end's kind by the written

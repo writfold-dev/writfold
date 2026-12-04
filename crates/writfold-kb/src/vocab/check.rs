@@ -33,15 +33,6 @@ pub(super) struct Counts {
     pub free: usize,
 }
 
-/// Records of the two kinds the vocabulary judges whose file did not
-/// parse: they cannot be told, so each is untyped.
-fn unreadable(session: &Session<'_>) -> usize {
-    let sql = "SELECT COUNT(*) FROM files WHERE parse_status <> 'ok' \
-               AND (path GLOB 'inventory/assets/*' OR path GLOB 'inventory/relationships/*')";
-    let found: rusqlite::Result<i64> = session.conn.query_row(sql, [], |r| r.get(0));
-    found.map_or(0, |n| usize::try_from(n).unwrap_or(0))
-}
-
 /// The `kb vocab check` answer.
 pub fn answer(session: &Session<'_>) -> Result<Answer> {
     let Some(vocabulary) = session.vocabulary() else {
@@ -61,10 +52,12 @@ pub(super) fn judged(
     let clause = "kind IN ('asset', 'relationship') ORDER BY kind, id";
     let mut counts = Counts::default();
     let mut answer = Answer::default();
-    let ends =
-        super::counted::needed(vocabulary).then(|| super::counted::Ends::load(&session.conn, None));
+    // One snapshot for every record (#357): the counts read the coverage
+    // `find --where` reads, and a record file that did not read, or whose
+    // ID an earlier file claims, is untyped (law U), never zero.
+    let snap = session.snapshot();
     for rec in query::records(&session.conn, clause, &[])? {
-        let judged = super::places::judge_with(vocabulary, &session.conn, &rec, ends.as_ref());
+        let judged = super::places::judge_with(vocabulary, &session.conn, &rec, Some(snap));
         match judged.fit {
             Fit::Free => counts.free += 1,
             Fit::Fits => counts.fits += 1,
@@ -77,7 +70,7 @@ pub(super) fn judged(
                 .push(crate::verbs::record_row_with(session, &rec, Some(&judged)));
         }
     }
-    counts.untyped += unreadable(session);
+    counts.untyped += snap.unread();
     Ok((answer, counts))
 }
 

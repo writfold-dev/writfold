@@ -102,6 +102,15 @@ never fails, result as stated):
   replacement chain tells a successor (only a whole chain does)
   (`Revision.lean`; linked to `Calculus.settle`, `Calculus.Reading.refresh`,
   `Calculus.resolve`, `Calculus.account` and `Calculus.universal`).
+- One subject's facts over one relation (4 December 2026; v0.6.0-dev.67,
+  #357): whether a link's resolved `from` is the subject (an ambiguity is
+  a doubt, never a match), the subject's live ends and whether they are
+  all of them, `out:R` and the counted place, the last two from one value
+  (`Instance.lean`; linked in `Conform/Interpret.lean` to
+  `Calculus.Instance.KB.fromIs`, `endsOf`, `outAtom`, `Calculus.atLeastOne`
+  and `Calculus.counted` under a stated gather, `LinkIs`/`EndIs`), read by
+  `kb vocab check` and `find --where` alike; `Interpret.lean` holds the
+  plain-Lean `interpret_invalid_is_remainder` and `consume_same_facts`.
 
 The gate (`docker compose -f compose.proofs.yaml run --build --rm proofs`,
 or the `docker run` form below) regenerates the translation and refuses

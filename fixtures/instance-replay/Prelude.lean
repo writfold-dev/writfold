@@ -14,9 +14,9 @@ scan's universe (every asset file) read whole, and a proposed
 by `Calculus.expect .none` (`<case> E<i> holds|violated|unknown`), and the
 proposal by its fit and its excess (`<case> L refused|admitted`). What the
 calculus has no definition for is read here, as test code that decides
-nothing in the product: a query's written target (`overTarget`, law R), `is:`
-(`isAtom`, the rule `matching/eval.rs` states over `isA`), and a proposed
-link's refusal (`refuses`).
+nothing in the product: `is:` (`isAtom`, the rule `matching/eval.rs` states over `isA`), and a proposed
+link's refusal (`refuses`). A query's written target is the calculus's
+`overTarget` since v0.6.0-dev.67 (#380).
 
 `main plant` with a plant name evaluates a model wrong in one known way
 instead (`Planted.fitWith`, `Planted.overTarget`), so a run can show the
@@ -104,20 +104,14 @@ inductive Atom where
   | fitIs (w : Fit)
   | isK (k : String)
 
-/-- An atom over a written end (law R, as `KB.endOf` resolves a link's
-end): an ID or another name of one asset is that asset; text nothing
-answers to is matched as written; another name of two assets is no only
-when the atom is no of every asset it may name, and a doubt otherwise. The
-plant `ambiguous-target-none` matches it as written instead. -/
+/-- An atom over a written target: `Calculus.Instance.overTarget` (law R,
+#380, in the calculus since v0.6.0-dev.67). The plant
+`ambiguous-target-none` matches an ambiguous target as written instead. -/
 def overTarget (plant : String) (kb : KB) (f : Option String → Tri) : Option String → Tri
   | none => f none
-  | some t => match kb.endOf t with
-    | .one x => f (some x)
-    | .none => f (some t)
-    | .ambiguous =>
-      if plant = "ambiguous-target-none" then f (some t) else
-      let rs := ((kb.byId t ++ kb.byName t).filterMap (·.referent)).map (fun x => f (some x))
-      if rs.all (· = .no) then .no else .unknown
+  | some t =>
+    if plant = "ambiguous-target-none" ∧ kb.endOf t = .ambiguous then f (some t)
+    else Calculus.Instance.overTarget kb f (some t)
 
 /-- `is:K`, as `matching/eval.rs` states it over `isA`: a record with no
 kind word is not `K`; a kind no file declares is not `K` once every kind

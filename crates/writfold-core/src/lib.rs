@@ -62,6 +62,7 @@ pub mod guard;
 pub mod handoff;
 pub mod home;
 pub mod idle;
+pub mod instance;
 pub mod invariant;
 pub mod inventory;
 pub mod investigation;

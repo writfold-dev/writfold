@@ -9,18 +9,20 @@
 //! [`writfold_core::vocab::counted`] decides; this finds the ends (tested
 //! IO). Judged by `kb vocab check`, `kb context` and the `fit:` atom of
 //! `find --where` (never on plain `find` rows) and refused at `record link`
-//! on an excess.
-pub use super::count_ends::{Ends, Link};
+//! on an excess. Since #357 the ends, `out:R` and the counted place are
+//! [`writfold_core::instance::interpret`]'s answer over the one snapshot
+//! ([`super::snapshot`]), which `find --where` reads too.
 use super::link_end::{self, From};
 use super::live::Closes;
 use super::places::{Owner, Place, end_kind, owner};
 use super::places_rel::{Table, listed_end};
+use super::snapshot::Snapshot;
 use super::{Decl, EachFrom, Parsed, Relation, Vocabulary};
 use crate::emit::Row;
 use crate::index::query::Rec;
 use crate::session::Session;
 use writfold_core::guard::Fact;
-use writfold_core::vocab::{Ask, counted, placed};
+use writfold_core::vocab::{Ask, counted};
 
 /// Whether any relation of the vocabulary asks for a count.
 pub fn needed(v: &Vocabulary) -> bool {
@@ -52,66 +54,29 @@ fn phrase(each: EachFrom) -> &'static str {
     }
 }
 
-/// The live ends of a subject over one relation: each distinct target of
-/// its live links (in the order met) with the files of the links that name
-/// it, and whether they are the whole of it (`Calculus.Instance.endsOf`):
-/// every file read, every link's liveness told, every live link resolved,
-/// and no link whose `from` may be the subject (an ambiguous name) live or
-/// untold.
-fn traced<'e>(ends: &'e Ends, rel: Rel<'_>, (id, ty): (&str, &str)) -> Traced<'e> {
-    let closes = closes(rel);
-    let mut whole = ends.whole;
-    let maybe = ends.maybe_of(id, ty).iter();
-    whole &= maybe
-        .into_iter()
-        .all(|l| closes.live(&l.status) == Fact::Unmet);
-    let mut seen: Vec<(String, Vec<&str>)> = Vec::new();
-    for link in ends.of(id, ty) {
-        match closes.live(&link.status) {
-            Fact::Met => {}
-            Fact::Unmet => continue,
-            Fact::Unknown => {
-                whole = false;
-                continue;
-            }
-        }
-        match (
-            &link.to,
-            seen.iter_mut().find(|(t, _)| Some(t) == link.to.as_ref()),
-        ) {
-            (Some(_), Some((_, paths))) => paths.push(&link.path),
-            (Some(to), None) => seen.push((to.clone(), vec![&link.path])),
-            (None, _) => whole = false,
-        }
-    }
-    (seen, whole)
-}
-
-type Traced<'e> = (Vec<(String, Vec<&'e str>)>, bool);
-
-/// The ends of a subject over one relation: the distinct targets (in the
-/// order met), and whether they are the whole of it.
-fn distinct(ends: &Ends, rel: Rel<'_>, key: (&str, &str)) -> (Vec<String>, bool) {
-    let (seen, whole) = traced(ends, rel, key);
-    (seen.into_iter().map(|(to, _)| to).collect(), whole)
-}
+/// The ends of a subject over one relation, each with the files of the
+/// links that name it, and whether they are the whole of it.
+type Traced = (Vec<(String, Vec<String>)>, bool);
 
 /// The direct edges `kb export` derives (#330): the live ends of
 /// `subject` (of kind `kind`) over the counted relation of `file`, as the
 /// count reads them, each with the files of its links; and whether the
 /// count is told (always, when the relation does not count the subject).
-pub fn live<'e>(
+pub fn live(
     v: &Vocabulary,
     file: &Parsed<Relation>,
-    ends: &'e Ends,
+    snap: &Snapshot,
     (subject, kind): (&str, Option<&str>),
-) -> Traced<'e> {
+) -> Traced {
     let Ok(rel) = &file.value else {
         return (Vec::new(), false);
     };
     let here: Rel<'_> = (v, rel, &file.ns);
-    let (seen, whole) = traced(ends, here, (subject, &file.qname()));
-    (seen, whole || !applies(here, kind))
+    let facts = snap.facts(subject, &file.qname(), None, &closes(here));
+    let seen = (facts.ends.into_iter())
+        .map(|(to, at)| (to, at.into_iter().map(|(path, _)| path).collect()))
+        .collect();
+    (seen, facts.whole || !applies(here, kind))
 }
 
 /// Whether an asset of kind `kind` is one the relation's `from` takes.
@@ -133,9 +98,10 @@ fn interned(names: &[String]) -> Vec<usize> {
     (0..names.len()).collect()
 }
 
-/// The places a counted relation adds to an asset.
-pub fn places(v: &Vocabulary, rec: &Rec, ends: &Ends) -> Vec<Place> {
-    let kind = rec.field("kind");
+/// The places a counted relation adds to an asset: the counted place of
+/// [`Snapshot::facts`], the answer `out:R` reads too.
+pub fn places(v: &Vocabulary, rec: &Rec, snap: &Snapshot) -> Vec<Place> {
+    let kind = super::places::kind_word(rec).text();
     let per = kind.as_deref().unwrap_or("asset");
     let mut out = Vec::new();
     for file in &v.relations.files {
@@ -146,12 +112,12 @@ pub fn places(v: &Vocabulary, rec: &Rec, ends: &Ends) -> Vec<Place> {
             continue;
         }
         let ty = file.qname();
-        let (seen, whole) = distinct(ends, here, (&rec.id, &ty));
-        let fact = counted(ask_of(each.value), whole, &interned(&seen));
+        let facts = snap.facts(&rec.id, &ty, Some(ask_of(each.value)), &closes(here));
+        let seen: Vec<&str> = facts.ends.iter().map(|(to, _)| to.as_str()).collect();
         let takes = format!("{ty} takes {} per {per}; {}", phrase(each.value), rec.id);
-        let why = match (fact, seen.len()) {
-            (Fact::Unknown, _) => format!(
-                "{takes} cannot be told: a relationship file did not read or an end does not resolve"
+        let why = match (facts.count, seen.len()) {
+            (writfold_core::vocab::Fit::Untyped, _) => format!(
+                "{takes} cannot be told: a record file did not read or an end does not resolve"
             ),
             (_, 0) => format!("{takes} has none"),
             (_, n) => format!("{takes} has {n}: {}", seen.join(", ")),
@@ -159,7 +125,7 @@ pub fn places(v: &Vocabulary, rec: &Rec, ends: &Ends) -> Vec<Place> {
         out.push(Place {
             name: "counted",
             word: ty,
-            fit: placed(Fact::Met, fact),
+            fit: facts.count,
             why,
             at: Decl {
                 path: rel.at.path.clone(),
@@ -174,9 +140,8 @@ pub fn places(v: &Vocabulary, rec: &Rec, ends: &Ends) -> Vec<Place> {
 /// record in full (`context`), never plain `find`.
 pub fn row(session: &Session<'_>, rec: &Rec) -> Row {
     let judged = session.vocabulary().map(|v| {
-        let ends =
-            (rec.kind == "asset" && needed(v)).then(|| Ends::load(&session.conn, Some(&rec.id)));
-        super::places::judge_with(v, &session.conn, rec, ends.as_ref())
+        let snap = (rec.kind == "asset" && needed(v)).then(|| session.snapshot());
+        super::places::judge_with(v, &session.conn, rec, snap)
     });
     crate::verbs::record_row_with(session, rec, judged.as_ref())
 }
@@ -211,8 +176,8 @@ pub fn refusal(
     if closes(here).live(status) != Fact::Met {
         return None;
     }
-    let ends = Ends::load(&session.conn, Some(from));
-    let (mut seen, _) = distinct(&ends, here, (from, ty));
+    let facts = session.snapshot().facts(from, ty, None, &closes(here));
+    let mut seen: Vec<String> = facts.ends.into_iter().map(|(end, _)| end).collect();
     if seen.iter().any(|e| e == to) {
         return None;
     }

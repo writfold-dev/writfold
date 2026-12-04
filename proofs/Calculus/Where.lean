@@ -171,6 +171,53 @@ theorem in_no_needs_whole (v : Vocabulary) (kb : KB) (a : Asset) (rel : Name)
   simp only [Bool.and_eq_true] at this
   exact this.1.1
 
+/-! ## A query's written target (law R, #380) -/
+
+/-- An atom over a query's written target (`out:R=T`, `in:R=S`), read as a
+link's end is read (`KB.endOf`): an ID or another name of one asset is that
+asset; text nothing answers to is matched as written; another name of two
+assets is "no" only when the atom is "no" of every asset it may name, and a
+doubt otherwise: never a silent miss, and never a match, since which asset
+is meant cannot be told. -/
+def overTarget (kb : KB) (f : Option String → Tri) : Option String → Tri
+  | none => f none
+  | some t => match kb.endOf t with
+    | .one x => f (some x)
+    | .none => f (some t)
+    | .ambiguous =>
+      if ((kb.byId t ++ kb.byName t).filterMap (·.referent)).all (fun x => decide (f (some x) = .no))
+      then .no else .unknown
+
+/-- A target that is another name of two assets is never "no" while the
+atom is not "no" of one of them (#380). -/
+theorem target_ambiguous_never_no (kb : KB) (f : Option String → Tri) (t x : String)
+    (ha : kb.endOf t = .ambiguous) (hn : (t, x) ∈ kb.names) (hf : f (some x) ≠ .no) :
+    overTarget kb f (some t) ≠ .no := by
+  simp only [overTarget, ha]
+  have hx : x ∈ (kb.byId t ++ kb.byName t).filterMap (·.referent) := by
+    refine List.mem_filterMap.mpr ⟨⟨0, some x⟩, List.mem_append.mpr (Or.inr ?_), rfl⟩
+    simp only [KB.byName, List.mem_map, List.mem_filter, decide_eq_true_eq]
+    exact ⟨_, ⟨hn, rfl⟩, rfl⟩
+  have hall : (((kb.byId t ++ kb.byName t).filterMap (·.referent)).all
+      (fun x => decide (f (some x) = .no))) = false := by
+    rw [List.all_eq_false]
+    exact ⟨x, hx, by simpa using hf⟩
+  rw [hall]
+  simp
+
+/-- Nor is an ambiguous target ever a match: which asset it means cannot
+be told. -/
+theorem target_ambiguous_never_yes (kb : KB) (f : Option String → Tri) (t : String)
+    (ha : kb.endOf t = .ambiguous) : overTarget kb f (some t) ≠ .yes := by
+  simp only [overTarget, ha]
+  split <;> simp
+
+/-- A target that names one asset is that asset, for the atom as for a
+link's end. -/
+theorem target_one (kb : KB) (f : Option String → Tri) (t x : String)
+    (h : kb.endOf t = .one x) : overTarget kb f (some t) = f (some x) := by
+  simp [overTarget, h]
+
 /-! ## A link written from another name (law R, #343) -/
 
 /-- `out:R` holds of an asset through a live, resolved link written from

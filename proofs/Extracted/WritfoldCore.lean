@@ -46,6 +46,10 @@ public import Extracted.WritfoldCore.Handoff
 public import Extracted.WritfoldCore.Home.Types
 public import Extracted.WritfoldCore.Home
 public import Extracted.WritfoldCore.Idle
+public import Extracted.WritfoldCore.Instance.Types
+public import Extracted.WritfoldCore.Vocab.Types
+public import Extracted.WritfoldCore.Vocab
+public import Extracted.WritfoldCore.Instance
 public import Extracted.WritfoldCore.Invariant
 public import Extracted.WritfoldCore.Inventory.Types
 public import Extracted.WritfoldCore.Inventory
@@ -59,7 +63,6 @@ public import Extracted.WritfoldCore.Life
 public import Extracted.WritfoldCore.Miss.Types
 public import Extracted.WritfoldCore.Miss
 public import Extracted.WritfoldCore.Ontology.Types
-public import Extracted.WritfoldCore.Vocab.Types
 public import Extracted.WritfoldCore.Ontology
 public import Extracted.WritfoldCore.Order
 public import Extracted.WritfoldCore.Packet
@@ -90,5 +93,4 @@ public import Extracted.WritfoldCore.Units.Types
 public import Extracted.WritfoldCore.Units
 public import Extracted.WritfoldCore.Vale.Types
 public import Extracted.WritfoldCore.Vale
-public import Extracted.WritfoldCore.Vocab
 public import Extracted.WritfoldCore.Walk

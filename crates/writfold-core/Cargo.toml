@@ -230,6 +230,11 @@ start_from = [
     "writfold_core::revision::old",
     "writfold_core::revision::hop",
     "writfold_core::revision::successor",
+    "writfold_core::instance::from_is",
+    "writfold_core::instance::ends_of",
+    "writfold_core::instance::out_atom",
+    "writfold_core::instance::count_place",
+    "writfold_core::instance::interpret",
 ]
 
 

@@ -96,7 +96,7 @@ def invalid_word(body: dict) -> bool:
 def gather(state: dict, plant: str = "none") -> dict:
     """What the model reads of a KB state: assets, links (with record IDs),
     the remainder, and whether the universe is whole."""
-    remainder, rem_links = 0, {}
+    remainder, rem_links, invalid = 0, {}, 0
     assets, claimed = [], set()
     pairs = sorted(zip(asset_files(state), state["assets"]), key=lambda p: p[0])
     for _, a in pairs:
@@ -106,7 +106,10 @@ def gather(state: dict, plant: str = "none") -> dict:
         claimed.add(a["id"])
         assets.append(a)
         if "kind" in a and not isinstance(a["kind"], str):
-            remainder += 1
+            # A remainder member of the coverage that is also a record the
+            # model judges (untyped): it keeps the universe partial and is
+            # counted once, as its row (v0.6.0-dev.67, #383).
+            invalid += 1
     links = []
     for link in state["links"]:
         if "body" not in link:
@@ -117,9 +120,9 @@ def gather(state: dict, plant: str = "none") -> dict:
         else:
             links.append(link)
     remainder += sum(e["reads"] == "asset" for e in state.get("extra", []))
-    whole = remainder == 0 or plant == "whole-ignores-unread"
+    whole = (remainder == 0 and invalid == 0) or plant == "whole-ignores-unread"
     if plant == "invalid-is-free":
-        whole = whole or remainder == len(rem_links)
+        whole = whole or (remainder == len(rem_links) and invalid == 0)
     return {"assets": assets, "links": links, "whole": whole, "remainder": remainder,
             "rem_links": rem_links,
             "vocab_whole": not any(e["reads"] == "vocab" for e in state.get("extra", []))}

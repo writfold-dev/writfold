@@ -2701,3 +2701,45 @@ why = "the newest adoption naming a premise; an index (in_force_spec)"
 [[local]]
 type = "plan.adopt.Refusal"
 why = "an adoption refusal's reason; a refusal is never a pass"
+
+# --- #357 one subject's facts over one relation, read by vocab check and find --where ---
+
+[[word]]
+type = "instance.Endpoint"
+core = "Calculus.Resolution"
+abstraction = "endpointOf"
+onto = "endpointOf_onto"
+
+[[link]]
+function = "instance.from_is"
+implements = "Calculus.Instance.KB.fromIs"
+theorem = "Writfold.Core.Conform.from_is_implements"
+laws = ["Calculus.Instance.fromIs_ambiguous", "Calculus.Instance.end_kind_is_count_end"]
+
+[[link]]
+function = "instance.ends_of"
+implements = "Calculus.Instance.endsOf"
+theorem = "Writfold.Core.Conform.ends_of_implements"
+laws = ["Calculus.Instance.ends_alias_counted", "Calculus.Instance.ends_ambiguous_not_whole", "Calculus.Instance.count_ambiguous_never_missing"]
+
+[[link]]
+function = "instance.out_atom"
+implements = "Calculus.atLeastOne"
+theorem = "Writfold.Core.Conform.out_atom_implements"
+laws = ["Calculus.Instance.out_is_count"]
+
+[[link]]
+function = "instance.count_place"
+implements = "Calculus.counted"
+theorem = "Writfold.Core.Conform.count_place_implements"
+laws = ["Calculus.excess_is_witness", "Calculus.missing_needs_whole", "Calculus.single_needs_whole", "Calculus.repeat_counts_once"]
+
+[[link]]
+function = "instance.interpret"
+implements = "Calculus.Instance.outAtom"
+theorem = "Writfold.Core.Conform.interpret_agrees"
+laws = ["Calculus.Instance.out_is_count", "Calculus.Instance.out_agrees_with_count", "Calculus.Instance.out_no_needs_whole"]
+
+[[out]]
+function = "instance.among"
+why = "the loop of from_is over an ambiguous end's positions; proved through from_is_spec (among_loop_spec), and its law is from_is's"
