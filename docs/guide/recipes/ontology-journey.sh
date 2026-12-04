@@ -9,15 +9,17 @@
 # its bindings moved in turn (stage 3, #326), an adoption of a moved premise
 # and the fresh check it does not replace (stage 5, #327), the standards
 # fixture's cases on their native side (stage 7, #329), and a replay on a
-# rebuilt index, a fresh clone and an earlier commit. It runs no worker, tool,
-# skill or profile (stage 9, #332, #146): its last section says so. Each case
-# prints a "## " section with what the verbs said.
+# rebuilt index, a fresh clone and an earlier commit; then stage 9 (#358): a
+# fake worker (fixtures/kb/agent-review/worker.sh) traced through the execution
+# view (`agent view`) from profile to reflection, beside agent inspect, plan
+# status and gate status, with its adverse rows, and what it does not show.
+# Each case prints a "## " section with what the verbs said.
 #
 #   ontology-journey.sh DIR    DIR must not exist
 #
 # Needs `writfold` and `git` on PATH, and the repository's
-# fixtures/vocabulary-interop/ beside this recipe. Nothing outside DIR is
-# written.
+# fixtures/vocabulary-interop/ and fixtures/kb/agent-review/ beside this
+# recipe. Nothing outside DIR is written.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 DIR=$1
@@ -28,6 +30,7 @@ export GIT_COMMITTER_NAME=rehearsal GIT_COMMITTER_EMAIL=rehearsal@example.invali
 unset WRITFOLD_KB WRITFOLD_SESSION WRITFOLD_RECORD
 say() { printf '\n## %s\n' "$*"; }
 show() { printf '$ %s\n' "$*"; "$@" 2>&1 || true; }
+pick() { grep "$@" || true; } # a filter that may match nothing
 norm() { sed -e 's/ kb=[^ ]*//' -e 's/ index=[^ ]*//'; } # the two trailer words that say how, not what
 V=.writfold/vocabulary
 asset() { # ID KIND NAME OWNER [EXTRA JSON LINES]
@@ -514,14 +517,147 @@ sed -n 's/.* \(vocabulary=[a-z]*\) .*/now:  \1/p' "$DIR/judged-now.txt" | head -
 printf 'the adoption and its pins in the clone: %s\n' \
   "$(grep -c 'premise: HBR-7 \[adopted\]' "$DIR/judged-clone.txt")"
 
-say "stage 9, not exercised: what this journey does not show"
+say "stage 9, setup: a reviewer, its skills and tools, and a plan whose step owes its report, a gate and the ticket"
+AGENT=$HERE/../../../fixtures/kb/agent-review
+cp -R "$AGENT/.writfold/." .writfold/
+cat > .writfold/gates/ticket-named.toml <<'TOML'
+schema = "writfold-gate/1"
+id = "ticket-named"
+version = 1
+class = "mechanical"
+timeout_seconds = 60
+argv = ["sh", "-c", "grep -q harbor-ledger ktlo/*/hbr-7-*.md"]
+scope = ["ktlo/**"]
+description = "the retirement ticket still names the ledger"
+TOML
+cat > .writfold/plans/claims-review.toml <<'TOML'
+schema = "writfold-plan/1"
+name = "claims-review"
+description = "a worker reviews the retirement; its report is bound to the invocation"
+steps = ["review: deliver:claims-report ticket-named premise=HBR-7"]
+TOML
+show writfold kb lint
+git add -A && git commit -qm "a reviewer, its skills and tools, and the claims-review plan"
+writfold kb checkpoint --new-run --project harbor --task "Review the retirement" --note "started" >/dev/null
+RUN3=$(ls runs | pick -v -e "^$RUN\$" -e "^$RUN2\$" | head -1)
+show writfold kb plan set claims-review --run "$RUN3" --repo "$DIR/kb"
+show writfold kb agent inspect reviewer
+
+say "stage 9, the worker: prepared, run, reported, checked, read, gated"
+printf 'Review the retirement of harbor-ledger: "nothing in service depends on it".\n' > "$DIR/task.md"
+show writfold kb agent prepare reviewer --input "$DIR/task.md" --out "$DIR/pkg" --by harness --run "$RUN3" --repo "$DIR/kb"
+INV=$(ls runs/"$RUN3"/invocations | sed -n 's/\.json$//p' | head -1)
+sh "$AGENT/worker.sh" "$DIR/pkg" "$DIR/report.md"
+cat "$DIR/report.md"
+show writfold kb deliver prepare --mode claims-report --from "$DIR/report.md" --invocation "$INV" --run "$RUN3"
+CAND=$(ls runs/"$RUN3"/deliveries | head -1)
+show writfold kb deliver check "$CAND" --run "$RUN3"
+show writfold kb deliver attest "$CAND" --check report.read --statement "read against the diff" --by owner
+show writfold kb gate run ticket-named --run "$RUN3" --repo "$DIR/kb"
+git add -A && git commit -qm "the worker's run, its report, its checks and the gate"
+STEP3="step:$RUN3:claims-review#1/review"
+INVN="invocation:runs/$RUN3/invocations/$INV.json"
+CANDN="candidate:runs/$RUN3/deliveries/$CAND"
+RECN="receipt:$(ls runs/"$RUN3"/gates/ticket-named-*.json)"
+view() { writfold kb agent view --run "$RUN3" --repo "${R:-$DIR/kb}" "$@" 2>&1 || true; }
+ask() { view --from "$@"; }
+
+say "stage 9, the trace: profile, skill, tool, plan, step, gate and delivery, invocation, candidate, receipt"
+for q in "agent:kb:reviewer includes" "skill:kb:verify-claims requires" "skill:kb:verify-claims names-plan" \
+  "template-step:kb:claims-review/review owes" "$STEP3 instance-of" "$STEP3 owes" "$INVN prepared-for" \
+  "$INVN at-step" "$CANDN reports" "$STEP3 stands-on"; do
+  set -- $q
+  ask "$1" --rel "$2" | pick -v '^# note'
+done
+view | pick -e "^node $STEP3 " -e "^edge .* checks $CANDN " -e "^edge .* states $CANDN "
+
+say "stage 9, the same snapshot: agent inspect, plan status and gate status say what the view copied"
+CLOSURE=$(writfold kb agent inspect reviewer 2>&1 | sed -n 's/^# closure=//p')
+printf 'closure as agent inspect: %s\n' "$(view | grep -q "^node agent:kb:reviewer .* digest=$CLOSURE " && echo yes || echo no)"
+show writfold kb plan status --gates --run "$RUN3" --repo "$DIR/kb"
+show writfold kb gate status --run "$RUN3" --repo "$DIR/kb"
+view | pick "^node $STEP3 "
+
+say "stage 9, adverse: a grant with no observed call"
+ask agent:kb:reviewer --rel grants --to tool:kb:git.diff | pick -v '^# note'
+ask "$INVN" --rel called --to tool:kb:git.diff | pick -v '^# note'
+
+say "stage 9, adverse: a reported call with no independent evidence"
+git clone -q "$DIR/kb" "$DIR/adverse" && cd "$DIR/adverse"
+writfold kb agent prepare reviewer --input "$DIR/task.md" --out "$DIR/pkg2" --by harness --run "$RUN3" --repo "$PWD" >/dev/null 2>&1
+INV2=$(ls runs/"$RUN3"/invocations | sed -n 's/\.json$//p' | pick -v "^$INV\$" | head -1)
+printf 'Reviewed. I ran git.diff and repo.read; nothing depends on harbor-ledger.\n' > "$DIR/report2.md"
+writfold kb deliver prepare --mode claims-report --from "$DIR/report2.md" --invocation "$INV2" --run "$RUN3" >/dev/null 2>&1
+CAND2=$(ls runs/"$RUN3"/deliveries | pick -v "^$CAND\$" | head -1)
+R=$PWD
+ask "candidate:runs/$RUN3/deliveries/$CAND2" --rel reports | pick -v '^# note'
+ask "invocation:runs/$RUN3/invocations/$INV2.json" --rel called --to tool:kb:git.diff | pick -v '^# note'
+ask "$STEP3" --rel stands-on --to "candidate:runs/$RUN3/deliveries/$CAND2" | pick -v '^# note'
+writfold kb plan status --gates --run "$RUN3" --repo "$PWD" 2>&1 | pick -e '^step' -e 'deliver:claims-report'
+unset R; cd "$DIR/kb" && rm -rf "$DIR/adverse" "$DIR/pkg2"
+
+say "stage 9, adverse: a receipt about another subject"
+R=$DIR/other
+ask "$STEP3" --rel stands-on --to "$RECN" | pick -v '^# note'
+writfold kb gate status --run "$RUN3" --repo "$DIR/other" 2>&1 | pick '^gate ticket-named'
+unset R
+
+say "stage 9, adverse: a stale definition, the skill edited after prepare"
+sed -i 's/List each claim/List every claim/' .writfold/skills/verify-claims.toml
+view | pick -e "^node skill:kb:verify-claims " -e "^edge $INVN used skill:kb:verify-claims " | sed 's/ @.*//'
+NOWREV=$(view | sed -n 's/^node skill:kb:verify-claims .* revision=\([^ ]*\).*/\1/p')
+printf 'the invocation used the skill as it is now: %s\n' \
+  "$(view | grep -q "^edge $INVN used skill:kb:verify-claims .* revision=$NOWREV " && echo yes || echo no)"
+writfold kb plan status --gates --run "$RUN3" --repo "$DIR/kb" 2>&1 | pick -e '^step' -e 'item: invocation.bound'
+git checkout -q -- .
+
+say "stage 9, adverse: a missing tool and a tool defined twice"
+mv .writfold/tools/git.diff.toml "$DIR/git.diff.toml"
+ask agent:kb:reviewer --rel grants --to tool:kb:git.diff | pick -v '^# note'
+writfold kb agent inspect reviewer 2>&1 | pick '^# refused'
+mv "$DIR/git.diff.toml" .writfold/tools/git.diff.toml
+mkdir -p "$DIR/other/.writfold/tools" && cp .writfold/tools/repo.read.toml "$DIR/other/.writfold/tools/"
+R=$DIR/other
+ask agent:kb:reviewer --rel grants --to tool:kb:repo.read | pick -v '^# note'
+writfold kb agent inspect reviewer --repo "$DIR/other" 2>&1 | pick '^# refused'
+unset R; rm -rf "$DIR/other/.writfold"
+
+say "stage 9, adverse: an incomplete root, a run that is not there and a repository that is not there"
+writfold kb agent view --run run-nope --repo "$DIR/kb" --from run:run-nope --rel reflection 2>&1 | pick -v '^# note'
+writfold kb agent view --run "$RUN3" --repo "$DIR/no-such-repo" --from agent:kb:reviewer --rel needs 2>&1 | pick -v '^# note'
+ask agent:kb:reviewer --rel needs | pick -v '^# note'
+
+say "stage 9, done: the step pins the ticket, the run holds a reflection"
+show writfold kb plan advance --run "$RUN3" --repo "$DIR/kb"
+show writfold kb checkpoint --run "$RUN3" --note "reflection: the reviewer's report was read against the diff; whether it followed its skill is not shown here"
+git add -A && git commit -qm "the review step done and its reflection"
+ask "$STEP3" --rel premise | pick -v '^# note'
+ask "run:$RUN3" --rel reflection | pick -v '^# note'
+
+say "stage 9, adverse: a stale premise, the ticket edited after the step"
+sed -i 's/^summary: .*/summary: retire harbor-ledger; harbor-reports waits for the claims review/' ktlo/*/hbr-7-*.md
+PREV=$(view | sed -n 's/^node record:HBR-7 .* revision=\([^ ]*\).*/\1/p')
+printf 'the step pinned the ticket as it is now: %s\n' \
+  "$(view | grep -q "^edge $STEP3 premise record:HBR-7 .* revision=$PREV " && echo yes || echo no)"
+writfold kb plan status --run "$RUN3" --repo "$DIR/kb" 2>&1 | pick 'premise: HBR-7'
+git checkout -q -- .
+
+say "stage 9, replay: the same view from a rebuilt index and a fresh clone"
+view --json > "$DIR/view-now.json"
+rm -f "$DIR"/kb/.git/writfold/kb-index-*.sqlite
+view --json > "$DIR/view-rebuilt.json"
+printf 'rebuilt index, same view: %s\n' "$(cmp -s "$DIR/view-now.json" "$DIR/view-rebuilt.json" && echo yes || echo no)"
+git clone -q "$DIR/kb" "$DIR/clone9"
+(cd "$DIR/clone9" && R=$PWD && view --json > "$DIR/view-clone.json")
+printf 'fresh clone, same view: %s\n' "$(cmp -s "$DIR/view-now.json" "$DIR/view-clone.json" && echo yes || echo no)"
+
+say "stage 9, what this does not show"
 printf '%s\n' \
-  "exercised: kinds, relations and lifecycles; records that fit, misfit or cannot be told; gates and" \
-  "  their receipts; guarded transitions and an on-record exception; plan steps, step and gate premises," \
-  "  an adoption and a fresh check; a reflection and a reviewed Git change; the standards fixture's" \
-  "  native verdicts; a rebuilt index and a fresh clone" \
-  "not exercised: tools, skills, profiles, invocations and an execution view (#332, #146). No worker" \
-  "  runs here: every check is a shell command, so this exercises plumbing, never whether a model" \
-  "  followed a skill. The reflection is retained text; its quality is not verified, and nothing here" \
-  "  shows that anything was learned. The SHACL side of the fixture is replayed by" \
-  "  scripts/vocabulary-interop, not by this recipe."
+  "exercised: a reviewer profile, its skills, tools and plan; a fake worker (worker.sh) prepared, run," \
+  "  reported, checked and read; the trace through the execution view (agent view) from profile to" \
+  "  reflection; its answers beside agent inspect, plan status and gate status; the adverse rows" \
+  "not exercised: whether the worker called any tool (no call is read: called is never no), a tool" \
+  "  contract or a payload that fails one (#146). The worker is a shell script: this shows the" \
+  "  plumbing, never whether a model followed a skill. The reflection is retained text; its quality" \
+  "  is not verified, and nothing here shows that anything was learned. The SHACL side of the" \
+  "  fixture is replayed by scripts/vocabulary-interop, not by this recipe."
