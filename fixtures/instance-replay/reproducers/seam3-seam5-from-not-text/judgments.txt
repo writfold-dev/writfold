@@ -1,0 +1,4 @@
+binary:out-vs-count the count of run-by is untyped, out:run-by says no (seen 1 times), from seed 60316517220200389 (malformed)
+scripts/instance-replay show --case fixtures/instance-replay/reproducers/seam3-seam5-from-not-text/case.json
+
+binary:out-vs-count: a5: the count of run-by is untyped, out:run-by says no

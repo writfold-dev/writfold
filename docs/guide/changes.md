@@ -6,6 +6,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.66
+
+- **Developer harness only: `scripts/instance-replay` extended** ([#345](https://github.com/writfold-dev/writfold/issues/345)): see [assurance](assurance.md#what-the-replay-checks) and the [results](../../fixtures/instance-replay/results/v0.6.0-dev.66.md). Nothing in the binary changes; what it found on v0.6.0-dev.65 is filed as #379 to #384.
+
 ## v0.6.0-dev.65
 
 - **A record citation may pin the revision it read** ([#256](https://github.com/writfold-dev/writfold/issues/256); [RFC](../rfcs/2026-12-03-record-revisions.md); [kb-layout](kb-layout.md#a-citation-of-a-record-at-a-revision)): a `kind=record` or `kind=proposal` token may carry `blob=`, the Git blob of the record's file it read (the premise pin of v0.6.0-dev.52, written in a token). `stale` then reads it `changed` with the detail `revision <old> → <new>` when the file moved and the state did not, and `unverifiable` when the file cannot be hashed; a different state reads `changed` as before. Before, `blob=` on such a token was ignored and only the state was compared. Its `stale` row gains a `record:` line (the record's state now in brackets, flagged `!stale` or `!unknown` when the reading is not current), an `old:` line (a commit of this clone that holds the cited revision and the `writfold kb status ID --at COMMIT` that reads it, or `[unresolved]` when none does; never the successor) and, for a superseded record, a `successor:` line. `why` adds the same lines under each `cite:` line of a pinned record citation, from the verdict `stale` cached. A citation without `blob=` reads exactly as before. The decisions are proved (`revision::cited`, `current`, `old`).

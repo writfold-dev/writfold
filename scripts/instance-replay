@@ -1,536 +1,284 @@
 #!/usr/bin/env python3
-"""Replay generated KBs against Calculus.Instance (#341): a named writfold
-binary and the executable Lean definitions judge the same records, and every
-record where they differ is reported with its seed.
+"""Replay generated KBs against Calculus (#341, extended by #345): a named
+writfold binary and the executable Lean definitions judge the same records,
+queries and writes, and every difference is reported with its seed.
 
-    scripts/instance-replay run --writfold BIN [--count N] [--seed S] [--plant NAME]
+    scripts/instance-replay run --writfold BIN [--seeds SPEC]... [--family NAME]
+                                [--plant NAME] [--rust-plant NAME] [--shrink N]
                                 [--image IMAGE] [--out DIR] [--jobs J]
-    scripts/instance-replay show --seed S         # one generated KB, as files
+    scripts/instance-replay plants --writfold BIN [--seeds SPEC]... [--jobs J]
+    scripts/instance-replay show (--seed S [--family NAME] | --case FILE)
     scripts/instance-replay --self-test
 
-For each seed it generates a small KB (`gen` below): a vocabulary of kinds with `is_a`, required keys, typed
-fields and lifecycles, relations with ends, `each_from` and a lifecycle; assets
-and relationship records with the awkward values on purpose (empty arrays,
-objects, `null`, closed links, an end that is no asset, another name of one or
-of two assets as a link's `from`, a relationship file that does not parse). It
-writes the KB to a Git repository and asks `writfold kb vocab check --json` for
-each record's fit; it writes the same KB as Lean data and asks
-`Calculus.Instance.fit` (assets) and `linkFit` (relationships), run with
-`lake env lean --run` in the proofs image (proofs/Dockerfile) against the
-checkout's proofs/Calculus. Exit 0 when nothing differs.
+SPEC is `A..B` (seeds A to B), `heldout:N` (N seeds drawn from SHA-256 of
+`writfold-replay-heldout/1` and a counter, disjoint from 0..999, each run
+under a family chosen by the seed), or one seed. The default is
+`0..999 heldout:500`. `--family NAME` runs every seed under one family:
+base (#341's KB), malformed, partial, alias, drift, order
+(scripts/instance_replay/families.py).
 
-`vocab check` lists only the records that are a misfit or untyped, so a record
-it leaves out is compared as `fits` or `free`; the totals it prints are
-compared with the model's as well.
+For each KB the binary is asked `kb vocab check --json`; for each query
+atom (every relation's `out:`, an `in:`, an `out:R=T` and an `in:R=S` with a
+written end, a `has:`, `fit:misfit|untyped|fits` and an `is:`) `find --where
+ATOM --expect none --json` and `find --where !ATOM --json`; a plain
+`find --kind asset`; and last one `record link`. The same KB, read once as
+the RFC's gather (model.py), is judged by `Calculus.Instance.fit`/`linkFit`,
+`Calculus.Where` `outAtom`/`inAtom`/`hasAtom`/`fitAtom`, `isA`,
+`Calculus.expect` and the refusal in fixtures/instance-replay/Prelude.lean,
+run with `lake env lean --run` in the proofs image against the checkout's
+proofs/Calculus. The binary is also compared with itself: `fit:` with
+`vocab check`, `out:R` with R's counted place, a `find` row's flag with
+`vocab check`, an incremental index with a fresh clone and `index verify`
+(drift), and two writings of one KB (order).
 
-`--plant NAME` runs a model wrong in one known way instead (see
-fixtures/instance-replay/Prelude.lean): count-ignores-status,
-present-empty-array, fit-without-count, alias-end. The replay must report
-each.
+Reproducers under fixtures/instance-replay/reproducers/ are replayed first
+and kept when they no longer differ. `--shrink N` shrinks the first case of
+up to N checks that differ and writes each as a reproducer.
 
-A developer harness, like scripts/vocabulary-interop: nothing here enters
-Cargo.lock, the release image, the unit gate or the quality gate, and it
-decides nothing. Agreement on generated cases says nothing about cases not
-generated. Needs git, Docker and the proofs image; no network.
+`--plant NAME` runs a model wrong in one known way; `--rust-plant NAME`
+runs a shim from fixtures/instance-replay/plants/ around the binary.
+`plants` runs the clean lane and every plant over the same seeds, and fails
+unless each plant changes what is reported.
+
+A developer harness: nothing here enters Cargo.lock, the release image, the
+unit gate or the quality gate, and it decides nothing. Agreement on
+generated cases says nothing about cases not generated. Needs git, Docker
+and the proofs image; no network.
 """
 
 import argparse
+import hashlib
 import json
-import os
-import random
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
+import time
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from instance_replay import families, lane  # noqa: E402
+from instance_replay.gen import VALUES, gen, heldout  # noqa: E402
+from instance_replay.kbfiles import commit, env_for, files_of, ordered  # noqa: E402
+from instance_replay.model import MODEL_PLANTS, Lean, held, lean_case, seen, target  # noqa: E402
+from instance_replay.shrink import shown, shrink, signature, write  # noqa: E402
+
 FIXTURE = ROOT / "fixtures" / "instance-replay"
-PLANTS = ("count-ignores-status", "present-empty-array", "fit-without-count", "alias-end")
-# crates/writfold-kb/src/write/record.rs LINK_TYPES: always listed.
-BUILTIN = ["alerts-on", "consumes", "defines-contract-for", "depends-on", "deploys",
-           "documents", "implements", "monitors", "owned-by", "produces"]
-KINDS = ["svc", "db", "job", "team"]
-KEYS = ["owner", "tier", "port", "tags", "flag"]
-VALUES = ["x", "low", "high", " ", "", 3, -1, 20, 1.5, True, False, None, [], ["x"], [1], {},
-          {"k": "v"}]
-LIFE = {"name": "life", "states": ["draft", "live", "gone"],
-        "edges": [("draft", "live"), ("live", "gone")], "final": ["gone"]}
-TIE = {"name": "tie", "states": ["explicit", "ended"], "edges": [("explicit", "ended")],
-       "final": ["ended"]}
+REPRODUCERS = FIXTURE / "reproducers"
+RUST_PLANTS = ("drop-misfit-row", "unknown-as-none", "drop-alias")
+DEFAULT_SEEDS = ["0..999", "heldout:500"]
+# SHA-256 of seeds 0..999 as #341 generated them (v0.6.0-dev.60): a change
+# to the base generator is caught by the self-test.
+BASE_DIGEST = "e2008c660e4703382841ad18d00a980cc15315e45f95360f13575a7aa1ea1a4e"
 
 
-# --- generation -------------------------------------------------------------
-
-def gen_kind(r: random.Random, name: str, before: list[str]) -> dict:
-    fields = []
-    for key in r.sample(KEYS, r.randint(0, 3)):
-        shape = r.choice(["text", "oneOf", "int", "bool"])
-        field = {"key": key, "shape": shape}
-        if shape == "oneOf":
-            field["words"] = ["low", "high"]
-        if shape == "int":
-            field["lo"] = r.choice([None, 0])
-            field["hi"] = r.choice([None, 10])
-        fields.append(field)
-    return {"name": name, "parent": r.choice(before) if before and r.random() < 0.4 else None,
-            "lifecycle": "life" if r.random() < 0.4 else None,
-            "required": r.sample(KEYS, r.randint(0, 2)), "fields": fields}
-
-
-def gen_vocabulary(r: random.Random) -> dict:
-    names = KINDS[:r.randint(2, 4)]
-    kinds = [gen_kind(r, n, names[:i]) for i, n in enumerate(names)]
-    relations = []
-    for name in ["run-by", "needs"][:r.randint(1, 2)]:
-        relations.append({
-            "name": name,
-            "src": r.sample(names, r.randint(1, 2)) if r.random() < 0.8 else None,
-            "dst": r.sample(names, r.randint(1, 2)) if r.random() < 0.8 else None,
-            "each": r.choice([None, "one", "some", "at-most-one"]),
-            "lifecycle": "tie" if r.random() < 0.4 else None,
-        })
-    return {"kinds": kinds, "relations": relations, "lifecycles": [LIFE, TIE]}
-
-
-def gen_asset(r: random.Random, i: int, kinds: list[str]) -> dict:
-    body = {"id": f"a{i}", "name": f"a{i}"}
-    roll = r.random()
-    if roll < 0.8:
-        body["kind"] = r.choice(kinds)
-    elif roll < 0.9:
-        body["kind"] = "ghost"
-    if r.random() < 0.5:
-        body["lifecycle"] = r.choice(["draft", "live", "gone", "weird"])
-    if r.random() < 0.3:
-        body["aliases"] = [f"n-a{i}"]
-    if r.random() < 0.1:
-        body["locator"] = f"loc-a{i}"
-    for key in KEYS:
-        if r.random() < 0.5:
-            body[key] = r.choice(VALUES)
-    return body
-
-
-def gen(seed: int) -> dict:
-    """One small KB from a seed: the same seed gives the same KB."""
-    r = random.Random(seed)
-    vocab = gen_vocabulary(r)
-    kinds = [k["name"] for k in vocab["kinds"]]
-    assets = [gen_asset(r, i, kinds) for i in range(r.randint(2, 6))]
-    if len(assets) >= 2 and r.random() < 0.5:
-        # another name of two assets: ambiguous wherever it is written
-        for a in r.sample(assets, 2):
-            a.setdefault("aliases", []).append("both")
-    if len(assets) >= 2 and r.random() < 0.3:
-        # another name that is a different asset's ID: the ID decides
-        a, b = r.sample(assets, 2)
-        a.setdefault("aliases", []).append(b["id"])
-    names = [n for a in assets for n in a.get("aliases", []) if n != "both"]
-    types = [x["name"] for x in vocab["relations"]] + ["depends-on", "rogue"]
-    links = []
-    for i in range(r.randint(0, 6)):
-        if r.random() < 0.05:
-            links.append({"file": f"r{i}", "raw": "{ not json\n"})
-            continue
-        roll = r.random()
-        src = (r.choice(assets)["id"] if roll < 0.5 else
-               r.choice(names) if roll < 0.65 and names else
-               "both" if roll < 0.85 else "nobody")
-        roll = r.random()
-        dst = (r.choice(assets)["id"] if roll < 0.75 else
-               r.choice(names) if roll < 0.85 and names else "nowhere")
-        body = {"type": r.choice(types), "from": src, "to": dst}
-        if r.random() < 0.7:
-            body["status"] = r.choice(["explicit", "closed", "retired", "ended", "live"])
-        links.append({"file": f"r{i}", "body": body})
-    return {"seed": seed, "vocab": vocab, "assets": assets, "links": links}
-
-
-# --- the KB as files ----------------------------------------------------------
-
-def toml_list(items: list[str]) -> str:
-    return "[" + ", ".join(json.dumps(i) for i in items) + "]"
-
-
-def kind_toml(k: dict) -> str:
-    lines = ['schema = "writfold-asset-kind/1"', f'kind = "{k["name"]}"',
-             f'description = "A {k["name"]}"']
-    if k["parent"]:
-        lines.append(f'is_a = "{k["parent"]}"')
-    if k["lifecycle"]:
-        lines.append(f'lifecycle = "{k["lifecycle"]}"')
-    if k["required"]:
-        lines.append(f"required = {toml_list(k['required'])}")
-    for f in k["fields"]:
-        lines += ["", f"[field.{f['key']}]"]
-        ty = {"text": "string", "oneOf": "string", "int": "integer", "bool": "boolean"}[f["shape"]]
-        lines.append(f'type = "{ty}"')
-        if f["shape"] == "oneOf":
-            lines.append(f"enum = {toml_list(f['words'])}")
-        for bound, name in ((f.get("lo"), "minimum"), (f.get("hi"), "maximum")):
-            if bound is not None:
-                lines.append(f"{name} = {bound}")
-    return "\n".join(lines) + "\n"
-
-
-def relation_toml(x: dict) -> str:
-    lines = ['schema = "writfold-relation/1"', f'relation = "{x["name"]}"',
-             f'description = "The {x["name"]}"']
-    for key, words in (("from", x["src"]), ("to", x["dst"])):
-        if words is not None:
-            lines.append(f"{key} = {toml_list(words)}")
-    if x["each"]:
-        lines.append(f'each_from = "{x["each"]}"')
-    if x["lifecycle"]:
-        lines.append(f'lifecycle = "{x["lifecycle"]}"')
-    return "\n".join(lines) + "\n"
-
-
-def life_toml(l: dict) -> str:
-    edges = [f"{a} -> {b}" for a, b in l["edges"]]
-    return (f'schema = "writfold-lifecycle/1"\nlifecycle = "{l["name"]}"\n'
-            f"states = {toml_list(l['states'])}\nedges = {toml_list(edges)}\n"
-            f"final = {toml_list(l['final'])}\n")
-
-
-def write_kb(case: dict, kb: Path, env: dict) -> None:
-    voc = kb / ".writfold" / "vocabulary"
-    for sub in ("kinds", "relations", "lifecycles"):
-        (voc / sub).mkdir(parents=True)
-    for k in case["vocab"]["kinds"]:
-        (voc / "kinds" / f"{k['name']}.toml").write_text(kind_toml(k))
-    for x in case["vocab"]["relations"]:
-        (voc / "relations" / f"{x['name']}.toml").write_text(relation_toml(x))
-    for l in case["vocab"]["lifecycles"]:
-        (voc / "lifecycles" / f"{l['name']}.toml").write_text(life_toml(l))
-    for sub in ("inventory/assets", "inventory/relationships"):
-        (kb / sub).mkdir(parents=True)
-    for a in case["assets"]:
-        (kb / "inventory" / "assets" / f"{a['id']}.json").write_text(json.dumps(a, indent=1) + "\n")
-    for link in case["links"]:
-        text = link.get("raw") or json.dumps(link["body"], indent=1) + "\n"
-        (kb / "inventory" / "relationships" / f"{link['file']}.json").write_text(text)
-    git = ["git", "-C", str(kb)]
-    subprocess.run(git + ["init", "-q", "-b", "main"], check=True, env=env)
-    subprocess.run(git + ["add", "-A"], check=True, env=env)
-    subprocess.run(git + ["commit", "-q", "-m", "replay"], check=True, env=env)
-
-
-# --- the KB as Lean data (the model's reading of the same files) -------------
-
-def lean_str(s: str) -> str:
-    return json.dumps(s)
-
-
-def lean_opt(x, show=lean_str) -> str:
-    return "none" if x is None else f"some {show(x)}"
-
-
-def lean_list(xs: list[str]) -> str:
-    return "[" + ", ".join(xs) + "]"
-
-
-def seen(v) -> str:
-    """As `places_kind::seen` reads a raw JSON value (Calculus.Seen)."""
-    if isinstance(v, bool):
-        return ".bool"
-    if isinstance(v, str):
-        return ".text"
-    if v is None:
-        return ".null"
-    if isinstance(v, int):
-        return f".int ({v})"
-    return ".other"
-
-
-def held(v) -> str:
-    """How a record holds a value (Calculus.Instance.Held)."""
-    if v is None:
-        return ".null"
-    if isinstance(v, bool):
-        return ".bool"
-    if isinstance(v, str):
-        return ".blank" if not v.strip() else ".text"
-    if isinstance(v, (int, float)):
-        return ".number"
-    if isinstance(v, list):
-        return f".list {'true' if any(isinstance(i, str) for i in v) else 'false'}"
-    return ".object"
-
-
-def text_of(map_: dict, key: str):
-    """A non-blank string, trimmed, as the index reads `kind` and `lifecycle`."""
-    v = map_.get(key)
-    return v.strip() if isinstance(v, str) and v.strip() else None
-
-
-def names_of(assets: list[dict]) -> list[tuple[str, str]]:
+def seeds_of(specs: list[str], family: str | None) -> list[tuple[int, str]]:
     out = []
-    for a in assets:
-        for n in a.get("aliases", []):
-            out.append((n, a["id"]))
-        if a.get("locator"):
-            out.append((a["locator"], a["id"]))
+    for spec in specs:
+        if spec.startswith("heldout:"):
+            out += [(s, family or families.mixed(s)) for s in heldout(int(spec[8:]))]
+        elif ".." in spec:
+            a, b = spec.split("..")
+            out += [(s, family or "base") for s in range(int(a), int(b) + 1)]
+        else:
+            out.append((int(spec), family or "base"))
     return out
 
 
-def target(to: str, assets: list[dict], names: list[tuple[str, str]]):
-    """The record a link's `to` resolves to in the index: its ID, else another
-    name of exactly one record (`PHASE_B_EDGES`), else none."""
-    if any(a["id"] == to for a in assets):
-        return to
-    ids = sorted({i for n, i in names if n == to})
-    return ids[0] if len(ids) == 1 else None
+def provenance(binary: Path, env: dict, image: str, lean: str) -> list[str]:
+    version = subprocess.run([str(binary), "--version"], capture_output=True, text=True,
+                             env=env).stdout.strip()
+    digest = hashlib.sha256(binary.read_bytes()).hexdigest()
+    git = ["git", "-C", str(ROOT)]
+    head = subprocess.run(git + ["rev-parse", "HEAD"], capture_output=True, text=True).stdout
+    tree = subprocess.run(git + ["rev-parse", "HEAD:proofs/Calculus"], capture_output=True,
+                          text=True).stdout
+    dirty = subprocess.run(git + ["status", "--porcelain", "proofs/Calculus",
+                                  "fixtures/instance-replay/Prelude.lean"],
+                           capture_output=True, text=True).stdout.strip()
+    img = subprocess.run(["docker", "image", "inspect", image, "--format", "{{.Id}}"],
+                         capture_output=True, text=True).stdout.strip()
+    return [f"binary: {binary.name} ({version}), sha256 {digest}",
+            f"model: proofs/Calculus tree {tree.strip()} at {head.strip()}"
+            f"{' (Calculus or Prelude dirty)' if dirty else ''}; image {image} {img[:19]}; {lean}"]
 
 
-def lean_kind(k: dict) -> str:
-    fields = []
-    for f in k["fields"]:
-        shape = {"text": ".text", "oneOf": ".oneOf", "bool": ".bool"}.get(f["shape"])
-        if shape is None:
-            bound = lambda b: f"({lean_opt(b, lambda i: f'({i})')})"
-            shape = f".int {bound(f.get('lo'))} {bound(f.get('hi'))}"
-        fields.append(f"{{ key := {lean_str(f['key'])}, shape := {shape}, "
-                      f"words := {lean_list([lean_str(w) for w in f.get('words', [])])} }}")
-    return (f"{{ name := {lean_str(k['name'])}, parent := {lean_opt(k['parent'])}, "
-            f"lifecycle := {lean_opt(k['lifecycle'])}, "
-            f"required := {lean_list([lean_str(x) for x in k['required']])}, "
-            f"fields := {lean_list(fields)} }}")
+def load_reproducers() -> list[tuple[str, dict]]:
+    return [(p.parent.name, json.loads(p.read_text()))
+            for p in sorted(REPRODUCERS.glob("*/case.json"))]
 
 
-def lean_relation(x: dict) -> str:
-    words = lambda ws: lean_list([lean_str(w) for w in ws])
-    each = {None: "none", "one": "some .one", "some": "some .some", "at-most-one": "some .atMostOne"}
-    return (f"{{ name := {lean_str(x['name'])}, src := {lean_opt(x['src'], words)}, "
-            f"dst := {lean_opt(x['dst'], words)}, each := {each[x['each']]}, "
-            f"lifecycle := {lean_opt(x['lifecycle'])} }}")
-
-
-def lean_life(l: dict) -> str:
-    edges = lean_list([f"({lean_str(a)}, {lean_str(b)})" for a, b in l["edges"]])
-    return (f"{{ name := {lean_str(l['name'])}, states := {lean_list([lean_str(s) for s in l['states']])}, "
-            f"edges := {edges}, final := {lean_list([lean_str(s) for s in l['final']])} }}")
-
-
-def lean_asset(a: dict) -> str:
-    readings = []
-    for key, v in a.items():
-        text = v if isinstance(v, str) else ""
-        readings.append(f"{{ key := {lean_str(key)}, seen := {seen(v)}, held := {held(v)}, "
-                        f"text := {lean_str(text)} }}")
-    return (f"{{ id := {lean_str(a['id'])}, kind := {lean_opt(text_of(a, 'kind'))}, "
-            f"state := {lean_opt(text_of(a, 'lifecycle'))}, values := some {lean_list(readings)} }}")
-
-
-def lean_case(case: dict) -> str:
-    v = case["vocab"]
-    vocab = (f"{{ kinds := {lean_list([lean_kind(k) for k in v['kinds']])}, "
-             f"relations := {lean_list([lean_relation(x) for x in v['relations']])}, "
-             f"lifecycles := {lean_list([lean_life(l) for l in v['lifecycles']])} }}")
-    assets, names = case["assets"], names_of(case["assets"])
-    links, ids = [], []
-    for link in case["links"]:
-        if "body" not in link:
-            continue
-        b = link["body"]
-        links.append(f"{{ rel := {lean_str(b['type'])}, src := {lean_str(b['from'])}, "
-                     f"dst := {lean_str(b['to'])}, state := some {lean_str(b.get('status', 'explicit'))}, "
-                     f"target := {lean_opt(target(b['to'], assets, names))} }}")
-        ids.append(lean_str(f"rel:{link['file']}"))
-    whole = "true" if all("body" in link for link in case["links"]) else "false"
-    kb = (f"{{ assets := {lean_list([lean_asset(a) for a in assets])}, links := {lean_list(links)}, "
-          f"whole := {whole}, builtin := {lean_list([lean_str(t) for t in BUILTIN])}, "
-          f"names := {lean_list([f'({lean_str(n)}, {lean_str(i)})' for n, i in names])} }}")
-    n = case["seed"]
-    return f"def c{n} : Case := {{ n := {n}, v := {vocab}, kb := {kb}, ids := {lean_list(ids)} }}\n"
-
-
-def lean_file(cases: list[dict]) -> str:
-    out = [(FIXTURE / "Prelude.lean").read_text(), ""]
-    out += [lean_case(c) for c in cases]
-    every = ", ".join(f"c{c['seed']}" for c in cases)
-    out.append(f"def main (args : List String) : IO Unit := do\n"
-               f"  let plant := args.headD \"none\"\n"
-               f"  for c in [{every}] do c.report plant\n")
-    return "\n".join(out)
-
-
-# --- the two judges ------------------------------------------------------------
-
-def rust_fits(binary: Path, kb: Path, env: dict) -> tuple[dict, dict, str]:
-    """`vocab check --json`: the fit of each listed record, and the totals."""
-    proc = subprocess.run([str(binary), "kb", "vocab", "check", "--json",
-                           "--budget-tokens", "1000000"], cwd=kb, env=env,
-                          capture_output=True, text=True, timeout=300)
-    try:
-        body = json.loads(proc.stdout)
-    except json.JSONDecodeError:
-        return {}, {}, f"exit={proc.returncode} {proc.stderr.strip()[:200]}"
-    fits = {}
-    for row in body.get("rows", []):
-        # `vocab=unknown` is the built-in state list's flag, not a fit.
-        flags = [f for f in row.get("flags", []) if f in ("vocab=misfit", "vocab=untyped")]
-        fits[row.get("id")] = flags[0].split("=", 1)[1] if flags else "?"
-    if body.get("trailer", {}).get("cursor") or body.get("trailer", {}).get("omitted"):
-        return fits, totals(body), "the answer was cut: raise --budget-tokens"
-    return fits, totals(body), ""
-
-
-def totals(body: dict) -> dict:
-    """The trailer's counts; its `untyped` includes the files that did not read."""
-    trailer = body.get("trailer", {})
-    return {k: trailer.get(k) for k in ("fits", "misfit", "untyped", "free") if k in trailer}
-
-
-def run_lean(image: str, calculus: Path, files: list[Path], plant: str, jobs: int) -> dict:
-    """Build the checkout's Calculus in the proofs image and run each file."""
-    work = files[0].parent
-    mounts = ["-v", f"{calculus}:/work/proofs/Calculus:ro",
-              "-v", f"{calculus.parent / 'Calculus.lean'}:/work/proofs/Calculus.lean:ro",
-              "-v", f"{work}:/replay"]
-    names = " ".join(f.name for f in files)
-    script = (f"cd /work/proofs && lake build Calculus.Instance >/replay/lake.log 2>&1 || "
-              f"{{ tail -20 /replay/lake.log >&2; exit 3; }}; "
-              f"printf '%s\\n' {names} | xargs -P {jobs} -I@ sh -c "
-              f"'lake env lean --run /replay/@ {plant} > /replay/@.out 2> /replay/@.err' || true")
-    proc = subprocess.run(["docker", "run", "--rm", "--network", "none", *mounts, image,
-                           "sh", "-c", script], capture_output=True, text=True)
-    if proc.returncode != 0:
-        raise SystemExit(f"the Lean side failed:\n{proc.stderr}")
-    out = {}
-    for f in files:
-        err = (work / f"{f.name}.err").read_text().strip()
-        if err:
-            raise SystemExit(f"{f.name}: {err[:2000]}")
-        text = (work / f"{f.name}.out").read_text()
-        for line in text.splitlines():
-            parts = line.split(" ")
-            if len(parts) != 3 or not parts[0].isdigit():
-                raise SystemExit(f"{f.name}: the Lean side did not run:\n{text[:3000]}")
-            n, rid, fit = parts
-            row = out.setdefault(int(n), {})
-            if fit == "SELFCHECK":
-                row[f"{rid}#selfcheck"] = fit
-            else:
-                row[rid] = fit
-    return out
-
-
-def compare(case: dict, rust: dict, rust_totals: dict, model: dict) -> list[str]:
-    """Every record whose fit differs, and totals that differ."""
-    diffs = []
-    checks = {rid for rid in model if rid.endswith("#selfcheck")}
-    for rid in sorted(checks):
-        diffs.append(f"{rid[:-10]}: the plant's scaffold differs from Instance.fit")
-    model = {rid: fit for rid, fit in model.items() if rid not in checks}
-    for rid, fit in sorted(model.items()):
-        got = rust.get(rid)
-        said = got if got else "fits|free"
-        want = fit if fit in ("misfit", "untyped") else "fits|free"
-        if said != want:
-            diffs.append(f"{rid}: writfold {said}, Calculus.Instance {fit}")
-    for rid in sorted(set(rust) - set(model)):
-        diffs.append(f"{rid}: writfold lists {rust[rid]}, the model has no such record")
-    broken = sum("raw" in link for link in case["links"])
-    want = {k: 0 for k in ("fits", "misfit", "untyped", "free")}
-    for fit in model.values():
-        want[fit] = want.get(fit, 0) + 1
-    want["untyped"] += broken
-    for k, v in rust_totals.items():
-        if v is not None and want.get(k) != v:
-            diffs.append(f"totals: writfold {k}={v}, the model {k}={want.get(k)}")
-    return diffs
-
-
-# --- commands --------------------------------------------------------------------
-
-def env_for(bindir: Path, home: Path) -> dict:
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("WRITFOLD_", "GIT_"))}
-    env.update(PATH=f"{bindir}:{env.get('PATH', '/usr/bin:/bin')}", HOME=str(home),
-               GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_NOSYSTEM="1",
-               GIT_AUTHOR_NAME="replay", GIT_AUTHOR_EMAIL="replay@example.invalid",
-               GIT_COMMITTER_NAME="replay", GIT_COMMITTER_EMAIL="replay@example.invalid")
-    return env
-
-
-def judge_rust(binary: Path, cases: list[dict], work: Path, env: dict, jobs: int) -> dict:
-    def one(case):
-        kb = work / f"kb{case['seed']}"
-        write_kb(case, kb, env)
-        fits, tot, err = rust_fits(binary, kb, env)
-        shutil.rmtree(kb, ignore_errors=True)
-        return case["seed"], (fits, tot, err)
-    with ThreadPoolExecutor(max_workers=jobs) as pool:
-        return dict(pool.map(one, cases))
+def records_of(case: dict) -> int:
+    state = lane.state_of(case)
+    return len(state["assets"]) + len(state["links"])
 
 
 def run(args: argparse.Namespace) -> int:
-    if args.plant not in ("none", *PLANTS):
-        raise SystemExit(f"unknown plant {args.plant!r}; one of {', '.join(PLANTS)}")
-    binary = Path(args.writfold).resolve()
+    if args.plant not in ("none", *MODEL_PLANTS):
+        raise SystemExit(f"unknown plant {args.plant!r}; one of {', '.join(MODEL_PLANTS)}")
+    real = Path(args.writfold).resolve()
+    binary = real if args.rust_plant == "none" else FIXTURE / "plants" / args.rust_plant
     work = Path(tempfile.mkdtemp(prefix="instance-replay-"))
     out = Path(args.out).resolve() if args.out else work / "report"
     out.mkdir(parents=True, exist_ok=True)
-    env = env_for(binary.parent, work)
-    version = subprocess.run([str(binary), "--version"], capture_output=True, text=True,
-                             env=env).stdout.strip()
-    cases = [gen(args.seed + i) for i in range(args.count)]
-    rust = judge_rust(binary, cases, work, env, args.jobs)
-    lean_dir = work / "lean"
-    lean_dir.mkdir()
-    files = []
-    chunk = max(1, -(-len(cases) // args.jobs))
-    for i in range(0, len(cases), chunk):
-        path = lean_dir / f"Replay{i // chunk}.lean"
-        path.write_text(lean_file(cases[i:i + chunk]))
-        files.append(path)
-    model = run_lean(args.image, ROOT / "proofs" / "Calculus", files, args.plant, args.jobs)
-    lines, differing, records = [], 0, 0
-    for case in cases:
-        fits, tot, err = rust[case["seed"]]
-        mine = model.get(case["seed"], {})
-        records += len(mine)
-        diffs = [f"writfold failed: {err}"] if err else compare(case, fits, tot, mine)
-        if diffs:
-            differing += 1
-            lines += [f"seed {case['seed']}: {d}" for d in diffs]
-    head = (f"instance-replay: {version}; seeds {args.seed}..{args.seed + args.count - 1}; "
-            f"plant {args.plant}; {len(cases)} KBs, {records} records; "
-            f"{differing} KBs differ")
-    report = "\n".join([head, *lines]) + "\n"
-    (out / "report.txt").write_text(report)
-    print(report, end="")
-    shutil.rmtree(work / "lean", ignore_errors=True)
+    env = env_for(real.parent, work)
+    env["REPLAY_REAL"] = str(real)
+    clock = [time.monotonic()]
+
+    def lap() -> float:
+        now = time.monotonic()
+        took, clock[0] = now - clock[0], now
+        return took
+
+    repro = [] if args.no_reproducers else load_reproducers()
+    pairs = seeds_of(args.seeds or DEFAULT_SEEDS, args.family)
+    cases = [c for _, c in repro] + [families.build(s, f) for s, f in pairs]
+    t_gen = lap()
+    lean = Lean(args.image, ROOT, work / "lean", args.jobs)
+    t_build = lap()
+    try:
+        diffs, times = lane.run(cases, binary, lean, work, env, args.jobs, args.plant, lap)
+        head = provenance(real, env, args.image, lean.toolchain)
+        lines = report(args, cases, repro, diffs, times, t_gen, t_build)
+        shrunk = (shrink_some(args, cases[len(repro):], diffs[len(repro):], binary, lean, work,
+                              env) if args.shrink else [])
+    finally:
+        lean.close()
+    text = "\n".join(head + lines + shrunk) + "\n"
+    (out / "report.txt").write_text(text)
+    (out / "diffs.json").write_text(json.dumps(
+        [{"seed": c["seed"], "family": c["family"], "diffs": d} for c, d in zip(cases, diffs)]))
+    print(text, end="")
+    shutil.rmtree(work, ignore_errors=True) if args.out else None
     if not args.out:
         print(f"report: {out / 'report.txt'}")
-    return 1 if differing else 0
+    return 1 if any(diffs[len(repro):]) else 0
+
+
+def report(args, cases, repro, diffs, times, t_gen, t_build) -> list[str]:
+    main = list(zip(cases[len(repro):], diffs[len(repro):]))
+    fams = Counter(c["family"] for c, _ in main)
+    differ = Counter(c["family"] for c, d in main if d)
+    checks = Counter(check for _, d in main for check, _ in d)
+    kbs_by_check = Counter(check for _, d in main for check in {c for c, _ in d})
+    atoms = sum(len(c["atoms"]) for c, _ in main)
+    lines = [f"seeds {' '.join(args.seeds or DEFAULT_SEEDS)}; family "
+             f"{args.family or 'base, held-out mixed'}; plant {args.plant}; "
+             f"rust plant {args.rust_plant}",
+             f"{len(main)} KBs, {sum(records_of(c) for c, _ in main)} records, {atoms} atoms; "
+             f"{sum(1 for _, d in main if d)} KBs differ",
+             "families (KBs differing/run): " + ", ".join(f"{f} {differ[f]}/{fams[f]}"
+                                                          for f in sorted(fams)),
+             "checks (differences, KBs): " + (", ".join(f"{k} {v} in {kbs_by_check[k]}"
+                                                         for k, v in sorted(checks.items()))
+                                             or "none"),
+             f"seconds: generate {t_gen:.1f}, lean build {t_build:.1f}, rust {times['rust']:.1f}, "
+             f"lean {times['lean']:.1f}, compare {times['compare']:.1f}"]
+    for (name, _), d in zip(repro, diffs):
+        state = ("differs (" + ", ".join(sorted({c for c, _ in d})) + ")") if d else "no longer differs"
+        lines.append(f"reproducer {name}: {state}")
+    for c, d in main:
+        lines += [f"seed {c['seed']} {c['family']}: {check}: {text}" for check, text in d]
+    return lines
+
+
+def shrink_some(args, cases, diffs, binary, lean, work, env) -> list[str]:
+    """Shrink the first case of each kind of difference (its signature),
+    most frequent first, up to `--shrink`; `--shrink-match` narrows them."""
+    firsts, seen_ = {}, Counter()
+    for case, d in zip(cases, diffs):
+        for diff in d:
+            sig = signature(diff)
+            if re.search(args.shrink_match, sig):
+                firsts.setdefault(sig, case)
+                seen_[sig] += 1
+    out = []
+
+    def judge(cs):
+        return lane.run(cs, binary, lean, work, env, args.jobs, args.plant)[0]
+    for sig, _ in seen_.most_common(args.shrink):
+        case = firsts[sig]
+        small, d = shrink(case, sig, judge)
+        check = sig.split(" ")[0]
+        name = f"{check.replace(':', '-').replace('=', '-eq')}-{case['family']}-{case['seed']}"
+        where = write(ROOT, Path(args.reproducers).resolve(), name, small, d,
+                      f"{sig} (seen {seen_[sig]} times), from seed {case['seed']} "
+                      f"({case['family']})")
+        print(f"shrunk {sig} to {where}", flush=True)
+        out.append(f"shrunk {sig} (seed {case['seed']}) to {shown(where, ROOT)}: "
+                   f"{len(small['assets'])} assets, {len(small['links'])} links, "
+                   f"{len(small['atoms'])} atoms")
+    return out
+
+
+def plants(args: argparse.Namespace) -> int:
+    """The clean lane and every plant over the same seeds: a plant is
+    detected when what is reported changes."""
+    rows, base = [], None
+    runs = [("none", "none")] + [(p, "none") for p in MODEL_PLANTS] + [
+        ("none", p) for p in RUST_PLANTS]
+    for model_plant, rust_plant in runs:
+        out = Path(tempfile.mkdtemp(prefix="plant-"))
+        ns = argparse.Namespace(**vars(args), plant=model_plant, rust_plant=rust_plant,
+                                out=str(out), family=None, shrink=0, shrink_match="",
+                                no_reproducers=True)
+        run(ns)
+        found = {(r["seed"], r["family"], c, t)
+                 for r in json.loads((out / "diffs.json").read_text()) for c, t in r["diffs"]}
+        shutil.rmtree(out, ignore_errors=True)
+        if base is None:
+            base = found
+            continue
+        name = model_plant if model_plant != "none" else f"{rust_plant} (binary)"
+        added, gone = len(found - base), len(base - found)
+        kbs = len({(s, f) for s, f, _, _ in found ^ base})
+        rows.append(f"| {name} | {added} | {gone} | {kbs} | "
+                    f"{'detected' if added or gone else 'NOT DETECTED'} |")
+    table = ["| Plant | Differences added | Differences gone | KBs | |",
+             "|---|---|---|---|---|", *rows]
+    print("\n".join(table))
+    return 0 if all("NOT DETECTED" not in r for r in rows) else 1
 
 
 def show(args: argparse.Namespace) -> int:
-    case = gen(args.seed)
-    dest = Path(args.out or tempfile.mkdtemp(prefix=f"instance-replay-{args.seed}-"))
-    write_kb(case, dest / "kb", env_for(Path("/usr/bin"), dest))
-    (dest / "Case.lean").write_text(lean_file([case]))
+    case = (json.loads(Path(args.case).read_text()) if args.case
+            else families.build(args.seed, args.family or "base"))
+    dest = Path(args.out or tempfile.mkdtemp(prefix=f"instance-replay-{case['seed']}-"))
+    env = env_for(Path("/usr/bin"), dest)
+    commit(dest / "kb", env, files_of(case), "replay")
+    if case.get("drift"):
+        commit(dest / "kb", env, files_of(case["drift"]["after"]), "after")
+    if case.get("order"):
+        commit(dest / "second", env, files_of(ordered(case)[0]), "replay")
+    (dest / "case.json").write_text(json.dumps(case, indent=1) + "\n")
     print(dest)
     return 0
 
 
 def self_test() -> int:
-    """The generator is a function of the seed, and its Lean is well formed."""
-    a, b = gen(7), gen(7)
-    assert a == b, "the same seed gave two KBs"
+    """The generator is a function of the seed, seeds 0..999 are #341's, and
+    the Lean it writes is well formed."""
+    assert gen(7) == gen(7), "the same seed gave two KBs"
+    digest = hashlib.sha256(json.dumps([gen(s) for s in range(1000)], sort_keys=True).encode())
+    assert digest.hexdigest() == BASE_DIGEST, "seeds 0..999 are no longer #341's KBs"
     seen_all = {seen(v) for v in VALUES}
     assert {".text", ".bool", ".null", ".other", ".int (3)"} <= seen_all, seen_all
     assert held([]) == ".list false" and held(["x"]) == ".list true" and held(" ") == ".blank"
-    assert held(True) == ".bool" and held(1.5) == ".number" and held({}) == ".object"
     names = [("n", "a1"), ("both", "a1"), ("both", "a2")]
     assets = [{"id": "a1"}, {"id": "a2"}]
     assert target("a1", assets, names) == "a1" and target("n", assets, names) == "a1"
     assert target("both", assets, names) is None and target("x", assets, names) is None
-    text = lean_file([gen(s) for s in range(20)])
-    assert text.count(" : Case := {") == 20 and "def main" in text
+    held_out = heldout(50)
+    assert min(held_out) >= 1000 and len(set(held_out)) == 50
+    for fam in families.MIXED:
+        case = families.build(3, fam)
+        assert families.build(3, fam) == case, fam
+        text = lean_case(0, lane.state_of(case), case["atoms"], case["proposal"], "none")
+        assert text.startswith("def c0 : Case := {"), fam
     print("instance-replay self-test: ok")
     return 0
 
@@ -539,22 +287,33 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--self-test", action="store_true")
     sub = parser.add_subparsers(dest="command")
-    r = sub.add_parser("run")
-    r.add_argument("--writfold", required=True)
-    r.add_argument("--count", type=int, default=1000)
-    r.add_argument("--seed", type=int, default=0)
-    r.add_argument("--plant", default="none")
-    r.add_argument("--image", default="writfold-proofs:latest")
-    r.add_argument("--out")
-    r.add_argument("--jobs", type=int, default=8)
+    for name in ("run", "plants"):
+        r = sub.add_parser(name)
+        r.add_argument("--writfold", required=True)
+        r.add_argument("--seeds", action="append")
+        r.add_argument("--image", default="writfold-proofs:latest")
+        r.add_argument("--jobs", type=int, default=6)
+        r.add_argument("--reproducers", default=str(REPRODUCERS))
+        if name == "run":
+            r.add_argument("--family", choices=families.MIXED)
+            r.add_argument("--plant", default="none")
+            r.add_argument("--rust-plant", default="none", choices=("none", *RUST_PLANTS))
+            r.add_argument("--shrink", type=int, default=0)
+            r.add_argument("--shrink-match", default="")
+            r.add_argument("--no-reproducers", action="store_true")
+            r.add_argument("--out")
     s = sub.add_parser("show")
-    s.add_argument("--seed", type=int, required=True)
+    s.add_argument("--seed", type=int)
+    s.add_argument("--family", choices=families.MIXED)
+    s.add_argument("--case")
     s.add_argument("--out")
     args = parser.parse_args()
     if args.self_test:
         return self_test()
     if args.command == "run":
         return run(args)
+    if args.command == "plants":
+        return plants(args)
     if args.command == "show":
         return show(args)
     parser.print_help()

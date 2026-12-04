@@ -1,0 +1,4 @@
+fit writfold misfit / model untyped (seen 16 times), from seed 36973957090598608 (malformed)
+scripts/instance-replay show --case fixtures/instance-replay/reproducers/seam5-kind-not-text/case.json
+
+fit: a2: writfold misfit, Calculus.Instance untyped

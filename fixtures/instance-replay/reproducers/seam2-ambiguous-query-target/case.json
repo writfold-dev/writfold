@@ -1,0 +1,38 @@
+{
+ "assets": [
+  {
+   "aliases": [
+    "both"
+   ],
+   "id": "a0"
+  },
+  {
+   "aliases": [
+    "both"
+   ],
+   "id": "a1"
+  }
+ ],
+ "atoms": [
+  "out:depends-on=both"
+ ],
+ "extra": [],
+ "family": "base",
+ "links": [
+  {
+   "body": {
+    "from": "a0",
+    "to": "a0",
+    "type": "depends-on"
+   },
+   "file": "r2"
+  }
+ ],
+ "proposal": null,
+ "seed": 21,
+ "vocab": {
+  "kinds": [],
+  "lifecycles": [],
+  "relations": []
+ }
+}

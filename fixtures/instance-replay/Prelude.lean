@@ -1,17 +1,28 @@
-import Calculus.Instance
+import Calculus.Where
 /-!
-The Lean half of `scripts/instance-replay` (#341). The script writes each
-generated KB below this prelude as `Calculus.Instance` data, and `main`
+The Lean half of `scripts/instance-replay` (#341, #345). The script writes
+each generated KB below this prelude as `Calculus.Instance` data, and `main`
 prints the fit `Calculus.Instance.fit` gives each asset and `linkFit` each
 relationship, one line per record: `<case> <record id> <fit>`. A test
 harness, not a proof: it decides nothing, and the proofs gate does not
 build it.
 
+Since v0.6.0-dev.66 (#345) a case also carries query atoms, whether the
+scan's universe (every asset file) read whole, and a proposed
+`record link`. Each atom is judged of every asset by `outAtom`, `inAtom`,
+`hasAtom`, `fitAtom` or `isA` (`<case> Q<i> <id> yes|no|unknown`), the scan
+by `Calculus.expect .none` (`<case> E<i> holds|violated|unknown`), and the
+proposal by its fit and its excess (`<case> L refused|admitted`). What the
+calculus has no definition for is read here, as test code that decides
+nothing in the product: a query's written target (`overTarget`, law R), `is:`
+(`isAtom`, the rule `matching/eval.rs` states over `isA`), and a proposed
+link's refusal (`refuses`).
+
 `main plant` with a plant name evaluates a model wrong in one known way
-instead (`Planted.fitWith`), so a run can show the replay finds what it is
-for. `Planted.fitWith "none"` is assembled from the same pieces, and every
-line checks it against `fit`: a plant differs from the model only by its
-plant.
+instead (`Planted.fitWith`, `Planted.overTarget`), so a run can show the
+replay finds what it is for. `Planted.fitWith "none"` is assembled from the
+same pieces, and every line checks it against `fit`: a plant differs from
+the model only by its plant.
 -/
 open Calculus Calculus.Ontology Calculus.Instance
 
@@ -20,6 +31,16 @@ def fitWord : Fit → String
   | .fits => "fits"
   | .misfit => "misfit"
   | .untyped => "untyped"
+
+def triWord : Tri → String
+  | .yes => "yes"
+  | .no => "no"
+  | .unknown => "unknown"
+
+def expectWord : Tri → String
+  | .yes => "holds"
+  | .no => "violated"
+  | .unknown => "unknown"
 
 namespace Planted
 
@@ -75,15 +96,86 @@ def fitWith (plant : String) (v : Vocabulary) (kb : KB) (a : Asset) : Fit :=
   Fit.all ([kindPlace v a] ++ (match a.kind with | none => [] | some w => kindWith present v a w) ++
     statePlace a.state (assetTable v a) ++ counts)
 
+/-- A query atom as `find --where` takes it. -/
+inductive Atom where
+  | out (rel : String) (to : Option String)
+  | inn (rel : String) (src : Option String)
+  | has (key : String)
+  | fitIs (w : Fit)
+  | isK (k : String)
+
+/-- An atom over a written end (law R, as `KB.endOf` resolves a link's
+end): an ID or another name of one asset is that asset; text nothing
+answers to is matched as written; another name of two assets is no only
+when the atom is no of every asset it may name, and a doubt otherwise. The
+plant `ambiguous-target-none` matches it as written instead. -/
+def overTarget (plant : String) (kb : KB) (f : Option String → Tri) : Option String → Tri
+  | none => f none
+  | some t => match kb.endOf t with
+    | .one x => f (some x)
+    | .none => f (some t)
+    | .ambiguous =>
+      if plant = "ambiguous-target-none" then f (some t) else
+      let rs := ((kb.byId t ++ kb.byName t).filterMap (·.referent)).map (fun x => f (some x))
+      if rs.all (· = .no) then .no else .unknown
+
+/-- `is:K`, as `matching/eval.rs` states it over `isA`: a record with no
+kind word is not `K`; a kind no file declares is not `K` once every kind
+file read, and a doubt otherwise; a declared kind climbs its chain. -/
+def isAtom (v : Vocabulary) (a : Asset) (k : String) : Tri :=
+  match a.kind with
+  | none => .no
+  | some w =>
+    if w ∈ v.kindNames then isA v.up v.kinds.length (fun x => decide (x = k)) w
+    else search v.whole false
+
+def Atom.judge (plant : String) (v : Vocabulary) (kb : KB) (a : Asset) : Atom → Tri
+  | .out rel to => overTarget plant kb (fun t => outAtom v kb a rel t) to
+  | .inn rel src => overTarget plant kb (fun s => inAtom v kb a rel s) src
+  | .has key => hasAtom v a key
+  | .fitIs w => fitAtom v kb a w
+  | .isK k => isAtom v a k
+
 end Planted
 
+/-- A write the vocabulary admits: its fit is free or fits. -/
+def admitted : Fit → Bool
+  | .free | .fits => true
+  | _ => false
+
+/-- Whether `record link rel src dst` (status `explicit`) is refused: the
+new link's fit is not admitted, or it is from one asset that a relation
+asking at most one end already has a different live end for. -/
+def refuses (v : Vocabulary) (kb : KB) (rel src dst : String) : Bool :=
+  let res : Option String := match kb.endOf dst with
+    | .one x => some x
+    | _ => none
+  let l : Link := { rel := rel, src := src, dst := dst, state := some "explicit", target := res }
+  let excess := match v.relationDecl rel, kb.endOf src with
+    | some r, .one x =>
+      match r.each, kb.assets.find? (fun a => a.id = x) with
+      | some .some, _ => false
+      | none, _ => false
+      | some _, some a =>
+        let es := (endsOf v kb a r).1
+        let t := res.getD dst
+        v.takes r a.kind && l.live (Table.of v r.lifecycle) = .yes && !(es.contains t) &&
+          differ (es ++ [t])
+      | some _, none => false
+    | _, _ => false
+  !(admitted (linkFit v kb l)) || excess
+
 /-- One generated KB: its case number, vocabulary, records, and the record
-ID of each link, in order. -/
+ID of each link, in order; the query atoms put to it, whether the scan's
+universe (every asset file) read whole, and a proposed `record link`. -/
 structure Case where
   n : Nat
   v : Vocabulary
   kb : KB
   ids : List String
+  atoms : List Planted.Atom := []
+  scanWhole : Bool := true
+  proposal : Option (String × String × String) := none
 
 def Case.report (plant : String) (c : Case) : IO Unit := do
   for a in c.kb.assets do
@@ -93,3 +185,14 @@ def Case.report (plant : String) (c : Case) : IO Unit := do
     IO.println s!"{c.n} {a.id} {fitWord (Planted.fitWith plant c.v c.kb a)}"
   for (l, id) in c.kb.links.zip c.ids do
     IO.println s!"{c.n} {id} {fitWord (linkFit c.v c.kb l)}"
+  for (atom, i) in c.atoms.zipIdx do
+    let rs := c.kb.assets.map (fun a => (a, atom.judge plant c.v c.kb a))
+    for (a, r) in rs do
+      IO.println s!"{c.n} Q{i} {a.id} {triWord r}"
+    let scan : Scan := ⟨(rs.filter (·.2 = .yes)).length, (rs.filter (·.2 = .unknown)).length,
+      c.scanWhole⟩
+    IO.println s!"{c.n} E{i} {expectWord (expect .none scan)}"
+  match c.proposal with
+  | none => pure ()
+  | some (rel, src, dst) =>
+    IO.println s!"{c.n} L {if refuses c.v c.kb rel src dst then "refused" else "admitted"}"

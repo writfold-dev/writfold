@@ -1,0 +1,34 @@
+{
+ "assets": [
+  {
+   "id": "a5"
+  }
+ ],
+ "atoms": [
+  "out:needs"
+ ],
+ "extra": [
+  {
+   "path": "inventory/assets/unparsed.json",
+   "reads": "asset",
+   "text": "{ not json\n"
+  }
+ ],
+ "family": "malformed",
+ "links": [],
+ "proposal": null,
+ "seed": 68812077450498507,
+ "vocab": {
+  "kinds": [],
+  "lifecycles": [],
+  "relations": [
+   {
+    "dst": null,
+    "each": "some",
+    "lifecycle": null,
+    "name": "needs",
+    "src": null
+   }
+  ]
+ }
+}

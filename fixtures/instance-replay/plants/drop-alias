@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""A planted binary for scripts/instance-replay (#345): the real binary
+($REPLAY_REAL), except that `vocab check` reads a copy of the KB whose
+assets have no `aliases`, as an index that dropped them would. The lane
+must report it."""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+real = os.environ["REPLAY_REAL"]
+if sys.argv[1:3] != ["kb", "vocab"]:
+    os.execv(real, [real, *sys.argv[1:]])
+copy = Path(tempfile.mkdtemp(prefix="drop-alias-"))
+try:
+    shutil.copytree(Path.cwd(), copy / "kb", ignore=shutil.ignore_patterns(".git"))
+    for path in (copy / "kb" / "inventory" / "assets").glob("*.json"):
+        try:
+            body = json.loads(path.read_text())
+        except json.JSONDecodeError:
+            continue
+        if isinstance(body, dict) and body.pop("aliases", None) is not None:
+            path.write_text(json.dumps(body, indent=1) + "\n")
+    for args in (["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-q", "-m", "plant"]):
+        subprocess.run(["git", "-C", str(copy / "kb"), *args], check=True, capture_output=True)
+    proc = subprocess.run([real, *sys.argv[1:]], cwd=copy / "kb", capture_output=True, text=True)
+    sys.stdout.write(proc.stdout)
+    sys.stderr.write(proc.stderr)
+    code = proc.returncode
+finally:
+    shutil.rmtree(copy, ignore_errors=True)
+sys.exit(code)

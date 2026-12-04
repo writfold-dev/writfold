@@ -1,0 +1,32 @@
+{
+ "asset_files": [
+  "a2.json"
+ ],
+ "assets": [
+  {
+   "id": "a2",
+   "kind": [
+    "x"
+   ]
+  }
+ ],
+ "atoms": [],
+ "extra": [],
+ "family": "malformed",
+ "links": [],
+ "proposal": null,
+ "seed": 36973957090598608,
+ "vocab": {
+  "kinds": [
+   {
+    "fields": [],
+    "lifecycle": null,
+    "name": "team",
+    "parent": null,
+    "required": []
+   }
+  ],
+  "lifecycles": [],
+  "relations": []
+ }
+}

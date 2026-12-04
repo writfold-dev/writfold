@@ -1,0 +1,26 @@
+{
+ "assets": [
+  {
+   "id": "a4"
+  }
+ ],
+ "atoms": [],
+ "extra": [],
+ "family": "base",
+ "links": [],
+ "proposal": null,
+ "seed": 2,
+ "vocab": {
+  "kinds": [],
+  "lifecycles": [],
+  "relations": [
+   {
+    "dst": null,
+    "each": "one",
+    "lifecycle": null,
+    "name": "needs",
+    "src": null
+   }
+  ]
+ }
+}
