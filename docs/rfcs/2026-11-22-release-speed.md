@@ -7,7 +7,7 @@ authors:
   - fable
   - opus
 created: 2026-11-22
-updated: 2026-11-22
+updated: 2026-12-04
 issue: https://github.com/writfold-dev/writfold/issues/91
 milestone: "v0.6.0-dev.16"
 supersedes: []
@@ -75,6 +75,17 @@ Bump to tag: 22 min for dev.13 (no claims run); over 3 h 40 min for dev.15.
    side by side; commit `proofs/claims.json`; run quality and unit once from
    main on that tip; tag. The unit gate's scope still includes `proofs/**`:
    the claims commit is ordered before the gate instead of narrowing scope.
+   *Amended 4 December 2026 (#367):* the unit gate's scope leaves
+   `proofs/claims.json` out (no file under `crates/` names it, and a test
+   fails when one does), so the unit gate runs on the release commit beside
+   the claims run and the release build, and its receipt stays satisfied on
+   the claims commit by the scope digest; quality, whose scope holds the
+   record, runs on the claims commit. `scripts/release publish` asks
+   `writfold kb gate status` whether both are satisfied on the tagged
+   commit's content instead of comparing commit ids. The gates are run by
+   the release build; the host `cargo test` and host release build leave the
+   release path. `scripts/release cut VERSION` (#368) runs the whole order,
+   resumably, after `scripts/release preflight` (#366).
 5. **One release command (#94).** `scripts/release` with resumable steps
    (`prepare`, `claims`, `gates`, `build`, `publish`, `site`, `close`), each
    refusing to run out of order and printing what it checked; the og-image
@@ -107,3 +118,6 @@ tag.
   from main.
 - 2026-11-22: complete; v0.6.0-dev.16 is the first release cut entirely with
   `scripts/release`.
+- 2026-12-04: decision 4 amended for #367 (the unit gate beside the claims
+  run, `publish` judged by `writfold kb gate status`, one release build);
+  `scripts/release preflight` (#366) and `scripts/release cut` (#368) added.

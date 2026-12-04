@@ -91,18 +91,45 @@ This repository has no public CI at present.
 ### Cutting a pre-release (owner)
 
 The order comes from
-[the release-speed RFC](docs/rfcs/2026-11-22-release-speed.md). Each step
-runs once, and nothing after the gates changes the gated tree.
+[the release-speed RFC](docs/rfcs/2026-11-22-release-speed.md) (decision 4
+as amended for [#367](https://github.com/writfold-dev/writfold/issues/367)).
+One command runs it from `main`, resumably:
 
 ```sh
+scripts/release cut 0.6.0-dev.N --dry-run   # what each step would do, and which are done already
+scripts/release cut 0.6.0-dev.N             # add --no-push to stop before the tag and the push
+scripts/release status                      # the step table: start, end, seconds, outcome, log
+```
+
+`cut` runs `preflight` (every cheap refusal: clean tree on `main`, release
+notes, the milestone's open issues each closed by a commit about to be
+pushed, `gh` auth, rustfmt, mutant sites, spent amends, the laws page,
+claims coverage, the pinned `cargo-tauten`, `tauten-check`, no `#[ignore]`,
+the xtask report, the admitted tools image and registry volume, the
+storage floors, the site checkout and a python with PIL), then `prepare`
+and the release commit; then, side by side, `claims` (in a detached
+worktree, since the gates bind the checkout) and the release build
+followed by the unit gate, run by that build (its scope leaves
+`proofs/claims.json` out); then `timing`, the claims commit, the laws page,
+rustfmt, `tauten-check`, the quality gate on the claims commit, the KB
+commit, the gates commit, `publish`, `git push origin main` (never forced),
+`site` and `close`. A failed step stops it with its log; running it again
+skips every step whose result is already there. The host `cargo test` and
+the host release build are not part of a release: the unit gate is the test
+run of record, and the release build runs the gates.
+
+The single steps stay callable:
+
+```sh
+scripts/release preflight [VERSION]     # read-only; one line per check, exits 1 naming the failures
 scripts/release prepare 0.6.0-dev.N     # Cargo.toml, Cargo.lock, README; then commit
-# side by side, on that commit:
-scripts/release claims                   # pre-flight, then ship-level claims (a stable tag: --full)
+scripts/release claims                   # preflight, then ship-level claims (a stable tag: --full)
 scripts/release build HEAD               # musl binary, .sha256, smoke test
-# commit proofs/claims.json and merge to main; then from main:
-writfold kb gate run quality && writfold kb gate run unit
-scripts/release publish COMMIT           # refuses an ungated commit; tag, GitHub pre-release, verify
-scripts/release site                     # installer pins, og-image, build, test, deploy, verify live
+writfold kb gate run unit                # from main, beside claims
+# commit proofs/claims.json; then from main:
+writfold kb gate run quality
+scripts/release publish COMMIT           # refuses a commit `writfold kb gate status` does not call gated
+scripts/release site                     # installer pins, og-image (re-runs with a python that has PIL), deploy, verify live
 scripts/release close                    # closes the milestone once nothing in it is open
 ```
 
