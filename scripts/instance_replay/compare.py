@@ -2,7 +2,7 @@
 itself. Each difference is `(check, text)`; the check names the comparison,
 so shrinking keeps a case that still shows the same one."""
 
-from .model import gather
+from .model import gather, names_of
 
 WORDS = ("fits", "misfit", "untyped", "free")
 
@@ -115,20 +115,26 @@ def alias_end(state: dict, rust: dict) -> list[tuple[str, str]]:
     the two resolvers disagreeing. (The model shares R5: `endPlace` reads
     `KB.endKind` of the written text.)"""
     g = gather(state)
+    if not g["vocab_whole"]:
+        return []  # a declaration that did not read leaves the place untold anyway
     ids = {a["id"] for a in g["assets"]}
     declared = {k["name"] for k in state["vocab"]["kinds"]}
+    kinds = {a["id"]: a.get("kind") for a in g["assets"]}
+    # R1 over every asset (an alias or a locator of any of them), as the
+    # binary resolves a `from`; only an end that names one asset whose kind
+    # is declared has a kind to read (v0.6.0-dev.67: an alias of two assets
+    # is told untyped, and the check counted only assets of a declared kind).
     owners: dict[str, set] = {}
-    for a in g["assets"]:
-        if not isinstance(a.get("kind"), str) or a["kind"] not in declared:
-            continue  # its kind could not be told by ID either
-        for n in a.get("aliases", []):
-            if isinstance(n, str):
-                owners.setdefault(n, set()).add(a["id"])
+    for n, i in names_of(g["assets"]):
+        owners.setdefault(n, set()).add(i)
     out = []
     for link in g["links"]:
         src, rid = link["body"]["from"], f"rel:{link['file']}"
         if src in ids or len(owners.get(src, ())) != 1:
             continue
+        owner = next(iter(owners[src]))
+        if not isinstance(kinds.get(owner), str) or kinds[owner] not in declared:
+            continue  # its kind could not be told by ID either
         for place, word, fit in rust.get("places", {}).get(rid, []):
             if place == "from" and fit == "untyped":
                 out.append(("binary:alias-end-kind", f"{rid}: from {src!r} names "
