@@ -4,13 +4,13 @@
 `proofs/Audit.lean`'s `claims` list names the required theorems (every
 theorem a mutant names, and each kernel's headline statements). Each must
 appear in some `[[claim]]` of `proofs/claims.toml`, or be listed in
-`proofs/unclaimed.txt`, the committed backlog of #102. The check fails on a
+`laws/unclaimed.txt`, the committed backlog of #102. The check fails on a
 required theorem in neither, and on a backlog line that is now claimed or
 no longer required, so the backlog can only shrink. It reads three text
 files and needs neither Docker nor Lean.
 
-    python3 proofs/claims_coverage.py            check
-    python3 proofs/claims_coverage.py --write    rewrite unclaimed.txt (only to shrink it)
+    python3 laws/claims_coverage.py            check
+    python3 laws/claims_coverage.py --write    rewrite unclaimed.txt (only to shrink it)
 """
 import re
 import sys
@@ -18,11 +18,12 @@ import tomllib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+PROOFS = HERE.parent / "proofs"
 BACKLOG = HERE / "unclaimed.txt"
 
 
 def required() -> list[str]:
-    text = (HERE / "Audit.lean").read_text()
+    text = (PROOFS / "Audit.lean").read_text()
     start = text.index("def claims : List Name := [")
     end = text.index("\n]", start)
     # The calculus (proofs/Calculus, #205) is about no Rust function, so no
@@ -33,7 +34,7 @@ def required() -> list[str]:
 
 
 def claimed() -> set[str]:
-    plan = tomllib.loads((HERE / "claims.toml").read_text())
+    plan = tomllib.loads((PROOFS / "claims.toml").read_text())
     return {t for c in plan.get("claim", []) for t in c.get("theorems", [])}
 
 
@@ -54,7 +55,7 @@ def main() -> int:
             print("claims_coverage: refusing to grow the backlog:", *missing, sep="\n  ")
             return 1
         keep = [t for t in listed if t not in have and t in need]
-        head = "# Required theorems (proofs/Audit.lean) not yet in a tauten claim (#102).\n# This list only shrinks: proofs/claims_coverage.py fails on a new entry or a spent one.\n"
+        head = "# Required theorems (proofs/Audit.lean) not yet in a tauten claim (#102).\n# This list only shrinks: laws/claims_coverage.py fails on a new entry or a spent one.\n"
         BACKLOG.write_text(head + "".join(f"{t}\n" for t in keep))
         print(f"claims_coverage: wrote {len(keep)} entries")
         return 0

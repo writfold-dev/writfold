@@ -1,5 +1,5 @@
 # The register of the calculus's links (#206, docs/rfcs/2026-11-27-calculus-in-lean.md).
-# Checked by proofs/law_coverage.py; docs/writfold/laws.md is generated from it.
+# Checked by laws/law_coverage.py; docs/writfold/laws.md is generated from it.
 
 [[word]]
 type = "guard.Fact"
@@ -2000,7 +2000,7 @@ why = "a block that cannot be told, inside accounted; linked through it (unsure_
 # The sorts (#268, RFC 2026-11-30-entity-specification-and-lifecycles):
 # every "writfold-<name>/<n>" literal under crates/ and every KB kind is in
 # exactly one row, judged (a constructor of Calculus.Thing) or declared out
-# with a reason. Checked by proofs/law_coverage.py (SORT_COVERAGE).
+# with a reason. Checked by laws/law_coverage.py (SORT_COVERAGE).
 
 # --- #269 law T, transitions ---
 

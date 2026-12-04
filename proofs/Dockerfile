@@ -97,5 +97,9 @@ WORKDIR /work
 COPY Cargo.toml ./Cargo.toml
 COPY crates/writfold-core ./crates/writfold-core
 COPY proofs ./proofs
+# The laws registry and the calculus's core mutants (#361), which the law
+# coverage and core-mutant stages read; outside proofs/, so tauten does not
+# bind every claim to them.
+COPY laws ./laws
 RUN sh proofs/extract.sh crates/writfold-core /tmp/warm && rm -rf /tmp/warm
 CMD ["sh", "proofs/gate.sh"]

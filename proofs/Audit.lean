@@ -9,7 +9,9 @@ Every theorem under `Writfold.Core` and `Calculus` is audited: its transitive ax
 be a subset of Lean's standard three. Anything else — `sorryAx`, a project
 axiom, an Aeneas `axiom` standing in for an unmodelled external — fails the
 build. The headline claims are also required to exist, so a deleted or
-renamed theorem cannot pass silently.
+renamed theorem cannot pass silently. For each theorem under `Writfold.Core`
+it also prints what its proof uses of the translation (`USES`, #361), which
+`cargo tauten proofs` checks against the inputs it binds.
 -/
 open Lean Elab Command
 
@@ -1693,6 +1695,40 @@ def kernelTheorems (env : Environment) : Array Name :=
     if audited.any (·.isPrefixOf decl) && decl.isInternal = false && info.isThm then acc.push decl
     else acc).qsort (fun a b => a.toString < b.toString)
 
+/-- Whether `decl` is declared in a module whose name starts with `lib`. -/
+def declaredIn (env : Environment) (lib : Name) (decl : Name) : Bool :=
+  match env.getModuleIdxFor? decl with
+  | some idx => lib.isPrefixOf env.header.moduleNames[idx.toNat]!
+  | none => false
+
+/-- The extracted declarations a theorem's checked proof term uses (#361,
+tauten#94): the `Extracted` constants in the transitive closure of the
+constants of its type and value, followed through the `Extracted`,
+`Writfold` and `Calculus` libraries only. Printed as `USES <theorem>: [...]`
+and passed to `cargo tauten proofs`, which checks that the declarations it
+binds as inputs of the claim include them: a claim whose proof uses one it
+did not bind is re-calibrated on every ship run. Decides nothing here.
+Auxiliary declarations (`f._proof_1`, matchers such as `f.match_1`) are
+followed but not printed: Lean shares a structurally identical auxiliary
+between definitions. -/
+def usedExtracted (env : Environment) (decl : Name) : Array String := Id.run do
+  let mut seen : NameSet := {}
+  let mut todo : Array Name := #[decl]
+  let mut out : Array String := #[]
+  while h : todo.size > 0 do
+    let c := todo[todo.size - 1]
+    todo := todo.pop
+    if seen.contains c then continue
+    seen := seen.insert c
+    let some info := env.find? c | continue
+    let extracted := declaredIn env `Extracted c
+    if extracted && !c.isInternal && !Lean.Meta.isMatcherCore env c then
+      out := out.push (c.toString (escape := false))
+    if extracted || declaredIn env `Writfold c || declaredIn env `Calculus c || c == decl then
+      todo := todo ++ info.type.getUsedConstants
+      if let some v := info.value? then todo := todo ++ v.getUsedConstants
+  return out.qsort (· < ·)
+
 -- `name` is a reserved token once the Aeneas library is imported (its attribute
 -- syntax), so declarations are called `decl` here.
 def auditAxioms : CommandElabM Unit := do
@@ -1703,6 +1739,8 @@ def auditAxioms : CommandElabM Unit := do
   for decl in sorted do
     let axioms := (← collectAxioms decl).qsort (fun a b => a.toString < b.toString)
     logInfo m!"AXIOMS {decl}: {axioms.toList}"
+    if (`Writfold.Core).isPrefixOf decl then
+      logInfo m!"USES {decl}: {(usedExtracted env decl).toList}"
     for ax in axioms do
       unless allowedAxioms.contains ax do
         throwError "axiom audit: {decl} depends on {ax}, which is not a standard Lean axiom"

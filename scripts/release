@@ -23,6 +23,7 @@ from __future__ import annotations
 import datetime
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -127,11 +128,43 @@ def claims(level: str) -> None:
                          "(they excuse nothing against proofs/claims.json):\n  " + "\n  ".join(left))
     tauten = tauten_binary()
     sh("python3", "proofs/mutants.py", "--check-sites", capture=False)
+    sh("python3", "laws/core_mutants.py", "--check-sites", capture=False)
     say("no amend is spent; every mutant site matches once")
+    # Before the gate starts (#362): each Lean file changed since the record,
+    # with the number of mutants whose import cone holds it.
+    for line in sh("python3", "scripts/mutant_cones.py").splitlines():
+        say(line)
+    core = core_mutants(level)
+    say(f"core mutants: {core}")
     args = [tauten, "tauten", "proofs"] + (["--level", "ship"] if level == "ship" else [])
     started = time.monotonic()
-    sh(*args, capture=False)
+    result = subprocess.run(args, cwd=ROOT, env=dict(os.environ, WRITFOLD_CORE_MUTANTS=core), check=False)
+    if result.returncode != 0:
+        raise SystemExit(f"release: {' '.join(args)} exited {result.returncode}")
     say(f"claims recorded in {int(time.monotonic() - started)} s; commit proofs/claims.json")
+
+
+# What the calculus's core mutants read (#361): when none of it changed since
+# the commit the proof record was made at, their verdicts are those of that
+# run, and the gate runs only their static checks.
+CORE_INPUTS = ["proofs/Calculus", "proofs/Calculus.lean", "proofs/Audit.lean", "proofs/lakefile.toml",
+               "proofs/lean-toolchain", "proofs/lake-manifest.json", "proofs/Dockerfile", "proofs/gate.sh",
+               "proofs/mutants.py", "laws/core_mutants.py"]
+
+
+def core_mutants(level: str) -> str:
+    """`all` on a full run, or when a core mutant's input changed since the
+    record's commit (or the record names none); `none` otherwise."""
+    if level != "ship":
+        return "all"
+    try:
+        commit = json.loads((ROOT / "proofs/claims.json").read_text()).get("commit")
+    except (OSError, json.JSONDecodeError):
+        commit = None
+    if not commit:
+        return "all"
+    diff = subprocess.run(["git", "diff", "--quiet", commit, "HEAD", "--", *CORE_INPUTS], cwd=ROOT, check=False)
+    return "none" if diff.returncode == 0 else "all"
 
 
 def gated(commit: str) -> list[str]:

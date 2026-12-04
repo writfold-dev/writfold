@@ -21,9 +21,9 @@ import shutil
 import subprocess
 import tempfile
 
-STALE = ("tauten-check: proofs/claims.json was recorded at {commit}; crates/writfold-core "
-         "or proofs changed since. Run scripts/release claims and commit the record.")
-INPUTS = ["crates/writfold-core", "proofs", ":!proofs/claims.json"]
+STALE = ("tauten-check: proofs/claims.json was recorded at {commit}; crates/writfold-core, "
+         "proofs or laws/core_mutants.py changed since. Run scripts/release claims and commit the record.")
+INPUTS = ["crates/writfold-core", "proofs", ":!proofs/claims.json", "laws/core_mutants.py"]
 PLANTED = "crates/writfold-sources/src/lib.rs"
 KERNEL_COMMENT = "crates/writfold-core/src/lib.rs"
 

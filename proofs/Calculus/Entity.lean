@@ -7,8 +7,8 @@ import Calculus.Referent
 What Writfold's records are: the kinds of thing it stores or reads, the role
 each plays in a history of work (PROV-DM's entity, activity, agent and
 plan), how each is kept, and which sorts a record of each may name. No new
-law: law U said of Writfold's own schemas (`proofs/laws.toml`, `[[sort]]`,
-checked by `proofs/law_coverage.py`), and laws R and P said of the
+law: law U said of Writfold's own schemas (`laws/laws.toml`, `[[sort]]`,
+checked by `laws/law_coverage.py`), and laws R and P said of the
 references between records.
 
 `Thing` (a sort; `Sort` is Lean's own word) is as coarse as the laws

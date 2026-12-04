@@ -17,7 +17,7 @@ A plan step advances, a delivery is ready, a handoff is accepted and a
 skill's closure is admitted exactly as `Calculus.admit`, `Tri.all` or
 `universal` says over the dictionary. Refusals that name the first owed
 gate or line are the refusal's name, not its decision, and are declared
-out in `proofs/laws.toml`.
+out in `laws/laws.toml`.
 -/
 
 open Aeneas Aeneas.Std Result

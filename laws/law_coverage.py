@@ -3,7 +3,7 @@
 with a reason (#206, #213, docs/rfcs/2026-11-27-calculus-in-lean.md).
 
 The universe is every function of the translation (proofs/Extracted), loop
-bodies and trait instances excluded. `proofs/laws.toml` registers:
+bodies and trait instances excluded. `laws/laws.toml` registers:
 
   [[word]]  type, core, abstraction, onto   a Rust word type and its core word
   [[local]] type, why                       a type with no core word
@@ -30,7 +30,9 @@ holds is refused. It prints SORT_COVERAGE, in the quality gate only (the
 proofs image holds `writfold-core` alone). It reads text files only:
 tested, not proved.
 
-    python3 proofs/law_coverage.py [PROOFS_DIR]
+    python3 laws/law_coverage.py [PROOFS_DIR]
+
+The register is `laws.toml` in the `laws/` directory beside PROOFS_DIR (#361).
 """
 from __future__ import annotations
 
@@ -93,12 +95,17 @@ def required(audit: Path) -> set[str]:
 
 
 
+def register_of(proofs: Path) -> Path:
+    """The register of a proof tree: `laws/laws.toml` beside `proofs/` (#361)."""
+    return proofs.parent / "laws" / "laws.toml"
+
+
 def check(proofs: Path) -> tuple[list[str], str]:
     errors: list[str] = []
     extracted = proofs / "Extracted"
     universe = functions(extracted)
     types = enums(extracted)
-    register = tomllib.loads((proofs / "laws.toml").read_text())
+    register = tomllib.loads(register_of(proofs).read_text())
     words = {w["type"]: w for w in register.get("word", [])}
     local = {t["type"] for t in register.get("local", [])}
     links = {l["function"]: l for l in register.get("link", [])}
@@ -198,7 +205,7 @@ def sorts_check(proofs: Path, crates: Path) -> tuple[list[str], str]:
     constructors = {c for group in constructors for c in group.split(" | ")}
     if not constructors:
         errors.append("Calculus/Entity.lean: no inductive Thing")
-    rows = tomllib.loads((proofs / "laws.toml").read_text()).get("sort", [])
+    rows = tomllib.loads(register_of(proofs).read_text()).get("sort", [])
     placed: dict[str, int] = {}
     judged = declared = 0
     for row in rows:
@@ -227,7 +234,7 @@ def sorts_check(proofs: Path, crates: Path) -> tuple[list[str], str]:
 
 
 def main() -> int:
-    proofs = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent
+    proofs = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent / "proofs"
     errors, line = check(proofs)
     crates = proofs.parent / "crates"
     # The proofs image holds crates/writfold-core only; rule 7 runs where the

@@ -4,7 +4,7 @@ import Calculus.Ontology
 
 Small vocabularies, each twice: here, as a Lean literal that `check` judges,
 and as files under `fixtures/vocabulary-wf/<case>/`, which the Rust sema
-reads (`crates/writfold-kb/tests/vocab_wf_cases.rs`). `proofs/wf_cases.py`
+reads (`crates/writfold-kb/tests/vocab_wf_cases.rs`). `laws/wf_cases.py`
 holds the two together: the same case names, and the diagnostic codes of
 each case's faults (`fixtures/vocabulary-wf/codes.toml`) equal the codes in
 its `expected.codes`. Each case is a `theorem` proved by `decide`. This is

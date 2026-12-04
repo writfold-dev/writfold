@@ -19,9 +19,9 @@ Refused:
 
 Tested parity of two judges, not a theorem about the Rust.
 
-    python3 proofs/wf_cases.py            check, and run the Rust test
-    python3 proofs/wf_cases.py --static   check the two sets only
-    python3 proofs/wf_cases.py --self-test
+    python3 laws/wf_cases.py            check, and run the Rust test
+    python3 laws/wf_cases.py --static   check the two sets only
+    python3 laws/wf_cases.py --self-test
 """
 from __future__ import annotations
 

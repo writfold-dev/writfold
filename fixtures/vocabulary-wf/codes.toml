@@ -1,6 +1,6 @@
 # Each constructor of `Calculus.Ontology.Fault` (proofs/Calculus/Ontology.lean)
 # and the diagnostic code the Rust sema or readers give the same mistake
-# (#302). `proofs/wf_cases.py` reads this file: every constructor is here,
+# (#302). `laws/wf_cases.py` reads this file: every constructor is here,
 # and a case's expected codes (`<case>/expected.codes`) are the codes of its
 # Lean faults. "lean-only": the files cannot say it (a name is one file), so
 # the Lean case has no Rust twin; its `expected.codes` says why.

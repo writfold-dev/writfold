@@ -1,0 +1,2 @@
+# Required theorems (proofs/Audit.lean) not yet in a tauten claim (#102).
+# This list only shrinks: laws/claims_coverage.py fails on a new entry or a spent one.

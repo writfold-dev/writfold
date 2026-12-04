@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Tests for proofs/law_coverage.py (#206): each refusal on a small
-fixture project. Run by the quality gate: python3 proofs/test_law_coverage.py
+"""Tests for laws/law_coverage.py (#206): each refusal on a small
+fixture project. Run by the quality gate: python3 laws/test_law_coverage.py
 """
 from __future__ import annotations
 
@@ -45,10 +45,11 @@ class LawCoverage(unittest.TestCase):
         for name, text in {**FILES, **changes}.items():
             if text is None:
                 continue
-            path = root / name
+            # The register sits in laws/ beside the proof tree (#361).
+            path = root / ("laws" if name == "laws.toml" else "proofs") / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
-        return root
+        return root / "proofs"
 
     def refused(self, needle: str, **changes: str | None) -> None:
         errors, _ = law_coverage.check(self.project(**changes))
@@ -124,7 +125,7 @@ SOURCES = {
 class SortCoverage(unittest.TestCase):
     def check(self, laws: str = SORTS, entity: str = ENTITY, **sources: str) -> tuple[list[str], str]:
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        files = {"proofs/laws.toml": laws, "proofs/Calculus/Entity.lean": entity, **SOURCES, **sources}
+        files = {"laws/laws.toml": laws, "proofs/Calculus/Entity.lean": entity, **SOURCES, **sources}
         for name, text in files.items():
             path = root / name
             path.parent.mkdir(parents=True, exist_ok=True)

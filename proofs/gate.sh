@@ -5,6 +5,10 @@
 # theorem's axioms, then calibrate with mutants that must fail. Arguments go
 # to proofs/mutants.py: none runs every mutant; `--only a,b` runs those
 # (the `[gate] try` form `cargo tauten proofs --level ship` uses, #91).
+# The calculus's core mutants (laws/core_mutants.py, #361) are their own
+# stage: WRITFOLD_CORE_MUTANTS=all runs every one, =none only their static
+# checks; unset means all. scripts/release claims sets it from whether the
+# calculus or the core mutants changed since the proof record's commit.
 set -eu
 cd "$(dirname "$0")/.."
 started="$(date +%s)"
@@ -29,9 +33,24 @@ lake env lean Audit.lean
 cd ..
 
 stamp "law coverage"
-python3 proofs/law_coverage.py
+python3 laws/law_coverage.py
 
 stamp "mutant calibration"
 python3 proofs/mutants.py "$@"
+
+case "${WRITFOLD_CORE_MUTANTS:-all}" in
+    none)
+        stamp "core mutants: static checks only (no calculus change since the record)"
+        python3 laws/core_mutants.py --check-sites
+        ;;
+    all)
+        stamp "core mutants"
+        python3 laws/core_mutants.py
+        ;;
+    *)
+        echo "FAIL: WRITFOLD_CORE_MUTANTS must be all or none" >&2
+        exit 1
+        ;;
+esac
 
 stamp "proofs gate: OK"

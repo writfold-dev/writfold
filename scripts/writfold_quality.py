@@ -332,17 +332,20 @@ class Producer:
         # Every mutant's site matches its kernel file exactly once (#92):
         # seconds here, instead of a refused claims run.
         self.simple("mutant-sites", [sys.executable, "proofs/mutants.py", "--check-sites"])
+        # The same for the calculus's core mutants, kept outside proofs/ so
+        # that a new one changes no kernel mutant's inputs (#361).
+        self.simple("core-mutant-sites", [sys.executable, "laws/core_mutants.py", "--check-sites"])
         # Every required theorem is claimed or in a backlog that only
         # shrinks (#124).
-        self.simple("claims-coverage", [sys.executable, "proofs/claims_coverage.py"])
+        self.simple("claims-coverage", [sys.executable, "laws/claims_coverage.py"])
         # The tauten lint and a fresh proof record (#173), with calibrations.
         tauten_step.run(self)
-        self.simple("law-coverage", [sys.executable, "proofs/law_coverage.py"])
-        self.simple("laws-page", [sys.executable, "proofs/laws_page.py"])
-        self.simple("law-coverage-tests", [sys.executable, "proofs/test_law_coverage.py"])
+        self.simple("law-coverage", [sys.executable, "laws/law_coverage.py"])
+        self.simple("laws-page", [sys.executable, "laws/laws_page.py"])
+        self.simple("law-coverage-tests", [sys.executable, "laws/test_law_coverage.py"])
         # The Rust sema and Lean's `check` agree on shared cases (#302).
-        self.simple("wf-cases-self-test", [sys.executable, "proofs/wf_cases.py", "--self-test"])
-        self.simple("wf-cases", [sys.executable, "proofs/wf_cases.py"])
+        self.simple("wf-cases-self-test", [sys.executable, "laws/wf_cases.py", "--self-test"])
+        self.simple("wf-cases", [sys.executable, "laws/wf_cases.py"])
         # The TOML subset against Python's tomllib (#336).
         self.simple("toml-subset-self-test", [sys.executable, "scripts/toml_subset.py", "--self-test"])
         self.simple("toml-subset", [sys.executable, "scripts/toml_subset.py"])
@@ -353,6 +356,8 @@ class Producer:
         self.simple("rfc-frontmatter", [sys.executable, "scripts/rfc_frontmatter.py"])
         # The translation splitter keeps every declaration (#95).
         self.simple("split-translation", [sys.executable, "proofs/split.py", "--self-test"])
+        # The cone replay scripts/release prints before a claims run (#361, #362).
+        self.simple("mutant-cones-self-test", [sys.executable, "scripts/mutant_cones.py", "--self-test"])
         self.flush()
 
 

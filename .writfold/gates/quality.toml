@@ -14,7 +14,8 @@
 # gate scripts, the Docker inputs or the qualification files the gate
 # reads makes it stale. Since #173 the quality gate also runs `cargo tauten
 # check` and refuses a proof record older than the kernel, so a change to
-# proofs/ or to tauten-baseline.json makes it stale too. Since #223 it checks
+# proofs/ or to tauten-baseline.json makes it stale too; since #361 the
+# laws registry and the core mutants live in laws/, which it also reads. Since #223 it checks
 # the RFC frontmatter, so docs/rfcs/ is in scope. If quality starts
 # reading another path, add it here.
 schema = "writfold-gate/1"
@@ -36,6 +37,7 @@ scope = [
   "scripts/**",
   "qualification/**",
   "proofs/**",
+  "laws/**",
   "tauten-baseline.json",
   "docs/rfcs/**",
 ]

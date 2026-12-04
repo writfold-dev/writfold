@@ -1,6 +1,6 @@
 # Proof claims for `cargo tauten proofs` (docs/writfold/tauten-adoption.md).
-# Written by hand; proofs/claims_coverage.py checks every required theorem
-# is claimed or in proofs/unclaimed.txt (#124). The gate (proofs/tauten-gate.sh) decides each outcome
+# Written by hand; laws/claims_coverage.py checks every required theorem
+# is claimed or in laws/unclaimed.txt (#124). The gate (proofs/tauten-gate.sh) decides each outcome
 # and `cargo tauten proofs` records it in proofs/claims.json.
 version = 1
 
@@ -10,6 +10,10 @@ command = ["sh", "proofs/tauten-gate.sh"]
 # run, comma-separated (#91).
 try = ["sh", "proofs/tauten-gate.sh", "--only"]
 crates = ["crates/writfold-core"]
+# What the mutant stage builds (proofs/mutants.py: `lake build Writfold` and
+# the translation files a mutant changed): each mutant's verdict is bound to
+# the import cone of the files it changed, not to every Lean file (#361).
+mutant_roots = ["Writfold.lean"]
 
 [[claim]]
 crate = "writfold-core"

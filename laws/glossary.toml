@@ -1,6 +1,6 @@
 # The glossary on docs/writfold/entities.md (#272). One `[[term]]` per meaning of a
-# word Writfold uses for more than one thing. Read by proofs/laws_page.py; the page is
-# generated, so edit this file and run `python3 proofs/laws_page.py --write`.
+# word Writfold uses for more than one thing. Read by laws/laws_page.py; the page is
+# generated, so edit this file and run `python3 laws/laws_page.py --write`.
 # `where` names paths or qualified names (`module::Type`, writfold-core unless said).
 
 [[term]]

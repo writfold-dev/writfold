@@ -13,7 +13,16 @@ result lines `cargo tauten proofs` reads (tauten's docs/proofs/README.md, P5):
            AXIOM_AUDIT ok; one theorem line per `AXIOMS` line it printed
   mutants  ok once gate.sh printed `proofs gate: OK`; one mutant line per
            `calibration:` (killed, with the theorems that broke) or `FAIL`
-           line of proofs/mutants.py
+           line of proofs/mutants.py, with the translation files the mutant
+           `changed` and the Lean files Lake `rebuilt` under it (its
+           `MUTANT-FILES` line, #361)
+
+Before the `tools` stage it prints what the gate runs on, as `tool` lines
+(#361): the ID of the proofs image's toolchain stage (TAUTEN_PROOFS_IMAGE_ID,
+set by proofs/tauten-gate.sh) and the versions of Lean, Charon and Aeneas. A
+ship run reuses no result recorded under other tools. After the audit it
+passes on Audit.lean's `USES` lines (what each theorem's checked proof uses
+of the translation), which tauten checks against what it bound.
 
 After a passing build it also runs proofs/Total.lean, which lists the
 theorems of tauten's total shape (`∀ args, f args ⦃ _ ⦄`, no hypotheses), as
@@ -22,6 +31,7 @@ not reach is reported `fail`, never `ok`. The exit status is gate.sh's.
 """
 from pathlib import Path
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -31,6 +41,8 @@ ROOT = Path(__file__).resolve().parent.parent
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 AXIOMS = re.compile(r"AXIOMS (?P<name>\S+): \[(?P<axioms>[^\]]*)\]", re.S)
 TOTAL = re.compile(r"TOTAL (?P<theorem>\S+) (?P<function>\S+)")
+USES = re.compile(r"USES (?P<name>\S+): \[(?P<names>[^\]]*)\]", re.S)
+FILES = re.compile(r"^MUTANT-FILES (?P<name>\S+) (?P<json>\{.*\})$", re.M)
 KILLED = re.compile(r"^calibration: (?P<name>\S+) rejected by (?P<broken>.+)$", re.M)
 FAILED = re.compile(r"^FAIL (?P<name>[\w-]+): (?P<detail>.+)$", re.M)
 # The stamp gate.sh prints when a stage starts, which means the one before passed.
@@ -47,7 +59,25 @@ def emit(**fields) -> None:
     print("TAUTEN-PROOFS " + json.dumps(fields, sort_keys=True), flush=True)
 
 
+def tools_report() -> None:
+    """The `tool` lines, before the `tools` stage (#361): what a recorded
+    result was made with."""
+    image = os.environ.get("TAUTEN_PROOFS_IMAGE_ID")
+    if image:
+        emit(tool="proofs-image", identity=image)
+    for name, command in (("lean", ["lean", "--version"]), ("charon", ["charon", "version"]),
+                          ("aeneas", ["aeneas", "-version"])):
+        try:
+            text = subprocess.run(command, capture_output=True, text=True, check=False).stdout
+        except OSError:
+            continue
+        text = " ".join(text.split())
+        if text:
+            emit(tool=name, identity=text)
+
+
 def main() -> int:
+    tools_report()
     missing = [tool for tool in ("charon", "aeneas", "lake", "python3") if shutil.which(tool) is None]
     if missing:
         emit(stage="tools", status="missing", detail=f"not on PATH: {', '.join(missing)}")
@@ -84,6 +114,14 @@ def main() -> int:
                 audited[name] = audited.get(name, True) and axioms <= ALLOWED
             for name, ok in audited.items():
                 emit(theorem=name, status="ok" if ok else "fail")
+            # What each theorem's proof uses of the translation (#94, #361),
+            # once per theorem (Lake replays the audit's messages).
+            used: dict[str, list[str]] = {}
+            for match in USES.finditer(output):
+                used.setdefault(match.group("name"),
+                                [n.strip() for n in match.group("names").split(",") if n.strip()])
+            for name, names in used.items():
+                emit(theorem=name, uses=names)
         if stage == "build" and reached:
             total = subprocess.run(["lake", "env", "lean", "Total.lean"], cwd=ROOT / "proofs",
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -92,11 +130,14 @@ def main() -> int:
                 for match in TOTAL.finditer(total.stdout):
                     emit(total=match.group("theorem"), function=match.group("function"))
         if stage == "audit" and reached:
+            files = {m.group("name"): json.loads(m.group("json")) for m in FILES.finditer(output)}
             for match in KILLED.finditer(output):
                 broken = sorted(t.strip() for t in match.group("broken").split(","))
-                emit(mutant=match.group("name"), status="killed", broken=broken)
+                emit(mutant=match.group("name"), status="killed", broken=broken,
+                     **files.get(match.group("name"), {}))
             for match in FAILED.finditer(output):
-                emit(mutant=match.group("name"), status="survived", detail=match.group("detail"))
+                emit(mutant=match.group("name"), status="survived", detail=match.group("detail"),
+                     **files.get(match.group("name"), {}))
         emit(stage=stage, status="ok" if reached else "fail")
         if not reached:
             break

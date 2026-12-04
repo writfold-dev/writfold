@@ -1,7 +1,7 @@
 //! The sema agrees with the Lean checker on shared cases (#302): each
 //! directory of `fixtures/vocabulary-wf/` is a small vocabulary, read
 //! whole and judged by the readers and the sema passes; the error codes
-//! it earns equal the case's `expected.codes`. `proofs/wf_cases.py` holds
+//! it earns equal the case's `expected.codes`. `laws/wf_cases.py` holds
 //! the same cases to `Calculus.Ontology.check` (`OntologyCases.lean`) and
 //! runs this test, so a sema pass that is removed fails the quality gate.
 //! A case marked `lean-only` is one the files cannot say (a name is one

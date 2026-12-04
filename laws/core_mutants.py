@@ -1,0 +1,1122 @@
+#!/usr/bin/env python3
+"""Core mutants of the calculus (#205), the `core mutants` stage of the
+`proofs` gate (docs/writfold/aeneas.md).
+
+Each mutates one definition under proofs/Calculus, builds the Calculus
+library alone against it, and requires exactly the named theorems to fail.
+Kept here, outside proofs/, since #361: tauten binds every kernel mutant to
+the text of proofs/mutants.py around its own `Mutant(...)` entry, so a core
+mutant added there changed the inputs of every kernel mutant. No claim of
+proofs/claims.toml names a core mutant; tauten does not record them.
+
+    python3 laws/core_mutants.py                  every core mutant
+    python3 laws/core_mutants.py --only a,b       those (empty: none)
+    python3 laws/core_mutants.py --check-sites    the static checks only
+
+The static checks run every time: each calculus claim is named by a core
+mutant or listed in DERIVED, the calculus imports only itself, every site
+matches once, and no name is shared with a kernel mutant. When the stage
+runs is decided by proofs/gate.sh (WRITFOLD_CORE_MUTANTS) and
+scripts/release claims: every core mutant whenever the calculus or this file
+changed since the commit the proof record was made at, and on a full run.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+import concurrent.futures
+import os
+import re
+import shutil
+import sys
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+PROOFS = ROOT / "proofs"
+sys.path.insert(0, str(PROOFS))
+import mutants as kernel  # noqa: E402 (proofs/mutants.py: the runner's helpers)
+
+@dataclass(frozen=True)
+class CoreMutant:
+    """A mutation of a definition under proofs/Calculus (#205): no
+    translation step; the Calculus library is built against it."""
+    name: str
+    file: str
+    before: str
+    after: str
+    fails: tuple[str, ...]
+
+
+CALCULUS = PROOFS / "Calculus"
+
+CORE_MUTANTS = (
+    CoreMutant("admits-unknown", "Word.lean",
+               "def admits : Tri → Bool\n  | yes => true\n  | _ => false",
+               "def admits : Tri → Bool\n  | yes => true\n  | unknown => true\n  | _ => false",
+               ("Calculus.Tri.admits_iff", "Calculus.Tri.unknown_mem_never_admits", "Calculus.Tri.unknown_never_admits")),
+    # the sorts (#268): references only point to lower ranks
+    CoreMutant("names-cycle", "Entity.lean",
+               "  | observation => [run, subject]",
+               "  | observation => [run, subject, row]",
+               ("Calculus.Thing.names_lower",)),
+    # the sorts: an actor is only ever a reported name
+    CoreMutant("actor-stored", "Entity.lean",
+               "  | actor => .reported",
+               "  | actor => .local",
+               ("Calculus.Thing.agent_never_stored",)),
+    # the sorts: a record kept on an evidence class is never rewritten
+    CoreMutant("evidence-rewritten", "Entity.lean",
+               "  | planEvent | receipt | statement | row | observation => true",
+               "  | planEvent | receipt | statement | row | observation | decision => true",
+               ("Calculus.Thing.evidence_never_rewritten",)),
+    # law V (#275): silence is free
+    CoreMutant("silence-misfits", "Vocabulary.lean",
+               "  | .no, _ => .free",
+               "  | .no, _ => .misfit",
+               ("Calculus.declaring_only_withholds", "Calculus.misfit_needs_declared",
+                "Calculus.silence_is_free", "Calculus.untyped_never_misfit")),
+    # law V: an unread declaration is untyped, never free
+    CoreMutant("unread-declared-free", "Vocabulary.lean",
+               "  | .unknown, _ => .untyped",
+               "  | .unknown, _ => .free",
+               ("Calculus.free_needs_whole",)),
+    # law V: an unread list is untyped, never a misfit
+    CoreMutant("unread-list-misfit", "Vocabulary.lean",
+               "  | .yes, .unknown => .untyped",
+               "  | .yes, .unknown => .misfit",
+               ("Calculus.untyped_never_misfit", "Calculus.misfit_needs_declared")),
+    # law V: a misfit decides a record
+    CoreMutant("all-untyped-first", "Vocabulary.lean",
+               "  if .misfit ∈ ps then .misfit\n  else if .untyped ∈ ps then .untyped\n",
+               "  if .untyped ∈ ps then .untyped\n  else if .misfit ∈ ps then .misfit\n",
+               ("Calculus.Fit.all_admits_iff", "Calculus.Fit.all_is_universal", "Calculus.Fit.misfit_is_witness")),
+    # law V: a record of free places is free
+    CoreMutant("all-empty-fits", "Vocabulary.lean",
+               "  else if .fits ∈ ps then .fits\n  else .free",
+               "  else if .fits ∈ ps then .fits\n  else .fits",
+               ("Calculus.Fit.fits_iff", "Calculus.Fit.free_iff_silent")),
+    # law V: a record that fits is admitted
+    CoreMutant("fits-refused", "Vocabulary.lean",
+               "def admits : Fit → Bool\n  | .free => true\n  | .fits => true",
+               "def admits : Fit → Bool\n  | .free => true\n  | .fits => false",
+               ("Calculus.Fit.all_admits_iff",)),
+    # law V: conforms never holds of an empty universe
+    CoreMutant("conforms-empty-allowed", "Vocabulary.lean",
+               "def conforms (rs : List Fit) : Tri := universal false (rs.map Fit.account)",
+               "def conforms (rs : List Fit) : Tri := universal true (rs.map Fit.account)",
+               ("Calculus.silent_never_conforms", "Calculus.conforms_table")),
+    # law V over a count: two ends differ when their values do, not their rows
+    CoreMutant("differ-counts-rows", "Counted.lean",
+               "  | a :: r => r.any (fun b => decide (b ≠ a))",
+               "  | _ :: r => !r.isEmpty",
+               ("Calculus.differ_iff",)),
+    # law V over a count: every end is weighed, not all but the first
+    CoreMutant("atmost-tail-only", "Counted.lean",
+               "  match search w (differ es) with",
+               "  match search w (differ es.tail) with",
+               ("Calculus.counted_order_free", "Calculus.excess_is_witness", "Calculus.one_is_resolve",
+                "Calculus.repeat_counts_once", "Calculus.single_needs_whole")),
+    # law V over a count: a missing end needs every file read
+    CoreMutant("atleast-partial-none", "Counted.lean",
+               "def atLeastOne (w : Bool) (es : List ρ) : Tri := search w (!es.isEmpty)",
+               "def atLeastOne (w : Bool) (es : List ρ) : Tri := search true (!es.isEmpty)",
+               ("Calculus.missing_needs_whole",)),
+    # law V over a count: a single end needs every file read
+    CoreMutant("atmost-partial-yes", "Counted.lean",
+               "  | .unknown => .unknown\n\n/-- What a counted",
+               "  | .unknown => .yes\n\n/-- What a counted",
+               ("Calculus.repeat_counts_once", "Calculus.single_needs_whole")),
+    # law V over a count: an excess is a witness in any universe
+    CoreMutant("excess-needs-whole", "Counted.lean",
+               "  match search w (differ es) with",
+               "  match search w (w && differ es) with",
+               ("Calculus.excess_is_witness",)),
+    # law V over a count: exactly one is at least one and at most one
+    CoreMutant("one-is-some", "Counted.lean",
+               "  | .one, w, es => (atLeastOne w es).and (atMostOne w es)",
+               "  | .one, w, es => atLeastOne w es",
+               ("Calculus.excess_is_witness", "Calculus.one_is_resolve",
+                "Calculus.single_needs_whole")),
+    # law T over law L's policy (#294): a list of facts that lost some is never clean
+    CoreMutant("owed-short-is-some", "Gated.lean",
+               "if facts.length = names then some facts else some [.unknown]",
+               "some facts",
+               ("Calculus.miscounted_never_clean", "Calculus.gated_owed_clean_iff")),
+    # law T over law L's policy (#294): a named edge is asked
+    CoreMutant("owed-named-is-none", "Gated.lean",
+               "  if names = 0 then none else",
+               "  if names = 1 then none else",
+               ("Calculus.owed_none_iff", "Calculus.owed_counted", "Calculus.miscounted_never_clean",
+                "Calculus.gated_owed_clean_iff")),
+    # law T over law L's policy (#294): the table takes what law L answers
+    CoreMutant("gated-skips-table", "Gated.lean",
+               "  l.change s t (pass policy past reasoned)",
+               "  pass policy past reasoned",
+               ("Calculus.Life.gated_clean_iff", "Calculus.Life.clean_edge_unmet_refused",
+                "Calculus.Life.gated_final_stays")),
+    # law T over law L's policy (#294): asking only withholds
+    CoreMutant("gated-none-refused", "Gated.lean",
+               "  l.change s t (pass policy past reasoned)",
+               "  l.change s t (match policy with | none => .refused | some _ => pass policy past reasoned)",
+               ("Calculus.Life.gated_clean_iff",)),
+    # a gate on a KB record (#295): the same record in other bytes is another subject
+    CoreMutant("record-same-ignores-digest", "Gated.lean",
+               " && decide (recId = id) && decide (recDigest = digest)",
+               " && decide (recId = id)",
+               ("Calculus.record_receipt_moved_never_current",)),
+    # a gate on a KB record (#295): the bytes of another record are another subject
+    CoreMutant("record-same-ignores-id", "Gated.lean",
+               " && decide (recId = id) && decide (recDigest = digest)",
+               " && decide (recDigest = digest)",
+               ("Calculus.record_receipt_other_never_bound",)),
+    # a gate on a KB record (#295): a record that could not be read is no subject
+    CoreMutant("record-unread-is-same", "Gated.lean",
+               "  !id.isEmpty && !digest.isEmpty && decide (recId = id)",
+               "  decide (recId = id)",
+               ("Calculus.record_unread_never_current",)),
+    # a gate on a KB record (#295): a receipt decides only when bound
+    CoreMutant("record-current-ignores-bound", "Gated.lean",
+               "  recordBound sameRun recId recDigest id digest intact && sameDefinition && sameScope",
+               "  sameDefinition && sameScope",
+               ("Calculus.record_receipt_other_never_current", "Calculus.record_receipt_moved_never_current",
+                "Calculus.record_unread_never_current")),
+    # a gate on a KB record (#295): bound still needs an intact digest
+    CoreMutant("record-bound-forgets-intact", "Gated.lean",
+               "  sameRun && sameRecord recId recDigest id digest && intact",
+               "  sameRun && sameRecord recId recDigest id digest",
+               ("Calculus.record_bound_same",)),
+    # a gate's premises (#326): every pin holds, or the receipt does not decide
+    CoreMutant("premised-ignores-pins", "Gated.lean",
+               "  decides && sameSet && (Tri.all pins).admits",
+               "  decides && sameSet",
+               ("Calculus.premised_iff", "Calculus.premise_unheld_never_decides",
+                "Calculus.premise_unresolved_never_decides")),
+    # a gate's premises (#326): premises only withhold, never stand in for the receipt
+    CoreMutant("premised-ignores-decides", "Gated.lean",
+               "  decides && sameSet && (Tri.all pins).admits",
+               "  sameSet && (Tri.all pins).admits",
+               ("Calculus.premised_iff", "Calculus.premises_only_withhold",
+                "Calculus.no_premises_refines")),
+    # a gate's premises (#326): a gate that declares none decides as before
+    CoreMutant("premised-absence-invalid", "Gated.lean",
+               "  decides && sameSet && (Tri.all pins).admits",
+               "  decides && sameSet && !pins.isEmpty && (Tri.all pins).admits",
+               ("Calculus.premised_iff", "Calculus.no_premises_refines")),
+    # a gate's premises (#326): a receipt of another declared set does not decide
+    CoreMutant("premised-ignores-set", "Gated.lean",
+               "  decides && sameSet && (Tri.all pins).admits",
+               "  decides && (Tri.all pins).admits",
+               ("Calculus.premised_iff", "Calculus.premise_set_bound")),
+    # an adopted premise (#327): the completion's own reading is kept
+    CoreMutant("adopt-law-erases-original", "Adopted.lean",
+               "  ⟨original, adoption.getD original, adoption.isSome⟩",
+               "  ⟨adoption.getD original, adoption.getD original, adoption.isSome⟩",
+               ("Calculus.adopt_keeps_original",)),
+    # an adopted premise: a reading under an adoption says so
+    CoreMutant("adopt-law-unmarked", "Adopted.lean",
+               "  ⟨original, adoption.getD original, adoption.isSome⟩",
+               "  ⟨original, adoption.getD original, false⟩",
+               ("Calculus.adopt_says_so",)),
+    # an adopted premise: nothing is adopted implicitly
+    CoreMutant("adopt-law-adopts-unadopted", "Adopted.lean",
+               "  ⟨original, adoption.getD original, adoption.isSome⟩",
+               "  ⟨original, adoption.getD .yes, adoption.isSome⟩",
+               ("Calculus.adopt_none_refines",)),
+    # an adopted premise: the step reads by the adopted revision's pin
+    CoreMutant("adopt-law-ignores-adoption", "Adopted.lean",
+               "  ⟨original, adoption.getD original, adoption.isSome⟩",
+               "  ⟨original, original, adoption.isSome⟩",
+               ("Calculus.adopt_in_force",)),
+    # citations of the vocabulary (#305): a vocabulary not read whole never says gone or renamed
+    CoreMutant("cited-partial-gone", "Cited.lean",
+               "    if whole then (if elsewhere then .renamed else .gone) else .unverifiable",
+               "    if elsewhere then .renamed else .gone",
+               ("Calculus.cited_gone_needs_whole", "Calculus.cited_renamed_needs_whole",
+                "Calculus.cited_partial_unverifiable")),
+    # citations of the vocabulary (#305): an ambiguous name is never settled by a choice
+    CoreMutant("cited-ambiguous-first", "Cited.lean",
+               "  | .ambiguous => .unverifiable",
+               "  | .ambiguous => .fresh",
+               ("Calculus.cited_ambiguous_unverifiable", "Calculus.cited_fresh_iff")),
+    # citations of the vocabulary (#305): a pin that could not be taken is not a change
+    CoreMutant("cited-unread-changed", "Cited.lean",
+               "    | .unread => .unverifiable",
+               "    | .unread => .changed",
+               ("Calculus.cited_told_names_one", "Calculus.cited_unread_unverifiable")),
+    # a query (#309): a doubt stays a doubt under negation
+    CoreMutant("not-flips-unknown", "Query.lean",
+               "  | .no => .yes\n  | .unknown => .unknown",
+               "  | .no => .yes\n  | .unknown => .yes",
+               ("Calculus.not_keeps_unknown", "Calculus.lacks_needs_whole")),
+    # a query (#309): "none" needs nothing undecided
+    CoreMutant("any-ignores-undecided", "Query.lean",
+               "search (s.whole && s.undecided == 0) (s.rows != 0)",
+               "search s.whole (s.rows != 0)",
+               ("Calculus.none_needs_whole",)),
+    # an expectation (#316): "none" needs a whole scan
+    CoreMutant("expect-none-partial", "Query.lean",
+               "  | .none => s.any.not",
+               "  | .none => if s.rows = 0 then .yes else .no",
+               ("Calculus.expect_none_needs_whole",)),
+    # an expectation (#316): a row refutes "none"
+    CoreMutant("expect-none-small-witness", "Query.lean",
+               "  | .none => s.any.not",
+               "  | .none => (search (s.whole && s.undecided == 0) (s.rows > 5)).not",
+               ("Calculus.expect_none_needs_whole", "Calculus.expect_none_refuted_by_witness")),
+    # an expectation (#316): "some" is a witness
+    CoreMutant("expect-some-negated", "Query.lean",
+               "  | .some => s.any\n",
+               "  | .some => s.any.not\n",
+               ("Calculus.expect_some_is_witness",)),
+    # lifecycle invariants (#297): the search has as many rounds as there are states
+    CoreMutant("reach-no-fuel", "Invariant.lean",
+               "  iter es ok a states.length b",
+               "  iter es ok a 0 b",
+               ("Calculus.Invariant.reaches_iff",)),
+    # lifecycle invariants (#297): a round reaches only allowed states
+    CoreMutant("grow-no-ok", "Invariant.lean",
+               "  fun t => ok t && (seen t ||",
+               "  fun t => (seen t ||",
+               ("Calculus.Invariant.iter_ok", "Calculus.Invariant.iter_sound",
+                "Calculus.Invariant.stable_closed")),
+    # lifecycle invariants (#297): an edge leads to the state it ends at
+    CoreMutant("grow-any-end", "Invariant.lean",
+               "decide (e.2 = t) && seen e.1)",
+               "seen e.1)",
+               ("Calculus.Invariant.iter_sound", "Calculus.Invariant.stable_closed")),
+    # lifecycle invariants (#297): the start is the one state reached before any round
+    CoreMutant("seed-anywhere", "Invariant.lean",
+               "  fun t => decide (t = x) && ok t",
+               "  fun t => ok t",
+               ("Calculus.Invariant.iter_ok", "Calculus.Invariant.iter_sound")),
+    # lifecycle invariants (#297): a written change is an edge of the lifecycle
+    CoreMutant("edges-all-pairs", "Invariant.lean",
+               "    (states.filter fun t => decide (l.way s t \u2260 .none)).map fun t => (s, t)",
+               "    (states.filter fun _ => true).map fun t => (s, t)",
+               ("Calculus.Invariant.mem_edges",)),
+    # lifecycle invariants (#297): "never" holds when the end is not reached
+    CoreMutant("invariant-no-path-unnegated", "Invariant.lean",
+               "  !reaches (edges l states) states (fun _ => true) a b",
+               "  reaches (edges l states) states (fun _ => true) a b",
+               ("Calculus.Invariant.noPath_iff",)),
+    # lifecycle invariants (#297): "reaches final" needs the state reached to be final
+    CoreMutant("can-finish-any-reached", "Invariant.lean",
+               "reaches (edges l states) states (fun _ => true) a t && l.final t",
+               "reaches (edges l states) states (fun _ => true) a t",
+               ("Calculus.Invariant.canFinish_iff",)),
+    # lifecycle invariants (#297): "through z" leaves z out of the search
+    CoreMutant("through-visits-all", "Invariant.lean",
+               "  !reaches (edges l states) states (fun t => decide (t \u2260 z)) a b",
+               "  !reaches (edges l states) states (fun _ => true) a b",
+               ("Calculus.Invariant.passesVia_iff",)),
+    # lifecycle invariants (#297): a round follows the edges
+    CoreMutant("grow-no-edges", "Invariant.lean",
+               "(seen t || es.any fun e => decide (e.2 = t) && seen e.1)",
+               "(seen t || false)",
+               ("Calculus.Invariant.iter_sound", "Calculus.Invariant.stable_closed")),
+    # a path (#309): every hop is an edge
+    CoreMutant("chain-skips-hop", "Query.lean",
+               "  | a, p :: ps, b => decide ((a, p) \u2208 es) && chain es p ps b",
+               "  | a, p :: ps, b => chain es p ps b",
+               ("Calculus.chain_spec",)),
+    # a path (#309): the empty path ends where it began
+    CoreMutant("chain-nil-anywhere", "Query.lean",
+               "  | a, [], b => a == b",
+               "  | a, [], b => true",
+               ("Calculus.chain_spec",)),
+    # a path (#309): "no path" needs a walk that was complete
+    CoreMutant("unreachable-ignores-complete", "Query.lean",
+               "def unreachable (complete found : Bool) : Tri := search complete found",
+               "def unreachable (complete found : Bool) : Tri := search true found",
+               ("Calculus.unreachable_needs_complete",)),
+    # the next steps (#309): nothing is listed from a final state, nor an edge off the table
+    CoreMutant("next-from-final", "Query.lean",
+               "  (states.filter fun t => decide (l.way s t \u2260 .none)).map fun t => (t, l.way s t)",
+               "  (states.filter fun _ => true).map fun t => (t, l.way s t)",
+               ("Calculus.Life.next_complete", "Calculus.Life.next_final_empty")),
+    # a query (#309): an unread value is never told
+    CoreMutant("holds-unread-no", "Query.lean",
+               "  | .unread, _ => .unknown\n  | .int i, .int j",
+               "  | .unread, _ => .no\n  | .int i, .int j",
+               ("Calculus.holds_unread_unknown",)),
+    # a query (#309): nothing converts, a text is no integer
+    CoreMutant("holds-coerces", "Query.lean",
+               "  | _, _ => .no\n\n/-- A text against",
+               "  | .text, .int _ => .yes\n  | _, _ => .no\n\n/-- A text against",
+               ("Calculus.holds_no_coercion",)),
+    # a query (#309): a row that matches is a witness
+    CoreMutant("matched-skips-first", "Query.lean",
+               "def matched (clauses : List Tri) : Tri := Tri.all clauses",
+               "def matched (clauses : List Tri) : Tri := Tri.all clauses.tail",
+               ("Calculus.shown_is_witness",)),
+    # a query (#309): a record that could not be told is counted, never dropped
+    CoreMutant("listing-ignores-undecided", "Query.lean",
+               "  rs.countP fun cs => decide (matched cs = .unknown)",
+               "  rs.countP fun _ => false",
+               ("Calculus.listing_complete",)),
+    # law T over data: an unlisted edge is off the table
+    CoreMutant("table-unlisted-clean", "Life.lean",
+               "      | false, false => .none\n  final := final",
+               "      | false, false => .clean\n  final := final",
+               ("Calculus.Life.ofTable_past", "Calculus.Life.ofTable_unlisted")),
+    # law T over data: a change to the same state is not a change
+    CoreMutant("table-same-edge", "Life.lean",
+               "    if final s || decide (s = t) then .none",
+               "    if final s then .none",
+               ("Calculus.Life.ofTable_same",)),
+    # law T over data: an edge listed only as past is never clean
+    CoreMutant("table-past-clean", "Life.lean",
+               "      | false, true => .past",
+               "      | false, true => .either",
+               ("Calculus.Life.ofTable_past",)),
+    # law T (#269): off the table, refused
+    CoreMutant("take-off-table", "Life.lean",
+               "  | .none, _ => .refused\n",
+               "  | .none, a => a\n",
+               ("Calculus.Life.off_table_refused", "Calculus.Life.ofTable_past", "Calculus.Life.reopen_never_clean")),
+    # law T: an edge taken only cleanly refuses the way past
+    CoreMutant("clean-edge-past", "Life.lean",
+               "  | .clean, .onRecord => .refused\n",
+               "",
+               ("Calculus.Life.clean_edge_never_past",)),
+    # law T: an edge taken only by the way past refuses a clean answer
+    CoreMutant("past-edge-clean", "Life.lean",
+               "  | .past, .clean => .refused\n",
+               "",
+               ("Calculus.Life.ofTable_past", "Calculus.Life.past_edge_never_clean")),
+    # law T: a table never makes an answer
+    CoreMutant("take-makes-answer", "Life.lean",
+               "  | .past, .clean => .refused\n",
+               "  | .past, .clean => .onRecord\n",
+               ("Calculus.Life.change_only_withholds",)),
+    # law T: a sequence of changes is along written edges
+    CoreMutant("along-off-table", "Life.lean",
+               "  | step {s t u : S} : l.way s t ≠ .none → Along l t u → Along l s u",
+               "  | step {s t u : S} : Along l t u → Along l s u",
+               ("Calculus.Life.kept_along", "Calculus.Life.final_along")),
+    # law T: the cursor is the first open place
+    CoreMutant("first-open-final", "Life.lean",
+               "  | x :: xs => if l.final x then (firstOpen l xs).map (· + 1) else some 0",
+               "  | x :: xs => if l.final x then some 0 else (firstOpen l xs).map (· + 1)",
+               ("Calculus.Life.firstOpen_some", "Calculus.Life.firstOpen_none", "Calculus.Life.firstOpen_le")),
+    # law T: a whole over no part closed cleanly
+    CoreMutant("join-empty-past", "Life.lean",
+               "  | [] => on .checked\n",
+               "  | [] => past\n",
+               ("Calculus.Manner.join_clean_iff",)),
+    # law T: the join is the weaker of two
+    CoreMutant("join-stronger", "Life.lean",
+               "def join (a b : Manner) : Manner := if a.rank < b.rank then b else a",
+               "def join (a b : Manner) : Manner := if a.rank < b.rank then a else b",
+               ("Calculus.Manner.rank_join",)),
+    # law T: the way past is the weakest manner
+    CoreMutant("past-not-weakest", "Life.lean",
+               "  | past => 4\n",
+               "  | past => 2\n",
+               ("Calculus.Manner.rank_inj", "Calculus.Manner.past_absorbs")),
+    # law T: judging against the present keeps state and manner
+    CoreMutant("refresh-drops-manner", "Life.lean",
+               "  { r with current := now }",
+               "  { r with current := now, manner := none }",
+               ("Calculus.Reading.refresh_keeps",)),
+    # law T: a decided decision is never undecided
+    CoreMutant("decided-undone", "Life.lean",
+               "  | .accepted, .deferred => .clean",
+               "  | .accepted, .draft => .clean",
+               ("Calculus.Life.decided_kept",)),
+    # law T: no decision edge is the way past
+    CoreMutant("decision-edge-past", "Life.lean",
+               "  | .applied, .verified => .clean",
+               "  | .applied, .verified => .past",
+               ("Calculus.Life.decision_never_past",)),
+    # the sorts: a rewritten sort has a table or is declared free
+    CoreMutant("ticket-no-table", "Entity.lean",
+               "  | investigation | ticket => .free",
+               "  | investigation => .free",
+               ("Calculus.Thing.rewritten_has_table",)),
+    # the sorts: a definition has no states
+    CoreMutant("definition-has-life", "Entity.lean",
+               "  | run => .run\n",
+               "  | run | definition => .run\n",
+               ("Calculus.Thing.definition_has_no_life",)),
+    # law L (#241): the way past is never clean
+    CoreMutant("pass-past-clean", "Word.lean",
+               "  if past then (if reasoned then .onRecord else .refused)",
+               "  if past then (if reasoned then .clean else .refused)",
+               ("Calculus.pass_clean_iff", "Calculus.past_never_clean")),
+    # law L: the way past needs a reason
+    CoreMutant("pass-past-unreasoned", "Word.lean",
+               "  if past then (if reasoned then .onRecord else .refused)",
+               "  if past then (if reasoned then .onRecord else .onRecord)",
+               ("Calculus.past_needs_reason",)),
+    # law L: a policy's requirements are read
+    CoreMutant("pass-ignores-reqs", "Word.lean",
+               "    | some reqs => if (Tri.all reqs).admits then .clean else .refused",
+               "    | some reqs => .clean",
+               ("Calculus.pass_clean_iff",)),
+    CoreMutant("and-unknown-beats-no", "Word.lean",
+               "  | no, _ => no\n  | _, no => no\n  | unknown, _ => unknown\n",
+               "  | unknown, _ => unknown\n  | no, _ => no\n  | _, no => no\n",
+               ("Calculus.Tri.and_comm", "Calculus.Tri.and_eq_no")),
+    CoreMutant("all-empty-unknown", "Word.lean",
+               "def all (ts : List Tri) : Tri := ts.foldr and yes",
+               "def all (ts : List Tri) : Tri := ts.foldr and unknown",
+               ("Calculus.Tri.all_append", "Calculus.Tri.all_eq_yes")),
+    CoreMutant("join-ask-beats-deny", "Word.lean",
+               "  | deny, _ => deny\n  | _, deny => deny\n  | ask, _ => ask\n",
+               "  | ask, _ => ask\n  | deny, _ => deny\n  | _, deny => deny\n",
+               ("Calculus.Decision.join_comm",)),
+    CoreMutant("admit-ignores-unknown", "Word.lean",
+               "  if (Tri.all reqs).admits then .pass else action.decision",
+               "  if Tri.all reqs != .no then .pass else action.decision",
+               ("Calculus.admit_pass_iff",)),
+    CoreMutant("remainder-counts-declared-out", "Account.lean",
+               "def remainder (ms : List Member) : Nat := ms.countP (· = .remainder)",
+               "def remainder (ms : List Member) : Nat := ms.countP (· ≠ .judged)",
+               ("Calculus.declared_out_never_counts", "Calculus.remainder_counts", "Calculus.whole_iff_no_remainder")),
+    CoreMutant("whole-ignores-remainder", "Account.lean",
+               "def whole (ms : List Member) : Bool := remainder ms == 0",
+               "def whole (ms : List Member) : Bool := remainder ms == remainder ms",
+               ("Calculus.whole_counts", "Calculus.whole_iff_no_remainder")),
+    CoreMutant("universal-skips-whole", "Account.lean",
+               "  else if !whole (ms.map (·.1)) then .unknown\n",
+               "",
+               ("Calculus.universal_yes_iff",)),
+    CoreMutant("universal-empty-yes", "Account.lean",
+               "  else if (judgedOf ms).isEmpty && !allowEmpty then .unknown\n",
+               "",
+               ("Calculus.universal_yes_iff",)),
+    CoreMutant("reported-accepted", "Evidence.lean",
+               "  | .waived => a.waived\n  | _ => false",
+               "  | .waived => a.waived\n  | .reported => a.waived\n  | _ => false",
+               ("Calculus.reported_never_met",)),
+    CoreMutant("attested-reads-satisfied", "Evidence.lean",
+               "    | .attested, _ => .attested",
+               "    | .attested, _ => .satisfied",
+               ("Calculus.class_never_promoted", "Calculus.satisfied_only_by_current_pass")),
+    CoreMutant("inf-is-or", "Evidence.lean",
+               "  ⟨a.satisfied && b.satisfied, a.attested && b.attested, a.waived && b.waived⟩",
+               "  ⟨a.satisfied || b.satisfied, a.attested || b.attested, a.waived || b.waived⟩",
+               ("Calculus.inf_assoc", "Calculus.inf_comm", "Calculus.inf_top", "Calculus.met_inf")),
+    CoreMutant("deciding-takes-oldest", "Evidence.lean",
+               "  (rs.filter counts).foldl\n    (fun best r => match best with\n      | none => some r\n      | some b => if seq b ≤ seq r then some r else some b) none",
+               "  (rs.filter counts).foldl\n    (fun best r => match best with\n      | none => some r\n      | some b => if seq r ≤ seq b then some r else some b) none",
+               ("Calculus.deciding_is_newest", "Calculus.deciding_mem", "Calculus.deciding_none_iff")),
+    CoreMutant("deciding-counts-unbound", "Evidence.lean",
+               "  (rs.filter counts).foldl\n    (fun best r => match best with\n      | none => some r\n      | some b => if seq b ≤ seq r then some r else some b) none",
+               "  rs.foldl\n    (fun best r => match best with\n      | none => some r\n      | some b => if seq b ≤ seq r then some r else some b) none",
+               ("Calculus.deciding_is_newest", "Calculus.deciding_mem", "Calculus.deciding_none_iff", "Calculus.uncounted_never_decides")),
+    CoreMutant("own-takes-other", "Evidence.lean",
+               "  | .own, .named | .own, .this => true",
+               "  | .own, .named | .own, .this | .own, .other => true",
+               ("Calculus.other_never_answers_bound", "Calculus.own_is_unshared")),
+    CoreMutant("answers-ignores-ground", "Evidence.lean",
+               "  c.grounds && w.takes c.issuer && (Tie.of c.named c.aim).bound w.binding",
+               "  w.takes c.issuer && (Tie.of c.named c.aim).bound w.binding",
+               ("Calculus.answers_inf", "Calculus.answers_needs_ground", "Calculus.issuer_refines_class", "Calculus.want_narrows", "Calculus.want_top")),
+    CoreMutant("answers-ignores-takes", "Evidence.lean",
+               "  c.grounds && w.takes c.issuer && (Tie.of c.named c.aim).bound w.binding",
+               "  c.grounds && (Tie.of c.named c.aim).bound w.binding",
+               ("Calculus.answers_inf", "Calculus.answers_needs_taken", "Calculus.issuer_refines_class", "Calculus.want_narrows")),
+    CoreMutant("named-wins-over-other", "Evidence.lean",
+               "  | .other, _ => .other\n  | _, true => .named",
+               "  | _, true => .named\n  | .other, _ => .other",
+               ("Calculus.other_never_answers_bound", "Calculus.tie_other_wins")),
+    CoreMutant("unnamed-this-named", "Evidence.lean",
+               "  | .this, false => .this",
+               "  | .this, false => .named",
+               ("Calculus.tie_named_needs_naming",)),
+    CoreMutant("own-drops-named", "Evidence.lean",
+               "  | .own, .named | .own, .this => true",
+               "  | .own, .this => true",
+               ("Calculus.answers_inf", "Calculus.bound_mono")),
+    CoreMutant("inf-takes-looser", "Evidence.lean",
+               "def Binding.min (a b : Binding) : Binding := if a.rank ≤ b.rank then a else b",
+               "def Binding.min (a b : Binding) : Binding := if a.rank ≤ b.rank then b else a",
+               ("Calculus.answers_inf",)),
+    CoreMutant("statement-checked", "Evidence.lean",
+               "  | .statement => .attested\n  | _ => .checked",
+               "  | _ => .checked",
+               ("Calculus.attested_only_statement",)),
+    CoreMutant("need-default-loosens-named", "Evidence.lean",
+               "  if listedOwn then .own else if named then .named else if defaultOwn then .own else .any",
+               "  if listedOwn || defaultOwn then .own else if named then .named else .any",
+               ("Calculus.need_default_narrows", "Calculus.need_default_keeps_named")),
+    CoreMutant("account-read-set-aside", "Account.lean",
+               "  if read then .judged",
+               "  if read && !stated then .judged",
+               ("Calculus.read_never_set_aside",)),
+    CoreMutant("account-other-bytes", "Account.lean",
+               "  else if stated && aboutPresent then .declaredOut",
+               "  else if stated then .declaredOut",
+               ("Calculus.set_aside_needs_present",)),
+    CoreMutant("account-set-aside-judges", "Account.lean",
+               "  else .remainder\n",
+               "  else .judged\n",
+               ("Calculus.set_aside_never_judged", "Calculus.set_aside_needs_present")),
+    CoreMutant("site-skips-on-doubt", "Site.lean",
+               "  !(included == .no || excluded == .yes)",
+               "  !(included != .yes || excluded == .yes)",
+               ("Calculus.doubt_keeps_rule", "Calculus.skip_needs_told")),
+    CoreMutant("site-ignores-exclusion", "Site.lean",
+               "  !(included == .no || excluded == .yes)",
+               "  !(included == .no || (excluded == .yes && false))",
+               ("Calculus.applies_told", "Calculus.excluded_never_applies")),
+    CoreMutant("undecided-passes-closed", "Site.lean",
+               "  | .ask => .ask\n  | .deny => .deny\n\ndef Site.decide",
+               "  | .ask => .pass\n  | .deny => .deny\n\ndef Site.decide",
+               ("Calculus.closed_pass_iff",)),
+    CoreMutant("posture-overrides-judged", "Site.lean",
+               "  | .judged d => d\n",
+               "  | .judged _ => p.undecided\n",
+               ("Calculus.closed_pass_iff", "Calculus.judged_unchanged", "Calculus.open_is_declared", "Calculus.stricter_never_loosens")),
+    CoreMutant("stricter-takes-first", "Site.lean",
+               "  | .deny, _ | _, .deny => .deny\n  | .ask, _ | _, .ask => .ask\n  | .open, .open => .open",
+               "  | a, _ => a",
+               ("Calculus.stricter_comm", "Calculus.stricter_open_left")),
+    CoreMutant("resolve-first-wins", "Referent.lean",
+               "    | .some r => if rest.all (fun c' => c'.referent == some r) then .one r else .ambiguous",
+               "    | .some r => .one r",
+               ("Calculus.resolve_one_agree", "Calculus.resolve_one_mem")),
+    CoreMutant("resolve-falls-back", "Referent.lean",
+               "  match cs.filter (Candidate.top cs) with",
+               "  match cs with",
+               ("Calculus.resolve_one_agree", "Calculus.resolve_one_mem")),
+    CoreMutant("resolve-ignores-missing-offer", "Referent.lean",
+               "if rest.all (fun c' => c'.referent == some r) then",
+               "if rest.all (fun c' => c'.referent == some r || c'.referent == none) then",
+               ("Calculus.resolve_one_agree",)),
+    CoreMutant("settle-keeps-change-behind", "Referent.lean",
+               "  else if ws.claimsChange w && !refutable then ws.unknown\n",
+               "",
+               ("Calculus.change_needs_refutable",)),
+    # another name (#22): a phrase that resolves is never offered
+    CoreMutant("nameable-ignores-resolution", "Referent.lean",
+               "  res = .none ∧ carries = true ∧ t ∉ shown\n",
+               "  True ∧ carries = true ∧ t ∉ shown\n",
+               ("Calculus.nameable_unresolved", "Calculus.nameable_ambiguous_never")),
+    # another name (#22): a thing shown first was not missed
+    CoreMutant("nameable-ignores-shown", "Referent.lean",
+               "  res = .none ∧ carries = true ∧ t ∉ shown\n",
+               "  res = .none ∧ carries = true ∧ True\n",
+               ("Calculus.nameable_unshown",)),
+    # --at (#43): as of a commit, only a verdict resolved at that commit
+    CoreMutant("as-of-any-snapshot", "Referent.lean",
+               "  settle ws (decide (s = c)) true w",
+               "  settle ws true true w",
+               ("Calculus.asOf_elsewhere_unknown",)),
+    CoreMutant("as-of-withholds-all", "Referent.lean",
+               "  settle ws (decide (s = c)) true w",
+               "  settle ws false true w",
+               ("Calculus.asOf_at_commit",)),
+    # links from history (#31): a derived edge is beside the records, and
+    # "no tracker item" needs the whole walk (law U)
+    CoreMutant("derived-counted", "History.lean",
+               "def Held.records (h : Held) : KB := h.kb",
+               "def Held.records (h : Held) : KB := { h.kb with links := h.kb.links ++ h.derived.map Derived.asLink }",
+               ("Calculus.History.derived_never_a_record",)),
+    CoreMutant("tracker-ignores-witness", "History.lean",
+               "def tracked (w : Walk) : Tri := search (whole w.members) w.found",
+               "def tracked (w : Walk) : Tri := search (whole w.members) false",
+               ("Calculus.History.tracked_witness",)),
+    CoreMutant("tracker-never-none", "History.lean",
+               "def tracked (w : Walk) : Tri := search (whole w.members) w.found",
+               "def tracked (w : Walk) : Tri := search false w.found",
+               ("Calculus.History.whole_walk_none", "Calculus.History.no_tracker_needs_whole")),
+    CoreMutant("shallow-walk-whole", "History.lean",
+               "  (if w.shallow then [Member.remainder] else []) ++\n",
+               "  ([] : List Member) ++\n",
+               ("Calculus.History.shallow_never_none",)),
+    CoreMutant("cut-walk-whole", "History.lean",
+               "    (if w.cut then [Member.remainder] else []) ++\n",
+               "    ([] : List Member) ++\n",
+               ("Calculus.History.cut_never_none",)),
+    CoreMutant("unread-trailer-ignored", "History.lean",
+               "    List.replicate w.unread Member.remainder\n\n",
+               "    ([] : List Member)\n\n",
+               ("Calculus.History.unread_never_none",)),
+    # the execution view (#332): an asserted edge has a source, "no edge"
+    # needs the whole scope (law U), and a class is never promoted (law P)
+    CoreMutant("edge-from-name", "Execution.lean",
+               "def edges (ds : List Def) (fs : List Field) : List Edge := fs.map (Field.edge ds)",
+               "def edges (ds : List Def) (fs : List Field) : List Edge := fs.map (Field.edge ds) ++ ds.map (fun d => ⟨\"\", \"named\", d.id, .one d⟩)",
+               ("Calculus.Execution.execution_edge_has_source", "Calculus.Execution.execution_unresolved_kept")),
+    CoreMutant("unresolved-edge-dropped", "Execution.lean",
+               "def edges (ds : List Def) (fs : List Field) : List Edge := fs.map (Field.edge ds)",
+               "def edges (ds : List Def) (fs : List Field) : List Edge := (fs.map (Field.edge ds)).filter (·.target != .none)",
+               ("Calculus.Execution.execution_edge_has_source", "Calculus.Execution.execution_unresolved_kept")),
+    CoreMutant("ambiguous-picked", "Execution.lean",
+               "  | _ => .ambiguous",
+               "  | d :: _ => .one d",
+               ("Calculus.Execution.execution_reference_unique",)),
+    CoreMutant("unread-root-judged", "Execution.lean",
+               "  | .unread | .missing | .ambiguous => .remainder",
+               "  | .unread => .judged\n  | .missing | .ambiguous => .remainder",
+               ("Calculus.Execution.execution_unread_root_never_none",)),
+    CoreMutant("unresolved-not-counted", "Execution.lean",
+               "  s.roots.map Root.member ++ List.replicate s.unresolved Member.remainder",
+               "  s.roots.map Root.member",
+               ("Calculus.Execution.execution_unread_root_never_none", "Calculus.Execution.execution_unresolved_never_none")),
+    CoreMutant("edge-absence-without-whole", "Execution.lean",
+               "def anyEdge (s : Scope) (found : Bool) : Tri := search (whole s.members) found",
+               "def anyEdge (s : Scope) (found : Bool) : Tri := search true found",
+               ("Calculus.Execution.execution_absence_needs_whole",)),
+    CoreMutant("edge-witness-ignored", "Execution.lean",
+               "def anyEdge (s : Scope) (found : Bool) : Tri := search (whole s.members) found",
+               "def anyEdge (s : Scope) (found : Bool) : Tri := search (whole s.members) false",
+               ("Calculus.Execution.execution_edge_witness",)),
+    CoreMutant("edge-never-none", "Execution.lean",
+               "def anyEdge (s : Scope) (found : Bool) : Tri := search (whole s.members) found",
+               "def anyEdge (s : Scope) (found : Bool) : Tri := search false found",
+               ("Calculus.Execution.execution_absence_needs_whole", "Calculus.Execution.execution_whole_none")),
+    CoreMutant("observation-checked", "Execution.lean",
+               "  | .observation => some .reported\n  | .record c p o => some (stand c p o)",
+               "  | .observation => some .satisfied\n  | .record c p o => some (stand c p o)",
+               ("Calculus.Execution.execution_class_not_promoted", "Calculus.Execution.execution_observation_never_met", "Calculus.Execution.execution_satisfied_only_checked")),
+    CoreMutant("grant-observed", "Execution.lean",
+               "def Source.standing : Source → Option Standing\n  | .declaration => none",
+               "def Source.standing : Source → Option Standing\n  | .declaration => some .reported",
+               ("Calculus.Execution.execution_class_not_promoted", "Calculus.Execution.execution_grant_never_observed")),
+    CoreMutant("settle-judges-unresolved", "Referent.lean",
+               "  if !resolved then ws.unknown\n",
+               "  if false then ws.unknown\n",
+               ("Calculus.change_needs_refutable", "Calculus.judge_needs", "Calculus.unresolved_never_judged")),
+    CoreMutant("settle-drops-fresh", "Referent.lean",
+               "  else if ws.claimsChange w && !refutable then ws.unknown\n  else w",
+               "  else if ws.claimsChange w && !refutable then ws.unknown\n  else ws.unknown",
+               ("Calculus.settle_identity", "Calculus.unclaimed_survives")),
+    CoreMutant("refines-up-to-unknown", "Knowledge.lean",
+               "def Words.refines (v w : W) : Prop := v = w ∨ v = ws.unknown",
+               "def Words.refines (v w : W) : Prop := v = w ∨ w = ws.unknown",
+               ("Calculus.Words.refines_trans", "Calculus.Words.unknown_refines",
+                "Calculus.Words.refines_unknown_iff", "Calculus.Words.told_refines",
+                "Calculus.Words.refines_disagree", "Calculus.Tri.words_refines_iff",
+                "Calculus.settle_monotone", "Calculus.settle_below")),
+    CoreMutant("unknown-told", "Knowledge.lean",
+               "def Words.told (w : W) : Prop := w ≠ ws.unknown",
+               "def Words.told (w : W) : Prop := True",
+               ("Calculus.Words.told_refines", "Calculus.Words.unknown_never_told")),
+    CoreMutant("search-partial-says-no", "Account.lean",
+               "  if found then .yes else if isWhole then .no else .unknown",
+               "  if found then .yes else .no",
+               ("Calculus.absence_needs_whole",)),
+    # law V over a chain (#292): out of fuel is not a whole chain
+    CoreMutant("climb-fuel-out-whole", "Kinds.lean",
+               "  | 0, k => ([k], false)",
+               "  | 0, k => ([k], true)",
+               ("Calculus.climb_complete", "Calculus.climb_whole_root", "Calculus.unread_never_no")),
+    # law V: an unread declaration is not a root
+    CoreMutant("climb-unread-whole", "Kinds.lean",
+               "    | .unread => ([k], false)",
+               "    | .unread => ([k], true)",
+               ("Calculus.climb_unread",)),
+    # law V: the kind itself is a candidate
+    CoreMutant("isA-skips-kind", "Kinds.lean",
+               "  search (climb up fuel k).2 ((climb up fuel k).1.any listed)",
+               "  search (climb up fuel k).2 ((climb up fuel k).1.tail.any listed)",
+               ("Calculus.isA_complete", "Calculus.isA_flat", "Calculus.isA_witness")),
+    # law V over a typed value: nothing converts
+    CoreMutant("typed-coerces", "Kinds.lean",
+               "  | .bool, .bool, _ => .yes\n",
+               "  | .bool, .bool, _ => .yes\n  | .int _ _, .bool, _ => .yes\n",
+               ("Calculus.typed_no_coercion",)),
+    # law V: a bound that is given holds
+    CoreMutant("range-strict", "Kinds.lean",
+               "| some l => decide (l ≤ i)",
+               "| some l => decide (l < i)",
+               ("Calculus.typed_range",)),
+    # law V: an enumerated word is one of those listed
+    CoreMutant("enum-always", "Kinds.lean",
+               "  | .oneOf, .text, a => if a then .yes else .no",
+               "  | .oneOf, .text, _ => .yes",
+               ("Calculus.typed_enum",)),
+    # law V: a value that could not be read is not told
+    CoreMutant("unread-value-no", "Kinds.lean",
+               "  | _, .unread, _ => .unknown",
+               "  | _, .unread, _ => .no",
+               ("Calculus.unread_value_untyped",)),
+    # law R over namespaces (#298): an ambiguity in the own namespace is never settled by the root
+    CoreMutant("scoped-ambiguous-falls", "Namespaces.lean",
+               "  | .none => root\n  | r => r",
+               "  | .none => root\n  | .ambiguous => root\n  | r => r",
+               ("Calculus.scoped_ambiguous_never_one", "Calculus.scoped_one_from", "Calculus.scoped_own_first")),
+    # law R: the own namespace comes first
+    CoreMutant("scoped-root-first", "Namespaces.lean",
+               "  scopedRes (resolve own) (resolve root)",
+               "  scopedRes (resolve root) (resolve own)",
+               ("Calculus.scoped_ambiguous_never_one", "Calculus.scoped_one_from", "Calculus.scoped_own_first")),
+    # law R: a qualified name is exactly the declarations at its path
+    CoreMutant("qualified-other-paths", "Namespaces.lean",
+               "  (ds.filter (fun d => d.1 == path)).map",
+               "  (ds.filter (fun d => d.1 != path)).map",
+               ("Calculus.qualified_exact",)),
+    # the vocabulary checker (#300): a chain that never ends is reported
+    CoreMutant("cycle-is-wf", "Ontology.lean",
+               "  [.kindTwice d.name, .chainBroken d.name] ++\n",
+               "  [.kindTwice d.name] ++\n",
+               ("Calculus.Ontology.check_sound",)),
+    # the vocabulary checker (#300): an `is_a` naming nothing is reported
+    CoreMutant("undeclared-parent-ok", "Ontology.lean",
+               "  d.parent.toList.map (.parentUndeclared d.name) ++\n",
+               "  ([] : List Fault) ++\n",
+               ("Calculus.Ontology.check_sound",)),
+    # the vocabulary checker (#300): an edge out of a final state is reported
+    CoreMutant("final-leaves-ok", "Ontology.lean",
+               "    [.edgeUndeclared d.name e.1 e.2, .edgeFromFinal d.name e.1 e.2, .edgeTwice d.name e.1 e.2]) ++",
+               "    [.edgeUndeclared d.name e.1 e.2, .edgeTwice d.name e.1 e.2]) ++",
+               ("Calculus.Ontology.check_sound",)),
+    # the vocabulary checker (#300): a sound field is never reported
+    CoreMutant("extra-fault", "Ontology.lean",
+               "(fun f => f.key = key ∧ f.shape.inverted = true))",
+               "(fun f => f.key = key ∧ f.shape.inverted = false))",
+               ("Calculus.Ontology.check_complete", "Calculus.Ontology.check_sound",
+                "Calculus.Ontology.harbor_wf")),
+    # the vocabulary checker (#300): everything it reports holds
+    CoreMutant("check-reports-all", "Ontology.lean",
+               "def check (v : Vocabulary) : List Fault := (candidates v).filter (·.bad v)",
+               "def check (v : Vocabulary) : List Fault := (candidates v).filter (fun f => f.bad v || true)",
+               ("Calculus.Ontology.check_witness", "Calculus.Ontology.check_complete",
+                "Calculus.Ontology.harbor_wf")),
+    # a record against a vocabulary (#301): an untyped place is not a fit
+    CoreMutant("fits-with-untyped", "Vocabulary.lean",
+               "  else if .untyped ∈ ps then .untyped\n  else if .fits ∈ ps then .fits\n",
+               "  else if .fits ∈ ps then .fits\n",
+               ("Calculus.Fit.all_admits_iff", "Calculus.Fit.all_is_universal", "Calculus.Fit.fits_iff",
+                "Calculus.Fit.free_iff_silent")),
+    # a record against a vocabulary (#301): a key an ancestor requires is a place
+    CoreMutant("own-kind-only", "Instance.lean",
+               "    let ds := v.chainDecls w\n",
+               "    let ds := (v.chainDecls w).take 1\n",
+               ("Calculus.Instance.ancestor_speaks", "Calculus.Instance.lonely_misfit")),
+    # a record against a vocabulary (#301): a count over a whole KB is told
+    CoreMutant("count-never-whole", "Instance.lean",
+               "&& yes.all (fun l => l.target.isSome) &&",
+               "&& false &&",
+               ("Calculus.Instance.wf_decides",)),
+    # the words the readers share (#340): a closed word ends a link, told or not
+    CoreMutant("live-closed-counts", "Instance.lean",
+               "  if state ∈ closedWords then .no\n",
+               "  if False then .no\n",
+               ("Calculus.Instance.live_closed_never_counts", "Calculus.Instance.live_yes_iff")),
+    # an unread lifecycle leaves a link untold
+    CoreMutant("live-unread-counts", "Instance.lean",
+               "  else .unknown\n\n/-- A link whose status",
+               "  else .yes\n\n/-- A link whose status",
+               ("Calculus.Instance.live_final_never_counts", "Calculus.Instance.live_unknown_when_lifecycle_unread",
+                "Calculus.Instance.live_yes_iff")),
+    # a final state ends a link
+    CoreMutant("live-final-counts", "Instance.lean",
+               "  else if told then (if state ∈ finals then .no else .yes)\n",
+               "  else if told then .yes\n",
+               ("Calculus.Instance.live_final_never_counts", "Calculus.Instance.live_yes_iff")),
+    # a told lifecycle tells every link
+    CoreMutant("live-told-doubts", "Instance.lean",
+               "  else if told then (if state ∈ finals then .no else .yes)\n",
+               "  else if told then (if state ∈ finals then .no else .unknown)\n",
+               ("Calculus.Instance.live_told_known", "Calculus.Instance.live_yes_iff")),
+    # an empty list is no value
+    CoreMutant("present-empty-list", "Instance.lean",
+               "  | .list t, _ => t\n",
+               "  | .list _, _ => true\n",
+               ("Calculus.Instance.present_never_empty",)),
+    # a boolean is a value only for a key a field declares
+    CoreMutant("present-bool-always", "Instance.lean",
+               "  | .bool, typed => typed\n",
+               "  | .bool, _ => true\n",
+               ("Calculus.Instance.present_bool_iff_typed",)),
+    # out: counts live links only (D1)
+    CoreMutant("out-any-link", "Where.lean",
+               "    (ls.any (fun l => decide (l.live t = .yes) && l.target.isSome))",
+               "    (ls.any (fun l => l.target.isSome))",
+               ("Calculus.Instance.out_is_count", "Calculus.Instance.out_closed_never_counts",
+                "Calculus.Instance.out_alias_witness")),
+    # out: "none" needs the whole
+    CoreMutant("out-none-partial", "Where.lean",
+               "  search (kb.whole && ls.all (fun l => decide (l.live t ≠ .unknown) &&",
+               "  search (ls.all (fun l => decide (l.live t ≠ .unknown) &&",
+               ("Calculus.Instance.out_is_count", "Calculus.Instance.out_no_needs_whole")),
+    # in: counts live links only
+    CoreMutant("in-any-link", "Where.lean",
+               "    (ls.any (fun l => decide (l.live t = .yes)))",
+               "    (!ls.isEmpty)",
+               ("Calculus.Instance.in_iff_live_end",)),
+    # in: "none" needs the whole
+    CoreMutant("in-none-partial", "Where.lean",
+               "  search (kb.whole && ls.all (fun l => decide (l.live t ≠ .unknown)) &&",
+               "  search (ls.all (fun l => decide (l.live t ≠ .unknown)) &&",
+               ("Calculus.Instance.in_no_needs_whole",)),
+    # out: reads the from as written (#343)
+    CoreMutant("out-raw-from", "Where.lean",
+               "    kb.fromIs l.src a.id = .yes ∧ l.rel = rel ∧ aims to l.target = true)\n  let maybe",
+               "    l.src = a.id ∧ l.rel = rel ∧ aims to l.target = true)\n  let maybe",
+               ("Calculus.Instance.out_is_count", "Calculus.Instance.out_alias_witness",
+                "Calculus.Instance.out_ambiguous_no_witness")),
+    # out: a link whose from may be the record is ignored
+    CoreMutant("out-ambiguous-ignored", "Where.lean",
+               " && maybe.all (fun l => decide (l.live t = .no)))\n    (ls.any (fun l => decide (l.live t = .yes) && l.target.isSome))",
+               ")\n    (ls.any (fun l => decide (l.live t = .yes) && l.target.isSome))",
+               ("Calculus.Instance.out_is_count", "Calculus.Instance.out_ambiguous_never_no",
+                "Calculus.Instance.out_no_needs_whole")),
+    # in: a link whose from may be the source asked for is ignored
+    CoreMutant("in-ambiguous-ignored", "Where.lean",
+               "  search (kb.whole && ls.all (fun l => decide (l.live t ≠ .unknown)) &&\n      maybe.all (fun l => decide (l.live t = .no)))",
+               "  search (kb.whole && ls.all (fun l => decide (l.live t ≠ .unknown)) &&\n      true)",
+               ("Calculus.Instance.in_ambiguous_never_no",)),
+    # has: reads a key as `required` does (D3)
+    CoreMutant("has-any-value", "Where.lean",
+               "  | some _ => search true (a.present (typedOf v a) key)",
+               "  | some _ => search true (decide (a.held key ≠ .absent))",
+               ("Calculus.Instance.has_iff_present", "Calculus.Instance.has_no_iff_required_misfit")),
+    # fit: includes the counted places (D2)
+    CoreMutant("fit-without-count", "Where.lean",
+               "    statePlace a.state (assetTable v a) ++ countPlaces v kb a)) w",
+               "    statePlace a.state (assetTable v a))) w",
+               ("Calculus.Instance.fit_atom_eq_fit",)),
+    # fit: an untyped record is refused no word
+    CoreMutant("fit-untyped-refused", "Where.lean",
+               "  if f = w then .yes else if f = .untyped then .unknown else .no",
+               "  if f = w then .yes else .no",
+               ("Calculus.Instance.fit_is_iff",)),
+    # a record against a vocabulary (#301): an end's chain is climbed to its root
+    CoreMutant("end-fuel-zero", "Instance.lean",
+               "  if k ∈ v.kindNames then isA v.up v.kinds.length (fun x => decide (x ∈ ws)) k\n",
+               "  if k ∈ v.kindNames then isA v.up 0 (fun x => decide (x ∈ ws)) k\n",
+               ("Calculus.Instance.wf_decides",)),
+    # a link's end (#343): an ID decides alone, before another name
+    CoreMutant("endof-name-first", "Instance.lean",
+               "  «scoped» (kb.byId text) (kb.byName text)",
+               "  «scoped» (kb.byName text) (kb.byId text)",
+               ("Calculus.Instance.endOf_id", "Calculus.Instance.endOf_no_id")),
+    # an ambiguous from is a doubt for each asset it may name, never a miss
+    CoreMutant("fromis-ambiguous-miss", "Instance.lean",
+               "    if (kb.byId src ++ kb.byName src).any (fun c => c.referent = some id) then .unknown else .no",
+               "    .no",
+               ("Calculus.Instance.fromIs_ambiguous",)),
+    # the count reads the from as written: the #343 seam
+    CoreMutant("count-raw-from", "Instance.lean",
+               "  let ls := kb.links.filter (fun l => kb.fromIs l.src a.id = .yes ∧ l.rel = r.name)",
+               "  let ls := kb.links.filter (fun l => l.src = a.id ∧ l.rel = r.name)",
+               ("Calculus.Instance.ends_alias_counted", "Calculus.Instance.wf_decides")),
+    # the count ignores a link whose from may be the subject
+    CoreMutant("count-ambiguous-ignored", "Instance.lean",
+               "&& yes.all (fun l => l.target.isSome) &&\n      maybe.all (fun l => l.live t = .no))",
+               "&& yes.all (fun l => l.target.isSome))",
+               ("Calculus.Instance.ends_ambiguous_not_whole", "Calculus.Instance.wf_decides")),
+    # another name is read whole: every asset it names is a candidate
+    CoreMutant("byname-first-only", "Instance.lean",
+               "  (kb.names.filter (fun n => n.1 = text)).map (fun n => ⟨0, some n.2⟩)",
+               "  ((kb.names.filter (fun n => n.1 = text)).take 1).map (fun n => ⟨0, some n.2⟩)",
+               ("Calculus.Instance.endOf_name", "Calculus.Instance.endOf_two_names",
+                "Calculus.Instance.fromIs_ambiguous")),
+)
+
+
+def calibrate_core(mutant: CoreMutant, scratch: Path) -> None:
+    """A core mutant: the Calculus library alone, built against the mutated
+    definition; the named theorems, and only they, must fail."""
+    project = scratch / "proofs"
+    project.mkdir()
+    for name in ("lakefile.toml", "lean-toolchain", "lake-manifest.json", "Calculus.lean"):
+        shutil.copy2(PROOFS / name, project / name)
+    shutil.copytree(CALCULUS, project / "Calculus")
+    source = project / "Calculus" / mutant.file
+    text = source.read_text()
+    if text.count(mutant.before) != 1:
+        raise SystemExit(f"FAIL core {mutant.name}: mutation site does not match exactly once")
+    source.write_text(text.replace(mutant.before, mutant.after))
+    (project / ".lake").mkdir()
+    os.symlink(PROOFS / ".lake" / "packages", project / ".lake" / "packages")
+    build = kernel.run(["lake", "build", "Calculus"], project)
+    if build.returncode == 0:
+        raise SystemExit(f"FAIL core {mutant.name}: the calculus still builds against the mutation")
+    failures, unattributed = kernel.failing_theorems(build.stdout, project)
+    if unattributed:
+        print(build.stdout)
+        raise SystemExit(f"FAIL core {mutant.name}: errors outside the theorem files: {unattributed}")
+    expected = set(mutant.fails)
+    if failures != expected:
+        print(build.stdout)
+        raise SystemExit(f"FAIL core {mutant.name}: expected {sorted(expected)} to fail, got {sorted(failures)}")
+    print(f"core calibration: {mutant.name} rejected by {', '.join(sorted(failures))}", flush=True)
+
+
+# Calculus claims proved from other claims, not by unfolding a definition:
+# a mutated definition breaks the claims they follow from, and these still
+# build. Each names what it follows from, so the list is reviewed with it.
+DERIVED = {
+    "Calculus.History.ends_ignore_derived": "derived_never_a_record: the count reads the records, which history does not change",
+    "Calculus.History.out_ignores_derived": "derived_never_a_record: out: reads the records, which history does not change",
+    "Calculus.History.in_ignores_derived": "derived_never_a_record: in: reads the records, which history does not change",
+    "Calculus.History.fit_ignores_derived": "derived_never_a_record: fit: reads the records, which history does not change",
+    "Calculus.adopt_never_meets": "Tri.all_eq_yes: a list whose first word is not yes is not all yes; adopt is not read, so no definition of it can break this",
+    "Calculus.expect_unknown_never_passes": "Tri.unknown_never_admits at the word expect gave: a doubt is not admitted whatever the expectation",
+    "Calculus.none_means_no_row_matches": "none_needs_whole with listing_complete: a whole scan with nothing undecided that shows no row has no record that is yes",
+    "Calculus.path_witness": "search_yes_iff at a checker that said true: a path that passes is found, whatever the walk's extent",
+    "Calculus.cited_scoped_ambiguous_untold": "cited_fresh_iff and cited_told_names_one over scoped_ambiguous_never_one: an ambiguous name is not one declaration",
+    "Calculus.Thing.mem_all": "decided over the constructors of Thing",
+    "Calculus.Thing.reaches_lower": "names_lower along a chain of references",
+    "Calculus.Thing.names_acyclic": "reaches_lower: a rank never below itself",
+    "Calculus.use_needs_generation": "resolve_one_mem with unresolved_never_judged",
+    "Calculus.evidence_needs_generation": "answered_iff_witness with answers_needs_ground",
+    "Calculus.unknown_never_clean": "pass_clean_iff at a policy holding unknown",
+    "Calculus.no_policy_is_declared": "pass_clean_iff at a policy with an unmet requirement",
+    "Calculus.pass_refines_admit": "pass_clean_iff with admit_pass_iff",
+    "Calculus.settle_and": "settle withholds on a guard of resolved and passes w otherwise; no definition of settle that only withholds breaks it",
+    "Calculus.settle_idem": "settle_only_withholds with settle_unknown: settling a word settle gave changes nothing",
+    "Calculus.Life.asking_only_withholds": "gated_clean_iff at both policies: the iff has the policy only as a hypothesis, so no definition of gated that keeps it can break this",
+    "Calculus.differ_perm": "differ_iff: the members decide differ, and a permutation keeps them",
+    "Calculus.isEmpty_perm": "List.isEmpty_iff: only the empty list permutes to the empty list",
+    "Calculus.counted_place": "decided over the table of placed at declared yes, and Fit.tri",
+    "Calculus.answered_iff_witness": "List.any over answers: a witness search for every definition of answers",
+    "Calculus.answered_is_search": "search_yes_iff with answered_iff_witness",
+    "Calculus.issuer_never_promoted": "class_never_promoted at the issuer's class",
+    "Calculus.issuers_top": "decided over Accept.top and the table of met",
+    "Calculus.Tri.le_refl": "decided over the three words of leb",
+    "Calculus.Tri.le_trans": "decided over the three words of leb",
+    "Calculus.Tri.le_antisymm": "decided over the three words of leb",
+    "Calculus.Tri.refines_only_unknown": "decided over the three words of leb",
+    "Calculus.Tri.and_assoc": "decided over the table of and",
+    "Calculus.Tri.and_idem": "decided over the table of and",
+    "Calculus.Tri.and_yes": "decided over the table of and",
+    "Calculus.Tri.and_mono": "decided over the tables of and and leb",
+    "Calculus.Tri.and_eq_yes": "decided over the table of and",
+    "Calculus.Tri.all_eq_no": "and_eq_no",
+    "Calculus.Tri.all_mono": "and_mono",
+    "Calculus.Tri.more_never_admits": "all_append, admits_iff",
+    "Calculus.Decision.join_assoc": "decided over the table of join",
+    "Calculus.Decision.join_idem": "decided over the table of join",
+    "Calculus.Decision.pass_join": "decided over the table of join",
+    "Calculus.Decision.join_eq_pass": "decided over the table of join",
+    "Calculus.unknown_never_passes": "admit_pass_iff",
+    "Calculus.no_never_passes": "admit_pass_iff",
+    "Calculus.unscoped_applies": "the definition of Site.applies",
+    "Calculus.remainder_append": "List.countP_append",
+    "Calculus.whole_append": "remainder_append",
+    "Calculus.judged_never_counts": "the definition of remainder",
+    "Calculus.remainder_never_whole": "universal_yes_iff, whole_iff_no_remainder",
+    "Calculus.empty_never_yes": "universal_yes_iff",
+    "Calculus.universal_sound": "universal_yes_iff",
+    "Calculus.universal_no_of_witness": "the first branch of universal",
+    "Calculus.search_yes_iff": "the first branch of search",
+    "Calculus.met_narrows": "decided over the standings and the policy's three fields",
+    "Calculus.unknown_never_met": "the definition of met",
+    "Calculus.inf_idem": "decided over the policy's three fields",
+    "Calculus.older_never_outvotes": "deciding_is_newest",
+    "Calculus.posture_only_narrows": "decided over the bases and postures",
+    "Calculus.stricter_assoc": "decided over the postures",
+    "Calculus.resolve_nil": "the definition of resolve",
+    "Calculus.resolve_order_free": "resolve_one_mem, resolve_one_agree",
+    "Calculus.settle_only_withholds": "decided over the definition of settle",
+    "Calculus.settle_refines": "decided over the definition of settle",
+    "Calculus.unresolved_unknown": "the definition of about",
+    "Calculus.asOf_needs_commit": "asOf_elsewhere_unknown and asOf_at_commit, by cases on whether the snapshot is the commit",
+    "Calculus.Words.refines_refl": "the first disjunct of refines",
+    "Calculus.Life.final_stays": "off_table_refused at final_absorbs",
+    "Calculus.Life.cursor_never_back": "firstOpen_some, firstOpen_none and firstOpen_le with final_along",
+    "Calculus.Manner.never_promoted": "rank_joinAll, from rank_join",
+    "Calculus.silent_admits_all": "Fit.free_iff_silent: a free record is admitted",
+    "Calculus.conforms_needs_whole": "remainder_never_whole at an untyped record",
+    "Calculus.misfit_never_conforms": "universal_no_of_witness at a misfit record",
+    "Calculus.Life.ofTable_final": "final_stays: Life.ofTable proves final_absorbs in its definition",
+    "Calculus.isA_no_needs_whole": "absence_needs_whole at the chain's search",
+    "Calculus.cycle_never_no": "climb_whole_root with climb_reaches: a whole chain ends at a root",
+    "Calculus.typed_range_closed": "typed_range at two given bounds",
+    "Calculus.unread_value_never_misfit": "unread_value_untyped, placed at a declared place",
+    "Calculus.typed_misfit_needs_read": "unread_value_never_misfit",
+    "Calculus.scoped_not_found": "the definition of scopedRes at two empty steps",
+    "Calculus.scoped_flat": "the definition of scopedRes: a step that found nothing is its own fall-back",
+    "Calculus.scopedAt_root": "scoped_flat at the root namespace",
+    "Calculus.Invariant.iter_complete": "exists_stable, stable_closed and iter_mono: a fixed point before as many rounds as there are states holds every state a path reaches",
+    "Calculus.Invariant.along_iff_walk": "mem_edges: an Along step is an edge exactly when the lifecycle writes it, so a path of edges is an Along sequence",
+    "Calculus.Invariant.noPath_witness": "noPath_iff and along_iff_walk: a broken invariant is a path, and a path is an Along sequence",
+    "Calculus.Invariant.passesVia_witness": "passesVia_iff and along_iff_walk: a broken invariant is a path that leaves the state out",
+    "Calculus.Invariant.canFinish_fails": "canFinish_iff: no final state reached is no final state along any path",
+    "Calculus.Invariant.Inv.holds_iff": "noPath_iff, canFinish_iff and passesVia_iff at the three forms of Inv",
+    "Calculus.Instance.out_iff_live_end": "out_is_count with search_yes_iff: a witness of atLeastOne is an end",
+    "Calculus.Instance.out_agrees_with_count": "out_is_count: counted .some is atLeastOne, and Tri.not swaps yes and no",
+    "Calculus.Instance.count_misfit_matches": "fit_atom_eq_fit at a misfit, and the definition of fitIs at equal words",
+    "Calculus.Instance.count_ambiguous_never_missing": "out_agrees_with_count with out_ambiguous_never_no: the count says of an ambiguous from what out: says",
+    "Calculus.Instance.subkind_accepted": "isA_witness and isA_complete: a chain WF reads whole is searched by the shipped kernels, so no definition of the places can break it",
+}
+
+
+def unnamed_laws() -> list[str]:
+    """Calculus claims neither named by a core mutant nor listed as derived
+    (#205): a law nothing can break in the gate proves nothing."""
+    claims = set(re.findall(r"``(Calculus\.[\w.]+)", (PROOFS / "Audit.lean").read_text()))
+    named = {name for m in CORE_MUTANTS for name in m.fails}
+    stray = sorted(set(DERIVED) & named) + sorted(set(DERIVED) - claims)
+    return stray + sorted(claims - named - set(DERIVED))
+
+
+def foreign_imports() -> list[str]:
+    """An import under proofs/Calculus that is not `Calculus.*` (#205)."""
+    bad = []
+    for path in sorted([PROOFS / "Calculus.lean", *CALCULUS.rglob("*.lean")]):
+        for line in path.read_text().splitlines():
+            if line.startswith("import ") and not line.split()[1].startswith("Calculus."):
+                bad.append(f"{path.relative_to(PROOFS)}: {line}")
+    return bad
+
+
+def unclaimed() -> list[str]:
+    """Theorems a core mutant names that the axiom audit does not require."""
+    claims = set(re.findall(r"``([\w.]+)", (PROOFS / "Audit.lean").read_text()))
+    return sorted({name for m in CORE_MUTANTS for name in m.fails} - claims)
+
+
+def bad_sites() -> list[str]:
+    """Each core mutant whose site does not occur exactly once in its
+    calculus file, and each name used twice, here or by a kernel mutant."""
+    bad = []
+    seen = {m.name for m in kernel.MUTANTS}
+    for m in CORE_MUTANTS:
+        if m.name in seen:
+            bad.append(f"{m.name}: the name is used by two mutants")
+        seen.add(m.name)
+    for core in CORE_MUTANTS:
+        source = CALCULUS / core.file
+        count = source.read_text().count(core.before) if source.is_file() else 0
+        if count != 1:
+            bad.append(f"FAIL core {core.name}: mutation site does not match exactly once ({count} matches)")
+    return bad
+
+
+def main() -> None:
+    if missing := unclaimed():
+        raise SystemExit(f"FAIL: theorems named by core mutants are not audited claims: {missing}")
+    if bad := foreign_imports():
+        raise SystemExit(f"FAIL: proofs/Calculus imports outside the calculus: {bad}")
+    if missing := unnamed_laws():
+        raise SystemExit(f"FAIL: calculus claims no core mutant names: {missing}")
+    only_sites, selected = kernel.selection(sys.argv[1:])
+    if bad := bad_sites():
+        for line in bad:
+            print(line, flush=True)
+        raise SystemExit(f"FAIL: {len(bad)} core mutant site(s) do not match exactly once")
+    if only_sites:
+        print(f"CORE_MUTANT_SITES ok ({len(CORE_MUTANTS)})", flush=True)
+        return
+    mutants = [m for m in CORE_MUTANTS if selected is None or m.name in selected]
+    if selected and len(mutants) != len(selected):
+        raise SystemExit(f"unknown core mutant(s): {sorted(selected - {m.name for m in mutants})}")
+
+    def one(mutant: CoreMutant) -> str | None:
+        with tempfile.TemporaryDirectory(prefix=f"core-{mutant.name}-") as directory:
+            try:
+                calibrate_core(mutant, Path(directory))
+            except SystemExit as error:
+                print(error, flush=True)
+                return mutant.name
+        return None
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=kernel.JOBS) as pool:
+        failed = [name for name in pool.map(one, mutants) if name is not None]
+    if failed:
+        raise SystemExit(f"FAIL: {len(failed)} core mutant(s) not calibrated: {failed}")
+    print(f"CORE_CALIBRATIONS={len(mutants)}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

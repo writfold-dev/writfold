@@ -8,7 +8,13 @@
 # Arguments pass through to proofs/mutants.py: `[gate] try` appends
 # `--only a,b`, so `cargo tauten proofs --level ship` and `proofs try` run
 # every stage but only the named mutants (#91). The site pre-flight runs
-# first, on every mutant, either way (#92).
+# first, on every mutant, either way (#92). WRITFOLD_CORE_MUTANTS (all or
+# none, proofs/gate.sh) passes through to the container.
+#
+# The toolchain the gate runs on is identified by the ID of the image's
+# `deps` stage (Lean, Lake, mathlib, Charon, Aeneas; not the tree, which the
+# `gate` stage adds): proofs/tauten_gate.py prints it as the `proofs-image`
+# tool line (#361), and a ship run reuses no result recorded under another.
 set -u
 cd "$(dirname "$0")/.."
 image=${WRITFOLD_PROOFS_IMAGE:-writfold-proofs:tauten}
@@ -18,6 +24,12 @@ missing() {
 }
 command -v docker >/dev/null 2>&1 || missing "docker is not installed"
 docker info >/dev/null 2>&1 || missing "the docker daemon is not reachable"
+docker build -f proofs/Dockerfile --target deps -t "$image-deps" . >&2 \
+    || missing "building the proofs toolchain image failed (see stderr)"
+toolchain=$(docker image inspect --format '{{.Id}}' "$image-deps") \
+    || missing "the proofs toolchain image has no ID"
 docker build -f proofs/Dockerfile --target gate -t "$image" . >&2 \
     || missing "building the proofs image failed (see stderr)"
-exec docker run --rm --network none "$image" python3 proofs/tauten_gate.py "$@"
+exec docker run --rm --network none -e TAUTEN_PROOFS_IMAGE_ID="$toolchain" \
+    -e WRITFOLD_CORE_MUTANTS="${WRITFOLD_CORE_MUTANTS:-all}" \
+    "$image" python3 proofs/tauten_gate.py "$@"

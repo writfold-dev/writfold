@@ -21,7 +21,7 @@
 //! [`relate`], [`answers`]); [`answered_under`] is the witness search over
 //! them. Every function here is in the Charon `start_from` list;
 //! `proofs/Writfold/Bind.lean` proves them for every input and
-//! `proofs/laws.toml` links them to the law (docs/writfold/aeneas.md).
+//! `laws/laws.toml` links them to the law (docs/writfold/aeneas.md).
 
 use crate::checklist::{Item, Row, item};
 
