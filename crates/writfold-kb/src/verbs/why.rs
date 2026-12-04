@@ -198,7 +198,8 @@ fn decision(
             line: Some(line),
             flags,
         });
-        row.more.extend(crate::revision::lines(session, &cite, &verdict)?);
+        row.more
+            .extend(crate::revision::lines(session, &cite, &verdict)?);
     }
     Ok(row)
 }

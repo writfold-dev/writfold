@@ -28,8 +28,8 @@ mod error;
 mod gate;
 mod kb;
 mod kb_history;
-mod kb_revision;
 mod kb_renames;
+mod kb_revision;
 mod kb_upstream;
 mod objects;
 mod profile;
@@ -47,8 +47,8 @@ pub use kb::{
     kb_log, kb_ls_files, kb_ls_ignored, kb_ls_tracked, kb_status,
 };
 pub use kb_history::{KbMessage, KbWalk, kb_history};
-pub use kb_revision::kb_revision_commit;
 pub use kb_renames::{Renames, kb_renames};
+pub use kb_revision::kb_revision_commit;
 pub use kb_upstream::{KbUpstream, kb_anchored, kb_is_ancestor, kb_upstream};
 pub use objects::{GitBlob, GitEntry};
 use std::time::Duration;

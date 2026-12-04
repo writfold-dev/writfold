@@ -328,7 +328,9 @@ fn other(
             format!("proposal/{id}")
         };
         let row: Option<(Option<String>, String)> = rusqlite::OptionalExtension::optional(
-            session.conn.query_row(&sql, [id], |r| Ok((r.get(0)?, r.get(1)?))),
+            session
+                .conn
+                .query_row(&sql, [id], |r| Ok((r.get(0)?, r.get(1)?))),
         )?;
         let at = (row.as_ref()).map(|(s, p)| (s.as_deref(), p.as_str()));
         let found = row.as_ref().map(|(s, _)| s.clone());

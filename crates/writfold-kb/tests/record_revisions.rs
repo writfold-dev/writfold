@@ -80,13 +80,17 @@ fn pinned_pair(w: &World) -> TestResult<(String, String)> {
     append(
         w,
         LIVE,
-        &format!("\nSharding was weighed ⟦cite kind=proposal id={DRAFT_ID} state=proposed blob={draft}⟧.\n"),
+        &format!(
+            "\nSharding was weighed ⟦cite kind=proposal id={DRAFT_ID} state=proposed blob={draft}⟧.\n"
+        ),
     )?;
     let live = git(&w.kb, &["hash-object", LIVE])?;
     append(
         w,
         NOTE,
-        &format!("\nWrites are batched ⟦cite kind=proposal id={LIVE_ID} state=accepted blob={live}⟧.\n"),
+        &format!(
+            "\nWrites are batched ⟦cite kind=proposal id={LIVE_ID} state=accepted blob={live}⟧.\n"
+        ),
     )?;
     let at = commit(&w.kb, "cite")?;
     Ok((live, at))
@@ -124,7 +128,9 @@ fn a_pinned_record_reads_moved_with_its_state_apart() -> TestResult {
     assert!(text.contains("[changed]"), "{all}");
     assert!(text.contains(&format!("revision {shown} → ")), "{text}");
     assert!(
-        text.contains(&format!("record: proposal/{LIVE_ID} [accepted] @{LIVE}:5 !stale")),
+        text.contains(&format!(
+            "record: proposal/{LIVE_ID} [accepted] @{LIVE}:5 !stale"
+        )),
         "{text}"
     );
     // The cited text is in the commit that cited it: the route is `--at`.
@@ -215,7 +221,9 @@ fn a_chain_with_a_gap_a_cycle_or_a_branch_tells_no_successor() -> TestResult {
     assert!(!text.contains("successor"), "{text}");
     let text = status(&told, "decision/2026-01-10-single-writer")?;
     assert!(
-        text.contains(&format!("via: live successor proposal/{LIVE_ID} [accepted]")),
+        text.contains(&format!(
+            "via: live successor proposal/{LIVE_ID} [accepted]"
+        )),
         "{text}"
     );
     // A gap: the successor named is no record.
@@ -245,7 +253,9 @@ fn a_chain_with_a_gap_a_cycle_or_a_branch_tells_no_successor() -> TestResult {
     assert!(!text.contains("live successor"), "{text}");
     // A branch: two files claim the successor's ID.
     let branch = world(&[])?;
-    let copy = branch.kb.join("proposals/decision/2026-03-03-copy/proposal.md");
+    let copy = branch
+        .kb
+        .join("proposals/decision/2026-03-03-copy/proposal.md");
     std::fs::create_dir_all(copy.parent().ok_or("no parent")?)?;
     std::fs::copy(branch.kb.join(LIVE), &copy)?;
     let text = status(&branch, "decision/2026-01-10-single-writer")?;

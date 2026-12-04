@@ -36,11 +36,12 @@ fn replaced(rec: &Rec) -> bool {
 
 /// How many files claim `id`.
 fn claimed(session: &Session<'_>, id: &str) -> Result<usize> {
-    let n: i64 = session.conn.query_row(
-        "SELECT count(*) FROM claims WHERE id = ?1",
-        [id],
-        |r| r.get(0),
-    )?;
+    let n: i64 =
+        session
+            .conn
+            .query_row("SELECT count(*) FROM claims WHERE id = ?1", [id], |r| {
+                r.get(0)
+            })?;
     Ok(usize::try_from(n).unwrap_or(usize::MAX))
 }
 

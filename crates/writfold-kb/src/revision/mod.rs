@@ -149,7 +149,12 @@ pub(crate) fn lines(session: &Session<'_>, cite: &Cite, verdict: &str) -> Result
 }
 
 /// [`lines`] appended to a `stale` row.
-pub(crate) fn extend(session: &Session<'_>, cite: &Cite, verdict: &str, mut row: Row) -> Result<Row> {
+pub(crate) fn extend(
+    session: &Session<'_>,
+    cite: &Cite,
+    verdict: &str,
+    mut row: Row,
+) -> Result<Row> {
     row.more.extend(lines(session, cite, verdict)?);
     Ok(row)
 }
