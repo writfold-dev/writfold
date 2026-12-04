@@ -41,6 +41,8 @@ pub struct Inspect {
 pub enum AgentVerb {
     Inspect(Inspect),
     Prepare(prepare::Prepare),
+    /// `agent view` (#358): the execution view, or one question of it.
+    View(crate::execution::verb::ViewVerb),
 }
 
 /// Answer one `agent` verb.
@@ -53,6 +55,7 @@ pub fn execute(
     match verb {
         AgentVerb::Inspect(i) => inspect::run(&ws.root, request, &i.id, i.repo.as_deref()),
         AgentVerb::Prepare(p) => prepare::run(ws, request, p, now),
+        AgentVerb::View(v) => crate::execution::verb::run(request, v),
     }
 }
 

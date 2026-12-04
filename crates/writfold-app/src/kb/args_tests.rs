@@ -1,6 +1,7 @@
 //! Argument parsing of `writfold kb`, by example.
 use super::{Parsed, parse};
 use std::path::PathBuf;
+use writfold_kb::agents::AgentVerb;
 use writfold_kb::verbs::impact::Direction;
 use writfold_kb::{Request, Verb};
 
@@ -188,4 +189,24 @@ fn export_takes_one_part_and_a_base() {
             ..
         })
     ));
+}
+
+#[test]
+fn agent_view_and_its_question() -> Result<(), String> {
+    let view = req("agent view --run r1 --json")?;
+    assert!(matches!(
+        &view.verb,
+        Verb::Agent(AgentVerb::View(v)) if v.run.as_deref() == Some("r1") && v.question.is_none()
+    ));
+    let asked = req("agent view --from agent:kb:reviewer --rel grants --to tool:kb:repo.read")?;
+    assert!(matches!(
+        &asked.verb,
+        Verb::Agent(AgentVerb::View(v)) if v.question.as_ref().is_some_and(|q|
+            q.from == "agent:kb:reviewer" && q.rel == "grants"
+                && q.to.as_deref() == Some("tool:kb:repo.read"))
+    ));
+    assert!(req("agent view --from agent:kb:reviewer").is_err());
+    assert!(req("agent view --to tool:kb:repo.read").is_err());
+    assert!(req("agent view --input x").is_err());
+    Ok(())
 }

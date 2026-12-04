@@ -79,6 +79,10 @@ verbs:
                                    tokens. Reads files only (exit 0 clean, 2 errors, 1 usage)
   agent inspect ID [--repo DIR]     an agent profile's closure (skills, tools, plans) and its
                                    digest, or the first fault; read only (exit 3 when refused)
+  agent view [--run ID] [--repo DIR] [--from NODE --rel REL [--to NODE]]
+                                   the execution view: definitions and one run's records as
+                                   sourced edges; with --from and --rel, is there such an edge
+                                   (yes, no, or unknown when the scope is not whole); read only
   agent prepare ID --input FILE --out DIR [--retry-of ID] [--by WHO] [--run ID] [--repo DIR]
                                    record an invocation at the run's current step and write a
                                    package for an external harness; starts no model (exit 3 refused)

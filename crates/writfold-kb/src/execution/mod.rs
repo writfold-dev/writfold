@@ -8,8 +8,8 @@
 //! Derived and never written: it is built from the definitions and records
 //! that already exist, through the readers and judgments that already read
 //! them ([`defs`], [`plan`], [`records`]), and a rebuild reads the same.
-//! Internal: no verb prints it; the public surface waits for the RFC's
-//! amendment.
+//! `writfold kb agent view` prints it and answers one question of it
+//! ([`verb`], [`ask`]; #358, the RFC's 4 December amendment).
 //!
 //! What it may say is the calculus's (`proofs/Calculus/Execution.lean`):
 //! every edge has a source (a file and key, or a record's path); a
@@ -20,12 +20,14 @@
 //! a declaration carries no standing, an observation (at most reported)
 //! is shown with none, and the only standings shown are those
 //! `plan::judge` gave, copied.
+pub mod ask;
 pub mod defs;
 pub mod json;
 mod plan;
 mod records;
 mod standing;
 mod template;
+pub mod verb;
 mod words;
 
 pub use words::{Class, Read, Target};

@@ -17,7 +17,7 @@ pub const VALUES: [&str; 7] = [
     "paths", "input", "out", "retry-of", "manifest", "rel", "phrase",
 ];
 
-pub const AGENT: &str = "usage: agent inspect <id> [--repo DIR] | agent prepare <id> --input FILE --out DIR [--for GATE.ITEM] [--retry-of ID] [--by WHO] [--run ID] [--repo DIR]";
+pub const AGENT: &str = "usage: agent inspect <id> [--repo DIR] | agent view [--run ID] [--repo DIR] [--from NODE --rel REL [--to NODE]] | agent prepare <id> --input FILE --out DIR [--for GATE.ITEM] [--retry-of ID] [--by WHO] [--run ID] [--repo DIR]";
 
 /// `agent inspect|prepare <id>`.
 fn agent(sub: &str, id: &str, common: &Common) -> Result<Verb, String> {
@@ -56,7 +56,9 @@ pub fn allowed(verb: &str) -> &'static [&'static str] {
     match verb {
         "propose" => super::kinds::PROPOSE_ALIAS.as_slice(),
         "lint" => &["repo", "deny-warnings", "records"],
-        "agent" => &["repo", "input", "out", "retry-of", "by", "run", "for"],
+        "agent" => &[
+            "repo", "input", "out", "retry-of", "by", "run", "for", "from", "rel", "to",
+        ],
         "init" => &["example", "dry-run"],
         "policy" => &["paths"],
         "impact" => &["manifest", "rel"],
@@ -112,6 +114,7 @@ pub fn verb(name: &str, common: &Common, positional: &[String]) -> Option<Result
                 records: switch(common, "records"),
             }));
         }
+        ("agent", [sub]) if sub == "view" => return Some(super::agent_view::verb(common)),
         ("agent", [sub, id]) => return Some(agent(sub, id, common)),
         ("agent", _) => return Some(Err(AGENT.into())),
         ("check", []) => return Some(Ok(Verb::Check { scope: None })),

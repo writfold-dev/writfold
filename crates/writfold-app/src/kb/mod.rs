@@ -1,5 +1,6 @@
 //! `writfold kb`: Git-native project continuity reads (KB v1). Argument
 //! parsing and exit codes only; every decision lives in `writfold-kb`.
+mod agent_view;
 pub mod args;
 mod check;
 mod checkpoint;
