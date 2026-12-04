@@ -1,0 +1,711 @@
+"""`scripts/release cut VERSION`: the release in one resumable command, with a
+timing table per step (#368; #366 preflight, #367 order).
+
+Steps, in order (a lane of `side by side` runs in its own thread):
+
+  preflight        every cheap refusal (scripts/release_preflight.py)
+  prepare          bump Cargo.toml, Cargo.lock, README, install guide
+  release-commit   "release: vX Refs ..."                              -> commit R
+  side by side:
+    claims         `scripts/release claims` in a detached worktree at R (the
+                   gate binds the checkout, so the record is written outside it)
+    build, unit    the musl release build of R, then the unit gate run by that
+                   binary from main (its scope leaves proofs/claims.json out)
+  timing           the latency budget, after the others end (load-sensitive)
+  claims-commit    "proofs: claims for vX"                             -> commit C
+  laws-page        regenerated and committed only if it moved
+  rustfmt, tauten-check
+  quality          the quality gate on C, from main
+  kb-commit        the receipts committed in the KB repository
+  gates-commit     an empty commit with the first lines of `writfold kb gate lines`
+  publish          tag C, GitHub pre-release, download verified   (not with --no-push)
+  push             `git push origin main`, never forced            (not with --no-push)
+  site             with a python that imports PIL                  (not with --no-push)
+  close            the milestone                                    (not with --no-push)
+
+Resume: each step first asks whether its result is already there (a commit
+with its subject, a build for R, a receipt the product's `gate status` calls
+satisfied, a pushed ref); if so it is skipped and says why. Every result is
+keyed by commit, so a fix commit in between repeats the steps whose inputs
+moved. The table of every step (start, end, seconds, outcome, commit, log) is
+kept in ~/.cache/writfold-release/cut-vX/steps.json; `scripts/release status`
+prints it.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import datetime
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from typing import Callable
+
+PREPARED = {"Cargo.toml", "Cargo.lock", "README.md", "docs/guide/install.md"}
+GENERATED = ["docs/writfold/laws.md", "docs/writfold/entities.md", "docs/guide/assurance.md"]
+KB = Path(os.environ.get("WRITFOLD_KB", str(Path.home() / ".local/share/writfold/kb")))
+
+
+class StepFailed(Exception):
+    pass
+
+
+@dataclass
+class Step:
+    name: str
+    what: str
+    run: Callable[["Cut"], str]
+    done: Callable[["Cut"], str | None] = lambda cut: None
+    pushes: bool = False  # left out with --no-push
+
+
+@dataclass
+class Lanes:
+    """Lanes of steps run side by side; each lane runs its steps in order."""
+    name: str
+    lanes: list[list[Step]]
+
+
+# The pure parts, tested in scripts/test_release.py.
+
+def gate_states(status: str) -> dict[str, str]:
+    """`gate <id> [<state>] ...` rows of `writfold kb gate status`."""
+    return {m.group(1): m.group(2) for m in re.finditer(r"^gate (\S+) \[([\w-]+)\]", status, re.M)}
+
+
+def unmet(states: dict[str, str], gates=("quality", "unit")) -> list[str]:
+    """`<gate>: <state>` for each release gate that is not satisfied."""
+    return [f"{g}: {states.get(g, 'absent')}" for g in gates if states.get(g) != "satisfied"]
+
+
+def subject_commit(log: str, prefix: str) -> str | None:
+    """The newest commit in `log` (`<sha> <subject>` lines, newest first) whose
+    subject is `prefix` followed by a space, `(`, or the end."""
+    for line in log.splitlines():
+        sha, _, subject = line.partition(" ")
+        if subject == prefix or subject.startswith(prefix + " ") or subject.startswith(prefix + "("):
+            return sha
+    return None
+
+
+def gated_commit(message: str) -> str | None:
+    """The 12-digit commit a gates commit's `Gates for writfold@<sha>` line names."""
+    found = re.search(r"^Gates for \S+@([0-9a-f]{7,40})", message, re.M)
+    return found.group(1) if found else None
+
+
+def only_record_differs(changed: list[str]) -> bool:
+    """Two trees whose only difference is the proof record build the same binary."""
+    return set(changed) <= {"proofs/claims.json"}
+
+
+def seconds(record: dict) -> str:
+    s = record.get("seconds")
+    if s is None:
+        return "-"
+    return f"{int(s) // 60}m{int(s) % 60:02d}s" if s >= 60 else f"{s:.0f}s"
+
+
+def table(records: list[dict]) -> str:
+    """The step table: the latest record of each step, in the order first seen."""
+    latest: dict[str, dict] = {}
+    for record in records:
+        latest[record["name"]] = record
+    rows = [("step", "outcome", "time", "commit", "started", "note")]
+    for r in latest.values():
+        rows.append((r["name"], r["outcome"], seconds(r), (r.get("commit") or "")[:12],
+                     (r.get("started") or "")[11:19], (r.get("note") or "")[:70]))
+    width = [max(len(row[i]) for row in rows) for i in range(5)]
+    lines = ["  ".join(c.ljust(width[i]) for i, c in enumerate(row[:5])) + "  " + row[5] for row in rows]
+    total = sum(r.get("seconds") or 0 for r in latest.values() if r["outcome"] in ("ran", "failed"))
+    lines.append(f"steps run: {sum(r['outcome'] == 'ran' for r in latest.values())}, "
+                 f"skipped as done: {sum(r['outcome'] == 'skipped' for r in latest.values())}, "
+                 f"failed: {sum(r['outcome'] == 'failed' for r in latest.values())}; time in steps run {total:.0f} s")
+    return "\n".join(line.rstrip() for line in lines)
+
+
+def markdown_table(records: list[dict]) -> str:
+    """The same table for the release notes' footer."""
+    latest: dict[str, dict] = {}
+    for record in records:
+        latest[record["name"]] = record
+    out = ["| Step | Outcome | Time |", "|---|---|---|"]
+    out += [f"| {r['name']} | {r['outcome']} | {seconds(r)} |" for r in latest.values()]
+    return "\n".join(out)
+
+
+# State and the engine.
+
+def now() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+
+
+def state_dir(out: Path, version: str) -> Path:
+    return out / f"cut-v{version}"
+
+
+def load(path: Path) -> list[dict]:
+    try:
+        return json.loads(path.read_text()).get("steps", [])
+    except (OSError, ValueError):
+        return []
+
+
+@dataclass
+class Cut:
+    root: Path
+    version: str
+    out: Path            # ~/.cache/writfold-release
+    asset: str
+    site: Path
+    level: str = "ship"
+    refs: str = ""
+    trailers: list[str] = field(default_factory=list)
+    no_push: bool = False
+    dry_run: bool = False
+    kb: Path = KB
+    records: list[dict] = field(default_factory=list)
+    lock: threading.Lock = field(default_factory=threading.Lock)
+
+    def __post_init__(self) -> None:
+        self.dir = state_dir(self.out, self.version)
+        self.records = load(self.dir / "steps.json")
+
+    # Recording.
+
+    def save(self) -> None:
+        with self.lock:
+            self.dir.mkdir(parents=True, exist_ok=True)
+            tmp = self.dir / "steps.json.tmp"
+            tmp.write_text(json.dumps({"version": self.version, "steps": self.records}, indent=2) + "\n")
+            tmp.replace(self.dir / "steps.json")
+
+    def record(self, entry: dict) -> None:
+        with self.lock:
+            self.records.append(entry)
+        self.save()
+
+    def say(self, text: str) -> None:
+        print(f"release: cut: {text}", flush=True)
+
+    # Commands.
+
+    def log(self, step: str) -> Path:
+        return self.dir / "logs" / f"{step}.log"
+
+    def sh(self, step: str, *argv: str, cwd: Path | None = None, check: bool = True, env: dict | None = None) -> str:
+        """Run `argv`, its output appended to the step's log; StepFailed names the log."""
+        log = self.log(step)
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with log.open("a") as sink:
+            sink.write(f"\n$ {' '.join(argv)}   # {now()}\n")
+            sink.flush()
+            done = subprocess.run(argv, cwd=cwd or self.root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                  text=True, check=False, env=env)
+            sink.write(done.stdout)
+        if check and done.returncode != 0:
+            raise StepFailed(f"`{' '.join(argv)}` exited {done.returncode}; log {log}")
+        return done.stdout.strip()
+
+    def git(self, *args: str, cwd: Path | None = None) -> str:
+        done = subprocess.run(["git", *args], cwd=cwd or self.root, capture_output=True, text=True, check=False)
+        return done.stdout.strip() if done.returncode == 0 else ""
+
+    # Facts the steps share.
+
+    def find(self, prefix: str) -> str | None:
+        return subject_commit(self.git("log", "-n", "60", "--format=%H %s", "HEAD"), prefix)
+
+    def release_commit(self) -> str | None:
+        return self.find(f"release: v{self.version}")
+
+    def gates_commit(self) -> str | None:
+        return self.find(f"gates: v{self.version}")
+
+    def gated(self) -> str | None:
+        """The commit the gates passed on, as the gates commit names it."""
+        gates = self.gates_commit()
+        if gates:
+            short = gated_commit(self.git("log", "-1", "--format=%B", gates))
+            return self.git("rev-parse", "-q", "--verify", f"{short}^{{commit}}") if short else None
+        return None
+
+    def same_tree(self, a: str, b: str = "HEAD") -> bool:
+        return subprocess.run(["git", "diff", "--quiet", a, b], cwd=self.root, check=False).returncode == 0
+
+    def fresh(self, recorded: str | None) -> bool:
+        """A proof record made at `recorded` serves HEAD: it is at or after the
+        release commit and before HEAD, and nothing it binds moved since
+        (scripts/tauten_step.py's inputs, and Cargo.toml, which tauten's
+        record hashes). A fix commit to the kernel makes it not fresh."""
+        release = self.release_commit()
+        if not (recorded and release):
+            return False
+        def ancestor(a: str, b: str) -> bool:
+            return subprocess.run(["git", "merge-base", "--is-ancestor", a, b], cwd=self.root,
+                                  capture_output=True, check=False).returncode == 0
+        if not (ancestor(release, recorded) and ancestor(recorded, "HEAD")):
+            return False
+        import tauten_step
+        return subprocess.run(["git", "diff", "--quiet", recorded, "HEAD", "--", *tauten_step.INPUTS, "Cargo.toml"],
+                              cwd=self.root, check=False).returncode == 0
+
+    def build_dir(self, commit: str) -> Path:
+        return self.out / commit[:12]
+
+    def head(self) -> str:
+        return self.git("rev-parse", "HEAD")
+
+    def binary(self) -> Path | None:
+        """The writfold that runs the gates: WRITFOLD_BIN, else the release
+        build of HEAD or of the release commit (#367), else the newest
+        earlier release build."""
+        release = self.release_commit()
+        candidates = [self.build_dir(c) / self.asset for c in (self.head(), release) if c]
+        if os.environ.get("WRITFOLD_BIN"):
+            candidates.insert(0, Path(os.environ["WRITFOLD_BIN"]))
+        builds = sorted(self.out.glob(f"*/{self.asset}"), key=lambda p: p.stat().st_mtime, reverse=True)
+        for path in candidates + builds:
+            if path.is_file() and os.access(path, os.X_OK):
+                return path
+        return None
+
+    def gate_status(self) -> dict[str, str]:
+        binary = self.binary()
+        if binary is None:
+            return {}
+        done = subprocess.run([str(binary), "kb", "gate", "status", "--kb", str(self.kb)], cwd=self.root,
+                              capture_output=True, text=True, check=False)
+        return gate_states(done.stdout)
+
+    def message(self, subject: str, body: str = "") -> str:
+        refs = f" (Refs {self.refs})" if self.refs and "Refs" not in subject else ""
+        parts = [subject + refs] + ([body] if body else []) + (["\n".join(self.trailers)] if self.trailers else [])
+        return "\n\n".join(parts)
+
+    # Running.
+
+    def step(self, step: Step) -> bool:
+        """Run one step unless it is done; record it. False when it failed."""
+        head = self.git("rev-parse", "HEAD")
+        try:
+            reason = step.done(self)
+        except Exception as error:  # a predicate that cannot answer means not done
+            reason = None
+            self.say(f"{step.name}: could not tell whether done ({error}); running it")
+        if self.dry_run:
+            self.say(f"{step.name}: " + (f"skip, done: {reason}" if reason else f"run: {step.what}"))
+            return True
+        entry = {"name": step.name, "commit": head, "started": now()}
+        if reason:
+            entry.update(ended=entry["started"], seconds=0, outcome="skipped", note=reason)
+            self.say(f"{step.name}: done already: {reason}")
+            self.record(entry)
+            return True
+        self.say(f"{step.name}: {step.what} (log {self.log(step.name)})")
+        started = time.monotonic()
+        try:
+            note = step.run(self) or ""
+            entry.update(outcome="ran", note=note)
+        except (Exception, SystemExit) as error:  # any failure is recorded with its step
+            entry.update(outcome="failed", note=str(error), log=str(self.log(step.name)))
+        entry.update(ended=now(), seconds=round(time.monotonic() - started, 1))
+        self.record(entry)
+        if entry["outcome"] == "failed":
+            self.say(f"{step.name} FAILED after {entry['seconds']:.0f} s: {entry['note']}")
+            return False
+        self.say(f"{step.name}: {seconds(entry)}" + (f": {entry['note']}" if entry["note"] else ""))
+        return True
+
+    def lane(self, steps: list[Step], results: list[bool]) -> None:
+        ok = True
+        for step in steps:
+            ok = ok and self.step(step)
+        results.append(ok)
+
+    def run(self, plan: list) -> int:
+        for item in plan:
+            if isinstance(item, Lanes):
+                if self.dry_run:
+                    self.say(f"side by side ({item.name}):")
+                    for lane in item.lanes:
+                        for step in lane:
+                            self.step(step)
+                    continue
+                results: list[bool] = []
+                threads = [threading.Thread(target=self.lane, args=(lane, results)) for lane in item.lanes]
+                for thread in threads:
+                    thread.start()
+                for thread in threads:
+                    thread.join()
+                if not all(results):
+                    return self.stop()
+            elif item.pushes and self.no_push:
+                self.say(f"{item.name}: left out (--no-push); run `scripts/release cut {self.version}` again to finish")
+            elif not self.step(item):
+                return self.stop()
+        if not self.dry_run:
+            print(table(self.records))
+        return 0
+
+    def stop(self) -> int:
+        print(table(self.records))
+        self.say(f"stopped; fix the failure and run `scripts/release cut {self.version}` again: "
+                 "finished steps are skipped")
+        return 1
+
+
+# The steps. Each `done` is read-only; each `run` does one thing.
+
+def release_script(cut: Cut, root: Path | None = None) -> list[str]:
+    return [sys.executable, str((root or cut.root) / "scripts/release")]
+
+
+def touch_tracked(root: Path) -> int:
+    """`git ls-files -z | xargs -0 touch` (AGENTS.md, before the gates): two
+    checkouts share one target volume. Read-only fixtures are left as they are."""
+    listed = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True, check=True).stdout
+    touched = 0
+    for name in filter(None, listed.decode().split("\0")):
+        try:
+            os.utime(root / name)
+            touched += 1
+        except OSError:
+            pass
+    return touched
+
+
+def changed_files(root: Path) -> set[str]:
+    """Tracked files that differ from HEAD, and untracked files not ignored."""
+    def listed(*args: str) -> set[str]:
+        out = subprocess.run(["git", *args, "-z"], cwd=root, capture_output=True, check=True).stdout
+        return set(filter(None, out.decode().split("\0")))
+    return listed("diff", "--name-only", "HEAD") | listed("ls-files", "--others", "--exclude-standard")
+
+
+def record_commit(path: Path) -> str | None:
+    try:
+        return json.loads(path.read_text()).get("commit")
+    except (OSError, ValueError):
+        return None
+
+
+def do_preflight(cut: Cut) -> str:
+    import release_preflight
+    dirty = changed_files(cut.root)
+    # A cut stopped between `prepare` and its commit leaves exactly those files.
+    on_main = cut.git("symbolic-ref", "--short", "-q", "HEAD") == "main"
+    skip = {"tree"} if dirty and dirty <= PREPARED and on_main else set()
+    results = release_preflight.preflight(cut.root, cut.version, cut.site, skip)
+    lines = release_preflight.report(results)
+    cut.log("preflight").parent.mkdir(parents=True, exist_ok=True)
+    cut.log("preflight").write_text("\n".join(lines) + "\n")
+    for line in lines:
+        print(line, flush=True)
+    failed = [r.name for r in results if not r.ok]
+    if failed:
+        raise StepFailed("refused: " + ", ".join(failed))
+    return f"{len(results)} checks passed" + (" (tree: only the prepared files differ)" if skip else "")
+
+
+def preflight_done(cut: Cut) -> str | None:
+    gates = gates_done(cut)
+    return f"the gates are recorded: {gates}" if gates else None
+
+
+def do_prepare(cut: Cut) -> str:
+    cut.sh("prepare", *release_script(cut), "prepare", cut.version)
+    return "version bumped"
+
+
+def prepare_done(cut: Cut) -> str | None:
+    release = cut.release_commit()
+    return f"release commit {release[:12]}" if release else None
+
+
+def do_release_commit(cut: Cut) -> str:
+    dirty = changed_files(cut.root)
+    if cut.release_commit():
+        raise StepFailed(f"a release commit for v{cut.version} exists: {cut.release_commit()[:12]}")
+    if not dirty <= PREPARED:
+        raise StepFailed(f"files other than the prepared ones differ: {', '.join(sorted(dirty - PREPARED))}")
+    if dirty:
+        cut.sh("release-commit", "git", "add", "--", *sorted(dirty))
+    cut.sh("release-commit", "git", "commit", "-q", "--allow-empty", "-m",
+           cut.message(f"release: v{cut.version}" + (f" Refs {cut.refs}" if cut.refs else "")))
+    return cut.git("rev-parse", "HEAD")[:12]
+
+
+def claims_done(cut: Cut) -> str | None:
+    committed = record_commit(cut.root / "proofs/claims.json")
+    if cut.fresh(committed):
+        return f"proofs/claims.json is recorded at {committed[:12]}, and nothing it binds moved since"
+    kept = record_commit(cut.dir / "claims.json")
+    if cut.fresh(kept):
+        return f"recorded at {kept[:12]}, kept in {cut.dir / 'claims.json'}"
+    return None
+
+
+def do_claims(cut: Cut) -> str:
+    """`scripts/release claims` in a detached worktree at HEAD (the release
+    commit, or a fix commit after it); the record is kept beside the step
+    table until the unit gate has ended, since the gate binds the checkout."""
+    release = cut.head()
+    tree = cut.dir / "claims-tree"
+    if tree.exists() and cut.git("rev-parse", "HEAD", cwd=tree) != release:
+        cut.sh("claims", "git", "-C", str(tree), "checkout", "-q", "--", "proofs/claims.json", check=False)
+        cut.sh("claims", "git", "worktree", "remove", str(tree))
+    if not tree.exists():
+        cut.sh("claims", "git", "worktree", "add", "-q", "--detach", str(tree), release)
+    cut.sh("claims", "git", "-C", str(tree), "checkout", "-q", "--", "proofs/claims.json")
+    args = ["claims", "--no-preflight"] + (["--full"] if cut.level == "full" else [])
+    cut.sh("claims", *release_script(cut, tree), *args, cwd=tree)
+    if record_commit(tree / "proofs/claims.json") != release:
+        raise StepFailed(f"the record in {tree} does not name {release[:12]}")
+    shutil.copy2(tree / "proofs/claims.json", cut.dir / "claims.json")
+    cut.sh("claims", "git", "-C", str(tree), "checkout", "-q", "--", "proofs/claims.json")
+    removed = subprocess.run(["git", "worktree", "remove", str(tree)], cwd=cut.root,
+                             capture_output=True, check=False).returncode == 0
+    return f"recorded at {release[:12]}" + ("" if removed else f"; {tree} left in place (not clean)")
+
+
+def build_done(cut: Cut) -> str | None:
+    out = cut.build_dir(cut.head())
+    built = (out / cut.asset).is_file() and (out / f"{cut.asset}.sha256").is_file()
+    return f"{out / cut.asset} built" if built else None
+
+
+def do_build(cut: Cut) -> str:
+    head = cut.head()
+    cut.sh("build", *release_script(cut), "build", head)
+    return str(cut.build_dir(head) / cut.asset)
+
+
+def gate_done(gate: str):
+    def done(cut: Cut) -> str | None:
+        state = cut.gate_status().get(gate)
+        return f"`writfold kb gate status`: {gate} satisfied" if state == "satisfied" else None
+    return done
+
+
+def do_gate(gate: str):
+    def run(cut: Cut) -> str:
+        binary = cut.binary()
+        if binary is None:
+            raise StepFailed("no writfold binary to run the gates (build R first, or set WRITFOLD_BIN)")
+        touched = touch_tracked(cut.root)
+        cut.sh(gate, str(binary), "kb", "gate", "run", gate, "--kb", str(cut.kb))
+        state = cut.gate_status().get(gate, "absent")
+        if state != "satisfied":
+            raise StepFailed(f"{gate} ran but `gate status` says {state}")
+        return f"satisfied (run by {binary}; {touched} files touched)"
+    return run
+
+
+def timing_done(cut: Cut) -> str | None:
+    record = cut.build_dir(cut.head()) / "timing.json"
+    return f"{record} held" if record.is_file() else None
+
+
+def do_timing(cut: Cut) -> str:
+    cut.sh("timing", *release_script(cut), "timing", cut.head())
+    return "latency budget held"
+
+
+def claims_commit_done(cut: Cut) -> str | None:
+    committed = cut.git("show", "HEAD:proofs/claims.json")
+    try:
+        recorded = json.loads(committed).get("commit") if committed else None
+    except ValueError:
+        recorded = None
+    if cut.fresh(recorded) and not cut.git("status", "--porcelain", "--", "proofs/claims.json"):
+        return f"HEAD's proofs/claims.json is recorded at {recorded[:12]}, and nothing it binds moved since"
+    return None
+
+
+def do_claims_commit(cut: Cut) -> str:
+    kept = cut.dir / "claims.json"
+    if not cut.fresh(record_commit(kept)):
+        raise StepFailed(f"no fresh record kept at {kept}; run the claims step")
+    shutil.copy2(kept, cut.root / "proofs/claims.json")
+    cut.sh("claims-commit", "git", "add", "--", "proofs/claims.json")
+    cut.sh("claims-commit", "git", "commit", "-q", "-m", cut.message(f"proofs: claims for v{cut.version}"))
+    return cut.git("rev-parse", "HEAD")[:12]
+
+
+def laws_done(cut: Cut) -> str | None:
+    code = subprocess.run([sys.executable, "laws/laws_page.py"], cwd=cut.root,
+                          capture_output=True, check=False).returncode
+    return "the laws page, entities page and assurance table are current" if code == 0 else None
+
+
+def do_laws(cut: Cut) -> str:
+    cut.sh("laws-page", sys.executable, "laws/laws_page.py", "--write")
+    if not cut.git("status", "--porcelain", "--", *GENERATED):
+        return "unchanged"
+    cut.sh("laws-page", "git", "add", "--", *GENERATED)
+    cut.sh("laws-page", "git", "commit", "-q", "-m", cut.message(f"docs: laws page for v{cut.version}"))
+    return f"regenerated in {cut.git('rev-parse', 'HEAD')[:12]}"
+
+
+def quality_covers(cut: Cut) -> str | None:
+    """rustfmt and tauten-check are quality-gate steps: a satisfied quality
+    receipt on this content has run them."""
+    return "the quality gate is satisfied on this content" if gate_done("quality")(cut) else None
+
+
+def do_check(name: str, argv: list[str]):
+    def run(cut: Cut) -> str:
+        cut.sh(name, *argv)
+        return "passed"
+    return run
+
+
+def kb_done(cut: Cut) -> str | None:
+    if not (cut.kb / ".git").exists():
+        return f"{cut.kb} is not a Git repository"
+    return None if cut.git("status", "--porcelain", cwd=cut.kb) else "nothing to commit in the KB"
+
+
+def do_kb(cut: Cut) -> str:
+    cut.sh("kb-commit", "git", "add", "-A", cwd=cut.kb)
+    cut.sh("kb-commit", "git", "commit", "-q", "-m", f"gates: writfold v{cut.version} quality and unit", cwd=cut.kb)
+    return cut.git("rev-parse", "HEAD", cwd=cut.kb)[:12]
+
+
+def gates_done(cut: Cut) -> str | None:
+    """Done when a gates commit names a gated commit whose tree is HEAD's:
+    a fix commit after it repeats the steps whose inputs moved."""
+    gated = cut.gated()
+    if gated and cut.same_tree(gated):
+        return f"{cut.gates_commit()[:12]} records the gates of {gated[:12]}"
+    return None
+
+
+def after_gates(done):
+    """Everything before the gates commit is done once it is."""
+    def either(cut: Cut) -> str | None:
+        return gates_done(cut) or done(cut)
+    return either
+
+
+def do_gates_commit(cut: Cut) -> str:
+    binary = cut.binary()
+    if binary is None:
+        raise StepFailed("no writfold binary")
+    if cut.git("status", "--porcelain", "--untracked-files=no"):
+        raise StepFailed("the tree changed after the gates")
+    left = unmet(cut.gate_status())
+    if left:
+        raise StepFailed("not every release gate is satisfied: " + "; ".join(left))
+    lines = cut.sh("gates-commit", str(binary), "kb", "gate", "lines", "--kb", str(cut.kb)).splitlines()[:3]
+    gated = cut.git("rev-parse", "HEAD")
+    cut.sh("gates-commit", "git", "commit", "-q", "--allow-empty", "-m",
+           cut.message(f"gates: v{cut.version} quality and unit satisfied", "\n".join(lines)))
+    return f"gated {gated[:12]}"
+
+
+def publish_done(cut: Cut) -> str | None:
+    tag = f"v{cut.version}"
+    remote = cut.git("ls-remote", "--tags", "origin", f"refs/tags/{tag}^{{}}").split()
+    gated = cut.gated()
+    if not (remote and gated and remote[0] == gated):
+        return None
+    viewed = subprocess.run(["gh", "release", "view", tag, "-R", "writfold-dev/writfold"],
+                            capture_output=True, check=False).returncode == 0
+    return f"{tag} is pushed at {gated[:12]} and released" if viewed else None
+
+
+def do_publish(cut: Cut) -> str:
+    gated = cut.gated()
+    if not gated:
+        raise StepFailed("no gates commit names the gated commit")
+    cut.sh("publish", *release_script(cut), "publish", gated)
+    return f"v{cut.version} from {gated[:12]}"
+
+
+def push_done(cut: Cut) -> str | None:
+    remote = cut.git("ls-remote", "origin", "refs/heads/main").split()
+    if not remote:
+        return None
+    contained = subprocess.run(["git", "merge-base", "--is-ancestor", "HEAD", remote[0]], cwd=cut.root,
+                               capture_output=True, check=False).returncode == 0
+    return f"origin/main ({remote[0][:12]}) holds HEAD" if contained else None
+
+
+def do_push(cut: Cut) -> str:
+    cut.sh("push", "git", "push", "origin", "main")  # never forced
+    return cut.git("rev-parse", "HEAD")[:12]
+
+
+def site_done(cut: Cut) -> str | None:
+    """The live installer pins this version (`release site` verifies the
+    install itself as its last act), or a run of the step finished."""
+    ran = [r for r in cut.records if r["name"] == "site" and r["outcome"] == "ran"]
+    if ran:
+        return f"deployed at {ran[-1]['ended']}"
+    done = subprocess.run(["curl", "-fsSL", "--max-time", "20", "https://writfold.dev/install.sh"],
+                          capture_output=True, text=True, check=False)
+    pinned = f'WRITFOLD_DEFAULT_VERSION="{cut.version}"'
+    return f"https://writfold.dev/install.sh pins {cut.version}" if pinned in done.stdout.splitlines() else None
+
+
+def do_site(cut: Cut) -> str:
+    import release_preflight
+    python = release_preflight.pil_python([sys.executable, *release_preflight.PYTHONS],
+                                          release_preflight.imports_pil)
+    if not python:
+        raise StepFailed("no python3 that imports PIL")
+    cut.sh("site", python, str(cut.root / "scripts/release"), "site", str(cut.site))
+    return f"run with {python}"
+
+
+def do_close(cut: Cut) -> str:
+    return cut.sh("close", *release_script(cut), "close").splitlines()[-1].removeprefix("release: ")
+
+
+def plan() -> list:
+    def step(name, what, run, done=lambda cut: None, gated_before=True, **kw):
+        return Step(name, what, run, after_gates(done) if gated_before else done, **kw)
+    return [
+        step("preflight", "every cheap refusal", do_preflight, preflight_done),
+        step("prepare", "bump the version", do_prepare, prepare_done),
+        step("release-commit", "commit the bump", do_release_commit, prepare_done),
+        Lanes("claims beside the build and the unit gate", [
+            [step("claims", "the proofs gate in a worktree at this commit", do_claims, claims_done)],
+            [step("build", "the musl release build of this commit", do_build, build_done),
+             step("unit", "the unit gate, run by that build, from main", do_gate("unit"), gate_done("unit"))],
+        ]),
+        step("timing", "the latency budget, on a host the others have left", do_timing, timing_done),
+        step("claims-commit", "commit proofs/claims.json", do_claims_commit, claims_commit_done),
+        step("laws-page", "regenerate the laws page if it moved", do_laws, laws_done),
+        step("rustfmt", "cargo fmt --all --check", do_check("rustfmt", ["cargo", "fmt", "--all", "--check"]),
+             quality_covers),
+        step("tauten-check", "scripts/tauten-check on the recorded claims",
+             do_check("tauten-check", ["scripts/tauten-check"]), quality_covers),
+        step("quality", "the quality gate on the claims commit, from main", do_gate("quality"), gate_done("quality")),
+        step("kb-commit", "commit the receipts in the KB", do_kb, kb_done),
+        step("gates-commit", "the empty commit naming the receipts", do_gates_commit, gates_done),
+        step("publish", "tag, GitHub pre-release, download verified", do_publish, publish_done,
+             gated_before=False, pushes=True),
+        step("push", "git push origin main", do_push, push_done, gated_before=False, pushes=True),
+        step("site", "installer pins, og-image, deploy, live installer verified", do_site, site_done,
+             gated_before=False, pushes=True),
+        step("close", "close the milestone", do_close, gated_before=False, pushes=True),
+    ]
+
+
+def default_refs(root: Path, version: str) -> str:
+    """`#a #b`: the issues of the version's milestone."""
+    done = subprocess.run(["gh", "issue", "list", "-R", "writfold-dev/writfold", "--milestone", f"v{version}",
+                           "--state", "all", "--limit", "200", "--json", "number"], cwd=root,
+                          capture_output=True, text=True, check=False)
+    try:
+        return " ".join(f"#{i['number']}" for i in sorted(json.loads(done.stdout), key=lambda i: i["number"]))
+    except ValueError:
+        return ""

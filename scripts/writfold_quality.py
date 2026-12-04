@@ -350,6 +350,8 @@ class Producer:
         self.simple("toml-subset-self-test", [sys.executable, "scripts/toml_subset.py", "--self-test"])
         self.simple("toml-subset", [sys.executable, "scripts/toml_subset.py"])
         self.simple("kb-timing-self-test", [sys.executable, "scripts/kb_timing.py", "--self-test"])
+        # The release command's preflight rules, resume and gate refusal (#366 to #368).
+        self.simple("release-tests", [sys.executable, "scripts/test_release.py"])
         # Every RFC's status and implementation are README values, and the
         # README's index agrees with the frontmatter (#223).
         self.simple("rfc-frontmatter-self-test", [sys.executable, "scripts/rfc_frontmatter.py", "--self-test"])

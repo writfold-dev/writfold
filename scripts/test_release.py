@@ -1,0 +1,350 @@
+#!/usr/bin/env python3
+"""Tests for scripts/release, scripts/release_preflight.py and
+scripts/release_cut.py (#366 to #368): the rules each check applies, the
+resume and the step table of `cut`, and `publish`'s gate refusal, on
+scratch Git repositories and stand-in binaries. Nothing here runs Docker,
+gh, cargo or a gate. Run by the quality gate: python3 scripts/test_release.py
+"""
+from __future__ import annotations
+
+import importlib.machinery
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import release_cut as cut_mod  # noqa: E402
+import release_preflight as pre  # noqa: E402
+
+
+def load_release():
+    loader = importlib.machinery.SourceFileLoader("release_script", str(HERE / "release"))
+    spec = importlib.util.spec_from_loader("release_script", loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+def git(repo: Path, *args: str) -> str:
+    env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com",
+               GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.com")
+    return subprocess.run(["git", *args], cwd=repo, env=env, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def repo(tmp: Path) -> Path:
+    root = tmp / "repo"
+    root.mkdir()
+    git(root, "init", "-q", "-b", "main")
+    (root / "Cargo.toml").write_text('[workspace]\nversion = "1.0.0-dev.1"\n')
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "start")
+    return root
+
+
+class PreflightRules(unittest.TestCase):
+    def test_closed_by_reads_every_number_on_a_closing_line(self):
+        log = "feat: x\n\nCloses #12 #13\nRefs #14\nfixes #15\nResolved #16\n"
+        self.assertEqual(pre.closed_by(log), {12, 13, 15, 16})
+
+    def test_unclosed_names_open_issues_no_commit_closes(self):
+        issues = [{"number": 1, "state": "OPEN"}, {"number": 2, "state": "CLOSED"}, {"number": 3, "state": "OPEN"}]
+        self.assertEqual(pre.unclosed(issues, "Closes #1\n"), [3])
+        self.assertEqual(pre.unclosed(issues, "Closes #1 #3\n"), [])
+
+    def test_spent_amend(self):
+        recorded = [{"file": "a.rs", "function": "f", "mutants": ["m1"]}]
+        live = {"claim": [{"file": "a.rs", "function": "f", "mutants": []}],
+                "amend": [{"file": "a.rs", "function": "f", "kind": "mutant", "name": "m1"}]}
+        self.assertEqual(pre.spent(live, recorded), [])
+        done = {"claim": [{"file": "a.rs", "function": "f", "mutants": []}],
+                "amend": [{"file": "a.rs", "function": "f", "kind": "mutant", "name": "m1"}]}
+        self.assertEqual(len(pre.spent(done, [{"file": "a.rs", "function": "f", "mutants": []}])), 1)
+
+    def test_admitted_image(self):
+        ref, image = "writfold-tools@sha256:" + "a" * 64, "sha256:" + "a" * 64
+        self.assertIsNone(pre.admitted([{"RepoDigests": [ref], "Id": image}], ref, image))
+        self.assertIn("not in the Docker store", pre.admitted([], ref, image))
+        self.assertIn("digest", pre.admitted([{"RepoDigests": [], "Id": image}], ref, image))
+        self.assertIn("ID", pre.admitted([{"RepoDigests": [ref], "Id": "sha256:b"}], ref, image))
+
+    def test_headroom_names_the_bytes_missing(self):
+        floors = {"external": 100 * 2**30, "state": 64 * 2**30}
+        lines = pre.headroom({"external": 90 * 2**30, "state": 70 * 2**30}, floors)
+        self.assertEqual(len(lines), 1)
+        self.assertIn("external", lines[0])
+        self.assertIn(str(10 * 2**30) + " bytes", lines[0])
+
+    def test_ignored_tests(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "crates/a/tests").mkdir(parents=True)
+            (root / "crates/a/tests/t.rs").write_text("#[test]\n#[ignore]\nfn t() {}\n")
+            (root / "crates/a/tests/ok.rs").write_text("// #[ignore] in a comment is not an attribute\n")
+            self.assertEqual(pre.ignored_tests(root), ["crates/a/tests/t.rs"])
+
+    def test_xtask_errors(self):
+        report = {"diagnostics": [{"severity": "error", "rule": "budget", "path": "x.rs", "line": 3},
+                                  {"severity": "warning", "rule": "w"}]}
+        self.assertEqual(pre.xtask_errors(report), ["budget x.rs:3"])
+
+    def test_pil_python_takes_the_first_that_imports_pil(self):
+        found = pre.pil_python(["/bin/sh", sys.executable], lambda p: p == sys.executable)
+        self.assertEqual(found, sys.executable)
+        self.assertIsNone(pre.pil_python([sys.executable], lambda p: False))
+
+    def test_report_names_every_failure(self):
+        lines = pre.report([pre.Check("a", True, "fine"), pre.Check("b", False, "bad"),
+                            pre.Check("c", True, "later", warn=True), pre.Check("d", False, "worse")])
+        self.assertTrue(lines[0].startswith("preflight: ok   a"))
+        self.assertTrue(lines[2].startswith("preflight: warn c"))
+        self.assertEqual(lines[-1], "preflight: refused: b, d")
+
+    def test_unknown_skip_is_refused(self):
+        with self.assertRaises(SystemExit):
+            pre.preflight(HERE.parent, "1.0.0", HERE, {"no-such-check"})
+
+    def test_a_check_that_raises_is_a_failure(self):
+        saved = pre.CHECKS
+        try:
+            pre.CHECKS = [("boom", lambda c: 1 / 0), ("fine", lambda c: pre.Check("fine", True, "x"))]
+            results = pre.preflight(HERE.parent, "1.0.0", HERE)
+        finally:
+            pre.CHECKS = saved
+        self.assertEqual([(r.name, r.ok) for r in results], [("boom", False), ("fine", True)])
+
+
+class CutRules(unittest.TestCase):
+    STATUS = ("gate quality [{q}] mechanical pass exit=0 at writfold@abc\n"
+              "  why: x\ngate unit [{u}] mechanical pass exit=0 at writfold@abc\n")
+
+    def test_gate_states_and_unmet(self):
+        both = cut_mod.gate_states(self.STATUS.format(q="satisfied", u="satisfied"))
+        self.assertEqual(cut_mod.unmet(both), [])
+        stale_unit = cut_mod.gate_states(self.STATUS.format(q="satisfied", u="stale"))
+        self.assertEqual(cut_mod.unmet(stale_unit), ["unit: stale"])
+        self.assertEqual(cut_mod.unmet({"unit": "satisfied"}), ["quality: absent"])
+        self.assertEqual(cut_mod.unmet({"unit": "satisfied", "quality": "attested"}), ["quality: attested"])
+
+    def test_subject_commit(self):
+        log = "c3 gates: v1.0.0-dev.10 quality\nc2 release: v1.0.0-dev.1 Refs #3\nc1 release: build things\n"
+        self.assertEqual(cut_mod.subject_commit(log, "release: v1.0.0-dev.1"), "c2")
+        self.assertIsNone(cut_mod.subject_commit(log, "gates: v1.0.0-dev.1"))
+        self.assertEqual(cut_mod.subject_commit(log, "gates: v1.0.0-dev.10"), "c3")
+
+    def test_gated_commit(self):
+        message = "gates: v1 (Refs #1)\n\nGates for writfold@cb2ead77ff97 (writfold kb gate, run r): 2 of 2\n"
+        self.assertEqual(cut_mod.gated_commit(message), "cb2ead77ff97")
+        self.assertIsNone(cut_mod.gated_commit("gates: v1\n"))
+
+    def test_only_record_differs(self):
+        self.assertTrue(cut_mod.only_record_differs([]))
+        self.assertTrue(cut_mod.only_record_differs(["proofs/claims.json"]))
+        self.assertFalse(cut_mod.only_record_differs(["proofs/claims.json", "Cargo.toml"]))
+
+    def test_table(self):
+        records = [{"name": "a", "outcome": "failed", "seconds": 5, "commit": "x" * 40},
+                   {"name": "b", "outcome": "skipped", "seconds": 0},
+                   {"name": "a", "outcome": "ran", "seconds": 125.0}]
+        text = cut_mod.table(records)
+        self.assertIn("2m05s", text)
+        self.assertNotIn("failed  ", text.splitlines()[1])
+        self.assertIn("steps run: 1, skipped as done: 1, failed: 0", text)
+        self.assertIn("| a | ran | 2m05s |", cut_mod.markdown_table(records))
+
+
+def engine(tmp: Path, **kw) -> cut_mod.Cut:
+    root = repo(tmp)
+    return cut_mod.Cut(root=root, version="1.0.0-dev.2", out=tmp / "out", asset="writfold-x", site=tmp / "site",
+                       kb=tmp / "kb", **kw)
+
+
+def marker_step(name: str, cut: cut_mod.Cut, fail: set[str], ran: list[str], **kw) -> cut_mod.Step:
+    """A step that writes a marker file; done once the marker exists."""
+    mark = cut.dir / f"{name}.done"
+
+    def run(c):
+        ran.append(name)
+        if name in fail:
+            raise cut_mod.StepFailed(f"{name} broke")
+        mark.parent.mkdir(parents=True, exist_ok=True)
+        mark.write_text("x")
+        return "made"
+    return cut_mod.Step(name, f"make {name}", run, lambda c: "marker" if mark.exists() else None, **kw)
+
+
+class Engine(unittest.TestCase):
+    def test_resume_skips_finished_steps_and_records_the_table(self):
+        with tempfile.TemporaryDirectory() as t:
+            tmp = Path(t)
+            cut = engine(tmp)
+            ran: list[str] = []
+            fail = {"b"}
+            plan = [marker_step(n, cut, fail, ran) for n in ("a", "b", "c")]
+            self.assertEqual(cut.run(plan), 1)
+            self.assertEqual(ran, ["a", "b"])
+            fail.clear()
+            again = cut_mod.Cut(root=cut.root, version=cut.version, out=cut.out, asset=cut.asset, site=cut.site, kb=cut.kb)
+            self.assertEqual(again.run(plan), 0)
+            self.assertEqual(ran, ["a", "b", "b", "c"])
+            saved = json.loads((cut.dir / "steps.json").read_text())["steps"]
+            self.assertEqual([(r["name"], r["outcome"]) for r in saved],
+                             [("a", "ran"), ("b", "failed"), ("a", "skipped"), ("b", "ran"), ("c", "ran")])
+            for record in saved:
+                self.assertTrue({"started", "ended", "seconds", "commit"} <= set(record))
+            self.assertIn("log", saved[1])
+
+    def test_lanes_run_side_by_side_and_a_failure_stops_after_both(self):
+        with tempfile.TemporaryDirectory() as t:
+            cut = engine(Path(t))
+            ran: list[str] = []
+            plan = [cut_mod.Lanes("x", [[marker_step("slow", cut, {"slow"}, ran)],
+                                        [marker_step("b1", cut, set(), ran), marker_step("b2", cut, set(), ran)]]),
+                    marker_step("after", cut, set(), ran)]
+            self.assertEqual(cut.run(plan), 1)
+            self.assertEqual(sorted(ran), ["b1", "b2", "slow"])
+
+    def test_no_push_leaves_out_the_pushing_steps(self):
+        with tempfile.TemporaryDirectory() as t:
+            cut = engine(Path(t), no_push=True)
+            ran: list[str] = []
+            plan = [marker_step("local", cut, set(), ran), marker_step("publish", cut, set(), ran, pushes=True)]
+            self.assertEqual(cut.run(plan), 0)
+            self.assertEqual(ran, ["local"])
+
+    def test_dry_run_changes_nothing(self):
+        with tempfile.TemporaryDirectory() as t:
+            cut = engine(Path(t), dry_run=True)
+            ran: list[str] = []
+            self.assertEqual(cut.run([marker_step("a", cut, set(), ran)]), 0)
+            self.assertEqual(ran, [])
+            self.assertFalse((cut.dir / "steps.json").exists())
+
+    def test_commit_steps_on_a_scratch_repository(self):
+        with tempfile.TemporaryDirectory() as t:
+            cut = engine(Path(t), refs="#7", trailers=["Co-Authored-By: x <x@example.com>"])
+            self.assertIsNone(cut_mod.prepare_done(cut))
+            (cut.root / "Cargo.toml").write_text('[workspace]\nversion = "1.0.0-dev.2"\n')
+            cut_mod.do_release_commit(cut)
+            release = git(cut.root, "rev-parse", "HEAD")
+            self.assertEqual(cut.release_commit(), release)
+            message = git(cut.root, "log", "-1", "--format=%B")
+            self.assertTrue(message.startswith("release: v1.0.0-dev.2 Refs #7\n"))
+            self.assertTrue(message.endswith("Co-Authored-By: x <x@example.com>"))
+            self.assertIn("release commit", cut_mod.prepare_done(cut))
+            # Another changed file is not a release commit's.
+            (cut.root / "other.txt").write_text("x")
+            with self.assertRaises(cut_mod.StepFailed):
+                cut_mod.do_release_commit(cut)
+            (cut.root / "other.txt").unlink()
+            # The claims record kept beside the table, then committed.
+            self.assertIsNone(cut_mod.claims_done(cut))
+            cut.dir.mkdir(parents=True, exist_ok=True)
+            (cut.root / "proofs").mkdir()
+            (cut.dir / "claims.json").write_text(json.dumps({"commit": release}))
+            self.assertIn("kept in", cut_mod.claims_done(cut))
+            self.assertIsNone(cut_mod.claims_commit_done(cut))
+            cut_mod.do_claims_commit(cut)
+            self.assertIn("recorded at", cut_mod.claims_commit_done(cut))
+            claims = git(cut.root, "rev-parse", "HEAD")
+            self.assertTrue(git(cut.root, "log", "-1", "--format=%s").startswith("proofs: claims for v1.0.0-dev.2 (Refs #7)"))
+            # The gates commit names the gated commit.
+            git(cut.root, "commit", "-q", "--allow-empty", "-m",
+                f"gates: v1.0.0-dev.2 quality and unit satisfied\n\nGates for writfold@{claims[:12]} (run r): 2 of 2")
+            self.assertEqual(cut.gated(), claims)
+            self.assertIn("records the gates of", cut_mod.gates_done(cut))
+            self.assertIn("gates are recorded", cut_mod.preflight_done(cut))
+
+    def test_touch_tracked(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = repo(Path(t))
+            self.assertEqual(cut_mod.touch_tracked(root), 1)
+
+
+FAKE = """#!/bin/sh
+case "$3" in
+  status) printf '%b' "$FAKE_STATUS" ;;
+  lines) printf 'Gates for writfold@x: 2 of 2 satisfied\\nquality: satisfied q.json\\nunit: satisfied u.json\\n' ;;
+esac
+"""
+
+
+class Publish(unittest.TestCase):
+    """`publish` reads the gates through `writfold kb gate status` (#367)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        tmp = Path(self.tmp.name)
+        self.release = load_release()
+        self.release.ROOT = repo(tmp)
+        fake = tmp / "writfold"
+        fake.write_text(FAKE)
+        fake.chmod(0o755)
+        self.env = dict(os.environ)
+        os.environ["WRITFOLD_BIN"] = str(fake)
+
+    def tearDown(self):
+        os.environ.clear()
+        os.environ.update(self.env)
+        self.tmp.cleanup()
+
+    def status(self, quality: str, unit: str) -> None:
+        os.environ["FAKE_STATUS"] = CutRules.STATUS.format(q=quality, u=unit)
+
+    def test_both_satisfied_is_gated(self):
+        self.status("satisfied", "satisfied")
+        self.assertEqual(self.release.gated("HEAD"), ["quality: satisfied q.json", "unit: satisfied u.json"])
+
+    def test_a_unit_receipt_stale_by_scope_is_refused(self):
+        self.status("satisfied", "stale")
+        with self.assertRaises(SystemExit) as raised:
+            self.release.gated("HEAD")
+        self.assertIn("unit: stale", str(raised.exception))
+
+    def test_a_quality_receipt_on_other_content_is_refused(self):
+        self.status("stale", "satisfied")
+        with self.assertRaises(SystemExit) as raised:
+            self.release.gated("HEAD")
+        self.assertIn("quality: stale", str(raised.exception))
+
+    def test_a_commit_whose_tree_is_not_the_checkout_is_refused(self):
+        self.status("satisfied", "satisfied")
+        root = self.release.ROOT
+        first = git(root, "rev-parse", "HEAD")
+        (root / "Cargo.toml").write_text('[workspace]\nversion = "1.0.0-dev.2"\n')
+        git(root, "commit", "-qam", "bump")
+        with self.assertRaises(SystemExit) as raised:
+            self.release.gated(first)
+        self.assertIn("HEAD's tree", str(raised.exception))
+        git(root, "commit", "-q", "--allow-empty", "-m", "gates")
+        self.assertEqual(len(self.release.gated("HEAD~1")), 2)
+
+    def test_reuse_build_only_across_the_record(self):
+        root = self.release.ROOT
+        out = Path(self.tmp.name) / "out"
+        self.release.OUT = out
+        built = git(root, "rev-parse", "HEAD")
+        (out / built[:12]).mkdir(parents=True)
+        for name in (self.release.ASSET, f"{self.release.ASSET}.sha256", "timing.json"):
+            (out / built[:12] / name).write_text(name)
+        (root / "proofs").mkdir()
+        (root / "proofs/claims.json").write_text("{}")
+        git(root, "add", "-A")
+        git(root, "commit", "-qm", "claims")
+        claims = git(root, "rev-parse", "HEAD")
+        self.assertTrue(self.release.reuse_build(claims, out / claims[:12]))
+        self.assertTrue((out / claims[:12] / "timing.json").is_file())
+        (root / "Cargo.toml").write_text("changed\n")
+        git(root, "commit", "-qam", "code")
+        code = git(root, "rev-parse", "HEAD")
+        self.assertFalse(self.release.reuse_build(code, out / code[:12]))
+
+
+if __name__ == "__main__":
+    unittest.main()
