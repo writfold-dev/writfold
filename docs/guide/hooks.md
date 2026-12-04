@@ -234,11 +234,26 @@ What a session with no run, and a run with no plan, get from each requirement:
 
 So "no plan" never means "no obligation" by itself: `step.met` is a statement about a plan step, and a run without a plan meets it, so a Stop rule built on it alone stays quiet when there is nothing to finish. When a missing plan, or a missing run, should not pass, put `run.current` or `gates.met` beside it in `require`.
 
-A refusal names each unmet requirement and the command that would meet it, taken from `gate status`'s `next:` lines:
+A refusal names the command it was for, the run it read with the pointer that chose it, and each unmet requirement with the command that would meet it, taken from `gate status`'s `next:` lines:
 
 ```text
-writfold guard rule commit-needs-gates (a guard, not enforcement): commit only when the run's gates are met; owes: gate unit [stale]; next: writfold kb gate run unit; gate review [open]; next: writfold kb gate attest review --statement TEXT --by WHO (rule: .writfold/guards/commit-needs-gates.toml)
+writfold guard rule commit-needs-gates (a guard, not enforcement): commit only when the run's gates are met; refused for `git commit -m`; run run-20261204T101500Z-ab12cd (this session's pointer); owes: gate unit [stale]; next: writfold kb gate run unit; gate review [open]; next: writfold kb gate attest review --statement TEXT --by WHO (rule: .writfold/guards/commit-needs-gates.toml)
 ```
+
+#### A refusal accounts for its call
+
+Since v0.6.0-dev.69 ([#392](https://github.com/writfold-dev/writfold/issues/392), [RFC](../rfcs/2026-12-04-refusal-accounts-for-its-call.md)). A hook answers for a whole call: when one command of `cargo fmt && git add -A && git commit -m x` is refused, so is the line. The refusal says so:
+
+```text
+writfold guard rule commit-needs-gates (a guard, not enforcement): …; refused for `git commit -m`; run run-20261204T101500Z-ab12cd (the clone's shared pointer: the run last made current here, perhaps by another session); owes: gate unit [stale]; next: writfold kb gate run unit; next: if this session works in another run: writfold kb resume RUN --here (writfold kb runs --open lists them) (rule: .writfold/guards/commit-needs-gates.toml)
+writfold guard: the refusal is for the whole call. 2 other commands of it (`cargo fmt`, `git add -A`) were not refused on their own; a harness that honours this refusal ran none of them. Re-issue them on their own.
+```
+
+- **The command.** Each rule's reason names the command it matched, by its first three words (`refused for …`); a `tools` rule names the tool. Several rules refusing different commands each name their own.
+- **The run.** `run <id> (<pointer>)`: the run the rule read for the directory the command acts in, and which pointer chose it: `this session's pointer`, `the work tree's pointer`, or `the clone's shared pointer`, which may have been set by another session. When the pointer is not the session's and another run is open, the reason adds `next: if this session works in another run: writfold kb resume RUN --here`. With no current run it reads `no current run`.
+- **The second line.** Only when some command of the call would have passed on its own: how many, the first three by name (then `and N more`), and that they were refused with it. It states the decision, which Writfold made; that nothing ran is said of a harness that honours the refusal, which Writfold does not see. A call whose every command is refused gets no second line.
+
+Which command is named and what is counted are two proved kernels, `writfold_core::guard::call::witness` and `carried` ([laws](../writfold/laws.md): `Calculus.refused_has_witness`, `passing_never_witness`, `carried_disjoint`): a call that is not passed always has a command whose own decision it is, and a command that would pass alone is never named as the cause. Which simple commands a line has, the run's lookup and the words are tested. The delivery guard's denials carry the same run, pointer, command and second line ([delivery modes](delivery-modes.md#denials)); a [stop rule that blocks](#a-stop-rule-that-blocks) names the run and the pointer.
 
 **Who may waive or attest.** `gates.met` accepts a waived gate and an attested one, whoever filed it. To keep waivers and attestations for people, make Claude Code ask before those commands run, in `.claude/settings.json`:
 
@@ -494,8 +509,14 @@ harness calls its shell tool; a `tools` rule compares the tool's own name;
 `paths` reads the event's path. `--json` prints `"writfold_guard": 1` with
 `decision`, `basis` (`no-rules`, `no-match`, `judged`), `posture`, `reasons`,
 `owes`, one object per judged rule (`id`, `path`, `mode`, `command`,
-`decided`, `effect`, `waived`, `owes`) and the event as read
-(`writfold-event/1`).
+`decided`, `effect`, `waived`, `owes`, and since v0.6.0-dev.69 `run` and
+`pointer`: `session`, `tree`, `shared` or `null`) and the event as read
+(`writfold-event/1`). Since v0.6.0-dev.69 it also prints, for the call,
+`run` and `pointer` (the first judged rule's), `members` (one object per
+simple command, or the one tool call: `command`, `decided`, `witness`) and
+`carried`, how many members were refused only because they share the call
+([a refusal accounts for its call](#a-refusal-accounts-for-its-call)). The
+guard log line gains `pointer`.
 
 **Bindings.** `--from-event` reads a harness's own event through its
 binding. Claude Code's is built in (`--harness claude-code`, the default).
@@ -696,7 +717,7 @@ action = "block"
 limit = 2
 ```
 
-The count is kept in the session's local draft and starts again at a Stop without `stop_hook_active` (a turn the user started). When the limit is spent the turn ends, and the next session's inbox says which rule was still unmet. `require = ["run.current", …]` makes a session with no run unmet, so "no run is not a pass" needs no new requirement. `guard status` shows such a rule as `would-block`. For another harness, `writfold kb guard check --event stop --session ID [--stop-active]` runs the same stop rules and exits 3 when one blocks.
+Since v0.6.0-dev.69 its reason names the run it read and the pointer that chose it, in the words of a [refusal](#a-refusal-accounts-for-its-call). The count is kept in the session's local draft and starts again at a Stop without `stop_hook_active` (a turn the user started). When the limit is spent the turn ends, and the next session's inbox says which rule was still unmet. `require = ["run.current", …]` makes a session with no run unmet, so "no run is not a pass" needs no new requirement. `guard status` shows such a rule as `would-block`. For another harness, `writfold kb guard check --event stop --session ID [--stop-active]` runs the same stop rules and exits 3 when one blocks.
 
 ## The current run: per session and per work tree
 

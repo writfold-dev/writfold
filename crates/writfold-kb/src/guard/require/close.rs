@@ -26,6 +26,7 @@ pub(crate) fn for_run(
     };
     let mut facts = Facts {
         run: Ok(rec.clone()),
+        found: None,
         state: runs::state(session, rec),
         subject,
         gates: None,

@@ -3,9 +3,10 @@
 //! decides the call), the stderr lines for audit rules and for passes
 //! that rested on a waiver, and the guard log's entries.
 use super::matched::Group;
+use super::refusal::{self, Member};
 use super::require::{self, Context, Owed, Place};
 use super::rules::Rule;
-use super::{log, reason};
+use super::{log, refused};
 use crate::workspace::Workspace;
 use serde_json::{Map, Value, json};
 use writfold_core::guard::{Decision, Fact, Mode, all_met, call, decide, effect};
@@ -17,6 +18,11 @@ pub struct Decided {
     pub stderr: String,
     /// One row per judged rule, for `guard check --json`.
     pub rules: Vec<Value>,
+    /// The call's members, each with its own decision and whether it is a
+    /// witness of the call's (#392), for `guard check --json`.
+    pub members: Vec<Value>,
+    /// How many members were refused only because they share the call.
+    pub carried: usize,
 }
 
 fn name(d: Decision) -> &'static str {
@@ -62,7 +68,8 @@ pub fn entry(ws: &Workspace, rule: &Rule, owed: &[Owed], at: &Logged<'_>, now: i
         "rule_digest": log::digest(&log::file(ws, rule)), "mode": rule.mode.name(),
         "decided": name(decided), "effect": name(effect(rule.mode, decided)),
         "tool": at.tool, "command": log::command(at.command), "dir": at.dir,
-        "repo": at.context.repo, "run": at.context.run, "owes": owes, "waived": waived})
+        "repo": at.context.repo, "run": at.context.run, "owes": owes, "waived": waived,
+        "pointer": at.context.read.found.as_ref().map(|f| f.level)})
 }
 
 /// Whether a judged rule is logged: every audit evaluation, every
@@ -98,7 +105,7 @@ pub fn notes(rule: &Rule, owed: &[Owed], text: &str) -> String {
 }
 
 /// A judged rule as `guard check --json` shows it.
-fn row(rule: &Rule, owed: &[Owed], command: &str) -> Value {
+fn row(rule: &Rule, owed: &[Owed], command: &str, context: &Context) -> Value {
     let facts: Vec<Fact> = owed.iter().map(|o| o.fact).collect();
     let decided = decide(true, rule.action, &facts);
     let owes: Vec<&str> = owed
@@ -109,15 +116,75 @@ fn row(rule: &Rule, owed: &[Owed], command: &str) -> Value {
     json!({"id": rule.id, "path": rule.path, "mode": rule.mode.name(), "command": command,
         "decided": name(decided), "effect": name(effect(rule.mode, decided)),
         "waived": owed.iter().any(|o| !o.waived.is_empty()), "owes": owes,
-        "way_past": super::ways::for_requirements(&rule.require)})
+        "way_past": super::ways::for_requirements(&rule.require),
+        "run": context.run, "pointer": context.read.found.as_ref().map(|f| f.level)})
+}
+
+/// The call's members (`commands`, each a simple command's words; the
+/// tool's name for a call that is not a shell line), each with the
+/// decision its own judged rules give it, and the line for the members
+/// refused only because they share the call ([`refusal::carried_line`]).
+fn account(
+    commands: &[String],
+    judged: &[(String, Decision)],
+    decision: Decision,
+) -> (Vec<Value>, usize, Option<String>) {
+    let members: Vec<Member> = (commands.iter())
+        .map(|c| {
+            let own = (judged.iter())
+                .filter(|(command, _)| command == c)
+                .fold(Decision::Pass, |d, (_, j)| {
+                    writfold_core::guard::combine(d, *j)
+                });
+            let words: Vec<String> = c.split(' ').map(str::to_owned).collect();
+            Member::new(&words, own)
+        })
+        .collect();
+    let owns: Vec<Decision> = members.iter().map(|m| m.own).collect();
+    let rows = (members.iter())
+        .map(|m| {
+            json!({"command": m.command, "decided": name(m.own),
+            "witness": refusal::names(m, decision)})
+        })
+        .collect();
+    let carried = call::carried(&owns, decision);
+    (rows, carried, refusal::carried_line(&members, decision))
+}
+
+/// One judged rule's refusal text, naming its command and the run it read
+/// ([`refused`]), and its stderr notes.
+fn say(
+    out: &mut Decided,
+    (rule, owed, judged): (&Rule, &[Owed], &call::Ruled),
+    member: &str,
+    context: &Context,
+) {
+    let tail = "a guard, not enforcement";
+    let shown = refusal::shown(member);
+    let text = refused(rule, owed, tail, Some(&shown), Some(&context.read));
+    out.stderr.push_str(&notes(rule, owed, &text));
+    if call::ruled(judged) != Decision::Pass && !out.reasons.contains(&text) {
+        out.reasons.push(text);
+    }
+}
+
+/// The call's members and the line for those refused with it, once the
+/// call's decision is known.
+fn settle(out: &mut Decided, commands: &[String], tool: &str, owns: &[(String, Decision)]) {
+    let (members, carried, line) = match commands.is_empty() {
+        true => account(&[tool.to_owned()], owns, out.decision),
+        false => account(commands, owns, out.decision),
+    };
+    (out.members, out.carried) = (members, carried);
+    out.reasons.extend(line);
 }
 
 /// Decide every group, log what the log keeps, and say what passed only
-/// because of the mode or a waiver.
+/// because of the mode or a waiver. `commands` are the call's members.
 pub fn judge(
     ws: &Workspace,
     input: &Map<String, Value>,
-    groups: &[Group<'_>],
+    (groups, commands): (&[Group<'_>], &[String]),
     now: i64,
 ) -> Decided {
     let pairs: Vec<(Place, Vec<&Rule>)> = groups
@@ -136,9 +203,12 @@ pub fn judge(
         reasons: Vec::new(),
         stderr: String::new(),
         rules: Vec::new(),
+        members: Vec::new(),
+        carried: 0,
     };
     let mut entries = Vec::new();
     let mut ruled = Vec::new();
+    let mut owns: Vec<(String, Decision)> = Vec::new();
     for (group, (results, context)) in groups.iter().zip(evaluated) {
         let dir = match &group.place {
             Place::At(d) => Some(d.display().to_string()),
@@ -152,12 +222,13 @@ pub fn judge(
                 action: rule.action,
                 met: all_met(&facts),
             };
-            let text = reason(rule, &owed, "a guard, not enforcement");
-            out.stderr.push_str(&notes(rule, &owed, &text));
-            if call::ruled(&judged) != Decision::Pass && !out.reasons.contains(&text) {
-                out.reasons.push(text);
-            }
-            out.rules.push(row(rule, &owed, command));
+            let member = match command.is_empty() {
+                true => tool,
+                false => command.as_str(),
+            };
+            say(&mut out, (rule, &owed, &judged), member, &context);
+            out.rules.push(row(rule, &owed, command, &context));
+            owns.push((member.to_owned(), call::ruled(&judged)));
             ruled.push(judged);
             if logged(rule, &owed) {
                 let at = Logged {
@@ -175,6 +246,7 @@ pub fn judge(
         }
     }
     out.decision = call::decide_all(&ruled);
+    settle(&mut out, commands, tool, &owns);
     if let Some(path) = log::path(ws)
         && let Err(why) = log::append(&path, &entries)
     {

@@ -140,3 +140,27 @@ fn a_positional_body_file_matches_a_ready_candidate() -> TestResult {
     );
     Ok(())
 }
+
+/// #393: without an `unclassified` key every routed command of a line is
+/// judged, not only the first; the denial names its command, the run and
+/// the pointer, and counts the ready post refused with it.
+#[test]
+fn without_a_policy_a_second_routed_post_is_judged() -> TestResult {
+    let w = world(None)?;
+    let body = file(&w, "ready.md", CLEAN)?;
+    let id = prepare(&w, "pr-comment", CLEAN, NOW + 60)?;
+    check(&w, &id, NOW + 120)?;
+    let ready = format!("gh pr comment 1 --body-file {}", show(&body));
+    assert_eq!(bash(&w, &ready)?.0, "allow");
+    let (decision, reason) = bash(&w, &format!("{ready} && gh pr comment 1 --body anything"))?;
+    assert_eq!(decision, "deny", "{reason}");
+    assert!(reason.contains("are not a candidate's"), "{reason}");
+    let prefix = "writfold delivery guard (a guard, not enforcement; run run-20261101T090000Z-a1b2c3, the clone's shared pointer";
+    assert!(reason.starts_with(prefix), "{reason}");
+    assert!(reason.contains("): for `gh pr comment`: "), "{reason}");
+    assert!(
+        reason.contains("1 other command of it (`gh pr comment`) was not refused on its own"),
+        "{reason}"
+    );
+    Ok(())
+}

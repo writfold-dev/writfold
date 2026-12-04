@@ -376,7 +376,7 @@ Two things changed for listed calls in v0.6.0-dev.4: a withdrawn candidate no lo
 
 ### Everything else: `local` and `unclassified`
 
-Built in v0.6.0-dev.31 ([#187](https://github.com/writfold-dev/writfold/issues/187)). Without the keys below the guard judges only what its lists name: a `gh gist create` beside a routed `gh pr comment` passes in silence, as before. With them, **every** simple command of a Bash line and every tool call gets a class:
+Built in v0.6.0-dev.31 ([#187](https://github.com/writfold-dev/writfold/issues/187)). Without the keys below the guard judges every routed or listed command of a line and nothing else: a `gh gist create` beside a routed `gh pr comment` passes in silence, as under `unclassified = "pass"`. Before v0.6.0-dev.69 it judged only the **first** routed or listed command, so `gh pr comment --body-file ready.md && gh pr comment --body "anything"` passed when the first post held a ready candidate; it is now refused for the second ([#393](https://github.com/writfold-dev/writfold/issues/393)). With the keys, **every** simple command of a Bash line and every tool call gets a class:
 
 ```toml
 schema = "writfold-guard/1"
@@ -396,7 +396,7 @@ An opaque or unclassified member gets the policy: `pass` and `log` let it throug
 
 ### Denials
 
-Either way, no current run is a denial (`no current KB run: start one, then writfold kb deliver prepare --mode M --from FILE`). Each denial names the repair. The reasons, after the fixed prefix `writfold delivery guard (a guard, not enforcement): `:
+Either way, no current run is a denial (`no current KB run: start one, then writfold kb deliver prepare --mode M --from FILE`). Each denial names the repair. Since v0.6.0-dev.69 ([#392](https://github.com/writfold-dev/writfold/issues/392)) the prefix names the run the guard read and the pointer that chose it, and the command the denial is for: `writfold delivery guard (a guard, not enforcement; run <id>, <pointer>): for `<command>`: ` (`no current run` when no pointer names one; the command by its first three words). The pointer is `this session's pointer`, `the work tree's pointer` or `the clone's shared pointer: the run last made current here, perhaps by another session`; when it is not the session's and another run is open, the reason ends `next: if this session works in another run: writfold kb resume RUN --here (writfold kb runs --open lists them)`. The reasons, after that prefix:
 
 | Case | Reason |
 |---|---|
@@ -411,10 +411,12 @@ Either way, no current run is a denial (`no current KB run: start one, then writ
 | same bytes, withdrawn | `candidate <id> was withdrawn (by agent: pasted the wrong text)` |
 | a stale `payload.md` | `payload.md is older than the candidate: writfold kb deliver check <id>` |
 
+A line with other commands that would have passed on their own gets one more line, the same as for [guard rules](hooks.md#a-refusal-accounts-for-its-call): `writfold guard: the refusal is for the whole call. 1 other command of it (`gh pr comment`) was not refused on its own; a harness that honours this refusal did not run it. Re-issue it on its own.`
+
 As Claude Code receives one:
 
 ```json
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"writfold delivery guard (a guard, not enforcement): cannot read what gh pr comment would post (the body holds a shell expansion). Post the checked file itself: --body-file runs/run-…/deliveries/20261117T103623Z-95bb2e/candidate.md"}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"writfold delivery guard (a guard, not enforcement; run run-20261117T101500Z-ab12cd, this session's pointer): for `gh pr comment`: cannot read what gh pr comment would post (the body holds a shell expansion). Post the checked file itself: --body-file runs/run-…/deliveries/20261117T103623Z-95bb2e/candidate.md"}}
 ```
 
 When it lets a call through it prints nothing, so Claude Code's own permission prompt still applies. It is a guard, not enforcement: it sees only the calls the harness shows it, and it passes any command or tool it is not configured for. A missing KB, an unreadable configuration or a timeout lets the call proceed. Once a call matches, though, a KB it cannot read denies the call ("cannot read the KB") rather than letting it through. The same hook also evaluates [guard rules](hooks.md#guard-rules), after this guard; a denial here wins.

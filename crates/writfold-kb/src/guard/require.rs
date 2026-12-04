@@ -88,6 +88,8 @@ type Judged = (
 /// What every requirement is looked up in, gathered once.
 struct Facts {
     run: Result<Rec, String>,
+    /// The run the pointers name and the pointer that chose it.
+    found: Option<crate::seat::Found>,
     /// The run's effective state (`open`, `closed`, …).
     state: String,
     subject: Result<Option<Subject>, String>,
@@ -121,15 +123,28 @@ pub enum Place {
 pub struct Context {
     pub run: Option<String>,
     pub repo: Option<String>,
+    /// The run the pointers name, with the pointer that chose it, and
+    /// whether another run is open (asked only when a rule owes something).
+    pub read: super::refusal::Read,
 }
 
 /// Evaluate every rule's requirements at `cwd`.
 pub fn evaluate(ws: &Workspace, cwd: &Path, now: i64, rules: &[&Rule]) -> Evaluated {
+    evaluate_read(ws, cwd, now, rules).0
+}
+
+/// [`evaluate`], with the run that was read and the pointer that chose it.
+pub fn evaluate_read(
+    ws: &Workspace,
+    cwd: &Path,
+    now: i64,
+    rules: &[&Rule],
+) -> (Evaluated, super::refusal::Read) {
     let groups = [(Place::At(cwd.to_path_buf()), rules.to_vec())];
     evaluate_at(ws, now, &groups, &Who::seat(ws))
         .into_iter()
         .next()
-        .map(|(evaluated, _)| evaluated)
+        .map(|(evaluated, context)| (evaluated, context.read))
         .unwrap_or_default()
 }
 
@@ -171,6 +186,12 @@ pub fn evaluate_at(
         .iter()
         .map(|(place, rules)| {
             let facts = gather(&session, place, rules, who);
+            let evaluated = judged(&facts, rules);
+            let owes = (evaluated.iter().flatten().flatten()).any(|o| o.fact != Fact::Met);
+            let others_open = match &facts.found {
+                Some(f) if owes && f.level != "session" => runs::others_open(&session, &f.id),
+                _ => false,
+            };
             let context = Context {
                 run: facts.run.as_ref().ok().map(|rec| rec.id.clone()),
                 repo: facts
@@ -179,8 +200,12 @@ pub fn evaluate_at(
                     .ok()
                     .and_then(Option::as_ref)
                     .map(|s| s.name.clone()),
+                read: super::refusal::Read {
+                    found: facts.found.clone(),
+                    others_open,
+                },
             };
-            (judged(&facts, rules), context)
+            (evaluated, context)
         })
         .collect()
 }
@@ -206,11 +231,11 @@ fn judged(facts: &Facts, rules: &[&Rule]) -> Evaluated {
 }
 
 fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> Facts {
-    let current = match place {
-        Place::At(cwd) => runs::current_at(session, cwd),
-        Place::Unknown(_) => runs::current_of(session),
+    let found = match place {
+        Place::At(cwd) => runs::found_at(session, cwd),
+        Place::Unknown(_) => crate::seat::current(session.ws, &session.ws.seat).map(|(f, _)| f),
     };
-    let run = match current {
+    let run = match found.as_ref().map(|f| f.id.clone()) {
         None => Err(format!("no current KB run; {START}")),
         Some(id) => match query::record(&session.conn, &id) {
             Ok(Some(rec)) if rec.kind == "run" => Ok(rec),
@@ -239,6 +264,7 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> F
         .unwrap_or_default();
     let mut facts = Facts {
         run,
+        found,
         state,
         subject,
         gates: None,

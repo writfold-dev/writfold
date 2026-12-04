@@ -6,7 +6,7 @@
 //! `stop_hook_active`, so a Stop without it starts a turn at zero. When the
 //! limit is spent the turn ends, and the next session's inbox says which
 //! rule was still unmet. A stop rule without `action` nudges as before.
-use super::reason;
+use super::refused;
 use super::require;
 use super::rules::{Event, Rule};
 use crate::draft;
@@ -56,7 +56,7 @@ pub fn blocks(
         .flatten()
         .unwrap_or_default();
     let blocked = count(&d, active);
-    let evaluated = require::evaluate(ws, cwd, now, &rules);
+    let (evaluated, read) = require::evaluate_read(ws, cwd, now, &rules);
     let (mut reasons, mut spent) = (Vec::new(), Vec::new());
     for (rule, owed) in rules.iter().zip(evaluated) {
         let Some(owed) = owed else { continue };
@@ -68,7 +68,7 @@ pub fn blocks(
                 "a guard, not enforcement; block {} of {limit} this turn",
                 blocked + 1
             );
-            reasons.push(reason(rule, &owed, &tail));
+            reasons.push(refused(rule, &owed, &tail, None, Some(&read)));
         } else if unmet {
             spent.push(format!("{} ({})", rule.id, rule.path));
         }

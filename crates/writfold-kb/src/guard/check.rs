@@ -235,7 +235,10 @@ fn json_of(sited: &Sited, posture: Posture, event: &SiteEvent) -> String {
     let value = json!({"writfold_guard": 1, "decision": decision_name(sited.decision),
         "basis": basis_name(sited.basis), "posture": posture.name(),
         "delivery": sited.delivery, "reasons": sited.reasons, "owes": owes,
-        "rules": sited.rules, "event": event.json()});
+        "rules": sited.rules, "event": event.json(),
+        "run": sited.rules.first().map(|r| r["run"].clone()),
+        "pointer": sited.rules.first().map(|r| r["pointer"].clone()),
+        "members": sited.members, "carried": sited.carried});
     format!("{value}\n")
 }
 

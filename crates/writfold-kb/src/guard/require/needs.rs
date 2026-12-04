@@ -23,6 +23,7 @@ pub(crate) fn judge_needs(
     }
     let mut facts = Facts {
         run: Ok(rec.clone()),
+        found: None,
         state: runs::state(session, rec),
         subject: Ok(subject),
         gates: None,

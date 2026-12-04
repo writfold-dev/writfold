@@ -103,10 +103,20 @@ pub fn current_of(session: &Session<'_>) -> Option<String> {
 }
 
 /// The current run of this session's seat acting in `dir` (a guarded
-/// command is judged where it acts).
-pub fn current_at(session: &Session<'_>, dir: &Path) -> Option<String> {
+/// command is judged where it acts), with the pointer that chose it: the
+/// one gatherer both guards read a run through (#392).
+pub fn found_at(session: &Session<'_>, dir: &Path) -> Option<crate::seat::Found> {
     let seat = session.ws.seat.moved_to(session.ws, dir);
-    crate::seat::current(session.ws, &seat).map(|(found, _)| found.id)
+    crate::seat::current(session.ws, &seat).map(|(found, _)| found)
+}
+
+/// Whether a run other than `id` is open: a refusal then names the way
+/// to attach this session to another one.
+pub fn others_open(session: &Session<'_>, id: &str) -> bool {
+    let runs = query::records(&session.conn, "kind = 'run' ORDER BY id", &[]);
+    runs.unwrap_or_default()
+        .iter()
+        .any(|rec| rec.id != id && state(session, rec) == "open")
 }
 
 /// The run row (effective state, place fields) and the newest checkpoint

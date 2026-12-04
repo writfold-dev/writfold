@@ -30,6 +30,7 @@ pub mod positional;
 pub mod posture;
 pub(crate) mod pre;
 pub mod record;
+pub mod refusal;
 mod report;
 pub mod require;
 pub mod rule_check;
@@ -71,6 +72,19 @@ pub const NUDGED: &str = "nudged";
 
 /// Why a rule did not pass: its ID, description and what is owed.
 pub(crate) fn reason(rule: &Rule, owed: &[Owed], tail: &str) -> String {
+    refused(rule, owed, tail, None, None)
+}
+
+/// A refusal that accounts for its call (#392): [`reason`] with the
+/// command the rule matched, when it matched one, and the run that was
+/// read with the pointer that chose it, and how to attach to another run.
+pub(crate) fn refused(
+    rule: &Rule,
+    owed: &[Owed],
+    tail: &str,
+    command: Option<&str>,
+    read: Option<&refusal::Read>,
+) -> String {
     let mut what: Vec<&str> = Vec::new();
     for o in owed.iter().filter(|o| o.fact != Fact::Met) {
         if !what.contains(&o.text.as_str()) {
@@ -81,8 +95,19 @@ pub(crate) fn reason(rule: &Rule, owed: &[Owed], tail: &str) -> String {
         true => String::new(),
         false => format!("{}; ", rule.description),
     };
+    let mut said = String::new();
+    if let Some(command) = command {
+        said.push_str(&format!("refused for `{command}`; "));
+    }
+    if let Some(read) = read {
+        said.push_str(&format!("{}; ", refusal::run_clause(read.found.as_ref())));
+    }
+    let next = match read.and_then(refusal::next) {
+        Some(next) => format!("; {next}"),
+        None => String::new(),
+    };
     format!(
-        "writfold guard rule {} ({tail}): {description}owes: {} (rule: {})",
+        "writfold guard rule {} ({tail}): {description}{said}owes: {}{next} (rule: {})",
         rule.id,
         what.join("; "),
         rule.path

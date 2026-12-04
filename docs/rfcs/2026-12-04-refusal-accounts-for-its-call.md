@@ -2,7 +2,7 @@
 rfc: "2026-12-04-refusal-accounts-for-its-call"
 title: "A refusal accounts for its call: the command that decided it, the commands refused with it, and the run that was read"
 status: accepted
-implementation: not-started
+implementation: in-progress
 authors:
   - tknawara
 created: 2026-12-04
@@ -380,3 +380,23 @@ texts. #393 can be reverted on its own; it has its own tests.
   no `unclassified` policy is written (#393), and the two guards gather
   the run differently. Accepted under the owner's standing acceptance; not
   yet reviewed by the owner. Nothing is implemented.
+- 2026-12-04: built for v0.6.0-dev.69 (#392, #393), not yet gated. The law
+  is in its own file, `proofs/Calculus/Call.lean`, not `Site.lean`, so the
+  mutant cones that hold `Site.lean` do not move (aeneas.md); `Call.decide`
+  folds with `foldr`, as the existing links do. The issue calls it "law A";
+  that letter is the referents' law, so the page names it "a refusal
+  accounts for its call (law S at a call, with law U)". The kernel theorems
+  are in `proofs/Writfold/Witness.lean`. Mutants: `witness-any-member`,
+  `witness-on-pass`, `carried-counts-refused` as named; `witness-first-only`
+  cannot be stated over a kernel that judges one member, so
+  `witness-never-asks` (an asked call names no member) breaks
+  `decide_all_has_witness` and `outbound_has_witness` instead;
+  `carried-counts-refused` breaks `carried_loop_spec` (a counted member is a
+  passing one, which `carried_never_witness` states of `witness`); one more,
+  `carried-on-pass`. Core mutants `call-witness-on-pass`, `call-decide-over`,
+  `call-carried-refused`, `call-left-judged`. `refused_has_witness` is listed
+  under the `witness` link; the `decide_all` and `outbound` links are
+  unchanged. Left open: per-member run lookup for the delivery guard
+  (design 2), `not judged: …` for a fifth directory (A8, `Call.account` has
+  no site yet), `guard status` naming the shared pointer (A6), and the id-only
+  `current_in`/`current_of` (design 1 kept them for the other callers).

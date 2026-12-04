@@ -29,6 +29,10 @@ pub struct Sited {
     pub delivery: bool,
     /// One row per judged rule.
     pub rules: Vec<Value>,
+    /// The call's members with their own decisions, and how many were
+    /// refused only because they share the call (#392).
+    pub members: Vec<Value>,
+    pub carried: usize,
     /// Why the event is undecided, when it is.
     pub causes: Vec<String>,
 }
@@ -43,6 +47,8 @@ impl Sited {
             stderr,
             delivery: false,
             rules: Vec::new(),
+            members: Vec::new(),
+            carried: 0,
             causes: Vec::new(),
         }
     }
@@ -198,11 +204,17 @@ fn judged(
     if groups.is_empty() {
         return Sited::passed(Basis::NoMatch, posture, stderr);
     }
-    let decided = pre::judge(ws, input, &groups, now);
+    let commands: Vec<String> = (call.invocations.iter())
+        .filter(|i| !i.words.is_empty())
+        .map(|i| i.words.join(" "))
+        .collect();
+    let decided = pre::judge(ws, input, (&groups, &commands), now);
     stderr.push_str(&decided.stderr);
     let mut out = Sited::passed(Basis::Judged(decided.decision), posture, stderr);
     out.decision = decided.decision;
     out.reasons = decided.reasons;
     out.rules = decided.rules;
+    out.members = decided.members;
+    out.carried = decided.carried;
     out
 }

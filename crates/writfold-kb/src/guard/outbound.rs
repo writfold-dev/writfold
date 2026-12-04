@@ -13,7 +13,7 @@ use crate::shell;
 use crate::workspace::Workspace;
 use serde_json::{Map, Value, json};
 use std::path::Path;
-use writfold_core::delivery::outbound::{Class, Unclassified, outbound};
+use writfold_core::delivery::outbound::{Class, Unclassified, contribution, outbound};
 use writfold_core::guard::Decision;
 
 /// The ssh options that take a value.
@@ -88,6 +88,7 @@ pub fn judge(
         false => tool_member(guard, input, cwd),
     };
     let mut classes = Vec::new();
+    let mut owns = Vec::new();
     let mut out = Outbound {
         decision: Decision::Pass,
         reasons: Vec::new(),
@@ -117,11 +118,17 @@ pub fn judge(
             if matches!(policy, Unclassified::Ask | Unclassified::Deny) {
                 out.reasons.push(way_out(&name, policy));
             }
-            out.unclassified.push(name);
+            out.unclassified.push(name.clone());
         }
+        owns.push(super::refusal::Member {
+            command: name,
+            own: contribution(class, policy),
+        });
         classes.push(class);
     }
     out.decision = outbound(&classes, policy);
+    out.reasons
+        .extend(super::refusal::carried_line(&owns, out.decision));
     out
 }
 

@@ -22,6 +22,7 @@
 //! still decides; a denial is the documented JSON with
 //! `permissionDecision: "deny"` and the reason, which names the repair.
 use super::delivery_body::{self as body, Matched};
+use super::refusal::{self, Read};
 use crate::deliver::config;
 use crate::deliver::guarded::{self, Call};
 use crate::hook::HookOutput;
@@ -31,9 +32,18 @@ use crate::workspace::{GitTool, Workspace};
 use serde_json::{Map, Value, json};
 use std::path::Path;
 
-/// The full reason of a delivery denial.
-fn reason(why: String) -> String {
-    format!("writfold delivery guard (a guard, not enforcement): {why}")
+/// The full reason of a delivery denial (#392): the run it read with the
+/// pointer that chose it, once for every form, and the command it judged.
+fn reason(read: &Read, name: &str, why: String) -> String {
+    let run = match &read.found {
+        Some(f) => format!("run {}, {}", f.id, refusal::pointer(f.level)),
+        None => "no current run".to_owned(),
+    };
+    let next = match refusal::next(read) {
+        Some(next) => format!("; {next}"),
+        None => String::new(),
+    };
+    format!("writfold delivery guard (a guard, not enforcement; {run}): for `{name}`: {why}{next}")
 }
 
 /// A delivery denial as Claude Code's PreToolUse output.
@@ -60,8 +70,9 @@ pub struct Verdict {
 }
 
 /// Decide one PreToolUse event; `None` when the guard has nothing to say.
-/// Without an `unclassified` policy only the first covered member is
-/// judged, as before; with one, every member is ([`super::outbound`]).
+/// Every covered member is judged ([`super::outbound`]); without an
+/// `unclassified` policy an unlisted member passes as under `pass`, with
+/// no log line (#393: before, only the first covered member was judged).
 pub fn judge(
     ws: &Workspace,
     input: &Map<String, Value>,
@@ -69,21 +80,11 @@ pub fn judge(
     now: i64,
 ) -> Result<Option<Verdict>, String> {
     use writfold_core::delivery::outbound::Unclassified;
-    use writfold_core::guard::Decision;
     let Some(guard) = config::guard(&ws.root).map_err(|e| e.to_string())? else {
         return Ok(None);
     };
-    let Some(policy) = guard.unclassified else {
-        let Some(matched) = body::matched(&guard, input, cwd) else {
-            return Ok(None);
-        };
-        return Ok(decide(ws, &matched, now).map(|why| Verdict {
-            decision: Decision::Deny,
-            reasons: vec![reason(why)],
-            logged: Vec::new(),
-        }));
-    };
-    let decided = |ws: &Workspace, m: &Matched| decide(ws, m, now).map(reason);
+    let policy = guard.unclassified.unwrap_or(Unclassified::Pass);
+    let decided = |ws: &Workspace, m: &Matched| decide(ws, m, (cwd, now));
     let out = super::outbound::judge(ws, &guard, policy, (input, cwd), &decided);
     let logged = match policy {
         Unclassified::Log => out.unclassified,
@@ -96,22 +97,40 @@ pub fn judge(
     }))
 }
 
-fn decide(ws: &Workspace, m: &Matched, now: i64) -> Option<String> {
+/// One covered member's denial, read in the run of the event's directory
+/// through the gatherer the guard rules use ([`crate::runs::found_at`]).
+fn decide(ws: &Workspace, m: &Matched, (cwd, now): (&Path, i64)) -> Option<String> {
+    let unread = Read::default();
     let tool = match GitTool::locate() {
         Ok(tool) => tool,
-        Err(e) => return Some(format!("cannot read the KB ({e})")),
+        Err(e) => {
+            return Some(reason(
+                &unread,
+                &m.name,
+                format!("cannot read the KB ({e})"),
+            ));
+        }
     };
     let session = match Session::open(ws, Some(&tool), false, now) {
         Ok(session) => session,
-        Err(e) => return Some(format!("cannot read the KB ({e})")),
+        Err(e) => {
+            return Some(reason(
+                &unread,
+                &m.name,
+                format!("cannot read the KB ({e})"),
+            ));
+        }
     };
-    let rec = crate::runs::current_of(&session)
-        .and_then(|id| query::record(&session.conn, &id).ok().flatten());
+    let found = crate::runs::found_at(&session, cwd);
+    let rec = (found.as_ref()).and_then(|f| query::record(&session.conn, &f.id).ok().flatten());
+    let mut read = Read {
+        found,
+        others_open: false,
+    };
     let Some(rec) = rec else {
-        return Some(
-            "no current KB run: start one, then writfold kb deliver prepare --mode M --from FILE"
-                .into(),
-        );
+        let why =
+            "no current KB run: start one, then writfold kb deliver prepare --mode M --from FILE";
+        return Some(reason(&read, &m.name, why.into()));
     };
     let found = crate::deliver::found::all(&session, &rec);
     let call = Call {
@@ -121,7 +140,11 @@ fn decide(ws: &Workspace, m: &Matched, now: i64) -> Option<String> {
         unread: m.unread(),
         spent_matches: false,
     };
-    guarded::decide(&ws.root, &rec.id, &found, &call, &m.read)
+    let why = guarded::decide(&ws.root, &rec.id, &found, &call, &m.read)?;
+    if read.found.as_ref().is_some_and(|f| f.level != "session") {
+        read.others_open = crate::runs::others_open(&session, &rec.id);
+    }
+    Some(reason(&read, &m.name, why))
 }
 
 /// D19: after a routed call returns, remind the agent to record the post
