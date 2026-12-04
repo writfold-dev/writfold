@@ -1,4 +1,4 @@
-<!-- tauten agent profile v0. Paste into your project's AGENTS.md / CLAUDE.md. -->
+<!-- tauten agent profile, cargo-tauten 0.6.0. Generated: do not edit; project rules go in AGENTS.md. -->
 ## Strictness profile (tauten)
 
 This workspace uses the tauten profile. `cargo tauten check` must pass before
@@ -28,6 +28,14 @@ reason), *tested*, or *not checked*. Links are to
      A `total` theorem lets `check` treat TAU-N001/P003 findings in that
      function as subsumed: *proved*
      ([`subsume::subsumes`](https://github.com/tauten-dev/tauten/blob/main/crates/tauten-check-kernel/src/subsume.rs)).
+   - A record that is stale for a claim (its crate's source, its entry, the
+     gate or its proofs changed since `cargo tauten proofs`) subsumes
+     nothing: `check` says so once as TAU-R003 and marks the sites it keeps
+     as errors `owed_to: TAU-R003`. Run `cargo tauten proofs` on a clean
+     commit and commit `proofs/claims.json`; do not baseline owed sites. The
+     verdict is *proved* ([`subsume::standing`](https://github.com/tauten-dev/tauten/blob/main/crates/tauten-check-kernel/src/subsume.rs),
+     [`binding::fresh`](https://github.com/tauten-dev/tauten/blob/main/crates/tauten-check-kernel/src/binding.rs))
+     over inputs a *tested* scanner lists.
    - That a decision has a claim at all: *not checked*. Add one.
 2. **Protocols are machines.** Write a protocol as
    [`tauten::machine::Machine`](https://github.com/tauten-dev/tauten/blob/main/crates/tauten/src/machine.rs):
@@ -101,6 +109,14 @@ retry) as `tauten::machine::Machine`: a pure `step(state, event) ->
 carry out the commands. The empty effect row is what makes a recorded tape
 replay exactly (`tauten::machine::replay`) and what lets the protocol be
 proved once by induction (`Tauten.Machine.inv_of_step` in the proofs).
+
+**Persisted shapes.** A project that declares persisted items
+(`[[workspace.metadata.tauten.persisted]]`) locks their shape in
+`tauten-persisted.lock`. When TAU-R005 fires, decide what happens to the
+stored bytes before recording a disposition: `identical`, `rewritten` or
+`migrated` (`cargo tauten persisted --accept <name> --disposition ... --reason
+"..."`). Never edit the lock by hand and never record a disposition you have
+not checked; tauten reviews that it is recorded, not that it is true.
 
 **When a rule fires, fix the cause.**
 - Do not add `#[allow]`. If an exception is truly correct, use
