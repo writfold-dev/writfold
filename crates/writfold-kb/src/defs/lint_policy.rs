@@ -221,6 +221,37 @@ fn always_deny(f: &File) -> Option<Report> {
     Some(sink.report())
 }
 
+/// A rule that requires `saw:file.read.whole:` while a harness binding in
+/// force reports no extent (#371): there the requirement is `unknown`, so
+/// the rule takes its action on every call it matches. A warning, not an
+/// error: a rule file with an error does not load.
+fn unmeetable_here(f: &File, all: &[File]) -> Option<Report> {
+    let rule = crate::guard::rules::parse(&f.text, &f.stem, &f.shown).ok()?;
+    let whole = rule
+        .require
+        .iter()
+        .any(|q| matches!(q, crate::guard::rules::Require::Saw(_, _, true)));
+    let silent: Vec<String> = all
+        .iter()
+        .filter(|b| b.kind == Kind::Harness)
+        .filter_map(|b| crate::guard::binding::check(&b.text, &b.stem, &b.shown).ok())
+        .filter(|b| !b.reports_extent())
+        .map(|b| b.id)
+        .collect();
+    if !whole || silent.is_empty() {
+        return None;
+    }
+    let mut sink = Sink::new(&f.shown, &f.text);
+    let w = sink.push(
+        Severity::Warning,
+        "policy.unmeetable-here",
+        None,
+        crate::guard::binding::unmeetable(&rule.id, &silent),
+    );
+    w.help = Some(crate::guard::binding::UNMEETABLE_HELP.into());
+    Some(sink.report())
+}
+
 /// Every policy warning of the definition files.
 pub fn check(all: &[File]) -> Report {
     let mut report = Report::default();
@@ -237,7 +268,12 @@ pub fn check(all: &[File]) -> Report {
             }
             Kind::Mode => mode_waivable(f),
             Kind::Template => self_exit(f, all),
-            Kind::Guard => always_deny(f),
+            Kind::Guard => {
+                if let Some(found) = unmeetable_here(f, all) {
+                    report.extend(found);
+                }
+                always_deny(f)
+            }
             _ => None,
         };
         if let Some(found) = found {

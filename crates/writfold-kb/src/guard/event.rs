@@ -16,6 +16,10 @@ pub const SCHEMA: &str = "writfold-event/1";
 pub const KIND: &str = "writfold_kind";
 /// The canonical map's key for who reported the event.
 pub const VIA: &str = "writfold_via";
+/// The canonical map's key for whether the reporting harness tells how
+/// much of a file a read returned (#371); absent for Claude Code's own
+/// event, whose built-in binding does.
+pub const READ_LINES: &str = "writfold_read_lines";
 
 /// What kind of call an event is.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -85,6 +89,11 @@ pub struct SiteEvent {
     pub via: String,
     /// The kinds the reporting harness shows a hook; `None`: every kind.
     pub reports: Option<Vec<Kind>>,
+    /// Whether the reporting harness tells how much of a file a read
+    /// returned.
+    pub read_lines: bool,
+    /// What a read returned of its file, as the harness counted it.
+    pub lines: Option<writfold_core::extent::Lines>,
 }
 
 impl SiteEvent {
@@ -101,6 +110,8 @@ impl SiteEvent {
             actor_type: None,
             via: via.to_owned(),
             reports: None,
+            read_lines: true,
+            lines: None,
         }
     }
 
@@ -129,6 +140,7 @@ impl SiteEvent {
         if let Some(kinds) = &self.reports {
             let names: Vec<&str> = kinds.iter().map(|k| k.name()).collect();
             out.insert(super::require::REPORTS.into(), names.into());
+            out.insert(READ_LINES.into(), self.read_lines.into());
         }
         out.insert(KIND.into(), self.kind.name().into());
         out.insert(VIA.into(), Value::from(self.via.as_str()));

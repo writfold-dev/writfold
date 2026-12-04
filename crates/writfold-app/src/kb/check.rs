@@ -37,6 +37,8 @@ pub const RECORD_HELP: &str =
 Record one call another harness ran in the session's ledger, as kb hook
 post-tool-use records Claude Code's, so a guard rule's saw: requirement can
 see it. Writes nothing unless a rule that applies here requires saw:.
+--lines FIRST,RETURNED,TOTAL (with --kind file.read) states how much of the
+file the read returned, so it can meet saw:file.read.whole:.
 --event cut records that the context was cut (compaction or clear).
 Judges nothing. Exit 0 recorded or nothing to record, 1 usage or failure.
 ";
@@ -56,6 +58,7 @@ fn slot<'a>(args: &'a mut Args, flag: &str) -> Option<&'a mut Option<String>> {
         "--harness" => &mut args.harness,
         "--posture" => &mut args.posture,
         "--message" => &mut args.message,
+        "--lines" => &mut args.lines,
         _ => return None,
     })
 }

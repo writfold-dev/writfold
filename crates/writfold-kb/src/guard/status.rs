@@ -29,12 +29,16 @@ pub fn execute(ws: &Workspace, request: &Request, now: i64) -> Result<Output> {
     if !rules.is_empty() {
         let refs: Vec<&Rule> = rules.iter().collect();
         let evaluated = require::evaluate(ws, &request.cwd, now, &refs);
-        answer.rows.extend(
-            rules
-                .into_iter()
-                .zip(evaluated)
-                .map(|(rule, owed)| row(rule, owed)),
-        );
+        let silent = super::binding::silent(&ws.root);
+        answer
+            .rows
+            .extend(rules.into_iter().zip(evaluated).map(|(rule, owed)| {
+                let whole = rule
+                    .require
+                    .iter()
+                    .any(|q| matches!(q, rules::Require::Saw(_, _, true)));
+                unmeetable(row(rule, owed), whole, &silent)
+            }));
     }
     let invalid = problems.len();
     let mut report = writfold_core::diag::Report::default();
@@ -198,6 +202,24 @@ fn row(rule: Rule, owed: Option<Vec<Owed>>) -> Row {
         more,
         ..Row::default()
     }
+}
+
+/// A rule that requires a whole read while a binding in force reports no
+/// extent is flagged (#371): there it takes its action on every call.
+fn unmeetable(mut row: Row, whole: bool, silent: &[String]) -> Row {
+    if whole && !silent.is_empty() {
+        row.flags.push("unmeetable-here".into());
+        row.more.push(More {
+            label: "extent",
+            text: format!(
+                "{}; {}",
+                super::binding::unmeetable(&row.id, silent),
+                super::binding::UNMEETABLE_HELP
+            ),
+            ..More::default()
+        });
+    }
+    row
 }
 
 fn standing(rule: &Rule, owed: Option<&[Owed]>) -> (&'static str, Option<&'static str>) {

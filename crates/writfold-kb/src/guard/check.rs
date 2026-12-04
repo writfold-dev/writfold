@@ -41,6 +41,9 @@ pub struct Args {
     /// `--message`: the agent's last message, kept in the session's draft
     /// as the hook keeps it.
     pub message: Option<String>,
+    /// `--lines FIRST,RETURNED,TOTAL` with `--kind file.read` (#371): how
+    /// much of the file the read returned, as its reporter counts it.
+    pub lines: Option<String>,
     pub json: bool,
 }
 
@@ -115,7 +118,34 @@ pub(super) fn from_flags(args: &Args) -> Result<SiteEvent, String> {
         event.actor = actor.clone();
     }
     event.actor_type = args.actor_type.clone();
+    if let Some(text) = &args.lines {
+        if kind != Kind::FileRead {
+            return Err(format!("--lines is for --kind file.read, not {written}"));
+        }
+        event.lines = Some(lines(text)?);
+    }
     Ok(event)
+}
+
+/// `FIRST,RETURNED,TOTAL`: three whole numbers.
+fn lines(text: &str) -> Result<writfold_core::extent::Lines, String> {
+    let why = || format!("--lines takes FIRST,RETURNED,TOTAL, three whole numbers, not {text:?}");
+    let numbers: Vec<u64> = text
+        .split(',')
+        .map(|n| {
+            n.trim()
+                .parse::<u64>()
+                .map_err(|e| format!("{} ({e})", why()))
+        })
+        .collect::<Result<_, _>>()?;
+    match numbers[..] {
+        [first, returned, total] => Ok(writfold_core::extent::Lines {
+            first,
+            returned,
+            total,
+        }),
+        _ => Err(why()),
+    }
 }
 
 /// The event a harness reported, read through its binding.

@@ -10,11 +10,16 @@
 //! shell = ["bash: command", "terminal: commandLine"]   # tool name: input field
 //! file_write = ["edit: path"]
 //! reports = ["shell", "file.write"]
+//! file_read_lines = ["view: file.startLine file.numLines file.totalLines"]
 //! ```
 //!
 //! The event's tool name, tool input and working directory are read at
 //! `tool`, `input` and `cwd` (defaults `tool_name`, `tool_input`, `cwd`).
-//! A tool no list names is of kind `tool`.
+//! A tool no list names is of kind `tool`. `file_read_lines` names, for a
+//! read tool, the three fields of the call's result (at `output`, default
+//! `tool_response`) that hold the first line returned, the number of lines
+//! returned and the number of lines in the file (#371); a binding without
+//! it reports no extent.
 use super::event::{KINDS, Kind, SiteEvent};
 use crate::defs::toml::Spanned;
 use crate::defs::{Check, Field};
@@ -22,10 +27,13 @@ use crate::gate::def_check::schema;
 use serde_json::{Map, Value};
 use std::path::Path;
 use writfold_core::diag::Report;
+use writfold_core::extent::Lines;
 
 pub const SCHEMA: &str = "writfold-harness/1";
 pub const DIR: &str = ".writfold/harness";
-const KEYS: [&str; 14] = [
+/// Where a call's result is, unless a binding says otherwise.
+const OUTPUT: &str = "tool_response";
+const KEYS: [&str; 16] = [
     "schema",
     "id",
     "session",
@@ -40,6 +48,8 @@ const KEYS: [&str; 14] = [
     "skill",
     "spawn",
     "reports",
+    "output",
+    "file_read_lines",
 ];
 const LISTS: [(&str, Kind); 5] = [
     ("shell", Kind::Shell),
@@ -63,6 +73,11 @@ pub struct Binding {
     tools: Vec<(String, Kind, String)>,
     /// The kinds this harness shows a hook.
     pub reports: Vec<Kind>,
+    /// Where the result of a call is.
+    output: String,
+    /// Each read tool whose result reports its extent, with the field
+    /// paths of the first line, the lines returned and the file's lines.
+    lines: Vec<(String, [String; 3])>,
 }
 
 fn named(list: &[(&str, Kind, &str)]) -> Vec<(String, Kind, String)> {
@@ -101,7 +116,22 @@ impl Binding {
                 Kind::Spawn,
                 Kind::Tool,
             ],
+            output: OUTPUT.into(),
+            // Seen in the `tool_response` of Claude Code's Read (#371).
+            lines: vec![(
+                "Read".into(),
+                [
+                    "file.startLine".into(),
+                    "file.numLines".into(),
+                    "file.totalLines".into(),
+                ],
+            )],
         }
+    }
+
+    /// Whether this harness reports how much of a file a read returned.
+    pub fn reports_extent(&self) -> bool {
+        !self.lines.is_empty()
     }
 
     /// The binding named `id`: the built-in one, or the KB's file.
@@ -141,8 +171,113 @@ impl Binding {
         }
         out.actor_type = self.actor_type.as_deref().and_then(text);
         out.reports = Some(self.reports.clone());
+        out.read_lines = self.reports_extent();
+        if kind == Kind::FileRead {
+            out.lines = self.extent(&out.tool, event);
+        }
         out
     }
+
+    /// The line counts a read's result reports, when all three are whole
+    /// numbers at the binding's fields.
+    fn extent(&self, tool: &str, event: &Map<String, Value>) -> Option<Lines> {
+        let (_, [first, returned, total]) = self.lines.iter().find(|(t, _)| t == tool)?;
+        let result = event.get(&self.output)?;
+        let at = |path: &str| {
+            path.split('.')
+                .try_fold(result, |v, key| v.get(key))?
+                .as_u64()
+        };
+        Some(Lines {
+            first: at(first)?,
+            returned: at(returned)?,
+            total: at(total)?,
+        })
+    }
+}
+
+/// What to do about a rule that requires `saw:file.read.whole:` under a
+/// binding that reports no extent.
+pub const UNMEETABLE_HELP: &str = "map file_read_lines in the binding, record reads with guard record --lines, or soak the rule with mode = \"audit\"";
+
+/// Why such a rule cannot be met under the bindings named.
+pub fn unmeetable(rule: &str, bindings: &[String]) -> String {
+    format!(
+        "rule {rule} requires saw:file.read.whole:, but under the binding {} no read reports how much it returned, so this rule takes its action on every call it matches there",
+        bindings.join(", ")
+    )
+}
+
+/// The KB's own bindings (`.writfold/harness/*.toml`) that load and report
+/// no extent, by id.
+pub fn silent(kb: &Path) -> Vec<String> {
+    let Ok(entries) = std::fs::read_dir(kb.join(DIR)) else {
+        return Vec::new();
+    };
+    let mut out: Vec<String> = entries
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            let stem = name.strip_suffix(".toml")?.to_owned();
+            let text = std::fs::read_to_string(e.path()).ok()?;
+            check(&text, &stem, &format!("{DIR}/{name}")).ok()
+        })
+        .filter(|b| !b.reports_extent())
+        .map(|b| b.id)
+        .collect();
+    out.sort();
+    out
+}
+
+/// `file_read_lines`: each entry `tool: first returned total`, for a tool
+/// bound under `file_read`.
+fn extents(
+    c: &mut Check<'_>,
+    tools: &[(String, Kind, String)],
+) -> Option<Vec<(String, [String; 3])>> {
+    let empty = Spanned {
+        value: Vec::new(),
+        span: Default::default(),
+    };
+    let items = c.list("file_read_lines").or(empty)?;
+    let mut out = Vec::new();
+    let mut ok = true;
+    for item in items.value {
+        let parsed = item.str().split_once(':').and_then(|(t, f)| {
+            let fields: Vec<String> = f.split_whitespace().map(str::to_owned).collect();
+            let fields: [String; 3] = fields.try_into().ok()?;
+            Some((t.trim().to_owned(), fields))
+        });
+        match parsed {
+            Some((tool, fields)) if !tool.is_empty() => {
+                if !tools
+                    .iter()
+                    .any(|(t, k, _)| *t == tool && *k == Kind::FileRead)
+                {
+                    let why = format!("tool {tool:?} is not bound under file_read");
+                    c.error("value.unknown", Some(item.span), why)
+                        .label("not a read tool");
+                    ok = false;
+                } else if out.iter().any(|(t, _): &(String, [String; 3])| *t == tool) {
+                    let why = format!("tool {tool:?} is given line counts twice");
+                    c.error("value.twice", Some(item.span), why)
+                        .label("given again");
+                    ok = false;
+                } else {
+                    out.push((tool, fields));
+                }
+            }
+            _ => {
+                let why = format!("{:?} is not `tool: first returned total`", item.str());
+                c.error("value.form", Some(item.span), why).help(
+                    "write it as file_read_lines = [\"view: file.startLine file.numLines file.totalLines\"]"
+                        .into(),
+                );
+                ok = false;
+            }
+        }
+    }
+    ok.then_some(out)
 }
 
 fn pairs(c: &mut Check<'_>, key: &str, kind: Kind, out: &mut Vec<(String, Kind, String)>) -> bool {
@@ -230,11 +365,13 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Binding, Report> {
     let tool = key_or(&mut c, "tool", "tool_name");
     let input = key_or(&mut c, "input", "tool_input");
     let cwd = key_or(&mut c, "cwd", "cwd");
+    let output = key_or(&mut c, "output", OUTPUT);
     let mut tools = Vec::new();
     let mut ok = true;
     for (key, kind) in LISTS {
         ok &= pairs(&mut c, key, kind, &mut tools);
     }
+    let lines = extents(&mut c, &tools);
     let reports = reports(&mut c);
     let binding = (|| {
         ok.then_some(())?;
@@ -248,6 +385,8 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Binding, Report> {
             cwd: cwd?,
             tools,
             reports: reports?,
+            output: output?,
+            lines: lines?,
         })
     })();
     c.finish(binding)

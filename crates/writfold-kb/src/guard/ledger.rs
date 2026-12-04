@@ -9,7 +9,11 @@
 //! context is cut (compaction or clear); an event before the last cut is
 //! no longer in the model's context. No tool output, file contents or
 //! prompt text is written: the kind, the tool, the subject (a command cut
-//! to 200 characters, a path or a name), the actor and who reported it.
+//! to 200 characters, a path or a name), the actor and who reported it. A
+//! subject that was cut says so (`"subject_cut": true`, #387): the last
+//! command of such a line ran past the cut and is no witness. A read whose
+//! harness reported its extent carries `"lines"` (#371): the first line
+//! returned, the lines returned and the lines in the file.
 //!
 //! Nothing is written unless a rule that applies here uses `saw:`
 //! ([`wanted`]). Reading is line by line: a line that does not parse (a
@@ -26,6 +30,7 @@ use serde_json::{Map, Value, json};
 use std::io::{Read as _, Write as _};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
+use writfold_core::extent::Lines;
 
 pub const SCHEMA: &str = "writfold-session-event/1";
 /// The directory of ledgers, under `<KB Git directory>/writfold/`.
@@ -75,14 +80,29 @@ pub fn line(event: &SiteEvent, at: i64, via: &str, cwd: &Path) -> Value {
             .as_deref()
             .map(|s| s.chars().take(SUBJECT).collect()),
     };
+    let cut = read.is_none()
+        && event
+            .subject
+            .as_deref()
+            .is_some_and(|s| s.chars().nth(SUBJECT).is_some());
     let path = read.as_deref().and_then(super::paths::in_repo);
     let digest = read
         .as_deref()
         .and_then(|f| crate::gate::places::digest_file(f).ok());
-    json!({"schema": SCHEMA, "at": crate::time::stamp(at), "session": event.session,
+    let mut out = json!({"schema": SCHEMA, "at": crate::time::stamp(at), "session": event.session,
         "actor": event.actor, "actor_type": event.actor_type, "event": "post-tool",
         "kind": event.kind.name(), "tool": event.tool, "subject": subject, "path": path,
-        "digest": digest, "via": via})
+        "digest": digest, "via": via});
+    if let Some(map) = out.as_object_mut() {
+        if cut {
+            map.insert("subject_cut".into(), Value::Bool(true));
+        }
+        if let (Some(_), Some(l)) = (&read, event.lines) {
+            let lines = json!({"first": l.first, "returned": l.returned, "total": l.total});
+            map.insert("lines".into(), lines);
+        }
+    }
+    out
 }
 
 /// A cut line: the context was cut (`compact`, `clear`).
@@ -202,6 +222,10 @@ pub struct Line {
     pub path: Option<String>,
     /// A read's digest when it was recorded.
     pub digest: Option<String>,
+    /// The subject was cut to its first 200 characters.
+    pub subject_cut: bool,
+    /// What a read returned of its file, when the harness reported it.
+    pub lines: Option<Lines>,
 }
 
 impl Line {
@@ -215,6 +239,8 @@ impl Line {
             subject: String::new(),
             path: None,
             digest: None,
+            subject_cut: false,
+            lines: None,
         }
     }
 }
@@ -224,6 +250,15 @@ impl Line {
 pub struct Read {
     pub state: State,
     pub lines: Vec<Line>,
+}
+
+/// A read's `lines`, when all three are whole numbers.
+fn lines(v: &Value) -> Option<Lines> {
+    Some(Lines {
+        first: v["first"].as_u64()?,
+        returned: v["returned"].as_u64()?,
+        total: v["total"].as_u64()?,
+    })
 }
 
 fn parse(text: &str) -> Option<Line> {
@@ -242,6 +277,8 @@ fn parse(text: &str) -> Option<Line> {
             subject: s("subject"),
             path: v["path"].as_str().map(str::to_owned),
             digest: v["digest"].as_str().map(str::to_owned),
+            subject_cut: v["subject_cut"].as_bool().unwrap_or(false),
+            lines: lines(&v["lines"]),
         }),
         _ => None,
     }
