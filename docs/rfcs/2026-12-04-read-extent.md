@@ -32,9 +32,13 @@ kernels implement it, and the comparison of a read's digests moves into
 them from the caller.
 
 A guard rule may then require `saw:file.read.whole:<glob>`: the harness
-reported a read that returned every line of a matching file, and the file
-still has the bytes the line recorded. A read whose extent the harness does
-not report is never whole.
+reported reads that, taken in order, returned every line of a matching
+file, and the file still has the bytes their lines recorded. One read that
+returned every line is the chain of one. A read whose extent the harness
+does not report is never whole. Under a binding that reports no extent the
+requirement cannot be told: the rule takes its action on every call it
+guards, and `kb lint` says so before the rule is enforced
+([below](#when-the-harness-reports-no-extent)).
 
 `saw:file.read:<glob>` keeps its meaning, which becomes a stated law: a
 reported read of any extent. Nothing maps a shell command to a read, and
@@ -138,6 +142,53 @@ theorem asking_whole_only_withholds (same : Tri) (c : Coverage) :
     witnessed true same c = .yes → witnessed false same c = .yes
 ```
 
+Reads in order (added on 4 December, second amendment). A file longer than
+one call returns is covered by a chain of reads: each starts at or before
+the line after the last one reached.
+
+```lean
+/-- The lines one reported read returned: `returned` of them, from line
+`first`. -/
+structure Span where
+  first : Nat
+  returned : Nat
+
+/-- How far reads taken in order reach from line 1. A read extends the
+reach only when it starts at or before the line after it; a read that
+starts later leaves a gap and adds nothing. -/
+def reach (ss : List Span) : Nat :=
+  ss.foldl (fun r s =>
+    if 1 ≤ s.first ∧ s.first ≤ r + 1 then max r (s.first + s.returned - 1) else r) 0
+
+/-- The account reads in order give of a subject of `total` lines. -/
+def chained (total : Nat) (ss : List Span) : List Member :=
+  Member.counts (min (reach ss) total) 0 (total - reach ss)
+
+/-- Soundness: every line the chain reaches was returned by one of its
+reads. It holds for the reads in any order. -/
+theorem reach_is_returned (ss : List Span) (n : Nat) (h1 : 1 ≤ n) (hn : n ≤ reach ss) :
+    ∃ s ∈ ss, s.first ≤ n ∧ n < s.first + s.returned
+
+/-- Reads in order are whole exactly when they reach the last line. -/
+theorem chained_whole_iff (total : Nat) (ss : List Span) :
+    whole (chained total ss) = true ↔ total ≤ reach ss
+
+/-- A read that starts past the line after the reach adds nothing. -/
+theorem gap_adds_nothing (ss : List Span) (s : Span) (h : reach ss + 1 < s.first) :
+    reach (ss ++ [s]) = reach ss
+
+/-- Leaving a read out never reaches further: a gatherer that drops a
+line of the ledger can only withhold. -/
+theorem reach_sublist (ss ts : List Span) (h : ss.Sublist ts) : reach ss ≤ reach ts
+
+/-- One read is the chain of one: the rule of the first slice. -/
+theorem chained_one (total : Nat) (s : Span) (h : s.returned ≤ total) :
+    whole (chained total [s]) = true ↔ total = 0 ∨ (s.first = 1 ∧ s.returned = total)
+```
+
+`covered` is unchanged: its account is now `chained total ss` over the
+reads that carry counts, and `none` when no read does.
+
 `plain_read_any_extent` is the law that was missing: it states what
 `saw:file.read:` has meant since v0.6.0-dev.36. `Event.cls` is unchanged:
 a remembered read is of the reported class, and `reported_never_met` still
@@ -150,6 +201,11 @@ keeps it out of every gate.
     u64, returned: u64, total: u64 }` and `Coverage::{Whole, Part,
     Untold}`. `None` is `Untold`. `Some(l)` is `Whole` when `l.returned ==
     l.total` and (`l.total == 0` or `l.first == 1`), else `Part`.
+  - `chain(reads: &[Lines]) -> Coverage` (second amendment): `Untold` for
+    no read; `Part` when the reads disagree on `total`; else `Whole` when
+    the reach of the reads, taken in the order given, is at least `total`,
+    and `Part` otherwise. `chain(&[l])` is `coverage(Some(l))`. One loop
+    over the slice, as `delivery::outbound::outbound` is.
   - `read_witness(recorded: &[u8], present: &[u8], coverage: Coverage,
     whole_asked: bool) -> bool`. The two digests are compared with
     `bytes::same`; an empty one (a file that could not be read when the
@@ -161,6 +217,11 @@ keeps it out of every gate.
   - `untold_never_whole`: `coverage none ≠ Whole`.
   - `whole_iff_all_lines`: `coverage (some l) = Whole` exactly when every
     line was returned from the first.
+  - `chain_spec`: `Whole` exactly when the reads agree on `total` and
+    reach it. `chain_sound`: under `Whole`, every line from 1 to `total`
+    is within some read's span. `chain_one_is_coverage`. `chain_gap`: a
+    read that starts past the line after the reach leaves the result as it
+    was.
   - `read_witness_spec`: the result, for every input.
   - `read_unread_never_current`: an empty `recorded` or `present` gives
     `false`. The mirror of `Calculus.record_unread_never_current`.
@@ -175,6 +236,9 @@ keeps it out of every gate.
     (total - returned)`), under `covered_yes_iff`,
     `unaccounted_never_covered`, `part_never_covered` and
     `Calculus.whole_iff_no_remainder`.
+  - `guard.require.chain` implements `Calculus.covered` over
+    `Calculus.chained` (`chain_implements`), under `reach_is_returned`,
+    `chained_whole_iff`, `gap_adds_nothing` and `reach_sublist`.
   - `guard.require.read_witness` implements `Calculus.witnessed`
     (`read_witness_implements`), under `plain_read_any_extent`,
     `whole_read_needs_account`, `unread_never_witnessed`.
@@ -183,7 +247,9 @@ keeps it out of every gate.
 - **Mutants:** `untold-reads-whole` (breaks `untold_never_whole`);
   `part-reads-whole` and `offset-reads-whole` (break
   `whole_iff_all_lines`); `whole-ask-ignored` (breaks
-  `whole_asked_needs_whole`); `unread-is-current` (two empty digests
+  `whole_asked_needs_whole`); `chain-skips-gap` (a read past a gap
+  extends the reach; breaks `chain_sound`); `chain-ignores-total` (reads
+  that disagree on the file's length are whole; breaks `chain_spec`); `unread-is-current` (two empty digests
   compare equal; breaks `read_unread_never_current`).
 - **Tested and unproved, and said so:** which lines are judged (since the
   last cut, by this actor) stays in `witness::judged`, tested and modelled
@@ -192,9 +258,9 @@ keeps it out of every gate.
   binding, the ledger line, `guard record --lines`, glob matching and
   every refusal's text. In `crates/writfold-kb/tests/ledger_kinds.rs`, one
   test per row of the table below.
-- **Referent:** "a whole read" is a line of the session's ledger whose
-  reporter gave three counts that say every line was returned, and whose
-  digest equals the file's now. The digest is of the file on disk when the
+- **Referent:** "a whole read" is one or more lines of the session's
+  ledger, in the ledger's order, whose reporters gave counts that together
+  reach the file's last line, each with a digest equal to the file's now. The digest is of the file on disk when the
   line was written, after the call. It is about the report, as every
   `saw:` word is. The resolver is the binding's `file_read_lines`, never a
   tool name.
@@ -224,14 +290,55 @@ action = "deny"
 |---|---|
 | a read of the file that returned lines 1 to 411 of 411, and the file is unchanged | met |
 | the same, and the file has changed since | unmet: `the harness reported a whole read of docs/guidelines/rust.md …, but the file has changed since; next: read …` |
-| only reads that returned some of its lines | unmet: `the harness reported a read of docs/guidelines/rust.md by main since the context was last cut, lines 1 to 40 of 411, not the whole file; next: read docs/guidelines/rust.md through the harness's read tool without a range` |
+| reads of the unchanged file that returned lines 1 to 2000 and then 2001 to 2411 of 2411 (or 1 to 2000 and 1500 to 2411) | met: in order, they reach the last line |
+| only reads that leave a line out (1 to 40 of 411; or 1 to 2000 and 2100 to 2411 of 2411) | unmet: `the harness reported reads of docs/guidelines/rust.md by main since the context was last cut that reach line 40 of 411, not the whole file; next: read docs/guidelines/rust.md through the harness's read tool from line 41` |
+| reads that cover the file out of order (2001 to 2411, then 1 to 2000) | unmet, with the same text and `from line 2001`: a chain is read from the top |
 | only reads whose line carries no counts (an image, a line written by `guard record` without them) | unmet: `the harness reported a read of … without saying how much it returned` |
 | no read of the file | unmet, as `saw:file.read:` says it today |
 | anything, over a ledger that is partial | a whole read found: met; none found: `unknown` (`cannot tell …: the session ledger is partial`) |
 | anything, from a binding that maps no line counts | `unknown`: `cannot tell whether the harness reported a whole read of …: it does not report how much of a file a read returned` |
 
-`saw_since`, `saw_by` and the cut apply as for every `saw:` requirement.
-`kb lint` and the `require` refusal list the new word.
+`saw_since`, `saw_by` and the cut apply as for every `saw:` requirement:
+a chain is made of this actor's reads since the context was last cut, each
+recorded at the bytes the file has now. `kb lint` and the `require`
+refusal list the new word.
+
+### When the harness reports no extent
+
+Asked by the second report of 4 December (#391): if Claude Code's
+`PostToolUse` input carries no line counts, the requirement is `unknown`;
+which way does that land? Decided, before the binding ships:
+
+1. **It is never met, and the rule takes its action.** A read with no
+   account is never whole (`unaccounted_never_covered`), and a matched
+   rule whose requirement cannot be told takes its action
+   (`Tri.unknown_never_admits`, as for every requirement). The action
+   falls on the calls the rule guards: with the example above, every
+   `Edit` and `Write` of a `.rs` file. It does not fall on reads; no read
+   is denied by this word unless a rule names the read tool itself.
+2. **It does not degrade.** The word is never read as the plain
+   `saw:file.read:`, and the rule is never skipped. Either would be the
+   quiet pass this RFC exists to remove.
+3. **It is said before it bites.** `kb lint` warns
+   (`policy.unmeetable-here`) and `guard status` flags the rule's row when
+   a rule requires the whole word and no binding in force maps
+   `file_read_lines`: `under the bindings in force no read reports how
+   much it returned, so this rule takes its action on every call it
+   matches; map file_read_lines, record reads with guard record --lines,
+   or soak the rule with mode = "audit"`. It is a warning and not an
+   error on purpose: a rule file with an error does not load, and a rule
+   that does not load is passed by under an open posture.
+4. **The capture decides what is announced.** Rollout step 2 records what
+   the pinned Claude Code sends. If the counts are there, the built-in
+   binding maps them and the guide lists the word as built for Claude
+   Code. If they are not, the built-in binding maps none, the guide and
+   `changes.md` say that under Claude Code the word is met only by reads
+   a team's own hook vouches for with `guard record --lines`, and the
+   website does not mention the word.
+
+So a team that writes the rule on a harness that reports no extent sees
+the warning at `kb lint`, sees `would-deny` in `guard status`, and can run
+the rule in audit mode until its binding reports.
 
 **The binding.** A binding says where its harness puts the result of a call
 and which three fields of a read's result are the first line returned, the
@@ -265,10 +372,12 @@ carry no counts.
    field paths. `Binding::read` puts the three numbers on the event when
    all three are present.
 2. `ledger::line` writes `lines` for a read that has them.
-3. `ledger::Line` reads the key back. `witness::find` hands
-   `read_witness` the line's digest, the file's digest now, `coverage` of
-   the line's counts and whether the requirement asked for `whole`. It no
-   longer compares digests itself.
+3. `ledger::Line` reads the key back. `witness::find` no longer compares
+   digests itself: for each judged line it asks `read_witness` whether the
+   line is about the file's bytes now, and for a requirement that asked
+   for `whole` it hands `chain` the counts of the lines that are, in the
+   ledger's order. A line it leaves out can only withhold
+   (`reach_sublist`).
 4. The requirement parser takes `saw:file.read.whole:<glob>`. The kind of
    the event it looks for is still `file.read`.
 5. A binding with no `file_read_lines` makes the requirement `unknown`
@@ -283,9 +392,11 @@ carry no counts.
   prepare`), which is first hand; a read requirement is the weaker tool.
 - **Lines, not characters.** A harness may cut a long line and report the
   line as returned. The claim is "every line", and the guide says so.
-- **One call.** A file longer than the harness returns in one call cannot
-  meet `whole`. The refusal names both numbers. Guidelines meant to be read
-  whole should fit in one read.
+- **In order, from the top.** A file longer than the harness returns in
+  one call meets `whole` through consecutive reads, each starting no later
+  than the line after the last one reached. Reads that cover the file in
+  another order do not, and the refusal names the line to read from. The
+  reads must be since the last cut: a compaction starts the chain again.
 - **The bytes the call returned.** The digest is still the file's on disk
   when the hook wrote the line. A file that changed between the call and
   the hook is recorded at its later bytes. See the first unresolved
@@ -321,10 +432,14 @@ no tracked file holds either.
   a read calls `writfold kb guard record --kind file.read --path FILE
   --session ID`, and the line says who reported it (`guard/record.rs:46`).
   #372 documents it.
-- **Adding parts up** (two reads that together cover the file). Not in
-  this slice. Under the law it is the union of two accounts, which
-  `Calculus.whole_append` does not give (it concatenates); it needs its own
-  theorem, for files that should be split instead.
+- **Adding parts up in any order** (the union of every read's lines).
+  Declined for the kernel it needs, an interval union, where the chain is
+  one pass. `reach_is_returned` holds in any order, so the chain is sound
+  whatever the ledger's order is; it is only not complete, and what it
+  misses is refused with the line to read from. The first draft of this
+  RFC declined adding parts up altogether ("one call"); the second report
+  asked for consecutive reads, and without them a file past the harness's
+  cap could never meet the word, which leaves such a rule to be deleted.
 - **Comparing the returned text with the file.** Declined: the ledger
   holds no tool output, and a harness may number or reflow what it
   returns.
@@ -355,7 +470,9 @@ no tracked file holds either.
    Code, and note the fields in `hooks.md` beside the other harness
    re-checks. If the hook carries no counts, the built-in binding maps
    none, the requirement is `unknown` under Claude Code, and steps 3 and 4
-   still land: the digest comparison moves into the kernel either way.
+   still land: the digest comparison moves into the kernel either way, and
+   the word is announced as
+   [the section above](#when-the-harness-reports-no-extent) says.
    (v0.6.0-dev.71)
 3. **Kernels, theorems, links and mutants**, recorded by the claims run.
    `witness::find` calls `read_witness`; every guard golden is
@@ -373,7 +490,9 @@ no tracked file holds either.
    the harness. *Default: decide at the capture step; without it the limit
    above stands and is stated.*
 2. **Owner:** should reads that together cover a file meet `whole`?
-   *Default: no; one call, and the refusal says why.*
+   *Default, changed on 4 December (second amendment): yes, as a chain in
+   ledger order, in the same claims run as the other kernels. One call
+   that returns every line is the chain of one.*
 3. **Owner:** the mission (12 November 2026) puts enforcement points at
    gates, not harness hooks, and the session ledger was accepted as
    guarded-tier, opt-in, local state. This stays inside that: one more
@@ -393,3 +512,12 @@ no tracked file holds either.
   so the comparison `witness::find` makes today is proved
   (`read_unread_never_current`). `extent` became `coverage` and links to
   `Calculus.covered`. Nothing is implemented yet.
+- 2026-12-04: second amendment, from section 3 of the second report
+  (#391). (a) What an unreported extent does is stated under Behaviour:
+  never met, the rule's action on every call the rule guards, no
+  degrading to the plain word, a `kb lint` warning and a `guard status`
+  flag beforehand, and the capture step decides what is announced for
+  Claude Code. (b) Consecutive reads count: `Calculus.reach` and
+  `Calculus.chained`, the kernel `chain`, its theorems and two mutants.
+  Unresolved question 2 changes its default from "one call" to "a chain
+  in order". Nothing is implemented yet.
