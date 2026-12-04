@@ -147,9 +147,11 @@ def claims(level: str) -> None:
 # What the calculus's core mutants read (#361): when none of it changed since
 # the commit the proof record was made at, their verdicts are those of that
 # run, and the gate runs only their static checks.
-CORE_INPUTS = ["proofs/Calculus", "proofs/Calculus.lean", "proofs/Audit.lean", "proofs/lakefile.toml",
-               "proofs/lean-toolchain", "proofs/lake-manifest.json", "proofs/Dockerfile", "proofs/gate.sh",
-               "proofs/mutants.py", "laws/core_mutants.py"]
+# Their static checks (every calculus claim of Audit.lean named or derived)
+# run on every gate run either way.
+CORE_INPUTS = ["proofs/Calculus", "proofs/Calculus.lean", "proofs/lakefile.toml", "proofs/lean-toolchain",
+               "proofs/lake-manifest.json", "proofs/Dockerfile", "proofs/gate.sh", "proofs/lean_build.py",
+               "laws/core_mutants.py"]
 
 
 def core_mutants(level: str) -> str:

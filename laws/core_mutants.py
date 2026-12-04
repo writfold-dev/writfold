@@ -35,7 +35,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 PROOFS = ROOT / "proofs"
 sys.path.insert(0, str(PROOFS))
-import mutants as kernel  # noqa: E402 (proofs/mutants.py: the runner's helpers)
+import mutants as kernel  # noqa: E402 (proofs/mutants.py: the kernel mutants' names)
+from lean_build import JOBS, failing_theorems, run, selection  # noqa: E402
 
 @dataclass(frozen=True)
 class CoreMutant:
@@ -927,10 +928,10 @@ def calibrate_core(mutant: CoreMutant, scratch: Path) -> None:
     source.write_text(text.replace(mutant.before, mutant.after))
     (project / ".lake").mkdir()
     os.symlink(PROOFS / ".lake" / "packages", project / ".lake" / "packages")
-    build = kernel.run(["lake", "build", "Calculus"], project)
+    build = run(["lake", "build", "Calculus"], project)
     if build.returncode == 0:
         raise SystemExit(f"FAIL core {mutant.name}: the calculus still builds against the mutation")
-    failures, unattributed = kernel.failing_theorems(build.stdout, project)
+    failures, unattributed = failing_theorems(build.stdout, project)
     if unattributed:
         print(build.stdout)
         raise SystemExit(f"FAIL core {mutant.name}: errors outside the theorem files: {unattributed}")
@@ -1090,7 +1091,7 @@ def main() -> None:
         raise SystemExit(f"FAIL: proofs/Calculus imports outside the calculus: {bad}")
     if missing := unnamed_laws():
         raise SystemExit(f"FAIL: calculus claims no core mutant names: {missing}")
-    only_sites, selected = kernel.selection(sys.argv[1:])
+    only_sites, selected = selection(sys.argv[1:])
     if bad := bad_sites():
         for line in bad:
             print(line, flush=True)
@@ -1111,7 +1112,7 @@ def main() -> None:
                 return mutant.name
         return None
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=kernel.JOBS) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=JOBS) as pool:
         failed = [name for name in pool.map(one, mutants) if name is not None]
     if failed:
         raise SystemExit(f"FAIL: {len(failed)} core mutant(s) not calibrated: {failed}")

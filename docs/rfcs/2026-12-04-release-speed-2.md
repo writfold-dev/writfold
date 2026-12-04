@@ -81,9 +81,11 @@ release) to every claim.
    time; core mutants are named by no claim.
 5. **Core mutants get their own stage** (`proofs/gate.sh`, after the kernel
    mutants). `scripts/release claims` runs every core mutant on a full run
-   and whenever the calculus, `Audit.lean`, the Lake pins, the gate scripts or
-   `laws/core_mutants.py` changed since the commit the record was made at;
-   otherwise only their static checks run. Unset, the gate runs them all. The
+   and whenever the calculus, the Lake pins, the gate scripts
+   (`proofs/gate.sh`, `proofs/Dockerfile`, and `proofs/lean_build.py`, the
+   build-output reading both mutant kinds share) or `laws/core_mutants.py`
+   changed since the commit the record was made at; otherwise only their
+   static checks run, which also check `Audit.lean`'s calculus claims. Unset, the gate runs them all. The
    quality gate's stale-record check now includes `laws/core_mutants.py`, so a
    changed core mutant cannot land without a claims run.
 6. **A new kernel module edits no existing translation file**
@@ -110,7 +112,7 @@ release) to every claim.
   bytes of the mutant's cone, its `Mutant(...)` entry and the rest of
   `proofs/mutants.py`, its claim's `lean:` and `proof:` inputs, the
   toolchain pins and `[gate]` table, every gate file left under `proofs/`
-  (`gate.sh`, `tauten_gate.py`, `tauten-gate.sh`, `extract.sh`, `split.py`,
+  (`gate.sh`, `lean_build.py`, `tauten_gate.py`, `tauten-gate.sh`, `extract.sh`, `split.py`,
   `Dockerfile`, the Lake files), and the tool identities. A run whose
   reported tools differ from the record's stops and asks for a full run.
 - **What the cone rests on**, and its controls: Lean module isolation and
