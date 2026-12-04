@@ -20,7 +20,7 @@ clones; its formats and commands may still change between previews
 The same steps:
 
 ```sh
-base=https://github.com/writfold-dev/writfold/releases/download/v0.6.0-dev.67
+base=https://github.com/writfold-dev/writfold/releases/download/v0.6.0-dev.68
 curl -LO "$base/writfold-x86_64-linux-musl" -LO "$base/writfold-x86_64-linux-musl.sha256"
 echo "$(cut -d' ' -f1 writfold-x86_64-linux-musl.sha256)  writfold-x86_64-linux-musl" | sha256sum -c
 install -D -m 755 writfold-x86_64-linux-musl ~/.local/bin/writfold
