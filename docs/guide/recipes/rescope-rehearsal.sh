@@ -5,10 +5,9 @@
 # guard on `git push` that requires `gates.met`. Each case prints a "## "
 # section with what `plan status`, `gate status` and `guard check` said.
 #
-# NOT EXERCISED: written from the guides and the code for v0.6.0-dev.70 and
-# not yet run against a binary; no test runs it. #374 asks for the run and
-# the test. Until then read it as the order of the commands, not as
-# recorded output.
+# Run by crates/writfold/tests/kb_rescope_recipe.rs on the binary the test
+# suite builds; each case below behaved as stated on the v0.6.0-dev.70
+# branch (a debug build).
 #
 # What it is meant to show, case by case:
 #   1. the design step done on the task record; the push allowed

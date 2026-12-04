@@ -257,7 +257,7 @@ writfold kb: refused: .writfold/plans/main.toml: 1 error
 
 ## A scope change mid-run
 
-> **Status:** a recipe over what is already built (premises v0.6.0-dev.52, gate premises v0.6.0-dev.57, splicing, the `gates.met` guard); no verb, flag or kernel is added ([#374](https://github.com/writfold-dev/writfold/issues/374)). Each behaviour it leans on is tested where this page and [gates](gates.md) describe it. The end-to-end script, `docs/guide/recipes/rescope-rehearsal.sh`, is **not exercised**: it has not been run against a binary and no test runs it yet. One case is **not held today** and is said so below ([#377](https://github.com/writfold-dev/writfold/issues/377)).
+> **Status:** a recipe over what is already built (premises v0.6.0-dev.52, gate premises v0.6.0-dev.57, splicing, the `gates.met` guard); no verb, flag or kernel is added ([#374](https://github.com/writfold-dev/writfold/issues/374)). Each behaviour it leans on is tested where this page and [gates](gates.md) describe it. The end-to-end script, `docs/guide/recipes/rescope-rehearsal.sh`, is run by `crates/writfold/tests/kb_rescope_recipe.rs` on the binary the test suite builds. One case is **not held today** and is said so below ([#377](https://github.com/writfold-dev/writfold/issues/377)).
 
 Halfway through a run the person asks for something else: a different structure, a wider task. The risk is that the new work goes out behind evidence taken for the old one. From a user report from a gated agent setup ([#370](https://github.com/writfold-dev/writfold/issues/370)): a design restructure asked for mid-review went out in the same push as a small review fix, with no update of the task's brief, no design check and no review of the new code.
 
@@ -272,7 +272,7 @@ There is no `plan rescope` verb, and `plan use` takes no reason. Evidence goes o
    steps = ["design: design-review premise=TASK-1", "implement: unit", "deliver:"]
    ```
 
-2. **The scope change is an edit of that record, with the reason in it.** Once it is committed, Git keeps who and when. `plan status` and `resume` then show the design step as `[done] !stale` with `premise TASK-1 [moved]` ([premises](#premises-the-records-a-step-relies-on)). Nothing else has changed yet: stale never moves the current step back.
+2. **The scope change is an edit of that record, with the reason in it.** Once it is committed, Git keeps who and when. As soon as the edit is in the KB work tree, committed or not, `plan status` and `resume` show the design step as `[done] !stale` with `premise TASK-1 [moved]` ([premises](#premises-the-records-a-step-relies-on)). Nothing else has changed yet: stale never moves the current step back.
 
 3. **Splice the steps the change owes.** A template for the purpose, spliced before the current step, which does not advance until they are closed ([splicing](#splicing-a-template-under-a-step)):
 
@@ -313,7 +313,7 @@ There is no `plan rescope` verb, and `plan use` takes no reason. Evidence goes o
 - **Two repairs that work today.** Scope each design gate over what it judges, so a restructure moves its bytes. And for a change of intent with no change of bytes, give the plan a mechanical gate that declares the task record under `premises`: its receipt stands only while the record is at the revision it recorded. An attested or checklist gate cannot do this; they refuse `premises`, because a statement records no input.
 - **Recognising the change is still judgment.** Nothing detects that a request changed the scope. The recipe gives the person or the agent one cheap, explicit step (edit the record) whose effects are then mechanical. A recorded scope amendment as its own kind of record is not built ([#110](https://github.com/writfold-dev/writfold/issues/110)).
 
-`docs/guide/recipes/rescope-rehearsal.sh DIR` walks the six cases in order (done and allowed; the record edited and still allowed; the code restructured and denied, with a design gate scoped over an unchanged document still satisfied; spliced; closed and allowed; the record edited again and denied through a gate's `premises`). It is not exercised: its header says so, and [#374](https://github.com/writfold-dev/writfold/issues/374) asks for the run and the test.
+`docs/guide/recipes/rescope-rehearsal.sh DIR` walks the six cases in order (done and allowed; the record edited and still allowed; the code restructured and denied, with a design gate scoped over an unchanged document still satisfied; spliced; closed and allowed; the record edited again and denied through a gate's `premises`). `crates/writfold/tests/kb_rescope_recipe.rs` runs it and checks each case's lines ([#374](https://github.com/writfold-dev/writfold/issues/374)). The script never commits its edits of the record: a premise is read from the KB work tree, so `plan status` reads `premise: TASK-1 [moved]` as soon as the file changes.
 
 ## Required steps
 
