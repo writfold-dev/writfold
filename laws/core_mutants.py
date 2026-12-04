@@ -24,7 +24,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-import concurrent.futures
 import os
 import re
 import shutil
@@ -36,7 +35,7 @@ ROOT = HERE.parent
 PROOFS = ROOT / "proofs"
 sys.path.insert(0, str(PROOFS))
 import mutants as kernel  # noqa: E402 (proofs/mutants.py: the kernel mutants' names)
-from lean_build import JOBS, failing_theorems, run, selection  # noqa: E402
+from lean_build import calibrate_all, failing_theorems, run, selection  # noqa: E402
 
 @dataclass(frozen=True)
 class CoreMutant:
@@ -928,6 +927,12 @@ def calibrate_core(mutant: CoreMutant, scratch: Path) -> None:
     source.write_text(text.replace(mutant.before, mutant.after))
     (project / ".lake").mkdir()
     os.symlink(PROOFS / ".lake" / "packages", project / ".lake" / "packages")
+    # The passing build's outputs, as kernel mutants do (#95, #363): Lake
+    # rebuilds the mutated file and what imports it; a calculus file that
+    # does not import it cannot fail under it and elaborates as it did
+    # there. A real copy: Lake rewrites in place.
+    if (PROOFS / ".lake" / "build").is_dir():
+        shutil.copytree(PROOFS / ".lake" / "build", project / ".lake" / "build", symlinks=True)
     build = run(["lake", "build", "Calculus"], project)
     if build.returncode == 0:
         raise SystemExit(f"FAIL core {mutant.name}: the calculus still builds against the mutation")
@@ -1103,17 +1108,12 @@ def main() -> None:
     if selected and len(mutants) != len(selected):
         raise SystemExit(f"unknown core mutant(s): {sorted(selected - {m.name for m in mutants})}")
 
-    def one(mutant: CoreMutant) -> str | None:
+    def one(mutant: CoreMutant) -> None:
         with tempfile.TemporaryDirectory(prefix=f"core-{mutant.name}-") as directory:
-            try:
-                calibrate_core(mutant, Path(directory))
-            except SystemExit as error:
-                print(error, flush=True)
-                return mutant.name
-        return None
+            calibrate_core(mutant, Path(directory))
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=JOBS) as pool:
-        failed = [name for name in pool.map(one, mutants) if name is not None]
+    # Every one runs even after a failure; each worker on its own CPU set.
+    failed, _ = calibrate_all(mutants, lambda m: f"core {m.name}", one)
     if failed:
         raise SystemExit(f"FAIL: {len(failed)} core mutant(s) not calibrated: {failed}")
     print(f"CORE_CALIBRATIONS={len(mutants)}", flush=True)

@@ -11,15 +11,17 @@ proves nothing; a failure anywhere else is noise, not calibration.
 """
 from dataclasses import dataclass
 from pathlib import Path
+import ast
 import json
 import os
 import re
 import shutil
-import concurrent.futures
+import subprocess
 import sys
 import tempfile
+import tomllib
 
-from lean_build import JOBS, failing_files, failing_theorems, run, selection
+from lean_build import JOBS, PIN, calibrate_all, failing_files, failing_theorems, run, selection, slices
 
 ROOT = Path(__file__).resolve().parent.parent
 PROOFS = ROOT / "proofs"
@@ -3045,7 +3047,8 @@ def calibrate(mutant: Mutant, scratch: Path) -> None:
         raise SystemExit(f"FAIL {mutant.name}: mutation site does not match exactly once")
     source.write_text(text.replace(mutant.before, mutant.after))
 
-    extraction = run(["sh", str(PROOFS / "extract.sh"), str(crate), str(scratch / "Extracted")], ROOT)
+    extraction = run(["sh", str(PROOFS / "extract.sh"), str(crate), str(scratch / "Extracted")], ROOT,
+                     step="extract")
     if extraction.returncode != 0:
         print(extraction.stdout)
         raise SystemExit(f"FAIL {mutant.name}: the mutated kernel did not translate")
@@ -3124,12 +3127,77 @@ def bad_sites() -> list[str]:
     return bad
 
 
+def defined_at(commit: str) -> dict[str, tuple] | None:
+    """Each kernel mutant's definition in proofs/mutants.py at `commit`, read
+    without running that file; None when Git cannot show it."""
+    shown = subprocess.run(["git", "show", f"{commit}:proofs/mutants.py"], cwd=ROOT,
+                           capture_output=True, text=True, check=False)
+    if shown.returncode != 0:
+        return None
+    found = {}
+    for node in ast.parse(shown.stdout).body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "MUTANTS" for t in node.targets):
+            for call in getattr(node.value, "elts", []):
+                if isinstance(call, ast.Call) and getattr(call.func, "id", None) == "Mutant":
+                    name, *rest = (ast.literal_eval(arg) for arg in call.args)
+                    found[name] = tuple(rest)
+    return found
+
+
+def changed_since_record() -> list[str]:
+    """The mutants new or changed since the committed record (#364), in
+    definition order: named by a claim but by no recorded claim, defined otherwise than
+    in proofs/mutants.py at the record's commit, or listed by a claim whose
+    entry in proofs/claims.toml differs from the record's (or that the
+    record lacks). Only an order for proofs/mutants.py --first: it decides
+    no verdict, and a mutant missed here still runs."""
+    try:
+        record = json.loads((PROOFS / "claims.json").read_text())
+    except (OSError, json.JSONDecodeError):
+        print("no committed record: no mutant runs first", file=sys.stderr)
+        return []
+    recorded = {(c["file"], c["function"]): c for c in record.get("claims", [])}
+    plan = tomllib.loads((PROOFS / "claims.toml").read_text())
+    claimed = {name for c in plan.get("claim", []) for name in c.get("mutants", [])}
+    first = claimed - {name for c in recorded.values() for name in c.get("mutants", [])}
+    for claim in plan.get("claim", []):
+        old = recorded.get((claim["file"], claim["function"]))
+        if old is None or any(old.get(key) != claim.get(key) for key in ("lean", "theorems", "total", "mutants")):
+            first |= set(claim.get("mutants", []))
+    before = defined_at(record.get("commit") or "")
+    if before is None:
+        print(f"proofs/mutants.py at {record.get('commit')!r} is not in this clone: "
+              "definitions are not compared", file=sys.stderr)
+    else:
+        first |= {m.name for m in MUTANTS if before.get(m.name) != (m.file, m.before, m.after, m.fails)}
+    return [m.name for m in MUTANTS if m.name in first]
+
+
+def first_selection(argv: list[str]) -> tuple[set[str], list[str]]:
+    """`--first a,b` before the other arguments, else WRITFOLD_MUTANTS_FIRST
+    (set by scripts/release claims, passed into the container by
+    proofs/tauten-gate.sh): the mutants to run first, stopping on their
+    first failure (#364). The rest of the arguments select as before."""
+    if argv[:1] == ["--first"]:
+        if len(argv) < 2:
+            raise SystemExit("usage: --first NAME[,NAME...] [--only NAME[,NAME...] | NAME...]")
+        names, argv = argv[1], argv[2:]
+    else:
+        names = os.environ.get("WRITFOLD_MUTANTS_FIRST", "")
+    first = {n for n in names.split(",") if n}
+    if unknown := first - {m.name for m in MUTANTS}:
+        raise SystemExit(f"unknown mutant(s) to run first: {sorted(unknown)}")
+    return first, argv
 
 
 def main() -> None:
+    if sys.argv[1:] == ["--changed"]:
+        print(",".join(changed_since_record()))
+        return
     if missing := unclaimed():
         raise SystemExit(f"FAIL: theorems named by mutants are not audited claims: {missing}")
-    only_sites, selected = selection(sys.argv[1:])
+    first, argv = first_selection(sys.argv[1:])
+    only_sites, selected = selection(argv)
     if bad := bad_sites():
         for line in bad:
             print(line, flush=True)
@@ -3140,22 +3208,23 @@ def main() -> None:
     mutants = [m for m in MUTANTS if selected is None or m.name in selected]
     if selected and len(mutants) != len(selected):
         raise SystemExit(f"unknown mutant(s): {sorted(selected - {m.name for m in mutants})}")
-    # Every mutant runs even after a failure, so one gate run reports them all.
-    # Each calibrates in its own scratch copy, so they run side by side
-    # (WRITFOLD_MUTANT_JOBS, default 6); the outcome does not depend on order.
-    def one(mutant: Mutant) -> str | None:
+    # Each calibrates in its own scratch copy, so they run side by side, each
+    # worker on its own CPU set (proofs/lean_build.py, #363); the outcome does
+    # not depend on order. The new and changed mutants run first and stop the
+    # run on their first failure (#364); the others run every one even after
+    # a failure, so one gate run reports them all.
+    def one(mutant: Mutant) -> None:
         with tempfile.TemporaryDirectory(prefix=f"mutant-{mutant.name}-") as directory:
-            try:
-                calibrate(mutant, Path(directory))
-            except SystemExit as error:
-                print(error, flush=True)
-                return mutant.name
-        return None
+            calibrate(mutant, Path(directory))
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=JOBS) as pool:
-        failed = [name for name in pool.map(one, mutants) if name is not None]
-    if failed:
-        raise SystemExit(f"FAIL: {len(failed)} mutant(s) not calibrated: {failed}")
+    lead = sorted(first & {m.name for m in mutants})
+    shape = f"{len(slices()[0] or [])} CPUs each" if PIN else "unpinned"
+    print(f"mutants: {len(mutants)} on {JOBS} workers, {shape}; "
+          f"first {len(lead)}: {','.join(lead) or 'none'}", flush=True)
+    failed, skipped = calibrate_all(mutants, lambda m: m.name, one, first)
+    if failed or skipped:
+        raise SystemExit(f"FAIL: {len(failed)} mutant(s) not calibrated: {failed}; "
+                         f"{len(skipped)} not run (a failing run records nothing)")
     print(f"PROOF_CALIBRATIONS={len(mutants)}", flush=True)
 
 

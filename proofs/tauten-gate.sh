@@ -9,7 +9,10 @@
 # `--only a,b`, so `cargo tauten proofs --level ship` and `proofs try` run
 # every stage but only the named mutants (#91). The site pre-flight runs
 # first, on every mutant, either way (#92). WRITFOLD_CORE_MUTANTS (all or
-# none, proofs/gate.sh) passes through to the container.
+# none, proofs/gate.sh) passes through to the container, and so do
+# WRITFOLD_MUTANTS_FIRST (the mutants to run first, stopping on their first
+# failure, #364) and the worker shape WRITFOLD_MUTANT_WIDTH, _JOBS, _PIN
+# (#363) when set; none of them changes a verdict.
 #
 # The toolchain the gate runs on is identified by the ID of the image's
 # `deps` stage (Lean, Lake, mathlib, Charon, Aeneas; not the tree, which the
@@ -32,4 +35,6 @@ docker build -f proofs/Dockerfile --target gate -t "$image" . >&2 \
     || missing "building the proofs image failed (see stderr)"
 exec docker run --rm --network none -e TAUTEN_PROOFS_IMAGE_ID="$toolchain" \
     -e WRITFOLD_CORE_MUTANTS="${WRITFOLD_CORE_MUTANTS:-all}" \
+    -e WRITFOLD_MUTANTS_FIRST="${WRITFOLD_MUTANTS_FIRST:-}" \
+    -e WRITFOLD_MUTANT_WIDTH -e WRITFOLD_MUTANT_JOBS -e WRITFOLD_MUTANT_PIN \
     "$image" python3 proofs/tauten_gate.py "$@"
