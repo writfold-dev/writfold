@@ -50,6 +50,8 @@ import Writfold.Graph
 import Writfold.Round
 import Writfold.Premise
 import Writfold.Revision
+import Writfold.Instance
+import Writfold.Interpret
 import Writfold.GatePremise
 import Writfold.Adopt
 import Writfold.Compose
@@ -81,5 +83,6 @@ import Writfold.Conform.Where
 import Writfold.Conform.Invariant
 import Writfold.Conform.Premise
 import Writfold.Conform.Revision
+import Writfold.Conform.Interpret
 import Writfold.Conform.Adopt
 import Writfold.Conform.Miss

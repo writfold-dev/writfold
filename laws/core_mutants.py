@@ -248,12 +248,12 @@ CORE_MUTANTS = (
     CoreMutant("not-flips-unknown", "Query.lean",
                "  | .no => .yes\n  | .unknown => .unknown",
                "  | .no => .yes\n  | .unknown => .yes",
-               ("Calculus.not_keeps_unknown", "Calculus.lacks_needs_whole")),
+               ("Calculus.not_keeps_unknown", "Calculus.lacks_needs_whole", "Calculus.expect_none_needs_whole")),
     # a query (#309): "none" needs nothing undecided
     CoreMutant("any-ignores-undecided", "Query.lean",
                "search (s.whole && s.undecided == 0) (s.rows != 0)",
                "search s.whole (s.rows != 0)",
-               ("Calculus.none_needs_whole",)),
+               ("Calculus.none_needs_whole", "Calculus.expect_none_needs_whole")),
     # an expectation (#316): "none" needs a whole scan
     CoreMutant("expect-none-partial", "Query.lean",
                "  | .none => s.any.not",
@@ -898,6 +898,31 @@ CORE_MUTANTS = (
                "  let ls := kb.links.filter (fun l => kb.fromIs l.src a.id = .yes ∧ l.rel = r.name)",
                "  let ls := kb.links.filter (fun l => l.src = a.id ∧ l.rel = r.name)",
                ("Calculus.Instance.ends_alias_counted", "Calculus.Instance.wf_decides")),
+    # an end's place reads the asset the count reads (#379, law R)
+    CoreMutant('end-kind-as-written', 'Instance.lean',
+               '  match kb.endOf text with\n  | .one x => kb.endKind x\n  | _ => none',
+               '  match kb.endOf text with\n  | .one _ => kb.endKind text\n  | _ => none',
+               ('Calculus.Instance.end_kind_is_count_end',)),
+    # an undeclared end kind is refused only when every kind file read (#384, law U)
+    CoreMutant('listed-end-ignores-whole', 'Instance.lean',
+               '  else search v.whole (decide (k ∈ ws))',
+               '  else search true (decide (k ∈ ws))',
+               ('Calculus.Instance.listed_end_no_needs_whole', 'Calculus.Instance.wf_decides',)),
+    # a query target of two assets is a doubt, never a silent miss (#380, law R)
+    CoreMutant('target-ambiguous-none', 'Where.lean',
+               '      then .no else .unknown',
+               '      then .no else .no',
+               ('Calculus.Instance.target_ambiguous_never_no',)),
+    # a query target of two assets is never a match
+    CoreMutant('target-ambiguous-match', 'Where.lean',
+               '      then .no else .unknown',
+               '      then .no else .yes',
+               ('Calculus.Instance.target_ambiguous_never_yes',)),
+    # a query target that names one asset is that asset
+    CoreMutant('target-one-as-written', 'Where.lean',
+               '    | .one x => f (some x)\n    | .none => f (some t)',
+               '    | .one _ => f (some t)\n    | .none => f (some t)',
+               ('Calculus.Instance.target_one',)),
     # the count ignores a link whose from may be the subject
     CoreMutant("count-ambiguous-ignored", "Instance.lean",
                "&& yes.all (fun l => l.target.isSome) &&\n      maybe.all (fun l => l.live t = .no))",

@@ -8,7 +8,7 @@ authors:
 created: 2026-12-03
 updated: 2026-12-04
 issue: "https://github.com/writfold-dev/writfold/issues/345"
-milestone: "v0.6.0-dev.66"
+milestone: "v0.6.0-dev.67"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -344,6 +344,44 @@ both gates.
    `find` V3). Any answer that changes (seams 3 and 6 are expected to) is listed in `docs/guide/changes.md`
    in the same commit, with its reproducer.
 
+## As built, slice 2 (v0.6.0-dev.67, #357)
+
+What changed against the amendment above, in the order the work was done (calculus, kernel, reader):
+
+- **The calculus first.** `Calculus.Instance.endPlace` reads an end's kind through `KB.endKindOf` (the asset
+  `KB.endOf` names), so an end place and its count read one asset (`end_kind_is_count_end`, #379); this is the
+  part of `interpret_end_unique` that concerns the end place. `listedEnd` says "no" of a kind no file declares
+  only when the vocabulary read whole (`listed_end_no_needs_whole`, #384). A query's written target is
+  `Calculus.Instance.overTarget` (`target_ambiguous_never_no`, `target_ambiguous_never_yes`, `target_one`,
+  #380), which the replay's prelude had held as test code. `KB.whole` is documented as the amendment's
+  coverage. Five core mutants (`end-kind-as-written`, `listed-end-ignores-whole`, `target-ambiguous-none`,
+  `target-ambiguous-match`, `target-one-as-written`).
+- **The kernel** is `writfold_core::instance` as sketched, with three changes: the end type is `Endpoint` (a
+  kernel enum named `End` exists in `vocab`, and a new enum takes a name no other kernel enum has); positions
+  index the snapshot's *nodes* (assets first, then any other end the index resolved a link to, such as a
+  `code:` token), so `Gathered.id` is a map from positions to node IDs, assumed injective; and the scan of an
+  ambiguous end's positions is a helper `among` returning a boolean. The gather contract is stated per link
+  (`LinkIs`, with `EndIs` for an end) instead of one `Gathered` structure. Proved:
+  `interpret_end_unique`, `from_is_implements`, `ends_of_implements`, `interpret_agrees`,
+  `interpret_absence_needs_whole` (on the kernel and, as `interpret_absence_needs_whole_kb`, in the KB),
+  `interpret_invalid_is_remainder`, `consume_same_facts` and, for the wired pair,
+  `consume_same_facts_where` (one call: `out:R` is "no" exactly when the `some` count is a misfit, unknown
+  exactly when it is untyped). Nine kernel mutants: the eight of the table above (`from-first-of-ambiguous`
+  now picks the ambiguity in `from_is`) and `out-ignores-whole`.
+- **`interpret_order_free`** is proved over a `Reordered` pair of KBs (assets, links and other names
+  permuted; coverage and built-in types kept), with `resolve_perm`: `resolve` is order-free in all three
+  outcomes, which `resolve_order_free` (two `one` answers) did not say.
+- **The reader** is `crates/writfold-kb/src/vocab/snapshot.rs`, built once per session; `count_ends.rs` is
+  deleted. `kb vocab check`, `fit:`, `out:R`, `kb context`, `kb export` and every record row's `vocab=` flag
+  read `Snapshot::facts`. The coverage is the amendment's (asset and relationship files; unparsed, an ID
+  claimed twice, or a non-text `kind`, `type`, `from` or `to` is a remainder member; an index behind is one
+  more), and it replaces U1, U2 and U3. A non-text word is kept and its place told unknown (rule 2, #383).
+  The end-kind lookup R5 resolves through R1 (#379); the query target R4 keeps its resolver but an
+  ambiguity is read per candidate (#380). `out:R=T`, `in:R` and `in:R=S` still read the index's edges,
+  over the snapshot's coverage and without a remainder member's edges.
+- **#382** (owner decision asked): the row flag is the counted fit, so `find` and `vocab check` read the same
+  facts; admission keeps "only an excess is a witness" (A1 to A3 are unchanged).
+
 ## Decision log
 
 - 2026-12-03: owner requested RFCs/issues after dev.60 review. Draft proposal for grooming; no language decision reopened and no implementation accepted by this PR.
@@ -353,3 +391,8 @@ both gates.
 - 2026-12-04: slice 1 amendment written from the decision-site inventory (`docs/writfold/decision-sites.md`, 53 sites): the kernel signature (`writfold_core::instance`), the `Gathered` contract, the Lean statements and the mutants, the shared identities, and the plan for the replay lane and the first extraction. One statement is added to the five named on 3 December, `interpret_invalid_is_remainder`, from #345's acceptance; `consume_same_facts` is stated for the pilot's two consumers. The Lean signatures are sketches that no `lake build` has checked. No decision logic is wired by this amendment (#345). The extended replay run is still to be recorded.
 
 - 2026-12-04: plan A (the replay lane, slice 1) built and recorded on the v0.6.0-dev.65 release ([results](../../fixtures/instance-replay/results/v0.6.0-dev.66.md)): 34 of the 53 sites exercised; seams 1 to 5 confirmed, each with a shrunk reproducer and an issue (#379 to #383), seams 6 and 7 not reached; one model defect, `Calculus.Instance.listedEnd` (#384). Seam 1 is shared by `Calculus.Instance.endPlace`, so `interpret_end_unique` (#357) must cover the end place as well as the count. The model reading of the gather (`scripts/instance_replay/model.py`) takes `KB.whole` as this amendment's coverage (asset and relationship files, IDs claimed twice, non-text words), not the calculus' "every relationship file parsed".
+
+- 2026-12-04: slice 2 built for v0.6.0-dev.67 (#357, with #379 to #384): the calculus corrected first (`endPlace`
+  through `KB.endKindOf`, `listedEnd` under law U, `overTarget`), then the kernel `writfold_core::instance`
+  proved and calibrated, then one snapshot reader wired into `vocab check`, `find --where` and the row flag
+  (see "As built, slice 2"). Every theorem of the amendment is proved; the gather stays the stated hypothesis.

@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=183 declared_out=212 remainder=0 of 395`
+`LAW_COVERAGE judged=188 declared_out=213 remainder=0 of 401`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2544,7 +2544,7 @@ Two distinct ends are a witness of an excess, whole universe or not: a count tha
 excess_is_witness (ask : Ask) (hask : ask ≠ .some) (w : Bool) {es : List ρ} {a b : ρ} (ha : a ∈ es) (hb : b ∈ es) (hab : a ≠ b) : counted ask w es = .no
 ```
 
-- Implemented by: `vocab.counted`
+- Implemented by: `instance.count_place`, `vocab.counted`
 - Caught by: `atmost-tail-only`, `excess-needs-whole`, `one-is-some`
 
 ### `Calculus.missing_needs_whole`
@@ -2555,7 +2555,7 @@ Saying a subject has no end needs every relationship file read.
 missing_needs_whole (w : Bool) (es : List ρ) (h : counted .some w es = .no) : w = true
 ```
 
-- Implemented by: `vocab.counted`
+- Implemented by: `instance.count_place`, `vocab.counted`
 - Caught by: `atleast-partial-none`
 
 ### `Calculus.single_needs_whole`
@@ -2566,7 +2566,7 @@ Saying a subject has at most one end, or exactly one, needs every relationship f
 single_needs_whole (ask : Ask) (hask : ask ≠ .some) (w : Bool) (es : List ρ) (h : counted ask w es = .yes) : w = true
 ```
 
-- Implemented by: `vocab.counted`
+- Implemented by: `instance.count_place`, `vocab.counted`
 - Caught by: `atmost-tail-only`, `atmost-partial-yes`, `one-is-some`
 
 ### `Calculus.repeat_counts_once`
@@ -2577,7 +2577,7 @@ A relation written twice to the same end is one end: with every file read, at mo
 repeat_counts_once (w : Bool) {es : List ρ} {a : ρ} (h : ∀ x ∈ es, x = a) : counted .atMostOne w es = (if w then .yes else .unknown)
 ```
 
-- Implemented by: `vocab.counted`
+- Implemented by: `instance.count_place`, `vocab.counted`
 - Caught by: `atmost-tail-only`, `atmost-partial-yes`
 
 ### `Calculus.differ_perm`
@@ -2825,7 +2825,7 @@ expect_none_needs_whole (s : Scan) (h : expect .none s = .yes) : s.whole = true 
 ```
 
 - Implemented by: `query.expect`
-- Caught by: `expect-none-partial`, `expect-none-small-witness`
+- Caught by: `not-flips-unknown`, `any-ignores-undecided`, `expect-none-partial`, `expect-none-small-witness`
 
 ### `Calculus.expect_none_refuted_by_witness`
 
@@ -3345,7 +3345,7 @@ An ambiguous `from` that may name an asset is neither a match nor a miss for it:
 fromIs_ambiguous (kb : KB) (src id : String) (h : kb.endOf src = .ambiguous) (hm : (src, id) ∈ kb.names) : kb.fromIs src id = .unknown
 ```
 
-- Implemented by: `vocab.link_end`
+- Implemented by: `instance.from_is`, `vocab.link_end`
 - Caught by: `fromis-ambiguous-miss`, `byname-first-only`
 
 ### `Calculus.Instance.live_closed_never_counts`
@@ -3403,6 +3403,17 @@ live_yes_iff (finals : List String) (told : Bool) (s : String) : live finals tol
 - Implemented by: `vocab.live`
 - Caught by: `live-closed-counts`, `live-unread-counts`, `live-final-counts`, `live-told-doubts`
 
+### `Calculus.Instance.end_kind_is_count_end`
+
+A link's end place reads the asset the count reads (law R, #379): when a link's `from` is an asset for `KB.fromIs` (by its ID or by another name of it alone), the kind its place is judged by is that asset's.
+
+```lean
+end_kind_is_count_end (kb : KB) (a : Asset) (ha : a ∈ kb.assets) (src : String) (h : kb.fromIs src a.id = .yes) : kb.endKindOf src = kb.endKind a.id
+```
+
+- Implemented by: `instance.from_is`
+- Caught by: `end-kind-as-written`
+
 ### `Calculus.Instance.ends_alias_counted`
 
 A live link written from another name of the subject is counted: its target is among the subject's ends (#343).
@@ -3411,6 +3422,7 @@ A live link written from another name of the subject is counted: its target is a
 ends_alias_counted (v : Vocabulary) (kb : KB) (a : Asset) (r : RelationDecl) (l : Link) (hl : l ∈ kb.links) (hid : ∀ b ∈ kb.assets, b.id ≠ l.src) (hn : (l.src, a.id) ∈ kb.names) (hone : ∀ n ∈ kb.names, n.1 = l.src → n.2 = a.id) (hrel : l.rel = r.name) (hy : l.live (Table.of v r.lifecycle) = .yes) (x : String) (ht : l.target = some x) : x ∈ (endsOf v kb a r).1
 ```
 
+- Implemented by: `instance.ends_of`
 - Caught by: `count-raw-from`
 
 ### `Calculus.Instance.ends_ambiguous_not_whole`
@@ -3421,8 +3433,18 @@ A live or untold link whose `from` is a name of two assets, one of them the subj
 ends_ambiguous_not_whole (v : Vocabulary) (kb : KB) (a : Asset) (r : RelationDecl) (l : Link) (hl : l ∈ kb.links) (ha : kb.endOf l.src = .ambiguous) (hn : (l.src, a.id) ∈ kb.names) (hrel : l.rel = r.name) (hlive : l.live (Table.of v r.lifecycle) ≠ .no) : (endsOf v kb a r).2 = false
 ```
 
-- Implemented by: `vocab.link_end`
+- Implemented by: `instance.ends_of`, `vocab.link_end`
 - Caught by: `count-ambiguous-ignored`
+
+### `Calculus.Instance.listed_end_no_needs_whole`
+
+A kind no file declares is refused by an end's list only when the vocabulary read whole (law U, #384).
+
+```lean
+listed_end_no_needs_whole (v : Vocabulary) (ws : List Name) (k : Name) (hk : k ∉ v.kindNames) (h : listedEnd v ws k = .no) : v.whole = true
+```
+
+- Caught by: `listed-end-ignores-whole`
 
 ### `Calculus.Instance.wf_decides`
 
@@ -3432,7 +3454,7 @@ Under a well-formed vocabulary read whole, a closed record is decided: no place 
 wf_decides (v : Vocabulary) (kb : KB) (hwf : WF v) (hv : v.whole = true) : (∀ a, a.Closed kb → fit v kb a ≠ .untyped) ∧ (∀ l, l.Closed kb → linkFit v kb l ≠ .untyped)
 ```
 
-- Caught by: `count-never-whole`, `end-fuel-zero`, `count-raw-from`, `count-ambiguous-ignored`
+- Caught by: `count-never-whole`, `end-fuel-zero`, `count-raw-from`, `listed-end-ignores-whole`, `count-ambiguous-ignored`
 
 ### `Calculus.Instance.subkind_accepted`
 
@@ -3494,6 +3516,7 @@ all_live_resolved (t : Table) (ls : List Link) : ls.all (fun l => decide (l.live
 out_is_count (v : Vocabulary) (kb : KB) (a : Asset) (r : RelationDecl) (hr : v.relationDecl r.name = some r) : outAtom v kb a r.name none = atLeastOne (endsOf v kb a r).2 (endsOf v kb a r).1
 ```
 
+- Implemented by: `instance.interpret`, `instance.out_atom`
 - Caught by: `out-any-link`, `out-none-partial`, `out-raw-from`, `out-ambiguous-ignored`
 
 ### `Calculus.Instance.out_iff_live_end`
@@ -3514,6 +3537,7 @@ out_iff_live_end (v : Vocabulary) (kb : KB) (a : Asset) (r : RelationDecl) (hr :
 out_agrees_with_count (v : Vocabulary) (kb : KB) (a : Asset) (r : RelationDecl) (hr : v.relationDecl r.name = some r) : (outAtom v kb a r.name none).not = .yes ↔ counted .some (endsOf v kb a r).2 (endsOf v kb a r).1 = .no
 ```
 
+- Implemented by: `instance.interpret`
 - Derived: out_is_count: counted .some is atLeastOne, and Tri.not swaps yes and no
 
 ### `Calculus.Instance.out_no_needs_whole`
@@ -3524,6 +3548,7 @@ On a partial input `out:` is never told no (law U).
 out_no_needs_whole (v : Vocabulary) (kb : KB) (a : Asset) (rel : Name) (to : Option String) (h : outAtom v kb a rel to = .no) : kb.whole = true
 ```
 
+- Implemented by: `instance.interpret`
 - Caught by: `out-none-partial`, `out-ambiguous-ignored`
 
 ### `Calculus.Instance.out_closed_never_counts`
@@ -3556,6 +3581,36 @@ in_no_needs_whole (v : Vocabulary) (kb : KB) (a : Asset) (rel : Name) (src : Opt
 ```
 
 - Caught by: `in-none-partial`
+
+### `Calculus.Instance.target_ambiguous_never_no`
+
+A target that is another name of two assets is never "no" while the atom is not "no" of one of them (#380).
+
+```lean
+target_ambiguous_never_no (kb : KB) (f : Option String → Tri) (t x : String) (ha : kb.endOf t = .ambiguous) (hn : (t, x) ∈ kb.names) (hf : f (some x) ≠ .no) : overTarget kb f (some t) ≠ .no
+```
+
+- Caught by: `target-ambiguous-none`
+
+### `Calculus.Instance.target_ambiguous_never_yes`
+
+Nor is an ambiguous target ever a match: which asset it means cannot be told.
+
+```lean
+target_ambiguous_never_yes (kb : KB) (f : Option String → Tri) (t : String) (ha : kb.endOf t = .ambiguous) : overTarget kb f (some t) ≠ .yes
+```
+
+- Caught by: `target-ambiguous-match`
+
+### `Calculus.Instance.target_one`
+
+A target that names one asset is that asset, for the atom as for a link's end.
+
+```lean
+target_one (kb : KB) (f : Option String → Tri) (t x : String) (h : kb.endOf t = .one x) : overTarget kb f (some t) = f (some x)
+```
+
+- Caught by: `target-one-as-written`
 
 ### `Calculus.Instance.out_alias_witness`
 
@@ -3608,7 +3663,7 @@ The count says the same of an ambiguous `from`: a subject it may name is never t
 count_ambiguous_never_missing (v : Vocabulary) (kb : KB) (a : Asset) (r : RelationDecl) (hr : v.relationDecl r.name = some r) (l : Link) (hl : l ∈ kb.links) (ha : kb.endOf l.src = .ambiguous) (hn : (l.src, a.id) ∈ kb.names) (hrel : l.rel = r.name) (hlive : l.live (Table.of v r.lifecycle) ≠ .no) : counted .some (endsOf v kb a r).2 (endsOf v kb a r).1 ≠ .no
 ```
 
-- Implemented by: `vocab.link_end`
+- Implemented by: `instance.ends_of`, `vocab.link_end`
 - Derived: out_agrees_with_count with out_ambiguous_never_no: the count says of an ambiguous from what out: says
 
 ### `Calculus.Instance.has_iff_present`
@@ -3984,6 +4039,11 @@ execution_satisfied_only_checked (s : Source) (h : s.standing = some .satisfied)
 | `handoff.checked` | `Calculus.universal` | `Writfold.Core.Conform.handoff_checked_implements` |
 | `handoff.strict` | `Calculus.universal` | `Writfold.Core.Conform.handoff_strict_implements` |
 | `home.home` | `Calculus.resolve` | `Writfold.Core.Conform.home_implements` |
+| `instance.count_place` | `Calculus.counted` | `Writfold.Core.Conform.count_place_implements` |
+| `instance.ends_of` | `Calculus.Instance.endsOf` | `Writfold.Core.Conform.ends_of_implements` |
+| `instance.from_is` | `Calculus.Instance.KB.fromIs` | `Writfold.Core.Conform.from_is_implements` |
+| `instance.interpret` | `Calculus.Instance.outAtom` | `Writfold.Core.Conform.interpret_agrees` |
+| `instance.out_atom` | `Calculus.atLeastOne` | `Writfold.Core.Conform.out_atom_implements` |
 | `invariant.can_finish` | `Calculus.Invariant.canFinish` | `Writfold.Core.Conform.can_finish_implements` |
 | `invariant.no_path` | `Calculus.Invariant.noPath` | `Writfold.Core.Conform.no_path_implements` |
 | `invariant.passes_via` | `Calculus.Invariant.passesVia` | `Writfold.Core.Conform.passes_via_implements` |
@@ -4113,6 +4173,7 @@ execution_satisfied_only_checked (s : Source) (h : s.standing = some .satisfied)
 | `guard.Action` | `Calculus.Action` | `actionOf` (onto: `actionOf_onto`) |
 | `guard.Decision` | `Calculus.Decision` | `decisionOf` (onto: `decisionOf_onto`) |
 | `guard.Fact` | `Calculus.Tri` | `factTri` (onto: `factTri_onto`) |
+| `instance.Endpoint` | `Calculus.Resolution` | `endpointOf` (onto: `endpointOf_onto`) |
 | `life.Way` | `Calculus.Way` | `lifeWayOf` (onto: `lifeWayOf_onto`) |
 | `passage.Passage` | `Calculus.Passage` | `passageOf` (onto: `passageOf_onto`) |
 | `policy.Close` | `Calculus.StepState` | `closeState` (onto: `closeState_onto`) |
@@ -4198,6 +4259,7 @@ execution_satisfied_only_checked (s : Source) (h : s.standing = some .satisfied)
 | `idle.newer` | compares two timestamps (newer_spec) |
 | `idle.newest` | the newest timestamp of a list (newest_spec) |
 | `idle.since` | saturating difference of two timestamps (since_spec) |
+| `instance.among` | the loop of from_is over an ambiguous end's positions; proved through from_is_spec (among_loop_spec), and its law is from_is's |
 | `invariant.at` | a bit of a list, false out of range; the reached set is read through it (at_spec, atB) |
 | `invariant.entered` | whether a change leads to a state from a reached one; one round is built from it (entered_spec, Calculus.Invariant.grow) |
 | `invariant.grow` | one round of the reached set; the search is built from it (grow_spec, grow_iff, Calculus.Invariant.grow) |

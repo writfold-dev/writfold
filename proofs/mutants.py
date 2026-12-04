@@ -3003,6 +3003,51 @@ MUTANTS = (
            '    let out = selfs_faults(v, l, &d.past, out);',
            '    let out = selfs_faults(v, l, &d.edges, out);',
            ('Writfold.Core.Ontology.life_faults_spec',)),
+    # one subject's facts (#357): an ambiguous end is never chosen (law R)
+    Mutant('from-first-of-ambiguous', "instance.rs",
+           '            if among(maybe, *at, *len, subject) {\n                Fact::Unknown\n',
+           '            if among(maybe, *at, *len, subject) {\n                Fact::Met\n',
+           ('Writfold.Core.Instance.from_is_spec',)),
+    # one subject's facts: a position outside the snapshot is never a silent miss (law U)
+    Mutant('ends-out-of-range-whole', "instance.rs",
+           '        } else {\n            return true;\n        }\n',
+           '        } else {\n            return false;\n        }\n',
+           ('Writfold.Core.Instance.among_loop_spec',)),
+    # one subject's facts: a closed link is no end (law V)
+    Mutant('ends-count-closed', "instance.rs",
+           '            let alive = live(link.closed, told.lifecycle, link.last);\n',
+           '            let alive = live(false, told.lifecycle, link.last);\n',
+           ('Writfold.Core.Instance.ends_of_loop_spec',)),
+    # one subject's facts: an untold lifecycle leaves the ends untold (law U)
+    Mutant('ends-untold-is-live', "instance.rs",
+           '            let alive = live(link.closed, told.lifecycle, link.last);\n',
+           '            let alive = live(link.closed, true, link.last);\n',
+           ('Writfold.Core.Instance.ends_of_loop_spec', 'Writfold.Core.Instance.ends_of_spec')),
+    # one subject's facts: a live link that may be from the subject leaves the ends untold (law R, U)
+    Mutant('ends-ambiguous-whole', "instance.rs",
+           '                    Fact::Met | Fact::Unknown => whole = false,\n',
+           '                    Fact::Met | Fact::Unknown => {}\n',
+           ('Writfold.Core.Instance.ends_of_loop_spec',)),
+    # one subject's facts: a live end that did not resolve leaves the ends untold (law U)
+    Mutant('ends-unresolved-whole', "instance.rs",
+           '                        Endpoint::Ambiguous { .. } | Endpoint::Missing => whole = false,\n',
+           '                        Endpoint::Ambiguous { .. } | Endpoint::Missing => {}\n',
+           ('Writfold.Core.Instance.ends_of_loop_spec',)),
+    # one subject's facts: out:R is read from the one value, never from the links again (law V)
+    Mutant('out-own-filter', "instance.rs",
+           '    let out = out_atom(&ends);\n',
+           '    let out = search(told.whole, !links.is_empty());\n',
+           ('Writfold.Core.Instance.interpret_spec',)),
+    # one subject's facts: out:R says none only over whole ends (law U)
+    Mutant('out-ignores-whole', "instance.rs",
+           '    search(ends.whole, !ends.ends.is_empty())\n',
+           '    search(true, !ends.ends.is_empty())\n',
+           ('Writfold.Core.Instance.out_atom_spec',)),
+    # one subject's facts: a missing end is a misfit only over a whole universe (law U)
+    Mutant('count-ignores-whole', "instance.rs",
+           '    placed(Fact::Met, counted(ask, ends.whole, &ends.ends))\n',
+           '    placed(Fact::Met, counted(ask, true, &ends.ends))\n',
+           ('Writfold.Core.Instance.count_place_spec',)),
 )
 
 # What a mutant's build elaborates: the theorems (`[gate] mutant_roots` in

@@ -90,8 +90,12 @@ structure Link where
   target : Option String := none
   deriving DecidableEq, Repr
 
-/-- The records of a KB. `whole`: every relationship file parsed.
-`builtin`: the relation types that are always listed. `names`: the other
+/-- The records of a KB. `whole`: the family's coverage has no remainder
+member (`Calculus.whole`, law U, #357): every asset and relationship file
+parsed, no ID was claimed by two files, and no `kind`, `type`, `from` or
+`to` was present and not text. A member that is none of these is in no
+list here and keeps the universe partial; it is never dropped
+(`interpret_invalid_is_remainder`). `builtin`: the relation types that are always listed. `names`: the other
 names an asset answers to, as `(name, ID)` (its `aliases` and `locator`). -/
 structure KB where
   assets : List Asset
@@ -281,10 +285,43 @@ theorem live_yes_iff (finals : List String) (told : Bool) (s : String) :
   unfold live
   by_cases hc : s ∈ closedWords <;> by_cases hf : s ∈ finals <;> cases told <;> simp [hc, hf]
 
-/-- The kind of the asset an end names, or none when it cannot be told:
-the end is no asset in this KB, or it has no kind. -/
+/-- The kind of the asset with this ID, or none when it cannot be told:
+no asset has the ID, or it has no kind. -/
 def KB.endKind (kb : KB) (id : String) : Option Name :=
   (kb.assets.find? (fun a => a.id = id)).bind (·.kind)
+
+/-- The kind of the asset a written end names, read through the one
+resolution (`KB.endOf`, law R, #379): an ID, else another name of exactly
+one asset. An ambiguous end, or text no asset answers to, has no kind that
+can be told. -/
+def KB.endKindOf (kb : KB) (text : String) : Option Name :=
+  match kb.endOf text with
+  | .one x => kb.endKind x
+  | _ => none
+
+/-- A link's end place reads the asset the count reads (law R, #379): when
+a link's `from` is an asset for `KB.fromIs` (by its ID or by another name
+of it alone), the kind its place is judged by is that asset's. -/
+theorem end_kind_is_count_end (kb : KB) (a : Asset) (ha : a ∈ kb.assets) (src : String)
+    (h : kb.fromIs src a.id = .yes) : kb.endKindOf src = kb.endKind a.id := by
+  unfold KB.fromIs at h
+  unfold KB.endKindOf
+  cases he : kb.endOf src with
+  | one x =>
+    rw [he] at h
+    by_cases hx : x = a.id
+    · rw [hx]
+    · simp [hx] at h
+  | ambiguous =>
+    rw [he] at h
+    dsimp only at h
+    first | (split at h <;> cases h) | cases h
+  | none =>
+    rw [he] at h
+    dsimp only at h
+    by_cases hs : src = a.id
+    · rw [hs, endOf_id kb a ha] at he; cases he
+    · simp [hs] at h
 
 /-- The list a state word is judged against. `unread`: the lifecycle is
 named and did not read. `builtin`: none is named, the built-in list judges
@@ -474,20 +511,30 @@ def typePlace (v : Vocabulary) (kb : KB) (l : Link) : Fit :=
     (if l.rel ∈ kb.builtin then .yes else search v.whole (decide (l.rel ∈ v.relationNames)))
 
 /-- Whether an end's kind, or a kind above it, is one the relation lists:
-a search up the chain. A kind nothing declares lists by its own name. -/
+a search up the chain. A kind nothing declares lists by its own name, and
+"no" then needs every kind file read (law U, #384): a file that did not
+read may declare it below a listed kind. -/
 def listedEnd (v : Vocabulary) (ws : List Name) (k : Name) : Tri :=
   if k ∈ v.kindNames then isA v.up v.kinds.length (fun x => decide (x ∈ ws)) k
-  else search true (decide (k ∈ ws))
+  else search v.whole (decide (k ∈ ws))
+
+/-- A kind no file declares is refused by an end's list only when the
+vocabulary read whole (law U, #384). -/
+theorem listed_end_no_needs_whole (v : Vocabulary) (ws : List Name) (k : Name)
+    (hk : k ∉ v.kindNames) (h : listedEnd v ws k = .no) : v.whole = true := by
+  unfold listedEnd at h
+  rw [if_neg hk] at h
+  exact absence_needs_whole _ _ h
 
 /-- One end of a relationship: the relation's list for it, and the kind
-of the asset the end names. -/
+of the asset the end names, through `KB.endOf` (#379). -/
 def endPlace (v : Vocabulary) (kb : KB) (rel : Option RelationDecl)
     (words : RelationDecl → Option (List Name)) (id : String) : Fit :=
   placed
     (match rel with
      | some r => search true (words r).isSome
      | none => search v.whole false)
-    (match kb.endKind id, rel.bind words with
+    (match kb.endKindOf id, rel.bind words with
      | some k, some ws => listedEnd v ws k
      | _, _ => .unknown)
 
@@ -519,11 +566,11 @@ structure Asset.Closed (kb : KB) (a : Asset) : Prop where
   resolved : ∀ l ∈ kb.links, kb.fromIs l.src a.id = .yes → l.target ≠ none
   decided : ∀ l ∈ kb.links, kb.fromIs l.src a.id ≠ .unknown
 
-/-- A relationship is closed when both its ends are assets with a kind:
+/-- A relationship is closed when both its ends name assets with a kind:
 a link to something that is no asset is untyped today (`end_kind`). -/
 structure Link.Closed (kb : KB) (l : Link) : Prop where
-  src : kb.endKind l.src ≠ none
-  dst : kb.endKind l.dst ≠ none
+  src : kb.endKindOf l.src ≠ none
+  dst : kb.endKindOf l.dst ≠ none
 
 /-- Under a well-formed vocabulary read whole, a closed record is decided:
 no place of an asset or of a relationship is untyped, so its fit is never
@@ -710,10 +757,10 @@ theorem wf_decides (v : Vocabulary) (kb : KB) (hwf : WF v) (hv : v.whole = true)
       unfold isA
       rw [this]
       exact search_known _
-    · rw [if_neg hk]
+    · rw [if_neg hk, hv]
       exact search_known _
   have endPlace_ne : ∀ (rel : Option RelationDecl) (words : RelationDecl → Option (List Name))
-      (id : String), kb.endKind id ≠ none → endPlace v kb rel words id ≠ .untyped := by
+      (id : String), kb.endKindOf id ≠ none → endPlace v kb rel words id ≠ .untyped := by
     intro rel words id hk
     unfold endPlace
     cases rel with
@@ -724,7 +771,7 @@ theorem wf_decides (v : Vocabulary) (kb : KB) (hwf : WF v) (hv : v.whole = true)
       cases hw : words r with
       | none => simp [hw, search] at hy
       | some ws =>
-        cases he : kb.endKind id with
+        cases he : kb.endKindOf id with
         | none => exact absurd he hk
         | some k =>
           simp only [Option.bind_some, hw, he]

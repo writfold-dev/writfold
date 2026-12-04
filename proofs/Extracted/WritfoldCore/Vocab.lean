@@ -23,6 +23,99 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
+/-- [writfold_core::vocab::live]:
+    Source: 'crates/writfold-core/src/vocab.rs', lines 321:0-331:1
+    Visibility: public -/
+def vocab.live
+  (closed : Bool) (told : Bool) (last : Bool) : Result guard.Fact := do
+  if closed
+  then ok guard.Fact.Unmet
+  else
+    if told
+    then if last
+         then ok guard.Fact.Unmet
+         else ok guard.Fact.Met
+    else ok guard.Fact.Unknown
+
+/-- [writfold_core::vocab::differs]: loop body 0:
+    Source: 'crates/writfold-core/src/vocab.rs', lines 279:4-288:1
+    Visibility: public -/
+@[rust_loop_body]
+def vocab.differs_loop.body
+  (ends : Slice Std.Usize) (index : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i := Slice.len ends
+  if index < i
+  then
+    let first ← Slice.index_usize ends 0#usize
+    let here ← Slice.index_usize ends index
+    if first != here
+    then ok (done true)
+    else let index1 ← index + 1#usize
+         ok (cont index1)
+  else ok (done false)
+
+/-- [writfold_core::vocab::differs]: loop 0:
+    Source: 'crates/writfold-core/src/vocab.rs', lines 279:4-288:1
+    Visibility: public -/
+@[rust_loop]
+def vocab.differs_loop
+  (ends : Slice Std.Usize) (index : Std.Usize) : Result Bool := do
+  loop
+    (fun index1 => vocab.differs_loop.body ends index1)
+    index
+
+/-- [writfold_core::vocab::differs]:
+    Source: 'crates/writfold-core/src/vocab.rs', lines 277:0-288:1
+    Visibility: public -/
+@[reducible]
+def vocab.differs (ends : Slice Std.Usize) : Result Bool := do
+  vocab.differs_loop ends 1#usize
+
+/-- [writfold_core::vocab::counted]:
+    Source: 'crates/writfold-core/src/vocab.rs', lines 294:0-314:1
+    Visibility: public -/
+def vocab.counted
+  (ask : vocab.Ask) (whole : Bool) (ends : Slice Std.Usize) :
+  Result guard.Fact
+  := do
+  let b ← core.slice.Slice.is_empty ends
+  let some1 ← account.search whole (¬ b)
+  let b1 ← vocab.differs ends
+  let seen ← account.search whole b1
+  let most ←
+    match seen with
+    | guard.Fact.Met => ok guard.Fact.Unmet
+    | guard.Fact.Unmet => ok guard.Fact.Met
+    | guard.Fact.Unknown => ok guard.Fact.Unknown
+  match ask with
+  | vocab.Ask.Some => ok some1
+  | vocab.Ask.AtMostOne => ok most
+  | vocab.Ask.One =>
+    match some1 with
+    | guard.Fact.Met => ok most
+    | guard.Fact.Unmet => ok guard.Fact.Unmet
+    | guard.Fact.Unknown =>
+      match most with
+      | guard.Fact.Met => ok guard.Fact.Unknown
+      | guard.Fact.Unmet => ok guard.Fact.Unmet
+      | guard.Fact.Unknown => ok guard.Fact.Unknown
+
+/-- [writfold_core::vocab::placed]:
+    Source: 'crates/writfold-core/src/vocab.rs', lines 26:0-36:1
+    Visibility: public -/
+def vocab.placed
+  (declared : guard.Fact) (listed : guard.Fact) : Result vocab.Fit := do
+  match declared with
+  | guard.Fact.Met =>
+    match listed with
+    | guard.Fact.Met => ok vocab.Fit.Fits
+    | guard.Fact.Unmet => ok vocab.Fit.Misfit
+    | guard.Fact.Unknown => ok vocab.Fit.Untyped
+  | guard.Fact.Unmet => ok vocab.Fit.Free
+  | guard.Fact.Unknown => ok vocab.Fit.Untyped
+
 /-- [writfold_core::vocab::{impl core::clone::Clone for writfold_core::vocab::Fit}::clone]:
     Source: 'crates/writfold-core/src/vocab.rs', lines 12:9-12:14
     Visibility: public -/
@@ -96,20 +189,6 @@ def vocab.Fit.Insts.CoreFmtDebug.fmt
 def vocab.Fit.Insts.CoreFmtDebug : core.fmt.Debug vocab.Fit := {
   fmt := vocab.Fit.Insts.CoreFmtDebug.fmt
 }
-
-/-- [writfold_core::vocab::placed]:
-    Source: 'crates/writfold-core/src/vocab.rs', lines 26:0-36:1
-    Visibility: public -/
-def vocab.placed
-  (declared : guard.Fact) (listed : guard.Fact) : Result vocab.Fit := do
-  match declared with
-  | guard.Fact.Met =>
-    match listed with
-    | guard.Fact.Met => ok vocab.Fit.Fits
-    | guard.Fact.Unmet => ok vocab.Fit.Misfit
-    | guard.Fact.Unknown => ok vocab.Fit.Untyped
-  | guard.Fact.Unmet => ok vocab.Fit.Free
-  | guard.Fact.Unknown => ok vocab.Fit.Untyped
 
 /-- [writfold_core::vocab::rank]:
     Source: 'crates/writfold-core/src/vocab.rs', lines 39:0-46:1
@@ -709,85 +788,6 @@ def vocab.Ask.Insts.CoreFmtDebug.fmt
 def vocab.Ask.Insts.CoreFmtDebug : core.fmt.Debug vocab.Ask := {
   fmt := vocab.Ask.Insts.CoreFmtDebug.fmt
 }
-
-/-- [writfold_core::vocab::differs]: loop body 0:
-    Source: 'crates/writfold-core/src/vocab.rs', lines 279:4-288:1
-    Visibility: public -/
-@[rust_loop_body]
-def vocab.differs_loop.body
-  (ends : Slice Std.Usize) (index : Std.Usize) :
-  Result (ControlFlow Std.Usize Bool)
-  := do
-  let i := Slice.len ends
-  if index < i
-  then
-    let first ← Slice.index_usize ends 0#usize
-    let here ← Slice.index_usize ends index
-    if first != here
-    then ok (done true)
-    else let index1 ← index + 1#usize
-         ok (cont index1)
-  else ok (done false)
-
-/-- [writfold_core::vocab::differs]: loop 0:
-    Source: 'crates/writfold-core/src/vocab.rs', lines 279:4-288:1
-    Visibility: public -/
-@[rust_loop]
-def vocab.differs_loop
-  (ends : Slice Std.Usize) (index : Std.Usize) : Result Bool := do
-  loop
-    (fun index1 => vocab.differs_loop.body ends index1)
-    index
-
-/-- [writfold_core::vocab::differs]:
-    Source: 'crates/writfold-core/src/vocab.rs', lines 277:0-288:1
-    Visibility: public -/
-@[reducible]
-def vocab.differs (ends : Slice Std.Usize) : Result Bool := do
-  vocab.differs_loop ends 1#usize
-
-/-- [writfold_core::vocab::counted]:
-    Source: 'crates/writfold-core/src/vocab.rs', lines 294:0-314:1
-    Visibility: public -/
-def vocab.counted
-  (ask : vocab.Ask) (whole : Bool) (ends : Slice Std.Usize) :
-  Result guard.Fact
-  := do
-  let b ← core.slice.Slice.is_empty ends
-  let some1 ← account.search whole (¬ b)
-  let b1 ← vocab.differs ends
-  let seen ← account.search whole b1
-  let most ←
-    match seen with
-    | guard.Fact.Met => ok guard.Fact.Unmet
-    | guard.Fact.Unmet => ok guard.Fact.Met
-    | guard.Fact.Unknown => ok guard.Fact.Unknown
-  match ask with
-  | vocab.Ask.Some => ok some1
-  | vocab.Ask.AtMostOne => ok most
-  | vocab.Ask.One =>
-    match some1 with
-    | guard.Fact.Met => ok most
-    | guard.Fact.Unmet => ok guard.Fact.Unmet
-    | guard.Fact.Unknown =>
-      match most with
-      | guard.Fact.Met => ok guard.Fact.Unknown
-      | guard.Fact.Unmet => ok guard.Fact.Unmet
-      | guard.Fact.Unknown => ok guard.Fact.Unknown
-
-/-- [writfold_core::vocab::live]:
-    Source: 'crates/writfold-core/src/vocab.rs', lines 321:0-331:1
-    Visibility: public -/
-def vocab.live
-  (closed : Bool) (told : Bool) (last : Bool) : Result guard.Fact := do
-  if closed
-  then ok guard.Fact.Unmet
-  else
-    if told
-    then if last
-         then ok guard.Fact.Unmet
-         else ok guard.Fact.Met
-    else ok guard.Fact.Unknown
 
 /-- [writfold_core::vocab::{impl core::clone::Clone for writfold_core::vocab::Held}::clone]:
     Source: 'crates/writfold-core/src/vocab.rs', lines 335:9-335:14
