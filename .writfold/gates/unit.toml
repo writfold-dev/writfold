@@ -13,6 +13,12 @@
 # definition makes its receipts stale through the definition digest
 # instead). A change to the design notes leaves a unit receipt satisfied; a
 # crate edit, a guide edit or a README edit makes it stale.
+#
+# The proof record proofs/claims.json is out of scope too (#367): no test
+# reads it (crates/writfold/tests/claims_record_unread.rs fails when a file
+# under crates/ names it), so a unit receipt taken on the release commit
+# stays satisfied on the commit that adds the record, and the unit gate runs
+# beside the claims run. The quality gate keeps the record in its scope.
 schema = "writfold-gate/1"
 id = "unit"
 version = 1
@@ -26,5 +32,6 @@ scope = [
   "!AGENTS.md",
   "!LICENSE",
   "!.writfold/**",
+  "!proofs/claims.json",
 ]
 description = "the workspace tests (built once, run in parallel) through scripts/gate"

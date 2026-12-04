@@ -1,24 +1,35 @@
 #!/usr/bin/env python3
-"""One release command (#94, docs/rfcs/2026-11-22-release-speed.md).
+"""One release command (#94, docs/rfcs/2026-11-22-release-speed.md; #366 to
+#368, docs/rfcs/2026-12-04-release-speed-2.md).
 
 Each step checks what it needs, does one thing, and says what it checked;
 steps are resumable (a step already done is reported and skipped).
 
+  scripts/release cut VERSION [--full] [--no-push] [--dry-run] [--refs '#a #b'] [--trailer LINE]... [--site DIR]
+                                         the whole release, resumable, with a step table
+                                         (scripts/release_cut.py lists its steps)
+  scripts/release status [VERSION]       the step table of a cut (default: Cargo.toml's version)
+  scripts/release preflight [VERSION] [--skip a,b]
+                                         every cheap refusal before the long step; fixes nothing
   scripts/release prepare 0.6.0-dev.16   bump Cargo.toml, Cargo.lock and README
-  scripts/release claims [--full]        refuse a spent [[amend]] or a drifted mutant site,
+  scripts/release claims [--full] [--no-preflight]
+                                         the preflight, a spent [[amend]] or a drifted mutant site,
                                          then `cargo tauten proofs --level ship` (--full: every mutant);
                                          new and changed mutants first, stopping on a failure
   scripts/release claims --try           only the new and changed mutants, through `proofs try` (records nothing)
   scripts/release build COMMIT           musl binary + .sha256 from a detached worktree, smoke-tested
   scripts/release timing COMMIT          build, then hold `find` and session start to their latency budget (#222)
-  scripts/release publish COMMIT         refuse an ungated commit or a binary past its latency budget;
-                                         tag, push, GitHub pre-release, verify download
+  scripts/release publish COMMIT         refuse a commit `writfold kb gate status` does not call gated
+                                         (quality and unit satisfied on its content) or a binary past
+                                         its latency budget; tag, push, GitHub pre-release, verify download
   scripts/release site [SITE_DIR]        install.sh pins, og-image, package.py, build, test, push, deploy, verify
+                                         (re-runs itself with a python that imports PIL)
   scripts/release close                  close the version's milestone when no issue is open in it
 
-The gates themselves stay explicit, from main: `writfold kb gate run
-quality|unit`. A stable tag needs `claims --full`.
-Release notes are the version's section of docs/guide/changes.md.
+The gates run from main through `writfold kb gate run quality|unit`, by
+`cut` or by hand. A stable tag needs `claims --full`.
+Release notes are the version's section of docs/guide/changes.md, with the
+cut's step table as a footer.
 """
 from __future__ import annotations
 
@@ -34,18 +45,22 @@ import sys
 import tempfile
 import time
 
+import release_cut
+import release_preflight
+
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "writfold-dev/writfold"
 SITE_REPO = "writfold-dev/writfold-dev.github.io"
 ASSET = "writfold-x86_64-linux-musl"
 # The release binary is built in the admitted tools image, the one the gates use.
 TOOLS = json.loads((ROOT / "toolchains.lock.json").read_text())["image"]["reference"]
-OUT = Path.home() / ".cache" / "writfold-release"
+OUT = Path(os.environ.get("WRITFOLD_RELEASE_OUT", str(Path.home() / ".cache" / "writfold-release")))
+SITE = ROOT.parent / "writfold-dev.github.io"
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 
 
-def sh(*args: str, cwd: Path = ROOT, check: bool = True, capture: bool = True) -> str:
-    result = subprocess.run(args, cwd=cwd, text=True, check=False,
+def sh(*args: str, cwd: Path | None = None, check: bool = True, capture: bool = True) -> str:
+    result = subprocess.run(args, cwd=cwd or ROOT, text=True, check=False,
                             stdout=subprocess.PIPE if capture else None)
     if check and result.returncode != 0:
         raise SystemExit(f"release: {' '.join(args)} exited {result.returncode}")
@@ -82,32 +97,24 @@ def prepare(new: str) -> None:
             say(f"{page.relative_to(ROOT)}: pre-release line and download URL bumped")
     if f"## v{new}" not in (ROOT / "docs/guide/changes.md").read_text():
         say(f"warning: docs/guide/changes.md has no '## v{new}' section yet (the release notes)")
-    say("next: commit, then `cargo tauten proofs --level ship` on that commit (side by side with `build`)")
+    say("next: commit, then on that commit `claims` side by side with `build` and the unit gate "
+        "(`scripts/release cut` does all of it)")
 
 
 def spent() -> list[str]:
-    """`[[amend]]` entries that excuse nothing against the committed record
-    (#99): retired in the claims commit that follows the one they excused."""
+    """Spent `[[amend]]` entries (release_preflight.spent)."""
     import tomllib
     plan = tomllib.loads((ROOT / "proofs/claims.toml").read_text())
     try:
         recorded = json.loads((ROOT / "proofs/claims.json").read_text()).get("claims", [])
     except (OSError, json.JSONDecodeError):
         return []
-    old = {(c["file"], c["function"]): c for c in recorded}
-    now = {(c["file"], c["function"]): c for c in plan.get("claim", [])}
-    left = []
-    for a in plan.get("amend", []):
-        key, field = (a["file"], a["function"]), a["kind"] + "s"
-        if not (a["name"] in old.get(key, {}).get(field, []) and a["name"] not in now.get(key, {}).get(field, [])):
-            left.append(f"{key[0]}: `{key[1]}` {a['kind']} `{a['name']}`")
-    return left
+    return release_preflight.spent(plan, recorded)
 
 
 def tauten_binary() -> str:
     """The cargo-tauten to record with: the version `toolchains.lock.json`
     pins (#174), or exit 2 naming both."""
-    import os
     tauten = os.environ.get("CARGO_TAUTEN") or shutil.which("cargo-tauten") or "cargo-tauten"
     lock = json.loads((ROOT / "toolchains.lock.json").read_text())
     want = next((t["version"] for t in lock.get("artifacts", []) if t.get("name") == "cargo-tauten"), None)
@@ -139,9 +146,23 @@ def try_first() -> None:
     sh(tauten, "tauten", "proofs", "try", "--mutants", *first.split(","), capture=False)
 
 
-def claims(level: str) -> None:
+# Checks of the preflight that concern the end of a release, not a claims run.
+CLAIMS_SKIPS = {"milestone", "site"}
+
+
+def preflight(target: str | None, skip: set[str]) -> None:
+    results = release_preflight.preflight(ROOT, target or version(), SITE, skip)
+    for line in release_preflight.report(results):
+        print(line, flush=True)
+    if any(not r.ok for r in results):
+        raise SystemExit(1)
+
+
+def claims(level: str, checked: bool = True) -> None:
     if level == "try":
         return try_first()
+    if checked:
+        preflight(None, CLAIMS_SKIPS)
     if sh("git", "status", "--porcelain", "--untracked-files=no"):
         raise SystemExit("release: commit first; tauten proves a snapshot of HEAD")
     left = spent()
@@ -207,29 +228,69 @@ def core_mutants(level: str) -> str:
     return "none" if diff.returncode == 0 else "all"
 
 
+def gate_binary(commit: str) -> Path:
+    """The writfold that judges the gates: WRITFOLD_BIN, else the release build
+    of `commit` or of the newest earlier one (#367: one release binary)."""
+    if os.environ.get("WRITFOLD_BIN"):
+        return Path(os.environ["WRITFOLD_BIN"])
+    own = OUT / commit[:12] / ASSET
+    builds = sorted(OUT.glob(f"*/{ASSET}"), key=lambda p: p.stat().st_mtime, reverse=True)
+    for path in [own, *builds]:
+        if path.is_file():
+            return path
+    found = shutil.which("writfold")
+    if not found:
+        raise SystemExit("release: no writfold binary to read the gates: "
+                         "run `scripts/release build COMMIT` or set WRITFOLD_BIN")
+    return Path(found)
+
+
 def gated(commit: str) -> list[str]:
-    """The gate lines of `commit`: quality and unit must both pass on it."""
+    """The gate lines of `commit`, when quality and unit are both satisfied on
+    its content by the product's own rule (#367): `writfold kb gate status`
+    in the main checkout, whose tree must be the commit's. A unit receipt
+    taken on the release commit counts for the claims commit, since the unit
+    scope leaves proofs/claims.json out; quality's scope holds it, so quality
+    must have passed on the claims commit's content."""
     full = sh("git", "rev-parse", commit)
-    kb = Path.home() / ".local/share/writfold/kb"
-    lines = []
-    for gate in ("quality", "unit"):
-        receipts = sorted((kb / "runs").glob(f"*/gates/{gate}-*.json"))
-        hit = None
-        for path in reversed(receipts):
-            try:
-                data = json.loads(path.read_text())
-            except (OSError, json.JSONDecodeError):
-                continue
-            subject, result = data.get("subject", {}), data.get("result", {})
-            if (subject.get("commit") == full and subject.get("dirty") == 0
-                    and result.get("outcome") == "pass" and not result.get("subject_moved")):
-                hit = path
-                break
-        if hit is None:
-            raise SystemExit(f"release: no passing {gate} receipt names {full[:12]}: run "
-                             f"`writfold kb gate run {gate}` from main first; never tag an ungated commit")
-        lines.append(f"{gate}: {hit.relative_to(kb)}")
-    return lines
+    if sh("git", "status", "--porcelain", "--untracked-files=no"):
+        raise SystemExit("release: the checkout has uncommitted changes; the gates are judged on its tree")
+    if subprocess.run(["git", "diff", "--quiet", full, "HEAD"], cwd=ROOT, check=False).returncode != 0:
+        raise SystemExit(f"release: HEAD's tree is not {full[:12]}'s; check out the gated commit "
+                         "(or a commit with its tree, such as the gates commit after it)")
+    binary = gate_binary(full)
+    kb = release_cut.KB
+    status = subprocess.run([str(binary), "kb", "gate", "status", "--kb", str(kb)], cwd=ROOT,
+                            capture_output=True, text=True, check=False).stdout
+    left = release_cut.unmet(release_cut.gate_states(status))
+    if left:
+        raise SystemExit(f"release: {full[:12]} is not gated ({'; '.join(left)}): run "
+                         "`writfold kb gate run quality|unit` from main first; never tag an ungated commit")
+    lines = subprocess.run([str(binary), "kb", "gate", "lines", "--kb", str(kb)], cwd=ROOT,
+                           capture_output=True, text=True, check=False).stdout.splitlines()
+    return [line for line in lines if line.startswith(("quality:", "unit:"))]
+
+
+def reuse_build(full: str, out: Path) -> bool:
+    """Copy the build of an ancestor (within 5 first-parent commits) whose
+    tree differs from `full`'s only in proofs/claims.json: one release build
+    per release (#367), the claims commit included."""
+    for back in range(1, 6):
+        older = sh("git", "rev-parse", "-q", "--verify", f"{full}~{back}", check=False)
+        if not older:
+            return False
+        changed = sh("git", "diff", "--name-only", older, full).splitlines()
+        if not release_cut.only_record_differs(changed):
+            return False
+        source = OUT / older[:12]
+        if (source / ASSET).is_file() and (source / f"{ASSET}.sha256").is_file():
+            out.mkdir(parents=True, exist_ok=True)
+            for name in (ASSET, f"{ASSET}.sha256", "timing.json"):
+                if (source / name).is_file():
+                    shutil.copy2(source / name, out / name)
+            say(f"reused the build of {older[:12]}: its tree differs only in proofs/claims.json")
+            return True
+    return False
 
 
 def build(commit: str) -> Path:
@@ -238,6 +299,8 @@ def build(commit: str) -> Path:
     binary = out / ASSET
     if binary.is_file() and (out / f"{ASSET}.sha256").is_file():
         say(f"{binary} already built")
+        return out
+    if reuse_build(full, out):
         return out
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="writfold-release-") as scratch:
@@ -250,7 +313,7 @@ def build(commit: str) -> Path:
             gid = sh("id", "-g")
             sh("docker", "run", "--rm", "--network", "none", "-u", f"{uid}:{gid}",
                "-v", f"{tree}:/work/writfold:ro",
-               "-v", "writfold-rust-1.98.0-registry:/opt/cargo/registry:ro",
+               "-v", f"{release_preflight.REGISTRY}:/opt/cargo/registry:ro",
                "-v", f"{target}:/cache/target", "-e", "CARGO_TARGET_DIR=/cache/target",
                "-w", "/work/writfold", TOOLS, "cargo", "build", "-p", "writfold", "--release",
                "--target", "x86_64-unknown-linux-musl", "--locked", "--offline", capture=False)
@@ -293,7 +356,12 @@ def notes(tag: str) -> str:
     found = re.search(rf"^## {re.escape(tag)}\n(.*?)(?=^## |\Z)", text, re.M | re.S)
     if not found:
         raise SystemExit(f"release: docs/guide/changes.md has no '## {tag}' section")
-    return found.group(1).strip() + "\n"
+    text = found.group(1).strip() + "\n"
+    steps = release_cut.load(release_cut.state_dir(OUT, tag.removeprefix("v")) / "steps.json")
+    if steps:
+        text += ("\n<details><summary>Release steps</summary>\n\n"
+                 + release_cut.markdown_table(steps) + "\n\n</details>\n")
+    return text
 
 
 def publish(commit: str) -> None:
@@ -344,8 +412,22 @@ def og_image(path: Path, old: str, new: str) -> None:
     say(f"og-image dev.{old} -> dev.{new} (self-check residual {residual})")
 
 
+def with_pil(argv: list[str]) -> None:
+    """Re-run under a python that imports PIL when this one does not (dev.38, dev.39)."""
+    try:
+        import PIL.Image  # noqa: F401
+        return
+    except ImportError:
+        pass
+    python = release_preflight.pil_python(release_preflight.PYTHONS, release_preflight.imports_pil)
+    if not python:
+        raise SystemExit("release: site: no python3 that imports PIL (the og-image redraw); install Pillow")
+    say(f"site: re-running with {python} (PIL)")
+    os.execv(python, [python, str(Path(__file__).resolve()), *argv])
+
+
 def site(directory: str | None) -> None:
-    site_dir = Path(directory or ROOT.parent / "writfold-dev.github.io")
+    site_dir = Path(directory or SITE)
     current = version()
     tag = f"v{current}"
     release = json.loads(sh("gh", "release", "view", tag, "-R", REPO, "--json", "targetCommitish,assets"))
@@ -356,7 +438,10 @@ def site(directory: str | None) -> None:
     del release
     install = site_dir / "install.sh"
     text = install.read_text()
-    old = re.search(r'^WRITFOLD_DEFAULT_VERSION="([^"]+)"', text, re.M).group(1)
+    # The version the committed site shows: a run stopped after stamping
+    # install.sh must still redraw the og-image on the next one.
+    shown = sh("git", "show", "HEAD:install.sh", cwd=site_dir)
+    old = re.search(r'^WRITFOLD_DEFAULT_VERSION="([^"]+)"', shown, re.M).group(1)
     text = re.sub(r'^WRITFOLD_DEFAULT_VERSION="[^"]+"', f'WRITFOLD_DEFAULT_VERSION="{current}"', text, flags=re.M)
     text = re.sub(r'^WRITFOLD_DEFAULT_SHA256="[^"]+"', f'WRITFOLD_DEFAULT_SHA256="{digest}"', text, flags=re.M)
     install.write_text(text)
@@ -417,17 +502,69 @@ def close() -> None:
     say(f"milestone {title} closed")
 
 
+def cut(args: list[str]) -> int:
+    import argparse
+    parser = argparse.ArgumentParser(prog="scripts/release cut")
+    parser.add_argument("version")
+    parser.add_argument("--full", action="store_true", help="claims at the full level (a stable tag)")
+    parser.add_argument("--no-push", action="store_true", help="stop after the gates commit, before publish")
+    parser.add_argument("--dry-run", action="store_true", help="say what each step would do; change nothing")
+    parser.add_argument("--refs", help="issues the commits name (default: the milestone's)")
+    parser.add_argument("--trailer", action="append", default=[], help="a line ending each commit message")
+    parser.add_argument("--site", default=str(SITE))
+    opts = parser.parse_args(args)
+    if not re.fullmatch(r"\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?", opts.version):
+        raise SystemExit(f"release: not a version: {opts.version}")
+    refs = opts.refs if opts.refs is not None else release_cut.default_refs(ROOT, opts.version)
+    run = release_cut.Cut(root=ROOT, version=opts.version, out=OUT, asset=ASSET, site=Path(opts.site),
+                          level="full" if opts.full else "ship", refs=refs, trailers=opts.trailer,
+                          no_push=opts.no_push, dry_run=opts.dry_run)
+    say(f"cut v{opts.version}: steps in {run.dir / 'steps.json'}" + (" (dry run)" if opts.dry_run else ""))
+    return run.run(release_cut.plan())
+
+
+def status(target: str | None) -> None:
+    path = release_cut.state_dir(OUT, target or version()) / "steps.json"
+    records = release_cut.load(path)
+    if not records:
+        raise SystemExit(f"release: no cut recorded at {path}")
+    print(f"{path}:")
+    print(release_cut.table(records))
+
+
+def preflight_args(args: list[str]) -> None:
+    skip: set[str] = set()
+    if "--skip" in args:
+        at = args.index("--skip")
+        if at + 1 >= len(args):
+            raise SystemExit(__doc__)
+        skip = set(args[at + 1].split(","))
+        args = args[:at] + args[at + 2:]
+    if len(args) > 1:
+        raise SystemExit(__doc__)
+    preflight(args[0] if args else None, skip)
+
+
 def main(argv: list[str]) -> None:
-    steps = {"prepare": (prepare, 1), "claims": (claims, None), "build": (build, 1), "timing": (timing, 1), "publish": (publish, 1),
-             "site": (site, None), "close": (close, 0)}
+    steps = {"prepare": (prepare, 1), "claims": (claims, None), "build": (build, 1), "timing": (timing, 1),
+             "publish": (publish, 1), "site": (site, None), "close": (close, 0), "status": (status, None)}
+    if argv and argv[0] == "cut":
+        raise SystemExit(cut(argv[1:]))
+    if argv and argv[0] == "preflight":
+        return preflight_args(argv[1:])
     if not argv or argv[0] not in steps:
         raise SystemExit(__doc__)
     step, arity = steps[argv[0]]
     args = argv[1:]
     if step is claims:
-        if args not in ([], ["--full"], ["--try"]):
+        if not set(args) <= {"--full", "--try", "--no-preflight"} or len(set(args)) != len(args) \
+                or {"--full", "--try"} <= set(args):
             raise SystemExit(__doc__)
-        claims(args[0].removeprefix("--") if args else "ship")
+        level = "full" if "--full" in args else "try" if "--try" in args else "ship"
+        claims(level, checked="--no-preflight" not in args)
+    elif step is site:
+        with_pil(argv)
+        site(args[0] if args else None)
     elif arity is None:
         step(args[0] if args else None)
     elif len(args) != arity:

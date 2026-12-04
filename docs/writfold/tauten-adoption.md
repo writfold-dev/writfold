@@ -386,6 +386,7 @@ docker run --rm --network none writfold-proofs:tauten \
 python3 laws/claims_coverage.py                    # every required theorem claimed or in the backlog
 scripts/release claims                               # spent amends and mutant sites, then `cargo tauten proofs --level ship`; writes proofs/claims.json
 scripts/release claims --full                        # every mutant (~1.5 h): before a stable tag, once per milestone
+scripts/release cut VERSION                          # the whole release in one resumable command (#368): claims in a worktree beside the build and unit gate
 scripts/tauten-check                                 # subsumed findings are warnings
 cargo tauten baseline                                # only after the claims are proved
 ```
@@ -416,6 +417,18 @@ mutant or theorem from a recorded claim needs an `[[amend]]` with a reason.
 tauten checks this only after the gate has run
 ([tauten#77](https://github.com/tauten-dev/tauten/issues/77)), so
 `scripts/release claims` checks it first.
+
+**One command (4 December 2026, #366 to #368).** `scripts/release cut VERSION`
+runs a release from `main`: `scripts/release preflight` first (the pinned
+cargo-tauten on `PATH`, `tauten-check`, the mutant sites, spent amends and
+the rest of the cheap refusals, before the long step; `claims` runs it too),
+then the claims run in a detached worktree at the release commit, side by
+side with the release build and the unit gate, then the claims commit, a
+`tauten-check` on the new record and the quality gate. Each step is skipped
+when its result is already there (for the claims step: a record made at or
+after the release commit with nothing it binds moved since), and the step
+table is kept in `~/.cache/writfold-release/cut-vX/steps.json`
+(`scripts/release status`).
 
 ### Total helpers (stage 2c, 19 November 2026)
 

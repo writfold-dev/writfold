@@ -1,0 +1,389 @@
+"""`scripts/release preflight [VERSION]`: every cheap refusal before the
+long step (#366, docs/rfcs/2026-12-04-release-speed-2.md).
+
+Every check is read-only and fixes nothing. Where the gate or a release step
+has its own code for a rule, the check calls it (`scripts/writfold_preflight.py`
+for the storage floors, `scripts/tauten_step.py` for a stale proof record,
+`proofs/mutants.py --check-sites`, `laws/laws_page.py`, `scripts/tauten-check`)
+instead of restating it. It prints one line per check and exits non-zero
+naming every failed one.
+"""
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tomllib
+
+REPO = "writfold-dev/writfold"
+REGISTRY = "writfold-rust-1.98.0-registry"
+STATE = Path(os.environ.get("WRITFOLD_CI_STATE", str(Path.home() / ".local/share/buildbot-ci")))
+PYTHONS = ["/usr/bin/python3", "python3"]
+
+
+@dataclass
+class Check:
+    name: str
+    ok: bool
+    detail: str
+    warn: bool = False  # reported, never refuses
+
+
+def run(argv: list[str], cwd: Path, timeout: int = 120) -> tuple[int, str]:
+    """Exit status and combined output; 127 when it cannot start."""
+    try:
+        done = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=timeout, check=False)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return 127, str(error)
+    return done.returncode, (done.stdout + done.stderr).strip()
+
+
+def tail(text: str, lines: int = 3) -> str:
+    return " | ".join(text.strip().splitlines()[-lines:]) or "(no output)"
+
+
+# Pure rules, each tested in scripts/test_release.py.
+
+def closed_by(log: str) -> set[int]:
+    """Issues a `Closes|Fixes|Resolves #a #b` line of the commit messages in
+    `log` closes once pushed (every number on that line, as GitHub reads it)."""
+    found: set[int] = set()
+    for line in log.splitlines():
+        if re.match(r"\s*(close[sd]?|fix(e[sd])?|resolve[sd]?)\b", line, re.I):
+            found.update(int(n) for n in re.findall(r"#(\d+)", line))
+    return found
+
+
+def unclosed(issues: list[dict], log: str) -> list[int]:
+    """Open issues of the milestone that no commit about to be pushed closes:
+    `release close` would refuse the milestone after the release."""
+    closing = closed_by(log)
+    return sorted(i["number"] for i in issues if i["state"].upper() == "OPEN" and i["number"] not in closing)
+
+
+def spent(plan: dict, recorded: list[dict]) -> list[str]:
+    """`[[amend]]` entries that excuse nothing against the committed record
+    (#99): retired in the claims commit that follows the one they excused."""
+    old = {(c["file"], c["function"]): c for c in recorded}
+    now = {(c["file"], c["function"]): c for c in plan.get("claim", [])}
+    left = []
+    for a in plan.get("amend", []):
+        key, field = (a["file"], a["function"]), a["kind"] + "s"
+        if not (a["name"] in old.get(key, {}).get(field, []) and a["name"] not in now.get(key, {}).get(field, [])):
+            left.append(f"{key[0]}: `{key[1]}` {a['kind']} `{a['name']}`")
+    return left
+
+
+def admitted(inspected: list, reference: str, image_id: str) -> str | None:
+    """Why the local image is not the admitted one, or None (the rule of
+    scripts/writfold_gate.py's admit_image, which needs a gate attempt)."""
+    if len(inspected) != 1:
+        return f"{reference} is not in the Docker store"
+    if reference not in inspected[0].get("RepoDigests", []):
+        return f"the local image does not carry the digest {reference}"
+    if inspected[0].get("Id") != image_id:
+        return f"the local image ID {inspected[0].get('Id')} is not the lock's {image_id}"
+    return None
+
+
+def short(nbytes: int) -> str:
+    return f"{nbytes / 2**30:.1f} GiB"
+
+
+def headroom(free: dict, floors: dict) -> list[str]:
+    """`<volume>: free X, floor Y, Z missing` for each volume under its floor."""
+    return [f"{v}: free {short(free[v])}, floor {short(floor)}, {short(floor - free[v])} ({floor - free[v]} bytes) missing"
+            for v, floor in sorted(floors.items()) if v in free and free[v] < floor]
+
+
+def ignored_tests(root: Path) -> list[str]:
+    """Files with an `#[ignore` attribute: the unit gate counts a skipped test as unpassed."""
+    hits = []
+    for path in sorted((root / "crates").rglob("*.rs")):
+        if "target" in path.relative_to(root).parts:
+            continue
+        if re.search(r"^\s*#\[ignore", path.read_text(errors="replace"), re.M):
+            hits.append(str(path.relative_to(root)))
+    return hits
+
+
+def xtask_errors(report: dict) -> list[str]:
+    """Error-level findings of an xtask quality report (the gate's own reading)."""
+    return [f"{d.get('rule')} {d.get('path', '')}:{d.get('line', '')}".strip()
+            for d in report.get("diagnostics", []) if d.get("severity") == "error"]
+
+
+def pinned_tauten(root: Path) -> str | None:
+    lock = json.loads((root / "toolchains.lock.json").read_text())
+    return next((t["version"] for t in lock.get("artifacts", []) if t.get("name") == "cargo-tauten"), None)
+
+
+def pil_python(candidates: list[str], imports_pil) -> str | None:
+    """The first interpreter that imports PIL (`release site` redraws the og-image with it)."""
+    for candidate in candidates:
+        found = candidate if os.path.isabs(candidate) else shutil.which(candidate)
+        if found and os.access(found, os.X_OK) and imports_pil(found):
+            return found
+    return None
+
+
+def imports_pil(python: str) -> bool:
+    return run([python, "-c", "import PIL.Image, PIL.ImageDraw, PIL.ImageFont"], Path("/"), 30)[0] == 0
+
+
+# Checks. Each takes the context and returns a Check.
+
+@dataclass
+class Context:
+    root: Path
+    version: str
+    site: Path
+
+
+def cargo_version(root: Path) -> str:
+    found = re.search(r'^version = "([^"]+)"', (root / "Cargo.toml").read_text(), re.M)
+    return found.group(1) if found else ""
+
+
+def check_tree(c: Context) -> Check:
+    code, out = run(["git", "status", "--porcelain"], c.root)
+    branch = run(["git", "symbolic-ref", "--short", "-q", "HEAD"], c.root)[1]
+    problems = []
+    if code != 0 or out:
+        problems.append(f"not clean: {tail(out)}")
+    if branch != "main":
+        problems.append(f"on {branch or 'a detached HEAD'}, not main")
+    return Check("tree", not problems, "; ".join(problems) or "clean, on main")
+
+
+def check_version(c: Context) -> Check:
+    now = cargo_version(c.root)
+    notes = f"## v{c.version}" in (c.root / "docs/guide/changes.md").read_text().splitlines()
+    state = "prepared" if now == c.version else f"Cargo.toml is {now}; `prepare` bumps it"
+    if not notes:
+        return Check("version", False, f"docs/guide/changes.md has no '## v{c.version}' section (the release notes); {state}")
+    return Check("version", True, f"v{c.version}: {state}; release notes present")
+
+
+def check_milestone(c: Context) -> Check:
+    code, out = run(["gh", "issue", "list", "-R", REPO, "--milestone", f"v{c.version}", "--state", "all",
+                     "--limit", "200", "--json", "number,state"], c.root, 60)
+    if code != 0:
+        return Check("milestone", False, f"no milestone v{c.version}, or gh failed: {tail(out)}")
+    issues = json.loads(out or "[]")
+    if not issues:
+        return Check("milestone", False, f"milestone v{c.version} has no issue (or does not exist)")
+    log = run(["git", "log", "--format=%B", "origin/main..HEAD"], c.root)[1]
+    left = unclosed(issues, log)
+    if left:
+        return Check("milestone", False, "open, and closed by no commit about to be pushed (`close` would refuse): "
+                     + " ".join(f"#{n}" for n in left))
+    return Check("milestone", True, f"{len(issues)} issue(s); every open one is closed by a commit to push")
+
+
+def check_gh(c: Context) -> Check:
+    code, out = run(["gh", "auth", "status"], c.root, 30)
+    return Check("gh-auth", code == 0, "authenticated" if code == 0 else tail(out))
+
+
+def command_check(name: str, argv: list[str], ok_text: str, timeout: int = 300):
+    def check(c: Context) -> Check:
+        code, out = run(argv, c.root, timeout)
+        return Check(name, code == 0, ok_text if code == 0 else f"exit {code}: {tail(out)}")
+    return check
+
+
+def check_amends(c: Context) -> Check:
+    plan = tomllib.loads((c.root / "proofs/claims.toml").read_text())
+    try:
+        recorded = json.loads((c.root / "proofs/claims.json").read_text()).get("claims", [])
+    except (OSError, json.JSONDecodeError):
+        recorded = []
+    left = spent(plan, recorded)
+    return Check("amends", not left, "no spent [[amend]]" if not left else "spent, remove: " + "; ".join(left))
+
+
+def check_tauten_version(c: Context) -> Check:
+    tauten = os.environ.get("CARGO_TAUTEN") or shutil.which("cargo-tauten") or "cargo-tauten"
+    want = pinned_tauten(c.root)
+    found = run([tauten, "tauten", "--version"], c.root, 30)[1]
+    ok = found == f"cargo-tauten {want}"
+    return Check("tauten-version", ok, f"{tauten}: {found}" + ("" if ok else f"; toolchains.lock.json pins {want}"))
+
+
+def check_tauten(c: Context) -> Check:
+    """`scripts/tauten-check`. When the record is older than the kernel, or
+    the version moved since it (tauten's record hashes Cargo.toml), a
+    failure is only reported: the claims step refreshes the record and
+    `cut` runs the check again after it."""
+    import tauten_step
+    stale = tauten_step.stale_record(c.root, c.root / ".git")
+    commit = None
+    try:
+        commit = json.loads((c.root / "proofs/claims.json").read_text()).get("commit")
+    except (OSError, json.JSONDecodeError):
+        pass
+    moved = stale is not None or not commit or run(
+        ["git", "diff", "--quiet", commit, "HEAD", "--", "Cargo.toml"], c.root)[0] != 0
+    code, out = run([str(c.root / "scripts/tauten-check")], c.root, 600)
+    if code == 0:
+        return Check("tauten-check", True, "no new error-level finding")
+    if moved:
+        return Check("tauten-check", True, f"exit {code} with a record the claims step refreshes; checked again after it: {tail(out, 1)}", warn=True)
+    return Check("tauten-check", False, f"exit {code}: {tail(out)}")
+
+
+def check_ignored(c: Context) -> Check:
+    hits = ignored_tests(c.root)
+    return Check("no-ignored-test", not hits, "none" if not hits else "the unit gate counts these as unpassed: " + ", ".join(hits))
+
+
+def check_xtask(c: Context) -> Check:
+    """The xtask quality report, built on the host (-j4) into a cache target."""
+    target = Path.home() / ".cache/writfold-release/xtask-target"
+    code, out = run(["cargo", "build", "-j4", "-q", "-p", "writfold-xtask", "--locked", "--offline",
+                     "--target-dir", str(target)], c.root, 600)
+    if code != 0:
+        return Check("xtask-quality", False, f"xtask build exit {code}: {tail(out)}")
+    code, meta = run(["cargo", "metadata", "--format-version", "1", "--all-features", "--offline", "--locked"], c.root)
+    if code != 0:
+        return Check("xtask-quality", False, f"cargo metadata exit {code}")
+    metadata, report = target / "metadata.json", target / "report.json"
+    metadata.write_text(meta)
+    report.unlink(missing_ok=True)
+    run([str(target / "debug/writfold-xtask"), "quality", "--root", str(c.root), "--metadata", str(metadata),
+         "--report", str(report)], c.root)
+    try:
+        errors = xtask_errors(json.loads(report.read_text()))
+    except (OSError, ValueError) as error:
+        return Check("xtask-quality", False, f"no report: {error}")
+    return Check("xtask-quality", not errors, "no error-level finding" if not errors else "; ".join(errors[:5]))
+
+
+def check_images(c: Context) -> Check:
+    """The admitted tools image by its lock digest, and the registry volume:
+    the gates and the release build refuse without them."""
+    lock = json.loads((c.root / "toolchains.lock.json").read_text())["image"]
+    code, out = run(["docker", "image", "inspect", lock["reference"]], c.root, 60)
+    why = admitted(json.loads(out) if code == 0 else [], lock["reference"], lock["id"])
+    problems = [why] if why else []
+    if run(["docker", "volume", "inspect", REGISTRY], c.root, 60)[0] != 0:
+        problems.append(f"no registry volume {REGISTRY}")
+    return Check("images", not problems, "; ".join(problems) or "tools image admitted by digest; registry volume present")
+
+
+def check_proofs_image(c: Context) -> Check:
+    """The proofs toolchain image proofs/tauten-gate.sh builds (its `deps`
+    stage). Its ID is a tool identity of the record (#361): when it is gone,
+    BuildKit rebuilds it from its cache (the base image need not be in the
+    image store), and a different ID makes a ship run ask for a full one.
+    Reported, never refused."""
+    image = os.environ.get("WRITFOLD_PROOFS_IMAGE", "writfold-proofs:tauten") + "-deps"
+    code, out = run(["docker", "image", "inspect", "--format", "{{.Id}}", image], c.root, 60)
+    if code == 0:
+        return Check("proofs-image", True, f"{image} is {out[:19]}")
+    return Check("proofs-image", True, f"{image} is not in the Docker store: the claims step rebuilds it; "
+                 "if its ID changes, a ship run asks for --full", warn=True)
+
+
+def observed_free() -> dict:
+    """Free bytes of the gate's three volumes, for the message only."""
+    free = {}
+    usage = os.statvfs(STATE if STATE.exists() else Path.home())
+    free["state"] = usage.f_bavail * usage.f_frsize
+    binding = json.loads((STATE / "storage.json").read_text())
+    for volume, drive in (("external", binding.get("drive_letter", "B")), ("system", "C")):
+        code, out = run(["powershell.exe", "-NoProfile", "-Command", f"(Get-PSDrive {drive}).Free"], Path("/"), 30)
+        if code == 0 and out.strip().isdigit():
+            free[volume] = int(out.strip())
+    return free
+
+
+def check_storage(c: Context) -> Check:
+    """The gate's own admission (scripts/writfold_preflight.py); the numbers only explain a refusal."""
+    import writfold_preflight
+    root_free = short(shutil.disk_usage("/").free)
+    try:
+        admitted_now = writfold_preflight.check()
+        free = admitted_now["storage"]["free_bytes"]
+        return Check("storage", True, "admitted; free: " + ", ".join(f"{k} {short(v)}" for k, v in sorted(free.items()))
+                     + f"; / {root_free}")
+    except Exception as error:  # the gate's own refusal, reported as is
+        detail = str(error)
+        try:
+            floors = json.loads((STATE / "storage.json").read_text())["minimum_free_bytes"]
+            missing = headroom(observed_free(), floors)
+            if missing:
+                detail += "; " + "; ".join(missing)
+        except (OSError, ValueError, KeyError):
+            pass
+        return Check("storage", False, f"{detail}; / {root_free}")
+
+
+def check_site(c: Context) -> Check:
+    if not (c.site / ".git").exists():
+        return Check("site", False, f"no site checkout at {c.site}")
+    problems = []
+    if run(["git", "status", "--porcelain"], c.site)[1]:
+        problems.append("not clean")
+    branch = run(["git", "symbolic-ref", "--short", "-q", "HEAD"], c.site)[1]
+    default = run(["git", "symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD"], c.site)[1].removeprefix("origin/") or "main"
+    if branch != default:
+        problems.append(f"on {branch or 'a detached HEAD'}, not {default}")
+    python = pil_python([sys.executable, *PYTHONS], imports_pil)
+    if not python:
+        problems.append("no python3 that imports PIL (the og-image redraw)")
+    return Check("site", not problems, "; ".join(problems) or f"{c.site} clean on {default}; site runs with {python}")
+
+
+CHECKS = [
+    ("tree", check_tree), ("version", check_version), ("milestone", check_milestone), ("gh-auth", check_gh),
+    ("rustfmt", command_check("rustfmt", ["cargo", "fmt", "--all", "--check"], "formatted")),
+    ("mutant-sites", command_check("mutant-sites", [sys.executable, "proofs/mutants.py", "--check-sites"],
+                                   "every kernel mutant site matches once")),
+    ("core-mutant-sites", command_check("core-mutant-sites", [sys.executable, "laws/core_mutants.py", "--check-sites"],
+                                        "every core mutant site matches once")),
+    ("amends", check_amends),
+    ("laws-page", command_check("laws-page", [sys.executable, "laws/laws_page.py"],
+                                "laws page, entities page and assurance table current")),
+    ("claims-coverage", command_check("claims-coverage", [sys.executable, "laws/claims_coverage.py"],
+                                      "every required theorem claimed")),
+    ("tauten-version", check_tauten_version), ("tauten-check", check_tauten), ("no-ignored-test", check_ignored),
+    ("xtask-quality", check_xtask), ("images", check_images), ("proofs-image", check_proofs_image),
+    ("storage", check_storage), ("site", check_site),
+]
+NAMES = [name for name, _ in CHECKS]
+
+
+def preflight(root: Path, version: str, site: Path, skip: set[str] = frozenset()) -> list[Check]:
+    context = Context(root, version, site)
+
+    def guarded(named) -> Check:
+        name, check = named
+        try:
+            return check(context)
+        except Exception as error:  # a check that cannot run is a failed check
+            return Check(name, False, f"could not run: {error}")
+
+    unknown = set(skip) - set(NAMES)
+    if unknown:
+        raise SystemExit(f"release: preflight has no check {', '.join(sorted(unknown))} (checks: {', '.join(NAMES)})")
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        return list(pool.map(guarded, [c for c in CHECKS if c[0] not in skip]))
+
+
+def report(results: list[Check]) -> list[str]:
+    """The lines to print, and the failed names last."""
+    lines = []
+    for r in results:
+        mark = "ok  " if r.ok and not r.warn else ("warn" if r.ok else "FAIL")
+        lines.append(f"preflight: {mark} {r.name}: {r.detail}")
+    failed = [r.name for r in results if not r.ok]
+    lines.append(f"preflight: refused: {', '.join(failed)}" if failed else f"preflight: {len(results)} checks passed")
+    return lines
