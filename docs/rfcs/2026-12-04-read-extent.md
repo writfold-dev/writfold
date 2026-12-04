@@ -8,7 +8,7 @@ authors:
 created: 2026-12-04
 updated: 2026-12-04
 issue: "https://github.com/writfold-dev/writfold/issues/371"
-milestone: "v0.6.0-dev.71"
+milestone: "v0.6.0-dev.70"
 supersedes: []
 superseded_by: []
 blocked_on: []
