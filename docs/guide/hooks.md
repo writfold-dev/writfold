@@ -229,6 +229,7 @@ What a session with no run, and a run with no plan, get from each requirement:
 | `saw:shell:<words>` | the session's ledger holds, since the context was last cut and by this actor, a shell command those words name as a `commands` rule would (built in v0.6.0-dev.34, [#186](https://github.com/writfold-dev/writfold/issues/186); [below](#what-the-harness-reported-saw)) |
 | `saw:skill:<name>` | the ledger holds a load of that skill through the harness's skill tool, since the last cut and by this actor (v0.6.0-dev.34) |
 | `saw:file.read:<glob>` | the ledger holds a read of a file whose path in its repository the glob matches, and the file's bytes are still the ones it had on disk when the read's line was written (v0.6.0-dev.36). A read of any range meets it: the line is about the file, not about how much of it the call returned ([below](#what-the-harness-reported-saw)) |
+| `saw:file.read.whole:<glob>` | the ledger holds reads of a file the glob matches that, taken in the ledger's order, returned every line of it, from the line counts the harness reported with each read; the file still has the bytes their lines recorded (v0.6.0-dev.71, [#371](https://github.com/writfold-dev/writfold/issues/371); [below](#a-whole-read-sawfilereadwhole)) |
 | `saw:spawn:<type>` | the ledger holds a spawn of an agent of that type (Claude Code's `Agent` tool, `subagent_type`) (v0.6.0-dev.36) |
 | `saw:tool:<name>` | the ledger holds a call of that tool, of any kind (v0.6.0-dev.36) |
 
@@ -514,11 +515,20 @@ file_read = ["view: path"]
 skill = ["skill: name"]
 spawn = ["task: agentType"]
 reports = ["shell", "file.write"]   # the kinds this harness shows a hook
+output = "result"              # default tool_response: where a call's result is
+file_read_lines = ["view: range.first range.count file.lines"]   # first returned total
 ```
 
 A tool no list names is of kind `tool`. `actor`, `actor_type` and `cwd` name
 further fields. `reports` is the binding's own statement of what the harness
 shows; a kind it leaves out is one Writfold never sees there.
+`file_read_lines` (v0.6.0-dev.71, [#371](https://github.com/writfold-dev/writfold/issues/371)) names, for a tool bound
+under `file_read`, the three fields of the call's result (dotted paths under
+`output`) that hold the first line returned, the number of lines returned
+and the number of lines in the file; a binding without it reports no extent
+(see [a whole read](#a-whole-read-sawfilereadwhole)). The built-in Claude
+Code binding maps `Read` to `file.startLine`, `file.numLines` and
+`file.totalLines` of `tool_response`.
 
 Nothing changes for an existing Claude Code setup: the hook's output is byte
 for byte what it was. Without a harness that calls it, `guard check` guards
@@ -615,13 +625,48 @@ description = "ask the KB before a broad search"
 writfold guard rule lookup-before-search (a guard, not enforcement): ask the KB before a broad search; owes: the harness has not reported a shell command `writfold kb find` by main since the context was last cut; next: run `writfold kb find` (rule: .writfold/guards/lookup-before-search.toml)
 ```
 
-What it reads is the session's **ledger**, `<KB Git directory>/writfold/sessions/<session>.jsonl` (`writfold-session-event/1`): local, never committed, mode 0600, one line per call that ran, each written with one `O_APPEND` write. `kb hook post-tool-use` writes it for Claude Code (the plugin's `PostToolUse` hook now matches every tool); another harness calls [`writfold kb guard record`](#any-harness-guard-check) after each call. A line holds the kind, the tool, the subject (a command cut to 200 characters, a path or a name; a cut that falls inside a word can make `saw:shell:` read the shortened word, so `git push-mirror` cut after `push` meets `saw:shell:git push`, a fault tracked in [#387](https://github.com/writfold-dev/writfold/issues/387) and pinned by `crates/writfold-kb/tests/ledger_cut.rs`), the actor and its type, and who reported it; a read also holds the file's path in its repository and the SHA-256 of its bytes when the line was written. Never tool output, file contents or prompt text. **Nothing is written unless a rule that applies here requires `saw:`**; without one the hook does what it did before.
+What it reads is the session's **ledger**, `<KB Git directory>/writfold/sessions/<session>.jsonl` (`writfold-session-event/1`): local, never committed, mode 0600, one line per call that ran, each written with one `O_APPEND` write. `kb hook post-tool-use` writes it for Claude Code (the plugin's `PostToolUse` hook now matches every tool); another harness calls [`writfold kb guard record`](#any-harness-guard-check) after each call. A line holds the kind, the tool, the subject (a command cut to 200 characters, a path or a name), the actor and its type, and who reported it; a read also holds the file's path in its repository, the SHA-256 of its bytes when the line was written and, when the harness reported them, its line counts (`"lines": {"first": 1, "returned": 411, "total": 411}`). A subject that was cut says so (`"subject_cut": true`), and the last command of a cut line is no witness of `saw:shell:`: it ran past the cut, so its last word may be a longer word cut short (`git push-mirror` cut after `push`) or a `--help` cut to `--hel` (fix in v0.6.0-dev.71, [#387](https://github.com/writfold-dev/writfold/issues/387); the law is `Calculus.lineWitness`, the kernel `extent::told`). A command that ends before the cut still meets, and a line of 200 characters or fewer is read as before. A ledger written by an earlier release has no `subject_cut` and reads as it did. Never tool output, file contents or prompt text. **Nothing is written unless a rule that applies here requires `saw:`**; without one the hook does what it did before.
 
 - **Since the last cut.** A cut line is written at compaction (`PreCompact`, and session start with source `compact` or `clear`; `guard record --event cut` for another harness). An event before it no longer counts: it is not in the model's context. Order is the order of lines, never the `at` stamp. `saw_since = "session"` reads the whole session instead.
 - **By this actor.** A subagent's call (Claude Code's `agent_id`) is met only by that subagent's own events, since a worker has its own context; the main conversation is `main`. `saw_by = "session"` takes anyone's events in the session: a review rule met by a reviewer the main conversation spawned.
-- **A read is about the file's bytes, not about what the call returned.** The digest on a read's line is the SHA-256 of the whole file as it is on disk when the hook writes the line, which is after the call ran. It is not a digest of the text the tool returned, and the range a read was given (Claude Code's `offset` and `limit`) is not looked at: the binding takes the tool's `file_path` and nothing else. So a read of ten lines of a long file meets `saw:file.read:` exactly as a read of all of it does, and a file edited between the call and the hook is recorded at its bytes after the edit. A file that cannot be read when the line is written gets `"digest": null`, and such a line never meets the requirement. `saw:file.read:` is met only while the file still has the recorded bytes; after an edit the refusal says `the harness reported a read of docs/rust.md …, but the file has changed since; next: read …`. The glob is over the path in the file's repository; a file in no repository has no such path and meets no glob. The staleness case and the range case (a read given `offset` and `limit`, whose line carries the digest of the whole file) are run by `crates/writfold-kb/tests/ledger_kinds.rs` ([#372](https://github.com/writfold-dev/writfold/issues/372)). A requirement for a whole read (`whole`, decided from the line counts a harness reports) is **planned**, not built ([#371](https://github.com/writfold-dev/writfold/issues/371), [RFC](../rfcs/2026-12-04-read-extent.md)).
+- **A read is about the file's bytes, not about what the call returned.** The digest on a read's line is the SHA-256 of the whole file as it is on disk when the hook writes the line, which is after the call ran. It is not a digest of the text the tool returned, and the range a read was given (Claude Code's `offset` and `limit`) is not looked at: the binding takes the tool's `file_path` and nothing else. So a read of ten lines of a long file meets `saw:file.read:` exactly as a read of all of it does, and a file edited between the call and the hook is recorded at its bytes after the edit. A file that cannot be read when the line is written gets `"digest": null`, and such a line never meets the requirement. `saw:file.read:` is met only while the file still has the recorded bytes; after an edit the refusal says `the harness reported a read of docs/rust.md …, but the file has changed since; next: read …`. The glob is over the path in the file's repository; a file in no repository has no such path and meets no glob. The staleness case and the range case (a read given `offset` and `limit`, whose line carries the digest of the whole file) are run by `crates/writfold-kb/tests/ledger_kinds.rs` ([#372](https://github.com/writfold-dev/writfold/issues/372)). Whether a line is about the present bytes is the proved `extent::read_witness` (an empty or unreadable digest is never current). For a requirement on the whole file, see the next section.
 - **Unknown, never a quiet no.** A ledger with a line that does not parse (a torn last line after a crash) or past 16 MiB is partial: a match still meets the requirement, but no match is `unknown`, so the rule takes its action and says `cannot tell whether the harness reported …: the session ledger is partial`. A kind the harness's [binding](#any-harness-guard-check) does not list in `reports` is `unknown` with `it does not report skill events`. No session ID is `unknown`. The decision is the proved `saw_fact` over `account::search` (a witness is enough; "it did not happen" needs the whole ledger), and [`spec/SessionLedger.tla`](../../spec/SessionLedger.tla) models the appends, the cut and a crash ([assurance](assurance.md#model-checked)).
 - **What it does not give.** A read the harness reported is all it is: not that the model read or understood anything. Claude Code fires the skill tool's hook only when the model calls the tool; a skill loaded another way is not in the ledger, and `saw:skill:` then refuses: load it through the tool. The file is in the clone and `guard record` can be run by anyone with a shell: `via` says who wrote each line, and a rule on `commands = ["writfold kb guard record"]` with `action = "ask"` is the companion, as for `gate waive`. `plan advance`, `gate status` and `handoff check` never read the ledger: what must outlive the session is an observation or a gate.
+
+### A whole read: `saw:file.read.whole:`
+
+Built in v0.6.0-dev.71 ([#371](https://github.com/writfold-dev/writfold/issues/371), [RFC](../rfcs/2026-12-04-read-extent.md)). `saw:file.read:` is met by a read of any range. When a rule needs the whole file, it requires the whole word:
+
+```toml
+# .writfold/guards/guidelines-first.toml
+schema = "writfold-guard-rule/1"
+id = "guidelines-first"
+event = "pre-tool-use"
+tools = ["Edit", "Write"]
+paths = ["**/*.rs"]
+require = ["saw:file.read.whole:docs/guidelines/rust.md"]
+action = "deny"
+```
+
+It is decided from the **line counts the harness reports** with each read, never from the read's arguments: a read without `offset` and `limit` is not whole by itself, since Claude Code returns at most 2,000 lines of a longer file. Claude Code's `PostToolUse` input carries them in `tool_response.file` as `startLine`, `numLines` and `totalLines` for a text read (seen in session transcripts of Claude Code 2.1.332 and 2.1.336 on 4 December 2026, for reads with and without a range; the hook's own input was not captured separately); an image read's result has no line counts. The ledger line keeps the three numbers, never the text.
+
+| The ledger holds, since the last cut and by this actor | `saw:file.read.whole:` |
+|---|---|
+| a read that returned lines 1 to 411 of 411, the file unchanged since | met |
+| the same, the file changed since | unmet: `… but the file has changed since` |
+| reads that, in the ledger's order, reach the last line (1 to 2000, then 2001 to 2411; or 1 to 2000, then 1500 to 2411) | met |
+| reads that leave a line out (1 to 40 of 411; 1 to 2000 and 2100 to 2411) | unmet: `the harness reported reads of docs/guidelines/rust.md by main since the context was last cut that reach line 40 of 411, not the whole file; next: read docs/guidelines/rust.md through the harness's read tool from line 41` |
+| the same reads out of order (2001 to 2411, then 1 to 2000) | unmet, `from line 2001`: a chain is read from the top |
+| only reads without line counts (an image; a `guard record` line without `--lines`) | unmet: `the harness reported a read of … without saying how much it returned` |
+| no read of the file | unmet: `the harness has not reported a whole read of …` |
+| anything, over a partial ledger | a whole chain found: met; none: `unknown` |
+| anything, from a harness whose binding maps no `file_read_lines` | `unknown`: `cannot tell whether the harness reported a whole read of …: it does not report how much of a file a read returned` |
+
+Whether a chain is whole is the proved `extent::chain` (law `Calculus.reach`: a read extends the reach only when it starts at or before the line after it; every line the chain reaches was returned by some read, in any order). Reads of the file are chained only while their lines are about its present bytes (`extent::read_witness`); reads that disagree on the file's length are no account of it. `guard record --lines FIRST,RETURNED,TOTAL` (with `--kind file.read`) states the counts of a read a team's own hook vouches for.
+
+**Under a harness that reports no extent** the word is never met, and the rule takes its action on every call it guards (with the example above, every `Edit` and `Write` of a `.rs` file), not on reads. It never degrades to the plain word and the rule is never skipped. It is said before it bites: `kb lint` warns `policy.unmeetable-here` and `guard status` flags the rule `unmeetable-here` when a binding in `.writfold/harness/` maps no `file_read_lines` (`under the binding other no read reports how much it returned, so this rule takes its action on every call it matches there; map file_read_lines in the binding, record reads with guard record --lines, or soak the rule with mode = "audit"`). It is a warning and not an error: a rule file with an error does not load.
+
+**What it is about:** lines the harness reported returned, not characters within a line (a harness may cut a long line), and not that anything was read or understood. The digest is still the file's on disk when the hook wrote the line. A compaction starts the chain again. Run by `crates/writfold-kb/tests/ledger_whole.rs`.
 
 Built in v0.6.0-dev.36 (the second slice): `saw:file.read:`, `saw:spawn:`, `saw:tool:`, `saw_since`, `saw_by` and `agents`. A spawn the harness reported is what a review rule can ask for:
 

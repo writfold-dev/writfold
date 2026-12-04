@@ -2,7 +2,7 @@
 rfc: "2026-12-04-read-extent"
 title: "What a reported read covers: `saw:file.read.whole` from the line counts a harness reports"
 status: accepted
-implementation: not-started
+implementation: in-progress
 authors:
   - tknawara
 created: 2026-12-04
@@ -451,9 +451,26 @@ no tracked file holds either.
 
 - The transcript of a Claude Code 2.1.336 session on 4 December 2026 holds,
   for a text `Read`, a result with `file.filePath`, `file.content`,
-  `file.numLines`, `file.startLine` and `file.totalLines`. Whether the
-  `PostToolUse` hook's `tool_response` has the same shape is not yet
-  captured.
+  `file.numLines`, `file.startLine` and `file.totalLines`.
+- **The capture (rollout step 2), 4 December 2026.** Read from the tool
+  results (`toolUseResult`) of the 120 most recent local session transcripts
+  of Claude Code 2.1.332 and 2.1.336 (251 `Read` results; running `claude`
+  to capture a hook's input was not done): every text read, with or
+  without `offset` and `limit`, has `{"type": "text", "file": {"filePath",
+  "content", "numLines", "startLine", "totalLines"}}`, and the counts match
+  the range (a read with `offset` 115 and `limit` 15 of a 222-line file:
+  `startLine` 115, `numLines` 15, `totalLines` 222; a read of a whole
+  424-line file: 1, 424, 424). An image read has `{"type": "image",
+  "file": {"base64", "type", "originalSize", "dimensions"}}`: no counts. A
+  failed read's result is a string. No read past the 2,000-line cap was in
+  the sample. The hook's `tool_response` is taken to be this object (it is
+  what the hook documentation calls the tool's response); that was not
+  observed in a hook's own input. **Branch taken:** the built-in binding
+  maps `Read` to `file.startLine`, `file.numLines` and `file.totalLines` of
+  `tool_response`, and the guide lists the word as built for Claude Code.
+  If a pinned Claude Code's hook input lacked them, every read would be a
+  read without counts: the word is unmet with `without saying how much it
+  returned`, never met, and the rule takes its action.
 - Tests: `ledger_kinds.rs` (above); `guard_record` for `--lines`; the
   binding's checks in `kb lint` (a `file_read_lines` entry that is not
   `tool: first returned total`).
@@ -521,3 +538,33 @@ no tracked file holds either.
   `Calculus.chained`, the kernel `chain`, its theorems and two mutants.
   Unresolved question 2 changes its default from "one call" to "a chain
   in order". Nothing is implemented yet.
+- 2026-12-04: implemented on a branch for v0.6.0-dev.71, law first; the
+  claims run on `main` records it. What changed against the text above:
+  (a) the kernels are a new module, `writfold_core::extent`, not
+  `guard::require`, so no existing translation file and no existing import
+  cone moves (`Extracted/WritfoldCore/Guard.lean` is in 521 of 611 cones);
+  the law is a new file, `proofs/Calculus/Extent.lean`, for the same reason
+  (`Site.lean` is in 510). (b) Two more kernels: `extent::extend`, one step
+  of the reach, linked to `Calculus.Span.extend`; `extent::fits`, whether a
+  read's counts are of the file the first names and lie in it, declared out
+  as the premise of the chain's account. `chain` gives `Part` for a read
+  that does not fit (its lines past the file's end, or the file's length
+  disagreeing): no account, only withholding. (c) Links:
+  `extent_coverage_implements` and `extent_chain_implements` (the latter
+  implements `Calculus.reach`, since a link's laws must mention what it
+  implements; it also states `Calculus.covered` over the chain's account);
+  `read_witness_implements`. (d) Mutants as calibrated: `untold-reads-whole`,
+  `part-reads-whole`, `offset-reads-whole`, `whole-ask-ignored`,
+  `unread-is-current` (also breaks `whole_asked_needs_whole`), and
+  `chain-skips-gap` (breaks `extend_spec`; `chain_sound` follows from it),
+  `chain-ignores-total` (breaks `fits_spec`), `chain-one-line-short` and
+  `chain-none-whole` (break the chain's loop and spec); 16 core mutants over
+  `Extent.lean`. (e) `kb lint`'s `policy.unmeetable-here` and the
+  `guard status` flag `unmeetable-here` fire for a binding in
+  `.writfold/harness/` that maps no `file_read_lines`; the built-in Claude
+  Code binding maps them, so they never fire for it. A whole read found
+  stale is refused with the plain word's text (`the harness reported a read
+  of … but the file has changed since`). (f) The same file holds the law of
+  #387 (a cut shell line: `Calculus.toldCommands`, `lineWitness`,
+  `cut_only_withholds`, `cut_witness_is_whole`) and its kernel `extent::told`,
+  as what a remembered event covered of its subject.

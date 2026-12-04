@@ -2,7 +2,7 @@
 rfc: "2026-12-04-units-per-member"
 title: "One unit per member: `units = \"each\"`, and a change's files as a scope"
 status: accepted
-implementation: not-started
+implementation: in-progress
 authors:
   - tknawara
 created: 2026-12-04
@@ -364,3 +364,26 @@ loads. Linking `units.pairs` changes `laws/laws.toml` and the generated
   scope": with `empty = "allowed"` the review checklist is covered with no
   unit and no statement, and the gate is still owed, so this is no field
   case for #44.
+- 2026-12-04: implemented on a branch for v0.6.0-dev.71, law first; the
+  claims run on `main` records it. What changed against the text above:
+  (a) the law is a new file, `proofs/Calculus/Listing.lean`, not
+  `Account.lean` (in 578 of 611 import cones), and its account is named
+  `Calculus.owedOf`: `Calculus.owed` is already the gated count of
+  `Gated.lean`. (b) The kernel is a new module, `writfold_core::listing::each`,
+  not `units::each`, so `Extracted/WritfoldCore/Units.lean` does not move; it
+  uses `units::MAX_MEMBERS`. (c) The links `each_implements` and
+  `pairs_implements` name `Calculus.enumerated_cover_is_whole` only: a link's
+  laws must mention what it implements (`laws/law_coverage.py`), which
+  `unnamed_is_owed` and `owed_whole_iff` do not. (d) Mutants as calibrated:
+  `each-skips-first` and `each-ignores-cap` break `each_spec`, `each-twice`
+  breaks `each_loop_spec` (the other theorems follow from them);
+  `pairs-skips-last` is not added, since the shipped `pairs-drops-last` and
+  `pairs-keeps-diagonal` break the specs `pairs_implements` follows from;
+  5 core mutants over `Listing.lean`. (e) A one-member unit's row records
+  the word `none` for a seed the manifest does not have and for its second
+  member, so the `writfold-cover/1` row shape is unchanged. (f) Two ids
+  whose row files would have one name (`a/b`, `a_b`) are `SameName` under
+  either rule. (g) The rehearsal does not cover units (covering needs
+  prepared reports); `crates/writfold-kb/tests/agent_units_each.rs` covers
+  them: three members owe three units, covering two leaves the third owed,
+  one member edited stales only its unit, a member added is owed alone.

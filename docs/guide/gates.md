@@ -382,6 +382,8 @@ description = "the reflection names what went wrong and what to change"
 
 A gate of class `checklist` declares items, and someone covers each one with `gate cover`: `supported`, citing evidence Writfold grounds; `not-applicable`, with a reason; or `unsupported`, with a reason, to record that an item does not hold. It runs nothing.
 
+A checklist may instead make its items from the manifest a scope gate kept (`items_from`): one per pair of members (`units = "pairs"`) or, from v0.6.0-dev.71, one per member (`units = "each"`, [#375](https://github.com/writfold-dev/writfold/issues/375)), so a review owed per changed file is owed for every file the change touches, not for the files the agent names. See [review units](research.md#review-units-a-generated-checklist) and [one unit per member](research.md#one-unit-per-member-units--each), with the [`changed-scope.sh`](recipes/changed-scope.sh) recipe.
+
 ```toml
 # .writfold/gates/review.toml
 schema = "writfold-gate/1"
