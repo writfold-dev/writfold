@@ -1,7 +1,8 @@
-import Writfold.Conform.Evidence
 import Writfold.Ground
 import Writfold.Pin
 import Writfold.Policy
+import Writfold.Conform.Words
+import Writfold.Conform.WordsPin
 
 /-!
 # Links: grounding, pins and a policy's classes (#210, calculus.md 3.3)
@@ -185,9 +186,6 @@ theorem ground_of_delivery_implements (found live ready bound : Bool) :
     cases found <;> cases live <;> cases ready <;> cases bound <;> simp_all <;> rfl
 
 /-! ## Pins: requirements that all hold -/
-
-/-- A pin as a requirement: held, or not. -/
-def pinHeldTri (p : pin.Pin) : Calculus.Tri := if Core.Pin.heldB p then .yes else .no
 
 theorem pin_all_held (ps : List pin.Pin) :
     (Calculus.Tri.all (ps.map pinHeldTri)).admits = true ↔ ∀ p ∈ ps, p = .Held := by

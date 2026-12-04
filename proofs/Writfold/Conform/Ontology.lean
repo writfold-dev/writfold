@@ -1,7 +1,8 @@
 import Writfold.Ontology
-import Writfold.Conform.Kinds
 import Calculus.Ontology
 import Calculus.Query
+import Writfold.Conform.Words
+import Writfold.Conform.WordsVocab
 
 /-!
 # The vocabulary checker implements `Calculus.Ontology.check` (#331)

@@ -1,4 +1,3 @@
-import Writfold.Conform.Words
 import Writfold.Target
 import Calculus.Referent
 

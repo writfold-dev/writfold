@@ -1,10 +1,11 @@
 import Writfold.Premise
 import Writfold.GatePremise
-import Writfold.Conform.Life
-import Writfold.Conform.EvidenceGround
 import Calculus.Referent
 import Calculus.Life
 import Calculus.Gated
+import Writfold.Conform.Words
+import Writfold.Conform.WordsPin
+import Writfold.Conform.WordsPlan
 
 /-!
 # Premise pins linked (#257)
@@ -28,14 +29,6 @@ open Aeneas Aeneas.Std Result
 open writfold_core
 
 namespace Writfold.Core.Conform
-
-/-- A premise as a verdict: held (`yes`), moved or aged (`no`, a claim of
-change), unreadable (`unknown`). -/
-def premiseTri : pin.Pin → Calculus.Tri
-  | .Held => .yes
-  | .Moved => .no
-  | .Aged => .no
-  | .Unreadable => .unknown
 
 /-- `pin::revision` is `Calculus.settle` over the comparison: resolved when
 the record answers now and a revision was recorded (#257). -/

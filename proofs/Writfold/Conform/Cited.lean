@@ -1,4 +1,3 @@
-import Writfold.Conform.Words
 import Writfold.Verdict
 import Calculus.Cited
 

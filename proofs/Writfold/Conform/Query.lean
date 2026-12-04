@@ -1,10 +1,11 @@
 import Writfold.Conform.Words
-import Writfold.Conform.Kinds
-import Writfold.Conform.Life
 import Writfold.Query
 import Writfold.Walk
 import Writfold.Life
 import Calculus.Query
+import Writfold.Conform.Search
+import Writfold.Conform.WordsLife
+import Writfold.Conform.WordsVocab
 
 /-!
 # A query in the vocabulary's words: the kernels linked (#310)

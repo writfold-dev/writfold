@@ -1,8 +1,10 @@
 import Writfold.Conform.Words
-import Writfold.Conform.Referents
 import Writfold.Vocab
 import Calculus.Kinds
 import Calculus.Namespaces
+import Writfold.Conform.Resolve
+import Writfold.Conform.Search
+import Writfold.Conform.WordsVocab
 
 /-!
 # Law V over a chain and a typed value; namespaces (#292, #298)
@@ -26,9 +28,6 @@ def upOf (ups : List vocab.Up) (i : Nat) : Calculus.Up Nat :=
   | .Root => .root
   | .Parent p => .parent p.val
   | .Unread => .unread
-
-theorem searchF_tri (w f : Bool) : factTri (Core.Account.searchF w f) = Calculus.search w f := by
-  cases w <;> cases f <;> rfl
 
 theorem isAFrom_eq (ups : List vocab.Up) (l : List Bool) :
     ∀ (n a : Nat) (found : Bool),
@@ -67,20 +66,6 @@ theorem is_a_implements (up : Slice vocab.Up) (listed : Slice Bool) (kind : Usiz
   simp [Calculus.isA]
 
 /-! ## `typed` -/
-
-def shapeOf : vocab.Shape → Calculus.Shape
-  | .Text => .text
-  | .Int lo hi => .int (lo.map (·.val)) (hi.map (·.val))
-  | .Bool => .bool
-  | .OneOf => .oneOf
-
-def seenOf : vocab.Seen → Calculus.Seen
-  | .Text => .text
-  | .Int i => .int i.val
-  | .Bool => .bool
-  | .Null => .null
-  | .Other => .other
-  | .Unread => .unread
 
 theorem inRange_of (lo hi : Option Std.I64) (i : Std.I64) :
     Core.Vocab.inRangeOf lo hi i = Calculus.inRange (lo.map (·.val)) (hi.map (·.val)) i.val := by

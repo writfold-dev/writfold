@@ -4,11 +4,12 @@ import Writfold.Guard
 import Writfold.Passage
 import Writfold.Walk
 import Writfold.Packet
-import Writfold.Runs
 import Writfold.Inventory
 import Writfold.Account
 import Writfold.Bind
 import Calculus.Site
+import Writfold.Conform.GuardMet
+import Writfold.Conform.WordsBind
 
 /-!
 # Links: shipped kernels shown to implement the calculus (#206)
@@ -25,18 +26,6 @@ open writfold_core
 namespace Writfold.Core.Conform
 
 /-! ## Admission: `guard::decide` is `Calculus.admit`; `combine` is `join` -/
-
-theorem all_metF (fs : List guard.Fact) :
-    (Calculus.Tri.all (fs.map factTri)).admits = fs.all Core.Guard.metF := by
-  rw [Bool.eq_iff_iff, Calculus.Tri.admits_iff, Calculus.Tri.all_eq_yes, List.all_eq_true]
-  constructor
-  · intro h f hf
-    have := h (factTri f) (List.mem_map_of_mem hf)
-    cases f <;> simp_all [factTri, Core.Guard.metF]
-  · intro h t ht
-    obtain ⟨f, hf, rfl⟩ := List.mem_map.mp ht
-    have := h f hf
-    cases f <;> simp_all [factTri, Core.Guard.metF]
 
 /-- A matched rule admits as `Calculus.admit`; an unmatched rule passes. -/
 theorem decide_implements (m : Bool) (a : guard.Action) (fs : Slice guard.Fact) :
@@ -75,15 +64,6 @@ theorem walk_complete_implements (frontier skipped : Usize) :
   intro b hb
   rw [Bool.eq_iff_iff, hb, Calculus.whole_counts]
   omega
-
-theorem walk_complete_within_implements (frontier skipped : Usize) (truncated : Bool) :
-    walk.complete_within frontier skipped truncated ⦃ b =>
-      b = Calculus.whole (Calculus.Member.counts 0 0
-        (frontier.val + skipped.val + if truncated then 1 else 0)) ⦄ := by
-  apply WP.spec_mono (Core.Walk.complete_within_iff frontier skipped truncated)
-  intro b hb
-  rw [Bool.eq_iff_iff, hb, Calculus.whole_counts]
-  cases truncated <;> simp <;> omega
 
 theorem packet_complete_implements (kept required unreadable unread : Usize) :
     packet.complete kept required unreadable unread ⦃ b =>
@@ -161,14 +141,6 @@ theorem gates_fact_whole (o u i : Usize) (ms : Slice account.Member)
   intro f hf hm
   have h0 := (hf.mp hm).2.2
   simp [Calculus.whole, ← leftCount_remainder, ← hi, h0]
-
-theorem runs_complete_implements (u n : Usize) :
-    runs.complete u n ⦃ b =>
-      b = Calculus.whole (Calculus.Member.counts 0 0 (u.val + n.val)) ⦄ := by
-  apply WP.spec_mono (Core.Runs.complete_spec u n)
-  intro b hb
-  rw [Bool.eq_iff_iff, hb, Calculus.whole_counts]
-  omega
 
 theorem inventory_complete_implements (roots : Slice inventory.Root) :
     inventory.complete roots ⦃ b => b = Calculus.whole (roots.val.map rootMember) ⦄ := by
@@ -280,18 +252,6 @@ theorem bind_other_never_answers (need : bind.Need) (a : bind.Takes) (r : bind.R
   · simp [citedOf, hr, boundTie, tieCited]
 
 /-! ## Law L: `passage::pass` is `Calculus.pass` (#241) -/
-
-/-- The kernel's passage, as the calculus's. -/
-def passageOf : passage.Passage → Calculus.Passage
-  | .Clean => .clean
-  | .OnRecord => .onRecord
-  | .Refused => .refused
-
-theorem passageOf_onto (p : Calculus.Passage) : ∃ x, passageOf x = p := by
-  cases p
-  · exact ⟨.Clean, rfl⟩
-  · exact ⟨.OnRecord, rfl⟩
-  · exact ⟨.Refused, rfl⟩
 
 /-- Every fact met, said of the facts or of their words. -/
 theorem all_metF_admits (fs : List guard.Fact) :

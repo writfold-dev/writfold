@@ -1,4 +1,3 @@
-import Writfold.Conform.Links
 import Writfold.Guard
 import Writfold.Gate
 import Writfold.Ground
@@ -7,6 +6,8 @@ import Writfold.Vale
 import Writfold.Invoke
 import Calculus.Site
 import Calculus.Referent
+import Writfold.Conform.GuardMet
+import Writfold.Conform.Words
 
 /-!
 # Admission links, part 1: the guard, outcomes and invoke (#209)
@@ -23,19 +24,6 @@ open writfold_core
 
 namespace Writfold.Core.Conform.Admit
 
-/-- A two-valued answer as a word of the calculus. -/
-def ofBool : Bool → Calculus.Tri
-  | true => .yes
-  | false => .no
-
-@[simp] theorem ofBool_true : ofBool true = .yes := rfl
-@[simp] theorem ofBool_false : ofBool false = .no := rfl
-
-theorem ofBool_admits (b : Bool) : (ofBool b).admits = b := by cases b <;> rfl
-
-@[simp] theorem ofBool_eq_yes (b : Bool) : ofBool b = .yes ↔ b = true := by cases b <;> simp [ofBool]
-@[simp] theorem ofBool_ne_unknown (b : Bool) : ofBool b ≠ .unknown := by cases b <;> simp [ofBool]
-
 /-- A rule in audit mode is no rule at the site; an enforced rule is judged. -/
 def modeBasis : guard.Mode → Calculus.Decision → Calculus.Basis
   | .Enforce, d => .judged d
@@ -50,11 +38,6 @@ def ruledD (r : guard.call.Ruled) : Calculus.Decision :=
 def isSession : guard.Repeat → Bool
   | .Session => true
   | .Turn => false
-
-/-- Kept outputs: missing ones leave a pass undecided. -/
-def keptTri : gate.Kept → Calculus.Tri
-  | .Missing => .unknown
-  | _ => .yes
 
 /-- A `for:` item: only one that could not be read is unknown. -/
 def forTri : invoke.ForItem → Calculus.Tri
@@ -103,18 +86,6 @@ end Writfold.Core.Conform.Admit
 namespace Writfold.Core.Conform
 
 open Admit
-
-/-- A process's ending as a word: exit 0 holds, another exit code fails,
-a signal, a timeout or an error could not be told. -/
-def endingTri : gate.Ending → Calculus.Tri
-  | .Exited i => if i.val = 0 then .yes else .no
-  | _ => .unknown
-
-theorem endingTri_onto (t : Calculus.Tri) : ∃ e, endingTri e = t := by
-  cases t
-  · exact ⟨.Exited 0#i32, rfl⟩
-  · exact ⟨.Exited 1#i32, rfl⟩
-  · exact ⟨.Signaled, rfl⟩
 
 /-! ## The guard -/
 
