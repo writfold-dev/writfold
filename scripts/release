@@ -35,7 +35,8 @@ ROOT = Path(__file__).resolve().parent.parent
 REPO = "writfold-dev/writfold"
 SITE_REPO = "writfold-dev/writfold-dev.github.io"
 ASSET = "writfold-x86_64-linux-musl"
-TOOLS = "writfold-tools@sha256:5198a49ff107e94b9acc4da46ac19e064b024da6ca6f91263d371ce1087967f5"
+# The release binary is built in the admitted tools image, the one the gates use.
+TOOLS = json.loads((ROOT / "toolchains.lock.json").read_text())["image"]["reference"]
 OUT = Path.home() / ".cache" / "writfold-release"
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 
