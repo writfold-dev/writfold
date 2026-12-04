@@ -135,11 +135,12 @@ def _setting(name: str, default: int) -> int:
 
 
 # Workers and slice width (#363): WRITFOLD_MUTANT_WIDTH CPUs per worker
-# (default 4), as many workers as the usable CPUs hold; WRITFOLD_MUTANT_JOBS
-# overrides the count. WRITFOLD_MUTANT_PIN=0 runs the workers unpinned, the
-# shape before #363, kept for measurement.
+# (default 2, the best measured: docs/writfold/aeneas.md), as many workers
+# as the usable CPUs hold; WRITFOLD_MUTANT_JOBS overrides the count.
+# WRITFOLD_MUTANT_PIN=0 runs the workers unpinned, the shape before #363,
+# kept for measurement.
 CPUS = usable_cpus()
-WIDTH = _setting("WRITFOLD_MUTANT_WIDTH", 4)
+WIDTH = _setting("WRITFOLD_MUTANT_WIDTH", 2)
 JOBS = _setting("WRITFOLD_MUTANT_JOBS", max(1, len(CPUS) // WIDTH))
 PIN = os.environ.get("WRITFOLD_MUTANT_PIN", "1") != "0"
 THREADS = {} if "LEAN_NUM_THREADS" in os.environ else \
@@ -148,8 +149,8 @@ THREADS = {} if "LEAN_NUM_THREADS" in os.environ else \
 
 def slices() -> list[list[int] | None]:
     """One CPU set per worker, contiguous and disjoint: the usable CPUs
-    shared out evenly (CPUs // JOBS each, so 32 CPUs at width 4 make 8 of 4,
-    and 6 make 1 of 6); with more workers than CPUs, one each, wrapping
+    shared out evenly (CPUs // JOBS each, so 32 CPUs at width 2 make 16 of 2,
+    and 7 make 3 of 2); with more workers than CPUs, one each, wrapping
     round. Unpinned: no set."""
     if not PIN:
         return [None] * JOBS
