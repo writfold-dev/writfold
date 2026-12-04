@@ -1,7 +1,7 @@
 import Writfold.Conform.Words
-import Writfold.Conform.Life
 import Writfold.Vocab
 import Calculus.Where
+import Writfold.Conform.WordsVocab
 
 /-!
 # The words the readers share: `vocab.live`, `vocab.link_end`, `vocab.present`, `vocab.fit_is` linked (#340, #343)

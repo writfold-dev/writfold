@@ -91,3 +91,15 @@ import Writfold.Conform.Execution
 import Writfold.Conform.Adopt
 import Writfold.Conform.Miss
 import Writfold.Conform.Input
+import Writfold.Conform.WordsPolicy
+import Writfold.Conform.WordsBind
+import Writfold.Conform.WordsVocab
+import Writfold.Conform.WordsLife
+import Writfold.Conform.WordsPlan
+import Writfold.Conform.WordsPin
+import Writfold.Conform.WordsReferent
+import Writfold.Conform.Resolve
+import Writfold.Conform.Search
+import Writfold.Conform.GuardMet
+import Writfold.Conform.Complete
+import Writfold.Least

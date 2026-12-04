@@ -143,11 +143,25 @@ file the mutant changed, those files, and everything they import. So:
   of that module's file.
 - A new law goes in a new file under `proofs/Calculus/`, or the file of its
   own subject. A file in more than half the cones is edited only when its
-  own definitions change: today `Calculus/Referent.lean` (528 of 584 cones).
-  The same holds for a theorem file many others import.
+  own definitions change: today the calculus files every link reads
+  (`Word`, `Account`, `Evidence`; `Life` and `Referent` in 452 and 433 of
+  611) and the dictionary `Writfold/Conform/Words.lean`.
+- A theorem file imports the files whose declarations it uses, never a hub
+  for what the hub imports (#389): importing a file joins the cone of every
+  mutant that file reaches. A word or lemma shared with a hub goes to a
+  small leaf both import: the dictionary is `Conform/Words.lean` (words over
+  types files only) and one `Conform/Words<Subject>.lean` per word whose
+  type a kernel's translation declares; `Conform/Resolve.lean`,
+  `Search.lean`, `GuardMet.lean`, `Complete.lean` and `Writfold/Least.lean`
+  hold lemmas several files use. Over the dev.68 record this halved the
+  median cone (145 to 70 files) and, replayed on dev.67's shape, cut the
+  re-runs from 349 to 73.
 - `scripts/release claims` prints, before the gate, each changed Lean file
-  with the number of mutants whose cone holds it
-  (`python3 scripts/mutant_cones.py [COMMIT]`; `--stats` for the sizes).
+  with the number of mutants whose cone holds it and what brought it there
+  (`import M`: the file imports what the mutant changed through `M`; `via
+  F`: a theorem file `F` that does imports it); `python3
+  scripts/mutant_cones.py [COMMIT]`, `--explain FILE` for one file,
+  `--stats` for the sizes.
 
 | Tree | Lean files | Translation modules | Median cone (function modules) | Cones holding `Types.lean` |
 |---|---|---|---|---|
@@ -1484,7 +1498,7 @@ that stands is `order::newest`.
 
 Since v0.6.0-dev.26 ([#205](https://github.com/writfold-dev/writfold/issues/205), [RFC](../rfcs/2026-11-27-calculus-in-lean.md)), `proofs/Calculus/` states the calculus itself in plain Lean: the three-valued word a judgment says (`Tri`: yes, no, unknown) with its knowledge order, `Decision` and its join, `admit`, and the accounted universe (`Member`: judged, declared out, remainder; `whole`, `universal`, `search`). Its laws are theorems: unknown never admits (`Tri.unknown_never_admits`, `unknown_never_passes`), adding an obligation never makes an unmet set met (`Tri.more_never_admits`), and a word that claims all of something holds only over an accounted universe (`remainder_never_whole`, `empty_never_yes`, `absence_needs_whole`).
 
-It is a specification, not a copy of the code: no file under `proofs/Calculus/` imports the translation, Aeneas, Mathlib or `Writfold` (`laws/core_mutants.py` refuses any other import). Its theorems are audited with the kernels' and are required claims. Core mutants mutate a definition under `proofs/Calculus/` and build only the `Calculus` library; every calculus claim is named by one or listed in `DERIVED` in `laws/core_mutants.py` with the claim it follows from. They run in their own gate stage: on every full claims run, and on a ship run whenever the calculus, the Lake pins, the gate scripts (`proofs/gate.sh`, `proofs/Dockerfile`, `proofs/lean_build.py`) or `laws/core_mutants.py` changed since the commit the record was made at (#361); `docker run ... python3 laws/core_mutants.py [--only a,b]` runs them by hand. From #206 on, each kernel is linked to it.
+It is a specification, not a copy of the code: no file under `proofs/Calculus/` imports the translation, Aeneas, Mathlib or `Writfold` (`laws/core_mutants.py` refuses any other import). Its theorems are audited with the kernels' and are required claims. Core mutants mutate a definition under `proofs/Calculus/` and build only the `Calculus` library; every calculus claim is named by one or listed in `DERIVED` in `laws/core_mutants.py` with the claim it follows from. They run in their own gate stage: all of them on every full claims run; on a ship run, each one that is new, whose entry changed, or whose import cone over the calculus (its file, the calculus files importing it, and what they import) changed since the commit the record was made at, and all of them when the Lake pins, the gate scripts (`proofs/gate.sh`, `proofs/Dockerfile`, `proofs/lean_build.py`) or `laws/core_mutants.py` outside its entries changed (#361, #390; `python3 laws/core_mutants.py --stale COMMIT` prints which); `docker run ... python3 laws/core_mutants.py [--only a,b]` runs them by hand. From #206 on, each kernel is linked to it.
 
 ## Links: each kernel shown to implement the calculus
 

@@ -1,7 +1,8 @@
-import Writfold.Conform.Where
 import Writfold.Conform.Counted
 import Writfold.Instance
-import Writfold.Interpret
+import Calculus.Where
+import Writfold.Conform.Search
+import Writfold.Conform.WordsVocab
 
 /-!
 # One subject's facts over one relation, linked to the calculus (#357)
@@ -343,11 +344,6 @@ theorem ends_of_implements (v : Vocabulary) (kb : Calculus.Instance.KB) (rd : Re
   apply WP.spec_mono (Core.Instance.ends_of_spec links maybe s rel t)
   intro r hr
   rw [← endsF_agrees v kb rd a links.val maybe.val s rel t id ha hl hw, ← hr]
-
-/-- What `out:R` says, as a word of the calculus. -/
-theorem searchF_is_search (w f : Bool) :
-    factTri (Core.Account.searchF w f) = Calculus.search w f := by
-  cases w <;> cases f <;> rfl
 
 /-- `counted` over positions is `counted` over the nodes they are, when
 distinct positions are distinct nodes. -/

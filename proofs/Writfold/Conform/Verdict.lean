@@ -1,8 +1,9 @@
-import Writfold.Conform.Referents
 import Writfold.Verdict
 import Writfold.Recorded
 import Writfold.Store
 import Calculus.Knowledge
+import Writfold.Conform.Resolve
+import Writfold.Conform.Words
 
 /-!
 # Links: citation verdicts and stores (#212)
@@ -26,19 +27,6 @@ deriving instance DecidableEq for writfold_core.store.Via
 namespace Writfold.Core.Conform
 
 /-! ## The dictionary -/
-
-/-- A verdict onto `Tri`: fresh holds; a verdict that could not be told, a
-mark and a due recheck say nothing; every other word says it does not. -/
-def verdictTri : verdict.Verdict → Calculus.Tri
-  | .Fresh => .yes
-  | .Unverifiable | .Marked | .Due => .unknown
-  | _ => .no
-
-theorem verdictTri_onto (t : Calculus.Tri) : ∃ v, verdictTri v = t := by
-  cases t
-  · exact ⟨.Fresh, rfl⟩
-  · exact ⟨.Changed, rfl⟩
-  · exact ⟨.Unverifiable, rfl⟩
 
 /-- Refining a verdict refines its `Tri`: the vocabulary's order is the
 knowledge order. -/

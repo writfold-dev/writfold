@@ -1,7 +1,6 @@
 import Extracted.WritfoldCore.Guard
 import Extracted.WritfoldCore.Guard.Types
 import Extracted.WritfoldCore.Types
-import Writfold.Current
 import Writfold.Account
 
 /-!

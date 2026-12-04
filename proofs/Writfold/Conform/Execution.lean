@@ -1,5 +1,7 @@
-import Writfold.Conform.Interpret
 import Calculus.Execution
+import Writfold.Conform.Search
+import Writfold.Conform.Words
+import Writfold.Instance
 
 /-!
 # A question of the execution view, linked to the calculus (#358)

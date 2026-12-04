@@ -1,15 +1,15 @@
 import Writfold.Conform.Words
-import Writfold.Conform.Links
 import Writfold.Catalog
 import Writfold.Checklist
 import Writfold.Units
 import Writfold.Inventory
 import Writfold.Packet
 import Writfold.Brief
-import Writfold.Runs
 import Writfold.Graph
-import Writfold.Walk
 import Calculus.Account
+import Extracted.WritfoldCore.Runs
+import Extracted.WritfoldCore.Walk
+import Writfold.Conform.Complete
 
 /-!
 # Links: the universal words (#211, law U)

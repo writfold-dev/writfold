@@ -11,8 +11,9 @@
 # on its own CPU set (proofs/lean_build.py, #363).
 # The calculus's core mutants (laws/core_mutants.py, #361) are their own
 # stage: WRITFOLD_CORE_MUTANTS=all runs every one, =none only their static
-# checks; unset means all. scripts/release claims sets it from whether the
-# calculus or the core mutants changed since the proof record's commit.
+# checks, =a,b those (#390); unset means all. scripts/release claims sets it
+# to the core mutants whose entry or calculus import cone changed since the
+# proof record's commit (laws/core_mutants.py --stale).
 set -eu
 cd "$(dirname "$0")/.."
 started="$(date +%s)"
@@ -44,16 +45,20 @@ python3 proofs/mutants.py "$@"
 
 case "${WRITFOLD_CORE_MUTANTS:-all}" in
     none)
-        stamp "core mutants: static checks only (no calculus change since the record)"
+        stamp "core mutants: static checks only (no entry or calculus cone changed since the record)"
         python3 laws/core_mutants.py --check-sites
         ;;
     all)
         stamp "core mutants"
         python3 laws/core_mutants.py
         ;;
-    *)
-        echo "FAIL: WRITFOLD_CORE_MUTANTS must be all or none" >&2
+    *[!A-Za-z0-9,_-]*)
+        echo "FAIL: WRITFOLD_CORE_MUTANTS must be all, none or core mutant names, comma-separated" >&2
         exit 1
+        ;;
+    *)
+        stamp "core mutants: those whose entry or calculus cone changed since the record"
+        python3 laws/core_mutants.py --only "$WRITFOLD_CORE_MUTANTS"
         ;;
 esac
 

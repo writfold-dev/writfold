@@ -1,9 +1,10 @@
 import Writfold.Revision
 import Writfold.Conform.Words
-import Writfold.Conform.Verdict
 import Calculus.Referent
 import Calculus.Account
 import Calculus.Life
+import Writfold.Conform.WordsReferent
+import Writfold.Referent
 
 /-!
 # Record revisions and replacement linked (#256)

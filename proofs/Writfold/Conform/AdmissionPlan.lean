@@ -1,4 +1,3 @@
-import Writfold.Conform.AdmissionGuard
 import Writfold.Plan
 import Writfold.Current
 import Writfold.Round
@@ -8,6 +7,8 @@ import Writfold.Compose
 import Writfold.Inventory
 import Writfold.Policy
 import Calculus.Account
+import Writfold.Conform.Words
+import Writfold.Conform.WordsPolicy
 
 /-!
 # Admission links, part 2: plans, rounds, delivery, handoff, compose and
