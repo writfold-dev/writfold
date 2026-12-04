@@ -51,12 +51,14 @@ def tail(text: str, lines: int = 3) -> str:
 # Pure rules, each tested in scripts/test_release.py.
 
 def closed_by(log: str) -> set[int]:
-    """Issues a `Closes|Fixes|Resolves #a #b` line of the commit messages in
-    `log` closes once pushed (every number on that line, as GitHub reads it)."""
+    """Issues the commit messages in `log` close once pushed: as GitHub reads
+    them, a closing keyword anywhere in a message, followed by `#N` or a list
+    of them (`Closes #1 #2`, `(Fixes: #3, Refs #4)` closes 1, 2 and 3, not 4)."""
     found: set[int] = set()
-    for line in log.splitlines():
-        if re.match(r"\s*(close[sd]?|fix(e[sd])?|resolve[sd]?)\b", line, re.I):
-            found.update(int(n) for n in re.findall(r"#(\d+)", line))
+    keyword = r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+"
+    listed = r"#\d+(?:(?:\s*,\s*|\s+)(?:and\s+)?#\d+)*"
+    for m in re.finditer(keyword + "(" + listed + ")", log, re.I):
+        found.update(int(n) for n in re.findall(r"#(\d+)", m.group(1)))
     return found
 
 

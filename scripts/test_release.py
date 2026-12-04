@@ -53,6 +53,8 @@ class PreflightRules(unittest.TestCase):
     def test_closed_by_reads_every_number_on_a_closing_line(self):
         log = "feat: x\n\nCloses #12 #13\nRefs #14\nfixes #15\nResolved #16\n"
         self.assertEqual(pre.closed_by(log), {12, 13, 15, 16})
+        # GitHub reads a keyword anywhere in a message, e.g. in a subject.
+        self.assertEqual(pre.closed_by("guard: x (Closes #393, Refs #392)\n"), {393})
 
     def test_unclosed_names_open_issues_no_commit_closes(self):
         issues = [{"number": 1, "state": "OPEN"}, {"number": 2, "state": "CLOSED"}, {"number": 3, "state": "OPEN"}]
