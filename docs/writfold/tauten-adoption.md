@@ -56,10 +56,13 @@ tauten's structural checks). The end state and its steps are in the
   non-Lean file left under `proofs/`, and to the tool identities the gate
   prints (the proofs image's `deps` stage ID, Lean, Charon, Aeneas). The laws
   registry and the calculus's core mutants live in `laws/`, outside every
-  claim's inputs; core mutants run in their own gate stage whenever the
-  calculus or their definitions changed since the record's commit, and on
-  every full run. `scripts/release claims` prints, before the gate starts,
-  each changed Lean file with the number of mutants whose cone holds it.
+  claim's inputs; core mutants run in their own gate stage, each bound to
+  its entry and its import cone over the calculus (#390): a ship run
+  calibrates those whose entry or cone changed since the record's commit
+  (all of them when a file every one reads changed), a full run all of
+  them. `scripts/release claims` prints, before the gate starts, each
+  changed Lean file with the number of mutants whose cone holds it and the
+  imports or theorem files that brought it there (#389).
 - **Agent profile:** [`AGENTS.tauten.md`](../../AGENTS.tauten.md) is the
   profile 0.6.0 writes (`cargo tauten init --write` in an empty workspace),
   copied in unchanged. Two points where `AGENTS.md` wins, which the profile does not
