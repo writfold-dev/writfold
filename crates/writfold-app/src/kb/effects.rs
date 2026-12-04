@@ -56,6 +56,7 @@ export --graph | never | index | no | export --graph
 export --manifest | never | index | no | export --manifest
 lint | never | no | no | lint
 agent inspect | never | index | no | agent inspect reviewer
+agent view | never | index | no | agent view
 agent prepare | always | index | no | - a write by design: an invocation record and the package
 runs | never | index | no | runs
 runs --idle | never | index | no | runs --idle 7d
