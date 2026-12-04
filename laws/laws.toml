@@ -2743,3 +2743,27 @@ laws = ["Calculus.Instance.out_is_count", "Calculus.Instance.out_agrees_with_cou
 [[out]]
 function = "instance.among"
 why = "the loop of from_is over an ambiguous end's positions; proved through from_is_spec (among_loop_spec), and its law is from_is's"
+
+# --- #116 a gate's declared inputs ---
+
+[[link]]
+function = "gate.input.whole"
+implements = "Calculus.inputsRead"
+theorem = "Writfold.Core.Conform.gate_input_whole_implements"
+laws = ["Calculus.inputs_read_iff", "Calculus.unread_input_unknown", "Calculus.no_inputs_read"]
+
+[[link]]
+function = "gate.input.held"
+implements = "Calculus.inputsHeld"
+theorem = "Writfold.Core.Conform.gate_input_held_implements"
+laws = ["Calculus.inputs_held_iff", "Calculus.membership_drift_not_held", "Calculus.config_drift_not_held", "Calculus.unread_after_unknown"]
+
+[[link]]
+function = "gate.input.outcome"
+implements = "Calculus.inputsSettle"
+theorem = "Writfold.Core.Conform.gate_input_outcome_implements"
+laws = ["Calculus.inputs_unheld_never_passes", "Calculus.inputs_held_refines"]
+
+[[out]]
+function = "gate.input.every"
+why = "whether every flag of a list holds (every_spec); the flags of inputsRead, linked through gate.input.whole"

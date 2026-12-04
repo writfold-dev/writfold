@@ -3048,6 +3048,51 @@ MUTANTS = (
            '    placed(Fact::Met, counted(ask, ends.whole, &ends.ends))\n',
            '    placed(Fact::Met, counted(ask, true, &ends.ends))\n',
            ('Writfold.Core.Instance.count_place_spec',)),
+    # gate inputs (#116), law U: a member that did not read leaves the inputs unbound
+    Mutant("input-whole-ignores-members", "gate/input.rs",
+           "    every(listed) && every(members)\n",
+           "    every(listed)\n",
+           ("Writfold.Core.GateInput.whole_spec", "Writfold.Core.GateInput.gate_input_unread_never_whole",
+            "Writfold.Core.GateInput.gate_input_unlisted_never_whole")),
+    # gate inputs: a declared input that was not listed leaves the inputs unbound
+    Mutant("input-whole-ignores-listed", "gate/input.rs",
+           "    every(listed) && every(members)\n",
+           "    every(members)\n",
+           ("Writfold.Core.GateInput.whole_spec", "Writfold.Core.GateInput.gate_input_unlisted_never_whole",
+            "Writfold.Core.GateInput.gate_input_unread_never_whole")),
+    # gate inputs: one unread flag is enough, the last one included
+    Mutant("input-every-skips-last", "gate/input.rs",
+           "    while index < flags.len() {\n        if !flags[index] {",
+           "    while index + 1 < flags.len() {\n        if !flags[index] {",
+           ("Writfold.Core.GateInput.every_loop_spec",)),
+    # gate inputs: config-only drift while the command ran is not held
+    Mutant("input-held-ignores-bytes", "gate/input.rs",
+           "        && super::premise::same_set(paths, paths_after)\n        && super::premise::same_set(digests, digests_after)\n",
+           "        && super::premise::same_set(paths, paths_after)\n",
+           ("Writfold.Core.GateInput.held_spec", "Writfold.Core.GateInput.gate_input_config_drift",
+            "Writfold.Core.GateInput.gate_input_membership_drift")),
+    # gate inputs: membership-only drift while the command ran is not held
+    Mutant("input-held-ignores-membership", "gate/input.rs",
+           "    whole_after\n        && super::premise::same_set(paths, paths_after)\n",
+           "    whole_after\n",
+           ("Writfold.Core.GateInput.held_spec", "Writfold.Core.GateInput.gate_input_membership_drift",
+            "Writfold.Core.GateInput.gate_input_config_drift")),
+    # gate inputs: inputs that no longer read after the command are not held (law U)
+    Mutant("input-held-ignores-unread", "gate/input.rs",
+           "    whole_after\n        && super::premise::same_set(paths, paths_after)\n",
+           "    super::premise::same_set(paths, paths_after)\n",
+           ("Writfold.Core.GateInput.held_spec", "Writfold.Core.GateInput.gate_input_unread_after",
+            "Writfold.Core.GateInput.gate_input_membership_drift", "Writfold.Core.GateInput.gate_input_config_drift")),
+    # gate inputs: the capture race: inputs that moved while the command ran never pass
+    Mutant("input-outcome-ignores-held", "gate/input.rs",
+           "    } else {\n        outcome_kept(ending, true, answered, kept)\n    }",
+           "    } else {\n        outcome_kept(ending, subject_moved, answered, kept)\n    }",
+           ("Writfold.Core.GateInput.outcome_spec", "Writfold.Core.GateInput.gate_input_moved_never_pass")),
+    # gate inputs: inputs that held change nothing
+    Mutant("input-outcome-held-unknown", "gate/input.rs",
+           "    if held {\n        outcome_kept(ending, subject_moved, answered, kept)",
+           "    if held {\n        outcome_kept(ending, true, answered, kept)",
+           ("Writfold.Core.GateInput.outcome_spec", "Writfold.Core.GateInput.gate_input_held_refines")),
 )
 
 # What a mutant's build elaborates: the theorems (`[gate] mutant_roots` in

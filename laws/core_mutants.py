@@ -934,6 +934,56 @@ CORE_MUTANTS = (
                "  ((kb.names.filter (fun n => n.1 = text)).take 1).map (fun n => ⟨0, some n.2⟩)",
                ("Calculus.Instance.endOf_name", "Calculus.Instance.endOf_two_names",
                 "Calculus.Instance.fromIs_ambiguous")),
+    # law I (#116): a member that did not read leaves the inputs unknown, never whole
+    CoreMutant("inputs-read-ignores-members", "Inputs.lean",
+               "  Tri.all ((listed ++ members).map readTri)",
+               "  Tri.all (listed.map readTri)",
+               ("Calculus.inputs_read_iff", "Calculus.unread_input_unknown")),
+    # law I: not reading is never a claim of change
+    CoreMutant("inputs-unread-is-no", "Inputs.lean",
+               "  | false => .unknown\n",
+               "  | false => .no\n",
+               ("Calculus.unread_input_unknown",)),
+    # law I: another membership while the command ran is not held
+    CoreMutant("inputs-held-ignores-membership", "Inputs.lean",
+               "    if paths = pathsAfter ∧ digests = digestsAfter then .yes else .no",
+               "    if digests = digestsAfter then .yes else .no",
+               ("Calculus.inputs_held_iff", "Calculus.membership_drift_not_held")),
+    # law I: other bytes while the command ran are not held
+    CoreMutant("inputs-held-ignores-bytes", "Inputs.lean",
+               "    if paths = pathsAfter ∧ digests = digestsAfter then .yes else .no",
+               "    if paths = pathsAfter then .yes else .no",
+               ("Calculus.inputs_held_iff", "Calculus.config_drift_not_held")),
+    # law I: inputs that no longer read are unknown, not a claim of change
+    CoreMutant("inputs-held-unread-no", "Inputs.lean",
+               "  else .unknown\n\n/-- The inputs held exactly",
+               "  else .no\n\n/-- The inputs held exactly",
+               ("Calculus.unread_after_unknown",)),
+    # law I: inputs that did not hold withhold the run's word
+    CoreMutant("inputs-settle-ignores-held", "Inputs.lean",
+               "  settle Tri.words (!moved && answered && held) true w",
+               "  settle Tri.words (!moved && answered) true w",
+               ("Calculus.inputs_unheld_never_passes",)),
+    # law I: inputs that held change nothing
+    CoreMutant("inputs-settle-held-withholds", "Inputs.lean",
+               "  settle Tri.words (!moved && answered && held) true w",
+               "  settle Tri.words (!moved && answered && !held) true w",
+               ("Calculus.inputs_unheld_never_passes", "Calculus.inputs_held_refines")),
+    # law I: a result is about the present only under the present inventory
+    CoreMutant("about-inputs-ignores-inventory", "Inputs.lean",
+               "  sameText && read.admits && decide (recorded = present)",
+               "  sameText && read.admits",
+               ("Calculus.about_inputs_iff", "Calculus.inputs_moved_never_current")),
+    # law I: unread inputs leave no result about the present
+    CoreMutant("about-inputs-ignores-read", "Inputs.lean",
+               "  sameText && read.admits && decide (recorded = present)",
+               "  sameText && decide (recorded = present)",
+               ("Calculus.about_inputs_iff", "Calculus.unread_inputs_never_current")),
+    # law I: a gate with no inputs is judged as before
+    CoreMutant("about-inputs-absence-invalid", "Inputs.lean",
+               "  sameText && read.admits && decide (recorded = present)",
+               "  sameText && read.admits && decide (recorded = present) && !present.isEmpty",
+               ("Calculus.about_inputs_iff", "Calculus.no_inputs_about")),
 )
 
 
@@ -1069,6 +1119,7 @@ DERIVED = {
     "Calculus.Instance.count_misfit_matches": "fit_atom_eq_fit at a misfit, and the definition of fitIs at equal words",
     "Calculus.Instance.count_ambiguous_never_missing": "out_agrees_with_count with out_ambiguous_never_no: the count says of an ambiguous from what out: says",
     "Calculus.Instance.subkind_accepted": "isA_witness and isA_complete: a chain WF reads whole is searched by the shipped kernels, so no definition of the places can break it",
+    "Calculus.no_inputs_read": "the definition of Tri.all over no flags: no input reads whole, as before inputs existed",
 }
 
 

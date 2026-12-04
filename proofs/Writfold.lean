@@ -53,6 +53,7 @@ import Writfold.Revision
 import Writfold.Instance
 import Writfold.Interpret
 import Writfold.GatePremise
+import Writfold.GateInput
 import Writfold.Adopt
 import Writfold.Compose
 import Writfold.Invoke
@@ -86,3 +87,4 @@ import Writfold.Conform.Revision
 import Writfold.Conform.Interpret
 import Writfold.Conform.Adopt
 import Writfold.Conform.Miss
+import Writfold.Conform.Input

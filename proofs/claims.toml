@@ -6339,3 +6339,80 @@ subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "out-own-filter",
 ]
+
+# --- #116 a gate's declared inputs ---
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/input.rs"
+function = "every"
+lean = "writfold_core.gate.input.every"
+theorems = [
+  "Writfold.Core.GateInput.every_loop_spec",
+  "Writfold.Core.GateInput.every_spec",
+  "Writfold.Core.GateInput.every_total",
+]
+total = "Writfold.Core.GateInput.every_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "input-every-skips-last",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/input.rs"
+function = "whole"
+lean = "writfold_core.gate.input.whole"
+theorems = [
+  "Writfold.Core.GateInput.whole_spec",
+  "Writfold.Core.GateInput.whole_total",
+  "Writfold.Core.GateInput.gate_input_unlisted_never_whole",
+  "Writfold.Core.GateInput.gate_input_unread_never_whole",
+  "Writfold.Core.Conform.gate_input_whole_implements",
+]
+total = "Writfold.Core.GateInput.whole_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "input-whole-ignores-members",
+  "input-whole-ignores-listed",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/input.rs"
+function = "held"
+lean = "writfold_core.gate.input.held"
+theorems = [
+  "Writfold.Core.GateInput.held_spec",
+  "Writfold.Core.GateInput.held_total",
+  "Writfold.Core.GateInput.gate_input_membership_drift",
+  "Writfold.Core.GateInput.gate_input_config_drift",
+  "Writfold.Core.GateInput.gate_input_unread_after",
+  "Writfold.Core.Conform.gate_input_held_implements",
+]
+total = "Writfold.Core.GateInput.held_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "input-held-ignores-bytes",
+  "input-held-ignores-membership",
+  "input-held-ignores-unread",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/input.rs"
+function = "outcome"
+lean = "writfold_core.gate.input.outcome"
+theorems = [
+  "Writfold.Core.GateInput.outcome_spec",
+  "Writfold.Core.GateInput.outcome_total",
+  "Writfold.Core.GateInput.gate_input_moved_never_pass",
+  "Writfold.Core.GateInput.gate_input_held_refines",
+  "Writfold.Core.Conform.gate_input_outcome_implements",
+]
+total = "Writfold.Core.GateInput.outcome_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "input-outcome-ignores-held",
+  "input-outcome-held-unknown",
+]

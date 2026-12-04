@@ -54,6 +54,7 @@ SECTIONS = {
     "Where.lean": "What a `--where` atom reads of a record: the readers agree",
     "History.lean": "Links from history (law U): a derived edge is beside the records; \"none\" needs the whole walk",
     "Execution.lean": "The execution view (laws U and P): an asserted edge has a source; \"no edge\" needs the whole; a class is never promoted",
+    "Inputs.lean": "A gate's declared inputs (law I over law U): membership and bytes are what the definition means",
 }
 
 # Files of `proofs/Calculus` that state no law: test cases that `decide` runs

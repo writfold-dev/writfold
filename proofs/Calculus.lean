@@ -21,6 +21,7 @@ import Calculus.Where
 import Calculus.History
 import Calculus.Execution
 import Calculus.OntologyCases
+import Calculus.Inputs
 
 /-!
 # The calculus (docs/rfcs/2026-11-27-calculus-in-lean.md)

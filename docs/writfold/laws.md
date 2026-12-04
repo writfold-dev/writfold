@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=188 declared_out=213 remainder=0 of 401`
+`LAW_COVERAGE judged=191 declared_out=214 remainder=0 of 405`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -3958,6 +3958,149 @@ execution_satisfied_only_checked (s : Source) (h : s.standing = some .satisfied)
 
 - Caught by: `observation-checked`
 
+## A gate's declared inputs (law I over law U): membership and bytes are what the definition means
+
+From `proofs/Calculus/Inputs.lean`.
+
+### `Calculus.inputs_read_iff`
+
+The inputs read whole exactly when every input was listed and every member read.
+
+```lean
+inputs_read_iff (listed members : List Bool) : inputsRead listed members = .yes ↔ (∀ b ∈ listed, b = true) ∧ ∀ b ∈ members, b = true
+```
+
+- Implemented by: `gate.input.whole`
+- Caught by: `inputs-read-ignores-members`
+
+### `Calculus.unread_input_unknown`
+
+Law U at the inputs: an input that was not listed, or a member that did not read, leaves the inventory `unknown`: never `yes`, and never `no`, so it is a remainder and not an empty or changed inventory.
+
+```lean
+unread_input_unknown {listed members : List Bool} (h : false ∈ listed ∨ false ∈ members) : inputsRead listed members = .unknown
+```
+
+- Implemented by: `gate.input.whole`
+- Caught by: `inputs-read-ignores-members`, `inputs-unread-is-no`
+
+### `Calculus.no_inputs_read`
+
+A gate that declares no input reads whole, as before inputs existed.
+
+```lean
+no_inputs_read : inputsRead [] [] = .yes
+```
+
+- Implemented by: `gate.input.whole`
+- Derived: the definition of Tri.all over no flags: no input reads whole, as before inputs existed
+
+### `Calculus.inputs_held_iff`
+
+The inputs held exactly when they read whole again, with the same members and the same bytes.
+
+```lean
+inputs_held_iff (wholeAfter : Bool) (paths digests pathsAfter digestsAfter : List α) : inputsHeld wholeAfter paths digests pathsAfter digestsAfter = .yes ↔ wholeAfter = true ∧ paths = pathsAfter ∧ digests = digestsAfter
+```
+
+- Implemented by: `gate.input.held`
+- Caught by: `inputs-held-ignores-membership`, `inputs-held-ignores-bytes`
+
+### `Calculus.membership_drift_not_held`
+
+A member added, removed or renamed while the command ran: the inputs did not hold, whatever the bytes say.
+
+```lean
+membership_drift_not_held (wholeAfter : Bool) {paths pathsAfter : List α} (digests digestsAfter : List α) (h : paths ≠ pathsAfter) : inputsHeld wholeAfter paths digests pathsAfter digestsAfter ≠ .yes
+```
+
+- Implemented by: `gate.input.held`
+- Caught by: `inputs-held-ignores-membership`
+
+### `Calculus.config_drift_not_held`
+
+Other bytes under the same members (a configuration edited while the command ran): the inputs did not hold.
+
+```lean
+config_drift_not_held (wholeAfter : Bool) (paths pathsAfter : List α) {digests digestsAfter : List α} (h : digests ≠ digestsAfter) : inputsHeld wholeAfter paths digests pathsAfter digestsAfter ≠ .yes
+```
+
+- Implemented by: `gate.input.held`
+- Caught by: `inputs-held-ignores-bytes`
+
+### `Calculus.unread_after_unknown`
+
+Inputs that no longer read whole after the command are `unknown` (law U), never held and never a claim of change.
+
+```lean
+unread_after_unknown (paths digests pathsAfter digestsAfter : List α) : inputsHeld false paths digests pathsAfter digestsAfter = .unknown
+```
+
+- Implemented by: `gate.input.held`
+- Caught by: `inputs-held-unread-no`
+
+### `Calculus.inputs_unheld_never_passes`
+
+Inputs that did not hold while the command ran never let it pass.
+
+```lean
+inputs_unheld_never_passes (moved answered : Bool) (w : Tri) : inputsSettle moved answered false w = .unknown
+```
+
+- Implemented by: `gate.input.outcome`
+- Caught by: `inputs-settle-ignores-held`, `inputs-settle-held-withholds`
+
+### `Calculus.inputs_held_refines`
+
+Inputs that held change nothing: the run's word is the one without inputs.
+
+```lean
+inputs_held_refines (moved answered : Bool) (w : Tri) : inputsSettle moved answered true w = settle Tri.words (!moved && answered) true w
+```
+
+- Implemented by: `gate.input.outcome`
+- Caught by: `inputs-settle-held-withholds`
+
+### `Calculus.about_inputs_iff`
+
+A result is about the present definition exactly when its text is the same, the inputs read whole, and the inventory is the recorded one.
+
+```lean
+about_inputs_iff (sameText : Bool) (read : Tri) (recorded present : List α) : aboutInputs sameText read recorded present = true ↔ sameText = true ∧ read = .yes ∧ recorded = present
+```
+
+- Caught by: `about-inputs-ignores-inventory`, `about-inputs-ignores-read`, `about-inputs-absence-invalid`
+
+### `Calculus.inputs_moved_never_current`
+
+An old result never reads as a present one once an input moved: a result made under another inventory (a member added, removed, renamed or edited) is not about the present definition, whatever it said.
+
+```lean
+inputs_moved_never_current (sameText : Bool) (read : Tri) {recorded present : List α} (h : recorded ≠ present) : aboutInputs sameText read recorded present = false
+```
+
+- Caught by: `about-inputs-ignores-inventory`
+
+### `Calculus.unread_inputs_never_current`
+
+Inputs that do not read whole here leave no result about the present definition: an unread input is never an empty inventory that matched.
+
+```lean
+unread_inputs_never_current (sameText : Bool) (recorded present : List α) : aboutInputs sameText .unknown recorded present = false
+```
+
+- Caught by: `about-inputs-ignores-read`
+
+### `Calculus.no_inputs_about`
+
+A gate that declares no input is about the present definition exactly when its text is the same, as before inputs existed.
+
+```lean
+no_inputs_about (sameText : Bool) : aboutInputs sameText (inputsRead [] []) ([] : List α) [] = sameText
+```
+
+- Caught by: `about-inputs-absence-invalid`
+
 ## Links
 
 | Function | Implements | Theorem |
@@ -4001,6 +4144,9 @@ execution_satisfied_only_checked (s : Source) (h : s.standing = some .satisfied)
 | `delivery.unmet` | `Calculus.met` | `Writfold.Core.Conform.delivery_unmet_implements` |
 | `gate.Standing.met` | `Calculus.met` | `Writfold.Core.Conform.gate_met_implements` |
 | `gate.bound_record` | `Calculus.recordBound` | `Writfold.Core.Conform.gate_bound_record_implements` |
+| `gate.input.held` | `Calculus.inputsHeld` | `Writfold.Core.Conform.gate_input_held_implements` |
+| `gate.input.outcome` | `Calculus.inputsSettle` | `Writfold.Core.Conform.gate_input_outcome_implements` |
+| `gate.input.whole` | `Calculus.inputsRead` | `Writfold.Core.Conform.gate_input_whole_implements` |
 | `gate.judge` | `Calculus.deciding` | `Writfold.Core.Conform.gate_judge_implements` |
 | `gate.newest_bound` | `Calculus.deciding` | `Writfold.Core.Conform.gate_newest_bound_implements` |
 | `gate.outcome` | `Calculus.settle` | `Writfold.Core.Conform.gate_outcome_implements` |
@@ -4245,6 +4391,7 @@ execution_satisfied_only_checked (s : Source) (h : s.standing = some .satisfied)
 | `gate.bound` | a conjunction of three facts (bound_spec); an input of the counts predicate |
 | `gate.current` | the counts predicate of the deciding receipt (current_spec); linked through gate.state |
 | `gate.evidence` | assembles a receipt's facts from bytes (evidence_spec); linked through gate.judge |
+| `gate.input.every` | whether every flag of a list holds (every_spec); the flags of inputsRead, linked through gate.input.whole |
 | `gate.premise.same_set` | byte equality of the receipt's recorded premise IDs with the declared ones, in order (same_set_spec); the sameSet input of premised, linked through gate.premise.evidence |
 | `gate.same_record` | byte equality of a receipt's recorded id and digest with the present ones, and a present record that was read (same_record_spec); an input of bound_record, linked as Calculus.sameRecord |
 | `gate.stands` | whether one statement is about the present (stands_spec); inside gate.statements, whose flags gate.standing reads |
