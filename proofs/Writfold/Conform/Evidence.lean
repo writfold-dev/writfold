@@ -4,6 +4,7 @@ import Writfold.Gate
 import Writfold.Current
 import Writfold.Checklist
 import Writfold.Delivery
+import Writfold.Conform.WordsPolicy
 
 /-!
 # Links: the evidence kernels (#210, calculus.md 3.2 to 3.4)

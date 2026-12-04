@@ -3119,6 +3119,73 @@ MUTANTS = (
            "    if matches!(call, Decision::Pass) {\n        return 0;\n    }\n",
            "",
            ("Writfold.Core.Guard.carried_spec",)),
+    # read extent (#371): a read whose counts were not reported is never whole
+    Mutant("untold-reads-whole", "extent.rs",
+           "        None => Coverage::Untold,\n",
+           "        None => Coverage::Whole,\n",
+           ("Writfold.Core.Extent.coverage_spec", "Writfold.Core.Extent.untold_never_whole")),
+    # read extent: a read that left lines out is not whole
+    Mutant("part-reads-whole", "extent.rs",
+           "            if l.returned == l.total && (l.total == 0 || l.first == 1) {\n",
+           "            if l.total == 0 || l.first == 1 {\n",
+           ("Writfold.Core.Extent.coverage_spec", "Writfold.Core.Extent.whole_iff_all_lines")),
+    # read extent: a read from another line than the first is not whole
+    Mutant("offset-reads-whole", "extent.rs",
+           "            if l.returned == l.total && (l.total == 0 || l.first == 1) {\n",
+           "            if l.returned == l.total {\n",
+           ("Writfold.Core.Extent.coverage_spec", "Writfold.Core.Extent.whole_iff_all_lines")),
+    # read extent: a requirement for the whole file needs a whole coverage
+    Mutant("whole-ask-ignored", "extent.rs",
+           "        return matches!(cover, Coverage::Whole);\n",
+           "        return true;\n",
+           ("Writfold.Core.Extent.read_witness_spec", "Writfold.Core.Extent.whole_asked_needs_whole")),
+    # read extent: a file that could not be read, then or now, is never current
+    Mutant("unread-is-current", "extent.rs",
+           "    if recorded.is_empty() || present.is_empty() {\n        return false;\n    }\n",
+           "",
+           ("Writfold.Core.Extent.read_witness_spec", "Writfold.Core.Extent.read_unread_never_current",
+            "Writfold.Core.Extent.read_witness_plain_unchanged",
+            "Writfold.Core.Extent.whole_asked_needs_whole")),
+    # read extent: a read past the line after the reach leaves a gap
+    Mutant("chain-skips-gap", "extent.rs",
+           "    if before > reach {\n        return reach;\n    }\n",
+           "",
+           ("Writfold.Core.Extent.extend_spec",)),
+    # read extent: reads that disagree on the file's length are no account of it
+    Mutant("chain-ignores-total", "extent.rs",
+           "    if read.total != total {\n        return false;\n    }\n",
+           "",
+           ("Writfold.Core.Extent.fits_spec",)),
+    # read extent: a chain reaches the last line, not the one before it
+    Mutant("chain-one-line-short", "extent.rs",
+           "    if reach >= total {\n",
+           "    if reach.saturating_add(1) >= total {\n",
+           ("Writfold.Core.Extent.chain_loop_spec",)),
+    # read extent: no read is no account, never a whole one
+    Mutant("chain-none-whole", "extent.rs",
+           "    if reads.is_empty() {\n        return Coverage::Untold;\n",
+           "    if reads.is_empty() {\n        return Coverage::Whole;\n",
+           ("Writfold.Core.Extent.chain_spec",)),
+    # a cut line (#387): the last command of a cut line is no witness
+    Mutant("cut-last-told", "extent.rs",
+           "        hits.len().saturating_sub(1)\n",
+           "        hits.len()\n",
+           ("Writfold.Core.Extent.told_spec",)),
+    # units per member (#375): the first member is owed a unit too
+    Mutant("each-skips-first", "listing.rs",
+           "    let mut i = 0;\n    while i < n {\n",
+           "    let mut i = 1;\n    while i < n {\n",
+           ("Writfold.Core.Each.each_spec",)),
+    # units per member: no member is listed twice
+    Mutant("each-twice", "listing.rs",
+           "        out.push(i);\n",
+           "        out.push(i);\n        out.push(i);\n",
+           ("Writfold.Core.Each.each_loop_spec",)),
+    # units per member: over the cap the answer is None, never a list
+    Mutant("each-ignores-cap", "listing.rs",
+           "    if n > MAX_MEMBERS {\n        return None;\n    }\n",
+           "",
+           ("Writfold.Core.Each.each_spec",)),
 )
 
 # What a mutant's build elaborates: the theorems (`[gate] mutant_roots` in

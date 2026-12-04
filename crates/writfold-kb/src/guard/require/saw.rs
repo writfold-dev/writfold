@@ -26,6 +26,9 @@ pub struct Who {
     pub actor_type: Option<String>,
     /// `None`: every kind.
     pub reports: Option<Vec<Kind>>,
+    /// Whether the harness tells how much of a file a read returned
+    /// (#371): Claude Code's own event does.
+    pub read_lines: bool,
 }
 
 impl Who {
@@ -46,6 +49,10 @@ impl Who {
             actor: actor.unwrap_or_else(|| "main".to_owned()),
             actor_type,
             reports,
+            read_lines: input
+                .get(crate::guard::event::READ_LINES)
+                .and_then(Value::as_bool)
+                .unwrap_or(true),
         }
     }
 
@@ -56,6 +63,7 @@ impl Who {
             actor: "main".to_owned(),
             actor_type: Some("main".to_owned()),
             reports: None,
+            read_lines: true,
         }
     }
 }
@@ -81,7 +89,13 @@ impl Seen {
 }
 
 /// What the requirement asks for, and the call that would meet it.
-fn wording(kind: Kind, pattern: &str) -> (String, String) {
+fn wording(kind: Kind, whole: bool, pattern: &str) -> (String, String) {
+    if whole {
+        return (
+            format!("a whole read of {pattern}"),
+            format!("read {pattern} through the harness's read tool without a range"),
+        );
+    }
     match kind {
         Kind::Skill => (
             format!("a load of the skill {pattern}"),
@@ -119,9 +133,18 @@ fn looked(since: Since, by: By, actor: &str) -> String {
 }
 
 /// The ledger's state for the kernel, and why it cannot tell when it
-/// cannot.
-fn state(seen: &Seen, kind: Kind, what: &str) -> (Ledger, String) {
+/// cannot. A whole read under a harness that reports no extent is not
+/// reported, as a kind the harness does not show (#371).
+fn state(seen: &Seen, (kind, whole): (Kind, bool), what: &str) -> (Ledger, String) {
     let reported = seen.who.reports.as_ref().is_none_or(|r| r.contains(&kind));
+    if reported && whole && !seen.who.read_lines {
+        return (
+            Ledger::Unreported,
+            format!(
+                "cannot tell whether the harness reported {what}: it does not report how much of a file a read returned"
+            ),
+        );
+    }
     match (&seen.read, reported) {
         (_, false) => (
             Ledger::Unreported,
@@ -145,15 +168,15 @@ fn state(seen: &Seen, kind: Kind, what: &str) -> (Ledger, String) {
 /// One `saw:` requirement's fact and, when it is not met, what is owed.
 pub(super) fn fact(
     seen: Option<&Seen>,
-    kind: Kind,
+    (kind, whole): (Kind, bool),
     pattern: &str,
     (since, by): (Since, By),
 ) -> Owed {
-    let (what, next) = wording(kind, pattern);
+    let (what, next) = wording(kind, whole, pattern);
     let Some(seen) = seen else {
         return Owed::of(Fact::Unknown, "the session ledger was not read".into());
     };
-    let (ledger, why) = state(seen, kind, &what);
+    let (ledger, why) = state(seen, (kind, whole), &what);
     let partial = matches!(ledger, Ledger::Partial);
     let unreadable = matches!(ledger, Ledger::Unreadable);
     let unreported = matches!(ledger, Ledger::Unreported);
@@ -163,21 +186,26 @@ pub(super) fn fact(
         since,
         by,
         actor: &seen.who.actor,
+        whole,
     };
     let found = match (&seen.read, unreported) {
         (Some(read), false) => witness::find(&read.lines, &ask, &witness::digest_now),
         _ => Witness::None,
     };
     let fact = saw_fact(ledger, found == Witness::Current);
+    let at = looked(since, by, &seen.who.actor);
     let text = match (fact, (partial, unreadable), found) {
         (Fact::Unmet, _, Witness::Stale(path)) => format!(
-            "the harness reported a read of {path} {}, but the file has changed since; next: {next}",
-            looked(since, by, &seen.who.actor)
+            "the harness reported a read of {path} {at}, but the file has changed since; next: {next}"
         ),
-        (Fact::Unmet, _, _) => format!(
-            "the harness has not reported {what} {}; next: {next}",
-            looked(since, by, &seen.who.actor)
+        (Fact::Unmet, _, Witness::Part { path, reach, total }) => format!(
+            "the harness reported reads of {path} {at} that reach line {reach} of {total}, not the whole file; next: read {path} through the harness's read tool from line {}",
+            reach.saturating_add(1)
         ),
+        (Fact::Unmet, _, Witness::Untold(path)) => format!(
+            "the harness reported a read of {path} {at} without saying how much it returned; next: {next}"
+        ),
+        (Fact::Unmet, _, _) => format!("the harness has not reported {what} {at}; next: {next}"),
         (_, (true, _), _) => format!(
             "cannot tell whether the harness reported {what}: the session ledger is partial ({why}); next: {next}"
         ),

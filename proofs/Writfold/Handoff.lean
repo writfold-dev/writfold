@@ -1,7 +1,6 @@
 import Extracted.WritfoldCore.Handoff
 import Extracted.WritfoldCore.Handoff.Types
 import Extracted.WritfoldCore.Types
-import Writfold.Gate
 
 /-!
 # The strict handoff decision (#57)

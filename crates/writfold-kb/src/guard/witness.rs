@@ -1,14 +1,20 @@
 //! Finding a `saw:` requirement's witness in a session's ledger (#186):
 //! the lines a rule reads (since the last cut, or the whole session),
 //! whose (the judged actor's, or anyone's), and whether one names what
-//! the requirement does. A read is current only while the file's bytes
-//! are the ones it was recorded with; a read of a file changed since is
-//! [`Witness::Stale`], which the caller passes to the kernel as not
-//! current and names in the refusal. File IO and matching, tested.
+//! the requirement does. Whether a read is about the file's present bytes,
+//! and, for `saw:file.read.whole:`, whether the reads of one file reach its
+//! last line in the ledger's order, are the proved kernels
+//! [`writfold_core::extent::read_witness`] and
+//! [`writfold_core::extent::chain`] (#371); a read of a file changed since
+//! is [`Witness::Stale`], which the caller passes to the kernel as not
+//! current and names in the refusal. The last command of a shell line the
+//! ledger cut is no witness ([`writfold_core::extent::told`], #387). File
+//! IO and matching, tested.
 use super::event::Kind;
 use super::ledger::Line;
 use super::rules::{By, Since};
 use std::path::Path;
+use writfold_core::extent::{Coverage, Lines, chain, extend, read_witness, told};
 use writfold_core::scope::in_scope;
 
 /// What one requirement asks of the ledger.
@@ -19,6 +25,8 @@ pub struct Ask<'a> {
     pub since: Since,
     pub by: By,
     pub actor: &'a str,
+    /// `saw:file.read.whole:`: the reads must reach the file's last line.
+    pub whole: bool,
 }
 
 /// What the ledger holds for one requirement.
@@ -28,6 +36,16 @@ pub enum Witness {
     Current,
     /// Only reads of a file whose bytes have changed since (its path).
     Stale(String),
+    /// The whole was asked: reads of the present bytes of this file reach
+    /// line `reach` of `total`, not the last.
+    Part {
+        path: String,
+        reach: u64,
+        total: u64,
+    },
+    /// The whole was asked: reads of the present bytes of this file carry
+    /// no line counts.
+    Untold(String),
     None,
 }
 
@@ -39,9 +57,11 @@ pub fn names(kind: Kind, pattern: &str, line: &Line) -> bool {
     match kind {
         Kind::Shell => {
             let words: Vec<String> = pattern.split_whitespace().map(str::to_owned).collect();
-            crate::shell::invocations(&line.subject, "/", None)
+            let hits: Vec<bool> = crate::shell::invocations(&line.subject, "/", None)
                 .iter()
-                .any(|inv| crate::shell::matches(&words, &inv.words))
+                .map(|inv| crate::shell::matches(&words, &inv.words))
+                .collect();
+            told(line.subject_cut, &hits)
         }
         Kind::FileRead | Kind::FileWrite => line
             .path
@@ -68,20 +88,70 @@ fn judged<'l>(lines: &'l [Line], ask: &Ask<'_>) -> impl Iterator<Item = &'l Line
     })
 }
 
+/// The reads of one file that are about its present bytes, in the
+/// ledger's order.
+struct Reads {
+    subject: String,
+    shown: String,
+    digest: String,
+    counted: Vec<Lines>,
+}
+
 /// The witness for `ask`; `now` gives a file's present digest.
 pub fn find(lines: &[Line], ask: &Ask<'_>, now: &dyn Fn(&Path) -> Option<String>) -> Witness {
     let mut stale = None;
+    let mut files: Vec<Reads> = Vec::new();
     for line in judged(lines, ask).filter(|l| names(ask.kind, ask.pattern, l)) {
         if ask.kind != Kind::FileRead {
             return Witness::Current;
         }
-        let present = now(Path::new(&line.subject));
-        if present.is_some() && present == line.digest {
+        let present = now(Path::new(&line.subject)).unwrap_or_default();
+        let recorded = line.digest.as_deref().unwrap_or_default();
+        let shown = line.path.clone().unwrap_or_else(|| line.subject.clone());
+        if !read_witness(
+            recorded.as_bytes(),
+            present.as_bytes(),
+            Coverage::Untold,
+            false,
+        ) {
+            stale.get_or_insert(shown);
+            continue;
+        }
+        if !ask.whole {
             return Witness::Current;
         }
-        stale.get_or_insert_with(|| line.path.clone().unwrap_or_else(|| line.subject.clone()));
+        let at = match files.iter().position(|f| f.subject == line.subject) {
+            Some(at) => at,
+            None => {
+                files.push(Reads {
+                    subject: line.subject.clone(),
+                    shown,
+                    digest: present,
+                    counted: Vec::new(),
+                });
+                files.len() - 1
+            }
+        };
+        if let (Some(file), Some(counts)) = (files.get_mut(at), line.lines) {
+            file.counted.push(counts);
+        }
     }
-    stale.map_or(Witness::None, Witness::Stale)
+    let whole = |f: &Reads| {
+        let digest = f.digest.as_bytes();
+        read_witness(digest, digest, chain(&f.counted), true)
+    };
+    if files.iter().any(whole) {
+        return Witness::Current;
+    }
+    match files.into_iter().next() {
+        Some(f) if f.counted.is_empty() => Witness::Untold(f.shown),
+        Some(f) => Witness::Part {
+            reach: f.counted.iter().fold(0, |r, l| extend(r, *l)),
+            total: f.counted.first().map_or(0, |l| l.total),
+            path: f.shown,
+        },
+        None => stale.map_or(Witness::None, Witness::Stale),
+    }
 }
 
 /// A file's present digest, `None` when it cannot be read.
@@ -102,6 +172,8 @@ mod tests {
             subject: subject.into(),
             path: None,
             digest: None,
+            subject_cut: false,
+            lines: None,
         }
     }
 
@@ -112,6 +184,7 @@ mod tests {
             since: Since::Cut,
             by: By::Actor,
             actor,
+            whole: false,
         }
     }
 
@@ -196,5 +269,74 @@ mod tests {
         );
         let other = ask(Kind::FileRead, "src/**", "main");
         assert_eq!(find(&lines, &other, &same), Witness::None);
+    }
+
+    fn read(path: &str, lines: Option<(u64, u64, u64)>) -> Line {
+        let mut line = ev("main", Kind::FileRead, &format!("/r/{path}"));
+        line.path = Some(path.into());
+        line.digest = Some("sha256:a".into());
+        line.lines = lines.map(|(first, returned, total)| Lines {
+            first,
+            returned,
+            total,
+        });
+        line
+    }
+
+    #[test]
+    fn a_whole_read_needs_counts_that_reach_the_last_line_in_order() {
+        let same = |_: &Path| Some("sha256:a".to_owned());
+        let changed = |_: &Path| Some("sha256:b".to_owned());
+        let q = Ask {
+            whole: true,
+            ..ask(Kind::FileRead, "docs/*.md", "main")
+        };
+        let whole = [read("docs/rust.md", Some((1, 411, 411)))];
+        assert_eq!(find(&whole, &q, &same), Witness::Current);
+        assert_eq!(
+            find(&whole, &q, &changed),
+            Witness::Stale("docs/rust.md".into())
+        );
+        let part = [read("docs/rust.md", Some((1, 40, 411)))];
+        let want = Witness::Part {
+            path: "docs/rust.md".into(),
+            reach: 40,
+            total: 411,
+        };
+        assert_eq!(find(&part, &q, &same), want);
+        let plain = ask(Kind::FileRead, "docs/*.md", "main");
+        assert_eq!(find(&part, &plain, &same), Witness::Current);
+        let chained = [
+            read("docs/rust.md", Some((1, 2000, 2411))),
+            read("docs/rust.md", Some((2001, 411, 2411))),
+        ];
+        assert_eq!(find(&chained, &q, &same), Witness::Current);
+        let reversed = [
+            read("docs/rust.md", Some((2001, 411, 2411))),
+            read("docs/rust.md", Some((1, 2000, 2411))),
+        ];
+        let want = Witness::Part {
+            path: "docs/rust.md".into(),
+            reach: 2000,
+            total: 2411,
+        };
+        assert_eq!(find(&reversed, &q, &same), want);
+        let untold = [read("docs/rust.md", None)];
+        assert_eq!(
+            find(&untold, &q, &same),
+            Witness::Untold("docs/rust.md".into())
+        );
+        assert_eq!(find(&untold, &plain, &same), Witness::Current);
+    }
+
+    #[test]
+    fn a_cut_line_s_last_command_is_no_witness() {
+        let mut cut = ev("main", Kind::Shell, "git status; git push");
+        let q = ask(Kind::Shell, "git push", "main");
+        assert!(names(q.kind, q.pattern, &cut));
+        cut.subject_cut = true;
+        assert!(!names(q.kind, q.pattern, &cut));
+        cut.subject = "git push; git status".into();
+        assert!(names(q.kind, q.pattern, &cut));
     }
 }

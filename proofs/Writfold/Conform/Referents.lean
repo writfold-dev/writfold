@@ -3,11 +3,14 @@ import Writfold.Policy
 import Writfold.Pointer
 import Writfold.Subject
 import Writfold.Home
-import Writfold.Store
 import Writfold.Runs
 import Writfold.Referent
 import Calculus.Evidence
 import Calculus.Referent
+import Extracted.WritfoldCore.Store
+import Writfold.Conform.Resolve
+import Writfold.Conform.WordsPolicy
+import Writfold.Conform.WordsReferent
 
 /-!
 # Links: policy, referents and the asset boundary (#207, #208)
@@ -57,10 +60,6 @@ def seats (s t h : pointer.Pointer) : List (Calculus.Candidate pointer.Level) :=
   (if s = .Unset then [] else [⟨3, some .Session⟩]) ++
   (if t = .Unset then [] else [⟨2, some .Tree⟩]) ++
   (if h = .Unset then [] else [⟨1, some .Shared⟩])
-
-def resolvedOf {ρ : Type} : Calculus.Resolution ρ → Option ρ
-  | .one r => some r
-  | _ => none
 
 theorem level_implements (s t h : pointer.Pointer) :
     pointer.level s t h ⦃ l => l = resolvedOf (Calculus.resolve (seats s t h)) ⦄ := by
@@ -227,33 +226,6 @@ def claimOf : Calculus.Resolution Nat → store.Claim
   | .ambiguous => .Ambiguous
   | .none => .Unknown
 
-theorem resolve_aliases (n : Nat) :
-    Calculus.resolve ((List.range n).map fun i => (⟨0, some i⟩ : Calculus.Candidate Nat)) =
-      if n = 0 then .none else if n = 1 then .one 0 else .ambiguous := by
-  match n with
-  | 0 => rfl
-  | 1 => rfl
-  | k + 2 =>
-    have htop : ∀ cs : List (Calculus.Candidate Nat), (∀ c ∈ cs, c.level = 0) →
-        cs.filter (Calculus.Candidate.top cs) = cs := by
-      intro cs hcs
-      apply List.filter_eq_self.mpr
-      intro c hc
-      simp only [Calculus.Candidate.top, List.all_eq_true, decide_eq_true_eq]
-      intro c' hc'; rw [hcs c' hc', hcs c hc]
-    unfold Calculus.resolve
-    rw [htop _ (by intro c hc; simp at hc; obtain ⟨_, _, rfl⟩ := hc; rfl)]
-    rw [List.range_succ_eq_map]
-    simp only [List.map_cons, List.map_map]
-    have h1 : (1 : Nat) ∈ (List.range (k + 1)).map (Nat.succ) := by
-      simp
-    simp only [Nat.add_eq, Nat.add_one_ne_zero, ite_false, Nat.succ_ne_self]
-    split
-    · rename_i hall
-      have := List.all_eq_true.mp hall ⟨0, some 1⟩ (by simp)
-      simp at this
-    · rfl
-
 theorem claim_implements (a e : Bool) (n : Usize) :
     store.claim a e n ⦃ c =>
       c = if a then claimOf (Calculus.resolve (named e n.val)) else .NotAStore ⦄ := by
@@ -292,11 +264,6 @@ theorem keyed_implements (n : Usize) :
   split <;> (try split) <;> simp [keyedRes]
 
 /-! ## Law A: the asset boundary -/
-
-/-- Verdicts as a vocabulary: `unverifiable` cannot be told; changed, gone,
-moved and renamed claim change. -/
-def verdictWords : Calculus.Words verdict.Verdict :=
-  ⟨.Unverifiable, Core.Referent.claimsB, rfl⟩
 
 /-- A referent behind the cited snapshot could not have shown that the
 cited content is unchanged, so it cannot refute a claim of change. -/

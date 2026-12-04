@@ -12,21 +12,27 @@ proofs/claims.toml names a core mutant; tauten does not record them.
     python3 laws/core_mutants.py                  every core mutant
     python3 laws/core_mutants.py --only a,b       those (empty: none)
     python3 laws/core_mutants.py --check-sites    the static checks only
+    python3 laws/core_mutants.py --stale COMMIT   which a ship run re-runs: all, none or a,b
+    python3 laws/core_mutants.py --self-test
 
 The static checks run every time: each calculus claim is named by a core
 mutant or listed in DERIVED, the calculus imports only itself, every site
-matches once, and no name is shared with a kernel mutant. When the stage
-runs is decided by proofs/gate.sh (WRITFOLD_CORE_MUTANTS) and
-scripts/release claims: every core mutant whenever the calculus or this file
-changed since the commit the proof record was made at, and on a full run.
+matches once, and no name is shared with a kernel mutant. Which mutants
+calibrate is decided by proofs/gate.sh (WRITFOLD_CORE_MUTANTS) and
+scripts/release claims (#390): on a full run all of them; on a ship run each
+core mutant whose entry or calculus cone changed since the commit the proof
+record was made at (`--stale`), or all of them when what every one reads
+changed (SHARED_INPUTS, or this file outside CORE_MUTANTS and DERIVED).
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+import ast
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -1034,6 +1040,87 @@ CORE_MUTANTS = (
                "    | .left => .remainder",
                "    | .left => .judged",
                ("Calculus.call_whole_iff",)),
+    # law U at an event (#371): a read with no account is not told
+    CoreMutant("covered-untold-yes", "Extent.lean",
+               "  | none => .unknown\n  | some ms => if whole ms then .yes else .no",
+               "  | none => .yes\n  | some ms => if whole ms then .yes else .no",
+               ("Calculus.covered_yes_iff", "Calculus.unaccounted_never_covered")),
+    # law U at an event: an account with a line left over is not whole
+    CoreMutant("covered-ignores-remainder", "Extent.lean",
+               "  | none => .unknown\n  | some ms => if whole ms then .yes else .no",
+               "  | none => .unknown\n  | some _ => .yes",
+               ("Calculus.covered_yes_iff", "Calculus.part_never_covered")),
+    # law S: asking for the whole needs the account
+    CoreMutant("witnessed-whole-ignored", "Extent.lean",
+               "  if asksWhole then Tri.and same (covered c) else same",
+               "  if asksWhole then same else same",
+               ("Calculus.whole_read_needs_account",)),
+    # law S: the plain word says nothing of the extent
+    CoreMutant("witnessed-plain-asks-whole", "Extent.lean",
+               "  if asksWhole then Tri.and same (covered c) else same",
+               "  if asksWhole then Tri.and same (covered c) else Tri.and same (covered c)",
+               ("Calculus.asking_whole_only_withholds", "Calculus.plain_read_any_extent", "Calculus.unread_never_witnessed")),
+    # law S: bytes that could not be read are never witnessed
+    CoreMutant("witnessed-unread-plain", "Extent.lean",
+               "  if asksWhole then Tri.and same (covered c) else same",
+               "  if asksWhole then Tri.and same (covered c) else if same = .unknown then .yes else same",
+               ("Calculus.asking_whole_only_withholds", "Calculus.plain_read_any_extent", "Calculus.unread_never_witnessed")),
+    # reads in order: a read past the line after the reach adds nothing
+    CoreMutant("reach-skips-gap", "Extent.lean",
+               "  if 1 ≤ s.first ∧ s.first ≤ r + 1 then max r (s.first + s.returned - 1) else r",
+               "  if 1 ≤ s.first then max r (s.first + s.returned - 1) else r",
+               ("Calculus.chained_one", "Calculus.gap_adds_nothing", "Calculus.reach_returned_from", "Calculus.reach_step_mono")),
+    # reads in order: a read extends the reach to its last line, not past it
+    CoreMutant("reach-one-past", "Extent.lean",
+               "  if 1 ≤ s.first ∧ s.first ≤ r + 1 then max r (s.first + s.returned - 1) else r",
+               "  if 1 ≤ s.first ∧ s.first ≤ r + 1 then max r (s.first + s.returned) else r",
+               ("Calculus.reach_returned_from", "Calculus.chained_one")),
+    # reads in order: a read never shortens the reach
+    CoreMutant("reach-step-replaces", "Extent.lean",
+               "  if 1 ≤ s.first ∧ s.first ≤ r + 1 then max r (s.first + s.returned - 1) else r",
+               "  if 1 ≤ s.first ∧ s.first ≤ r + 1 then s.first + s.returned - 1 else r",
+               ("Calculus.reach_step_ge",)),
+    # reads in order: the account leaves the unreached lines over
+    CoreMutant("chained-ignores-reach", "Extent.lean",
+               "  Member.counts (min (reach ss) total) 0 (total - reach ss)",
+               "  Member.counts total 0 0",
+               ("Calculus.chained_whole_iff",)),
+    # a cut line (#387): the last command of a cut line is no witness
+    CoreMutant("told-keeps-cut-last", "Extent.lean",
+               "  if cut then cs.dropLast else cs",
+               "  if cut then cs else cs",
+               ("Calculus.cut_last_never_witnesses", "Calculus.cut_only_withholds", "Calculus.cut_witness_is_whole")),
+    # a cut line: a line that was not cut is read as before
+    CoreMutant("told-drops-uncut-last", "Extent.lean",
+               "  if cut then cs.dropLast else cs",
+               "  if cut then cs.dropLast else cs.dropLast",
+               ("Calculus.cut_only_withholds", "Calculus.uncut_line_unchanged")),
+    # a cut line: cutting only withholds
+    CoreMutant("told-cut-adds", "Extent.lean",
+               "  if cut then cs.dropLast else cs",
+               "  if cut then cs ++ cs else cs",
+               ("Calculus.cut_only_withholds", "Calculus.cut_last_never_witnesses",
+                "Calculus.cut_witness_is_whole")),
+    # law U over a listing (#375): an unnamed member is owed
+    CoreMutant("owed-all-judged", "Listing.lean",
+               "  listed.map fun m => if m ∈ covered then .judged else .remainder",
+               "  listed.map fun _ => .judged",
+               ("Calculus.unnamed_is_owed", "Calculus.owed_whole_iff")),
+    # law U over a listing: every listed member is accounted for
+    CoreMutant("owed-drops-first", "Listing.lean",
+               "  listed.map fun m => if m ∈ covered then .judged else .remainder",
+               "  (listed.drop 1).map fun m => if m ∈ covered then .judged else .remainder",
+               ("Calculus.owed_length", "Calculus.owed_whole_iff", "Calculus.strangers_cover_nothing", "Calculus.unnamed_is_owed")),
+    # law U over a listing: what was not listed covers nothing
+    CoreMutant("owed-strangers-cover", "Listing.lean",
+               "  listed.map fun m => if m ∈ covered then .judged else .remainder",
+               "  listed.map fun m => if m ∈ covered ∨ listed.length < covered.length then .judged else .remainder",
+               ("Calculus.strangers_cover_nothing", "Calculus.unnamed_is_owed", "Calculus.owed_whole_iff")),
+    # law U over a listing: an enumerating rule puts every member in a unit
+    CoreMutant("enumerates-not-complete", "Listing.lean",
+               "  complete : ∀ i, i < n → ∃ u ∈ units, i ∈ u\n",
+               "",
+               ("Calculus.enumerated_cover_is_whole",)),
 )
 
 
@@ -1173,6 +1260,9 @@ DERIVED = {
     "Calculus.Execution.execution_ask_end_has_source": "askStep_fold_mem at the empty start: an end is in the fold only from an edge",
     "Calculus.Execution.execution_ask_unread_never_none": "execution_ask_none_needs_whole and execution_ask_to_none_needs_whole at a scope not read whole",
     "Calculus.Execution.execution_ask_unresolved_never_none": "execution_ask_none_needs_whole and execution_ask_to_none_needs_whole at an edge that did not resolve",
+    "Calculus.reach_is_returned": "reach_returned_from from a reach of 0",
+    "Calculus.reach_foldl_sublist": "reach_step_ge and reach_step_mono over the sublist's constructors",
+    "Calculus.reach_sublist": "reach_foldl_sublist from a reach of 0",
 }
 
 
@@ -1218,7 +1308,138 @@ def bad_sites() -> list[str]:
     return bad
 
 
+# What every core mutant's calibration reads besides its own entry and cone
+# (#390): the Lake pins, the image and gate scripts, the build reading shared
+# with kernel mutants, and this file outside CORE_MUTANTS and DERIVED (DERIVED
+# feeds only the static checks, which run on every gate run).
+SHARED_INPUTS = ("proofs/lakefile.toml", "proofs/lean-toolchain", "proofs/lake-manifest.json",
+                 "proofs/Dockerfile", "proofs/gate.sh", "proofs/lean_build.py")
+
+
+def entries(source: str) -> dict[str, tuple]:
+    """CORE_MUTANTS of a version of this file, by name, read without running it."""
+    out: dict[str, tuple] = {}
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "CORE_MUTANTS" for t in node.targets):
+            for call in node.value.elts:
+                fields = tuple(ast.literal_eval(a) for a in call.args)
+                out[fields[0]] = fields[1:]
+    return out
+
+
+def rest(source: str) -> str:
+    """A version of this file without its CORE_MUTANTS and DERIVED assignments."""
+    lines = source.splitlines(keepends=True)
+    for node in reversed(ast.parse(source).body):
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) in ("CORE_MUTANTS", "DERIVED")
+                                                for t in node.targets):
+            del lines[node.lineno - 1:node.end_lineno]
+    return "".join(lines)
+
+
+def stale(old: dict[str, str], new: dict[str, str]) -> list[str] | None:
+    """The core mutants whose verdict may differ between two trees (#390), or
+    None when all of them may. A tree maps `laws/core_mutants.py`, every
+    SHARED_INPUTS path and every calculus file (`proofs/Calculus.lean`,
+    `proofs/Calculus/*.lean`) to its text; a missing path is absent.
+
+    A core mutant builds `lake build Calculus` against its mutated file, from
+    the passing build: Lake rebuilds that file and the calculus files that
+    import it, and the verdict is that exactly the named theorems fail. So it
+    reads its entry and the import cone of its file over the calculus (the
+    importers, the file, and everything they import: tauten's rule for kernel
+    mutants, replayed by scripts/mutant_cones.py), besides what all read."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import mutant_cones  # the cone rule, one implementation (#361)
+    if any(old.get(p) != new.get(p) for p in SHARED_INPUTS):
+        return None
+    path = "laws/core_mutants.py"
+    if path not in old or path not in new or rest(old[path]) != rest(new[path]):
+        return None
+    before, after = entries(old[path]), entries(new[path])
+
+    def calculus(tree: dict[str, str]) -> tuple[dict[str, str], mutant_cones.Graph]:
+        files = {p.removeprefix("proofs/"): t for p, t in tree.items()
+                 if p == "proofs/Calculus.lean" or p.startswith("proofs/Calculus/")}
+        return files, mutant_cones.Graph(files, ["Calculus.lean"])
+
+    (fo, go), (fn, gn) = calculus(old), calculus(new)
+    out = []
+    for name, entry in after.items():
+        file = f"Calculus/{entry[0]}"
+        co, cn = go.cone([file]), gn.cone([file])
+        if (before.get(name) != entry or co is None or cn is None or co != cn
+                or any(fo.get(p) != fn.get(p) for p in cn)):
+            out.append(name)
+    return out
+
+
+def tree_at(commit: str | None) -> dict[str, str]:
+    """The paths `stale` reads, at `commit` (None: the working tree)."""
+    if commit is None:
+        paths = ["laws/core_mutants.py", *SHARED_INPUTS, "proofs/Calculus.lean",
+                 *(p.relative_to(ROOT).as_posix() for p in CALCULUS.rglob("*.lean"))]
+        return {p: (ROOT / p).read_text() for p in paths if (ROOT / p).is_file()}
+
+    def git(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=False)
+
+    listed = git("ls-tree", "-r", "--name-only", commit, "--", "laws/core_mutants.py", *SHARED_INPUTS,
+                 "proofs/Calculus.lean", "proofs/Calculus")
+    if listed.returncode != 0:
+        raise SystemExit(f"core_mutants: cannot read {commit}: {listed.stderr.strip()}")
+    return {path: git("show", f"{commit}:{path}").stdout for path in listed.stdout.split()}
+
+
+def stale_since(commit: str) -> str:
+    """`all`, `none` or the comma-separated core mutants to calibrate on a ship
+    run whose proof record was made at `commit` (WRITFOLD_CORE_MUTANTS)."""
+    names = stale(tree_at(commit), tree_at(None))
+    return "all" if names is None else ",".join(names) or "none"
+
+
+def self_test() -> None:
+    def source(*mutants: str, extra: str = "") -> str:
+        return ("x = 1\nCORE_MUTANTS = (\n" + "".join(mutants) + ")\n" + extra
+                + "DERIVED = {\n    'a': 'b',\n}\n")
+    a = "    CoreMutant('a', 'Word.lean', 'w', 'x', ('T.a',)),\n"
+    b = "    CoreMutant('b', 'Site.lean', 's', 't', ('T.b',)),\n"
+    c = "    CoreMutant('c', 'Life.lean', 'l', 'm', ('T.c',)),\n"
+    base = {
+        "laws/core_mutants.py": source(a, b, c),
+        "proofs/gate.sh": "gate\n",
+        "proofs/Calculus.lean": "import Calculus.Word\nimport Calculus.Site\nimport Calculus.Life\n",
+        "proofs/Calculus/Word.lean": "def w := 1\n",
+        "proofs/Calculus/Site.lean": "import Calculus.Word\ndef s := 1\n",
+        "proofs/Calculus/Life.lean": "import Calculus.Word\ndef l := 1\n",
+    }
+    assert stale(base, dict(base)) == [], "nothing changed"
+    # Word's cone holds every file that imports it; Site's does not hold Life
+    edited = dict(base, **{"proofs/Calculus/Life.lean": "import Calculus.Word\ndef l := 2\n"})
+    assert stale(base, edited) == ["a", "c"], stale(base, edited)
+    entry = dict(base, **{"laws/core_mutants.py": source(a, b.replace("'t'", "'u'"), c)})
+    assert stale(base, entry) == ["b"], stale(base, entry)
+    d = "    CoreMutant('d', 'Site.lean', 's', 'v', ()),\n"
+    added = dict(base, **{"laws/core_mutants.py": source(a, b, c, d)})
+    assert stale(base, added) == ["d"], stale(base, added)
+    derived = dict(base, **{"laws/core_mutants.py": source(a, b, c).replace("'b',\n}", "'c',\n}")})
+    assert stale(base, derived) == [], "DERIVED feeds only the static checks"
+    # a new calculus file importing Site widens Site's and Word's cones
+    gated = dict(base, **{"proofs/Calculus/Gated.lean": "import Calculus.Site\ndef g := 1\n",
+                          "proofs/Calculus.lean": base["proofs/Calculus.lean"] + "import Calculus.Gated\n"})
+    assert stale(base, gated) == ["a", "b"], stale(base, gated)
+    assert stale(base, dict(base, **{"proofs/gate.sh": "other\n"})) is None
+    assert stale(base, dict(base, **{"laws/core_mutants.py": source(a, b, c, extra="y = 2\n")})) is None
+    assert stale({k: v for k, v in base.items() if k != "laws/core_mutants.py"}, base) is None
+    print("core_mutants: self-test ok")
+
+
 def main() -> None:
+    if sys.argv[1:] == ["--self-test"]:
+        return self_test()
+    if sys.argv[1:2] == ["--stale"] and len(sys.argv) == 3:
+        print(stale_since(sys.argv[2]))
+        return
     if missing := unclaimed():
         raise SystemExit(f"FAIL: theorems named by core mutants are not audited claims: {missing}")
     if bad := foreign_imports():

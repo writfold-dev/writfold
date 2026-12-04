@@ -20,9 +20,14 @@ Issues: [#361](https://github.com/writfold-dev/writfold/issues/361) (cone
 binding, cargo-tauten 0.6.0),
 [#362](https://github.com/writfold-dev/writfold/issues/362) (the shared
 `Types.lean`), [#363](https://github.com/writfold-dev/writfold/issues/363)
-(mutant workers on their own CPU sets) and
+(mutant workers on their own CPU sets),
 [#364](https://github.com/writfold-dev/writfold/issues/364) (new and changed
-mutants first, a plan before the gate), in the milestone "Release speed". It follows
+mutants first, a plan before the gate),
+[#388](https://github.com/writfold-dev/writfold/issues/388) (the split's
+order), [#389](https://github.com/writfold-dev/writfold/issues/389) (theorem
+files importing hubs) and
+[#390](https://github.com/writfold-dev/writfold/issues/390) (core mutants by
+cone), in the milestone "Release speed". It follows
 [Release speed](2026-11-22-release-speed.md) and
 [the split translation](2026-11-22-split-translation.md).
 
@@ -126,6 +131,70 @@ release) to every claim.
     The rest are #389 (a calculus change and new theorem files importing
     hubs, both in the same 327 cones) and #390 (core mutants by cone).
 
+### Narrower cones (#389, #390)
+
+13. **A theorem file imports the files whose declarations it uses** (#389;
+    rule 7 extended to theorem files). Most of what made cones wide was a
+    theorem file importing a hub for one word or lemma: 27 of the other 28
+    files under `Writfold/Conform/` imported `Conform/Words.lean` (14
+    directly),
+    which imported the translations of `policy`, `account` and `bind`, and
+    files such as
+    `Conform/Where.lean` imported `Conform/Life.lean` for `fitOf` alone, so
+    every mutant reaching a hub's imports had every file importing the hub,
+    and the calculus files those import, in its cone. The shared
+    declarations now live in leaves that import only what they use:
+    `Conform/Words.lean` keeps the dictionary words that read only types
+    files and `Calculus.Word`, `Account` and `Evidence` (and gains
+    `verdictTri`, `passageOf`, `endingTri`, `metTri`, `Admit.ofBool` and
+    `Admit.keptTri`); a word over a type declared in a kernel's translation
+    has its own leaf (`WordsPolicy`, `WordsBind`, `WordsPlan`, `WordsPin`,
+    `WordsReferent`), as do the vocabulary and lifecycle words
+    (`WordsVocab`, `WordsLife`), shared lemmas (`Resolve`, `Search`,
+    `GuardMet`, `Complete`) and `Plan.lean`'s list function
+    `leastFailing` (`Writfold/Least.lean`). Each theorem file's imports
+    were then cut to the files its declarations use, read from Lean itself
+    (the constants each declaration's type and value use, from the built
+    environment), where that makes some cone smaller. Every declaration
+    keeps its name, namespace and text: 4535 names before and after, 49
+    moved, the axiom audit unchanged (3670 theorems, 1663 required claims).
+    A new theorem file imports the smallest files it needs, never a hub for
+    transitivity; a lemma it shares with a hub goes to a leaf both import.
+14. **`scripts/mutant_cones.py` says what brought a file into each cone**
+    (#389). For every Lean file changed since the record it prints, under
+    the count, the reasons with their mutant counts: `import M` when the
+    file itself imports what the mutant changed through `M` (a new theorem
+    file importing a hub), `via F` when an importer `F` of what the mutant
+    changed imports it (a calculus file held by the theorem files that
+    import it), `changed` when it is the changed file.
+    `--explain FILE` prints the same for any file. `scripts/release claims`
+    prints it before the gate, as before.
+15. **Each core mutant is bound to its own calculus cone** (#390). On a ship
+    run `scripts/release claims` sets `WRITFOLD_CORE_MUTANTS` to what
+    `laws/core_mutants.py --stale COMMIT` prints for the record's commit:
+    every core mutant that is new, whose `CoreMutant(...)` entry differs by
+    value, or whose import cone over the calculus (its mutated file, the
+    calculus files importing it, and everything they import, rooted at
+    `Calculus.lean`: tauten's rule for kernel mutants, the same
+    `scripts/mutant_cones.py` code) changed shape or holds a file whose bytes
+    changed; `all` when anything every core mutant reads changed (the Lake
+    pins, `proofs/Dockerfile`, `proofs/gate.sh`, `proofs/lean_build.py`, or
+    `laws/core_mutants.py` outside `CORE_MUTANTS` and `DERIVED`); `none`
+    when the list is empty. `proofs/gate.sh` runs a list with
+    `--only`. `DERIVED` and the other static checks feed no calibration and
+    run on every gate run. A full run calibrates all of them.
+16. **No calculus file is split** (#389's third proposal, measured). After
+    decision 13, `Calculus/Instance.lean` and `Calculus/Where.lean` are in
+    55 of 611 cones (341 at dev.68's tree); the 38 dev.67 mutants still
+    bound by cone all had their cones widened by the new kernel's own
+    theorem files too, so splitting `Instance.lean` frees none of them,
+    and a core mutant below `Instance.lean` holds every calculus file that
+    imports its file whatever the split. The calculus files in the most
+    cones are the ones every link reads (`Word` 592, `Account` and
+    `Evidence` 568, `Life` 452, `Referent` 433 of 611); rule 7 still
+    governs edits to them, and `mutant_cones.py` names the theorem files
+    that hold them.
+
 ### Scheduling and order (#363, #364)
 
 8. **Each mutant worker runs on its own CPU set** (`proofs/lean_build.py`).
@@ -203,6 +272,20 @@ release) to every claim.
   rebuilds every file that does, by its traces; the pass condition (exactly
   the named theorems fail) is unchanged. It is the argument kernel mutants
   have rested on since #95.
+- **Narrower imports narrow cones, not what is checked** (#389). Which file
+  holds a declaration and what a file imports decide which cones hold it;
+  tauten computes the cones from the imports as before, and Lean checks
+  every import list (a file cannot use what it does not import), so a cone
+  cannot leave out a file a mutant's build elaborates. No statement or proof
+  changed text; the full build and the axiom audit report the same theorems.
+- **A core mutant's reuse needs the same bytes it read** (#390). Its verdict
+  is reused only when its entry is equal by value, every file of its calculus
+  cone is byte-identical and the cone has the same files, and nothing every
+  core mutant reads changed; otherwise it calibrates. A calculus file outside
+  the cone does not import the mutated file, so it is not rebuilt (the
+  passing build's output is copied, as above) and cannot fail under it.
+  Every comparison is with the record's commit by content, so reuse is
+  transitive across records; a full run calibrates every core mutant.
 - **Every stage still runs on every release**: extraction, drift, the full
   `lake build` (default targets, `Audit` included), the axiom audit,
   totality and law coverage. Core mutants run whenever what they read
@@ -225,6 +308,33 @@ mutant's `changed` approximated by its module's translation file):
 The first ship run after the move re-runs everything once (new inputs, tool
 identities, the version 3 record); the owner runs
 `scripts/release claims --full` for it.
+
+Decisions 13 and 15, replayed on the last two release shapes (#389, #390).
+Kernel mutants: tauten's cone rule (`scripts/mutant_cones.py`) over the
+trees of each shape, with each mutant's recorded `changed`; dev.66 and dev.67
+both under the canonical split (decision 12), dev.67 → dev.68 from the
+canonical dev.67 tree (d906ca72) to dev.68's (86c4aaba). "After" applies the
+same moves and import cuts to both trees of a shape, moving only
+declarations the older tree has (a new file keeps what it declares), with
+the claim-input re-runs (a claim's `lean:` or `proof:` input, or a new
+mutant) taken from the two records and unchanged by the layout. Core
+mutants: `laws/core_mutants.py --stale` between the two release commits.
+
+| Shape | Kernel mutants, before | Kernel mutants, after | Core mutants, before | Core mutants, after |
+|---|---|---|---|---|
+| dev.66 → dev.67 (new kernel `instance`, two calculus files) | 349 of 603 (314 by cone, 35 by claim inputs or new) | 73 (38 by cone, 35) | 183 of 183 | 132 (5 new, 2 entries, 125 by cone) |
+| dev.67 → dev.68 (gate inputs, a new calculus file) | 589 of 611 (110 by cone, 479 by claim inputs or new) | 576 (97 by cone, 479) | 200 of 200 | 81 (17 new, 64 by cone) |
+
+On dev.67's shape the 38 left are mutants of `vocab`, `account` and the
+types the new `instance` kernel reads: its translation and theorem files
+import their modules, so the cones widen, and the calculus change is in the
+same cones. On dev.68's shape 471 of the 479 belong to claims whose `lean:`
+inputs moved with `gate.input`'s functions, which their proofs use, and the 97 by
+cone hold the changed `Extracted/WritfoldCore/Gate.lean` through the
+kernels' own translation imports (`delivery`, `pin`, `units`). Over the
+dev.68 record, the median cone is 70 files instead of 145 (the sum over
+mutants 49484 instead of 80819), and 27 of 129 calculus and theorem files
+are in more than half the cones instead of 87 of 117.
 
 ## Still to measure (acceptance of #361 and #362)
 
@@ -263,3 +373,19 @@ and no `unbound:` input in the version 3 record. Recorded in
   `docs/writfold/aeneas.md`): 58 to 61 s a mutant unpinned, 10 to 11.5 s at
   3 × 2 pinned, so the default width is 2. With a deliberately wrong first
   mutant, the run stopped at 34 s with 4 mutants `NOT-RUN` and exit 1.
+- 2026-12-04: decisions 13 to 16 added for #389 and #390 (same milestone).
+  How reuse stays bound to identical inputs: kernel mutants are still bound
+  by tauten's own rule (decision 1) to every byte of their cones; what
+  changed is only which files a cone holds, computed by tauten from import
+  lines Lean checks, and every moved declaration is the same text under the
+  same name (4535 names, 3670 audited theorems, 1663 required claims, as
+  before). Core mutants were bound to every calculus file and now to their
+  own cone, compared byte for byte with the record's commit, with the
+  entry compared by value and every input they share (the Lake pins, the
+  image, `gate.sh`, `lean_build.py`, the rest of `laws/core_mutants.py`)
+  forcing all of them; the soundness argument is the one kernel mutants
+  and the copied build (#363) rest on. The explain mode decides nothing.
+  The moves change the bytes of 29 theorem files and the umbrella and add
+  12, and `proofs/gate.sh` changed, so the next claims run re-calibrates
+  every mutant once. Checked in `writfold-proofs:tauten` (10 CPUs): `lake build
+  Writfold Calculus Audit` (1995 jobs), axiom audit ok.

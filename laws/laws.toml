@@ -1547,10 +1547,6 @@ function = "runs.shown"
 why = "which runs a listing shows under a filter: presentation (shown_spec), no law of the calculus"
 
 [[out]]
-function = "units.pairs"
-why = "enumerates the member pairs of a generated checklist under a cap (pairs_spec): enumeration, no law of the calculus"
-
-[[out]]
 function = "units.unit_moved"
 why = "names the first input of a unit that moved (unit_first_moved): a byte comparison's report, no law of the calculus"
 
@@ -2781,3 +2777,57 @@ function = "guard.call.carried"
 implements = "Calculus.Call.carried"
 theorem = "Writfold.Core.Conform.carried_implements"
 laws = ["Calculus.carried_disjoint"]
+
+# --- #371, #387 what a remembered event covered of its subject; #375 units per member ---
+
+[[word]]
+type = "extent.Coverage"
+core = "Calculus.Tri"
+abstraction = "coverageTri"
+onto = "coverageTri_onto"
+
+[[link]]
+function = "extent.coverage"
+implements = "Calculus.covered"
+theorem = "Writfold.Core.Conform.extent_coverage_implements"
+laws = ["Calculus.covered_yes_iff", "Calculus.unaccounted_never_covered", "Calculus.part_never_covered"]
+
+[[link]]
+function = "extent.chain"
+implements = "Calculus.reach"
+theorem = "Writfold.Core.Conform.extent_chain_implements"
+laws = ["Calculus.reach_is_returned", "Calculus.chained_whole_iff", "Calculus.gap_adds_nothing", "Calculus.reach_sublist"]
+
+[[link]]
+function = "extent.extend"
+implements = "Calculus.Span.extend"
+theorem = "Writfold.Core.Extent.extend_spec"
+laws = ["Calculus.reach_step_ge", "Calculus.reach_step_mono"]
+
+[[out]]
+function = "extent.fits"
+why = "whether a read's counts are of the file the first read names and lie in it (fits_spec): the premise of the account extent.chain is linked under"
+
+[[link]]
+function = "extent.read_witness"
+implements = "Calculus.witnessed"
+theorem = "Writfold.Core.Conform.read_witness_implements"
+laws = ["Calculus.plain_read_any_extent", "Calculus.whole_read_needs_account", "Calculus.unread_never_witnessed"]
+
+[[link]]
+function = "extent.told"
+implements = "Calculus.lineWitness"
+theorem = "Writfold.Core.Conform.told_implements"
+laws = ["Calculus.uncut_line_unchanged", "Calculus.cut_last_never_witnesses", "Calculus.cut_only_withholds", "Calculus.cut_witness_is_whole"]
+
+[[link]]
+function = "listing.each"
+implements = "Calculus.Enumerates"
+theorem = "Writfold.Core.Conform.each_implements"
+laws = ["Calculus.enumerated_cover_is_whole"]
+
+[[link]]
+function = "units.pairs"
+implements = "Calculus.Enumerates"
+theorem = "Writfold.Core.Conform.pairs_implements"
+laws = ["Calculus.enumerated_cover_is_whole"]

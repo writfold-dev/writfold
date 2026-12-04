@@ -16,7 +16,7 @@ pub const SCHEMA: &str = "writfold-guard-rule/1";
 pub const DIR: &str = ".writfold/guards";
 /// The requirement names a rule may use; `gate:<id>` names one gate, and
 /// `saw:<kind>:<pattern>` an event the harness reported this session.
-pub const REQUIREMENTS: [&str; 13] = [
+pub const REQUIREMENTS: [&str; 14] = [
     "run.current",
     "invocation.prepared:<profile>",
     "never",
@@ -26,6 +26,7 @@ pub const REQUIREMENTS: [&str; 13] = [
     "step.met",
     "step.settled",
     "saw:file.read:<glob>",
+    "saw:file.read.whole:<glob>",
     "saw:shell:<words>",
     "saw:skill:<name>",
     "saw:spawn:<type>",
@@ -101,8 +102,10 @@ pub enum Require {
     /// `step.met`, or the current step is a spent loop (#79).
     StepSettled,
     /// The session's ledger holds, since the last cut and by this actor,
-    /// an event of this kind that the pattern names (#186).
-    Saw(Kind, String),
+    /// an event of this kind that the pattern names (#186); with `true`
+    /// (`saw:file.read.whole:`, #371), reads of a file the pattern names
+    /// that reach its last line in order.
+    Saw(Kind, String, bool),
     /// Every KB record of this clone is on the upstream its branch tracks,
     /// as last fetched or pushed (#243).
     Published,
@@ -126,7 +129,8 @@ impl Require {
             Require::StepMet => "step.met".into(),
             Require::StepSettled => "step.settled".into(),
             Require::Gate(id) => format!("gate:{id}"),
-            Require::Saw(kind, pattern) => format!("saw:{}:{pattern}", kind.name()),
+            Require::Saw(kind, pattern, true) => format!("saw:{}.whole:{pattern}", kind.name()),
+            Require::Saw(kind, pattern, false) => format!("saw:{}:{pattern}", kind.name()),
         }
     }
 
@@ -152,12 +156,16 @@ impl Require {
 }
 
 /// `saw:<kind>:<pattern>`, with a kind of [`SAW_KINDS`] and a pattern
-/// that names something.
+/// that names something; `saw:file.read.whole:<glob>` asks for the whole.
 fn saw(text: &str) -> Option<Require> {
     let (kind, pattern) = text.strip_prefix("saw:")?.split_once(':')?;
+    let (kind, whole) = match kind {
+        "file.read.whole" => ("file.read", true),
+        other => (other, false),
+    };
     let kind = Kind::parse(kind).filter(|k| SAW_KINDS.contains(k))?;
     let pattern = pattern.trim();
-    (!pattern.is_empty()).then(|| Require::Saw(kind, pattern.to_owned()))
+    (!pattern.is_empty()).then(|| Require::Saw(kind, pattern.to_owned(), whole))
 }
 
 /// One parsed rule.

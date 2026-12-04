@@ -1,7 +1,7 @@
 import Writfold.Adopt
-import Writfold.Conform.Premise
-import Writfold.Conform.AdmissionGuard
 import Calculus.Adopted
+import Writfold.Conform.Words
+import Writfold.Conform.WordsPin
 
 /-!
 # Premise adoption linked (#327)

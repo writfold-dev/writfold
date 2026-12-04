@@ -8,8 +8,8 @@
 # Arguments pass through to proofs/mutants.py: `[gate] try` appends
 # `--only a,b`, so `cargo tauten proofs --level ship` and `proofs try` run
 # every stage but only the named mutants (#91). The site pre-flight runs
-# first, on every mutant, either way (#92). WRITFOLD_CORE_MUTANTS (all or
-# none, proofs/gate.sh) passes through to the container, and so do
+# first, on every mutant, either way (#92). WRITFOLD_CORE_MUTANTS (all,
+# none or names, proofs/gate.sh) passes through to the container, and so do
 # WRITFOLD_MUTANTS_FIRST (the mutants to run first, stopping on their first
 # failure, #364) and the worker shape WRITFOLD_MUTANT_WIDTH, _JOBS, _PIN
 # (#363) when set; none of them changes a verdict.

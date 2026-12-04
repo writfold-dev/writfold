@@ -1,14 +1,12 @@
 import Extracted.WritfoldCore.Account.Types
-import Extracted.WritfoldCore.Bind.Types
 import Extracted.WritfoldCore.Guard.Types
 import Extracted.WritfoldCore.Inventory.Types
 import Extracted.WritfoldCore.Types
 import Calculus.Word
 import Calculus.Account
 import Calculus.Evidence
-import Extracted.WritfoldCore.Policy
-import Extracted.WritfoldCore.Account
-import Extracted.WritfoldCore.Bind
+import Extracted.WritfoldCore.Gate.Types
+import Extracted.WritfoldCore.Passage.Types
 
 /-!
 # The dictionary (#206, RFC 2026-11-27-calculus-in-lean)
@@ -16,6 +14,11 @@ import Extracted.WritfoldCore.Bind
 One abstraction per Rust word type onto a word of the calculus, each with
 an `_onto` theorem: every core word is the image of some Rust word, so no
 abstraction is a constant that would make a link vacuous.
+
+This file holds the words over types files only, so importing it adds no
+kernel's translation to a file's import cone; a word over a type a kernel's
+translation declares, or one that needs a larger calculus file, is in its
+own `Words<Subject>.lean` (#389).
 -/
 
 open writfold_core
@@ -93,12 +96,6 @@ theorem standingOf_onto (s : Calculus.Standing) (h : s ≠ .reported) : ∃ g, s
   · exact ⟨.Checked .Open, rfl⟩
   · exact ⟨.Checked .Unknown, rfl⟩
 
-/-- A policy's accepted standings. -/
-def acceptOf (a : policy.Accept) : Calculus.Accept := ⟨a.satisfied, a.attested, a.waived⟩
-
-theorem acceptOf_onto (a : Calculus.Accept) : ∃ p, acceptOf p = a :=
-  ⟨⟨a.satisfied, a.attested, a.waived⟩, rfl⟩
-
 /-- An account's member as the calculus's member. -/
 def memberOf : account.Member → Calculus.Member
   | .Judged => .judged
@@ -111,78 +108,66 @@ theorem memberOf_onto (m : Calculus.Member) : ∃ a, memberOf a = m := by
   · exact ⟨.DeclaredOut, rfl⟩
   · exact ⟨.Remainder, rfl⟩
 
-/-- What a checklist item asks of its references (law P). -/
-def needBinding : bind.Need → Calculus.Binding
-  | .Any => .any
-  | .Own => .own
-  | .Named => .named
+/-- A verdict onto `Tri`: fresh holds; a verdict that could not be told, a
+mark and a due recheck say nothing; every other word says it does not. -/
+def verdictTri : verdict.Verdict → Calculus.Tri
+  | .Fresh => .yes
+  | .Unverifiable | .Marked | .Due => .unknown
+  | _ => .no
 
-theorem needBinding_onto (b : Calculus.Binding) : ∃ n, needBinding n = b := by
-  cases b
-  · exact ⟨.Named, rfl⟩
-  · exact ⟨.Own, rfl⟩
-  · exact ⟨.Any, rfl⟩
-
-/-- How a reference is tied to an item: the classes of `(named, aim)` law P
-tells apart. -/
-def boundTie : bind.Bound → Calculus.Tie
-  | .Named => .named
-  | .This => .this
-  | .Other => .other
-  | .Unbound => .unbound
-
-theorem boundTie_onto (t : Calculus.Tie) : ∃ b, boundTie b = t := by
+theorem verdictTri_onto (t : Calculus.Tri) : ∃ v, verdictTri v = t := by
   cases t
-  · exact ⟨.Named, rfl⟩
-  · exact ⟨.This, rfl⟩
-  · exact ⟨.Other, rfl⟩
-  · exact ⟨.Unbound, rfl⟩
+  · exact ⟨.Fresh, rfl⟩
+  · exact ⟨.Changed, rfl⟩
+  · exact ⟨.Unverifiable, rfl⟩
 
-/-- Who issued a reference (law P). -/
-def issuerOf : bind.Issuer → Calculus.Issuer
-  | .Check => .check
-  | .Citation => .citation
-  | .Report => .report
-  | .Look => .look
-  | .Statement => .statement
+/-- The kernel's passage, as the calculus's. -/
+def passageOf : passage.Passage → Calculus.Passage
+  | .Clean => .clean
+  | .OnRecord => .onRecord
+  | .Refused => .refused
 
-theorem issuerOf_onto (i : Calculus.Issuer) : ∃ b, issuerOf b = i := by
-  cases i
-  · exact ⟨.Check, rfl⟩
-  · exact ⟨.Citation, rfl⟩
-  · exact ⟨.Report, rfl⟩
-  · exact ⟨.Look, rfl⟩
-  · exact ⟨.Statement, rfl⟩
+theorem passageOf_onto (p : Calculus.Passage) : ∃ x, passageOf x = p := by
+  cases p
+  · exact ⟨.Clean, rfl⟩
+  · exact ⟨.OnRecord, rfl⟩
+  · exact ⟨.Refused, rfl⟩
 
-/-- Who a reference was made for, seen from the item. -/
-def forAim : bind.For → Calculus.Aim
-  | .Nobody => .nobody
-  | .This => .this
-  | .Other => .other
+namespace Admit
 
-theorem forAim_onto (a : Calculus.Aim) : ∃ f, forAim f = a := by
-  cases a
-  · exact ⟨.This, rfl⟩
-  · exact ⟨.Other, rfl⟩
-  · exact ⟨.Nobody, rfl⟩
+/-- A two-valued answer as a word of the calculus. -/
+def ofBool : Bool → Calculus.Tri
+  | true => .yes
+  | false => .no
 
-/-- The issuers a checklist takes, as a want's `takes`. -/
-def takesFn (a : bind.Takes) : Calculus.Issuer → Bool
-  | .check => a.check
-  | .citation => a.citation
-  | .report => a.report
-  | .look => a.look
-  | .statement => a.statement
+@[simp] theorem ofBool_true : ofBool true = .yes := rfl
+@[simp] theorem ofBool_false : ofBool false = .no := rfl
 
-/-- A reference's tie read back as the pair `(named, aim)` it stands for. -/
-def tieCited (g : Bool) (i : Calculus.Issuer) : Calculus.Tie → Calculus.Cited
-  | .named => ⟨g, i, .nobody, true⟩
-  | .this => ⟨g, i, .this, false⟩
-  | .other => ⟨g, i, .other, false⟩
-  | .unbound => ⟨g, i, .nobody, false⟩
+theorem ofBool_admits (b : Bool) : (ofBool b).admits = b := by cases b <;> rfl
 
-/-- One cited reference as law P sees it. -/
-def citedOf (r : bind.Ref) : Calculus.Cited :=
-  tieCited r.grounded (issuerOf r.issuer) (boundTie r.bound)
+@[simp] theorem ofBool_eq_yes (b : Bool) : ofBool b = .yes ↔ b = true := by cases b <;> simp [ofBool]
+@[simp] theorem ofBool_ne_unknown (b : Bool) : ofBool b ≠ .unknown := by cases b <;> simp [ofBool]
+
+/-- Kept outputs: missing ones leave a pass undecided. -/
+def keptTri : gate.Kept → Calculus.Tri
+  | .Missing => .unknown
+  | _ => .yes
+
+end Admit
+
+/-- A process's ending as a word: exit 0 holds, another exit code fails,
+a signal, a timeout or an error could not be told. -/
+def endingTri : gate.Ending → Calculus.Tri
+  | .Exited i => if i.val = 0 then .yes else .no
+  | _ => .unknown
+
+theorem endingTri_onto (t : Calculus.Tri) : ∃ e, endingTri e = t := by
+  cases t
+  · exact ⟨.Exited 0#i32, rfl⟩
+  · exact ⟨.Exited 1#i32, rfl⟩
+  · exact ⟨.Signaled, rfl⟩
+
+/-- Whether every gate of a step still holds. -/
+def metTri (met : List Bool) : Calculus.Tri := if false ∈ met then .no else .yes
 
 end Writfold.Core.Conform

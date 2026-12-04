@@ -1,5 +1,4 @@
 import Writfold.Invariant
-import Writfold.Conform.Life
 import Calculus.Invariant
 
 /-!

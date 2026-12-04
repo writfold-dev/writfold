@@ -12,11 +12,22 @@ binds"), read, not tauten's code: tauten decides, this only reports.
 
     python3 scripts/mutant_cones.py COMMIT    each Lean file changed since COMMIT,
                                               with the number of mutants whose cone holds it
+                                              and what brought it there (#389)
+    python3 scripts/mutant_cones.py --explain FILE
+                                              why FILE (a path under proofs/) is in each cone
     python3 scripts/mutant_cones.py --stats   cone sizes, per translation module
     python3 scripts/mutant_cones.py --self-test
+
+A file is in a mutant's cone for one of two reasons (#389). It imports,
+directly or not, a file the mutant changed: then the imports that lead there
+brought it in (a new theorem file importing a hub joins the cone of every
+mutant the hub reaches). Or an importer of the changed file imports it: then
+the lowest such importers hold it (a calculus file is in the cone of every
+mutant some theorem file importing it reaches).
 """
 from __future__ import annotations
 
+from collections import Counter
 import json
 from pathlib import Path
 import re
@@ -72,11 +83,8 @@ class Graph:
                 todo.extend(self.edges(path))
         return seen
 
-    def cone(self, changed: list[str]) -> set[str] | None:
-        """The files a mutant that changed `changed` is bound to; None when
-        tauten binds it to every Lean file."""
-        if not changed or any(p not in self.imports for p in changed):
-            return None
+    def importers(self, changed: list[str]) -> set[str]:
+        """The changed files and the built files that import one, directly or not."""
         built = self.closure(self.roots) if self.roots else set(self.imports)
         importers = set(changed)
         grew = True
@@ -86,7 +94,45 @@ class Graph:
                 if path not in importers and any(i in importers for i in self.edges(path)):
                     importers.add(path)
                     grew = True
-        return self.closure([p for p in importers if p in changed or not self.only[p]])
+        return importers
+
+    def starts(self, changed: list[str]) -> list[str]:
+        """The importers the cone is the closure of: a file of nothing but
+        imports cannot fail, so it holds nothing unless it was changed."""
+        return [p for p in self.importers(changed) if p in changed or not self.only[p]]
+
+    def cone(self, changed: list[str]) -> set[str] | None:
+        """The files a mutant that changed `changed` is bound to; None when
+        tauten binds it to every Lean file."""
+        if not changed or any(p not in self.imports for p in changed):
+            return None
+        return self.closure(self.starts(changed))
+
+    def why(self, path: str, changed: list[str]) -> list[str]:
+        """Why `path` is in the cone of a mutant that changed `changed` (#389):
+        `import M` for each import of `path` that leads to a changed file when
+        `path` is itself an importer, else `via F` for each lowest importer F
+        that imports it; [] when it is not in the cone."""
+        if not changed or any(p not in self.imports for p in changed):
+            return ["every file"]
+        importers = self.importers(changed)
+        if path in changed:
+            return ["changed"]
+        starts = self.starts(changed)
+        if path in starts:
+            return [f"import {m}" for m, f in zip(self.imports[path], self.files(path))
+                    if f in importers]
+        holding = [s for s in starts if path in self.closure([s])]
+        return [f"via {s}" for s in sorted(holding)
+                if not any(o != s and o in self.closure([s]) for o in holding)]
+
+    def files(self, path: str) -> list[str | None]:
+        """Each import of `path` as a project file (None outside the project)."""
+        out = []
+        for module in self.imports.get(path, []):
+            file = module.replace(".", "/") + ".lean"
+            out.append(file if file in self.imports else None)
+        return out
 
 
 def tree(proofs: Path) -> dict[str, str]:
@@ -118,10 +164,33 @@ def holders(g: Graph, changes: dict[str, list[str] | None], files: list[str]) ->
     return {f: sum(1 for cone in cones.values() if cone is None or f in cone) for f in files}
 
 
-def changed_since(commit: str) -> list[str]:
-    out = subprocess.run(["git", "diff", "--name-only", commit, "--", "proofs"], cwd=ROOT,
-                         capture_output=True, text=True, check=True).stdout.split()
-    return sorted(p.removeprefix("proofs/") for p in out if p.endswith(".lean"))
+def explain(g: Graph, changes: dict[str, list[str] | None], path: str, top: int = 0) -> list[str]:
+    """What brought `path` into each cone that holds it (#389), most mutants
+    first: `import M` (path imports what the mutant changed through M) or
+    `via F` (an importer F of what it changed imports path). `top` keeps
+    that many reasons (0: all)."""
+    reasons: Counter[str] = Counter()
+    for c in changes.values():
+        for reason in (g.why(path, c) if c is not None else ["every file"]):
+            reasons[reason] += 1
+    ranked = reasons.most_common(top or None)
+    rest = len(reasons) - len(ranked)
+    return [f"  {reason}: {count}" for reason, count in ranked] + ([f"  ... {rest} more"] if rest else [])
+
+
+def changed_since(commit: str) -> tuple[list[str], set[str]]:
+    """The Lean files under proofs/ changed since `commit`, and those of them that are new."""
+    out = subprocess.run(["git", "diff", "--name-status", commit, "--", "proofs"], cwd=ROOT,
+                         capture_output=True, text=True, check=True).stdout.splitlines()
+    files, new = [], set()
+    for line in out:
+        status, *paths = line.split("\t")
+        path = paths[-1].removeprefix("proofs/")
+        if path.endswith(".lean") and not status.startswith("D"):
+            files.append(path)
+            if status.startswith(("A", "R", "C")):
+                new.add(path)
+    return sorted(files), new
 
 
 def report(commit: str | None = None) -> list[str]:
@@ -130,14 +199,17 @@ def report(commit: str | None = None) -> list[str]:
     commit = commit or recorded
     if commit is None:
         return ["the proof record names no commit: every mutant runs"]
-    files = changed_since(commit)
+    files, new = changed_since(commit)
     if not files:
         return [f"no Lean file under proofs/ changed since {commit[:12]}"]
     known = sum(1 for c in changes.values() if c is not None)
     lines = [f"{len(files)} Lean file(s) changed since {commit[:12]}; "
              f"{known} of {len(changes)} mutants have a recorded cone (the others hold every file)"]
-    for path, count in holders(graph(proofs), changes, files).items():
-        lines.append(f"{path}: in the cone of {count} of {len(changes)} mutants")
+    g = graph(proofs)
+    for path, count in holders(g, changes, files).items():
+        lines.append(f"{path}{' (new)' if path in new else ''}: in the cone of {count} of {len(changes)} mutants")
+        if count:
+            lines += explain(g, changes, path, top=4)
     return lines
 
 
@@ -178,6 +250,19 @@ def self_test() -> None:
     counts = holders(g, {"m": ["Extracted/WritfoldCore/A.lean"], "n": None},
                      ["Extracted/WritfoldCore/Types.lean", "Writfold/B.lean"])
     assert counts == {"Extracted/WritfoldCore/Types.lean": 2, "Writfold/B.lean": 1}, counts
+    # #389: what brought a file into a cone
+    changed = ["Extracted/WritfoldCore/A.lean"]
+    assert g.why("Writfold/A.lean", changed) == ["import Extracted.WritfoldCore.A"], g.why("Writfold/A.lean", changed)
+    assert g.why("Extracted/WritfoldCore/Types.lean", changed) == ["via Extracted/WritfoldCore/A.lean"]
+    assert g.why("Extracted/WritfoldCore/A.lean", changed) == ["changed"]
+    assert g.why("Writfold/B.lean", changed) == []
+    hub = dict(files, **{"Writfold/C.lean": "import Writfold.A\nimport Writfold.B\ntheorem c : True := trivial\n",
+                         "Writfold.lean": files["Writfold.lean"] + "import Writfold.C\n"})
+    h = Graph(hub, ["Writfold.lean"])
+    assert h.why("Writfold/C.lean", changed) == ["import Writfold.A"], h.why("Writfold/C.lean", changed)
+    assert h.why("Writfold/B.lean", changed) == ["via Writfold/C.lean"], h.why("Writfold/B.lean", changed)
+    lines = explain(h, {"m": changed, "n": None}, "Writfold/B.lean")
+    assert lines == ["  via Writfold/C.lean: 1", "  every file: 1"], lines
     print("mutant_cones: self-test ok")
 
 
@@ -186,6 +271,13 @@ def main(argv: list[str]) -> int:
         self_test()
     elif argv == ["--stats"]:
         print("\n".join(stats(graph(ROOT / "proofs"))))
+    elif len(argv) == 2 and argv[0] == "--explain":
+        changes, _ = recorded_changes(ROOT / "proofs")
+        path = argv[1].removeprefix("proofs/")
+        g = graph(ROOT / "proofs")
+        count = holders(g, changes, [path])[path]
+        print(f"{path}: in the cone of {count} of {len(changes)} mutants")
+        print("\n".join(explain(g, changes, path)))
     elif len(argv) <= 1 and not (argv and argv[0].startswith("-")):
         print("\n".join(report(argv[0] if argv else None)))
     else:

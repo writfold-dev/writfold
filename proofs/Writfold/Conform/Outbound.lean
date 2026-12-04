@@ -1,5 +1,6 @@
-import Writfold.Conform.Site
 import Writfold.Outbound
+import Calculus.Site
+import Writfold.Conform.Words
 
 /-!
 # Links: the outbound remainder is law S, folded (#187)

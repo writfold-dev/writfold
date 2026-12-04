@@ -1,5 +1,5 @@
-import Writfold.Conform.AdmissionGuard
 import Writfold.Direct
+import Writfold.Conform.Words
 
 /-!
 # `command.direct` implements `Calculus.Tri.all` (#228)

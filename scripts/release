@@ -178,7 +178,8 @@ def claims(level: str, checked: bool = True) -> None:
     for line in sh("python3", "scripts/mutant_cones.py").splitlines():
         say(line)
     core = core_mutants(level)
-    say(f"core mutants: {core}")
+    listed = [] if core in ("all", "none") else core.split(",")
+    say(f"core mutants: {len(listed)} by cone: {core}" if listed else f"core mutants: {core}")
     # #363, #364: the host load, the plan (a refusal stops here, before any
     # image is built), the predicted duration, and the mutants new or changed
     # since the record, which run first and stop the gate on a failure.
@@ -203,19 +204,14 @@ def claims(level: str, checked: bool = True) -> None:
     say(f"claims recorded in {int(time.monotonic() - started)} s; commit proofs/claims.json")
 
 
-# What the calculus's core mutants read (#361): when none of it changed since
-# the commit the proof record was made at, their verdicts are those of that
-# run, and the gate runs only their static checks.
-# Their static checks (every calculus claim of Audit.lean named or derived)
-# run on every gate run either way.
-CORE_INPUTS = ["proofs/Calculus", "proofs/Calculus.lean", "proofs/lakefile.toml", "proofs/lean-toolchain",
-               "proofs/lake-manifest.json", "proofs/Dockerfile", "proofs/gate.sh", "proofs/lean_build.py",
-               "laws/core_mutants.py"]
-
-
+# Which core mutants a ship run calibrates (#361, #390): each whose entry or
+# calculus import cone changed since the commit the proof record was made at
+# (laws/core_mutants.py --stale), or all of them when what every one reads
+# changed. Their static checks (every calculus claim of Audit.lean named or
+# derived) run on every gate run either way.
 def core_mutants(level: str) -> str:
-    """`all` on a full run, or when a core mutant's input changed since the
-    record's commit (or the record names none); `none` otherwise."""
+    """`all` on a full run or when the record names no commit; otherwise
+    what `laws/core_mutants.py --stale` says: `all`, `none` or `a,b,...`."""
     if level != "ship":
         return "all"
     try:
@@ -224,8 +220,7 @@ def core_mutants(level: str) -> str:
         commit = None
     if not commit:
         return "all"
-    diff = subprocess.run(["git", "diff", "--quiet", commit, "HEAD", "--", *CORE_INPUTS], cwd=ROOT, check=False)
-    return "none" if diff.returncode == 0 else "all"
+    return sh("python3", "laws/core_mutants.py", "--stale", commit).strip() or "all"
 
 
 def gate_binary(commit: str) -> Path:

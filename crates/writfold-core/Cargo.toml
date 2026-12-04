@@ -236,6 +236,13 @@ start_from = [
     "writfold_core::instance::out_atom",
     "writfold_core::instance::count_place",
     "writfold_core::instance::interpret",
+    "writfold_core::extent::coverage",
+    "writfold_core::extent::fits",
+    "writfold_core::extent::extend",
+    "writfold_core::extent::chain",
+    "writfold_core::extent::read_witness",
+    "writfold_core::extent::told",
+    "writfold_core::listing::each",
 ]
 
 

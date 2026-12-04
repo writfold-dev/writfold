@@ -8,7 +8,9 @@ import Calculus.Vocabulary
 import Writfold.Vocab
 import Writfold.Life
 import Writfold.Runs
-import Writfold.Conform.Links
+import Writfold.Conform.WordsLife
+import Writfold.Conform.WordsPlan
+import Writfold.Conform.WordsVocab
 
 /-!
 # Law T: the transition kernels linked (#269)
@@ -162,10 +164,6 @@ theorem all_passed_implements (xs : Slice policy.Close) :
 
 /-! ## `plan.closed`, `plan.current` and `plan.stale` -/
 
-/-- A plan node's state: done wins over skipped (a merge may carry both). -/
-def nodeState (n : plan.Node) : Calculus.StepState :=
-  if n.done then .done else if n.skipped then .skipped else .open
-
 theorem closedB_final (n : plan.Node) :
     Core.Plan.closedB n = Calculus.Life.final Calculus.Life.step (nodeState n) := by
   rcases n with ⟨d, s⟩
@@ -190,9 +188,6 @@ theorem plan_current_implements (nodes : Slice plan.Node) :
   apply WP.spec_mono (Core.Plan.current_spec nodes)
   intro r hr; rw [hr, Core.Plan.cur, leastFailing_firstOpen]
 
-/-- Whether every gate of a step still holds. -/
-def metTri (met : List Bool) : Calculus.Tri := if false ∈ met then .no else .yes
-
 theorem plan_stale_implements (node : plan.Node) (met : Slice Bool) :
     plan.stale node met ⦃ b => b = true ↔
       (Calculus.Reading.refresh ⟨nodeState node, none, .yes⟩ (metTri met.val)).state = .done ∧
@@ -205,19 +200,6 @@ theorem plan_stale_implements (node : plan.Node) (met : Slice Bool) :
     simp [Calculus.Reading.refresh, nodeState, metTri, hf]
 
 /-! ## #270: law T's edge, a run's state and its changes, a conclusion -/
-
-def lifeWayOf : life.Way → Calculus.Way
-  | .None => .none
-  | .Clean => .clean
-  | .Past => .past
-  | .Either => .either
-
-theorem lifeWayOf_onto (w : Calculus.Way) : ∃ x, lifeWayOf x = w := by
-  cases w
-  · exact ⟨.None, rfl⟩
-  · exact ⟨.Clean, rfl⟩
-  · exact ⟨.Past, rfl⟩
-  · exact ⟨.Either, rfl⟩
 
 def runStateOf : runs.State → Calculus.RunState
   | .Open => .open
@@ -286,19 +268,6 @@ theorem conclude_implements (c s : Bool) (hs : Slice investigation.Hypothesis) :
 
 
 /-! ## #275: law V and a user's table -/
-
-def fitOf : vocab.Fit → Calculus.Fit
-  | .Free => .free
-  | .Fits => .fits
-  | .Misfit => .misfit
-  | .Untyped => .untyped
-
-theorem fitOf_onto (f : Calculus.Fit) : ∃ x, fitOf x = f := by
-  cases f
-  · exact ⟨.Free, rfl⟩
-  · exact ⟨.Fits, rfl⟩
-  · exact ⟨.Misfit, rfl⟩
-  · exact ⟨.Untyped, rfl⟩
 
 theorem fitOf_inj {a b : vocab.Fit} (h : fitOf a = fitOf b) : a = b := by
   cases a <;> cases b <;> simp_all [fitOf]
