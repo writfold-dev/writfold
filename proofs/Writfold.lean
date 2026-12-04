@@ -78,6 +78,8 @@ import Writfold.Conform.Life
 import Writfold.Conform.Counted
 import Writfold.Conform.Cited
 import Writfold.Conform.Query
+import Writfold.Witness
+import Writfold.Conform.Call
 import Writfold.Conform.Kinds
 import Writfold.Conform.Ontology
 import Writfold.Conform.Where

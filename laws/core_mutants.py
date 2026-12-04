@@ -1014,6 +1014,26 @@ CORE_MUTANTS = (
                "  search (askEnds whole hs src rel).2 ((askEnds whole hs src rel).1.contains d)",
                "  search true ((askEnds whole hs src rel).1.contains d)",
                ("Calculus.Execution.execution_ask_to_none_needs_whole",)),
+    # #392 a call's account: a passed call names no member
+    CoreMutant("call-witness-on-pass", "Call.lean",
+               "  Call.decide over ps != .pass && p.gives over == Call.decide over ps",
+               "  p.gives over == Call.decide over ps",
+               ("Calculus.passed_no_witness", "Calculus.passing_never_witness")),
+    # a call's account: a refused call has a member whose decision it is
+    CoreMutant("call-decide-over", "Call.lean",
+               "  (ps.map (Part.gives over)).foldr Decision.join .pass",
+               "  (ps.map (Part.gives over)).foldr Decision.join over",
+               ("Calculus.refused_has_witness",)),
+    # a call's account: carried members are those that pass alone
+    CoreMutant("call-carried-refused", "Call.lean",
+               "ps.filter (fun p => p.gives over == .pass)",
+               "ps.filter (fun p => p.gives over != .pass)",
+               ("Calculus.carried_disjoint",)),
+    # a call's account with law U: a member nobody judged is the call's remainder
+    CoreMutant("call-left-judged", "Call.lean",
+               "    | .left => .remainder",
+               "    | .left => .judged",
+               ("Calculus.call_whole_iff",)),
 )
 
 

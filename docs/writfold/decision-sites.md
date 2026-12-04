@@ -263,6 +263,24 @@ are parts of rows above (W1, G2, G3), read more finely.
 One more site of this shape is already above: a gate whose command is a query is a second snapshot (G1,
 seam 7).
 
+### A refusal and its call (8)
+
+Added for [#392](https://github.com/writfold-dev/writfold/issues/392) ([RFC](../rfcs/2026-12-04-refusal-accounts-for-its-call.md)),
+read on `main` at `d02f3239`; **Now** says where each stands after v0.6.0-dev.69. The law is
+`proofs/Calculus/Call.lean` (`Calculus.Call.witness`, `Call.carried`, `Call.account`); the kernels
+`guard::call::witness` and `carried` are linked to it (`witness_implements`, `carried_implements`).
+
+| # | Site | Decides | Lean | Class | Now |
+|---|---|---|---|---|---|
+| A1 | `guard/mod.rs:73-90` `reason` | what a guard rule's refusal names | – | C: dropped the command and the run | `guard/mod.rs` `refused`: the command (`refused for …`), `run <id> (<pointer>)`, and the way to another run; the words are tested (`tests/guard_refusal.rs`) |
+| A2 | `guard/pre.rs:120-185` `judge` | one call's decision over its groups | L `guard_decide_all_implements` | K; the witness was not kept | K: each member's own decision is kept; `carried` counts the second line, `witness` marks `members` in `guard check --json` (`decide_all_has_witness`) |
+| A3 | `guard/outbound.rs:83-128` `judge` | each member's class and the reasons | L `outbound_implements` | K; no member on a routed denial, no count | K: the denial names its command, `carried` counts the second line (`outbound_has_witness`) |
+| A4 | `guard/delivery.rs:74-83`, `delivery_body.rs:91-95` | which member is judged with no policy | – | C: the first covered member | K: every covered member, through `outbound` under `pass` ([#393](https://github.com/writfold-dev/writfold/issues/393)) |
+| A5 | `guard/delivery.rs:108`, `guard/require.rs:208-212` | which run a guard reads | L `pointer.level`, level discarded at `runs.rs:91`, `:109` | C: two gatherers | C: one gatherer, `runs::found_at`, keeps the level; the delivery guard still reads the event's directory, not each member's |
+| A6 | `guard/status.rs:92` | when the deciding pointer is named | – | C: silent for the shared pointer | unchanged: `guard status` is not a refusal; open |
+| A7 | `guard/stop.rs:71` | what a blocking stop rule's reason names | – | C: as A1 | the run and the pointer, as A1 |
+| A8 | `guard/matched.rs:191` | a fifth directory in one call | – | C: documented | unchanged: judged as an unknown place, not yet printed as `not judged` (`Call.account`, `call_whole_iff`, has no site yet) |
+
 ### L5: the 200-character cut of a shell subject
 
 The question #378 leaves open: can a command cut at 200 characters meet a `saw:shell:` requirement it should

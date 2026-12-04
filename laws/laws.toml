@@ -2767,3 +2767,17 @@ laws = ["Calculus.inputs_unheld_never_passes", "Calculus.inputs_held_refines"]
 [[out]]
 function = "gate.input.every"
 why = "whether every flag of a list holds (every_spec); the flags of inputsRead, linked through gate.input.whole"
+
+# --- #392 a call's account: a refusal accounts for its call ---
+
+[[link]]
+function = "guard.call.witness"
+implements = "Calculus.Call.witness"
+theorem = "Writfold.Core.Conform.witness_implements"
+laws = ["Calculus.refused_has_witness", "Calculus.passing_never_witness", "Calculus.passed_no_witness"]
+
+[[link]]
+function = "guard.call.carried"
+implements = "Calculus.Call.carried"
+theorem = "Writfold.Core.Conform.carried_implements"
+laws = ["Calculus.carried_disjoint"]

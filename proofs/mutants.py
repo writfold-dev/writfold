@@ -3093,6 +3093,32 @@ MUTANTS = (
            "    if held {\n        outcome_kept(ending, subject_moved, answered, kept)",
            "    if held {\n        outcome_kept(ending, true, answered, kept)",
            ("Writfold.Core.GateInput.outcome_spec", "Writfold.Core.GateInput.gate_input_held_refines")),
+    # #392 a call's account: a member that passes alone is never named as the cause
+    Mutant("witness-any-member", "guard/call.rs",
+           "        Decision::Deny => matches!(own, Decision::Deny),",
+           "        Decision::Deny => !matches!(own, Decision::Ask),",
+           ("Writfold.Core.Guard.witness_spec", "Writfold.Core.Guard.carried_never_witness")),
+    # a call's account: a passed call names no member
+    Mutant("witness-on-pass", "guard/call.rs",
+           "        Decision::Pass => false,",
+           "        Decision::Pass => matches!(own, Decision::Pass),",
+           ("Writfold.Core.Guard.witness_spec", "Writfold.Core.Guard.carried_never_witness")),
+    # a call's account: an asked call names the member that asked
+    Mutant("witness-never-asks", "guard/call.rs",
+           "        Decision::Ask => matches!(own, Decision::Ask),",
+           "        Decision::Ask => false,",
+           ("Writfold.Core.Guard.witness_spec", "Writfold.Core.Guard.decide_all_has_witness",
+            "Writfold.Core.Delivery.outbound_has_witness")),
+    # a call's account: carried counts the members that pass alone, not the refused ones
+    Mutant("carried-counts-refused", "guard/call.rs",
+           "        if matches!(owns[index], Decision::Pass) {",
+           "        if !matches!(owns[index], Decision::Pass) {",
+           ("Writfold.Core.Guard.carried_loop_spec",)),
+    # a call's account: a passed call carries nothing
+    Mutant("carried-on-pass", "guard/call.rs",
+           "    if matches!(call, Decision::Pass) {\n        return 0;\n    }\n",
+           "",
+           ("Writfold.Core.Guard.carried_spec",)),
 )
 
 # What a mutant's build elaborates: the theorems (`[gate] mutant_roots` in

@@ -1766,6 +1766,20 @@ def claims : List Name := [
   ``Writfold.Core.Conform.gate_input_whole_implements,
   ``Writfold.Core.Conform.gate_input_held_implements,
   ``Writfold.Core.Conform.gate_input_outcome_implements,
+  -- #392 a call's account: a refusal accounts for its call
+  ``Calculus.refused_has_witness,
+  ``Calculus.passing_never_witness,
+  ``Calculus.passed_no_witness,
+  ``Calculus.carried_disjoint,
+  ``Calculus.call_whole_iff,
+  ``Writfold.Core.Guard.witness_spec,
+  ``Writfold.Core.Guard.carried_never_witness,
+  ``Writfold.Core.Guard.carried_loop_spec,
+  ``Writfold.Core.Guard.carried_spec,
+  ``Writfold.Core.Guard.decide_all_has_witness,
+  ``Writfold.Core.Delivery.outbound_has_witness,
+  ``Writfold.Core.Conform.witness_implements,
+  ``Writfold.Core.Conform.carried_implements,
 ]
 
 /-- Every theorem under `Writfold.Core` or `Calculus`, sorted by name. -/

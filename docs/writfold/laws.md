@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=191 declared_out=214 remainder=0 of 405`
+`LAW_COVERAGE judged=193 declared_out=214 remainder=0 of 407`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -4191,6 +4191,73 @@ no_inputs_about (sameText : Bool) : aboutInputs sameText (inputsRead [] []) ([] 
 
 - Caught by: `about-inputs-absence-invalid`
 
+## A refusal accounts for its call (law S at a call, with law U): the member that decided it, the members refused with it, the members nobody judged
+
+From `proofs/Calculus/Call.lean`.
+
+### `Calculus.foldr_join_mem`
+
+The join of a list is one of its members, or a pass.
+
+```lean
+foldr_join_mem (ds : List Decision) : ds.foldr Decision.join .pass = .pass ∨ ds.foldr Decision.join .pass ∈ ds
+```
+
+
+### `Calculus.refused_has_witness`
+
+A call that is not passed has a witness among its members.
+
+```lean
+refused_has_witness (over : Decision) (ps : List Part) (h : Call.decide over ps ≠ .pass) : ∃ p ∈ ps, Call.witness over ps p = true
+```
+
+- Implemented by: `guard.call.witness`
+- Caught by: `call-decide-over`
+
+### `Calculus.passing_never_witness`
+
+A member that would pass alone is never named as the cause.
+
+```lean
+passing_never_witness (over : Decision) (ps : List Part) (p : Part) (h : p.gives over = .pass) : Call.witness over ps p = false
+```
+
+- Implemented by: `guard.call.witness`
+- Caught by: `call-witness-on-pass`
+
+### `Calculus.passed_no_witness`
+
+A passed call has no witness: nothing is named when nothing is refused.
+
+```lean
+passed_no_witness (over : Decision) (ps : List Part) (p : Part) (h : Call.decide over ps = .pass) : Call.witness over ps p = false
+```
+
+- Implemented by: `guard.call.witness`
+- Caught by: `call-witness-on-pass`
+
+### `Calculus.carried_disjoint`
+
+A carried member is never a witness, and a witness is never carried.
+
+```lean
+carried_disjoint (over : Decision) (ps : List Part) (p : Part) (h : p ∈ Call.carried over ps) : Call.witness over ps p = false
+```
+
+- Implemented by: `guard.call.carried`
+- Caught by: `call-carried-refused`
+
+### `Calculus.call_whole_iff`
+
+A call is judged whole exactly when no member was left. A site that judged one member of several has a remainder.
+
+```lean
+call_whole_iff (ps : List Part) : whole (Call.account ps) = true ↔ Part.left ∉ ps
+```
+
+- Caught by: `call-left-judged`
+
 ## Links
 
 | Function | Implements | Theorem |
@@ -4255,8 +4322,10 @@ no_inputs_about (sameText : Bool) : aboutInputs sameText (inputsRead [] []) ([] 
 | `ground.of_token` | `Calculus.stand` | `Writfold.Core.Conform.ground_of_token_implements` |
 | `guard.all_met` | `Calculus.Tri.all` | `Writfold.Core.Conform.guard_all_met_implements` |
 | `guard.applies` | `Calculus.Site.applies` | `Writfold.Core.Conform.applies_implements` |
+| `guard.call.carried` | `Calculus.Call.carried` | `Writfold.Core.Conform.carried_implements` |
 | `guard.call.decide_all` | `Calculus.Decision.join` | `Writfold.Core.Conform.guard_decide_all_implements` |
 | `guard.call.ruled` | `Calculus.admit` | `Writfold.Core.Conform.guard_ruled_implements` |
+| `guard.call.witness` | `Calculus.Call.witness` | `Writfold.Core.Conform.witness_implements` |
 | `guard.combine` | `Calculus.Decision.join` | `Writfold.Core.Conform.combine_implements` |
 | `guard.decide` | `Calculus.admit` | `Writfold.Core.Conform.decide_implements` |
 | `guard.effect` | `Calculus.Site.decide` | `Writfold.Core.Conform.guard_effect_implements` |

@@ -6418,3 +6418,40 @@ mutants = [
   "input-outcome-ignores-held",
   "input-outcome-held-unknown",
 ]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/guard/call.rs"
+function = "witness"
+lean = "writfold_core.guard.call.witness"
+theorems = [
+  "Writfold.Core.Guard.witness_spec",
+  "Writfold.Core.Guard.carried_never_witness",
+  "Writfold.Core.Guard.decide_all_has_witness",
+  "Writfold.Core.Delivery.outbound_has_witness",
+  "Writfold.Core.Conform.witness_implements",
+]
+total = "Writfold.Core.Guard.witness_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "witness-any-member",
+  "witness-on-pass",
+  "witness-never-asks",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/guard/call.rs"
+function = "carried"
+lean = "writfold_core.guard.call.carried"
+theorems = [
+  "Writfold.Core.Guard.carried_loop_spec",
+  "Writfold.Core.Guard.carried_spec",
+  "Writfold.Core.Conform.carried_implements",
+]
+total = "Writfold.Core.Guard.carried_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "carried-counts-refused",
+  "carried-on-pass",
+]
