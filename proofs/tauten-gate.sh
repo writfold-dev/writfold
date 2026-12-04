@@ -18,6 +18,10 @@
 # `deps` stage (Lean, Lake, mathlib, Charon, Aeneas; not the tree, which the
 # `gate` stage adds): proofs/tauten_gate.py prints it as the `proofs-image`
 # tool line (#361), and a ship run reuses no result recorded under another.
+# Both builds pass --provenance=false --sbom=false: BuildKit's provenance
+# attestation carries build timestamps, so with it a fully cached rebuild of
+# the same layers got a new image ID and every recorded result went stale.
+# Without it the ID is the digest of the layers and config alone.
 set -u
 cd "$(dirname "$0")/.."
 image=${WRITFOLD_PROOFS_IMAGE:-writfold-proofs:tauten}
@@ -27,11 +31,11 @@ missing() {
 }
 command -v docker >/dev/null 2>&1 || missing "docker is not installed"
 docker info >/dev/null 2>&1 || missing "the docker daemon is not reachable"
-docker build -f proofs/Dockerfile --target deps -t "$image-deps" . >&2 \
+docker build --provenance=false --sbom=false -f proofs/Dockerfile --target deps -t "$image-deps" . >&2 \
     || missing "building the proofs toolchain image failed (see stderr)"
 toolchain=$(docker image inspect --format '{{.Id}}' "$image-deps") \
     || missing "the proofs toolchain image has no ID"
-docker build -f proofs/Dockerfile --target gate -t "$image" . >&2 \
+docker build --provenance=false --sbom=false -f proofs/Dockerfile --target gate -t "$image" . >&2 \
     || missing "building the proofs image failed (see stderr)"
 exec docker run --rm --network none -e TAUTEN_PROOFS_IMAGE_ID="$toolchain" \
     -e WRITFOLD_CORE_MUTANTS="${WRITFOLD_CORE_MUTANTS:-all}" \
