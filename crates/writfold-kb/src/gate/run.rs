@@ -7,16 +7,15 @@
 //! receipt, in the same write plan ([`super::retain`]).
 use super::receipt::{self, Facts};
 use super::{def, exec, status, subject};
-use crate::Request;
 use crate::emit::{Answer, Output};
 use crate::error::{KbError, Result};
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::write::{Op, atomic};
-use crate::{runs, time};
+use crate::{Request, runs, time};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
-use writfold_core::gate::{Outcome, answered, outcome, outcome_kept};
+use writfold_core::gate::{Outcome, answered, outcome};
 
 /// The local directory of one receipt's tails and artifacts.
 pub fn local_dir(ws: &Workspace, run: &str, stem: &str) -> Option<PathBuf> {
@@ -280,6 +279,7 @@ fn command(
     let premise_moved = super::premises::moved_after(ws, tool, now, t.premises)?;
     let in_scope = after.commit != before.commit || after.scoped(&patterns) != scoped;
     let moved = in_scope || record_moved || !premise_moved.is_empty();
+    let inputs_moved = super::inputs::moved(&definition.dir, &definition.inputs);
     let bytes = receipt::bytes(&Facts {
         definition,
         run: &rec.id,
@@ -287,7 +287,7 @@ fn command(
         commit: before.commit.as_str(),
         scoped: &scoped,
         evaluation: &evaluation,
-        subject_moved: moved,
+        subject_moved: moved || inputs_moved.is_some(),
         recorded: &time::stamp(now),
         seq: t.seq,
         kept: (!definition.retain.is_empty()).then_some(&gathered),
@@ -300,6 +300,7 @@ fn command(
         .map(|n| format!("retain: {n} was not kept (absent from {{artifacts}}, not a regular file, or past the size cap), so this receipt cannot pass"))
         .collect();
     notes.extend(super::premises::moved_note(&premise_moved));
+    notes.extend(inputs_moved.clone());
     let evidence = (gathered.kept.into_iter())
         .map(|(name, b)| (super::retain::path(&runs::dir(rec), &stem, &name), b))
         .collect();
@@ -308,11 +309,12 @@ fn command(
         id: &definition.id,
         path: &path,
         local: Some(&local),
-        outcome: outcome_kept(
+        outcome: writfold_core::gate::input::outcome(
             evaluation.ending,
             moved,
             answered(evaluation.ending, &definition.unknown_exit),
             kept,
+            inputs_moved.is_none(),
         ),
         moved: in_scope || record_moved,
         evaluation: &evaluation,

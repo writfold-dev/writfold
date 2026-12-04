@@ -70,6 +70,19 @@ fn gate(text: &str, map: &std::collections::BTreeMap<String, Value>) -> TestResu
             std::fs::write(dir.join(script), "exit 0\n")?;
         }
     }
+    // Declared `inputs` exist beside the definition: a file, or a directory
+    // holding one.
+    if let Some(Value::List(inputs)) = map.get("inputs") {
+        for entry in inputs {
+            match entry.strip_suffix('/') {
+                Some(sub) => {
+                    std::fs::create_dir_all(dir.join(sub))?;
+                    std::fs::write(dir.join(sub).join("rule.yml"), "level: error\n")?;
+                }
+                None => std::fs::write(dir.join(entry), "x\n")?,
+            }
+        }
+    }
     let parsed = def::parse(text, &id, Origin::Kb, &dir).map_err(|e| e.to_string());
     std::fs::remove_dir_all(&root)?;
     parsed?;

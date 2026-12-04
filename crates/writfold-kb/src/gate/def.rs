@@ -97,6 +97,10 @@ pub struct Definition {
     /// `premises`: the KB records the check is about, sorted
     /// ([`super::premises`], #326); empty when not written.
     pub premises: Vec<String>,
+    /// `inputs`: the files and directories beside the definition its
+    /// checker reads, each with its members' digests ([`super::inputs`],
+    /// #116); empty when not written.
+    pub inputs: Vec<super::inputs::Input>,
     /// The directory holding the definition: what `{gate}` expands to.
     pub dir: PathBuf,
     /// `.writfold/gates/<id>.toml`, relative to its root.
@@ -197,6 +201,7 @@ pub fn digest(d: &Definition) -> String {
         canonical.push_str(&format!("retain={}\n", json(&d.retain)));
     }
     canonical.push_str(&super::premises::canonical(&d.premises));
+    canonical.push_str(&super::inputs::canonical(&d.inputs));
     format!(
         "sha256:{}",
         crate::index::hex(&Sha256::digest(canonical.as_bytes()))

@@ -2,7 +2,7 @@
 rfc: "2026-12-04-gate-inputs"
 title: "Gate `inputs`: declared checker files and directory membership in the definition digest"
 status: accepted
-implementation: in-progress
+implementation: complete
 authors:
   - tknawara
 created: 2026-12-04

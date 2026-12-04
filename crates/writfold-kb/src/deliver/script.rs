@@ -67,10 +67,17 @@ pub fn evaluate(root: &Path, c: &Candidate, d: &Definition, payload: &str) -> Ev
     if after != before {
         return unknown("the candidate changed while the gate ran".into());
     }
+    let inputs_moved = crate::gate::inputs::moved(&d.dir, &d.inputs);
     // The verdict is the kernel's (#238): a listed exit status is unknown.
     let answered = writfold_core::gate::answered(e.ending, &d.unknown_exit);
     match (
-        writfold_core::gate::outcome(e.ending, false, answered),
+        writfold_core::gate::input::outcome(
+            e.ending,
+            false,
+            answered,
+            writfold_core::gate::Kept::Nothing,
+            inputs_moved.is_none(),
+        ),
         e.ending,
     ) {
         (Outcome::Pass, _) => Evaluated {
@@ -95,6 +102,7 @@ pub fn evaluate(root: &Path, c: &Candidate, d: &Definition, payload: &str) -> Ev
                 note: Some(format!("exit={code}")),
             }
         }
+        (_, _) if inputs_moved.is_some() => unknown(inputs_moved.unwrap_or_default()),
         (_, Ending::Exited(code)) => unknown(format!(
             "exit={code} (listed in unknown_exit: the check did not run)"
         )),

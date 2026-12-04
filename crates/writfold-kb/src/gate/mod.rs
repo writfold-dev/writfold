@@ -22,6 +22,7 @@ pub mod exec;
 pub(crate) mod ground;
 mod ground_delivery;
 mod head;
+pub mod inputs;
 mod judged;
 mod lines;
 pub(crate) mod own;

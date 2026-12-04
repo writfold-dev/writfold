@@ -6,6 +6,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.69
+
+- **A gate may declare its checker's `inputs`** ([#116](https://github.com/writfold-dev/writfold/issues/116); [RFC](../rfcs/2026-12-04-gate-inputs.md); [gates](gates.md#a-definition-every-key)). A new optional key; a definition without it keeps its digest, so existing receipts are unchanged. A definition that writes it binds the members and bytes of those files and directories into its digest: a rule edited, added, removed or renamed makes every receipt, statement, cover row, delivery check and plan pin under the earlier definition `stale`. Inputs that do not read whole refuse the definition (`error[file.unreadable]`, `[invalid]`, nothing run); inputs that change while the command runs make its outcome `unknown`. An older binary refuses the key.
+
 ## v0.6.0-dev.67
 
 `kb vocab check`, `find --where` and every record row's `vocab=` flag now read one typed snapshot of the asset and relationship records ([#357](https://github.com/writfold-dev/writfold/issues/357); [RFC](../rfcs/2026-12-03-shared-record-semantics.md)): a subject's ends over a relation, `out:R` and the counted place are one call of the proved kernel `instance::interpret`, over one coverage. Each change below was confirmed by the instance replay on v0.6.0-dev.65 and has a reproducer under `fixtures/instance-replay/reproducers/`; the replay on this release shows none of them ([results](../../fixtures/instance-replay/results/v0.6.0-dev.67.md)).

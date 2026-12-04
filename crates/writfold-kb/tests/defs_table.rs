@@ -47,6 +47,26 @@ fn exemplars(tag: &str) -> TestResult<Vec<Exemplar>> {
             {
                 std::fs::write(dir.join(script), "exit 0\n")?;
             }
+            // Declared `inputs` exist beside the definition: a file, or a
+            // directory holding one.
+            let inputs = (block.text.lines()).find(|l| l.starts_with("inputs ="));
+            let entries = inputs.map_or(Vec::new(), |l| {
+                let list = l.split('#').next().unwrap_or_default();
+                list.split('"')
+                    .skip(1)
+                    .step_by(2)
+                    .map(str::to_owned)
+                    .collect()
+            });
+            for entry in entries {
+                match entry.strip_suffix('/') {
+                    Some(sub) => {
+                        std::fs::create_dir_all(dir.join(sub))?;
+                        std::fs::write(dir.join(sub).join("rule.yml"), "level: error\n")?;
+                    }
+                    None => std::fs::write(dir.join(&entry), "x\n")?,
+                }
+            }
             out.push(Exemplar {
                 at: block.at,
                 text: block.text,
