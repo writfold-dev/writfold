@@ -6,6 +6,14 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.70
+
+- **Guides only: three statements said more than the binary holds** ([#372](https://github.com/writfold-dev/writfold/issues/372), from a user report from a gated agent setup, [#370](https://github.com/writfold-dev/writfold/issues/370)). Nothing in the binary changes; a setup that relied on the old wording was relying on something that was never checked.
+  - **`saw:file.read:` is met by a read of any range** ([hooks](hooks.md#what-the-harness-reported-saw)). The digest on a read's ledger line is the whole file's on disk when the line is written, after the call; the range a read was given and the text it returned are not looked at. A requirement for a whole read is planned ([#371](https://github.com/writfold-dev/writfold/issues/371)).
+  - **A shell reader (`cat FILE`) is a `shell` event and never meets `saw:file.read:`.** The guide now shows the route that exists: a team's own hook records the read it vouches for with `writfold kb guard record --kind file.read --path FILE --session ID`, and the line says so in `via` ([hooks](hooks.md#a-read-through-the-shell-guard-record)).
+  - **The GitHub status-check recipe is advisory as written** ([receiver](receiver.md#a-required-status-check)): it triggers on `pull_request`, so a pull request can change the workflow that judges it. The pre-receive hook is unaffected. A form that holds is to be exercised in [#373](https://github.com/writfold-dev/writfold/issues/373).
+- **A recipe: a scope change mid-run** ([#374](https://github.com/writfold-dev/writfold/issues/374); [run-graph](run-graph.md#a-scope-change-mid-run)), over premises, a splice and a `gates.met` guard on the push. It states one case that is not held: a done step that is stale only because its premise moved passes every guard rule until `plan.fresh` exists ([#377](https://github.com/writfold-dev/writfold/issues/377)). Its rehearsal script is not exercised yet.
+
 ## v0.6.0-dev.66
 
 - **Developer harness only: `scripts/instance-replay` extended** ([#345](https://github.com/writfold-dev/writfold/issues/345)): see [assurance](assurance.md#what-the-replay-checks) and the [results](../../fixtures/instance-replay/results/v0.6.0-dev.66.md). Nothing in the binary changes; what it found on v0.6.0-dev.65 is filed as #379 to #384.

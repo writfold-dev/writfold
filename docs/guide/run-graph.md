@@ -255,6 +255,66 @@ error[ref.undefined]: step `implement` owes gate `unitt`, which is not defined
 writfold kb: refused: .writfold/plans/main.toml: 1 error
 ```
 
+## A scope change mid-run
+
+> **Status:** a recipe over what is already built (premises v0.6.0-dev.52, gate premises v0.6.0-dev.57, splicing, the `gates.met` guard); no verb, flag or kernel is added ([#374](https://github.com/writfold-dev/writfold/issues/374)). Each behaviour it leans on is tested where this page and [gates](gates.md) describe it. The end-to-end script, `docs/guide/recipes/rescope-rehearsal.sh`, is **not exercised**: it has not been run against a binary and no test runs it yet. One case is **not held today** and is said so below ([#377](https://github.com/writfold-dev/writfold/issues/377)).
+
+Halfway through a run the person asks for something else: a different structure, a wider task. The risk is that the new work goes out behind evidence taken for the old one. From a user report from a gated agent setup ([#370](https://github.com/writfold-dev/writfold/issues/370)): a design restructure asked for mid-review went out in the same push as a small review fix, with no update of the task's brief, no design check and no review of the new code.
+
+There is no `plan rescope` verb, and `plan use` takes no reason. Evidence goes out of date because what it is about moved (bytes in a gate's `scope`, a definition, a premise), never because someone says so: a statement cannot un-meet a gate. So the recipe makes the scope change move something.
+
+1. **The task has a record, and the design steps name it.** A ticket or a decision in the KB, named as a premise on each step that designs against it, with the design gates scoped over the code they judge:
+
+   ```toml
+   # .writfold/plans/change.toml
+   schema = "writfold-plan/1"
+   name = "change"
+   steps = ["design: design-review premise=TASK-1", "implement: unit", "deliver:"]
+   ```
+
+2. **The scope change is an edit of that record, with the reason in it.** Once it is committed, Git keeps who and when. `plan status` and `resume` then show the design step as `[done] !stale` with `premise TASK-1 [moved]` ([premises](#premises-the-records-a-step-relies-on)). Nothing else has changed yet: stale never moves the current step back.
+
+3. **Splice the steps the change owes.** A template for the purpose, spliced before the current step, which does not advance until they are closed ([splicing](#splicing-a-template-under-a-step)):
+
+   ```toml
+   # .writfold/plans/rescope.toml
+   schema = "writfold-plan/1"
+   name = "rescope"
+   steps = ["brief: brief-current", "design: design-review premise=TASK-1", "review: unit"]
+   ```
+
+   `writfold kb plan use rescope`; for a second change in the same place, `plan use rescope --again` (a repeat at the same digest writes nothing). Naming the design gate again makes it owed at the spliced step as it stands now, and advancing that step records the premise at the record's present revision.
+
+4. **A guard on the push reads the gates, not the current step.** With a plan, `gates.met` is judged over the gates the plan's steps name, done and later steps included ([hooks](hooks.md#guard-rules), [which gates a run owes](gates.md#which-gates-a-run-owes)), so a design gate that went stale holds the push wherever the current step is, and so do the spliced steps' gates until they are met:
+
+   ```toml
+   # .writfold/guards/push-needs-gates.toml
+   schema = "writfold-guard-rule/1"
+   id = "push-needs-gates"
+   event = "pre-tool-use"
+   commands = ["git push"]
+   require = ["run.current", "gates.met"]
+   action = "deny"
+   ```
+
+   `require = ["gate:design-review"]` asks for one gate by name instead. A guard decides only the calls a harness shows it; the enforcement point is the [receiver](receiver.md).
+
+### What holds the push, and what does not
+
+| What changed | `plan status` | `gates.met` on the push |
+|---|---|---|
+| code inside a design gate's `scope` | the step that gate met reads `[done] !stale` | **not met**: the gate no longer stands (a command gate reads `stale`) until it is run or attested again |
+| the task record only, the step naming it as `premise=` | `[done] !stale`, `premise TASK-1 [moved]` | **met: the push passes.** Not held today |
+| the task record only, a mechanical gate of the plan declaring it under [`premises`](gates.md#a-definition-every-key) | a done step that gate met reads `[done] !stale`; `gate status` shows the gate `stale` (`premise TASK-1 [moved]`) | **not met** until `gate run` checks it again |
+| code outside every design gate's `scope` | nothing | met: no evidence was about those bytes |
+| the `rescope` template spliced | its steps are current and later | not met while a gate they name is open |
+
+- **A moved premise alone does not hold a push.** No guard requirement reads a done step's standing: `gates.met` and `gate:<id>` read gates, `step.met` and `step.settled` read the current step. A step that is stale only because its premise moved shows `!stale` in `plan status` and `resume` and passes every guard rule. If the spliced design step names a gate whose bytes did not move, that gate is still met and the step can be advanced at once. A requirement that reads the plan's standing (`plan.fresh`) is **planned** in [#377](https://github.com/writfold-dev/writfold/issues/377); this page changes when it is built.
+- **Two repairs that work today.** Scope each design gate over what it judges, so a restructure moves its bytes. And for a change of intent with no change of bytes, give the plan a mechanical gate that declares the task record under `premises`: its receipt stands only while the record is at the revision it recorded. An attested or checklist gate cannot do this; they refuse `premises`, because a statement records no input.
+- **Recognising the change is still judgment.** Nothing detects that a request changed the scope. The recipe gives the person or the agent one cheap, explicit step (edit the record) whose effects are then mechanical. A recorded scope amendment as its own kind of record is not built ([#110](https://github.com/writfold-dev/writfold/issues/110)).
+
+`docs/guide/recipes/rescope-rehearsal.sh DIR` walks the six cases in order (done and allowed; the record edited and still allowed; the code restructured and denied, with a design gate scoped over an unchanged document still satisfied; spliced; closed and allowed; the record edited again and denied through a gate's `premises`). It is not exercised: its header says so, and [#374](https://github.com/writfold-dev/writfold/issues/374) asks for the run and the test.
+
 ## Required steps
 
 Templates that every run's plan includes are named in `.writfold/plans/required.toml`, in the KB root or the repository (the same file in both is refused):
