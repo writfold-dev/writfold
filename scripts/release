@@ -6,7 +6,9 @@ steps are resumable (a step already done is reported and skipped).
 
   scripts/release prepare 0.6.0-dev.16   bump Cargo.toml, Cargo.lock and README
   scripts/release claims [--full]        refuse a spent [[amend]] or a drifted mutant site,
-                                         then `cargo tauten proofs --level ship` (--full: every mutant)
+                                         then `cargo tauten proofs --level ship` (--full: every mutant);
+                                         new and changed mutants first, stopping on a failure
+  scripts/release claims --try           only the new and changed mutants, through `proofs try` (records nothing)
   scripts/release build COMMIT           musl binary + .sha256 from a detached worktree, smoke-tested
   scripts/release timing COMMIT          build, then hold `find` and session start to their latency budget (#222)
   scripts/release publish COMMIT         refuse an ungated commit or a binary past its latency budget;
@@ -119,7 +121,27 @@ def tauten_binary() -> str:
     return tauten
 
 
+# Seconds of wall clock per mutant the last measured runs took (#363: 12.3
+# on dev.61 to dev.64), for the predicted duration only.
+SECONDS_PER_MUTANT = 12
+
+
+def try_first() -> None:
+    """`claims --try` (#364): only the mutants new or changed since the
+    record, through `cargo tauten proofs try`, on the working tree. Records
+    nothing; for before the release commit."""
+    tauten = tauten_binary()
+    first = sh("python3", "proofs/mutants.py", "--changed")
+    if not first:
+        say("no mutant is new or changed since the record: nothing to try")
+        return
+    say(f"trying {first}")
+    sh(tauten, "tauten", "proofs", "try", "--mutants", *first.split(","), capture=False)
+
+
 def claims(level: str) -> None:
+    if level == "try":
+        return try_first()
     if sh("git", "status", "--porcelain", "--untracked-files=no"):
         raise SystemExit("release: commit first; tauten proves a snapshot of HEAD")
     left = spent()
@@ -136,9 +158,25 @@ def claims(level: str) -> None:
         say(line)
     core = core_mutants(level)
     say(f"core mutants: {core}")
+    # #363, #364: the host load, the plan (a refusal stops here, before any
+    # image is built), the predicted duration, and the mutants new or changed
+    # since the record, which run first and stop the gate on a failure.
+    say(f"host load {os.getloadavg()[0]:.0f} on {os.cpu_count()} cores")
+    count = int(re.sub(r"\D", "", sh("python3", "proofs/mutants.py", "--check-sites")))
+    if level == "ship":
+        plan = subprocess.run([tauten, "tauten", "proofs", "--level", "ship", "--plan"], cwd=ROOT,
+                              capture_output=True, text=True, check=False)
+        if plan.returncode != 0:
+            print(plan.stdout + plan.stderr, file=sys.stderr)
+            raise SystemExit(f"release: the ship plan exited {plan.returncode}: a real run would be refused")
+        count = sum(line.startswith("  run ") for line in plan.stdout.splitlines())
+    say(f"{count} mutants to run, about {count * SECONDS_PER_MUTANT // 60} min at {SECONDS_PER_MUTANT} s each")
+    first = sh("python3", "proofs/mutants.py", "--changed")
+    say(f"first, stopping the gate on a failure: {first or 'none'}")
     args = [tauten, "tauten", "proofs"] + (["--level", "ship"] if level == "ship" else [])
     started = time.monotonic()
-    result = subprocess.run(args, cwd=ROOT, env=dict(os.environ, WRITFOLD_CORE_MUTANTS=core), check=False)
+    result = subprocess.run(args, cwd=ROOT, check=False,
+                            env=dict(os.environ, WRITFOLD_CORE_MUTANTS=core, WRITFOLD_MUTANTS_FIRST=first))
     if result.returncode != 0:
         raise SystemExit(f"release: {' '.join(args)} exited {result.returncode}")
     say(f"claims recorded in {int(time.monotonic() - started)} s; commit proofs/claims.json")
@@ -387,9 +425,9 @@ def main(argv: list[str]) -> None:
     step, arity = steps[argv[0]]
     args = argv[1:]
     if step is claims:
-        if args not in ([], ["--full"]):
+        if args not in ([], ["--full"], ["--try"]):
             raise SystemExit(__doc__)
-        claims("full" if args else "ship")
+        claims(args[0].removeprefix("--") if args else "ship")
     elif arity is None:
         step(args[0] if args else None)
     elif len(args) != arity:
