@@ -603,7 +603,11 @@ def do_gates_commit(cut: Cut) -> str:
     left = unmet(cut.gate_status())
     if left:
         raise StepFailed("not every release gate is satisfied: " + "; ".join(left))
-    lines = cut.sh("gates-commit", str(binary), "kb", "gate", "lines", "--kb", str(cut.kb)).splitlines()[:3]
+    # `gate lines` exits 2 while the KB holds any invalid receipt or definition,
+    # even unrelated ones; satisfaction is judged by gate_status above, so the
+    # lines are only the message.
+    lines = cut.sh("gates-commit", str(binary), "kb", "gate", "lines", "--kb", str(cut.kb),
+                   check=False).splitlines()[:3]
     gated = cut.git("rev-parse", "HEAD")
     cut.sh("gates-commit", "git", "commit", "-q", "--allow-empty", "-m",
            cut.message(f"gates: v{cut.version} quality and unit satisfied", "\n".join(lines)))
