@@ -23,6 +23,19 @@ Steps, in order (a lane of `side by side` runs in its own thread):
   site             with a python that imports PIL                  (not with --no-push)
   close            the milestone                                    (not with --no-push)
 
+A failed lane stops the others (#386): each command a step runs is the
+leader of its own process group, and every container a lane starts carries
+the label `writfold.release.cut=<pid>.<lane>` (scripts/release build and
+scripts/writfold_gate.py add WRITFOLD_RELEASE_LABEL to their `docker run`);
+when a step of one lane fails, the commands of the other lanes get SIGINT,
+then SIGTERM, then SIGKILL, as a group, their labelled containers are
+removed, the interrupted steps are recorded `stopped`, and the cut exits 1.
+
+The gates are run and read by the release build of the commit they gate
+(#367): its own build, or that of an ancestor whose tree differs from it
+only in proofs/claims.json (the same binary); a gate step with neither
+builds it first. A build of another commit never judges a gate.
+
 Resume: each step first asks whether its result is already there (a commit
 with its subject, a build for R, a receipt the product's `gate status` calls
 satisfied, a pushed ref); if so it is skipped and says why. Every result is
@@ -40,6 +53,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -49,10 +63,17 @@ from typing import Callable
 PREPARED = {"Cargo.toml", "Cargo.lock", "README.md", "docs/guide/install.md"}
 GENERATED = ["docs/writfold/laws.md", "docs/writfold/entities.md", "docs/guide/assurance.md"]
 KB = Path(os.environ.get("WRITFOLD_KB", str(Path.home() / ".local/share/writfold/kb")))
+LABEL = "writfold.release.cut"  # on the containers a lane starts (#386)
+LABEL_VAR = "WRITFOLD_RELEASE_LABEL"
+BUILD_DEPTH = 5  # first-parent commits a build is looked for across the record
 
 
 class StepFailed(Exception):
     pass
+
+
+class StepStopped(StepFailed):
+    """The step was stopped because another lane failed."""
 
 
 @dataclass
@@ -104,6 +125,36 @@ def only_record_differs(changed: list[str]) -> bool:
     return set(changed) <= {"proofs/claims.json"}
 
 
+def same_build(root: Path, out: Path, asset: str, commit: str, depth: int = BUILD_DEPTH) -> Path | None:
+    """The build directory whose binary is `commit`'s (#367): its own, else
+    that of the nearest ancestor (within `depth` first-parent commits) whose
+    tree differs from `commit`'s only in proofs/claims.json. None when
+    neither is built; a build of any other commit is not `commit`'s."""
+    def git(*args: str) -> str:
+        done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)
+        return done.stdout.strip() if done.returncode == 0 else ""
+
+    def built(directory: Path) -> bool:
+        return (directory / asset).is_file() and (directory / f"{asset}.sha256").is_file()
+
+    full = git("rev-parse", "-q", "--verify", f"{commit}^{{commit}}")
+    if not full:
+        return None
+    if built(out / full[:12]):
+        return out / full[:12]
+    for back in range(1, depth + 1):
+        older = git("rev-parse", "-q", "--verify", f"{full}~{back}")
+        if not older:
+            return None
+        listed = subprocess.run(["git", "diff", "--name-only", older, full], cwd=root,
+                                capture_output=True, text=True, check=False)
+        if listed.returncode != 0 or not only_record_differs(listed.stdout.split()):
+            return None
+        if built(out / older[:12]):
+            return out / older[:12]
+    return None
+
+
 def seconds(record: dict) -> str:
     s = record.get("seconds")
     if s is None:
@@ -122,10 +173,11 @@ def table(records: list[dict]) -> str:
                      (r.get("started") or "")[11:19], (r.get("note") or "")[:70]))
     width = [max(len(row[i]) for row in rows) for i in range(5)]
     lines = ["  ".join(c.ljust(width[i]) for i, c in enumerate(row[:5])) + "  " + row[5] for row in rows]
-    total = sum(r.get("seconds") or 0 for r in latest.values() if r["outcome"] in ("ran", "failed"))
+    total = sum(r.get("seconds") or 0 for r in latest.values() if r["outcome"] in ("ran", "failed", "stopped"))
     lines.append(f"steps run: {sum(r['outcome'] == 'ran' for r in latest.values())}, "
                  f"skipped as done: {sum(r['outcome'] == 'skipped' for r in latest.values())}, "
-                 f"failed: {sum(r['outcome'] == 'failed' for r in latest.values())}; time in steps run {total:.0f} s")
+                 f"failed: {sum(r['outcome'] == 'failed' for r in latest.values())}, "
+                 f"stopped: {sum(r['outcome'] == 'stopped' for r in latest.values())}; time in steps run {total:.0f} s")
     return "\n".join(line.rstrip() for line in lines)
 
 
@@ -149,6 +201,28 @@ def state_dir(out: Path, version: str) -> Path:
     return out / f"cut-v{version}"
 
 
+def group_alive(pgid: int) -> bool:
+    """A process of group `pgid` that is not a zombie (a reaped leader's group
+    may still hold an orphan; an unreaped leader is a zombie, not alive)."""
+    try:
+        os.killpg(pgid, 0)
+    except (ProcessLookupError, PermissionError):
+        return False
+    try:
+        entries = [e for e in os.listdir("/proc") if e.isdigit()]
+    except OSError:
+        return True
+    for entry in entries:
+        try:
+            stat = Path(f"/proc/{entry}/stat").read_text()
+        except OSError:
+            continue
+        fields = stat[stat.rfind(")") + 2:].split()  # state, ppid, pgrp, ...
+        if len(fields) > 2 and fields[2] == str(pgid) and fields[0] != "Z":
+            return True
+    return False
+
+
 def load(path: Path) -> list[dict]:
     try:
         return json.loads(path.read_text()).get("steps", [])
@@ -169,12 +243,19 @@ class Cut:
     no_push: bool = False
     dry_run: bool = False
     kb: Path = KB
+    grace: float = 10.0   # seconds between SIGINT, SIGTERM and SIGKILL of a stopped lane
+    docker: str = "docker"
     records: list[dict] = field(default_factory=list)
     lock: threading.Lock = field(default_factory=threading.Lock)
 
     def __post_init__(self) -> None:
         self.dir = state_dir(self.out, self.version)
         self.records = load(self.dir / "steps.json")
+        self.where = threading.local()           # .lane: the lane index of a lane thread
+        self.running: dict[int, set[subprocess.Popen]] = {}
+        self.lanes = 0
+        self.halt = threading.Event()            # set when a lane failed
+        self.halted_by: int | None = None        # that lane; -1 for an interrupt
 
     # Recording.
 
@@ -198,19 +279,106 @@ class Cut:
     def log(self, step: str) -> Path:
         return self.dir / "logs" / f"{step}.log"
 
+    def lane_index(self) -> int | None:
+        return getattr(self.where, "lane", None)
+
+    def label(self, lane: int) -> str:
+        return f"{LABEL}={os.getpid()}.{lane}"
+
+    def stopped(self) -> bool:
+        """This lane thread is to stop: another lane failed, or the cut was interrupted."""
+        lane = self.lane_index()
+        return lane is not None and self.halt.is_set() and self.halted_by != lane
+
+    def why_stopped(self) -> str:
+        return "the cut was interrupted" if self.halted_by == -1 else "the other lane failed"
+
     def sh(self, step: str, *argv: str, cwd: Path | None = None, check: bool = True, env: dict | None = None) -> str:
-        """Run `argv`, its output appended to the step's log; StepFailed names the log."""
+        """Run `argv` as the leader of its own process group, its output
+        appended to the step's log; StepFailed names the log. In a lane the
+        command is tracked so a failing sibling lane can stop it (#386), and
+        its containers are labelled through WRITFOLD_RELEASE_LABEL."""
+        lane = self.lane_index()
+        if self.stopped():
+            raise StepStopped(f"not started: {self.why_stopped()}")
+        if lane is not None:
+            env = dict(env if env is not None else os.environ, **{LABEL_VAR: self.label(lane)})
+        key = -2 if lane is None else lane
         log = self.log(step)
         log.parent.mkdir(parents=True, exist_ok=True)
         with log.open("a") as sink:
             sink.write(f"\n$ {' '.join(argv)}   # {now()}\n")
             sink.flush()
-            done = subprocess.run(argv, cwd=cwd or self.root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                  text=True, check=False, env=env)
-            sink.write(done.stdout)
-        if check and done.returncode != 0:
-            raise StepFailed(f"`{' '.join(argv)}` exited {done.returncode}; log {log}")
-        return done.stdout.strip()
+            proc = subprocess.Popen(argv, cwd=cwd or self.root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    text=True, env=env, start_new_session=True)
+            with self.lock:
+                self.running.setdefault(key, set()).add(proc)
+                late = self.stopped()  # the sibling failed between the check above and now
+            try:
+                if late:
+                    self.stop_group(proc.pid)
+                output, _ = proc.communicate()
+            except BaseException:
+                # Ctrl-C of the cut: its own session no longer reaches the command.
+                self.stop_group(proc.pid)
+                raise
+            finally:
+                with self.lock:
+                    self.running.get(key, set()).discard(proc)
+            sink.write(output)
+        if self.stopped():
+            raise StepStopped(f"`{' '.join(argv)}` stopped (exit {proc.returncode}): {self.why_stopped()}; log {log}")
+        if check and proc.returncode != 0:
+            raise StepFailed(f"`{' '.join(argv)}` exited {proc.returncode}; log {log}")
+        return output.strip()
+
+    # Stopping a lane (#386).
+
+    def stop_group(self, pgid: int) -> None:
+        """SIGINT (a Python gate removes its container on it), then SIGTERM
+        (which `docker run` and `docker compose run` hand on to the
+        container), then SIGKILL, to the whole process group, each after
+        `grace` seconds in which the group has not ended."""
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(pgid, sig)
+            except (ProcessLookupError, PermissionError):
+                return
+            deadline = time.monotonic() + self.grace
+            while time.monotonic() < deadline:
+                if not group_alive(pgid):
+                    return
+                time.sleep(0.05)
+
+    def stop_containers(self, lane: int) -> list[str]:
+        """Remove the containers labelled with `lane`'s label; best effort."""
+        try:
+            listed = subprocess.run([self.docker, "ps", "-aq", "--filter", f"label={self.label(lane)}"],
+                                    capture_output=True, text=True, check=False, timeout=60).stdout.split()
+            if listed:
+                subprocess.run([self.docker, "rm", "--force", *listed], capture_output=True, check=False, timeout=120)
+            return listed
+        except (OSError, subprocess.TimeoutExpired):
+            return []
+
+    def fail_lane(self, failed: int) -> None:
+        """Stop every lane but `failed` (-1: every lane): their commands as
+        process groups, then their labelled containers."""
+        with self.lock:
+            if self.halt.is_set():
+                return
+            self.halted_by = failed
+            self.halt.set()
+            groups = [p.pid for lane, procs in self.running.items() if lane not in (failed, -2) for p in procs]
+        others = [lane for lane in range(self.lanes) if lane != failed]
+        self.say(("interrupted" if failed == -1 else f"lane {failed + 1} failed") + f": stopping "
+                 f"{len(groups)} command(s) of lane(s) {', '.join(str(o + 1) for o in others)}")
+        for pgid in groups:
+            self.stop_group(pgid)
+        for lane in others:
+            removed = self.stop_containers(lane)
+            if removed:
+                self.say(f"removed container(s) of lane {lane + 1}: {' '.join(c[:12] for c in removed)}")
 
     def git(self, *args: str, cwd: Path | None = None) -> str:
         done = subprocess.run(["git", *args], cwd=cwd or self.root, capture_output=True, text=True, check=False)
@@ -262,18 +430,13 @@ class Cut:
         return self.git("rev-parse", "HEAD")
 
     def binary(self) -> Path | None:
-        """The writfold that runs the gates: WRITFOLD_BIN, else the release
-        build of HEAD or of the release commit (#367), else the newest
-        earlier release build."""
-        release = self.release_commit()
-        candidates = [self.build_dir(c) / self.asset for c in (self.head(), release) if c]
-        if os.environ.get("WRITFOLD_BIN"):
-            candidates.insert(0, Path(os.environ["WRITFOLD_BIN"]))
-        builds = sorted(self.out.glob(f"*/{self.asset}"), key=lambda p: p.stat().st_mtime, reverse=True)
-        for path in candidates + builds:
-            if path.is_file() and os.access(path, os.X_OK):
-                return path
-        return None
+        """The writfold that runs and reads the gates (#367): the release build
+        of HEAD, or of an ancestor whose tree differs from HEAD's only in
+        proofs/claims.json (`same_build`). None when neither is built: never
+        the build of the release commit or of any other commit."""
+        found = same_build(self.root, self.out, self.asset, "HEAD")
+        path = found / self.asset if found else None
+        return path if path and os.access(path, os.X_OK) else None
 
     def gate_status(self) -> dict[str, str]:
         binary = self.binary()
@@ -313,18 +476,33 @@ class Cut:
             note = step.run(self) or ""
             entry.update(outcome="ran", note=note)
         except (Exception, SystemExit) as error:  # any failure is recorded with its step
-            entry.update(outcome="failed", note=str(error), log=str(self.log(step.name)))
+            stopped = isinstance(error, StepStopped) or self.stopped()
+            entry.update(outcome="stopped" if stopped else "failed", note=str(error), log=str(self.log(step.name)))
         entry.update(ended=now(), seconds=round(time.monotonic() - started, 1))
         self.record(entry)
+        if entry["outcome"] == "stopped":
+            self.say(f"{step.name} stopped after {entry['seconds']:.0f} s: {entry['note']}")
+            return False
         if entry["outcome"] == "failed":
             self.say(f"{step.name} FAILED after {entry['seconds']:.0f} s: {entry['note']}")
+            lane = self.lane_index()
+            if lane is not None:
+                self.fail_lane(lane)
             return False
         self.say(f"{step.name}: {seconds(entry)}" + (f": {entry['note']}" if entry["note"] else ""))
         return True
 
-    def lane(self, steps: list[Step], results: list[bool]) -> None:
+    def lane(self, index: int, steps: list[Step], results: list[bool]) -> None:
+        self.where.lane = index
         ok = True
         for step in steps:
+            if self.stopped():
+                why = f"not started: {self.why_stopped()}"
+                self.say(f"{step.name}: {why}")
+                self.record({"name": step.name, "commit": self.head(), "started": now(), "ended": now(),
+                             "seconds": 0, "outcome": "stopped", "note": why})
+                ok = False
+                continue
             ok = ok and self.step(step)
         results.append(ok)
 
@@ -338,12 +516,20 @@ class Cut:
                             self.step(step)
                     continue
                 results: list[bool] = []
-                threads = [threading.Thread(target=self.lane, args=(lane, results)) for lane in item.lanes]
+                self.lanes, self.halted_by, self.halt = len(item.lanes), None, threading.Event()
+                threads = [threading.Thread(target=self.lane, args=(i, lane, results))
+                           for i, lane in enumerate(item.lanes)]
                 for thread in threads:
                     thread.start()
-                for thread in threads:
-                    thread.join()
-                if not all(results):
+                try:
+                    for thread in threads:
+                        thread.join()
+                except KeyboardInterrupt:
+                    self.fail_lane(-1)
+                    for thread in threads:
+                        thread.join()
+                    raise
+                if not all(results) or len(results) != len(threads):
                     return self.stop()
             elif item.pushes and self.no_push:
                 self.say(f"{item.name}: left out (--no-push); run `scripts/release cut {self.version}` again to finish")
@@ -493,11 +679,23 @@ def gate_done(gate: str):
     return done
 
 
+def gate_binary(cut: Cut, step: str) -> Path:
+    """The release build of the commit about to be gated (#367), built (or
+    copied from an ancestor across proofs/claims.json) when missing."""
+    binary = cut.binary()
+    if binary is None:
+        cut.sh(step, *release_script(cut), "build", cut.head())
+        binary = cut.binary()
+    if binary is None:
+        raise StepFailed(f"no release build of {cut.head()[:12]} after `scripts/release build`")
+    return binary
+
+
 def do_gate(gate: str):
     def run(cut: Cut) -> str:
-        binary = cut.binary()
-        if binary is None:
-            raise StepFailed("no writfold binary to run the gates (build R first, or set WRITFOLD_BIN)")
+        binary = gate_binary(cut, gate)
+        if cut.gate_status().get(gate) == "satisfied":
+            return f"satisfied already, read by {binary}"
         touched = touch_tracked(cut.root)
         cut.sh(gate, str(binary), "kb", "gate", "run", gate, "--kb", str(cut.kb))
         state = cut.gate_status().get(gate, "absent")

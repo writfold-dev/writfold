@@ -274,23 +274,17 @@ def gated(commit: str) -> list[str]:
 def reuse_build(full: str, out: Path) -> bool:
     """Copy the build of an ancestor (within 5 first-parent commits) whose
     tree differs from `full`'s only in proofs/claims.json: one release build
-    per release (#367), the claims commit included."""
-    for back in range(1, 6):
-        older = sh("git", "rev-parse", "-q", "--verify", f"{full}~{back}", check=False)
-        if not older:
-            return False
-        changed = sh("git", "diff", "--name-only", older, full).splitlines()
-        if not release_cut.only_record_differs(changed):
-            return False
-        source = OUT / older[:12]
-        if (source / ASSET).is_file() and (source / f"{ASSET}.sha256").is_file():
-            out.mkdir(parents=True, exist_ok=True)
-            for name in (ASSET, f"{ASSET}.sha256", "timing.json"):
-                if (source / name).is_file():
-                    shutil.copy2(source / name, out / name)
-            say(f"reused the build of {older[:12]}: its tree differs only in proofs/claims.json")
-            return True
-    return False
+    per release (#367), the claims commit included. `cut` judges the gates
+    with the same rule (release_cut.same_build)."""
+    source = release_cut.same_build(ROOT, OUT, ASSET, full)
+    if source is None or source == out:
+        return False
+    out.mkdir(parents=True, exist_ok=True)
+    for name in (ASSET, f"{ASSET}.sha256", "timing.json"):
+        if (source / name).is_file():
+            shutil.copy2(source / name, out / name)
+    say(f"reused the build of {source.name}: its tree differs only in proofs/claims.json")
+    return True
 
 
 def build(commit: str) -> Path:
@@ -311,7 +305,10 @@ def build(commit: str) -> Path:
             target.mkdir(parents=True, exist_ok=True)
             uid = sh("id", "-u")
             gid = sh("id", "-g")
-            sh("docker", "run", "--rm", "--network", "none", "-u", f"{uid}:{gid}",
+            # `cut` labels a lane's containers so a failing sibling lane can remove them (#386).
+            label = os.environ.get(release_cut.LABEL_VAR)
+            sh("docker", "run", "--rm", *(["--label", label] if label else []),
+               "--network", "none", "-u", f"{uid}:{gid}",
                "-v", f"{tree}:/work/writfold:ro",
                "-v", f"{release_preflight.REGISTRY}:/opt/cargo/registry:ro",
                "-v", f"{target}:/cache/target", "-e", "CARGO_TARGET_DIR=/cache/target",

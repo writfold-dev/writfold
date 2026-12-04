@@ -15,6 +15,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 sys.dont_write_bytecode = True
@@ -161,8 +162,21 @@ class CutRules(unittest.TestCase):
 
 def engine(tmp: Path, **kw) -> cut_mod.Cut:
     root = repo(tmp)
+    kw.setdefault("docker", "true")  # no Docker in these tests
     return cut_mod.Cut(root=root, version="1.0.0-dev.2", out=tmp / "out", asset="writfold-x", site=tmp / "site",
                        kb=tmp / "kb", **kw)
+
+
+def command_step(name: str, script: str) -> cut_mod.Step:
+    """A step that runs `sh -c script` through the engine's `sh`."""
+    return cut_mod.Step(name, f"run {name}", lambda c: c.sh(name, "sh", "-c", script))
+
+
+FAKE_DOCKER = """#!/bin/sh
+echo "$@" >> "{log}"
+[ "$1" = ps ] && echo c0ffee00c0ffee
+exit 0
+"""
 
 
 def marker_step(name: str, cut: cut_mod.Cut, fail: set[str], ran: list[str], **kw) -> cut_mod.Step:
@@ -200,15 +214,74 @@ class Engine(unittest.TestCase):
                 self.assertTrue({"started", "ended", "seconds", "commit"} <= set(record))
             self.assertIn("log", saved[1])
 
-    def test_lanes_run_side_by_side_and_a_failure_stops_after_both(self):
+    def test_lanes_run_side_by_side_and_a_failure_stops_the_cut(self):
         with tempfile.TemporaryDirectory() as t:
             cut = engine(Path(t))
             ran: list[str] = []
-            plan = [cut_mod.Lanes("x", [[marker_step("slow", cut, {"slow"}, ran)],
+            plan = [cut_mod.Lanes("x", [[marker_step("a", cut, set(), ran)],
                                         [marker_step("b1", cut, set(), ran), marker_step("b2", cut, set(), ran)]]),
                     marker_step("after", cut, set(), ran)]
+            self.assertEqual(cut.run(plan), 0)
+            self.assertEqual(sorted(ran), ["a", "after", "b1", "b2"])
+            ran.clear()
+            for mark in cut.dir.glob("*.done"):
+                mark.unlink()
+            plan[0].lanes[0] = [marker_step("a", cut, {"a"}, ran)]
             self.assertEqual(cut.run(plan), 1)
-            self.assertEqual(sorted(ran), ["b1", "b2", "slow"])
+            self.assertNotIn("after", ran)
+
+    def test_a_failed_lane_stops_its_sibling_lane(self):
+        """#386: the sibling's command and its child are stopped as a process
+        group, its labelled containers removed, its steps recorded `stopped`,
+        and the cut ends long before the sibling would have."""
+        with tempfile.TemporaryDirectory() as t:
+            tmp = Path(t)
+            docker = tmp / "docker"
+            docker.write_text(FAKE_DOCKER.format(log=tmp / "docker.log"))
+            docker.chmod(0o755)
+            cut = engine(tmp, docker=str(docker), grace=2.0)
+            pids, label = tmp / "pids", tmp / "label"
+            long = (f'echo "$WRITFOLD_RELEASE_LABEL" > {label}; echo $$ > {pids}; '
+                    f'sleep 60 & echo $! >> {pids}; wait')
+            ran: list[str] = []
+            plan = [cut_mod.Lanes("x", [
+                [command_step("claims", f"while [ ! -s {pids} ]; do sleep 0.05; done; sleep 0.2; exit 3")],
+                [command_step("build", long), marker_step("unit", cut, set(), ran)]]),
+                marker_step("after", cut, set(), ran)]
+            started = time.monotonic()
+            self.assertEqual(cut.run(plan), 1)
+            self.assertLess(time.monotonic() - started, 20)
+            self.assertEqual(ran, [])
+            leader, child = (int(x) for x in pids.read_text().split())
+            self.assertFalse(cut_mod.group_alive(leader))
+            self.assertFalse(Path(f"/proc/{child}").exists()
+                             and "Z" != Path(f"/proc/{child}/stat").read_text().rsplit(")", 1)[1].split()[0])
+            saved = {r["name"]: r for r in json.loads((cut.dir / "steps.json").read_text())["steps"]}
+            self.assertEqual({n: r["outcome"] for n, r in saved.items()},
+                             {"claims": "failed", "build": "stopped", "unit": "stopped"})
+            self.assertIn("the other lane failed", saved["build"]["note"])
+            self.assertIn("not started", saved["unit"]["note"])
+            self.assertIn("stopped: 2", cut_mod.table(list(saved.values())))
+            self.assertEqual(label.read_text().strip(), f"writfold.release.cut={os.getpid()}.1")
+            calls = (tmp / "docker.log").read_text().splitlines()
+            self.assertEqual(calls, [f"ps -aq --filter label=writfold.release.cut={os.getpid()}.1",
+                                     "rm --force c0ffee00c0ffee"])
+
+    def test_a_command_that_ignores_sigint_and_sigterm_is_killed(self):
+        with tempfile.TemporaryDirectory() as t:
+            tmp = Path(t)
+            cut = engine(tmp, grace=0.3)
+            pids = tmp / "pids"
+            stubborn = f"trap '' INT TERM; echo $$ > {pids}; sleep 60 & echo $! >> {pids}; wait; wait; wait"
+            plan = [cut_mod.Lanes("x", [
+                [command_step("claims", f"while [ ! -s {pids} ]; do sleep 0.05; done; exit 1")],
+                [command_step("build", stubborn)]])]
+            started = time.monotonic()
+            self.assertEqual(cut.run(plan), 1)
+            self.assertLess(time.monotonic() - started, 10)
+            self.assertFalse(cut_mod.group_alive(int(pids.read_text().split()[0])))
+            outcomes = {r["name"]: r["outcome"] for r in cut.records}
+            self.assertEqual(outcomes, {"claims": "failed", "build": "stopped"})
 
     def test_no_push_leaves_out_the_pushing_steps(self):
         with tempfile.TemporaryDirectory() as t:
@@ -261,11 +334,81 @@ class Engine(unittest.TestCase):
             self.assertIn("records the gates of", cut_mod.gates_done(cut))
             self.assertIn("gates are recorded", cut_mod.preflight_done(cut))
 
+    def test_gates_use_the_build_of_the_gated_commit(self):
+        """#367: R released, F fixes code, C adds only the proof record. Only
+        R is built: no binary judges C, and the quality step builds C (from
+        F's build when there is one) and runs the gate with it."""
+        with tempfile.TemporaryDirectory() as t:
+            tmp = Path(t)
+            cut = engine(tmp)
+            root = cut.root
+            git(root, "commit", "-q", "--allow-empty", "-m", "release: v1.0.0-dev.2")
+            release = git(root, "rev-parse", "HEAD")
+            (root / "code.rs").write_text("fixed\n")
+            git(root, "add", "-A")
+            git(root, "commit", "-qm", "fix")
+            fix = git(root, "rev-parse", "HEAD")
+
+            def built(commit: str) -> Path:
+                out = cut.build_dir(commit)
+                out.mkdir(parents=True, exist_ok=True)
+                binary = out / cut.asset
+                binary.write_text(FAKE_GATE.format(mark=tmp / "ran-by"))
+                binary.chmod(0o755)
+                (out / f"{cut.asset}.sha256").write_text("x\n")
+                return binary
+            built(release)
+            self.assertIsNone(cut.binary())  # the release build is not the fix's
+            (root / "proofs").mkdir()
+            (root / "proofs/claims.json").write_text("{}")
+            git(root, "add", "-A")
+            git(root, "commit", "-qm", "proofs: claims for v1.0.0-dev.2")
+            claims = git(root, "rev-parse", "HEAD")
+            self.assertIsNone(cut.binary())
+            self.assertIsNone(cut_mod.gate_done("quality")(cut))
+            # The quality step builds C with `scripts/release build`, then runs the gate with that build.
+            (root / "scripts").mkdir()
+            (root / "scripts/release").write_text(FAKE_RELEASE.format(out=cut.out, asset=cut.asset,
+                                                                       gate=FAKE_GATE.format(mark=tmp / "ran-by"),
+                                                                       log=tmp / "release.log"))
+            note = cut_mod.do_gate("quality")(cut)
+            self.assertIn("satisfied", note)
+            self.assertEqual((tmp / "release.log").read_text().split(), ["build", claims])
+            self.assertEqual((tmp / "ran-by").read_text().strip(), str(cut.build_dir(claims) / cut.asset))
+            # With F built, C (and an empty gates commit after it) is judged by F's build.
+            for path in cut.build_dir(claims).iterdir():
+                path.unlink()
+            fixed = built(fix)
+            self.assertEqual(cut.binary(), fixed)
+            git(root, "commit", "-q", "--allow-empty", "-m", "gates: v1.0.0-dev.2")
+            self.assertEqual(cut.binary(), fixed)
+            # A code change after the record is not covered by F's build.
+            (root / "code.rs").write_text("again\n")
+            git(root, "commit", "-qam", "another fix")
+            self.assertIsNone(cut.binary())
+
     def test_touch_tracked(self):
         with tempfile.TemporaryDirectory() as t:
             root = repo(Path(t))
             self.assertEqual(cut_mod.touch_tracked(root), 1)
 
+
+FAKE_GATE = """#!/bin/sh
+case "$3" in
+  run) echo "$0" > "{mark}" ;;
+  status) if [ -f "{mark}" ]; then echo 'gate quality [satisfied] x'; else echo 'gate quality [stale] x'; fi ;;
+esac
+"""
+
+FAKE_RELEASE = """import os, pathlib, sys
+out = pathlib.Path("{out}") / sys.argv[2][:12]
+out.mkdir(parents=True, exist_ok=True)
+(out / "{asset}").write_text({gate!r})
+(out / "{asset}").chmod(0o755)
+(out / "{asset}.sha256").write_text("x")
+with open("{log}", "a") as log:
+    log.write(" ".join(sys.argv[1:]) + "\\n")
+"""
 
 FAKE = """#!/bin/sh
 case "$3" in

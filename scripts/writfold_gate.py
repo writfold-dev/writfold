@@ -58,7 +58,10 @@ def environment(attempt: evidence.Attempt, image: str) -> dict:
 def container(attempt: evidence.Attempt, service: str, image: str,
               command: list[str] | None = None) -> Path:
     name = f"writfold-gate-{os.getpid()}-{time.monotonic_ns()}"
-    argv = compose() + ["run", "--rm", "--no-deps", "-T", "--name", name, service] + (command or [])
+    # `scripts/release cut` labels a lane's containers so a failing sibling lane can remove them (#386).
+    label = os.environ.get("WRITFOLD_RELEASE_LABEL")
+    argv = compose() + ["run", "--rm", "--no-deps", "-T", "--name", name,
+                        *(["--label", label] if label else []), service] + (command or [])
     try:
         return attempt.run(argv, environment(attempt, image))
     except (OSError, ValueError, KeyboardInterrupt):
