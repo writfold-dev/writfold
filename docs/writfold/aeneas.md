@@ -147,6 +147,49 @@ two new theorem files, `Writfold.lean`, the umbrella and `Audit.lean`, and no
 other file; a replay of the cone rule re-runs 213 of 604 mutants there
 (589 of 594 with the old layout).
 
+**Scheduling and order** (#363, #364). Mutant workers run on their own CPU
+sets (`proofs/lean_build.py`): the usable CPUs (affinity, cut to the cgroup
+quota) in contiguous sets of `WRITFOLD_MUTANT_WIDTH` (default 2), every
+subprocess under `taskset` with `LEAN_NUM_THREADS` the set's width;
+`WRITFOLD_MUTANT_JOBS` overrides the count and `WRITFOLD_MUTANT_PIN=0` runs
+unpinned. Each mutant prints `[t s] name: extract a s, build b s, total c s`.
+`python3 proofs/mutants.py --changed` lists the mutants new or changed since
+the committed record; `scripts/release claims` runs them first
+(`WRITFOLD_MUTANTS_FIRST`, or `--first a,b` by hand), and if one fails the
+others are not started (`NOT-RUN`) and the run fails, recording nothing.
+Before the gate it prints the host load, runs `cargo tauten proofs --level
+ship --plan` (stopping on a refusal) and the predicted duration;
+`scripts/release claims --try` runs only the new and changed mutants through
+`cargo tauten proofs try`. Core mutants copy the passing build, as kernel
+mutants do.
+
+Measured on 4 December 2026 (#363), commit a0695f99 plus width 2, image
+`writfold-proofs:rs3`, one container at `docker run --cpus 6` beside the
+full proof calibration running on `main` (host load 72 to 115 on 32 cores; the
+unpinned runs pushed it to 190). The same 6 kernel mutants each time
+(`catalog-foreign-replaced`, `vale-other-version-usable`,
+`delivery-waived-satisfied`, `reach-one-round-short`,
+`home-directory-ignored`, `site-stricter-takes-first`); every run gave the
+recorded failing theorems.
+
+| Shape (workers × CPUs) | Wall for 6, two runs | Per mutant | Translation (mean) | Build (mean) |
+|---|---|---|---|---|
+| 6 unpinned, `LEAN_NUM_THREADS=5` (before) | 367 s, 348 s | 58 to 61 s | 312 to 334 s | 15 to 29 s |
+| 1 × 6 pinned | 334 s | 56 s | 44 s | 11 s |
+| 2 × 3 pinned | 152 s, 162 s | 25 to 27 s | 37 s | 14 s |
+| 3 × 2 pinned (default) | 59 s, 69 s | 10 to 11.5 s | 13 s | 14 s |
+| 6 × 1 pinned | 60 s | 10 s | 17 s | 19 s |
+
+Unpinned, six translators of 64 threads each share a 6-CPU quota and each
+translation takes 5 minutes; on a slice of one or two CPUs it takes 11 to
+17 s. Width 2 keeps the heaviest build (`delivery-waived-satisfied`, 26 s)
+well short of the 1800 s limit; six workers at width 1 peaked at 2.6 GB.
+Four core mutants (`admits-unknown`, `seed-anywhere`,
+`deciding-takes-oldest`, `refines-up-to-unknown`): 21 s unpinned without
+the copied build, 11 s pinned with it (3.4 to 4.6 s of build each). Not yet
+measured: the shapes on all 32 cores, quiet and loaded, and a full run
+(#363's acceptance).
+
 **Which entrance records** (#173). For a change that lands on `main`, the
 proofs gate is `scripts/release claims`: it refuses a spent `[[amend]]` or
 a drifted mutant site, checks the cargo-tauten version against

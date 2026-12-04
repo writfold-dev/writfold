@@ -17,9 +17,12 @@ blocked_on: []
 # RFC: Release speed 2
 
 Issues: [#361](https://github.com/writfold-dev/writfold/issues/361) (cone
-binding, cargo-tauten 0.6.0) and
+binding, cargo-tauten 0.6.0),
 [#362](https://github.com/writfold-dev/writfold/issues/362) (the shared
-`Types.lean`), in the milestone "Release speed". It follows
+`Types.lean`), [#363](https://github.com/writfold-dev/writfold/issues/363)
+(mutant workers on their own CPU sets) and
+[#364](https://github.com/writfold-dev/writfold/issues/364) (new and changed
+mutants first, a plan before the gate), in the milestone "Release speed". It follows
 [Release speed](2026-11-22-release-speed.md) and
 [the split translation](2026-11-22-split-translation.md).
 
@@ -105,6 +108,38 @@ release) to every claim.
    (`scripts/mutant_cones.py`, a replay of tauten's documented rule that
    decides nothing).
 
+### Scheduling and order (#363, #364)
+
+8. **Each mutant worker runs on its own CPU set** (`proofs/lean_build.py`).
+   The usable CPUs (the affinity, cut to the cgroup quota) are shared out
+   in contiguous, disjoint sets of `WRITFOLD_MUTANT_WIDTH` (default 2): 16
+   workers of 2 on 32 cores. Every subprocess of a calibration (Charon,
+   Aeneas, Lake and its `lean` processes) starts under `taskset` on the
+   worker's set, with `LEAN_NUM_THREADS` its width, so the total is
+   bounded by the CPUs the container may use, translator threads included.
+   `WRITFOLD_MUTANT_JOBS` overrides the worker count, `WRITFOLD_MUTANT_PIN=0`
+   runs unpinned (the shape before). Each mutant prints a stamp,
+   `[t s] name: extract a s, build b s, total c s`.
+9. **New and changed mutants run first and stop the run on a failure.**
+   `python3 proofs/mutants.py --changed` lists, against the committed
+   record, the mutants a claim names that no recorded claim named, those
+   whose `Mutant(...)` differs from `proofs/mutants.py` at the record's
+   commit, and those of a claim whose entry differs from the record's.
+   `scripts/release claims` passes them as `WRITFOLD_MUTANTS_FIRST`
+   (through `proofs/tauten-gate.sh`; `--first a,b` by hand). They run
+   first; once one fails, no mutant not yet started is started, each is
+   printed `NOT-RUN`, and the stage fails. If they all pass the rest run as
+   before, every one even after a failure.
+10. **A plan before the gate.** `scripts/release claims` prints the host
+    load, runs `cargo tauten proofs --level ship --plan` (no gate, nothing
+    written) and stops on its exit 1, then prints the mutants to run and the
+    predicted duration (12 s a mutant). `scripts/release claims --try` runs
+    only the new and changed mutants through `cargo tauten proofs try`, on
+    the working tree, and records nothing.
+11. **Core mutants start from the passing build**, as kernel mutants have
+    since #95: the scratch project copies `proofs/.lake/build`, so Lake
+    rebuilds only the mutated calculus file and what imports it.
+
 ## Assurance: what is preserved
 
 - **Reuse needs identical inputs.** A kill is reused only when tauten's
@@ -128,6 +163,28 @@ release) to every claim.
   checks on every commit. A core mutant was never a claim's input in a way
   that mattered (none is named by a claim); it changed every kernel
   mutant's `mutant:` input by sharing a file.
+- **Order and CPU sets decide no verdict** (#363, #364). Each mutant
+  calibrates in its own scratch copy with the same commands and the same
+  pass condition (the named theorems fail, no other does, the translation
+  type-checks); `taskset` and `LEAN_NUM_THREADS` change only where and how
+  wide it runs. A step past the 1800 s limit is a `FAIL` line (reported
+  `survived`), never a kill.
+- **A stopped run records nothing it did not calibrate** (#364). A mutant
+  not started after a first-run failure is printed `NOT-RUN`: it gets no
+  `TAUTEN-PROOFS` mutant line, `proofs/mutants.py` exits non-zero, and
+  `proofs/tauten_gate.py` reports the `mutants` stage `fail` whenever a
+  `NOT-RUN` line appears, whatever the exit status. tauten reads a missing
+  mutant line as not killed (`mutant-survived`), so no claim that names one
+  is `proved` and `proofs/claims.json` is not written. The kills it did
+  observe go only to tauten's side file for the same snapshot commit. A
+  passing run has run every selected mutant, in whatever order, and prints
+  the same `PROOF_CALIBRATIONS` count and kill lines as before. A mutant
+  `--changed` misses is not skipped: it runs in the second phase.
+- **Core mutants from the passing build** (#363): a calculus file the
+  mutated one does not reach (transitively) cannot fail under it, and Lake
+  rebuilds every file that does, by its traces; the pass condition (exactly
+  the named theorems fail) is unchanged. It is the argument kernel mutants
+  have rested on since #95.
 - **Every stage still runs on every release**: extraction, drift, the full
   `lake build` (default targets, `Audit` included), the axiom audit,
   totality and law coverage. Core mutants run whenever what they read
@@ -166,3 +223,16 @@ and no `unbound:` input in the version 3 record. Recorded in
   move changes the tools image ID, the cargo-tauten executable digest and
   the observation digest in `toolchains.lock.json`, which the owner OKs
   before merge.
+- 2026-12-04: decisions 8 to 11 added for #363 and #364 (same milestone).
+  Assurance: ordering and fail-fast change which mutants a failing run
+  starts, never what a recorded run contains. A run that stops early
+  fails (`NOT-RUN` forces the `mutants` stage to `fail`, and a mutant with
+  no line is not killed for tauten), so it can record no claim it did not
+  fully calibrate; a passing run has calibrated every selected mutant. The
+  CPU sets and the core mutants' copied build change scheduling and what
+  Lake rebuilds, not any pass condition. The gate files changed, so the
+  next claims run re-calibrates every mutant. Measured at `--cpus 6`
+  beside a full calibration (host load 72 to 115; table in
+  `docs/writfold/aeneas.md`): 58 to 61 s a mutant unpinned, 10 to 11.5 s at
+  3 × 2 pinned, so the default width is 2. With a deliberately wrong first
+  mutant, the run stopped at 34 s with 4 mutants `NOT-RUN` and exit 1.

@@ -15,7 +15,9 @@ result lines `cargo tauten proofs` reads (tauten's docs/proofs/README.md, P5):
            `calibration:` (killed, with the theorems that broke) or `FAIL`
            line of proofs/mutants.py, with the translation files the mutant
            `changed` and the Lean files Lake `rebuilt` under it (its
-           `MUTANT-FILES` line, #361)
+           `MUTANT-FILES` line, #361); a `NOT-RUN` mutant (not started
+           after a new or changed mutant failed first, #364) gets no line,
+           and the stage is `fail`
 
 Before the `tools` stage it prints what the gate runs on, as `tool` lines
 (#361): the ID of the proofs image's toolchain stage (TAUTEN_PROOFS_IMAGE_ID,
@@ -45,6 +47,7 @@ USES = re.compile(r"USES (?P<name>\S+): \[(?P<names>[^\]]*)\]", re.S)
 FILES = re.compile(r"^MUTANT-FILES (?P<name>\S+) (?P<json>\{.*\})$", re.M)
 KILLED = re.compile(r"^calibration: (?P<name>\S+) rejected by (?P<broken>.+)$", re.M)
 FAILED = re.compile(r"^FAIL (?P<name>[\w-]+): (?P<detail>.+)$", re.M)
+NOT_RUN = re.compile(r"^NOT-RUN ", re.M)
 # The stamp gate.sh prints when a stage starts, which means the one before passed.
 REACHED = {
     "extract": "drift check against proofs/Extracted",
@@ -101,7 +104,9 @@ def main() -> int:
         if stage == "audit":
             reached = reached and "AXIOM_AUDIT ok" in output
         if stage == "mutants":
-            reached = reached and status == 0
+            # A mutant not started after a new or changed one failed (#364)
+            # gets no result line, and the stage fails whatever the status.
+            reached = reached and status == 0 and not NOT_RUN.search(output)
         if stage == "build" and reached:
             # the audit's per-theorem results, printed before AXIOM_AUDIT
             # Lake replays a module's messages (`info: Audit.lean:…: AXIOMS …`)

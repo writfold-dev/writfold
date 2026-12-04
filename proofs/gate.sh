@@ -5,6 +5,10 @@
 # theorem's axioms, then calibrate with mutants that must fail. Arguments go
 # to proofs/mutants.py: none runs every mutant; `--only a,b` runs those
 # (the `[gate] try` form `cargo tauten proofs --level ship` uses, #91).
+# WRITFOLD_MUTANTS_FIRST (set by scripts/release claims) names the mutants
+# new or changed since the record: they run first, and if one fails the
+# others are not started and the stage fails (#364). Each mutant worker runs
+# on its own CPU set (proofs/lean_build.py, #363).
 # The calculus's core mutants (laws/core_mutants.py, #361) are their own
 # stage: WRITFOLD_CORE_MUTANTS=all runs every one, =none only their static
 # checks; unset means all. scripts/release claims sets it from whether the
