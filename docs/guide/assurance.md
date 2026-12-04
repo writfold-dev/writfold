@@ -558,7 +558,7 @@ What Writfold cannot enforce, and how it says so. These are limits of principle,
 
 | Cannot | Why | What is offered instead |
 |---|---|---|
-| Know that a model read or understood a file, a skill or an instruction | reading is not an event | a harness-reported read of these bytes (reported); "this package was written" (first hand); a review of the result (attested) |
+| Know that a model read or understood a file, a skill or an instruction | reading is not an event | a harness-reported read of a file at these bytes, of any range (reported; [what a read's line holds](hooks.md#what-the-harness-reported-saw)); "this package was written" (first hand); a review of the result (attested) |
 | Judge anything a harness never reports: a call with no hook, a skill injected without a tool call, a harness with no binding | Writfold is not on the path of a call it is not shown | a [binding](hooks.md#any-harness-guard-check) declares the kinds its harness reports (`reports`); `guard check` for a harness or wrapper that can call it |
 | Know what an arbitrary program does: `bash -c`, `eval`, a script, `ssh` | deciding it is running it | a guard reads the command line; such a call passes unless a rule names it |
 | Hold back text shown to the user in chat | it is displayed before any hook can refuse it | a deliverable goes through `deliver prepare`; a Stop check of the last message is a recipe, after the fact |

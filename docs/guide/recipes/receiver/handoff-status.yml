@@ -1,16 +1,26 @@
 # A required status check that runs the receiver's gates on a pull request
 # (#64). NOT EXERCISED: this file is an example, not tested here; the
-# pre-receive hook (receiver/pre-receive) is the tested recipe. Copy it to
-# .github/workflows/ of the protected repository, then make the check
-# "writfold-handoff / handoff" required on the protected branch, with
+# pre-receive hook (receiver/pre-receive) is the tested recipe.
+#
+# ADVISORY AS WRITTEN (#372, #373): it triggers on `pull_request`, and
+# GitHub runs a pull_request workflow from the pull request's own copy of
+# this file. A pull request can therefore change the job that judges it
+# and still report under the same check name. The policy and the gate
+# definitions come from the base commit; the procedure below does not.
+# Use it to tell a cooperating contributor what the receiver would say,
+# not to keep a candidate out.
+#
+# Copy it to .github/workflows/ of the protected repository, then make the
+# check "writfold-handoff / handoff" required on the protected branch, with
 # GitHub Actions as its expected source, so a status posted by anything
 # else does not satisfy it.
 #
 # The policy is the pull request's base commit, never its head: the
 # definitions and the required set come from there. Candidate code runs in
-# the job; give the job no secrets. A repository admin who may bypass
-# branch protection, or who can edit this workflow on the base branch, is
-# outside what this check prevents.
+# the job; give the job no secrets. A pull request that edits this
+# workflow, a repository admin who may bypass branch protection, and anyone
+# who can edit this workflow on the base branch are outside what this
+# check prevents.
 name: writfold-handoff
 on:
   pull_request:
