@@ -1,5 +1,6 @@
 import Extracted.WritfoldCore.Vocab
-import Extracted.WritfoldCore.Types
+import Extracted.WritfoldCore.Guard.Types
+import Extracted.WritfoldCore.Vocab.Types
 import Writfold.Account
 
 /-!

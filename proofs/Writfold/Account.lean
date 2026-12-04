@@ -1,5 +1,6 @@
 import Extracted.WritfoldCore.Account
-import Extracted.WritfoldCore.Types
+import Extracted.WritfoldCore.Account.Types
+import Extracted.WritfoldCore.Guard.Types
 
 /-!
 # An accounted universe (#181, law U)

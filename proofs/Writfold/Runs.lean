@@ -1,4 +1,6 @@
 import Extracted.WritfoldCore.Runs
+import Extracted.WritfoldCore.Life.Types
+import Extracted.WritfoldCore.Runs.Types
 import Extracted.WritfoldCore.Types
 
 /-!

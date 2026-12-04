@@ -1,5 +1,7 @@
 import Extracted.WritfoldCore.Pin
+import Extracted.WritfoldCore.Observe.Types
 import Extracted.WritfoldCore.Types
+import Extracted.WritfoldCore.Verdict.Types
 import Writfold.Verdict
 
 /-!

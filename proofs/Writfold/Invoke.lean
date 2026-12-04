@@ -1,4 +1,6 @@
 import Extracted.WritfoldCore.Invoke
+import Extracted.WritfoldCore.Guard.Types
+import Extracted.WritfoldCore.Invoke.Types
 import Extracted.WritfoldCore.Types
 
 /-!

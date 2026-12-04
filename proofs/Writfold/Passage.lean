@@ -1,5 +1,6 @@
 import Extracted.WritfoldCore.Passage
-import Extracted.WritfoldCore.Types
+import Extracted.WritfoldCore.Guard.Types
+import Extracted.WritfoldCore.Passage.Types
 import Writfold.Guard
 
 /-!

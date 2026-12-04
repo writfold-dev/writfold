@@ -4,7 +4,9 @@ module
 public import Aeneas
 public import Extracted.WritfoldCore.Types
 public import Extracted.WritfoldCore.Checklist
+public import Extracted.WritfoldCore.Grounding.Types
 public import Extracted.WritfoldCore.Ground
+public import Extracted.WritfoldCore.Units.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false

@@ -1,5 +1,4 @@
 import Extracted.WritfoldCore.Brief
-import Extracted.WritfoldCore.Types
 
 /-!
 # The open runs a brief lists (#339, law U)

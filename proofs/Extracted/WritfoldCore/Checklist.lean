@@ -2,6 +2,7 @@
 -- [writfold_core]
 module
 public import Aeneas
+public import Extracted.WritfoldCore.Checklist.Types
 public import Extracted.WritfoldCore.Types
 public import Extracted.WritfoldCore.Gate
 @[expose] public section

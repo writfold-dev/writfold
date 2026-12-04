@@ -1,5 +1,7 @@
 import Extracted.WritfoldCore.Referent
+import Extracted.WritfoldCore.Referent.Types
 import Extracted.WritfoldCore.Types
+import Extracted.WritfoldCore.Verdict.Types
 import Writfold.Verdict
 import Calculus.Knowledge
 

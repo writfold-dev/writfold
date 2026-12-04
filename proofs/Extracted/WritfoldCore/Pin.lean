@@ -4,6 +4,8 @@ module
 public import Aeneas
 public import Extracted.WritfoldCore.Types
 public import Extracted.WritfoldCore.Bytes
+public import Extracted.WritfoldCore.Observe.Types
+public import Extracted.WritfoldCore.Verdict.Types
 public import Extracted.WritfoldCore.Verdict
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error

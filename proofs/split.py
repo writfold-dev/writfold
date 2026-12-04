@@ -14,9 +14,15 @@ group of modules if they import each other), each importing only the
 modules its declarations name, and leaves DIR/WritfoldCore.lean importing
 them all so existing imports keep working.
 
+Discriminant enums go to types files (#362): `WritfoldCore/Types.lean` for
+those whose last component another enum shares, `WritfoldCore/<Module>/Types.lean`
+for the others, so a new kernel module with fresh names adds files and
+changes none but DIR/WritfoldCore.lean.
+
 Obligation 1 of the RFC is checked on every run, before anything is
 written: every declaration is kept byte for byte, each module keeps its
-declarations in Aeneas's order, and no module needs one written after it.
+declarations in Aeneas's order, no module needs one written after it, and
+every discriminant instance gets the name it has in the single file.
 Lean's elaboration in the gate's `lake build` is the final check that each
 declaration only names what its imports provide. A parser of Aeneas output:
 tested here, not proved.
@@ -31,14 +37,19 @@ DECL = re.compile(r"^/-- \[writfold_core::(\w+)", re.M)
 NAME = re.compile(r"^(?:@\[[^\]]*\]\s*)?(?:def|inductive|structure|abbrev|theorem|opaque|axiom)\s+([\w.]+)", re.M)
 WORD = re.compile(r"[A-Za-z_][\w.]*")
 FOOTER = "end writfold_core\n"
-# Every `@[discriminant]` enum that names only other such enums goes to one
-# module, `Types`, in Aeneas's order.
+# Where an `@[discriminant]` enum that names only other such enums goes.
 # The attribute names its instance after the type's last component
 # (`gate.State` and `decision.State` both give `instDiscriminantStateIsize`);
-# Lean picks a fresh name for a repeat only when it sees the first, so keeping
-# them together keeps the names of the single file. Mutants change function
-# bodies, so `Types` is not rebuilt by them.
+# Lean picks a fresh name for a repeat only when it sees the first. So an
+# enum whose last component another enum of the crate shares goes to one
+# module, `Types`, in Aeneas's order, which keeps the names of the single
+# file; any other goes to its own kernel module's types file,
+# `<Module>/Types.lean` (#362), so a new kernel module with fresh names adds
+# files and edits none but the module importing them all. Mutants change
+# function bodies, so neither kind of types file is rebuilt by them.
+# `check` compares every instance name with the single file's.
 TYPES = "types"
+OWN = "::types"
 IMPORT = "public import Aeneas\n"
 
 
@@ -79,17 +90,33 @@ def references(decls: list[tuple[str, str]]) -> list[set[int]]:
     return out
 
 
+def last(text: str) -> str:
+    """The last component of a discriminant enum's name: what its instance is named after."""
+    return DISCRIMINANT.search(text).group(1).rsplit(".", 1)[-1]
+
+
 def classify(decls: list[tuple[str, str]]) -> list[tuple[str, str]]:
-    """Move to `Types` every discriminant enum that names only other such
-    enums; one that carries another module's type stays in its module."""
+    """Move every discriminant enum that names only other such enums to a
+    types file: `Types` when another discriminant enum of the crate shares
+    its last component, else its own module's (`<module>::types`). One that
+    carries another module's type stays in its module."""
     refs = references(decls)
-    chosen = {i for i, (_, text) in enumerate(decls) if DISCRIMINANT.search(text)}
+    enums = {i for i, (_, text) in enumerate(decls) if DISCRIMINANT.search(text)}
+    chosen = set(enums)
     while True:
         keep = {i for i in chosen if refs[i] <= chosen}
         if keep == chosen:
             break
         chosen = keep
-    return [(TYPES if i in chosen else module, text) for i, (module, text) in enumerate(decls)]
+    uses: dict[str, int] = {}
+    for i in enums:
+        uses[last(decls[i][1])] = uses.get(last(decls[i][1]), 0) + 1
+
+    def place(i: int, module: str) -> str:
+        if i not in chosen:
+            return module
+        return TYPES if uses[last(decls[i][1])] > 1 else module + OWN
+    return [(place(i, module), text) for i, (module, text) in enumerate(decls)]
 
 
 def dependencies(decls: list[tuple[str, str]]) -> dict[str, set[str]]:
@@ -132,10 +159,21 @@ def groups(needs: dict[str, set[str]], order: list[str]) -> list[list[str]]:
 
 
 def camel(group: list[str]) -> str:
-    return "".join(part.capitalize() for module in group for part in module.split("_"))
+    """A group's Lean module name under `Extracted.WritfoldCore`: the shared
+    `Types`, a module's own `<Module>.Types`, or its modules' names."""
+    if TYPES in group:
+        return "Types"
+    own = all(m.endswith(OWN) for m in group)
+    words = "".join(part.capitalize() for module in group for part in module.removesuffix(OWN).split("_"))
+    return words + ".Types" if own else words
+
+
+def path_of(group: str) -> str:
+    return f"WritfoldCore/{group.replace('.', '/')}.lean"
 
 
 DISCRIMINANT = re.compile(r"^@\[discriminant \w+\]\s*\ninductive ([\w.]+)", re.M)
+SCALAR = re.compile(r"^@\[discriminant (?P<ty>\w+)\]\s*\ninductive (?P<name>[\w.]+)", re.M)
 
 
 def shared_names(decls: list[tuple[str, str]], name: dict[str, str], order: list[str]) -> dict[str, set[str]]:
@@ -173,13 +211,57 @@ def split(text: str) -> dict[str, str]:
                       key=lambda n: [camel(g) for g in found].index(n))
         imports = IMPORT + "".join(f"public import Extracted.WritfoldCore.{d}\n" for d in deps)
         body = "".join(d for module, d in decls if module in group)
-        files[f"WritfoldCore/{camel(group)}.lean"] = header.replace(IMPORT, imports) + body + FOOTER
+        files[path_of(camel(group))] = header.replace(IMPORT, imports) + body + FOOTER
     umbrella = ("-- THIS FILE WAS AUTOMATICALLY GENERATED BY proofs/split.py FROM AENEAS'S OUTPUT\n"
                 "-- [writfold_core]: every module of the translation\nmodule\n"
                 + "".join(f"public import Extracted.WritfoldCore.{camel(g)}\n" for g in found))
     files["WritfoldCore.lean"] = umbrella
     check(text, files, [camel(g) for g in found], name)
     return files
+
+
+def instances(enums: list[str], taken: set[str]) -> dict[str, str]:
+    """The instance name Lean gives each discriminant enum's (`@[discriminant
+    isize] inductive gate.State` → `instDiscriminantStateIsize`), in order,
+    given the names already in the environment: a repeat gets `_1`, `_2`, ...
+    (Lean's `mkUnusedBaseName`)."""
+    out = {}
+    for text in enums:
+        match = SCALAR.search(text)
+        base = f"instDiscriminant{match.group('name').rsplit('.', 1)[-1]}{match.group('ty').capitalize()}"
+        name, index = base, 1
+        while name in taken:
+            name, index = f"{base}_{index}", index + 1
+        taken.add(name)
+        out[match.group("name")] = name
+    return out
+
+
+def split_instances(files: dict[str, str], order: list[str]) -> dict[str, str]:
+    """The instance names of the split: each file sees the names of what it
+    imports, directly or not, and its own earlier ones."""
+    seen: dict[str, set[str]] = {}
+    out: dict[str, str] = {}
+    for group in order:
+        text = files[path_of(group)]
+        visible: set[str] = set()
+        todo = re.findall(r"^public import Extracted\.WritfoldCore\.([\w.]+)$", text, re.M)
+        done: set[str] = set()
+        while todo:
+            imported = todo.pop()
+            if imported in done:
+                continue
+            done.add(imported)
+            visible |= seen.get(imported, set())
+            todo += re.findall(r"^public import Extracted\.WritfoldCore\.([\w.]+)$", files[path_of(imported)], re.M)
+        own = instances(enum_texts(text), set(visible))
+        seen[group] = set(own.values())
+        out.update(own)
+    return out
+
+
+def enum_texts(text: str) -> list[str]:
+    return [m.group(0) for m in SCALAR.finditer(text)]
 
 
 def check(text: str, files: dict[str, str], order: list[str], name: dict[str, str]) -> None:
@@ -189,11 +271,11 @@ def check(text: str, files: dict[str, str], order: list[str], name: dict[str, st
     group_of = {d: name[m] for m, d in decls}
     seen: list[tuple[str, str]] = []
     for position, group in enumerate(order):
-        own_header, own = parse(files[f"WritfoldCore/{group}.lean"])
-        imported = re.findall(r"^public import Extracted\.WritfoldCore\.(\w+)$", own_header, re.M)
+        own_header, own = parse(files[path_of(group)])
+        imported = re.findall(r"^public import Extracted\.WritfoldCore\.([\w.]+)$", own_header, re.M)
         if set(imported) & set(order[position:]):
             raise Refused(f"{group} imports itself or a module written after it")
-        if re.sub(r"public import Extracted\.WritfoldCore\.\w+\n", "", own_header) != header:
+        if re.sub(r"public import Extracted\.WritfoldCore\.[\w.]+\n", "", own_header) != header:
             raise Refused(f"{group} has a header other than Aeneas's")
         if any(group_of.get(d) != group for _, d in own):
             raise Refused(f"{group} holds another module's declaration")
@@ -202,6 +284,15 @@ def check(text: str, files: dict[str, str], order: list[str], name: dict[str, st
         seen.extend(own)
     if sorted(d for _, d in seen) != sorted(d for _, d in decls):
         raise Refused("the split does not keep every declaration byte for byte")
+    # The instance names (#362): Lean names each discriminant enum's instance
+    # after its last component, so a split that let two such enums see each
+    # other in another order than Aeneas's would rename one.
+    single = instances(enum_texts(text), set())
+    split_ = split_instances(files, order)
+    if single != split_:
+        moved = sorted(f"{e}: {single.get(e)} in the single file, {split_.get(e)} split"
+                       for e in set(single) | set(split_) if single.get(e) != split_.get(e))
+        raise Refused(f"the split renames discriminant instances: {moved}")
 
 
 def write(directory: Path) -> None:
@@ -214,6 +305,7 @@ def write(directory: Path) -> None:
     source.unlink()
     (directory / "WritfoldCore").mkdir(exist_ok=False)
     for path, content in files.items():
+        (directory / path).parent.mkdir(parents=True, exist_ok=True)
         (directory / path).write_text(content)
     print(f"split: {len(files) - 1} modules")
 
@@ -278,6 +370,38 @@ def self_test() -> None:
         raise AssertionError("a kernel module named types was accepted")
     except Refused:
         pass
+    # An enum no other enum shares a last component with goes to its own
+    # module's types file (#362), and the modules no longer meet in `Types`.
+    own = SAMPLE.replace("inductive b.B where", "@[discriminant isize]\ninductive b.B where")
+    files = split(own)
+    assert sorted(files) == ["WritfoldCore.lean", "WritfoldCore/A.lean", "WritfoldCore/B.lean",
+                             "WritfoldCore/B/Types.lean", "WritfoldCore/C.lean"], sorted(files)
+    assert "inductive b.B" in files["WritfoldCore/B/Types.lean"]
+    assert "public import Extracted.WritfoldCore.B.Types\n" in files["WritfoldCore/A.lean"]
+    # A new kernel module with a fresh enum and a function, wherever Aeneas
+    # puts it, adds its files and changes none but the umbrella.
+    fresh = own.replace("/-- [writfold_core::a::f]",
+                        "/-- [writfold_core::d::D]\n    Visibility: public -/\n@[discriminant isize]\n"
+                        "inductive d.D where\n| Z : d.D\n\n/-- [writfold_core::d::k]\n    Visibility: public -/\n"
+                        "def d.k (x : d.D) : Result Bool := ok true\n\n/-- [writfold_core::a::f]")
+    grown = split(fresh)
+    assert sorted(set(grown) - set(files)) == ["WritfoldCore/D.lean", "WritfoldCore/D/Types.lean"], sorted(grown)
+    assert all(grown[k] == v for k, v in files.items() if k != "WritfoldCore.lean")
+    # Two enums named alike, one of which carries another type and so stays
+    # in its module, whose functions need `Types`: the split would let it see
+    # the other first, against Aeneas's order, so it is refused by name.
+    clash = SAMPLE.replace("a.f x", "ok true").replace(
+        "/-- [writfold_core::b::B]", "/-- [writfold_core::c::Cur]\n    Visibility: public -/\n"
+        "inductive c.Cur where\n| W : c.Cur\n\n/-- [writfold_core::c::B]\n    Visibility: public -/\n"
+        "@[discriminant isize]\ninductive c.B where\n| Y : c.Cur → c.B\n\n/-- [writfold_core::b::B]").replace(
+        "inductive b.B where", "@[discriminant isize]\ninductive b.B where").replace(
+        "def c.h : Result Bool := ok false", "def c.h (x : b.B) : Result Bool := ok false")
+    try:
+        split(clash)
+        raise AssertionError("a split that renames an instance was accepted")
+    except Refused as refusal:
+        assert "renames discriminant instances" in str(refusal) and "c.B" in str(refusal), refusal
+    assert instances(enum_texts(twins), set()) == {"b.B": "instDiscriminantBIsize", "c.B": "instDiscriminantBIsize_1"}
     owner = {"b.B": "BA", "a.f": "BA", "c.h": "C"}
     assert named("theorem t : writfold_core.c.h = ok false ∧ a.f x = y", owner) == ["BA", "C"]
     assert named("theorem t : b.B.X = b.B.X", owner) == ["BA"]
@@ -301,10 +425,11 @@ def narrow(extracted: Path, theorems: list[Path]) -> None:
     `import Extracted.WritfoldCore…` it had. A file that names none and
     imported the translation imports Aeneas, which came with it."""
     owner = {}
-    for module in sorted((extracted / "WritfoldCore").glob("*.lean")):
+    for module in sorted((extracted / "WritfoldCore").rglob("*.lean")):
+        dotted = module.relative_to(extracted / "WritfoldCore").with_suffix("").as_posix().replace("/", ".")
         for name in NAME.findall(module.read_text()):
-            owner[name] = module.stem
-    pattern = re.compile(r"^import Extracted\.WritfoldCore(?:\.\w+)?\n", re.M)
+            owner[name] = dotted
+    pattern = re.compile(r"^import Extracted\.WritfoldCore(?:\.[\w.]+)?\n", re.M)
     for path in theorems:
         text = path.read_text()
         modules = named(text, owner)

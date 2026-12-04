@@ -1,6 +1,6 @@
 import Extracted.WritfoldCore.Packet
 import Writfold.Account
-import Extracted.WritfoldCore.Types
+import Extracted.WritfoldCore.Account.Types
 
 /-!
 # The handover packet (#109)

@@ -1,5 +1,6 @@
 import Extracted.WritfoldCore.Checklist
 import Extracted.WritfoldCore.Gate
+import Extracted.WritfoldCore.Checklist.Types
 import Extracted.WritfoldCore.Types
 import Writfold.Current
 

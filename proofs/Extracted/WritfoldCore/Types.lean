@@ -2,6 +2,8 @@
 -- [writfold_core]
 module
 public import Aeneas
+public import Extracted.WritfoldCore.Guard.Types
+public import Extracted.WritfoldCore.Handoff.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -19,75 +21,6 @@ set_option maxHeartbeats 1000000
 set_option maxRecDepth 2048
 
 namespace writfold_core
-
-/-- [writfold_core::account::Member]
-    Source: 'crates/writfold-core/src/account.rs', lines 24:0-31:1
-    Visibility: public -/
-@[discriminant isize]
-inductive account.Member where
-| Judged : account.Member
-| DeclaredOut : account.Member
-| Remainder : account.Member
-
-/-- [writfold_core::guard::Fact]
-    Source: 'crates/writfold-core/src/guard.rs', lines 27:0-32:1
-    Visibility: public -/
-@[discriminant isize]
-inductive guard.Fact where
-| Met : guard.Fact
-| Unmet : guard.Fact
-| Unknown : guard.Fact
-
-/-- [writfold_core::bind::Bound]
-    Source: 'crates/writfold-core/src/bind.rs', lines 30:0-41:1
-    Visibility: public -/
-@[discriminant isize]
-inductive bind.Bound where
-| Named : bind.Bound
-| This : bind.Bound
-| Other : bind.Bound
-| Unbound : bind.Bound
-
-/-- [writfold_core::bind::Need]
-    Source: 'crates/writfold-core/src/bind.rs', lines 45:0-53:1
-    Visibility: public -/
-@[discriminant isize]
-inductive bind.Need where
-| Any : bind.Need
-| Own : bind.Need
-| Named : bind.Need
-
-/-- [writfold_core::bind::Issuer]
-    Source: 'crates/writfold-core/src/bind.rs', lines 61:0-67:1
-    Visibility: public -/
-@[discriminant isize]
-inductive bind.Issuer where
-| Check : bind.Issuer
-| Citation : bind.Issuer
-| Report : bind.Issuer
-| Look : bind.Issuer
-| Statement : bind.Issuer
-
-/-- [writfold_core::bind::For]
-    Source: 'crates/writfold-core/src/bind.rs', lines 109:0-113:1
-    Visibility: public -/
-@[discriminant isize]
-inductive bind.For where
-| Nobody : bind.For
-| This : bind.For
-| Other : bind.For
-
-/-- [writfold_core::checklist::Item]
-    Source: 'crates/writfold-core/src/checklist.rs', lines 78:0-93:1
-    Visibility: public -/
-@[discriminant isize]
-inductive checklist.Item where
-| Open : checklist.Item
-| Supported : checklist.Item
-| NotApplicable : checklist.Item
-| NoneFound : checklist.Item
-| Unsupported : checklist.Item
-| Stale : checklist.Item
 
 /-- [writfold_core::checklist::Outcome]
     Source: 'crates/writfold-core/src/checklist.rs', lines 30:0-40:1
@@ -157,16 +90,6 @@ inductive claims.Standing where
 | Stale : claims.Standing
 | Unverifiable : claims.Standing
 
-/-- [writfold_core::claims::Block]
-    Source: 'crates/writfold-core/src/claims.rs', lines 18:0-27:1
-    Visibility: public -/
-@[discriminant isize]
-inductive claims.Block where
-| Cited : claims.Standing → claims.Block
-| Tagged : claims.Block
-| Excused : claims.Block
-| Bare : claims.Block
-
 /-- [writfold_core::gate::Outcome]
     Source: 'crates/writfold-core/src/gate.rs', lines 37:0-42:1
     Visibility: public -/
@@ -175,25 +98,6 @@ inductive gate.Outcome where
 | Pass : gate.Outcome
 | Fail : gate.Outcome
 | Unknown : gate.Outcome
-
-/-- [writfold_core::command::direct::Direct]
-    Source: 'crates/writfold-core/src/command/direct.rs', lines 11:0-18:1
-    Visibility: public -/
-@[discriminant isize]
-inductive command.direct.Direct where
-| Program : command.direct.Direct
-| ShellWord : command.direct.Direct
-| Operator : Std.Usize → command.direct.Direct
-
-/-- [writfold_core::compose::RefFact]
-    Source: 'crates/writfold-core/src/compose.rs', lines 18:0-27:1
-    Visibility: public -/
-@[discriminant isize]
-inductive compose.RefFact where
-| Found : compose.RefFact
-| Missing : compose.RefFact
-| WrongKind : compose.RefFact
-| Twice : compose.RefFact
 
 /-- [writfold_core::compose::Refusal]
     Source: 'crates/writfold-core/src/compose.rs', lines 31:0-36:1
@@ -220,59 +124,6 @@ inductive decision.State where
 | Superseded : decision.State
 | Other : decision.State
 
-/-- [writfold_core::decision::Flag]
-    Source: 'crates/writfold-core/src/decision.rs', lines 194:0-209:1
-    Visibility: public -/
-@[discriminant isize]
-inductive decision.Flag where
-| NeedsActor : decision.Flag
-| NeedsCommit : decision.Flag
-| CommitNotTaken : decision.Flag
-| NeedsEvidence : decision.Flag
-| EvidenceNotTaken : decision.Flag
-| RunOrRepoNotTaken : decision.Flag
-| SuccessorNotTaken : decision.Flag
-
-/-- [writfold_core::guard::Decision]
-    Source: 'crates/writfold-core/src/guard.rs', lines 60:0-64:1
-    Visibility: public -/
-@[discriminant isize]
-inductive guard.Decision where
-| Pass : guard.Decision
-| Deny : guard.Decision
-| Ask : guard.Decision
-
-/-- [writfold_core::delivery::outbound::Class]
-    Source: 'crates/writfold-core/src/delivery/outbound.rs', lines 13:0-24:1
-    Visibility: public -/
-@[discriminant isize]
-inductive delivery.outbound.Class where
-| Local : delivery.outbound.Class
-| Routed : guard.Decision → delivery.outbound.Class
-| Listed : guard.Decision → delivery.outbound.Class
-| Opaque : delivery.outbound.Class
-| Unclassified : delivery.outbound.Class
-
-/-- [writfold_core::delivery::outbound::Unclassified]
-    Source: 'crates/writfold-core/src/delivery/outbound.rs', lines 28:0-34:1
-    Visibility: public -/
-@[discriminant isize]
-inductive delivery.outbound.Unclassified where
-| Pass : delivery.outbound.Unclassified
-| Log : delivery.outbound.Unclassified
-| Ask : delivery.outbound.Unclassified
-| Deny : delivery.outbound.Unclassified
-
-/-- [writfold_core::delivery::parts::Part]
-    Source: 'crates/writfold-core/src/delivery/parts.rs', lines 10:0-19:1
-    Visibility: public -/
-@[discriminant isize]
-inductive delivery.parts.Part where
-| Same : delivery.parts.Part
-| Differs : delivery.parts.Part
-| Unread : delivery.parts.Part
-| NotInCandidate : delivery.parts.Part
-
 /-- [writfold_core::delivery::Place]
     Source: 'crates/writfold-core/src/delivery.rs', lines 30:0-37:1
     Visibility: public -/
@@ -281,22 +132,6 @@ inductive delivery.Place where
 | Open : delivery.Place
 | Bound : delivery.Place
 | Withdrawn : delivery.Place
-
-/-- [writfold_core::delivery::Body]
-    Source: 'crates/writfold-core/src/delivery.rs', lines 190:0-195:1
-    Visibility: public -/
-@[discriminant isize]
-inductive delivery.Body where
-| Known : delivery.Body
-| Unknown : delivery.Body
-
-/-- [writfold_core::delivery::Unread]
-    Source: 'crates/writfold-core/src/delivery.rs', lines 199:0-202:1
-    Visibility: public -/
-@[discriminant isize]
-inductive delivery.Unread where
-| AllReady : delivery.Unread
-| Deny : delivery.Unread
 
 /-- [writfold_core::pin::Pin]
     Source: 'crates/writfold-core/src/pin.rs', lines 30:0-40:1
@@ -308,72 +143,6 @@ inductive pin.Pin where
 | Aged : pin.Pin
 | Unreadable : pin.Pin
 
-/-- [writfold_core::gate::Ending]
-    Source: 'crates/writfold-core/src/gate.rs', lines 24:0-33:1
-    Visibility: public -/
-@[discriminant isize]
-inductive gate.Ending where
-| Exited : Std.I32 → gate.Ending
-| Signaled : gate.Ending
-| TimedOut : gate.Ending
-| Error : gate.Ending
-
-/-- [writfold_core::gate::Kept]
-    Source: 'crates/writfold-core/src/gate.rs', lines 100:0-108:1
-    Visibility: public -/
-@[discriminant isize]
-inductive gate.Kept where
-| Nothing : gate.Kept
-| All : gate.Kept
-| Missing : gate.Kept
-
-/-- [writfold_core::graph::Plan]
-    Source: 'crates/writfold-core/src/graph.rs', lines 16:0-21:1
-    Visibility: public -/
-@[discriminant isize]
-inductive graph.Plan where
-| Skip : graph.Plan
-| Delta : graph.Plan
-
-/-- [writfold_core::grounding::Grounding]
-    Source: 'crates/writfold-core/src/grounding.rs', lines 9:0-16:1
-    Visibility: public -/
-@[discriminant isize]
-inductive grounding.Grounding where
-| Grounded : grounding.Grounding
-| Attested : grounding.Grounding
-| Ungrounded : grounding.Grounding
-
-/-- [writfold_core::observe::Status]
-    Source: 'crates/writfold-core/src/observe.rs', lines 13:0-28:1
-    Visibility: public -/
-@[discriminant isize]
-inductive observe.Status where
-| Ok : observe.Status
-| Partial : observe.Status
-| NoData : observe.Status
-| NotFound : observe.Status
-| Timeout : observe.Status
-| Denied : observe.Status
-| Error : observe.Status
-
-/-- [writfold_core::ground::Cited]
-    Source: 'crates/writfold-core/src/ground.rs', lines 107:0-115:1
-    Visibility: public -/
-@[discriminant isize]
-inductive ground.Cited where
-| Stands : ground.Cited
-| Moved : ground.Cited
-| NotHere : ground.Cited
-
-/-- [writfold_core::guard::Mode]
-    Source: 'crates/writfold-core/src/guard.rs', lines 128:0-131:1
-    Visibility: public -/
-@[discriminant isize]
-inductive guard.Mode where
-| Enforce : guard.Mode
-| Audit : guard.Mode
-
 /-- [writfold_core::guard::Action]
     Source: 'crates/writfold-core/src/guard.rs', lines 36:0-39:1
     Visibility: public -/
@@ -381,57 +150,6 @@ inductive guard.Mode where
 inductive guard.Action where
 | Deny : guard.Action
 | Ask : guard.Action
-
-/-- [writfold_core::guard::require::Looked]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 8:0-14:1
-    Visibility: public -/
-@[discriminant isize]
-inductive guard.require.Looked where
-| No : guard.require.Looked
-| Failed : guard.require.Looked
-| Read : guard.require.Looked
-
-/-- [writfold_core::guard::require::Ledger]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 91:0-102:1
-    Visibility: public -/
-@[discriminant isize]
-inductive guard.require.Ledger where
-| Whole : guard.require.Ledger
-| Partial : guard.require.Ledger
-| Unreadable : guard.require.Ledger
-| Unreported : guard.require.Ledger
-| None : guard.require.Ledger
-
-/-- [writfold_core::guard::require::Upstream]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 119:0-126:1
-    Visibility: public -/
-@[discriminant isize]
-inductive guard.require.Upstream where
-| Tracked : guard.require.Upstream
-| Absent : guard.require.Upstream
-| Unreadable : guard.require.Upstream
-
-/-- [writfold_core::guard::Repeat]
-    Source: 'crates/writfold-core/src/guard.rs', lines 173:0-179:1
-    Visibility: public -/
-@[discriminant isize]
-inductive guard.Repeat where
-| Session : guard.Repeat
-| Turn : guard.Repeat
-
-/-- [writfold_core::handoff::Reason]
-    Source: 'crates/writfold-core/src/handoff.rs', lines 13:0-30:1
-    Visibility: public -/
-@[discriminant isize]
-inductive handoff.Reason where
-| Empty : handoff.Reason
-| Incomplete : handoff.Reason
-| Undefined : handoff.Reason
-| DefinitionChanged : handoff.Reason
-| NoEvidence : handoff.Reason
-| Stale : handoff.Reason
-| NotPassed : handoff.Reason
-| Statement : handoff.Reason
 
 /-- [writfold_core::handoff::Verdict]
     Source: 'crates/writfold-core/src/handoff.rs', lines 44:0-49:1
@@ -441,102 +159,6 @@ inductive handoff.Verdict where
 | Accepted : handoff.Verdict
 | Refused : Std.Usize → handoff.Reason → handoff.Verdict
 
-/-- [writfold_core::home::Home]
-    Source: 'crates/writfold-core/src/home.rs', lines 14:0-25:1
-    Visibility: public -/
-@[discriminant isize]
-inductive home.Home where
-| Directory : home.Home
-| Asset : home.Home
-| Kb : home.Home
-| Ambiguous : home.Home
-| Nothing : home.Home
-
-/-- [writfold_core::inventory::Root]
-    Source: 'crates/writfold-core/src/inventory.rs', lines 13:0-21:1
-    Visibility: public -/
-@[discriminant isize]
-inductive inventory.Root where
-| Absent : inventory.Root
-| Listed : inventory.Root
-| Unreadable : inventory.Root
-
-/-- [writfold_core::policy::Summary]
-    Source: 'crates/writfold-core/src/policy.rs', lines 196:0-204:1
-    Visibility: public -/
-@[discriminant isize]
-inductive policy.Summary where
-| NoPlan : policy.Summary
-| Incomplete : policy.Summary
-| ClosedIncomplete : policy.Summary
-| PolicyMoved : policy.Summary
-| CompleteStale : policy.Summary
-| CompleteWithExceptions : policy.Summary
-| Complete : policy.Summary
-
-/-- [writfold_core::investigation::Hypothesis]
-    Source: 'crates/writfold-core/src/investigation.rs', lines 11:0-17:1
-    Visibility: public -/
-@[discriminant isize]
-inductive investigation.Hypothesis where
-| Open : investigation.Hypothesis
-| Supported : investigation.Hypothesis
-| Refuted : investigation.Hypothesis
-| Unknown : investigation.Hypothesis
-
-/-- [writfold_core::invoke::ForItem]
-    Source: 'crates/writfold-core/src/invoke.rs', lines 58:0-65:1
-    Visibility: public -/
-@[discriminant isize]
-inductive invoke.ForItem where
-| Absent : invoke.ForItem
-| Known : invoke.ForItem
-| Unknown : invoke.ForItem
-
-/-- [writfold_core::invoke::PrepareRefusal]
-    Source: 'crates/writfold-core/src/invoke.rs', lines 70:0-83:1
-    Visibility: public -/
-@[discriminant isize]
-inductive invoke.PrepareRefusal where
-| RunClosed : invoke.PrepareRefusal
-| NotCurrentStep : invoke.PrepareRefusal
-| Closure : invoke.PrepareRefusal
-| PlanNotInRun : invoke.PrepareRefusal
-| InputUnread : invoke.PrepareRefusal
-| PacketIncomplete : invoke.PrepareRefusal
-| OutInsideKb : invoke.PrepareRefusal
-| ForUnknown : invoke.PrepareRefusal
-| Needs : Std.Usize → invoke.PrepareRefusal
-
-/-- [writfold_core::life::Way]
-    Source: 'crates/writfold-core/src/life.rs', lines 10:0-19:1
-    Visibility: public -/
-@[discriminant isize]
-inductive life.Way where
-| None : life.Way
-| Clean : life.Way
-| Past : life.Way
-| Either : life.Way
-
-/-- [writfold_core::passage::Passage]
-    Source: 'crates/writfold-core/src/passage.rs', lines 13:0-19:1
-    Visibility: public -/
-@[discriminant isize]
-inductive passage.Passage where
-| Clean : passage.Passage
-| OnRecord : passage.Passage
-| Refused : passage.Passage
-
-/-- [writfold_core::miss::Offer]
-    Source: 'crates/writfold-core/src/miss.rs', lines 22:0-32:1
-    Visibility: public -/
-@[discriminant isize]
-inductive miss.Offer where
-| Offer : miss.Offer
-| Named : miss.Offer
-| Found : miss.Offer
-| Ineligible : miss.Offer
-
 /-- [writfold_core::miss::Owner]
     Source: 'crates/writfold-core/src/miss.rs', lines 67:0-75:1
     Visibility: public -/
@@ -545,74 +167,6 @@ inductive miss.Owner where
 | Nobody : miss.Owner
 | This : miss.Owner
 | Other : miss.Owner
-
-/-- [writfold_core::miss::Accept]
-    Source: 'crates/writfold-core/src/miss.rs', lines 79:0-87:1
-    Visibility: public -/
-@[discriminant isize]
-inductive miss.Accept where
-| Apply : miss.Accept
-| AlreadyApplied : miss.Accept
-| Refuse : miss.Accept
-
-/-- [writfold_core::ontology::Fault]
-    Source: 'crates/writfold-core/src/ontology.rs', lines 77:0-107:1
-    Visibility: public -/
-@[discriminant isize]
-inductive ontology.Fault where
-| KindTwice : Std.Usize → ontology.Fault
-| RelationTwice : Std.Usize → ontology.Fault
-| LifecycleTwice : Std.Usize → ontology.Fault
-| ParentUndeclared : Std.Usize → Std.Usize → ontology.Fault
-| ChainBroken : Std.Usize → ontology.Fault
-| KindLifeUndeclared : Std.Usize → Std.Usize → ontology.Fault
-| RelationLifeUndeclared : Std.Usize → Std.Usize → ontology.Fault
-| EndEmpty : Std.Usize → ontology.Fault
-| EndUndeclared : Std.Usize → Std.Usize → ontology.Fault
-| EndTwice : Std.Usize → Std.Usize → ontology.Fault
-| KeyTwice : Std.Usize → Std.Usize → ontology.Fault
-| BoundsInverted : Std.Usize → Std.Usize → ontology.Fault
-| EnumEmpty : Std.Usize → Std.Usize → ontology.Fault
-| EnumTwice : Std.Usize → Std.Usize → Std.Usize → ontology.Fault
-| LifeConflict : Std.Usize → Std.Usize → ontology.Fault
-| StatesEmpty : Std.Usize → ontology.Fault
-| StateTwice : Std.Usize → Std.Usize → ontology.Fault
-| EdgeUndeclared : Std.Usize → Std.Usize → Std.Usize → ontology.Fault
-| EdgeSelf : Std.Usize → Std.Usize → ontology.Fault
-| EdgeFromFinal : Std.Usize → Std.Usize → Std.Usize → ontology.Fault
-| EdgeTwice : Std.Usize → Std.Usize → Std.Usize → ontology.Fault
-| FinalUndeclared : Std.Usize → Std.Usize → ontology.Fault
-| FinalTwice : Std.Usize → Std.Usize → ontology.Fault
-| NeedsNotEdge : Std.Usize → Std.Usize → Std.Usize → ontology.Fault
-
-/-- [writfold_core::vocab::Shape]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 137:0-143:1
-    Visibility: public -/
-@[discriminant isize]
-inductive vocab.Shape where
-| Text : vocab.Shape
-| Int : Option Std.I64 → Option Std.I64 → vocab.Shape
-| Bool : vocab.Shape
-| OneOf : vocab.Shape
-
-/-- [writfold_core::vocab::Up]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 98:0-105:1
-    Visibility: public -/
-@[discriminant isize]
-inductive vocab.Up where
-| Root : vocab.Up
-| Parent : Std.Usize → vocab.Up
-| Unread : vocab.Up
-
-/-- [writfold_core::verdict::Lifetime]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 358:0-367:1
-    Visibility: public -/
-@[discriminant isize]
-inductive verdict.Lifetime (T : Type _) where
-| Immutable : verdict.Lifetime T
-| Token : T → verdict.Lifetime T
-| Default : T → verdict.Lifetime T
-| Never : verdict.Lifetime T
 
 /-- [writfold_core::plan::adopt::Refusal]
     Source: 'crates/writfold-core/src/plan/adopt.rs', lines 46:0-61:1
@@ -627,15 +181,6 @@ inductive plan.adopt.Refusal where
 | NotNamed : plan.adopt.Refusal
 | Same : plan.adopt.Refusal
 
-/-- [writfold_core::plan::recheck::Decided]
-    Source: 'crates/writfold-core/src/plan/recheck.rs', lines 12:0-21:1
-    Visibility: public -/
-@[discriminant isize]
-inductive plan.recheck.Decided where
-| Unplanned : plan.recheck.Decided
-| Current : plan.recheck.Decided
-| Splice : Bool → Std.U64 → plan.recheck.Decided
-
 /-- [writfold_core::plan::recheck::Moved]
     Source: 'crates/writfold-core/src/plan/recheck.rs', lines 24:0-31:1
     Visibility: public -/
@@ -644,26 +189,6 @@ inductive plan.recheck.Moved where
 | Planned : plan.recheck.Moved
 | NotCurrent : plan.recheck.Moved
 | Taken : plan.recheck.Moved
-
-/-- [writfold_core::plan::round::Exit]
-    Source: 'crates/writfold-core/src/plan/round.rs', lines 33:0-40:1
-    Visibility: public -/
-@[discriminant isize]
-inductive plan.round.Exit where
-| Met : plan.round.Exit
-| Again : plan.round.Exit
-| Spent : plan.round.Exit
-
-/-- [writfold_core::plan::round::AgainRefusal]
-    Source: 'crates/writfold-core/src/plan/round.rs', lines 60:0-71:1
-    Visibility: public -/
-@[discriminant isize]
-inductive plan.round.AgainRefusal where
-| Complete : plan.round.AgainRefusal
-| NotCurrent : Std.Usize → plan.round.AgainRefusal
-| NotLoop : plan.round.AgainRefusal
-| Met : plan.round.AgainRefusal
-| Spent : plan.round.AgainRefusal
 
 /-- [writfold_core::plan::Refusal]
     Source: 'crates/writfold-core/src/plan.rs', lines 31:0-38:1
@@ -692,41 +217,6 @@ inductive plan.round.Next where
 | Again : plan.round.Next
 | Report : plan.round.Next
 
-/-- [writfold_core::plan::SpliceRefusal]
-    Source: 'crates/writfold-core/src/plan.rs', lines 44:0-49:1
-    Visibility: public -/
-@[discriminant isize]
-inductive plan.SpliceRefusal where
-| Complete : plan.SpliceRefusal
-| TooDeep : plan.SpliceRefusal
-
-/-- [writfold_core::plan::Spliced]
-    Source: 'crates/writfold-core/src/plan.rs', lines 52:0-59:1
-    Visibility: public -/
-@[discriminant isize]
-inductive plan.Spliced where
-| Already : plan.Spliced
-| Insert : Std.Usize → plan.Spliced
-
-/-- [writfold_core::plan::SkipRefusal]
-    Source: 'crates/writfold-core/src/plan.rs', lines 151:0-155:1
-    Visibility: public -/
-@[discriminant isize]
-inductive plan.SkipRefusal where
-| Complete : plan.SkipRefusal
-| NotCurrent : Std.Usize → plan.SkipRefusal
-| Locked : plan.SkipRefusal
-
-/-- [writfold_core::pointer::Pointer]
-    Source: 'crates/writfold-core/src/pointer.rs', lines 13:0-22:1
-    Visibility: public -/
-@[discriminant isize]
-inductive pointer.Pointer where
-| Unset : pointer.Pointer
-| Open : pointer.Pointer
-| Closed : pointer.Pointer
-| Gone : pointer.Pointer
-
 /-- [writfold_core::pointer::Level]
     Source: 'crates/writfold-core/src/pointer.rs', lines 25:0-29:1
     Visibility: public -/
@@ -735,17 +225,6 @@ inductive pointer.Level where
 | Session : pointer.Level
 | Tree : pointer.Level
 | Shared : pointer.Level
-
-/-- [writfold_core::policy::Close]
-    Source: 'crates/writfold-core/src/policy.rs', lines 116:0-125:1
-    Visibility: public -/
-@[discriminant isize]
-inductive policy.Close where
-| Open : policy.Close
-| Passed : policy.Close
-| Attested : policy.Close
-| Waived : policy.Close
-| Skipped : policy.Close
 
 /-- [writfold_core::policy::repin::Refusal]
     Source: 'crates/writfold-core/src/policy/repin.rs', lines 25:0-40:1
@@ -768,81 +247,6 @@ inductive policy.Pin where
 | Same : policy.Pin
 | Moved : policy.Pin
 
-/-- [writfold_core::policy::How]
-    Source: 'crates/writfold-core/src/policy.rs', lines 109:0-113:1
-    Visibility: public -/
-@[discriminant isize]
-inductive policy.How where
-| Passed : policy.How
-| Attested : policy.How
-| Waived : policy.How
-
-/-- [writfold_core::prose::Weight]
-    Source: 'crates/writfold-core/src/prose.rs', lines 15:0-20:1
-    Visibility: public -/
-@[discriminant isize]
-inductive prose.Weight where
-| Advice : prose.Weight
-| Blocking : prose.Weight
-
-/-- [writfold_core::publish::Publish]
-    Source: 'crates/writfold-core/src/publish.rs', lines 13:0-20:1
-    Visibility: public -/
-@[discriminant isize]
-inductive publish.Publish where
-| Replace : publish.Publish
-| Keep : publish.Publish
-| Retry : publish.Publish
-
-/-- [writfold_core::query::Op]
-    Source: 'crates/writfold-core/src/query.rs', lines 15:0-21:1
-    Visibility: public -/
-@[discriminant isize]
-inductive query.Op where
-| Eq : query.Op
-| Le : query.Op
-| Ge : query.Op
-| Lt : query.Op
-| Gt : query.Op
-
-/-- [writfold_core::query::Lit]
-    Source: 'crates/writfold-core/src/query.rs', lines 26:0-29:1
-    Visibility: public -/
-@[discriminant isize]
-inductive query.Lit where
-| Int : Std.I64 → query.Lit
-| Text : query.Lit
-
-/-- [writfold_core::vocab::Seen]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 148:0-156:1
-    Visibility: public -/
-@[discriminant isize]
-inductive vocab.Seen where
-| Text : vocab.Seen
-| Int : Std.I64 → vocab.Seen
-| Bool : vocab.Seen
-| Null : vocab.Seen
-| Other : vocab.Seen
-| Unread : vocab.Seen
-
-/-- [writfold_core::query::Expect]
-    Source: 'crates/writfold-core/src/query.rs', lines 112:0-115:1
-    Visibility: public -/
-@[discriminant isize]
-inductive query.Expect where
-| None : query.Expect
-| Some : query.Expect
-
-/-- [writfold_core::referent::Relation]
-    Source: 'crates/writfold-core/src/referent.rs', lines 19:0-28:1
-    Visibility: public -/
-@[discriminant isize]
-inductive referent.Relation where
-| Contains : referent.Relation
-| Behind : referent.Relation
-| Diverged : referent.Relation
-| Unknown : referent.Relation
-
 /-- [writfold_core::verdict::Verdict]
     Source: 'crates/writfold-core/src/verdict.rs', lines 148:0-162:1
     Visibility: public -/
@@ -858,30 +262,6 @@ inductive verdict.Verdict where
 | Marked : verdict.Verdict
 | Due : verdict.Verdict
 
-/-- [writfold_core::verdict::Located]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 15:0-26:1
-    Visibility: public -/
-@[discriminant isize]
-inductive verdict.Located where
-| Same : verdict.Located
-| At : Std.U32 → Std.U32 → verdict.Located
-| Absent : verdict.Located
-| Unsearched : verdict.Located
-| Unfetched : verdict.Located
-
-/-- [writfold_core::verdict::Absence]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 44:0-61:1
-    Visibility: public -/
-@[discriminant isize]
-inductive verdict.Absence where
-| Renamed : verdict.Absence
-| Followed : Option verdict.Located → verdict.Absence
-| NoRename : verdict.Absence
-| RevAbsent : verdict.Absence
-| NoRev : verdict.Absence
-| Capped : verdict.Absence
-| Unfetched : verdict.Absence
-
 /-- [writfold_core::verdict::Pinned]
     Source: 'crates/writfold-core/src/verdict.rs', lines 110:0-117:1
     Visibility: public -/
@@ -891,96 +271,6 @@ inductive verdict.Pinned where
 | Differs : verdict.Pinned
 | Unread : verdict.Pinned
 
-/-- [writfold_core::verdict::Found]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 99:0-106:1
-    Visibility: public -/
-@[discriminant isize]
-inductive verdict.Found where
-| One : verdict.Found
-| Ambiguous : verdict.Found
-| None : verdict.Found
-
-/-- [writfold_core::verdict::Said]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 121:0-127:1
-    Visibility: public -/
-@[discriminant isize]
-inductive verdict.Said where
-| Fresh : verdict.Said
-| Moved : verdict.Said
-| Changed : verdict.Said
-| Gone : verdict.Said
-| Unverifiable : verdict.Said
-
-/-- [writfold_core::verdict::Checker]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 131:0-144:1
-    Visibility: public -/
-@[discriminant isize]
-inductive verdict.Checker where
-| Absent : verdict.Checker
-| Failed : verdict.Checker
-| Version : verdict.Checker
-| Said : verdict.Said → verdict.Checker
-| Expired : verdict.Checker
-
-/-- [writfold_core::verdict::Target]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 30:0-40:1
-    Visibility: public -/
-@[discriminant isize]
-inductive verdict.Target where
-| SameBlob : verdict.Target
-| OtherBlob : Bool → Option verdict.Located → verdict.Target
-| Missing : verdict.Absence → verdict.Target
-
-/-- [writfold_core::verdict::Observed]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 65:0-95:1
-    Visibility: public -/
-@[discriminant isize]
-inductive verdict.Observed where
-| Malformed : verdict.Observed
-| Unresolved : verdict.Observed
-| Code : verdict.Target → verdict.Observed
-| Gate : Bool → verdict.Observed
-| State : Option (Option Bool) → verdict.Observed
-| Timed : Option Bool → verdict.Observed
-| Offline : Bool → verdict.Observed
-| Immutable : verdict.Observed
-| Checked : verdict.Checker → verdict.Observed
-| Declared :
-  verdict.Found →
-  Bool →
-  verdict.Pinned →
-  Bool →
-  verdict.Observed
-
-/-- [writfold_core::revision::Old]
-    Source: 'crates/writfold-core/src/revision.rs', lines 61:0-68:1
-    Visibility: public -/
-@[discriminant isize]
-inductive revision.Old where
-| Here : revision.Old
-| Earlier : revision.Old
-| Unresolved : revision.Old
-
-/-- [writfold_core::revision::Hop]
-    Source: 'crates/writfold-core/src/revision.rs', lines 88:0-99:1
-    Visibility: public -/
-@[discriminant isize]
-inductive revision.Hop where
-| One : revision.Hop
-| Missing : revision.Hop
-| Branch : revision.Hop
-| Revisit : revision.Hop
-| Cut : revision.Hop
-
-/-- [writfold_core::revision::Successor]
-    Source: 'crates/writfold-core/src/revision.rs', lines 112:0-119:1
-    Visibility: public -/
-@[discriminant isize]
-inductive revision.Successor where
-| Itself : revision.Successor
-| Told : revision.Successor
-| Unknown : revision.Successor
-
 /-- [writfold_core::runs::State]
     Source: 'crates/writfold-core/src/runs.rs', lines 18:0-23:1
     Visibility: public -/
@@ -989,33 +279,6 @@ inductive runs.State where
 | Open : runs.State
 | Closed : runs.State
 | Other : runs.State
-
-/-- [writfold_core::runs::Shown]
-    Source: 'crates/writfold-core/src/runs.rs', lines 27:0-34:1
-    Visibility: public -/
-@[discriminant isize]
-inductive runs.Shown where
-| Hidden : runs.Shown
-| Listed : runs.Shown
-| Flagged : runs.Shown
-
-/-- [writfold_core::runs::Keyed]
-    Source: 'crates/writfold-core/src/runs.rs', lines 62:0-69:1
-    Visibility: public -/
-@[discriminant isize]
-inductive runs.Keyed where
-| New : runs.Keyed
-| Existing : runs.Keyed
-| Ambiguous : runs.Keyed
-
-/-- [writfold_core::runs::Sidecar]
-    Source: 'crates/writfold-core/src/runs.rs', lines 84:0-91:1
-    Visibility: public -/
-@[discriminant isize]
-inductive runs.Sidecar where
-| Absent : runs.Sidecar
-| Unreadable : runs.Sidecar
-| Says : runs.State → runs.Sidecar
 
 /-- [writfold_core::site::Basis]
     Source: 'crates/writfold-core/src/site.rs', lines 14:0-19:1
@@ -1027,15 +290,6 @@ inductive site.Basis where
 | Judged : guard.Decision → site.Basis
 | Undecided : site.Basis
 
-/-- [writfold_core::site::Posture]
-    Source: 'crates/writfold-core/src/site.rs', lines 23:0-27:1
-    Visibility: public -/
-@[discriminant isize]
-inductive site.Posture where
-| Open : site.Posture
-| Ask : site.Posture
-| Deny : site.Posture
-
 /-- [writfold_core::store::Basis]
     Source: 'crates/writfold-core/src/store.rs', lines 16:0-22:1
     Visibility: public -/
@@ -1043,50 +297,6 @@ inductive site.Posture where
 inductive store.Basis where
 | Head : store.Basis
 | Pin : store.Basis
-
-/-- [writfold_core::store::Commit]
-    Source: 'crates/writfold-core/src/store.rs', lines 70:0-78:1
-    Visibility: public -/
-@[discriminant isize]
-inductive store.Commit where
-| Absent : store.Commit
-| Unanchored : store.Commit
-| Anchored : store.Commit
-
-/-- [writfold_core::store::AtPin]
-    Source: 'crates/writfold-core/src/store.rs', lines 81:0-88:1
-    Visibility: public -/
-@[discriminant isize]
-inductive store.AtPin where
-| Cited : store.AtPin
-| Other : store.AtPin
-| Nothing : store.AtPin
-
-/-- [writfold_core::store::Candidate]
-    Source: 'crates/writfold-core/src/store.rs', lines 104:0-109:1
-    Visibility: public -/
-@[discriminant isize]
-inductive store.Candidate where
-| None : store.Candidate
-| Clone : Bool → store.Candidate
-
-/-- [writfold_core::store::Via]
-    Source: 'crates/writfold-core/src/store.rs', lines 112:0-119:1
-    Visibility: public -/
-@[discriminant isize]
-inductive store.Via where
-| Map : store.Via
-| SearchRoot : store.Via
-| Hint : store.Via
-
-/-- [writfold_core::store::Resolved]
-    Source: 'crates/writfold-core/src/store.rs', lines 122:0-132:1
-    Visibility: public -/
-@[discriminant isize]
-inductive store.Resolved where
-| Found : store.Via → Bool → store.Resolved
-| Mismatch : store.Resolved
-| Missing : store.Resolved
 
 /-- [writfold_core::store::Refusal]
     Source: 'crates/writfold-core/src/store.rs', lines 164:0-178:1
@@ -1100,46 +310,6 @@ inductive store.Refusal where
 | Unanchored : store.Refusal
 | NoBlob : store.Refusal
 
-/-- [writfold_core::store::Artifact]
-    Source: 'crates/writfold-core/src/store.rs', lines 181:0-184:1
-    Visibility: public -/
-@[discriminant isize]
-inductive store.Artifact where
-| Admit : store.Artifact
-| Refuse : store.Refusal → store.Artifact
-
-/-- [writfold_core::store::Claim]
-    Source: 'crates/writfold-core/src/store.rs', lines 221:0-231:1
-    Visibility: public -/
-@[discriminant isize]
-inductive store.Claim where
-| Listed : store.Claim
-| Ambiguous : store.Claim
-| Unknown : store.Claim
-| NotAStore : store.Claim
-
-/-- [writfold_core::store::Withheld]
-    Source: 'crates/writfold-core/src/store.rs', lines 269:0-287:1
-    Visibility: public -/
-@[discriminant isize]
-inductive store.Withheld where
-| NoCitation : store.Withheld
-| NotAStore : store.Withheld
-| NotPinned : store.Withheld
-| NotLocal : store.Withheld
-| Damaged : store.Withheld
-| NotCommitted : store.Withheld
-| OtherBytes : store.Withheld
-| Unanchored : store.Withheld
-
-/-- [writfold_core::store::Snapshot]
-    Source: 'crates/writfold-core/src/store.rs', lines 290:0-293:1
-    Visibility: public -/
-@[discriminant isize]
-inductive store.Snapshot where
-| Record : store.Snapshot
-| Withhold : store.Withheld → store.Snapshot
-
 /-- [writfold_core::subject::Pick]
     Source: 'crates/writfold-core/src/subject.rs', lines 16:0-25:1
     Visibility: public -/
@@ -1150,26 +320,6 @@ inductive subject.Pick where
 | Kb : subject.Pick
 | Nothing : subject.Pick
 
-/-- [writfold_core::target::Names]
-    Source: 'crates/writfold-core/src/target.rs', lines 22:0-36:1
-    Visibility: public -/
-@[discriminant isize]
-inductive target.Names where
-| Url : target.Names
-| Path : target.Names
-| Base : target.Names
-| Sole : target.Names
-| Other : target.Names
-| Unread : target.Names
-
-/-- [writfold_core::target::Tip]
-    Source: 'crates/writfold-core/src/target.rs', lines 40:0-44:1
-    Visibility: public -/
-@[discriminant isize]
-inductive target.Tip where
-| At : Std.U32 → target.Tip
-| NoHead : target.Tip
-
 /-- [writfold_core::target::Pinned]
     Source: 'crates/writfold-core/src/target.rs', lines 55:0-59:1
     Visibility: public -/
@@ -1178,40 +328,6 @@ inductive target.Pinned where
 | No : target.Pinned
 | Resolves : target.Pinned
 | Missing : target.Pinned
-
-/-- [writfold_core::target::Why]
-    Source: 'crates/writfold-core/src/target.rs', lines 63:0-68:1
-    Visibility: public -/
-@[discriminant isize]
-inductive target.Why where
-| NoRemoteNames : target.Why
-| Disagree : target.Why
-| NoDefaultBranch : target.Why
-| PinMissing : target.Why
-
-/-- [writfold_core::target::Choice]
-    Source: 'crates/writfold-core/src/target.rs', lines 72:0-80:1
-    Visibility: public -/
-@[discriminant isize]
-inductive target.Choice where
-| Pinned : target.Choice
-| Remote : Std.Usize → target.Choice
-| Head : target.Choice
-| Ambiguous : target.Why → target.Choice
-
-/-- [writfold_core::units::Absent]
-    Source: 'crates/writfold-core/src/units.rs', lines 88:0-97:1
-    Visibility: public -/
-@[discriminant isize]
-inductive units.Absent where
-| NoGate : units.Absent
-| NotChecked : units.Absent
-| Unreadable : units.Absent
-| NotManifest : units.Absent
-| Partial : units.Absent
-| OutsideScope : units.Absent
-| SameName : units.Absent
-| OverCap : units.Absent
 
 /-- [writfold_core::units::Moved]
     Source: 'crates/writfold-core/src/units.rs', lines 135:0-140:1
@@ -1232,34 +348,6 @@ inductive vale.Level where
 | Warning : vale.Level
 | Error : vale.Level
 
-/-- [writfold_core::vale::BlockFrom]
-    Source: 'crates/writfold-core/src/vale.rs', lines 31:0-37:1
-    Visibility: public -/
-@[discriminant isize]
-inductive vale.BlockFrom where
-| Never : vale.BlockFrom
-| Error : vale.BlockFrom
-| Warning : vale.BlockFrom
-| Suggestion : vale.BlockFrom
-
-/-- [writfold_core::vale::Tool]
-    Source: 'crates/writfold-core/src/vale.rs', lines 41:0-48:1
-    Visibility: public -/
-@[discriminant isize]
-inductive vale.Tool where
-| Absent : vale.Tool
-| Other : vale.Tool
-| Pinned : vale.Tool
-
-/-- [writfold_core::verdict::locate::Window]
-    Source: 'crates/writfold-core/src/verdict/locate.rs', lines 11:0-20:1
-    Visibility: public -/
-@[discriminant isize]
-inductive verdict.locate.Window where
-| Unsearched : verdict.locate.Window
-| Absent : verdict.locate.Window
-| Search : Option Std.Usize → Std.Usize → verdict.locate.Window
-
 /-- [writfold_core::verdict::locate::Place]
     Source: 'crates/writfold-core/src/verdict/locate.rs', lines 50:0-57:1
     Visibility: public -/
@@ -1276,68 +364,5 @@ inductive verdict.locate.Place where
 inductive verdict.recorded.Pick where
 | Local : verdict.recorded.Pick
 | Recorded : Std.Usize → verdict.recorded.Pick
-
-/-- [writfold_core::verdict::Handshake]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 277:0-285:1
-    Visibility: public -/
-@[discriminant isize]
-inductive verdict.Handshake where
-| Agreed : verdict.Handshake
-| Protocol : verdict.Handshake
-| Kind : verdict.Handshake
-| Op : verdict.Handshake
-
-/-- [writfold_core::vocab::Fit]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 13:0-21:1
-    Visibility: public -/
-@[discriminant isize]
-inductive vocab.Fit where
-| Free : vocab.Fit
-| Fits : vocab.Fit
-| Misfit : vocab.Fit
-| Untyped : vocab.Fit
-
-/-- [writfold_core::vocab::Scope]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 208:0-217:1
-    Visibility: public -/
-@[discriminant isize]
-inductive vocab.Scope where
-| Own : vocab.Scope
-| Root : vocab.Scope
-| Ambiguous : vocab.Scope
-| Missing : vocab.Scope
-
-/-- [writfold_core::vocab::End]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 239:0-248:1
-    Visibility: public -/
-@[discriminant isize]
-inductive vocab.End where
-| Id : vocab.End
-| Name : vocab.End
-| Ambiguous : vocab.End
-| Missing : vocab.End
-
-/-- [writfold_core::vocab::Ask]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 267:0-274:1
-    Visibility: public -/
-@[discriminant isize]
-inductive vocab.Ask where
-| Some : vocab.Ask
-| AtMostOne : vocab.Ask
-| One : vocab.Ask
-
-/-- [writfold_core::vocab::Held]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 336:0-347:1
-    Visibility: public -/
-@[discriminant isize]
-inductive vocab.Held where
-| Absent : vocab.Held
-| Null : vocab.Held
-| Blank : vocab.Held
-| Text : vocab.Held
-| Number : vocab.Held
-| Bool : vocab.Held
-| List : Bool → vocab.Held
-| Object : vocab.Held
 
 end writfold_core

@@ -3,6 +3,7 @@
 module
 public import Aeneas
 public import Extracted.WritfoldCore.Types
+public import Extracted.WritfoldCore.Compose.Types
 public import Extracted.WritfoldCore.Plan
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error

@@ -1,4 +1,5 @@
 import Extracted.WritfoldCore.Miss
+import Extracted.WritfoldCore.Miss.Types
 import Extracted.WritfoldCore.Types
 
 /-!

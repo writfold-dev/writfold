@@ -1,6 +1,6 @@
 import Aeneas
 import Extracted.WritfoldCore.Pointer
-import Extracted.WritfoldCore.Types
+import Extracted.WritfoldCore.Pointer.Types
 
 /-!
 # The current run of a seat

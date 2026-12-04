@@ -1,5 +1,6 @@
 import Extracted.WritfoldCore.Decision
 import Extracted.WritfoldCore.Investigation
+import Extracted.WritfoldCore.Investigation.Types
 import Extracted.WritfoldCore.Types
 
 /-!

@@ -2,7 +2,8 @@
 -- [writfold_core]
 module
 public import Aeneas
-public import Extracted.WritfoldCore.Types
+public import Extracted.WritfoldCore.Bind.Types
+public import Extracted.WritfoldCore.Checklist.Types
 public import Extracted.WritfoldCore.Checklist
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error

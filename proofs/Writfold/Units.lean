@@ -1,5 +1,6 @@
 import Extracted.WritfoldCore.Units
 import Extracted.WritfoldCore.Types
+import Extracted.WritfoldCore.Units.Types
 
 /-!
 # Generated review units (#156, RFC 2026-11-25-kb-research-contracts)

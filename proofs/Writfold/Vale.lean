@@ -1,6 +1,9 @@
 import Extracted.WritfoldCore.Vale
 import Extracted.WritfoldCore.Prose
+import Extracted.WritfoldCore.Gate.Types
+import Extracted.WritfoldCore.Prose.Types
 import Extracted.WritfoldCore.Types
+import Extracted.WritfoldCore.Vale.Types
 import Writfold.Prose
 
 /-!

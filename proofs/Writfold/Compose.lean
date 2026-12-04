@@ -1,5 +1,6 @@
 import Extracted.WritfoldCore.Compose
 import Extracted.WritfoldCore.Plan
+import Extracted.WritfoldCore.Compose.Types
 import Extracted.WritfoldCore.Types
 import Writfold.Plan
 

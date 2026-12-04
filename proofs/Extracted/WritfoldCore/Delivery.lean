@@ -2,10 +2,12 @@
 -- [writfold_core]
 module
 public import Aeneas
+public import Extracted.WritfoldCore.Guard.Types
 public import Extracted.WritfoldCore.Types
 public import Extracted.WritfoldCore.Gate
 public import Extracted.WritfoldCore.Policy
 public import Extracted.WritfoldCore.Plan
+public import Extracted.WritfoldCore.Delivery.Types
 public import Extracted.WritfoldCore.Guard
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error

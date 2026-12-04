@@ -1,4 +1,7 @@
 import Extracted.WritfoldCore.Revision
+import Extracted.WritfoldCore.Account.Types
+import Extracted.WritfoldCore.Guard.Types
+import Extracted.WritfoldCore.Revision.Types
 import Extracted.WritfoldCore.Types
 import Writfold.Verdict
 import Writfold.Account

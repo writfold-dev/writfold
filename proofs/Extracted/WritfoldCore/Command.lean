@@ -2,8 +2,8 @@
 -- [writfold_core]
 module
 public import Aeneas
-public import Extracted.WritfoldCore.Types
 public import Extracted.WritfoldCore.Bytes
+public import Extracted.WritfoldCore.Command.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false

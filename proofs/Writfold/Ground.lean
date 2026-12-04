@@ -1,5 +1,8 @@
 import Extracted.WritfoldCore.Ground
 import Extracted.WritfoldCore.Observe
+import Extracted.WritfoldCore.Ground.Types
+import Extracted.WritfoldCore.Grounding.Types
+import Extracted.WritfoldCore.Observe.Types
 import Extracted.WritfoldCore.Types
 import Writfold.Current
 

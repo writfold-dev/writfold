@@ -1,3 +1,7 @@
+import Extracted.WritfoldCore.Account.Types
+import Extracted.WritfoldCore.Bind.Types
+import Extracted.WritfoldCore.Guard.Types
+import Extracted.WritfoldCore.Inventory.Types
 import Extracted.WritfoldCore.Types
 import Calculus.Word
 import Calculus.Account

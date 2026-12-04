@@ -1,5 +1,5 @@
 import Extracted.WritfoldCore.Home
-import Extracted.WritfoldCore.Types
+import Extracted.WritfoldCore.Home.Types
 
 /-!
 # The home a brief is for (#328)

@@ -1,7 +1,8 @@
 import Extracted.WritfoldCore.Guard
 import Extracted.WritfoldCore.Inventory
 import Extracted.WritfoldCore.Policy
-import Extracted.WritfoldCore.Types
+import Extracted.WritfoldCore.Inventory.Types
+import Extracted.WritfoldCore.Policy.Types
 import Writfold.Policy
 import Writfold.Guard
 

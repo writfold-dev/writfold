@@ -3,7 +3,10 @@
 module
 public import Aeneas
 public import Extracted.WritfoldCore.Types
+public import Extracted.WritfoldCore.Observe.Types
+public import Extracted.WritfoldCore.Grounding.Types
 public import Extracted.WritfoldCore.Observe
+public import Extracted.WritfoldCore.Ground.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false

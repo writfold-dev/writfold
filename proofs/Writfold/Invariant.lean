@@ -1,5 +1,4 @@
 import Extracted.WritfoldCore.Invariant
-import Extracted.WritfoldCore.Types
 
 /-!
 # Lifecycle invariants: the search kernels (#297)

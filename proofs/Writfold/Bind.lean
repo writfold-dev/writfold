@@ -1,6 +1,7 @@
 import Extracted.WritfoldCore.Bind
 import Extracted.WritfoldCore.Checklist
-import Extracted.WritfoldCore.Types
+import Extracted.WritfoldCore.Bind.Types
+import Extracted.WritfoldCore.Checklist.Types
 import Writfold.Checklist
 
 /-!

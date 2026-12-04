@@ -1,4 +1,5 @@
 import Extracted.WritfoldCore.Claims
+import Extracted.WritfoldCore.Claims.Types
 import Extracted.WritfoldCore.Types
 
 /-!

@@ -1,5 +1,6 @@
 import Extracted.WritfoldCore.Life
-import Extracted.WritfoldCore.Types
+import Extracted.WritfoldCore.Life.Types
+import Extracted.WritfoldCore.Passage.Types
 
 /-!
 # Law T's edge, as a kernel (#270)

@@ -1,5 +1,6 @@
 import Aeneas
 import Extracted.WritfoldCore.Store
+import Extracted.WritfoldCore.Store.Types
 import Extracted.WritfoldCore.Types
 
 /-!

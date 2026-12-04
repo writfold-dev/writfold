@@ -4,6 +4,7 @@ module
 public import Aeneas
 public import Extracted.WritfoldCore.Types
 public import Extracted.WritfoldCore.Bytes
+public import Extracted.WritfoldCore.Policy.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false

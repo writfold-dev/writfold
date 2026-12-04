@@ -1,4 +1,6 @@
 import Extracted.WritfoldCore.Site
+import Extracted.WritfoldCore.Guard.Types
+import Extracted.WritfoldCore.Site.Types
 import Extracted.WritfoldCore.Types
 
 /-!
