@@ -153,6 +153,7 @@ A code is `<class>.<what>`, lower case, the same for every kind of file; the fil
 | `policy.argv-builtin` | warning: a gate's `argv[0]` is a shell builtin that is not also a program (`cd`, `source`, `export` …): executed directly it never runs (from v0.6.0-dev.37) |
 | `policy.argv-not-found` | warning: a gate's `argv[0]` names no path and is not on `PATH` here: the check would not start (from v0.6.0-dev.37) |
 | `policy.always-deny` | warning: a guard rule requires `never` with `action = "deny"` and no `agents`, `repos` or `paths`, so it denies every matched call (from v0.6.0-dev.39) |
+| `policy.unmeetable-here` | warning: a guard rule requires `saw:file.read.whole:` while a harness binding in `.writfold/harness/` maps no `file_read_lines`, so under that harness it takes its action on every call it matches (from v0.6.0-dev.71) |
 | `ref.absent` | a cover row cites a file of its run that is not in this clone (from v0.6.0-dev.37) |
 
 ### 2.2 The renderer

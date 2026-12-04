@@ -7,7 +7,9 @@ use writfold_core::guard::require::{Looked, gate_fact, run_current, settled_fact
 
 pub(super) fn fact(facts: &Facts, saw_keys: (Since, By), require: &Require) -> Owed {
     match require {
-        Require::Saw(kind, pattern) => saw::fact(facts.saw.as_ref(), *kind, pattern, saw_keys),
+        Require::Saw(kind, pattern, whole) => {
+            saw::fact(facts.saw.as_ref(), (*kind, *whole), pattern, saw_keys)
+        }
         Require::RunCurrent => {
             let text = match &facts.run {
                 Err(why) => why.clone(),

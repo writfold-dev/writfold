@@ -5,9 +5,10 @@
 //! falls at one place and asks whether `saw:shell:git push` is met.
 //!
 //! A cut inside a quote or a here-document keeps the text data, and a
-//! command past the cut is never a witness. A cut inside a word makes a
-//! match the whole line does not make: the cases that assert it pin the
-//! current, faulty answer, and #387 is the repair.
+//! command past the cut is never a witness. A cut line says so
+//! (`"subject_cut": true`), and its last command, which ran past the cut,
+//! is no witness (#387, `Calculus.lineWitness`): a word the cut shortened
+//! never reads as a pattern's word.
 mod support;
 
 use serde_json::{Value, json};
@@ -59,6 +60,12 @@ fn after(w: &World, session: &str, command: &str) -> TestResult<Option<String>> 
     let line: Value = serde_json::from_str(line.trim_end())?;
     let kept = line["subject"].as_str().ok_or("no subject")?;
     assert_eq!(kept.chars().count(), command.chars().count().min(CUT));
+    let cut = command.chars().count() > CUT;
+    assert_eq!(
+        line["subject_cut"].as_bool().unwrap_or(false),
+        cut,
+        "{line}"
+    );
     let write = json!({"file_path": w.code.join("NOTES.md").display().to_string(), "content": "x"});
     let out = run(
         "pre-tool-use",
@@ -110,10 +117,10 @@ fn a_command_past_the_cut_is_never_a_witness() -> TestResult {
 }
 
 #[test]
-fn a_cut_inside_a_word_meets_a_pattern_the_whole_line_does_not() -> TestResult {
+fn a_cut_inside_a_word_never_meets_a_pattern_the_whole_line_does_not() -> TestResult {
     let w = rule()?;
-    // The current answer, a false match: the cut word reads as the
-    // pattern's last word (#387). The whole line is not met.
+    // The cut word would read as the pattern's last word; the last command
+    // of a cut line is no witness (#387), so neither line is met.
     let shortened = [
         ("mirror", "git push", "-mirror origin"),
         ("help", "git push --hel", "p"),
@@ -123,8 +130,16 @@ fn a_cut_inside_a_word_meets_a_pattern_the_whole_line_does_not() -> TestResult {
         let whole = format!("{keep}{rest}");
         assert!(after(&w, &format!("{session}-whole"), &whole)?.is_some());
         let line = padded(keep, rest)?;
-        assert_eq!(after(&w, session, &line)?, None, "{session}: #387 fixed?");
+        assert!(after(&w, session, &line)?.is_some(), "{session} was met");
     }
+    Ok(())
+}
+
+#[test]
+fn a_command_before_the_cut_still_meets() -> TestResult {
+    let w = rule()?;
+    let line = format!("git push; echo {}", "x".repeat(CUT));
+    assert_eq!(after(&w, "before", &line)?, None);
     Ok(())
 }
 

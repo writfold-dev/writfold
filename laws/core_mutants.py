@@ -1040,6 +1040,87 @@ CORE_MUTANTS = (
                "    | .left => .remainder",
                "    | .left => .judged",
                ("Calculus.call_whole_iff",)),
+    # law U at an event (#371): a read with no account is not told
+    CoreMutant("covered-untold-yes", "Extent.lean",
+               "  | none => .unknown\n  | some ms => if whole ms then .yes else .no",
+               "  | none => .yes\n  | some ms => if whole ms then .yes else .no",
+               ("Calculus.covered_yes_iff", "Calculus.unaccounted_never_covered")),
+    # law U at an event: an account with a line left over is not whole
+    CoreMutant("covered-ignores-remainder", "Extent.lean",
+               "  | none => .unknown\n  | some ms => if whole ms then .yes else .no",
+               "  | none => .unknown\n  | some _ => .yes",
+               ("Calculus.covered_yes_iff", "Calculus.part_never_covered")),
+    # law S: asking for the whole needs the account
+    CoreMutant("witnessed-whole-ignored", "Extent.lean",
+               "  if asksWhole then Tri.and same (covered c) else same",
+               "  if asksWhole then same else same",
+               ("Calculus.whole_read_needs_account",)),
+    # law S: the plain word says nothing of the extent
+    CoreMutant("witnessed-plain-asks-whole", "Extent.lean",
+               "  if asksWhole then Tri.and same (covered c) else same",
+               "  if asksWhole then Tri.and same (covered c) else Tri.and same (covered c)",
+               ("Calculus.asking_whole_only_withholds", "Calculus.plain_read_any_extent", "Calculus.unread_never_witnessed")),
+    # law S: bytes that could not be read are never witnessed
+    CoreMutant("witnessed-unread-plain", "Extent.lean",
+               "  if asksWhole then Tri.and same (covered c) else same",
+               "  if asksWhole then Tri.and same (covered c) else if same = .unknown then .yes else same",
+               ("Calculus.asking_whole_only_withholds", "Calculus.plain_read_any_extent", "Calculus.unread_never_witnessed")),
+    # reads in order: a read past the line after the reach adds nothing
+    CoreMutant("reach-skips-gap", "Extent.lean",
+               "  if 1 ≤ s.first ∧ s.first ≤ r + 1 then max r (s.first + s.returned - 1) else r",
+               "  if 1 ≤ s.first then max r (s.first + s.returned - 1) else r",
+               ("Calculus.chained_one", "Calculus.gap_adds_nothing", "Calculus.reach_returned_from", "Calculus.reach_step_mono")),
+    # reads in order: a read extends the reach to its last line, not past it
+    CoreMutant("reach-one-past", "Extent.lean",
+               "  if 1 ≤ s.first ∧ s.first ≤ r + 1 then max r (s.first + s.returned - 1) else r",
+               "  if 1 ≤ s.first ∧ s.first ≤ r + 1 then max r (s.first + s.returned) else r",
+               ("Calculus.reach_returned_from", "Calculus.chained_one")),
+    # reads in order: a read never shortens the reach
+    CoreMutant("reach-step-replaces", "Extent.lean",
+               "  if 1 ≤ s.first ∧ s.first ≤ r + 1 then max r (s.first + s.returned - 1) else r",
+               "  if 1 ≤ s.first ∧ s.first ≤ r + 1 then s.first + s.returned - 1 else r",
+               ("Calculus.reach_step_ge",)),
+    # reads in order: the account leaves the unreached lines over
+    CoreMutant("chained-ignores-reach", "Extent.lean",
+               "  Member.counts (min (reach ss) total) 0 (total - reach ss)",
+               "  Member.counts total 0 0",
+               ("Calculus.chained_whole_iff",)),
+    # a cut line (#387): the last command of a cut line is no witness
+    CoreMutant("told-keeps-cut-last", "Extent.lean",
+               "  if cut then cs.dropLast else cs",
+               "  if cut then cs else cs",
+               ("Calculus.cut_last_never_witnesses", "Calculus.cut_only_withholds", "Calculus.cut_witness_is_whole")),
+    # a cut line: a line that was not cut is read as before
+    CoreMutant("told-drops-uncut-last", "Extent.lean",
+               "  if cut then cs.dropLast else cs",
+               "  if cut then cs.dropLast else cs.dropLast",
+               ("Calculus.cut_only_withholds", "Calculus.uncut_line_unchanged")),
+    # a cut line: cutting only withholds
+    CoreMutant("told-cut-adds", "Extent.lean",
+               "  if cut then cs.dropLast else cs",
+               "  if cut then cs ++ cs else cs",
+               ("Calculus.cut_only_withholds", "Calculus.cut_last_never_witnesses",
+                "Calculus.cut_witness_is_whole")),
+    # law U over a listing (#375): an unnamed member is owed
+    CoreMutant("owed-all-judged", "Listing.lean",
+               "  listed.map fun m => if m ∈ covered then .judged else .remainder",
+               "  listed.map fun _ => .judged",
+               ("Calculus.unnamed_is_owed", "Calculus.owed_whole_iff")),
+    # law U over a listing: every listed member is accounted for
+    CoreMutant("owed-drops-first", "Listing.lean",
+               "  listed.map fun m => if m ∈ covered then .judged else .remainder",
+               "  (listed.drop 1).map fun m => if m ∈ covered then .judged else .remainder",
+               ("Calculus.owed_length", "Calculus.owed_whole_iff", "Calculus.strangers_cover_nothing", "Calculus.unnamed_is_owed")),
+    # law U over a listing: what was not listed covers nothing
+    CoreMutant("owed-strangers-cover", "Listing.lean",
+               "  listed.map fun m => if m ∈ covered then .judged else .remainder",
+               "  listed.map fun m => if m ∈ covered ∨ listed.length < covered.length then .judged else .remainder",
+               ("Calculus.strangers_cover_nothing", "Calculus.unnamed_is_owed", "Calculus.owed_whole_iff")),
+    # law U over a listing: an enumerating rule puts every member in a unit
+    CoreMutant("enumerates-not-complete", "Listing.lean",
+               "  complete : ∀ i, i < n → ∃ u ∈ units, i ∈ u\n",
+               "",
+               ("Calculus.enumerated_cover_is_whole",)),
 )
 
 
@@ -1179,6 +1260,9 @@ DERIVED = {
     "Calculus.Execution.execution_ask_end_has_source": "askStep_fold_mem at the empty start: an end is in the fold only from an edge",
     "Calculus.Execution.execution_ask_unread_never_none": "execution_ask_none_needs_whole and execution_ask_to_none_needs_whole at a scope not read whole",
     "Calculus.Execution.execution_ask_unresolved_never_none": "execution_ask_none_needs_whole and execution_ask_to_none_needs_whole at an edge that did not resolve",
+    "Calculus.reach_is_returned": "reach_returned_from from a reach of 0",
+    "Calculus.reach_foldl_sublist": "reach_step_ge and reach_step_mono over the sublist's constructors",
+    "Calculus.reach_sublist": "reach_foldl_sublist from a reach of 0",
 }
 
 

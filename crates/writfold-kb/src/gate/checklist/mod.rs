@@ -25,6 +25,7 @@ pub mod evidence;
 pub mod generated;
 mod judge;
 mod looks;
+mod members;
 mod present;
 pub mod propose;
 mod show;

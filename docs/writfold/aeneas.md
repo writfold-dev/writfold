@@ -111,6 +111,23 @@ never fails, result as stated):
   and `Calculus.counted` under a stated gather, `LinkIs`/`EndIs`), read by
   `kb vocab check` and `find --where` alike; `Interpret.lean` holds the
   plain-Lean `interpret_invalid_is_remainder` and `consume_same_facts`.
+- What a remembered event covered of its subject (4 December 2026;
+  v0.6.0-dev.70, #371, #387): one read's coverage from the line counts a
+  harness reported (`coverage_spec`, `untold_never_whole`,
+  `whole_iff_all_lines`), reads in the ledger's order as a chain
+  (`chain_spec`, `chain_sound`, `chain_one_is_coverage`, `chain_gap`),
+  whether a remembered read is a witness, the digest comparison moved out of
+  the caller (`read_witness_spec`, `read_unread_never_current`,
+  `read_witness_plain_unchanged`, `whole_asked_needs_whole`), and the last
+  command of a shell line the ledger cut, which is no witness (`told_spec`,
+  `cut_last_never_told`) (`Extent.lean`; linked to `Calculus.covered`,
+  `Calculus.reach`, `Calculus.Span.extend`, `Calculus.witnessed` and
+  `Calculus.lineWitness` of `Calculus/Extent.lean`). One unit per member
+  (#375): `listing::each` (`each_spec`, `each_over_cap_refused`,
+  `each_enumerates`) and the shipped `units::pairs` from two members on
+  (`pairs_enumerates`, `pairs_one_owes_nothing`), both linked to
+  `Calculus.Enumerates` of `Calculus/Listing.lean` (`Each.lean`). New
+  modules and new calculus files, so no existing import cone moves.
 
 The gate (`docker compose -f compose.proofs.yaml run --build --rm proofs`,
 or the `docker run` form below) regenerates the translation and refuses

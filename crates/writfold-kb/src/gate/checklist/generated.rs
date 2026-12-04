@@ -2,14 +2,16 @@
 //!
 //! ```toml
 //! items_from = "related-scope/manifest.json"   # <scope gate>/<retained file>
-//! units = "pairs"                               # the only unit rule
+//! units = "pairs"                               # or "each" (#375)
 //! empty = "allowed"                             # else an empty universe is not covered
 //! ```
 //!
 //! The items are not written in the definition: they are made from the
 //! manifest the scope gate's current passing receipt kept, one per
 //! unordered pair of members ([`writfold_core::units::pairs`]), named
-//! `<id>~<id>` with the ids in byte order. Whether there is a universe at
+//! `<id>~<id>` with the ids in byte order, or with `units = "each"` one
+//! per member ([`writfold_core::listing::each`]), named by its id
+//! ([`super::members`]). Whether there is a universe at
 //! all is [`writfold_core::units::universe`] (#165): the scope gate passes
 //! by a check, its kept file reads as a complete `writfold-manifest/1`,
 //! every member is inside both scopes, no two members make one unit name,
@@ -19,17 +21,17 @@
 //! runs again over other members every earlier row is stale. Each unit takes evidence of its own: a report
 //! prepared `--for` it. Reading the manifest and naming units are tested
 //! here; the decisions are the kernel's.
-use super::spec::Item;
+pub use super::members::Member;
+use super::members::{manifest, members_digest, same_name, units};
 use crate::defs::{Check, Field};
 use crate::gate::def::Definition;
 use crate::gate::status::Report;
-use writfold_core::bind::Need;
 use writfold_core::gate::{Standing, State};
 use writfold_core::units::{Absent, Scope};
 
 /// The keys only a generated checklist uses.
 pub const KEYS: [&str; 3] = ["items_from", "units", "empty"];
-const UNITS: [&str; 2] = ["pairs", "blocks"];
+const UNITS: [&str; 3] = ["pairs", "blocks", "each"];
 const EMPTY: [&str; 2] = ["allowed", "refused"];
 
 /// Where a generated checklist's items come from.
@@ -47,6 +49,8 @@ pub struct From {
     /// `items_from = "candidate"`, `units = "blocks"` (#221): an item per
     /// block of a candidate, named by its digest ([`super::blocks`]).
     pub blocks: bool,
+    /// `units = "each"` (#375): an item per member.
+    pub each: bool,
 }
 
 impl From {
@@ -55,8 +59,9 @@ impl From {
         if self.blocks {
             return super::blocks::CANONICAL.to_owned();
         }
+        let rule = if self.each { "each" } else { "pairs" };
         format!(
-            "items_from={}/{}\nunits=pairs\nempty={}\n",
+            "items_from={}/{}\nunits={rule}\nempty={}\n",
             self.gate, self.file, self.allow_empty
         )
     }
@@ -107,22 +112,16 @@ pub fn check(c: &mut Check<'_>) -> Option<Option<From>> {
             .label("not gate/file");
         return None;
     };
-    super::blocks::pairs_only(c, units?.as_str())?;
+    let units = units?;
+    super::blocks::pairs_only(c, units.as_str())?;
     Some(Some(From {
         gate: gate.to_owned(),
         file: file.to_owned(),
         allow_empty: empty? == "allowed",
         manifest: None,
         blocks: false,
+        each: units == "each",
     }))
-}
-
-/// One member of a kept manifest.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct Member {
-    pub id: String,
-    pub path: String,
-    pub digest: String,
 }
 
 /// A generated checklist's universe, as found for one run and subject.
@@ -138,48 +137,8 @@ pub struct Universe {
     pub members: Vec<Member>,
     /// The digest of the seed's bytes, when the manifest records it (#166).
     pub seed: Option<String>,
-}
-
-/// What a kept file says, read as `writfold-manifest/1`.
-struct Read {
-    complete: bool,
-    members: Vec<Member>,
-    seed: Option<String>,
-    seed_path: Option<String>,
-}
-
-fn text(v: &serde_json::Value, key: &str) -> Option<String> {
-    v.get(key).and_then(|t| t.as_str()).map(str::to_owned)
-}
-
-/// The manifest in `bytes`, its members sorted by id.
-fn manifest(bytes: &[u8]) -> Result<Read, String> {
-    let v: serde_json::Value =
-        serde_json::from_slice(bytes).map_err(|e| format!("not JSON ({e})"))?;
-    if text(&v, "schema").as_deref() != Some(crate::verbs::impact_manifest::SCHEMA) {
-        return Err(format!(
-            "its schema is not {}",
-            crate::verbs::impact_manifest::SCHEMA
-        ));
-    }
-    let list = (v.get("members").and_then(|m| m.as_array())).ok_or("no members list")?;
-    let mut members: Vec<Member> = (list.iter())
-        .map(|m| {
-            Some(Member {
-                id: text(m, "id")?,
-                path: text(m, "path")?,
-                digest: text(m, "digest")?,
-            })
-        })
-        .collect::<Option<Vec<Member>>>()
-        .ok_or("a member has no id, path or digest")?;
-    members.sort_by(|x, y| x.id.cmp(&y.id));
-    Ok(Read {
-        complete: text(&v, "coverage").as_deref() == Some("complete"),
-        members,
-        seed: text(&v, "seed_digest"),
-        seed_path: text(&v, "seed_path"),
-    })
+    /// One unit per member (`units = "each"`, #375).
+    pub each: bool,
 }
 
 /// The scope gate's judgment and the path of its kept file.
@@ -211,17 +170,6 @@ fn outside<'m>(paths: impl Iterator<Item = &'m str>, scopes: [&[&str]; 2]) -> Op
     })
 }
 
-/// The first unit name two members would share: an id with `~`, or an id
-/// listed twice.
-fn same_name(members: &[Member]) -> Option<String> {
-    let tilde = members.iter().find(|m| m.id.contains('~'));
-    let twice = (members.windows(2)).find_map(|w| match w {
-        [x, y] if x.id == y.id => Some(x),
-        _ => None,
-    });
-    tilde.or(twice).map(|m| m.id.clone())
-}
-
 /// Why there is no universe, in words.
 fn why(a: Absent, from: &From, found: &Found<'_>) -> String {
     let (g, file) = (&from.gate, &from.file);
@@ -244,12 +192,13 @@ fn why(a: Absent, from: &From, found: &Found<'_>) -> String {
             found.outside
         ),
         Absent::SameName => format!(
-            "two members of {g}'s manifest make one unit name ({}): an id holds ~ or is listed twice",
+            "two members of {g}'s manifest make one unit name ({}): an id holds ~, is listed twice, or names the same row file as another",
             found.same
         ),
         Absent::OverCap => format!(
-            "the scope has {} members; pair units take at most {}",
+            "the scope has {} members; {} units take at most {}",
             found.count,
+            if from.each { "member" } else { "pair" },
             writfold_core::units::MAX_MEMBERS
         ),
     }
@@ -320,22 +269,8 @@ fn universe(
             why: None,
             members: members.to_vec(),
             seed: read.ok().and_then(|r| r.seed),
+            each: from.each,
         },
-    }
-}
-
-/// One unit per pair of members.
-fn unit(a: &str, b: &str) -> Item {
-    Item {
-        id: format!("{a}~{b}"),
-        text: format!("{a} and {b} are consistent"),
-        required: true,
-        na: false,
-        none: false,
-        snapshot: false,
-        need: Need::Own,
-        from: Vec::new(),
-        agents: Vec::new(),
     }
 }
 
@@ -373,10 +308,7 @@ pub fn expand(
         return (d, Some(u));
     }
     let ids: Vec<&str> = u.members.iter().map(|m| m.id.as_str()).collect();
-    let pairs = writfold_core::units::pairs(ids.len()).unwrap_or_default();
-    let items: Vec<Item> = (pairs.iter())
-        .filter_map(|(a, b)| Some(unit(ids.get(*a)?, ids.get(*b)?)))
-        .collect();
+    let items = units(&ids, from.each);
     u.units = items.len();
     let manifest = members_digest(&u.members);
     if let Some(spec) = d.checklist.as_mut() {
@@ -385,16 +317,12 @@ pub fn expand(
             g.manifest = Some(manifest);
         }
     }
+    let fewer = if from.each {
+        "no members"
+    } else {
+        "fewer than two members"
+    };
     u.why = (u.units == 0 && !from.allow_empty)
-        .then(|| "the scope has fewer than two members, and empty is not allowed".to_owned());
+        .then(|| format!("the scope has {fewer}, and empty is not allowed"));
     (d, Some(u))
-}
-
-/// The digest of the members a checklist's items were made from: their
-/// ids, paths and digests, in order.
-fn members_digest(members: &[Member]) -> String {
-    let text: String = (members.iter())
-        .map(|m| format!("{}\t{}\t{}\n", m.id, m.path, m.digest))
-        .collect();
-    crate::deliver::candidate::sha(text.as_bytes())
 }

@@ -1,6 +1,6 @@
 # Research contracts: scopes, review units and dispositions
 
-> **Status:** built in v0.6.0-dev.23 ([#153](https://github.com/writfold-dev/writfold/issues/153), [RFC](../rfcs/2026-11-25-kb-research-contracts.md)): `kb impact --manifest`, a research scope as a mechanical gate, checklists generated from its manifest (`items_from`), `delivery:` cover references, `agent prepare --for` and `needs`. Built in v0.6.0-dev.24 ([#163](https://github.com/writfold-dev/writfold/issues/163), [RFC](../rfcs/2026-11-26-research-contracts-second-slice.md)): a judged universe, unit-local staleness, withdrawn reports grounding nothing, and `--for` checked against the items a checklist has now. Built in v0.6.0-dev.35 ([#224](https://github.com/writfold-dev/writfold/issues/224)): `gate cover --from` takes rows naming generated units and `delivery:` references in one write plan; one bad row writes nothing and names its line. Planned: unit rules other than all pairs ([#162](https://github.com/writfold-dev/writfold/issues/162)). See [Known limits](#known-limits).
+> **Status:** built in v0.6.0-dev.23 ([#153](https://github.com/writfold-dev/writfold/issues/153), [RFC](../rfcs/2026-11-25-kb-research-contracts.md)): `kb impact --manifest`, a research scope as a mechanical gate, checklists generated from its manifest (`items_from`), `delivery:` cover references, `agent prepare --for` and `needs`. Built in v0.6.0-dev.24 ([#163](https://github.com/writfold-dev/writfold/issues/163), [RFC](../rfcs/2026-11-26-research-contracts-second-slice.md)): a judged universe, unit-local staleness, withdrawn reports grounding nothing, and `--for` checked against the items a checklist has now. Built in v0.6.0-dev.35 ([#224](https://github.com/writfold-dev/writfold/issues/224)): `gate cover --from` takes rows naming generated units and `delivery:` references in one write plan; one bad row writes nothing and names its line. Built in v0.6.0-dev.70 ([#375](https://github.com/writfold-dev/writfold/issues/375), [RFC](../rfcs/2026-12-04-units-per-member.md)): `units = "each"`, one unit per member, and a scope of the files a change touches. Planned: other unit rules ([#162](https://github.com/writfold-dev/writfold/issues/162)). See [Known limits](#known-limits).
 
 "Inspect all related records for inconsistencies" is a prose instruction an agent can skip. A research contract turns it into three things Writfold can hold, each with its own standing:
 
@@ -78,7 +78,7 @@ The items are not written in the file. They are made, on every read, from the ma
 7. no two members make one unit name: no id holds `~`, and none is listed twice;
 8. there are at most 64 members; with more, the count is named.
 
-`gate cover` refuses with the same reason (`has no units: …`). With fewer than two members there is no unit, which is not covered unless the checklist says `empty = "allowed"`.
+`gate cover` refuses with the same reason (`has no units: …`). With fewer than two members there is no unit, which is not covered unless the checklist says `empty = "allowed"` (a law since v0.6.0-dev.70: `pairs_one_owes_nothing`; from two members on, pairs put every member in a unit, `pairs_enumerates`). Two ids whose row files would have one name (`a/b` and `a_b`: a row's file name writes each `/` as `_`) are refused as one unit name (from v0.6.0-dev.70).
 
 **Each unit's row is about four things** ([#166](https://github.com/writfold-dev/writfold/issues/166)):
 - the checklist's definition;
@@ -142,6 +142,43 @@ A review checklist whose items must be covered by the reviewer's own report, not
 - **A statement a harness cannot make:** one such as `context.submitted` stays open, and the report is not ready. Nothing turns a statement into a check.
 - **Harness shape:** no judgment depends on which harness ran the worker. A harness that reads only `instructions.md` and `input` gives the same standings as one that reads `invocation.json`.
 - **Forged records:** these, and a bypassed hook, are not resisted inside a run. The boundary that resists a worker that does not cooperate is a receiver ([`handoff check`](policy.md), [#64](https://github.com/writfold-dev/writfold/issues/64)). Whether an effect outside Writfold happened once is not something Writfold knows.
+
+## One unit per member: `units = "each"`
+
+Built in v0.6.0-dev.70 ([#375](https://github.com/writfold-dev/writfold/issues/375), [RFC](../rfcs/2026-12-04-units-per-member.md)). A checklist owed once per member, whatever the judged party names: a design review per changed file. The scope gate's command lists the members; [`changed-scope.sh`](recipes/changed-scope.sh) lists the files a change touches:
+
+```toml
+# .writfold/gates/changed.toml: what this change touches
+schema = "writfold-gate/1"
+id = "changed"
+version = 1
+class = "mechanical"
+argv = ["sh", "{gate}/changed-scope.sh", "--base", "origin/main", "--out", "{artifacts}/manifest.json", "--", "src"]
+timeout_seconds = 60
+scope = ["src/**"]
+retain = ["manifest.json"]
+accept = ["satisfied"]
+```
+
+```toml
+# .writfold/gates/design-review.toml
+schema = "writfold-gate/1"
+id = "design-review"
+version = 1
+class = "checklist"
+scope = ["src/**"]
+items_from = "changed/manifest.json"
+units = "each"
+empty = "allowed"      # a change that touches nothing in scope owes no unit
+```
+
+- **The units.** One per member, in id order, named by the member's id (`src/batch.rs`), with the text `src/batch.rs is reviewed`, from the proved `listing::each` (law `Calculus.Enumerates`: every listed member is in a unit, no unit twice; `Calculus.owedOf`: a listed member nobody covered is owed, and covering what was not listed covers nothing). Each takes evidence of its own, as a pair unit does: a report prepared `--for design-review.src/batch.rs`.
+- **`gate status`** shows `3/5 units covered`, each owed unit `[open]` and a `next:` line for the first.
+- **A file changed later** is inside the scope gate's `scope`, so that gate reads `stale` and the checklist has no units until it runs again; then the new member's unit is owed. A row is about the definition, the seed when the manifest has one, and its own member: it stays current while those are unchanged (another member's edit cannot move it).
+- **A change that touches nothing in scope** gives a manifest with no members: covered with `empty = "allowed"`, not covered without it. No statement is involved.
+- **Over 64 members** there are no units, and the reason names the count.
+
+`changed-scope.sh` uses Git only: the files that differ between the merge base of `--base` and the work tree, untracked ones included, limited to the pathspecs after `--` (keep them inside the gate's `scope`, or the manifest lists a file outside it and gives no units). Each member's `digest` is the SHA-256 of its bytes, or `absent` for a deleted file. It writes `coverage` `complete` only when the base resolves and every Git command answered; otherwise `partial`, exit 2, and the gate fails. **Whose word is `complete`:** the script's. Writfold checks that the word is `complete`, that every member is inside both scopes and that names are distinct; it does not compute the diff. [`changed-scope-rehearsal.sh`](recipes/changed-scope-rehearsal.sh) runs every case above (`crates/writfold/tests/kb_changed_scope_recipe.rs`); covering units is run by `crates/writfold-kb/tests/agent_units_each.rs`.
 
 ## Known limits
 
