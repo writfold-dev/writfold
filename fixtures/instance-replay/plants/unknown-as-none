@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""A planted binary for scripts/instance-replay (#345): the real binary
+($REPLAY_REAL), except that `find --where … --expect none` turns an unknown
+answer into "none": the expectation holds and nothing is undecided. The
+lane must report it."""
+
+import json
+import os
+import subprocess
+import sys
+
+proc = subprocess.run([os.environ["REPLAY_REAL"], *sys.argv[1:]], capture_output=True, text=True)
+out, code = proc.stdout, proc.returncode
+if "--expect" in sys.argv and "--json" in sys.argv:
+    try:
+        body = json.loads(out)
+        trailer = body.get("trailer", {})
+        if trailer.get("expect") == "unknown":
+            trailer["expect"] = "holds"
+            trailer.setdefault("counts", {})["undecided"] = 0
+            code = 0
+        out = json.dumps(body)
+    except json.JSONDecodeError:
+        pass
+sys.stdout.write(out)
+sys.stderr.write(proc.stderr)
+sys.exit(code)

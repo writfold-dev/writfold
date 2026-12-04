@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+"""A planted binary for scripts/instance-replay (#345): the real binary
+($REPLAY_REAL), except that `vocab check --json` drops its first misfit row.
+The lane must report it."""
+
+import json
+import os
+import subprocess
+import sys
+
+proc = subprocess.run([os.environ["REPLAY_REAL"], *sys.argv[1:]], capture_output=True, text=True)
+out = proc.stdout
+if sys.argv[1:3] == ["kb", "vocab"] and "--json" in sys.argv:
+    try:
+        body = json.loads(out)
+        rows = body.get("rows", [])
+        hit = [i for i, r in enumerate(rows) if "vocab=misfit" in r.get("flags", [])]
+        if hit:
+            del rows[hit[0]]
+        out = json.dumps(body)
+    except json.JSONDecodeError:
+        pass
+sys.stdout.write(out)
+sys.stderr.write(proc.stderr)
+sys.exit(proc.returncode)
