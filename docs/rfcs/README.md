@@ -114,7 +114,7 @@ An RFC that changes decision logic lists, before its design:
    how each part is tested.
 4. The calculus operation each kernel function implements and the laws of
    [`laws.md`](../writfold/laws.md) it is subject to, or why none applies
-   (#206): its link theorem, or its `[[out]]` reason in `proofs/laws.toml`.
+   (#206): its link theorem, or its `[[out]]` reason in `laws/laws.toml`.
 5. The referent of each word it prints and the resolver that chooses it,
    the universe and where its remainder is printed, and the site and its
    posture (#190): a row in the
@@ -238,3 +238,4 @@ Rows are in creation order.
 | [2026-12-03](2026-12-03-shared-record-semantics.md) | One typed record interpretation: extend the semantic core beyond individual decisions | accepted | in-progress | [#345](https://github.com/writfold-dev/writfold/issues/345), [#104](https://github.com/writfold-dev/writfold/issues/104) |
 | [2026-12-03](2026-12-03-compact-public-website.md) | A smaller public website: one journey, four pages, measured size budgets | accepted | complete | [#346](https://github.com/writfold-dev/writfold/issues/346), [#347](https://github.com/writfold-dev/writfold/issues/347), [#113](https://github.com/writfold-dev/writfold/issues/113) |
 | [2026-12-03](2026-12-03-record-revisions.md) | Record revisions and replacement: a citation of a record at the revision it read, and a replaced record's successor | accepted | partial | [#256](https://github.com/writfold-dev/writfold/issues/256) |
+| [2026-12-04](2026-12-04-release-speed-2.md) | Release speed 2: bind each mutant to its import cone, keep a new kernel out of the shared types file | accepted | in-progress | [#361](https://github.com/writfold-dev/writfold/issues/361), [#362](https://github.com/writfold-dev/writfold/issues/362) |

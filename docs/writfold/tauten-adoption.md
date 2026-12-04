@@ -1,6 +1,6 @@
 # tauten adoption
 
-## Current state (v0.6.0-dev.61)
+## Current state (cargo-tauten 0.6.0, 4 December 2026)
 
 tauten is a strictness profile for agent-written Rust: each crate declares a
 tier, and `cargo tauten check` applies that tier's rules (clippy lints plus
@@ -8,11 +8,11 @@ tauten's structural checks). The end state and its steps are in the
 [adoption RFC](../rfcs/2026-11-27-tauten-adoption.md), tracked in
 [#171](https://github.com/writfold-dev/writfold/issues/171).
 
-- **Pinned version:** `cargo-tauten` 0.2.2 from crates.io, installed in the
+- **Pinned version:** `cargo-tauten` 0.6.0 from crates.io, installed in the
   tools image (`docker/Dockerfile.tools`) and named in `toolchains.lock.json`
   ([#100](https://github.com/writfold-dev/writfold/issues/100); moved from
-  0.2.0 in [#101](https://github.com/writfold-dev/writfold/issues/101), see
-  [Moving the pin to 0.2.2](#moving-the-pin-to-022-3-december-2026)). The lint and
+  0.2.2 in [#361](https://github.com/writfold-dev/writfold/issues/361), see
+  [Moving the pin to 0.6.0](#moving-the-pin-to-060-4-december-2026)). The lint and
   the claims use it. `scripts/tauten-check` and `scripts/release claims`
   compare `cargo tauten --version` with the lock and exit 2 on a mismatch;
   `scripts/tauten-check --any-version` is for trying another version and no
@@ -22,7 +22,8 @@ tauten's structural checks). The end state and its steps are in the
   offline and passes when no error-level finding lies outside
   `tauten-baseline.json` and no baseline slot is stale (TAU-R001). Before
   that it compares the commit `proofs/claims.json` was recorded at with the
-  tree; a change under `crates/writfold-core` or `proofs/` since then fails
+  tree; a change under `crates/writfold-core` or `proofs/`, or to
+  `laws/core_mutants.py` (#361), since then fails
   by name: "proofs/claims.json was recorded at <commit>; … Run scripts/release
   claims and commit the record." Three calibrations run on copies: a planted
   unchecked `+` in `writfold-sources` (named TAU-N001), a comment edit in the
@@ -47,9 +48,21 @@ tauten's structural checks). The end state and its steps are in the
   tauten's shared proof runner ([#176](https://github.com/writfold-dev/writfold/issues/176)),
   the baseline burn-down ([#103](https://github.com/writfold-dev/writfold/issues/103),
   [#177](https://github.com/writfold-dev/writfold/issues/177)).
+- **What a ship-level claims run binds** (#361, [RFC](../rfcs/2026-12-04-release-speed-2.md)):
+  each mutant's verdict to the import cone of the translation files it
+  changed (`[gate] mutant_roots = ["Writfold.lean"]`; the gate reports
+  `changed` and `rebuilt` per mutant), to its `Mutant(...)` entry and the rest
+  of `proofs/mutants.py`, to its claim's translation and proof files, to every
+  non-Lean file left under `proofs/`, and to the tool identities the gate
+  prints (the proofs image's `deps` stage ID, Lean, Charon, Aeneas). The laws
+  registry and the calculus's core mutants live in `laws/`, outside every
+  claim's inputs; core mutants run in their own gate stage whenever the
+  calculus or their definitions changed since the record's commit, and on
+  every full run. `scripts/release claims` prints, before the gate starts,
+  each changed Lean file with the number of mutants whose cone holds it.
 - **Agent profile:** [`AGENTS.tauten.md`](../../AGENTS.tauten.md) is the
-  profile 0.2.0 and 0.2.2 write (`cargo tauten init --write` in an empty
-  workspace; the two are byte-identical), unchanged. Two points where `AGENTS.md` wins, which the profile does not
+  profile 0.6.0 writes (`cargo tauten init --write` in an empty workspace),
+  copied in unchanged. Two points where `AGENTS.md` wins, which the profile does not
   know: kernel arithmetic and indexing in extracted code are left to the
   proofs, and the profile's "Proved kernel code" notes name tauten's
   template toolchain (`lean-4.35.0-aeneas-c5eb4a2-charon-8cae8fd`) where
@@ -57,8 +70,8 @@ tauten's structural checks). The end state and its steps are in the
 
 ## Moving the pin
 
-One issue per move (the last was [#101](https://github.com/writfold-dev/writfold/issues/101),
-0.2.0 to 0.2.2):
+One issue per move (the last was [#361](https://github.com/writfold-dev/writfold/issues/361),
+0.2.2 to 0.6.0):
 
 1. Rebuild the tools image with the new version (`docker/Dockerfile.tools`)
    and update `toolchains.lock.json`.
@@ -79,6 +92,52 @@ One issue per move (the last was [#101](https://github.com/writfold-dev/writfold
 The sections below are the dated record of the pilot; no earlier result is
 relabelled. Where they name a revision or say "not a gate", that was true
 when written.
+
+### Moving the pin to 0.6.0 (4 December 2026)
+
+[#361](https://github.com/writfold-dev/writfold/issues/361) with
+[#362](https://github.com/writfold-dev/writfold/issues/362), one change so that
+one full re-calibration covers both ([RFC](../rfcs/2026-12-04-release-speed-2.md)).
+
+- **Image.** `docker/Dockerfile.tools` installs 0.6.0; every earlier layer came
+  from the build cache (the apt layer included), so the distro package list is
+  unchanged. The new image is `writfold-tools@sha256:1925a3bc…`; the fresh
+  tool observation differs from the retained one only in the `cargo-tauten`
+  executable (`467c0d9e…`) and its `--version` line. The lock's image ID,
+  executable digest and observation digest change with it (owner to confirm
+  before merge).
+- **Findings.** 0.2.2 and 0.6.0 over the same tree (the branch before the
+  move) with `--format json`: the same 2026 findings by rule, file, line and
+  column, plus one: 0.6.0 reports the committed record (version 1, made by
+  0.2.2 at `fa448589`) stale for all 359 claims (TAU-R003), because 0.6.0
+  binds inputs a version 1 record lacks (tool identities, the gate's files),
+  and so reports the 300 kernel findings 0.2.2 showed as subsumed as errors
+  owed to TAU-R003. No new rule fires; the baseline is unchanged. The first
+  claims run after the move (full) records version 3 and restores the
+  subsumption.
+- **Profile.** `cargo tauten init --write` from 0.6.0 in an empty workspace
+  differs from 0.2.2's in its header line and two added paragraphs (a stale
+  record subsumes nothing, TAU-R003; persisted shapes, TAU-R005); copied in.
+- **Changelog.** 0.6.0 binds an exact mutant to the import cone of the
+  translation files it changed when the gate reports `changed` and
+  `[gate] mutant_roots` names what the mutant stage builds (tauten#92); a bare
+  name in a proof file binds a declaration only when its namespace is open
+  there (tauten#94); every non-Lean, non-Markdown file under `proofs/` but the
+  registry, the record and `mutants.py` is bound to every claim (tauten#91);
+  a record without tool identities is never reused (`unbound:tools`). Inputs
+  changed: budget one full `scripts/release claims --full`.
+- **What changed here so the finer binding pays** (#361): the mutant stage
+  builds `Writfold` (not `Audit`, which imports it); `proofs/mutants.py`
+  reports `changed` and `rebuilt`; `proofs/tauten_gate.py` passes them on with
+  the tool lines and `Audit.lean`'s new `USES` lines; the laws registry and
+  the core mutants moved to `laws/` (`laws/core_mutants.py`). And (#362)
+  `proofs/split.py` keeps a discriminant enum with a unique last component in
+  its module's own `<Module>/Types.lean`: `Types.lean` went from 1314 to 368
+  lines, and the dev.65 tree re-extracted this way adds the `revision` module
+  without changing any existing translation file but the umbrella.
+- **Not yet measured** (acceptance of #361 and #362): each needs a recording
+  run, which is the owner's `scripts/release claims --full` on the merged
+  commit and the releases after it.
 
 ### Moving the pin to 0.2.2 (3 December 2026)
 
@@ -314,7 +373,7 @@ went from 679 to 549 accepted findings; the check passes with 0 errors,
 | `proofs/tauten-gate.sh` | Host side: checks Docker, builds the proofs image from this tree (`docker build --target gate`, as in `aeneas.md`), runs the adapter with `--network none`. |
 | `proofs/tauten_gate.py` | In the image: runs the unchanged `proofs/gate.sh` and turns what it printed into `TAUTEN-PROOFS` lines (stages reached, each `AXIOMS` line, each `calibration:` or `FAIL` line of `mutants.py`), then runs `proofs/Total.lean`. A stage gate.sh did not reach is `fail`. |
 | `proofs/Total.lean` | Not part of the gate: tauten's template check of the total shape (`totalOver`), over `Writfold.Core`, printing `TOTAL` (and `SPEC` for triples with hypotheses). |
-| `proofs/claims_coverage.py` | Since v0.6.0-dev.19 (#124): every theorem `Audit.lean` requires is in a claim or in `proofs/unclaimed.txt`, a backlog that only shrinks. It runs in the quality gate. The backlog is empty since v0.6.0-dev.40 (#102): 957 of 957 required theorems are claimed, each new claim with a mutant that breaks one of its theorems; a theorem about a function's Lean model is in that function's claim. It replaces `proofs/tauten_claims.py`, a drafter that had not matched `claims.toml` since 19 November and was deleted. New claims are written by hand. |
+| `laws/claims_coverage.py` | Since v0.6.0-dev.19 (#124): every theorem `Audit.lean` requires is in a claim or in `laws/unclaimed.txt`, a backlog that only shrinks. It runs in the quality gate. The backlog is empty since v0.6.0-dev.40 (#102): 957 of 957 required theorems are claimed, each new claim with a mutant that breaks one of its theorems; a theorem about a function's Lean model is in that function's claim. It replaces `proofs/tauten_claims.py`, a drafter that had not matched `claims.toml` since 19 November and was deleted. New claims are written by hand. |
 | `Pin.lean`, `Bind.lean` | `holds_from_total`, `answered_from_total`: the two functions whose loop specs need a prefix hypothesis now also have a hypothesis-free no-failure theorem (5 findings). |
 | `mutants.py`, `Audit.lean` | 10 mutants: two out-of-bounds reads that must break the new total theorems, and eight skips-last mutants for loops no mutant broke (`any_stale`, `idle::newest`, `policy::{any_unpinned, any_waived, any_attested, any_open, all_passed}`, `best_recorded`; 17 findings), since a claim needs a killed mutant. Their theorems joined the required claims. |
 
@@ -324,7 +383,7 @@ went from 679 to 549 accepted findings; the check passes with 0 errors,
 docker build -f proofs/Dockerfile --target gate -t writfold-proofs:tauten .
 docker run --rm --network none writfold-proofs:tauten \
     sh -c 'cd proofs && lake build >&2 && lake env lean Total.lean' > /tmp/total.txt
-python3 proofs/claims_coverage.py                    # every required theorem claimed or in the backlog
+python3 laws/claims_coverage.py                    # every required theorem claimed or in the backlog
 scripts/release claims                               # spent amends and mutant sites, then `cargo tauten proofs --level ship`; writes proofs/claims.json
 scripts/release claims --full                        # every mutant (~1.5 h): before a stable tag, once per milestone
 scripts/tauten-check                                 # subsumed findings are warnings

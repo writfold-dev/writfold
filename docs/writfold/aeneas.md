@@ -110,6 +110,42 @@ axioms (only `propext`, `Classical.choice`, `Quot.sound`; the required
 claims in `proofs/Audit.lean` must exist, and every theorem a mutant names
 must be one of them) and calibrates the semantic mutants in
 `proofs/mutants.py`, each of which must break exactly its named theorem.
+A mutant's build is `lake build Writfold` plus the translation modules it
+changed, not the default targets (`Audit` imports `Writfold`, so it cannot
+build under a killed mutant); the calculus's core mutants
+(`laws/core_mutants.py`) are a stage of their own after them.
+
+**Import cones** (#361, #362, [RFC](../rfcs/2026-12-04-release-speed-2.md)).
+A ship-level claims run reuses a mutant's verdict while the files of its
+import cone are byte-identical: the theorem files that import a translation
+file the mutant changed, those files, and everything they import. So:
+
+- A new kernel module adds files and edits none: `proofs/split.py` puts a
+  discriminant enum in `Extracted/WritfoldCore/<Module>/Types.lean` unless
+  another enum shares its last component (those stay in the shared
+  `Types.lean`, which keeps Lean's instance names; the split checks every
+  instance name against the single file and refuses a renaming by name).
+  Give a new enum a name no other kernel enum has.
+- A new law goes in a new file under `proofs/Calculus/`, or the file of its
+  own subject. A file in more than half the cones is edited only when its
+  own definitions change: today `Calculus/Referent.lean` (528 of 584 cones).
+  The same holds for a theorem file many others import.
+- `scripts/release claims` prints, before the gate, each changed Lean file
+  with the number of mutants whose cone holds it
+  (`python3 scripts/mutant_cones.py [COMMIT]`; `--stats` for the sizes).
+
+| Tree | Lean files | Translation modules | Median cone (function modules) | Cones holding `Types.lean` |
+|---|---|---|---|---|
+| before #362 (v0.6.0-dev.64) | 164 | 51 | 86 | 50 of 51 |
+| after #362 | 202 | 89 (38 are `<Module>/Types.lean`) | 112 | 48 of 50 |
+
+The median cone counts files, and the per-module types files are small; what
+#362 changes is that the shared `Types.lean` no longer moves when a module is
+added. Re-extracting the dev.64 and dev.65 claims commits with the new split,
+dev.65 (new kernel `revision`) changes `Revision.lean`, `Revision/Types.lean`,
+two new theorem files, `Writfold.lean`, the umbrella and `Audit.lean`, and no
+other file; a replay of the cone rule re-runs 213 of 604 mutants there
+(589 of 594 with the old layout).
 
 **Which entrance records** (#173). For a change that lands on `main`, the
 proofs gate is `scripts/release claims`: it refuses a spent `[[amend]]` or
@@ -1390,15 +1426,15 @@ that stands is `order::newest`.
 
 Since v0.6.0-dev.26 ([#205](https://github.com/writfold-dev/writfold/issues/205), [RFC](../rfcs/2026-11-27-calculus-in-lean.md)), `proofs/Calculus/` states the calculus itself in plain Lean: the three-valued word a judgment says (`Tri`: yes, no, unknown) with its knowledge order, `Decision` and its join, `admit`, and the accounted universe (`Member`: judged, declared out, remainder; `whole`, `universal`, `search`). Its laws are theorems: unknown never admits (`Tri.unknown_never_admits`, `unknown_never_passes`), adding an obligation never makes an unmet set met (`Tri.more_never_admits`), and a word that claims all of something holds only over an accounted universe (`remainder_never_whole`, `empty_never_yes`, `absence_needs_whole`).
 
-It is a specification, not a copy of the code: no file under `proofs/Calculus/` imports the translation, Aeneas, Mathlib or `Writfold` (`mutants.py` refuses any other import). Its theorems are audited with the kernels' and are required claims. Core mutants mutate a definition under `proofs/Calculus/` and build only the `Calculus` library; every calculus claim is named by one or listed in `DERIVED` in `mutants.py` with the claim it follows from. From #206 on, each kernel is linked to it.
+It is a specification, not a copy of the code: no file under `proofs/Calculus/` imports the translation, Aeneas, Mathlib or `Writfold` (`laws/core_mutants.py` refuses any other import). Its theorems are audited with the kernels' and are required claims. Core mutants mutate a definition under `proofs/Calculus/` and build only the `Calculus` library; every calculus claim is named by one or listed in `DERIVED` in `laws/core_mutants.py` with the claim it follows from. They run in their own gate stage: on every full claims run, and on a ship run whenever the calculus, `Audit.lean`, the Lake pins, the gate scripts or `laws/core_mutants.py` changed since the commit the record was made at (#361); `docker run ... python3 laws/core_mutants.py [--only a,b]` runs them by hand. From #206 on, each kernel is linked to it.
 
 ## Links: each kernel shown to implement the calculus
 
 Since v0.6.0-dev.27 ([#206](https://github.com/writfold-dev/writfold/issues/206)), `proofs/Writfold/Conform/` holds the dictionary (one abstraction per Rust word type onto a calculus word, each with an `_onto` theorem, so no abstraction is a constant) and the link theorems: each is a Hoare triple over a translated function whose postcondition names a calculus operation, derived from the kernel's existing spec theorem (`guard::decide` implements `Calculus.admit`; `walk::complete`, `packet::complete`, `runs::complete` and `inventory::complete` implement `Calculus.whole`). A law then holds of the kernel in one step (`guard_unknown_never_passes`).
 
-`proofs/laws.toml` registers words, local types, links and functions declared out. The backlog `proofs/unlinked.txt` closed in v0.6.0-dev.29 (#213): `proofs/law_coverage.py` refuses a translated function neither linked nor out, an out without a reason, a link that is not a required claim or does not name its function and operation, a word result declared out, an enum not registered, and prints `LAW_COVERAGE judged=… declared_out=… remainder=… of …` (proofs gate and quality gate). Rule 8 (#269): a `[[word]]` with `life` names a lifecycle defined under `proofs/Calculus` (law T, `Calculus/Life.lean`) and carried by a `[[sort]]` row; `decision.State`, `policy.Close` and `delivery.Place` carry `Life.decision`, `Life.step` and `Life.candidate`. `proofs/laws_page.py` generates [`laws.md`](laws.md), every law with its doc comment, statement, implementing kernels and the mutants that catch it; the quality gate refuses a stale page.
+`laws/laws.toml` registers words, local types, links and functions declared out. The backlog `proofs/unlinked.txt` closed in v0.6.0-dev.29 (#213): `laws/law_coverage.py` refuses a translated function neither linked nor out, an out without a reason, a link that is not a required claim or does not name its function and operation, a word result declared out, an enum not registered, and prints `LAW_COVERAGE judged=… declared_out=… remainder=… of …` (proofs gate and quality gate). Rule 8 (#269): a `[[word]]` with `life` names a lifecycle defined under `proofs/Calculus` (law T, `Calculus/Life.lean`) and carried by a `[[sort]]` row; `decision.State`, `policy.Close` and `delivery.Place` carry `Life.decision`, `Life.step` and `Life.candidate`. `laws/laws_page.py` generates [`laws.md`](laws.md), every law with its doc comment, statement, implementing kernels and the mutants that catch it; the quality gate refuses a stale page.
 
-**To add a link:** state the link theorem in `proofs/Writfold/Conform/`, add it to the function's `[[claim]]` and to `Audit.lean`'s claims, add a `[[link]]` in `laws.toml` (or an `[[out]]` with a reason for a function no law is about), then `python3 proofs/laws_page.py --write`.
+**To add a link:** state the link theorem in `proofs/Writfold/Conform/`, add it to the function's `[[claim]]` and to `Audit.lean`'s claims, add a `[[link]]` in `laws.toml` (or an `[[out]]` with a reason for a function no law is about), then `python3 laws/laws_page.py --write`.
 
 ## Trust base
 
