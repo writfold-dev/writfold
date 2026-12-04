@@ -1,0 +1,261 @@
+# Decision sites: where a record is interpreted
+
+The inventory [#345](https://github.com/writfold-dev/writfold/issues/345) asks for before anything moves
+([RFC](../rfcs/2026-12-03-shared-record-semantics.md), slice 1). Read on `c1cda495` (v0.6.0-dev.64 plus two
+commits) by reading the code; nothing was run, and no behaviour is changed by this page. Paths are under
+`crates/writfold-kb/src/` unless they start with `crates/` or `proofs/`.
+
+It answers one question for each place the product decides something about an asset or relationship record,
+a query over them, a write of one, or an edge of the execution view: **who decides, on which input, over
+which universe, with which witness, and is that decision the one a Lean theorem is about?**
+
+## Summary
+
+- **53 decision sites** in ten families (tables below). **26 are decided by a linked kernel**: the code in
+  `writfold-kb` gathers words and a kernel with a link theorem in `proofs/laws.toml` decides. **27 decide
+  something outside a linked kernel**: 24 compose or adjust in `writfold-kb` (class C), 1 decides in SQL
+  (class S), 2 are a process or parse boundary (class B).
+- **Every kernel is linked.** `LAW_COVERAGE judged=178 declared_out=212 remainder=0 of 390`
+  ([laws.md](laws.md)). The gap is not an unproved kernel. It is that the calculus's *composite* definitions
+  (`Calculus.Instance.endsOf`, `fit`, `linkFit`, `outAtom`, `inAtom`, `hasAtom`, `fitAtom`, `KB.fromIs`;
+  `Calculus.Execution.edges`, `anyEdge`) have laws and model mutants but **no shipped Rust linked to them**:
+  [laws.md](laws.md) lists `out_is_count`, `out_no_needs_whole`, `ends_alias_counted`, `wf_decides` and every
+  `execution_*` law with "Caught by" and no "Implemented by". The Rust that plays their part is assembled per
+  verb in `vocab/counted.rs`, `vocab/places*.rs`, `matching/eval.rs` and `execution/mod.rs`.
+- **The link theorems carry gather hypotheses nothing checks.** `link_end_implements`
+  (`proofs/Writfold/Conform/Where.lean:65`) assumes `id` is "an asset has this ID" and `named` counts the
+  distinct assets the text names; `live_implements` (`:46`) assumes `c` and `l` were computed from the status.
+  Those are computed by SQL and string comparison in `writfold-kb` (R1, P1). The theorems are true; the
+  hypotheses are the trusted reader.
+- **Seven seams** where two sites read the same record differently, or an invalid input can read as a
+  success, are listed under [Seams](#seams). None is confirmed by a failing run; each names the replay case
+  that would confirm or clear it.
+- **The replay lane exercises 19 of the 53 sites**, all through `kb vocab check --json` (marked ▶). No query,
+  admission, gate or index-refresh site is replayed, and all four plants are on the Lean side.
+
+## How to read the tables
+
+| Column | Meaning |
+|---|---|
+| Input | The normalized words the decision takes, as the site hands them over. |
+| Universe / remainder | What "none" is said over, and how what did not read is kept. |
+| Witness | The source a positive answer or a refusal cites. |
+| Callers | The verbs that reach the site. |
+| Lean | `L` a link theorem to the shipped kernel (named); `M` a calculus definition and laws with model mutants only, no link to the shipped code; `–` nothing. |
+| Class | `K` a linked kernel decides and the site only gathers; `C` the site composes or adjusts a decision outside a kernel; `S` the decision is in SQL; `B` a process or parse boundary. `▶` the replay lane exercises it. |
+
+Readers that stay tested IO and are not decision sites: the JSON and TOML parsers (`parse/`, `defs/`,
+`vocab/decl*.rs`, `vocab/load.rs`), the SQL retrieval (`index/query.rs`, `index/schema.rs` Phase A), file and
+Git IO, row rendering (`emit.rs`, `vocab/render.rs`), and the `why` text on a `Place`.
+
+## The path of one record
+
+```
+Git text ──index/build.rs──▶ files, records(extra = raw JSON), refs, aliases        Phase A, tested IO
+        ──index/schema.rs:106──▶ edges (to resolved in SQL: R3)                     Phase B, SQL
+.writfold/vocabulary/*.toml ──vocab/load.rs──▶ Vocabulary{Group<Kind|Relation|Lifecycle>}   tested IO
+Rec + Vocabulary + Connection
+        ──vocab/places*.rs, counted.rs, live.rs, link_end.rs──▶ Vec<Place>          C: words found per call
+        ──writfold_core::vocab::{placed, typed, counted, live, present, all}──▶ Fit K
+        ──check.rs | matching/eval.rs | admit.rs | verbs/mod.rs | export/graph.rs──▶ row, count, exit code
+```
+
+There is no value between `Rec` (a row with its raw JSON as text) and `Place` (a judged word): each consumer
+re-reads `rec.extra`, re-queries SQLite and re-resolves names. `Rec::field` (`index/query.rs:25`) parses
+`extra` on every call and returns `None` both for an absent key and for JSON that does not parse.
+
+## Sites
+
+### Resolution (law R)
+
+| # | Site | Decides | Input | Universe / remainder | Witness | Callers | Lean | Class |
+|---|---|---|---|---|---|---|---|---|
+| R1 | `vocab/link_end.rs:47-66` `resolve` | which record a link's `from` names | `id: bool` (SQL `EXISTS`), `named: usize` (distinct `aliases.record_id`) | all indexed records and aliases; an ambiguity is kept as `From::Ambiguous(ids)` | none (the IDs) | count (`count_ends.rs:66`), `out:`/`in:` (`link_end.rs:146`), unresolved links (`:176`), `record link` (`counted.rs:202`) | L `link_end_implements`, hypotheses `hid`, `h0`, `h1` unchecked | K ▶ |
+| R2 | `vocab/link_end.rs:28-34` `From::is` | whether a link is from a given record: met, unknown (ambiguous and may be it), unmet | `From`, an ID | – | – | `link_end.rs:146-148` | M `KB.fromIs`, `fromIs_ambiguous` | C |
+| R3 | `index/schema.rs:106-133` `PHASE_B_EDGES`; incremental twin `:138-165` | which record a reference's `to` names: ID first, else an alias of exactly one record (`HAVING COUNT(DISTINCT record_id) = 1`), `path:`, external tokens as written | `refs.token` | an ambiguous or unknown `to` writes no edge; found again as "unresolved" by `link_end.rs:164-183` | `edges.prov_path`, `prov_line` | every edge reader | – (the model's `Link.target` is given) | S ▶ |
+| R4 | `matching/eval.rs:282-287` `end_id` through `index/query.rs:116-149` `resolve` | the record a query's `out:R=T` or `in:R=S` target names | text | exact ID, ticket, nine typed prefixes, aliases, then a locator substring; `Many` and `None` both fall back to the text as written | – | `find --where`, `delta --where` | – | C |
+| R5 | `vocab/places.rs:40-46` `end_kind` | the kind of a relationship's end | the `from`/`to` text, looked up by ID only | `Err("is not an asset in this KB")` reads as an unknown listing, so untyped | – | `places_rel.rs:106`, `counted.rs:207`, `admit.rs:119` | M `KB.endKind` | C ▶ |
+| R6 | `vocab/places.rs:77-97` `owner` over `vocab/names.rs:53` | the declaration a kind, relation or lifecycle name finds | counts in the own and root namespace | `Found::Many` and an unlisted directory become `Owner::Unread`; `Absent` needs the directory listed | the declaration's file and line (`Decl`) | every place, `Closes::named`, `is:`, `has:` | L `scoped_implements` for the choice; the `Many → Unread` mapping is `–` | C ▶ |
+
+### Status, presence and places (laws V, T)
+
+| # | Site | Decides | Input | Universe / remainder | Witness | Callers | Lean | Class |
+|---|---|---|---|---|---|---|---|---|
+| P1 | `vocab/live.rs:55-59` `Closes::live`; tables `:30-51` | whether a link counts | `closed`, `told`, `last` from the status and the relation's lifecycle | an unread lifecycle is `told = false`, so unknown | – | count, `out:`, `in:`, export, `record link` | L `live_implements`; `CLOSED` tied to `closedWords` by a test (`live.rs:89-95`) | K ▶ |
+| P2 | `vocab/live.rs:63-80` `held`, `present` | whether a key is there | `Held` from raw JSON, `typed: bool` | raw JSON that did not parse is absent (`present(None, ..) = false`) | – | `required` (P3), `has:` (Q3), export | L `present_implements` | K ▶ |
+| P3 | `vocab/places_kind.rs:61-80` `required` | a required key of the kind chain is present | P2 over the chain's kinds | `search(true, there)`: always whole | the kind's `Decl` | P11 | L `placed_implements`, `search_implements` | K ▶ |
+| P4 | `vocab/places_kind.rs:129-171` `fields` | a typed field's value has its shape | `Shape`, `Seen`, `among` (computed here, `:138-141`) | unparsed JSON is `Seen::Unread` (untyped); an absent key adds no place | field line in the kind file | P11 | L `typed_implements`; the second fact for an integer with `allowed` (`:143-146`, `typed(OneOf, Text, hit)`) is `–` | C ▶ |
+| P5 | `vocab/places.rs:116-149` `kind_place`; chain `places_kind.rs:35-45` | the kind is declared; its `is_a` chain reads to a root | `search(g.whole(), ..)` twice | `Group::whole` (U4); `Found::Many` is unknown (`:120`) | kind file or `KINDS` directory | P11 | L `placed_implements`, `is_a_implements` | K ▶ |
+| P6 | `vocab/places_rel.rs:39-64` `state`; table chosen at `places.rs:156-166`, `places_rel.rs:182-186` | a state word is a state of its lifecycle | word, `Table` | `Table::Unread` is unknown; `Builtin` is not a place | lifecycle `Decl` | P11, `admit_state` (A4) | L `placed_implements` | K ▶ |
+| P7 | `vocab/places_rel.rs:66-89` `type_place` | the relationship's type is declared or built in | type word | `Group::whole`; `Found::Many` unknown (`:71`) | `RELATIONS` directory | P11 | L `placed_implements` | K ▶ |
+| P8 | `vocab/places_rel.rs:91-134` `end_place`; `:139-163` `listed_end` | an end's kind is one the relation lists | R5, the relation's words | an end that is no asset is unknown | relation `Decl` at the words' line | P11, `counted.rs:121` | L `is_a_implements`; the adjustment `(Unmet, unsure) → Unknown` (`:159-162`) is `–` | C ▶ |
+| P9 | `vocab/counted.rs:61-88` `traced` | the live ends of a subject over one relation, and whether they are all of them | `Ends` (U2), P1 per link, R1 | `whole` starts at `Ends.whole` and is cleared by a live or untold ambiguous `from` (`:63-67`), an untold link (`:73-76`), an unresolved live end (`:84`) | each end's link files | P10, `counted::live` (V4), `refusal` (A3) | M `endsOf`, `ends_alias_counted`, `ends_ambiguous_not_whole` | C ▶ |
+| P10 | `vocab/counted.rs:118-124` `applies`; `:137-171` `places` | a counted relation asks the subject, and the ask holds | `Ask`, `whole`, interned ends | P9 | the `each_from` line | P11 | L `counted_implements` | K ▶ |
+| P11 | `vocab/places.rs:179-200` `judge_with` | a record's fit from its places | `Vec<Fit>`; `ends: Option<&Ends>` chooses whether counts are places | a record kind other than asset or relationship has no places; a relationship whose `type`, `from` or `to` does not read has none either (`places_rel.rs:174-177`), and no places is `free` | – | check, `fit:`, admit, every `find` row, context, export | L `fit_all_implements`; the `unknown` flag (`:190-194`) and "no places" are `–` | C ▶ |
+
+### The accounted universe (law U)
+
+| # | Site | Decides | Input | Callers | Lean | Class |
+|---|---|---|---|---|---|---|
+| U1 | `matching/listing.rs:47-50` `whole` | "none" may be said of a query | no file unreadable or duplicated (`index/query.rs:283`), index not `Behind` | `find --where`, `delta --where` | – (it is the `whole` hypothesis of `any_implements`) | C |
+| U2 | `vocab/count_ends.rs:30-42` `Ends::load` | the relationship records are all read | no file under `inventory/relationships/` with `parse_status <> 'ok'`, and the read did not fail | count, `fit:`, context, export, `record link` | – | C ▶ |
+| U3 | `vocab/check.rs:38-43` `unreadable` | how many records could not be told | files under `inventory/assets/` or `relationships/` that did not parse; a failed query reads as 0 | `vocab check` | – | C ▶ |
+| U4 | `vocab/load.rs:52-54` `Group::whole` | a vocabulary directory is whole | listed in full and every file parsed | P5, P7, Q11 | – | C ▶ |
+| U5 | `session.rs:125`, `emit.rs:277-280` | an answer is marked partial | unreadable files, index `Behind`, the answer's own `unknown` | every verb | – | C |
+
+U1, U2 and U3 are three definitions of "everything read" for one record family. U2 ignores an index that is
+behind and an unreadable asset file; U3 ignores a behind index and duplicated IDs; U1 counts all three.
+
+### Query (`find --where`, `delta --where`)
+
+| # | Site | Decides | Input | Universe / remainder | Witness | Lean | Class |
+|---|---|---|---|---|---|---|---|
+| Q1 | `matching/eval.rs:130-133` `kind:`, `state:` | exact authored kind; status in a list | `rec.field("kind")`, `rec.status` | `search(true, ..)`: always whole; an unparsed `extra` is "no kind", so unmet | – | L `search_implements` only | C |
+| Q2 | `matching/eval.rs:66-73`, `:158-185` `is:` | the kind or one above it is the named kind | R6, `up`, flags | unread chain is unknown; a kind no file declares is unmet | the kind's file and line | L `is_a_implements` | K |
+| Q3 | `matching/eval.rs:219-231` `has:` | the key is present as `required` reads it | P2, typed keys of the chain | unparsed `extra` is unknown | – | L `present_implements`; M `has_iff_present` | K |
+| Q4 | `matching/eval.rs:137-150` field comparison | a value compares to a literal | `Seen`, `Op`, `Lit`, `same` | unparsed is `Unread` (unknown) | – | L `holds_implements` | K |
+| Q5 | `matching/eval.rs:202-214` `fit:` | the record's fit is the word | P11 with counts, word | untyped is a doubt; no vocabulary is unknown | – | L `fit_is_implements`; M `fit_atom_eq_fit` | K |
+| Q6 | `matching/eval.rs:237-277` `out:`, `in:` | a live link of the relation from or to the record exists | `link_end::edges` (R1, R2, R3), P1; the table of `from` × `live` (`:248-265`), hidden links (`:269-271`) | "none" is `search(self.whole, false)` unless a doubt or a hidden unresolved live link | `"src rel dst"` with the relationship file and line | M `outAtom`, `inAtom`, `out_is_count`, `out_no_needs_whole`, `out_ambiguous_never_no`, `in_ambiguous_never_no` | C |
+| Q7 | `matching/eval.rs:101-118` `judge` | a record matches a conjunction | per-clause `Fact`; evaluation stops at the first unmet | – | the `via` lines of met clauses | L `negate_implements`, `matched_implements` | K |
+| Q8 | `matching/listing.rs:65-88`, `:105-135` | rows, `undecided`, `answer=none` | counts, U1 | undecided records are counted, never shown | the rows | L `any_implements` | K |
+| Q9 | `matching/listing.rs:93-101` `settle` | `--expect none` or `some` holds | rows, undecided, U1 | unknown exits 2 | the rows | L `expect_implements` | K |
+| Q10 | `matching/listing.rs:139-169` `narrow` | which changed paths are judged | row section, record kind | a changed path that is not an asset now is `skipped`, noted | – | – | C |
+| Q11 | `matching/check.rs` `validate` | a name is refused before any query runs | R6, U4 | an unlisted directory never refuses | column in the expression | – (tested) | C |
+
+### Validation and display
+
+| # | Site | Decides | Input | Callers | Lean | Class |
+|---|---|---|---|---|---|---|
+| V1 | `vocab/check.rs:57-82` `judged`, `:96-133` `summarise` | `vocabulary=` conforms, misfit or unknown | P11 with counts for every asset and relationship, U3 | `kb vocab check` | L `conforms_implements` | K ▶ |
+| V2 | `vocab/since.rs:26` `off_table` | a state change since REV is on the table | T-kernel `way_of`, plus `writfold_change` and receipts read from the record here | `vocab check --since` | L `way_of_implements`; the on-record and receipt tests are `–` | C |
+| V3 | `verbs/mod.rs:87-92` `record_row`; `vocab/counted.rs:175-182` `row` | the `vocab=` flag on a row | P11 **without** counts on every `find` row; **with** counts on `context` | `find`, `context`, most listings | as P11 | C |
+| V4 | `vocab/counted.rs:103-115` `live`; `export/graph.rs:56` | the direct edges an export derives, and whether the count is told | P9; told is "whole, or the relation does not ask this subject" | `kb export --graph` | M `endsOf` | C |
+
+### Admission (write sites)
+
+| # | Site | Decides | Input | Witness | Lean | Class |
+|---|---|---|---|---|---|---|
+| A1 | `write/asset.rs:100` → `vocab/admit.rs:38-50` | `record asset` is written | P11 without counts over a pending `Rec` (`admit.rs:20-35`) | first misfit place, else first untyped, with its declaration (`:87-106`) | L `fit_admits_implements` | K |
+| A2 | `write/link.rs:95-103` → `admit.rs:45-50` | `record link` is written | P11 for the pending relationship | as A1 | L `fit_admits_implements` | K |
+| A3 | `write/link.rs:104` → `vocab/counted.rs:186-235` `refusal` | a link that would make an excess is refused | R1 (an ambiguous or failed `from` falls back to the text, `:202-205`), P9, `counted(ask, false, ends + to)` (`:221`) | the `each_from` line | L `counted_implements`; the early returns (`:192-218`) are `–` | C |
+| A4 | `write/lifecycle.rs:149-161`, `:208` | `status --set` takes an edge | `way_of(final, false, listed, past)`, `gated::judge` facts, note | the lifecycle table | L `way_of_implements`, `change_implements`, `pass_named_implements` | K |
+| A5 | `catalog/mod.rs:201` → `admit.rs:54-59` `row_refusal` | a catalog's wanted row fits | JSON parsed with `.ok()` for the state, then A1 | as A1 | as A1; the parse fallback is `–` | B |
+| A6 | `vocab/next.rs:201-207` | the steps a record may take now | `way_of(final, to == from, listed, past)` | the lifecycle table | L `life_takes_implements` | K |
+
+A4, A6 and V2 hand `way_of` its second word (`same`) differently: `false`, `to == from`, `false`.
+
+### Gate input
+
+| # | Site | Decides | Input | Lean | Class |
+|---|---|---|---|---|---|
+| G1 | `gate/exec.rs:77-78`, `matching/listing.rs:39-44` | a gate whose command is `find --where … --expect` | a child process with `WRITFOLD_RECORD`; it opens its own session and index, and the gate reads its exit code | L `gate_outcome_implements` for the exit code; nothing ties the child's snapshot to the gate's subject revision | B |
+| G2 | `write/gated.rs:73-127` | the gates a lifecycle edge needs are met for this record | receipts bound to the record in these bytes | L `pass_named_implements` | K |
+| G3 | `gate/record.rs:101` `judge` | a command gate's standing for a record subject | newest bound receipt, present definition and scope digest | L `gate_bound_record_implements`, `gate_state_implements` | K |
+| G4 | `gate/premises.rs:129-151`, `gate/judged.rs:61-80` | a receipt still decides while its premises are at their revisions | recorded and present revisions | L `gate_premise_pin_implements`, `gate_premise_evidence_implements` | K |
+
+### Guard input
+
+| # | Site | Decides | Input | Lean | Class |
+|---|---|---|---|---|---|
+| W1 | `guard/require/fact.rs:16-53`, `gates.rs:18-65`, `saw.rs:171`, `prepared.rs:50`, `scope.rs:31-88` | one requirement's fact | run state, gate standings, the session ledger, invocation records | L `run_current_implements`, `gates_read_implements`, `saw_fact_implements`, `search_implements`, `applies_implements` | K |
+| W2 | `guard/pre.rs:45-177`, `guard/site.rs:62-66`, `:142-201` | allow, ask or deny for a call | W1 facts, rule action, posture | L `decide_implements`, `guard_ruled_implements`, `guard_decide_all_implements`, `site_decide_implements`, `combine_implements` | K |
+
+No guard requirement reads an asset or relationship record. The record family reaches a guard only through
+a gate's standing (G1 to G3).
+
+### Execution view (`writfold-execution-view/1`, internal)
+
+| # | Site | Decides | Input | Universe / remainder | Lean | Class |
+|---|---|---|---|---|---|---|
+| E1 | `execution/defs.rs:183-210`, `words.rs:57-70`, `plan.rs:75`, `:171-173`, `records.rs:94-95` | a reference resolves: one readable file of the sort (resolved), none (unresolved), two (ambiguous) | counts of matching definitions | an unresolved edge stays an edge and is named in the remainder (`json.rs:81-97`) | M `resolveRef`, `execution_reference_unique`, `execution_unresolved_kept` | C |
+| E2 | `execution/mod.rs:124-149` `members`, `whole`, `any` | "no such edge" over a scope | roots read, unresolved edges, things left over | `account::whole`, `account::search` | L `whole_implements`, `search_implements`; M `anyEdge`, `execution_absence_needs_whole` for the composition | C |
+| E3 | `execution/standing.rs`, `words.rs:30-35` `Class::of` | the class an edge carries | the standing `plan::judge` gave, copied | – | M `execution_class_not_promoted` | C |
+
+Its types are the ones the pilot reuses: the identity `<kind>:<root>:<id>` with the root `kb` or the
+repository's name (`execution/defs.rs:82-84`), the revision as the digest of the file's bytes, `Target`
+(`Resolved | Unresolved | Ambiguous`), `Read` (`Read | Unread | Missing`), `Root`, and `Left { scope, what,
+why }` (`execution/mod.rs:49-114`, `execution/words.rs:41-88`).
+
+### Index
+
+| # | Site | Decides | Lean | Class |
+|---|---|---|---|---|
+| I1 | `index/derive.rs:14-54` (`graph::plan`) | whether a refresh rewrites no edges, the affected files' edges or all | L `graph_plan_implements`; equality with a rebuild is a tested comparison (`index/verify.rs:152`), not a theorem | K |
+
+## Seams
+
+Read from the code. None has been run; each names the replay case that would confirm or clear it.
+
+1. **Four resolvers for one end.** A link's `from` is resolved by R1 (ID, then a unique alias; ambiguity
+   kept), its `to` by R3 in SQL (same rule, ambiguity dropped to "no edge"), a query's target by R4 (ID,
+   ticket, typed prefixes, aliases, locator substring), and an end's kind by R5 (ID only). A relationship
+   written `from` another name of an asset counts for that asset (R1) and matches `out:` (Q6), while its own
+   `from` place is untyped because R5 finds no asset with that ID. *Replay:* an alias as `from` with a
+   relation that lists `from` kinds; compare the link's fit, the subject's count and `out:`.
+2. **An ambiguous query target reads as "none".** `end_id` (R4) turns `Resolved::Many` into the text as
+   written; no edge has that `dst`, so `out:R=T` is `search(whole, false)`: unmet on a whole KB. Law R says
+   an ambiguity stays unknown. *Replay:* `out:R=T` and `in:R=S` with `T`/`S` another name of two assets.
+3. **Three universes.** U1, U2 and U3 differ (above). With the index `Behind`, `out:R` withholds "none"
+   (U1) while the `fit:` clause in the same expression and `vocab check` count over U2 as whole. *Replay:*
+   an unreadable asset file with a counted relation; a held write lock.
+4. **`fit` is two functions.** P11 with counts (`vocab check`, `fit:`, `context`, export) and without
+   (every `find` row V3, admission A1/A2). A record `vocab check` lists as a misfit for a missing counted
+   end shows no `!vocab` flag in `find`, and `record asset` admits a record `vocab check` then lists. The
+   second is by design ("only an excess is a witness", `counted.rs:185`); the first is a display choice for
+   cost. Neither is stated in the calculus, where `fit` always includes `countPlaces`.
+5. **No places is `free`.** A relationship whose `type`, `from` or `to` does not read as text gets no
+   places (`places_rel.rs:174-177`) and `Fit::all [] = free`; `Rec::field` cannot tell an absent key from
+   JSON that does not parse. Whether the indexer can emit such a row is not established here. *Replay:* a
+   relationship with `from` a number, a list, `null`, and missing.
+6. **A failed read as zero.** `check.rs:38-43` maps a failed `COUNT` to 0 unreadable files, where
+   `count_ends.rs:35-42` treats the same failure as "not whole". *Test:* fault injection on the query.
+7. **A gate over a query is a second snapshot.** G1 runs the binary again; the child's index state and
+   scope are its own, and only its exit code reaches the receipt.
+
+## Crate sizes, rebaselined for #104
+
+Lines under `src/` on `c1cda495`, with #104's figures on `010420b`:
+
+| Crate | Tier | #104 | Now |
+|---|---|---:|---:|
+| `writfold-kb` | edge | 49,268 | 80,019 |
+| `writfold-core` | kernel | 10,394 | 16,602 |
+| `writfold-tui` | edge | 11,873 | 11,876 |
+| `writfold-app` | edge | 2,803 | 4,044 |
+| `writfold-runtime` | edge | 3,562 | 3,838 |
+| `writfold-xtask` | edge | 1,464 | 1,689 |
+| `writfold-sources` | core | 1,588 | 1,684 |
+| `writfold-domain` | core | 234 | 234 |
+| `writfold` | edge | 156 | 156 |
+
+With tests, `writfold-kb` is 124,483 lines (115,634 at dev.53, the RFC's figure). The directories this
+inventory reads, with the files that mention `std::fs`, `std::process`, `std::env`, `SystemTime`, `rusqlite`
+or `writfold_runtime` (#104's measure):
+
+| Directory | Lines | Files | Touching IO |
+|---|---:|---:|---:|
+| `gate/` | 11,049 | 50 | 21 |
+| `plan/` | 7,564 | 41 | 11 |
+| `vocab/` | 6,019 | 35 | 9 |
+| `guard/` | 6,012 | 35 | 8 |
+| `write/` | 4,927 | 23 | 8 |
+| `defs/` | 4,163 | 26 | 7 |
+| `index/` | 2,225 | 9 | 8 |
+| `execution/` | 1,198 | 8 | 3 |
+| `matching/` | 1,048 | 6 | 1 |
+| `parse/` | 889 | 5 | 0 |
+
+26 of 35 `vocab/` files and 5 of 6 `matching/` files import no IO, but the nine that do include every place
+reader (`places.rs`, `places_rel.rs`, `counted.rs`, `count_ends.rs`, `link_end.rs`): they take a
+`Connection`. That is the boundary the pilot moves.
+
+**Not rebaselined:** #104's 660 tauten warnings in `writfold-kb`. That needs `cargo tauten check`, which was
+not run for this page (a proofs gate held the machine). `tauten-baseline.json` holds 2 entries, both in
+`writfold-core` (TAU-N001 ×3, TAU-P003 ×4).
+
+## What the replay lane exercises
+
+`scripts/instance-replay` (#341) compares `kb vocab check --json` with `Calculus.Instance.fit` and
+`linkFit`, and the totals: the 19 sites marked ▶ (R1, R3, R5, R6, P1 to P11, U2 to U4, V1). Its four plants (`count-ignores-status`, `present-empty-array`, `fit-without-count`, `alias-end`) are
+all on the model side (`fixtures/instance-replay/Prelude.lean`). Not exercised: every query site (Q1 to
+Q11), R2, R4, U1, U5, V2 to V4, every admission, gate, guard and execution site, and I1.
