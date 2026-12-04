@@ -2,11 +2,11 @@
 -- [writfold_core]
 module
 public import Aeneas
-public import Extracted.WritfoldCore.Types
 public import Extracted.WritfoldCore.Bytes
 public import Extracted.WritfoldCore.Observe.Types
-public import Extracted.WritfoldCore.Verdict.Types
+public import Extracted.WritfoldCore.Types
 public import Extracted.WritfoldCore.Verdict
+public import Extracted.WritfoldCore.Verdict.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -25,24 +25,34 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
-/-- [writfold_core::pin::revision]:
-    Source: 'crates/writfold-core/src/pin.rs', lines 99:0-112:1
+/-- [writfold_core::pin::{impl core::fmt::Debug for writfold_core::pin::Pin}::fmt]:
+    Source: 'crates/writfold-core/src/pin.rs', lines 29:22-29:27
     Visibility: public -/
-def pin.revision
-  (recorded : Slice Std.U8) (present : Option (Slice Std.U8)) :
-  Result pin.Pin
+def pin.Pin.Insts.CoreFmtDebug.fmt
+  (self : pin.Pin) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
-  match present with
-  | none => ok pin.Pin.Unreadable
-  | some now =>
-    let b ← core.slice.Slice.is_empty recorded
-    if b
-    then ok pin.Pin.Unreadable
-    else
-      let b1 ← bytes.same recorded now
-      if b1
-      then ok pin.Pin.Held
-      else ok pin.Pin.Moved
+  match self with
+  | pin.Pin.Held => core.fmt.Formatter.write_str f (toStr "Held")
+  | pin.Pin.Moved => core.fmt.Formatter.write_str f (toStr "Moved")
+  | pin.Pin.Aged => core.fmt.Formatter.write_str f (toStr "Aged")
+  | pin.Pin.Unreadable => core.fmt.Formatter.write_str f (toStr "Unreadable")
+
+/-- Trait implementation: [writfold_core::pin::{impl core::fmt::Debug for writfold_core::pin::Pin}]
+    Source: 'crates/writfold-core/src/pin.rs', lines 29:22-29:27 -/
+@[reducible]
+def pin.Pin.Insts.CoreFmtDebug : core.fmt.Debug pin.Pin := {
+  fmt := pin.Pin.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::pin::{impl core::cmp::PartialEq<writfold_core::pin::Pin> for writfold_core::pin::Pin}::eq]:
+    Source: 'crates/writfold-core/src/pin.rs', lines 29:33-29:42
+    Visibility: public -/
+def pin.Pin.Insts.CoreCmpPartialEqPin.eq
+  (self : pin.Pin) (other : pin.Pin) : Result Bool := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
 
 /-- [writfold_core::pin::holds_from]: loop body 0:
     Source: 'crates/writfold-core/src/pin.rs', lines 45:4-53:1
@@ -88,43 +98,6 @@ def pin.holds_from
 def pin.holds (pins : Slice pin.Pin) : Result Bool := do
   pin.holds_from pins 0#usize
 
-/-- [writfold_core::pin::current_under]:
-    Source: 'crates/writfold-core/src/pin.rs', lines 87:0-89:1
-    Visibility: public -/
-def pin.current_under (about : Bool) (pins : Slice pin.Pin) : Result Bool := do
-  if about
-  then pin.holds pins
-  else ok false
-
-/-- [writfold_core::pin::{impl core::fmt::Debug for writfold_core::pin::Pin}::fmt]:
-    Source: 'crates/writfold-core/src/pin.rs', lines 29:22-29:27
-    Visibility: public -/
-def pin.Pin.Insts.CoreFmtDebug.fmt
-  (self : pin.Pin) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  match self with
-  | pin.Pin.Held => core.fmt.Formatter.write_str f (toStr "Held")
-  | pin.Pin.Moved => core.fmt.Formatter.write_str f (toStr "Moved")
-  | pin.Pin.Aged => core.fmt.Formatter.write_str f (toStr "Aged")
-  | pin.Pin.Unreadable => core.fmt.Formatter.write_str f (toStr "Unreadable")
-
-/-- Trait implementation: [writfold_core::pin::{impl core::fmt::Debug for writfold_core::pin::Pin}]
-    Source: 'crates/writfold-core/src/pin.rs', lines 29:22-29:27 -/
-@[reducible]
-def pin.Pin.Insts.CoreFmtDebug : core.fmt.Debug pin.Pin := {
-  fmt := pin.Pin.Insts.CoreFmtDebug.fmt
-}
-
-/-- [writfold_core::pin::{impl core::cmp::PartialEq<writfold_core::pin::Pin> for writfold_core::pin::Pin}::eq]:
-    Source: 'crates/writfold-core/src/pin.rs', lines 29:33-29:42
-    Visibility: public -/
-def pin.Pin.Insts.CoreCmpPartialEqPin.eq
-  (self : pin.Pin) (other : pin.Pin) : Result Bool := do
-  let self1 := read_discriminant self
-  let other1 := read_discriminant other
-  ok (self1 = other1)
-
 /-- [writfold_core::pin::timed]:
     Source: 'crates/writfold-core/src/pin.rs', lines 63:0-74:1
     Visibility: public -/
@@ -159,5 +132,32 @@ def pin.nothing_found
   | observe.Status.Timeout => ok false
   | observe.Status.Denied => ok false
   | observe.Status.Error => ok false
+
+/-- [writfold_core::pin::current_under]:
+    Source: 'crates/writfold-core/src/pin.rs', lines 87:0-89:1
+    Visibility: public -/
+def pin.current_under (about : Bool) (pins : Slice pin.Pin) : Result Bool := do
+  if about
+  then pin.holds pins
+  else ok false
+
+/-- [writfold_core::pin::revision]:
+    Source: 'crates/writfold-core/src/pin.rs', lines 99:0-112:1
+    Visibility: public -/
+def pin.revision
+  (recorded : Slice Std.U8) (present : Option (Slice Std.U8)) :
+  Result pin.Pin
+  := do
+  match present with
+  | none => ok pin.Pin.Unreadable
+  | some now =>
+    let b ← core.slice.Slice.is_empty recorded
+    if b
+    then ok pin.Pin.Unreadable
+    else
+      let b1 ← bytes.same recorded now
+      if b1
+      then ok pin.Pin.Held
+      else ok pin.Pin.Moved
 
 end writfold_core

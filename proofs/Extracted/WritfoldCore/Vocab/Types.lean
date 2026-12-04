@@ -30,14 +30,14 @@ inductive vocab.Fit where
 | Misfit : vocab.Fit
 | Untyped : vocab.Fit
 
-/-- [writfold_core::vocab::Ask]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 267:0-274:1
+/-- [writfold_core::vocab::Up]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 98:0-105:1
     Visibility: public -/
 @[discriminant isize]
-inductive vocab.Ask where
-| Some : vocab.Ask
-| AtMostOne : vocab.Ask
-| One : vocab.Ask
+inductive vocab.Up where
+| Root : vocab.Up
+| Parent : Std.Usize → vocab.Up
+| Unread : vocab.Up
 
 /-- [writfold_core::vocab::Shape]
     Source: 'crates/writfold-core/src/vocab.rs', lines 137:0-143:1
@@ -48,15 +48,6 @@ inductive vocab.Shape where
 | Int : Option Std.I64 → Option Std.I64 → vocab.Shape
 | Bool : vocab.Shape
 | OneOf : vocab.Shape
-
-/-- [writfold_core::vocab::Up]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 98:0-105:1
-    Visibility: public -/
-@[discriminant isize]
-inductive vocab.Up where
-| Root : vocab.Up
-| Parent : Std.Usize → vocab.Up
-| Unread : vocab.Up
 
 /-- [writfold_core::vocab::Seen]
     Source: 'crates/writfold-core/src/vocab.rs', lines 148:0-156:1
@@ -89,6 +80,15 @@ inductive vocab.End where
 | Name : vocab.End
 | Ambiguous : vocab.End
 | Missing : vocab.End
+
+/-- [writfold_core::vocab::Ask]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 267:0-274:1
+    Visibility: public -/
+@[discriminant isize]
+inductive vocab.Ask where
+| Some : vocab.Ask
+| AtMostOne : vocab.Ask
+| One : vocab.Ask
 
 /-- [writfold_core::vocab::Held]
     Source: 'crates/writfold-core/src/vocab.rs', lines 336:0-347:1

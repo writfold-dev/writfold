@@ -135,6 +135,12 @@ file the mutant changed, those files, and everything they import. So:
   `Types.lean`, which keeps Lean's instance names; the split checks every
   instance name against the single file and refuses a renaming by name).
   Give a new enum a name no other kernel enum has.
+- A file's bytes do not depend on where Aeneas put its declarations (#388):
+  the split writes each module's declarations in Rust source order, each
+  after those of its file it names, and lists imports by name. A new kernel
+  that makes Aeneas move another module's unchanged declarations (dev.67's
+  `instance` moved 43 of `vocab`'s, re-running 500 cones) changes no byte
+  of that module's file.
 - A new law goes in a new file under `proofs/Calculus/`, or the file of its
   own subject. A file in more than half the cones is edited only when its
   own definitions change: today `Calculus/Referent.lean` (528 of 584 cones).

@@ -46,6 +46,14 @@ inductive guard.Mode where
 | Enforce : guard.Mode
 | Audit : guard.Mode
 
+/-- [writfold_core::guard::Repeat]
+    Source: 'crates/writfold-core/src/guard.rs', lines 173:0-179:1
+    Visibility: public -/
+@[discriminant isize]
+inductive guard.Repeat where
+| Session : guard.Repeat
+| Turn : guard.Repeat
+
 /-- [writfold_core::guard::require::Looked]
     Source: 'crates/writfold-core/src/guard/require.rs', lines 8:0-14:1
     Visibility: public -/
@@ -74,13 +82,5 @@ inductive guard.require.Upstream where
 | Tracked : guard.require.Upstream
 | Absent : guard.require.Upstream
 | Unreadable : guard.require.Upstream
-
-/-- [writfold_core::guard::Repeat]
-    Source: 'crates/writfold-core/src/guard.rs', lines 173:0-179:1
-    Visibility: public -/
-@[discriminant isize]
-inductive guard.Repeat where
-| Session : guard.Repeat
-| Turn : guard.Repeat
 
 end writfold_core

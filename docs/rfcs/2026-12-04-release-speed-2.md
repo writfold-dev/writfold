@@ -108,6 +108,24 @@ release) to every claim.
    (`scripts/mutant_cones.py`, a replay of tauten's documented rule that
    decides nothing).
 
+12. **The split's output does not depend on Aeneas's order** (#388,
+    `proofs/split.py`). Aeneas writes each declaration just before its first
+    use while walking modules by name, so a new module moves another's
+    unchanged declarations (v0.6.0-dev.67: `instance` reordered
+    `Vocab.lean` and `Vocab/Types.lean`, in 500 of 594 cones, and swapped
+    two imports of `Ontology.lean`). The split writes a module's
+    declarations by Rust source position (Aeneas's `Source:` comment, then
+    the text), each after every declaration of its file it names; enums that
+    share a last component keep Aeneas's relative order, which their
+    instance names depend on. Imports and the umbrella are listed by name,
+    and module groups are found in name order. The check refuses a file
+    that writes a declaration before one it names, besides the byte-for-byte
+    and instance-name checks. Replayed on dev.67 (Aeneas's single files for
+    dev.66 and dev.67, re-split): only `Instance.lean`, `Instance/Types.lean`
+    and the umbrella differ, and 349 of 603 mutants re-run instead of 520.
+    The rest are #389 (a calculus change and new theorem files importing
+    hubs, both in the same 327 cones) and #390 (core mutants by cone).
+
 ### Scheduling and order (#363, #364)
 
 8. **Each mutant worker runs on its own CPU set** (`proofs/lean_build.py`).
@@ -223,6 +241,15 @@ and no `unbound:` input in the version 3 record. Recorded in
   move changes the tools image ID, the cargo-tauten executable digest and
   the observation digest in `toolchains.lock.json`, which the owner OKs
   before merge.
+- 2026-12-04: decision 12 added for #388 (same milestone). Assurance:
+  every declaration is still byte for byte what Aeneas wrote, and Lean's
+  elaboration (`lake build`, the axiom audit) is still the check that each
+  names only what precedes it or is imported; only the order of whole
+  declarations and of import lines changes, and the instance names are
+  checked against Aeneas's single file as before. The canonical split of
+  dev.67 built and passed the audit in the proofs image. `split.py` is a
+  gate input of every claim, so the next claims run re-calibrates every
+  mutant once.
 - 2026-12-04: decisions 8 to 11 added for #363 and #364 (same milestone).
   Assurance: ordering and fail-fast change which mutants a failing run
   starts, never what a recorded run contains. A run that stops early

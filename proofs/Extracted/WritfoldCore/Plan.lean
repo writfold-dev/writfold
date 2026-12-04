@@ -2,11 +2,11 @@
 -- [writfold_core]
 module
 public import Aeneas
-public import Extracted.WritfoldCore.Types
 public import Extracted.WritfoldCore.Bytes
 public import Extracted.WritfoldCore.Pin
-public import Extracted.WritfoldCore.Policy
 public import Extracted.WritfoldCore.Plan.Types
+public import Extracted.WritfoldCore.Policy
+public import Extracted.WritfoldCore.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -24,6 +24,230 @@ set_option maxHeartbeats 1000000
 set_option maxRecDepth 2048
 
 namespace writfold_core
+
+/-- [writfold_core::plan::Node]
+    Source: 'crates/writfold-core/src/plan.rs', lines 23:0-26:1
+    Visibility: public -/
+structure plan.Node where
+  done : Bool
+  skipped : Bool
+
+/-- [writfold_core::plan::MAX_DEPTH]
+    Source: 'crates/writfold-core/src/plan.rs', lines 41:0-41:31
+    Visibility: public -/
+@[global_simps, irreducible] def plan.MAX_DEPTH : Std.Usize := 4#usize
+
+/-- [writfold_core::plan::closed]:
+    Source: 'crates/writfold-core/src/plan.rs', lines 62:0-64:1
+    Visibility: public -/
+def plan.closed (node : plan.Node) : Result Bool := do
+  if node.done
+  then ok true
+  else ok node.skipped
+
+/-- [writfold_core::plan::current]: loop body 0:
+    Source: 'crates/writfold-core/src/plan.rs', lines 70:4-77:1
+    Visibility: public -/
+@[rust_loop_body]
+def plan.current_loop.body
+  (nodes : Slice plan.Node) (index : Std.Usize) :
+  Result (ControlFlow Std.Usize (Option Std.Usize))
+  := do
+  let i := Slice.len nodes
+  if index < i
+  then
+    let n ← Slice.index_usize nodes index
+    let b ← plan.closed n
+    if b
+    then let index1 ← index + 1#usize
+         ok (cont index1)
+    else ok (done (some index))
+  else ok (done none)
+
+/-- [writfold_core::plan::current]: loop 0:
+    Source: 'crates/writfold-core/src/plan.rs', lines 70:4-77:1
+    Visibility: public -/
+@[rust_loop]
+def plan.current_loop
+  (nodes : Slice plan.Node) (index : Std.Usize) :
+  Result (Option Std.Usize)
+  := do
+  loop
+    (fun index1 => plan.current_loop.body nodes index1)
+    index
+
+/-- [writfold_core::plan::current]:
+    Source: 'crates/writfold-core/src/plan.rs', lines 68:0-77:1
+    Visibility: public -/
+@[reducible]
+def plan.current (nodes : Slice plan.Node) : Result (Option Std.Usize) := do
+  plan.current_loop nodes 0#usize
+
+/-- [writfold_core::plan::first_owed]: loop body 0:
+    Source: 'crates/writfold-core/src/plan.rs', lines 82:4-89:1
+    Visibility: public -/
+@[rust_loop_body]
+def plan.first_owed_loop.body
+  (met : Slice Bool) (index : Std.Usize) :
+  Result (ControlFlow Std.Usize (Option Std.Usize))
+  := do
+  let i := Slice.len met
+  if index < i
+  then
+    let b ← Slice.index_usize met index
+    if b
+    then let index1 ← index + 1#usize
+         ok (cont index1)
+    else ok (done (some index))
+  else ok (done none)
+
+/-- [writfold_core::plan::first_owed]: loop 0:
+    Source: 'crates/writfold-core/src/plan.rs', lines 82:4-89:1
+    Visibility: public -/
+@[rust_loop]
+def plan.first_owed_loop
+  (met : Slice Bool) (index : Std.Usize) : Result (Option Std.Usize) := do
+  loop
+    (fun index1 => plan.first_owed_loop.body met index1)
+    index
+
+/-- [writfold_core::plan::first_owed]:
+    Source: 'crates/writfold-core/src/plan.rs', lines 80:0-89:1
+    Visibility: public -/
+@[reducible]
+def plan.first_owed (met : Slice Bool) : Result (Option Std.Usize) := do
+  plan.first_owed_loop met 0#usize
+
+/-- [writfold_core::plan::advance_check]:
+    Source: 'crates/writfold-core/src/plan.rs', lines 93:0-105:1
+    Visibility: public -/
+def plan.advance_check
+  (nodes : Slice plan.Node) («at» : Std.Usize) (met : Slice Bool) :
+  Result (core.result.Result Unit plan.Refusal)
+  := do
+  let o ← plan.current nodes
+  match o with
+  | none => ok (core.result.Result.Err plan.Refusal.Complete)
+  | some now =>
+    if now != «at»
+    then ok (core.result.Result.Err (plan.Refusal.NotCurrent now))
+    else
+      let o1 ← plan.first_owed met
+      match o1 with
+      | none => ok (core.result.Result.Ok ())
+      | some gate => ok (core.result.Result.Err (plan.Refusal.Owed gate))
+
+/-- [writfold_core::plan::GateFact]
+    Source: 'crates/writfold-core/src/plan.rs', lines 110:0-114:1
+    Visibility: public -/
+@[discriminant isize]
+inductive plan.GateFact where
+| Undefined : plan.GateFact
+| Stands : gate.Standing → policy.Accept → plan.GateFact
+
+/-- [writfold_core::plan::fact_met]:
+    Source: 'crates/writfold-core/src/plan.rs', lines 118:0-123:1
+    Visibility: public -/
+def plan.fact_met (fact : plan.GateFact) : Result Bool := do
+  match fact with
+  | plan.GateFact.Undefined => ok false
+  | plan.GateFact.Stands standing accept => policy.met standing accept
+
+/-- [writfold_core::plan::met_all]: loop body 0:
+    Source: 'crates/writfold-core/src/plan.rs', lines 129:4-132:5
+    Visibility: public -/
+@[rust_loop_body]
+def plan.met_all_loop.body
+  (gates : Slice plan.GateFact) (met : alloc.vec.Vec Bool) (index : Std.Usize)
+  :
+  Result (ControlFlow ((alloc.vec.Vec Bool) × Std.Usize) (alloc.vec.Vec Bool))
+  := do
+  let i := Slice.len gates
+  if index < i
+  then
+    let gf ← Slice.index_usize gates index
+    let b ← plan.fact_met gf
+    let met1 ← alloc.vec.Vec.push met b
+    let index1 ← index + 1#usize
+    ok (cont (met1, index1))
+  else ok (done met)
+
+/-- [writfold_core::plan::met_all]: loop 0:
+    Source: 'crates/writfold-core/src/plan.rs', lines 129:4-132:5
+    Visibility: public -/
+@[rust_loop]
+def plan.met_all_loop
+  (gates : Slice plan.GateFact) (met : alloc.vec.Vec Bool) (index : Std.Usize)
+  :
+  Result (alloc.vec.Vec Bool)
+  := do
+  loop
+    (fun (met1, index1) => plan.met_all_loop.body gates met1 index1)
+    (met, index)
+
+/-- [writfold_core::plan::met_all]:
+    Source: 'crates/writfold-core/src/plan.rs', lines 126:0-134:1
+    Visibility: public -/
+@[reducible]
+def plan.met_all
+  (gates : Slice plan.GateFact) : Result (alloc.vec.Vec Bool) := do
+  plan.met_all_loop gates (alloc.vec.Vec.new Bool) 0#usize
+
+/-- [writfold_core::plan::advance]:
+    Source: 'crates/writfold-core/src/plan.rs', lines 138:0-140:1
+    Visibility: public -/
+def plan.advance
+  (nodes : Slice plan.Node) («at» : Std.Usize) (gates : Slice plan.GateFact)
+  :
+  Result (core.result.Result Unit plan.Refusal)
+  := do
+  let v ← plan.met_all gates
+  let s := alloc.vec.Vec.deref v
+  plan.advance_check nodes «at» s
+
+/-- [writfold_core::plan::stale]:
+    Source: 'crates/writfold-core/src/plan.rs', lines 144:0-146:1
+    Visibility: public -/
+def plan.stale (node : plan.Node) (met : Slice Bool) : Result Bool := do
+  if node.done
+  then let o ← plan.first_owed met
+       ok (core.option.Option.is_some o)
+  else ok false
+
+/-- [writfold_core::plan::skip_check]:
+    Source: 'crates/writfold-core/src/plan.rs', lines 159:0-171:1
+    Visibility: public -/
+def plan.skip_check
+  (nodes : Slice plan.Node) («at» : Std.Usize) (locked : Bool) :
+  Result (core.result.Result Unit plan.SkipRefusal)
+  := do
+  let o ← plan.current nodes
+  match o with
+  | none => ok (core.result.Result.Err plan.SkipRefusal.Complete)
+  | some now =>
+    if now != «at»
+    then ok (core.result.Result.Err (plan.SkipRefusal.NotCurrent now))
+    else
+      if locked
+      then ok (core.result.Result.Err plan.SkipRefusal.Locked)
+      else ok (core.result.Result.Ok ())
+
+/-- [writfold_core::plan::skipped]:
+    Source: 'crates/writfold-core/src/plan.rs', lines 175:0-177:1
+    Visibility: public -/
+def plan.skipped (recorded : Bool) (locked : Bool) : Result Bool := do
+  if recorded
+  then ok (¬ locked)
+  else ok false
+
+/-- [writfold_core::plan::close_check]:
+    Source: 'crates/writfold-core/src/plan.rs', lines 182:0-187:1
+    Visibility: public -/
+def plan.close_check
+  (last_open : Bool) (present : Slice Bool) : Result (Option Std.Usize) := do
+  if last_open
+  then plan.first_owed present
+  else ok none
 
 /-- [writfold_core::plan::contains]: loop body 0:
     Source: 'crates/writfold-core/src/plan.rs', lines 192:4-199:1
@@ -69,13 +293,138 @@ def plan.contains
   := do
   plan.contains_loop keys key 0#usize
 
-/-- [writfold_core::plan::GateFact]
-    Source: 'crates/writfold-core/src/plan.rs', lines 110:0-114:1
+/-- [writfold_core::plan::splice_check]:
+    Source: 'crates/writfold-core/src/plan.rs', lines 208:0-227:1
     Visibility: public -/
-@[discriminant isize]
-inductive plan.GateFact where
-| Undefined : plan.GateFact
-| Stands : gate.Standing → policy.Accept → plan.GateFact
+def plan.splice_check
+  (nodes : Slice plan.Node) (spliced : Slice (alloc.vec.Vec Std.U8))
+  (key : Slice Std.U8) (depth : Std.Usize) :
+  Result (core.result.Result plan.Spliced plan.SpliceRefusal)
+  := do
+  let b ← plan.contains spliced key
+  if b
+  then ok (core.result.Result.Ok plan.Spliced.Already)
+  else
+    if depth > plan.MAX_DEPTH
+    then ok (core.result.Result.Err plan.SpliceRefusal.TooDeep)
+    else
+      let b1 ← core.slice.Slice.is_empty nodes
+      if b1
+      then ok (core.result.Result.Ok (plan.Spliced.Insert 0#usize))
+      else
+        let o ← plan.current nodes
+        match o with
+        | none => ok (core.result.Result.Err plan.SpliceRefusal.Complete)
+        | some «at» =>
+          ok (core.result.Result.Ok (plan.Spliced.Insert «at»))
+
+/-- [writfold_core::plan::splice]: loop body 0:
+    Source: 'crates/writfold-core/src/plan.rs', lines 234:4-240:5
+    Visibility: public -/
+@[rust_loop_body]
+def plan.splice_loop0.body
+  (nodes : Slice plan.Node) («at» : Std.Usize)
+  (out : alloc.vec.Vec plan.Node) (index : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec plan.Node) × Std.Usize) ((alloc.vec.Vec
+    plan.Node) × Std.Usize))
+  := do
+  let i := Slice.len nodes
+  if index < i
+  then
+    if index < «at»
+    then
+      let n ← Slice.index_usize nodes index
+      let out1 ← alloc.vec.Vec.push out { n with skipped := n.skipped }
+      let index1 ← index + 1#usize
+      ok (cont (out1, index1))
+    else ok (done (out, index))
+  else ok (done (out, index))
+
+/-- [writfold_core::plan::splice]: loop 0:
+    Source: 'crates/writfold-core/src/plan.rs', lines 234:4-240:5
+    Visibility: public -/
+@[rust_loop]
+def plan.splice_loop0
+  (nodes : Slice plan.Node) («at» : Std.Usize)
+  (out : alloc.vec.Vec plan.Node) (index : Std.Usize) :
+  Result ((alloc.vec.Vec plan.Node) × Std.Usize)
+  := do
+  loop
+    (fun (out1, index1) => plan.splice_loop0.body nodes «at» out1 index1)
+    (out, index)
+
+/-- [writfold_core::plan::splice]: loop body 1:
+    Source: 'crates/writfold-core/src/plan.rs', lines 242:4-248:5
+    Visibility: public -/
+@[rust_loop_body]
+def plan.splice_loop1.body
+  (count : Std.Usize) (out : alloc.vec.Vec plan.Node) (added : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec plan.Node) × Std.Usize) (alloc.vec.Vec
+    plan.Node))
+  := do
+  if added < count
+  then
+    let out1 ←
+      alloc.vec.Vec.push out ({ done := false, skipped := false } : plan.Node)
+    let added1 ← added + 1#usize
+    ok (cont (out1, added1))
+  else ok (done out)
+
+/-- [writfold_core::plan::splice]: loop 1:
+    Source: 'crates/writfold-core/src/plan.rs', lines 242:4-248:5
+    Visibility: public -/
+@[rust_loop]
+def plan.splice_loop1
+  (count : Std.Usize) (out : alloc.vec.Vec plan.Node) (added : Std.Usize) :
+  Result (alloc.vec.Vec plan.Node)
+  := do
+  loop
+    (fun (out1, added1) => plan.splice_loop1.body count out1 added1)
+    (out, added)
+
+/-- [writfold_core::plan::splice]: loop body 2:
+    Source: 'crates/writfold-core/src/plan.rs', lines 249:4-255:5
+    Visibility: public -/
+@[rust_loop_body]
+def plan.splice_loop2.body
+  (nodes : Slice plan.Node) (out : alloc.vec.Vec plan.Node) (index : Std.Usize)
+  :
+  Result (ControlFlow ((alloc.vec.Vec plan.Node) × Std.Usize) (alloc.vec.Vec
+    plan.Node))
+  := do
+  let i := Slice.len nodes
+  if index < i
+  then
+    let n ← Slice.index_usize nodes index
+    let out1 ← alloc.vec.Vec.push out { n with skipped := n.skipped }
+    let index1 ← index + 1#usize
+    ok (cont (out1, index1))
+  else ok (done out)
+
+/-- [writfold_core::plan::splice]: loop 2:
+    Source: 'crates/writfold-core/src/plan.rs', lines 249:4-255:5
+    Visibility: public -/
+@[rust_loop]
+def plan.splice_loop2
+  (nodes : Slice plan.Node) (out : alloc.vec.Vec plan.Node) (index : Std.Usize)
+  :
+  Result (alloc.vec.Vec plan.Node)
+  := do
+  loop
+    (fun (out1, index1) => plan.splice_loop2.body nodes out1 index1)
+    (out, index)
+
+/-- [writfold_core::plan::splice]:
+    Source: 'crates/writfold-core/src/plan.rs', lines 231:0-257:1
+    Visibility: public -/
+def plan.splice
+  (nodes : Slice plan.Node) («at» : Std.Usize) (count : Std.Usize) :
+  Result (alloc.vec.Vec plan.Node)
+  := do
+  let (out, index) ←
+    plan.splice_loop0 nodes «at» (alloc.vec.Vec.new plan.Node) 0#usize
+  let out1 ← plan.splice_loop1 count out 0#usize
+  plan.splice_loop2 nodes out1 index
 
 /-- [writfold_core::plan::adopt::Named]
     Source: 'crates/writfold-core/src/plan/adopt.rs', lines 26:0-29:1
@@ -252,13 +601,6 @@ def plan.adopt.read
     let p ← pin.revision revised present
     ok { original, now := p, adopted := true }
 
-/-- [writfold_core::plan::Node]
-    Source: 'crates/writfold-core/src/plan.rs', lines 23:0-26:1
-    Visibility: public -/
-structure plan.Node where
-  done : Bool
-  skipped : Bool
-
 /-- [writfold_core::plan::adopt::check]:
     Source: 'crates/writfold-core/src/plan/adopt.rs', lines 112:0-145:1
     Visibility: public -/
@@ -289,66 +631,6 @@ def plan.adopt.check
         else ok (core.result.Result.Err plan.adopt.Refusal.Undeclared)
     else ok (core.result.Result.Err plan.adopt.Refusal.NotDone)
   else ok (core.result.Result.Err plan.adopt.Refusal.Closed)
-
-/-- [writfold_core::plan::first_owed]: loop body 0:
-    Source: 'crates/writfold-core/src/plan.rs', lines 82:4-89:1
-    Visibility: public -/
-@[rust_loop_body]
-def plan.first_owed_loop.body
-  (met : Slice Bool) (index : Std.Usize) :
-  Result (ControlFlow Std.Usize (Option Std.Usize))
-  := do
-  let i := Slice.len met
-  if index < i
-  then
-    let b ← Slice.index_usize met index
-    if b
-    then let index1 ← index + 1#usize
-         ok (cont index1)
-    else ok (done (some index))
-  else ok (done none)
-
-/-- [writfold_core::plan::first_owed]: loop 0:
-    Source: 'crates/writfold-core/src/plan.rs', lines 82:4-89:1
-    Visibility: public -/
-@[rust_loop]
-def plan.first_owed_loop
-  (met : Slice Bool) (index : Std.Usize) : Result (Option Std.Usize) := do
-  loop
-    (fun index1 => plan.first_owed_loop.body met index1)
-    index
-
-/-- [writfold_core::plan::first_owed]:
-    Source: 'crates/writfold-core/src/plan.rs', lines 80:0-89:1
-    Visibility: public -/
-@[reducible]
-def plan.first_owed (met : Slice Bool) : Result (Option Std.Usize) := do
-  plan.first_owed_loop met 0#usize
-
-/-- [writfold_core::plan::round::all_met]:
-    Source: 'crates/writfold-core/src/plan/round.rs', lines 43:0-45:1
-    Visibility: public -/
-def plan.round.all_met (met : Slice Bool) : Result Bool := do
-  let o ← plan.first_owed met
-  ok (core.option.Option.is_none o)
-
-/-- [writfold_core::plan::premise::stale]:
-    Source: 'crates/writfold-core/src/plan/premise.rs', lines 21:0-26:1
-    Visibility: public -/
-def plan.premise.stale
-  (node : plan.Node) (met : Slice Bool) (superseded : Bool)
-  (premises : Slice pin.Pin) :
-  Result Bool
-  := do
-  if superseded
-  then ok false
-  else
-    if node.done
-    then
-      let b ← plan.round.all_met met
-      let b1 ← pin.current_under b premises
-      ok (¬ b1)
-    else ok false
 
 /-- [writfold_core::plan::recheck::still_stands]:
     Source: 'crates/writfold-core/src/plan/recheck.rs', lines 38:0-73:1
@@ -426,6 +708,31 @@ def plan.round.has_exit
   then ok true
   else ok (b.min > 1#usize)
 
+/-- [writfold_core::plan::round::all_met]:
+    Source: 'crates/writfold-core/src/plan/round.rs', lines 43:0-45:1
+    Visibility: public -/
+def plan.round.all_met (met : Slice Bool) : Result Bool := do
+  let o ← plan.first_owed met
+  ok (core.option.Option.is_none o)
+
+/-- [writfold_core::plan::premise::stale]:
+    Source: 'crates/writfold-core/src/plan/premise.rs', lines 21:0-26:1
+    Visibility: public -/
+def plan.premise.stale
+  (node : plan.Node) (met : Slice Bool) (superseded : Bool)
+  (premises : Slice pin.Pin) :
+  Result Bool
+  := do
+  if superseded
+  then ok false
+  else
+    if node.done
+    then
+      let b ← plan.round.all_met met
+      let b1 ← pin.current_under b premises
+      ok (¬ b1)
+    else ok false
+
 /-- [writfold_core::plan::round::exit]:
     Source: 'crates/writfold-core/src/plan/round.rs', lines 49:0-57:1
     Visibility: public -/
@@ -446,52 +753,6 @@ def plan.round.exit
     if rounds < b.max
     then ok plan.round.Exit.Again
     else ok plan.round.Exit.Spent
-
-/-- [writfold_core::plan::closed]:
-    Source: 'crates/writfold-core/src/plan.rs', lines 62:0-64:1
-    Visibility: public -/
-def plan.closed (node : plan.Node) : Result Bool := do
-  if node.done
-  then ok true
-  else ok node.skipped
-
-/-- [writfold_core::plan::current]: loop body 0:
-    Source: 'crates/writfold-core/src/plan.rs', lines 70:4-77:1
-    Visibility: public -/
-@[rust_loop_body]
-def plan.current_loop.body
-  (nodes : Slice plan.Node) (index : Std.Usize) :
-  Result (ControlFlow Std.Usize (Option Std.Usize))
-  := do
-  let i := Slice.len nodes
-  if index < i
-  then
-    let n ← Slice.index_usize nodes index
-    let b ← plan.closed n
-    if b
-    then let index1 ← index + 1#usize
-         ok (cont index1)
-    else ok (done (some index))
-  else ok (done none)
-
-/-- [writfold_core::plan::current]: loop 0:
-    Source: 'crates/writfold-core/src/plan.rs', lines 70:4-77:1
-    Visibility: public -/
-@[rust_loop]
-def plan.current_loop
-  (nodes : Slice plan.Node) (index : Std.Usize) :
-  Result (Option Std.Usize)
-  := do
-  loop
-    (fun index1 => plan.current_loop.body nodes index1)
-    index
-
-/-- [writfold_core::plan::current]:
-    Source: 'crates/writfold-core/src/plan.rs', lines 68:0-77:1
-    Visibility: public -/
-@[reducible]
-def plan.current (nodes : Slice plan.Node) : Result (Option Std.Usize) := do
-  plan.current_loop nodes 0#usize
 
 /-- [writfold_core::plan::round::again_check]:
     Source: 'crates/writfold-core/src/plan/round.rs', lines 75:0-98:1
@@ -520,25 +781,6 @@ def plan.round.again_check
         | plan.round.Exit.Spent =>
           ok (core.result.Result.Err plan.round.AgainRefusal.Spent)
       else ok (core.result.Result.Err plan.round.AgainRefusal.NotLoop)
-
-/-- [writfold_core::plan::advance_check]:
-    Source: 'crates/writfold-core/src/plan.rs', lines 93:0-105:1
-    Visibility: public -/
-def plan.advance_check
-  (nodes : Slice plan.Node) («at» : Std.Usize) (met : Slice Bool) :
-  Result (core.result.Result Unit plan.Refusal)
-  := do
-  let o ← plan.current nodes
-  match o with
-  | none => ok (core.result.Result.Err plan.Refusal.Complete)
-  | some now =>
-    if now != «at»
-    then ok (core.result.Result.Err (plan.Refusal.NotCurrent now))
-    else
-      let o1 ← plan.first_owed met
-      match o1 with
-      | none => ok (core.result.Result.Ok ())
-      | some gate => ok (core.result.Result.Err (plan.Refusal.Owed gate))
 
 /-- [writfold_core::plan::round::advance_check]:
     Source: 'crates/writfold-core/src/plan/round.rs', lines 110:0-126:1
@@ -609,15 +851,6 @@ def plan.round.superseded_any
   (path : Slice plan.round.Place) : Result Bool := do
   plan.round.superseded_any_loop path 0#usize
 
-/-- [writfold_core::plan::stale]:
-    Source: 'crates/writfold-core/src/plan.rs', lines 144:0-146:1
-    Visibility: public -/
-def plan.stale (node : plan.Node) (met : Slice Bool) : Result Bool := do
-  if node.done
-  then let o ← plan.first_owed met
-       ok (core.option.Option.is_some o)
-  else ok false
-
 /-- [writfold_core::plan::round::stale]:
     Source: 'crates/writfold-core/src/plan/round.rs', lines 154:0-159:1
     Visibility: public -/
@@ -675,238 +908,5 @@ def plan.round.next
     plan.round.owed_or met judged plan.round.Next.Again
   | plan.round.Exit.Spent =>
     plan.round.owed_or met judged plan.round.Next.Report
-
-/-- [writfold_core::plan::MAX_DEPTH]
-    Source: 'crates/writfold-core/src/plan.rs', lines 41:0-41:31
-    Visibility: public -/
-@[global_simps, irreducible] def plan.MAX_DEPTH : Std.Usize := 4#usize
-
-/-- [writfold_core::plan::fact_met]:
-    Source: 'crates/writfold-core/src/plan.rs', lines 118:0-123:1
-    Visibility: public -/
-def plan.fact_met (fact : plan.GateFact) : Result Bool := do
-  match fact with
-  | plan.GateFact.Undefined => ok false
-  | plan.GateFact.Stands standing accept => policy.met standing accept
-
-/-- [writfold_core::plan::met_all]: loop body 0:
-    Source: 'crates/writfold-core/src/plan.rs', lines 129:4-132:5
-    Visibility: public -/
-@[rust_loop_body]
-def plan.met_all_loop.body
-  (gates : Slice plan.GateFact) (met : alloc.vec.Vec Bool) (index : Std.Usize)
-  :
-  Result (ControlFlow ((alloc.vec.Vec Bool) × Std.Usize) (alloc.vec.Vec Bool))
-  := do
-  let i := Slice.len gates
-  if index < i
-  then
-    let gf ← Slice.index_usize gates index
-    let b ← plan.fact_met gf
-    let met1 ← alloc.vec.Vec.push met b
-    let index1 ← index + 1#usize
-    ok (cont (met1, index1))
-  else ok (done met)
-
-/-- [writfold_core::plan::met_all]: loop 0:
-    Source: 'crates/writfold-core/src/plan.rs', lines 129:4-132:5
-    Visibility: public -/
-@[rust_loop]
-def plan.met_all_loop
-  (gates : Slice plan.GateFact) (met : alloc.vec.Vec Bool) (index : Std.Usize)
-  :
-  Result (alloc.vec.Vec Bool)
-  := do
-  loop
-    (fun (met1, index1) => plan.met_all_loop.body gates met1 index1)
-    (met, index)
-
-/-- [writfold_core::plan::met_all]:
-    Source: 'crates/writfold-core/src/plan.rs', lines 126:0-134:1
-    Visibility: public -/
-@[reducible]
-def plan.met_all
-  (gates : Slice plan.GateFact) : Result (alloc.vec.Vec Bool) := do
-  plan.met_all_loop gates (alloc.vec.Vec.new Bool) 0#usize
-
-/-- [writfold_core::plan::advance]:
-    Source: 'crates/writfold-core/src/plan.rs', lines 138:0-140:1
-    Visibility: public -/
-def plan.advance
-  (nodes : Slice plan.Node) («at» : Std.Usize) (gates : Slice plan.GateFact)
-  :
-  Result (core.result.Result Unit plan.Refusal)
-  := do
-  let v ← plan.met_all gates
-  let s := alloc.vec.Vec.deref v
-  plan.advance_check nodes «at» s
-
-/-- [writfold_core::plan::skip_check]:
-    Source: 'crates/writfold-core/src/plan.rs', lines 159:0-171:1
-    Visibility: public -/
-def plan.skip_check
-  (nodes : Slice plan.Node) («at» : Std.Usize) (locked : Bool) :
-  Result (core.result.Result Unit plan.SkipRefusal)
-  := do
-  let o ← plan.current nodes
-  match o with
-  | none => ok (core.result.Result.Err plan.SkipRefusal.Complete)
-  | some now =>
-    if now != «at»
-    then ok (core.result.Result.Err (plan.SkipRefusal.NotCurrent now))
-    else
-      if locked
-      then ok (core.result.Result.Err plan.SkipRefusal.Locked)
-      else ok (core.result.Result.Ok ())
-
-/-- [writfold_core::plan::skipped]:
-    Source: 'crates/writfold-core/src/plan.rs', lines 175:0-177:1
-    Visibility: public -/
-def plan.skipped (recorded : Bool) (locked : Bool) : Result Bool := do
-  if recorded
-  then ok (¬ locked)
-  else ok false
-
-/-- [writfold_core::plan::close_check]:
-    Source: 'crates/writfold-core/src/plan.rs', lines 182:0-187:1
-    Visibility: public -/
-def plan.close_check
-  (last_open : Bool) (present : Slice Bool) : Result (Option Std.Usize) := do
-  if last_open
-  then plan.first_owed present
-  else ok none
-
-/-- [writfold_core::plan::splice_check]:
-    Source: 'crates/writfold-core/src/plan.rs', lines 208:0-227:1
-    Visibility: public -/
-def plan.splice_check
-  (nodes : Slice plan.Node) (spliced : Slice (alloc.vec.Vec Std.U8))
-  (key : Slice Std.U8) (depth : Std.Usize) :
-  Result (core.result.Result plan.Spliced plan.SpliceRefusal)
-  := do
-  let b ← plan.contains spliced key
-  if b
-  then ok (core.result.Result.Ok plan.Spliced.Already)
-  else
-    if depth > plan.MAX_DEPTH
-    then ok (core.result.Result.Err plan.SpliceRefusal.TooDeep)
-    else
-      let b1 ← core.slice.Slice.is_empty nodes
-      if b1
-      then ok (core.result.Result.Ok (plan.Spliced.Insert 0#usize))
-      else
-        let o ← plan.current nodes
-        match o with
-        | none => ok (core.result.Result.Err plan.SpliceRefusal.Complete)
-        | some «at» =>
-          ok (core.result.Result.Ok (plan.Spliced.Insert «at»))
-
-/-- [writfold_core::plan::splice]: loop body 0:
-    Source: 'crates/writfold-core/src/plan.rs', lines 234:4-240:5
-    Visibility: public -/
-@[rust_loop_body]
-def plan.splice_loop0.body
-  (nodes : Slice plan.Node) («at» : Std.Usize)
-  (out : alloc.vec.Vec plan.Node) (index : Std.Usize) :
-  Result (ControlFlow ((alloc.vec.Vec plan.Node) × Std.Usize) ((alloc.vec.Vec
-    plan.Node) × Std.Usize))
-  := do
-  let i := Slice.len nodes
-  if index < i
-  then
-    if index < «at»
-    then
-      let n ← Slice.index_usize nodes index
-      let out1 ← alloc.vec.Vec.push out { n with skipped := n.skipped }
-      let index1 ← index + 1#usize
-      ok (cont (out1, index1))
-    else ok (done (out, index))
-  else ok (done (out, index))
-
-/-- [writfold_core::plan::splice]: loop 0:
-    Source: 'crates/writfold-core/src/plan.rs', lines 234:4-240:5
-    Visibility: public -/
-@[rust_loop]
-def plan.splice_loop0
-  (nodes : Slice plan.Node) («at» : Std.Usize)
-  (out : alloc.vec.Vec plan.Node) (index : Std.Usize) :
-  Result ((alloc.vec.Vec plan.Node) × Std.Usize)
-  := do
-  loop
-    (fun (out1, index1) => plan.splice_loop0.body nodes «at» out1 index1)
-    (out, index)
-
-/-- [writfold_core::plan::splice]: loop body 1:
-    Source: 'crates/writfold-core/src/plan.rs', lines 242:4-248:5
-    Visibility: public -/
-@[rust_loop_body]
-def plan.splice_loop1.body
-  (count : Std.Usize) (out : alloc.vec.Vec plan.Node) (added : Std.Usize) :
-  Result (ControlFlow ((alloc.vec.Vec plan.Node) × Std.Usize) (alloc.vec.Vec
-    plan.Node))
-  := do
-  if added < count
-  then
-    let out1 ←
-      alloc.vec.Vec.push out ({ done := false, skipped := false } : plan.Node)
-    let added1 ← added + 1#usize
-    ok (cont (out1, added1))
-  else ok (done out)
-
-/-- [writfold_core::plan::splice]: loop 1:
-    Source: 'crates/writfold-core/src/plan.rs', lines 242:4-248:5
-    Visibility: public -/
-@[rust_loop]
-def plan.splice_loop1
-  (count : Std.Usize) (out : alloc.vec.Vec plan.Node) (added : Std.Usize) :
-  Result (alloc.vec.Vec plan.Node)
-  := do
-  loop
-    (fun (out1, added1) => plan.splice_loop1.body count out1 added1)
-    (out, added)
-
-/-- [writfold_core::plan::splice]: loop body 2:
-    Source: 'crates/writfold-core/src/plan.rs', lines 249:4-255:5
-    Visibility: public -/
-@[rust_loop_body]
-def plan.splice_loop2.body
-  (nodes : Slice plan.Node) (out : alloc.vec.Vec plan.Node) (index : Std.Usize)
-  :
-  Result (ControlFlow ((alloc.vec.Vec plan.Node) × Std.Usize) (alloc.vec.Vec
-    plan.Node))
-  := do
-  let i := Slice.len nodes
-  if index < i
-  then
-    let n ← Slice.index_usize nodes index
-    let out1 ← alloc.vec.Vec.push out { n with skipped := n.skipped }
-    let index1 ← index + 1#usize
-    ok (cont (out1, index1))
-  else ok (done out)
-
-/-- [writfold_core::plan::splice]: loop 2:
-    Source: 'crates/writfold-core/src/plan.rs', lines 249:4-255:5
-    Visibility: public -/
-@[rust_loop]
-def plan.splice_loop2
-  (nodes : Slice plan.Node) (out : alloc.vec.Vec plan.Node) (index : Std.Usize)
-  :
-  Result (alloc.vec.Vec plan.Node)
-  := do
-  loop
-    (fun (out1, index1) => plan.splice_loop2.body nodes out1 index1)
-    (out, index)
-
-/-- [writfold_core::plan::splice]:
-    Source: 'crates/writfold-core/src/plan.rs', lines 231:0-257:1
-    Visibility: public -/
-def plan.splice
-  (nodes : Slice plan.Node) («at» : Std.Usize) (count : Std.Usize) :
-  Result (alloc.vec.Vec plan.Node)
-  := do
-  let (out, index) ←
-    plan.splice_loop0 nodes «at» (alloc.vec.Vec.new plan.Node) 0#usize
-  let out1 ← plan.splice_loop1 count out 0#usize
-  plan.splice_loop2 nodes out1 index
 
 end writfold_core

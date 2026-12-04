@@ -31,7 +31,10 @@ and is checked mechanically in the proofs gate, before any mutant runs:
    elaboration checks that every name a declaration uses comes from its
    imports. (Drafted as "the concatenation is byte-identical". Aeneas
    interleaves modules, 53 runs of 30 modules, so grouping by module
-   reorders whole declarations. It never edits one.)
+   reorders whole declarations. It never edits one.) Since #388 a module
+   keeps Rust source order with every declaration after those of its file
+   it names, not Aeneas's order, so a reorder by Aeneas changes no file;
+   the check refuses a declaration written before one it names.
 2. **Same theorems.** `lake build` and the axiom audit pass over the split
    layout with the same `Audit.lean` list; the totality listing is
    unchanged.

@@ -22,58 +22,28 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
-/-- [writfold_core::verdict::expired]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 413:0-421:1
+/-- [writfold_core::verdict::declared]:
+    Source: 'crates/writfold-core/src/verdict.rs', lines 206:0-224:1
     Visibility: public -/
-def verdict.expired
-  (now : Std.I64) (seen : Std.I64) (ttl : Std.I64) : Result Bool := do
-  if seen < 0#i64
-  then
-    let i ← core.num.I64.MAX + seen
-    if now > i
-    then ok true
-    else
-      if seen > 0#i64
-      then
-        let i1 ← core.num.I64.MIN + seen
-        if now < i1
-        then ok false
-        else let i2 ← now - seen
-             ok (i2 > ttl)
-      else let i1 ← now - seen
-           ok (i1 > ttl)
-  else
-    if seen > 0#i64
+def verdict.declared
+  (found : verdict.Found) (whole : Bool) (pinned : verdict.Pinned)
+  (elsewhere : Bool) :
+  Result verdict.Verdict
+  := do
+  match found with
+  | verdict.Found.One =>
+    match pinned with
+    | verdict.Pinned.Same => ok verdict.Verdict.Fresh
+    | verdict.Pinned.Differs => ok verdict.Verdict.Changed
+    | verdict.Pinned.Unread => ok verdict.Verdict.Unverifiable
+  | verdict.Found.Ambiguous => ok verdict.Verdict.Unverifiable
+  | verdict.Found.None =>
+    if whole
     then
-      let i ← core.num.I64.MIN + seen
-      if now < i
-      then ok false
-      else let i1 ← now - seen
-           ok (i1 > ttl)
-    else let i ← now - seen
-         ok (i > ttl)
-
-/-- [writfold_core::verdict::missing]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 247:0-262:1
-    Visibility: public -/
-def verdict.missing (absence : verdict.Absence) : Result verdict.Verdict := do
-  match absence with
-  | verdict.Absence.Renamed => ok verdict.Verdict.Renamed
-  | verdict.Absence.Followed located =>
-    match located with
-    | none => ok verdict.Verdict.Gone
-    | some l =>
-      match l with
-      | verdict.Located.Same => ok verdict.Verdict.Moved
-      | verdict.Located.At _ _ => ok verdict.Verdict.Moved
-      | verdict.Located.Absent => ok verdict.Verdict.Gone
-      | verdict.Located.Unsearched => ok verdict.Verdict.Gone
-      | verdict.Located.Unfetched => ok verdict.Verdict.Unverifiable
-  | verdict.Absence.NoRename => ok verdict.Verdict.Gone
-  | verdict.Absence.RevAbsent => ok verdict.Verdict.Unverifiable
-  | verdict.Absence.NoRev => ok verdict.Verdict.Unverifiable
-  | verdict.Absence.Capped => ok verdict.Verdict.Unverifiable
-  | verdict.Absence.Unfetched => ok verdict.Verdict.Unverifiable
+      if elsewhere
+      then ok verdict.Verdict.Renamed
+      else ok verdict.Verdict.Gone
+    else ok verdict.Verdict.Unverifiable
 
 /-- [writfold_core::verdict::other_blob]:
     Source: 'crates/writfold-core/src/verdict.rs', lines 229:0-243:1
@@ -98,28 +68,27 @@ def verdict.other_blob
       else ok verdict.Verdict.Unverifiable
     | verdict.Located.Unfetched => ok verdict.Verdict.Unverifiable
 
-/-- [writfold_core::verdict::declared]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 206:0-224:1
+/-- [writfold_core::verdict::missing]:
+    Source: 'crates/writfold-core/src/verdict.rs', lines 247:0-262:1
     Visibility: public -/
-def verdict.declared
-  (found : verdict.Found) (whole : Bool) (pinned : verdict.Pinned)
-  (elsewhere : Bool) :
-  Result verdict.Verdict
-  := do
-  match found with
-  | verdict.Found.One =>
-    match pinned with
-    | verdict.Pinned.Same => ok verdict.Verdict.Fresh
-    | verdict.Pinned.Differs => ok verdict.Verdict.Changed
-    | verdict.Pinned.Unread => ok verdict.Verdict.Unverifiable
-  | verdict.Found.Ambiguous => ok verdict.Verdict.Unverifiable
-  | verdict.Found.None =>
-    if whole
-    then
-      if elsewhere
-      then ok verdict.Verdict.Renamed
-      else ok verdict.Verdict.Gone
-    else ok verdict.Verdict.Unverifiable
+def verdict.missing (absence : verdict.Absence) : Result verdict.Verdict := do
+  match absence with
+  | verdict.Absence.Renamed => ok verdict.Verdict.Renamed
+  | verdict.Absence.Followed located =>
+    match located with
+    | none => ok verdict.Verdict.Gone
+    | some l =>
+      match l with
+      | verdict.Located.Same => ok verdict.Verdict.Moved
+      | verdict.Located.At _ _ => ok verdict.Verdict.Moved
+      | verdict.Located.Absent => ok verdict.Verdict.Gone
+      | verdict.Located.Unsearched => ok verdict.Verdict.Gone
+      | verdict.Located.Unfetched => ok verdict.Verdict.Unverifiable
+  | verdict.Absence.NoRename => ok verdict.Verdict.Gone
+  | verdict.Absence.RevAbsent => ok verdict.Verdict.Unverifiable
+  | verdict.Absence.NoRev => ok verdict.Verdict.Unverifiable
+  | verdict.Absence.Capped => ok verdict.Verdict.Unverifiable
+  | verdict.Absence.Unfetched => ok verdict.Verdict.Unverifiable
 
 /-- [writfold_core::verdict::observed]:
     Source: 'crates/writfold-core/src/verdict.rs', lines 165:0-201:1
@@ -175,6 +144,177 @@ def verdict.observed (fact : verdict.Observed) : Result verdict.Verdict := do
     | verdict.Checker.Expired => ok verdict.Verdict.Unverifiable
   | verdict.Observed.Declared found whole pinned elsewhere =>
     verdict.declared found whole pinned elsewhere
+
+/-- [writfold_core::verdict::Described]
+    Source: 'crates/writfold-core/src/verdict.rs', lines 266:0-273:1
+    Visibility: public -/
+structure verdict.Described where
+  protocol : Bool
+  lists_kind : Bool
+  has_op : Bool
+
+/-- [writfold_core::verdict::handshake]:
+    Source: 'crates/writfold-core/src/verdict.rs', lines 290:0-305:1
+    Visibility: public -/
+def verdict.handshake
+  (described : Option verdict.Described) : Result verdict.Handshake := do
+  match described with
+  | none => ok verdict.Handshake.Protocol
+  | some d =>
+    if d.protocol
+    then
+      if d.lists_kind
+      then
+        if d.has_op
+        then ok verdict.Handshake.Agreed
+        else ok verdict.Handshake.Op
+      else ok verdict.Handshake.Kind
+    else ok verdict.Handshake.Protocol
+
+/-- [writfold_core::verdict::reply]:
+    Source: 'crates/writfold-core/src/verdict.rs', lines 330:0-335:1
+    Visibility: public -/
+def verdict.reply (reply : Option verdict.Said) : Result verdict.Checker := do
+  match reply with
+  | none => ok verdict.Checker.Failed
+  | some said => ok (verdict.Checker.Said said)
+
+/-- [writfold_core::verdict::exchange]:
+    Source: 'crates/writfold-core/src/verdict.rs', lines 311:0-327:1
+    Visibility: public -/
+def verdict.exchange
+  (handshake : verdict.Handshake) (clean_exit : Bool) (readable : Bool)
+  (replies : Slice (Option verdict.Said)) :
+  Result verdict.Checker
+  := do
+  let b ←
+    match handshake with
+    | verdict.Handshake.Agreed => ok true
+    | verdict.Handshake.Protocol => ok false
+    | verdict.Handshake.Kind => ok false
+    | verdict.Handshake.Op => ok false
+  if b
+  then
+    if clean_exit
+    then
+      if readable
+      then
+        let i := Slice.len replies
+        if i != 1#usize
+        then ok verdict.Checker.Failed
+        else let o ← Slice.index_usize replies 0#usize
+             verdict.reply o
+      else ok verdict.Checker.Version
+    else ok verdict.Checker.Failed
+  else ok verdict.Checker.Failed
+
+/-- [writfold_core::verdict::aged]:
+    Source: 'crates/writfold-core/src/verdict.rs', lines 340:0-354:1
+    Visibility: public -/
+def verdict.aged
+  (cached : verdict.Checker) (age : Option Std.I64) (max_age : Option Std.I64)
+  :
+  Result verdict.Checker
+  := do
+  match max_age with
+  | none => ok cached
+  | some max =>
+    match age with
+    | none => ok verdict.Checker.Expired
+    | some age1 =>
+      if age1 <= max
+      then ok cached
+      else ok verdict.Checker.Expired
+
+/-- [writfold_core::verdict::lifetime]:
+    Source: 'crates/writfold-core/src/verdict.rs', lines 371:0-382:1
+    Visibility: public -/
+def verdict.lifetime
+  {T : Type _} (immutable : Bool) (token : Option T) (default : Option T) :
+  Result (verdict.Lifetime T)
+  := do
+  if immutable
+  then ok verdict.Lifetime.Immutable
+  else
+    match token with
+    | none =>
+      match default with
+      | none => ok verdict.Lifetime.Never
+      | some ttl => ok (verdict.Lifetime.Default ttl)
+    | some ttl => ok (verdict.Lifetime.Token ttl)
+
+/-- [writfold_core::verdict::with_mark]:
+    Source: 'crates/writfold-core/src/verdict.rs', lines 391:0-407:1
+    Visibility: public -/
+def verdict.with_mark
+  (reached : verdict.Verdict) (marked : Bool) : Result verdict.Verdict := do
+  match reached with
+  | verdict.Verdict.Fresh =>
+    if marked
+    then ok verdict.Verdict.Marked
+    else ok verdict.Verdict.Fresh
+  | verdict.Verdict.Moved =>
+    if marked
+    then ok verdict.Verdict.Marked
+    else ok verdict.Verdict.Moved
+  | verdict.Verdict.Renamed =>
+    if marked
+    then ok verdict.Verdict.Marked
+    else ok verdict.Verdict.Renamed
+  | verdict.Verdict.Changed => ok verdict.Verdict.Changed
+  | verdict.Verdict.Gone => ok verdict.Verdict.Gone
+  | verdict.Verdict.Expired => ok verdict.Verdict.Expired
+  | verdict.Verdict.Unverifiable =>
+    if marked
+    then ok verdict.Verdict.Marked
+    else ok verdict.Verdict.Unverifiable
+  | verdict.Verdict.Marked =>
+    if marked
+    then ok verdict.Verdict.Marked
+    else ok verdict.Verdict.Marked
+  | verdict.Verdict.Due =>
+    if marked
+    then ok verdict.Verdict.Marked
+    else ok verdict.Verdict.Due
+
+/-- [writfold_core::verdict::decide]:
+    Source: 'crates/writfold-core/src/verdict.rs', lines 386:0-388:1
+    Visibility: public -/
+def verdict.decide
+  (fact : verdict.Observed) (marked : Bool) : Result verdict.Verdict := do
+  let v ← verdict.observed fact
+  verdict.with_mark v marked
+
+/-- [writfold_core::verdict::expired]:
+    Source: 'crates/writfold-core/src/verdict.rs', lines 413:0-421:1
+    Visibility: public -/
+def verdict.expired
+  (now : Std.I64) (seen : Std.I64) (ttl : Std.I64) : Result Bool := do
+  if seen < 0#i64
+  then
+    let i ← core.num.I64.MAX + seen
+    if now > i
+    then ok true
+    else
+      if seen > 0#i64
+      then
+        let i1 ← core.num.I64.MIN + seen
+        if now < i1
+        then ok false
+        else let i2 ← now - seen
+             ok (i2 > ttl)
+      else let i1 ← now - seen
+           ok (i1 > ttl)
+  else
+    if seen > 0#i64
+    then
+      let i ← core.num.I64.MIN + seen
+      if now < i
+      then ok false
+      else let i1 ← now - seen
+           ok (i1 > ttl)
+    else let i ← now - seen
+         ok (i > ttl)
 
 /-- [writfold_core::verdict::locate::window]:
     Source: 'crates/writfold-core/src/verdict/locate.rs', lines 24:0-47:1
@@ -463,145 +603,5 @@ def verdict.recorded.newest
       if b
       then ok (some verdict.recorded.Pick.Local)
       else ok (some (verdict.recorded.Pick.Recorded i))
-
-/-- [writfold_core::verdict::Described]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 266:0-273:1
-    Visibility: public -/
-structure verdict.Described where
-  protocol : Bool
-  lists_kind : Bool
-  has_op : Bool
-
-/-- [writfold_core::verdict::handshake]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 290:0-305:1
-    Visibility: public -/
-def verdict.handshake
-  (described : Option verdict.Described) : Result verdict.Handshake := do
-  match described with
-  | none => ok verdict.Handshake.Protocol
-  | some d =>
-    if d.protocol
-    then
-      if d.lists_kind
-      then
-        if d.has_op
-        then ok verdict.Handshake.Agreed
-        else ok verdict.Handshake.Op
-      else ok verdict.Handshake.Kind
-    else ok verdict.Handshake.Protocol
-
-/-- [writfold_core::verdict::reply]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 330:0-335:1
-    Visibility: public -/
-def verdict.reply (reply : Option verdict.Said) : Result verdict.Checker := do
-  match reply with
-  | none => ok verdict.Checker.Failed
-  | some said => ok (verdict.Checker.Said said)
-
-/-- [writfold_core::verdict::exchange]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 311:0-327:1
-    Visibility: public -/
-def verdict.exchange
-  (handshake : verdict.Handshake) (clean_exit : Bool) (readable : Bool)
-  (replies : Slice (Option verdict.Said)) :
-  Result verdict.Checker
-  := do
-  let b ←
-    match handshake with
-    | verdict.Handshake.Agreed => ok true
-    | verdict.Handshake.Protocol => ok false
-    | verdict.Handshake.Kind => ok false
-    | verdict.Handshake.Op => ok false
-  if b
-  then
-    if clean_exit
-    then
-      if readable
-      then
-        let i := Slice.len replies
-        if i != 1#usize
-        then ok verdict.Checker.Failed
-        else let o ← Slice.index_usize replies 0#usize
-             verdict.reply o
-      else ok verdict.Checker.Version
-    else ok verdict.Checker.Failed
-  else ok verdict.Checker.Failed
-
-/-- [writfold_core::verdict::aged]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 340:0-354:1
-    Visibility: public -/
-def verdict.aged
-  (cached : verdict.Checker) (age : Option Std.I64) (max_age : Option Std.I64)
-  :
-  Result verdict.Checker
-  := do
-  match max_age with
-  | none => ok cached
-  | some max =>
-    match age with
-    | none => ok verdict.Checker.Expired
-    | some age1 =>
-      if age1 <= max
-      then ok cached
-      else ok verdict.Checker.Expired
-
-/-- [writfold_core::verdict::lifetime]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 371:0-382:1
-    Visibility: public -/
-def verdict.lifetime
-  {T : Type _} (immutable : Bool) (token : Option T) (default : Option T) :
-  Result (verdict.Lifetime T)
-  := do
-  if immutable
-  then ok verdict.Lifetime.Immutable
-  else
-    match token with
-    | none =>
-      match default with
-      | none => ok verdict.Lifetime.Never
-      | some ttl => ok (verdict.Lifetime.Default ttl)
-    | some ttl => ok (verdict.Lifetime.Token ttl)
-
-/-- [writfold_core::verdict::with_mark]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 391:0-407:1
-    Visibility: public -/
-def verdict.with_mark
-  (reached : verdict.Verdict) (marked : Bool) : Result verdict.Verdict := do
-  match reached with
-  | verdict.Verdict.Fresh =>
-    if marked
-    then ok verdict.Verdict.Marked
-    else ok verdict.Verdict.Fresh
-  | verdict.Verdict.Moved =>
-    if marked
-    then ok verdict.Verdict.Marked
-    else ok verdict.Verdict.Moved
-  | verdict.Verdict.Renamed =>
-    if marked
-    then ok verdict.Verdict.Marked
-    else ok verdict.Verdict.Renamed
-  | verdict.Verdict.Changed => ok verdict.Verdict.Changed
-  | verdict.Verdict.Gone => ok verdict.Verdict.Gone
-  | verdict.Verdict.Expired => ok verdict.Verdict.Expired
-  | verdict.Verdict.Unverifiable =>
-    if marked
-    then ok verdict.Verdict.Marked
-    else ok verdict.Verdict.Unverifiable
-  | verdict.Verdict.Marked =>
-    if marked
-    then ok verdict.Verdict.Marked
-    else ok verdict.Verdict.Marked
-  | verdict.Verdict.Due =>
-    if marked
-    then ok verdict.Verdict.Marked
-    else ok verdict.Verdict.Due
-
-/-- [writfold_core::verdict::decide]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 386:0-388:1
-    Visibility: public -/
-def verdict.decide
-  (fact : verdict.Observed) (marked : Bool) : Result verdict.Verdict := do
-  let v ← verdict.observed fact
-  verdict.with_mark v marked
 
 end writfold_core

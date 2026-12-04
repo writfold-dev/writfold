@@ -2,8 +2,8 @@
 -- [writfold_core]
 module
 public import Aeneas
-public import Extracted.WritfoldCore.Guard.Types
 public import Extracted.WritfoldCore.Account
+public import Extracted.WritfoldCore.Guard.Types
 public import Extracted.WritfoldCore.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
@@ -22,6 +22,95 @@ set_option maxHeartbeats 1000000
 set_option maxRecDepth 2048
 
 namespace writfold_core
+
+/-- [writfold_core::guard::met]:
+    Source: 'crates/writfold-core/src/guard.rs', lines 67:0-69:1
+    Visibility: public -/
+def guard.met (fact : guard.Fact) : Result Bool := do
+  match fact with
+  | guard.Fact.Met => ok true
+  | guard.Fact.Unmet => ok false
+  | guard.Fact.Unknown => ok false
+
+/-- [writfold_core::guard::all_met]: loop body 0:
+    Source: 'crates/writfold-core/src/guard.rs', lines 74:4-81:1
+    Visibility: public -/
+@[rust_loop_body]
+def guard.all_met_loop.body
+  (facts : Slice guard.Fact) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i1 := Slice.len facts
+  if i < i1
+  then
+    let f ← Slice.index_usize facts i
+    let b ← guard.met f
+    if b
+    then let i2 ← i + 1#usize
+         ok (cont i2)
+    else ok (done false)
+  else ok (done true)
+
+/-- [writfold_core::guard::all_met]: loop 0:
+    Source: 'crates/writfold-core/src/guard.rs', lines 74:4-81:1
+    Visibility: public -/
+@[rust_loop]
+def guard.all_met_loop
+  (facts : Slice guard.Fact) (i : Std.Usize) : Result Bool := do
+  loop
+    (fun i1 => guard.all_met_loop.body facts i1)
+    i
+
+/-- [writfold_core::guard::all_met]:
+    Source: 'crates/writfold-core/src/guard.rs', lines 72:0-81:1
+    Visibility: public -/
+@[reducible]
+def guard.all_met (facts : Slice guard.Fact) : Result Bool := do
+  guard.all_met_loop facts 0#usize
+
+/-- [writfold_core::guard::verdict]:
+    Source: 'crates/writfold-core/src/guard.rs', lines 85:0-93:1
+    Visibility: public -/
+def guard.verdict
+  (met : Bool) (action : guard.Action) : Result guard.Decision := do
+  if met
+  then ok guard.Decision.Pass
+  else
+    match action with
+    | guard.Action.Deny => ok guard.Decision.Deny
+    | guard.Action.Ask => ok guard.Decision.Ask
+
+/-- [writfold_core::guard::decide]:
+    Source: 'crates/writfold-core/src/guard.rs', lines 97:0-102:1
+    Visibility: public -/
+def guard.decide
+  (matched : Bool) (action : guard.Action) (facts : Slice guard.Fact) :
+  Result guard.Decision
+  := do
+  if matched
+  then let b ← guard.all_met facts
+       guard.verdict b action
+  else ok guard.Decision.Pass
+
+/-- [writfold_core::guard::applies]:
+    Source: 'crates/writfold-core/src/guard.rs', lines 109:0-111:1
+    Visibility: public -/
+def guard.applies
+  (included : guard.Fact) (excluded : guard.Fact) : Result Bool := do
+  let b ←
+    match included with
+    | guard.Fact.Met => ok false
+    | guard.Fact.Unmet => ok true
+    | guard.Fact.Unknown => ok false
+  let b1 ←
+    if b
+    then ok true
+    else
+      match excluded with
+      | guard.Fact.Met => ok true
+      | guard.Fact.Unmet => ok false
+      | guard.Fact.Unknown => ok false
+  ok (¬ b1)
 
 /-- [writfold_core::guard::combine]:
     Source: 'crates/writfold-core/src/guard.rs', lines 115:0-123:1
@@ -61,14 +150,6 @@ def guard.combine
         then ok guard.Decision.Ask
         else ok guard.Decision.Pass
 
-/-- [writfold_core::guard::call::Ruled]
-    Source: 'crates/writfold-core/src/guard/call.rs', lines 7:0-11:1
-    Visibility: public -/
-structure guard.call.Ruled where
-  mode : guard.Mode
-  action : guard.Action
-  met : Bool
-
 /-- [writfold_core::guard::effect]:
     Source: 'crates/writfold-core/src/guard.rs', lines 152:0-157:1
     Visibility: public -/
@@ -78,17 +159,62 @@ def guard.effect
   | guard.Mode.Enforce => ok decided
   | guard.Mode.Audit => ok guard.Decision.Pass
 
-/-- [writfold_core::guard::verdict]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 85:0-93:1
+/-- [writfold_core::guard::gates_fact]:
+    Source: 'crates/writfold-core/src/guard.rs', lines 163:0-169:1
     Visibility: public -/
-def guard.verdict
-  (met : Bool) (action : guard.Action) : Result guard.Decision := do
-  if met
-  then ok guard.Decision.Pass
+def guard.gates_fact
+  (owed : Std.Usize) (unmet : Std.Usize) (invalid : Std.Usize) :
+  Result guard.Fact
+  := do
+  if owed > 0#usize
+  then
+    if unmet = 0#usize
+    then if invalid = 0#usize
+         then ok guard.Fact.Met
+         else ok guard.Fact.Unmet
+    else ok guard.Fact.Unmet
+  else ok guard.Fact.Unmet
+
+/-- [writfold_core::guard::nudge]:
+    Source: 'crates/writfold-core/src/guard.rs', lines 218:0-220:1
+    Visibility: public -/
+def guard.nudge
+  (stop_hook_active : Bool) (already_nudged : Bool) (facts : Slice guard.Fact)
+  :
+  Result Bool
+  := do
+  if stop_hook_active
+  then ok false
   else
-    match action with
-    | guard.Action.Deny => ok guard.Decision.Deny
-    | guard.Action.Ask => ok guard.Decision.Ask
+    if already_nudged
+    then ok false
+    else let b ← guard.all_met facts
+         ok (¬ b)
+
+/-- [writfold_core::guard::nudge_with]:
+    Source: 'crates/writfold-core/src/guard.rs', lines 202:0-213:1
+    Visibility: public -/
+def guard.nudge_with
+  («repeat» : guard.Repeat) (stop_hook_active : Bool) (already_nudged : Bool)
+  (facts : Slice guard.Fact) :
+  Result Bool
+  := do
+  let b ←
+    if already_nudged
+    then
+      match «repeat» with
+      | guard.Repeat.Session => ok true
+      | guard.Repeat.Turn => ok false
+    else ok false
+  guard.nudge stop_hook_active b facts
+
+/-- [writfold_core::guard::call::Ruled]
+    Source: 'crates/writfold-core/src/guard/call.rs', lines 7:0-11:1
+    Visibility: public -/
+structure guard.call.Ruled where
+  mode : guard.Mode
+  action : guard.Action
+  met : Bool
 
 /-- [writfold_core::guard::call::ruled]:
     Source: 'crates/writfold-core/src/guard/call.rs', lines 14:0-16:1
@@ -228,22 +354,6 @@ def guard.require.gate_fact
          else ok guard.Fact.Unmet
     else ok guard.Fact.Unmet
 
-/-- [writfold_core::guard::gates_fact]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 163:0-169:1
-    Visibility: public -/
-def guard.gates_fact
-  (owed : Std.Usize) (unmet : Std.Usize) (invalid : Std.Usize) :
-  Result guard.Fact
-  := do
-  if owed > 0#usize
-  then
-    if unmet = 0#usize
-    then if invalid = 0#usize
-         then ok guard.Fact.Met
-         else ok guard.Fact.Unmet
-    else ok guard.Fact.Unmet
-  else ok guard.Fact.Unmet
-
 /-- [writfold_core::guard::require::gates_read]:
     Source: 'crates/writfold-core/src/guard/require.rs', lines 82:0-87:1
     Visibility: public -/
@@ -369,115 +479,5 @@ def guard.require.published_fact
       else ok guard.Fact.Met
     | guard.require.Upstream.Absent => ok guard.Fact.Unmet
     | guard.require.Upstream.Unreadable => ok guard.Fact.Unknown
-
-/-- [writfold_core::guard::met]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 67:0-69:1
-    Visibility: public -/
-def guard.met (fact : guard.Fact) : Result Bool := do
-  match fact with
-  | guard.Fact.Met => ok true
-  | guard.Fact.Unmet => ok false
-  | guard.Fact.Unknown => ok false
-
-/-- [writfold_core::guard::all_met]: loop body 0:
-    Source: 'crates/writfold-core/src/guard.rs', lines 74:4-81:1
-    Visibility: public -/
-@[rust_loop_body]
-def guard.all_met_loop.body
-  (facts : Slice guard.Fact) (i : Std.Usize) :
-  Result (ControlFlow Std.Usize Bool)
-  := do
-  let i1 := Slice.len facts
-  if i < i1
-  then
-    let f ← Slice.index_usize facts i
-    let b ← guard.met f
-    if b
-    then let i2 ← i + 1#usize
-         ok (cont i2)
-    else ok (done false)
-  else ok (done true)
-
-/-- [writfold_core::guard::all_met]: loop 0:
-    Source: 'crates/writfold-core/src/guard.rs', lines 74:4-81:1
-    Visibility: public -/
-@[rust_loop]
-def guard.all_met_loop
-  (facts : Slice guard.Fact) (i : Std.Usize) : Result Bool := do
-  loop
-    (fun i1 => guard.all_met_loop.body facts i1)
-    i
-
-/-- [writfold_core::guard::all_met]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 72:0-81:1
-    Visibility: public -/
-@[reducible]
-def guard.all_met (facts : Slice guard.Fact) : Result Bool := do
-  guard.all_met_loop facts 0#usize
-
-/-- [writfold_core::guard::decide]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 97:0-102:1
-    Visibility: public -/
-def guard.decide
-  (matched : Bool) (action : guard.Action) (facts : Slice guard.Fact) :
-  Result guard.Decision
-  := do
-  if matched
-  then let b ← guard.all_met facts
-       guard.verdict b action
-  else ok guard.Decision.Pass
-
-/-- [writfold_core::guard::applies]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 109:0-111:1
-    Visibility: public -/
-def guard.applies
-  (included : guard.Fact) (excluded : guard.Fact) : Result Bool := do
-  let b ←
-    match included with
-    | guard.Fact.Met => ok false
-    | guard.Fact.Unmet => ok true
-    | guard.Fact.Unknown => ok false
-  let b1 ←
-    if b
-    then ok true
-    else
-      match excluded with
-      | guard.Fact.Met => ok true
-      | guard.Fact.Unmet => ok false
-      | guard.Fact.Unknown => ok false
-  ok (¬ b1)
-
-/-- [writfold_core::guard::nudge]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 218:0-220:1
-    Visibility: public -/
-def guard.nudge
-  (stop_hook_active : Bool) (already_nudged : Bool) (facts : Slice guard.Fact)
-  :
-  Result Bool
-  := do
-  if stop_hook_active
-  then ok false
-  else
-    if already_nudged
-    then ok false
-    else let b ← guard.all_met facts
-         ok (¬ b)
-
-/-- [writfold_core::guard::nudge_with]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 202:0-213:1
-    Visibility: public -/
-def guard.nudge_with
-  («repeat» : guard.Repeat) (stop_hook_active : Bool) (already_nudged : Bool)
-  (facts : Slice guard.Fact) :
-  Result Bool
-  := do
-  let b ←
-    if already_nudged
-    then
-      match «repeat» with
-      | guard.Repeat.Session => ok true
-      | guard.Repeat.Turn => ok false
-    else ok false
-  guard.nudge stop_hook_active b facts
 
 end writfold_core

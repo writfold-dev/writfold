@@ -20,18 +20,14 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
-/-- [writfold_core::policy::Summary]
-    Source: 'crates/writfold-core/src/policy.rs', lines 196:0-204:1
+/-- [writfold_core::policy::How]
+    Source: 'crates/writfold-core/src/policy.rs', lines 109:0-113:1
     Visibility: public -/
 @[discriminant isize]
-inductive policy.Summary where
-| NoPlan : policy.Summary
-| Incomplete : policy.Summary
-| ClosedIncomplete : policy.Summary
-| PolicyMoved : policy.Summary
-| CompleteStale : policy.Summary
-| CompleteWithExceptions : policy.Summary
-| Complete : policy.Summary
+inductive policy.How where
+| Passed : policy.How
+| Attested : policy.How
+| Waived : policy.How
 
 /-- [writfold_core::policy::Close]
     Source: 'crates/writfold-core/src/policy.rs', lines 116:0-125:1
@@ -44,13 +40,17 @@ inductive policy.Close where
 | Waived : policy.Close
 | Skipped : policy.Close
 
-/-- [writfold_core::policy::How]
-    Source: 'crates/writfold-core/src/policy.rs', lines 109:0-113:1
+/-- [writfold_core::policy::Summary]
+    Source: 'crates/writfold-core/src/policy.rs', lines 196:0-204:1
     Visibility: public -/
 @[discriminant isize]
-inductive policy.How where
-| Passed : policy.How
-| Attested : policy.How
-| Waived : policy.How
+inductive policy.Summary where
+| NoPlan : policy.Summary
+| Incomplete : policy.Summary
+| ClosedIncomplete : policy.Summary
+| PolicyMoved : policy.Summary
+| CompleteStale : policy.Summary
+| CompleteWithExceptions : policy.Summary
+| Complete : policy.Summary
 
 end writfold_core

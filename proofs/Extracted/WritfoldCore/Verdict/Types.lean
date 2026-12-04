@@ -21,16 +21,6 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
-/-- [writfold_core::verdict::Lifetime]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 358:0-367:1
-    Visibility: public -/
-@[discriminant isize]
-inductive verdict.Lifetime (T : Type _) where
-| Immutable : verdict.Lifetime T
-| Token : T → verdict.Lifetime T
-| Default : T → verdict.Lifetime T
-| Never : verdict.Lifetime T
-
 /-- [writfold_core::verdict::Located]
     Source: 'crates/writfold-core/src/verdict.rs', lines 15:0-26:1
     Visibility: public -/
@@ -54,6 +44,15 @@ inductive verdict.Absence where
 | NoRev : verdict.Absence
 | Capped : verdict.Absence
 | Unfetched : verdict.Absence
+
+/-- [writfold_core::verdict::Target]
+    Source: 'crates/writfold-core/src/verdict.rs', lines 30:0-40:1
+    Visibility: public -/
+@[discriminant isize]
+inductive verdict.Target where
+| SameBlob : verdict.Target
+| OtherBlob : Bool → Option verdict.Located → verdict.Target
+| Missing : verdict.Absence → verdict.Target
 
 /-- [writfold_core::verdict::Found]
     Source: 'crates/writfold-core/src/verdict.rs', lines 99:0-106:1
@@ -86,15 +85,6 @@ inductive verdict.Checker where
 | Said : verdict.Said → verdict.Checker
 | Expired : verdict.Checker
 
-/-- [writfold_core::verdict::Target]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 30:0-40:1
-    Visibility: public -/
-@[discriminant isize]
-inductive verdict.Target where
-| SameBlob : verdict.Target
-| OtherBlob : Bool → Option verdict.Located → verdict.Target
-| Missing : verdict.Absence → verdict.Target
-
 /-- [writfold_core::verdict::Observed]
     Source: 'crates/writfold-core/src/verdict.rs', lines 65:0-95:1
     Visibility: public -/
@@ -116,15 +106,6 @@ inductive verdict.Observed where
   Bool →
   verdict.Observed
 
-/-- [writfold_core::verdict::locate::Window]
-    Source: 'crates/writfold-core/src/verdict/locate.rs', lines 11:0-20:1
-    Visibility: public -/
-@[discriminant isize]
-inductive verdict.locate.Window where
-| Unsearched : verdict.locate.Window
-| Absent : verdict.locate.Window
-| Search : Option Std.Usize → Std.Usize → verdict.locate.Window
-
 /-- [writfold_core::verdict::Handshake]
     Source: 'crates/writfold-core/src/verdict.rs', lines 277:0-285:1
     Visibility: public -/
@@ -134,5 +115,24 @@ inductive verdict.Handshake where
 | Protocol : verdict.Handshake
 | Kind : verdict.Handshake
 | Op : verdict.Handshake
+
+/-- [writfold_core::verdict::Lifetime]
+    Source: 'crates/writfold-core/src/verdict.rs', lines 358:0-367:1
+    Visibility: public -/
+@[discriminant isize]
+inductive verdict.Lifetime (T : Type _) where
+| Immutable : verdict.Lifetime T
+| Token : T → verdict.Lifetime T
+| Default : T → verdict.Lifetime T
+| Never : verdict.Lifetime T
+
+/-- [writfold_core::verdict::locate::Window]
+    Source: 'crates/writfold-core/src/verdict/locate.rs', lines 11:0-20:1
+    Visibility: public -/
+@[discriminant isize]
+inductive verdict.locate.Window where
+| Unsearched : verdict.locate.Window
+| Absent : verdict.locate.Window
+| Search : Option Std.Usize → Std.Usize → verdict.locate.Window
 
 end writfold_core

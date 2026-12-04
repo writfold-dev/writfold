@@ -2,10 +2,10 @@
 -- [writfold_core]
 module
 public import Aeneas
-public import Extracted.WritfoldCore.Guard.Types
 public import Extracted.WritfoldCore.Account
-public import Extracted.WritfoldCore.Vocab.Types
+public import Extracted.WritfoldCore.Guard.Types
 public import Extracted.WritfoldCore.Query.Types
+public import Extracted.WritfoldCore.Vocab.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false

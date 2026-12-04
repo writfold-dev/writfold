@@ -2,10 +2,10 @@
 -- [writfold_core]
 module
 public import Aeneas
-public import Extracted.WritfoldCore.Guard.Types
 public import Extracted.WritfoldCore.Account
-public import Extracted.WritfoldCore.Vocab.Types
+public import Extracted.WritfoldCore.Guard.Types
 public import Extracted.WritfoldCore.Ontology.Types
+public import Extracted.WritfoldCore.Vocab.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -24,26 +24,6 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
-/-- [writfold_core::ontology::Lifecycle]
-    Source: 'crates/writfold-core/src/ontology.rs', lines 56:0-63:1
-    Visibility: public -/
-structure ontology.Lifecycle where
-  «name» : Std.Usize
-  states : alloc.vec.Vec Std.Usize
-  edges : alloc.vec.Vec (Std.Usize × Std.Usize)
-  past : alloc.vec.Vec (Std.Usize × Std.Usize)
-  finals : alloc.vec.Vec Std.Usize
-  needs : alloc.vec.Vec (Std.Usize × Std.Usize)
-
-/-- [writfold_core::ontology::Relation]
-    Source: 'crates/writfold-core/src/ontology.rs', lines 47:0-52:1
-    Visibility: public -/
-structure ontology.Relation where
-  «name» : Std.Usize
-  src : Option (alloc.vec.Vec Std.Usize)
-  dst : Option (alloc.vec.Vec Std.Usize)
-  lifecycle : Option Std.Usize
-
 /-- [writfold_core::ontology::Field]
     Source: 'crates/writfold-core/src/ontology.rs', lines 31:0-35:1
     Visibility: public -/
@@ -61,6 +41,26 @@ structure ontology.Kind where
   lifecycle : Option Std.Usize
   fields : alloc.vec.Vec ontology.Field
 
+/-- [writfold_core::ontology::Relation]
+    Source: 'crates/writfold-core/src/ontology.rs', lines 47:0-52:1
+    Visibility: public -/
+structure ontology.Relation where
+  «name» : Std.Usize
+  src : Option (alloc.vec.Vec Std.Usize)
+  dst : Option (alloc.vec.Vec Std.Usize)
+  lifecycle : Option Std.Usize
+
+/-- [writfold_core::ontology::Lifecycle]
+    Source: 'crates/writfold-core/src/ontology.rs', lines 56:0-63:1
+    Visibility: public -/
+structure ontology.Lifecycle where
+  «name» : Std.Usize
+  states : alloc.vec.Vec Std.Usize
+  edges : alloc.vec.Vec (Std.Usize × Std.Usize)
+  past : alloc.vec.Vec (Std.Usize × Std.Usize)
+  finals : alloc.vec.Vec Std.Usize
+  needs : alloc.vec.Vec (Std.Usize × Std.Usize)
+
 /-- [writfold_core::ontology::Vocabulary]
     Source: 'crates/writfold-core/src/ontology.rs', lines 67:0-72:1
     Visibility: public -/
@@ -69,6 +69,222 @@ structure ontology.Vocabulary where
   relations : alloc.vec.Vec ontology.Relation
   lifecycles : alloc.vec.Vec ontology.Lifecycle
   whole : Bool
+
+/-- [writfold_core::ontology::inverted]:
+    Source: 'crates/writfold-core/src/ontology.rs', lines 110:0-121:1
+    Visibility: public -/
+def ontology.inverted (shape : vocab.Shape) : Result Bool := do
+  match shape with
+  | vocab.Shape.Text => ok false
+  | vocab.Shape.Int lo hi =>
+    match lo with
+    | none => ok false
+    | some low =>
+      match hi with
+      | none => ok false
+      | some high => ok (high < low)
+  | vocab.Shape.Bool => ok false
+  | vocab.Shape.OneOf => ok false
+
+/-- [writfold_core::ontology::differ]:
+    Source: 'crates/writfold-core/src/ontology.rs', lines 125:0-133:1
+    Visibility: public -/
+def ontology.differ
+  (a : Option Std.Usize) (b : Option Std.Usize) : Result Bool := do
+  match a with
+  | none => ok false
+  | some x => match b with
+              | none => ok false
+              | some y => ok (x != y)
+
+/-- [writfold_core::ontology::end_empty]:
+    Source: 'crates/writfold-core/src/ontology.rs', lines 221:0-226:1 -/
+def ontology.end_empty
+  («end» : Option (alloc.vec.Vec Std.Usize)) : Result Bool := do
+  match «end» with
+  | none => ok false
+  | some ends => alloc.vec.Vec.is_empty ends
+
+/-- [writfold_core::ontology::well_formed]:
+    Source: 'crates/writfold-core/src/ontology.rs', lines 347:0-353:1
+    Visibility: public -/
+def ontology.well_formed
+  (whole : Bool) (faulty : Bool) : Result guard.Fact := do
+  let f ← account.search whole faulty
+  match f with
+  | guard.Fact.Met => ok guard.Fact.Unmet
+  | guard.Fact.Unmet => ok guard.Fact.Met
+  | guard.Fact.Unknown => ok guard.Fact.Unknown
+
+/-- [writfold_core::ontology::search::count_id]: loop body 0:
+    Source: 'crates/writfold-core/src/ontology/search.rs', lines 10:4-15:5
+    Visibility: public -/
+@[rust_loop_body]
+def ontology.search.count_id_loop.body
+  (xs : Slice Std.Usize) (x : Std.Usize) (n : Std.Usize) (i : Std.Usize) :
+  Result (ControlFlow (Std.Usize × Std.Usize) Std.Usize)
+  := do
+  let i1 := Slice.len xs
+  if i < i1
+  then
+    let i2 ← Slice.index_usize xs i
+    let n1 ← if i2 = x
+               then n + 1#usize
+               else ok n
+    let i3 ← i + 1#usize
+    ok (cont (n1, i3))
+  else ok (done n)
+
+/-- [writfold_core::ontology::search::count_id]: loop 0:
+    Source: 'crates/writfold-core/src/ontology/search.rs', lines 10:4-15:5
+    Visibility: public -/
+@[rust_loop]
+def ontology.search.count_id_loop
+  (xs : Slice Std.Usize) (x : Std.Usize) (n : Std.Usize) (i : Std.Usize) :
+  Result Std.Usize
+  := do
+  loop
+    (fun (n1, i1) => ontology.search.count_id_loop.body xs x n1 i1)
+    (n, i)
+
+/-- [writfold_core::ontology::search::count_id]:
+    Source: 'crates/writfold-core/src/ontology/search.rs', lines 7:0-17:1
+    Visibility: public -/
+@[reducible]
+def ontology.search.count_id
+  (xs : Slice Std.Usize) (x : Std.Usize) : Result Std.Usize := do
+  ontology.search.count_id_loop xs x 0#usize 0#usize
+
+/-- [writfold_core::ontology::field_hit]:
+    Source: 'crates/writfold-core/src/ontology.rs', lines 179:0-210:1
+    Visibility: public -/
+def ontology.field_hit
+  (g : ontology.Field) (f : ontology.Fault) : Result Bool := do
+  match f with
+  | ontology.Fault.KindTwice _ => ok false
+  | ontology.Fault.RelationTwice _ => ok false
+  | ontology.Fault.LifecycleTwice _ => ok false
+  | ontology.Fault.ParentUndeclared _ _ => ok false
+  | ontology.Fault.ChainBroken _ => ok false
+  | ontology.Fault.KindLifeUndeclared _ _ => ok false
+  | ontology.Fault.RelationLifeUndeclared _ _ => ok false
+  | ontology.Fault.EndEmpty _ => ok false
+  | ontology.Fault.EndUndeclared _ _ => ok false
+  | ontology.Fault.EndTwice _ _ => ok false
+  | ontology.Fault.KeyTwice _ _ => ok false
+  | ontology.Fault.BoundsInverted _ key =>
+    if g.key = key
+    then ontology.inverted g.shape
+    else ok false
+  | ontology.Fault.EnumEmpty _ key =>
+    if g.key = key
+    then
+      let b ←
+        match g.shape with
+        | vocab.Shape.Text => ok false
+        | vocab.Shape.Int _ _ => ok false
+        | vocab.Shape.Bool => ok false
+        | vocab.Shape.OneOf => ok true
+      if b
+      then alloc.vec.Vec.is_empty g.words
+      else ok false
+    else ok false
+  | ontology.Fault.EnumTwice _ key w =>
+    if g.key = key
+    then
+      let b ←
+        match g.shape with
+        | vocab.Shape.Text => ok false
+        | vocab.Shape.Int _ _ => ok false
+        | vocab.Shape.Bool => ok false
+        | vocab.Shape.OneOf => ok true
+      if b
+      then
+        let s := alloc.vec.Vec.deref g.words
+        let i ← ontology.search.count_id s w
+        ok (1#usize < i)
+      else ok false
+    else ok false
+  | ontology.Fault.LifeConflict _ _ => ok false
+  | ontology.Fault.StatesEmpty _ => ok false
+  | ontology.Fault.StateTwice _ _ => ok false
+  | ontology.Fault.EdgeUndeclared _ _ _ => ok false
+  | ontology.Fault.EdgeSelf _ _ => ok false
+  | ontology.Fault.EdgeFromFinal _ _ _ => ok false
+  | ontology.Fault.EdgeTwice _ _ _ => ok false
+  | ontology.Fault.FinalUndeclared _ _ => ok false
+  | ontology.Fault.FinalTwice _ _ => ok false
+  | ontology.Fault.NeedsNotEdge _ _ _ => ok false
+
+/-- [writfold_core::ontology::end_count]:
+    Source: 'crates/writfold-core/src/ontology.rs', lines 213:0-218:1 -/
+def ontology.end_count
+  («end» : Option (alloc.vec.Vec Std.Usize)) (n : Std.Usize) :
+  Result Std.Usize
+  := do
+  match «end» with
+  | none => ok 0#usize
+  | some ends => let s := alloc.vec.Vec.deref ends
+                 ontology.search.count_id s n
+
+/-- [writfold_core::ontology::relation_hit]:
+    Source: 'crates/writfold-core/src/ontology.rs', lines 229:0-266:1
+    Visibility: public -/
+def ontology.relation_hit
+  (d : ontology.Relation) (f : ontology.Fault) : Result Bool := do
+  match f with
+  | ontology.Fault.KindTwice _ => ok false
+  | ontology.Fault.RelationTwice _ => ok false
+  | ontology.Fault.LifecycleTwice _ => ok false
+  | ontology.Fault.ParentUndeclared _ _ => ok false
+  | ontology.Fault.ChainBroken _ => ok false
+  | ontology.Fault.KindLifeUndeclared _ _ => ok false
+  | ontology.Fault.RelationLifeUndeclared r l =>
+    if d.name = r
+    then match d.lifecycle with
+         | none => ok false
+         | some m => ok (m = l)
+    else ok false
+  | ontology.Fault.EndEmpty r =>
+    if d.name = r
+    then
+      let b ← ontology.end_empty d.src
+      if b
+      then ok true
+      else ontology.end_empty d.dst
+    else ok false
+  | ontology.Fault.EndUndeclared r n =>
+    if d.name = r
+    then
+      let i ← ontology.end_count d.src n
+      if 0#usize < i
+      then ok true
+      else let i1 ← ontology.end_count d.dst n
+           ok (0#usize < i1)
+    else ok false
+  | ontology.Fault.EndTwice r n =>
+    if d.name = r
+    then
+      let i ← ontology.end_count d.src n
+      if 1#usize < i
+      then ok true
+      else let i1 ← ontology.end_count d.dst n
+           ok (1#usize < i1)
+    else ok false
+  | ontology.Fault.KeyTwice _ _ => ok false
+  | ontology.Fault.BoundsInverted _ _ => ok false
+  | ontology.Fault.EnumEmpty _ _ => ok false
+  | ontology.Fault.EnumTwice _ _ _ => ok false
+  | ontology.Fault.LifeConflict _ _ => ok false
+  | ontology.Fault.StatesEmpty _ => ok false
+  | ontology.Fault.StateTwice _ _ => ok false
+  | ontology.Fault.EdgeUndeclared _ _ _ => ok false
+  | ontology.Fault.EdgeSelf _ _ => ok false
+  | ontology.Fault.EdgeFromFinal _ _ _ => ok false
+  | ontology.Fault.EdgeTwice _ _ _ => ok false
+  | ontology.Fault.FinalUndeclared _ _ => ok false
+  | ontology.Fault.FinalTwice _ _ => ok false
+  | ontology.Fault.NeedsNotEdge _ _ _ => ok false
 
 /-- [writfold_core::ontology::search::count_pair]: loop body 0:
     Source: 'crates/writfold-core/src/ontology/search.rs', lines 23:4-28:5
@@ -127,45 +343,6 @@ def ontology.listed
     let s1 := alloc.vec.Vec.deref d.past
     let i1 ← ontology.search.count_pair s1 a b
     ok (0#usize < i1)
-
-/-- [writfold_core::ontology::search::count_id]: loop body 0:
-    Source: 'crates/writfold-core/src/ontology/search.rs', lines 10:4-15:5
-    Visibility: public -/
-@[rust_loop_body]
-def ontology.search.count_id_loop.body
-  (xs : Slice Std.Usize) (x : Std.Usize) (n : Std.Usize) (i : Std.Usize) :
-  Result (ControlFlow (Std.Usize × Std.Usize) Std.Usize)
-  := do
-  let i1 := Slice.len xs
-  if i < i1
-  then
-    let i2 ← Slice.index_usize xs i
-    let n1 ← if i2 = x
-               then n + 1#usize
-               else ok n
-    let i3 ← i + 1#usize
-    ok (cont (n1, i3))
-  else ok (done n)
-
-/-- [writfold_core::ontology::search::count_id]: loop 0:
-    Source: 'crates/writfold-core/src/ontology/search.rs', lines 10:4-15:5
-    Visibility: public -/
-@[rust_loop]
-def ontology.search.count_id_loop
-  (xs : Slice Std.Usize) (x : Std.Usize) (n : Std.Usize) (i : Std.Usize) :
-  Result Std.Usize
-  := do
-  loop
-    (fun (n1, i1) => ontology.search.count_id_loop.body xs x n1 i1)
-    (n, i)
-
-/-- [writfold_core::ontology::search::count_id]:
-    Source: 'crates/writfold-core/src/ontology/search.rs', lines 7:0-17:1
-    Visibility: public -/
-@[reducible]
-def ontology.search.count_id
-  (xs : Slice Std.Usize) (x : Std.Usize) : Result Std.Usize := do
-  ontology.search.count_id_loop xs x 0#usize 0#usize
 
 /-- [writfold_core::ontology::life_hit]:
     Source: 'crates/writfold-core/src/ontology.rs', lines 274:0-313:1
@@ -272,13 +449,142 @@ def ontology.life_hit
       else ok false
     else ok false
 
-/-- [writfold_core::ontology::search::lifes_any]: loop body 0:
-    Source: 'crates/writfold-core/src/ontology/search.rs', lines 111:4-118:1
+/-- [writfold_core::ontology::search::count_keys]: loop body 0:
+    Source: 'crates/writfold-core/src/ontology/search.rs', lines 36:4-41:5
     Visibility: public -/
 @[rust_loop_body]
-def ontology.search.lifes_any_loop.body
-  (v : ontology.Vocabulary) (f : ontology.Fault) (i : Std.Usize) :
-  Result (ControlFlow Std.Usize Bool)
+def ontology.search.count_keys_loop.body
+  (fields : Slice ontology.Field) (key : Std.Usize) (n : Std.Usize)
+  (i : Std.Usize) :
+  Result (ControlFlow (Std.Usize × Std.Usize) Std.Usize)
+  := do
+  let i1 := Slice.len fields
+  if i < i1
+  then
+    let f ← Slice.index_usize fields i
+    let n1 ← if f.key = key
+               then n + 1#usize
+               else ok n
+    let i2 ← i + 1#usize
+    ok (cont (n1, i2))
+  else ok (done n)
+
+/-- [writfold_core::ontology::search::count_keys]: loop 0:
+    Source: 'crates/writfold-core/src/ontology/search.rs', lines 36:4-41:5
+    Visibility: public -/
+@[rust_loop]
+def ontology.search.count_keys_loop
+  (fields : Slice ontology.Field) (key : Std.Usize) (n : Std.Usize)
+  (i : Std.Usize) :
+  Result Std.Usize
+  := do
+  loop
+    (fun (n1, i1) => ontology.search.count_keys_loop.body fields key n1 i1)
+    (n, i)
+
+/-- [writfold_core::ontology::search::count_keys]:
+    Source: 'crates/writfold-core/src/ontology/search.rs', lines 33:0-43:1
+    Visibility: public -/
+@[reducible]
+def ontology.search.count_keys
+  (fields : Slice ontology.Field) (key : Std.Usize) : Result Std.Usize := do
+  ontology.search.count_keys_loop fields key 0#usize 0#usize
+
+/-- [writfold_core::ontology::search::count_kinds]: loop body 0:
+    Source: 'crates/writfold-core/src/ontology/search.rs', lines 49:4-54:5
+    Visibility: public -/
+@[rust_loop_body]
+def ontology.search.count_kinds_loop.body
+  (v : ontology.Vocabulary) («name» : Std.Usize) (n : Std.Usize)
+  (i : Std.Usize) :
+  Result (ControlFlow (Std.Usize × Std.Usize) Std.Usize)
+  := do
+  let i1 := alloc.vec.Vec.len v.kinds
+  if i < i1
+  then
+    let k ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice ontology.Kind)
+        v.kinds i
+    let n1 ← if k.name = «name»
+               then n + 1#usize
+               else ok n
+    let i2 ← i + 1#usize
+    ok (cont (n1, i2))
+  else ok (done n)
+
+/-- [writfold_core::ontology::search::count_kinds]: loop 0:
+    Source: 'crates/writfold-core/src/ontology/search.rs', lines 49:4-54:5
+    Visibility: public -/
+@[rust_loop]
+def ontology.search.count_kinds_loop
+  (v : ontology.Vocabulary) («name» : Std.Usize) (n : Std.Usize)
+  (i : Std.Usize) :
+  Result Std.Usize
+  := do
+  loop
+    (fun (n1, i1) => ontology.search.count_kinds_loop.body v «name» n1 i1)
+    (n, i)
+
+/-- [writfold_core::ontology::search::count_kinds]:
+    Source: 'crates/writfold-core/src/ontology/search.rs', lines 46:0-56:1
+    Visibility: public -/
+@[reducible]
+def ontology.search.count_kinds
+  (v : ontology.Vocabulary) («name» : Std.Usize) : Result Std.Usize := do
+  ontology.search.count_kinds_loop v «name» 0#usize 0#usize
+
+/-- [writfold_core::ontology::search::count_relations]: loop body 0:
+    Source: 'crates/writfold-core/src/ontology/search.rs', lines 62:4-67:5
+    Visibility: public -/
+@[rust_loop_body]
+def ontology.search.count_relations_loop.body
+  (v : ontology.Vocabulary) («name» : Std.Usize) (n : Std.Usize)
+  (i : Std.Usize) :
+  Result (ControlFlow (Std.Usize × Std.Usize) Std.Usize)
+  := do
+  let i1 := alloc.vec.Vec.len v.relations
+  if i < i1
+  then
+    let r ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        ontology.Relation) v.relations i
+    let n1 ← if r.name = «name»
+               then n + 1#usize
+               else ok n
+    let i2 ← i + 1#usize
+    ok (cont (n1, i2))
+  else ok (done n)
+
+/-- [writfold_core::ontology::search::count_relations]: loop 0:
+    Source: 'crates/writfold-core/src/ontology/search.rs', lines 62:4-67:5
+    Visibility: public -/
+@[rust_loop]
+def ontology.search.count_relations_loop
+  (v : ontology.Vocabulary) («name» : Std.Usize) (n : Std.Usize)
+  (i : Std.Usize) :
+  Result Std.Usize
+  := do
+  loop
+    (fun (n1, i1) => ontology.search.count_relations_loop.body v «name» n1
+      i1)
+    (n, i)
+
+/-- [writfold_core::ontology::search::count_relations]:
+    Source: 'crates/writfold-core/src/ontology/search.rs', lines 59:0-69:1
+    Visibility: public -/
+@[reducible]
+def ontology.search.count_relations
+  (v : ontology.Vocabulary) («name» : Std.Usize) : Result Std.Usize := do
+  ontology.search.count_relations_loop v «name» 0#usize 0#usize
+
+/-- [writfold_core::ontology::search::count_lifes]: loop body 0:
+    Source: 'crates/writfold-core/src/ontology/search.rs', lines 75:4-80:5
+    Visibility: public -/
+@[rust_loop_body]
+def ontology.search.count_lifes_loop.body
+  (v : ontology.Vocabulary) («name» : Std.Usize) (n : Std.Usize)
+  (i : Std.Usize) :
+  Result (ControlFlow (Std.Usize × Std.Usize) Std.Usize)
   := do
   let i1 := alloc.vec.Vec.len v.lifecycles
   if i < i1
@@ -286,110 +592,33 @@ def ontology.search.lifes_any_loop.body
     let l ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
         ontology.Lifecycle) v.lifecycles i
-    let b ← ontology.life_hit l f
-    if b
-    then ok (done true)
-    else let i2 ← i + 1#usize
-         ok (cont i2)
-  else ok (done false)
+    let n1 ← if l.name = «name»
+               then n + 1#usize
+               else ok n
+    let i2 ← i + 1#usize
+    ok (cont (n1, i2))
+  else ok (done n)
 
-/-- [writfold_core::ontology::search::lifes_any]: loop 0:
-    Source: 'crates/writfold-core/src/ontology/search.rs', lines 111:4-118:1
+/-- [writfold_core::ontology::search::count_lifes]: loop 0:
+    Source: 'crates/writfold-core/src/ontology/search.rs', lines 75:4-80:5
     Visibility: public -/
 @[rust_loop]
-def ontology.search.lifes_any_loop
-  (v : ontology.Vocabulary) (f : ontology.Fault) (i : Std.Usize) :
-  Result Bool
-  := do
-  loop
-    (fun i1 => ontology.search.lifes_any_loop.body v f i1)
-    i
-
-/-- [writfold_core::ontology::search::lifes_any]:
-    Source: 'crates/writfold-core/src/ontology/search.rs', lines 109:0-118:1
-    Visibility: public -/
-@[reducible]
-def ontology.search.lifes_any
-  (v : ontology.Vocabulary) (f : ontology.Fault) : Result Bool := do
-  ontology.search.lifes_any_loop v f 0#usize
-
-/-- [writfold_core::ontology::end_empty]:
-    Source: 'crates/writfold-core/src/ontology.rs', lines 221:0-226:1 -/
-def ontology.end_empty
-  («end» : Option (alloc.vec.Vec Std.Usize)) : Result Bool := do
-  match «end» with
-  | none => ok false
-  | some ends => alloc.vec.Vec.is_empty ends
-
-/-- [writfold_core::ontology::end_count]:
-    Source: 'crates/writfold-core/src/ontology.rs', lines 213:0-218:1 -/
-def ontology.end_count
-  («end» : Option (alloc.vec.Vec Std.Usize)) (n : Std.Usize) :
+def ontology.search.count_lifes_loop
+  (v : ontology.Vocabulary) («name» : Std.Usize) (n : Std.Usize)
+  (i : Std.Usize) :
   Result Std.Usize
   := do
-  match «end» with
-  | none => ok 0#usize
-  | some ends => let s := alloc.vec.Vec.deref ends
-                 ontology.search.count_id s n
+  loop
+    (fun (n1, i1) => ontology.search.count_lifes_loop.body v «name» n1 i1)
+    (n, i)
 
-/-- [writfold_core::ontology::relation_hit]:
-    Source: 'crates/writfold-core/src/ontology.rs', lines 229:0-266:1
+/-- [writfold_core::ontology::search::count_lifes]:
+    Source: 'crates/writfold-core/src/ontology/search.rs', lines 72:0-82:1
     Visibility: public -/
-def ontology.relation_hit
-  (d : ontology.Relation) (f : ontology.Fault) : Result Bool := do
-  match f with
-  | ontology.Fault.KindTwice _ => ok false
-  | ontology.Fault.RelationTwice _ => ok false
-  | ontology.Fault.LifecycleTwice _ => ok false
-  | ontology.Fault.ParentUndeclared _ _ => ok false
-  | ontology.Fault.ChainBroken _ => ok false
-  | ontology.Fault.KindLifeUndeclared _ _ => ok false
-  | ontology.Fault.RelationLifeUndeclared r l =>
-    if d.name = r
-    then match d.lifecycle with
-         | none => ok false
-         | some m => ok (m = l)
-    else ok false
-  | ontology.Fault.EndEmpty r =>
-    if d.name = r
-    then
-      let b ← ontology.end_empty d.src
-      if b
-      then ok true
-      else ontology.end_empty d.dst
-    else ok false
-  | ontology.Fault.EndUndeclared r n =>
-    if d.name = r
-    then
-      let i ← ontology.end_count d.src n
-      if 0#usize < i
-      then ok true
-      else let i1 ← ontology.end_count d.dst n
-           ok (0#usize < i1)
-    else ok false
-  | ontology.Fault.EndTwice r n =>
-    if d.name = r
-    then
-      let i ← ontology.end_count d.src n
-      if 1#usize < i
-      then ok true
-      else let i1 ← ontology.end_count d.dst n
-           ok (1#usize < i1)
-    else ok false
-  | ontology.Fault.KeyTwice _ _ => ok false
-  | ontology.Fault.BoundsInverted _ _ => ok false
-  | ontology.Fault.EnumEmpty _ _ => ok false
-  | ontology.Fault.EnumTwice _ _ _ => ok false
-  | ontology.Fault.LifeConflict _ _ => ok false
-  | ontology.Fault.StatesEmpty _ => ok false
-  | ontology.Fault.StateTwice _ _ => ok false
-  | ontology.Fault.EdgeUndeclared _ _ _ => ok false
-  | ontology.Fault.EdgeSelf _ _ => ok false
-  | ontology.Fault.EdgeFromFinal _ _ _ => ok false
-  | ontology.Fault.EdgeTwice _ _ _ => ok false
-  | ontology.Fault.FinalUndeclared _ _ => ok false
-  | ontology.Fault.FinalTwice _ _ => ok false
-  | ontology.Fault.NeedsNotEdge _ _ _ => ok false
+@[reducible]
+def ontology.search.count_lifes
+  (v : ontology.Vocabulary) («name» : Std.Usize) : Result Std.Usize := do
+  ontology.search.count_lifes_loop v «name» 0#usize 0#usize
 
 /-- [writfold_core::ontology::search::relations_any]: loop body 0:
     Source: 'crates/writfold-core/src/ontology/search.rs', lines 99:4-106:1
@@ -431,6 +660,86 @@ def ontology.search.relations_any_loop
 def ontology.search.relations_any
   (v : ontology.Vocabulary) (f : ontology.Fault) : Result Bool := do
   ontology.search.relations_any_loop v f 0#usize
+
+/-- [writfold_core::ontology::search::lifes_any]: loop body 0:
+    Source: 'crates/writfold-core/src/ontology/search.rs', lines 111:4-118:1
+    Visibility: public -/
+@[rust_loop_body]
+def ontology.search.lifes_any_loop.body
+  (v : ontology.Vocabulary) (f : ontology.Fault) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i1 := alloc.vec.Vec.len v.lifecycles
+  if i < i1
+  then
+    let l ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        ontology.Lifecycle) v.lifecycles i
+    let b ← ontology.life_hit l f
+    if b
+    then ok (done true)
+    else let i2 ← i + 1#usize
+         ok (cont i2)
+  else ok (done false)
+
+/-- [writfold_core::ontology::search::lifes_any]: loop 0:
+    Source: 'crates/writfold-core/src/ontology/search.rs', lines 111:4-118:1
+    Visibility: public -/
+@[rust_loop]
+def ontology.search.lifes_any_loop
+  (v : ontology.Vocabulary) (f : ontology.Fault) (i : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun i1 => ontology.search.lifes_any_loop.body v f i1)
+    i
+
+/-- [writfold_core::ontology::search::lifes_any]:
+    Source: 'crates/writfold-core/src/ontology/search.rs', lines 109:0-118:1
+    Visibility: public -/
+@[reducible]
+def ontology.search.lifes_any
+  (v : ontology.Vocabulary) (f : ontology.Fault) : Result Bool := do
+  ontology.search.lifes_any_loop v f 0#usize
+
+/-- [writfold_core::ontology::search::fields_any]: loop body 0:
+    Source: 'crates/writfold-core/src/ontology/search.rs', lines 123:4-130:1
+    Visibility: public -/
+@[rust_loop_body]
+def ontology.search.fields_any_loop.body
+  (fields : Slice ontology.Field) (f : ontology.Fault) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i1 := Slice.len fields
+  if i < i1
+  then
+    let f1 ← Slice.index_usize fields i
+    let b ← ontology.field_hit f1 f
+    if b
+    then ok (done true)
+    else let i2 ← i + 1#usize
+         ok (cont i2)
+  else ok (done false)
+
+/-- [writfold_core::ontology::search::fields_any]: loop 0:
+    Source: 'crates/writfold-core/src/ontology/search.rs', lines 123:4-130:1
+    Visibility: public -/
+@[rust_loop]
+def ontology.search.fields_any_loop
+  (fields : Slice ontology.Field) (f : ontology.Fault) (i : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun i1 => ontology.search.fields_any_loop.body fields f i1)
+    i
+
+/-- [writfold_core::ontology::search::fields_any]:
+    Source: 'crates/writfold-core/src/ontology/search.rs', lines 121:0-130:1
+    Visibility: public -/
+@[reducible]
+def ontology.search.fields_any
+  (fields : Slice ontology.Field) (f : ontology.Fault) : Result Bool := do
+  ontology.search.fields_any_loop fields f 0#usize
 
 /-- [writfold_core::ontology::search::up]: loop body 0:
     Source: 'crates/writfold-core/src/ontology/search.rs', lines 150:4-160:1
@@ -539,17 +848,6 @@ def ontology.search.climb
   ontology.search.climb_loop v.kinds v.relations v.lifecycles v.whole a k fuel
     false
 
-/-- [writfold_core::ontology::differ]:
-    Source: 'crates/writfold-core/src/ontology.rs', lines 125:0-133:1
-    Visibility: public -/
-def ontology.differ
-  (a : Option Std.Usize) (b : Option Std.Usize) : Result Bool := do
-  match a with
-  | none => ok false
-  | some x => match b with
-              | none => ok false
-              | some y => ok (x != y)
-
 /-- [writfold_core::ontology::search::conflict_any]: loop body 0:
     Source: 'crates/writfold-core/src/ontology/search.rs', lines 136:4-144:1
     Visibility: public -/
@@ -604,163 +902,6 @@ def ontology.search.conflict_any
   Result Bool
   := do
   ontology.search.conflict_any_loop v life k a 0#usize
-
-/-- [writfold_core::ontology::inverted]:
-    Source: 'crates/writfold-core/src/ontology.rs', lines 110:0-121:1
-    Visibility: public -/
-def ontology.inverted (shape : vocab.Shape) : Result Bool := do
-  match shape with
-  | vocab.Shape.Text => ok false
-  | vocab.Shape.Int lo hi =>
-    match lo with
-    | none => ok false
-    | some low =>
-      match hi with
-      | none => ok false
-      | some high => ok (high < low)
-  | vocab.Shape.Bool => ok false
-  | vocab.Shape.OneOf => ok false
-
-/-- [writfold_core::ontology::field_hit]:
-    Source: 'crates/writfold-core/src/ontology.rs', lines 179:0-210:1
-    Visibility: public -/
-def ontology.field_hit
-  (g : ontology.Field) (f : ontology.Fault) : Result Bool := do
-  match f with
-  | ontology.Fault.KindTwice _ => ok false
-  | ontology.Fault.RelationTwice _ => ok false
-  | ontology.Fault.LifecycleTwice _ => ok false
-  | ontology.Fault.ParentUndeclared _ _ => ok false
-  | ontology.Fault.ChainBroken _ => ok false
-  | ontology.Fault.KindLifeUndeclared _ _ => ok false
-  | ontology.Fault.RelationLifeUndeclared _ _ => ok false
-  | ontology.Fault.EndEmpty _ => ok false
-  | ontology.Fault.EndUndeclared _ _ => ok false
-  | ontology.Fault.EndTwice _ _ => ok false
-  | ontology.Fault.KeyTwice _ _ => ok false
-  | ontology.Fault.BoundsInverted _ key =>
-    if g.key = key
-    then ontology.inverted g.shape
-    else ok false
-  | ontology.Fault.EnumEmpty _ key =>
-    if g.key = key
-    then
-      let b ←
-        match g.shape with
-        | vocab.Shape.Text => ok false
-        | vocab.Shape.Int _ _ => ok false
-        | vocab.Shape.Bool => ok false
-        | vocab.Shape.OneOf => ok true
-      if b
-      then alloc.vec.Vec.is_empty g.words
-      else ok false
-    else ok false
-  | ontology.Fault.EnumTwice _ key w =>
-    if g.key = key
-    then
-      let b ←
-        match g.shape with
-        | vocab.Shape.Text => ok false
-        | vocab.Shape.Int _ _ => ok false
-        | vocab.Shape.Bool => ok false
-        | vocab.Shape.OneOf => ok true
-      if b
-      then
-        let s := alloc.vec.Vec.deref g.words
-        let i ← ontology.search.count_id s w
-        ok (1#usize < i)
-      else ok false
-    else ok false
-  | ontology.Fault.LifeConflict _ _ => ok false
-  | ontology.Fault.StatesEmpty _ => ok false
-  | ontology.Fault.StateTwice _ _ => ok false
-  | ontology.Fault.EdgeUndeclared _ _ _ => ok false
-  | ontology.Fault.EdgeSelf _ _ => ok false
-  | ontology.Fault.EdgeFromFinal _ _ _ => ok false
-  | ontology.Fault.EdgeTwice _ _ _ => ok false
-  | ontology.Fault.FinalUndeclared _ _ => ok false
-  | ontology.Fault.FinalTwice _ _ => ok false
-  | ontology.Fault.NeedsNotEdge _ _ _ => ok false
-
-/-- [writfold_core::ontology::search::fields_any]: loop body 0:
-    Source: 'crates/writfold-core/src/ontology/search.rs', lines 123:4-130:1
-    Visibility: public -/
-@[rust_loop_body]
-def ontology.search.fields_any_loop.body
-  (fields : Slice ontology.Field) (f : ontology.Fault) (i : Std.Usize) :
-  Result (ControlFlow Std.Usize Bool)
-  := do
-  let i1 := Slice.len fields
-  if i < i1
-  then
-    let f1 ← Slice.index_usize fields i
-    let b ← ontology.field_hit f1 f
-    if b
-    then ok (done true)
-    else let i2 ← i + 1#usize
-         ok (cont i2)
-  else ok (done false)
-
-/-- [writfold_core::ontology::search::fields_any]: loop 0:
-    Source: 'crates/writfold-core/src/ontology/search.rs', lines 123:4-130:1
-    Visibility: public -/
-@[rust_loop]
-def ontology.search.fields_any_loop
-  (fields : Slice ontology.Field) (f : ontology.Fault) (i : Std.Usize) :
-  Result Bool
-  := do
-  loop
-    (fun i1 => ontology.search.fields_any_loop.body fields f i1)
-    i
-
-/-- [writfold_core::ontology::search::fields_any]:
-    Source: 'crates/writfold-core/src/ontology/search.rs', lines 121:0-130:1
-    Visibility: public -/
-@[reducible]
-def ontology.search.fields_any
-  (fields : Slice ontology.Field) (f : ontology.Fault) : Result Bool := do
-  ontology.search.fields_any_loop fields f 0#usize
-
-/-- [writfold_core::ontology::search::count_keys]: loop body 0:
-    Source: 'crates/writfold-core/src/ontology/search.rs', lines 36:4-41:5
-    Visibility: public -/
-@[rust_loop_body]
-def ontology.search.count_keys_loop.body
-  (fields : Slice ontology.Field) (key : Std.Usize) (n : Std.Usize)
-  (i : Std.Usize) :
-  Result (ControlFlow (Std.Usize × Std.Usize) Std.Usize)
-  := do
-  let i1 := Slice.len fields
-  if i < i1
-  then
-    let f ← Slice.index_usize fields i
-    let n1 ← if f.key = key
-               then n + 1#usize
-               else ok n
-    let i2 ← i + 1#usize
-    ok (cont (n1, i2))
-  else ok (done n)
-
-/-- [writfold_core::ontology::search::count_keys]: loop 0:
-    Source: 'crates/writfold-core/src/ontology/search.rs', lines 36:4-41:5
-    Visibility: public -/
-@[rust_loop]
-def ontology.search.count_keys_loop
-  (fields : Slice ontology.Field) (key : Std.Usize) (n : Std.Usize)
-  (i : Std.Usize) :
-  Result Std.Usize
-  := do
-  loop
-    (fun (n1, i1) => ontology.search.count_keys_loop.body fields key n1 i1)
-    (n, i)
-
-/-- [writfold_core::ontology::search::count_keys]:
-    Source: 'crates/writfold-core/src/ontology/search.rs', lines 33:0-43:1
-    Visibility: public -/
-@[reducible]
-def ontology.search.count_keys
-  (fields : Slice ontology.Field) (key : Std.Usize) : Result Std.Usize := do
-  ontology.search.count_keys_loop fields key 0#usize 0#usize
 
 /-- [writfold_core::ontology::kind_hit]:
     Source: 'crates/writfold-core/src/ontology.rs', lines 137:0-176:1
@@ -871,136 +1012,6 @@ def ontology.search.kinds_any
   (v : ontology.Vocabulary) (f : ontology.Fault) : Result Bool := do
   ontology.search.kinds_any_loop v f 0#usize
 
-/-- [writfold_core::ontology::search::count_lifes]: loop body 0:
-    Source: 'crates/writfold-core/src/ontology/search.rs', lines 75:4-80:5
-    Visibility: public -/
-@[rust_loop_body]
-def ontology.search.count_lifes_loop.body
-  (v : ontology.Vocabulary) («name» : Std.Usize) (n : Std.Usize)
-  (i : Std.Usize) :
-  Result (ControlFlow (Std.Usize × Std.Usize) Std.Usize)
-  := do
-  let i1 := alloc.vec.Vec.len v.lifecycles
-  if i < i1
-  then
-    let l ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-        ontology.Lifecycle) v.lifecycles i
-    let n1 ← if l.name = «name»
-               then n + 1#usize
-               else ok n
-    let i2 ← i + 1#usize
-    ok (cont (n1, i2))
-  else ok (done n)
-
-/-- [writfold_core::ontology::search::count_lifes]: loop 0:
-    Source: 'crates/writfold-core/src/ontology/search.rs', lines 75:4-80:5
-    Visibility: public -/
-@[rust_loop]
-def ontology.search.count_lifes_loop
-  (v : ontology.Vocabulary) («name» : Std.Usize) (n : Std.Usize)
-  (i : Std.Usize) :
-  Result Std.Usize
-  := do
-  loop
-    (fun (n1, i1) => ontology.search.count_lifes_loop.body v «name» n1 i1)
-    (n, i)
-
-/-- [writfold_core::ontology::search::count_lifes]:
-    Source: 'crates/writfold-core/src/ontology/search.rs', lines 72:0-82:1
-    Visibility: public -/
-@[reducible]
-def ontology.search.count_lifes
-  (v : ontology.Vocabulary) («name» : Std.Usize) : Result Std.Usize := do
-  ontology.search.count_lifes_loop v «name» 0#usize 0#usize
-
-/-- [writfold_core::ontology::search::count_relations]: loop body 0:
-    Source: 'crates/writfold-core/src/ontology/search.rs', lines 62:4-67:5
-    Visibility: public -/
-@[rust_loop_body]
-def ontology.search.count_relations_loop.body
-  (v : ontology.Vocabulary) («name» : Std.Usize) (n : Std.Usize)
-  (i : Std.Usize) :
-  Result (ControlFlow (Std.Usize × Std.Usize) Std.Usize)
-  := do
-  let i1 := alloc.vec.Vec.len v.relations
-  if i < i1
-  then
-    let r ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-        ontology.Relation) v.relations i
-    let n1 ← if r.name = «name»
-               then n + 1#usize
-               else ok n
-    let i2 ← i + 1#usize
-    ok (cont (n1, i2))
-  else ok (done n)
-
-/-- [writfold_core::ontology::search::count_relations]: loop 0:
-    Source: 'crates/writfold-core/src/ontology/search.rs', lines 62:4-67:5
-    Visibility: public -/
-@[rust_loop]
-def ontology.search.count_relations_loop
-  (v : ontology.Vocabulary) («name» : Std.Usize) (n : Std.Usize)
-  (i : Std.Usize) :
-  Result Std.Usize
-  := do
-  loop
-    (fun (n1, i1) => ontology.search.count_relations_loop.body v «name» n1
-      i1)
-    (n, i)
-
-/-- [writfold_core::ontology::search::count_relations]:
-    Source: 'crates/writfold-core/src/ontology/search.rs', lines 59:0-69:1
-    Visibility: public -/
-@[reducible]
-def ontology.search.count_relations
-  (v : ontology.Vocabulary) («name» : Std.Usize) : Result Std.Usize := do
-  ontology.search.count_relations_loop v «name» 0#usize 0#usize
-
-/-- [writfold_core::ontology::search::count_kinds]: loop body 0:
-    Source: 'crates/writfold-core/src/ontology/search.rs', lines 49:4-54:5
-    Visibility: public -/
-@[rust_loop_body]
-def ontology.search.count_kinds_loop.body
-  (v : ontology.Vocabulary) («name» : Std.Usize) (n : Std.Usize)
-  (i : Std.Usize) :
-  Result (ControlFlow (Std.Usize × Std.Usize) Std.Usize)
-  := do
-  let i1 := alloc.vec.Vec.len v.kinds
-  if i < i1
-  then
-    let k ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice ontology.Kind)
-        v.kinds i
-    let n1 ← if k.name = «name»
-               then n + 1#usize
-               else ok n
-    let i2 ← i + 1#usize
-    ok (cont (n1, i2))
-  else ok (done n)
-
-/-- [writfold_core::ontology::search::count_kinds]: loop 0:
-    Source: 'crates/writfold-core/src/ontology/search.rs', lines 49:4-54:5
-    Visibility: public -/
-@[rust_loop]
-def ontology.search.count_kinds_loop
-  (v : ontology.Vocabulary) («name» : Std.Usize) (n : Std.Usize)
-  (i : Std.Usize) :
-  Result Std.Usize
-  := do
-  loop
-    (fun (n1, i1) => ontology.search.count_kinds_loop.body v «name» n1 i1)
-    (n, i)
-
-/-- [writfold_core::ontology::search::count_kinds]:
-    Source: 'crates/writfold-core/src/ontology/search.rs', lines 46:0-56:1
-    Visibility: public -/
-@[reducible]
-def ontology.search.count_kinds
-  (v : ontology.Vocabulary) («name» : Std.Usize) : Result Std.Usize := do
-  ontology.search.count_kinds_loop v «name» 0#usize 0#usize
-
 /-- [writfold_core::ontology::bad]:
     Source: 'crates/writfold-core/src/ontology.rs', lines 316:0-342:1
     Visibility: public -/
@@ -1075,315 +1086,230 @@ def ontology.candidates.keep
     else ok out
   else ok out
 
-/-- [writfold_core::ontology::candidates::needs_faults]: loop body 0:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 233:4-237:5
+/-- [writfold_core::ontology::candidates::conflict_faults]: loop body 0:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 57:4-60:5
     Visibility: public -/
 @[rust_loop_body]
-def ontology.candidates.needs_faults_loop.body
-  (v : ontology.Vocabulary) (l : Std.Usize)
-  (needs : Slice (Std.Usize × Std.Usize)) (out : alloc.vec.Vec ontology.Fault)
-  (i : Std.Usize) :
-  Result (ControlFlow ((alloc.vec.Vec ontology.Fault) × Std.Usize)
-    (alloc.vec.Vec ontology.Fault))
-  := do
-  let i1 := Slice.len needs
-  if i < i1
-  then
-    let (i2, i3) ← Slice.index_usize needs i
-    let out1 ←
-      ontology.candidates.keep v (ontology.Fault.NeedsNotEdge l i2 i3) out
-    let i4 ← i + 1#usize
-    ok (cont (out1, i4))
-  else ok (done out)
-
-/-- [writfold_core::ontology::candidates::needs_faults]: loop 0:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 233:4-237:5
-    Visibility: public -/
-@[rust_loop]
-def ontology.candidates.needs_faults_loop
-  (v : ontology.Vocabulary) (l : Std.Usize)
-  (needs : Slice (Std.Usize × Std.Usize)) (out : alloc.vec.Vec ontology.Fault)
-  (i : Std.Usize) :
-  Result (alloc.vec.Vec ontology.Fault)
-  := do
-  loop
-    (fun (out1, i1) => ontology.candidates.needs_faults_loop.body v l needs
-      out1 i1)
-    (out, i)
-
-/-- [writfold_core::ontology::candidates::needs_faults]:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 225:0-239:1
-    Visibility: public -/
-@[reducible]
-def ontology.candidates.needs_faults
-  (v : ontology.Vocabulary) (l : Std.Usize)
-  (needs : Slice (Std.Usize × Std.Usize)) (out : alloc.vec.Vec ontology.Fault)
-  :
-  Result (alloc.vec.Vec ontology.Fault)
-  := do
-  ontology.candidates.needs_faults_loop v l needs out 0#usize
-
-/-- [writfold_core::ontology::candidates::finals_faults]: loop body 0:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 216:4-220:5
-    Visibility: public -/
-@[rust_loop_body]
-def ontology.candidates.finals_faults_loop.body
-  (v : ontology.Vocabulary) (l : Std.Usize) (finals : Slice Std.Usize)
+def ontology.candidates.conflict_faults_loop.body
+  (v : ontology.Vocabulary) (k : Std.Usize)
   (out : alloc.vec.Vec ontology.Fault) (i : Std.Usize) :
   Result (ControlFlow ((alloc.vec.Vec ontology.Fault) × Std.Usize)
     (alloc.vec.Vec ontology.Fault))
   := do
-  let i1 := Slice.len finals
+  let i1 := alloc.vec.Vec.len v.kinds
   if i < i1
   then
-    let i2 ← Slice.index_usize finals i
+    let k1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice ontology.Kind)
+        v.kinds i
     let out1 ←
-      ontology.candidates.keep v (ontology.Fault.FinalUndeclared l i2) out
-    let out2 ←
-      ontology.candidates.keep v (ontology.Fault.FinalTwice l i2) out1
-    let i3 ← i + 1#usize
-    ok (cont (out2, i3))
-  else ok (done out)
-
-/-- [writfold_core::ontology::candidates::finals_faults]: loop 0:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 216:4-220:5
-    Visibility: public -/
-@[rust_loop]
-def ontology.candidates.finals_faults_loop
-  (v : ontology.Vocabulary) (l : Std.Usize) (finals : Slice Std.Usize)
-  (out : alloc.vec.Vec ontology.Fault) (i : Std.Usize) :
-  Result (alloc.vec.Vec ontology.Fault)
-  := do
-  loop
-    (fun (out1, i1) => ontology.candidates.finals_faults_loop.body v l finals
-      out1 i1)
-    (out, i)
-
-/-- [writfold_core::ontology::candidates::finals_faults]:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 213:0-222:1
-    Visibility: public -/
-@[reducible]
-def ontology.candidates.finals_faults
-  (v : ontology.Vocabulary) (l : Std.Usize) (finals : Slice Std.Usize)
-  (out : alloc.vec.Vec ontology.Fault) :
-  Result (alloc.vec.Vec ontology.Fault)
-  := do
-  ontology.candidates.finals_faults_loop v l finals out 0#usize
-
-/-- [writfold_core::ontology::candidates::selfs_faults]: loop body 0:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 205:4-208:5
-    Visibility: public -/
-@[rust_loop_body]
-def ontology.candidates.selfs_faults_loop.body
-  (v : ontology.Vocabulary) (l : Std.Usize)
-  (edges : Slice (Std.Usize × Std.Usize)) (out : alloc.vec.Vec ontology.Fault)
-  (i : Std.Usize) :
-  Result (ControlFlow ((alloc.vec.Vec ontology.Fault) × Std.Usize)
-    (alloc.vec.Vec ontology.Fault))
-  := do
-  let i1 := Slice.len edges
-  if i < i1
-  then
-    let (i2, _) ← Slice.index_usize edges i
-    let out1 ← ontology.candidates.keep v (ontology.Fault.EdgeSelf l i2) out
-    let i3 ← i + 1#usize
-    ok (cont (out1, i3))
-  else ok (done out)
-
-/-- [writfold_core::ontology::candidates::selfs_faults]: loop 0:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 205:4-208:5
-    Visibility: public -/
-@[rust_loop]
-def ontology.candidates.selfs_faults_loop
-  (v : ontology.Vocabulary) (l : Std.Usize)
-  (edges : Slice (Std.Usize × Std.Usize)) (out : alloc.vec.Vec ontology.Fault)
-  (i : Std.Usize) :
-  Result (alloc.vec.Vec ontology.Fault)
-  := do
-  loop
-    (fun (out1, i1) => ontology.candidates.selfs_faults_loop.body v l edges
-      out1 i1)
-    (out, i)
-
-/-- [writfold_core::ontology::candidates::selfs_faults]:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 197:0-210:1
-    Visibility: public -/
-@[reducible]
-def ontology.candidates.selfs_faults
-  (v : ontology.Vocabulary) (l : Std.Usize)
-  (edges : Slice (Std.Usize × Std.Usize)) (out : alloc.vec.Vec ontology.Fault)
-  :
-  Result (alloc.vec.Vec ontology.Fault)
-  := do
-  ontology.candidates.selfs_faults_loop v l edges out 0#usize
-
-/-- [writfold_core::ontology::candidates::edges_faults]: loop body 0:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 186:4-192:5
-    Visibility: public -/
-@[rust_loop_body]
-def ontology.candidates.edges_faults_loop.body
-  (v : ontology.Vocabulary) (l : Std.Usize)
-  (edges : Slice (Std.Usize × Std.Usize)) (out : alloc.vec.Vec ontology.Fault)
-  (i : Std.Usize) :
-  Result (ControlFlow ((alloc.vec.Vec ontology.Fault) × Std.Usize)
-    (alloc.vec.Vec ontology.Fault))
-  := do
-  let i1 := Slice.len edges
-  if i < i1
-  then
-    let (i2, i3) ← Slice.index_usize edges i
-    let out1 ←
-      ontology.candidates.keep v (ontology.Fault.EdgeUndeclared l i2 i3) out
-    let out2 ←
-      ontology.candidates.keep v (ontology.Fault.EdgeFromFinal l i2 i3) out1
-    let out3 ←
-      ontology.candidates.keep v (ontology.Fault.EdgeTwice l i2 i3) out2
-    let i4 ← i + 1#usize
-    ok (cont (out3, i4))
-  else ok (done out)
-
-/-- [writfold_core::ontology::candidates::edges_faults]: loop 0:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 186:4-192:5
-    Visibility: public -/
-@[rust_loop]
-def ontology.candidates.edges_faults_loop
-  (v : ontology.Vocabulary) (l : Std.Usize)
-  (edges : Slice (Std.Usize × Std.Usize)) (out : alloc.vec.Vec ontology.Fault)
-  (i : Std.Usize) :
-  Result (alloc.vec.Vec ontology.Fault)
-  := do
-  loop
-    (fun (out1, i1) => ontology.candidates.edges_faults_loop.body v l edges
-      out1 i1)
-    (out, i)
-
-/-- [writfold_core::ontology::candidates::edges_faults]:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 178:0-194:1
-    Visibility: public -/
-@[reducible]
-def ontology.candidates.edges_faults
-  (v : ontology.Vocabulary) (l : Std.Usize)
-  (edges : Slice (Std.Usize × Std.Usize)) (out : alloc.vec.Vec ontology.Fault)
-  :
-  Result (alloc.vec.Vec ontology.Fault)
-  := do
-  ontology.candidates.edges_faults_loop v l edges out 0#usize
-
-/-- [writfold_core::ontology::candidates::states_faults]: loop body 0:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 170:4-173:5
-    Visibility: public -/
-@[rust_loop_body]
-def ontology.candidates.states_faults_loop.body
-  (v : ontology.Vocabulary) (l : Std.Usize) (states : Slice Std.Usize)
-  (out : alloc.vec.Vec ontology.Fault) (i : Std.Usize) :
-  Result (ControlFlow ((alloc.vec.Vec ontology.Fault) × Std.Usize)
-    (alloc.vec.Vec ontology.Fault))
-  := do
-  let i1 := Slice.len states
-  if i < i1
-  then
-    let i2 ← Slice.index_usize states i
-    let out1 ←
-      ontology.candidates.keep v (ontology.Fault.StateTwice l i2) out
-    let i3 ← i + 1#usize
-    ok (cont (out1, i3))
-  else ok (done out)
-
-/-- [writfold_core::ontology::candidates::states_faults]: loop 0:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 170:4-173:5
-    Visibility: public -/
-@[rust_loop]
-def ontology.candidates.states_faults_loop
-  (v : ontology.Vocabulary) (l : Std.Usize) (states : Slice Std.Usize)
-  (out : alloc.vec.Vec ontology.Fault) (i : Std.Usize) :
-  Result (alloc.vec.Vec ontology.Fault)
-  := do
-  loop
-    (fun (out1, i1) => ontology.candidates.states_faults_loop.body v l states
-      out1 i1)
-    (out, i)
-
-/-- [writfold_core::ontology::candidates::states_faults]:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 167:0-175:1
-    Visibility: public -/
-@[reducible]
-def ontology.candidates.states_faults
-  (v : ontology.Vocabulary) (l : Std.Usize) (states : Slice Std.Usize)
-  (out : alloc.vec.Vec ontology.Fault) :
-  Result (alloc.vec.Vec ontology.Fault)
-  := do
-  ontology.candidates.states_faults_loop v l states out 0#usize
-
-/-- [writfold_core::ontology::candidates::life_faults]:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 153:0-164:1
-    Visibility: public -/
-def ontology.candidates.life_faults
-  (v : ontology.Vocabulary) (d : ontology.Lifecycle)
-  (out : alloc.vec.Vec ontology.Fault) :
-  Result (alloc.vec.Vec ontology.Fault)
-  := do
-  let out1 ←
-    ontology.candidates.keep v (ontology.Fault.LifecycleTwice d.name) out
-  let out2 ←
-    ontology.candidates.keep v (ontology.Fault.StatesEmpty d.name) out1
-  let s := alloc.vec.Vec.deref d.states
-  let out3 ← ontology.candidates.states_faults v d.name s out2
-  let s1 := alloc.vec.Vec.deref d.edges
-  let out4 ← ontology.candidates.edges_faults v d.name s1 out3
-  let s2 := alloc.vec.Vec.deref d.past
-  let out5 ← ontology.candidates.edges_faults v d.name s2 out4
-  let s3 := alloc.vec.Vec.deref d.edges
-  let out6 ← ontology.candidates.selfs_faults v d.name s3 out5
-  let s4 := alloc.vec.Vec.deref d.past
-  let out7 ← ontology.candidates.selfs_faults v d.name s4 out6
-  let s5 := alloc.vec.Vec.deref d.finals
-  let out8 ← ontology.candidates.finals_faults v d.name s5 out7
-  let s6 := alloc.vec.Vec.deref d.needs
-  ontology.candidates.needs_faults v d.name s6 out8
-
-/-- [writfold_core::ontology::candidates::lifes_faults]: loop body 0:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 145:4-148:5
-    Visibility: public -/
-@[rust_loop_body]
-def ontology.candidates.lifes_faults_loop.body
-  (v : ontology.Vocabulary) (out : alloc.vec.Vec ontology.Fault)
-  (i : Std.Usize) :
-  Result (ControlFlow ((alloc.vec.Vec ontology.Fault) × Std.Usize)
-    (alloc.vec.Vec ontology.Fault))
-  := do
-  let i1 := alloc.vec.Vec.len v.lifecycles
-  if i < i1
-  then
-    let l ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-        ontology.Lifecycle) v.lifecycles i
-    let out1 ← ontology.candidates.life_faults v l out
+      ontology.candidates.keep v (ontology.Fault.LifeConflict k k1.name) out
     let i2 ← i + 1#usize
     ok (cont (out1, i2))
   else ok (done out)
 
-/-- [writfold_core::ontology::candidates::lifes_faults]: loop 0:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 145:4-148:5
+/-- [writfold_core::ontology::candidates::conflict_faults]: loop 0:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 57:4-60:5
     Visibility: public -/
 @[rust_loop]
-def ontology.candidates.lifes_faults_loop
+def ontology.candidates.conflict_faults_loop
+  (v : ontology.Vocabulary) (k : Std.Usize)
+  (out : alloc.vec.Vec ontology.Fault) (i : Std.Usize) :
+  Result (alloc.vec.Vec ontology.Fault)
+  := do
+  loop
+    (fun (out1, i1) => ontology.candidates.conflict_faults_loop.body v k out1
+      i1)
+    (out, i)
+
+/-- [writfold_core::ontology::candidates::conflict_faults]:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 54:0-62:1
+    Visibility: public -/
+@[reducible]
+def ontology.candidates.conflict_faults
+  (v : ontology.Vocabulary) (k : Std.Usize)
+  (out : alloc.vec.Vec ontology.Fault) :
+  Result (alloc.vec.Vec ontology.Fault)
+  := do
+  ontology.candidates.conflict_faults_loop v k out 0#usize
+
+/-- [writfold_core::ontology::candidates::words_faults]: loop body 0:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 93:4-96:5
+    Visibility: public -/
+@[rust_loop_body]
+def ontology.candidates.words_faults_loop.body
+  (v : ontology.Vocabulary) (k : Std.Usize) (key : Std.Usize)
+  (words : Slice Std.Usize) (out : alloc.vec.Vec ontology.Fault)
+  (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec ontology.Fault) × Std.Usize)
+    (alloc.vec.Vec ontology.Fault))
+  := do
+  let i1 := Slice.len words
+  if i < i1
+  then
+    let i2 ← Slice.index_usize words i
+    let out1 ←
+      ontology.candidates.keep v (ontology.Fault.EnumTwice k key i2) out
+    let i3 ← i + 1#usize
+    ok (cont (out1, i3))
+  else ok (done out)
+
+/-- [writfold_core::ontology::candidates::words_faults]: loop 0:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 93:4-96:5
+    Visibility: public -/
+@[rust_loop]
+def ontology.candidates.words_faults_loop
+  (v : ontology.Vocabulary) (k : Std.Usize) (key : Std.Usize)
+  (words : Slice Std.Usize) (out : alloc.vec.Vec ontology.Fault)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec ontology.Fault)
+  := do
+  loop
+    (fun (out1, i1) => ontology.candidates.words_faults_loop.body v k key words
+      out1 i1)
+    (out, i)
+
+/-- [writfold_core::ontology::candidates::words_faults]:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 84:0-98:1
+    Visibility: public -/
+@[reducible]
+def ontology.candidates.words_faults
+  (v : ontology.Vocabulary) (k : Std.Usize) (key : Std.Usize)
+  (words : Slice Std.Usize) (out : alloc.vec.Vec ontology.Fault) :
+  Result (alloc.vec.Vec ontology.Fault)
+  := do
+  ontology.candidates.words_faults_loop v k key words out 0#usize
+
+/-- [writfold_core::ontology::candidates::field_faults]:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 76:0-81:1
+    Visibility: public -/
+def ontology.candidates.field_faults
+  (v : ontology.Vocabulary) (k : Std.Usize) (g : ontology.Field)
+  (out : alloc.vec.Vec ontology.Fault) :
+  Result (alloc.vec.Vec ontology.Fault)
+  := do
+  let out1 ← ontology.candidates.keep v (ontology.Fault.KeyTwice k g.key) out
+  let out2 ←
+    ontology.candidates.keep v (ontology.Fault.BoundsInverted k g.key) out1
+  let out3 ←
+    ontology.candidates.keep v (ontology.Fault.EnumEmpty k g.key) out2
+  let s := alloc.vec.Vec.deref g.words
+  ontology.candidates.words_faults v k g.key s out3
+
+/-- [writfold_core::ontology::candidates::fields_faults]: loop body 0:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 68:4-71:5
+    Visibility: public -/
+@[rust_loop_body]
+def ontology.candidates.fields_faults_loop.body
+  (v : ontology.Vocabulary) (k : Std.Usize) (fields : Slice ontology.Field)
+  (out : alloc.vec.Vec ontology.Fault) (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec ontology.Fault) × Std.Usize)
+    (alloc.vec.Vec ontology.Fault))
+  := do
+  let i1 := Slice.len fields
+  if i < i1
+  then
+    let f ← Slice.index_usize fields i
+    let out1 ← ontology.candidates.field_faults v k f out
+    let i2 ← i + 1#usize
+    ok (cont (out1, i2))
+  else ok (done out)
+
+/-- [writfold_core::ontology::candidates::fields_faults]: loop 0:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 68:4-71:5
+    Visibility: public -/
+@[rust_loop]
+def ontology.candidates.fields_faults_loop
+  (v : ontology.Vocabulary) (k : Std.Usize) (fields : Slice ontology.Field)
+  (out : alloc.vec.Vec ontology.Fault) (i : Std.Usize) :
+  Result (alloc.vec.Vec ontology.Fault)
+  := do
+  loop
+    (fun (out1, i1) => ontology.candidates.fields_faults_loop.body v k fields
+      out1 i1)
+    (out, i)
+
+/-- [writfold_core::ontology::candidates::fields_faults]:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 65:0-73:1
+    Visibility: public -/
+@[reducible]
+def ontology.candidates.fields_faults
+  (v : ontology.Vocabulary) (k : Std.Usize) (fields : Slice ontology.Field)
+  (out : alloc.vec.Vec ontology.Fault) :
+  Result (alloc.vec.Vec ontology.Fault)
+  := do
+  ontology.candidates.fields_faults_loop v k fields out 0#usize
+
+/-- [writfold_core::ontology::candidates::kind_faults]:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 38:0-51:1
+    Visibility: public -/
+def ontology.candidates.kind_faults
+  (v : ontology.Vocabulary) (d : ontology.Kind)
+  (out : alloc.vec.Vec ontology.Fault) :
+  Result (alloc.vec.Vec ontology.Fault)
+  := do
+  let out1 ← ontology.candidates.keep v (ontology.Fault.KindTwice d.name) out
+  let out2 ←
+    ontology.candidates.keep v (ontology.Fault.ChainBroken d.name) out1
+  let out3 ←
+    match d.parent with
+    | none => ok out2
+    | some p =>
+      ontology.candidates.keep v (ontology.Fault.ParentUndeclared d.name p)
+        out2
+  let out4 ←
+    match d.lifecycle with
+    | none => ok out3
+    | some l =>
+      ontology.candidates.keep v (ontology.Fault.KindLifeUndeclared d.name l)
+        out3
+  let out5 ← ontology.candidates.conflict_faults v d.name out4
+  let s := alloc.vec.Vec.deref d.fields
+  ontology.candidates.fields_faults v d.name s out5
+
+/-- [writfold_core::ontology::candidates::kinds_faults]: loop body 0:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 30:4-33:5
+    Visibility: public -/
+@[rust_loop_body]
+def ontology.candidates.kinds_faults_loop.body
+  (v : ontology.Vocabulary) (out : alloc.vec.Vec ontology.Fault)
+  (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec ontology.Fault) × Std.Usize)
+    (alloc.vec.Vec ontology.Fault))
+  := do
+  let i1 := alloc.vec.Vec.len v.kinds
+  if i < i1
+  then
+    let k ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice ontology.Kind)
+        v.kinds i
+    let out1 ← ontology.candidates.kind_faults v k out
+    let i2 ← i + 1#usize
+    ok (cont (out1, i2))
+  else ok (done out)
+
+/-- [writfold_core::ontology::candidates::kinds_faults]: loop 0:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 30:4-33:5
+    Visibility: public -/
+@[rust_loop]
+def ontology.candidates.kinds_faults_loop
   (v : ontology.Vocabulary) (out : alloc.vec.Vec ontology.Fault)
   (i : Std.Usize) :
   Result (alloc.vec.Vec ontology.Fault)
   := do
   loop
-    (fun (out1, i1) => ontology.candidates.lifes_faults_loop.body v out1 i1)
+    (fun (out1, i1) => ontology.candidates.kinds_faults_loop.body v out1 i1)
     (out, i)
 
-/-- [writfold_core::ontology::candidates::lifes_faults]:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 142:0-150:1
+/-- [writfold_core::ontology::candidates::kinds_faults]:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 27:0-35:1
     Visibility: public -/
 @[reducible]
-def ontology.candidates.lifes_faults
+def ontology.candidates.kinds_faults
   (v : ontology.Vocabulary) (out : alloc.vec.Vec ontology.Fault) :
   Result (alloc.vec.Vec ontology.Fault)
   := do
-  ontology.candidates.lifes_faults_loop v out 0#usize
+  ontology.candidates.kinds_faults_loop v out 0#usize
 
 /-- [writfold_core::ontology::candidates::ends_faults]: loop body 0:
     Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 133:4-137:5
@@ -1505,230 +1431,315 @@ def ontology.candidates.relations_faults
   := do
   ontology.candidates.relations_faults_loop v out 0#usize
 
-/-- [writfold_core::ontology::candidates::words_faults]: loop body 0:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 93:4-96:5
+/-- [writfold_core::ontology::candidates::states_faults]: loop body 0:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 170:4-173:5
     Visibility: public -/
 @[rust_loop_body]
-def ontology.candidates.words_faults_loop.body
-  (v : ontology.Vocabulary) (k : Std.Usize) (key : Std.Usize)
-  (words : Slice Std.Usize) (out : alloc.vec.Vec ontology.Fault)
-  (i : Std.Usize) :
+def ontology.candidates.states_faults_loop.body
+  (v : ontology.Vocabulary) (l : Std.Usize) (states : Slice Std.Usize)
+  (out : alloc.vec.Vec ontology.Fault) (i : Std.Usize) :
   Result (ControlFlow ((alloc.vec.Vec ontology.Fault) × Std.Usize)
     (alloc.vec.Vec ontology.Fault))
   := do
-  let i1 := Slice.len words
+  let i1 := Slice.len states
   if i < i1
   then
-    let i2 ← Slice.index_usize words i
+    let i2 ← Slice.index_usize states i
     let out1 ←
-      ontology.candidates.keep v (ontology.Fault.EnumTwice k key i2) out
+      ontology.candidates.keep v (ontology.Fault.StateTwice l i2) out
     let i3 ← i + 1#usize
     ok (cont (out1, i3))
   else ok (done out)
 
-/-- [writfold_core::ontology::candidates::words_faults]: loop 0:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 93:4-96:5
+/-- [writfold_core::ontology::candidates::states_faults]: loop 0:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 170:4-173:5
     Visibility: public -/
 @[rust_loop]
-def ontology.candidates.words_faults_loop
-  (v : ontology.Vocabulary) (k : Std.Usize) (key : Std.Usize)
-  (words : Slice Std.Usize) (out : alloc.vec.Vec ontology.Fault)
+def ontology.candidates.states_faults_loop
+  (v : ontology.Vocabulary) (l : Std.Usize) (states : Slice Std.Usize)
+  (out : alloc.vec.Vec ontology.Fault) (i : Std.Usize) :
+  Result (alloc.vec.Vec ontology.Fault)
+  := do
+  loop
+    (fun (out1, i1) => ontology.candidates.states_faults_loop.body v l states
+      out1 i1)
+    (out, i)
+
+/-- [writfold_core::ontology::candidates::states_faults]:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 167:0-175:1
+    Visibility: public -/
+@[reducible]
+def ontology.candidates.states_faults
+  (v : ontology.Vocabulary) (l : Std.Usize) (states : Slice Std.Usize)
+  (out : alloc.vec.Vec ontology.Fault) :
+  Result (alloc.vec.Vec ontology.Fault)
+  := do
+  ontology.candidates.states_faults_loop v l states out 0#usize
+
+/-- [writfold_core::ontology::candidates::edges_faults]: loop body 0:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 186:4-192:5
+    Visibility: public -/
+@[rust_loop_body]
+def ontology.candidates.edges_faults_loop.body
+  (v : ontology.Vocabulary) (l : Std.Usize)
+  (edges : Slice (Std.Usize × Std.Usize)) (out : alloc.vec.Vec ontology.Fault)
   (i : Std.Usize) :
-  Result (alloc.vec.Vec ontology.Fault)
-  := do
-  loop
-    (fun (out1, i1) => ontology.candidates.words_faults_loop.body v k key words
-      out1 i1)
-    (out, i)
-
-/-- [writfold_core::ontology::candidates::words_faults]:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 84:0-98:1
-    Visibility: public -/
-@[reducible]
-def ontology.candidates.words_faults
-  (v : ontology.Vocabulary) (k : Std.Usize) (key : Std.Usize)
-  (words : Slice Std.Usize) (out : alloc.vec.Vec ontology.Fault) :
-  Result (alloc.vec.Vec ontology.Fault)
-  := do
-  ontology.candidates.words_faults_loop v k key words out 0#usize
-
-/-- [writfold_core::ontology::candidates::field_faults]:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 76:0-81:1
-    Visibility: public -/
-def ontology.candidates.field_faults
-  (v : ontology.Vocabulary) (k : Std.Usize) (g : ontology.Field)
-  (out : alloc.vec.Vec ontology.Fault) :
-  Result (alloc.vec.Vec ontology.Fault)
-  := do
-  let out1 ← ontology.candidates.keep v (ontology.Fault.KeyTwice k g.key) out
-  let out2 ←
-    ontology.candidates.keep v (ontology.Fault.BoundsInverted k g.key) out1
-  let out3 ←
-    ontology.candidates.keep v (ontology.Fault.EnumEmpty k g.key) out2
-  let s := alloc.vec.Vec.deref g.words
-  ontology.candidates.words_faults v k g.key s out3
-
-/-- [writfold_core::ontology::candidates::fields_faults]: loop body 0:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 68:4-71:5
-    Visibility: public -/
-@[rust_loop_body]
-def ontology.candidates.fields_faults_loop.body
-  (v : ontology.Vocabulary) (k : Std.Usize) (fields : Slice ontology.Field)
-  (out : alloc.vec.Vec ontology.Fault) (i : Std.Usize) :
   Result (ControlFlow ((alloc.vec.Vec ontology.Fault) × Std.Usize)
     (alloc.vec.Vec ontology.Fault))
   := do
-  let i1 := Slice.len fields
+  let i1 := Slice.len edges
   if i < i1
   then
-    let f ← Slice.index_usize fields i
-    let out1 ← ontology.candidates.field_faults v k f out
-    let i2 ← i + 1#usize
-    ok (cont (out1, i2))
-  else ok (done out)
-
-/-- [writfold_core::ontology::candidates::fields_faults]: loop 0:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 68:4-71:5
-    Visibility: public -/
-@[rust_loop]
-def ontology.candidates.fields_faults_loop
-  (v : ontology.Vocabulary) (k : Std.Usize) (fields : Slice ontology.Field)
-  (out : alloc.vec.Vec ontology.Fault) (i : Std.Usize) :
-  Result (alloc.vec.Vec ontology.Fault)
-  := do
-  loop
-    (fun (out1, i1) => ontology.candidates.fields_faults_loop.body v k fields
-      out1 i1)
-    (out, i)
-
-/-- [writfold_core::ontology::candidates::fields_faults]:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 65:0-73:1
-    Visibility: public -/
-@[reducible]
-def ontology.candidates.fields_faults
-  (v : ontology.Vocabulary) (k : Std.Usize) (fields : Slice ontology.Field)
-  (out : alloc.vec.Vec ontology.Fault) :
-  Result (alloc.vec.Vec ontology.Fault)
-  := do
-  ontology.candidates.fields_faults_loop v k fields out 0#usize
-
-/-- [writfold_core::ontology::candidates::conflict_faults]: loop body 0:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 57:4-60:5
-    Visibility: public -/
-@[rust_loop_body]
-def ontology.candidates.conflict_faults_loop.body
-  (v : ontology.Vocabulary) (k : Std.Usize)
-  (out : alloc.vec.Vec ontology.Fault) (i : Std.Usize) :
-  Result (ControlFlow ((alloc.vec.Vec ontology.Fault) × Std.Usize)
-    (alloc.vec.Vec ontology.Fault))
-  := do
-  let i1 := alloc.vec.Vec.len v.kinds
-  if i < i1
-  then
-    let k1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice ontology.Kind)
-        v.kinds i
+    let (i2, i3) ← Slice.index_usize edges i
     let out1 ←
-      ontology.candidates.keep v (ontology.Fault.LifeConflict k k1.name) out
-    let i2 ← i + 1#usize
-    ok (cont (out1, i2))
+      ontology.candidates.keep v (ontology.Fault.EdgeUndeclared l i2 i3) out
+    let out2 ←
+      ontology.candidates.keep v (ontology.Fault.EdgeFromFinal l i2 i3) out1
+    let out3 ←
+      ontology.candidates.keep v (ontology.Fault.EdgeTwice l i2 i3) out2
+    let i4 ← i + 1#usize
+    ok (cont (out3, i4))
   else ok (done out)
 
-/-- [writfold_core::ontology::candidates::conflict_faults]: loop 0:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 57:4-60:5
+/-- [writfold_core::ontology::candidates::edges_faults]: loop 0:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 186:4-192:5
     Visibility: public -/
 @[rust_loop]
-def ontology.candidates.conflict_faults_loop
-  (v : ontology.Vocabulary) (k : Std.Usize)
+def ontology.candidates.edges_faults_loop
+  (v : ontology.Vocabulary) (l : Std.Usize)
+  (edges : Slice (Std.Usize × Std.Usize)) (out : alloc.vec.Vec ontology.Fault)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec ontology.Fault)
+  := do
+  loop
+    (fun (out1, i1) => ontology.candidates.edges_faults_loop.body v l edges
+      out1 i1)
+    (out, i)
+
+/-- [writfold_core::ontology::candidates::edges_faults]:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 178:0-194:1
+    Visibility: public -/
+@[reducible]
+def ontology.candidates.edges_faults
+  (v : ontology.Vocabulary) (l : Std.Usize)
+  (edges : Slice (Std.Usize × Std.Usize)) (out : alloc.vec.Vec ontology.Fault)
+  :
+  Result (alloc.vec.Vec ontology.Fault)
+  := do
+  ontology.candidates.edges_faults_loop v l edges out 0#usize
+
+/-- [writfold_core::ontology::candidates::selfs_faults]: loop body 0:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 205:4-208:5
+    Visibility: public -/
+@[rust_loop_body]
+def ontology.candidates.selfs_faults_loop.body
+  (v : ontology.Vocabulary) (l : Std.Usize)
+  (edges : Slice (Std.Usize × Std.Usize)) (out : alloc.vec.Vec ontology.Fault)
+  (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec ontology.Fault) × Std.Usize)
+    (alloc.vec.Vec ontology.Fault))
+  := do
+  let i1 := Slice.len edges
+  if i < i1
+  then
+    let (i2, _) ← Slice.index_usize edges i
+    let out1 ← ontology.candidates.keep v (ontology.Fault.EdgeSelf l i2) out
+    let i3 ← i + 1#usize
+    ok (cont (out1, i3))
+  else ok (done out)
+
+/-- [writfold_core::ontology::candidates::selfs_faults]: loop 0:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 205:4-208:5
+    Visibility: public -/
+@[rust_loop]
+def ontology.candidates.selfs_faults_loop
+  (v : ontology.Vocabulary) (l : Std.Usize)
+  (edges : Slice (Std.Usize × Std.Usize)) (out : alloc.vec.Vec ontology.Fault)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec ontology.Fault)
+  := do
+  loop
+    (fun (out1, i1) => ontology.candidates.selfs_faults_loop.body v l edges
+      out1 i1)
+    (out, i)
+
+/-- [writfold_core::ontology::candidates::selfs_faults]:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 197:0-210:1
+    Visibility: public -/
+@[reducible]
+def ontology.candidates.selfs_faults
+  (v : ontology.Vocabulary) (l : Std.Usize)
+  (edges : Slice (Std.Usize × Std.Usize)) (out : alloc.vec.Vec ontology.Fault)
+  :
+  Result (alloc.vec.Vec ontology.Fault)
+  := do
+  ontology.candidates.selfs_faults_loop v l edges out 0#usize
+
+/-- [writfold_core::ontology::candidates::finals_faults]: loop body 0:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 216:4-220:5
+    Visibility: public -/
+@[rust_loop_body]
+def ontology.candidates.finals_faults_loop.body
+  (v : ontology.Vocabulary) (l : Std.Usize) (finals : Slice Std.Usize)
+  (out : alloc.vec.Vec ontology.Fault) (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec ontology.Fault) × Std.Usize)
+    (alloc.vec.Vec ontology.Fault))
+  := do
+  let i1 := Slice.len finals
+  if i < i1
+  then
+    let i2 ← Slice.index_usize finals i
+    let out1 ←
+      ontology.candidates.keep v (ontology.Fault.FinalUndeclared l i2) out
+    let out2 ←
+      ontology.candidates.keep v (ontology.Fault.FinalTwice l i2) out1
+    let i3 ← i + 1#usize
+    ok (cont (out2, i3))
+  else ok (done out)
+
+/-- [writfold_core::ontology::candidates::finals_faults]: loop 0:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 216:4-220:5
+    Visibility: public -/
+@[rust_loop]
+def ontology.candidates.finals_faults_loop
+  (v : ontology.Vocabulary) (l : Std.Usize) (finals : Slice Std.Usize)
   (out : alloc.vec.Vec ontology.Fault) (i : Std.Usize) :
   Result (alloc.vec.Vec ontology.Fault)
   := do
   loop
-    (fun (out1, i1) => ontology.candidates.conflict_faults_loop.body v k out1
-      i1)
+    (fun (out1, i1) => ontology.candidates.finals_faults_loop.body v l finals
+      out1 i1)
     (out, i)
 
-/-- [writfold_core::ontology::candidates::conflict_faults]:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 54:0-62:1
+/-- [writfold_core::ontology::candidates::finals_faults]:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 213:0-222:1
     Visibility: public -/
 @[reducible]
-def ontology.candidates.conflict_faults
-  (v : ontology.Vocabulary) (k : Std.Usize)
+def ontology.candidates.finals_faults
+  (v : ontology.Vocabulary) (l : Std.Usize) (finals : Slice Std.Usize)
   (out : alloc.vec.Vec ontology.Fault) :
   Result (alloc.vec.Vec ontology.Fault)
   := do
-  ontology.candidates.conflict_faults_loop v k out 0#usize
+  ontology.candidates.finals_faults_loop v l finals out 0#usize
 
-/-- [writfold_core::ontology::candidates::kind_faults]:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 38:0-51:1
-    Visibility: public -/
-def ontology.candidates.kind_faults
-  (v : ontology.Vocabulary) (d : ontology.Kind)
-  (out : alloc.vec.Vec ontology.Fault) :
-  Result (alloc.vec.Vec ontology.Fault)
-  := do
-  let out1 ← ontology.candidates.keep v (ontology.Fault.KindTwice d.name) out
-  let out2 ←
-    ontology.candidates.keep v (ontology.Fault.ChainBroken d.name) out1
-  let out3 ←
-    match d.parent with
-    | none => ok out2
-    | some p =>
-      ontology.candidates.keep v (ontology.Fault.ParentUndeclared d.name p)
-        out2
-  let out4 ←
-    match d.lifecycle with
-    | none => ok out3
-    | some l =>
-      ontology.candidates.keep v (ontology.Fault.KindLifeUndeclared d.name l)
-        out3
-  let out5 ← ontology.candidates.conflict_faults v d.name out4
-  let s := alloc.vec.Vec.deref d.fields
-  ontology.candidates.fields_faults v d.name s out5
-
-/-- [writfold_core::ontology::candidates::kinds_faults]: loop body 0:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 30:4-33:5
+/-- [writfold_core::ontology::candidates::needs_faults]: loop body 0:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 233:4-237:5
     Visibility: public -/
 @[rust_loop_body]
-def ontology.candidates.kinds_faults_loop.body
+def ontology.candidates.needs_faults_loop.body
+  (v : ontology.Vocabulary) (l : Std.Usize)
+  (needs : Slice (Std.Usize × Std.Usize)) (out : alloc.vec.Vec ontology.Fault)
+  (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec ontology.Fault) × Std.Usize)
+    (alloc.vec.Vec ontology.Fault))
+  := do
+  let i1 := Slice.len needs
+  if i < i1
+  then
+    let (i2, i3) ← Slice.index_usize needs i
+    let out1 ←
+      ontology.candidates.keep v (ontology.Fault.NeedsNotEdge l i2 i3) out
+    let i4 ← i + 1#usize
+    ok (cont (out1, i4))
+  else ok (done out)
+
+/-- [writfold_core::ontology::candidates::needs_faults]: loop 0:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 233:4-237:5
+    Visibility: public -/
+@[rust_loop]
+def ontology.candidates.needs_faults_loop
+  (v : ontology.Vocabulary) (l : Std.Usize)
+  (needs : Slice (Std.Usize × Std.Usize)) (out : alloc.vec.Vec ontology.Fault)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec ontology.Fault)
+  := do
+  loop
+    (fun (out1, i1) => ontology.candidates.needs_faults_loop.body v l needs
+      out1 i1)
+    (out, i)
+
+/-- [writfold_core::ontology::candidates::needs_faults]:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 225:0-239:1
+    Visibility: public -/
+@[reducible]
+def ontology.candidates.needs_faults
+  (v : ontology.Vocabulary) (l : Std.Usize)
+  (needs : Slice (Std.Usize × Std.Usize)) (out : alloc.vec.Vec ontology.Fault)
+  :
+  Result (alloc.vec.Vec ontology.Fault)
+  := do
+  ontology.candidates.needs_faults_loop v l needs out 0#usize
+
+/-- [writfold_core::ontology::candidates::life_faults]:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 153:0-164:1
+    Visibility: public -/
+def ontology.candidates.life_faults
+  (v : ontology.Vocabulary) (d : ontology.Lifecycle)
+  (out : alloc.vec.Vec ontology.Fault) :
+  Result (alloc.vec.Vec ontology.Fault)
+  := do
+  let out1 ←
+    ontology.candidates.keep v (ontology.Fault.LifecycleTwice d.name) out
+  let out2 ←
+    ontology.candidates.keep v (ontology.Fault.StatesEmpty d.name) out1
+  let s := alloc.vec.Vec.deref d.states
+  let out3 ← ontology.candidates.states_faults v d.name s out2
+  let s1 := alloc.vec.Vec.deref d.edges
+  let out4 ← ontology.candidates.edges_faults v d.name s1 out3
+  let s2 := alloc.vec.Vec.deref d.past
+  let out5 ← ontology.candidates.edges_faults v d.name s2 out4
+  let s3 := alloc.vec.Vec.deref d.edges
+  let out6 ← ontology.candidates.selfs_faults v d.name s3 out5
+  let s4 := alloc.vec.Vec.deref d.past
+  let out7 ← ontology.candidates.selfs_faults v d.name s4 out6
+  let s5 := alloc.vec.Vec.deref d.finals
+  let out8 ← ontology.candidates.finals_faults v d.name s5 out7
+  let s6 := alloc.vec.Vec.deref d.needs
+  ontology.candidates.needs_faults v d.name s6 out8
+
+/-- [writfold_core::ontology::candidates::lifes_faults]: loop body 0:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 145:4-148:5
+    Visibility: public -/
+@[rust_loop_body]
+def ontology.candidates.lifes_faults_loop.body
   (v : ontology.Vocabulary) (out : alloc.vec.Vec ontology.Fault)
   (i : Std.Usize) :
   Result (ControlFlow ((alloc.vec.Vec ontology.Fault) × Std.Usize)
     (alloc.vec.Vec ontology.Fault))
   := do
-  let i1 := alloc.vec.Vec.len v.kinds
+  let i1 := alloc.vec.Vec.len v.lifecycles
   if i < i1
   then
-    let k ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice ontology.Kind)
-        v.kinds i
-    let out1 ← ontology.candidates.kind_faults v k out
+    let l ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        ontology.Lifecycle) v.lifecycles i
+    let out1 ← ontology.candidates.life_faults v l out
     let i2 ← i + 1#usize
     ok (cont (out1, i2))
   else ok (done out)
 
-/-- [writfold_core::ontology::candidates::kinds_faults]: loop 0:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 30:4-33:5
+/-- [writfold_core::ontology::candidates::lifes_faults]: loop 0:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 145:4-148:5
     Visibility: public -/
 @[rust_loop]
-def ontology.candidates.kinds_faults_loop
+def ontology.candidates.lifes_faults_loop
   (v : ontology.Vocabulary) (out : alloc.vec.Vec ontology.Fault)
   (i : Std.Usize) :
   Result (alloc.vec.Vec ontology.Fault)
   := do
   loop
-    (fun (out1, i1) => ontology.candidates.kinds_faults_loop.body v out1 i1)
+    (fun (out1, i1) => ontology.candidates.lifes_faults_loop.body v out1 i1)
     (out, i)
 
-/-- [writfold_core::ontology::candidates::kinds_faults]:
-    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 27:0-35:1
+/-- [writfold_core::ontology::candidates::lifes_faults]:
+    Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 142:0-150:1
     Visibility: public -/
 @[reducible]
-def ontology.candidates.kinds_faults
+def ontology.candidates.lifes_faults
   (v : ontology.Vocabulary) (out : alloc.vec.Vec ontology.Fault) :
   Result (alloc.vec.Vec ontology.Fault)
   := do
-  ontology.candidates.kinds_faults_loop v out 0#usize
+  ontology.candidates.lifes_faults_loop v out 0#usize
 
 /-- [writfold_core::ontology::candidates::check]:
     Source: 'crates/writfold-core/src/ontology/candidates.rs', lines 20:0-24:1
@@ -1739,16 +1750,5 @@ def ontology.candidates.check
     ontology.candidates.kinds_faults v (alloc.vec.Vec.new ontology.Fault)
   let out1 ← ontology.candidates.relations_faults v out
   ontology.candidates.lifes_faults v out1
-
-/-- [writfold_core::ontology::well_formed]:
-    Source: 'crates/writfold-core/src/ontology.rs', lines 347:0-353:1
-    Visibility: public -/
-def ontology.well_formed
-  (whole : Bool) (faulty : Bool) : Result guard.Fact := do
-  let f ← account.search whole faulty
-  match f with
-  | guard.Fact.Met => ok guard.Fact.Unmet
-  | guard.Fact.Unmet => ok guard.Fact.Met
-  | guard.Fact.Unknown => ok guard.Fact.Unknown
 
 end writfold_core

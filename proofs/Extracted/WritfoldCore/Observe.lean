@@ -21,6 +21,19 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
+/-- [writfold_core::observe::embeds]:
+    Source: 'crates/writfold-core/src/observe.rs', lines 71:0-78:1
+    Visibility: public -/
+def observe.embeds (status : observe.Status) : Result Bool := do
+  match status with
+  | observe.Status.Ok => ok true
+  | observe.Status.Partial => ok true
+  | observe.Status.NoData => ok false
+  | observe.Status.NotFound => ok false
+  | observe.Status.Timeout => ok false
+  | observe.Status.Denied => ok false
+  | observe.Status.Error => ok false
+
 /-- [writfold_core::observe::grounds]:
     Source: 'crates/writfold-core/src/observe.rs', lines 82:0-92:1
     Visibility: public -/
@@ -29,19 +42,6 @@ def observe.grounds
   match status with
   | observe.Status.Ok => ok cites_fresh
   | observe.Status.Partial => ok false
-  | observe.Status.NoData => ok false
-  | observe.Status.NotFound => ok false
-  | observe.Status.Timeout => ok false
-  | observe.Status.Denied => ok false
-  | observe.Status.Error => ok false
-
-/-- [writfold_core::observe::embeds]:
-    Source: 'crates/writfold-core/src/observe.rs', lines 71:0-78:1
-    Visibility: public -/
-def observe.embeds (status : observe.Status) : Result Bool := do
-  match status with
-  | observe.Status.Ok => ok true
-  | observe.Status.Partial => ok true
   | observe.Status.NoData => ok false
   | observe.Status.NotFound => ok false
   | observe.Status.Timeout => ok false

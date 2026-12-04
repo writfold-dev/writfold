@@ -3,8 +3,8 @@
 module
 public import Aeneas
 public import Extracted.WritfoldCore.Checklist.Types
-public import Extracted.WritfoldCore.Types
 public import Extracted.WritfoldCore.Gate
+public import Extracted.WritfoldCore.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false

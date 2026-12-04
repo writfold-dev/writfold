@@ -20,6 +20,31 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
+/-- [writfold_core::plan::SpliceRefusal]
+    Source: 'crates/writfold-core/src/plan.rs', lines 44:0-49:1
+    Visibility: public -/
+@[discriminant isize]
+inductive plan.SpliceRefusal where
+| Complete : plan.SpliceRefusal
+| TooDeep : plan.SpliceRefusal
+
+/-- [writfold_core::plan::Spliced]
+    Source: 'crates/writfold-core/src/plan.rs', lines 52:0-59:1
+    Visibility: public -/
+@[discriminant isize]
+inductive plan.Spliced where
+| Already : plan.Spliced
+| Insert : Std.Usize → plan.Spliced
+
+/-- [writfold_core::plan::SkipRefusal]
+    Source: 'crates/writfold-core/src/plan.rs', lines 151:0-155:1
+    Visibility: public -/
+@[discriminant isize]
+inductive plan.SkipRefusal where
+| Complete : plan.SkipRefusal
+| NotCurrent : Std.Usize → plan.SkipRefusal
+| Locked : plan.SkipRefusal
+
 /-- [writfold_core::plan::recheck::Decided]
     Source: 'crates/writfold-core/src/plan/recheck.rs', lines 12:0-21:1
     Visibility: public -/
@@ -48,30 +73,5 @@ inductive plan.round.AgainRefusal where
 | NotLoop : plan.round.AgainRefusal
 | Met : plan.round.AgainRefusal
 | Spent : plan.round.AgainRefusal
-
-/-- [writfold_core::plan::SpliceRefusal]
-    Source: 'crates/writfold-core/src/plan.rs', lines 44:0-49:1
-    Visibility: public -/
-@[discriminant isize]
-inductive plan.SpliceRefusal where
-| Complete : plan.SpliceRefusal
-| TooDeep : plan.SpliceRefusal
-
-/-- [writfold_core::plan::Spliced]
-    Source: 'crates/writfold-core/src/plan.rs', lines 52:0-59:1
-    Visibility: public -/
-@[discriminant isize]
-inductive plan.Spliced where
-| Already : plan.Spliced
-| Insert : Std.Usize → plan.Spliced
-
-/-- [writfold_core::plan::SkipRefusal]
-    Source: 'crates/writfold-core/src/plan.rs', lines 151:0-155:1
-    Visibility: public -/
-@[discriminant isize]
-inductive plan.SkipRefusal where
-| Complete : plan.SkipRefusal
-| NotCurrent : Std.Usize → plan.SkipRefusal
-| Locked : plan.SkipRefusal
 
 end writfold_core

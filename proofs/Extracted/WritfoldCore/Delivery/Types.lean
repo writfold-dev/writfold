@@ -21,6 +21,22 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
+/-- [writfold_core::delivery::Body]
+    Source: 'crates/writfold-core/src/delivery.rs', lines 190:0-195:1
+    Visibility: public -/
+@[discriminant isize]
+inductive delivery.Body where
+| Known : delivery.Body
+| Unknown : delivery.Body
+
+/-- [writfold_core::delivery::Unread]
+    Source: 'crates/writfold-core/src/delivery.rs', lines 199:0-202:1
+    Visibility: public -/
+@[discriminant isize]
+inductive delivery.Unread where
+| AllReady : delivery.Unread
+| Deny : delivery.Unread
+
 /-- [writfold_core::delivery::outbound::Class]
     Source: 'crates/writfold-core/src/delivery/outbound.rs', lines 13:0-24:1
     Visibility: public -/
@@ -51,21 +67,5 @@ inductive delivery.parts.Part where
 | Differs : delivery.parts.Part
 | Unread : delivery.parts.Part
 | NotInCandidate : delivery.parts.Part
-
-/-- [writfold_core::delivery::Body]
-    Source: 'crates/writfold-core/src/delivery.rs', lines 190:0-195:1
-    Visibility: public -/
-@[discriminant isize]
-inductive delivery.Body where
-| Known : delivery.Body
-| Unknown : delivery.Body
-
-/-- [writfold_core::delivery::Unread]
-    Source: 'crates/writfold-core/src/delivery.rs', lines 199:0-202:1
-    Visibility: public -/
-@[discriminant isize]
-inductive delivery.Unread where
-| AllReady : delivery.Unread
-| Deny : delivery.Unread
 
 end writfold_core
