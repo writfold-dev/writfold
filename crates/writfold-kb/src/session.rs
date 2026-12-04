@@ -27,6 +27,10 @@ pub struct Session<'a> {
     /// The KB's vocabulary, read on first use; `None` when none is
     /// declared (one `stat` of `.writfold/vocabulary`).
     vocab: std::cell::OnceCell<Option<crate::vocab::Vocabulary>>,
+    /// The asset and relationship records as one typed snapshot (#357),
+    /// read on first use: what `vocab check`, `find --where` and every
+    /// row's `vocab=` flag read alike.
+    snapshot: std::cell::OnceCell<crate::vocab::snapshot::Snapshot>,
 }
 
 impl<'a> Session<'a> {
@@ -60,6 +64,7 @@ impl<'a> Session<'a> {
             now,
             view: std::cell::OnceCell::new(),
             vocab: std::cell::OnceCell::new(),
+            snapshot: std::cell::OnceCell::new(),
         })
     }
 
@@ -68,6 +73,13 @@ impl<'a> Session<'a> {
         self.vocab
             .get_or_init(|| crate::vocab::load(&self.ws.root))
             .as_ref()
+    }
+
+    /// The typed snapshot of the asset and relationship records at this
+    /// session's index (#357).
+    pub fn snapshot(&self) -> &crate::vocab::snapshot::Snapshot {
+        self.snapshot
+            .get_or_init(|| crate::vocab::snapshot::Snapshot::load(&self.conn, &self.index))
     }
 
     /// The verdict a reader shows for `cite`, as the gates see it

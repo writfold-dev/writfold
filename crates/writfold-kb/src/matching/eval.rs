@@ -9,19 +9,23 @@
 //! relations included (`vocab::fit_is`; #340, `Calculus/Where.lean`). A
 //! link absent from the index is "none" only when every file read, every
 //! link's liveness was told and every live end resolved (`search`).
-//! Tested IO: the SQL, and handing raw JSON to the kernel.
+//! `out:R` and `fit:` read the one snapshot `kb vocab check` reads
+//! (`writfold_core::instance::interpret`, #357); a target that is another
+//! name of two records is a doubt, never a silent miss (#380,
+//! `Calculus.Instance.overTarget`). Tested IO: the SQL, and handing raw
+//! JSON to the kernel.
 use super::expr::{Atom, Clause, Literal};
 use crate::emit::{More, Row};
 use crate::error::Result;
 use crate::index::query::{self, Rec};
 use crate::session::Session;
 use crate::vocab::Vocabulary;
-use crate::vocab::counted::{self, Ends};
 use crate::vocab::link_end;
 use crate::vocab::live::{self, Closes};
 use crate::vocab::names::Found;
 use crate::vocab::places::{Owner, judge_with, owner};
 use crate::vocab::places_kind::{seen, typed_keys};
+use crate::vocab::snapshot::Snapshot;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use writfold_core::account::search;
@@ -34,9 +38,19 @@ enum Prep {
     Nothing,
     /// `is:`: the kinds that are the named one.
     Kinds(Vec<bool>),
-    /// `out:` or `in:`: the record a target names, and what ends a link
+    /// `out:` or `in:`: the records a target names, and what ends a link
     /// of the relation.
-    Link(Option<String>, Closes),
+    Link(Target, Closes),
+}
+
+/// The records a query's written target names (law R).
+enum Target {
+    /// No target: any end.
+    Any,
+    /// One record, or text no record answers to, matched as written.
+    One(String),
+    /// Another name of two or more records: never a choice.
+    Many(Vec<String>),
 }
 
 pub struct Evaluator<'s, 'a> {
@@ -49,8 +63,8 @@ pub struct Evaluator<'s, 'a> {
     /// `(source, relation)` of a reference no edge resolved, with its
     /// status: a link out that exists and whose end is not a record here.
     unresolved: BTreeMap<(String, String), Vec<String>>,
-    /// Every relationship record, when a `fit:` clause needs the counts.
-    ends: Option<Ends>,
+    /// The asset and relationship records, read once (#357).
+    snap: &'s Snapshot,
 }
 
 fn known(fact: bool) -> Fact {
@@ -73,7 +87,10 @@ impl<'s, 'a> Evaluator<'s, 'a> {
                     Prep::Kinds(flags)
                 }
                 (Atom::Out(rel, end) | Atom::In(rel, end), _) => {
-                    let end = end.as_deref().map(|e| end_id(session, e)).transpose()?;
+                    let end = match end.as_deref() {
+                        Some(e) => end_id(session, e)?,
+                        None => Target::Any,
+                    };
                     Prep::Link(end, Closes::named(vocab, rel))
                 }
                 _ => Prep::Nothing,
@@ -83,9 +100,6 @@ impl<'s, 'a> Evaluator<'s, 'a> {
             true => link_end::unresolved(&session.conn)?,
             false => BTreeMap::new(),
         };
-        let fits = clauses.iter().any(|c| matches!(c.atom, Atom::Fit(_)));
-        let ends =
-            (vocab.filter(|v| fits && counted::needed(v))).map(|_| Ends::load(&session.conn, None));
         Ok(Self {
             session,
             vocab,
@@ -93,7 +107,7 @@ impl<'s, 'a> Evaluator<'s, 'a> {
             prep,
             whole,
             unresolved,
-            ends,
+            snap: session.snapshot(),
         })
     }
 
@@ -184,17 +198,10 @@ impl<'s, 'a> Evaluator<'s, 'a> {
         }
     }
 
-    /// A matched record's row: judged with its counts when a `fit:` clause
-    /// read them, so the row says the fit it matched on; else as cheap as
-    /// any `find` row.
+    /// A matched record's row, judged with its counts as every row is
+    /// (#382), so the row says the fit it matched on.
     pub fn row(&self, rec: &Rec) -> Row {
-        match (self.vocab, &self.ends) {
-            (Some(v), Some(ends)) => {
-                let judged = judge_with(v, &self.session.conn, rec, Some(ends));
-                crate::verbs::record_row_with(self.session, rec, Some(&judged))
-            }
-            _ => crate::verbs::record_row(self.session, rec),
-        }
+        crate::verbs::record_row(self.session, rec)
     }
 
     /// `fit:`: the record's fit as `kb vocab check` judges it, counted
@@ -203,7 +210,7 @@ impl<'s, 'a> Evaluator<'s, 'a> {
         let Some(v) = self.vocab else {
             return Fact::Unknown;
         };
-        let fit = judge_with(v, &self.session.conn, rec, self.ends.as_ref()).fit;
+        let fit = judge_with(v, &self.session.conn, rec, Some(self.snap)).fit;
         let word = match word {
             "fits" => Fit::Fits,
             "misfit" => Fit::Misfit,
@@ -238,9 +245,56 @@ impl<'s, 'a> Evaluator<'s, 'a> {
         let Some(Prep::Link(end, closes)) = self.prep.get(at) else {
             return Ok((Fact::Unknown, None));
         };
+        match end {
+            Target::Any if out => Ok(self.out(rec, rel, closes)),
+            Target::Any => self.edges(rec, (out, rel), None, closes),
+            Target::One(end) => self.edges(rec, (out, rel), Some(end), closes),
+            // Another name of two records: "no" only when it is "no" of each,
+            // a doubt otherwise, never a match (`Calculus.Instance.overTarget`).
+            Target::Many(ids) => {
+                for id in ids {
+                    if self.edges(rec, (out, rel), Some(id), closes)?.0 != Fact::Unmet {
+                        return Ok((Fact::Unknown, None));
+                    }
+                }
+                Ok((Fact::Unmet, None))
+            }
+        }
+    }
+
+    /// `out:R`: the snapshot's answer, the one the count of `R` reads
+    /// (`Calculus.Instance.out_is_count`); the witness is the first end's
+    /// relationship record.
+    fn out(&self, rec: &Rec, rel: &str, closes: &Closes) -> (Fact, Option<More>) {
+        let facts = self.snap.facts(&rec.id, rel, None, closes);
+        let via = (facts.ends.first())
+            .and_then(|(to, at)| at.first().map(|(path, line)| (to, path, line)));
+        let via = via.map(|(to, path, line)| More {
+            label: "via",
+            text: format!("{} {rel} {to}", rec.id),
+            path: Some(path.clone()),
+            line: Some(*line),
+            ..More::default()
+        });
+        (facts.out, via.filter(|_| facts.out == Fact::Met))
+    }
+
+    /// `out:R=T`, `in:R` and `in:R=S` over the index's edges, a record
+    /// whose word is not text left out of them (a remainder member, #383).
+    fn edges(
+        &self,
+        rec: &Rec,
+        (out, rel): (bool, &str),
+        end: Option<&String>,
+        closes: &Closes,
+    ) -> Result<(Fact, Option<More>)> {
+        let end = end.cloned();
         let mut doubt = false;
         let conn = &self.session.conn;
         for edge in link_end::edges(conn, &rec.id, (out, rel), end.as_deref())? {
+            if self.snap.invalid(&edge.path) {
+                continue;
+            }
             let (other, path, line) = (edge.other, edge.path, edge.line);
             // `from`: whether the link is from the one asked about; one
             // that may be it (an ambiguous name) is a doubt while the link
@@ -277,11 +331,13 @@ impl<'s, 'a> Evaluator<'s, 'a> {
     }
 }
 
-/// The record a target names, as its ID; text no record answers to stays
-/// as written (no edge has it, so it is "none" when the KB is whole).
-fn end_id(session: &Session<'_>, text: &str) -> Result<String> {
+/// The records a target names, by ID; text no record answers to stays as
+/// written (no edge has it, so it is "none" when the KB is whole); another
+/// name of two records is each of them, never a choice (#380).
+fn end_id(session: &Session<'_>, text: &str) -> Result<Target> {
     Ok(match query::resolve(&session.conn, text)? {
-        query::Resolved::One(rec) => rec.id,
-        _ => text.to_owned(),
+        query::Resolved::One(rec) => Target::One(rec.id),
+        query::Resolved::Many(recs) => Target::Many(recs.into_iter().map(|r| r.id).collect()),
+        query::Resolved::None => Target::One(text.to_owned()),
     })
 }

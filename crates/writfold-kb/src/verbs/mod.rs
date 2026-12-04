@@ -83,11 +83,15 @@ pub fn kind_label(kind: &str) -> &'static str {
     Kind::parse(kind).map_or("record", Kind::as_str)
 }
 
-/// The standard row for a record, with its vocabulary and TTL flags.
+/// The standard row for a record, with its vocabulary and TTL flags. The
+/// `vocab=` flag is the record's fit as `kb vocab check` judges it, counted
+/// relations included (#382): one fit, read from the one snapshot.
 pub fn record_row(session: &Session<'_>, rec: &Rec) -> Row {
-    let judged = session
-        .vocabulary()
-        .map(|v| crate::vocab::places::judge(v, &session.conn, rec));
+    let judged = session.vocabulary().map(|v| {
+        let snap =
+            (rec.kind == "asset" && crate::vocab::counted::needed(v)).then(|| session.snapshot());
+        crate::vocab::places::judge_with(v, &session.conn, rec, snap)
+    });
     record_row_with(session, rec, judged.as_ref())
 }
 

@@ -9,7 +9,7 @@ use super::eval::Evaluator;
 use super::expr::{Expr, parse};
 use crate::emit::{Answer, Row};
 use crate::error::{KbError, Result};
-use crate::index::{IndexState, query};
+use crate::index::query;
 use crate::session::Session;
 use writfold_core::guard::Fact;
 use writfold_core::query::expect as verdict;
@@ -43,10 +43,12 @@ pub fn read(session: &Session<'_>, text: &str) -> Result<Expr> {
     Ok(expr)
 }
 
-/// Every file read and the index is current: what "none" needs.
+/// What "none" needs: the asset and relationship records' coverage is
+/// whole (every file read, no ID claimed twice, no word that is not text)
+/// and the index is current; the one coverage `kb vocab check` counts over
+/// (#357, #381).
 pub fn whole(session: &Session<'_>) -> Result<bool> {
-    let (_, _, unreadable) = query::scope(&session.conn)?;
-    Ok(unreadable == 0 && !matches!(session.index, IndexState::Behind(_)))
+    Ok(session.snapshot().whole())
 }
 
 /// The arguments `find --where` is recorded with: they make the query

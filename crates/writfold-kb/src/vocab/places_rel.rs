@@ -3,7 +3,7 @@
 //! kind or relation names. Same shape as [`super::places`]: two
 //! `search` words per place, the kernel decides. Tested IO.
 use super::names::Found;
-use super::places::{Owner, Place, dir, end_kind, names, owner};
+use super::places::{Owner, Place, Word, dir, end_kind, names, owner, word};
 use super::{Decl, LIFECYCLES, RELATIONS, Relation, Vocabulary, Words};
 use crate::index::query::Rec;
 use crate::write::record::LINK_TYPES;
@@ -137,7 +137,9 @@ fn end_place(
 /// (law V over `is_a`). A word that names no declared kind lists nothing;
 /// an ambiguous one may list it, so "no" is then not told.
 pub(super) fn listed_end(v: &Vocabulary, ns: &str, words: &Words, kind: &str) -> Fact {
-    let by_name = || search(true, words.words.iter().any(|w| w == kind));
+    // A kind no file declares lists by its own name; "no" needs every kind
+    // file read (law U, `Calculus.Instance.listed_end_no_needs_whole`, #384).
+    let by_name = || search(v.kinds.whole(), words.words.iter().any(|w| w == kind));
     let at = match v.kinds.find("", kind) {
         Found::One(at) => at,
         Found::Missing => return by_name(),
@@ -169,9 +171,38 @@ fn at_line(mut at: Decl, words: Option<&Words>) -> Decl {
     at
 }
 
+/// A `type`, `from` or `to` that is not text: it is kept as written, never
+/// coerced, and its place cannot be told (the amendment's rule 2, #383), so
+/// the record is untyped, never free.
+fn invalid(which: &'static str) -> Place {
+    Place {
+        name: which,
+        word: String::new(),
+        fit: placed(Fact::Unknown, Fact::Unknown),
+        why: format!("{which} is not text, so the relationship cannot be told"),
+        at: dir(RELATIONS),
+    }
+}
+
 /// Every place of a relationship: its type, both ends and its state.
 pub fn relationship(v: &Vocabulary, conn: &Connection, rec: &Rec) -> Vec<Place> {
-    let (Some(ty), Some(from), Some(to)) = (rec.field("type"), rec.field("from"), rec.field("to"))
+    let words = [
+        ("type", word(rec, "type")),
+        ("from", word(rec, "from")),
+        ("to", word(rec, "to")),
+    ];
+    let bad: Vec<Place> = (words.iter())
+        .filter(|(_, w)| *w != Word::Absent && !matches!(w, Word::Text(_)))
+        .map(|(which, _)| invalid(which))
+        .collect();
+    if !bad.is_empty() {
+        return bad;
+    }
+    let [
+        (_, Word::Text(ty)),
+        (_, Word::Text(from)),
+        (_, Word::Text(to)),
+    ] = words
     else {
         return Vec::new();
     };

@@ -53,9 +53,21 @@ impl Closes {
     /// Whether a link with this status counts: met, unmet, or unknown when
     /// the lifecycle did not read and the status is no closed word.
     pub fn live(&self, status: &str) -> Fact {
+        let (closed, last) = self.flags(status);
+        live(closed, self.told, last)
+    }
+
+    /// The two words the kernel reads of a status: it is a built-in closed
+    /// word; it is a final state of the lifecycle.
+    pub fn flags(&self, status: &str) -> (bool, bool) {
         let closed = CLOSED.contains(&status);
         let last = self.finals.iter().any(|f| f == status);
-        live(closed, self.told, last)
+        (closed, last)
+    }
+
+    /// Whether the relation's lifecycle was told (read, or none named).
+    pub fn told(&self) -> bool {
+        self.told
     }
 }
 
