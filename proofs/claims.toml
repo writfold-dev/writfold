@@ -3800,6 +3800,9 @@ theorems = [
   "Writfold.Core.Units.pairs_mem",
   "Writfold.Core.Units.pairs_sorted",
   "Writfold.Core.Units.pairs_len",
+  "Writfold.Core.Each.pairs_one_owes_nothing",
+  "Writfold.Core.Each.pairs_enumerates",
+  "Writfold.Core.Conform.pairs_implements",
 ]
 total = "Writfold.Core.Units.pairs_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
@@ -3859,6 +3862,7 @@ lean = "writfold_core.units.unit_moved"
 theorems = [
   "Writfold.Core.Units.unit_first_moved",
   "Writfold.Core.Units.unit_current_iff",
+  "Writfold.Core.Each.each_unit_current_iff",
 ]
 total = "Writfold.Core.Units.unit_first_moved"
 mutants = [
@@ -6417,4 +6421,140 @@ subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "input-outcome-ignores-held",
   "input-outcome-held-unknown",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/extent.rs"
+function = "coverage"
+lean = "writfold_core.extent.coverage"
+theorems = [
+  "Writfold.Core.Extent.coverage_spec",
+  "Writfold.Core.Extent.coverage_total",
+  "Writfold.Core.Extent.untold_never_whole",
+  "Writfold.Core.Extent.whole_iff_all_lines",
+  "Writfold.Core.Conform.coverageTri_onto",
+  "Writfold.Core.Conform.extent_coverage_implements",
+]
+total = "Writfold.Core.Extent.coverage_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "untold-reads-whole",
+  "part-reads-whole",
+  "offset-reads-whole",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/extent.rs"
+function = "fits"
+lean = "writfold_core.extent.fits"
+theorems = [
+  "Writfold.Core.Extent.fits_spec",
+  "Writfold.Core.Extent.fits_total",
+]
+total = "Writfold.Core.Extent.fits_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "chain-ignores-total",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/extent.rs"
+function = "extend"
+lean = "writfold_core.extent.extend"
+theorems = [
+  "Writfold.Core.Extent.extend_spec",
+  "Writfold.Core.Extent.extend_total",
+]
+total = "Writfold.Core.Extent.extend_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "chain-skips-gap",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/extent.rs"
+function = "chain"
+lean = "writfold_core.extent.chain"
+theorems = [
+  "Writfold.Core.Extent.chain_loop_spec",
+  "Writfold.Core.Extent.chain_spec",
+  "Writfold.Core.Extent.chain_total",
+  "Writfold.Core.Extent.chain_sound",
+  "Writfold.Core.Extent.chainOf_one",
+  "Writfold.Core.Extent.chain_one_is_coverage",
+  "Writfold.Core.Extent.chain_gap",
+  "Writfold.Core.Conform.coverageTri_chainOf",
+  "Writfold.Core.Conform.extent_chain_implements",
+]
+total = "Writfold.Core.Extent.chain_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "chain-one-line-short",
+  "chain-none-whole",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/extent.rs"
+function = "read_witness"
+lean = "writfold_core.extent.read_witness"
+theorems = [
+  "Writfold.Core.Extent.read_witness_spec",
+  "Writfold.Core.Extent.read_witness_total",
+  "Writfold.Core.Extent.read_unread_never_current",
+  "Writfold.Core.Extent.read_witness_plain_unchanged",
+  "Writfold.Core.Extent.whole_asked_needs_whole",
+  "Writfold.Core.Conform.read_witness_implements",
+]
+total = "Writfold.Core.Extent.read_witness_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "whole-ask-ignored",
+  "unread-is-current",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/extent.rs"
+function = "told"
+lean = "writfold_core.extent.told"
+theorems = [
+  "Writfold.Core.Extent.told_loop_spec",
+  "Writfold.Core.Extent.told_spec",
+  "Writfold.Core.Extent.told_total",
+  "Writfold.Core.Extent.cut_last_never_told",
+  "Writfold.Core.Conform.told_implements",
+]
+total = "Writfold.Core.Extent.told_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "cut-last-told",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/listing.rs"
+function = "each"
+lean = "writfold_core.listing.each"
+theorems = [
+  "Writfold.Core.Each.each_loop_spec",
+  "Writfold.Core.Each.each_spec",
+  "Writfold.Core.Each.each_total",
+  "Writfold.Core.Each.each_over_cap_refused",
+  "Writfold.Core.Each.each_mem",
+  "Writfold.Core.Each.each_len",
+  "Writfold.Core.Each.each_enumerates",
+  "Writfold.Core.Each.range_enumerates",
+  "Writfold.Core.Conform.each_implements",
+]
+total = "Writfold.Core.Each.each_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "each-skips-first",
+  "each-twice",
+  "each-ignores-cap",
 ]

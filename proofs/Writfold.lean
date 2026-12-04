@@ -89,3 +89,6 @@ import Writfold.Conform.Execution
 import Writfold.Conform.Adopt
 import Writfold.Conform.Miss
 import Writfold.Conform.Input
+import Writfold.Extent
+import Writfold.Each
+import Writfold.Conform.Extent

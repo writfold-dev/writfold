@@ -21,6 +21,8 @@ public import Extracted.WritfoldCore.Decision.Types
 public import Extracted.WritfoldCore.Delivery
 public import Extracted.WritfoldCore.Delivery.Types
 public import Extracted.WritfoldCore.Diag
+public import Extracted.WritfoldCore.Extent
+public import Extracted.WritfoldCore.Extent.Types
 public import Extracted.WritfoldCore.Find
 public import Extracted.WritfoldCore.Gate
 public import Extracted.WritfoldCore.Gate.Types
@@ -47,6 +49,7 @@ public import Extracted.WritfoldCore.Invoke
 public import Extracted.WritfoldCore.Invoke.Types
 public import Extracted.WritfoldCore.Life
 public import Extracted.WritfoldCore.Life.Types
+public import Extracted.WritfoldCore.Listing
 public import Extracted.WritfoldCore.Miss
 public import Extracted.WritfoldCore.Miss.Types
 public import Extracted.WritfoldCore.Observe

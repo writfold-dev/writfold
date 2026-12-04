@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=191 declared_out=214 remainder=0 of 405`
+`LAW_COVERAGE judged=198 declared_out=214 remainder=0 of 412`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -4191,6 +4191,281 @@ no_inputs_about (sameText : Bool) : aboutInputs sameText (inputsRead [] []) ([] 
 
 - Caught by: `about-inputs-absence-invalid`
 
+## What a remembered event covered of its subject (law U at an event): a read's extent, reads in order, a cut shell line
+
+From `proofs/Calculus/Extent.lean`.
+
+### `Calculus.covered_yes_iff`
+
+A read covered its subject exactly when its reporter accounted for every line.
+
+```lean
+covered_yes_iff (c : Coverage) : covered c = .yes ↔ ∃ ms, c = some ms ∧ Member.remainder ∉ ms
+```
+
+- Implemented by: `extent.coverage`
+- Caught by: `covered-untold-yes`, `covered-ignores-remainder`
+
+### `Calculus.unaccounted_never_covered`
+
+A read with no account of its extent is never whole.
+
+```lean
+unaccounted_never_covered : covered none ≠ .yes
+```
+
+- Implemented by: `extent.coverage`
+- Caught by: `covered-untold-yes`
+
+### `Calculus.part_never_covered`
+
+A read that left a line out is not whole, whatever else it returned.
+
+```lean
+part_never_covered {ms : List Member} (h : Member.remainder ∈ ms) : covered (some ms) = .no
+```
+
+- Implemented by: `extent.coverage`
+- Caught by: `covered-ignores-remainder`
+
+### `Calculus.plain_read_any_extent`
+
+Law S: the plain word is met by a read of any extent.
+
+```lean
+plain_read_any_extent (same : Tri) (c : Coverage) : witnessed false same c = same
+```
+
+- Implemented by: `extent.read_witness`
+- Caught by: `witnessed-plain-asks-whole`, `witnessed-unread-plain`
+
+### `Calculus.whole_read_needs_account`
+
+A whole read needs the same bytes and an account with nothing left.
+
+```lean
+whole_read_needs_account (same : Tri) (c : Coverage) : witnessed true same c = .yes ↔ same = .yes ∧ covered c = .yes
+```
+
+- Implemented by: `extent.read_witness`
+- Caught by: `witnessed-whole-ignored`
+
+### `Calculus.unread_never_witnessed`
+
+A subject that could not be read, then or now, is never witnessed.
+
+```lean
+unread_never_witnessed (w : Bool) (c : Coverage) : witnessed w .unknown c ≠ .yes
+```
+
+- Implemented by: `extent.read_witness`
+- Caught by: `witnessed-plain-asks-whole`, `witnessed-unread-plain`
+
+### `Calculus.asking_whole_only_withholds`
+
+Asking for the whole only withholds.
+
+```lean
+asking_whole_only_withholds (same : Tri) (c : Coverage) (h : witnessed true same c = .yes) : witnessed false same c = .yes
+```
+
+- Caught by: `witnessed-plain-asks-whole`, `witnessed-unread-plain`
+
+### `Calculus.reach_step_ge`
+
+A read never shortens the reach.
+
+```lean
+reach_step_ge (r : Nat) (s : Span) : r ≤ Span.extend r s
+```
+
+- Implemented by: `extent.extend`
+- Caught by: `reach-step-replaces`
+
+### `Calculus.reach_step_mono`
+
+A longer reach before a read is a longer reach after it.
+
+```lean
+reach_step_mono {r r' : Nat} (h : r ≤ r') (s : Span) : Span.extend r s ≤ Span.extend r' s
+```
+
+- Implemented by: `extent.extend`
+- Caught by: `reach-skips-gap`
+
+### `Calculus.reach_returned_from`
+
+A line past `r` that the reads reach from `r` was returned by one of them.
+
+```lean
+reach_returned_from (r : Nat) (ss : List Span) (n : Nat) (h1 : 1 ≤ n) (hr : r < n) (hn : n ≤ ss.foldl Span.extend r) : ∃ s ∈ ss, s.first ≤ n ∧ n < s.first + s.returned
+```
+
+- Caught by: `reach-skips-gap`, `reach-one-past`
+
+### `Calculus.reach_is_returned`
+
+Soundness: every line the chain reaches was returned by one of its reads. It holds for the reads in any order.
+
+```lean
+reach_is_returned (ss : List Span) (n : Nat) (h1 : 1 ≤ n) (hn : n ≤ reach ss) : ∃ s ∈ ss, s.first ≤ n ∧ n < s.first + s.returned
+```
+
+- Implemented by: `extent.chain`
+- Derived: reach_returned_from from a reach of 0
+
+### `Calculus.chained_whole_iff`
+
+Reads in order are whole exactly when they reach the last line.
+
+```lean
+chained_whole_iff (total : Nat) (ss : List Span) : whole (chained total ss) = true ↔ total ≤ reach ss
+```
+
+- Implemented by: `extent.chain`
+- Caught by: `chained-ignores-reach`
+
+### `Calculus.gap_adds_nothing`
+
+A read that starts past the line after the reach adds nothing.
+
+```lean
+gap_adds_nothing (ss : List Span) (s : Span) (h : reach ss + 1 < s.first) : reach (ss ++ [s]) = reach ss
+```
+
+- Implemented by: `extent.chain`
+- Caught by: `reach-skips-gap`
+
+### `Calculus.reach_foldl_sublist`
+
+Fewer reads from a shorter reach reach no further.
+
+```lean
+reach_foldl_sublist {ss ts : List Span} (h : ss.Sublist ts) : ∀ {r r' : Nat}, r ≤ r' → ss.foldl Span.extend r ≤ ts.foldl Span.extend r'
+```
+
+- Derived: reach_step_ge and reach_step_mono over the sublist's constructors
+
+### `Calculus.reach_sublist`
+
+Leaving a read out never reaches further: a gatherer that drops a line of the ledger can only withhold.
+
+```lean
+reach_sublist (ss ts : List Span) (h : ss.Sublist ts) : reach ss ≤ reach ts
+```
+
+- Implemented by: `extent.chain`
+- Derived: reach_foldl_sublist from a reach of 0
+
+### `Calculus.chained_one`
+
+One read is the chain of one: the rule of the first slice.
+
+```lean
+chained_one (total : Nat) (s : Span) (h : s.returned ≤ total) : whole (chained total [s]) = true ↔ total = 0 ∨ (s.first = 1 ∧ s.returned = total)
+```
+
+- Caught by: `reach-skips-gap`, `reach-one-past`
+
+### `Calculus.uncut_line_unchanged`
+
+A line that was not cut is read as before.
+
+```lean
+uncut_line_unchanged {α : Type} (names : α → Bool) (cs : List α) : lineWitness names false cs = cs.any names
+```
+
+- Implemented by: `extent.told`
+- Caught by: `told-drops-uncut-last`
+
+### `Calculus.cut_last_never_witnesses`
+
+The last command of a cut line is never a witness, whatever its words.
+
+```lean
+cut_last_never_witnesses {α : Type} (names : α → Bool) (cs : List α) (c : α) : lineWitness names true (cs ++ [c]) = cs.any names
+```
+
+- Implemented by: `extent.told`
+- Caught by: `told-keeps-cut-last`, `told-cut-adds`
+
+### `Calculus.cut_only_withholds`
+
+Cutting a line only withholds.
+
+```lean
+cut_only_withholds {α : Type} (names : α → Bool) (cs : List α) (h : lineWitness names true cs = true) : lineWitness names false cs = true
+```
+
+- Implemented by: `extent.told`
+- Caught by: `told-keeps-cut-last`, `told-drops-uncut-last`, `told-cut-adds`
+
+### `Calculus.cut_witness_is_whole`
+
+Soundness: when every command before the cut is a command of the whole line (the reader agrees on the prefix), a cut line's witness is a witness of the whole line.
+
+```lean
+cut_witness_is_whole {α : Type} (names : α → Bool) (cs ws : List α) (h : ∀ c ∈ cs.dropLast, c ∈ ws) (hw : lineWitness names true cs = true) : ws.any names = true
+```
+
+- Implemented by: `extent.told`
+- Caught by: `told-keeps-cut-last`, `told-cut-adds`
+
+## The account of a listing (law U over law R): every listed member is owed until covered
+
+From `proofs/Calculus/Listing.lean`.
+
+### `Calculus.owed_length`
+
+The covered list never changes how many members are accounted for.
+
+```lean
+owed_length {μ : Type} [DecidableEq μ] (listed covered : List μ) : (owedOf listed covered).length = listed.length
+```
+
+- Caught by: `owed-drops-first`
+
+### `Calculus.unnamed_is_owed`
+
+A listed member nobody named is left over: it is owed.
+
+```lean
+unnamed_is_owed {μ : Type} [DecidableEq μ] {listed covered : List μ} {m : μ} (hl : m ∈ listed) (hc : m ∉ covered) : Member.remainder ∈ owedOf listed covered
+```
+
+- Caught by: `owed-all-judged`, `owed-drops-first`, `owed-strangers-cover`
+
+### `Calculus.owed_whole_iff`
+
+A listing is whole exactly when every listed member was covered.
+
+```lean
+owed_whole_iff {μ : Type} [DecidableEq μ] (listed covered : List μ) : whole (owedOf listed covered) = true ↔ ∀ m ∈ listed, m ∈ covered
+```
+
+- Caught by: `owed-all-judged`, `owed-drops-first`, `owed-strangers-cover`
+
+### `Calculus.strangers_cover_nothing`
+
+Covering what the source did not list covers nothing.
+
+```lean
+strangers_cover_nothing {μ : Type} [DecidableEq μ] (listed covered extra : List μ) (h : ∀ m ∈ extra, m ∉ listed) : owedOf listed (covered ++ extra) = owedOf listed covered
+```
+
+- Caught by: `owed-drops-first`, `owed-strangers-cover`
+
+### `Calculus.enumerated_cover_is_whole`
+
+Under a rule that enumerates, units all covered leave no listed member owed.
+
+```lean
+enumerated_cover_is_whole {n : Nat} {units : List (List Nat)} (e : Enumerates n units) (cov : List Nat → Bool) (h : ∀ u ∈ units, cov u = true) : whole (owedOf (List.range n) ((List.range n).filter fun i => units.any fun u => cov u && u.contains i)) = true
+```
+
+- Implemented by: `listing.each`, `units.pairs`
+- Caught by: `enumerates-not-complete`
+
 ## Links
 
 | Function | Implements | Theorem |
@@ -4232,6 +4507,11 @@ no_inputs_about (sameText : Bool) : aboutInputs sameText (inputsRead [] []) ([] 
 | `delivery.rechecked` | `Calculus.stand` | `Writfold.Core.Conform.delivery_rechecked_implements` |
 | `delivery.standing` | `Calculus.met` | `Writfold.Core.Conform.delivery_standing_implements` |
 | `delivery.unmet` | `Calculus.met` | `Writfold.Core.Conform.delivery_unmet_implements` |
+| `extent.chain` | `Calculus.reach` | `Writfold.Core.Conform.extent_chain_implements` |
+| `extent.coverage` | `Calculus.covered` | `Writfold.Core.Conform.extent_coverage_implements` |
+| `extent.extend` | `Calculus.Span.extend` | `Writfold.Core.Extent.extend_spec` |
+| `extent.read_witness` | `Calculus.witnessed` | `Writfold.Core.Conform.read_witness_implements` |
+| `extent.told` | `Calculus.lineWitness` | `Writfold.Core.Conform.told_implements` |
 | `gate.Standing.met` | `Calculus.met` | `Writfold.Core.Conform.gate_met_implements` |
 | `gate.bound_record` | `Calculus.recordBound` | `Writfold.Core.Conform.gate_bound_record_implements` |
 | `gate.input.held` | `Calculus.inputsHeld` | `Writfold.Core.Conform.gate_input_held_implements` |
@@ -4295,6 +4575,7 @@ no_inputs_about (sameText : Bool) : aboutInputs sameText (inputsRead [] []) ([] 
 | `life.change` | `Calculus.Life.change` | `Writfold.Core.Conform.change_implements` |
 | `life.takes` | `Calculus.Life.next` | `Writfold.Core.Conform.life_takes_implements` |
 | `life.way_of` | `Calculus.Life.ofTable` | `Writfold.Core.Conform.way_of_implements` |
+| `listing.each` | `Calculus.Enumerates` | `Writfold.Core.Conform.each_implements` |
 | `miss.propose` | `Calculus.nameable` | `Writfold.Core.Conform.propose_implements` |
 | `ontology.candidates.check` | `Calculus.Ontology.check` | `Writfold.Core.Conform.wf_check_implements` |
 | `ontology.well_formed` | `Calculus.search` | `Writfold.Core.Conform.well_formed_implements` |
@@ -4361,6 +4642,7 @@ no_inputs_about (sameText : Bool) : aboutInputs sameText (inputsRead [] []) ([] 
 | `target.choose` | `Calculus.resolve` | `Writfold.Core.Conform.choose_implements` |
 | `target.choose_in` | `Calculus.resolve` | `Writfold.Core.Conform.choose_in_implements` |
 | `units.generated` | `Calculus.universal` | `Writfold.Core.Conform.generated_implements` |
+| `units.pairs` | `Calculus.Enumerates` | `Writfold.Core.Conform.pairs_implements` |
 | `units.universe` | `Calculus.whole` | `Writfold.Core.Conform.universe_implements` |
 | `vale.settle` | `Calculus.settle` | `Writfold.Core.Conform.vale_settle_implements` |
 | `verdict.decide` | `Calculus.Words.refines` | `Writfold.Core.Conform.verdict_decide_implements` |
@@ -4400,6 +4682,7 @@ no_inputs_about (sameText : Bool) : aboutInputs sameText (inputsRead [] []) ([] 
 | `decision.State` | `Calculus.DecisionState` | `decisionStateOf` (onto: `decisionStateOf_onto`) |
 | `delivery.Place` | `Calculus.CandidateState` | `placeState` (onto: `placeState_onto`) |
 | `delivery.outbound.Unclassified` | `Calculus.Posture` | `policyPosture` (onto: `policyPosture_onto`) |
+| `extent.Coverage` | `Calculus.Tri` | `coverageTri` (onto: `coverageTri_onto`) |
 | `gate.Ending` | `Calculus.Tri` | `endingTri` (onto: `endingTri_onto`) |
 | `gate.Outcome` | `Calculus.Tri` | `outcomeTri` (onto: `outcomeTri_onto`) |
 | `gate.Standing` | `Calculus.Standing` | `standingOf` (onto: `standingOf_onto`) |
@@ -4463,6 +4746,7 @@ no_inputs_about (sameText : Bool) : aboutInputs sameText (inputsRead [] []) ([] 
 | `delivery.is_waived` | a constructor test on a standing, inside delivery.standing (is_waived_spec) |
 | `delivery.refused` | whether the first unmet line is a met standing the policy refused; a message choice (refused_iff) |
 | `diag.blocks` | whether diagnostics block under a deny setting; a severity rule, no law above it (blocks_iff) |
+| `extent.fits` | whether a read's counts are of the file the first read names and lie in it (fits_spec): the premise of the account extent.chain is linked under |
 | `find.admit` | find's result limit: whether one more hit is shown (admit_iff) |
 | `find.among` | membership of a rank in a list; plumbing for find (among_spec) |
 | `find.context_order` | the order find offers one tier's hits in under --context; a presentation order, no law above it (context_order_spec) |
@@ -4618,7 +4902,6 @@ no_inputs_about (sameText : Bool) : aboutInputs sameText (inputsRead [] []) ([] 
 | `target.rank` | a remote's naming level, inside choose_in; linked through it (rank_spec) |
 | `target.tip_commit` | a tip's commit, inside choose_in (tip_commit_spec) |
 | `target.tip_is` | a tip compared with a commit, inside choose_in (tip_is_spec) |
-| `units.pairs` | enumerates the member pairs of a generated checklist under a cap (pairs_spec): enumeration, no law of the calculus |
 | `units.unit_moved` | names the first input of a unit that moved (unit_first_moved): a byte comparison's report, no law of the calculus |
 | `vale.rules` | how many rules a Vale run enabled; the resolved input of vale::settle (rules_spec) |
 | `vale.usable` | whether a Vale run can be read; the resolved input of vale::settle (usable_spec) |
