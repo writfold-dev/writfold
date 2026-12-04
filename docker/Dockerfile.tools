@@ -34,7 +34,7 @@ RUN tar -xzf /tmp/dolt.tar.gz -C /tmp \
     && install -m 755 /tmp/dolt-linux-amd64/bin/dolt /usr/local/bin/dolt \
     && rm -rf /tmp/dolt.tar.gz /tmp/dolt-linux-amd64
 ADD --checksum=sha256:936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88 https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar /opt/tla/tla2tools.jar
-ADD --checksum=sha256:39620b869ed939d991f5e2c4d604d84d16c05c5dd95787a1e5f47da296746b7b https://github.com/tlaplus/tlapm/releases/download/1.6.0-pre/tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz /tmp/tlapm.tar.gz
+ADD --checksum=sha256:48bf961665547bb6789b73a494a5b1d692003c59cce3a8a8ee0e5171c59e1314 https://github.com/tlaplus/tlapm/releases/download/1.6.0-pre/tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz /tmp/tlapm.tar.gz
 RUN mkdir /opt/tlapm && tar -xzf /tmp/tlapm.tar.gz -C /opt/tlapm --strip-components=1 \
     && rm /tmp/tlapm.tar.gz
 

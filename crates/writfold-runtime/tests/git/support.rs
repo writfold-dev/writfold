@@ -119,7 +119,7 @@ pub fn executable_file() -> Result<PinnedFile> {
 pub fn executable(file: &PinnedFile) -> Result<GitExecutable<'_>> {
     // Exact maintained qualification profile, not observed/self-approved bytes.
     let digest: ContentDigest =
-        "eb54b535467e0975c1284d4c4d08eea779aeb248a5d34b02e2ee171382e22201".parse()?;
+        "2aec6b5c6b431d8d8dee3ef02158dc01547392f57c6255a27c6d77ecacd2308a".parse()?;
     Ok(GitExecutable::admit(
         file,
         &digest,

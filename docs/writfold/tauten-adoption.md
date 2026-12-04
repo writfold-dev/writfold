@@ -451,3 +451,7 @@ and the 92 parser findings were removed with `slice::from`, `slice::to`,
 `slice::span` (`get`-based views), saturating arithmetic and `try_from`. From
 now on any error in these crates fails the gate with no baseline to hide in.
 Only `writfold-core` entries remain ([#103](https://github.com/writfold-dev/writfold/issues/103)).
+
+### Re-admitting the tools image (4 December 2026)
+
+[#360](https://github.com/writfold-dev/writfold/issues/360). A pruned Docker store removed the admitted image, and the rebuild could not reproduce it: the pinned tlapm 1.6.0-pre asset is a moving pre-release and is now served with another digest (owner: pin it), and the base image's apt mirrors had moved on by 40 Ubuntu patch updates. The admitted image is now `writfold-tools@sha256:dc233417…`; the fresh observation differs from the retained one in `distro_packages`, and in the git, java, python and tlaps executables. cargo-tauten and the Rust toolchain are unchanged. Git's executable digest is pinned in `crates/writfold-runtime/tests/git/support.rs`; it now matches this host's git too, so those seven tests pass on the host again.

@@ -3,8 +3,8 @@
   "admitted": true,
   "scope": "Exact executable/image identity admitted for local development qualification. This is not a passed WF01 offline-closure or product proof claim.",
   "image": {
-    "reference": "writfold-tools@sha256:8b59d8a6135b6736edbfcd5a4e11be977a4d1cbb2b18d58eebf3262fb258b385",
-    "id": "sha256:8b59d8a6135b6736edbfcd5a4e11be977a4d1cbb2b18d58eebf3262fb258b385",
+    "reference": "writfold-tools@sha256:dc233417d0714a8fc57d11c4e69a1fad43f330d757c55d0e8af129cb8e2050b5",
+    "id": "sha256:dc233417d0714a8fc57d11c4e69a1fad43f330d757c55d0e8af129cb8e2050b5",
     "platform": "linux/amd64",
     "base": "ubuntu:24.04@sha256:a61567bd31828687156d735ea8eb01ba4e37636e225dd6a48ba94136a70d9d61",
     "dockerfile_frontend": "docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e",
@@ -12,7 +12,7 @@
   },
   "observation": {
     "path": "qualification/toolchain-observation.json",
-    "sha256": "abd6bf9a5240c449c5e3ed8d265275124e7066a7d73b9b43b3c793caabb70f4f"
+    "sha256": "89219d71905d0593f4292c69da549cf626689a7c9d88a9e455d14933cfa10a92"
   },
   "target": "x86_64-unknown-linux-musl",
   "compiler": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
@@ -92,7 +92,7 @@
       "version": "1.6.0-pre / 9ed0376",
       "platform": "linux/amd64",
       "url": "https://github.com/tlaplus/tlapm/releases/download/1.6.0-pre/tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz",
-      "archive_sha256": "39620b869ed939d991f5e2c4d604d84d16c05c5dd95787a1e5f47da296746b7b",
+      "archive_sha256": "48bf961665547bb6789b73a494a5b1d692003c59cce3a8a8ee0e5171c59e1314",
       "executable_sha256": "d975503212624e6e4c70a82a22547c1bf8e50ecc0578a78794a48251f0dfc39b",
       "license": "BSD-2-Clause",
       "provenance": "Published upstream release bytes, checksum-enforced by docker/Dockerfile.tools; executed identity retained in qualification/toolchain-observation.json."
