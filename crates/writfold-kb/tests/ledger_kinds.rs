@@ -1,12 +1,16 @@
 //! The session ledger's second slice (#186): `saw:file.read` bound to the
 //! file's bytes at read time, `saw:spawn`, `saw:tool`, the `saw_since`
 //! and `saw_by` keys, `agents` on rules, and the actor in the guard log.
+//! A read of a range meets `saw:file.read:` as a whole read does, and a
+//! line written by `guard record --kind file.read` meets it too (#372).
 mod support;
 
 use serde_json::{Value, json};
+use sha2::{Digest as _, Sha256};
 use std::path::Path;
 use support::{NOW, TestResult, World, world};
-use writfold_kb::guard::rules;
+use writfold_kb::guard::check::Args;
+use writfold_kb::guard::{record, rules};
 use writfold_kb::hook::{HookEnv, run};
 
 const RULE: &str =
@@ -112,6 +116,74 @@ fn a_read_counts_only_while_the_file_is_unchanged() -> TestResult {
     );
     ran(&w, "Read", read, By::Main);
     assert_eq!(ask(&w, "Edit", edit(&w), By::Main), None);
+    Ok(())
+}
+
+/// A rule that holds an edit of Rust code until `docs/*.md` was read,
+/// and the guide it names.
+fn guide_rule(w: &World) -> TestResult<std::path::PathBuf> {
+    let guide = w.code.join("docs/rust.md");
+    put(&guide, "# Rust\n\nline 3\nline 4\nline 5\n")?;
+    rule(
+        w,
+        "guide",
+        "tools = [\"Edit\"]\npaths = [\"**/*.rs\"]\nrequire = [\"saw:file.read:docs/*.md\"]\n",
+    )?;
+    Ok(guide)
+}
+
+#[test]
+fn a_read_of_a_range_meets_the_requirement_and_records_the_whole_file() -> TestResult {
+    let w = world(&[])?;
+    let guide = guide_rule(&w)?;
+    assert!(ask(&w, "Edit", edit(&w), By::Main).is_some());
+    let ranged = json!({"file_path": guide.display().to_string(), "offset": 2, "limit": 1});
+    ran(&w, "Read", ranged, By::Main);
+    assert_eq!(ask(&w, "Edit", edit(&w), By::Main), None);
+    let text = std::fs::read_to_string(w.kb.join(".git/writfold/sessions/s2.jsonl"))?;
+    let line: Value = serde_json::from_str(text.lines().last().unwrap_or(""))?;
+    let whole = Sha256::digest(std::fs::read(&guide)?);
+    let hex: String = whole.iter().map(|b| format!("{b:02x}")).collect();
+    assert_eq!(line["digest"], format!("sha256:{hex}"), "{line}");
+    assert_eq!(line["via"], "hook:claude-code", "{line}");
+    Ok(())
+}
+
+#[test]
+fn a_read_recorded_by_flags_meets_the_requirement_and_names_its_reporter() -> TestResult {
+    let w = world(&[])?;
+    let guide = guide_rule(&w)?;
+    ran(
+        &w,
+        "Bash",
+        json!({"command": format!("cat {}", guide.display())}),
+        By::Main,
+    );
+    let shell = ask(&w, "Edit", edit(&w), By::Main).ok_or("a cat met saw:file.read")?;
+    assert!(
+        shell.contains("has not reported a read of docs/*.md")
+            && shell.contains("next: read docs/*.md through the harness's read tool"),
+        "{shell}"
+    );
+    let args = Args {
+        kind: Some("file.read".into()),
+        path: Some("docs/rust.md".into()),
+        session: Some("s2".into()),
+        cwd: Some(w.code.display().to_string()),
+        ..Args::default()
+    };
+    let rec = record::run(&args, &env(&w));
+    assert_eq!(rec.exit, 0, "{}", rec.stderr);
+    assert_eq!(rec.stdout, "recorded: file.read docs/rust.md\n");
+    assert_eq!(ask(&w, "Edit", edit(&w), By::Main), None);
+    let text = std::fs::read_to_string(w.kb.join(".git/writfold/sessions/s2.jsonl"))?;
+    let line: Value = serde_json::from_str(text.lines().last().unwrap_or(""))?;
+    assert_eq!(line["via"], "record:flags", "{line}");
+    assert_eq!(line["kind"], "file.read", "{line}");
+    assert_eq!(line["path"], "docs/rust.md", "{line}");
+    assert_eq!(line["actor"], "main", "{line}");
+    put(&guide, "# Rust, amended\n")?;
+    assert!(ask(&w, "Edit", edit(&w), By::Main).is_some());
     Ok(())
 }
 
