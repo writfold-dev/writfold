@@ -3,7 +3,11 @@
 The inventory [#345](https://github.com/writfold-dev/writfold/issues/345) asks for before anything moves
 ([RFC](../rfcs/2026-12-03-shared-record-semantics.md), slice 1). Read on `c1cda495` (v0.6.0-dev.64 plus two
 commits) by reading the code; nothing was run, and no behaviour is changed by this page. Paths are under
-`crates/writfold-kb/src/` unless they start with `crates/` or `proofs/`.
+`crates/writfold-kb/src/` unless they start with `crates/`, `proofs/` or `docs/`.
+
+A [second family](#second-family-read-evidence-the-source-of-a-universe-staleness-the-receiver) of 21 sites
+([#378](https://github.com/writfold-dev/writfold/issues/378)) was read on `5b3cab67` (v0.6.0-dev.66 plus two
+commits), again by reading only: the session ledger, the source of a universe, staleness and the receiver.
 
 It answers one question for each place the product decides something about an asset or relationship record,
 a query over them, a write of one, or an edge of the execution view: **who decides, on which input, over
@@ -11,10 +15,15 @@ which universe, with which witness, and is that decision the one a Lean theorem 
 
 ## Summary
 
-- **53 decision sites** in ten families (tables below). **26 are decided by a linked kernel**: the code in
-  `writfold-kb` gathers words and a kernel with a link theorem in `laws/laws.toml` decides. **27 decide
-  something outside a linked kernel**: 24 compose or adjust in `writfold-kb` (class C), 1 decides in SQL
-  (class S), 2 are a process or parse boundary (class B).
+- **53 decision sites** in ten families (tables below). **25 are decided by a linked kernel**: the code in
+  `writfold-kb` gathers words and a kernel with a link theorem in `laws/laws.toml` decides. **28 decide
+  something outside a linked kernel**: 25 compose or adjust in `writfold-kb` (class C), 1 decides in SQL
+  (class S), 2 are a process or parse boundary (class B). (Until #378 the count was 26 and 27: row W1 was
+  classed K; see [Guard input](#guard-input).)
+- **21 more sites in a second family** (#378): 7 in the session ledger, 5 on the source of a universe, 4 on
+  staleness, 5 in the receiver. **None is decided by a linked kernel as it stands**: 16 are class C, 4 class
+  B, and 1 is declared out. They share the shape of the bullet after next: a link theorem is true and its
+  boolean inputs are decided by the caller. None is replayed.
 - **Every kernel is linked.** `LAW_COVERAGE judged=178 declared_out=212 remainder=0 of 390`
   ([laws.md](laws.md)). The gap is not an unproved kernel. It is that the calculus's *composite* definitions
   (`Calculus.Instance.endsOf`, `fit`, `linkFit`, `outAtom`, `inAtom`, `hasAtom`, `fitAtom`, `KB.fromIs`;
@@ -159,11 +168,20 @@ A4, A6 and V2 hand `way_of` its second word (`same`) differently: `false`, `to =
 
 | # | Site | Decides | Input | Lean | Class |
 |---|---|---|---|---|---|
-| W1 | `guard/require/fact.rs:16-53`, `gates.rs:18-65`, `saw.rs:171`, `prepared.rs:50`, `scope.rs:31-88` | one requirement's fact | run state, gate standings, the session ledger, invocation records | L `run_current_implements`, `gates_read_implements`, `saw_fact_implements`, `search_implements`, `applies_implements` | K |
+| W1 | `guard/require/fact.rs:16-53`, `gates.rs:18-65`, `saw.rs:171`, `prepared.rs:50`, `scope.rs:31-88` | one requirement's fact | run state, gate standings, the session ledger, invocation records | L `run_current_implements`, `gates_read_implements`, `saw_fact_implements`, `search_implements`, `applies_implements`; for `saw:` the kernel's `current` is decided before it is called (L1 to L3) | C |
 | W2 | `guard/pre.rs:45-177`, `guard/site.rs:62-66`, `:142-201` | allow, ask or deny for a call | W1 facts, rule action, posture | L `decide_implements`, `guard_ruled_implements`, `guard_decide_all_implements`, `site_decide_implements`, `combine_implements` | K |
 
 No guard requirement reads an asset or relationship record. The record family reaches a guard only through
 a gate's standing (G1 to G3).
+
+**W1 is class C, not K** (reclassed for #378; it was listed K). The rule of this page is that K means a
+linked kernel decides and the site only gathers. For a `saw:` requirement the site does more than gather:
+`saw.rs:171` calls `saw_fact(ledger, found == Witness::Current)`, and `found` is decided in
+`guard/witness.rs` before the kernel sees anything: which lines count (L2), what a pattern names (L3) and
+whether a read is still about the file's bytes (L1). `saw_fact_implements` is about the boolean it is
+handed. The row's other branches (`run.current`, `gates.met`, `gate:<id>`, `invocation.prepared`, a rule's
+`repos`) hand a kernel counts and flags they gathered; which gates are counted is N4. The row stays one
+site, so the total stays 53; its parts are L1 to L7, N4 and T3 below.
 
 ### Execution view (`writfold-execution-view/1`, internal)
 
@@ -183,6 +201,104 @@ why }` (`execution/mod.rs:49-114`, `execution/words.rs:41-88`).
 | # | Site | Decides | Lean | Class |
 |---|---|---|---|---|
 | I1 | `index/derive.rs:14-54` (`graph::plan`) | whether a refresh rewrites no edges, the affected files' edges or all | L `graph_plan_implements`; equality with a rebuild is a tested comparison (`index/verify.rs:152`), not a theorem | K ▶ |
+
+## Second family: read evidence, the source of a universe, staleness, the receiver
+
+Added for [#378](https://github.com/writfold-dev/writfold/issues/378), the sibling sweep of the feedback of
+4 December 2026 ([#370](https://github.com/writfold-dev/writfold/issues/370), a user report from a gated
+agent setup). Read on `5b3cab67`; nothing was run and no behaviour is changed. The columns are the ones
+above. **Moves** names what happens to the site: the issue that moves the decision into a kernel or states
+its law, `out` for a universe declared out with its reason, or `tested` when it stays tested IO.
+
+21 sites: 16 class C, 4 class B, 1 declared out (N3). No site is K as it stands, and none is replayed. Some
+are parts of rows above (W1, G2, G3), read more finely.
+
+### Read evidence: the session ledger (7)
+
+| # | Site | Decides | Input | Universe / remainder | Witness | Callers | Lean | Class | Moves |
+|---|---|---|---|---|---|---|---|---|---|
+| L1 | `guard/witness.rs:72-85` `find`; `:88-90` `digest_now` | a read is current: the file's digest now equals the line's | the lines L2 and L3 leave; for a `file.read` line its `digest` and the digest of the file at the line's absolute `subject` now | the first current line decides; a line whose file differs, or cannot be read now, is kept as `Witness::Stale(path)` and is never current; a line with `digest: null` never is; every other kind is current on naming alone (`:75-77`) | the stale path, named in the refusal (`require/saw.rs:173-176`) | every reader of a `saw:` requirement (`require/saw.rs:168`) | – (it is the `current` hypothesis of `saw_fact_implements`) | C | #371 |
+| L2 | `guard/witness.rs:56-69` `judged` | which lines count: since the last cut, by this actor, of this kind | `saw_since`, `saw_by`, the judged actor, the kind; the ledger's lines in file order | lines at or before the last `cut` are dropped under `cut` (`:58`); another actor's are dropped under `actor`; a `tool` ask reads lines of every kind (`:67`); a ledger that did not read in full is L7's | – | L1 | – (modelled in `spec/SessionLedger.tla`) | C | tested |
+| L3 | `guard/witness.rs:38-53` `names` | what a pattern names: a shell line by the words of any of its simple commands, a read or write by a glob over its repository path, a tool by its name, a skill or spawn by an equal subject | the pattern; the line's `subject`, `path` and `tool` | a read with no repository path matches no glob (`:46-49`); a shell subject is the cut one (L5); no bytes for a skill, a spawn, a tool or a shell line, so a skill edited after its load still reads as loaded | – | L1 | – for which comparison a kind gets and for binding no bytes; the comparisons called are kernels (`command::named`, `scope::in_scope`) | C | tested |
+| L4 | `guard/ledger.rs:66-86` `line` | what a read's line records: the absolute path uncut, its path in its repository, and the SHA-256 of the whole file on disk when the line is written, after the call (`null` when unreadable) | the event's kind, subject and working directory; the file on disk at write time | the range a read was given and the text it returned are not inputs; a file in no repository gets `path: null` | – | `kb hook post-tool-use` (`ledger.rs:160`, `via: hook:claude-code`), `guard record` (`record.rs:72`, `via: record:<harness>` or `record:flags`) | – | C | #371 |
+| L5 | `guard/ledger.rs:36`, `:73-76` | a subject that is not a read's is cut to its first 200 characters, then read as a command by L3 | the event's subject | what is past the cut is not recorded; nothing marks a line as cut | – | L4 | – ([the cut](#l5-the-200-character-cut-of-a-shell-subject)) | C | test asked for in #378 |
+| L6 | `guard/binding.rs:122-145` `read`; built-in table `:85-95` | the kind of an event: the first list entry that names the tool (`:130`), else `tool` (`:131`); the subject is one named input field (`:133-134`) | the harness's event, the binding's lists | a tool no list names is of kind `tool`; no other input field is read, so a read's range arguments are not | – | the Claude Code hooks; `guard check` and `guard record` with `--from-event` | – (`Calculus.Event.kind` is given) | C | tested |
+| L7 | `guard/require/saw.rs:123-143` `state` | reported, unreported or no session, handed to `saw_fact` as `Ledger` | the binding's `reports`, whether a session is known, how the ledger read | a partial ledger stays `Partial` (a match still meets, no match is unknown); an unreadable one, an unreported kind and no session are unknown; a ledger file that does not exist reads whole and empty (`ledger.rs:259`), so unmet | the reason text | `require/saw.rs:156` | L `saw_fact_implements` for the table; the mapping is unchecked | C | tested |
+
+### The source of a universe (5)
+
+| # | Site | Decides | Input | Universe / remainder | Witness | Callers | Lean | Class | Moves |
+|---|---|---|---|---|---|---|---|---|---|
+| N1 | `gate/checklist/generated.rs:269-325` `universe` | the facts of a generated checklist's universe | the scope gate's standing, the kept manifest's bytes, its `coverage` word (`complete` is the manifest's own word, `:178`), member paths against both scopes (`:289`), repeated names (`:290`), the member count | the manifest's members; a fact that fails gives `why` and no units (`:313-316`) | the manifest file; the `why` text | `generated::expand` from `gate/checklist/judge.rs:260` (every reader of a gate's state), `write.rs:181` (`gate cover`), `agents/target.rs:96` | L `universe_implements`; `complete`, `inside` and `distinct` are unchecked hypotheses | C | #375 |
+| N2 | `gate/checklist/generated.rs:328-340` `unit`, `:375-380` | the units of a listing, and their names (`a~b`, one per pair) | the member ids, sorted | fewer than two members makes no unit; with `empty = "allowed"` the checklist is then covered with none (`:388-389`) | – | N1's callers | `units.pairs` is `[[out]]` (`laws/laws.toml:1550`); `pairs_mem` (`proofs/Writfold/Units.lean:155`) is proved and linked to nothing | C | #375 |
+| N3 | a hand-written checklist's items against its `scope` | nothing: the items are statements, not paths | – | declared out in the claims register (`docs/guide/assurance.md`, the #219 row) | – | – | declared out | – | out: "uncovered path" cannot be computed from statements |
+| N4 | `guard/require/gates.rs:28-43`; `plan/mod.rs:224-235` `owed`; `plan/fold.rs:142-153` `gates` | the gates a run owes at a guard: with a plan, the gates its steps name (an earlier loop round left out); else every defined gate | the fold of the run's plan records; the judged gate lines | an owed gate with no definition is unmet as undefined (`gates.rs:38`); none owed is not met (`:45-51`). The template is the walker's choice, bounded by `required.toml` and, at a receiver, `handoff.toml` | each unmet gate's line | `gates.met` | L `gates_read_implements` over counts; which gates are counted is unchecked | C | tested |
+| N5 | `gate run NAME --record ID`: `gate/record.rs:56-73` `read`, `:101` `judge` | the record a receipt is about is the one the caller names; which records owe the gate is a lifecycle's `[needs]` (G2) | the named ID, the record's bytes | a receipt bound to another record or other bytes counts for nothing | the receipt | `gate run --record`, `status --set` through G2 | L `gate_bound_record_implements` for the binding | C | tested |
+
+### Staleness (4)
+
+| # | Site | Decides | Input | Universe / remainder | Witness | Callers | Lean | Class | Moves |
+|---|---|---|---|---|---|---|---|---|---|
+| T1 | `gate/checklist/unit.rs:14-19` `digests`, `:23-40` `currency` | which digests a unit's row is about now (the seed's and its two members'), and whether each is the recorded one | the universe (N1), the row's recorded three, the definition's digest | a member no longer listed has no digest now, so the row reads moved; a row with no unit digests is judged as before (`None`) | "X changed since this row" | `gate/checklist/judge.rs:115` | `units.unit_moved` is `[[out]]` (`laws/laws.toml:1554`) | C | tested |
+| T2 | `gate/checklist/generated.rs:345-355` `rows_digest`, `:395-400` `members_digest` | what joins a generated row's digest: the definition's, and the members' ids, paths and digests in order | the expanded definition | – | – | cover rows written and judged | – | C | tested |
+| T3 | `guard/require/fact.rs:8-61` | nothing reads it: no guard requirement takes a done step's standing, so a step stale only by a moved premise passes every rule | – | `plan status` and `resume` show `!stale`; no site withholds on it | – | every guard rule | the meaning is proved and linked (`plan.premise.stale`); it has no site | C | #377 (`plan.fresh`) |
+| T4 | `plan/moved.rs:48-69` `find` | `!template-moved`: a spliced template's file has another digest than the run's snapshot, or is gone | each step's template name and snapshot digest; the template file now | a file that is absent or does not read is flagged too; a template given with `--from` is never flagged; the exit code is not raised | the note with both digests | `plan/mod.rs:194`, shown by `plan status` and `resume` | – (none found in `writfold-core`) | C | tested |
+
+### The receiver (5)
+
+| # | Site | Decides | Input | Universe / remainder | Witness | Callers | Lean | Class | Moves |
+|---|---|---|---|---|---|---|---|---|---|
+| V1 | `handoff/mod.rs:54-145` `check` | the verdict's inputs: the policy revision, the candidate and the run are the caller's arguments (`:57`, `:65-66`); `defined`, `approved` (`:94-95`) and `standing` (`:99-114`) are gathered here | the required set at the policy (V2), the run's filings, the candidate commit's scoped content | filings that did not read and a policy whose definitions could not all be read are handed to `checked` (`:132-133`); a checklist is forced to `attested` (`:111-114`) | the rows: definition path, receipt and its commit | `kb handoff check` | L `handoff_checked_implements`; the three are unchecked hypotheses, and the origin of each input is in no law | C | #376 |
+| V2 | `handoff/policy.rs:80-109` `read`, `:111-121` `definition` | the required set and the definitions as read at the policy revision, from Git, never the work tree | the commit's tree | no `handoff.toml` there refuses; a definition absent or invalid there is carried with its reason; a failed read of the definitions sets `complete = false` | the path at the revision | V1 | – (tested IO) | B | #376 |
+| V3 | `docs/guide/recipes/receiver/pre-receive:30-54` `receive` | the policy is the ref's old tip; `.writfold/` is overlaid from it; `required` is read with `sed`; a gate that fails to run is ignored until the check; the run is the receiver's | the pushed ref update, the receiver's KB | – | the check's rows | a push to the protected ref | – (five pushes in `crates/writfold/tests/receiver_hook.rs`) | B | #376 |
+| V4 | `docs/guide/recipes/receiver/pre-receive:56-68` | creating or deleting the protected ref is refused; another ref is not judged | the ref name, the old and new IDs | a ref that is not the protected one passes unjudged | the refusal line | every push | – (tested) | B | #376 |
+| V5 | `docs/guide/recipes/receiver/handoff-status.yml:24-58` | V3 again, in YAML, with the workflow file as one more input: it triggers on `pull_request` (`:25-27`), so the procedure is the candidate's copy | the pull request's base and head | – | the job's log | a pull request | – (not exercised: #373) | B | #376, then #373 |
+
+One more site of this shape is already above: a gate whose command is a query is a second snapshot (G1,
+seam 7).
+
+### L5: the 200-character cut of a shell subject
+
+The question #378 leaves open: can a command cut at 200 characters meet a `saw:shell:` requirement it should
+not, or fail to meet one it should? Read from the code; **nothing here was run**.
+
+The cut is `chars().take(200)` on the subject of every event that is not a read (`guard/ledger.rs:73-76`):
+it keeps a prefix. L3 then splits that prefix with the guards' command reader
+(`writfold_core::command::pieces`, `crates/writfold-core/src/command/read.rs:159-221`) and compares whole
+words (`command::named`, `crates/writfold-core/src/command/mod.rs:132-144`).
+
+| Where the cut falls | What the reader does with the prefix | Reading |
+|---|---|---|
+| before a later simple command | the command is not in the line | fails to meet: a command that ran past character 200 is never a witness. The rule takes its action; a false refusal, not a pass |
+| inside a single or double quote | an unclosed quote takes the rest as one word (`read.rs:101-109`, `:111-133`) | the quoted text stays one word of its command and never becomes a command of its own |
+| inside a here-document's body | a body with no delimiter line consumes the rest (`read.rs:80-99`; `command/tests.rs:127-129`) | the body stays data: no line of it becomes a command |
+| in the middle of a word | the word is shorter | **can meet when it should not**: `git push-mirror …` cut after `push` reads as the words `git push`, which `saw:shell:git push` names |
+| inside a trailing `--help` | `git push --hel` is not `--help`, so the `--help` exception (`mod.rs:143`) does not apply | **can meet when it should not**: `… git push --help`, which the full line does not match, matches once cut |
+| inside a quote that began a word of a command | the word ends at the cut | as the middle of a word: `git "push-all"` cut after `push` reads `git push` |
+
+So, by reading: a cut in a quote or a here-document cannot turn data into a command, but a cut that
+shortens a word can make a match the whole line would not make, and a cut before a command always loses it.
+The first kind needs the cut to land exactly inside a longer word whose prefix is a pattern's word, at
+character 200 of the line.
+
+**Test asked for** (#378; no product code is changed by this page). In `crates/writfold-kb/tests/ledger.rs`,
+through `kb hook post-tool-use` and a rule requiring `saw:shell:<words>`, with the command padded so that
+character 200 falls at each place:
+
+1. inside a double-quoted argument and inside a single-quoted one, where the quoted text holds the
+   pattern's words: not met;
+2. inside a here-document body whose lines hold the pattern's words, with the delimiter line past the cut:
+   not met;
+3. after the here-document, a command named by the pattern lying wholly past the cut: not met, and the
+   refusal is the ordinary "has not reported" one;
+4. in the middle of a word whose prefix is the pattern's last word (`git push-mirror`), and inside a
+   trailing `--help`: the test records what the binary answers. By this reading it is met, which is the
+   fault to fix or to state in the hooks guide;
+5. a line of exactly 200 and of 201 characters whose last word is the pattern's last word: met, and met
+   only when the word is whole.
+
+If case 4 is confirmed, the repair is a product change with its own issue (record that a subject was cut
+and leave the cut word out, or do not cut inside a word); it is not made here.
 
 ## Seams
 
@@ -275,7 +391,7 @@ not run for this page (a proofs gate held the machine). `tauten-baseline.json` h
 - `record link` (A2, A3) with a refusal written over `linkFit` and `endsOf`;
 - after a committed change, the incremental index with a fresh clone and `kb index verify` (I1).
 
-That is 34 of the 53 sites. Plants: seven on the model side (`Prelude.lean`, `model.py`) and three shims
+That is 34 of the 53 sites; none of the 21 sites of the second family is replayed. Plants: seven on the model side (`Prelude.lean`, `model.py`) and three shims
 around the binary (`fixtures/instance-replay/plants/`). Not exercised: Q1, Q4, Q10, U5, V2, V4, A1, A4 to
 A6, every gate, guard and execution-view site. Seams 6 (a failed `COUNT` read as zero) and 7 (a gate's
 child snapshot) need a fault hook or a concurrent write, which a sequential replay of a named binary cannot
