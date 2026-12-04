@@ -65,6 +65,7 @@ pub(super) fn check(c: &mut Check<'_>, from: &Spanned<Text>) -> Option<Option<Fr
         allow_empty: true,
         manifest: None,
         blocks: true,
+        each: false,
     }))
 }
 

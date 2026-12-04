@@ -3,18 +3,30 @@
 //! the seed, `a` and `b` it is about, and is current while the checklist's
 //! definition and those three are unchanged ([`writfold_core::units::unit_moved`]).
 //! Another member's edit cannot move it: it is not an input. A row without
-//! unit digests (written before) is judged as before. Finding the digests
-//! is tested; the decision is the kernel's.
+//! unit digests (written before) is judged as before. A unit of one member
+//! (`units = "each"`, #375) records the seed's digest (the word `none`
+//! when the manifest has no seed) and its member's (`none` for the second),
+//! and is judged with the second member as unchanged
+//! (`each_unit_current_iff`). Finding the digests is
+//! tested; the decision is the kernel's.
 use super::cover::Cover;
 use super::generated::Universe;
 use crate::gate::def::Definition;
 use writfold_core::units::{Moved, unit_moved};
 
+/// What a one-member unit row records for a seed the manifest does not
+/// have, and for its second member: never a digest.
+const NONE: &str = "none";
+
 /// The digests one unit is about now: the seed's and its two members'.
 pub(super) fn digests(u: &Universe, item: &str) -> Option<[String; 3]> {
+    let find = |id: &str| (u.members.iter().find(|m| m.id == id)).map(|m| m.digest.clone());
+    if u.each {
+        let seed = u.seed.clone().unwrap_or_else(|| NONE.to_owned());
+        return Some([seed, find(item)?, NONE.to_owned()]);
+    }
     let seed = u.seed.clone()?;
     let (a, b) = item.split_once('~')?;
-    let find = |id: &str| (u.members.iter().find(|m| m.id == id)).map(|m| m.digest.clone());
     Some([seed, find(a)?, find(b)?])
 }
 
@@ -28,8 +40,12 @@ pub(super) fn currency(
     let then = c.unit.as_ref()?;
     let now = u.and_then(|u| digests(u, &c.item));
     let same = |i: usize| now.as_ref().is_some_and(|n| n.get(i) == then.get(i));
-    let moved = unit_moved(c.definition == d.digest, same(0), same(1), same(2));
-    let (a, b) = c.item.split_once('~').unwrap_or_default();
+    let each = u.is_some_and(|u| u.each);
+    let moved = unit_moved(c.definition == d.digest, same(0), same(1), each || same(2));
+    let (a, b) = match c.item.split_once('~') {
+        Some(pair) => pair,
+        None => (c.item.as_str(), ""),
+    };
     let why = moved.map(|m| match m {
         Moved::Definition => "the definition changed since this row".to_owned(),
         Moved::Seed => "the seed changed since this row".to_owned(),
@@ -60,6 +76,7 @@ mod tests {
             why: None,
             members,
             seed: Some(seed.to_owned()),
+            each: false,
         }
     }
 
