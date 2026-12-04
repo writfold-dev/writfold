@@ -278,11 +278,51 @@ From v0.6.0-dev.36 ([#233](https://github.com/writfold-dev/writfold/issues/233))
 
 The harness's `agent_type` never enters a checklist's standing: a forged session ledger changes no item.
 
-## The execution view (internal)
+## The execution view
 
-> **Status:** v0.6.0-dev.64, the first slice of [#332](https://github.com/writfold-dev/writfold/issues/332) ([RFC](../rfcs/2026-12-02-execution-vocabulary-view.md)). No verb prints it yet: it is a library function (`writfold_kb::execution::build`) and a fixture. Its command and its JSON become public only after the RFC is amended with them.
+> **Status:** built in v0.6.0-dev.64 as a library function, the first slice of [#332](https://github.com/writfold-dev/writfold/issues/332) ([RFC](../rfcs/2026-12-02-execution-vocabulary-view.md)); printed and asked by `writfold kb agent view` since v0.6.0-dev.68 ([#358](https://github.com/writfold-dev/writfold/issues/358), the RFC's 4 December amendment), and traced end to end in [stage 9 of the journey](ontology-journey.md#8-the-execution-view-a-worker-traced-stage-9). Not built: tool contracts and the reading of a worker's tool calls ([#146](https://github.com/writfold-dev/writfold/issues/146)).
 
 The execution view puts the files on this page and one run's records into one sourced graph: the profile, the skills it includes and the tools it grants, the tools each skill requires and the plan it names, the template's steps and what each owes, the run's steps, the invocation `agent prepare` recorded, the candidate that reports it, its check receipts and statements, the receipt or statement each gate stands on, the KB records a done step recorded as premises, and the run's checkpoint. It writes nothing and holds nothing of its own: rebuilt from the same files and records it reads the same, also after `kb index` is rebuilt.
+
+```text
+writfold kb agent view [--run ID] [--repo DIR] [--json]
+writfold kb agent view --from NODE --rel REL [--to NODE] [--run ID] [--repo DIR] [--json]
+```
+
+Read only; exit 0 whatever the answer, 1 for a usage or IO error. Without `--from`, it prints one line per root, node and edge, then what is left over and each scope's account:
+
+```text
+$ writfold kb agent view
+view sha256:d5e8178c… run=run-… nodes=12 edges=19
+root calls observed-calls [unread]
+root definitions kb [read]
+…
+node agent:kb:reviewer agent .writfold/agents/reviewer.toml answer=admitted digest=sha256:788a8052… revision=sha256:d160707e…
+…
+edge agent:kb:reviewer grants tool:kb:repo.read [resolved] declaration @.writfold/agents/reviewer.toml#tools
+…
+# scope definitions whole=true left=0
+# scope run whole=true left=0
+# scope calls whole=false left=1
+# note: read only; nothing was recorded
+```
+
+With `--json` it prints the normal form below. With `--from NODE --rel REL` it asks one question: is there an edge of that relation from that node, and, with `--to NODE`, does one reach that node.
+
+```text
+$ writfold kb agent view --from agent:kb:reviewer --rel grants --to tool:kb:repo.read
+ask agent:kb:reviewer grants tool:kb:repo.read scope=definitions answer=yes
+  end agent:kb:reviewer grants tool:kb:repo.read [resolved] declaration @.writfold/agents/reviewer.toml#tools
+# note: read only; nothing was recorded
+# coverage=complete answer=yes
+$ writfold kb agent view --from invocation:runs/run-…/invocations/….json --rel called
+ask invocation:runs/run-…/invocations/….json called scope=calls answer=unknown
+  left: observed-calls [unread]
+# note: read only; nothing was recorded
+# coverage=partial answer=unknown
+```
+
+`REL` is one of the edge relations below or `called`. The question is answered in the node's scope: `definitions` for a tool, skill, agent, template, template step, gate or delivery mode, `run` for any other node, `calls` for `called`. The answer is `yes` when an edge of that relation from the node resolved (to the named node, with `--to`), in any scope; `no` only when the scope was read whole (every root read, nothing left over) and every such edge resolved; `unknown` otherwise, with a `left:` line for each reason. It is `out:R`, decided by the same kernel call as `find --where`'s `out:R` (`instance::interpret`); `called` reads nothing yet, so whether a worker called a tool is never `no`. `--json` prints `writfold-execution-answer/1`: `snapshot` (`digest`, `run`), `from`, `rel`, `to`, `scope`, `whole`, `out` (`out:R`), `answer` (the named node's, else `out`), `ends` (`to`, `class`, `source`, `standing`, `revision` of each end's edge) and `left` (`what`, `why`).
 
 Its normal form, schema `writfold-execution-view/1`:
 
@@ -294,13 +334,14 @@ Its normal form, schema `writfold-execution-view/1`:
 | `remainder` | each root not read, each edge that did not resolve and each file or record that did not read, with why |
 | `scopes` | for each scope, whether it is `whole` and how much is `left` |
 
-What it may say is proved in `proofs/Calculus/Execution.lean`:
+What it may say is proved in `proofs/Calculus/Execution.lean`; a question's answer is linked to the shipped `instance::interpret` in `proofs/Writfold/Conform/Execution.lean`:
 
 - Every edge has a source, and a definition whose name only matches is never an edge. A reference that does not resolve stays an edge, unresolved or ambiguous, and is left over; a tool defined in both roots is ambiguous, never a witness.
 - "There is no such edge" is said only over a scope with nothing left over (law U, through the proved `account::whole` and `account::search`). A missing tool, a repository that is not there, a run that cannot be read: each leaves the answer unknown, never no.
+- A question's every end is the target of a resolved edge of that relation from that node; "no" needs the node's scope read whole and every such edge resolved (`execution_ask_end_has_source`, `execution_ask_none_needs_whole`).
 - An edge keeps its source's class (law P). A profile's grant is a declaration and never an observed call: the view reads no tool call, so "was `repo.read` called?" is unknown. An invocation or a report is an observation and carries no standing. The only standings shown are the ones `plan status` shows, copied; a receipt about other bytes stands `stale`, never `satisfied`.
 
-The fixture (`crates/writfold-kb/tests/execution_view.rs`, `execution_adverse.rs`) walks the example above with the fake worker, adds a repository gate and a premise to its step, and checks the view against `agent inspect`, `plan status --gates` and `gate status` on the same snapshot, before and after the index is rebuilt; then a missing and a duplicated tool, an unread repository and run, a stale receipt, a candidate naming an invocation the run does not hold, and a skill edited after prepare. It is a fixture: the fake worker proves nothing about a real model.
+The fixture (`crates/writfold-kb/tests/execution_view.rs`, `execution_adverse.rs`) walks the example above with the fake worker, adds a repository gate and a premise to its step, and checks the view against `agent inspect`, `plan status --gates` and `gate status` on the same snapshot, before and after the index is rebuilt; then a missing and a duplicated tool, an unread repository and run, a stale receipt, a candidate naming an invocation the run does not hold, and a skill edited after prepare. `execution_ask.rs` asks the questions above over the same example (a witness, a whole "no", `called` unknown, a missing, an ambiguous and an unread end), and the journey's [stage 9](ontology-journey.md#8-the-execution-view-a-worker-traced-stage-9) replays the whole trace and its adverse rows on the built binary. It is a fixture: the fake worker proves nothing about a real model.
 
 ## What is proved and what is tested
 

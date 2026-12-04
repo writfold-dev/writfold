@@ -233,7 +233,7 @@ The proofs first (above, "As proved for the first slice"), then:
   added; no built-in definition is copied. The normal form is
   `writfold-execution-view/1` (`json::to_json`), registered in the sort
   register under `index` (derived) and documented in the
-  [agents guide](../guide/agents.md#the-execution-view-internal):
+  [agents guide](../guide/agents.md#the-execution-view):
   `snapshot` (a digest over the roots and each node's identity and
   revision, the run, each root of the scopes `definitions`, `run` and
   `calls` with `read|unread|missing`), `nodes`, `edges`, `remainder` and

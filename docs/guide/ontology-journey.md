@@ -1,6 +1,6 @@
 # The journey: knowledge, plan, improvement
 
-> **Status:** built in v0.6.0-dev.50; the step-premise stage since v0.6.0-dev.53; the gate-premise stage (section 6b) since v0.6.0-dev.57; adoption (section 6c), the standards fixture's native side (section 6d), the plan judgments in the replay and the closing list of what is not exercised since v0.6.0-dev.58. The recipe [`recipes/ontology-journey.sh`](recipes/ontology-journey.sh) runs the whole journey on a `writfold` binary and `crates/writfold/tests/kb_ontology_journey_recipe.rs` replays it in the test suite on the binary it builds ([#286](https://github.com/writfold-dev/writfold/issues/286), part of [#280](https://github.com/writfold-dev/writfold/issues/280)). A plan step's premise, pinned when the step is done ([#257](https://github.com/writfold-dev/writfold/issues/257), built in v0.6.0-dev.52), is replayed since [#335](https://github.com/writfold-dev/writfold/issues/335). Premises on a gate ([#326](https://github.com/writfold-dev/writfold/issues/326)) are replayed since v0.6.0-dev.57, and adopting a moved premise on the record ([#327](https://github.com/writfold-dev/writfold/issues/327)) and the cases of the [standards fixture](../../fixtures/vocabulary-interop/README.md) ([#329](https://github.com/writfold-dev/writfold/issues/329)) since v0.6.0-dev.58 ([stage map](#the-journey-rfcs-stages)). **Not built:** the execution view of [the journey RFC](../rfcs/2026-12-02-knowledge-journey-completion.md)'s stage 9 ([#332](https://github.com/writfold-dev/writfold/issues/332), [#146](https://github.com/writfold-dev/writfold/issues/146)); the recipe says which notions it does not exercise. The output of sections 6c and 6d and of the replay is from a debug build of the v0.6.0-dev.58 branch; the v0.6.0-dev.58 release binary (`writfold-x86_64-linux-musl`, SHA-256 `44a6cd21…dd34956`) replayed the whole recipe after the tag and printed the same lines, apart from run ids, times and digests. The output of the premise stage (section 3 and the premise row of section 6) is from the v0.6.0-dev.52 release binary (`writfold-x86_64-linux-musl`, SHA-256 `26a6e7ae…2eb091`); the rest is from the v0.6.0-dev.49 binary built on the branch before dev.50's tag. Run ids, times and digests are those of one run, and a `…` stands for text left out.
+> **Status:** built in v0.6.0-dev.50; the step-premise stage since v0.6.0-dev.53; the gate-premise stage (section 6b) since v0.6.0-dev.57; adoption (section 6c), the standards fixture's native side (section 6d), the plan judgments in the replay and the closing list of what is not exercised since v0.6.0-dev.58. The recipe [`recipes/ontology-journey.sh`](recipes/ontology-journey.sh) runs the whole journey on a `writfold` binary and `crates/writfold/tests/kb_ontology_journey_recipe.rs` replays it in the test suite on the binary it builds ([#286](https://github.com/writfold-dev/writfold/issues/286), part of [#280](https://github.com/writfold-dev/writfold/issues/280)). A plan step's premise, pinned when the step is done ([#257](https://github.com/writfold-dev/writfold/issues/257), built in v0.6.0-dev.52), is replayed since [#335](https://github.com/writfold-dev/writfold/issues/335). Premises on a gate ([#326](https://github.com/writfold-dev/writfold/issues/326)) are replayed since v0.6.0-dev.57, and adopting a moved premise on the record ([#327](https://github.com/writfold-dev/writfold/issues/327)) and the cases of the [standards fixture](../../fixtures/vocabulary-interop/README.md) ([#329](https://github.com/writfold-dev/writfold/issues/329)) since v0.6.0-dev.58 ([stage map](#the-journey-rfcs-stages)). Stage 9, a fake worker traced through the execution view with its adverse rows (section 8), since v0.6.0-dev.68 ([#358](https://github.com/writfold-dev/writfold/issues/358)); its output is from a debug build of the v0.6.0-dev.68 branch. **Not built:** tool contracts and a payload that fails one ([#146](https://github.com/writfold-dev/writfold/issues/146)); the recipe ends by saying what it does not show. The output of sections 6c and 6d and of the replay is from a debug build of the v0.6.0-dev.58 branch; the v0.6.0-dev.58 release binary (`writfold-x86_64-linux-musl`, SHA-256 `44a6cd21…dd34956`) replayed the whole recipe after the tag and printed the same lines, apart from run ids, times and digests. The output of the premise stage (section 3 and the premise row of section 6) is from the v0.6.0-dev.52 release binary (`writfold-x86_64-linux-musl`, SHA-256 `26a6e7ae…2eb091`); the rest is from the v0.6.0-dev.49 binary built on the branch before dev.50's tag. Run ids, times and digests are those of one run, and a `…` stands for text left out.
 
 [The ontology ladder](ontology-ladder.md) shows each verb on its own. This page uses them together, once, on one estate: declare words, write records that fit and records that do not, plan a retirement, let gates judge it, write down what the run learned, change a constraint through review, and check that the judgments hold when the index is rebuilt and the repository is cloned. Writfold keeps the words, the records and the evidence in Git text. Nothing here learns by itself: a person or an agent reads a reflection and edits a file, and a reviewer reads the diff.
 
@@ -35,7 +35,7 @@ The vocabulary has `workload` (needs an owner and a lifecycle), `service` and `d
 | 6. A reflection and a reviewed Git change | section 5 | v0.6.0-dev.50 |
 | 7. The standards fixture's cases, differences kept | section 6d | v0.6.0-dev.58 |
 | 8. A rebuilt index and a fresh clone, judgments, pins and witnesses compared | section 7 | v0.6.0-dev.50; plan judgments since v0.6.0-dev.58 |
-| 9. The execution view | not built ([#332](https://github.com/writfold-dev/writfold/issues/332), [#146](https://github.com/writfold-dev/writfold/issues/146)); the recipe's last section says what is not exercised | — |
+| 9. The execution view: a worker traced from profile to reflection, the adverse rows | section 8 (the failing-payload row waits for [#146](https://github.com/writfold-dev/writfold/issues/146)) | v0.6.0-dev.68 |
 
 ## 1. Valid, invalid and incomplete knowledge
 
@@ -394,13 +394,56 @@ the adoption and its pins in the clone: 1
 
 It deletes the index file and judges again, clones the repository and judges there, and checks out the commit from the start of the journey in the clone and gets the judgments that were recorded then. The earlier commit still judges as it did, and differs from today's, which is what Git history of the words and the records is for.
 
+## 8. The execution view: a worker, traced (stage 9)
+
+The KB gains the [agent example](agents.md)'s reviewer: its two tools, two skills and profile, the `claims-report` delivery mode, and a `claims-review` plan whose one step owes the reviewer's report, a gate `ticket-named` (a shell check that the HBR-7 ticket still names the ledger) and relies on the ticket (`premise=HBR-7`). A third run sets the plan; `agent prepare` records the invocation and writes the package; `fixtures/kb/agent-review/worker.sh` (a shell script, not a model) writes the report; `deliver prepare --invocation`, `deliver check`, `deliver attest` and `gate run` follow. `agent view` ([agents](agents.md#the-execution-view)) then answers, for each link of the trace, "is there an edge of this relation from this node", with each end's class and source. Run ids, invocation and candidate ids and digests are cut to `…`:
+
+```text
+ask agent:kb:reviewer includes scope=definitions answer=yes
+  end agent:kb:reviewer includes skill:kb:verify-claims [resolved] declaration @.writfold/agents/reviewer.toml#skills
+ask skill:kb:verify-claims requires scope=definitions answer=yes
+  end skill:kb:verify-claims requires tool:kb:repo.read [resolved] declaration @.writfold/skills/verify-claims.toml#tools
+ask template-step:kb:claims-review/review owes scope=definitions answer=yes
+  end template-step:kb:claims-review/review owes delivery-mode:kb:claims-report [resolved] declaration @.writfold/plans/claims-review.toml#steps
+  end template-step:kb:claims-review/review owes gate:kb:ticket-named [resolved] declaration @.writfold/plans/claims-review.toml#steps
+ask step:run-…:claims-review#1/review instance-of scope=run answer=yes
+  end … instance-of template-step:kb:claims-review/review [resolved] observation revision=sha256:d4bdca32… @runs/run-…/plan/splice-claims-review.1.json
+ask invocation:runs/run-…/invocations/….json prepared-for scope=run answer=yes
+  end … prepared-for agent:kb:reviewer [resolved] observation revision=sha256:788a8052… @runs/run-…/invocations/….json#agent
+ask candidate:runs/run-…/deliveries/… reports scope=run answer=yes
+  end … reports invocation:runs/run-…/invocations/….json [resolved] observation @runs/run-…/deliveries/…/delivery.json#invocation
+ask step:run-…:claims-review#1/review stands-on scope=run answer=yes
+  end … stands-on candidate:runs/run-…/deliveries/… [resolved] attested standing=attested …
+  end … stands-on receipt:runs/run-…/gates/ticket-named-….json [resolved] checked standing=satisfied …
+closure as agent inspect: yes
+```
+
+A grant, a requirement and an obligation are declarations; the invocation, the report and the step are observations; what the step stands on has the class of its standing, copied from `plan status` (the report attested by a person, the gate a checked pass). The section prints `plan status --gates` and `gate status` beside the view's step node, which carries the same words (`deliver:claims-report=attested ticket-named=satisfied`). After `plan advance` the done step's premise and the run's reflection are edges too (`premise record:HBR-7 … revision=adc4ab82…`, `reflection reflection:runs/run-…/checkpoint.md`).
+
+The adverse rows, each with the outcome the recipe test asserts:
+
+| Row | What the view says | Beside it |
+|---|---|---|
+| a grant with no observed call | `grants tool:kb:git.diff … answer=yes` (a declaration); `called tool:kb:git.diff scope=calls answer=unknown`, `left: observed-calls [unread]` | nothing reads a worker's calls, so "called" is never "no" |
+| a reported call with no independent evidence (a second report, in a clone, saying "I ran git.diff") | `reports … answer=yes` (an observation); `called … answer=unknown`; the step stands on it `standing=open` | `plan status`: `deliver:claims-report [open] delivery 0/3 checks met` |
+| a receipt about another subject | asked for the other repository, `stands-on receipt:… answer=no` | `gate status`: `gate ticket-named [open] … no receipt in this run for other` |
+| a stale definition (the skill edited after prepare) | the invocation's `used` edge keeps the revision it recorded, beside the skill's present one: `used the skill as it is now: no` | `plan status`: `invocation.bound [stale] …; the profile's closure moved` |
+| a missing tool, then a tool defined twice | `grants tool:kb:git.diff … answer=unknown`, `left: … tool:*:git.diff [unresolved]`; `grants tool:kb:repo.read … answer=unknown`, `[ambiguous]` | `agent inspect`: refused, each with its reason |
+| a run that is not there, a repository that is not there | `answer=unknown`, `left: run:run-nope [missing]`; `left: no-such-repo [missing]` | the same question over the whole root says `answer=no` |
+| a stale premise (the ticket edited after the step) | the `premise` edge keeps the blob recorded at `plan advance`: `pinned the ticket as it is now: no` | `plan status`: `premise: HBR-7 [moved] recorded adc4ab82, now 4fc1c09c` |
+| a payload that fails its contract | not exercised: tool contracts are [#146](https://github.com/writfold-dev/writfold/issues/146) | — |
+
+Then `agent view --json` is read before and after the index is deleted, and in a fresh clone: `rebuilt index, same view: yes`, `fresh clone, same view: yes`.
+
+What this does not show: whether the worker called any tool (no call is read), whether it followed its skill (the worker is a shell script; a fake worker shows the plumbing, never a model's adherence), or whether the reflection is any good. The website may describe the execution view as present from this release, as this page does and no further.
+
 ## What this shows, and what it does not
 
 - A declaration is a statement about records. It is not evidence that a tool ran, that a skill was followed, or that a person read it. A receipt shows that a command exited a certain way over certain bytes.
 - The kernel's judgments (met, stale, refused, unknown) are proved in Lean for the decisions they make; this page tests that they are wired to the verbs. Reading files, running commands, rendering and the index are tested only. Nothing here proves a third-party engine.
 - The vocabulary is native structural TOML. The recipe does not run SHACL or any other schema language, and claims no equivalence with one. It replays the native side of the [standards fixture](../../fixtures/vocabulary-interop/README.md)'s cases (section 6d); the comparison with SHACL Core runs beside it, in `scripts/vocabulary-interop`, and `kb export` (built in v0.6.0-dev.54, [export](export.md)) writes the graphs that fixture validates.
 - An adoption is a statement on the record by a reported name, not a check: it never makes a gate current, never rewrites a done event or a receipt, and does not say the step's work holds under the new revision; it says that someone says so.
-- No tool, skill, profile or worker runs here (stage 9 of the RFC, [#332](https://github.com/writfold-dev/writfold/issues/332) and [#146](https://github.com/writfold-dev/writfold/issues/146), is not built). Every check is a shell command, so the journey exercises plumbing, never whether a model followed a skill; the recipe ends by saying so.
+- The only worker is `worker.sh`, a shell script (section 8). Every check is a shell command, so the journey exercises plumbing, never whether a model followed a skill; the recipe ends by saying so. No tool call is read: whether a tool was called is unknown, never no.
 - No stage learns. The reflection is text someone wrote, the constraint changes because a reviewer merged it, and a changed constraint can flag more records, not fewer; whether the change is an improvement is for the people who review it. The journey does not guarantee one.
 - A premise pin says which bytes a step was completed against, taken at `plan advance`. It is not what an agent read while planning, and a held premise says the record has not moved, not that the step's reasoning still holds.
-- Planned: the execution view ([#332](https://github.com/writfold-dev/writfold/issues/332), [#146](https://github.com/writfold-dev/writfold/issues/146)); `[needs]` values other than `gate:<id>`; counts above one ([vocabulary, what is not built](vocabulary.md#what-is-not-built)). The website describes the journey only as far as this page shows it.
+- Planned: tool contracts and their failing-payload row ([#146](https://github.com/writfold-dev/writfold/issues/146)); `[needs]` values other than `gate:<id>`; counts above one ([vocabulary, what is not built](vocabulary.md#what-is-not-built)). The website describes the journey only as far as this page shows it.
