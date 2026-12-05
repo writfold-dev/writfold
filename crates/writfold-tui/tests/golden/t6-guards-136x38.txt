@@ -9,7 +9,7 @@
 │  closed  harbor  complete  ││Judged for the current run as if each rule applied right now. A guard advises; it does not enforce, and │
 │                            ││nothing was run.                                                                                        │
 │                            ││                                                                                                        │
-│                            ││                                                                                                        │
+│                            ││1 note in exact wording (d)                                                                             │
 │                            ││                                                                                                        │
 │                            ││                                                                                                        │
 │                            ││                                                                                                        │
