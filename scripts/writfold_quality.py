@@ -363,6 +363,8 @@ class Producer:
         self.simple("split-translation", [sys.executable, "proofs/split.py", "--self-test"])
         # The cone replay scripts/release prints before a claims run (#361, #362).
         self.simple("mutant-cones-self-test", [sys.executable, "scripts/mutant_cones.py", "--self-test"])
+        # The `lean:` binding replay it prints too (#400).
+        self.simple("lean-bindings-self-test", [sys.executable, "scripts/lean_bindings.py", "--self-test"])
         self.flush()
 
 
