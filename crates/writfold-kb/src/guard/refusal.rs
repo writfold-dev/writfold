@@ -13,6 +13,10 @@ use writfold_core::guard::call::{carried, witness};
 pub struct Member {
     pub command: String,
     pub own: Decision,
+    /// Why nobody judged it (`Calculus.Part.left`: a program that runs its
+    /// arguments, a directory past what one call judges, a command no list
+    /// names); `None` for a judged member.
+    pub left: Option<&'static str>,
 }
 
 impl Member {
@@ -20,9 +24,15 @@ impl Member {
         Member {
             command: words.iter().take(3).cloned().collect::<Vec<_>>().join(" "),
             own,
+            left: None,
         }
     }
 }
+
+/// Why a member a program runs is not judged.
+pub const RUNS_ARGUMENTS: &str = "runs its arguments";
+/// Why a member past the fourth directory of a call is not judged.
+pub const PAST_MOST: &str = "more directories than one call judges";
 
 /// A command as a refusal shows it: its first three words.
 pub fn shown(command: &str) -> String {
@@ -69,9 +79,51 @@ pub fn names(member: &Member, call: Decision) -> bool {
     witness(member.own, call)
 }
 
-/// The line that accounts for the members refused only because they share
-/// the call; `None` when the call passes or no member would have passed.
+/// The line that accounts for a refused call's members: those refused only
+/// because they share the call, and those nobody judged (`not judged:`,
+/// law U at a call, A8); `None` when the call passes or neither is there.
 pub fn carried_line(members: &[Member], call: Decision) -> Option<String> {
+    let said = [carried_part(members, call), left_part(members, call)];
+    let said: Vec<String> = said.into_iter().flatten().collect();
+    (!said.is_empty()).then(|| {
+        format!(
+            "writfold guard: the refusal is for the whole call. {}",
+            said.join(" ")
+        )
+    })
+}
+
+/// The members nobody judged, counted by the proved
+/// [`writfold_core::account::remainder`] over the call's account
+/// (`Calculus.Call.account`): the first three, then how many more.
+fn left_part(members: &[Member], call: Decision) -> Option<String> {
+    use writfold_core::account::{Member as Account, left, remainder};
+    if call == Decision::Pass {
+        return None;
+    }
+    let account: Vec<Account> = (members.iter())
+        .map(|m| match m.left {
+            Some(_) => Account::Remainder,
+            None => Account::Judged,
+        })
+        .collect();
+    let count = remainder(&account);
+    if count == 0 {
+        return None;
+    }
+    let shown: Vec<String> = (members.iter().zip(&account))
+        .filter(|(_, a)| left(**a))
+        .take(3)
+        .map(|(m, _)| format!("`{}` ({})", m.command, m.left.unwrap_or_default()))
+        .collect();
+    let more = match count.saturating_sub(shown.len()) {
+        0 => String::new(),
+        n => format!(" and {n} more"),
+    };
+    Some(format!("not judged: {}{more}.", shown.join(", ")))
+}
+
+fn carried_part(members: &[Member], call: Decision) -> Option<String> {
     let owns: Vec<Decision> = members.iter().map(|m| m.own).collect();
     let count = carried(&owns, call);
     if count == 0 {
@@ -90,10 +142,7 @@ pub fn carried_line(members: &[Member], call: Decision) -> Option<String> {
         1 => "1 other command of it ({}) was not refused on its own; a harness that honours this refusal did not run it. Re-issue it on its own.".to_owned(),
         n => format!("{n} other commands of it ({{}}{more}) were not refused on their own; a harness that honours this refusal ran none of them. Re-issue them on their own."),
     };
-    Some(format!(
-        "writfold guard: the refusal is for the whole call. {}",
-        said.replacen("{}", &shown.join(", "), 1)
-    ))
+    Some(said.replacen("{}", &shown.join(", "), 1))
 }
 
 #[cfg(test)]
@@ -129,6 +178,28 @@ mod tests {
             .collect();
         let line = carried_line(&five, Decision::Ask).unwrap_or_default();
         assert!(line.contains("`ls 2` and 2 more)"), "{line}");
+    }
+
+    /// A8: a refused call names the members nobody judged; a passed call,
+    /// or one with every member judged, says nothing of them.
+    #[test]
+    fn a_refused_call_names_what_nobody_judged() {
+        let mut opaque = member("bash -c echo", Decision::Pass);
+        opaque.left = Some(super::RUNS_ARGUMENTS);
+        let call = [opaque, member("git commit -m x", Decision::Deny)];
+        let line = carried_line(&call, Decision::Deny).unwrap_or_default();
+        assert!(
+            line.ends_with("not judged: `bash -c echo` (runs its arguments)."),
+            "{line}"
+        );
+        assert_eq!(carried_line(&call, Decision::Pass), None);
+        let mut alone = member("eval x", Decision::Deny);
+        alone.left = Some(super::RUNS_ARGUMENTS);
+        let line = carried_line(&[alone], Decision::Deny).unwrap_or_default();
+        assert_eq!(
+            line,
+            "writfold guard: the refusal is for the whole call. not judged: `eval x` (runs its arguments)."
+        );
     }
 
     #[test]

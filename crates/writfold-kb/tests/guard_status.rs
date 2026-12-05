@@ -102,6 +102,15 @@ fn absent_and_closed_current_run_match_hooks() -> TestResult {
     assert_eq!(owed[1]["flags"], json!(["unknown"]));
     assert!(absent["notes"].to_string().contains("current run none"));
     current(&w)?;
+    // The clone's shared pointer chose the run: said, with the way to
+    // attach this session to another one (#392, A6).
+    let (shared, _) = status(&w)?;
+    let notes = shared["notes"].to_string();
+    assert!(
+        notes.contains("the current run comes from the clone's shared pointer")
+            && notes.contains("writfold kb resume RUN --here"),
+        "{notes}"
+    );
     let path = w.kb.join(format!("runs/{RUN}/manifest.json"));
     let mut manifest: Value = serde_json::from_str(&std::fs::read_to_string(&path)?)?;
     manifest["state"] = json!("closed");

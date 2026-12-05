@@ -97,8 +97,10 @@ pub fn judge(
     }))
 }
 
-/// One covered member's denial, read in the run of the event's directory
-/// through the gatherer the guard rules use ([`crate::runs::found_at`]).
+/// One covered member's denial, read in the run of the directory the
+/// member acts in (`cd ../api && gh pr comment …` reads `../api`'s), else
+/// the event's, through the gatherer the guard rules use
+/// ([`crate::runs::found_at`]; #392, design 2).
 fn decide(ws: &Workspace, m: &Matched, (cwd, now): (&Path, i64)) -> Option<String> {
     let unread = Read::default();
     let tool = match GitTool::locate() {
@@ -121,7 +123,7 @@ fn decide(ws: &Workspace, m: &Matched, (cwd, now): (&Path, i64)) -> Option<Strin
             ));
         }
     };
-    let found = crate::runs::found_at(&session, cwd);
+    let found = crate::runs::found_at(&session, m.acts.as_deref().unwrap_or(cwd));
     let rec = (found.as_ref()).and_then(|f| query::record(&session.conn, &f.id).ok().flatten());
     let mut read = Read {
         found,
@@ -164,8 +166,8 @@ pub fn post_tool_use(
     };
     let tool = GitTool::locate().map_err(|e| e.to_string())?;
     let session = Session::open(ws, Some(&tool), false, now).map_err(|e| e.to_string())?;
-    let rec = crate::runs::current_of(&session)
-        .and_then(|id| query::record(&session.conn, &id).ok().flatten());
+    let rec = crate::runs::found_at(&session, m.acts.as_deref().unwrap_or(cwd))
+        .and_then(|f| query::record(&session.conn, &f.id).ok().flatten());
     let Some(rec) = rec else {
         return Ok(HookOutput::default());
     };

@@ -75,6 +75,9 @@ enum Named {
 
 type Member = (String, Option<Matched>, Named);
 
+/// Why an unclassified member is not judged.
+const UNNAMED: &str = "no route, list or local entry names it";
+
 /// Classify every member of the call and decide.
 pub fn judge(
     ws: &Workspace,
@@ -120,9 +123,15 @@ pub fn judge(
             }
             out.unclassified.push(name.clone());
         }
+        let left = match class {
+            Class::Opaque => Some(super::refusal::RUNS_ARGUMENTS),
+            Class::Unclassified => Some(UNNAMED),
+            Class::Routed(_) | Class::Listed(_) | Class::Local => None,
+        };
         owns.push(super::refusal::Member {
             command: name,
             own: contribution(class, policy),
+            left,
         });
         classes.push(class);
     }

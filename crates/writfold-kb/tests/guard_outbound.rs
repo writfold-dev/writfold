@@ -164,3 +164,40 @@ fn without_a_policy_a_second_routed_post_is_judged() -> TestResult {
     );
     Ok(())
 }
+
+/// #392, design 2: a covered member is judged in the run of the directory
+/// it acts in, read through the gatherer the guard rules use: `cd` into a
+/// work tree whose pointer names another run reads that run, and says so.
+#[test]
+fn a_member_acting_elsewhere_reads_that_work_trees_run() -> TestResult {
+    use writfold_kb::seat::{self, Seat};
+    const RUN: &str = "run-20261101T090000Z-a1b2c3";
+    const OTHER: &str = "run-20261102T090000Z-d4e5f6";
+    let w = world(None)?;
+    let manifest = format!(
+        "{{\"run_id\": \"{OTHER}\", \"task\": \"t\", \"project\": \"harbor\", \"mode\": \"authoring\", \"created\": \"2026-11-02T09:00:00Z\", \"state\": \"open\"}}\n"
+    );
+    let dir = w.kb.join(format!("runs/{OTHER}"));
+    std::fs::create_dir_all(&dir)?;
+    std::fs::write(dir.join("manifest.json"), manifest)?;
+    let state = w.kb.join(".git/writfold");
+    let tree = Seat {
+        session: None,
+        tree: Some(std::fs::canonicalize(&w.code)?),
+    };
+    seat::make_current(&state, &tree, OTHER)?;
+    std::fs::write(state.join("current-run"), format!("{RUN}\n"))?;
+    let (_, here) = bash(&w, "gh pr comment 1 --body anything")?;
+    assert!(
+        here.contains(&format!("run {RUN}, the clone's shared pointer")),
+        "{here}"
+    );
+    let line = format!("cd {} && gh pr comment 1 --body anything", w.code.display());
+    let (decision, there) = bash(&w, &line)?;
+    assert_eq!(decision, "deny", "{there}");
+    assert!(
+        there.contains(&format!("run {OTHER}, the work tree's pointer")),
+        "{there}"
+    );
+    Ok(())
+}

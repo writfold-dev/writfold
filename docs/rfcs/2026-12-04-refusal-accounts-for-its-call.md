@@ -2,7 +2,7 @@
 rfc: "2026-12-04-refusal-accounts-for-its-call"
 title: "A refusal accounts for its call: the command that decided it, the commands refused with it, and the run that was read"
 status: accepted
-implementation: in-progress
+implementation: complete
 authors:
   - tknawara
 created: 2026-12-04
@@ -400,3 +400,16 @@ texts. #393 can be reverted on its own; it has its own tests.
   (design 2), `not judged: …` for a fifth directory (A8, `Call.account` has
   no site yet), `guard status` naming the shared pointer (A6), and the id-only
   `current_in`/`current_of` (design 1 kept them for the other callers).
+- 2026-12-05: the rows left open, built for v0.6.0-dev.71 (#392), not yet
+  gated. Design 2: the delivery guard reads each covered member's run in
+  the directory that member acts in (`Matched.acts`, the reader's told
+  directory), else the event's, through `runs::found_at`; the post-tool-use
+  reminder reads the same run. A8: a refused call's second line names the
+  members nobody judged (`not judged: … (runs its arguments)`, `(more
+  directories than one call judges)`, and for the delivery guard `(no route,
+  list or local entry names it)`), counted by the proved
+  `account::remainder` over `Calculus.Call.account`'s members; no new
+  kernel. `guard check --json` members gain `not_judged`. A6: `guard
+  status` names the deciding pointer at every level, the shared one with
+  the way to attach. The id-only `current_in`/`current_of` stay for the
+  verbs that do not judge a call.

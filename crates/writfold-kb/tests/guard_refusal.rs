@@ -164,3 +164,32 @@ fn a_blocking_stop_rule_names_the_run() -> TestResult {
     );
     Ok(())
 }
+
+/// A8: a refused call names the members nobody judged: a program that runs
+/// its arguments, and a command past the fourth directory of one call.
+/// A call that passes says nothing of them.
+#[test]
+fn a_refused_call_names_what_nobody_judged() -> TestResult {
+    let w = rules()?;
+    let (decision, reason) = bash(&w, "bash -c 'echo hi' && git commit -m x")?;
+    assert_eq!(decision, "deny", "{reason}");
+    assert!(
+        reason.contains("not judged: `bash -c echo` (runs its arguments)."),
+        "{reason}"
+    );
+    let (decision, reason) = bash(&w, "bash -c 'echo hi' && git status")?;
+    assert_eq!((decision.as_str(), reason.as_str()), ("allow", ""));
+    let mut line = Vec::new();
+    for name in ["a", "b", "c", "d", "e"] {
+        let dir = w.base.join(name);
+        std::fs::create_dir_all(&dir)?;
+        line.push(format!("cd {} && git commit -m {name}", dir.display()));
+    }
+    let (decision, reason) = bash(&w, &line.join("; "))?;
+    assert_eq!(decision, "deny", "{reason}");
+    assert!(
+        reason.contains("not judged: `git commit -m` (more directories than one call judges)."),
+        "{reason}"
+    );
+    Ok(())
+}
