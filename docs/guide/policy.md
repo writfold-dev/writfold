@@ -95,6 +95,42 @@ path src/retry.rs
 # coverage=complete … paths=2 …
 ```
 
+## What your policy leaves open
+
+Built in v0.6.0-dev.71 ([#394](https://github.com/writfold-dev/writfold/issues/394), [RFC](../rfcs/2026-12-04-defaults-in-view.md)). Every key on this page is opt-in: a definition without it means what it meant before. `kb policy` now prints what each such absence lets through. After the rows above it lists one `left-open` row for every permissive default in force, saying in one sentence what passes because of it, and one `soaking` row for every mechanism that judges and records without deciding. The trailer counts both, as `left_open=N soaking=M`:
+
+```text
+$ writfold kb policy
+…
+left-open takes (absent) review: any issuer answers an item, a statement with nothing behind it included @.writfold/gates/review.toml:1
+left-open close_requires (absent) run policy: every close is clean, gates owed or not @.writfold/runs.toml:1
+soaking mode (audit) commit-needs-gates: judged and recorded, decides nothing; every call the rule matches passes; the rule is judged and logged @.writfold/guards/commit-needs-gates.toml:1
+# coverage=complete … left_open=2 soaking=1 …
+```
+
+Places with the same key are grouped into one row, which gives the count and the first three names (`in 3 places (a checklist): review, design, ship`). With `--json` each row carries `places`, one object per place with its `name`, `path` and `value`, and the trailer gives `left_open` and `soaking` as numbers. A policy file that does not parse makes the count `left_open=unknown`, never `0`: "nothing is left open" is a claim of absence, and it needs every file read (`Calculus.none_open_needs_read`). A key is listed where its file or definition exists: a checklist's keys on each checklist, `accept` on each gate, a mode's keys on each mode file (a built-in mode has no file to write them in). `posture`, `close_requires` and the `kb.published` stop rule are listed once for the KB as soon as any policy is configured. A KB with no policy keeps its one line, `policy: none configured`. Nothing changes at session start or in `resume`, and no exit code changes: `left_open` is not a gate. A team that wants it held can write a mechanical gate over `kb policy --json`.
+
+The table is data. It is the `[[default]]` rows of `laws/laws.toml`, each naming the theorem that says what the absent key does, and the binary reads a table generated from them ([laws](../writfold/laws.md#defaults-in-view)). The quality gate refuses a theorem named `…_unchanged` that has neither a row nor a reason to set it aside (rule 9, `DEFAULT_COVERAGE`).
+
+| Key | Where | Stands open when | What passes | Soak form |
+|---|---|---|---|---|
+| `unclassified` | deliveries/guard.toml | `absent`, `pass` | a command or tool no route, list or local entry names passes and leaves no trace; "log" records each one | `log` |
+| `posture` | guards.toml | `absent`, `open` | a call the guard site could not decide passes (the declared exemption from "unknown never admits") | none |
+| `takes` | a checklist | `absent`, `statement` | any issuer answers an item, a statement with nothing behind it included | none |
+| `evidence` | a checklist | `absent` | one reference may answer every item (shown as !shared, never refused) | none |
+| `not_applicable` | a checklist | `absent` | any item may be covered not-applicable | none |
+| `accept` | a gate | `absent`, `waived` | a waiver meets the gate | none |
+| `waivable` | a delivery mode | `absent` | any built-in check of the mode may be waived | none |
+| `min_citations` | a delivery mode | `absent` | a draft with no citation at all passes claims.cited-fresh (neither min_citations nor claims.accounted is written) | none |
+| `unskippable` | plans/required.toml | `absent` | a required step may be skipped | none |
+| `close_requires` | runs.toml | `absent`, `empty` | every close is clean, gates owed or not | none |
+| `kb.published` | a stop rule | `absent` | a session can end with records that exist on this machine only | `nudge` |
+| `mode` | a pre-tool-use rule | none | every call the rule matches passes; the rule is judged and logged | `audit` |
+
+A value not in either column closes the place. For `takes`, that is a list without `statement`. For `accept`, it is a list without `waived`. For `close_requires`, it is a non-empty list. For a `kb.published` stop rule, it is `action = "block"`. For a rule's `mode`, it is `enforce`, the default. Defaults that withhold are not listed: `agents` and `repos` absent judge every actor and every repository, `none_found` absent takes no item, and `gates.met` is not met by an empty set. Whether what passes is acceptable is your team's to decide. A row says what passes; it does not judge the policy.
+
+**`kb init --example strict`** writes, create-new as every example, the files of [`fixtures/kb/strict`](../../fixtures/kb/strict/.writfold): `deliveries/guard.toml` with `unclassified = "log"` and a starter `local` list (`ask` is the next step; on a new KB it would ask at every command), `guards.toml` with `posture = "ask"`, a `review` checklist with `evidence = "own"`, `takes` without `statement`, `not_applicable = []` and `accept = ["attested"]`, `runs.toml` with `close_requires = ["gates.met"]`, a stop rule on `kb.published` that nudges (`action = "block"` in a comment), and one pre-tool-use rule in `mode = "audit"`. On those files `kb policy` prints `left_open=0 soaking=3` and `kb lint` is clean; a test holds both. Each mechanism uses its own soak form. `mode` is a key of a pre-tool-use rule only. The delivery guard soaks with `log`, and a stop rule with its nudge. A checklist key and `close_requires` have no soak form, because they refuse Writfold's own writes, each with a named way past.
+
 ## What already holds
 
 - **A plan cannot leave out a required template.** `plan set --from mine.toml`, whose file names no research step, still gives `research#1/research [current]` first: required start and end templates are spliced around any plan ([run-graph](run-graph.md#required-steps)).

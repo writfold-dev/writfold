@@ -1,0 +1,16 @@
+# An example to edit (writfold kb init --example strict): a review with
+# nothing left open. Edit the items to say what your review covers.
+schema = "writfold-gate/1"
+id = "review"
+version = 1
+class = "checklist"
+scope = ["src/**"]                                # what the review is about; edit it
+items = [
+  "correctness: the change does what its task says",
+  "tests: a test fails without the change",
+]
+evidence = "own"                                  # each item needs evidence of its own
+takes = ["check", "report", "look", "citation"]   # a bare statement answers no item
+not_applicable = []                               # no item may be covered not-applicable
+accept = ["attested"]                             # the gate takes no waiver
+description = "a review whose every item is answered by evidence made for it"

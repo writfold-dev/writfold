@@ -2,11 +2,11 @@
 rfc: "2026-12-04-defaults-in-view"
 title: "Defaults in view: `kb policy` lists what a policy leaves open, and `kb init --example strict` leaves nothing open"
 status: accepted
-implementation: not-started
+implementation: complete
 authors:
   - tknawara
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-05
 issue: "https://github.com/writfold-dev/writfold/issues/394"
 milestone: "v0.6.0-dev.73"
 supersedes: []
@@ -306,3 +306,25 @@ nothing new is written. Reverting removes the rows.
   request for everything in `mode = "audit"` is answered per mechanism.
   Accepted under the owner's standing acceptance; not yet reviewed by the
   owner. Nothing is implemented.
+- 2026-12-05: built for v0.6.0-dev.71 (#394), not yet gated. The law is in
+  a file of its own, `proofs/Calculus/Defaults.lean`, not `Account.lean`,
+  which is in more than half the mutant cones (aeneas.md): `Stand`,
+  `Stand.member`, `none_open_iff`, and, for "none open" over the files
+  read, `leftOpen` with `none_open_needs_read`, `open_place_is_witness` and
+  `none_open_read_iff`. Core mutants `stand-soaking-open`,
+  `left-open-ignores-read`, `left-open-misses-open`. No kernel: the count
+  is `account::remainder`, the answer `account::search`. Rule 9 lives in
+  `laws/law_coverage.py` beside rules 7 and 8 and runs in both gates;
+  `[[default]]` rows carry `theorems` (a list: `close_requires` has two),
+  and a theorem set aside is a `[[default_out]]` row (`[[out]]` is keyed
+  by function); 21 are set aside, each with its reason. The table the
+  binary reads is generated into `writfold-kb`
+  (`verbs/policy_defaults.rs`), not `writfold-core`: it is data, not a
+  decision, and a change to it then moves no proof cone. Values: a mode
+  file's `min_citations` is `absent` while neither it nor
+  `claims.accounted` is written; `close_requires = []` stands open
+  (`empty`). The strict example also writes `not_applicable = []`,
+  `accept = ["attested"]` and a `scope`, without which its checklist would
+  be open or would not lint; it prints `left_open=0 soaking=3`. The owner
+  questions keep their defaults: no `--expect none-open`; `takes` naming
+  `statement` is open; `posture = "ask"`.

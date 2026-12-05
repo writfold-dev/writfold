@@ -1,0 +1,12 @@
+# An example to edit (writfold kb init --example strict): judged and
+# logged on every commit, deciding nothing yet (mode = "audit"). Read
+# `writfold kb guard log --rule commit-needs-gates`, then remove the mode
+# line to enforce it.
+schema = "writfold-guard-rule/1"
+id = "commit-needs-gates"
+event = "pre-tool-use"
+commands = ["git commit"]
+require = ["run.current", "gates.met"]
+action = "deny"
+mode = "audit"
+description = "commit only when the run's gates are met"

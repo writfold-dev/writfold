@@ -1,4 +1,4 @@
-//! `kb init [DIR] [--example research-policy|delivery|agent|vocabulary] [--dry-run]`: the shortest
+//! `kb init [DIR] [--example research-policy|delivery|agent|vocabulary|strict] [--dry-run]`: the shortest
 //! path from an ordinary directory to a KB. The one `kb` verb that needs
 //! no KB. It creates `inventory/assets/.gitkeep` (the directory every verb
 //! looks for) and, with `--example`, an editable example policy. Every
@@ -110,8 +110,36 @@ const VOCABULARY: [(&str, &str); 6] = [
     vocabulary!(".writfold/vocabulary/lifecycles/service.toml"),
 ];
 
+/// One file of the strict example (#394), at the same path in the new KB.
+macro_rules! strict {
+    ($path:literal) => {
+        (
+            $path,
+            include_str!(concat!("../../../fixtures/kb/strict/", $path)),
+        )
+    };
+}
+
+/// What `init` writes with `--example strict`: a policy that leaves
+/// nothing open (`kb policy` prints `left_open=0`), each mechanism in its
+/// soak form where it has one.
+const STRICT: [(&str, &str); 6] = [
+    strict!(".writfold/deliveries/guard.toml"),
+    strict!(".writfold/guards.toml"),
+    strict!(".writfold/runs.toml"),
+    strict!(".writfold/gates/review.toml"),
+    strict!(".writfold/guards/publish-before-stop.toml"),
+    strict!(".writfold/guards/commit-needs-gates.toml"),
+];
+
 /// The examples `--example` names.
-pub const EXAMPLES: [&str; 4] = ["research-policy", "delivery", "agent", "vocabulary"];
+pub const EXAMPLES: [&str; 5] = [
+    "research-policy",
+    "delivery",
+    "agent",
+    "vocabulary",
+    "strict",
+];
 
 /// `kb init`'s arguments.
 #[derive(Clone, Debug, Default)]
@@ -130,6 +158,7 @@ fn plan(example: Option<&str>) -> Result<Vec<(&'static str, &'static str)>> {
         Some("delivery") => files.extend(DELIVERY),
         Some("agent") => files.extend(AGENT),
         Some("vocabulary") => files.extend(VOCABULARY),
+        Some("strict") => files.extend(STRICT),
         Some(other) => {
             return Err(KbError::Usage(format!(
                 "unknown example {other}; known: {}",

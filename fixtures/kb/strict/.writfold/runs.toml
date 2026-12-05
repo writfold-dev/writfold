@@ -1,0 +1,5 @@
+# An example to edit (writfold kb init --example strict): a run closes
+# clean only when its gates are met; `status RUN --set closed --incomplete
+# --note TEXT` closes it on the record otherwise.
+schema = "writfold-run-policy/1"
+close_requires = ["gates.met"]
