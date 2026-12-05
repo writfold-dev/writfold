@@ -106,3 +106,5 @@ import Writfold.Least
 import Writfold.Extent
 import Writfold.Each
 import Writfold.Conform.Extent
+import Writfold.RuleScope
+import Writfold.Conform.RuleScope

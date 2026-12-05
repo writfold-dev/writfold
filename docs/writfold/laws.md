@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=200 declared_out=214 remainder=0 of 414`
+`LAW_COVERAGE judged=203 declared_out=218 remainder=0 of 421`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -4533,6 +4533,106 @@ enumerated_cover_is_whole {n : Nat} {units : List (List Nat)} (e : Enumerates n 
 - Implemented by: `listing.each`, `units.pairs`
 - Caught by: `enumerates-not-complete`
 
+## A rule's scope, told or doubted (law S with law U): the words of a command; a word that did not read keeps the rule
+
+From `proofs/Calculus/RuleScope.lean`.
+
+### `Calculus.has_word_yes_iff`
+
+A listed word that is present is a witness, whatever else did not read.
+
+```lean
+has_word_yes_iff {L W : Type} (names : L → W → Bool) (l : List L) (ws : List (Option W)) : hasWord names l ws = .yes ↔ ∃ x, some x ∈ ws ∧ ∃ y ∈ l, names y x = true
+```
+
+- Implemented by: `rulescope.word_fact`
+- Caught by: `has-word-misses-witness`
+
+### `Calculus.has_word_eq_yes_iff`
+
+Over equality, the RFC's statement: some listed word is a word of the command.
+
+```lean
+has_word_eq_yes_iff {W : Type} [DecidableEq W] (l : List W) (ws : List (Option W)) : hasWord (fun a b => decide (a = b)) l ws = .yes ↔ ∃ w ∈ l, some w ∈ ws
+```
+
+- Derived: has_word_yes_iff at equality: hasWord over decide (a = b)
+
+### `Calculus.unread_word_never_no`
+
+Law U at a command's words: "it holds none of these" needs every word read. An instance of `absence_needs_whole`.
+
+```lean
+unread_word_never_no {L W : Type} (names : L → W → Bool) (l : List L) (ws : List (Option W)) (h : none ∈ ws) : hasWord names l ws ≠ .no
+```
+
+- Implemented by: `rulescope.word_fact`
+- Caught by: `has-unread-is-no`
+
+### `Calculus.has_word_no_iff`
+
+Told absent exactly when every word read and none is listed.
+
+```lean
+has_word_no_iff {L W : Type} (names : L → W → Bool) (l : List L) (ws : List (Option W)) : hasWord names l ws = .no ↔ allRead ws = true ∧ listedIn names l ws = false
+```
+
+- Implemented by: `rulescope.any_listed`, `rulescope.word_fact`
+- Caught by: `has-unread-is-no`
+
+### `Calculus.word_doubt_keeps_rule`
+
+A command whose words could not all be read keeps the rule, unless a listed `command_lacks` word is plainly there. From `doubt_keeps_rule`.
+
+```lean
+word_doubt_keeps_rule (has lacks : Tri) (hh : has ≠ .no) (hl : lacks ≠ .yes) : Site.appliesWords has lacks = true
+```
+
+- Implemented by: `rulescope.in_word_scope`
+- Caught by: `lacks-doubt-drops-rule`
+
+### `Calculus.no_word_keys_unchanged`
+
+A rule without word keys judges what it judged. From `unscoped_applies`.
+
+```lean
+no_word_keys_unchanged : Site.appliesWords .yes .no = true
+```
+
+- Implemented by: `rulescope.in_word_scope`
+- Derived: unscoped_applies: Site.appliesWords is Site.applies, whose told row it is
+
+### `Calculus.absent_keys_take_every_command`
+
+Without word keys, whatever the command's words.
+
+```lean
+absent_keys_take_every_command {L W : Type} (names : L → W → Bool) (ws : List (Option W)) : wordsIncluded names [] ws = .yes ∧ wordsExcluded names [] ws = .no
+```
+
+- Caught by: `words-absent-has-excludes`
+
+### `Calculus.unread_never_excludes_has`
+
+A word that did not read never makes `command_has` say the command lacks its words.
+
+```lean
+unread_never_excludes_has {L W : Type} (names : L → W → Bool) (has : List L) (ws : List (Option W)) (h : none ∈ ws) : wordsIncluded names has ws ≠ .no
+```
+
+- Caught by: `words-absent-has-excludes`
+
+### `Calculus.words_skip_needs_told`
+
+A rule is left out on its word keys only on a told answer: `command_has` told absent, or a `command_lacks` word plainly there. From `skip_needs_told`.
+
+```lean
+words_skip_needs_told (has lacks : Tri) (h : Site.appliesWords has lacks = false) : has = .no ∨ lacks = .yes
+```
+
+- Implemented by: `rulescope.in_word_scope`
+- Caught by: `lacks-doubt-drops-rule`
+
 ## Defaults in view (law U over the places a default can be closed): an open place is left over; "none open" needs every file read
 
 From `proofs/Calculus/Defaults.lean`.
@@ -4738,6 +4838,9 @@ none_open_read_iff (ss : List Stand) : leftOpen true ss = .no ↔ whole (ss.map 
 | `revision.hop` | `Calculus.account` | `Writfold.Core.Conform.hop_implements` |
 | `revision.old` | `Calculus.resolve` | `Writfold.Core.Conform.old_implements` |
 | `revision.successor` | `Calculus.universal` | `Writfold.Core.Conform.successor_implements` |
+| `rulescope.any_listed` | `Calculus.listedIn` | `Writfold.Core.Conform.any_listed_implements` |
+| `rulescope.in_word_scope` | `Calculus.Site.appliesWords` | `Writfold.Core.Conform.in_word_scope_implements` |
+| `rulescope.word_fact` | `Calculus.hasWord` | `Writfold.Core.Conform.word_fact_implements` |
 | `runs.complete` | `Calculus.whole` | `Writfold.Core.Conform.runs_complete_implements` |
 | `runs.keyed` | `Calculus.resolve` | `Writfold.Core.Conform.keyed_implements` |
 | `runs.state` | `Calculus.about` | `Writfold.Core.Conform.runs_state_implements` |
@@ -4827,7 +4930,7 @@ Each permissive default a policy can leave open (#394, rule 9): the values that
 stand open or soak, what passes while it is open (the sentence `kb policy` prints),
 and the theorem that says what the absent key does.
 
-`DEFAULT_COVERAGE rows=12 judged=5 declared_out=21 remainder=0 of 26`
+`DEFAULT_COVERAGE rows=12 judged=5 declared_out=22 remainder=0 of 27`
 
 | Key | Where | Stands open | Soaks | What passes | Theorems |
 |---|---|---|---|---|---|
@@ -5018,6 +5121,10 @@ and the theorem that says what the absent key does.
 | `publish.repair` | index publication's repair choice (replace, keep, retry) against concurrent writers: protocol, modelled in TLA+, not a word of the calculus |
 | `query.compare` | the comparison of two integers a query names; the test holds is built from (compare_spec, holds_spec, Calculus.Op.on) |
 | `referent.claims_change` | which said verdicts claim change, inside referent::settle, linked through it (Calculus.settle's refutable test) |
+| `rulescope.begins` | whether a word begins with some bytes (begins_spec); a byte comparison inside the witness any_listed is linked through |
+| `rulescope.listed_names` | whether some listed word names one word (listed_names_spec); the inner search of any_listed, linked through it |
+| `rulescope.pattern_takes` | matches a tool name against a name or a prefix pattern; a parser, not a judgment (pattern_takes_spec, takes_exact): the decision above it is guard.applies in its told case |
+| `rulescope.word_names` | whether a listed word names one word, itself or with =value (word_names_iff); the relation Calculus.hasWord takes as given, linked through rulescope.word_fact |
 | `runs.shown` | which runs a listing shows under a filter: presentation (shown_spec), no law of the calculus |
 | `scope.char_step` | one step of glob matching on characters (char_step_spec) |
 | `scope.covers` | whether a path is in a glob scope (covers_iff) |

@@ -3190,6 +3190,55 @@ MUTANTS = (
            "    if n > MAX_MEMBERS {\n        return None;\n    }\n",
            "",
            ("Writfold.Core.Each.each_spec",)),
+    # a rule's scope (#397): a prefix compared from its first byte
+    Mutant("begins-skips-first", "rulescope.rs",
+           "    let mut i = 0;\n    while i < upto {\n",
+           "    let mut i = 1;\n    while i < upto {\n",
+           ("Writfold.Core.RuleScope.begins_spec",)),
+    # a rule's scope: `--force=now` is `--force`; `--forcex` is another word
+    Mutant("word-names-ignores-value", "rulescope.rs",
+           "    word[listed.len()] == b'='\n",
+           "    word.len() > listed.len()\n",
+           ("Writfold.Core.RuleScope.word_names_spec",)),
+    # a rule's scope: every listed word is tried
+    Mutant("listed-names-skips-last", "rulescope.rs",
+           "    while i < listed.len() {\n",
+           "    while i + 1 < listed.len() {\n",
+           ("Writfold.Core.RuleScope.listed_names_loop_spec",)),
+    # a rule's scope: every word of the command is looked at, not its first
+    Mutant("among-first-word-only", "rulescope.rs",
+           "        if listed_names(listed, &words[i]) {\n            return true;\n        }\n        i += 1;\n",
+           "        if listed_names(listed, &words[i]) {\n            return true;\n        }\n        i = words.len();\n",
+           ("Writfold.Core.RuleScope.any_listed_loop_spec",)),
+    # a rule's scope: a word that did not read is a doubt, never an absence
+    Mutant("word-fact-unread-unmet", "rulescope.rs",
+           "    search(all_read, any_listed(listed, words))\n",
+           "    search(true, any_listed(listed, words))\n",
+           ("Writfold.Core.RuleScope.word_fact_spec", "Writfold.Core.RuleScope.word_fact_unread_never_unmet")),
+    # a rule's scope: an absent `command_has` takes every command
+    Mutant("scope-absent-has-excludes", "rulescope.rs",
+           "    let included = if has.is_empty() {\n        Fact::Met\n",
+           "    let included = if has.is_empty() {\n        Fact::Unmet\n",
+           ("Writfold.Core.RuleScope.in_word_scope_spec",)),
+    # a rule's scope: a `command_lacks` word that is there leaves the rule out
+    Mutant("scope-ignores-lacks", "rulescope.rs",
+           "        word_fact(lacks, words, all_read)\n",
+           "        Fact::Unmet\n",
+           ("Writfold.Core.RuleScope.in_word_scope_spec",)),
+    # tool-name patterns: `mcp__forge__*` takes its family only
+    Mutant("takes-everything", "rulescope.rs",
+           "        begins(pattern, n - 1, tool)\n",
+           "        true\n",
+           ("Writfold.Core.RuleScope.pattern_takes_spec",)),
+    Mutant("takes-ignores-prefix", "rulescope.rs",
+           "        begins(pattern, n - 1, tool)\n",
+           "        n - 1 <= tool.len()\n",
+           ("Writfold.Core.RuleScope.pattern_takes_spec",)),
+    # tool-name patterns: a name without `*` decides as `==` did
+    Mutant("takes-star-changes-exact", "rulescope.rs",
+           "        n == tool.len() && begins(pattern, n, tool)\n",
+           "        begins(pattern, n, tool)\n",
+           ("Writfold.Core.RuleScope.pattern_takes_spec",)),
 )
 
 # What a mutant's build elaborates: the theorems (`[gate] mutant_roots` in

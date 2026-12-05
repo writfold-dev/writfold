@@ -128,6 +128,22 @@ never fails, result as stated):
   (`pairs_enumerates`, `pairs_one_owes_nothing`), both linked to
   `Calculus.Enumerates` of `Calculus/Listing.lean` (`Each.lean`). New
   modules and new calculus files, so no existing import cone moves.
+- A rule's scope, told or doubted (5 December 2026; v0.6.0-dev.72, #397):
+  whether some word of a matched command is a listed word or a listed word
+  with `=value` (`any_listed_spec`, `listed_word_spec`, `word_names_iff`), what a
+  `command_has` or `command_lacks` list says of the command, where a word
+  that did not read is a doubt and never an absence
+  (`word_fact_spec`, `word_fact_unread_never_unmet`), whether the rule
+  judges the command through `guard::applies` (`in_word_scope_spec`,
+  `in_word_scope_doubt`, `in_word_scope_no_keys`,
+  `in_word_scope_told_lacks`), and whether a tool-name pattern takes a
+  name (`pattern_takes_spec`; `takes_exact`: a name without a trailing
+  `*` decides as `==` did; `takes_only_adds`; `star_takes_prefix`)
+  (`RuleScope.lean`, the new module `writfold_core::rulescope`; linked in
+  `Conform/RuleScope.lean` to `Calculus.listedIn`, `Calculus.hasWord` and
+  `Calculus.Site.appliesWords` of `Calculus/RuleScope.lean`, with
+  `words_applies` from `Calculus.word_doubt_keeps_rule`). The kernel's
+  parameter is `tool`, not `name`, which Lean reserves.
 
 The gate (`docker compose -f compose.proofs.yaml run --build --rm proofs`,
 or the `docker run` form below) regenerates the translation and refuses

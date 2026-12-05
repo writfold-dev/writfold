@@ -6595,3 +6595,134 @@ mutants = [
   "each-twice",
   "each-ignores-cap",
 ]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/rulescope.rs"
+function = "begins"
+lean = "writfold_core.rulescope.begins"
+theorems = [
+  "Writfold.Core.RuleScope.begins_loop_spec",
+  "Writfold.Core.RuleScope.begins_spec",
+  "Writfold.Core.RuleScope.begins_total",
+]
+total = "Writfold.Core.RuleScope.begins_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "begins-skips-first",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/rulescope.rs"
+function = "word_names"
+lean = "writfold_core.rulescope.word_names"
+theorems = [
+  "Writfold.Core.RuleScope.word_names_spec",
+  "Writfold.Core.RuleScope.word_names_total",
+  "Writfold.Core.RuleScope.word_names_iff",
+  "Writfold.Core.RuleScope.begins_full_iff",
+]
+total = "Writfold.Core.RuleScope.word_names_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "word-names-ignores-value",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/rulescope.rs"
+function = "listed_names"
+lean = "writfold_core.rulescope.listed_names"
+theorems = [
+  "Writfold.Core.RuleScope.listed_names_loop_spec",
+  "Writfold.Core.RuleScope.listed_names_spec",
+  "Writfold.Core.RuleScope.listed_names_total",
+]
+total = "Writfold.Core.RuleScope.listed_names_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "listed-names-skips-last",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/rulescope.rs"
+function = "any_listed"
+lean = "writfold_core.rulescope.any_listed"
+theorems = [
+  "Writfold.Core.RuleScope.any_listed_loop_spec",
+  "Writfold.Core.RuleScope.any_listed_spec",
+  "Writfold.Core.RuleScope.any_listed_total",
+  "Writfold.Core.RuleScope.listed_word_spec",
+  "Writfold.Core.Conform.readWords_listedIn",
+  "Writfold.Core.Conform.any_listed_implements",
+]
+total = "Writfold.Core.RuleScope.any_listed_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "among-first-word-only",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/rulescope.rs"
+function = "word_fact"
+lean = "writfold_core.rulescope.word_fact"
+theorems = [
+  "Writfold.Core.RuleScope.word_fact_spec",
+  "Writfold.Core.RuleScope.word_fact_total",
+  "Writfold.Core.RuleScope.word_fact_unread_never_unmet",
+  "Writfold.Core.Conform.readWords_allRead",
+  "Writfold.Core.Conform.word_fact_implements",
+]
+total = "Writfold.Core.RuleScope.word_fact_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "word-fact-unread-unmet",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/rulescope.rs"
+function = "in_word_scope"
+lean = "writfold_core.rulescope.in_word_scope"
+theorems = [
+  "Writfold.Core.RuleScope.in_word_scope_spec",
+  "Writfold.Core.RuleScope.in_word_scope_total",
+  "Writfold.Core.RuleScope.in_word_scope_doubt",
+  "Writfold.Core.RuleScope.in_word_scope_no_keys",
+  "Writfold.Core.RuleScope.in_word_scope_told_lacks",
+  "Writfold.Core.Conform.includedF_tri",
+  "Writfold.Core.Conform.excludedF_tri",
+  "Writfold.Core.Conform.appliesB_tri",
+  "Writfold.Core.Conform.in_word_scope_implements",
+  "Writfold.Core.Conform.words_applies",
+]
+total = "Writfold.Core.RuleScope.in_word_scope_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "scope-absent-has-excludes",
+  "scope-ignores-lacks",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/rulescope.rs"
+function = "pattern_takes"
+lean = "writfold_core.rulescope.pattern_takes"
+theorems = [
+  "Writfold.Core.RuleScope.pattern_takes_spec",
+  "Writfold.Core.RuleScope.pattern_takes_total",
+  "Writfold.Core.RuleScope.takes_exact",
+  "Writfold.Core.RuleScope.takes_only_adds",
+  "Writfold.Core.RuleScope.star_takes_prefix",
+  "Writfold.Core.RuleScope.begins_len_eq",
+]
+total = "Writfold.Core.RuleScope.pattern_takes_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "takes-everything",
+  "takes-ignores-prefix",
+  "takes-star-changes-exact",
+]

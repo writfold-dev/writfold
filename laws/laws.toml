@@ -2839,6 +2839,42 @@ laws = ["Calculus.enumerated_cover_is_whole"]
 # `_unchanged` is named by a [[default]] row or set aside by a [[default_out]] row.
 # laws/laws_page.py --write generates crates/writfold-kb/src/verbs/policy_defaults.rs.
 
+# --- #397 a rule's scope, told or doubted: command words and tool-name patterns ---
+
+[[link]]
+function = "rulescope.any_listed"
+implements = "Calculus.listedIn"
+theorem = "Writfold.Core.Conform.any_listed_implements"
+laws = ["Calculus.has_word_no_iff"]
+
+[[link]]
+function = "rulescope.word_fact"
+implements = "Calculus.hasWord"
+theorem = "Writfold.Core.Conform.word_fact_implements"
+laws = ["Calculus.has_word_yes_iff", "Calculus.unread_word_never_no", "Calculus.has_word_no_iff"]
+
+[[link]]
+function = "rulescope.in_word_scope"
+implements = "Calculus.Site.appliesWords"
+theorem = "Writfold.Core.Conform.in_word_scope_implements"
+laws = ["Calculus.word_doubt_keeps_rule", "Calculus.no_word_keys_unchanged", "Calculus.words_skip_needs_told"]
+
+[[out]]
+function = "rulescope.begins"
+why = "whether a word begins with some bytes (begins_spec); a byte comparison inside the witness any_listed is linked through"
+
+[[out]]
+function = "rulescope.word_names"
+why = "whether a listed word names one word, itself or with =value (word_names_iff); the relation Calculus.hasWord takes as given, linked through rulescope.word_fact"
+
+[[out]]
+function = "rulescope.listed_names"
+why = "whether some listed word names one word (listed_names_spec); the inner search of any_listed, linked through it"
+
+[[out]]
+function = "rulescope.pattern_takes"
+why = "matches a tool name against a name or a prefix pattern; a parser, not a judgment (pattern_takes_spec, takes_exact): the decision above it is guard.applies in its told case"
+
 [[default]]
 key = "unclassified"
 where = "deliveries/guard.toml"
@@ -3018,3 +3054,7 @@ why = "a posture never changes a judged decision: no key is absent"
 [[default_out]]
 theorem = "Writfold.Core.Target.one_remote_unchanged"
 why = "a repository with one remote: a fact of the clone, not of a key"
+
+[[default_out]]
+theorem = "Calculus.no_word_keys_unchanged"
+why = "an absent command_has or command_lacks leaves the rule judging what it judged: it opens nothing"

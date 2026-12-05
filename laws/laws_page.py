@@ -58,6 +58,7 @@ SECTIONS = {
     "Call.lean": "A refusal accounts for its call (law S at a call, with law U): the member that decided it, the members refused with it, the members nobody judged",
     "Extent.lean": "What a remembered event covered of its subject (law U at an event): a read's extent, reads in order, a cut shell line",
     "Listing.lean": "The account of a listing (law U over law R): every listed member is owed until covered",
+    "RuleScope.lean": "A rule's scope, told or doubted (law S with law U): the words of a command; a word that did not read keeps the rule",
     "Defaults.lean": "Defaults in view (law U over the places a default can be closed): an open place is left over; \"none open\" needs every file read",
 }
 
