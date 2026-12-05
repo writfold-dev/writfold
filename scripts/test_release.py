@@ -553,8 +553,10 @@ class AtRisk(unittest.TestCase):
             self.assertEqual(self.release.try_mutants("cargo-tauten", ["a", "b"]), 0)
             self.assertEqual(seen["args"], ["cargo-tauten", "tauten", "proofs", "try", "--mutants", "a", "b"])
             self.assertEqual(seen["core"], "none")
-            with self.assertRaises(SystemExit):
-                self.release.try_mutants("cargo-tauten", ["a,b"])
+            # cargo-tauten 0.9.1 reads a comma list and refuses an unknown name
+            # itself (exit 2 before the gate), so the name goes through as is.
+            self.assertEqual(self.release.try_mutants("cargo-tauten", ["a,b"]), 0)
+            self.assertEqual(seen["args"][-1], "a,b")
         finally:
             subprocess.run = old
 
