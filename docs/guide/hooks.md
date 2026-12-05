@@ -190,7 +190,8 @@ description = "commit only when the run's gates are met"
 | `id` | a slug equal to the file name |
 | `event` | `pre-tool-use`, or `stop` (the nudge below) |
 | `commands` | the first words of a simple command, compared whole word by whole word once wrappers and `git`'s global options are set aside: `git commit` matches `git commit -m x`, `cargo test && git commit`, `FOO=1 git commit`, `sudo git commit` and `git -C ../api commit`, but not `echo "git commit"`, a here-document's body, `git commit-tree` or `git commit --help` ([how a command is read](#how-a-command-is-read)) |
-| `tools` | exact tool names, such as `Edit` or `mcp__slack__post_message` |
+| `command_has`, `command_lacks` | optional, with `commands` only (built in v0.6.0-dev.72, [#397](https://github.com/writfold-dev/writfold/issues/397), [below](#words-after-the-command-command_has-and-command_lacks)): words the matched command must hold, or must not hold, for the rule to judge it. A word that holds an expansion is not read, and a word that is not read keeps the rule |
+| `tools` | tool names, such as `Edit` or `mcp__slack__post_message`; a name ending in `*` takes every tool whose name begins with the rest (`mcp__forge__*`, built in v0.6.0-dev.72). A `*` anywhere else is refused |
 | `paths` | optional globs over the file a tool call edits, with `!` exclusions (built in v0.5.0-dev.3, [below](#paths)); only with `tools`, refused with `commands` |
 | `repos` | optional repository names ([how a repository is named](#how-repos-names-a-repository)), with `*` and `!` exclusions; default every repository. The repository is the one the matched command acts on ([below](#how-a-command-is-read)). A rule with `repos` is skipped outside a repository. `@declared` (and `!@declared`, built in v0.6.0-dev.39, [#248](https://github.com/writfold-dev/writfold/issues/248)) takes a repository exactly when some remote of it is at a URL declared in `.writfold/repos/` ([declared repositories](stores.md)): a scratch clone of a gist, a fork at another URL and a clone with no remote are not taken. Remotes or declarations that cannot be read are a doubt, which keeps the rule (`account::search`, `guard::applies`). A name may not start with `@` |
 | `require` | one or more of the fixed requirements below, or `saw:` requirements ([below](#what-the-harness-reported-saw)); anything else is refused |
@@ -317,7 +318,7 @@ There is no rule-level waiver. A refusal does not name a waive command, and an a
 
 A permission rule, like a guard, reads what the harness shows it; it is not enforcement either.
 
-Both can be printed from the table, so the guard and the permission rule say the same thing: [`recipes/claude-permissions.sh`](recipes/claude-permissions.sh) prints the `permissions.ask` block for every way whose actor is `person`, and [`recipes/person-verbs.sh`](recipes/person-verbs.sh) `[ask|deny]` prints a rule file for each (`require = ["never"]`, so a matched call always takes the action; a rule on `writfold kb status` matches every `status` write, because a rule reads words, not flags). Both are run by `crates/writfold/tests/kb_person_verbs_recipe.rs`.
+Both can be printed from the table, so the guard and the permission rule say the same thing: [`recipes/claude-permissions.sh`](recipes/claude-permissions.sh) prints the `permissions.ask` block for every way whose actor is `person`, and [`recipes/person-verbs.sh`](recipes/person-verbs.sh) `[ask|deny]` prints a rule file for each (`require = ["never"]`, so a matched call always takes the action; a rule on `writfold kb status` matches every `status` write, because its first words do not read flags; `command_has` [below](#words-after-the-command-command_has-and-command_lacks) narrows a rule to some of them). Both are run by `crates/writfold/tests/kb_person_verbs_recipe.rs`.
 
 A waiver is visible where a guard passes on it (built in v0.6.0-dev.1): `guard status` flags the rule `!waived` with a `waived:` line naming the gate, the reason, who and when, and the statement's file; the hook writes `writfold kb hook: guard rule <id> passed on a waiver: gate <gate>` to stderr and adds an entry to the [guard log](#the-guard-log).
 
@@ -609,6 +610,42 @@ A `commands` rule reads the Bash command line the way the shell would split it, 
 **A directory that cannot be told** is not a pass and not a guess. `run.current` is judged as usual; every requirement that needs a repository (`gates.met`, `gate:<id>`, `step.met`) cannot be evaluated, which takes the rule's action, with `cannot tell which repository this command acts on (git commit: a variable); name the directory literally`. A rule with `repos` applies, since the repository is not known. Only the KB root's rules apply to such an invocation. A fifth distinct directory in one call is treated the same way (`more directories than one call judges`). The way out costs one retry: repeat the command with the directory written literally.
 
 **Not followed.** The string given to `bash -c`, `sh -c` or `eval`; `xargs`, `find -exec`, `watch` and other programs that run their arguments; backquote substitution; aliases, functions, scripts and Makefile targets; the remote command of `ssh`, which acts on another machine. A rule is a guard: each of these is a miss, never a refusal. The delivery guard can count them instead: under an `unclassified` policy each is opaque and gets the policy ([delivery modes](delivery-modes.md#everything-else-local-and-unclassified)).
+
+### Words after the command: `command_has` and `command_lacks`
+
+> Built in v0.6.0-dev.72 ([#397](https://github.com/writfold-dev/writfold/issues/397), [RFC](../rfcs/2026-12-04-rule-scope-words-and-patterns.md)).
+
+A `commands` rule may list words the matched simple command must hold (`command_has`) or must not hold (`command_lacks`) for the rule to judge it. The words compared are those after the rule's first words, as the reader split them: quotes removed, so `-m "--force"` holds `--force`. A word is a listed word, or a listed word followed by `=` and a value (`--force=now` is `--force`). A redirection written apart from its target is compared joined: `2> /dev/null` is `2>/dev/null`.
+
+```toml
+# .writfold/guards/no-force-push.toml
+schema = "writfold-guard-rule/1"
+id = "no-force-push"
+event = "pre-tool-use"
+commands = ["git push"]
+command_has = ["--force", "-f"]
+require = ["never"]
+action = "deny"
+mode = "audit"
+description = "a forced push is a person's call"
+```
+
+| The call | `command_has = ["--force", "-f"]` | `command_lacks = ["--dry-run"]` |
+|---|---|---|
+| `git push origin main` | not judged: told absent | judged |
+| `git push --force origin main`, `git push origin main -f` | judged | judged |
+| `git push --force=now` | judged | judged |
+| `git push --force-with-lease` | not judged: another word | judged |
+| `git push -fu origin main` | not judged: a cluster is another word; list it | judged |
+| `git push --dry-run` | not judged | not judged: told present |
+| `git push $FLAGS origin main` | judged: a doubt keeps the rule | judged: a doubt keeps the rule |
+| `git push --dry-run $FLAGS` | judged: a doubt keeps the rule | not judged: `--dry-run` is plainly there |
+
+**A word that is not read keeps the rule.** A word holding an expansion (`$FLAGS`, `"${X}y"`, a backquote) may be any word, so "it holds none of these" is never said of a command that has one: the rule is judged, and its refusal says why (``refused for `git push $FLAGS`; cannot tell whether git push holds --force or -f: "$FLAGS" is not read, and a doubt keeps the rule``). A listed `command_lacks` word that is plainly there leaves the rule out whatever else did not read. The decision is proved: `writfold_core::rulescope::in_word_scope` asks `guard::applies` with the two answers (`Calculus.hasWord`, `Calculus.word_doubt_keeps_rule`). A rule without the keys judges what it judged.
+
+`command_has = ["2>/dev/null"]` on `commands = ["cat", "grep", "rg"]` judges `grep x f 2>/dev/null` and `grep x f 2> /dev/null`; with `require = ["never"]` it refuses them, and with `mode = "audit"` it soaks first while the [guard log](#the-guard-log) counts what it would have refused.
+
+What the keys do not give: what a flag means (`-f` is forced for `git push` and "file" for `tar`; a rule names words under the commands it lists), a cluster (`-fu`), an abbreviation (`--forc`) or an alias, each of which is another word; and the inside of a program that runs its arguments, as above. A value that equals a listed word counts: for `command_has` that judges more, for `command_lacks` it leaves a rule out (`-m "--dry-run"` holds `--dry-run`), so prefer `command_has` for a rule that must not be escaped. The keys are refused without `commands`, on a `stop` rule, and with a blank in a word.
 
 A rule never matches by working directory alone: a `pre-tool-use` rule names `commands` or `tools`, so `cat`, `grep` or a lookup verb inside a guarded repository passes unless a rule lists the tool `Bash` itself.
 
