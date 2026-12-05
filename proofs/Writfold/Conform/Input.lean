@@ -1,5 +1,5 @@
 import Writfold.GateInput
-import Writfold.Conform.AdmissionGuard
+import Writfold.Conform.Settle
 import Calculus.Inputs
 
 /-!

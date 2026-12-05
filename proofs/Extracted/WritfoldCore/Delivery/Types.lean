@@ -2,7 +2,6 @@
 -- [writfold_core]
 module
 public import Aeneas
-public import Extracted.WritfoldCore.Guard.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -36,36 +35,5 @@ inductive delivery.Body where
 inductive delivery.Unread where
 | AllReady : delivery.Unread
 | Deny : delivery.Unread
-
-/-- [writfold_core::delivery::outbound::Class]
-    Source: 'crates/writfold-core/src/delivery/outbound.rs', lines 13:0-24:1
-    Visibility: public -/
-@[discriminant isize]
-inductive delivery.outbound.Class where
-| Local : delivery.outbound.Class
-| Routed : guard.Decision → delivery.outbound.Class
-| Listed : guard.Decision → delivery.outbound.Class
-| Opaque : delivery.outbound.Class
-| Unclassified : delivery.outbound.Class
-
-/-- [writfold_core::delivery::outbound::Unclassified]
-    Source: 'crates/writfold-core/src/delivery/outbound.rs', lines 28:0-34:1
-    Visibility: public -/
-@[discriminant isize]
-inductive delivery.outbound.Unclassified where
-| Pass : delivery.outbound.Unclassified
-| Log : delivery.outbound.Unclassified
-| Ask : delivery.outbound.Unclassified
-| Deny : delivery.outbound.Unclassified
-
-/-- [writfold_core::delivery::parts::Part]
-    Source: 'crates/writfold-core/src/delivery/parts.rs', lines 10:0-19:1
-    Visibility: public -/
-@[discriminant isize]
-inductive delivery.parts.Part where
-| Same : delivery.parts.Part
-| Differs : delivery.parts.Part
-| Unread : delivery.parts.Part
-| NotInCandidate : delivery.parts.Part
 
 end writfold_core

@@ -1,4 +1,6 @@
 import Extracted.WritfoldCore.Guard
+import Extracted.WritfoldCore.Guard.Call
+import Extracted.WritfoldCore.Guard.Require
 import Extracted.WritfoldCore.Guard.Types
 import Extracted.WritfoldCore.Types
 import Writfold.Account

@@ -1,5 +1,7 @@
 import Extracted.WritfoldCore.Gate
 import Extracted.WritfoldCore.Policy
+import Extracted.WritfoldCore.Policy.Lines
+import Extracted.WritfoldCore.Policy.Repin
 import Extracted.WritfoldCore.Policy.Types
 import Extracted.WritfoldCore.Types
 import Writfold.Gate

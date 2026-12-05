@@ -3,7 +3,6 @@
 module
 public import Aeneas
 public import Extracted.WritfoldCore.Bytes
-public import Extracted.WritfoldCore.Command.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -21,72 +20,6 @@ set_option maxHeartbeats 1000000
 set_option maxRecDepth 2048
 
 namespace writfold_core
-
-/-- [writfold_core::command::direct::operator]:
-    Source: 'crates/writfold-core/src/command/direct.rs', lines 22:0-25:1
-    Visibility: public -/
-def command.direct.operator (word : Slice Std.U8) : Result Bool := do
-  let i := Slice.len word
-  if i = 2#usize
-  then
-    let i1 ← Slice.index_usize word 0#usize
-    if i1 = 38#u8
-    then
-      let i2 ← Slice.index_usize word 1#usize
-      if i2 = 38#u8
-      then ok true
-      else if i1 = 124#u8
-           then ok (i2 = 124#u8)
-           else ok false
-    else
-      if i1 = 124#u8
-      then let i2 ← Slice.index_usize word 1#usize
-           ok (i2 = 124#u8)
-      else ok false
-  else ok false
-
-/-- [writfold_core::command::direct::direct]: loop body 0:
-    Source: 'crates/writfold-core/src/command/direct.rs', lines 35:4-42:1
-    Visibility: public -/
-@[rust_loop_body]
-def command.direct.direct_loop.body
-  (argv : Slice (alloc.vec.Vec Std.U8)) (i : Std.Usize) :
-  Result (ControlFlow Std.Usize command.direct.Direct)
-  := do
-  let i1 := Slice.len argv
-  if i < i1
-  then
-    let v ← Slice.index_usize argv i
-    let s := alloc.vec.Vec.deref v
-    let b ← command.direct.operator s
-    if b
-    then ok (done (command.direct.Direct.Operator i))
-    else let i2 ← i + 1#usize
-         ok (cont i2)
-  else ok (done command.direct.Direct.Program)
-
-/-- [writfold_core::command::direct::direct]: loop 0:
-    Source: 'crates/writfold-core/src/command/direct.rs', lines 35:4-42:1
-    Visibility: public -/
-@[rust_loop]
-def command.direct.direct_loop
-  (argv : Slice (alloc.vec.Vec Std.U8)) (i : Std.Usize) :
-  Result command.direct.Direct
-  := do
-  loop
-    (fun i1 => command.direct.direct_loop.body argv i1)
-    i
-
-/-- [writfold_core::command::direct::direct]:
-    Source: 'crates/writfold-core/src/command/direct.rs', lines 30:0-42:1
-    Visibility: public -/
-def command.direct.direct
-  (first_reserved : Bool) (argv : Slice (alloc.vec.Vec Std.U8)) :
-  Result command.direct.Direct
-  := do
-  if first_reserved
-  then ok command.direct.Direct.ShellWord
-  else command.direct.direct_loop argv 0#usize
 
 /-- [writfold_core::command::is_help]:
     Source: 'crates/writfold-core/src/command/mod.rs', lines 119:0-127:1

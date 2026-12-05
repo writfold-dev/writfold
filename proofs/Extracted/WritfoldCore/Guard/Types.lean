@@ -54,33 +54,4 @@ inductive guard.Repeat where
 | Session : guard.Repeat
 | Turn : guard.Repeat
 
-/-- [writfold_core::guard::require::Looked]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 8:0-14:1
-    Visibility: public -/
-@[discriminant isize]
-inductive guard.require.Looked where
-| No : guard.require.Looked
-| Failed : guard.require.Looked
-| Read : guard.require.Looked
-
-/-- [writfold_core::guard::require::Ledger]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 91:0-102:1
-    Visibility: public -/
-@[discriminant isize]
-inductive guard.require.Ledger where
-| Whole : guard.require.Ledger
-| Partial : guard.require.Ledger
-| Unreadable : guard.require.Ledger
-| Unreported : guard.require.Ledger
-| None : guard.require.Ledger
-
-/-- [writfold_core::guard::require::Upstream]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 119:0-126:1
-    Visibility: public -/
-@[discriminant isize]
-inductive guard.require.Upstream where
-| Tracked : guard.require.Upstream
-| Absent : guard.require.Upstream
-| Unreadable : guard.require.Upstream
-
 end writfold_core

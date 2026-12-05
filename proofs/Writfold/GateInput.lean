@@ -1,6 +1,5 @@
-import Extracted.WritfoldCore.Gate
+import Extracted.WritfoldCore.Gate.Input
 import Extracted.WritfoldCore.Gate.Types
-import Extracted.WritfoldCore.Types
 import Writfold.Gate
 import Writfold.GatePremise
 

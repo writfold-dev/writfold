@@ -126,13 +126,4 @@ inductive verdict.Lifetime (T : Type _) where
 | Default : T → verdict.Lifetime T
 | Never : verdict.Lifetime T
 
-/-- [writfold_core::verdict::locate::Window]
-    Source: 'crates/writfold-core/src/verdict/locate.rs', lines 11:0-20:1
-    Visibility: public -/
-@[discriminant isize]
-inductive verdict.locate.Window where
-| Unsearched : verdict.locate.Window
-| Absent : verdict.locate.Window
-| Search : Option Std.Usize → Std.Usize → verdict.locate.Window
-
 end writfold_core

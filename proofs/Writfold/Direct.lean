@@ -1,4 +1,4 @@
-import Extracted.WritfoldCore.Command
+import Extracted.WritfoldCore.Command.Direct
 
 /-!
 # A gate `argv` that is not a program invocation (#228)

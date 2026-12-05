@@ -1,5 +1,5 @@
 import Extracted.WritfoldCore.Plan
-import Extracted.WritfoldCore.Plan.Types
+import Extracted.WritfoldCore.Plan.Round
 import Extracted.WritfoldCore.Types
 import Writfold.Plan
 

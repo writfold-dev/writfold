@@ -1,6 +1,6 @@
 import Extracted.WritfoldCore.Types
+import Extracted.WritfoldCore.Verdict.Recorded
 import Extracted.WritfoldCore.Verdict.Types
-import Extracted.WritfoldCore.Verdict
 import Writfold.Get
 
 /-!

@@ -45,33 +45,4 @@ inductive plan.SkipRefusal where
 | NotCurrent : Std.Usize → plan.SkipRefusal
 | Locked : plan.SkipRefusal
 
-/-- [writfold_core::plan::recheck::Decided]
-    Source: 'crates/writfold-core/src/plan/recheck.rs', lines 12:0-21:1
-    Visibility: public -/
-@[discriminant isize]
-inductive plan.recheck.Decided where
-| Unplanned : plan.recheck.Decided
-| Current : plan.recheck.Decided
-| Splice : Bool → Std.U64 → plan.recheck.Decided
-
-/-- [writfold_core::plan::round::Exit]
-    Source: 'crates/writfold-core/src/plan/round.rs', lines 33:0-40:1
-    Visibility: public -/
-@[discriminant isize]
-inductive plan.round.Exit where
-| Met : plan.round.Exit
-| Again : plan.round.Exit
-| Spent : plan.round.Exit
-
-/-- [writfold_core::plan::round::AgainRefusal]
-    Source: 'crates/writfold-core/src/plan/round.rs', lines 60:0-71:1
-    Visibility: public -/
-@[discriminant isize]
-inductive plan.round.AgainRefusal where
-| Complete : plan.round.AgainRefusal
-| NotCurrent : Std.Usize → plan.round.AgainRefusal
-| NotLoop : plan.round.AgainRefusal
-| Met : plan.round.AgainRefusal
-| Spent : plan.round.AgainRefusal
-
 end writfold_core

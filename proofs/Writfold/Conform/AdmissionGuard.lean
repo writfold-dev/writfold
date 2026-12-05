@@ -8,6 +8,7 @@ import Calculus.Site
 import Calculus.Referent
 import Writfold.Conform.GuardMet
 import Writfold.Conform.Words
+import Writfold.Conform.Settle
 
 /-!
 # Admission links, part 1: the guard, outcomes and invoke (#209)
@@ -243,19 +244,6 @@ theorem nudge_with_implements (rep : guard.Repeat) (active nudged : Bool) (fs : 
   cases rep <;> cases active <;> cases nudged <;> simp [metF_false, isSession]
 
 /-! ## Outcomes: a moved source or a missing output withholds a verdict -/
-
-theorem outcomeOf_settle (e : gate.Ending) (moved answered : Bool) :
-    outcomeTri (Core.Gate.outcomeOf e moved answered) =
-      Calculus.settle Calculus.Tri.words (!moved && answered) true (endingTri e) := by
-  cases moved <;> cases answered
-  · rfl
-  · cases e with
-    | Exited i =>
-      by_cases h : i.val = 0 <;>
-        simp [h, Core.Gate.outcomeOf, endingTri, outcomeTri, Calculus.settle, Calculus.Tri.words]
-    | _ => rfl
-  · rfl
-  · rfl
 
 /-- `gate::outcome` is `Calculus.settle`, resolved when the subject did not
 move and the ending is the check's answer (#236). -/

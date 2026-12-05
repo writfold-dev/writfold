@@ -3,9 +3,7 @@
 module
 public import Aeneas
 public import Extracted.WritfoldCore.Bytes
-public import Extracted.WritfoldCore.Command
 public import Extracted.WritfoldCore.Gate.Types
-public import Extracted.WritfoldCore.Pin
 public import Extracted.WritfoldCore.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
@@ -517,120 +515,5 @@ def gate.standing
           then ok (gate.Standing.Checked gate.State.Stale)
           else ok (gate.Standing.Checked gate.State.Open)
         else ok (gate.Standing.Checked state)
-
-/-- [writfold_core::gate::input::every]: loop body 0:
-    Source: 'crates/writfold-core/src/gate/input.rs', lines 30:4-37:1
-    Visibility: public -/
-@[rust_loop_body]
-def gate.input.every_loop.body
-  (flags : Slice Bool) (index : Std.Usize) :
-  Result (ControlFlow Std.Usize Bool)
-  := do
-  let i := Slice.len flags
-  if index < i
-  then
-    let b ← Slice.index_usize flags index
-    if b
-    then let index1 ← index + 1#usize
-         ok (cont index1)
-    else ok (done false)
-  else ok (done true)
-
-/-- [writfold_core::gate::input::every]: loop 0:
-    Source: 'crates/writfold-core/src/gate/input.rs', lines 30:4-37:1
-    Visibility: public -/
-@[rust_loop]
-def gate.input.every_loop
-  (flags : Slice Bool) (index : Std.Usize) : Result Bool := do
-  loop
-    (fun index1 => gate.input.every_loop.body flags index1)
-    index
-
-/-- [writfold_core::gate::input::every]:
-    Source: 'crates/writfold-core/src/gate/input.rs', lines 28:0-37:1
-    Visibility: public -/
-@[reducible]
-def gate.input.every (flags : Slice Bool) : Result Bool := do
-  gate.input.every_loop flags 0#usize
-
-/-- [writfold_core::gate::input::whole]:
-    Source: 'crates/writfold-core/src/gate/input.rs', lines 43:0-45:1
-    Visibility: public -/
-def gate.input.whole
-  (listed : Slice Bool) (members : Slice Bool) : Result Bool := do
-  let b ← gate.input.every listed
-  if b
-  then gate.input.every members
-  else ok false
-
-/-- [writfold_core::gate::input::outcome]:
-    Source: 'crates/writfold-core/src/gate/input.rs', lines 68:0-80:1
-    Visibility: public -/
-def gate.input.outcome
-  (ending : gate.Ending) (subject_moved : Bool) (answered : Bool)
-  (kept : gate.Kept) (held : Bool) :
-  Result gate.Outcome
-  := do
-  if held
-  then gate.outcome_kept ending subject_moved answered kept
-  else gate.outcome_kept ending true answered kept
-
-/-- [writfold_core::gate::premise::pin]:
-    Source: 'crates/writfold-core/src/gate/premise.rs', lines 28:0-34:1
-    Visibility: public -/
-def gate.premise.pin
-  (recorded : Slice Std.U8) (resolved : Bool) (present : Slice Std.U8) :
-  Result pin.Pin
-  := do
-  if resolved
-  then pin.revision recorded (some present)
-  else pin.revision recorded none
-
-/-- [writfold_core::gate::premise::same_set]:
-    Source: 'crates/writfold-core/src/gate/premise.rs', lines 39:0-41:1
-    Visibility: public -/
-def gate.premise.same_set
-  (declared : Slice (alloc.vec.Vec Std.U8))
-  (recorded : Slice (alloc.vec.Vec Std.U8)) :
-  Result Bool
-  := do
-  let i := Slice.len declared
-  let i1 := Slice.len recorded
-  if i = i1
-  then command.named declared recorded
-  else ok false
-
-/-- [writfold_core::gate::input::held]:
-    Source: 'crates/writfold-core/src/gate/input.rs', lines 52:0-62:1
-    Visibility: public -/
-def gate.input.held
-  (paths : Slice (alloc.vec.Vec Std.U8))
-  (digests : Slice (alloc.vec.Vec Std.U8))
-  (paths_after : Slice (alloc.vec.Vec Std.U8))
-  (digests_after : Slice (alloc.vec.Vec Std.U8)) (whole_after : Bool) :
-  Result Bool
-  := do
-  if whole_after
-  then
-    let b ← gate.premise.same_set paths paths_after
-    if b
-    then gate.premise.same_set digests digests_after
-    else ok false
-  else ok false
-
-/-- [writfold_core::gate::premise::evidence]:
-    Source: 'crates/writfold-core/src/gate/premise.rs', lines 50:0-64:1
-    Visibility: public -/
-def gate.premise.evidence
-  (receipt : gate.Recorded) (definition : Slice Std.U8)
-  (content : Slice Std.U8) (same_set : Bool) (pins : Slice pin.Pin) :
-  Result gate.Evidence
-  := do
-  let e ← gate.evidence receipt definition content
-  let b ← if e.same_definition
-            then ok same_set
-            else ok false
-  let b1 ← pin.current_under e.same_scope pins
-  ok { e with same_definition := b, same_scope := b1 }
 
 end writfold_core

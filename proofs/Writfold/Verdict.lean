@@ -1,6 +1,7 @@
 import Extracted.WritfoldCore.Types
-import Extracted.WritfoldCore.Verdict.Types
 import Extracted.WritfoldCore.Verdict
+import Extracted.WritfoldCore.Verdict.Locate
+import Extracted.WritfoldCore.Verdict.Types
 import Calculus.Knowledge
 
 /-!

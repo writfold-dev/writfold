@@ -1,5 +1,4 @@
-import Extracted.WritfoldCore.Plan
-import Extracted.WritfoldCore.Plan.Types
+import Extracted.WritfoldCore.Plan.Recheck
 import Extracted.WritfoldCore.Types
 
 /-!

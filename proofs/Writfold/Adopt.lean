@@ -1,5 +1,5 @@
-import Extracted.WritfoldCore.Pin
 import Extracted.WritfoldCore.Plan
+import Extracted.WritfoldCore.Plan.Adopt
 import Extracted.WritfoldCore.Types
 import Writfold.Bytes
 import Writfold.Plan

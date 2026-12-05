@@ -1,6 +1,6 @@
 import Extracted.WritfoldCore.Gate
+import Extracted.WritfoldCore.Gate.Premise
 import Extracted.WritfoldCore.Pin
-import Extracted.WritfoldCore.Command
 import Extracted.WritfoldCore.Types
 import Writfold.Current
 import Writfold.Pin

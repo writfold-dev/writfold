@@ -1,5 +1,4 @@
-import Extracted.WritfoldCore.Delivery
-import Extracted.WritfoldCore.Delivery.Types
+import Extracted.WritfoldCore.Delivery.Outbound
 import Extracted.WritfoldCore.Guard.Types
 import Writfold.Guard
 
