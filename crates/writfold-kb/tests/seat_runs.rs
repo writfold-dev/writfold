@@ -167,7 +167,11 @@ fn sessions_in_two_repositories_keep_their_own_run() -> TestResult {
     // Outside both repositories only the shared pointer is left.
     let (run, notes) = judged_for(&w, &w.base)?;
     assert_eq!(run, second);
-    assert!(!notes.contains("comes from the"), "{notes}");
+    // Said since #392 (A6): the shared pointer may be another session's.
+    assert!(
+        notes.contains("comes from the clone's shared pointer"),
+        "{notes}"
+    );
 
     // Without the work-tree pointers every seat falls back to the shared
     // pointer: session A is then judged against the other session's run.
@@ -308,7 +312,11 @@ fn the_kb_work_tree_uses_the_shared_pointer() -> TestResult {
     assert!(!state(&w).join(seat::DIR).exists());
     let (run, notes) = judged_for(&w, &w.kb)?;
     assert_eq!(run, id);
-    assert!(!notes.contains("comes from the"), "{notes}");
+    // Said since #392 (A6): the shared pointer may be another session's.
+    assert!(
+        notes.contains("comes from the clone's shared pointer"),
+        "{notes}"
+    );
     Ok(())
 }
 

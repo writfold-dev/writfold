@@ -95,153 +95,72 @@ fn the_strict_example_leaves_nothing_open() -> TestResult {
     Ok(())
 }
 
-#[test]
-fn each_default_row_is_listed_open_soaking_or_gone() -> TestResult {
+type Case = (&'static str, Vec<Edit>, &'static str);
+
+const GUARD: &str = "deliveries/guard.toml";
+const GATE: &str = "gates/review.toml";
+const NOTE: &str = "deliveries/note.toml";
+const NOTE_WAIVES: &str = concat!(
+    "schema = \"writfold-delivery-mode/1\"\nmode = \"note\"\nchecks = [\"claims.cited-fresh\"]\n",
+    "waivable = []\n"
+);
+const NOTE_CITES: &str = concat!(
+    "schema = \"writfold-delivery-mode/1\"\nmode = \"note\"\nchecks = [\"claims.cited-fresh\"]\n",
+    "min_citations = 1\n"
+);
+const LOCKED: &str = concat!(
+    "schema = \"writfold-plan-required/1\"\nstart = [\"ship\"]\n",
+    "unskippable = [\"ship\"]\n"
+);
+const BLOCKS: &str = "schema = \"writfold-guard-rule/1\"\nid = \"publish-before-stop\"\nevent = \"stop\"\nrequire = [\"kb.published\"]\naction = \"block\"\nlimit = 2\n";
+const OPEN: &str = "left-open";
+
+/// The guard, site, run policy and mode-file rows.
+fn file_cases() -> Vec<Case> {
     use Edit::*;
-    const GUARD: &str = "deliveries/guard.toml";
-    const GATE: &str = "gates/review.toml";
-    let cases: Vec<(&str, Vec<Edit>, &str)> = vec![
+    vec![
         (
             "unclassified",
             vec![Replace(GUARD, "unclassified = \"log\"", "")],
-            "left-open",
+            OPEN,
         ),
         (
             "unclassified",
             vec![Replace(GUARD, "= \"log\"", "= \"pass\"")],
-            "left-open",
+            OPEN,
         ),
         (
             "unclassified",
             vec![Replace(GUARD, "= \"log\"", "= \"ask\"")],
             "gone",
         ),
-        ("posture", vec![Remove("guards.toml")], "left-open"),
+        ("posture", vec![Remove("guards.toml")], OPEN),
         (
             "posture",
-            vec![Replace(
-                "guards.toml",
-                "posture = \"ask\"",
-                "posture = \"open\"",
-            )],
-            "left-open",
+            vec![Replace("guards.toml", "e = \"ask\"", "e = \"open\"")],
+            OPEN,
         ),
         ("posture", vec![], "gone"),
-        (
-            "takes",
-            vec![Replace(GATE, "takes = ", "# takes = ")],
-            "left-open",
-        ),
-        (
-            "takes",
-            vec![Replace(
-                GATE,
-                "\"citation\"]",
-                "\"citation\", \"statement\"]",
-            )],
-            "left-open",
-        ),
-        ("takes", vec![], "gone"),
-        (
-            "evidence",
-            vec![Replace(GATE, "evidence = \"own\"", "")],
-            "left-open",
-        ),
-        ("evidence", vec![], "gone"),
-        (
-            "not_applicable",
-            vec![Replace(GATE, "not_applicable = []", "")],
-            "left-open",
-        ),
-        ("not_applicable", vec![], "gone"),
-        (
-            "accept",
-            vec![Replace(GATE, "accept = [\"attested\"]", "")],
-            "left-open",
-        ),
-        (
-            "accept",
-            vec![Replace(
-                GATE,
-                "[\"attested\"]",
-                "[\"attested\", \"waived\"]",
-            )],
-            "left-open",
-        ),
-        ("accept", vec![], "gone"),
-        (
-            "waivable",
-            vec![Put("deliveries/note.toml", MODE)],
-            "left-open",
-        ),
-        (
-            "waivable",
-            vec![Put(
-                "deliveries/note.toml",
-                concat!(
-                    "schema = \"writfold-delivery-mode/1\"\nmode = \"note\"\nchecks = [\"claims.cited-fresh\"]\n",
-                    "waivable = []\n"
-                ),
-            )],
-            "gone",
-        ),
-        (
-            "min_citations",
-            vec![Put("deliveries/note.toml", MODE)],
-            "left-open",
-        ),
-        (
-            "min_citations",
-            vec![Put(
-                "deliveries/note.toml",
-                concat!(
-                    "schema = \"writfold-delivery-mode/1\"\nmode = \"note\"\nchecks = [\"claims.cited-fresh\"]\n",
-                    "min_citations = 1\n"
-                ),
-            )],
-            "gone",
-        ),
-        (
-            "unskippable",
-            vec![
-                Put("plans/ship.toml", SHIP),
-                Put("plans/required.toml", REQUIRED),
-            ],
-            "left-open",
-        ),
-        (
-            "unskippable",
-            vec![
-                Put("plans/ship.toml", SHIP),
-                Put(
-                    "plans/required.toml",
-                    concat!(
-                        "schema = \"writfold-plan-required/1\"\nstart = [\"ship\"]\n",
-                        "unskippable = [\"ship\"]\n"
-                    ),
-                ),
-            ],
-            "gone",
-        ),
-        ("close_requires", vec![Remove("runs.toml")], "left-open"),
+        ("waivable", vec![Put(NOTE, MODE)], OPEN),
+        ("waivable", vec![Put(NOTE, NOTE_WAIVES)], "gone"),
+        ("min_citations", vec![Put(NOTE, MODE)], OPEN),
+        ("min_citations", vec![Put(NOTE, NOTE_CITES)], "gone"),
+        ("close_requires", vec![Remove("runs.toml")], OPEN),
         (
             "close_requires",
             vec![Replace("runs.toml", "[\"gates.met\"]", "[]")],
-            "left-open",
+            OPEN,
         ),
         ("close_requires", vec![], "gone"),
         (
             "kb.published",
             vec![Remove("guards/publish-before-stop.toml")],
-            "left-open",
+            OPEN,
         ),
         ("kb.published", vec![], "soaking"),
         (
             "kb.published",
-            vec![Put(
-                "guards/publish-before-stop.toml",
-                "schema = \"writfold-guard-rule/1\"\nid = \"publish-before-stop\"\nevent = \"stop\"\nrequire = [\"kb.published\"]\naction = \"block\"\nlimit = 2\n",
-            )],
+            vec![Put("guards/publish-before-stop.toml", BLOCKS)],
             "gone",
         ),
         ("mode", vec![], "soaking"),
@@ -254,7 +173,68 @@ fn each_default_row_is_listed_open_soaking_or_gone() -> TestResult {
             )],
             "gone",
         ),
-    ];
+    ]
+}
+
+/// The gate, checklist and required-step rows.
+fn gate_cases() -> Vec<Case> {
+    use Edit::*;
+    let ship = || Put("plans/ship.toml", SHIP);
+    vec![
+        ("takes", vec![Replace(GATE, "takes = ", "# takes = ")], OPEN),
+        (
+            "takes",
+            vec![Replace(
+                GATE,
+                "\"citation\"]",
+                "\"citation\", \"statement\"]",
+            )],
+            OPEN,
+        ),
+        ("takes", vec![], "gone"),
+        (
+            "evidence",
+            vec![Replace(GATE, "evidence = \"own\"", "")],
+            OPEN,
+        ),
+        ("evidence", vec![], "gone"),
+        (
+            "not_applicable",
+            vec![Replace(GATE, "not_applicable = []", "")],
+            OPEN,
+        ),
+        ("not_applicable", vec![], "gone"),
+        (
+            "accept",
+            vec![Replace(GATE, "accept = [\"attested\"]", "")],
+            OPEN,
+        ),
+        (
+            "accept",
+            vec![Replace(
+                GATE,
+                "[\"attested\"]",
+                "[\"attested\", \"waived\"]",
+            )],
+            OPEN,
+        ),
+        ("accept", vec![], "gone"),
+        (
+            "unskippable",
+            vec![ship(), Put("plans/required.toml", REQUIRED)],
+            OPEN,
+        ),
+        (
+            "unskippable",
+            vec![ship(), Put("plans/required.toml", LOCKED)],
+            "gone",
+        ),
+    ]
+}
+
+#[test]
+fn each_default_row_is_listed_open_soaking_or_gone() -> TestResult {
+    let cases: Vec<Case> = file_cases().into_iter().chain(gate_cases()).collect();
     let keys: Vec<&str> = cases.iter().map(|(k, _, _)| *k).collect();
     let register =
         std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../laws/laws.toml"))?;
@@ -268,8 +248,8 @@ fn each_default_row_is_listed_open_soaking_or_gone() -> TestResult {
         let open = answer["trailer"]["left_open"].as_u64().ok_or("left_open")?;
         // A mode file opens both of its keys until each is written.
         let alone = !matches!(*key, "waivable" | "min_citations");
-        if *want == "left-open" || alone {
-            assert_eq!(open > 0, *want == "left-open", "{key}: {answer}");
+        if *want == OPEN || alone {
+            assert_eq!(open > 0, *want == OPEN, "{key}: {answer}");
         }
     }
     Ok(())
