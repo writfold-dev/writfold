@@ -227,11 +227,16 @@ def check_tauten(c: Context) -> Check:
     import tauten_step
     stale = tauten_step.stale_record(c.root, c.root / ".git")
     commit = None
+    recorded_by = None
     try:
-        commit = json.loads((c.root / "proofs/claims.json").read_text()).get("commit")
+        record = json.loads((c.root / "proofs/claims.json").read_text())
+        commit = record.get("commit")
+        recorded_by = (record.get("tool") or {}).get("version")
     except (OSError, json.JSONDecodeError):
         pass
-    moved = stale is not None or not commit or run(
+    # A record made by another cargo-tauten than the pinned one is re-keyed by
+    # the claims step (a pin move), so its owed errors are expected too.
+    moved = stale is not None or not commit or recorded_by != pinned_tauten(c.root) or run(
         ["git", "diff", "--quiet", commit, "HEAD", "--", "Cargo.toml"], c.root)[0] != 0
     code, out = run([str(c.root / "scripts/tauten-check")], c.root, 600)
     if code == 0:
