@@ -1,4 +1,4 @@
-<!-- tauten agent profile, cargo-tauten 0.6.0. Generated: do not edit; project rules go in AGENTS.md. -->
+<!-- tauten agent profile, cargo-tauten 0.9.1. Generated: do not edit; project rules go in AGENTS.md. -->
 ## Strictness profile (tauten)
 
 This workspace uses the tauten profile. `cargo tauten check` must pass before

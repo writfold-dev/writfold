@@ -49,7 +49,7 @@ RUN mkdir /tmp/vale && tar -xzf /tmp/vale.tar.gz -C /tmp/vale \
     && rm -rf /tmp/vale.tar.gz /tmp/vale
 # cargo-tauten (MIT), a released version from crates.io with its
 # own lockfile (#100); cargo verifies each crate's registry checksum.
-RUN cargo install --locked cargo-tauten --version 0.6.0 --root /opt/tauten \
+RUN cargo install --locked cargo-tauten --version 0.9.1 --root /opt/tauten \
     && rm -rf /opt/cargo/registry/cache /opt/cargo/registry/src
 ENV PATH=/opt/tauten/bin:$PATH
 WORKDIR /work/writfold

@@ -412,8 +412,8 @@
       ],
       "executable": "/opt/tauten/bin/cargo-tauten",
       "name": "cargo-tauten",
-      "sha256": "467c0d9e51476083debae973627a22d9014cc28b7fbfbe4264265b3407888af7",
-      "version_output": "cargo-tauten 0.6.0"
+      "sha256": "ddf2eefd397f2d264626494f944b4321628be3959e7089e128febb0e3cc00778",
+      "version_output": "cargo-tauten 0.9.1"
     },
     {
       "artifact": "/opt/tla/tla2tools.jar",
