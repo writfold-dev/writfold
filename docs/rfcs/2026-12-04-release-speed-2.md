@@ -6,7 +6,7 @@ implementation: in-progress
 authors:
   - opus
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-05
 issue: https://github.com/writfold-dev/writfold/issues/361
 milestone: "Release speed"
 supersedes: []
@@ -25,9 +25,12 @@ binding, cargo-tauten 0.6.0),
 mutants first, a plan before the gate),
 [#388](https://github.com/writfold-dev/writfold/issues/388) (the split's
 order), [#389](https://github.com/writfold-dev/writfold/issues/389) (theorem
-files importing hubs) and
+files importing hubs),
 [#390](https://github.com/writfold-dev/writfold/issues/390) (core mutants by
-cone), in the milestone "Release speed". It follows
+cone), [#400](https://github.com/writfold-dev/writfold/issues/400) (claims
+bound to declarations their proofs do not use) and
+[#401](https://github.com/writfold-dev/writfold/issues/401) (a misfit found
+only after a whole calibration), in the milestone "Release speed". It follows
 [Release speed](2026-11-22-release-speed.md) and
 [the split translation](2026-11-22-split-translation.md).
 
@@ -227,6 +230,73 @@ release) to every claim.
     since #95: the scratch project copies `proofs/.lake/build`, so Lake
     rebuilds only the mutated calculus file and what imports it.
 
+### Claim inputs and misfits found late (#400, #401)
+
+17. **What binds a claim to a declaration its proofs do not use** (#400).
+    On dev.68, 476 kernel mutants re-ran because 232 of 374 claims gained
+    `lean:gate.input.whole`, `.every`, `.every_loop`, `.every_loop.body` and
+    `.outcome` as inputs. The audit's `uses` report says only the 5 claims
+    about `gate.input` use them. The cause is cargo-tauten 0.6.0's mention
+    rule 4 (`proofs/inputs.rs`, `mentioned_in`, unchanged through 0.8.0): a
+    dotted name whose first part is not a translation namespace, or a name
+    after a bare `.`, is read as field notation and binds every declaration
+    any of its dotted suffixes ends. Writfold's proofs write
+    `Calculus.whole` (a calculus definition; in `Calculus/Account.lean`, in
+    the bound files of 197 claims, and `Writfold/Conform/Links.lean`),
+    `v.whole`, `r.whole`, and `e.outcome` / `.outcome` (fields of Lean-side
+    structures, in `Writfold/Gate.lean`, bound by 230): so every translation
+    declaration ending in `whole` or `outcome` binds them all, and
+    `gate.input.every` comes through `whole`'s text. Neither `Audit.lean`'s
+    `USES` lines (they decide nothing; tauten only checks that what they
+    name is bound) nor a shared types file is involved.
+
+    Writfold does not narrow the rule itself: the binding is tauten's, and
+    rewriting proof text to dodge the scanner (`open Calculus` and bare
+    names) would tune proofs to a lexer and still leave field accesses.
+    Instead:
+    - `scripts/lean_bindings.py`, a replay of 0.6.0's `lean:` binding (its
+      keys and fingerprints equal the recorded ones for all 374 claims of
+      dev.68 and all 383 of dev.70), prints before the gate each declaration
+      whose binding moved since the record, the claims holding it and the
+      token, file and rule that bound it (`--explain DECL` for one name;
+      `scripts/release claims` prints the 8 in most claims). It decides
+      nothing.
+    - Upstream, tauten is asked to narrow rule 4 to what field notation can
+      resolve to: `e.f` resolves to `T.f` with `T` the head constant of
+      `e`'s type, so a translation declaration `N.f` is reachable that way
+      only when `N` is itself a declaration (a type); `gate.input` and
+      `account` are Rust module paths, never types. `--narrowed` replays
+      it. Its residual assumption is the one rule 4 already makes (no local
+      or proof-file type named like a module path), and the `uses` control
+      catches any miss as `unbound:uses:<decl>` (re-run every ship run).
+    - Until it lands, a new kernel function whose last name part is a word
+      the proofs use as a field or calculus name (`whole`, `outcome`,
+      `held`, `met`) binds every claim that writes the word:
+      `lean_bindings.py --explain` the name first (docs/writfold/aeneas.md).
+
+18. **Mutants a change newly exposes a file to run first, and are tried
+    before the gate when the file is an existing one** (#401). Lake does not
+    build a file whose import failed, so a theorem behind a file that fails
+    under a mutant is never checked under it. On dev.70, #389 made
+    `Writfold/Conform/Referents.lean` import Store's translation directly
+    instead of through `Writfold/Store.lean`; four store mutants then also
+    broke its `claim_implements`, and the 67-minute run of 629 mutants
+    recorded nothing. `python3 scripts/mutant_cones.py --exposed` computes,
+    per mutant, the files Lake elaborates under it (the built files that
+    reach a changed translation file through imports none of which declares
+    a theorem the mutant breaks, from the record's `changed` and `broken`)
+    at the record's commit and now, and lists the mutants under which an
+    existing file is elaborated that was not, and separately those under
+    which only new files are. `scripts/release claims` runs, first and
+    stopping on a failure, the new and changed mutants (#364), then both
+    lists. When the first list is not empty it tries it with the new and
+    changed mutants alone first (`cargo tauten proofs try`, core mutants
+    off), and does not start the gate unless every one gave its expected
+    failing theorems. `claims --try` tries the same set. `cargo tauten
+    proofs try --mutants` takes the names as separate arguments (a comma
+    list is one name no claim lists); `scripts/release` refuses a name with
+    a comma.
+
 ## Assurance: what is preserved
 
 - **Reuse needs identical inputs.** A kill is reused only when tauten's
@@ -286,6 +356,13 @@ release) to every claim.
   passing build's output is copied, as above) and cannot fail under it.
   Every comparison is with the record's commit by content, so reuse is
   transitive across records; a full run calibrates every core mutant.
+- **A replay decides nothing** (#400, #401). `scripts/lean_bindings.py`
+  and `mutant_cones.py --exposed` only print and order; what re-runs is
+  still tauten's `binding::fresh` over the inputs it computes, and every
+  mutant a ship run selects still calibrates in the gate. The pre-check
+  records nothing and only stops a run before it starts; a mutant it misses
+  is calibrated in the gate as before, and its misfit fails that run as
+  before.
 - **Every stage still runs on every release**: extraction, drift, the full
   `lake build` (default targets, `Audit` included), the axiom audit,
   totality and law coverage. Core mutants run whenever what they read
@@ -335,6 +412,51 @@ kernels' own translation imports (`delivery`, `pin`, `units`). Over the
 dev.68 record, the median cone is 70 files instead of 145 (the sum over
 mutants 49484 instead of 80819), and 27 of 129 calculus and theorem files
 are in more than half the cones instead of 87 of 117.
+
+Decisions 17 and 18, replayed (#400, #401). `lean:` inputs: the replica of
+0.6.0's rule and the narrowed rule over the release trees, each claim's
+inputs compared with the older record's claim; "no change" and the new
+kernel shapes on today's tree (dev.70: 383 claims, 629 mutants) remove the
+kernel's translation and theorem files (and the import lines naming them)
+for the tree before, and take every input tauten binds (`lean:`, `proof:`,
+the cone) from the two trees.
+
+| Shape | Mutants re-run for `lean:` inputs, 0.6.0 rule | Narrowed rule |
+|---|---|---|
+| dev.66 -> dev.67 (new kernel `instance`) | 17 | 0 |
+| dev.67 -> dev.68 (`gate.input` functions) | 476 | 4 |
+| dev.70, no change | 0 of 629 (`cargo tauten proofs --level ship --plan` agrees: 383 fresh) | 0 |
+| dev.70 with `instance`, `interpret`, `execution` added (dev.67's shape) | 73 in all: 46 by cone, 10 new, 17 `lean:` | 56: 46 by cone, 10 new |
+| dev.70 with `gate.input` added (dev.68's shape) | 576 in all | 496, of which 484 by cone |
+
+The `uses` control replayed on the gates' own reports: 0 used declarations
+unbound under either rule, on the dev.66 tree (2433 theorems) and the dev.70
+tree (2603); mean `lean:` inputs per claim 277.5 -> 171.4 and 179.5 -> 109.9.
+On dev.68's shape the cone, not the binding, then dominates: `gate::input`
+is a submodule, so its declarations go into the shared
+`Extracted/WritfoldCore/Gate.lean`, in the cone of 484 mutants; a
+submodule's own translation file is a follow-up for `proofs/split.py`.
+
+`mutant_cones.py --exposed` between release trees, with the older record:
+
+| Shape | Existing file newly elaborated | Only new files | The dev.70 misfits |
+|---|---|---|---|
+| dev.66 -> dev.67 | 0 | 278 of 594 | |
+| dev.67 -> dev.68 | 0 | 282 of 603 | |
+| dev.68 -> dev.69 | 0 | 269 of 611 | |
+| dev.69 -> dev.70 | 42 | 254 of 616 | all four in the 42 |
+
+Every mutant whose cone merely moved would be most of each run (509 to 607
+of about 600 had a cone file change bytes; 278 to 576 gained a file), so
+trying them before the gate would nearly double it. The 42 are the shield
+case; the pre-check on dev.70 would have tried them and the 18 new or
+changed mutants: about 4 to 5 minutes of extraction, build and audit (146 to
+285 s in the dev.70 logs) and at most 60 mutants on 16 workers (about 4
+minutes), instead
+of a 67-minute run that recorded nothing. Keeping the passing calibrations
+of a failed run (#401's second option) needs tauten to bind that cache to
+the inputs; its side file is per snapshot commit, and the fix is a new
+commit.
 
 ## Still to measure (acceptance of #361 and #362)
 
@@ -389,3 +511,18 @@ and no `unbound:` input in the version 3 record. Recorded in
   12, and `proofs/gate.sh` changed, so the next claims run re-calibrates
   every mutant once. Checked in `writfold-proofs:tauten` (10 CPUs): `lake build
   Writfold Calculus Audit` (1995 jobs), axiom audit ok.
+- 2026-12-05: decisions 17 and 18 added for #400 and #401 (same milestone).
+  Nothing a claims run records changes: no gate input, no file under
+  `proofs/` and no tauten pin moved, so the next ship run reuses as before.
+  The `lean:` binding is tauten's rule and is narrowed only upstream: the
+  narrowed field rule is asked of tauten with the replay's evidence (the
+  `uses` control's 0 misses on two trees, the re-runs above); moving the
+  pin to a tauten that has it changes every claim's `lean:` keys once (a
+  full re-calibration) and is the owner's OK. Assurance of what lands here:
+  `lean_bindings.py` is a replay checked against the records (keys and
+  fingerprints equal for every claim of dev.68 and dev.70) and decides
+  nothing; the pre-check and the wider first phase change only which
+  mutants run first or whether a run starts, never what a passing run
+  calibrates or records (decision 9's argument). Not done: a translation
+  file per Rust submodule (dev.68's shape is then bound by cone), and a
+  cache of a failed run's passing calibrations, which needs tauten.

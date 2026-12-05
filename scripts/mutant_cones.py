@@ -16,6 +16,12 @@ binds"), read, not tauten's code: tauten decides, this only reports.
     python3 scripts/mutant_cones.py --explain FILE
                                               why FILE (a path under proofs/) is in each cone
     python3 scripts/mutant_cones.py --stats   cone sizes, per translation module
+    python3 scripts/mutant_cones.py --exposed [COMMIT]
+                                              JSON {"existing": [...], "new": [...]}: the mutants
+                                              under which a Lean file is elaborated now that was
+                                              not at COMMIT (default: the record's), an existing
+                                              file or only new ones (#401; scripts/release claims
+                                              tries the first before the gate)
     python3 scripts/mutant_cones.py --self-test
 
 A file is in a mutant's cone for one of two reasons (#389). It imports,
@@ -213,6 +219,97 @@ def report(commit: str | None = None) -> list[str]:
     return lines
 
 
+# Which files Lake elaborates under a mutant (#401). A file whose build fails
+# under the mutant (it declares a theorem the mutant breaks) stops its
+# importers from being built, so their theorems are never checked under that
+# mutant. A tree change can lift that shield: in v0.6.0-dev.70, #389 made
+# Writfold/Conform/Referents.lean import Store's translation directly instead
+# of through Writfold/Store.lean, and four store mutants then also broke its
+# `claim_implements`, which the dev.69 build never elaborated.
+THEOREM = re.compile(r"^[ \t]*(?:@\[[^\]\n]*\][ \t]*)?(?:(?:private|protected)[ \t]+)*(?:theorem|lemma)[ \t]+([^\s:({\[]+)", re.M)
+
+
+def declaring(files: dict[str, str]) -> dict[str, set[str]]:
+    """Theorem name (last component) -> the files declaring one so named."""
+    out: dict[str, set[str]] = {}
+    for path, text in files.items():
+        for name in THEOREM.findall(code(text)):
+            out.setdefault(name.rsplit(".", 1)[-1], set()).add(path)
+    return out
+
+
+def elaborated(g: Graph, changed: list[str], failing: set[str]) -> set[str]:
+    """The built files that import a changed file, directly or not, through
+    imports none of which fails under the mutant: those Lake elaborates
+    against the mutated translation, `failing` included (holding nothing but
+    imports, or translation, they cannot fail and are left out)."""
+    built = g.closure(g.roots) if g.roots else set(g.imports)
+    reached = set(changed)
+    grew = True
+    while grew:
+        grew = False
+        for path in built - reached:
+            if any(i in reached and i not in failing for i in g.edges(path)):
+                reached.add(path)
+                grew = True
+    return {p for p in reached if not p.startswith("Extracted/") and not g.only.get(p, True)}
+
+
+def exposed(old: Graph, old_files: dict[str, str], new: Graph, new_files: dict[str, str],
+            results: dict[str, tuple[list[str], list[str]]]) -> tuple[list[str], list[str]]:
+    """The mutants under which a file that holds declarations is elaborated in
+    `new` but was not in `old`: an existing file (its theorems were never
+    checked under the mutant, though they may break) and, separately, only
+    new files. `results`: mutant -> (changed, broken), as recorded. A mutant
+    without a recorded `changed` is in neither: it holds every file and runs
+    on every ship run anyway."""
+    known_old, known_new = declaring(old_files), declaring(new_files)
+    existing, fresh = [], []
+    for mutant, (changed, broken) in sorted(results.items()):
+        if not changed or any(p not in new.imports for p in changed):
+            continue
+        short = {b.rsplit(".", 1)[-1] for b in broken}
+        before = elaborated(old, [p for p in changed if p in old.imports],
+                            set().union(*(known_old.get(s, set()) for s in short)))
+        now = elaborated(new, changed, set().union(*(known_new.get(s, set()) for s in short)))
+        lifted = now - before
+        if any(p in old_files for p in lifted):
+            existing.append(mutant)
+        elif lifted:
+            fresh.append(mutant)
+    return existing, fresh
+
+
+def tree_at(commit: str) -> dict[str, str]:
+    """The Lean files under proofs/ at `commit`, as `tree` reads the working tree."""
+    names = subprocess.run(["git", "ls-tree", "-r", "-z", "--name-only", commit, "--", "proofs"], cwd=ROOT,
+                           capture_output=True, check=True).stdout.decode().split("\0")
+    paths = [n for n in names if n.endswith(".lean") and "/.lake/" not in n]
+    batch = subprocess.run(["git", "cat-file", "--batch"], cwd=ROOT, check=True, capture_output=True,
+                           input="".join(f"{commit}:{p}\n" for p in paths).encode()).stdout
+    out, at = {}, 0
+    for path in paths:
+        header_end = batch.index(b"\n", at)
+        size = int(batch[at:header_end].split()[2])
+        out[path.removeprefix("proofs/")] = batch[header_end + 1:header_end + 1 + size].decode("utf-8", "replace")
+        at = header_end + 1 + size + 1
+    return out
+
+
+def exposed_since(commit: str | None = None) -> tuple[list[str], list[str]]:
+    """`exposed` between the record's commit (or `commit`) and the working tree."""
+    proofs = ROOT / "proofs"
+    record = json.loads((proofs / "claims.json").read_text())
+    commit = commit or record.get("commit")
+    if not commit:
+        return [], []
+    results = {r["mutant"]: (r.get("changed") or [], r.get("broken") or [])
+               for c in record.get("claims", []) for r in c.get("mutant_results", [])}
+    roots = list(tomllib.loads((proofs / "claims.toml").read_text()).get("gate", {}).get("mutant_roots", []))
+    old_files, new_files = tree_at(commit), tree(proofs)
+    return exposed(Graph(old_files, roots), old_files, Graph(new_files, roots), new_files, results)
+
+
 def stats(g: Graph) -> list[str]:
     """Each translation module as if one mutant changed it alone."""
     modules = sorted(p for p in g.imports if p.startswith("Extracted/WritfoldCore/"))
@@ -263,6 +360,25 @@ def self_test() -> None:
     assert h.why("Writfold/B.lean", changed) == ["via Writfold/C.lean"], h.why("Writfold/B.lean", changed)
     lines = explain(h, {"m": changed, "n": None}, "Writfold/B.lean")
     assert lines == ["  via Writfold/C.lean: 1", "  every file: 1"], lines
+    # #401: a theorem file shielded by a failing import is not elaborated;
+    # importing the translation directly exposes it.
+    shield = {
+        "Writfold.lean": "import Writfold.S\nimport Writfold.R\n",
+        "Extracted/WritfoldCore/S.lean": "def s := 1\n",
+        "Writfold/S.lean": "import Extracted.WritfoldCore.S\ntheorem s_spec : True := trivial\n",
+        "Writfold/R.lean": "import Writfold.S\ntheorem r_spec : True := trivial\n",
+    }
+    direct = dict(shield, **{"Writfold/R.lean": "import Extracted.WritfoldCore.S\ntheorem r_spec : True := trivial\n"})
+    added = dict(shield, **{"Writfold.lean": shield["Writfold.lean"] + "import Writfold.N\n",
+                            "Writfold/N.lean": "import Extracted.WritfoldCore.S\ntheorem n_spec : True := trivial\n"})
+    results = {"m": (["Extracted/WritfoldCore/S.lean"], ["Writfold.Core.S.s_spec"]), "u": ([], [])}
+    s0 = Graph(shield, ["Writfold.lean"])
+    assert elaborated(s0, ["Extracted/WritfoldCore/S.lean"], {"Writfold/S.lean"}) == {"Writfold/S.lean"}
+    assert exposed(s0, shield, s0, shield, results) == ([], [])
+    assert exposed(s0, shield, Graph(direct, ["Writfold.lean"]), direct, results) == (["m"], [])
+    assert exposed(s0, shield, Graph(added, ["Writfold.lean"]), added, results) == ([], ["m"])
+    # A mutant that breaks nothing in Writfold/S.lean leaves Writfold/R.lean elaborated both times.
+    assert exposed(s0, shield, Graph(direct, ["Writfold.lean"]), direct, {"m": (results["m"][0], ["x"])}) == ([], [])
     print("mutant_cones: self-test ok")
 
 
@@ -278,6 +394,9 @@ def main(argv: list[str]) -> int:
         count = holders(g, changes, [path])[path]
         print(f"{path}: in the cone of {count} of {len(changes)} mutants")
         print("\n".join(explain(g, changes, path)))
+    elif argv[:1] == ["--exposed"] and len(argv) <= 2:
+        existing, fresh = exposed_since(argv[1] if len(argv) == 2 else None)
+        print(json.dumps({"existing": existing, "new": fresh}))
     elif len(argv) <= 1 and not (argv and argv[0].startswith("-")):
         print("\n".join(report(argv[0] if argv else None)))
     else:

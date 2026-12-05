@@ -179,6 +179,23 @@ file the mutant changed, those files, and everything they import. So:
   F`: a theorem file `F` that does imports it); `python3
   scripts/mutant_cones.py [COMMIT]`, `--explain FILE` for one file,
   `--stats` for the sizes.
+- A claim is also bound to `lean:` inputs: every extracted declaration its
+  function reaches, and every one a name in its bound proof files may mean
+  (#400). cargo-tauten 0.6.0 reads a dotted name whose first part is not a
+  translation namespace (`Calculus.whole`, `row.outcome`, `.outcome`) as
+  field notation and binds every declaration ending in its last part, so a
+  new kernel function named like a common field or calculus word joins
+  hundreds of claims: dev.68's `gate.input.whole` and `gate.input.outcome`
+  joined 232 claims through `Calculus.whole` in `Calculus/Account.lean` and
+  `Writfold/Conform/Links.lean` and `e.outcome` in `Writfold/Gate.lean`, and
+  re-ran 476 mutants. `scripts/release claims` prints, before the gate, each
+  declaration whose binding moved, the claims holding it and the token that
+  bound it (`python3 scripts/lean_bindings.py`, `--explain DECL`; a replay of
+  tauten's rule that decides nothing). Until tauten narrows the rule (asked
+  upstream; decision 17 of the RFC), a new kernel function whose last name
+  part is a word the proofs use as a field or calculus name (`whole`,
+  `outcome`, `held`, `met`, ...) binds every claim that writes it:
+  `lean_bindings.py --explain` the name before choosing it.
 
 | Tree | Lean files | Translation modules | Median cone (function modules) | Cones holding `Types.lean` |
 |---|---|---|---|---|
@@ -208,6 +225,25 @@ ship --plan` (stopping on a refusal) and the predicted duration;
 `scripts/release claims --try` runs only the new and changed mutants through
 `cargo tauten proofs try`. Core mutants copy the passing build, as kernel
 mutants do.
+
+A Lean file that fails under a mutant (it holds a theorem the mutant
+breaks) stops Lake from building the files importing it, so their theorems
+are never checked under that mutant. A change can lift that shield (#401):
+in dev.70, #389 made `Writfold/Conform/Referents.lean` import Store's
+translation directly, four store mutants then also broke its
+`claim_implements`, and a 67-minute run of 629 mutants recorded nothing.
+`python3 scripts/mutant_cones.py --exposed` lists the mutants under which a
+file is elaborated now that was not at the record's commit: an existing file
+(42 on dev.70's shape, 0 on dev.67 to dev.69) or only new ones (254 to 282).
+`scripts/release claims` runs the new and changed mutants first, then both
+of those lists, stopping on a failure; when the first list is not empty it
+first tries it and the new and changed mutants alone through `cargo tauten
+proofs try` (about 4 minutes of build and audit plus the mutants), so that
+every misfit is named before the gate starts. `claims --try` tries the same
+set. `cargo tauten proofs try --mutants a b c` takes the names as separate
+arguments: `--mutants a,b` is one name no claim lists (by hand, and in
+`mutants.py --first a,b` and `WRITFOLD_MUTANTS_FIRST`, the lists are
+comma-separated).
 
 Measured on 4 December 2026 (#363), commit a0695f99 plus width 2, image
 `writfold-proofs:rs3`, one container at `docker run --cpus 6` beside the

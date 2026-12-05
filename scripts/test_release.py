@@ -513,5 +513,63 @@ class CoreMutants(unittest.TestCase):
             self.assertEqual(release.core_mutants("ship"), "all")
 
 
+class AtRisk(unittest.TestCase):
+    """The mutants run first and pre-checked (#364, #401): new or changed
+    ones, then those an existing file is newly exposed to, then those only
+    new files are; `proofs try` gets the names as separate arguments."""
+
+    def setUp(self):
+        self.release = load_release()
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        (root / "proofs").mkdir()
+        (root / "proofs/claims.toml").write_text(
+            '[[claim]]\nlean = "a"\nmutants = ["n1", "e1", "e2", "f1"]\n'
+            '[[claim]]\nlean = "b"\nmutants = ["f2"]\n')
+        self.release.ROOT = root
+        self.exposed = {"existing": ["e1", "gone", "n1", "e2"], "new": ["f1", "e1", "f2"]}
+        self.calls = []
+
+        def sh(*args, **_):
+            self.calls.append(args)
+            return "n1" if "--changed" in args else json.dumps(self.exposed)
+        self.release.sh = sh
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_order_without_repeats_or_unknown_names(self):
+        self.assertEqual(self.release.at_risk(), (["n1"], ["e1", "e2"], ["f1", "f2"]))
+        self.assertIn(("python3", "scripts/mutant_cones.py", "--exposed"), self.calls)
+
+    def test_try_passes_separate_names_and_no_core_mutants(self):
+        seen = {}
+
+        def run(args, **kwargs):
+            seen["args"], seen["core"] = args, kwargs["env"]["WRITFOLD_CORE_MUTANTS"]
+            return subprocess.CompletedProcess(args, 0)
+        old, subprocess.run = subprocess.run, run
+        try:
+            self.assertEqual(self.release.try_mutants("cargo-tauten", ["a", "b"]), 0)
+            self.assertEqual(seen["args"], ["cargo-tauten", "tauten", "proofs", "try", "--mutants", "a", "b"])
+            self.assertEqual(seen["core"], "none")
+            with self.assertRaises(SystemExit):
+                self.release.try_mutants("cargo-tauten", ["a,b"])
+        finally:
+            subprocess.run = old
+
+    def test_precheck_only_when_an_existing_file_is_exposed(self):
+        tried = []
+        self.release.try_mutants = lambda _, names: tried.append(names) or 0
+        self.release.precheck("t", ["n1"], [])
+        self.assertEqual(tried, [])
+        self.release.precheck("t", ["n1"], ["e1"])
+        self.assertEqual(tried, [["n1", "e1"]])
+        self.release.try_mutants = lambda _, names: 1
+        with self.assertRaises(SystemExit) as stop:
+            self.release.precheck("t", [], ["e1"])
+        self.assertIn("the gate was not started", str(stop.exception))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -15,8 +15,12 @@ steps are resumable (a step already done is reported and skipped).
   scripts/release claims [--full] [--no-preflight]
                                          the preflight, a spent [[amend]] or a drifted mutant site,
                                          then `cargo tauten proofs --level ship` (--full: every mutant);
-                                         new and changed mutants first, stopping on a failure
-  scripts/release claims --try           only the new and changed mutants, through `proofs try` (records nothing)
+                                         new and changed mutants first, then those a change newly
+                                         exposes a Lean file to, stopping on a failure; when an existing
+                                         file is newly exposed, those are tried before the gate (#401)
+  scripts/release claims --try           only the new and changed mutants and those an existing file is
+                                         newly exposed to, through `cargo tauten proofs try --mutants a b c`
+                                         (space-separated names; records nothing)
   scripts/release build COMMIT           musl binary + .sha256 from a detached worktree, smoke-tested
   scripts/release timing COMMIT          build, then hold `find` and session start to their latency budget (#222)
   scripts/release publish COMMIT         refuse a commit `writfold kb gate status` does not call gated
@@ -44,6 +48,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 
 import release_cut
 import release_preflight
@@ -133,17 +138,70 @@ def tauten_binary() -> str:
 SECONDS_PER_MUTANT = 12
 
 
-def try_first() -> None:
-    """`claims --try` (#364): only the mutants new or changed since the
-    record, through `cargo tauten proofs try`, on the working tree. Records
-    nothing; for before the release commit."""
-    tauten = tauten_binary()
-    first = sh("python3", "proofs/mutants.py", "--changed")
-    if not first:
-        say("no mutant is new or changed since the record: nothing to try")
+def at_risk() -> tuple[list[str], list[str], list[str]]:
+    """The mutants whose calibration a change since the record may have
+    moved (#364, #401), each list in order and without repeats: those new
+    or changed (`proofs/mutants.py --changed`), those under which an existing
+    Lean file is elaborated now that was not at the record's commit (a
+    restructure lifted a failing import that shielded it), and those under
+    which only new files are. Only an order and a pre-check: none decides a
+    verdict, and a mutant missed here still runs in the gate."""
+    changed = [n for n in sh("python3", "proofs/mutants.py", "--changed").split(",") if n]
+    try:
+        exposed = json.loads(sh("python3", "scripts/mutant_cones.py", "--exposed"))
+    except json.JSONDecodeError:
+        exposed = {}
+    plan = tomllib.loads((ROOT / "proofs/claims.toml").read_text())
+    defined = {n for c in plan.get("claim", []) for n in c.get("mutants", [])}
+    existing = [n for n in exposed.get("existing", []) if n in defined and n not in changed]
+    fresh = [n for n in exposed.get("new", []) if n in defined and n not in changed and n not in existing]
+    return changed, existing, fresh
+
+
+def try_mutants(tauten: str, names: list[str]) -> int:
+    """`cargo tauten proofs try --mutants a b c` (#401): the names are
+    separate arguments; one comma-joined argument is a single name no claim
+    lists. The core mutants are not run: no claim names one."""
+    if bad := [n for n in names if "," in n or not n]:
+        raise SystemExit(f"release: not a mutant name: {bad}")
+    result = subprocess.run([tauten, "tauten", "proofs", "try", "--mutants", *names], cwd=ROOT, check=False,
+                            env=dict(os.environ, WRITFOLD_CORE_MUTANTS="none"))
+    return result.returncode
+
+
+def precheck(tauten: str, changed: list[str], existing: list[str]) -> None:
+    """Before the gate (#401): when a change since the record newly exposes
+    an existing Lean file to some mutant, try those mutants and the new and
+    changed ones alone, so that every misfit (a theorem breaking that the
+    mutant's expected list does not name) is found in one short run, not
+    after a whole calibration that then records nothing. Without such a
+    mutant the gate's own first phase is the check (#364): it runs the new
+    and changed mutants first and stops on a failure, at no extra cost."""
+    if not existing:
         return
-    say(f"trying {first}")
-    sh(tauten, "tauten", "proofs", "try", "--mutants", *first.split(","), capture=False)
+    say(f"pre-check: {len(existing)} mutant(s) under which an existing file is newly elaborated, "
+        f"{len(changed)} new or changed: trying them before the gate (records nothing)")
+    started = time.monotonic()
+    if code := try_mutants(tauten, changed + existing):
+        raise SystemExit(f"release: the pre-check failed (`cargo tauten proofs try` exited {code}): fix the "
+                         "expected lists of the mutants it names and run again; the gate was not started")
+    say(f"pre-check passed in {int(time.monotonic() - started)} s")
+
+
+def try_first() -> None:
+    """`claims --try` (#364, #401): the mutants new or changed since the
+    record and those an existing file is newly elaborated under, through
+    `cargo tauten proofs try`, on the working tree. Records nothing; for
+    before the release commit."""
+    tauten = tauten_binary()
+    changed, existing, _ = at_risk()
+    if not changed + existing:
+        say("no mutant is new or changed since the record, and no existing file is newly elaborated "
+            "under one: nothing to try")
+        return
+    say(f"trying {' '.join(changed + existing)}")
+    if code := try_mutants(tauten, changed + existing):
+        raise SystemExit(f"release: `cargo tauten proofs try` exited {code}")
 
 
 # Checks of the preflight that concern the end of a release, not a claims run.
@@ -177,6 +235,10 @@ def claims(level: str, checked: bool = True) -> None:
     # with the number of mutants whose import cone holds it.
     for line in sh("python3", "scripts/mutant_cones.py").splitlines():
         say(line)
+    # #400: the claims whose `lean:` inputs moved since the record, and what
+    # bound each moved declaration to them (a replay; tauten decides).
+    for line in sh("python3", "scripts/lean_bindings.py", "--brief").splitlines():
+        say(line)
     core = core_mutants(level)
     listed = [] if core in ("all", "none") else core.split(",")
     say(f"core mutants: {len(listed)} by cone: {core}" if listed else f"core mutants: {core}")
@@ -193,8 +255,11 @@ def claims(level: str, checked: bool = True) -> None:
             raise SystemExit(f"release: the ship plan exited {plan.returncode}: a real run would be refused")
         count = sum(line.startswith("  run ") for line in plan.stdout.splitlines())
     say(f"{count} mutants to run, about {count * SECONDS_PER_MUTANT // 60} min at {SECONDS_PER_MUTANT} s each")
-    first = sh("python3", "proofs/mutants.py", "--changed")
-    say(f"first, stopping the gate on a failure: {first or 'none'}")
+    changed, existing, fresh = at_risk()
+    precheck(tauten, changed, existing)
+    first = ",".join(changed + existing + fresh)
+    say(f"first, stopping the gate on a failure: {len(changed)} new or changed, {len(existing)} under which "
+        f"an existing file is newly elaborated, {len(fresh)} under which a new file is: {first or 'none'}")
     args = [tauten, "tauten", "proofs"] + (["--level", "ship"] if level == "ship" else [])
     started = time.monotonic()
     result = subprocess.run(args, cwd=ROOT, check=False,
