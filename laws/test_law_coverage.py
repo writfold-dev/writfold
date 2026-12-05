@@ -64,6 +64,14 @@ class LawCoverage(unittest.TestCase):
         extra = FILES["Extracted/WritfoldCore/K.lean"] + "\ndef k.fresh (x : Bool) : Result Bool := do\n  ok x\n"
         self.refused("k.fresh: translated, but neither linked", **{"Extracted/WritfoldCore/K.lean": extra})
 
+    def test_a_submodule_function_is_in_the_universe(self) -> None:
+        # A Rust submodule's translation is a file of its own (#402).
+        sub = {"Extracted/WritfoldCore/K/Sub.lean": "def k.sub.fresh (x : Bool) : Result Bool := do\n  ok x\n"}
+        self.refused("k.sub.fresh: translated, but neither linked", **sub)
+        types = {"Extracted/WritfoldCore/K/Sub/Types.lean": "def k.sub.T.read (x : Bool) : Result Bool := do\n  ok x\n"}
+        errors, _ = law_coverage.check(self.project(**types))
+        self.assertEqual(errors, [])
+
     def test_nothing_is_left_unaccounted(self) -> None:
         laws = FILES["laws.toml"].replace('[[out]]\nfunction = "k.helper"\nwhy = "a fixture helper"\n', "")
         self.refused("k.helper: translated, but neither linked nor declared out", **{"laws.toml": laws})

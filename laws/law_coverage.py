@@ -47,9 +47,10 @@ NAMESPACE = re.compile(r"^namespace\s+(?P<name>\S+)", re.M)
 
 
 def functions(extracted: Path) -> dict[str, str]:
-    """Each translated function and the head of its result type."""
+    """Each translated function and the head of its result type, from every
+    module's file (a Rust submodule's in a directory of its parent's, #402)."""
     out = {}
-    for path in sorted((extracted / "WritfoldCore").glob("*.lean")):
+    for path in sorted((extracted / "WritfoldCore").rglob("*.lean")):
         if path.name == "Types.lean":
             continue
         text = path.read_text()

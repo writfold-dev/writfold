@@ -9,14 +9,18 @@ module (#95, docs/rfcs/2026-11-22-split-translation.md).
 
 Aeneas writes every declaration of the kernel into one file, so a mutant
 anywhere re-elaborates every theorem. This rewrites DIR/WritfoldCore.lean
-into DIR/WritfoldCore/<Module>.lean, one per top-level kernel module (a
-group of modules if they import each other), each importing only the
-modules its declarations name, and leaves DIR/WritfoldCore.lean importing
-them all so existing imports keep working.
+into DIR/WritfoldCore/<Module>.lean, one per kernel module, a Rust
+submodule in its own file (`gate::input` in `Gate/Input.lean`, #402; a
+group of modules if they import each other, named after the one that is
+an ancestor of the others), each importing only the modules its
+declarations name, and leaves DIR/WritfoldCore.lean importing them all so
+existing imports of it keep working. A parent module's file imports a
+submodule's only when its declarations name one of the submodule's, so a
+new submodule kernel adds files and changes none but the umbrella.
 
 Discriminant enums go to types files (#362): `WritfoldCore/Types.lean` for
 those whose last component another enum shares, `WritfoldCore/<Module>/Types.lean`
-for the others, so a new kernel module with fresh names adds files and
+(`<Module>/<Sub>/Types.lean` for a submodule's) for the others, so a new kernel module with fresh names adds files and
 changes none but DIR/WritfoldCore.lean.
 
 The output does not depend on the order Aeneas wrote the declarations in
@@ -55,7 +59,7 @@ SOURCE = re.compile(r"Source: '([^']*)', lines (\d+):(\d+)-(\d+):(\d+)")
 # enum whose last component another enum of the crate shares goes to one
 # module, `Types`, those sharing a name in Aeneas's order, which keeps the names of the single
 # file; any other goes to its own kernel module's types file,
-# `<Module>/Types.lean` (#362), so a new kernel module with fresh names adds
+# `<Module>/Types.lean` (#362; a submodule's is `<Module>/<Sub>/Types.lean`), so a new kernel module with fresh names adds
 # files and edits none but the module importing them all. Mutants change
 # function bodies, so neither kind of types file is rebuilt by them.
 # `check` compares every instance name with the single file's.
@@ -68,16 +72,54 @@ class Refused(Exception):
     pass
 
 
+PATH = re.compile(r"^/-- \[writfold_core::([^\]\n]*)\]")
+MODULE = re.compile(r"[a-z_][a-z0-9_]*")
+
+
+def module_of(declaration: str) -> str:
+    """The Rust module path of a declaration, from Aeneas's doc comment
+    (`[writfold_core::gate::input::every]` → `gate::input`): the leading
+    lower-case components before the item's own name, braces (`{impl ...}`)
+    read as one component. An item directly in the crate root keeps its
+    first component, as before submodules had files of their own."""
+    found = PATH.match(declaration)
+    if not found:
+        return DECL.match(declaration).group(1)
+    parts, depth, current = [], 0, ""
+    inner = found.group(1)
+    at = 0
+    while at < len(inner):
+        if depth == 0 and inner.startswith("::", at):
+            parts.append(current)
+            current, at = "", at + 2
+            continue
+        depth += {"{": 1, "}": -1}.get(inner[at], 0)
+        current, at = current + inner[at], at + 1
+    parts.append(current)
+    modules = []
+    for part in parts[:-1]:
+        if not MODULE.fullmatch(part):
+            break
+        modules.append(part)
+    return "::".join(modules) or DECL.match(declaration).group(1)
+
+
 def parse(text: str) -> tuple[str, list[tuple[str, str]]]:
-    """The header and each declaration as (module, text), in file order."""
+    """The header and each declaration as (module path, text), in file order."""
     starts = [m.start() for m in DECL.finditer(text)]
     if not starts or not text.endswith("\n" + FOOTER) or text.count(IMPORT) != 1:
         raise Refused("not a single-file Aeneas translation of writfold_core")
     end = len(text) - len(FOOTER)
-    decls = [text[a:b] for a, b in zip(starts, starts[1:] + [end])]
-    if any(DECL.match(d).group(1) == TYPES for d in decls):
+    decls = [(module_of(d), d) for d in (text[a:b] for a, b in zip(starts, starts[1:] + [end]))]
+    if any(TYPES in module.split("::") for module, _ in decls):
         raise Refused(f"a kernel module is named `{TYPES}`, which the split reserves")
-    return text[:starts[0]], [(DECL.match(d).group(1), d) for d in decls]
+    # A nested function's items would read as a submodule's (`gate::f::g`
+    # with `f` a function): a module path must not name a declaration.
+    names = {name for _, d in decls for name in NAME.findall(d)}
+    nested = sorted({m for m, _ in decls if "::" in m and m.replace("::", ".") in names})
+    if nested:
+        raise Refused(f"a module path names a declaration, not a module: {nested}")
+    return text[:starts[0]], decls
 
 
 def references(decls: list[tuple[str, str]]) -> list[set[int]]:
@@ -169,13 +211,22 @@ def groups(needs: dict[str, set[str]], order: list[str]) -> list[list[str]]:
     return found
 
 
+def lean_name(module: str) -> str:
+    """`gate::input` → `Gate.Input`, `read_extent` → `ReadExtent`."""
+    return ".".join("".join(word.capitalize() for word in part.split("_")) for part in module.split("::"))
+
+
 def camel(group: list[str]) -> str:
     """A group's Lean module name under `Extracted.WritfoldCore`: the shared
-    `Types`, a module's own `<Module>.Types`, or its modules' names."""
+    `Types`, a module's own `<Module>.Types`, the name of the module that is
+    an ancestor of the others (`ontology` with `ontology::search`), or else
+    its modules' names run together."""
     if TYPES in group:
         return "Types"
     own = all(m.endswith(OWN) for m in group)
-    words = "".join(part.capitalize() for module in group for part in module.removesuffix(OWN).split("_"))
+    modules = [m.removesuffix(OWN) for m in group]
+    top = [m for m in modules if all(o == m or o.startswith(m + "::") for o in modules)]
+    words = lean_name(top[0]) if top else "".join(lean_name(m).replace(".", "") for m in modules)
     return words + ".Types" if own else words
 
 
@@ -215,6 +266,8 @@ def split(text: str) -> dict[str, str]:
     needs = dependencies(decls)
     found = groups(needs, order)
     name = {module: camel(group) for group in found for module in group}
+    if len({camel(g) for g in found}) != len(found):
+        raise Refused("two module groups would share a file name")
     shared = shared_names(decls, name, [camel(g) for g in found])
     files = {}
     before = constraints(decls)
@@ -474,6 +527,7 @@ def self_test() -> None:
     assert named("theorem t : writfold_core.c.h = ok false ∧ a.f x = y", owner) == ["BA", "C"]
     assert named("theorem t : b.B.X = b.B.X", owner) == ["BA"]
     stable_order()
+    submodules()
     print("split: self-test ok")
 
 
@@ -523,6 +577,71 @@ def stable_order() -> None:
         raise AssertionError("a declaration written before one it names was accepted")
     except Refused as refusal:
         assert "before one it names" in str(refusal), refusal
+
+
+def item(path: str, text: str, source: str = "") -> str:
+    """One declaration as Aeneas writes it, for the tests."""
+    where = f"    Source: '{source}', lines 1:0-2:1\n" if source else ""
+    return f"/-- [writfold_core::{path}]\n{where}    Visibility: public -/\n{text}\n\n"
+
+
+def submodules() -> None:
+    """#402: a Rust submodule is a translation file of its own."""
+    assert module_of(item("gate::input::every", "")) == "gate::input"
+    assert module_of(item("gate::input::every", "").replace("]\n", "]: loop 0: body\n", 1)) == "gate::input"
+    assert module_of(item("gate::State", "")) == "gate"
+    assert module_of(item("gate::{writfold_core::gate::Standing}::met", "")) == "gate"
+    assert module_of(item("guard::require::{impl core::clone::Clone for writfold_core::guard::require::Up}::clone",
+                          "")) == "guard::require"
+    head = "-- THIS FILE WAS AUTOMATICALLY GENERATED BY AENEAS\nmodule\npublic import Aeneas\nnamespace writfold_core\n\n"
+    gate = (item("gate::Kind", "inductive gate.Kind where\n| A : gate.Kind\n| B : gate.Kind", "src/gate.rs")
+            + item("gate::kind", "def gate.kind (b : Bool) : Result gate.Kind := ok .A", "src/gate.rs"))
+    premise = item("gate::premise::pin", "def gate.premise.pin (k : gate.Kind) : Result Bool := ok true",
+                   "src/gate/premise.rs")
+    other = item("pin::same", "def pin.same : Result Bool := gate.premise.pin .A", "src/pin.rs")
+    base = split(head + gate + premise + other + FOOTER)
+    assert sorted(base) == ["WritfoldCore.lean", "WritfoldCore/Gate.lean", "WritfoldCore/Gate/Premise.lean",
+                            "WritfoldCore/Pin.lean"], sorted(base)
+    # The submodule imports its parent; the parent names nothing of it, so
+    # does not import it; a module naming it imports the submodule alone.
+    assert "public import Extracted.WritfoldCore.Gate\n" in base["WritfoldCore/Gate/Premise.lean"]
+    assert "Extracted.WritfoldCore.Gate.Premise" not in base["WritfoldCore/Gate.lean"]
+    assert "public import Extracted.WritfoldCore.Gate.Premise\n" in base["WritfoldCore/Pin.lean"]
+    assert "public import Extracted.WritfoldCore.Gate\n" not in base["WritfoldCore/Pin.lean"]
+    assert "public import Extracted.WritfoldCore.Gate.Premise\n" in base["WritfoldCore.lean"]
+    # dev.68's shape: a new submodule kernel, with an enum of its own and a
+    # function over its parent's type, wherever Aeneas puts it, adds its
+    # files and changes none but the umbrella.
+    fresh = (item("gate::input::Seen", "@[discriminant isize]\ninductive gate.input.Seen where\n| Z : gate.input.Seen",
+                  "src/gate/input.rs")
+             + item("gate::input::whole", "def gate.input.whole (k : gate.Kind) (s : gate.input.Seen) : Result Bool := ok true",
+                    "src/gate/input.rs"))
+    for text in (head + fresh + gate + premise + other + FOOTER, head + gate + premise + fresh + other + FOOTER):
+        grown = split(text)
+        assert sorted(set(grown) - set(base)) == ["WritfoldCore/Gate/Input.lean", "WritfoldCore/Gate/Input/Types.lean"]
+        assert all(grown[k] == v for k, v in base.items() if k != "WritfoldCore.lean"), "an existing file changed"
+        assert "inductive gate.input.Seen" in grown["WritfoldCore/Gate/Input/Types.lean"]
+    # A parent that names its submodule, which names the parent: one file,
+    # named after the parent.
+    cycle = gate.replace("ok .A", "do let _ ← gate.premise.pin .A\n  ok .A")
+    merged = split(head + cycle + premise + other + FOOTER)
+    assert sorted(merged) == ["WritfoldCore.lean", "WritfoldCore/Gate.lean", "WritfoldCore/Pin.lean"], sorted(merged)
+    assert merged["WritfoldCore/Gate.lean"].index("def gate.premise.pin") < merged["WritfoldCore/Gate.lean"].index("def gate.kind")
+    # Refused: a submodule named `types` (its file would be the parent's
+    # types file), a nested function read as a module, two groups one name.
+    for bad, why in ((premise.replace("gate::premise::", "gate::types::").replace("gate.premise.", "gate.types."), "reserves"),
+                     (item("gate::kind::inner", "def gate.kind.inner : Result Bool := ok true", "src/gate.rs"),
+                      "names a declaration"),
+                     (item("a::x", "def a.x : Result Bool := b.y", "src/a.rs")
+                      + item("b::y", "def b.y : Result Bool := ok true", "src/b.rs")
+                      + item("b::z", "def b.z : Result Bool := a.x", "src/b.rs")
+                      + item("a_b::w", "def a_b.w : Result Bool := ok true", "src/a_b.rs"),
+                      "share a file name")):
+        try:
+            split(head + gate + bad + FOOTER)
+            raise AssertionError(f"accepted: {bad}")
+        except Refused as refusal:
+            assert why in str(refusal), refusal
 
 
 def named(text: str, owner: dict[str, str]) -> list[str]:
