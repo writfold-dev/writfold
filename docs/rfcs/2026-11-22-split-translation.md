@@ -7,7 +7,7 @@ authors:
   - fable
   - opus
 created: 2026-11-22
-updated: 2026-11-22
+updated: 2026-12-05
 issue: https://github.com/writfold-dev/writfold/issues/95
 milestone: "v0.6.0-dev.16"
 supersedes: []
@@ -123,3 +123,6 @@ dev.15.
   computation.
 - 2026-11-22: complete. dev.16's claims ran with the split: all 170 claims
   proved, and mutant calibration took half the time.
+- 2026-12-05: one module per Rust submodule, not per top-level module
+  (`gate::input` in `Gate/Input.lean`; #402, decision 19 of
+  [Release speed 2](2026-12-04-release-speed-2.md)).

@@ -28,9 +28,11 @@ order), [#389](https://github.com/writfold-dev/writfold/issues/389) (theorem
 files importing hubs),
 [#390](https://github.com/writfold-dev/writfold/issues/390) (core mutants by
 cone), [#400](https://github.com/writfold-dev/writfold/issues/400) (claims
-bound to declarations their proofs do not use) and
+bound to declarations their proofs do not use),
 [#401](https://github.com/writfold-dev/writfold/issues/401) (a misfit found
-only after a whole calibration), in the milestone "Release speed". It follows
+only after a whole calibration) and
+[#402](https://github.com/writfold-dev/writfold/issues/402) (a translation
+file per Rust submodule), in the milestone "Release speed". It follows
 [Release speed](2026-11-22-release-speed.md) and
 [the split translation](2026-11-22-split-translation.md).
 
@@ -297,6 +299,40 @@ release) to every claim.
     list is one name no claim lists); `scripts/release` refuses a name with
     a comma.
 
+### A translation file per Rust submodule (#402)
+
+19. **A Rust submodule is a translation file of its own** (`proofs/split.py`).
+    A declaration's module is its Rust module path, read from Aeneas's doc
+    comment (`[writfold_core::gate::input::every]` is `gate::input`), and
+    `gate::input` is written to `Extracted/WritfoldCore/Gate/Input.lean`
+    (its own discriminant enums to `Gate/Input/Types.lean`), importing only
+    what its declarations name, as every module does. A parent's file
+    imports a submodule's only when the parent's declarations name one of
+    the submodule's: today no parent names its submodules except `ontology`
+    (`ontology::search`), and 9 of the other 15 submodules import their
+    parent's file, so "the parent imports the submodule" would be an import
+    cycle for them; the umbrella
+    `Extracted/WritfoldCore.lean` still imports every file, so an import of
+    it keeps working. A submodule and its parent that name each other are
+    one file named after the parent (`ontology` with `ontology::search`).
+    The split refuses a module path component `types` (reserved for the
+    types files), a module path that is a declaration's name (a nested
+    function read as a module), and two module groups with one file name;
+    every existing check (each declaration byte for byte, source order, the
+    instance names, no module importing one written after it) runs
+    unchanged. `laws/law_coverage.py` reads the functions of the files below
+    `WritfoldCore/` at any depth.
+
+    The theorem files that read a submodule's declarations import its file
+    (14 files); 8 of them imported the parent's or a types file only for
+    those declarations and now import the submodule's file instead
+    (`Outbound`, `Recheck`, `Recorded`, `Direct`, `Round`, `GateInput`,
+    `GatePremise`, `Adopt`), so a mutant of what they no longer import does
+    not reach them. `Writfold.Core.Conform.outcomeOf_settle` moved from
+    `Conform/AdmissionGuard.lean` to a leaf, `Conform/Settle.lean`, so that
+    `Conform/Input.lean` (gate inputs) does not import the guard, prose,
+    vale and invoke links for one lemma (decision 13).
+
 ## Assurance: what is preserved
 
 - **Reuse needs identical inputs.** A kill is reused only when tauten's
@@ -356,6 +392,13 @@ release) to every claim.
   passing build's output is copied, as above) and cannot fail under it.
   Every comparison is with the record's commit by content, so reuse is
   transitive across records; a full run calibrates every core mutant.
+- **A file per submodule changes where declarations are, not what they
+  say** (#402). Every declaration is still byte for byte Aeneas's, checked
+  by the split on every extraction, the drift check compares a fresh split
+  with the committed one, and Lean checks every import list, so a cone
+  computed from the imports cannot leave out a file a mutant's build
+  elaborates. The moved lemma keeps its name and text; the axiom audit
+  reports the same theorems.
 - **A replay decides nothing** (#400, #401). `scripts/lean_bindings.py`
   and `mutant_cones.py --exposed` only print and order; what re-runs is
   still tauten's `binding::fresh` over the inputs it computes, and every
@@ -435,7 +478,8 @@ tree (2603); mean `lean:` inputs per claim 277.5 -> 171.4 and 179.5 -> 109.9.
 On dev.68's shape the cone, not the binding, then dominates: `gate::input`
 is a submodule, so its declarations go into the shared
 `Extracted/WritfoldCore/Gate.lean`, in the cone of 484 mutants; a
-submodule's own translation file is a follow-up for `proofs/split.py`.
+submodule's own translation file is a follow-up for `proofs/split.py`
+(decision 19).
 
 `mutant_cones.py --exposed` between release trees, with the older record:
 
@@ -457,6 +501,31 @@ of a 67-minute run that recorded nothing. Keeping the passing calibrations
 of a failed run (#401's second option) needs tauten to bind that cache to
 the inputs; its side file is per snapshot commit, and the fix is a new
 commit.
+
+Decision 19, replayed (#402) on today's tree (v0.6.0-dev.71, its record:
+383 claims, 629 mutants) with dev.68's shape, as above: the tree before is
+today's without `gate::input`'s declarations and its two theorem files. With
+the submodule files, each mutant's recorded `changed` is taken to its
+submodule's file (113 of 639 results). Re-runs by both `lean:` rules, the
+narrowed one being the rule once tauten narrows it (decision 17):
+
+| dev.71 with `gate.input` added | 0.6.0 rule | Narrowed rule |
+|---|---|---|
+| one file per top-level module (before) | 576 (101 by cone alone) | 496, of which 484 by cone |
+| a file per submodule | 518 | 229, of which 217 by cone |
+| and `outcomeOf_settle` in a leaf | 511 | 153, of which 141 by cone |
+
+The 141 left are the mutants whose cone holds a file the new kernel's
+translation or theorem files import (`Gate.lean`, `Gate/Premise.lean`,
+`Pin`, `Command`, and through `Writfold/GatePremise.lean` the plan premise
+proofs): they gain `Gate/Input.lean`, `Writfold/GateInput.lean`,
+`Writfold/Conform/Input.lean` and `Calculus/Inputs.lean`, which a real new
+kernel's mutants bring in the same way. Cones over the dev.71 record (639
+mutant results): median 69 files before, 55 after; sum 52902, 44399;
+`Gate.lean` in 505 cones, 476; `Command.lean` 505, 153; `Verdict.lean` 520,
+263; `Delivery.lean` 280, 196; `Guard.lean` 405, 325; `Plan.lean` 372, 315.
+`mutant_cones.py --stats`: 239 Lean files and 96 translation modules before,
+262 and 118 after; median cone per module 61, 54.
 
 ## Still to measure (acceptance of #361 and #362)
 
@@ -526,3 +595,18 @@ and no `unbound:` input in the version 3 record. Recorded in
   calibrates or records (decision 9's argument). Not done: a translation
   file per Rust submodule (dev.68's shape is then bound by cone), and a
   cache of a failed run's passing calibrations, which needs tauten.
+- 2026-12-05: decision 19 added for #402 (same milestone). Assurance: no
+  declaration changes text (the split's byte-for-byte check, and the drift
+  check against a fresh split), only which file holds it and what the
+  files import, which Lean checks; the moved lemma keeps its name. Checked
+  in `writfold-proofs:tauten` (8 CPUs): drift clean (118 modules), `lake
+  build Writfold Calculus Audit` (2030 jobs), axiom audit ok with the same
+  3811 theorems and 1748 required claims and the same `AXIOMS` lines as
+  before; 17 kernel mutants across modules (two of `gate::input`, and
+  `gate::premise`, `gate`, `plan::round`, `plan::premise`, `plan::recheck`,
+  `guard::call`, `guard::require`, `delivery::outbound`, `ontology`,
+  `ontology::candidates`, `verdict::recorded`, `verdict::locate`,
+  `command::direct`, `policy::repin`, `catalog`) each broke exactly their
+  named theorems, each `changed` now the submodule's own file. `split.py`
+  and 52 translation files changed, so the next claims run re-calibrates
+  every mutant once.

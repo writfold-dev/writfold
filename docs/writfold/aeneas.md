@@ -152,6 +152,15 @@ file the mutant changed, those files, and everything they import. So:
   `Types.lean`, which keeps Lean's instance names; the split checks every
   instance name against the single file and refuses a renaming by name).
   Give a new enum a name no other kernel enum has.
+- A Rust submodule is a file of its own (#402): `gate::input` is
+  `Extracted/WritfoldCore/Gate/Input.lean` (its enums in
+  `Gate/Input/Types.lean`), importing what it names. The parent's file
+  imports it only when the parent's declarations name it, so a new
+  submodule kernel edits no existing file but the umbrella, and a theorem
+  file about a submodule imports the submodule's file
+  (`import Extracted.WritfoldCore.Gate.Input`), not the parent's.
+  Replayed on dev.71 with dev.68's `gate::input` added, the re-runs by cone
+  fall from 484 to 141 (decision 19 of the RFC).
 - A file's bytes do not depend on where Aeneas put its declarations (#388):
   the split writes each module's declarations in Rust source order, each
   after those of its file it names, and lists imports by name. A new kernel
