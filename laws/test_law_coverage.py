@@ -159,5 +159,52 @@ class SortCoverage(unittest.TestCase):
         self.refused("declared out without a reason", laws=SORTS.replace('why = "a refused version"', 'why = " "'))
 
 
+DEFAULT_THEOREMS = (
+    "namespace Writfold.Core.K\n\n"
+    "theorem absent_unchanged (x : Bool) : x = x := rfl\n\n"
+    "theorem kept_unchanged (x : Bool) : x = x := rfl\n\n"
+    "end Writfold.Core.K\n"
+)
+DEFAULTS = (
+    '[[default]]\nkey = "k"\nwhere = "a gate"\nopen = ["absent"]\nsoak = []\n'
+    'passes = "anything passes"\ntheorems = ["Writfold.Core.K.absent_unchanged"]\n\n'
+    '[[default_out]]\ntheorem = "Writfold.Core.K.kept_unchanged"\nwhy = "a fact of the input"\n'
+)
+
+
+class DefaultCoverage(unittest.TestCase):
+    """Rule 9 (#394): every absent-key theorem has a row or a reason."""
+
+    def check(self, laws: str = DEFAULTS) -> tuple[list[str], str]:
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        files = {"laws/laws.toml": laws, "proofs/Writfold/K.lean": DEFAULT_THEOREMS,
+                 "proofs/Calculus/Word.lean": "namespace Calculus\nend Calculus\n"}
+        for name, text in files.items():
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+        return law_coverage.defaults_check(root / "proofs")
+
+    def refused(self, needle: str, laws: str) -> None:
+        errors, _ = self.check(laws)
+        self.assertTrue(any(needle in e for e in errors), f"{needle!r} not in {errors}")
+
+    def test_the_fixture_passes(self) -> None:
+        errors, line = self.check()
+        self.assertEqual(errors, [])
+        self.assertEqual(line, "DEFAULT_COVERAGE rows=1 judged=1 declared_out=1 remainder=0 of 2")
+
+    def test_an_absent_key_theorem_with_no_row(self) -> None:
+        self.refused("kept_unchanged: an absent-key theorem in no [[default]] row",
+                     DEFAULTS.split("[[default_out]]")[0])
+
+    def test_a_row_naming_no_theorem_and_an_out_without_reason(self) -> None:
+        self.refused("theorem Writfold.Core.K.gone is not under",
+                     DEFAULTS.replace('"Writfold.Core.K.absent_unchanged"]',
+                                      '"Writfold.Core.K.absent_unchanged", "Writfold.Core.K.gone"]'))
+        self.refused("no reason", DEFAULTS.replace('why = "a fact of the input"', 'why = " "'))
+        self.refused("neither open nor soak", DEFAULTS.replace('open = ["absent"]', "open = []"))
+
+
 if __name__ == "__main__":
     unittest.main()

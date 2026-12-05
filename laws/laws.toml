@@ -2831,3 +2831,190 @@ function = "units.pairs"
 implements = "Calculus.Enumerates"
 theorem = "Writfold.Core.Conform.pairs_implements"
 laws = ["Calculus.enumerated_cover_is_whole"]
+
+# Defaults in view (#394, docs/rfcs/2026-12-04-defaults-in-view.md): each permissive
+# default a policy can leave open, the values that stand open or soak, the sentence
+# `kb policy` prints, and the theorem that says what the absent key does. Rule 9
+# (DEFAULT_COVERAGE, laws/law_coverage.py): every theorem whose name ends in
+# `_unchanged` is named by a [[default]] row or set aside by a [[default_out]] row.
+# laws/laws_page.py --write generates crates/writfold-kb/src/verbs/policy_defaults.rs.
+
+[[default]]
+key = "unclassified"
+where = "deliveries/guard.toml"
+open = ["absent", "pass"]
+soak = ["log"]
+passes = "a command or tool no route, list or local entry names passes and leaves no trace; \"log\" records each one"
+theorems = ["Writfold.Core.Delivery.default_unchanged"]
+
+[[default]]
+key = "posture"
+where = "guards.toml"
+open = ["absent", "open"]
+soak = []
+passes = "a call the guard site could not decide passes (the declared exemption from \"unknown never admits\")"
+theorems = ["Calculus.open_is_declared"]
+
+[[default]]
+key = "takes"
+where = "a checklist"
+open = ["absent", "statement"]
+soak = []
+passes = "any issuer answers an item, a statement with nothing behind it included"
+theorems = ["Writfold.Core.Bind.takes_all_unchanged"]
+
+[[default]]
+key = "evidence"
+where = "a checklist"
+open = ["absent"]
+soak = []
+passes = "one reference may answer every item (shown as !shared, never refused)"
+theorems = ["Writfold.Core.Bind.need_without_default"]
+
+[[default]]
+key = "not_applicable"
+where = "a checklist"
+open = ["absent"]
+soak = []
+passes = "any item may be covered not-applicable"
+theorems = ["Writfold.Core.Checklist.covered_under_spec"]
+
+[[default]]
+key = "accept"
+where = "a gate"
+open = ["absent", "waived"]
+soak = []
+passes = "a waiver meets the gate"
+theorems = ["Writfold.Core.Policy.met_default"]
+
+[[default]]
+key = "waivable"
+where = "a delivery mode"
+open = ["absent"]
+soak = []
+passes = "any built-in check of the mode may be waived"
+theorems = ["Writfold.Core.Delivery.default_accept_is_before"]
+
+[[default]]
+key = "min_citations"
+where = "a delivery mode"
+open = ["absent"]
+soak = []
+passes = "a draft with no citation at all passes claims.cited-fresh (neither min_citations nor claims.accounted is written)"
+theorems = ["Writfold.Core.Claims.no_min_unchanged"]
+
+[[default]]
+key = "unskippable"
+where = "plans/required.toml"
+open = ["absent"]
+soak = []
+passes = "a required step may be skipped"
+theorems = ["Writfold.Core.Plan.skipped_spec"]
+
+[[default]]
+key = "close_requires"
+where = "runs.toml"
+open = ["absent", "empty"]
+soak = []
+passes = "every close is clean, gates owed or not"
+theorems = ["Writfold.Core.Passage.no_policy_unchanged", "Writfold.Core.Passage.no_names_unchanged"]
+
+[[default]]
+key = "kb.published"
+where = "a stop rule"
+open = ["absent"]
+soak = ["nudge"]
+passes = "a session can end with records that exist on this machine only"
+theorems = ["Calculus.closed_pass_iff"]
+
+[[default]]
+key = "mode"
+where = "a pre-tool-use rule"
+open = []
+soak = ["audit"]
+passes = "every call the rule matches passes; the rule is judged and logged"
+theorems = ["Writfold.Core.Guard.effect_audit_passes"]
+
+[[default_out]]
+theorem = "Calculus.judged_unchanged"
+why = "a posture never changes a judged decision: no key is absent"
+
+[[default_out]]
+theorem = "Calculus.uncut_line_unchanged"
+why = "a line the ledger did not cut: a property of the input, not of a key"
+
+[[default_out]]
+theorem = "Writfold.Core.Account.no_statement_unchanged"
+why = "a member with no statement: a fact of the record, not a policy key"
+
+[[default_out]]
+theorem = "Writfold.Core.Checklist.unlisted_item_unchanged"
+why = "snapshot absent takes no item: a default that withholds nothing more than before and opens nothing"
+
+[[default_out]]
+theorem = "Writfold.Core.Delivery.foldl_unchanged"
+why = "a lemma of default_unchanged, which has its row"
+
+[[default_out]]
+theorem = "Writfold.Core.Delivery.single_part_unchanged"
+why = "a candidate without parts: the shape of a candidate, not a policy key"
+
+[[default_out]]
+theorem = "Writfold.Core.Extent.read_witness_plain_unchanged"
+why = "saw:file.read without .whole: the word a rule writes, not an absent key"
+
+[[default_out]]
+theorem = "Writfold.Core.Gate.empty_list_unchanged"
+why = "unknown_exit absent: exit statuses decide as before, which withholds nothing a team asked for"
+
+[[default_out]]
+theorem = "Writfold.Core.Gate.unlisted_exit_unchanged"
+why = "an exit status unknown_exit does not list: a property of the run, not of a key"
+
+[[default_out]]
+theorem = "Writfold.Core.Gate.kept_none_unchanged"
+why = "keep absent retains nothing: what a receipt keeps, not what passes"
+
+[[default_out]]
+theorem = "Writfold.Core.Gate.kept_all_present_unchanged"
+why = "every kept file present: a fact of the run, not of a key"
+
+[[default_out]]
+theorem = "Writfold.Core.Ground.present_unchanged"
+why = "a reference whose file is here: a fact of the clone, not of a key"
+
+[[default_out]]
+theorem = "Writfold.Core.Guard.no_agents_unchanged"
+why = "agents absent judges every actor: a default that withholds, not one that opens"
+
+[[default_out]]
+theorem = "Writfold.Core.Handoff.complete_evidence_unchanged"
+why = "evidence read in full: a fact of the read, not of a key"
+
+[[default_out]]
+theorem = "Writfold.Core.Home.outside_unchanged"
+why = "a path outside the home directory: a property of the input, not of a key"
+
+[[default_out]]
+theorem = "Writfold.Core.Invoke.no_needs_unchanged"
+why = "a profile with no needs: what the team declared, not an absent permissive key"
+
+[[default_out]]
+theorem = "Writfold.Core.Packet.no_unread_unchanged"
+why = "nothing left unread: a fact of the packet, not of a key"
+
+[[default_out]]
+theorem = "Writfold.Core.Passage.counted_unchanged"
+why = "a lemma of the close_requires row: as many facts as names"
+
+[[default_out]]
+theorem = "Writfold.Core.Round.newest_round_unchanged"
+why = "the newest round of a loop: a fact of the plan, not of a key"
+
+[[default_out]]
+theorem = "Writfold.Core.Site.judged_unchanged"
+why = "a posture never changes a judged decision: no key is absent"
+
+[[default_out]]
+theorem = "Writfold.Core.Target.one_remote_unchanged"
+why = "a repository with one remote: a fact of the clone, not of a key"
