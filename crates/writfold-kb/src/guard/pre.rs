@@ -33,6 +33,10 @@ fn name(d: Decision) -> &'static str {
     }
 }
 
+/// One member of a call: its words joined, and why nobody judged it
+/// (`None` when it was judged; A8 of #392).
+pub type Command = (String, Option<&'static str>);
+
 /// One log entry for a rule judged at a place.
 pub struct Logged<'a> {
     pub via: &'static str,
@@ -125,26 +129,29 @@ fn row(rule: &Rule, owed: &[Owed], command: &str, context: &Context) -> Value {
 /// decision its own judged rules give it, and the line for the members
 /// refused only because they share the call ([`refusal::carried_line`]).
 fn account(
-    commands: &[String],
+    commands: &[Command],
     judged: &[(String, Decision)],
     decision: Decision,
 ) -> (Vec<Value>, usize, Option<String>) {
     let members: Vec<Member> = (commands.iter())
-        .map(|c| {
+        .map(|(c, left)| {
             let own = (judged.iter())
                 .filter(|(command, _)| command == c)
                 .fold(Decision::Pass, |d, (_, j)| {
                     writfold_core::guard::combine(d, *j)
                 });
             let words: Vec<String> = c.split(' ').map(str::to_owned).collect();
-            Member::new(&words, own)
+            Member {
+                left: *left,
+                ..Member::new(&words, own)
+            }
         })
         .collect();
     let owns: Vec<Decision> = members.iter().map(|m| m.own).collect();
     let rows = (members.iter())
         .map(|m| {
             json!({"command": m.command, "decided": name(m.own),
-            "witness": refusal::names(m, decision)})
+            "witness": refusal::names(m, decision), "not_judged": m.left})
         })
         .collect();
     let carried = call::carried(&owns, decision);
@@ -170,9 +177,9 @@ fn say(
 
 /// The call's members and the line for those refused with it, once the
 /// call's decision is known.
-fn settle(out: &mut Decided, commands: &[String], tool: &str, owns: &[(String, Decision)]) {
+fn settle(out: &mut Decided, commands: &[Command], tool: &str, owns: &[(String, Decision)]) {
     let (members, carried, line) = match commands.is_empty() {
-        true => account(&[tool.to_owned()], owns, out.decision),
+        true => account(&[(tool.to_owned(), None)], owns, out.decision),
         false => account(commands, owns, out.decision),
     };
     (out.members, out.carried) = (members, carried);
@@ -184,7 +191,7 @@ fn settle(out: &mut Decided, commands: &[String], tool: &str, owns: &[(String, D
 pub fn judge(
     ws: &Workspace,
     input: &Map<String, Value>,
-    (groups, commands): (&[Group<'_>], &[String]),
+    (groups, commands): (&[Group<'_>], &[Command]),
     now: i64,
 ) -> Decided {
     let pairs: Vec<(Place, Vec<&Rule>)> = groups

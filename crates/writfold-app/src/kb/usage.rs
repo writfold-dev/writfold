@@ -51,12 +51,14 @@ verbs:
   index status|rebuild|verify      what the derived index holds; rebuild it; check it equals a rebuild
   check [<project>|<path>]         stale, index verify and the current run's gate status in one
                                    summary (the worst exit code of the three)
-  init [DIR] [--example research-policy|delivery|agent|vocabulary] [--dry-run]
+  init [DIR] [--example research-policy|delivery|agent|vocabulary|strict] [--dry-run]
                                    make DIR (default: here) a KB: inventory/assets/.gitkeep, and with
                                    --example an editable example policy; create-new only, never commits
   policy                           the policy as it is now (required steps, gates with accept and
                                    item choices, guard rules) and the current run's pin beside it;
-                                   identity= is one digest two clones can compare (exit 2 if moved)
+                                   identity= is one digest two clones can compare (exit 2 if moved);
+                                   left-open rows say what passes because a default is left open,
+                                   soaking rows what judges without deciding (left_open=, soaking=)
   policy --paths GATE              the paths GATE's scope covers now, one per row (the declared scope)
   vocab                            the kinds, relations and lifecycles .writfold/vocabulary/ declares,
                                    with instance counts and identity= (no vocabulary: unknown, exit 2)

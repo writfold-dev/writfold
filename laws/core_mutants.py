@@ -1035,6 +1035,21 @@ CORE_MUTANTS = (
                "ps.filter (fun p => p.gives over == .pass)",
                "ps.filter (fun p => p.gives over != .pass)",
                ("Calculus.carried_disjoint",)),
+    # #394 defaults in view: a soaking place is judged, never left open
+    CoreMutant("stand-soaking-open", "Defaults.lean",
+               "  | .soaking => .judged",
+               "  | .soaking => .remainder",
+               ("Calculus.none_open_iff",)),
+    # defaults in view: "none left open" needs every policy file read
+    CoreMutant("left-open-ignores-read", "Defaults.lean",
+               "  search read (ss.contains .open)",
+               "  search true (ss.contains .open)",
+               ("Calculus.none_open_needs_read",)),
+    # defaults in view: an open place is the witness
+    CoreMutant("left-open-misses-open", "Defaults.lean",
+               "  search read (ss.contains .open)",
+               "  search read (ss.contains .closed)",
+               ("Calculus.open_place_is_witness", "Calculus.none_open_read_iff")),
     # a call's account with law U: a member nobody judged is the call's remainder
     CoreMutant("call-left-judged", "Call.lean",
                "    | .left => .remainder",

@@ -1852,6 +1852,11 @@ def claims : List Name := [
   ``Writfold.Core.Conform.told_implements,
   ``Writfold.Core.Conform.each_implements,
   ``Writfold.Core.Conform.pairs_implements,
+  -- #394 defaults in view: law U over the places a default can be closed
+  ``Calculus.none_open_iff,
+  ``Calculus.none_open_needs_read,
+  ``Calculus.open_place_is_witness,
+  ``Calculus.none_open_read_iff,
 ]
 
 /-- Every theorem under `Writfold.Core` or `Calculus`, sorted by name. -/

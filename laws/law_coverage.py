@@ -183,6 +183,58 @@ def lives_check(proofs: Path, words: dict, register: dict) -> list[str]:
     return errors
 
 
+DEFAULT_KEYS = ("key", "where", "open", "soak", "passes", "theorems")
+
+
+def defaults_check(proofs: Path) -> tuple[list[str], str]:
+    """Rule 9 (#394): every theorem whose name ends in `_unchanged` (an
+    absent key changes nothing) is named by a `[[default]]` row, which says
+    what passes while the key is absent, or set aside by a `[[default_out]]`
+    row with a reason. A row's theorems exist, its keys are all written, and
+    no key has two rows."""
+    register = tomllib.loads(register_of(proofs).read_text())
+    known = {**theorems(proofs / "Writfold"), **theorems(proofs / "Calculus")}
+    rows, outs = register.get("default", []), register.get("default_out", [])
+    errors: list[str] = []
+    named: set[str] = set()
+    keys: set[str] = set()
+    for row in rows:
+        key = row.get("key", "?")
+        for field in DEFAULT_KEYS:
+            if field not in row:
+                errors.append(f"default {key}: no {field}")
+        if key in keys:
+            errors.append(f"default {key}: two rows")
+        keys.add(key)
+        if not row.get("open") and not row.get("soak"):
+            errors.append(f"default {key}: neither open nor soak values")
+        if not str(row.get("passes", "")).strip():
+            errors.append(f"default {key}: no sentence in passes")
+        for theorem in row.get("theorems", []):
+            if theorem not in known:
+                errors.append(f"default {key}: theorem {theorem} is not under proofs/Writfold or proofs/Calculus")
+            named.add(theorem)
+    set_aside: set[str] = set()
+    for out in outs:
+        theorem = out.get("theorem", "")
+        if not str(out.get("why", "")).strip():
+            errors.append(f"default_out {theorem}: no reason")
+        if theorem not in known:
+            errors.append(f"default_out {theorem}: not a theorem under proofs/Writfold or proofs/Calculus")
+        if theorem in named:
+            errors.append(f"default_out {theorem}: also named by a [[default]] row")
+        set_aside.add(theorem)
+    absent_key = sorted(n for n in known if n.rsplit(".", 1)[-1].endswith("_unchanged"))
+    for name in absent_key:
+        if name not in named and name not in set_aside:
+            errors.append(f"{name}: an absent-key theorem in no [[default]] row and no [[default_out]] row")
+    covered = len([n for n in absent_key if n in named])
+    remainder = len([n for n in absent_key if n not in named and n not in set_aside])
+    line = (f"DEFAULT_COVERAGE rows={len(rows)} judged={covered} declared_out={len(set_aside)} "
+            f"remainder={remainder} of {len(absent_key)}")
+    return errors, line
+
+
 SCHEMA = re.compile(r'"(writfold-[a-z0-9-]+/[0-9]+)"')
 KB_KIND = re.compile(r'\(Kind::\w+,\s*"([a-z-]+)"\)')
 THING = re.compile(r"^inductive Thing where\n(?P<body>(?:  .*\n|\n)*)", re.M)
@@ -236,6 +288,8 @@ def sorts_check(proofs: Path, crates: Path) -> tuple[list[str], str]:
 def main() -> int:
     proofs = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent / "proofs"
     errors, line = check(proofs)
+    default_errors, default_line = defaults_check(proofs)
+    errors += default_errors
     crates = proofs.parent / "crates"
     # The proofs image holds crates/writfold-core only; rule 7 runs where the
     # whole tree is, in the quality gate.
@@ -244,6 +298,7 @@ def main() -> int:
     for error in errors + sort_errors:
         print(f"law_coverage: {error}")
     print(line)
+    print(default_line)
     if sort_line:
         print(sort_line)
     return 1 if errors or sort_errors else 0

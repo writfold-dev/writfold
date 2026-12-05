@@ -9,6 +9,7 @@ use crate::error::Result;
 use crate::gate::def::Definition;
 use crate::guard::rules::{Event, Require};
 use crate::session::Session;
+use serde_json::json;
 use sha2::{Digest, Sha256};
 use std::path::Path;
 
@@ -193,6 +194,7 @@ pub fn policy(session: &Session<'_>, cwd: &Path) -> Result<Answer> {
     // a definition that does not parse is reported, never dropped.
     reported(&found, &mut answer);
     unlisted_dirs(root, top.as_deref(), &mut answer);
+    let read = found.complete() && found.problems.is_empty();
     let defs = found.definitions;
     let mut lines: Vec<String> = Vec::new();
     for d in &defs {
@@ -215,6 +217,10 @@ pub fn policy(session: &Session<'_>, cwd: &Path) -> Result<Answer> {
         lines.push(format!("vocabulary:\t{}", vocabulary.identity()));
     }
     let identity = identity(lines, required.digest.as_deref());
+    // What the policy leaves open (#394): rows, and two words for the trailer.
+    let (places, whole) = super::policy_open::places(root, cwd, &defs, read);
+    let (open_rows, open_words) = super::policy_open::rows(&places, whole);
+    answer.rows.extend(open_rows);
     let dirs = |d: &str| {
         count(&root.join(".writfold").join(d))
             + top
@@ -233,6 +239,14 @@ pub fn policy(session: &Session<'_>, cwd: &Path) -> Result<Answer> {
     ];
     answer.words.push(("policy", pin.word.into()));
     answer.words.push(("identity", identity));
+    // A number in JSON when known, the word `unknown` when not.
+    for (name, word) in &open_words {
+        let value = word
+            .parse::<u64>()
+            .map_or_else(|_| json!(word), |n| json!(n));
+        answer.trailer_json.push((name, value));
+    }
+    answer.words.extend(open_words);
     answer.flagged = answer.flagged || pin.word == "moved";
     Ok(answer)
 }

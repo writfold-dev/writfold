@@ -252,7 +252,7 @@ writfold guard: the refusal is for the whole call. 2 other commands of it (`carg
 
 - **The command.** Each rule's reason names the command it matched, by its first three words (`refused for …`); a `tools` rule names the tool. Several rules refusing different commands each name their own.
 - **The run.** `run <id> (<pointer>)`: the run the rule read for the directory the command acts in, and which pointer chose it: `this session's pointer`, `the work tree's pointer`, or `the clone's shared pointer`, which may have been set by another session. When the pointer is not the session's and another run is open, the reason adds `next: if this session works in another run: writfold kb resume RUN --here`. With no current run it reads `no current run`.
-- **The second line.** Only when some command of the call would have passed on its own: how many, the first three by name (then `and N more`), and that they were refused with it. It states the decision, which Writfold made; that nothing ran is said of a harness that honours the refusal, which Writfold does not see. A call whose every command is refused gets no second line.
+- **The second line.** Only when some command of the call would have passed on its own: how many, the first three by name (then `and N more`), and that they were refused with it. It states the decision, which Writfold made; that nothing ran is said of a harness that honours the refusal, which Writfold does not see. A call whose every command is refused gets no second line. Since v0.6.0-dev.71 (A8 of #392) the second line also names the commands nobody judged, `not judged: `bash -c echo` (runs its arguments).` for a program that runs its arguments, and `(more directories than one call judges)` for a command past the fourth directory of one call; it is printed for such a command whether or not another would have passed (law U at a call: `Calculus.call_whole_iff`; counted by the proved `writfold_core::account::remainder`). `guard check --json` gives each member `not_judged`, the reason or `null`.
 
 Which command is named and what is counted are two proved kernels, `writfold_core::guard::call::witness` and `carried` ([laws](../writfold/laws.md): `Calculus.refused_has_witness`, `passing_never_witness`, `carried_disjoint`): a call that is not passed always has a command whose own decision it is, and a command that would pass alone is never named as the cause. Which simple commands a line has, the run's lookup and the words are tested. The delivery guard's denials carry the same run, pointer, command and second line ([delivery modes](delivery-modes.md#denials)); a [stop rule that blocks](#a-stop-rule-that-blocks) names the run and the pointer.
 
@@ -452,8 +452,10 @@ writfold kb guard status --json
 This read asks what each rule would decide **as if it had matched**, for the
 current run and working directory. It takes no `--run`: it reads the same
 [current run](#the-current-run-per-session-and-per-work-tree) the hook reads
-for this session (`$WRITFOLD_SESSION`) and work tree, and when a pointer
-narrower than the clone's shared one decided, a note says which. PreToolUse rules
+for this session (`$WRITFOLD_SESSION`) and work tree, and a note says which
+pointer decided; since v0.6.0-dev.71 (A6 of #392) that includes the clone's
+shared pointer, the case where the run may be another session's, with
+`writfold kb resume RUN --here` to attach this session to another run. PreToolUse rules
 show `would-pass`, `would-deny` or `would-ask`; Stop rules show `would-nudge` or
 `quiet`; a repository exclusion shows `not-here`. Each unmet requirement has an
 `owes:` line with the existing next command. Unknown facts are flagged, and

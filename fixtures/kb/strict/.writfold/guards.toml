@@ -1,0 +1,5 @@
+# An example to edit (writfold kb init --example strict): what a call the
+# guard site could not decide gets (a rule file that does not parse, a
+# fact it could not read). "ask" stops a person, not the work.
+schema = "writfold-guard-site/1"
+posture = "ask"

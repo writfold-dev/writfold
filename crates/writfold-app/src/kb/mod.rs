@@ -24,6 +24,7 @@ mod proposals;
 mod propose_alias;
 mod set;
 mod shown;
+mod taught;
 mod usage;
 mod verbs;
 mod walks;
@@ -77,13 +78,15 @@ pub fn main_styled(args: &[String], cwd: std::path::PathBuf, styles: &Styles) ->
     let request = match args::parse(args, cwd) {
         args::Parsed::Request(request) => request,
         args::Parsed::Help(text) => return said(text, styles.stdout.colour, 0),
-        args::Parsed::Refused(error) => return said(error.render(), styles.stderr.colour, 1),
+        args::Parsed::Refused(error) => {
+            let mut refused = said(error.render(), styles.stderr.colour, 1);
+            refused.stderr.push_str(&taught::after(args));
+            return refused;
+        }
         args::Parsed::Usage(message) => {
             return Outcome {
                 stdout: String::new(),
-                stderr: format!(
-                    "writfold kb: {message}\n(see: writfold kb help, or writfold kb <verb> --help)\n"
-                ),
+                stderr: format!("writfold kb: {message}\n{}", taught::after(args)),
                 code: 1,
             };
         }

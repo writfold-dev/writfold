@@ -1,0 +1,16 @@
+# A candidate gate for a mode (#395): the Markdown links of the payload.
+# Copy this file and links-check.sh to .writfold/gates/ and list `links-check`
+# in a mode's `gates`. {candidate} is the payload file and {gate} the
+# directory holding the script, whose bytes are part of the definition
+# digest. Exit 3 (a link nobody checked) reads `unknown`, never a pass.
+# Optional environment: LINKS_ROOT, LINKS_REPO_URL, LINKS_CHECKER.
+schema = "writfold-gate/1"
+id = "links-check"
+version = 1
+class = "mechanical"
+subject = "candidate"
+argv = ["sh", "{gate}/links-check.sh", "{candidate}"]
+timeout_seconds = 120
+unknown_exit = [3]
+description = "every Markdown link is checked and good; a link nobody checked is unknown"
+accept = ["satisfied"]

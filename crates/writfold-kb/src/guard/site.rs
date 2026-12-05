@@ -192,6 +192,33 @@ pub fn decide(
     out
 }
 
+/// The call's members, each with why nobody judged it (A8 of #392): a
+/// program that runs its arguments, or a command whose directory was told
+/// but is past what one call judges ([`matched::MOST`]).
+fn members(call: &matched::Call<'_>, groups: &[matched::Group<'_>]) -> Vec<pre::Command> {
+    use super::refusal::{PAST_MOST, RUNS_ARGUMENTS};
+    use crate::shell::Dir;
+    (call.invocations.iter())
+        .filter(|i| !i.words.is_empty())
+        .map(|i| {
+            let joined = i.words.join(" ");
+            let past = matches!(i.dir, Dir::At(_))
+                && groups.iter().any(|g| {
+                    matches!(g.place, super::require::Place::Unknown(_))
+                        && g.commands.contains(&joined)
+                });
+            let left = if super::outbound::opaque(&i.words, &joined) {
+                Some(RUNS_ARGUMENTS)
+            } else if past {
+                Some(PAST_MOST)
+            } else {
+                None
+            };
+            (joined, left)
+        })
+        .collect()
+}
+
 fn judged(
     ws: &Workspace,
     input: &Map<String, Value>,
@@ -204,10 +231,7 @@ fn judged(
     if groups.is_empty() {
         return Sited::passed(Basis::NoMatch, posture, stderr);
     }
-    let commands: Vec<String> = (call.invocations.iter())
-        .filter(|i| !i.words.is_empty())
-        .map(|i| i.words.join(" "))
-        .collect();
+    let commands = members(call, &groups);
     let decided = pre::judge(ws, input, (&groups, &commands), now);
     stderr.push_str(&decided.stderr);
     let mut out = Sited::passed(Basis::Judged(decided.decision), posture, stderr);

@@ -6,7 +6,7 @@ use crate::deliver::guarded::Read;
 use crate::deliver::route::Route;
 use crate::shell::{self, Dir, Word};
 use serde_json::{Map, Value};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use writfold_core::delivery::Unread;
 
 /// The body flags a listed command is read by, with whether each names a
@@ -28,6 +28,9 @@ pub struct Matched {
     /// Matched by a route (an unread body is denied).
     pub routed: bool,
     pub read: Read,
+    /// The directory the member acts in, when the reader told it (#392,
+    /// design 2): its run is read there, else at the event's directory.
+    pub acts: Option<PathBuf>,
 }
 
 impl Matched {
@@ -46,6 +49,7 @@ pub fn routed(r: &Route, read: Read) -> Matched {
         file_flag: r.file.first().cloned(),
         routed: true,
         read,
+        acts: None,
     }
 }
 
@@ -75,6 +79,7 @@ pub fn matched(guard: &Guard, input: &Map<String, Value>, cwd: &Path) -> Option<
             file_flag: None,
             routed: false,
             read: Read::Unread(format!("tool {tool} is guarded as a whole")),
+            acts: None,
         });
     }
     if !super::event::is_shell(input) {
@@ -116,7 +121,12 @@ pub fn segments(guard: &Guard, line: &str, cwd: &Path) -> Vec<Segment> {
     for (segment, inv) in shell::segments(line).iter().zip(&invocations) {
         let words = shell::command(segment);
         let elsewhere = Some(&inv.dir) != here.as_ref() || matches!(inv.dir, Dir::Unresolved(_));
-        let matched = covered(guard, words, &inv.words, (cwd, elsewhere));
+        let acts = match &inv.dir {
+            Dir::At(d) => Some(PathBuf::from(d)),
+            Dir::Unresolved(_) => None,
+        };
+        let matched =
+            covered(guard, words, &inv.words, (cwd, elsewhere)).map(|m| Matched { acts, ..m });
         out.push(Segment {
             words: inv.words.clone(),
             text: (segment.iter().map(|w| w.text.as_str()))
@@ -155,6 +165,7 @@ fn covered(
             file_flag: Some("--body-file".into()),
             routed: false,
             read: read(words, &BODY_FLAGS, cwd, elsewhere),
+            acts: None,
         });
     }
     None

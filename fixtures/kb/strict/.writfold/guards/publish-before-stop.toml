@@ -1,0 +1,8 @@
+# An example to edit (writfold kb init --example strict): a nudge at the
+# end of a turn while KB records exist on this machine only. To hold the
+# turn instead, add: action = "block" and limit = 2.
+schema = "writfold-guard-rule/1"
+id = "publish-before-stop"
+event = "stop"
+require = ["kb.published"]
+description = "commit and push the KB's records before ending"

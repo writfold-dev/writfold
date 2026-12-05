@@ -4533,6 +4533,50 @@ enumerated_cover_is_whole {n : Nat} {units : List (List Nat)} (e : Enumerates n 
 - Implemented by: `listing.each`, `units.pairs`
 - Caught by: `enumerates-not-complete`
 
+## Defaults in view (law U over the places a default can be closed): an open place is left over; "none open" needs every file read
+
+From `proofs/Calculus/Defaults.lean`.
+
+### `Calculus.none_open_iff`
+
+"Nothing is left open" holds exactly when no place stands open. An instance of `whole_iff_no_remainder`.
+
+```lean
+none_open_iff (ss : List Stand) : whole (ss.map Stand.member) = true ↔ Stand.open ∉ ss
+```
+
+- Caught by: `stand-soaking-open`
+
+### `Calculus.none_open_needs_read`
+
+"None left open" (`left_open=0`) needs every policy file read: a file that does not parse makes it unknown, never no.
+
+```lean
+none_open_needs_read (read : Bool) (ss : List Stand) (h : leftOpen read ss = .no) : read = true
+```
+
+- Caught by: `left-open-ignores-read`
+
+### `Calculus.open_place_is_witness`
+
+An open place is a witness whatever was not read.
+
+```lean
+open_place_is_witness (read : Bool) (ss : List Stand) (h : Stand.open ∈ ss) : leftOpen read ss = .yes
+```
+
+- Caught by: `left-open-misses-open`
+
+### `Calculus.none_open_read_iff`
+
+Over files that all read, "none left open" is exactly the whole account.
+
+```lean
+none_open_read_iff (ss : List Stand) : leftOpen true ss = .no ↔ whole (ss.map Stand.member) = true
+```
+
+- Caught by: `left-open-misses-open`
+
 ## Links
 
 | Function | Implements | Theorem |
@@ -4776,6 +4820,29 @@ enumerated_cover_is_whole {n : Nat} {units : List (List Nat)} (e : Enumerates n 
 | `verdict.Verdict` | `Calculus.Tri` | `verdictTri` (onto: `verdictTri_onto`) |
 | `vocab.Fit` | `Calculus.Fit` | `fitOf` (onto: `fitOf_onto`) |
 | `vocab.Held` | `Calculus.Instance.Held` | `heldOf` (onto: `heldOf_onto`) |
+
+## Defaults in view
+
+Each permissive default a policy can leave open (#394, rule 9): the values that
+stand open or soak, what passes while it is open (the sentence `kb policy` prints),
+and the theorem that says what the absent key does.
+
+`DEFAULT_COVERAGE rows=12 judged=5 declared_out=21 remainder=0 of 26`
+
+| Key | Where | Stands open | Soaks | What passes | Theorems |
+|---|---|---|---|---|---|
+| `unclassified` | deliveries/guard.toml | `absent`, `pass` | `log` | a command or tool no route, list or local entry names passes and leaves no trace; "log" records each one | `Writfold.Core.Delivery.default_unchanged` |
+| `posture` | guards.toml | `absent`, `open` | — | a call the guard site could not decide passes (the declared exemption from "unknown never admits") | `Calculus.open_is_declared` |
+| `takes` | a checklist | `absent`, `statement` | — | any issuer answers an item, a statement with nothing behind it included | `Writfold.Core.Bind.takes_all_unchanged` |
+| `evidence` | a checklist | `absent` | — | one reference may answer every item (shown as !shared, never refused) | `Writfold.Core.Bind.need_without_default` |
+| `not_applicable` | a checklist | `absent` | — | any item may be covered not-applicable | `Writfold.Core.Checklist.covered_under_spec` |
+| `accept` | a gate | `absent`, `waived` | — | a waiver meets the gate | `Writfold.Core.Policy.met_default` |
+| `waivable` | a delivery mode | `absent` | — | any built-in check of the mode may be waived | `Writfold.Core.Delivery.default_accept_is_before` |
+| `min_citations` | a delivery mode | `absent` | — | a draft with no citation at all passes claims.cited-fresh (neither min_citations nor claims.accounted is written) | `Writfold.Core.Claims.no_min_unchanged` |
+| `unskippable` | plans/required.toml | `absent` | — | a required step may be skipped | `Writfold.Core.Plan.skipped_spec` |
+| `close_requires` | runs.toml | `absent`, `empty` | — | every close is clean, gates owed or not | `Writfold.Core.Passage.no_policy_unchanged`, `Writfold.Core.Passage.no_names_unchanged` |
+| `kb.published` | a stop rule | `absent` | `nudge` | a session can end with records that exist on this machine only | `Calculus.closed_pass_iff` |
+| `mode` | a pre-tool-use rule | — | `audit` | every call the rule matches passes; the rule is judged and logged | `Writfold.Core.Guard.effect_audit_passes` |
 
 ## Declared out
 

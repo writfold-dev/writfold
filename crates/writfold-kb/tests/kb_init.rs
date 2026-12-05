@@ -267,3 +267,40 @@ fn init_writes_the_agent_example_and_keeps_what_exists() -> TestResult {
     let _ = std::fs::remove_dir_all(&dir);
     Ok(())
 }
+
+/// #394: `kb init --example strict` writes the bytes of `fixtures/kb/strict/`,
+/// `kb lint` reads them clean, and `kb policy` on them leaves nothing open
+/// (`left_open=0`): "strict" is defined by the listing.
+#[test]
+fn init_writes_the_strict_example_and_it_leaves_nothing_open() -> TestResult {
+    let dir = scratch("strict")?;
+    let (text, exit) = init(&dir, Some("strict"), false)?;
+    assert_eq!(exit, 0, "{text}");
+    let fixture = support::fixture("strict");
+    for file in [
+        ".writfold/deliveries/guard.toml",
+        ".writfold/guards.toml",
+        ".writfold/runs.toml",
+        ".writfold/gates/review.toml",
+        ".writfold/guards/publish-before-stop.toml",
+        ".writfold/guards/commit-needs-gates.toml",
+    ] {
+        assert_eq!(
+            std::fs::read(dir.join(file))?,
+            std::fs::read(fixture.join(file))?,
+            "{file}"
+        );
+    }
+    let lint = Verb::Lint {
+        paths: Vec::new(),
+        repo: None,
+        deny_warnings: true,
+        records: false,
+    };
+    let out = writfold_kb::run(&request(&dir, lint))?;
+    assert_eq!(out.exit, 0, "{}", out.text);
+    let out = writfold_kb::run(&request(&dir, Verb::Policy))?;
+    assert!(out.text.contains(" left_open=0 soaking=3 "), "{}", out.text);
+    let _ = std::fs::remove_dir_all(&dir);
+    Ok(())
+}

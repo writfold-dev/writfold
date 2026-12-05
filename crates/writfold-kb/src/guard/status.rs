@@ -92,22 +92,8 @@ fn notes(answer: &mut Answer, session: &Session<'_>, request: &Request) {
         current.as_ref().map_or("none", |(found, _)| &found.id),
         request.cwd.display(),
     ));
-    // Said only when a narrower pointer than the clone's shared one decided.
-    if let Some((found, _)) = current.filter(|(found, _)| found.level != "shared") {
-        let seat = &session.ws.seat;
-        let whose = match found.level {
-            "session" => format!("session {}", seat.session.as_deref().unwrap_or_default()),
-            _ => format!(
-                "work tree {}",
-                seat.tree
-                    .as_deref()
-                    .map_or_else(String::new, |t| t.display().to_string())
-            ),
-        };
-        answer.notes.push(format!(
-            "the current run comes from the {} pointer ({whose}), read before the clone's shared pointer",
-            found.level
-        ));
+    if let Some((found, _)) = current {
+        answer.notes.push(pointer_note(session, &found));
     }
     if session
         .ws
@@ -119,6 +105,32 @@ fn notes(answer: &mut Answer, session: &Session<'_>, request: &Request) {
             "the delivery guard (.writfold/deliveries/guard.toml) is a separate mechanism and is not covered".into(),
         );
     }
+}
+
+/// Which pointer chose the current run, said for every level (#392, A6):
+/// the clone's shared pointer is the case where the run may be another
+/// session's, so that note names the way to attach this session elsewhere.
+fn pointer_note(session: &Session<'_>, found: &crate::seat::Found) -> String {
+    let seat = &session.ws.seat;
+    let whose = match found.level {
+        "session" => format!("session {}", seat.session.as_deref().unwrap_or_default()),
+        "tree" => format!(
+            "work tree {}",
+            seat.tree
+                .as_deref()
+                .map_or_else(String::new, |t| t.display().to_string())
+        ),
+        _ => {
+            return format!(
+                "the current run comes from {}; if this session works in another run: writfold kb resume RUN --here (writfold kb runs --open lists them)",
+                super::refusal::pointer(found.level)
+            );
+        }
+    };
+    format!(
+        "the current run comes from the {} pointer ({whose}), read before the clone's shared pointer",
+        found.level
+    )
 }
 
 fn counts(rows: &[Row], rules: usize, invalid: usize) -> Vec<(&'static str, usize)> {

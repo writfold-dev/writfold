@@ -1,0 +1,20 @@
+# An example to edit (writfold kb init --example strict): the delivery
+# guard (a guard, not enforcement; writfold kb hook pre-tool-use), with
+# nothing left open. Add a route for each command or tool that posts.
+schema = "writfold-guard/1"
+commands = []
+tools = []
+routes = [
+  "gh pr comment: mode=pr-comment body=--body,-b file=--body-file,-F",
+]
+# What a team says stays here; a list you keep, not a detector of
+# external writes.
+local = [
+  "ls", "cat", "grep", "rg", "find", "git status", "git diff", "git log", "git add",
+  "git commit", "writfold kb",
+]
+local_tools = ["Edit", "Write", "MultiEdit", "NotebookEdit", "Read"]
+# The soak form: anything else passes and is kept in the guard log. Read
+# `writfold kb guard log`, add what is local here or route what posts,
+# then set "ask" (on a new KB "ask" would ask at every command).
+unclassified = "log"
