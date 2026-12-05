@@ -102,8 +102,9 @@ fn paragraphs(x: &Ctx<'_>, f: &Finding, name: &str) -> String {
     let (bound, source, mode_name) = mode.map_or((0, String::new(), String::new()), |m| {
         (m.paragraph_words, m.source.clone(), m.name.clone())
     });
+    let over = excess(f).map_or_else(String::new, |n| format!(" ({n} over)"));
     let mut out = format!(
-        "failed[{name}]: the paragraph at line {} has {}; this mode takes at most {bound}\n",
+        "failed[{name}]: the paragraph at line {} has {}; this mode takes at most {bound}{over}\n",
         f.line, f.detail
     );
     out.push_str(&at(x, f, 1));
@@ -115,6 +116,35 @@ fn paragraphs(x: &Ctx<'_>, f: &Finding, name: &str) -> String {
         "  = help: split or shorten it (paragraph_words = {bound} @{place})\n"
     ));
     out
+}
+
+/// How far a bound finding is over its bound (#396): the count its detail
+/// leads with, less the bound its rule names (`max-150-words`,
+/// `max-300-chars`, `max-2-lines`). Drawn, never recorded: the receipt's
+/// detail keeps its text, so no digest moves.
+fn excess(f: &Finding) -> Option<usize> {
+    let count: usize = f.detail.split(' ').next()?.parse().ok()?;
+    let bound: usize = f
+        .rule
+        .strip_prefix("max-")?
+        .split('-')
+        .next()?
+        .parse()
+        .ok()?;
+    count.checked_sub(bound).filter(|n| *n > 0)
+}
+
+/// One line summing a failed `paragraphs.bounded` with more than one
+/// paragraph over: `3 paragraphs are over by 57 words in all`.
+fn paragraphs_total(name: &str, findings: &[Finding]) -> Option<String> {
+    let over: Vec<usize> = findings.iter().filter_map(excess).collect();
+    (base(name) == PARAGRAPHS && over.len() > 1).then(|| {
+        format!(
+            "failed[{name}]: {} paragraphs are over by {} words in all\n",
+            over.len(),
+            over.iter().fold(0usize, |a, n| a.saturating_add(*n))
+        )
+    })
 }
 
 /// The check an obligation name runs (`paragraphs.bounded@title` runs
@@ -158,7 +188,11 @@ fn finding(x: &Ctx<'_>, j: &Judged<'_>, f: &Finding) -> String {
             out
         }
         _ => {
-            let mut out = format!("failed[{name}]: {}\n", f.detail);
+            let over = match base(name) == super::config::LENGTH {
+                true => excess(f).map_or_else(String::new, |n| format!(" ({n} over)")),
+                false => String::new(),
+            };
+            let mut out = format!("failed[{name}]: {}{over}\n", f.detail);
             if f.line > 0 {
                 out.push_str(&at(x, f, 1));
             }
@@ -221,6 +255,7 @@ pub fn draw(root: &Path, c: &Candidate, judged: &[Judged<'_>]) -> String {
             Standing::Checked(State::Failed) => {
                 let room = MAX.saturating_sub(parts.len());
                 parts.extend(r.findings.iter().take(room).map(|f| finding(x, j, f)));
+                parts.extend(paragraphs_total(&j.obligation.name, &r.findings));
                 let total = usize::try_from(r.total).unwrap_or(r.findings.len());
                 let left = total.saturating_sub(room.min(r.findings.len()));
                 if left > 0 {
