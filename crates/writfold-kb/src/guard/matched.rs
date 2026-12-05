@@ -14,6 +14,7 @@ use super::rules::{self, Event, Rule};
 use crate::shell::{self, Dir, Invocation, Why};
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
+use writfold_core::rulescope::pattern_takes;
 
 /// At most this many distinct directories are judged per call; a matched
 /// invocation beyond them cannot be told ([`Why::TooMany`]).
@@ -98,6 +99,8 @@ pub struct Call<'a> {
     pub tool: &'a str,
     pub cwd: &'a Path,
     pub invocations: Vec<Invocation>,
+    /// For each invocation, whether each of its words holds an expansion.
+    pub expands: Vec<Vec<bool>>,
 }
 
 impl<'a> Call<'a> {
@@ -108,18 +111,20 @@ impl<'a> Call<'a> {
             .and_then(|t| t.get("command"))
             .and_then(Value::as_str)
             .unwrap_or("");
-        let invocations = match super::event::is_shell(input) {
+        let read = match super::event::is_shell(input) {
             true => {
                 let home = home.map(|h| h.to_string_lossy().into_owned());
-                shell::invocations(line, &cwd.to_string_lossy(), home.as_deref())
+                shell::read_invocations(line, &cwd.to_string_lossy(), home.as_deref())
             }
             false => Vec::new(),
         };
+        let (invocations, expands) = read.into_iter().unzip();
         Self {
             input,
             tool,
             cwd,
             invocations,
+            expands,
         }
     }
 
@@ -149,17 +154,21 @@ pub fn unresolved(inv: &Invocation, why: Why) -> String {
 }
 
 /// The rules matched at one place, each with the command it matched (its
-/// words, empty for a `tools` rule).
+/// words, empty for a `tools` rule) and the doubt a rule with word keys
+/// was kept on (#397).
 pub struct Group<'r> {
     pub place: Place,
     pub rules: Vec<&'r Rule>,
     pub commands: Vec<String>,
+    pub doubts: Vec<Option<String>>,
 }
+
+type Hit<'r, 'c> = (Dir, &'r Rule, Option<&'c Invocation>, Option<String>);
 
 /// The matched rules grouped by where each is judged, in order of first
 /// match; a rule is judged once per place.
 pub fn groups<'r>(loaded: &'r Loaded, call: &Call<'_>) -> Vec<Group<'r>> {
-    let mut hits: Vec<(Dir, &Rule, Option<&Invocation>)> = Vec::new();
+    let mut hits: Vec<Hit<'r, '_>> = Vec::new();
     let file = loaded
         .any(|r| !r.paths.is_empty())
         .then(|| paths::target(call.input, call.cwd))
@@ -167,25 +176,29 @@ pub fn groups<'r>(loaded: &'r Loaded, call: &Call<'_>) -> Vec<Group<'r>> {
     let cwd: PathBuf = call.cwd.components().collect();
     let here = Dir::At(cwd.to_string_lossy().into_owned());
     for rule in loaded.at(Some(call.cwd)) {
-        if rule.tools.iter().any(|t| t == call.tool)
+        let tool = call.tool.as_bytes();
+        if (rule.tools.iter()).any(|t| pattern_takes(t.as_bytes(), tool))
             && paths::admits(&rule.paths, file.as_deref())
             && spawned(&rule.spawns, call.input)
         {
-            hits.push((here.clone(), rule, None));
+            hits.push((here.clone(), rule, None, None));
         }
     }
-    for inv in &call.invocations {
+    for (k, inv) in call.invocations.iter().enumerate() {
         let dir = match &inv.dir {
             Dir::At(d) => Some(Path::new(d)),
             Dir::Unresolved(_) => None,
         };
+        let expands = call.expands.get(k).map(Vec::as_slice).unwrap_or_default();
         for rule in loaded.at(dir).filter(|r| r.names(&inv.words)) {
-            hits.push((inv.dir.clone(), rule, Some(inv)));
+            if let Some(doubt) = super::rule_words::judged(rule, inv, expands) {
+                hits.push((inv.dir.clone(), rule, Some(inv), doubt));
+            }
         }
     }
     let mut out: Vec<(Dir, Group<'r>)> = Vec::new();
     let mut judged = 0;
-    for (dir, rule, inv) in hits {
+    for (dir, rule, inv, doubt) in hits {
         let known = out.iter().any(|(d, _)| *d == dir);
         let dir = match (&dir, known) {
             (Dir::At(_), false) if judged == MOST => Dir::Unresolved(Why::TooMany),
@@ -206,6 +219,7 @@ pub fn groups<'r>(loaded: &'r Loaded, call: &Call<'_>) -> Vec<Group<'r>> {
                     place,
                     rules: Vec::new(),
                     commands: Vec::new(),
+                    doubts: Vec::new(),
                 };
                 out.push((dir, group));
                 out.len() - 1
@@ -217,6 +231,7 @@ pub fn groups<'r>(loaded: &'r Loaded, call: &Call<'_>) -> Vec<Group<'r>> {
             group
                 .commands
                 .push(inv.map(|i| i.words.join(" ")).unwrap_or_default());
+            group.doubts.push(doubt);
         }
     }
     out.into_iter().map(|(_, group)| group).collect()

@@ -281,6 +281,25 @@ read on `main` at `d02f3239`; **Now** says where each stands after v0.6.0-dev.69
 | A7 | `guard/stop.rs:71` | what a blocking stop rule's reason names | – | C: as A1 | the run and the pointer, as A1 |
 | A8 | `guard/matched.rs:191` | a fifth directory in one call | – | C: documented | unchanged: judged as an unknown place, not yet printed as `not judged` (`Call.account`, `call_whole_iff`, has no site yet) |
 
+### A rule's scope: the matchers (8)
+
+Added for [#397](https://github.com/writfold-dev/writfold/issues/397) ([RFC](../rfcs/2026-12-04-rule-scope-words-and-patterns.md)),
+read on `main` at `d02f3239`; **Now** says where each stands after v0.6.0-dev.72. Each matcher's `false`
+is a pass (`Calculus.Site.decide`, the `noMatch` row). The law for the new keys is
+`proofs/Calculus/RuleScope.lean` (`Calculus.hasWord`, `Site.appliesWords`); the kernels are
+`writfold_core::rulescope` (`any_listed`, `word_fact`, `in_word_scope`, linked; `pattern_takes`, declared out).
+
+| # | Site | Decides | Lean | Class | Now |
+|---|---|---|---|---|---|
+| M1 | `guard/rules.rs:205-207` `Rule::names` | a rule's first words name a command | `named_spec`; declared out | B: `false` is a pass, no doubt value | unchanged; the meaning of the first words is not widened. The words after them go through `command_has`/`command_lacks` (`guard/rule_words.rs` `judged`, `rulescope::in_word_scope`, L `in_word_scope_implements`): a word that did not read keeps the rule |
+| M2 | `guard/matched.rs:170` | a `tools` rule names a tool | – | C: `==` | `rulescope::pattern_takes` (`pattern_takes_spec`, `takes_exact`: a name without `*` decides as `==`) |
+| M3 | `guard/delivery_body.rs:71`, `guard/outbound.rs:159` | a listed or local tool | – | C: `==` | a listed tool: `pattern_takes`; a local tool: exact, a `*` in `local_tools` refused at load (`value.form`) |
+| M4 | `guard/delivery_body.rs:137`, `guard/outbound.rs:140` | a route, a listed command, a `local` entry names a command | `named_spec` | B | unchanged for commands; a tool route: `pattern_takes`, a `*` before the end refused |
+| M5 | `guard/paths.rs` `admits` | a `paths` glob takes the edited file | – | C | unchanged |
+| M6 | `guard/matched.rs:172` `spawned` | a `spawns` pattern takes a spawn | a spawn that does not tell its type keeps the rule | C | unchanged |
+| M7 | `guard/outbound.rs:26-37` `opaque` | a member runs its arguments | – | C: the delivery guard gives it the policy; a guard rule reads it as not named | unchanged: a stated miss for guard rules (RFC, unresolved question 1) |
+| M8 | `guard/witness.rs:38-53` `names` | what a `saw:` pattern names | – | C: row L3 of the second family | unchanged; `saw:shell:` takes no word keys (RFC, unresolved question 3) |
+
 ### L5: the 200-character cut of a shell subject
 
 The question #378 leaves open: can a command cut at 200 characters meet a `saw:shell:` requirement it should

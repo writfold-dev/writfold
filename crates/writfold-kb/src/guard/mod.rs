@@ -35,6 +35,7 @@ mod report;
 pub mod require;
 pub mod rule_check;
 mod rule_lists;
+pub mod rule_words;
 pub mod rules;
 pub mod site;
 pub mod status;

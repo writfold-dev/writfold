@@ -179,6 +179,11 @@ pub struct Rule {
     /// Commands as words (`git commit`), matched as a prefix of a simple
     /// command.
     pub commands: Vec<Vec<String>>,
+    /// `command_has` and `command_lacks` (#397): words the matched
+    /// command must hold, or must not hold, for the rule to judge it.
+    pub words: super::rule_words::Words,
+    /// Tool names; one ending in `*` takes every name that begins with the
+    /// rest ([`writfold_core::rulescope::pattern_takes`], #397).
     pub tools: Vec<String>,
     /// File-path globs with `!` exclusions ([`writfold_core::scope`]),
     /// relative to the file's repository; empty: any call of `tools`.

@@ -365,6 +365,8 @@ A body the guard **cannot read** is denied under a route. It is unread when: no 
 
 **Routes for a bundle** (built in v0.6.0-dev.43). `part.<name>=<flags>` lists the flags whose value is that part's text and `part.<name>.file=<flags>` those whose value is a path: `gh pr create: mode=pr part.title=--title,-t part.body=--body,-b part.body.file=--body-file,-F`. Such a route takes no `body=`, `file=`, `field=` or `flags=` (`value.conflict`). The call passes only when every part the route names holds the candidate's bytes for that part (trailing whitespace ignored), decided by the kernel's `parts_match`, and the candidate is otherwise postable. A part the call does not carry, cannot be read, or that differs is denied with the part named: `part title differs from candidate X's`, `part body could not be read (…)`. A route that names a part the candidate does not have is denied too, naming the parts it has. A route that names `body` alone also fits a candidate of one part.
 
+**A tool family** (built in v0.6.0-dev.72, [#397](https://github.com/writfold-dev/writfold/issues/397)). A tool route, or a `tools` entry, whose name ends in `*` takes every tool whose name begins with the rest: `mcp__forge__*: mode=pr-comment field=body` covers `mcp__forge__post` and `mcp__forge__reply`, and not `mcp__forgery`. A member the pattern takes whose input has no string at the route's field is unread, and under a route an unread body is denied, naming the field: one route over a family refuses the member that does not fit it. The denial names the member, not the pattern. A name without `*` decides as before (`writfold_core::rulescope::pattern_takes`, `takes_exact`); a `*` anywhere but at the end is `value.form`.
+
 ### Listed commands and tools: the lenient rule
 
 A Bash call that begins with a `commands` entry is read by `--body`, `-b`, `--body-file` or `-F`; a `tools` entry is guarded as a whole, its body never read. A listed call keeps the rule it had:
@@ -386,7 +388,7 @@ unclassified = "log"                            # pass | log | ask | deny
 ```
 
 - **routed** or **listed**: judged as above;
-- **local**: named by `local` or `local_tools`; it never refuses;
+- **local**: named by `local` or `local_tools`; it never refuses. `local_tools` takes exact names only: a pattern there is `value.form`, because a pass list would then pass a tool nobody has looked at;
 - **opaque**: a program that runs its arguments, which the guard cannot read: `bash -c`, `sh -c`, `zsh -c`, `eval`, `xargs`, `find -exec`, `watch`, `ssh` with a remote command, and backquote or `$(…)` substitution. It is never local, whatever the list says;
 - **unclassified**: anything else.
 

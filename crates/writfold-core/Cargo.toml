@@ -243,6 +243,13 @@ start_from = [
     "writfold_core::extent::read_witness",
     "writfold_core::extent::told",
     "writfold_core::listing::each",
+    "writfold_core::rulescope::begins",
+    "writfold_core::rulescope::word_names",
+    "writfold_core::rulescope::listed_names",
+    "writfold_core::rulescope::any_listed",
+    "writfold_core::rulescope::word_fact",
+    "writfold_core::rulescope::in_word_scope",
+    "writfold_core::rulescope::pattern_takes",
 ]
 
 

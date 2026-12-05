@@ -7,7 +7,9 @@ use crate::gate::def_check::{description, globs, schema};
 use writfold_core::diag::Report;
 use writfold_core::guard::{Action, Mode, Repeat};
 
-const KEYS: [&str; 17] = [
+const KEYS: [&str; 19] = [
+    "command_has",
+    "command_lacks",
     "spawns",
     "agents",
     "saw_since",
@@ -26,7 +28,9 @@ const KEYS: [&str; 17] = [
     "description",
     "repeat",
 ];
-const PRE: [&str; 15] = [
+const PRE: [&str; 17] = [
+    "command_has",
+    "command_lacks",
     "spawns",
     "agents",
     "saw_since",
@@ -64,7 +68,10 @@ fn spawns_and_tools(c: &mut Check<'_>) -> (Option<Vec<String>>, Option<Vec<Strin
         strings(c, key).map(|t| t.into_iter().map(|t| t.value.text).collect::<Vec<_>>())
     };
     let spawns = texts(c, "spawns");
-    let tools = texts(c, "tools").map(|t| match (&spawns, t.is_empty()) {
+    let tools = strings(c, "tools")
+        .filter(|t| super::rule_words::tool_names(c, "tools", t, true))
+        .map(|t| t.into_iter().map(|t| t.value.text).collect::<Vec<_>>());
+    let tools = tools.map(|t| match (&spawns, t.is_empty()) {
         (Some(s), true) if !s.is_empty() => SPAWN_TOOLS.iter().map(|t| (*t).to_owned()).collect(),
         _ => t,
     });
@@ -277,8 +284,8 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Rule, Report> {
     let event = event(&mut c);
     let commands = commands(&mut c);
     let (spawns, tools) = spawns_and_tools(&mut c);
-    let pre = event == Some(Event::PreToolUse);
-    let stop = event == Some(Event::Stop);
+    let (pre, stop) = (event == Some(Event::PreToolUse), event == Some(Event::Stop));
+    let words = super::rule_words::keys(&mut c, stop, commands.as_deref());
     let action = match stop {
         true => Some(None),
         false => word(&mut c, "action", true, &["deny", "ask"], Action::parse),
@@ -323,6 +330,7 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Rule, Report> {
             path: path.to_owned(),
             event,
             commands,
+            words: words?,
             tools,
             paths: paths?,
             repos: repos?,

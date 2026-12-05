@@ -26,6 +26,7 @@ import Calculus.Call
 import Calculus.Extent
 import Calculus.Listing
 import Calculus.Defaults
+import Calculus.RuleScope
 
 /-!
 # The calculus (docs/rfcs/2026-11-27-calculus-in-lean.md)

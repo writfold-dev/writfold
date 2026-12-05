@@ -2,11 +2,11 @@
 rfc: "2026-12-04-rule-scope-words-and-patterns"
 title: "A rule's scope, told or doubted: `command_has`, `command_lacks`, and tool-name patterns"
 status: accepted
-implementation: not-started
+implementation: complete
 authors:
   - tknawara
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-05
 issue: "https://github.com/writfold-dev/writfold/issues/397"
 milestone: "v0.6.0-dev.74"
 supersedes: []
@@ -338,3 +338,29 @@ them; no record holds either.
   `Site.applies` so that a word that did not read keeps the rule. Patterns
   are refused in a pass list. Accepted under the owner's standing
   acceptance; not yet reviewed by the owner. Nothing is implemented.
+- 2026-12-05: implemented for v0.6.0-dev.72 (milestone v0.6.0-dev.74).
+  Amended in the doing: the kernels are a new top-level module,
+  `writfold_core::rulescope`, not `command/mod.rs`, so that no existing
+  translation file or mutant cone moves (#402), and are named so that no
+  last name part is a field the proofs write (`among` is `any_listed`,
+  with `word_names` and `listed_names` under it; `takes` is
+  `pattern_takes`, whose parameter is `tool`, since Lean reserves
+  `name`). `hasWord` takes the relation by which a listed word names a
+  word as a parameter (the kernel's: the word, or the word with
+  `=value`), and the composition with `account::search` is a kernel,
+  `word_fact`, linked to it; `in_word_scope` asks `guard::applies` with an
+  absent key as `Met`/`Unmet` and is linked to `Site.appliesWords`, which
+  carries `word_doubt_keeps_rule` and `no_word_keys_unchanged` (the
+  `guard.applies` link is unchanged). `has-unread-is-no` and
+  `lacks-doubt-drops-rule` are core mutants over the law, beside
+  `has-word-misses-witness` and `words-absent-has-excludes`; the kernel
+  mutants are `among-first-word-only`, `takes-everything`,
+  `takes-ignores-prefix`, `takes-star-changes-exact` (which breaks
+  `pattern_takes_spec`; `takes_exact` is derived from it),
+  `begins-skips-first`, `word-names-ignores-value`,
+  `listed-names-skips-last`, `word-fact-unread-unmet`,
+  `scope-absent-has-excludes` and `scope-ignores-lacks`. A tool route over
+  a family names the member, not the pattern, in its denials. The RFC's
+  `among_spec` is `listed_word_spec`: `find` has an `among_spec`, and a
+  second file declaring the name would bind it to that claim. Rows M1 to
+  M8 are in the decision-site inventory with where each stands.

@@ -1136,6 +1136,26 @@ CORE_MUTANTS = (
                "  complete : ∀ i, i < n → ∃ u ∈ units, i ∈ u\n",
                "",
                ("Calculus.enumerated_cover_is_whole",)),
+    # a rule's scope (#397, law U at a command's words): "none of these" needs every word read
+    CoreMutant("has-unread-is-no", "RuleScope.lean",
+               "  search (allRead words) (listedIn names listed words)",
+               "  search true (listedIn names listed words)",
+               ("Calculus.unread_word_never_no", "Calculus.has_word_no_iff")),
+    # a rule's scope: a listed word that is there is the witness
+    CoreMutant("has-word-misses-witness", "RuleScope.lean",
+               "  words.any fun w => w.any fun x => listed.any fun l => names l x",
+               "  words.any fun w => w.any fun _ => false",
+               ("Calculus.has_word_yes_iff",)),
+    # a rule's scope (law S): a doubt on command_lacks keeps the rule
+    CoreMutant("lacks-doubt-drops-rule", "RuleScope.lean",
+               "def Site.appliesWords (has lacks : Tri) : Bool := Site.applies has lacks",
+               "def Site.appliesWords (has lacks : Tri) : Bool :=\n  Site.applies has (if lacks == .no then .no else .yes)",
+               ("Calculus.word_doubt_keeps_rule", "Calculus.words_skip_needs_told")),
+    # a rule's scope: an absent command_has takes every command
+    CoreMutant("words-absent-has-excludes", "RuleScope.lean",
+               "  if has.isEmpty then .yes else hasWord names has ws",
+               "  if has.isEmpty then .no else hasWord names has ws",
+               ("Calculus.absent_keys_take_every_command", "Calculus.unread_never_excludes_has")),
 )
 
 
@@ -1178,6 +1198,8 @@ def calibrate_core(mutant: CoreMutant, scratch: Path) -> None:
 # a mutated definition breaks the claims they follow from, and these still
 # build. Each names what it follows from, so the list is reviewed with it.
 DERIVED = {
+    "Calculus.has_word_eq_yes_iff": "has_word_yes_iff at equality: hasWord over decide (a = b)",
+    "Calculus.no_word_keys_unchanged": "unscoped_applies: Site.appliesWords is Site.applies, whose told row it is",
     "Calculus.History.ends_ignore_derived": "derived_never_a_record: the count reads the records, which history does not change",
     "Calculus.History.out_ignores_derived": "derived_never_a_record: out: reads the records, which history does not change",
     "Calculus.History.in_ignores_derived": "derived_never_a_record: in: reads the records, which history does not change",

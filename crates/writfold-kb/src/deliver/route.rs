@@ -15,6 +15,7 @@
 //! part.body.file=--body-file,-F`. It takes no `body=`, `file=`, `field=`
 //! or `flags=`.
 use crate::defs::{Check, Spanned, Text};
+use crate::guard::rule_words::tool_pattern;
 use std::path::Path;
 
 /// One route.
@@ -165,6 +166,12 @@ pub fn read(
     if let Some((why, label)) = fault {
         c.error("value.conflict", Some(entry.span), why)
             .label(label);
+        ok = false;
+    }
+    if route.is_tool() && !tool_pattern(&route.name()) {
+        let why = format!("tool route {:?} may hold one `*`, at its end", route.name());
+        c.error("value.form", Some(entry.span), why)
+            .label("a `*` before the end");
         ok = false;
     }
     if let (Some(mode), Some(root)) = (&route.mode, root)

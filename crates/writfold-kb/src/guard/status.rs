@@ -263,6 +263,7 @@ fn description(rule: &Rule) -> String {
         text.push(' ');
         text.push_str(word);
     }
+    text.push_str(&rule.words.shown());
     text.push_str(" requires");
     for require in &rule.require {
         text.push(' ');
