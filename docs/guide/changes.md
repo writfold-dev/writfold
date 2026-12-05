@@ -6,6 +6,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.73
+
+- **Release tooling only: cargo-tauten 0.9.1** ([#400](https://github.com/writfold-dev/writfold/issues/400)). Field notation in a proof now binds a declaration only through a type (tauten-dev/tauten#124), so a new kernel's declarations no longer become inputs of unrelated claims. No command, answer or exit code changes; the proof record is re-keyed once.
+
 ## v0.6.0-dev.72
 
 Law first: what the new keys say of a command is stated in `proofs/Calculus/RuleScope.lean` (`Calculus.hasWord`, `Site.appliesWords`, instances of `search` and `Site.applies`), decided by the proved kernel `writfold_core::rulescope` and only then wired ([laws](../writfold/laws.md)).
