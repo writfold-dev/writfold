@@ -204,8 +204,9 @@ fn git_options(words: &[Word], mut dir: Dir, home: Option<&str>) -> (usize, Dir)
     (k.min(words.len()), dir)
 }
 
-/// One simple command as an invocation at `dir`.
-fn invocation(words: &[Word], dir: &Dir, home: Option<&str>) -> Invocation {
+/// One simple command as an invocation at `dir`, with whether each of its
+/// words holds an expansion.
+fn invocation(words: &[Word], dir: &Dir, home: Option<&str>) -> (Invocation, Vec<bool>) {
     let (start, git_dir) = skipped(words);
     let words = words.get(start..).unwrap_or_default();
     let mut dir = match git_dir {
@@ -213,29 +214,37 @@ fn invocation(words: &[Word], dir: &Dir, home: Option<&str>) -> Invocation {
         false => dir.clone(),
     };
     let mut out: Vec<String> = Vec::new();
+    let mut expands: Vec<bool> = Vec::new();
     let Some(first) = words.first() else {
-        return Invocation { words: out, dir };
+        return (Invocation { words: out, dir }, expands);
     };
     out.push(String::from(name(&first.text)));
+    expands.push(first.expands);
     let mut rest = 1;
     if name(&first.text) == "git" {
         let (k, at) = git_options(words, dir, home);
         rest = k;
         dir = at;
     }
-    out.extend(
-        words
-            .get(rest..)
-            .unwrap_or_default()
-            .iter()
-            .map(|w| w.text.clone()),
-    );
-    Invocation { words: out, dir }
+    for word in words.get(rest..).unwrap_or_default() {
+        out.push(word.text.clone());
+        expands.push(word.expands);
+    }
+    (Invocation { words: out, dir }, expands)
 }
 
 /// Every simple command of `line` as an invocation with its directory,
 /// starting at `cwd` (absolute); `home` is `HOME`, if known.
 pub fn invocations(line: &str, cwd: &str, home: Option<&str>) -> Vec<Invocation> {
+    read_invocations(line, cwd, home)
+        .into_iter()
+        .map(|(inv, _)| inv)
+        .collect()
+}
+
+/// [`invocations`], each with whether each of its words holds an
+/// expansion (`$…` or a backquote): such a word was not read.
+pub fn read_invocations(line: &str, cwd: &str, home: Option<&str>) -> Vec<(Invocation, Vec<bool>)> {
     let all = pieces(line);
     let mut out = Vec::new();
     let mut dir = Dir::At(normal(cwd));

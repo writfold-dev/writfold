@@ -4,6 +4,7 @@
 use super::config::{Deny, Guard, Rule, is_name};
 use crate::defs::{Check, Spanned, Text};
 use crate::gate::def_check::schema;
+use crate::guard::rule_words::tool_names;
 use writfold_core::delivery::outbound::Unclassified;
 use writfold_core::diag::Report;
 
@@ -152,6 +153,7 @@ pub fn guard(path: &str, text: &str, root: Option<&std::path::Path>) -> Result<G
         ok = false;
     }
     let tools = list(&mut c, "tools");
+    ok &= tool_names(&mut c, "tools", tools.as_deref().unwrap_or_default(), true);
     let taken: Vec<String> = (commands.iter().flatten())
         .chain(tools.iter().flatten())
         .map(|w| w.str().split_whitespace().collect::<Vec<_>>().join(" "))
@@ -168,6 +170,12 @@ pub fn guard(path: &str, text: &str, root: Option<&std::path::Path>) -> Result<G
     }
     let local = list(&mut c, "local");
     let local_tools = list(&mut c, "local_tools");
+    ok &= tool_names(
+        &mut c,
+        "local_tools",
+        local_tools.as_deref().unwrap_or_default(),
+        false,
+    );
     let unclassified = policy(&mut c);
     let guard = (|| {
         let local = words(local?);

@@ -158,17 +158,23 @@ fn account(
     (rows, carried, refusal::carried_line(&members, decision))
 }
 
-/// One judged rule's refusal text, naming its command and the run it read
-/// ([`refused`]), and its stderr notes.
+/// One judged rule's refusal text, naming its command, the doubt a rule
+/// with word keys was kept on (#397) and the run it read ([`refused`]),
+/// and its stderr notes.
 fn say(
     out: &mut Decided,
     (rule, owed, judged): (&Rule, &[Owed], &call::Ruled),
-    member: &str,
+    (member, doubt): (&str, Option<&str>),
     context: &Context,
 ) {
     let tail = "a guard, not enforcement";
     let shown = refusal::shown(member);
-    let text = refused(rule, owed, tail, Some(&shown), Some(&context.read));
+    let mut text = refused(rule, owed, tail, Some(&shown), Some(&context.read));
+    if let Some(doubt) = doubt {
+        let said = format!("refused for `{shown}`; ");
+        let kept = format!("{said}{doubt}, and a doubt keeps the rule; ");
+        text = text.replacen(&said, &kept, 1);
+    }
     out.stderr.push_str(&notes(rule, owed, &text));
     if call::ruled(judged) != Decision::Pass && !out.reasons.contains(&text) {
         out.reasons.push(text);
@@ -221,7 +227,10 @@ pub fn judge(
             Place::At(d) => Some(d.display().to_string()),
             Place::Unknown(_) => None,
         };
-        for ((rule, owed), command) in group.rules.iter().zip(results).zip(&group.commands) {
+        let (commands, doubts) = (&group.commands, &group.doubts);
+        for (((rule, owed), command), doubt) in
+            group.rules.iter().zip(results).zip(commands).zip(doubts)
+        {
             let Some(owed) = owed else { continue };
             let facts: Vec<Fact> = owed.iter().map(|o| o.fact).collect();
             let judged = call::Ruled {
@@ -233,7 +242,12 @@ pub fn judge(
                 true => tool,
                 false => command.as_str(),
             };
-            say(&mut out, (rule, &owed, &judged), member, &context);
+            say(
+                &mut out,
+                (rule, &owed, &judged),
+                (member, doubt.as_deref()),
+                &context,
+            );
             out.rules.push(row(rule, &owed, command, &context));
             owns.push((member.to_owned(), call::ruled(&judged)));
             ruled.push(judged);

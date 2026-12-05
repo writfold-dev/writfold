@@ -100,8 +100,9 @@ fn guard_rows(root: &Path, cwd: &Path) -> Vec<Row> {
                 kind: "guard",
                 id: r.id.clone(),
                 text: format!(
-                    "{event} {}{paths} requires {} (a guard, not enforcement)",
+                    "{event} {}{}{paths} requires {} (a guard, not enforcement)",
                     what.join(","),
+                    r.words.shown(),
                     require.join(" ")
                 ),
                 path: Some(r.path.clone()),

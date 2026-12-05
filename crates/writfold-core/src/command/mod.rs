@@ -40,7 +40,7 @@ mod tests;
 
 use alloc::string::String;
 use alloc::vec::Vec;
-pub use invoke::{invocations, resolve};
+pub use invoke::{invocations, read_invocations, resolve};
 pub use read::{Piece, Sep, pieces};
 
 /// One word of a command, with its quotes removed.

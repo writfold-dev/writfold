@@ -8,6 +8,7 @@ use crate::shell::{self, Dir, Word};
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
 use writfold_core::delivery::Unread;
+use writfold_core::rulescope::pattern_takes;
 
 /// The body flags a listed command is read by, with whether each names a
 /// file.
@@ -56,11 +57,10 @@ pub fn routed(r: &Route, read: Read) -> Matched {
 /// The call `input` makes, when the guard covers it.
 pub fn matched(guard: &Guard, input: &Map<String, Value>, cwd: &Path) -> Option<Matched> {
     let tool = input.get("tool_name").and_then(Value::as_str).unwrap_or("");
-    if let Some(r) = guard
-        .routes
-        .iter()
-        .find(|r| r.is_tool() && r.name() == tool)
-    {
+    // A tool route or a listed tool ending in `*` takes every tool whose
+    // name begins with the rest (#397, `pattern_takes`).
+    let takes = |pattern: &str| pattern_takes(pattern.as_bytes(), tool.as_bytes());
+    if let Some(r) = (guard.routes.iter()).find(|r| r.is_tool() && takes(&r.name())) {
         let field = r.field.as_deref().unwrap_or("");
         let text = input
             .get("tool_input")
@@ -70,9 +70,12 @@ pub fn matched(guard: &Guard, input: &Map<String, Value>, cwd: &Path) -> Option<
             Some(t) => Read::Bytes(t.as_bytes().to_vec()),
             None => Read::Unread(format!("the tool input has no string at {field}")),
         };
-        return Some(routed(r, read));
+        return Some(Matched {
+            name: tool.to_owned(),
+            ..routed(r, read)
+        });
     }
-    if guard.tools.iter().any(|t| t == tool) {
+    if guard.tools.iter().any(|t| takes(t)) {
         return Some(Matched {
             name: tool.to_owned(),
             mode: None,

@@ -1,4 +1,4 @@
-use super::{Dir, Invocation, Why, command, invocations, matches, segments};
+use super::{Dir, Invocation, Why, command, invocations, matches, read_invocations, segments};
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
@@ -211,4 +211,18 @@ fn rule_8_home_and_rule_9_never_guessed() {
     for (line, why) in unresolved {
         assert_eq!(hits(line, "git commit"), [Dir::Unresolved(why)], "{line}");
     }
+}
+
+#[test]
+fn each_invocation_word_says_whether_it_expands() {
+    let line = "FOO=1 git -C /x push $FLAGS \"--force\" 'a$b' \"${X}y\"";
+    let read = read_invocations(line, CWD, HOME);
+    assert_eq!(read.len(), 1, "{read:?}");
+    let (invs, expands): (Vec<Invocation>, Vec<Vec<bool>>) = read.into_iter().unzip();
+    assert_eq!(
+        invs.iter().map(|i| i.words.clone()).collect::<Vec<_>>(),
+        [words("git push $FLAGS --force a$b ${X}y")]
+    );
+    assert_eq!(expands, [[false, false, true, false, false, true]]);
+    assert_eq!(all(line), invs, "the same invocations");
 }
