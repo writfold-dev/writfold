@@ -1,27 +1,32 @@
 #!/usr/bin/env python3
 """Which extracted declarations each claim's recorded result is bound to (#400).
 
-cargo-tauten 0.6.0 binds every claim to `lean:<decl>` inputs: the extracted
+cargo-tauten binds every claim to `lean:<decl>` inputs: the extracted
 declarations reachable from its function and from every name its bound proof
 files mention (the files declaring its theorems and the local files they
 import). A name written after a `.` whose left side is not a namespace of the
 translation (`row.outcome`, `Calculus.whole`, `.outcome`) is read as field
-notation and binds every declaration it is a dotted suffix of. When any of
+notation. Up to 0.6.0 (the broad rule) it binds every declaration it is a
+dotted suffix of; from 0.9.0 (tauten#124, the narrowed rule below, the
+default here) only those `N.f` where `N` is itself a declaration. When any of
 those inputs differs from the record, the claim's mutants re-run on a ship
 run. This replays that rule (tauten's `proofs/inputs.rs` and
-`proofs/mention.rs` at 0.6.0, read, not run), to say before a claims run
-which claims will re-run for their `lean:` inputs and what bound each moved
-declaration to them. Tauten decides; this only reports.
+`proofs/mention.rs`, read, not run), to say before a claims run which claims
+will re-run for their `lean:` inputs and what bound each moved declaration to
+them. Tauten decides; this only reports. On the dev.72 tree and record the
+narrowed replay names the same 358 of 390 claims stale as cargo-tauten 0.9.1's
+ship plan, and the broad replay none, as 0.6.0 did.
 
     python3 scripts/lean_bindings.py                each declaration whose binding moved since the
                                                     record, the claims that hold it, and why
     python3 scripts/lean_bindings.py --brief        the same, the 8 declarations in most claims
                                                     (scripts/release claims prints it before the gate)
     python3 scripts/lean_bindings.py --explain DECL which claims bind DECL (e.g. gate.input.whole), and why
-    python3 scripts/lean_bindings.py --narrowed --explain DECL | --check-uses LOG
-                                                    the same under the narrowed field rule proposed to
-                                                    tauten (#400): field notation reaches `N.f` only
-                                                    when `N` is itself a declaration (a type)
+    python3 scripts/lean_bindings.py --broad [--brief | --explain DECL]
+                                                    the same under cargo-tauten 0.6.0's broad field rule
+                                                    (the default is 0.9.x's narrowed rule, #400: field
+                                                    notation reaches `N.f` only when `N` is itself a
+                                                    declaration, a type)
     python3 scripts/lean_bindings.py --check-uses LOG
                                                     the `uses` control replayed on a gate log: every
                                                     extracted declaration a claim's proofs use is bound,
@@ -451,20 +456,20 @@ def record(proofs: Path) -> dict:
         return {}
 
 
-def moved(tree: Tree, plan: list[dict], recorded: dict):
+def moved(tree: Tree, plan: list[dict], recorded: dict, narrowed: bool = True):
     """Each claim of the plan whose `lean:` inputs differ from the record's:
     (claim, the keys that differ, recorded and current prints, reasons,
     parents)."""
     old = {c["lean"]: c for c in recorded.get("claims", [])}
     for claim in plan:
-        prints, why, parent = tree.binding(claim)
+        prints, why, parent = tree.binding(claim, narrowed)
         before = {k: v for k, v in old.get(claim["lean"], {}).get("inputs", {}).items() if k.startswith("lean:")}
         keys = sorted(k for k in set(prints) | set(before) if prints.get(k) != before.get(k))
         if keys:
             yield claim, keys, before, prints, why, parent
 
 
-def report(top: int = 3, declared: int = 0) -> list[str]:
+def report(top: int = 3, declared: int = 0, narrowed: bool = True) -> list[str]:
     """`declared` keeps that many declarations, most claims first (0: all)."""
     proofs = ROOT / "proofs"
     tree, plan, recorded = Tree.at(proofs), claims(proofs), record(proofs)
@@ -474,7 +479,7 @@ def report(top: int = 3, declared: int = 0) -> list[str]:
     held: Counter = Counter()
     state: dict[str, str] = {}
     stale, mutants = 0, set()
-    for claim, keys, before, prints, why, parent in moved(tree, plan, recorded):
+    for claim, keys, before, prints, why, parent in moved(tree, plan, recorded, narrowed):
         stale += 1
         mutants |= set(claim.get("mutants", []))
         for key in keys:
@@ -548,7 +553,7 @@ def check_uses(log: Path) -> list[str]:
             used = {declaration_of(tree, u) for t in claim.get("theorems", []) for u in uses.get(t, [])}
             misses.update(f"{claim['lean']}: {d}" for d in used - {None} if f"lean:{d}" not in prints)
         sizes.sort()
-        lines.append(f"{'narrowed' if narrowed else '0.6.0'}: {sum(misses.values())} used declaration(s) unbound; "
+        lines.append(f"{'narrowed (0.9.x)' if narrowed else 'broad (0.6.0)'}: {sum(misses.values())} used declaration(s) unbound; "
                      f"`lean:` inputs per claim mean {sum(sizes) / max(len(sizes), 1):.1f}, "
                      f"median {sizes[len(sizes) // 2] if sizes else 0}")
         lines += [f"  {m}" for m in sorted(misses)]
@@ -603,18 +608,18 @@ def self_test() -> None:
 
 
 def main(argv: list[str]) -> int:
-    narrowed = "--narrowed" in argv
-    args = [a for a in argv if a != "--narrowed"]
+    narrowed = "--broad" not in argv
+    args = [a for a in argv if a != "--broad"]
     if args == ["--self-test"]:
         self_test()
     elif len(args) == 2 and args[0] == "--explain":
         print("\n".join(explain(args[1], narrowed)))
     elif len(args) == 2 and args[0] == "--check-uses":
         print("\n".join(check_uses(Path(args[1]))))
-    elif not args and not narrowed:
-        print("\n".join(report()))
-    elif args == ["--brief"] and not narrowed:
-        print("\n".join(report(top=2, declared=8)))
+    elif not args:
+        print("\n".join(report(narrowed=narrowed)))
+    elif args == ["--brief"]:
+        print("\n".join(report(top=2, declared=8, narrowed=narrowed)))
     else:
         print(__doc__, file=sys.stderr)
         return 2

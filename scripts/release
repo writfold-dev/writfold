@@ -20,7 +20,7 @@ steps are resumable (a step already done is reported and skipped).
                                          file is newly exposed, those are tried before the gate (#401)
   scripts/release claims --try           only the new and changed mutants and those an existing file is
                                          newly exposed to, through `cargo tauten proofs try --mutants a b c`
-                                         (space-separated names; records nothing)
+                                         (records nothing; tauten refuses an unknown name)
   scripts/release build COMMIT           musl binary + .sha256 from a detached worktree, smoke-tested
   scripts/release timing COMMIT          build, then hold `find` and session start to their latency budget (#222)
   scripts/release publish COMMIT         refuse a commit `writfold kb gate status` does not call gated
@@ -159,11 +159,11 @@ def at_risk() -> tuple[list[str], list[str], list[str]]:
 
 
 def try_mutants(tauten: str, names: list[str]) -> int:
-    """`cargo tauten proofs try --mutants a b c` (#401): the names are
-    separate arguments; one comma-joined argument is a single name no claim
-    lists. The core mutants are not run: no claim names one."""
-    if bad := [n for n in names if "," in n or not n]:
-        raise SystemExit(f"release: not a mutant name: {bad}")
+    """`cargo tauten proofs try --mutants a b c` (#401). Since cargo-tauten
+    0.9.0 `--mutants` takes names separated by spaces or commas and refuses
+    (exit 2, before the gate) a name no claim lists and no `[[mutant]]`
+    declares; these are passed space-separated. The core mutants are not
+    run: no claim names one."""
     result = subprocess.run([tauten, "tauten", "proofs", "try", "--mutants", *names], cwd=ROOT, check=False,
                             env=dict(os.environ, WRITFOLD_CORE_MUTANTS="none"))
     return result.returncode

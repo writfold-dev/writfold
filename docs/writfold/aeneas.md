@@ -216,11 +216,12 @@ file the mutant changed, those files, and everything they import. So:
   re-ran 476 mutants. `scripts/release claims` prints, before the gate, each
   declaration whose binding moved, the claims holding it and the token that
   bound it (`python3 scripts/lean_bindings.py`, `--explain DECL`; a replay of
-  tauten's rule that decides nothing). Until tauten narrows the rule (asked
-  upstream; decision 17 of the RFC), a new kernel function whose last name
-  part is a word the proofs use as a field or calculus name (`whole`,
-  `outcome`, `held`, `met`, ...) binds every claim that writes it:
-  `lean_bindings.py --explain` the name before choosing it.
+  tauten's rule that decides nothing). cargo-tauten 0.9.1 (pinned since
+  #400; tauten#124, decision 17 of the RFC) narrows the rule: field notation
+  binds `N.f` only when `N` is itself a declaration (a type), not a Rust
+  module path such as `gate.input`. `lean_bindings.py` replays that rule by
+  default (`--broad` replays 0.6.0's); `--explain` a name that is also a
+  type's field before choosing it.
 
 | Tree | Lean files | Translation modules | Median cone (function modules) | Cones holding `Types.lean` |
 |---|---|---|---|---|
