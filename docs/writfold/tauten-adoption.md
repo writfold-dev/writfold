@@ -1,6 +1,6 @@
 # tauten adoption
 
-## Current state (cargo-tauten 0.6.0, 4 December 2026)
+## Current state (cargo-tauten 0.9.1, 5 December 2026)
 
 tauten is a strictness profile for agent-written Rust: each crate declares a
 tier, and `cargo tauten check` applies that tier's rules (clippy lints plus
@@ -8,15 +8,18 @@ tauten's structural checks). The end state and its steps are in the
 [adoption RFC](../rfcs/2026-11-27-tauten-adoption.md), tracked in
 [#171](https://github.com/writfold-dev/writfold/issues/171).
 
-- **Pinned version:** `cargo-tauten` 0.6.0 from crates.io, installed in the
+- **Pinned version:** `cargo-tauten` 0.9.1 from crates.io, installed in the
   tools image (`docker/Dockerfile.tools`) and named in `toolchains.lock.json`
   ([#100](https://github.com/writfold-dev/writfold/issues/100); moved from
-  0.2.2 in [#361](https://github.com/writfold-dev/writfold/issues/361), see
-  [Moving the pin to 0.6.0](#moving-the-pin-to-060-4-december-2026)). The lint and
+  0.6.0 in [#400](https://github.com/writfold-dev/writfold/issues/400), see
+  [Moving the pin to 0.9.1](#moving-the-pin-to-091-5-december-2026)). The lint and
   the claims use it. `scripts/tauten-check` and `scripts/release claims`
   compare `cargo tauten --version` with the lock and exit 2 on a mismatch;
   `scripts/tauten-check --any-version` is for trying another version and no
   gate passes it ([#174](https://github.com/writfold-dev/writfold/issues/174)).
+  The committed record was made by 0.6.0: 0.9.1 binds fewer `lean:` inputs
+  (tauten#124) and finds it stale for 358 of 390 claims until the next
+  `scripts/release claims` records the new keys (594 of 639 mutants re-run).
 - **What the quality gate requires** ([#173](https://github.com/writfold-dev/writfold/issues/173)):
   its `tauten-check` step (`scripts/tauten_step.py`) runs `cargo tauten check`
   offline and passes when no error-level finding lies outside
@@ -64,7 +67,7 @@ tauten's structural checks). The end state and its steps are in the
   changed Lean file with the number of mutants whose cone holds it and the
   imports or theorem files that brought it there (#389).
 - **Agent profile:** [`AGENTS.tauten.md`](../../AGENTS.tauten.md) is the
-  profile 0.6.0 writes (`cargo tauten init --write` in an empty workspace),
+  profile 0.9.1 writes (`cargo tauten init --write` in an empty workspace),
   copied in unchanged. Two points where `AGENTS.md` wins, which the profile does not
   know: kernel arithmetic and indexing in extracted code are left to the
   proofs, and the profile's "Proved kernel code" notes name tauten's
@@ -73,8 +76,8 @@ tauten's structural checks). The end state and its steps are in the
 
 ## Moving the pin
 
-One issue per move (the last was [#361](https://github.com/writfold-dev/writfold/issues/361),
-0.2.2 to 0.6.0):
+One issue per move (the last was [#400](https://github.com/writfold-dev/writfold/issues/400),
+0.6.0 to 0.9.1):
 
 1. Rebuild the tools image with the new version (`docker/Dockerfile.tools`)
    and update `toolchains.lock.json`.
@@ -95,6 +98,62 @@ One issue per move (the last was [#361](https://github.com/writfold-dev/writfold
 The sections below are the dated record of the pilot; no earlier result is
 relabelled. Where they name a revision or say "not a gate", that was true
 when written.
+
+### Moving the pin to 0.9.1 (5 December 2026)
+
+[#400](https://github.com/writfold-dev/writfold/issues/400) with
+[#401](https://github.com/writfold-dev/writfold/issues/401): tauten v0.9.1
+(`01bc4d37`) carries both fixes Writfold asked for. The procedure is the one
+for 0.6.0 below.
+
+- **Image.** `docker/Dockerfile.tools` installs 0.9.1; every earlier layer came
+  from the build cache (the apt layer included). The new image,
+  `writfold-tools@sha256:b2600cc1…`, was built under its own tag
+  (`writfold-tools:tauten-091`); the admitted 0.6.0 image was not retagged.
+  `scripts/gate bootstrap --tool-image` on it gives an observation that
+  differs from the retained one only in the `cargo-tauten` executable
+  (`ddf2eefd…`) and its `--version` line. That digest is of our `cargo
+  install --locked` build, not of upstream's musl release binary
+  (`705d4a25…`). The lock's image reference and ID, executable digest
+  and observation digest (`0f9c9564…`) change with it (owner to confirm
+  before merge). The host's `cargo-tauten` is 0.9.1 too (the release
+  preflight compares it with the lock).
+- **Findings.** 0.6.0 and 0.9.1 over the same tree (dev.72) with `--format
+  json`: the same 2072 findings by rule, file, line and column. No new rule
+  fires (0.7.0's closed dependency lists, TAU-T003, and `ureq` in TAU-A001
+  find nothing here); the baseline is unchanged. What differs is TAU-R003:
+  0.9.1 reports the committed record (made by 0.6.0 at `58152a6f`) stale for
+  358 of 390 claims, each for a `lean:` input the narrowed rule no longer
+  binds, so of the 329 kernel sites 0.6.0 showed as subsumed 53 stay
+  subsumed and 276 are errors (269 owed to TAU-R003; 7 in `plan.rs` take the
+  places of `plan::splice`'s baselined ones, which count by file). The first
+  claims run after the move records the new keys and restores the
+  subsumption; until then the quality gate's `tauten-check` fails on the
+  stale record.
+- **Ship plan** (`cargo tauten proofs --level ship --plan`, 0.9.1, dev.72):
+  358 claims stale, 32 fresh; 594 mutants to run, 45 reused; no refusals.
+  The keys most often named: `bind.Issuer` (72 claims), `account.left` (53),
+  `bind.Bound` (43), `decision.Needs` (41), `account.Member` (40).
+- **Replay.** `scripts/lean_bindings.py` now replays the narrowed rule by
+  default (`--broad` keeps 0.6.0's). Against the same record it names the
+  same 358 claims and 594 mutants as 0.9.1's plan, claim by claim, and for
+  each stale claim the key 0.9.1 names is among the replay's moved keys.
+- **Profile.** `cargo tauten init --write` from 0.9.1 in an empty workspace
+  differs from 0.6.0's only in its header line; copied in.
+- **Changelog** (0.7.0 to 0.9.1). Record format, gate protocol and flags are
+  unchanged; `proofs/tauten-gate.sh` and `proofs/tauten_gate.py` are
+  untouched. 0.7.0: declared bans, closed `allowed-deps` lists in every tier,
+  `ureq` in the network list. 0.8.0: `check --structure-only` no longer
+  reports Clippy baseline entries stale. 0.9.0: the narrowed field rule
+  (tauten#124), which re-keys `lean:` inputs once; `proofs try --mutants` and
+  `--theorems` take names separated by spaces or commas and refuse an
+  unknown name with exit 2 before the gate (#401), so `scripts/release`'s
+  `try_mutants` dropped its own comma refusal (it still passes the names
+  space-separated); Lean machine lemmas Writfold does not use. 0.9.1: a
+  release fix only.
+- **Not yet measured:** the first ship run under 0.9.1 (which re-runs the
+  594 mutants above) and how many mutants later ship runs re-run under the
+  narrowed rule. Both need a recording run, which is the owner's.
 
 ### Moving the pin to 0.6.0 (4 December 2026)
 
