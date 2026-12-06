@@ -81,8 +81,13 @@ services:
     command: [cargo, build, --workspace, --release, --target, x86_64-unknown-linux-musl, --locked, --offline]
 
 volumes:
+  # One build cache per worktree: a single shared target grew to hundreds of GB.
+  # scripts/writfold_gate.py sets both variables; plain `docker compose` uses "manual".
+  # docker-tidy (workstation-ops) removes a volume once its worktree path is gone.
   cargo-target:
-    name: writfold-rust-1.98.0-target
+    name: writfold-${WRITFOLD_WORKTREE:-manual}-rust-1.98.0-target
+    labels:
+      workstation.worktree: ${WRITFOLD_WORKTREE_PATH:-}
   cargo-registry:
     name: writfold-rust-1.98.0-registry
   cargo-git:
