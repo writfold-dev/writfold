@@ -109,3 +109,5 @@ import Writfold.Each
 import Writfold.Conform.Extent
 import Writfold.RuleScope
 import Writfold.Conform.RuleScope
+import Writfold.Receiver
+import Writfold.Conform.Receiver

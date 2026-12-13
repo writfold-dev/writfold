@@ -2,7 +2,7 @@
 rfc: "2026-12-05-receiver-origins"
 title: "Law P at the receiver: whose inputs decided a handoff?"
 status: accepted
-implementation: not-started
+implementation: in-progress
 authors:
   - tknawara
 created: 2026-12-05
@@ -286,3 +286,6 @@ For v0.6.0-dev.74:
 - 2026-12-13: resumed against `89f67e75`; distinguished the local call
   from the launching site's trust and kept forge networking outside
   `apps/writfold`. No hosted exercise or implementation receipt is claimed.
+- 2026-12-13: Added the unwired `receiver` kernel, calculus, links and mutant
+  declarations. These sources do not constitute a recorded proof run. The CLI
+  and recipes must wait for verification of the integrated tree.

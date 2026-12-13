@@ -92,6 +92,8 @@ public import Extracted.WritfoldCore.Publish
 public import Extracted.WritfoldCore.Publish.Types
 public import Extracted.WritfoldCore.Query
 public import Extracted.WritfoldCore.Query.Types
+public import Extracted.WritfoldCore.Receiver
+public import Extracted.WritfoldCore.Receiver.Types
 public import Extracted.WritfoldCore.Referent
 public import Extracted.WritfoldCore.Referent.Types
 public import Extracted.WritfoldCore.Revision

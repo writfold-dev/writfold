@@ -6726,3 +6726,59 @@ mutants = [
   "takes-ignores-prefix",
   "takes-star-changes-exact",
 ]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/receiver.rs"
+function = "origin_fact"
+lean = "writfold_core.receiver.origin_fact"
+theorems = [
+  "Writfold.Core.Receiver.origin_fact_spec",
+  "Writfold.Core.Receiver.origin_fact_total",
+  "Writfold.Core.Conform.originOf_onto",
+  "Writfold.Core.Conform.origin_fact_implements",
+]
+total = "Writfold.Core.Receiver.origin_fact_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "given-met",
+  "candidate-unknown",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/receiver.rs"
+function = "both_facts"
+lean = "writfold_core.receiver.both_facts"
+theorems = [
+  "Writfold.Core.Receiver.both_facts_spec",
+  "Writfold.Core.Receiver.both_facts_total",
+  "Writfold.Core.Conform.both_facts_implements",
+]
+total = "Writfold.Core.Receiver.both_facts_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "doubt-before-refusal",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/receiver.rs"
+function = "received"
+lean = "writfold_core.receiver.received"
+theorems = [
+  "Writfold.Core.Receiver.received_spec",
+  "Writfold.Core.Receiver.received_total",
+  "Writfold.Core.Receiver.received_candidate_refused",
+  "Writfold.Core.Receiver.received_given_untold",
+  "Writfold.Core.Receiver.received_own_keeps",
+  "Writfold.Core.Conform.received_implements",
+  "Writfold.Core.Conform.received_candidate_never",
+]
+total = "Writfold.Core.Receiver.received_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "skip-verdict",
+  "skip-procedure",
+  "skip-evidence",
+]

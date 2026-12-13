@@ -3239,6 +3239,33 @@ MUTANTS = (
            "        n == tool.len() && begins(pattern, n, tool)\n",
            "        begins(pattern, n, tool)\n",
            ("Writfold.Core.RuleScope.pattern_takes_spec",)),
+    # law P at the receiver (#376): approved and own hold, a candidate's refuses, a given one is untold
+    Mutant("given-met", "receiver.rs",
+           "        Origin::Given => Fact::Unknown,\n",
+           "        Origin::Given => Fact::Met,\n",
+           ("Writfold.Core.Receiver.origin_fact_spec",)),
+    Mutant("candidate-unknown", "receiver.rs",
+           "        Origin::Candidate => Fact::Unmet,\n",
+           "        Origin::Candidate => Fact::Unknown,\n",
+           ("Writfold.Core.Receiver.origin_fact_spec",)),
+    # the receiver: two facts together, a refusal before a doubt
+    Mutant("doubt-before-refusal", "receiver.rs",
+           "    if matches!(a, Fact::Unmet) || matches!(b, Fact::Unmet) {\n        Fact::Unmet\n    } else if matches!(a, Fact::Unknown) || matches!(b, Fact::Unknown) {\n        Fact::Unknown\n",
+           "    if matches!(a, Fact::Unknown) || matches!(b, Fact::Unknown) {\n        Fact::Unknown\n    } else if matches!(a, Fact::Unmet) || matches!(b, Fact::Unmet) {\n        Fact::Unmet\n",
+           ("Writfold.Core.Receiver.both_facts_spec",)),
+    # the receiver: the gates' verdict is a conjunct, and every input counts
+    Mutant("skip-verdict", "receiver.rs",
+           "    both_facts(both_facts(policy, judged), verdict)\n",
+           "    both_facts(both_facts(policy, judged), Fact::Met)\n",
+           ("Writfold.Core.Receiver.received_spec",)),
+    Mutant("skip-procedure", "receiver.rs",
+           "        origin_fact(origins.procedure),\n",
+           "        origin_fact(origins.evidence),\n",
+           ("Writfold.Core.Receiver.received_spec",)),
+    Mutant("skip-evidence", "receiver.rs",
+           "        origin_fact(origins.evidence),\n",
+           "        origin_fact(origins.procedure),\n",
+           ("Writfold.Core.Receiver.received_spec",)),
 )
 
 # What a mutant's build elaborates: the theorems (`[gate] mutant_roots` in

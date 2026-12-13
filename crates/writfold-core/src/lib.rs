@@ -83,6 +83,7 @@ pub mod policy;
 pub mod prose;
 pub mod publish;
 pub mod query;
+pub mod receiver;
 pub mod referent;
 pub mod revision;
 pub mod rulescope;

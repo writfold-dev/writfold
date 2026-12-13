@@ -251,6 +251,9 @@ start_from = [
     "writfold_core::rulescope::word_fact",
     "writfold_core::rulescope::in_word_scope",
     "writfold_core::rulescope::pattern_takes",
+    "writfold_core::receiver::origin_fact",
+    "writfold_core::receiver::both_facts",
+    "writfold_core::receiver::received",
 ]
 
 

@@ -145,6 +145,13 @@ never fails, result as stated):
   `words_applies` from `Calculus.word_doubt_keeps_rule`). The kernel's
   parameter is `tool`, not `name`, which Lean reserves.
 
+In preparation for dev.74 (not wired, not yet qualified):
+
+- Law P at the receiver (#376): `receiver::{origin_fact,both_facts,received}`
+  and the four origins of a verdict. `Writfold/Conform/Receiver.lean` links
+  the kernel to `Calculus/Received.lean`, including the case where the
+  candidate controls the procedure that judges it.
+
 The gate (`docker compose -f compose.proofs.yaml run --build --rm proofs`,
 or the `docker run` form below) regenerates the translation and refuses
 drift from the committed copy, builds the proofs, audits every theorem's

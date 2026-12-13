@@ -1905,6 +1905,32 @@ def claims : List Name := [
   ``Writfold.Core.Conform.appliesB_tri,
   ``Writfold.Core.Conform.in_word_scope_implements,
   ``Writfold.Core.Conform.words_applies,
+  -- #376 law P at the receiver: the origins of a verdict's inputs (proofs/Calculus/Received.lean)
+  ``Calculus.given_only_remainder,
+  ``Calculus.received_yes_iff,
+  ``Calculus.candidate_input_never_received,
+  ``Calculus.given_input_never_received,
+  ``Calculus.received_only_withholds,
+  ``Calculus.refusal_stands,
+  ``Calculus.own_inputs_keep_verdict,
+  ``Calculus.pre_receive_keeps_verdict,
+  ``Calculus.forge_as_written_refused,
+  ``Calculus.check_alone_never_received,
+  -- the receiver's origins (writfold_core::receiver, #376)
+  ``Writfold.Core.Receiver.origin_fact_spec,
+  ``Writfold.Core.Receiver.origin_fact_total,
+  ``Writfold.Core.Receiver.both_facts_spec,
+  ``Writfold.Core.Receiver.both_facts_total,
+  ``Writfold.Core.Receiver.received_spec,
+  ``Writfold.Core.Receiver.received_total,
+  ``Writfold.Core.Receiver.received_candidate_refused,
+  ``Writfold.Core.Receiver.received_given_untold,
+  ``Writfold.Core.Receiver.received_own_keeps,
+  ``Writfold.Core.Conform.originOf_onto,
+  ``Writfold.Core.Conform.origin_fact_implements,
+  ``Writfold.Core.Conform.both_facts_implements,
+  ``Writfold.Core.Conform.received_implements,
+  ``Writfold.Core.Conform.received_candidate_never,
 ]
 
 /-- Every theorem under `Writfold.Core` or `Calculus`, sorted by name. -/

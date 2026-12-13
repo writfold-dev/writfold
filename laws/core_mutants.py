@@ -1156,6 +1156,35 @@ CORE_MUTANTS = (
                "  if has.isEmpty then .yes else hasWord names has ws",
                "  if has.isEmpty then .no else hasWord names has ws",
                ("Calculus.absent_keys_take_every_command", "Calculus.unread_never_excludes_has")),
+    # law P at the receiver (#376): an input taken on a caller's word is left over
+    CoreMutant("received-given-judged", "Received.lean",
+               "  | .given => (.remainder, .unknown)",
+               "  | .given => (.judged, .yes)",
+               ("Calculus.given_only_remainder", "Calculus.given_input_never_received",
+                "Calculus.received_yes_iff", "Calculus.check_alone_never_received")),
+    # the receiver: doubt alone is not a refusal
+    CoreMutant("received-given-refused", "Received.lean",
+               "  | .given => (.remainder, .unknown)",
+               "  | .given => (.judged, .no)",
+               ("Calculus.given_only_remainder", "Calculus.given_input_never_received")),
+    # the receiver: an input the candidate controls is a witness against the verdict
+    CoreMutant("received-candidate-untold", "Received.lean",
+               "  | .candidate => (.judged, .no)",
+               "  | .candidate => (.remainder, .unknown)",
+               ("Calculus.given_only_remainder", "Calculus.candidate_input_never_received",
+                "Calculus.forge_as_written_refused")),
+    # the receiver: origins only withhold; the gates' verdict is a conjunct
+    CoreMutant("received-ignores-verdict", "Received.lean",
+               "  Tri.and (universal false (o.all.map Origin.account)) verdict",
+               "  Tri.and (universal false (o.all.map Origin.account)) .yes",
+               ("Calculus.received_yes_iff", "Calculus.received_only_withholds",
+                "Calculus.refusal_stands", "Calculus.own_inputs_keep_verdict")),
+    # the receiver: the procedure is one of the four inputs
+    CoreMutant("received-skips-procedure", "Received.lean",
+               "  [o.required, o.definitions, o.procedure, o.evidence]\n",
+               "  [o.required, o.definitions, o.evidence]\n",
+               ("Calculus.received_yes_iff", "Calculus.candidate_input_never_received",
+                "Calculus.given_input_never_received", "Calculus.forge_as_written_refused")),
 )
 
 
@@ -1198,6 +1227,7 @@ def calibrate_core(mutant: CoreMutant, scratch: Path) -> None:
 # a mutated definition breaks the claims they follow from, and these still
 # build. Each names what it follows from, so the list is reviewed with it.
 DERIVED = {
+    "Calculus.pre_receive_keeps_verdict": "own_inputs_keep_verdict at approved, approved, own, own",
     "Calculus.has_word_eq_yes_iff": "has_word_yes_iff at equality: hasWord over decide (a = b)",
     "Calculus.no_word_keys_unchanged": "unscoped_applies: Site.appliesWords is Site.applies, whose told row it is",
     "Calculus.History.ends_ignore_derived": "derived_never_a_record: the count reads the records, which history does not change",

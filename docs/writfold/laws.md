@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=203 declared_out=218 remainder=0 of 421`
+`LAW_COVERAGE judged=206 declared_out=218 remainder=0 of 424`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -148,7 +148,7 @@ Both hold exactly when each holds.
 and_eq_yes {a b : Tri} : and a b = yes ↔ a = yes ∧ b = yes
 ```
 
-- Implemented by: `claims.cited`, `gate.outcome_kept`
+- Implemented by: `claims.cited`, `gate.outcome_kept`, `receiver.both_facts`
 - Derived: decided over the table of and
 
 ### `Calculus.Tri.and_eq_no`
@@ -4633,6 +4633,115 @@ words_skip_needs_told (has lacks : Tri) (h : Site.appliesWords has lacks = false
 - Implemented by: `rulescope.in_word_scope`
 - Caught by: `lacks-doubt-drops-rule`
 
+## Law P at the receiver (with law U): the origins of a verdict's inputs; a candidate input refuses, a given one is never received
+
+From `proofs/Calculus/Received.lean`.
+
+### `Calculus.given_only_remainder`
+
+Only an input taken on a caller's word is left over: approved, own and candidate inputs are judged.
+
+```lean
+given_only_remainder (o : Origin) : (o.account).1 = .remainder ↔ o = .given
+```
+
+- Implemented by: `receiver.origin_fact`
+- Caught by: `received-given-judged`, `received-given-refused`, `received-candidate-untold`
+
+### `Calculus.received_yes_iff`
+
+Received exactly when the verdict holds and every input is approved or the receiver's own.
+
+```lean
+received_yes_iff (o : Origins) (v : Tri) : received o v = .yes ↔ v = .yes ∧ ∀ x ∈ [o.required, o.definitions, o.procedure, o.evidence], x = .approved ∨ x = .own
+```
+
+- Implemented by: `receiver.received`
+- Caught by: `received-given-judged`, `received-ignores-verdict`, `received-skips-procedure`
+
+### `Calculus.candidate_input_never_received`
+
+A verdict with an input the candidate controls is refused, whatever the gates said.
+
+```lean
+candidate_input_never_received (o : Origins) (v : Tri) (h : Origin.candidate ∈ [o.required, o.definitions, o.procedure, o.evidence]) : received o v = .no
+```
+
+- Implemented by: `receiver.received`
+- Caught by: `received-candidate-untold`, `received-skips-procedure`
+
+### `Calculus.given_input_never_received`
+
+An input taken on a caller's word rules out acceptance. When the gates pass and no input is the candidate's, the answer is a doubt, not a refusal.
+
+```lean
+given_input_never_received (o : Origins) (v : Tri) (h : Origin.given ∈ [o.required, o.definitions, o.procedure, o.evidence]) : received o v ≠ .yes ∧ (v = .yes → Origin.candidate ∉ [o.required, o.definitions, o.procedure, o.evidence] → received o v = .unknown)
+```
+
+- Implemented by: `receiver.received`
+- Caught by: `received-given-judged`, `received-given-refused`, `received-skips-procedure`
+
+### `Calculus.received_only_withholds`
+
+Origins only withhold: they never turn a refusal or a doubt into an acceptance.
+
+```lean
+received_only_withholds (o : Origins) (v : Tri) : received o v = .yes → v = .yes
+```
+
+- Implemented by: `receiver.received`
+- Caught by: `received-ignores-verdict`
+
+### `Calculus.refusal_stands`
+
+A refusal stands whatever the origins.
+
+```lean
+refusal_stands (o : Origins) : received o .no = .no
+```
+
+- Caught by: `received-ignores-verdict`
+
+### `Calculus.own_inputs_keep_verdict`
+
+Over inputs that are all approved or own, the verdict is the gates'.
+
+```lean
+own_inputs_keep_verdict (o : Origins) (v : Tri) (h : ∀ x ∈ [o.required, o.definitions, o.procedure, o.evidence], x = .approved ∨ x = .own) : received o v = v
+```
+
+- Caught by: `received-ignores-verdict`
+
+### `Calculus.pre_receive_keeps_verdict`
+
+The pre-receive hook calling `handoff receive`: the policy read at the protected ref's tip, the gates run and judged by the call, into a run it opened. The verdict is the gates'.
+
+```lean
+pre_receive_keeps_verdict (v : Tri) : received ⟨.approved, .approved, .own, .own⟩ v = v
+```
+
+- Derived: own_inputs_keep_verdict at approved, approved, own, own
+
+### `Calculus.forge_as_written_refused`
+
+The status check as written: a `pull_request` workflow is the pull request's own copy, so the procedure is the candidate's, and the verdict is refused on paper.
+
+```lean
+forge_as_written_refused (v : Tri) : received ⟨.approved, .approved, .candidate, .own⟩ v = .no
+```
+
+- Caught by: `received-candidate-untold`, `received-skips-procedure`
+
+### `Calculus.check_alone_never_received`
+
+`handoff check` alone: the policy, the run and the procedure are the caller's word, so its acceptance is never a received verdict.
+
+```lean
+check_alone_never_received (v : Tri) : received ⟨.given, .given, .given, .given⟩ v ≠ .yes
+```
+
+- Caught by: `received-given-judged`
+
 ## Defaults in view (law U over the places a default can be closed): an open place is left over; "none open" needs every file read
 
 From `proofs/Calculus/Defaults.lean`.
@@ -4831,6 +4940,9 @@ none_open_read_iff (ss : List Stand) : leftOpen true ss = .no ↔ whole (ss.map 
 | `query.holds` | `Calculus.holds` | `Writfold.Core.Conform.holds_implements` |
 | `query.matched` | `Calculus.matched` | `Writfold.Core.Conform.matched_implements` |
 | `query.negate` | `Calculus.Tri.not` | `Writfold.Core.Conform.negate_implements` |
+| `receiver.both_facts` | `Calculus.Tri.and` | `Writfold.Core.Conform.both_facts_implements` |
+| `receiver.origin_fact` | `Calculus.Origin.account` | `Writfold.Core.Conform.origin_fact_implements` |
+| `receiver.received` | `Calculus.received` | `Writfold.Core.Conform.received_implements` |
 | `referent.judge` | `Calculus.judge` | `Writfold.Core.Conform.judge_implements` |
 | `referent.settle` | `Calculus.settle` | `Writfold.Core.Conform.settle_implements` |
 | `revision.cited` | `Calculus.settle` | `Writfold.Core.Conform.revision_cited_implements` |
@@ -4915,6 +5027,7 @@ none_open_read_iff (ss : List Stand) : leftOpen true ss = .no ↔ whole (ss.map 
 | `policy.How` | `Calculus.Class` | `howClass` (onto: `howClass_onto`) |
 | `query.Expect` | `Calculus.Expect` | `expectOf` (onto: `expectOf_onto`) |
 | `query.Op` | `Calculus.Op` | `opOf` (onto: `opOf_onto`) |
+| `receiver.Origin` | `Calculus.Origin` | `originOf` (onto: `originOf_onto`) |
 | `runs.State` | `Calculus.RunState` | `runStateOf` (onto: `runStateOf_onto`) |
 | `site.Basis` | `Calculus.Basis` | `basisOf` (onto: `basisOf_onto`) |
 | `site.Posture` | `Calculus.Posture` | `postureOf` (onto: `postureOf_onto`) |

@@ -2875,6 +2875,32 @@ why = "whether some listed word names one word (listed_names_spec); the inner se
 function = "rulescope.pattern_takes"
 why = "matches a tool name against a name or a prefix pattern; a parser, not a judgment (pattern_takes_spec, takes_exact): the decision above it is guard.applies in its told case"
 
+# --- #376 law P at the receiver: the origins of a verdict's inputs ---
+
+[[word]]
+type = "receiver.Origin"
+core = "Calculus.Origin"
+abstraction = "originOf"
+onto = "originOf_onto"
+
+[[link]]
+function = "receiver.origin_fact"
+implements = "Calculus.Origin.account"
+theorem = "Writfold.Core.Conform.origin_fact_implements"
+laws = ["Calculus.given_only_remainder"]
+
+[[link]]
+function = "receiver.both_facts"
+implements = "Calculus.Tri.and"
+theorem = "Writfold.Core.Conform.both_facts_implements"
+laws = ["Calculus.Tri.and_eq_yes"]
+
+[[link]]
+function = "receiver.received"
+implements = "Calculus.received"
+theorem = "Writfold.Core.Conform.received_implements"
+laws = ["Calculus.received_yes_iff", "Calculus.candidate_input_never_received", "Calculus.given_input_never_received", "Calculus.received_only_withholds"]
+
 [[default]]
 key = "unclassified"
 where = "deliveries/guard.toml"

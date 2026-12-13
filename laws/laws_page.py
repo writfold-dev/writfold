@@ -59,6 +59,7 @@ SECTIONS = {
     "Extent.lean": "What a remembered event covered of its subject (law U at an event): a read's extent, reads in order, a cut shell line",
     "Listing.lean": "The account of a listing (law U over law R): every listed member is owed until covered",
     "RuleScope.lean": "A rule's scope, told or doubted (law S with law U): the words of a command; a word that did not read keeps the rule",
+    "Received.lean": "Law P at the receiver (with law U): the origins of a verdict's inputs; a candidate input refuses, a given one is never received",
     "Defaults.lean": "Defaults in view (law U over the places a default can be closed): an open place is left over; \"none open\" needs every file read",
 }
 
