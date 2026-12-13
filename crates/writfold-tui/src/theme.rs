@@ -76,7 +76,7 @@ impl ThemeId {
             Self::Carbide => "High-contrast dark for projectors and bright rooms",
             Self::Vellum => "Warm paper with graphite ink and a burnt-umber accent",
             Self::Paper => "Warm off-white paper with deep green ink and forest accents",
-            Self::PaperDark => "Warm green-black paper with soft ivory and sage accents",
+            Self::PaperDark => "Warm charcoal paper with soft ivory and sage accents",
         }
     }
 

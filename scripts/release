@@ -463,8 +463,8 @@ def og_image(path: Path, old: str, new: str) -> None:
     def drawn(base: Image.Image, number: str) -> Image.Image:
         image = base.copy()
         draw = ImageDraw.Draw(image)
-        draw.rectangle((601, 440, 624, 468), fill=(16, 25, 34))
-        draw.text((602.5, 440), number, font=font, fill=(109, 215, 196))
+        draw.rectangle((601, 440, 624, 468), fill=(247, 244, 237))
+        draw.text((602.5, 440), number, font=font, fill=(31, 58, 46))
         return image
 
     if len(old) != 2 or len(new) != 2:

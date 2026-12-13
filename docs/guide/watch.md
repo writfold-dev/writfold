@@ -550,7 +550,10 @@ an ordinary read session may refresh the rebuildable index.
 
 Themes cycle in this order: **clay** (the default), **clay-light**, **hone**,
 **slate**, **carbide**, **vellum**, **paper**, **paper-dark**. Clay is neutral
-charcoal with a terracotta accent; clay-light is its ivory counterpart. Clay-light,
+charcoal with a terracotta accent; clay-light is its ivory counterpart.
+On main since dev.73, the two Clay themes share the website's paper and ink
+colours with `paper` and `paper-dark`. Use `writfold watch --theme paper`
+for forest on cream or `--theme paper-dark` for sage on charcoal. Clay-light,
 vellum and paper are light; the others are dark. Panes have rounded corners
 except under `--color none`. The selected name comes from `--theme`, then
 `WRITFOLD_THEME`, then the existing user configuration, then clay. The configuration is `$XDG_CONFIG_HOME/writfold/config.toml`, otherwise
