@@ -73,7 +73,7 @@ Removing an asset is deliberate: drop its row (or give `[]`), and the patch dele
 
 ## Other formats
 
-Writfold reads committed JSON only. A team with CSV, YAML, a database or an API exports JSON on its own side and commits it. [`recipes/csv-to-catalog.py`](recipes/csv-to-catalog.py) is one such exporter (a `names[]` column becomes a list), run by `crates/writfold/tests/kb_catalog.rs`:
+Writfold reads committed JSON only. A team with CSV, YAML, a database or an API exports JSON on its own side and commits it. [`recipes/csv-to-catalog.py`](recipes/csv-to-catalog.py) is one such exporter (a `names[]` column becomes a list), run by `apps/writfold/tests/kb_catalog.rs`:
 
 ```sh
 python3 docs/guide/recipes/csv-to-catalog.py equipment.csv > .writfold/catalog-inputs/equipment.json

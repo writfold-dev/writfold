@@ -5,7 +5,7 @@
 # guard on `git push` that requires `gates.met`. Each case prints a "## "
 # section with what `plan status`, `gate status` and `guard check` said.
 #
-# Run by crates/writfold/tests/kb_rescope_recipe.rs on the binary the test
+# Run by apps/writfold/tests/kb_rescope_recipe.rs on the binary the test
 # suite builds; each case below behaved as stated on the v0.6.0-dev.70
 # branch (a debug build).
 #

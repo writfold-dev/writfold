@@ -1,29 +1,7 @@
+use crate::rings;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
-
-fn allowed(name: &str) -> Option<&'static [&'static str]> {
-    Some(match name {
-        "writfold-domain" | "writfold-core" => &[],
-        "writfold-sources" | "writfold-runtime" => &["writfold-domain"],
-        // KB v1: continuity reads over a derived SQLite index. It uses the
-        // runtime's native reads.
-        "writfold-kb" => &[
-            "writfold-domain",
-            "writfold-sources",
-            "writfold-runtime",
-            "writfold-core",
-        ],
-        // The binary's `kb` verbs; everything else lives in writfold-kb.
-        "writfold-app" => &["writfold-kb"],
-        // `writfold watch` (T1): a read-only projection of the KB verbs. It
-        // asks `writfold-kb` only, so the terminal stack stays out of the
-        // KB, the application and every core crate.
-        "writfold-tui" => &["writfold-kb"],
-        "writfold" => &["writfold-app", "writfold-tui"],
-        "writfold-xtask" => &[],
-        _ => return None,
-    })
-}
+use std::path::Path;
 
 pub fn check(metadata: &Value, diagnostics: &mut Vec<Value>) -> Result<(), String> {
     let packages = metadata["packages"]
@@ -47,12 +25,17 @@ pub fn check(metadata: &Value, diagnostics: &mut Vec<Value>) -> Result<(), Strin
         .iter()
         .filter_map(|node| node["id"].as_str().map(|id| (id, node)))
         .collect();
+    let root = Path::new(
+        metadata["workspace_root"]
+            .as_str()
+            .ok_or("workspace root missing")?,
+    );
     for id in &local {
         let package = by_id
             .get(id)
             .ok_or("workspace member absent from packages")?;
         let name = package["name"].as_str().ok_or("package name missing")?;
-        let Some(permitted) = allowed(name) else {
+        let Some(place) = rings::place(name) else {
             issue(
                 diagnostics,
                 "architecture",
@@ -61,30 +44,62 @@ pub fn check(metadata: &Value, diagnostics: &mut Vec<Value>) -> Result<(), Strin
             );
             continue;
         };
-        // Cargo's declaration list retains disabled optional, renamed, build,
-        // dev and target-specific dependencies, independent of the host graph.
-        for dependency in package["dependencies"]
-            .as_array()
-            .ok_or("dependencies missing")?
-        {
-            let target = dependency["name"]
-                .as_str()
-                .ok_or("dependency name missing")?;
-            let admitted = !dependency["path"].is_string() || permitted.contains(&target);
-            if !admitted {
-                issue(
-                    diagnostics,
-                    "architecture",
-                    name,
-                    &format!("forbidden local dependency {target} ({dependency})"),
-                );
-            }
-            if forbidden_tls(target) {
-                issue(diagnostics, "tls", name, target);
-            }
-        }
+        declarations(root, name, package, &place, diagnostics)?;
         let mut seen = BTreeSet::new();
         walk(id, name, &by_id, &edges, &local, &mut seen, diagnostics)?;
+    }
+    Ok(())
+}
+
+fn declarations(
+    root: &Path,
+    name: &str,
+    package: &Value,
+    place: &rings::Place,
+    diagnostics: &mut Vec<Value>,
+) -> Result<(), String> {
+    let manifest = Path::new(
+        package["manifest_path"]
+            .as_str()
+            .ok_or("manifest missing")?,
+    );
+    if !place.located(root, name, manifest) {
+        issue(
+            diagnostics,
+            "placement",
+            name,
+            &manifest.display().to_string(),
+        );
+    }
+    if !place.targets_match(name, package)? {
+        issue(
+            diagnostics,
+            "binary-owner",
+            name,
+            "unexpected binary targets",
+        );
+    }
+    // Cargo's declaration list retains disabled optional, renamed, build,
+    // dev and target-specific dependencies, independent of the host graph.
+    for dependency in package["dependencies"]
+        .as_array()
+        .ok_or("dependencies missing")?
+    {
+        let target = dependency["name"]
+            .as_str()
+            .ok_or("dependency name missing")?;
+        let admitted = !dependency["path"].is_string() || place.permits(target);
+        if !admitted {
+            issue(
+                diagnostics,
+                "architecture",
+                name,
+                &format!("forbidden local dependency {target} ({dependency})"),
+            );
+        }
+        if forbidden_tls(target) {
+            issue(diagnostics, "tls", name, target);
+        }
     }
     Ok(())
 }
@@ -105,6 +120,9 @@ fn walk<'a>(
     let name = package["name"]
         .as_str()
         .ok_or("resolved package name absent")?;
+    if owner == "writfold" && !local.contains(id) && !rings::kb_dependency(name) {
+        issue(diagnostics, "kb-dependency", owner, name);
+    }
     if forbidden_tls(name) {
         issue(diagnostics, "tls", owner, name);
     }
@@ -149,7 +167,7 @@ fn walk<'a>(
             let target = packages.get(next).ok_or("edge target absent")?;
             let target_name = target["name"].as_str().ok_or("edge target name absent")?;
             if local.contains(next)
-                && !allowed(name).is_some_and(|list| list.contains(&target_name))
+                && !rings::place(name).is_some_and(|place| place.permits(target_name))
             {
                 issue(
                     diagnostics,

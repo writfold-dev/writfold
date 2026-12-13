@@ -138,7 +138,7 @@ class SortCoverage(unittest.TestCase):
             path = root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
-        return law_coverage.sorts_check(root / "proofs", root / "crates")
+        return law_coverage.sorts_check(root / "proofs", root)
 
     def refused(self, needle: str, **kw: str) -> None:
         errors, _ = self.check(**kw)
@@ -151,7 +151,8 @@ class SortCoverage(unittest.TestCase):
 
     def test_a_literal_with_no_row(self) -> None:
         extra = SOURCES["crates/k/src/gate.rs"] + 'const N: &str = "writfold-new/1";\n'
-        self.refused("writfold-new/1: a schema or KB kind in no [[sort]] row", **{"crates/k/src/gate.rs": extra})
+        for tree in ("apps", "crates", "tools"):
+            self.refused("writfold-new/1: a schema or KB kind in no [[sort]] row", **{f"{tree}/k/src/gate.rs": extra})
 
     def test_a_row_naming_no_literal(self) -> None:
         self.refused("writfold-gone/1 is held by no source",

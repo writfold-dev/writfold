@@ -115,10 +115,16 @@ class Producer:
     def fixture(self, name: str, source: str, package: str = "writfold-domain", main: bool = False) -> Path:
         root = Path(tempfile.mkdtemp(prefix=f"{name}-", dir=self.evidence))
         self.fixtures.append(root)
-        (root / "src").mkdir()
+        workspace = '[workspace]\n'
+        if package in {'writfold-domain', 'writfold'}:
+            tree = 'apps' if package == 'writfold' else 'crates'
+            (root / 'Cargo.toml').write_text(f'[workspace]\nresolver="3"\nmembers=["{tree}/{package}"]\n')
+            root = root / tree / package
+            workspace = ''
+        (root / "src").mkdir(parents=True)
         (root / "src" / ("main.rs" if main else "lib.rs")).write_text(source)
         (root / "Cargo.toml").write_text(
-            f'[workspace]\n[package]\nname="{package}"\nversion="0.0.0"\nedition="2024"\n')
+            f'{workspace}[package]\nname="{package}"\nversion="0.0.0"\nedition="2024"\n')
         return root
 
     def syntax_calibrations(self) -> None:
@@ -355,6 +361,7 @@ class Producer:
         self.simple("kb-timing-self-test", [sys.executable, "scripts/kb_timing.py", "--self-test"])
         # The release command's preflight rules, resume and gate refusal (#366 to #368).
         self.simple("release-tests", [sys.executable, "scripts/test_release.py"])
+        self.simple("crawl-runner-tests", [sys.executable, "tools/crawl-conformance/test_run.py"])
         # Every RFC's status and implementation are README values, and the
         # README's index agrees with the frontmatter (#223).
         self.simple("rfc-frontmatter-self-test", [sys.executable, "scripts/rfc_frontmatter.py", "--self-test"])

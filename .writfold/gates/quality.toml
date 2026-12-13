@@ -26,7 +26,9 @@ argv = ["scripts/gate", "quality", "--receipt", "{artifacts}/quality.json"]
 workdir = "."
 timeout_seconds = 7200
 scope = [
+  "apps/**",
   "crates/**",
+  "tools/**",
   "Cargo.toml",
   "Cargo.lock",
   "rust-toolchain.toml",

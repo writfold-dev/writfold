@@ -344,7 +344,7 @@ accept = ["satisfied"]
 - An abstention and a missing evaluator read `unknown` and stay owed; only exit 0 with `result.json` kept satisfies the gate.
 - Keep the rubric and the evaluator's pin inside `scope` (or beside the gate), so editing either makes the receipt stale. Binding declared input files into the definition is [#116](https://github.com/writfold-dev/writfold/issues/116).
 - The receipt says that this command exited so on these bytes. It does not say the judgment is right. Start advisory: in no plan and no guard rule, until the team trusts it. A team that wants the result to read as a person's statement records it with `gate attest --by`.
-- [`recipes/model-gate.sh`](recipes/model-gate.sh) rehearses the four outcomes against a stand-in evaluator that asks no model; `crates/writfold/tests/kb_model_gate_recipe.rs` runs it in the unit gate.
+- [`recipes/model-gate.sh`](recipes/model-gate.sh) rehearses the four outcomes against a stand-in evaluator that asks no model; `apps/writfold/tests/kb_model_gate_recipe.rs` runs it in the unit gate.
 
 ## Run-record checks
 

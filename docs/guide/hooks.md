@@ -318,7 +318,7 @@ There is no rule-level waiver. A refusal does not name a waive command, and an a
 
 A permission rule, like a guard, reads what the harness shows it; it is not enforcement either.
 
-Both can be printed from the table, so the guard and the permission rule say the same thing: [`recipes/claude-permissions.sh`](recipes/claude-permissions.sh) prints the `permissions.ask` block for every way whose actor is `person`, and [`recipes/person-verbs.sh`](recipes/person-verbs.sh) `[ask|deny]` prints a rule file for each (`require = ["never"]`, so a matched call always takes the action; a rule on `writfold kb status` matches every `status` write, because its first words do not read flags; `command_has` [below](#words-after-the-command-command_has-and-command_lacks) narrows a rule to some of them). Both are run by `crates/writfold/tests/kb_person_verbs_recipe.rs`.
+Both can be printed from the table, so the guard and the permission rule say the same thing: [`recipes/claude-permissions.sh`](recipes/claude-permissions.sh) prints the `permissions.ask` block for every way whose actor is `person`, and [`recipes/person-verbs.sh`](recipes/person-verbs.sh) `[ask|deny]` prints a rule file for each (`require = ["never"]`, so a matched call always takes the action; a rule on `writfold kb status` matches every `status` write, because its first words do not read flags; `command_has` [below](#words-after-the-command-command_has-and-command_lacks) narrows a rule to some of them). Both are run by `apps/writfold/tests/kb_person_verbs_recipe.rs`.
 
 A waiver is visible where a guard passes on it (built in v0.6.0-dev.1): `guard status` flags the rule `!waived` with a `waived:` line naming the gate, the reason, who and when, and the statement's file; the hook writes `writfold kb hook: guard rule <id> passed on a waiver: gate <gate>` to stderr and adds an entry to the [guard log](#the-guard-log).
 
@@ -395,7 +395,7 @@ On a KB whose run owes `unit`, the hook prints `{"decision": "block", "reason": 
 Built in v0.6.0-dev.15 ([#80](https://github.com/writfold-dev/writfold/issues/80)). For a session walking a [loop](run-graph.md#loops-a-step-that-repeats-until-its-gates-pass), two ways to keep it going round:
 
 - **A guard rule** (a nudge, once per session or per turn with `repeat = "turn"`): `event = "stop"`, `require = ["step.settled"]`. While a round is left its text names `writfold kb plan again`; on a spent loop `step.settled` is met and the rule is quiet, where `step.met` would keep nudging.
-- **A hard Stop hook** that blocks the end of the turn while the current loop step has a round left, and lets it end on a spent loop or a finished plan: [`recipes/loop-stop-hook.sh`](recipes/loop-stop-hook.sh). It only reads `writfold kb plan status`; Writfold decides nothing new there. Exercised by `crates/writfold/tests/kb_loop_recipes.rs`.
+- **A hard Stop hook** that blocks the end of the turn while the current loop step has a round left, and lets it end on a spent loop or a finished plan: [`recipes/loop-stop-hook.sh`](recipes/loop-stop-hook.sh). It only reads `writfold kb plan status`; Writfold decides nothing new there. Exercised by `apps/writfold/tests/kb_loop_recipes.rs`.
 
 ### A stop that requires a write (recipe)
 

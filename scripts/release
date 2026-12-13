@@ -421,10 +421,18 @@ def notes(tag: str) -> str:
     return text
 
 
+def product_tag() -> str:
+    metadata = sh("cargo", "metadata", "--locked", "--offline", "--no-deps", "--format-version", "1",
+                  "--manifest-path", str(ROOT / "Cargo.toml"))
+    versions = [p["version"] for p in json.loads(metadata)["packages"] if p["name"] == "writfold"]
+    if len(versions) != 1:
+        raise SystemExit("release: expected exactly one writfold package")
+    return "v" + versions[0]
+
+
 def publish(commit: str) -> None:
     full = sh("git", "rev-parse", commit)
-    tag = "v" + json.loads(sh("cargo", "metadata", "--offline", "--no-deps", "--format-version", "1",
-                              "--manifest-path", str(ROOT / "Cargo.toml")))["packages"][0]["version"]
+    tag = product_tag()
     lines = gated(full)
     say("gated: " + "; ".join(lines))
     out = timing(full)

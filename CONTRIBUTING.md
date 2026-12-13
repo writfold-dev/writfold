@@ -23,13 +23,18 @@ issue.
 
 ## Repository map
 
-- `crates/`: `writfold` (the binary: `kb` and `watch`), `writfold-app`
+One Cargo workspace, separate binaries. See the [toolchain RFC](docs/rfcs/2026-12-13-toolchain-monorepo.md)
+for the dependency rules, proof obligations and how to add an application.
+
+- `apps/writfold/`: the binary (`kb` and `watch`) and its integration tests.
+- `tools/`: `writfold-xtask` (source and dependency checks) and
+  `crawl-conformance` (standalone offline case runner, not a crawler).
+- `crates/`: `writfold-app`
   (argument handling), `writfold-kb` (records, index, runs, gates, plans,
   deliveries, hooks), `writfold-core` (the pure decision functions),
   `writfold-runtime` (Git, file and process effects), `writfold-tui`
   (`watch`), `writfold-domain` (shared checked values), `writfold-sources`
-  (citation, front matter and Markdown codecs), `writfold-xtask` (source
-  checks).
+  (citation, front matter and Markdown codecs).
 - `proofs/`: the Lean proofs over `writfold-core`
   ([how](docs/writfold/aeneas.md)). `spec/`: the TLA+ models.
 - `docs/guide/`: the guides. `docs/writfold/`: the
@@ -73,7 +78,7 @@ docker compose -f compose.proofs.yaml run --build --rm proofs
 ```
 
 The first runs rustfmt, clippy (`-D warnings`), the size budgets and the
-architecture checks of `crates/writfold-xtask`, with their calibrations;
+architecture checks of `tools/writfold-xtask`, with their calibrations;
 it exits 0 only when every check passes and writes its findings under
 `--evidence`. The proofs gate regenerates the Lean translation, refuses
 drift, builds the proofs, audits their axioms and calibrates the mutants.

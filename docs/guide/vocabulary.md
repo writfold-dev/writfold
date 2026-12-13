@@ -469,7 +469,7 @@ $ writfold kb vocab check --since no-such-rev
 
 ## Keeping the KB conforming: a gate
 
-A gate whose command is `kb vocab check` and whose `scope` covers the vocabulary and the inventory reads `stale` as soon as either moves, so the receipt is never about files that have since changed ([gates](gates.md)). [`recipes/vocabulary-gate.sh`](recipes/vocabulary-gate.sh) rehearses it end to end and is run by `crates/writfold/tests/kb_vocabulary_gate_recipe.rs`:
+A gate whose command is `kb vocab check` and whose `scope` covers the vocabulary and the inventory reads `stale` as soon as either moves, so the receipt is never about files that have since changed ([gates](gates.md)). [`recipes/vocabulary-gate.sh`](recipes/vocabulary-gate.sh) rehearses it end to end and is run by `apps/writfold/tests/kb_vocabulary_gate_recipe.rs`:
 
 ```toml
 # .writfold/gates/vocabulary.toml

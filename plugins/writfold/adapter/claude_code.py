@@ -32,7 +32,7 @@ no session persistence; the report is the printed answer.
 it as `adapter:claude-code@VERSION`: the adapter saw the request it sent,
 which is all that statement says.
 
-Standard library only. Tested by crates/writfold/tests/adapter_claude.rs
+Standard library only. Tested by apps/writfold/tests/adapter_claude.rs
 with a fake harness; run once by hand against the real CLI (see
 docs/guide/claude-code-adapter.md).
 """

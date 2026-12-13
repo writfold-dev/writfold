@@ -1,7 +1,7 @@
 //! No crate reads the proof record (#367). The unit gate's scope leaves
 //! the record out (`.writfold/gates/unit.toml`), so a unit receipt taken on
 //! the release commit stays satisfied on the commit that adds the record.
-//! That holds only while no source, test or fixture under `crates/` names
+//! That holds only while no app, library, tool, test or fixture names
 //! the record's path: this test fails as soon as one does.
 use std::error::Error;
 use std::fs;
@@ -24,13 +24,13 @@ fn files(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), Box<dyn Error>> {
 
 #[test]
 fn no_crate_names_the_proof_record() -> Result<(), Box<dyn Error>> {
-    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut all = Vec::new();
-    files(&crates, &mut all)?;
-    assert!(
-        all.len() > 100,
-        "expected the crates' files under {crates:?}"
-    );
+    for tree in ["apps", "crates", "tools"] {
+        let start = all.len();
+        files(&root.join(tree), &mut all)?;
+        assert!(all.len() > start, "expected files under {tree}");
+    }
     let naming: Vec<String> = (all.iter())
         .filter(|p| {
             fs::read(p).is_ok_and(|b| b.windows(RECORD.len()).any(|w| w == RECORD.as_bytes()))

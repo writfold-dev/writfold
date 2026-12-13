@@ -2,7 +2,7 @@
 rfc: "2026-12-13-toolchain-monorepo"
 title: "One toolchain, separate applications, shared libraries and proofs"
 status: accepted
-implementation: in-progress
+implementation: complete
 authors: [Astra]
 created: 2026-12-13
 updated: 2026-12-13
@@ -24,8 +24,9 @@ same kernel, translated function, assumptions and link theorem. A caller must st
 establish its own input facts. A new decision needs its own proof-first RFC, law,
 mutants and proof run **before wiring**, even in an optional program.
 
-- Classify every Cargo member and check placement and imports. Plant a misplaced
-  package, an outward edge and an unreviewed transitive dependency of `writfold`.
+- Classify every Cargo member and check placement, binary targets and imports.
+  Plant a misplaced package, an extra executable, an outward edge and an
+  unreviewed transitive dependency of `writfold`.
 - Keep app and tool sources in schema coverage, the ignored-test scan, quality
   scope and the test that justifies excluding the proof record from unit scope.
 - Select the published product by name, not by the first package in metadata.
@@ -37,7 +38,7 @@ Use one repository, Cargo workspace, lockfile and proof project. Adopt the
 [principle behind Alder's rings](https://github.com/alderlinux/alder/blob/156f081/docs/rfcs/2026-12-11-monorepo-and-app-architecture.md):
 an app composes libraries, never another app. Keep Writfold's stricter per-crate
 allowlist rather than granting all imports into an inner ring. The checked map
-lives in `tools/writfold-xtask/src/`; tauten tiers describe assurance, not ownership.
+lives in [rings.rs](../../tools/writfold-xtask/src/rings.rs); tauten tiers describe assurance, not ownership.
 
 | Ring | Placement and responsibility |
 | --- | --- |

@@ -139,7 +139,7 @@ Run it from the KB with `WRITFOLD_KB_REPOS` set, then on a timer, for example `*
 
 ### Which clones to provision
 
-On a new machine a KB can index cleanly while most of its code citations have no clone. Decide which clones this handoff needs, by the evidence they settle, before cloning anything. `docs/guide/recipes/clone-coverage.py` walks the stages; `crates/writfold/tests/kb_clone_coverage.rs` runs it on a disposable KB citing three repositories (the output below is from that setup, `$DEMO` its directory).
+On a new machine a KB can index cleanly while most of its code citations have no clone. Decide which clones this handoff needs, by the evidence they settle, before cloning anything. `docs/guide/recipes/clone-coverage.py` walks the stages; `apps/writfold/tests/kb_clone_coverage.rs` runs it on a disposable KB citing three repositories (the output below is from that setup, `$DEMO` its directory).
 
 1. **Inventory** (no network, no Git write). Every repository the KB cites, its state here, and its token count. A `url=` is shown for review, never fetched. A partial clone is not `missing`: `kb repos --missing` alone does not list it.
 2. **Shortlist** (no network, no Git write). Missing and partial repositories, not stores, in this order: those named by gate citations first, since a gate needs that evidence, then by descending token count. A token count ranks candidates. It does not promise fresh citations: a clone turns `repo-not-local` into a real verdict, which may be `changed`. Stop at your storage or time budget; there is no fixed number. A pinned store with a usable recorded verdict ([stores](stores.md), `recorded_max_age`) answers without a clone. An ordinary repository judged at a moving head cannot, and a recorded verdict never says that head is still fresh.
@@ -239,7 +239,7 @@ Exit 0 when accepted, 2 when refused. Every refusal is listed in [gates](gates.m
 
 ### Rehearsing a cutover
 
-A read-only pass shows that a KB indexes and answers. It does not show that a required gate ran, or that a change can land under the receiver's rules. `docs/guide/recipes/cutover-rehearsal.sh DIR` walks one change through every step, in a disposable directory, with two roles and two clones each. `crates/writfold/tests/kb_cutover_rehearsal.rs` runs it; the output below is from one such run (paths shortened).
+A read-only pass shows that a KB indexes and answers. It does not show that a required gate ran, or that a change can land under the receiver's rules. `docs/guide/recipes/cutover-rehearsal.sh DIR` walks one change through every step, in a disposable directory, with two roles and two clones each. `apps/writfold/tests/kb_cutover_rehearsal.rs` runs it; the output below is from one such run (paths shortened).
 
 1. **The author** records a decision, fills its research, alternatives and acceptance gates, and moves it to `proposed` and then `accepted`. The author commits the candidate on a branch and works in a run under the `ship` plan (`build`, `test`, `lint`). Then the author runs `build`, runs `test` under a definition weakened in the work tree (never committed), and skips `lint`. The author's own summary reads well:
 
@@ -336,7 +336,7 @@ Measured on 28 November 2026 with the v0.6.0-dev.31 release binary (a 32-thread 
 
 ## Runs: reconciling a count by ID
 
-A count of runs from Writfold and a count from the tool it replaces can differ for reasons that have nothing to do with which runs exist. Compare IDs, at the same commit, never first pages. `docs/guide/recipes/reconcile-runs.py` does this at a KB root. It reads every page of `writfold kb runs --json` (following the cursor) and lists what Git holds at `--commit` (default `HEAD`). Given `--other FILE` (one `<id> <state>` per line from the other tool), it also prints the IDs only one side knows and the states that differ. It writes nothing and exits 1 when anything disagrees. `crates/writfold/tests/kb_run_reconcile.rs` runs it on a fixture with every cause below.
+A count of runs from Writfold and a count from the tool it replaces can differ for reasons that have nothing to do with which runs exist. Compare IDs, at the same commit, never first pages. `docs/guide/recipes/reconcile-runs.py` does this at a KB root. It reads every page of `writfold kb runs --json` (following the cursor) and lists what Git holds at `--commit` (default `HEAD`). Given `--other FILE` (one `<id> <state>` per line from the other tool), it also prints the IDs only one side knows and the states that differ. It writes nothing and exits 1 when anything disagrees. `apps/writfold/tests/kb_run_reconcile.rs` runs it on a fixture with every cause below.
 
 | Cause | How it shows up | Visible in `kb runs`? |
 |---|---|---|

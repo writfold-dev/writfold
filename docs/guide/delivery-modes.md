@@ -549,7 +549,7 @@ A recipe, [#395](https://github.com/writfold-dev/writfold/issues/395): [`recipes
 - **Exit 1**: a link is dead; each is printed with its line (`3: dead link docs/missing.md (no file docs/missing.md)`).
 - **Exit 3**: no link is dead, but some were not checked; the count is printed. The definition lists 3 in `unknown_exit`, so the gate reads `unknown`: a link nobody checked is never a pass. A dead link wins over an unchecked one.
 
-**What it does not give.** It checks that a target exists, not that it is the right target. A pinned link with a line range that should follow its source is a citation: write the token and let `claims.cited-fresh` judge it. Duplicate headings (GitHub's `-1` suffix) and non-ASCII anchors are not handled and read dead. `crates/writfold/tests/kb_links_recipe.rs` runs it, including a delivery check through the binary that reads `unknown` for an unchecked URL.
+**What it does not give.** It checks that a target exists, not that it is the right target. A pinned link with a line range that should follow its source is a citation: write the token and let `claims.cited-fresh` judge it. Duplicate headings (GitHub's `-1` suffix) and non-ASCII anchors are not handled and read dead. `apps/writfold/tests/kb_links_recipe.rs` runs it, including a delivery check through the binary that reads `unknown` for an unchecked URL.
 
 ## An example to start from: `kb init --example delivery`
 

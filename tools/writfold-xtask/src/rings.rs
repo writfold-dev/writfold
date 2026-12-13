@@ -1,0 +1,137 @@
+//! The toolchain map (#415). Being further out is necessary but not
+//! sufficient: a consumer must name the exact libraries it needs.
+use serde_json::Value;
+use std::path::Path;
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Ring {
+    Kernel,
+    Domain,
+    Adapter,
+    Composition,
+    Presentation,
+    Application,
+    Tool,
+}
+
+pub struct Place {
+    ring: Ring,
+    imports: &'static [&'static str],
+}
+
+pub fn place(name: &str) -> Option<Place> {
+    use Ring::*;
+    let (ring, imports): (_, &'static [&str]) = match name {
+        "writfold-core" => (Kernel, &[]),
+        "writfold-domain" => (Domain, &[]),
+        "writfold-sources" | "writfold-runtime" => (Adapter, &["writfold-domain"]),
+        "writfold-kb" => (
+            Composition,
+            &[
+                "writfold-domain",
+                "writfold-sources",
+                "writfold-runtime",
+                "writfold-core",
+            ],
+        ),
+        "writfold-app" | "writfold-tui" => (Presentation, &["writfold-kb"]),
+        "writfold" => (Application, &["writfold-app", "writfold-tui"]),
+        "writfold-xtask" => (Tool, &[]),
+        _ => return None,
+    };
+    Some(Place { ring, imports })
+}
+
+impl Place {
+    pub fn located(&self, root: &Path, name: &str, manifest: &Path) -> bool {
+        let tree = match self.ring {
+            Ring::Application => "apps",
+            Ring::Tool => "tools",
+            _ => "crates",
+        };
+        root.join(tree).join(name).join("Cargo.toml") == manifest
+    }
+
+    // Examples and integration tests don't introduce installed commands.
+    // A second product needs its own manifest, not a sibling in src/bin/.
+    pub fn targets_match(&self, name: &str, package: &Value) -> Result<bool, String> {
+        let targets = package["targets"].as_array().ok_or("targets missing")?;
+        let mut bins = targets.iter().filter(|target| target["kind"][0] == "bin");
+        let first = bins.next();
+        Ok(match self.ring {
+            Ring::Application | Ring::Tool => {
+                first.is_some_and(|bin| bin["name"] == name) && bins.next().is_none()
+            }
+            _ => first.is_none(),
+        })
+    }
+
+    pub fn permits(&self, target: &str) -> bool {
+        self.imports.contains(&target)
+            && place(target).is_some_and(|p| p.ring < self.ring && p.ring < Ring::Application)
+    }
+}
+
+/// Review by package name, independently of the workspace lockfile: a
+/// dependency of a sibling app is not automatically admitted to the KB.
+pub fn kb_dependency(name: &str) -> bool {
+    include_str!("writfold-dependencies.txt")
+        .split_ascii_whitespace()
+        .any(|entry| entry == name)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn graph_checks_placement_and_transitive_dependencies() -> Result<(), String> {
+        use serde_json::json;
+        let mut metadata = json!({
+            "workspace_root": "/work",
+            "workspace_members": ["cli"],
+            "packages": [
+                {"id":"cli", "name":"writfold", "dependencies":[],
+                 "targets":[{"kind":["bin"], "name":"writfold"}],
+                 "manifest_path":"/work/apps/writfold/Cargo.toml"},
+                {"id":"lib", "name":"clap"},
+                {"id":"transitive", "name":"syn"}
+            ],
+            "resolve":{"nodes":[
+                {"id":"cli", "deps":[{"pkg":"lib"}]},
+                {"id":"lib", "deps":[{"pkg":"transitive"}]},
+                {"id":"transitive", "deps":[]}
+            ]}
+        });
+        let mut findings = Vec::new();
+        crate::graph::check(&metadata, &mut findings)?;
+        assert!(findings.is_empty());
+        metadata["packages"][0]["targets"] = json!([
+            {"kind":["bin"], "name":"writfold"}, {"kind":["bin"], "name":"extra"}
+        ]);
+        crate::graph::check(&metadata, &mut findings)?;
+        assert!(findings.iter().any(|d| d["rule"] == "binary-owner"));
+        findings.clear();
+        metadata["packages"][0]["manifest_path"] = json!("/work/crates/writfold/Cargo.toml");
+        metadata["packages"][2]["name"] = json!("rustls");
+        crate::graph::check(&metadata, &mut findings)?;
+        assert!(findings.iter().any(|d| d["rule"] == "placement"));
+        assert!(findings.iter().any(|d| d["rule"] == "kb-dependency"));
+        Ok(())
+    }
+
+    #[test]
+    fn an_allowlist_edit_cannot_admit_an_outward_edge_or_a_binary() {
+        let wrong = Place {
+            ring: Ring::Adapter,
+            imports: &["writfold-kb", "writfold-domain"],
+        };
+        assert!(!wrong.permits("writfold-kb"));
+        assert!(wrong.permits("writfold-domain"));
+        let tool = Place {
+            ring: Ring::Tool,
+            imports: &["writfold"],
+        };
+        assert!(!tool.permits("writfold"));
+    }
+}

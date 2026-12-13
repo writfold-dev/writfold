@@ -107,7 +107,8 @@ def headroom(free: dict, floors: dict) -> list[str]:
 def ignored_tests(root: Path) -> list[str]:
     """Files with an `#[ignore` attribute: the unit gate counts a skipped test as unpassed."""
     hits = []
-    for path in sorted((root / "crates").rglob("*.rs")):
+    sources = (path for tree in ("apps", "crates", "tools") for path in (root / tree).rglob("*.rs"))
+    for path in sorted(sources):
         if "target" in path.relative_to(root).parts:
             continue
         if re.search(r"^\s*#\[ignore", path.read_text(errors="replace"), re.M):

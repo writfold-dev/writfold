@@ -504,7 +504,7 @@ Each built claim of this page, the release it shipped in, and the executable che
 
 | Claim | Shipped | Exercised by |
 |---|---|---|
-| Kinds, relations and lifecycles declared, flagged and refused on write | dev.42 | `crates/writfold-kb/tests/vocab_files.rs`, `vocab_writes.rs`, `vocab_status.rs`; recipe [`vocabulary-gate.sh`](recipes/vocabulary-gate.sh) (`crates/writfold/tests/kb_vocabulary_gate_recipe.rs`) |
+| Kinds, relations and lifecycles declared, flagged and refused on write | dev.42 | `crates/writfold-kb/tests/vocab_files.rs`, `vocab_writes.rs`, `vocab_status.rs`; recipe [`vocabulary-gate.sh`](recipes/vocabulary-gate.sh) (`apps/writfold/tests/kb_vocabulary_gate_recipe.rs`) |
 | `is_a`, `[field.*]` with inherited constraints, namespaces | dev.44 | `vocab_subkinds.rs`, `vocab_decl_tables.rs`, `vocab_sema.rs` |
 | `each_from`: a count over distinct live ends, unknown when a file did not read | dev.45 | `vocab_counted.rs`; the "incomplete" and "a graph that conforms" stages of [`ontology-journey.sh`](recipes/ontology-journey.sh) |
 | `[needs]`: a change across a gated edge needs a current pass about the record | dev.46 | `vocab_gated.rs`, `vocab_since.rs`; the guarded retirement stage of the journey |

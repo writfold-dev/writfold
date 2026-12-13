@@ -14,6 +14,10 @@ No server, no account, no model: Writfold writes files and reports what they
 say. Every answer names the file and line it came from and says when that
 source has moved.
 
+This is the [Writfold toolchain workspace](CONTRIBUTING.md#repository-map).
+The [KB and watch binary](apps/writfold/) is the only application you need.
+A [separate crawler](docs/rfcs/2026-12-10-fetching-outside-the-binary.md) is planned, not shipped.
+
 ## Install
 
 ```sh

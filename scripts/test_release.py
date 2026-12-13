@@ -90,7 +90,19 @@ class PreflightRules(unittest.TestCase):
             (root / "crates/a/tests").mkdir(parents=True)
             (root / "crates/a/tests/t.rs").write_text("#[test]\n#[ignore]\nfn t() {}\n")
             (root / "crates/a/tests/ok.rs").write_text("// #[ignore] in a comment is not an attribute\n")
-            self.assertEqual(pre.ignored_tests(root), ["crates/a/tests/t.rs"])
+            for tree in ("apps", "tools"):
+                (root / tree).mkdir()
+                (root / tree / "extra.rs").write_text("#[ignore]\nfn t() {}\n")
+            self.assertEqual(pre.ignored_tests(root), ["apps/extra.rs", "crates/a/tests/t.rs", "tools/extra.rs"])
+
+    def test_publish_uses_the_kb_package_not_member_order(self):
+        release = load_release()
+        packages = [{"name": "crawl", "version": "1"}, {"name": "writfold", "version": "2"}]
+        release.sh = lambda *args: json.dumps({"packages": packages})
+        self.assertEqual(release.product_tag(), "v2")
+        packages.pop()
+        with self.assertRaises(SystemExit):
+            release.product_tag()
 
     def test_xtask_errors(self):
         report = {"diagnostics": [{"severity": "error", "rule": "budget", "path": "x.rs", "line": 3},

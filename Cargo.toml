@@ -2,13 +2,13 @@
 members = [
     "crates/writfold-domain",
     "crates/writfold-core",
-    "crates/writfold-xtask",
+    "tools/writfold-xtask",
     "crates/writfold-runtime",
     "crates/writfold-sources",
     "crates/writfold-kb",
     "crates/writfold-app",
     "crates/writfold-tui",
-    "crates/writfold",
+    "apps/writfold",
 ]
 resolver = "3"
 

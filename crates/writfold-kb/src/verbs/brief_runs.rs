@@ -4,7 +4,7 @@
 //! in a note that names `runs --open`. How many are listed and left out is
 //! the proved [`writfold_core::brief`] (`proofs/Writfold/Brief.lean`);
 //! querying the runs and the rows are tested
-//! (`crates/writfold/tests/kb_brief_self.rs`).
+//! (`apps/writfold/tests/kb_brief_self.rs`).
 use super::record_row;
 use crate::emit::{More, Row};
 use crate::error::Result;

@@ -120,7 +120,7 @@ impl<'ast> Visit<'ast> for Literals<'_> {
 
 /// Check one product source file.
 pub fn check(path: &str, file: &syn::File, test: bool, diagnostics: &mut Vec<Value>) {
-    let tooling = path.starts_with("crates/writfold-xtask/");
+    let tooling = path.starts_with("tools/writfold-xtask/");
     if test || tooling || ALLOWED.iter().any(|(module, _, _)| *module == path) {
         return;
     }

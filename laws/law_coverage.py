@@ -241,11 +241,12 @@ KB_KIND = re.compile(r'\(Kind::\w+,\s*"([a-z-]+)"\)')
 THING = re.compile(r"^inductive Thing where\n(?P<body>(?:  .*\n|\n)*)", re.M)
 
 
-def sorts_check(proofs: Path, crates: Path) -> tuple[list[str], str]:
+def sorts_check(proofs: Path, root: Path) -> tuple[list[str], str]:
     """Rule 7: the schema names and KB kinds against the `[[sort]]` rows."""
     errors: list[str] = []
     found: set[str] = set()
-    for path in sorted(crates.rglob("*.rs")):
+    sources = (path for tree in ("apps", "crates", "tools") for path in (root / tree).rglob("*.rs"))
+    for path in sorted(sources):
         if "target" in path.parts:
             continue
         text = path.read_text()
@@ -275,7 +276,7 @@ def sorts_check(proofs: Path, crates: Path) -> tuple[list[str], str]:
         for name in names:
             placed[name] = placed.get(name, 0) + 1
             if name not in found:
-                errors.append(f"sort row: {name} is held by no source under crates/")
+                errors.append(f"sort row: {name} is held by no source under apps/, crates/ or tools/")
     for name in sorted(found):
         if placed.get(name, 0) == 0:
             errors.append(f"{name}: a schema or KB kind in no [[sort]] row")
@@ -295,7 +296,7 @@ def main() -> int:
     # The proofs image holds crates/writfold-core only; rule 7 runs where the
     # whole tree is, in the quality gate.
     whole = (crates / "writfold-kb" / "src" / "layout.rs").is_file()
-    sort_errors, sort_line = sorts_check(proofs, crates) if whole else ([], "")
+    sort_errors, sort_line = sorts_check(proofs, proofs.parent) if whole else ([], "")
     for error in errors + sort_errors:
         print(f"law_coverage: {error}")
     print(line)

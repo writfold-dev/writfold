@@ -2,6 +2,7 @@
 mod conventions;
 mod graph;
 mod macros;
+mod rings;
 mod rust_attributes;
 mod rust_json_macro;
 mod rust_macro_audit;

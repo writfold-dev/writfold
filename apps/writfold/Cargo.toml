@@ -13,8 +13,8 @@ publish.workspace = true
 tier = "edge"
 
 [dependencies]
-writfold-app = { path = "../writfold-app" }
-writfold-tui = { path = "../writfold-tui" }
+writfold-app = { path = "../../crates/writfold-app" }
+writfold-tui = { path = "../../crates/writfold-tui" }
 clap.workspace = true
 
 [dev-dependencies]
