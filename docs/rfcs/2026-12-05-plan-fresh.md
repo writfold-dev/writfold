@@ -2,7 +2,7 @@
 rfc: "2026-12-05-plan-fresh"
 title: "Law U at the guard: plan.fresh over the run's done steps"
 status: accepted
-implementation: not-started
+implementation: in-progress
 authors:
   - tknawara
 created: 2026-12-05
@@ -218,3 +218,5 @@ a record no step or gate names, is still outside this check.
 - 2026-12-13: resumed against `89f67e75`. Distinguished an absent plan
   from an unread listing and made the recorded claims run a prerequisite
   to wiring. This decision does not record a proof run or a rehearsal.
+- 2026-12-13: Prepared the kernel, law, link and mutant sources. The
+  guard remains unwired pending a recorded proof run.

@@ -78,6 +78,7 @@ pub mod packet;
 pub mod passage;
 pub mod pin;
 pub mod plan;
+pub mod planfresh;
 pub mod pointer;
 pub mod policy;
 pub mod prose;

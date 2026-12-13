@@ -80,6 +80,7 @@ public import Extracted.WritfoldCore.Plan.Recheck.Types
 public import Extracted.WritfoldCore.Plan.Round
 public import Extracted.WritfoldCore.Plan.Round.Types
 public import Extracted.WritfoldCore.Plan.Types
+public import Extracted.WritfoldCore.Planfresh
 public import Extracted.WritfoldCore.Pointer
 public import Extracted.WritfoldCore.Pointer.Types
 public import Extracted.WritfoldCore.Policy

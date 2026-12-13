@@ -1931,6 +1931,21 @@ def claims : List Name := [
   ``Writfold.Core.Conform.both_facts_implements,
   ``Writfold.Core.Conform.received_implements,
   ``Writfold.Core.Conform.received_candidate_never,
+  -- #377 the plan's standing at a guard: plan.fresh (proofs/Calculus/PlanFresh.lean)
+  ``Calculus.plan_fresh_counts,
+  ``Calculus.stale_step_witness,
+  ``Calculus.unread_only_unknown,
+  ``Calculus.unread_plan_unknown,
+  ``Calculus.empty_plan_fresh,
+  -- the plan's standing at a guard (writfold_core::planfresh, #377)
+  ``Writfold.Core.PlanFresh.plan_fact_spec,
+  ``Writfold.Core.PlanFresh.plan_fact_total,
+  ``Writfold.Core.PlanFresh.stale_step_never_fresh,
+  ``Writfold.Core.PlanFresh.unread_plan_never_fresh,
+  ``Writfold.Core.PlanFresh.fresh_iff,
+  ``Writfold.Core.Conform.lookedRead_onto,
+  ``Writfold.Core.Conform.planOf_tri,
+  ``Writfold.Core.Conform.plan_fact_implements,
 ]
 
 /-- Every theorem under `Writfold.Core` or `Calculus`, sorted by name. -/

@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=206 declared_out=218 remainder=0 of 424`
+`LAW_COVERAGE judged=207 declared_out=218 remainder=0 of 425`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -4786,6 +4786,65 @@ none_open_read_iff (ss : List Stand) : leftOpen true ss = .no ↔ whole (ss.map 
 
 - Caught by: `left-open-misses-open`
 
+## The plan's standing at a guard (law U over the run's done steps): a stale step is a witness; a step that did not read is left over
+
+From `proofs/Calculus/PlanFresh.lean`.
+
+### `Calculus.empty_plan_fresh`
+
+A read plan with nothing done (including a known absent plan) is fresh.
+
+```lean
+empty_plan_fresh : planFresh true 0 0 = .yes
+```
+
+- Implemented by: `planfresh.plan_fact`
+- Caught by: `fresh-empty-refused`
+
+### `Calculus.stale_step_witness`
+
+A stale done step is a witness: over a read plan the word is `no`, whatever did not read.
+
+```lean
+stale_step_witness (stale unread : Nat) (h : 0 < stale) : planFresh true stale unread = .no
+```
+
+- Implemented by: `planfresh.plan_fact`
+- Caught by: `remainder-hides-witness`
+
+### `Calculus.unread_only_unknown`
+
+With no stale step, a step whose records did not read leaves the word unknown: never fresh, never `no`.
+
+```lean
+unread_only_unknown (unread : Nat) (h : 0 < unread) : planFresh true 0 unread = .unknown
+```
+
+- Implemented by: `planfresh.plan_fact`
+- Caught by: `unread-steps-omitted`
+
+### `Calculus.unread_plan_unknown`
+
+A plan that was not read is unknown regardless of the counts.
+
+```lean
+unread_plan_unknown (stale unread : Nat) : planFresh false stale unread = .unknown
+```
+
+- Implemented by: `planfresh.plan_fact`
+- Caught by: `unread-plan-empty`
+
+### `Calculus.plan_fresh_counts`
+
+Reducing any read account to counts of failures and remainders preserves law U. Doubts belong to the remainder, never among the judged answers.
+
+```lean
+plan_fresh_counts (ms : List (Member × Tri)) (ht : Tri.unknown ∉ judgedOf ms) : universal true ms = planFresh true ((judgedOf ms).count .no) (remainder (ms.map (·.1)))
+```
+
+- Implemented by: `planfresh.plan_fact`
+- Derived: the three read-plan cases and law U on the original account
+
 ## Links
 
 | Function | Implements | Theorem |
@@ -4925,6 +4984,7 @@ none_open_read_iff (ss : List Stand) : leftOpen true ss = .no ↔ whole (ss.map 
 | `plan.round.exit` | `Calculus.Tri.all` | `Writfold.Core.Conform.round_exit_implements` |
 | `plan.skip_check` | `Calculus.admit` | `Writfold.Core.Conform.plan_skip_check_implements` |
 | `plan.stale` | `Calculus.Reading.refresh` | `Writfold.Core.Conform.plan_stale_implements` |
+| `planfresh.plan_fact` | `Calculus.planFresh` | `Writfold.Core.Conform.plan_fact_implements` |
 | `pointer.level` | `Calculus.resolve` | `Writfold.Core.Conform.level_implements` |
 | `pointer.open` | `Calculus.resolve` | `Writfold.Core.Conform.open_implements` |
 | `policy.all_passed` | `Calculus.Manner.clean` | `Writfold.Core.Conform.all_passed_implements` |

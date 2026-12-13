@@ -3084,3 +3084,11 @@ why = "a repository with one remote: a fact of the clone, not of a key"
 [[default_out]]
 theorem = "Calculus.no_word_keys_unchanged"
 why = "an absent command_has or command_lacks leaves the rule judging what it judged: it opens nothing"
+
+# --- #377 the plan's standing at a guard: plan.fresh ---
+
+[[link]]
+function = "planfresh.plan_fact"
+implements = "Calculus.planFresh"
+theorem = "Writfold.Core.Conform.plan_fact_implements"
+laws = ["Calculus.plan_fresh_counts", "Calculus.stale_step_witness", "Calculus.unread_only_unknown", "Calculus.unread_plan_unknown", "Calculus.empty_plan_fresh"]

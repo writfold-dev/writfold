@@ -254,6 +254,7 @@ start_from = [
     "writfold_core::receiver::origin_fact",
     "writfold_core::receiver::both_facts",
     "writfold_core::receiver::received",
+    "writfold_core::planfresh::plan_fact",
 ]
 
 

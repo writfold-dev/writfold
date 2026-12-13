@@ -3266,6 +3266,39 @@ MUTANTS = (
            "        origin_fact(origins.evidence),\n",
            "        origin_fact(origins.procedure),\n",
            ("Writfold.Core.Receiver.received_spec",)),
+    # the plan's standing at a guard (#377): a stale done step is a witness
+    Mutant("stale-step-fresh", "planfresh.rs",
+           "            if stale > 0 {\n                Fact::Unmet\n",
+           "            if stale > 0 {\n                Fact::Met\n",
+           ("Writfold.Core.PlanFresh.plan_fact_spec", "Writfold.Core.PlanFresh.stale_step_never_fresh",
+            "Writfold.Core.PlanFresh.fresh_iff")),
+    Mutant("stale-is-unknown", "planfresh.rs",
+           "            if stale > 0 {\n                Fact::Unmet\n",
+           "            if stale > 0 {\n                Fact::Unknown\n",
+           ("Writfold.Core.PlanFresh.plan_fact_spec",)),
+    # plan.fresh: a done step whose records did not read never passes
+    Mutant("unread-step-fresh", "planfresh.rs",
+           "            } else if unread > 0 {\n                Fact::Unknown\n",
+           "            } else if unread > 0 {\n                Fact::Met\n",
+           ("Writfold.Core.PlanFresh.plan_fact_spec", "Writfold.Core.PlanFresh.unread_plan_never_fresh",
+            "Writfold.Core.PlanFresh.fresh_iff")),
+    # plan.fresh: neither a failed read nor the absence of a run passes
+    Mutant("unread-plan-fresh", "planfresh.rs",
+           "        Looked::No | Looked::Failed => Fact::Unknown,\n",
+           "        Looked::No => Fact::Unknown,\n        Looked::Failed => Fact::Met,\n",
+           ("Writfold.Core.PlanFresh.plan_fact_spec", "Writfold.Core.PlanFresh.stale_step_never_fresh",
+            "Writfold.Core.PlanFresh.unread_plan_never_fresh", "Writfold.Core.PlanFresh.fresh_iff")),
+    Mutant("unlooked-plan-fresh", "planfresh.rs",
+           "        Looked::No | Looked::Failed => Fact::Unknown,\n",
+           "        Looked::No => Fact::Met,\n        Looked::Failed => Fact::Unknown,\n",
+           ("Writfold.Core.PlanFresh.plan_fact_spec", "Writfold.Core.PlanFresh.stale_step_never_fresh",
+            "Writfold.Core.PlanFresh.unread_plan_never_fresh", "Writfold.Core.PlanFresh.fresh_iff")),
+    # plan.fresh: a doubt never hides a witness
+    Mutant("doubt-hides-stale", "planfresh.rs",
+           "            if stale > 0 {\n                Fact::Unmet\n            } else if unread > 0 {\n                Fact::Unknown\n",
+           "            if unread > 0 {\n                Fact::Unknown\n            } else if stale > 0 {\n                Fact::Unmet\n",
+           ("Writfold.Core.PlanFresh.plan_fact_spec", "Writfold.Core.PlanFresh.stale_step_never_fresh",
+            "Writfold.Core.PlanFresh.fresh_iff")),
 )
 
 # What a mutant's build elaborates: the theorems (`[gate] mutant_roots` in

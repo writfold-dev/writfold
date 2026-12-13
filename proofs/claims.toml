@@ -6782,3 +6782,29 @@ mutants = [
   "skip-procedure",
   "skip-evidence",
 ]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/planfresh.rs"
+function = "plan_fact"
+lean = "writfold_core.planfresh.plan_fact"
+theorems = [
+  "Writfold.Core.PlanFresh.plan_fact_spec",
+  "Writfold.Core.PlanFresh.plan_fact_total",
+  "Writfold.Core.PlanFresh.stale_step_never_fresh",
+  "Writfold.Core.PlanFresh.unread_plan_never_fresh",
+  "Writfold.Core.PlanFresh.fresh_iff",
+  "Writfold.Core.Conform.lookedRead_onto",
+  "Writfold.Core.Conform.planOf_tri",
+  "Writfold.Core.Conform.plan_fact_implements",
+]
+total = "Writfold.Core.PlanFresh.plan_fact_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "stale-step-fresh",
+  "stale-is-unknown",
+  "unread-step-fresh",
+  "unread-plan-fresh",
+  "unlooked-plan-fresh",
+  "doubt-hides-stale",
+]

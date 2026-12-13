@@ -151,6 +151,10 @@ In preparation for dev.74 (not wired, not yet qualified):
   and the four origins of a verdict. `Writfold/Conform/Receiver.lean` links
   the kernel to `Calculus/Received.lean`, including the case where the
   candidate controls the procedure that judges it.
+- Law U at the guard (#377): `planfresh::plan_fact` and the stale and
+  unread counts for done steps. `Writfold/Conform/PlanFresh.lean` links the
+  kernel to `Calculus/PlanFresh.lean`, distinguishing an empty plan from
+  a plan that could not be read.
 
 The gate (`docker compose -f compose.proofs.yaml run --build --rm proofs`,
 or the `docker run` form below) regenerates the translation and refuses

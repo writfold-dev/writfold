@@ -1185,6 +1185,23 @@ CORE_MUTANTS = (
                "  [o.required, o.definitions, o.evidence]\n",
                ("Calculus.received_yes_iff", "Calculus.candidate_input_never_received",
                 "Calculus.given_input_never_received", "Calculus.forge_as_written_refused")),
+    # plan.fresh (#377): an empty read plan is fresh; a plan not read is not empty.
+    CoreMutant("fresh-empty-refused", "PlanFresh.lean",
+               "  universal true (doneSteps read stale unread)",
+               "  universal false (doneSteps read stale unread)",
+               ("Calculus.empty_plan_fresh",)),
+    CoreMutant("unread-plan-empty", "PlanFresh.lean",
+               "  else [(Member.remainder, Tri.unknown)]",
+               "  else []",
+               ("Calculus.unread_plan_unknown",)),
+    CoreMutant("unread-steps-omitted", "PlanFresh.lean",
+               "List.replicate unread (Member.remainder, Tri.unknown)",
+               "[]",
+               ("Calculus.unread_only_unknown",)),
+    CoreMutant("remainder-hides-witness", "PlanFresh.lean",
+               "List.replicate stale (Member.judged, Tri.no)",
+               "List.replicate (if unread = 0 then stale else 0) (Member.judged, Tri.no)",
+               ("Calculus.stale_step_witness",)),
 )
 
 
@@ -1330,6 +1347,7 @@ DERIVED = {
     "Calculus.reach_is_returned": "reach_returned_from from a reach of 0",
     "Calculus.reach_foldl_sublist": "reach_step_ge and reach_step_mono over the sublist's constructors",
     "Calculus.reach_sublist": "reach_foldl_sublist from a reach of 0",
+    "Calculus.plan_fresh_counts": "the three read-plan cases and law U on the original account",
 }
 
 
