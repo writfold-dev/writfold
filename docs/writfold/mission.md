@@ -105,14 +105,17 @@ Kept:
 - One TLC model per real protocol with crash points.
 - Property tests, kill and fault-injection tests, and the "removing this
   check fails a test" discipline.
-- `scripts/gate quality` and `scripts/gate unit` on main before pushing.
+- Proofs before wiring new or changed decisions. Releases require a current
+  proof record and satisfied `quality` and `unit` receipts. For routine pushes
+  to `main`, no local proofs run, claims refresh, gate runs or receipt lines
+  are required (#415). The [gates](quality-gate.md) remain available on `main`.
 - Honest status language and the website's "must not say" list.
 
 Dropped as live obligations (their records are in the private archive):
 - the WF00–WF31 gates, the V/M entries, E01–E12 and the 148 scenarios;
 - Verus, TLAPS, three-host conformance and the legacy claims map;
-- a per-component status entry and a receipt-index commit. New work records
-  gate receipts in its commit message instead.
+- a per-component status entry and a receipt-index commit. The release's
+  gates commit names the receipts instead.
 
 ### Interface
 

@@ -33,14 +33,15 @@ tauten's structural checks). The end state and its steps are in the
   kernel (the stale-record message), the tree as committed (passes). The
   receipt names the step and the tool version. No gate step writes the
   baseline or the record.
-- **A kernel or proofs change, in order:** prove it (the developer loop is
-  `docker compose -f compose.proofs.yaml run --build --rm proofs`, or
-  `cargo tauten proofs try`; neither records); commit; run
-  `scripts/release claims`, the one entrance that runs the proofs gate and
-  records `proofs/claims.json`; commit the record; then `scripts/gate
-  quality` and `scripts/gate unit`. The claims step first refuses a recorded
-  claim that would lose a theorem or mutant without an `[[amend]]`, and an
-  `[[amend]]` that excuses nothing against the committed record
+- **After a kernel or proofs change:** prove new or changed decisions and
+  pass the proofs gate before wiring. The developer loop is
+  `docker compose -f compose.proofs.yaml run --build --rm proofs` or
+  `cargo tauten proofs try`; neither records. Routine pushes to `main` do
+  not require a local run or a fresh record. For quality, run
+  `scripts/release claims` on the committed change and commit the refreshed
+  `proofs/claims.json` before `scripts/gate quality`. The claims step refuses
+  a recorded claim that would lose a theorem or mutant without an `[[amend]]`,
+  and an `[[amend]]` that excuses nothing against the committed record
   ([#99](https://github.com/writfold-dev/writfold/issues/99)): retire it in
   the claims commit after the one it excused.
 - **The baseline:** 217 accepted findings, by crate `writfold-core` 95

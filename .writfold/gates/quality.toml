@@ -1,4 +1,4 @@
-# Writfold's quality gate before pushing main (AGENTS.md): rustfmt, clippy
+# Writfold's quality gate (required for releases): rustfmt, clippy
 # with and without all features, and the xtask source, dependency-graph and
 # budget checks, run by scripts/gate in the admitted tools image. Its own
 # receipt lands in the run's local artifacts directory, outside the checkout

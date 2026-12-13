@@ -1189,6 +1189,10 @@ The repository is `--repo`, else the KB's repository map or `$WRITFOLD_KB_REPOS`
 
 ### 16.8 First customer: Writfold's push to main
 
+This was the original G1 workflow. Since #415, routine pushes to `main` do
+not require these checks or receipt lines. The [current gates](quality-gate.md)
+are required for releases and can also be run voluntarily.
+
 This repository now carries `.writfold/gates/quality.toml` and `.writfold/gates/unit.toml`. Each wraps `scripts/gate quality|unit --receipt {artifacts}/<gate>.json`, so `scripts/gate`'s own receipt lands in the run's local artifacts directory, outside the checkout as `scripts/gate` requires.
 
 - **The scope decision is written in each file.** `scripts/gate` binds the whole checkout while it runs: any change fails it, and `gate run` records such a run as `unknown`. The definitions' scopes are only for staleness afterwards, and are deliberately narrower. `quality` covers the inputs its checks read (crates, the vendored source, Cargo files, toolchain pins, gate scripts, Docker and qualification inputs). `unit` covers everything except prose no test reads (`docs/`, top-level Markdown, `LICENSE`, the plugin's skill text, the mutable qualification index, and the gate definitions themselves). A docs-only change leaves both satisfied; a crate edit makes both stale.

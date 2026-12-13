@@ -46,8 +46,11 @@ issue.
 
 ## Building and checking
 
-Read [AGENTS.md](AGENTS.md) first. Two kinds of check apply, and neither
-stands in for the other.
+Read [AGENTS.md](AGENTS.md) first. Check the change and say what you ran.
+A routine push to `main` requires no local proofs run, fresh
+`proofs/claims.json`, quality or unit runs, or commit-message receipts.
+A push is not evidence that a gate passed. Proofs before wiring and release
+qualification are separate requirements.
 
 ### Checks you can run from a fresh clone
 
@@ -61,9 +64,9 @@ CARGO_TARGET_DIR=$PWD/target python3 scripts/writfold_quality.py --evidence /tmp
 cargo test --workspace --locked
 ```
 
-If you changed `crates/writfold-core` or `proofs/`, also run the proofs gate
-(Docker; it needs no private material, and a full run with its mutant
-calibration takes hours):
+For changes to `crates/writfold-core` or `proofs/`, you can run the proofs
+gate with Docker. It needs no private material, and a full run with mutant
+calibration takes hours:
 
 ```sh
 docker compose -f compose.proofs.yaml run --build --rm proofs
@@ -74,19 +77,19 @@ architecture checks of `crates/writfold-xtask`, with their calibrations;
 it exits 0 only when every check passes and writes its findings under
 `--evidence`. The proofs gate regenerates the Lean translation, refuses
 drift, builds the proofs, audits their axioms and calibrates the mutants.
-Decision logic is proved in Lean before it is wired into a verb
+New or changed decision logic must be proved in Lean and pass the proofs
+gate **before** it is wired into a verb
 ([aeneas.md](docs/writfold/aeneas.md)). No `unwrap` or `expect`.
 
 ### Release gates (owner, on main)
 
-Before pushing `main`, the owner runs `scripts/gate quality` and
-`scripts/gate unit` (or `writfold kb gate run quality|unit`) from `main`
-and records the receipt lines in the commit message. These wrappers run the
-same checks in an admitted tool image (`scripts/gate bootstrap`) with the
-operator's storage and a pinned private playbook, so they cannot be run
-from a public clone; a pull request's checks above are not a substitute
-for them, and they are not a substitute for a reviewer reading the change.
-This repository has no public CI at present.
+Releases require a current proof record and satisfied quality and unit
+receipts. The owner can also [run these gates](docs/writfold/quality-gate.md)
+voluntarily from `main`. The wrappers use an admitted tool image
+(`scripts/gate bootstrap`), the operator's storage and a pinned private
+playbook, so they cannot be run from a public clone. A pull request's checks
+above do not replace them, and they do not replace review. This repository
+has no public CI at present.
 
 ### Cutting a pre-release (owner)
 
@@ -135,8 +138,9 @@ scripts/release close                    # closes the milestone once nothing in 
 
 ## Commits
 
-- Name the issue: `Refs #N` while work is under way, `Closes #N` on the
-  commit that finishes it.
+- Name the issue: `Refs #N` while work is under way or ungated, `Closes #N`
+  on the commit that finishes it. Close only when the work is on `main`
+  and gated.
 - If users can notice the change, add a line to
   [changes.md](docs/guide/changes.md) and update the guide page it touches,
   in the same commit.

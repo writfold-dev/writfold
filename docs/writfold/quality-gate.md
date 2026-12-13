@@ -2,8 +2,14 @@
 
 ## Running the gates
 
-Two gates run before pushing main, from main itself (never from an agent
-worktree), after `git ls-files -z | xargs -0 touch`:
+[Releases](../../CONTRIBUTING.md#cutting-a-pre-release-owner) require
+satisfied quality and unit receipts. Routine pushes to `main` do not require
+these gates, a local proofs run or a claims refresh. Quality still refuses a
+stale `proofs/claims.json`: refresh it with `scripts/release claims` and
+commit the record before running quality.
+
+To run the gates voluntarily, use `main` itself (never an agent worktree),
+after `git ls-files -z | xargs -0 touch`:
 
 ```sh
 scripts/gate quality --receipt /outside/the/checkout/quality.json

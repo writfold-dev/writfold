@@ -27,7 +27,7 @@ what ships and what is removed. The standing decisions are recorded in the
 | Work to do, with its history | GitHub issues, grouped into milestones |
 | What changed for users | [changes.md](docs/guide/changes.md) and the release notes |
 | What was built, as built | [kb-v1-design.md](docs/writfold/kb-v1-design.md) |
-| Evidence that it works | gate receipts named in commit messages, and the proofs gate |
+| Release evidence | gate receipts named in the release's gates commit, and the proofs gate |
 
 ## Milestones
 

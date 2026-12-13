@@ -298,14 +298,16 @@ the copied build, 11 s pinned with it (3.4 to 4.6 s of build each). Not yet
 measured: the shapes on all 32 cores, quiet and loaded, and a full run
 (#363's acceptance).
 
-**Which entrance records** (#173). For a change that lands on `main`, the
-proofs gate is `scripts/release claims`: it refuses a spent `[[amend]]` or
+**Which entrance records** (#173). New or changed decisions must pass the
+proofs gate before wiring. A routine push to `main` requires neither a local
+run nor a fresh record. For release or a voluntary quality run, refresh a
+stale record with `scripts/release claims`: it refuses a spent `[[amend]]` or
 a drifted mutant site, checks the cargo-tauten version against
 `toolchains.lock.json`, then runs `cargo tauten proofs`, which refuses a
 weakened claim (TAU-R002) before its gate starts (tauten 0.2.1 and later)
-and otherwise runs these same stages and writes `proofs/claims.json`; commit that record, since the
-quality gate's `tauten-check` step refuses one older than the last change
-under `crates/writfold-core/` or `proofs/`. The compose run above and
+and otherwise runs these same stages and writes `proofs/claims.json`. Commit
+that record: the quality gate's `tauten-check` step refuses one older than
+the kernel, proofs or `laws/core_mutants.py`. The Compose run above and
 `cargo tauten proofs try` are the developer loop and record nothing.
 
 ### Running the gate without a Compose network

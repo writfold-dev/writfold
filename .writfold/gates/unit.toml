@@ -1,4 +1,4 @@
-# Writfold's unit gate before pushing main (AGENTS.md): the workspace tests,
+# Writfold's unit gate (required for releases): the workspace tests,
 # integration tests included, run by scripts/gate in the admitted tools
 # image. Its own receipt lands in the run's local artifacts directory,
 # outside the checkout as scripts/gate requires.
