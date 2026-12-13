@@ -7,7 +7,8 @@ named before tauten runs: tauten reports one only as ordinary TAU-N001 and
 TAU-P003 errors in the kernel (tauten-dev/tauten#100). No step here writes
 `tauten-baseline.json` or `proofs/claims.json`.
 
-Three calibrations run on copies of the tracked tree: a planted unchecked `+`
+Four calibrations run on copies of the tracked tree: an application moved
+inside its dependencies fails with TAU-T004; a planted unchecked `+`
 in `writfold-sources` fails and names TAU-N001 and the file; a comment edit
 under `crates/writfold-core/src/` fails with the stale-record message; the
 copy as committed passes.
@@ -98,6 +99,14 @@ def calibrations(root: Path, env: dict, timeout: int) -> list[tuple[str, bool, s
         code, out = check(tree, git_dir, env, timeout)
         results.append(("stale-record-named", code != 0 and "recorded at" in out and "scripts/release claims" in out, out[-400:]))
         shutil.copy2(root / KERNEL_COMMENT, tree / KERNEL_COMMENT)
+        # An edge-tier application already uses the presentation layer.
+        # Move only its declaration inward: TAU-T004 must see the inversion.
+        app = Path("apps/writfold/Cargo.toml")
+        manifest = (tree / app).read_text()
+        (tree / app).write_text(manifest.replace('layer = "application"', 'layer = "domain"'))
+        code, out = check(tree, git_dir, env, timeout)
+        results.append(("outward-layer-named", code != 0 and "TAU-T004" in out, out[-400:]))
+        shutil.copy2(root / app, tree / app)
         append(tree / PLANTED, "\n#[doc(hidden)]\npub fn tauten_calibration(a: u32, b: u32) -> u32 {\n    a + b\n}\n")
         code, out = check(tree, git_dir, env, timeout)
         results.append(("unchecked-add-named", code != 0 and "TAU-N001" in out and "writfold-sources" in out, out[-400:]))

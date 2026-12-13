@@ -62,7 +62,7 @@ not a second implementation of the decision. Leave the previous removals (#54) i
 1. Open a milestone issue and an RFC. List what the user installs, existing kernels
    and assumptions, new theorems and tests, allowed dependencies and failure modes.
 2. Add `apps/<name>/Cargo.toml` as an explicit member. Use workspace lints, a tauten
-   tier, a thin entry point and a named package build. Classify each new library
+   tier and layer, a thin entry point and a named package build. Classify each new library
    and edge; keep tool-only dependencies out of products. Add a negative graph test.
 3. Check the all-features workspace graph and test all consumers. Cargo can unify
    features across packages. Review changes to the `writfold` closure, not merely
@@ -95,3 +95,7 @@ and manifest change, not a KB migration. Pages remains a publication repository.
 - 2026-12-13: Owner chose a toolchain monorepo with shared implementation and
   formalization, separate executables and no local proof prerequisite for pushing
   main. Accepted. See [crawler placement](2026-12-10-fetching-outside-the-binary.md).
+- 2026-12-13: Owner requested Tauten ring enforcement. Enable TAU-T004 in
+  the already pinned 0.9.1. All nine crates declare their layers. The xtask
+  also checks that the workspace opt-in and layer assignments agree with
+  the map. Tauten permits same-layer edges; the exact imports remain stricter.

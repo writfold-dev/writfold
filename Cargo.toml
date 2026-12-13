@@ -12,6 +12,11 @@ members = [
 ]
 resolver = "3"
 
+# TAU-T004: dependencies point inward. xtask also checks the exact edges,
+# including dev/build dependencies, and keeps applications as leaves.
+[workspace.metadata.tauten]
+layers = ["kernel", "domain", "adapter", "composition", "presentation", "application", "tool"]
+
 [workspace.package]
 version = "0.6.0-dev.73"
 edition = "2024"

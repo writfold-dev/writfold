@@ -10,6 +10,7 @@ publish.workspace = true
 # Strictness tier for `cargo tauten check` (docs/writfold/tauten-adoption.md).
 [package.metadata.tauten]
 tier = "core"
+layer = "adapter"
 
 [dependencies]
 writfold-domain = { path = "../writfold-domain" }

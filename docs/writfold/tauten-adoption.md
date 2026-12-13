@@ -1,6 +1,15 @@
 # tauten adoption
 
-## Current state (cargo-tauten 0.9.1, 5 December 2026)
+## Current state (cargo-tauten 0.9.1, 13 December 2026)
+
+The [toolchain rings](../rfcs/2026-12-13-toolchain-monorepo.md) are also
+Tauten layers (#415). `[workspace.metadata.tauten]` orders `kernel`, `domain`,
+`adapter`, `composition`, `presentation`, `application`, `tool`. Each member
+names a `layer` as well as a trust `tier`. TAU-T004 checks normal imports;
+`tools/writfold-xtask` checks the declared order, ownership, exact edges
+(including dev and build dependencies) and the KB dependency closure. The
+`outward-layer-named` calibration moves only the CLI layer inward and demands
+TAU-T004. No new exceptions or baseline slots.
 
 tauten is a strictness profile for agent-written Rust: each crate declares a
 tier, and `cargo tauten check` applies that tier's rules (clippy lints plus

@@ -30,6 +30,14 @@ pub fn check(metadata: &Value, diagnostics: &mut Vec<Value>) -> Result<(), Strin
             .as_str()
             .ok_or("workspace root missing")?,
     );
+    if metadata["metadata"]["tauten"]["layers"] != json!(rings::LAYERS) {
+        issue(
+            diagnostics,
+            "layer-order",
+            "workspace",
+            "expected the toolchain ring order in workspace.metadata.tauten.layers",
+        );
+    }
     for id in &local {
         let package = by_id
             .get(id)
@@ -63,6 +71,15 @@ fn declarations(
             .as_str()
             .ok_or("manifest missing")?,
     );
+    let layer = place.layer().ok_or("unmapped ring")?;
+    if package["metadata"]["tauten"]["layer"] != layer {
+        issue(
+            diagnostics,
+            "layer-owner",
+            name,
+            &format!("expected tauten layer {layer}"),
+        );
+    }
     if !place.located(root, name, manifest) {
         issue(
             diagnostics,

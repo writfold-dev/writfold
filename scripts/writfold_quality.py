@@ -115,16 +115,20 @@ class Producer:
     def fixture(self, name: str, source: str, package: str = "writfold-domain", main: bool = False) -> Path:
         root = Path(tempfile.mkdtemp(prefix=f"{name}-", dir=self.evidence))
         self.fixtures.append(root)
-        workspace = '[workspace]\n'
+        workspace, placement = '[workspace]\n', ''
         if package in {'writfold-domain', 'writfold'}:
-            tree = 'apps' if package == 'writfold' else 'crates'
-            (root / 'Cargo.toml').write_text(f'[workspace]\nresolver="3"\nmembers=["{tree}/{package}"]\n')
+            tree, layer = ('apps', 'application') if package == 'writfold' else ('crates', 'domain')
+            metadata = tomllib.loads((self.root / 'Cargo.toml').read_text())['workspace']['metadata']
+            layers = json.dumps(metadata['tauten']['layers'])
+            (root / 'Cargo.toml').write_text(f'[workspace]\nresolver="3"\nmembers=["{tree}/{package}"]\n'
+                                              f'[workspace.metadata.tauten]\nlayers={layers}\n')
             root = root / tree / package
+            placement = f'[package.metadata.tauten]\nlayer="{layer}"\n'
             workspace = ''
         (root / "src").mkdir(parents=True)
         (root / "src" / ("main.rs" if main else "lib.rs")).write_text(source)
         (root / "Cargo.toml").write_text(
-            f'{workspace}[package]\nname="{package}"\nversion="0.0.0"\nedition="2024"\n')
+            f'{workspace}[package]\nname="{package}"\nversion="0.0.0"\nedition="2024"\n{placement}')
         return root
 
     def syntax_calibrations(self) -> None:

@@ -12,6 +12,7 @@ repository.workspace = true
 # Strictness tier for `cargo tauten check` (docs/writfold/tauten-adoption.md).
 [package.metadata.tauten]
 tier = "kernel"
+layer = "kernel"
 
 [dependencies]
 

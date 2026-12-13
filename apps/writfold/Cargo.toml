@@ -11,6 +11,7 @@ publish.workspace = true
 # Strictness tier for `cargo tauten check` (docs/writfold/tauten-adoption.md).
 [package.metadata.tauten]
 tier = "edge"
+layer = "application"
 
 [dependencies]
 writfold-app = { path = "../../crates/writfold-app" }

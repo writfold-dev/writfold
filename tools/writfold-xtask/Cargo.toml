@@ -10,6 +10,7 @@ publish = false
 # Strictness tier for `cargo tauten check` (docs/writfold/tauten-adoption.md).
 [package.metadata.tauten]
 tier = "edge"
+layer = "tool"
 
 [dependencies]
 serde_json.workspace = true
