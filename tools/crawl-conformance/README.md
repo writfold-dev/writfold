@@ -18,8 +18,10 @@ python3 run.py --impl /path/to/executable --fixtures /path/to/cases
 The first command builds synthetic cases and throwaway programs in temporary
 directories. It also checks [original span examples](span-vectors.json) with
 Python's `strip` and SHA-256 against fixed normalized text and digest prefixes.
-These exercise already split lines, not byte decoding, the Rust implementation
-or crawler fixtures. Don't point `--fixtures` at this directory.
+The [Rust codec test](../../crates/writfold-sources/tests/crawl_spans.rs)
+reads the same examples (`cargo test -p writfold-sources --test crawl_spans`).
+Both exercise already split lines, not byte decoding or crawler fixtures.
+Don't point `--fixtures` at this directory.
 
 The second command needs your own **trusted** executable and inputs.
 `--impl` is a path relative to the caller or absolute, not a shell command.
