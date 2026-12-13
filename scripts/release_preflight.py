@@ -253,8 +253,8 @@ def check_ignored(c: Context) -> Check:
 
 
 def check_xtask(c: Context) -> Check:
-    """The xtask quality report, built on the host (-j4) into a cache target."""
-    target = Path.home() / ".cache/writfold-release/xtask-target"
+    """The xtask quality report, isolated under this worktree's ignored target."""
+    target = c.root / "target/release-preflight"
     code, out = run(["cargo", "build", "-j4", "-q", "-p", "writfold-xtask", "--locked", "--offline",
                      "--target-dir", str(target)], c.root, 600)
     if code != 0:
