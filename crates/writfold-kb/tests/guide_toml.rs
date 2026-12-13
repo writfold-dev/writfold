@@ -1,7 +1,8 @@
 //! Keeps `docs/guide/` honest: every fenced `toml` block there is read by
 //! the parser that reads the real file (a gate definition, a delivery mode,
 //! a deny list, the guard configuration, a guard rule, a plan template,
-//! the required steps or a kind declaration). A block whose preceding line is `<!-- planned -->` sketches a format that is not
+//! the required steps, an attached store or a kind declaration). A block
+//! whose preceding line is `<!-- planned -->` sketches a format that is not
 //! built; it must be refused today, so the marker cannot outlive the
 //! feature it labels.
 use std::error::Error;
@@ -16,11 +17,12 @@ use blocks::blocks;
 
 type TestResult<T = ()> = Result<T, Box<dyn Error>>;
 
-const PAGES: [&str; 20] = [
+const PAGES: [&str; 21] = [
     "adopting",
     "tour",
     "README",
     "kb-layout",
+    "stores",
     "checkers",
     "feeding-back",
     "validation",
@@ -205,6 +207,14 @@ fn vocabulary(
     Ok(())
 }
 
+fn store(text: &str, map: &std::collections::BTreeMap<String, Value>) -> TestResult {
+    let name = string(map, "name")?;
+    let path = format!(".writfold/stores/{name}.toml");
+    writfold_kb::store::check::check(text, &name, &path)
+        .map(|_| ())
+        .map_err(|r| writfold_kb::defs::why(&r).into())
+}
+
 /// Accept the block with the real parser for its `schema`, or say why not.
 fn accept(text: &str) -> TestResult {
     // The flat keys before the first `[table]`, which only the vocabulary
@@ -274,6 +284,7 @@ fn accept(text: &str) -> TestResult {
             writfold_kb::stale::kinds::parse(text, &kind)?;
             Ok(())
         }
+        "writfold-store/1" => store(text, &map),
         "writfold-plan-required/1" => {
             writfold_kb::plan::required::parse(text.as_bytes())?;
             Ok(())

@@ -118,6 +118,69 @@ Run the `next:` lines. The second `observe` records the look with a `snapshot` f
 - **A pushed commit is not required:** any branch anchors it. Another machine reads the snapshot `unverifiable` until you push.
 - **Grounding.** The snapshot counts with the source citation: the look grounds only while both are fresh. A snapshot that is lost (its commit no longer reached) stops the look grounding; one whose source citation expired is not revived by its snapshot.
 
+## A crawl store and a crawl gate
+
+Use a separate `crawl/1` program to fetch pages and tickets. Writfold runs it as a [gate](gates.md) and reads its store as Git files. **Don't crawl what Git already holds:** cite a file or a pull request's code in its own repository at the commit you read.
+
+Run the [recipe](recipes/crawl-store.sh) from this checkout with `writfold` on `PATH`. It creates two disposable repositories under a new directory and uses an [offline stand-in](../../fixtures/crawl/bin/crawl), not a crawler or a conformance test:
+
+```sh
+sh docs/guide/recipes/crawl-store.sh "$(mktemp -d)/demo"
+```
+
+For your own setup, clone `crawl-store` beside the KB and put their parent in `WRITFOLD_KB_REPOS`. Decide what may be stored **before** fetching: Git keeps old copies. Never rewrite or squash the store's history. Push a branch or tag that keeps each cited commit reachable. Disable Git filters and line-ending conversion before adding the blobs (`* -text -filter` in the store's `.gitattributes`), so the committed bytes still match their SHA-256 names.
+
+```toml
+# .writfold/stores/crawl-store.toml
+schema = "writfold-store/1"
+name = "crawl-store"
+url = "git@example.org:team/crawl-store.git"
+role = "attached"
+freshness = "pinned"
+```
+
+Put your implementation's TOML config in `.writfold/gates/crawl.conf` (a `.toml` file there would itself be read as a gate). With `crawl` on `PATH`, run `writfold kb gate run sources-crawled` from the KB on a current run. Here the repo under test is the KB: the store declaration is in scope and `inputs` binds the config beside the gate. Editing just that config makes an earlier receipt stale.
+
+```toml
+# .writfold/gates/sources-crawled.toml
+schema = "writfold-gate/1"
+id = "sources-crawled"
+version = 1
+class = "mechanical"
+argv = ["crawl", "run", "--config", ".writfold/gates/crawl.conf", "--store", "../crawl-store/crawl", "--out", "{artifacts}"]
+timeout_seconds = 900
+scope = [".writfold/stores/crawl-store.toml"]
+inputs = ["crawl.conf"]
+unknown_exit = [2]
+retain = ["report.json"]
+accept = ["satisfied"]
+```
+
+| Crawler exit | Gate with the report kept |
+|---|---|
+| 0 | `satisfied` |
+| 1 | `failed` (finding) |
+| 2 | `unknown` (source unavailable or budget spent), still owed |
+| 3 | `failed` (error) |
+
+Commit the receipt and its `runs/<run>/evidence/<receipt stem>/report.json` together. A missing report cannot pass. Read it for what the crawler fetched, reused, skipped or left over. Even a pass says nothing about whether a particular page is current.
+
+**The pair rule.** Give a claim about the page two citations, on the same record. This is an authoring rule: Writfold checks each token but does not recognise a lone store citation as a missing pair.
+
+1. Cite the source in its own kind (`web` here, `ticket` for a ticket): `⟦cite kind=web url=https://example.invalid/limits seen=2026-12-10T09:00Z⟧`. Use the time the source was actually read, not when a cached copy was reused. Declare the kind's lifetime; there is no built-in default. Alternatively use a [checker](checkers.md).
+2. Commit the store material and make sure the store's target branch contains it (`origin/HEAD` in a typical clone). Run `writfold kb cite make crawl-store <blob-path> 1-1` for the first line. Put the resulting `code` token beside the source token. Check its `rev=` is the intended store commit; its `blob=` is the Git blob ID, not the SHA-256 in the path.
+
+```toml
+# .writfold/sources/web.toml
+schema = "writfold-source/1"
+kind = "web"
+freshness = "ttl"
+default_ttl = "1d"
+required = ["url"]
+```
+
+The recipe runs `writfold kb stale notes/limits.md` on the pair. After a reorganisation the copy stays fresh at its pin. With a source seen more than a day ago, `web` reads `expired` and the claim needs checking (`checked=2 stale=1`), even though `code` still reads fresh. Finally the recipe deletes the **only** branch holding the store commit to show what not to do: the copy reads `gone`.
+
 ## Laying out a store
 
 Writfold reads nothing inside a store but the cited files, so the layout is yours. One that works for agents:
