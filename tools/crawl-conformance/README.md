@@ -1,10 +1,12 @@
 # Offline case runner (provisional)
 
-This is only the runner part of [#411](https://github.com/writfold-dev/writfold/issues/411).
-There is no agreed contract, licensed fixture set or crawler here. Nothing
-in this directory establishes `crawl/1` conformance. The layout below is a
-local convention for testing the runner, not a proposed decision on the
-[open contract questions](https://github.com/writfold-dev/writfold/issues/410).
+Read [Writfold's implementer response](implementer-response.md) for proposed
+answers to [#410](https://github.com/writfold-dev/writfold/issues/410) and the
+[handoff and fixture gaps](implementer-response.md#handoff-and-order-of-work)
+for [#411](https://github.com/writfold-dev/writfold/issues/411). These are not
+agreed rules. There is no shared standard, licensed case set or crawler here.
+The layout below is local to the runner; nothing in this directory establishes
+`crawl/1` conformance.
 
 From this directory, using Python 3.10+ on Linux (standard library only):
 
@@ -14,7 +16,12 @@ python3 run.py --impl /path/to/executable --fixtures /path/to/cases
 ```
 
 The first command builds synthetic cases and throwaway programs in temporary
-directories. The second needs your own **trusted** executable and inputs.
+directories. It also checks [original span examples](span-vectors.json) with
+Python's `strip` and SHA-256 against fixed normalized text and digest prefixes.
+These exercise already split lines, not byte decoding, the Rust implementation
+or crawler fixtures. Don't point `--fixtures` at this directory.
+
+The second command needs your own **trusted** executable and inputs.
 `--impl` is a path relative to the caller or absolute, not a shell command.
 
 ## Provisional layout

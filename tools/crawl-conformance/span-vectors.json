@@ -1,0 +1,32 @@
+[
+  {
+    "name": "only-trimmed-lines",
+    "lines": ["", "\u0009\u000a\u000b\u000c\u000d", "\u0085\u00a0\u1680", "\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a", "\u2028\u2029\u202f\u205f\u3000"],
+    "normalized": "",
+    "span": "e3b0c44298fc1c14"
+  },
+  {
+    "name": "control-edges-and-empty-middle",
+    "lines": ["\u001charbor\u001d", "  ", "\u001equay\u001f"],
+    "normalized": "harbor\nquay",
+    "span": "bf9d8bb122d5893d"
+  },
+  {
+    "name": "bom-and-zero-width-space-are-not-whitespace",
+    "lines": [" \ufeffmap\u200b\t"],
+    "normalized": "\ufeffmap\u200b",
+    "span": "7b5af6acef240200"
+  },
+  {
+    "name": "decomposed-and-interior-whitespace",
+    "lines": [" cafe\u0301  1\u001f2", "雪\u3000"],
+    "normalized": "cafe\u0301  1\u001f2\n雪",
+    "span": "07ff43b7082de2d5"
+  },
+  {
+    "name": "composed-and-interior-whitespace",
+    "lines": [" café  1\u001f2", "雪\u3000"],
+    "normalized": "café  1\u001f2\n雪",
+    "span": "9007399c7ee9640a"
+  }
+]

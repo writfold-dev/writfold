@@ -1,5 +1,7 @@
-"""Black-box runner tests. The temporary executables only exercise file and exit IO."""
+"""Black-box runner tests and local span examples, not crawler conformance."""
 
+import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -8,6 +10,20 @@ import unittest
 from pathlib import Path
 
 RUNNER = Path(__file__).resolve().with_name("run.py")
+
+
+class SpanVectorTests(unittest.TestCase):
+    def test_normalize_span_examples(self):
+        path = Path(__file__).with_name("span-vectors.json")
+        vectors = json.loads(path.read_text(encoding="utf-8"))
+        self.assertTrue(vectors)
+        for case in vectors:
+            with self.subTest(name=case["name"]):
+                lines = (line.strip() for line in case["lines"])
+                normalized = "\n".join(line for line in lines if line)
+                self.assertEqual(normalized, case["normalized"])
+                digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+                self.assertEqual(digest[:16], case["span"])
 
 
 class RunnerTests(unittest.TestCase):
