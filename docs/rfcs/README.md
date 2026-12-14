@@ -254,3 +254,4 @@ Rows are in creation order.
 | [2026-12-14](2026-12-14-execution-replay.md) | Read one execution trail in two clean clones | accepted | complete | [#421](https://github.com/writfold-dev/writfold/issues/421) |
 | [2026-12-14](2026-12-14-recorded-exits.md) | Compare adjacent recorded loop exits, not attempts at progress | accepted | not-started | [#111](https://github.com/writfold-dev/writfold/issues/111) |
 | [2026-12-14](2026-12-14-decision-drift.md) | What was accepted and what the citations say, even past the fifth | accepted | not-started | [#422](https://github.com/writfold-dev/writfold/issues/422) |
+| [2026-12-14](2026-12-14-adr-adoption.md) | Review one ADR mapping without moving the source | accepted | partial | [#424](https://github.com/writfold-dev/writfold/issues/424) |
