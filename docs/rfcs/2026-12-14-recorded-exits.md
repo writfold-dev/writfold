@@ -109,6 +109,164 @@ test the cases above, including boundary arithmetic and a flaky rerun.
 The proofs gate must pass before any later reader or report is wired.
 Reverting this slice changes no stored data.
 
+## Addendum: binding a future report to its sources (#111)
+
+### Proof obligations before capture or reporting
+
+Keep `compare` and its laws above. It cannot tell whether the caller gave
+it the right bytes. Before wiring, extract the following additional pure
+operations in `crates/writfold-core` and link them in `laws/laws.toml` to
+plain Lean in `Calculus/Exits.lean`:
+
+- `capture_exit` implements `captureExit`. Prove `exit_capture_exact`:
+  the subject candidates, typed judgment and selected filing yield a
+  witness iff uniquely bound and current as below, never by display text.
+- `bind_exit` implements `bindExit` (laws R and P). From the requested
+  run, loop, body rank and gate, history facts, boundary and candidate
+  filings, return an optional observation. Prove `exit_binding_exact`:
+  exactly one supported, intact match under the checks below, or `None`;
+  conflicting pins for one reference invalidate both, even if one reads today.
+- `exit_inputs` implements `exitInputs`. Prove `exit_inputs_exact`: the
+  ordered ID/blob pairs are known iff the declaration and revisions match
+  one-to-one, including known zero. Prove `bound_exit_fields`: every field
+  comes from that boundary or its own pinned receipt; missing order alone
+  withholds inputs, not other fields. Composition with `compareExits` cannot
+  bridge a missing boundary or count references as invocations.
+
+Require `*_spec`, `*_total` and `*_implements`, both kernel and calculus
+mutants (drop a binding, accept duplicates, sort away order, borrow the
+other receipt's blob, equate absent with empty), and the proofs gate first.
+Parsers, Git and file reads, hashing, encoding and rendering stay tested,
+not proved. Register the reporting site before wiring: informational only,
+one named gate at two specified body starts. Show both ranks, splice paths,
+references and pins where present, and each unresolved source or dimension
+with its reason, even for no pair (law U). No new verdict or action here.
+
+### What survives a restart at `38428775`
+
+**No pair can be bound from today's files alone.** They can show that two
+splices *name the same path*, not which receipt content each observed.
+
+- [Event parsing](../../crates/writfold-kb/src/plan/event.rs) checks the
+  run, filename and canonical self-digest. Resolve the full parent step
+  path in the [fold](../../crates/writfold-kb/src/plan/fold.rs), its
+  `repeat` body and declared exit gate. Count [body uses](../../crates/writfold-kb/src/plan/rounds.rs)
+  under that parent in expansion order, including the static first use.
+  `next_ordinal` includes other templates too; `places` reads the suffix,
+  not the rank. Require a complete, unambiguous history: check all sibling
+  slots for gaps and collisions **before** filtering; reject invalid files,
+  conflicting closes, disorder or over-bound history. Never compact a hole.
+  Match the exact `again` body splice and one `until` item for the gate,
+  not the first displayed child, another loop or a `done.met` entry.
+- [`again::body`](../../crates/writfold-kb/src/plan/again.rs) reopens the
+  first body snapshot but [resolves nested includes anew](../../crates/writfold-kb/src/plan/template.rs).
+  [Check snapshots](../../crates/writfold-kb/src/plan/fold/snapshots.rs)
+  and reconstruct each splice's exact reachable, acyclic closure, one
+  digest per name. Compare body name/digest and the sorted name/digest map,
+  not source labels. An unchanged top does not imply unchanged context.
+- [`judge::evidence`](../../crates/writfold-kb/src/plan/judge.rs) can return
+  a statement, cover or receipt. [`gate::state`](../../crates/writfold-core/src/gate.rs)
+  selects the newest current receipt or, failing that, a stale bound one.
+  [`until`](../../crates/writfold-kb/src/plan/until.rs) saves only gate,
+  display standing and optional path. [Policy pins](../../crates/writfold-kb/src/plan/pin_write.rs)
+  cover splice names and newly named definitions, not exit readings;
+  `records.kb` [excludes runs](../../crates/writfold-kb/src/plan/records.rs).
+  The [splice guard](../../crates/writfold-kb/src/plan/recheck.rs) rechecks
+  placement, not the judged receipt. Neither today's winner nor a repin
+  reconstructs that judgment.
+- [`receipt::parse`](../../crates/writfold-kb/src/gate/receipt.rs) verifies
+  the canonical `digest` but discards it; it checks a gate filename prefix,
+  not a content address. `filed` also checks retained files. Replacing a
+  receipt at that path with a different valid one for the same run and
+  gate need not break **either** self-digest. And [`judge_gate_for`](../../crates/writfold-kb/src/gate/judged.rs)
+  compares `subject.repo` as a name: [`locate`](../../crates/writfold-kb/src/gate/subject.rs)
+  can fall back to a basename. Two unrelated clones can share it and even
+  share a commit. No historical repository identity follows.
+- A [command receipt](../../crates/writfold-kb/src/gate/run/command.rs)
+  records `definition.scope` (ordered patterns), `subject.scope` (before
+  the command, including dirty bytes), [`definition.digest`](../../crates/writfold-kb/src/gate/def.rs)
+  and `result.outcome`. They describe **that receipt**, not live inputs at
+  `again`. [`premises::check` and `capture`](../../crates/writfold-kb/src/gate/premises.rs)
+  give sorted IDs to the digest and pre-command capture. This is
+  the [gate's canonical set order](2026-12-02-premise-pins.md), not the
+  original TOML order. Neither it nor the digest recovers a permutation.
+  [Parsing](../../crates/writfold-kb/src/plan/premise.rs) maps absence to
+  an empty vector, not proof of a known empty declaration at that exit.
+  Step `premise=`, done blobs and later adoptions are different evidence.
+
+Offline check with released dev.75: `fix#1/converge` repeated `attempt`
+with `use=prep`. Inserting `plan use other` after body two gave body ranks
+2, 3, 4 at ordinals 2, 4, 5. The first two cited one failed `fixed`
+receipt. Editing `prep` changed only the nested template pin; reversing
+`TASK-2, TASK-1` before the next check left the same sorted premise rows
+and definition digest. After a scoped edit and rerun, copying that new
+receipt over the earlier path yielded no invalid row in `gate status`.
+
+### Smallest prospective binding
+
+Use optional, digest-covered facts in the existing two writes, not a new
+log or a historical backfill. [#429](https://github.com/writfold-dev/writfold/issues/429)
+tracks this prerequisite for the report. The comparator alone changes
+neither format.
+
+1. At command capture add a repository key to the receipt. At judgment
+   derive it independently for the selected subject. Initially require
+   one unambiguous [declared repository](../../crates/writfold-kb/src/declared/mod.rs)
+   matching the name and an exact remote URL or declared mirror. Key by
+   canonical name and digest of the declared primary URL, never a local
+   path or raw remote credentials. Missing or competing matches and
+   all `repo:` scopes (no store identities) are unsupported. This trusts
+   declarations and clone configuration; it does not authenticate a host.
+2. At `plan again` carry the **same read** from `Judged` into the splice:
+   alongside the evidence path pin the verified canonical receipt SHA-256,
+   repository key, effective definition digest, scope patterns and premise
+   IDs in source order (capture before sorting, explicit `[]` for none).
+   Use the parent exit gate's definition at this judgment, not the body's,
+   the first policy pin or a later lookup. This witnesses exit declaration
+   order, not command-time spelling or what a checker read. Capture only
+   for a current checked mechanical repository command: `Satisfied`,
+   `Failed` or `Unknown` from [current evidence](../../crates/writfold-core/src/gate/premise.rs),
+   never a stale fallback, `subject.record`, statement, checklist, delivery
+   or run-record. Lack of a witness must not block a round. The observation
+   is at judgment, not a freshness promise through publication.
+3. Read one trusted immutable Git tree. Resolve only the exact canonical
+   KB-relative `runs/<run>/gates/<filename>.json` entry, no aliases,
+   traversal, links or duplicate keys. Require intact event, receipt and
+   retained evidence, exact run, gate, class, repository key, declaration
+   of scope, definition and receipt pins, and consistent checked outcome.
+   A missing or conflicting binding gives `None`; never try another file.
+   A trusted history and collision-resistant digests are assumptions, not
+   protection against rewriting both records together.
+4. Encode the context tuple above and `(run, canonical path)` reference
+   separately as tagged canonical JSON arrays. A digest validates the
+   reference; it does not replace it. Equal references mean reuse; different
+   ones, even with different `seq`, salt or digest, say nothing about
+   independent execution. Join the **exit** IDs to that receipt's
+   `(record, blob)` rows by exact ID, emit pairs in exit order, never zip
+   by position. Duplicate, missing or extra rows or malformed blobs invalidate
+   the observation. Encode known zero as `[]`; if only the order is unknown,
+   pass zero bytes for inputs, never the sorted order instead. Keep checker
+   `inputs` in the definition only. Across exits a scope declaration change
+   breaks context; a checker-only change keeps the pair but withholds the
+   outcome delta. `Outcome::Unknown` never establishes agreement.
+
+### Compatibility and tests before wiring
+
+Keep both `/1` formats readable, old bytes untouched. Test old readers
+ignoring additions under the full self-digest, and new readers on old,
+mixed and interrupted writes: missing binding means `None`, not a deduced
+pin. Preserve status, exit codes, advancement and spent-loop behaviour.
+Extend [loop tests](../../crates/writfold-kb/tests/plan_loop.rs) and the
+[two-clone replay pattern](../../apps/writfold/tests/kb_execution_replay.py):
+reopen by run with rebuilt indexes, assert both sources and exact unknowns,
+no checker calls or tracked writes. Repeat the example above; vary one
+fact at a time: same basename, wrong gate/run, missing snapshot, duplicate
+slot or `until`, changed closure, stale or waived exit, replaced or corrupt
+receipt, missing retained file, reordered/empty/changed premises, changed
+checker versus subject, reused failure versus a distinct flaky rerun.
+Include a satisfied gate while another exit is owed and a spent loop with
+no terminal splice. A later live edit must never rewrite the reading.
+
 ## Decision log
 
 - 2026-12-14: Accepted by default under the owner's standing rule, limited
@@ -116,3 +274,6 @@ Reverting this slice changes no stored data.
 - 2026-12-14: Named the kernel `exits`, not `attempt`, to describe its
   evidence and preserve the shared Lean discriminant order. The extracted
   module and links build in isolation. Gate and mutant calibration pending.
+- 2026-12-14: Binding addendum accepted by default under the same rule
+  (#111, #429). Existing paths are insufficient. Require prospective evidence
+  and proofs before reporting; no adapter, schema or kernel change here.
