@@ -52,13 +52,14 @@ pub const VERBS: &[&str] = &[
 const SHARED: [&str; 5] = ["kb", "budget-tokens", "cursor", "json", "color"];
 
 /// The flags that are typed fields of [`Common`] rather than write values.
-const FIELDS: [&str; 13] = [
+const FIELDS: [&str; 14] = [
     "all",
     "depth",
     "offline",
     "cached",
     "record",
     "kind",
+    "field",
     "project",
     "signatures",
     "direction",
@@ -98,7 +99,7 @@ fn shape(verb: &str, flag: &str) -> Shape {
         || (flag == "signatures" && !matches!(verb, "record" | "propose"));
     match () {
         () if switch => Shape::Switch,
-        () if super::checkpoint::REPEATS.contains(&flag) => Shape::Repeat,
+        () if flag == "field" || super::checkpoint::REPEATS.contains(&flag) => Shape::Repeat,
         () => Shape::Value,
     }
 }
@@ -143,6 +144,9 @@ fn flag(verb: &str, name: &'static str) -> Arg {
         }
     };
     match name {
+        "field" => arg.value_name("KEY:TYPE=VALUE").help(
+            "record asset only: a declared integer, boolean or string (repeat for distinct keys)",
+        ),
         "kb" => arg.help("the KB root (else $WRITFOLD_KB, else found from here)"),
         "budget-tokens" => arg.help("cut the answer to about this many tokens"),
         "cursor" => arg.help("continue a cut answer from its cursor"),
@@ -188,10 +192,14 @@ pub fn kind_command(verb: &str, kind: &str) -> Command {
     let own = super::kinds::options(kind).unwrap_or_default();
     let mut command = Command::new(format!("{verb} {kind}"))
         .bin_name(format!("writfold kb {verb} {kind}"))
-        .about(usage::section(verb));
+        .about(if verb == "record" {
+            super::taught::entries(verb, Some(kind)).join("\n")
+        } else {
+            usage::section(verb)
+        });
     for name in every_flag() {
         let keep = SHARED.contains(&name)
-            || own.contains(&name)
+            || (own.contains(&name) && (name != "field" || verb == "record"))
             || (verb == "propose" && super::kinds::PROPOSE_ONLY.contains(&name));
         command = command.arg(flag(verb, name).hide(!keep));
     }
@@ -227,7 +235,7 @@ pub fn common(verb: &str, m: &ArgMatches) -> Result<(Common, Vec<String>), Strin
             }
             Shape::Repeat => {
                 for value in m.get_many::<String>(name).into_iter().flatten() {
-                    super::checkpoint::put(&mut c.values, name, value.clone());
+                    value_of(&mut c, name, value.clone())?;
                 }
             }
         }
@@ -265,6 +273,7 @@ fn value_of(c: &mut Common, name: &str, value: String) -> Result<(), String> {
                 .filter(|k| !k.is_empty())
                 .collect();
         }
+        "field" => c.asset_fields.push(value),
         "project" => c.project = Some(value),
         "direction" => c.direction = Some(value),
         "include" => c.include = Some(value),

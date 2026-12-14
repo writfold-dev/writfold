@@ -5,7 +5,9 @@
 //! as a read would judge it and written only when
 //! [`crate::vocab::admit`] admits it: an undeclared kind, a missing
 //! required key and a state outside the list are refused. With no
-//! vocabulary every kind is written.
+//! vocabulary every kind is written unless extra fields were requested:
+//! those need a checked declaration on this kind's chain (#419).
+mod fields;
 use super::json::{Json, object};
 use super::record::fresh_id;
 use super::{Op, Plan, is_slug, one_line};
@@ -13,6 +15,7 @@ use crate::error::{KbError, Result};
 use crate::index::query::{self, Resolved};
 use crate::session::Session;
 use crate::vocab::admit;
+pub use fields::AssetField;
 
 #[derive(Clone, Debug, Default)]
 pub struct Asset {
@@ -25,6 +28,18 @@ pub struct Asset {
     pub projects: Vec<String>,
     pub aliases: Vec<String>,
     pub notes: Option<String>,
+    /// Every `--field` occurrence, in argument order until the guard runs.
+    pub fields: Vec<AssetField>,
+}
+
+/// Unlike `--kind` filters, a field-bearing request names exactly one kind.
+pub fn check_field_kind(kind: &str) -> Result<()> {
+    if !crate::vocab::names::is_qname(kind) {
+        return Err(KbError::Usage(
+            "--field needs one root or qualified --kind name".into(),
+        ));
+    }
+    Ok(())
 }
 
 fn given(value: &Option<String>) -> Option<String> {
@@ -65,6 +80,9 @@ pub fn plan(session: &Session<'_>, a: &Asset) -> Result<Plan> {
             a.id
         )));
     }
+    if !a.fields.is_empty() {
+        check_field_kind(&a.kind)?;
+    }
     let kind = one_line("--kind", &a.kind)?;
     let name = one_line("--name", &a.name)?;
     fresh(session, &a.id)?;
@@ -95,6 +113,9 @@ pub fn plan(session: &Session<'_>, a: &Asset) -> Result<Plan> {
     }
     if let Some(notes) = given(&a.notes) {
         fields.push(("notes", Json::Text(notes)));
+    }
+    if !a.fields.is_empty() {
+        fields.extend(fields::checked(session.vocabulary(), &a.kind, &a.fields)?);
     }
     let bytes = object(&fields);
     admit::admit(

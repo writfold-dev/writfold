@@ -48,6 +48,7 @@ pub fn options(kind: &str) -> Option<&'static [&'static str]> {
             "projects",
             "aliases",
             "notes",
+            "field",
         ],
         _ => return None,
     })
@@ -65,10 +66,10 @@ fn union() -> Vec<&'static str> {
 }
 
 /// The write flags `record` accepts before the kind is known: the union
-/// (`--project` and `--kind` are checked as typed fields).
+/// (`--project`, `--kind` and record-only `--field` are checked separately).
 pub static RECORD: LazyLock<Vec<&'static str>> = LazyLock::new(|| {
     (union().into_iter())
-        .filter(|f| !matches!(*f, "project" | "kind"))
+        .filter(|f| !matches!(*f, "project" | "kind" | "field"))
         .collect()
 });
 
@@ -98,7 +99,8 @@ pub fn check(verb: &str, kind: &str, common: &Common) -> Result<(), String> {
         .keys()
         .map(String::as_str)
         .chain(common.project.as_ref().map(|_| "project"))
-        .chain((!common.kinds.is_empty()).then_some("kind"));
+        .chain((!common.kinds.is_empty()).then_some("kind"))
+        .chain((!common.asset_fields.is_empty()).then_some("field"));
     for flag in given {
         if union().contains(&flag) && !own.contains(&flag) {
             let takers: Vec<&str> = (KINDS.iter().copied())

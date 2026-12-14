@@ -85,7 +85,7 @@ pub(super) fn fields(c: &mut Check<'_>) -> Option<Vec<FieldDecl>> {
     fine.then_some(out)
 }
 
-pub(super) fn is_key(word: &str) -> bool {
+pub(crate) fn is_key(word: &str) -> bool {
     !word.is_empty()
         && word
             .bytes()

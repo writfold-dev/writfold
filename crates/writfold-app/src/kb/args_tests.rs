@@ -210,3 +210,17 @@ fn agent_view_and_its_question() -> Result<(), String> {
     assert!(req("agent view --input x").is_err());
     Ok(())
 }
+
+#[test]
+fn asset_fields_arrive_separately_before_the_writer_checks_duplicates() -> Result<(), String> {
+    use writfold_kb::write::Write;
+    let request = req(
+        "record --field n:integer=1 asset item --kind lab/db --name Item --field=label:string=,:= --field n:string=1",
+    )?;
+    assert!(matches!(request.verb, Verb::Write(Write::Asset(a))
+        if a.kind == "lab/db" && a.fields.len() == 3));
+    // The stricter kind grammar is for field-bearing requests only.
+    assert!(req("record asset item --kind db, --name Item").is_ok());
+    assert!(req("record asset item --kind db, --name Item --field n:integer=1").is_err());
+    Ok(())
+}

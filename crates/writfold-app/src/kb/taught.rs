@@ -15,7 +15,7 @@ fn verb(args: &[String]) -> Option<&str> {
 /// The overview's entries for `verb`, each with its continuation lines;
 /// only those of the sub-verb `sub` when some entry names it
 /// (`gate cover …`, not every `gate` entry).
-fn entries(verb: &str, sub: Option<&str>) -> Vec<String> {
+pub(super) fn entries(verb: &str, sub: Option<&str>) -> Vec<String> {
     let mut all: Vec<String> = Vec::new();
     for line in section(verb).lines() {
         let starts = line.strip_prefix("  ").is_some_and(|t| !t.starts_with(' '));

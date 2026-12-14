@@ -119,7 +119,9 @@ writes (atomic; they leave the work tree dirty for you to commit):
   record investigation --title T [--trigger TEXT] [--tickets a,b] [--assets a,b]
                   [--alerts a,b] [--signatures a,b] [--summary S] [--question TEXT]
   record asset <ID> --kind K --name TEXT [--owner O] [--lifecycle STATE] [--locator L]
-                  [--projects a,b] [--aliases a,b] [--notes TEXT]   (a kind a vocabulary declares, if any)
+                  [--projects a,b] [--aliases a,b] [--notes TEXT] [--field KEY:TYPE=VALUE …]
+                  (use a declared kind when there is a vocabulary; extra fields must be declared
+                  on that kind or a parent; TYPE is integer, boolean or string)
   status <id> --set STATE [--by WHO] [--superseded-by ID] [--note TEXT]
                   [--commit REPO@SHA] [--evidence REF [--run ID] [--repo DIR]]
                   [--incomplete]   (a run closed unfinished, with --note, past close_requires)

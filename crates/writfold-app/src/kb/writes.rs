@@ -199,6 +199,11 @@ fn asset(common: &Common, id: &str) -> Result<Asset, String> {
         projects: items(common, "projects"),
         aliases: items(common, "aliases"),
         notes: get(common, "notes"),
+        fields: common
+            .asset_fields
+            .iter()
+            .map(|s| s.parse())
+            .collect::<Result<_, _>>()?,
     })
 }
 

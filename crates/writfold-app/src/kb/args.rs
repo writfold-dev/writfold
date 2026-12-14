@@ -17,6 +17,8 @@ pub struct Common {
     pub cached: bool,
     pub record: bool,
     pub kinds: Vec<String>,
+    /// One raw `--field` argument per occurrence, in order, never joined.
+    pub asset_fields: Vec<String>,
     pub project: Option<String>,
     pub signatures: bool,
     pub direction: Option<String>,
@@ -59,7 +61,7 @@ pub(crate) fn allowed(verb: &str) -> &'static [&'static str] {
         "cite" => &["kind"],
         "impact" => &["depth", "direction", "include"],
         "path" => &["depth", "direction"],
-        "record" => &["project", "kind"],
+        "record" => &["project", "kind", "field"],
         "runs" | "checkpoint" | "propose" | "status" | "handoff" => &["project"],
         _ => &[],
     }
@@ -73,6 +75,7 @@ fn check_flags(verb: &str, common: &Common) -> Result<(), String> {
         ("offline", common.offline),
         ("cached", common.cached),
         ("record", common.record),
+        ("field", !common.asset_fields.is_empty()),
         ("kind", !common.kinds.is_empty()),
         ("project", common.project.is_some()),
         ("signatures", common.signatures),
@@ -127,6 +130,13 @@ pub fn parse(args: &[String], cwd: PathBuf) -> Parsed {
 }
 
 fn request(verb: &str, sub: &clap::ArgMatches, cwd: PathBuf) -> Result<Request, String> {
+    // Validate the raw name before the shared --kind CSV parser drops empty segments.
+    if verb == "record"
+        && sub.contains_id("field")
+        && let Some(kind) = sub.get_one::<String>("kind")
+    {
+        writfold_kb::write::asset::check_field_kind(kind).map_err(|e| e.to_string())?;
+    }
     let (common, positional) = cli::common(verb, sub)?;
     check_flags(verb, &common)?;
     if common.cached && common.offline {

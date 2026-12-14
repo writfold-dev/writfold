@@ -299,3 +299,82 @@ fn record_asset_is_judged_against_the_vocabulary() -> TestResult {
     assert!(said.contains("its lifecycle did not read"), "{said}");
     Ok(())
 }
+
+#[test]
+fn asset_fields_keep_exact_names_and_every_occurrence_before_admission() -> TestResult {
+    let w = world(&[])?;
+    let mut new = Asset {
+        fields: vec!["size:integer=2".parse()?, "Size:string=  2,=  ".parse()?],
+        ..asset("disk", "storage")
+    };
+    let attempt = |a: &Asset| Write::Asset(a.clone());
+    let said = refused(&w, attempt(&new))?;
+    assert!(said.contains("no vocabulary"), "{said}");
+    put_kind(
+        &w,
+        "storage",
+        "[field.size]\ntype = \"integer\"\nenum = [0, 2]\n[field.Size]\ntype = \"string\"\n",
+    )?;
+    let path = "inventory/assets/disk.json";
+    for (last, expected) in [
+        ("size:string=2", "duplicate key size"),
+        ("SIZE:string=two", "undeclared key SIZE"),
+        ("owner:string=me", "protected key owner"),
+    ] {
+        let mut other = new.clone();
+        other.fields.push(last.parse()?);
+        let said = refused(&w, Write::Asset(other))?;
+        assert!(said.contains(expected), "{said}");
+        assert!(!exists(&w, path));
+    }
+    let malformed = Asset {
+        kind: "storage ".into(),
+        ..new.clone()
+    };
+    assert!(usage(&w, Write::Asset(malformed))?.contains("--kind"));
+    new.fields = vec!["size:integer=1".parse()?];
+    let said = refused(&w, attempt(&new))?;
+    assert!(
+        said.contains("one of 0, 2") && said.contains("storage.toml:4"),
+        "{said}"
+    );
+    assert!(!exists(&w, path));
+    new.fields = vec!["size:integer=0".parse()?, "Size:string=  2,=  ".parse()?];
+    assert_eq!(write(&w, Write::Asset(new))?.1, 0);
+    let text = std::fs::read_to_string(w.kb.join(path))?;
+    assert!(
+        text.ends_with("  \"Size\": \"  2,=  \",\n  \"size\": 0\n}\n"),
+        "{text}"
+    );
+    Ok(())
+}
+
+#[test]
+fn asset_field_diagnostics_follow_the_loaded_path_not_a_rebuilt_kind_name() -> TestResult {
+    use support::vocab::kind;
+    let w = world(&[])?;
+    // The root and zone namespace share a short name. Only the latter
+    // contributes; its actual file has two suffixes, not one.
+    let path = ".writfold/vocabulary/kinds/zone/base.toml.toml";
+    let invalid = "[field.flag]\ntype = \"boolean\"\nminimum = 0\n";
+    put_kind(&w, "base", invalid)?;
+    put(&w, path, &kind("base", invalid))?;
+    put_kind(&w, "switch", "is_a = \"zone/base\"\n")?;
+    let new = Write::Asset(Asset {
+        fields: vec!["flag:boolean=false".parse()?],
+        ..asset("test-switch", "switch")
+    });
+    let said = refused(&w, new.clone())?;
+    assert!(
+        said.contains(&format!("{path}:6:")) && said.contains("flag"),
+        "{said}"
+    );
+    assert!(!exists(&w, "inventory/assets/test-switch.json"));
+    put(
+        &w,
+        path,
+        &kind("base", "[field.flag]\ntype = \"boolean\"\n"),
+    )?;
+    assert_eq!(write(&w, new)?.1, 0);
+    Ok(())
+}
