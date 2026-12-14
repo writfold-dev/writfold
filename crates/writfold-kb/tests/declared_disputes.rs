@@ -31,7 +31,10 @@ fn pair() -> TestResult<World> {
         w.run(&w.request(Verb::Write(record)))?;
         let file =
             w.kb.join(format!("proposals/decision/2026-11-11-{title}/proposal.md"));
-        let body = fs::read_to_string(&file)?.replace("status: draft", "status: accepted");
+        // A date also matches other fixtures with unchecked evidence via FTS.
+        let body = fs::read_to_string(&file)?
+            .replace("status: draft", "status: accepted")
+            .replace("title: ", "title: quillpair ");
         let revision = material_revision(&parse_document(body.clone())?)?;
         let binding = format!("accepted_revision: {}", revision.as_str());
         fs::write(file, body.replace("accepted_revision: ", &binding))?;
@@ -58,7 +61,8 @@ fn findings(answer: &Answer) -> Vec<Finding> {
 #[test]
 fn writer_defaults_compare_literally_and_each_live_body_counts() -> TestResult {
     let w = pair()?;
-    let both = read(&w, "2026-11-11")?;
+    let both = read(&w, "quillpair")?;
+    assert_eq!(both.rows.len(), 2, "{both:#?}");
     assert_eq!(findings(&both), [Finding::Declared; 2]);
     assert!(both.counts.contains(&("conflicts", 2)));
     assert!(both.flagged && !both.partial);
