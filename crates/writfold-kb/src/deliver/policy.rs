@@ -20,7 +20,7 @@ fn meet(ob: &Obligation, id: &str, run: &str) -> String {
         ),
         _ => format!("writfold kb deliver check {id}"),
     };
-    format!("{command} --run {}", crate::emit::shell_word(run))
+    format!("{command} {}", crate::emit::run_arg(run))
 }
 
 /// The refusal of `deliver waive` when the policy does not take a waiver
