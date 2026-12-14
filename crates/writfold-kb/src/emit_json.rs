@@ -5,10 +5,16 @@ use crate::emit::{Answer, Frame, Row};
 use serde_json::{Value, json};
 
 /// The JSON envelope of one page: `rows` are the rows on it.
-pub fn body(answer: &Answer, frame: &Frame, trailer: Value, rows: &[Row]) -> String {
+pub fn body(
+    answer: &Answer,
+    frame: &Frame,
+    trailer: Value,
+    rows: &[Row],
+    notes: &[String],
+) -> String {
     let rows: Vec<Value> = rows.iter().map(row_json).collect();
     let mut body = json!({"writfold_kb": 1, "verb": frame.verb, "rows": rows,
-                      "notes": answer.notes, "trailer": trailer});
+                      "notes": notes, "trailer": trailer});
     if let Some((key, document)) = &answer.document {
         body[*key] = document.clone();
     }

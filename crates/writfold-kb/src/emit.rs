@@ -3,6 +3,8 @@
 //! `ceil((bytes + 1) / 4)` estimated tokens per line, rows stop at a group
 //! boundary, and the resume cursor ([`crate::cursor`], v2) is bound to the
 //! query digest, the KB pin digest and the digest of all rows.
+mod delivery;
+
 use crate::cursor::{Binding, Cursor};
 use crate::error::Result;
 use crate::index::{IndexState, Pin, hex};
@@ -76,6 +78,8 @@ pub struct Row {
     pub line: Option<u32>,
     pub flags: Vec<String>,
     pub more: Vec<More>,
+    /// Internal only. Selected dispute notices in this indivisible row.
+    pub disputes: Vec<writfold_core::conflict::Finding>,
     /// Internal only. Carry the gate's policy judgment to the packet
     /// gatherer rather than inferring acceptance from display strings.
     pub gate_met: bool,
@@ -309,7 +313,9 @@ pub fn emit(answer: &Answer, frame: &Frame, scope: &Scope<'_>) -> Result<Output>
             None => omitted_by.push((name, 1)),
         }
     }
+    let delivered = delivery::account(answer, &page);
     let partial = answer.partial
+        || delivered.partial
         || answer.unknown.is_some()
         || scope.unreadable > 0
         || matches!(scope.index, IndexState::Behind(_));
@@ -334,6 +340,7 @@ pub fn emit(answer: &Answer, frame: &Frame, scope: &Scope<'_>) -> Result<Output>
     let exit = exit_code(answer, partial || flagged);
     let trailer = Trailer {
         answer,
+        counts: &delivered.counts,
         scope,
         page: &page,
         omitted_by: &omitted_by,
@@ -343,14 +350,14 @@ pub fn emit(answer: &Answer, frame: &Frame, scope: &Scope<'_>) -> Result<Output>
     };
     let text = if frame.json {
         let rows = &answer.rows[page.from..page.to];
-        crate::emit_json::body(answer, frame, trailer.json(), rows)
+        crate::emit_json::body(answer, frame, trailer.json(), rows, &delivered.notes)
     } else {
         let mut text = String::new();
         for group in &groups[page.from..page.to] {
             text.push_str(group);
             text.push('\n');
         }
-        for note in &answer.notes {
+        for note in delivered.notes.iter() {
             text.push_str(&format!("# note: {note}\n"));
         }
         text.push_str(&trailer.line());
@@ -372,6 +379,7 @@ pub fn emit(answer: &Answer, frame: &Frame, scope: &Scope<'_>) -> Result<Output>
 
 struct Trailer<'a> {
     answer: &'a Answer,
+    counts: &'a [(&'static str, usize)],
     scope: &'a Scope<'a>,
     page: &'a Page,
     omitted_by: &'a [(&'a str, usize)],
@@ -402,7 +410,7 @@ impl Trailer<'_> {
         if let Some(reason) = self.answer.unknown {
             out.push_str(&format!(" answer=unknown reason={reason}"));
         }
-        for (name, count) in &self.answer.counts {
+        for (name, count) in self.counts {
             out.push_str(&format!(" {name}={count}"));
         }
         for (name, word) in &self.answer.words {
@@ -427,7 +435,6 @@ impl Trailer<'_> {
     fn json(&self) -> Value {
         let (s, p) = (self.scope, self.page);
         let counts: Map<String, Value> = self
-            .answer
             .counts
             .iter()
             .map(|(n, c)| ((*n).to_owned(), json!(c)))
