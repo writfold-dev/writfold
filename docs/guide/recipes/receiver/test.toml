@@ -1,0 +1,11 @@
+# Public fixture only. Read data, not a candidate-provided program.
+schema = "writfold-gate/1"
+id = "test"
+version = 1
+class = "mechanical"
+argv = ["/bin/sh", "-ec", '''
+test ! -L src && test ! -L src/app.txt && test -f src/app.txt || exit 1
+printf 'status: ok\n' | cmp -s - src/app.txt
+''']
+timeout_seconds = 30
+scope = ["src/**"]

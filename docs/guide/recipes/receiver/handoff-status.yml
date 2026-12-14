@@ -1,64 +1,38 @@
-# A required status check that runs the receiver's gates on a pull request
-# (#64). NOT EXERCISED: this file is an example, not tested here; the
-# pre-receive hook (receiver/pre-receive) is the tested recipe.
-#
-# ADVISORY AS WRITTEN (#372, #373): it triggers on `pull_request`, and
-# GitHub runs a pull_request workflow from the pull request's own copy of
-# this file. A pull request can therefore change the job that judges it
-# and still report under the same check name. The policy and the gate
-# definitions come from the base commit; the procedure below does not.
-# Use it to tell a cooperating contributor what the receiver would say,
-# not to keep a candidate out.
-#
-# In the terms of the law of a receiver's inputs (#376, Calculus.received):
-# required approved, definitions approved, procedure candidate, evidence
-# own, which is refused on paper (forge_as_written_refused). `handoff check`
-# below can report received=unknown on a strict pass, not received=yes.
-# Receiver-controlled execution and result binding remain work for #373.
-#
-# Copy it to .github/workflows/ of the protected repository, then make the
-# check "writfold-handoff / handoff" required on the protected branch, with
-# GitHub Actions as its expected source, so a status posted by anything
-# else does not satisfy it.
-#
-# The policy is the pull request's base commit, never its head: the
-# definitions and the required set come from there. Candidate code runs in
-# the job; give the job no secrets. A pull request that edits this
-# workflow, a repository admin who may bypass branch protection, and anyone
-# who can edit this workflow on the base branch are outside what this
-# check prevents.
+# Advisory fixture only (#373). Default branch main, public repository.
+# Never run a candidate's code in pull_request_target. The approved test
+# reads one data file; the job has no secrets, caches or upload steps.
+# A result on the default branch is NOT a required check on the PR head.
 name: writfold-handoff
 on:
-  pull_request:
+  pull_request_target:
     branches: [main]
+    types: [opened, synchronize, reopened, edited]
 permissions:
   contents: read
 jobs:
   handoff:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
-      - name: Install writfold
-        run: |
-          # Pin the release you trust; this line is a placeholder.
-          curl -fsSL -o writfold https://github.com/writfold-dev/writfold/releases/download/vX/writfold
-          install -m 0755 writfold /usr/local/bin/writfold
-      - name: Run the policy's gates on the candidate
-        env:
-          POLICY: ${{ github.event.pull_request.base.sha }}
-          CANDIDATE: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /docs/guide/recipes/receiver/handoff-status.sh
+      - name: Verify the receiver binary
         run: |
           set -eu
-          git checkout -q "$POLICY" -- .writfold
-          kb=$(mktemp -d) && git init -q -b main "$kb"
-          (cd "$kb" && writfold kb init >/dev/null && git -c user.name=ci -c user.email=ci@example.invalid commit -qam kb --allow-empty)
-          mkdir -p "$kb/.git/writfold" && printf 'service %s\n' "$PWD" > "$kb/.git/writfold/repos"
-          export WRITFOLD_KB="$kb"
-          writfold kb checkpoint --new-run --project service --task "check $CANDIDATE" --note ci >/dev/null
-          for gate in $(git show "$POLICY:.writfold/handoff.toml" | sed -n 's/^required *= *\[\(.*\)\]/\1/p' | tr ',' ' ' | tr -d '"'); do
-            writfold kb gate run "$gate" || true
-          done
-          writfold kb handoff check --policy "$POLICY" --candidate "$CANDIDATE"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --proto '=https' --proto-redir '=https' -o writfold \
+            https://github.com/writfold-dev/writfold/releases/download/v0.6.0-dev.74/writfold-x86_64-linux-musl
+          echo '7a03cb72bd3c85e5f23cf558b0a531f7720dda0f9e4f3aeb0d462027af69a669  writfold' | sha256sum -c -
+          chmod 700 writfold
+      - name: Judge the event head against main
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          CANDIDATE: ${{ github.event.pull_request.head.sha }}
+        run: |
+          sh docs/guide/recipes/receiver/handoff-status.sh "$RUNNER_TEMP/writfold" \
+            "https://github.com/$GITHUB_REPOSITORY.git" "$PR" "$BASE" "$CANDIDATE"

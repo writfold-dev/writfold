@@ -271,9 +271,11 @@ V3–V4: the installed hook selects the protected update. `handoff/receive.rs` c
 against the old OID, refuses creation, deletion and identical commits, runs the approved commands
 in disposable checkouts and judges only its fresh run against the pinned candidate. The origins are
 `approved, approved, own, own` under the [deployment conditions](../guide/receiver.md). These
-bindings are tested IO (`handoff_receive.rs`, `receiver_hook.rs`), not proved isolation. V5 remains
-advisory until #373: even granting three trustworthy inputs, a candidate-controlled procedure is
-refused (`Calculus.forge_as_written_refused`).
+bindings are tested IO (`handoff_receive.rs`, `receiver_hook.rs`), not proved isolation. The old V5
+procedure is candidate-controlled and refused (`Calculus.forge_as_written_refused`). The [#373
+wrapper](../guide/receiver.md#a-required-status-check) takes its procedure from the workflow revision,
+checks the event pins and calls `receive` once (`receiver_status.rs`). The offline exercise does not
+establish a required result on the PR head; the hosted example remains advisory.
 
 ### A refusal and its call (8)
 

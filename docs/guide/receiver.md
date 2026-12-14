@@ -1,6 +1,6 @@
 # Receiving work: a pre-receive hook and a required status check
 
-The local hook is exercised by `apps/writfold/tests/receiver_hook.rs`. The GitHub example is **advisory and unexercised**: a pull request can change the workflow that judges it ([#372](https://github.com/writfold-dev/writfold/issues/372), [#373](https://github.com/writfold-dev/writfold/issues/373)). Neither recipe authenticates someone else's receipts.
+The local hook is exercised by `apps/writfold/tests/receiver_hook.rs`. The [GitHub example](#a-required-status-check) is **advisory**. Its receiver script is exercised offline, not its trigger, check association or merge protection ([#373](https://github.com/writfold-dev/writfold/issues/373)). Neither recipe authenticates someone else's receipts.
 
 [`handoff check`](gates.md#the-receivers-check-handoff-check) answers *did the required gates pass on this candidate under these definitions?* `handoff receive` also answers *whose inputs decided that verdict?* The candidate commit is the subject, not one of the four inputs. The [law](../rfcs/2026-12-05-receiver-origins.md) distinguishes a strict pass (`handoff=accepted`) from receiver acceptance (`received=yes`).
 
@@ -8,7 +8,8 @@ The local hook is exercised by `apps/writfold/tests/receiver_hook.rs`. The GitHu
 |---|---|---|---|---|---|
 | `handoff check` on distinct commits | given | given | given | given | `received=unknown` |
 | `handoff receive` and the receiver-installed hook | approved | approved | own | own | `received=yes` |
-| `pull_request` example, even granting honest base reads and fresh evidence | approved | approved | **candidate** | own | `no` under the law, not an observed result |
+| Offline status rehearsal, using the receiver's copy of the script | approved | approved | own | own | `received=yes` for that call only |
+| Earlier `pull_request` workflow, even granting honest base reads and fresh evidence | approved | approved | **candidate** | own | `no` under the law, not an observed result |
 
 Any candidate-controlled input or a strict refusal gives `received=no`. When the policy **is** the candidate, both policy inputs are candidate-controlled, even under different revision names. `check` still reports the original strict verdict and exits accordingly. `receive` refuses that update before opening a run.
 
@@ -54,24 +55,50 @@ A required checklist is not a command. `receive` refuses it before running anyth
 
 ## A required status check
 
-`docs/guide/recipes/receiver/handoff-status.yml` uses a separate gate loop and `handoff check` in GitHub Actions, with the base commit as the intended policy. It is **not exercised here**, and as written it is **advisory**: it tells a contributor who leaves the workflow alone what the receiver would say, and it does not keep out one who edits it.
+**Do not make this example a required check on the strength of a green job.** There are two separate questions: did the receiver judge the right bytes, and did the forge require *that result* for *that head*?
 
-The policy and the gate definitions come from the base commit, as in the hook. The procedure does not: the workflow triggers on `pull_request`, and GitHub runs a `pull_request` workflow from the pull request's own copy of the workflow file. A candidate that edits the job (drops the gate loop, or replaces the last step) reports under the same check name. The hook has no such input: it is a file on the receiver that no push can change.
+The [earlier example](https://github.com/writfold-dev/writfold/blob/v0.6.0-dev.74/docs/guide/recipes/receiver/handoff-status.yml) triggered on `pull_request`. A pull request could replace the job with a passing one of the same name ([#372](https://github.com/writfold-dev/writfold/issues/372)). Even choosing GitHub Actions as the expected source does not identify a particular workflow within that app.
 
-The settings it needs in any form:
-- make its check required on the protected branch;
-- set GitHub Actions as the check's expected source, so a status another app posts does not count;
-- give the job no secrets, since it runs candidate code.
+The new [fixture workflow](recipes/receiver/handoff-status.yml) uses [`pull_request_target`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target) for a public repository with `main` as its default and protected branch. That event runs in the default branch's context. Its `GITHUB_SHA` is **not** the candidate. The workflow checks out only the trusted script at `github.workflow_sha`, without persisted credentials, and verifies the pinned dev.74 binary. It passes the event base and head through environment variables, not interpolated shell code.
 
-None of them closes the case above. A form in which the judging procedure also comes from the receiver is to be exercised in [#373](https://github.com/writfold-dev/writfold/issues/373), against the law of a receiver's inputs ([#376](https://github.com/writfold-dev/writfold/issues/376)); until that is recorded, this page keeps the word advisory. A contributor without administration rights on the repository has no enforcement point there, and no recipe gives one.
+The [script](recipes/receiver/handoff-status.sh) requires the procedure checkout to match the event base. It fetches `main` and the numbered pull ref from the public base repository into a fresh bare repository. The pull ref must match the event head. `handoff receive` independently checks `main` against the event base and judges the candidate in a new KB. An event that no longer matches those refs must not be reported as a pass. The job logs the two OIDs; it does not post a status to the head. Verify the forge's check association separately.
+
+**Fixture only.** Put the workflow in `.github/workflows/handoff-status.yml`, keep the script at its documented path, and copy [test.toml](recipes/receiver/test.toml) to `.writfold/gates/test.toml`. Require `test` in `.writfold/handoff.toml` (`schema = "writfold-handoff/1"`, `required = ["test"]`). The approved command compares a regular `src/app.txt` with `status: ok` and a newline. It treats candidate content as data, not code. Use a hosted disposable runner, read-only contents permission, no secrets, no cache and no credentials in Git. **Never substitute a build, dependency install or candidate script under this trigger.** Clearing the environment does not isolate processes: code running as the job user could still reach the workspace, KB, runner files, network and result channel.
+
+### Offline rehearsal, 14 December 2026
+
+From the source tree, with the released Linux dev.74 binary:
+
+```sh
+sh docs/guide/recipes/receiver-status-rehearsal.sh "$(command -v writfold)"
+```
+
+| Local Git fixture | Observed result |
+|---|---|
+| Passing candidate | 0, `received=yes` |
+| Failing candidate, unchanged policy | 2, `received=no` |
+| Failing candidate weakens the definition or empties `required` | 2 in both cases, original test ran |
+| Failing candidate carries a forged pass and a plan skipping the gate | 2, receiver's own test failed |
+| Failing candidate replaces both the workflow and its script | 2, receiver's script still ran |
+| Head moved, procedure checkout differs from base, or `main` moved | 3 in each case, no verdict |
+
+`apps/writfold/tests/receiver_status.rs` checks these results offline. No local ref can tell us which workflow GitHub dispatched. The live [#373](https://github.com/writfold-dev/writfold/issues/373) trial still needs a dedicated fixture, the actual check source and SHA, and merge outcomes for the six pull requests, including the non-protected target and workflow edit. Until then this is advisory.
 
 ## What each prevents, and what it does not
 
-Under the deployment conditions above, the pre-receive hook prevents landing a commit on the protected branch whose required gates, as the policy defines them, do not pass on that commit when the receiver runs them. The status check reports the same verdict for a pull request whose workflow file is the base branch's, and as written prevents nothing beyond that. Neither prevents:
-- **Bypass:** an administrator who pushes with hooks disabled, or who may bypass branch protection. For the status check: **a pull request can change the workflow that judges it** (the recipe triggers on `pull_request`, so the job that runs is the candidate's copy), and so can anyone who can change the workflow or the protection settings on the base branch. Until [#373](https://github.com/writfold-dev/writfold/issues/373) exercises a form that holds, the check is advisory.
+| Who controls the boundary | What it can prevent |
+|---|---|
+| Owner of the Git receiver with the installed hook | A protected update that the receiver does not accept. Git refuses the push. |
+| Forge administrator requiring a trusted, head-bound check | Merge of a PR missing that pass, subject to the actual branch rule. This is a condition, not a result observed for the example. |
+| Forge administrator allowing direct pushes | A required PR check alone does not refuse those pushes. Require PRs separately. |
+| Contributor without administrative control | No enforcement point on the forge. A local guard can help a cooperating contributor. |
+
+These limits apply to both forms:
+
+- **Bypass:** someone who can disable a hook, edit the trusted workflow or bypass branch protection is outside the guarantee.
 - **Weak gates:** what a required gate checks is the policy author's. An approved command that delegates to a candidate-editable script is not an independent checker. A test suite that misses a fault passes; the hook proves only that the policy's gates passed.
 - **Undeclared inputs:** a gate's command may read files outside its `scope`, a network or a clock. The receipt binds the files in scope and the definition, not everything the command touched.
-- **Candidate code:** the hook runs the gates, and so the candidate's code, on the receiver. Run it as a user with no credentials it does not need, on a machine where a candidate cannot reach the receiver KB's history.
+- **Candidate code:** the hook runs the gates on the receiver. If a gate executes candidate code, isolate it from receiver credentials and the KB. The hosted fixture deliberately does not execute candidate code.
 - **Statements:** a gate that stands only on an attestation or a waiver is never accepted, whatever its `accept` says. A receiver that needs a person's approval asks for it outside this check.
 - **Other workers' evidence:** the receiver trusts only runs it made. Evidence produced on another machine needs signing, which is not built ([#64](https://github.com/writfold-dev/writfold/issues/64)).
 
