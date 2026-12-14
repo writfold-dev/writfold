@@ -111,10 +111,10 @@ fn refuse(
 ) -> Result<()> {
     let refused = if say.kind == Kind::Attested && definition.is_checklist() {
         format!(
-            "gate {} is a checklist: record each item with gate cover {} <item> supported REF…|not-applicable --reason TEXT --by WHO --run {} (gate waive sets the whole gate aside)",
+            "gate {} is a checklist: record each item with gate cover {} <item> supported REF…|not-applicable --reason TEXT --by WHO {} (gate waive sets the whole gate aside)",
             say.id,
             say.id,
-            crate::emit::shell_word(run)
+            crate::emit::run_arg(run)
         )
     } else if say.kind == Kind::Waived && !definition.policy().waived {
         super::policy::no_waiver(definition, subject, run)

@@ -12,9 +12,9 @@ pub(super) fn status(session: &Session<'_>, loaded: &Loaded, gates: bool) -> Res
     if !graph.planned() {
         answer.unknown = Some("no-plan");
         answer.notes.push(format!(
-            "run {} has no plan: writfold kb plan set <template> --run {} (templates in {}/)",
+            "run {} has no plan: writfold kb plan set <template> {} (templates in {}/)",
             loaded.rec.id,
-            crate::emit::shell_word(&loaded.rec.id),
+            crate::emit::run_arg(&loaded.rec.id),
             template::DIR
         ));
     }

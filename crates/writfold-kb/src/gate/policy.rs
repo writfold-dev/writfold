@@ -99,8 +99,8 @@ pub fn no_waiver(
         // The command for the first owed item needs the run's evidence
         // (#234): `gate status` prints it.
         format!(
-            "writfold kb gate status --run {} (its next: line covers the first owed item)",
-            crate::emit::shell_word(run)
+            "writfold kb gate status {} (its next: line covers the first owed item)",
+            crate::emit::run_arg(run)
         )
     } else {
         super::status::command(d, run)

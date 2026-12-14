@@ -73,10 +73,7 @@ fn owes(row: &mut Row, gates: &[Gate], run: &str) {
         }
         row.more.push(line(
             "next",
-            format!(
-                "writfold kb plan advance --run {}",
-                crate::emit::shell_word(run)
-            ),
+            format!("writfold kb plan advance {}", crate::emit::run_arg(run)),
         ));
         return;
     }

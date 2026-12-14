@@ -260,6 +260,23 @@ fn an_ended_run_is_reported_not_skipped() -> TestResult {
     Ok(())
 }
 
+/// No pointer (including the most specific one) is published if the ID
+/// would change or disappear when its first line is read back.
+#[test]
+fn make_current_checks_the_codec_before_writing_any_pointer() -> TestResult {
+    let w = world(&[])?;
+    let local = w.base.join("pointer-state");
+    let seat = Seat {
+        session: Some("session-a".into()),
+        tree: Some(w.code.clone()),
+    };
+    for id in ["", " A", "A\t", "A\r\nB", "A\nB"] {
+        assert!(seat::make_current(&local, &seat, id).is_err(), "{id:?}");
+        assert!(!local.exists());
+    }
+    Ok(())
+}
+
 /// `resume <run> --here` points this seat at an open run without writing
 /// a tracked file; a closed run is refused.
 #[test]

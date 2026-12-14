@@ -403,13 +403,13 @@ fn gate_row(
 
 /// The gate and plan views must both address the judged run, not the local pointer.
 pub(crate) fn command(d: &Definition, run: &str) -> String {
-    let run = crate::emit::shell_word(run);
+    let run = crate::emit::run_arg(run);
     match d.attested() {
         true => format!(
-            "writfold kb gate attest {} --statement TEXT --by WHO --run {run}",
+            "writfold kb gate attest {} --statement TEXT --by WHO {run}",
             d.id
         ),
-        false => format!("writfold kb gate run {} --run {run}", d.id),
+        false => format!("writfold kb gate run {} {run}", d.id),
     }
 }
 

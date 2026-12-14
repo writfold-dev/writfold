@@ -1,4 +1,7 @@
 //! A second clone has the run history but no current pointer (#420).
+#[path = "kb_run_target/ids.rs"]
+mod ids;
+
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -19,6 +22,7 @@ impl Fixture {
         let bin = match *program {
             "writfold" => env!("CARGO_BIN_EXE_writfold"),
             "git" => "git",
+            "sh" => "sh",
             _ => return Err("unexpected program".into()),
         };
         let out = Command::new(bin)
@@ -93,8 +97,8 @@ fn files(dir: &Path, out: &mut Vec<String>) -> Result {
     Ok(())
 }
 
-fn clones() -> Result<(Fixture, String, String, String)> {
-    let path = std::env::temp_dir().join(format!("wf-second-clone-{}", std::process::id()));
+fn clones(case: &str) -> Result<(Fixture, String, String, String)> {
+    let path = std::env::temp_dir().join(format!("wf-second-clone-{case}-{}", std::process::id()));
     std::fs::create_dir(&path)?;
     let f = Fixture(path);
     f.call("", &["git", "init", "-q", "-b", "main", "first"], 0)?;
@@ -180,7 +184,7 @@ fn command(f: &Fixture, selection: &str, id: &str) -> Result<String> {
 
 #[test]
 fn displayed_run_survives_a_missing_then_different_pointer() -> Result {
-    let (f, a, b, closed) = clones()?;
+    let (f, a, b, closed) = clones("pointer")?;
     let pointer = f.0.join("second/.git/writfold/current-run");
     let histories = || -> Result<_> { Ok((f.history(&a)?, f.history(&b)?, f.history(&closed)?)) };
     let before = histories()?;

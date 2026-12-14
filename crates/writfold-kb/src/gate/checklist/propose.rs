@@ -108,12 +108,16 @@ pub fn next(
     by: &str,
 ) -> String {
     let (gate, item) = (&d.id, &spec.id);
-    let run = crate::emit::shell_word(&cx.filings.run);
+    let run = crate::emit::run_arg(&cx.filings.run);
     let found = witnesses(cx, looks, d, spec);
     if !found.is_empty() {
         return format!(
-            "writfold kb gate cover {gate} {item} supported {} --by {by} --run {run}",
-            found.join(" ")
+            "writfold kb gate cover {gate} {item} supported {} --by {by} {run}",
+            found
+                .iter()
+                .map(|r| crate::emit::shell_word(r))
+                .collect::<Vec<_>>()
+                .join(" ")
         );
     }
     // A gate the item names, or one its newest row stood on, not met now.
@@ -126,11 +130,11 @@ pub fn next(
     }
     if let Some(profile) = spec.agents.first() {
         return format!(
-            "writfold kb agent prepare {profile} --input FILE --out DIR --for {gate}.{item} --run {run}"
+            "writfold kb agent prepare {profile} --input FILE --out DIR --for {gate}.{item} {run}"
         );
     }
     format!(
-        "writfold kb observe --source KIND --locator TEXT --status ok --for {gate}.{item} --run {run}, then: writfold kb gate cover {gate} {item} supported FILE --by {by} --run {run} (FILE: the path it prints)"
+        "writfold kb observe --source KIND --locator TEXT --status ok --for {gate}.{item} {run}, then: writfold kb gate cover {gate} {item} supported FILE --by {by} {run} (FILE: the path it prints)"
     )
 }
 

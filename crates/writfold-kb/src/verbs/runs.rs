@@ -18,7 +18,7 @@ pub use idle::{age as idle_age, idle, idle_runs};
 pub use packet::packet;
 
 use super::{BOUNDARY, brief, record_row};
-use crate::emit::{Answer, More, Row, shell_word};
+use crate::emit::{Answer, More, Row, attach_command, run_arg, shell_word};
 use crate::error::Result;
 use crate::index::query::{self, Rec, Resolved};
 use crate::runs;
@@ -275,7 +275,10 @@ pub fn resume(session: &Session<'_>, named: Option<&str>, cwd: &Path) -> Result<
         {
             format!("{id} is current here")
         }
-        "open" => format!("{id}; to make it current here: writfold kb resume {id} --here"),
+        "open" => match attach_command(&rec.id) {
+            Some(command) => format!("{id}; to make it current here: {command}"),
+            None => format!("{:?} cannot be stored in a current-run pointer", rec.id),
+        },
         _ => format!("{id}; check its state with writfold kb runs"),
     };
     answer
@@ -321,8 +324,8 @@ fn drafts(session: &Session<'_>, rec: &Rec) -> Vec<Row> {
                 more: vec![More {
                     label: "confirm",
                     text: format!(
-                        "writfold kb checkpoint --from-draft {id} --run {}",
-                        shell_word(&rec.id)
+                        "writfold kb checkpoint --from-draft {id} {}",
+                        run_arg(&rec.id)
                     ),
                     ..More::default()
                 }],

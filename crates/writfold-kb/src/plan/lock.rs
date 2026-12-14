@@ -26,8 +26,8 @@ pub(super) fn refused(session: &Session<'_>, loaded: &Loaded, at: usize) -> Resu
         row.more.push(More {
             label: "next",
             text: format!(
-                "writfold kb plan advance --run {}, once the step's gates are met",
-                crate::emit::shell_word(&loaded.rec.id)
+                "writfold kb plan advance {}, once the step's gates are met",
+                crate::emit::run_arg(&loaded.rec.id)
             ),
             ..More::default()
         });

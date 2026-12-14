@@ -22,6 +22,25 @@ pub(crate) fn shell_word(value: &str) -> String {
     }
 }
 
+/// Shell quoting preserves one argument, but does not stop an option-like
+/// ID from being parsed as a flag. Bind it to `--run` in the same argument.
+pub(crate) fn run_arg(id: &str) -> String {
+    let separator = if id.starts_with('-') { "=" } else { " " };
+    format!("--run{separator}{}", shell_word(id))
+}
+
+/// `resume` takes a positional ID. Put options before `--` when needed,
+/// and never offer attachment for an ID the pointer cannot encode.
+pub(crate) fn attach_command(id: &str) -> Option<String> {
+    crate::seat::pointer_line(id).ok()?;
+    let word = shell_word(id);
+    Some(if id.starts_with('-') {
+        format!("writfold kb resume --here -- {word}")
+    } else {
+        format!("writfold kb resume {word} --here")
+    })
+}
+
 /// A continuation line (`why:`, `cite:`, `via:` …) of the row above it.
 #[derive(Clone, Debug, Default)]
 pub struct More {

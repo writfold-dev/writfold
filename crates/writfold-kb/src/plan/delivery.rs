@@ -151,7 +151,7 @@ fn build(v: View, seq: u64, detail: bool, run: &str) -> Gate {
             v.mode
         )),
     };
-    let command = command.map(|cmd| format!("{cmd} --run {}", crate::emit::shell_word(run)));
+    let command = command.map(|cmd| format!("{cmd} {}", crate::emit::run_arg(run)));
     let summary = match (seen, &v.why) {
         (Some(_), _) => format!("delivery {}/{} checks met", v.met, v.total),
         (None, Some(why)) => format!("delivery: {why}"),

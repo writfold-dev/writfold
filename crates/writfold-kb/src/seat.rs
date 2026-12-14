@@ -114,10 +114,25 @@ impl Seat {
 }
 
 /// The run ID a pointer file names, if it is set.
+fn first_line(text: &str) -> Option<&str> {
+    let id = text.lines().next()?.trim();
+    (!id.is_empty()).then_some(id)
+}
+
 fn named(file: &Path) -> Option<String> {
-    let text = std::fs::read_to_string(file).ok()?;
-    let id = text.lines().next().unwrap_or_default().trim();
-    (!id.is_empty()).then(|| id.to_owned())
+    first_line(&std::fs::read_to_string(file).ok()?).map(str::to_owned)
+}
+
+/// A manifest ID need not fit the pointer's single, trimmed line. Never
+/// write one that the reader would interpret as another run (or unset).
+pub(crate) fn pointer_line(id: &str) -> Result<String> {
+    let line = format!("{id}\n");
+    if first_line(&line) != Some(id) {
+        return Err(crate::error::KbError::Refused(format!(
+            "run ID {id:?} cannot be stored in a current-run pointer"
+        )));
+    }
+    Ok(line)
 }
 
 /// How the run `id` reads from the KB's files: gone without a manifest,
@@ -188,20 +203,21 @@ fn write(state: &Path, file: &Path, text: &str) -> Result<()> {
 /// written first, so a crash part-way leaves the seat itself reading the
 /// new run and at worst a less specific pointer on the earlier one.
 pub fn make_current(state: &Path, seat: &Seat, id: &str) -> Result<()> {
+    let line = pointer_line(id)?;
     std::fs::create_dir_all(state)?;
     let which = pointer::writes(seat.session.is_some(), seat.tree.is_some());
     if which.session
         && let Some(file) = seat.session_file(state)
     {
-        write(state, &file, &format!("{id}\n"))?;
+        write(state, &file, &line)?;
     }
     if which.tree
         && let (Some(file), Some(tree)) = (seat.tree_file(state), &seat.tree)
     {
-        write(state, &file, &format!("{id}\n{}\n", tree.display()))?;
+        write(state, &file, &format!("{line}{}\n", tree.display()))?;
     }
     if which.shared {
-        write(state, &state.join(SHARED), &format!("{id}\n"))?;
+        write(state, &state.join(SHARED), &line)?;
     }
     Ok(())
 }

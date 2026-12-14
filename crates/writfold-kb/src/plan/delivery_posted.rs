@@ -20,9 +20,9 @@ impl Deliveries {
         let standing = writfold_core::delivery::posted(current.is_some());
         let command = match (c, &current) {
             (Some(c), None) => Some(format!(
-                "{} --run {}",
+                "{} {}",
                 crate::deliver::next::post(root, c),
-                crate::emit::shell_word(&self.run)
+                crate::emit::run_arg(&self.run)
             )),
             _ => None,
         };

@@ -97,6 +97,9 @@ pub fn plan(session: &Session<'_>, request: &Checkpoint, cwd: &Path) -> Result<P
             rec.id, rec.id
         )));
     }
+    // A checkpoint makes this run current. Check the local encoding before
+    // publishing the tracked entry or its artifacts.
+    crate::seat::pointer_line(&rec.id)?;
     let (path, entries) = runs::entries(session, &rec);
     let old = session.text(&path);
     if let Some(last) = entries.last() {
@@ -241,9 +244,12 @@ fn same_task(session: &Session<'_>, new: &NewRun) -> Result<Vec<String>> {
         let same = value.get("project").and_then(|v| v.as_str()) == Some(new.project.trim())
             && value.get("task").and_then(|v| v.as_str()) == Some(new.task.trim());
         if same && runs::state(session, &rec) == "open" {
+            let (id, next) = match crate::emit::attach_command(&rec.id) {
+                Some(command) => (rec.id, format!("; to continue it: {command}")),
+                None => (format!("{:?}", rec.id), String::new()),
+            };
             notes.push(format!(
-                "run {} is open with the same project and task; to continue it: writfold kb resume {} --here",
-                rec.id, rec.id
+                "run {id} is open with the same project and task{next}"
             ));
         }
     }

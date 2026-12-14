@@ -96,10 +96,7 @@ pub fn annotate(
             row.more.retain(|m| m.label != "next");
             row.more.push(line(
                 "next",
-                format!(
-                    "writfold kb plan again --run {}",
-                    crate::emit::shell_word(run)
-                ),
+                format!("writfold kb plan again {}", crate::emit::run_arg(run)),
             ));
         }
         Next::Report => {
