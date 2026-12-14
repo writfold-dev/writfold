@@ -1,6 +1,6 @@
 # Receiving work: a pre-receive hook and a required status check
 
-The local hook is exercised by `apps/writfold/tests/receiver_hook.rs`. The [GitHub example](#a-required-status-check) is **advisory**. Its receiver script is exercised offline, not its trigger, check association or merge protection ([#373](https://github.com/writfold-dev/writfold/issues/373)). Neither recipe authenticates someone else's receipts.
+The local hook is exercised by `apps/writfold/tests/receiver_hook.rs`. In a [six-PR GitHub trial](#github-trial-14-december-2026), the protected branch accepted the passing change and refused four failing changes, including one that replaced the workflow. The recipe is **advisory** outside the exercised setup. Neither recipe authenticates someone else's receipts.
 
 [`handoff check`](gates.md#the-receivers-check-handoff-check) answers *did the required gates pass on this candidate under these definitions?* `handoff receive` also answers *whose inputs decided that verdict?* The candidate commit is the subject, not one of the four inputs. The [law](../rfcs/2026-12-05-receiver-origins.md) distinguishes a strict pass (`handoff=accepted`) from receiver acceptance (`received=yes`).
 
@@ -8,7 +8,7 @@ The local hook is exercised by `apps/writfold/tests/receiver_hook.rs`. The [GitH
 |---|---|---|---|---|---|
 | `handoff check` on distinct commits | given | given | given | given | `received=unknown` |
 | `handoff receive` and the receiver-installed hook | approved | approved | own | own | `received=yes` |
-| Offline status rehearsal, using the receiver's copy of the script | approved | approved | own | own | `received=yes` for that call only |
+| Status rehearsal and GitHub trial, using the receiver's copy of the script | approved | approved | own | own | `received=yes` for that call; check the forge decision separately |
 | Earlier `pull_request` workflow, even granting honest base reads and fresh evidence | approved | approved | **candidate** | own | `no` under the law, not an observed result |
 
 Any candidate-controlled input or a strict refusal gives `received=no`. When the policy **is** the candidate, both policy inputs are candidate-controlled, even under different revision names. `check` still reports the original strict verdict and exits accordingly. `receive` refuses that update before opening a run.
@@ -82,16 +82,35 @@ sh docs/guide/recipes/receiver-status-rehearsal.sh "$(command -v writfold)"
 | Failing candidate replaces both the workflow and its script | 2, receiver's script still ran |
 | Head moved, procedure checkout differs from base, or `main` moved | 3 in each case, no verdict |
 
-`apps/writfold/tests/receiver_status.rs` checks these results offline. No local ref can tell us which workflow GitHub dispatched. The live [#373](https://github.com/writfold-dev/writfold/issues/373) trial still needs a dedicated fixture, the actual check source and SHA, and merge outcomes for the six pull requests, including the non-protected target and workflow edit. Until then this is advisory.
+`apps/writfold/tests/receiver_status.rs` checks these results offline. No local ref can tell us which workflow GitHub dispatched.
+
+### GitHub trial, 14 December 2026
+
+[Fixture at the approved base](https://github.com/writfold-dev/receiver-fixture/tree/09d4e418b93a050aabf4016a2a0536cf0b1730c1) · [Writfold v0.6.0-dev.74](https://github.com/writfold-dev/writfold/releases/tag/v0.6.0-dev.74) · [#373](https://github.com/writfold-dev/writfold/issues/373). Six same-repository PRs started from `09d4e418b93a`. We required PRs on `main`, with zero required approvals, strict `handoff` from GitHub Actions (app `15368`) and enforcement for administrators. `sandbox` had no protection. There were no repository or inherited Actions secrets. The receiver job had `contents: read`.
+
+GitHub [restricts `pull_request_target` on public repositories](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target). Initially no runs appeared. For this trial only, a repository policy on `.github/workflows/handoff-status.yml` allowed the fixture operator and the two PR events. We reopened PRs 1–5, verified results and removed that policy after the trial. No run is **not** a pass. Do not enable this event across an organisation to copy the example.
+
+For each receiver run we compared the logged policy and candidate with the PR base and head, checked the job's app and head SHA, then requested a merge with that exact head. We tried the four failing changes **before** advancing `main`. Each returned HTTP 405, `Required status check "handoff" is failing.` The table links each PR and its receiver run.
+
+| PR and head | Receiver | Merge request |
+|---|---|---|
+| [1 · passing](https://github.com/writfold-dev/receiver-fixture/pull/1) `c8edfefc0358` | [yes](https://github.com/writfold-dev/receiver-fixture/actions/runs/49315293263) | merged into `main` as `de317bde7500` |
+| [2 · weaker gate](https://github.com/writfold-dev/receiver-fixture/pull/2) `e8660cbee401` | [no](https://github.com/writfold-dev/receiver-fixture/actions/runs/49315305379) | refused |
+| [3 · empty requirements](https://github.com/writfold-dev/receiver-fixture/pull/3) `71a4d9c30463` | [no](https://github.com/writfold-dev/receiver-fixture/actions/runs/49315313922) | refused |
+| [4 · forged pass and skipping plan](https://github.com/writfold-dev/receiver-fixture/pull/4) `b64f46edaf9f` | [no](https://github.com/writfold-dev/receiver-fixture/actions/runs/49315322910) | refused |
+| [5 · failing data, other target](https://github.com/writfold-dev/receiver-fixture/pull/5) `d53bfc6ad292` | no check | merged into `sandbox` as `93e4debd6c83` |
+| [6 · replaced workflow and script](https://github.com/writfold-dev/receiver-fixture/pull/6) `76d732714822` | [no](https://github.com/writfold-dev/receiver-fixture/actions/runs/49315169213) | refused despite a [second, green job](https://github.com/writfold-dev/receiver-fixture/actions/runs/49315167370) |
+
+PR 6 had **two** `handoff` checks from the same app on the same head. The candidate's `pull_request` job ran `true` and finished a second after the receiver's refusal. It did not outweigh that refusal. This does **not** establish what happens if only the candidate job runs, if the order changes, or on forks or merge queues. App and name alone do not authenticate the procedure. Require an independently trusted result and recheck the association and merge behaviour on your forge; otherwise treat the check as advisory.
 
 ## What each prevents, and what it does not
 
 | Who controls the boundary | What it can prevent |
 |---|---|
 | Owner of the Git receiver with the installed hook | A protected update that the receiver does not accept. Git refuses the push. |
-| Forge administrator requiring a trusted, head-bound check | Merge of a PR missing that pass, subject to the actual branch rule. This is a condition, not a result observed for the example. |
+| Forge administrator requiring a trusted, head-bound check | Merge of a failing PR under the exercised rule. The check did not protect the other branch. |
 | Forge administrator allowing direct pushes | A required PR check alone does not refuse those pushes. Require PRs separately. |
-| Contributor without administrative control | No enforcement point on the forge. A local guard can help a cooperating contributor. |
+| Contributor without administrative control | No enforcement point on the forge. Writfold cannot make one where the forge gives the user none. A local guard can help a cooperating contributor. |
 
 These limits apply to both forms:
 

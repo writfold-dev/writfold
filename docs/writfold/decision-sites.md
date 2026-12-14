@@ -274,8 +274,10 @@ in disposable checkouts and judges only its fresh run against the pinned candida
 bindings are tested IO (`handoff_receive.rs`, `receiver_hook.rs`), not proved isolation. The old V5
 procedure is candidate-controlled and refused (`Calculus.forge_as_written_refused`). The [#373
 wrapper](../guide/receiver.md#a-required-status-check) takes its procedure from the workflow revision,
-checks the event pins and calls `receive` once (`receiver_status.rs`). The offline exercise does not
-establish a required result on the PR head; the hosted example remains advisory.
+checks the event pins and calls `receive` once (`receiver_status.rs`). The [GitHub trial](../guide/receiver.md#github-trial-14-december-2026)
+observed the receiver checks on the candidate heads and four actual merge refusals, including
+one with a second, candidate-controlled pass. This is evidence for that fixture, not a proof of
+GitHub’s check selection or a guarantee for another repository.
 
 ### A refusal and its call (8)
 
