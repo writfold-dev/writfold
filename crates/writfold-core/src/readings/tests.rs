@@ -37,6 +37,7 @@ fn binding_compares_only_nonempty_v3_revisions() {
     }
 }
 
+#[cfg(test)]
 fn check(seen: &[Option<Verdict>]) {
     let count = |choices: &[Verdict]| {
         seen.iter()
