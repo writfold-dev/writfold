@@ -119,3 +119,5 @@ import Writfold.Drift
 import Writfold.Conform.Drift
 import Writfold.Conflict
 import Writfold.Conform.Conflict
+import Writfold.AssetFields
+import Writfold.Conform.AssetFields

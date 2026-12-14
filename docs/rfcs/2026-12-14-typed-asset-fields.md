@@ -2,7 +2,7 @@
 rfc: "2026-12-14-typed-asset-fields"
 title: "Write a declared asset field through the ordinary record writer"
 status: accepted
-implementation: not-started
+implementation: in-progress
 authors: [Astra]
 created: 2026-12-14
 updated: 2026-12-14

@@ -1999,6 +1999,17 @@ def claims : List Name := [
   ``Writfold.Core.Conflict.absence_needs_scan,
   ``Writfold.Core.Conflict.hidden_partial,
   ``Writfold.Core.Conform.conflict_report_implements,
+  -- #419: extra asset keys
+  ``Calculus.asset_fields_empty,
+  ``Calculus.asset_fields_resolved,
+  ``Calculus.asset_fields_checked,
+  ``Calculus.asset_fields_once,
+  ``Calculus.asset_fields_declared,
+  ``Calculus.asset_fields_exact,
+  ``Writfold.Core.AssetFields.field_problem_loop_spec,
+  ``Writfold.Core.AssetFields.field_problem_spec,
+  ``Writfold.Core.AssetFields.field_problem_total,
+  ``Writfold.Core.Conform.asset_fields_implements,
 ]
 
 /-- Every theorem under `Writfold.Core` or `Calculus`, sorted by name. -/

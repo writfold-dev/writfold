@@ -351,3 +351,5 @@ pub fn well_formed(whole: bool, faulty: bool) -> Fact {
         Fact::Unknown => Fact::Unknown,
     }
 }
+
+pub mod asset_fields;

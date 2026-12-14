@@ -32,6 +32,7 @@ import Calculus.PlanFresh
 import Calculus.Exits
 import Calculus.Drift
 import Calculus.Conflict
+import Calculus.AssetFields
 
 /-!
 # The calculus (docs/rfcs/2026-11-27-calculus-in-lean.md)

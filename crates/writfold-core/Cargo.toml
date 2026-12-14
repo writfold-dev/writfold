@@ -264,6 +264,7 @@ start_from = [
     "writfold_core::conflict::scope",
     "writfold_core::conflict::resolve",
     "writfold_core::conflict::report",
+    "writfold_core::ontology::asset_fields::field_problem",
 ]
 
 

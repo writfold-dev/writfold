@@ -71,6 +71,8 @@ public import Extracted.WritfoldCore.Miss.Types
 public import Extracted.WritfoldCore.Observe
 public import Extracted.WritfoldCore.Observe.Types
 public import Extracted.WritfoldCore.Ontology
+public import Extracted.WritfoldCore.Ontology.AssetFields
+public import Extracted.WritfoldCore.Ontology.AssetFields.Types
 public import Extracted.WritfoldCore.Ontology.Candidates
 public import Extracted.WritfoldCore.Ontology.Types
 public import Extracted.WritfoldCore.Order

@@ -186,6 +186,13 @@ coverage partial. This assumes correct snapshot binding, status extraction,
 comparison inputs, enumeration, cuts and delivery flags. It neither proves
 those IO boundaries nor settles which decision is right.
 
+For dev.79, the [extra asset key guard](../rfcs/2026-12-14-typed-asset-fields.md)
+(#419) is a kernel only. `Writfold/Conform/AssetFields.lean` links
+`ontology::asset_fields::field_problem` to `Calculus.assetFields` under one
+injective interning. The proof covers the first fault and its index, not
+argument collection, the protected set, chain resolution or diagnostic
+coverage. Success permits a merge, not a write or a verdict on values.
+
 The gate (`docker compose -f compose.proofs.yaml run --build --rm proofs`,
 or the `docker run` form below) regenerates the translation and refuses
 drift from the committed copy, builds the proofs, audits every theorem's

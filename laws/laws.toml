@@ -3174,3 +3174,15 @@ function = "conflict.report"
 implements = "Calculus.disputeReport"
 theorem = "Writfold.Core.Conform.conflict_report_implements"
 laws = ["Calculus.dispute_report_exact"]
+
+# --- #419: extra asset keys (R, U, V) ---
+
+[[local]]
+type = "ontology.asset_fields.Problem"
+why = "a kind or diagnostic failure, or the position of an offending key; not a record state"
+
+[[link]]
+function = "ontology.asset_fields.field_problem"
+implements = "Calculus.assetFields"
+theorem = "Writfold.Core.Conform.asset_fields_implements"
+laws = ["Calculus.asset_fields_empty", "Calculus.asset_fields_resolved", "Calculus.asset_fields_checked", "Calculus.asset_fields_once", "Calculus.asset_fields_declared", "Calculus.asset_fields_exact"]

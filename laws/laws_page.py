@@ -65,6 +65,7 @@ SECTIONS = {
     "Exits.lean": "Adjacent recorded loop exits: receipt reuse and equality in each named dimension",
     "Drift.lean": "Currency of a decision’s citations (law U): a cut or an inconclusive check leaves a remainder",
     "Conflict.lean": "Declared decision disputes: applicability, provenance and delivery of every warning (law U)",
+    "AssetFields.lean": "Extra asset keys (laws R, U and V): permission to merge, not to write",
 }
 
 # Files of `proofs/Calculus` that state no law: test cases that `decide` runs

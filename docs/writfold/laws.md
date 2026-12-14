@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=216 declared_out=218 remainder=0 of 434`
+`LAW_COVERAGE judged=217 declared_out=218 remainder=0 of 435`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -4966,6 +4966,76 @@ dispute_report_exact (xs : List (Finding × Bool)) (cut : Bool) : ((disputeRepor
 - Implemented by: `conflict.report`
 - Caught by: `dispute-cut-hides-witness`
 
+## Extra asset keys (laws R, U and V): permission to merge, not to write
+
+From `proofs/Calculus/AssetFields.lean`.
+
+### `Calculus.asset_fields_empty`
+
+Without extra keys the guard adds no precondition.
+
+```lean
+asset_fields_empty : assetFields listed hits rooted errors [] reserved declared = none
+```
+
+- Implemented by: `ontology.asset_fields.field_problem`
+- Caught by: `keys-empty-needs-kind`
+
+### `Calculus.asset_fields_resolved`
+
+A nonempty merge needs a full listing, one match and a chain to a root.
+
+```lean
+asset_fields_resolved (hne : keys ≠ []) (h : assetFields listed hits rooted errors keys reserved declared = none) : listed ∧ hits = 1 ∧ rooted
+```
+
+- Implemented by: `ontology.asset_fields.field_problem`
+- Caught by: `keys-partial-listing`, `keys-no-kind`, `keys-two-kinds`, `keys-unrooted`
+
+### `Calculus.asset_fields_checked`
+
+A nonempty merge needs a completed check with zero errors.
+
+```lean
+asset_fields_checked (hne : keys ≠ []) (h : assetFields listed hits rooted errors keys reserved declared = none) : errors = some 0
+```
+
+- Implemented by: `ontology.asset_fields.field_problem`
+- Caught by: `keys-default-zero`, `keys-one-error-ok`
+
+### `Calculus.asset_fields_once`
+
+The supplied names are pairwise distinct and none is protected.
+
+```lean
+asset_fields_once (h : assetFields listed hits rooted errors keys reserved declared = none) : keys.Nodup ∧ ∀ k ∈ keys, k ∉ reserved
+```
+
+- Implemented by: `ontology.asset_fields.field_problem`
+- Caught by: `keys-adjacent-only`, `keys-declared-trumps-protected`, `keys-skip-last`
+
+### `Calculus.asset_fields_declared`
+
+Each key needs a declaration, not necessarily a unique one. Repeated inherited constraints on a single input do not by themselves prevent a merge.
+
+```lean
+asset_fields_declared : (assetFields listed hits rooted errors keys reserved declared = none → ∀ k ∈ keys, k ∈ declared) ∧ (∀ k ∈ declared, k ∉ reserved → assetFields true 1 true (some 0) [k] reserved declared = none)
+```
+
+- Implemented by: `ontology.asset_fields.field_problem`
+- Caught by: `keys-unknown-ok`, `keys-one-declaration`, `keys-skip-last`, `keys-no-singleton`
+
+### `Calculus.asset_fields_exact`
+
+With the kind and diagnostics settled, any order of legal keys succeeds. Among key faults the first bad argument decides, with protection before duplication and duplication before a missing declaration.
+
+```lean
+asset_fields_exact (other : List α) (hp : keys.Perm other) (fault : FieldProblem) : (assetFields true 1 true (some 0) other reserved declared = none ↔ keys.Nodup ∧ ∀ k ∈ keys, k ∉ reserved ∧ k ∈ declared) ∧ (assetFields true 1 true (some 0) keys reserved declared = some fault ↔ ∃ pre a post, keys.zipIdx = pre ++ a :: post ∧ (if a.1 ∈ reserved then some (.reserved a.2) else if keys.count a.1 > 1 then some (.duplicate a.2) else if a.1 ∉ declared then some (.undeclared a.2) else none) = some fault ∧ ∀ x ∈ pre, keyProblem keys reserved declared x = none)
+```
+
+- Implemented by: `ontology.asset_fields.field_problem`
+- Caught by: `keys-adjacent-only`, `keys-declared-trumps-protected`, `keys-unknown-ok`, `keys-one-declaration`, `keys-skip-last`, `keys-duplicate-first`, `keys-no-singleton`
+
 ## Links
 
 | Function | Implements | Theorem |
@@ -5088,6 +5158,7 @@ dispute_report_exact (xs : List (Finding × Bool)) (cut : Bool) : ((disputeRepor
 | `life.way_of` | `Calculus.Life.ofTable` | `Writfold.Core.Conform.way_of_implements` |
 | `listing.each` | `Calculus.Enumerates` | `Writfold.Core.Conform.each_implements` |
 | `miss.propose` | `Calculus.nameable` | `Writfold.Core.Conform.propose_implements` |
+| `ontology.asset_fields.field_problem` | `Calculus.assetFields` | `Writfold.Core.Conform.asset_fields_implements` |
 | `ontology.candidates.check` | `Calculus.Ontology.check` | `Writfold.Core.Conform.wf_check_implements` |
 | `ontology.well_formed` | `Calculus.search` | `Writfold.Core.Conform.well_formed_implements` |
 | `packet.complete` | `Calculus.whole` | `Writfold.Core.Conform.packet_complete_implements` |
