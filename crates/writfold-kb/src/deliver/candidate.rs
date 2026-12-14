@@ -386,7 +386,8 @@ fn invoked(
     {
         true => Ok(Some(id.to_owned())),
         false => Err(KbError::Refused(format!(
-            "--invocation {id}: run {run_id} has no such invocation; record one with writfold kb agent prepare"
+            "--invocation {id}: run {run_id} has no such invocation; record one with writfold kb agent prepare {}",
+            crate::emit::run_arg(run_id)
         ))),
     }
 }

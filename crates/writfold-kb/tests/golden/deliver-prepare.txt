@@ -1,7 +1,7 @@
 delivery 20261111T000000Z-XXXXXX [blocked] pr-comment audience=external destination=harbor#42 candidate=b912f41a0cc3 bytes=1871 @runs/run-20261101T090000Z-a1b2c3/deliveries/20261111T000000Z-XXXXXX/candidate.md:1 !blocked
-  check: paragraphs.bounded [open] mechanical needs: writfold kb deliver check 20261111T000000Z-XXXXXX !open
-  check: references.denied [open] mechanical needs: writfold kb deliver check 20261111T000000Z-XXXXXX !open
-  check: claims.cited-fresh [open] observed needs: writfold kb deliver check 20261111T000000Z-XXXXXX !open
+  check: paragraphs.bounded [open] mechanical needs: writfold kb deliver check 20261111T000000Z-XXXXXX --run run-20261101T090000Z-a1b2c3 !open
+  check: references.denied [open] mechanical needs: writfold kb deliver check 20261111T000000Z-XXXXXX --run run-20261101T090000Z-a1b2c3 !open
+  check: claims.cited-fresh [open] observed needs: writfold kb deliver check 20261111T000000Z-XXXXXX --run run-20261101T090000Z-a1b2c3 !open
   next: writfold kb deliver check 20261111T000000Z-XXXXXX --run run-20261101T090000Z-a1b2c3
 # note: prepared runs/run-20261101T090000Z-a1b2c3/deliveries/20261111T000000Z-XXXXXX/candidate.md: the exact payload; nothing is sent
 # note: standing is derived on every read; checks are mechanical, attestations are statements, and nothing is sent

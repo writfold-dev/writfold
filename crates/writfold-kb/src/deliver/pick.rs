@@ -5,6 +5,7 @@
 //! live, unbound candidate with its mode and state.
 use super::candidate::{self, Candidate};
 use super::{status, step, withdraw};
+use crate::emit::run_arg;
 use crate::error::{KbError, Result};
 use crate::index::query::Rec;
 use crate::runs;
@@ -63,8 +64,8 @@ fn unnamed<'a>(
         let mine = step::of_mode(cands, mode);
         return step::deciding(&mine, &bound, &withdrawn).ok_or_else(|| {
             KbError::Refused(format!(
-                "run {} has no live, unbound {mode} candidate: writfold kb deliver prepare --mode {mode} --from FILE",
-                rec.id
+                "run {} has no live, unbound {mode} candidate: writfold kb deliver prepare --mode {mode} --from FILE {}",
+                rec.id, run_arg(&rec.id)
             ))
         });
     }
@@ -76,8 +77,9 @@ fn unnamed<'a>(
         [one] => Ok(one),
         [] if cands.is_empty() => candidate::pick(cands, None, &rec.id),
         [] => Err(KbError::Refused(format!(
-            "run {} has no live, unbound candidate: writfold kb deliver prepare --mode M --from FILE",
-            rec.id
+            "run {} has no live, unbound candidate: writfold kb deliver prepare --mode M --from FILE {}",
+            rec.id,
+            run_arg(&rec.id)
         ))),
         many => {
             let listed: Vec<String> = many
@@ -110,7 +112,8 @@ pub fn named<'a>(cands: &'a [Candidate], named: Option<&str>, run: &str) -> Resu
         ([one], _) => Ok(one),
         ([], Some(n)) => Err(KbError::Refused(format!("no candidate {n} in run {run}"))),
         ([], None) => Err(KbError::Refused(format!(
-            "run {run} has no delivery candidate: writfold kb deliver prepare --mode M --from FILE"
+            "run {run} has no delivery candidate: writfold kb deliver prepare --mode M --from FILE {}",
+            run_arg(run)
         ))),
         (many, _) => {
             let ids: Vec<&str> = many.iter().map(|c| c.id.as_str()).collect();

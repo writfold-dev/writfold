@@ -3,7 +3,7 @@
 //! withdrawn candidate is left out unless it is named or `--all` is given,
 //! and is never counted in the standing counts or the exit code.
 use super::{candidate, config, post, recheck, status, withdraw};
-use crate::emit::{Answer, More, Row};
+use crate::emit::{Answer, More, Row, run_arg};
 use crate::error::Result;
 use crate::index::query::Rec;
 use crate::runs;
@@ -54,14 +54,16 @@ pub(super) fn status_answer(
     if answer.rows.is_empty() && tally.withdrawn == 0 {
         answer.unknown = Some("no-candidates");
         answer.notes.push(format!(
-            "run {} has no delivery candidate: writfold kb deliver prepare --mode M --from FILE --run {}",
-            rec.id, crate::emit::shell_word(&rec.id)
+            "run {} has no delivery candidate: writfold kb deliver prepare --mode M --from FILE {}",
+            rec.id,
+            run_arg(&rec.id)
         ));
     }
     if tally.hidden > 0 {
         answer.notes.push(format!(
-            "{} withdrawn candidate(s) not shown: writfold kb deliver status --all",
-            tally.hidden
+            "{} withdrawn candidate(s) not shown: writfold kb deliver status --all {}",
+            tally.hidden,
+            run_arg(&rec.id)
         ));
     }
     if answer
@@ -192,7 +194,7 @@ impl Tally {
             _ => None,
         };
         if let Some(next) = next {
-            let next = format!("{next} --run {}", crate::emit::shell_word(run));
+            let next = format!("{next} {}", run_arg(run));
             row.more.push(More {
                 label: "next",
                 text: next.clone(),
@@ -243,8 +245,9 @@ pub fn resume_rows(session: &Session<'_>, rec: &Rec) -> (Vec<Row>, Vec<String>) 
     crate::plan::delivery::mark(root, rec, &mut rows);
     if shown > 0 {
         notes.push(format!(
-            "{} live delivery candidates; the newest 3 are shown (writfold kb deliver status)",
-            live.len()
+            "{} live delivery candidates; the newest 3 are shown (writfold kb deliver status {})",
+            live.len(),
+            run_arg(&rec.id)
         ));
     }
     (rows, notes)

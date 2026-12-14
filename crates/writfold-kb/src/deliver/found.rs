@@ -79,7 +79,8 @@ pub fn all(session: &Session<'_>, rec: &Rec) -> Vec<Found> {
                     if let (false, true, Ok(m)) = (ready, owed.is_empty(), &c.manifest) {
                         owed.push(step::empty(&m.mode));
                     }
-                    let next = super::next::next(root, &c, &judged);
+                    let next = super::next::next(root, &c, &judged)
+                        .map(|cmd| format!("{cmd} {}", crate::emit::run_arg(&rec.id)));
                     (ready, owed, next)
                 }
                 Err(error) => (false, vec![error.to_string()], None),

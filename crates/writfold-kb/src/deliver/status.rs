@@ -160,7 +160,7 @@ pub fn row(c: &Candidate, judged: &[Judged<'_>]) -> Row {
         ..Row::default()
     };
     let bytes = c.bytes.as_ref().map_or(0, Vec::len);
-    match &c.manifest {
+    let manifest = match &c.manifest {
         Ok(m) => {
             let to = m.destination.as_deref().unwrap_or("(unstated)");
             row.text = format!(
@@ -190,6 +190,7 @@ pub fn row(c: &Candidate, judged: &[Judged<'_>]) -> Row {
             if !parts.is_empty() {
                 row.extra.push(("parts", serde_json::Value::Array(parts)));
             }
+            m
         }
         Err(why) => {
             row.status = Some("invalid".into());
@@ -197,17 +198,17 @@ pub fn row(c: &Candidate, judged: &[Judged<'_>]) -> Row {
             row.flags.push("invalid".into());
             return row;
         }
-    }
+    };
     let ok = ready(judged);
     row.status = Some(if ok { "ready" } else { "blocked" }.into());
     row.extra.push(("ready", serde_json::json!(ok)));
     if !ok {
         row.flags.push("blocked".into());
     }
-    if let (true, Ok(m)) = (judged.is_empty(), &c.manifest) {
+    if judged.is_empty() {
         row.more.push(crate::emit::More {
             label: "why",
-            text: super::step::empty(&m.mode),
+            text: super::step::empty(&manifest.mode),
             ..crate::emit::More::default()
         });
         return row;
@@ -221,7 +222,7 @@ pub fn row(c: &Candidate, judged: &[Judged<'_>]) -> Row {
                 .gate
                 .as_ref()
                 .and_then(|g| crate::gate::status::read_line(g, ""));
-            std::iter::once(line(j, &c.id))
+            std::iter::once(line(j, &c.id, &manifest.run))
                 .chain(rejected(j))
                 .chain(read)
         })

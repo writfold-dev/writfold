@@ -48,6 +48,75 @@ fn posted(w: &World, id: &str, at: i64) -> TestResult<(String, u8)> {
     run(w, verb, at)
 }
 
+/// #420: even with another run current, every command about this candidate
+/// carries its option-like run ID exactly once.
+#[test]
+fn delivery_commands_keep_the_named_run() -> TestResult {
+    let w = example()?;
+    let manifest = std::fs::read_to_string(w.kb.join(format!("runs/{RUN}/manifest.json")))?;
+    helpers::put(
+        &w,
+        "runs/--json/manifest.json",
+        &manifest.replace(RUN, "--json"),
+    )?;
+    std::fs::write(w.kb.join(".git/writfold/current-run"), format!("{RUN}\n"))?;
+    let missing = DeliverVerb::Check {
+        candidate: None,
+        mode: Some("note".into()),
+        check: None,
+        run: Some("--json".into()),
+    };
+    let (why, exit) = run(&w, missing, NOW)?;
+    assert_eq!(exit, 3, "{why}");
+    assert!(
+        why.ends_with("writfold kb deliver prepare --mode note --from FILE --run=--json"),
+        "{why}"
+    );
+
+    let from = w.base.join("note.md");
+    std::fs::write(&from, CLEAN)?;
+    let prepare = DeliverVerb::Prepare(writfold_kb::deliver::candidate::Prepare {
+        mode: "note".into(),
+        from: from.clone(),
+        audience: None,
+        destination: None,
+        run: Some("--json".into()),
+        invocation: None,
+        parts: Vec::new(),
+    });
+    let mut request = w.request(writfold_kb::Verb::Deliver(prepare.clone()));
+    request.json = true;
+    let (out, exit) = w.run(&request)?;
+    assert_eq!(exit, 0, "{out}");
+    let json: serde_json::Value = serde_json::from_str(&out)?;
+    let row = &json["rows"][0];
+    let id = row["id"].as_str().ok_or("missing candidate")?;
+    let command = format!(
+        "writfold kb deliver attest {id} --check tone.reviewed --statement TEXT --by WHO --run=--json"
+    );
+    assert_eq!(row["next"], command);
+    assert_eq!(
+        row["more"][0]["text"],
+        format!("tone.reviewed [open] attested needs: {command}")
+    );
+    let matched = DeliverVerb::Match {
+        from,
+        parts: Vec::new(),
+        mode: Some("note".into()),
+        run: Some("--json".into()),
+    };
+    let (text, _) = run(&w, matched, NOW + 30)?;
+    assert!(text.contains(&format!("; next: {command}\n")), "{text}");
+    let (text, _) = run(&w, prepare, NOW + 60)?;
+    assert!(
+        text.contains(&format!(
+            "writfold kb deliver withdraw {id} --reason TEXT --by WHO --run=--json\n"
+        )),
+        "{text}"
+    );
+    Ok(())
+}
+
 #[test]
 fn a_withdrawn_candidate_decides_nothing_and_is_left_out() -> TestResult {
     let w = example()?;
@@ -99,7 +168,9 @@ fn a_withdrawn_candidate_decides_nothing_and_is_left_out() -> TestResult {
         "{text}"
     );
     assert!(
-        text.contains("1 withdrawn candidate(s) not shown"),
+        text.contains(&format!(
+            "1 withdrawn candidate(s) not shown: writfold kb deliver status --all --run {RUN}\n"
+        )),
         "{text}"
     );
     let verb = DeliverVerb::Status {
@@ -234,7 +305,7 @@ fn next_names_the_repair() -> TestResult {
             && drawn.contains(&format!(" --> runs/{RUN}/deliveries/{id}/candidate.md:3:"))
             && drawn.contains("^^^^")
             && drawn.contains("= note: rule `internal-host: \\.corp\\.example\\.com` @.writfold/deliveries/deny-external.toml:")
-            && drawn.contains(&format!("= help: reword or remove the match, then: writfold kb deliver check {id}")),
+            && drawn.contains(&format!("= help: reword or remove the match, then: writfold kb deliver check {id} --run {RUN}\n")),
         "{drawn}"
     );
     Ok(())

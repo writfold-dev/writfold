@@ -2,7 +2,7 @@
 //! additive JSON keys, and the `why:` under a statement the policy does
 //! not take.
 use super::status::Judged;
-use crate::emit::More;
+use crate::emit::{More, run_arg};
 use serde_json::json;
 use writfold_core::gate::{Standing, State};
 
@@ -12,7 +12,7 @@ pub(super) fn short(digest: &str) -> &str {
 }
 
 /// The `check:` line of one obligation.
-pub(super) fn line(j: &Judged<'_>, id: &str) -> More {
+pub(super) fn line(j: &Judged<'_>, id: &str, run: &str) -> More {
     let ob = &j.obligation;
     let mut more = More {
         label: "check",
@@ -41,11 +41,12 @@ pub(super) fn line(j: &Judged<'_>, id: &str) -> More {
         }
         (None, None) if ob.class == "attested" => {
             format!(
-                "needs: writfold kb deliver attest {id} --check {} --statement TEXT --by WHO",
-                ob.name
+                "needs: writfold kb deliver attest {id} --check {} --statement TEXT --by WHO {}",
+                ob.name,
+                run_arg(run)
             )
         }
-        (None, None) => format!("needs: writfold kb deliver check {id}"),
+        (None, None) => format!("needs: writfold kb deliver check {id} {}", run_arg(run)),
     };
     let mut moved = super::recheck::note(j.moved).unwrap_or_default();
     if let Some(why) = j.unbound {

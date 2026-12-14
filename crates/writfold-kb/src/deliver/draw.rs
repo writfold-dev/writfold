@@ -220,7 +220,7 @@ fn advised(x: &Ctx<'_>, j: &Judged<'_>, f: &Finding) -> String {
 /// The drawing for candidate `c`; empty when nothing failed, is unknown or
 /// carries advice about its present bytes.
 pub fn draw(root: &Path, c: &Candidate, judged: &[Judged<'_>]) -> String {
-    let Some(payload) = super::render::payload(root, c) else {
+    let (Ok(m), Some(payload)) = (&c.manifest, super::render::payload(root, c)) else {
         return String::new();
     };
     let whole = Ctx {
@@ -228,7 +228,11 @@ pub fn draw(root: &Path, c: &Candidate, judged: &[Judged<'_>]) -> String {
         c,
         payload: String::from_utf8_lossy(&payload).into_owned(),
         path: super::found::Found::path_of(root, c),
-        check: format!("writfold kb deliver check {}", c.id),
+        check: format!(
+            "writfold kb deliver check {} {}",
+            c.id,
+            crate::emit::run_arg(&m.run)
+        ),
     };
     let mut parts: Vec<String> = Vec::new();
     let mut more: Vec<(usize, String)> = Vec::new();

@@ -66,7 +66,9 @@ fn older(root: &std::path::Path, rec: &Rec, mode: &str) -> Option<String> {
         .rev()
         .find(|c| !withdrawn.contains(&c.id) && !bound.contains(&c.id))?;
     Some(format!(
-        "{} is an older {mode} candidate; this one now decides. Withdraw the older one if it is not meant: writfold kb deliver withdraw {} --reason TEXT --by WHO",
-        c.id, c.id
+        "{} is an older {mode} candidate; this one now decides. Withdraw the older one if it is not meant: writfold kb deliver withdraw {} --reason TEXT --by WHO {}",
+        c.id,
+        c.id,
+        crate::emit::run_arg(&rec.id)
     ))
 }
