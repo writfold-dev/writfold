@@ -13,7 +13,7 @@
 │                            ││                                                                                                        │
 │                            ││c lists the confirm and accept commands; watch never runs them.                                         │
 │                            ││                                                                                                        │
-│                            ││                                                                                                        │
+│                            ││1 note in exact wording (d)                                                                             │
 │                            ││                                                                                                        │
 │                            ││                                                                                                        │
 │                            ││                                                                                                        │

@@ -1,5 +1,5 @@
 step fix#1/reproduce [current] no gates @runs/run-20261101T090000Z-a1b2c3/plan/splice-fix.1.json:1 !template-moved
-  next: writfold kb plan advance
+  next: writfold kb plan advance --run run-20261101T090000Z-a1b2c3
 step fix#1/implement [later] no gates @runs/run-20261101T090000Z-a1b2c3/plan/splice-fix.1.json:1 !template-moved
 plan incomplete step 1/2 open; 2 steps: 0 passed @runs/run-20261101T090000Z-a1b2c3/plan/
 # note: plan fix @94d8a4f70bc4 from .writfold/plans/fix.toml; steps are derived from runs/run-20261101T090000Z-a1b2c3/plan/ on every read, never stored

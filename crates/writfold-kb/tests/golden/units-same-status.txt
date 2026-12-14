@@ -9,7 +9,7 @@ gate pair-review [stale] checklist 1/10 units covered at demo-service@bcacd8cac8
   item: c~d [open] c and d are consistent
   item: c~e [open] c and e are consistent
   item: d~e [open] d and e are consistent
-  next: writfold kb observe --source KIND --locator TEXT --status ok --for pair-review.a~b, then: writfold kb gate cover pair-review a~b supported FILE --by WHO (FILE: the path it prints)
+  next: writfold kb observe --source KIND --locator TEXT --status ok --for pair-review.a~b --run run-20261101T090000Z-a1b2c3, then: writfold kb gate cover pair-review a~b supported FILE --by WHO --run run-20261101T090000Z-a1b2c3 (FILE: the path it prints)
 # note: the plan also owes deliver:review at claims-review#1/review; a delivery is judged at its step: writfold kb plan status
 # note: receipts of run run-20261101T090000Z-a1b2c3 for demo-service; state is derived on every read, never stored
 # coverage=complete records=53/53 shown=1 omitted=0 gates=1 satisfied=0 open=0 stale=1 failed=0 unknown=0 attested=0 waived=0 invalid=0 kb=f22eaa2acfdf+dirty:25 index=fresh cursor=none q=bfe0854a0d1f

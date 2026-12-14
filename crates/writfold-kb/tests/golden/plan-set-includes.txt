@@ -1,5 +1,5 @@
 step ship#1/build [current] no gates @runs/run-20261101T090000Z-a1b2c3/plan/splice-ship.1.json:1
-  next: writfold kb plan advance
+  next: writfold kb plan advance --run run-20261101T090000Z-a1b2c3
 step ship#1/check/review#1/read-diff/notes#1/note [later] no gates @runs/run-20261101T090000Z-a1b2c3/plan/splice-ship.1.json:1
 step ship#1/check/review#1/read-diff [later] no gates @runs/run-20261101T090000Z-a1b2c3/plan/splice-ship.1.json:1
 step ship#1/check/review#1/findings [later] no gates @runs/run-20261101T090000Z-a1b2c3/plan/splice-ship.1.json:1

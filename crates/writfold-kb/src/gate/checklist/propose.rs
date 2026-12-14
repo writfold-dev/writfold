@@ -94,10 +94,7 @@ fn meet(cx: &Context<'_, '_>, id: &str) -> Option<String> {
     if j.met() {
         return None;
     }
-    Some(match j.definition.attested() {
-        true => format!("writfold kb gate attest {id} --statement TEXT --by WHO"),
-        false => format!("writfold kb gate run {id}"),
-    })
+    Some(crate::gate::status::command(&j.definition, &cx.filings.run))
 }
 
 /// The `next:` command for item `spec` of `d`, whose newest row cited
@@ -111,10 +108,11 @@ pub fn next(
     by: &str,
 ) -> String {
     let (gate, item) = (&d.id, &spec.id);
+    let run = crate::emit::shell_word(&cx.filings.run);
     let found = witnesses(cx, looks, d, spec);
     if !found.is_empty() {
         return format!(
-            "writfold kb gate cover {gate} {item} supported {} --by {by}",
+            "writfold kb gate cover {gate} {item} supported {} --by {by} --run {run}",
             found.join(" ")
         );
     }
@@ -128,11 +126,11 @@ pub fn next(
     }
     if let Some(profile) = spec.agents.first() {
         return format!(
-            "writfold kb agent prepare {profile} --input FILE --out DIR --for {gate}.{item}"
+            "writfold kb agent prepare {profile} --input FILE --out DIR --for {gate}.{item} --run {run}"
         );
     }
     format!(
-        "writfold kb observe --source KIND --locator TEXT --status ok --for {gate}.{item}, then: writfold kb gate cover {gate} {item} supported FILE --by {by} (FILE: the path it prints)"
+        "writfold kb observe --source KIND --locator TEXT --status ok --for {gate}.{item} --run {run}, then: writfold kb gate cover {gate} {item} supported FILE --by {by} --run {run} (FILE: the path it prints)"
     )
 }
 

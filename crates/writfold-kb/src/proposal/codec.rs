@@ -4,6 +4,7 @@
 //! the positionals as `id`, `type`, `from`, `to`), with surrounding
 //! whitespace trimmed and empty values left out, so the same call always
 //! has the same digest. Lists are JSON arrays.
+use crate::emit::shell_word as quote;
 use crate::error::{KbError, Result};
 use crate::write::Write;
 use crate::write::investigation::Investigation;
@@ -167,18 +168,6 @@ pub fn summary(kind: &str, args: &Map<String, Value>) -> String {
         "investigation" => format!("investigation: {}", get("title")),
         super::alias::KIND => super::alias::summary(args),
         _ => format!("link {} {} → {}", get("type"), get("from"), get("to")),
-    }
-}
-
-fn quote(value: &str) -> String {
-    let plain = !value.is_empty()
-        && value
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"-_./:@,=+".contains(&b));
-    if plain {
-        value.to_owned()
-    } else {
-        format!("'{}'", value.replace('\'', r"'\''"))
     }
 }
 

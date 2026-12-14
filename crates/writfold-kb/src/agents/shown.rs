@@ -46,8 +46,8 @@ pub fn rows(root: &Path, rec: &Rec) -> Vec<Row> {
                 row.more.push(More {
                     label: "next",
                     text: format!(
-                        "no report yet; record it with writfold kb deliver prepare --mode MODE --from REPORT --invocation {}",
-                        f.id
+                        "no report yet; record it with writfold kb deliver prepare --mode MODE --from REPORT --invocation {} --run {}",
+                        f.id, crate::emit::shell_word(&rec.id)
                     ),
                     ..More::default()
                 });

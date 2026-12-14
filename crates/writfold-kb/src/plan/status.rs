@@ -12,8 +12,9 @@ pub(super) fn status(session: &Session<'_>, loaded: &Loaded, gates: bool) -> Res
     if !graph.planned() {
         answer.unknown = Some("no-plan");
         answer.notes.push(format!(
-            "run {} has no plan: writfold kb plan set <template> (templates in {}/)",
+            "run {} has no plan: writfold kb plan set <template> --run {} (templates in {}/)",
             loaded.rec.id,
+            crate::emit::shell_word(&loaded.rec.id),
             template::DIR
         ));
     }
@@ -33,7 +34,7 @@ pub(super) fn status(session: &Session<'_>, loaded: &Loaded, gates: bool) -> Res
             .notes
             .push("no subject repository here: gates are not judged; pass --repo DIR".into());
     }
-    answer.rows = show::rows(graph, judged.as_deref(), &loaded.moved);
+    answer.rows = show::rows(graph, judged.as_deref(), &loaded.moved, &loaded.rec.id);
     let disorder = disorder::find(graph);
     disorder.mark(&mut answer.rows);
     let count = |status: &str| {

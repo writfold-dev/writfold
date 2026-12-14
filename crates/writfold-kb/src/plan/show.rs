@@ -31,18 +31,11 @@ pub fn next(gate: &Gate) -> Option<String> {
     if gate.delivery.is_some() {
         return None;
     }
-    Some(match (gate.standing.is_some(), gate.attested) {
-        (false, _) => format!(
-            "define {}/{}.toml in the KB root or the repository",
-            crate::gate::def::DIR,
-            gate.id
-        ),
-        (true, true) => format!(
-            "writfold kb gate attest {} --statement TEXT --by WHO",
-            gate.id
-        ),
-        (true, false) => format!("writfold kb gate run {}", gate.id),
-    })
+    Some(format!(
+        "define {}/{}.toml in the KB root or the repository",
+        crate::gate::def::DIR,
+        gate.id
+    ))
 }
 
 /// `next: <command>`, or `why: <reason>` for a delivery nothing can meet.
@@ -58,7 +51,7 @@ pub fn next_or_why(gate: &Gate) -> String {
 }
 
 /// What the current step owes, with `read:` and `next:` lines.
-pub fn owes(row: &mut Row, gates: &[Gate]) {
+fn owes(row: &mut Row, gates: &[Gate], run: &str) {
     let owed: Vec<&Gate> = gates.iter().filter(|g| !g.met()).collect();
     super::delivery::lines(row, gates);
     if owed.is_empty() {
@@ -78,8 +71,13 @@ pub fn owes(row: &mut Row, gates: &[Gate]) {
                 ));
             }
         }
-        row.more
-            .push(line("next", "writfold kb plan advance".into()));
+        row.more.push(line(
+            "next",
+            format!(
+                "writfold kb plan advance --run {}",
+                crate::emit::shell_word(run)
+            ),
+        ));
         return;
     }
     row.text = format!("owes: {}", listed(&owed));
@@ -126,6 +124,7 @@ pub fn step_row(
     current: bool,
     gates: &[Gate],
     (judged, superseded): (bool, bool),
+    run: &str,
 ) -> Row {
     let mut row = Row {
         kind: "step",
@@ -168,7 +167,7 @@ pub fn step_row(
         row.status = Some("current".into());
         row.text = names;
         if judged {
-            owes(&mut row, gates);
+            owes(&mut row, gates, run);
         }
     } else {
         row.status = Some("later".into());
@@ -183,7 +182,7 @@ fn has_moved(step: &Step, moved: &[Moved]) -> bool {
 
 /// The plan status rows: each step, then each invalid event. A step whose
 /// template has moved is flagged `!template-moved`.
-pub fn rows(graph: &Graph, gates: Option<&[Vec<Gate>]>, moved: &[Moved]) -> Vec<Row> {
+pub fn rows(graph: &Graph, gates: Option<&[Vec<Gate>]>, moved: &[Moved], run: &str) -> Vec<Row> {
     let current = graph.current();
     let mut out: Vec<Row> = graph
         .steps
@@ -193,8 +192,21 @@ pub fn rows(graph: &Graph, gates: Option<&[Vec<Gate>]>, moved: &[Moved]) -> Vec<
             let judged = gates.and_then(|g| g.get(i));
             let gates = judged.map_or(&[][..], Vec::as_slice);
             let superseded = graph.superseded(&s.path);
-            let mut row = step_row(s, current == Some(i), gates, (judged.is_some(), superseded));
-            super::show_loop::annotate(graph, s, (current == Some(i), superseded), gates, &mut row);
+            let mut row = step_row(
+                s,
+                current == Some(i),
+                gates,
+                (judged.is_some(), superseded),
+                run,
+            );
+            super::show_loop::annotate(
+                graph,
+                s,
+                (current == Some(i), superseded),
+                gates,
+                &mut row,
+                run,
+            );
             if has_moved(s, moved) {
                 row.flags.push("template-moved".into());
             }
@@ -223,7 +235,7 @@ pub fn rows(graph: &Graph, gates: Option<&[Vec<Gate>]>, moved: &[Moved]) -> Vec<
 }
 
 /// The one line `resume` shows: the current step and what it still owes.
-pub fn resume_row(graph: &Graph, gates: Option<&[Vec<Gate>]>, moved: &[Moved]) -> Row {
+pub fn resume_row(graph: &Graph, gates: Option<&[Vec<Gate>]>, moved: &[Moved], run: &str) -> Row {
     let total = graph.steps.len();
     let Some(i) = graph.current() else {
         return Row {
@@ -248,7 +260,7 @@ pub fn resume_row(graph: &Graph, gates: Option<&[Vec<Gate>]>, moved: &[Moved]) -
     let at = format!("step {}/{total}", i + 1);
     match gates.and_then(|g| g.get(i)) {
         Some(judged) => {
-            owes(&mut row, judged);
+            owes(&mut row, judged, run);
             row.text = format!("{at} {}", row.text);
             row.more
                 .retain(|m| matches!(m.label, "candidate" | "why" | "next"));

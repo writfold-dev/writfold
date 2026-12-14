@@ -61,14 +61,22 @@ fn next(w: &World) -> TestResult<String> {
 /// Run a printed `gate cover` command, `WHO` as `agent`.
 fn run_cover(w: &World, line: &str) -> TestResult<(String, u8)> {
     let words: Vec<&str> = line.split_whitespace().collect();
-    let ["gate", "cover", g, item, "supported", rest @ ..] = words.as_slice() else {
+    let [
+        "gate",
+        "cover",
+        g,
+        item,
+        "supported",
+        rest @ ..,
+        "--by",
+        "WHO",
+        "--run",
+        run,
+    ] = words.as_slice()
+    else {
         return Err(format!("not a cover command: {line}").into());
     };
-    let refs: Vec<String> = rest
-        .iter()
-        .take_while(|w| **w != "--by")
-        .map(|s| (*s).to_owned())
-        .collect();
+    let refs: Vec<String> = rest.iter().map(|s| (*s).to_owned()).collect();
     gate(
         w,
         GateVerb::Cover(writfold_kb::gate::checklist::Cover {
@@ -79,7 +87,7 @@ fn run_cover(w: &World, line: &str) -> TestResult<(String, u8)> {
             reason: None,
             note: None,
             by: "agent".into(),
-            run: Some(RUN.into()),
+            run: Some((*run).into()),
             repo: Some(w.code.clone()),
         }),
     )
@@ -95,7 +103,7 @@ fn a_reference_present_in_the_run_is_not_proposed_until_it_answers() -> TestResu
         "an unbound look was proposed: {line}"
     );
     assert!(
-        line.starts_with("observe --source KIND --locator TEXT --status ok --for review.errors, then: writfold kb gate cover review errors supported FILE --by WHO"),
+        line.starts_with(&format!("observe --source KIND --locator TEXT --status ok --for review.errors --run {RUN}, then: writfold kb gate cover review errors supported FILE --by WHO --run {RUN}")),
         "{line}"
     );
     // Run as printed: the look it makes is then proposed, and covers.
@@ -103,7 +111,7 @@ fn a_reference_present_in_the_run_is_not_proposed_until_it_answers() -> TestResu
     let line = next(&w)?;
     assert_eq!(
         line,
-        format!("gate cover review errors supported {made} --by WHO")
+        format!("gate cover review errors supported {made} --by WHO --run {RUN}")
     );
     let (text, exit) = run_cover(&w, &line)?;
     assert_eq!(exit, 0, "{text}");
@@ -116,7 +124,8 @@ fn a_met_gate_is_proposed_and_covers() -> TestResult {
     run_unit(&w)?;
     let line = next(&w)?;
     assert_eq!(
-        line, "gate cover review errors supported gate:unit --by WHO",
+        line,
+        format!("gate cover review errors supported gate:unit --by WHO --run {RUN}"),
         "{line}"
     );
     let (text, exit) = run_cover(&w, &line)?;
@@ -130,12 +139,12 @@ fn a_met_gate_is_proposed_and_covers() -> TestResult {
 fn a_named_gate_not_met_is_named() -> TestResult {
     let w = set_up("evidence_from = [\"errors: unit\"]\n")?;
     let line = next(&w)?;
-    assert_eq!(line, "gate run unit", "{line}");
+    assert_eq!(line, format!("gate run unit --run {RUN}"), "{line}");
     run_unit(&w)?;
     let line = next(&w)?;
     assert_eq!(
         line,
-        "gate cover review errors supported gate:unit --by WHO"
+        format!("gate cover review errors supported gate:unit --by WHO --run {RUN}")
     );
     Ok(())
 }
@@ -146,7 +155,7 @@ fn an_agent_profile_is_prepared_for_the_item() -> TestResult {
     let line = next(&w)?;
     assert_eq!(
         line,
-        "agent prepare reviewer --input FILE --out DIR --for review.errors"
+        format!("agent prepare reviewer --input FILE --out DIR --for review.errors --run {RUN}")
     );
     Ok(())
 }

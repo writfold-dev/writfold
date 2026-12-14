@@ -256,7 +256,7 @@ pub fn resume_row(session: &Session<'_>, rec: &Rec, cwd: &Path) -> Option<Row> {
         return None;
     }
     let judged = loaded.judged(session).ok().flatten();
-    let mut row = show::resume_row(&loaded.graph, judged.as_deref(), &loaded.moved);
+    let mut row = show::resume_row(&loaded.graph, judged.as_deref(), &loaded.moved, &rec.id);
     let drift = drift::judge(&session.ws.root, &loaded);
     let ended = status::ended(session, &loaded, judged.as_deref(), &drift);
     summary::resume(&mut row, &ended, closed_note(session, rec));

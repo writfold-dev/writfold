@@ -9,7 +9,7 @@ gate pair-review [open] checklist 3/10 units covered at demo-service@bcacd8cac84
   item: c~d [open] c and d are consistent
   item: c~e [open] c and e are consistent
   item: d~e [open] d and e are consistent
-  next: writfold kb observe --source KIND --locator TEXT --status ok --for pair-review.a~d, then: writfold kb gate cover pair-review a~d supported FILE --by WHO (FILE: the path it prints)
+  next: writfold kb observe --source KIND --locator TEXT --status ok --for pair-review.a~d --run run-20261101T090000Z-a1b2c3, then: writfold kb gate cover pair-review a~d supported FILE --by WHO --run run-20261101T090000Z-a1b2c3 (FILE: the path it prints)
 # note: recorded runs/run-20261101T090000Z-a1b2c3/covers/pair-review.a~b-20261111T000140Z-XXXXXX.json (a~b supported: a judgement with checked evidence, not a check)
 # note: recorded runs/run-20261101T090000Z-a1b2c3/covers/pair-review.a~c-20261111T000140Z-XXXXXX.json (a~c supported: a judgement with checked evidence, not a check)
 # note: recorded runs/run-20261101T090000Z-a1b2c3/covers/pair-review.b~c-20261111T000140Z-XXXXXX.json (b~c supported: a judgement with checked evidence, not a check)

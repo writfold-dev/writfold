@@ -1,6 +1,6 @@
 $ writfold kb plan set fix
 step research#1/research [current] owes: backfilled [open] @runs/run-20261101T090000Z-a1b2c3/plan/splice-research.1.json:1
-  next: writfold kb gate run backfilled
+  next: writfold kb gate run backfilled --run run-20261101T090000Z-a1b2c3
 step fix#2/reproduce [later] no gates @runs/run-20261101T090000Z-a1b2c3/plan/splice-fix.2.json:1
 step fix#2/implement [later] no gates @runs/run-20261101T090000Z-a1b2c3/plan/splice-fix.2.json:1
 step reflect#3/reflect [later] gates: reflected, reflection @runs/run-20261101T090000Z-a1b2c3/plan/splice-reflect.3.json:1
@@ -32,7 +32,7 @@ $ writfold kb plan advance
 step research#1/research [done] backfilled [satisfied] @runs/run-20261101T090000Z-a1b2c3/plan/done-research.1~research.json:1
   done: recorded 2026-11-11T00:00:00Z
 step fix#2/reproduce [current] no gates @runs/run-20261101T090000Z-a1b2c3/plan/splice-fix.2.json:1
-  next: writfold kb plan advance
+  next: writfold kb plan advance --run run-20261101T090000Z-a1b2c3
 step fix#2/implement [later] no gates @runs/run-20261101T090000Z-a1b2c3/plan/splice-fix.2.json:1
 step reflect#3/reflect [later] gates: reflected, reflection @runs/run-20261101T090000Z-a1b2c3/plan/splice-reflect.3.json:1
 plan incomplete step 2/4 open; 4 steps: 1 passed @runs/run-20261101T090000Z-a1b2c3/plan/
@@ -48,7 +48,7 @@ step research#1/research [done] backfilled [satisfied] @runs/run-20261101T090000
 step fix#2/reproduce [done] no gates @runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~reproduce.json:1
   done: recorded 2026-11-11T00:00:00Z
 step fix#2/implement [current] no gates @runs/run-20261101T090000Z-a1b2c3/plan/splice-fix.2.json:1
-  next: writfold kb plan advance
+  next: writfold kb plan advance --run run-20261101T090000Z-a1b2c3
 step reflect#3/reflect [later] gates: reflected, reflection @runs/run-20261101T090000Z-a1b2c3/plan/splice-reflect.3.json:1
 plan incomplete step 3/4 open; 4 steps: 2 passed @runs/run-20261101T090000Z-a1b2c3/plan/
 # note: recorded runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~reproduce.json
@@ -66,7 +66,7 @@ step fix#2/implement [done] no gates @runs/run-20261101T090000Z-a1b2c3/plan/done
   done: recorded 2026-11-11T00:00:00Z
 step reflect#3/reflect [current] owes: reflected [open], reflection [open] @runs/run-20261101T090000Z-a1b2c3/plan/splice-reflect.3.json:1
   read: instructions for reflection @.writfold/gates/reflection.md:1
-  next: writfold kb gate run reflected
+  next: writfold kb gate run reflected --run run-20261101T090000Z-a1b2c3
 plan incomplete step 4/4 open; 4 steps: 3 passed @runs/run-20261101T090000Z-a1b2c3/plan/
 # note: recorded runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~implement.json
 # note: plan research @840ecf7b8871 from .writfold/plans/research.toml, fix @85ada0234ad7 from .writfold/plans/fix.toml, reflect @495181dbfbd5 from .writfold/plans/reflect.toml; steps are derived from runs/run-20261101T090000Z-a1b2c3/plan/ on every read, never stored
@@ -83,7 +83,7 @@ step fix#2/implement [done] no gates @runs/run-20261101T090000Z-a1b2c3/plan/done
   done: recorded 2026-11-11T00:00:00Z
 step reflect#3/reflect [current] owes: reflected [open], reflection [open] @runs/run-20261101T090000Z-a1b2c3/plan/splice-reflect.3.json:1
   read: instructions for reflection @.writfold/gates/reflection.md:1
-  next: writfold kb gate run reflected
+  next: writfold kb gate run reflected --run run-20261101T090000Z-a1b2c3
 plan incomplete step 4/4 open; 4 steps: 3 passed @runs/run-20261101T090000Z-a1b2c3/plan/
 # note: reflect is already spliced under the root at this digest; nothing written (--again adds another)
 # note: plan research @840ecf7b8871 from .writfold/plans/research.toml, fix @85ada0234ad7 from .writfold/plans/fix.toml, reflect @495181dbfbd5 from .writfold/plans/reflect.toml; steps are derived from runs/run-20261101T090000Z-a1b2c3/plan/ on every read, never stored
@@ -127,7 +127,7 @@ gate reflected [satisfied] run-record pass exit=0 at demo-service@bcacd8cac84e s
 $ writfold kb plan advance
 step reflect#3/reflect [current] owes: reflection [open] @runs/run-20261101T090000Z-a1b2c3/plan/splice-reflect.3.json:1
   read: instructions for reflection @.writfold/gates/reflection.md:1
-  next: writfold kb gate attest reflection --statement TEXT --by WHO
+  next: writfold kb gate attest reflection --statement TEXT --by WHO --run run-20261101T090000Z-a1b2c3
 # note: not advanced: reflect#3/reflect owes reflection [open] (first owed: reflection); nothing written
 # coverage=complete records=38/38 shown=1 omitted=0 kb=263f683f2614+dirty:11 index=fresh cursor=none q=344986924523
 # exit=3

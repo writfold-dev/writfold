@@ -54,8 +54,8 @@ pub(super) fn status_answer(
     if answer.rows.is_empty() && tally.withdrawn == 0 {
         answer.unknown = Some("no-candidates");
         answer.notes.push(format!(
-            "run {} has no delivery candidate: writfold kb deliver prepare --mode M --from FILE",
-            rec.id
+            "run {} has no delivery candidate: writfold kb deliver prepare --mode M --from FILE --run {}",
+            rec.id, crate::emit::shell_word(&rec.id)
         ));
     }
     if tally.hidden > 0 {
@@ -192,6 +192,7 @@ impl Tally {
             _ => None,
         };
         if let Some(next) = next {
+            let next = format!("{next} --run {}", crate::emit::shell_word(run));
             row.more.push(More {
                 label: "next",
                 text: next.clone(),

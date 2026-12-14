@@ -37,7 +37,7 @@ fn advance_is_refused_until_a_candidate_is_ready() -> TestResult {
     );
     assert_eq!(
         step[2],
-        format!("  next: writfold kb deliver check {id}"),
+        format!("  next: writfold kb deliver check {id} --run {RUN}"),
         "{text}"
     );
     let (text, _) = deliver_status(&w)?;

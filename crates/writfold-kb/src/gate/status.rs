@@ -48,6 +48,8 @@ pub struct Filings {
     pub root: std::path::PathBuf,
     /// `runs/<run>`.
     pub run_dir: String,
+    /// The resolved record ID, not a name inferred from its path.
+    pub run: String,
     pub owed: Owed,
 }
 
@@ -61,6 +63,7 @@ impl Filings {
             set_asides: super::set_aside::filed(root, run_dir, run),
             root: root.to_path_buf(),
             run_dir: run_dir.to_owned(),
+            run: run.to_owned(),
             owed: Owed::default(),
         }
     }
@@ -307,7 +310,7 @@ pub fn rows(
     for judged in &report.gates {
         let mut row = match &judged.checklist {
             Some(view) => super::checklist::row(subject, judged, view),
-            None => gate_row(git, subject, report, judged)?,
+            None => gate_row(git, subject, report, judged, &filings.run)?,
         };
         row.gate_met = judged.met();
         out.push(row);
@@ -350,6 +353,7 @@ fn gate_row(
     subject: &Subject,
     report: &Report<'_>,
     judged: &Judged<'_>,
+    run: &str,
 ) -> Result<Row> {
     let d = &judged.definition;
     let mut row = Row {
@@ -393,12 +397,20 @@ fn gate_row(
             "a waiver exists, but for other content or another definition".into(),
         ));
     }
-    let next = match d.attested() {
-        true => format!("writfold kb gate attest {} --statement TEXT --by WHO", d.id),
-        false => format!("writfold kb gate run {}", d.id),
-    };
-    row.more.push(line("next", next));
+    row.more.push(line("next", command(d, run)));
     Ok(row)
+}
+
+/// The gate and plan views must both address the judged run, not the local pointer.
+pub(crate) fn command(d: &Definition, run: &str) -> String {
+    let run = crate::emit::shell_word(run);
+    match d.attested() {
+        true => format!(
+            "writfold kb gate attest {} --statement TEXT --by WHO --run {run}",
+            d.id
+        ),
+        false => format!("writfold kb gate run {} --run {run}", d.id),
+    }
 }
 
 /// Why a stale receipt is stale: the definition changed, or which

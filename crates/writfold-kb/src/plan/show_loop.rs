@@ -34,6 +34,7 @@ pub fn annotate(
     (current, superseded): (bool, bool),
     gates: &[Gate],
     row: &mut Row,
+    run: &str,
 ) {
     if let Some(until) = began(graph, step) {
         row.more
@@ -93,7 +94,13 @@ pub fn annotate(
         Next::Advance | Next::Judge(_) => {}
         Next::Again => {
             row.more.retain(|m| m.label != "next");
-            row.more.push(line("next", "writfold kb plan again".into()));
+            row.more.push(line(
+                "next",
+                format!(
+                    "writfold kb plan again --run {}",
+                    crate::emit::shell_word(run)
+                ),
+            ));
         }
         Next::Report => {
             row.more.retain(|m| m.label != "next");

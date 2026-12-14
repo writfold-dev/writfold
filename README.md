@@ -30,21 +30,29 @@ the Claude Code plugin and building from source.
 
 ## In one minute
 
-```console
-$ writfold kb checkpoint --new-run --project demo-api --task "batch ledger writes" \
+In a Git repository, start a run and commit its first checkpoint. No plugin
+or gate definition is needed.
+
+```sh
+writfold kb init
+writfold kb checkpoint --new-run --project demo-api --task "batch ledger writes" \
     --note "Next: tune the batch size."
-$ writfold kb gate run unit          # a check whose receipt is tied to the bytes it checked
-$ git add -A && git commit -qm "checkpoint" && git push -q
+git add inventory/assets/.gitkeep runs/
+git commit -m "Checkpoint the ledger work"
 ```
 
-After someone edits a file the gate covers, on another machine:
+After pushing and cloning, `writfold kb resume` explains which run it found.
+Reading does not make it current. To choose another run, use `writfold kb
+runs --open`, then `writfold kb resume ID --here` with its ID.
+
+**Optional:** [define a gate](docs/guide/gates.md) called `unit` before
+using `writfold kb gate run unit`. If a covered file changes, the handover
+names the run to recheck, even when another run is current:
 
 ```console
-$ writfold kb resume
 gate unit [stale] … !stale
   why: changed in scope: src/ledger.rs
-  next: writfold kb gate run unit
-checkpoint … note: Next: tune the batch size.
+  next: writfold kb gate run unit --run run-20261101T090000Z-a1b2c3
 ```
 
 ## Learn more

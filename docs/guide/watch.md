@@ -253,14 +253,16 @@ so the copy still runs. In the Gates, Inbox, Guards and Resume views the rows
 list every `next`, `read`, `confirm` and `accept` of the view under a `# name`
 line; in KB mode they name the record and its file and the verbs the inspector
 asked. At most ten rows; `j`/`k` scroll; any other key closes. `watch` runs
-none of them, and the first row says so:
+none of them. Keep the `--run` on gate, plan, delivery and checkpoint
+commands: it names the displayed run, not whatever is current when you paste.
+Use the same KB and subject repository. For example:
 
 ```text
  commands for step check · copy into a shell; watch never runs them · UPPERCASE words are placeholders
  # run   run-20261101T090000Z-a1b2c3
  # step  change#1/review/review#1/findings/findings#1/check
  # read  .writfold/gates/signoff.md
- writfold kb gate cover review-list tests supported gate:notes gate:unit --by WHO
+ writfold kb gate cover review-list tests supported gate:notes gate:unit --by WHO --run run-20261101T090000Z-a1b2c3
  any key closes
 ```
 

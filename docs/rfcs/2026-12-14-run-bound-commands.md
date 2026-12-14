@@ -2,7 +2,7 @@
 rfc: "2026-12-14-run-bound-commands"
 title: "Keep the displayed run in the next command"
 status: accepted
-implementation: not-started
+implementation: complete
 authors:
   - tknawara
 created: 2026-12-14
@@ -75,3 +75,6 @@ and the closed refusal, and compare text, JSON and `watch --once`.
 
 - 2026-12-14: Accepted under standing owner policy for #420. Keep selection
   and write rules fixed; expose the choice and carry its identity.
+- 2026-12-14: Implemented in the row constructors. The CLI regression in
+  `apps/writfold/tests/kb_run_target.rs` executes the two printed commands
+  against a real second clone and compares all three run directories.

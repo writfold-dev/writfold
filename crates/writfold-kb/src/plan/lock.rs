@@ -14,12 +14,21 @@ pub(super) fn refused(session: &Session<'_>, loaded: &Loaded, at: usize) -> Resu
     let gates = (loaded.judged(session)?)
         .and_then(|mut all| (at < all.len()).then(|| all.swap_remove(at)))
         .unwrap_or_default();
-    let mut row = show::step_row(step, true, &gates, (!gates.is_empty(), false));
+    let mut row = show::step_row(
+        step,
+        true,
+        &gates,
+        (!gates.is_empty(), false),
+        &loaded.rec.id,
+    );
     row.flags.push("locked".into());
     if !row.more.iter().any(|m| m.label == "next") {
         row.more.push(More {
             label: "next",
-            text: "writfold kb plan advance, once the step's gates are met".into(),
+            text: format!(
+                "writfold kb plan advance --run {}, once the step's gates are met",
+                crate::emit::shell_word(&loaded.rec.id)
+            ),
             ..More::default()
         });
     }

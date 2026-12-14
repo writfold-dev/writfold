@@ -1,7 +1,7 @@
 step fix#1/reproduce [done] no gates @runs/run-20261101T090000Z-a1b2c3/plan/done-fix.1~reproduce.json:1
   done: recorded 2026-11-11T00:00:00Z
 step fix#1/implement/review#1/read-diff [current] no gates @runs/run-20261101T090000Z-a1b2c3/plan/splice-fix.1~implement~review.1.json:1
-  next: writfold kb plan advance
+  next: writfold kb plan advance --run run-20261101T090000Z-a1b2c3
 step fix#1/implement/review#1/findings [later] no gates @runs/run-20261101T090000Z-a1b2c3/plan/splice-fix.1~implement~review.1.json:1
 step fix#1/implement [later] no gates @runs/run-20261101T090000Z-a1b2c3/plan/splice-fix.1.json:1
 step fix#1/deliver [later] no gates @runs/run-20261101T090000Z-a1b2c3/plan/splice-fix.1.json:1

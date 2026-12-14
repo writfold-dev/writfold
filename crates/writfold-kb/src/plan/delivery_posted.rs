@@ -19,7 +19,11 @@ impl Deliveries {
         let current = c.and_then(|c| post::current(&post::all(root, c, &self.run), &c.digest()));
         let standing = writfold_core::delivery::posted(current.is_some());
         let command = match (c, &current) {
-            (Some(c), None) => Some(crate::deliver::next::post(root, c)),
+            (Some(c), None) => Some(format!(
+                "{} --run {}",
+                crate::deliver::next::post(root, c),
+                crate::emit::shell_word(&self.run)
+            )),
             _ => None,
         };
         let candidate = current.as_ref().map(|p| {
@@ -43,7 +47,6 @@ impl Deliveries {
             ),
             content: c.map_or_else(String::new, |c| c.digest()),
             read: None,
-            attested: true,
             run_record: false,
             command,
             class: String::new(),

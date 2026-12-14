@@ -9,6 +9,19 @@ use crate::index::{IndexState, Pin, hex};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
+/// One argument for a POSIX shell, including record IDs containing punctuation.
+pub(crate) fn shell_word(value: &str) -> String {
+    let plain = !value.is_empty()
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-_./:@,=+".contains(&b));
+    if plain {
+        value.to_owned()
+    } else {
+        format!("'{}'", value.replace('\'', r"'\''"))
+    }
+}
+
 /// A continuation line (`why:`, `cite:`, `via:` …) of the row above it.
 #[derive(Clone, Debug, Default)]
 pub struct More {

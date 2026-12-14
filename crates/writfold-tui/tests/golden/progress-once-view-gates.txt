@@ -16,14 +16,14 @@
 == gates run-20261101T090000Z-a1b2c3 ==
 gates: gates=6 satisfied=2 open=2 stale=2 failed=0 unknown=0 attested=0 waived=0 invalid=0
 gate bench [open] mechanical no receipt in this run for kb @.writfold/gates/bench.toml:1 !open
-  next: writfold kb gate run bench
+  next: writfold kb gate run bench --run run-20261101T090000Z-a1b2c3
 gate lint [stale] mechanical pass exit=0 at kb@0ea3a743bfef scope=a61da1b21345 paths=1 @runs/run-20261101T090000Z-a1b2c3/gates/lint-20261110T234900Z-XXXXXX.json:1 !stale
   why: changed in scope: harbor/lint.txt
-  next: writfold kb gate run lint
+  next: writfold kb gate run lint --run run-20261101T090000Z-a1b2c3
 gate notes [satisfied] mechanical pass exit=0 at kb@0ea3a743bfef scope=1075e30643f2 paths=10 @runs/run-20261101T090000Z-a1b2c3/gates/notes-20261110T234600Z-XXXXXX.json:1
 gate signoff [open] attested: statements only, no command, for kb @.writfold/gates/signoff.toml:1 !open
   read: instructions for signoff @.writfold/gates/signoff.md:1
-  next: writfold kb gate attest signoff --statement TEXT --by WHO
+  next: writfold kb gate attest signoff --statement TEXT --by WHO --run run-20261101T090000Z-a1b2c3
 gate unit [satisfied] mechanical pass exit=0 at kb@0ea3a743bfef scope=b7e787e397de paths=1 @runs/run-20261101T090000Z-a1b2c3/gates/unit-20261110T234800Z-XXXXXX.json:1
 gate review-list [stale] checklist 2/4 required covered at kb@0ea3a743bfef scope=b7e787e397de @.writfold/gates/review-list.toml:1 !stale
   item: errors [supported] 1 reference by agent @runs/run-20261101T090000Z-a1b2c3/covers/review-list.errors-20261110T235200Z-XXXXXX.json:1
@@ -31,6 +31,6 @@ gate review-list [stale] checklist 2/4 required covered at kb@0ea3a743bfef scope
   item: docs [open] The guide names every new flag
   item: perf [not-applicable] no hot path touched by agent @runs/run-20261101T090000Z-a1b2c3/covers/review-list.perf-20261110T235400Z-XXXXXX.json:1
   item: style [open] (optional) Names follow the module
-  next: writfold kb gate cover review-list tests supported gate:notes gate:unit --by WHO
+  next: writfold kb gate cover review-list tests supported gate:notes gate:unit --by WHO --run run-20261101T090000Z-a1b2c3
 # note: receipts of run run-20261101T090000Z-a1b2c3 for kb; state is derived on every read, never stored
 == kb=XXXXXXXXXXXX+dirty:16 index=refreshed:1  subject=kb@0ea3a743bfef+dirty:19  read-only; no daemon, nothing here claims a run is live ==

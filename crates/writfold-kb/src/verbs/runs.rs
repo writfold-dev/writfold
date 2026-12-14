@@ -18,7 +18,7 @@ pub use idle::{age as idle_age, idle, idle_runs};
 pub use packet::packet;
 
 use super::{BOUNDARY, brief, record_row};
-use crate::emit::{Answer, More, Row};
+use crate::emit::{Answer, More, Row, shell_word};
 use crate::error::Result;
 use crate::index::query::{self, Rec, Resolved};
 use crate::runs;
@@ -163,10 +163,10 @@ fn pick(
     session: &Session<'_>,
     named: Option<&str>,
     cwd: &Path,
-) -> Result<std::result::Result<Rec, Answer>> {
+) -> Result<std::result::Result<(Rec, &'static str), Answer>> {
     if let Some(name) = named {
         return Ok(match query::resolve(&session.conn, name)? {
-            Resolved::One(rec) if rec.kind == "run" => Ok(*rec),
+            Resolved::One(rec) if rec.kind == "run" => Ok((*rec, "named run")),
             Resolved::Many(found) => Err(super::ambiguous(session, name, &found)),
             _ => Err(super::unknown(session, "no-record", name, &["run"])?),
         });
@@ -174,7 +174,7 @@ fn pick(
     if let Some(id) = runs::current_of(session)
         && let Some(rec) = query::record(&session.conn, &id)?
     {
-        return Ok(Ok(rec));
+        return Ok(Ok((rec, "local current-run pointer")));
     }
     let project = brief::infer(session, cwd)?.project();
     let all = runs::all(session)?;
@@ -184,8 +184,11 @@ fn pick(
     let open = all
         .iter()
         .find(|(r, _)| runs::state(session, r) != "closed");
-    match by_project.or(open) {
-        Some((rec, _)) => Ok(Ok(rec.clone())),
+    match by_project
+        .map(|(r, _)| (r, "newest activity in this project"))
+        .or_else(|| open.map(|(r, _)| (r, "newest non-closed run")))
+    {
+        Some((rec, why)) => Ok(Ok((rec.clone(), why))),
         None => {
             let mut answer = Answer {
                 unknown: Some("no-record"),
@@ -206,7 +209,7 @@ pub fn attach(session: &Session<'_>, named: &str, cwd: &Path) -> Result<(Answer,
     use crate::error::KbError;
     use writfold_core::guard::{Fact, require::run_current};
     let rec = match pick(session, Some(named), cwd)? {
-        Ok(rec) => rec,
+        Ok((rec, _)) => rec,
         Err(answer) => return Ok((answer, named.to_owned())),
     };
     let open = runs::state(session, &rec) != "closed";
@@ -233,8 +236,8 @@ pub fn attach(session: &Session<'_>, named: &str, cwd: &Path) -> Result<(Answer,
 }
 
 pub fn resume(session: &Session<'_>, named: Option<&str>, cwd: &Path) -> Result<(Answer, String)> {
-    let rec = match pick(session, named, cwd)? {
-        Ok(rec) => rec,
+    let (rec, source) = match pick(session, named, cwd)? {
+        Ok(pick) => pick,
         Err(answer) => return Ok((answer, named.unwrap_or_default().to_owned())),
     };
     let mut answer = Answer::default();
@@ -261,9 +264,23 @@ pub fn resume(session: &Session<'_>, named: Option<&str>, cwd: &Path) -> Result<
     answer.rows.extend(drafts(session, &rec));
     answer.rows.extend(crate::proposal::rows(session, &rec.id));
     unread::add(&mut answer, &session.ws.root, &runs::dir(&rec));
-    if runs::state(session, &rec) == "closed" {
-        answer.notes.push(format!("{} is closed", rec.id));
-    }
+    let id = shell_word(&rec.id);
+    let selected = match runs::state(session, &rec).as_str() {
+        "closed" => format!("{id} is closed; choose with writfold kb runs --open"),
+        "open"
+            if answer
+                .rows
+                .first()
+                .is_some_and(|row| row.flags.iter().any(|f| f == "current")) =>
+        {
+            format!("{id} is current here")
+        }
+        "open" => format!("{id}; to make it current here: writfold kb resume {id} --here"),
+        _ => format!("{id}; check its state with writfold kb runs"),
+    };
+    answer
+        .notes
+        .push(format!("selected by {source}: {selected}"));
     let top = crate::defs::lint::enclosing(&session.ws.root, cwd);
     if !crate::gate::policy::configured(&session.ws.root, top.as_deref()) {
         answer
@@ -303,7 +320,10 @@ fn drafts(session: &Session<'_>, rec: &Rec) -> Vec<Row> {
                 flags: vec!["draft".into()],
                 more: vec![More {
                     label: "confirm",
-                    text: format!("writfold kb checkpoint --from-draft {id}"),
+                    text: format!(
+                        "writfold kb checkpoint --from-draft {id} --run {}",
+                        shell_word(&rec.id)
+                    ),
                     ..More::default()
                 }],
                 id,

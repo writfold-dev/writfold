@@ -21,16 +21,17 @@ run run-20261101T090000Z-a1b2c3 [open] Batch ledger writes rollout @runs/run-202
   field: mode=authoring @runs/run-20261101T090000Z-a1b2c3/manifest.json:5
   field: created=2026-11-01T09:00:00Z @runs/run-20261101T090000Z-a1b2c3/manifest.json:6
 plan change#1/implement [current] step 1/2 owes: unit [open] @runs/run-20261101T090000Z-a1b2c3/plan/splice-change.1.json:1
-  next: writfold kb gate run unit
+  next: writfold kb gate run unit --run run-20261101T090000Z-a1b2c3
 gate reflected [open] run-record no receipt in this run for demo-service @.writfold/gates/reflected.toml:1 !open
-  next: writfold kb gate run reflected
+  next: writfold kb gate run reflected --run run-20261101T090000Z-a1b2c3
 gate unit [open] mechanical no receipt in this run for demo-service @.writfold/gates/unit.toml:1 !open
-  next: writfold kb gate run unit
+  next: writfold kb gate run unit --run run-20261101T090000Z-a1b2c3
 checkpoint 2026-11-03T16:00:00Z entry 2 of 2 @runs/run-20261101T090000Z-a1b2c3/checkpoint.md:6
   note: Batching is live in staging. @runs/run-20261101T090000Z-a1b2c3/checkpoint.md:8
   note: Next: measure flush time on the month-end replay, then HBR-101 can close. @runs/run-20261101T090000Z-a1b2c3/checkpoint.md:9
+# note: selected by named run: run-20261101T090000Z-a1b2c3 is current here
 # coverage=complete records=30/30 shown=5 omitted=0 required=5 required_omitted=0 optional_omitted=0 packet=complete kb=d5db758bda80+dirty:2 index=fresh cursor=none q=3f3e03266f75
 
 Plan position (`writfold kb plan status`) for run run-20261101T090000Z-a1b2c3: step 1/2
 step change#1/implement [current] owes: unit [open] @runs/run-20261101T090000Z-a1b2c3/plan/splice-change.1.json:1
-  next: writfold kb gate run unit
+  next: writfold kb gate run unit --run run-20261101T090000Z-a1b2c3

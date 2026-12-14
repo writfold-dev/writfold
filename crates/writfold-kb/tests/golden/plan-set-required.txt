@@ -1,5 +1,5 @@
 step research#1/research [current] owes: backfilled [open] @runs/run-20261101T090000Z-a1b2c3/plan/splice-research.1.json:1
-  next: writfold kb gate run backfilled
+  next: writfold kb gate run backfilled --run run-20261101T090000Z-a1b2c3
 step fix#2/reproduce [later] no gates @runs/run-20261101T090000Z-a1b2c3/plan/splice-fix.2.json:1
 step fix#2/implement [later] no gates @runs/run-20261101T090000Z-a1b2c3/plan/splice-fix.2.json:1
 step reflect#3/reflect [later] gates: reflected, reflection @runs/run-20261101T090000Z-a1b2c3/plan/splice-reflect.3.json:1

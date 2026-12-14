@@ -87,7 +87,7 @@ impl Deliveries {
         let seq = c
             .and_then(|c| c.manifest.as_ref().ok())
             .map_or(0, |m| m.seq);
-        let mut g = build(v, seq, detail);
+        let mut g = build(v, seq, detail, &self.run);
         let posted = c.and_then(|c| {
             let posts = crate::deliver::post::all(&session.ws.root, c, &self.run);
             crate::deliver::post::line(&posts, &c.digest())
@@ -141,7 +141,7 @@ fn detailed(s: &Seen, seq: u64) -> (More, Vec<More>) {
     (candidate, items.collect())
 }
 
-fn build(v: View, seq: u64, detail: bool) -> Gate {
+fn build(v: View, seq: u64, detail: bool, run: &str) -> Gate {
     let seen = v.candidate.as_ref();
     let command = match (&v.why, seen) {
         (Some(_), _) => None,
@@ -151,6 +151,7 @@ fn build(v: View, seq: u64, detail: bool) -> Gate {
             v.mode
         )),
     };
+    let command = command.map(|cmd| format!("{cmd} --run {}", crate::emit::shell_word(run)));
     let summary = match (seen, &v.why) {
         (Some(_), _) => format!("delivery {}/{} checks met", v.met, v.total),
         (None, Some(why)) => format!("delivery: {why}"),
@@ -176,7 +177,6 @@ fn build(v: View, seq: u64, detail: bool) -> Gate {
         definition: v.definition,
         content: seen.map_or_else(String::new, |s| s.content.clone()),
         read: seen.and_then(|s| s.read.clone()),
-        attested: false,
         run_record: false,
         command,
         class: if detail {

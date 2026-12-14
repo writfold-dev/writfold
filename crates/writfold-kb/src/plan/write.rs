@@ -101,7 +101,7 @@ pub(super) fn advance(
         (Ok(()), Some(step)) => step,
         (Err(Refusal::Owed(first)), Some(step)) => {
             let frame = crate::gate::frame(request, "plan-advance", vec![loaded.rec.id.clone()]);
-            return session.emit(&refused(step, &gates, first), &frame);
+            return session.emit(&refused(step, &gates, first, &loaded.rec.id), &frame);
         }
         _ => {
             return Err(KbError::Refused(format!(
@@ -210,10 +210,10 @@ pub(super) fn complete_guard(ws: &Workspace, loaded: &Loaded, at: usize) -> Resu
 }
 
 /// The answer of a refused advance (exit 3): the step and what it owes.
-fn refused(step: &super::fold::Step, gates: &[judge::Gate], first: usize) -> Answer {
+fn refused(step: &super::fold::Step, gates: &[judge::Gate], first: usize, run: &str) -> Answer {
     let mut answer = Answer {
         refused: true,
-        rows: vec![show::step_row(step, true, gates, (true, false))],
+        rows: vec![show::step_row(step, true, gates, (true, false), run)],
         ..Answer::default()
     };
     answer.notes.push(format!(

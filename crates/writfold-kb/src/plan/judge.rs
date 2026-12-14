@@ -27,10 +27,8 @@ pub struct Gate {
     pub content: String,
     /// Where to read the gate's instructions, when it names some.
     pub read: Option<String>,
-    pub attested: bool,
     pub run_record: bool,
-    /// The command that meets it, when it is not the gate's own (a
-    /// checklist's first owed item, a delivery's first owed obligation).
+    /// The run-bound command for a defined gate or delivery, when actionable.
     pub command: Option<String>,
     pub class: String,
     pub counts: Option<(usize, usize)>,
@@ -119,7 +117,6 @@ fn undefined(id: &str) -> Gate {
         definition: String::new(),
         content: String::new(),
         read: None,
-        attested: false,
         run_record: false,
         command: None,
         class: String::new(),
@@ -151,7 +148,7 @@ fn unreadable(problems: &[crate::gate::def::Unusable], id: &str) -> Option<crate
     })
 }
 
-fn gate(j: &Judged<'_>, repo: &str, detail: bool) -> Gate {
+fn gate(j: &Judged<'_>, repo: &str, detail: bool, run: &str) -> Gate {
     let (evidence, content) = evidence(j);
     let d = &j.definition;
     Gate {
@@ -163,9 +160,12 @@ fn gate(j: &Judged<'_>, repo: &str, detail: bool) -> Gate {
         definition: d.digest.clone(),
         content,
         read: status::read_line(d, repo).and_then(|m| m.path),
-        attested: d.attested(),
         run_record: d.run_record(),
-        command: (j.checklist.as_ref()).and_then(|v| crate::gate::checklist::next(v)),
+        command: j
+            .checklist
+            .as_ref()
+            .and_then(crate::gate::checklist::next)
+            .or_else(|| Some(status::command(d, run))),
         class: if detail {
             d.class.clone()
         } else {
@@ -254,7 +254,7 @@ fn judge_steps(
                 continue;
             };
             if !j.definition.run_record() {
-                gates.push(gate(j, &subject.name, detail));
+                gates.push(gate(j, &subject.name, detail, run));
                 continue;
             }
             let d = j.definition.clone();
@@ -267,7 +267,7 @@ fn judge_steps(
                 &digest,
                 (None, &present),
             );
-            gates.push(gate(&judged, &subject.name, detail));
+            gates.push(gate(&judged, &subject.name, detail, run));
             // A run-record gate's content is its window, receipt or not.
             if let Some(last) = gates.last_mut() {
                 last.content = digest.clone();
