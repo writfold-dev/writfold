@@ -22,6 +22,7 @@ These pages hold the full skeletons the website only sketches: file layouts, com
 | [policy](policy.md) | Your policy: `kb init` from a plain repository, the research-policy example, two rubrics over one engine, what already holds and what each mechanism establishes | built in v0.6.0-dev.3 |
 | [delivery-modes](delivery-modes.md) | Delivery candidates, mode files, deny lists and the guard hook | built, with your own modes |
 | [run-graph](run-graph.md) | Plans as a spine of steps that owe gates | built (splicing and required steps included) |
+| [execution replay](execution-replay.md) | Why a step advanced, what still counts after a fresh clone and what is owed next | exercised with v0.6.0-dev.75 |
 | [watch](watch.md) | Recorded run progress in eight read-only views, and the knowledge base (decisions, status, tracker, impact, stale) as a second mode; layouts, controls, refresh and colour themes | built (T5) |
 | [agents](agents.md) | Tools, skills and agent profiles; `agent inspect`, `agent prepare`, a worker's report bound to its invocation (`invocation.bound`), and the execution view (`agent view`) | built in v0.6.0-dev.22; `agent view` in dev.68 |
 | [research](research.md) | Research contracts: a scope gate that keeps `kb impact --manifest`, review units generated from it and covered by workers' reports, and a disposition | built in v0.6.0-dev.23 |

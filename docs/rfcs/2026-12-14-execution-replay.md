@@ -2,7 +2,7 @@
 rfc: "2026-12-14-execution-replay"
 title: "Read one execution trail in two clean clones"
 status: accepted
-implementation: not-started
+implementation: complete
 authors:
   - tknawara
 created: 2026-12-14
@@ -86,3 +86,8 @@ no loop, replan, policy change or expiry boundary.
 
 - 2026-12-14: Accepted under standing owner policy for #421. Test and
   document the existing readings before proposing any new interface.
+- 2026-12-14: [Fixture](../../apps/writfold/tests/kb_execution_replay.py)
+  exercised directly against released dev.75; [guide](../guide/execution-replay.md)
+  records the five cases. Both clones agreed in each case. The fixture also
+  runs from `kb_execution_replay.rs` with Cargo's binary. No claim here of
+  running that build or passing a release gate.
