@@ -457,6 +457,15 @@ reader (`places.rs`, `places_rel.rs`, `counted.rs`, `count_ends.rs`, `link_end.r
 not run for this page (a proofs gate held the machine). `tauten-baseline.json` holds 2 entries, both in
 `writfold-core` (TAU-N001 ×3, TAU-P003 ×4).
 
+## Typed asset creation after the inventories
+
+[#419](../rfcs/2026-12-14-typed-asset-fields.md) adds a guard to `write::asset::plan`,
+not a vocabulary constraint. `ontology::asset_fields::field_problem` decides whether the
+extra keys may be merged; a successful merge still goes through the ordinary pending
+value and lifecycle checks. CLI parsing and option ownership, the exact kind chain,
+which diagnostics ran, protected keys, interning and the bytes passed to admission are
+tested separately. This guard is not in the historical replay counts below.
+
 ## What the replay lane exercises
 
 `scripts/instance-replay` (#341) compared `kb vocab check --json` with `Calculus.Instance.fit` and
