@@ -167,6 +167,15 @@ assumes validated, bound observations and canonical identities. It does
 not establish that a cited path still denotes the receipt originally seen,
 attribute an invocation to a round, or judge progress or admission.
 
+For dev.78, [decision drift](../rfcs/2026-12-14-decision-drift.md) (#422)
+keeps acceptance and evidence separate. `Writfold/Drift.lean` proves the
+comparison of two supplied workflow-3 revisions and the four counts over
+all examined citations, independent of detail selection. `Conform/Drift.lean`
+links them to `settle` and `universal false`: a cut leaves a remainder but
+cannot hide a negative witness. Neither reading changes the recorded state
+or manner. Snapshot identity, digest syntax and projection, enumeration,
+verdict selection and signalling every cut remain caller obligations.
+
 The gate (`docker compose -f compose.proofs.yaml run --build --rm proofs`,
 or the `docker run` form below) regenerates the translation and refuses
 drift from the committed copy, builds the proofs, audits every theorem's

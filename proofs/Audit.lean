@@ -1961,6 +1961,21 @@ def claims : List Name := [
   ``Writfold.Core.Exits.compare_spec,
   ``Writfold.Core.Exits.compare_total,
   ``Writfold.Core.Conform.compare_implements,
+  -- #422: acceptance binding and passive evidence currency
+  ``Calculus.citation_whole,
+  ``Calculus.citation_universal,
+  ``Writfold.Core.Drift.binding_spec,
+  ``Writfold.Core.Drift.binding_total,
+  ``Writfold.Core.Drift.binding_unresolved,
+  ``Writfold.Core.Drift.binding_partial_iff,
+  ``Writfold.Core.Conform.drift_binding_implements,
+  ``Writfold.Core.Drift.evidence_spec,
+  ``Writfold.Core.Drift.evidence_total,
+  ``Writfold.Core.Drift.current_iff,
+  ``Writfold.Core.Drift.witness_survives_gap,
+  ``Writfold.Core.Drift.detail_independent,
+  ``Writfold.Core.Conform.drift_evidence_implements,
+  ``Writfold.Core.Conform.drift_keeps_history,
 ]
 
 /-- Every theorem under `Writfold.Core` or `Calculus`, sorted by name. -/

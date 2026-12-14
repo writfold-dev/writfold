@@ -6868,3 +6868,54 @@ mutants = [
   "compare-definition-from-inputs",
   "compare-prior-twice",
 ]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/drift.rs"
+function = "binding"
+lean = "writfold_core.drift.binding"
+theorems = [
+  "Writfold.Core.Drift.binding_spec",
+  "Writfold.Core.Drift.binding_total",
+  "Writfold.Core.Drift.binding_unresolved",
+  "Writfold.Core.Drift.binding_partial_iff",
+  "Writfold.Core.Conform.drift_binding_implements",
+]
+total = "Writfold.Core.Drift.binding_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "drift-different-held",
+  "drift-earlier-compares",
+  "drift-absent-held",
+  "drift-unread-moved",
+  "drift-invalid-legacy",
+  "drift-legacy-fault",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/drift.rs"
+function = "evidence"
+lean = "writfold_core.drift.evidence"
+theorems = [
+  "Writfold.Core.Drift.evidence_spec",
+  "Writfold.Core.Drift.evidence_total",
+  "Writfold.Core.Drift.current_iff",
+  "Writfold.Core.Drift.witness_survives_gap",
+  "Writfold.Core.Drift.detail_independent",
+  "Writfold.Core.Conform.drift_evidence_implements",
+  "Writfold.Core.Conform.drift_keeps_history",
+]
+total = "Writfold.Core.Drift.evidence_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "drift-unchecked-fresh",
+  "drift-due-stale",
+  "drift-cut-empty",
+  "drift-cut-whole",
+  "drift-empty-current",
+  "drift-cut-current",
+  "drift-gap-hides-stale",
+  "drift-drop-tail",
+  "drift-omitted-zero",
+]

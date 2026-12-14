@@ -1219,6 +1219,15 @@ CORE_MUTANTS = (
                "some ⟨decide (p.receipt = c.receipt), exitDelta p.subject c.subject,",
                "some ⟨decide (p.receipt = c.receipt), exitDelta p.receipt c.receipt,",
                ("Calculus.exit_fields_exact",)),
+    # #422: passive evidence, law U over a possibly cut scan
+    CoreMutant("citation-cut-judged", "Drift.lean",
+               "if cut then [(.remainder, .unknown)] else []",
+               "if cut then [(.judged, .yes)] else []",
+               ("Calculus.citation_whole", "Calculus.citation_universal")),
+    CoreMutant("citation-doubt-judged", "Drift.lean",
+               "| .unknown => (.remainder, .unknown)",
+               "| .unknown => (.judged, .yes)",
+               ("Calculus.citation_whole", "Calculus.citation_universal")),
 )
 
 

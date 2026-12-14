@@ -2,7 +2,7 @@
 rfc: "2026-12-14-decision-drift"
 title: "What was accepted and what the citations say, even past the fifth"
 status: accepted
-implementation: not-started
+implementation: in-progress
 authors:
   - codex
 created: 2026-12-14

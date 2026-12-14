@@ -3118,3 +3118,21 @@ function = "exits.compare"
 implements = "Calculus.compareExits"
 theorem = "Writfold.Core.Conform.compare_implements"
 laws = ["Calculus.exit_pair_exact", "Calculus.exit_fields_exact"]
+
+# --- #422: acceptance binding and passive evidence currency ---
+
+[[local]]
+type = "drift.Workflow"
+why = "the recorded workflow domain or an unresolved read, an input to the acceptance comparison"
+
+[[link]]
+function = "drift.binding"
+implements = "Calculus.settle"
+theorem = "Writfold.Core.Conform.drift_binding_implements"
+laws = ["Calculus.unresolved_never_judged", "Calculus.change_needs_refutable"]
+
+[[link]]
+function = "drift.evidence"
+implements = "Calculus.universal"
+theorem = "Writfold.Core.Conform.drift_evidence_implements"
+laws = ["Calculus.citation_universal", "Calculus.universal_yes_iff", "Calculus.universal_no_of_witness", "Calculus.remainder_never_whole", "Calculus.empty_never_yes"]

@@ -54,6 +54,9 @@ pub mod decision;
 pub mod delivery;
 pub mod diag;
 pub mod exits;
+
+// Keep the dev.78 kernels after exits for extraction.
+pub mod drift;
 pub mod extent;
 pub mod find;
 pub mod gate;
