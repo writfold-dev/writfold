@@ -2,7 +2,55 @@
 
 > **Status:** built in v0.3.0-dev.1; `kb check` built in v0.4.0-dev.1, with its plan line; kind declarations built in v0.5.0-dev.1; renames with edits followed in v0.5.0-dev.2; `kb repos` and partial-clone detection built in v0.5.0-dev.3. `find --eval`, the guard conformance cases and the re-check of a draft's cited evidence on every read built in v0.6.0-dev.1. `kb lint` (with `--records`) and the `check definitions` row built in v0.6.0-dev.2.
 
-Four things can drift: a cited source, the index, a gate's evidence, and a delivery draft. Each has its own command, and `kb check` runs the first three together. All of them only read; none fetches from a network.
+`kb check` checks citations, the index and gate evidence together. Check a delivery draft separately with `deliver check`. For a decision, start with `kb why`. None of these commands fetches from a network.
+
+## Reading an accepted decision
+
+`[accepted]` is the recorded state. A changed design, stale citation and declared dispute can all appear beside it. `kb why` reports all three separately for each live decision (`accepted`, `landing`, `applied`, `verified`); `kb context` does so only for its primary decision. `kb status ID` adds only the acceptance comparison. None changes the decision.
+
+- **`acceptance`** compares the workflow 3 `accepted_revision` with the design in the file. Editing the title, target source, Why or Evidence can give `changed` even if every citation is fresh. Changing only `updated` or the Decision log leaves it `unchanged`. On a mismatch, inspect both revisions and the file's Git history. `unavailable` is not a mismatch: a missing or invalid version 3 pin makes the read partial; [legacy absence](kb-layout.md#knowledge-bases-not-written-by-writfold) alone does not.
+- **`evidence`** counts non-illustrative citations in that file, repeats included. `cached fresh` requires a complete scan, at least one citation and a fresh verdict for each. These reads use cached checks and usable receipts; they never start checkers. `none` means no citations. One stale check suffices for `stale`, even beside an inconclusive verdict (`unknown`) or a missing check (`unchecked`).
+- **`conflict`** points to a [relationship file](kb-layout.md#records) and line, in either direction, even if `--rel` filters out the neighbour. Check the other ID and its whole-file Git blob, not its design revision. `declared` means someone wrote a `disputes` link with `status` `explicit` or `confirmed`. Writfold neither infers a contradiction from prose nor decides who is right. Silence is not agreement.
+
+A declaration needs two distinct, live `proposal/decision/…` IDs with the same nonempty `target_source`. Compare `project`, `target`, `target_revision`, `scope` and `environment` literally: both absent is fine, one-sided is unknown. A known different scope or a retired link is out. A missing endpoint, missing or `disputed` status, or nonempty `applicability` (even `all`) leaves the dispute unresolved. A successor does not inherit the link. With [`--at COMMIT`](kb-layout.md#answers-as-of-a-commit---at), read acceptance and disputes from that tree, without citation verdicts.
+
+### Recover a warning that did not fit
+
+In an empty disposable Git repository with `WRITFOLD_KB` unset, try two older decisions:
+
+```sh
+mkdir -p inventory/assets inventory/relationships
+echo '{"id":"ledger","kind":"service"}' > inventory/assets/ledger.json
+for name in batch single; do
+  mkdir -p "proposals/decision/$name"
+  cat > "proposals/decision/$name/proposal.md" <<EOF
+---
+id: decision/$name
+kind: decision
+title: $name
+status: accepted
+target_source: ledger
+---
+
+## Why
+
+Use $name writes.
+EOF
+done
+echo '{"type":"disputes","from":"proposal/decision/batch","to":"proposal/decision/single","status":"explicit"}' > inventory/relationships/pair.json
+git add inventory proposals
+git commit -qm 'Record both decisions and their dispute'
+writfold kb context proposal/decision/single --budget-tokens 1
+writfold kb context proposal/decision/single
+```
+
+Expect exit 2 twice. First, no row fits: look for `conflicts=1`, `conflict_omitted=1`, `coverage=partial` and a note naming `pair.json`. Retry with the normal budget as above or use the trailer's `needs` as `--budget-tokens`. Now look for `declared`, `proposal/decision/batch` and `inventory/relationships/pair.json:1`. Coverage can be complete and still report a dispute.
+
+In this example only, change `explicit` to `inferred` in `pair.json` and run `writfold kb why proposal/decision/single`. Expect `conflict_inferred=1`, exit 0. The link records a guess, not a declaration.
+
+**Detail is not a page.** A cursor retrieves rows, not a sixth `why` citation or sixth conflict notice. Five fresh `cite` lines can hide a stale sixth: look for `scanned=6 fresh=5 stale=1` and `omitted=1` under `evidence`. Read the file at `next` for all tokens. Run `writfold kb stale 'PATH'` on that file for non-fresh rows (may start checkers and update the cache; `--cached` does neither). `context` selects at most five non-fresh citation rows. Omitted citation detail alone is harmless; an undelivered conflict notice makes coverage partial. Inspect the relationship files in Git for notices past five.
+
+**A cut is different.** Unknown or unchecked evidence, unresolved disputes and cut scans make coverage partial. `cut=yes` means citation counts cover only the scanned part; a stale check or declaration already found still counts. For a work cut, retry by exact ID, for example `WRITFOLD_KB_WORK=200000 writfold kb why proposal/decision/single`. The default is 100,000 each for decision files, raw citations and relationship files across the answer. Raising it does not lift the 4 MiB per-file read limit. See [JSON counts](json.md#decision-readings).
 
 ## Citations: `kb stale`
 
@@ -354,7 +402,7 @@ A count of runs from Writfold and a count from the tool it replaces can differ f
 | Code | Meaning |
 |---|---|
 | 0 | complete; for `gate status`, `gate lines` and `deliver status`, everything is satisfied, attested or waived (for `gate lines` with a plan, also a plan that reads `complete` or `complete-with-exceptions`; a skipped step's gates do not count); for `kb check`, every area is clean |
-| 2 | partial, unknown or stale, or something is still owed; for `kb repos`, a cited repository has no local clone. The answer is still usable: read the trailer |
+| 2 | partial, unknown or stale, a changed design or declared dispute, or something is still owed; for `kb repos`, a cited repository has no local clone. The answer is still usable: read the trailer |
 | 3 | refused: an ambiguous target, a write conflict, no current run |
 | 1 | an error, including a usage error |
 

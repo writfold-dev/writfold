@@ -44,6 +44,18 @@ A pinned record citation (`blob=` on a `kind=record` or `kind=proposal` token, f
 
 Each entry of `more` has `label` (`why`, `note`, `cite`, `next` and so on), `text`, `path`, `line` and `flags`, with the same meanings. It may also have `status` (a string): the continuation's state. This key is absent, not null, when the verb does not supply a state.
 
+### Decision readings
+
+For a [live decision](validation.md#reading-an-accepted-decision), keep the row's `status` separate from `more` entries. Read them by `label`, not position:
+
+| `label` | Continuation `status` and fields |
+|---|---|
+| `acceptance` | `unchanged`, `changed` (with `recorded` and `present` design revisions), or `unavailable` (with `reason`) |
+| `evidence` | `fresh`, `stale`, `unknown` or `none`; `basis` is `cached`. `scanned` sums `fresh`, `stale`, `unknown` and `unchecked`. `omitted` counts scanned citations not selected for detail. If `cut` is true, `unscanned` is null. Absent with `--at`. |
+| `conflict` | One per displayed notice: `declared`, `unknown` or `inferred`. `path` and `line` point to the relationship, not the other decision. |
+
+Read `trailer.counts` even when `rows` is empty. Nonzero counts include `acceptance_changed`, `acceptance_unavailable`, `stale`, `evidence_unknown`, `unchecked`, `evidence_omitted`, `evidence_cut`, `conflicts`, `conflict_unknown`, `conflict_inferred`, `conflict_omitted` and `conflict_cut`. `conflicts` counts declarations per implicated decision, not votes. `conflict_omitted` includes notices lost to the page budget; `trailer.omitted` counts whole rows only.
+
 ### Keys only some verbs add
 
 `impact` rows carry two more keys, both absent (not null) on the rows of every other verb:
@@ -217,7 +229,7 @@ The meanings are those of the text trailer ([kb-layout](kb-layout.md#the-trailer
 | Code | Meaning |
 |---|---|
 | 0 | complete, nothing flagged |
-| 2 | partial, unknown, stale or owed; the JSON is still the whole answer |
+| 2 | partial, unknown, stale, changed design, declared dispute or owed; the JSON is still the whole answer |
 | 3 | refused: nothing is printed on stdout, and one `writfold kb: refused: …` line goes to stderr, last (a refusal over a file a person wrote draws each fault above it, [errors](errors.md)) |
 | 1 | an error: as for 3, stderr only; or a verb that reports a fault in its rows (`index verify` finding a difference), which prints the JSON as usual |
 

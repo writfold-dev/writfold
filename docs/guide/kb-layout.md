@@ -9,7 +9,7 @@ A knowledge base (KB) is a directory holding `inventory/assets/`, normally a Git
 ```text
 inventory/assets/<id>.json            an asset: a service, store, dashboard (its kind
                                       is your word; declare it in .writfold/vocabulary/)
-inventory/relationships/<id>.json     a link between two assets
+inventory/relationships/<id>.json     an asset link or a decision dispute
 inventory/dossiers/<asset>.md         notes about one asset
 proposals/decision/<date>-<slug>/     a decision: proposal.md, gates.json
 ktlo/<year>/<ticket>-<slug>.md        a ticket record
@@ -30,6 +30,8 @@ Every tracked `.md` file is scanned for citation tokens, even when it matches no
 ## Records
 
 A relationship's index id is `rel:<stem>`, where the stem is its file name without `.json`; an asset's id is its own `id`.
+
+For a [decision dispute](validation.md#reading-an-accepted-decision), check the relationship JSON itself: `"type":"disputes"`, `from`, `to` and the written `status`. An index default of `explicit` cannot supply a missing status; a contradictory `origin` leaves the source uncertain. These files are hand-written, not made by `kb record link` (for assets). Your vocabulary checks still apply.
 
 A ticket, as `writfold kb record ticket HBR-102 --title "Replay too slow" --assets harbor-api,harbor-db` wrote it (the four empty sections are shortened here):
 
@@ -254,6 +256,7 @@ decision proposal/decision/2026-03-02-batch-ledger-writes [accepted] Batch ledge
 
 - **Where it reads.** The KB's files at the commit are read from Git's objects (`ls-tree`, `cat-file`) into a scratch directory under the system's temporary directory and indexed in memory; the directory is removed before the command exits. Nothing is checked out: your work tree, Git's index and the KB's index file are neither read nor written, and uncommitted changes play no part. The trailer reads `kb=<commit> index=at`.
 - **Refusals.** A name Git does not resolve to a commit (a typo, or a commit a shallow clone does not hold), or a commit at which the KB root has no `inventory/assets/` (before the KB existed), is refused, exit 3, with no answer. A verb not in the list above refuses the flag (exit 1), and so do `find --where` and `find --each`.
+- **Decisions.** [Acceptance and disputes](validation.md#reading-an-accepted-decision) use that tree's decision files, pins and relationships only. There is no evidence summary or penalty for not checking citations there.
 - **No citation verdicts.** An answer as of a commit shows no verdict on a cited source: no `!changed` flag, no `Citations:` line, no `stale=` count, and a `why` citation reads `unchecked`. This machine's cached checks were judged against today's state of the cited repository, and a check receipt committed in the KB was judged when it was written; neither was judged at the commit you asked about. That is law A as of a commit, `Calculus.asOf_needs_commit` ([laws](../writfold/laws.md)); `writfold kb stale` checks today's.
 - **Today's parts are left out.** The scratch KB is outside Git, so the parts of an answer about today (the current run, the commits since, the behind-remote line) are not shown. A brief without a project infers its home from the working directory as usual, within the KB.
 
@@ -338,6 +341,7 @@ When one of these files is wrong, `writfold kb lint` reports every fault with it
 
 Writfold reads a KB it did not write, as long as it is Git text in this layout. What that means in practice:
 
+- An accepted decision without `accepted_revision` from an earlier workflow (`workflow_version` absent or 2) still answers `[accepted]`. With no pin to compare, [acceptance](validation.md#reading-an-accepted-decision) is `unavailable` (`legacy`), not `unchanged`. Do not backfill it from today's file.
 - Any directory under `runs/` holding a `manifest.json` is a run. The directory name is not parsed; the run's ID is the manifest's `run_id`, else the directory name. Runs Writfold creates are named `run-<YYYYMMDDTHHMMSSZ>-<6 hex>`.
 - `runs/*/observations/` and `runs/*/receipts/` are skipped.
 - Unknown fields, citation kinds and `status` or `state` values are kept and shown as they are, never rejected or rewritten. A file that matches none of the shapes above is still indexed as a document and scanned for citations.
