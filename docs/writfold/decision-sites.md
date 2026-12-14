@@ -21,9 +21,9 @@ which universe, with which witness, and is that decision the one a Lean theorem 
   (class S), 2 are a process or parse boundary (class B). (Until #378 the count was 26 and 27: row W1 was
   classed K; see [Guard input](#guard-input).)
 - **21 more sites in a second family** (#378): 7 in the session ledger, 5 on the source of a universe, 4 on
-  staleness, 5 in the receiver. **None is decided by a linked kernel as it stands**: 16 are class C, 4 class
-  B, and 1 is declared out. They share the shape of the bullet after next: a link theorem is true and its
-  boolean inputs are decided by the caller. None is replayed.
+  staleness, 5 in the receiver. **At that snapshot** none was decided by a linked kernel: 16 were class C, 4 class
+  B, and 1 declared out. They shared the shape of the bullet after next: a link theorem is true and its
+  boolean inputs are decided by the caller. None is replayed. T3 now uses a linked kernel (#377).
 - **Every kernel is linked.** `LAW_COVERAGE judged=178 declared_out=212 remainder=0 of 390`
   ([laws.md](laws.md)). The gap is not an unproved kernel. It is that the calculus's *composite* definitions
   (`Calculus.Instance.endsOf`, `fit`, `linkFit`, `outAtom`, `inAtom`, `hasAtom`, `fitAtom`, `KB.fromIs`;
@@ -247,7 +247,7 @@ are parts of rows above (W1, G2, G3), read more finely.
 |---|---|---|---|---|---|---|---|---|---|
 | T1 | `gate/checklist/unit.rs:14-19` `digests`, `:23-40` `currency` | which digests a unit's row is about now (the seed's and its two members'), and whether each is the recorded one | the universe (N1), the row's recorded three, the definition's digest | a member no longer listed has no digest now, so the row reads moved; a row with no unit digests is judged as before (`None`) | "X changed since this row" | `gate/checklist/judge.rs:115` | `units.unit_moved` is `[[out]]` (`laws/laws.toml:1554`) | C | tested |
 | T2 | `gate/checklist/generated.rs:345-355` `rows_digest`, `:395-400` `members_digest` | what joins a generated row's digest: the definition's, and the members' ids, paths and digests in order | the expanded definition | – | – | cover rows written and judged | – | C | tested |
-| T3 | `guard/require/fact.rs:8-61` | nothing reads it: no guard requirement takes a done step's standing, so a step stale only by a moved premise passes every rule | – | `plan status` and `resume` show `!stale`; no site withholds on it | – | every guard rule | the meaning is proved and linked (`plan.premise.stale`); it has no site | C | #377 (`plan.fresh`) |
+| T3 | `guard/require/fresh.rs` | `plan.fresh`: whether all done steps still hold | plan read result, stale and unread counts | done steps of the selected run, including splices, excluding superseded rounds; an unread fold is not empty | first stale step and first unread step with causes and remaining counts in `owes:` | guard rules requiring `plan.fresh` | L `plan_fact_implements` (`planfresh.plan_fact`); `plan.premise.stale` on told inputs | K | [#377](../rfcs/2026-12-05-plan-fresh.md); gathering tested in `tests/guard_plan_fresh.rs` |
 | T4 | `plan/moved.rs:48-69` `find` | `!template-moved`: a spliced template's file has another digest than the run's snapshot, or is gone | each step's template name and snapshot digest; the template file now | a file that is absent or does not read is flagged too; a template given with `--from` is never flagged; the exit code is not raised | the note with both digests | `plan/mod.rs:194`, shown by `plan status` and `resume` | – (none found in `writfold-core`) | C | tested |
 
 ### The receiver (5)

@@ -36,6 +36,7 @@ impl Deliveries {
             accept: None,
             id: format!("{POSTED}{mode}"),
             standing: Some(standing),
+            waived: Vec::new(),
             evidence: current.as_ref().map(|p| p.path.clone()),
             definition: crate::deliver::candidate::sha(
                 format!("writfold-delivery-posted/1\n{mode}").as_bytes(),

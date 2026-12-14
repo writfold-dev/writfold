@@ -53,6 +53,7 @@ fn the_fixed_list_is_person_only_and_meets_are_the_agents() {
         "set-aside",
         "skip",
         "repin",
+        "adopt",
         "withdraw",
         "close-incomplete",
         "record",

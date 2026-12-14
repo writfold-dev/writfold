@@ -27,8 +27,9 @@ const SLACK: &str = "schema = \"writfold-delivery-mode/1\"\nmode = \"slack-summa
 const POLICY: &str = "schema = \"writfold-run-policy/1\"\nclose_requires = [\"gates.met\"]\n";
 const LOOKUP: &str = "schema = \"writfold-guard-rule/1\"\nid = \"lookup\"\nevent = \"pre-tool-use\"\ncommands = [\"rg\"]\nrequire = [\"saw:shell:writfold kb find\"]\naction = \"deny\"\n";
 
-/// Every command exercised by this file or `guard_ways_run.rs`.
-const EXERCISED: [&str; 12] = [
+/// Every command exercised by this file, `guard_ways_run.rs` or
+/// `guard_plan_fresh.rs` (the adoption, #377).
+const EXERCISED: [&str; 14] = [
     "writfold kb gate run <id>",
     "writfold kb gate waive <id> --reason TEXT --by WHO",
     "writfold kb gate attest <id> --statement TEXT --by WHO",
@@ -37,6 +38,8 @@ const EXERCISED: [&str; 12] = [
     "writfold kb plan advance",
     "writfold kb plan skip --reason TEXT --by WHO",
     "writfold kb plan repin --reason TEXT --by WHO",
+    "writfold kb gate run <id>",
+    "writfold kb plan repin --step S --premise ID --revision R --reason TEXT --by WHO",
     "writfold kb deliver waive --check NAME --reason TEXT --by WHO",
     "writfold kb deliver withdraw --reason TEXT --by WHO",
     "writfold kb status <run> --set closed --incomplete --note TEXT",

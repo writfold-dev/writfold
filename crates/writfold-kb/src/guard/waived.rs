@@ -1,7 +1,8 @@
-//! A waiver a passing guard rule rested on: `gates.met` and `gate:<id>`
-//! accept a waived gate, and the guard's answers say so (`!waived` in
+//! A waiver a passing guard rule rested on: `plan.fresh`, `gates.met` and
+//! `gate:<id>` disclose the waivers they accept (`!waived` in
 //! `guard status`, a stderr line and a log entry from the hook) rather
 //! than reading as an ordinary pass.
+use crate::gate::statement::Summary;
 use crate::gate::status::Judged;
 use writfold_core::gate::Standing;
 
@@ -17,12 +18,21 @@ pub struct Waived {
 
 /// The waiver a judged gate stands on, when it stands as waived.
 pub fn of(judged: &Judged<'_>) -> Option<Waived> {
-    if judged.standing != Standing::Waived {
+    from_statement(&judged.definition.id, judged.standing, &judged.statements)
+}
+
+/// Gate and delivery judgments keep the same statement evidence.
+pub(crate) fn from_statement(
+    id: &str,
+    standing: Standing,
+    statements: &Summary<'_>,
+) -> Option<Waived> {
+    if standing != Standing::Waived {
         return None;
     }
-    let (filed, statement) = judged.statements.waived?;
+    let (filed, statement) = statements.waived?;
     Some(Waived {
-        gate: judged.definition.id.clone(),
+        gate: id.to_owned(),
         text: format!(
             "{}, by {} at {}",
             statement.text, statement.by, statement.recorded

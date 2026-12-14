@@ -1,10 +1,12 @@
 //! A scope change mid-run (#374) as published in
 //! `docs/guide/recipes/rescope-rehearsal.sh`: a design step done on the
 //! task record, the record edited (the step `[done] !stale`, the push
-//! still allowed: #377), the code restructured (the design gate stale, a
-//! gate over an unchanged document still satisfied, the push denied), the
-//! `rescope` template spliced and closed (allowed again), and the record
-//! edited again (a gate's `premises` stale, the push denied).
+//! denied by `plan.fresh`: #377), the code restructured (the design gate
+//! stale, a gate over an unchanged document still satisfied, the push
+//! denied), the `rescope` template spliced and closed (still denied: the
+//! original step relies on the record as it was), the record adopted for
+//! that step (allowed again), and the record edited again (a gate's
+//! `premises` stale, the push denied).
 use std::path::Path;
 use std::process::Command;
 
@@ -42,7 +44,7 @@ fn rehearse() -> Result<String> {
 }
 
 #[test]
-fn a_scope_change_holds_the_push_through_its_gates_not_a_premise_alone() -> Result {
+fn a_scope_change_holds_the_push_through_its_gates_and_its_done_steps() -> Result {
     let text = rehearse()?;
     let section = |n: &str| -> String {
         text.split("\n## ")
@@ -50,11 +52,16 @@ fn a_scope_change_holds_the_push_through_its_gates_not_a_premise_alone() -> Resu
             .unwrap_or_default()
             .to_owned()
     };
-    let cases: [(&str, &[&str]); 6] = [
+    let cases: [(&str, &[&str]); 7] = [
         ("1", &["premise: TASK-1 [held]", "decision=allow"]),
         (
             "2",
-            &["!stale", "premise: TASK-1 [moved]", "decision=allow"],
+            &[
+                "!stale",
+                "premise: TASK-1 [moved]",
+                "owes: step change#1/design is done but no longer holds: premise TASK-1 [moved]",
+                "decision=deny",
+            ],
         ),
         (
             "3",
@@ -79,11 +86,13 @@ fn a_scope_change_holds_the_push_through_its_gates_not_a_premise_alone() -> Resu
             &[
                 "step change#1/implement/rescope#1/review [done]",
                 "why: no longer holds: premise TASK-1 [moved]",
-                "decision=allow",
+                "owes: step change#1/design is done but no longer holds: premise TASK-1 [moved]",
+                "decision=deny",
             ],
         ),
+        ("6", &["adopted", "decision=allow"]),
         (
-            "6",
+            "7",
             &[
                 "gate brief-current [stale]",
                 "premise: TASK-1 [moved]",
@@ -98,7 +107,7 @@ fn a_scope_change_holds_the_push_through_its_gates_not_a_premise_alone() -> Resu
             assert!(s.contains(want), "case {n}: want {want:?}\n{s}");
         }
     }
-    for allowed in ["1", "2", "5"] {
+    for allowed in ["1", "6"] {
         assert!(
             !section(allowed).contains("decision=deny"),
             "case {allowed}"

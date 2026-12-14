@@ -16,7 +16,7 @@ pub const SCHEMA: &str = "writfold-guard-rule/1";
 pub const DIR: &str = ".writfold/guards";
 /// The requirement names a rule may use; `gate:<id>` names one gate, and
 /// `saw:<kind>:<pattern>` an event the harness reported this session.
-pub const REQUIREMENTS: [&str; 14] = [
+pub const REQUIREMENTS: [&str; 15] = [
     "run.current",
     "invocation.prepared:<profile>",
     "never",
@@ -25,6 +25,7 @@ pub const REQUIREMENTS: [&str; 14] = [
     "gate:<id>",
     "step.met",
     "step.settled",
+    "plan.fresh",
     "saw:file.read:<glob>",
     "saw:file.read.whole:<glob>",
     "saw:shell:<words>",
@@ -101,6 +102,8 @@ pub enum Require {
     StepMet,
     /// `step.met`, or the current step is a spent loop (#79).
     StepSettled,
+    /// Every done step outside superseded rounds still holds (#377).
+    PlanFresh,
     /// The session's ledger holds, since the last cut and by this actor,
     /// an event of this kind that the pattern names (#186); with `true`
     /// (`saw:file.read.whole:`, #371), reads of a file the pattern names
@@ -128,6 +131,7 @@ impl Require {
             Require::GatesMet => "gates.met".into(),
             Require::StepMet => "step.met".into(),
             Require::StepSettled => "step.settled".into(),
+            Require::PlanFresh => "plan.fresh".into(),
             Require::Gate(id) => format!("gate:{id}"),
             Require::Saw(kind, pattern, true) => format!("saw:{}.whole:{pattern}", kind.name()),
             Require::Saw(kind, pattern, false) => format!("saw:{}:{pattern}", kind.name()),
@@ -142,6 +146,7 @@ impl Require {
             "gates.met" => Some(Require::GatesMet),
             "step.met" => Some(Require::StepMet),
             "step.settled" => Some(Require::StepSettled),
+            "plan.fresh" => Some(Require::PlanFresh),
             _ if text.starts_with("saw:") => saw(text),
             _ if text.starts_with("invocation.prepared:") => text
                 .strip_prefix("invocation.prepared:")

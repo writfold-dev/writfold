@@ -215,6 +215,7 @@ description = "commit only when the run's gates are met"
 | `kb.published` | every KB record of this clone is on the upstream its branch tracks, as last fetched or pushed (built in v0.6.0-dev.38, [#243](https://github.com/writfold-dev/writfold/issues/243)): no uncommitted file under the KB root (modified, added, deleted or untracked) and no commit ahead of the upstream. A branch that tracks no upstream is unmet (`push it (git push -u)`); a detached `HEAD`, a branch with no commit, or Git that cannot be read is unknown (`cannot tell`), never met. Files Git ignores and stashes are left out. Local refs only: nothing is fetched. The refusal carries the counts: `KB has 2 commits not on origin/main and 3 uncommitted files (1 run directory never committed); commit and push them (git push)`. The fact is the proved `published_fact` (law U). Writfold never commits or pushes for you |
 | `step.met` | the plan's current step owes nothing (met with no plan, or when every step is closed). Its deliveries are judged with its gates (built in v0.6.0-dev.1): `step deliver owes deliver:pr-comment [open]; next: writfold kb deliver prepare --mode pr-comment --from FILE` |
 | `step.settled` | `step.met`, or the current step is a **spent loop** (built in v0.6.0-dev.15, [#79](https://github.com/writfold-dev/writfold/issues/79)): every round used without meeting its gates, so the session has nothing left there but to report. A Stop rule on it keeps a session going round a loop (its text names `writfold kb plan again`) and goes quiet when the loop is spent, where `step.met` would keep nudging. An unread plan is never settled |
+| `plan.fresh` | every done step still holds, including spliced steps but not earlier loop rounds ([#377](https://github.com/writfold-dev/writfold/issues/377), [RFC](../rfcs/2026-12-05-plan-fresh.md)). Checks each step's gates under their `accept` policies, its own run-record window, its bound deliveries and the [premises](run-graph.md#premises-the-records-a-step-relies-on) it recorded, including any adoption in force. Skipped, current and later steps are not counted. A run with no plan or nothing done meets it. Not a `close_requires` word |
 
 What a session with no run, and a run with no plan, get from each requirement:
 
@@ -225,6 +226,7 @@ What a session with no run, and a run with no plan, get from each requirement:
 | `gate:<id>` | unknown (a refusal) | judged |
 | `step.met` | unmet | met |
 | `step.settled` | unmet | met |
+| `plan.fresh` | unknown (a refusal) | met |
 | `kb.published` | judged (it is about the clone, not the run) | judged |
 
 | `saw:shell:<words>` | the session's ledger holds, since the context was last cut and by this actor, a shell command those words name as a `commands` rule would (built in v0.6.0-dev.34, [#186](https://github.com/writfold-dev/writfold/issues/186); [below](#what-the-harness-reported-saw)) |
@@ -236,7 +238,15 @@ What a session with no run, and a run with no plan, get from each requirement:
 
 So "no plan" never means "no obligation" by itself: `step.met` is a statement about a plan step, and a run without a plan meets it, so a Stop rule built on it alone stays quiet when there is nothing to finish. When a missing plan, or a missing run, should not pass, put `run.current` or `gates.met` beside it in `require`.
 
-A refusal names the command it was for, the run it read with the pointer that chose it, and each unmet requirement with the command that would meet it, taken from `gate status`'s `next:` lines:
+**Guarding a scope change.** Add `plan.fresh` beside `gates.met` to [hold a push when only a step's premise moved](run-graph.md#a-scope-change-mid-run). It does not reopen the step. `owes:` names the first stale step in plan order and counts the others. A gate can have its own `next:`; for a moved, missing or ambiguous premise the line reads, for example:
+
+```text
+step change#1/design is done but no longer holds: premise TASK-1 [moved]; next: writfold kb plan status
+```
+
+An unread plan or adoption directory, an invalid event or a broken template snapshot is **unknown**, not an empty plan. For a partial judgment `owes:` names the first unread step and why, and counts the rest. A known stale step makes the requirement unmet even alongside an unread file on that same step. With only doubts it is unknown (`!unknown` in `guard status`). Either takes a matched rule's action; audit only logs. Upgrade before adding the word and remove it before downgrading: an older binary cannot apply a rule it cannot parse.
+
+A refusal names the command it was for, the run it read with the pointer that chose it, and each unmet requirement. For a gate it can give the command that would meet it, taken from `gate status`'s `next:` lines:
 
 ```text
 writfold guard rule commit-needs-gates (a guard, not enforcement): commit only when the run's gates are met; refused for `git commit -m`; run run-20261204T101500Z-ab12cd (this session's pointer); owes: gate unit [stale]; next: writfold kb gate run unit; gate review [open]; next: writfold kb gate attest review --statement TEXT --by WHO (rule: .writfold/guards/commit-needs-gates.toml)
@@ -271,7 +281,7 @@ Like a guard, a permission rule reads the command line; it is not enforcement ei
 
 ### Past a guard
 
-A refusal names what is owed. Each kind of refusal has one way past, and each way leaves a record. The ways, as `writfold kb guard status --ways` prints them (the table is data: [`guard check --json`](#any-harness-guard-check) gives each judged rule the rows for its requirements as `way_past`). A way for an `agent` meets the obligation; every way for a `person` sets one aside and leaves the record shown, and none of them makes a gate read `satisfied`:
+A refusal names what is owed. Each way past leaves a record. The ways, as `writfold kb guard status --ways` prints them (the table is data: [`guard check --json`](#any-harness-guard-check) gives each judged rule the rows for its requirements as `way_past`). A way for an `agent` meets the obligation; every way for a `person` sets one aside and leaves the record shown, and none of them makes a gate read `satisfied`:
 
 | For | Actor | Kind | Command | Record |
 |---|---|---|---|---|
@@ -283,6 +293,8 @@ A refusal names what is owed. Each kind of refusal has one way past, and each wa
 | a plan step that is not done | agent | meet | `writfold kb plan advance` | `runs/<run>/plan/done-*.json` |
 | a plan step that is not done | person | skip | `writfold kb plan skip --reason TEXT --by WHO` | `runs/<run>/plan/skip-*.json` |
 | a plan step locked by a policy that has moved | person | repin | `writfold kb plan repin --reason TEXT --by WHO` | `runs/<run>/policy/pin-*.json` |
+| a done plan step that no longer holds | agent | meet | `writfold kb gate run <id>` | `runs/<run>/gates/<id>-*.json` |
+| a done plan step that no longer holds | person | adopt | `writfold kb plan repin --step S --premise ID --revision R --reason TEXT --by WHO` | `runs/<run>/plan/adoptions/adopt-*.json` |
 | a delivery check that is not met | person | waive | `writfold kb deliver waive --check NAME --reason TEXT --by WHO` | `runs/<run>/deliveries/<candidate>/statements/<check>-*.json` |
 | a delivery candidate that is not meant | person | withdraw | `writfold kb deliver withdraw --reason TEXT --by WHO` | `runs/<run>/deliveries/<candidate>/statements/withdrawn-*.json` |
 | a run's close_requires that is unmet | person | close-incomplete | `writfold kb status <run> --set closed --incomplete --note TEXT` | `runs/<run>/writfold-run.json` |
@@ -297,12 +309,13 @@ What each refusal means, and what its way past shows once taken:
 - A gate that is `open`, `stale`, `failed` or `unknown`: meet it, or `writfold kb gate waive <id> --reason TEXT --by WHO`: a tracked file in `runs/<run>/statements/`, bound to the gate's definition and the bytes in its scope, so it lapses when either changes; shown as `[waived]` by `gate status`, `resume` and the session-start context, as a `waived by … : reason` line by `gate lines` (so it reaches the commit message), and in `guard status` and the guard log
 - A gate whose `accept` leaves out `waived` (`gate unit [waived, not accepted]`): meet it; there is no waiver route. Or change the definition in a reviewed commit: the change makes earlier evidence stale (built in v0.6.0-dev.3)
 - An invalid receipt, statement or cover row (`invalid=N`): `writfold kb gate set-aside FILE… --reason TEXT --by WHO`: a tracked statement about the file's bytes, shown `!set-aside` with who and why; it lapses (`[spent]`) when the file changes or comes to read (from v0.6.0-dev.37)
+- A done step whose premise moved: after review, a person can [adopt the revision for that step](run-graph.md#adopting-a-moved-premise-plan-repin---premise). A later step on the new revision does not change the original step. The adoption command is in the table, not in the refusal.
 - No current run, or a closed one: start a run; there is nothing to waive
 - An undefined gate, or no gate owed: define the gate, or narrow the rule with `repos`
 - "cannot tell which repository": repeat the command with the directory written literally
 - A rule that matches what it should not, or a KB that cannot be read: set `mode = "audit"` in the rule file: a one-line tracked change, visible in `git diff`, in `guard status` and in every trailer's `+dirty` count until it is committed or reverted, with the guard log recording what the rule would have refused meanwhile
 
-There is no rule-level waiver. A refusal does not name a waive command, and an agent that is refused is not told how to excuse itself: the way past is in this guide. To keep `gate waive` and `gate attest` for people, make Claude Code ask before they run, and before a rule file is edited, in `.claude/settings.json`:
+There is no rule-level waiver. A refusal does not name a waive command, and an agent that is refused is not told how to excuse itself: the way past is in this guide. To keep `gate waive`, `gate attest` and both forms of `plan repin` for people, make Claude Code ask before they run, and before a rule file is edited, in `.claude/settings.json`:
 
 ```json
 {
@@ -310,6 +323,7 @@ There is no rule-level waiver. A refusal does not name a waive command, and an a
     "ask": [
       "Bash(writfold kb gate waive:*)",
       "Bash(writfold kb gate attest:*)",
+      "Bash(writfold kb plan repin:*)",
       "Edit(**/.writfold/guards/**)"
     ]
   }
@@ -438,7 +452,7 @@ error[value.unknown]: unknown requirement "gates.mett"
   |            ^^^^^^^^^^^^ not a requirement
   |
   = help: did you mean "gates.met"?
-  = note: a rule may require run.current, kb.published, never, invocation.prepared:<profile>, gates.met, step.met, step.settled, gate:<id>, saw:file.read:<glob>, saw:shell:<words>, saw:skill:<name>, saw:spawn:<type> or saw:tool:<name>
+  = note: a rule may require run.current, kb.published, never, invocation.prepared:<profile>, gates.met, step.met, step.settled, plan.fresh, gate:<id>, saw:file.read:<glob>, saw:file.read.whole:<glob>, saw:shell:<words>, saw:skill:<name>, saw:spawn:<type> or saw:tool:<name>
 ```
 
 The full reading is `writfold kb lint` ([errors](errors.md)).
@@ -607,7 +621,7 @@ A `commands` rule reads the Bash command line the way the shell would split it, 
 
 **Where a rule is judged.** Each invocation a rule matches is judged at that invocation's directory: the repository is the one enclosing it, else the run's recorded worktree unless that is another checkout of the KB's own repository, else the KB's, as for the `cwd` before ([gates](gates.md); fixed in v0.6.0-dev.4). `cd ../api && git commit` and `git -C ../api commit` are judged against `api`, and `(cd ../api && make); git commit` against the repository the call started in. The KB root's rules apply to every invocation; a repository's own rules (the nearest `.writfold/guards/` at or above a directory) only to the invocations whose directory is at or below it. A `tools` rule is judged at the event's `cwd`. Several matched invocations with different directories are judged separately and combined (a denial wins), with the index opened once. At most four distinct directories are judged per call.
 
-**A directory that cannot be told** is not a pass and not a guess. `run.current` is judged as usual; every requirement that needs a repository (`gates.met`, `gate:<id>`, `step.met`) cannot be evaluated, which takes the rule's action, with `cannot tell which repository this command acts on (git commit: a variable); name the directory literally`. A rule with `repos` applies, since the repository is not known. Only the KB root's rules apply to such an invocation. A fifth distinct directory in one call is treated the same way (`more directories than one call judges`). The way out costs one retry: repeat the command with the directory written literally.
+**A directory that cannot be told** is not a pass and not a guess. `run.current` is judged as usual; every requirement that needs a repository (`gates.met`, `gate:<id>`, `step.met`, `step.settled`, `plan.fresh`) cannot be evaluated, which takes the rule's action, with `cannot tell which repository this command acts on (git commit: a variable); name the directory literally`. A rule with `repos` applies, since the repository is not known. Only the KB root's rules apply to such an invocation. A fifth distinct directory in one call is treated the same way (`more directories than one call judges`). The way out costs one retry: repeat the command with the directory written literally.
 
 **Not followed.** The string given to `bash -c`, `sh -c` or `eval`; `xargs`, `find -exec`, `watch` and other programs that run their arguments; backquote substitution; aliases, functions, scripts and Makefile targets; the remote command of `ssh`, which acts on another machine. A rule is a guard: each of these is a miss, never a refusal. The delivery guard can count them instead: under an `unclassified` policy each is opaque and gets the policy ([delivery modes](delivery-modes.md#everything-else-local-and-unclassified)).
 

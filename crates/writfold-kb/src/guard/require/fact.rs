@@ -4,6 +4,7 @@ use super::{Facts, Owed, START, gates, prepared, published, saw};
 use crate::guard::rules::{By, Require, Since};
 use writfold_core::guard::Fact;
 use writfold_core::guard::require::{Looked, gate_fact, run_current, settled_fact, step_fact};
+use writfold_core::planfresh::plan_fact;
 
 pub(super) fn fact(facts: &Facts, saw_keys: (Since, By), require: &Require) -> Owed {
     match require {
@@ -33,6 +34,10 @@ pub(super) fn fact(facts: &Facts, saw_keys: (Since, By), require: &Require) -> O
                 let fact = settled_fact(Looked::Failed, true, true, 0, false);
                 Owed::of(fact, "the step was not judged".into())
             }),
+        Require::PlanFresh => facts.fresh.clone().unwrap_or_else(|| {
+            let fact = plan_fact(Looked::Failed, 0, 0);
+            Owed::of(fact, "the plan was not judged".into())
+        }),
         Require::Published => published::owed(facts.published.as_ref()),
         Require::Prepared(p) => prepared::owed(facts.prepared.as_ref(), p),
         Require::Never => Owed::of(

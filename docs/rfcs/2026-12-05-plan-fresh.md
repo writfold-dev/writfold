@@ -2,11 +2,11 @@
 rfc: "2026-12-05-plan-fresh"
 title: "Law U at the guard: plan.fresh over the run's done steps"
 status: accepted
-implementation: in-progress
+implementation: complete
 authors:
   - tknawara
 created: 2026-12-05
-updated: 2026-12-13
+updated: 2026-12-14
 issue: "https://github.com/writfold-dev/writfold/issues/377"
 milestone: "v0.6.0-dev.74"
 supersedes: []
@@ -220,3 +220,9 @@ a record no step or gate names, is still outside this check.
   to wiring. This decision does not record a proof run or a rehearsal.
 - 2026-12-13: Prepared the kernel, law, link and mutant sources. The
   guard remains unwired pending a recorded proof run.
+- 2026-12-14: Wired the guard after the claims record in `10cbbf37`.
+  The plan and adoption readers reuse the evidence lister, retaining
+  failures in the fold. The guard discloses accepted waivers, including
+  delivery checks. The CLI rehearsal now exercises all seven cases;
+  the guard tests cover the tested boundary. This is not a release or a
+  quality or unit gate receipt.

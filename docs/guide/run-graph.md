@@ -95,7 +95,7 @@ step change#1/reflect [later] gates: reflected @runs/run-…/plan/splice-change.
 | `[current]` | the first step neither done nor skipped, with what it owes |
 | `[later]` | after the current step: its gates are not owed yet |
 
-Stale never moves the current step back. Done is history; what is owed is the present. If a check must still hold at delivery, list the gate again on the delivery step.
+Stale never moves the current step back. Done is history; what is owed is the present. If a check must still hold at delivery, list the gate again on the delivery step, or require [`plan.fresh`](hooks.md#guard-rules) in a delivery guard rule to check every done step that has not been superseded by a newer loop round.
 
 ### Premises: the records a step relies on
 
@@ -133,7 +133,7 @@ step relies#1/build [current] owes: unit [open] @runs/run-…/plan/splice-relies
 | `unresolved: ambiguous` | two files claim it |
 | `unresolved: unreadable` | its file cannot be read here |
 
-An unresolved premise is never read as held, and never as moved: nothing was compared. In JSON each premise is a `more` entry of the step row with `label` `premise`; the row's `flags` gain `stale` as for a gate. A stale premise counts toward `stale=` and the plan's `complete-stale` word, and `resume`'s plan line (and so `writfold watch`) carries `!stale`. A step of an earlier loop round is history and never reads stale. Done is not rewritten: to rely on the new revision, name the premise again on a later step, or adopt it on the record ([below](#adopting-a-moved-premise-plan-repin---premise)). A record that a verb only showed (`find`, `context`, the session-start hook) is never a premise.
+An unresolved premise is never read as held, and never as moved: nothing was compared. In JSON each premise is a `more` entry of the step row with `label` `premise`; the row's `flags` gain `stale` as for a gate. A stale premise counts toward `stale=` and the plan's `complete-stale` word, and `resume`'s plan line (and so `writfold watch`) carries `!stale`. A step of an earlier loop round is history and never reads stale. Naming the premise again on a later step records the new revision for that step alone. To rely on it for the original step, adopt it on the record ([below](#adopting-a-moved-premise-plan-repin---premise)). A record that a verb only showed (`find`, `context`, the session-start hook) is never a premise.
 
 Whether a premise holds is the proved kernel `writfold_core::pin::revision` and whether a done step is stale is `writfold_core::plan::premise::stale` ([assurance](assurance.md)); `crates/writfold-kb/tests/plan_premise.rs` runs each case.
 
@@ -257,7 +257,7 @@ writfold kb: refused: .writfold/plans/main.toml: 1 error
 
 ## A scope change mid-run
 
-> **Status:** a recipe over what is already built (premises v0.6.0-dev.52, gate premises v0.6.0-dev.57, splicing, the `gates.met` guard); no verb, flag or kernel is added ([#374](https://github.com/writfold-dev/writfold/issues/374)). Each behaviour it leans on is tested where this page and [gates](gates.md) describe it. The end-to-end script, `docs/guide/recipes/rescope-rehearsal.sh`, is run by `apps/writfold/tests/kb_rescope_recipe.rs` on the binary the test suite builds. One case is **not held today** and is said so below ([#377](https://github.com/writfold-dev/writfold/issues/377)).
+This [rehearsal](recipes/rescope-rehearsal.sh) combines [premises](#premises-the-records-a-step-relies-on), splicing and a push rule that requires both `gates.met` and `plan.fresh` ([#374](https://github.com/writfold-dev/writfold/issues/374), [#377](https://github.com/writfold-dev/writfold/issues/377)).
 
 Halfway through a run the person asks for something else: a different structure, a wider task. The risk is that the new work goes out behind evidence taken for the old one. From a user report from a gated agent setup ([#370](https://github.com/writfold-dev/writfold/issues/370)): a design restructure asked for mid-review went out in the same push as a small review fix, with no update of the task's brief, no design check and no review of the new code.
 
@@ -285,7 +285,7 @@ There is no `plan rescope` verb, and `plan use` takes no reason. Evidence goes o
 
    `writfold kb plan use rescope`; for a second change in the same place, `plan use rescope --again` (a repeat at the same digest writes nothing). Naming the design gate again makes it owed at the spliced step as it stands now, and advancing that step records the premise at the record's present revision.
 
-4. **A guard on the push reads the gates, not the current step.** With a plan, `gates.met` is judged over the gates the plan's steps name, done and later steps included ([hooks](hooks.md#guard-rules), [which gates a run owes](gates.md#which-gates-a-run-owes)), so a design gate that went stale holds the push wherever the current step is, and so do the spliced steps' gates until they are met:
+4. **A guard on the push reads the gates and the done steps, not the current step.** With a plan, `gates.met` is judged over the gates the plan's steps name, done and later steps included ([hooks](hooks.md#guard-rules), [which gates a run owes](gates.md#which-gates-a-run-owes)), so a design gate that went stale holds the push wherever the current step is, and so do the spliced steps' gates until they are met. `plan.fresh` holds it while any done step reads `[done] !stale`, a moved premise included, or the plan cannot be judged:
 
    ```toml
    # .writfold/guards/push-needs-gates.toml
@@ -293,7 +293,7 @@ There is no `plan rescope` verb, and `plan use` takes no reason. Evidence goes o
    id = "push-needs-gates"
    event = "pre-tool-use"
    commands = ["git push"]
-   require = ["run.current", "gates.met"]
+   require = ["run.current", "gates.met", "plan.fresh"]
    action = "deny"
    ```
 
@@ -301,19 +301,21 @@ There is no `plan rescope` verb, and `plan use` takes no reason. Evidence goes o
 
 ### What holds the push, and what does not
 
-| What changed | `plan status` | `gates.met` on the push |
-|---|---|---|
-| code inside a design gate's `scope` | the step that gate met reads `[done] !stale` | **not met**: the gate no longer stands (a command gate reads `stale`) until it is run or attested again |
-| the task record only, the step naming it as `premise=` | `[done] !stale`, `premise TASK-1 [moved]` | **met: the push passes.** Not held today |
-| the task record only, a mechanical gate of the plan declaring it under [`premises`](gates.md#a-definition-every-key) | a done step that gate met reads `[done] !stale`; `gate status` shows the gate `stale` (`premise TASK-1 [moved]`) | **not met** until `gate run` checks it again |
-| code outside every design gate's `scope` | nothing | met: no evidence was about those bytes |
-| the `rescope` template spliced | its steps are current and later | not met while a gate they name is open |
+| What changed | `plan status` | `gates.met` on the push | `plan.fresh` on the push |
+|---|---|---|---|
+| code inside a design gate's `scope` | the step that gate met reads `[done] !stale` | **not met**: the gate no longer stands (a command gate reads `stale`) until it is run or attested again | **not met**, naming the step and the gate |
+| the task record only, the step naming it as `premise=` | `[done] !stale`, `premise TASK-1 [moved]` | met | **not met**: `step change#1/design is done but no longer holds: premise TASK-1 [moved]` |
+| the task record only, a mechanical gate of the plan declaring it under [`premises`](gates.md#a-definition-every-key) | a done step that gate met reads `[done] !stale`; `gate status` shows the gate `stale` (`premise TASK-1 [moved]`) | **not met** until `gate run` checks it again | **not met** while that step is stale |
+| code outside every design gate's `scope` | nothing | met: no evidence was about those bytes | met |
+| the `rescope` template spliced | its steps are current and later | not met while a gate they name is open | not met while the original design step is stale |
+| the spliced steps closed | the original design step still reads `!stale`: it relies on the record as it was | met | **not met** until a person adopts the record for that step |
+| the record adopted for the original step (`plan repin --premise`) | `premise: TASK-1 [adopted]` | met | met |
 
-- **A moved premise alone does not hold a push.** No guard requirement reads a done step's standing: `gates.met` and `gate:<id>` read gates, `step.met` and `step.settled` read the current step. A step that is stale only because its premise moved shows `!stale` in `plan status` and `resume` and passes every guard rule. If the spliced design step names a gate whose bytes did not move, that gate is still met and the step can be advanced at once. A requirement that reads the plan's standing (`plan.fresh`) is **planned** in [#377](https://github.com/writfold-dev/writfold/issues/377); this page changes when it is built.
-- **Two repairs that work today.** Scope each design gate over what it judges, so a restructure moves its bytes. And for a change of intent with no change of bytes, give the plan a mechanical gate that declares the task record under `premises`: its receipt stands only while the record is at the revision it recorded. An attested or checklist gate cannot do this; they refuse `premises`, because a statement records no input.
+- **The redo does not clear the original step.** The spliced design step is done on the record as it is now; the original design step still relies on the revision it recorded, and a later step's evidence is not evidence for an earlier one. A person who has reviewed the record adopts its present revision for that step ([adopting a moved premise](#adopting-a-moved-premise-plan-repin---premise)): one file, with a reason and a name. The refusal does not name that command: a refused agent is not told a person's way past ([hooks](hooks.md#past-a-guard)).
+- **Without `plan.fresh`, a moved premise alone does not hold a push.** `gates.met` and `gate:<id>` read gates, `step.met` and `step.settled` read the current step. Two repairs work with those alone: scope each design gate over what it judges, so a restructure moves its bytes; and for a change of intent with no change of bytes, give the plan a mechanical gate that declares the task record under `premises`: its receipt stands only while the record is at the revision it recorded. An attested or checklist gate cannot do this; they refuse `premises`, because a statement records no input.
 - **Recognising the change is still judgment.** Nothing detects that a request changed the scope. The recipe gives the person or the agent one cheap, explicit step (edit the record) whose effects are then mechanical. A recorded scope amendment as its own kind of record is not built ([#110](https://github.com/writfold-dev/writfold/issues/110)).
 
-`docs/guide/recipes/rescope-rehearsal.sh DIR` walks the six cases in order (done and allowed; the record edited and still allowed; the code restructured and denied, with a design gate scoped over an unchanged document still satisfied; spliced; closed and allowed; the record edited again and denied through a gate's `premises`). `apps/writfold/tests/kb_rescope_recipe.rs` runs it and checks each case's lines ([#374](https://github.com/writfold-dev/writfold/issues/374)). The script never commits its edits of the record: a premise is read from the KB work tree, so `plan status` reads `premise: TASK-1 [moved]` as soon as the file changes.
+`docs/guide/recipes/rescope-rehearsal.sh DIR` walks the seven cases in order (done and allowed; the record edited and denied by `plan.fresh`; the code restructured and denied, with a design gate scoped over an unchanged document still satisfied; spliced; closed and still denied for the original step; the record adopted for it and allowed; the record edited again and denied through a gate's `premises`). `apps/writfold/tests/kb_rescope_recipe.rs` runs it and checks each case's lines ([#374](https://github.com/writfold-dev/writfold/issues/374)). The script never commits its edits of the record: a premise is read from the KB work tree, so `plan status` reads `premise: TASK-1 [moved]` as soon as the file changes.
 
 ## Required steps
 

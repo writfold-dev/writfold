@@ -124,8 +124,10 @@ pub(crate) fn blobs(session: &Session<'_>, paths: &[String]) -> Vec<Option<Strin
     let (Some(git), Some(repo)) = (&session.git, &session.ws.repo) else {
         return out;
     };
+    // --stdin-paths cannot represent a line break. Keep that one file
+    // unreadable without losing the other pins in the same batch (#377).
     let here: Vec<usize> = (0..paths.len())
-        .filter(|i| session.ws.root.join(&paths[*i]).is_file())
+        .filter(|i| !paths[*i].contains('\n') && session.ws.root.join(&paths[*i]).is_file())
         .collect();
     let named: Vec<String> = here
         .iter()

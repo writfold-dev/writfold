@@ -2,25 +2,27 @@
 # Rehearse a scope change mid-run (#374, run-graph guide: "A scope change
 # mid-run"): a task record the design step relies on, an edit of that
 # record, a restructure of the code, a spliced `rescope` template, and a
-# guard on `git push` that requires `gates.met`. Each case prints a "## "
-# section with what `plan status`, `gate status` and `guard check` said.
+# guard on `git push` that requires `gates.met` and `plan.fresh`. Each case
+# prints a "## " section with what `plan status`, `gate status` and
+# `guard check` said.
 #
 # Run by apps/writfold/tests/kb_rescope_recipe.rs on the binary the test
-# suite builds; each case below behaved as stated on the v0.6.0-dev.70
-# branch (a debug build).
+# suite builds.
 #
 # What it is meant to show, case by case:
 #   1. the design step done on the task record; the push allowed
 #   2. the record edited and nothing else: the step reads `[done] !stale`
-#      naming the premise, and the push is STILL ALLOWED. No guard
-#      requirement reads a done step's standing (#377, `plan.fresh`).
+#      naming the premise, and `plan.fresh` denies the push (#377)
 #   3. the code restructured: the design gate whose scope covers it is
 #      stale and the push is denied; a design gate scoped over a document
 #      that did not change stays satisfied (the case a scope does not hold)
 #   4. `plan use rescope`: the spliced steps are current, the push denied
-#   5. the spliced steps closed: the push allowed again
-#   6. the record edited again: a mechanical gate that declares it under
-#      `premises` is stale, and the push is denied on a premise alone
+#   5. the spliced steps closed: the original design step still relies on
+#      the record as it was, so the push is still denied
+#   6. a person adopts the record as it is now for that step
+#      (`plan repin --premise`): the push allowed again
+#   7. the record edited again: a mechanical gate that declares it under
+#      `premises` is stale, and so is every step that relies on it
 #
 #   rescope-rehearsal.sh DIR     DIR must not exist
 #
@@ -56,9 +58,9 @@ schema = "writfold-guard-rule/1"
 id = "push-needs-gates"
 event = "pre-tool-use"
 commands = ["git push"]
-require = ["run.current", "gates.met"]
+require = ["run.current", "gates.met", "plan.fresh"]
 action = "deny"
-description = "push only when every gate the plan names is met"
+description = "push only when every gate the plan names is met and every done step still holds"
 TOML
 git add -A && git commit -qm "service, its gates and the push guard"
 git init -q -b main "$DIR/kb"
@@ -93,7 +95,7 @@ show writfold kb plan advance
 writfold kb gate run unit >/dev/null
 push
 
-say "2. the task record is edited, and nothing else: the done step is stale, the push still passes"
+say "2. the task record is edited, and nothing else: the done step is stale, and plan.fresh denies the push"
 ticket "report status from two modules: the user asked for a split"
 show writfold kb plan status
 push
@@ -108,7 +110,7 @@ show writfold kb plan use rescope
 show writfold kb plan status
 push
 
-say "5. the spliced steps are closed: brief, design on the record as it is now, review"
+say "5. the spliced steps are closed: brief, design on the record as it is now, review; the original design step still stands on the old record"
 writfold kb gate run brief-current >/dev/null
 show writfold kb plan advance
 writfold kb gate run design-review >/dev/null
@@ -118,7 +120,13 @@ show writfold kb plan advance
 show writfold kb plan status
 push
 
-say "6. the task record is edited again: the gate that declares it as a premise is stale"
+say "6. a person reviews the record as it is now and adopts it for the original design step"
+rev=$(git -C "$DIR/kb" hash-object "$DIR"/kb/ktlo/*/task-1-*.md)
+show writfold kb plan repin --step change#1/design --premise TASK-1 --revision "$rev" \
+    --reason "the split is what the design step now stands on" --by owner
+push
+
+say "7. the task record is edited again: the gate that declares it as a premise is stale"
 ticket "report status from two modules and a queue"
 show writfold kb gate status
 push

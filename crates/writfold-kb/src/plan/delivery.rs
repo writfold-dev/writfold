@@ -171,6 +171,7 @@ fn build(v: View, seq: u64, detail: bool) -> Gate {
         accept: (!v.taken).then(Vec::new),
         id: format!("{PREFIX}{}", v.mode),
         standing: Some(v.standing),
+        waived: seen.map_or_else(Vec::new, |s| s.waived.clone()),
         evidence: seen.map(|s| s.payload.clone()),
         definition: v.definition,
         content: seen.map_or_else(String::new, |s| s.content.clone()),

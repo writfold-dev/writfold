@@ -145,25 +145,15 @@ pub fn parse(input: &str, run: &str, file: &str) -> Parsed<Adoption> {
 /// ordinal, then path), and the files that do not read: (path, why).
 pub fn read(root: &Path, run_dir: &str, run: &str) -> (Vec<Adoption>, Vec<(String, String)>) {
     let rel = dir(run_dir);
-    let mut names: Vec<String> = std::fs::read_dir(root.join(&rel))
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|e| e.file_name().to_string_lossy().into_owned())
-        .filter(|n| n.ends_with(".json") && !n.starts_with('.'))
-        .collect();
-    names.sort();
     let (mut good, mut bad) = (Vec::new(), Vec::new());
-    for n in names {
+    for (n, text) in super::fold::json_files(root, &rel, &mut bad) {
         let path = format!("{rel}/{n}");
-        let parsed = std::fs::read_to_string(root.join(&path))
-            .map_err(|e| format!("cannot be read ({e})"))
-            .and_then(|t| parse(&t, run, &n));
-        match parsed {
+        match parse(&text, run, &n) {
             Ok(a) => good.push(Adoption { path, ..a }),
             Err(why) => bad.push((path, why)),
         }
     }
+    bad.sort();
     good.sort_by(|a, b| (a.ordinal, &a.path).cmp(&(b.ordinal, &b.path)));
     (good, bad)
 }

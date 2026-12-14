@@ -108,6 +108,7 @@ pub struct Seen {
     pub content: String,
     /// `deliver status`'s row for it, with one `check:` line per obligation.
     pub row: Row,
+    pub waived: Vec<crate::guard::waived::Waived>,
     /// Each unmet obligation, `<name> [<standing>]`, in the mode's order.
     pub owed: Vec<String>,
     /// The command that meets the first unmet obligation.
@@ -223,6 +224,16 @@ pub fn view(session: &Session<'_>, mode: &str, c: Option<&Candidate>, run: &str)
                 .map(|j| format!("{} [{}]", j.obligation.name, j.standing.name()))
                 .collect(),
             row: status::row(c, &judged),
+            waived: judged
+                .iter()
+                .filter_map(|j| {
+                    crate::guard::waived::from_statement(
+                        &format!("{PREFIX}{mode} check {}", j.obligation.name),
+                        j.standing,
+                        &j.statements,
+                    )
+                })
+                .collect(),
             next,
             read,
         }),

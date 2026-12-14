@@ -139,6 +139,11 @@ pub const CONDITION: &[Word] = &[
         "needs an open current run",
         "needs an open current run",
     ),
+    w(
+        "plan.fresh",
+        "needs every done step still holding",
+        "needs every done step still holding",
+    ),
 ];
 
 /// Inbox and record flags.

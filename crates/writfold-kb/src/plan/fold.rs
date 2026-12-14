@@ -179,23 +179,40 @@ pub fn read(root: &std::path::Path, run_dir: &str, run: &str) -> Graph {
 /// asks what the list as it is now would lock).
 pub fn read_under(root: &std::path::Path, run_dir: &str, run: &str, locked: &[String]) -> Graph {
     let dir = root.join(run_dir).join(event::DIR);
-    let files: Vec<(String, String)> = std::fs::read_dir(&dir)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|e| e.file_name().to_string_lossy().into_owned())
-        .filter(|n| n.ends_with(".json") && !n.starts_with('.'))
-        .map(|n| {
-            let text = std::fs::read_to_string(dir.join(&n)).unwrap_or_default();
-            (n, text)
-        })
-        .collect();
+    let rel = format!("{run_dir}/{}", event::DIR);
+    let mut invalid = Vec::new();
+    let files = json_files(root, &rel, &mut invalid);
     let snapshot = |digest: &str| {
         let hex = digest.strip_prefix("sha256:")?;
         std::fs::read(dir.join(event::TEMPLATES).join(format!("{hex}.toml"))).ok()
     };
-    let dir = format!("{run_dir}/{}", event::DIR);
-    fold_locked(run, &dir, files, &snapshot, locked)
+    let mut graph = fold_locked(run, &rel, files, &snapshot, locked);
+    graph.invalid.extend(invalid);
+    graph.invalid.sort();
+    graph
+}
+
+/// Plan events and adoptions use the same listing convention. An absent
+/// directory is empty; a broken link, failed listing or unread file is not.
+pub(super) fn json_files(
+    root: &std::path::Path,
+    rel: &str,
+    invalid: &mut Vec<(String, String)>,
+) -> Vec<(String, String)> {
+    use crate::gate::discover;
+    let dir = root.join(rel);
+    let (names, fault) = discover::evidence(&dir, discover::list);
+    if let Some(why) = fault {
+        invalid.push((rel.into(), discover::unlisted_evidence(&why)));
+    }
+    let mut files = Vec::new();
+    for name in names {
+        match std::fs::read_to_string(dir.join(&name)) {
+            Ok(text) => files.push((name, text)),
+            Err(e) => invalid.push((format!("{rel}/{name}"), format!("cannot be read ({e})"))),
+        }
+    }
+    files
 }
 
 type Snapshot<'a> = &'a dyn Fn(&str) -> Option<Vec<u8>>;

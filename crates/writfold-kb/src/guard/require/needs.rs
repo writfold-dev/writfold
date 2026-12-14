@@ -28,6 +28,7 @@ pub(crate) fn judge_needs(
         subject: Ok(subject),
         gates: None,
         step: None,
+        fresh: None,
         saw: None,
         actor_type: None,
         published: None,

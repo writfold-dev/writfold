@@ -17,6 +17,8 @@ pub enum Need {
     Run,
     Gate,
     Step,
+    /// A done plan step that no longer holds (`plan.fresh`, #377).
+    Fresh,
     Saw,
     /// Listed in the table, never offered for a rule's requirement.
     Nothing,
@@ -30,7 +32,7 @@ pub struct Way {
     /// `agent` or `person`.
     pub actor: &'static str,
     /// `meet`, `waive`, `attest`, `set-aside`, `skip`, `repin`,
-    /// `withdraw`, `close-incomplete`, `record` or `edit`.
+    /// `adopt`, `withdraw`, `close-incomplete`, `record` or `edit`.
     pub kind: &'static str,
     pub command: &'static str,
     /// The path pattern it leaves, relative to the KB unless it starts
@@ -57,9 +59,10 @@ const fn way(
 
 const GATE: &str = "a gate that is open, stale, failed or unknown";
 const STEP: &str = "a plan step that is not done";
+const FRESH: &str = "a done plan step that no longer holds";
 
 /// Every way, in the order the guide shows them.
-pub const TABLE: [Way; 16] = [
+pub const TABLE: [Way; 18] = [
     way(
         GATE,
         ("agent", "meet"),
@@ -125,6 +128,21 @@ pub const TABLE: [Way; 16] = [
             "runs/<run>/policy/pin-*.json",
         ),
         Need::Step,
+    ),
+    way(
+        FRESH,
+        ("agent", "meet"),
+        ("writfold kb gate run <id>", "runs/<run>/gates/<id>-*.json"),
+        Need::Fresh,
+    ),
+    way(
+        FRESH,
+        ("person", "adopt"),
+        (
+            "writfold kb plan repin --step S --premise ID --revision R --reason TEXT --by WHO",
+            "runs/<run>/plan/adoptions/adopt-*.json",
+        ),
+        Need::Fresh,
     ),
     way(
         "a delivery check that is not met",
@@ -203,6 +221,7 @@ fn need_of(require: &Require) -> Need {
         Require::RunCurrent => Need::Run,
         Require::GatesMet | Require::Gate(_) => Need::Gate,
         Require::StepMet | Require::StepSettled => Need::Step,
+        Require::PlanFresh => Need::Fresh,
         Require::Saw(..) => Need::Saw,
         Require::Published | Require::Never | Require::Prepared(_) => Need::Nothing,
     }

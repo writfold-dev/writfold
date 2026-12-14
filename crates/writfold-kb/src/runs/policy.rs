@@ -94,7 +94,12 @@ mod tests {
             ok.map(|p| (p.close_requires.len(), p.line)).ok(),
             Some((2, 2))
         );
-        for word in ["run.current", "kb.published", "saw:shell:git push"] {
+        for word in [
+            "run.current",
+            "kb.published",
+            "plan.fresh",
+            "saw:shell:git push",
+        ] {
             let text =
                 format!("schema = \"writfold-run-policy/1\"\nclose_requires = [\"{word}\"]\n");
             assert!(parse_policy(&text).is_err(), "{word}");

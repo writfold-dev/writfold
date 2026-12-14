@@ -1,7 +1,7 @@
 //! Gathering the facts a matched guard rule requires: the current run,
 //! the gates it owes (judged as `gate status` judges them) and the plan's
-//! current step. This is the only part of a guard rule that opens the
-//! index or spawns Git, and it runs only after a rule matched. When the KB
+//! current and done steps. Only this part opens the index or spawns Git,
+//! and it runs only after a rule matched. When the KB
 //! cannot be read, every requirement is [`Fact::Unknown`], which takes the
 //! rule's action ([`writfold_core::guard::decide`]).
 use super::rules::{By, Require, Rule, Since};
@@ -20,6 +20,7 @@ use writfold_core::guard::require::{Looked, settled_fact, step_fact};
 pub(crate) mod close;
 mod fact;
 use fact::fact;
+mod fresh;
 mod gates;
 pub(crate) mod needs;
 mod prepared;
@@ -97,6 +98,8 @@ struct Facts {
     gates: Option<Result<Judged, String>>,
     /// `step.met` and `step.settled` (#79), judged together.
     step: Option<(Owed, Owed)>,
+    /// `plan.fresh` (#377); `None` until a rule asks.
+    fresh: Option<Owed>,
     /// The session's ledger (#186); `None` until a rule asks.
     saw: Option<saw::Seen>,
     /// The judged actor's type, for `agents`.
@@ -269,6 +272,7 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> F
         subject,
         gates: None,
         step: None,
+        fresh: None,
         saw: None,
         actor_type: who.actor_type.clone(),
         published: None,
@@ -297,16 +301,25 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> F
             Place::Unknown(why) => Err(why.clone()),
         });
     }
+    if wants(|q| matches!(q, Require::PlanFresh)) {
+        facts.fresh = Some(fresh::at(session, &facts, place));
+    }
     if wants(|q| matches!(q, Require::StepMet | Require::StepSettled)) {
-        facts.step = Some(match place {
-            Place::At(cwd) => step(session, &facts, cwd),
-            Place::Unknown(why) => {
-                let unknown = Owed::of(Fact::Unknown, why.clone());
-                (unknown.clone(), unknown)
-            }
-        });
+        facts.step = Some(step_at(session, &facts, place));
     }
     facts
+}
+
+/// `step.met` and `step.settled` where a group is judged: unknown at a
+/// place that cannot be told.
+fn step_at(session: &Session<'_>, facts: &Facts, place: &Place) -> (Owed, Owed) {
+    match place {
+        Place::At(cwd) => step(session, facts, cwd),
+        Place::Unknown(why) => {
+            let unknown = Owed::of(Fact::Unknown, why.clone());
+            (unknown.clone(), unknown)
+        }
+    }
 }
 
 /// Judge every defined gate of the run on the subject, as `gate status`.

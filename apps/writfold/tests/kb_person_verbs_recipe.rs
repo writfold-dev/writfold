@@ -103,6 +103,7 @@ fn person_verbs_ask_and_leave_the_agents_ways() -> Result {
         "writfold kb gate set-aside a.json --reason r --by me",
         "writfold kb plan skip --reason r --by me",
         "writfold kb plan repin --reason r --by me",
+        "writfold kb plan repin --step a#1/b --premise T --revision abc12345 --reason r --by me",
         "writfold kb deliver waive --check c --reason r --by me",
         "writfold kb deliver withdraw --reason r --by me",
         "writfold kb status run-1 --set closed --incomplete --note n",
