@@ -185,12 +185,43 @@ fn the_journey_runs_on_the_built_binary_and_each_input_drifts_on_its_own() -> Re
     assert!(!section("evidence about another record").contains("[retired]"));
     // An unrunnable checker is unknown, never satisfied.
     assert!(!section("a checker that cannot run").contains("[satisfied]"));
+    typed_assets(&section);
     drift_moves_only_its_own(&section);
     gate_premise_bindings(&section);
     adoption_is_not_a_check(&section);
     fixture_and_replay(&section);
     stage_nine(&section);
     Ok(())
+}
+
+/// The declaration supplies the prompt. A successful create still owes a link.
+fn typed_assets(section: &dyn Fn(&str) -> String) {
+    let worksheet = section("typed asset worksheet");
+    for prompt in ["--owner", "--field pg_version:integer=", "--lifecycle"] {
+        assert!(worksheet.contains(prompt), "{worksheet}");
+    }
+    let refused = section("typed asset refusals");
+    let mut attempts = refused.split("exit 3, no ledger file");
+    for reason in [
+        "takes an integer from 12 to 17, and this asset has \"15\"",
+        "takes an integer from 12 to 17, and this asset has 18",
+        "duplicate",
+        "protected",
+    ] {
+        let response = attempts.next().unwrap_or_default();
+        assert!(response.contains(reason), "want {reason:?}\n{response}");
+    }
+    assert!(attempts.next().is_some_and(|end| end.trim().is_empty()));
+    assert!(attempts.next().is_none());
+    let created = section("typed asset creation");
+    for line in [
+        "\"pg_version\": 15",
+        "owned-by takes one per postgres-database; harbor-ledger has none",
+        "vocabulary=conforms judged=3 fits=3",
+        "same vocabulary and pg_version citation def:",
+    ] {
+        assert!(created.contains(line), "want {line:?}\n{created}");
+    }
 }
 
 /// Stage 5 (#327): status reads adopt nothing; every wrong target is
