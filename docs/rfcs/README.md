@@ -249,3 +249,4 @@ Rows are in creation order.
 | [2026-12-05](2026-12-05-receiver-origins.md) | Law P at the receiver: whose inputs decided a handoff? | accepted | complete | [#376](https://github.com/writfold-dev/writfold/issues/376) |
 | [2026-12-10](2026-12-10-fetching-outside-the-binary.md) | A sibling crawler, not a networked KB | accepted | partial | [#409](https://github.com/writfold-dev/writfold/issues/409) |
 | [2026-12-13](2026-12-13-toolchain-monorepo.md) | One toolchain, separate applications, shared libraries and proofs | accepted | complete | [#415](https://github.com/writfold-dev/writfold/issues/415) |
+| [2026-12-14](2026-12-14-whole-checkpoint.md) | Cost the whole checkpoint and carry the gate judgment into resume | accepted | not-started | [#418](https://github.com/writfold-dev/writfold/issues/418) |
