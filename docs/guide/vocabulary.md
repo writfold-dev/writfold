@@ -410,7 +410,7 @@ With no vocabulary these ordinary writes stay open. The extra inputs below need 
 
 ### Writing a declared asset field
 
-With the [typed asset fields change](../rfcs/2026-12-14-typed-asset-fields.md) (#419, target dev.79), **`kb record asset` only** takes `--field KEY:TYPE=VALUE`, once per extra key. The [Harbor worksheet and recipe](ontology-journey.md#a-worksheet-from-the-declarations) show how to find the inputs in `kb vocab --json`. For example, `--field pg_version:integer=15` supplies the JSON number `15` on the new asset. Older binaries reject the flag but can read the same `schema_version: 1` JSON. There is no patch, catalog mapping or proposal form of this option.
+With the [typed asset fields change](../rfcs/2026-12-14-typed-asset-fields.md) (#419, dev.79), **`kb record asset` only** takes `--field KEY:TYPE=VALUE`, once per extra key. The [Harbor worksheet and recipe](ontology-journey.md#a-worksheet-from-the-declarations) show how to find the inputs in `kb vocab --json`. For example, `--field pg_version:integer=15` supplies the JSON number `15` on the new asset. Older binaries reject the flag but can read the same `schema_version: 1` JSON. There is no patch, catalog mapping or proposal form of this option.
 
 Use one argument per value. Split at the first `=`. The head has one `:` and the exact case-sensitive key `[A-Za-z0-9_-]+`: no trimming, dotted paths, quoting or escapes in the key. The tag describes **your input**, not a conversion to the declared type:
 

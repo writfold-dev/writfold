@@ -41,7 +41,7 @@ The vocabulary has `workload` (needs an owner and a lifecycle), `service` and `d
 
 ### A worksheet from the declarations
 
-Start with the files in the [recipe's setup](recipes/ontology-journey.sh), before writing any records. This is **not** the smaller `init --example vocabulary` vocabulary. The worksheet uses existing reads; the authoring examples below need a binary with [`record asset --field`](../rfcs/2026-12-14-typed-asset-fields.md) (#419, target dev.79), not the older releases whose output is quoted here. The recipe also uses Python 3's standard library to read JSON.
+Start with the files in the [recipe's setup](recipes/ontology-journey.sh), before writing any records. This is **not** the smaller `init --example vocabulary` vocabulary. The worksheet uses existing reads; the authoring examples below need a binary with [`record asset --field`](../rfcs/2026-12-14-typed-asset-fields.md) (#419, exercised by `kb_ontology_journey_recipe` for dev.79), not the older releases whose output is quoted here. The recipe also uses Python 3's standard library to read JSON.
 
 ```sh
 writfold kb vocab --json

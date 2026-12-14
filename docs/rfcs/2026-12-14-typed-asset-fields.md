@@ -2,7 +2,7 @@
 rfc: "2026-12-14-typed-asset-fields"
 title: "Write a declared asset field through the ordinary record writer"
 status: accepted
-implementation: in-progress
+implementation: complete
 authors: [Astra]
 created: 2026-12-14
 updated: 2026-12-14
@@ -312,3 +312,10 @@ rendering, Git, SQLite and file IO:
   2026 for [#419](https://github.com/writfold-dev/writfold/issues/419).
   Typed arguments on the ordinary asset writer only; no language growth,
   catalog extension, new export or change to the standards decision.
+- 2026-12-14: The integrated proofs gate recorded 404/404 claims in
+  `6e9db6fc` before wiring. The 17 `kb_asset_fields` CLI cases and full
+  Harbor recipe passed in an isolated build. The recipe checks all four
+  refusals on one unused ID, an integer create, the separate ownership
+  obligation and the unchanged declaration and citation pin. Dropping the
+  last argument or treating unavailable diagnostics as zero each failed a
+  focused test. No external conformance claim follows.
