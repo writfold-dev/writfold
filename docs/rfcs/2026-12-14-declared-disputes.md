@@ -2,7 +2,7 @@
 rfc: "2026-12-14-declared-disputes"
 title: "A declared dispute stays with the decision, not the neighbour page"
 status: accepted
-implementation: in-progress
+implementation: complete
 authors:
   - codex
 created: 2026-12-14
@@ -198,3 +198,9 @@ second knowledge store or adoption of draft #142.
   `Notice.shown` records warning delivery independently of membership;
   `Report.found` never uses it. The integrated proofs gate and adapter
   acceptance checks are still required before shipping.
+- 2026-12-14: The joint gate recorded 404/404 claims (`6e9db6fc`) before
+  wiring. `verbs/disputes` accounts for scan and detail gaps; `emit/delivery`
+  also checks actual page delivery. All 12 CLI cases in `kb_disputes.py`
+  passed with #422, including a single group with design drift, a stale
+  citation and a dispute. The guide's no-fit, retry and inference cases ran
+  against the integrated binary. This does not admit governing lessons.

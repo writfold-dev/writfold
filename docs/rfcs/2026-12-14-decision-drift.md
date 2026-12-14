@@ -2,7 +2,7 @@
 rfc: "2026-12-14-decision-drift"
 title: "What was accepted and what the citations say, even past the fifth"
 status: accepted
-implementation: in-progress
+implementation: complete
 authors:
   - codex
 created: 2026-12-14
@@ -300,3 +300,9 @@ keeps token authoring and broader revision continuations.
 - 2026-12-14: Use `readings` as the Rust module name. Calling it `drift`
   changed Aeneas's shared discriminant order for two unrelated `Verdict`
   types. Keep the `Drift` proof names and all obligations unchanged.
+- 2026-12-14: The joint gate recorded 404/404 claims (`6e9db6fc`) before
+  wiring. `verbs/decision*` now separates comparison, passive evidence and
+  selected detail. All 17 CLI cases in `apps/writfold/tests/decision_drift/`
+  passed with the disputes adapter, including the sixth citation, exact-fit
+  retry, changed snapshot and historical locators without present verdicts.
+  The occurrence query test checks the indexed seek and raw lookahead.
