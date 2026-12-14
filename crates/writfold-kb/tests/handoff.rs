@@ -265,3 +265,43 @@ fn evidence_that_cannot_be_listed_or_read_is_refused_as_incomplete() -> TestResu
     assert!(text.contains("zz-newer.json"), "{text}");
     Ok(())
 }
+
+#[test]
+fn check_keeps_strict_exits_and_names_every_origin_even_for_aliases() -> TestResult {
+    let (w, rev) = policy("[\"unit\"]")?;
+    assert_eq!(check(&w, "unit")?, 0);
+    git(&w.code, &["tag", "alias"])?;
+    let (alias, exit) = handoff(&w, "alias", "HEAD")?;
+    assert_eq!(exit, 0, "{alias}");
+    assert!(alias.contains("handoff=accepted received=no"), "{alias}");
+    assert!(
+        alias.contains("required=candidate definitions=candidate procedure=given evidence=given")
+    );
+    assert!(alias.contains("policy is the candidate"));
+    let new = commit(&w, &[], "different commit")?;
+    let (text, exit) = handoff(&w, "alias", "HEAD")?;
+    assert_eq!(exit, 0, "{text}");
+    assert!(text.contains(&format!(
+        "judged candidate {new} against policy alias = {rev}"
+    )));
+    assert!(text.contains("required=given definitions=given procedure=given evidence=given"));
+    assert!(text.contains("handoff=accepted received=unknown") && text.contains("nothing was run"));
+    let mut request = w.request(Verb::Handoff {
+        policy: rev,
+        candidate: "HEAD".into(),
+        run: None,
+        repo: Some(w.code.clone()),
+    });
+    request.json = true;
+    let json: serde_json::Value = serde_json::from_str(&w.run(&request)?.0)?;
+    assert_eq!(json["trailer"]["received"], "unknown");
+    for name in ["required", "definitions", "procedure", "evidence"] {
+        assert_eq!(json["trailer"]["origins"][name], "given");
+    }
+    commit(&w, &[("src/new.rs", "changed")], "changed")?;
+    let (text, exit) = handoff(&w, "alias", "HEAD")?;
+    assert_eq!(exit, 2, "{text}");
+    assert!(refused(&text, "stale") && text.contains("handoff=refused received=no"));
+    assert!(!text.contains("received=unknown"));
+    Ok(())
+}

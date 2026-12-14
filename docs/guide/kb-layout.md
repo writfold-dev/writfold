@@ -527,6 +527,7 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `deliver match` | never | index | no | `writfold kb deliver match --from README.md` leaves `HEAD` and `git status` unchanged |
 | `deliver status` | never | index | no | `writfold kb deliver status` leaves `HEAD` and `git status` unchanged |
 | `handoff check` | never | index | no | `writfold kb handoff check --policy HEAD --candidate HEAD` leaves `HEAD` and `git status` unchanged |
+| `handoff receive` | always | index | gate command | declared out: a write by design: the receiver's run and its receipts |
 | `catalog diff` | never | index | no | `writfold kb catalog diff assets` leaves `HEAD` and `git status` unchanged |
 | `catalog check` | never | index | no | `writfold kb catalog check` leaves `HEAD` and `git status` unchanged |
 | `plan set` | always | index | no | declared out: a write by design: the run graph |

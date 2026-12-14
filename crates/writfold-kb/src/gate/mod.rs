@@ -35,6 +35,7 @@ pub mod record;
 pub mod repos;
 pub mod retain;
 mod run;
+pub(crate) use run::bound;
 mod say;
 pub mod set_aside;
 pub mod set_aside_verb;

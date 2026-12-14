@@ -109,6 +109,7 @@ pub fn run_as(request: &Request, session: Option<&str>) -> Result<Output> {
         Verb::Lint { .. } => return defs::lint::run(&ws.root, request),
         Verb::Catalog(v) => return catalog::execute(&ws, request, v, now),
         Verb::Check { scope } => return check::execute(&ws, request, scope.as_deref(), now),
+        Verb::HandoffReceive(r) => return handoff::receive::execute(&ws, request, r, now),
         _ => {}
     }
     let tool = match &ws.repo {

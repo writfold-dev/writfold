@@ -183,6 +183,9 @@ pub enum Verb {
         run: Option<String>,
         repo: Option<PathBuf>,
     },
+    /// `handoff receive --protected REF --old OLD --candidate NEW …`: the receiver in
+    /// one process, which runs the policy's gates itself (#376).
+    HandoffReceive(crate::handoff::receive::Receive),
     /// `catalog diff|check`: asset catalogs as reviewable patches (#86).
     Catalog(catalog::CatalogVerb),
     /// `agent inspect|prepare` ([`agents`]).

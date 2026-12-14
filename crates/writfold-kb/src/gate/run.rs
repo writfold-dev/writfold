@@ -5,6 +5,7 @@
 //! large and can hold secrets, so only their digests are tracked. Files the
 //! gate declares in `retain` are the exception: they are published with the
 //! receipt, in the same write plan ([`super::retain`]).
+mod command;
 use super::receipt::{self, Facts};
 use super::{def, exec, status, subject};
 use crate::emit::{Answer, Output};
@@ -13,9 +14,10 @@ use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::write::{Op, atomic};
 use crate::{Request, runs, time};
+pub(crate) use command::bound;
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
-use writfold_core::gate::{Outcome, answered, outcome};
+use writfold_core::gate::{Outcome, outcome};
 
 /// The local directory of one receipt's tails and artifacts.
 pub fn local_dir(ws: &Workspace, run: &str, stem: &str) -> Option<PathBuf> {
@@ -72,6 +74,17 @@ struct Target<'a> {
     premises: &'a [crate::plan::premise::Recorded],
 }
 
+fn open_target(session: &Session<'_>, named: Option<&str>) -> Result<crate::index::query::Rec> {
+    let rec = super::target(session, named)?;
+    if runs::state(session, &rec) == "closed" {
+        return Err(KbError::Refused(format!(
+            "run {} is closed; reopen it with status {} --set open",
+            rec.id, rec.id
+        )));
+    }
+    Ok(rec)
+}
+
 pub(super) fn run(
     ws: &Workspace,
     tool: &GitTool,
@@ -81,13 +94,7 @@ pub(super) fn run(
     now: i64,
 ) -> Result<Output> {
     let session = Session::open(ws, Some(tool), false, now)?;
-    let rec = super::target(&session, named)?;
-    if runs::state(&session, &rec) == "closed" {
-        return Err(KbError::Refused(format!(
-            "run {} is closed; reopen it with status {} --set open",
-            rec.id, rec.id
-        )));
-    }
+    let rec = open_target(&session, named)?;
     let subject = super::locate(&session, &rec, repo, &request.cwd)?.ok_or_else(|| {
         KbError::Refused("no subject repository: run inside one, or pass --repo DIR".into())
     })?;
@@ -126,7 +133,15 @@ pub(super) fn run(
         return judged_records(ws, tool, request, &target, (&records, window), now);
     }
     drop(session);
-    command(ws, tool, request, &target, now)
+    command::record(
+        ws,
+        tool,
+        request,
+        &target,
+        now,
+        || super::inputs::moved(&definition.dir, &definition.inputs),
+        |done, notes| answer(ws, tool, request, (&rec, &subject), done, notes),
+    )
 }
 
 /// The run's records and the window its run-record gates are judged over.
@@ -238,90 +253,6 @@ fn judged_records(
         record: None,
     };
     answer(ws, tool, request, (t.rec, t.subject), done, notes)
-}
-
-/// A command gate: observe the subject, run the command, observe again,
-/// and record the receipt.
-fn command(
-    ws: &Workspace,
-    tool: &GitTool,
-    request: &Request,
-    t: &Target<'_>,
-    now: i64,
-) -> Result<Output> {
-    let (rec, subject, definition) = (t.rec, t.subject, t.definition);
-    let git = tool.admit()?;
-    let patterns = definition.patterns();
-    let wanted = |p: &str| writfold_core::scope::in_scope(&patterns, p);
-    let mut before = subject::snapshot(&git, subject, &wanted)?;
-    before.attach(&git, ws, patterns.iter().copied());
-    let scoped = before.scoped(&patterns);
-    super::repos::readable(&scoped.digest, &patterns)?;
-    let stem = name(&definition.id, now);
-    let local = local_dir(ws, &rec.id, &stem)
-        .ok_or_else(|| KbError::Refused("gates need a KB under Git".into()))?;
-    let artifacts = local.join("artifacts");
-    std::fs::create_dir_all(&artifacts)?;
-    let evaluation = exec::run(
-        definition,
-        &subject.top,
-        &artifacts,
-        t.record.map(|(_, a)| a.id.as_str()),
-    );
-    std::fs::write(local.join("stdout.tail"), &evaluation.stdout.bytes)?;
-    std::fs::write(local.join("stderr.tail"), &evaluation.stderr.bytes)?;
-    let gathered = super::retain::gather(&artifacts, &definition.retain);
-    let mut after = subject::snapshot(&git, subject, &wanted)?;
-    after.attach(&git, ws, patterns.iter().copied());
-    let record_moved = t.record.is_some_and(|(path, about)| {
-        std::fs::read(ws.root.join(path)).map_or(true, |b| receipt::sha(&b) != about.digest)
-    });
-    let premise_moved = super::premises::moved_after(ws, tool, now, t.premises)?;
-    let in_scope = after.commit != before.commit || after.scoped(&patterns) != scoped;
-    let moved = in_scope || record_moved || !premise_moved.is_empty();
-    let inputs_moved = super::inputs::moved(&definition.dir, &definition.inputs);
-    let bytes = receipt::bytes(&Facts {
-        definition,
-        run: &rec.id,
-        repo: &subject.name,
-        commit: before.commit.as_str(),
-        scoped: &scoped,
-        evaluation: &evaluation,
-        subject_moved: moved || inputs_moved.is_some(),
-        recorded: &time::stamp(now),
-        seq: t.seq,
-        kept: (!definition.retain.is_empty()).then_some(&gathered),
-        record: t.record.map(|(_, a)| a),
-        premises: t.premises,
-    });
-    let path = format!("{}/{}/{stem}.json", runs::dir(rec), receipt::DIR);
-    let kept = gathered.kept();
-    let mut notes: Vec<String> = (gathered.missing.iter())
-        .map(|n| format!("retain: {n} was not kept (absent from {{artifacts}}, not a regular file, or past the size cap), so this receipt cannot pass"))
-        .collect();
-    notes.extend(super::premises::moved_note(&premise_moved));
-    notes.extend(inputs_moved.clone());
-    let evidence = (gathered.kept.into_iter())
-        .map(|(name, b)| (super::retain::path(&runs::dir(rec), &stem, &name), b))
-        .collect();
-    publish(ws, request, (&path, bytes), evidence)?;
-    let done = Done {
-        id: &definition.id,
-        path: &path,
-        local: Some(&local),
-        outcome: writfold_core::gate::input::outcome(
-            evaluation.ending,
-            moved,
-            answered(evaluation.ending, &definition.unknown_exit),
-            kept,
-            inputs_moved.is_none(),
-        ),
-        moved: in_scope || record_moved,
-        evaluation: &evaluation,
-        now,
-        record: t.record.map(|(_, a)| a),
-    };
-    answer(ws, tool, request, (rec, subject), done, notes)
 }
 
 struct Done<'a> {

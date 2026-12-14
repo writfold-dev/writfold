@@ -10,6 +10,12 @@
 # Use it to tell a cooperating contributor what the receiver would say,
 # not to keep a candidate out.
 #
+# In the terms of the law of a receiver's inputs (#376, Calculus.received):
+# required approved, definitions approved, procedure candidate, evidence
+# own, which is refused on paper (forge_as_written_refused). `handoff check`
+# below can report received=unknown on a strict pass, not received=yes.
+# Receiver-controlled execution and result binding remain work for #373.
+#
 # Copy it to .github/workflows/ of the protected repository, then make the
 # check "writfold-handoff / handoff" required on the protected branch, with
 # GitHub Actions as its expected source, so a status posted by anything

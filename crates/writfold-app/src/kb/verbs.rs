@@ -18,7 +18,7 @@ pub fn verb(
         return super::gate::verb(common, positional);
     }
     if name == "handoff" {
-        return handoff(common, positional);
+        return super::handoff::verb(common, positional);
     }
     if name == "catalog" {
         return catalog(positional);
@@ -190,21 +190,6 @@ fn repos(common: &Common, positional: &[String]) -> Result<Verb, String> {
         }),
         _ => Err("repos takes no arguments".into()),
     }
-}
-
-/// `handoff check --policy REV --candidate REV [--run ID] [--repo DIR]`.
-fn handoff(common: &Common, positional: &[String]) -> Result<Verb, String> {
-    if positional != ["check"] {
-        return Err(
-            "usage: handoff check --policy REV --candidate REV [--run ID] [--repo DIR]".into(),
-        );
-    }
-    Ok(Verb::Handoff {
-        policy: super::writes::need(common, "handoff check", "policy")?,
-        candidate: super::writes::need(common, "handoff check", "candidate")?,
-        run: super::writes::get(common, "run"),
-        repo: super::writes::get(common, "repo").map(std::path::PathBuf::from),
-    })
 }
 
 /// `catalog diff NAME` and `catalog check [NAME]` (#86).

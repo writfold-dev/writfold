@@ -185,12 +185,18 @@ deliveries (offline candidates: the exact payload, checked mechanically; nothing
   deliver status [CANDIDATE] [--all] [--run ID]
                                    each candidate's checks (exit 0 only if all are met)
 
-handoff (a receiver's check; nothing is run):
+handoff (a receiver's check, and the receiver itself):
   handoff check --policy REV --candidate REV [--run ID] [--repo DIR]
                                    every gate .writfold/handoff.toml requires at the policy revision,
                                    judged on the candidate commit from the run's receipts under the
                                    policy's definitions: accepted only on a current mechanical pass
-                                   for each (exit 0); a waiver, a skip or a changed definition refuses
+                                   for each (exit 0); a waiver, a skip or a changed definition refuses;
+                                   nothing is run (received=unknown on a pass with distinct commits)
+  handoff receive --protected REF --old OLD --candidate NEW [--repo DIR] [--project NAME] [--objects DIR]
+                                   OLD and NEW are full commit OIDs. The full ref must point to OLD.
+                                   Each gate runs in a fresh checkout of NEW with the
+                                   policy's .writfold/, recording into one fresh run;
+                                   that run is judged: exit 0 only when received=yes
 
 catalogs (a project's JSON inventory as reviewable asset records; .writfold/catalogs/<name>.toml):
   catalog diff NAME                a Git patch of the asset records the catalog's input wants

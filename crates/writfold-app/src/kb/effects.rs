@@ -104,6 +104,7 @@ deliver posted | always | index | no | - a write by design: a posted statement
 deliver match | never | index | no | deliver match --from README.md
 deliver status | never | index | no | deliver status
 handoff check | never | index | no | handoff check --policy HEAD --candidate HEAD
+handoff receive | always | index | gate command | - a write by design: the receiver's run and its receipts
 catalog diff | never | index | no | catalog diff assets
 catalog check | never | index | no | catalog check
 plan set | always | index | no | - a write by design: the run graph

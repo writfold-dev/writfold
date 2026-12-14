@@ -6,7 +6,7 @@ implementation: in-progress
 authors:
   - tknawara
 created: 2026-12-05
-updated: 2026-12-13
+updated: 2026-12-14
 issue: "https://github.com/writfold-dev/writfold/issues/376"
 milestone: "v0.6.0-dev.74"
 supersedes: []
@@ -142,7 +142,7 @@ strict check, not evidence that its origin was good.
 ## Behaviour
 
 ```sh
-writfold kb handoff receive --protected refs/heads/main --candidate NEW
+writfold kb handoff receive --protected refs/heads/main --old OLD --candidate NEW
 writfold kb handoff check --policy BASE --candidate NEW --run RUN
 ```
 
@@ -152,7 +152,7 @@ checks, example excerpts in the order above:
 
 ```text
 # note: origins: required=approved definitions=approved procedure=own evidence=own
-# note: this call ran the gates; the launcher and private KB are the receiver's responsibility
+# note: this call ran the required gates; the launcher and private KB are the receiver's responsibility
 # … handoff=accepted received=yes
 
 # note: origins: required=given definitions=given procedure=given evidence=given
@@ -180,8 +180,9 @@ with the four named strings. Keep `handoff`, the strict rows and counts.
 1. The receiver installs the hook and chooses the repository, protected
    full ref, binary, project and receiver-only KB, outside the push. The
    hook ignores other refs, refuses creation and deletion of the protected
-   ref, and calls `receive` once per protected update with the actual new
-   OID. Require the policy pin to match the update's old OID. A missing or
+   ref, and calls `receive` once per protected update with the full old
+   and new commit OIDs. `--old` checks the independently read protected
+   tip for consistency; it is not authority to choose the policy. A missing or
    changed tip is not a fallback to `HEAD` or to the candidate.
 2. Resolve and pin both commits once from local Git, including quarantined
    objects. If they coincide, `receive` refuses **before** executing any
@@ -289,3 +290,11 @@ For v0.6.0-dev.74:
 - 2026-12-13: Added the unwired `receiver` kernel, calculus, links and mutant
   declarations. These sources do not constitute a recorded proof run. The CLI
   and recipes must wait for verification of the integrated tree.
+- 2026-12-14: Wired the local verbs after the integrated claims record
+  (`10cbbf37`). Require `--old OLD` with `--candidate NEW` as full OIDs
+  for `receive`; only `check` takes revision expressions. Bind all required
+  repository command gates before opening a run. Recreate the detached
+  checkout and restore the same literal policy bytes for each command.
+  Missing commands abort without a verdict; an empty but complete set
+  remains a strict refusal. Local fixture tests are not release gates or
+  evidence of hosted enforcement.

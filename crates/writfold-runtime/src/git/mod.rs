@@ -33,6 +33,7 @@ mod kb_revision;
 mod kb_upstream;
 mod objects;
 mod profile;
+mod receive;
 mod tree;
 
 mod traversal;
@@ -51,6 +52,7 @@ pub use kb_renames::{Renames, kb_renames};
 pub use kb_revision::kb_revision_commit;
 pub use kb_upstream::{KbUpstream, kb_anchored, kb_is_ancestor, kb_upstream};
 pub use objects::{GitBlob, GitEntry};
+pub use receive::{PolicyFile, receive_checkout, receive_files, receive_init, receive_tip};
 use std::time::Duration;
 pub use tree::{TreeBlob, pinned_blobs, pinned_tree};
 use writfold_domain::ByteCount;

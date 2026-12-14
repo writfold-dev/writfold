@@ -14,6 +14,7 @@ mod find_where;
 mod flags;
 mod gate;
 mod guard;
+mod handoff;
 mod hook;
 mod investigation;
 mod kinds;

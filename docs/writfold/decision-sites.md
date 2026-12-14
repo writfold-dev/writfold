@@ -263,6 +263,18 @@ are parts of rows above (W1, G2, G3), read more finely.
 One more site of this shape is already above: a gate whose command is a query is a second snapshot (G1,
 seam 7).
 
+**Now, [#376](../rfcs/2026-12-05-receiver-origins.md).** V1: `handoff/origins.rs` supplies
+`receiver::received` (`received_implements` → `Calculus.received`) with four `given` fields for
+`check`, except that both policy fields are `candidate` on a shared commit. V2: `receive` binds the
+policy TOML and adjacent files at the old tip once; `check` still resolves adjacent files on disk.
+V3–V4: the installed hook selects the protected update. `handoff/receive.rs` checks the exact ref
+against the old OID, refuses creation, deletion and identical commits, runs the approved commands
+in disposable checkouts and judges only its fresh run against the pinned candidate. The origins are
+`approved, approved, own, own` under the [deployment conditions](../guide/receiver.md). These
+bindings are tested IO (`handoff_receive.rs`, `receiver_hook.rs`), not proved isolation. V5 remains
+advisory until #373: even granting three trustworthy inputs, a candidate-controlled procedure is
+refused (`Calculus.forge_as_written_refused`).
+
 ### A refusal and its call (8)
 
 Added for [#392](https://github.com/writfold-dev/writfold/issues/392) ([RFC](../rfcs/2026-12-04-refusal-accounts-for-its-call.md)),

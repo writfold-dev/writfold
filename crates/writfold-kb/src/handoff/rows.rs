@@ -124,7 +124,7 @@ pub fn answer(
     }
     let ids: Vec<&str> = judged.iter().map(|j| j.id.as_str()).collect();
     answer.notes.push(format!(
-        "judged candidate {} against policy {named} = {shown}; required: {} ({}); evidence: run {}; nothing was run",
+        "judged candidate {} against policy {named} = {commit}; required: {} ({}); evidence: run {}",
         candidate.as_str(),
         ids.join(", "),
         super::policy::FILE,
