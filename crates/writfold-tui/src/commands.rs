@@ -1,8 +1,8 @@
 //! The command rows (`c`): ids and commands of what is on screen, as
 //! borderless full-width lines a terminal selection copies cleanly. Ids
 //! and paths are `#` comment lines; a command is printed whole, exactly
-//! as the verb gave it, broken at a space with a trailing ` \` when it is
-//! longer than the frame. `watch` runs none of them.
+//! as the verb gave it, or replaced with a comment if it cannot be
+//! copied intact. `watch` runs none of them.
 use crate::app::{App, View};
 use crate::kb_state::Mode;
 use crate::lines::more;
@@ -109,31 +109,102 @@ fn kb_rows(app: &App) -> (String, Vec<String>) {
     (format!("commands for this record · {HEAD}"), out)
 }
 
-/// Lines no wider than `width` cells: a longer command breaks at a space
-/// and ends in ` \`; a longer comment continues on a `#` line.
-pub fn wrap(lines: &[String], width: usize) -> Vec<String> {
-    let cells = |s: &str| s.chars().count();
-    let mut out = Vec::new();
-    for line in lines {
-        let comment = line.starts_with('#');
-        let (tail, lead) = if comment { ("", "#   ") } else { (" \\", "  ") };
-        let mut row = String::new();
-        let mut fresh = true;
-        for word in line.split(' ') {
-            if !fresh && cells(&row) + 1 + cells(word) + cells(tail) > width {
-                out.push(format!("{row}{tail}"));
-                row = lead.to_owned();
-                fresh = true;
+const RESIZE: &str = "# Line hidden: resize the terminal wider to copy it.";
+const UNPRINTABLE: &str = "# Line hidden: text cannot be copied safely in a terminal.";
+
+/// Break only between words. In particular, `shell_word` encodes a literal
+/// apostrophe by closing the single quotes, escaping it, then reopening them.
+fn words(line: &str) -> impl Iterator<Item = &str> {
+    let mut quote = None;
+    let mut escaped = false;
+    line.split(move |c| {
+        if escaped {
+            escaped = false;
+        } else if c == '\\' && quote != Some('\'') {
+            escaped = true;
+        } else if quote == Some(c) {
+            quote = None;
+        } else if quote.is_none() {
+            if matches!(c, '\'' | '"') {
+                quote = Some(c);
             }
-            if !fresh {
-                row.push(' ');
-            }
-            row.push_str(word);
-            fresh = false;
+            return c == ' ';
         }
-        out.push(row);
+        false
+    })
+}
+
+/// Measure the same graphemes as Paragraph, which drops zero-cell symbols.
+fn cells(text: &str) -> usize {
+    ratatui::text::Span::raw(text)
+        .styled_graphemes(ratatui::style::Style::default())
+        .map(|g| crate::rail_text::width(g.symbol))
+        .sum()
+}
+
+fn block(line: &str, width: usize, room: usize) -> Vec<String> {
+    let hidden = |message: &str| vec![message.chars().take(width).collect()];
+    if line.chars().any(|c| {
+        c.is_control() || matches!(c, '\u{2028}' | '\u{2029}') || crate::measure::cell(c) == 0
+    }) {
+        return hidden(UNPRINTABLE);
     }
+    if cells(line) <= width {
+        return vec![line.into()];
+    }
+    if line.starts_with('#') {
+        return hidden(RESIZE);
+    }
+    let mut out = Vec::new();
+    let mut row = String::new();
+    let mut used = 0;
+    let mut words = words(line).peekable();
+    while let Some(word) = words.next() {
+        let need = cells(word);
+        let tail = if words.peek().is_some() { 2 } else { 0 };
+        if used + 1 + need + tail > width && !row.is_empty() {
+            out.push(format!("{row} \\"));
+            row = "  ".into();
+            used = 2;
+        } else if !row.is_empty() {
+            row.push(' ');
+            used += 1;
+        }
+        if used + need + tail > width || out.len() >= room {
+            return hidden(RESIZE);
+        }
+        row.push_str(word);
+        used += need;
+    }
+    out.push(row);
     out
+}
+
+/// Lines no wider than `width` cells, with continuations between arguments.
+pub fn wrap(lines: &[String], width: usize) -> Vec<String> {
+    lines
+        .iter()
+        .flat_map(|line| block(line, width, ROWS - 2))
+        .collect()
+}
+
+fn fitting(heights: impl Iterator<Item = usize>, room: usize) -> usize {
+    let mut used = 0;
+    heights
+        .take_while(|height| {
+            used += height;
+            used <= room
+        })
+        .count()
+}
+
+/// Scroll by logical lines so neither edge can cut through a command.
+fn page<'a>(blocks: &'a [Vec<String>], room: usize, scroll: &mut u16) -> &'a [Vec<String>] {
+    let last = blocks.len() - fitting(blocks.iter().rev().map(Vec::len), room);
+    *scroll = (*scroll).min(u16::try_from(last).unwrap_or(u16::MAX));
+    let remaining = &blocks[usize::from(*scroll)..];
+    let count = fitting(remaining.iter().map(Vec::len), room);
+    &remaining[..count]
 }
 
 /// Replace the bottom rows of the frame with the command rows.
@@ -141,13 +212,10 @@ pub fn draw(frame: &mut Frame<'_>, app: &mut App) {
     let area = frame.area();
     let width = usize::from(area.width.saturating_sub(1));
     let (head, lines) = rows(app);
-    let body = wrap(&lines, width);
     let room = (ROWS - 2).min(usize::from(area.height.saturating_sub(4)));
-    let last = body.len().saturating_sub(room);
-    app.commands_scroll = app.commands_scroll.min(u16::try_from(last).unwrap_or(0));
-    let start = usize::from(app.commands_scroll);
-    let shown: Vec<&String> = body.iter().skip(start).take(room).collect();
-    let more = if body.len() > room {
+    let blocks: Vec<_> = lines.iter().map(|line| block(line, width, room)).collect();
+    let shown = page(&blocks, room, &mut app.commands_scroll);
+    let more = if shown.len() < blocks.len() {
         "j/k scroll   any other key closes"
     } else {
         "any key closes"
@@ -160,7 +228,7 @@ pub fn draw(frame: &mut Frame<'_>, app: &mut App) {
         ),
         style::style(app.look, crate::lines::Tone::Head),
     )];
-    rows.extend(shown.into_iter().map(|l| Line::raw(format!(" {l}"))));
+    rows.extend(shown.iter().flatten().map(|l| Line::raw(format!(" {l}"))));
     rows.push(Line::styled(format!(" {more}"), dim));
     let height = u16::try_from(rows.len())
         .unwrap_or(u16::MAX)
@@ -171,24 +239,5 @@ pub fn draw(frame: &mut Frame<'_>, app: &mut App) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::wrap;
-
-    #[test]
-    fn long_commands_break_at_spaces_with_a_continuation() {
-        let line = "writfold kb gate cover review-list tests supported REF… --by WHO".to_owned();
-        let rows = wrap(std::slice::from_ref(&line), 30);
-        assert!(rows.len() > 1, "{rows:?}");
-        for row in &rows[..rows.len() - 1] {
-            assert!(row.ends_with(" \\") && row.chars().count() <= 30, "{row}");
-        }
-        let joined: String = rows
-            .iter()
-            .map(|r| r.trim_end_matches(" \\").trim_start().to_owned())
-            .collect::<Vec<_>>()
-            .join(" ");
-        assert_eq!(joined, line);
-        let comment = wrap(&["# step a/b/c/d/e/f/g/h/i/j/k/l/m".into()], 12);
-        assert!(comment.iter().all(|r| r.starts_with('#')), "{comment:?}");
-    }
-}
+#[path = "commands_tests.rs"]
+mod tests;

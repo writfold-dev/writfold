@@ -248,8 +248,13 @@ readable lines. Committed:
 `c` replaces the bottom rows of the frame with borderless, full-width lines a
 terminal selection copies cleanly: the run and step ids and the files to read
 as `#` comment lines, then each suggested command whole, exactly as the verb
-gave it. A command longer than the frame breaks at a space and ends in ` \`,
-so the copy still runs. In the Gates, Inbox, Guards and Resume views the rows
+gave it. Long commands break between arguments with a trailing ` \`; copy all
+of the lines together. Scrolling keeps each command whole. If an argument is
+too wide or the command needs more rows than the panel has, a `#` comment
+asks you to widen the terminal instead. Lines with control or zero-width
+characters are hidden because a terminal copy can lose them.
+
+In the Gates, Inbox, Guards and Resume views the rows
 list every `next`, `read`, `confirm` and `accept` of the view under a `# name`
 line; in KB mode they name the record and its file and the verbs the inspector
 asked. At most ten rows; `j`/`k` scroll; any other key closes. `watch` runs

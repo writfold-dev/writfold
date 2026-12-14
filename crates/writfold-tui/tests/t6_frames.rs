@@ -96,3 +96,89 @@ fn command_rows_are_whole_and_borderless() -> TestResult {
     assert!(!app.commands, "any other key closes the rows");
     Ok(())
 }
+
+fn gates_with_run(w: &support::World, id: &str) -> TestResult<App> {
+    let dir = w.kb.join("runs/copy-test");
+    std::fs::create_dir_all(&dir)?;
+    let manifest = serde_json::json!({"run_id": id, "task": "Copy test", "state": "open"});
+    std::fs::write(dir.join("manifest.json"), manifest.to_string())?;
+    let mut app = App::new(w.source(), Some(id));
+    assert_eq!(app.run_id(), Some(id));
+    app.key(Key::Char('g'));
+    app.key(Key::Char('c'));
+    assert!(
+        writfold_tui::commands::rows(&app)
+            .1
+            .iter()
+            .any(|line| line.starts_with("writfold kb gate run "))
+    );
+    Ok(app)
+}
+
+#[test]
+fn gate_copy_never_clips_a_run_argument() -> TestResult {
+    let w = support::world("gate-copy-width")?;
+    // With a three-cell gutter the last continuation can hold exactly 57 cells.
+    // TestBackend leaves a blank cell after each double-width glyph.
+    for (run, argument) in [
+        ("a".repeat(58), "a".repeat(58)),
+        ("界".repeat(28), format!("'{}'", "界 ".repeat(28))),
+        ("a b".repeat(20), format!("'{}'", "a b".repeat(20))),
+    ] {
+        let mut app = gates_with_run(&w, &run)?;
+        let narrow =
+            command_rows(&support::projection::rows(&render(&mut app, 60, 12)?)).join("\n");
+        assert!(!narrow.contains("writfold kb"), "{narrow}");
+        assert!(narrow.contains("wider"), "{narrow}");
+        let wide = command_rows(&support::projection::rows(&render(&mut app, 110, 12)?)).join("\n");
+        assert!(
+            wide.contains(&format!("writfold kb gate run fail --run {argument}")),
+            "{wide}"
+        );
+    }
+    let id = "a".repeat(57);
+    let mut app = gates_with_run(&w, &id)?;
+    let narrow = command_rows(&support::projection::rows(&render(&mut app, 60, 12)?));
+    assert!(
+        narrow.iter().any(|row| row == &format!("   {id}")),
+        "{narrow:#?}"
+    );
+    for run in ["a\nb", "a\tb", "a\u{200b}b"] {
+        let mut app = gates_with_run(&w, run)?;
+        let text = command_rows(&support::projection::rows(&render(&mut app, 110, 12)?)).join("\n");
+        assert!(!text.contains("writfold kb"), "{text}");
+        assert!(text.contains("hidden"), "{text}");
+    }
+    Ok(())
+}
+
+#[test]
+fn gate_copy_scrolls_whole_commands_without_splitting_quoted_ids() -> TestResult {
+    let w = support::world("gate-copy-scroll")?;
+    let mut app = gates_with_run(&w, "owner's  release candidate  number 1")?;
+    let quoted = r"'owner'\''s  release candidate  number 1'";
+    let mut reached_last = false;
+    for key in ['j', 'k'] {
+        for _ in 0..10 {
+            let rows = command_rows(&support::projection::rows(&render(&mut app, 60, 12)?));
+            let mut pending = false;
+            for row in &rows {
+                let line = row.trim();
+                if pending {
+                    assert_eq!(line, quoted, "{rows:#?}");
+                    pending = false;
+                } else if line.starts_with("writfold kb gate run ") {
+                    assert!(line.ends_with(" --run \\"), "{rows:#?}");
+                    reached_last |= line.contains("run todo ");
+                    pending = true;
+                } else {
+                    assert!(!row.starts_with("   "), "orphan continuation: {rows:#?}");
+                }
+            }
+            assert!(!pending, "{rows:#?}");
+            app.key(Key::Char(key));
+        }
+    }
+    assert!(reached_last);
+    Ok(())
+}
