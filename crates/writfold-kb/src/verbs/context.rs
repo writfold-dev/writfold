@@ -41,32 +41,65 @@ pub fn context(
         Resolved::None => return unknown(session, "unresolved-id", target, &[]),
     };
     let mut answer = Answer::default();
-    answer.rows.push(primary(session, &rec));
+    let home = query::record(&session.conn, &format!("dossier:{}", rec.id))?;
+    let mut row = primary(session, &rec);
+    let live = super::why::live(&rec);
+    let mut details = Vec::new();
+    if live {
+        let source = super::decision_source::read(session, &rec);
+        row.more
+            .push(super::decision::acceptance(&rec, &source, &mut answer));
+        if session.at.is_none() {
+            details = super::decision::context(
+                session,
+                &rec,
+                source.is_ok(),
+                home.as_ref(),
+                &mut row,
+                &mut answer,
+            );
+        }
+    }
+    answer.rows.push(row);
     let mut shown: BTreeSet<String> = BTreeSet::from([rec.id.clone()]);
     siblings(session, &rec, &mut answer, &mut shown)?;
     neighbours(session, &rec, &mut answer, &mut shown, (depth, rels))?;
     answer
         .notes
         .extend(super::impact::rel_notes(session, rels)?);
-    dossier(session, &rec, &mut answer)?;
+    if let Some(file) = &home {
+        dossier(session, file, &mut answer)?;
+    }
     runs(session, &rec, &mut answer, &shown)?;
+    if !live && session.at.is_none() {
+        details = cached(session, &rec, home.as_ref(), &mut answer)?;
+    }
+    answer.rows.extend(details);
+    super::material::append(session, &rec, &mut answer)?;
+    Ok(answer)
+}
+
+fn cached(
+    session: &Session<'_>,
+    rec: &Rec,
+    home: Option<&Rec>,
+    answer: &mut Answer,
+) -> Result<Vec<Row>> {
     let mut paths = vec![rec.path.clone()];
-    if let Some(dossier) = query::record(&session.conn, &format!("dossier:{}", rec.id))? {
-        paths.push(dossier.path);
+    if let Some(file) = home {
+        paths.push(file.path.clone());
     }
     let (rows, unchecked) = cached_verdicts(session, &paths, 5)?;
     if !rows.is_empty() {
         answer.counts.push(("stale", rows.len()));
     }
-    answer.rows.extend(rows);
     if unchecked > 0 {
         answer.notes.push(format!(
             "{unchecked} citation(s) in the home files have no cached verdict; run `writfold kb stale {}`",
             rec.path
         ));
     }
-    super::material::append(session, &rec, &mut answer)?;
-    Ok(answer)
+    Ok(rows)
 }
 
 fn primary(session: &Session<'_>, rec: &Rec) -> Row {
@@ -200,10 +233,7 @@ fn neighbours(
     Ok(())
 }
 
-fn dossier(session: &Session<'_>, rec: &Rec, answer: &mut Answer) -> Result<()> {
-    let Some(dossier) = query::record(&session.conn, &format!("dossier:{}", rec.id))? else {
-        return Ok(());
-    };
+fn dossier(session: &Session<'_>, dossier: &Rec, answer: &mut Answer) -> Result<()> {
     let mut statement = session
         .conn
         .prepare_cached("SELECT name, line_first FROM sections WHERE path = ?1 ORDER BY ord")?;
@@ -212,7 +242,7 @@ fn dossier(session: &Session<'_>, rec: &Rec, answer: &mut Answer) -> Result<()> 
             Ok((r.get::<_, String>(0)?, r.get::<_, u32>(1)?))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    let mut row = record_row(session, &dossier);
+    let mut row = record_row(session, dossier);
     for (name, line) in headings {
         row.more.push(More {
             extra: Vec::new(),

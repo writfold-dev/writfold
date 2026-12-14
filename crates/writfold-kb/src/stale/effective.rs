@@ -153,3 +153,71 @@ pub fn cites(conn: &Connection, path: &str) -> Result<Vec<Cite>> {
         .collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(found)
 }
+
+/// Visit non-illustrative occurrences in a raw prefix, charging even the
+/// illustrative rows. The one row beyond the prefix is never decoded.
+pub(crate) fn visit_prefix(
+    conn: &Connection,
+    path: &str,
+    room: &mut usize,
+    mut take: impl FnMut(Cite),
+) -> rusqlite::Result<bool> {
+    let limit = i64::try_from(room.saturating_add(1)).unwrap_or(i64::MAX);
+    let mut statement = conn.prepare_cached(&prefix_sql())?;
+    let mut rows = statement.query((path, limit))?;
+    while let Some(row) = rows.next()? {
+        if *room == 0 {
+            return Ok(true);
+        }
+        *room = room.saturating_sub(1);
+        if !row.get::<_, bool>("illustrative")? {
+            take(crate::verbs::stale::read_cite(row)?);
+        }
+    }
+    Ok(false)
+}
+
+fn prefix_sql() -> String {
+    format!(
+        "SELECT {}, illustrative FROM citations WHERE path = ?1 ORDER BY ord LIMIT ?2",
+        crate::verbs::stale::CITE_COLUMNS
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn prefix_seeks_by_path_and_charges_raw_rows_without_decoding_lookahead() -> Result<()> {
+        let db = Connection::open_in_memory()?;
+        db.execute_batch(crate::index::schema::DDL)?;
+        let plan = format!("EXPLAIN QUERY PLAN {}", prefix_sql());
+        let steps = db
+            .prepare(&plan)?
+            .query_map(("a", 3), |r| r.get::<_, String>(3))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        assert_eq!(steps.len(), 1, "{steps:?}");
+        assert!(
+            steps
+                .iter()
+                .any(|s| s.contains("SEARCH citations USING INDEX") && s.contains("(path=?)")),
+            "{steps:?}"
+        );
+        db.execute_batch(
+            "INSERT INTO citations(path,ord,line,illustrative,complete,fields,raw) VALUES
+            ('a',2,'bad line',0,1,'',''),('a',1,22,0,1,'',''),('a',0,1,1,1,'',''),('b',0,33,0,1,'','');",
+        )?;
+        let mut room = 2;
+        let mut seen = Vec::new();
+        assert!(visit_prefix(&db, "a", &mut room, |c| seen.push(c.line))?);
+        assert_eq!((room, seen), (0, vec![22]));
+        assert!(visit_prefix(&db, "b", &mut room, |_| {})?);
+        assert!(!visit_prefix(&db, "c", &mut room, |_| {})?);
+        let mut budget = 4;
+        assert!(visit_prefix(&db, "a", &mut budget, |_| {}).is_err());
+        assert_eq!(budget, 1);
+        assert!(!visit_prefix(&db, "b", &mut budget, |_| {})?);
+        Ok(())
+    }
+}

@@ -99,6 +99,11 @@ impl<'a> Session<'a> {
         view.shown(&self.conn, self.now, cite)
     }
 
+    /// Whether the passive verdicts read so far used incomplete declarations.
+    pub(crate) fn verdict_faulted(&self) -> bool {
+        self.view.get().is_some_and(|view| !view.faults.is_empty())
+    }
+
     /// The current text of a KB file (the snapshot the pin names).
     pub fn text(&self, path: &str) -> Option<String> {
         std::fs::read_to_string(self.ws.root.join(path)).ok()

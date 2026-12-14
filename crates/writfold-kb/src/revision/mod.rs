@@ -109,7 +109,7 @@ fn cited_record(session: &Session<'_>, cite: &Cite) -> Result<Option<Rec>> {
 
 /// A shown verdict's name as the kernel's word; one never checked is
 /// unverifiable.
-fn named(verdict: &str) -> K {
+pub(crate) fn named(verdict: &str) -> K {
     match verdict {
         "fresh" => K::Fresh,
         "moved" => K::Moved,

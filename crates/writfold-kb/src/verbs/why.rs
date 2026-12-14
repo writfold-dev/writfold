@@ -1,5 +1,5 @@
 //! `why <id|text>`: why did we decide X.
-use super::{BOUNDARY, record_row, stale::verdict_row, unknown};
+use super::{BOUNDARY, decision, decision_source, record_row, unknown};
 use crate::emit::{Answer, More, Row};
 use crate::error::Result;
 use crate::index::query::{self, Rec, Resolved};
@@ -26,8 +26,8 @@ fn rank(status: Option<&str>) -> u8 {
     }
 }
 
-fn live(status: Option<&str>) -> bool {
-    rank(status) <= 1
+pub(super) fn live(rec: &Rec) -> bool {
+    rec.kind == "decision" && rank(rec.status.as_deref()) <= 1
 }
 
 /// Candidate decisions: an exact target, then title, ID or `target` text,
@@ -69,7 +69,7 @@ pub fn why(session: &Session<'_>, text: &str, sections: &[String]) -> Result<Ans
     let mut found: Vec<(Rec, Vec<String>)> = Vec::new();
     for rec in candidates(session, text)? {
         let (rec, chain, told) = follow(session, rec)?;
-        let live = told && live(rec.status.as_deref());
+        let live = told && live(&rec);
         if live && answered.insert(rec.id.clone()) {
             found.push((rec, chain));
         } else if !live && !others.iter().any(|o: &Rec| o.id == rec.id) {
@@ -91,18 +91,7 @@ pub fn why(session: &Session<'_>, text: &str, sections: &[String]) -> Result<Ans
                 &b.id,
             ))
     });
-    for (rec, chain) in &found {
-        answer.rows.push(decision(session, rec, chain, sections)?);
-    }
-    let flagged = answer
-        .rows
-        .iter()
-        .flat_map(|row| &row.more)
-        .filter(|more| more.label == "cite" && more.flags.iter().any(|f| f != "unchecked"))
-        .count();
-    if flagged > 0 {
-        answer.counts.push(("stale", flagged));
-    }
+    live_rows(session, &found, sections, &mut answer)?;
     if found.is_empty() {
         if others.is_empty() {
             answer = unknown(session, "no-accepted-decision", text, &[])?;
@@ -133,11 +122,36 @@ pub fn why(session: &Session<'_>, text: &str, sections: &[String]) -> Result<Ans
     Ok(answer)
 }
 
-fn decision(
+fn live_rows(
+    session: &Session<'_>,
+    found: &[(Rec, Vec<String>)],
+    sections: &[String],
+    answer: &mut Answer,
+) -> Result<()> {
+    let limit = super::impact::work();
+    let mut room = limit;
+    for (index, (rec, chain)) in found.iter().enumerate() {
+        let source = if index < limit {
+            decision_source::read(session, rec)
+        } else {
+            Err(decision_source::Gap::Limit)
+        };
+        let mut row = decision_row(session, rec, chain, sections, source.as_deref().ok())?;
+        row.more.push(decision::acceptance(rec, &source, answer));
+        if session.at.is_none() {
+            decision::why(session, rec, source.is_ok(), &mut room, &mut row, answer)?;
+        }
+        answer.rows.push(row);
+    }
+    Ok(())
+}
+
+fn decision_row(
     session: &Session<'_>,
     rec: &Rec,
     chain: &[String],
     sections: &[String],
+    source: Option<&str>,
 ) -> Result<Row> {
     let mut row = record_row(session, rec);
     let decided = rec
@@ -148,14 +162,14 @@ fn decision(
         .clone()
         .or(rec.created.clone())
         .unwrap_or_else(|| "undated".into());
-    let line = crate::parse::field_line(&session.text(&rec.path).unwrap_or_default(), "decided_by");
+    let line = source.map(|text| crate::parse::field_line(text, "decided_by"));
     row.more.push(More {
         extra: Vec::new(),
         status: None,
         label: "decided",
         text: format!("by {decided} on {when}"),
         path: Some(rec.path.clone()),
-        line: Some(line),
+        line,
         flags: Vec::new(),
     });
     for old in chain {
@@ -165,41 +179,9 @@ fn decision(
             ..More::default()
         });
     }
-    row.more.extend(rationale(session, rec, sections)?);
-    row.more.extend(super::tracker::lines(session, rec)?);
-    let cites = crate::stale::effective::cites(&session.conn, &rec.path)?;
-    for cite in cites.into_iter().take(5) {
-        let line = cite.line;
-        let effective = session.shown(&cite)?;
-        let verdict =
-            (effective.as_ref()).map_or_else(|| "unchecked".to_owned(), |s| s.verdict.clone());
-        let head = effective.as_ref().and_then(|s| s.head.clone());
-        let moved = effective
-            .as_ref()
-            .map(|s| s.moved.clone())
-            .unwrap_or_default();
-        let shown = verdict_row(&rec.path, line, &cite.raw, &verdict, head.as_deref(), moved);
-        let mut flags = if verdict == "fresh" {
-            Vec::new()
-        } else {
-            shown.flags
-        };
-        let recorded = effective.and_then(|s| s.recorded);
-        if recorded.is_some() {
-            flags.push("recorded".into());
-        }
-        let when = recorded.map(|r| format!(" recorded {} in {}", r.checked_at, r.path));
-        row.more.push(More {
-            extra: Vec::new(),
-            status: None,
-            label: "cite",
-            text: format!("{} [{verdict}]{}", shown.id, when.unwrap_or_default()),
-            path: Some(rec.path.clone()),
-            line: Some(line),
-            flags,
-        });
-        row.more
-            .extend(crate::revision::lines(session, &cite, &verdict)?);
+    if let Some(text) = source {
+        row.more.extend(rationale_in(session, rec, sections, text)?);
+        row.more.extend(super::tracker::lines(session, rec)?);
     }
     Ok(row)
 }
@@ -207,6 +189,20 @@ fn decision(
 /// `why:` lines: the first configured rationale section present, its first
 /// paragraph (up to three lines); else the summary.
 pub(crate) fn rationale(session: &Session<'_>, rec: &Rec, names: &[String]) -> Result<Vec<More>> {
+    rationale_in(
+        session,
+        rec,
+        names,
+        &session.text(&rec.path).unwrap_or_default(),
+    )
+}
+
+fn rationale_in(
+    session: &Session<'_>,
+    rec: &Rec,
+    names: &[String],
+    source: &str,
+) -> Result<Vec<More>> {
     let mut statement = session.conn.prepare_cached(
         "SELECT name, line_first, line_last FROM sections WHERE path = ?1 ORDER BY ord",
     )?;
@@ -227,11 +223,11 @@ pub(crate) fn rationale(session: &Session<'_>, rec: &Rec, names: &[String]) -> R
     let mut out = Vec::new();
     if let Some((_, first, last)) = section {
         let mut started = false;
-        for (offset, text) in session
-            .lines(&rec.path, first + 1, *last)
-            .into_iter()
-            .enumerate()
-        {
+        let lines = source
+            .lines()
+            .skip(usize::try_from(*first).unwrap_or(usize::MAX))
+            .take(usize::try_from(last.saturating_sub(*first)).unwrap_or(0));
+        for (offset, text) in lines.enumerate() {
             let text = text.trim().to_owned();
             if text.is_empty() {
                 if started { break } else { continue }

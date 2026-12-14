@@ -41,8 +41,7 @@ fn keys(kind: &str) -> &'static [&'static str] {
     }
 }
 
-fn fields(session: &Session<'_>, rec: &Rec) -> Vec<More> {
-    let text = session.text(&rec.path).unwrap_or_default();
+fn fields(text: Option<&str>, rec: &Rec) -> Vec<More> {
     let json = rec.path.ends_with(".json");
     let names: Vec<String> = if rec.kind == "project" {
         serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(&rec.extra)
@@ -55,18 +54,20 @@ fn fields(session: &Session<'_>, rec: &Rec) -> Vec<More> {
         .iter()
         .filter_map(|key| {
             let value = rec.field(key)?;
-            let line = if json {
-                line_of(&text, key)
-            } else {
-                field_line(&text, key)
-            };
+            let line = text.map(|s| {
+                if json {
+                    line_of(s, key)
+                } else {
+                    field_line(s, key)
+                }
+            });
             Some(More {
                 extra: Vec::new(),
                 status: None,
                 label: "field",
                 text: format!("{key}={value}"),
                 path: Some(rec.path.clone()),
-                line: Some(line),
+                line,
                 flags: Vec::new(),
             })
         })
@@ -80,12 +81,20 @@ pub fn status(session: &Session<'_>, target: &str) -> Result<Answer> {
         Resolved::None => return no_record(session, target),
     };
     let mut row = record_row(session, &rec);
-    row.more.extend(fields(session, &rec));
+    let mut answer = Answer::default();
+    if super::why::live(&rec) {
+        let source = super::decision_source::read(session, &rec);
+        row.more.extend(fields(source.as_deref().ok(), &rec));
+        row.more
+            .push(super::decision::acceptance(&rec, &source, &mut answer));
+    } else {
+        let text = session.text(&rec.path).unwrap_or_default();
+        row.more.extend(fields(Some(&text), &rec));
+    }
     if rec.kind == "decision" && rec.status.as_deref() == Some("superseded") {
         let chain = crate::revision::chain::walk(session, rec.clone())?;
         row.more.extend(crate::revision::chain::line(&chain));
     }
-    let mut answer = Answer::default();
     answer.rows.push(row);
     answer.rows.extend(trackers(session, &rec)?);
     super::tracker::status(session, &rec, &mut answer)?;
