@@ -2,7 +2,7 @@
 rfc: "2026-12-05-receiver-origins"
 title: "Law P at the receiver: whose inputs decided a handoff?"
 status: accepted
-implementation: in-progress
+implementation: complete
 authors:
   - tknawara
 created: 2026-12-05

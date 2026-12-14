@@ -145,7 +145,9 @@ never fails, result as stated):
   `words_applies` from `Calculus.word_doubt_keeps_rule`). The kernel's
   parameter is `tool`, not `name`, which Lean reserves.
 
-In preparation for dev.74 (not wired, not yet qualified):
+For dev.74, the full claims run recorded in `10cbbf37` preceded wiring
+both decisions. It establishes the kernel properties, not the Git, file or
+process boundaries exercised by the integration tests:
 
 - Law P at the receiver (#376): `receiver::{origin_fact,both_facts,received}`
   and the four origins of a verdict. `Writfold/Conform/Receiver.lean` links
