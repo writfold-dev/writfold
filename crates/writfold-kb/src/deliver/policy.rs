@@ -11,19 +11,21 @@ fn gate_file(id: &str) -> String {
 }
 
 /// The command that meets an obligation without a statement.
-fn meet(ob: &Obligation, id: &str) -> String {
-    match ob.class {
+fn meet(ob: &Obligation, id: &str, run: &str) -> String {
+    let id = crate::emit::shell_word(id);
+    let command = match ob.class {
         "attested" => format!(
             "writfold kb deliver attest {id} --check {} --statement TEXT --by WHO",
             ob.name
         ),
         _ => format!("writfold kb deliver check {id}"),
-    }
+    };
+    format!("{command} --run {}", crate::emit::shell_word(run))
 }
 
 /// The refusal of `deliver waive` when the policy does not take a waiver
 /// of `ob`; `None` when it does.
-pub fn no_waiver(mode: &str, ob: &Obligation, id: &str) -> Option<String> {
+pub fn no_waiver(mode: &str, ob: &Obligation, id: &str, run: &str) -> Option<String> {
     if ob.accept().waived {
         return None;
     }
@@ -32,14 +34,14 @@ pub fn no_waiver(mode: &str, ob: &Obligation, id: &str) -> Option<String> {
             "gate {} does not accept a waiver ({}); meet it: {}",
             d.id,
             crate::gate::policy::accept_at(d, &gate_file(&d.id)),
-            meet(ob, id)
+            meet(ob, id, run)
         ),
         None => format!(
             "{} does not accept a waiver of {} ({}); meet it: {}",
             mode,
             ob.name,
             ob.waivable_at,
-            meet(ob, id)
+            meet(ob, id, run)
         ),
     })
 }

@@ -58,7 +58,7 @@ pub(super) fn say(
     };
     if *kind == Kind::Waived
         && let Ok(m) = &c.manifest
-        && let Some(why) = super::policy::no_waiver(&m.mode, ob, &c.id)
+        && let Some(why) = super::policy::no_waiver(&m.mode, ob, &c.id, &rec.id)
     {
         return Err(KbError::Refused(why));
     }

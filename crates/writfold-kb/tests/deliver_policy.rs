@@ -95,7 +95,8 @@ fn a_mode_gates_accept_holds_for_a_delivery() -> TestResult {
     assert_eq!(exit, 3, "{text}");
     assert!(
         text.contains("gate commit-format does not accept a waiver (accept = [\"satisfied\"] @.writfold/gates/commit-format.toml:")
-            && text.contains("meet it: writfold kb deliver check"),
+            && text.contains("meet it: writfold kb deliver check")
+            && text.contains(&format!(" --run {RUN}")),
         "{text}"
     );
     // A waiver written before the key stands, and is not taken: the
@@ -140,6 +141,17 @@ fn waivable_limits_who_can_wave_a_check_away() -> TestResult {
         out.contains("commit-message does not accept a waiver of references.denied (waivable = [\"tone.reviewed\"] @.writfold/deliveries/commit-message.toml:"),
         "{out}"
     );
+    put(&w, mode, &format!("{text}waivable = []\n"))?;
+    let (refused, code) = say(&w, Kind::Waived, "tone.reviewed")?;
+    assert_eq!(code, 3, "{refused}");
+    assert!(
+        refused.contains("meet it: writfold kb deliver attest")
+            && refused.contains(&format!(
+                "--check tone.reviewed --statement TEXT --by WHO --run {RUN}"
+            )),
+        "{refused}"
+    );
+    put(&w, mode, &format!("{text}waivable = [\"tone.reviewed\"]\n"))?;
     let (out, exit) = say(&w, Kind::Waived, "tone.reviewed")?;
     assert_eq!(exit, 2, "{out}");
     // A mode gate in waivable, or a name the mode does not declare, is refused.
