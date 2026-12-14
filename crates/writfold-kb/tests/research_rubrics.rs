@@ -171,10 +171,19 @@ fn sources(dir: &Path, out: &mut Vec<std::path::PathBuf>) -> TestResult {
 /// or gates.
 #[test]
 fn no_source_names_either_rubric() -> TestResult {
-    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut files = Vec::new();
-    for name in ["writfold-core", "writfold-kb", "writfold-app", "writfold"] {
-        sources(&crates.join(name).join("src"), &mut files)?;
+    sources(&root.join("apps/writfold/src"), &mut files)?;
+    for name in [
+        "writfold-core",
+        "writfold-domain",
+        "writfold-runtime",
+        "writfold-sources",
+        "writfold-kb",
+        "writfold-app",
+        "writfold-tui",
+    ] {
+        sources(&root.join("crates").join(name).join("src"), &mut files)?;
     }
     assert!(files.len() > 50);
     for file in files {
