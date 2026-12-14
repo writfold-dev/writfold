@@ -268,22 +268,28 @@ fn timeouts_crashes_and_errors_are_never_satisfied() -> TestResult {
     )?;
     define(&w.kb, "missing", &["./no-such-program"], &["src/**"], 60)?;
     define(&w.kb, "fail", &["false"], &["src/**"], 60)?;
-    let started = std::time::Instant::now();
     for (id, field, state) in [
         ("slow", "\"timed_out\": true", "unknown"),
         ("crash", "\"signal\": 9", "unknown"),
         ("missing", "\"error\": \"could not run", "unknown"),
         ("fail", "\"exit_code\": 1", "failed"),
     ] {
+        let started = (id == "slow").then(std::time::Instant::now);
         let (text, exit) = run(&w, id, NOW)?;
+        if let Some(started) = started {
+            // The timed-out group should not keep us waiting for either sleep.
+            let elapsed = started.elapsed();
+            assert!(
+                elapsed < std::time::Duration::from_secs(20),
+                "slow gate run took {elapsed:?}, expected less than 20s"
+            );
+        }
         assert_eq!(exit, 2, "{text}");
         let bytes = std::fs::read_to_string(receipt_of(&w, id)?)?;
         assert!(bytes.contains(field), "{id}: {bytes}");
         assert!(!bytes.contains("\"outcome\": \"pass\""), "{bytes}");
         assert_eq!(state_of(&w, id)?, state);
     }
-    // The timed-out group (with its background sleep) was stopped.
-    assert!(started.elapsed() < std::time::Duration::from_secs(20));
     Ok(())
 }
 
