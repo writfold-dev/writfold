@@ -1202,6 +1202,23 @@ CORE_MUTANTS = (
                "List.replicate stale (Member.judged, Tri.no)",
                "List.replicate (if unread = 0 then stale else 0) (Member.judged, Tri.no)",
                ("Calculus.stale_step_witness",)),
+    # #111: adjacent recorded loop exits
+    CoreMutant("exit-missing-same", "Exits.lean",
+               "if a = [] then .unknown",
+               "if a = [] then .same",
+               ("Calculus.exit_delta_exact",)),
+    CoreMutant("exit-ignore-checker", "Exits.lean",
+               "if binding ≠ .same then .unknown",
+               "if binding = .unknown then .unknown",
+               ("Calculus.exit_outcome_exact",)),
+    CoreMutant("exit-bridge-gap", "Exits.lean",
+               "if 2 ≤ p.round ∧ c.round = p.round + 1 ∧",
+               "if 2 ≤ p.round ∧ c.round > p.round ∧",
+               ("Calculus.exit_pair_exact",)),
+    CoreMutant("exit-subject-is-receipt", "Exits.lean",
+               "some ⟨decide (p.receipt = c.receipt), exitDelta p.subject c.subject,",
+               "some ⟨decide (p.receipt = c.receipt), exitDelta p.receipt c.receipt,",
+               ("Calculus.exit_fields_exact",)),
 )
 
 

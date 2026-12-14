@@ -29,6 +29,7 @@ import Calculus.Defaults
 import Calculus.RuleScope
 import Calculus.Received
 import Calculus.PlanFresh
+import Calculus.Exits
 
 /-!
 # The calculus (docs/rfcs/2026-11-27-calculus-in-lean.md)

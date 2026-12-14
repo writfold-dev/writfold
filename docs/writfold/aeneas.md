@@ -158,6 +158,15 @@ process boundaries exercised by the integration tests:
   kernel to `Calculus/PlanFresh.lean`, distinguishing an empty plan from
   a plan that could not be read.
 
+For dev.77, the [recorded exit comparison](../rfcs/2026-12-14-recorded-exits.md)
+(#111) is a kernel only. `Writfold/Conform/Exits.lean` links
+`exits::{delta,outcome_delta,compare}` to `Calculus/Exits.lean`: two
+consecutive observations in one context, receipt reuse separate from the
+subject, declared premises, definition and semantic outcome. The proof
+assumes validated, bound observations and canonical identities. It does
+not establish that a cited path still denotes the receipt originally seen,
+attribute an invocation to a round, or judge progress or admission.
+
 The gate (`docker compose -f compose.proofs.yaml run --build --rm proofs`,
 or the `docker run` form below) regenerates the translation and refuses
 drift from the committed copy, builds the proofs, audits every theorem's

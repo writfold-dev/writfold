@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=207 declared_out=218 remainder=0 of 425`
+`LAW_COVERAGE judged=210 declared_out=218 remainder=0 of 428`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -4845,6 +4845,54 @@ plan_fresh_counts (ms : List (Member × Tri)) (ht : Tri.unknown ∉ judgedOf ms)
 - Implemented by: `planfresh.plan_fact`
 - Derived: the three read-plan cases and law U on the original account
 
+## Adjacent recorded loop exits: receipt reuse and equality in each named dimension
+
+From `proofs/Calculus/Exits.lean`.
+
+### `Calculus.exit_delta_exact`
+
+Both identities must be present for either claim of equality or difference.
+
+```lean
+exit_delta_exact (a b : List α) : exitDelta a b = (if a ≠ [] ∧ b ≠ [] then if a = b then .same else .changed else .unknown)
+```
+
+- Implemented by: `exits.delta`
+- Caught by: `exit-missing-same`
+
+### `Calculus.exit_outcome_exact`
+
+Only two known answers under the same checker can agree or disagree.
+
+```lean
+exit_outcome_exact (d : Delta) (a b : Tri) : exitOutcome d a b = match d, a, b with | .same, .yes, .yes | .same, .no, .no => .same | .same, .yes, .no | .same, .no, .yes => .changed | _, _, _ => .unknown
+```
+
+- Implemented by: `exits.outcome_delta`
+- Caught by: `exit-ignore-checker`
+
+### `Calculus.exit_pair_exact`
+
+A pair requires two consecutive snapshots after the first body, in one known context, each naming evidence.
+
+```lean
+exit_pair_exact (prior current : Option (ExitObservation α)) : (compareExits prior current).isSome = true ↔ ∃ p c, prior = some p ∧ current = some c ∧ 2 ≤ p.round ∧ c.round = p.round + 1 ∧ p.context ≠ [] ∧ p.context = c.context ∧ p.receipt ≠ [] ∧ c.receipt ≠ []
+```
+
+- Implemented by: `exits.compare`
+- Caught by: `exit-bridge-gap`
+
+### `Calculus.exit_fields_exact`
+
+Receipt identity is visible but cannot substitute for any compared field.
+
+```lean
+exit_fields_exact (p c : ExitObservation α) (r : ExitComparison) (h : compareExits (some p) (some c) = some r) : (r.reused = true ↔ p.receipt = c.receipt) ∧ r.subject = exitDelta p.subject c.subject ∧ r.inputs = exitDelta p.inputs c.inputs ∧ r.definition = exitDelta p.definition c.definition ∧ r.outcome = exitOutcome r.definition p.outcome c.outcome
+```
+
+- Implemented by: `exits.compare`
+- Caught by: `exit-subject-is-receipt`
+
 ## Links
 
 | Function | Implements | Theorem |
@@ -4886,6 +4934,9 @@ plan_fresh_counts (ms : List (Member × Tri)) (ht : Tri.unknown ∉ judgedOf ms)
 | `delivery.rechecked` | `Calculus.stand` | `Writfold.Core.Conform.delivery_rechecked_implements` |
 | `delivery.standing` | `Calculus.met` | `Writfold.Core.Conform.delivery_standing_implements` |
 | `delivery.unmet` | `Calculus.met` | `Writfold.Core.Conform.delivery_unmet_implements` |
+| `exits.compare` | `Calculus.compareExits` | `Writfold.Core.Conform.compare_implements` |
+| `exits.delta` | `Calculus.exitDelta` | `Writfold.Core.Conform.delta_implements` |
+| `exits.outcome_delta` | `Calculus.exitOutcome` | `Writfold.Core.Conform.outcome_delta_implements` |
 | `extent.chain` | `Calculus.reach` | `Writfold.Core.Conform.extent_chain_implements` |
 | `extent.coverage` | `Calculus.covered` | `Writfold.Core.Conform.extent_coverage_implements` |
 | `extent.extend` | `Calculus.Span.extend` | `Writfold.Core.Extent.extend_spec` |
@@ -5070,6 +5121,7 @@ plan_fresh_counts (ms : List (Member × Tri)) (ht : Tri.unknown ∉ judgedOf ms)
 | `decision.State` | `Calculus.DecisionState` | `decisionStateOf` (onto: `decisionStateOf_onto`) |
 | `delivery.Place` | `Calculus.CandidateState` | `placeState` (onto: `placeState_onto`) |
 | `delivery.outbound.Unclassified` | `Calculus.Posture` | `policyPosture` (onto: `policyPosture_onto`) |
+| `exits.Delta` | `Calculus.Delta` | `deltaOf` (onto: `deltaOf_onto`) |
 | `extent.Coverage` | `Calculus.Tri` | `coverageTri` (onto: `coverageTri_onto`) |
 | `gate.Ending` | `Calculus.Tri` | `endingTri` (onto: `endingTri_onto`) |
 | `gate.Outcome` | `Calculus.Tri` | `outcomeTri` (onto: `outcomeTri_onto`) |

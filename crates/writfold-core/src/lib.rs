@@ -53,6 +53,7 @@ pub mod compose;
 pub mod decision;
 pub mod delivery;
 pub mod diag;
+pub mod exits;
 pub mod extent;
 pub mod find;
 pub mod gate;

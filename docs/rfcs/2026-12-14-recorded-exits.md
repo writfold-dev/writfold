@@ -2,7 +2,7 @@
 rfc: "2026-12-14-recorded-exits"
 title: "Compare adjacent recorded loop exits, not attempts at progress"
 status: accepted
-implementation: not-started
+implementation: in-progress
 authors:
   - tknawara
 created: 2026-12-14
@@ -26,9 +26,9 @@ not adopt [draft #114](https://github.com/writfold-dev/writfold/pull/114).
 
 ## Proof obligations
 
-In `crates/writfold-core/src/attempt.rs`, extract three functions. Prove
+In `crates/writfold-core/src/exits.rs`, extract three functions. Prove
 `*_spec` and `*_total` for each over the translation, and link each by
-`*_implements` to plain Lean in `Calculus/Attempt.lean`:
+`*_implements` to plain Lean in `Calculus/Exits.lean`:
 
 - `delta(&[u8], &[u8]) -> Delta` implements `exitDelta`: `Same` iff
   nonempty and equal, `Changed` iff both present and unequal, otherwise
@@ -70,7 +70,10 @@ possible pair is rounds 2 and 3. Do not invent a first or terminal snapshot,
 attribute work to the preceding body, or infer a receipt from a standing.
 The caller retains both observations and every receipt; `compare` borrows.
 
-Support only intact, explicitly referenced repository command receipts.
+Support only intact, explicitly referenced mechanical command receipts
+for repository subjects, not KB record or run-record checks, statements,
+waivers or prose.
+
 The caller must validate the history, resolve one immutable receipt per
 reference, check run, gate, subject and evidence binding, and supply
 unambiguous canonical encodings. Missing, corrupt, unsupported, ambiguous
@@ -89,10 +92,12 @@ facts is an assumption, not a capability claimed for today's reader.
 | definition | Recorded definition digest, including checker `inputs` and scripts. The receipt does not give separate digests for each checker input. This is the supported contract, not a pin of the entire environment. |
 | outcome | Recorded `gate::Outcome`, not stdout, exit-code detail or the gate's current standing. A changed or unknown definition withholds outcome comparison. |
 
-An empty field is unknown, not the digest of an empty subject. Keep
-independently known dimensions even if another is unknown. Session, clock,
-logs, incidental edits and prose feedback are not inputs. A changed field
-is not improvement; identical results do not rule out a useful retry.
+An absent premise list means a known empty inventory only if the caller
+can establish that none were declared. An empty field is unknown, not the
+digest of an empty subject. Keep independently known dimensions even if
+another is unknown. Session, clock, logs, incidental edits and prose
+feedback are not inputs. A changed field is not improvement; identical
+results do not rule out a useful retry.
 
 ## Compatibility, alternatives and rollout
 
@@ -108,3 +113,6 @@ Reverting this slice changes no stored data.
 
 - 2026-12-14: Accepted by default under the owner's standing rule, limited
   to this observational kernel for #111. No acceptance of the broader draft.
+- 2026-12-14: Named the kernel `exits`, not `attempt`, to describe its
+  evidence and preserve the shared Lean discriminant order. The extracted
+  module and links build in isolation. Gate and mutant calibration pending.

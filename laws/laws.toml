@@ -3092,3 +3092,29 @@ function = "planfresh.plan_fact"
 implements = "Calculus.planFresh"
 theorem = "Writfold.Core.Conform.plan_fact_implements"
 laws = ["Calculus.plan_fresh_counts", "Calculus.stale_step_witness", "Calculus.unread_only_unknown", "Calculus.unread_plan_unknown", "Calculus.empty_plan_fresh"]
+
+# --- #111: adjacent recorded loop exits ---
+
+[[word]]
+type = "exits.Delta"
+core = "Calculus.Delta"
+abstraction = "deltaOf"
+onto = "deltaOf_onto"
+
+[[link]]
+function = "exits.delta"
+implements = "Calculus.exitDelta"
+theorem = "Writfold.Core.Conform.delta_implements"
+laws = ["Calculus.exit_delta_exact"]
+
+[[link]]
+function = "exits.outcome_delta"
+implements = "Calculus.exitOutcome"
+theorem = "Writfold.Core.Conform.outcome_delta_implements"
+laws = ["Calculus.exit_outcome_exact"]
+
+[[link]]
+function = "exits.compare"
+implements = "Calculus.compareExits"
+theorem = "Writfold.Core.Conform.compare_implements"
+laws = ["Calculus.exit_pair_exact", "Calculus.exit_fields_exact"]

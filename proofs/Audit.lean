@@ -1946,6 +1946,21 @@ def claims : List Name := [
   ``Writfold.Core.Conform.lookedRead_onto,
   ``Writfold.Core.Conform.planOf_tri,
   ``Writfold.Core.Conform.plan_fact_implements,
+  -- #111: adjacent recorded loop exits
+  ``Calculus.exit_delta_exact,
+  ``Calculus.exit_outcome_exact,
+  ``Calculus.exit_pair_exact,
+  ``Calculus.exit_fields_exact,
+  ``Writfold.Core.Exits.delta_spec,
+  ``Writfold.Core.Exits.delta_total,
+  ``Writfold.Core.Conform.deltaOf_onto,
+  ``Writfold.Core.Conform.delta_implements,
+  ``Writfold.Core.Exits.outcome_delta_spec,
+  ``Writfold.Core.Exits.outcome_delta_total,
+  ``Writfold.Core.Conform.outcome_delta_implements,
+  ``Writfold.Core.Exits.compare_spec,
+  ``Writfold.Core.Exits.compare_total,
+  ``Writfold.Core.Conform.compare_implements,
 ]
 
 /-- Every theorem under `Writfold.Core` or `Calculus`, sorted by name. -/

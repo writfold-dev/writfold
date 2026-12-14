@@ -6808,3 +6808,63 @@ mutants = [
   "unlooked-plan-fresh",
   "doubt-hides-stale",
 ]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/exits.rs"
+function = "delta"
+lean = "writfold_core.exits.delta"
+theorems = [
+  "Writfold.Core.Exits.delta_spec",
+  "Writfold.Core.Exits.delta_total",
+  "Writfold.Core.Conform.deltaOf_onto",
+  "Writfold.Core.Conform.delta_implements",
+]
+total = "Writfold.Core.Exits.delta_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "delta-empty-same",
+  "delta-inverted",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/exits.rs"
+function = "outcome_delta"
+lean = "writfold_core.exits.outcome_delta"
+theorems = [
+  "Writfold.Core.Exits.outcome_delta_spec",
+  "Writfold.Core.Exits.outcome_delta_total",
+  "Writfold.Core.Conform.outcome_delta_implements",
+]
+total = "Writfold.Core.Exits.outcome_delta_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "delta-new-checker",
+  "delta-doubts-same",
+  "delta-flaky-same",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/exits.rs"
+function = "compare"
+lean = "writfold_core.exits.compare"
+theorems = [
+  "Writfold.Core.Exits.compare_spec",
+  "Writfold.Core.Exits.compare_total",
+  "Writfold.Core.Conform.compare_implements",
+]
+total = "Writfold.Core.Exits.compare_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "compare-first-body",
+  "compare-gap",
+  "compare-other-context",
+  "compare-absent-reference",
+  "compare-reuse-as-rerun",
+  "compare-subject-from-receipt",
+  "compare-inputs-from-subject",
+  "compare-definition-from-inputs",
+  "compare-prior-twice",
+]

@@ -62,6 +62,7 @@ SECTIONS = {
     "Received.lean": "Law P at the receiver (with law U): the origins of a verdict's inputs; a candidate input refuses, a given one is never received",
     "Defaults.lean": "Defaults in view (law U over the places a default can be closed): an open place is left over; \"none open\" needs every file read",
     "PlanFresh.lean": "The plan's standing at a guard (law U over the run's done steps): a stale step is a witness; a step that did not read is left over",
+    "Exits.lean": "Adjacent recorded loop exits: receipt reuse and equality in each named dimension",
 }
 
 # Files of `proofs/Calculus` that state no law: test cases that `decide` runs
