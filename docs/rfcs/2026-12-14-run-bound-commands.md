@@ -72,6 +72,17 @@ clone with two open runs, a newer closed run, then a different pointer.
 Execute the rendered command, compare all run histories, check `--here`
 and the closed refusal, and compare text, JSON and `watch --once`.
 
+### Lossless rendering and attachment
+
+The local pointer codec is line-based. A name that cannot be encoded and
+read back unchanged must not produce a suggested attachment or a partial
+pointer write. Test this with a second run named by the first line. Check
+option-shaped arguments against the actual CLI, and check delivery as well
+as gate waiver remedies. On the interactive watch copy screen, test the
+terminal cells: if an argument or command would be clipped or misquoted,
+show guidance instead of a different executable command. These are codec
+and display checks, not a different choice of run.
+
 ## Decision log
 
 - 2026-12-14: Accepted under standing owner policy for #420. Keep selection
@@ -79,3 +90,5 @@ and the closed refusal, and compare text, JSON and `watch --once`.
 - 2026-12-14: Implemented in the row constructors. The CLI regression in
   `apps/writfold/tests/kb_run_target.rs` executes the two printed commands
   against a real second clone and compares all three run directories.
+- 2026-12-14: Release review extended the binding checks to pointer
+  round-trips, delivery remedies and the interactive terminal buffer.
