@@ -6,6 +6,13 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.74
+
+- **Who supplied the handoff evidence?** ([#376](https://github.com/writfold-dev/writfold/issues/376), [receiver guide](https://github.com/writfold-dev/writfold/blob/v0.6.0-dev.74/docs/guide/receiver.md)). `kb handoff check` still judges the supplied policy and run without executing anything. Its exits and strict verdict are unchanged. Text and JSON now also report the origins of the required set, definitions, procedure and evidence. A strict pass on caller-supplied inputs is `received=unknown`, not proof of receiver acceptance. A policy that resolves to the candidate gives `received=no` even under a different name.
+- **Local receiver:** `kb handoff receive --protected refs/heads/main --old OLD --candidate NEW` checks the protected tip against the update's full old commit ID, binds its policy, runs the required commands on fresh detached checkouts of the new commit and judges a new private run. Only a clean `received=yes` exits 0. Upgrade the binary before installing the new pre-receive hook. The launcher must isolate candidate code from the receiver and its evidence; a disposable checkout is not a sandbox. The hosted workflow remains advisory.
+- **Do completed steps still hold?** ([#377](https://github.com/writfold-dev/writfold/issues/377), [guard guide](https://github.com/writfold-dev/writfold/blob/v0.6.0-dev.74/docs/guide/hooks.md)). Add `plan.fresh` to a guard rule to check completed steps, including their recorded premises, without reopening them. A moved premise can now hold a push even when all current gates pass. The guard distinguishes an unreadable plan from a known empty one and excludes superseded loop rounds. Existing rules do not opt in automatically. Upgrade readers before using the new requirement.
+- **Watch colours** ([#417](https://github.com/writfold-dev/writfold/issues/417)). Clay, Clay Light, Paper and Paper Dark use the refreshed palette. Theme names and keyboard controls are unchanged.
+
 ## v0.6.0-dev.73
 
 - **Release tooling only: cargo-tauten 0.9.1** ([#400](https://github.com/writfold-dev/writfold/issues/400)). Field notation in a proof now binds a declaration only through a type (tauten-dev/tauten#124), so a new kernel's declarations no longer become inputs of unrelated claims. No command, answer or exit code changes; the proof record is re-keyed once.
