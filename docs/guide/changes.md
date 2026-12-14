@@ -6,6 +6,11 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.75
+
+- **Fix: a handover can no longer hide the end of a checkpoint** ([#418](https://github.com/writfold-dev/writfold/issues/418)). `kb resume --packet` now budgets the entire latest entry, not just twelve nonblank lines. When it cannot fit, the packet reports `partial`, exits 2 with `reason=budget` and names the source file and heading line. Raise the budget or read the original. A gate the policy rejects remains required even if its status says `waived`. A complete packet means the required information is present, not that the work is done.
+- **GitHub receiver trial** ([#373](https://github.com/writfold-dev/writfold/issues/373), [results and limits](https://github.com/writfold-dev/writfold/blob/v0.6.0-dev.75/docs/guide/receiver.md#github-trial-14-december-2026)). The new example reads candidate data using the trusted workflow revision and a pinned dev.74 binary. Four failing pull requests could not merge into the protected branch, including one that supplied a second, green job. The passing change merged; so did an unchecked change on another branch. This is a fixture, not a general guarantee. Do not run candidate code under `pull_request_target` or rely on a job name alone. The local hook is unchanged.
+
 ## v0.6.0-dev.74
 
 - **Who supplied the handoff evidence?** ([#376](https://github.com/writfold-dev/writfold/issues/376), [receiver guide](https://github.com/writfold-dev/writfold/blob/v0.6.0-dev.74/docs/guide/receiver.md)). `kb handoff check` still judges the supplied policy and run without executing anything. Its exits and strict verdict are unchanged. Text and JSON now also report the origins of the required set, definitions, procedure and evidence. A strict pass on caller-supplied inputs is `received=unknown`, not proof of receiver acceptance. A policy that resolves to the candidate gives `received=no` even under a different name.
