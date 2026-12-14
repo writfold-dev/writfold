@@ -61,6 +61,9 @@ pub fn context(
         }
     }
     answer.rows.push(row);
+    if live {
+        super::disputes::attach(session, &mut answer);
+    }
     let mut shown: BTreeSet<String> = BTreeSet::from([rec.id.clone()]);
     siblings(session, &rec, &mut answer, &mut shown)?;
     neighbours(session, &rec, &mut answer, &mut shown, (depth, rels))?;

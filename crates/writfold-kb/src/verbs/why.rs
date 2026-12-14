@@ -92,6 +92,7 @@ pub fn why(session: &Session<'_>, text: &str, sections: &[String]) -> Result<Ans
             ))
     });
     live_rows(session, &found, sections, &mut answer)?;
+    super::disputes::attach(session, &mut answer);
     if found.is_empty() {
         if others.is_empty() {
             answer = unknown(session, "no-accepted-decision", text, &[])?;
@@ -138,9 +139,7 @@ fn live_rows(
         };
         let mut row = decision_row(session, rec, chain, sections, source.as_deref().ok())?;
         row.more.push(decision::acceptance(rec, &source, answer));
-        if session.at.is_none() {
-            decision::why(session, rec, source.is_ok(), &mut room, &mut row, answer)?;
-        }
+        decision::why(session, rec, source.is_ok(), &mut room, &mut row, answer)?;
         answer.rows.push(row);
     }
     Ok(())

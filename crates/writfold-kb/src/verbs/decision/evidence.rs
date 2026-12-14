@@ -142,7 +142,19 @@ pub(in crate::verbs) fn why(
             selected.push(detail);
         }
     });
-    scan.attach(rec, &selected, row, answer);
+    // Keep the historical citation locators. Session::shown never opens a
+    // verdict view at --at; those deliberate absences are not cache misses.
+    if session.at.is_none() {
+        scan.attach(rec, &selected, row, answer);
+    } else if scan.cut {
+        answer.partial = true;
+        row.more.push(More {
+            label: "next",
+            text: "citation list incomplete; inspect this file at the requested commit".into(),
+            path: Some(rec.path.clone()),
+            ..More::default()
+        });
+    }
     for detail in selected {
         detail.why(session, row)?;
     }

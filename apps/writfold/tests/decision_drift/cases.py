@@ -234,6 +234,10 @@ class Drift(Fixture):
                     self.assertNotIn(f"writfold kb stale {self.path}", str(answer))
                     self.assertNotIn("[fresh]", str(answer))
                     self.assertNotIn("[changed]", str(answer))
+                    if verb == "why":
+                        citations = more(answer["rows"][0], "cite")
+                        self.assertEqual(len(citations), 5)
+                        self.assertTrue(all("[unchecked]" in m["text"] for m in citations))
 
 
 if __name__ == "__main__":

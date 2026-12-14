@@ -27,10 +27,14 @@ fn bound(conn: &Connection, root: &Path, rec: &Rec) -> Result<String, Gap> {
     let sql = "SELECT f.sha256 FROM files f JOIN claims c ON c.path = f.path
                WHERE c.id = ?1 AND c.path = ?2 AND c.kind = ?3 AND f.parse_status = 'ok'
                AND NOT EXISTS (SELECT 1 FROM claims WHERE id = ?1 AND path <> ?2)";
-    let hash: Vec<u8> = conn
-        .prepare_cached(sql)
-        .and_then(|mut stmt| stmt.query_row([&rec.id, &rec.path, &rec.kind], |row| row.get(0)))
-        .map_err(|_| Gap::Unreadable)?;
+    // Both a failed lookup and a non-unique claim leave the source unbound.
+    let Ok(hash) = conn.prepare_cached(sql).and_then(|mut stmt| {
+        stmt.query_row([&rec.id, &rec.path, &rec.kind], |row| {
+            row.get::<_, Vec<u8>>(0)
+        })
+    }) else {
+        return Err(Gap::Unreadable);
+    };
     let mut path = root.to_owned();
     for part in Path::new(&rec.path).components() {
         let Component::Normal(name) = part else {
@@ -45,17 +49,25 @@ fn bound(conn: &Connection, root: &Path, rec: &Rec) -> Result<String, Gap> {
         return Err(Gap::Unreadable);
     }
     let mut bytes = Vec::new();
-    let limit = u64::try_from(CAP + 1).map_err(|_| Gap::Limit)?;
-    std::fs::File::open(path)
+    let Ok(limit) = u64::try_from(CAP + 1) else {
+        return Err(Gap::Limit);
+    };
+    if std::fs::File::open(path)
         .and_then(|f| f.take(limit).read_to_end(&mut bytes))
-        .map_err(|_| Gap::Unreadable)?;
+        .is_err()
+    {
+        return Err(Gap::Unreadable);
+    }
     if bytes.len() > CAP {
         return Err(Gap::Limit);
     }
     if Sha256::digest(&bytes).as_slice() != hash {
         return Err(Gap::Unreadable);
     }
-    String::from_utf8(bytes).map_err(|_| Gap::Unreadable)
+    match String::from_utf8(bytes) {
+        Ok(text) => Ok(text),
+        Err(_) => Err(Gap::Unreadable),
+    }
 }
 
 #[cfg(test)]

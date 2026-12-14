@@ -654,6 +654,7 @@ Built in v0.6.0-dev.31 ([#190](https://github.com/writfold-dev/writfold/issues/1
 | `crates/writfold-kb/src/proposal/codec.rs` | not a convention | `origin` is a proposal field |
 | `crates/writfold-kb/src/gate/receipt.rs` | not a convention | `origin` is where a gate definition came from |
 | `crates/writfold-kb/src/emit_json.rs` | not a convention | `origin` is a graph edge field |
+| `crates/writfold-kb/src/verbs/disputes/relation.rs` | not a convention | `origin` is a relationship provenance field |
 | `crates/writfold-kb/src/verbs/repos.rs` | not a convention | `origin` labels a clone's other URL |
 | `crates/writfold-core/src/referent.rs` | not a convention | `origin` is a word the referent kernel recognises in text |
 | `crates/writfold-tui/src/kb_tree.rs` | not a convention | `origin` is a graph edge field |
