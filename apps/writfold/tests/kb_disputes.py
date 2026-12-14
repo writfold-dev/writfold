@@ -161,6 +161,48 @@ class Disputes(unittest.TestCase):
                 self.counts(answer, "partial", conflicts=work, **remainder)
                 self.notices(answer, BATCH, **{f"source{n}": "declared" for n in range(5)})
 
+    def test_replacement_does_not_inherit_a_dispute_and_a_broken_chain_is_unknown(self):
+        self.link("old")
+        self.decision("next")
+        old = self.repo / document("single")
+        original = old.read_text().replace("status: accepted", "status: superseded")
+        for successor in ["decision/next", "decision/gone", "decision/single"]:
+            with self.subTest(successor=successor):
+                old.write_text(original.replace(
+                    "status: superseded", f"status: superseded\nsuperseded_by: {successor}"))
+                self.commit()
+                if successor == "decision/next":
+                    self.counts(self.read("why", BATCH, exit=0), "complete")
+                    redirected = self.read("why", SINGLE, exit=0)
+                    self.counts(redirected, "complete")
+                    self.notices(redirected, "proposal/decision/next")
+                    self.assertIn(SINGLE, json.dumps(redirected["rows"][0]["more"]))
+                else:
+                    answer = self.read("why", BATCH)
+                    self.counts(answer, "partial", conflict_unknown=1)
+                    self.notices(answer, BATCH, old="unknown")
+
+    def test_contrary_origin_self_link_and_short_id_cannot_prove_a_dispute(self):
+        self.link("origin", origin="inferred")
+        self.link("self_link", to=BATCH)
+        self.link("short", to="decision/single")
+        self.commit()
+        answer = self.read("why", BATCH)
+        self.counts(answer, "partial", conflict_unknown=3)
+        self.notices(answer, BATCH, origin="unknown", self_link="unknown", short="unknown")
+
+    def test_notice_priority_is_not_file_order_and_raw_rows_cost_work(self):
+        self.link("a", type="mentions")
+        for n in range(5):
+            self.link(f"b{n}", "inferred")
+        self.link("z", "confirmed")
+        self.commit()
+        first = self.read("why", BATCH, work=1)
+        self.counts(first, "partial", conflict_cut=1)
+        final = self.read("why", BATCH, work=7)
+        self.counts(final, "partial", conflicts=1, conflict_inferred=5, conflict_omitted=1)
+        self.notices(final, BATCH, z="declared", **{f"b{n}": "inferred" for n in range(4)})
+
     def test_no_fit_reports_the_omission_and_retry_recovers_the_notice(self):
         self.link("pair")
         self.commit()
