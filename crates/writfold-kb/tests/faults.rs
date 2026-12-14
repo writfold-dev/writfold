@@ -12,7 +12,7 @@ mod support;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use support::{NOW, TestResult, World, world};
 use writfold_kb::write::asset::Asset;
 use writfold_kb::write::record::Ticket;
@@ -320,18 +320,31 @@ fn sigkill_at_random_moments() -> TestResult {
         rng ^= rng << 13;
         rng ^= rng >> 7;
         rng ^= rng << 17;
+        let last = round + 1 == rounds;
+        let before = entries(&w.kb)?;
         let mut child = spawn(&w.kb, "loop", None)?;
-        // The last round waits long enough for at least one write to finish
-        // even on a loaded machine (the unit gate runs tests in parallel), so
-        // "some write completed" checks progress, not scheduling luck.
-        let wait = if round + 1 == rounds {
-            5_000
+        // Keep the random kills. In the final round require this child to
+        // publish, rather than assuming a fixed delay proves progress on
+        // a loaded host. Always kill and reap before reporting a timeout.
+        let progressed = if last {
+            let start = Instant::now();
+            loop {
+                if entries(&w.kb).is_ok_and(|n| n > before) {
+                    break true;
+                }
+                if start.elapsed() >= Duration::from_secs(60) {
+                    break false;
+                }
+                std::thread::sleep(Duration::from_millis(25));
+            }
         } else {
-            20 + rng % 180
+            std::thread::sleep(Duration::from_millis(20 + rng % 180));
+            true
         };
-        std::thread::sleep(Duration::from_millis(wait));
-        child.kill()?;
+        let killed = child.kill();
         child.wait()?;
+        killed?;
+        assert!(progressed, "final writer published no checkpoint in 60s");
         let text = read(&w.kb, &format!("runs/{RUN}/checkpoint.md")).ok_or("checkpoint")?;
         let notes: Vec<&str> = text.lines().filter(|l| l.starts_with("note ")).collect();
         for (n, note) in notes.iter().enumerate() {
