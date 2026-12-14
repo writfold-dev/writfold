@@ -53,7 +53,8 @@ receipt in B. The pointer could even change after the answer was printed.
 - In the same KB and subject repository, run-scoped `next` and draft
   confirmation commands in resume, gate, plan and delivery rows carry the
   resolved `--run ID`, even when already current. Bind both parts of an
-  observation followed by a checklist cover. Use the same rendered command
+  observation followed by a checklist cover. A refused waiver must also
+  name that run in its suggested alternative. Use the same rendered command
   in text, JSON, packet budgeting and watch, not a second TUI selection.
   A proposal already has its own ID. Instructions to define a gate or read
   a file are not run writes. This does not bind the caller's environment,

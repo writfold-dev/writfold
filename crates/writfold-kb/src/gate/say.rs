@@ -50,7 +50,7 @@ pub(super) fn record(
             KbError::Refused("no subject repository: run inside one, or pass --repo DIR".into())
         })?;
     let definition = def::find_repository(&ws.root, Some(&subject.top), &say.id)?;
-    refuse(say, &definition, &subject)?;
+    refuse(say, &definition, &subject, &rec.id)?;
     // A run-record gate's statement binds the run-record digest it is judged by.
     let records = crate::plan::owed(&session, &rec).records;
     drop(session);
@@ -103,14 +103,21 @@ pub(super) fn record(
 }
 
 /// The statements a gate's class or policy refuses.
-fn refuse(say: &Say, definition: &def::Definition, subject: &subject::Subject) -> Result<()> {
+fn refuse(
+    say: &Say,
+    definition: &def::Definition,
+    subject: &subject::Subject,
+    run: &str,
+) -> Result<()> {
     let refused = if say.kind == Kind::Attested && definition.is_checklist() {
         format!(
-            "gate {} is a checklist: record each item with gate cover {} <item> supported REF…|not-applicable --reason TEXT --by WHO (gate waive sets the whole gate aside)",
-            say.id, say.id
+            "gate {} is a checklist: record each item with gate cover {} <item> supported REF…|not-applicable --reason TEXT --by WHO --run {} (gate waive sets the whole gate aside)",
+            say.id,
+            say.id,
+            crate::emit::shell_word(run)
         )
     } else if say.kind == Kind::Waived && !definition.policy().waived {
-        super::policy::no_waiver(definition, subject)
+        super::policy::no_waiver(definition, subject, run)
     } else if say.kind == Kind::Attested && !definition.attested() {
         format!(
             "gate {} is a {} check: only a passing gate run satisfies it (gate waive sets it aside, with a reason)",

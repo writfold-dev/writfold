@@ -89,16 +89,21 @@ pub fn shown(j: &super::status::Judged<'_>) -> String {
 
 /// The refusal of `gate waive` on a gate whose `accept` leaves out
 /// `waived`, naming what meets it instead.
-pub fn no_waiver(d: &super::def::Definition, subject: &super::subject::Subject) -> String {
+pub fn no_waiver(
+    d: &super::def::Definition,
+    subject: &super::subject::Subject,
+    run: &str,
+) -> String {
     let shown = super::status::shown_path(d, subject);
     let meet = if d.is_checklist() {
         // The command for the first owed item needs the run's evidence
         // (#234): `gate status` prints it.
-        "writfold kb gate status (its next: line covers the first owed item)".to_owned()
-    } else if d.attested() {
-        format!("writfold kb gate attest {} --statement TEXT --by WHO", d.id)
+        format!(
+            "writfold kb gate status --run {} (its next: line covers the first owed item)",
+            crate::emit::shell_word(run)
+        )
     } else {
-        format!("writfold kb gate run {}", d.id)
+        super::status::command(d, run)
     };
     format!(
         "gate {} does not accept a waiver ({}); meet it: {meet}",

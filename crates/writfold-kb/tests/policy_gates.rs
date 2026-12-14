@@ -66,6 +66,7 @@ fn a_gate_that_accepts_only_satisfied_refuses_a_waiver() -> TestResult {
     let why = refusal(waive(&w, "unit"));
     assert!(
         why.contains("gate unit does not accept a waiver (accept = [\"satisfied\"] @.writfold/gates/unit.toml:8); meet it: writfold kb gate run unit")
+            && why.contains(&format!("gate run unit --run {RUN}"))
             && why.contains("exit 3"),
         "{why}"
     );
@@ -262,7 +263,8 @@ fn a_checklist_takes_only_the_outcomes_its_policy_names() -> TestResult {
     // The checklist takes no waiver.
     let why = refusal(waive(&w, "review"));
     assert!(
-        why.contains("gate review does not accept a waiver"),
+        why.contains("gate review does not accept a waiver")
+            && why.contains(&format!("gate status --run {RUN}")),
         "{why}"
     );
     let _ = NOW;
