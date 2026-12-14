@@ -26,6 +26,18 @@ const DIAGNOSTIC: [&str; 10] = [
 ];
 const EDGE: [&str; 5] = ["from", "rel", "to", "origin", "depth"];
 const MORE: [&str; 6] = ["label", "text", "path", "line", "flags", "status"];
+const CHANGED: [&str; 2] = ["recorded", "present"];
+const EVIDENCE: [&str; 8] = [
+    "basis",
+    "scanned",
+    "fresh",
+    "stale",
+    "unknown",
+    "unchecked",
+    "omitted",
+    "cut",
+];
+const DISPUTE: [&str; 5] = ["from", "to", "blob", "origin", "written_status"];
 const TRAILER: [&str; 15] = [
     "coverage",
     "records_examined",
@@ -53,6 +65,28 @@ fn keys(value: &Value) -> BTreeSet<String> {
 
 fn set(names: &[&str]) -> BTreeSet<String> {
     names.iter().map(|n| (*n).to_owned()).collect()
+}
+
+fn continuation_keys(more: &Value) -> BTreeSet<String> {
+    let mut expected = set(&MORE[..5]);
+    match more["label"].as_str() {
+        Some("acceptance") => match more["status"].as_str() {
+            Some("changed") => expected.extend(set(&CHANGED)),
+            Some("unavailable") => expected.extend(set(&["reason"])),
+            _ => {}
+        },
+        Some("evidence") => {
+            expected.extend(set(&EVIDENCE));
+            if more["cut"] == true {
+                expected.insert("unscanned".into());
+            }
+        }
+        Some("conflict") => expected.extend(set(&DISPUTE)),
+        _ if more.get("status").is_none() => return expected,
+        _ => {}
+    }
+    expected.insert("status".into());
+    expected
 }
 
 #[test]
@@ -85,9 +119,7 @@ fn the_json_envelope_has_the_documented_keys() -> TestResult {
             assert_eq!(keys(row), set(&ROW), "{row}");
             for more in row["more"].as_array().ok_or("more")? {
                 with_more += 1;
-                let required = set(&MORE[..5]);
-                assert!(required.is_subset(&keys(more)), "{more}");
-                assert!(keys(more).is_subset(&set(&MORE)), "{more}");
+                assert_eq!(keys(more), continuation_keys(more), "{more}");
                 if let Some(status) = more.get("status") {
                     assert!(status.is_string(), "{more}");
                 }
@@ -138,6 +170,10 @@ fn the_guide_page_names_every_key() -> TestResult {
         .iter()
         .chain(&ROW)
         .chain(&MORE)
+        .chain(&CHANGED)
+        .chain(&EVIDENCE)
+        .chain(&["unscanned"])
+        .chain(&DISPUTE)
         .chain(&TRAILER)
         .chain(impact)
     {

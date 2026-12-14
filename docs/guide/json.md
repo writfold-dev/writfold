@@ -52,7 +52,7 @@ For a [live decision](validation.md#reading-an-accepted-decision), keep the row'
 |---|---|
 | `acceptance` | `unchanged`, `changed` (with `recorded` and `present` design revisions), or `unavailable` (with `reason`) |
 | `evidence` | `fresh`, `stale`, `unknown` or `none`; `basis` is `cached`. `scanned` sums `fresh`, `stale`, `unknown` and `unchecked`. `omitted` counts scanned citations not selected for detail. If `cut` is true, `unscanned` is null. Absent with `--at`. |
-| `conflict` | One per displayed notice: `declared`, `unknown` or `inferred`. `path` and `line` point to the relationship, not the other decision. |
+| `conflict` | One per displayed notice: `declared`, `unknown` or `inferred`. `path` and `line` point to the relationship, not the other decision. `from` and `to` retain direction. `blob` identifies the other file revision when known. `origin` and `written_status` describe the source, not the verdict. |
 
 Read `trailer.counts` even when `rows` is empty. Nonzero counts include `acceptance_changed`, `acceptance_unavailable`, `stale`, `evidence_unknown`, `unchecked`, `evidence_omitted`, `evidence_cut`, `conflicts`, `conflict_unknown`, `conflict_inferred`, `conflict_omitted` and `conflict_cut`. `conflicts` counts declarations per implicated decision, not votes. `conflict_omitted` includes notices lost to the page budget; `trailer.omitted` counts whole rows only.
 
