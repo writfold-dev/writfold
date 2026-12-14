@@ -25,18 +25,18 @@ right. This is a read of one decision, not a new way to accept one.
 
 ### Pure boundary
 
-In `crates/writfold-core/src/drift.rs`, extract these operations with
+In `crates/writfold-core/src/readings.rs`, extract these operations with
 Charon/Aeneas. These are obligations, not results. Use `guard::Fact`
 (`Met`, `Unmet`, `Unknown`) for both comparisons, **not** a combined score.
 
-- `drift::binding(workflow: Workflow, recorded: Option<&[u8]>, present: Option<&[u8]>) -> Binding { matches: Fact, partial: bool }`.
+- `readings::binding(workflow: Workflow, recorded: Option<&[u8]>, present: Option<&[u8]>) -> Binding { matches: Fact, partial: bool }`.
   `Earlier` (missing version or 2), `V3`, `Other` (including an unresolved
   read). `None` recorded means absent; a present but invalid field is
   `Some([])`. Compare only V3 with both byte strings present and nonempty,
   by `pin::revision`: held → unchanged, moved → changed. Otherwise
   unavailable. Only `Earlier` with no recorded field is an expected absence;
   every other unavailable comparison is partial.
-- `drift::evidence(seen: &[Option<Verdict>], cut: bool, details: usize) -> Evidence { current: Fact, empty: bool, partial: bool, fresh: usize, stale: usize, unknown: usize, unchecked: usize, omitted: usize }`.
+- `readings::evidence(seen: &[Option<Verdict>], cut: bool, details: usize) -> Evidence { current: Fact, empty: bool, partial: bool, fresh: usize, stale: usize, unknown: usize, unchecked: usize, omitted: usize }`.
   One entry per examined occurrence. `None` means unchecked; for `Some v`
   use `revision::current(v)` unchanged: fresh → yes; changed, gone, moved,
   renamed, expired → no; unverifiable, marked, due → unknown. Count the
@@ -297,3 +297,6 @@ keeps token authoring and broader revision continuations.
   writer's projection and the passive verdict reader; separate work, detail
   and page limits. [PR #142](https://github.com/writfold-dev/writfold/pull/142)
   is draft background only; this decision does not adopt its proposals.
+- 2026-12-14: Use `readings` as the Rust module name. Calling it `drift`
+  changed Aeneas's shared discriminant order for two unrelated `Verdict`
+  types. Keep the `Drift` proof names and all obligations unchanged.

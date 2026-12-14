@@ -2,9 +2,9 @@
 -- [writfold_core]
 module
 public import Aeneas
-public import Extracted.WritfoldCore.Drift.Types
 public import Extracted.WritfoldCore.Guard.Types
 public import Extracted.WritfoldCore.Pin
+public import Extracted.WritfoldCore.Readings.Types
 public import Extracted.WritfoldCore.Revision
 public import Extracted.WritfoldCore.Types
 @[expose] public section
@@ -25,25 +25,25 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
-/-- [writfold_core::drift::Binding]
-    Source: 'crates/writfold-core/src/drift.rs', lines 19:0-22:1
+/-- [writfold_core::readings::Binding]
+    Source: 'crates/writfold-core/src/readings.rs', lines 19:0-22:1
     Visibility: public -/
-structure drift.Binding where
+structure readings.Binding where
   «matches» : guard.Fact
   «partial» : Bool
 
-/-- [writfold_core::drift::binding]:
-    Source: 'crates/writfold-core/src/drift.rs', lines 26:0-40:1
+/-- [writfold_core::readings::binding]:
+    Source: 'crates/writfold-core/src/readings.rs', lines 26:0-40:1
     Visibility: public -/
-def drift.binding
-  (workflow : drift.Workflow) (recorded : Option (Slice Std.U8))
+def readings.binding
+  (workflow : readings.Workflow) (recorded : Option (Slice Std.U8))
   (present : Option (Slice Std.U8)) :
-  Result drift.Binding
+  Result readings.Binding
   := do
   let «matches» ←
     match workflow with
-    | drift.Workflow.Earlier => ok guard.Fact.Unknown
-    | drift.Workflow.V3 =>
+    | readings.Workflow.Earlier => ok guard.Fact.Unknown
+    | readings.Workflow.V3 =>
       match recorded with
       | none => ok guard.Fact.Unknown
       | some old =>
@@ -61,9 +61,9 @@ def drift.binding
             | pin.Pin.Moved => ok guard.Fact.Unmet
             | pin.Pin.Aged => ok guard.Fact.Unknown
             | pin.Pin.Unreadable => ok guard.Fact.Unknown
-    | drift.Workflow.Other => ok guard.Fact.Unknown
+    | readings.Workflow.Other => ok guard.Fact.Unknown
   match workflow with
-  | drift.Workflow.Earlier =>
+  | readings.Workflow.Earlier =>
     match recorded with
     | none => ok { «matches», «partial» := false }
     | some _ =>
@@ -71,21 +71,21 @@ def drift.binding
       | guard.Fact.Met => ok { «matches», «partial» := false }
       | guard.Fact.Unmet => ok { «matches», «partial» := false }
       | guard.Fact.Unknown => ok { «matches», «partial» := true }
-  | drift.Workflow.V3 =>
+  | readings.Workflow.V3 =>
     match «matches» with
     | guard.Fact.Met => ok { «matches», «partial» := false }
     | guard.Fact.Unmet => ok { «matches», «partial» := false }
     | guard.Fact.Unknown => ok { «matches», «partial» := true }
-  | drift.Workflow.Other =>
+  | readings.Workflow.Other =>
     match «matches» with
     | guard.Fact.Met => ok { «matches», «partial» := false }
     | guard.Fact.Unmet => ok { «matches», «partial» := false }
     | guard.Fact.Unknown => ok { «matches», «partial» := true }
 
-/-- [writfold_core::drift::Evidence]
-    Source: 'crates/writfold-core/src/drift.rs', lines 43:0-52:1
+/-- [writfold_core::readings::Evidence]
+    Source: 'crates/writfold-core/src/readings.rs', lines 43:0-52:1
     Visibility: public -/
-structure drift.Evidence where
+structure readings.Evidence where
   current : guard.Fact
   empty : Bool
   «partial» : Bool
@@ -95,11 +95,11 @@ structure drift.Evidence where
   unchecked : Std.Usize
   omitted : Std.Usize
 
-/-- [writfold_core::drift::evidence]: loop body 0:
-    Source: 'crates/writfold-core/src/drift.rs', lines 62:4-73:5
+/-- [writfold_core::readings::evidence]: loop body 0:
+    Source: 'crates/writfold-core/src/readings.rs', lines 62:4-73:5
     Visibility: public -/
 @[rust_loop_body]
-def drift.evidence_loop.body
+def readings.evidence_loop.body
   (seen : Slice (Option verdict.Verdict)) (fresh : Std.Usize)
   (stale : Std.Usize) (unknown : Std.Usize) (unchecked : Std.Usize)
   (i : Std.Usize) :
@@ -138,30 +138,30 @@ def drift.evidence_loop.body
     ok (cont (fresh1, stale1, unknown1, unchecked1, i2))
   else ok (done (fresh, stale, unknown, unchecked))
 
-/-- [writfold_core::drift::evidence]: loop 0:
-    Source: 'crates/writfold-core/src/drift.rs', lines 62:4-73:5
+/-- [writfold_core::readings::evidence]: loop 0:
+    Source: 'crates/writfold-core/src/readings.rs', lines 62:4-73:5
     Visibility: public -/
 @[rust_loop]
-def drift.evidence_loop
+def readings.evidence_loop
   (seen : Slice (Option verdict.Verdict)) (fresh : Std.Usize)
   (stale : Std.Usize) (unknown : Std.Usize) (unchecked : Std.Usize)
   (i : Std.Usize) :
   Result (Std.Usize × Std.Usize × Std.Usize × Std.Usize)
   := do
   loop
-    (fun (fresh1, stale1, unknown1, unchecked1, i1) => drift.evidence_loop.body
-      seen fresh1 stale1 unknown1 unchecked1 i1)
+    (fun (fresh1, stale1, unknown1, unchecked1, i1) =>
+      readings.evidence_loop.body seen fresh1 stale1 unknown1 unchecked1 i1)
     (fresh, stale, unknown, unchecked, i)
 
-/-- [writfold_core::drift::evidence]:
-    Source: 'crates/writfold-core/src/drift.rs', lines 56:0-92:1
+/-- [writfold_core::readings::evidence]:
+    Source: 'crates/writfold-core/src/readings.rs', lines 56:0-92:1
     Visibility: public -/
-def drift.evidence
+def readings.evidence
   (seen : Slice (Option verdict.Verdict)) (cut : Bool) (details : Std.Usize) :
-  Result drift.Evidence
+  Result readings.Evidence
   := do
   let (fresh, stale, unknown, unchecked) ←
-    drift.evidence_loop seen 0#usize 0#usize 0#usize 0#usize 0#usize
+    readings.evidence_loop seen 0#usize 0#usize 0#usize 0#usize 0#usize
   let «partial» ←
     if unknown > 0#usize
     then ok true

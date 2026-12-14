@@ -20,13 +20,13 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
-/-- [writfold_core::drift::Workflow]
-    Source: 'crates/writfold-core/src/drift.rs', lines 10:0-16:1
+/-- [writfold_core::readings::Workflow]
+    Source: 'crates/writfold-core/src/readings.rs', lines 10:0-16:1
     Visibility: public -/
 @[discriminant isize]
-inductive drift.Workflow where
-| Earlier : drift.Workflow
-| V3 : drift.Workflow
-| Other : drift.Workflow
+inductive readings.Workflow where
+| Earlier : readings.Workflow
+| V3 : readings.Workflow
+| Other : readings.Workflow
 
 end writfold_core

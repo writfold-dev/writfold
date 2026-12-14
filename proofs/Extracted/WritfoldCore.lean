@@ -28,8 +28,6 @@ public import Extracted.WritfoldCore.Delivery.Parts
 public import Extracted.WritfoldCore.Delivery.Parts.Types
 public import Extracted.WritfoldCore.Delivery.Types
 public import Extracted.WritfoldCore.Diag
-public import Extracted.WritfoldCore.Drift
-public import Extracted.WritfoldCore.Drift.Types
 public import Extracted.WritfoldCore.Exits
 public import Extracted.WritfoldCore.Exits.Types
 public import Extracted.WritfoldCore.Extent
@@ -101,6 +99,8 @@ public import Extracted.WritfoldCore.Publish
 public import Extracted.WritfoldCore.Publish.Types
 public import Extracted.WritfoldCore.Query
 public import Extracted.WritfoldCore.Query.Types
+public import Extracted.WritfoldCore.Readings
+public import Extracted.WritfoldCore.Readings.Types
 public import Extracted.WritfoldCore.Receiver
 public import Extracted.WritfoldCore.Receiver.Types
 public import Extracted.WritfoldCore.Referent

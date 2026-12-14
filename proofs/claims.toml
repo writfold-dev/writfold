@@ -6871,9 +6871,9 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
-file = "crates/writfold-core/src/drift.rs"
+file = "crates/writfold-core/src/readings.rs"
 function = "binding"
-lean = "writfold_core.drift.binding"
+lean = "writfold_core.readings.binding"
 theorems = [
   "Writfold.Core.Drift.binding_spec",
   "Writfold.Core.Drift.binding_total",
@@ -6894,9 +6894,9 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
-file = "crates/writfold-core/src/drift.rs"
+file = "crates/writfold-core/src/readings.rs"
 function = "evidence"
-lean = "writfold_core.drift.evidence"
+lean = "writfold_core.readings.evidence"
 theorems = [
   "Writfold.Core.Drift.evidence_spec",
   "Writfold.Core.Drift.evidence_total",

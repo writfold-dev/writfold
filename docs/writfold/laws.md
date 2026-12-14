@@ -468,7 +468,7 @@ Law U: a universal word holds exactly when the universe is whole, every judged m
 universal_yes_iff (e : Bool) (ms : List (Member × Tri)) : universal e ms = .yes ↔ whole (ms.map (·.1)) = true ∧ (∀ t ∈ judgedOf ms, t = .yes) ∧ (e = true ∨ judgedOf ms ≠ [])
 ```
 
-- Implemented by: `catalog.verdict`, `checklist.rollup_under`, `delivery.guard_all`, `delivery.guard`, `delivery.ready`, `drift.evidence`, `guard.require.published_fact`, `handoff.checked`, `handoff.strict`, `inventory.all_true`, `inventory.lines_clean_over`, `inventory.unplanned_clean`, `policy.lines.lines_clean`, `policy.lines.owed_met`, `policy.summary`, `revision.successor`, `units.generated`
+- Implemented by: `catalog.verdict`, `checklist.rollup_under`, `delivery.guard_all`, `delivery.guard`, `delivery.ready`, `guard.require.published_fact`, `handoff.checked`, `handoff.strict`, `inventory.all_true`, `inventory.lines_clean_over`, `inventory.unplanned_clean`, `policy.lines.lines_clean`, `policy.lines.owed_met`, `policy.summary`, `readings.evidence`, `revision.successor`, `units.generated`
 - Caught by: `universal-skips-whole`, `universal-empty-yes`
 
 ### `Calculus.remainder_never_whole`
@@ -479,7 +479,7 @@ Law U: the word holds only when the remainder is zero.
 remainder_never_whole (e : Bool) (ms : List (Member × Tri)) (h : Member.remainder ∈ ms.map (·.1)) : universal e ms ≠ .yes
 ```
 
-- Implemented by: `catalog.plan`, `catalog.verdict`, `checklist.rollup_under`, `delivery.guard_all`, `delivery.guard`, `delivery.parts.parts_match`, `delivery.ready`, `drift.evidence`, `guard.require.published_fact`, `handoff.checked`, `handoff.strict`, `inventory.lines_clean_over`, `inventory.unplanned_clean`, `policy.lines.lines_clean`, `policy.lines.owed_met`, `policy.summary`, `revision.successor`, `units.generated`
+- Implemented by: `catalog.plan`, `catalog.verdict`, `checklist.rollup_under`, `delivery.guard_all`, `delivery.guard`, `delivery.parts.parts_match`, `delivery.ready`, `guard.require.published_fact`, `handoff.checked`, `handoff.strict`, `inventory.lines_clean_over`, `inventory.unplanned_clean`, `policy.lines.lines_clean`, `policy.lines.owed_met`, `policy.summary`, `readings.evidence`, `revision.successor`, `units.generated`
 - Derived: universal_yes_iff, whole_iff_no_remainder
 
 ### `Calculus.empty_never_yes`
@@ -490,7 +490,7 @@ remainder_never_whole (e : Bool) (ms : List (Member × Tri)) (h : Member.remaind
 empty_never_yes (ms : List (Member × Tri)) (h : judgedOf ms = []) : universal false ms ≠ .yes
 ```
 
-- Implemented by: `delivery.guard_all`, `delivery.guard`, `delivery.parts.parts_match`, `delivery.ready`, `drift.evidence`, `handoff.checked`, `handoff.strict`, `inventory.unplanned_clean`, `policy.summary`, `units.generated`
+- Implemented by: `delivery.guard_all`, `delivery.guard`, `delivery.parts.parts_match`, `delivery.ready`, `handoff.checked`, `handoff.strict`, `inventory.unplanned_clean`, `policy.summary`, `readings.evidence`, `units.generated`
 - Derived: universal_yes_iff
 
 ### `Calculus.universal_sound`
@@ -512,7 +512,7 @@ A failing member is a witness in any universe, whole or not.
 universal_no_of_witness (e : Bool) (ms : List (Member × Tri)) (h : Tri.no ∈ judgedOf ms) : universal e ms = .no
 ```
 
-- Implemented by: `catalog.plan`, `catalog.verdict`, `delivery.parts.parts_match`, `drift.evidence`, `guard.require.published_fact`, `inventory.all_true`
+- Implemented by: `catalog.plan`, `catalog.verdict`, `delivery.parts.parts_match`, `guard.require.published_fact`, `inventory.all_true`, `readings.evidence`
 - Derived: the first branch of universal
 
 ### `Calculus.search_yes_iff`
@@ -1138,7 +1138,7 @@ Law A: an unresolved referent supports no verdict.
 unresolved_never_judged (f : Bool) (w : W) : settle ws false f w = ws.unknown
 ```
 
-- Implemented by: `drift.binding`, `gate.outcome`, `gate.premise.pin`, `ground.cited`, `invoke.bound`, `pin.revision`, `prose.verdict`, `referent.settle`, `revision.cited`, `vale.settle`
+- Implemented by: `gate.outcome`, `gate.premise.pin`, `ground.cited`, `invoke.bound`, `pin.revision`, `prose.verdict`, `readings.binding`, `referent.settle`, `revision.cited`, `vale.settle`
 - Caught by: `settle-judges-unresolved`
 
 ### `Calculus.change_needs_refutable`
@@ -1149,7 +1149,7 @@ A claim of change needs a resolved referent that could have shown the opposite.
 change_needs_refutable (r f : Bool) (w : W) (h : ws.claimsChange (settle ws r f w) = true) : r = true ∧ f = true
 ```
 
-- Implemented by: `drift.binding`, `gate.premise.pin`, `ground.cited`, `pin.revision`, `referent.settle`, `revision.cited`
+- Implemented by: `gate.premise.pin`, `ground.cited`, `pin.revision`, `readings.binding`, `referent.settle`, `revision.cited`
 - Caught by: `settle-keeps-change-behind`, `settle-judges-unresolved`
 
 ### `Calculus.settle_identity`
@@ -4915,7 +4915,7 @@ A stale citation decides even over a cut. Otherwise currency needs a whole, none
 citation_universal (ts : List Tri) (cut : Bool) : universal false (citationMembers ts cut) = if Tri.no ∈ ts then .no else if cut = false ∧ Tri.unknown ∉ ts ∧ ts ≠ [] then .yes else .unknown
 ```
 
-- Implemented by: `drift.evidence`
+- Implemented by: `readings.evidence`
 - Caught by: `citation-cut-judged`, `citation-doubt-judged`
 
 ## Declared decision disputes: applicability, provenance and delivery of every warning (law U)
@@ -5081,8 +5081,6 @@ asset_fields_exact (other : List α) (hp : keys.Perm other) (fault : FieldProble
 | `delivery.rechecked` | `Calculus.stand` | `Writfold.Core.Conform.delivery_rechecked_implements` |
 | `delivery.standing` | `Calculus.met` | `Writfold.Core.Conform.delivery_standing_implements` |
 | `delivery.unmet` | `Calculus.met` | `Writfold.Core.Conform.delivery_unmet_implements` |
-| `drift.binding` | `Calculus.settle` | `Writfold.Core.Conform.drift_binding_implements` |
-| `drift.evidence` | `Calculus.universal` | `Writfold.Core.Conform.drift_evidence_implements` |
 | `exits.compare` | `Calculus.compareExits` | `Writfold.Core.Conform.compare_implements` |
 | `exits.delta` | `Calculus.exitDelta` | `Writfold.Core.Conform.delta_implements` |
 | `exits.outcome_delta` | `Calculus.exitOutcome` | `Writfold.Core.Conform.outcome_delta_implements` |
@@ -5201,6 +5199,8 @@ asset_fields_exact (other : List α) (hp : keys.Perm other) (fault : FieldProble
 | `query.holds` | `Calculus.holds` | `Writfold.Core.Conform.holds_implements` |
 | `query.matched` | `Calculus.matched` | `Writfold.Core.Conform.matched_implements` |
 | `query.negate` | `Calculus.Tri.not` | `Writfold.Core.Conform.negate_implements` |
+| `readings.binding` | `Calculus.settle` | `Writfold.Core.Conform.drift_binding_implements` |
+| `readings.evidence` | `Calculus.universal` | `Writfold.Core.Conform.drift_evidence_implements` |
 | `receiver.both_facts` | `Calculus.Tri.and` | `Writfold.Core.Conform.both_facts_implements` |
 | `receiver.origin_fact` | `Calculus.Origin.account` | `Writfold.Core.Conform.origin_fact_implements` |
 | `receiver.received` | `Calculus.received` | `Writfold.Core.Conform.received_implements` |

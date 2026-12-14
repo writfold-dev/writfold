@@ -1,4 +1,4 @@
-import Extracted.WritfoldCore.Drift
+import Extracted.WritfoldCore.Readings
 import Writfold.Premise
 import Writfold.Revision
 import Writfold.Extent
@@ -17,26 +17,26 @@ abbrev RevisionBytes := Option (Slice U8)
 
 def bytesOf (r : RevisionBytes) : List U8 := (r.map (·.val)).getD []
 
-def resolved (w : drift.Workflow) (r p : RevisionBytes) : Bool :=
+def resolved (w : readings.Workflow) (r p : RevisionBytes) : Bool :=
   match w with
   | .V3 => !((bytesOf r).isEmpty || (bytesOf p).isEmpty)
   | _ => false
 
-def legacy : drift.Workflow → RevisionBytes → Bool
+def legacy : readings.Workflow → RevisionBytes → Bool
   | .Earlier, none => true
   | _, _ => false
 
-def bindingOf (w : drift.Workflow) (r p : RevisionBytes) : drift.Binding :=
+def bindingOf (w : readings.Workflow) (r p : RevisionBytes) : readings.Binding :=
   if resolved w r p then
     ⟨if bytesOf r = bytesOf p then .Met else .Unmet, false⟩
   else ⟨.Unknown, !legacy w r⟩
 
-theorem binding_spec (w : drift.Workflow) (r p : RevisionBytes) :
-    drift.binding w r p ⦃ b => b = bindingOf w r p ∧
+theorem binding_spec (w : readings.Workflow) (r p : RevisionBytes) :
+    readings.binding w r p ⦃ b => b = bindingOf w r p ∧
       (b.matches = .Met ↔ resolved w r p = true ∧ bytesOf r = bytesOf p) ∧
       (b.matches = .Unmet ↔ resolved w r p = true ∧ bytesOf r ≠ bytesOf p) ⦄ := by
-  have h : drift.binding w r p ⦃ b => b = bindingOf w r p ⦄ := by
-    unfold drift.binding
+  have h : readings.binding w r p ⦃ b => b = bindingOf w r p ⦄ := by
+    unfold readings.binding
     cases w <;> cases r <;> cases p <;> simp [bindingOf, legacy, resolved, bytesOf]
     rename_i old now
     split
@@ -65,20 +65,20 @@ theorem binding_spec (w : drift.Workflow) (r p : RevisionBytes) :
   refine ⟨hb, ?_⟩
   rw [hb]; unfold bindingOf; split_ifs <;> simp_all
 
-theorem binding_total (w : drift.Workflow) (r p : RevisionBytes) :
-    drift.binding w r p ⦃ _ => True ⦄ :=
+theorem binding_total (w : readings.Workflow) (r p : RevisionBytes) :
+    readings.binding w r p ⦃ _ => True ⦄ :=
   WP.spec_mono (binding_spec w r p) (fun _ _ => trivial)
 
-theorem binding_unresolved (w : drift.Workflow) (r p : RevisionBytes)
+theorem binding_unresolved (w : readings.Workflow) (r p : RevisionBytes)
     (h : w ≠ .V3 ∨ bytesOf r = [] ∨ bytesOf p = []) :
-    drift.binding w r p ⦃ b => b.matches = .Unknown ⦄ := by
+    readings.binding w r p ⦃ b => b.matches = .Unknown ⦄ := by
   apply WP.spec_mono (binding_spec w r p)
   intro b hb
   have hr : resolved w r p = false := by cases w <;> simp_all [resolved]; tauto
   simp [hb.1, bindingOf, hr]
 
-theorem binding_partial_iff (w : drift.Workflow) (r p : RevisionBytes) :
-    drift.binding w r p ⦃ b => b.partial = true ↔
+theorem binding_partial_iff (w : readings.Workflow) (r p : RevisionBytes) :
+    readings.binding w r p ⦃ b => b.partial = true ↔
       b.matches = .Unknown ∧ ¬(w = .Earlier ∧ r = none) ⦄ := by
   apply WP.spec_mono (binding_spec w r p)
   intro b hb
@@ -112,7 +112,7 @@ def currency (xs : List Entry) (cut : Bool) : guard.Fact :=
       0 < xs.countP fresh then .Met
   else .Unknown
 
-def report (xs : List Entry) (cut : Bool) (details : Nat) (e : drift.Evidence) : Prop :=
+def report (xs : List Entry) (cut : Bool) (details : Nat) (e : readings.Evidence) : Prop :=
   counts xs e.fresh e.stale e.unknown e.unchecked ∧
   e.fresh.val + e.stale.val + e.unknown.val + e.unchecked.val = xs.length ∧
   e.current = currency xs cut ∧
@@ -122,16 +122,16 @@ def report (xs : List Entry) (cut : Bool) (details : Nat) (e : drift.Evidence) :
 
 set_option maxHeartbeats 1200000 in
 theorem evidence_spec (seen : Slice Entry) (cut : Bool) (details : Usize) :
-    drift.evidence seen cut details ⦃ e => report seen.val cut details.val e ⦄ := by
-  have hloop : drift.evidence_loop seen 0#usize 0#usize 0#usize 0#usize 0#usize
+    readings.evidence seen cut details ⦃ e => report seen.val cut details.val e ⦄ := by
+  have hloop : readings.evidence_loop seen 0#usize 0#usize 0#usize 0#usize 0#usize
       ⦃ r => counts seen.val r.1 r.2.1 r.2.2.1 r.2.2.2 ⦄ := by
-    unfold drift.evidence_loop
+    unfold readings.evidence_loop
     apply loop.spec_decr_nat
       (fun p : Usize × Usize × Usize × Usize × Usize => seen.val.length - p.2.2.2.2.val)
       (fun p => p.2.2.2.2.val ≤ seen.val.length ∧
         counts (seen.val.take p.2.2.2.2.val) p.1 p.2.1 p.2.2.1 p.2.2.2.1)
     · rintro ⟨f, s, u, m, i⟩ ⟨hi, hc⟩
-      unfold drift.evidence_loop.body
+      unfold readings.evidence_loop.body
       dsimp only at hi hc ⊢
       split
       · have hil : i.val < seen.val.length := by scalar_tac
@@ -160,7 +160,7 @@ theorem evidence_spec (seen : Slice Entry) (cut : Bool) (details : Usize) :
         rw [he, List.take_length] at hc
         exact (WP.spec_ok _).mpr hc
     · simp [counts]
-  unfold drift.evidence
+  unfold readings.evidence
   step with hloop as ⟨f, s, u, m, hc⟩
   obtain ⟨hf, hs, hu, hm⟩ := hc
   have hsum := partition seen.val
@@ -176,7 +176,7 @@ theorem evidence_spec (seen : Slice Entry) (cut : Bool) (details : Usize) :
   · tauto
 
 theorem evidence_total (seen : Slice Entry) (cut : Bool) (details : Usize) :
-    drift.evidence seen cut details ⦃ _ => True ⦄ :=
+    readings.evidence seen cut details ⦃ _ => True ⦄ :=
   WP.spec_mono (evidence_spec seen cut details) (fun _ _ => trivial)
 
 def Negative (xs : List Entry) : Prop :=
@@ -214,7 +214,7 @@ theorem all_fresh_iff (xs : List Entry) (cut : Bool) :
   · rintro ⟨hs, hc, hu, hm, hf⟩; exact ⟨hc, by omega, hs, hu, hm⟩
 
 theorem current_iff (seen : Slice Entry) (cut : Bool) (details : Usize) :
-    drift.evidence seen cut details ⦃ e =>
+    readings.evidence seen cut details ⦃ e =>
       (e.current = .Met ↔ AllFresh seen.val cut) ∧
       (e.current = .Unmet ↔ Negative seen.val) ∧
       (e.current = .Unknown ↔ ¬AllFresh seen.val cut ∧ ¬Negative seen.val) ⦄ := by
@@ -226,7 +226,7 @@ theorem current_iff (seen : Slice Entry) (cut : Bool) (details : Usize) :
 theorem witness_survives_gap (seen : Slice Entry) (cut : Bool) (details : Usize)
     (hn : Negative seen.val) (hg : cut = true ∨ none ∈ seen.val ∨
       ∃ v, some v ∈ seen.val ∧ Revision.currentOf v = .Unknown) :
-    drift.evidence seen cut details ⦃ e => e.current = .Unmet ∧ e.partial = true ⦄ := by
+    readings.evidence seen cut details ⦃ e => e.current = .Unmet ∧ e.partial = true ⦄ := by
   apply WP.spec_mono (WP.spec_and (current_iff seen cut details) (evidence_spec seen cut details))
   rintro e ⟨⟨_, hs, _⟩, ⟨_, _, hu, hm⟩, _, _, _, hp, _⟩
   refine ⟨hs.mpr hn, hp.mpr ?_⟩
@@ -237,8 +237,8 @@ theorem witness_survives_gap (seen : Slice Entry) (cut : Bool) (details : Usize)
   · exact .inr (.inl ⟨some v, hv, by simp [doubt, h]⟩)
 
 theorem detail_independent (seen : Slice Entry) (cut : Bool) (a b : Usize) :
-    drift.evidence seen cut a ⦃ e => e.omitted.val = seen.val.length - a.val ∧
-      drift.evidence seen cut b ⦃ d => d.omitted.val = seen.val.length - b.val ∧
+    readings.evidence seen cut a ⦃ e => e.omitted.val = seen.val.length - a.val ∧
+      readings.evidence seen cut b ⦃ d => d.omitted.val = seen.val.length - b.val ∧
         d = { e with omitted := d.omitted } ⦄ ⦄ := by
   apply WP.spec_mono (evidence_spec seen cut a)
   rintro e ⟨⟨hf, hs, hu, hm⟩, _, hc, he, hp, ho⟩

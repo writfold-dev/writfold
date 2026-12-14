@@ -15,8 +15,8 @@ open Writfold.Core.Drift
 
 namespace Writfold.Core.Conform
 
-theorem drift_binding_implements (w : drift.Workflow) (r p : RevisionBytes) :
-    drift.binding w r p ⦃ b => factTri b.matches =
+theorem drift_binding_implements (w : readings.Workflow) (r p : RevisionBytes) :
+    readings.binding w r p ⦃ b => factTri b.matches =
       Calculus.settle Calculus.Tri.words (resolved w r p) true
         (if bytesOf p = bytesOf r then .yes else .no) ⦄ := by
   apply WP.spec_mono (binding_spec w r p)
@@ -41,7 +41,7 @@ unknown but remain distinct in the kernel's counts. -/
 def citationTri (x : Entry) : Calculus.Tri := (x.map verdictTri).getD .unknown
 
 theorem drift_evidence_implements (seen : Slice Entry) (cut : Bool) (details : Usize) :
-    drift.evidence seen cut details ⦃ e =>
+    readings.evidence seen cut details ⦃ e =>
       factTri e.current = Calculus.universal false
         (Calculus.citationMembers (seen.val.map citationTri) cut) ∧
       e.partial = !Calculus.whole
@@ -75,12 +75,12 @@ theorem drift_evidence_implements (seen : Slice Entry) (cut : Bool) (details : U
 /-- Law T at both readings, and at each individual verdict feeding the
 second. Neither the pin comparison nor any judgment edits history. -/
 theorem drift_keeps_history {S : Type} (r : Calculus.Reading S)
-    (w : drift.Workflow) (recorded present : RevisionBytes)
+    (w : readings.Workflow) (recorded present : RevisionBytes)
     (seen : Slice Entry) (cut : Bool) (details : Usize) :
-    (drift.binding w recorded present ⦃ b =>
+    (readings.binding w recorded present ⦃ b =>
       (r.refresh (factTri b.matches)).state = r.state ∧
       (r.refresh (factTri b.matches)).manner = r.manner ⦄) ∧
-    (drift.evidence seen cut details ⦃ e =>
+    (readings.evidence seen cut details ⦃ e =>
       (r.refresh (factTri e.current)).state = r.state ∧
       (r.refresh (factTri e.current)).manner = r.manner ⦄) ∧
     ∀ v, some v ∈ seen.val → revision.current v ⦃ f =>

@@ -141,6 +141,14 @@ inductive guard.Action where
 | Deny : guard.Action
 | Ask : guard.Action
 
+/-- [writfold_core::handoff::Verdict]
+    Source: 'crates/writfold-core/src/handoff.rs', lines 44:0-49:1
+    Visibility: public -/
+@[discriminant isize]
+inductive handoff.Verdict where
+| Accepted : handoff.Verdict
+| Refused : Std.Usize → handoff.Reason → handoff.Verdict
+
 /-- [writfold_core::miss::Owner]
     Source: 'crates/writfold-core/src/miss.rs', lines 67:0-75:1
     Visibility: public -/
@@ -339,14 +347,6 @@ inductive verdict.Verdict where
 | Unverifiable : verdict.Verdict
 | Marked : verdict.Verdict
 | Due : verdict.Verdict
-
-/-- [writfold_core::handoff::Verdict]
-    Source: 'crates/writfold-core/src/handoff.rs', lines 44:0-49:1
-    Visibility: public -/
-@[discriminant isize]
-inductive handoff.Verdict where
-| Accepted : handoff.Verdict
-| Refused : Std.Usize → handoff.Reason → handoff.Verdict
 
 /-- [writfold_core::verdict::locate::Place]
     Source: 'crates/writfold-core/src/verdict/locate.rs', lines 50:0-57:1
