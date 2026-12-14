@@ -3332,9 +3332,13 @@ MUTANTS = (
            "delta(&p.context, &c.context)",
            "delta(&p.context, &p.context)",
            ("Writfold.Core.Exits.compare_spec",)),
+    # Keep the early return: joining this arm into `reused` instead fails
+    # extraction. Even an all-unknown report must not invent a bound pair.
     Mutant("compare-absent-reference", "exits.rs",
            "Delta::Unknown => return None,",
-           "Delta::Unknown => false,",
+           "Delta::Unknown => return Some(Comparison { reused: false, "
+           "subject: Delta::Unknown, inputs: Delta::Unknown, "
+           "definition: Delta::Unknown, outcome: Delta::Unknown }),",
            ("Writfold.Core.Exits.compare_spec",)),
     Mutant("compare-reuse-as-rerun", "exits.rs",
            "Delta::Same => true,",
