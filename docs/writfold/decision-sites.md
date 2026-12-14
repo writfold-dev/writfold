@@ -357,6 +357,22 @@ requires `saw:shell:git push`:
    and a command that ends before the cut still meets;
 5. a line of exactly 200 characters ending in `git push`: met; of 201, cut to `git pus`: not met.
 
+## Decision readings added after the inventories
+
+These sites are not included in the historical counts above or the instance replay. The
+[kernels](aeneas.md) decide over supplied facts; the CLI tests exercise what supplies them.
+
+- [#422](../rfcs/2026-12-14-decision-drift.md): `readings::binding` compares the recorded
+  design and the current material projection. `readings::evidence` counts the examined
+  occurrences independently of the details selected. The readers own the unique source
+  claim, byte digest, pin syntax, indexed order, cached verdicts and work remainder. A
+  changed pin and a stale citation are independent of one another and of acceptance.
+- [#139](../rfcs/2026-12-14-declared-disputes.md): `conflict::{live, scope, resolve}`
+  take the endpoint states, literal comparisons and authored origin of a dispute.
+  `conflict::report` accounts for gaps and retained witnesses. The relationship scan,
+  duplicate-key detection, blob identity, successor walk inputs and matching of notices
+  to actually rendered row groups (`emit/delivery.rs`) remain tested boundaries.
+
 ## Seams
 
 Read from the code. None has been run; each names the replay case that would confirm or clear it.

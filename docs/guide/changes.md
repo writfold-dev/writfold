@@ -6,6 +6,13 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.78
+
+- **Fix: a stale sixth citation is no longer hidden by the five-detail limit** ([#422](https://github.com/writfold-dev/writfold/issues/422)). `kb why` and a decision’s `kb context` now count the file’s citations separately from the details they show. They read cached evidence without starting checkers. A stale witness, an unknown or unchecked citation, or a cut scan gives exit 2. `--at` shows no citation verdicts.
+- **What was accepted?** Those reads and `kb status ID` compare a live decision’s design with its acceptance revision. A changed design gives exit 2 without changing the recorded state. A missing or invalid workflow 3 pin makes the answer partial. An older decision without a pin reports `unavailable (legacy)` without that penalty.
+- **Declared disputes** ([#139](https://github.com/writfold-dev/writfold/issues/139)). `why` and primary `context` show applicable `disputes` links beside the decision, even when the other body is absent. A declaration or incomplete coverage gives exit 2. If the group cannot fit, check the source named in the note. A displayed inference alone does not count as a declaration.
+- The [two-clone execution replay](https://github.com/writfold-dev/writfold/blob/40d9eda5/docs/guide/execution-replay.md) exercises existing commands ([#421](https://github.com/writfold-dev/writfold/issues/421)). It does not add a loop comparison report.
+
 ## v0.6.0-dev.76
 
 - **Fix: follow a handover in a second clone** ([#420](https://github.com/writfold-dev/writfold/issues/420)). `kb resume` explains which run it shows. Reading does not change the local pointer. Suggested gate, plan, draft and delivery actions now include the displayed run, even if another run is current. To change the default deliberately, use `kb resume ID --here` on an open run. A newer closed run is not silently skipped: use `kb runs --open` to choose another.
