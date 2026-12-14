@@ -6,6 +6,11 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.76
+
+- **Fix: follow a handover in a second clone** ([#420](https://github.com/writfold-dev/writfold/issues/420)). `kb resume` explains which run it shows. Reading does not change the local pointer. Suggested gate, plan, draft and delivery actions now include the displayed run, even if another run is current. To change the default deliberately, use `kb resume ID --here` on an open run. A newer closed run is not silently skipped: use `kb runs --open` to choose another.
+- **Copying a command:** interactive `watch` keeps a wrapped command together or hides it if it cannot fit safely. Widen the terminal rather than copying a clipped ID. IDs that cannot be stored losslessly on one pointer line (for example, a name containing a newline) cannot be made current. An attempted attachment or checkpoint that would write such a pointer is refused before it changes the run.
+
 ## v0.6.0-dev.75
 
 - **Fix: a handover can no longer hide the end of a checkpoint** ([#418](https://github.com/writfold-dev/writfold/issues/418)). `kb resume --packet` now budgets the entire latest entry, not just twelve nonblank lines. When it cannot fit, the packet reports `partial`, exits 2 with `reason=budget` and names the source file and heading line. Raise the budget or read the original. A gate the policy rejects remains required even if its status says `waived`. A complete packet means the required information is present, not that the work is done.
