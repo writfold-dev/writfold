@@ -6919,3 +6919,87 @@ mutants = [
   "drift-drop-tail",
   "drift-omitted-zero",
 ]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/conflict.rs"
+function = "live"
+lean = "writfold_core.conflict.live"
+theorems = [
+  "Writfold.Core.Conflict.live_spec",
+  "Writfold.Core.Conflict.live_total",
+  "Writfold.Core.Conform.conflict_live_implements",
+]
+total = "Writfold.Core.Conflict.live_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "dispute-draft-live",
+  "dispute-landing-dead",
+  "dispute-missing-dead",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/conflict.rs"
+function = "scope"
+lean = "writfold_core.conflict.scope"
+theorems = [
+  "Writfold.Core.Conflict.scope_spec",
+  "Writfold.Core.Conflict.scope_total",
+  "Writfold.Core.Conform.conflict_scope_implements",
+]
+total = "Writfold.Core.Conflict.scope_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "dispute-missing-subject",
+  "dispute-mixed-qualifiers",
+  "dispute-other-version",
+  "dispute-ignore-condition",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/conflict.rs"
+function = "resolve"
+lean = "writfold_core.conflict.resolve"
+theorems = [
+  "Writfold.Core.Conflict.resolve_spec",
+  "Writfold.Core.Conflict.resolve_total",
+  "Writfold.Core.Conflict.declared_iff",
+  "Writfold.Core.Conform.disputeOriginOf_onto",
+  "Writfold.Core.Conform.findingOf_onto",
+  "Writfold.Core.Conform.conflict_resolve_implements",
+]
+total = "Writfold.Core.Conflict.resolve_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "dispute-unsourced",
+  "dispute-inferred-authored",
+  "dispute-unknown-authored",
+  "dispute-retired-live",
+  "dispute-missing-end",
+  "dispute-wrong-scope",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/conflict.rs"
+function = "report"
+lean = "writfold_core.conflict.report"
+theorems = [
+  "Writfold.Core.Conflict.report_spec",
+  "Writfold.Core.Conflict.report_total",
+  "Writfold.Core.Conflict.witness_survives",
+  "Writfold.Core.Conflict.absence_needs_scan",
+  "Writfold.Core.Conflict.hidden_partial",
+  "Writfold.Core.Conform.conflict_report_implements",
+]
+total = "Writfold.Core.Conflict.report_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "dispute-forget-witness",
+  "dispute-inference-counts",
+  "dispute-skip-gap",
+  "dispute-cut-whole",
+  "dispute-omit-warning",
+]

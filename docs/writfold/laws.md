@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=212 declared_out=218 remainder=0 of 430`
+`LAW_COVERAGE judged=216 declared_out=218 remainder=0 of 434`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -4918,6 +4918,54 @@ citation_universal (ts : List Tri) (cut : Bool) : universal false (citationMembe
 - Implemented by: `drift.evidence`
 - Caught by: `citation-cut-judged`, `citation-doubt-judged`
 
+## Declared decision disputes: applicability, provenance and delivery of every warning (law U)
+
+From `proofs/Calculus/Conflict.lean`.
+
+### `Calculus.decision_live_exact`
+
+Only the four live decision states can witness a dispute; an unresolved endpoint stays unknown.
+
+```lean
+decision_live_exact (s : DecisionState) : decisionLive s = (if s ∈ [.accepted, .applied, .verified, .landing] then .yes else if s = .other then .unknown else .no)
+```
+
+- Implemented by: `conflict.live`
+- Caught by: `dispute-revive-replaced`
+
+### `Calculus.dispute_scope_exact`
+
+Only complete unconditional comparisons can tell either equal or distinct scopes.
+
+```lean
+dispute_scope_exact (a b : Option Bool) (u : Bool) : disputeScope a b u = (if u ∧ a.isSome ∧ b.isSome then if a = some true ∧ b = some true then .yes else .no else .unknown)
+```
+
+- Implemented by: `conflict.scope`
+- Caught by: `dispute-conditional-match`
+
+### `Calculus.dispute_exact`
+
+An authored declaration requires two live ends in one known scope; an inference never becomes one.
+
+```lean
+dispute_exact (o : DisputeOrigin) (s : Bool) (l r a : Tri) : dispute o s l r a = match s, o, l, r, a with | false, _, _, _, _ | _, .unknown, _, _, _ => .unknown | _, .retired, _, _, _ => .out | _, _, .unknown, _, _ | _, _, _, .unknown, _ | _, _, _, _, .unknown => .unknown | _, .authored, .yes, .yes, .yes => .declared | _, .inferred, .yes, .yes, .yes => .inferred | _, _, _, _, _ => .out
+```
+
+- Implemented by: `conflict.resolve`
+- Caught by: `dispute-promote-inferred`
+
+### `Calculus.dispute_report_exact`
+
+A witness survives any cut; absence needs a whole scan and completeness also needs every warning shown.
+
+```lean
+dispute_report_exact (xs : List (Finding × Bool)) (cut : Bool) : ((disputeReport xs cut).1 = .yes ↔ ∃ x ∈ xs, x.1 = .declared) ∧ ((disputeReport xs cut).1 = .no ↔ cut = false ∧ ∀ x ∈ xs, x.1 ≠ .unknown ∧ x.1 ≠ .declared) ∧ ((disputeReport xs cut).2 = true ↔ cut ∨ (∃ x ∈ xs, x.1 = .unknown) ∨ ∃ x ∈ xs, x.1 ≠ .out ∧ x.2 = false)
+```
+
+- Implemented by: `conflict.report`
+- Caught by: `dispute-cut-hides-witness`
+
 ## Links
 
 | Function | Implements | Theorem |
@@ -4943,6 +4991,10 @@ citation_universal (ts : List Tri) (cut : Bool) : universal false (citationMembe
 | `command.direct.direct` | `Calculus.Tri.all` | `Writfold.Core.Conform.direct_implements` |
 | `compose.closure` | `Calculus.admit` | `Writfold.Core.Conform.compose_closure_implements` |
 | `compose.covers` | `Calculus.Tri.all` | `Writfold.Core.Conform.compose_covers_implements` |
+| `conflict.live` | `Calculus.decisionLive` | `Writfold.Core.Conform.conflict_live_implements` |
+| `conflict.report` | `Calculus.disputeReport` | `Writfold.Core.Conform.conflict_report_implements` |
+| `conflict.resolve` | `Calculus.dispute` | `Writfold.Core.Conform.conflict_resolve_implements` |
+| `conflict.scope` | `Calculus.disputeScope` | `Writfold.Core.Conform.conflict_scope_implements` |
 | `decision.step` | `Calculus.Life.way` | `Writfold.Core.Conform.decision_step_implements` |
 | `decision.writes` | `Calculus.Tri.all` | `Writfold.Core.Conform.decision_writes_implements` |
 | `delivery.deciding` | `Calculus.deciding` | `Writfold.Core.Conform.delivery_deciding_implements` |
@@ -5145,6 +5197,8 @@ citation_universal (ts : List Tri) (cut : Bool) : universal false (citationMembe
 | `bind.Issuer` | `Calculus.Issuer` | `issuerOf` (onto: `issuerOf_onto`) |
 | `bind.Need` | `Calculus.Binding` | `needBinding` (onto: `needBinding_onto`) |
 | `catalog.Verdict` | `Calculus.Tri` | `catalogTri` (onto: `catalogTri_onto`) |
+| `conflict.DisputeOrigin` | `Calculus.DisputeOrigin` | `disputeOriginOf` (onto: `disputeOriginOf_onto`) |
+| `conflict.Finding` | `Calculus.Finding` | `findingOf` (onto: `findingOf_onto`) |
 | `decision.State` | `Calculus.DecisionState` | `decisionStateOf` (onto: `decisionStateOf_onto`) |
 | `delivery.Place` | `Calculus.CandidateState` | `placeState` (onto: `placeState_onto`) |
 | `delivery.outbound.Unclassified` | `Calculus.Posture` | `policyPosture` (onto: `policyPosture_onto`) |

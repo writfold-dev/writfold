@@ -31,6 +31,7 @@ import Calculus.Received
 import Calculus.PlanFresh
 import Calculus.Exits
 import Calculus.Drift
+import Calculus.Conflict
 
 /-!
 # The calculus (docs/rfcs/2026-11-27-calculus-in-lean.md)

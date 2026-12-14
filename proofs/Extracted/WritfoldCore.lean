@@ -17,6 +17,8 @@ public import Extracted.WritfoldCore.Command.Direct
 public import Extracted.WritfoldCore.Command.Direct.Types
 public import Extracted.WritfoldCore.Compose
 public import Extracted.WritfoldCore.Compose.Types
+public import Extracted.WritfoldCore.Conflict
+public import Extracted.WritfoldCore.Conflict.Types
 public import Extracted.WritfoldCore.Decision
 public import Extracted.WritfoldCore.Decision.Types
 public import Extracted.WritfoldCore.Delivery

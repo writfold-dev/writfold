@@ -2,7 +2,7 @@
 rfc: "2026-12-14-declared-disputes"
 title: "A declared dispute stays with the decision, not the neighbour page"
 status: accepted
-implementation: not-started
+implementation: in-progress
 authors:
   - codex
 created: 2026-12-14
@@ -30,10 +30,10 @@ dispute was declared here**, not the truth of either decision.
 |---|---|---|
 | `live(decision::State) -> Fact` | `decisionLive`, `decision_live_exact`: Met for accepted, landing, applied, verified; Unknown for Other (includes unresolved); Unmet otherwise | count a draft, omit landing, treat unknown as dead |
 | `scope(subject: Option<bool>, qualifiers: Option<bool>, unconditional: bool) -> Fact` | `disputeScope`, `dispute_scope_exact`: both comparisons present and unconditional → Met if both equal, Unmet otherwise; any gap → Unknown | accept a missing subject, mixed qualifiers, different version or unevaluated condition |
-| `resolve(origin: Origin, sourced: bool, left: Fact, right: Fact, scope: Fact) -> Finding` | `dispute`, `dispute_exact`: unsourced or unknown origin → Unknown; sourced retired → Out; otherwise any Unknown → Unknown, then any Unmet → Out; on three Met, authored → Declared, inferred → Inferred | trust no source, promote an inference, trust unknown origin, revive retired, overlook an endpoint or scope |
+| `resolve(origin: DisputeOrigin, sourced: bool, left: Fact, right: Fact, scope: Fact) -> Finding` | `dispute`, `dispute_exact`: unsourced or unknown origin → Unknown; sourced retired → Out; otherwise any Unknown → Unknown, then any Unmet → Out; on three Met, authored → Declared, inferred → Inferred | trust no source, promote an inference, trust unknown origin, revive retired, overlook an endpoint or scope |
 | `report(notices: &[Notice], cut: bool) -> Report` | `disputeReport`, `dispute_report_exact`: over every `(finding, shown)` in the scan, `found` is `search` with a Declared witness and a whole scan iff no cut and no Unknown. `partial` iff cut, any Unknown, or **any non-Out notice not shown** | forget an earlier witness, count an inference, ignore a gap or cut, drop an omitted warning |
 
-Prove `originOf_onto` and `findingOf_onto`; prove on the Rust translation
+Prove `disputeOriginOf_onto` and `findingOf_onto`; prove on the Rust translation
 `declared_iff` (sourced, authored and all three Met), `witness_survives`
 (a declaration anywhere means Met, even beside a cut or hidden warning),
 `absence_needs_scan` (Unmet excludes a cut, Unknown and any declaration)
@@ -67,6 +67,11 @@ zero unresolved. `kb why proposal/decision/batch` showed batch alone.
 `kb context proposal/decision/single` showed the incoming `via: disputes`
 on batch. With `--budget-tokens 35` only single survived, `coverage=complete
 shown=1 omitted=1` (counts abbreviated). No warning; both reads exited 0.
+Two separate edits showed why neither the resolved graph nor its defaults
+suffice: removing `status` still gave `kb status rel:disputes__batch__single`
+`[explicit]`. Changing only `to` to `proposal/decision/gone` gave `edges=0`,
+`unresolved=1` on rebuild and `coverage=complete` on `kb context
+proposal/decision/batch`, with no neighbour or warning.
 
 This is a **read convention for hand-authored relationship JSON**. The
 existing parser accepts it; `kb record link` is for assets, not this case.
@@ -89,13 +94,15 @@ use only that tree, never today's files or checks.
    before graph, `--rel`, rank or page filtering. Use a bounded indexed path
    range on `files`, not just `edges` (missing destinations disappear) nor
    `records` alone (duplicates and parse failures disappear). Dispatch by
-   either endpoint to the relevant decision IDs. No valid `disputes` record
-   for this decision means no finding. An unclassifiable file or unreadable
-   family means a gap even if attribution is impossible. Do not spend W per
-   candidate: `W = impact::work()` (`WRITFOLD_KB_WORK`) relationship files
-   total with one lookahead, at most two endpoint reads per examined file,
-   4 MiB per file with one byte lookahead. On a limit, failed enumeration,
-   behind index or incomplete snapshot set `cut`, never assume zero unseen.
+   either endpoint to the relevant decision IDs. Skip known other relations
+   and nonincident links; a malformed incident link is not a nonincident one.
+   An unclassifiable file or unreadable family means a gap even if attribution
+   is impossible. Do not spend W per candidate: `W = impact::work()`
+   (`WRITFOLD_KB_WORK`) relationship files total with one lookahead, at most
+   two endpoint file reads per examined relationship and the existing #256
+   bound on chain queries. Limit each file read to 4 MiB with one byte of
+   lookahead. On a limit, failed enumeration, behind index or incomplete
+   snapshot set `cut`, never assume zero unseen.
 2. Require a unique relationship claim at the indexed path, source bytes
    matching `files.sha256`, authored raw reference and source location, and
    unambiguous JSON with string type and endpoints. Reject duplicate keys,
@@ -104,8 +111,9 @@ use only that tree, never today's files or checks.
    Authored, `inferred` → Inferred, `retired` → Retired, `disputed`, missing,
    malformed or other → Unknown. The parser's default `explicit` and fixed
    `origin=authored` alone never suffice. Pass `sourced=false` for missing or
-   contradictory provenance. Preserve original status, origin, path and line
-   even when applicability is unknown; otherwise label what is missing.
+   contradictory provenance (including a contrary written `origin`). Preserve
+   original status, origin, path and line even when applicability is unknown;
+   otherwise label what is missing.
 3. Resolve distinct canonical `proposal/decision/…` IDs against exactly one
    decision claim each, in the same snapshot. Bind each to the Git blob of
    its whole file (#256), **not** `accepted_revision`. A missing, duplicate,
@@ -118,6 +126,8 @@ use only that tree, never today's files or checks.
    `target_revision`, `scope`, `environment` literally (qualifiers): both
    absent at a position means no qualifier there, one-sided presence or
    malformed material anywhere gives `None`, otherwise supply tuple equality.
+   Treat empty front-matter slots as absent, as the decision writer leaves
+   them. Do not compare the concatenation of unframed fields.
    These are opaque identifiers, not ranges or a logic of overlapping prose.
    Only absent or empty relationship `applicability` is unconditional;
    nonempty (even `all`), malformed or unsupported conditions are unresolved.
@@ -131,13 +141,29 @@ use only that tree, never today's files or checks.
    an omitted one still costs completeness. No claim that no conflict exists
    in prose. Preserve whole-answer nonzero counts in text and JSON before
    paging (`conflicts`, `conflict_unknown`, `conflict_inferred`,
-   `conflict_omitted`, `conflict_cut`). A declared witness flags exit 2;
+   `conflict_omitted`, `conflict_cut`). Count notices per implicated decision,
+   not unique records or votes; count detail omissions separately from page
+   rows. Check actual delivery after budgeting: an undelivered group cannot
+   set `shown=true` for its warnings. A declared witness flags exit 2;
    partial means incomplete and exit 2. A displayed inference alone does
    neither. If the group cannot fit, explicitly signal incompleteness and
    give a bounded note with the first affected ID/source and recovery. Retry
    by exact ID with larger budget or W; for the detail bound inspect the
    named relationship files in Git, not a promise that a cursor reveals them.
    Do not suppress a warning because the other body is absent.
+
+For the example, the planned continuation on single would read like this
+(the blob stands for the exact file revision). It does not require a row
+for batch or a fresh citation verdict:
+
+```text
+  conflict: declared from proposal/decision/batch blob=<git-blob> origin=authored @inventory/relationships/disputes__batch__single.json:1
+```
+
+If batch is missing, retain its ID with unknown revision and a reason;
+if a scan stops before reaching this file, report incomplete coverage and
+retry with `WRITFOLD_KB_WORK=200000 writfold kb why proposal/decision/single`
+(for a cut at the default 100,000).
 
 ### Claims register on wiring
 
@@ -167,3 +193,8 @@ second knowledge store or adoption of draft #142.
   [dev.78 grooming](https://github.com/writfold-dev/writfold/issues/139).
   Use the exercised JSON shape and require explicit provenance; a generic
   disputed status is not a contradiction. Separate scan from display.
+- 2026-12-14: Kernel phase only. Name the status projection `DisputeOrigin`
+  to avoid sharing a generated discriminant with `receiver::Origin` (#362).
+  `Notice.shown` records warning delivery independently of membership;
+  `Report.found` never uses it. The integrated proofs gate and adapter
+  acceptance checks are still required before shipping.

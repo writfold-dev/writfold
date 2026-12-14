@@ -260,6 +260,10 @@ start_from = [
     "writfold_core::exits::compare",
     "writfold_core::drift::binding",
     "writfold_core::drift::evidence",
+    "writfold_core::conflict::live",
+    "writfold_core::conflict::scope",
+    "writfold_core::conflict::resolve",
+    "writfold_core::conflict::report",
 ]
 
 

@@ -176,6 +176,16 @@ cannot hide a negative witness. Neither reading changes the recorded state
 or manner. Snapshot identity, digest syntax and projection, enumeration,
 verdict selection and signalling every cut remain caller obligations.
 
+For dev.78, [declared decision disputes](../rfcs/2026-12-14-declared-disputes.md)
+(#139) are a kernel only. `Writfold/Conform/Conflict.lean` links
+`conflict::{live,scope,resolve,report}` to `Calculus/Conflict.lean`.
+A declaration needs a sourced authored relation, two live decisions and a
+known matching scope. `report` reuses law U's `account::search`: a witness
+survives a cut, but a cut, unknown finding or undelivered warning makes
+coverage partial. This assumes correct snapshot binding, status extraction,
+comparison inputs, enumeration, cuts and delivery flags. It neither proves
+those IO boundaries nor settles which decision is right.
+
 The gate (`docker compose -f compose.proofs.yaml run --build --rm proofs`,
 or the `docker run` form below) regenerates the translation and refuses
 drift from the committed copy, builds the proofs, audits every theorem's

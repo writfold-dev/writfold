@@ -1228,6 +1228,23 @@ CORE_MUTANTS = (
                "| .unknown => (.remainder, .unknown)",
                "| .unknown => (.judged, .yes)",
                ("Calculus.citation_whole", "Calculus.citation_universal")),
+    # #139: declared decision disputes and warning coverage
+    CoreMutant("dispute-revive-replaced", "Conflict.lean",
+               "| .accepted | .applied | .verified | .landing => .yes",
+               "| .accepted | .applied | .verified | .landing | .superseded => .yes",
+               ("Calculus.decision_live_exact",)),
+    CoreMutant("dispute-conditional-match", "Conflict.lean",
+               "if unconditional then",
+               "if true then",
+               ("Calculus.dispute_scope_exact",)),
+    CoreMutant("dispute-promote-inferred", "Conflict.lean",
+               "else if o = .authored then .declared else .inferred",
+               "else .declared",
+               ("Calculus.dispute_exact",)),
+    CoreMutant("dispute-cut-hides-witness", "Conflict.lean",
+               "(search (!gap) witness, gap || hidden)",
+               "(search (!gap) (witness && !cut), gap || hidden)",
+               ("Calculus.dispute_report_exact",)),
 )
 
 

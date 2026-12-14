@@ -117,3 +117,5 @@ import Writfold.Exits
 import Writfold.Conform.Exits
 import Writfold.Drift
 import Writfold.Conform.Drift
+import Writfold.Conflict
+import Writfold.Conform.Conflict
