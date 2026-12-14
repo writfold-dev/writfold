@@ -81,6 +81,28 @@ fn session_start_injects_the_brief() -> TestResult {
 }
 
 #[test]
+fn session_start_delivers_the_thirteenth_line_or_names_the_omission() -> TestResult {
+    let w = world(&[])?;
+    std::fs::write(state(&w).join("current-run"), format!("{RUN}\n"))?;
+    let path = format!("runs/{RUN}/checkpoint.md");
+    let stop = "STOP: migrations are blocked";
+    for (count, expected) in [(12, "packet=complete"), (80, "packet=partial")] {
+        let note = format!("## latest\n{}{stop}\n", "item\n".repeat(count));
+        std::fs::write(w.kb.join(&path), note)?;
+        let text = context(&hook(&w, "session-start", &start(&w.code)))?;
+        let (_, run) = text.split_once("Current run (").ok_or(text.clone())?;
+        assert!(run.contains(expected), "{run}");
+        if count == 12 {
+            assert!(run.contains(stop), "{run}");
+        } else {
+            assert!(run.contains("required_omitted=1"), "{run}");
+            assert!(run.contains(&format!("{path}:1")), "{run}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn drafts_from_stop_compaction_and_end_then_confirm() -> TestResult {
     let w = world(&[])?;
     std::fs::write(state(&w).join("current-run"), format!("{RUN}\n"))?;

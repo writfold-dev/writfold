@@ -44,6 +44,9 @@ pub struct Row {
     pub line: Option<u32>,
     pub flags: Vec<String>,
     pub more: Vec<More>,
+    /// Internal only. Carry the gate's policy judgment to the packet
+    /// gatherer rather than inferring acceptance from display strings.
+    pub gate_met: bool,
     /// The output section, for per-section omission counts.
     pub section: Option<&'static str>,
     /// JSON only: the walked edge (`edge`) and the record's title (`title`)

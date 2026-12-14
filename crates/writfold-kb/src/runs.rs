@@ -153,33 +153,52 @@ pub fn rows(session: &Session<'_>, rec: &Rec) -> Result<Vec<Row>> {
     row.more
         .extend(crate::agents::shown::summary(&session.ws.root, rec));
     let mut out = vec![row];
-    let (path, found) = entries(session, rec);
-    if let Some(entry) = found.last() {
-        let mut tail = Row {
-            kind: "checkpoint",
-            id: entry.name.clone(),
-            text: format!("entry {} of {}", found.len(), found.len()),
-            path: Some(path.clone()),
-            line: Some(entry.first),
-            ..Row::default()
-        };
-        let lines = session.lines(&path, entry.first + 1, entry.last);
-        for (offset, line) in lines.iter().enumerate() {
-            if !line.trim().is_empty() && tail.more.len() < 12 {
-                tail.more.push(More {
-                    extra: Vec::new(),
-                    status: None,
-                    label: "note",
-                    text: line.trim().to_owned(),
-                    path: Some(path.clone()),
-                    line: Some(entry.first + 1 + u32::try_from(offset).unwrap_or(0)),
-                    flags: Vec::new(),
-                });
-            }
-        }
-        out.push(tail);
-    }
+    out.extend(checkpoint(session, rec));
     Ok(out)
+}
+
+/// Parse and gather from the same bytes. The packet cut and the ordinary
+/// pager both need the cost of the *whole* newest entry (#418).
+fn checkpoint(session: &Session<'_>, rec: &Rec) -> Option<Row> {
+    let path = format!("{}/checkpoint.md", dir(rec));
+    let file = session.ws.root.join(&path);
+    let text = match std::fs::read_to_string(&file) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound && !file.is_symlink() => return None,
+        Err(e) => {
+            return Some(Row {
+                kind: "checkpoint",
+                id: rec.id.clone(),
+                status: Some("unreadable".into()),
+                text: format!("cannot read checkpoint ({e})"),
+                path: Some(path),
+                flags: vec!["unreadable".into()],
+                ..Row::default()
+            });
+        }
+    };
+    let found = crate::parse::sections(&text);
+    let entry = found.last()?;
+    let mut row = Row {
+        kind: "checkpoint",
+        id: entry.name.clone(),
+        text: format!("entry {} of {}", found.len(), found.len()),
+        path: Some(path.clone()),
+        line: Some(entry.first),
+        ..Row::default()
+    };
+    for (number, line) in (1..=entry.last).zip(text.lines()) {
+        if number > entry.first && !line.trim().is_empty() {
+            row.more.push(More {
+                label: "note",
+                text: line.trim().to_owned(),
+                path: Some(path.clone()),
+                line: Some(number),
+                ..More::default()
+            });
+        }
+    }
+    Some(row)
 }
 
 fn field(key: &str, value: &str, path: &str, line: u32) -> More {

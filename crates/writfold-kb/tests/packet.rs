@@ -31,6 +31,80 @@ fn packet(w: &World, budget: usize) -> TestResult<(String, u8)> {
     w.run(&request)
 }
 
+#[test]
+fn whole_latest_checkpoint_or_an_explicit_omission() -> TestResult {
+    let w = world(&[])?;
+    let path = format!("runs/{RUN}/checkpoint.md");
+    let mut request = w.request(Verb::Packet {
+        run: Some(RUN.into()),
+    });
+    request.cwd = w.code.clone();
+    let stop = "STOP: migrations are blocked";
+    for n in [12, 13, 25] {
+        let text = format!(
+            "## before\nold note\n## latest\n\n{}{stop}\n",
+            "item\n".repeat(n - 1)
+        );
+        std::fs::write(w.kb.join(&path), text)?;
+        let (text, exit) = packet(&w, 8000)?;
+        assert_eq!(exit, 0, "{text}");
+        assert!(
+            text.contains(&format!("{stop} @{path}:{}", n + 4)),
+            "{text}"
+        );
+        assert!(!text.contains("old note"));
+        assert!(trailer(&text).contains("packet=complete"));
+        request.budget = 8000;
+        request.json = true;
+        let (json, exit) = w.run(&request)?;
+        assert_eq!(exit, 0, "{json}");
+        let answer: serde_json::Value = serde_json::from_str(&json)?;
+        let rows = answer["rows"].as_array().ok_or("rows")?;
+        let entry = rows
+            .iter()
+            .find(|r| r["kind"] == "checkpoint")
+            .ok_or("checkpoint")?;
+        let notes = entry["more"].as_array().ok_or("notes")?;
+        assert_eq!(notes.len(), n);
+        let last = notes.last().ok_or("last")?;
+        assert_eq!(last["text"], stop);
+        assert_eq!(last["path"], path);
+        assert_eq!(last["line"], n + 4);
+        assert_eq!(answer["trailer"]["packet"], "complete");
+    }
+    // A short prefix would fit, but the complete entry does not.
+    request.budget = 400;
+    let (json, exit) = w.run(&request)?;
+    let answer: serde_json::Value = serde_json::from_str(&json)?;
+    assert_eq!(exit, 2, "{json}");
+    assert_eq!(answer["trailer"]["packet"], "partial");
+    assert_eq!(answer["trailer"]["reason"], "budget");
+    assert_eq!(answer["trailer"]["counts"]["required_omitted"], 1);
+    assert!(json.contains(&format!("{path}:3")));
+    assert!(!json.contains("\"text\":\"item\""));
+    request.verb = Verb::Resume {
+        run: Some(RUN.into()),
+    };
+    request.json = false;
+    request.budget = 8000;
+    assert!(w.run(&request)?.0.contains(stop));
+    Ok(())
+}
+
+#[test]
+fn unreadable_checkpoint_is_not_an_absent_optional_file() -> TestResult {
+    let w = world(&[])?;
+    let path = w.kb.join(format!("runs/{RUN}/checkpoint.md"));
+    std::fs::write(&path, [0xff])?;
+    let (text, exit) = packet(&w, 8000)?;
+    assert_eq!(exit, 2, "{text}");
+    assert!(text.contains("cannot read checkpoint"), "{text}");
+    assert!(trailer(&text).contains("packet=partial"), "{text}");
+    std::fs::remove_file(path)?;
+    assert!(trailer(&packet(&w, 8000)?.0).contains("packet=complete"));
+    Ok(())
+}
+
 fn gates(w: &World) -> TestResult {
     define(&w.kb, "ok", &["true"])?;
     define(&w.kb, "owed", &["false"])?;

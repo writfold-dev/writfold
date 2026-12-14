@@ -38,6 +38,20 @@ fn waive(w: &World, id: &str) -> writfold_kb::error::Result<writfold_kb::emit::O
     writfold_kb::run(&w.request(Verb::Gate(say)))
 }
 
+fn packet_required(w: &World) -> TestResult<usize> {
+    let mut req = w.request(Verb::Packet {
+        run: Some(RUN.into()),
+    });
+    req.cwd = w.code.clone();
+    req.json = true;
+    let (text, _) = w.run(&req)?;
+    let body: serde_json::Value = serde_json::from_str(&text)?;
+    let required = body["trailer"]["counts"]["required"]
+        .as_u64()
+        .ok_or("required")?;
+    Ok(usize::try_from(required)?)
+}
+
 #[test]
 fn a_gate_that_accepts_only_satisfied_refuses_a_waiver() -> TestResult {
     let w = world(&[])?;
@@ -46,6 +60,7 @@ fn a_gate_that_accepts_only_satisfied_refuses_a_waiver() -> TestResult {
     assert_eq!(waive(&w, "unit")?.exit, 0);
     let (text, exit) = status(&w)?;
     assert!(exit == 0 && standing(&text, "unit") == "waived", "{text}");
+    let accepted = packet_required(&w)?;
     let strict = format!("{UNIT}accept = [\"satisfied\"]\n");
     put(&w.kb.join(".writfold/gates/unit.toml"), &strict)?;
     let why = refusal(waive(&w, "unit"));
@@ -78,6 +93,11 @@ fn a_gate_that_accepts_only_satisfied_refuses_a_waiver() -> TestResult {
     let (text, exit) = status(&w)?;
     assert!(exit == 2, "{text}");
     assert!(text.contains("!waived !not-accepted"), "{text}");
+    assert_eq!(
+        packet_required(&w)?,
+        accepted + 1,
+        "the rejected waiver is owed"
+    );
     assert!(
         text.contains("why: this gate accepts only: satisfied (@.writfold/gates/unit.toml:8); the waiver is recorded and does not meet it"),
         "{text}"

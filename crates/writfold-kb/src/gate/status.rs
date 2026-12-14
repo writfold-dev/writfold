@@ -305,10 +305,12 @@ pub fn rows(
 ) -> Result<Vec<Row>> {
     let mut out = Vec::new();
     for judged in &report.gates {
-        out.push(match &judged.checklist {
+        let mut row = match &judged.checklist {
             Some(view) => super::checklist::row(subject, judged, view),
             None => gate_row(git, subject, report, judged)?,
-        });
+        };
+        row.gate_met = judged.met();
+        out.push(row);
     }
     let kinds = (filings
         .receipts

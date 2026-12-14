@@ -2,7 +2,7 @@
 rfc: "2026-12-14-whole-checkpoint"
 title: "Cost the whole checkpoint and carry the gate judgment into resume"
 status: accepted
-implementation: not-started
+implementation: complete
 authors:
   - tknawara
 created: 2026-12-14

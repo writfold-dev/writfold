@@ -32,7 +32,7 @@ fn required(row: &Row) -> bool {
     let status = row.status.as_deref().unwrap_or_default();
     match row.kind {
         "run" | "plan" | "draft" | "checkpoint" | "unread" => true,
-        "gate" => !matches!(status, "satisfied" | "attested" | "waived"),
+        "gate" => !row.gate_met,
         "delivery" => status != "ready",
         _ => unread(row),
     }
@@ -65,6 +65,21 @@ pub fn packet(
     let missing = required_omitted(kept, needed);
     let whole = complete(kept, needed, unreadable, files);
     let dropped = ordered.len().saturating_sub(kept.max(needed));
+    // The checkpoint is one indivisible row. Even a cursor cannot make
+    // it fit a smaller page; give the original source as a fallback.
+    let checkpoint = ordered
+        .iter()
+        .take(needed)
+        .skip(kept)
+        .find(|r| r.kind == "checkpoint");
+    if let Some(row) = checkpoint
+        && let Some(path) = &row.path
+    {
+        let line = row.line.unwrap_or(1);
+        answer
+            .notes
+            .push(format!("checkpoint omitted; read {path}:{line} in the KB"));
+    }
     ordered.truncate(kept);
     answer.rows = ordered;
     answer.counts.push(("required", needed));
@@ -75,7 +90,7 @@ pub fn packet(
     if missing > 0 {
         answer.unknown = Some("budget");
         answer.notes.push(format!(
-            "{missing} of {needed} required rows did not fit in --budget-tokens {budget}: raise it, or read them all with writfold kb resume {id} (paged with --cursor)"
+            "{missing} of {needed} required rows did not fit in --budget-tokens {budget}: raise it, or page with writfold kb resume {id} (use --cursor and raise --budget-tokens if a row does not fit)"
         ));
     } else if unreadable > 0 || files > 0 {
         answer.partial = true;
@@ -91,4 +106,36 @@ pub fn packet(
         ));
     }
     Ok((answer, id))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Row, required};
+    use writfold_core::gate::Standing;
+    use writfold_core::policy::{Accept, met};
+
+    // The grammar requires attested gates to accept their own standing.
+    // Exercise both policy results without adding an invalid fixture.
+    #[test]
+    fn the_judgment_not_the_standing_word_orders_the_packet() {
+        for accepted in [false, true] {
+            let policy = Accept {
+                satisfied: true,
+                attested: accepted,
+                waived: accepted,
+            };
+            for (word, standing) in [
+                ("attested", Standing::Attested),
+                ("waived", Standing::Waived),
+            ] {
+                let row = Row {
+                    kind: "gate",
+                    status: Some(word.into()),
+                    gate_met: met(standing, &policy),
+                    ..Row::default()
+                };
+                assert_eq!(required(&row), !accepted, "{word}");
+            }
+        }
+    }
 }

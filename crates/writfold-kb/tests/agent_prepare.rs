@@ -102,10 +102,22 @@ fn a_closed_run_and_a_partial_packet_are_refused() -> TestResult {
     assert_eq!(out.1, 3, "{}", out.0);
     assert!(out.0.contains("requires a context packet"), "{}", out.0);
     assert!(invocations(&w).is_empty());
+    // A hidden thirteenth line must not admit a truncated package.
+    let stop = "STOP: migrations are blocked";
+    let note = format!("## latest\n{}{stop}\n", "item\n".repeat(12));
+    let path = w.kb.join(format!("runs/{RUN}/checkpoint.md"));
+    std::fs::write(&path, format!("{note}{}", "x".repeat(32_000)))?;
+    request.budget = 4000;
+    let (text, exit) = outcome(&request);
+    assert_eq!(exit, 3, "{text}");
+    assert!(text.contains("requires a context packet"));
+    assert!(invocations(&w).is_empty());
+    assert!(!w.base.join("pkg").exists());
     // With the whole packet it is admitted, and the package holds it.
+    std::fs::write(path, note)?;
     let (text, exit) = outcome(&w.request(verb));
     assert_eq!(exit, 0, "{text}");
-    assert!(w.base.join("pkg/packet.md").is_file());
+    assert!(std::fs::read_to_string(w.base.join("pkg/packet.md"))?.contains(stop));
     let close = writfold_kb::write::status::SetStatus {
         target: RUN.into(),
         state: "closed".into(),
