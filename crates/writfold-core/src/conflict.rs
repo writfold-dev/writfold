@@ -2,7 +2,7 @@
 //! `disputes` relationship to its source and two distinct IDs at one
 //! snapshot. No rank, citation verdict or other body's visibility is evidence.
 use crate::account::search;
-use crate::decision::State;
+use crate::decision::State::{self, Deferred, Draft, Proposed, Regressed, Rejected, Superseded};
 use crate::guard::Fact;
 
 /// The live answer set of `why`. Use `Other` for an unresolved endpoint,
@@ -11,7 +11,7 @@ pub fn live(state: State) -> Fact {
     match state {
         State::Accepted | State::Applied | State::Verified | State::Landing => Fact::Met,
         State::Other => Fact::Unknown,
-        _ => Fact::Unmet,
+        Deferred | Draft | Proposed | Regressed | Rejected | Superseded => Fact::Unmet,
     }
 }
 
