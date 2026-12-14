@@ -145,6 +145,28 @@ pub fn gate_hash_paths(
     Ok(ids)
 }
 
+/// Hash the exact bytes already read, in this repository's object format.
+/// No second file read, work-tree attributes or object-store write.
+pub fn kb_blob_id(
+    executable: &GitExecutable<'_>,
+    git_dir: &Path,
+    bytes: &[u8],
+    budgets: GitBudgets,
+    cancelled: &AtomicBool,
+) -> Result<GitObjectId, GitError> {
+    let repository = KbRepository {
+        git_dir,
+        work_tree: None,
+    };
+    let args = ["hash-object", "--stdin", "--no-filters"];
+    let output = run(executable, repository, &args, bytes, budgets, cancelled)?;
+    std::str::from_utf8(&output)
+        .ok()
+        .and_then(|s| s.strip_suffix('\n'))
+        .and_then(object_id)
+        .ok_or(GitError::Malformed("hash-object answer"))
+}
+
 /// The blob ID Git would store for `bytes` at `path` of the work tree
 /// (`hash-object --stdin --path`, applying that path's filters and writing
 /// nothing). `writfold kb edit` records the before and after blob of each

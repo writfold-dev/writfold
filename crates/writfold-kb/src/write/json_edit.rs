@@ -104,6 +104,18 @@ fn members(text: &str) -> Option<Vec<Member>> {
     Some(out)
 }
 
+/// The one-based line of a unique top-level key in validated JSON.
+pub(crate) fn key_line(text: &str, key: &str) -> Option<u32> {
+    let found = members(text)?;
+    let mut hits = found.iter().filter(|member| member.key == key);
+    let prefix = text.get(..hits.next()?.key_start)?;
+    if hits.next().is_some() {
+        return None;
+    }
+    let breaks = prefix.bytes().filter(|&byte| byte == b'\n').count();
+    u32::try_from(breaks).ok()?.checked_add(1)
+}
+
 /// The string value of a top-level key, when the key occurs once and
 /// holds a string.
 pub fn string_of(text: &str, key: &str) -> Option<String> {
