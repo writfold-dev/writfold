@@ -39,14 +39,71 @@ The vocabulary has `workload` (needs an owner and a lifecycle), `service` and `d
 
 ## 1. Valid, invalid and incomplete knowledge
 
-An estate that fits (a team, a service, two Postgres databases and a plain database, each with one owner):
+### A worksheet from the declarations
+
+Start with the files in the [recipe's setup](recipes/ontology-journey.sh), before writing any records. This is **not** the smaller `init --example vocabulary` vocabulary. The worksheet uses existing reads; the authoring examples below need a binary with [`record asset --field`](../rfcs/2026-12-14-typed-asset-fields.md) (#419, target dev.79), not the older releases whose output is quoted here. The recipe also uses Python 3's standard library to read JSON.
+
+```sh
+writfold kb vocab --json
+writfold kb lint
+writfold kb cite make --kind vocab id=kind:postgres-database#field:pg_version
+```
+
+1. Read the envelope's **`vocabulary`** ([`writfold-vocabulary/1`](../writfold/vocabulary-grammar.md#the-normal-form)), not `rows`, which include record counts. No document? Show the trailer's `no-vocabulary` and stop. Unless `whole` is true, show `unread[]` and stop (even an empty list does not rule out a directory that could not be listed).
+2. Find exactly one `kinds[]` entry by **`name`**, not the first matching `short`. Use a qualified name like `org/team` for a namespaced kind. Check the source at `at` and read the diagnostics: `whole` says the files read, not that the declarations make sense. Stop on errors, `chain` other than `whole` (`cycle` or `unread`), or a named lifecycle without one matching `lifecycles[].name`.
+3. Group `required[]` and `fields[]` by `key`. Keep **every** `from`, `type`, `minimum`, `maximum` and `enum`. A requirement asks for presence; a field constrains a value if supplied. Use the [ordinary inputs](vocabulary.md#writing-a-declared-asset-field) or generated values for built-ins. For an extra key prompt once with `--field KEY:TYPE=` using the common field type, even if inherited. The value must satisfy **all** bounds and enums, not just the nearest ancestor's. Mark an unknown type, incompatible constraints, an unsupported shape or a required key with no supported input **unsupported** and stop. Do not guess a type from `required`.
+
+For Harbor the read gives (dev.76, before any asset exists):
+
+```text
+identity: 0176e565fa89f5f298d61c7f76d2ebc1f1ad3df4dccd325cd16340946cc5cc80
+name: postgres-database   at: .writfold/vocabulary/kinds/postgres-database.toml:2
+def: 1f4c13a7d219a7ad     ancestors: [database, workload]   chain: whole
+```
+
+| From | Prompt | Answer for this asset |
+|---|---|---|
+| `workload` | `owner` required; built-in | `--owner team-harbor` |
+| `postgres-database` | `pg_version` required; `integer`, minimum 12, maximum 17, `enum: null` | `--field pg_version:integer=15` |
+| `workload` | lifecycle `workload`, first state `planned` | `--lifecycle active` explicitly |
+
+The field citation's `def` is **`1383d95122d0d491`**, not the whole kind's `def`. The recipe compares the document and that field pin before and after the records, not the citation's `seen` time. This worksheet is advice, not a schema, a write prerequisite or a pin on the write. Never evaluate it as shell code. The writer reads the declarations in its own session; the worksheet can go stale.
+
+### Write the ledger
+
+Start with fresh IDs. **To try the refusals, pause after creating the team.** Run the ledger command below four times, replacing its `--field` line as shown. Keep the same fresh `harbor-ledger` ID. Each attempt should exit 3 and leave no `inventory/assets/harbor-ledger.json`. The recipe checks both before trying the next one.
+
+| Replacement | Why refused |
+|---|---|
+| `--field pg_version:string=15` | text, not an integer |
+| `--field pg_version:integer=18` | above 17 |
+| `--field pg_version:integer=18 --field pg_version:integer=15` | repeated key; the second value cannot replace the first |
+| `--field pg_version:integer=15 --field owner:string=other` (also omit `--owner team-harbor`) | protected key, even without `--owner` |
+
+Here is the successful sequence, with the original field argument:
+
+```sh
+writfold kb vocab --json
+writfold kb record asset team-harbor --kind org/team --name 'Harbor team'
+writfold kb record asset harbor-ledger --kind postgres-database \
+  --name 'Harbor ledger' --owner team-harbor --lifecycle active \
+  --field pg_version:integer=15
+writfold kb record link owned-by harbor-ledger team-harbor
+writfold kb vocab check
+```
+
+Look for **`"pg_version": 15`** at the top level of the new asset, not `"15"`. Run `kb vocab check` between the ledger and link writes to see the difference between the `owner` key and an `owned-by` relationship: `harbor-ledger has none` (exit 2). Only after `record link` does this three-record KB conform (exit 0). Creating an asset neither certifies the inventory nor passes a gate.
+
+### Read the estate
+
+The recipe adds the service, another Postgres database (version 14), a plain database and the remaining links. An estate that fits:
 
 ```text
 $ writfold kb vocab check
 # coverage=complete records=10/10 shown=0 omitted=0 vocabulary=conforms judged=10 fits=10 misfit=0 untyped=0 free=0 identity=0176e565fa89 kb=none index=fresh cursor=none q=343ca7b2744f
 ```
 
-**Invalid.** A write is refused when it names a kind nobody declared. A value of the wrong type, or out of range, written by hand is flagged with the line of the declaration it breaks:
+**Invalid.** A write is refused when it names a kind nobody declared. Separately, the recipe edits two files **by hand** to test the reader, not the writer. A value of the wrong type or out of range is flagged with the line of the declaration it breaks:
 
 ```text
 $ writfold kb record asset harbor-queue --kind queue --name "Harbor queue"
@@ -59,7 +116,7 @@ asset harbor-reports [active] Harbor reports @inventory/assets/harbor-reports.js
 # coverage=complete records=10/10 shown=2 … vocabulary=misfit judged=10 fits=8 misfit=2 …
 ```
 
-**Incomplete.** A subkind inherits what its parents require, and a count is a requirement too. A missing required field is refused at the write. A missing owner cannot be refused at the write (the asset has to exist before its link does), so it is flagged until the link exists, and a second owner is refused:
+**Incomplete.** A subkind inherits what its parents require, and a count is a requirement too. A missing required field (including `owner`) is refused at the write. The asset must exist before its `owned-by` link can be written, so the missing link is flagged until it exists, and a second distinct owner is refused:
 
 ```text
 $ writfold kb record asset harbor-orders --kind postgres-database --name "Harbor orders" --owner team-harbor
@@ -392,7 +449,7 @@ now:  vocabulary=misfit
 the adoption and its pins in the clone: 1
 ```
 
-It deletes the index file and judges again, clones the repository and judges there, and checks out the commit from the start of the journey in the clone and gets the judgments that were recorded then. The earlier commit still judges as it did, and differs from today's, which is what Git history of the words and the records is for.
+It deletes the index file and judges again, clones the repository and judges there, then checks out the conforming commit in the clone and rebuilds the index there to compare the linked estate with the judgments recorded then. The earlier commit still judges as it did, and differs from today's, which is what Git history of the words and the records is for.
 
 ## 8. The execution view: a worker, traced (stage 9)
 

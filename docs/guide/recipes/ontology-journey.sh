@@ -17,7 +17,8 @@
 #
 #   ontology-journey.sh DIR    DIR must not exist
 #
-# Needs `writfold` and `git` on PATH, and the repository's
+# Needs `writfold` with `record asset --field` (#419), `git` and `python3`
+# (standard library for reading JSON) on PATH, and the repository's
 # fixtures/vocabulary-interop/ and fixtures/kb/agent-review/ beside this
 # recipe. Nothing outside DIR is written.
 set -eu
@@ -150,20 +151,104 @@ name = "retire"
 description = "check the vocabulary, retire what is owed, reflect"
 steps = ["check: vocabulary", "retire: premise=HBR-7", "reflect: reflected"]
 TOML
-show writfold kb lint
+printf '$ writfold kb lint\n'
+writfold kb lint 2>&1
 show writfold kb vocab
 
+say "typed asset worksheet: the declarations before any records (#419)"
+# Compare the document, not the display rows (their instance counts change).
+vocabulary() {
+  writfold kb vocab --json > "$DIR/vocab.json" || [ "$?" = 2 ]
+  python3 -I -c '
+import json, sys
+reply = json.load(sys.stdin)
+if "vocabulary" not in reply:
+    sys.exit(reply["trailer"]["reason"])
+v = reply["vocabulary"]
+if not v["whole"]:
+    sys.exit("unread: " + json.dumps(v["unread"]))
+print(json.dumps(v, sort_keys=True))
+' < "$DIR/vocab.json"
+}
+field_pin() {
+  writfold kb cite make --kind vocab id=kind:postgres-database#field:pg_version |
+    sed -n 's/^cite .* def=\([0-9a-f]*\) .*/\1/p'
+}
+vocabulary > "$DIR/before.json"
+FIELD_PIN=$(field_pin)
+[ "${#FIELD_PIN}" = 16 ]
+# This worksheet is for these Harbor declarations only, not a second validator.
+python3 -I - "$DIR/before.json" <<'PY'
+import json, sys
+with open(sys.argv[1]) as source:
+    v = json.load(source)
+assert v["schema"] == "writfold-vocabulary/1"
+kind, = (k for k in v["kinds"] if k["name"] == "postgres-database")
+print("identity:", v["identity"])
+print(json.dumps({k: kind[k] for k in ("name", "at", "def", "ancestors", "chain")}))
+assert kind["chain"] == "whole" and kind["ancestors"] == ["database", "workload"]
+groups = {}
+for source in ("required", "fields"):
+    for row in kind[source]:
+        group = groups.setdefault(row["key"], {"required": [], "fields": []})
+        group[source].append(row)
+assert set(groups) == {"owner", "pg_version"}
+assert groups["owner"] == {"required": [{"key": "owner", "from": "workload"}], "fields": []}
+version = groups["pg_version"]
+assert version["required"] == [{"key": "pg_version", "from": kind["name"]}]
+field, = version["fields"]
+assert field == {"key": "pg_version", "from": kind["name"], "type": "integer",
+                 "minimum": 12, "maximum": 17, "enum": None}
+assert kind["lifecycle"] == {"from": "workload", "name": "workload"}
+life, = (l for l in v["lifecycles"] if l["name"] == kind["lifecycle"]["name"])
+states = [s["state"] for s in life["states"]]
+assert states[0] == "planned" and "active" in states
+print("--owner", json.dumps(groups["owner"]))
+print("--field {key}:{type}=".format(**field), json.dumps(version))
+print("--lifecycle", states, "from", kind["lifecycle"]["from"])
+PY
+
+say "typed asset refusals: same fresh ID, no file after each attempt"
+writfold kb record asset team-harbor --kind org/team --name 'Harbor team'
+ledger=inventory/assets/harbor-ledger.json
+refuse_ledger() {
+  printf '$ writfold kb record asset harbor-ledger --kind postgres-database --name "Harbor ledger" --lifecycle active %s\n' "$*"
+  code=0
+  writfold kb record asset harbor-ledger --kind postgres-database --name 'Harbor ledger' \
+    --lifecycle active "$@" 2>&1 || code=$?
+  [ "$code" = 3 ] && [ ! -e "$ledger" ] || exit 1
+  printf 'exit 3, no ledger file\n'
+}
+refuse_ledger --owner team-harbor --field pg_version:string=15
+refuse_ledger --owner team-harbor --field pg_version:integer=18
+refuse_ledger --owner team-harbor --field pg_version:integer=18 --field pg_version:integer=15
+refuse_ledger --field pg_version:integer=15 --field owner:string=other
+
+say "typed asset creation: owner is a field, owned-by is a link"
+writfold kb record asset harbor-ledger --kind postgres-database \
+  --name 'Harbor ledger' --owner team-harbor --lifecycle active \
+  --field pg_version:integer=15
+grep '^  "pg_version": 15$' "$ledger"
+code=0
+writfold kb vocab check > "$DIR/unlinked.txt" 2>&1 || code=$?
+cat "$DIR/unlinked.txt"
+[ "$code" = 2 ]
+grep -q 'owned-by takes one per postgres-database; harbor-ledger has none' "$DIR/unlinked.txt"
+writfold kb record link owned-by harbor-ledger team-harbor
+writfold kb vocab check
+vocabulary > "$DIR/after.json"
+cmp "$DIR/before.json" "$DIR/after.json"
+[ "$(field_pin)" = "$FIELD_PIN" ]
+printf 'same vocabulary and pg_version citation def: %s\n' "$FIELD_PIN"
+
 say "valid knowledge: a team, a service, a database, and the links between them"
-writfold kb record asset team-harbor --kind org/team --name "Harbor team" >/dev/null
 writfold kb record asset harbor-api --kind service --name "Harbor API" \
   --owner team-harbor --locator https://harbor.example/api >/dev/null
-asset harbor-ledger postgres-database "Harbor ledger" team-harbor '  "pg_version": 15,
-'
-asset harbor-reports postgres-database "Harbor reports" team-harbor '  "pg_version": 14,
-'
+writfold kb record asset harbor-reports --kind postgres-database \
+  --name 'Harbor reports' --owner team-harbor --lifecycle active \
+  --field pg_version:integer=14 >/dev/null
 asset harbor-cache database "Harbor cache" team-harbor
 writfold kb record link owned-by harbor-api team-harbor >/dev/null
-writfold kb record link owned-by harbor-ledger team-harbor >/dev/null
 writfold kb record link owned-by harbor-reports team-harbor >/dev/null
 writfold kb record link owned-by harbor-cache team-harbor >/dev/null
 writfold kb record link depends-on harbor-api harbor-ledger >/dev/null
@@ -173,7 +258,7 @@ GOOD=$(git rev-parse HEAD)
 judged_good() { writfold kb vocab check 2>&1 || true; writfold kb find --where 'is:database' 2>&1 || true; }
 judged_good | norm > "$DIR/judged-good.txt"
 
-say "invalid: a kind nobody declared, a value of the wrong type, a value out of range"
+say "invalid: a kind nobody declared, then hand edits of the type and range for the reader"
 show writfold kb record asset harbor-queue --kind queue --name "Harbor queue"
 asset harbor-ledger postgres-database "Harbor ledger" team-harbor '  "pg_version": "15",
 '
@@ -184,8 +269,9 @@ git checkout -q -- inventory
 
 say "incomplete: a required field missing, an owner missing, a second owner"
 show writfold kb record asset harbor-orders --kind postgres-database --name "Harbor orders" --owner team-harbor
-asset harbor-orders postgres-database "Harbor orders" team-harbor '  "pg_version": 16,
-'
+writfold kb record asset harbor-orders --kind postgres-database \
+  --name 'Harbor orders' --owner team-harbor --lifecycle active \
+  --field pg_version:integer=16 >/dev/null
 show writfold kb vocab check
 writfold kb record asset team-dock --kind org/team --name "Dock team" >/dev/null
 show writfold kb record link owned-by harbor-api team-dock
@@ -507,7 +593,8 @@ show writfold kb index verify
 git clone -q "$DIR/kb" "$DIR/clone"
 (cd "$DIR/clone" && judged_now | norm > "$DIR/judged-clone.txt")
 printf 'fresh clone, same judgments: %s\n' "$(cmp -s "$DIR/judged-now.txt" "$DIR/judged-clone.txt" && echo yes || echo no)"
-(cd "$DIR/clone" && git checkout -q "$GOOD" && judged_good | norm > "$DIR/judged-replay-good.txt")
+(cd "$DIR/clone" && git checkout -q "$GOOD" && rm -f .git/writfold/kb-index-*.sqlite &&
+  judged_good | norm > "$DIR/judged-replay-good.txt")
 printf 'clone at the conforming commit, the judgments recorded then: %s\n' \
   "$(cmp -s "$DIR/judged-good.txt" "$DIR/judged-replay-good.txt" && echo yes || echo no)"
 printf 'and they are not today'"'"'s: %s\n' \

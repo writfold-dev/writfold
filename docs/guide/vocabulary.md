@@ -189,7 +189,7 @@ The place cited is the `each_from` line. A count is judged by `kb vocab check`, 
 
 A link that is `closed` or `retired`, or in a final state of the relation's lifecycle, is not counted; while that lifecycle does not read, a link that is not closed cannot be told. From v0.6.0-dev.55 `out:` and `in:` in `find --where` read links the same way, so a guardrail written `is:service !out:owned-by` and a count `each_from = "one"` agree on every record ([the ontology ladder](ontology-ladder.md#asking-in-these-words)).
 
-A write refuses an excess and never a missing end. `record link` stops a second different target (exit 3, nothing written) and names the end already there and the line; `record asset` never asks for an owner, since the asset has to exist before its link does. The missing owner is flagged by `vocab check` until the link is written.
+A write refuses an excess and never a missing end. `record link` stops a second different target (exit 3, nothing written) and names the end already there and the line. `record asset` can require the `owner` key, but not the `owned-by` link: the asset has to exist first. The missing link is flagged by `vocab check` until it is written.
 
 ```text
 $ writfold kb record link owned-by harbor-api team-a
@@ -406,7 +406,29 @@ relationship rel:hosts__harbor-cluster__harbor-api [explicit] harbor-cluster hos
 - **`record link TYPE FROM TO`** takes the ten built-in types and the declared relations. An end whose kind the relation does not list, or whose kind cannot be told (an end that is not an asset yet), is refused. `--status` takes the relation's lifecycle states when it names one.
 - **`catalog check` and `catalog diff`** judge each wanted row's kind, required keys and state word. A row that does not fit makes the plan invalid, and no patch is printed, for the rows that fit too ([catalogs](catalogs.md)).
 
-With no vocabulary every one of these is open, as before.
+With no vocabulary these ordinary writes stay open. The extra inputs below need a declaration.
+
+### Writing a declared asset field
+
+With the [typed asset fields change](../rfcs/2026-12-14-typed-asset-fields.md) (#419, target dev.79), **`kb record asset` only** takes `--field KEY:TYPE=VALUE`, once per extra key. The [Harbor worksheet and recipe](ontology-journey.md#a-worksheet-from-the-declarations) show how to find the inputs in `kb vocab --json`. For example, `--field pg_version:integer=15` supplies the JSON number `15` on the new asset. Older binaries reject the flag but can read the same `schema_version: 1` JSON. There is no patch, catalog mapping or proposal form of this option.
+
+Use one argument per value. Split at the first `=`. The head has one `:` and the exact case-sensitive key `[A-Za-z0-9_-]+`: no trimming, dotted paths, quoting or escapes in the key. The tag describes **your input**, not a conversion to the declared type:
+
+| Tag | Value |
+|---|---|
+| `integer` | `0` or `-?[1-9][0-9]*` in the signed 64-bit range; no `+`, `-0`, leading zeroes, decimal point or exponent |
+| `boolean` | `true` or `false` |
+| `string` | the remaining text verbatim, even empty; shell quotes group one argument, as in `--field 'label:string=a, b:c=d'` |
+
+`pg_version:string=15` is text even though it looks like a number. `--field 'pg_version:integer="15"'` passes literal quotes to the integer parser and is invalid. Bad syntax, overflow, CR or LF, an unknown tag or the wrong verb or record kind is a usage error (exit 1). No null, list, object or file input. This is not the `--where` comparison syntax.
+
+Supply `id` as the positional argument and use `--kind`, `--name`, `--aliases`, `--owner`, `--lifecycle`, `--projects`, `--locator` and `--notes` for the corresponding built-ins. The writer generates `schema_version`. None of those keys may go through `--field`, even if declared or omitted. Also protected: `owner_source`, `inspect`, `created`, `verified_at`, `ttl`, `writfold_catalog`, `writfold_change`.
+
+A well-spelled argument can still be **refused** (exit 3, no asset created or replaced):
+
+- Give `--kind` one [root or qualified name](#namespaces), not a comma-separated list. The kinds directory must be fully listed, the kind uniquely resolved and its parents readable to a root. The semantic checks must complete without errors on those kind files. Warnings on the chain and errors in unrelated files are not by themselves a refusal. `whole: true` is not a diagnostic report: for example, integer bounds on a boolean are errors even when the file reads. Check `kb lint`, not just `vocabulary=conforms`.
+- Each extra key needs a `[field.<key>]` on that chain. `required` alone is not enough. A protected, repeated (even with equal values or different tags) or undeclared key stops the write.
+- The writer checks the complete pending asset as usual, including the state, required keys and **every** inherited field declaration. A blank string can be text yet fail presence; integer `0` and boolean `false` count for their declared fields. One create writes the extra keys at top level in byte order, not a second edit.
 
 ## Changing a state on the record
 
@@ -504,7 +526,7 @@ A rule in the vocabulary's own words is the same shape with a different command:
 
 ## Rolling it out
 
-- **Opt in by adding a file.** Until `.writfold/vocabulary/` holds one `.toml`, nothing is judged, no verb refuses and no output differs. Delete the directory to go back: records keep their words, and `writfold_change` keys stay as unknown keys that are kept and shown.
+- **Opt in by adding a file.** Until `.writfold/vocabulary/` holds one `.toml`, ordinary records are not judged against a vocabulary; `record asset --field` needs a declared field. Delete the directory to go back: records keep their words, and `writfold_change` keys stay as unknown keys that are kept and shown.
 - **Start with one kind.** One file under `kinds/` closes the place: every asset whose kind is not declared becomes a misfit. Run `kb vocab check` first, declare the kinds you already have, then add relations and lifecycles.
 - **Reads before writes.** Flags cost nobody anything; refusals only apply to the verbs that write. A team can run with flags for a while before it adds the gate.
 - **Roll the binary out first.** An older binary does not read `.writfold/vocabulary/`: it flags nothing and `record link` takes its ten types. A later key added to a `/1` file would make that file unread, and its places `untyped`, for a binary that predates it.
@@ -512,12 +534,12 @@ A rule in the vocabulary's own words is the same shape with a different command:
 
 ## Names from standards
 
-A mapping for people who know the standards, **read by no verb**. Writfold takes the names, not the machinery: no RDF, no inference, no schema language.
+A mapping for people who know the standards, **read by no verb**. [RDFS and SHACL export](export.md) is a derived view, not an input language or an inference engine.
 
 | Writfold | Name taken | Not taken |
 |---|---|---|
 | the files under `.writfold/vocabulary/` | `skos:ConceptScheme` | concept scheme files |
-| a kind; its `description` | `skos:Concept`; `skos:definition` | `rdfs:Class` with inference; `skos:broader` (no subkinds) |
+| a kind; its `description` | `skos:Concept`; `skos:definition` | `rdfs:Class` with inference; `skos:broader` (`is_a` names a parent kind) |
 | an asset's `name`, `aliases` | `skos:prefLabel`, `skos:altLabel` | |
 | an asset of any kind | `prov:Entity` | a second sort |
 | a relation's `from`, `to` | the names `rdfs:domain`, `rdfs:range` | their meaning: RDFS infers a type from them, Writfold checks one |

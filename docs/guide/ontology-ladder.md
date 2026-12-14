@@ -92,7 +92,7 @@ relation alerts-on [built-in] any -> any links=0
   writfold kb: refused: kind "dashboard" is not declared (database, org/team, service, workload); add .writfold/vocabulary/kinds/dashboard.toml or use a declared kind
   ```
 
-Details: [subkinds and typed fields](vocabulary.md#subkinds-and-typed-fields), [namespaces](vocabulary.md#namespaces).
+Details: [subkinds and typed fields](vocabulary.md#subkinds-and-typed-fields), [namespaces](vocabulary.md#namespaces). For entering a declared field rather than editing JSON, see the [Harbor worksheet](ontology-journey.md#a-worksheet-from-the-declarations) (#419). It uses the same constraints: permission to supply a key through `--field` is separate from whether the asset fits.
 
 ## Rung 2: ontology
 

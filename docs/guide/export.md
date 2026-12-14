@@ -65,3 +65,26 @@ A validator given that graph conforms: it judges the graph it is given. Writfold
 ## Checking it against a validator
 
 The [standards fixture](../../fixtures/vocabulary-interop/README.md) replays its 31 cases with the generated graphs in place of its hand-written ones (`scripts/vocabulary-interop run --writfold BIN --export`), against pySHACL 0.40.2 pinned by hash. It is developer-only: nothing in the binary or `Cargo.lock` reads RDF, and agreement on those cases says nothing about inputs that are not there.
+
+### Does typed entry change the boundary?
+
+No. The [Harbor worksheet](ontology-journey.md#a-worksheet-from-the-declarations) reads the native declarations. `--field pg_version:integer=15` supplies an existing JSON value, not a new constraint. The graph for that value has the same triple whether the record was written by hand or by the asset writer:
+
+```text
+<urn:writfold:asset:harbor-ledger> <urn:writfold:field:pg_version> "15"^^<http://www.w3.org/2001/XMLSchema#integer> .
+```
+
+The [recorded dev.54 comparison](../../fixtures/vocabulary-interop/results/v0.6.0-dev.54.md) is evidence about **records and graphs**, not a test of the new flag. The [Harbor rehearsal](ontology-journey.md#6d-the-standards-fixtures-cases) runs native cases, not a validator.
+
+| Graphs, 31 cases each | Agree | Diverge | Incomplete export | No validator verdict |
+|---|---:|---:|---:|---:|
+| Hand-written | 18 | 9 | — | 4 |
+| Generated | 20 | 3 | 6 | 2 |
+
+An offline recheck with the dev.76 Linux musl binary (`8015bd415743`) matched all 29 ordinary `kb vocab check` verdicts and diagnostic fragments in `case.toml` (no `vocabulary=` means `unknown`) and all 31 `kb export --manifest` results (25 whole, 6 partial). It ran neither transition script nor external validator. The comparisons below are from the recorded run.
+
+- `c06`–`c08`, `m01`–`m05` and `m09` exercise inheritance, text versus integer, bounds, null, zero and false. `l2` agrees only after projecting distinct live targets rather than counting relationship records.
+- `c04` (unread relationship) and `m06` (unread parent) are `unknown` natively, even though a validator conforms on what remains. Their exports and `c09`, `m07`, `m08`, `m11` are **partial**, not waivers. In `c05` the export is whole but empty: SHACL conforms; nothing was judged natively.
+- `m15` and `m16` have whole exports and conforming graphs. The manifest sets `[needs]` out as `gated-edges`. A pass for billing cannot retire api, nor can a stale pass. Both changes were refused. `export=whole` accounts for what was supplied, not permission to write or agreement with a validator.
+
+The [decision on typed fields](../rfcs/2026-12-14-typed-asset-fields.md#standards-decision-revisited) keeps native TOML as the only declaration source (option B). JSON-LD could encode a graph, not infer missing evidence. A portable Open Knowledge Format (OKF 0.3) view could serve readers of selected records, not asset entry. Neither is added or imported, and no conformance to either is claimed.
