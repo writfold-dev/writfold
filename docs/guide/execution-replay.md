@@ -55,7 +55,8 @@ no combined then/now view.
 
 ## Reproduce the comparison
 
-From the Writfold source root, with Python 3 and Git:
+From the Writfold source root, with Python 3, Git and a build including
+[#420](https://github.com/writfold-dev/writfold/issues/420) (dev.76 or later):
 
 ```sh
 python3 -I apps/writfold/tests/kb_execution_replay.py /path/to/writfold
@@ -63,7 +64,7 @@ python3 -I apps/writfold/tests/kb_execution_replay.py /path/to/writfold
 
 The fixture runs `design` once during setup. Each case uses two independent
 clean clone pairs at matching commits. It compares rebuilt readings and
-obligations, checks worktree files and counts checker calls outside the
-repositories. This exercises one binary and no age rules. It does not test
+obligations, requires `--run` in the next command even when both clones
+agree, checks worktree files and counts checker calls outside the repositories. This exercises one binary and no age rules. It does not test
 clock boundaries, policy drift, later receipts, loop rounds or replanning,
 or say that executing the checker again would give the same result.

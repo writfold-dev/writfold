@@ -198,9 +198,8 @@ def replay(pair, repos, case, done, standing, stale):
     implement = row(plan, "change#1/implement")
     assert detail(implement, "gate")["status"] == "open"
     next_check = detail(implement, "next")["text"]
-    # dev.75 predates the explicit run suffix (#420); a named run must match.
-    command = "writfold kb gate run unit"
-    assert next_check in (command, f"{command} --run {run}")
+    # Neither clone has a pointer: matching unbound suggestions would still be wrong.
+    assert next_check == f"writfold kb gate run unit --run {run}", next_check
     resumed = row(packet, "change#1/implement")
     assert ("stale" in resumed["flags"]) == stale
     assert implement["status"] == resumed["status"] == "current"
