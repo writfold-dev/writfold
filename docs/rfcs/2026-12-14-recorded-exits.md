@@ -277,3 +277,8 @@ no terminal splice. A later live edit must never rewrite the reading.
 - 2026-12-14: Binding addendum accepted by default under the same rule
   (#111, #429). Existing paths are insufficient. Require prospective evidence
   and proofs before reporting; no adapter, schema or kernel change here.
+- 2026-12-14: The comparator passed the ship-level proofs gate at `52746061`
+  (record `a903e86a`). The first missing-reference mutant failed translation;
+  the calibrated version returns a spurious pair with all fields unknown
+  and is rejected by `Writfold.Core.Exits.compare_spec`. This result covers
+  the comparator only. The binding operations and report are still pending.
