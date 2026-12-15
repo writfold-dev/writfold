@@ -1287,9 +1287,12 @@ The checker over a whole vocabulary ([#331](https://github.com/writfold-dev/writ
 For [#110](../rfcs/2026-12-15-plan-revision.md), `Route` proves that checking
 presence at equal length exhausts the indices exactly once. The fixed-point
 law covers both closed steps and locks. `Reroute` uses the existing byte pin
-comparison for the parent and proves when a chain may extend or finish. The
-proofs work on indices, counts and recorded facts; collecting them from one
-cut and publishing an immutable file are separate obligations.
+comparison for the parent and proves when a chain may extend or finish.
+It also distinguishes entry into a child splice from a return to its parent,
+requires ordered checkpoint counts and fresh delivery bindings, and refuses
+closing over an interrupted splice. These proofs work on indices, counts and
+supplied facts. Reading one cut, identifying candidate and event files and
+publishing an immutable record are separate, tested obligations.
 
 ### The claims and their mutants
 

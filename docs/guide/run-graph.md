@@ -287,6 +287,9 @@ receipt remains in the run. No gate ran and no step closed. An applicable
 receipt still counts; reordering does not refresh a stale premise, change
 what evidence covers, or approve a task. `--by` records a name, not proof of
 identity. Status shows who changed the order, why and the source record.
+An agent report prepared for `implement` cannot satisfy `investigate` even
+if both steps ask for the same delivery mode. A run-record receipt can still
+apply if the new step reads exactly the same window.
 
 - Change the order **within** a root template. Don't move a step across
   roots, move a locked step, or list a done or skipped step. Even a step
@@ -307,7 +310,12 @@ identity. Status shows who changed the order, why and the source record.
   give no single history, `plan status` refuses (exit 3). Neither timestamp
   nor filename breaks the tie. Keep both Git tips, review their changes,
   and reconcile the history before resuming. Don't edit a digest to make
-  the conflict disappear.
+  the conflict disappear. A merged history that binds one delivery to
+  two steps or runs the checkpoint count backwards also needs review.
+- If a splice stops after writing its policy pin, retry the same `plan use`
+  or `plan again` before closing the step. A different splice, a revision
+  or a repin cannot finish that write. If a merge has already closed the
+  destination, reconcile the two histories instead.
 
 See the [revision contract](../rfcs/2026-12-15-plan-revision.md) and the
 [two-clone replay](../../apps/writfold/tests/kb_plan_revise/replay.py).
