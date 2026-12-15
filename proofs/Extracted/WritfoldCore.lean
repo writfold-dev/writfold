@@ -33,6 +33,7 @@ public import Extracted.WritfoldCore.ExitCapture
 public import Extracted.WritfoldCore.ExitCapture.Types
 public import Extracted.WritfoldCore.ExitInputs
 public import Extracted.WritfoldCore.ExitInputs.Types
+public import Extracted.WritfoldCore.ExitBinding
 public import Extracted.WritfoldCore.Exits
 public import Extracted.WritfoldCore.Exits.Types
 public import Extracted.WritfoldCore.Extent

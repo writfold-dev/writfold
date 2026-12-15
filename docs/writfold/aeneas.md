@@ -187,6 +187,14 @@ set independently, validate syntax, intern identities injectively (zero for
 invalid), and encode the original pairs, not their indices. This kernel
 does not read or authenticate a receipt.
 
+The binding kernel (#429), `exit_binding::bind_exit`, is linked in
+`Writfold/Conform/ExitBinding.lean` to `Calculus/ExitBinding.lean`. Its
+composition with `compare` supplies each side with the other event's pin,
+even if the other filing is missing. It assumes complete history selection,
+counts before filtering, collision-free interning within the read, canonical
+encodings and integrity facts from one trusted tree, and the premise join
+for this event and filing. It does not read or change either record format.
+
 For dev.78, [decision drift](../rfcs/2026-12-14-decision-drift.md) (#422)
 keeps acceptance and evidence separate. `Writfold/Drift.lean` proves the
 comparison of two supplied workflow-3 revisions and the four counts over

@@ -1283,6 +1283,23 @@ CORE_MUTANTS = (
     CoreMutant("exit-pairs-absent-empty", "ExitInputs.lean",
                "(exitPairs bad ids rows) else none)", "(exitPairs bad ids rows) else some [])",
                ("Calculus.exit_inputs_exact", "Calculus.exit_inputs_unknown")),
+    # #429: binding one recorded exit
+    CoreMutant("exit-bind-duplicates", "ExitBinding.lean",
+               "if e.events = 1 ∧ e.items = 1 ∧ r.candidates = 1",
+               "if e.events = 1 ∧ e.items = 1 ∧ r.candidates > 0",
+               ("Calculus.exit_binding_exact",)),
+    CoreMutant("exit-bind-unpinned", "ExitBinding.lean",
+               "exitPinned w e r ∧ exitConsistent e.pin peer then",
+               "exitConsistent e.pin peer then",
+               ("Calculus.exit_binding_exact",)),
+    CoreMutant("exit-bind-conflict", "ExitBinding.lean",
+               "decide (pin.reference = other.reference → pin.digest = other.digest)",
+               "decide (pin.reference ≠ other.reference → pin.digest = other.digest)",
+               ("Calculus.conflicting_exit_pin",)),
+    CoreMutant("exit-bind-checker-as-inputs", "ExitBinding.lean",
+               "e.pin.reference, r.subject, inputs,",
+               "e.pin.reference, r.subject, r.definition,",
+               ("Calculus.bound_exit_fields",)),
     # #422: passive evidence, law U over a possibly cut scan
     CoreMutant("citation-cut-judged", "Drift.lean",
                "if cut then [(.remainder, .unknown)] else []",
@@ -1396,6 +1413,7 @@ def calibrate_core(mutant: CoreMutant, scratch: Path) -> None:
 # a mutated definition breaks the claims they follow from, and these still
 # build. Each names what it follows from, so the list is reviewed with it.
 DERIVED = {
+    "Calculus.bound_exit_pair": "exit_pair_exact, bound_exit_fields and exit_fields_exact on the two supplied bindings",
     "Calculus.pre_receive_keeps_verdict": "own_inputs_keep_verdict at approved, approved, own, own",
     "Calculus.has_word_eq_yes_iff": "has_word_yes_iff at equality: hasWord over decide (a = b)",
     "Calculus.no_word_keys_unchanged": "unscoped_applies: Site.appliesWords is Site.applies, whose told row it is",

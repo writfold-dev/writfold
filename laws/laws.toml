@@ -3173,6 +3173,14 @@ implements = "Calculus.exitInputs"
 theorem = "Writfold.Core.Conform.exit_inputs_implements"
 laws = ["Calculus.exit_inputs_exact", "Calculus.exit_inputs_unknown"]
 
+# --- #429: a requested exit and its own pinned receipt ---
+
+[[link]]
+function = "exit_binding.bind_exit"
+implements = "Calculus.bindExit"
+theorem = "Writfold.Core.Conform.bind_exit_implements"
+laws = ["Calculus.exit_binding_exact", "Calculus.bound_exit_fields", "Calculus.conflicting_exit_pin", "Calculus.bound_exit_pair"]
+
 # --- #422: acceptance binding and passive evidence currency ---
 
 [[local]]

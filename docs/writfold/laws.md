@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=223 declared_out=219 remainder=0 of 442`
+`LAW_COVERAGE judged=224 declared_out=219 remainder=0 of 443`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -4982,6 +4982,54 @@ exit_inputs_unknown (bad : α) (ids : List α) (ordered : Bool) (rows : List (α
 - Implemented by: `exit_inputs.exit_inputs`
 - Caught by: `exit-pairs-absent-empty`
 
+## Recorded exits: one requested boundary and its own pinned receipt (laws R and P)
+
+From `proofs/Calculus/ExitBinding.lean`.
+
+### `Calculus.exit_binding_exact`
+
+Exactly one intact event, gate item and filing, at the requested boundary, with all pins, a consistent checked result and a valid premise join.
+
+```lean
+exit_binding_exact (want : Option (ExitBoundary α)) (e : ExitSplice α) (r : ExitFiling α) (peer : Option (ExitPin α)) : (bindExit want e r peer).isSome = true ↔ ∃ w, want = some w ∧ r.inputs.isSome = true ∧ e.events = 1 ∧ e.items = 1 ∧ r.candidates = 1 ∧ e.intact ∧ r.intact ∧ r.retained ∧ exitAt w e r ∧ exitChecked e r ∧ exitPinned w e r ∧ exitConsistent e.pin peer
+```
+
+- Implemented by: `exit_binding.bind_exit`
+- Caught by: `exit-bind-duplicates`, `exit-bind-unpinned`
+
+### `Calculus.bound_exit_fields`
+
+Each field belongs to this event or its own filing. In particular, a missing order passes through as empty inputs without erasing the other fields.
+
+```lean
+bound_exit_fields (want : Option (ExitBoundary α)) (e : ExitSplice α) (r : ExitFiling α) (peer : Option (ExitPin α)) (o : ExitObservation α) (h : bindExit want e r peer = some o) : o.round = e.boundary.round ∧ o.context = e.boundary.context ∧ o.receipt = e.pin.reference ∧ o.subject = r.subject ∧ r.inputs = some o.inputs ∧ o.definition = r.definition ∧ o.outcome = r.outcome
+```
+
+- Implemented by: `exit_binding.bind_exit`
+- Caught by: `exit-bind-checker-as-inputs`
+
+### `Calculus.conflicting_exit_pin`
+
+A conflicting pin disqualifies either reading of the reference, regardless of which file is readable in the tree.
+
+```lean
+conflicting_exit_pin (want : Option (ExitBoundary α)) (e : ExitSplice α) (r : ExitFiling α) (peer : ExitPin α) (same : e.pin.reference = peer.reference) (conflict : e.pin.digest ≠ peer.digest) : bindExit want e r (some peer) = none
+```
+
+- Implemented by: `exit_binding.bind_exit`
+- Caught by: `exit-bind-conflict`
+
+### `Calculus.bound_exit_pair`
+
+Comparison cannot bridge an unbound boundary. Reuse says exactly that the events cite the same reference, not how often the command ran.
+
+```lean
+bound_exit_pair (a b : Option (ExitBoundary α)) (e f : ExitSplice α) (r s : ExitFiling α) (c : ExitComparison) (h : compareExits (bindExit a e r (some f.pin)) (bindExit b f s (some e.pin)) = some c) : (bindExit a e r (some f.pin)).isSome ∧ (bindExit b f s (some e.pin)).isSome ∧ f.boundary.round = e.boundary.round + 1 ∧ e.boundary.context = f.boundary.context ∧ (c.reused = true ↔ e.pin.reference = f.pin.reference)
+```
+
+- Implemented by: `exit_binding.bind_exit`
+- Derived: exit_pair_exact, bound_exit_fields and exit_fields_exact on the two supplied bindings
+
 ## Currency of a decision’s citations (law U): a cut or an inconclusive check leaves a remainder
 
 From `proofs/Calculus/Drift.lean`.
@@ -5170,6 +5218,7 @@ asset_fields_exact (other : List α) (hp : keys.Perm other) (fault : FieldProble
 | `delivery.rechecked` | `Calculus.stand` | `Writfold.Core.Conform.delivery_rechecked_implements` |
 | `delivery.standing` | `Calculus.met` | `Writfold.Core.Conform.delivery_standing_implements` |
 | `delivery.unmet` | `Calculus.met` | `Writfold.Core.Conform.delivery_unmet_implements` |
+| `exit_binding.bind_exit` | `Calculus.bindExit` | `Writfold.Core.Conform.bind_exit_implements` |
 | `exit_capture.capture_exit` | `Calculus.captureExit` | `Writfold.Core.Conform.capture_exit_implements` |
 | `exit_capture.repository_key` | `Calculus.exitRepository` | `Writfold.Core.Conform.repository_key_implements` |
 | `exit_history.history` | `Calculus.exitHistory` | `Writfold.Core.Conform.exit_history_implements` |

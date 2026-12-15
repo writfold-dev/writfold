@@ -1992,6 +1992,15 @@ def claims : List Name := [
   ``Writfold.Core.ExitInputs.exit_inputs_spec,
   ``Writfold.Core.ExitInputs.exit_inputs_total,
   ``Writfold.Core.Conform.exit_inputs_implements,
+  -- #429: bind a requested exit to one pinned receipt
+  ``Calculus.exit_binding_exact,
+  ``Calculus.bound_exit_fields,
+  ``Calculus.conflicting_exit_pin,
+  ``Calculus.bound_exit_pair,
+  ``Writfold.Core.ExitBinding.bind_exit_spec,
+  ``Writfold.Core.ExitBinding.bind_exit_total,
+  ``Writfold.Core.Conform.bind_exit_implements,
+  ``Writfold.Core.Conform.compare_bound_exits,
   -- #422: acceptance binding and passive evidence currency
   ``Calculus.citation_whole,
   ``Calculus.citation_universal,

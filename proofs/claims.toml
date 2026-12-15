@@ -6996,6 +6996,40 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/exit_binding.rs"
+function = "bind_exit"
+lean = "writfold_core.exit_binding.bind_exit"
+theorems = [
+  "Writfold.Core.ExitBinding.bind_exit_spec",
+  "Writfold.Core.ExitBinding.bind_exit_total",
+  "Writfold.Core.Conform.bind_exit_implements",
+  "Writfold.Core.Conform.compare_bound_exits",
+]
+total = "Writfold.Core.ExitBinding.bind_exit_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "bind-exit-duplicate-event",
+  "bind-exit-duplicate-item",
+  "bind-exit-duplicate-filing",
+  "bind-exit-other-parent",
+  "bind-exit-other-round",
+  "bind-exit-other-closure",
+  "bind-exit-other-run",
+  "bind-exit-other-gate",
+  "bind-exit-lost-evidence",
+  "bind-exit-record-subject",
+  "bind-exit-stale",
+  "bind-exit-other-repository",
+  "bind-exit-other-scope",
+  "bind-exit-other-definition",
+  "bind-exit-other-pin",
+  "bind-exit-other-reference",
+  "bind-exit-conflict",
+  "bind-exit-inputs-from-checker",
+]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/readings.rs"
 function = "binding"
 lean = "writfold_core.readings.binding"
