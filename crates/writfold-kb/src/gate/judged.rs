@@ -81,6 +81,7 @@ pub fn judge_gate_for<'a>(
         definition,
         state,
         receipt,
+        selected: at.and_then(|i| evidence.get(i).copied()),
         statements,
         checklist: None,
         premises,

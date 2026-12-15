@@ -283,6 +283,9 @@ pub fn check(
         let (argv, workdir, timeout_seconds) = command?;
         alone?;
         let id = id?.value.text;
+        let premise_order = premises?;
+        let mut premises = premise_order.clone();
+        premises.sort();
         Some(Definition {
             path: format!("{DIR}/{id}.toml"),
             id,
@@ -303,7 +306,8 @@ pub fn check(
             accept: accept?,
             ages_as: ages_as?,
             retain: retain?,
-            premises: premises?,
+            premises,
+            premise_order,
             inputs: inputs?,
             dir: dir.to_path_buf(),
             digest: String::new(),

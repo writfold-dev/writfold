@@ -226,6 +226,7 @@ fn judged_records(
         definition: t.definition,
         run: &t.rec.id,
         repo: &t.subject.name,
+        repository_key: None,
         commit: head.commit.as_str(),
         scoped: &scoped,
         evaluation: &evaluation,

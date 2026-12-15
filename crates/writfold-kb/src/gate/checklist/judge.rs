@@ -300,6 +300,7 @@ pub fn judge<'a>(
             standing: checklist::standing(rollup, statements.statements.waived_current),
             state: checklist::state(rollup),
             receipt: None,
+            selected: None,
             same_definition: true,
             statements,
             checklist: Some(View {

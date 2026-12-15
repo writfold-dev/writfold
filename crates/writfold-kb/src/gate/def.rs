@@ -97,6 +97,8 @@ pub struct Definition {
     /// `premises`: the KB records the check is about, sorted
     /// ([`super::premises`], #326); empty when not written.
     pub premises: Vec<String>,
+    /// Source order at this reading, never part of the definition digest.
+    pub(crate) premise_order: Vec<String>,
     /// `inputs`: the files and directories beside the definition its
     /// checker reads, each with its members' digests ([`super::inputs`],
     /// #116); empty when not written.

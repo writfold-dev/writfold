@@ -5,7 +5,6 @@
 use super::event;
 use super::rounds::bounds;
 use super::splice::{Planned, checked_write, recorded};
-use super::until::Began;
 use super::write::{answer, open_run};
 use super::{Loaded, judge, template};
 use crate::Request;
@@ -13,8 +12,8 @@ use crate::emit::Output;
 use crate::error::{KbError, Result};
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
+use writfold_core::plan::met_all;
 use writfold_core::plan::round::{AgainRefusal, Bounds, again_check};
-use writfold_core::plan::{GateFact, met_all};
 
 /// The body of a loop step as the run spliced it: its snapshot.
 fn body(ws: &Workspace, loaded: &Loaded, step: &super::fold::Step) -> Result<template::Closure> {
@@ -74,14 +73,10 @@ pub(super) fn again(
     let at = graph.current().unwrap_or(graph.steps.len());
     let step = graph.steps.get(at);
     let b = step.and_then(bounds);
-    let gates: Vec<judge::Gate> = match step {
-        Some(s) if !s.gates.is_empty() && b.is_some() => loaded
-            .judged(&session)?
-            .and_then(|mut all| (at < all.len()).then(|| all.swap_remove(at)))
-            .ok_or_else(|| KbError::Refused("no subject repository to judge the loop's gates: run inside one, or pass --repo DIR".into()))?,
-        _ => Vec::new(),
+    let (facts, until) = match step {
+        Some(s) if !s.gates.is_empty() && b.is_some() => judge::exits(&session, &loaded, at)?,
+        _ => (Vec::new(), Vec::new()),
     };
-    let facts: Vec<GateFact> = gates.iter().map(judge::Gate::fact).collect();
     let rounds = step.map_or(0, |s| graph.rounds(s));
     let looped = b.is_some();
     let bound = b.unwrap_or(Bounds { min: 1, max: 1 });
@@ -97,13 +92,7 @@ pub(super) fn again(
         ordinal: graph.next_ordinal(&step.path),
         closure,
         again: true,
-        until: (gates.iter())
-            .map(|g| Began {
-                gate: g.id.clone(),
-                standing: g.display(),
-                evidence: g.evidence.clone(),
-            })
-            .collect(),
+        until,
     };
     let decision = super::place::decided(graph, &planned);
     let mut notes = vec![format!(

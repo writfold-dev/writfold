@@ -25,8 +25,8 @@ use writfold_core::pin::Pin;
 const CLASSES: [&str; 3] = ["mechanical", "observed", super::def::RUN_RECORD];
 
 /// `premises`: a non-empty list of record IDs, no duplicates, on a
-/// mechanical, observed or run-record gate of a repository; kept sorted, so
-/// the order it is written in never changes the digest.
+/// mechanical, observed or run-record gate of a repository. Keep the
+/// written order here; the definition also takes a sorted copy.
 pub fn check(c: &mut Check<'_>, class: &str) -> Option<Vec<String>> {
     let candidate = matches!(c.doc.get("subject").map(|e| &e.value),
         Some(crate::defs::Slot::Value(v)) if matches!(&v.value, crate::defs::Value::Str(t) if t.text == "candidate"));
@@ -65,9 +65,7 @@ pub fn check(c: &mut Check<'_>, class: &str) -> Option<Vec<String>> {
             ok = false;
         }
     }
-    let mut ids: Vec<String> = list.value.into_iter().map(|t| t.value.text).collect();
-    ids.sort();
-    ok.then_some(ids)
+    ok.then(|| list.value.into_iter().map(|t| t.value.text).collect())
 }
 
 /// The definition digest's line: only when declared, so a definition

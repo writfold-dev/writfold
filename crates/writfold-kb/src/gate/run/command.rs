@@ -81,6 +81,8 @@ pub(super) fn record<T>(
         .ok_or_else(|| KbError::Refused("gates need a KB under Git".into()))?;
     let artifacts = local.join("artifacts");
     std::fs::create_dir_all(&artifacts)?;
+    let repository_key =
+        crate::gate::capture::repository_key(&ws.root, subject, definition, t.record.is_some());
     let evaluation = exec::run(
         definition,
         &subject.top,
@@ -103,6 +105,7 @@ pub(super) fn record<T>(
         definition,
         run: &rec.id,
         repo: &subject.name,
+        repository_key: repository_key.as_deref(),
         commit: before.commit.as_str(),
         scoped: &scoped,
         evaluation: &evaluation,

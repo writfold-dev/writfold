@@ -7,7 +7,9 @@
 //! later steps owe nothing yet.
 use super::fold::{Graph, Step};
 use super::records::{self, Records};
+use super::until::Began;
 use crate::error::Result;
+use crate::gate::capture::Inventory;
 use crate::gate::status::{self, Filings, Judged};
 use crate::gate::subject::Subject;
 use crate::session::Session;
@@ -200,7 +202,15 @@ pub fn steps(
     subject: &Subject,
     records: &Records,
 ) -> Result<Vec<Vec<Gate>>> {
-    judge_steps(session, run_dir, run, graph, subject, records, false)
+    judge_steps(
+        session,
+        run_dir,
+        run,
+        graph,
+        subject,
+        records,
+        View::Summary,
+    )
 }
 
 /// Like `steps`, with checklist continuations for detailed plan status.
@@ -212,7 +222,48 @@ pub fn steps_detailed(
     subject: &Subject,
     records: &Records,
 ) -> Result<Vec<Vec<Gate>>> {
-    judge_steps(session, run_dir, run, graph, subject, records, true)
+    judge_steps(
+        session,
+        run_dir,
+        run,
+        graph,
+        subject,
+        records,
+        View::Detailed,
+    )
+}
+
+enum View<'a> {
+    Summary,
+    Detailed,
+    Again(&'a mut Vec<Began>),
+}
+
+/// Return the admission facts and the corresponding splice items together.
+pub(super) fn exits(
+    session: &Session<'_>,
+    loaded: &super::Loaded,
+    at: usize,
+) -> Result<(Vec<GateFact>, Vec<Began>)> {
+    let missing = || {
+        crate::error::KbError::Refused(
+            "no subject repository to judge the loop's gates: run inside one, or pass --repo DIR"
+                .into(),
+        )
+    };
+    let subject = loaded.subject.as_ref().ok_or_else(missing)?;
+    let mut until = Vec::new();
+    let all = judge_steps(
+        session,
+        &crate::runs::dir(&loaded.rec),
+        &loaded.rec.id,
+        &loaded.graph,
+        subject,
+        &loaded.records,
+        View::Again(&mut until),
+    )?;
+    let gates = all.get(at).ok_or_else(missing)?;
+    Ok((gates.iter().map(Gate::fact).collect(), until))
 }
 
 fn judge_steps(
@@ -222,11 +273,17 @@ fn judge_steps(
     graph: &Graph,
     subject: &Subject,
     records: &Records,
-    detail: bool,
+    mut view: View<'_>,
 ) -> Result<Vec<Vec<Gate>>> {
+    let detail = matches!(view, View::Detailed);
     let mut filings = Filings::read(&session.ws.root, run_dir, run);
     filings.owed.gates = Some(graph.gates());
     let report = status::judge(session, subject, &filings)?;
+    let root = &session.ws.root;
+    let inventory = match view {
+        View::Again(_) if report.complete => Inventory::read(root, subject),
+        _ => None,
+    };
     let valid = filings.parsed();
     let deliveries = super::delivery::Deliveries::read(&session.ws.root, run_dir, run, graph);
     let current = graph.current();
@@ -238,23 +295,42 @@ fn judge_steps(
         }
         let digest = window(step, records);
         let mut gates = Vec::new();
+        let mut add = |g: Gate, judged: Option<&Judged<'_>>| {
+            if let View::Again(until) = &mut view
+                && current == Some(i)
+            {
+                let witness = inventory.as_ref().and_then(|inventory| {
+                    let j = judged?;
+                    if report
+                        .problems
+                        .iter()
+                        .any(|(_, p)| p.path == j.definition.path)
+                    {
+                        return None;
+                    }
+                    inventory.witness(root, j, g.evidence.as_deref()?)
+                });
+                until.push(Began::observed(&g, witness));
+            }
+            gates.push(g);
+        };
         for id in &step.gates {
             if let Some(mode) = crate::deliver::step::mode_of(id) {
-                gates.push(deliveries.gate(session, step, mode, detail));
+                add(deliveries.gate(session, step, mode, detail), None);
                 continue;
             }
             if let Some(mode) = crate::deliver::step::posted_of(id) {
-                gates.push(deliveries.posted_gate(session, step, mode));
+                add(deliveries.posted_gate(session, step, mode), None);
                 continue;
             }
             let Some(j) = report.gates.iter().find(|j| &j.definition.id == id) else {
                 let mut g = undefined(id);
                 g.items.extend(unreadable(&report.problems, id));
-                gates.push(g);
+                add(g, None);
                 continue;
             };
             if !j.definition.run_record() {
-                gates.push(gate(j, &subject.name, detail, run));
+                add(gate(j, &subject.name, detail, run), Some(j));
                 continue;
             }
             let d = j.definition.clone();
@@ -267,11 +343,10 @@ fn judge_steps(
                 &digest,
                 (None, &present),
             );
-            gates.push(gate(&judged, &subject.name, detail, run));
             // A run-record gate's content is its window, receipt or not.
-            if let Some(last) = gates.last_mut() {
-                last.content = digest.clone();
-            }
+            let mut g = gate(&judged, &subject.name, detail, run);
+            g.content = digest.clone();
+            add(g, None);
         }
         out.push(gates);
     }

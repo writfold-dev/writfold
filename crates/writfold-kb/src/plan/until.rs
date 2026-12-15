@@ -11,6 +11,19 @@ pub struct Began {
     pub gate: String,
     pub standing: String,
     pub evidence: Option<String>,
+    /// Write only: ordinary plan folding does not interpret optional metadata.
+    witness: Option<Value>,
+}
+
+impl Began {
+    pub(super) fn observed(g: &super::judge::Gate, witness: Option<Value>) -> Self {
+        Self {
+            gate: g.id.clone(),
+            standing: g.display(),
+            evidence: g.evidence.clone(),
+            witness,
+        }
+    }
 }
 
 /// Add `until` to an event body, only when there is something to record.
@@ -25,6 +38,9 @@ pub fn write(map: &mut Map<String, Value>, until: &[Began]) {
         if let Some(e) = &b.evidence {
             item.insert("evidence".into(), json!(e));
         }
+        if let Some(witness) = &b.witness {
+            item.insert("witness".into(), witness.clone());
+        }
         Value::Object(item)
     });
     map.insert("until".into(), Value::Array(items.collect()));
@@ -37,6 +53,7 @@ fn one(v: &Value) -> Result<Began, String> {
     };
     Ok(Began {
         gate: text("gate")?,
+        witness: None,
         standing: text("standing")?,
         evidence: match v.get("evidence") {
             None => None,
@@ -78,11 +95,13 @@ mod tests {
     fn until_round_trips_and_is_absent_when_empty() {
         let until = vec![
             Began {
+                witness: None,
                 gate: "fixed".into(),
                 standing: "failed".into(),
                 evidence: Some("runs/r/gates/fixed.json".into()),
             },
             Began {
+                witness: None,
                 gate: "lint".into(),
                 standing: "open".into(),
                 evidence: None,
@@ -91,6 +110,9 @@ mod tests {
         let mut map = Map::new();
         write(&mut map, &until);
         assert_eq!(parse(&Value::Object(map.clone())), Ok(until.clone()));
+        let mut malformed = Value::Object(map);
+        malformed["until"][0]["witness"] = json!(false);
+        assert_eq!(parse(&malformed), Ok(until.clone()));
         assert_eq!(
             said(&until),
             "fixed failed (runs/r/gates/fixed.json), lint open"

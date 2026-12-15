@@ -56,6 +56,7 @@ pub struct Facts<'a> {
     pub definition: &'a Definition,
     pub run: &'a str,
     pub repo: &'a str,
+    pub repository_key: Option<&'a str>,
     pub commit: &'a str,
     pub scoped: &'a Scoped,
     pub evaluation: &'a Evaluation,
@@ -137,8 +138,9 @@ pub fn bytes(f: &Facts<'_>) -> Vec<u8> {
     if let Some(kept) = f.kept {
         kept.record(&mut value);
     }
-    // Only when the subject is a record, so a repository receipt keeps its
-    // bytes (#295).
+    if let (Some(key), Some(subject)) = (f.repository_key, value.get_mut("subject")) {
+        subject["repository_key"] = json!(key);
+    }
     if let (Some(about), Some(subject)) = (f.record, value.get_mut("subject")) {
         subject["record"] = json!({"id": about.id, "digest": about.digest});
     }
@@ -159,6 +161,11 @@ pub fn bytes(f: &Facts<'_>) -> Vec<u8> {
 /// A valid receipt, as read back.
 #[derive(Clone, Debug)]
 pub struct Receipt {
+    /// Verified over the full object, including unknown fields.
+    pub digest: String,
+    /// Optional capture metadata. A duplicate key anywhere disqualifies the
+    /// filing for capture, without changing the ordinary /1 judgment.
+    pub(crate) repository_key: Option<String>,
     pub gate: String,
     pub class: String,
     pub definition: String,
@@ -319,6 +326,11 @@ pub fn parse(text: &str, run: &str, name: &str) -> Result<Receipt, String> {
         _ => strings(&value, &["definition", "scope"])?,
     };
     Ok(Receipt {
+        digest,
+        repository_key: at(&value, &["subject", "repository_key"])
+            .and_then(Value::as_str)
+            .filter(|_| crate::catalog::source::duplicate_key(text).is_none())
+            .map(str::to_owned),
         gate,
         class,
         definition: s(&value, &["definition", "digest"])?,

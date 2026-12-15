@@ -127,6 +127,8 @@ pub struct Judged<'a> {
     pub standing: Standing,
     /// The receipt that decides the state, if any.
     pub receipt: Option<(&'a Filed, &'a Receipt)>,
+    /// At the very same index, after both premise and time pins.
+    pub(crate) selected: Option<writfold_core::gate::Evidence>,
     pub same_definition: bool,
     pub statements: statement::Summary<'a>,
     /// A checklist gate's items (its `receipt` is `None`).

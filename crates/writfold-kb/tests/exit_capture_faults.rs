@@ -3,6 +3,8 @@
 #[path = "exit_capture_faults/fixture.rs"]
 mod fixture;
 mod support;
+#[path = "exit_capture_faults/unsupported.rs"]
+mod unsupported;
 #[path = "exit_capture_faults/wire.rs"]
 mod wire;
 
