@@ -19,7 +19,7 @@ use super::refs::Table;
 use super::{Def, DefKind, inspect};
 use crate::error::{KbError, Result};
 use crate::plan::Loaded;
-use crate::plan::recheck::{Decided, guard};
+use crate::plan::recheck::{Decided, epoch_guard, guard};
 use crate::session::Session;
 use crate::write::{Op, atomic};
 use crate::{Request, runs};
@@ -299,6 +299,7 @@ pub fn run(
     drop(session);
     let ops = [
         guard(&run_dir, &run_id, Decided::Current(step)),
+        epoch_guard(&run_dir, &run_id, loaded.graph.tip.as_deref()),
         Op::Create {
             path: path.clone(),
             bytes: invocation::bytes(&record),

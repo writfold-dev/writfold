@@ -4,6 +4,8 @@
 mod guards;
 #[path = "guard_status/helpers.rs"]
 mod helpers;
+#[path = "plan_revision_readers/projections.rs"]
+mod projections;
 mod support;
 
 use helpers::{RUN, UNIT, check, current, definition, put};
@@ -178,17 +180,17 @@ fn position(w: World, verb: Verb, expected: &str) -> TestResult {
     let (text, exit) = call(&w, verb.clone())?;
     assert_eq!(exit, 0, "{text}");
     assert!(text.contains(expected), "{text}");
-    truncate_revision(&w)?;
-    let (text, _) = call(&w, verb)?;
-    no_route(&text);
-    // A missing row (even with a `planned=0` trailer) hides outstanding work.
-    assert!(
-        text.contains("plan ")
-            || text.contains("plan:")
-            || text.contains("revision")
-            || text.contains("revise-"),
-        "{text}"
-    );
+    for damage in [truncate_revision, projections::malformed_revision] {
+        damage(&w)?;
+        let (text, exit) = call(&w, verb.clone())?;
+        no_route(&text);
+        assert_eq!(exit, 2, "{text}");
+        for part in ["coverage=partial", "revision", "checkpoint", RUN] {
+            assert!(text.contains(part), "missing {part}: {text}");
+        }
+        assert!(!text.contains("gate unit [satisfied]"), "{text}");
+        assert!(!text.contains("planned=0"), "{text}");
+    }
     Ok(())
 }
 

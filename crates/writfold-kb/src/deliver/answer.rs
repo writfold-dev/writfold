@@ -50,7 +50,13 @@ pub(super) fn status_answer(
             answer.notes.push(format!("mode {name}: {d}"));
         }
     }
-    crate::plan::delivery::mark(root, rec, &mut answer.rows);
+    if !answer.rows.is_empty()
+        && let Err(error) = crate::plan::delivery::mark(root, rec, &mut answer.rows)
+    {
+        answer
+            .notes
+            .push(format!("step bindings unavailable: {error}"));
+    }
     if answer.rows.is_empty() && tally.withdrawn == 0 {
         answer.unknown = Some("no-candidates");
         answer.notes.push(format!(
@@ -242,7 +248,11 @@ pub fn resume_rows(session: &Session<'_>, rec: &Rec) -> (Vec<Row>, Vec<String>) 
             notes.push(format!("deliveries: {error}"));
         }
     }
-    crate::plan::delivery::mark(root, rec, &mut rows);
+    if !rows.is_empty()
+        && let Err(error) = crate::plan::delivery::mark(root, rec, &mut rows)
+    {
+        notes.push(format!("step bindings unavailable: {error}"));
+    }
     if shown > 0 {
         notes.push(format!(
             "{} live delivery candidates; the newest 3 are shown (writfold kb deliver status {})",

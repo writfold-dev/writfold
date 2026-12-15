@@ -151,6 +151,7 @@ fn owes_reflection(root: &Path, run: &str, ended: &str) -> Option<String> {
         return None;
     }
     let graph = fold::read(root, &dir, run);
+    graph.resolved().ok()?;
     let step = graph.steps.iter().rev().find(|s| s.id == "reflect")?;
     (!step.closed()).then(|| step.path.clone())
 }

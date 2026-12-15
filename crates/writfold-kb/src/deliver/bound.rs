@@ -18,6 +18,7 @@ use super::known::Known;
 use super::status::Judged;
 use crate::agents::invocation::{self, Record};
 use crate::index::query::Rec;
+use crate::plan::fold::Graph;
 use crate::session::Session;
 use writfold_core::delivery::rechecked;
 use writfold_core::gate::{Outcome, State, standing};
@@ -55,8 +56,7 @@ fn single(session: &Session<'_>, known: &Known, c: &Candidate, (id, run): (&str,
 /// The step that owes `deliver:<mode>` for this candidate, when it does:
 /// the step recorded in the candidate (#164), or, for a candidate written
 /// before it recorded one, the run's current step.
-fn owing(session: &Session<'_>, c: &Candidate, run: &str, mode: &str) -> Option<String> {
-    let graph = crate::plan::fold::read(&session.ws.root, run_dir(c), run);
+fn owing(graph: &Graph, c: &Candidate, mode: &str) -> Option<String> {
     let recorded = c.manifest.as_ref().ok().and_then(|m| m.step.as_deref());
     let step = match recorded {
         Some(at) => graph.steps.iter().find(|s| s.path == at),
@@ -72,6 +72,7 @@ fn named(
     rec: &Rec,
     c: &Candidate,
     agent: Option<&str>,
+    graph: Option<&Graph>,
 ) -> (Named, Option<Record>) {
     let m = c.manifest.as_ref().ok();
     let id = m.and_then(|m| m.invocation.clone());
@@ -106,7 +107,7 @@ fn named(
             names: true,
             readable: true,
             this_run: r.run == rec.id,
-            this_step: owing(session, c, run, mode).as_deref() == Some(r.step.as_str()),
+            this_step: graph.and_then(|g| owing(g, c, mode)).as_deref() == Some(r.step.as_str()),
             this_agent: agent == Some(r.agent.as_str()),
             closure_current: closure_now(session, rec, &r.agent).as_deref()
                 == Some(r.closure.as_str()),
@@ -188,8 +189,14 @@ fn findings(n: &Named, r: Option<&Record>, step: Option<&str>) -> Vec<Finding> {
 }
 
 /// `invocation.bound` for candidate `c` under a mode whose `agent` is `agent`.
-pub fn evaluate(session: &Session<'_>, rec: &Rec, c: &Candidate, agent: Option<&str>) -> Evaluated {
-    let (n, found) = named(session, rec, c, agent);
+pub fn evaluate(
+    session: &Session<'_>,
+    rec: &Rec,
+    c: &Candidate,
+    agent: Option<&str>,
+    graph: Option<&Graph>,
+) -> Evaluated {
+    let (n, found) = named(session, rec, c, agent, graph);
     let r = found.as_ref();
     let step = c.manifest.as_ref().ok().and_then(|m| m.step.as_deref());
     let findings = findings(&n, r, step);

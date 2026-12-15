@@ -32,14 +32,14 @@ fn refused(text: String) -> KbError {
     KbError::Refused(text)
 }
 
-/// The change to `rec` (read as `text` and `doc`), as one replacement.
-pub fn op(
+/// The change to `rec` (read as `text` and `doc`), as one replacement and the guard of any evidence.
+pub fn ops(
     session: &Session<'_>,
     (rec, text, doc): (&Rec, &str, &MarkdownDocument),
     to: &str,
     s: &SetStatus,
     cwd: &Path,
-) -> Result<Op> {
+) -> Result<Vec<Op>> {
     let from = rec.status.as_deref().unwrap_or("draft");
     if doc.field("workflow_version").map(str::trim) != Some("3") {
         return Err(refused(format!(
@@ -62,6 +62,7 @@ pub fn op(
         ("updated", Some(date.clone())),
         ("last_actor", Some(by.into())),
     ];
+    let mut ops = Vec::new();
     let mut fact = None;
     match State::parse(to) {
         State::Rejected if doc.field("decided_by").is_none_or(|v| v.trim().is_empty()) => {
@@ -87,7 +88,10 @@ pub fn op(
             fact = Some(format!("landed {landed}"));
         }
         State::Verified => {
-            fact = read.grounded;
+            if let Some((evidence, guard)) = read.grounded {
+                fact = Some(evidence);
+                ops.push(guard);
+            }
             if !by.is_empty() {
                 changes.push(("verifier", Some(by.into())));
             }
@@ -104,18 +108,19 @@ pub fn op(
         .update_fields(&borrowed)
         .and_then(|d| d.append_section("Decision log", &line))
         .map_err(|e| KbError::Usage(format!("cannot edit {}: {e}", rec.path)))?;
-    Ok(Op::Replace {
+    ops.push(Op::Replace {
         path: rec.path.clone(),
         expected: digest(text.as_bytes()),
         bytes: edited.as_bytes().to_vec(),
-    })
+    });
+    Ok(ops)
 }
 
 /// What the reads a change needs established: the landed commit, the
 /// grounding fact and the successor, each when the change needs it.
 struct Read {
     landed: Option<String>,
-    grounded: Option<String>,
+    grounded: Option<(String, Op)>,
     successor: Option<String>,
 }
 
@@ -138,7 +143,9 @@ fn reads(
     let successor = needs
         .successor
         .then(|| successor_of(session, rec, s.superseded_by.as_deref()));
-    let holds = |r: &Option<Result<String>>| r.as_ref().is_none_or(Result::is_ok);
+    fn holds<T>(r: &Option<Result<T>>) -> bool {
+        r.as_ref().is_none_or(Result::is_ok)
+    }
     let facts = decision::facts(
         ready.is_ok(),
         holds(&landed),
@@ -147,9 +154,9 @@ fn reads(
     );
     if !decision::writes(needs, facts) {
         ready?;
-        for read in [landed, grounded, successor].into_iter().flatten() {
-            read?;
-        }
+        landed.transpose()?;
+        grounded.transpose()?;
+        successor.transpose()?;
         return Err(refused(format!("{} cannot go to this state", rec.id)));
     }
     Ok(Read {
@@ -278,14 +285,19 @@ fn short(id: &str) -> &str {
 /// The log fact for `--evidence`: a gate receipt of the run, or
 /// `gate:<id>`, that grounds now as a passing check (an attestation or a
 /// waiver does not).
-fn grounded(session: &Session<'_>, s: &SetStatus, evidence: &str, cwd: &Path) -> Result<String> {
+fn grounded(
+    session: &Session<'_>,
+    s: &SetStatus,
+    evidence: &str,
+    cwd: &Path,
+) -> Result<(String, Op)> {
     let rec = crate::gate::target(session, s.run.as_deref())?;
     let subject = crate::gate::locate(session, &rec, s.repo.as_deref(), cwd)?.ok_or_else(|| {
         refused(
             "--set verified needs a subject repository: run inside one, or pass --repo DIR".into(),
         )
     })?;
-    let mut filings = Filings::for_run(session, &rec);
+    let mut filings = Filings::for_run(session, &rec)?;
     filings.owed.gates = None;
     let (plain, _) = status::judge_plain(session, &subject, &filings)?;
     let cx = Context {
@@ -313,12 +325,17 @@ fn grounded(session: &Session<'_>, s: &SetStatus, evidence: &str, cwd: &Path) ->
             r.standing, rec.id
         )));
     }
-    Ok(format!(
-        "evidence {evidence} {} ({}) on {}@{}",
-        r.standing,
-        r.path.unwrap_or_default(),
-        subject.name,
-        short(plain.snapshot.commit.as_str())
+    let guard =
+        crate::plan::recheck::epoch_guard(&filings.run_dir, &rec.id, filings.owed.tip.as_deref());
+    Ok((
+        format!(
+            "evidence {evidence} {} ({}) on {}@{}",
+            r.standing,
+            r.path.unwrap_or_default(),
+            subject.name,
+            short(plain.snapshot.commit.as_str())
+        ),
+        guard,
     ))
 }
 

@@ -45,7 +45,9 @@ pub fn list(
         if key.is_some() && key != carried_key(session, &rec).as_deref() {
             continue;
         }
-        let (row, has_plan) = run_row(session, (&rec, &at, state), current.as_deref(), plan);
+        let (row, has_plan, partial) =
+            run_row(session, (&rec, &at, state), current.as_deref(), plan);
+        answer.partial |= partial;
         planned += usize::from(has_plan);
         unknown += usize::from(shown == Shown::Flagged);
         answer.rows.push(row);
@@ -69,17 +71,17 @@ pub fn list(
 }
 
 /// One run's `runs` row: state, place, plan position (with `plan`) and
-/// last checkpoint; and whether it has a plan position.
+/// last checkpoint; whether it has a plan entry and whether it was unreadable.
 pub(crate) fn run_row(
     session: &Session<'_>,
     (rec, at, state): (&Rec, &str, String),
     current: Option<&str>,
     plan: bool,
-) -> (Row, bool) {
+) -> (Row, bool, bool) {
     let mut row = record_row(session, rec);
     row.kind = "run";
-    // A closed run whose plan still has an open step (policy spec 2.6).
-    if state == "closed" && plan::open(&session.ws.root, rec) {
+    let view = plan::view(&session.ws.root, rec, state == "closed", plan);
+    if view.incomplete {
         row.flags.push("incomplete".into());
     }
     if shown(runs::classify(&state), false) == Shown::Flagged {
@@ -125,11 +127,8 @@ pub(crate) fn run_row(
             ..More::default()
         });
     }
-    let mut planned = false;
-    if plan && let Some(position) = plan::position(&session.ws.root, rec) {
-        row.more.push(position);
-        planned = true;
-    }
+    let planned = view.position.is_some();
+    row.more.extend(view.position);
     let (path, entries) = runs::entries(session, rec);
     if let Some(entry) = entries.last() {
         let first = session
@@ -145,7 +144,7 @@ pub(crate) fn run_row(
             ..More::default()
         });
     }
-    (row, planned)
+    (row, planned, view.partial)
 }
 
 /// The key a run's sidecar carries (#244).
@@ -244,9 +243,10 @@ pub fn resume(session: &Session<'_>, named: Option<&str>, cwd: &Path) -> Result<
     let mut rows = runs::rows(session, &rec)?;
     let tail = (rows.len() > 1).then(|| rows.remove(1));
     answer.rows.extend(rows);
-    answer
-        .rows
-        .extend(crate::plan::resume_row(session, &rec, cwd));
+    if let Some(row) = crate::plan::resume_row(session, &rec, cwd) {
+        answer.partial |= row.status.as_deref() == Some("unreadable");
+        answer.rows.push(row);
+    }
     answer.rows.extend(coverage(session, &rec));
     let observed = crate::observe::summary(&session.ws.root, &runs::dir(&rec));
     answer.notes.extend(observed);

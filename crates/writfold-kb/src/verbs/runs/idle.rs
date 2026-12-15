@@ -133,7 +133,8 @@ pub fn idle(
         let Some((i, since)) = writfold_core::idle::idle(session.now, &instants, age) else {
             continue;
         };
-        let (mut row, _) = run_row(session, (&rec, &at, state), current.as_deref(), plan);
+        let (mut row, _, partial) = run_row(session, (&rec, &at, state), current.as_deref(), plan);
+        answer.partial |= partial;
         let (last, what) = writes[i];
         row.more.push(More {
             label: "idle",

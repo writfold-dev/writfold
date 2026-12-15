@@ -5,14 +5,16 @@
 use super::delivery::{Deliveries, line};
 use crate::deliver::step::{self, PREFIX};
 use crate::emit::Row;
+use crate::error::Result;
 use crate::index::query::Rec;
 
 /// The `step:` line `deliver status` adds under a candidate a step is
 /// judged on: the current step's deciding candidate, and each candidate a
 /// done record binds. Other candidates are unchanged.
-pub fn mark(root: &std::path::Path, rec: &Rec, rows: &mut [Row]) {
+pub fn mark(root: &std::path::Path, rec: &Rec, rows: &mut [Row]) -> Result<()> {
     let run_dir = crate::runs::dir(rec);
     let graph = super::fold::read(root, &run_dir, &rec.id);
+    graph.resolved()?;
     let d = Deliveries::read(root, &run_dir, &rec.id, &graph);
     let current = graph.current();
     let mut said: Vec<(String, String)> = Vec::new();
@@ -32,17 +34,27 @@ pub fn mark(root: &std::path::Path, rec: &Rec, rows: &mut [Row]) {
             said.push((c.id.clone(), text));
         }
     }
-    said.extend(shadowed(&d, &bound_steps(root, &run_dir, &rec.id)));
+    said.extend(shadowed(&d, &bindings(&graph, &run_dir)));
     for row in rows.iter_mut().filter(|r| r.kind == "delivery") {
         for (_, text) in said.iter().filter(|(id, _)| *id == row.id) {
             row.more.push(line("step", text.clone(), None));
         }
     }
+    Ok(())
 }
 
 /// Each candidate a done record of the run binds, with the step's path.
-pub fn bound_steps(root: &std::path::Path, run_dir: &str, run: &str) -> Vec<(String, String)> {
+pub fn bound_steps(
+    root: &std::path::Path,
+    run_dir: &str,
+    run: &str,
+) -> Result<Vec<(String, String)>> {
     let graph = super::fold::read(root, run_dir, run);
+    graph.resolved()?;
+    Ok(bindings(&graph, run_dir))
+}
+
+fn bindings(graph: &super::fold::Graph, run_dir: &str) -> Vec<(String, String)> {
     let mut out = Vec::new();
     for s in &graph.steps {
         let Some((_, done)) = &s.done else { continue };

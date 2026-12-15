@@ -26,6 +26,8 @@ pub use super::receipt::{Filed, filed};
 /// run-record gates are judged against ([`crate::plan::records`]).
 #[derive(Clone, Debug, Default)]
 pub struct Owed {
+    /// Revision at which the window was read, for rechecking publication.
+    pub tip: Option<String>,
     /// `Some` when the run has a plan: only these gates are owed.
     pub gates: Option<Vec<String>>,
     /// The run-record digest of the current step's window (the whole run
@@ -69,10 +71,14 @@ impl Filings {
     }
 
     /// The filings of a run with what its plan owes.
-    pub fn for_run(session: &crate::session::Session<'_>, rec: &crate::index::query::Rec) -> Self {
+    pub fn for_run(
+        session: &crate::session::Session<'_>,
+        rec: &crate::index::query::Rec,
+    ) -> Result<Self> {
+        let owed = crate::plan::owed(session, rec)?;
         let mut filings = Self::read(&session.ws.root, &crate::runs::dir(rec), &rec.id);
-        filings.owed = crate::plan::owed(session, rec);
-        filings
+        filings.owed = owed;
+        Ok(filings)
     }
 
     /// The valid receipts about `repo`, in judging order ([`receipt::order`]).

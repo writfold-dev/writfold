@@ -202,6 +202,7 @@ impl Loaded {
     ) -> Result<Self> {
         let rec = crate::gate::target(session, run)?;
         let mut graph = fold::read(&session.ws.root, &runs::dir(&rec), &rec.id);
+        graph.resolved()?;
         let (adoptions, invalid) = adoption::read(&session.ws.root, &runs::dir(&rec), &rec.id);
         graph.invalid.extend(invalid);
         premise::judge(session, &mut graph, &adoptions);
@@ -216,6 +217,17 @@ impl Loaded {
             subject,
             moved,
         })
+    }
+
+    /// Read gate evidence against the same fold and record window as the plan.
+    pub(crate) fn filings(&self, session: &Session<'_>) -> crate::gate::status::Filings {
+        let mut filings = crate::gate::status::Filings::read(
+            &session.ws.root,
+            &runs::dir(&self.rec),
+            &self.rec.id,
+        );
+        filings.owed = obligations(&self.graph, Some(&self.records));
+        filings
     }
 
     /// Every judged step's gates; `None` without a subject repository.
@@ -238,15 +250,23 @@ impl Loaded {
 
 /// What a run owes for `gate status`: the plan's gates (every defined gate
 /// without a plan) and the current step's run-record digest.
-pub fn owed(session: &Session<'_>, rec: &Rec) -> Owed {
+pub fn owed(session: &Session<'_>, rec: &Rec) -> Result<Owed> {
     let graph = fold::read(&session.ws.root, &runs::dir(rec), &rec.id);
-    let records = records::observe(session, rec).ok();
+    graph.resolved()?;
+    Ok(obligations(
+        &graph,
+        records::observe(session, rec).ok().as_ref(),
+    ))
+}
+
+fn obligations(graph: &Graph, records: Option<&Records>) -> Owed {
     Owed {
+        tip: graph.tip.clone(),
         gates: graph.planned().then(|| graph.gates()),
         deliveries: graph.deliveries(),
         records: records.map(|r| {
-            let (begin, end) = window(&graph, &r);
-            records::digest(begin.as_ref(), &end, &r)
+            let (begin, end) = window(graph, r);
+            records::digest(begin.as_ref(), &end, r)
         }),
     }
 }
@@ -268,7 +288,20 @@ pub fn window(graph: &Graph, records: &Records) -> (Option<event::Baseline>, eve
 /// The one plan line `resume` (and so `writfold watch`) shows; `None`
 /// when the run has no plan.
 pub fn resume_row(session: &Session<'_>, rec: &Rec, cwd: &Path) -> Option<Row> {
-    let loaded = Loaded::open(session, Some(&rec.id), None, cwd).ok()?;
+    let loaded = match loaded(session, &rec.id, cwd) {
+        Ok(loaded) => loaded,
+        Err(error) => {
+            return Some(Row {
+                kind: "plan",
+                id: rec.id.clone(),
+                status: Some("unreadable".into()),
+                text: error.to_string(),
+                section: Some("plan"),
+                flags: vec!["unreadable".into()],
+                ..Row::default()
+            });
+        }
+    };
     if !loaded.graph.planned() {
         return None;
     }
@@ -285,9 +318,9 @@ pub fn resume_row(session: &Session<'_>, rec: &Rec, cwd: &Path) -> Option<Row> {
     Some(row)
 }
 
-/// A run with its folded plan, for readers outside this module.
-pub fn loaded(session: &Session<'_>, run: &str, cwd: &Path) -> Option<Loaded> {
-    Loaded::open(session, Some(run), None, cwd).ok()
+/// The named run with its plan, using its recorded subject or the current directory.
+pub fn loaded(session: &Session<'_>, run: &str, cwd: &Path) -> Result<Loaded> {
+    Loaded::open(session, Some(run), None, cwd)
 }
 
 /// When and why a closed run was closed: `2026-11-16T20:50:05Z: abandoned`.
@@ -305,7 +338,11 @@ fn closed_note(session: &Session<'_>, rec: &Rec) -> Option<String> {
 /// reason was recorded. Closing stays unconditional.
 pub fn closing_notes(session: &Session<'_>, rec: &Rec, noted: bool, cwd: &Path) -> Vec<String> {
     let mut notes = Vec::new();
-    if let Ok(loaded) = Loaded::open(session, Some(&rec.id), None, cwd)
+    let plan = loaded(session, &rec.id, cwd);
+    if let Err(error) = &plan {
+        notes.push(format!("closed without a plan judgment: {error}"));
+    }
+    if let Ok(loaded) = plan
         && loaded.graph.planned()
         && let Some(at) = loaded.graph.current()
     {

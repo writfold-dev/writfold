@@ -39,11 +39,6 @@ pub(super) fn run(
         KbError::Refused(format!("candidate {} has {missing}", c.id))
     })?;
     let mode = config::mode(root, &m.mode)?;
-    let payload = super::render::render(bytes, &mode.rendering);
-    let payload_path = match c.is_bundle() {
-        true => c.payload_path(),
-        false => write_payload(root, c, &mode.rendering, &payload, (state, probe))?,
-    };
     let deny = config::deny(root, &m.audience)?;
     let wanted: Vec<config::Obligation> = super::status::obligations(root, c)?
         .into_iter()
@@ -58,11 +53,18 @@ pub(super) fn run(
     }
     let now = session.now;
     let mut ops = Vec::new();
+    let graph = binding(root, rec, m.invocation.is_some(), &wanted, &mut ops)?;
+    let payload = super::render::render(bytes, &mode.rendering);
+    let payload_path = match c.is_bundle() {
+        true => c.payload_path(),
+        false => write_payload(root, c, &mode.rendering, &payload, (state, probe))?,
+    };
     let mut notes = Vec::new();
     let filed = receipt::filed(root, &c.dir, &rec.id, &c.id);
     for ob in &wanted {
         let scope = scope(c, ob, &mode, (bytes, &payload))?;
-        let evaluated = evaluate((session, rec), c, &scope, ob, (&mode, &deny), &payload_path)?;
+        let context = (session, rec, graph.as_ref());
+        let evaluated = evaluate(context, c, &scope, ob, (&mode, &deny), &payload_path)?;
         let path = format!(
             "{}/{}/{}-{}.json",
             c.dir,
@@ -88,6 +90,29 @@ pub(super) fn run(
     }
     atomic::apply(root, state, &ops, probe)?;
     Ok((c.id.clone(), notes))
+}
+
+/// Only `invocation.bound` needs the step a report names. Resolve it
+/// before rendering a payload and retain this epoch through publication.
+fn binding(
+    root: &Path,
+    rec: &Rec,
+    invoked: bool,
+    wanted: &[config::Obligation],
+    ops: &mut Vec<Op>,
+) -> Result<Option<crate::plan::fold::Graph>> {
+    if !invoked || !wanted.iter().any(|o| o.gate.is_none() && o.is(BOUND)) {
+        return Ok(None);
+    }
+    let dir = runs::dir(rec);
+    let graph = crate::plan::fold::read(root, &dir, &rec.id);
+    graph.resolved()?;
+    ops.push(crate::plan::recheck::epoch_guard(
+        &dir,
+        &rec.id,
+        graph.tip.as_deref(),
+    ));
+    Ok(Some(graph))
 }
 
 /// What one obligation reads: the text it judges, the candidate's text it
@@ -165,7 +190,7 @@ fn write_payload(
 /// Evaluate one obligation: the payload for the paragraph bound, the deny
 /// list and script gates; the candidate's own tokens for cited claims.
 fn evaluate(
-    (session, rec): (&Session<'_>, &Rec),
+    (session, rec, graph): (&Session<'_>, &Rec, Option<&crate::plan::fold::Graph>),
     c: &Candidate,
     scope: &Scope,
     ob: &config::Obligation,
@@ -194,7 +219,7 @@ fn evaluate(
             super::accounted::evaluate(session, source, &scope.path, tags)?
         }
         LENGTH => checks::length(payload, mode),
-        BOUND => super::bound::evaluate(session, rec, c, mode.agent.as_deref()),
+        BOUND => super::bound::evaluate(session, rec, c, mode.agent.as_deref(), graph),
         PROSE => match &mode.prose {
             Some(rules) => super::prose::evaluate(payload, rules),
             None => return Err(KbError::Refused(format!("{PROSE} needs a prose rule set"))),

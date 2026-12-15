@@ -5,8 +5,8 @@
 //! only skipped steps name is listed `skipped` and never counts, and it
 //! exits 0 only as [`writfold_core::inventory::lines_clean_over`] decides
 //! (an incomplete gate inventory is never clean, #56).
-use super::status::{self, Filings};
-use super::{checklist, locate, receipt};
+use super::status;
+use super::{checklist, receipt};
 use crate::emit::Output;
 use crate::error::{KbError, Result};
 use crate::index::query::Rec;
@@ -22,14 +22,15 @@ pub(super) fn lines(
     repo: Option<&Path>,
     cwd: &Path,
 ) -> Result<Output> {
-    let Some(subject) = locate(session, rec, repo, cwd)? else {
+    let loaded = crate::plan::Loaded::open(session, Some(&rec.id), repo, cwd)?;
+    let Some(subject) = &loaded.subject else {
         return Err(KbError::Refused(
             "no subject repository: run inside one, or pass --repo DIR".into(),
         ));
     };
-    let filings = Filings::for_run(session, rec);
-    let report = status::judge(session, &subject, &filings)?;
-    let plan = crate::plan::lines::of_run(session, rec, repo, cwd);
+    let filings = loaded.filings(session);
+    let report = status::judge(session, subject, &filings)?;
+    let plan = crate::plan::lines::of_run(session, &loaded)?;
     let skipped =
         |j: &status::Judged<'_>| plan.as_ref().is_some_and(|p| p.skipped(&j.definition.id));
     let mut text = header(&report, &skipped, plan.as_ref().map(|p| p.word.as_str()));

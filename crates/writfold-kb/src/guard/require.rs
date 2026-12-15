@@ -332,9 +332,9 @@ fn judge(session: &Session<'_>, facts: &Facts) -> Result<Judged, String> {
     };
     let git = session.git.as_ref().ok_or("gates need Git")?;
     let mut filings = Filings::read(&session.ws.root, &runs::dir(rec), &rec.id);
-    let owed = plan::owed(session, rec);
-    filings.owed.records = owed.records;
     let unread = |e: crate::error::KbError| format!("cannot judge the gates ({e})");
+    let owed = plan::owed(session, rec).map_err(unread)?;
+    filings.owed.records = owed.records;
     let report = status::judge(session, subject, &filings).map_err(unread)?;
     let rows = status::rows(git, subject, &report, &filings).map_err(unread)?;
     let lines = report

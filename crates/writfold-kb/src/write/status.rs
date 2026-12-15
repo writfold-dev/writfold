@@ -65,7 +65,7 @@ pub fn plan(session: &Session<'_>, s: &SetStatus, cwd: &Path) -> Result<Plan> {
         return Ok(plan);
     }
     let mut notes = Vec::new();
-    let op = match rec.kind.as_str() {
+    let ops = match rec.kind.as_str() {
         "run" => {
             let (ops, found) = super::sidecar::plan(session, &rec, s, cwd)?;
             notes = found;
@@ -78,18 +78,20 @@ pub fn plan(session: &Session<'_>, s: &SetStatus, cwd: &Path) -> Result<Plan> {
                 args: vec![rec.id, state],
             });
         }
-        "ticket" if TICKET_STATES.contains(&state.as_str()) => fields(session, &rec, &state, &[])?,
+        "ticket" if TICKET_STATES.contains(&state.as_str()) => {
+            vec![fields(session, &rec, &state, &[])?]
+        }
         "investigation" if INVESTIGATION_STATES.contains(&state.as_str()) => {
-            fields(session, &rec, &state, &[])?
+            vec![fields(session, &rec, &state, &[])?]
         }
         "investigation" if state == "concluded" => {
             let (_, doc) = document(session, &rec)?;
             super::conclude::check(&rec.id, &rec.path, &doc)?;
-            fields(session, &rec, &state, &[])?
+            vec![fields(session, &rec, &state, &[])?]
         }
         "decision" => {
             let (text, doc) = document(session, &rec)?;
-            super::decide::op(session, (&rec, &text, &doc), &state, s, cwd)?
+            super::decide::ops(session, (&rec, &text, &doc), &state, s, cwd)?
         }
         "ticket" | "investigation" => {
             return Err(KbError::Usage(format!(
@@ -104,7 +106,7 @@ pub fn plan(session: &Session<'_>, s: &SetStatus, cwd: &Path) -> Result<Plan> {
         }
     };
     Ok(Plan {
-        ops: vec![op],
+        ops,
         show: Some(rec.id.clone()),
         notes,
         current: None,

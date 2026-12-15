@@ -54,13 +54,14 @@ pub fn packet(
     ordered.extend(optional);
     let costs: Vec<usize> = ordered.iter().map(row_cost).collect();
     let kept = cut(&costs, budget);
-    // Files of the run left unread (#181) are their own input to the
-    // verdict; `resume` marks the answer partial for them, which is not an
-    // unreadable input as well.
+    // Files left unread (#181) and an unreadable plan already count below.
+    // Do not count the partial coverage they cause as a second fault.
     let files = (answer.counts.iter())
         .find(|(name, _)| *name == "unread")
         .map_or(0, |(_, n)| *n);
-    let other_partial = answer.partial && files == 0;
+    let other_partial = answer.partial
+        && files == 0
+        && !ordered.iter().any(|row| row.kind == "plan" && unread(row));
     let unreadable = ordered.iter().filter(|r| unread(r)).count() + usize::from(other_partial);
     let missing = required_omitted(kept, needed);
     let whole = complete(kept, needed, unreadable, files);

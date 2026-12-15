@@ -238,6 +238,10 @@ pub fn policy(session: &Session<'_>, cwd: &Path) -> Result<Answer> {
         ("modes", dirs("deliveries")),
         ("stores", stores),
     ];
+    if let Some(why) = pin.unread {
+        answer.partial = true;
+        answer.notes.push(format!("current run policy: {why}"));
+    }
     answer.words.push(("policy", pin.word.into()));
     answer.words.push(("identity", identity));
     // A number in JSON when known, the word `unknown` when not.

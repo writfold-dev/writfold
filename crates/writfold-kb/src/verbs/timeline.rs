@@ -153,16 +153,20 @@ pub fn timeline(session: &Session<'_>, target: &str) -> Result<Answer> {
         &rec.id,
         own.as_ref().map(|(path, _)| path.as_str()),
     )?);
+    let mut answer = Answer::default();
     if let Some((_, entries)) = own {
         events.extend(entries);
         let graph = crate::plan::fold::read(&session.ws.root, &runs::dir(&rec), &rec.id);
-        events.extend(crate::plan::timeline::rows(&graph));
+        match graph.resolved() {
+            Ok(()) => events.extend(crate::plan::timeline::rows(&graph)),
+            Err(error) => {
+                answer.partial = true;
+                answer.notes.push(error.to_string());
+            }
+        }
     }
     events.sort_by(|a, b| (&a.0, &a.1, &a.2.text).cmp(&(&b.0, &b.1, &b.2.text)));
-    let mut answer = Answer {
-        rows: events.into_iter().map(|(_, _, row)| row).collect(),
-        ..Answer::default()
-    };
+    answer.rows = events.into_iter().map(|(_, _, row)| row).collect();
     if let Some(count) = checkpoint_count {
         answer.counts.push(("checkpoints", count));
     }

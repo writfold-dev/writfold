@@ -200,9 +200,10 @@ fn report(
         ));
     };
     let mut answer = Answer::default();
-    let (rows, counts, note, diagnostics) = gate_rows(session, rec, &subject)?;
+    let filings = Filings::for_run(session, rec)?;
+    let (rows, counts, note, diagnostics) = gate_rows(session, &filings, &subject)?;
     answer.report = Some(diagnostics);
-    let owed = crate::plan::owed(session, rec);
+    let owed = &filings.owed;
     let words: Vec<&str> = owed.deliveries.iter().map(|(w, _)| w.as_str()).collect();
     if rows.is_empty() {
         answer.unknown = Some("no-gates");
@@ -211,7 +212,7 @@ fn report(
                 "no gate is owed here: the run's plan names only deliveries ({}), judged at their steps: writfold kb plan status",
                 words.join(", ")
             ),
-            _ => none_owed(session, &owed, &subject),
+            _ => none_owed(session, owed, &subject),
         });
     } else if !words.is_empty() {
         let at: Vec<String> = owed
@@ -253,18 +254,17 @@ fn none_owed(session: &Session<'_>, owed: &status::Owed, subject: &Subject) -> S
 type Counts = Vec<(&'static str, usize)>;
 type Rows = (Vec<Row>, Counts, Option<String>, crate::diag::Report);
 
-fn gate_rows(session: &Session<'_>, rec: &Rec, subject: &Subject) -> Result<Rows> {
+fn gate_rows(session: &Session<'_>, filings: &Filings, subject: &Subject) -> Result<Rows> {
     let git = session
         .git
         .as_ref()
         .ok_or_else(|| KbError::Refused("gates need Git".into()))?;
-    let filings = Filings::for_run(session, rec);
-    let report = status::judge(session, subject, &filings)?;
-    let rows = status::rows(git, subject, &report, &filings)?;
+    let report = status::judge(session, subject, filings)?;
+    let rows = status::rows(git, subject, &report, filings)?;
     let diagnostics = report.diagnostics();
     Ok((
         rows,
-        counts(&report, &filings),
+        counts(&report, filings),
         report.recorded_note(),
         diagnostics,
     ))
@@ -294,7 +294,7 @@ pub fn resume_rows(session: &Session<'_>, rec: &Rec, cwd: &Path) -> (Vec<Row>, V
     if defined.iter().all(def::Definition::on_candidate) && problems.is_empty() {
         return (Vec::new(), Vec::new());
     }
-    match gate_rows(session, rec, &subject) {
+    match Filings::for_run(session, rec).and_then(|f| gate_rows(session, &f, &subject)) {
         Ok((rows, ..)) => (rows, Vec::new()),
         Err(error) => (Vec::new(), vec![format!("gates: {error}")]),
     }

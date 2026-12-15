@@ -4,7 +4,7 @@
 //! checklist has now (a generated checklist's units as made from its
 //! scope's manifest now). Tested IO; the decision is the kernel's.
 use crate::gate::checklist::generated;
-use crate::gate::status::{self, Filings};
+use crate::gate::status;
 use crate::plan::Loaded;
 use crate::session::Session;
 use std::path::{Component, Path, PathBuf};
@@ -90,8 +90,7 @@ fn known(session: &Session<'_>, loaded: &Loaded, text: &str) -> Result<(), Strin
             d.class
         ));
     }
-    let mut filings = Filings::for_run(session, &loaded.rec);
-    filings.owed.gates = None;
+    let filings = loaded.filings(session);
     let (plain, _) = status::judge_plain(session, subject, &filings).map_err(|e| e.to_string())?;
     let (d, universe) = generated::expand(&session.ws.root, &plain, d);
     let has = d

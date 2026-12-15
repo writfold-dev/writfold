@@ -55,7 +55,7 @@ fn unnamed<'a>(
     let root = &session.ws.root;
     let run_dir = runs::dir(rec);
     let withdrawn = withdraw::ids(root, cands, &rec.id);
-    let bound: Vec<String> = crate::plan::delivery::bound_steps(root, &run_dir, &rec.id)
+    let bound: Vec<String> = crate::plan::delivery::bound_steps(root, &run_dir, &rec.id)?
         .into_iter()
         .map(|(id, _)| id)
         .collect();

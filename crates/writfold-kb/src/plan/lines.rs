@@ -3,9 +3,8 @@
 //! steps name is listed `skipped`
 //! ([`writfold_core::policy::lines::all_skipped`]).
 use super::{Loaded, drift, status};
-use crate::index::query::Rec;
+use crate::error::Result;
 use crate::session::Session;
-use std::path::Path;
 use writfold_core::policy::{Close, Summary, lines::all_skipped};
 
 /// A planned run, as `gate lines` shows it.
@@ -41,21 +40,14 @@ fn copy(close: &Close) -> Close {
     }
 }
 
-/// The run's plan for `gate lines`; `None` when it has none (or it cannot
-/// be read: then `gate lines` answers as without a plan).
-pub fn of_run(
-    session: &Session<'_>,
-    rec: &Rec,
-    repo: Option<&Path>,
-    cwd: &Path,
-) -> Option<PlanLines> {
-    let loaded = Loaded::open(session, Some(&rec.id), repo, cwd).ok()?;
+/// `None` only when this resolved run has no plan.
+pub fn of_run(session: &Session<'_>, loaded: &Loaded) -> Result<Option<PlanLines>> {
     if !loaded.graph.planned() {
-        return None;
+        return Ok(None);
     }
-    let judged = loaded.judged(session).ok().flatten();
-    let drift = drift::judge(&session.ws.root, &loaded);
-    let (ended, summary, closes) = status::decided(session, &loaded, judged.as_deref(), &drift);
+    let judged = loaded.judged(session)?;
+    let drift = drift::judge(&session.ws.root, loaded);
+    let (ended, summary, closes) = status::decided(session, loaded, judged.as_deref(), &drift);
     let steps = (loaded.graph.steps.iter())
         .map(|s| s.gates.clone())
         .zip(closes)
@@ -73,10 +65,10 @@ pub fn of_run(
             format!("loop {}: {how}", s.path)
         })
         .collect();
-    Some(PlanLines {
+    Ok(Some(PlanLines {
         word: ended.shown(),
         summary,
         steps,
         loops,
-    })
+    }))
 }

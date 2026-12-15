@@ -169,14 +169,12 @@ pub(super) type Blame<'a> = &'a dyn Fn(usize, KbError) -> KbError;
 /// highest of its gate and item. `blame` names the row an error is about.
 fn rows(
     session: &Session<'_>,
-    (rec, subject): (&Rec, &subject::Subject),
+    (filings, subject): (&Filings, &subject::Subject),
     d: &def::Definition,
     covers: &[Cover],
     (now, blame): (i64, Blame<'_>),
 ) -> Result<Vec<Vec<u8>>> {
-    let mut filings = Filings::for_run(session, rec);
-    filings.owed.gates = None;
-    let (plain, _) = status::judge_plain(session, subject, &filings)?;
+    let (plain, _) = status::judge_plain(session, subject, filings)?;
     // A generated checklist's items and digest come from its scope now.
     let (expanded, universe) = super::generated::expand(&session.ws.root, &plain, d.clone());
     if let Some(why) = universe.as_ref().and_then(|u| u.why.clone()).filter(|_| {
@@ -195,7 +193,7 @@ fn rows(
         session,
         subject,
         plain: &plain,
-        filings: &filings,
+        filings,
         run_dir: &filings.run_dir,
         known: Default::default(),
     };
@@ -236,7 +234,7 @@ fn rows(
                 note,
                 by,
                 session: session.ws.seat.session.clone(),
-                run: rec.id.clone(),
+                run: filings.run.clone(),
                 repo: subject.name.clone(),
                 commit: commit.clone(),
                 content: content.clone(),
@@ -290,9 +288,14 @@ pub(super) fn record_all(
             KbError::Refused("no subject repository: run inside one, or pass --repo DIR".into())
         })?;
     let d = definition(ws, &subject, first)?;
-    let bytes = rows(&session, (&rec, &subject), &d, covers, (now, blame))?;
+    let filings = Filings::for_run(&session, &rec)?;
+    let bytes = rows(&session, (&filings, &subject), &d, covers, (now, blame))?;
     drop(session);
-    let mut ops = Vec::new();
+    let mut ops = vec![crate::plan::recheck::epoch_guard(
+        &filings.run_dir,
+        &rec.id,
+        filings.owed.tip.as_deref(),
+    )];
     let mut paths = Vec::new();
     for (c, bytes) in covers.iter().zip(bytes) {
         let path = format!(
@@ -329,7 +332,7 @@ fn answer(
         .as_ref()
         .ok_or_else(|| KbError::Refused("gates need Git".into()))?;
     let gate = covers.first().map(|c| c.gate.clone()).unwrap_or_default();
-    let mut filings = Filings::for_run(&session, rec);
+    let mut filings = Filings::for_run(&session, rec)?;
     filings.owed.gates = None;
     let report = status::judge(&session, subject, &filings)?;
     let mut answer = Answer {

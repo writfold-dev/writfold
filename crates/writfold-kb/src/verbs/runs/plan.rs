@@ -1,14 +1,45 @@
 //! A run's recorded plan position, without locating a subject or judging gates.
 use crate::emit::More;
 use crate::index::query::Rec;
-use crate::plan::{disorder, fold};
+use crate::plan::{disorder, fold::Graph};
 use std::path::Path;
 
-pub(super) fn position(root: &Path, rec: &Rec) -> Option<More> {
-    let graph = fold::read(root, &crate::runs::dir(rec), &rec.id);
-    if !graph.planned() {
-        return None;
+#[derive(Default)]
+pub(super) struct View {
+    /// A closed run with an open step (policy spec 2.6).
+    pub incomplete: bool,
+    pub position: Option<More>,
+    pub partial: bool,
+}
+
+pub(super) fn view(root: &Path, rec: &Rec, closed: bool, show: bool) -> View {
+    let mut view = View::default();
+    if !closed && !show {
+        return view;
     }
+    let graph = crate::plan::fold::read(root, &crate::runs::dir(rec), &rec.id);
+    if let Err(error) = graph.resolved() {
+        if show {
+            view.partial = true;
+            view.position = Some(More {
+                label: "plan",
+                text: error.to_string(),
+                flags: vec!["unreadable".into()],
+                ..More::default()
+            });
+        }
+        return view;
+    }
+    if graph.planned() {
+        view.incomplete = closed && graph.current().is_some();
+        if show {
+            view.position = Some(position(root, rec, &graph));
+        }
+    }
+    view
+}
+
+fn position(root: &Path, rec: &Rec, graph: &Graph) -> More {
     let total = graph.steps.len();
     let done = graph.steps.iter().filter(|s| s.done.is_some()).count();
     let skipped = graph
@@ -18,7 +49,7 @@ pub(super) fn position(root: &Path, rec: &Rec) -> Option<More> {
         .count();
     let mut row = More {
         label: "plan",
-        flags: disorder::find(&graph)
+        flags: disorder::find(graph)
             .kinds()
             .into_iter()
             .map(str::to_owned)
@@ -43,9 +74,9 @@ pub(super) fn position(root: &Path, rec: &Rec) -> Option<More> {
             row.line = Some(1);
         }
         None => {
-            let drift = crate::plan::drift::recorded(root, &graph, rec);
+            let drift = crate::plan::drift::recorded(root, graph, rec);
             let present = vec![true];
-            let ended = crate::plan::summary::ended(&graph, None, (&drift, false), &present);
+            let ended = crate::plan::summary::ended(graph, None, (&drift, false), &present);
             row.text = format!(
                 "{} steps={total} passed={} attested={} waived={} skipped={}",
                 ended.shown(),
@@ -59,11 +90,5 @@ pub(super) fn position(root: &Path, rec: &Rec) -> Option<More> {
     if !graph.invalid.is_empty() {
         row.flags.push("invalid".into());
     }
-    Some(row)
-}
-
-/// Whether the run's plan still has an open step.
-pub(super) fn open(root: &Path, rec: &Rec) -> bool {
-    let graph = fold::read(root, &crate::runs::dir(rec), &rec.id);
-    graph.planned() && graph.current().is_some()
+    row
 }

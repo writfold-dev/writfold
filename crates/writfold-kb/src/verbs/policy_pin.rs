@@ -7,17 +7,32 @@ use std::path::Path;
 /// The current run's drift, if a run is current.
 pub struct Current {
     pub word: &'static str,
+    pub unread: Option<String>,
     drift: Option<Drift>,
 }
 
 /// Read the current run's pin and drift (none without a current run).
 pub fn current(session: &Session<'_>, cwd: &Path) -> Current {
     let run = crate::runs::current_of(session);
-    let loaded = run.and_then(|r| crate::plan::loaded(session, &r, cwd));
+    let loaded = match run
+        .as_deref()
+        .map(|r| crate::plan::loaded(session, r, cwd))
+        .transpose()
+    {
+        Ok(loaded) => loaded,
+        Err(error) => {
+            return Current {
+                word: "unknown",
+                unread: Some(error.to_string()),
+                drift: None,
+            };
+        }
+    };
     let drift = loaded.map(|l| crate::plan::drift::judge(&session.ws.root, &l));
     Current {
         word: drift.as_ref().map_or("unpinned", |d| d.word),
         drift,
+        unread: None,
     }
 }
 

@@ -84,7 +84,7 @@ pub fn plan(
     if let Some(w) = of(root, c, run_id) {
         return Err(refuse(&w, &c.id, "deliver withdraw"));
     }
-    let bound = crate::plan::delivery::bound_steps(root, run_dir, run_id);
+    let bound = crate::plan::delivery::bound_steps(root, run_dir, run_id)?;
     if let Some((_, step)) = bound.iter().find(|(id, _)| *id == c.id) {
         return Err(KbError::Refused(format!(
             "candidate {} is bound to {step} [done]; done is history",

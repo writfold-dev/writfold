@@ -167,7 +167,10 @@ pub fn plan(ws: &Workspace, request: &Request) -> Option<Part> {
         .join("runs")
         .join(&run)
         .join(crate::plan::event::DIR);
-    if !events.is_dir() {
+    if events
+        .symlink_metadata()
+        .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
+    {
         return None;
     }
     let verb = Verb::Plan(crate::plan::PlanVerb::Status {
@@ -182,6 +185,10 @@ pub fn plan(ws: &Workspace, request: &Request) -> Option<Part> {
         verb,
     );
     let graph = crate::plan::fold::read(&ws.root, &format!("runs/{run}"), &run);
+    if let Err(error) = graph.resolved() {
+        part.outcome = Some((error.to_string(), error.exit_code()));
+        return Some(part);
+    }
     let kinds = crate::plan::disorder::find(&graph).kinds();
     part.flags = kinds.into_iter().map(str::to_owned).collect();
     // The plan's trailer carries its policy word (policy spec 2.5).
