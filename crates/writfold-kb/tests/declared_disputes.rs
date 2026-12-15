@@ -178,7 +178,8 @@ fn historical_blob_does_not_apply_todays_attributes() -> TestResult {
     git(&w.kb, &["commit", "-qm", "record pair with CRLF"])?;
     let blob = git(&w.kb, &["rev-parse", &format!("HEAD:{RIGHT}")])?;
     fs::write(w.kb.join(".gitattributes"), "*.md text eol=lf\n")?;
-    assert_ne!(git(&w.kb, &["hash-object", RIGHT])?, blob);
+    let current = git(&w.kb, &["hash-object", RIGHT])?;
+    assert_ne!(current, blob);
     let why = Verb::Why {
         text: LEFT.into(),
         sections: Vec::new(),
@@ -187,10 +188,10 @@ fn historical_blob_does_not_apply_todays_attributes() -> TestResult {
         commit: "HEAD".into(),
         verb: Box::new(why.clone()),
     };
-    for verb in [why, then] {
+    for (verb, expected) in [(why, current), (then, blob)] {
         let (text, exit) = w.run(&w.request(verb))?;
         assert_eq!(exit, 2, "{text}");
-        assert!(text.contains(&format!("blob={blob}")), "{text}");
+        assert!(text.contains(&format!("blob={expected}")), "{text}");
     }
     Ok(())
 }

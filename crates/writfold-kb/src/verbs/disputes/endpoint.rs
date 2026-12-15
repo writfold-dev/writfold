@@ -5,7 +5,7 @@ use crate::session::Session;
 use crate::verbs::decision_source::{self, Gap};
 use crate::workspace::{CANCELLED, budgets};
 use writfold_core::{conflict, decision::State, guard::Fact, revision::Successor};
-use writfold_runtime::git::{GitExecutable, kb_blob_id};
+use writfold_runtime::git::{GitExecutable, edit_hash_bytes, kb_blob_id};
 use writfold_sources::frontmatter::{FrontmatterBlock, parse_frontmatter};
 
 const QUALIFIERS: [&str; 5] = [
@@ -66,22 +66,33 @@ pub(super) fn scope(left: &Endpoint, right: &Endpoint, unconditional: bool) -> F
     )
 }
 
-fn blob(session: &Session<'_>, git: Option<&GitExecutable<'_>>, raw: &str) -> Option<String> {
-    // `--at` has no work tree. Only the object format comes from the repository.
-    let repo = session
-        .ws
-        .repo
-        .as_ref()
-        .or_else(|| session.origin.as_ref().map(|(repo, _)| repo))?;
-    let id = kb_blob_id(
-        git?,
+fn blob(
+    session: &Session<'_>,
+    git: Option<&GitExecutable<'_>>,
+    path: &str,
+    raw: &str,
+) -> Option<String> {
+    let git = git?;
+    let budget = budgets().ok()?;
+    if session.at.is_some() {
+        // The tree already holds canonical bytes. Never reapply today's filters.
+        let (repo, _) = session.origin.as_ref()?;
+        let id = kb_blob_id(git, &repo.git_dir, raw.as_bytes(), budget, &CANCELLED).ok()?;
+        return Some(id.as_str().to_owned());
+    }
+    // Match #256's work-tree pin, including Git's path-specific conversion,
+    // without reopening the file after verifying its indexed byte digest.
+    let repo = session.ws.repo.as_ref()?;
+    edit_hash_bytes(
+        git,
         &repo.git_dir,
+        &repo.work_tree,
+        &format!("{}{path}", repo.prefix),
         raw.as_bytes(),
-        budgets().ok()?,
+        budget,
         &CANCELLED,
     )
-    .ok()?;
-    Some(id.as_str().to_owned())
+    .ok()
 }
 
 impl Endpoint {
@@ -130,7 +141,7 @@ impl Endpoint {
         {
             return Self::unknown("inconsistent decision claim");
         }
-        let Some(blob) = blob(session, git, &raw) else {
+        let Some(blob) = blob(session, git, &rec.path, &raw) else {
             return Self::unknown("decision blob unavailable");
         };
         let state = State::parse(fields.get_or("status", ""));
