@@ -2,7 +2,7 @@
 rfc: "2026-12-15-plan-revision"
 title: "Revise the remaining order without replacing the work"
 status: accepted
-implementation: in-progress
+implementation: complete
 authors:
   - tknawara
 created: 2026-12-15
@@ -151,6 +151,25 @@ replacement template would change historical paths; a new contract would
 duplicate existing policy. Unrestricted replacement and dropping even bare
 steps remain out. Preserve the pre-wiring proof receipt, exercise two-clone
 replay and gate the release on `main`.
+
+## Implementation evidence
+
+The two pre-wiring records are `7f894469` (permutation, admission and
+traversal) and `7f0e0965` (review addendum). `spec/RunGraphRevision.tla`
+models publication and recovery; the Rust and CLI tests exercise real files:
+
+- `apps/writfold/tests/kb_plan_revise/`: failed `unit`, stale premises, two
+  readers after rebuild, successive cuts, forks, corruption and later loops.
+- `crates/writfold-kb/tests/plan_revision_faults*`: interruption, lock-time
+  changes and guarded gate, withdrawal and closure publication.
+- `crates/writfold-kb/tests/plan_revision_merge*`: merge genuine events
+  without editing their digests. Reject double bindings and backwards
+  windows, while accepting distinct candidates and compatible windows.
+- `crates/writfold-kb/tests/plan_revision_readers*`, `agent_bound`,
+  `runs_idle` and `hook_start`: an unread route is not an empty plan,
+  a same-mode report cannot migrate, a revision counts as activity and a
+  paged prefix cannot establish completion. The execution view omits the
+  unread run scope rather than projecting step edges from a guessed route.
 
 ## Decision log
 
