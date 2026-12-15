@@ -1282,6 +1282,15 @@ Two mutants first failed for the wrong reason: `plan-skip-ignores-changes` (remo
 
 The checker over a whole vocabulary ([#331](https://github.com/writfold-dev/writfold/issues/331), [RFC](../rfcs/2026-12-02-vocabulary-assurance-boundary.md)): `ontology` (`Ontology.lean`, `Conform/Ontology.lean`). Each function is its pure model over the translated types (a count is `countP`, a search `any`, the climb a recursion on the fuel, a candidate list kept fault by fault); an interning `σ : Nat → String` that keeps names apart carries the models to the calculus: `wf_check_implements` (the faults are `Calculus.Ontology.check`'s, in its order, cut at `Usize.max`), `wf_check_sound`, `wf_check_complete`, `wf_fault_witness`, `check_total`, `wf_alpha_invariant`, `normalization_not_empty_success`, `well_formed_implements`, `wf_verdict_yes_iff`. Two lessons: a `let (a, b) := p` in Rust translates to a pattern Charon keeps even when the pair is indexed (`step as ⟨a, b, h⟩` takes it); and `simp` rewrites inside a `decide` without its instance, so a goal of `decide P = true` that will not close is first turned into `P` by a `simp only [decide_eq_true_eq, …]` before the unfolding simp. 44 mutants, one per function and the eight the RFC names (`wf-*`).
 
+### Revising the remaining route (15 December 2026)
+
+For [#110](../rfcs/2026-12-15-plan-revision.md), `Route` proves that checking
+presence at equal length exhausts the indices exactly once. The fixed-point
+law covers both closed steps and locks. `Reroute` uses the existing byte pin
+comparison for the parent and proves when a chain may extend or finish. The
+proofs work on indices, counts and recorded facts; collecting them from one
+cut and publishing an immutable file are separate obligations.
+
 ### The claims and their mutants
 
 <!-- generated from proofs/mutants.py -->

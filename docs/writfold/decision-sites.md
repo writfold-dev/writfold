@@ -457,6 +457,18 @@ reader (`places.rs`, `places_rel.rs`, `counted.rs`, `count_ends.rs`, `link_end.r
 not run for this page (a proofs gate held the machine). `tauten-baseline.json` holds 2 entries, both in
 `writfold-core` (TAU-N001 ×3, TAU-P003 ×4).
 
+## Revising a plan after the inventories
+
+[Plan revision](../rfcs/2026-12-15-plan-revision.md) (#110) has two sites:
+proposal (including the locked recheck) and replay of each recorded cut.
+`route::permutation` checks all slots, not merely steps that owe gates.
+`reroute::admit` requires a nonempty matching parent and every basis fact.
+`reroute::next` consumes a unique child or finishes with no stranded events.
+The adapter owes the complete inventory, a one-to-one path map, the original
+root and fixed facts, exact policy cuts and event epochs, and preservation of
+whole step objects. The proofs do not authenticate the history or judge the
+reason for a new order. An unresolved route cannot supply a current step.
+
 ## Recorded loop exits after the inventories
 
 [The recorded-exit contract](../rfcs/2026-12-14-recorded-exits.md) (#429, #111)
