@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 pub type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 pub const PARENT: &str = "fix#1/converge";
+pub const DETOUR_STEP: &str = "fix#1/converge/other#3/detour";
 pub const FIRST: &str = "runs/r/plan/splice-fix.1.json";
 pub const PRIOR: &str = "runs/r/plan/splice-fix.1~converge~attempt.2.json";
 pub const DETOUR: &str = "runs/r/plan/splice-fix.1~converge~other.3.json";
@@ -68,6 +69,26 @@ pub fn splice(parent: &str, ordinal: u64, template: &Value) -> Value {
     json!({"event":"splice", "parent":parent, "ordinal":ordinal, "template":template})
 }
 
+pub fn done_path(node: &str) -> String {
+    format!("runs/r/plan/done-{}.json", event::encode(node))
+}
+
+pub fn done(root: &Path, node: &str) -> Result {
+    put(
+        root,
+        &done_path(node),
+        json!({"event":"done", "node":node, "met":[]}),
+    )
+}
+
+pub fn close_attempt(root: &Path, ordinal: u64, leaf: &str) -> Result {
+    let attempt = format!("{PARENT}/attempt#{ordinal}/try");
+    let prep = format!("{attempt}/prep#1/inspect");
+    done(root, &format!("{prep}/leaf#1/{leaf}"))?;
+    done(root, &prep)?;
+    done(root, &attempt)
+}
+
 pub fn fixture(name: &str, test: impl FnOnce(&Path) -> Result) -> Result {
     let root = std::env::temp_dir().join(format!("exit-history-{name}-{}", std::process::id()));
     fs::create_dir(&root)?;
@@ -81,13 +102,16 @@ pub fn fixture(name: &str, test: impl FnOnce(&Path) -> Result) -> Result {
     let mut first = splice("", 1, &fix);
     first["includes"] = json!([body, prep, leaf]);
     put(&root, FIRST, first)?;
+    close_attempt(&root, 1, "start")?;
     let mut repeat = splice(PARENT, 2, &body);
     repeat["again"] = json!(true);
     repeat["includes"] = json!([prep, leaf]);
     repeat["until"] = json!([{"gate":"guard", "standing":"open"},
         {"gate":"fixed", "standing":"failed", "witness":{"receipt":"a"}}]);
     put(&root, PRIOR, repeat.clone())?;
+    close_attempt(&root, 2, "start")?;
     put(&root, DETOUR, splice(PARENT, 3, &other))?;
+    done(&root, DETOUR_STEP)?;
     repeat["ordinal"] = json!(4);
     repeat["until"][1]["witness"]["receipt"] = json!("b");
     repeat["includes"][1] = snapshot(&root, "leaf", "changed:")?;

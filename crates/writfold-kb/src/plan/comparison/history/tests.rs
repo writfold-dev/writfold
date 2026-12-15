@@ -1,4 +1,5 @@
 mod fixture;
+mod order;
 use super::read;
 use fixture::*;
 use serde_json::json;
@@ -58,11 +59,13 @@ fn slots_never_bridge_holes_or_resolve_collisions_by_name() -> Result {
     fixture("slots", |root| {
         let mut other = get(root, DETOUR)?;
         fs::remove_file(root.join(DETOUR))?;
+        fs::remove_file(root.join(done_path(DETOUR_STEP)))?;
         invalid(root);
         let [prior, gap] = pair(root);
         assert_eq!(prior.splice.as_deref(), Some(PRIOR));
         assert!(gap.splice.is_none());
         put(root, DETOUR, other.clone())?;
+        done(root, DETOUR_STEP)?;
         other["again"] = json!(true);
         for ordinal in [1, 2, 4, 6] {
             let path = DETOUR.replace(".3.", &format!(".{ordinal}."));
@@ -132,6 +135,7 @@ fn read_requires_the_exact_loop_gate_intent_and_bound() -> Result {
         put(root, PRIOR, unintended)?;
         invalid(root);
         put(root, PRIOR, event.clone())?;
+        close_attempt(root, 4, "changed")?;
         let mut extra = event;
         extra["ordinal"] = json!(5);
         put(root, &PRIOR.replace(".2.", ".5."), extra)?;
@@ -171,9 +175,7 @@ fn closes_require_agreement_order_and_the_recorded_lock_list() -> Result {
     fixture("closes", |root| {
         let node = "fix#1/converge/attempt#1/try/prep#1/inspect/leaf#1/start";
         let encoded = crate::plan::event::encode(node);
-        let done = format!("runs/r/plan/done-{encoded}.json");
         let skip = format!("runs/r/plan/skip-{encoded}.json");
-        put(root, &done, json!({"event":"done", "node":node, "met":[]}))?;
         assert_eq!(pair(root)[0].reason, None);
         put(
             root,
@@ -181,7 +183,7 @@ fn closes_require_agreement_order_and_the_recorded_lock_list() -> Result {
             json!({"event":"skip", "node":node, "reason":"later", "by":"owner"}),
         )?;
         assert_eq!(pair(root)[0].reason, Some("conflicting-closes"));
-        fs::remove_file(root.join(done))?;
+        fs::remove_file(root.join(done_path(node)))?;
         assert_eq!(pair(root)[0].reason, None);
         let mut pin = json!({"kind":"set", "seq":1, "covers":[], "gates":[],
             "required":{"digest":"absent", "source":"required", "unskippable":["fix"]}});
@@ -197,11 +199,7 @@ fn closes_require_agreement_order_and_the_recorded_lock_list() -> Result {
         fs::write(root.join(POLICY), "{}")?;
         invalid(root);
         fs::remove_file(root.join(POLICY))?;
-        put(
-            root,
-            "runs/r/plan/done-fix.1~converge.json",
-            json!({"event":"done", "node":PARENT, "met":[]}),
-        )?;
+        done(root, PARENT)?;
         assert_eq!(pair(root)[0].reason, Some("plan-disorder"));
         Ok(())
     })
@@ -210,6 +208,8 @@ fn closes_require_agreement_order_and_the_recorded_lock_list() -> Result {
 #[test]
 fn nested_loop_rejects_an_over_bound_ancestor_not_an_unrelated_loop() -> Result {
     fixture("ancestor", |root| {
+        close_attempt(root, 4, "changed")?;
+        done(root, PARENT)?;
         let outer = snapshot(root, "wrap", "top: guard loop=inner max=1")?;
         let inner = snapshot(root, "inner", "converge: fixed loop=task max=2")?;
         let task = snapshot(root, "task", "work:")?;
@@ -225,11 +225,17 @@ fn nested_loop_rejects_an_over_bound_ancestor_not_an_unrelated_loop() -> Result 
             "runs/r/plan/splice-wrap.2~top~inner.1~converge~task.2.json",
             repeat,
         )?;
+        assert_eq!(read(root, &q)[1].reason, Some("plan-disorder"));
+        assert_eq!(pair(root)[1].reason, Some("plan-disorder"));
+        done(root, &format!("{}/task#1/work", q.parent))?;
         assert_eq!(read(root, &q)[1].reason, None);
+        done(root, &format!("{}/task#2/work", q.parent))?;
         let mut extra = splice("wrap#2/top", 2, &inner);
         extra["again"] = json!(true);
         extra["includes"] = json!([task]);
         put(root, "runs/r/plan/splice-wrap.2~top~inner.2.json", extra)?;
+        assert_eq!(read(root, &q)[1].reason, Some("plan-disorder"));
+        done(root, &q.parent)?;
         assert_eq!(read(root, &q)[1].reason, Some("loop-over-bound"));
         assert_eq!(pair(root)[1].reason, None);
         Ok(())

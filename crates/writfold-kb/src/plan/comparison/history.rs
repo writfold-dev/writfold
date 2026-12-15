@@ -7,9 +7,9 @@ mod tests;
 
 use super::{Boundary, Query};
 use crate::plan::fold::{Graph, Step};
-use crate::plan::{ancestors, disorder};
+use crate::plan::{ancestors, disorder, event};
 use files::Log;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use writfold_core::exit_history::{History, history, slot};
 
@@ -25,6 +25,38 @@ fn bad_slots(graph: &Graph) -> usize {
             slot(u.ordinal, *position, false, 0, 0).is_none()
         })
         .count()
+}
+
+/// A repeat's predecessor prefix has a current step exactly when the
+/// fold's first open step precedes that body. Exclude every body already
+/// entered through that step, including those starting with a nested splice.
+fn disordered_repeats(graph: &Graph) -> usize {
+    let Some(open) = graph.current() else {
+        return 0;
+    };
+    let bodies: BTreeSet<_> = graph
+        .steps
+        .iter()
+        .filter_map(|step| {
+            let (body, _) = step.repeat.as_ref()?;
+            Some((&step.path, body))
+        })
+        .collect();
+    let mut starts: BTreeSet<_> = graph
+        .splices
+        .iter()
+        .filter(|(_, s, _)| bodies.contains(&(&s.parent, &s.template)))
+        .map(|(_, s, _)| event::prefix(&s.parent, &s.template, s.ordinal))
+        .collect();
+    for step in graph.steps.iter().take(open.saturating_add(1)) {
+        if starts.is_empty() {
+            break;
+        }
+        for path in ancestors(&step.path) {
+            starts.remove(path);
+        }
+    }
+    starts.len()
 }
 
 /// A repeat reopens the first body snapshot. Its nested includes, by
@@ -53,7 +85,9 @@ fn loop_facts(graph: &Graph, step: &Step, mut h: History) -> History {
 fn failure(graph: &Graph, q: &Query, loops: &[&Step]) -> Option<&'static str> {
     let h = History {
         invalid: graph.invalid.len(),
-        disorder: disorder::find(graph).count(),
+        disorder: disorder::find(graph)
+            .count()
+            .saturating_add(disordered_repeats(graph)),
         conflicting_closes: graph
             .steps
             .iter()
