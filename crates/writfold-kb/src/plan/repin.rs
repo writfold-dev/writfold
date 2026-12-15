@@ -122,6 +122,9 @@ fn refusal(why: &Refusal, loaded: &Loaded, drift: &Drift, detail: Option<String>
                 "run {run} is closed; reopen it with status {run} --set open"
             ));
         }
+        Refusal::Invalid if drift.invalid.is_empty() => {
+            "an interrupted splice is still pending; retry it before adopting a new policy".into()
+        }
         Refusal::Invalid => {
             let (path, why) = (drift.invalid.first())
                 .map_or(("a pin file", "it does not read"), |(p, w)| {
@@ -176,7 +179,10 @@ pub(super) fn repin(
     let writable = write::writable(&loaded, &session);
     let required = super::pin_write::required(&ws.root, &loaded)?;
     let reopened = reopened(&ws.root, &loaded, &required.unskippable)?;
-    let (valid, loads) = (drift.invalid.is_empty(), adopted.missing.is_none());
+    // A pin preceding its still-unpublished splice is not a complete
+    // policy cut. A repin must not bury it and disable the normal retry.
+    let valid = drift.invalid.is_empty() && !pin::leftover(&ws.root, &drift.pins);
+    let loads = adopted.missing.is_none();
     if let Err(why) = repin_check(writable, valid, &facts, loads, reopened.is_none()) {
         let detail = adopted.missing.or(reopened);
         return Err(refusal(&why, &loaded, &drift, detail));

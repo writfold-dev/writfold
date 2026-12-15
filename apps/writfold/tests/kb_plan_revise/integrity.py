@@ -126,6 +126,24 @@ class Integrity:
         snapshot.write_text(snapshot.read_text() + "# changed bytes\n")
         self.obstructed(h, tip)
 
+    def test_a_repin_cannot_bury_an_interrupted_splice(self):
+        h, _, _ = self.revised("partial", required=True)
+        existing = set(h.plan_dir.glob("splice-*.json"))
+        h.plan("use", "probe")
+        splice, = set(h.plan_dir.glob("splice-*.json")) - existing
+        # Recreate the cut after the pin and before the splice was published.
+        splice.unlink()
+        self.weaken(h)
+        before = files(h.pair)
+        h.plan("repin", "--by", BY, "--reason", "cannot lose a pending pin", exit=3)
+        self.assertEqual(files(h.pair), before)
+        self.refused(h, self.parent(h.plan("status", exit=2)), ORIGINAL + REQUIRED)
+        h.plan("use", "probe", exit=2)
+        self.assertTrue(splice.exists())
+        h.plan("repin", "--by", BY, "--reason", "the splice is complete")
+        child = INVESTIGATE + "/probe#1/trace"
+        self.route(h, (child,) + STRATEGY + REQUIRED)
+
     def test_broken_policy_inventory_even_with_a_valid_repin(self):
         for damage in ("same-sequence", "wrong-sequence", "wrong-hash", "duplicate", "removed"):
             with self.subTest(damage=damage):
