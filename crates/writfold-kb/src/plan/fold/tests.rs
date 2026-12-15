@@ -108,13 +108,15 @@ fn fixture(name: &str, test: impl FnOnce(&Path, &Graph) -> Result) -> Result {
 
 fn done(root: &Path, path: &str, tip: Option<&str>) -> Result {
     let name = format!("done-{}.json", event::encode(path));
-    write(
-        root,
-        &name,
-        json!({"event":"done","node":path,"met":[]}),
-        tip,
-        if tip.is_some() { 3 } else { 2 },
-    )
+    let mut value = json!({"event":"done","node":path,"met":[]});
+    if path == CHECK {
+        value["met"] = json!([{"gate":"unit", "standing":"satisfied",
+            "definition":sha(b"unit"), "content":sha(b"source"),
+            "evidence":"runs/r/gates/unit.json"}]);
+        value["premises"] = json!([{"record":"TASK-1", "path":"tickets/task-1.md",
+            "blob":"a".repeat(40)}]);
+    }
+    write(root, &name, value, tip, if tip.is_some() { 3 } else { 2 })
 }
 
 #[cfg(test)]
