@@ -245,7 +245,7 @@ Every answer ends with one line:
 
 ## Answers as of a commit (`--at`)
 
-`brief`, `context`, `why`, `find`, `status`, `impact`, `path` and `uses` take `--at COMMIT` (from v0.6.0-dev.61, [#43](https://github.com/writfold-dev/writfold/issues/43); [RFC](../rfcs/2026-11-20-links-from-trailers-and-at-commit.md#as-built-v060-dev61-answers-as-of-a-commit)): the answer is the one the KB's files gave at that commit. `COMMIT` is anything Git names a commit by (`v1.2`, `main~3`, a hash).
+`brief`, `context`, `why`, `find`, `status`, `impact`, `path` and `uses` take `--at COMMIT` (from v0.6.0-dev.61, [#43](https://github.com/writfold-dev/writfold/issues/43); [RFC](../rfcs/2026-11-20-links-from-trailers-and-at-commit.md#as-built-v060-dev61-answers-as-of-a-commit)): the answer is the one the KB's files gave at that commit. `COMMIT` is anything Git names a commit by (`v1.2`, `main~3`, a hash). [Comparing loop starts](run-graph.md#compare-two-recorded-loop-exits) with `plan compare` **requires** `--at COMMIT`; no other `plan` command accepts it.
 
 ```text
 $ writfold kb find ledger --at v1
@@ -537,6 +537,7 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `plan set` | always | index | no | declared out: a write by design: the run graph |
 | `plan use` | always | index | no | declared out: a write by design: the run graph |
 | `plan status` | never | index | no | `writfold kb plan status` leaves `HEAD` and `git status` unchanged |
+| `plan compare` | never | scratch | no | [the two-clone test](../../apps/writfold/tests/kb_exit_comparison/cases.py) checks unchanged files and no checker calls |
 | `plan again` | always | index | no | declared out: a write by design: the run graph |
 | `plan advance` | always | index | no | declared out: a write by design: the run graph |
 | `plan skip` | always | index | no | declared out: a write by design: the run graph |

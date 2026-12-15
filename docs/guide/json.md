@@ -261,7 +261,8 @@ These outputs are not this envelope:
 `plan-compare` envelope. One indivisible row names `run`, `id` (the full
 loop step path) and `gate`. `prior` and `current` each give the body `round`,
 KB-relative `splice` event and `evidence` path, `pin` (the receipt's recorded
-canonical digest), and `reason`. A missing locator is null. A path without a
+canonical digest), `outcome` (the bound receipt's `pass`, `fail` or `unknown`,
+null if unbound), and `reason`. A missing locator is null. A path without a
 verified binding is a lead, not proof: check the source's `reason`.
 
 `subject`, `inputs`, `definition` and `outcome` are each `same`, `changed`

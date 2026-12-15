@@ -630,7 +630,9 @@ Only a current mechanical command on one [declared repository](assets.md)
 can supply a witness. Its name and clone remote must uniquely identify the
 same declaration (an exact declared mirror also works). `repo:` scopes,
 record checks, statements, waivers and stale fallback receipts do not
-qualify. Failure to capture does not block `again`. Older recordings can
+qualify. A comparison reads at most 4,096 premises per list; a longer
+list leaves the source unbound. Failure to capture does not block `again`.
+Older recordings can
 name a file without pinning its contents. The reader reports that gap;
 it never substitutes today's receipt or skips back to a readable pair.
 This assumes trusted KB history: content hashes cannot detect someone
