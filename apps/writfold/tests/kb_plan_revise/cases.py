@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fixture import (BY, DESIGN, IMPLEMENT, INVESTIGATE, OPTIONAL, ORIGINAL, REASON, REQUIRED,
                      REVIEW, SAME_CURRENT, STRATEGY, files, proposal, setup)
+from integrity import Integrity
 from replay import Replay
 
 
@@ -17,7 +18,7 @@ def detail(row, label):
     return item
 
 
-class Revision(Replay, unittest.TestCase):
+class Revision(Integrity, Replay, unittest.TestCase):
     def setUp(self):
         tmp = TemporaryDirectory(prefix="writfold-revise-")
         self.addCleanup(tmp.cleanup)
