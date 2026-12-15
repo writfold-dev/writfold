@@ -50,7 +50,7 @@ pub fn read(root: &Path, run_dir: &str, run: &str) -> Result<Inventory, String> 
         let name = entry
             .file_name()
             .into_string()
-            .map_err(|_| format!("non-UTF-8 file name in {rel:?}"))?;
+            .map_err(|name| format!("non-UTF-8 file name {name:?} in {rel:?}"))?;
         let path = format!("{rel}/{name}");
         if !entry
             .file_type()
