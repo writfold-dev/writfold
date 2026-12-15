@@ -3119,6 +3119,26 @@ implements = "Calculus.compareExits"
 theorem = "Writfold.Core.Conform.compare_implements"
 laws = ["Calculus.exit_pair_exact", "Calculus.exit_fields_exact"]
 
+# --- #429, #111: recorded sibling slots and coverage ---
+
+[[link]]
+function = "exit_history.slot"
+implements = "Calculus.exitSlot"
+theorem = "Writfold.Core.Conform.exit_slot_implements"
+laws = ["Calculus.exit_slot_exact"]
+
+[[link]]
+function = "exit_history.history"
+implements = "Calculus.exitHistory"
+theorem = "Writfold.Core.Conform.exit_history_implements"
+laws = ["Calculus.exit_history_exact"]
+
+[[link]]
+function = "exit_history.partial"
+implements = "Calculus.exitPartial"
+theorem = "Writfold.Core.Conform.exit_partial_implements"
+laws = ["Calculus.exit_partial_exact"]
+
 # --- #422: acceptance binding and passive evidence currency ---
 
 [[local]]

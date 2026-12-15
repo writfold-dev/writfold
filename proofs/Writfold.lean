@@ -115,6 +115,8 @@ import Writfold.PlanFresh
 import Writfold.Conform.PlanFresh
 import Writfold.Exits
 import Writfold.Conform.Exits
+import Writfold.ExitHistory
+import Writfold.Conform.ExitHistory
 import Writfold.Drift
 import Writfold.Conform.Drift
 import Writfold.Conflict

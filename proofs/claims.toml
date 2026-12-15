@@ -6871,6 +6871,48 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/exit_history.rs"
+function = "slot"
+lean = "writfold_core.exit_history.slot"
+theorems = [
+  "Writfold.Core.ExitHistory.slot_spec",
+  "Writfold.Core.ExitHistory.slot_total",
+  "Writfold.Core.Conform.exit_slot_implements",
+]
+total = "Writfold.Core.ExitHistory.slot_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["slot-compact-gap", "slot-ordinal-as-rank", "slot-other-body"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/exit_history.rs"
+function = "history"
+lean = "writfold_core.exit_history.history"
+theorems = [
+  "Writfold.Core.ExitHistory.history_spec",
+  "Writfold.Core.ExitHistory.history_total",
+  "Writfold.Core.Conform.exit_history_implements",
+]
+total = "Writfold.Core.ExitHistory.history_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["history-conflicting-close", "history-lost-slot", "history-over-bound", "history-not-again", "history-duplicate-gate"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/exit_history.rs"
+function = "partial"
+lean = "writfold_core.exit_history.partial"
+theorems = [
+  "Writfold.Core.ExitHistory.partial_spec",
+  "Writfold.Core.ExitHistory.partial_total",
+  "Writfold.Core.Conform.exit_partial_implements",
+]
+total = "Writfold.Core.ExitHistory.partial_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["exit-missing-whole", "exit-unknown-whole"]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/readings.rs"
 function = "binding"
 lean = "writfold_core.readings.binding"

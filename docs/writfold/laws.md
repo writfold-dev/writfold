@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=217 declared_out=218 remainder=0 of 435`
+`LAW_COVERAGE judged=220 declared_out=218 remainder=0 of 438`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -4893,6 +4893,43 @@ exit_fields_exact (p c : ExitObservation α) (r : ExitComparison) (h : compareEx
 - Implemented by: `exits.compare`
 - Caught by: `exit-subject-is-receipt`
 
+## Recorded loop exits: sibling positions, unambiguous histories and complete comparisons
+
+From `proofs/Calculus/ExitHistory.lean`.
+
+### `Calculus.exit_slot_exact`
+
+Even a non-body must occupy its own positive slot. Only a matching body rank can be selected, regardless of intervening non-body siblings.
+
+```lean
+exit_slot_exact (o p : Nat) (body : Bool) (r n : Nat) : (exitSlot o p body r n = none ↔ o = 0 ∨ o ≠ p) ∧ (exitSlot o p body r n = some true ↔ o ≠ 0 ∧ o = p ∧ body = true ∧ r = n)
+```
+
+- Implemented by: `exit_history.slot`
+- Caught by: `slot-ignore-gap`, `slot-count-non-body`
+
+### `Calculus.exit_history_exact`
+
+The bound is inclusive for a reading. An ambiguous close, missing slot, non-unique declaration or unintended repeat cannot supply the reading.
+
+```lean
+exit_history_exact (h : ExitHistory) : exitHistory h = true ↔ h.invalid = 0 ∧ h.disorder = 0 ∧ h.conflictingCloses = 0 ∧ h.badSlots = 0 ∧ h.loops = 1 ∧ h.gates = 1 ∧ h.bodies ≤ h.maximum ∧ h.again = true
+```
+
+- Implemented by: `exit_history.history`
+- Caught by: `history-conflict-admitted`, `history-reject-spent`
+
+### `Calculus.exit_partial_exact`
+
+Completeness requires every dimension, not a particular result or reuse.
+
+```lean
+exit_partial_exact (r : Option ExitComparison) : exitPartial r = false ↔ ∃ c, r = some c ∧ c.subject ≠ .unknown ∧ c.inputs ≠ .unknown ∧ c.definition ≠ .unknown ∧ c.outcome ≠ .unknown
+```
+
+- Implemented by: `exit_history.partial`
+- Caught by: `exit-ignore-input-gap`
+
 ## Currency of a decision’s citations (law U): a cut or an inconclusive check leaves a remainder
 
 From `proofs/Calculus/Drift.lean`.
@@ -5081,6 +5118,9 @@ asset_fields_exact (other : List α) (hp : keys.Perm other) (fault : FieldProble
 | `delivery.rechecked` | `Calculus.stand` | `Writfold.Core.Conform.delivery_rechecked_implements` |
 | `delivery.standing` | `Calculus.met` | `Writfold.Core.Conform.delivery_standing_implements` |
 | `delivery.unmet` | `Calculus.met` | `Writfold.Core.Conform.delivery_unmet_implements` |
+| `exit_history.history` | `Calculus.exitHistory` | `Writfold.Core.Conform.exit_history_implements` |
+| `exit_history.partial` | `Calculus.exitPartial` | `Writfold.Core.Conform.exit_partial_implements` |
+| `exit_history.slot` | `Calculus.exitSlot` | `Writfold.Core.Conform.exit_slot_implements` |
 | `exits.compare` | `Calculus.compareExits` | `Writfold.Core.Conform.compare_implements` |
 | `exits.delta` | `Calculus.exitDelta` | `Writfold.Core.Conform.delta_implements` |
 | `exits.outcome_delta` | `Calculus.exitOutcome` | `Writfold.Core.Conform.outcome_delta_implements` |
