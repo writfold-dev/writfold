@@ -37,6 +37,8 @@ class History:
         self.receipts = {item["evidence"]: read(self.store / item["evidence"])
                          for event in self.events.values() for item in event["until"]}
         self.at = {"original": git(self.store, "rev-parse", "HEAD")}
+        from ambiguity import variants
+        variants(self)
         self.variants()
 
     def splice(self, rank):

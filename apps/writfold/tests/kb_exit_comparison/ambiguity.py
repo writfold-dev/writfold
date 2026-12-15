@@ -1,0 +1,92 @@
+"""Histories that must not produce a pair, even with a readable winner."""
+import json
+from history import read, rewrite, until
+
+
+def duplicate(path, field):
+    """A last-key-wins parser sees the original body and a valid digest."""
+    item = read(path)
+    path.write_text('{' + json.dumps(field) + ':"decoy",' + path.read_text()[1:])
+    assert read(path) == item
+
+
+def variants(h):
+    plan = h.store / h.plan
+    detour = plan / "splice-fix.1~converge~other.3.json"
+    detour.unlink()
+    h.save("gap")
+    other = read(detour)
+    other.update(ordinal=4, again=True)
+    rewrite(plan / "splice-fix.1~converge~other.4.json", other)
+    h.save("collision")
+
+    splice = h.store / h.splice(3)
+    event = read(splice)
+    event["until"].append(until(event, "fixed"))
+    rewrite(splice, event)
+    h.save("duplicate-until")
+    event = read(splice)
+    event["again"] = False
+    rewrite(splice, event)
+    h.save("unintended")
+    duplicate(splice, "run")
+    h.save("duplicate-event-key")
+    duplicate(h.store / h.item(3)["evidence"], "run")
+    h.save("duplicate-receipt-key")
+
+    event = read(splice)
+    nested, = event["includes"]
+    snapshot = plan / "templates" / (nested["digest"].removeprefix("sha256:") + ".toml")
+    snapshot.unlink()
+    h.save("lost-snapshot")
+    event["includes"].append(nested)
+    rewrite(splice, event)
+    h.save("duplicate-include")
+
+    # The old-binary rehearsal has no witnesses to tamper with.
+    if "witness" not in h.item(3):
+        return
+    for case in ("conflicting-pin", "extra-premise", "duplicate-premise", "wrong-repository",
+                 "missing-premises", "wrong-scope", "wrong-standing"):
+        event = read(splice)
+        entry = until(event, "fixed")
+        witness = entry["witness"]
+        if case == "conflicting-pin":
+            witness["receipt"] = h.receipt(6)["digest"]
+        elif case == "extra-premise":
+            witness["premises"].append("TASK-3")
+        elif case == "duplicate-premise":
+            witness["premises"][1] = witness["premises"][0]
+        elif case == "wrong-repository":
+            witness["repository_key"] = "sha256:" + "b" * 64
+        elif case == "missing-premises":
+            del witness["premises"]
+        elif case == "wrong-scope":
+            witness["scope"] = ["other/**"]
+        else:
+            entry["standing"] = "satisfied"
+        rewrite(splice, event)
+        h.save(case)
+
+
+class Ambiguities:
+    def test_no_result_from_an_ambiguous_or_unbound_history(self):
+        for case in ("gap", "collision", "duplicate-until", "unintended", "lost-snapshot",
+                     "duplicate-include", "duplicate-event-key", "duplicate-receipt-key",
+                     "conflicting-pin", "extra-premise", "duplicate-premise", "wrong-repository",
+                     "missing-premises", "wrong-scope", "wrong-standing"):
+            with self.subTest(case=case):
+                row = self.compare(3, case=case, exit=2)
+                self.deltas(row, None, "unknown", "unknown", "unknown", "unknown")
+                self.assertTrue(row["reason"])
+                self.assertTrue(row["current"]["reason"])
+                if case == "conflicting-pin":
+                    self.assertTrue(row["prior"]["reason"])
+
+    def test_no_static_first_observation(self):
+        row = self.compare(2, exit=2)
+        self.deltas(row, None, "unknown", "unknown", "unknown", "unknown")
+        self.assertEqual(row["prior"]["round"], 1)
+        self.assertTrue(row["prior"]["reason"])
+        self.assertIsNone(row["prior"]["pin"])
+        self.source(row["current"], 2)

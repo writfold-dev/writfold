@@ -7,9 +7,10 @@ from tempfile import TemporaryDirectory
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fixture import LAST, LOOP, PREMISES, URL, clone, files, git, kb
 from history import History, read
+from ambiguity import Ambiguities
 
 
-class Exits(unittest.TestCase):
+class Exits(Ambiguities, unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         tmp = TemporaryDirectory(prefix="writfold-exits-")
