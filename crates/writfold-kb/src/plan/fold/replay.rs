@@ -85,8 +85,7 @@ impl History {
                 }
                 continue;
             }
-            let decoded = event::parse(&text, run, &name)
-                .and_then(|e| event::epoch(&text).map(|tip| (tip, e)));
+            let decoded = event::parse_at(&text, run, &name);
             let (tip, event) = match decoded {
                 Ok(pair) => pair,
                 Err(why) => {

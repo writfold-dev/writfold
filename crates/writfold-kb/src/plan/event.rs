@@ -336,7 +336,8 @@ fn envelope(raw: &str) -> Parsed<(Value, Option<String>)> {
 
 /// The revision this event followed, or genesis. Use [`parse`] to verify
 /// the event's remaining fields, filing and digest.
-pub fn epoch(text: &str) -> Parsed<Option<String>> {
+#[cfg(test)]
+fn epoch(text: &str) -> Parsed<Option<String>> {
     envelope(text).map(|(_, route)| route)
 }
 

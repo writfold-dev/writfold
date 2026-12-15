@@ -6,11 +6,7 @@ use crate::plan::{agent_pins, template};
 use crate::write::is_slug;
 use std::collections::BTreeSet;
 
-fn hash(value: &str) -> bool {
-    value.strip_prefix("sha256:").is_some_and(|hex| {
-        hex.len() == 64 && hex.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
-    })
-}
+use crate::plan::revision::token as hash;
 
 fn definition(gate: &str, value: &str) -> bool {
     if let Some(mode) = step::posted_of(gate) {
