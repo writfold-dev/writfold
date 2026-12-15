@@ -6,6 +6,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.80
+
+- **[Revise the remaining order](run-graph.md#revise-the-remaining-order) without dropping work** ([#110](https://github.com/writfold-dev/writfold/issues/110)). `kb plan status` shows a full `parent` token. Pass it to `kb plan revise` with the run, actor, reason and every open step path in the new order. Reorder within flat root templates only. Done and skipped steps, locks, gate obligations and prior failures stay on the record. Status and timeline show who changed the order and why.
+- **Upgrade all readers and writers before the first revision.** Older binaries can still show the original order. Commit the KB records together, preserving their bytes. A stale proposal writes nothing. If a merge leaves competing histories, `plan status` refuses rather than choosing one. Retry an interrupted splice before advancing, skipping or repinning.
+- **Fix: evidence stays with the work it covers.** An agent report cannot advance another step just because the mode matches. Reordered plans reject a merged double delivery binding or a backwards checkpoint window. Applicable receipts still count. A paged handover no longer infers completion from closed steps alone, and a revision resets the run's idle age.
+
 ## v0.6.0-dev.79.1
 
 - **Compare two recorded loop starts** ([#111](https://github.com/writfold-dev/writfold/issues/111)). `kb plan compare 'fix#1/converge' --gate unit --round 3 --run "$run" --at HEAD` shows which receipts bodies 2 and 3 started on and what changed in scoped content, ordered premises, checker definition and outcome. A reused failure is one filing, not proof of two checks. Exit 0 means the comparison is complete, not that the gate passed. Incomplete comparisons exit 2 and explain what is unknown.
