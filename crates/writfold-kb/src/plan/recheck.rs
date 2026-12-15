@@ -6,6 +6,8 @@
 //! events are folded again and the decision must still stand, else the
 //! write is refused (exit 3) and nothing is written.
 //!
+//! - `deliver withdraw`: the revision tip is unchanged and no done step
+//!   binds the candidate;
 //! - `plan set` (and `plan use` on a run without a plan): no splice exists;
 //! - `plan advance` and `plan skip`: the step is still the current one;
 //! - `plan repin`: the current step is still the current one, or there
@@ -60,6 +62,10 @@ pub enum Decided {
 pub enum Guard {
     Decision(Decided),
     Epoch(Option<String>),
+    Unbound {
+        tip: Option<String>,
+        candidate: String,
+    },
     Mutation {
         tip: Option<String>,
         parent: Option<String>,
@@ -83,6 +89,22 @@ pub fn guard(run_dir: &str, run: &str, decided: Decided) -> Op {
 /// Refuse publication against an unresolved or different revision.
 pub fn epoch_guard(run_dir: &str, run: &str, tip: Option<&str>) -> Op {
     op(run_dir, run, Guard::Epoch(tip.map(str::to_owned)))
+}
+
+/// A done event can bind the candidate without changing the revision tip.
+pub(crate) fn unbound_guard(
+    run_dir: &str,
+    run: &str,
+    graph: &fold::Graph,
+    candidate: &str,
+) -> Result<Op> {
+    graph.resolved()?;
+    super::delivery_mark::unbound(graph, run_dir, candidate)?;
+    let guard = Guard::Unbound {
+        tip: graph.tip.clone(),
+        candidate: candidate.to_owned(),
+    };
+    Ok(op(run_dir, run, guard))
 }
 
 pub(super) fn mutation(loaded: &Loaded, decided: Decided) -> Op {
@@ -186,6 +208,10 @@ fn locked(root: &Path, run_dir: &str, run: &str, graph: &fold::Graph, guard: &Gu
     graph.resolved()?;
     let (decided, parent) = match guard {
         Guard::Epoch(tip) => return epoch(graph, tip.as_deref()),
+        Guard::Unbound { tip, candidate } => {
+            epoch(graph, tip.as_deref())?;
+            return super::delivery_mark::unbound(graph, run_dir, candidate);
+        }
         Guard::Decision(decided) => (decided, None),
         Guard::Mutation {
             tip,

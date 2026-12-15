@@ -5,7 +5,7 @@
 use super::delivery::{Deliveries, line};
 use crate::deliver::step::{self, PREFIX};
 use crate::emit::Row;
-use crate::error::Result;
+use crate::error::{KbError, Result};
 use crate::index::query::Rec;
 
 /// The `step:` line `deliver status` adds under a candidate a step is
@@ -52,6 +52,17 @@ pub fn bound_steps(
     let graph = super::fold::read(root, run_dir, run);
     graph.resolved()?;
     Ok(bindings(&graph, run_dir))
+}
+
+/// The same binding check before withdrawal and under the write lock.
+pub(super) fn unbound(graph: &super::fold::Graph, run_dir: &str, candidate: &str) -> Result<()> {
+    let bound = bindings(graph, run_dir);
+    if let Some((_, step)) = bound.iter().find(|(id, _)| id == candidate) {
+        return Err(KbError::Refused(format!(
+            "candidate {candidate} is bound to {step} [done]; done is history"
+        )));
+    }
+    Ok(())
 }
 
 fn bindings(graph: &super::fold::Graph, run_dir: &str) -> Vec<(String, String)> {

@@ -2,6 +2,8 @@
 //! guard runs. The delayed writer has already made its preflight decision.
 #[path = "gates.rs"]
 mod gates;
+#[path = "withdraw.rs"]
+mod withdraw;
 
 use super::{
     Files, ORIGINAL, OTHER, REVISED, RUN, additions, advance, check, files, parent, planned,

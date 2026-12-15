@@ -11,6 +11,7 @@ use super::candidate::Candidate;
 use super::record;
 use crate::error::{KbError, Result};
 use crate::gate::statement;
+use crate::plan::{fold, recheck};
 use crate::write::{Op, unique};
 use serde_json::json;
 use std::path::Path;
@@ -72,25 +73,20 @@ pub fn refuse(w: &Withdrawn, id: &str, verb: &str) -> KbError {
 }
 
 /// Plan the withdrawal of `c`: refused when it is already withdrawn or a
-/// done step is bound to it.
+/// done step is bound to it. Publish the guard and statement together.
 pub fn plan(
     root: &Path,
     c: &Candidate,
     run: (&str, &str),
     said: (&str, &str),
     now: i64,
-) -> Result<(Op, String)> {
+) -> Result<(Vec<Op>, String)> {
     let (run_id, run_dir) = run;
     if let Some(w) = of(root, c, run_id) {
         return Err(refuse(&w, &c.id, "deliver withdraw"));
     }
-    let bound = crate::plan::delivery::bound_steps(root, run_dir, run_id)?;
-    if let Some((_, step)) = bound.iter().find(|(id, _)| *id == c.id) {
-        return Err(KbError::Refused(format!(
-            "candidate {} is bound to {step} [done]; done is history",
-            c.id
-        )));
-    }
+    let graph = fold::read(root, run_dir, run_id);
+    let guard = recheck::unbound_guard(run_dir, run_id, &graph, &c.id)?;
     let reason = statement::check_text("--reason", said.0)?;
     let by = statement::check_text("--by", said.1)?;
     let path = format!("{}/{PREFIX}{}.json", dir(c), unique(now, &c.id));
@@ -102,11 +98,9 @@ pub fn plan(
         "by": by,
         "recorded": crate::time::stamp(now),
     }));
-    Ok((
-        Op::Create {
-            path: path.clone(),
-            bytes,
-        },
-        path,
-    ))
+    let create = Op::Create {
+        path: path.clone(),
+        bytes,
+    };
+    Ok((vec![guard, create], path))
 }

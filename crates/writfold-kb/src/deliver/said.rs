@@ -43,20 +43,19 @@ pub(super) fn record(
         verb: Some(name),
     };
     let c = pick::pick(session, &rec, &cands, &want)?;
-    let (op, path, notes) = match verb {
+    let (ops, notes) = match verb {
         DeliverVerb::Withdraw { reason, by, .. } => {
-            let (op, path) =
+            let (ops, path) =
                 withdraw::plan(root, c, (&rec.id, &run_dir), (reason, by), session.now)?;
             let note = format!(
                 "recorded {path} (a statement); a withdrawn candidate decides no step and the guard never passes it"
             );
-            (op, path, vec![note])
+            (ops, vec![note])
         }
         DeliverVerb::Posted { reference, by, .. } => posted(session, c, &rec.id, (reference, by))?,
         _ => return Err(KbError::Usage("not a record".into())),
     };
-    let _ = path;
-    atomic::apply(root, state, &[op], probe)?;
+    atomic::apply(root, state, &ops, probe)?;
     let verb_name = match name {
         "deliver withdraw" => "deliver-withdraw",
         _ => "deliver-posted",
@@ -70,7 +69,7 @@ fn posted(
     c: &candidate::Candidate,
     run: &str,
     (reference, by): (&str, &str),
-) -> Result<(Op, String, Vec<String>)> {
+) -> Result<(Vec<Op>, Vec<String>)> {
     let root = &session.ws.root;
     let reference = crate::write::one_line("--ref", reference)?;
     if reference.chars().count() > post::MAX_REF {
@@ -125,12 +124,5 @@ fn posted(
             c.id
         ));
     }
-    Ok((
-        Op::Create {
-            path: path.clone(),
-            bytes,
-        },
-        path,
-        notes,
-    ))
+    Ok((vec![Op::Create { path, bytes }], notes))
 }
