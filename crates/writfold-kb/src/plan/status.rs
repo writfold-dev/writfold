@@ -1,6 +1,6 @@
 //! The ordinary and detailed plan status projections.
 use super::{Loaded, detail, disorder, judge, moved, show, template};
-use crate::emit::Answer;
+use crate::emit::{Answer, More, Row};
 use crate::error::Result;
 use crate::runs;
 use crate::session::Session;
@@ -65,6 +65,9 @@ pub(super) fn status(session: &Session<'_>, loaded: &Loaded, gates: bool) -> Res
         ("moved", moved),
         ("invalid", graph.invalid.len()),
     ];
+    if graph.planned() {
+        history(&mut answer, graph);
+    }
     policy(&mut answer, session, loaded, judged.as_deref());
     if gates {
         detail::add(&mut answer, graph, judged.as_deref());
@@ -76,6 +79,51 @@ pub(super) fn status(session: &Session<'_>, loaded: &Loaded, gates: bool) -> Res
     notes(&mut answer, loaded);
     answer.notes.extend(disorder.notes);
     Ok(answer)
+}
+
+/// A revision describes the open paths at its own cut, not today's suffix.
+pub(super) fn revised(path: &str, revision: &super::revision::Revision, before: &[String]) -> Row {
+    use serde_json::json;
+    let detail = |label, text| More {
+        label,
+        text,
+        ..More::default()
+    };
+    Row {
+        kind: "revision",
+        id: revision.digest.clone(),
+        status: Some("revised".into()),
+        text: format!(
+            "{} (by {}) {}",
+            revision.recorded, revision.by, revision.reason
+        ),
+        path: Some(path.into()),
+        line: Some(1),
+        section: Some("plan"),
+        more: vec![
+            detail("parent", revision.parent.clone()),
+            detail("before", before.join(", ")),
+            detail("after", revision.steps.join(", ")),
+        ],
+        extra: vec![
+            ("recorded", json!(revision.recorded)),
+            ("by", json!(revision.by)),
+            ("reason", json!(revision.reason)),
+            ("parent", json!(revision.parent)),
+            ("before", json!(before)),
+            ("after", json!(revision.steps)),
+        ],
+        ..Row::default()
+    }
+}
+
+fn history(answer: &mut Answer, graph: &super::fold::Graph) {
+    if let Some(parent) = &graph.parent {
+        answer.words.push(("parent", parent.clone()));
+    }
+    for (path, revision, before) in &graph.revisions {
+        answer.rows.push(revised(path, revision, before));
+    }
 }
 
 fn notes(answer: &mut Answer, loaded: &Loaded) {
@@ -218,4 +266,53 @@ fn policy(
     answer.counts.push(("repinned", repins));
     answer.flagged |= drift.moved() || ended.flagged();
     answer.notes.extend(drift.note());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Answer, history};
+    use crate::emit::render_row;
+    use crate::plan::{fold::Graph, revision::Revision, timeline};
+
+    #[test]
+    fn current_parent_is_not_the_revision_or_its_historical_parent() -> Result<(), String> {
+        let old = format!("sha256:{}", "a".repeat(64));
+        let current = format!("sha256:{}", "c".repeat(64));
+        let path = format!("runs/r/plan/revise-{}.json", "b".repeat(64));
+        let revision = Revision {
+            digest: format!("sha256:{}", "b".repeat(64)),
+            previous: None,
+            parent: old.clone(),
+            policy: 1,
+            steps: vec!["work#1/test".into(), "work#1/fix".into()],
+            recorded: "2026-12-15T00:00:00Z".into(),
+            reason: "Reproduce the failure".into(),
+            by: "reviewer".into(),
+        };
+        let before = vec!["work#1/fix".into(), "work#1/test".into()];
+        let mut graph = Graph {
+            parent: Some(current.clone()),
+            revisions: vec![(path.clone(), revision, before)],
+            ..Graph::default()
+        };
+        let mut answer = Answer::default();
+        history(&mut answer, &graph);
+        assert_eq!(answer.words, [("parent", current)]);
+        let text = render_row(answer.rows.first().ok_or("no revision")?);
+        assert!(
+            text.contains("[revised] 2026-12-15T00:00:00Z (by reviewer) Reproduce the failure")
+        );
+        assert!(text.contains(&format!("@{path}:1")));
+        assert!(text.contains(&format!("parent: {old}")));
+        assert!(text.contains("before: work#1/fix, work#1/test"));
+        assert!(text.contains("after: work#1/test, work#1/fix"));
+        let events = timeline::rows(&graph);
+        let (stamp, source, row) = events.first().ok_or("no timeline event")?;
+        assert_eq!(stamp, "2026-12-15T00:00:00Z");
+        assert_eq!(source, &path);
+        assert_eq!(render_row(row), text);
+        graph.obstruction = Some("fork".into());
+        assert!(timeline::rows(&graph).is_empty());
+        Ok(())
+    }
 }

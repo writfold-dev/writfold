@@ -2,7 +2,7 @@
 import hashlib
 import json
 
-from fixture import (BY, IMPLEMENT, INVESTIGATE, ORIGINAL, REVIEW, SAME_CURRENT, STRATEGY,
+from fixture import (BY, IMPLEMENT, INVESTIGATE, ORIGINAL, REASON, REVIEW, SAME_CURRENT, STRATEGY,
                      commit, files, git, setup)
 
 
@@ -26,6 +26,24 @@ def recorded_parent(h, tip):
 
 
 class Replay:
+    def history(self, reader, genesis, closed):
+        status = reader.plan("status", "--gates", "--budget-tokens", "40000")
+        timeline = reader.kb("timeline", reader.run, "--budget-tokens", "40000")
+        rows = [row for row in status["rows"] if row["kind"] == "revision"]
+        self.assertEqual([row["parent"] for row in rows], [genesis, closed])
+        self.assertEqual([row["before"] for row in rows], [list(ORIGINAL), [IMPLEMENT, REVIEW]])
+        self.assertEqual([row["after"] for row in rows], [list(STRATEGY), [REVIEW, IMPLEMENT]])
+        self.assertEqual([row["reason"] for row in rows], [REASON, "Review the reproduction first"])
+        # Timeline uses recorded times, not chain order, including ties.
+        events = [row for row in timeline["rows"] if row["kind"] == "revision"]
+        self.assertCountEqual(rows, events)
+        for row in rows:
+            self.assertEqual((row["status"], row["by"], row["line"]), ("revised", BY, 1))
+            source = reader.store / row["path"]
+            self.assertEqual(source.parent, reader.plan_dir)
+            record = json.loads(source.read_text())
+            self.assertEqual((row["id"], row["recorded"]), (record["digest"], record["recorded"]))
+
     def test_two_epochs_with_a_close_and_two_cold_readers(self):
         h = setup(self.root / "seed")
         genesis = self.parent(h.plan("status"))
@@ -50,6 +68,7 @@ class Replay:
             reader = h.clone(name)
             before = files(reader.pair)
             self.assertEqual(self.parent(reader.plan("status")), tip)
+            self.history(reader, genesis, closed)
             self.route(reader, order, done=(INVESTIGATE,))
             self.assertEqual(self.receipts(reader), receipts)
             self.assertEqual(files(reader.pair), before)

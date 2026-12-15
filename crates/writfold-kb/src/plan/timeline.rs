@@ -22,6 +22,13 @@ fn row(path: &str, recorded: &str, status: &str, id: &str, suffix: &str) -> Even
 
 pub(crate) fn rows(graph: &Graph) -> Vec<Event> {
     let mut events = Vec::new();
+    if graph.obstruction.is_some() {
+        return events;
+    }
+    for (path, revision, before) in &graph.revisions {
+        let row = super::status::revised(path, revision, before);
+        events.push((revision.recorded.clone(), path.clone(), row));
+    }
     for (path, splice, _) in &graph.splices {
         if graph.invalid.iter().any(|(invalid, _)| invalid == path) {
             continue;
