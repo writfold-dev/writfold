@@ -32,7 +32,7 @@ fn files_in(root: &Path, dir: &str, include: fn(&str) -> bool) -> Result<Files, 
         let name = entry
             .file_name()
             .into_string()
-            .map_err(|_| format!("non-UTF-8 name in {dir}"))?;
+            .map_err(|name| format!("non-UTF-8 name {name:?} in {dir}"))?;
         if !include(&name) {
             continue;
         }

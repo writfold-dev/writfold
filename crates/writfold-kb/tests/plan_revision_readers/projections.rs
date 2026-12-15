@@ -175,7 +175,8 @@ fn gate_cover_rechecks_the_route_before_publishing() -> TestResult {
     checklist::define(&w.kb)?;
     let dir = w.kb.join(format!("runs/{RUN}"));
     let file = dir.join(format!("plan/revise-{}.json", "a".repeat(64)));
-    PATH.set(file.clone()).map_err(|_| "already configured")?;
+    PATH.set(file.clone())
+        .map_err(|path| format!("already configured; could not set {path:?}"))?;
     let verb = checklist::cover_verb(&w.code, "errors", Outcome::Supported, &["gate:unit"]);
     let mut request = w.request(Verb::Gate(verb));
     request.probe = obstruct;
