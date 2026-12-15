@@ -141,7 +141,7 @@ fn goldens(w: &World) -> TestResult {
         request.json = json;
         request.budget = writfold_kb::MAX_BUDGET;
         let (text, exit) = w.run(&request)?;
-        golden(name, &text, exit)?;
+        golden(name, &support::stable_parent(&text)?, exit)?;
     }
     Ok(())
 }

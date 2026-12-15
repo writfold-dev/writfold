@@ -38,7 +38,7 @@ fn golden(name: &str, text: &str, exit: u8) -> TestResult {
     let file = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/golden")
         .join(name);
-    let actual = format!("{}# exit={exit}\n", stable(text));
+    let actual = format!("{}# exit={exit}\n", support::stable_parent(&stable(text))?);
     if std::env::var_os("WRITFOLD_KB_BLESS").is_some() {
         std::fs::write(&file, &actual)?;
         return Ok(());

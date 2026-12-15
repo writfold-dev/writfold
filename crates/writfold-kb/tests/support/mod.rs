@@ -19,6 +19,13 @@ use writfold_sources::citations::normalize_span;
 
 pub type TestResult<T = ()> = Result<T, Box<dyn Error>>;
 
+/// A done event records the random suffix of the receipt it cites, so
+/// the exact parent hash is dynamic too. Require the full wire spelling.
+pub fn stable_parent(text: &str) -> TestResult<String> {
+    let re = regex::Regex::new(r#"(parent=|"parent":")sha256:[0-9a-f]{64}\b"#)?;
+    Ok(re.replace_all(text, "${1}sha256:<PARENT>").into_owned())
+}
+
 /// 2026-11-11T00:00:00Z, the fixed clock of every test.
 pub const NOW: i64 = 1_794_355_200;
 

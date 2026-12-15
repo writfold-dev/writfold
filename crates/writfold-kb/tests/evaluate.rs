@@ -33,7 +33,7 @@ fn golden(name: &str, text: &str) -> TestResult {
         .join(name);
     // Receipt and statement names end in a random suffix.
     let re = regex::Regex::new(r"-(\d{8}T\d{6}Z)-[0-9a-f]{6}")?;
-    let marked = text.replace(RUN, "<RUN>");
+    let marked = support::stable_parent(text)?.replace(RUN, "<RUN>");
     let actual = re.replace_all(&marked, "-$1-XXXXXX").replace("<RUN>", RUN);
     if std::env::var_os("WRITFOLD_KB_BLESS").is_some() {
         std::fs::write(&file, actual)?;

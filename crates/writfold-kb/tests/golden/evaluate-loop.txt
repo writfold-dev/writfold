@@ -11,7 +11,7 @@ plan incomplete step 1/4 open; 4 steps: 0 passed @runs/run-20261101T090000Z-a1b2
 # note: recorded runs/run-20261101T090000Z-a1b2c3/plan/splice-reflect.3.json
 # note: plan research @840ecf7b8871 from .writfold/plans/research.toml, fix @85ada0234ad7 from .writfold/plans/fix.toml, reflect @495181dbfbd5 from .writfold/plans/reflect.toml; steps are derived from runs/run-20261101T090000Z-a1b2c3/plan/ on every read, never stored
 # note: written to the KB work tree; commit it to share it
-# coverage=complete records=32/32 shown=5 omitted=0 steps=4 done=0 skipped=0 stale=0 moved=0 invalid=0 repinned=0 policy=same summary=incomplete kb=263f683f2614+dirty:4 index=refreshed:4 cursor=none q=e6ba4c4b79f1
+# coverage=complete records=32/32 shown=5 omitted=0 steps=4 done=0 skipped=0 stale=0 moved=0 invalid=0 repinned=0 parent=sha256:<PARENT> policy=same summary=incomplete kb=263f683f2614+dirty:4 index=refreshed:4 cursor=none q=e6ba4c4b79f1
 # exit=0
 
 $ writfold kb record ticket HBR-310 …
@@ -39,7 +39,7 @@ plan incomplete step 2/4 open; 4 steps: 1 passed @runs/run-20261101T090000Z-a1b2
 # note: recorded runs/run-20261101T090000Z-a1b2c3/plan/done-research.1~research.json
 # note: plan research @840ecf7b8871 from .writfold/plans/research.toml, fix @85ada0234ad7 from .writfold/plans/fix.toml, reflect @495181dbfbd5 from .writfold/plans/reflect.toml; steps are derived from runs/run-20261101T090000Z-a1b2c3/plan/ on every read, never stored
 # note: written to the KB work tree; commit it to share it
-# coverage=complete records=35/35 shown=5 omitted=0 steps=4 done=1 skipped=0 stale=0 moved=0 invalid=0 repinned=0 policy=same summary=incomplete kb=263f683f2614+dirty:7 index=refreshed:1 cursor=none q=344986924523
+# coverage=complete records=35/35 shown=5 omitted=0 steps=4 done=1 skipped=0 stale=0 moved=0 invalid=0 repinned=0 parent=sha256:<PARENT> policy=same summary=incomplete kb=263f683f2614+dirty:7 index=refreshed:1 cursor=none q=344986924523
 # exit=0
 
 $ writfold kb plan advance
@@ -54,7 +54,7 @@ plan incomplete step 3/4 open; 4 steps: 2 passed @runs/run-20261101T090000Z-a1b2
 # note: recorded runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~reproduce.json
 # note: plan research @840ecf7b8871 from .writfold/plans/research.toml, fix @85ada0234ad7 from .writfold/plans/fix.toml, reflect @495181dbfbd5 from .writfold/plans/reflect.toml; steps are derived from runs/run-20261101T090000Z-a1b2c3/plan/ on every read, never stored
 # note: written to the KB work tree; commit it to share it
-# coverage=complete records=36/36 shown=5 omitted=0 steps=4 done=2 skipped=0 stale=0 moved=0 invalid=0 repinned=0 policy=same summary=incomplete kb=263f683f2614+dirty:8 index=refreshed:1 cursor=none q=344986924523
+# coverage=complete records=36/36 shown=5 omitted=0 steps=4 done=2 skipped=0 stale=0 moved=0 invalid=0 repinned=0 parent=sha256:<PARENT> policy=same summary=incomplete kb=263f683f2614+dirty:8 index=refreshed:1 cursor=none q=344986924523
 # exit=0
 
 $ writfold kb plan advance
@@ -71,7 +71,7 @@ plan incomplete step 4/4 open; 4 steps: 3 passed @runs/run-20261101T090000Z-a1b2
 # note: recorded runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~implement.json
 # note: plan research @840ecf7b8871 from .writfold/plans/research.toml, fix @85ada0234ad7 from .writfold/plans/fix.toml, reflect @495181dbfbd5 from .writfold/plans/reflect.toml; steps are derived from runs/run-20261101T090000Z-a1b2c3/plan/ on every read, never stored
 # note: written to the KB work tree; commit it to share it
-# coverage=complete records=37/37 shown=5 omitted=0 steps=4 done=3 skipped=0 stale=0 moved=0 invalid=0 repinned=0 policy=same summary=incomplete kb=263f683f2614+dirty:9 index=refreshed:1 cursor=none q=344986924523
+# coverage=complete records=37/37 shown=5 omitted=0 steps=4 done=3 skipped=0 stale=0 moved=0 invalid=0 repinned=0 parent=sha256:<PARENT> policy=same summary=incomplete kb=263f683f2614+dirty:9 index=refreshed:1 cursor=none q=344986924523
 # exit=0
 
 $ writfold kb plan use reflect
@@ -88,7 +88,7 @@ plan incomplete step 4/4 open; 4 steps: 3 passed @runs/run-20261101T090000Z-a1b2
 # note: reflect is already spliced under the root at this digest; nothing written (--again adds another)
 # note: plan research @840ecf7b8871 from .writfold/plans/research.toml, fix @85ada0234ad7 from .writfold/plans/fix.toml, reflect @495181dbfbd5 from .writfold/plans/reflect.toml; steps are derived from runs/run-20261101T090000Z-a1b2c3/plan/ on every read, never stored
 # note: written to the KB work tree; commit it to share it
-# coverage=complete records=37/37 shown=5 omitted=0 steps=4 done=3 skipped=0 stale=0 moved=0 invalid=0 repinned=0 policy=same summary=incomplete kb=263f683f2614+dirty:9 index=fresh cursor=none q=f7904cda6432
+# coverage=complete records=37/37 shown=5 omitted=0 steps=4 done=3 skipped=0 stale=0 moved=0 invalid=0 repinned=0 parent=sha256:<PARENT> policy=same summary=incomplete kb=263f683f2614+dirty:9 index=fresh cursor=none q=f7904cda6432
 # exit=0
 
 $ (session s-1 stops and ends)
@@ -154,7 +154,7 @@ plan complete-with-exceptions 4 steps: 3 passed, 1 attested, 0 waived, 0 skipped
 # note: recorded runs/run-20261101T090000Z-a1b2c3/plan/done-reflect.3~reflect.json
 # note: plan research @840ecf7b8871 from .writfold/plans/research.toml, fix @85ada0234ad7 from .writfold/plans/fix.toml, reflect @495181dbfbd5 from .writfold/plans/reflect.toml; steps are derived from runs/run-20261101T090000Z-a1b2c3/plan/ on every read, never stored
 # note: written to the KB work tree; commit it to share it
-# coverage=complete records=40/40 shown=5 omitted=0 steps=4 done=4 skipped=0 stale=0 moved=0 invalid=0 repinned=0 policy=same summary=complete-with-exceptions kb=263f683f2614+dirty:13 index=refreshed:1 cursor=none q=344986924523
+# coverage=complete records=40/40 shown=5 omitted=0 steps=4 done=4 skipped=0 stale=0 moved=0 invalid=0 repinned=0 parent=sha256:<PARENT> policy=same summary=complete-with-exceptions kb=263f683f2614+dirty:13 index=refreshed:1 cursor=none q=344986924523
 # exit=0
 
 $ writfold kb plan status
@@ -168,7 +168,7 @@ step reflect#3/reflect [done] reflected [satisfied], reflection [attested] @runs
   done: recorded 2026-11-11T00:00:00Z
 plan complete-with-exceptions 4 steps: 3 passed, 1 attested, 0 waived, 0 skipped; policy=same @runs/run-20261101T090000Z-a1b2c3/plan/
 # note: plan research @840ecf7b8871 from .writfold/plans/research.toml, fix @85ada0234ad7 from .writfold/plans/fix.toml, reflect @495181dbfbd5 from .writfold/plans/reflect.toml; steps are derived from runs/run-20261101T090000Z-a1b2c3/plan/ on every read, never stored
-# coverage=complete records=40/40 shown=5 omitted=0 steps=4 done=4 skipped=0 stale=0 moved=0 invalid=0 repinned=0 policy=same summary=complete-with-exceptions kb=263f683f2614+dirty:13 index=fresh cursor=none q=0d053770d172
+# coverage=complete records=40/40 shown=5 omitted=0 steps=4 done=4 skipped=0 stale=0 moved=0 invalid=0 repinned=0 parent=sha256:<PARENT> policy=same summary=complete-with-exceptions kb=263f683f2614+dirty:13 index=fresh cursor=none q=0d053770d172
 # exit=0
 
 $ (session start) inbox: runs left without an evaluation

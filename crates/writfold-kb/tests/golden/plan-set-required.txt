@@ -10,5 +10,5 @@ plan incomplete step 1/4 open; 4 steps: 0 passed @runs/run-20261101T090000Z-a1b2
 # note: recorded runs/run-20261101T090000Z-a1b2c3/plan/splice-reflect.3.json
 # note: plan research @840ecf7b8871 from .writfold/plans/research.toml, fix @85ada0234ad7 from .writfold/plans/fix.toml, reflect @495181dbfbd5 from .writfold/plans/reflect.toml; steps are derived from runs/run-20261101T090000Z-a1b2c3/plan/ on every read, never stored
 # note: written to the KB work tree; commit it to share it
-# coverage=complete records=32/32 shown=5 omitted=0 steps=4 done=0 skipped=0 stale=0 moved=0 invalid=0 repinned=0 policy=same summary=incomplete kb=263f683f2614+dirty:4 index=refreshed:4 cursor=none q=e6ba4c4b79f1
+# coverage=complete records=32/32 shown=5 omitted=0 steps=4 done=0 skipped=0 stale=0 moved=0 invalid=0 repinned=0 parent=sha256:8e9ffc4a095200282c3a9982a5a5fb054d7d22129289f41d970eb4ab4b57edff policy=same summary=incomplete kb=263f683f2614+dirty:4 index=refreshed:4 cursor=none q=e6ba4c4b79f1
 # exit=0
