@@ -11,6 +11,7 @@
 //! Every event also records the run's records at that moment
 //! ([`Baseline`]): the window of a step's run-record checks runs from the
 //! event that began the step to the one that closed it.
+use crate::catalog::source::duplicate_key;
 use crate::gate::receipt::canonical;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -184,9 +185,22 @@ fn body(event: &Event) -> Value {
 
 /// The event's bytes: two-space JSON ending in a line break.
 pub fn bytes(run: &str, event: &Event) -> Vec<u8> {
+    bytes_at(run, event, None)
+}
+
+/// A revision changes the schema and is part of the digest,
+/// not the filename: two closes of the same path still conflict in Git.
+pub(super) fn bytes_at(run: &str, event: &Event, tip: Option<&str>) -> Vec<u8> {
     let mut value = body(event);
     if let Value::Object(map) = &mut value {
-        map.insert("schema".into(), Value::String(SCHEMA.into()));
+        let schema = match tip {
+            None => SCHEMA,
+            Some(route) => {
+                map.insert("route".into(), Value::String(route.into()));
+                ROUTED
+            }
+        };
+        map.insert("schema".into(), Value::String(schema.into()));
         map.insert("run".into(), Value::String(run.into()));
     }
     let digest = format!(
@@ -298,14 +312,42 @@ fn event(v: &Value) -> Parsed<Event> {
     })
 }
 
+/// Decode the envelope before assigning an event to a revision. A route
+/// on a legacy event must not be overlooked, even if its value is null.
+fn envelope(raw: &str) -> Parsed<(Value, Option<String>)> {
+    let value: Value = serde_json::from_str(raw).map_err(|e| format!("not JSON ({e})"))?;
+    if let Some(key) = duplicate_key(raw) {
+        return Err(format!("duplicate key {key:?}"));
+    }
+    let route = match value.get("schema").and_then(Value::as_str) {
+        Some(SCHEMA) if value.get("route").is_none() => None,
+        Some(SCHEMA) => return Err(format!("{SCHEMA} cannot name a route")),
+        Some(ROUTED) => {
+            let route = text(&value, "route")?;
+            if !route
+                .strip_prefix("sha256:")
+                .is_some_and(|hex| hex.parse::<writfold_domain::ContentDigest>().is_ok())
+            {
+                return Err("route is not a revision digest".into());
+            }
+            Some(route)
+        }
+        _ => return Err(format!("schema is not {SCHEMA} or {ROUTED}")),
+    };
+    Ok((value, route))
+}
+
+/// The revision this event followed, or genesis. Use [`parse`] to verify
+/// the event's remaining fields, filing and digest.
+pub fn epoch(text: &str) -> Parsed<Option<String>> {
+    envelope(text).map(|(_, route)| route)
+}
+
 /// Read one event of `run` filed as `file`, checking its schema, digest,
 /// run and that its file name is the one its content implies.
 pub fn parse(text_in: &str, run: &str, file: &str) -> Parsed<Event> {
-    let mut value: Value = serde_json::from_str(text_in).map_err(|e| format!("not JSON ({e})"))?;
+    let (mut value, _) = envelope(text_in)?;
     let claimed = value.as_object_mut().and_then(|m| m.remove("digest"));
-    if value.get("schema").and_then(Value::as_str) != Some(SCHEMA) {
-        return Err(format!("schema is not {SCHEMA}"));
-    }
     let digest = format!(
         "sha256:{}",
         crate::index::hex(&Sha256::digest(canonical(&value).as_bytes()))
@@ -400,3 +442,6 @@ mod tests {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod epoch_tests;

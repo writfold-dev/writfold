@@ -13,7 +13,7 @@
 use super::drift::{self, Drift};
 use super::pin::{self, Pin};
 use super::pin_write::definition_now;
-use super::recheck::{Decided, guard};
+use super::recheck::{Decided, mutation};
 use super::{Loaded, PlanVerb, write};
 use crate::Request;
 use crate::emit::{More, Output};
@@ -97,15 +97,19 @@ fn adopted(root: &Path, loaded: &Loaded) -> Adopted {
 /// The first step the run skipped that `locked`, the lock list as it is
 /// now, would lock: its skip would then count for nothing and the step
 /// would be open again.
-fn reopened(root: &Path, loaded: &Loaded, locked: &[String]) -> Option<String> {
+fn reopened(root: &Path, loaded: &Loaded, locked: &[String]) -> Result<Option<String>> {
     let rec = &loaded.rec;
     let under = super::fold::read_under(root, &runs::dir(rec), &rec.id, locked);
+    under.resolved()?;
     let skipped = |path: &str| {
         (loaded.graph.steps.iter())
             .any(|s| s.path == path && s.done.is_none() && s.skipped.is_some())
     };
-    let step = under.steps.iter().find(|s| s.locked && skipped(&s.path))?;
-    Some(step.path.clone())
+    Ok(under
+        .steps
+        .iter()
+        .find(|s| s.locked && skipped(&s.path))
+        .map(|s| s.path.clone()))
 }
 
 /// Why a repin is refused (exit 3); nothing is written. `detail` names
@@ -171,7 +175,7 @@ pub(super) fn repin(
     };
     let writable = write::writable(&loaded, &session);
     let required = super::pin_write::required(&ws.root, &loaded)?;
-    let reopened = reopened(&ws.root, &loaded, &required.unskippable);
+    let reopened = reopened(&ws.root, &loaded, &required.unskippable)?;
     let (valid, loads) = (drift.invalid.is_empty(), adopted.missing.is_none());
     if let Err(why) = repin_check(writable, valid, &facts, loads, reopened.is_none()) {
         let detail = adopted.missing.or(reopened);
@@ -203,7 +207,7 @@ pub(super) fn repin(
         .and_then(|i| loaded.graph.steps.get(i));
     let decided = current.map_or(Decided::NoCurrent, |s| Decided::Current(s.path.clone()));
     let ops = [
-        guard(&run_dir, &loaded.rec.id, decided),
+        mutation(&loaded, decided),
         Op::Create {
             path: path.clone(),
             bytes,

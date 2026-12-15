@@ -14,7 +14,7 @@
 use super::event::{self, Event, Include, Splice};
 use super::fold;
 use super::place::{decided, place};
-use super::recheck::{Decided, guard};
+use super::recheck::{Decided, mutation};
 use super::required;
 use super::template::{self, Closure};
 use super::write::{answer, apply, open_run};
@@ -134,7 +134,7 @@ fn write(
     now: i64,
 ) -> Result<Vec<String>> {
     let dir = format!("{}/{}", runs::dir(&loaded.rec), event::DIR);
-    let mut ops = vec![guard(&runs::dir(&loaded.rec), &loaded.rec.id, decided)];
+    let mut ops = vec![mutation(loaded, decided)];
     let mut seen: Vec<String> = Vec::new();
     for t in planned.iter().flat_map(|p| p.closure.all()) {
         let hex = t.digest.trim_start_matches("sha256:");
@@ -184,7 +184,7 @@ fn write(
         let path = format!("{dir}/{}", event::name(&splice));
         ops.push(Op::Create {
             path: path.clone(),
-            bytes: event::bytes(&loaded.rec.id, &splice),
+            bytes: event::bytes_at(&loaded.rec.id, &splice, loaded.graph.tip.as_deref()),
         });
         paths.push(path);
     }

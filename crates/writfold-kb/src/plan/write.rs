@@ -5,7 +5,7 @@
 //! from what it is about, so two sessions cannot both advance one step:
 //! the second finds the file and is refused as a write conflict.
 use super::event::{self, Done, Event, Met, Skip};
-use super::recheck::{Decided, guard};
+use super::recheck::{Decided, mutation};
 use super::{Loaded, PlanVerb, judge, required, show};
 use crate::Request;
 use crate::emit::{Answer, Output};
@@ -121,10 +121,10 @@ pub(super) fn advance(
     );
     let decided = Decided::Current(step.path.clone());
     let ops = [
-        guard(&runs::dir(&loaded.rec), &loaded.rec.id, decided),
+        mutation(&loaded, decided),
         Op::Create {
             path: path.clone(),
-            bytes: event::bytes(&loaded.rec.id, &done),
+            bytes: event::bytes_at(&loaded.rec.id, &done, loaded.graph.tip.as_deref()),
         },
     ];
     let run_id = loaded.rec.id.clone();
@@ -305,10 +305,10 @@ pub(super) fn skip(
     );
     let decided = Decided::Current(step.path.clone());
     let ops = [
-        guard(&runs::dir(&loaded.rec), &loaded.rec.id, decided),
+        mutation(&loaded, decided),
         Op::Create {
             path: path.clone(),
-            bytes: event::bytes(&loaded.rec.id, &skip),
+            bytes: event::bytes_at(&loaded.rec.id, &skip, loaded.graph.tip.as_deref()),
         },
     ];
     let run_id = loaded.rec.id.clone();

@@ -111,7 +111,7 @@ pub enum Op {
     Plan {
         run_dir: String,
         run: String,
-        decided: crate::plan::recheck::Decided,
+        guard: crate::plan::recheck::Guard,
     },
 }
 

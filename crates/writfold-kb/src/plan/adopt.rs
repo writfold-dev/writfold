@@ -13,7 +13,7 @@
 //! (text) and writing the file are tested here.
 use super::adoption::{self, Adoption};
 use super::premise::{self, Judged, Now};
-use super::recheck::{Decided, guard};
+use super::recheck::{Decided, mutation};
 use super::{Loaded, PlanVerb, write};
 use crate::Request;
 use crate::emit::{More, Output};
@@ -214,9 +214,8 @@ pub(super) fn adopt(
     let bytes = adoption::bytes(&run_id, &new);
     let path = format!("{}/{}", adoption::dir(&run_dir), adoption::name(&new));
     let ops = [
-        guard(
-            &run_dir,
-            &run_id,
+        mutation(
+            &loaded,
             Decided::Adoption {
                 node: new.node.clone(),
                 premise: new.premise.clone(),

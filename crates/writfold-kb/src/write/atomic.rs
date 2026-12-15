@@ -158,8 +158,8 @@ fn check(root: &Path, op: &Op) -> Result<()> {
         Op::Plan {
             run_dir,
             run,
-            decided,
-        } => crate::plan::recheck::check(root, run_dir, run, decided)?,
+            guard,
+        } => crate::plan::recheck::check(root, run_dir, run, guard)?,
     }
     Ok(())
 }
