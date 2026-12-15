@@ -6956,6 +6956,46 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/exit_inputs.rs"
+function = "blob_for"
+lean = "writfold_core.exit_inputs.blob_for"
+theorems = [
+  "Writfold.Core.ExitInputs.blob_for_spec",
+  "Writfold.Core.ExitInputs.blob_for_total",
+]
+total = "Writfold.Core.ExitInputs.blob_for_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "exit-lookup-other-key",
+  "exit-lookup-key-as-blob",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/exit_inputs.rs"
+function = "exit_inputs"
+lean = "writfold_core.exit_inputs.exit_inputs"
+theorems = [
+  "Writfold.Core.ExitInputs.exit_inputs_loop_spec",
+  "Writfold.Core.ExitInputs.exit_inputs_spec",
+  "Writfold.Core.ExitInputs.exit_inputs_total",
+  "Writfold.Core.Conform.exit_inputs_implements",
+]
+total = "Writfold.Core.ExitInputs.exit_inputs_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "exit-join-extra-row",
+  "exit-join-duplicate-key",
+  "exit-join-malformed-key",
+  "exit-join-missing-row",
+  "exit-join-malformed-blob",
+  "exit-join-receipt-order",
+  "exit-join-positional-blob",
+  "exit-join-absent-empty",
+]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/readings.rs"
 function = "binding"
 lean = "writfold_core.readings.binding"

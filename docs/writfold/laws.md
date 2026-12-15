@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=222 declared_out=218 remainder=0 of 440`
+`LAW_COVERAGE judged=223 declared_out=219 remainder=0 of 442`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -4956,6 +4956,32 @@ exit_capture_exact (d : ExitCommand α) (cs : List (ExitCandidate α)) (checked 
 - Implemented by: `exit_capture.capture_exit`
 - Caught by: `exit-witness-ignore-key`, `exit-witness-ignore-content`, `exit-witness-any-result`, `exit-witness-wrong-pin`
 
+## Recorded exit premises: one receipt row per key, in declaration order
+
+From `proofs/Calculus/ExitInputs.lean`.
+
+### `Calculus.exit_inputs_exact`
+
+A known result lists the declared keys in exact order and permutes all and only the receipt's rows, with no repeat or malformed identity. Every such join succeeds, including the empty one.
+
+```lean
+exit_inputs_exact (bad : α) (ids : List α) (ordered : Bool) (rows pairs : List (α × α)) : exitInputs bad ids ordered rows = some (some pairs) ↔ ordered = true ∧ pairs.map Prod.fst = ids ∧ ids.Nodup ∧ pairs.Perm rows ∧ ∀ p ∈ pairs, p.1 ≠ bad ∧ p.2 ≠ bad
+```
+
+- Implemented by: `exit_inputs.exit_inputs`
+- Caught by: `exit-pairs-extra-row`, `exit-pairs-repeat`, `exit-pairs-missing-blob`, `exit-pairs-receipt-order`, `exit-pairs-positional-blob`, `exit-pairs-absent-empty`
+
+### `Calculus.exit_inputs_unknown`
+
+Losing only the order cannot excuse an invalid declaration or receipt. It withholds exactly the list that the same set with a witness would yield.
+
+```lean
+exit_inputs_unknown (bad : α) (ids : List α) (ordered : Bool) (rows : List (α × α)) : exitInputs bad ids ordered rows = some none ↔ ordered = false ∧ ∃ pairs, exitInputs bad ids true rows = some (some pairs)
+```
+
+- Implemented by: `exit_inputs.exit_inputs`
+- Caught by: `exit-pairs-absent-empty`
+
 ## Currency of a decision’s citations (law U): a cut or an inconclusive check leaves a remainder
 
 From `proofs/Calculus/Drift.lean`.
@@ -5149,6 +5175,7 @@ asset_fields_exact (other : List α) (hp : keys.Perm other) (fault : FieldProble
 | `exit_history.history` | `Calculus.exitHistory` | `Writfold.Core.Conform.exit_history_implements` |
 | `exit_history.partial` | `Calculus.exitPartial` | `Writfold.Core.Conform.exit_partial_implements` |
 | `exit_history.slot` | `Calculus.exitSlot` | `Writfold.Core.Conform.exit_slot_implements` |
+| `exit_inputs.exit_inputs` | `Calculus.exitInputs` | `Writfold.Core.Conform.exit_inputs_implements` |
 | `exits.compare` | `Calculus.compareExits` | `Writfold.Core.Conform.compare_implements` |
 | `exits.delta` | `Calculus.exitDelta` | `Writfold.Core.Conform.delta_implements` |
 | `exits.outcome_delta` | `Calculus.exitOutcome` | `Writfold.Core.Conform.outcome_delta_implements` |
@@ -5430,6 +5457,7 @@ and the theorem that says what the absent key does.
 | `delivery.is_waived` | a constructor test on a standing, inside delivery.standing (is_waived_spec) |
 | `delivery.refused` | whether the first unmet line is a met standing the policy refused; a message choice (refused_iff) |
 | `diag.blocks` | whether diagnostics block under a deny setting; a severity rule, no law above it (blocks_iff) |
+| `exit_inputs.blob_for` | private first-key lookup (blob_for_spec); only the whole join establishes uniqueness |
 | `extent.fits` | whether a read's counts are of the file the first read names and lie in it (fits_spec): the premise of the account extent.chain is linked under |
 | `find.admit` | find's result limit: whether one more hit is shown (admit_iff) |
 | `find.among` | membership of a rank in a list; plumbing for find (among_spec) |

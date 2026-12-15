@@ -177,6 +177,16 @@ The caller supplies a complete declaration inventory, exact interned
 identities and the receipt and evidence at the index chosen by `gate::state`
 from one read. Parsing, hashing and clone configuration are not proved.
 
+For the [recorded exit binding addendum](../rfcs/2026-12-14-recorded-exits.md)
+(#429), `Writfold/Conform/ExitInputs.lean` links `exit_inputs::exit_inputs`
+to `Calculus/ExitInputs.lean`. Known pairs follow the exit's declaration
+order and permute one receipt's rows, without repeated keys or malformed
+values. Missing order alone withholds the list; a bad join invalidates the
+observation even without order. The caller must establish the declaration
+set independently, validate syntax, intern identities injectively (zero for
+invalid), and encode the original pairs, not their indices. This kernel
+does not read or authenticate a receipt.
+
 For dev.78, [decision drift](../rfcs/2026-12-14-decision-drift.md) (#422)
 keeps acceptance and evidence separate. `Writfold/Drift.lean` proves the
 comparison of two supplied workflow-3 revisions and the four counts over

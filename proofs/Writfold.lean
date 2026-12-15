@@ -119,6 +119,8 @@ import Writfold.ExitHistory
 import Writfold.Conform.ExitHistory
 import Writfold.ExitCapture
 import Writfold.Conform.ExitCapture
+import Writfold.ExitInputs
+import Writfold.Conform.ExitInputs
 import Writfold.Drift
 import Writfold.Conform.Drift
 import Writfold.Conflict

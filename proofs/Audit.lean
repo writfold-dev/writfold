@@ -1983,6 +1983,15 @@ def claims : List Name := [
   ``Writfold.Core.ExitCapture.capture_exit_spec,
   ``Writfold.Core.ExitCapture.capture_exit_total,
   ``Writfold.Core.Conform.capture_exit_implements,
+  -- #429: exact premise binding at a recorded exit
+  ``Calculus.exit_inputs_exact,
+  ``Calculus.exit_inputs_unknown,
+  ``Writfold.Core.ExitInputs.blob_for_spec,
+  ``Writfold.Core.ExitInputs.blob_for_total,
+  ``Writfold.Core.ExitInputs.exit_inputs_loop_spec,
+  ``Writfold.Core.ExitInputs.exit_inputs_spec,
+  ``Writfold.Core.ExitInputs.exit_inputs_total,
+  ``Writfold.Core.Conform.exit_inputs_implements,
   -- #422: acceptance binding and passive evidence currency
   ``Calculus.citation_whole,
   ``Calculus.citation_universal,

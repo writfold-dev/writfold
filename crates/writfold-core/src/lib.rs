@@ -56,6 +56,7 @@ pub mod delivery;
 pub mod diag;
 pub mod exit_capture;
 pub mod exit_history;
+pub mod exit_inputs;
 pub mod exits;
 pub mod extent;
 pub mod find;

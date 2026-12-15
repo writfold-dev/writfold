@@ -3157,6 +3157,22 @@ implements = "Calculus.captureExit"
 theorem = "Writfold.Core.Conform.capture_exit_implements"
 laws = ["Calculus.exit_capture_exact"]
 
+# --- #429: exact premise binding at a recorded exit ---
+
+[[local]]
+type = "exit_inputs.Inputs"
+why = "the joined rows or a missing order or invalid join, not a judgment word"
+
+[[out]]
+function = "exit_inputs.blob_for"
+why = "private first-key lookup (blob_for_spec); only the whole join establishes uniqueness"
+
+[[link]]
+function = "exit_inputs.exit_inputs"
+implements = "Calculus.exitInputs"
+theorem = "Writfold.Core.Conform.exit_inputs_implements"
+laws = ["Calculus.exit_inputs_exact", "Calculus.exit_inputs_unknown"]
+
 # --- #422: acceptance binding and passive evidence currency ---
 
 [[local]]
