@@ -311,3 +311,9 @@ keeps token authoring and broader revision continuations.
   and scope counts in one transaction. A moved or unreadable pin gives
   `index-pin-unavailable`, partial coverage and no contested verdict. This
   is a tested database boundary, not a filesystem snapshot guarantee.
+- 2026-12-15: The checked-kind lookup inside `Session::shown` could scan
+  and sort the citations for each token even with bounded enumeration.
+  Schema 8 adds a raw-token index. Seek the exact occurrence first, then
+  reuse fallback positions for unchanged database views. Preserve the
+  checker, occurrence and receipt ordering. The SQL plan, invalidation,
+  duplicate occurrences and schema 7 cache carry-over are tested, not proved.
