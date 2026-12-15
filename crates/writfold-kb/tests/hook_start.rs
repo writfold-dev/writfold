@@ -312,22 +312,6 @@ fn behind_remote_from_local_refs_only() -> TestResult {
 }
 
 #[test]
-fn compaction_without_a_plan_is_silent() -> TestResult {
-    let w = world(&[])?;
-    let input = json!({"session_id": "s-1", "source": "compact", "cwd": w.kb});
-    let quiet = |out: HookOutput, why: &str| {
-        assert_eq!(out.stdout, "", "{why}");
-        assert!(out.stderr.starts_with("writfold kb hook: "), "{why}");
-    };
-    quiet(hook(&w, "session-start", &input), "no current run");
-    writfold_kb::runs::set_current(&state(&w), RUN)?;
-    quiet(hook(&w, "session-start", &input), "a run with no plan");
-    writfold_kb::runs::set_current(&state(&w), "run-gone")?;
-    quiet(hook(&w, "session-start", &input), "a run the KB lacks");
-    Ok(())
-}
-
-#[test]
 fn the_cut_follows_the_drop_order() {
     let block = |c: char, n: usize| format!("{}\n", c.to_string().repeat(n - 1));
     let parts = vec![

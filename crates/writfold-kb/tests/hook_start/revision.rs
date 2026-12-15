@@ -1,5 +1,24 @@
 //! Revision history competes with the summary for a bounded page.
-use super::{PlanVerb, RUN, TestResult, Verb, planned, planned_with, put, start};
+use super::{
+    HookOutput, PlanVerb, RUN, TestResult, Verb, hook, json, planned, planned_with, put, start,
+    state, world,
+};
+
+#[test]
+fn compaction_without_a_plan_is_silent() -> TestResult {
+    let w = world(&[])?;
+    let input = json!({"session_id": "s-1", "source": "compact", "cwd": w.kb});
+    let quiet = |out: HookOutput, why: &str| {
+        assert_eq!(out.stdout, "", "{why}");
+        assert!(out.stderr.starts_with("writfold kb hook: "), "{why}");
+    };
+    quiet(hook(&w, "session-start", &input), "no current run");
+    writfold_kb::runs::set_current(&state(&w), RUN)?;
+    quiet(hook(&w, "session-start", &input), "a run with no plan");
+    writfold_kb::runs::set_current(&state(&w), "run-gone")?;
+    quiet(hook(&w, "session-start", &input), "a run the KB lacks");
+    Ok(())
+}
 
 #[test]
 fn compaction_keeps_the_summary_when_revision_history_fills_the_page() -> TestResult {
