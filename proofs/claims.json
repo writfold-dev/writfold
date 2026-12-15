@@ -4654,7 +4654,7 @@
           "changed": [
             "Extracted/WritfoldCore/Bytes.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -22888,7 +22888,7 @@
             "Extracted/WritfoldCore/Gate.lean",
             "Extracted/WritfoldCore/Types.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -27455,19 +27455,6 @@
       },
       "mutant_results": [
         {
-          "mutant": "kept-all-unknown",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Gate.outcome_kept_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Gate.lean",
-            "Extracted/WritfoldCore/Types.lean"
-          ],
-          "source": "observed",
-          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
-        },
-        {
           "mutant": "kept-missing-passes",
           "status": "killed",
           "broken": [
@@ -27478,6 +27465,19 @@
           ],
           "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "kept-all-unknown",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Gate.outcome_kept_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Gate.lean",
+            "Extracted/WritfoldCore/Types.lean"
+          ],
+          "source": "carried",
+          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
           "mutant": "kept-fail-unknown",
@@ -47464,7 +47464,7 @@
           "changed": [
             "Extracted/WritfoldCore/Pin.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -47753,7 +47753,7 @@
           "changed": [
             "Extracted/WritfoldCore/Pin.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -47766,7 +47766,7 @@
           "changed": [
             "Extracted/WritfoldCore/Pin.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -48261,7 +48261,7 @@
           "changed": [
             "Extracted/WritfoldCore/Pin.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -48547,7 +48547,7 @@
           "changed": [
             "Extracted/WritfoldCore/Pin.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -49204,7 +49204,7 @@
           "changed": [
             "Extracted/WritfoldCore/Pin.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -49216,7 +49216,7 @@
           "changed": [
             "Extracted/WritfoldCore/Pin.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -49228,7 +49228,7 @@
           "changed": [
             "Extracted/WritfoldCore/Pin.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -49240,7 +49240,7 @@
           "changed": [
             "Extracted/WritfoldCore/Pin.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -52011,7 +52011,7 @@
             "Extracted/WritfoldCore/Plan.lean",
             "Extracted/WritfoldCore/Plan/Types.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -52743,18 +52743,6 @@
       },
       "mutant_results": [
         {
-          "mutant": "advance-ignores-gates",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Plan.advance_check_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Plan.lean"
-          ],
-          "source": "observed",
-          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
-        },
-        {
           "mutant": "advance-without-current-check",
           "status": "killed",
           "broken": [
@@ -52763,7 +52751,19 @@
           "changed": [
             "Extracted/WritfoldCore/Plan.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
+        },
+        {
+          "mutant": "advance-ignores-gates",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Plan.advance_check_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Plan.lean"
+          ],
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -53024,7 +53024,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -53618,7 +53618,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -53880,7 +53880,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -54559,7 +54559,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -55298,7 +55298,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -55310,7 +55310,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -56087,7 +56087,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -56822,7 +56822,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -57557,7 +57557,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -57820,7 +57820,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -58087,15 +58087,15 @@
       },
       "mutant_results": [
         {
-          "mutant": "splice-drops-last-step",
+          "mutant": "splice-inserts-after-current",
           "status": "killed",
           "broken": [
-            "Writfold.Core.Plan.splice_loop2_spec"
+            "Writfold.Core.Plan.splice_loop0_spec"
           ],
           "changed": [
             "Extracted/WritfoldCore/Plan.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -58107,19 +58107,19 @@
           "changed": [
             "Extracted/WritfoldCore/Plan.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
-          "mutant": "splice-inserts-after-current",
+          "mutant": "splice-drops-last-step",
           "status": "killed",
           "broken": [
-            "Writfold.Core.Plan.splice_loop0_spec"
+            "Writfold.Core.Plan.splice_loop2_spec"
           ],
           "changed": [
             "Extracted/WritfoldCore/Plan.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -58399,19 +58399,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan.lean"
           ],
-          "source": "observed",
-          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
-        },
-        {
-          "mutant": "splice-check-refuses-empty",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Plan.splice_check_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Plan.lean"
-          ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -58423,7 +58411,19 @@
           "changed": [
             "Extracted/WritfoldCore/Plan.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
+        },
+        {
+          "mutant": "splice-check-refuses-empty",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Plan.splice_check_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Plan.lean"
+          ],
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -58435,7 +58435,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -59196,7 +59196,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -61943,7 +61943,7 @@
           "changed": [
             "Extracted/WritfoldCore/Policy.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -62295,7 +62295,7 @@
           "changed": [
             "Extracted/WritfoldCore/Policy.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -62647,7 +62647,7 @@
           "changed": [
             "Extracted/WritfoldCore/Policy.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -62999,7 +62999,7 @@
           "changed": [
             "Extracted/WritfoldCore/Policy.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -63351,7 +63351,7 @@
           "changed": [
             "Extracted/WritfoldCore/Policy.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -63703,7 +63703,7 @@
           "changed": [
             "Extracted/WritfoldCore/Policy.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -64301,7 +64301,7 @@
           "changed": [
             "Extracted/WritfoldCore/Policy.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -64902,7 +64902,7 @@
           "changed": [
             "Extracted/WritfoldCore/Policy.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -64917,7 +64917,7 @@
             "Extracted/WritfoldCore/Policy/Types.lean",
             "Extracted/WritfoldCore/Types.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -65270,7 +65270,7 @@
           "changed": [
             "Extracted/WritfoldCore/Policy.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -65625,7 +65625,7 @@
           "changed": [
             "Extracted/WritfoldCore/Policy.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -66135,19 +66135,7 @@
           "changed": [
             "Extracted/WritfoldCore/Policy.lean"
           ],
-          "source": "observed",
-          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
-        },
-        {
-          "mutant": "summary-complete-with-skip",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Policy.summary_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Policy.lean"
-          ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -66159,7 +66147,19 @@
           "changed": [
             "Extracted/WritfoldCore/Policy.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
+        },
+        {
+          "mutant": "summary-complete-with-skip",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Policy.summary_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Policy.lean"
+          ],
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -78785,7 +78785,7 @@
           "changed": [
             "Extracted/WritfoldCore/Verdict.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -79055,7 +79055,7 @@
           "changed": [
             "Extracted/WritfoldCore/Verdict.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -79068,7 +79068,7 @@
           "changed": [
             "Extracted/WritfoldCore/Verdict.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -79331,7 +79331,7 @@
           "changed": [
             "Extracted/WritfoldCore/Verdict.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -79594,7 +79594,7 @@
           "changed": [
             "Extracted/WritfoldCore/Verdict.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -79857,7 +79857,7 @@
           "changed": [
             "Extracted/WritfoldCore/Verdict.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -80242,7 +80242,7 @@
           "changed": [
             "Extracted/WritfoldCore/Verdict.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -80531,7 +80531,7 @@
           "changed": [
             "Extracted/WritfoldCore/Verdict.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -80543,19 +80543,7 @@
           "changed": [
             "Extracted/WritfoldCore/Verdict.lean"
           ],
-          "source": "observed",
-          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
-        },
-        {
-          "mutant": "rename-ignored",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Verdict.declared_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Verdict.lean"
-          ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -80567,7 +80555,19 @@
           "changed": [
             "Extracted/WritfoldCore/Verdict.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
+        },
+        {
+          "mutant": "rename-ignored",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Verdict.declared_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Verdict.lean"
+          ],
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -80959,7 +80959,7 @@
           "changed": [
             "Extracted/WritfoldCore/Verdict.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -80971,19 +80971,7 @@
           "changed": [
             "Extracted/WritfoldCore/Verdict.lean"
           ],
-          "source": "observed",
-          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
-        },
-        {
-          "mutant": "unsearched-fresh",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Verdict.other_blob_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Verdict.lean"
-          ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -80995,7 +80983,7 @@
           "changed": [
             "Extracted/WritfoldCore/Verdict.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -81007,7 +80995,19 @@
           "changed": [
             "Extracted/WritfoldCore/Verdict.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
+        },
+        {
+          "mutant": "unsearched-fresh",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Verdict.other_blob_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Verdict.lean"
+          ],
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -81393,7 +81393,7 @@
           "changed": [
             "Extracted/WritfoldCore/Verdict.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -81405,19 +81405,7 @@
           "changed": [
             "Extracted/WritfoldCore/Verdict.lean"
           ],
-          "source": "observed",
-          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
-        },
-        {
-          "mutant": "rev-absent-gone",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Verdict.missing_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Verdict.lean"
-          ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -81429,7 +81417,19 @@
           "changed": [
             "Extracted/WritfoldCore/Verdict.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
+        },
+        {
+          "mutant": "rev-absent-gone",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Verdict.missing_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Verdict.lean"
+          ],
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -81801,7 +81801,7 @@
           "changed": [
             "Extracted/WritfoldCore/Verdict.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -82069,7 +82069,7 @@
           "changed": [
             "Extracted/WritfoldCore/Verdict/Locate.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -82332,7 +82332,7 @@
           "changed": [
             "Extracted/WritfoldCore/Verdict/Locate.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -87302,7 +87302,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan/Round.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -87604,7 +87604,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan/Round.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -87902,7 +87902,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan/Round.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -88640,7 +88640,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan/Round.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -89377,7 +89377,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan/Round.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -98465,6 +98465,18 @@
       },
       "mutant_results": [
         {
+          "mutant": "universe-attested-scope",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Units.universe_first"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Units.lean"
+          ],
+          "source": "carried",
+          "observed_at": "5da0a93c2e4b85c118bc8bcd8d0ab472860ba2ff"
+        },
+        {
           "mutant": "universe-partial-present",
           "status": "killed",
           "broken": [
@@ -98474,7 +98486,7 @@
             "Extracted/WritfoldCore/Types.lean",
             "Extracted/WritfoldCore/Units.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -98487,7 +98499,7 @@
             "Extracted/WritfoldCore/Types.lean",
             "Extracted/WritfoldCore/Units.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -98500,20 +98512,8 @@
             "Extracted/WritfoldCore/Types.lean",
             "Extracted/WritfoldCore/Units.lean"
           ],
-          "source": "observed",
-          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
-        },
-        {
-          "mutant": "universe-attested-scope",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Units.universe_first"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Units.lean"
-          ],
           "source": "carried",
-          "observed_at": "5da0a93c2e4b85c118bc8bcd8d0ab472860ba2ff"
+          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
     },
@@ -105572,18 +105572,6 @@
       },
       "mutant_results": [
         {
-          "mutant": "round-again-ignores-max",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Round.exit_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Plan/Round.lean"
-          ],
-          "source": "observed",
-          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
-        },
-        {
           "mutant": "round-exit-ignores-min",
           "status": "killed",
           "broken": [
@@ -105592,7 +105580,19 @@
           "changed": [
             "Extracted/WritfoldCore/Plan/Round.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
+        },
+        {
+          "mutant": "round-again-ignores-max",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Round.exit_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Plan/Round.lean"
+          ],
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -109679,7 +109679,7 @@
           "changed": [
             "Extracted/WritfoldCore/Pin.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -112880,7 +112880,7 @@
           "changed": [
             "Extracted/WritfoldCore/Verdict.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -121988,7 +121988,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan/Round.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -122291,7 +122291,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan/Round.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -123006,7 +123006,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan/Premise.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -123018,19 +123018,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan/Premise.lean"
           ],
-          "source": "observed",
-          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
-        },
-        {
-          "mutant": "premise-stale-undone",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Premise.stale_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Plan/Premise.lean"
-          ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -123042,7 +123030,19 @@
           "changed": [
             "Extracted/WritfoldCore/Plan/Premise.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
+        },
+        {
+          "mutant": "premise-stale-undone",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Premise.stale_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Plan/Premise.lean"
+          ],
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -127594,7 +127594,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan/Round.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -128438,7 +128438,7 @@
           "changed": [
             "Extracted/WritfoldCore/Plan/Round.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -136489,20 +136489,7 @@
             "Extracted/WritfoldCore/Gate.lean",
             "Extracted/WritfoldCore/Types.lean"
           ],
-          "source": "observed",
-          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
-        },
-        {
-          "mutant": "record-unread-same",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Gate.same_record_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Gate.lean",
-            "Extracted/WritfoldCore/Types.lean"
-          ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -136515,7 +136502,20 @@
             "Extracted/WritfoldCore/Gate.lean",
             "Extracted/WritfoldCore/Types.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
+        },
+        {
+          "mutant": "record-unread-same",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Gate.same_record_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Gate.lean",
+            "Extracted/WritfoldCore/Types.lean"
+          ],
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -175882,7 +175882,7 @@
           "changed": [
             "Extracted/WritfoldCore/Reroute.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -175894,7 +175894,7 @@
           "changed": [
             "Extracted/WritfoldCore/Reroute.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -175906,19 +175906,7 @@
           "changed": [
             "Extracted/WritfoldCore/Reroute.lean"
           ],
-          "source": "observed",
-          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
-        },
-        {
-          "mutant": "reroute-drop",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Reroute.admit_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Reroute.lean"
-          ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -175930,7 +175918,7 @@
           "changed": [
             "Extracted/WritfoldCore/Reroute.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -175942,7 +175930,7 @@
           "changed": [
             "Extracted/WritfoldCore/Reroute.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -175954,7 +175942,19 @@
           "changed": [
             "Extracted/WritfoldCore/Reroute.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
+        },
+        {
+          "mutant": "reroute-drop",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Reroute.admit_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Reroute.lean"
+          ],
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -175966,7 +175966,7 @@
           "changed": [
             "Extracted/WritfoldCore/Reroute.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -176387,18 +176387,6 @@
       },
       "mutant_results": [
         {
-          "mutant": "reroute-stranded",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Reroute.next_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Reroute.lean"
-          ],
-          "source": "observed",
-          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
-        },
-        {
           "mutant": "reroute-orphan",
           "status": "killed",
           "broken": [
@@ -176407,7 +176395,19 @@
           "changed": [
             "Extracted/WritfoldCore/Reroute.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
+        },
+        {
+          "mutant": "reroute-stranded",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Reroute.next_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Reroute.lean"
+          ],
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -176419,7 +176419,7 @@
           "changed": [
             "Extracted/WritfoldCore/Reroute.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -176840,6 +176840,18 @@
       },
       "mutant_results": [
         {
+          "mutant": "reroute-before",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Reroute.segment_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Reroute.lean"
+          ],
+          "source": "carried",
+          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
+        },
+        {
           "mutant": "reroute-backwards",
           "status": "killed",
           "broken": [
@@ -176848,7 +176860,7 @@
           "changed": [
             "Extracted/WritfoldCore/Reroute.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -176860,19 +176872,7 @@
           "changed": [
             "Extracted/WritfoldCore/Reroute.lean"
           ],
-          "source": "observed",
-          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
-        },
-        {
-          "mutant": "reroute-before",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Reroute.segment_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Reroute.lean"
-          ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -177301,19 +177301,7 @@
           "changed": [
             "Extracted/WritfoldCore/Reroute.lean"
           ],
-          "source": "observed",
-          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
-        },
-        {
-          "mutant": "reroute-return",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Reroute.inherit_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Reroute.lean"
-          ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -177325,7 +177313,19 @@
           "changed": [
             "Extracted/WritfoldCore/Reroute.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
+        },
+        {
+          "mutant": "reroute-return",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Reroute.inherit_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Reroute.lean"
+          ],
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -177754,19 +177754,7 @@
           "changed": [
             "Extracted/WritfoldCore/Reroute.lean"
           ],
-          "source": "observed",
-          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
-        },
-        {
-          "mutant": "reroute-bury",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Reroute.settled_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Reroute.lean"
-          ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         },
         {
@@ -177778,7 +177766,19 @@
           "changed": [
             "Extracted/WritfoldCore/Reroute.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
+        },
+        {
+          "mutant": "reroute-bury",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Reroute.settled_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Reroute.lean"
+          ],
+          "source": "carried",
           "observed_at": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
         }
       ]
@@ -189066,5 +189066,5 @@
       ]
     }
   ],
-  "commit": "bb3eecc5377361bb6679cfc84b9ae860dea0be34"
+  "commit": "30c956758c6521727691f3d96d6ca85060ea08c8"
 }
