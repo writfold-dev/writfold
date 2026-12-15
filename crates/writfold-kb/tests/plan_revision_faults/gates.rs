@@ -10,6 +10,7 @@ use writfold_kb::Verb;
 use writfold_kb::gate::checklist::Outcome;
 use writfold_kb::gate::statement::Kind;
 use writfold_kb::gate::{GateVerb, Say};
+use writfold_kb::plan::PlanVerb;
 use writfold_kb::write::Write;
 use writfold_kb::write::status::SetStatus;
 
@@ -102,7 +103,13 @@ fn equal_windows_reuse_records_but_closing_the_new_first_step_moves_the_boundary
     pass(&w)?;
     let old = parent(&w, ORIGINAL)?;
     let swap = revise(&old, ["build", "work", "check", "ship"]);
-    let (text, exit) = w.run(&w.request(swap))?;
+    check(&w.request(swap), 0)?;
+    let status = Verb::Plan(PlanVerb::Status {
+        run: Some(RUN.into()),
+        repo: Some(w.code.clone()),
+        gates: false,
+    });
+    let (text, exit) = w.run(&w.request(status))?;
     assert_eq!(exit, 0, "{text}");
     assert!(
         text.contains("change#1/build [current] met: backfill [satisfied], other [waived]"),
