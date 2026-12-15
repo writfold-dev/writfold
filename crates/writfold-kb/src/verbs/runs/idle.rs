@@ -58,9 +58,16 @@ fn names(dir: &Path, out: &mut Vec<String>) {
     }
 }
 
-/// Every recorded write's instant with what it was.
-fn stamps(session: &Session<'_>, rec: &Rec, at: &str) -> Vec<(i64, &'static str)> {
+struct Activity {
+    writes: Vec<(i64, &'static str)>,
+    tip: Option<String>,
+}
+
+/// Every recorded write's instant with what it was. Keep the epoch that
+/// supplied those times through publication, not a later read of the run.
+fn stamps(session: &Session<'_>, rec: &Rec, at: &str) -> Activity {
     let mut out = Vec::new();
+    let mut tip = None;
     if let Some(t) = rec.created.as_deref().and_then(crate::time::parse) {
         out.push((t, "created"));
     }
@@ -78,13 +85,14 @@ fn stamps(session: &Session<'_>, rec: &Rec, at: &str) -> Vec<(i64, &'static str)
         if dir == crate::plan::event::DIR && found.iter().any(|n| n.starts_with("revise-")) {
             // Only replayed revisions count. Chain order need not be clock order.
             let graph = crate::plan::fold::read(&session.ws.root, &run_dir, &rec.id);
+            tip = graph.tip;
             out.extend(graph.revisions.iter().filter_map(|(_, revision, _)| {
                 crate::time::parse(&revision.recorded).map(|t| (t, "plan revision"))
             }));
         }
     }
     out.extend(pins(&base.join(crate::plan::pin::DIR)).map(|t| (t, "policy pin")));
-    out
+    Activity { writes: out, tip }
 }
 
 /// The `recorded` instant of every policy pin: pin names carry no time.
@@ -136,7 +144,7 @@ pub fn idle(
         if left_out || project.is_some_and(|p| rec.project.as_deref() != Some(p)) {
             continue;
         }
-        let writes = stamps(session, &rec, &at);
+        let writes = stamps(session, &rec, &at).writes;
         let instants: Vec<i64> = writes.iter().map(|(t, _)| *t).collect();
         let Some((i, since)) = writfold_core::idle::idle(session.now, &instants, age) else {
             continue;
@@ -175,14 +183,14 @@ pub fn idle_runs(
     session: &Session<'_>,
     age: i64,
     project: Option<&str>,
-) -> Result<Vec<(Rec, String)>> {
+) -> Result<Vec<(Rec, String, Option<String>)>> {
     let mut found = Vec::new();
     for (rec, at) in runs::all(session)? {
         let state = runs::state(session, &rec);
         if state != "open" || project.is_some_and(|p| rec.project.as_deref() != Some(p)) {
             continue;
         }
-        let writes = stamps(session, &rec, &at);
+        let Activity { writes, tip } = stamps(session, &rec, &at);
         let instants: Vec<i64> = writes.iter().map(|(t, _)| *t).collect();
         let Some((i, since)) = writfold_core::idle::idle(session.now, &instants, age) else {
             continue;
@@ -193,11 +201,11 @@ pub fn idle_runs(
             shown(since),
             crate::time::stamp(last)
         );
-        found.push((last, rec, line));
+        found.push((last, rec, line, tip));
     }
     found.sort_by(|a, b| (a.0, &a.1.id).cmp(&(b.0, &b.1.id)));
     Ok(found
         .into_iter()
-        .map(|(_, rec, line)| (rec, line))
+        .map(|(_, rec, line, tip)| (rec, line, tip))
         .collect())
 }

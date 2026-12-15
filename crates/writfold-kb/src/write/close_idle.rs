@@ -47,8 +47,13 @@ pub fn run(ws: &Workspace, request: &Request, c: &CloseIdle, now: i64) -> Result
     let found = crate::verbs::runs::idle_runs(&session, age, c.project.as_deref())?;
     let mut answer = Answer::default();
     let (mut closing, mut skipped) = (0, 0);
-    for (rec, idle) in &found {
-        let (word, text) = one(&session, (&state, request), (rec, idle), (&note, c.dry_run))?;
+    for (rec, idle, tip) in &found {
+        let (word, text) = one(
+            &session,
+            (&state, request),
+            (rec, idle, tip.as_deref()),
+            (&note, c.dry_run),
+        )?;
         match word {
             "skip" => skipped += 1,
             _ => closing += 1,
@@ -87,7 +92,7 @@ pub fn run(ws: &Workspace, request: &Request, c: &CloseIdle, now: i64) -> Result
 fn one(
     session: &Session<'_>,
     (state, request): (&std::path::Path, &Request),
-    (rec, idle): (&crate::index::query::Rec, &String),
+    (rec, idle, tip): (&crate::index::query::Rec, &String, Option<&str>),
     (note, dry_run): (&str, bool),
 ) -> Result<(&'static str, String)> {
     match close::decide(session, rec, Way::Either, (false, Some(note)), &request.cwd) {
@@ -105,7 +110,11 @@ fn one(
                     repo: None,
                     incomplete: false,
                 };
-                let one = plan(session, &set, &request.cwd)?;
+                let mut one = plan(session, &set, &request.cwd)?;
+                one.ops.insert(
+                    0,
+                    crate::plan::recheck::epoch_guard(&crate::runs::dir(rec), &rec.id, tip),
+                );
                 atomic::apply(&session.ws.root, state, &one.ops, request.probe)?;
             }
             let word = if dry_run { "would close" } else { "closed" };

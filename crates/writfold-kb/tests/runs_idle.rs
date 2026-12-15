@@ -215,6 +215,63 @@ fn an_unverified_revision_timestamp_is_not_a_write() -> TestResult {
 }
 
 #[test]
+fn a_revision_between_selection_and_the_second_close_stops_the_batch() -> TestResult {
+    use std::path::PathBuf;
+    use std::sync::OnceLock;
+    use writfold_kb::error::KbError;
+    use writfold_kb::write::Step;
+
+    static MOVE: OnceLock<(PathBuf, PathBuf)> = OnceLock::new();
+    fn restore_revision(step: Step) {
+        if step == Step::Locked
+            && let Some((saved, path)) = MOVE.get()
+            && saved.exists()
+        {
+            assert!(std::fs::rename(saved, path).is_ok());
+        }
+    }
+    let w = revised()?;
+    let older = "run-20261101T000000Z-eeeeee";
+    run(&w, older, "harbor", "open", "2026-11-01T00:00:00Z")?;
+    let mut set = w.request(Verb::Plan(PlanVerb::Set {
+        template: Some("change".into()),
+        from: None,
+        run: Some(older.into()),
+        repo: Some(w.code.clone()),
+    }));
+    set.now = Some(NOW - 20);
+    let (text, exit) = w.run(&set)?;
+    assert_eq!(exit, 0, "{text}");
+    let graph = writfold_kb::plan::fold::read(&w.kb, &format!("runs/{FIXTURE}"), FIXTURE);
+    let path = w.kb.join(&graph.revisions.first().ok_or("no revision")?.0);
+    let saved = w.base.join("later");
+    std::fs::rename(&path, &saved)?;
+    MOVE.set((saved, path.clone()))
+        .map_err(|p| format!("probe already set: {p:?}"))?;
+    let mut request = w.request(Verb::Write(Write::CloseIdle(CloseIdle {
+        age: "2s".into(),
+        project: None,
+        note: "cleanup".into(),
+        dry_run: false,
+    })));
+    request.cwd = w.code.clone();
+    request.probe = restore_revision;
+    let result = writfold_kb::run(&request);
+    assert!(path.exists(), "first publication not reached");
+    assert!(
+        w.kb.join(format!("runs/{older}/writfold-run.json"))
+            .exists()
+    );
+    assert!(
+        !w.kb
+            .join(format!("runs/{FIXTURE}/writfold-run.json"))
+            .exists()
+    );
+    assert!(matches!(result, Err(KbError::Refused(why)) if why.contains("revision")));
+    Ok(())
+}
+
+#[test]
 fn bulk_close_waits_for_the_revised_run_to_be_idle() -> TestResult {
     let w = revised()?;
     let sidecar = w.kb.join(format!("runs/{FIXTURE}/writfold-run.json"));
