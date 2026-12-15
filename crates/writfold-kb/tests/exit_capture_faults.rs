@@ -230,7 +230,9 @@ fn replacing_the_filing_at_lock_does_not_replace_the_judged_pin() -> TestResult 
     let replacement = command(&w.kb.join(old))?;
     let judged = command(&w.kb.join(current))?;
     assert_ne!(replacement["digest"], judged["digest"]);
-    *REPLACE.lock().map_err(|_| "replacement lock poisoned")? =
+    *REPLACE
+        .lock()
+        .map_err(|e| format!("replacement lock: {e}"))? =
         Some((w.kb.join(old), w.kb.join(current)));
     let mut request = w.request(again(&w.code));
     request.probe = replace;
