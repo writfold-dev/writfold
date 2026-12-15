@@ -23,6 +23,7 @@
 //! step before it.
 use super::event::{Baseline, Done, Skip, Splice};
 use super::template::Template;
+pub(super) mod evidence;
 mod files;
 mod replay;
 mod snapshots;

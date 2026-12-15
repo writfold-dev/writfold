@@ -209,6 +209,7 @@ fn check_prefix(graph: &Graph, order: &[String], fixed: usize) -> Result<(), Str
 /// The tail has no following proposal to check it. Only a final pin with
 /// no published splice may be outstanding, and it cannot authorize revise.
 fn check_tip(graph: &Graph, policy: &Inventory) -> Result<(), String> {
+    super::evidence::validate(graph)?;
     let pending = !graph.pinned
         && policy.pending(graph)
         && graph

@@ -61,6 +61,7 @@ impl Revision {
 fn ordered(graph: &Graph, prefix: usize) -> bool {
     graph.obstruction.is_none()
         && graph.invalid.is_empty()
+        && super::fold::evidence::validate(graph).is_ok()
         && graph
             .steps
             .iter()
