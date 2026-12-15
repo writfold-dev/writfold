@@ -167,6 +167,11 @@ assumes validated, bound observations and canonical identities. It does
 not establish that a cited path still denotes the receipt originally seen,
 attribute an invocation to a round, or judge progress or admission.
 
+For #429 and #111, `Writfold/Conform/ExitHistory.lean` links `exit_history`
+to the sibling, fold and completeness laws. It checks each ordinal against
+its position even when the sibling is not a body. It does not compute the
+positions or count template uses: those are tested expansion inputs.
+
 The [capture prerequisite](../rfcs/2026-12-14-recorded-exits.md) (#429)
 is also kernel only. `Writfold/Conform/ExitCapture.lean` links
 `exit_capture::{repository_key,capture_exit}` to `Calculus/ExitCapture.lean`.

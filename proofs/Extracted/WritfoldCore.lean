@@ -28,12 +28,12 @@ public import Extracted.WritfoldCore.Delivery.Parts
 public import Extracted.WritfoldCore.Delivery.Parts.Types
 public import Extracted.WritfoldCore.Delivery.Types
 public import Extracted.WritfoldCore.Diag
-public import Extracted.WritfoldCore.ExitHistory
+public import Extracted.WritfoldCore.ExitBinding
 public import Extracted.WritfoldCore.ExitCapture
 public import Extracted.WritfoldCore.ExitCapture.Types
+public import Extracted.WritfoldCore.ExitHistory
 public import Extracted.WritfoldCore.ExitInputs
 public import Extracted.WritfoldCore.ExitInputs.Types
-public import Extracted.WritfoldCore.ExitBinding
 public import Extracted.WritfoldCore.Exits
 public import Extracted.WritfoldCore.Exits.Types
 public import Extracted.WritfoldCore.Extent
