@@ -120,8 +120,9 @@ runs/run-20261112T211025Z-7fe148/
   artifacts/           one file per checkpoint naming what the run made in an attached store
                        (checkpoint --artifact; built in v0.6.0-dev.8); its tokens are
                        citations that stale judges (from v0.6.0-dev.53)
-  plan/                the run graph's event log: one splice-, done- or skip- file per event
-                       (writfold-plan-event/1; see run-graph.md)
+  plan/                one splice-, done- or skip- file per event (writfold-plan-event/1
+                       until the first revision; /2 with route thereafter), and one
+                       revise-<hex>.json per revision (writfold-plan-revision/1; see run-graph.md)
   plan/templates/      the plan templates a run spliced, kept by digest
   plan/adoptions/      premises adopted on the record (plan repin --premise), one file each
   policy/              pins: the gate and required-step definitions the run adopted

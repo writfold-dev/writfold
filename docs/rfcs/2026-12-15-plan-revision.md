@@ -108,6 +108,30 @@ Reordering cannot certify a step or invalidate an otherwise applicable receipt.
   Report gaps on status and propagate failed route lookups to dependent reads.
   Register these words and the refusal site alongside implementation.
 
+### Recorded bytes and trust boundary
+
+`parent` is `sha256:` plus the lowercase SHA-256 of the compact canonical
+JSON array `["writfold:plan-parent:1",run,tip,events,pins]`. `tip` is null
+at genesis, otherwise the preceding revision's full digest. Each list is
+sorted by basename and holds `[basename,hex]` pairs, with bare lowercase
+SHA-256 of the raw file bytes. `events` contains ordinary events accumulated
+through that epoch. `pins` is the prefix in sequence order **before** sorting
+by basename. Preserve file bytes across clones, including line endings.
+
+The revision keys are `schema`, `run`, `previous`, `parent`, `policy` (pin
+count), `steps` (open paths in destination order), `by`, `reason`, `recorded`
+and `digest`. The digest covers the canonical object without `digest` and
+names `revise-<hex>.json`. A `/2` event's top-level `route` is the full
+revision digest, also covered by the event digest. `/1` has no such member.
+A raw event edit invalidates an existing parent even when the event's own
+canonical digest still holds. Earlier decisions bind their own policy prefix;
+new repins do not retroactively supply a different lock list.
+
+These checks assume trusted Git history. Replacing all the evidence together,
+or removing the last revision and every reference to it, cannot be detected
+from the resulting tree alone. Historical replay does not infer past live
+policy, run state or authenticated approval from today's checkout.
+
 ## Compatibility, alternatives and rollout
 
 Unrevised runs retain their existing event format. Upgrade all participants
