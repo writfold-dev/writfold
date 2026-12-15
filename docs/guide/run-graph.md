@@ -628,12 +628,17 @@ even if all four fields agree. The exit code describes the **reading**:
 
 Only a current mechanical command on one [declared repository](assets.md)
 can supply a witness. Its name and clone remote must uniquely identify the
-same declaration (an exact declared mirror also works). `repo:` scopes,
+same declaration (an exact declared mirror also works). Use `https://`,
+`ssh://`, `git://` or a plain SCP-style remote such as `git@host:org/repo`.
+Local paths, `file:` URLs and unsupported spellings such as IPv6 literals
+cannot supply this identity. Includes, URL rewrites, multiple URLs for a
+remote and worktree-specific configuration in the clone also withhold the
+key. Writfold does not contact the remote or verify who controls it.
+`repo:` scopes,
 record checks, statements, waivers and stale fallback receipts do not
 qualify. A comparison reads at most 4,096 premises per list; a longer
 list leaves the source unbound. Failure to capture does not block `again`.
-Older recordings can
-name a file without pinning its contents. The reader reports that gap;
+Older recordings can name a file without pinning its contents. The reader reports that gap;
 it never substitutes today's receipt or skips back to a readable pair.
 This assumes trusted KB history: content hashes cannot detect someone
 rewriting both the receipt and its witness together.

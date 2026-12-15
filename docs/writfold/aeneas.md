@@ -158,8 +158,8 @@ process boundaries exercised by the integration tests:
   kernel to `Calculus/PlanFresh.lean`, distinguishing an empty plan from
   a plan that could not be read.
 
-For dev.77, the [recorded exit comparison](../rfcs/2026-12-14-recorded-exits.md)
-(#111) is a kernel only. `Writfold/Conform/Exits.lean` links
+For dev.79.1, the [recorded exit comparison](../rfcs/2026-12-14-recorded-exits.md)
+(#111) uses the comparator first proved before dev.78. `Writfold/Conform/Exits.lean` links
 `exits::{delta,outcome_delta,compare}` to `Calculus/Exits.lean`: two
 consecutive observations in one context, receipt reuse separate from the
 subject, declared premises, definition and semantic outcome. The proof
@@ -172,8 +172,8 @@ to the sibling, fold and completeness laws. It checks each ordinal against
 its position even when the sibling is not a body. It does not compute the
 positions or count template uses: those are tested expansion inputs.
 
-The [capture prerequisite](../rfcs/2026-12-14-recorded-exits.md) (#429)
-is also kernel only. `Writfold/Conform/ExitCapture.lean` links
+[Prospective capture](../rfcs/2026-12-14-recorded-exits.md) (#429)
+has two proved operations. `Writfold/Conform/ExitCapture.lean` links
 `exit_capture::{repository_key,capture_exit}` to `Calculus/ExitCapture.lean`.
 One declaration must match both name and exact remote, with no competitor.
 A witness preserves the selected filing's path and pin only for a current

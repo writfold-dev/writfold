@@ -460,7 +460,7 @@ not run for this page (a proofs gate held the machine). `tauten-baseline.json` h
 ## Recorded loop exits after the inventories
 
 [The recorded-exit contract](../rfcs/2026-12-14-recorded-exits.md) (#429, #111)
-registers two sites before wiring. Neither decides advancement or judges today's plan.
+has two sites: `gate/capture.rs` and `plan/comparison.rs`. Neither decides advancement or judges today's plan.
 
 - **Capture.** `exit_capture::repository_key` selects a declaration from name
   and exact remote matches. `capture_exit` checks the selected filing and
