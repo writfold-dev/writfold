@@ -140,6 +140,20 @@ class Integrity:
         h.plan("use", "probe")
         self.route(h, (INVESTIGATE + "/probe#1/trace",) + STRATEGY)
 
+    def test_a_shortened_checkpoint_cannot_publish_a_backwards_boundary(self):
+        h, _, _ = self.revised("shortened")
+        checkpoint = h.plan_dir.parent / "checkpoint.md"
+        data = checkpoint.read_bytes()
+        checkpoint.write_bytes(b"")
+        before = files(h.pair)
+        for args in [("advance",), ("skip", "--reason", "not yet", "--by", BY),
+                     ("use", "probe")]:
+            with self.subTest(verb=args[0]):
+                self.assertIn("checkpoint", h.plan(*args, exit=3))
+                self.assertEqual(files(h.pair), before)
+        checkpoint.write_bytes(data)
+        h.plan("advance")
+
     def test_a_merged_close_can_leave_a_splice_pin_unreachable(self):
         h, tip, _ = self.revised("unreachable")
         h.plan("advance")
