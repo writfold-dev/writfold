@@ -29,6 +29,11 @@ def variants(h):
     event["again"] = False
     rewrite(splice, event)
     h.save("unintended")
+    # Omission of the *last* event leaves no ordinal gap to detect.
+    last = h.store / h.splice(max(h.events))
+    last.unlink()
+    last.symlink_to("a missing target")
+    h.save("linked-splice")
     duplicate(splice, "run")
     h.save("duplicate-event-key")
     duplicate(h.store / h.item(3)["evidence"], "run")
@@ -71,7 +76,7 @@ def variants(h):
 
 class Ambiguities:
     def test_no_result_from_an_ambiguous_or_unbound_history(self):
-        for case in ("gap", "collision", "duplicate-until", "unintended", "lost-snapshot",
+        for case in ("gap", "collision", "duplicate-until", "unintended", "lost-snapshot", "linked-splice",
                      "duplicate-include", "duplicate-event-key", "duplicate-receipt-key",
                      "conflicting-pin", "extra-premise", "duplicate-premise", "wrong-repository",
                      "missing-premises", "wrong-scope", "wrong-standing"):

@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from fixture import LAST, LOOP, PREMISES, URL, clone, files, git, kb
+from fixture import BINARY, LAST, LOOP, PREMISES, URL, call, clone, files, git, kb
 from history import History, read
 from ambiguity import Ambiguities
 
@@ -154,6 +154,24 @@ class Exits(Ambiguities, unittest.TestCase):
                     self.assertTrue(row["reason"])
                 else:
                     self.assertIsNone(row["reason"])
+
+    def test_one_indivisible_comparison_with_both_recorded_answers(self):
+        pair = self.readers[0]
+        h = self.history
+        args = ("plan", "compare", LOOP, "--gate", "fixed", "--round", "9",
+                "--run", h.run, "--at", h.at["original"])
+        small = kb(pair, *args, "--budget-tokens", "1")
+        self.assertEqual(small["rows"], [])
+        self.assertEqual(small["trailer"]["omitted"], 1)
+        budget = str(small["trailer"]["needs"])
+        row, = kb(pair, *args, "--budget-tokens", budget)["rows"]
+        self.assertEqual((row["prior"]["outcome"], row["current"]["outcome"]), ("fail", "pass"))
+        text = call(pair / "service", BINARY, "kb", *args, "--budget-tokens", budget,
+                    WRITFOLD_KB=str(pair / "kb"))
+        for value in ("distinct filings", "outcome=changed", "round 8 outcome=fail",
+                      "round 9 outcome=pass", h.splice(8), h.splice(9),
+                      h.receipt(8)["digest"], h.receipt(9)["digest"]):
+            self.assertIn(value, text)
 
     def test_unbound_is_not_a_pair(self):
         for rank, gate, case, reason in [
