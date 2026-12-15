@@ -6,6 +6,11 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.79
+
+- **Create an asset with declared fields** ([#419](https://github.com/writfold-dev/writfold/issues/419)). `kb record asset` accepts repeatable `--field KEY:TYPE=VALUE` arguments for extra `integer`, `boolean` and `string` fields. For example, `--field pg_version:integer=15` writes a number, not text. The writer checks the selected kind and its ancestors, rejects duplicate, protected and undeclared keys, and applies ordinary value and lifecycle checks before creating the file. Without `--field`, the existing writer is unchanged.
+- The [Harbor worksheet](ontology-journey.md#a-worksheet-from-the-declarations) reads `kb vocab --json` and shows how to enter the values. Creating an asset does not create its required links. TOML declarations and the JSON asset format are unchanged; no import, migration or external validator is needed.
+
 ## v0.6.0-dev.78
 
 - **Fix: a stale sixth citation is no longer hidden by the five-detail limit** ([#422](https://github.com/writfold-dev/writfold/issues/422)). `kb why` and a decision’s `kb context` now count the file’s citations separately from the details they show. They read cached evidence without starting checkers. A stale witness, an unknown or unchecked citation, or a cut scan gives exit 2. `--at` shows no citation verdicts.
