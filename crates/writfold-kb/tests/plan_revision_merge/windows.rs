@@ -9,6 +9,12 @@ use writfold_kb::write::Write;
 use writfold_kb::write::run::Checkpoint;
 
 fn records(work: &str) -> TestResult<World> {
+    let w = configured(&format!("\"start:\", \"research: backfill\", \"{work}\""))?;
+    success(advance(&w)?);
+    Ok(w)
+}
+
+fn configured(steps: &str) -> TestResult<World> {
     let w = world(&[])?;
     put(
         &w,
@@ -18,9 +24,7 @@ fn records(work: &str) -> TestResult<World> {
     put(
         &w,
         ".writfold/plans/change.toml",
-        &format!(
-            "schema = \"writfold-plan/1\"\nname = \"change\"\nsteps = [\"start:\", \"research: backfill\", \"{work}\"]\n"
-        ),
+        &format!("schema = \"writfold-plan/1\"\nname = \"change\"\nsteps = [{steps}]\n"),
     )?;
     put(
         &w,
@@ -28,7 +32,6 @@ fn records(work: &str) -> TestResult<World> {
         "schema = \"writfold-plan/1\"\nname = \"extra\"\nsteps = [\"child: backfill\"]\n",
     )?;
     success(set(&w, "change")?);
-    success(advance(&w)?);
     Ok(w)
 }
 
@@ -75,6 +78,22 @@ fn merged_parent_cannot_rewind_the_checkpoint_boundary_and_reuse_the_child_recei
     assert_eq!(splice, parent);
     assert_eq!(child.checked_sub(parent), Some(1));
     unresolved(&w)
+}
+
+#[test]
+fn returning_to_the_first_root_step_cannot_reuse_the_child_window() -> TestResult {
+    let w = configured("\"research: backfill\", \"work: backfill\"")?;
+    revise(&w, "work", "research")?;
+    let other = diverge(&w)?;
+    backfill(&other)?;
+    let text = success(advance(&other)?);
+    assert!(
+        text.contains("change#1/work [current] owes: backfill [stale]"),
+        "{text}"
+    );
+    backfill(&other)?;
+    success(advance(&other)?);
+    Ok(())
 }
 
 #[test]
