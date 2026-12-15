@@ -16,6 +16,8 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 pub const SCHEMA: &str = "writfold-plan-event/1";
+/// An ordinary event bound to the plan revision it followed.
+pub const ROUTED: &str = "writfold-plan-event/2";
 /// The directory of a run that holds its plan events.
 pub const DIR: &str = "plan";
 /// Template snapshots, by digest, under [`DIR`].

@@ -102,9 +102,28 @@ pub struct Graph {
     pub uses: Vec<Use>,
     /// Event files that are unreadable, invalid or name no step: (path, why).
     pub invalid: Vec<(String, String)>,
+    /// Exact current cut (not the digest of the latest revision).
+    pub parent: Option<String>,
+    pub tip: Option<String>,
+    pub pinned: bool,
+    pub policy_cut: usize,
+    /// KB path, decision and open paths before it, in chain order.
+    pub revisions: Vec<(String, super::revision::Revision, Vec<String>)>,
+    /// No route can be derived. This is not an unplanned run.
+    pub obstruction: Option<String>,
 }
 
 impl Graph {
+    /// A broken revision chain cannot supply a decision or a next step.
+    pub fn resolved(&self) -> crate::error::Result<()> {
+        if let Some(why) = &self.obstruction {
+            return Err(crate::error::KbError::Refused(format!(
+                "plan revision unresolved: {why}; reconcile the recorded history before continuing"
+            )));
+        }
+        Ok(())
+    }
+
     /// Whether the run has a plan at all.
     pub fn planned(&self) -> bool {
         !self.splices.is_empty()

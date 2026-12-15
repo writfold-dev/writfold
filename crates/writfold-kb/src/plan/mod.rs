@@ -46,6 +46,7 @@ pub mod records;
 pub mod refs;
 mod repin;
 pub mod required;
+pub mod revision;
 pub mod rounds;
 pub(crate) mod show;
 mod show_loop;
