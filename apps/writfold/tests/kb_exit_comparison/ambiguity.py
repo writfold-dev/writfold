@@ -13,6 +13,13 @@ def duplicate(path, field):
 
 def variants(h):
     plan = h.store / h.plan
+    manifest = plan.parent / "manifest.json"
+    manifest.unlink()
+    h.save("missing-manifest")
+    manifest.write_text('{"run_id":"decoy",' + manifest.read_text().lstrip()[1:])
+    h.save("duplicate-manifest-key")
+    manifest.write_text(manifest.read_text().replace(h.run, "run-decoy"))
+    h.save("other-manifest")
     for done in plan.glob("done-*.json"):
         done.unlink()
     h.save("missing-predecessors")
@@ -127,6 +134,7 @@ def repinned(h):
 class Ambiguities:
     def test_no_result_from_an_ambiguous_or_unbound_history(self):
         for case in ("gap", "collision", "duplicate-until", "unintended", "lost-snapshot", "linked-splice",
+                     "missing-manifest", "duplicate-manifest-key", "other-manifest",
                      "missing-predecessors", "case-alias", "gitlink-splice", "duplicate-include", "duplicate-event-key", "duplicate-receipt-key",
                      "conflicting-pin", "extra-premise", "duplicate-premise", "wrong-repository",
                      "missing-premises", "wrong-scope", "wrong-standing", *REPINS):

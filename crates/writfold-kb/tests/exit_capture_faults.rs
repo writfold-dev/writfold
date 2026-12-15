@@ -208,14 +208,14 @@ fn a_legacy_shape_is_not_backfilled_and_does_not_block_or_extend_a_round() -> Te
 /// valid receipt at the selected path must not supply the witness.
 #[test]
 fn replacing_the_filing_at_lock_does_not_replace_the_judged_pin() -> TestResult {
-    use std::cell::Cell;
+    use std::sync::Mutex;
     use writfold_kb::write::Step;
-    thread_local! {
-        static REPLACE: Cell<Option<(PathBuf, PathBuf)>> = const { Cell::new(None) };
-    }
+    // Only this test installs `replace` as its request-local probe.
+    static REPLACE: Mutex<Option<(PathBuf, PathBuf)>> = Mutex::new(None);
     fn replace(step: Step) {
         if step == Step::Locked
-            && let Some((from, to)) = REPLACE.take()
+            && let Ok(mut next) = REPLACE.lock()
+            && let Some((from, to)) = next.take()
         {
             assert!(fs::rename(from, to).is_ok());
         }
@@ -230,7 +230,8 @@ fn replacing_the_filing_at_lock_does_not_replace_the_judged_pin() -> TestResult 
     let replacement = command(&w.kb.join(old))?;
     let judged = command(&w.kb.join(current))?;
     assert_ne!(replacement["digest"], judged["digest"]);
-    REPLACE.set(Some((w.kb.join(old), w.kb.join(current))));
+    *REPLACE.lock().map_err(|_| "replacement lock poisoned")? =
+        Some((w.kb.join(old), w.kb.join(current)));
     let mut request = w.request(again(&w.code));
     request.probe = replace;
     let (text, exit) = w.run(&request)?;
