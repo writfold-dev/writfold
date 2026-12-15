@@ -6,26 +6,26 @@ use super::{
 };
 use crate::support::{TestResult, World};
 use serde_json::Value;
-use std::cell::Cell;
 use std::fs;
+use std::sync::Mutex;
 use writfold_kb::Verb;
 use writfold_kb::plan::PlanVerb;
 use writfold_kb::write::status::SetStatus;
 use writfold_kb::write::{Step, Write};
 
-// Probe is a synchronous function pointer. Keep concurrent tests independent.
-thread_local! {
-    static INJECT: Cell<Option<(Step, Files)>> = const { Cell::new(None) };
-}
+// Only delayed requests install this synchronous function pointer.
+// Serialize their injections, not the unrelated fixture or writer work.
+static DELAYED: Mutex<()> = Mutex::new(());
+static INJECT: Mutex<Option<(Step, Files)>> = Mutex::new(None);
 
 fn inject(step: Step) {
-    let Some((at, writes)) = INJECT.take() else {
+    let Ok(mut pending) = INJECT.lock() else {
         return;
     };
-    if step != at {
-        INJECT.set(Some((at, writes)));
+    let Some((_, writes)) = pending.take_if(|(at, _)| step == *at) else {
         return;
-    }
+    };
+    drop(pending);
     for (path, bytes) in writes {
         assert!(!path.exists(), "already present: {}", path.display());
         let result = fs::write(&path, bytes);
@@ -55,10 +55,15 @@ fn delayed(w: &World, verb: Verb, step: Step, writes: &Files, exit: u8) -> TestR
     expected.extend(writes.clone());
     let mut request = w.request(verb);
     request.probe = inject;
-    INJECT.set(Some((step, writes.clone())));
+    let _single = DELAYED.lock().map_err(|e| format!("request lock: {e}"))?;
+    *INJECT.lock().map_err(|e| format!("probe lock: {e}"))? = Some((step, writes.clone()));
     let result = check(&request, exit);
+    let pending = INJECT
+        .lock()
+        .map_err(|e| format!("probe lock: {e}"))?
+        .take();
     assert!(
-        INJECT.take().is_none(),
+        pending.is_none(),
         "{:?} never reached {step:?}",
         request.verb
     );
