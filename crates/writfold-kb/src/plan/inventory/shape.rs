@@ -65,6 +65,30 @@ fn cover(name: &str) -> Option<&str> {
     Some(path)
 }
 
+/// The interrupted `use` must still be the next splice at the same
+/// destination. Required end templates attach to the root, not a step.
+pub(super) fn retry(graph: &crate::plan::fold::Graph, pin: &Pin) -> bool {
+    let [name] = pin.covers.as_slice() else {
+        return false;
+    };
+    let Some(path) = cover(name) else {
+        return false;
+    };
+    let (parent, slot) = match path.rsplit_once('~') {
+        None => ("", path),
+        Some((encoded, slot)) => {
+            let Some(step) = graph.current().and_then(|i| graph.steps.get(i)) else {
+                return false;
+            };
+            if crate::plan::event::encode(&step.path) != encoded {
+                return false;
+            }
+            (step.path.as_str(), slot)
+        }
+    };
+    instance(slot).is_some_and(|(_, ordinal)| ordinal == graph.next_ordinal(parent))
+}
+
 fn roots(pin: &Pin) -> bool {
     let mut names = BTreeSet::new();
     for (number, covered) in (1..).zip(&pin.covers) {

@@ -208,6 +208,7 @@ pub(super) fn checked_write(
     (planned, decided): (&[Planned], Decided),
     now: i64,
 ) -> Result<Vec<String>> {
+    super::write::checkpoint(loaded)?;
     for p in planned {
         if fold::depth(&p.parent) + p.closure.height > writfold_core::plan::MAX_DEPTH {
             return Err(too_deep(&p.closure.top.name, &p.parent));

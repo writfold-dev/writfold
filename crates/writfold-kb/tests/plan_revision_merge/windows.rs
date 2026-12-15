@@ -35,11 +35,13 @@ fn configured(steps: &str) -> TestResult<World> {
     Ok(w)
 }
 
-fn backfill(w: &World) -> TestResult {
+fn backfill(w: &World, task: &str) -> TestResult {
     let checkpoint = Write::Checkpoint(Checkpoint {
         run: Some(RUN.into()),
         new_run: None,
-        note: "Checked ⟦cite kind=record path=ktlo/2026/hbr-101-slow-ledger-flush.md state=in-progress⟧".into(),
+        note: format!(
+            "Checked {task} ⟦cite kind=record path=ktlo/2026/hbr-101-slow-ledger-flush.md state=in-progress⟧"
+        ),
         artifacts: Vec::new(),
     });
     success(call(w, Verb::Write(checkpoint))?);
@@ -67,7 +69,7 @@ fn merged_parent_cannot_rewind_the_checkpoint_boundary_and_reuse_the_child_recei
     revise(&w, "work", "research")?;
     let other = diverge(&w)?;
     success(advance(&w)?);
-    backfill(&other)?;
+    backfill(&other, "child")?;
     success(advance(&other)?);
     merge(&w, &other)?;
     // Post-order is child then work. Using work's older end for research
@@ -85,13 +87,13 @@ fn returning_to_the_first_root_step_cannot_reuse_the_child_window() -> TestResul
     let w = configured("\"research: backfill\", \"work: backfill\"")?;
     revise(&w, "work", "research")?;
     let other = diverge(&w)?;
-    backfill(&other)?;
+    backfill(&other, "child")?;
     let text = success(advance(&other)?);
     assert!(
         text.contains("change#1/work [current] owes: backfill [stale]"),
         "{text}"
     );
-    backfill(&other)?;
+    backfill(&other, "parent")?;
     success(advance(&other)?);
     Ok(())
 }
@@ -99,7 +101,7 @@ fn returning_to_the_first_root_step_cannot_reuse_the_child_window() -> TestResul
 #[test]
 fn swapping_open_steps_preserves_the_same_window_until_the_first_close() -> TestResult {
     let w = records("work: backfill")?;
-    backfill(&w)?;
+    backfill(&w, "work")?;
     revise(&w, "work", "research")?;
     let text = success(advance(&w)?);
     assert!(

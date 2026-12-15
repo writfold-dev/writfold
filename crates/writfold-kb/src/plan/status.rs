@@ -29,6 +29,9 @@ pub(super) fn status(session: &Session<'_>, loaded: &Loaded, gates: bool) -> Res
         )?),
         _ => loaded.judged(session)?,
     };
+    if graph.tip.is_some() && !graph.pinned {
+        answer.notes.push("an interrupted splice is pending; retry the same plan use or plan again before closing this step".into());
+    }
     if judged.is_none() && graph.planned() {
         answer
             .notes

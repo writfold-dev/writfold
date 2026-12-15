@@ -95,6 +95,13 @@ impl Inventory {
         splices.is_empty()
     }
 
+    /// Whether the unmatched use can still land in its recorded slot.
+    pub fn retryable(&self, graph: &Graph) -> bool {
+        self.pins
+            .last()
+            .is_some_and(|pin| super::shape::retry(graph, pin))
+    }
+
     /// The writer publishes the pin before any splice. Permit an ordinary
     /// retry only if that one final pin is all that remains unmatched.
     pub fn pending(&self, graph: &Graph) -> bool {

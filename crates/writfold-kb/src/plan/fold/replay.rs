@@ -210,13 +210,7 @@ fn check_prefix(graph: &Graph, order: &[String], fixed: usize) -> Result<(), Str
 /// no published splice may be outstanding, and it cannot authorize revise.
 fn check_tip(graph: &Graph, policy: &Inventory) -> Result<(), String> {
     super::evidence::validate(graph)?;
-    let pending = !graph.pinned
-        && policy.pending(graph)
-        && graph
-            .policy_cut
-            .checked_sub(1)
-            .is_some_and(|n| policy.pinned(graph, n));
-    if graph.parent.is_none() || !(graph.pinned || pending) {
+    if graph.parent.is_none() || !(graph.pinned || policy.pending(graph)) {
         return Err("incomplete policy history".into());
     }
     let mut paths = BTreeSet::new();
@@ -244,6 +238,11 @@ fn check_tip(graph: &Graph, policy: &Inventory) -> Result<(), String> {
         || disorder::find(graph).count() != 0
     {
         return Err("ambiguous splice order".into());
+    }
+    // Validate the ordinal inventory before computing a retry's next slot.
+    let reachable = graph.pinned || policy.retryable(graph);
+    if !reroute::settled(!graph.pinned, reachable, false) {
+        return Err("the destination of an interrupted splice is no longer reachable".into());
     }
     Ok(())
 }

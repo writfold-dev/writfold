@@ -162,10 +162,32 @@ fn loop_rounds(graph: &super::fold::Graph, at: usize, facts: &[GateFact]) -> Res
     }
 }
 
+/// Never file a new boundary behind the recorded beginning of this step.
+/// This protects both single-event closes and the first file of a splice.
+pub(super) fn checkpoint(loaded: &Loaded) -> Result<()> {
+    let graph = &loaded.graph;
+    if graph.tip.is_some()
+        && let Some(step) = graph
+            .current()
+            .and_then(|i| graph.steps.get(i))
+            .or_else(|| graph.steps.last())
+    {
+        let boundary = step.end().unwrap_or(&step.begin).entries;
+        if !writfold_core::reroute::segment(0, boundary, loaded.records.baseline().entries, true) {
+            return Err(KbError::Refused(format!(
+                "checkpoint history is shorter than the recorded boundary at {}; restore the missing entries before continuing",
+                step.path
+            )));
+        }
+    }
+    Ok(())
+}
+
 /// Refuse to close the plan's last open step while a required template
 /// (named by the live file or locked by the run's pin) is missing from it
 /// ([`writfold_core::plan::close_check`]).
 pub(super) fn complete_guard(ws: &Workspace, loaded: &Loaded, at: usize) -> Result<()> {
+    checkpoint(loaded)?;
     let mut nodes = loaded.graph.nodes();
     if let Some(node) = nodes.get_mut(at) {
         node.done = true;
@@ -177,6 +199,12 @@ pub(super) fn complete_guard(ws: &Workspace, loaded: &Loaded, at: usize) -> Resu
         .map(|s| (s.top.as_path(), s.name.as_str()));
     let required = required::find(&ws.root, repo)?;
     let (pins, _) = super::pin::read(&ws.root, &runs::dir(&loaded.rec), &loaded.rec.id);
+    let pending = super::pin::leftover(&ws.root, &pins);
+    if !writfold_core::reroute::settled(pending, true, true) {
+        return Err(KbError::Refused(
+            "an interrupted splice is still pending; retry it before closing this step".into(),
+        ));
+    }
     let mut names: Vec<String> = (required.start.iter())
         .chain(&required.end)
         .cloned()
