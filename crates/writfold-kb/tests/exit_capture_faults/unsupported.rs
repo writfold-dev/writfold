@@ -103,14 +103,69 @@ fn competing_remote_and_unsupported_config_cannot_supply_keys() -> TestResult {
     Ok(())
 }
 
+const LOCAL: &str = "/tmp/demo-service.git";
+const MIRROR: &str = "git@example.invalid:org/demo-service.git";
+
+fn declare(w: &World, name: &str, primary: &str, mirror: &str) -> TestResult {
+    fs::write(
+        w.kb.join(format!(".writfold/repos/{name}.toml")),
+        format!(
+            "schema = \"writfold-repo/1\"\nname = \"{name}\"\nurl = \"{primary}\"\nmirrors = [\"{mirror}\"]\n"
+        ),
+    )?;
+    Ok(())
+}
+
+#[test]
+fn a_local_primary_is_not_an_identity_even_via_a_network_mirror() -> TestResult {
+    for remote in [LOCAL, MIRROR] {
+        let w = looping()?;
+        declare(&w, "demo-service", LOCAL, MIRROR)?;
+        git(&w.code, &["remote", "set-url", "origin", remote])?;
+        let evidence = run(&w)?;
+        let receipt = command(&w.kb.join(&evidence))?;
+        assert!(
+            receipt["subject"].get("repository_key").is_none(),
+            "{remote}"
+        );
+        without_witness(&w, &evidence)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn a_matching_local_mirror_cannot_bind_at_capture_or_judgment() -> TestResult {
+    let w = looping()?;
+    declare(&w, "demo-service", URL, LOCAL)?;
+    git(&w.code, &["remote", "set-url", "origin", LOCAL])?;
+    let receipt = command(&w.kb.join(run(&w)?))?;
+    assert!(receipt["subject"].get("repository_key").is_none());
+    git(&w.code, &["remote", "set-url", "origin", URL])?;
+    let evidence = run(&w)?;
+    repository_key(&command(&w.kb.join(&evidence))?)?;
+    git(&w.code, &["remote", "set-url", "origin", LOCAL])?;
+    without_witness(&w, &evidence)
+}
+
+#[test]
+fn a_competing_local_match_is_not_filtered_out() -> TestResult {
+    let w = setup()?;
+    declare(&w, "other", LOCAL, MIRROR)?;
+    git(&w.code, &["remote", "add", "backup", LOCAL])?;
+    let receipt = command(&w.kb.join(run(&w)?))?;
+    assert!(receipt["subject"].get("repository_key").is_none());
+    Ok(())
+}
+
 #[test]
 fn alias_and_mirror_bind_the_canonical_name_and_primary_url() -> TestResult {
     let w = looping()?;
+    declare(&w, "other", LOCAL, "../other.git")?;
     let alias = format!(
-        "schema = \"writfold-repo/1\"\nname = \"org/demo\"\naliases = [\"demo-service\"]\nurl = \"{URL}\"\nmirrors = [\"mirror\"]\n"
+        "schema = \"writfold-repo/1\"\nname = \"org/demo\"\naliases = [\"demo-service\"]\nurl = \"{URL}\"\nmirrors = [\"{MIRROR}\"]\n"
     );
     fs::write(w.kb.join(".writfold/repos/demo-service.toml"), alias)?;
-    git(&w.code, &["remote", "set-url", "origin", "mirror"])?;
+    git(&w.code, &["remote", "set-url", "origin", MIRROR])?;
     let evidence = run(&w)?;
     let receipt = command(&w.kb.join(&evidence))?;
     let identity = format!(r#"["repository","org/demo","{URL}"]"#);

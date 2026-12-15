@@ -1,5 +1,7 @@
 //! The optional binding needs a complete declaration and remote inventory.
 //! Do not change how ordinary judgments locate or name the subject.
+mod remote;
+
 use super::super::{receipt, subject::Subject};
 use crate::declared;
 use std::fs;
@@ -27,12 +29,24 @@ impl Inventory {
         let mut keys = Vec::new();
         let mut candidates = Vec::new();
         for d in all {
+            // Match literally before checking the spelling. Filtering out a
+            // local match could hide a competing declaration from the kernel.
+            let named = d.names(&subject.name);
+            let primary = urls.contains(&d.url);
+            let mut mirror = false;
+            for url in d.mirrors.iter().filter(|url| urls.contains(url)) {
+                remote::nonlocal(url).then_some(())?;
+                mirror = true;
+            }
+            if (named || primary || mirror) && !remote::nonlocal(&d.url) {
+                return None;
+            }
             let tagged = serde_json::json!(["repository", d.name, d.url]);
             let digest = receipt::sha(receipt::canonical(&tagged).as_bytes());
             candidates.push(Candidate {
-                named: d.names(&subject.name),
-                primary: urls.contains(&d.url),
-                mirror: d.mirrors.iter().any(|url| urls.contains(url)),
+                named,
+                primary,
+                mirror,
                 key: keys.len(),
             });
             keys.push(digest);
