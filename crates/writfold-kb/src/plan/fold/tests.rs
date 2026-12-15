@@ -72,6 +72,7 @@ fn revise(root: &Path, g: &Graph, paths: &[&str]) -> Result<PathBuf> {
     Ok(path)
 }
 
+#[cfg(test)]
 fn fixture(name: &str, test: impl FnOnce(&Path, &Graph) -> Result) -> Result {
     let root = std::env::temp_dir().join(format!("plan-replay-{name}-{}", std::process::id()));
     fs::create_dir(&root)?;
@@ -116,6 +117,7 @@ fn done(root: &Path, path: &str, tip: Option<&str>) -> Result {
     )
 }
 
+#[cfg(test)]
 fn blocked(root: &Path) {
     let g = graph(root);
     assert!(
