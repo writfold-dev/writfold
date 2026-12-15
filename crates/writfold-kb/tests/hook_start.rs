@@ -86,10 +86,14 @@ fn state(w: &World) -> std::path::PathBuf {
 /// The fixture with two gates, a two-step plan on the run, and the run
 /// as the current run.
 fn planned() -> TestResult<World> {
+    planned_with(PLAN)
+}
+
+fn planned_with(template: &str) -> TestResult<World> {
     let w = world(&[])?;
     put(&w.kb.join(".writfold/gates/unit.toml"), UNIT)?;
     put(&w.kb.join(".writfold/gates/reflected.toml"), REFLECTED)?;
-    put(&w.kb.join(".writfold/plans/change.toml"), PLAN)?;
+    put(&w.kb.join(".writfold/plans/change.toml"), template)?;
     let set = PlanVerb::Set {
         template: Some("change".into()),
         from: None,
@@ -111,6 +115,71 @@ fn plan_position_at_start_and_after_compaction() -> TestResult {
     let compact = start(&w, "compact")?;
     assert!(!compact.contains("Writfold KB brief"), "{compact}");
     golden("hook-session-start-compact.txt", &compact)
+}
+
+#[test]
+fn compaction_keeps_the_summary_when_revision_history_fills_the_page() -> TestResult {
+    let w = planned_with(
+        "schema = \"writfold-plan/1\"\nname = \"change\"\nsteps = [\"build:\", \"test:\"]\n",
+    )?;
+    let mut status = w.request(Verb::Plan(PlanVerb::Status {
+        run: Some(RUN.into()),
+        repo: None,
+        gates: false,
+    }));
+    status.cwd = w.code.clone();
+    status.budget = writfold_kb::hook::PLAN_BUDGET;
+    let (before, _) = w.run(&status)?;
+    let parent = before
+        .split_whitespace()
+        .find_map(|word| word.strip_prefix("parent="))
+        .ok_or("no revision parent")?;
+    let revise = PlanVerb::Revise {
+        run: RUN.into(),
+        parent: parent.into(),
+        steps: vec!["change#1/test".into(), "change#1/build".into()],
+        reason: "é".repeat(1500),
+        by: "reviewer".into(),
+        repo: Some(w.code.clone()),
+    };
+    let advance = PlanVerb::Advance {
+        run: Some(RUN.into()),
+        repo: Some(w.code.clone()),
+    };
+    for verb in [revise, advance.clone(), advance] {
+        let (text, exit) = w.run(&w.request(Verb::Plan(verb)))?;
+        assert_eq!(exit, 0, "{text}");
+    }
+    let plans = w.kb.join(".writfold/plans");
+    put(
+        &plans.join("publish.toml"),
+        "schema = \"writfold-plan/1\"\nname = \"publish\"\nsteps = [\"ship:\"]\n",
+    )?;
+    put(
+        &plans.join("required.toml"),
+        "schema = \"writfold-plan-required/1\"\nend = [\"publish\"]\n",
+    )?;
+    let (page, _) = w.run(&status)?;
+    assert_eq!(page.matches(" [done] ").count(), 2, "{page}");
+    assert!(page.contains("shown=2 omitted=2"), "{page}");
+    assert!(page.contains("summary=incomplete"), "{page}");
+    for source in ["compact", "startup"] {
+        let context = start(&w, source)?;
+        assert!(
+            context.contains(&format!("for run {RUN}: plan incomplete")),
+            "{context}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn compaction_is_silent_on_an_unreadable_revision() -> TestResult {
+    let w = planned()?;
+    let file = format!("runs/{RUN}/plan/revise-{}.json", "a".repeat(64));
+    put(&w.kb.join(file), "{}")?;
+    assert!(start(&w, "compact")?.is_empty());
+    Ok(())
 }
 
 /// The run part is the run's packet, word for word, as `resume --packet`

@@ -4,9 +4,9 @@
 //!
 //! Kept: the `[current]` step with its `read:` and `next:` lines, and each
 //! done step shown `!stale` with its `why:` line. Dropped: the later steps,
-//! the `done:` lines, notes and the trailer. A plan whose every step is
-//! closed is one line saying how it ended (its summary row); a run without
-//! a plan, nothing.
+//! the `done:` lines and notes. Without a visible current step, show the
+//! plan's summary row or, if paged out, the trailer's summary word. A run
+//! without a plan contributes nothing.
 
 /// One answer row: its first line and its indented lines.
 fn rows(text: &str) -> Vec<Vec<&str>> {
@@ -23,22 +23,30 @@ fn rows(text: &str) -> Vec<Vec<&str>> {
     out
 }
 
-/// The position block from a `plan status` answer; `None` without steps.
+/// Only the final trailer describes the whole plan, even when no row fits.
+fn trailer_field<'a>(status: &'a str, prefix: &str) -> Option<&'a str> {
+    status
+        .lines()
+        .next_back()?
+        .strip_prefix("# coverage=")?
+        .split_whitespace()
+        .find_map(|word| word.strip_prefix(prefix))
+        .filter(|value| !value.is_empty())
+}
+
+/// The position block from a `plan status` answer; `None` without a plan.
 /// `header` opens the block (it names where the lines came from).
 pub fn block(status: &str, run: &str, header: &str) -> Option<String> {
     let steps: Vec<Vec<&str>> = rows(status)
         .into_iter()
         .filter(|r| r[0].starts_with("step "))
         .collect();
-    if steps.is_empty() {
-        return None;
-    }
-    let total = steps.len();
-    let current = steps.iter().position(|r| r[0].contains(" [current] "));
-    let mut text = match current {
-        Some(i) => format!("\n{header} for run {run}: step {}/{total}\n", i + 1),
-        None => return Some(ended(status, run, header, total)),
+    let Some(i) = steps.iter().position(|r| r[0].contains(" [current] ")) else {
+        let line = summary(status)?;
+        return Some(format!("\n{header} for run {run}: {line}\n"));
     };
+    let total = trailer_field(status, "steps=")?;
+    let mut text = format!("\n{header} for run {run}: step {}/{total}\n", i + 1);
     let wanted = |row: &&Vec<&str>| row[0].contains(" [current] ") || row[0].ends_with(" !stale");
     for row in steps.iter().filter(wanted) {
         text.push_str(row[0]);
@@ -53,23 +61,17 @@ pub fn block(status: &str, run: &str, header: &str) -> Option<String> {
     Some(text)
 }
 
-/// Every step closed: the plan's summary row when `plan status` gives one
-/// (`plan complete-with-exceptions 3 steps: …`), else the step count.
-fn ended(status: &str, run: &str, header: &str, total: usize) -> String {
-    let summary = rows(status)
-        .into_iter()
-        .find(|r| r[0].starts_with("plan "))
-        .map(|r| {
-            r[0].rsplit_once(" @")
-                .map_or(r[0], |(head, _)| head)
-                .to_owned()
-        });
-    match summary {
-        Some(line) => format!("\n{header} for run {run}: {line}\n"),
-        None => format!(
-            "\n{header} for run {run}: complete, every step is done or skipped ({total} steps)\n"
-        ),
+/// Closed steps alone do not establish completion: required work can be missing.
+fn summary(status: &str) -> Option<String> {
+    if let Some(line) = status.lines().find(|line| line.starts_with("plan ")) {
+        return Some(
+            line.rsplit_once(" @")
+                .map_or(line, |(head, _)| head)
+                .to_owned(),
+        );
     }
+    let word = trailer_field(status, "summary=")?;
+    Some(format!("plan {word}"))
 }
 
 #[cfg(test)]
@@ -79,14 +81,14 @@ mod tests {
     const STATUS: &str = "step c#1/research [done] backfilled [satisfied] @a:1\n  done: recorded x\n\
 step c#1/implement [done] unit [stale] @b:1 !stale\n  why: no longer holds: unit [stale]\n  done: recorded y\n\
 step c#1/review [current] owes: review [open] @c:1\n  next: writfold kb gate attest review --statement TEXT --by WHO\n\
-step c#1/reflect [later] gates: reflected @c:1\n# note: plan c\n# coverage=complete\n";
+step c#1/reflect [later] gates: reflected @c:1\n# note: plan c\n# coverage=partial steps=5 summary=incomplete\n";
 
     #[test]
     fn current_and_stale_steps_only() {
         let found = block(STATUS, "run-1", "Plan position").unwrap_or_default();
         assert_eq!(
             found,
-            "\nPlan position for run run-1: step 3/4\n\
+            "\nPlan position for run run-1: step 3/5\n\
 step c#1/implement [done] unit [stale] @b:1 !stale\n  why: no longer holds: unit [stale]\n\
 step c#1/review [current] owes: review [open] @c:1\n  next: writfold kb gate attest review --statement TEXT --by WHO\n"
         );
@@ -104,12 +106,25 @@ step c#1/review [current] owes: review [open] @c:1\n  next: writfold kb gate att
     }
 
     #[test]
-    fn complete_and_absent() {
-        let done = "step c#1/a [done] no gates @a:1\n  done: recorded x\n# trailer\n";
+    fn summary_survives_a_page_with_no_visible_current_step() {
+        let page =
+            "step c#1/a [done] no gates @a:1\n# coverage=partial steps=2 summary=incomplete\n";
         assert_eq!(
-            block(done, "run-1", "Plan").as_deref(),
-            Some("\nPlan for run run-1: complete, every step is done or skipped (1 steps)\n")
+            block(page, "run-1", "Plan").as_deref(),
+            Some("\nPlan for run run-1: plan incomplete\n")
         );
+        let empty = "# coverage=partial shown=0 steps=1 summary=complete-stale needs=700\n";
+        assert_eq!(
+            block(empty, "run-1", "Plan").as_deref(),
+            Some("\nPlan for run run-1: plan complete-stale\n")
+        );
+    }
+
+    #[test]
+    fn no_summary_is_not_completion() {
+        let done =
+            "step c#1/a [done] no gates @a:1\n# note: summary=complete\n# coverage=partial\n";
+        assert_eq!(block(done, "run-1", "Plan"), None);
         assert_eq!(
             block(
                 "# note: run run-1 has no plan\n# trailer\n",

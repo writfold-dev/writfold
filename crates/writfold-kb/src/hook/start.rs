@@ -173,7 +173,8 @@ fn with_inbox(parts: Vec<(Part, String)>, root: &Path, local: &Path) -> Vec<(Par
     }
 }
 
-/// The plan position block of the current run, if it has a plan.
+/// The plan position block of the current run, if it has a plan. Keep the
+/// trailer: the summary row need not fit within `PLAN_BUDGET`.
 fn plan_block(ws: &Workspace, cwd: &Path, now: i64, run: &str, header: &str) -> Option<String> {
     let status = Verb::Plan(PlanVerb::Status {
         gates: false,
