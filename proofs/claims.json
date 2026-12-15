@@ -4636,7 +4636,7 @@
           "changed": [
             "Extracted/WritfoldCore/Bytes.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -22336,7 +22336,7 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -22786,7 +22786,7 @@
             "Extracted/WritfoldCore/Gate.lean",
             "Extracted/WritfoldCore/Types.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -23235,7 +23235,7 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -23507,7 +23507,7 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -23938,19 +23938,7 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "current-ignores-bound",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Gate.current_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Gate.lean"
-          ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -23962,7 +23950,19 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "current-ignores-bound",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Gate.current_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Gate.lean"
+          ],
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -24653,7 +24653,7 @@
       },
       "mutant_results": [
         {
-          "mutant": "evidence-accepts-empty-content",
+          "mutant": "evidence-ignores-definition",
           "status": "killed",
           "broken": [
             "Writfold.Core.Gate.evidence_spec"
@@ -24661,7 +24661,7 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -24673,11 +24673,11 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
-          "mutant": "evidence-ignores-definition",
+          "mutant": "evidence-accepts-empty-content",
           "status": "killed",
           "broken": [
             "Writfold.Core.Gate.evidence_spec"
@@ -24685,7 +24685,7 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -25360,7 +25360,7 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -25958,7 +25958,7 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -27333,18 +27333,6 @@
       },
       "mutant_results": [
         {
-          "mutant": "kept-ignores-answered",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Gate.outcome_kept_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Gate.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
           "mutant": "kept-missing-passes",
           "status": "killed",
           "broken": [
@@ -27353,19 +27341,7 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "kept-fail-unknown",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Gate.outcome_kept_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Gate.lean"
-          ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -27378,7 +27354,31 @@
             "Extracted/WritfoldCore/Gate.lean",
             "Extracted/WritfoldCore/Types.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "kept-fail-unknown",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Gate.outcome_kept_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Gate.lean"
+          ],
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "kept-ignores-answered",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Gate.outcome_kept_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Gate.lean"
+          ],
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -29259,7 +29259,7 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -29272,7 +29272,7 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -30659,30 +30659,6 @@
       },
       "mutant_results": [
         {
-          "mutant": "outcome-any-exit-passes",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Gate.outcome_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Gate.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "outcome-ignores-answered",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Gate.outcome_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Gate.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
           "mutant": "outcome-ignores-moved",
           "status": "killed",
           "broken": [
@@ -30691,7 +30667,19 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "outcome-any-exit-passes",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Gate.outcome_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Gate.lean"
+          ],
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -30703,7 +30691,19 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "outcome-ignores-answered",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Gate.outcome_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Gate.lean"
+          ],
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -31305,18 +31305,6 @@
       },
       "mutant_results": [
         {
-          "mutant": "waiver-satisfies",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Gate.standing_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Gate.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
           "mutant": "attested-class-stands-on-check",
           "status": "killed",
           "broken": [
@@ -31325,7 +31313,19 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "waiver-satisfies",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Gate.standing_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Gate.lean"
+          ],
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -31337,7 +31337,7 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -31791,7 +31791,7 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -31803,7 +31803,7 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -32437,19 +32437,7 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "state-failed-satisfies",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Gate.state_loop_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Gate.lean"
-          ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -32462,7 +32450,19 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "state-failed-satisfies",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Gate.state_loop_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Gate.lean"
+          ],
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -32912,7 +32912,7 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -64612,6 +64612,18 @@
       },
       "mutant_results": [
         {
+          "mutant": "met-ignores-waived",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Policy.met_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Policy.lean"
+          ],
+          "source": "carried",
+          "observed_at": "1c69caae2371bcf91580cbffc9485dca632311a2"
+        },
+        {
           "mutant": "met-default-counts-stale",
           "status": "killed",
           "broken": [
@@ -64623,20 +64635,8 @@
             "Extracted/WritfoldCore/Policy/Types.lean",
             "Extracted/WritfoldCore/Types.lean"
           ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "met-ignores-waived",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Policy.met_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Policy.lean"
-          ],
           "source": "carried",
-          "observed_at": "1c69caae2371bcf91580cbffc9485dca632311a2"
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
     },
@@ -98009,17 +98009,16 @@
       },
       "mutant_results": [
         {
-          "mutant": "universe-over-cap-present",
+          "mutant": "universe-attested-scope",
           "status": "killed",
           "broken": [
             "Writfold.Core.Units.universe_first"
           ],
           "changed": [
-            "Extracted/WritfoldCore/Types.lean",
             "Extracted/WritfoldCore/Units.lean"
           ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+          "source": "carried",
+          "observed_at": "5da0a93c2e4b85c118bc8bcd8d0ab472860ba2ff"
         },
         {
           "mutant": "universe-partial-present",
@@ -98031,7 +98030,7 @@
             "Extracted/WritfoldCore/Types.lean",
             "Extracted/WritfoldCore/Units.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -98044,20 +98043,21 @@
             "Extracted/WritfoldCore/Types.lean",
             "Extracted/WritfoldCore/Units.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
-          "mutant": "universe-attested-scope",
+          "mutant": "universe-over-cap-present",
           "status": "killed",
           "broken": [
             "Writfold.Core.Units.universe_first"
           ],
           "changed": [
+            "Extracted/WritfoldCore/Types.lean",
             "Extracted/WritfoldCore/Units.lean"
           ],
           "source": "carried",
-          "observed_at": "5da0a93c2e4b85c118bc8bcd8d0ab472860ba2ff"
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
     },
@@ -135752,19 +135752,6 @@
       },
       "mutant_results": [
         {
-          "mutant": "record-unread-same",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Gate.same_record_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Gate.lean",
-            "Extracted/WritfoldCore/Types.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
           "mutant": "record-ignores-digest",
           "status": "killed",
           "broken": [
@@ -135774,7 +135761,7 @@
             "Extracted/WritfoldCore/Gate.lean",
             "Extracted/WritfoldCore/Types.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -135787,7 +135774,20 @@
             "Extracted/WritfoldCore/Gate.lean",
             "Extracted/WritfoldCore/Types.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "record-unread-same",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Gate.same_record_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Gate.lean",
+            "Extracted/WritfoldCore/Types.lean"
+          ],
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -136386,7 +136386,7 @@
           "changed": [
             "Extracted/WritfoldCore/Gate.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -173760,18 +173760,6 @@
       },
       "mutant_results": [
         {
-          "mutant": "delta-inverted",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Exits.delta_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Exits.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
           "mutant": "delta-empty-same",
           "status": "killed",
           "broken": [
@@ -173780,7 +173768,19 @@
           "changed": [
             "Extracted/WritfoldCore/Exits.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "delta-inverted",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Exits.delta_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Exits.lean"
+          ],
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -174039,7 +174039,7 @@
           "changed": [
             "Extracted/WritfoldCore/Exits.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -174051,7 +174051,7 @@
           "changed": [
             "Extracted/WritfoldCore/Exits.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -174063,7 +174063,7 @@
           "changed": [
             "Extracted/WritfoldCore/Exits.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -174394,31 +174394,7 @@
           "changed": [
             "Extracted/WritfoldCore/Exits.lean"
           ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "compare-absent-reference",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Exits.compare_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Exits.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "compare-other-context",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Exits.compare_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Exits.lean"
-          ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -174430,7 +174406,31 @@
           "changed": [
             "Extracted/WritfoldCore/Exits.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "compare-other-context",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Exits.compare_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Exits.lean"
+          ],
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "compare-absent-reference",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Exits.compare_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Exits.lean"
+          ],
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -174442,7 +174442,7 @@
           "changed": [
             "Extracted/WritfoldCore/Exits.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -174454,31 +174454,7 @@
           "changed": [
             "Extracted/WritfoldCore/Exits.lean"
           ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "compare-definition-from-inputs",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Exits.compare_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Exits.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "compare-prior-twice",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.Exits.compare_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Exits.lean"
-          ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -174490,7 +174466,31 @@
           "changed": [
             "Extracted/WritfoldCore/Exits.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "compare-definition-from-inputs",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Exits.compare_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Exits.lean"
+          ],
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "compare-prior-twice",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.Exits.compare_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Exits.lean"
+          ],
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -174755,18 +174755,6 @@
       },
       "mutant_results": [
         {
-          "mutant": "slot-other-body",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.ExitHistory.slot_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/ExitHistory.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
           "mutant": "slot-compact-gap",
           "status": "killed",
           "broken": [
@@ -174775,7 +174763,7 @@
           "changed": [
             "Extracted/WritfoldCore/ExitHistory.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -174787,7 +174775,19 @@
           "changed": [
             "Extracted/WritfoldCore/ExitHistory.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "slot-other-body",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.ExitHistory.slot_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/ExitHistory.lean"
+          ],
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -175062,18 +175062,6 @@
       },
       "mutant_results": [
         {
-          "mutant": "history-lost-slot",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.ExitHistory.history_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/ExitHistory.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
           "mutant": "history-conflicting-close",
           "status": "killed",
           "broken": [
@@ -175082,7 +175070,19 @@
           "changed": [
             "Extracted/WritfoldCore/ExitHistory.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "history-lost-slot",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.ExitHistory.history_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/ExitHistory.lean"
+          ],
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -175094,7 +175094,7 @@
           "changed": [
             "Extracted/WritfoldCore/ExitHistory.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -175106,7 +175106,7 @@
           "changed": [
             "Extracted/WritfoldCore/ExitHistory.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -175118,7 +175118,7 @@
           "changed": [
             "Extracted/WritfoldCore/ExitHistory.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -175386,7 +175386,7 @@
           "changed": [
             "Extracted/WritfoldCore/ExitHistory.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -175398,7 +175398,7 @@
           "changed": [
             "Extracted/WritfoldCore/ExitHistory.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -176583,6 +176583,18 @@
       },
       "mutant_results": [
         {
+          "mutant": "exit-key-stores",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.ExitCapture.repository_key_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/ExitCapture.lean"
+          ],
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
           "mutant": "exit-key-name-alone",
           "status": "killed",
           "broken": [
@@ -176591,7 +176603,7 @@
           "changed": [
             "Extracted/WritfoldCore/ExitCapture.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -176603,19 +176615,7 @@
           "changed": [
             "Extracted/WritfoldCore/ExitCapture.lean"
           ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "exit-key-stores",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.ExitCapture.repository_key_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/ExitCapture.lean"
-          ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -176627,7 +176627,7 @@
           "changed": [
             "Extracted/WritfoldCore/ExitCapture.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -176639,7 +176639,7 @@
           "changed": [
             "Extracted/WritfoldCore/ExitCapture.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -177847,7 +177847,7 @@
           "changed": [
             "Extracted/WritfoldCore/ExitCapture.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -177859,67 +177859,7 @@
           "changed": [
             "Extracted/WritfoldCore/ExitCapture.lean"
           ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "exit-capture-record",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.ExitCapture.capture_exit_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/ExitCapture.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "exit-capture-stale",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.ExitCapture.capture_exit_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/ExitCapture.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "exit-capture-pin-from-path",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.ExitCapture.capture_exit_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/ExitCapture.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "exit-capture-failure-as-unknown",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.ExitCapture.capture_exit_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/ExitCapture.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "exit-capture-waived",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.ExitCapture.capture_exit_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/ExitCapture.lean"
-          ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -177931,7 +177871,67 @@
           "changed": [
             "Extracted/WritfoldCore/ExitCapture.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "exit-capture-record",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.ExitCapture.capture_exit_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/ExitCapture.lean"
+          ],
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "exit-capture-stale",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.ExitCapture.capture_exit_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/ExitCapture.lean"
+          ],
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "exit-capture-waived",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.ExitCapture.capture_exit_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/ExitCapture.lean"
+          ],
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "exit-capture-failure-as-unknown",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.ExitCapture.capture_exit_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/ExitCapture.lean"
+          ],
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "exit-capture-pin-from-path",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.ExitCapture.capture_exit_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/ExitCapture.lean"
+          ],
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -178144,7 +178144,7 @@
           "changed": [
             "Extracted/WritfoldCore/ExitInputs.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -178156,7 +178156,7 @@
           "changed": [
             "Extracted/WritfoldCore/ExitInputs.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -178395,18 +178395,6 @@
       },
       "mutant_results": [
         {
-          "mutant": "exit-join-malformed-key",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.ExitInputs.exit_inputs_loop_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/ExitInputs.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
           "mutant": "exit-join-extra-row",
           "status": "killed",
           "broken": [
@@ -178415,7 +178403,7 @@
           "changed": [
             "Extracted/WritfoldCore/ExitInputs.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -178427,7 +178415,19 @@
           "changed": [
             "Extracted/WritfoldCore/ExitInputs.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "exit-join-malformed-key",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.ExitInputs.exit_inputs_loop_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/ExitInputs.lean"
+          ],
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -178439,7 +178439,7 @@
           "changed": [
             "Extracted/WritfoldCore/ExitInputs.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -178451,31 +178451,7 @@
           "changed": [
             "Extracted/WritfoldCore/ExitInputs.lean"
           ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "exit-join-absent-empty",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.ExitInputs.exit_inputs_loop_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/ExitInputs.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "exit-join-positional-blob",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.ExitInputs.exit_inputs_loop_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/ExitInputs.lean"
-          ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -178487,7 +178463,31 @@
           "changed": [
             "Extracted/WritfoldCore/ExitInputs.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "exit-join-positional-blob",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.ExitInputs.exit_inputs_loop_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/ExitInputs.lean"
+          ],
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "exit-join-absent-empty",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.ExitInputs.exit_inputs_loop_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/ExitInputs.lean"
+          ],
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -178838,43 +178838,7 @@
           "changed": [
             "Extracted/WritfoldCore/ExitBinding.lean"
           ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "bind-exit-other-round",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.ExitBinding.bind_exit_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/ExitBinding.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "bind-exit-duplicate-filing",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.ExitBinding.bind_exit_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/ExitBinding.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "bind-exit-other-parent",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.ExitBinding.bind_exit_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/ExitBinding.lean"
-          ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -178886,7 +178850,43 @@
           "changed": [
             "Extracted/WritfoldCore/ExitBinding.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "bind-exit-duplicate-filing",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.ExitBinding.bind_exit_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/ExitBinding.lean"
+          ],
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "bind-exit-other-parent",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.ExitBinding.bind_exit_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/ExitBinding.lean"
+          ],
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "bind-exit-other-round",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.ExitBinding.bind_exit_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/ExitBinding.lean"
+          ],
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -178898,7 +178898,7 @@
           "changed": [
             "Extracted/WritfoldCore/ExitBinding.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -178910,55 +178910,7 @@
           "changed": [
             "Extracted/WritfoldCore/ExitBinding.lean"
           ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "bind-exit-lost-evidence",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.ExitBinding.bind_exit_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/ExitBinding.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "bind-exit-record-subject",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.ExitBinding.bind_exit_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/ExitBinding.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "bind-exit-other-repository",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.ExitBinding.bind_exit_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/ExitBinding.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "bind-exit-other-definition",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.ExitBinding.bind_exit_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/ExitBinding.lean"
-          ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -178970,11 +178922,11 @@
           "changed": [
             "Extracted/WritfoldCore/ExitBinding.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
-          "mutant": "bind-exit-other-scope",
+          "mutant": "bind-exit-lost-evidence",
           "status": "killed",
           "broken": [
             "Writfold.Core.ExitBinding.bind_exit_spec"
@@ -178982,11 +178934,11 @@
           "changed": [
             "Extracted/WritfoldCore/ExitBinding.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
-          "mutant": "bind-exit-conflict",
+          "mutant": "bind-exit-record-subject",
           "status": "killed",
           "broken": [
             "Writfold.Core.ExitBinding.bind_exit_spec"
@@ -178994,7 +178946,7 @@
           "changed": [
             "Extracted/WritfoldCore/ExitBinding.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -179006,11 +178958,11 @@
           "changed": [
             "Extracted/WritfoldCore/ExitBinding.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
-          "mutant": "bind-exit-other-reference",
+          "mutant": "bind-exit-other-repository",
           "status": "killed",
           "broken": [
             "Writfold.Core.ExitBinding.bind_exit_spec"
@@ -179018,11 +178970,11 @@
           "changed": [
             "Extracted/WritfoldCore/ExitBinding.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
-          "mutant": "bind-exit-inputs-from-checker",
+          "mutant": "bind-exit-other-scope",
           "status": "killed",
           "broken": [
             "Writfold.Core.ExitBinding.bind_exit_spec"
@@ -179030,7 +178982,19 @@
           "changed": [
             "Extracted/WritfoldCore/ExitBinding.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "bind-exit-other-definition",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.ExitBinding.bind_exit_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/ExitBinding.lean"
+          ],
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -179042,7 +179006,43 @@
           "changed": [
             "Extracted/WritfoldCore/ExitBinding.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "bind-exit-other-reference",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.ExitBinding.bind_exit_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/ExitBinding.lean"
+          ],
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "bind-exit-conflict",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.ExitBinding.bind_exit_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/ExitBinding.lean"
+          ],
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "bind-exit-inputs-from-checker",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.ExitBinding.bind_exit_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/ExitBinding.lean"
+          ],
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
@@ -184798,66 +184798,6 @@
       },
       "mutant_results": [
         {
-          "mutant": "fields-duplicate-first",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.AssetFields.field_problem_loop_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Ontology/AssetFields.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "fields-refuse-singleton",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.AssetFields.field_problem_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Ontology/AssetFields.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "fields-ignore-errors",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.AssetFields.field_problem_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Ontology/AssetFields.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "fields-child-enough",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.AssetFields.field_problem_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Ontology/AssetFields.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "fields-unchecked-clean",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.AssetFields.field_problem_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Ontology/AssetFields.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
           "mutant": "fields-empty-needs-kind",
           "status": "killed",
           "broken": [
@@ -184866,7 +184806,7 @@
           "changed": [
             "Extracted/WritfoldCore/Ontology/AssetFields.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -184878,7 +184818,7 @@
           "changed": [
             "Extracted/WritfoldCore/Ontology/AssetFields.lean"
           ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -184890,55 +184830,7 @@
           "changed": [
             "Extracted/WritfoldCore/Ontology/AssetFields.lean"
           ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "fields-declared-protected",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.AssetFields.field_problem_loop_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Ontology/AssetFields.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "fields-skip-last",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.AssetFields.field_problem_loop_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Ontology/AssetFields.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "fields-adjacent-only",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.AssetFields.field_problem_loop_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Ontology/AssetFields.lean"
-          ],
-          "source": "observed",
-          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
-        },
-        {
-          "mutant": "fields-typo",
-          "status": "killed",
-          "broken": [
-            "Writfold.Core.AssetFields.field_problem_loop_spec"
-          ],
-          "changed": [
-            "Extracted/WritfoldCore/Ontology/AssetFields.lean"
-          ],
-          "source": "observed",
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -184950,7 +184842,79 @@
           "changed": [
             "Extracted/WritfoldCore/Ontology/AssetFields.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "fields-child-enough",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.AssetFields.field_problem_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Ontology/AssetFields.lean"
+          ],
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "fields-unchecked-clean",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.AssetFields.field_problem_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Ontology/AssetFields.lean"
+          ],
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "fields-ignore-errors",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.AssetFields.field_problem_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Ontology/AssetFields.lean"
+          ],
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "fields-adjacent-only",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.AssetFields.field_problem_loop_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Ontology/AssetFields.lean"
+          ],
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "fields-declared-protected",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.AssetFields.field_problem_loop_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Ontology/AssetFields.lean"
+          ],
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "fields-typo",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.AssetFields.field_problem_loop_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Ontology/AssetFields.lean"
+          ],
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         },
         {
@@ -184962,11 +184926,47 @@
           "changed": [
             "Extracted/WritfoldCore/Ontology/AssetFields.lean"
           ],
-          "source": "observed",
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "fields-skip-last",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.AssetFields.field_problem_loop_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Ontology/AssetFields.lean"
+          ],
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "fields-duplicate-first",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.AssetFields.field_problem_loop_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Ontology/AssetFields.lean"
+          ],
+          "source": "carried",
+          "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+        },
+        {
+          "mutant": "fields-refuse-singleton",
+          "status": "killed",
+          "broken": [
+            "Writfold.Core.AssetFields.field_problem_spec"
+          ],
+          "changed": [
+            "Extracted/WritfoldCore/Ontology/AssetFields.lean"
+          ],
+          "source": "carried",
           "observed_at": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
         }
       ]
     }
   ],
-  "commit": "88d4952794093c3e4bf723bdc1dc20d0b464795b"
+  "commit": "c7f446c1b09ae7a7a71f42bc98067e91f6d64c72"
 }
