@@ -255,6 +255,21 @@ These outputs are not this envelope:
 - `writfold kb guard check --json` prints one object with `"writfold_guard": 1` ([hooks](hooks.md#any-harness-guard-check)); its exit code is the decision. Each judged rule in its `rules` array has `way_past` (from v0.6.0-dev.41, [#249](https://github.com/writfold-dev/writfold/issues/249)): an array of `{"for", "actor", "kind", "command", "record"}` objects, the ways past the rule's requirements (empty when none is offered, as for `never`); an `actor` of `agent` with `kind` `meet` is the way to meet it. No other key moved.
 - `writfold kb guard status --ways --json` prints one object, `{"writfold_ways": 1, "ways": [...]}`, the whole table with the same five keys; it reads no record and exits 0.
 
+## Recorded loop comparison
+
+[`plan compare`](run-graph.md#compare-two-recorded-loop-exits) returns the
+`plan-compare` envelope. One indivisible row names `run`, `id` (the full
+loop step path) and `gate`. `prior` and `current` each give the body `round`,
+KB-relative `splice` event and `evidence` path, `pin` (the receipt's recorded
+canonical digest), and `reason`. A missing locator is null. A path without a
+verified binding is a lead, not proof: check the source's `reason`.
+
+`subject`, `inputs`, `definition` and `outcome` are each `same`, `changed`
+or `unknown`. `reused` is true for the same receipt reference, false for
+distinct references and null for an unbound pair. The row's `reason` is
+null for a complete comparison. For a gap inspect both source reasons as
+well as the row reason. No `same` or `changed` here authorizes a write.
+
 ## Loops in `plan status` (from v0.6.0-dev.15)
 
 A loop step's row has `"loop": {"template", "min", "max", "rounds", "exit"}`, where `exit` is `"met"`, `"again"` or `"spent"` when the step's gates were judged (the current or a done step) and `null` otherwise. A step inside a loop round has `"round"` (its round's number) and `"superseded"` (`true` for an earlier round). The first step of a round made by `plan again` has `"until"`: each of the loop step's gates as it stood when the round began, `{"gate", "standing", "evidence"}` (`evidence` only when one stood). The trailer counts `loops` and `spent` when the plan has a loop; `!over-max` on a loop step makes the answer exit 2.

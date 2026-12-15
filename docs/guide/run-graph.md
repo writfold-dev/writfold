@@ -41,7 +41,7 @@ writfold kb plan repin --step PATH --premise ID --revision REV --reason TEXT --b
 writfold kb runs --plan [--open] [--project P]    each listed run's recorded plan position
 ```
 
-The six `plan` verbs take `--run ID` (else the current run) and `--repo DIR` (the subject repository, found as for `gate status`). `runs --plan` needs no subject: it folds recorded positions without judging gates.
+The plan commands above take `--run ID` (else the current run) and `--repo DIR` (the subject repository, found as for `gate status`). `runs --plan` needs no subject: it folds recorded positions without judging gates.
 
 - **`plan set`** is idempotent: setting the same template with the same bytes again writes nothing and exits 0. A second, different plan on the same run is refused.
 - **`plan advance`** refuses until every gate of the current step is satisfied, attested or waived. The refusal exits 3, writes nothing, and names what is owed in the step's order, with the command for the first. When it succeeds it records which receipt or statement met each gate. A step that owes a [checklist gate](gates.md#checklist-gates) advances once every required item is covered (the gate stands as `attested`); its refusal's `next:` line is the `gate cover` command for the first owed item, and the done event names a covering row (built in v0.5.0-dev.1).
@@ -590,6 +590,54 @@ steps = ["change:", "read-diff: diff-read"]
 - Faults where they are written: `key.missing` (no `max=`), `key.not-here` (`max=`/`min=` without `loop=`), `key.range`, `value.twice`, `value.conflict` (`loop=` beside `use=` or a delivery), `value.no-exit` (no gate and `min=1`: nothing of its own ends it).
 
 Proved in Lean (`proofs/Writfold/Round.lean`): a round is admitted only at the current loop step while its exit is `Again`, never past `max`; a loop step advances only when the plan kernel would; a spent loop neither advances nor repeats; superseded steps are never stale; the `next:` line names a gate with no verdict before `plan again`.
+
+### Compare two recorded loop exits
+
+Did the `unit` check fail twice, or did two rounds start on the same failed
+receipt? Commit the KB records, including the receipts, retained files and
+plan snapshots. Set `run` to the run ID, then ask about one gate at one
+loop step, using the full step path from `plan status`:
+
+```sh
+writfold kb plan compare 'fix#1/converge' --gate unit --round 3 --run "$run" --at HEAD
+```
+
+`HEAD` names the **KB** commit. Use its full ID to repeat the read elsewhere.
+This compares what `plan again` observed as bodies **2 and 3 began**. It
+neither reruns the gate nor tells you whether it would pass today. Use
+`plan status --gates` for today's obligations. The first body starts with the
+plan, before any `again` observation. A spent loop has no invented next start.
+An unrelated splice between bodies doesn't count as a round.
+
+Read the two event paths and receipt pins first. **Reused** means one filing
+was cited twice. Different filings do not establish independent executions.
+The four comparisons answer separate questions:
+
+| Field | What `same` means |
+|---|---|
+| `subject` | The recorded scoped content has the same digest. An unchanged Git commit alone is not enough. |
+| `inputs` | The declared premise IDs in exit order and their recorded blob revisions agree. An explicit empty list is known. |
+| `definition` | The effective checker definition, including its declared checker inputs, has the same digest. |
+| `outcome` | The same definition gave the same known answer. Two failures count as `same`; two unknowns do not. |
+
+A changed definition leaves `outcome` unknown. A different nested body
+snapshot, subject repository or scope declaration breaks the comparison
+itself. `changed` never means improved. A diagnostic retry can be useful
+even if all four fields agree. The exit code describes the **reading**:
+0 for a complete comparison, 2 for incomplete evidence, not the gate result.
+
+Only a current mechanical command on one [declared repository](assets.md)
+can supply a witness. Its name and clone remote must uniquely identify the
+same declaration (an exact declared mirror also works). `repo:` scopes,
+record checks, statements, waivers and stale fallback receipts do not
+qualify. Failure to capture does not block `again`. Older recordings can
+name a file without pinning its contents. The reader reports that gap;
+it never substitutes today's receipt or skips back to a readable pair.
+This assumes trusted KB history: content hashes cannot detect someone
+rewriting both the receipt and its witness together.
+
+See [the JSON fields](json.md#recorded-loop-comparison) and the
+[two-clone fixture](../../apps/writfold/tests/kb_exit_comparison/cases.py).
 
 ## Order of work
 
