@@ -176,7 +176,7 @@ fn verb_command(verb: &'static str) -> Command {
         .arg(
             Arg::new("at")
                 .long("at")
-                .hide(!super::args::AT_VERBS.contains(&verb))
+                .hide(verb != "plan" && !super::args::AT_VERBS.contains(&verb))
                 .value_name("COMMIT")
                 .help("answer from the KB as it was at this commit"),
         );

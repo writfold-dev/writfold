@@ -72,7 +72,12 @@ pub fn run(
         cwd,
         ..request.clone()
     };
-    let (mut answer, name, mut args) = crate::answer(&session, &asked)?;
+    let (mut answer, name, mut args) = match inner {
+        Verb::Plan(crate::plan::PlanVerb::Compare(q)) => {
+            crate::plan::comparison::answer(&session, q, &scratch.nonregular)?
+        }
+        _ => crate::answer(&session, &asked)?,
+    };
     answer.notes.push(format!(
         "as of {short}: answered from that commit's KB files; no citation verdict is shown \
          (none was judged at {short}); `writfold kb stale` checks today's"
@@ -105,6 +110,7 @@ fn files(ws: &Workspace, spec: &str) -> Result<(GitObjectId, Scratch, Vec<build:
     let tree = pinned_tree(&git, &repo.git_dir, &commit, budgets()?, &CANCELLED)?;
     let mut regular = Vec::new();
     let mut unreadable = Vec::new();
+    let mut nonregular = Vec::new();
     let mut has_assets = false;
     for entry in tree {
         let Some(path) = entry
@@ -117,7 +123,9 @@ fn files(ws: &Workspace, spec: &str) -> Result<(GitObjectId, Scratch, Vec<build:
         has_assets |= path.starts_with("inventory/assets/");
         if entry.is_regular() {
             regular.push((path.to_owned(), entry.blob));
-        } else if let Some(kind) = classify(path) {
+        } else {
+            nonregular.push(path.to_owned());
+            let Some(kind) = classify(path) else { continue };
             unreadable.push(build::Input {
                 path: path.to_owned(),
                 kind,
@@ -134,7 +142,7 @@ fn files(ws: &Workspace, spec: &str) -> Result<(GitObjectId, Scratch, Vec<build:
     }
     let ids: Vec<GitObjectId> = regular.iter().map(|(_, id)| id.clone()).collect();
     let bytes = pinned_blobs(&git, &repo.git_dir, &ids, budgets()?, &CANCELLED)?;
-    let scratch = Scratch::create()?;
+    let scratch = Scratch::create(nonregular)?;
     for ((path, _), content) in regular.iter().zip(bytes) {
         scratch.write(path, &content)?;
     }
@@ -164,16 +172,18 @@ fn safe(path: &str) -> bool {
 /// The scratch copy of the KB's files, removed on drop.
 struct Scratch {
     root: PathBuf,
+    // Unindexed plan events must not vanish silently from a historical fold.
+    nonregular: Vec<String>,
 }
 
 impl Scratch {
-    fn create() -> Result<Self> {
+    fn create(nonregular: Vec<String>) -> Result<Self> {
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_nanos());
         let root = std::env::temp_dir().join(format!("writfold-at-{}-{nanos}", std::process::id()));
         std::fs::create_dir(&root)?;
-        Ok(Self { root })
+        Ok(Self { root, nonregular })
     }
 
     fn write(&self, path: &str, content: &[u8]) -> Result<()> {

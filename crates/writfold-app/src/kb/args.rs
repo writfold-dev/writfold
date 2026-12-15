@@ -147,11 +147,16 @@ fn request(verb: &str, sub: &clap::ArgMatches, cwd: PathBuf) -> Result<Request, 
     }
     let mut built: Verb = verbs::verb(verb, &common, &positional, &cwd)?;
     if let Some(commit) = common.at.clone() {
-        if !AT_VERBS.contains(&verb) {
+        if !AT_VERBS.contains(&verb) && verb != "plan" {
             let verbs = AT_VERBS.join(", ");
-            return Err(format!("--at applies to {verbs}; not to {verb}"));
+            return Err(format!(
+                "--at applies to {verbs}; not to {verb}. plan compare requires --at."
+            ));
         }
         if !as_of(&built) {
+            if verb == "plan" {
+                return Err("--at applies only to plan compare".into());
+            }
             return Err("--at does not apply to find --where or find --each".into());
         }
         built = Verb::At {
@@ -177,7 +182,8 @@ fn request(verb: &str, sub: &clap::ArgMatches, cwd: PathBuf) -> Result<Request, 
 fn as_of(verb: &Verb) -> bool {
     match verb {
         Verb::Narrowed { verb, .. } => as_of(verb),
-        Verb::Brief { .. }
+        Verb::Plan(writfold_kb::plan::PlanVerb::Compare(_))
+        | Verb::Brief { .. }
         | Verb::Context { .. }
         | Verb::Why { .. }
         | Verb::Find { .. }

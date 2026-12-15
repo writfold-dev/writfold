@@ -1,4 +1,4 @@
-//! Bind a decision or a relationship to the same snapshot as the indexed
+//! Bind a decision, relationship or run manifest to the same snapshot as the indexed
 //! fields. Never combine a duplicate winner or a newer file with older facts.
 use crate::index::{IndexState, query::Rec};
 use crate::session::Session;
@@ -10,13 +10,13 @@ use std::path::{Component, Path};
 const CAP: usize = 4 * 1024 * 1024;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum Gap {
+pub(crate) enum Gap {
     Limit,
     Unreadable,
 }
 
 /// Exact record identity, not a user lookup (aliases and prefixes don't count).
-pub(super) fn read(session: &Session<'_>, rec: &Rec) -> Result<String, Gap> {
+pub(crate) fn read(session: &Session<'_>, rec: &Rec) -> Result<String, Gap> {
     if matches!(session.index, IndexState::Behind(_)) {
         return Err(Gap::Unreadable);
     }

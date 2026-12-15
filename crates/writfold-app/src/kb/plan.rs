@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use writfold_kb::Verb;
 use writfold_kb::plan::{PlanVerb, Selection};
 
-pub const USAGE: &str = "usage: plan set <template>|--from FILE [--run ID] [--repo DIR] | plan use <template> [--again] [--run ID] [--repo DIR] | plan status [--run ID] [--repo DIR] [--gates] | plan again [--run ID] [--repo DIR] | plan advance [--run ID] [--repo DIR] | plan skip --reason TEXT --by WHO [--run ID] [--repo DIR] | plan repin --reason TEXT --by WHO [--step PATH --premise ID --revision REV] [--run ID] [--repo DIR]";
+pub const USAGE: &str = "usage: plan set <template>|--from FILE [--run ID] [--repo DIR] | plan use <template> [--again] [--run ID] [--repo DIR] | plan status [--run ID] [--repo DIR] [--gates] | plan compare LOOP --gate G --round N --run ID --at COMMIT | plan again [--run ID] [--repo DIR] | plan advance [--run ID] [--repo DIR] | plan skip --reason TEXT --by WHO [--run ID] [--repo DIR] | plan repin --reason TEXT --by WHO [--step PATH --premise ID --revision REV] [--run ID] [--repo DIR]";
 
 /// The plan verb, or why the arguments do not name one.
 pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
@@ -15,6 +15,12 @@ pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
     let from = get(common, "from").map(PathBuf::from);
     let (reason, by) = (get(common, "reason"), get(common, "by"));
     let sub = positional.first().map(String::as_str);
+    if sub == Some("compare") {
+        return comparison(common, positional);
+    }
+    if get(common, "gate").is_some() || get(common, "round").is_some() {
+        return Err("--gate and --round belong to plan compare".into());
+    }
     let again = common.switches.iter().any(|s| s == "again");
     let gates = common.switches.iter().any(|s| s == "gates");
     if gates && sub != Some("status") {
@@ -70,6 +76,42 @@ pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
     Ok(Verb::Plan(verb))
 }
 
+fn comparison(common: &Common, args: &[String]) -> Result<Verb, String> {
+    use writfold_kb::plan::comparison::Query;
+    let [_, parent] = args else {
+        return Err(USAGE.into());
+    };
+    if !common.switches.is_empty()
+        || common
+            .values
+            .keys()
+            .any(|k| !matches!(k.as_str(), "run" | "gate" | "round"))
+    {
+        return Err(USAGE.into());
+    }
+    if common.at.as_deref().is_none_or(str::is_empty) {
+        return Err("plan compare needs --at COMMIT".into());
+    }
+    let need = |name: &str| {
+        get(common, name)
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| format!("plan compare needs --{name}"))
+    };
+    let round = need("round")?
+        .parse::<u64>()
+        .ok()
+        .filter(|n| *n >= 2)
+        .ok_or("--round must be an integer of at least 2")?;
+    let query = Query {
+        parent: parent.clone(),
+        gate: need("gate")?,
+        run: need("run")?,
+        round,
+    };
+    query.validate().map_err(str::to_owned)?;
+    Ok(Verb::Plan(PlanVerb::Compare(query)))
+}
+
 /// `plan repin --premise ID --step PATH --revision REV` (#327): all three
 /// or none; never on another verb.
 fn selection(common: &Common, sub: Option<&str>) -> Result<Option<Selection>, String> {
@@ -97,6 +139,38 @@ mod tests {
     fn verb(args: &str) -> Result<Verb, String> {
         let args: Vec<String> = args.split(' ').map(str::to_owned).collect();
         super::super::args::verb_of(&args)
+    }
+
+    #[test]
+    fn only_an_explicit_historical_pair() -> Result<(), String> {
+        let line = "plan compare fix#1/loop --gate unit --round 3 --run r --at HEAD";
+        assert!(matches!(verb(line)?, Verb::At { commit, verb }
+            if commit == "HEAD" && matches!(*verb, Verb::Plan(PlanVerb::Compare(ref q))
+            if q.run == "r" && q.gate == "unit" && q.parent == "fix#1/loop" && q.round == 3)));
+        for bad in [
+            "plan status --at HEAD",
+            "plan again --at HEAD",
+            "plan set fix --at HEAD",
+            "plan status --gate x",
+            "plan again --round 3",
+            "plan use x --gate g",
+            "plan compare p --gate g --round 1 --run r --at HEAD",
+            "plan compare p --gate g --round 3 --run ../r --at HEAD",
+            "plan compare p --gate g --round 3 --run r",
+        ] {
+            assert!(verb(bad).is_err(), "{bad}");
+        }
+        for extra in [
+            "--gates",
+            "--repo .",
+            "--again",
+            "--round 2",
+            "--from t",
+            "--by me",
+        ] {
+            assert!(verb(&format!("{line} {extra}")).is_err(), "{extra}");
+        }
+        Ok(())
     }
 
     #[test]

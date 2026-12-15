@@ -23,6 +23,7 @@ mod adopt;
 pub mod adoption;
 mod again;
 pub mod agent_pins;
+pub mod comparison;
 pub(crate) mod delivery;
 mod delivery_mark;
 mod delivery_posted;
@@ -73,6 +74,8 @@ use std::path::{Path, PathBuf};
 /// One `plan` verb.
 #[derive(Clone, Debug)]
 pub enum PlanVerb {
+    /// Only within `Verb::At`, never from this clone's live records.
+    Compare(comparison::Query),
     /// Splice a template at the run's root: by name from
     /// `.writfold/plans/`, or from a file.
     Set {
@@ -139,6 +142,7 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &PlanVerb, now: i64) -> 
     }
     let tool = GitTool::locate()?;
     match verb {
+        PlanVerb::Compare(_) => Err(KbError::Refused("plan compare needs --at COMMIT".into())),
         PlanVerb::Status { run, repo, gates } => {
             let session = Session::open(ws, Some(&tool), false, now)?;
             let loaded = Loaded::open(&session, run.as_deref(), repo.as_deref(), &request.cwd)?;

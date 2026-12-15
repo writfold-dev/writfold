@@ -216,6 +216,8 @@ plans (the run graph; templates in .writfold/plans/<name>.toml; Writfold records
   plan status [--run ID] [--repo DIR] [--gates]
                                    each step: done (!stale if a gate no longer holds), current with
                                    what it owes, later; --gates lists gate and checklist item standings
+  plan compare LOOP --gate G --round N --run ID --at COMMIT
+                                   compare the recorded exits at body starts N-1 and N, not progress
   plan again [--run ID] [--repo DIR]
                                    record the next round of the current loop step (loop=<template>
                                    max=N [min=N]); refused once its gates are met or its rounds used
@@ -238,7 +240,7 @@ harness:
 
 The KB root is --kb, else $WRITFOLD_KB, else the nearest directory above the
 working directory holding inventory/assets/. Git is $WRITFOLD_GIT or git on PATH.
---at COMMIT (brief context why find status impact path uses): the KB's files at that commit,
+--at COMMIT (brief context why find status impact path uses, and required by plan compare): the KB's files at that commit,
 from Git's objects; no citation verdicts; exit 3 if COMMIT names none or predates the KB.
 Without --run, the current run is the session's ($WRITFOLD_SESSION; the session-start
 hook exports it), else the enclosing work tree's, else the clone's shared pointer.
