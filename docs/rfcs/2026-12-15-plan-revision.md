@@ -39,6 +39,17 @@ In `writfold-core`, before wiring either reads or writes:
   rules out choosing between siblings. Prove exact specifications, totality
   and conformance, with mutants for each check including stale parents, forks,
   orphaned children and false completion. Link both operations in `laws.toml`.
+- Review addendum: `Calculus.route_segment_exact` requires nondecreasing
+  checkpoint boundaries and no repeated delivery binding at each step of
+  a revised history (`reroute::segment`). `Calculus.route_inherit_exact`
+  makes a returning parent inherit its last child's close, even at the first
+  step of a splice (`reroute::inherit`). `Calculus.route_pending_exact`
+  admits an interrupted splice only while its destination is reachable and
+  refuses a close across it (`reroute::settled`). Prove exact decisions,
+  totality and conformance before wiring. Mutate each check. Decoding and
+  matching step, candidate and pin identities, locating returning parents,
+  and collecting counts remain tested adapter facts. Checkpoint entries are
+  append-only; proposal counts and KB hashes have no such order.
 - Extend the RunGraph model for one-file publication, stale decisions, crashes,
   two revisions against one parent and a close in another clone. Exercise
   negative controls and reachability. No lock spans Git clones.
@@ -146,3 +157,7 @@ replay and gate the release on `main`.
 - 2026-12-15: Accepted under the owner's standing rule for the narrowed #110.
   A route change is a complete, nontrivial reordering, not deletion or implicit
   scope approval. Retain explicit skip and splice history.
+- 2026-12-15: Accepted the review addendum. A revision cannot make one
+  delivery discharge two steps or let a merge credit a checkpoint twice.
+  A pin left by an interrupted splice must remain retryable, not be buried
+  by an advance, skip or policy change.

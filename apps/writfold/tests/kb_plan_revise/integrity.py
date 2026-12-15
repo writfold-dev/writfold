@@ -126,6 +126,20 @@ class Integrity:
         snapshot.write_text(snapshot.read_text() + "# changed bytes\n")
         self.obstructed(h, tip)
 
+    def test_a_close_cannot_strand_an_interrupted_splice(self):
+        h, _, _ = self.revised("unfinished")
+        existing = set(h.plan_dir.glob("splice-*.json"))
+        h.plan("use", "probe")
+        splice, = set(h.plan_dir.glob("splice-*.json")) - existing
+        splice.unlink()
+        before = files(h.pair)
+        for args in [("advance",), ("skip", "--reason", "would strand work", "--by", BY)]:
+            with self.subTest(verb=args[0]):
+                self.assertIn("interrupted splice", h.plan(*args, exit=3))
+                self.assertEqual(files(h.pair), before)
+        h.plan("use", "probe")
+        self.route(h, (INVESTIGATE + "/probe#1/trace",) + STRATEGY)
+
     def test_a_repin_cannot_bury_an_interrupted_splice(self):
         h, _, _ = self.revised("partial", required=True)
         existing = set(h.plan_dir.glob("splice-*.json"))
