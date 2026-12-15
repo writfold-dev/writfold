@@ -4950,7 +4950,7 @@ exit_repository_exact (d : ExitCommand α) (cs : List (ExitCandidate α)) (k : �
 A witness names precisely the selected, current mechanical receipt on that independently identified repository, with the checked result it gave.
 
 ```lean
-exit_capture_exact (d : ExitCommand α) (cs : List (ExitCandidate α)) (checked : Option Tri) (selected : Option (ExitFiling α)) (w : ExitWitness α) : captureExit d cs checked selected = some w ↔ ∃ f k, selected = some f ∧ exitRepository d cs = some k ∧ f.key = some k ∧ f.scope = d.scope ∧ f.mechanical ∧ f.repository ∧ f.bound ∧ f.sameDefinition ∧ f.sameContent ∧ checked = some f.outcome ∧ (⟨k, f.path, f.pin⟩ : ExitWitness α) = w
+exit_capture_exact (d : ExitCommand α) (cs : List (ExitCandidate α)) (checked : Option Tri) (selected : Option (CaptureFiling α)) (w : ExitWitness α) : captureExit d cs checked selected = some w ↔ ∃ f k, selected = some f ∧ exitRepository d cs = some k ∧ f.key = some k ∧ f.scope = d.scope ∧ f.mechanical ∧ f.repository ∧ f.bound ∧ f.sameDefinition ∧ f.sameContent ∧ checked = some f.outcome ∧ (⟨k, f.path, f.pin⟩ : ExitWitness α) = w
 ```
 
 - Implemented by: `exit_capture.capture_exit`

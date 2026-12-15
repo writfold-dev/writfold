@@ -50,7 +50,7 @@ theorem exit_consistent (s : gate.Standing) (o : gate.Outcome) :
   | Checked state => cases state <;> cases o <;> decide
   | _ => cases o <;> decide
 
-def exitFilingOf (f : Filing) : Calculus.ExitFiling Usize :=
+def captureFilingOf (f : Filing) : Calculus.CaptureFiling Usize :=
   ⟨f.mechanical, isRepository f.subject, f.scope, f.key, f.evidence.bound,
     f.evidence.same_definition, f.evidence.same_scope, outcomeTri f.evidence.outcome, f.path, f.pin⟩
 
@@ -60,13 +60,13 @@ theorem capture_exit_implements (d : Command) (cs : Slice Candidate) (s : gate.S
     (selected : Option Filing) :
     exit_capture.capture_exit d cs s selected ⦃ w => w.map exitWitnessOf =
       Calculus.captureExit (exitCommandOf d) (cs.val.map exitCandidateOf)
-        (exitChecked s) (selected.map exitFilingOf) ⦄ := by
+        (exitChecked s) (selected.map captureFilingOf) ⦄ := by
   apply WP.spec_mono (capture_exit_spec d cs s selected)
   intro w h; rw [h]
   unfold captured Calculus.captureExit
   rw [← exit_repository_eq]
   cases selected <;> cases repository d cs.val <;>
-    simp [exitFilingOf, exitCommandOf, Gate.isCurrent, exit_consistent, and_assoc]
+    simp [captureFilingOf, exitCommandOf, Gate.isCurrent, exit_consistent, and_assoc]
   split <;> rename_i hc <;> simp [hc, exitWitnessOf]
 
 end Writfold.Core.Conform

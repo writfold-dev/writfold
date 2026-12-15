@@ -49,7 +49,7 @@ theorem exit_repository_exact (d : ExitCommand α) (cs : List (ExitCandidate α)
     simp only [Bool.and_eq_true, beq_iff_eq, and_assoc] at h
     simp [← and_assoc, h]
 
-structure ExitFiling (α : Type) where
+structure CaptureFiling (α : Type) where
   mechanical : Bool
   repository : Bool
   scope : α
@@ -71,7 +71,7 @@ variable [DecidableEq α]
 /-- `checked` is absent for open, stale and non-check standings. A checked
 unknown is a real reading, distinct from absence. -/
 def captureExit (d : ExitCommand α) (cs : List (ExitCandidate α)) (checked : Option Tri)
-    (selected : Option (ExitFiling α)) : Option (ExitWitness α) :=
+    (selected : Option (CaptureFiling α)) : Option (ExitWitness α) :=
   match selected, exitRepository d cs with
   | some f, some k =>
     if f.key = some k ∧ f.scope = d.scope ∧ f.mechanical ∧ f.repository ∧
@@ -83,7 +83,7 @@ def captureExit (d : ExitCommand α) (cs : List (ExitCandidate α)) (checked : O
 /-- A witness names precisely the selected, current mechanical receipt on
 that independently identified repository, with the checked result it gave. -/
 theorem exit_capture_exact (d : ExitCommand α) (cs : List (ExitCandidate α))
-    (checked : Option Tri) (selected : Option (ExitFiling α)) (w : ExitWitness α) :
+    (checked : Option Tri) (selected : Option (CaptureFiling α)) (w : ExitWitness α) :
     captureExit d cs checked selected = some w ↔
       ∃ f k, selected = some f ∧ exitRepository d cs = some k ∧
         f.key = some k ∧ f.scope = d.scope ∧ f.mechanical ∧ f.repository ∧
