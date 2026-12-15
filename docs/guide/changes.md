@@ -6,6 +6,11 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.79.1
+
+- **Compare two recorded loop starts** ([#111](https://github.com/writfold-dev/writfold/issues/111)). `kb plan compare 'fix#1/converge' --gate unit --round 3 --run "$run" --at HEAD` shows which receipts bodies 2 and 3 started on and what changed in scoped content, ordered premises, checker definition and outcome. A reused failure is one filing, not proof of two checks. Exit 0 means the comparison is complete, not that the gate passed. Incomplete comparisons exit 2 and explain what is unknown.
+- **Pin the judgment at the time of `plan again`** ([#429](https://github.com/writfold-dev/writfold/issues/429)). Eligible mechanical gate receipts now carry a repository key, and the splice can pin the exact receipt and its inputs. Both fields are optional and covered by the existing digests. Commit the KB records and retained evidence together. [Older or unsupported histories](run-graph.md#compare-two-recorded-loop-exits) stay readable but get no invented pins. Admission, spending the last round and advancing are unchanged.
+
 ## v0.6.0-dev.79
 
 - **Create an asset with declared fields** ([#419](https://github.com/writfold-dev/writfold/issues/419)). `kb record asset` accepts repeatable `--field KEY:TYPE=VALUE` arguments for extra `integer`, `boolean` and `string` fields. For example, `--field pg_version:integer=15` writes a number, not text. The writer checks the selected kind and its ancestors, rejects duplicate, protected and undeclared keys, and applies ordinary value and lifecycle checks before creating the file. Without `--field`, the existing writer is unchanged.
