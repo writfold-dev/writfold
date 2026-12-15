@@ -13,6 +13,12 @@ def duplicate(path, field):
 
 def variants(h):
     plan = h.store / h.plan
+    for done in plan.glob("done-*.json"):
+        done.unlink()
+    h.save("missing-predecessors")
+    receipt = h.store / h.item(3)["evidence"]
+    receipt.rename(receipt.with_name(receipt.name.upper()))
+    h.save("case-alias")
     detour = plan / "splice-fix.1~converge~other.3.json"
     detour.unlink()
     h.save("gap")
@@ -36,8 +42,9 @@ def variants(h):
     last.symlink_to("a missing target")
     h.save("linked-splice")
     git(h.store, "add", "-A")
-    git(h.store, "update-index", "--cacheinfo", "160000", h.at["original"], h.splice(max(h.events)))
-    git(h.store, "commit", "-qm", "Submodule instead of the last event")
+    git(h.store, "update-index", "--add", "--cacheinfo", "160000", h.at["original"],
+        f"{h.plan}/splice-fix.1~converge~other.4.json")
+    git(h.store, "commit", "-qm", "Submodule at a competing sibling slot")
     h.at["gitlink-splice"] = git(h.store, "rev-parse", "HEAD")
     git(h.store, "restore", "--staged", "--source", h.at["original"], "--", ".")
     duplicate(splice, "run")
@@ -120,7 +127,7 @@ def repinned(h):
 class Ambiguities:
     def test_no_result_from_an_ambiguous_or_unbound_history(self):
         for case in ("gap", "collision", "duplicate-until", "unintended", "lost-snapshot", "linked-splice",
-                     "gitlink-splice", "duplicate-include", "duplicate-event-key", "duplicate-receipt-key",
+                     "missing-predecessors", "case-alias", "gitlink-splice", "duplicate-include", "duplicate-event-key", "duplicate-receipt-key",
                      "conflicting-pin", "extra-premise", "duplicate-premise", "wrong-repository",
                      "missing-premises", "wrong-scope", "wrong-standing", *REPINS):
             with self.subTest(case=case):

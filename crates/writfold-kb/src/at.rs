@@ -38,7 +38,8 @@ pub fn run(
     inner: &Verb,
     now: i64,
 ) -> Result<Output> {
-    let (commit, scratch, unreadable) = files(ws, spec)?;
+    let comparison = matches!(inner, Verb::Plan(crate::plan::PlanVerb::Compare(_)));
+    let (commit, scratch, unreadable) = files(ws, spec, comparison)?;
     let short: String = commit.as_str().chars().take(12).collect();
     let at_ws = Workspace {
         root: scratch.root.clone(),
@@ -94,7 +95,11 @@ pub fn run(
 }
 
 /// The commit `spec` names, its regular files and its unreadable KB inputs.
-fn files(ws: &Workspace, spec: &str) -> Result<(GitObjectId, Scratch, Vec<build::Input>)> {
+fn files(
+    ws: &Workspace,
+    spec: &str,
+    comparison: bool,
+) -> Result<(GitObjectId, Scratch, Vec<build::Input>)> {
     let Some(repo) = &ws.repo else {
         return Err(KbError::Refused(
             "--at needs a KB under Git; this one is not".into(),
@@ -148,6 +153,9 @@ fn files(ws: &Workspace, spec: &str) -> Result<(GitObjectId, Scratch, Vec<build:
     let ids: Vec<GitObjectId> = regular.iter().map(|(_, id)| id.clone()).collect();
     let bytes = pinned_blobs(&git, &repo.git_dir, &ids, budgets()?, &CANCELLED)?;
     let scratch = Scratch::create(nonregular)?;
+    if comparison {
+        scratch.check_names()?;
+    }
     for ((path, _), content) in regular.iter().zip(bytes) {
         scratch.write(path, &content)?;
     }
@@ -191,12 +199,28 @@ impl Scratch {
         Ok(Self { root, nonregular })
     }
 
+    /// A missing receipt must not resolve to a differently cased Git path
+    /// on a case-folding temporary filesystem (e.g. a WSL Windows mount).
+    fn check_names(&self) -> Result<()> {
+        let probe = self.root.join("Case");
+        std::fs::create_dir(&probe)?;
+        if self.root.join("case").try_exists()? {
+            return Err(KbError::Refused(
+                "plan compare needs a case-sensitive temporary directory; set TMPDIR and retry"
+                    .into(),
+            ));
+        }
+        std::fs::remove_dir(probe)?;
+        Ok(())
+    }
+
     fn write(&self, path: &str, content: &[u8]) -> Result<()> {
+        use std::io::Write;
         let file = self.root.join(Path::new(path));
         if let Some(parent) = file.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        std::fs::write(file, content)?;
+        std::fs::File::create_new(file)?.write_all(content)?;
         Ok(())
     }
 }
