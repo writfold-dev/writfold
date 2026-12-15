@@ -56,6 +56,7 @@ fn receipt() -> ExitReceipt {
     }
 }
 
+#[cfg(test)]
 #[track_caller]
 fn rejects(change: impl FnOnce(&mut ExpectedExit, &mut ExitEvent, &mut ExitReceipt)) {
     let (mut w, mut e, mut r) = (boundary(), event(), receipt());
