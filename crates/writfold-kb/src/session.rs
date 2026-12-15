@@ -68,6 +68,37 @@ impl<'a> Session<'a> {
         })
     }
 
+    /// A refresh can replace the shared index's facts in place after open.
+    /// Read its pin first in one deferred transaction, keeping that snapshot
+    /// through the last query (including the trailer), not for the session.
+    pub(crate) fn pinned_answer(&self, read: impl FnOnce() -> Result<Answer>) -> Result<Answer> {
+        // Non-Git and --at indexes are private in-memory builds without a stored pin.
+        if self.file.is_none() {
+            return read();
+        }
+        let tx = self.conn.unchecked_transaction()?;
+        let pin_matches = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM meta WHERE key = 'pin' AND value = ?1)",
+            [&self.pin.digest],
+            |row| row.get::<_, bool>(0),
+        );
+        if !matches!(pin_matches, Ok(true)) {
+            return Ok(Answer {
+                partial: true,
+                unknown: Some("index-pin-unavailable"),
+                notes: vec![
+                    "the index pin changed or could not be verified; retry the command".into(),
+                ],
+                pinned_scope: Some((0, 0, 0)),
+                ..Answer::default()
+            });
+        }
+        let mut answer = read()?;
+        answer.pinned_scope = Some(query::scope(&tx)?);
+        tx.commit()?;
+        Ok(answer)
+    }
+
     /// The vocabulary the KB declares, or `None` (nothing is judged).
     pub fn vocabulary(&self) -> Option<&crate::vocab::Vocabulary> {
         self.vocab
@@ -139,7 +170,10 @@ impl<'a> Session<'a> {
                 &faulted
             }
         };
-        let (examined, total, unreadable) = query::scope(&self.conn)?;
+        let (examined, total, unreadable) = match answer.pinned_scope {
+            Some(scope) => scope,
+            None => query::scope(&self.conn)?,
+        };
         let scope = Scope {
             pin: &self.pin,
             index: self.index,

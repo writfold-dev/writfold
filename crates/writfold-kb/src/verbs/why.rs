@@ -62,6 +62,10 @@ pub(crate) fn follow(session: &Session<'_>, rec: Rec) -> Result<(Rec, Vec<String
 }
 
 pub fn why(session: &Session<'_>, text: &str, sections: &[String]) -> Result<Answer> {
+    session.pinned_answer(|| read(session, text, sections))
+}
+
+fn read(session: &Session<'_>, text: &str, sections: &[String]) -> Result<Answer> {
     let mut answer = Answer::default();
     let mut answered = BTreeSet::new();
     let mut others = Vec::new();

@@ -100,6 +100,9 @@ pub struct Row {
 /// What a verb found, before paging.
 #[derive(Clone, Debug, Default)]
 pub struct Answer {
+    /// Readable, total and unreadable files captured with the rows when
+    /// the verb reads the shared index in a transaction.
+    pub pinned_scope: Option<(usize, usize, usize)>,
     pub rows: Vec<Row>,
     pub notes: Vec<String>,
     /// `answer=unknown reason=<…>`.

@@ -27,11 +27,11 @@ fn rank(kind: &str) -> u8 {
     }
 }
 
-pub fn context(
-    session: &Session<'_>,
-    target: &str,
-    (depth, rels): (usize, &[String]),
-) -> Result<Answer> {
+pub fn context(session: &Session<'_>, target: &str, walk: (usize, &[String])) -> Result<Answer> {
+    session.pinned_answer(|| read(session, target, walk))
+}
+
+fn read(session: &Session<'_>, target: &str, (depth, rels): (usize, &[String])) -> Result<Answer> {
     if let Some(r) = crate::vocab::vref::parse(target) {
         return super::vocab_refs::context(session, target, &r);
     }

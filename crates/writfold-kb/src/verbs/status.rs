@@ -75,6 +75,10 @@ fn fields(text: Option<&str>, rec: &Rec) -> Vec<More> {
 }
 
 pub fn status(session: &Session<'_>, target: &str) -> Result<Answer> {
+    session.pinned_answer(|| read(session, target))
+}
+
+fn read(session: &Session<'_>, target: &str) -> Result<Answer> {
     let rec = match query::resolve(&session.conn, target)? {
         Resolved::One(rec) => *rec,
         Resolved::Many(candidates) => return Ok(ambiguous(session, target, &candidates)),
