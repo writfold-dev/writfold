@@ -6,8 +6,9 @@
 //! is a refusal (exit 3), never the current answer. The KB's files at that
 //! commit are read from Git's objects (`ls-tree`, `cat-file --batch`) into
 //! a scratch directory under the system's temporary directory, removed
-//! when the answer is rendered, and indexed in memory. Nothing is checked
-//! out: the work tree, Git's index and the KB's own index file are not
+//! when the answer is rendered, and indexed in memory. Symlinks are never
+//! materialized: KB inputs at those paths count as unreadable. Nothing is
+//! checked out: the work tree, Git's index and the KB's own index file are not
 //! read or written. The scratch KB is outside Git, so the parts of an
 //! answer that are about today (the current run, the behind-remote line)
 //! are left out.
@@ -19,7 +20,8 @@
 //! Tested, not proved: resolving, listing, reading and writing files.
 use crate::emit::{Frame, Output};
 use crate::error::{KbError, Result};
-use crate::index::{IndexState, Pin, hex, pin_material};
+use crate::index::{IndexState, Pin, build, derive, hex, pin_material};
+use crate::layout::classify;
 use crate::session::Session;
 use crate::workspace::{CANCELLED, GitTool, Workspace, budgets};
 use crate::{Request, Verb};
@@ -36,7 +38,7 @@ pub fn run(
     inner: &Verb,
     now: i64,
 ) -> Result<Output> {
-    let (commit, scratch) = files(ws, spec)?;
+    let (commit, scratch, unreadable) = files(ws, spec)?;
     let short: String = commit.as_str().chars().take(12).collect();
     let at_ws = Workspace {
         root: scratch.root.clone(),
@@ -44,6 +46,16 @@ pub fn run(
         seat: crate::seat::Seat::default(),
     };
     let mut session = Session::open(&at_ws, None, false, now)?;
+    // The scratch walk sees regular files only. Index the links as unreadable
+    // so scans count them without giving their target text to any reader.
+    if !unreadable.is_empty() {
+        let tx = session.conn.transaction()?;
+        for input in unreadable {
+            build::insert_file(&tx, input)?;
+        }
+        derive::phase_b(&tx)?;
+        tx.commit()?;
+    }
     session.pin = pin(commit.as_str());
     session.index = IndexState::At;
     session.at = Some(short.clone());
@@ -76,9 +88,8 @@ pub fn run(
     session.emit(&answer, &frame)
 }
 
-/// The commit `spec` names and a scratch copy of the KB's files there,
-/// read from Git's objects; a refusal when there is none.
-fn files(ws: &Workspace, spec: &str) -> Result<(GitObjectId, Scratch)> {
+/// The commit `spec` names, its regular files and its unreadable KB inputs.
+fn files(ws: &Workspace, spec: &str) -> Result<(GitObjectId, Scratch, Vec<build::Input>)> {
     let Some(repo) = &ws.repo else {
         return Err(KbError::Refused(
             "--at needs a KB under Git; this one is not".into(),
@@ -92,30 +103,42 @@ fn files(ws: &Workspace, spec: &str) -> Result<(GitObjectId, Scratch)> {
         )));
     };
     let tree = pinned_tree(&git, &repo.git_dir, &commit, budgets()?, &CANCELLED)?;
-    let mine: Vec<(String, GitObjectId)> = tree
-        .into_iter()
-        .filter_map(|b| {
-            Some((
-                b.path.strip_prefix(repo.prefix.as_str())?.to_owned(),
-                b.blob,
-            ))
-        })
-        .filter(|(path, _)| safe(path))
-        .collect();
-    if !mine.iter().any(|(p, _)| p.starts_with("inventory/assets/")) {
+    let mut regular = Vec::new();
+    let mut unreadable = Vec::new();
+    let mut has_assets = false;
+    for entry in tree {
+        let Some(path) = entry
+            .path
+            .strip_prefix(repo.prefix.as_str())
+            .filter(|p| safe(p))
+        else {
+            continue;
+        };
+        has_assets |= path.starts_with("inventory/assets/");
+        if entry.is_regular() {
+            regular.push((path.to_owned(), entry.blob));
+        } else if let Some(kind) = classify(path) {
+            unreadable.push(build::Input {
+                path: path.to_owned(),
+                kind,
+                bytes: Err("not a regular file in the Git tree".into()),
+            });
+        }
+    }
+    if !has_assets {
         let short: String = commit.as_str().chars().take(12).collect();
         return Err(KbError::Refused(format!(
             "the KB at {} holds no inventory/assets/ at {short}: it did not exist there",
             ws.root.display()
         )));
     }
-    let ids: Vec<GitObjectId> = mine.iter().map(|(_, id)| id.clone()).collect();
+    let ids: Vec<GitObjectId> = regular.iter().map(|(_, id)| id.clone()).collect();
     let bytes = pinned_blobs(&git, &repo.git_dir, &ids, budgets()?, &CANCELLED)?;
     let scratch = Scratch::create()?;
-    for ((path, _), content) in mine.iter().zip(bytes) {
+    for ((path, _), content) in regular.iter().zip(bytes) {
         scratch.write(path, &content)?;
     }
-    Ok((commit, scratch))
+    Ok((commit, scratch, unreadable))
 }
 
 /// The pin of an answer as of `commit`: labelled by the commit, with a

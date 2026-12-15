@@ -18,6 +18,15 @@ use writfold_domain::GitObjectId;
 pub struct TreeBlob {
     pub path: String,
     pub blob: GitObjectId,
+    /// Git tree mode, not part of the blob identity.
+    pub mode: u32,
+}
+
+impl TreeBlob {
+    /// A symlink's blob contains the target name, not the file's bytes.
+    pub fn is_regular(&self) -> bool {
+        matches!(self.mode, 0o100644 | 0o100755)
+    }
 }
 
 /// Parallel `cat-file --batch` readers for a whole-tree content load.
@@ -99,7 +108,7 @@ pub fn pinned_tree(
 /// `<mode> SP <type> SP <id> TAB <path>`; gitlinks are skipped.
 #[expect(
     clippy::map_err_ignore,
-    reason = "Utf8Error only carries a byte offset; the refusal names the field that was not UTF-8; the refusal names the malformed field; the validation error adds nothing an operator can act on"
+    reason = "the refusal names the malformed Git field; parser details add nothing actionable"
 )]
 fn tree_entry(entry: &[u8], commit: &GitObjectId) -> Result<Option<TreeBlob>, GitError> {
     let tab = entry
@@ -109,7 +118,7 @@ fn tree_entry(entry: &[u8], commit: &GitObjectId) -> Result<Option<TreeBlob>, Gi
     let (head, path) = (&entry[..tab], &entry[tab + 1..]);
     let head = std::str::from_utf8(head).map_err(|_| GitError::Malformed("ls-tree entry"))?;
     let mut fields = head.split(' ');
-    let (Some(_mode), Some(kind), Some(id), None) =
+    let (Some(mode), Some(kind), Some(id), None) =
         (fields.next(), fields.next(), fields.next(), fields.next())
     else {
         return Err(GitError::Malformed("ls-tree entry"));
@@ -119,6 +128,7 @@ fn tree_entry(entry: &[u8], commit: &GitObjectId) -> Result<Option<TreeBlob>, Gi
         "blob" => {}
         _ => return Err(GitError::Malformed("ls-tree entry type")),
     }
+    let mode = u32::from_str_radix(mode, 8).map_err(|_| GitError::Malformed("ls-tree mode"))?;
     let path = std::str::from_utf8(path)
         .map_err(|_| GitError::UnsupportedProfile("non-UTF-8 path in pinned tree"))?;
     let blob = GitObjectId::new(commit.format(), id.to_owned())
@@ -126,6 +136,7 @@ fn tree_entry(entry: &[u8], commit: &GitObjectId) -> Result<Option<TreeBlob>, Gi
     Ok(Some(TreeBlob {
         path: path.to_owned(),
         blob,
+        mode,
     }))
 }
 
@@ -211,4 +222,21 @@ fn batch(
         return Err(GitError::Malformed("cat-file trailing output"));
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{GitObjectId, tree_entry};
+
+    #[test]
+    fn tree_entry_preserves_blob_modes() -> Result<(), Box<dyn std::error::Error>> {
+        let commit = GitObjectId::try_from("a".repeat(40))?;
+        for (mode, regular) in [(0o100644, true), (0o100755, true), (0o120000, false)] {
+            let line = format!("{mode:o} blob {}\tpair.json", "b".repeat(40));
+            let entry = tree_entry(line.as_bytes(), &commit)?.ok_or("missing blob")?;
+            assert_eq!(entry.mode, mode);
+            assert_eq!(entry.is_regular(), regular);
+        }
+        Ok(())
+    }
 }
