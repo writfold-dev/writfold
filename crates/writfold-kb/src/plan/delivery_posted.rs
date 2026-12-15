@@ -15,7 +15,7 @@ impl Deliveries {
     /// The `posted:<mode>` gate of step `s`.
     pub fn posted_gate(&self, session: &Session<'_>, s: &Step, mode: &str) -> Gate {
         let root = &session.ws.root;
-        let c = self.decides(s, mode);
+        let c = self.decides(root, s, mode);
         let current = c.and_then(|c| post::current(&post::all(root, c, &self.run), &c.digest()));
         let standing = writfold_core::delivery::posted(current.is_some());
         let command = match (c, &current) {

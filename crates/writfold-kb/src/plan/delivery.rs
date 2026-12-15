@@ -1,9 +1,10 @@
 //! A step's deliveries (`deliver:<mode>`), judged as gates. A done step's
 //! delivery is judged on the candidate its own done record names, and
 //! only that one, for ever: that candidate is bound and decides no other
-//! step. The current step's delivery is judged on the newest candidate of
-//! the mode that no done record binds ([`crate::deliver::step`]). The
-//! delivery stands as one standing, the weakest word that is true
+//! step. Only the newest live candidate of the mode can decide the current
+//! step ([`crate::deliver::step`]). It must be unbound, and an invocation
+//! report applies only at its own step. The delivery stands as one standing,
+//! the weakest word that is true
 //! ([`writfold_core::delivery::standing`]), and reaches the proved plan
 //! kernel through [`writfold_core::gate::Standing::met`] like any gate.
 use super::fold::{Graph, Step};
@@ -67,12 +68,18 @@ impl Deliveries {
         }
     }
 
-    /// The candidate that decides `mode` at `s`: a done step's own, else
-    /// the deciding one.
-    pub(super) fn decides(&self, s: &Step, mode: &str) -> Option<&Candidate> {
+    /// Scope the deciding candidate to the open step *after* selection:
+    /// a report for another step cannot uncover an older draft.
+    pub(super) fn decides(
+        &self,
+        root: &std::path::Path,
+        s: &Step,
+        mode: &str,
+    ) -> Option<&Candidate> {
         let Some((_, done)) = &s.done else {
             let mine = step::of_mode(&self.cands, mode);
-            return step::deciding(&mine, &self.bound, &self.withdrawn);
+            return step::deciding(&mine, &self.bound, &self.withdrawn)
+                .filter(|c| crate::deliver::bound::at_step(root, c, &s.path));
         };
         let word = format!("{PREFIX}{mode}");
         let met = done.met.iter().find(|m| m.gate == word)?;
@@ -82,7 +89,7 @@ impl Deliveries {
 
     /// The delivery `mode` of step `s`, as a gate.
     pub fn gate(&self, session: &Session<'_>, s: &Step, mode: &str, detail: bool) -> Gate {
-        let c = self.decides(s, mode);
+        let c = self.decides(&session.ws.root, s, mode);
         let v = step::view(session, mode, c, &self.run);
         let seq = c
             .and_then(|c| c.manifest.as_ref().ok())

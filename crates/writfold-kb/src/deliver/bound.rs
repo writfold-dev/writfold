@@ -20,6 +20,7 @@ use crate::agents::invocation::{self, Record};
 use crate::index::query::Rec;
 use crate::plan::fold::Graph;
 use crate::session::Session;
+use std::path::Path;
 use writfold_core::delivery::rechecked;
 use writfold_core::gate::{Outcome, State, standing};
 use writfold_core::invoke::{Named, bound};
@@ -30,12 +31,20 @@ fn run_dir(c: &Candidate) -> &str {
     up.rsplit_once('/').map_or("", |(d, _)| d)
 }
 
-fn record(session: &Session<'_>, c: &Candidate, id: &str) -> Result<Record, String> {
+fn record(root: &Path, c: &Candidate, id: &str) -> Result<Record, String> {
     let m = c.manifest.as_ref().map_err(Clone::clone)?;
     let path = invocation::path(run_dir(c), id);
-    let text = std::fs::read_to_string(session.ws.root.join(&path))
+    let text = std::fs::read_to_string(root.join(&path))
         .map_err(|e| format!("{path} unreadable ({e})"))?;
     invocation::parse(&text, &m.run, id)
+}
+
+/// Join an open step to a report by its invocation and, since #164, the
+/// candidate's own step. Ordinary candidates have no invocation to join.
+pub(crate) fn at_step(root: &Path, c: &Candidate, step: &str) -> bool {
+    let Ok(m) = &c.manifest else { return false };
+    let Some(id) = &m.invocation else { return true };
+    m.step.as_deref().is_none_or(|s| s == step) && record(root, c, id).is_ok_and(|r| r.step == step)
 }
 
 /// The closure digest of profile `agent` now, with the run's repository.
@@ -90,7 +99,7 @@ fn named(
             None,
         );
     };
-    let found = record(session, c, &id).ok();
+    let found = record(&session.ws.root, c, &id).ok();
     let run = m.map_or("", |m| m.run.as_str());
     let mode = m.map_or("", |m| m.mode.as_str());
     let facts = match &found {
@@ -240,7 +249,7 @@ pub fn recheck(session: &Session<'_>, known: &Known, c: &Candidate, judged: &mut
     let Ok(rec) = crate::write::run::target(session, Some(&m.run)) else {
         return;
     };
-    let why = match record(session, c, id) {
+    let why = match record(&session.ws.root, c, id) {
         Err(_) => Some("the invocation record no longer reads"),
         Ok(r) if known.closure(session, &rec, &r.agent).as_deref() != Some(r.closure.as_str()) => {
             Some("the profile's closure moved")

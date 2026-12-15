@@ -7,6 +7,8 @@
 mod agent_support;
 #[path = "plan_deliver/helpers.rs"]
 mod helpers;
+#[path = "agent_bound/revision.rs"]
+mod revision;
 mod support;
 
 use agent_support::{SKILL, invocations, outcome, prepare, setup};

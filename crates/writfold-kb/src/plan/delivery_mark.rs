@@ -24,7 +24,7 @@ pub fn mark(root: &std::path::Path, rec: &Rec, rows: &mut [Row]) -> Result<()> {
             continue;
         }
         for mode in s.gates.iter().filter_map(|g| step::mode_of(g)) {
-            let Some(c) = d.decides(s, mode) else {
+            let Some(c) = d.decides(root, s, mode) else {
                 continue;
             };
             let text = match done {
