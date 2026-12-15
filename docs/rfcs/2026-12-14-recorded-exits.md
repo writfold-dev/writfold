@@ -8,7 +8,7 @@ authors:
 created: 2026-12-14
 updated: 2026-12-15
 issue: "https://github.com/writfold-dev/writfold/issues/111"
-milestone: "v0.6.0-dev.77"
+milestone: "v0.6.0-dev.79.1"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -324,7 +324,7 @@ separately from the pure comparisons. Nothing here changes loop admission.
 
 - 2026-12-15: Accepted the named historical read and slot/coverage laws
   under the standing rule. Dev.77 was not tagged. #421 shipped in dev.78;
-  the remaining work follows dev.79, before replanning.
+  the remaining work targets dev.79.1, before replanning.
 
 - 2026-12-14: Accepted by default under the owner's standing rule, limited
   to this observational kernel for #111. No acceptance of the broader draft.
