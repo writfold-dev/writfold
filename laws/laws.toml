@@ -3139,6 +3139,24 @@ implements = "Calculus.exitPartial"
 theorem = "Writfold.Core.Conform.exit_partial_implements"
 laws = ["Calculus.exit_partial_exact"]
 
+# --- #429: prospective mechanical exit capture ---
+
+[[local]]
+type = "exit_capture.Subject"
+why = "the subject a command or receipt is about, not a verdict"
+
+[[link]]
+function = "exit_capture.repository_key"
+implements = "Calculus.exitRepository"
+theorem = "Writfold.Core.Conform.repository_key_implements"
+laws = ["Calculus.exit_repository_exact"]
+
+[[link]]
+function = "exit_capture.capture_exit"
+implements = "Calculus.captureExit"
+theorem = "Writfold.Core.Conform.capture_exit_implements"
+laws = ["Calculus.exit_capture_exact"]
+
 # --- #422: acceptance binding and passive evidence currency ---
 
 [[local]]

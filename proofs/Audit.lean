@@ -1974,6 +1974,15 @@ def claims : List Name := [
   ``Writfold.Core.Conform.exit_slot_implements,
   ``Writfold.Core.Conform.exit_history_implements,
   ``Writfold.Core.Conform.exit_partial_implements,
+  -- #429: prospective mechanical exit capture
+  ``Calculus.exit_repository_exact,
+  ``Calculus.exit_capture_exact,
+  ``Writfold.Core.ExitCapture.repository_key_spec,
+  ``Writfold.Core.ExitCapture.repository_key_total,
+  ``Writfold.Core.Conform.repository_key_implements,
+  ``Writfold.Core.ExitCapture.capture_exit_spec,
+  ``Writfold.Core.ExitCapture.capture_exit_total,
+  ``Writfold.Core.Conform.capture_exit_implements,
   -- #422: acceptance binding and passive evidence currency
   ``Calculus.citation_whole,
   ``Calculus.citation_universal,

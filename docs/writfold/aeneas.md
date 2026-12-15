@@ -167,6 +167,16 @@ assumes validated, bound observations and canonical identities. It does
 not establish that a cited path still denotes the receipt originally seen,
 attribute an invocation to a round, or judge progress or admission.
 
+The [capture prerequisite](../rfcs/2026-12-14-recorded-exits.md) (#429)
+is also kernel only. `Writfold/Conform/ExitCapture.lean` links
+`exit_capture::{repository_key,capture_exit}` to `Calculus/ExitCapture.lean`.
+One declaration must match both name and exact remote, with no competitor.
+A witness preserves the selected filing's path and pin only for a current
+mechanical check on that repository with the matching checked outcome.
+The caller supplies a complete declaration inventory, exact interned
+identities and the receipt and evidence at the index chosen by `gate::state`
+from one read. Parsing, hashing and clone configuration are not proved.
+
 For dev.78, [decision drift](../rfcs/2026-12-14-decision-drift.md) (#422)
 keeps acceptance and evidence separate. `Writfold/Drift.lean` proves the
 comparison of two supplied workflow-3 revisions and the four counts over

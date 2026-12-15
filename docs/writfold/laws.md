@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=220 declared_out=218 remainder=0 of 438`
+`LAW_COVERAGE judged=222 declared_out=218 remainder=0 of 440`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -4930,6 +4930,32 @@ exit_partial_exact (r : Option ExitComparison) : exitPartial r = false ↔ ∃ c
 - Implemented by: `exit_history.partial`
 - Caught by: `exit-ignore-input-gap`
 
+## A mechanical exit at judgment: declared repository and selected receipt
+
+From `proofs/Calculus/ExitCapture.lean`.
+
+### `Calculus.exit_repository_exact`
+
+Only a mechanical repository command without stores can have a key. Exactly one declaration competes and it matches by both name and remote.
+
+```lean
+exit_repository_exact (d : ExitCommand α) (cs : List (ExitCandidate α)) (k : α) : exitRepository d cs = some k ↔ d.mechanical ∧ d.repository ∧ d.stores = 0 ∧ ∃ c, cs.filter (fun x => x.named || x.primary || x.mirror) = [c] ∧ c.named ∧ (c.primary ∨ c.mirror) ∧ c.key = k
+```
+
+- Implemented by: `exit_capture.repository_key`
+- Caught by: `exit-declaration-first`, `exit-declaration-remote-alone`, `exit-declaration-ignore-class`
+
+### `Calculus.exit_capture_exact`
+
+A witness names precisely the selected, current mechanical receipt on that independently identified repository, with the checked result it gave.
+
+```lean
+exit_capture_exact (d : ExitCommand α) (cs : List (ExitCandidate α)) (checked : Option Tri) (selected : Option (ExitFiling α)) (w : ExitWitness α) : captureExit d cs checked selected = some w ↔ ∃ f k, selected = some f ∧ exitRepository d cs = some k ∧ f.key = some k ∧ f.scope = d.scope ∧ f.mechanical ∧ f.repository ∧ f.bound ∧ f.sameDefinition ∧ f.sameContent ∧ checked = some f.outcome ∧ (⟨k, f.path, f.pin⟩ : ExitWitness α) = w
+```
+
+- Implemented by: `exit_capture.capture_exit`
+- Caught by: `exit-witness-ignore-key`, `exit-witness-ignore-content`, `exit-witness-any-result`, `exit-witness-wrong-pin`
+
 ## Currency of a decision’s citations (law U): a cut or an inconclusive check leaves a remainder
 
 From `proofs/Calculus/Drift.lean`.
@@ -5118,6 +5144,8 @@ asset_fields_exact (other : List α) (hp : keys.Perm other) (fault : FieldProble
 | `delivery.rechecked` | `Calculus.stand` | `Writfold.Core.Conform.delivery_rechecked_implements` |
 | `delivery.standing` | `Calculus.met` | `Writfold.Core.Conform.delivery_standing_implements` |
 | `delivery.unmet` | `Calculus.met` | `Writfold.Core.Conform.delivery_unmet_implements` |
+| `exit_capture.capture_exit` | `Calculus.captureExit` | `Writfold.Core.Conform.capture_exit_implements` |
+| `exit_capture.repository_key` | `Calculus.exitRepository` | `Writfold.Core.Conform.repository_key_implements` |
 | `exit_history.history` | `Calculus.exitHistory` | `Writfold.Core.Conform.exit_history_implements` |
 | `exit_history.partial` | `Calculus.exitPartial` | `Writfold.Core.Conform.exit_partial_implements` |
 | `exit_history.slot` | `Calculus.exitSlot` | `Writfold.Core.Conform.exit_slot_implements` |

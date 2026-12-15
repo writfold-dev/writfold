@@ -6913,6 +6913,49 @@ mutants = ["exit-missing-whole", "exit-unknown-whole"]
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/exit_capture.rs"
+function = "repository_key"
+lean = "writfold_core.exit_capture.repository_key"
+theorems = [
+  "Writfold.Core.ExitCapture.repository_key_spec",
+  "Writfold.Core.ExitCapture.repository_key_total",
+  "Writfold.Core.Conform.repository_key_implements",
+]
+total = "Writfold.Core.ExitCapture.repository_key_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "exit-key-stores",
+  "exit-key-name-alone",
+  "exit-key-ignore-mirror",
+  "exit-key-ignore-competitor",
+  "exit-key-take-last",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/exit_capture.rs"
+function = "capture_exit"
+lean = "writfold_core.exit_capture.capture_exit"
+theorems = [
+  "Writfold.Core.ExitCapture.capture_exit_spec",
+  "Writfold.Core.ExitCapture.capture_exit_total",
+  "Writfold.Core.Conform.capture_exit_implements",
+]
+total = "Writfold.Core.ExitCapture.capture_exit_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "exit-capture-other-key",
+  "exit-capture-other-scope",
+  "exit-capture-any-class",
+  "exit-capture-record",
+  "exit-capture-stale",
+  "exit-capture-waived",
+  "exit-capture-failure-as-unknown",
+  "exit-capture-pin-from-path",
+]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/readings.rs"
 function = "binding"
 lean = "writfold_core.readings.binding"

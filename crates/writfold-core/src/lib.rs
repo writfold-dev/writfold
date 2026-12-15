@@ -54,6 +54,7 @@ pub mod conflict;
 pub mod decision;
 pub mod delivery;
 pub mod diag;
+pub mod exit_capture;
 pub mod exit_history;
 pub mod exits;
 pub mod extent;

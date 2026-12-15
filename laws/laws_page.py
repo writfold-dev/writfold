@@ -64,6 +64,7 @@ SECTIONS = {
     "PlanFresh.lean": "The plan's standing at a guard (law U over the run's done steps): a stale step is a witness; a step that did not read is left over",
     "Exits.lean": "Adjacent recorded loop exits: receipt reuse and equality in each named dimension",
     "ExitHistory.lean": "Recorded loop exits: sibling positions, unambiguous histories and complete comparisons",
+    "ExitCapture.lean": "A mechanical exit at judgment: declared repository and selected receipt",
     "Drift.lean": "Currency of a decision’s citations (law U): a cut or an inconclusive check leaves a remainder",
     "Conflict.lean": "Declared decision disputes: applicability, provenance and delivery of every warning (law U)",
     "AssetFields.lean": "Extra asset keys (laws R, U and V): permission to merge, not to write",

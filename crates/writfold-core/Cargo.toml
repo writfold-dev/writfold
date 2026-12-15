@@ -258,6 +258,8 @@ start_from = [
     "writfold_core::exit_history::slot",
     "writfold_core::exit_history::history",
     "writfold_core::exit_history::partial",
+    "writfold_core::exit_capture::repository_key",
+    "writfold_core::exit_capture::capture_exit",
     "writfold_core::exits::delta",
     "writfold_core::exits::outcome_delta",
     "writfold_core::exits::compare",
