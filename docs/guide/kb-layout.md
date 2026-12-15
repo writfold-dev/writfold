@@ -537,7 +537,7 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `plan set` | always | index | no | declared out: a write by design: the run graph |
 | `plan use` | always | index | no | declared out: a write by design: the run graph |
 | `plan status` | never | index | no | `writfold kb plan status` leaves `HEAD` and `git status` unchanged |
-| `plan compare` | never | scratch | no | [the two-clone test](../../apps/writfold/tests/kb_exit_comparison/cases.py) checks unchanged files and no checker calls |
+| `plan compare` | never | scratch | no | `writfold kb plan compare fix#1/converge --gate unit --round 3 --run run-example --at HEAD` leaves `HEAD` and `git status` unchanged |
 | `plan again` | always | index | no | declared out: a write by design: the run graph |
 | `plan advance` | always | index | no | declared out: a write by design: the run graph |
 | `plan skip` | always | index | no | declared out: a write by design: the run graph |
