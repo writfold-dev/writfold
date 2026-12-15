@@ -3133,6 +3133,24 @@ implements = "Calculus.routeNext"
 theorem = "Writfold.Core.Conform.replan_next_implements"
 laws = ["Calculus.route_next_exact"]
 
+[[link]]
+function = "reroute.segment"
+implements = "Calculus.routeSegment"
+theorem = "Writfold.Core.Conform.replan_segment_implements"
+laws = ["Calculus.route_segment_exact"]
+
+[[link]]
+function = "reroute.inherit"
+implements = "Calculus.routeInherit"
+theorem = "Writfold.Core.Conform.replan_inherit_implements"
+laws = ["Calculus.route_inherit_exact"]
+
+[[link]]
+function = "reroute.settled"
+implements = "Calculus.routeSettled"
+theorem = "Writfold.Core.Conform.replan_settled_implements"
+laws = ["Calculus.route_pending_exact"]
+
 # --- #429, #111: recorded sibling slots and coverage ---
 
 [[link]]

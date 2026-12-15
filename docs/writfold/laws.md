@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=227 declared_out=220 remainder=0 of 447`
+`LAW_COVERAGE judged=230 declared_out=220 remainder=0 of 450`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -4919,6 +4919,39 @@ route_next_exact (n k : Nat) (ok : Bool) : (routeNext n k ok = some true ↔ n �
 - Implemented by: `reroute.next`
 - Caught by: `route-pick-first`, `route-orphan-finished`
 
+### `Calculus.route_segment_exact`
+
+A step cannot rewind the checkpoint window or reuse a delivery binding. Equal checkpoint counts are fine: not every step adds a checkpoint.
+
+```lean
+route_segment_exact (p s e : Nat) (f : Bool) : routeSegment p s e f = true ↔ p ≤ s ∧ s ≤ e ∧ f
+```
+
+- Implemented by: `reroute.segment`
+- Caught by: `route-rewind`, `route-double-spend`
+
+### `Calculus.route_inherit_exact`
+
+Returning from a child inherits its boundary, even on the first step of an enclosing splice.
+
+```lean
+route_inherit_exact (a b c : Bool) : routeInherit a b c = true ↔ (a = false ∨ b ∨ c)
+```
+
+- Implemented by: `reroute.inherit`
+- Caught by: `route-forget-child`
+
+### `Calculus.route_pending_exact`
+
+Only a reachable interrupted splice is recoverable, and no step may be closed over it.
+
+```lean
+route_pending_exact (p r c : Bool) : routeSettled p r c = true ↔ (p = false ∨ (r ∧ c = false))
+```
+
+- Implemented by: `reroute.settled`
+- Caught by: `route-bury-pin`
+
 ## Recorded loop exits: sibling positions, unambiguous histories and complete comparisons
 
 From `proofs/Calculus/ExitHistory.lean`.
@@ -5403,7 +5436,10 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `referent.judge` | `Calculus.judge` | `Writfold.Core.Conform.judge_implements` |
 | `referent.settle` | `Calculus.settle` | `Writfold.Core.Conform.settle_implements` |
 | `reroute.admit` | `Calculus.reviseOrder` | `Writfold.Core.Conform.replan_admit_implements` |
+| `reroute.inherit` | `Calculus.routeInherit` | `Writfold.Core.Conform.replan_inherit_implements` |
 | `reroute.next` | `Calculus.routeNext` | `Writfold.Core.Conform.replan_next_implements` |
+| `reroute.segment` | `Calculus.routeSegment` | `Writfold.Core.Conform.replan_segment_implements` |
+| `reroute.settled` | `Calculus.routeSettled` | `Writfold.Core.Conform.replan_settled_implements` |
 | `revision.cited` | `Calculus.settle` | `Writfold.Core.Conform.revision_cited_implements` |
 | `revision.current` | `Calculus.Reading.refresh` | `Writfold.Core.Conform.current_implements` |
 | `revision.hop` | `Calculus.account` | `Writfold.Core.Conform.hop_implements` |

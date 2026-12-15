@@ -464,6 +464,11 @@ proposal (including the locked recheck) and replay of each recorded cut.
 `route::permutation` checks all slots, not merely steps that owe gates.
 `reroute::admit` requires a nonempty matching parent and every basis fact.
 `reroute::next` consumes a unique child or finishes with no stranded events.
+`reroute::segment` checks checkpoint order and exclusive delivery use;
+`reroute::inherit` selects the predecessor boundary on a return from a child.
+`reroute::settled` distinguishes a recoverable pin from a stranded one and
+refuses a close across either. Step and binding identities, matching a pin's
+basename to a retry, checkpoint counts and parent paths are adapter facts.
 The adapter owes the complete inventory, a one-to-one path map, the original
 root and fixed facts, exact policy cuts and event epochs, and preservation of
 whole step objects. The proofs do not authenticate the history or judge the

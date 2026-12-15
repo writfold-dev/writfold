@@ -88,4 +88,39 @@ def reroute.next
        then ok (some true)
        else ok none
 
+/-- [writfold_core::reroute::segment]:
+    Source: 'crates/writfold-core/src/reroute.rs', lines 43:0-45:1
+    Visibility: public -/
+def reroute.segment
+  (previous : Std.U64) (begin : Std.U64) («end» : Std.U64) (fresh : Bool) :
+  Result Bool
+  := do
+  if previous <= begin
+  then if begin <= «end»
+       then ok fresh
+       else ok false
+  else ok false
+
+/-- [writfold_core::reroute::inherit]:
+    Source: 'crates/writfold-core/src/reroute.rs', lines 49:0-51:1
+    Visibility: public -/
+def reroute.inherit
+  (first : Bool) (root : Bool) (returning : Bool) : Result Bool := do
+  if first
+  then if root
+       then ok true
+       else ok returning
+  else ok true
+
+/-- [writfold_core::reroute::settled]:
+    Source: 'crates/writfold-core/src/reroute.rs', lines 54:0-56:1
+    Visibility: public -/
+def reroute.settled
+  (pending : Bool) (reachable : Bool) (closing : Bool) : Result Bool := do
+  if pending
+  then if reachable
+       then ok (¬ closing)
+       else ok false
+  else ok true
+
 end writfold_core

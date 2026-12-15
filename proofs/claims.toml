@@ -6899,6 +6899,48 @@ mutants = ["reroute-orphan", "reroute-stranded", "reroute-fork"]
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/reroute.rs"
+function = "segment"
+lean = "writfold_core.reroute.segment"
+theorems = [
+  "Writfold.Core.Reroute.segment_spec",
+  "Writfold.Core.Reroute.segment_total",
+  "Writfold.Core.Conform.replan_segment_implements",
+]
+total = "Writfold.Core.Reroute.segment_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["reroute-before", "reroute-backwards", "reroute-double"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/reroute.rs"
+function = "inherit"
+lean = "writfold_core.reroute.inherit"
+theorems = [
+  "Writfold.Core.Reroute.inherit_spec",
+  "Writfold.Core.Reroute.inherit_total",
+  "Writfold.Core.Conform.replan_inherit_implements",
+]
+total = "Writfold.Core.Reroute.inherit_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["reroute-first", "reroute-root", "reroute-return"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/reroute.rs"
+function = "settled"
+lean = "writfold_core.reroute.settled"
+theorems = [
+  "Writfold.Core.Reroute.settled_spec",
+  "Writfold.Core.Reroute.settled_total",
+  "Writfold.Core.Conform.replan_settled_implements",
+]
+total = "Writfold.Core.Reroute.settled_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["reroute-pending", "reroute-unreachable", "reroute-bury"]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/exit_history.rs"
 function = "slot"
 lean = "writfold_core.exit_history.slot"

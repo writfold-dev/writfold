@@ -38,6 +38,23 @@ pub fn next(remaining: usize, children: usize, all_current: bool) -> Option<bool
     None
 }
 
+/// A closed window cannot rewind the next one. Equal checkpoint counts
+/// are legal. Only delivery bindings (not e.g. gate receipts) are exclusive.
+pub fn segment(previous: u64, begin: u64, end: u64, fresh: bool) -> bool {
+    previous <= begin && begin <= end && fresh
+}
+
+/// Given a predecessor, use its boundary except on entry to a new child
+/// splice. A parent after its children is a return, not a new entry.
+pub fn inherit(first: bool, root: bool, returning: bool) -> bool {
+    !first || root || returning
+}
+
+/// A reachable interrupted splice can be retried but not closed over.
+pub fn settled(pending: bool, reachable: bool, closing: bool) -> bool {
+    !pending || (reachable && !closing)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -58,6 +75,23 @@ mod tests {
             assert!(!admit(&basis, b"old", Some(b"older")));
             assert!(!admit(&basis, b"old", None));
             assert!(!admit(&basis, b"", Some(b"")));
+        }
+    }
+
+    #[test]
+    fn history_never_rewinds_or_spends_a_delivery_twice() {
+        assert!(segment(0, 1, 2, true));
+        assert!(segment(u64::MAX, u64::MAX, u64::MAX, true));
+        assert!(!segment(2, 1, 3, true));
+        assert!(!segment(0, 2, 1, true));
+        assert!(!segment(0, 1, 2, false));
+        for a in [true, false] {
+            for b in [true, false] {
+                for c in [true, false] {
+                    assert_eq!(!inherit(a, b, c), (a, b, c) == (true, false, false));
+                    assert_eq!(settled(a, b, c), !a || (b, c) == (true, false));
+                }
+            }
         }
     }
 
