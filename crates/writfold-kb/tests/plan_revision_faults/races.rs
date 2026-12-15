@@ -1,5 +1,8 @@
 //! Publish a real competing command's files at Locked, before the first
 //! guard runs. The delayed writer has already made its preflight decision.
+#[path = "gates.rs"]
+mod gates;
+
 use super::{
     Files, ORIGINAL, OTHER, REVISED, RUN, additions, advance, check, files, parent, planned,
     revise, revision, skip,

@@ -5,6 +5,7 @@ use crate::gate::receipt::{self, Facts};
 use crate::gate::{def, exec, premises, repos, retain, subject};
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
+use crate::write::Op;
 use crate::{Request, runs, time};
 use writfold_core::gate::answered;
 
@@ -123,9 +124,7 @@ pub(super) fn record<T>(
         .collect();
     notes.extend(premises::moved_note(&premise_moved));
     notes.extend(inputs_moved.clone());
-    let evidence = (gathered.kept.into_iter())
-        .map(|(name, b)| (retain::path(&runs::dir(rec), &stem, &name), b))
-        .collect();
+    let evidence = retained(&runs::dir(rec), &stem, gathered);
     publish(ws, request, (&path, bytes), evidence)?;
     let done = Done {
         id: &definition.id,
@@ -144,4 +143,15 @@ pub(super) fn record<T>(
         record: t.record.map(|(_, a)| a),
     };
     finish(done, notes)
+}
+
+fn retained(run_dir: &str, stem: &str, gathered: retain::Gathered) -> Vec<Op> {
+    gathered
+        .kept
+        .into_iter()
+        .map(|(name, bytes)| Op::Create {
+            path: retain::path(run_dir, stem, &name),
+            bytes,
+        })
+        .collect()
 }

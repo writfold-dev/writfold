@@ -62,10 +62,11 @@ pub fn plan(
     let already = || Ok((Vec::new(), vec![format!("already {state}")]));
     if state == "closed" {
         let note = note.as_deref();
-        return match close::decide(session, rec, way, (s.incomplete, note), cwd)? {
+        let (verdict, guard) = close::guarded(session, rec, way, (s.incomplete, note), cwd)?;
+        return match verdict {
             Verdict::Already => already(),
-            Verdict::Clean => closing(session, rec, (note, None), cwd),
-            Verdict::OnRecord(over) => closing(session, rec, (note, Some(&over)), cwd),
+            Verdict::Clean => closing(session, rec, (note, None), cwd, guard),
+            Verdict::OnRecord(over) => closing(session, rec, (note, Some(&over)), cwd, None),
         };
     }
     if reopen::decide(session, rec, way, note.as_deref())? == Verdict::Already {
@@ -89,10 +90,11 @@ fn closing(
     rec: &Rec,
     (note, over): (Option<&str>, Option<&[String]>),
     cwd: &Path,
+    guard: Option<Op>,
 ) -> Result<(Vec<Op>, Vec<String>)> {
     let notes = crate::plan::closing_notes(session, rec, note.is_some(), cwd);
     let op = write(session, rec, &To::Closed { note, over })?;
-    Ok((vec![op], notes))
+    Ok((guard.into_iter().chain([op]).collect(), notes))
 }
 
 /// The run's key, when its sidecar carries one.

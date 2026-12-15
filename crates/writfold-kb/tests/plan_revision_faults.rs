@@ -1,6 +1,7 @@
 //! One-file publication and same-clone races for `plan revise` (#110).
 //! Start with both kinds of closed step. Neither their bytes nor any other
 //! part of the recorded history may be replaced by a change of route.
+mod checklist;
 #[path = "plan_revision_faults/interrupted.rs"]
 mod interrupted;
 #[path = "plan_revision_faults/races.rs"]
@@ -64,15 +65,20 @@ fn check(request: &Request, expected: u8) -> TestResult {
 }
 
 fn planned() -> TestResult<World> {
-    let w = world(&[])?;
+    planned_with(world(&[])?, "")
+}
+
+fn planned_with(w: World, gates: &str) -> TestResult<World> {
     let plans = w.kb.join(".writfold/plans");
     fs::create_dir_all(&plans)?;
     fs::write(
         plans.join("change.toml"),
-        r#"schema = "writfold-plan/1"
+        format!(
+            r#"schema = "writfold-plan/1"
 name = "change"
-steps = ["intake:", "old:", "work:", "build:", "check:", "ship:"]
-"#,
+steps = ["intake:", "old:", "work:{gates}", "build:{gates}", "check:", "ship:"]
+"#
+        ),
     )?;
     fs::write(
         plans.join("side.toml"),

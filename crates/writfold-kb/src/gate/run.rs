@@ -6,7 +6,7 @@
 //! gate declares in `retain` are the exception: they are published with the
 //! receipt, in the same write plan ([`super::retain`]).
 mod command;
-use super::receipt::{self, Facts};
+mod window;
 use super::{def, exec, status, subject};
 use crate::emit::{Answer, Output};
 use crate::error::{KbError, Result};
@@ -17,7 +17,8 @@ use crate::{Request, runs, time};
 pub(crate) use command::bound;
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
-use writfold_core::gate::{Outcome, outcome};
+pub(super) use window::Window;
+use writfold_core::gate::Outcome;
 
 /// The local directory of one receipt's tails and artifacts.
 pub fn local_dir(ws: &Workspace, run: &str, stem: &str) -> Option<PathBuf> {
@@ -128,9 +129,9 @@ pub(super) fn run(
         premises: &premises,
     };
     if definition.run_record() {
-        let (records, window) = run_records(&session, &rec)?;
+        let window = Window::read(&session, &rec)?;
         drop(session);
-        return judged_records(ws, tool, request, &target, (&records, window), now);
+        return window::record(ws, tool, request, &target, window, now);
     }
     drop(session);
     command::record(
@@ -140,120 +141,27 @@ pub(super) fn run(
         &target,
         now,
         || super::inputs::moved(&definition.dir, &definition.inputs),
-        |done, notes| answer(ws, tool, request, (&rec, &subject), done, notes),
+        |done, notes| answer(ws, tool, request, &target, done, notes),
     )
 }
 
-/// The run's records and the window its run-record gates are judged over.
-fn run_records(
-    session: &Session<'_>,
-    rec: &crate::index::query::Rec,
-) -> Result<(crate::plan::records::Records, Window)> {
-    let records = crate::plan::records::observe(session, rec)?;
-    let graph = crate::plan::fold::read(&session.ws.root, &runs::dir(rec), &rec.id);
-    let window = crate::plan::window(&graph, &records);
-    Ok((records, window))
-}
-
-type Window = (
-    Option<crate::plan::event::Baseline>,
-    crate::plan::event::Baseline,
-);
-
-/// Write one receipt, and the evidence kept with it, through the write
-/// protocol: all of it or none.
-fn publish(
+/// Publish a receipt or statement with its guards and retained evidence.
+pub(super) fn publish(
     ws: &Workspace,
     request: &Request,
     (path, bytes): (&str, Vec<u8>),
-    evidence: Vec<(String, Vec<u8>)>,
+    mut ops: Vec<Op>,
 ) -> Result<()> {
     let state = ws
         .repo
         .as_ref()
         .map(|r| r.git_dir.join("writfold"))
         .ok_or_else(|| KbError::Refused("gates need a KB under Git".into()))?;
-    let mut ops: Vec<Op> = (evidence.into_iter())
-        .map(|(path, bytes)| Op::Create { path, bytes })
-        .collect();
     ops.push(Op::Create {
         path: path.to_owned(),
         bytes,
     });
     atomic::apply(&ws.root, &state, &ops, request.probe)
-}
-
-/// A run-record gate: evaluate its requirements over the window and record
-/// the verdict as a receipt bound to the window's run-record digest. No
-/// command runs; a pass is exit 0, a miss exit 1 with its findings.
-fn judged_records(
-    ws: &Workspace,
-    tool: &GitTool,
-    request: &Request,
-    t: &Target<'_>,
-    (records, (begin, end)): (&crate::plan::records::Records, Window),
-    now: i64,
-) -> Result<Output> {
-    use crate::plan::records;
-    let verdict = records::evaluate(&t.definition.require, begin.as_ref(), &end, records);
-    let digest = records::digest(begin.as_ref(), &end, records);
-    let git = tool.admit()?;
-    let head = subject::snapshot(&git, t.subject, &|_| false)?;
-    let code = if verdict.pass { 0 } else { 1 };
-    let empty = || writfold_runtime::process::Tail {
-        bytes: Vec::new(),
-        total: 0,
-    };
-    let evaluation = exec::Evaluation {
-        ending: writfold_core::gate::Ending::Exited(code),
-        exit_code: Some(code),
-        signal: None,
-        timed_out: false,
-        error: None,
-        duration_ms: 0,
-        stdout: empty(),
-        stderr: empty(),
-    };
-    let scoped = subject::Scoped {
-        digest,
-        paths: verdict.evidence,
-        dirty: 0,
-        dirty_digest: None,
-    };
-    let stem = name(&t.definition.id, now);
-    let path = format!("{}/{}/{stem}.json", runs::dir(t.rec), receipt::DIR);
-    let bytes = receipt::bytes(&Facts {
-        definition: t.definition,
-        run: &t.rec.id,
-        repo: &t.subject.name,
-        repository_key: None,
-        commit: head.commit.as_str(),
-        scoped: &scoped,
-        evaluation: &evaluation,
-        subject_moved: false,
-        recorded: &time::stamp(now),
-        seq: t.seq,
-        kept: None,
-        record: None,
-        premises: t.premises,
-    });
-    publish(ws, request, (&path, bytes), Vec::new())?;
-    let mut notes: Vec<String> = verdict.findings.clone();
-    notes.push(format!(
-        "judged over the run's own records ({} counted); the receipt goes stale when they change",
-        verdict.evidence
-    ));
-    let done = Done {
-        id: &t.definition.id,
-        path: &path,
-        local: None,
-        outcome: outcome(evaluation.ending, false, true),
-        moved: false,
-        evaluation: &evaluation,
-        now,
-        record: None,
-    };
-    answer(ws, tool, request, (t.rec, t.subject), done, notes)
 }
 
 struct Done<'a> {
@@ -272,18 +180,21 @@ fn answer(
     ws: &Workspace,
     tool: &GitTool,
     request: &Request,
-    (rec, subject): (&crate::index::query::Rec, &subject::Subject),
+    target: &Target<'_>,
     done: Done<'_>,
     notes: Vec<String>,
 ) -> Result<Output> {
+    let (rec, subject) = (target.rec, target.subject);
     let session = Session::open(ws, Some(tool), false, done.now)?;
     let git = session
         .git
         .as_ref()
         .ok_or_else(|| KbError::Refused("gates need Git".into()))?;
     // The gate just run is shown even when the run's plan does not owe it.
-    let mut filed = status::Filings::for_run(&session, rec);
-    filed.owed.gates = None;
+    let mut filed = status::Filings::read(&ws.root, &runs::dir(rec), &rec.id);
+    if target.definition.run_record() {
+        filed.owed.records = crate::plan::owed(&session, rec)?.records;
+    }
     let report = status::judge(&session, subject, &filed)?;
     let mut answer = Answer::default();
     let rows = status::rows(git, subject, &report, &filed)?;

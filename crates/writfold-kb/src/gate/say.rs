@@ -6,13 +6,13 @@
 //! when the gate's definition or the content in its scope moves.
 use super::statement::{self, Kind, Statement};
 use super::status::Filings;
-use super::{def, status, subject};
+use super::{def, run, status, subject};
 use crate::Request;
 use crate::emit::{Answer, Output};
 use crate::error::{KbError, Result};
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
-use crate::write::{Op, atomic, unique};
+use crate::write::unique;
 use crate::{runs, time};
 use writfold_core::gate::Standing;
 
@@ -52,7 +52,10 @@ pub(super) fn record(
     let definition = def::find_repository(&ws.root, Some(&subject.top), &say.id)?;
     refuse(say, &definition, &subject, &rec.id)?;
     // A run-record gate's statement binds the run-record digest it is judged by.
-    let records = crate::plan::owed(&session, &rec).records;
+    let window = definition
+        .run_record()
+        .then(|| run::Window::read(&session, &rec))
+        .transpose()?;
     drop(session);
     let git = tool.admit()?;
     let patterns = definition.patterns();
@@ -60,8 +63,10 @@ pub(super) fn record(
     let mut snapshot = subject::snapshot(&git, &subject, &wanted)?;
     snapshot.attach(&git, ws, patterns.iter().copied());
     let mut scoped = snapshot.scoped(&patterns);
-    if definition.run_record() {
-        scoped.digest = records.unwrap_or_default();
+    let mut ops = Vec::new();
+    if let Some(window) = window {
+        scoped.digest = window.digest();
+        ops.push(window.guard);
     } else {
         super::repos::readable(&scoped.digest, &patterns)?;
     }
@@ -89,17 +94,16 @@ pub(super) fn record(
         say.id,
         unique(now, &say.id)
     );
-    let state = ws
-        .repo
-        .as_ref()
-        .map(|r| r.git_dir.join("writfold"))
-        .ok_or_else(|| KbError::Refused("gates need a KB under Git".into()))?;
-    let ops = [Op::Create {
-        path: path.clone(),
-        bytes,
-    }];
-    atomic::apply(&ws.root, &state, &ops, request.probe)?;
-    answer(ws, tool, request, (&rec, &subject), say, &path, now)
+    run::publish(ws, request, (&path, bytes), ops)?;
+    answer(
+        ws,
+        tool,
+        request,
+        (&rec, &subject),
+        (say, &definition),
+        &path,
+        now,
+    )
 }
 
 /// The statements a gate's class or policy refuses.
@@ -134,7 +138,7 @@ fn answer(
     tool: &GitTool,
     request: &Request,
     (rec, subject): (&crate::index::query::Rec, &subject::Subject),
-    say: &Say,
+    (say, definition): (&Say, &def::Definition),
     path: &str,
     now: i64,
 ) -> Result<Output> {
@@ -143,8 +147,19 @@ fn answer(
         .git
         .as_ref()
         .ok_or_else(|| KbError::Refused("gates need Git".into()))?;
-    let mut filings = Filings::for_run(&session, rec);
-    filings.owed.gates = None;
+    let mut filings = Filings::read(&ws.root, &runs::dir(rec), &rec.id);
+    let mut notes = Vec::new();
+    if definition.run_record() || definition.is_checklist() {
+        match crate::plan::owed(&session, rec) {
+            Ok(owed) => filings.owed.records = owed.records,
+            // A checklist waiver binds repository content, but its items can
+            // cite run-record evidence. Never substitute the whole run.
+            Err(e) if definition.is_checklist() => {
+                notes.push(format!("run-record evidence unavailable: {e}"))
+            }
+            Err(e) => return Err(e),
+        }
+    }
     let report = status::judge(&session, subject, &filings)?;
     let wanted = match say.kind {
         Kind::Attested => Standing::Attested,
@@ -158,6 +173,7 @@ fn answer(
         &[path.into()],
     );
     let mut answer = Answer {
+        notes,
         rows: status::rows(git, subject, &report, &filings)?
             .into_iter()
             .filter(|r| r.kind == "gate" && r.id == say.id)
