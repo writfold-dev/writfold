@@ -3119,6 +3119,20 @@ implements = "Calculus.compareExits"
 theorem = "Writfold.Core.Conform.compare_implements"
 laws = ["Calculus.exit_pair_exact", "Calculus.exit_fields_exact"]
 
+# --- #110: admission and traversal of recorded plan revisions ---
+
+[[link]]
+function = "reroute.admit"
+implements = "Calculus.reviseOrder"
+theorem = "Writfold.Core.Conform.replan_admit_implements"
+laws = ["Calculus.replan_requires_current_parent"]
+
+[[link]]
+function = "reroute.next"
+implements = "Calculus.routeNext"
+theorem = "Writfold.Core.Conform.replan_next_implements"
+laws = ["Calculus.route_next_exact"]
+
 # --- #429, #111: recorded sibling slots and coverage ---
 
 [[link]]

@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=224 declared_out=219 remainder=0 of 443`
+`LAW_COVERAGE judged=226 declared_out=219 remainder=0 of 445`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -4893,6 +4893,32 @@ exit_fields_exact (p c : ExitObservation α) (r : ExitComparison) (h : compareEx
 - Implemented by: `exits.compare`
 - Caught by: `exit-subject-is-receipt`
 
+## Revising a plan: one exact parent and no winner on a fork
+
+From `proofs/Calculus/Reroute.lean`.
+
+### `Calculus.replan_requires_current_parent`
+
+A stale or unavailable parent cannot authorize a revision, even when the current step did not move. Neither can an incomplete or unchanged route.
+
+```lean
+replan_requires_current_parent {α : Type} [DecidableEq α] (b : RouteBasis) (e : List α) (p : Option (List α)) : reviseOrder b e p = true ↔ e ≠ [] ∧ p = some e ∧ b.isOpen ∧ b.clean ∧ b.flat ∧ b.pinned ∧ b.policySame ∧ b.permutation ∧ b.changed
+```
+
+- Implemented by: `reroute.admit`
+- Caught by: `route-stale-parent`, `route-no-permutation`
+
+### `Calculus.route_next_exact`
+
+A fork has no winner. Neither an orphaned revision nor a stranded event allows the route to be reported as fully read.
+
+```lean
+route_next_exact (n k : Nat) (ok : Bool) : (routeNext n k ok = some true ↔ n ≠ 0 ∧ k = 1) ∧ (routeNext n k ok = some false ↔ n = 0 ∧ k = 0 ∧ ok = true)
+```
+
+- Implemented by: `reroute.next`
+- Caught by: `route-pick-first`, `route-orphan-finished`
+
 ## Recorded loop exits: sibling positions, unambiguous histories and complete comparisons
 
 From `proofs/Calculus/ExitHistory.lean`.
@@ -5350,6 +5376,8 @@ asset_fields_exact (other : List α) (hp : keys.Perm other) (fault : FieldProble
 | `receiver.received` | `Calculus.received` | `Writfold.Core.Conform.received_implements` |
 | `referent.judge` | `Calculus.judge` | `Writfold.Core.Conform.judge_implements` |
 | `referent.settle` | `Calculus.settle` | `Writfold.Core.Conform.settle_implements` |
+| `reroute.admit` | `Calculus.reviseOrder` | `Writfold.Core.Conform.replan_admit_implements` |
+| `reroute.next` | `Calculus.routeNext` | `Writfold.Core.Conform.replan_next_implements` |
 | `revision.cited` | `Calculus.settle` | `Writfold.Core.Conform.revision_cited_implements` |
 | `revision.current` | `Calculus.Reading.refresh` | `Writfold.Core.Conform.current_implements` |
 | `revision.hop` | `Calculus.account` | `Writfold.Core.Conform.hop_implements` |

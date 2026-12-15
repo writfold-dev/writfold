@@ -6871,6 +6871,34 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/reroute.rs"
+function = "admit"
+lean = "writfold_core.reroute.admit"
+theorems = [
+  "Writfold.Core.Reroute.admit_spec",
+  "Writfold.Core.Reroute.admit_total",
+  "Writfold.Core.Conform.replan_admit_implements",
+]
+total = "Writfold.Core.Reroute.admit_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["reroute-moved", "reroute-closed", "reroute-disorder", "reroute-nested", "reroute-unpinned", "reroute-policy", "reroute-drop", "reroute-noop"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/reroute.rs"
+function = "next"
+lean = "writfold_core.reroute.next"
+theorems = [
+  "Writfold.Core.Reroute.next_spec",
+  "Writfold.Core.Reroute.next_total",
+  "Writfold.Core.Conform.replan_next_implements",
+]
+total = "Writfold.Core.Reroute.next_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["reroute-orphan", "reroute-stranded", "reroute-fork"]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/exit_history.rs"
 function = "slot"
 lean = "writfold_core.exit_history.slot"

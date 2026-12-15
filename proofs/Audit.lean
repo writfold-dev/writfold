@@ -1961,6 +1961,15 @@ def claims : List Name := [
   ``Writfold.Core.Exits.compare_spec,
   ``Writfold.Core.Exits.compare_total,
   ``Writfold.Core.Conform.compare_implements,
+  -- #110: one checked parent, no winner on a fork
+  ``Calculus.replan_requires_current_parent,
+  ``Calculus.route_next_exact,
+  ``Writfold.Core.Reroute.admit_spec,
+  ``Writfold.Core.Reroute.admit_total,
+  ``Writfold.Core.Reroute.next_spec,
+  ``Writfold.Core.Reroute.next_total,
+  ``Writfold.Core.Conform.replan_admit_implements,
+  ``Writfold.Core.Conform.replan_next_implements,
   -- #429, #111: complete fold and comparison coverage
   ``Calculus.exit_slot_exact,
   ``Calculus.exit_history_exact,

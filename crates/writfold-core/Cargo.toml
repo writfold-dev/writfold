@@ -227,6 +227,8 @@ start_from = [
     "writfold_core::pin::nothing_found",
     "writfold_core::pin::current_under",
     "writfold_core::pin::revision",
+    "writfold_core::reroute::admit",
+    "writfold_core::reroute::next",
     "writfold_core::revision::cited",
     "writfold_core::revision::current",
     "writfold_core::revision::old",

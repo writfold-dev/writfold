@@ -93,6 +93,7 @@ pub mod query;
 pub mod readings;
 pub mod receiver;
 pub mod referent;
+pub mod reroute;
 pub mod revision;
 pub mod rulescope;
 pub mod runs;

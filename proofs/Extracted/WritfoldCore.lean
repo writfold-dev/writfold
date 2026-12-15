@@ -111,6 +111,7 @@ public import Extracted.WritfoldCore.Receiver
 public import Extracted.WritfoldCore.Receiver.Types
 public import Extracted.WritfoldCore.Referent
 public import Extracted.WritfoldCore.Referent.Types
+public import Extracted.WritfoldCore.Reroute
 public import Extracted.WritfoldCore.Revision
 public import Extracted.WritfoldCore.Revision.Types
 public import Extracted.WritfoldCore.Rulescope
