@@ -1401,6 +1401,7 @@ subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "receipt-ignores-content",
   "receipt-ignores-gate-met",
+  "citation-accepts-failure",
 ]
 
 [[claim]]
@@ -1920,6 +1921,49 @@ subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "timed-default-never-ages",
 ]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/receipt.rs"
+function = "of_receipt"
+lean = "writfold_core.receipt.of_receipt"
+theorems = [
+  "Writfold.Core.Ground.ground_receipt_exact",
+  "Writfold.Core.Ground.another_pass_cannot_renew",
+  "Writfold.Core.Conform.cited_pass_implements",
+]
+total = "Writfold.Core.Ground.ground_receipt_exact"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["citation-ignores-time", "citation-borrows-now"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/receipt.rs"
+function = "receipt_time"
+lean = "writfold_core.receipt.receipt_time"
+theorems = [
+  "Writfold.Core.Pin.time_pin_exact",
+  "Writfold.Core.Pin.time_missing_never_holds",
+  "Writfold.Core.Pin.no_age_identity",
+  "Writfold.Core.Conform.receipt_time_implements",
+]
+total = "Writfold.Core.Pin.time_pin_exact"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["receipt-missing-as-never", "receipt-skip-required", "receipt-reject-live"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/receipt.rs"
+function = "eligible"
+lean = "writfold_core.receipt.eligible"
+theorems = [
+  "Writfold.Core.GatePremise.eligible_spec",
+  "Writfold.Core.GatePremise.eligible_total",
+  "Writfold.Core.Conform.eligible_implements",
+]
+total = "Writfold.Core.GatePremise.eligible_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["eligible-without-time"]
 
 [[claim]]
 crate = "writfold-core"
@@ -3134,6 +3178,7 @@ total = "Writfold.Core.Verdict.expired_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "expired-overflow-kept",
+  "expired-at-equality",
 ]
 
 [[claim]]
@@ -4258,6 +4303,8 @@ file = "crates/writfold-core/src/handoff.rs"
 function = "checked"
 lean = "writfold_core.handoff.checked"
 theorems = [
+  "Writfold.Core.Handoff.handoff_needs_live_receipt",
+  "Writfold.Core.Handoff.live_singleton_accepted",
   "Writfold.Core.Handoff.accepted_implies_evidence_complete",
   "Writfold.Core.Handoff.incomplete_evidence_never_accepted",
   "Writfold.Core.Conform.handoff_checked_implements",

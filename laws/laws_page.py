@@ -36,6 +36,7 @@ SECTIONS = {
     "Account.lean": "The accounted universe (law U)",
     "Native.lean": "Native broker observations: a witnessed start and the scope of a negative answer (laws U and P)",
     "Evidence.lean": "Evidence: classes, policy, one record decides",
+    "Receipt.lean": "Receipt validity: the clock of the individual filing",
     "Site.lean": "Sites and postures (law S)",
     "Read.lean": "Direct read: contract, exact range and closed admission (laws R, U and S)",
     "Admit.lean": "Admitting one call of any kind: Core's closed sites, then the project's hooks, which only narrow (law S)",

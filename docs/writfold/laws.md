@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=236 declared_out=232 remainder=0 of 468`
+`LAW_COVERAGE judged=239 declared_out=232 remainder=0 of 471`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -961,6 +961,76 @@ issuer_never_promoted (c : Cited) (g : Bool) (p : Bool) (o : Tri) (k : Class) (h
 ```
 
 - Derived: class_never_promoted at the issuer's class
+
+## Receipt validity: the clock of the individual filing
+
+From `proofs/Calculus/Receipt.lean`.
+
+### `Calculus.no_age_identity`
+
+No age declaration adds no requirement, even without a catalog.
+
+```lean
+no_age_identity (l : Option (Option Int)) (r n : Option Int) : receiptTime false l r n = .yes
+```
+
+- Implemented by: `receipt.receipt_time`
+- Caught by: `time-no-age-refused`
+
+### `Calculus.time_missing_never_holds`
+
+A missing input to a required time pin leaves it unreadable, not live.
+
+```lean
+time_missing_never_holds (l : Option (Option Int)) (r n : Option Int) (h : l = none ∨ r = none ∨ n = none) : receiptTime true l r n = .unknown
+```
+
+- Implemented by: `receipt.receipt_time`
+- Caught by: `time-missing-held`
+
+### `Calculus.time_pin_exact`
+
+A finite lifetime holds through equality, not one tick beyond it.
+
+```lean
+time_pin_exact (ttl seen now : Int) : receiptTime true (some (some ttl)) (some seen) (some now) = .yes ↔ now ≤ seen + ttl
+```
+
+- Implemented by: `receipt.receipt_time`
+- Caught by: `time-expires-at-equality`
+
+### `Calculus.receipt_counts_iff`
+
+A receipt counts exactly when it is current, including its own clock.
+
+```lean
+receipt_counts_iff (about sameSet : Bool) (pins : List Tri) (own : Tri) : receiptCounts about sameSet pins own = true ↔ about = true ∧ sameSet = true ∧ (∀ p ∈ pins, p = .yes) ∧ own = .yes
+```
+
+- Implemented by: `receipt.eligible`
+- Caught by: `counts-without-clock`
+
+### `Calculus.ground_receipt_exact`
+
+A current pass can ground a path without being the latest pass.
+
+```lean
+ground_receipt_exact (about passed gateMet : Bool) (own : Tri) : citedPass about passed gateMet own = .satisfied ↔ about = true ∧ passed = true ∧ gateMet = true ∧ own = .yes
+```
+
+- Implemented by: `receipt.of_receipt`
+- Caught by: `citation-borrows-standing`
+
+### `Calculus.another_pass_cannot_renew`
+
+Whatever the other filings establish, they cannot renew an aged citation.
+
+```lean
+another_pass_cannot_renew (about passed gateMet : Bool) : citedPass about passed gateMet .no = .unmet
+```
+
+- Implemented by: `receipt.of_receipt`
+- Caught by: `citation-borrows-standing`
 
 ## Sites and postures (law S)
 
@@ -5682,6 +5752,9 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `query.negate` | `Calculus.Tri.not` | `Writfold.Core.Conform.negate_implements` |
 | `readings.binding` | `Calculus.settle` | `Writfold.Core.Conform.drift_binding_implements` |
 | `readings.evidence` | `Calculus.universal` | `Writfold.Core.Conform.drift_evidence_implements` |
+| `receipt.eligible` | `Calculus.receiptCounts` | `Writfold.Core.Conform.eligible_implements` |
+| `receipt.of_receipt` | `Calculus.citedPass` | `Writfold.Core.Conform.cited_pass_implements` |
+| `receipt.receipt_time` | `Calculus.receiptTime` | `Writfold.Core.Conform.receipt_time_implements` |
 | `receiver.both_facts` | `Calculus.Tri.and` | `Writfold.Core.Conform.both_facts_implements` |
 | `receiver.origin_fact` | `Calculus.Origin.account` | `Writfold.Core.Conform.origin_fact_implements` |
 | `receiver.received` | `Calculus.received` | `Writfold.Core.Conform.received_implements` |

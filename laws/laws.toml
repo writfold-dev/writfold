@@ -1252,6 +1252,24 @@ theorem = "Writfold.Core.Conform.ground_of_receipt_implements"
 laws = ["Calculus.satisfied_only_by_current_pass", "Calculus.class_never_promoted"]
 
 [[link]]
+function = "receipt.of_receipt"
+implements = "Calculus.citedPass"
+theorem = "Writfold.Core.Conform.cited_pass_implements"
+laws = ["Calculus.ground_receipt_exact", "Calculus.another_pass_cannot_renew"]
+
+[[link]]
+function = "receipt.receipt_time"
+implements = "Calculus.receiptTime"
+theorem = "Writfold.Core.Conform.receipt_time_implements"
+laws = ["Calculus.time_pin_exact", "Calculus.time_missing_never_holds", "Calculus.no_age_identity"]
+
+[[link]]
+function = "receipt.eligible"
+implements = "Calculus.receiptCounts"
+theorem = "Writfold.Core.Conform.eligible_implements"
+laws = ["Calculus.receipt_counts_iff"]
+
+[[link]]
 function = "ground.of_token"
 implements = "Calculus.stand"
 theorem = "Writfold.Core.Conform.ground_of_token_implements"

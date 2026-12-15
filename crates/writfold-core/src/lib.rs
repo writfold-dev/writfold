@@ -92,6 +92,7 @@ pub mod prose;
 pub mod publish;
 pub mod query;
 pub mod readings;
+pub mod receipt;
 pub mod receiver;
 pub mod referent;
 pub mod reroute;

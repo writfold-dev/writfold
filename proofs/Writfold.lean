@@ -53,6 +53,8 @@ import Writfold.Revision
 import Writfold.Instance
 import Writfold.Interpret
 import Writfold.GatePremise
+import Writfold.ReceiptHandoff
+import Writfold.ReceiptGround
 import Writfold.GateInput
 import Writfold.Adopt
 import Writfold.Compose

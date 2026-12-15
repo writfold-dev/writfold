@@ -2,7 +2,7 @@
 rfc: "2026-12-15-receipt-validity"
 title: "A time pin belongs to the receipt, not to the gate name"
 status: accepted
-implementation: not-started
+implementation: in-progress
 authors:
   - tknawara
 created: 2026-12-15
@@ -128,7 +128,33 @@ run unit and quality and replay the published-binary counterexamples on the
 candidate. Upgrading can turn a previously accepted judgment into a refusal;
 older readers can still give the original answers. No new write protocol.
 
+## Implementation boundary
+
+The time-aware entry points live together in
+[`writfold_core::receipt`](../../crates/writfold-core/src/receipt.rs):
+`receipt_time` uses `pin::timed`, `eligible` refines `gate::premise::evidence`
+and `of_receipt` refines the five facts of `ground::of_receipt`. Keeping
+the existing predicates as subdecisions lets the readers build unchanged
+while the new composition goes through the proofs gate. `ReceiptTime` has
+one recording instant, no winner index and no substitute timestamp. The
+[handoff composition](../../proofs/Writfold/ReceiptHandoff.lean) takes the
+adapter's ordered correspondence as a hypothesis. Picking the wrong
+filing or requiring that the cited path be newest is therefore tested at
+the reader, not inferred from that theorem.
+
+The [pre-wiring regression fixture](../../fixtures/receipt-validity/receipt_validity.rs)
+uses the real KB entry points. To replay, copy it to `crates/writfold-kb/tests/`
+and run `cargo test -p writfold-kb --test receipt_validity` in the tools
+container. Before wiring, four cases fail: handoff past equality, handoff
+with a broken catalog, cover write and cover reread. The newer-failure
+control passes. Move the fixture into that test suite with the adapter
+change; do not invert the expected answers.
+
 ## Decision log
+
+- 2026-12-15: Isolate the time-aware composition in its own extraction
+  module instead of changing the interfaces of the five-fact and premise
+  predicates before their callers can migrate. No change to the rule.
 
 - 2026-12-15: Accepted under standing owner policy. Correct existing readers
   before [cross-run discovery](2026-12-15-evidence-reuse.md). Neither

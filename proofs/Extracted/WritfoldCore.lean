@@ -113,6 +113,7 @@ public import Extracted.WritfoldCore.Query
 public import Extracted.WritfoldCore.Query.Types
 public import Extracted.WritfoldCore.Readings
 public import Extracted.WritfoldCore.Readings.Types
+public import Extracted.WritfoldCore.Receipt
 public import Extracted.WritfoldCore.Receiver
 public import Extracted.WritfoldCore.Receiver.Types
 public import Extracted.WritfoldCore.Referent
