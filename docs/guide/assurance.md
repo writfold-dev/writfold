@@ -607,6 +607,7 @@ Built in v0.6.0-dev.31 ([#190](https://github.com/writfold-dev/writfold/issues/1
 
 | Word | Referent (chosen by) | Universe | Remainder printed as | Theorem |
 |---|---|---|---|---|
+| `same`, `changed`, `unknown`, `reused` ([planned historical comparison](../rfcs/2026-12-14-recorded-exits.md)) | the caller's run, loop path, gate, body rank and KB commit | exactly the named start and its predecessor; receipt identity, scoped content, ordered premise revisions, definition and outcome; no claim about progress or invocation count | both source positions with missing pins or reasons, unknown dimensions and a partial answer; no fallback to another round | `exit_slot_implements`, `exit_history_implements`, `compare_implements`, `exit_partial_implements`; Git, parsing and counting tested separately |
 | `complete` | a walk, a packet, the run list (the verb) | every member the verb enumerates | `skipped=`, `frontier=`, `unreadable=` in the trailer | `walk_complete_implements`, `runs_complete_implements` (`Calculus.whole`) |
 | `fresh` | a cited span at the target commit (`referent::settle`, the target from declared repositories or the clone's remotes) | the cited bytes at the target | `unverifiable (<reason>)` instead of a word | `settle_implements`, `observed_monotone` |
 | `gone` | a cited path at the target (as `fresh`) | the target tree and the history followed | `unverifiable (history-not-local, path-not-followed, …)` | `settle_implements` (`Calculus.change_needs_refutable`) |

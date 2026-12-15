@@ -457,6 +457,25 @@ reader (`places.rs`, `places_rel.rs`, `counted.rs`, `count_ends.rs`, `link_end.r
 not run for this page (a proofs gate held the machine). `tauten-baseline.json` holds 2 entries, both in
 `writfold-core` (TAU-N001 ×3, TAU-P003 ×4).
 
+## Recorded loop exits after the inventories
+
+[The recorded-exit contract](../rfcs/2026-12-14-recorded-exits.md) (#429, #111)
+registers two sites before wiring. Neither decides advancement or judges today's plan.
+
+- **Capture.** `exit_capture::repository_key` selects a declaration from name
+  and exact remote matches. `capture_exit` checks the selected filing and
+  typed standing, not the printed gate word. The adapter owes an exhaustive
+  declaration read and the *same* selected evidence, receipt and definition
+  used for judgment. An absent witness must not change `plan again` admission.
+- **Read.** `exit_history` checks sibling positions and fold facts before
+  `bind_exit` binds each source. `exit_inputs` joins declared IDs to the
+  receipt's premise revisions. `exits::compare` compares two observations;
+  `exit_history::partial` accounts for gaps. The adapter owes one Git tree,
+  exact paths and unique keys, checked snapshots and retained files, complete
+  counts, correct interning and lossless encoding. Files and Git configuration
+  are not authenticated by these proofs. Rewriting all the evidence together
+  is outside the contract.
+
 ## Typed asset creation after the inventories
 
 [#419](../rfcs/2026-12-14-typed-asset-fields.md) adds a guard to `write::asset::plan`,
