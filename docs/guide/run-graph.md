@@ -32,7 +32,9 @@ Every gate a template names must be defined (`.writfold/gates/<id>.toml`) when t
 ```text
 writfold kb plan set <template> | --from FILE    splice the template's steps at the run's root
 writfold kb plan use <template> [--again]        splice its steps before the current step, as its children
-writfold kb plan status [--gates]               each step; --gates adds gate and checklist item standings
+writfold kb plan status [--gates]                each step; --gates adds gate and checklist item standings
+writfold kb plan revise --run ID --parent HASH --step PATH … --reason TEXT --by WHO
+                                                 reorder all remaining paths within their original roots
 writfold kb plan advance                         record the current step as done, or refuse (exit 3)
 writfold kb plan skip --reason TEXT --by WHO     close the current step without calling it done
 writfold kb plan repin --reason TEXT --by WHO    adopt the policy as it is now, when it moved since the run pinned it
@@ -41,7 +43,7 @@ writfold kb plan repin --step PATH --premise ID --revision REV --reason TEXT --b
 writfold kb runs --plan [--open] [--project P]    each listed run's recorded plan position
 ```
 
-The plan commands above take `--run ID` (else the current run) and `--repo DIR` (the subject repository, found as for `gate status`). `runs --plan` needs no subject: it folds recorded positions without judging gates.
+The plan commands above take `--run ID` (required for `revise`, otherwise defaults to the current run) and `--repo DIR` (the subject repository, found as for `gate status`). `runs --plan` needs no subject: it folds recorded positions without judging gates.
 
 - **`plan set`** is idempotent: setting the same template with the same bytes again writes nothing and exits 0. A second, different plan on the same run is refused.
 - **`plan advance`** refuses until every gate of the current step is satisfied, attested or waived. The refusal exits 3, writes nothing, and names what is owed in the step's order, with the command for the first. When it succeeds it records which receipt or statement met each gate. A step that owes a [checklist gate](gates.md#checklist-gates) advances once every required item is covered (the gate stands as `attested`); its refusal's `next:` line is the `gate cover` command for the first owed item, and the done event names a covering row (built in v0.5.0-dev.1).
@@ -226,7 +228,7 @@ A template given with `plan set --from FILE` has no file to compare and is never
 
 Every plan write decides from the plan as it read it, then checks under the KB write lock that the decision still stands: `plan set` that no plan was set meanwhile, `plan advance` and `plan skip` that the step is still current, `plan use` that the step is still current and nothing was spliced under it since, `plan repin` that the current step is still current (or that there is still none), `plan repin --premise` that the adoption's ordinal is still the next one for that premise of that step. If another session in the same clone wrote first, the command is refused (exit 3) and writes nothing: `the plan changed since this command read it (…); nothing written; rerun`. Rerunning decides again from the new plan.
 
-No lock spans two clones, so a merge can combine decisions that were each right in their own clone. Nothing is lost, and the current step is still the first open one. `plan status` flags what the merge left, and exits 2:
+A revision also changes the basis of a pending write, even if the current path stays the same. No lock spans two clones. When a merge leaves [no single route](#revise-the-remaining-order), status refuses to pick one. Otherwise, on an unrevised plan the first open step is still current and `plan status` flags these merge problems and exits 2:
 
 - `!out-of-order`: a done step with open steps before it, as when one clone spliced under a step the other closed. The `why:` line names the open steps; do or skip them.
 - `!two-plans`: two plans set on one run, one in each clone. Do the steps you want and skip the others.
@@ -254,6 +256,61 @@ error[ref.undefined]: step `implement` owes gate `unitt`, which is not defined
 
 writfold kb: refused: .writfold/plans/main.toml: 1 error
 ```
+
+## Revise the remaining order
+
+**Upgrade every reader and writer before the first revision.** Older binaries
+can still act on the original order. A revision is local until you commit and
+share the KB changes.
+
+Suppose `unit` failed at `implement`. The next two steps are `investigate`
+and `review`. You want to reproduce the problem first, not skip the fix.
+Read the plan for the run you intend to change:
+
+```sh
+writfold kb plan status --run "$run" --gates
+```
+
+Set `parent` to the **full** `sha256:` value shown by that read (in JSON,
+`trailer.parent`). Name every open step once, including those staying put.
+Use the paths in *your* plan; the example assumes a `change` template with
+these three open steps:
+
+```sh
+writfold kb plan revise --run "$run" --parent "$parent" --by reviewer \
+  --reason 'Reproduce the failure before attempting the fix' \
+  --step change#1/investigate --step change#1/implement --step change#1/review
+```
+
+`investigate` is now current. `implement` still owes `unit`. The failed
+receipt remains in the run. No gate ran and no step closed. An applicable
+receipt still counts; reordering does not refresh a stale premise, change
+what evidence covers, or approve a task. `--by` records a name, not proof of
+identity. Status shows who changed the order, why and the source record.
+
+- Change the order **within** a root template. Don't move a step across
+  roots, move a locked step, or list a done or skipped step. Even a step
+  with no gates is work. An unchanged order is refused.
+- Only flat plans with intact snapshots and matching pinned policy can be
+  revised. Includes, loops and nested splices are out. You can still add
+  work afterward with `plan use`; its children stay with the revised parent.
+  Use `plan skip` for a deliberate omission and `plan repin` to adopt a
+  policy change. A [scope change](#a-scope-change-mid-run) is different.
+- The parent identifies the run, preceding revision and exact event and
+  policy files, not today's gate readings or the live template. A concurrent
+  revision, close of a step, splice or policy repin can change it. On a
+  stale parent, read the new order and reconsider the proposal. Don't
+  automatically fetch a new parent and retry. A closed run refuses revisions.
+- A revision adds one `runs/<run>/plan/revise-<digest>.json`. Later plan
+  events name the revision they followed. Two clones can create competing
+  revisions or one can close a step on an older route. If the merged files
+  give no single history, `plan status` refuses (exit 3). Neither timestamp
+  nor filename breaks the tie. Keep both Git tips, review their changes,
+  and reconcile the history before resuming. Don't edit a digest to make
+  the conflict disappear.
+
+See the [revision contract](../rfcs/2026-12-15-plan-revision.md) and the
+[two-clone replay](../../apps/writfold/tests/kb_plan_revise/replay.py).
 
 ## A scope change mid-run
 
