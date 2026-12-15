@@ -258,3 +258,6 @@ Rows are in creation order.
 | [2026-12-14](2026-12-14-typed-asset-fields.md) | Write a declared asset field through the ordinary record writer | accepted | complete | [#419](https://github.com/writfold-dev/writfold/issues/419) |
 | [2026-12-14](2026-12-14-declared-disputes.md) | A declared dispute stays with the decision, not the neighbour page | accepted | complete | [#139](https://github.com/writfold-dev/writfold/issues/139) |
 | [2026-12-15](2026-12-15-plan-revision.md) | Revise the remaining order without replacing the work | accepted | complete | [#110](https://github.com/writfold-dev/writfold/issues/110) |
+| [2026-12-15](2026-12-15-receipt-validity.md) | A time pin belongs to the receipt, not to the gate name | accepted | not-started | [#432](https://github.com/writfold-dev/writfold/issues/432) |
+| [2026-12-15](2026-12-15-evidence-reuse.md) | What still holds for this subject, across runs? | accepted | not-started | [#434](https://github.com/writfold-dev/writfold/issues/434) |
+| [2026-12-15](2026-12-15-evidence-credit.md) | Credit a prior check without claiming another execution | draft | not-started | [#440](https://github.com/writfold-dev/writfold/issues/440) |
