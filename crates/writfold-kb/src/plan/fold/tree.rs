@@ -1,18 +1,70 @@
 //! Post-order expansion retains each step's template-use identity.
-use super::super::event::{self, Splice};
+use super::super::event::{self, Event, Splice};
 use super::super::template::Template;
-use super::{MAX_DEPTH, Step, Use};
+use super::{Graph, MAX_DEPTH, Snapshots, Step, Use};
+use std::collections::BTreeMap;
 
-pub(super) struct Tree<'a> {
-    pub splices: &'a [(String, Splice, Template)],
-    pub library: &'a [Template],
-    pub used: Vec<bool>,
-    pub steps: Vec<Step>,
-    pub uses: Vec<Use>,
+/// Rebuild from the snapshots at each cut. A route changes the traversal
+/// of root steps only; later splices still expand under their own parent.
+pub(super) fn build(
+    graph: &mut Graph,
+    library: &Snapshots,
+    order: &[String],
+    closes: &[(String, Event)],
+    locked: &[String],
+) {
+    graph.splices.sort_by(|a, b| {
+        let (_, x, _) = a;
+        let (_, y, _) = b;
+        (&x.parent, x.ordinal, &x.template, &x.digest, &a.0).cmp(&(
+            &y.parent,
+            y.ordinal,
+            &y.template,
+            &y.digest,
+            &b.0,
+        ))
+    });
+    let mut tree = Tree {
+        splices: &graph.splices,
+        library,
+        rank: order
+            .iter()
+            .enumerate()
+            .map(|(i, path)| (path.as_str(), i))
+            .collect(),
+        used: vec![false; graph.splices.len()],
+        steps: Vec::new(),
+        uses: Vec::new(),
+    };
+    expand(&mut tree, "", 0);
+    graph.steps = tree.steps;
+    graph.uses = tree.uses;
+    for ((path, s, _), used) in graph.splices.iter().zip(tree.used) {
+        if !used {
+            let why = format!(
+                "splices under {}, which is not a step of this plan",
+                s.parent
+            );
+            graph.invalid.push((path.clone(), why));
+        }
+    }
+    lock(graph, locked);
+    close(graph, closes);
+    super::windows::windows(graph);
+    graph.invalid.sort();
+}
+
+struct Tree<'a> {
+    splices: &'a [(String, Splice, Template)],
+    library: &'a Snapshots,
+    rank: BTreeMap<&'a str, usize>,
+    used: Vec<bool>,
+    steps: Vec<Step>,
+    uses: Vec<Use>,
 }
 
 /// Post-order expansion of the splices under `parent`.
-pub(super) fn expand(tree: &mut Tree<'_>, parent: &str, depth: usize) {
+fn expand(tree: &mut Tree<'_>, parent: &str, depth: usize) {
     if depth >= MAX_DEPTH {
         return;
     }
@@ -45,11 +97,19 @@ fn steps_of(
     let (splices, library) = (tree.splices, tree.library);
     let (path, s, _) = &splices[i];
     let usage = tree.uses.len() - 1;
-    for step in &t.steps {
-        let node = format!("{prefix}/{}", step.id);
+    let mut steps: Vec<_> = t
+        .steps
+        .iter()
+        .map(|step| (format!("{prefix}/{}", step.id), step))
+        .collect();
+    if depth == 0 && !tree.rank.is_empty() {
+        // Appended root templates have no rank yet and retain their own order.
+        steps.sort_by_key(|(path, _)| tree.rank.get(path.as_str()).copied().unwrap_or(usize::MAX));
+    }
+    for (node, step) in steps {
         let include = step.include.as_deref().and_then(|name| {
             let recorded = s.includes.iter().find(|i| i.name == name)?;
-            let found = library.iter().find(|l| l.digest == recorded.digest)?;
+            let found = library.get(&recorded.digest)?;
             Some((found, recorded.source.as_str()))
         });
         if let (Some(included), true) = (include, depth + 1 < MAX_DEPTH) {
@@ -81,5 +141,45 @@ fn steps_of(
             premises: step.premises.clone(),
             premised: Vec::new(),
         });
+    }
+}
+
+/// Mark the steps a locked required template brings at the root.
+fn lock(graph: &mut Graph, locked: &[String]) {
+    let roots: Vec<(&str, &str)> = (graph.splices.iter())
+        .filter(|(_, s, _)| s.parent.is_empty())
+        .map(|(path, s, _)| (path.as_str(), s.template.as_str()))
+        .collect();
+    for step in &mut graph.steps {
+        let template = roots
+            .iter()
+            .find(|(p, _)| *p == step.splice)
+            .map(|(_, t)| *t);
+        step.locked = step.root && template.is_some_and(|t| locked.iter().any(|l| l == t));
+    }
+}
+
+fn close(graph: &mut Graph, closes: &[(String, Event)]) {
+    for (path, e) in closes {
+        let node = match e {
+            Event::Done(d) => &d.node,
+            Event::Skip(s) => &s.node,
+            Event::Splice(_) => continue,
+        };
+        let Some(step) = graph.steps.iter_mut().find(|s| &s.path == node) else {
+            let why = format!("names {node}, which is not a step of this plan");
+            graph.invalid.push((path.clone(), why));
+            continue;
+        };
+        match e {
+            Event::Done(d) => step.done = Some((path.clone(), d.clone())),
+            // A skip of a step the run's pin locks counts for nothing.
+            Event::Skip(_) if !writfold_core::plan::skipped(true, step.locked) => {
+                let why = "a skip of a step this run cannot skip".to_owned();
+                graph.invalid.push((path.clone(), why));
+            }
+            Event::Skip(s) => step.skipped = Some((path.clone(), s.clone())),
+            Event::Splice(_) => {}
+        }
     }
 }

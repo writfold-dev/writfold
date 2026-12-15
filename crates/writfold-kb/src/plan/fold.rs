@@ -7,7 +7,8 @@
 //! 2. splices are sorted by a total key (parent, ordinal, template name,
 //!    digest) and each is expanded from its template snapshots (the
 //!    template's, and those of the templates it includes);
-//! 3. the tree is flattened post-order: a splice's steps go immediately
+//! 3. the recorded route orders whole root steps before their children
+//!    are expanded; the tree is flattened post-order: a splice's steps go immediately
 //!    before the step they were spliced under (the root's go in order), so
 //!    a step's children come before it. A step that includes a template
 //!    (`use=`) has that template's steps first, as `<step>/<name>#1/…`,
@@ -20,13 +21,20 @@
 //! window for run-record checks begins at the event that began it: its
 //! splice for the first step of a splice, else the event that closed the
 //! step before it.
-use super::event::{self, Baseline, Done, Event, Skip, Splice};
+use super::event::{Baseline, Done, Skip, Splice};
 use super::template::Template;
+mod files;
+mod replay;
 mod snapshots;
+#[cfg(test)]
+mod tests;
 mod tree;
 mod windows;
-use tree::{Tree, expand};
-use windows::windows;
+pub(super) use files::{Read, recorded};
+pub use files::{fold, fold_locked, read, read_under};
+pub(super) use snapshots::Snapshots;
+
+type Snapshot<'a> = &'a dyn Fn(&str) -> Option<Vec<u8>>;
 
 /// A splice nested deeper than this is not expanded.
 pub const MAX_DEPTH: usize = writfold_core::plan::MAX_DEPTH;
@@ -185,33 +193,38 @@ impl Graph {
     }
 }
 
-/// Read and fold the events of the run whose directory is `run_dir`,
-/// under the lock list in force (the first pin's, or the newest repin's).
-pub fn read(root: &std::path::Path, run_dir: &str, run: &str) -> Graph {
-    let (pins, _) = super::pin::read(root, run_dir, run);
-    let locked =
-        super::pin::required_in_force(&pins).map_or_else(Vec::new, |(_, r)| r.unskippable.clone());
-    read_under(root, run_dir, run, &locked)
-}
-
-/// [`read`], under this lock list instead of the pinned one (`plan repin`
-/// asks what the list as it is now would lock).
-pub fn read_under(root: &std::path::Path, run_dir: &str, run: &str, locked: &[String]) -> Graph {
-    let dir = root.join(run_dir).join(event::DIR);
-    let rel = format!("{run_dir}/{}", event::DIR);
-    let mut invalid = Vec::new();
-    let files = json_files(root, &rel, &mut invalid);
-    let snapshot = |digest: &str| {
-        let hex = digest.strip_prefix("sha256:")?;
-        std::fs::read(dir.join(event::TEMPLATES).join(format!("{hex}.toml"))).ok()
-    };
-    let mut graph = fold_locked(run, &rel, files, &snapshot, locked);
-    graph.invalid.extend(invalid);
-    graph.invalid.sort();
+/// Check every sibling list in expansion order, not just body splices.
+pub(super) fn bad_slots(graph: &Graph) -> usize {
+    let mut positions = std::collections::BTreeMap::new();
     graph
+        .uses
+        .iter()
+        .filter(|u| {
+            let position = positions.entry(&u.parent).or_insert(0_u64);
+            *position = position.saturating_add(1);
+            writfold_core::exit_history::slot(u.ordinal, *position, false, 0, 0).is_none()
+        })
+        .count()
 }
 
-/// Plan events and adoptions use the same listing convention. An absent
+/// Each splice had to be reached at its start. The first open step of
+/// the proved fold may itself be deep inside several of those subtrees.
+pub(super) fn unreached(graph: &Graph, mut starts: std::collections::BTreeSet<String>) -> usize {
+    let Some(open) = graph.current() else {
+        return 0;
+    };
+    for step in graph.steps.iter().take(open.saturating_add(1)) {
+        if starts.is_empty() {
+            break;
+        }
+        for path in super::ancestors(&step.path) {
+            starts.remove(path);
+        }
+    }
+    starts.len()
+}
+
+/// Read the separate adoption log; it is not part of a plan revision. An absent
 /// directory is empty; a broken link, failed listing or unread file is not.
 pub(super) fn json_files(
     root: &std::path::Path,
@@ -232,114 +245,4 @@ pub(super) fn json_files(
         }
     }
     files
-}
-
-type Snapshot<'a> = &'a dyn Fn(&str) -> Option<Vec<u8>>;
-
-/// Fold event files `(name, text)` filed under `dir` (KB-relative).
-/// `snapshot` returns a template snapshot's bytes by digest.
-pub fn fold(run: &str, dir: &str, files: Vec<(String, String)>, snapshot: Snapshot<'_>) -> Graph {
-    fold_locked(run, dir, files, snapshot, &[])
-}
-
-/// [`fold`], with the templates the run's pin locks (`unskippable`).
-pub fn fold_locked(
-    run: &str,
-    dir: &str,
-    files: Vec<(String, String)>,
-    snapshot: Snapshot<'_>,
-    locked: &[String],
-) -> Graph {
-    let mut graph = Graph::default();
-    let mut splices = Vec::new();
-    let mut closes: Vec<(String, Event)> = Vec::new();
-    let mut library: Vec<Template> = Vec::new();
-    for (name, text) in files {
-        let path = format!("{dir}/{name}");
-        match event::parse(&text, run, &name) {
-            Err(why) => graph.invalid.push((path, why)),
-            Ok(Event::Splice(s)) => match snapshots::load(&s, snapshot, &mut library) {
-                Ok(t) => splices.push((path, s, t)),
-                Err(why) => graph.invalid.push((path, why)),
-            },
-            Ok(other) => closes.push((path, other)),
-        }
-    }
-    splices.sort_by(|a, b| {
-        let key = |s: &Splice| {
-            (
-                s.parent.clone(),
-                s.ordinal,
-                s.template.clone(),
-                s.digest.clone(),
-            )
-        };
-        (key(&a.1), &a.0).cmp(&(key(&b.1), &b.0))
-    });
-    let mut tree = Tree {
-        splices: &splices,
-        library: &library,
-        used: vec![false; splices.len()],
-        steps: Vec::new(),
-        uses: Vec::new(),
-    };
-    expand(&mut tree, "", 0);
-    let (used, steps, uses) = (tree.used, tree.steps, tree.uses);
-    graph.steps = steps;
-    graph.uses = uses;
-    for (i, (path, s, _)) in splices.iter().enumerate() {
-        if !used[i] {
-            let why = format!(
-                "splices under {}, which is not a step of this plan",
-                s.parent
-            );
-            graph.invalid.push((path.clone(), why));
-        }
-    }
-    graph.splices = splices;
-    lock(&mut graph, locked);
-    close(&mut graph, closes);
-    windows(&mut graph);
-    graph.invalid.sort();
-    graph
-}
-
-/// Mark the steps a locked required template brings at the root.
-fn lock(graph: &mut Graph, locked: &[String]) {
-    let roots: Vec<(&str, &str)> = (graph.splices.iter())
-        .filter(|(_, s, _)| s.parent.is_empty())
-        .map(|(path, s, _)| (path.as_str(), s.template.as_str()))
-        .collect();
-    for step in &mut graph.steps {
-        let template = roots
-            .iter()
-            .find(|(p, _)| *p == step.splice)
-            .map(|(_, t)| *t);
-        step.locked = step.root && template.is_some_and(|t| locked.iter().any(|l| l == t));
-    }
-}
-
-fn close(graph: &mut Graph, closes: Vec<(String, Event)>) {
-    for (path, e) in closes {
-        let node = match &e {
-            Event::Done(d) => &d.node,
-            Event::Skip(s) => &s.node,
-            Event::Splice(_) => continue,
-        };
-        let Some(step) = graph.steps.iter_mut().find(|s| &s.path == node) else {
-            let why = format!("names {node}, which is not a step of this plan");
-            graph.invalid.push((path, why));
-            continue;
-        };
-        match e {
-            Event::Done(d) => step.done = Some((path, d)),
-            // A skip of a step the run's pin locks counts for nothing.
-            Event::Skip(_) if !writfold_core::plan::skipped(true, step.locked) => {
-                let why = "a skip of a step this run cannot skip".to_owned();
-                graph.invalid.push((path, why));
-            }
-            Event::Skip(s) => step.skipped = Some((path, s)),
-            Event::Splice(_) => {}
-        }
-    }
 }

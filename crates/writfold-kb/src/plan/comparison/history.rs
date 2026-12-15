@@ -1,39 +1,21 @@
 //! Locate two specified loop starts in one complete historical fold. The
 //! static body and all sibling slots count, even when no exit was recorded.
 mod files;
-mod snapshots;
 #[cfg(test)]
 mod tests;
 
 use super::{Boundary, Query};
-use crate::plan::fold::{Graph, Step};
+use crate::plan::fold::{Graph, Step, bad_slots, unreached};
 use crate::plan::{ancestors, disorder, event};
 use files::Log;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::Path;
 use writfold_core::exit_history::{History, history, slot};
-
-/// Check every sibling list in expansion order, not just body splices.
-fn bad_slots(graph: &Graph) -> usize {
-    let mut positions = BTreeMap::new();
-    graph
-        .uses
-        .iter()
-        .filter(|u| {
-            let position = positions.entry(&u.parent).or_insert(0_u64);
-            *position = position.saturating_add(1);
-            slot(u.ordinal, *position, false, 0, 0).is_none()
-        })
-        .count()
-}
 
 /// A repeat's predecessor prefix has a current step exactly when the
 /// fold's first open step precedes that body. Exclude every body already
 /// entered through that step, including those starting with a nested splice.
 fn disordered_repeats(graph: &Graph) -> usize {
-    let Some(open) = graph.current() else {
-        return 0;
-    };
     let bodies: BTreeSet<_> = graph
         .steps
         .iter()
@@ -42,21 +24,13 @@ fn disordered_repeats(graph: &Graph) -> usize {
             Some((&step.path, body))
         })
         .collect();
-    let mut starts: BTreeSet<_> = graph
+    let starts = graph
         .splices
         .iter()
         .filter(|(_, s, _)| bodies.contains(&(&s.parent, &s.template)))
         .map(|(_, s, _)| event::prefix(&s.parent, &s.template, s.ordinal))
         .collect();
-    for step in graph.steps.iter().take(open.saturating_add(1)) {
-        if starts.is_empty() {
-            break;
-        }
-        for path in ancestors(&step.path) {
-            starts.remove(path);
-        }
-    }
-    starts.len()
+    unreached(graph, starts)
 }
 
 /// A repeat reopens the first body snapshot. Its nested includes, by
