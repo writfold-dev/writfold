@@ -1,10 +1,13 @@
 //! `runs --idle AGE`: open runs whose last recorded write (created, the
-//! last checkpoint, or a stamped file under the run) is older than AGE.
+//! last checkpoint, stamped file, policy pin or plan revision) is older than AGE.
 mod support;
 
 use serde_json::{Value, json};
-use support::{TestResult, World, world};
+use support::{NOW, TestResult, World, world};
 use writfold_kb::Verb;
+use writfold_kb::plan::PlanVerb;
+use writfold_kb::write::Write;
+use writfold_kb::write::close_idle::CloseIdle;
 
 const FIXTURE: &str = "run-20261101T090000Z-a1b2c3";
 
@@ -120,5 +123,122 @@ fn a_policy_pin_is_a_recorded_write() -> TestResult {
     assert_eq!(row.1, "1d since 2026-11-09T12:00:00Z (policy pin)");
     let (rows, _) = idle(&w, "2d", None)?;
     assert!(rows.iter().all(|(id, _)| id != pinned), "{rows:?}");
+    Ok(())
+}
+
+fn revised() -> TestResult<World> {
+    let w = world(&[])?;
+    let config = w.kb.join(".writfold");
+    std::fs::create_dir_all(config.join("plans"))?;
+    std::fs::write(
+        config.join("runs.toml"),
+        "schema = \"writfold-run-policy/1\"\nclose_requires = [\"step.met\"]\n",
+    )?;
+    std::fs::write(
+        config.join("plans/change.toml"),
+        "schema = \"writfold-plan/1\"\nname = \"change\"\nsteps = [\"build:\", \"check:\"]\n",
+    )?;
+    let mut set = w.request(Verb::Plan(PlanVerb::Set {
+        template: Some("change".into()),
+        from: None,
+        run: Some(FIXTURE.into()),
+        repo: Some(w.code.clone()),
+    }));
+    set.now = Some(NOW - 10);
+    let (text, exit) = w.run(&set)?;
+    assert_eq!(exit, 0, "{text}");
+    let mut status = w.request(Verb::Plan(PlanVerb::Status {
+        run: Some(FIXTURE.into()),
+        repo: Some(w.code.clone()),
+        gates: false,
+    }));
+    status.json = true;
+    status.now = set.now;
+    let body: Value = serde_json::from_str(&w.run(&status)?.0)?;
+    let mut revise = w.request(Verb::Plan(PlanVerb::Revise {
+        run: FIXTURE.into(),
+        parent: body["trailer"]["parent"].as_str().ok_or("parent")?.into(),
+        steps: vec!["change#1/check".into(), "change#1/build".into()],
+        reason: "check first".into(),
+        by: "owner".into(),
+        repo: Some(w.code.clone()),
+    }));
+    revise.now = Some(NOW - 2);
+    let (text, exit) = w.run(&revise)?;
+    assert_eq!(exit, 0, "{text}");
+    Ok(w)
+}
+
+#[test]
+fn a_revision_resets_idle_age() -> TestResult {
+    let w = revised()?;
+    let mut request = w.request(Verb::RunsIdle {
+        age: 2,
+        age_text: "2s".into(),
+        project: None,
+        plan: true,
+    });
+    request.json = true;
+    let (text, exit) = w.run(&request)?;
+    let body: Value = serde_json::from_str(&text)?;
+    assert_eq!(exit, 2, "{text}");
+    assert_eq!(body["rows"], json!([]), "{text}");
+    let (rows, _) = idle(&w, "1s", None)?;
+    assert_eq!(
+        rows,
+        [(
+            FIXTURE.into(),
+            "2s since 2026-11-10T23:59:58Z (plan revision)".into()
+        )]
+    );
+    Ok(())
+}
+
+#[test]
+fn an_unverified_revision_timestamp_is_not_a_write() -> TestResult {
+    let w = revised()?;
+    let graph = writfold_kb::plan::fold::read(&w.kb, &format!("runs/{FIXTURE}"), FIXTURE);
+    let (file, _, _) = graph.revisions.first().ok_or("no revision")?;
+    let path = w.kb.join(file);
+    let mut revision: Value = serde_json::from_slice(&std::fs::read(&path)?)?;
+    revision["recorded"] = json!("2026-11-11T00:00:00Z");
+    std::fs::write(path, revision.to_string())?;
+    let (rows, _) = idle(&w, "2s", None)?;
+    assert_eq!(
+        rows,
+        [(
+            FIXTURE.into(),
+            "10s since 2026-11-10T23:59:50Z (policy pin)".into()
+        )]
+    );
+    Ok(())
+}
+
+#[test]
+fn bulk_close_waits_for_the_revised_run_to_be_idle() -> TestResult {
+    let w = revised()?;
+    let sidecar = w.kb.join(format!("runs/{FIXTURE}/writfold-run.json"));
+    for (now, dry_run, expected) in [(NOW, true, 0), (NOW, false, 0), (NOW + 1, false, 1)] {
+        let mut request = w.request(Verb::Write(Write::CloseIdle(CloseIdle {
+            age: "2s".into(),
+            project: None,
+            note: "cleanup".into(),
+            dry_run,
+        })));
+        request.cwd = w.code.clone();
+        request.now = Some(now);
+        request.json = true;
+        let (text, exit) = w.run(&request)?;
+        assert_eq!(exit, 0, "{text}");
+        let body: Value = serde_json::from_str(&text)?;
+        let counts = &body["trailer"]["counts"];
+        assert_eq!(counts["idle"], expected, "{text}");
+        assert_eq!(
+            counts[if dry_run { "would-close" } else { "closed" }],
+            expected,
+            "{text}"
+        );
+        assert_eq!(sidecar.exists(), expected == 1);
+    }
     Ok(())
 }

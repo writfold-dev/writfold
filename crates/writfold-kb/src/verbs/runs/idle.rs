@@ -3,9 +3,9 @@
 //! newest of the manifest's `created`, the last checkpoint heading and
 //! the UTC stamp in the name of any file under the run's gate, statement,
 //! cover, observation, plan and delivery directories, and
-//! the `recorded` time of each policy pin (whose name carries none):
-//! tracked text only, so every clone answers the same. No liveness is
-//! claimed, and no state is decided by the clock.
+//! the `recorded` time of each policy pin and plan revision (whose
+//! names carry none). Only tracked text counts, so every clone answers
+//! the same. No liveness is claimed, and no state is decided by the clock.
 use super::{BOUNDARY, run_row};
 use crate::emit::{Answer, More};
 use crate::error::Result;
@@ -21,7 +21,7 @@ const DIRS: [(&str, &str); 6] = [
     ("statements", "statement"),
     ("covers", "cover"),
     ("observed", "observation"),
-    ("plan", "plan event"),
+    (crate::plan::event::DIR, "plan event"),
     ("deliveries", "delivery"),
 ];
 
@@ -69,11 +69,19 @@ fn stamps(session: &Session<'_>, rec: &Rec, at: &str) -> Vec<(i64, &'static str)
     {
         out.push((t, "checkpoint"));
     }
-    let base = session.ws.root.join(runs::dir(rec));
+    let run_dir = runs::dir(rec);
+    let base = session.ws.root.join(&run_dir);
     for (dir, what) in DIRS {
         let mut found = Vec::new();
         names(&base.join(dir), &mut found);
         out.extend(found.iter().filter_map(|n| compact(n)).map(|t| (t, what)));
+        if dir == crate::plan::event::DIR && found.iter().any(|n| n.starts_with("revise-")) {
+            // Only replayed revisions count. Chain order need not be clock order.
+            let graph = crate::plan::fold::read(&session.ws.root, &run_dir, &rec.id);
+            out.extend(graph.revisions.iter().filter_map(|(_, revision, _)| {
+                crate::time::parse(&revision.recorded).map(|t| (t, "plan revision"))
+            }));
+        }
     }
     out.extend(pins(&base.join(crate::plan::pin::DIR)).map(|t| (t, "policy pin")));
     out
