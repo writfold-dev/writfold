@@ -51,6 +51,7 @@ def variants(h):
     # The old-binary rehearsal has no witnesses to tamper with.
     if "witness" not in h.item(3):
         return
+    repinned(h)
     for case in ("conflicting-pin", "extra-premise", "duplicate-premise", "wrong-repository",
                  "missing-premises", "wrong-scope", "wrong-standing"):
         event = read(splice)
@@ -74,12 +75,48 @@ def variants(h):
         h.save(case)
 
 
+REPINS = ("other-run", "other-gate", "other-class", "record-subject", "bad-blob",
+          "duplicate-row", "absent-rows", "other-definition", "receipt-scope")
+
+
+def repinned(h):
+    """Valid self-digests and agreeing reference pins do not suffice."""
+    path = h.store / h.item(3)["evidence"]
+    for case in REPINS:
+        receipt = read(path)
+        if case == "other-run":
+            receipt["run"] += "-other"
+        elif case == "other-gate":
+            receipt["gate"] = "guard"
+        elif case == "other-class":
+            receipt["class"] = "observed"
+        elif case == "record-subject":
+            receipt["subject"]["record"] = {"id": "TASK-1", "digest": "sha256:" + "3" * 64}
+        elif case == "bad-blob":
+            receipt["premises"][0]["blob"] = "not-a-blob"
+        elif case == "duplicate-row":
+            receipt["premises"][1] = receipt["premises"][0]
+        elif case == "absent-rows":
+            del receipt["premises"]
+        elif case == "other-definition":
+            receipt["definition"]["digest"] = "sha256:" + "a" * 64
+        else:
+            receipt["definition"]["scope"] = ["misc/**"]
+        rewrite(path, receipt)
+        for rank in (2, 3):
+            splice = h.store / h.splice(rank)
+            event = read(splice)
+            until(event, "fixed")["witness"]["receipt"] = receipt["digest"]
+            rewrite(splice, event)
+        h.save(case)
+
+
 class Ambiguities:
     def test_no_result_from_an_ambiguous_or_unbound_history(self):
         for case in ("gap", "collision", "duplicate-until", "unintended", "lost-snapshot", "linked-splice",
                      "duplicate-include", "duplicate-event-key", "duplicate-receipt-key",
                      "conflicting-pin", "extra-premise", "duplicate-premise", "wrong-repository",
-                     "missing-premises", "wrong-scope", "wrong-standing"):
+                     "missing-premises", "wrong-scope", "wrong-standing", *REPINS):
             with self.subTest(case=case):
                 row = self.compare(3, case=case, exit=2)
                 self.deltas(row, None, "unknown", "unknown", "unknown", "unknown")
