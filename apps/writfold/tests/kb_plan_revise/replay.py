@@ -61,6 +61,32 @@ class Replay:
         self.route(reader, STRATEGY, done=(child,))
         self.refused(reader, self.parent(reader.plan("status")), ORIGINAL)
 
+    def test_later_loop_replays_at_the_recorded_revision(self):
+        h = setup(self.root / "seed")
+        self.revise(h, self.parent(h.plan("status")), STRATEGY)
+        loop = INVESTIGATE + "/fix#1/try"
+        (h.store / ".writfold/plans/fix.toml").write_text(
+            'schema = "writfold-plan/1"\nname = "fix"\nsteps = ["try: unit loop=probe max=3"]\n')
+        h.plan("use", "fix")
+        for _ in range(2):
+            h.plan("advance")
+            h.plan("again")
+        h.plan("advance")
+        h.plan("again", exit=3)
+        commit(h.store)
+        for name in ("first", "second"):
+            reader = h.clone(name)
+            before = files(reader.pair)
+            status = reader.plan("status", "--budget-tokens", "40000")
+            step, = (r for r in status["rows"] if r["id"] == loop)
+            self.assertEqual(step["loop"]["exit"], "spent")
+            comparison = reader.plan("compare", loop, "--gate", "unit", "--round", "3",
+                                     "--at", "HEAD")
+            row, = comparison["rows"]
+            self.assertIs(row["reused"], True)
+            self.assertEqual((row["outcome"], row["prior"]["outcome"]), ("same", "fail"))
+            self.assertEqual(files(reader.pair), before)
+
     def test_fork_has_no_winner(self):
         seed = setup(self.root / "seed")
         left, right = seed.clone("left"), seed.clone("right")
