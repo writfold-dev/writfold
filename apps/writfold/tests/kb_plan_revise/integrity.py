@@ -140,6 +140,21 @@ class Integrity:
         h.plan("use", "probe")
         self.route(h, (INVESTIGATE + "/probe#1/trace",) + STRATEGY)
 
+    def test_a_merged_close_can_leave_a_splice_pin_unreachable(self):
+        h, tip, _ = self.revised("unreachable")
+        h.plan("advance")
+        close = h.plan_dir / "done-change.1~investigate.json"
+        data = close.read_bytes()
+        close.unlink()
+        existing = set(h.plan_dir.glob("splice-*.json"))
+        h.plan("use", "probe")
+        splice, = set(h.plan_dir.glob("splice-*.json")) - existing
+        splice.unlink()
+        # Two genuine writes at this tip: a close from one clone and
+        # an interrupted splice from another. No retry can cover it now.
+        close.write_bytes(data)
+        self.obstructed(h, tip)
+
     def test_a_repin_cannot_bury_an_interrupted_splice(self):
         h, _, _ = self.revised("partial", required=True)
         existing = set(h.plan_dir.glob("splice-*.json"))
