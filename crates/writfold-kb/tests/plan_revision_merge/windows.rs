@@ -1,0 +1,95 @@
+//! Checkpoint counts, not gate IDs, distinguish adjacent run-record windows.
+use super::{diverge, merge, revise, success, unresolved};
+use crate::helpers::{RUN, advance, call, put, set};
+use crate::support::{TestResult, World, world};
+use serde_json::Value;
+use writfold_kb::Verb;
+use writfold_kb::gate::GateVerb;
+use writfold_kb::write::Write;
+use writfold_kb::write::run::Checkpoint;
+
+fn records(work: &str) -> TestResult<World> {
+    let w = world(&[])?;
+    put(
+        &w,
+        ".writfold/gates/backfill.toml",
+        "schema = \"writfold-gate/1\"\nid = \"backfill\"\nversion = 1\nclass = \"run-record\"\nrequire = [\"research.backfilled\"]\n",
+    )?;
+    put(
+        &w,
+        ".writfold/plans/change.toml",
+        &format!(
+            "schema = \"writfold-plan/1\"\nname = \"change\"\nsteps = [\"start:\", \"research: backfill\", \"{work}\"]\n"
+        ),
+    )?;
+    put(
+        &w,
+        ".writfold/plans/extra.toml",
+        "schema = \"writfold-plan/1\"\nname = \"extra\"\nsteps = [\"child: backfill\"]\n",
+    )?;
+    success(set(&w, "change")?);
+    success(advance(&w)?);
+    Ok(w)
+}
+
+fn backfill(w: &World) -> TestResult {
+    let checkpoint = Write::Checkpoint(Checkpoint {
+        run: Some(RUN.into()),
+        new_run: None,
+        note: "Checked ⟦cite kind=record path=ktlo/2026/hbr-101-slow-ledger-flush.md state=in-progress⟧".into(),
+        artifacts: Vec::new(),
+    });
+    success(call(w, Verb::Write(checkpoint))?);
+    let gate = GateVerb::Run {
+        id: "backfill".into(),
+        run: Some(RUN.into()),
+        repo: Some(w.code.clone()),
+        record: None,
+    };
+    success(call(w, Verb::Gate(gate))?);
+    Ok(())
+}
+
+fn checkpoint_count(w: &World, file: &str) -> TestResult<u64> {
+    let path = w.kb.join(format!("runs/{RUN}/plan/{file}.json"));
+    let event: Value = serde_json::from_slice(&std::fs::read(path)?)?;
+    event["records"]["entries"]
+        .as_u64()
+        .ok_or_else(|| "missing checkpoint count".into())
+}
+
+#[test]
+fn merged_parent_cannot_rewind_the_checkpoint_boundary_and_reuse_the_child_receipt() -> TestResult {
+    let w = records("work:")?;
+    revise(&w, "work", "research")?;
+    let other = diverge(&w)?;
+    success(advance(&w)?);
+    backfill(&other)?;
+    success(advance(&other)?);
+    merge(&w, &other)?;
+    // Post-order is child then work. Using work's older end for research
+    // would give research exactly the window already checked for the child.
+    let parent = checkpoint_count(&w, "done-change.1~work")?;
+    let splice = checkpoint_count(&w, "splice-change.1~work~extra.1")?;
+    let child = checkpoint_count(&w, "done-change.1~work~extra.1~child")?;
+    assert_eq!(splice, parent);
+    assert_eq!(child.checked_sub(parent), Some(1));
+    unresolved(&w)
+}
+
+#[test]
+fn swapping_open_steps_preserves_the_same_window_until_the_first_close() -> TestResult {
+    let w = records("work: backfill")?;
+    backfill(&w)?;
+    revise(&w, "work", "research")?;
+    let text = success(advance(&w)?);
+    assert!(
+        text.contains("change#1/work [done] backfill [satisfied]"),
+        "{text}"
+    );
+    assert!(
+        text.contains("change#1/research [current] owes: backfill [stale]"),
+        "{text}"
+    );
+    Ok(())
+}
