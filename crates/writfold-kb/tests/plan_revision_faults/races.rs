@@ -139,6 +139,25 @@ fn close_blocks_revision_but_revision_does_not_block_close() -> TestResult {
     Ok(())
 }
 
+#[test]
+fn an_ambiguous_sidecar_cannot_prove_open_under_the_lock() -> TestResult {
+    for bytes in [
+        b"{".as_slice(),
+        br#"{"schema":"writfold-run/1","run_id":"different","state":"open"}"#,
+        br#"{"state":"closed","state":"open"}"#,
+    ] {
+        let w = planned()?;
+        let old = parent(&w, ORIGINAL)?;
+        let path = w.kb.join(format!("runs/{RUN}/writfold-run.json"));
+        stale(
+            &w,
+            revise(&old, REVISED),
+            &Files::from([(path, bytes.to_vec())]),
+        )?;
+    }
+    Ok(())
+}
+
 fn splice() -> Verb {
     Verb::Plan(PlanVerb::Use {
         run: Some(RUN.into()),
