@@ -1,0 +1,229 @@
+//! Publish a real competing command's files at Locked, before the first
+//! guard runs. The delayed writer has already made its preflight decision.
+use super::{
+    Files, ORIGINAL, OTHER, REVISED, RUN, additions, advance, check, files, parent, planned,
+    revise, revision, skip,
+};
+use crate::support::{TestResult, World};
+use serde_json::Value;
+use std::cell::Cell;
+use std::fs;
+use writfold_kb::Verb;
+use writfold_kb::plan::PlanVerb;
+use writfold_kb::write::status::SetStatus;
+use writfold_kb::write::{Step, Write};
+
+// Probe is a synchronous function pointer. Keep concurrent tests independent.
+thread_local! {
+    static INJECT: Cell<Option<(Step, Files)>> = const { Cell::new(None) };
+}
+
+fn inject(step: Step) {
+    let Some((at, writes)) = INJECT.take() else {
+        return;
+    };
+    if step != at {
+        INJECT.set(Some((at, writes)));
+        return;
+    }
+    for (path, bytes) in writes {
+        assert!(!path.exists(), "already present: {}", path.display());
+        let result = fs::write(&path, bytes);
+        assert!(result.is_ok(), "{}: {result:?}", path.display());
+    }
+}
+
+/// Run the winner in this same clone, then take back only its additions.
+fn capture(w: &World, verb: Verb) -> TestResult<Files> {
+    let before = files(w)?;
+    if matches!(verb, Verb::Plan(PlanVerb::Repin { .. })) {
+        move_policy(w)?;
+    }
+    check(&w.request(verb), 0)?;
+    let writes = additions(w, &before)?;
+    assert!(!writes.is_empty());
+    for path in writes.keys() {
+        fs::remove_file(path)?;
+    }
+    assert_eq!(files(w)?, before);
+    Ok(writes)
+}
+
+/// Any bytes added by the delayed writer, beyond the injected files.
+fn delayed(w: &World, verb: Verb, step: Step, writes: &Files, exit: u8) -> TestResult<Files> {
+    let mut expected = files(w)?;
+    expected.extend(writes.clone());
+    let mut request = w.request(verb);
+    request.probe = inject;
+    INJECT.set(Some((step, writes.clone())));
+    let result = check(&request, exit);
+    assert!(
+        INJECT.take().is_none(),
+        "{:?} never reached {step:?}",
+        request.verb
+    );
+    result?;
+    additions(w, &expected)
+}
+
+fn stale(w: &World, verb: Verb, writes: &Files) -> TestResult {
+    let extra = delayed(w, verb, Step::Locked, writes, 3)?;
+    assert!(extra.is_empty(), "stale writer added {:?}", extra.keys());
+    Ok(())
+}
+
+#[test]
+fn competing_revisions_cannot_both_win_even_if_current_does_not_move() -> TestResult {
+    let w = planned()?;
+    let old = parent(&w, ORIGINAL)?;
+    let winner = capture(&w, revise(&old, REVISED))?;
+    revision(&w, &winner, &old)?;
+    stale(&w, revise(&old, OTHER), &winner)?;
+    let next = parent(&w, REVISED)?;
+    assert_ne!(next, old);
+    // The other permutation is still legal. Only a fresh parent admits it.
+    let before = files(&w)?;
+    check(&w.request(revise(&old, OTHER)), 3)?;
+    assert_eq!(files(&w)?, before);
+    check(&w.request(revise(&next, OTHER)), 0)?;
+    revision(&w, &additions(&w, &before)?, &next)?;
+    assert_ne!(parent(&w, OTHER)?, next);
+    Ok(())
+}
+
+#[test]
+fn publication_never_replaces_an_occupied_revision_name() -> TestResult {
+    let w = planned()?;
+    let old = parent(&w, ORIGINAL)?;
+    let proposal = revise(&old, REVISED);
+    let mut occupied = capture(&w, proposal.clone())?;
+    revision(&w, &occupied, &old)?;
+    for bytes in occupied.values_mut() {
+        *bytes = b"another writer got here first".to_vec();
+    }
+    // After all guards pass, only create-new protects the destination.
+    assert!(delayed(&w, proposal, Step::Rechecked, &occupied, 3)?.is_empty());
+    Ok(())
+}
+
+fn close() -> Verb {
+    Verb::Write(Write::SetStatus(SetStatus {
+        target: RUN.into(),
+        state: "closed".into(),
+        note: Some("stop here".into()),
+        ..SetStatus::default()
+    }))
+}
+
+#[test]
+fn close_blocks_revision_but_revision_does_not_block_close() -> TestResult {
+    let w = planned()?;
+    let old = parent(&w, ORIGINAL)?;
+    let proposal = revise(&old, REVISED);
+    let closed = capture(&w, close())?;
+    let sidecar = w.kb.join(format!("runs/{RUN}/writfold-run.json"));
+    let state: Value = serde_json::from_slice(closed.get(&sidecar).ok_or("no sidecar")?)?;
+    assert_eq!(state["state"], "closed");
+    stale(&w, proposal.clone(), &closed)?;
+    // Replay in the other order from the same open state. Without a run
+    // policy, administrative close does not depend on the chosen route.
+    fs::remove_file(sidecar)?;
+    let revised = capture(&w, proposal)?;
+    revision(&w, &revised, &old)?;
+    assert_eq!(delayed(&w, close(), Step::Locked, &revised, 0)?, closed);
+    Ok(())
+}
+
+fn splice() -> Verb {
+    Verb::Plan(PlanVerb::Use {
+        run: Some(RUN.into()),
+        repo: None,
+        template: "side".into(),
+        again: false,
+    })
+}
+
+#[test]
+fn a_revision_rechecks_intervening_done_skip_and_splice() -> TestResult {
+    for verb in [advance(), skip(), splice()] {
+        let w = planned()?;
+        let old = parent(&w, ORIGINAL)?;
+        let winner = capture(&w, verb)?;
+        stale(&w, revise(&old, REVISED), &winner)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn old_epoch_writes_stop_and_fresh_writes_name_the_same_current_revision() -> TestResult {
+    for (verb, name, current) in [
+        (advance(), "done-change.1~work.json", "change#1/check"),
+        (skip(), "skip-change.1~work.json", "change#1/check"),
+        (
+            splice(),
+            "splice-change.1~work~side.1.json",
+            "change#1/work/side#1/only",
+        ),
+    ] {
+        let w = planned()?;
+        let old = parent(&w, ORIGINAL)?;
+        let winner = capture(&w, revise(&old, REVISED))?;
+        let route = revision(&w, &winner, &old)?;
+        stale(&w, verb.clone(), &winner)?;
+        assert_ne!(parent(&w, REVISED)?, old);
+        let before = files(&w)?;
+        let (text, exit) = w.run(&w.request(verb))?;
+        assert_eq!(exit, 0, "{text}");
+        assert!(
+            text.contains(&format!("step {current} [current]")),
+            "{text}"
+        );
+        let path = w.kb.join(format!("runs/{RUN}/plan/{name}"));
+        let new = additions(&w, &before)?;
+        let event: Value = serde_json::from_slice(new.get(&path).ok_or(name)?)?;
+        assert_eq!(event["schema"], "writfold-plan-event/2");
+        assert_eq!(event["route"], route);
+    }
+    Ok(())
+}
+
+fn move_policy(w: &World) -> TestResult {
+    fs::write(
+        w.kb.join(".writfold/plans/required.toml"),
+        "schema = \"writfold-plan-required/1\"\n",
+    )?;
+    Ok(())
+}
+
+#[test]
+fn a_live_policy_change_alone_blocks_a_delayed_revision() -> TestResult {
+    let w = planned()?;
+    let old = parent(&w, ORIGINAL)?;
+    let before = files(&w)?;
+    move_policy(&w)?;
+    let moved = additions(&w, &before)?;
+    fs::remove_file(w.kb.join(".writfold/plans/required.toml"))?;
+    stale(&w, revise(&old, REVISED), &moved)
+}
+
+#[test]
+fn a_repin_and_a_same_current_revision_each_invalidate_the_other_decision() -> TestResult {
+    let repin = Verb::Plan(PlanVerb::Repin {
+        run: Some(RUN.into()),
+        repo: None,
+        reason: "adopt required steps file".into(),
+        by: "owner".into(),
+        premise: None,
+    });
+    let w = planned()?;
+    let old = parent(&w, ORIGINAL)?;
+    let repinned = capture(&w, repin.clone())?;
+    assert_eq!(repinned.len(), 2, "required.toml and a pin");
+    stale(&w, revise(&old, REVISED), &repinned)?;
+    assert_ne!(parent(&w, ORIGINAL)?, old);
+    let w = planned()?;
+    let old = parent(&w, ORIGINAL)?;
+    let winner = capture(&w, revise(&old, REVISED))?;
+    move_policy(&w)?;
+    stale(&w, repin, &winner)
+}
