@@ -2,7 +2,26 @@
 //! overview, after the message, so the flags are one read away instead of
 //! one more call. Text only; argument parsing and these words are tested.
 use super::cli::VERBS;
-use super::usage::section;
+use super::usage::USAGE;
+
+/// The lines of [`USAGE`] that describe `verb`: each entry starting with
+/// it, with its continuation lines.
+pub(super) fn section(verb: &str) -> String {
+    let mut out = Vec::new();
+    let mut inside = false;
+    for line in USAGE.lines() {
+        let entry = line.strip_prefix("  ").filter(|l| !l.starts_with(' '));
+        match entry {
+            Some(text) => inside = text.split([' ', '|']).next() == Some(verb),
+            None if !line.starts_with("   ") => inside = false,
+            None => {}
+        }
+        if inside {
+            out.push(line);
+        }
+    }
+    out.join("\n")
+}
 
 /// The pointer kept when no verb is known (a missing or unknown verb).
 pub const POINTER: &str = "(see: writfold kb help, or writfold kb <verb> --help)";

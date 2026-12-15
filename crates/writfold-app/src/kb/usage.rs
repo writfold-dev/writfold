@@ -216,6 +216,9 @@ plans (the run graph; templates in .writfold/plans/<name>.toml; Writfold records
   plan status [--run ID] [--repo DIR] [--gates]
                                    each step: done (!stale if a gate no longer holds), current with
                                    what it owes, later; --gates lists gate and checklist item standings
+  plan revise --run ID --parent HASH --step PATH … --reason TEXT --by WHO [--repo DIR]
+                                   use the full parent from plan status; repeat --step for every open path
+                                   in the new order, keeping locked steps and root boundaries in place
   plan compare LOOP --gate G --round N --run ID --at COMMIT
                                    compare the recorded exits at body starts N-1 and N, not progress
   plan again [--run ID] [--repo DIR]
@@ -246,22 +249,3 @@ Without --run, the current run is the session's ($WRITFOLD_SESSION; the session-
 hook exports it), else the enclosing work tree's, else the clone's shared pointer.
 Exit codes: 0 complete, 2 partial/unknown/stale (or a gate not satisfied), 3 refused
 (or write conflict), 1 error.";
-
-/// The lines of [`USAGE`] that describe `verb`: each entry starting with
-/// it, with its continuation lines.
-pub fn section(verb: &str) -> String {
-    let mut out = Vec::new();
-    let mut inside = false;
-    for line in USAGE.lines() {
-        let entry = line.strip_prefix("  ").filter(|l| !l.starts_with(' '));
-        match entry {
-            Some(text) => inside = text.split([' ', '|']).next() == Some(verb),
-            None if !line.starts_with("   ") => inside = false,
-            None => {}
-        }
-        if inside {
-            out.push(line);
-        }
-    }
-    out.join("\n")
-}

@@ -1,12 +1,12 @@
-//! `writfold kb plan set|use|status|advance|skip|repin`: arguments only; the run
-//! graph is in `writfold_kb::plan`.
+//! `writfold kb plan`: arguments only; the run graph is in `writfold_kb::plan`.
+mod revise;
 use super::args::Common;
 use super::writes::get;
 use std::path::PathBuf;
 use writfold_kb::Verb;
 use writfold_kb::plan::{PlanVerb, Selection};
 
-pub const USAGE: &str = "usage: plan set <template>|--from FILE [--run ID] [--repo DIR] | plan use <template> [--again] [--run ID] [--repo DIR] | plan status [--run ID] [--repo DIR] [--gates] | plan compare LOOP --gate G --round N --run ID --at COMMIT | plan again [--run ID] [--repo DIR] | plan advance [--run ID] [--repo DIR] | plan skip --reason TEXT --by WHO [--run ID] [--repo DIR] | plan repin --reason TEXT --by WHO [--step PATH --premise ID --revision REV] [--run ID] [--repo DIR]";
+pub const USAGE: &str = "usage: plan set <template>|--from FILE [--run ID] [--repo DIR] | plan use <template> [--again] [--run ID] [--repo DIR] | plan status [--run ID] [--repo DIR] [--gates] | plan revise --run ID --parent HASH --step PATH … --reason TEXT --by WHO [--repo DIR] | plan compare LOOP --gate G --round N --run ID --at COMMIT | plan again [--run ID] [--repo DIR] | plan advance [--run ID] [--repo DIR] | plan skip --reason TEXT --by WHO [--run ID] [--repo DIR] | plan repin --reason TEXT --by WHO [--step PATH --premise ID --revision REV] [--run ID] [--repo DIR]";
 
 /// The plan verb, or why the arguments do not name one.
 pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
@@ -15,6 +15,12 @@ pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
     let from = get(common, "from").map(PathBuf::from);
     let (reason, by) = (get(common, "reason"), get(common, "by"));
     let sub = positional.first().map(String::as_str);
+    if sub == Some("revise") {
+        return revise::verb(common, positional);
+    }
+    if common.values.contains_key("parent") {
+        return Err("--parent belongs to plan revise".into());
+    }
     if sub == Some("compare") {
         return comparison(common, positional);
     }
@@ -33,7 +39,7 @@ pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
         return Err("--from belongs to plan set".into());
     }
     if (reason.is_some() || by.is_some()) && !matches!(sub, Some("skip" | "repin")) {
-        return Err("--reason and --by belong to plan skip and plan repin".into());
+        return Err("--reason and --by belong to plan skip, plan repin and plan revise".into());
     }
     let premise = selection(common, sub)?;
     let verb = match positional {
@@ -81,7 +87,8 @@ fn comparison(common: &Common, args: &[String]) -> Result<Verb, String> {
     let [_, parent] = args else {
         return Err(USAGE.into());
     };
-    if !common.switches.is_empty()
+    if !common.steps.is_empty()
+        || !common.switches.is_empty()
         || common
             .values
             .keys()
@@ -115,15 +122,16 @@ fn comparison(common: &Common, args: &[String]) -> Result<Verb, String> {
 /// `plan repin --premise ID --step PATH --revision REV` (#327): all three
 /// or none; never on another verb.
 fn selection(common: &Common, sub: Option<&str>) -> Result<Option<Selection>, String> {
-    let (step, premise) = (get(common, "step"), get(common, "premise"));
+    let premise = get(common, "premise");
     let revision = get(common, "revision");
-    match (step, premise, revision) {
-        (None, None, None) => Ok(None),
-        _ if sub != Some("repin") => {
-            Err("--step, --premise and --revision belong to plan repin".into())
-        }
-        (Some(step), Some(premise), Some(revision)) => Ok(Some(Selection {
-            step,
+    match (common.steps.as_slice(), premise, revision) {
+        ([], None, None) => Ok(None),
+        _ if sub != Some("repin") => Err(
+            "--step belongs to plan repin or plan revise; --premise and --revision to plan repin"
+                .into(),
+        ),
+        ([step], Some(premise), Some(revision)) => Ok(Some(Selection {
+            step: step.clone(),
             premise,
             revision,
         })),

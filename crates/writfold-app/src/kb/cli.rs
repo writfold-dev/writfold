@@ -4,7 +4,7 @@
 //! which flags apply to a verb and what they mean stays in [`super::args`]
 //! and the verb modules. Tested, not proved: no decision is made here.
 use super::args::Common;
-use super::{export, investigation, observe, proposals, usage, writes};
+use super::{export, investigation, observe, proposals, taught, writes};
 use clap::{Arg, ArgAction, ArgMatches, Command};
 use std::path::PathBuf;
 
@@ -52,7 +52,7 @@ pub const VERBS: &[&str] = &[
 const SHARED: [&str; 5] = ["kb", "budget-tokens", "cursor", "json", "color"];
 
 /// The flags that are typed fields of [`Common`] rather than write values.
-const FIELDS: [&str; 14] = [
+const FIELDS: [&str; 15] = [
     "all",
     "depth",
     "offline",
@@ -60,6 +60,7 @@ const FIELDS: [&str; 14] = [
     "record",
     "kind",
     "field",
+    "step",
     "project",
     "signatures",
     "direction",
@@ -99,7 +100,8 @@ fn shape(verb: &str, flag: &str) -> Shape {
         || (flag == "signatures" && !matches!(verb, "record" | "propose"));
     match () {
         () if switch => Shape::Switch,
-        () if flag == "field" || super::checkpoint::REPEATS.contains(&flag) => Shape::Repeat,
+        () if matches!(flag, "field" | "step") => Shape::Repeat,
+        () if super::checkpoint::REPEATS.contains(&flag) => Shape::Repeat,
         () => Shape::Value,
     }
 }
@@ -164,7 +166,7 @@ fn upper(name: &str) -> String {
 
 fn verb_command(verb: &'static str) -> Command {
     let mut command = Command::new(verb)
-        .about(usage::section(verb))
+        .about(taught::section(verb))
         .disable_help_subcommand(true)
         .arg(
             Arg::new("args")
@@ -193,9 +195,9 @@ pub fn kind_command(verb: &str, kind: &str) -> Command {
     let mut command = Command::new(format!("{verb} {kind}"))
         .bin_name(format!("writfold kb {verb} {kind}"))
         .about(if verb == "record" {
-            super::taught::entries(verb, Some(kind)).join("\n")
+            taught::entries(verb, Some(kind)).join("\n")
         } else {
-            usage::section(verb)
+            taught::section(verb)
         });
     for name in every_flag() {
         let keep = SHARED.contains(&name)
@@ -213,7 +215,7 @@ pub fn command() -> Command {
         .disable_help_subcommand(true)
         .disable_version_flag(true)
         .subcommand_required(true)
-        .override_help(usage::USAGE)
+        .override_help(super::USAGE)
         .subcommands(VERBS.iter().map(|v| verb_command(v)))
 }
 
@@ -228,12 +230,7 @@ pub fn common(verb: &str, m: &ArgMatches) -> Result<(Common, Vec<String>), Strin
         match shape(verb, name) {
             Shape::Switch if m.get_flag(name) => switch(&mut c, name),
             Shape::Switch => {}
-            Shape::Value => {
-                if let Some(value) = m.get_one::<String>(name) {
-                    value_of(&mut c, name, value.clone())?;
-                }
-            }
-            Shape::Repeat => {
+            Shape::Value | Shape::Repeat => {
                 for value in m.get_many::<String>(name).into_iter().flatten() {
                     value_of(&mut c, name, value.clone())?;
                 }
@@ -274,6 +271,7 @@ fn value_of(c: &mut Common, name: &str, value: String) -> Result<(), String> {
                 .collect();
         }
         "field" => c.asset_fields.push(value),
+        "step" => c.steps.push(value),
         "project" => c.project = Some(value),
         "direction" => c.direction = Some(value),
         "include" => c.include = Some(value),

@@ -63,7 +63,7 @@ pub const VALUES: [&str; 64] = [
     "projects",
     "aliases",
     "notes",
-    "step",
+    "parent",
     "premise",
     "revision",
 ];

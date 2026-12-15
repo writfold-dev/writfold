@@ -19,6 +19,8 @@ pub struct Common {
     pub kinds: Vec<String>,
     /// One raw `--field` argument per occurrence, in order, never joined.
     pub asset_fields: Vec<String>,
+    /// One path per `--step`, including repeats, in the order supplied.
+    pub steps: Vec<String>,
     pub project: Option<String>,
     pub signatures: bool,
     pub direction: Option<String>,
@@ -54,6 +56,7 @@ pub(crate) fn allowed(verb: &str) -> &'static [&'static str] {
     match verb {
         "brief" | "deliver" => &["all"],
         "context" => &["depth"],
+        "plan" => &["step"],
         "stale" => &["offline", "cached", "record"],
         "repos" => &["missing", "need-blobs"],
         "find" => &["kind", "project", "signatures", "limit"],
@@ -76,6 +79,7 @@ fn check_flags(verb: &str, common: &Common) -> Result<(), String> {
         ("cached", common.cached),
         ("record", common.record),
         ("field", !common.asset_fields.is_empty()),
+        ("step", !common.steps.is_empty()),
         ("kind", !common.kinds.is_empty()),
         ("project", common.project.is_some()),
         ("signatures", common.signatures),

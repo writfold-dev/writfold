@@ -56,8 +56,8 @@ pub fn allowed(verb: &str) -> &'static [&'static str] {
             "part",
         ],
         "plan" => &[
-            "run", "repo", "from", "reason", "by", "again", "gates", "step", "premise", "revision",
-            "gate", "round",
+            "run", "repo", "from", "reason", "by", "again", "gates", "parent", "premise",
+            "revision", "gate", "round",
         ],
         "handoff" => &[
             "policy",

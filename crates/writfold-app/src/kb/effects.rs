@@ -110,6 +110,7 @@ catalog check | never | index | no | catalog check
 plan set | always | index | no | - a write by design: the run graph
 plan use | always | index | no | - a write by design: the run graph
 plan status | never | index | no | plan status
+plan revise | always | index | no | - a write by design: the run graph
 plan compare | never | no | no | plan compare fix#1/converge --gate unit --round 3 --run run-example --at HEAD
 plan again | always | index | no | - a write by design: the run graph
 plan advance | always | index | no | - a write by design: the run graph
