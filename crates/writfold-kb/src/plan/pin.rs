@@ -64,19 +64,27 @@ fn digest_of(value: &Value) -> String {
     )
 }
 
-/// The file's bytes: two-space JSON with its digest last.
-pub fn bytes(run: &str, pin: &Pin) -> Vec<u8> {
+/// The splice policy a retry must reproduce, independent of sequence and time.
+fn policy(pin: &Pin) -> Value {
     let gates: Vec<Value> = (pin.gates.iter())
         .map(|(g, d)| json!({"gate": g, "definition": d}))
         .collect();
     let mut value = json!({
-        "schema": SCHEMA, "run": run, "seq": pin.seq, "kind": pin.kind,
-        "covers": pin.covers, "gates": gates, "recorded": pin.recorded,
+        "kind": pin.kind, "covers": pin.covers, "gates": gates,
     });
     if let Some(r) = &pin.required {
         value["required"] =
             json!({"source": r.source, "digest": r.digest, "unskippable": r.unskippable});
     }
+    value
+}
+
+fn body(run: &str, pin: &Pin) -> Value {
+    let mut value = policy(pin);
+    value["schema"] = json!(SCHEMA);
+    value["run"] = json!(run);
+    value["seq"] = json!(pin.seq);
+    value["recorded"] = json!(pin.recorded);
     // The keys of a repin; absent otherwise, so a `set` or `use` pin keeps
     // its bytes.
     if !pin.steps.is_empty() {
@@ -91,6 +99,12 @@ pub fn bytes(run: &str, pin: &Pin) -> Vec<u8> {
     if let Some(by) = &pin.by {
         value["by"] = json!(by);
     }
+    value
+}
+
+/// The file's bytes: two-space JSON with its digest last.
+pub fn bytes(run: &str, pin: &Pin) -> Vec<u8> {
+    let mut value = body(run, pin);
     let digest = digest_of(&value);
     value["digest"] = json!(digest);
     let mut out = serde_json::to_vec_pretty(&value).unwrap_or_default();
@@ -118,6 +132,22 @@ fn text(v: &Value, key: &str) -> std::result::Result<String, String> {
 
 /// Read one pin of `run` filed at `path`, checking its schema and digest.
 pub fn parse(raw: &str, run: &str, path: &str) -> std::result::Result<Pin, String> {
+    decode(raw, run, path).map(|(pin, _)| pin)
+}
+
+/// A revision must bind an unambiguous pin, with exactly the writer's fields.
+pub(super) fn parse_strict(raw: &str, run: &str, path: &str) -> std::result::Result<Pin, String> {
+    let (pin, value) = decode(raw, run, path)?;
+    if let Some(key) = crate::catalog::source::duplicate_key(raw) {
+        return Err(format!("duplicate key {key:?}"));
+    }
+    if value != body(run, &pin) {
+        return Err("invalid policy pin fields".into());
+    }
+    Ok(pin)
+}
+
+fn decode(raw: &str, run: &str, path: &str) -> std::result::Result<(Pin, Value), String> {
     let mut value: Value = serde_json::from_str(raw).map_err(|e| format!("not JSON ({e})"))?;
     let claimed = value.as_object_mut().and_then(|m| m.remove("digest"));
     if claimed.as_ref().and_then(Value::as_str) != Some(digest_of(&value).as_str()) {
@@ -149,7 +179,7 @@ pub fn parse(raw: &str, run: &str, path: &str) -> std::result::Result<Pin, Strin
         .map(|s| Ok((text(s, "step")?, text(s, "gate")?, text(s, "definition")?)))
         .collect::<std::result::Result<Vec<_>, String>>()?;
     let optional = |key: &str| value.get(key).and_then(Value::as_str).map(str::to_owned);
-    Ok(Pin {
+    let pin = Pin {
         path: path.to_owned(),
         seq: value
             .get("seq")
@@ -163,7 +193,8 @@ pub fn parse(raw: &str, run: &str, path: &str) -> std::result::Result<Pin, Strin
         steps,
         reason: optional("reason"),
         by: optional("by"),
-    })
+    };
+    Ok((pin, value))
 }
 
 /// Every pin of the run, by `seq`, and the files that do not read.
@@ -192,10 +223,13 @@ pub fn read(root: &Path, run_dir: &str, run: &str) -> (Vec<Pin>, Vec<(String, St
 
 /// The path of a pin with these bytes.
 pub fn path(run_dir: &str, seq: u64, bytes: &[u8]) -> String {
-    let hex = crate::index::hex(&Sha256::digest(bytes));
+    path_for_digest(run_dir, seq, &crate::write::atomic::digest(bytes))
+}
+
+pub(super) fn path_for_digest(run_dir: &str, seq: u64, hex: &str) -> String {
     format!(
         "{run_dir}/{DIR}/pin-{seq}-{}.json",
-        hex.get(..8).unwrap_or(&hex)
+        hex.get(..8).unwrap_or(hex)
     )
 }
 
@@ -219,12 +253,14 @@ pub fn next(root: &Path, existing: &[Pin], mut new: Pin, taken: u64) -> Result<O
     if leftover(root, existing)
         && let Some(last) = existing.last()
     {
+        use writfold_core::pin::{Pin as State, revision};
+        let projected = |p: &Pin| crate::gate::receipt::canonical(&policy(p));
         let same =
-            last.gates == new.gates && last.required == new.required && last.kind == new.kind;
+            revision(projected(last).as_bytes(), Some(projected(&new).as_bytes())) == State::Held;
         return match same {
             true => Ok(None),
             false => Err(KbError::Refused(format!(
-                "{} covers splices that were never written (an interrupted plan write) and holds another policy; delete it and run the command again",
+                "{} covers splices that were never written (an interrupted plan write) and holds another policy or covers other splices; delete it and run the command again",
                 last.path
             ))),
         };
