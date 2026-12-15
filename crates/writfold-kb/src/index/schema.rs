@@ -11,12 +11,12 @@
 //! row ID (an FTS5 delete by an unindexed column scans the whole table).
 
 /// Bumped when the schema changes; a different stored value rebuilds.
-pub const SCHEMA: &str = "7";
+pub const SCHEMA: &str = "8";
 /// Bumped when derivation changes; a different stored value rebuilds.
 pub const EXTRACTOR: &str = "writfold-kb-extract/4";
 
 pub const DDL: &str = "
-PRAGMA user_version = 7;
+PRAGMA user_version = 8;
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE files(path TEXT PRIMARY KEY, sha256 BLOB NOT NULL, size INTEGER NOT NULL,
                    kind TEXT NOT NULL, parse_status TEXT NOT NULL, parse_error TEXT,
@@ -43,6 +43,8 @@ CREATE TABLE citations(path TEXT NOT NULL, ord INTEGER NOT NULL, line INTEGER NO
                        illustrative INTEGER NOT NULL, complete INTEGER NOT NULL,
                        malformed TEXT, fields TEXT NOT NULL, raw TEXT NOT NULL,
                        PRIMARY KEY(path, ord));
+-- Checked-token fallback visits matching occurrences in preference order (#422).
+CREATE INDEX citations_raw ON citations(raw, path, ord);
 CREATE TABLE refs(path TEXT NOT NULL, line INTEGER NOT NULL, ord INTEGER NOT NULL,
                   src TEXT NOT NULL, rel TEXT NOT NULL, token TEXT NOT NULL,
                   origin TEXT NOT NULL, status TEXT NOT NULL, cite_ord INTEGER,

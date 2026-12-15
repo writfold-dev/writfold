@@ -12,6 +12,9 @@ use crate::time;
 use rusqlite::Connection;
 use writfold_core::verdict::{self as kernel, Checker, Pick, Said, Statement};
 
+mod lookup;
+pub(crate) use lookup::Lookup;
+
 pub const EXPIRED: &str = "check-expired";
 
 /// One cached row: the verdict, the moved range and path, the head, the
@@ -45,30 +48,6 @@ fn age_text(age: Option<i64>) -> String {
         Some(a) => format!("{}h", a.max(0) / 3600),
         None => "unreadable checked_at".into(),
     }
-}
-
-/// The row `kb stale` last cached for the same token text from the same
-/// checker (this citation's row first).
-fn row(conn: &Connection, name: &str, cite: &Cite) -> Result<Option<Row>> {
-    let head = format!("checker:{name}");
-    Ok(rusqlite::OptionalExtension::optional(conn.query_row(
-        "SELECT k.verdict, k.new_first, k.new_last, k.new_path, k.repo_head, k.detail, k.checked_at \
-         FROM cite_checks k JOIN citations c ON c.path = k.path AND c.ord = k.ord \
-         WHERE c.raw = ?1 AND (k.repo_head = ?2 OR k.repo_head GLOB ?2 || '@*') \
-         ORDER BY (k.path = ?3 AND k.ord = ?4) DESC, k.path, k.ord LIMIT 1",
-        (&cite.raw, &head, &cite.path, cite.ord),
-        |r| {
-            Ok(Row {
-                said: r.get(0)?,
-                first: r.get(1)?,
-                last: r.get(2)?,
-                path: r.get(3)?,
-                head: r.get(4)?,
-                detail: r.get(5)?,
-                checked_at: r.get(6)?,
-            })
-        },
-    ))?)
 }
 
 /// The cached row as a verdict, aged against `max_age`.
@@ -172,6 +151,7 @@ fn statements<'a>(
 /// The newest statement about the token: the cached row or a receipt's
 /// entry, aged. `None` when neither exists.
 pub fn pick(
+    lookup: &Lookup,
     (conn, now): (&Connection, i64),
     kinds: &Kinds,
     kind: &str,
@@ -180,7 +160,7 @@ pub fn pick(
 ) -> Result<Option<Checked>> {
     let name = kinds.checker(kind).unwrap_or_default();
     let max_age = kinds.max_age(kind);
-    let row = row(conn, name, cite)?;
+    let row = lookup.row(conn, name, cite)?;
     let age = row
         .as_ref()
         .map(|r| time::parse(&r.checked_at).map(|at| now.saturating_sub(at)));

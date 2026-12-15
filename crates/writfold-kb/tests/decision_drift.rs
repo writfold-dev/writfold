@@ -195,3 +195,50 @@ fn a_failed_projection_does_not_hide_evidence_but_a_faulted_view_cuts_it() -> Te
     assert!(line(&answer, "evidence")?.text.contains("fresh=1"));
     Ok(())
 }
+
+#[test]
+fn repeated_checked_tokens_keep_each_occurrence_and_compare_receipts_individually() -> TestResult {
+    let token = "⟦cite kind=web id=one⟧";
+    let w = fixture(&format!("{token}\n").repeat(512))?;
+    let kinds = w.kb.join(".writfold/sources");
+    fs::create_dir_all(&kinds)?;
+    fs::write(
+        kinds.join("web.toml"),
+        r#"schema = "writfold-source/1"
+kind = "web"
+freshness = "checked"
+checker = "site"
+fields = ["id"]
+max_age = "7d"
+"#,
+    )?;
+    let receipts = w.kb.join(".writfold/checks/web");
+    fs::create_dir_all(&receipts)?;
+    let digest = writfold_kb::stale::checker::receipt::digest(token);
+    let receipt = serde_json::json!({
+        "schema": "writfold-check-receipt/1", "kind": "web", "checker": {"name": "site"},
+        "checked_at": "2026-11-10T00:00:00Z", "verdicts": [{"token":digest,"status":"fresh"}]
+    });
+    fs::write(receipts.join("check.json"), receipt.to_string())?;
+    let ws = discover(Some(&w.kb), &w.base)?;
+    let tool = GitTool::locate()?;
+    let s = Session::open(&ws, Some(&tool), false, NOW)?;
+    // The receipt beats the first (fallback) row. The last occurrence
+    // has a newer check of its own that must still surface past detail 5.
+    s.conn.execute(
+        "INSERT INTO cite_checks(path,ord,repo_head,verdict,checked_at) VALUES
+        (?1,510,'checker:site','gone','2026-11-09T00:00:00Z'),
+        (?1,511,'checker:site@1:r9','changed','2026-11-11T00:00:00Z')",
+        [FILE],
+    )?;
+    for answer in [why(&s, DECISION, &[])?, context(&s, DECISION, (1, &[]))?] {
+        assert!(answer.flagged && !answer.partial);
+        assert!(
+            line(&answer, "evidence")?
+                .text
+                .contains("scanned=512 fresh=511 stale=1 unknown=0 unchecked=0")
+        );
+        assert!(answer.counts.contains(&("stale", 1)));
+    }
+    Ok(())
+}

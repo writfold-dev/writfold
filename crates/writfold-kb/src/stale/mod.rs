@@ -200,6 +200,7 @@ fn judge(
     let mut out: Vec<Option<Checked>> = vec![None; cites.len()];
     let mut code = Vec::new();
     let mut lookup = None;
+    let checks = checker::cache::Lookup::default();
     for (index, cite) in cites.iter().enumerate() {
         if let Some(reason) = &cite.malformed {
             out[index] = Some(unverifiable(format!("malformed: {reason}")));
@@ -212,7 +213,7 @@ fn judge(
                 "dirty working-tree bytes are not pinned to a commit".into(),
             ));
         } else if offline {
-            out[index] = Some(offline_verdict(session, kinds, cite, receipts)?);
+            out[index] = Some(offline_verdict(session, kinds, cite, receipts, &checks)?);
         } else {
             match cite.kind.as_deref() {
                 Some("code" | "gate") => code.push(index),
@@ -223,7 +224,7 @@ fn judge(
                     let head = session.pin.label();
                     out[index] = Some(vocab_cite::check(lookup, cite, &head));
                 }
-                _ => out[index] = Some(other(session, kinds, cite, answers, receipts)?),
+                _ => out[index] = Some(other(session, kinds, cite, answers, receipts, &checks)?),
             }
         }
     }
@@ -288,9 +289,10 @@ fn offline_verdict(
     kinds: &kinds::Kinds,
     cite: &Cite,
     receipts: &checker::Receipts,
+    checks: &checker::cache::Lookup,
 ) -> Result<Checked> {
     if let Some(kind) = cite.kind.as_deref().filter(|k| kinds.checker(k).is_some())
-        && let Some(expired) = checker::expired(session, kinds, kind, cite, receipts)?
+        && let Some(expired) = checker::expired_with(checks, session, kinds, kind, cite, receipts)?
     {
         return Ok(expired);
     }
@@ -310,6 +312,7 @@ fn other(
     cite: &Cite,
     answers: &checker::Answers,
     receipts: &checker::Receipts,
+    checks: &checker::cache::Lookup,
 ) -> Result<Checked> {
     let head = session.pin.label();
     let state_of = |id: Option<String>, by_path: bool| -> Result<Checked> {
@@ -353,7 +356,7 @@ fn other(
         Some("record") => state_of(cite.cpath.clone(), true),
         Some("proposal") => state_of(cite.field("id"), false),
         Some(kind) if kinds.checker(kind).is_some() => {
-            checker::verdict(session, kinds, kind, cite, answers, receipts)
+            checker::verdict_with(checks, session, kinds, kind, cite, answers, receipts)
         }
         Some(kind) => Ok(kinds::judge(kinds, cite, kind, session.now)),
     }

@@ -144,3 +144,85 @@ fn a_cached_verdict_older_than_max_age_is_check_expired() -> TestResult {
     );
     Ok(())
 }
+
+#[test]
+fn schema_seven_rebuild_carries_only_unchanged_checks_to_the_raw_index() -> TestResult {
+    let w = world(&[])?;
+    let path = "lantern/sources.md";
+    put(&w, path, &format!("{TOKEN}\n{TOKEN}\n"))?;
+    put(&w, ".writfold/sources/web.toml", CHECKED)?;
+    let ws = discover(Some(&w.kb), &w.base)?;
+    let tool = GitTool::locate()?;
+    let old = Session::open(&ws, Some(&tool), false, NOW)?;
+    old.conn.execute_batch(
+        "DROP INDEX citations_raw;
+         PRAGMA user_version=7;
+         UPDATE meta SET value='7' WHERE key='schema';
+         INSERT INTO cite_checks(path,ord,repo_head,verdict,checked_at)
+         SELECT path,ord,'checker:absent-for-this-test@1:r9','gone','today'
+         FROM citations WHERE path='lantern/sources.md';",
+    )?;
+    drop(old);
+    let changed = TOKEN.replace("/a ", "/b ");
+    put(&w, path, &format!("{TOKEN}\n{changed}\n"))?;
+    let session = Session::open(&ws, Some(&tool), false, NOW)?;
+    assert_eq!(session.index, writfold_kb::index::IndexState::Rebuilt);
+    let schema = session.conn.query_row(
+        "SELECT value, user_version FROM meta, pragma_user_version WHERE key='schema'",
+        [],
+        |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)),
+    )?;
+    assert_eq!(schema, ("8".into(), 8));
+    let kept = session.conn.query_row(
+        "SELECT count(*) FROM citations AS c INDEXED BY citations_raw JOIN cite_checks USING(path,ord)
+         WHERE c.raw=?1 AND c.ord=0", [TOKEN], |r| r.get::<_, u32>(0),
+    )?;
+    assert_eq!(kept, 1);
+    let cites = stale::effective::cites(&session.conn, path)?;
+    assert_eq!(cites.len(), 2);
+    assert!(session.shown(&cites[1])?.is_none());
+    assert_eq!(
+        session.shown(&cites[0])?.ok_or("missing check")?.verdict,
+        "gone"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_view_forgets_fallback_hits_and_misses_across_writes_and_rollback() -> TestResult {
+    let w = world(&[])?;
+    let path = "lantern/sources.md";
+    put(&w, path, &format!("{TOKEN}\n{TOKEN}\n"))?;
+    put(&w, ".writfold/sources/web.toml", CHECKED)?;
+    let ws = discover(Some(&w.kb), &w.base)?;
+    let tool = GitTool::locate()?;
+    let session = Session::open(&ws, Some(&tool), false, NOW)?;
+    let cite = stale::effective::cites(&session.conn, path)?
+        .pop()
+        .ok_or("no repeat")?;
+    let shown = || session.shown(&cite).map(|value| value.map(|s| s.verdict));
+    let insert = "INSERT INTO cite_checks(path,ord,repo_head,verdict,checked_at)
+                  VALUES ('lantern/sources.md',0,'checker:absent-for-this-test', 'changed','today')";
+    assert_eq!(shown()?, None);
+    session.conn.execute_batch("BEGIN")?;
+    session.conn.execute(insert, [])?;
+    assert_eq!(shown()?.as_deref(), Some("changed"));
+    session.conn.execute_batch("ROLLBACK")?;
+    assert_eq!(shown()?, None);
+    session.conn.execute(insert, [])?;
+    assert_eq!(shown()?.as_deref(), Some("changed"));
+    let other = rusqlite::Connection::open(session.file.as_ref().ok_or("no index")?)?;
+    other.execute("UPDATE cite_checks SET repo_head='checker:other'", [])?;
+    assert_eq!(shown()?, None);
+    other.execute(
+        "UPDATE cite_checks SET repo_head='checker:absent-for-this-test@2:r10'",
+        [],
+    )?;
+    assert_eq!(shown()?.as_deref(), Some("changed"));
+    session.conn.execute(
+        "UPDATE citations SET raw='replacement' WHERE path=?1 AND ord=0",
+        [path],
+    )?;
+    assert_eq!(shown()?, None);
+    Ok(())
+}

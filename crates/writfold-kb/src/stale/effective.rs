@@ -34,6 +34,7 @@ pub struct View {
     root: PathBuf,
     kinds: Kinds,
     receipts: Receipts,
+    lookup: cache::Lookup,
     stores: Stores,
     /// Declarations that could not be read (#68): a reader then says so
     /// and is partial, instead of showing committed verdicts as never
@@ -70,6 +71,7 @@ impl View {
             root: root.to_path_buf(),
             kinds,
             receipts,
+            lookup: cache::Lookup::default(),
             stores,
             faults,
         }
@@ -83,7 +85,14 @@ impl View {
             .as_deref()
             .filter(|k| self.kinds.checker(k).is_some())
         {
-            let picked = cache::pick((conn, now), &self.kinds, kind, cite, &self.receipts)?;
+            let picked = cache::pick(
+                &self.lookup,
+                (conn, now),
+                &self.kinds,
+                kind,
+                cite,
+                &self.receipts,
+            )?;
             return Ok(picked.as_ref().map(from_checked));
         }
         let cached = cached(conn, cite)?;

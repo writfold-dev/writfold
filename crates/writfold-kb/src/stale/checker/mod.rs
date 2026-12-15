@@ -234,6 +234,19 @@ pub fn verdict(
     answers: &Answers,
     receipts: &Receipts,
 ) -> Result<Checked> {
+    let lookup = cache::Lookup::default();
+    verdict_with(&lookup, session, kinds, kind, cite, answers, receipts)
+}
+
+pub(super) fn verdict_with(
+    lookup: &cache::Lookup,
+    session: &Session<'_>,
+    kinds: &Kinds,
+    kind: &str,
+    cite: &Cite,
+    answers: &Answers,
+    receipts: &Receipts,
+) -> Result<Checked> {
     if let Some(missing) = kinds::missing(kinds, cite, kind) {
         return Ok(missing);
     }
@@ -245,7 +258,8 @@ pub fn verdict(
         }
         return Ok(answer.checked.clone());
     }
-    let found = cache::pick((&session.conn, session.now), kinds, kind, cite, receipts)?;
+    let at = (&session.conn, session.now);
+    let found = cache::pick(lookup, at, kinds, kind, cite, receipts)?;
     Ok(found.unwrap_or_else(|| unverifiable("not-checked".into())))
 }
 
@@ -259,14 +273,26 @@ pub fn expired(
     cite: &Cite,
     receipts: &Receipts,
 ) -> Result<Option<Checked>> {
+    let lookup = cache::Lookup::default();
+    expired_with(&lookup, session, kinds, kind, cite, receipts)
+}
+
+pub(super) fn expired_with(
+    lookup: &cache::Lookup,
+    session: &Session<'_>,
+    kinds: &Kinds,
+    kind: &str,
+    cite: &Cite,
+    receipts: &Receipts,
+) -> Result<Option<Checked>> {
     if kinds.max_age(kind).is_none() {
         return Ok(None);
     }
-    Ok(
-        cache::pick((&session.conn, session.now), kinds, kind, cite, receipts)?.filter(
-            |c| matches!(&c.verdict, Verdict::Unverifiable(why) if why.starts_with(cache::EXPIRED)),
-        ),
-    )
+    let at = (&session.conn, session.now);
+    let found = cache::pick(lookup, at, kinds, kind, cite, receipts)?;
+    Ok(found.filter(
+        |c| matches!(&c.verdict, Verdict::Unverifiable(why) if why.starts_with(cache::EXPIRED)),
+    ))
 }
 
 /// The session-start line naming each declared checker not on `PATH`
