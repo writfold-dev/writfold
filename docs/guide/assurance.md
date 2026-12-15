@@ -63,6 +63,10 @@ The run-graph model found two gaps; both were fixed in v0.4.0-dev.1 ([design §2
 
 Both are tested (`crates/writfold-kb/tests/plan_recheck.rs`, `plan_merge.rs`); the model was not re-run against the Rust.
 
+[`spec/RunGraphRevision.tla`](../../spec/RunGraphRevision.tla) checks the [proposed revision protocol](../rfcs/2026-12-15-plan-revision.md) (#110) separately: unlike a splice, a revision may reorder work. Eight steps in three flat roots include a done and skipped prefix and a locked root. Two sessions, in one clone or in two that merge, each propose a reorder or close the current step. With one crash and retry and one possible policy change in the shared clone, TLC explored 5,959 distinct states (8,374 generated, depth 16). The locked check compares the tip, ordinary event inventory and policy even if the current step did not change. Publication adds one whole file. Replay keeps every step, root boundary and fixed slot, and returns **no route** on merged siblings or a competing close in the old epoch.
+
+All twelve mutants fail their named checks. All nine probes reach their witnesses: refusal of a stale revision or close despite the same current step (depth 8), both merge obstructions (11), a two-revision chain and valid closes before or after a revision (10), retry after losing the link (9) and refusal of the original parent after a crash between sync and acknowledgement (7). These are bounded protocol checks, not tests of Git, digest construction, file decoding or the Rust implementation.
+
 TLC runs in no gate: the model checks are run by hand when a model changes, with the pinned `tla2tools.jar` of the tools image (`java -cp tla2tools.jar tlc2.TLC -config spec/<Model>.cfg spec/<Model>.tla`, and each `*.mutant-*.cfg` and `*.probe-*.cfg`, which must report the violation its comment names). The numbers on this page are from those runs.
 
 The models are hand-written and bounded. They are evidence about the design, not a refinement of the Rust: `KbWrite.tla` is tied to the code by the kill tests at the same steps, and `RunGraph.tla` by the plan tests (order independence, kill tests, the kernel's exhaustive tests), not by proof.
