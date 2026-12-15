@@ -257,3 +257,4 @@ Rows are in creation order.
 | [2026-12-14](2026-12-14-adr-adoption.md) | Review one ADR mapping without moving the source | accepted | partial | [#424](https://github.com/writfold-dev/writfold/issues/424) |
 | [2026-12-14](2026-12-14-typed-asset-fields.md) | Write a declared asset field through the ordinary record writer | accepted | complete | [#419](https://github.com/writfold-dev/writfold/issues/419) |
 | [2026-12-14](2026-12-14-declared-disputes.md) | A declared dispute stays with the decision, not the neighbour page | accepted | complete | [#139](https://github.com/writfold-dev/writfold/issues/139) |
+| [2026-12-15](2026-12-15-plan-revision.md) | Revise the remaining order without replacing the work | accepted | in-progress | [#110](https://github.com/writfold-dev/writfold/issues/110) |

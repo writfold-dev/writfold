@@ -1,0 +1,124 @@
+---
+rfc: "2026-12-15-plan-revision"
+title: "Revise the remaining order without replacing the work"
+status: accepted
+implementation: in-progress
+authors:
+  - tknawara
+created: 2026-12-15
+updated: 2026-12-15
+issue: "https://github.com/writfold-dev/writfold/issues/110"
+milestone: "v0.6.0-dev.80"
+supersedes: []
+superseded_by: []
+blocked_on: []
+---
+
+# Revise the remaining order without replacing the work
+
+## Proof obligations first
+
+In `writfold-core`, before wiring either reads or writes:
+
+- `route::permutation` checks the proposed sequence of original indices against
+  the complete ordered list of (root instance, fixed) slots. Each index occurs
+  exactly once, in its own root, with fixed slots unmoved. Closed steps and
+  locked roots are fixed. `Calculus.replan_preserves_obligations` and
+  `Calculus.historical_events_unchanged` give the permutation and fixed-point
+  consequences. The elements are references to **whole** steps, not gate names.
+  Prove the exact decision, its totality and its link to plain Lean. Mutate
+  missing, extra or repeated work, crossing a root, moving fixed history and
+  rejecting a valid reorder.
+- `reroute::admit` checks a complete, flat, ordered, pinned inventory, an open
+  run, unchanged policy, the exact expected parent, a valid permutation and an
+  actual change. `Calculus.replan_requires_current_parent` applies both to
+  preflight and to the locked decision. `reroute::next` takes the number of
+  revisions left, children of the current tip, and whether all remaining
+  ordinary events belong to the tip. Only one child may extend a tip. Finish
+  only if none remain and no event is stranded. `Calculus.route_next_exact`
+  rules out choosing between siblings. Prove exact specifications, totality
+  and conformance, with mutants for each check including stale parents, forks,
+  orphaned children and false completion. Link both operations in `laws.toml`.
+- Extend the RunGraph model for one-file publication, stale decisions, crashes,
+  two revisions against one parent and a close in another clone. Exercise
+  negative controls and reachability. No lock spans Git clones.
+- Tested only: path-to-index bijection, root and fixed facts, enumeration of
+  the full fold and policy cut, hashing, snapshot and event decoding, lock IO,
+  read projections and rendering. Exercise the real CLI, lock races, kill
+  points, fresh clones and the #421 replay. The proof of fixed history is not
+  a proof of filesystem immutability, approval or suitability of the order.
+
+## Problem and scope
+
+A design experiment failed. The next steps are `implement`, `investigate`,
+`review`. Investigate first without pretending implementation was skipped,
+starting a new run, erasing a failed receipt or editing a pinned template.
+This follows [the owner's narrow triage](https://github.com/writfold-dev/writfold/issues/110#issuecomment-7144026597),
+not the broader draft in #114. A revision changes the route, not the scope.
+No contracts, amendment authority, scheduler, new standing or acceptance rule.
+
+## Behaviour
+
+`plan status` exposes the full `sha256:` parent of the current route. Supply
+that exact token and **every** open path, in the new order:
+
+```sh
+writfold kb plan revise --run "$run" --parent "$parent" --by reviewer \
+  --reason 'Reproduce the failure before attempting the fix' \
+  --step change#1/investigate --step change#1/implement --step change#1/review
+```
+
+A missing coordinate is usage, not a request to pick the current run. A stale,
+empty, unchanged, incomplete or ambiguous proposal writes nothing. The initial
+operation is a permutation of pending steps within flat root templates only.
+Keep every root boundary, locked slot, done and skip in place. Refuse to revise
+a graph with nested splices, includes or loops. `plan use` adds work; `skip`
+remains explicit. Neither is implicit in a revision. `plan set` still refuses
+a different second plan. A changed task is an edit to a pinned premise, not
+a declaration that a gate failed. Existing `repin`, stale checks, gate scopes,
+run-record windows, strict handoff and administrative closure remain distinct.
+Reordering cannot certify a step or invalidate an otherwise applicable receipt.
+
+## Design
+
+- One create-new, digest-covered `writfold-plan-revision/1` file in the plan
+  directory. Keep run, previous tip (null initially), parent, policy cut,
+  ordered remaining paths, reason, by and recorded time. Name it by content
+  so two different proposals both survive a Git union. Never use time or
+  directory order to choose. IDs and names are not signatures.
+- Domain-separate the parent over the run, previous tip and complete sorted
+  inventory of ordinary event bytes and policy pins at the cut. The splice
+  digest binds validated snapshots. Keep the pin cut so a later repin cannot
+  rewrite an earlier decision. Exclude today's gate verdicts and working
+  templates. Compare again under the existing KB lock before publishing;
+  an intervening same-current revision must not be invisible to a writer.
+- Ordinary plan events after a revision name its digest (`writfold-plan-event/2`).
+  Reconstruct the parent using the events in their original epochs, not the
+  final closed set. Replay every revision from genesis, with the same route
+  checks as the writer and the recorded policy, before computing step windows.
+  Keep later splices attached to their parent. The end of the chain may have
+  new work, closes or repins without invalidating old revisions.
+- No current route on malformed revisions, forks, missing ancestors, changed
+  basis or competing old-epoch closes. Diagnose the obstruction; do not claim
+  completion, permit a plan write or recommend a next step from either side.
+  The actor must reconcile the tracked history explicitly. Do not conceal
+  outstanding work by treating an unreadable plan as an empty plan.
+- `parent` refers to the full recorded route, not a task or subject digest.
+  `revised` names one source file and its before/after order, actor and reason.
+  Report gaps on status and propagate failed route lookups to dependent reads.
+  Register these words and the refusal site alongside implementation.
+
+## Compatibility, alternatives and rollout
+
+Unrevised runs retain their existing event format. Upgrade all participants
+before revising: an older reader cannot understand the new route. A mutable
+replacement template would change historical paths; a new contract would
+duplicate existing policy. Unrestricted replacement and dropping even bare
+steps remain out. Preserve the pre-wiring proof receipt, exercise two-clone
+replay and gate the release on `main`.
+
+## Decision log
+
+- 2026-12-15: Accepted under the owner's standing rule for the narrowed #110.
+  A route change is a complete, nontrivial reordering, not deletion or implicit
+  scope approval. Retain explicit skip and splice history.
