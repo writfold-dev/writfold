@@ -2,7 +2,7 @@
 rfc: "2026-12-14-recorded-exits"
 title: "Compare adjacent recorded loop exits, not attempts at progress"
 status: accepted
-implementation: in-progress
+implementation: complete
 authors:
   - tknawara
 created: 2026-12-14
@@ -311,14 +311,46 @@ new file or changes gate selection. A conflict between the requested
 observations' pins on one reference defeats both.
 
 One `plan-compare` row names `run`, `id` (loop path), `gate`, `prior`
-and `current` (each with `round`, `splice`, `evidence`, `pin`, `reason`;
-absent sources are null), `reused` (boolean or null), `subject`, `inputs`,
+and `current` (each with `round`, `splice`, `evidence`, `pin`, `outcome`,
+`reason`; unavailable locators and unbound outcomes are null), `reused` (boolean or null), `subject`, `inputs`,
 `definition`, `outcome` (`same`, `changed`, `unknown`) and a nullable
 `reason`. Give an explanation for each unknown. An incomplete report exits
 2, a complete report 0 even on change or reused failure. Bad syntax exits
 1, a refused Git snapshot 3. A page cannot split the pair. Test interrupted
 writes, legacy readers, unsupported evidence and rebuilds across clones
 separately from the pure comparisons. Nothing here changes loop admission.
+
+## As built for dev.79.1
+
+The integrated proof record `a036efd0` precedes the adapters. `gate/capture`
+uses the local clone's literal remotes, not global configuration or a network
+check. Unsupported includes, rewrites, worktree configuration and multiple
+URLs per remote withhold the optional key. `plan/comparison` checks the
+recorded fold, not today's policy, and joins at most 4,096 premises per
+list; overflow is `premises-limit`, never a truncated observation.
+
+The [capture faults](../../crates/writfold-kb/tests/exit_capture_faults.rs)
+exercise both writes and replacement after judgment. The [cold-clone
+fixture](../../apps/writfold/tests/kb_exit_comparison/cases.py) reads an
+11-body history and perturbed commits, including a different nested snapshot
+and duplicate or jointly repinned records. The dev.79 binary and candidate
+agreed on ordinary status and spent refusal on both writers' histories;
+the candidate withheld the pair from dev.79. This tests the boundary,
+not remote authenticity, independent invocations or progress.
+
+### Review: obligations on the projection
+
+No new decision or change to live admission. `exit_history_exact` assumes
+an ordered expansion. Count disorder at a recorded repeat if its preceding
+expanded steps still have a current (open) step, using the existing proved
+`plan::current` on that prefix. Do not require the body just started to
+have closed. `capture_exit` assumes the effective command and its filing;
+validate redundant command fields and the exact declared retained-name
+inventory (including explicit missing names) from the same read before
+supplying it. Reject duplicate or contradictory inventory entries on replay.
+The repository identity input is a nonlocal remote spelling, never a local
+filesystem path. These are tested parsing, enumeration and IO obligations,
+like exact Git names (including non-blob entries) in the historical fold.
 
 ## Decision log
 
