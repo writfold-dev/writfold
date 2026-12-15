@@ -82,6 +82,16 @@ impl Inventory {
         let (file, r) = j.receipt?;
         let d = &j.definition;
         let recorded = r.repository_key.as_ref()?;
+        // The self-digest covers what the receipt says, not whether that
+        // command and its inventory match the definition we just judged.
+        if r.argv != d.argv
+            || r.workdir != d.workdir
+            || r.timeout_seconds != d.timeout_seconds
+            || r.unknown_exit != d.unknown_exit
+            || r.retention_names()? != d.retain.iter().map(String::as_str).collect()
+        {
+            return None;
+        }
         let selected = Filing {
             mechanical: r.class == "mechanical",
             subject: if r.record.is_some() {

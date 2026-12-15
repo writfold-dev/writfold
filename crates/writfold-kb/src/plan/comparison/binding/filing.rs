@@ -82,20 +82,16 @@ pub(super) fn read(
 ) -> Read<ExitReceipt> {
     let name = filename(q, path).ok_or("reference-invalid")?;
     let text = text(root, q, name)?;
-    let Ok(raw) = serde_json::from_str::<Value>(&text) else {
-        return Err("receipt-invalid");
-    };
-    if duplicate_key(&text).is_some() {
-        return Err("receipt-duplicate-key");
-    }
     let Ok(r) = receipt::parse(&text, &q.run, name) else {
         return Err("receipt-invalid");
     };
-    // parse verified the self-digest on these same bytes, but does not
-    // expose it or require the optional repository key on legacy receipts.
-    let pin = raw["digest"].as_str().ok_or("receipt-invalid")?;
-    let repository = raw["subject"]["repository_key"]
-        .as_str()
+    // The /1 reader withholds the key for a duplicate anywhere in the object.
+    if r.repository_key.is_none() && duplicate_key(&text).is_some() {
+        return Err("receipt-duplicate-key");
+    }
+    let repository = r
+        .repository_key
+        .as_deref()
         .filter(|s| digest(s))
         .ok_or("repository-invalid")?;
     if !digest(&r.scope) || !digest(&r.definition) || r.commit.parse::<GitObjectId>().is_err() {
@@ -106,7 +102,7 @@ pub(super) fn read(
     Ok(ExitReceipt {
         candidate_count: 1,
         intact: true,
-        retained_intact: retained(&run, stem, &r.retained),
+        retained_intact: r.retention_names().is_some() && retained(&run, stem, &r.retained),
         run: keys.key(&r.run),
         gate: keys.key(&r.gate),
         mechanical: r.class == "mechanical",
@@ -114,7 +110,7 @@ pub(super) fn read(
         cross_repo_scope: r.patterns.iter().any(|p| repos::entry(p).is_some()),
         pin: ReferencePin {
             reference: reference(q, path),
-            digest: keys.key(pin),
+            digest: keys.key(&r.digest),
         },
         repository: keys.key(repository),
         scope: scope_key(&json!(r.patterns), keys)?,

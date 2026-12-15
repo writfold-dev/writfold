@@ -16,6 +16,7 @@ use super::retain::{self, Gathered, Retained};
 use super::subject::Scoped;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use std::collections::BTreeSet;
 use writfold_core::gate::{Ending, Kept, Outcome, answered, outcome_kept};
 
 pub const SCHEMA: &str = "writfold-gate-receipt/1";
@@ -195,11 +196,39 @@ pub struct Receipt {
     /// Files kept with the receipt ([`super::retain`]); checked against
     /// the KB on every read ([`filed`]).
     pub retained: Vec<Retained>,
+    /// Missing names from the same verified object. `None` for an inconsistent
+    /// field pair, `Some([])` when nothing is declared or all files were kept.
+    evidence_missing: Option<Vec<String>>,
     /// The KB record this receipt is about, as its id and the digest of
     /// its bytes then (#295); `None` for a repository subject.
     pub record: Option<super::record::About>,
     /// The premise revisions it recorded (#326), in declared order.
     pub premises: Vec<crate::plan::premise::Recorded>,
+}
+
+impl Receipt {
+    /// The exact inventory for an exit witness or replay. The ordinary reader
+    /// already checked retained file names, but not missing names or uniqueness.
+    pub(crate) fn retention_names(&self) -> Option<BTreeSet<&str>> {
+        let missing = self.evidence_missing.as_ref()?;
+        if self.retained.len().checked_add(missing.len())? > retain::MAX_FILES {
+            return None;
+        }
+        let mut names = BTreeSet::new();
+        let mut remaining = retain::MAX_TOTAL;
+        for file in &self.retained {
+            if file.bytes > retain::MAX_FILE || !names.insert(file.name.as_str()) {
+                return None;
+            }
+            remaining = remaining.checked_sub(file.bytes)?;
+        }
+        for name in missing {
+            if !retain::well_named(name) || !names.insert(name.as_str()) {
+                return None;
+            }
+        }
+        Some(names)
+    }
 }
 
 fn at<'a>(value: &'a Value, path: &[&str]) -> Option<&'a Value> {
@@ -313,9 +342,10 @@ pub fn parse(text: &str, run: &str, name: &str) -> Result<Receipt, String> {
     let moved = flag(&value, &["result", "subject_moved"])?;
     let stated = Outcome::parse(&s(&value, &["result", "outcome"])?)
         .ok_or("result.outcome is not pass, fail or unknown")?;
-    let (retained, kept) = retain::read(&value)?;
+    let inventory = retain::inventory(&value)?;
     let unknown_exit = exit_list(&value)?;
-    if stated != outcome_kept(ending, moved, answered(ending, &unknown_exit), kept) {
+    let answered = answered(ending, &unknown_exit);
+    if stated != outcome_kept(ending, moved, answered, inventory.kept) {
         return Err("its outcome disagrees with how the command ended".into());
     }
     let argv = strings(&value, &["command", "argv"])?;
@@ -355,7 +385,8 @@ pub fn parse(text: &str, run: &str, name: &str) -> Result<Receipt, String> {
             .and_then(serde_json::Value::as_u64)
             .filter(|n| *n > 0)
             .ok_or("seq is missing or not a count")?,
-        retained,
+        retained: inventory.retained,
+        evidence_missing: inventory.missing,
         record: record_of(&value)?,
         premises: crate::plan::premise::parse(&value)?,
     })

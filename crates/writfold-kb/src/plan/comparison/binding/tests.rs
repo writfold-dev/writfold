@@ -1,3 +1,5 @@
+mod retention;
+
 use super::{Boundary, Query, Source, read};
 use crate::gate::receipt::{SCHEMA, canonical, parse, sha};
 use serde_json::{Value, json};
@@ -217,6 +219,7 @@ fn retained_bytes_must_be_intact_at_this_filing() -> Test {
     scratch("retained", |root| {
         let mut receipt = body();
         receipt["retained"] = json!([{"name":"log", "bytes":3, "digest":sha(b"log")}]);
+        receipt["result"]["evidence_missing"] = json!([]);
         let at = file(root, PATH, receipt)?;
         let dir = root.join("runs/r/evidence/fixed-one");
         fs::create_dir_all(&dir)?;

@@ -2,6 +2,8 @@
 //! probe. Inspect published and staged bytes before any recovery command.
 #[path = "exit_capture_faults/fixture.rs"]
 mod fixture;
+#[path = "exit_capture_faults/projection.rs"]
+mod projection;
 mod support;
 #[path = "exit_capture_faults/unsupported.rs"]
 mod unsupported;

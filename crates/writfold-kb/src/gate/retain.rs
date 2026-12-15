@@ -139,7 +139,19 @@ fn kept_of(none: bool, all: bool) -> Kept {
 /// A receipt's retained files and the kernel's view of them, as read
 /// back. A receipt of a gate without `retain` has neither field.
 pub fn read(value: &Value) -> Result<(Vec<Retained>, Kept), String> {
-    let missing = match value.get("result").and_then(|r| r.get("evidence_missing")) {
+    let inventory = inventory(value)?;
+    Ok((inventory.retained, inventory.kept))
+}
+
+pub(super) struct Inventory {
+    pub retained: Vec<Retained>,
+    pub kept: Kept,
+    pub missing: Option<Vec<String>>,
+}
+
+pub(super) fn inventory(value: &Value) -> Result<Inventory, String> {
+    let missing_field = value.get("result").and_then(|r| r.get("evidence_missing"));
+    let missing = match missing_field {
         None => Vec::new(),
         Some(Value::Array(items)) => (items.iter())
             .map(|i| i.as_str().map(str::to_owned))
@@ -147,7 +159,8 @@ pub fn read(value: &Value) -> Result<(Vec<Retained>, Kept), String> {
             .ok_or("result.evidence_missing is not a list of names")?,
         Some(_) => return Err("result.evidence_missing is not a list of names".into()),
     };
-    let retained = match value.get("retained") {
+    let retained_field = value.get("retained");
+    let retained = match retained_field {
         None => Vec::new(),
         Some(Value::Array(items)) => (items.iter())
             .map(|i| {
@@ -167,11 +180,15 @@ pub fn read(value: &Value) -> Result<(Vec<Retained>, Kept), String> {
             .ok_or("retained is not a list of name, bytes and digest")?,
         Some(_) => return Err("retained is not a list".into()),
     };
-    let kept = kept_of(
-        retained.is_empty() && missing.is_empty(),
-        missing.is_empty(),
-    );
-    Ok((retained, kept))
+    // The writer emits both arrays for a nonempty declaration, neither
+    // otherwise. An inconsistent pair only withholds prospective binding.
+    let declared = !retained.is_empty() || !missing.is_empty();
+    let paired = retained_field.is_some() == declared && missing_field.is_some() == declared;
+    Ok(Inventory {
+        retained,
+        kept: kept_of(!declared, missing.is_empty()),
+        missing: paired.then_some(missing),
+    })
 }
 
 pub fn sha(bytes: &[u8]) -> String {
