@@ -1,4 +1,4 @@
-//! The run graph (`writfold kb plan set|use|status|advance|skip|repin`).
+//! The run graph (`writfold kb plan set|use|status|revise|advance|skip|repin`).
 //!
 //! Writfold records the graph and the agent walks it; nothing here
 //! schedules anything. A plan is a template's steps spliced at the run's
@@ -32,6 +32,7 @@ pub mod disorder;
 pub mod drift;
 pub mod event;
 pub mod fold;
+mod inventory;
 pub mod judge;
 pub(crate) mod lines;
 mod lock;
@@ -46,6 +47,7 @@ pub mod records;
 pub mod refs;
 mod repin;
 pub mod required;
+mod revise;
 pub mod revision;
 pub mod rounds;
 pub(crate) mod show;
@@ -97,6 +99,15 @@ pub enum PlanVerb {
         run: Option<String>,
         repo: Option<PathBuf>,
         gates: bool,
+    },
+    /// Change order, not obligations. The run and parent are explicit.
+    Revise {
+        run: String,
+        parent: String,
+        steps: Vec<String>,
+        reason: String,
+        by: String,
+        repo: Option<PathBuf>,
     },
     /// Record the next round of the current loop step (#76).
     Again {
@@ -155,6 +166,7 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &PlanVerb, now: i64) -> 
             let frame = crate::gate::frame(request, "plan-status", args);
             session.emit(&answer, &frame)
         }
+        PlanVerb::Revise { .. } => revise::revise(ws, &tool, request, verb, now),
         PlanVerb::Set { .. } => splice::set(ws, &tool, request, verb, now),
         PlanVerb::Use { .. } => splice::use_template(ws, &tool, request, verb, now),
         PlanVerb::Again { run, repo } => {

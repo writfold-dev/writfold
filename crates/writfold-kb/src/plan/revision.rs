@@ -9,6 +9,9 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use writfold_core::{reroute, route};
 
+#[cfg(test)]
+mod tests;
+
 const SCHEMA: &str = "writfold-plan-revision/1";
 
 /// What the caller saw and what to check again under the lock. The local
@@ -53,6 +56,24 @@ impl Revision {
     }
 }
 
+/// Closed work must be a prefix, including skips. A done and skip on the
+/// same path cannot be reduced to one historical close.
+fn ordered(graph: &Graph, prefix: usize) -> bool {
+    graph.obstruction.is_none()
+        && graph.invalid.is_empty()
+        && graph
+            .steps
+            .iter()
+            .all(|s| s.done.is_none() || s.skipped.is_none())
+        && graph.steps.iter().skip(prefix).all(|s| !s.closed())
+        && graph
+            .splices
+            .iter()
+            .enumerate()
+            .all(|(i, (_, s, _))| usize::try_from(s.ordinal).ok() == i.checked_add(1))
+        && super::disorder::find(graph).count() == 0
+}
+
 /// Project a clean flat spine into whole-step references, including all
 /// fixed positions. Never discard an unknown or repeated proposal entry.
 pub fn propose(
@@ -87,20 +108,7 @@ pub fn propose(
                     .iter()
                     .all(|step| step.include.is_none() && step.repeat.is_none())
         }),
-        clean: graph.obstruction.is_none()
-            && graph.invalid.is_empty()
-            && indices.len() == slots.len()
-            && graph
-                .steps
-                .iter()
-                .all(|s| s.done.is_none() || s.skipped.is_none())
-            && graph.steps.iter().skip(prefix).all(|s| !s.closed())
-            && graph
-                .splices
-                .iter()
-                .enumerate()
-                .all(|(i, (_, s, _))| usize::try_from(s.ordinal).ok() == i.checked_add(1))
-            && super::disorder::find(graph).count() == 0,
+        clean: indices.len() == slots.len() && ordered(graph, prefix),
         pinned: graph.pinned,
         policy_same: same,
         permutation: route::permutation(&slots, &order),

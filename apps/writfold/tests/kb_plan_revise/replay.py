@@ -1,4 +1,5 @@
 """History is determined by tracked files, never the local pointer or merge order."""
+import hashlib
 import json
 
 from fixture import (BY, IMPLEMENT, INVESTIGATE, ORIGINAL, REVIEW, SAME_CURRENT, STRATEGY,
@@ -14,18 +15,31 @@ def revisions(h):
     return records
 
 
+def recorded_parent(h, tip):
+    """An independent encoder for the entire current cut, including raw whitespace."""
+    def pairs(paths):
+        return sorted((p.name, hashlib.sha256(p.read_bytes()).hexdigest()) for p in paths)
+    events = pairs(p for p in h.plan_dir.glob("*.json") if not p.name.startswith("revise-"))
+    policy = pairs((h.plan_dir.parent / "policy").glob("pin-*.json"))
+    body = ["writfold:plan-parent:1", h.run, tip, events, policy]
+    return "sha256:" + hashlib.sha256(json.dumps(body, separators=(",", ":")).encode()).hexdigest()
+
+
 class Replay:
     def test_two_epochs_with_a_close_and_two_cold_readers(self):
         h = setup(self.root / "seed")
         genesis = self.parent(h.plan("status"))
+        self.assertEqual(genesis, recorded_parent(h, None))
         first = self.revise(h, genesis, STRATEGY)
         digest, = revisions(h).values()
+        self.assertEqual(first, recorded_parent(h, digest))
         h.plan("advance")
         done = json.loads((h.plan_dir / "done-change.1~investigate.json").read_text())
         self.assertEqual(done["schema"], "writfold-plan-event/2")
         self.assertIn(digest, done.values())
         closed = self.parent(h.plan("status"))
         self.assertNotEqual(closed, first)
+        self.assertEqual(closed, recorded_parent(h, digest))
         order = (REVIEW, IMPLEMENT)
         self.refused(h, first, order)
         tip = self.revise(h, closed, order, "Review the reproduction first")

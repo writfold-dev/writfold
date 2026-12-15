@@ -79,20 +79,37 @@ fn why(gate: &str, digest: &str, done: bool, now: Option<&str>, path: &str) -> S
 
 /// Judge the run's drift.
 pub fn judge(root: &Path, loaded: &Loaded) -> Drift {
-    let (pins, invalid) = pin::read(root, &runs::dir(&loaded.rec), &loaded.rec.id);
+    let repo = loaded
+        .subject
+        .as_ref()
+        .map(|s| (s.top.as_path(), s.name.as_str()));
+    let pins = pin::read(root, &runs::dir(&loaded.rec), &loaded.rec.id);
+    judge_at(root, &loaded.graph, repo, pins).0
+}
+
+type Filings = (Vec<Pin>, Vec<(String, String)>);
+
+/// Use the same policy checks at publication as on the ordinary status read,
+/// without opening an index or reusing a session under the write lock.
+pub(super) fn judge_at(
+    root: &Path,
+    graph: &super::fold::Graph,
+    repo: Option<(&Path, &str)>,
+    (pins, invalid): Filings,
+) -> (Drift, Same) {
     let mut drift = Drift {
         word: "unpinned",
         ..Drift::default()
     };
     if pins.is_empty() && invalid.is_empty() {
-        return drift;
+        return (drift, Same::Unpinned);
     }
-    let top = loaded.subject.as_ref().map(|s| s.top.as_path());
+    let top = repo.map(|(top, _)| top);
     // An edited pin reads invalid: the run is then judged moved.
     let mut checks: Vec<Same> = invalid.iter().map(|_| compare("pin", None)).collect();
     let mut now_of = std::collections::BTreeMap::new();
     for gate in pinned(&pins) {
-        let naming = (loaded.graph.steps.iter().enumerate())
+        let naming = (graph.steps.iter().enumerate())
             .filter(|(_, s)| super::agent_pins::names(root, &s.gates, &gate));
         for (i, step) in naming {
             let Some((digest, pin)) = pin::gate_in_force(&pins, &gate, Some(&step.path)) else {
@@ -134,7 +151,6 @@ pub fn judge(root: &Path, loaded: &Loaded) -> Drift {
         }
     }
     if let Some((_, req)) = pin::required_in_force(&pins) {
-        let repo = (loaded.subject.as_ref()).map(|s| (s.top.as_path(), s.name.as_str()));
         let now = super::required::find(root, repo)
             .ok()
             .map(|r| r.digest.unwrap_or_else(|| "absent".into()));
@@ -142,14 +158,15 @@ pub fn judge(root: &Path, loaded: &Loaded) -> Drift {
         drift.required_moved = moved(&r);
         checks.push(r);
     }
-    drift.word = match policy::pin_all(&checks) {
+    let verdict = policy::pin_all(&checks);
+    drift.word = match verdict {
         Same::Unpinned => "unpinned",
         Same::Same => "same",
         Same::Moved => "moved",
     };
     drift.pins = pins;
     drift.invalid = invalid;
-    drift
+    (drift, verdict)
 }
 
 impl Drift {
