@@ -4,7 +4,7 @@
 //! id; a ref, abbreviation or `HEAD` is refused, so the current checkout is
 //! never substituted. Listing and blob reads go through the same closed
 //! command environment and process supervision as every other native Git
-//! read. Gitlinks (submodules) are not blobs and are not listed. This grants
+//! read. Gitlinks are not blobs; callers can request their paths separately. This grants
 //! no authority and writes nothing.
 use super::{GitBudgets, GitError, GitExecutable, command};
 use crate::process::{self, ProcessLimits};
@@ -66,6 +66,18 @@ pub fn pinned_tree(
     budgets: GitBudgets,
     cancelled: &AtomicBool,
 ) -> Result<Vec<TreeBlob>, GitError> {
+    pinned_tree_and_links(executable, git_dir, commit, budgets, cancelled).map(|(blobs, _)| blobs)
+}
+
+/// Also inventory gitlink paths so that an omitted event cannot vanish
+/// silently. Never pass their object IDs to the blob reader.
+pub fn pinned_tree_and_links(
+    executable: &GitExecutable<'_>,
+    git_dir: &Path,
+    commit: &GitObjectId,
+    budgets: GitBudgets,
+    cancelled: &AtomicBool,
+) -> Result<(Vec<TreeBlob>, Vec<String>), GitError> {
     let peeled = format!("{}^{{commit}}", commit.as_str());
     let resolved = git(
         executable,
@@ -93,8 +105,9 @@ pub fn pinned_tree(
         cancelled,
     )?;
     let mut blobs = Vec::new();
+    let mut links = Vec::new();
     for entry in listing.split(|&b| b == 0).filter(|e| !e.is_empty()) {
-        if let Some(blob) = tree_entry(entry, commit)? {
+        if let Some(blob) = tree_entry(entry, commit, &mut links)? {
             blobs.push(blob);
         }
     }
@@ -102,7 +115,7 @@ pub fn pinned_tree(
     if blobs.windows(2).any(|w| w[0].path == w[1].path) {
         return Err(GitError::Malformed("duplicate path in pinned tree"));
     }
-    Ok(blobs)
+    Ok((blobs, links))
 }
 
 /// `<mode> SP <type> SP <id> TAB <path>`; gitlinks are skipped.
@@ -110,7 +123,11 @@ pub fn pinned_tree(
     clippy::map_err_ignore,
     reason = "the refusal names the malformed Git field; parser details add nothing actionable"
 )]
-fn tree_entry(entry: &[u8], commit: &GitObjectId) -> Result<Option<TreeBlob>, GitError> {
+fn tree_entry(
+    entry: &[u8],
+    commit: &GitObjectId,
+    links: &mut Vec<String>,
+) -> Result<Option<TreeBlob>, GitError> {
     let tab = entry
         .iter()
         .position(|&b| b == b'\t')
@@ -124,7 +141,10 @@ fn tree_entry(entry: &[u8], commit: &GitObjectId) -> Result<Option<TreeBlob>, Gi
         return Err(GitError::Malformed("ls-tree entry"));
     };
     match kind {
-        "commit" => return Ok(None),
+        "commit" => {
+            links.push(String::from_utf8_lossy(path).into_owned());
+            return Ok(None);
+        }
         "blob" => {}
         _ => return Err(GitError::Malformed("ls-tree entry type")),
     }
@@ -233,7 +253,8 @@ mod tests {
         let commit = GitObjectId::try_from("a".repeat(40))?;
         for (mode, regular) in [(0o100644, true), (0o100755, true), (0o120000, false)] {
             let line = format!("{mode:o} blob {}\tpair.json", "b".repeat(40));
-            let entry = tree_entry(line.as_bytes(), &commit)?.ok_or("missing blob")?;
+            let entry =
+                tree_entry(line.as_bytes(), &commit, &mut Vec::new())?.ok_or("missing blob")?;
             assert_eq!(entry.mode, mode);
             assert_eq!(entry.is_regular(), regular);
         }

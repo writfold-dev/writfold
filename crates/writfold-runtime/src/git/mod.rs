@@ -54,7 +54,7 @@ pub use kb_upstream::{KbUpstream, kb_anchored, kb_is_ancestor, kb_upstream};
 pub use objects::{GitBlob, GitEntry};
 pub use receive::{PolicyFile, receive_checkout, receive_files, receive_init, receive_tip};
 use std::time::Duration;
-pub use tree::{TreeBlob, pinned_blobs, pinned_tree};
+pub use tree::{TreeBlob, pinned_blobs, pinned_tree, pinned_tree_and_links};
 use writfold_domain::ByteCount;
 
 /// Per-command output limits, per-blob bytes, and a total read deadline.

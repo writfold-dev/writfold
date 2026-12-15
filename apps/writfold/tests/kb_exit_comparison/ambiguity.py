@@ -1,5 +1,6 @@
 """Histories that must not produce a pair, even with a readable winner."""
 import json
+from fixture import git
 from history import read, rewrite, until
 
 
@@ -34,6 +35,11 @@ def variants(h):
     last.unlink()
     last.symlink_to("a missing target")
     h.save("linked-splice")
+    git(h.store, "add", "-A")
+    git(h.store, "update-index", "--cacheinfo", "160000", h.at["original"], h.splice(max(h.events)))
+    git(h.store, "commit", "-qm", "Submodule instead of the last event")
+    h.at["gitlink-splice"] = git(h.store, "rev-parse", "HEAD")
+    git(h.store, "restore", "--staged", "--source", h.at["original"], "--", ".")
     duplicate(splice, "run")
     h.save("duplicate-event-key")
     duplicate(h.store / h.item(3)["evidence"], "run")
@@ -114,7 +120,7 @@ def repinned(h):
 class Ambiguities:
     def test_no_result_from_an_ambiguous_or_unbound_history(self):
         for case in ("gap", "collision", "duplicate-until", "unintended", "lost-snapshot", "linked-splice",
-                     "duplicate-include", "duplicate-event-key", "duplicate-receipt-key",
+                     "gitlink-splice", "duplicate-include", "duplicate-event-key", "duplicate-receipt-key",
                      "conflicting-pin", "extra-premise", "duplicate-premise", "wrong-repository",
                      "missing-premises", "wrong-scope", "wrong-standing", *REPINS):
             with self.subTest(case=case):
@@ -122,6 +128,8 @@ class Ambiguities:
                 self.deltas(row, None, "unknown", "unknown", "unknown", "unknown")
                 self.assertTrue(row["reason"])
                 self.assertTrue(row["current"]["reason"])
+                if case in ("linked-splice", "gitlink-splice"):
+                    self.assertEqual(row["current"]["reason"], "history-nonregular")
                 if case == "conflicting-pin":
                     self.assertTrue(row["prior"]["reason"])
 

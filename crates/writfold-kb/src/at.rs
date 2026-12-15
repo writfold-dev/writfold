@@ -28,7 +28,7 @@ use crate::{Request, Verb};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use writfold_domain::GitObjectId;
-use writfold_runtime::git::{kb_commit, pinned_blobs, pinned_tree};
+use writfold_runtime::git::{kb_commit, pinned_blobs, pinned_tree_and_links};
 
 /// Answer `inner` as of `spec` (a commit, tag, branch or `HEAD~n`).
 pub fn run(
@@ -107,10 +107,15 @@ fn files(ws: &Workspace, spec: &str) -> Result<(GitObjectId, Scratch, Vec<build:
             "--at {spec} names no commit in this repository (a shallow clone may not hold it)"
         )));
     };
-    let tree = pinned_tree(&git, &repo.git_dir, &commit, budgets()?, &CANCELLED)?;
+    let (tree, links) =
+        pinned_tree_and_links(&git, &repo.git_dir, &commit, budgets()?, &CANCELLED)?;
     let mut regular = Vec::new();
     let mut unreadable = Vec::new();
-    let mut nonregular = Vec::new();
+    let mut nonregular: Vec<_> = links
+        .iter()
+        .filter_map(|path| path.strip_prefix(repo.prefix.as_str()))
+        .map(str::to_owned)
+        .collect();
     let mut has_assets = false;
     for entry in tree {
         let Some(path) = entry
