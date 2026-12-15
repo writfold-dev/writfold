@@ -114,6 +114,7 @@ public import Extracted.WritfoldCore.Referent.Types
 public import Extracted.WritfoldCore.Reroute
 public import Extracted.WritfoldCore.Revision
 public import Extracted.WritfoldCore.Revision.Types
+public import Extracted.WritfoldCore.Route
 public import Extracted.WritfoldCore.Rulescope
 public import Extracted.WritfoldCore.Runs
 public import Extracted.WritfoldCore.Runs.Types

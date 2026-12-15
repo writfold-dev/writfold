@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=226 declared_out=219 remainder=0 of 445`
+`LAW_COVERAGE judged=227 declared_out=220 remainder=0 of 447`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -5199,6 +5199,32 @@ asset_fields_exact (other : List α) (hp : keys.Perm other) (fault : FieldProble
 - Implemented by: `ontology.asset_fields.field_problem`
 - Caught by: `keys-adjacent-only`, `keys-declared-trumps-protected`, `keys-unknown-ok`, `keys-one-declaration`, `keys-skip-last`, `keys-duplicate-first`, `keys-no-singleton`
 
+## Plan revision: a permutation within root instances, with fixed history
+
+From `proofs/Calculus/Route.lean`.
+
+### `Calculus.replan_preserves_obligations`
+
+Exactly the permutations of all original steps, with no drop, repeat or extra step, that respect root boundaries and fixed positions are valid.
+
+```lean
+replan_preserves_obligations (slots : List (α × Bool)) (order : List Nat) : replan slots order ↔ order.Perm (List.range slots.length) ∧ ∀ i (hi : i < slots.length), ∃ j, order[i]? = some j ∧ slots[j]?.map Prod.fst = some slots[i].1 ∧ (slots[i].2 = true → j = i)
+```
+
+- Implemented by: `route.permutation`
+- Caught by: `replan-extra`, `replan-repeat`, `replan-cross-root`, `replan-move-fixed`, `replan-identity-only`
+
+### `Calculus.historical_events_unchanged`
+
+Every fixed position still refers to its original step, even when there are movable steps on both sides.
+
+```lean
+historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (valid : replan slots order) (i : Nat) (hi : i < slots.length) (fixed : slots[i].2 = true) : order[i]? = some i
+```
+
+- Implemented by: `route.permutation`
+- Caught by: `replan-move-fixed`
+
 ## Links
 
 | Function | Implements | Theorem |
@@ -5383,6 +5409,7 @@ asset_fields_exact (other : List α) (hp : keys.Perm other) (fault : FieldProble
 | `revision.hop` | `Calculus.account` | `Writfold.Core.Conform.hop_implements` |
 | `revision.old` | `Calculus.resolve` | `Writfold.Core.Conform.old_implements` |
 | `revision.successor` | `Calculus.universal` | `Writfold.Core.Conform.successor_implements` |
+| `route.permutation` | `Calculus.replan` | `Writfold.Core.Conform.permutation_implements` |
 | `rulescope.any_listed` | `Calculus.listedIn` | `Writfold.Core.Conform.any_listed_implements` |
 | `rulescope.in_word_scope` | `Calculus.Site.appliesWords` | `Writfold.Core.Conform.in_word_scope_implements` |
 | `rulescope.word_fact` | `Calculus.hasWord` | `Writfold.Core.Conform.word_fact_implements` |
@@ -5479,7 +5506,7 @@ Each permissive default a policy can leave open (#394, rule 9): the values that
 stand open or soak, what passes while it is open (the sentence `kb policy` prints),
 and the theorem that says what the absent key does.
 
-`DEFAULT_COVERAGE rows=12 judged=5 declared_out=22 remainder=0 of 27`
+`DEFAULT_COVERAGE rows=12 judged=5 declared_out=23 remainder=0 of 28`
 
 | Key | Where | Stands open | Soaks | What passes | Theorems |
 |---|---|---|---|---|---|
@@ -5671,6 +5698,7 @@ and the theorem that says what the absent key does.
 | `publish.repair` | index publication's repair choice (replace, keep, retry) against concurrent writers: protocol, modelled in TLA+, not a word of the calculus |
 | `query.compare` | the comparison of two integers a query names; the test holds is built from (compare_spec, holds_spec, Calculus.Op.on) |
 | `referent.claims_change` | which said verdicts claim change, inside referent::settle, linked through it (Calculus.settle's refutable test) |
+| `route.listed` | private index membership test (listed_spec); only the complete permutation establishes uniqueness |
 | `rulescope.begins` | whether a word begins with some bytes (begins_spec); a byte comparison inside the witness any_listed is linked through |
 | `rulescope.listed_names` | whether some listed word names one word (listed_names_spec); the inner search of any_listed, linked through it |
 | `rulescope.pattern_takes` | matches a tool name against a name or a prefix pattern; a parser, not a judgment (pattern_takes_spec, takes_exact): the decision above it is guard.applies in its told case |

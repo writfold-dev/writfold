@@ -38,6 +38,7 @@ import Calculus.ExitBinding
 import Calculus.Drift
 import Calculus.Conflict
 import Calculus.AssetFields
+import Calculus.Route
 
 /-!
 # The calculus (docs/rfcs/2026-11-27-calculus-in-lean.md)

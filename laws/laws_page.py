@@ -71,6 +71,7 @@ SECTIONS = {
     "Drift.lean": "Currency of a decision’s citations (law U): a cut or an inconclusive check leaves a remainder",
     "Conflict.lean": "Declared decision disputes: applicability, provenance and delivery of every warning (law U)",
     "AssetFields.lean": "Extra asset keys (laws R, U and V): permission to merge, not to write",
+    "Route.lean": "Plan revision: a permutation within root instances, with fixed history",
 }
 
 # Files of `proofs/Calculus` that state no law: test cases that `decide` runs

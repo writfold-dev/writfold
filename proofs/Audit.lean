@@ -2059,6 +2059,15 @@ def claims : List Name := [
   ``Writfold.Core.AssetFields.field_problem_spec,
   ``Writfold.Core.AssetFields.field_problem_total,
   ``Writfold.Core.Conform.asset_fields_implements,
+  -- #110: permutation of whole steps
+  ``Calculus.replan_preserves_obligations,
+  ``Calculus.historical_events_unchanged,
+  ``Writfold.Core.Route.listed_spec,
+  ``Writfold.Core.Route.listed_total,
+  ``Writfold.Core.Route.permutation_loop_spec,
+  ``Writfold.Core.Route.permutation_spec,
+  ``Writfold.Core.Route.permutation_total,
+  ``Writfold.Core.Conform.permutation_implements,
 ]
 
 /-- Every theorem under `Writfold.Core` or `Calculus`, sorted by name. -/

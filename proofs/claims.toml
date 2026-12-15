@@ -7220,3 +7220,39 @@ mutants = [
   "fields-duplicate-first",
   "fields-refuse-singleton",
 ]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/route.rs"
+function = "listed"
+lean = "writfold_core.route.listed"
+theorems = [
+  "Writfold.Core.Route.listed_spec",
+  "Writfold.Core.Route.listed_total",
+]
+total = "Writfold.Core.Route.listed_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["route-other-index"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/route.rs"
+function = "permutation"
+lean = "writfold_core.route.permutation"
+theorems = [
+  "Writfold.Core.Route.permutation_loop_spec",
+  "Writfold.Core.Route.permutation_spec",
+  "Writfold.Core.Route.permutation_total",
+  "Writfold.Core.Conform.permutation_implements",
+]
+total = "Writfold.Core.Route.permutation_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "route-missing",
+  "route-extra",
+  "route-repeat",
+  "route-out-of-bounds",
+  "route-cross-root",
+  "route-move-fixed",
+  "route-identity-only",
+]

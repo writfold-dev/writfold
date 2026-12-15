@@ -3262,3 +3262,19 @@ function = "ontology.asset_fields.field_problem"
 implements = "Calculus.assetFields"
 theorem = "Writfold.Core.Conform.asset_fields_implements"
 laws = ["Calculus.asset_fields_empty", "Calculus.asset_fields_resolved", "Calculus.asset_fields_checked", "Calculus.asset_fields_once", "Calculus.asset_fields_declared", "Calculus.asset_fields_exact"]
+
+# --- #110: permutation of whole steps ---
+
+[[out]]
+function = "route.listed"
+why = "private index membership test (listed_spec); only the complete permutation establishes uniqueness"
+
+[[link]]
+function = "route.permutation"
+implements = "Calculus.replan"
+theorem = "Writfold.Core.Conform.permutation_implements"
+laws = ["Calculus.replan_preserves_obligations", "Calculus.historical_events_unchanged"]
+
+[[default_out]]
+theorem = "Calculus.historical_events_unchanged"
+why = "a fixed position in a permutation: a fact of the route, not an absent key"

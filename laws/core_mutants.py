@@ -1384,6 +1384,23 @@ CORE_MUTANTS = (
     CoreMutant("keys-no-singleton", "AssetFields.lean",
                "if errors = none", "if errors = none ∨ keys.length = 1",
                ("Calculus.asset_fields_declared", "Calculus.asset_fields_exact")),
+    # #110: permutation of whole steps
+    CoreMutant("replan-extra", "Route.lean",
+               "slots.length = order.length ∧", "slots.length ≤ order.length ∧",
+               ("Calculus.replan_preserves_obligations",)),
+    CoreMutant("replan-repeat", "Route.lean",
+               "i ∈ order ∧ ∃ j", "True ∧ ∃ j",
+               ("Calculus.replan_preserves_obligations",)),
+    CoreMutant("replan-cross-root", "Route.lean",
+               "\n    slots[j]?.map Prod.fst", "\n    slots[i]?.map Prod.fst",
+               ("Calculus.replan_preserves_obligations",)),
+    CoreMutant("replan-move-fixed", "Route.lean",
+               "(slots[i].2 = true → j = i)\n",
+               "(slots[i].2 = true → j ≤ i)\n",
+               ("Calculus.replan_preserves_obligations", "Calculus.historical_events_unchanged")),
+    CoreMutant("replan-identity-only", "Route.lean",
+               "i ∈ order ∧ ∃ j", "order[i]? = some i ∧ ∃ j",
+               ("Calculus.replan_preserves_obligations",)),
 )
 
 
