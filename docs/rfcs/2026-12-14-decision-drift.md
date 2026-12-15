@@ -6,7 +6,7 @@ implementation: complete
 authors:
   - codex
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 issue: "https://github.com/writfold-dev/writfold/issues/422"
 milestone: "v0.6.0-dev.78"
 supersedes: []
@@ -306,3 +306,8 @@ keeps token authoring and broader revision continuations.
   passed with the disputes adapter, including the sixth citation, exact-fit
   retry, changed snapshot and historical locators without present verdicts.
   The occurrence query test checks the indexed seek and raw lookahead.
+- 2026-12-15: Reproduced a concurrent refresh changing the evidence and
+  trailer under a prior session's pin. Read the stored pin, indexed facts
+  and scope counts in one transaction. A moved or unreadable pin gives
+  `index-pin-unavailable`, partial coverage and no contested verdict. This
+  is a tested database boundary, not a filesystem snapshot guarantee.

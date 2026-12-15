@@ -48,6 +48,8 @@ Expect exit 2 twice. First, no row fits: look for `conflicts=1`, `conflict_omitt
 
 In this example only, change `explicit` to `inferred` in `pair.json` and run `writfold kb why proposal/decision/single`. Expect `conflict_inferred=1`, exit 0. The link records a guess, not a declaration.
 
+**Check the snapshot.** `index-pin-unavailable` means the shared index moved or its pin could not be verified. Retry the read. Live dispute revisions use the same whole-file Git conversion as pinned record citations, including path-specific line-ending rules; historical ones name the already stored blob.
+
 **Detail is not a page.** A cursor retrieves rows, not a sixth `why` citation or sixth conflict notice. Five fresh `cite` lines can hide a stale sixth: look for `scanned=6 fresh=5 stale=1` and `omitted=1` under `evidence`. Read the file at `next` for all tokens. Run `writfold kb stale 'PATH'` on that file for non-fresh rows (may start checkers and update the cache; `--cached` does neither). `context` selects at most five non-fresh citation rows. Omitted citation detail alone is harmless; an undelivered conflict notice makes coverage partial. Inspect the relationship files in Git for notices past five.
 
 **A cut is different.** Unknown or unchecked evidence, unresolved disputes and cut scans make coverage partial. `cut=yes` means citation counts cover only the scanned part; a stale check or declaration already found still counts. For a work cut, retry by exact ID, for example `WRITFOLD_KB_WORK=200000 writfold kb why proposal/decision/single`. The default is 100,000 each for decision files, raw citations and relationship files across the answer. Raising it does not lift the 4 MiB per-file read limit. See [JSON counts](json.md#decision-readings).

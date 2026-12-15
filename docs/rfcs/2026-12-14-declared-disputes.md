@@ -6,7 +6,7 @@ implementation: complete
 authors:
   - codex
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 issue: "https://github.com/writfold-dev/writfold/issues/139"
 milestone: "v0.6.0-dev.78"
 supersedes: []
@@ -204,3 +204,9 @@ second knowledge store or adoption of draft #142.
   passed with #422, including a single group with design drift, a stale
   citation and a dispute. The guide's no-fit, retry and inference cases ran
   against the integrated binary. This does not admit governing lessons.
+- 2026-12-15: Pre-publication review reproduced two Git boundary errors.
+  A symlink whose target name contained dispute JSON was read as a file at
+  `--at`; retain the tree mode and account for the path as unreadable.
+  A clean CRLF checkout under `text eol=crlf` gave a different blob from
+  the committed file. Hash verified live bytes with the repository-relative
+  path as for #256; historical bytes never use today's path conversions.
