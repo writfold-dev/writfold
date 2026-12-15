@@ -255,6 +255,25 @@ These outputs are not this envelope:
 - `writfold kb guard check --json` prints one object with `"writfold_guard": 1` ([hooks](hooks.md#any-harness-guard-check)); its exit code is the decision. Each judged rule in its `rules` array has `way_past` (from v0.6.0-dev.41, [#249](https://github.com/writfold-dev/writfold/issues/249)): an array of `{"for", "actor", "kind", "command", "record"}` objects, the ways past the rule's requirements (empty when none is offered, as for `never`); an `actor` of `agent` with `kind` `meet` is the way to meet it. No other key moved.
 - `writfold kb guard status --ways --json` prints one object, `{"writfold_ways": 1, "ways": [...]}`, the whole table with the same five keys; it reads no record and exits 0.
 
+## Recorded plan revisions
+
+For a readable plan, `plan status` gives the current cut as `trailer.parent`.
+Pass the full string as `--parent` to [`plan revise`](run-graph.md#revise-the-remaining-order).
+The `plan-revise` answer reports the new record and the new parent, not a
+judgment that every step is fresh. Read status for that judgment.
+
+Each `kind: "revision"` row has `status: "revised"`, `id` (the revision's
+digest), `path`, `line`, `recorded`, `by`, `reason`, `parent` (the **old**
+cut) and `before` and `after` arrays of open paths. Status shows revisions
+in chain order. The run timeline shows the records in its own date order;
+timestamps don't decide the chain. Neither the row ID nor the old parent
+is the new `trailer.parent`.
+
+Missing coordinates are usage errors (1). An obsolete parent or invalid
+proposal is refused (3). An unresolved revision chain also makes `plan
+status` refuse (3), not answer with zero remaining steps. See the
+[record format and trust boundary](../rfcs/2026-12-15-plan-revision.md#recorded-bytes-and-trust-boundary).
+
 ## Recorded loop comparison
 
 [`plan compare`](run-graph.md#compare-two-recorded-loop-exits) returns the

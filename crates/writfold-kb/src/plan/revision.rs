@@ -146,10 +146,9 @@ fn line(text: &str) -> bool {
     !text.is_empty() && text.trim() == text && !text.chars().any(char::is_control)
 }
 
-fn token(text: &str) -> bool {
-    text.strip_prefix("sha256:").is_some_and(|hex| {
-        hex.len() == 64 && hex.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
-    })
+pub(super) fn token(text: &str) -> bool {
+    text.strip_prefix("sha256:")
+        .is_some_and(|hex| hex.parse::<writfold_domain::ContentDigest>().is_ok())
 }
 
 /// Reconstruct all known keys, including explicit null at genesis. Neither

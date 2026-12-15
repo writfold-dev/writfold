@@ -324,10 +324,7 @@ fn envelope(raw: &str) -> Parsed<(Value, Option<String>)> {
         Some(SCHEMA) => return Err(format!("{SCHEMA} cannot name a route")),
         Some(ROUTED) => {
             let route = text(&value, "route")?;
-            if !route
-                .strip_prefix("sha256:")
-                .is_some_and(|hex| hex.parse::<writfold_domain::ContentDigest>().is_ok())
-            {
+            if !super::revision::token(&route) {
                 return Err("route is not a revision digest".into());
             }
             Some(route)
@@ -346,7 +343,12 @@ pub fn epoch(text: &str) -> Parsed<Option<String>> {
 /// Read one event of `run` filed as `file`, checking its schema, digest,
 /// run and that its file name is the one its content implies.
 pub fn parse(text_in: &str, run: &str, file: &str) -> Parsed<Event> {
-    let (mut value, _) = envelope(text_in)?;
+    parse_at(text_in, run, file).map(|(_, event)| event)
+}
+
+/// Both the route and the event must come from the same verified envelope.
+pub(super) fn parse_at(text_in: &str, run: &str, file: &str) -> Parsed<(Option<String>, Event)> {
+    let (mut value, route) = envelope(text_in)?;
     let claimed = value.as_object_mut().and_then(|m| m.remove("digest"));
     let digest = format!(
         "sha256:{}",
@@ -367,7 +369,7 @@ pub fn parse(text_in: &str, run: &str, file: &str) -> Parsed<Event> {
             name(&parsed)
         ));
     }
-    Ok(parsed)
+    Ok((route, parsed))
 }
 
 #[cfg(test)]
