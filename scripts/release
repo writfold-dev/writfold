@@ -454,21 +454,30 @@ def publish(commit: str) -> None:
     say(f"{tag} released from {full[:12]}; download verified")
 
 
+def dev_stamp(old: str, new: str) -> tuple[str, str]:
+    """The whole suffix after a fixed printed prefix, including patch numbers."""
+    prefix, marker, before = old.partition("-dev.")
+    after = new.removeprefix(prefix + marker)
+    if (not marker or not new.startswith(prefix + marker)
+            or not all(re.fullmatch(r"[0-9]+(?:\.[0-9]+)*", s) for s in (before, after))):
+        raise SystemExit("release: og-image: changed prefix or invalid dev stamp; redraw it by hand")
+    return before, after
+
+
 def og_image(path: Path, old: str, new: str) -> None:
-    """Redraw the dev number (two digits) in the og-image, after checking that
-    redrawing the current one reproduces the image."""
+    """Redraw the dev suffix only if the prior stamp reproduces the image."""
     from PIL import Image, ImageChops, ImageDraw, ImageFont
     font = ImageFont.truetype(FONT, 18.6)
 
     def drawn(base: Image.Image, number: str) -> Image.Image:
         image = base.copy()
         draw = ImageDraw.Draw(image)
-        draw.rectangle((601, 440, 624, 468), fill=(247, 244, 237))
+        draw.rectangle((601, 440, 799, 468), fill=(247, 244, 237))
         draw.text((602.5, 440), number, font=font, fill=(31, 58, 46))
         return image
 
-    if len(old) != 2 or len(new) != 2:
-        raise SystemExit("release: og-image: only a two-digit dev number is drawn; redraw it by hand")
+    if max(font.getlength(old), font.getlength(new)) > 196:
+        raise SystemExit("release: og-image: dev stamp too wide; redraw it by hand")
     image = Image.open(path).convert("RGB")
     residual = sum(ImageChops.difference(drawn(image, old), image).convert("L").getdata())
     if residual > 400:
@@ -523,7 +532,7 @@ def site(directory: str | None) -> None:
     ptext = re.sub(r'"product_release": "[^"]+"', f'"product_release": "{tag}"', ptext)
     ptext = re.sub(r'"product_source_commit": "[^"]+"', f'"product_source_commit": "{commit}"', ptext)
     package.write_text(ptext)
-    old_n, new_n = old.rsplit(".", 1)[-1], current.rsplit(".", 1)[-1]
+    old_n, new_n = dev_stamp(old, current)
     if old_n != new_n:
         og_image(site_dir / "assets/og-image.png", old_n, new_n)
     sh("python3", "scripts/build_pages.py", cwd=site_dir, capture=False)

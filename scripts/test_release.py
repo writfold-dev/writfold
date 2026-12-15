@@ -49,6 +49,17 @@ def repo(tmp: Path) -> Path:
     return root
 
 
+class ReleaseCard(unittest.TestCase):
+    def test_dev_stamp_keeps_the_entire_suffix_on_both_transitions(self):
+        stamp = load_release().dev_stamp
+        patch = "0.6.0-dev.79.1"
+        self.assertEqual(stamp("0.6.0-dev.79", patch), ("79", "79.1"))
+        self.assertEqual(stamp(patch, "0.6.0-dev.80"), ("79.1", "80"))
+        for unsupported in ("0.7.0-dev.80", "0.6.0", "0.6.0-dev.79.", "0.6.0-dev.79.x"):
+            with self.assertRaises(SystemExit):
+                stamp(patch, unsupported)
+
+
 class PreflightRules(unittest.TestCase):
     def test_closed_by_reads_every_number_on_a_closing_line(self):
         log = "feat: x\n\nCloses #12 #13\nRefs #14\nfixes #15\nResolved #16\n"
