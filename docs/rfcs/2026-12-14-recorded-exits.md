@@ -6,7 +6,7 @@ implementation: in-progress
 authors:
   - tknawara
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 issue: "https://github.com/writfold-dev/writfold/issues/111"
 milestone: "v0.6.0-dev.77"
 supersedes: []
@@ -267,7 +267,64 @@ checker versus subject, reused failure versus a distinct flaky rerun.
 Include a satisfied gate while another exit is owed and a spent loop with
 no terminal splice. A later live edit must never rewrite the reading.
 
+## Addendum: a named pair in one commit (#429, #111)
+
+### Further proof obligations before wiring
+
+- `exit_history::slot` implements `exitSlot`. Prove `exit_slot_exact`:
+  a slot is valid iff its positive ordinal equals the one-based expansion
+  position, even for another template. A valid slot is selected iff it is
+  a body at the requested body rank. Reject a gap or collision *before*
+  filtering; neither the slot number nor a timestamp is a body rank.
+- `exit_history::history` implements `exitHistory`. Prove
+  `exit_history_exact`: a readable, ordered fold, no conflicting closes or
+  bad slots, exactly one loop and one gate, within the round bound, and an
+  intended repeat are all necessary. An intact pair at the bound is legal.
+- `exit_history::partial` implements `exitPartial`. Prove
+  `exit_partial_exact`: a comparison is complete iff present and all four
+  dimensions are known. A change alone does not make the report partial.
+
+Require extracted `*_spec`, `*_total`, `*_implements`, negative mutations
+for a bypassed hole, body rank replaced by slot, ignored conflicts or
+limits and unknown counted as complete. As for existing `plan again`,
+expansion, parsing snapshots and counting occurrences are tested adapters.
+Use the existing fold, validating exact reachable snapshot maps and all
+siblings, including the first static use. Preserve the separate binding,
+capture and input laws above in their own modules.
+
+### Read contract and serialization
+
+`kb plan compare LOOP --gate G --round N --run RUN --at COMMIT` compares
+body starts N−1 and N only (N ≥ 2). Require all arguments, including an
+explicit run and immutable KB view. No live fallback or automatic choice
+of a different pair. A first body has no observation. This answers a
+historical question; use `plan status` separately for today's obligations.
+
+A supported command writes `subject.repository_key` as a SHA-256 over a
+tagged canonical name and declared primary URL, not a local name or a
+credential-bearing URL. Both the name (including declared aliases) and
+exact remote matches must uniquely select the same declaration. The
+optional `until[].witness` stores `receipt` (canonical filing digest),
+`repository_key`, `definition`, `scope` and `premises` (ordered IDs).
+Both additions participate in their enclosing digest. Neither creates a
+new file or changes gate selection. A conflict between the requested
+observations' pins on one reference defeats both.
+
+One `plan-compare` row names `run`, `id` (loop path), `gate`, `prior`
+and `current` (each with `round`, `splice`, `evidence`, `pin`, `reason`;
+absent sources are null), `reused` (boolean or null), `subject`, `inputs`,
+`definition`, `outcome` (`same`, `changed`, `unknown`) and a nullable
+`reason`. Give an explanation for each unknown. An incomplete report exits
+2, a complete report 0 even on change or reused failure. Bad syntax exits
+1, a refused Git snapshot 3. A page cannot split the pair. Test interrupted
+writes, legacy readers, unsupported evidence and rebuilds across clones
+separately from the pure comparisons. Nothing here changes loop admission.
+
 ## Decision log
+
+- 2026-12-15: Accepted the named historical read and slot/coverage laws
+  under the standing rule. Dev.77 was not tagged. #421 shipped in dev.78;
+  the remaining work follows dev.79, before replanning.
 
 - 2026-12-14: Accepted by default under the owner's standing rule, limited
   to this observational kernel for #111. No acceptance of the broader draft.
