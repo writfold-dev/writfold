@@ -1,0 +1,250 @@
+---
+rfc: "2026-12-16-witnessed-turn"
+title: "From a pinned read to the next model request"
+status: draft
+implementation: not-started
+authors: [Astra]
+created: 2026-12-16
+updated: 2026-12-16
+issue: "https://github.com/writfold-dev/writfold/issues/452"
+milestone: "Writfold agent: witnessed reads"
+supersedes: []
+superseded_by: []
+blocked_on:
+  - "2026-12-16-native-agent"
+  - "https://github.com/writfold-dev/writfold/issues/451"
+  - "https://github.com/writfold-dev/writfold/issues/146"
+---
+
+# RFC: From a pinned read to the next model request
+
+## Proof obligations
+
+A proof about the facts the driver supplied will not detect a missing fact.
+Use plain Lean operations in `Calculus.Native` and these small, pure functions
+in `crates/writfold-core` (`native` module). These are obligations, not claims
+about existing proofs. Prove totality and each `_implements` link under the
+[shared proof rules](2026-12-16-native-agent.md#proof-obligations).
+
+| Operation and result | Laws to prove | Mutant that must break them |
+|---|---|---|
+| `admit(call, live, required, sources, guards, approval) → Permit / Ask / Deny(reason)` | `admit_exact`: resolve the required identities and authority sources for this origin; each must be uniquely present, current and cover the request. Compose `resolve`, `Tri.all`, `admit`, `Site.decide` and the strictest guard decision (R, S). `approval_narrows`: only a matching ask can be discharged. | Skip a required parent or rule, turn unknown into pass, reuse a different argument's approval, deny every call. |
+| `record(pending, event) → Next / Duplicate / Conflict` | `attempt_exact`, `receipt_once`, `cancel_fences`: bind one attempt, source and generation; identical repeats add nothing, conflicts stop continuation. Cancellation prevents publication, not recording what happened (T, P). | Accept the previous attempt, overwrite a failure, discard a late effect or let it publish. |
+| `called(key, bounds, entries) → Fact × gaps` | `called_iff`, `absent_needs_closed`: a matched adapter-start witness suffices, absence needs a sealed gap-free mediated scope with all identities resolved. Refine `Calculus.search` and [Execution](../../proofs/Calculus/Execution.lean) (U, P). | Count permission, intent or a denial as a start; infer no from a missing end or sequence gap. |
+| `project(required, fragments, budget, generation) → Packet / Short(gaps)` | `cut_accounts`, `cut_keeps_required`: each required occurrence and tool pair is present once and in order or dispatch stops; account for every omitted range. `cut_no_promotion`: derived or redacted text cannot witness original bytes. Use `whole` and `search` (U), not counts alone. | Duplicate one ID in place of another, trim a warning off a long line, reuse an old context witness. |
+| `bind_request(packet, decoded, attempt) → Bound / Mismatch(gaps)` | `included_exact`: the ordered semantic fields, roles, occurrences, bytes, tool bindings and request identity agree; `submission_not_use`: a local binding cannot become a provider acknowledgement or a statement of use (R, P). | Compare only digests of the pre-encoding packet, reorder equal-length results, promote a write to acknowledgement. |
+
+Derive requirements from the operation, origin and pinned inventory, not a
+caller-supplied `safe` bit. Include positive examples for empty content, a
+closed scope with no calls, a witnessed start despite an unrelated gap, and a
+complete two-call turn. Prove reachable invariants by induction from the
+initial state. Compare a separately executable Lean transition with Rust
+after **every** accepted or rejected input: reason, state, pending IDs and
+ordered effect payloads. Reopen every committed prefix and compare again.
+
+**Tested, not proved:** construction of those inventories, physical identity,
+Git, hashes, parser and codec fidelity, token counts, authentication, clocks,
+journal durability, transport, terminal and the provider itself. An adapter
+can supply a completely self-consistent lie. Use the independent tests below
+in addition to extracted proofs, TLC and static analysis.
+
+## Failure to prevent
+
+The [recorded review](../../fixtures/harness/claude-code/agent-example.transcript.txt)
+caught a change from 5 to 50 ms. The invocation bound correctly; the example's
+citation check also passed with zero tokens. Neither can detect a harness
+returning `5` from yesterday's file or losing the `0` while building the next
+request. A wrong answer can be perfectly bound. A correct guess can mask a
+broken harness. Test the path without asking a model to grade it.
+
+## First implementation: calibrate two detectors (#451)
+
+Test code and synthetic data only, independent of a product interface. Under
+`fixtures/harness/` use two disposable Git histories: 5 → 50 and 5 → 5 with
+another line changed. Adapt the [review fixture](../../fixtures/kb/agent-review/)
+to a single `repo.read` grant **and** requirement. Use a fresh explicit run,
+review step and `kb agent prepare` package outside the KB. Check the recorded
+invocation separately from the [ordered package digest](../../crates/writfold-kb/src/agents/package.rs).
+Keep the expected answers and excluded sentinel outside the worker's scope.
+
+1. Write the expected bytes independently of the sender. For example, the
+   literal `fallback=50\n` has `50` at UTF-8 byte interval `[9,11)`. Put a
+   second line beyond a deliberate output cap. Record exact path, commit,
+   mode, blob, source length, SHA-256, returned and omitted intervals and
+   expected bytes. Cross-check the fixture with Git plumbing reading the
+   named tree and raw blob, never the working copy. Capture the adapter's
+   actual output **before** rendering or request construction. Compare it
+   with that independent inventory, including the error and empty cases.
+2. Use a separate test process with a small handwritten script: send one
+   call, read the next framed request on a pipe, then issue a fixed answer.
+   For the kit, one UTF-8 JSON object per line suffices. Give the receiver
+   separately authored ordered expectations: required instruction, user
+   question, assistant call with ID `c1`, tool result for `c1` containing
+   the expected slice and truncation reason, no other roles or bodies.
+   Decode bytes from the pipe, not a log or the sender's object. Compare
+   decoded fields and exact payload bytes, allowing only explicitly bound
+   variable IDs. Reject duplicate keys, unexpected fields and extra frames.
+3. Run a known-good sender, then inject **one fault at a time**. Substitute
+   the old revision and consistently regenerate all downstream metadata;
+   the source check must fail. Keep the tool result, transcript and request
+   log correct but remove the `0` **after** serialization; the receiver must
+   fail, the source check must pass. Also exchange two same-sized results,
+   drop the omission, change the role and omit the capture. Record the first
+   differing stage. A harness that merely exits nonzero for every case fails.
+
+Use an independent language/library for the test readers. No imports of the
+production resolver, hash framing, serializer, truncator, diff or renderer.
+Do not generate goldens with the implementation under test. Pin and review
+inputs and expected outputs separately. One documented command against a
+named Core binary must reproduce the matrix offline. This first PR tests
+the **detectors**, not an agent. Keep them when replacing the sender in #452
+and the test wire in #454. Reuse [#444](https://github.com/writfold-dev/writfold/issues/444)'s
+wrong-but-valid report control without adopting a review verdict.
+
+## Fast tools without silent shortcuts
+
+For #452 expose `read` of a path and optional line range, not the underlying
+Git arguments. Prefer an in-process bounded read of an immutable snapshot.
+Preserve line endings, show source positions, distinguish absent, unreadable,
+binary, empty and cut results. Page with a handle scoped to that snapshot and
+grantee. A changed source invalidates continuation. Parallelize independent
+reads on the same snapshot, not an edit and its dependent check. Cache bytes
+by immutable identity, never permission or a live standing by display name.
+
+Apply the same acceptance bar before adding search or diff. Compare with a
+small independent exhaustive walk of a fixed corpus and literal before/after
+trees. Include ignored and hidden files, a binary, a missing subtree, a match
+beyond the cap, a rename and an untracked change. State the included roots,
+filters, revision pair and gaps. Do not report absence from a truncated search
+or a clean tree from a tracked-only diff. Check a warm cache against a cold
+read after a grant change. Require a separate operation contract under #146
+and laws for new decisions, not an unrestricted shell behind `read`.
+
+## Predictable execution tracking
+
+The host supplies `(session, task, generation, turn, context generation,
+call, attempt)` and a parent call for nested work. Bind it to the repository,
+explicit run/step, invocation, policy and tool implementation revisions,
+canonical arguments, subject snapshot, scope and output limits. The current
+[closure](../guide/agents.md#pinned-with-the-runs-policy) binds tool IDs,
+not executable behaviour. Under #146 pin the consuming profile, schemas,
+local transitive resources and adapter revision separately. Reject a missing
+validator or changed binding. A schema pass describes observed bytes only.
+Provider call IDs correlate within a response, not globally. Record the
+requested model and any reported resolution separately. The model sees a
+small argument schema and a result, not a bookkeeping protocol.
+
+Keep these sites in the driver, not optional shell callbacks. Use the same
+sites for direct, delegated, programmatic and extension-originated effects.
+They are proposed internal boundaries, not new public hook names.
+
+| Point, in order | Required input and action | On doubt or interruption |
+|---|---|---|
+| Start / resume | Confirm KB root, subject, run, live step, current policy and pending effects. Re-read Core packet and gate judgments. Prepare and verify the exact package before worker dispatch. | Show missing or moved inputs. No silent attachment to the newest run. Inspect only until resolved. |
+| Before model request | Apply steering and cancellation, scope tools, data and destination, reserve the attempt, assemble required rows and inspect the final encoded body. | Remove optional context first. Stop on required loss, malformed framing, an unauthorized destination or unknown bound. |
+| Before tool dispatch | Record request including denied attempts. Resolve the final target and evaluate Core's delivery guard then applicable rules, plus native capability and containment requirements. Recheck a one-use permit at dispatch. | Deny wins. Ask the operator about that exact action; absent answer, timeout, missing required policy or unreadable target means no dispatch. Show the rule, run, affected members and remedy. |
+| After tool / before next turn | Bind the actual outcome, extent, status and evidence handle to the pending attempt. Commit before releasing a result to the model. Re-read affected pins. | Record uncertainty, partial data or conflict, not synthetic success. A post-action refusal cannot undo an effect. |
+| Check / deliver / advance | Invoke the dedicated Core operation on the explicit candidate and run. Read back the deciding record and remaining obligations. Recheck under the existing writer protocol. | No inference from wrapper exit, tool output, model text or a stale cached green row. Leave the obligation open. |
+| Context cut / stop / end | Preserve outstanding IDs, constraints, failed attempts and blockers. Renew context-relative witnesses after a cut. On stop show the plan and gate remainder; offer a checkpoint through the ordinary writer. | A draft is not a shared checkpoint. Never veto an operator interrupt, silently advance, attest or initiate another turn. |
+
+Record each boundary with its input identity, decision, reason, policy pin,
+source class, sequence and eventual observation or gap. Do not run an optional
+extension between a final required check and dispatch. Re-enter admission on
+changed bytes, a retry, a child call or a hook that proposes an effect. Bound
+hook recursion and suppress self-triggering. A tool or repository message is
+untrusted data, not an instruction, approval, tool definition or destination.
+
+Use the [neutral event](2026-11-27-guard-check-and-posture.md) and shipped
+`.writfold/harness/` bindings, not a second mapping directory. Map actual
+file reads/writes, shell, skill and spawn to their kinds; other operations
+remain `tool` with distinct native capability IDs. Preserve audit vs enforce
+and the distinction between no rules, no match and undecided. No match is
+not a capability grant. A native required site takes a closed posture; do
+not change [Claude Code's posture](../guide/hooks.md#failing-open).
+
+The [guard arguments](../../crates/writfold-kb/src/guard/check.rs) do not
+bind an explicit run. A current pointer can select B while the user sees A.
+Use a typed library port with an explicitly bound run, checking each member's
+effective directory, underlying policy roots and judging run. Refuse an
+unresolved or conflicting protected target; never retarget the global pointer.
+Do not derive a decision from human text or just the first guard row.
+Exercise parity for equal facts, different pointers, a missing mandatory rule,
+audit, chained refusal, policy movement between ask and dispatch, cancellation
+and a failed post-write. Optional enrichment has deadlines and byte limits;
+its failure is visible but cannot relax a required decision. It cannot run
+a checker implicitly or recursively authorize itself.
+
+## Witnesses and gaps
+
+Proposed [claims register](../guide/assurance.md#claims-register) rows for
+the native inspector and model-facing result. Show reasons beside the result
+and an expandable source reference, not just in a debug file.
+
+| Word / site | Referent, resolver and universe | Remainder and limits |
+|---|---|---|
+| Requested / denied / started / finished | Exact broker attempt and adapter, from a sequenced start-to-seal record for one invocation and generation. A finished error can still witness a start. | A grant, intent or missing result alone cannot prove execution. `no` needs a closed inventory, all attempts resolved and no gaps. Otherwise `unknown` with missing IDs. No claim about file opens inside shell. |
+| Returned / included | Source revision and byte intervals actually read, then the matching occurrences in one recorded final request. Distinguish fetched, returned, included, elided, redacted and derived. | Show skipped bytes, limits, missing handles and continuation. A guest's full fetch and two submitted lines are not a model whole-read. |
+| Submitted / acknowledged | Transport attempt for this request body, then a matching provider response if observed. | Built is not sent. A partial write, disconnect or missing receipt leaves uncertain delivery. Even acknowledgement proves neither provider-side context, attention nor use. |
+
+Seal only at an explicit end with a reconciled sequence and every registered
+adapter and attempt accounted for. A corrupt, rotated or incomplete prefix,
+missing adapter, conflicting ID or pending start leaves a gap. A refusal is
+not a tool start. Count a failed tool as started only with an actual witness.
+
+At runtime bind the immutable final body at the transport handoff, not an
+object the client may later rewrite. Check the decoded body against the
+approved ordered packet before release. Use lengths, scoped digests and
+references in protected local state; do not retain raw requests by default.
+The offline receiver independently challenges that handoff. Neither hash
+nor local trace proves remote receipt. If the provider hides part of the
+context, name that gap rather than reconstruct it as witnessed.
+
+Do not silently populate [Core's unread calls root](../../crates/writfold-kb/src/execution/mod.rs)
+from a private journal. The native answer is scoped to that broker. A future
+portable export needs its own version, issuer, completeness and reader design.
+External `saw:` remains [reported](2026-12-04-read-extent.md), with its own
+cut and extent rules. A missing host event is not proof of inactivity. Keep
+[#141](https://github.com/writfold-dev/writfold/issues/141)'s retrieval stages
+and [#441](https://github.com/writfold-dev/writfold/issues/441)'s lookup
+separate from use. No gate gains evidence by logging a call.
+
+## Qualification and fallback
+
+For #454 put a standalone loopback endpoint **after the real client codec**.
+Reject surprise requests, tools, redirects, private sentinels and secrets in
+bodies. Use synthetic credentials. Feed independent response bytes, splitting
+UTF-8, escapes and simultaneous calls at every boundary. Inject repeated IDs,
+duplicate keys, incomplete arguments, reordered deltas, refusal, truncation,
+malformed final events, lost acknowledgement and cancellation. Compare the
+broker's observed actions and their count with the script. Dispatch nothing
+from an incomplete or ambiguous response. No hidden SDK retries.
+
+Add generated range, pagination and encoding cases, including CRLF, invalid
+text, empty files, huge lines and changed sources. Vary chunking, directory
+and display width without changing semantic outcomes. Keep minimized failing
+seeds. Compare PTY cells separately; a correct screen is not the wire oracle.
+Track cold/warm tool time and request overhead as in the
+[terminal design](2026-12-16-native-agent.md#the-first-screen).
+
+Run the offline matrix on each relevant adapter, model dialect or tokenizer
+change and on the release artifact. Require all clean controls and rejection
+of every plant at the intended boundary; missing captures and skipped suites
+are gaps. Keep sanitized versions, seed, scope, counts and first divergence.
+A real-provider smoke test is opt-in on public data; report it separately.
+Stop an affected adapter on mismatch, preserve uncertain effects and offer
+inspection or Core. No automatic fallback submission. Shared formats and
+existing hooks do not change.
+
+## Alternatives and open choices
+
+A transcript replay alone shares the bug it is supposed to find. A second
+live model adds variability without a byte oracle. A full duplicate provider
+stack is unnecessary: restrict the reference decoder to supported forms and
+reject others. Before wiring, #146 must pin the first consumed tool contract,
+#452 the private event codec and [recovery protocol](2026-12-16-candidate-effects.md),
+and #454 one provider, transport limits and exact response grammar.
+
+## Decision log
+
+- 2026-12-16: Proposed the first review as a test of what the harness says
+  to its model, with independent controls at both edges and no live dependency.
