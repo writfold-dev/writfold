@@ -220,6 +220,34 @@ cut and extent rules. A missing host event is not proof of inactivity. Keep
 and [#441](https://github.com/writfold-dev/writfold/issues/441)'s lookup
 separate from use. No gate gains evidence by logging a call.
 
+## One read across a crash (#452)
+
+[NativeRead](../../spec/NativeRead.tla) isolates one dispatch from the
+existing invocation protocol. An intent must be durable before calling the
+adapter. Consider a crash immediately before the call, and a crash after it
+but before the start is recorded. Both leave **the same pending intent**.
+Neither permits automatic retry or a negative claim. The independent start
+counter is a test observer, not recoverable state. An interrupted or torn
+append recovers at the last intact prefix with a gap, not by skipping to a
+later record. Reopening only inspects the prefix. An operator can later
+start a new attempt under fresh authority, outside this model.
+
+At the call and before publication, recheck current bindings. Record a late
+outcome even after cancellation; do not publish it. An error is not a
+successful read. A reply for another attempt leaves a conflict; a matching
+reply must be recorded before any bytes can enter the next request.
+
+Run `python3 -I spec/check_native_read.py` in the offline unit image. The
+[configuration](../../spec/NativeRead.cfg) explores one attempt, one loss of
+live bindings, cancellation, one reply and one restart. Six single-fault
+controls must violate the named invariants: missing recheck, wrong reply,
+late publication, premature publication, lost gap and replay. Four reachability
+probes require a successful release, a result received after cancellation,
+and both crash histories above. TLC is checking a finite design: `live`
+abstracts the guards and binding, `journal` the intact prefix. No claim
+about filesystem durability, multiple writers, provider delivery or progress.
+Test those assumptions separately rather than treating this as an adapter run.
+
 ## Qualification and fallback
 
 For #454 put a standalone loopback endpoint **after the real client codec**.
