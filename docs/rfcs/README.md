@@ -261,3 +261,5 @@ Rows are in creation order.
 | [2026-12-15](2026-12-15-receipt-validity.md) | A time pin belongs to the receipt, not to the gate name | accepted | not-started | [#432](https://github.com/writfold-dev/writfold/issues/432) |
 | [2026-12-15](2026-12-15-evidence-reuse.md) | What still holds for this subject, across runs? | accepted | not-started | [#434](https://github.com/writfold-dev/writfold/issues/434) |
 | [2026-12-15](2026-12-15-evidence-credit.md) | Credit a prior check without claiming another execution | draft | not-started | [#440](https://github.com/writfold-dev/writfold/issues/440) |
+| [2026-12-16](2026-12-16-claim-evidence-review.md) | Review each assertion against the evidence in a specific draft | accepted | not-started | [#442](https://github.com/writfold-dev/writfold/issues/442) |
+| [2026-12-16](2026-12-16-grounding-in-existing-harnesses.md) | Try grounded review in Claude Code and Codex CLI before a native harness | accepted | not-started | [#445](https://github.com/writfold-dev/writfold/issues/445) |
