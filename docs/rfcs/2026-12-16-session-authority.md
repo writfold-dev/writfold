@@ -122,7 +122,7 @@ entire retry window; reject stale envelopes beyond it. Retry only identical
 mail under live grants; never reroute. A duplicate returns at most the
 existing receipt, not another message. Refuse conflicting contents.
 
-### Code mode and finite work (#459, #460)
+### Finite work (#460)
 
 For [#159](https://github.com/writfold-dev/writfold/issues/159), put exactly
 one authority over each enforceable finite resource. With ceiling `B`, settled
@@ -135,17 +135,10 @@ attributed release of demonstrated unused funds. Conflict or reported overrun
 freezes admission. Reject cross-clone shared caps and unsupported required
 limits. Report estimated money and token use separately from hard caps.
 
-`code` runs an optional, pinned Python cell or saved batch in fresh isolation.
-Deny general code execution to a read-only worker. Keep dependencies curated
-and optional, record the script and environment digests and bound total time.
-A host channel exposes only granted operations, with the original caller,
-parent call, bounds and revocation checks; never journal or peer keys. Bound
-aggregate time, calls, output, memory and concurrency outside the guest.
-A lockfile is not isolation. Keep durable child handles on interruption, do
-not replay the script. Compare direct and guest computation of the top five
-failures in a fixed archive. Hide a page, deny a nested read or interrupt a
-send. Host-owned omissions and source handles must survive even if the guest
-returns a plausible empty list. A calculation never becomes a gate receipt.
+No guest runtime is required for this accounting or for loops. The
+[Code Mode review](2026-12-16-code-mode.md) defers #459, including the
+proposed Python cell and saved batch. A supervised command under #456 does
+not gain a channel to call host tools.
 
 `/loop 5 --until 'cargo test -p resolver'` illustrates operator intent. Show
 the proposed command, permissions and ceiling first. A raw command can stop
@@ -182,8 +175,7 @@ and fault-inject the actual adapters. No eventual-delivery assumption for safety
    sessions. Test changed peer identity, removal of a grant and a lost ack.
    Specify wire versions, key handling, replay window and retention before
    enabling IPC. In-process success does not qualify interprocess transport.
-3. Enable code mode and loops independently. Interrupt a cell with a live
-   child. For the loop require two failures then a pass with two starts left;
+3. For the loop require two failures then a pass with two starts left;
    also five failures, a concurrent cancel and a crash after debit. Compare
    external counts, Core records, terminal and next request, including gaps.
 
@@ -198,3 +190,5 @@ shared records or entitlement to peer, guest or loop authority on upgrade.
   identities. Hold concrete pairing, guest environment and reservation formats
   for their focused reviews, not the first scripted read.
 - 2026-12-16: Accepted for staged implementation. Admission of a new capability still depends on its own evidence; no implicit grant to a fork or peer.
+- 2026-12-16: Move #459 out of this rollout. No runtime choice or dependency
+  on scripting for #457, #458 or #460.
