@@ -36,3 +36,27 @@ the affected row. Exit zero **only calibrates these detectors**. Replace
 `sender.pl` with the native path for #452; recheck the final transport with
 an independent provider-specific decoder for #454. Do not generate expected
 bytes from either implementation.
+
+## Standalone Core boundary (#450)
+
+From the repository root in the network-disabled Compose `unit` service:
+
+```sh
+python3 -I fixtures/harness/witness/standalone.py --plant
+python3 -I fixtures/harness/witness/standalone.py --release
+```
+
+For each profile, build both named musl applications separately and together,
+with default and all features. Inspect ELF headers for a runtime loader or
+shared libraries. Compare Core binary bytes and actual Cargo build features,
+not just the lockfile. Prepare a synthetic review, read its warm handover and
+invoke the Claude Code session-start hook with a minimal environment. Install
+the agent beside Core in a disposable directory, repeat, remove it, and repeat
+again. Expect the same explicit packet and the same hook context each time.
+The agent itself must project the packet, not change the shared run.
+
+`--plant` modifies a temporary copy only. A dependency feature requested by
+the agent must be detected in the paired Core build. A forbidden import of
+the agent from the CLI must fail compilation for the expected reason. These
+are offline regression controls, **not** a syscall trace, a credentialed
+Claude Code session, release qualification or proof about arbitrary gates.
