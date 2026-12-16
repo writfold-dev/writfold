@@ -9,6 +9,7 @@ members = [
     "crates/writfold-app",
     "crates/writfold-tui",
     "apps/writfold",
+    "apps/writfold-agent",
 ]
 resolver = "3"
 

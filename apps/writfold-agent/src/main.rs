@@ -1,0 +1,163 @@
+//! Operator console. No provider, tools or implicit current-run selection.
+#![forbid(unsafe_code)]
+mod console;
+mod editor;
+mod view;
+
+use clap::Parser;
+use std::{
+    env,
+    io::{self, IsTerminal, Write},
+    path::PathBuf,
+    process::ExitCode,
+};
+use writfold_kb::{
+    self as kb, Request, Verb,
+    agents::{AgentVerb, Inspect},
+    gate::GateVerb,
+    plan::PlanVerb,
+};
+
+#[derive(Parser)]
+#[command(
+    version,
+    about = "Inspect a Writfold run (read-only development console)",
+    after_help = "New project? Review `writfold kb init --help`, then `writfold kb checkpoint --help` to create a run. For existing work, list runs with `writfold kb runs --open --kb DIR`."
+)]
+struct Options {
+    /// Project knowledge base. No implicit discovery.
+    #[arg(long)]
+    kb: PathBuf,
+    /// Explicit run ID from Core.
+    #[arg(long, value_parser = clap::builder::NonEmptyStringValueParser::new())]
+    run: String,
+    /// Print the handover packet and exit.
+    #[arg(long)]
+    once: bool,
+}
+
+struct Project {
+    root: PathBuf,
+    cwd: PathBuf,
+    run: String,
+}
+
+struct Reading {
+    text: String,
+    exit: u8,
+}
+
+impl Project {
+    fn read(&self, query: Query) -> Reading {
+        let request = Request {
+            verb: query.verb(&self.run),
+            kb: Some(self.root.clone()),
+            cwd: self.cwd.clone(),
+            budget: kb::DEFAULT_BUDGET,
+            cursor: None,
+            json: false,
+            now: None,
+            probe: kb::write::no_probe,
+        };
+        match kb::run(&request) {
+            Ok(out) => {
+                let mut text = out.text;
+                for report in out.report.iter().chain(&out.shown) {
+                    for entry in &report.diagnostics {
+                        text.push_str(&format!(
+                            "\n{}: {}: {}",
+                            entry.file, entry.code, entry.message
+                        ));
+                    }
+                }
+                if let Some(drawn) = out.drawn {
+                    text.push('\n');
+                    text.push_str(&drawn);
+                }
+                Reading {
+                    text: editor::clean(&text),
+                    exit: out.exit,
+                }
+            }
+            Err(error) => Reading {
+                text: editor::clean(&format!("Core: {error}")),
+                exit: error.exit_code(),
+            },
+        }
+    }
+}
+
+enum Query {
+    Packet,
+    Plan,
+    Gates,
+    Find(String),
+    Profile(String),
+}
+
+impl Query {
+    fn parse(input: &str) -> Option<Self> {
+        let input = input.trim();
+        let (command, arg) = input.split_once(char::is_whitespace).unwrap_or((input, ""));
+        match (command, arg.trim()) {
+            ("/packet", "") => Some(Self::Packet),
+            ("/plan", "") => Some(Self::Plan),
+            ("/gates", "") => Some(Self::Gates),
+            ("/find", text) if !text.is_empty() => Some(Self::Find(text.into())),
+            ("/profile", name) if !name.is_empty() => Some(Self::Profile(name.into())),
+            _ => None,
+        }
+    }
+
+    fn verb(self, id: &str) -> Verb {
+        let run = Some(id.to_owned());
+        match self {
+            Self::Packet => Verb::Packet { run },
+            Self::Plan => Verb::Plan(PlanVerb::Status {
+                run,
+                repo: None,
+                gates: true,
+            }),
+            Self::Gates => Verb::Gate(GateVerb::Status { run, repo: None }),
+            Self::Find(text) => Verb::Find {
+                text,
+                filter: Default::default(),
+                signatures: false,
+            },
+            Self::Profile(id) => Verb::Agent(AgentVerb::Inspect(Inspect { id, repo: None })),
+        }
+    }
+}
+
+fn start(options: Options) -> io::Result<u8> {
+    let project = Project {
+        root: options.kb,
+        cwd: env::current_dir()?,
+        run: options.run,
+    };
+    if options.once {
+        let reading = project.read(Query::Packet);
+        io::stdout().lock().write_all(reading.text.as_bytes())?;
+        return Ok(reading.exit);
+    }
+    if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
+        return Err(io::Error::other(
+            "interactive mode needs a terminal; use --once",
+        ));
+    }
+    console::run(project)?;
+    Ok(0)
+}
+
+fn main() -> ExitCode {
+    match start(Options::parse()) {
+        Ok(code) => ExitCode::from(code),
+        Err(error) => {
+            eprintln!(
+                "writfold-agent: {} (try --once for plain output)",
+                editor::clean(&error.to_string())
+            );
+            ExitCode::FAILURE
+        }
+    }
+}

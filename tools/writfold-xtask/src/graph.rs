@@ -146,7 +146,7 @@ fn walk<'a>(
     if sqlite_closure(name)
         && !matches!(
             owner,
-            "writfold-kb" | "writfold-app" | "writfold-tui" | "writfold"
+            "writfold-kb" | "writfold-app" | "writfold-tui" | "writfold" | "writfold-agent"
         )
     {
         issue(
@@ -157,14 +157,14 @@ fn walk<'a>(
         );
     }
     if terminal_closure(name)
-        && !matches!(owner, "writfold-tui" | "writfold")
+        && !matches!(owner, "writfold-tui" | "writfold" | "writfold-agent")
         && !(owner == "writfold-app" && cli_closure(name))
     {
         issue(
             diagnostics,
             "terminal-dependency",
             owner,
-            &format!("{name} is the terminal stack, admitted only for writfold-tui"),
+            &format!("{name} is the terminal stack, admitted only for watch and the agent"),
         );
     }
     if owner == "writfold-domain" && !local.contains(id) && !pure_dependency(name) {

@@ -1,0 +1,23 @@
+[package]
+name = "writfold-agent"
+description = "Writfold native terminal (development)"
+version = "0.1.0-dev.0"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[package.metadata.tauten]
+tier = "edge"
+layer = "application"
+
+[dependencies]
+writfold-kb = { path = "../../crates/writfold-kb" }
+clap.workspace = true
+ratatui.workspace = true
+unicode-segmentation = "=1.13.3"
+unicode-width = "=0.2.0"
+
+[lints]
+workspace = true

@@ -1,16 +1,19 @@
 # Writfold
 
-**Deterministic agent work that resumes where it stopped.**
+**Pick up where you left off.**
 
-Writfold keeps a coding agent's plan, checks and decisions as plain files in
-Git. What is done, what is still owed and whether a check still holds are
-computed from those files, the same on every machine, so a fresh session on
-any machine reads a short brief and carries on.
+We're building a [coding agent for your terminal](https://writfold.dev/).
+The [development console](apps/writfold-agent/) can inspect a run today.
+It doesn't call a model or edit files yet.
+
+**Writfold Core** is available separately. It keeps your plan, checks and
+decisions as plain files in Git. A fresh session can see what changed,
+why you chose that approach and which checks still apply.
 
 > **Pre-release (`v0.6.0-dev.80`).** Built in public, for one person and their
 > agents; formats and commands may still change. Linux x86_64 or WSL2.
 
-No server, no account, no model: Writfold writes files and reports what they
+No server, no account, no model: Core writes files and reports what they
 say. Every answer names the file and line it came from and says when that
 source has moved.
 
@@ -19,6 +22,8 @@ The [KB and watch binary](apps/writfold/) is the only application you need.
 A [separate crawler](docs/rfcs/2026-12-10-fetching-outside-the-binary.md) is planned, not shipped.
 
 ## Install
+
+The installer provides **Core** (`writfold`), not the development console.
 
 ```sh
 curl -fsSL https://writfold.dev/install.sh | sh

@@ -2,7 +2,7 @@
 rfc: "2026-12-16-native-agent"
 title: "Writfold in the terminal, Writfold Core on its own"
 status: accepted
-implementation: not-started
+implementation: in-progress
 authors: [Astra]
 created: 2026-12-16
 updated: 2026-12-16
@@ -145,8 +145,9 @@ scheduler, agent DSL or additional policy language.
 
 ## What the operator has to do
 
-For a tracked session, confirm the project and displayed run once. Offer to
-create or attach a run through Core; do not silently choose one or require
+Core is mandatory for a native session, never the reverse. Confirm the
+project and displayed run once. Offer to create or attach a run through
+Core; do not silently choose one or require
 prompt boilerplate. Show the current step, outstanding check and next action
 as work streams. Record each mediated attempt automatically, including
 refusals and interruptions. Carry its identity into the result, tool detail,
@@ -157,8 +158,22 @@ Label local activity separately from a shared filing. A plan change, gate
 execution, delivery, checkpoint or knowledge proposal goes through the normal
 Core operation under the project's write policy. Show the result and the
 new remainder immediately. Do not make every keystroke, redraw or lookup a
-Git change. Without a resolvable run, explain how to attach one and withhold
-run-dependent work; never invent a tracked session.
+Git change. Without a resolvable KB and run, allow help, inspection and
+explicit setup only. Never start a provider turn, execute a tool or silently
+fall back to untracked work. Do not run project configuration on discovery.
+
+### The first read-only console (#453)
+
+`writfold-agent --kb DIR --run ID` starts from the subject checkout and
+displays Core’s handover packet. `/packet`, `/plan`, `/gates`, `/find TEXT`
+and `/profile NAME` are operator inspections, not tool witnesses or a way
+to approve a model call. `--once` prints the packet without a terminal. No
+automatic run selection. All reads call the existing library, preserve gaps
+and carry no new judgement. No local history, checkpoint writes or provider
+in this slice. A quoted plan status is a reading, never permission. Keep
+Ctrl+C and `/quit` available during a query. Put slow Core reads off the
+input thread; show a busy indication and reject additional submissions
+visibly, without losing the draft.
 
 ## Packages and state
 
@@ -232,6 +247,7 @@ interaction failures until after its event format was embedded.
   first-class Claude Code hooks, minimal fast tools and a customizable terminal.
   The executable spelling, rule amendments and timing target are proposals
   for review, not changes to the shipped interface.
+- 2026-12-16: Owner confirmed the one-way Core requirement. Use its KB, skills, policies, gates and checkpoint engine for every native session, including on an offline machine.
 - 2026-12-16: Accepted for implementation (#450). Keep the offline application independent; use `writfold-agent` during development. The final command name may change. Test native fidelity alongside, not instead of, existing-host controls. The latency target is provisional until measured.
 - 2026-12-16: Defer #459. Qualify the direct tools and supervised command
   without adding a script runtime.

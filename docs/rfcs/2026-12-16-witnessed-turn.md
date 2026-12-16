@@ -122,6 +122,16 @@ or a clean tree from a tracked-only diff. Check a warm cache against a cold
 read after a grant change. Require a separate operation contract under #146
 and laws for new decisions, not an unrestricted shell behind `read`.
 
+## Required Core integration
+
+Core is a hard dependency of the agent. The offline CLI and Claude Code hooks do not need the agent. These bindings are part of the #452 acceptance path, not user-installed extensions:
+
+1. Resolve a trusted KB, subject and explicit run. Use Core's `resume --packet`, current plan, policy pins and gate status; don't infer a run from a conversation title. Show the operator what is missing. No provider dispatch on unbound setup. A project with no configured gates is different from an unreadable policy or missing required gate.
+2. Prepare the profile through Core with its ordered skills, grant closure and needs. Preserve required instruction bytes through every context cut. If the skill, policy, run or subject moves, withdraw the prepared turn and re-read. Loading a skill does not attest to understanding.
+3. Route a KB query through `read` to Core's `find` with scoped search and continuation. Preserve source revisions, ranking, omissions and current applicability. Distinguish an automatic suggestion, explicit lookup, returned row and actually submitted excerpt. Evaluate `saw:tool:kb.find` for a reported lookup only; never forge a `saw:shell:` witness by printing a command. Neither a preview nor a failed lookup invents an included result. Require delivery separately for required context. Re-test before and after a cut and with an actor change.
+4. Ask Core for the applicable guards at the actual action. After a mediated change, recompute standing for that subject. Update the footer from the same readings, not from process text. Run protected checks through Core. Do not let a shell exit or a successful lookup advance the plan.
+5. Draft a checkpoint from confirmed outcomes, outstanding uncertainty, user constraints and blockers at handoff. Publish only under the KB write policy. Distinguish draft, written locally and shared in Git. On restart re-read it through Core; invalidate old evidence after a covered edit. Exercise switching to Core alone in another clone and back without exporting the chat, private tool output or provider credentials.
+
 ## Predictable execution tracking
 
 The host supplies `(session, task, generation, turn, context generation,

@@ -48,6 +48,7 @@ pub fn place(name: &str) -> Option<Place> {
         ),
         "writfold-app" | "writfold-tui" => (Presentation, &["writfold-kb"]),
         "writfold" => (Application, &["writfold-app", "writfold-tui"]),
+        "writfold-agent" => (Application, &["writfold-kb"]),
         "writfold-xtask" => (Tool, &[]),
         _ => return None,
     };
@@ -141,6 +142,22 @@ mod tests {
         crate::graph::check(&metadata, &mut findings)?;
         assert!(findings.iter().any(|d| d["rule"] == "placement"));
         assert!(findings.iter().any(|d| d["rule"] == "kb-dependency"));
+        Ok(())
+    }
+
+    #[test]
+    fn agent_consumes_core_without_coupling_the_applications() -> Result<(), String> {
+        let agent = place("writfold-agent").ok_or("unclassified agent")?;
+        assert!(agent.permits("writfold-kb"));
+        for name in ["writfold", "writfold-app", "writfold-tui", "writfold-xtask"] {
+            assert!(!agent.permits(name));
+            assert!(
+                !place(name)
+                    .ok_or("unclassified peer")?
+                    .permits("writfold-agent")
+            );
+        }
+        assert!(!kb_dependency("writfold-agent"));
         Ok(())
     }
 
