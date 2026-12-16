@@ -4,11 +4,11 @@ use crate::{
     view,
 };
 use ratatui::crossterm::{
+    ExecutableCommand,
     event::{
         self, DisableBracketedPaste, EnableBracketedPaste, Event, KeyCode, KeyEventKind,
         KeyModifiers,
     },
-    execute,
 };
 use std::{
     io,
@@ -125,7 +125,7 @@ fn interact(
     replies: Receiver<Reading>,
 ) -> io::Result<()> {
     let mut terminal = ratatui::try_init()?;
-    execute!(io::stdout(), EnableBracketedPaste)?;
+    io::stdout().execute(EnableBracketedPaste)?;
     requests
         .send(Query::Packet)
         .map_err(|error| io::Error::other(format!("Core reader unavailable: {error}")))?;
@@ -157,7 +157,7 @@ pub fn run(project: Project) -> io::Result<()> {
         });
         let result = interact(&project, tx, recv);
         writfold_kb::workspace::CANCELLED.store(true, Ordering::Relaxed);
-        let paste = execute!(io::stdout(), DisableBracketedPaste);
+        let paste = io::stdout().execute(DisableBracketedPaste).map(|_| ());
         let restore = ratatui::try_restore();
         result.and(paste).and(restore)
     })
