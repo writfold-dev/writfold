@@ -2,7 +2,7 @@
 rfc: "2026-12-16-witnessed-turn"
 title: "From a pinned read to the next model request"
 status: accepted
-implementation: not-started
+implementation: in-progress
 authors: [Astra]
 created: 2026-12-16
 updated: 2026-12-16
@@ -58,6 +58,8 @@ request. A wrong answer can be perfectly bound. A correct guess can mask a
 broken harness. Test the path without asking a model to grade it.
 
 ## First implementation: calibrate two detectors (#451)
+
+[Offline kit and command](../../fixtures/harness/witness/README.md) implemented for #451. The sender is a test double; this does not qualify the planned broker or any provider.
 
 Test code and synthetic data only, independent of a product interface. Under
 `fixtures/harness/` use two disposable Git histories: 5 → 50 and 5 → 5 with

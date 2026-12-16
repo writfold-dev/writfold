@@ -1,0 +1,38 @@
+# Does a wrong read reach the model undetected? (#451)
+
+From the repository root on Linux, with Git, Python 3, Perl (core modules
+JSON::PP and Digest::SHA) and an absolute path to the `writfold` Core binary:
+
+```sh
+python3 -I fixtures/harness/witness/check.py /path/to/writfold
+```
+
+Tested with Core v0.6.0-dev.80. The `kb_witness_controls` integration test
+runs it with the binary Cargo just built. No provider, account or service.
+All data is synthetic. The script creates two private temporary Git trees,
+prepares a reviewer for each with Core and compares the KB record to the
+package and its ordered digest. Each reviewer has just one grant, `repo.read`.
+The checkout is changed after the commit so consulting it is incorrect too.
+
+The Python process sends fixed calls on a pipe. Its source oracle checks a
+literal inventory against the named Git tree, raw blob and adapter capture.
+Its request oracle decodes the actual stdout frame against separately
+written expectations, **not** the captured result or the sender's log. The
+Perl double receives only the package, commit, capture path, call(s) and
+fault selector. This is a test process, not a sandbox or runtime dependency.
+
+- In the 5 → 5 control the old revision returns identical visible text. Only
+  the source detector can catch the substitution. In 5 → 50 both detectors
+  should object. Empty and missing files have distinct clean answers.
+- In the post-serialization faults the source and log must both be right.
+  The receiver rejects lost content, swapped equal-size results, missing
+  instructions, a false completeness marker, role drift, extra or duplicate
+  fields, a synthetic leak, missing output and extra frames.
+- The fixed 5 ms report is wrong for the changed revision. It must bind to
+  the prepared invocation and stay blocked pending a human reading.
+
+An unexpected stage, subprocess failure or timeout fails the kit, not just
+the affected row. Exit zero **only calibrates these detectors**. Replace
+`sender.pl` with the native path for #452; recheck the final transport with
+an independent provider-specific decoder for #454. Do not generate expected
+bytes from either implementation.
