@@ -4,6 +4,8 @@ Writfold is the Rust successor to an earlier private prototype. This public repo
 
 ## Mission and authority
 
+- **Native agent (#450, 16 December 2026).** Follow the [native agent RFC](docs/rfcs/2026-12-16-native-agent.md). The offline `writfold` application and model-free hooks are Core. Only the separate interactive app may drive model providers and bounded agent tasks. Share Core's libraries, rules and proofs, not a second planner or an app-to-app dependency. Keep private session state outside the KB and its rebuildable index. Preserve independent offline installation, not obsolete interfaces for their own sake.
+
 - **The current authority is [`docs/writfold/mission.md`](docs/writfold/mission.md)** (owner decision, 11 November 2026): Git-native project continuity for agents. A cold session on any machine answers why / status / tracker / impact questions, each answer pinned to a source and marked when that source has moved. Git text is the source of truth; a local SQLite file is a derived index that can always be rebuilt. The v1 design is [`docs/writfold/kb-v1-design.md`](docs/writfold/kb-v1-design.md).
 - **Acceptance test:** the owner replaces the private prototype with the `writfold` binary for real work. Benchmark pilots are paused; do not start new ones unless the owner asks.
 - **Removed on 21 November 2026 (owner decision, [#54](https://github.com/writfold-dev/writfold/issues/54)):** Tuft, Weft (the assessed gate), Splicery (`kb edit apply`) and Verus, frozen since 15 November. Weft and Splicery live on in their own repositories. Do not reintroduce them; the `writfold kb` verb groups are the interface for each stage of the flow.

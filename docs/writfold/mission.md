@@ -1,4 +1,10 @@
-# Writfold mission: project continuity for agents
+# Writfold: a coding agent with a memory
+
+**Scope amendment, 16 December 2026 ([#450](https://github.com/writfold-dev/writfold/issues/450)).** Build the [interactive Writfold agent](../rfcs/2026-12-16-native-agent.md) and the independently usable, offline Writfold Core in one Rust workspace. The interactive application owns the foreground session, provider, mediated tools, local recovery and bounded coordination. Core owns project memory and the shared judgements about runs, policy, gates and evidence. A local trace never substitutes for a shared filing. Keep the Claude Code hooks model-free and usable without the native application. No required service. No Splicery, Weft or required Plyrune integration.
+
+The following continuity requirements and restrictions on running models and scheduling describe **Core**. The interactive application is planned, not part of the released CLI. Its first acceptance test compares the bytes at a pinned source and the actual next provider request independently, before any write authority.
+
+## Original continuity decision
 
 Owner decision, 11 November 2026. This document is the current authority for
 what Writfold builds next. It supersedes the earlier delivery order and gate
@@ -117,7 +123,7 @@ Dropped as live obligations (their records are in the private archive):
 - a per-component status entry and a receipt-index commit. The release's
   gates commit names the receipts instead.
 
-### Interface
+### Core interface
 
 1. Claude Code plugin: a SessionStart brief, PreCompact and Stop checkpoint
    drafts, and a short skill teaching the verbs.

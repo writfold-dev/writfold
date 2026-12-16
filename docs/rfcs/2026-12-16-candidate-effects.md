@@ -1,7 +1,7 @@
 ---
 rfc: "2026-12-16-candidate-effects"
 title: "One effect at a time: exact edits, named checks and recovery"
-status: draft
+status: accepted
 implementation: not-started
 authors: [Astra]
 created: 2026-12-16
@@ -175,3 +175,4 @@ and Core when the needed primitive or supporting evidence is missing.
 
 - 2026-12-16: Proposed a host-bound exact replacement and one protected
   recovery path for review. No dependency on an external editing engine.
+- 2026-12-16: Accepted for staged implementation after witnessed reads. Keep the writer disabled until its recovery and containment controls pass.

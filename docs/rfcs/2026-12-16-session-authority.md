@@ -1,7 +1,7 @@
 ---
 rfc: "2026-12-16-session-authority"
 title: "Resume a conversation without inheriting permission to act"
-status: draft
+status: accepted
 implementation: not-started
 authors: [Astra]
 created: 2026-12-16
@@ -197,3 +197,4 @@ shared records or entitlement to peer, guest or loop authority on upgrade.
 - 2026-12-16: Proposed separate navigation, execution, workspace and plan
   identities. Hold concrete pairing, guest environment and reservation formats
   for their focused reviews, not the first scripted read.
+- 2026-12-16: Accepted for staged implementation. Admission of a new capability still depends on its own evidence; no implicit grant to a fork or peer.

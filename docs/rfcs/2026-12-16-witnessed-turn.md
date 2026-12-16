@@ -1,7 +1,7 @@
 ---
 rfc: "2026-12-16-witnessed-turn"
 title: "From a pinned read to the next model request"
-status: draft
+status: accepted
 implementation: not-started
 authors: [Astra]
 created: 2026-12-16
@@ -248,3 +248,4 @@ and #454 one provider, transport limits and exact response grammar.
 
 - 2026-12-16: Proposed the first review as a test of what the harness says
   to its model, with independent controls at both edges and no live dependency.
+- 2026-12-16: Accepted for staged implementation. Calibrate the independent controls first (#451); no production dispatch until the applicable proofs and protocol checks pass.

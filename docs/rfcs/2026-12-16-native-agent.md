@@ -1,7 +1,7 @@
 ---
 rfc: "2026-12-16-native-agent"
 title: "Writfold in the terminal, Writfold Core on its own"
-status: draft
+status: accepted
 implementation: not-started
 authors: [Astra]
 created: 2026-12-16
@@ -10,8 +10,7 @@ issue: "https://github.com/writfold-dev/writfold/issues/450"
 milestone: "Writfold agent: witnessed reads"
 supersedes: []
 superseded_by: []
-blocked_on:
-  - "Record the scope of the Core-only constraints in the mission and AGENTS.md before native product wiring (#450)"
+blocked_on: []
 ---
 
 # RFC: Writfold in the terminal, Writfold Core on its own
@@ -45,7 +44,7 @@ receipts in Git. A user may work in Claude Code today, switch to Writfold for
 a change, then inspect the run on a machine with just Core and Git. That
 last machine must not need the chat, a provider, an account or a service.
 
-Proposed amendment to the [mission](../writfold/mission.md) (Interface,
+Scope clarification recorded in the [mission](../writfold/mission.md) (Interface,
 run graph and agent manifests), [v1 scope](../writfold/kb-v1-design.md)
 and [engineering rules](../../AGENTS.md), for #450 to record explicitly:
 
@@ -64,7 +63,7 @@ runtime dependency. [#106](https://github.com/writfold-dev/writfold/issues/106)
 and [#122](https://github.com/writfold-dev/writfold/issues/122) concern a
 separate optional external report, not this edit tool.
 
-One proposed sequencing amendment: [#442](https://github.com/writfold-dev/writfold/issues/442)
+Sequencing amendment: [#442](https://github.com/writfold-dev/writfold/issues/442)
 and [PR #448](https://github.com/writfold-dev/writfold/pull/448) put the
 existing hosts first. Keep that order for deciding a **portable assertion
 review interface**. Run their Claude Code and Codex controls before
@@ -164,7 +163,7 @@ run-dependent work; never invent a tracked session.
 ## Packages and state
 
 Follow [one toolchain](2026-12-13-toolchain-monorepo.md) and the exact
-[ring map](../../tools/writfold-xtask/src/rings.rs). Proposed executable
+[ring map](../../tools/writfold-xtask/src/rings.rs). Initial development executable
 `writfold-agent` avoids taking over `writfold`, including bare invocations,
 PATH lookups and existing hooks. Product prominence does not require a
 command rename. No flag or behaviour change on the Core install path.
@@ -232,3 +231,4 @@ interaction failures until after its event format was embedded.
   first-class Claude Code hooks, minimal fast tools and a customizable terminal.
   The executable spelling, rule amendments and timing target are proposals
   for review, not changes to the shipped interface.
+- 2026-12-16: Accepted for implementation (#450). Keep the offline application independent; use `writfold-agent` during development. The final command name may change. Test native fidelity alongside, not instead of, existing-host controls. The latency target is provisional until measured.
