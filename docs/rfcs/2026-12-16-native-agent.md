@@ -136,8 +136,8 @@ No model-authored tracking records, offset arithmetic or proof vocabulary.
 For a busy tool, measure time to first useful result, bytes, retries and
 routing errors on fixed fixtures before adding another schema.
 
-Expose `spawn`, `send`, `wait` and `code` only where available and useful.
-These are capabilities, not seven mandatory tools. `/tree`, `/resume`,
+Expose `spawn`, `send` and `wait` only where available and useful.
+These are capabilities, not mandatory tools. `/tree`, `/resume`,
 `/loop`, approvals and promotions are operator controls. Distinct operations
 behind a name have distinct grants. Neither a script nor a formatter bypasses
 admission. Start with one provider; no general plugin runtime, background
@@ -207,8 +207,9 @@ silent migration or installer replacement; an unsupported format stops work.
    interrupted handoff to a clean clone. Read-only remains usable without them.
 3. [Branches and collaboration](https://github.com/writfold-dev/writfold/milestone/84):
    #457 history and context cuts; #458 bounded children then paired local
-   sessions; #459 optional code mode and #460 bounded continuation separately.
-   Test the late-reply trace early with inert effects, not live workers.
+   sessions; #460 bounded continuation separately. Test the late-reply trace
+   early with inert effects, not live workers. [Code Mode](2026-12-16-code-mode.md)
+   is deferred to Later (#459), not a prerequisite for any milestone.
 
 These are unversioned alongside [#427](https://github.com/writfold-dev/writfold/issues/427),
 not a new Core release order. No new benchmark pilot. A failed control blocks
@@ -232,3 +233,5 @@ interaction failures until after its event format was embedded.
   The executable spelling, rule amendments and timing target are proposals
   for review, not changes to the shipped interface.
 - 2026-12-16: Accepted for implementation (#450). Keep the offline application independent; use `writfold-agent` during development. The final command name may change. Test native fidelity alongside, not instead of, existing-host controls. The latency target is provisional until measured.
+- 2026-12-16: Defer #459. Qualify the direct tools and supervised command
+  without adding a script runtime.
