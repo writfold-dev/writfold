@@ -167,12 +167,15 @@ It does not say a model ran, read its instructions or told the truth.
 
 Accepted amendment, 17 December 2026. Start with one closed dialect, not
 an evaluator for arbitrary JSON Schema or project code. This specifies a
-consumer for [the witnessed turn](2026-12-16-witnessed-turn.md); the
-consumer, closure change and proofs are **not shipped** by this amendment.
-The [syntax codec](../../crates/writfold-sources/src/read_contract.rs) and
-[literal tests](../../crates/writfold-sources/tests/read_contract.rs) are
-implemented independently of them. `cargo test -p writfold-sources --test
-read_contract` exercises only that layer.
+consumer for [the witnessed turn](2026-12-16-witnessed-turn.md). The
+[syntax codec](../../crates/writfold-sources/src/read_contract.rs),
+[declaration](../../crates/writfold-kb/src/agents/contract.rs),
+[offline checker](../../crates/writfold-kb/src/agents/read.rs) and
+[three proof links](../../proofs/Writfold/Conform/Read.lean) are implemented.
+Run `cargo test -p writfold-sources --test read_contract` for syntax;
+`cargo test -p writfold-kb --test agent_contract --test agent_read` for
+the closure and a deterministic, in-memory adapter exchange. No journal,
+production dispatch or authenticated execution history is implied.
 
 ### Proof obligations before wiring
 
@@ -198,7 +201,7 @@ read_contract` exercises only that layer.
 
 ### Operation and trust boundary
 
-The proposed `writfold_kb::agents::check_read` library port takes the live
+The `writfold_kb::agents::check_read` library port takes the live
 Core invocation and prepared package, pending attempt with its independently
 resolved pins, and the exact complete request and reply byte slices observed
 at the adapter boundary. Before dispatch, parse the request and check its
@@ -224,6 +227,40 @@ behavior changes. No `$ref`, extension keywords, local includes, downloads
 or plugins: the transitive resource set is empty. Reject unknown profiles,
 fields or resources instead of ignoring them. The declaration confines
 nothing. Keep the existing `.writfold/harness/` mappings and guards.
+
+### As built: one offline exchange
+
+Hash three fields, each prefixed by its unsigned 64-bit big-endian byte
+length: `repo.read`, `repo.read/1`, and `read_contract::PROFILE` verbatim.
+Append the ASCII `sha256:<hex>` result as the `contract` field immediately
+after the corresponding sorted `tool` in the closure. The invocation's
+`definitions` keep **file** hashes, not semantic hashes. The execution
+view preserves that distinction. Neither the declaration nor a change in
+this digest is a record of execution.
+
+`agents::read::bind_read` requires a trusted explicit workspace, Git tool,
+subject root, run, current step, prepared invocation and external package.
+This first path requires a Git KB, strict plan parent and policy coverage,
+a step owing a mode that pins that agent, and a resolvable subject HEAD.
+It reuses run and invocation state, the plan fold, drift check and closure;
+checks the canonical invocation bytes, exact package membership, content
+and current instructions (complete regular files, ≤16 MiB each); and uses
+a pinned index transaction and a final KB pin check. A changed policy cut,
+even with the same closure, does not match. It is not an atomic filesystem
+snapshot. Trust the registered roots, the existing Core readers and the
+operator's local machine. This check does not replace the broker's fresh
+capability, gate, guard, policy and physical containment checks.
+
+Capture `Pending` at intent and `Observed` independently at the adapter.
+Both pin the binding, host attempt, complete identity and build digests,
+and length and SHA-256 of the request. `Observed` also pins the reply.
+`check_read` re-resolves the target and consumes those captures and the
+actual retained frames, not a stored verdict. `Check` gives ten facts,
+their conjunction and the first decisive fault, with no payload contents.
+A missing observation is unknown unless another fact contradicts it.
+The compiled validator is mandatory; there is no optional validator hook
+or peer-controlled availability bit. The host must establish the origin
+of the captures, build and identity. Durable retention belongs to #452.
 
 ### `repo.read/1` syntax
 
@@ -506,7 +543,8 @@ The closure of a profile is the profile, its skills in listed order, and
 the tools they name. Its digest is computed as a gate's definition digest
 is: over the keys that change behaviour, not over comments or layout.
 Instruction text counts byte for byte. Skills keep their listed order.
-Tools are sorted by id, since their order means nothing. `description`
+Tools are sorted by id, since their order means nothing. An opted-in
+contract contributes its [compiled definition](#as-built-one-offline-exchange). `description`
 does not count.
 
 The closure digest plays the part a gate's definition digest plays, and
@@ -743,3 +781,4 @@ Read as design inputs on 25 November 2026:
 - 2026-12-17: Accepted #146's first consumer for #452: one closed, offline
   read dialect. Syntax, current binding, execution and inclusion are four
   different claims. No general schema engine or new binding directory.
+- 2026-12-17: Implemented the compiled `repo.read/1` declaration and explicit offline comparison after proof calibration. The journal and first-hand integration remain #452.

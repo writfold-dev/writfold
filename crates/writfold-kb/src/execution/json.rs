@@ -4,7 +4,7 @@
 //! {"schema": "writfold-execution-view/1",
 //!  "snapshot": {"digest": "sha256:…", "run": RUN|null,
 //!               "roots": [{"scope", "root", "read"}]},
-//!  "nodes": [{"id", "kind", "root", "path", "revision", "state"?, "judgment"?}],
+//!  "nodes": [{"id", "kind", "root", "path", "revision", "contract"?, "state"?, "judgment"?}],
 //!  "edges": [{"from", "rel", "to", "target", "source", "class",
 //!             "standing"?, "revision"?}],
 //!  "remainder": [{"scope", "what", "why"}],
@@ -29,6 +29,9 @@ pub fn digest(v: &View) -> String {
     for n in &v.nodes {
         let revision = n.revision.as_deref().unwrap_or("-");
         h.update(format!("node {} {revision}\n", n.id));
+        if let Some(contract) = n.contract {
+            h.update(format!("contract {}\n", contract.digest()));
+        }
     }
     format!("sha256:{}", crate::index::hex(&h.finalize()))
 }
@@ -48,6 +51,17 @@ fn nodes(v: &View) -> Vec<Value> {
             m.insert("root".into(), json!(n.root));
             m.insert("path".into(), json!(n.path));
             m.insert("revision".into(), json!(n.revision));
+            if let Some(contract) = n.contract {
+                use crate::agents::contract::Contract;
+                m.insert(
+                    "contract".into(),
+                    json!({
+                        "name": Contract::NAME, "definition": contract.digest(),
+                        "validator": Contract::VALIDATOR, "adapter": Contract::ADAPTER,
+                        "declared_effect": Contract::EFFECT,
+                    }),
+                );
+            }
             put(&mut m, "state", n.state.as_ref());
             if !n.judgment.is_empty() {
                 let pairs = n.judgment.iter().map(|(k, w)| json!([k, w]));

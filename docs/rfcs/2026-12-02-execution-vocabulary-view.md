@@ -210,6 +210,18 @@ A full contract implementation needs an RFC amendment containing the
 selected grammar, exact consuming operation and retention shape. This
 proposal does not freeze an untested JSON Schema subset.
 
+### 17 December amendment: the declaration in the view
+
+Accepted for [the offline read contract](2026-11-25-agent-vocabulary.md#one-offline-read-contract-146).
+A tool node may have `contract` with `name`, `definition`, `validator`,
+`adapter`, `declared_effect`. The text view prints these as `contract=`,
+`definition=`, `validator=`, `adapter=`, `declared-effect=`. Add
+`contract <definition>\n` after that node's line in the snapshot digest
+input; keep `revision` the file hash and the recorded `used` edge intact.
+No field or additional hash input without the declaration. No new judgment,
+`called` edge or coverage: `check_read` returns a private comparison, not
+a shareable observation. The calls scope remains incomplete.
+
 ## 3 December follow-through (proposed amendment)
 
 Stage 1–8 of the journey shipped in dev.58; stage 9 is a concrete consumer, and #344 schedules the first slice of #332 for dev.64. Keep it a draft until groomed. #345 proposes a shared record-interpretation boundary; reuse identity/referent, source, coverage and evidence class abstractions where they exist, without making this read-only slice wait for a wholesale migration.
@@ -408,6 +420,8 @@ validator pin and trust boundary. These are engineering decisions supported
 by the fixtures; they do not block the existing native domain vocabulary.
 
 ## Decision log
+
+- 2026-12-17: Accepted the optional compiled read declaration on tool nodes (#146), separate from calls and private checks.
 
 - 2026-12-02: drafted after the owner's ontology review. #332 owns the
   derived execution view; #146 retains schemas/effects, and existing

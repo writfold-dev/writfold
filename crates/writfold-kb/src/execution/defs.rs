@@ -152,6 +152,14 @@ fn node(r: &Defs, f: &File, view: &mut View) {
         revision: Some(revision(f.text.as_bytes())),
         ..Node::default()
     };
+    if f.kind == Kind::Tool {
+        n.contract = r
+            .table
+            .defs
+            .iter()
+            .find(|d| d.shown == f.shown)
+            .and_then(|d| d.contract);
+    }
     if f.kind == Kind::Agent {
         n.judgment = judgment(&r.table, &f.stem);
     }

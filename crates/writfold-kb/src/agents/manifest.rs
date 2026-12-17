@@ -9,7 +9,7 @@ use crate::gate::places;
 use std::path::Path;
 use writfold_core::diag::Report;
 
-const TOOL_KEYS: [&str; 3] = ["schema", "id", "description"];
+const TOOL_KEYS: [&str; 4] = ["schema", "id", "description", "contract"];
 const SKILL_KEYS: [&str; 8] = [
     "schema",
     "id",
@@ -180,6 +180,23 @@ fn optional(c: &mut Check<'_>, key: &str) -> Option<Option<String>> {
     }
 }
 
+fn contract(c: &mut Check<'_>, stem: &str) -> Option<super::contract::Contract> {
+    use super::contract::Contract;
+    let Field::Got(name) = c.text("contract") else {
+        return None;
+    };
+    if stem == Contract::TOOL && name.str() == Contract::NAME {
+        return Some(Contract::Read);
+    }
+    c.error(
+        "value.form",
+        Some(name.span),
+        "only repo.read supports contract = \"repo.read/1\"".into(),
+    )
+    .label("unsupported tool contract");
+    None
+}
+
 /// Parse and check one definition of `kind` from `text` (shown as
 /// `shown`), held under `top`.
 pub fn check(
@@ -195,6 +212,10 @@ pub fn check(
     schema(&mut c, kind.schema());
     let id = id(&mut c, kind, stem);
     let description = description(&mut c);
+    let contract = match kind {
+        DefKind::Tool => contract(&mut c, stem),
+        _ => None,
+    };
     let wants = match kind {
         DefKind::Tool => Some(Vec::new()),
         DefKind::Skill | DefKind::Agent => needs(&mut c),
@@ -240,6 +261,7 @@ pub fn check(
             kind,
             id: id?,
             description: description?,
+            contract,
             tools: tools?,
             skills: skills?,
             plan: plan?,

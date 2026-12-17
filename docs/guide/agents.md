@@ -1,6 +1,6 @@
 # Agents: skills, profiles and invocations
 
-> **Status:** built in v0.6.0-dev.22 ([#143](https://github.com/writfold-dev/writfold/issues/143), [RFC](../rfcs/2026-11-25-agent-vocabulary.md)): tool, skill and agent profile files, `kb lint` over them, `agent inspect`, `agent prepare`, `deliver prepare --invocation` and the built-in check `invocation.bound`. Built in v0.6.0-dev.23 ([#153](https://github.com/writfold-dev/writfold/issues/153)): requirements at prepare (`needs`) and `agent prepare --for`, with [research contracts](research.md). Writfold starts no model: an external harness runs the worker. Planned: tool schemas, effects and harness bindings ([#146](https://github.com/writfold-dev/writfold/issues/146)); budgets and delegation ([#159](https://github.com/writfold-dev/writfold/issues/159)); Built in v0.6.0-dev.25: the agent a mode names is pinned with the run's policy ([#161](https://github.com/writfold-dev/writfold/issues/161)), and a [Claude Code adapter](claude-code-adapter.md) outside the binary ([#150](https://github.com/writfold-dev/writfold/issues/150)). Built in v0.6.0-dev.24 ([#163](https://github.com/writfold-dev/writfold/issues/163)): a report judged at the step it recorded, `--out` and `--for` checked at prepare, and the needs a record stood on.
+> **Status:** built in v0.6.0-dev.22 ([#143](https://github.com/writfold-dev/writfold/issues/143), [RFC](../rfcs/2026-11-25-agent-vocabulary.md)): tool, skill and agent profile files, `kb lint` over them, `agent inspect`, `agent prepare`, `deliver prepare --invocation` and the built-in check `invocation.bound`. Built in v0.6.0-dev.23 ([#153](https://github.com/writfold-dev/writfold/issues/153)): requirements at prepare (`needs`) and `agent prepare --for`, with [research contracts](research.md). Writfold starts no model: an external harness runs the worker. On `main`: [one offline read contract](#checking-a-read) ([#146](https://github.com/writfold-dev/writfold/issues/146)). Planned: budgets and delegation ([#159](https://github.com/writfold-dev/writfold/issues/159)); Built in v0.6.0-dev.25: the agent a mode names is pinned with the run's policy ([#161](https://github.com/writfold-dev/writfold/issues/161)), and a [Claude Code adapter](claude-code-adapter.md) outside the binary ([#150](https://github.com/writfold-dev/writfold/issues/150)). Built in v0.6.0-dev.24 ([#163](https://github.com/writfold-dev/writfold/issues/163)): a report judged at the step it recorded, `--out` and `--for` checked at prepare, and the needs a record stood on.
 
 Writfold records and judges agent work; it does not run it. You describe a worker in three kinds of file. `agent prepare` records exactly what a worker is handed, at the run's current step. The worker's report comes back as a delivery candidate bound to that record. A plan step that owes the report cannot be done until the binding holds.
 
@@ -37,6 +37,16 @@ schema = "writfold-tool/1"
 id = "git.diff"
 description = "Show the change under review."
 ```
+
+### Checking a read
+
+To opt in, add `contract = "repo.read/1"` to **`repo.read.toml` only**. Without it the tool is still just a name. Run `writfold kb lint`, `writfold kb agent inspect reviewer` and `writfold kb agent view --json` to check your files, inspect the new closure and see the declaration on the tool node. Changing an already pinned profile's contract moves that run's policy. Review it before repinning. No validator, command or resource can be supplied by the project.
+
+The [offline example](../../crates/writfold-kb/tests/agent_read.rs) prepares a reviewer, captures both sides of a scripted exchange and checks them against the current run. Run `cargo test -p writfold-kb --test agent_read --test agent_contract`. The Rust library call `writfold_kb::agents::check_read` compares the pending request, the adapter's input and reply, and both retained frames. It reopens the KB, verifies the prepared package, checks the policy and profile, resolves the subject's HEAD again and parses both frames. The [grammar and limits](../rfcs/2026-11-25-agent-vocabulary.md#one-offline-read-contract-146) are fixed.
+
+For example, replaying `fallback=5` after capturing `fallback=50` fails even when the replacement parses. If the adapter itself returned the wrong digit and the captures agree, the **contract can pass**. Checking those bytes against Git is a separate obligation. Neither a declaration, `agent prepare` nor a contract pass establishes a call, grants access, confines a process or submits evidence. The checker does not start a worker.
+
+### Skills and profiles
 
 A **skill** is instructions, the tools they need, and at most one plan template its work belongs to. It has exactly one of `instructions` and `instructions_file`. The file is relative to the root that holds the skill and stays inside it, so a skill can bind the `SKILL.md` your harness already loads instead of copying it.
 
@@ -133,7 +143,7 @@ plan claims-review found via `plan` in .writfold/skills/verify-claims.toml
 
 The closure is refused (exit 3) at its first fault: a skill, tool or plan that is missing, of another kind, or defined in both the KB root and the repository; then a tool a listed skill needs that the profile does not grant. `kb lint` reports each of those as `ref.undefined`, `ref.wrong-kind`, `file.twice` or `value.unmeetable`.
 
-The closure digest covers behaviour only: the packet rule, the model hint and the profile's instruction bytes, then each skill in listed order with its instruction bytes and plan, then the granted tools sorted. A comment or a description does not change it; one instruction byte or the order of skills does.
+The closure digest covers behaviour only: the packet rule, the model hint and the profile's instruction bytes, then each skill in listed order with its instruction bytes and plan, then the granted tools sorted, each with its optional compiled contract definition. A comment or a description does not change it; one instruction byte or the order of skills does.
 
 ## Prepare: record what the worker is handed
 
@@ -328,8 +338,8 @@ Its normal form, schema `writfold-execution-view/1`:
 
 | Key | What it holds |
 |---|---|
-| `snapshot` | `digest` (over the roots and each node's identity and revision), `run`, and `roots`: each root of each scope (`definitions`: `kb` and the repository by its name; `run`: the run and its subject repository; `calls`: the tool calls a worker made, which nothing reads yet) and whether it was `read`, `unread` or `missing` |
-| `nodes` | `id` (`<kind>:<root>:<name>` for a definition, `step:<run>:<path>` for a step, `<kind>:<path>` for a record), `kind`, `root`, `path`, `revision` (the digest of the bytes, or a premise's Git blob), and, where an existing verb already decides one, `state` (a step's, folded from its events) and `judgment` (a profile's closure as `agent inspect` gives it; each gate of a judged step with its standing as `plan status` gives it) |
+| `snapshot` | `digest` (over the roots and each node's identity, revision and any compiled contract definition), `run`, and `roots`: each root of each scope (`definitions`: `kb` and the repository by its name; `run`: the run and its subject repository; `calls`: the tool calls a worker made, which nothing reads yet) and whether it was `read`, `unread` or `missing` |
+| `nodes` | `id` (`<kind>:<root>:<name>` for a definition, `step:<run>:<path>` for a step, `<kind>:<path>` for a record), `kind`, `root`, `path`, `revision` (the digest of the bytes, or a premise's Git blob), optional `contract` (`name`, `definition`, `validator`, `adapter`, `declared_effect`) on a tool, and, where an existing verb already decides one, `state` (a step's, folded from its events) and `judgment` (a profile's closure as `agent inspect` gives it; each gate of a judged step with its standing as `plan status` gives it) |
 | `edges` | `from`, `rel` (`includes`, `grants`, `requires`, `names-plan`, `needs`, `has-step`, `owes`, `uses`, `instance-of`, `premise`, `prepared-for`, `at-step`, `used`, `reports`, `of-mode`, `checks`, `states`, `stands-on`, `reflection`), `to`, `target` (`resolved`, `unresolved` or `ambiguous`), `source` (the file and key, or the record, that states it), `class` (`declaration`, `observation`, `checked`, `attested`, `waived`), and, when the source pins one, `revision`; only `stands-on` carries a `standing` |
 | `remainder` | each root not read, each edge that did not resolve and each file or record that did not read, with why |
 | `scopes` | for each scope, whether it is `whole` and how much is `left` |

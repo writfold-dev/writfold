@@ -63,6 +63,8 @@ pub struct Node {
     pub root: String,
     pub path: String,
     pub revision: Option<String>,
+    /// A tool declaration. Not a judgment, constraint or observed call.
+    pub contract: Option<crate::agents::contract::Contract>,
     /// A folded step's state, as the plan's events give it.
     pub state: Option<String>,
     /// An existing judgment copied: a profile's closure (`admitted` with

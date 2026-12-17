@@ -95,6 +95,17 @@ fn text(v: &View) -> String {
         if let Some(s) = &n.state {
             line.push_str(&format!(" [{s}]"));
         }
+        if let Some(contract) = n.contract {
+            use crate::agents::contract::Contract;
+            line.push_str(&format!(
+                " contract={} definition={} validator={} adapter={} declared-effect={}",
+                Contract::NAME,
+                contract.digest(),
+                Contract::VALIDATOR,
+                Contract::ADAPTER,
+                Contract::EFFECT
+            ));
+        }
         for (k, w) in &n.judgment {
             line.push_str(&format!(" {k}={w}"));
         }

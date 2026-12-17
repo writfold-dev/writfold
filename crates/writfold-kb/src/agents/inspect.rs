@@ -5,7 +5,7 @@
 //!
 //! The closure digest covers behaviour only: the profile's packet rule,
 //! model hint and instruction bytes, then each skill in listed order with
-//! its instruction bytes and plan, then the granted tools sorted. Comments
+//! its instruction bytes and plan, then the sorted tools and contracts. Comments
 //! and descriptions are not part of it.
 use super::invocation::Used;
 use super::refs::{self, Ref, Table};
@@ -92,6 +92,12 @@ pub fn digest(t: &Table, p: &Def) -> std::result::Result<String, String> {
     tools.sort();
     for tool in &tools {
         field("tool", tool.as_bytes());
+        let def = t
+            .find(DefKind::Tool, tool)
+            .ok_or_else(|| format!("missing tool {tool}"))?;
+        if let Some(contract) = def.contract {
+            field("contract", contract.digest().as_bytes());
+        }
     }
     Ok(format!("sha256:{}", crate::index::hex(&h.finalize())))
 }

@@ -39,7 +39,7 @@ pub fn fresh(cwd: &Path, out: &Path) -> Result<PathBuf> {
 }
 
 /// The package's digest: each file's name, length and bytes, in order.
-fn digest(files: &[(&'static str, Vec<u8>)]) -> String {
+pub(super) fn digest(files: &[(&'static str, Vec<u8>)]) -> String {
     let mut h = Sha256::new();
     for (name, bytes) in files {
         h.update(name.as_bytes());

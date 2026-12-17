@@ -1,7 +1,7 @@
 //! Tools, skills and agent profiles a person writes under `.writfold/`
 //! (#144, RFC 2026-11-25-agent-vocabulary):
 //!
-//! - `.writfold/tools/<id>.toml` (`writfold-tool/1`): `id`, `description`.
+//! - `.writfold/tools/<id>.toml` (`writfold-tool/1`): `id`, `description`, optional `contract`.
 //! - `.writfold/skills/<id>.toml` (`writfold-skill/1`): `tools`, at most
 //!   one `plan`, `needs`, and exactly one of `instructions` and
 //!   `instructions_file`.
@@ -14,12 +14,15 @@
 //! [`refs`] gathers. `agent inspect` records nothing; `agent prepare`
 //! ([`prepare`]) records an invocation ([`invocation`]) and writes a
 //! package ([`package`]). Nothing here starts a model.
+pub mod contract;
 pub mod inspect;
 pub mod invocation;
 pub mod manifest;
 pub mod package;
 pub mod prepare;
+pub mod read;
 pub mod refs;
+pub use read::check_read;
 pub mod shown;
 mod target;
 
@@ -126,6 +129,8 @@ pub struct Def {
     pub kind: DefKind,
     pub id: String,
     pub description: Option<String>,
+    /// Only on a tool declaration; never proof of a call.
+    pub contract: Option<contract::Contract>,
     pub tools: Vec<String>,
     /// A profile's skills, in their listed order.
     pub skills: Vec<String>,
