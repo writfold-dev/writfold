@@ -5,7 +5,7 @@ status: accepted
 implementation: in-progress
 authors: [Astra]
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-17
 issue: "https://github.com/writfold-dev/writfold/issues/452"
 milestone: "Writfold agent: witnessed reads"
 supersedes: []
@@ -246,6 +246,120 @@ cut and extent rules. A missing host event is not proof of inactivity. Keep
 and [#441](https://github.com/writfold-dev/writfold/issues/441)'s lookup
 separate from use. No gate gains evidence by logging a call.
 
+## Private read journal v1 (#452)
+
+**Design, not a shipped command or a public event format.** First exercise
+`review(binding, scripted_peer, journal)` in an offline integration test.
+The application supplies a trusted Core root and subject, explicit run and
+step, live profile, prepared invocation and verified package. Recheck those
+against Core, not just against the values from the original setup. The peer can
+supply only one complete call frame at a time, not those bindings or a path
+to state. Decode `repo.read` arguments per [the read amendment](2026-11-25-agent-vocabulary.md#one-offline-read-contract-146).
+For the [#451 receiver](../../fixtures/harness/witness/check.py), `id` and
+`tool` are envelope data; `path` and `lines` are the argument object. Bind
+both original frame and exact adapter payload, not a reconstructed transcript.
+Exercise two sequential calls in one turn before enabling concurrency.
+`inspect(session)` reopens without a peer or dispatch. Neither is a
+shell escape, a new `kb` verb or an implicit action of the read-only console.
+
+### Store and writer
+
+Use `$XDG_STATE_HOME/writfold/agent/sessions/<session>/journal.sqlite3`
+(default `$HOME/.local/state` only when the variable is absent). Read these
+from the trusted launcher, never from project configuration. Require an
+absolute local state root, outside the subject, KB, package and candidate;
+check actual directory identities and ancestors, not string prefixes.
+Session IDs are 16 host-random bytes as 32 lowercase hex digits. Create new,
+never reuse or interpolate a user path. Refuse symlinks, aliasing, unsafe
+ownership, a writable untrusted ancestor, non-private session directories
+or linked files. Agent-owned directories are 0700, files including sidecars
+0600. Trust the local user, kernel and local filesystem's locks and sync;
+not designed to authenticate a malicious owner or detect whole-store rollback.
+Never silently create an empty replacement on reopen.
+
+One exclusive OS lock on a separate `writer.lock` held for the session,
+not a PID file or timeout lease. Losing it stops dispatch. No competing
+writer or takeover by deleting the lock. SQLite `user_version=1`, rollback
+journal `DELETE`, `synchronous=EXTRA`, no extensions or attached databases.
+Verify settings, schema and integrity on open. Sync the parent when creating
+the store. A single `BEGIN IMMEDIATE` transaction appends with expected
+prior sequence and digest and updates the head; compare-and-swap failure
+leaves no visible transition. Force the pending row and one-use consumption
+together **before** calling out. An ambiguous commit outcome fences the
+writer; reopen and inspect rather than resending. Never wait for a tool,
+user or provider inside a transaction. A hot journal needs exclusive local
+recovery before inspecting; a read-only snapshot that cannot be verified
+is a gap.
+
+### Closed record grammar
+
+One database per session. `head(singleton,session,seq,digest)` has one row
+with `singleton=1`; `events(seq,prev,kind,body,digest)` is append-only,
+with `seq` the primary key. Both are STRICT tables. Sequences are contiguous
+positive signed 64-bit integers, starting at 1. Genesis has sequence 0 and
+32 zero digest bytes. Session is a 16-byte BLOB, kind an integer from the
+table below. `prev` and `digest` are 32-byte BLOBs. Hash `read-journal-v1`
+(ASCII), session, sequence (u64 big endian), previous digest, kind (u8),
+body byte length (u32 big endian), then the exact body bytes with SHA-256.
+Initialize the head and Open atomically; no usable empty session.
+Recompute the chain and compare the head, not just the last checksum. It
+is a corruption check, not a signature.
+
+`body` is a BLOB of at most 16384 bytes, one UTF-8 JSON array with the
+listed positions, no trailing value. No maps, floats, unknown tags or extra
+positions. `pin` means 64 lowercase hex SHA-256 digits over retained exact
+bytes; each composite pin includes its ASCII domain and length-framed fields
+in the order below. Use u64 big-endian lengths, unsigned integer fields as
+8 big-endian bytes, text as UTF-8, and binary IDs as raw bytes. An absent
+optional field is distinct from empty bytes (prefix 0 or 1 respectively).
+Do not collapse an unresolved field to a digest of empty bytes. These are
+private correlation keys, never the inspection-local indexes of `called`.
+
+| Kind | Body in order | Meaning |
+|---|---|---|
+| 1 Open | `[binding]` | First row only. `binding` pins KB identity, subject repository, object format and commit, run, step, invocation, package, policy, profile closure, adapter build and contract descriptor. |
+| 2 Request | `[attempt,identity,frame,args]` | Fresh 32-hex host attempt; `identity` pins binding, session, task, generation, turn, context generation, call, optional parent, attempt, actor, operation, scope, limits and exact arguments. `frame` and `args` are pins. Malformed input has null identity and args; only refusal may follow it. |
+| 3 Denied | `[attempt,reason,decision]` | Known refusal **before** dispatch, with the decision pin or null if unavailable. May fence a pending permit only while the live writer knows it did not call out. |
+| 4 Pending | `[attempt,decision,permit]` | Pins of the full authority reading and consumed one-use permit. Only the committing writer may dispatch once after its final recheck. |
+| 5 Started | `[attempt,identity,start]` | Matching adapter entry witness pin, not inferred from a grant, intent or elapsed time. |
+| 6 Outcome | `[attempt,identity,source,reply]` | After Started. `source` pins the verified raw observation or typed error; `reply` pins the exact adapter response, including an error response. |
+| 7 Cancel | `[attempt]` | Fence publication immediately; retain later starts and outcomes. Never evidence that execution did not occur. |
+| 8 Conflict | `[attempt,reason,observed]` | Pin of the conflicting observation, or null for loss. Freeze, keep earlier rows. |
+| 9 Included | `[attempt,context,packet,body]` | Context, ordered packet and final decoded-and-compared request body pins. Local inclusion only, never submission or acknowledgement. |
+| 10 Seal | `[inventory]` | Final row only; pin of all mediated adapters and reconciled attempts, in registration and sequence order. Never manufactured on restart. |
+
+Serialize cancellation, final recheck and publication through the same
+writer. For a two-call turn, append the Included rows for the entire ordered
+packet atomically, never one by one. A cancel or conflict at the fence
+stops the whole packet. An identical repeated observation is a no-op; a
+second different one is a conflict. After a gap or unknown commit, never
+synthesize Denied. An unsealed but valid prefix can still witness a start.
+No inspection can consume a permit or make the next request.
+
+Reason codes are `unbound`, `malformed`, `unsupported`, `moved`, `guard`,
+`capability`, `cancelled`, `limit`, `mismatch`, `lost`. Preserve the deciding
+site, authority inputs and rule references behind the decision pin, not a
+model-authored explanation. Distinguish those codes from storage faults
+(`busy`, `version`, `unsafe-root`, `full`, `io`, `corrupt`, `missing`) and
+from the adapter's `repo.read/1` errors. Never write a refusal into a broken
+store to paper over lost evidence. No saved bearer credentials, raw chat,
+provider body or file contents by default. Keep the fixed identity fields
+needed to resolve each pin in private bounded artifacts under the same root;
+commit each referenced artifact durably before its row. Missing artifacts
+leave unresolved evidence, not verified bytes. If retention disallows the
+original payload, a digest cannot reconstruct it. Cap at 4096 events and
+64 MiB retained artifacts per fixture session; on exhaustion stop, keep
+unresolved identities and report the gap. No automatic eviction or migration.
+
+Before wiring, prove the transition and silent fold under the [effect
+rules](2026-12-16-candidate-effects.md#decide-commit-dispatch-reconcile),
+including duplicate, cancel and denial-after-intent cases. Recheck live
+bindings outside the journal; historical equality never renews authority.
+Exercise wrong versions, torn/corrupt rows and sidecars, missing artifacts,
+unsafe roots, failed sync, lock contention, disk full and process death on
+both sides of each durable commit against a separate effect counter. The
+finite model below covers only a subset of these obligations.
+
 ## One read across a crash (#452)
 
 [NativeRead](../../spec/NativeRead.tla) isolates one dispatch from the
@@ -315,3 +429,4 @@ and #454 one provider, transport limits and exact response grammar.
 - 2026-12-16: Proposed the first review as a test of what the harness says
   to its model, with independent controls at both edges and no live dependency.
 - 2026-12-16: Accepted for staged implementation. Calibrate the independent controls first (#451); no production dispatch until the applicable proofs and protocol checks pass.
+- 2026-12-17: Accepted a private, single-writer read journal v1 and offline scripted entry point for #452. No command, writer or automatic resume enabled by this design.
