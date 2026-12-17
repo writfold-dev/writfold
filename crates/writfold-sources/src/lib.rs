@@ -1,4 +1,4 @@
-//! Pure, byte-preserving authored-document and citation syntax codecs.
+//! Pure syntax codecs for authored documents, citations and tool payloads.
 
 mod citation_fields;
 pub mod citations;
@@ -8,6 +8,7 @@ pub mod documents;
 pub mod frontmatter;
 mod line_range;
 pub mod material;
+pub mod read_contract;
 mod slice;
 mod unicode;
 mod unicode_data;

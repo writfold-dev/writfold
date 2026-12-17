@@ -6,7 +6,7 @@ implementation: partial
 authors:
   - tknawara
 created: 2026-11-25
-updated: 2026-11-26
+updated: 2026-12-17
 issue: https://github.com/writfold-dev/writfold/issues/143
 milestone: v0.6.0-dev.22
 supersedes: []
@@ -51,7 +51,7 @@ Nothing else is new. Which report decides, how a draft is withdrawn, what a
 statement about it means, when a step may advance and what a receiver
 accepts are all existing, proved behaviour.
 
-Not built by this RFC: schemas and effects for tools, harness bindings,
+Not built by the original slice (see [the read amendment](#one-offline-read-contract-146) below): schemas and effects for tools, harness bindings,
 budgets, delegation, an adapter for a particular harness, and any strict or
 authenticated boundary. Each has an owner in [Rollout](#rollout).
 
@@ -162,6 +162,100 @@ publications under the write lock.
 
 A proof about `bound` says the candidate is tied to a recorded invocation.
 It does not say a model ran, read its instructions or told the truth.
+
+## One offline read contract (#146)
+
+Accepted amendment, 17 December 2026. Start with one closed dialect, not
+an evaluator for arbitrary JSON Schema or project code. This specifies a
+consumer for [the witnessed turn](2026-12-16-witnessed-turn.md); the
+consumer, closure change and proofs are **not shipped** by this amendment.
+The [syntax codec](../../crates/writfold-sources/src/read_contract.rs) and
+[literal tests](../../crates/writfold-sources/tests/read_contract.rs) are
+implemented independently of them. `cargo test -p writfold-sources --test
+read_contract` exercises only that layer.
+
+### Proof obligations before wiring
+
+- `Calculus.Native.contract_iff` and the extracted `contract_implements`:
+  a current check requires a resolved match for each of the live invocation
+  (including run, step, package, policy and closure), operation profile
+  (including validator, adapter and effect), attempt and subject, request
+  bytes and observed reply bytes. Both parses must have succeeded under
+  that profile. Missing facts never pass. Distinguish known mismatch from
+  unknown; prove the all-matching case passes. Do not take `validated: bool`
+  from a worker. Use the existing three-valued conjunction and resolution
+  laws over a fixed inventory, not an empty caller-supplied list.
+- `extent_iff`: a text answer needs the exact requested source interval,
+  bytes and accounting for both omitted intervals. A well-formed error is
+  not a text answer. A matching syntax check alone neither establishes
+  source truth nor permits publication. Admission and the authenticated
+  source comparison remain separate #452 obligations.
+- Mutate away each identity, allow missing validators, check just one side,
+  reuse the last response on retry, equate an empty answer and an error,
+  accept an omitted byte or refuse every valid pair. Register claims, links
+  and mutants before the first caller. No new durable protocol: use #452's
+  intent/outcome journal and recovery tests, not a second report store.
+
+### Operation and trust boundary
+
+The proposed `writfold_kb::agents::check_read` library port takes the live
+Core invocation and prepared package, pending attempt with its independently
+resolved pins, and the exact complete request and reply byte slices observed
+at the adapter boundary. Before dispatch, parse the request and check its
+binding and authority separately. After observation reparse both retained
+slices, compare with the pending request and observed outcome, and re-read
+the live pins before publication. Return the facts with their first failing
+field (`missing`, `moved`, `unsupported`, `malformed`, `mismatch`), not a
+persistent pass bit. Recompute from retained evidence or say unknown. A
+supplied check report, model description or matching provider call ID is
+never a substitute. Preparation can check availability, **not future bytes**.
+This port does not execute tools, write the KB or advance a plan.
+
+`writfold-tool/1` may opt in with `contract = "repo.read/1"` on `repo.read`
+only. The dialect, `read-json/1` validator, `git-path/1` adapter and sole
+**declared** effect `read:pinned-blob` are fixed by that profile. No key
+means today's declaration only, not eligibility for the native adapter.
+Bind the contract name and the entire compiled profile descriptor (both
+shapes, limits, validator, adapter and effect) as length-framed bytes in
+the tool definition digest and hence the profile closure and run pin. Keep
+the unextended digest unchanged; descriptions remain non-semantic. Bind
+the executable build separately on the attempt. Change the version when
+behavior changes. No `$ref`, extension keywords, local includes, downloads
+or plugins: the transitive resource set is empty. Reject unknown profiles,
+fields or resources instead of ignoring them. The declaration confines
+nothing. Keep the existing `.writfold/harness/` mappings and guards.
+
+### `repo.read/1` syntax
+
+One UTF-8 JSON object in each direction, only JSON whitespace around it.
+No duplicate (even escaped) names, unknown fields, nulls or coercion. All
+numbers are unsigned decimal integer tokens. Counts and limits are bytes
+unless noted. The call ID and subject are host bindings outside the payload.
+
+- Request ≤8192: `{"path":"config","lines":1}`. Required `path` is a
+  nonempty slash-separated relative Git path ≤4096 without empty, `.`,
+  `..`, `.git` components, backslashes or ASCII controls. Optional one-based
+  `start` (default 1, maximum 16777216) and `lines` (default 200, 1–2000).
+- Reply ≤1048576: `{"text":"fallback=50\n","begin":0,"end":12,"size":30,"limit":"lines"}`
+  or `{"error":"absent"}`. All displayed keys required in their respective
+  form. `text` is UTF-8 without NUL, ≤131072; `begin`, `end`, `size` each
+  0–16777216. `limit` is `eof`, `lines` or `bytes`. Errors: `absent`,
+  `unreadable`, `binary`, `too-large`, `out-of-range`, `line-too-long`.
+  No partial JSON on a budget stop. A failure to obtain a complete frame
+  is a gap, not a synthetic error from the tool.
+- The syntax codec does **not** judge arithmetic or fidelity. #452 checks
+  `[begin,end)` against the verified blob, `size` and the requested lines,
+  preserving LF, CRLF and a final unterminated line. Account for `[0,begin)`
+  and `[end,size)` even when `limit` is `eof`. Empty file at start 1 has
+  empty text and three zero offsets. No split line or fabricated newline.
+  Host-scoped continuation and live re-admission are separate from syntax.
+
+Trust and test the pinned Serde JSON decoder, bounded object parser,
+profile byte gathering, hashing, Git and journal IO. Test reserved decoder
+keys, repeated fields, invalid UTF-8, oversized and truncated frames, a
+profile/validator swap and a structurally valid **wrong** digit. A private
+observation is not an authenticated external call, a gate or a shared
+execution-history entry.
 
 ## Motivation
 
@@ -646,3 +740,6 @@ Read as design inputs on 25 November 2026:
 - 2026-11-26: The scope line "the definitions a run's modes name join the
   run's policy pins" is built in v0.6.0-dev.25 (#161,
   [RFC](2026-11-26-pinned-agent-closures.md)) as `agent:<id>` pin entries.
+- 2026-12-17: Accepted #146's first consumer for #452: one closed, offline
+  read dialect. Syntax, current binding, execution and inclusion are four
+  different claims. No general schema engine or new binding directory.

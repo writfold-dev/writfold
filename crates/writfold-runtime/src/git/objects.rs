@@ -53,6 +53,7 @@ pub struct GitEntry {
 }
 
 impl GitEntry {
+    /// Regular file mode in the verified tree, independent of blob identity.
     pub fn mode(&self) -> u32 {
         self.mode
     }
