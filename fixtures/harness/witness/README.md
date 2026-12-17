@@ -70,5 +70,33 @@ The agent itself must project the packet, not change the shared run.
 `--plant` modifies a temporary copy only. A dependency feature requested by
 the agent must be detected in the paired Core build. A forbidden import of
 the agent from the CLI must fail compilation for the expected reason. These
-are offline regression controls, **not** a syscall trace, a credentialed
-Claude Code session, release qualification or proof about arbitrary gates.
+are offline regression controls. Without `--trace`, they do not observe
+syscalls.
+
+### Optional syscall check
+
+The pinned unit image has no tracer. Supply a trusted Linux x86-64 `strace`
+as a separate read-only mount. With the usual `WRITFOLD_TOOL_IMAGE` and
+`WRITFOLD_ATTEMPT` selected, from the repository root:
+
+```sh
+tracer=$(realpath "$(command -v strace)")
+sha256sum "$tracer"
+docker compose run --rm --no-deps -T -v "$tracer:/opt/trace:ro" unit \
+  python3 -I fixtures/harness/witness/standalone.py --trace /opt/trace --release
+```
+
+Omit `--release` for development. Tested with strace 7.3. No extra container
+capabilities, host networking, changes to the image or product dependencies
+are needed. Do not relax the isolation if the tracer cannot run. Record it
+as unrun. Use only with the disposable fixture, never a credentialed session.
+
+`trace_core.py` checks the loopback-only fixture and follows descendants,
+first catching a socket opened by a successful **child** of the control
+process. For each feature set it traces the warm-up handover and then Core
+startup, the handover and the Claude Code session-start hook before, during
+and after agent installation. A missing subject exec, incomplete task file,
+trace diagnostic, any `%network` or `io_uring` call or unknown trace line
+fails. Raw task files are temporary. This checks these executions only, not
+package preparation, a live Claude Code session, release qualification,
+arbitrary gate commands or all possible means of communication.

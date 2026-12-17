@@ -88,7 +88,7 @@ def planted(tmp, flags):
     print('caught illegal application import: rustc E0432')
 
 
-def exercise(tmp, core, agent):
+def exercise(tmp, core, agent, tracer):
     root = tmp / 'kb'
     root.mkdir()
     install = tmp / 'bin'
@@ -100,11 +100,18 @@ def exercise(tmp, core, agent):
            'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull, 'WRITFOLD_KB': str(root)}
     _, run, _, _ = FIXTURE['prepare'](root, binary, True)
 
+    trace = runpy.run_path(str(KIT / 'trace_core.py')) if tracer else None
+    if trace:
+        trace['calibrate'](tracer, root, env)
+
     def output(*args, data=None):
+        if trace and args[0] == CORE:
+            return trace['checked'](tracer, args, root, env, data)
         return subprocess.check_output(args, cwd=root, env=env, input=data, timeout=20)
 
     def inspect(present):
         require(bool(shutil.which(AGENT, path=env['PATH'])) == present, 'wrong install')
+        require(output(CORE, '--version').startswith(b'writfold '), 'wrong Core startup')
         packet = output(CORE, 'kb', 'resume', run, '--packet')
         require(b'packet=complete' in packet and b'Started' in packet, packet)
         hook = output(CORE, 'kb', 'hook', 'session-start',
@@ -129,6 +136,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--release', action='store_true')
     parser.add_argument('--plant', action='store_true')
+    parser.add_argument('--trace', type=Path, help='absolute path of an external strace')
     args = parser.parse_args()
     profile = ['--release'] if args.release else []
     with tempfile.TemporaryDirectory() as directory:
@@ -144,6 +152,6 @@ if __name__ == '__main__':
             print('static musl, unchanged Core features:', flags or 'default', flush=True)
             case = tmp / ('all' if '--all-features' in flags else 'default')
             case.mkdir()
-            exercise(case, alone, bins[AGENT])
+            exercise(case, alone, bins[AGENT], args.trace)
         if args.plant:
             planted(tmp, profile)
