@@ -430,6 +430,32 @@ abstracts the guards and binding, `journal` the intact prefix. No claim
 about filesystem durability, multiple writers, provider delivery or progress.
 Test those assumptions separately rather than treating this as an adapter run.
 
+## A two-read packet across the publication fence (#452)
+
+The same command checks [NativePacket](../../spec/NativePacket.tla) with
+[its own bounds](../../spec/NativePacket.cfg). Start the second read only
+after the first returned text. Either may finish with an error. Even if
+both have identical text, their ordered attempts, identities and sources
+must survive the final local packet transaction. A single repeated receipt
+can name **either** attempt, including the first while the second is in
+flight. Compare the journal with independent first observations. Exact
+duplicates add nothing; a changed source, reply or identity fences the
+packet without replacing the first observation. Cancellation of either
+member also stops the packet, not retention of an in-flight result.
+Recovery may observe a committed pair but cannot create one.
+
+Eleven controls break those properties separately: accept a foreign
+identity, ignore a changed source, append a duplicate, overwrite a receipt,
+lose a late result, publish one row, swap rows, count an error as text,
+check only the last cancellation, ignore conflict or publish on recovery.
+Require reachable recovery of a pair, a late second outcome after cancelling
+the first member, a duplicate followed by success and a conflict after both
+outcomes. This is a safety model of two sequential starts and one restart,
+not a liveness argument. `Enter` assumes admission; the single-read model
+examines that boundary. `Publish` assumes one atomic transaction. Test
+SQLite and the ordered body separately before trusting those assumptions.
+The text-only success path says nothing about delivering error notices.
+
 ## Qualification and fallback
 
 For #454 put a standalone loopback endpoint **after the real client codec**.
