@@ -95,6 +95,64 @@ def cells(args, root):
         tmux('kill-server')
 
 
+def latency(root, kb, cols, warmth):
+    # Measure outside the app. Include both tmux clients and the emulator;
+    # a timestamp on a render request does not establish painted cells.
+    socket = root / f'latency-{cols}-{warmth}.sock'
+
+    def tmux(*command):
+        return subprocess.check_output(['tmux', '-S', socket, '-f', '/dev/null', *command],
+                                       timeout=5).decode('utf8')
+
+    def painted(draft, result=None):
+        deadline = time.monotonic() + 8
+        while time.monotonic() < deadline:
+            rows = tmux('capture-pane', '-p').splitlines()
+            if len(rows) != 28 or not rows[-2].startswith('╭─ read-only'):
+                continue
+            if result and not (rows[0].startswith('● Core exit 0') and rows[0].endswith(result)):
+                continue
+            for pos, row in enumerate(rows[:-2]):
+                if row.startswith('❯') and row[2:] + ''.join(s[2:] for s in rows[pos+1:-2]) == draft:
+                    return time.monotonic()
+        raise RuntimeError(('lost input or missing paint', draft, result, rows))
+
+    started = time.monotonic()
+    tmux('new-session', '-d', '-x', str(cols), '-y', '28', AGENT, '--kb', kb, '--run', RUN)
+    try:
+        first = painted('')
+        tmux('send-keys', '-l', '界')
+        usable = painted('界')
+        painted('界', '/packet')
+        tmux('send-keys', 'BSpace')
+        painted('')
+        samples = []
+        for turn in range(10):
+            query = '/packet' if turn % 2 else '/find harbor-api'
+            tmux('send-keys', query, 'Enter')
+            draft = ''
+            for key in 'abc界123XYZ':
+                before = time.monotonic()
+                tmux('send-keys', '-l', key)
+                draft += key
+                samples.append((painted(draft) - before) * 1000)
+            # Cross the event pump's per-frame batch size and wrap the prompt.
+            burst = '0123456789' * 13
+            tmux('send-keys', '-l', burst)
+            painted(draft + burst, query)
+            tmux('send-keys', 'Escape')
+            painted('')
+        samples.sort()
+        print(f'{cols} cols {warmth}: prompt={(first-started)*1000:.1f} ms, '
+              f'first key visible={(usable-started)*1000:.1f} ms from launch; '
+              f'{len(samples)} keys p50={samples[49]:.1f} p95={samples[94]:.1f} '
+              f'max={samples[-1]:.1f} ms, 10 bursts intact', flush=True)
+        if samples[94] >= 50:
+            raise RuntimeError('local p95 at or above 50 ms')
+    finally:
+        tmux('kill-server')
+
+
 def check(root):
     os.chdir(root)
     os.environ.update(HOME=str(root), GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull,
@@ -126,6 +184,13 @@ def check(root):
         drive(args, width)
     if '--tmux' in sys.argv:
         cells(args, root)
+    if '--latency' in sys.argv:
+        for cols in (60, 120):
+            fresh = root / f'clean-{cols}'
+            subprocess.run(['git', 'clone', '-q', '--no-local', kb, fresh], check=True, timeout=10)
+            for warmth in ('fresh-clone', 'repeat'):
+                latency(root, fresh, cols, warmth)
+            subprocess.run(['git', 'diff', '--exit-code', 'HEAD'], cwd=fresh, check=True, timeout=5)
     subprocess.run(['git', 'diff', '--exit-code', 'HEAD'], cwd=kb, check=True, timeout=5)
 
 

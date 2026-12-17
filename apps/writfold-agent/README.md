@@ -33,4 +33,16 @@ In the console:
 and a real PTY. To check painted cells with an independent terminal emulator,
 run `python3 -I apps/writfold-agent/tests/console.py /path/to/writfold-agent --tmux`
 from the repository root with tmux installed. This uses a private socket and
-a temporary KB. It isn't the [streaming latency qualification](../../docs/rfcs/2026-12-16-native-agent.md#the-first-screen).
+a temporary KB.
+
+For a local responsiveness check, append `--latency`. Use a release build.
+At 60 and 120 columns the test starts with a fresh clone, then reopens it.
+This does not drop OS caches. It times launch to the first prompt and first
+visible key, then alternates `/find harbor-api` and `/packet` ten times per
+session. Typing starts immediately after submission, without waiting for
+Core. Each session checks 100 individual keystrokes (including `界`) and
+ten 130-key bursts against the exact draft in tmux, including wrapped rows.
+The local 50 ms p95 check includes starting the send and capture clients;
+it measures terminal cells, not photons, Core completion or network latency.
+It isn't the [streaming latency qualification](../../docs/rfcs/2026-12-16-native-agent.md#the-first-screen):
+no provider stream, worker activity or tool-output flood is simulated.
