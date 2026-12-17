@@ -174,7 +174,10 @@ consumer for [the witnessed turn](2026-12-16-witnessed-turn.md). The
 [three proof links](../../proofs/Writfold/Conform/Read.lean) are implemented.
 Run `cargo test -p writfold-sources --test read_contract` for syntax;
 `cargo test -p writfold-kb --test agent_contract --test agent_read` for
-the closure and a deterministic, in-memory adapter exchange. No journal,
+the closure and deterministic exchanges including a real pinned Git read
+with a dirty checkout. `cargo test -p writfold-sources --test read_project`
+checks the [reply writer](../../crates/writfold-sources/src/read_contract/project.rs).
+No journal,
 production dispatch or authenticated execution history is implied.
 
 ### Proof obligations before wiring
@@ -285,6 +288,11 @@ unless noted. The call ID and subject are host bindings outside the payload.
   preserving LF, CRLF and a final unterminated line. Account for `[0,begin)`
   and `[end,size)` even when `limit` is `eof`. Empty file at start 1 has
   empty text and three zero offsets. No split line or fabricated newline.
+  LF terminates a line without creating a phantom successor. A lone CR
+  is data. Check size and NUL-free UTF-8 on the whole source, not just
+  the requested lines. Prefer `eof` on an exact fit, then `lines` when the
+  requested count was reached. Otherwise stop before a whole line would
+  exceed the text cap: `bytes` if any line fit, `line-too-long` if none did.
   Host-scoped continuation and live re-admission are separate from syntax.
 
 Trust and test the pinned Serde JSON decoder, bounded object parser,

@@ -2,6 +2,8 @@
 mod agent_support;
 #[path = "plan_deliver/helpers.rs"]
 mod helpers;
+#[path = "agent_read/pinned.rs"]
+mod pinned;
 mod support;
 
 use agent_support::{PLAN, TOOL, prepare, setup};

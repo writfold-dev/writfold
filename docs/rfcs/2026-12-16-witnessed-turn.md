@@ -276,6 +276,13 @@ Prove three total links in `Writfold.Conform.Read` before use. Their
   consumes the ticket in the intent transaction. Never reuse an index
   across inspections. Missing or ambiguous identity is not a match.
 
+The [pinned fixture](../../crates/writfold-kb/tests/agent_read/pinned.rs)
+uses `GitRepository::read_path`, the whole-line JSON writer, Core's live
+contract check and the extracted `extent` kernel against independently
+specified source bytes and offsets. It tests a same-length digit change
+that passes syntax and binding but not the byte check. The test calls the
+adapter directly, not via an admitted, journaled broker.
+
 These are distinct checks: contract syntax cannot authorize a read, and a
 pre-dispatch decision cannot certify the outcome. Parsing, exact identity
 and candidate gathering, digests, physical containment, guard inventory,

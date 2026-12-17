@@ -1,7 +1,9 @@
 //! `repo.read/1` payload syntax (#146). No IO and no judgment about a
-//! source, attempt, extent, permission or current contract binding.
+//! source's authenticity, attempt, permission or current contract binding.
+mod project;
 use crate::CodecError;
-use serde::Deserialize;
+pub use project::{encode_failure, project};
+use serde::{Deserialize, Serialize};
 
 /// Closed dialect descriptor. Bind these exact bytes, not just the tool ID.
 /// No schema evaluator, external references or customizable keywords.
@@ -13,6 +15,7 @@ response<=1048576 text=utf8-no-nul:0..131072 begin,end,size=0..16777216 limit=eo
 or error=absent|unreadable|binary|too-large|out-of-range|line-too-long\n";
 
 const MAX_SOURCE: u32 = 16_777_216;
+const MAX_TEXT: usize = 131_072;
 
 /// Decoded arguments, not a filesystem capability.
 #[derive(Debug, PartialEq, Eq)]
@@ -46,7 +49,8 @@ pub enum Response {
 }
 
 /// Reported stopping point, not proof of completeness.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Limit {
     /// Reached the end, possibly starting after an omitted prefix.
     Eof,
@@ -57,7 +61,8 @@ pub enum Limit {
 }
 
 /// Closed error vocabulary for a single read.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum Failure {
     /// The exact path was not in the named tree.
     Absent,
@@ -172,7 +177,7 @@ pub fn response(bytes: &[u8]) -> Result<Response, CodecError> {
         return Ok(Response::Error(kind));
     }
     let row: Slice = serde_json::from_slice(bytes).map_err(malformed)?;
-    if row.text.len() > 131_072 || row.text.contains('\0') {
+    if row.text.len() > MAX_TEXT || row.text.contains('\0') {
         return Err(CodecError::malformed("invalid read text"));
     }
     if [row.begin, row.end, row.size]
