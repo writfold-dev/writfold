@@ -2,6 +2,28 @@
 # Checked by laws/law_coverage.py; docs/writfold/laws.md is generated from it.
 
 [[local]]
+type = "native.read.Stop"
+why = "a line scanner's stopping cause, not a judgment; stopOf preserves all three tags"
+
+[[link]]
+function = "native.read.contract"
+implements = "Calculus.Native.contract"
+theorem = "Writfold.Core.Conform.contract_implements"
+laws = ["Calculus.Native.contract_iff", "Calculus.Native.contract_mismatch"]
+
+[[link]]
+function = "native.read.extent"
+implements = "Calculus.Native.extent"
+theorem = "Writfold.Core.Conform.extent_implements"
+laws = ["Calculus.Native.extent_iff"]
+
+[[link]]
+function = "native.read.admit"
+implements = "Calculus.Native.admit"
+theorem = "Writfold.Core.Conform.read_admit_implements"
+laws = ["Calculus.Native.admit_exact", "Calculus.Native.approval_narrows"]
+
+[[local]]
 type = "native.Observation"
 why = "an input row of the broker inventory, not a verdict or lifecycle; observationOf preserves each evidence class and its exact key"
 

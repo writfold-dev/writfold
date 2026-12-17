@@ -17,6 +17,16 @@ This complements, and does not replace, the existing layers:
 
 ## What is proved today
 
+**Direct reads (#146, #452).** `native::read::contract` requires all ten
+binding and syntax facts, `extent` checks the actual returned byte interval
+including the stop tag, and `admit` applies a closed posture at both sites.
+`Calculus/Read.lean` proves the omitted prefix and suffix reconstruct the
+whole source with exactly the returned bytes. `Conform/Read.lean` proves
+all three extracted operations including slice bounds. Identifying the
+source, selecting lines, resolving approvals and gathering guard facts are
+outside those proofs. A matching contract is neither admission nor a claim
+that a model received the result.
+
 **Native start evidence (#452, kernel only).** `native::called` searches
 one reconciled inventory for an exact adapter-start witness. The extracted
 loop preserves the search on the unread suffix, including completeness

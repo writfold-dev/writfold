@@ -246,6 +246,41 @@ cut and extent rules. A missing host event is not proof of inactivity. Keep
 and [#441](https://github.com/writfold-dev/writfold/issues/441)'s lookup
 separate from use. No gate gains evidence by logging a call.
 
+## First read checks (#146, #452)
+
+Prove three total links in `Writfold.Conform.Read` before use. Their
+`Calculus.Native` laws are scoped to **one direct read**, not delegation:
+
+- `contract_iff` and `contract_mismatch`: the ten named inputs are the
+  exact invocation (including run and step), current policy/closure,
+  package, complete operation profile (including validator, adapter and
+  effect), attempt, subject, retained request and reply identities and the
+  two syntax observations. A known mismatch wins over missing evidence.
+  The all-matching case must pass. Mutate each input away separately.
+- `extent_iff`: require a text result with the same offsets and stopping
+  reason as the independent requested range, the entire blob length, valid
+  bounds, and the exact byte substring. A non-text result cannot stand for
+  an empty slice. Mutate the end, source length, stop and byte comparison.
+  The line scanner that computes the requested range, including its byte
+  and line caps, is tested separately; the kernel checks its projection,
+  not that the chosen lines are right.
+- `admit_exact` and `approval_narrows`: take fixed prerequisites for a
+  direct call (live binding, decoded request, actor grant, covered target,
+  containment and active generation), then the strictest of delivery and
+  rule sites with closed posture. Only a resolved, exact and unused answer
+  to the combined Ask can discharge it. No approval overrides a refusal,
+  nor can a no-match grant a missing capability. Mutate either site away,
+  open an undecided site, skip a prerequisite or accept a different answer.
+  Test all guard basis pairs. The host resolves the full ask identity
+  (including argument, authority and generation) in one inspection and
+  consumes the ticket in the intent transaction. Never reuse an index
+  across inspections. Missing or ambiguous identity is not a match.
+
+These are distinct checks: contract syntax cannot authorize a read, and a
+pre-dispatch decision cannot certify the outcome. Parsing, exact identity
+and candidate gathering, digests, physical containment, guard inventory,
+clocks, one-use storage and actual dispatch are outside these links.
+
 ## Private read journal v1 (#452)
 
 **Design, not a shipped command or a public event format.** First exercise

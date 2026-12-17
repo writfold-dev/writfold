@@ -22,6 +22,15 @@ def allowedAxioms : List Name := [``propext, ``Classical.choice, ``Quot.sound]
 (`mutants.py` refuses to run when one is missing here), and the headline
 statements of each kernel (docs/writfold/aeneas.md). -/
 def claims : List Name := [
+  -- Direct read checks (#146, #452)
+  ``Calculus.Native.contract_iff,
+  ``Calculus.Native.contract_mismatch,
+  ``Calculus.Native.extent_iff,
+  ``Calculus.Native.admit_exact,
+  ``Calculus.Native.approval_narrows,
+  ``Writfold.Core.Conform.contract_implements,
+  ``Writfold.Core.Conform.extent_implements,
+  ``Writfold.Core.Conform.read_admit_implements,
   -- Native start evidence (#452)
   ``Calculus.Native.called_iff,
   ``Calculus.Native.absent_needs_closed,

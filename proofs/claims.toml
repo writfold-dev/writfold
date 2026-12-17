@@ -17,6 +17,43 @@ mutant_roots = ["Writfold.lean"]
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/native/read.rs"
+function = "contract"
+lean = "writfold_core.native.read.contract"
+theorems = ["Writfold.Core.Conform.contract_implements"]
+total = "Writfold.Core.Conform.contract_implements"
+mutants = [
+  "read-no-invocation", "read-no-closure", "read-no-package", "read-no-profile",
+  "read-no-attempt", "read-no-subject", "read-no-request", "read-no-reply",
+  "read-no-input-shape", "read-no-output-shape", "read-contract-never",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/read.rs"
+function = "extent"
+lean = "writfold_core.native.read.extent"
+theorems = ["Writfold.Core.Conform.extent_implements"]
+total = "Writfold.Core.Conform.extent_implements"
+subsumes = ["TAU-P003"]
+mutants = [
+  "read-not-text", "read-size", "read-begin", "read-end", "read-stop", "read-ignore-bytes",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/read.rs"
+function = "admit"
+lean = "writfold_core.native.read.admit"
+theorems = ["Writfold.Core.Conform.read_admit_implements"]
+total = "Writfold.Core.Conform.read_admit_implements"
+mutants = [
+  "read-no-grant", "read-inactive", "read-skip-delivery", "read-skip-rules",
+  "read-open", "read-other-approval", "read-override-deny", "read-deny-all",
+]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/native.rs"
 function = "called"
 lean = "writfold_core.native.called"

@@ -57,6 +57,14 @@ class CoreMutant:
 CALCULUS = PROOFS / "Calculus"
 
 CORE_MUTANTS = (
+    CoreMutant("read-law-drop-reply", "Read.lean", "c.subject, c.request, c.reply, c.inputShape",
+               "c.subject, c.request, c.inputShape",
+               ("Calculus.Native.contract_iff", "Calculus.Native.contract_mismatch")),
+    CoreMutant("read-law-length-alone", "Read.lean",
+               "(source.drop w.first).take (w.last - w.first) = text)",
+               "text.length = w.last - w.first)", ("Calculus.Native.extent_iff",)),
+    CoreMutant("read-law-any-answer", "Read.lean", "approval = some k then",
+               "approval ≠ none then", ("Calculus.Native.admit_exact", "Calculus.Native.approval_narrows")),
     CoreMutant("native-grant-is-a-witness", "Native.lean",
                "(decide (.started k ∈ xs))", "(decide (.grant ∈ xs))",
                ("Calculus.Native.called_iff", "Calculus.Native.absent_needs_closed")),

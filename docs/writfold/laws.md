@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=231 declared_out=220 remainder=0 of 451`
+`LAW_COVERAGE judged=234 declared_out=220 remainder=0 of 454`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1107,6 +1107,65 @@ unscoped_applies : Site.applies .yes .no = true
 ```
 
 - Derived: the definition of Site.applies
+
+## Direct read: contract, exact range and closed admission (laws R, U and S)
+
+From `proofs/Calculus/Read.lean`.
+
+### `Calculus.Native.contract_iff`
+
+A current pair requires all bindings and both observed shapes.
+
+```lean
+contract_iff (c : Contract) : contract c = .yes ↔ c.invocation = .yes ∧ c.closure = .yes ∧ c.package = .yes ∧ c.profile = .yes ∧ c.attempt = .yes ∧ c.subject = .yes ∧ c.request = .yes ∧ c.reply = .yes ∧ c.inputShape = .yes ∧ c.outputShape = .yes
+```
+
+- Implemented by: `native.read.contract`
+- Caught by: `read-law-drop-reply`
+
+### `Calculus.Native.contract_mismatch`
+
+Any known mismatch decides, even alongside unavailable evidence.
+
+```lean
+contract_mismatch (c : Contract) : contract c = .no ↔ c.invocation = .no ∨ c.closure = .no ∨ c.package = .no ∨ c.profile = .no ∨ c.attempt = .no ∨ c.subject = .no ∨ c.request = .no ∨ c.reply = .no ∨ c.inputShape = .no ∨ c.outputShape = .no
+```
+
+- Implemented by: `native.read.contract`
+- Caught by: `read-law-drop-reply`
+
+### `Calculus.Native.extent_iff`
+
+The whole length and both omitted boundaries are accounted for; the returned bytes must be the exact interval, not merely the right length.
+
+```lean
+extent_iff (source : List α) (w : Span) (reported : Option Span) (size : Nat) (text : List α) : extent source w reported size text = true ↔ reported = some w ∧ size = source.length ∧ w.first ≤ w.last ∧ w.last ≤ source.length ∧ source.take w.first ++ text ++ source.drop w.last = source ∧ text.length = w.last - w.first
+```
+
+- Implemented by: `native.read.extent`
+- Caught by: `read-law-length-alone`
+
+### `Calculus.Native.admit_exact`
+
+Permission requires all six prerequisites and a resolved call. Only a matching answer can discharge a question, and neither site can be skipped.
+
+```lean
+admit_exact (a : Authority) (call approval : Option α) : admit a call approval = .pass ↔ a.live = .yes ∧ a.decoded = .yes ∧ a.granted = .yes ∧ a.covered = .yes ∧ a.contained = .yes ∧ a.active = .yes ∧ call ≠ none ∧ (Decision.join (Site.decide a.delivery .deny) (Site.decide a.rules .deny) = .pass ∨ Decision.join (Site.decide a.delivery .deny) (Site.decide a.rules .deny) = .ask ∧ approval = call)
+```
+
+- Implemented by: `native.read.admit`
+- Caught by: `read-law-any-answer`
+
+### `Calculus.Native.approval_narrows`
+
+An approval changes only a matching Ask; it cannot change a denial.
+
+```lean
+approval_narrows (a : Authority) (call approval : Option α) (changed : admit a call approval ≠ admit a call none) : admit a call none = .ask ∧ approval = call ∧ call ≠ none
+```
+
+- Implemented by: `native.read.admit`
+- Caught by: `read-law-any-answer`
 
 ## Referents and the asset boundary (laws R and A)
 
@@ -5423,6 +5482,9 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `listing.each` | `Calculus.Enumerates` | `Writfold.Core.Conform.each_implements` |
 | `miss.propose` | `Calculus.nameable` | `Writfold.Core.Conform.propose_implements` |
 | `native.called` | `Calculus.Native.called` | `Writfold.Core.Conform.called_implements` |
+| `native.read.admit` | `Calculus.Native.admit` | `Writfold.Core.Conform.read_admit_implements` |
+| `native.read.contract` | `Calculus.Native.contract` | `Writfold.Core.Conform.contract_implements` |
+| `native.read.extent` | `Calculus.Native.extent` | `Writfold.Core.Conform.extent_implements` |
 | `ontology.asset_fields.field_problem` | `Calculus.assetFields` | `Writfold.Core.Conform.asset_fields_implements` |
 | `ontology.candidates.check` | `Calculus.Ontology.check` | `Writfold.Core.Conform.wf_check_implements` |
 | `ontology.well_formed` | `Calculus.search` | `Writfold.Core.Conform.well_formed_implements` |

@@ -37,6 +37,7 @@ SECTIONS = {
     "Native.lean": "Native broker observations: a witnessed start and the scope of a negative answer (laws U and P)",
     "Evidence.lean": "Evidence: classes, policy, one record decides",
     "Site.lean": "Sites and postures (law S)",
+    "Read.lean": "Direct read: contract, exact range and closed admission (laws R, U and S)",
     "Referent.lean": "Referents and the asset boundary (laws R and A)",
     "Knowledge.lean": "Knowledge: knowing more only refines",
     "Entity.lean": "The sorts: what Writfold's records are",

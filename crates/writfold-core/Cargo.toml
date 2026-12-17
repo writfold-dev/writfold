@@ -281,6 +281,9 @@ start_from = [
     "writfold_core::route::listed",
     "writfold_core::route::permutation",
     "writfold_core::native::called",
+    "writfold_core::native::read::contract",
+    "writfold_core::native::read::extent",
+    "writfold_core::native::read::admit",
 ]
 
 

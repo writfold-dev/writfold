@@ -2,6 +2,8 @@
 //! reconciled inventory, never permission to dispatch a call.
 use crate::guard::Fact;
 
+pub mod read;
+
 /// One observation. Keys are positions in the same inspection's table of
 /// exact, resolved identities, not provider IDs or truncated digests.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

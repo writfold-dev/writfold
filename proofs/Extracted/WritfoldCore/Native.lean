@@ -23,7 +23,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::called]: loop body 0:
-    Source: 'crates/writfold-core/src/native.rs', lines 30:4-46:1
+    Source: 'crates/writfold-core/src/native.rs', lines 32:4-48:1
     Visibility: public -/
 @[rust_loop_body]
 def native.called_loop.body
@@ -59,7 +59,7 @@ def native.called_loop.body
     else ok (done guard.Fact.Unknown)
 
 /-- [writfold_core::native::called]: loop 0:
-    Source: 'crates/writfold-core/src/native.rs', lines 30:4-46:1
+    Source: 'crates/writfold-core/src/native.rs', lines 32:4-48:1
     Visibility: public -/
 @[rust_loop]
 def native.called_loop
@@ -73,7 +73,7 @@ def native.called_loop
     (complete, index)
 
 /-- [writfold_core::native::called]:
-    Source: 'crates/writfold-core/src/native.rs', lines 24:0-46:1
+    Source: 'crates/writfold-core/src/native.rs', lines 26:0-48:1
     Visibility: public -/
 def native.called
   (key : Option Std.Usize) (sealed : Bool) (rows : Slice native.Observation) :
