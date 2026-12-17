@@ -57,6 +57,15 @@ class CoreMutant:
 CALCULUS = PROOFS / "Calculus"
 
 CORE_MUTANTS = (
+    CoreMutant("native-grant-is-a-witness", "Native.lean",
+               "(decide (.started k ∈ xs))", "(decide (.grant ∈ xs))",
+               ("Calculus.Native.called_iff", "Calculus.Native.absent_needs_closed")),
+    CoreMutant("native-pending-is-complete", "Native.lean",
+               "decide (.pending ∉ xs ∧ .gap ∉ xs)", "decide (.gap ∉ xs)",
+               ("Calculus.Native.absent_needs_closed",)),
+    CoreMutant("native-unresolved-means-no", "Native.lean",
+               "| none => .unknown", "| none => .no",
+               ("Calculus.Native.unresolved_unknown",)),
     CoreMutant("admits-unknown", "Word.lean",
                "def admits : Tri → Bool\n  | yes => true\n  | _ => false",
                "def admits : Tri → Bool\n  | yes => true\n  | unknown => true\n  | _ => false",

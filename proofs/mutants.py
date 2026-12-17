@@ -38,6 +38,25 @@ class Mutant:
 
 
 MUTANTS = (
+    # Native starts (#452): both an unjustified positive and a false negative matter.
+    Mutant("native-other-key", "native.rs", "if actual == wanted", "if actual != wanted",
+           ("Writfold.Core.Conform.called_loop_spec",)),
+    Mutant("native-grant-starts", "native.rs", "Observation::Grant | Observation::Denied => {}",
+           "Observation::Grant => return Fact::Met, Observation::Denied => {}",
+           ("Writfold.Core.Conform.called_loop_spec",)),
+    Mutant("native-denial-starts", "native.rs", "Observation::Grant | Observation::Denied => {}",
+           "Observation::Denied => return Fact::Met, Observation::Grant => {}",
+           ("Writfold.Core.Conform.called_loop_spec",)),
+    Mutant("native-lost-intent", "native.rs", "Observation::Pending | Observation::Gap => complete = false,",
+           "Observation::Pending => {}, Observation::Gap => complete = false,",
+           ("Writfold.Core.Conform.called_loop_spec",)),
+    Mutant("native-early-gap", "native.rs", "Observation::Pending | Observation::Gap => complete = false,",
+           "Observation::Pending => complete = false, Observation::Gap => return Fact::Unknown,",
+           ("Writfold.Core.Conform.called_loop_spec",)),
+    Mutant("native-no-seal", "native.rs", "let mut complete = sealed;", "let mut complete = true;",
+           ("Writfold.Core.Conform.called_implements",)),
+    Mutant("native-no-key", "native.rs", "return Fact::Unknown;", "return Fact::Unmet;",
+           ("Writfold.Core.Conform.called_implements",)),
     # catalog (#84): a foreign slot is never written; a collision is a conflict
     Mutant("catalog-foreign-replaced", "catalog.rs",
            '        Owner::Foreign => {\n            if slot.wanted {\n                Action::Conflict\n            } else {\n                Action::Keep\n',

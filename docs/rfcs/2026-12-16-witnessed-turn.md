@@ -186,6 +186,32 @@ and a failed post-write. Optional enrichment has deadlines and byte limits;
 its failure is visible but cannot relax a required decision. It cannot run
 a checker implicitly or recursively authorize itself.
 
+## First kernel: a start, not a permission (#452)
+
+Prove `Calculus.Native.called_iff` and `absent_needs_closed` first. The
+operation takes an optional resolved query key, an explicit seal and an
+ordered inventory of observations. `yes` iff the key resolves and the
+inventory contains an adapter start for that key. `no` iff it resolves,
+the inventory is sealed without gaps or unresolved intents and there is
+no such start. Otherwise `unknown`. Also require a witness to survive a
+gap, no positive from a grant or denial, no negative from an unresolved
+query, and a total `_implements` link for the extracted search. Mutate
+identity, authorisation vs start, lost intent, missing seal and a search
+that stops at a gap. Check empty and singleton scopes and every short
+ordering against a second definition.
+
+The key is an interned position, **not** a shortened hash or an ID from
+the model. In one inspection, compare the entire resolved identity tuple
+(session, task, generations, invocation, run, step, attempt, adapter,
+operation, arguments and snapshot) before interning. Never persist an
+index across inventories. The tested gather retains gap details and
+positions for display, emits a gap for any unaccounted sequence or
+adapter and never emits a start from a conflicting or unbound identity.
+An intent is pending until reconciled, not a permanent gap beside its
+known denial. A confirmed start with a lost outcome can contribute both a
+start and a gap. This kernel neither authenticates these facts nor permits
+dispatch, publication or replay.
+
 ## Witnesses and gaps
 
 Proposed [claims register](../guide/assurance.md#claims-register) rows for

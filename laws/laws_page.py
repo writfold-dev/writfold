@@ -34,6 +34,7 @@ NAMESPACE = re.compile(r"^namespace\s+(?P<name>\S+)")
 SECTIONS = {
     "Word.lean": "Words, decisions and admission",
     "Account.lean": "The accounted universe (law U)",
+    "Native.lean": "Native broker observations: a witnessed start and the scope of a negative answer (laws U and P)",
     "Evidence.lean": "Evidence: classes, policy, one record decides",
     "Site.lean": "Sites and postures (law S)",
     "Referent.lean": "Referents and the asset boundary (laws R and A)",

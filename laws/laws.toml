@@ -1,6 +1,16 @@
 # The register of the calculus's links (#206, docs/rfcs/2026-11-27-calculus-in-lean.md).
 # Checked by laws/law_coverage.py; docs/writfold/laws.md is generated from it.
 
+[[local]]
+type = "native.Observation"
+why = "an input row of the broker inventory, not a verdict or lifecycle; observationOf preserves each evidence class and its exact key"
+
+[[link]]
+function = "native.called"
+implements = "Calculus.Native.called"
+theorem = "Writfold.Core.Conform.called_implements"
+laws = ["Calculus.Native.called_iff", "Calculus.Native.absent_needs_closed", "Calculus.Native.unresolved_unknown"]
+
 [[word]]
 type = "guard.Fact"
 core = "Calculus.Tri"

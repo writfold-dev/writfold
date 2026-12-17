@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=230 declared_out=220 remainder=0 of 450`
+`LAW_COVERAGE judged=231 declared_out=220 remainder=0 of 451`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -569,6 +569,43 @@ set_aside_needs_present (s : Bool) : account false s false = .remainder
 
 - Implemented by: `account.member`
 - Caught by: `account-other-bytes`, `account-set-aside-judges`
+
+## Native broker observations: a witnessed start and the scope of a negative answer (laws U and P)
+
+From `proofs/Calculus/Native.lean`.
+
+### `Calculus.Native.called_iff`
+
+A matching start suffices, even in a broken or still open inventory. Permission, refusal and starts under other identities are not witnesses.
+
+```lean
+called_iff (k : α) (closed : Bool) (xs : List (Observation α)) : called (some k) closed xs = .yes ↔ .started k ∈ xs
+```
+
+- Implemented by: `native.called`
+- Caught by: `native-grant-is-a-witness`
+
+### `Calculus.Native.absent_needs_closed`
+
+A negative is exact: a matching start is absent and the scope is sealed with neither missing evidence nor a dispatch left in doubt.
+
+```lean
+absent_needs_closed (k : α) (closed : Bool) (xs : List (Observation α)) : called (some k) closed xs = .no ↔ closed = true ∧ .pending ∉ xs ∧ .gap ∉ xs ∧ .started k ∉ xs
+```
+
+- Implemented by: `native.called`
+- Caught by: `native-grant-is-a-witness`, `native-pending-is-complete`
+
+### `Calculus.Native.unresolved_unknown`
+
+A missing query identity cannot be evidence for either answer.
+
+```lean
+unresolved_unknown (closed : Bool) (xs : List (Observation α)) : called none closed xs = .unknown
+```
+
+- Implemented by: `native.called`
+- Caught by: `native-unresolved-means-no`
 
 ## Evidence: classes, policy, one record decides
 
@@ -5385,6 +5422,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `life.way_of` | `Calculus.Life.ofTable` | `Writfold.Core.Conform.way_of_implements` |
 | `listing.each` | `Calculus.Enumerates` | `Writfold.Core.Conform.each_implements` |
 | `miss.propose` | `Calculus.nameable` | `Writfold.Core.Conform.propose_implements` |
+| `native.called` | `Calculus.Native.called` | `Writfold.Core.Conform.called_implements` |
 | `ontology.asset_fields.field_problem` | `Calculus.assetFields` | `Writfold.Core.Conform.asset_fields_implements` |
 | `ontology.candidates.check` | `Calculus.Ontology.check` | `Writfold.Core.Conform.wf_check_implements` |
 | `ontology.well_formed` | `Calculus.search` | `Writfold.Core.Conform.well_formed_implements` |

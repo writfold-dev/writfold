@@ -17,6 +17,14 @@ This complements, and does not replace, the existing layers:
 
 ## What is proved today
 
+**Native start evidence (#452, kernel only).** `native::called` searches
+one reconciled inventory for an exact adapter-start witness. The extracted
+loop preserves the search on the unread suffix, including completeness
+lost on a gap or a pending intent (`Conform/Native.lean`). The link covers
+all input slices and keys, even an unresolved query. Identity interning,
+reading and sealing the journal and observing the adapter are not part of
+that proof. The console does not supply these observations.
+
 `crates/writfold-core` (no dependencies, `no_std` + `alloc`) holds the KB's
 decision kernels. Over the translation of the functions named in
 `[package.metadata.charon] start_from` (`proofs/Extracted/WritfoldCore/`, one

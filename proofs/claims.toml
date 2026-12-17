@@ -17,6 +17,22 @@ mutant_roots = ["Writfold.lean"]
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/native.rs"
+function = "called"
+lean = "writfold_core.native.called"
+theorems = [
+  "Writfold.Core.Conform.called_loop_spec",
+  "Writfold.Core.Conform.called_implements",
+]
+total = "Writfold.Core.Conform.called_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "native-other-key", "native-grant-starts", "native-denial-starts",
+  "native-lost-intent", "native-early-gap", "native-no-seal", "native-no-key",
+]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/bind.rs"
 function = "answered_from"
 lean = "writfold_core.bind.answered_from"
