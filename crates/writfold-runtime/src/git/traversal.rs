@@ -12,7 +12,7 @@ pub(super) fn lookup(
     session: &Session<'_, '_>,
     commit: &GitObjectId,
     path: &RelativePath,
-) -> Result<GitObjectId, GitError> {
+) -> Result<(GitObjectId, u32), GitError> {
     let bytes = session.object(commit, "commit", session.budgets.stdout)?;
     let first = bytes
         .split(|byte| *byte == b'\n')
@@ -31,14 +31,14 @@ pub(super) fn lookup(
     while let Some(component) = components.next() {
         let tree = session.object(&object, "tree", session.budgets.stdout)?;
         let (mode, next) = tree_entry(&tree, component, commit.format())?;
-        let terminal = components.peek().is_none();
-        if (terminal && !matches!(mode, b"100644" | b"100755")) || (!terminal && mode != b"40000") {
-            return Err(GitError::ObjectType);
+        match (mode, components.peek()) {
+            (b"40000", Some(_)) => object = next,
+            (b"100644", None) => return Ok((next, 0o100644)),
+            (b"100755", None) => return Ok((next, 0o100755)),
+            _ => return Err(GitError::ObjectType),
         }
-        object = next;
     }
-    // Lookup returns only a checked binding. Reading also checks the blob bytes.
-    Ok(object)
+    Err(GitError::Malformed("empty tree path"))
 }
 
 #[expect(

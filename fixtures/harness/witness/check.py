@@ -118,6 +118,21 @@ def source(root, rev, changed, paths):
     return expected
 
 
+def raw_source(root, changed, path, capture):
+    # No identity from the captured result selects the expected tree or file.
+    rev = git(root, 'rev-parse', 'refs/tags/subject').decode().strip()
+    row, = source(root, rev, changed, [path])
+    if path == 'missing':
+        expected = b'absent'
+    else:
+        metadata = [rev, path, row['mode'], row['blob'], row['sha256']]
+        expected = b'\0'.join([s.encode() for s in metadata] + [git(root, 'show', f'{rev}:{path}')])
+    if capture != expected:
+        print('source mismatch')
+        return 2
+    return 0
+
+
 def receiver(raw, inv, changed, paths):
     # Do not use the adapter's return value or its log as the expected request.
     if not raw:
@@ -202,6 +217,10 @@ def matrix(core, changed):
 
 
 if __name__ == '__main__':
+    if sys.argv[1] == '--raw-source':
+        _, _, scenario, path = sys.argv
+        require(scenario in ('5', '50'), 'scenario')
+        sys.exit(raw_source(Path.cwd(), scenario == '50', path, sys.stdin.buffer.read()))
     binary = Path(sys.argv[1]).resolve(strict=True)
     for changed in (False, True):
         print('5 → 50' if changed else '5 → 5')

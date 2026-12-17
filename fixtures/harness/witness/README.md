@@ -37,6 +37,18 @@ the affected row. Exit zero **only calibrates these detectors**. Replace
 an independent provider-specific decoder for #454. Do not generate expected
 bytes from either implementation.
 
+## Raw Git adapter (#452)
+
+Run `cargo test --locked --offline -p writfold-runtime --test git source::`
+in the Compose `unit` service. The Rust tests send the actual `read_path`
+metadata and raw bytes to this same independent Python source detector
+(`--raw-source`). It selects a fixture tag, not the returned revision, and
+checks the entire blob, including the unreturned second line. Both Git object
+formats, a moved HEAD, a dirty checkout, and the *actual* prior revision as
+a negative control are exercised. Separate tests change the mode without
+changing the blob. This tests storage I/O, not the authorization, range
+projection, receipt or request path. No agent command calls this reader yet.
+
 ## Standalone Core boundary (#450)
 
 From the repository root in the network-disabled Compose `unit` service:

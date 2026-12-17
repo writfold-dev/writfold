@@ -13,6 +13,7 @@ pub struct GitBlob {
     commit: GitObjectId,
     blob: GitObjectId,
     path: RelativePath,
+    mode: u32,
     bytes: Vec<u8>,
     digest: ContentDigest,
 }
@@ -26,6 +27,10 @@ impl GitBlob {
     }
     pub fn path(&self) -> &RelativePath {
         &self.path
+    }
+    /// The mode from the verified leaf tree, not the checkout or blob.
+    pub fn mode(&self) -> u32 {
+        self.mode
     }
     pub fn bytes(&self) -> &[u8] {
         &self.bytes
@@ -44,9 +49,13 @@ pub struct GitEntry {
     commit: GitObjectId,
     blob: GitObjectId,
     path: RelativePath,
+    mode: u32,
 }
 
 impl GitEntry {
+    pub fn mode(&self) -> u32 {
+        self.mode
+    }
     pub fn commit(&self) -> &GitObjectId {
         &self.commit
     }
@@ -68,12 +77,28 @@ impl GitRepository {
         cancelled: &AtomicBool,
     ) -> Result<GitEntry, GitError> {
         let session = Session::new(self, executable, budgets, cancelled)?;
-        let blob = traversal::lookup(&session, commit, path)?;
+        let (blob, mode) = traversal::lookup(&session, commit, path)?;
         Ok(GitEntry {
             commit: commit.clone(),
             blob,
             path: path.clone(),
+            mode,
         })
+    }
+
+    /// For a caller pinned to a commit and path, with no separate blob pin.
+    /// Traverse once, checking all objects under a single deadline. If a blob
+    /// identity is also required, use `read_blob` instead.
+    pub fn read_path(
+        &self,
+        executable: &GitExecutable<'_>,
+        commit: &GitObjectId,
+        path: &RelativePath,
+        budgets: GitBudgets,
+        cancelled: &AtomicBool,
+    ) -> Result<GitBlob, GitError> {
+        let session = Session::new(self, executable, budgets, cancelled)?;
+        session.read_path(commit, path, None)
     }
 
     /// Never resolves a symbolic revision, follows a tree symlink, or uses HEAD.
@@ -91,16 +116,28 @@ impl GitRepository {
         if expected_blob.format() != self.format() {
             return Err(GitError::ObjectFormat);
         }
-        let actual = traversal::lookup(&session, commit, path)?;
-        if &actual != expected_blob {
+        session.read_path(commit, path, Some(expected_blob))
+    }
+}
+
+impl Session<'_, '_> {
+    fn read_path(
+        &self,
+        commit: &GitObjectId,
+        path: &RelativePath,
+        expected: Option<&GitObjectId>,
+    ) -> Result<GitBlob, GitError> {
+        let (blob, mode) = traversal::lookup(self, commit, path)?;
+        if expected.is_some_and(|pin| pin != &blob) {
             return Err(GitError::ObjectMismatch);
         }
-        let bytes = session.object(expected_blob, "blob", budgets.blob)?;
+        let bytes = self.object(&blob, "blob", self.budgets.blob)?;
         let digest = content_digest(&bytes)?;
-        process::check_stop(session.deadline, cancelled)?;
+        process::check_stop(self.deadline, self.cancelled)?;
         Ok(GitBlob {
             commit: commit.clone(),
-            blob: expected_blob.clone(),
+            blob,
+            mode,
             path: path.clone(),
             bytes,
             digest,
