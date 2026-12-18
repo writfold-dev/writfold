@@ -44,7 +44,7 @@ fn record(root: &Path, c: &Candidate, id: &str) -> Result<Record, String> {
 pub(crate) fn at_step(root: &Path, c: &Candidate, step: &str) -> bool {
     let Ok(m) = &c.manifest else { return false };
     let Some(id) = &m.invocation else { return true };
-    m.step.as_deref().is_none_or(|s| s == step) && record(root, c, id).is_ok_and(|r| r.step == step)
+    m.step.as_deref() == Some(step) && record(root, c, id).is_ok_and(|r| r.step == step)
 }
 
 /// The closure digest of profile `agent` now, with the run's repository.
@@ -63,14 +63,11 @@ fn single(session: &Session<'_>, known: &Known, c: &Candidate, (id, run): (&str,
 }
 
 /// The step that owes `deliver:<mode>` for this candidate, when it does:
-/// the step recorded in the candidate (#164), or, for a candidate written
-/// before it recorded one, the run's current step.
+/// the step recorded in the candidate (#164). A candidate naming an
+/// invocation always records one: without it the manifest is unread (#496).
 fn owing(graph: &Graph, c: &Candidate, mode: &str) -> Option<String> {
-    let recorded = c.manifest.as_ref().ok().and_then(|m| m.step.as_deref());
-    let step = match recorded {
-        Some(at) => graph.steps.iter().find(|s| s.path == at),
-        None => graph.current().and_then(|i| graph.steps.get(i)),
-    }?;
+    let recorded = c.manifest.as_ref().ok().and_then(|m| m.step.as_deref())?;
+    let step = graph.steps.iter().find(|s| s.path == recorded)?;
     let word = format!("deliver:{mode}");
     step.gates.contains(&word).then(|| step.path.clone())
 }
