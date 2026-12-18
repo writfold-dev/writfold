@@ -22,6 +22,7 @@ mod site_event;
 mod skills;
 mod surface;
 mod terminal;
+mod theme;
 mod tools;
 mod view;
 

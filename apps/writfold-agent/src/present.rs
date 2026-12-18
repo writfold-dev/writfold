@@ -10,7 +10,7 @@ use std::io::{self, Write};
 use writfold_harness_view::{
     clock::{Cause, FRAME_INTERVAL_MS, FrameClock},
     layout::{Measure, Room},
-    live::Composer,
+    live::{self, Composer},
     scene::Scene,
 };
 
@@ -126,20 +126,18 @@ impl Present {
                 self.clock.painted(now_ms);
                 return Ok(None);
             }
-            let shown = pager.screen(&pager::transcript(scene, room), size.height);
+            let shown = pager.screen(&pager::transcript(scene, room), size.height, screen.theme());
             screen.raw(&shown)?;
             self.clock.painted(now_ms);
             (self.paged_at, self.page_key) = (Some(now_ms), false);
             return Ok(Some(shown.len()));
         }
-        let chrome = PROMPT_ROWS.saturating_add(CHROME_ROWS);
+        let agents = live::agent_rows(scene, room);
+        let chrome = (PROMPT_ROWS.saturating_add(CHROME_ROWS)).saturating_add(agents.len());
         let rows = LIVE_ROWS.min(size.height.saturating_sub(chrome).max(1));
         let frame = self.composer.compose(scene, room, rows);
         let activity = surface::activity(doing);
-        screen.paint(
-            self.surface
-                .frame(frame, size.width, self.measure, &activity),
-        )?;
+        screen.paint(self.surface.frame(frame, room, &activity, agents))?;
         self.clock.painted(now_ms);
         Ok(Some(screen.last_bytes))
     }

@@ -364,3 +364,24 @@ in it reads a KB.
   lost; launch to first prompt p95 14.7 to 33.4 ms. All within budget.
   Not measured yet: idle key to paint, memory held, `Engine::step` under
   a real provider.
+- 2026-12-18: Terminal restyle, to match writfold.dev's harness screens.
+  A row now carries tones per part and a background fill, so the
+  renderer paints what the mocks show: the operator's message on a band,
+  coloured call bullets (amber running, green done, red failed) with the
+  tool's name bold, faint `⎿` gutters, an edit's replacement as whole red
+  and green rows, `◆` host blocks for context a site injected (a new
+  `View::Injected`, emitted beside the note the model gets, so the
+  operator sees what the model was given), and a boxed status line
+  (`╭─` model and place with a context meter when `ctx N%` is known, `╰─`
+  what the session is doing and the keys). Agent rows sit below the status
+  box, as in Claude Code (owner, 18 December), and show only while a child
+  agent works; each says what the agent is doing and, once its model
+  reports them (`View::Usage`), the tokens it has used. The palette is
+  built once from the environment: 24-bit colour, else the nearest
+  xterm-256 colour, else the 16 named colours, none under `NO_COLOR`;
+  plain and bold text keep the terminal's own foreground; a terminal
+  without UTF-8 (or `WRITFOLD_ASCII=1`) gets one-cell ASCII glyphs.
+  Measured, release build, load 1.6: frame build p99 6 to 7 µs, at most
+  1336 bytes a frame (923 before: the 24-bit colour sequences), 51 stream
+  frames a second; through tmux, key to painted cell p95 4.8 to 5.2 ms,
+  p99 5.7 to 6.1 ms, launch p95 9.1 to 10.5 ms, no key lost.

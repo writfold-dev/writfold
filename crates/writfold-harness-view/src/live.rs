@@ -28,10 +28,36 @@ pub struct Composer {
 }
 
 /// The most agent rows shown; more active agents share one summary row,
-/// so a crowd never pushes the main agent's work off the live region.
+/// so a crowd never pushes the prompt off the screen.
 pub const AGENT_ROWS: usize = 4;
 
-fn agent_rows(scene: &Scene, room: Room, out: &mut Vec<Line>) {
+/// `12.4k tokens`, `980 tokens`, `1.2M tokens`.
+fn tokens(count: u64) -> String {
+    let tenths = |unit: u64| {
+        let whole = count / unit;
+        let tenth = (count % unit) / (unit / 10);
+        format!("{whole}.{tenth}")
+    };
+    match count {
+        0..=999 => format!("{count} tokens"),
+        1_000..=999_999 => format!("{}k tokens", tenths(1_000)),
+        _ => format!("{}M tokens", tenths(1_000_000)),
+    }
+}
+
+/// The agent rows, shown below the status line while any child agent is
+/// at work: the main agent first, then each child with what it is doing
+/// and the tokens it has used. Nothing shows while the main agent works
+/// alone: the status line already says what it is doing.
+pub fn agent_rows(scene: &Scene, room: Room) -> Vec<Line> {
+    let mut out = Vec::new();
+    let children = scene
+        .agents
+        .iter()
+        .any(|row| row.parent.is_some() && row.active);
+    if !children {
+        return out;
+    }
     let active: Vec<_> = scene.agents.iter().filter(|row| row.active).collect();
     let shown = if active.len() > AGENT_ROWS.saturating_add(1) {
         AGENT_ROWS
@@ -39,15 +65,28 @@ fn agent_rows(scene: &Scene, room: Room, out: &mut Vec<Line>) {
         active.len()
     };
     for row in active.iter().take(shown) {
-        let mark = if row.parent.is_some() { "  ○" } else { "●" };
-        let text = format!("{mark} {:<10} {}", row.name, row.status);
-        out.push(Line::new(Tone::Dim, layout::fit(&text, room)));
+        let mut line = if row.parent.is_some() {
+            Line::parts(&[(Tone::Faint, "  ○ "), (Tone::Amber, &row.name)])
+        } else {
+            Line::parts(&[(Tone::Good, "● "), (Tone::Strong, &row.name)])
+        };
+        // Statuses line up whatever the gutter: column 16 or one past the name.
+        let used = line.text.chars().count();
+        let pad = 16_usize.saturating_sub(used).max(1);
+        line.push(Tone::Plain, &" ".repeat(pad));
+        line.push(Tone::Dim, &row.status);
+        if let Some(count) = row.tokens {
+            line.push(Tone::Faint, " · ");
+            line.push(Tone::Dim, &tokens(count));
+        }
+        out.push(layout::fit_line(line, room));
     }
     let more = active.len().saturating_sub(shown);
     if more > 0 {
         let text = format!("  + {more} more agents working · ctrl+o shows their output");
         out.push(Line::new(Tone::Dim, layout::fit(&text, room)));
     }
+    out
 }
 
 impl Composer {
@@ -87,7 +126,6 @@ impl Composer {
             }
         }
         self.committed = self.committed.saturating_add(newly);
-        agent_rows(scene, room, &mut live);
         let hidden = live.len().saturating_sub(rows.max(1));
         if hidden > 0 || dropped > 0 {
             let above = hidden.saturating_add(1).saturating_add(dropped);

@@ -101,6 +101,11 @@ impl Engine {
                 source: row.source.clone(),
                 text: row.text.clone(),
             });
+            out.push(Command::Show(View::Injected {
+                agent,
+                source: row.source.clone(),
+                text: row.text.clone(),
+            }));
         }
         if !passed {
             self.explain(agent, site, refused, verdict, out);
