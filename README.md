@@ -18,7 +18,7 @@ say. Every answer names the file and line it came from and says when that
 source has moved.
 
 This is the [Writfold toolchain workspace](CONTRIBUTING.md#repository-map).
-The [KB and watch binary](apps/writfold/) is the only application you need.
+The [Core binary](apps/writfold/) is the only application you need.
 A [separate crawler](docs/rfcs/2026-12-10-fetching-outside-the-binary.md) is planned, not shipped.
 
 ## Install
@@ -63,8 +63,7 @@ gate unit [stale] … !stale
 ## Learn more
 
 - [A tour](docs/guide/tour.md): sourced answers, runs and plans, gates,
-  your policy, delivery checks, guard rules, `writfold watch`, and what works
-  today.
+  your policy, delivery checks, guard rules, and what works today.
 - [The guides](docs/guide/README.md), one page per area.
 - [What is proved](docs/guide/assurance.md): the decisions are proved in Lean,
   the protocols model-checked in TLA+, and the limits.

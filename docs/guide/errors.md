@@ -75,7 +75,6 @@ No key is reported missing in a file that had such a fault: the skipped line may
 | `kb check` | a `check definitions` row carrying `kb lint`'s trailer, with `next: writfold kb lint` |
 | `kb lint` | every definition file, below |
 | the hooks | compact lines only ([hooks](hooks.md#definitions-with-errors)) |
-| `writfold watch` | plain words, below |
 | the user configuration (`$XDG_CONFIG_HOME/writfold/config.toml`) | a line that is not `key = "value"` is ignored and named once per process on stderr as a warning, never in a hook |
 
 Colour is used when the stream is a terminal, `NO_COLOR` is unset and `TERM` is not `dumb`; without it the text is the same, byte for byte, without the escape sequences. A source line is file content: every control character in it but tab is drawn as `\u{…}`, so a file cannot colour, clear or retitle a terminal.
@@ -263,29 +262,6 @@ error[key.twice]: `status` is given twice
 2 errors in 2 files
 
 # coverage=complete files=32 clean=30 invalid=2 errors=2 warnings=0
-```
-
-## In `writfold watch`
-
-The Gates and Guards views show a definition that does not parse in plain words: the invalid mark, the file's name and the first fault with its line; the counts say how many definitions have errors; a block below says what it means, where, the source line with its caret, the fault and its fix, how many more, and the code, dim, for searching. A plan step owing a gate whose definition stopped parsing shows that gate as not met, with the reason under it. Captured in a 150-column terminal (`NO_COLOR`, so the invalid mark is `#`):
-
-```text
-1 gate · 1 with nothing recorded yet · 1 invalid · 1 not met
-· 1 definition has errors
-
-o unit   nothing recorded yet · checked by a command
-# lint.toml   line 4: unknown class "mechancal"
-
-This gate definition cannot be read, so the gate cannot be
-run or met.
-
-.writfold/gates/lint.toml, line 4, column 9
-
-  4 | class = "mechancal"
-    |         ^^^^^^^^^^^
-
-Unknown class "mechancal". Did you mean "mechanical"?
-1 more error in this file. · value.unknown
 ```
 
 ## Codes

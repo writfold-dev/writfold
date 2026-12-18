@@ -23,7 +23,7 @@ What stands behind `writfold kb`, sorted by how strong the claim is. The short v
 | Writes | the test binary kills itself at each of the seven protocol steps for a checkpoint, a new run, a ticket and a status change; afterwards the file holds the old or the complete new bytes and `index verify` is equal. The same for gate receipts, edits and delivery candidates |
 | The index | `index verify` equals a rebuild after each group of writes |
 | Receipts | a hand-edited outcome, a wrong digest and a receipt copied under another gate's name each read as invalid |
-| Output | golden files for every verb, the hooks and `watch --once` |
+| Output | golden files for every verb and the hooks |
 | These guides | every `toml` block is parsed by the real parser (`crates/writfold-kb/tests/guide_toml.rs`) |
 | Guard decisions (v0.6.0-dev.1) | the conformance cases in `fixtures/guard-conformance/` (a world, an event and the expected decision each) run through the real hook entry point under `cargo test`; reading is strict, every failing case is named, and a difference from an imported suite's expectation must be recorded with its reason |
 | How a command is read (`writfold_core::command`, v0.6.0-dev.1) | one table per reading rule, and a fixed-seed corpus of text placed inside single quotes, double quotes and here-document bodies after `echo` or `cat`, which never yields a `git` invocation |
@@ -772,7 +772,6 @@ Built in v0.6.0-dev.31 ([#190](https://github.com/writfold-dev/writfold/issues/1
 | `crates/writfold-kb/src/verbs/disputes/relation.rs` | not a convention | `origin` is a relationship provenance field |
 | `crates/writfold-kb/src/verbs/repos.rs` | not a convention | `origin` labels a clone's other URL |
 | `crates/writfold-core/src/referent.rs` | not a convention | `origin` is a word the referent kernel recognises in text |
-| `crates/writfold-tui/src/kb_tree.rs` | not a convention | `origin` is a graph edge field |
 
 The `origin` conventions found on 27 November are resolved: the gate's subject name, the brief's project and a run's place go through `declared` and the clone's remotes (#198), and the store reader no longer reads `[remote "origin"]` (#190).
 

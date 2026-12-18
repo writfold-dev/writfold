@@ -7,7 +7,6 @@ members = [
     "crates/writfold-sources",
     "crates/writfold-kb",
     "crates/writfold-app",
-    "crates/writfold-tui",
     "crates/writfold-harness",
     "crates/writfold-harness-view",
     "apps/writfold",
@@ -33,15 +32,15 @@ serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = { version = "=1.0.151", features = ["arbitrary_precision"] }
 sha2 = "=0.11.0"
 thiserror = "=2.0.20"
-# Bounded, linear-time patterns (guard rules, watch filters). `unicode`
+# Bounded, linear-time patterns (guard rules). `unicode`
 # keeps `\d`, `\w` and case folding as they were when the retired Splicery
 # crates enabled it by feature unification (#54).
 regex = { version = "=1.11.1", default-features = false, features = ["std", "perf", "unicode"] }
 # Derived, rebuildable KB index (KB v1). `bundled` compiles the SQLite
 # amalgamation (with FTS5) into the static musl binary; no system library.
 rusqlite = { version = "=0.37.0", features = ["bundled"] }
-# `writfold watch` (T1): a read-only terminal view over the KB verbs, with
-# the crossterm backend only. 0.29, not 0.30: 0.30's core needs hashbrown
+# The harness terminal (`writfold-agent`), with the crossterm backend
+# only; Core's `writfold` binary does not link it (#487). 0.29, not 0.30: 0.30's core needs hashbrown
 # 0.17 with default features, which Cargo's workspace-wide feature
 # resolution would add (allocator-api2, foldhash) to the core crates' graph.
 ratatui = { version = "=0.29.0", default-features = false, features = ["crossterm", "unstable-rendered-line-info"] }

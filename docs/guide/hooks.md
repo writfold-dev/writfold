@@ -484,8 +484,7 @@ No command, checker or hook is run and no nudge is recorded; ordinary Git/index
 reads still occur. This is a guard, not enforcement. Stop status uses fresh
 evaluation flags, not a particular session's already-nudged suppression. The
 separate delivery guard is not evaluated, and an existing delivery configuration
-is noted. The [watch Guards view](watch.md) shows this same answer even when a
-different run is selected.
+is noted.
 
 ### Without a harness
 
@@ -845,7 +844,7 @@ a shell elsewhere           writfold kb gate status  → run 2 (only the shared 
 
 **Attaching to a run.** `writfold kb resume <run> --here` makes an open run the current run of this session and work tree and then shows it; it writes the local pointers only, nothing tracked (a closed run is refused, exit 3). Use it for a reviewer session, a second agent or a new day's session that should work in an existing run. Tool calls made by a subagent fire the same hooks as the main conversation, so a subagent whose events carry the parent session's `session_id` reads the parent's run with no step; a separately started session attaches with `--here`, or passes `--run`.
 
-**The KB's own work tree has no pointer of its own.** A run started with the working directory inside the KB is the shared pointer's (and the session's), so `writfold watch` in the KB follows the run made current last, as before.
+**The KB's own work tree has no pointer of its own.** A run started with the working directory inside the KB is the shared pointer's (and the session's), so a verb run in the KB follows the run made current last.
 
 **Cleaning up.** The pointers are local and untracked, one short file each. Deleting `current-run.d/` or any file in it only moves those seats to the next, less specific pointer. Nothing prunes them; a pointer to a closed run is harmless and says so when read.
 

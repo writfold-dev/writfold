@@ -154,14 +154,14 @@ Rows are in creation order.
 
 | RFC | Decision | Status | Implementation | Issues |
 |---|---|---|---|---|
-| [2026-11-13](2026-11-13-watch-run-progress.md) | T2: run progress in `writfold watch` | accepted | complete | — |
-| [2026-11-14](2026-11-14-watch-plan-map.md) | T3: the plan map and node inspector in `writfold watch` | accepted | complete | — |
+| [2026-11-13](2026-11-13-watch-run-progress.md) | T2: run progress in `writfold watch` | accepted | removed | — |
+| [2026-11-14](2026-11-14-watch-plan-map.md) | T3: the plan map and node inspector in `writfold watch` | accepted | removed | — |
 | [2026-11-15](2026-11-15-delivery-modes-as-step-gates.md) | Delivery modes as a step's gates | accepted | complete | — |
 | [2026-11-15](2026-11-15-v050-dev10.md) | v0.5.0-dev.10 | accepted | complete | [#36](https://github.com/writfold-dev/writfold/issues/36) |
 | [2026-11-15](2026-11-15-v050-dev9.md) | v0.5.0-dev.9 | accepted | complete | [#32](https://github.com/writfold-dev/writfold/issues/32), [#35](https://github.com/writfold-dev/writfold/issues/35) |
-| [2026-11-15](2026-11-15-watch-calm-defaults.md) | `writfold watch` T4: calm defaults and progressive disclosure | accepted | complete | — |
-| [2026-11-15](2026-11-15-watch-knowledge-base.md) | `writfold watch` T5: the knowledge base in the same frame | accepted | complete | — |
-| [2026-11-15](2026-11-15-watch-plain-language.md) | `writfold watch` T6: a plain-language surface | accepted | complete | — |
+| [2026-11-15](2026-11-15-watch-calm-defaults.md) | `writfold watch` T4: calm defaults and progressive disclosure | accepted | removed | — |
+| [2026-11-15](2026-11-15-watch-knowledge-base.md) | `writfold watch` T5: the knowledge base in the same frame | accepted | removed | — |
+| [2026-11-15](2026-11-15-watch-plain-language.md) | `writfold watch` T6: a plain-language surface | accepted | removed | — |
 | [2026-11-16](2026-11-16-diagnostics.md) | Diagnostics for the files a user writes | accepted | complete | — |
 | [2026-11-16](2026-11-16-proof-backfill.md) | Proof backfill: what is proved, what is not, and the order to close it | accepted | partial | [#14](https://github.com/writfold-dev/writfold/issues/14), [#16](https://github.com/writfold-dev/writfold/issues/16), [#17](https://github.com/writfold-dev/writfold/issues/17) |
 | [2026-11-16](2026-11-16-semantic-search-spike.md) | Semantic search spike | draft | not-started | [#27](https://github.com/writfold-dev/writfold/issues/27) |

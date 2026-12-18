@@ -181,7 +181,6 @@ fn no_source_names_either_rubric() -> TestResult {
         "writfold-sources",
         "writfold-kb",
         "writfold-app",
-        "writfold-tui",
     ] {
         sources(&root.join("crates").join(name).join("src"), &mut files)?;
     }

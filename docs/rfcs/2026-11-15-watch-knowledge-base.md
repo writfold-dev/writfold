@@ -2,11 +2,11 @@
 rfc: "2026-11-15-watch-knowledge-base"
 title: "`writfold watch` T5: the knowledge base in the same frame"
 status: accepted
-implementation: complete
+implementation: removed
 authors:
   - tknawara
 created: 2026-11-15
-updated: 2026-11-20
+updated: 2026-12-18
 issue: null
 milestone: null
 supersedes: []
@@ -477,3 +477,7 @@ taken with `writfold watch --kb target/t5-pty/kb --view kb:why` at 136×38 after
    - Each addition has its own tests (argument handling, ordering, budget/paging, JSON shape, the text golden unchanged) and a mutation that fails them.
 5. Titles in `tracker`/`impact` rows: if `edge` work makes the target's title available cheaply from the index, add it as an optional `title` key on `impact` rows in the same JSON-only way; otherwise leave titles to the inspector and record it under Not done.
 6. The cut line of section 5 stands, with the verb slice added at the front and not cuttable.
+
+## Decision log
+
+- 2026-12-18: Removed with `writfold watch` and `crates/writfold-tui` (owner decision, [simplification RFC](2026-12-18-simplification.md), [#487](https://github.com/writfold-dev/writfold/issues/487)): the harness is the interactive surface. The last tree with this view is tag `pre-simplification-2026-12-18`. The text stays as history.

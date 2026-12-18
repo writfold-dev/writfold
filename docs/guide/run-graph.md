@@ -81,7 +81,7 @@ step change#1/review [current] owes: review [open] @runs/run-…/plan/splice-cha
 step change#1/reflect [later] gates: reflected @runs/run-…/plan/splice-change.1.json:1
 ```
 
-`resume` keeps one line for the plan: `plan change#1/review [current] step 3/4 owes: review [open]`. [`writfold watch`](watch.md) projects `plan status --gates` as a nested plan map and selected-node inspector; `x` retains the text list, and its runs list uses `runs --plan`. `gate status` and `gate lines` list only the plan's gates; `kb check` adds a `plan` row when the current run holds a plan.
+`resume` keeps one line for the plan: `plan change#1/review [current] step 3/4 owes: review [open]`. `gate status` and `gate lines` list only the plan's gates; `kb check` adds a `plan` row when the current run holds a plan.
 
 - **Node identity is a path,** such as `change#1/implement` or `change#1/review/review#1/read-diff`: the template, which splice of it, and the step, repeated for each level. It is never a counter or a time, so the same records always give the same names.
 - **The current step** is the first one that is neither done nor skipped. There is exactly one, or none when the plan is complete.
@@ -135,7 +135,7 @@ step relies#1/build [current] owes: unit [open] @runs/run-…/plan/splice-relies
 | `unresolved: ambiguous` | two files claim it |
 | `unresolved: unreadable` | its file cannot be read here |
 
-An unresolved premise is never read as held, and never as moved: nothing was compared. In JSON each premise is a `more` entry of the step row with `label` `premise`; the row's `flags` gain `stale` as for a gate. A stale premise counts toward `stale=` and the plan's `complete-stale` word, and `resume`'s plan line (and so `writfold watch`) carries `!stale`. A step of an earlier loop round is history and never reads stale. Naming the premise again on a later step records the new revision for that step alone. To rely on it for the original step, adopt it on the record ([below](#adopting-a-moved-premise-plan-repin---premise)). A record that a verb only showed (`find`, `context`, the session-start hook) is never a premise.
+An unresolved premise is never read as held, and never as moved: nothing was compared. In JSON each premise is a `more` entry of the step row with `label` `premise`; the row's `flags` gain `stale` as for a gate. A stale premise counts toward `stale=` and the plan's `complete-stale` word, and `resume`'s plan line carries `!stale`. A step of an earlier loop round is history and never reads stale. Naming the premise again on a later step records the new revision for that step alone. To rely on it for the original step, adopt it on the record ([below](#adopting-a-moved-premise-plan-repin---premise)). A record that a verb only showed (`find`, `context`, the session-start hook) is never a premise.
 
 Whether a premise holds is the proved kernel `writfold_core::pin::revision` and whether a done step is stale is `writfold_core::plan::premise::stale` ([assurance](assurance.md)); `crates/writfold-kb/tests/plan_premise.rs` runs each case.
 

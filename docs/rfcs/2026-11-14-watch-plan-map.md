@@ -2,11 +2,11 @@
 rfc: "2026-11-14-watch-plan-map"
 title: "T3: the plan map and node inspector in `writfold watch`"
 status: accepted
-implementation: complete
+implementation: removed
 authors:
   - tknawara
 created: 2026-11-14
-updated: 2026-11-20
+updated: 2026-12-18
 issue: null
 milestone: null
 supersedes: []
@@ -318,3 +318,7 @@ Extend `crates/writfold-tui/tests/support/` with: **linear** (the T2 six-step fi
 - Durations, relative times, liveness, or names of sessions/agents.
 - Joining `gate status` rows into the inspector.
 - Changing `--once` beyond the verb's new lines; `watch --json`.
+
+## Decision log
+
+- 2026-12-18: Removed with `writfold watch` and `crates/writfold-tui` (owner decision, [simplification RFC](2026-12-18-simplification.md), [#487](https://github.com/writfold-dev/writfold/issues/487)): the harness is the interactive surface. The last tree with this view is tag `pre-simplification-2026-12-18`. The text stays as history.

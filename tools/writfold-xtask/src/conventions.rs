@@ -12,7 +12,7 @@ use syn::visit::{self, Visit};
 /// Where a convention literal is allowed: the module, its class and why.
 /// `docs/guide/assurance.md`'s register lists the same modules (a test
 /// checks that the two agree).
-pub const ALLOWED: [(&str, &str, &str); 13] = [
+pub const ALLOWED: [(&str, &str, &str); 12] = [
     (
         "crates/writfold-kb/src/guard/binding.rs",
         "resolver",
@@ -72,11 +72,6 @@ pub const ALLOWED: [(&str, &str, &str); 13] = [
         "crates/writfold-core/src/referent.rs",
         "not a convention",
         "`origin` is a vocabulary word the referent kernel recognises in text",
-    ),
-    (
-        "crates/writfold-tui/src/kb_tree.rs",
-        "not a convention",
-        "`origin` is a graph edge field",
     ),
 ];
 

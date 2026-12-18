@@ -15,7 +15,8 @@ layer = "application"
 
 [dependencies]
 writfold-app = { path = "../../crates/writfold-app" }
-writfold-tui = { path = "../../crates/writfold-tui" }
+unicode-width = "=0.2.0"
+rustix = { version = "=1.1.4", features = ["termios"] }
 clap.workspace = true
 
 [dev-dependencies]

@@ -146,7 +146,7 @@ fn walk<'a>(
     if sqlite_closure(name)
         && !matches!(
             owner,
-            "writfold-kb" | "writfold-app" | "writfold-tui" | "writfold" | "writfold-agent"
+            "writfold-kb" | "writfold-app" | "writfold" | "writfold-agent"
         )
     {
         issue(
@@ -157,14 +157,15 @@ fn walk<'a>(
         );
     }
     if terminal_closure(name)
-        && !matches!(owner, "writfold-tui" | "writfold" | "writfold-agent")
-        && !(owner == "writfold-app" && cli_closure(name))
+        && owner != "writfold-agent"
+        && !(matches!(owner, "writfold-app" | "writfold") && cli_closure(name))
+        && !(owner == "writfold" && name == "unicode-width")
     {
         issue(
             diagnostics,
             "terminal-dependency",
             owner,
-            &format!("{name} is the terminal stack, admitted only for watch and the agent"),
+            &format!("{name} is the terminal stack, admitted only for the agent"),
         );
     }
     if owner == "writfold-domain" && !local.contains(id) && !pure_dependency(name) {
@@ -233,7 +234,8 @@ fn sqlite_closure(name: &str) -> bool {
 /// crates they build with. Crates the rest of the workspace already
 /// resolves by name (`libc`, `bitflags`, `rustix`, `hashbrown`,
 /// `allocator-api2`, `wasi`, …) are not listed. Admitted only for
-/// `writfold watch`; anywhere else it is an unclassified change.
+/// `writfold-agent` (#487); `writfold` measures cells with `unicode-width`
+/// alone. Anywhere else it is an unclassified change.
 fn terminal_closure(name: &str) -> bool {
     [
         "ratatui",

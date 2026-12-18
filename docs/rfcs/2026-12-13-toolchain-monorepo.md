@@ -46,7 +46,7 @@ lives in [rings.rs](../../tools/writfold-xtask/src/rings.rs); tauten tiers descr
 | Domain | `crates/writfold-domain`: shared types and text tables |
 | Adapters | `crates/writfold-sources`, `crates/writfold-runtime`: parsing and effects respectively |
 | Composition | `crates/writfold-kb`: Git-backed KB, rebuildable index and workflows |
-| Presentation | `crates/writfold-app`, `crates/writfold-tui`: the KB CLI adapter and watch UI, not common dependencies |
+| Presentation | `crates/writfold-app`: the KB CLI adapter, not a common dependency (`crates/writfold-tui`, the watch UI, was removed on 18 December 2026, #487) |
 | Application | `apps/writfold`: binary and end-to-end tests. Future `apps/crawl` is a sibling, not a verb |
 | Development only | `tools/writfold-xtask`, `tools/crawl-conformance`: workspace checks and a standalone test driver, never a product dependency |
 
