@@ -50,7 +50,13 @@ impl Engine {
         if self.phase(agent) != Some(Phase::Idle) {
             return;
         }
-        out.push(Command::Show(View::Prompt { agent, text }));
+        out.push(Command::Show(View::Prompt {
+            agent,
+            text: text.clone(),
+        }));
+        if let Some(state) = self.agents.get_mut(&agent) {
+            state.prompt = Some(text);
+        }
         let wait = self.fresh();
         self.advance(agent, Input::Prompt(wait), out);
     }
@@ -96,6 +102,11 @@ impl Engine {
             | Phase::Running(_)
             | Phase::Settling(..) => return,
         };
+        // The prompt reaches the model only once its site passed it.
+        let asked = state.prompt.take();
+        if let (true, Phase::Opening(_), Some(text)) = (passed, state.turn.phase, asked) {
+            state.released.push(Released::Prompt { text });
+        }
         for row in &verdict.injected {
             state.released.push(Released::Note {
                 source: row.source.clone(),

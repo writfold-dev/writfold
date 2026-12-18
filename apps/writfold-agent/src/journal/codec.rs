@@ -88,6 +88,12 @@ pub fn applied(event: &Event) -> Value {
             args,
         } => json!({"call": {"agent": agent.0, "tool": tool, "kind": kind_name(*kind),
                     "subject": subject, "args": args}}),
+        Event::ModelUsage { agent, tokens } => {
+            json!({"usage": {"agent": agent.0, "tokens": tokens}})
+        }
+        Event::ModelFailed { agent, reason } => {
+            json!({"failed": {"agent": agent.0, "reason": reason}})
+        }
         Event::ModelDone { agent } => json!({"done": agent.0}),
         Event::ToolOutput { call, chunk } => json!({"output": {"call": call.0, "chunk": chunk}}),
         Event::ToolReturned { call, outcome: out } => {

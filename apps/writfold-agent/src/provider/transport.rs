@@ -1,0 +1,258 @@
+//! HTTPS to the provider: one blocking request on a worker thread, whose
+//! bytes the caller polls, so an interrupt or a deadline is noticed within
+//! [`POLL`] however the network behaves. The key is held in [`Secret`],
+//! which prints as nothing, and every message that leaves this module is
+//! scrubbed of it. Retries are decided by [`super::retry`] and only
+//! before a response byte arrived.
+use super::retry::{self, Failure};
+use std::io::Read;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::time::{Duration, Instant};
+
+/// How often a waiting request looks at the interrupt and the clock.
+const POLL: Duration = Duration::from_millis(50);
+/// Idle on the wire (no byte) before the response is given up.
+const IDLE: Duration = Duration::from_secs(120);
+/// Most a whole response may take.
+const TOTAL: Duration = Duration::from_secs(900);
+/// Most bytes of one response that are kept.
+const CAP: usize = 32 << 20;
+
+/// The API key. It has no `Debug` text and no `Display`.
+#[derive(Clone)]
+pub struct Secret(String);
+
+impl std::fmt::Debug for Secret {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        out.write_str("Secret(..)")
+    }
+}
+
+impl Secret {
+    /// A key that can be an `Authorization` value: visible ASCII only. The
+    /// error never repeats it.
+    pub fn new(key: String) -> Result<Self, String> {
+        let fit = !key.is_empty() && key.bytes().all(|byte| byte.is_ascii_graphic());
+        if fit {
+            Ok(Secret(key))
+        } else {
+            Err("the API key is empty or has characters a key cannot have".into())
+        }
+    }
+
+    /// Text with the key, and anything shaped like one, taken out.
+    pub fn scrub(&self, text: &str) -> String {
+        let text = text.replace(&self.0, "[key]");
+        text.split(' ')
+            .map(|word| if word.contains("sk-") { "[key]" } else { word })
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+}
+
+/// Where and how to ask.
+#[derive(Clone, Debug)]
+pub struct Endpoint {
+    /// Without a trailing slash: `https://api.openai.com/v1`.
+    pub base: String,
+    pub key: Secret,
+}
+
+/// A response's bytes, and how they ended.
+#[derive(Debug)]
+pub struct Got {
+    pub body: Vec<u8>,
+    /// Why the body stops short of the connection's clean end, if it does.
+    pub cut: Option<String>,
+}
+
+enum Msg {
+    Bytes(Vec<u8>),
+    End,
+    Cut(String),
+    Failed(Failure, String),
+}
+
+fn host_is_local(base: &str) -> bool {
+    let rest = base.split("://").nth(1).unwrap_or("");
+    let host = rest.split(['/', ':']).next().unwrap_or("");
+    matches!(host, "localhost" | "127.0.0.1") || rest.starts_with("[::1]")
+}
+
+impl Endpoint {
+    /// A key is sent over TLS, or to this machine, and nowhere else.
+    pub fn check(&self) -> Result<(), String> {
+        if self.base.starts_with("https://")
+            || (self.base.starts_with("http://") && host_is_local(&self.base))
+        {
+            Ok(())
+        } else {
+            Err("the base URL must be https (http only for this machine)".into())
+        }
+    }
+
+    fn send(&self, body: &str, tx: &mpsc::Sender<Msg>) {
+        let agent = ureq::AgentBuilder::new()
+            .timeout_connect(Duration::from_secs(10))
+            .timeout_read(IDLE)
+            .timeout_write(Duration::from_secs(30))
+            .redirects(0)
+            .build();
+        let url = format!("{}/responses", self.base);
+        let sent = agent
+            .post(&url)
+            .set("Authorization", &format!("Bearer {}", self.key.0))
+            .set("Content-Type", "application/json")
+            .set("Accept", "text/event-stream")
+            .send_string(body);
+        let response = match sent {
+            Ok(response) if response.status() == 200 => response,
+            Ok(response) => {
+                let code = response.status();
+                let _ = tx.send(Msg::Failed(
+                    failure(code, "", None),
+                    format!("status {code}"),
+                ));
+                return;
+            }
+            Err(ureq::Error::Status(code, response)) => {
+                let wait = response.header("retry-after").and_then(|s| s.parse().ok());
+                let mut text = String::new();
+                let _ = response.into_reader().take(4096).read_to_string(&mut text);
+                let _ = tx.send(Msg::Failed(
+                    failure(code, &text, wait),
+                    summary(code, &text),
+                ));
+                return;
+            }
+            Err(ureq::Error::Transport(why)) => {
+                let kind = why.kind();
+                let before = matches!(
+                    kind,
+                    ureq::ErrorKind::Dns | ureq::ErrorKind::ConnectionFailed
+                );
+                let how = if before {
+                    Failure::Connect
+                } else {
+                    Failure::Other
+                };
+                let _ = tx.send(Msg::Failed(how, format!("the request failed ({kind:?})")));
+                return;
+            }
+        };
+        let mut reader = response.into_reader();
+        let mut chunk = vec![0u8; 8192];
+        loop {
+            match reader.read(&mut chunk) {
+                Ok(0) => return drop(tx.send(Msg::End)),
+                Ok(n) => {
+                    if tx.send(Msg::Bytes(chunk[..n].to_vec())).is_err() {
+                        return;
+                    }
+                }
+                Err(why) => {
+                    return drop(tx.send(Msg::Cut(format!("the stream broke ({:?})", why.kind()))));
+                }
+            }
+        }
+    }
+
+    /// Send `body`; wait for the whole response, noticing `cancel`.
+    pub fn post(&self, body: &str, cancel: &AtomicBool) -> Result<Got, String> {
+        self.check()?;
+        let mut made = 0u8;
+        loop {
+            made += 1;
+            let (tx, rx) = mpsc::channel();
+            let (me, text) = (self.clone(), body.to_owned());
+            std::thread::spawn(move || me.send(&text, &tx));
+            match self.collect(&rx, cancel)? {
+                Ok(got) => return Ok(got),
+                Err((how, why)) => {
+                    let Some(wait) = retry::admit(made, how, false) else {
+                        return Err(why);
+                    };
+                    nap(wait, cancel)?;
+                }
+            }
+        }
+    }
+
+    /// The bytes of one attempt. `Ok(Err(..))` is a failure before any
+    /// byte; a failure after bytes ended up in `cut`.
+    fn collect(
+        &self,
+        rx: &mpsc::Receiver<Msg>,
+        cancel: &AtomicBool,
+    ) -> Result<Result<Got, (Failure, String)>, String> {
+        let (begun, mut last) = (Instant::now(), Instant::now());
+        let mut got = Got {
+            body: Vec::new(),
+            cut: None,
+        };
+        loop {
+            if cancel.load(Ordering::Relaxed) {
+                return Err("interrupted".into());
+            }
+            if begun.elapsed() > TOTAL || last.elapsed() > IDLE {
+                return Err("the provider took too long".into());
+            }
+            match rx.recv_timeout(POLL) {
+                Ok(Msg::Bytes(bytes)) => {
+                    last = Instant::now();
+                    got.body.extend_from_slice(&bytes);
+                    if got.body.len() > CAP {
+                        return Err("the response is too large".into());
+                    }
+                }
+                Ok(Msg::End) => return Ok(Ok(got)),
+                Ok(Msg::Cut(why)) => {
+                    got.cut = Some(why);
+                    return Ok(Ok(got));
+                }
+                Ok(Msg::Failed(how, why)) => {
+                    // After a byte, a failure is final whatever it is.
+                    if !got.body.is_empty() {
+                        return Err(self.key.scrub(&why));
+                    }
+                    return Ok(Err((how, self.key.scrub(&why))));
+                }
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => {
+                    got.cut = Some("the connection was lost".into());
+                    return Ok(Ok(got));
+                }
+            }
+        }
+    }
+}
+
+fn nap(wait: Duration, cancel: &AtomicBool) -> Result<(), String> {
+    let until = Instant::now() + wait;
+    while Instant::now() < until {
+        if cancel.load(Ordering::Relaxed) {
+            return Err("interrupted".into());
+        }
+        std::thread::sleep(POLL);
+    }
+    Ok(())
+}
+
+fn failure(code: u16, body: &str, wait: Option<u64>) -> Failure {
+    let quota = body.contains("insufficient_quota");
+    Failure::Status {
+        code,
+        quota,
+        wait: wait.map(Duration::from_secs),
+    }
+}
+
+/// What the provider said was wrong, in one short line.
+fn summary(code: u16, body: &str) -> String {
+    let said = serde_json::from_str::<serde_json::Value>(body)
+        .ok()
+        .and_then(|v| v["error"]["message"].as_str().map(str::to_owned));
+    let said: String = said.unwrap_or_default().chars().take(200).collect();
+    format!("the provider answered {code}: {said}")
+}

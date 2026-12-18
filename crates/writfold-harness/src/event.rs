@@ -38,6 +38,10 @@ pub enum Event {
         subject: String,
         args: String,
     },
+    /// The provider reported tokens used by one response.
+    ModelUsage { agent: AgentId, tokens: u64 },
+    /// The response failed or ended early; `reason` is safe to show.
+    ModelFailed { agent: AgentId, reason: String },
     /// The model ended its turn.
     ModelDone { agent: AgentId },
     /// A running tool produced output. May be coalesced.
@@ -93,6 +97,8 @@ pub enum Released {
     },
     /// Context a site injected, or a stop that still owes something.
     Note { source: String, text: String },
+    /// What the operator asked, once the prompt site passed it.
+    Prompt { text: String },
     /// Mail from another agent. Data, never an instruction.
     Mail { from: AgentId, text: String },
 }

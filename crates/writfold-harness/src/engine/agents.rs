@@ -59,6 +59,8 @@ impl Engine {
                 released: Vec::new(),
                 deadline: None,
                 last_text: String::new(),
+                tokens: 0,
+                prompt: None,
             },
         );
         self.mail.open(agent);

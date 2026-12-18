@@ -18,6 +18,12 @@ pub enum ModelStep {
         subject: String,
         args: String,
     },
+    /// Tokens the provider reported for this response. Order does not
+    /// matter: it is accounting, not a turn input.
+    Usage(u64),
+    /// The response failed or ended early. No call from it is run; the turn
+    /// is interrupted, never settled.
+    Failed(String),
     Done,
 }
 
