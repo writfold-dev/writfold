@@ -14,6 +14,8 @@ layer = "application"
 
 [dependencies]
 writfold-kb = { path = "../../crates/writfold-kb" }
+writfold-harness = { path = "../../crates/writfold-harness" }
+writfold-harness-view = { path = "../../crates/writfold-harness-view" }
 clap.workspace = true
 ratatui.workspace = true
 unicode-segmentation = "=1.13.3"

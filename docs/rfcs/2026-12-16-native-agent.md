@@ -5,15 +5,24 @@ status: accepted
 implementation: in-progress
 authors: [Astra]
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-18
 issue: "https://github.com/writfold-dev/writfold/issues/450"
-milestone: "Writfold agent: witnessed reads"
+milestone: "Harness 1: a mediated turn"
 supersedes: []
 superseded_by: []
 blocked_on: []
 ---
 
 # RFC: Writfold in the terminal, Writfold Core on its own
+
+**Amended 18 December 2026** by the [harness direction](2026-12-18-harness-direction.md)
+and [machinery](2026-12-18-harness-machinery.md) RFCs. This text stands as
+the record of the 16 December decision. Changed since: the rollout order (a
+mediated turn with Core's policy at every site comes first; provider
+qualification and journal storage follow), the packages (two harness crates
+sit between Core and the application), and the terminal (an inline viewport;
+the configurable footer and extension slots wait, #480). Where the texts
+disagree on order or scope, the later RFCs decide.
 
 ## Proof obligations
 
@@ -251,3 +260,4 @@ interaction failures until after its event format was embedded.
 - 2026-12-16: Accepted for implementation (#450). Keep the offline application independent; use `writfold-agent` during development. The final command name may change. Test native fidelity alongside, not instead of, existing-host controls. The latency target is provisional until measured.
 - 2026-12-16: Defer #459. Qualify the direct tools and supervised command
   without adding a script runtime.
+- 2026-12-18: Amended by the harness direction and machinery RFCs: order, packages and terminal as their notes say. Owner decision the same day: Core is everything Writfold was and stands alone; Writfold is the toolchain and the harness.

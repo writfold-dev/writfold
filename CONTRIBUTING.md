@@ -36,7 +36,10 @@ for the dependency rules, proof obligations and how to add an application.
   deliveries, hooks), `writfold-core` (the pure decision functions),
   `writfold-runtime` (Git, file and process effects), `writfold-tui`
   (`watch`), `writfold-domain` (shared checked values), `writfold-sources`
-  (citation, front matter and Markdown codecs).
+  (citation, front matter and Markdown codecs). `writfold-harness` and
+  `writfold-harness-view` are the [harness](docs/rfcs/2026-12-18-harness-machinery.md)
+  scaffold: a pure engine and a pure presentation model. Core never
+  depends on them.
 - `proofs/`: the Lean proofs over `writfold-core`
   ([how](docs/writfold/aeneas.md)). `spec/`: the TLA+ models.
 - `docs/guide/`: the guides. `docs/writfold/`: the

@@ -1,0 +1,173 @@
+//! Mocks: a scripted model, canned tools and a toy policy.
+//!
+//! They exist so the engine, the view and the terminal can run end to end
+//! with no provider, no repository and no KB. **The policy here is not
+//! Writfold's**: it refuses what its table says and knows nothing of
+//! guards, gates or receipts. Core's policy is wired at the edge (#452).
+use crate::{
+    event::Released,
+    id::AgentId,
+    port::{Model, ModelStep, Policy, Tools},
+    site::{Site, Verdict},
+    tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool},
+};
+use std::collections::{BTreeMap, VecDeque};
+
+pub mod demo;
+
+/// A model that says what its script says, one batch per request.
+#[derive(Debug, Default)]
+pub struct ScriptedModel {
+    scripts: BTreeMap<AgentId, VecDeque<Vec<ModelStep>>>,
+    /// Everything released to the model, in order, for tests to inspect.
+    pub seen: Vec<(AgentId, Released)>,
+}
+
+impl ScriptedModel {
+    pub fn script(&mut self, agent: AgentId, batches: Vec<Vec<ModelStep>>) {
+        self.scripts.insert(agent, batches.into());
+    }
+}
+
+impl Model for ScriptedModel {
+    fn next(&mut self, agent: AgentId, released: &[Released]) -> Vec<ModelStep> {
+        for row in released {
+            self.seen.push((agent, row.clone()));
+        }
+        self.scripts
+            .get_mut(&agent)
+            .and_then(VecDeque::pop_front)
+            .unwrap_or_else(|| vec![ModelStep::Done])
+    }
+}
+
+/// One row of the toy policy: refuse at `site` while `until` was not seen.
+#[derive(Clone, Debug)]
+pub struct Owed {
+    pub site: Site,
+    /// Only this agent, when given.
+    pub agent: Option<AgentId>,
+    /// Only calls of this kind, when given.
+    pub kind: Option<Kind>,
+    /// Only calls whose subject contains this.
+    pub subject: &'static str,
+    /// The `tool subject` of a recorded call that meets it.
+    pub until: &'static str,
+    pub reason: &'static str,
+    pub fix: &'static str,
+}
+
+/// A policy that refuses by table and records every call it is shown.
+#[derive(Debug, Default)]
+pub struct MockPolicy {
+    pub owed: Vec<Owed>,
+    /// `tool subject` of every call recorded at a post site.
+    pub recorded: Vec<String>,
+    /// Every consultation, in order, for tests to inspect.
+    pub asked: Vec<(Site, Option<String>)>,
+}
+
+impl MockPolicy {
+    fn unmet(&self, site: Site, agent: AgentId, call: Option<&Call>) -> Option<&Owed> {
+        self.owed.iter().find(|row| {
+            row.site == site
+                && row.agent.is_none_or(|only| only == agent)
+                && call.is_none_or(|asked| {
+                    row.kind.is_none_or(|kind| kind == asked.kind)
+                        && asked.subject.contains(row.subject)
+                })
+                && !self.recorded.iter().any(|seen| seen == row.until)
+        })
+    }
+}
+
+impl Policy for MockPolicy {
+    fn consult(&mut self, site: Site, agent: AgentId, call: Option<&Call>) -> Verdict {
+        let named = call.map(|asked| format!("{} {}", asked.tool, asked.subject));
+        self.asked.push((site, named.clone()));
+        if let Some(row) = self.unmet(site, agent, call) {
+            return Verdict::deny(row.reason, row.fix);
+        }
+        match (site, named) {
+            (Site::PostTool | Site::SubagentReturn, Some(name)) => {
+                let record = format!("ledger:{name}");
+                self.recorded.push(name);
+                Verdict::recorded(&record)
+            }
+            _ => Verdict::pass(),
+        }
+    }
+}
+
+/// A tool that answers from a table of `subject -> reply`.
+#[derive(Debug)]
+pub struct Canned {
+    pub name: &'static str,
+    pub kind: Kind,
+    pub replies: Vec<Reply>,
+}
+
+/// One canned reply.
+#[derive(Clone, Debug)]
+pub struct Reply {
+    pub subject: &'static str,
+    pub progress: &'static [&'static str],
+    pub text: &'static str,
+    pub source: &'static str,
+    pub coverage: Coverage,
+}
+
+impl Tool for Canned {
+    fn name(&self) -> &'static str {
+        self.name
+    }
+
+    fn kind(&self) -> Kind {
+        self.kind
+    }
+
+    fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
+        let reply = self
+            .replies
+            .iter()
+            .find(|row| call.subject.contains(row.subject));
+        let Some(reply) = reply else {
+            return Outcome {
+                status: Status::Error,
+                text: format!("{}: nothing canned for {}", self.name, call.subject),
+                receipt: Receipt {
+                    record: None,
+                    source: None,
+                    coverage: Coverage::Unknown,
+                },
+            };
+        };
+        for line in reply.progress {
+            progress(line);
+        }
+        Outcome {
+            status: Status::Ok,
+            text: reply.text.to_owned(),
+            receipt: Receipt {
+                record: None,
+                source: Some(reply.source.to_owned()),
+                coverage: reply.coverage,
+            },
+        }
+    }
+}
+
+/// The tools of a mock session.
+#[derive(Debug, Default)]
+pub struct MockTools {
+    pub tools: Vec<Canned>,
+}
+
+impl Tools for MockTools {
+    fn find(&self, name: &str) -> Option<&dyn Tool> {
+        self.tools
+            .iter()
+            .find(|tool| tool.name == name)
+            .map(|tool| -> &dyn Tool { tool })
+    }
+}

@@ -1,0 +1,200 @@
+//! The engine: session state, and the one function that changes it.
+//!
+//! [`Engine::step`] is the only `&mut` entry point. It applies one
+//! [`Event`] and returns the [`Command`]s that follow. It reads no clock:
+//! time is the last `Tick` it was given. Each agent's turn is advanced by
+//! [`crate::turn::step`] and by nothing else, so a call is dispatched only
+//! where that function says `Dispatch`.
+use crate::{
+    bus::Mailboxes,
+    event::{Command, Event, Released, View},
+    id::{AgentId, CallId},
+    site::Site,
+    tool::{Call, Kind, Outcome},
+    turn::{Input, Output, Phase, Turn},
+};
+use std::collections::BTreeMap;
+
+mod agents;
+mod turns;
+
+/// How often one turn may continue past a blocked stop.
+pub const STOP_LIMIT: u8 = 2;
+
+/// One agent's state.
+#[derive(Debug)]
+pub(crate) struct Agent {
+    pub name: String,
+    /// The parent agent and the spawn call this agent answers.
+    pub parent: Option<(AgentId, CallId)>,
+    pub turn: Turn,
+    /// The call being judged, run or settled.
+    pub pending: Option<Call>,
+    /// A returned outcome waiting for its record.
+    pub outcome: Option<Outcome>,
+    /// What the next model request will carry.
+    pub released: Vec<Released>,
+    /// When the site being waited on becomes undecided.
+    pub deadline: Option<u64>,
+    /// The agent's last text: a child's report to its parent.
+    pub last_text: String,
+}
+
+/// A session's state.
+#[derive(Debug, Default)]
+pub struct Engine {
+    now_ms: u64,
+    applied: u64,
+    next_call: u64,
+    next_agent: u32,
+    pub(crate) agents: BTreeMap<AgentId, Agent>,
+    pub(crate) mail: Mailboxes,
+}
+
+impl Engine {
+    /// A session with its main agent.
+    pub fn new() -> (Self, Vec<Command>) {
+        let mut engine = Engine::default();
+        let (_, commands) = engine.add_agent("main", None);
+        (engine, commands)
+    }
+
+    /// How many events were applied: the session's logical clock.
+    pub fn applied(&self) -> u64 {
+        self.applied
+    }
+
+    pub fn now_ms(&self) -> u64 {
+        self.now_ms
+    }
+
+    /// The phase of an agent's turn, for views and tests.
+    pub fn phase(&self, agent: AgentId) -> Option<Phase> {
+        self.agents.get(&agent).map(|state| state.turn.phase)
+    }
+
+    /// Apply one event.
+    pub fn step(&mut self, event: Event) -> Vec<Command> {
+        self.applied = self.applied.saturating_add(1);
+        let mut out = Vec::new();
+        match event {
+            Event::Tick { now_ms } => self.tick(now_ms, &mut out),
+            Event::Prompt { agent, text } => self.prompt(agent, text, &mut out),
+            Event::Verdict {
+                agent,
+                site,
+                call,
+                verdict,
+            } => self.verdict(agent, site, call, verdict, &mut out),
+            Event::ModelText { agent, text } => self.text(agent, text, &mut out),
+            Event::ModelCall {
+                agent,
+                tool,
+                kind,
+                subject,
+                args,
+            } => self.wants(agent, tool, kind, subject, args, &mut out),
+            Event::ModelDone { agent } => self.advance(agent, Input::Done, &mut out),
+            Event::ToolOutput { call, chunk } => {
+                out.push(Command::Show(View::CallOutput { call, chunk }))
+            }
+            Event::ToolReturned { call, outcome } => self.returned(call, outcome, &mut out),
+            Event::Interrupt { agent } => self.advance(agent, Input::Interrupt, &mut out),
+        }
+        out
+    }
+
+    /// Time moves forward only. Every site past its deadline is undecided.
+    fn tick(&mut self, now_ms: u64, out: &mut Vec<Command>) {
+        self.now_ms = self.now_ms.max(now_ms);
+        let late: Vec<AgentId> = self
+            .agents
+            .iter()
+            .filter(|(_, state)| state.deadline.is_some_and(|at| at <= self.now_ms))
+            .map(|(id, _)| *id)
+            .collect();
+        for agent in late {
+            let site = self.waiting_site(agent);
+            if let Some(site) = site {
+                out.push(Command::Show(View::Refused {
+                    agent,
+                    call: None,
+                    site,
+                    reason: crate::site::Verdict::expired(site).reason,
+                    fix: None,
+                }));
+            }
+            self.advance(agent, Input::Expired, out);
+        }
+    }
+
+    fn text(&mut self, agent: AgentId, text: String, out: &mut Vec<Command>) {
+        let Some(state) = self.agents.get_mut(&agent) else {
+            return;
+        };
+        if state.turn.phase != Phase::Model {
+            return;
+        }
+        state.last_text.push_str(&text);
+        out.push(Command::Show(View::Text { agent, text }));
+    }
+
+    fn wants(
+        &mut self,
+        agent: AgentId,
+        tool: String,
+        kind: Kind,
+        subject: String,
+        args: String,
+        out: &mut Vec<Command>,
+    ) {
+        let Some(state) = self.agents.get_mut(&agent) else {
+            return;
+        };
+        if state.turn.phase != Phase::Model {
+            return;
+        }
+        self.next_call = self.next_call.saturating_add(1);
+        state.pending = Some(Call {
+            id: CallId(self.next_call),
+            agent,
+            tool,
+            kind,
+            subject,
+            args,
+        });
+        self.advance(agent, Input::Wants(CallId(self.next_call)), out);
+    }
+
+    /// Give one input to an agent's turn and carry out what it answers.
+    pub(crate) fn advance(&mut self, agent: AgentId, input: Input, out: &mut Vec<Command>) {
+        let Some(state) = self.agents.get_mut(&agent) else {
+            return;
+        };
+        let (next, output) = crate::turn::step(state.turn, input, STOP_LIMIT);
+        if output == Output::Reject {
+            return;
+        }
+        state.turn = next;
+        state.deadline = None;
+        self.carry_out(agent, output, out);
+    }
+
+    /// Ask a site, with the deadline after which it is undecided.
+    pub(crate) fn consult(&mut self, agent: AgentId, site: Site, out: &mut Vec<Command>) {
+        let deadline_ms = self.now_ms.saturating_add(site.deadline_ms());
+        let Some(state) = self.agents.get_mut(&agent) else {
+            return;
+        };
+        state.deadline = Some(deadline_ms);
+        out.push(Command::Consult {
+            agent,
+            site,
+            call: state.pending.clone(),
+            deadline_ms,
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests;

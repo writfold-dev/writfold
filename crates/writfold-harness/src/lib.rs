@@ -1,0 +1,28 @@
+//! The harness engine (scaffold for #463; mocks only, no provider, no
+//! real tool and no Core policy wired).
+//!
+//! One rule shapes every module: **a state change is an [`event::Event`]
+//! given to [`engine::Engine::step`], and an effect is a
+//! [`event::Command`] it returns.** Nothing here reads a clock, a file, a
+//! terminal or a socket. The edge (`apps/writfold-agent`) samples time into
+//! `Tick` events, runs models, tools and Core's policy, and reports what
+//! happened as further events. A recorded list of events therefore replays
+//! to the same commands.
+//!
+//! The decision of *which* command follows *which* event for one agent's
+//! turn is [`turn::step`]. It is a stand-in written in kernel style: it
+//! moves to `writfold_core::native::turn` and is proved in Lean (#464)
+//! before this engine is wired to a real model or a real tool.
+#![forbid(unsafe_code)]
+
+pub mod bus;
+pub mod drive;
+pub mod engine;
+pub mod event;
+pub mod id;
+pub mod intake;
+pub mod mock;
+pub mod port;
+pub mod site;
+pub mod tool;
+pub mod turn;

@@ -70,6 +70,8 @@ gate unit [stale] … !stale
   the protocols model-checked in TLA+, and the limits.
 - [Mission](docs/writfold/mission.md), [design](docs/writfold/kb-v1-design.md)
   and [RFCs](docs/rfcs/README.md).
+- [News](docs/news/README.md): dated notes on direction, each saying what
+  runs today and what is planned.
 
 ## Contributing
 

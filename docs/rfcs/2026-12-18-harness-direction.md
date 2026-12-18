@@ -1,0 +1,420 @@
+---
+rfc: "2026-12-18-harness-direction"
+title: "A harness where a guard becomes enforcement"
+status: accepted
+implementation: in-progress
+authors: [Fable]
+created: 2026-12-18
+updated: 2026-12-18
+issue: "https://github.com/writfold-dev/writfold/issues/450"
+milestone: "Harness 1: a mediated turn"
+supersedes: []
+superseded_by: []
+blocked_on: []
+---
+
+# RFC: A harness where a guard becomes enforcement
+
+Under Claude Code, every Writfold refusal carries the words *a guard, not
+enforcement*: Core decides only the calls a foreign harness chooses to show
+it. This RFC fixes the direction of the Writfold harness around the one thing
+only an owned harness can do: **every effect goes through one path that
+Core's policy judges first and records after, and nothing reaches the model
+or the world around it.** Everything else is ordered by whether it serves
+that.
+
+It re-orders, and in places simplifies, the four RFCs of 16 December
+([native agent](2026-12-16-native-agent.md),
+[witnessed turn](2026-12-16-witnessed-turn.md),
+[candidate effects](2026-12-16-candidate-effects.md),
+[session authority](2026-12-16-session-authority.md)). They stay accepted
+and keep their text. Where this RFC and one of them disagree about order or
+scope, this one decides; each carries a dated note saying so. The machinery
+(engine, bus, rendering, crates, verification tools) is in the
+[machinery RFC](2026-12-18-harness-machinery.md).
+
+## Proof obligations
+
+These are requirements, not results. The scaffold (#463) contains a
+**stand-in** for the turn kernel in `crates/writfold-harness/src/turn.rs`
+with exhaustive tests; it is not proved and it is not in Core.
+
+### 1. Kernels in `crates/writfold-core`
+
+| Kernel | Inputs → output | State |
+|---|---|---|
+| `native::turn::step` | `(Turn, Input, limit) → (Turn, Output)` | new (#464); stand-in in the scaffold |
+| `native::admit` | site decisions for one call of any kind → `Decision` | generalises the proved `native::read::admit` (#464) |
+| `site::decide`, `site::stricter`, `guard::combine`, `guard::decide` | unchanged | proved, on `main` |
+| `native::called`, `native::read::{contract, extent}`, `packet::cut` | unchanged | proved, on `main` |
+| `native::effect::{record, reserve, recover}` | one admitted permit → one dispatch plan; a restart never dispatches again | in review under #452; kept, and composed under `turn::step` |
+| `splice::apply` | `(bytes, before, after) → bytes or refusal` | new, with the edit tool (#455) |
+| `fact::checkpoint_fresh` | `(effects since cut, last checkpoint) → Fact` | new, with flows (#474) |
+
+`turn::step` is the whole decision of *what may happen next in a turn*. The
+engine may only do what its output says.
+
+### 2. Theorems (Lean, `proofs/Calculus/Turn.lean` and link theorems)
+
+| Law | Statement |
+|---|---|
+| `dispatch_needs_pass` | `Dispatch c` is output only from `Judging c` on `Judged c Pass`. |
+| `release_needs_record` | `Release c` is output only from `Settling c` on `Recorded c`; in every trace from `Idle`, a `Release c` follows a `Record c`, which follows a `Dispatch c`. |
+| `every_call_answered` | From `Judging c`, every accepted input gives `Dispatch c`, `Refuse c`, `AskOperator c` (still judging) or `End`. The model is never asked again with `c` unanswered. |
+| `undecided_never_passes` | `Expired` never gives `Dispatch`, `Release` or `End Settled`. |
+| `end_needs_stop` | `End Settled` is output only on `StopJudged Pass`. |
+| `stop_bounded` | Between a `Prompt` and the turn's `End` there are at most `limit` `Continue` outputs. |
+| `interrupt_ends` | From every phase but `Idle`, `Interrupt` gives `(Idle, End Interrupted)`. |
+| `reject_identity` | An input the phase does not accept leaves the turn unchanged. |
+| `admit_closed` | `admit` passes exactly when every site decision passed (from the proved `closed_pass_iff`); an extra hook's answer can only narrow it (`hooks_only_narrow`, from `guard::combine`'s laws). |
+
+Mutants that must break them: dispatch on `Ask`; release on `Returned`;
+drop the `Expired` arm of `Judging`; accept a verdict for another call;
+count `Continue` from zero after each call; settle on `Done`.
+
+### 3. Protocol models (TLA+, with mutants and probes)
+
+`spec/HarnessSite.tla` (#465): one engine, a policy worker and a tool worker
+that can each be slow, crash or answer late, a clock, and an operator who can
+interrupt. Invariants: no tool starts without a pass for that call; no
+result is released without its record; an answer for a call the engine has
+moved past changes nothing; a call is dispatched at most once. Liveness under
+a fair clock: every call is answered. `spec/HarnessMail.tla` arrives with
+subagents (#478).
+
+### 4. What stays tested and not proved
+
+The engine's bookkeeping around `turn::step`, the tool adapters, containment,
+the provider adapter, layout and painting. Each is tested as the
+[machinery RFC](2026-12-18-harness-machinery.md#which-tool-proves-what)
+says: replayed event tapes, bounded model checking of the queue and layout
+arithmetic, and PTY tests. Two structural rules are checked by the build,
+not by review: `writfold-harness` is a Tauten `core` crate (no file, process,
+network, clock or terminal), and only the engine's `dispatch` constructs a
+`Dispatch` command (#464 makes that a private capability value).
+
+### 5. Laws, words and sites
+
+`turn::step` implements a new calculus operation (`Calculus.turn`) under law
+S (sites and postures): every harness site is a **closed** site, so
+`open_is_declared` has nothing to declare. `native::admit` links to
+`Calculus.admit`. Words the harness prints (`refused at <site>`, `owes`,
+`next:`, `coverage=`, `record=`) get claims-register rows with their
+resolver in the change that first prints them from real policy (#483); the
+mock demo prints them from a table and registers nothing.
+
+## The vocabulary
+
+Five words. A reader who knows them can predict the harness.
+
+- **Call.** One thing an agent asks to happen: a kind (`read`, `write`,
+  `shell`, `kb`, `skill`, `spawn`, `mail`, `deliver`, `publish`), a subject
+  and arguments. The host assigns its identity. The kinds map onto Core's
+  neutral event kinds, so one rule file serves Claude Code and the harness.
+- **Site.** A fixed point of a session where Writfold is asked. There are
+  seventeen ([the catalogue](#the-site-catalogue)). The list is closed: no
+  plugin adds one, and no code path performs an effect outside one.
+- **Decision.** `pass`, `ask` or `deny`, from Core's existing guard
+  calculus. A site that did not answer by its deadline is *undecided*, and
+  undecided is never `pass`.
+- **Outcome and receipt.** What a call returned, with what it stands for:
+  the record Writfold wrote, the exact source, and how much is covered. A
+  gap stays a gap.
+- **Hook.** What runs at a site. First Core's own evaluation, in process.
+  Then, optionally, commands the project declares. A hook can **inject**
+  context, **judge**, and **record**. It cannot rewrite a call the model
+  wrote: a changed call is a new call, judged again.
+
+## Tools
+
+| Tool | Does | Result speaks |
+|---|---|---|
+| `read` | A file, a range, a diff, a retained result | `source=path@commit#Lx-Ly`, `coverage=partial left=N` |
+| `search` | Bounded text and path search | which roots were searched, what was skipped |
+| `edit` | Replace one exact, unique `before` with `after` in a file read in this session at these bytes | the diff, the file's new digest |
+| `run` | One contained command, supervised | exit status, what changed on disk |
+| `kb` | One Core verb line, in process: `find`, `show`, `gate run`, `plan`, `checkpoint`, `deliver` | Core's own output and exit code |
+| `skill` | Load a declared skill | the skill's digest and the plan steps it added |
+
+Later, behind the same path: `spawn`, `mail` (#478). There is no raw shell
+and no raw file write beside these. Every result ends with one trailer line
+in Core's record language, written by the host, never by the model:
+
+```text
+# coverage=partial left=178 source=src/config.rs@4f2a91c#L90-L95 record=ledger:…
+```
+
+`kb` is the important one. The agent does not learn a second vocabulary for
+gates, plans, receipts and checkpoints: it types the Core verb it would type
+in any other harness, and the harness runs it without a subprocess.
+
+## The site catalogue
+
+Every site can record. "Blocks" means its decision can stop what it guards.
+
+| Site | When | What Writfold sees | What it can do | Blocks |
+|---|---|---|---|---|
+| `session-start` | A session starts or resumes | KB, policy identity, run pointer, flow | Inject the packet and the flow's start skills; open or resume the ledger; refuse a session whose policy cannot be read | yes |
+| `prompt-submit` | The operator submits | The prompt, the run | Inject lookups (`kb find`); record the prompt; decline | yes |
+| `model-request` | Before each request to the provider | Exactly what will be sent | Record the cut; hold a request that carries an unrecorded result | yes |
+| `skill-load` | A skill is asked for, by the model, the operator or a requirement | The skill, its digest, the plan | Splice its steps; inject its text; deny an undeclared skill | yes |
+| `plan-change` | A plan step advances, is revised or skipped | The step, its gates | Deny an advance whose gates are not met | yes |
+| `pre-tool` | Before a `read`, `search`, `edit`, `run` or `kb` call | The whole call, the ledger, the run | Pass, ask, deny with what is owed; do a host-satisfiable prerequisite first | yes |
+| `post-tool` | After the call returned, before the model sees it | The outcome and its bytes | Write the ledger line and receipt; withhold the result if that fails | yes |
+| `subagent-start` | Before a child starts | The task, the grants asked | Deny; narrow grants to the parent's; inject the child's packet | yes |
+| `subagent-return` | A child's turn ended | Its report and how its turn ended | Record; require the report as a delivery candidate | yes |
+| `mail-send` | An agent posts mail | Sender, recipient, text | Deny; record | yes |
+| `mail-deliver` | Mail reaches its recipient's next request | The envelope | Mark it as data, not instruction; withhold | yes |
+| `pre-compact` | Before the context is cut | What will be dropped | Require a checkpoint draft first | yes |
+| `post-compact` | After the cut | The new context | Re-inject the packet; record the cut in the ledger | no |
+| `stop` | The model ends its turn | Run, plan, gates, ledger | Pass, or continue the turn with what is owed (bounded) | yes |
+| `deliver` | A candidate is filed or handed off | The candidate's exact bytes, its mode | Run the mode's checks (prose rules, citations, claims); refuse a candidate that is not ready | yes |
+| `publish` | A commit, push, post or PR | The route, the exact bytes to be posted | Pass only when a ready candidate holds exactly those bytes | yes |
+| `session-end` | The session ends | Everything | Cut the ledger; write a checkpoint draft | no |
+
+Edits have no site of their own: an edit is a `write` call, judged at
+`pre-tool` and recorded at `post-tool` with the file's bytes before and
+after. A commit or push typed into `run` is recognised by Core's existing
+command reader and judged at `publish` as well as `pre-tool`.
+
+The scaffold declares these as `writfold_harness::site::Site`, with each
+site's powers and deadline. The engine reaches ten of them today
+(`prompt-submit`, `pre-tool`, `post-tool`, `skill-load`, `subagent-start`,
+`subagent-return`, `mail-send`, `deliver`, `publish`, `stop`) and the mock
+demo exercises six. The other seven are declared and not yet reached.
+
+## Why an agent cannot go around a site
+
+Each line is an obligation with the tool that carries it.
+
+1. **One path.** An effect starts only where `turn::step` outputs
+   `Dispatch`, and that needs a pass for that call (`dispatch_needs_pass`,
+   Lean). The engine cannot construct a dispatch any other way (type-level
+   capability, #464; checked structurally).
+2. **A closed tool set.** A name outside the session's tools cannot be
+   dispatched, and a tool whose declared kind differs from the call's kind
+   does not run (tested in the scaffold).
+3. **No ambient authority in the engine.** `writfold-harness` cannot open a
+   file, start a process or read a clock (Tauten `core` tier, checked on
+   every build).
+4. **`run` is contained.** Landlock and seccomp: the work tree read-only
+   unless the call was granted a write, no `.git`, KB or `.writfold/`
+   writes, no network unless granted. Where the kernel cannot provide
+   that, `run` is refused, not run uncontained. What a command changed is
+   detected afterwards and recorded (#456). This is the weakest line and is
+   described as containment, not proof.
+5. **Subagents are the same engine.** A child is another turn in the same
+   `Engine`. Its calls pass the same sites, and its grants are a subset of
+   its parent's (`grants_narrow`, Lean, #478).
+6. **Scripts are callers.** If [Code Mode](2026-12-18-script-runtime.md) is
+   ever built, a script's host call is a `Call` like any other.
+7. **Undecided is denied.** A hook that crashes, hangs or answers late is
+   an `Expired` input (`undecided_never_passes`, Lean; late and duplicate
+   answers in `HarnessSite.tla`).
+8. **Nothing unrecorded reaches the model.** `Release` needs `Recorded`
+   (`release_needs_record`). If the record cannot be written the turn ends
+   `Held` and says so.
+9. **Policy cannot be edited from inside.** `.writfold/` and the KB's Git
+   directory are outside every write grant; the policy identity is pinned at
+   session start and a change ends the session's authority to act (#483).
+10. **Backstops that do not trust the harness.** `gate verify` in CI re-runs
+    the recorded command at the recorded commit, and `handoff check` reads
+    the run in a clean clone. A modified harness can lie to its user; it
+    cannot make those two agree with it.
+
+The trust model does not change: this resists mistakes and shortcuts by a
+cooperating agent, not a hostile operator who rebuilds the binary.
+
+## Requirements are data
+
+Projects already say what must hold in `.writfold/guards/*.toml`,
+`.writfold/deliveries/*.toml`, `.writfold/skills/*.toml` and plan templates.
+The harness adds no policy language. It evaluates the same files at more
+sites, under a closed posture.
+
+**Required before X.** At X's pre site the kernel evaluates the requirement
+over the session ledger and the KB.
+
+- Met: X passes. Nothing is shown.
+- Unmet and **host-satisfiable** (load a skill, read a whole file within the
+  read grants, run a `kb find`): the host does it now as its own recorded
+  call, injects what it returned, and refuses X **once**. The model wrote X
+  before it had the required context; it now has it and decides again. Cost:
+  one model step, no operator action.
+- Unmet and not host-satisfiable (a gate, an attestation, a plan step):
+  X is refused with what is owed and the exact next command.
+- Unknown (a record that cannot be read): the rule's action, never a pass.
+
+**Required at delivery.** The model names a candidate; the host sends its
+bytes. The `deliver` and `publish` sites run the mode's checks over exactly
+those bytes, so the Claude Code case of "the posted text differs from the
+checked text" cannot occur.
+
+**Required at stop.** The stop site evaluates the stop rules. Unmet, the
+turn continues with what is owed, at most `limit` times; then it ends
+`Unsettled` and the operator is told. It never ends `Settled` on a deny.
+
+**Flows** (planned, #472, waits for the owner's own flow). One file,
+`.writfold/flows/<id>.toml`, that names what a way of working needs at each
+site (skills and a plan at start, a lookup on prompt, requirements before
+effects, modes at delivery, requirements at stop, a checkpoint at a cut) and
+compiles to the rule, mode and plan evaluation above. It adds one
+requirement word, `checkpoint.fresh` (#474). It is sugar over existing
+kernels, and it is not built.
+
+## Under Claude Code
+
+Core stays whole without the harness. The same rule files apply, with what
+a foreign harness allows:
+
+| | Writfold harness | Core under Claude Code hooks |
+|---|---|---|
+| Which calls are judged | Every call, by construction | The calls the harness shows a hook |
+| Undecided | Denied | Passes unless the posture is `ask` or `deny`; a killed hook is not seen |
+| Prerequisite | The host can do it and retry | Refuse and tell the model; the model must act |
+| Shell | Contained, effects detected | The command line is read, not run |
+| Result before record | Withheld until recorded | The model has it either way |
+| Prompt-time lookups | Injected at `prompt-submit` | Planned (#477); today at session start |
+| Subagents | Same engine, narrowed grants | What the harness reports as `spawn` |
+| Mail between agents | A site | Not visible |
+| Delivery bytes | The host posts the checked bytes | A route compares what it can read |
+| Words on a refusal | `refused at <site>` | `a guard, not enforcement` |
+
+## The friction budget
+
+Enforcement that is slow or opaque gets turned off. Targets, to be measured
+in the gate that first wires real policy (#483) and kept as budgets after:
+
+| | Target |
+|---|---|
+| `pre-tool`, no rule matches | p95 ≤ 5 ms |
+| `pre-tool`, judged | p95 ≤ 20 ms |
+| `post-tool` record | p95 ≤ 10 ms |
+| `prompt-submit` with a lookup | p95 ≤ 50 ms |
+| `stop` | p95 ≤ 50 ms |
+| `session-start`, warm | p95 ≤ 100 ms |
+| A project's command hook | default limit 5 s, most 60 s, then undecided |
+
+The engine's own deadlines (2 s for a call's sites, 10 s at stop and
+delivery, 20 s at session start) are fail-closed bounds, not targets.
+
+A refusal is four parts, in this order: what was refused, the rule and its
+file, what is owed, and one `next:` line that can be run as written. The
+same call refused twice for the same thing is not refused a third time: it
+becomes a question to the operator. A pass prints nothing.
+
+## One task through every site
+
+"Restore the 5 ms default, have a reviewer check it, commit."
+
+1. `session-start`: the packet, the run and the flow's `rust` skill are
+   injected. The ledger opens.
+2. `prompt-submit`: `kb find timeout default` runs; three rows are injected.
+3. `model-request`: the request is recorded as cut.
+4. `pre-tool` `read src/config.rs`: passes silently. `post-tool`: ledger
+   line with the file's digest and range; the result is released with its
+   trailer.
+5. `pre-tool` `edit src/config.rs`: the rule *guidelines-first* owes a whole
+   read of `docs/rust.md`. Host-satisfiable: the host reads it, records the
+   read, injects it and refuses the edit once.
+6. The model re-issues the edit. `pre-tool` passes; `post-tool` records the
+   bytes before and after.
+7. `subagent-start` `reviewer`: grants narrowed to read-only; the child's
+   packet is injected. Its `read` passes the same two sites.
+8. `subagent-return`: the report is recorded and released to the parent.
+9. `stop`: the plan step owes gate `unit`. The turn continues with
+   `next: kb gate run unit`.
+10. `pre-tool` `kb gate run unit`: passes. Core runs the gate and writes the
+    receipt. `plan-change`: the step advances, its gate now met.
+11. `deliver` `commit-message`: the mode's prose rules and citation check
+    run over the candidate. One citation is stale; refused with the line and
+    the fix. The model fixes it; the candidate is ready.
+12. `publish` `git commit`: the host commits with the candidate's bytes.
+13. `stop`: passes. `session-end`: the ledger is cut and a checkpoint draft
+    is written.
+
+A simplified form of steps 4 to 10 runs today in the mock demo
+(`writfold-agent --demo`): the policy is a table standing in for Core, the
+model does the owed read itself, and grants are not narrowed. The rest is
+the work of the milestones.
+
+## Keep, simplify, defer
+
+**Keep.** Core mandatory and one-way. The `read`, `edit`, `run` surface.
+Sites in the driver. The proved `called`, `read::admit`, `extent`, `cut`
+kernels. One provider first. No plugin runtime. The private journal stays
+out of the KB.
+
+**Simplify.**
+
+- The journal: append-only JSONL with the intent written before dispatch.
+  A call with an intent and no outcome is *uncertain* and is never retried
+  automatically. The per-attempt kernel in review under #452 is kept: it is
+  the proof that a restart never dispatches twice, whatever the storage.
+  What waits is the storage itself, the hash-chained SQLite grammar (#470);
+  it can return if a real incident needs it.
+- The edit: one exact, unique replacement in the run's own work tree,
+  refused when the file changed since it was read. The private sealed
+  candidate is deferred (#455).
+- Provider "qualification": a recorded stream replayed in tests, plus a
+  loopback, instead of a ceremony before any real turn (#454).
+- Byte fidelity of the request: keep the proved `cut`; defer `project`,
+  `bind_request` and the Lean-against-Rust trace comparison until a real
+  provider is wired.
+
+**Defer.** Code Mode (#459, [thoughts](2026-12-18-script-runtime.md)).
+Vim motions (#479). Customisation as data (#480). Host-wide peers before
+in-process subagents work (#458 after #478). Verus (#482).
+
+## Milestones
+
+1. **[Harness 1: a mediated turn](https://github.com/writfold-dev/writfold/milestone/82).**
+   Scaffold (#463), the proved turn kernel (#464), Core wired at the sites
+   with `read` and `kb` (#483), receipt-language results (#468), skills and
+   session start (#466), the stop site (#467), the live-region terminal
+   (#453), the site protocol model (#465). The per-attempt kernel in flight
+   under #452 finishes alongside and is used by #483. Exit: a scripted model does a
+   read-and-review turn against a real KB, is refused once with a fix, and
+   ends settled, with every line in Core's ledger.
+2. **[Harness 2: real work](https://github.com/writfold-dev/writfold/milestone/83).**
+   One provider (#454), `edit` (#455), contained `run` and gates (#456),
+   deliver and publish (#469), journal and resume (#470), bounded checks
+   (#471).
+3. **[Harness 3: the owner's flow](https://github.com/writfold-dev/writfold/milestone/85).**
+   Flows (#472), prompt lookups (#473), `checkpoint.fresh` (#474), delivery
+   checks at the sites (#475), `kinds` on rules (#476), Core under Claude
+   Code (#477).
+4. **[Harness 4: subagents, mail and sessions](https://github.com/writfold-dev/writfold/milestone/84).**
+   #478, #458, #457, #460.
+5. **[Later](https://github.com/writfold-dev/writfold/milestone/86).**
+   #479, #480, #481, #459, #482.
+
+## Alternatives
+
+- **Keep the 16 December order.** It qualifies bytes and a provider before
+  any loop can be used, and leaves hooks, skills and the owner's flow
+  without a home. Rejected for order, not for content.
+- **Adopt Splicery edits, Weft plans or Plyrune.** Each brings its own
+  vocabulary and approval flow. One exact replacement plus Core's gates
+  covers the same need with one. Rejected, as the mission already says.
+- **A general hook API with rewrite.** A hook that rewrites calls makes
+  "what did the model ask for" unanswerable. Rejected.
+- **Enforcement by prompt.** Telling the model to follow the flow is what
+  exists today. Rejected as the mechanism; kept as the explanation.
+
+## Decision log
+
+- 2026-12-18: Owner asked for a harness with simple, powerful tools, a small
+  proved core, tools that speak evidence and receipts, hooks that make gates
+  and policies native so an agent cannot skip them, and no obligation to
+  keep Splicery, Weft or Plyrune complexity. Direction reviewed and set out
+  here.
+- 2026-12-18: Owner decision: Writfold Core is everything Writfold was and
+  works without the harness; Writfold is the full toolchain and the harness.
+  The harness depends on Core, never the reverse.
+- 2026-12-18: Owner made enforcement a design requirement: no friction for
+  agents, and no way to skip what the user's flow requires. The site
+  catalogue, the no-escape obligations and the friction budget answer it.
+- 2026-12-18: Accepted under the owner's accept-by-default rule. The owner
+  reviews, amends or rejects afterwards. Flows (#472) wait for the owner's
+  description of the flow in use.

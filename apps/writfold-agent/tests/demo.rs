@@ -1,0 +1,41 @@
+//! The mock demo's plain transcript: every enforcement point it shows.
+#[test]
+fn the_demo_transcript_shows_a_refusal_its_fix_and_recorded_results() -> std::io::Result<()> {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_writfold-agent"))
+        .args(["--demo", "--once"])
+        .output()?;
+    let text = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "{text}");
+    let wanted = [
+        "❯ Restore the 5 ms default and have a reviewer check it.",
+        "● Read(src/config.rs)",
+        "# coverage=partial left=178 source=src/config.rs@4f2a91c#L90-L95",
+        "record=ledger:read src/config.rs",
+        "✗ refused at pre-tool: rule guidelines-first",
+        "  next: read docs/rust.md",
+        "● Edit(src/config.rs)",
+        "● Spawn(reviewer)",
+        "✗ refused at stop: rule finish-with-gates",
+        "  next: kb gate run unit",
+        "● Kb(gate run unit)",
+        "● unit is satisfied on this change.",
+    ];
+    let mut rest: &str = &text;
+    for line in wanted {
+        let found = rest.find(line);
+        assert!(found.is_some(), "missing, or out of order: {line}\n{text}");
+        rest = rest.get(found.unwrap_or(0) + line.len()..).unwrap_or("");
+    }
+    Ok(())
+}
+
+#[test]
+fn the_demo_takes_no_project_and_a_project_takes_no_demo() -> std::io::Result<()> {
+    let both = std::process::Command::new(env!("CARGO_BIN_EXE_writfold-agent"))
+        .args(["--demo", "--kb", "."])
+        .output()?;
+    assert!(!both.status.success());
+    let neither = std::process::Command::new(env!("CARGO_BIN_EXE_writfold-agent")).output()?;
+    assert!(!neither.status.success());
+    Ok(())
+}

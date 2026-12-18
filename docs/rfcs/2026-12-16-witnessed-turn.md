@@ -5,9 +5,9 @@ status: accepted
 implementation: in-progress
 authors: [Astra]
 created: 2026-12-16
-updated: 2026-12-17
+updated: 2026-12-18
 issue: "https://github.com/writfold-dev/writfold/issues/452"
-milestone: "Writfold agent: witnessed reads"
+milestone: "Harness 1: a mediated turn"
 supersedes: []
 superseded_by: []
 blocked_on:
@@ -17,6 +17,14 @@ blocked_on:
 ---
 
 # RFC: From a pinned read to the next model request
+
+**Amended 18 December 2026** by the [harness direction](2026-12-18-harness-direction.md).
+Kept: the proved `called`, `read::admit`, `extent` and `cut` kernels, their
+models, and the per-attempt kernel under #452. Changed: the six driver
+sites become a seventeen-site catalogue driven by one turn kernel (#464),
+and Core's policy is wired at them in process (#483). Journal storage,
+`project`, `bind_request` and the Lean-against-Rust trace comparison wait
+for a real provider (#470, #454). Nothing accepted here is withdrawn.
 
 ## Proof obligations
 
@@ -498,3 +506,4 @@ and #454 one provider, transport limits and exact response grammar.
   to its model, with independent controls at both edges and no live dependency.
 - 2026-12-16: Accepted for staged implementation. Calibrate the independent controls first (#451); no production dispatch until the applicable proofs and protocol checks pass.
 - 2026-12-17: Accepted a private, single-writer read journal v1 and offline scripted entry point for #452. No command, writer or automatic resume enabled by this design.
+- 2026-12-18: Amended by the harness direction RFC: the sites generalise to a catalogue under one turn kernel (#464, #483); journal storage and request binding follow a real provider (#470, #454). The kernels and models accepted here stay.

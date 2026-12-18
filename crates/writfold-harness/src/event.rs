@@ -1,0 +1,136 @@
+//! What goes into the engine and what comes out.
+//!
+//! [`Event`] is everything that can change session state. [`Command`] is
+//! everything the engine can cause. [`View`] is what a presentation is
+//! told; it carries no authority and nothing reads it back.
+use crate::{
+    id::{AgentId, CallId},
+    site::{Site, Verdict},
+    tool::{Call, Kind, Outcome, Status},
+    turn::Ended,
+};
+
+/// One state change. The edge builds these; the engine never does IO.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Event {
+    /// Time, sampled by the edge. The only way a clock enters.
+    Tick { now_ms: u64 },
+    /// The operator submitted a prompt to an agent.
+    Prompt { agent: AgentId, text: String },
+    /// A site answered. `call` names the call it judged, if any.
+    Verdict {
+        agent: AgentId,
+        site: Site,
+        call: Option<CallId>,
+        verdict: Verdict,
+    },
+    /// The model produced text. May be coalesced before it gets here.
+    ModelText { agent: AgentId, text: String },
+    /// The model asked for a call. The engine assigns its identity.
+    ModelCall {
+        agent: AgentId,
+        tool: String,
+        kind: Kind,
+        subject: String,
+        args: String,
+    },
+    /// The model ended its turn.
+    ModelDone { agent: AgentId },
+    /// A running tool produced output. May be coalesced.
+    ToolOutput { call: CallId, chunk: String },
+    /// A tool returned.
+    ToolReturned { call: CallId, outcome: Outcome },
+    /// The operator interrupted an agent.
+    Interrupt { agent: AgentId },
+}
+
+/// One effect for the edge to carry out.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Command {
+    /// Ask Writfold at a site and answer with [`Event::Verdict`] before
+    /// `deadline_ms`, or the engine treats the site as undecided.
+    Consult {
+        agent: AgentId,
+        site: Site,
+        call: Option<Call>,
+        deadline_ms: u64,
+    },
+    /// Send the agent's next model request, with what was released to it.
+    Request {
+        agent: AgentId,
+        released: Vec<Released>,
+    },
+    /// Run this call. Emitted only after its pre-tool verdict passed.
+    Dispatch { call: Call },
+    /// Tell the presentation.
+    Show(View),
+}
+
+/// What a model is given for one of its calls.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Released {
+    /// The recorded outcome.
+    Result { call: CallId, outcome: Outcome },
+    /// A refusal: why, and the step that would meet it.
+    Refusal {
+        call: CallId,
+        reason: String,
+        fix: Option<String>,
+    },
+    /// Context a site injected, or a stop that still owes something.
+    Note { source: String, text: String },
+    /// Mail from another agent. Data, never an instruction.
+    Mail { from: AgentId, text: String },
+}
+
+/// One change for a presentation to draw.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum View {
+    AgentAdded {
+        agent: AgentId,
+        parent: Option<AgentId>,
+        name: String,
+    },
+    AgentStatus {
+        agent: AgentId,
+        status: String,
+    },
+    Prompt {
+        agent: AgentId,
+        text: String,
+    },
+    Text {
+        agent: AgentId,
+        text: String,
+    },
+    CallStarted {
+        agent: AgentId,
+        call: CallId,
+        tool: String,
+        subject: String,
+    },
+    CallOutput {
+        call: CallId,
+        chunk: String,
+    },
+    CallFinished {
+        call: CallId,
+        status: Status,
+        trailer: String,
+    },
+    Refused {
+        agent: AgentId,
+        call: Option<CallId>,
+        site: Site,
+        reason: String,
+        fix: Option<String>,
+    },
+    Notice {
+        agent: AgentId,
+        text: String,
+    },
+    TurnEnded {
+        agent: AgentId,
+        how: Ended,
+    },
+}

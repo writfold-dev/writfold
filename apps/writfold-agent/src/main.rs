@@ -1,7 +1,10 @@
 //! Operator console. No provider, tools or implicit current-run selection.
+//! `--demo` plays the harness scaffold with mocks and touches no project.
 #![forbid(unsafe_code)]
 mod console;
+mod demo;
 mod editor;
+mod inline;
 mod view;
 
 use clap::Parser;
@@ -26,14 +29,18 @@ use writfold_kb::{
 )]
 struct Options {
     /// Project knowledge base. No implicit discovery.
-    #[arg(long)]
-    kb: PathBuf,
+    #[arg(long, required_unless_present = "demo")]
+    kb: Option<PathBuf>,
     /// Explicit run ID from Core.
-    #[arg(long, value_parser = clap::builder::NonEmptyStringValueParser::new())]
-    run: String,
-    /// Print the handover packet and exit.
+    #[arg(long, required_unless_present = "demo", value_parser = clap::builder::NonEmptyStringValueParser::new())]
+    run: Option<String>,
+    /// Print the handover packet (or, with --demo, the transcript) and exit.
     #[arg(long)]
     once: bool,
+    /// Play a canned harness session: mock model, mock tools, mock policy.
+    /// Reads no project and calls no provider.
+    #[arg(long, conflicts_with_all = ["kb", "run"])]
+    demo: bool,
 }
 
 struct Project {
@@ -130,10 +137,21 @@ impl Query {
 }
 
 fn start(options: Options) -> io::Result<u8> {
+    let (Some(root), Some(run)) = (options.kb, options.run) else {
+        if options.once {
+            return demo::once(&mut io::stdout().lock());
+        }
+        if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
+            return Err(io::Error::other(
+                "interactive mode needs a terminal; use --once",
+            ));
+        }
+        return demo::play().map(|()| 0);
+    };
     let project = Project {
-        root: options.kb,
+        root,
         cwd: env::current_dir()?,
-        run: options.run,
+        run,
     };
     if options.once {
         let reading = project.read(Query::Packet);

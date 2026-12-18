@@ -300,6 +300,8 @@ would abort instead of wrapping); correcting this page does not make it.
 | `writfold-kb` | `edge` | Does direct file IO (`std::fs`, SQLite) and Git through `writfold-runtime`. Run as `core` in the dry run it produced over a thousand ambient-authority findings. |
 | `writfold-app` | `edge` | The verb front end over `writfold-kb`. |
 | `writfold-tui` | `edge` | Terminal IO (ratatui/crossterm). |
+| `writfold-harness` | `core` | The harness engine (scaffold, #463): a step function over events. No clock, file, process, network or terminal; time arrives as a `Tick` event. |
+| `writfold-harness-view` | `core` | The harness presentation model (scaffold, #463): scene, layout, damage and frame pacing as plain data. The terminal is the application's. |
 | `writfold` | `edge` | The binary: `main`, environment, stdout/stderr. |
 | `writfold-xtask` | `edge` | Build tooling: reads the workspace and runs cargo. |
 

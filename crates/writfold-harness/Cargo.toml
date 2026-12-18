@@ -1,0 +1,21 @@
+[package]
+name = "writfold-harness"
+description = "Writfold harness engine: every state change is one event through one step function (scaffold, mocks only)"
+version = "0.1.0-dev.0"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# No IO, clock, thread or process here: the edge samples time into `Tick`
+# events and carries out `Command`s (docs/rfcs/2026-12-18-harness-machinery.md).
+[package.metadata.tauten]
+tier = "core"
+layer = "composition"
+
+[dependencies]
+writfold-core = { path = "../writfold-core" }
+
+[lints]
+workspace = true

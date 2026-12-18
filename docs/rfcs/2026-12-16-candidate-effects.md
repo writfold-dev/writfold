@@ -5,9 +5,9 @@ status: accepted
 implementation: not-started
 authors: [Astra]
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-18
 issue: "https://github.com/writfold-dev/writfold/issues/455"
-milestone: "Writfold agent: safe changes"
+milestone: "Harness 2: real work"
 supersedes: []
 superseded_by: []
 blocked_on:
@@ -16,6 +16,12 @@ blocked_on:
 ---
 
 # RFC: One effect at a time: exact edits, named checks and recovery
+
+**Amended 18 December 2026** by the [harness direction](2026-12-18-harness-direction.md).
+The first edit is one exact, unique replacement in the run's own work tree,
+refused when the file changed since it was read (#455). The private sealed
+candidate described below waits until that edit has been used. Commands
+stay separate from named gates (#456), contained as the direction RFC says.
 
 ## Proof obligations
 
@@ -176,3 +182,4 @@ and Core when the needed primitive or supporting evidence is missing.
 - 2026-12-16: Proposed a host-bound exact replacement and one protected
   recovery path for review. No dependency on an external editing engine.
 - 2026-12-16: Accepted for staged implementation after witnessed reads. Keep the writer disabled until its recovery and containment controls pass.
+- 2026-12-18: Amended by the harness direction RFC: the first edit applies in the run's work tree under a read-digest check; the sealed candidate is deferred, not withdrawn.

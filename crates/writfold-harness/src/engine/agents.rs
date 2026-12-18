@@ -1,0 +1,130 @@
+//! Agents, and the two effects the engine carries out itself: starting a
+//! child and posting mail. Both are ordinary calls. They were judged at
+//! their site like any other, and their results are recorded and released
+//! the same way.
+use super::{Agent, Engine};
+use crate::{
+    bus::Envelope,
+    event::{Command, View},
+    id::{AgentId, CallId},
+    tool::{Call, Coverage, Kind, Outcome, Receipt, Status},
+    turn::{Ended, Phase, Turn},
+};
+
+fn report(status: Status, text: String) -> Outcome {
+    Outcome {
+        status,
+        text,
+        receipt: Receipt {
+            record: None,
+            source: None,
+            coverage: Coverage::Unknown,
+        },
+    }
+}
+
+impl Engine {
+    pub(crate) fn add_agent(
+        &mut self,
+        name: &str,
+        parent: Option<(AgentId, CallId)>,
+    ) -> (AgentId, Vec<Command>) {
+        let agent = AgentId(self.next_agent);
+        self.next_agent = self.next_agent.saturating_add(1);
+        self.agents.insert(
+            agent,
+            Agent {
+                name: name.to_owned(),
+                parent,
+                turn: Turn::IDLE,
+                pending: None,
+                outcome: None,
+                released: Vec::new(),
+                deadline: None,
+                last_text: String::new(),
+            },
+        );
+        self.mail.open(agent);
+        let show = Command::Show(View::AgentAdded {
+            agent,
+            parent: parent.map(|(id, _)| id),
+            name: name.to_owned(),
+        });
+        (agent, vec![show])
+    }
+
+    /// The agent's pending call passed its site. Run it.
+    pub(crate) fn dispatch(&mut self, agent: AgentId, out: &mut Vec<Command>) {
+        let Some(call) = self.agents.get(&agent).and_then(|s| s.pending.clone()) else {
+            return;
+        };
+        out.push(Command::Show(View::CallStarted {
+            agent,
+            call: call.id,
+            tool: call.tool.clone(),
+            subject: call.subject.clone(),
+        }));
+        match call.kind {
+            Kind::Spawn => self.spawn(&call, out),
+            Kind::Mail => self.post(&call, out),
+            Kind::Read
+            | Kind::Write
+            | Kind::Shell
+            | Kind::Kb
+            | Kind::Skill
+            | Kind::Deliver
+            | Kind::Publish => out.push(Command::Dispatch { call }),
+        }
+    }
+
+    /// Start a child: its task is the call's arguments, its name the
+    /// subject. The parent's call stays running until the child's turn ends.
+    fn spawn(&mut self, call: &Call, out: &mut Vec<Command>) {
+        let (child, shown) = self.add_agent(&call.subject, Some((call.agent, call.id)));
+        out.extend(shown);
+        self.prompt(child, call.args.clone(), out);
+    }
+
+    /// Queue mail for the agent the subject names.
+    fn post(&mut self, call: &Call, out: &mut Vec<Command>) {
+        let to = self
+            .agents
+            .iter()
+            .find(|(_, state)| state.name == call.subject)
+            .map(|(id, _)| *id);
+        let posted = to.map(|to| {
+            self.mail.post(Envelope {
+                seq: self.applied(),
+                from: call.agent,
+                to,
+                text: call.args.clone(),
+            })
+        });
+        let outcome = match posted {
+            Some(Ok(())) => report(Status::Ok, format!("queued for {}", call.subject)),
+            Some(Err(why)) => report(Status::Error, format!("not queued: {why:?}")),
+            None => report(Status::Error, format!("no agent named {}", call.subject)),
+        };
+        self.returned(call.id, outcome, out);
+    }
+
+    /// A child's turn ended: its last text is the result of the parent's
+    /// spawn call, recorded and released like any other result.
+    pub(crate) fn child_returned(
+        &mut self,
+        parent: AgentId,
+        call: CallId,
+        how: Ended,
+        text: String,
+        out: &mut Vec<Command>,
+    ) {
+        if self.phase(parent) != Some(Phase::Running(call)) {
+            return;
+        }
+        let status = match how {
+            Ended::Settled => Status::Ok,
+            Ended::Unsettled | Ended::Declined | Ended::Held | Ended::Interrupted => Status::Error,
+        };
+        self.returned(call, report(status, text), out);
+    }
+}

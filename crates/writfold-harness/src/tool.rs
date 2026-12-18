@@ -1,0 +1,154 @@
+//! Tools: what a model may ask for, and what comes back.
+//!
+//! A tool's result is not bare text. It names the record the host wrote
+//! for it and how much of the subject it covers, in the words Core's verbs
+//! already print (`coverage=`, a source pin, what is left).
+use crate::id::{AgentId, CallId};
+
+/// The kind of effect a call has. Guard rules are written against kinds,
+/// so one policy covers every tool of a kind and both hosts.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Kind {
+    Read,
+    Write,
+    Shell,
+    Kb,
+    Skill,
+    Spawn,
+    Mail,
+    Deliver,
+    Publish,
+}
+
+impl Kind {
+    /// The kind Core's neutral event (`writfold-event/1`) carries.
+    pub fn event_kind(self) -> &'static str {
+        match self {
+            Kind::Read => "file.read",
+            Kind::Write => "file.write",
+            Kind::Shell | Kind::Kb | Kind::Publish => "shell",
+            Kind::Skill => "skill",
+            Kind::Spawn => "spawn",
+            Kind::Mail | Kind::Deliver => "tool",
+        }
+    }
+}
+
+/// One requested call. The model supplies `tool`, `subject` and `args`;
+/// the host supplies everything else.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Call {
+    pub id: CallId,
+    pub agent: AgentId,
+    pub tool: String,
+    pub kind: Kind,
+    /// What the call is about: a path, a command line, a name.
+    pub subject: String,
+    pub args: String,
+}
+
+/// How a call ended. `Lost` is neither success nor failure: the call may
+/// have run.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Status {
+    Ok,
+    Error,
+    Lost,
+}
+
+/// How much of the subject a result covers.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Coverage {
+    Whole,
+    /// Part of it, with how many units (lines, rows) were left out.
+    Partial {
+        left: u64,
+    },
+    Unknown,
+}
+
+/// The record a result stands on.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Receipt {
+    /// The Core record the host wrote: a ledger line, a gate receipt, a
+    /// candidate. `None` until the post-tool site has recorded it.
+    pub record: Option<String>,
+    /// The pinned source, as a citation: a path at a commit with lines.
+    pub source: Option<String>,
+    pub coverage: Coverage,
+}
+
+/// What a tool returned.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Outcome {
+    pub status: Status,
+    pub text: String,
+    pub receipt: Receipt,
+}
+
+impl Outcome {
+    /// The trailer every result ends with, in Core's vocabulary.
+    pub fn trailer(&self) -> String {
+        let coverage = match self.receipt.coverage {
+            Coverage::Whole => "coverage=complete".to_owned(),
+            Coverage::Partial { left } => format!("coverage=partial left={left}"),
+            Coverage::Unknown => "coverage=unknown".to_owned(),
+        };
+        let source = self.receipt.source.as_deref().unwrap_or("none");
+        let record = self.receipt.record.as_deref().unwrap_or("unrecorded");
+        format!("# {coverage} source={source} record={record}")
+    }
+}
+
+/// A tool adapter. It performs one effect of its declared kind and
+/// nothing else; it never decides whether it may run.
+pub trait Tool {
+    fn name(&self) -> &'static str;
+    fn kind(&self) -> Kind;
+    /// Run the call. `progress` receives output as it is produced; it is a
+    /// view of the work, never the evidence.
+    fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_trailer_names_coverage_source_and_record() {
+        let outcome = Outcome {
+            status: Status::Ok,
+            text: String::new(),
+            receipt: Receipt {
+                record: None,
+                source: Some("src/a.rs@1a2b3c#L1-L4".into()),
+                coverage: Coverage::Partial { left: 180 },
+            },
+        };
+        assert_eq!(
+            outcome.trailer(),
+            "# coverage=partial left=180 source=src/a.rs@1a2b3c#L1-L4 record=unrecorded"
+        );
+    }
+
+    #[test]
+    fn every_kind_maps_to_a_neutral_event_kind() {
+        let kinds = [
+            Kind::Read,
+            Kind::Write,
+            Kind::Shell,
+            Kind::Kb,
+            Kind::Skill,
+            Kind::Spawn,
+            Kind::Mail,
+            Kind::Deliver,
+            Kind::Publish,
+        ];
+        for kind in kinds {
+            assert!(
+                ["file.read", "file.write", "shell", "skill", "spawn", "tool"]
+                    .contains(&kind.event_kind())
+            );
+        }
+    }
+}
