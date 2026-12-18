@@ -1,0 +1,218 @@
+//! Session start, skill loads and skills a call owes (#466).
+//!
+//! Session start injects exactly what `writfold kb hook session-start`
+//! prints (Core's hook, run in process) and opens the session ledger. A
+//! `skill` call is judged at the skill-load site: an undeclared skill is
+//! refused with the declared ones, a declared one goes to Core's guard
+//! site like any call. A call refused only for `saw:skill:<id>` of
+//! declared skills is handled by `native::policy::prerequisite`: the host
+//! loads the skill as its own recorded call and injects it, and the call
+//! is refused once (or judged again, without `ONCE`). Required rows (the
+//! start packet, each skill loaded) are injected again after a context cut.
+use super::CorePolicy;
+use crate::skills;
+use serde_json::{Value, json};
+use writfold_core::guard::{Decision, Fact};
+use writfold_core::native::policy::{Prereq, judge, prerequisite};
+use writfold_core::site::{Basis, Posture};
+use writfold_harness::{
+    id::CallId,
+    site::{Injection, Verdict},
+    tool::{Call, Kind, Status, Tool},
+};
+use writfold_kb::guard::{ledger, site::Sited};
+
+/// Whether satisfying a prerequisite refuses the call once (the direction
+/// RFC's rule) rather than judging it again at once. The owner's open
+/// question; `prerequisite`'s `once`.
+pub const ONCE: bool = true;
+
+impl CorePolicy {
+    /// The first prompt of the session: Core's session-start packet, and
+    /// the ledger opened. A ledger that cannot be opened starts no turn.
+    pub(super) fn start(&mut self) -> Verdict {
+        if self.started {
+            return Verdict::pass();
+        }
+        if let Err(why) = self.open_ledger() {
+            return Verdict::deny(
+                &format!("the session cannot start: its ledger cannot be opened: {why}"),
+                "put the KB under Git (git init) and free its Git directory, then start a new session",
+            );
+        }
+        self.started = true;
+        let input = json!({"hook_event_name": "SessionStart", "session_id": self.session,
+            "cwd": self.cwd.display().to_string(), "source": "startup"});
+        let env = writfold_kb::hook::HookEnv {
+            kb: Some(self.ws.root.clone()),
+            cwd: self.cwd.clone(),
+            now: Some(self.now()),
+            home: self.home.clone(),
+        };
+        let out = writfold_kb::hook::run("session-start", &input.to_string(), &env);
+        let mut verdict = Verdict::pass();
+        if let Some(text) = start_packet(&out.stdout) {
+            let row = Injection {
+                source: "session-start".into(),
+                text,
+                required: true,
+            };
+            self.required.push(row.clone());
+            verdict.injected.push(row);
+        }
+        verdict
+    }
+
+    fn open_ledger(&self) -> Result<(), String> {
+        let path = ledger::path(&self.ws, &self.session).ok_or("the KB is not under Git")?;
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        }
+        (std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path))
+        .map(|_| ())
+        .map_err(|e| format!("{}: {e}", path.display()))
+    }
+
+    /// The context was cut: every required row again.
+    pub(super) fn compacted(&self) -> Verdict {
+        Verdict {
+            injected: self.required.clone(),
+            ..Verdict::pass()
+        }
+    }
+
+    /// A `skill` call: declared skills only, then Core's guard site.
+    pub(super) fn skill_load(&mut self, agent: u32, call: &Call) -> Verdict {
+        let id = call.subject.trim();
+        let fact = self.skill.skills.fact(id);
+        if judge(fact, Posture::Deny, Basis::NoRules) == Decision::Pass {
+            return self.pre(agent, call);
+        }
+        let declared = self.skill.skills.declared();
+        let why = match fact {
+            Fact::Unknown => "is defined twice or its file does not parse",
+            _ => "is not declared",
+        };
+        let fix = match declared.first() {
+            Some(first) => format!("skill {first}"),
+            None => format!("declare it in .writfold/skills/{id}.toml"),
+        };
+        Verdict::deny(
+            &format!(
+                "skill {id} {why}; declared skills: {}",
+                if declared.is_empty() {
+                    "none".to_owned()
+                } else {
+                    declared.join(", ")
+                }
+            ),
+            &fix,
+        )
+    }
+
+    /// A refused call that owes only declared skills: what
+    /// `prerequisite` says the host does. `None` leaves the refusal as is.
+    pub(super) fn owed_skills(
+        &mut self,
+        agent: u32,
+        call: &Call,
+        sited: &Sited,
+    ) -> Option<Prereqd> {
+        let (rules, _) = writfold_kb::guard::rules::all(&self.ws.root, &self.cwd);
+        let owed = skills::owed(
+            &sited.rules,
+            sited.delivery,
+            sited.causes.len(),
+            &rules,
+            &self.skill.skills,
+        );
+        let key = format!("{agent} {} {}", call.tool, call.subject);
+        let satisfied = self.satisfied.contains(&key);
+        let ids = owed.clone().unwrap_or_default();
+        match prerequisite(Fact::Unmet, owed.is_some(), satisfied, ONCE) {
+            Prereq::Pass | Prereq::Owed => None,
+            how @ (Prereq::SatisfyThenRefuse | Prereq::SatisfyThenJudge) => {
+                self.satisfied.insert(key);
+                let mut injected = Vec::new();
+                for id in &ids {
+                    match self.host_load(agent, call, id) {
+                        Ok(row) => injected.push(row),
+                        Err(refused) => return Some(Prereqd::Refused(refused)),
+                    }
+                }
+                Some(match how {
+                    Prereq::SatisfyThenRefuse => Prereqd::Refused(Verdict {
+                        decision: Decision::Deny,
+                        reason: format!(
+                            "this call owes the skill {}: the harness loaded it, recorded it and put it in your context; decide again with it",
+                            ids.join(", ")
+                        ),
+                        fix: Some("retry the call if the skill still calls for it".into()),
+                        injected,
+                        record: None,
+                    }),
+                    _ => Prereqd::Judge(injected),
+                })
+            }
+        }
+    }
+
+    /// Load one skill as the host's own call: the skill tool runs, the
+    /// post-tool site records it, and its text is a required row.
+    fn host_load(&mut self, agent: u32, call: &Call, id: &str) -> Result<Injection, Verdict> {
+        let load = Call {
+            id: CallId(u64::MAX),
+            tool: "skill".into(),
+            kind: Kind::Skill,
+            subject: id.to_owned(),
+            args: String::new(),
+            ..call.clone()
+        };
+        let done = self.skill.run(&load, &mut |_| {});
+        if done.status != Status::Ok {
+            return Err(Verdict::deny(
+                &format!(
+                    "the skill {id} this call owes could not be loaded: {}",
+                    done.text
+                ),
+                "writfold kb lint",
+            ));
+        }
+        let recorded = self.post(agent, &load, Some(&done));
+        if recorded.decision != Decision::Pass {
+            return Err(recorded);
+        }
+        Ok(self.loaded_row(id, &done.text))
+    }
+
+    /// A loaded skill's text, kept as a required row.
+    pub(super) fn loaded_row(&mut self, id: &str, text: &str) -> Injection {
+        let row = Injection {
+            source: format!("skill:{id}"),
+            text: text.to_owned(),
+            required: true,
+        };
+        self.required.retain(|kept| kept.source != row.source);
+        self.required.push(row.clone());
+        row
+    }
+}
+
+/// What the host did for a call that owed skills.
+pub(super) enum Prereqd {
+    /// Refuse the call with this verdict.
+    Refused(Verdict),
+    /// Judge the call again; these rows were injected.
+    Judge(Vec<Injection>),
+}
+
+/// `additionalContext` of the session-start hook's JSON.
+pub(super) fn start_packet(stdout: &str) -> Option<String> {
+    let value: Value = serde_json::from_str(stdout).ok()?;
+    value["hookSpecificOutput"]["additionalContext"]
+        .as_str()
+        .map(str::to_owned)
+}

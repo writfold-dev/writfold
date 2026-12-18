@@ -1,6 +1,6 @@
 # The harness: Core's policy at every site
 
-> **Status:** a development preview. Built on `main` after v0.6.0-dev.80 (#483, #468): `writfold-agent --script` drives a scripted model (no provider) through Core's policy at pre-tool, post-tool and stop, with two tools, `read` and `kb`. Planned: a model provider (#454), `edit` and `run` (#455, #456), skills at session start (#466), the stop site's drafts (#467), subagents and mail (#478). Design: [direction RFC](../rfcs/2026-12-18-harness-direction.md).
+> **Status:** a development preview. Built on `main` after v0.6.0-dev.80 (#483, #468, #466): `writfold-agent --script` drives a scripted model (no provider) through Core's policy at session start, skill load, pre-tool, post-tool and stop, with three tools, `read`, `kb` and `skill`. Planned: a model provider (#454), `edit` and `run` (#455, #456), the stop site's drafts (#467), compaction (#457), subagents and mail (#478). Design: [direction RFC](../rfcs/2026-12-18-harness-direction.md).
 
 Under Claude Code, Writfold's hooks are a guard: they judge the calls Claude Code shows them. In the harness every call goes through a site the engine cannot skip, and Core answers it in process under a closed posture: an undecided site never passes.
 
@@ -20,6 +20,14 @@ The script is one model response per entry of `turns`:
 ```
 
 The exit code says how the turn ended: 0 settled, 3 a stop still owed something when its bound was spent, 4 a result was withheld or the prompt declined, 1 otherwise. Every released result has one line in the session ledger (`<KB git dir>/writfold/sessions/<session>.jsonl`, `via: harness:writfold-agent`), written before the model sees the result.
+
+## Session start and skills
+
+The session's first prompt gets exactly what `writfold kb hook session-start` prints for the same KB, and the session ledger is opened. A session whose guard rules do not parse, or whose run cannot be resumed, starts no turn: it says why and names `writfold kb lint` or `writfold kb runs`.
+
+`skill ID` loads a skill declared in `.writfold/skills/` (the KB root or the repository, `writfold-skill/1`, see [agents](agents.md)). Its instructions come back with their SHA-256 (`# skill=ID digest=…`); a skill that names a plan template has it spliced by `kb plan use`, which writes nothing when it is already spliced. The call is recorded as a `skill` event. An undeclared skill is refused with the declared ones.
+
+A call refused only because a rule requires `saw:skill:ID` of declared skills is not left to the model: the harness loads the skill itself, records it, puts it in the model's context and refuses the call once with that said; the retried call passes (`native::policy::prerequisite`). A rule that requires anything else as well is a refusal as usual. The session-start packet and every loaded skill are required rows: they are injected again after a context cut.
 
 ## The trailer
 

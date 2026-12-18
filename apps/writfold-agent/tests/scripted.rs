@@ -1,7 +1,8 @@
 //! A scripted session over Core's real policy (#483): a read refused with
 //! its fix, the fix, the read again, a stop blocked by Core's stop rule,
 //! the lookup it owes, and a settled end; the session ledger holds one
-//! line per released result, written by the harness.
+//! line per released result, written by the harness. A skill a call owes,
+//! loaded by the host (#466); a policy that cannot be read starts no turn.
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -19,6 +20,15 @@ const SCRIPT: &str = r#"{"prompt": "Check the config default against the guideli
   [{"call": {"tool": "kb", "kind": "kb", "subject": "find config"}}],
   [{"text": "The default matches the guidelines."}, "done"]
  ]}"#;
+
+/// The script beside a world's KB, one per world.
+fn script_of(kb: &Path) -> PathBuf {
+    let name = kb
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    kb.with_file_name(format!("{name}.script.json"))
+}
 
 fn put(path: &Path, text: &str) -> TestResult {
     if let Some(parent) = path.parent() {
@@ -81,12 +91,12 @@ fn world(name: &str) -> TestResult<(PathBuf, String)> {
         READ_FIRST,
     )?;
     put(&kb.join(".writfold/guards/look-it-up.toml"), LOOKUP_AT_STOP)?;
-    put(&kb.join("../script.json"), SCRIPT)?;
+    put(&script_of(&kb), SCRIPT)?;
     Ok((kb, run))
 }
 
 fn agent(kb: &Path, run: &str, session: &str) -> TestResult<(String, i32)> {
-    let script = kb.join("../script.json");
+    let script = script_of(kb);
     let out = Command::new(env!("CARGO_BIN_EXE_writfold-agent"))
         .current_dir(kb)
         .arg("--kb")
@@ -156,5 +166,68 @@ fn a_refusal_its_fix_a_blocked_stop_and_a_settled_end_from_core() -> TestResult 
     );
     assert_eq!(lines[1]["lines"]["returned"], 2);
     assert_eq!(lines[2]["subject"], "writfold kb find config");
+    Ok(())
+}
+
+const NOTES: &str =
+    "schema = \"writfold-skill/1\"\nid = \"notes\"\ninstructions = \"Keep notes.\\n\"\n";
+const NOTES_FIRST: &str = "schema = \"writfold-guard-rule/1\"\nid = \"notes-first\"\nevent = \"pre-tool-use\"\ntools = [\"read\"]\npaths = [\"src/**\"]\nrequire = [\"saw:skill:notes\"]\naction = \"deny\"\n";
+const SKILL_SCRIPT: &str = r#"{"prompt": "Read the config.",
+ "turns": [
+  [{"call": {"tool": "read", "kind": "read", "subject": "src/config.rs"}}],
+  [{"call": {"tool": "read", "kind": "read", "subject": "src/config.rs"}}],
+  [{"text": "Read it."}, "done"]
+ ]}"#;
+
+/// The fixture with one rule that owes a skill, and no stop rule.
+fn owing_world(name: &str) -> TestResult<(PathBuf, String)> {
+    let (kb, run) = world(name)?;
+    std::fs::remove_file(kb.join(".writfold/guards/guidelines-first.toml"))?;
+    std::fs::remove_file(kb.join(".writfold/guards/look-it-up.toml"))?;
+    put(&kb.join(".writfold/guards/notes-first.toml"), NOTES_FIRST)?;
+    put(&kb.join(".writfold/skills/notes.toml"), NOTES)?;
+    put(&script_of(&kb), SKILL_SCRIPT)?;
+    Ok((kb, run))
+}
+
+#[test]
+fn an_owed_skill_is_loaded_by_the_host_in_one_model_step() -> TestResult {
+    let (kb, run) = owing_world("skill")?;
+    let (text, code) = agent(&kb, &run, "s-skill")?;
+    in_order(
+        &text,
+        &[
+            "✗ refused at pre-tool: this call owes the skill notes: the harness loaded it",
+            "● Read(src/config.rs)",
+            "record=ledger:s-skill#2",
+            "Read it.",
+        ],
+    );
+    assert_eq!(code, 0, "{text}");
+    let ledger = std::fs::read_to_string(kb.join(".git/writfold/sessions/s-skill.jsonl"))?;
+    let kinds: Vec<String> = ledger
+        .lines()
+        .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+        .filter_map(|line| line["kind"].as_str().map(str::to_owned))
+        .collect();
+    assert_eq!(kinds, ["skill", "file.read"]);
+    Ok(())
+}
+
+#[test]
+fn a_policy_that_cannot_be_read_starts_no_turn() -> TestResult {
+    let (kb, run) = owing_world("broken")?;
+    put(
+        &kb.join(".writfold/guards/broken.toml"),
+        "schema = \"writfold-guard-rule/1\"\nid = \"broken\"\n",
+    )?;
+    let (text, code) = agent(&kb, &run, "s-broken")?;
+    assert_ne!(code, 0, "{text}");
+    assert!(
+        text.contains("the session cannot start: the policy cannot be read"),
+        "{text}"
+    );
+    assert!(text.contains("next: writfold kb lint"), "{text}");
+    assert!(!text.contains("● Read("), "{text}");
     Ok(())
 }

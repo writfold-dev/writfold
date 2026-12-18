@@ -13,6 +13,7 @@ mod refusal;
 mod script;
 mod session;
 mod site_event;
+mod skills;
 mod tools;
 mod view;
 

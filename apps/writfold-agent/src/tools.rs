@@ -1,13 +1,16 @@
 //! The harness's real tools (#483): `read` a file or a line range of the
-//! work tree, and `kb`, one Core verb line run in process. Each performs
+//! work tree, `kb`, one Core verb line run in process, and `skill`, a
+//! declared skill loaded by ID (#466). Each performs
 //! its effect and nothing else; whether it may run was decided at its
 //! site, and what its result may claim is the proved `native::receipt`
 //! (#468). Tested-only adapters: file and Git IO, argument splitting.
 mod kb;
 mod read;
+mod skill;
 
 pub use kb::Kb;
 pub use read::Read;
+pub use skill::Skill;
 use writfold_harness::{
     port::Tools,
     tool::{Coverage, Outcome, Receipt, Status, Tool},
@@ -26,10 +29,11 @@ fn failed(text: String) -> Outcome {
     }
 }
 
-/// The session's tools: exactly `read` and `kb`.
+/// The session's tools: exactly `read`, `kb` and `skill`.
 pub struct CoreTools {
     pub read: Read,
     pub kb: Kb,
+    pub skill: Skill,
 }
 
 impl Tools for CoreTools {
@@ -37,6 +41,7 @@ impl Tools for CoreTools {
         match name {
             "read" => Some(&self.read),
             "kb" => Some(&self.kb),
+            "skill" => Some(&self.skill),
             _ => None,
         }
     }
