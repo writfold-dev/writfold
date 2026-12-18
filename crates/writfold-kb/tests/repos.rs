@@ -198,24 +198,28 @@ fn a_partial_clone_decides_by_blob_id() -> TestResult {
 #[test]
 fn a_git_failure_degrades_only_its_repository() -> TestResult {
     let w = cited()?;
-    // The promisor marking moved to an included file, which the config
-    // reading does not follow: Git refuses the lazy fetch and fails, and
-    // only this repository's citations say so.
-    let config = w.base.join("lazy.git/config");
-    let text = std::fs::read_to_string(&config)?;
-    let plain: String = text
-        .lines()
-        .filter(|l| !l.contains("promisor") && !l.contains("partialclone"))
-        .map(|l| format!("{l}\n"))
-        .collect();
-    std::fs::write(&config, format!("{plain}[include]\n\tpath = marked\n"))?;
-    std::fs::write(
-        w.base.join("lazy.git/marked"),
-        "[remote \"origin\"]\n\tpromisor = true\n",
+    // The clone no longer reads as partial and its HEAD tree is corrupt:
+    // Git exits non-zero on the path lookup, and only this repository's
+    // citations say so. (Not a lazy fetch that cannot happen: whether that
+    // fails or answers "missing" depends on the Git version.)
+    let lazy = w.base.join("lazy.git");
+    std::fs::remove_dir_all(&lazy)?;
+    git(
+        &w.base,
+        &["init", "-q", "--bare", &lazy.display().to_string()],
     )?;
-    assert!(!writfold_kb::stale::repos::partial(
-        &w.base.join("lazy.git")
-    ));
+    let url = format!("file://{}", w.code.display());
+    let fetch = ["-c", "fetch.unpackLimit=100000", "fetch", "-q", &url];
+    git(
+        &lazy,
+        &[fetch.as_slice(), &["+refs/heads/*:refs/heads/*"]].concat(),
+    )?;
+    let tree = git(&lazy, &["rev-parse", "HEAD^{tree}"])?;
+    let object = lazy.join("objects").join(&tree[..2]).join(&tree[2..]);
+    assert!(object.is_file(), "the tree is stored loose: {object:?}");
+    std::fs::remove_file(&object)?;
+    std::fs::write(&object, "not a zlib stream")?;
+    assert!(!writfold_kb::stale::repos::partial(&lazy));
     let (text, code) = stale(&w)?;
     assert_eq!(code, 2, "{text}");
     let lazy = text
