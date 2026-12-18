@@ -19,7 +19,7 @@ pub fn judge_gate<'a>(
     filings: &'a Filings,
     repo: &str,
     content: &str,
-    (clock, present): (Option<&super::pins::Clock>, &super::premises::Present),
+    (clock, present): (&super::pins::Clock, &super::premises::Present),
 ) -> Judged<'a> {
     judge_gate_for(
         definition,
@@ -40,7 +40,7 @@ pub fn judge_gate_for<'a>(
     filings: &'a Filings,
     (repo, record): (&str, Option<&super::record::About>),
     content: &str,
-    (clock, present): (Option<&super::pins::Clock>, &super::premises::Present),
+    (clock, present): (&super::pins::Clock, &super::premises::Present),
 ) -> Judged<'a> {
     let mine: Vec<(&Filed, &Receipt)> = valid
         .iter()

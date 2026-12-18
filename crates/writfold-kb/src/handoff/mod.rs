@@ -113,6 +113,7 @@ fn judge(
     }
     let filings = Filings::read(&session.ws.root, &crate::runs::dir(rec), &rec.id);
     let valid = filings.parsed();
+    let clock = crate::gate::pins::Clock::read(session);
     let mut judged = Vec::new();
     for (id, definition) in required.ids.iter().zip(required.definitions) {
         judged.push(match definition {
@@ -125,7 +126,7 @@ fn judge(
                 let path = format!("{}/{}.toml", crate::gate::def::DIR, d.id);
                 let checklist = d.is_checklist();
                 let present = crate::gate::premises::Present::read(session, [&d]);
-                let one = judge_gate(d, &valid, &filings, repo, &content, (None, &present));
+                let one = judge_gate(d, &valid, &filings, repo, &content, (&clock, &present));
                 // A checklist stands `attested` at best and is never
                 // `satisfied` (`checklist.standing`), so a receiver refuses
                 // it by its class, as a statement, whatever its rows say

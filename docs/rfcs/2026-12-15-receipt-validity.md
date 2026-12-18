@@ -142,13 +142,15 @@ adapter's ordered correspondence as a hypothesis. Picking the wrong
 filing or requiring that the cited path be newest is therefore tested at
 the reader, not inferred from that theorem.
 
-The [pre-wiring regression fixture](../../fixtures/receipt-validity/receipt_validity.rs)
-uses the real KB entry points. To replay, copy it to `crates/writfold-kb/tests/`
-and run `cargo test -p writfold-kb --test receipt_validity` in the tools
-container. Before wiring, four cases fail: handoff past equality, handoff
-with a broken catalog, cover write and cover reread. The newer-failure
-control passes. Move the fixture into that test suite with the adapter
-change; do not invert the expected answers.
+The regression fixture is now
+[`crates/writfold-kb/tests/receipt_validity.rs`](../../crates/writfold-kb/tests/receipt_validity.rs).
+Against the unwired readers four of its five cases failed (handoff past
+equality, handoff with a broken catalog, cover write and cover reread; the
+newer-failure control passed); with the readers wired all pass. The status
+gate (`pins::evidence`), handoff, the run-record plan gates, the record
+judge and checklist grounding all take a mandatory `Clock` and call
+`writfold_core::receipt::{eligible, of_receipt}`, so no site can omit the
+time pin again.
 
 ## Decision log
 
@@ -159,3 +161,5 @@ change; do not invert the expected answers.
 - 2026-12-15: Accepted under standing owner policy. Correct existing readers
   before [cross-run discovery](2026-12-15-evidence-reuse.md). Neither
   reproduction establishes a general failure of the existing Lean proofs.
+
+- 2026-12-18: Wired every reader to the proved entry points (#432, #433). The `Clock` is now a required argument of gate judgment (handoff and run-record plan gates used to pass none). `proofs/claims.json` is refreshed by the next claims run on `main`.

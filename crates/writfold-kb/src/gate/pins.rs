@@ -22,22 +22,29 @@ use crate::stale::Verdict;
 use crate::stale::kinds::{Freshness, Kinds};
 use crate::time::{self, Ttl};
 use writfold_core::pin::{self, Pin};
+use writfold_core::receipt::ReceiptTime;
 use writfold_core::verdict::{Lifetime, lifetime};
 
-/// The time pin of a look observed at `observed` with `kind`'s lifetime.
-pub fn timed(kinds: &Kinds, kind: &str, observed: &str, now: i64) -> Pin {
+/// The lifetime `kind`'s declaration gives, or `None` when its default TTL
+/// cannot be read. An undeclared kind, or one with no default, is a
+/// resolved legacy `Never` (not a failed read).
+fn life(kinds: &Kinds, kind: &str) -> Option<Lifetime<i64>> {
     let declared = kinds.get(kind);
     let immutable = declared.is_some_and(|d| d.freshness == Freshness::Immutable);
     let default = declared.and_then(|d| d.default_ttl.as_deref());
     let seconds = match default.map(|t| time::ttl(Some(t))) {
         None | Some(Some(Ttl::Never)) => None,
         Some(Some(Ttl::Seconds(s))) => Some(s),
-        Some(None) => return Pin::Unreadable,
+        Some(None) => return None,
     };
-    let life: Lifetime<i64> = lifetime(immutable, None, seconds);
-    match time::parse(observed) {
-        Some(at) => pin::timed(life, at, now),
-        None => Pin::Unreadable,
+    Some(lifetime(immutable, None, seconds))
+}
+
+/// The time pin of a look observed at `observed` with `kind`'s lifetime.
+pub fn timed(kinds: &Kinds, kind: &str, observed: &str, now: i64) -> Pin {
+    match (life(kinds, kind), time::parse(observed)) {
+        (Some(life), Some(at)) => pin::timed(life, at, now),
+        _ => Pin::Unreadable,
     }
 }
 
@@ -96,16 +103,19 @@ impl Clock {
     }
 }
 
-/// The pins of a receipt recorded at `recorded` of a gate that ages as
-/// `ages_as`: none when it does not age (its standing is then exactly the
-/// gate kernel's, `pin::current_under_refines`).
-pub fn receipt(clock: Option<&Clock>, ages_as: Option<&str>, recorded: &str) -> Vec<Pin> {
-    match (clock, ages_as) {
-        (Some(clock), Some(kind)) => vec![match &clock.kinds {
-            Some(kinds) => timed(kinds, kind, recorded, clock.now),
-            None => Pin::Unreadable,
-        }],
-        _ => Vec::new(),
+/// The time facts of one filing recorded at `recorded` under a gate that
+/// ages as `ages_as` (#432, #433): the requirement comes from the
+/// definition, the lifetime from the judging KB's catalog, the instant from
+/// this filing alone and the clock from the judgment. The decision is
+/// [`writfold_core::receipt::receipt_time`]; nothing here can omit it.
+pub fn time_of(clock: &Clock, ages_as: Option<&str>, recorded: &str) -> ReceiptTime {
+    ReceiptTime {
+        required: ages_as.is_some(),
+        life: ages_as
+            .zip(clock.kinds.as_ref())
+            .and_then(|(kind, kinds)| life(kinds, kind)),
+        recorded: time::parse(recorded),
+        now: Some(clock.now),
     }
 }
 
@@ -121,19 +131,19 @@ pub fn evidence(
     (stamps, premised): (&[&str], &[super::premises::Premised]),
     definition: &super::def::Definition,
     content: &str,
-    clock: Option<&Clock>,
+    clock: &Clock,
 ) -> Vec<writfold_core::gate::Evidence> {
     let ages_as = definition.ages_as.as_deref();
     (recorded.iter().zip(stamps).zip(premised))
         .map(|((rec, at), premises)| {
-            let mut pins = receipt(clock, ages_as, at);
-            pins.extend(premises.pins());
-            writfold_core::gate::premise::evidence(
+            let pins: Vec<Pin> = premises.pins().collect();
+            writfold_core::receipt::eligible(
                 rec,
                 definition.digest.as_bytes(),
                 content.as_bytes(),
                 premises.same_set,
                 &pins,
+                &time_of(clock, ages_as, at),
             )
         })
         .collect()
