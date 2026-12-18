@@ -150,6 +150,7 @@ fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             seen: policy.seen.clone(),
             retained,
             stops: Arc::default(),
+            known: Default::default(),
         },
         skill: tools::Skill {
             skills: crate::skills::Skills::open(&at.kb, &at.cwd),

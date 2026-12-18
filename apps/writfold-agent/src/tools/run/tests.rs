@@ -27,6 +27,7 @@ fn tool(name: &str) -> Result<Run, String> {
         seen: Seen::default(),
         retained: crate::tools::Retained::default(),
         stops: Arc::default(),
+        known: Default::default(),
     })
 }
 
@@ -208,5 +209,73 @@ fn a_stop_ends_the_command_and_every_descendant_and_reports_the_changes_as_unkno
         .output()
         .map_err(|e| e.to_string())?;
     assert!(left.stdout.is_empty(), "a descendant outlived the stop");
+    Ok(())
+}
+
+#[test]
+fn the_end_of_a_long_output_is_kept_and_the_rows_stream_while_it_runs() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    let run = tool("end")?;
+    let line = "seq 1 20000; sleep 0.3; echo the-failure-is-here >&2; echo last-line";
+    let mut shown = String::new();
+    let long = run.run(&call(line, serde_json::json!({})), &mut |rows| {
+        shown.push_str(rows);
+    });
+    assert!(long.text.starts_with("1\n2\n"), "{}", &long.text[..20]);
+    assert!(
+        long.text.contains("20000\n"),
+        "the end of the stream is gone"
+    );
+    assert!(long.text.contains("last-line"), "{}", long.text);
+    assert!(long.text.contains("bytes left out here"), "{}", long.text);
+    assert!(long.text.contains("the-failure-is-here"), "{}", long.text);
+    // Display only: what streamed is the output, not the record.
+    assert!(shown.contains("last-line") && shown.contains("the-failure-is-here"));
+    Ok(())
+}
+
+#[test]
+fn malformed_arguments_are_refused_and_nothing_runs() -> TestResult {
+    let run = tool("args")?;
+    for bad in [
+        r#"{"write": "yes"}"#,
+        r#"{"timeout_s": "5"}"#,
+        r#"{"net": true}"#,
+    ] {
+        let mut asked = call("echo ran > src/ran.rs", serde_json::json!({}));
+        asked.args = bad.into();
+        let refused = run.run(&asked, &mut |_| {});
+        assert_eq!(refused.status, Status::Error, "{bad}");
+        assert!(refused.text.starts_with("refused:"), "{}", refused.text);
+        assert!(!run.tree.join("src/ran.rs").exists());
+    }
+    Ok(())
+}
+
+#[test]
+fn a_change_made_between_two_commands_is_never_attributed_to_the_second() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    let run = tool("between")?;
+    let first = run.run(&call("true", serde_json::json!({})), &mut |_| {});
+    assert!(
+        first.text.contains("changed nothing on disk"),
+        "{}",
+        first.text
+    );
+    // Someone else, not this session, changes the tree.
+    std::fs::write(run.tree.join("src/outside.rs"), "x").map_err(|e| e.to_string())?;
+    let second = run.run(&call("true", serde_json::json!({})), &mut |_| {});
+    assert_eq!(second.status, Status::Ok, "{}", second.text);
+    assert!(!second.text.contains("violation"), "{}", second.text);
+    assert!(second.text.contains("cause is unknown"), "{}", second.text);
+    assert!(
+        !second.text.contains("changed nothing on disk"),
+        "{}",
+        second.text
+    );
     Ok(())
 }

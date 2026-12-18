@@ -11,11 +11,13 @@
 //! (`native::run::credits`): gates run with `kb gate run`, which Core
 //! records. A command that outlives its time is stopped with every
 //! descendant and returns an error, never nothing.
+mod args;
 mod inventory;
+mod keep;
 mod sandbox;
 pub mod stops;
 
-use super::retain::{RETAIN, Retained};
+use super::retain::Retained;
 use super::{failed, landed};
 use crate::seen::Seen;
 use std::path::PathBuf;
@@ -33,11 +35,6 @@ use writfold_core::native::run::{
 use writfold_harness::id::CallId;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 
-/// Output shown per stream; what is cut is retained (#534) up to `RETAIN`
-/// bytes a stream, and what is past that is counted, not kept.
-const KEEP: usize = 64 * 1024;
-const DEFAULT_TIMEOUT_S: u64 = 120;
-
 pub struct Run {
     pub tree: PathBuf,
     pub kb: PathBuf,
@@ -51,27 +48,8 @@ pub struct Run {
     /// Shared, so the edge's supervisor thread can hold a handle while the
     /// driver's thread is blocked in `run`.
     pub stops: Arc<stops::Stops>,
-}
-
-/// What the call asked for.
-struct Asked {
-    write: bool,
-    network: bool,
-    timeout: Duration,
-}
-
-fn asked(args: &str) -> Asked {
-    let value: serde_json::Value = serde_json::from_str(args).unwrap_or_default();
-    Asked {
-        write: value["write"].as_bool().unwrap_or(false),
-        network: value["network"].as_bool().unwrap_or(false),
-        timeout: Duration::from_secs(
-            value["timeout_s"]
-                .as_u64()
-                .unwrap_or(DEFAULT_TIMEOUT_S)
-                .clamp(1, 3600),
-        ),
-    }
+    /// The tree as the last command left it (#536).
+    pub known: inventory::Known,
 }
 
 fn barred(why: Barred) -> String {
@@ -84,24 +62,6 @@ fn barred(why: Barred) -> String {
     }
 }
 
-/// Read a stream to its end, keeping at most `RETAIN` bytes.
-fn drain(
-    mut stream: impl std::io::Read + Send + 'static,
-) -> std::thread::JoinHandle<(Vec<u8>, usize)> {
-    std::thread::spawn(move || {
-        let (mut kept, mut total, mut chunk) = (Vec::new(), 0_usize, [0_u8; 8192]);
-        while let Ok(n) = stream.read(&mut chunk) {
-            if n == 0 {
-                break;
-            }
-            total = total.saturating_add(n);
-            let room = RETAIN.saturating_sub(kept.len());
-            kept.extend_from_slice(chunk.get(..n.min(room)).unwrap_or(&[]));
-        }
-        (kept, total)
-    })
-}
-
 /// How one contained process ended.
 enum Ended {
     Exited(Option<i32>),
@@ -111,22 +71,41 @@ enum Ended {
     NotStarted(String),
 }
 
-/// Run the sandboxed command; stop it and its descendants at `timeout`.
-/// Output past what is shown is retained as `kept_as`'s result.
+/// How often rows reach the view while a command runs.
+const ROWS_EVERY: Duration = Duration::from_millis(100);
+
+/// Run the sandboxed command; stop it and its descendants at `timeout` or
+/// when the operator stops it. Output reaches `progress` as it is produced,
+/// coalesced: a view of the work, never the evidence. Output past what is
+/// shown is retained as `kept_as`'s result.
 fn supervise(
     mut cmd: std::process::Command,
-    timeout: Duration,
+    (timeout, stop): (Duration, &Arc<AtomicBool>),
     kept_as: Option<(&Retained, CallId)>,
-    stop: &Arc<AtomicBool>,
+    progress: &mut dyn FnMut(&str),
 ) -> (Ended, String) {
     let mut child = match cmd.spawn() {
         Ok(child) => child,
         Err(why) => return (Ended::NotStarted(why.to_string()), String::new()),
     };
-    let out = child.stdout.take().map(drain);
-    let err = child.stderr.take().map(drain);
-    let start = Instant::now();
+    let (rows, seen) = std::sync::mpsc::sync_channel(64);
+    let out = child.stdout.take().map(|s| keep::drain(s, rows.clone()));
+    let err = child.stderr.take().map(|s| keep::drain(s, rows));
+    let (start, mut shown_at, mut batch) = (Instant::now(), Instant::now(), Vec::new());
+    let flush = |batch: &mut Vec<u8>, progress: &mut dyn FnMut(&str)| {
+        if !batch.is_empty() {
+            progress(&String::from_utf8_lossy(batch));
+            batch.clear();
+        }
+    };
     let ended = loop {
+        while let Ok(rows) = seen.try_recv() {
+            batch.extend_from_slice(&rows);
+        }
+        if shown_at.elapsed() >= ROWS_EVERY {
+            flush(&mut batch, progress);
+            shown_at = Instant::now();
+        }
         match child.try_wait() {
             Ok(Some(status)) => break Ended::Exited(status.code()),
             Ok(None) if start.elapsed() >= timeout || stop.load(Ordering::SeqCst) => {
@@ -152,47 +131,45 @@ fn supervise(
             Err(why) => break Ended::NotStarted(why.to_string()),
         }
     };
-    let streams: Vec<(&str, Vec<u8>, usize)> = [("", out), ("stderr:\n", err)]
+    let streams: Vec<(&str, keep::Drained)> = [("", out), ("stderr:\n", err)]
         .into_iter()
-        .filter_map(|(name, handle)| {
-            let (kept, total) = handle.map(std::thread::JoinHandle::join)?.ok()?;
-            Some((name, kept, total))
-        })
+        .filter_map(|(name, handle)| Some((name, handle.map(std::thread::JoinHandle::join)?.ok()?)))
         .collect();
+    while let Ok(rows) = seen.try_recv() {
+        batch.extend_from_slice(&rows);
+    }
+    flush(&mut batch, progress);
     let text = shown(&streams, kept_as);
     (ended, text)
 }
 
-/// The streams as the model sees them: the first `KEEP` bytes of each. If
-/// anything was cut, the whole of what was drained is kept as the call's
-/// result and the text says where; without a place to keep it, it only
-/// counts what is gone.
-fn shown(streams: &[(&str, Vec<u8>, usize)], kept_as: Option<(&Retained, CallId)>) -> String {
+/// The streams as the model sees them: the first and last of each, cut at
+/// line boundaries. If anything was cut, the whole of what was drained is
+/// kept as the call's result and the text says where; without a place to
+/// keep it, it only counts what is gone.
+fn shown(streams: &[(&str, keep::Drained)], kept_as: Option<(&Retained, CallId)>) -> String {
     let (mut text, mut whole) = (String::new(), Vec::new());
     let (mut hidden, mut lost) = (0_usize, 0_usize);
-    for (name, kept, total) in streams {
-        if kept.is_empty() {
+    for (name, drained) in streams {
+        if drained.total == 0 {
             continue;
         }
-        let head = kept.get(..KEEP).unwrap_or(kept);
+        let (part, left) = drained.shown();
         text.push_str(name);
-        text.push_str(&String::from_utf8_lossy(head));
+        text.push_str(&part);
         whole.extend_from_slice(name.as_bytes());
-        whole.extend_from_slice(kept);
-        hidden = hidden.saturating_add(total.saturating_sub(head.len()));
-        lost = lost.saturating_add(total.saturating_sub(kept.len()));
+        whole.extend_from_slice(&drained.first);
+        hidden = hidden.saturating_add(left);
+        lost = lost.saturating_add(drained.total.saturating_sub(drained.first.len()));
     }
-    let cut = streams
-        .iter()
-        .any(|(_, kept, total)| *total > KEEP.min(kept.len()));
-    if !cut {
+    if hidden == 0 {
         return text;
     }
     let call = kept_as.and_then(|(store, call)| store.keep(call, &whole).then_some(call));
     match call {
         Some(call) => {
             text.push_str(&format!(
-                "\n[{hidden} more bytes not shown; retained as result:{id}",
+                "\n[{hidden} bytes not shown; retained as result:{id}",
                 id = call.0
             ));
             if lost > 0 {
@@ -202,7 +179,7 @@ fn shown(streams: &[(&str, Vec<u8>, usize)], kept_as: Option<(&Retained, CallId)
             }
             text.push_str(&format!("]\nnext: read result:{}\n", call.0));
         }
-        None => text.push_str(&format!("\n[{hidden} more bytes not kept]\n")),
+        None => text.push_str(&format!("\n[{hidden} bytes not kept]\n")),
     }
     text
 }
@@ -220,8 +197,11 @@ impl Tool for Run {
         self.stops.stop(call.id);
     }
 
-    fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
-        let want = asked(&call.args);
+    fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
+        let want = match args::parse(&call.args) {
+            Ok(want) => want,
+            Err(why) => return failed(why),
+        };
         let contained = if sandbox::available() {
             Fact::Met
         } else {
@@ -245,28 +225,41 @@ impl Tool for Run {
         ) else {
             return failed("the work tree or the KB cannot be resolved".into());
         };
-        let before = inventory::take(&tree);
+        let (before, cached) = self.known.before(&tree, self.seen.writes(), !write);
         let stop = self.stops.flag(call.id);
         let (ended, mut text) = supervise(
             sandbox::command(&tree, &kb, &call.subject, write, network),
-            want.timeout,
+            (want.timeout, &stop),
             Some((&self.retained, call.id)),
-            &stop,
+            progress,
         );
         self.stops.done(call.id);
         // The tree is taken after the kill. What a stopped command changed
         // is never claimed to be complete.
-        let after = inventory::take(&tree);
+        let after = Arc::new(inventory::take(&tree));
         let cut = matches!(ended, Ended::Cancelled);
         let changed = inventory::changed(&before, &after);
         for path in &changed {
             self.seen.moved(&tree.join(path));
         }
+        self.known.keep(Arc::clone(&after), self.seen.writes());
         let places: Vec<Landed> = changed
             .iter()
             .map(|path| landed(path, &tree, &kb))
             .collect();
-        let attributed = attribute(&places, before.complete && after.complete && !cut, write);
+        // Against a cached inventory a difference may have been made by someone
+        // else between the two commands: it is seen, never attributed to this
+        // command, and what the command did is then unknown.
+        let unowned = cached && !changed.is_empty();
+        let exact = before.complete && after.complete && !cut && !unowned;
+        // Nothing is offered for attribution when the cause is unknown.
+        let attributed = match unowned {
+            true => attribute(&[], false, write),
+            false => attribute(&places, exact, write),
+        };
+        if unowned {
+            text.push_str("\nthe tree differs from where the last command left it; the cause is unknown and is not attributed to this command\n");
+        }
         report(ended, attributed, &changed, &mut text)
     }
 }
