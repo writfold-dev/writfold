@@ -158,6 +158,16 @@ fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
 pub fn run(at: &Where, script_file: &Path, out: &mut impl Write) -> io::Result<(u8, CorePolicy)> {
     let text = std::fs::read_to_string(script_file)?;
     let script::Script { prompt, mut model } = script::parse(&text).map_err(io::Error::other)?;
+    run_with(at, prompt, &mut model, out)
+}
+
+/// Run `prompt` against any model in `at`: the same session as a script's.
+pub fn run_with(
+    at: &Where,
+    prompt: String,
+    model: &mut dyn writfold_harness::port::Model,
+    out: &mut impl Write,
+) -> io::Result<(u8, CorePolicy)> {
     let mut policy =
         CorePolicy::open(&at.kb, &at.cwd, &at.session, at.clock).map_err(io::Error::other)?;
     let set = tool_set(at, &policy);
@@ -186,7 +196,7 @@ pub fn run(at: &Where, script_file: &Path, out: &mut impl Write) -> io::Result<(
             writeln!(out, "{}", line.text.trim_end())?;
         }
         let mut ports = Ports {
-            model: &mut model,
+            model: &mut *model,
             policy: &mut policy,
             tools: &set,
             journal: Some(&mut file),

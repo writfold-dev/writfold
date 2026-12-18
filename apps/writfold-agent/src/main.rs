@@ -14,6 +14,7 @@ mod load;
 mod pager;
 mod pin;
 mod present;
+mod provider;
 mod refusal;
 mod script;
 mod seen;
@@ -76,8 +77,20 @@ struct Options {
     /// site, with the `read` and `kb` tools, and print the transcript.
     #[arg(long, requires_all = ["kb", "run"])]
     script: Option<PathBuf>,
+    /// Run against a real model provider (needs its API key in the
+    /// environment: `OPENAI_API_KEY`) with `--prompt`, through the same
+    /// engine, policy and tools as `--script`.
+    #[arg(long, requires_all = ["kb", "run", "prompt"], conflicts_with = "script",
+          value_parser = ["openai"])]
+    model: Option<String>,
+    /// The provider's model ID (default: the adapter's current default).
+    #[arg(long, requires = "model")]
+    model_id: Option<String>,
+    /// What to ask the model, with `--model`.
+    #[arg(long, requires = "model")]
+    prompt: Option<String>,
     /// The session ID the ledger is kept under (default: a new one).
-    #[arg(long, requires = "script")]
+    #[arg(long)]
     session: Option<String>,
 }
 
@@ -192,6 +205,20 @@ fn start(options: Options) -> io::Result<u8> {
         }
         return demo::play().map(|()| 0);
     };
+    if let (Some(_), Some(prompt)) = (&options.model, &options.prompt) {
+        let mut model = provider::OpenAi::from_env(options.model_id.clone())
+            .map_err(|why| io::Error::other(format!("cannot start the model: {why}")))?;
+        let at = session::Where {
+            kb: root,
+            run,
+            cwd: env::current_dir()?,
+            session: options.session.clone().unwrap_or_else(fresh_session),
+            clock: None,
+        };
+        let (code, _) =
+            session::run_with(&at, prompt.clone(), &mut model, &mut io::stdout().lock())?;
+        return Ok(code);
+    }
     if let Some(file) = &options.script {
         let at = session::Where {
             kb: root,

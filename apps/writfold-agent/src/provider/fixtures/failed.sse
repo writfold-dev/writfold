@@ -1,0 +1,6 @@
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","output_index":0,"delta":"Starting"}
+
+event: response.failed
+data: {"type":"response.failed","response":{"id":"resp_3","status":"failed","error":{"code":"server_error","message":"The model had an internal error."}}}
+

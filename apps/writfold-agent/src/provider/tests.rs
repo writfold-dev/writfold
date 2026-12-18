@@ -1,0 +1,14 @@
+//! Tests of the provider: the parser and the reader on recorded streams,
+//! the wire mapping and the retry law, and the adapter end to end against
+//! a loopback server that plays recorded responses. No real API is called.
+mod adapter;
+mod loopback;
+mod wire;
+
+pub(crate) const TEXT: &str = include_str!("fixtures/text.sse");
+pub(crate) const CALL: &str = include_str!("fixtures/call.sse");
+pub(crate) const FAILED: &str = include_str!("fixtures/failed.sse");
+pub(crate) const TRUNCATED: &str = include_str!("fixtures/truncated.sse");
+pub(crate) const INCOMPLETE: &str = include_str!("fixtures/incomplete.sse");
+pub(crate) const UNFINISHED_CALL: &str = include_str!("fixtures/unfinished_call.sse");
+pub(crate) const KEY: &str = "sk-test-SECRETKEY1234567890";

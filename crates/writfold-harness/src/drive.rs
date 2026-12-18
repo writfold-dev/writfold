@@ -130,6 +130,8 @@ impl Driver {
                             subject,
                             args,
                         },
+                        ModelStep::Usage(tokens) => Event::ModelUsage { agent, tokens },
+                        ModelStep::Failed(reason) => Event::ModelFailed { agent, reason },
                         ModelStep::Done => Event::ModelDone { agent },
                     });
                 }

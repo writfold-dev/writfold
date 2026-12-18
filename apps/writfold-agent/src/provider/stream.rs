@@ -1,0 +1,127 @@
+//! The provider's response stream, read frame by frame into one reply.
+//! Events are matched by their `type` and unknown types are ignored, so a
+//! new event does not break a turn. Nothing leaves this reader until the
+//! stream ended in a terminal event: a call is complete only at its
+//! `output_item.done`, and a stream that stops anywhere else is a failure
+//! that keeps its text and drops every call.
+use super::sse::Frame;
+use serde_json::Value;
+
+/// One complete function call.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Called {
+    pub id: String,
+    pub name: String,
+    pub arguments: String,
+}
+
+/// A response that completed.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Reply {
+    pub text: String,
+    pub calls: Vec<Called>,
+    pub tokens: u64,
+}
+
+/// A response that did not: what it said before, and why it ended.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Cut {
+    pub text: String,
+    pub reason: String,
+}
+
+#[derive(Debug, Default)]
+pub struct Reader {
+    reply: Reply,
+    /// Calls started and not yet done, by output index.
+    open: Vec<usize>,
+    end: Option<Result<(), String>>,
+}
+
+fn message(value: &Value) -> String {
+    let said = value["message"]
+        .as_str()
+        .or(value["error"]["message"].as_str());
+    said.unwrap_or("no message").chars().take(300).collect()
+}
+
+impl Reader {
+    /// Read one frame. Frames after the terminal event are ignored.
+    pub fn frame(&mut self, frame: &Frame) {
+        if self.end.is_some() {
+            return;
+        }
+        let Ok(value) = serde_json::from_str::<Value>(&frame.data) else {
+            // Not JSON (a `[DONE]` marker of a compatible endpoint): nothing to read.
+            return;
+        };
+        let index = value["output_index"].as_u64().map(|n| n as usize);
+        match value["type"].as_str().unwrap_or(&frame.event) {
+            "response.output_text.delta" | "response.refusal.delta" => {
+                self.reply
+                    .text
+                    .push_str(value["delta"].as_str().unwrap_or(""));
+            }
+            "response.output_item.added" if value["item"]["type"] == "function_call" => {
+                self.open.extend(index);
+            }
+            "response.output_item.done" if value["item"]["type"] == "function_call" => {
+                self.done(index, &value["item"]);
+            }
+            "response.completed" => {
+                let usage = &value["response"]["usage"];
+                self.reply.tokens = usage["total_tokens"].as_u64().unwrap_or_else(|| {
+                    let part = |key: &str| usage[key].as_u64().unwrap_or(0);
+                    part("input_tokens").saturating_add(part("output_tokens"))
+                });
+                self.end = Some(if self.open.is_empty() {
+                    Ok(())
+                } else {
+                    Err("a tool call never finished".into())
+                });
+            }
+            "response.incomplete" => {
+                let why = value["response"]["incomplete_details"]["reason"].as_str();
+                let why = format!("the response was cut off ({})", why.unwrap_or("no reason"));
+                self.end = Some(Err(why));
+            }
+            "response.failed" => {
+                let why = message(&value["response"]["error"]);
+                self.end = Some(Err(format!("the provider failed the response: {why}")));
+            }
+            "error" => {
+                self.end = Some(Err(format!(
+                    "the provider sent an error: {}",
+                    message(&value)
+                )));
+            }
+            _ => {}
+        }
+    }
+
+    fn done(&mut self, index: Option<usize>, item: &Value) {
+        if let Some(index) = index {
+            self.open.retain(|open| *open != index);
+        }
+        let field = |key: &str| item[key].as_str().unwrap_or("").to_owned();
+        self.reply.calls.push(Called {
+            id: field("call_id"),
+            name: field("name"),
+            arguments: field("arguments"),
+        });
+    }
+
+    /// The stream ended (`cut`: the connection or the frame was cut).
+    pub fn finish(self, cut: Option<String>) -> Result<Reply, Cut> {
+        let text = self.reply.text.clone();
+        match (self.end, cut) {
+            // Completed: a connection that drops afterwards changes nothing.
+            (Some(Ok(())), _) => Ok(self.reply),
+            (Some(Err(reason)), _) | (None, Some(reason)) => Err(Cut { text, reason }),
+            (None, None) => Err(Cut {
+                text,
+                reason: "the stream ended before the response completed".into(),
+            }),
+        }
+    }
+}

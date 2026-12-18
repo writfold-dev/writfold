@@ -1,0 +1,238 @@
+use super::loopback::{Reply, ok, serve};
+use super::*;
+use crate::provider::{Endpoint, OpenAi, Secret};
+use std::sync::atomic::Ordering;
+use writfold_harness::{
+    drive::{Driver, Ports},
+    engine::Engine,
+    event::{Event, View},
+    id::AgentId,
+    mock::{Canned, MemoryJournal, MockPolicy, MockTools, Reply as Canned1},
+    port::{Model, ModelStep},
+    tool::{Coverage, Kind},
+};
+
+fn model(base: String) -> OpenAi {
+    let endpoint = Endpoint { base, key: key() };
+    OpenAi::new(endpoint, "test-model".into())
+}
+
+fn key() -> Secret {
+    Secret::new(KEY.into()).unwrap_or_else(|_| std::process::abort())
+}
+
+fn prompt(text: &str) -> Vec<writfold_harness::event::Released> {
+    vec![writfold_harness::event::Released::Prompt { text: text.into() }]
+}
+
+#[test]
+fn a_text_response_becomes_usage_text_and_done() {
+    let (base, seen) = serve(vec![ok(TEXT)]);
+    let steps = model(base).next(AgentId::MAIN, &prompt("hi"));
+    assert_eq!(
+        steps,
+        [
+            ModelStep::Usage(150),
+            ModelStep::Text("Café is open.".into()),
+            ModelStep::Done
+        ]
+    );
+    let sent = seen.lock().map(|l| l.clone()).unwrap_or_default();
+    assert_eq!(sent.len(), 1);
+    assert!(sent[0].starts_with("POST /responses "));
+    assert!(
+        sent[0]
+            .to_lowercase()
+            .contains(&format!("authorization: bearer {KEY}").to_lowercase())
+    );
+    let body = sent[0].split("\r\n\r\n").nth(1).unwrap_or("");
+    assert!(
+        !body.contains(KEY),
+        "the key is a header, never in the body"
+    );
+    assert!(body.contains(r#""store":false"#) && body.contains(r#""parallel_tool_calls":false"#));
+}
+
+#[test]
+fn a_call_response_becomes_one_complete_call() {
+    let (base, _) = serve(vec![ok(CALL)]);
+    let steps = model(base).next(AgentId::MAIN, &prompt("go"));
+    assert_eq!(steps.len(), 3);
+    assert_eq!(steps[0], ModelStep::Usage(240));
+    assert_eq!(steps[1], ModelStep::Text("Reading it.".into()));
+    assert_eq!(
+        steps[2],
+        ModelStep::Call {
+            tool: "read".into(),
+            kind: Kind::Read,
+            subject: "src/config.rs".into(),
+            args: "L1-L9".into()
+        }
+    );
+}
+
+#[test]
+fn failed_cut_and_incomplete_streams_run_no_call() {
+    for (stream, why) in [
+        (FAILED, "internal error"),
+        (TRUNCATED, "stopped inside a frame"),
+        (INCOMPLETE, "max_output_tokens"),
+        (UNFINISHED_CALL, "never finished"),
+    ] {
+        let (base, _) = serve(vec![ok(stream)]);
+        let steps = model(base).next(AgentId::MAIN, &prompt("go"));
+        assert!(
+            steps
+                .iter()
+                .all(|s| !matches!(s, ModelStep::Call { .. } | ModelStep::Done)),
+            "{why}"
+        );
+        assert!(
+            matches!(steps.last(), Some(ModelStep::Failed(text)) if text.contains(why)),
+            "{why}: {steps:?}"
+        );
+    }
+}
+
+#[test]
+fn a_busy_provider_is_retried_once_and_a_bad_key_never_is() {
+    let busy = Reply {
+        status: 503,
+        body: b"{}".to_vec(),
+    };
+    let (base, seen) = serve(vec![busy, ok(TEXT)]);
+    let steps = model(base).next(AgentId::MAIN, &prompt("hi"));
+    assert_eq!(steps.last(), Some(&ModelStep::Done));
+    assert_eq!(seen.lock().map(|l| l.len()).unwrap_or(0), 2);
+
+    let said = format!(r#"{{"error":{{"message":"Incorrect API key provided: {KEY}."}}}}"#);
+    let (base, seen) = serve(vec![
+        Reply {
+            status: 401,
+            body: said.into_bytes(),
+        },
+        ok(TEXT),
+    ]);
+    let steps = model(base).next(AgentId::MAIN, &prompt("hi"));
+    assert_eq!(
+        seen.lock().map(|l| l.len()).unwrap_or(0),
+        1,
+        "a 401 is final"
+    );
+    assert!(matches!(steps.last(), Some(ModelStep::Failed(text)) if text.contains("401")));
+    assert!(
+        !format!("{steps:?}").contains(KEY),
+        "the key is scrubbed from what the provider echoes"
+    );
+}
+
+#[test]
+fn the_key_is_in_no_debug_text_and_the_base_must_be_safe() {
+    let adapter = model("http://127.0.0.1:1".into());
+    assert!(!format!("{:?}", adapter.endpoint).contains(KEY));
+    let open = Endpoint {
+        base: "http://example.com/v1".into(),
+        key: key(),
+    };
+    assert!(open.check().is_err_and(|why| !why.contains(KEY)));
+    assert!(Secret::new("has space".into()).is_err());
+}
+
+#[test]
+fn an_interrupt_stops_the_request_in_flight() {
+    // A server that accepts and never answers.
+    let Ok(listener) = std::net::TcpListener::bind("127.0.0.1:0") else {
+        return;
+    };
+    let base = listener
+        .local_addr()
+        .map(|a| format!("http://{a}"))
+        .unwrap_or_default();
+    let mut adapter = model(base);
+    let cancel = adapter.canceller();
+    let stop = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        cancel.store(true, Ordering::Relaxed);
+    });
+    let begun = std::time::Instant::now();
+    let steps = adapter.next(AgentId::MAIN, &prompt("hi"));
+    let _ = stop.join();
+    assert!(begun.elapsed() < std::time::Duration::from_secs(5));
+    assert!(matches!(steps.last(), Some(ModelStep::Failed(text)) if text == "interrupted"));
+    drop(listener);
+}
+
+#[test]
+fn a_session_runs_end_to_end_and_its_journal_replays_without_asking_again() {
+    let (base, seen) = serve(vec![ok(CALL), ok(TEXT)]);
+    let mut adapter = model(base);
+    let (mut engine, _) = Engine::new();
+    let tools = MockTools {
+        tools: vec![Canned {
+            name: "read",
+            kind: Kind::Read,
+            replies: vec![Canned1 {
+                subject: "config",
+                progress: &[],
+                text: "limit = 3",
+                source: "src/config.rs@abc#L1-L9",
+                coverage: Coverage::Whole,
+            }],
+        }],
+    };
+    let (mut policy, mut journal) = (MockPolicy::default(), MemoryJournal::default());
+    let mut driver = Driver::default();
+    driver.push(Event::Prompt {
+        agent: AgentId::MAIN,
+        text: "check the limit".into(),
+    });
+    let mut ports = Ports {
+        model: &mut adapter,
+        policy: &mut policy,
+        tools: &tools,
+        journal: Some(&mut journal),
+    };
+    let views = driver.settle(&mut engine, &mut ports, 200);
+    let usage: Vec<u64> = views
+        .iter()
+        .filter_map(|v| match v {
+            View::Usage { tokens, .. } => Some(*tokens),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(usage, [240, 390], "usage accumulates per agent");
+    assert!(
+        views
+            .iter()
+            .any(|v| matches!(v, View::Text { text, .. } if text == "Café is open."))
+    );
+    let sent = seen.lock().map(|l| l.clone()).unwrap_or_default();
+    assert_eq!(sent.len(), 2);
+    let second = sent[1].split("\r\n\r\n").nth(1).unwrap_or("");
+    assert!(second.contains(r#""call_id":"call_abc""#) && second.contains("limit = 3"));
+    assert!(second.contains(r#""content":"check the limit""#));
+
+    let (replayed, commands) = writfold_harness::replay::replay(journal.events.clone());
+    assert_eq!(replayed.applied(), engine.applied());
+    assert!(commands.iter().any(|c| matches!(
+        c,
+        writfold_harness::event::Command::Show(View::Usage { tokens: 390, .. })
+    )));
+    assert_eq!(
+        seen.lock().map(|l| l.len()).unwrap_or(0),
+        2,
+        "replay asks nothing"
+    );
+    assert!(!format!("{:?}", journal.events).contains(KEY));
+}
+
+#[test]
+fn the_request_is_the_same_bytes_for_the_same_releases() {
+    let build = || {
+        let mut adapter = model("http://127.0.0.1:1".into());
+        adapter.history.release(AgentId::MAIN, &prompt("go"));
+        adapter.body(AgentId::MAIN)
+    };
+    assert_eq!(build(), build());
+    assert!(build().starts_with(r#"{"input":[{"content":"go","role":"user"}],"instructions":"#));
+}

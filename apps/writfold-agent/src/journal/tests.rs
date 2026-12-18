@@ -65,6 +65,11 @@ fn every_kind() -> Vec<Event> {
             subject: "src/main.rs".into(),
             args: "L1".into(),
         },
+        Event::ModelUsage { agent, tokens: 42 },
+        Event::ModelFailed {
+            agent,
+            reason: "the stream ended early".into(),
+        },
         Event::ModelDone { agent },
         Event::ToolOutput {
             call: CallId(4),

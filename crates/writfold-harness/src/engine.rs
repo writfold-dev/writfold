@@ -46,6 +46,10 @@ pub(crate) struct Agent {
     pub deadline: Option<u64>,
     /// The agent's last text: a child's report to its parent.
     pub last_text: String,
+    /// Tokens the provider reported for this agent so far.
+    pub tokens: u64,
+    /// The prompt submitted and not yet passed by its site.
+    pub prompt: Option<String>,
 }
 
 /// A session's state.
@@ -109,6 +113,8 @@ impl Engine {
                 subject,
                 args,
             } => self.wants(agent, tool, kind, subject, args, &mut out),
+            Event::ModelUsage { agent, tokens } => self.usage(agent, tokens, &mut out),
+            Event::ModelFailed { agent, reason } => self.failed(agent, reason, &mut out),
             Event::ModelDone { agent } => {
                 let wait = self.fresh();
                 self.advance(agent, Input::Done(wait), &mut out);
@@ -157,6 +163,32 @@ impl Engine {
         }
         state.last_text.push_str(&text);
         out.push(Command::Show(View::Text { agent, text }));
+    }
+
+    /// Accounting only: no turn input, so it counts in any phase.
+    fn usage(&mut self, agent: AgentId, tokens: u64, out: &mut Vec<Command>) {
+        let Some(state) = self.agents.get_mut(&agent) else {
+            return;
+        };
+        state.tokens = state.tokens.saturating_add(tokens);
+        out.push(Command::Show(View::Usage {
+            agent,
+            tokens: state.tokens,
+        }));
+    }
+
+    /// A response that failed or ended early is an uncertain turn: the
+    /// operator is told why and the proved interrupt ends it. It is never
+    /// a `ModelDone`, so the stop site never sees it as finished.
+    fn failed(&mut self, agent: AgentId, reason: String, out: &mut Vec<Command>) {
+        if self.phase(agent) != Some(Phase::Model) {
+            return;
+        }
+        out.push(Command::Show(View::Notice {
+            agent,
+            text: format!("the model's response failed: {reason}"),
+        }));
+        self.advance(agent, Input::Interrupt, out);
     }
 
     fn wants(

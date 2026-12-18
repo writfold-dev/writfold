@@ -140,6 +140,14 @@ fn event(body: &Value) -> Result<Event, String> {
             subject: text(v, "subject")?,
             args: text(v, "args")?,
         },
+        "usage" => Event::ModelUsage {
+            agent: agent(v, "agent")?,
+            tokens: number(v, "tokens")?,
+        },
+        "failed" => Event::ModelFailed {
+            agent: agent(v, "agent")?,
+            reason: text(v, "reason")?,
+        },
         "done" => Event::ModelDone {
             agent: agent(body, "done")?,
         },

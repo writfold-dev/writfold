@@ -22,6 +22,7 @@ clap.workspace = true
 ratatui.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
+ureq.workspace = true
 unicode-segmentation = "=1.13.3"
 unicode-width = "=0.2.0"
 
