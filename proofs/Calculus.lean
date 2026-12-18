@@ -19,7 +19,6 @@ import Calculus.Ontology
 import Calculus.Instance
 import Calculus.Where
 import Calculus.History
-import Calculus.Execution
 import Calculus.Native
 import Calculus.Read
 import Calculus.Turn

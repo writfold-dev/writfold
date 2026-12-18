@@ -186,26 +186,3 @@ fn gate_cover_rechecks_the_route_before_publishing() -> TestResult {
     assert!(!dir.join("covers").exists());
     Ok(())
 }
-
-#[test]
-fn missing_route_is_not_a_whole_execution_scope() -> TestResult {
-    use writfold_core::guard::Fact;
-    let w = passing()?;
-    let request = w.request(Verb::Resume {
-        run: Some(RUN.into()),
-    });
-    let read = || writfold_kb::execution::build(&request, Some(RUN), Some(&w.code));
-    let evidence = |e: &writfold_kb::execution::Edge| e.rel == "stands-on";
-    assert_eq!(read()?.any("run", evidence), Fact::Met);
-    malformed_revision(&w)?;
-    let view = read()?;
-    assert!(!view.whole("run"));
-    assert_eq!(view.any("run", evidence), Fact::Unknown);
-    assert!(!view.nodes.iter().any(|n| n.kind == "step"));
-    assert!(
-        view.left
-            .iter()
-            .any(|l| l.scope == "run" && l.why.contains("revision"))
-    );
-    Ok(())
-}

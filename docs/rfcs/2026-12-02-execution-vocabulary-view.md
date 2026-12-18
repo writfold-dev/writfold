@@ -2,7 +2,7 @@
 rfc: "2026-12-02-execution-vocabulary-view"
 title: "Execution vocabulary: sourced definitions, instances and tool contracts"
 status: accepted
-implementation: in-progress
+implementation: removed
 authors:
   - tknawara
 created: 2026-12-02
@@ -448,3 +448,6 @@ by the fixtures; they do not block the existing native domain vocabulary.
   the question's theorems are proved before it is wired and link the
   shipped `instance::interpret`. Stage 9 of the journey replays it. The
   public-query blocks are lifted; #146 keeps the contract rows.
+- 2026-12-18 (#492, simplification RFC): the execution view (`kb agent view`),
+  its kernels' laws, mutants and claims rows, and stage 9 of the journey were
+  removed; `implementation: removed`. The text above stays as the record.

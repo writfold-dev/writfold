@@ -183,25 +183,6 @@ handed. The row's other branches (`run.current`, `gates.met`, `gate:<id>`, `invo
 `repos`) hand a kernel counts and flags they gathered; which gates are counted is N4. The row stays one
 site, so the total stays 53; its parts are L1 to L7, N4 and T3 below.
 
-### Execution view (`writfold-execution-view/1`)
-
-| # | Site | Decides | Input | Universe / remainder | Lean | Class |
-|---|---|---|---|---|---|---|
-| E1 | `execution/defs.rs:183-210`, `words.rs:57-70`, `plan.rs:75`, `:171-173`, `records.rs:94-95` | a reference resolves: one readable file of the sort (resolved), none (unresolved), two (ambiguous) | counts of matching definitions | an unresolved edge stays an edge and is named in the remainder (`json.rs:81-97`) | M `resolveRef`, `execution_reference_unique`, `execution_unresolved_kept` | C |
-| E2 | `execution/mod.rs:124-149` `members`, `whole`, `any` | "no such edge" over a scope | roots read, unresolved edges, things left over | `account::whole`, `account::search` | L `whole_implements`, `search_implements`; M `anyEdge`, `execution_absence_needs_whole` for the composition | C |
-| E3 | `execution/standing.rs`, `words.rs:30-35` `Class::of` | the class an edge carries | the standing `plan::judge` gave, copied | – | M `execution_class_not_promoted` | C |
-
-Its types are the ones the pilot reuses: the identity `<kind>:<root>:<id>` with the root `kb` or the
-repository's name (`execution/defs.rs:82-84`), the revision as the digest of the file's bytes, `Target`
-(`Resolved | Unresolved | Ambiguous`), `Read` (`Read | Unread | Missing`), `Root`, and `Left { scope, what,
-why }` (`execution/mod.rs:49-114`, `execution/words.rs:41-88`).
-
-`agent view`'s question (v0.6.0-dev.68, #358, `execution/ask.rs`) adds no site: "is there an edge of this
-relation from this node" is `out:R`, decided by the pilot's `instance::interpret` over the view's edges
-(each a link never closed, its lifecycle told, an unresolved or ambiguous target `Missing`), and a named
-end is `account::search` over the same ends. The gather is tested; the link is
-`execution_ask_implements` (`Writfold/Conform/Execution.lean`) to `Calculus.Execution.ask`.
-
 ### Index
 
 | # | Site | Decides | Lean | Class |
