@@ -8,8 +8,8 @@ is the design behind an issue labelled `needs-rfc`. It never replaces the
 issue.
 
 The standing authorities sit above every RFC: the
-[mission](../writfold/mission.md), the
-[v1 design](../writfold/kb-v1-design.md) and the rules in
+[mission](../writfold/mission.md), the current
+[design](../writfold/design.md) (the page an RFC updates) and the rules in
 [AGENTS.md](../../AGENTS.md). Those rules are:
 - Git text is the source of truth.
 - The index can always be rebuilt.
@@ -26,8 +26,7 @@ waive any of those rules.
 Write an RFC before implementing:
 
 - a new verb, flag, exit code, output line or JSON key, or a change to one
-  that an existing setup can notice (anything that would go in
-  [changes.md](../guide/changes.md));
+  that a setup could notice (anything the release notes would have to say);
 - a new or changed file format under the KB, a store or a run (a schema name,
   a record kind or a citation token);
 - new or changed decision logic: what counts as met, stale, ready, skipped,
@@ -145,8 +144,9 @@ They moved here on that day with frontmatter added. Their bodies are
 unchanged, including their own status lines, which are historical. The
 frontmatter is current. Two documents stay where they are and remain the
 standing authority: the [mission](../writfold/mission.md) and the
-[v1 design](../writfold/kb-v1-design.md), whose numbered sections are the
-as-built record of every release.
+[design](../writfold/design.md). The older [v1 design](../writfold/kb-v1-design.md),
+whose numbered sections are the as-built record of every release until 18
+December 2026, is frozen history.
 
 ## Registry
 
@@ -230,7 +230,7 @@ Rows are in creation order.
 | [2026-12-02](2026-12-02-premise-pins.md) | Premise pins: a plan step pins the KB record revisions it relies on, judged as one more pin | accepted | complete | [#257](https://github.com/writfold-dev/writfold/issues/257) |
 | [2026-12-02](2026-12-02-vocabulary-standards-profile.md) | Vocabulary standards profile: the replayable comparison and the derived `kb export` projection | accepted | removed | [#329](https://github.com/writfold-dev/writfold/issues/329), [#330](https://github.com/writfold-dev/writfold/issues/330) |
 | [2026-12-02](2026-12-02-vocabulary-assurance-boundary.md) | Vocabulary assurance: executable well-formedness refinement and tested boundaries | accepted | complete | [#331](https://github.com/writfold-dev/writfold/issues/331), [#336](https://github.com/writfold-dev/writfold/issues/336) |
-| [2026-12-02](2026-12-02-execution-vocabulary-view.md) | Execution vocabulary: sourced definitions, instances and tool contracts | accepted | in-progress | [#332](https://github.com/writfold-dev/writfold/issues/332), [#146](https://github.com/writfold-dev/writfold/issues/146) |
+| [2026-12-02](2026-12-02-execution-vocabulary-view.md) | Execution vocabulary: sourced definitions, instances and tool contracts | accepted | removed | [#332](https://github.com/writfold-dev/writfold/issues/332), [#146](https://github.com/writfold-dev/writfold/issues/146) |
 | [2026-12-02](2026-12-02-knowledge-journey-completion.md) | Complete the knowledge journey: gate premises, explicit rebinding and exercised claims | accepted | partial | [#286](https://github.com/writfold-dev/writfold/issues/286), [#326](https://github.com/writfold-dev/writfold/issues/326), [#327](https://github.com/writfold-dev/writfold/issues/327), [#333](https://github.com/writfold-dev/writfold/issues/333), [#335](https://github.com/writfold-dev/writfold/issues/335) |
 | [2026-12-02](2026-12-02-ontology-standards-decision.md) | Ontology standards: native TOML stays the source, RDFS and SHACL Core are a derived projection, and the language stops growing | accepted | partial | [#280](https://github.com/writfold-dev/writfold/issues/280), [#329](https://github.com/writfold-dev/writfold/issues/329), [#330](https://github.com/writfold-dev/writfold/issues/330), [#337](https://github.com/writfold-dev/writfold/issues/337) |
 | [2026-12-02](2026-12-02-brief-home-and-run-artifacts.md) | A repository that is its own KB is home; `stale` judges run artifacts | accepted | complete | [#328](https://github.com/writfold-dev/writfold/issues/328) |

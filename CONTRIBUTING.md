@@ -150,8 +150,8 @@ scripts/release close                    # closes the milestone once nothing in 
 - Name the issue: `Refs #N` while work is under way or ungated, `Closes #N`
   on the commit that finishes it. Close only when the work is on `main`
   and gated.
-- If users can notice the change, add a line to
-  [changes.md](docs/guide/changes.md) and update the guide page it touches,
-  in the same commit.
+- If a setup could notice the change, say so in the release notes and update
+  the guide page it touches, in the same commit. [changes.md](docs/guide/changes.md)
+  is frozen history; do not add lines to it.
 - If the work belongs to an RFC, update its `implementation` field and its
   registry row.

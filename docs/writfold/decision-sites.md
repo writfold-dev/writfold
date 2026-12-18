@@ -1,5 +1,7 @@
 # Decision sites: where a record is interpreted
 
+> **Frozen history (18 December 2026, [#497](https://github.com/writfold-dev/writfold/issues/497)).** This is a dated inventory of where a record is interpreted, read at v0.6.0-dev.64. Its text stays as the record; it is no longer updated. The current design is [design.md](design.md).
+
 The inventory [#345](https://github.com/writfold-dev/writfold/issues/345) asks for before anything moves
 ([RFC](../rfcs/2026-12-03-shared-record-semantics.md), slice 1). Read on `c1cda495` (v0.6.0-dev.64 plus two
 commits) by reading the code; nothing was run, and no behaviour is changed by this page. Paths are under

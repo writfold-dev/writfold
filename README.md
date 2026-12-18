@@ -67,7 +67,7 @@ gate unit [stale] … !stale
 - [The guides](docs/guide/README.md), one page per area.
 - [What is proved](docs/guide/assurance.md): the decisions are proved in Lean,
   the protocols model-checked in TLA+, and the limits.
-- [Mission](docs/writfold/mission.md), [design](docs/writfold/kb-v1-design.md)
+- [Mission](docs/writfold/mission.md), [design](docs/writfold/design.md)
   and [RFCs](docs/rfcs/README.md).
 - [News](docs/news/README.md): dated notes on direction, each saying what
   runs today and what is planned.

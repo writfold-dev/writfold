@@ -1,5 +1,7 @@
 # Cleanup inventory, 1 December 2026
 
+> **Frozen history (18 December 2026, [#497](https://github.com/writfold-dev/writfold/issues/497)).** This is the cleanup audit of 1 December 2026. Its text stays as the record; it is no longer updated. The current design is [design.md](design.md).
+
 > **Status:** the audit of [#125](https://github.com/writfold-dev/writfold/issues/125), taken after #190 (default literals) and #184 (`WRITFOLD_HOOK_DEADLINE_MS`). One row per thing found; the decision says why something current needs it (keep) or why nothing does (remove). No record reading is changed by this pass.
 
 ## Command aliases and hidden surfaces

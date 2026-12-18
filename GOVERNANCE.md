@@ -25,8 +25,8 @@ what ships and what is removed. The standing decisions are recorded in the
 | Direction and scope | [mission.md](docs/writfold/mission.md) |
 | Design of a change | an RFC in [docs/rfcs/](docs/rfcs/README.md) |
 | Work to do, with its history | GitHub issues, grouped into milestones |
-| What changed for users | [changes.md](docs/guide/changes.md) and the release notes |
-| What was built, as built | [kb-v1-design.md](docs/writfold/kb-v1-design.md) |
+| What changed for users | the release notes ([changes.md](docs/guide/changes.md) is frozen history) |
+| What is built, as it is now | [design.md](docs/writfold/design.md) ([kb-v1-design.md](docs/writfold/kb-v1-design.md) is frozen history) |
 | Release evidence | gate receipts named in the release's gates commit, and the proofs gate |
 
 ## Milestones
