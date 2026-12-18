@@ -127,6 +127,10 @@ fn by_repo(
     groups
 }
 
+/// Why a blob the tree names cannot be read (#577).
+const UNREADABLE: &str =
+    "git-error: the blob at the cited path could not be read (is its promisor remote reachable?)";
+
 pub(super) fn missing(reason: &str) -> Checked {
     Checked {
         verdict: Verdict::Unverifiable(reason.into()),
@@ -287,6 +291,17 @@ fn settle(
         let mut edited = Vec::new();
         for index in absent {
             let cite = &cites[index];
+            // The tree names a blob at the cited path that Git cannot read
+            // (its promisor remote is out of reach): the source cannot be
+            // read, which is never a move (#577).
+            if cite
+                .cpath
+                .as_deref()
+                .is_some_and(|path| tree.iter().any(|entry| entry.path == path))
+            {
+                decided.push((index, Verdict::Unverifiable(UNREADABLE.into())));
+                continue;
+            }
             let renamed = cite
                 .blob
                 .as_deref()
