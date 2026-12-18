@@ -1,0 +1,194 @@
+//! Golden frames (#557): the same events paint the same frame, at 100 and
+//! 60 columns and in ASCII. `WRITFOLD_BLESS=1 cargo test -p
+//! writfold-harness-view --test golden` rewrites the files; review the
+//! diff of the frames before committing it.
+mod tapes;
+
+use std::path::PathBuf;
+use tapes::all;
+use writfold_harness_view::{
+    layout::Room,
+    tape::{Session, Step, cells, play, render},
+};
+
+fn room(width: usize) -> Room {
+    Room {
+        width,
+        measure: cells,
+    }
+}
+
+/// The three renderings of one tape.
+fn frames(tape: &[Step]) -> String {
+    let mut out = String::new();
+    for (title, width, ascii) in [("100", 100, false), ("60", 60, false), ("ascii", 100, true)] {
+        out.push_str(&format!("######## {title}\n"));
+        out.push_str(&render(&play(tape, room(width)), ascii));
+    }
+    out
+}
+
+fn path(name: &str) -> PathBuf {
+    let root = env!("CARGO_MANIFEST_DIR");
+    PathBuf::from(root)
+        .join("tests/golden")
+        .join(format!("{name}.txt"))
+}
+
+/// The first rows that differ, as `-` wanted and `+` got, with numbers.
+fn row_diff(wanted: &str, got: &str) -> String {
+    let (wanted, got): (Vec<_>, Vec<_>) = (wanted.lines().collect(), got.lines().collect());
+    let mut out = String::new();
+    for at in 0..wanted.len().max(got.len()) {
+        let (a, b) = (wanted.get(at), got.get(at));
+        if a != b {
+            out.push_str(&format!("row {}:\n  - {a:?}\n  + {b:?}\n", at + 1));
+            if out.lines().count() > 24 {
+                break;
+            }
+        }
+    }
+    out
+}
+
+#[test]
+fn every_state_paints_its_golden_frames() -> Result<(), Box<dyn std::error::Error>> {
+    let bless = std::env::var_os("WRITFOLD_BLESS").is_some();
+    for (name, tape) in all() {
+        let got = frames(&tape);
+        let file = path(name);
+        if bless {
+            std::fs::write(&file, &got)?;
+            continue;
+        }
+        let wanted = std::fs::read_to_string(&file)
+            .map_err(|e| format!("{}: {e}; bless it", file.display()))?;
+        assert!(
+            wanted == got,
+            "{name}: frames changed\n{}",
+            row_diff(&wanted, &got)
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn every_golden_file_has_a_tape() -> Result<(), Box<dyn std::error::Error>> {
+    let names: Vec<String> = all()
+        .iter()
+        .map(|(name, _)| format!("{name}.txt"))
+        .collect();
+    let dir = path("x").parent().map(PathBuf::from).unwrap_or_default();
+    for entry in std::fs::read_dir(dir)?.flatten() {
+        let file = entry.file_name().to_string_lossy().into_owned();
+        assert!(names.contains(&file), "{file} has no tape");
+    }
+    Ok(())
+}
+
+#[test]
+fn the_ascii_frames_hold_only_ascii_glyphs_the_map_knows() -> Result<(), Box<dyn std::error::Error>>
+{
+    for (name, tape) in all() {
+        let ascii = render(&play(&tape, room(100)), true);
+        let stray: Vec<char> = ascii.chars().filter(|c| !c.is_ascii()).collect();
+        // Tracked by #561: glyphs without a fallback yet.
+        let known = ['↑', '↓', '→', '✓', '✉', '│', '›', '–', '█'];
+        assert!(stray.iter().all(|c| known.contains(c)), "{name}: {stray:?}");
+    }
+    Ok(())
+}
+
+/// A small deterministic generator, so the property needs no library.
+struct Lcg(u64);
+
+impl Lcg {
+    fn next(&mut self, bound: usize) -> usize {
+        self.0 = (self.0.wrapping_mul(6_364_136_223_846_793_005))
+            .wrapping_add(1_442_695_040_888_963_407);
+        usize::try_from(self.0 >> 33).unwrap_or(0) % bound.max(1)
+    }
+}
+
+/// Real tapes joined in an order no hand wrote, the last one cut short
+/// (so blocks are left open). Each is kept whole: the engine never sends a
+/// call's output after its result, and a closed block never changes.
+fn shuffled(seed: u64) -> Vec<Step> {
+    let mut rng = Lcg(seed);
+    let named = all();
+    let mut tape = vec![tapes::main_agent()];
+    let parts = rng.next(5).saturating_add(1);
+    for part in 0..parts {
+        let Some((_, steps)) = named.get(rng.next(named.len())) else {
+            continue;
+        };
+        let body = steps.get(1..).unwrap_or_default();
+        let keep = if part + 1 == parts {
+            rng.next(body.len().saturating_add(1))
+        } else {
+            body.len()
+        };
+        tape.extend(body.iter().take(keep).cloned());
+    }
+    tape
+}
+
+#[test]
+fn painting_twice_from_fresh_state_gives_equal_frames() -> Result<(), Box<dyn std::error::Error>> {
+    for seed in 0..60 {
+        let tape = shuffled(seed);
+        for width in [100, 60] {
+            assert_eq!(
+                play(&tape, room(width)),
+                play(&tape, room(width)),
+                "seed {seed}"
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn splitting_a_tape_changes_neither_the_final_frame_nor_the_committed_rows()
+-> Result<(), Box<dyn std::error::Error>> {
+    for seed in 0..60 {
+        let tape = shuffled(seed);
+        let whole = play(&tape, room(60));
+        for cut in 0..=tape.len() {
+            let mut session = Session::default();
+            for (at, step) in tape.iter().enumerate() {
+                if at == cut {
+                    session.frame(room(60));
+                }
+                session.step(step);
+            }
+            let split = session.shown(room(60));
+            assert_eq!(split, whole, "seed {seed} cut {cut}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn no_source_of_the_view_reads_a_clock_or_the_environment() -> Result<(), Box<dyn std::error::Error>>
+{
+    let src = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src");
+    for entry in std::fs::read_dir(src)?.flatten() {
+        let path = entry.path();
+        if path.extension().is_none_or(|ext| ext != "rs") {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path)?;
+        let code = text.split("#[cfg(test)]").next().unwrap_or_default();
+        for banned in [
+            "std::time",
+            "std::env",
+            "SystemTime",
+            "Instant::now",
+            "std::process",
+        ] {
+            assert!(!code.contains(banned), "{} reads {banned}", path.display());
+        }
+    }
+    Ok(())
+}

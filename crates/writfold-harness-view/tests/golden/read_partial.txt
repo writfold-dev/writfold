@@ -1,0 +1,82 @@
+######## 100
+== scrollback (7 rows)
+B|❯ read
+ :ddSSSS
+ |
+ |● Read(src/config.rs)
+ :ggSSSS
+ |  ⎿ 90  fn timeout() -> Duration {
+ :ffffdddddddddddddddddddddddddddddd
+ |  ⎿ 91      env::var("TIMEOUT_MS")
+ :ffffdddddddddddddddddddddddddddddd
+ |  ⎿ # coverage=partial left=178 source=file:src/config.rs@4f2a91c record=ledger:4
+ :ffffggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg
+ |
+== live (0 rows)
+== pager (5 rows)
+B|❯ read
+ :ddSSSS
+ |● Read(src/config.rs)
+ :ggSSSS
+ |  ⎿ 90  fn timeout() -> Duration {
+ :ffffdddddddddddddddddddddddddddddd
+ |  ⎿ 91      env::var("TIMEOUT_MS")
+ :ffffdddddddddddddddddddddddddddddd
+ |  ⎿ # coverage=partial left=178 source=file:src/config.rs@4f2a91c record=ledger:4
+ :ffffggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg
+######## 60
+== scrollback (8 rows)
+B|❯ read
+ :ddSSSS
+ |
+ |● Read(src/config.rs)
+ :ggSSSS
+ |  ⎿ 90  fn timeout() -> Duration {
+ :ffffdddddddddddddddddddddddddddddd
+ |  ⎿ 91      env::var("TIMEOUT_MS")
+ :ffffdddddddddddddddddddddddddddddd
+ |  ⎿ # coverage=partial left=178
+ :ffffggggggggggggggggggggggggggg
+ |    source=file:src/config.rs@4f2a91c record=ledger:4
+ :ffffggggggggggggggggggggggggggggggggggggggggggggggggg
+ |
+== live (0 rows)
+== pager (6 rows)
+B|❯ read
+ :ddSSSS
+ |● Read(src/config.rs)
+ :ggSSSS
+ |  ⎿ 90  fn timeout() -> Duration {
+ :ffffdddddddddddddddddddddddddddddd
+ |  ⎿ 91      env::var("TIMEOUT_MS")
+ :ffffdddddddddddddddddddddddddddddd
+ |  ⎿ # coverage=partial left=178
+ :ffffggggggggggggggggggggggggggg
+ |    source=file:src/config.rs@4f2a91c record=ledger:4
+ :ffffggggggggggggggggggggggggggggggggggggggggggggggggg
+######## ascii
+== scrollback (7 rows)
+B|> read
+ :ddSSSS
+ |
+ |* Read(src/config.rs)
+ :ggSSSS
+ |  | 90  fn timeout() -> Duration {
+ :ffffdddddddddddddddddddddddddddddd
+ |  | 91      env::var("TIMEOUT_MS")
+ :ffffdddddddddddddddddddddddddddddd
+ |  | # coverage=partial left=178 source=file:src/config.rs@4f2a91c record=ledger:4
+ :ffffggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg
+ |
+== live (0 rows)
+== pager (5 rows)
+B|> read
+ :ddSSSS
+ |* Read(src/config.rs)
+ :ggSSSS
+ |  | 90  fn timeout() -> Duration {
+ :ffffdddddddddddddddddddddddddddddd
+ |  | 91      env::var("TIMEOUT_MS")
+ :ffffdddddddddddddddddddddddddddddd
+ |  | # coverage=partial left=178 source=file:src/config.rs@4f2a91c record=ledger:4
+ :ffffggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg

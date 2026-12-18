@@ -211,24 +211,7 @@ impl Theme {
     }
 }
 
-/// A glyph a terminal without UTF-8 can show, one cell for one cell.
-pub fn plain_glyph(letter: char) -> char {
-    match letter {
-        '●' => '*',
-        '○' => 'o',
-        '◆' => '+',
-        '✗' => 'x',
-        '❯' | '»' => '>',
-        '⎿' => '|',
-        '╭' | '╰' => '+',
-        '─' => '-',
-        '▰' => '#',
-        '▱' => '.',
-        '…' => '~',
-        '·' => '-',
-        other => other,
-    }
-}
+pub use writfold_harness_view::glyph::plain as plain_glyph;
 
 #[cfg(test)]
 mod tests {

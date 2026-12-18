@@ -1,0 +1,40 @@
+//! The whole retained transcript, for the pager and an opened agent.
+use crate::{
+    layout::{self, Room},
+    line::{Line, Tone},
+    scene::Scene,
+};
+use writfold_harness::id::AgentId;
+
+/// Every row of the transcript, a child's rows marked with its name; or,
+/// with `only`, every row of that one agent's, unmarked.
+pub fn transcript(scene: &Scene, room: Room, only: Option<AgentId>) -> Vec<Line> {
+    let mut out = Vec::new();
+    for block in &scene.blocks {
+        if only.is_some_and(|agent| agent != block.agent) {
+            continue;
+        }
+        if block.agent == AgentId::MAIN || only.is_some() {
+            out.extend(layout::expanded(block, room));
+            continue;
+        }
+        let name = (scene.agents.iter())
+            .find(|row| row.agent == block.agent)
+            .map_or("agent", |row| row.name.as_str());
+        let mark = format!("{name} │ ");
+        let narrower = Room {
+            width: room
+                .width
+                .saturating_sub(mark.chars().map(room.measure).sum()),
+            measure: room.measure,
+        };
+        out.extend((layout::expanded(block, narrower).into_iter()).map(|line| {
+            let mut marked = Line::new(Tone::Faint, mark.as_str()).filled(line.fill);
+            for (tone, text) in line.runs() {
+                marked.push(tone, text);
+            }
+            marked
+        }));
+    }
+    out
+}

@@ -1,0 +1,143 @@
+######## 100
+== scrollback (14 rows)
+B|❯ edit
+ :ddSSSS
+ |
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ # coverage=unknown record=ledger:5
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |
+ |✗ refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwww
+ |
+ |✗ refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwww
+ |
+ |✗ refused at stop: rule finish-with-gates: owed
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  next: writfold kb gate run unit
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |
+== live (0 rows)
+== pager (9 rows)
+B|❯ edit
+ :ddSSSS
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ # coverage=unknown record=ledger:5
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |✗ refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwww
+ |✗ refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwww
+ |✗ refused at stop: rule finish-with-gates: owed
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  next: writfold kb gate run unit
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+######## 60
+== scrollback (16 rows)
+B|❯ edit
+ :ddSSSS
+ |
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ # coverage=unknown record=ledger:5
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |
+ |✗ refused at pre-tool: rule guidelines-first: read
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  docs/rust.md before editing
+ :ffbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwww
+ |
+ |✗ refused at pre-tool: rule guidelines-first: read
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  docs/rust.md before editing
+ :ffbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwww
+ |
+ |✗ refused at stop: rule finish-with-gates: owed
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  next: writfold kb gate run unit
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |
+== live (0 rows)
+== pager (11 rows)
+B|❯ edit
+ :ddSSSS
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ # coverage=unknown record=ledger:5
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |✗ refused at pre-tool: rule guidelines-first: read
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  docs/rust.md before editing
+ :ffbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwww
+ |✗ refused at pre-tool: rule guidelines-first: read
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  docs/rust.md before editing
+ :ffbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwww
+ |✗ refused at stop: rule finish-with-gates: owed
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  next: writfold kb gate run unit
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+######## ascii
+== scrollback (14 rows)
+B|> edit
+ :ddSSSS
+ |
+ |* Edit(src/config.rs)
+ :bbSSSS
+ |  | # coverage=unknown record=ledger:5
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |
+ |x refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwww
+ |
+ |x refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwww
+ |
+ |x refused at stop: rule finish-with-gates: owed
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  next: writfold kb gate run unit
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |
+== live (0 rows)
+== pager (9 rows)
+B|> edit
+ :ddSSSS
+ |* Edit(src/config.rs)
+ :bbSSSS
+ |  | # coverage=unknown record=ledger:5
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |x refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwww
+ |x refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwww
+ |x refused at stop: rule finish-with-gates: owed
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  next: writfold kb gate run unit
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww

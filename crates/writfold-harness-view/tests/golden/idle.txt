@@ -1,0 +1,12 @@
+######## 100
+== scrollback (0 rows)
+== live (0 rows)
+== pager (0 rows)
+######## 60
+== scrollback (0 rows)
+== live (0 rows)
+== pager (0 rows)
+######## ascii
+== scrollback (0 rows)
+== live (0 rows)
+== pager (0 rows)

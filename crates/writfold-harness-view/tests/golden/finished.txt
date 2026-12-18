@@ -1,0 +1,42 @@
+######## 100
+== scrollback (4 rows)
+B|❯ go
+ :ddSS
+ |
+ |● done
+ :aa
+ |
+== live (0 rows)
+== pager (2 rows)
+B|❯ go
+ :ddSS
+ |● done
+ :aa
+######## 60
+== scrollback (4 rows)
+B|❯ go
+ :ddSS
+ |
+ |● done
+ :aa
+ |
+== live (0 rows)
+== pager (2 rows)
+B|❯ go
+ :ddSS
+ |● done
+ :aa
+######## ascii
+== scrollback (4 rows)
+B|> go
+ :ddSS
+ |
+ |* done
+ :aa
+ |
+== live (0 rows)
+== pager (2 rows)
+B|> go
+ :ddSS
+ |* done
+ :aa

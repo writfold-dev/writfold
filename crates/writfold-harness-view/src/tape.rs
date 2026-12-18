@@ -1,0 +1,180 @@
+//! A recorded session: view events and picker keys in, rows out.
+//!
+//! A frame is a pure function of the view events so far, the log of keys,
+//! the terminal's size and the theme (#557). [`Session`] plays a tape of
+//! those and gives the rows the operator would see; [`render`] writes them
+//! as text with their tones and fills, so a golden file shows a changed
+//! glyph, tone or gutter as a row diff. Nothing here reads a clock, the
+//! environment or a terminal.
+use crate::{
+    glyph,
+    layout::Room,
+    line::{Fill, Line, Tone},
+    live::{self, Composer},
+    picker::{self, Key, Mode, Picker},
+    scene::Scene,
+    transcript,
+};
+use writfold_harness::{event::View, id::AgentId};
+
+/// One thing that happened: the engine showed something, or the operator
+/// pressed a picker key.
+#[derive(Clone, Debug)]
+pub enum Step {
+    View(View),
+    Key(Key),
+}
+
+/// Every character is one cell: a tape is laid out the same everywhere.
+pub fn cells(_: char) -> usize {
+    1
+}
+
+/// The rows of the transcript's live part the golden frames allow.
+pub const LIVE_ROWS: usize = 12;
+
+/// A session being played.
+#[derive(Debug, Default)]
+pub struct Session {
+    pub scene: Scene,
+    pub composer: Composer,
+    pub picker: Picker,
+    /// Everything committed so far, in order.
+    pub scrollback: Vec<Line>,
+}
+
+/// What the operator sees after a tape.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Shown {
+    pub scrollback: Vec<Line>,
+    /// The live transcript rows, then the agent rows.
+    pub live: Vec<Line>,
+    /// The opened agent's transcript, while one is open.
+    pub opened: Option<Vec<Line>>,
+    /// The pager's rows: every row of every agent.
+    pub pager: Vec<Line>,
+}
+
+impl Session {
+    pub fn step(&mut self, step: &Step) {
+        match step {
+            Step::View(view) => self.scene.apply(view),
+            Step::Key(key) => {
+                let roster = self.roster();
+                self.picker.key(*key, &roster);
+            }
+        }
+        let roster = self.roster();
+        self.picker.settle(&roster);
+    }
+
+    fn roster(&self) -> Vec<AgentId> {
+        (picker::roster(&self.scene).into_iter())
+            .map(|(agent, _)| agent)
+            .collect()
+    }
+
+    /// Paint a frame: rows that settled go to the scrollback once, the
+    /// rest is the live region.
+    pub fn frame(&mut self, room: Room) -> Vec<Line> {
+        let agents = live::agent_rows(&self.scene, room, self.focus());
+        let rows = LIVE_ROWS.saturating_sub(agents.len()).max(1);
+        let frame = self.composer.compose(&self.scene, room, rows);
+        self.scrollback.extend(frame.commit);
+        let mut live = frame.live;
+        live.extend(agents);
+        live
+    }
+
+    fn focus(&self) -> Option<AgentId> {
+        self.picker.focus.filter(|_| self.picker.mode == Mode::List)
+    }
+
+    /// Everything shown, with one frame painted now.
+    pub fn shown(&mut self, room: Room) -> Shown {
+        let live = self.frame(room);
+        let opened = (self.picker.focus.filter(|_| self.picker.mode == Mode::Open))
+            .map(|agent| transcript::transcript(&self.scene, room, Some(agent)));
+        Shown {
+            scrollback: self.scrollback.clone(),
+            live,
+            opened,
+            pager: transcript::transcript(&self.scene, room, None),
+        }
+    }
+}
+
+/// Play a tape from fresh state and paint once at the end.
+pub fn play(tape: &[Step], room: Room) -> Shown {
+    let mut session = Session::default();
+    tape.iter().for_each(|step| session.step(step));
+    session.shown(room)
+}
+
+fn tone_letter(tone: Tone) -> char {
+    match tone {
+        Tone::Plain => ' ',
+        Tone::Dim => 'd',
+        Tone::Faint => 'f',
+        Tone::Accent => 'a',
+        Tone::Good => 'g',
+        Tone::Bad => 'b',
+        Tone::Warn => 'w',
+        Tone::Host => 'h',
+        Tone::Amber => 'm',
+        Tone::Strong => 'S',
+    }
+}
+
+fn fill_letter(fill: Fill) -> char {
+    match fill {
+        Fill::None => ' ',
+        Fill::Band => 'B',
+        Fill::Added => '+',
+        Fill::Removed => '-',
+        Fill::Focus => 'F',
+    }
+}
+
+/// One row as text: a fill letter and `|`, then the text; then, when any
+/// of it is not plain, a second row of tone letters under each character
+/// (`d` dim, `f` faint, `a` accent, `g` good, `b` bad, `w` warn, `h` host,
+/// `m` amber, `S` strong).
+fn row(out: &mut String, line: &Line, ascii: bool) {
+    let mut text = String::new();
+    let mut tones = String::new();
+    for (tone, part) in line.runs() {
+        for letter in part.chars() {
+            text.push(if ascii { glyph::plain(letter) } else { letter });
+            tones.push(tone_letter(tone));
+        }
+    }
+    out.push(fill_letter(line.fill));
+    out.push('|');
+    out.push_str(&text);
+    out.push('\n');
+    let tones = tones.trim_end();
+    if !tones.is_empty() {
+        out.push_str(" :");
+        out.push_str(tones);
+        out.push('\n');
+    }
+}
+
+fn section(out: &mut String, name: &str, lines: &[Line], ascii: bool) {
+    out.push_str(&format!("== {name} ({} rows)\n", lines.len()));
+    lines.iter().for_each(|line| row(out, line, ascii));
+}
+
+/// What a golden file holds for one tape at one size: the rows of every
+/// part of the screen, as text.
+pub fn render(shown: &Shown, ascii: bool) -> String {
+    let mut out = String::new();
+    section(&mut out, "scrollback", &shown.scrollback, ascii);
+    section(&mut out, "live", &shown.live, ascii);
+    if let Some(opened) = &shown.opened {
+        section(&mut out, "opened", opened, ascii);
+    }
+    section(&mut out, "pager", &shown.pager, ascii);
+    out
+}
