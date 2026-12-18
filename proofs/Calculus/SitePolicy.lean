@@ -162,7 +162,7 @@ skill load; any other requirement, or none, leaves the refusal owed. -/
 theorem host_satisfiable_iff (clear : Bool) (needs : List Need) :
     hostSatisfiable clear needs = true ↔
       clear = true ∧ needs ≠ [] ∧ ∀ n ∈ needs, n = .declaredSkill := by
-  simp [hostSatisfiable, foldl_allStep_iff, List.isEmpty_iff]
+  simp [hostSatisfiable, foldl_allStep_iff, and_assoc]
 
 /-- A flow's rules only add (#472): whatever passes with a flow's compiled
 rules beside the rules written by hand passes with the hand-written rules

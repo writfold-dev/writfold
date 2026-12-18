@@ -116,13 +116,15 @@ theorem host_satisfiable_implements (clear : Bool) (needs : Slice native.policy.
     native.policy.host_satisfiable clear needs ⦃ b =>
       b = Calculus.SitePolicy.hostSatisfiable clear (needs.val.map needOf) ⦄ := by
   unfold native.policy.host_satisfiable
-  cases clear <;> simp [Calculus.SitePolicy.hostSatisfiable]
-  step as ⟨e, he⟩
-  split
-  · simp_all
-  · step with host_satisfiable_loop_spec as ⟨r, hr⟩
-    subst hr
-    simp_all
+  cases clear
+  · simp [Calculus.SitePolicy.hostSatisfiable]
+  · simp only [ite_true]
+    step as ⟨e, he⟩
+    split
+    · simp_all [Calculus.SitePolicy.hostSatisfiable]
+    · step with host_satisfiable_loop_spec as ⟨r, hr⟩
+      subst hr
+      simp_all [Calculus.SitePolicy.hostSatisfiable]
 
 /-- A ledger line, as freshness reads it. -/
 def lineOf : guard.checkpoint.Line → Calculus.Checkpoint.Line

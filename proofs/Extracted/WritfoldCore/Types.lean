@@ -22,6 +22,15 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
+/-- [writfold_core::bind::Need]
+    Source: 'crates/writfold-core/src/bind.rs', lines 45:0-53:1
+    Visibility: public -/
+@[discriminant isize]
+inductive bind.Need where
+| Any : bind.Need
+| Own : bind.Need
+| Named : bind.Need
+
 /-- [writfold_core::catalog::Owner]
     Source: 'crates/writfold-core/src/catalog.rs', lines 14:0-21:1
     Visibility: public -/
@@ -165,6 +174,14 @@ inductive miss.Owner where
 inductive native.policy.Refusal where
 | Rule : native.policy.Refusal
 | Owed : native.policy.Refusal
+
+/-- [writfold_core::native::policy::Need]
+    Source: 'crates/writfold-core/src/native/policy.rs', lines 103:0-110:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.policy.Need where
+| DeclaredSkill : native.policy.Need
+| Other : native.policy.Need
 
 /-- [writfold_core::pin::Pin]
     Source: 'crates/writfold-core/src/pin.rs', lines 30:0-40:1
