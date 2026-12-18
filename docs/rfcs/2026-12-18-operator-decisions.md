@@ -677,3 +677,12 @@ Mocks: [writfold.dev/decisions.html](https://writfold.dev/decisions.html).
 - 2026-12-18: Accepted under the owner's accept-by-default rule and the
   owner's blanket approval of the same day. The owner reviews, amends or
   rejects afterwards.
+- 2026-12-18: The [final design](2026-12-18-harness-final-design.md)
+  settles three things here. Every permission box starts on No, not only
+  the one for `outside`. The box for an owed step shows the call's own
+  rows. And an approval of an owed step meets nothing: two laws join
+  `Calculus.Approval` in #544, `approval_meets_nothing` (an answer records
+  no witness, so the rule still refuses the next call it matches) and
+  `passed_owed_not_settled` (a turn that passed an owed step by approval
+  does not end settled until the step is met). A rule's own deny is
+  untouched: no approval reaches it.
