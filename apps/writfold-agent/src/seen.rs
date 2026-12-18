@@ -61,6 +61,20 @@ impl Seen {
             .unwrap_or(0)
     }
 
+    /// Something other than `edit` changed `file` (a command, #456): its
+    /// generation moves and no read of it is current any more.
+    pub fn moved(&self, file: &Path) {
+        if let Ok(mut state) = self.0.try_borrow_mut() {
+            let next = state
+                .generation
+                .get(file)
+                .copied()
+                .unwrap_or(0)
+                .saturating_add(1);
+            state.generation.insert(file.to_path_buf(), next);
+        }
+    }
+
     /// This session wrote `file`, leaving it at `digest`. The model knows
     /// the result: what it had seen, with its own change applied.
     pub fn wrote(&self, file: &Path, digest: Vec<u8>) {
