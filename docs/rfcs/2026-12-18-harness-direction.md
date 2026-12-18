@@ -453,7 +453,9 @@ in-process subagents work (#458 after #478). Verus was dropped (owner,
    checks at the sites (#475), `kinds` on rules (#476), Core under Claude
    Code (#477).
 4. **[Harness 4: subagents, mail and sessions](https://github.com/writfold-dev/writfold/milestone/84).**
-   #478, #458, #457, #460.
+   #478, #458, #457, #460, and from the
+   [subagents and tools RFC](2026-12-18-subagents-and-tools.md): #523 to
+   #532.
 5. **[Later](https://github.com/writfold-dev/writfold/milestone/86).**
    #479, #480, #481, #459.
 
@@ -597,3 +599,9 @@ in-process subagents work (#458 after #478). Verus was dropped (owner,
   proof. Grants: until #478 configures them, a session holds everything
   but network, delivery and publishing. A changed file moves its write
   generation, so an earlier read cannot be used to `edit` it.
+- 2026-12-18: Subagents and tools reviewed in the
+  [subagents and tools RFC](2026-12-18-subagents-and-tools.md): a child
+  lives inside its parent's spawn call, several children are several calls
+  in one step released in call order, witnesses are per agent, write is
+  lent to one agent per tree. `edit` refuses reserved places and `read`
+  refuses a misread range (#522). Tool gaps are #533 to #536.

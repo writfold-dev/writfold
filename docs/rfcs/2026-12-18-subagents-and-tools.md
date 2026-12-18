@@ -1,0 +1,487 @@
+---
+rfc: "2026-12-18-subagents-and-tools"
+title: "Subagents and tools: structured spawn, a deterministic join, the agent picker, and the tools honed"
+status: accepted
+implementation: in-progress
+authors: [Fable]
+created: 2026-12-18
+updated: 2026-12-18
+issue: "https://github.com/writfold-dev/writfold/issues/478"
+milestone: "Harness 4: subagents, mail and sessions"
+supersedes: []
+superseded_by: []
+blocked_on: []
+---
+
+# RFC: Subagents and tools
+
+The owner asked for two things on 18 December 2026: subagents that can be
+scrolled through, picked and clicked as in Claude Code, and subagent support
+that is the best there is, with the tools reviewed and honed. The order of
+priorities is fixed: correctness and determinism first, then performance
+where one native process lets the harness do better. Code Mode stays parked
+(#459).
+
+This RFC reviews what exists against that, decides the shape of subagents,
+lists what is proved before any of it is wired, and records what was fixed
+in the tools and what is still owed. It builds on the
+[direction](2026-12-18-harness-direction.md),
+[machinery](2026-12-18-harness-machinery.md) and
+[effect kernels](2026-12-18-harness-effect-kernels.md) RFCs and changes
+none of their guarantees.
+
+## Verdict
+
+**Subagents: the foundation is right and the scaffold is one child deep.**
+A child is another turn in the same engine, its calls pass the same sites,
+and the grant meet is proved. But on `main` today:
+
+| Finding | Where | Consequence |
+|---|---|---|
+| A turn holds one call, and a spawn call runs until the child ends | `native::turn::Phase`, `engine/agents.rs::spawn` | No two children can run at once |
+| Grants are proved and not wired; every agent uses the session's | `tools::Run.held`, `SESSION_GRANTS` | A "read-only" child can write |
+| One read witness for the whole session | `seen::Seen` | A sibling's read licenses another agent's edit of bytes its model never saw |
+| A child's stop is judged by the run's stop rules | `engine/turns.rs::gate`, `Site::Stop` | A reviewer is refused twice for the run's owed gate and returns an error |
+| `saw:` requirements read the session's ledger | `core_policy` | A skill the parent loaded meets the rule for a child that never saw it |
+| Mail is routed to the first agent whose name matches | `engine/agents.rs::post` | Two children of one name: misdelivery |
+| A finished child's box stays open; `mail-deliver` is never asked | `bus.rs`, `engine/turns.rs::request` | Mail waits for ever, unreported; the model in `spec/HarnessMail.tla` bounces it |
+| The report is every word the child said in its turn | `Agent.last_text` | Narration, not the final message |
+| An interrupt ends the turn, not the process | no `Cancel` command | A stopped child's `cargo test` keeps running and writing |
+| An interrupted parent left its children running | `engine::advance` | Orphans. **Fixed in #522** |
+| No budget, no depth limit, no limit on live children | | A child can spawn without bound |
+
+None of these is a flaw in the proved kernels. They are the distance
+between a scaffold with one scripted reviewer and a fleet.
+
+**Tools: small, exact, and honest about gaps; five defects fixed, six gaps
+filed.** See [Tools](#tools).
+
+## Proof obligations
+
+Formalization comes first (owner rule). Nothing below is wired before its
+row is proved or checked. Each row names its issue.
+
+### 1. Kernels in `crates/writfold-core`
+
+| Kernel | Inputs → output | Issue |
+|---|---|---|
+| `native::turn::step`, batch form | `(Turn, Input, limit) → (Turn, Output)` with a bounded list of per-call phases | #523 |
+| `native::admit` with grants | site decisions, the agent's `Grants`, the call's `Effect` → `Decision` | #478 |
+| `native::grants::effect_of` | `(kind, kb verb class) → Effect`, total | #478 |
+| `native::budget::{child, spend, refund}` | `(parent left, asked) → child budget`; one request debits one unit | #525 |
+| `native::fleet::{admit, adopt}` | `(parent, asked, live writers) → Start / Refused`; `(child commit, base, tree now) → Adopt / Refused` | #526 |
+| `native::mail::route` | `(address, live agents) → one agent / Refused` | #528 |
+| `native::receipt::report` | `(how the child ended, lines, limit) → Cover` | #527 |
+| `native::splice::{create, apply_all}` | `(path state, after) → bytes / Refused`; a list of replacements → bytes / Refused | #535 |
+| `native::receipt::search` | `(files searched, skipped, matches cut) → Cover` | #533 |
+
+### 2. Theorems (Lean)
+
+| Law | Statement | Issue |
+|---|---|---|
+| per-call `Calculus.Turn` | Every existing turn law holds for each call of a step | #523 |
+| `request_needs_all_answered` | The next `Request` is output only when no call of the step is being judged, running or settling | #523 |
+| `release_in_call_order` | Two input traces that are equal per call release the same list: the order is the order the model wrote the calls, never the order they finished | #523 |
+| `batch_bounded` | A step with more calls than the limit is refused whole, never truncated | #523 |
+| `call_within_grants` | A call whose effect its agent does not hold is denied whatever the sites say; with `dispatch_needs_pass`, every dispatched effect was held | #478 |
+| `one_plan_writer` | A child holds the plan effect only if its spawn asked for it and no other live agent holds it | #478 |
+| `witness_is_per_context` | A `saw:` requirement judged for an agent is met only by that agent's own recorded lines since its last cut | #478 |
+| `run_obligations_at_root` | Stop rules judge the root's stop; every turn tree ends through it | #478 |
+| `budget_narrow`, `reserve_conserved`, `refund_once`, `spent_never_requests`, `depth_bounded`, `fanout_bounded` | A child's budget is at most what was asked and what its parent has left; reservations never exceed the parent's; a refund happens once; no request without fuel | #525 |
+| `one_writer`, `own_tree_is_fresh`, `adopt_needs_base`, `adopt_once` | At most one live agent writes a tree; a child's commit is adopted only onto an unmoved base, once, with no automatic resolution | #526 |
+| `route_exact`, `bounce_on_end` | An address names at most one live agent; mail to an ended agent is refused to its sender | #528 |
+| `report_complete_iff_settled`, `report_cut_is_partial` | A report is `complete` only from a settled child; a cut report names exactly what was left | #527 |
+| `profile_only_asks` | A profile cannot grant: the child's grants are `child(parent, asks(profile))` | #531 |
+| `create_needs_absent`, `all_or_nothing`, `each_unique_exact`, `order_is_written` | A create never overwrites; several replacements apply together or not at all | #535 |
+| `search_complete_iff`, `search_never_saw` | A search is `complete` only when nothing was skipped or cut; it never meets a read requirement | #533 |
+
+Mutants that must break them are listed in each issue.
+
+### 3. Protocol models (TLA+, with mutants and probes)
+
+| Model | What it checks | Issue |
+|---|---|---|
+| `spec/HarnessFleet.tla` (new) | A root, three children started by one step, a grandchild, an operator who interrupts the root or stops one child, a crash and resume. `NoOrphan`, `OneResult`, `JoinOrder`, `OneWriter`, `GrantsNarrow` at depth two, `BudgetConserved`, `StopIsLocal`; after a crash no child is live and every open spawn is uncertain; every spawn call ends if every tool call returns | #524 |
+| `spec/HarnessMail.tla` (extended) | Two children of one name (`RightBox`, mutant `ByName`); the operator as a sender (mutant `OperatorMidCall`) | #528 |
+| `spec/HarnessSite.tla` (extended) | Two calls in a step; a `Cancel` command and a worker that may ignore it (`QuietAfterCancel`, mutant `NoCancel`) | #523, #529 |
+| `spec/HarnessEdit.tla` (extended) | Two agents and the per-agent witness; the create step | #526, #535 |
+
+### 4. What stays tested and not proved
+
+The engine's bookkeeping around the batch; creating and removing a child's
+worktree and the Git plumbing of adoption; the manifest's counts; the
+provider pool; walking and matching in `search`; and the whole picker. The
+picker decides no effect: its obligations are a property test, a bounded
+check and PTY tests ([The picker](#the-picker)), and it is declared out of
+the calculus with that reason.
+
+### 5. Laws, words and sites
+
+The new kernels implement new calculus operations under law S (every
+harness site is closed): `Calculus.Budget`, `Calculus.Fleet`, and additions
+to `Calculus.Turn`, `Calculus.Grants`, `Calculus.Splice` and
+`Calculus.Receipt`. Each is linked in `laws/laws.toml` in the commit that
+adds it. No site is added: the seventeen are enough, and `subagent-start`,
+`subagent-return`, `mail-send` and `mail-deliver` are the four used here.
+Words printed for the first time (`stopped by the operator`, `budget
+spent`, `agent=`, `requests=`, `adopted`) get claims-register rows with the
+change that prints them from real state. Format changes: two optional keys
+on `writfold-agent-profile/1` (`fuel`, `tree`), in #531.
+
+## Structured spawn
+
+**A child lives inside its parent's spawn call.** The call opens when
+`subagent-start` passes and closes when the child's turn ends. The parent's
+turn cannot move on, and cannot end, while the call is open. Three things
+follow without further rules:
+
+- no child outlives the turn that asked for it;
+- every obligation of the run is still judged at one place, the root's stop;
+- stopping a parent stops its subtree (#522).
+
+**Several children at once are several calls in one model step.** The turn
+kernel is generalised from one call to a bounded batch (#523): each call is
+judged, dispatched, recorded and released by the laws one call already
+obeys, and the next model request is sent when every call of the step is
+answered. A step of three `spawn` calls is three children running together;
+a step of five `read` calls is five reads. This is the same shape Claude
+Code uses, and it needs no new tool.
+
+**The join is deterministic.** Results are released in the order the model
+wrote the calls, not the order the children finished
+(`release_in_call_order`). The parent's next request is the same bytes
+whichever child was faster. Children's events still arrive in real order;
+that order is in the journal, so a replay is exact, and it is invisible to
+the parent. Two channels can carry order between agents, and both are
+declared and recorded: mail, and files in a shared tree. A fleet that uses
+neither is order-independent by theorem.
+
+**No detached children, for now.** A spawn that returns a handle at once
+and reports later was considered ([Alternatives](#alternatives)). It makes
+"may this turn end?" depend on work in flight and gives the parent a result
+whose arrival time it can observe. It can be added later as a judged
+`wait`; nothing here closes that door.
+
+## Inheritance: what a child cannot escape
+
+| What | Rule | Carrier |
+|---|---|---|
+| Grants | The meet of what was asked and what the parent holds, at any depth; checked at every call, not only at spawn | `grants_narrow`, `narrow_trans` (proved); `call_within_grants` (#478) |
+| Policy | The same pinned policy at the same sites; the event names the agent | test: a rule that refuses the parent refuses the child (#478) |
+| Witnesses | **Not inherited.** A `saw:` requirement is about what one model's context holds. The child's packet and profile skills are injected at `subagent-start` and recorded as its own | `witness_is_per_context` (#478) |
+| Obligations | **Shared.** Gates, plan steps and checkpoints are the run's and stay owed whoever works | Core's existing kernels |
+| The plan | One writer. `kb` is three effects: reading verbs, `gate run`, and `plan`/`checkpoint` | `one_plan_writer` (#478) |
+| The stop | A child's end is judged at `subagent-return`, not by the run's stop rules | `run_obligations_at_root` (#478) |
+| Budget | At most what was asked and what the parent has left | #525 |
+| The tree | Write is lent, never copied | #526 |
+
+Witnesses not inheriting while obligations do is the rule that matters
+most. It is why a rule that says "read the guidelines before editing" still
+means something when the edit is made by a child.
+
+## Budgets
+
+Fuel is model requests. A spawn reserves fuel from its parent; unspent fuel
+returns once, when the child ends (#525, which folds #159's algebra). Depth
+and the number of live children are bounded the same way. A spent budget
+ends the child's turn with `budget spent after N requests` and
+`coverage=unknown`; it never ends `Settled`. The goal loop (#460) draws on
+the same account, so there is one bound.
+
+Tokens and wall time are reported per agent and not enforced by proof:
+token counts are the provider's (#454) and are shown only when it reported
+them. Time enters as `Tick`, so a deadline is the same on replay.
+
+## Isolation
+
+`spec/HarnessEdit.tla` showed the simplified edit is safe only with one
+writer in a work tree. So:
+
+- **Write is lent.** While a parent waits in its spawn call it cannot
+  write, so it may lend its write grant to one child. A second child asking
+  to write the same tree is refused with a `next:` line (`one_writer`).
+- **A child's own tree.** `spawn … {"tree": "own"}` gives the child a Git
+  worktree at a named base, under the private Git directory. Its `run` is
+  contained to it. Several such children can edit at once.
+- **Adoption is a judged call.** The child's work returns as a commit, its
+  base and its paths. `adopt AGENT` applies it to the parent's tree only if
+  the base has not moved under the paths it touches; otherwise it refuses
+  and changes nothing. The harness never resolves a conflict.
+- **The read witness is per agent** (#526): what one model read does not
+  license another's edit. The write generation stays per file.
+
+Claude Code offers a worktree per agent; what is added here is that the
+single-writer rule is a theorem, and that taking a child's work is a
+recorded call that refuses a moved base.
+
+## Return
+
+The report is the child's final message, byte for byte (#527). No model
+summarises it. Below it the host writes what the child did, from the
+journal, never from the model:
+
+```text
+# agent=reviewer calls=14 reads=9 edits=0 runs=2 refused=1 uncertain=0 requests=7/20 tokens=12.4k
+# coverage=complete source=agent:3 record=ledger:7f3a9c#12
+```
+
+`coverage=complete` only for a settled child. A long report is cut at a
+line with an exact `left=`, and the child's whole transcript is a retained
+result the parent can `read` with a receipt, so a claim can be checked
+without a second spawn. Where the profile names a delivery mode, its checks
+run over the report's bytes at `subagent-return` (#475).
+
+## Mail
+
+Mail keeps the design of `spec/HarnessMail.tla`: addressed, bounded,
+delivered only when the recipient's next request is assembled, at most
+once, never dropped. Four corrections (#528): addresses are host-assigned
+paths (`main/reviewer`, `main/reviewer#2`), never display names; mail to an
+ended agent bounces; `mail-deliver` is asked; and the operator can mail a
+child. Operator mail is judged at `mail-send`, recorded as the operator's,
+and delivered at the child's next request marked as from the operator.
+
+With structured spawn a parent cannot mail a running child (it is waiting).
+Mail is for siblings and for the operator. That is deliberate: a parent
+that wants to steer a child mid-flight should have given it a narrower
+task.
+
+## Cancellation
+
+Stopping is `Event::Interrupt` for one agent: the proved `interrupt_ends`,
+cascaded to its descendants (#522). What is added (#529): a
+`Command::Cancel` for every call that was running, so the edge kills the
+sandbox and with it every descendant process; the parent's spawn call gets
+`stopped by the operator` with the child's text so far; siblings are
+untouched (`StopIsLocal`). A stopped call is uncertain and is never
+retried. Only the operator stops a child: a parent is waiting, and needs no
+tool for it.
+
+## Journal and resume
+
+Every agent's events go through the one journal (#470), so agent
+identities, call identities and the interleaving are all reproduced by
+replay. On resume no child is started again: each open spawn call is
+uncertain, the root is told so, and the children's transcripts are still
+readable. `spec/HarnessFleet.tla` carries the crash (#524).
+
+## Profiles
+
+Core already describes workers: `.writfold/agents/<id>.toml`
+(`writfold-agent-profile/1`) and `agent prepare`, built when Writfold
+started no model. `spawn reviewer` is `agent prepare reviewer` in process
+(#531). A profile says what the child asks for; `profile_only_asks` says it
+cannot grant. Two optional keys are added, `fuel` and `tree`.
+
+## The picker
+
+Owner decisions, 18 December 2026: the agent rows sit **under** the boxed
+status line, as Claude Code lists agents below its input; each row shows
+what the agent is doing and its tokens; mail in flight is shown.
+
+```text
+❯ █
+──────────────────────────────────────────────────────────────────────────
+╭─ fable-5.2 · fix/timeout-default · ctx 18% · 3 agents     session 7f3a9c
+╰─ » Spawn(3 agents) · ↓ agents · esc interrupt · ctrl+o output
+  ● main        Spawn(3 agents) · 41.2k tokens
+❯   ○ reviewer    Read(src/config.rs) · 3/20 · 12.4k tokens
+    ○ tester      Run(cargo test -p harbor timeout) · 2/20 · 8.1k tokens · ✉ 1 from reviewer
+    ✓ docs        done · 5/20 · 6.3k tokens
+```
+
+**A row** is: a glyph (`●` root, `○` working child, `✓` done, `✗`
+stopped), the name, what it is doing now (the head of its running call, or
+`writing`, `waiting for the operator`, `done`, `stopped`), requests used of
+its budget, tokens, and a mail flag. Tokens are shown only when the
+provider reported them and are never estimated; under a scripted model the
+field is absent. Children are indented under their parent in spawn order.
+Past the fold the count line stays and the list scrolls with the focus.
+
+**Mail is shown where it waits.** Mail is delivered only at the
+recipient's next model request, so there is a real interval in which it is
+queued and the recipient has not seen it. The recipient's row says so
+(`✉ 1 from reviewer`), and the flag clears when the request that carries
+it is sent; the delivery itself is a host block in the recipient's
+transcript. That interval is exactly what is otherwise invisible ("why has
+it not reacted?"), so the flag earns its cells. An arrow between rows was
+considered and dropped: rows fold and scroll, and an arrow to a row that is
+not on screen says nothing.
+
+**Keys.**
+
+| Where | Key | Does |
+|---|---|---|
+| Prompt, empty | `↓` | Focus moves into the list |
+| List | `↑` `↓` `j` `k` | Move the focus |
+| List | `Enter` | Open the focused agent's transcript as a full view |
+| List | `x` | Stop the focused child (the root: the same as Esc at the prompt) |
+| List | `m` | A one-line mail prompt to the focused child |
+| List | `Esc` | Back to the prompt |
+| Opened view | `↑` `↓` `PgUp` `PgDn` `g` `G` | Scroll; it follows the end while at the end |
+| Opened view | typing, `Enter` | Mail to this agent |
+| Opened view | `Ctrl+X` | Stop this agent |
+| Opened view | `Tab` | The next agent |
+| Opened view | `Esc` | Back to the main session |
+
+The opened view is the pager's surface (the alternate screen), filtered to
+one agent and following it. Its head line repeats the row and adds the
+grants given and dropped.
+
+**Click.** A press on an agent row focuses it; a press on the focused row
+opens it. Mouse reporting takes the wheel and plain selection from the
+terminal, and the inline design gives those to the terminal on purpose. So
+reporting is on only while agent rows are shown, the wheel then opens the
+pager, Shift-drag still selects, and a setting turns it off (#480). This
+trade is the one open question on the picker.
+
+**Why it is deterministic.** The picker is a pure reducer in the view
+crate, `(Picker, Key, Roster) → (Picker, Option<Action>)`, and `Action` is
+`Stop(agent)` or `Mail(agent, text)`. Moving, opening and closing return no
+action, by type, and the engine has no event for them. So:
+
+- *Noninterference.* For any tape of engine events and any picker keys
+  that return no action, the engine's commands are identical with and
+  without the keys. Opening a child changes what the operator sees and
+  nothing any agent sees. Property test, then a bounded check (#471).
+- *Focus is an identity.* The focus is an `AgentId`, never a row index.
+  Rows that appear, fold or finish between a key and its handling never
+  move the target of `x` or `m`.
+- *A pure view.* The frame is a function of the view events and the key
+  log; replaying both gives the same frames.
+
+The two actions become engine events: `Interrupt { agent }`, which exists,
+and `OperatorMail { to, text }` (#528). Both are lossless and journaled.
+Implementation is #530 and starts after the renderer restyle lands.
+
+## Performance
+
+Determinism costs nothing here: it comes from the single writer, which is
+also why the engine is fast. What native integration gives:
+
+- **A child is a map entry.** No process and no thread per child. Spawn is
+  one site consultation and one request.
+- **One policy, one KB, one cache.** Children share the pinned policy, the
+  open KB and the loaded skills by reference.
+- **A shared prefix.** The start packet and skills are the same bytes for
+  every child of a profile, so a provider's prompt cache can serve all of
+  them. Each is still recorded per child.
+- **Bounded provider concurrency**, started in spawn order.
+
+| Measure (release build, 64 children streaming) | Budget |
+|---|---|
+| `subagent-start` judged to the child's first `Request`, engine only | p99 ≤ 200 µs |
+| The same with Core's policy judged | p95 ≤ 20 ms |
+| `Engine::step` with 64 live agents | p99 ≤ 200 µs |
+| Memory per idle child, transcript apart | ≤ 64 KiB |
+| Stop key to every descendant process gone | p95 ≤ 100 ms |
+| Key to painted cell with 16 children streaming | the machinery RFC's budget, unchanged |
+
+Three costs found in review and filed (#532, #536): `returned` and `tick`
+scan every agent; `read` starts two Git processes for each call; `run`
+walks the whole tree twice per command, `target/` included. These are
+targets until the load test measures them.
+
+## Against other harnesses
+
+Stated from their public behaviour as known in December 2026; each moves
+fast and may have changed.
+
+| | Claude Code | Codex, OpenCode, Amp | Writfold |
+|---|---|---|---|
+| A child's context | Fresh, with its task | Fresh, with its task | Fresh, with its task, packet and profile skills recorded as its own |
+| Several at once | Several calls in one step; background agents | Varies | Several calls in one step; results in call order by theorem |
+| What a child may do | A tool list per agent type | A tool list or a mode | The meet with its parent, proved, checked at every call |
+| Policy on a child | Hooks see what the harness reports | Varies | The same sites, by construction |
+| Parallel edits | A worktree per agent on request | Varies | One writer per tree by theorem; own worktree; adoption judged, a moved base refused |
+| What returns | The final message | The final message or a summary | The final message, a host-written manifest, a readable transcript |
+| Stopping a child | Yes | Varies | Yes; the process is ended and the call marked uncertain, never retried |
+| After a crash | Varies | Varies | Replayed from the journal; no child runs again |
+| Watching a child | A list below the input; open a transcript | Session switching | The same, as a view that provably changes nothing |
+
+Taken: the fresh context, parallel calls in one step, the final message as
+the result, a worktree for an editing child, the list under the input.
+Further: every row of the third column that names a theorem or a record.
+
+## Tools
+
+Reviewed: `read`, `edit`, `run`, `kb`, `skill`. `search` does not exist.
+
+**Fixed in #522** (tested; no kernel changed):
+
+| Tool | Defect | Now |
+|---|---|---|
+| `read` | A range that is not one (`9-5`, `L0`, words) was read as the whole file | Refused with a `next:` line naming the file's lines |
+| `read` | A range past the end returned nothing and cited a line the file does not have | Refused the same way |
+| `read` | A file Git ignores was pinned `@HEAD`, a commit that does not hold it | Only a clean tracked file is pinned; the path is literal |
+| `edit` | `.git/config` and `.writfold/` could be edited. A changed Git configuration can make the next `read`'s Git call run a command outside the sandbox | Reserved places are refused before writing, by the proved `native::run::attribute` |
+| `edit` | The temporary file followed a link of the same name | Created exclusively |
+| `kb` | `find "timeout default"` was split at the blank | Quoted text is one word; an open quote is refused |
+
+**Owed**, each with what is proved first:
+
+| Gap | Issue |
+|---|---|
+| `search` is missing, so agents use `run grep`, which carries no receipt | #533 |
+| A whole-file `read` has no bound; output a tool cut is lost | #534 |
+| `edit` cannot create a file, and several replacements are several calls | #535 |
+| `run` keeps the start of long output and drops the end; shows nothing while running; cannot find toolchains under the hidden home; walks the tree twice | #536 |
+| Tools read the session's grants, not the calling agent's | #478 |
+| `kb` is one effect, so a read-only child could advance the plan | #478 |
+
+Not changed, and why. A partial read still licenses an `edit`: the witness
+is the whole file's digest and the replacement must be exact and unique in
+the whole file. A command's non-zero exit is still a successful call: the
+exit is the result, and it is never a gate. Malformed arguments to `run`
+fall to the safe default today and will be refused (#536).
+
+## Alternatives
+
+- **Detached children with a handle and `wait`.** More flexible, and what
+  background agents are elsewhere. Rejected for now: the turn's end would
+  depend on work in flight, and arrival order would reach the parent.
+- **Mail as the way a child reports.** Rejected by the machinery RFC
+  already: a report is the result of a call and is recorded as one.
+- **A model-written summary of the child's work.** Rejected: it is a lossy
+  step between evidence and its reader. The manifest is written by the
+  host and the transcript is readable.
+- **Parallel writers in one tree with file locks.** Rejected: `run` writes
+  what it likes inside the tree, so a per-file lock proves nothing.
+- **A stop tool for parents.** Not needed under structured spawn.
+- **A full-screen agent dashboard.** Rejected with the machinery RFC's
+  reasons: the terminal's scrollback is the transcript. The picker is rows
+  in the live region and one overlay.
+- **Code Mode as the way to fan out.** Parked (#459).
+
+## Open questions for the owner
+
+1. **Click costs the wheel.** Mouse reporting on while agent rows show,
+   with the wheel opening the pager, or click only after `↓`?
+2. **Partial read, then edit.** Keep it allowed, or require the edited
+   lines to have been read?
+3. **Tool roots for `run`.** Declaring `~/.cargo` and `~/.rustup`
+   read-only in the sandbox is needed to run `cargo` at all; is a declared
+   list in `.writfold/harness.toml` the right home?
+4. **Defaults.** Fuel 20 requests a child, depth 2, 8 live children. These
+   are guesses until measured.
+5. **Children and gates.** May a child with the `gate` effect write a gate
+   receipt, or is that the root's alone?
+
+## Decision log
+
+- 2026-12-18: Owner asked that subagents be scrollable, pickable and
+  clickable as in Claude Code, that subagent support be the best in
+  performance and capabilities, and that the tools be reviewed and honed;
+  correctness and determinism first. Reviewed; decided as set out here.
+- 2026-12-18: Owner decision: agent rows sit under the boxed status line.
+  Each row shows what the agent is doing and its tokens; mail in flight is
+  shown if it helps. It does: the flag is on the recipient's row while the
+  mail waits.
+- 2026-12-18: Accepted under the owner's accept-by-default rule and the
+  owner's blanket approval of the same day. The owner reviews, amends or
+  rejects afterwards.
+- 2026-12-18: #522 merged: the six tool fixes above, and an interrupted
+  agent's children end with it at every depth.
+- 2026-12-18: #159 (budgets and delegation, written when Writfold started
+  no model) folded into #525. #478 rewritten as the wiring of grants,
+  witnesses and the child's stop; mail moved to #528.
