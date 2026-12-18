@@ -39,11 +39,9 @@ regex = { version = "=1.11.1", default-features = false, features = ["std", "per
 # Derived, rebuildable KB index (KB v1). `bundled` compiles the SQLite
 # amalgamation (with FTS5) into the static musl binary; no system library.
 rusqlite = { version = "=0.37.0", features = ["bundled"] }
-# The harness terminal (`writfold-agent`), with the crossterm backend
-# only; Core's `writfold` binary does not link it (#487). 0.29, not 0.30: 0.30's core needs hashbrown
-# 0.17 with default features, which Cargo's workspace-wide feature
-# resolution would add (allocator-api2, foldhash) to the core crates' graph.
-ratatui = { version = "=0.29.0", default-features = false, features = ["crossterm", "unstable-rendered-line-info"] }
+# The harness terminal's input and raw-mode backend (`writfold-agent`);
+# Core's `writfold` binary does not link it (#487).
+crossterm = "=0.28.1"
 # `writfold` and `writfold kb` argument parsing (#55): pure Rust, no C,
 # no TLS; default features off, only what help, suggestions and colour need.
 clap = { version = "=4.6.7", default-features = false, features = ["std", "help", "usage", "error-context", "suggestions", "color", "derive", "string"] }

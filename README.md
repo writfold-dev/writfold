@@ -3,7 +3,7 @@
 **Pick up where you left off.**
 
 We're building a [coding agent for your terminal](https://writfold.dev/).
-The [development console](apps/writfold-agent/) can inspect a run today.
+The [native terminal](apps/writfold-agent/) is in development.
 It doesn't call a model or edit files yet.
 
 **Writfold Core** is available separately. It keeps your plan, checks and
@@ -23,7 +23,7 @@ A [separate crawler](docs/rfcs/2026-12-10-fetching-outside-the-binary.md) is pla
 
 ## Install
 
-The installer provides **Core** (`writfold`), not the development console.
+The installer provides **Core** (`writfold`), not the native terminal.
 
 ```sh
 curl -fsSL https://writfold.dev/install.sh | sh
