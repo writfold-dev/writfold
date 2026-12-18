@@ -6,6 +6,8 @@ use crate::{
     turn::Ended,
 };
 
+mod failures;
+
 // Test-only: the quality audit reads this file without its `cfg(test)` parent.
 #[cfg(test)]
 fn play() -> (
