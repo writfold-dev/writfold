@@ -134,7 +134,7 @@ inductive claims.Standing where
 | Unverifiable : claims.Standing
 
 /-- [writfold_core::guard::Action]
-    Source: 'crates/writfold-core/src/guard.rs', lines 36:0-39:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 37:0-40:1
     Visibility: public -/
 @[discriminant isize]
 inductive guard.Action where

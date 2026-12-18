@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=239 declared_out=232 remainder=0 of 471`
+`LAW_COVERAGE judged=245 declared_out=233 remainder=0 of 478`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1386,6 +1386,237 @@ stop_bounded {limit : Nat} {t : State α} {h : List (Output α)} (r : Reach limi
 
 - Implemented by: `native.turn.step`
 - Derived: reach_inv (blocked counts the resumes since the last end, at most limit) and one step: turn-law-count-from-zero breaks reach_inv
+
+## Core's policy at the harness's sites: closed and pinned, escalation never passes, a prerequisite satisfied once, a flow only adds (law S)
+
+From `proofs/Calculus/SitePolicy.lean`.
+
+### `Calculus.SitePolicy.judge_closed`
+
+The KB's posture never loosens a harness site: it is closed.
+
+```lean
+judge_closed (pin : Tri) (kb : Posture) (b : Basis) : judge pin kb b = if pin = .yes then Site.decide b .deny else .deny
+```
+
+- Implemented by: `native.policy.judge`
+- Caught by: `sitepolicy-law-kb-posture`, `sitepolicy-law-no-pin`
+
+### `Calculus.SitePolicy.judge_pass_iff`
+
+A harness site passes exactly when its policy is the pinned one and the site passed (no rules, no match or a judged pass).
+
+```lean
+judge_pass_iff (pin : Tri) (kb : Posture) (b : Basis) : judge pin kb b = .pass ↔ pin = .yes ∧ Passing b
+```
+
+- Implemented by: `native.policy.judge`
+- Derived: judge_closed with closed_pass_iff: sitepolicy-law-kb-posture and sitepolicy-law-no-pin break judge_closed
+
+### `Calculus.SitePolicy.pin_moved_denies`
+
+A policy that moved, or could not be read, stops every call.
+
+```lean
+pin_moved_denies (pin : Tri) (kb : Posture) (b : Basis) (h : pin ≠ .yes) : judge pin kb b = .deny
+```
+
+- Implemented by: `native.policy.judge`
+- Caught by: `sitepolicy-law-no-pin`
+
+### `Calculus.SitePolicy.escalate_never_passes`
+
+Asking the operator never turns a refusal into a pass.
+
+```lean
+escalate_never_passes (d : Decision) (refused limit : Nat) : escalate d refused limit = .pass ↔ d = .pass
+```
+
+- Implemented by: `native.policy.escalate`
+- Caught by: `sitepolicy-law-escalate-passes`
+
+### `Calculus.SitePolicy.escalate_asks_after`
+
+A refusal becomes a question exactly once it was shown `limit` times; any other decision is unchanged.
+
+```lean
+escalate_asks_after (d : Decision) (refused limit : Nat) : escalate d refused limit = if d = .deny ∧ limit ≤ refused then .ask else d
+```
+
+- Implemented by: `native.policy.escalate`
+- Caught by: `sitepolicy-law-escalate-passes`
+
+### `Calculus.SitePolicy.prerequisite_pass_iff`
+
+A prerequisite passes only when it is met.
+
+```lean
+prerequisite_pass_iff (f : Tri) (s d o : Bool) : prerequisite f s d o = .pass ↔ f = .yes
+```
+
+- Implemented by: `native.policy.prerequisite`
+- Caught by: `sitepolicy-law-unknown-passes`
+
+### `Calculus.SitePolicy.satisfy_needs_unmet`
+
+The host satisfies only an unmet, satisfiable prerequisite it has not satisfied for this call.
+
+```lean
+satisfy_needs_unmet (f : Tri) (s d o : Bool) : (prerequisite f s d o).satisfies = true ↔ f = .no ∧ s = true ∧ d = false
+```
+
+- Implemented by: `native.policy.prerequisite`
+- Caught by: `sitepolicy-law-satisfy-twice`
+
+### `Calculus.SitePolicy.satisfy_once`
+
+Once satisfied for a call, a prerequisite is not satisfied again.
+
+```lean
+satisfy_once (f : Tri) (s o : Bool) : (prerequisite f s true o).satisfies = false
+```
+
+- Implemented by: `native.policy.prerequisite`
+- Caught by: `sitepolicy-law-satisfy-twice`
+
+### `Calculus.SitePolicy.unknown_owed`
+
+A prerequisite that could not be read is owed: never satisfied by the host, never a pass.
+
+```lean
+unknown_owed (s d o : Bool) : prerequisite .unknown s d o = .owed
+```
+
+- Implemented by: `native.policy.prerequisite`
+- Caught by: `sitepolicy-law-unknown-passes`
+
+### `Calculus.SitePolicy.refuse_once_iff`
+
+Whether satisfying refuses the call once is the `once` setting and nothing else (the owner's open choice, #466).
+
+```lean
+refuse_once_iff (f : Tri) (s d o : Bool) (h : (prerequisite f s d o).satisfies = true) : prerequisite f s d o = .satisfyThenRefuse ↔ o = true
+```
+
+- Implemented by: `native.policy.prerequisite`
+- Caught by: `sitepolicy-law-once-ignored`
+
+### `Calculus.SitePolicy.flow_adds_no_pass`
+
+A flow's rules only add (#472): whatever passes with a flow's compiled rules beside the rules written by hand passes with the hand-written rules alone.
+
+```lean
+flow_adds_no_pass (hand flow : List Decision) (h : (hand ++ flow).foldl Decision.join .pass = .pass) : hand.foldl Decision.join .pass = .pass
+```
+
+- Implemented by: `guard.call.decide_all`
+- Derived: Decision.join_eq_pass, pass_join, join_comm and join_assoc over a fold; join's own laws are calibrated with it
+
+## checkpoint.fresh: no effect after the last checkpoint; doubt never passes (law 3.5)
+
+From `proofs/Calculus/Checkpoint.lean`.
+
+### `Calculus.Checkpoint.foldl_step_iff`
+
+Reading lines from a starting value: the result holds exactly when every checkpoint-free tail holds no effect, and, if there is no checkpoint at all, the starting value held.
+
+```lean
+foldl_step_iff (ls : List Line) (b : Bool) : ls.foldl step b = true ↔ (∀ post, post <:+ ls → .checkpoint ∉ post → ∀ e ∈ post, e.effect = false) ∧ (.checkpoint ∉ ls → b = true)
+```
+
+- Caught by: `checkpoint-law-quiet-covers`
+
+### `Calculus.Checkpoint.fresh_iff`
+
+Over a whole ledger, `checkpoint.fresh` is met exactly when every stretch at its end that holds no checkpoint holds no effect: no write, shell or publish line follows the last checkpoint.
+
+```lean
+fresh_iff (ls : List Line) : fresh true ls = .yes ↔ ∀ post, post <:+ ls → .checkpoint ∉ post → ∀ e ∈ post, e.effect = false
+```
+
+- Implemented by: `guard.checkpoint.checkpoint_fresh`
+- Caught by: `checkpoint-law-start-stale`
+
+### `Calculus.Checkpoint.fresh_unknown_unless_whole`
+
+A ledger that was not read whole leaves `checkpoint.fresh` unknown.
+
+```lean
+fresh_unknown_unless_whole (ls : List Line) : fresh false ls = .unknown
+```
+
+- Implemented by: `guard.checkpoint.checkpoint_fresh`
+- Caught by: `checkpoint-law-partial-met`
+
+### `Calculus.Checkpoint.fresh_doubt_never_passes`
+
+A stop rule that requires `checkpoint.fresh` never passes on a ledger that was not read whole.
+
+```lean
+fresh_doubt_never_passes (a : Action) (reqs : List Tri) (ls : List Line) : admit a (fresh false ls :: reqs) ≠ .pass
+```
+
+- Implemented by: `guard.checkpoint.checkpoint_fresh`
+- Caught by: `checkpoint-law-partial-met`
+
+## A rule's kinds key: one rule file for every host; a host that cannot say keeps the rule (law 3.5)
+
+From `proofs/Calculus/KindScope.lean`.
+
+### `Calculus.kind_fact_doubt`
+
+A host that reports no kind leaves the key unanswered.
+
+```lean
+kind_fact_doubt (listed : List Kind) : kindFact listed none = .unknown
+```
+
+- Implemented by: `rulescope.kind.kind_fact`
+- Caught by: `kindscope-law-doubt-skips`
+
+### `Calculus.kind_fact_told`
+
+A told kind meets the key exactly when it is listed; otherwise the key is told not to take it.
+
+```lean
+kind_fact_told (listed : List Kind) (k : Kind) : kindFact listed (some k) = if k ∈ listed then .yes else .no
+```
+
+- Implemented by: `rulescope.kind.kind_fact`
+- Caught by: `kindscope-law-any-kind`
+
+### `Calculus.kind_scope_keeps_doubt`
+
+A host that reports no kind keeps every `kinds` rule: never a quiet pass.
+
+```lean
+kind_scope_keeps_doubt (keyed : Bool) (listed : List Kind) : inKindScope keyed listed none = true
+```
+
+- Implemented by: `rulescope.kind.in_kind_scope`
+- Caught by: `kindscope-law-doubt-skips`, `kindscope-law-unkeyed-skips`
+
+### `Calculus.kind_scope_told`
+
+Over a told kind, a `kinds` rule judges the call exactly when the kind is listed.
+
+```lean
+kind_scope_told (listed : List Kind) (k : Kind) : inKindScope true listed (some k) = true ↔ k ∈ listed
+```
+
+- Implemented by: `rulescope.kind.in_kind_scope`
+- Caught by: `kindscope-law-any-kind`
+
+### `Calculus.kind_scope_unscoped`
+
+A rule without a `kinds` key judges every call.
+
+```lean
+kind_scope_unscoped (listed : List Kind) (r : Option Kind) : inKindScope false listed r = true
+```
+
+- Implemented by: `rulescope.kind.in_kind_scope`
+- Caught by: `kindscope-law-unkeyed-skips`
 
 ## Referents and the asset boundary (laws R and A)
 
@@ -5661,6 +5892,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `guard.call.decide_all` | `Calculus.Decision.join` | `Writfold.Core.Conform.guard_decide_all_implements` |
 | `guard.call.ruled` | `Calculus.admit` | `Writfold.Core.Conform.guard_ruled_implements` |
 | `guard.call.witness` | `Calculus.Call.witness` | `Writfold.Core.Conform.witness_implements` |
+| `guard.checkpoint.checkpoint_fresh` | `Calculus.Checkpoint.fresh` | `Writfold.Core.Conform.checkpoint_fresh_implements` |
 | `guard.combine` | `Calculus.Decision.join` | `Writfold.Core.Conform.combine_implements` |
 | `guard.decide` | `Calculus.admit` | `Writfold.Core.Conform.decide_implements` |
 | `guard.effect` | `Calculus.Site.decide` | `Writfold.Core.Conform.guard_effect_implements` |
@@ -5703,6 +5935,9 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `miss.propose` | `Calculus.nameable` | `Writfold.Core.Conform.propose_implements` |
 | `native.admit` | `Calculus.admitCall` | `Writfold.Core.Conform.admit_implements` |
 | `native.called` | `Calculus.Native.called` | `Writfold.Core.Conform.called_implements` |
+| `native.policy.escalate` | `Calculus.SitePolicy.escalate` | `Writfold.Core.Conform.escalate_implements` |
+| `native.policy.judge` | `Calculus.SitePolicy.judge` | `Writfold.Core.Conform.site_judge_implements` |
+| `native.policy.prerequisite` | `Calculus.SitePolicy.prerequisite` | `Writfold.Core.Conform.prerequisite_implements` |
 | `native.read.admit` | `Calculus.Native.admit` | `Writfold.Core.Conform.read_admit_implements` |
 | `native.read.contract` | `Calculus.Native.contract` | `Writfold.Core.Conform.contract_implements` |
 | `native.read.extent` | `Calculus.Native.extent` | `Writfold.Core.Conform.extent_implements` |
@@ -5773,6 +6008,8 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `route.permutation` | `Calculus.replan` | `Writfold.Core.Conform.permutation_implements` |
 | `rulescope.any_listed` | `Calculus.listedIn` | `Writfold.Core.Conform.any_listed_implements` |
 | `rulescope.in_word_scope` | `Calculus.Site.appliesWords` | `Writfold.Core.Conform.in_word_scope_implements` |
+| `rulescope.kind.in_kind_scope` | `Calculus.inKindScope` | `Writfold.Core.Conform.in_kind_scope_implements` |
+| `rulescope.kind.kind_fact` | `Calculus.kindFact` | `Writfold.Core.Conform.kind_fact_implements` |
 | `rulescope.word_fact` | `Calculus.hasWord` | `Writfold.Core.Conform.word_fact_implements` |
 | `runs.complete` | `Calculus.whole` | `Writfold.Core.Conform.runs_complete_implements` |
 | `runs.keyed` | `Calculus.resolve` | `Writfold.Core.Conform.keyed_implements` |
@@ -6073,6 +6310,7 @@ and the theorem that says what the absent key does.
 | `referent.claims_change` | which said verdicts claim change, inside referent::settle, linked through it (Calculus.settle's refutable test) |
 | `route.listed` | private index membership test (listed_spec); only the complete permutation establishes uniqueness |
 | `rulescope.begins` | whether a word begins with some bytes (begins_spec); a byte comparison inside the witness any_listed is linked through |
+| `rulescope.kind.code` | a kind's stable number, compared inside kind_fact; codeOf_same and kind_fact_implements prove it |
 | `rulescope.listed_names` | whether some listed word names one word (listed_names_spec); the inner search of any_listed, linked through it |
 | `rulescope.pattern_takes` | matches a tool name against a name or a prefix pattern; a parser, not a judgment (pattern_takes_spec, takes_exact): the decision above it is guard.applies in its told case |
 | `rulescope.word_names` | whether a listed word names one word, itself or with =value (word_names_iff); the relation Calculus.hasWord takes as given, linked through rulescope.word_fact |

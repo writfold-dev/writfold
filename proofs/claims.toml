@@ -52,6 +52,65 @@ mutants = [
   "read-open", "read-other-approval", "read-override-deny", "read-deny-all",
 ]
 
+# Core's policy at the harness's sites, checkpoint.fresh, the kinds key (#483, #466, #474, #476)
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/policy.rs"
+function = "judge"
+lean = "writfold_core.native.policy.judge"
+theorems = ["Writfold.Core.Conform.site_judge_implements"]
+total = "Writfold.Core.Conform.site_judge_implements"
+mutants = ["policy-kb-posture", "policy-ignore-pin"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/policy.rs"
+function = "escalate"
+lean = "writfold_core.native.policy.escalate"
+theorems = ["Writfold.Core.Conform.escalate_implements"]
+total = "Writfold.Core.Conform.escalate_implements"
+mutants = ["policy-escalate-early", "policy-escalate-passes"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/policy.rs"
+function = "prerequisite"
+lean = "writfold_core.native.policy.prerequisite"
+theorems = ["Writfold.Core.Conform.prerequisite_implements"]
+total = "Writfold.Core.Conform.prerequisite_implements"
+mutants = ["policy-satisfy-twice", "policy-unknown-passes"]
+
+# The loop's `index + 1` is below the slice's length: the total theorem
+# discharges the addition and the index.
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/guard/checkpoint.rs"
+function = "checkpoint_fresh"
+lean = "writfold_core.guard.checkpoint.checkpoint_fresh"
+theorems = ["Writfold.Core.Conform.checkpoint_fresh_implements"]
+total = "Writfold.Core.Conform.checkpoint_fresh_implements"
+subsumes = ["TAU-N001"]
+mutants = ["checkpoint-quiet-covers", "checkpoint-partial-unmet"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/rulescope/kind.rs"
+function = "kind_fact"
+lean = "writfold_core.rulescope.kind.kind_fact"
+theorems = ["Writfold.Core.Conform.kind_fact_implements"]
+total = "Writfold.Core.Conform.kind_fact_implements"
+subsumes = ["TAU-N001"]
+mutants = ["kind-doubt-skips", "kind-other-kind"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/rulescope/kind.rs"
+function = "in_kind_scope"
+lean = "writfold_core.rulescope.kind.in_kind_scope"
+theorems = ["Writfold.Core.Conform.in_kind_scope_implements"]
+total = "Writfold.Core.Conform.in_kind_scope_implements"
+mutants = ["kind-unkeyed-skips"]
+
 [[claim]]
 crate = "writfold-core"
 file = "crates/writfold-core/src/native.rs"

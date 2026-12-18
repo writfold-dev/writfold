@@ -287,6 +287,13 @@ start_from = [
     "writfold_core::native::read::admit",
     "writfold_core::native::admit",
     "writfold_core::native::turn::step",
+    "writfold_core::native::policy::judge",
+    "writfold_core::native::policy::escalate",
+    "writfold_core::native::policy::prerequisite",
+    "writfold_core::guard::checkpoint::checkpoint_fresh",
+    "writfold_core::rulescope::kind::code",
+    "writfold_core::rulescope::kind::kind_fact",
+    "writfold_core::rulescope::kind::in_kind_scope",
 ]
 
 

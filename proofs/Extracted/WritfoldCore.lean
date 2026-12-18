@@ -50,6 +50,8 @@ public import Extracted.WritfoldCore.Ground.Types
 public import Extracted.WritfoldCore.Grounding.Types
 public import Extracted.WritfoldCore.Guard
 public import Extracted.WritfoldCore.Guard.Call
+public import Extracted.WritfoldCore.Guard.Checkpoint
+public import Extracted.WritfoldCore.Guard.Checkpoint.Types
 public import Extracted.WritfoldCore.Guard.Require
 public import Extracted.WritfoldCore.Guard.Require.Types
 public import Extracted.WritfoldCore.Guard.Types
@@ -73,6 +75,8 @@ public import Extracted.WritfoldCore.Listing
 public import Extracted.WritfoldCore.Miss
 public import Extracted.WritfoldCore.Miss.Types
 public import Extracted.WritfoldCore.Native
+public import Extracted.WritfoldCore.Native.Policy
+public import Extracted.WritfoldCore.Native.Policy.Types
 public import Extracted.WritfoldCore.Native.Read
 public import Extracted.WritfoldCore.Native.Read.Types
 public import Extracted.WritfoldCore.Native.Turn
@@ -123,6 +127,8 @@ public import Extracted.WritfoldCore.Revision
 public import Extracted.WritfoldCore.Revision.Types
 public import Extracted.WritfoldCore.Route
 public import Extracted.WritfoldCore.Rulescope
+public import Extracted.WritfoldCore.Rulescope.Kind
+public import Extracted.WritfoldCore.Rulescope.Kind.Types
 public import Extracted.WritfoldCore.Runs
 public import Extracted.WritfoldCore.Runs.Types
 public import Extracted.WritfoldCore.Scope
