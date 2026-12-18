@@ -1,14 +1,15 @@
 //! An inline terminal surface: append to the scrollback, repaint a small
-//! live region below it. No alternate screen.
+//! live region below it.
 //!
-//! The cursor rests on the first row of the live region between frames.
+//! Between frames the cursor rests on the frame's cursor (the prompt) or,
+//! with none, on the first row of the live region.
 //! One frame is one buffered write inside a synchronized update (DEC mode
 //! 2026), so a terminal that supports it never shows a half-drawn frame and
 //! one that does not ignores the two markers. [`Inline`] writes to any
 //! `Write`, so a load test can measure it without a terminal;
-//! [`Terminal`] owns the terminal's mode and gives it back on every exit
-//! path, a panic included.
-use ratatui::crossterm::terminal;
+//! [`crate::terminal::Terminal`] owns the terminal's mode. The Ctrl+O
+//! pager is the one overlay drawn on the alternate screen
+//! ([`crate::pager`]); leaving it brings this surface back as it was.
 use std::io::{self, Write};
 use writfold_harness_view::{
     damage::{self, Patch},
@@ -16,12 +17,12 @@ use writfold_harness_view::{
     live::Frame,
 };
 
-const BEGIN: &str = "\x1b[?2026h";
-const END: &str = "\x1b[?2026l";
-const CLEAR_ROW: &str = "\r\x1b[2K";
+pub(crate) const BEGIN: &str = "\x1b[?2026h";
+pub(crate) const END: &str = "\x1b[?2026l";
+pub(crate) const CLEAR_ROW: &str = "\r\x1b[2K";
 const CLEAR_BELOW: &str = "\x1b[J";
-const HIDE_CURSOR: &str = "\x1b[?25l";
-const SHOW_CURSOR: &str = "\x1b[?25h";
+pub(crate) const HIDE_CURSOR: &str = "\x1b[?25l";
+pub(crate) const SHOW_CURSOR: &str = "\x1b[?25h";
 
 fn paint(tone: Tone) -> &'static str {
     match tone {
@@ -34,7 +35,7 @@ fn paint(tone: Tone) -> &'static str {
     }
 }
 
-fn row(out: &mut String, line: &Line) {
+pub(crate) fn row(out: &mut String, line: &Line) {
     out.push_str(CLEAR_ROW);
     out.push_str(paint(line.tone));
     out.push_str(&line.text);
@@ -89,6 +90,7 @@ impl<W: Write> Inline<W> {
     /// Write one frame: committed rows first, then the changed live rows.
     pub fn paint(&mut self, frame: Frame) -> io::Result<()> {
         let mut out = String::from(BEGIN);
+        out.push_str(HIDE_CURSOR);
         if !frame.commit.is_empty() {
             self.seek(&mut out, 0);
             for line in &frame.commit {
@@ -113,11 +115,29 @@ impl<W: Write> Inline<W> {
             }
         }
         damage::apply(&mut self.painted, &patches);
-        self.seek(&mut out, 0);
-        out.push('\r');
+        match frame.cursor {
+            Some((row, column)) if row < self.painted.len() => {
+                self.seek(&mut out, row);
+                out.push_str(&format!(
+                    "\r\x1b[{}G{SHOW_CURSOR}",
+                    column.saturating_add(1)
+                ));
+            }
+            _ => {
+                self.seek(&mut out, 0);
+                out.push('\r');
+                out.push_str(HIDE_CURSOR);
+            }
+        }
         out.push_str(END);
         self.last_bytes = out.len();
         self.sink.write_all(out.as_bytes())?;
+        self.sink.flush()
+    }
+
+    /// Write bytes that are not a frame (the pager's overlay), flushed.
+    pub fn raw(&mut self, bytes: &str) -> io::Result<()> {
+        self.sink.write_all(bytes.as_bytes())?;
         self.sink.flush()
     }
 
@@ -133,55 +153,6 @@ impl<W: Write> Inline<W> {
     }
 }
 
-/// Give the terminal back: cursor shown, raw mode off. Safe to run twice.
-fn restore() {
-    let mut stdout = io::stdout();
-    let _ = stdout.write_all(SHOW_CURSOR.as_bytes());
-    let _ = stdout.flush();
-    let _ = terminal::disable_raw_mode();
-}
-
-/// The terminal in raw mode, given back when this is dropped, when the
-/// process panics on any thread, or by [`Terminal::leave`].
-pub struct Terminal {
-    left: bool,
-}
-
-impl Terminal {
-    pub fn enter() -> io::Result<Self> {
-        let previous = std::panic::take_hook();
-        std::panic::set_hook(Box::new(move |info| {
-            restore();
-            previous(info);
-        }));
-        terminal::enable_raw_mode()?;
-        io::stdout().write_all(HIDE_CURSOR.as_bytes())?;
-        Ok(Terminal { left: false })
-    }
-
-    /// Columns to lay out for, and rows on screen.
-    pub fn size(&self) -> (usize, usize) {
-        let (columns, rows) = terminal::size().unwrap_or((80, 24));
-        (
-            usize::from(columns).saturating_sub(1).clamp(20, 100),
-            usize::from(rows),
-        )
-    }
-
-    pub fn leave(mut self) {
-        restore();
-        self.left = true;
-    }
-}
-
-impl Drop for Terminal {
-    fn drop(&mut self) {
-        if !self.left {
-            restore();
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -191,6 +162,7 @@ mod tests {
         Frame {
             commit: lines(commit),
             live: lines(live),
+            cursor: None,
         }
     }
 
@@ -201,7 +173,8 @@ mod tests {
         let first = screen.last_bytes;
         screen.paint(frame(&[], &["a", "b"]))?;
         assert!(screen.last_bytes < first);
-        assert_eq!(screen.last_bytes, BEGIN.len() + 1 + END.len());
+        let markers = BEGIN.len() + 2 * HIDE_CURSOR.len() + 1 + END.len();
+        assert_eq!(screen.last_bytes, markers);
         Ok(())
     }
 

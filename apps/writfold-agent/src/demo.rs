@@ -5,8 +5,10 @@
 //! or runs a command, and the refusals shown are the mock policy's, not
 //! Writfold's. This file is the edge: it owns the clock, the pacing and the
 //! terminal, and hands the engine events.
-use crate::edge::{self, Input, PASS_EVENTS, PASS_TIME};
-use crate::inline::{Inline, Terminal};
+use crate::edge::{self, PASS_EVENTS, PASS_TIME};
+use crate::inline::Inline;
+use crate::present::{LIVE_ROWS, Present, Size, Step};
+use crate::terminal::Terminal;
 use std::{
     collections::VecDeque,
     io::{self, Stdout, Write},
@@ -21,14 +23,15 @@ use writfold_harness::{
     mock::{MockPolicy, MockTools, ScriptedModel, demo},
 };
 use writfold_harness_view::{
-    clock::{Cause, FRAME_INTERVAL_MS, FrameClock},
+    clock::{Cause, FrameClock},
     layout::Room,
     live::Composer,
     scene::Scene,
 };
 
-/// How many rows the live region may take.
-const LIVE_ROWS: usize = 12;
+/// The footer's first line: only what is known. The demo has no model,
+/// no project and no branch.
+const PLACE: &str = "scripted mock model · no project · demo";
 /// The pace of the canned stream: one word, or one step, per beat.
 const BEAT: Duration = Duration::from_millis(24);
 /// How long a call, a refusal or a result stays before the next step.
@@ -171,10 +174,24 @@ struct Pace {
     next_beat: Duration,
 }
 
+/// What the main agent is doing, for the footer.
+fn doing(scene: &Scene) -> String {
+    (scene.agents.iter())
+        .find(|row| row.agent == AgentId::MAIN)
+        .map_or_else(|| "starting".to_owned(), |row| row.status.clone())
+}
+
+/// A prompt typed into the demo is shown, not sent: its model is scripted.
+fn not_sent(scene: &mut Scene, text: &str) {
+    scene.apply(&View::Notice {
+        agent: AgentId::MAIN,
+        text: format!("not sent, the demo's model is scripted: {text}"),
+    });
+}
+
 fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
     let mut session = Session::start();
-    let mut composer = Composer::default();
-    let mut clock = FrameClock::new(FRAME_INTERVAL_MS);
+    let mut present = Present::new(PLACE, cells);
     let mut waiting = VecDeque::new();
     let mut pace = Pace {
         started: Instant::now(),
@@ -182,37 +199,35 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
     };
     let keys = edge::input();
     let mut done = false;
-    clock.mark(Cause::Input);
+    present.clock.mark(Cause::Input);
     loop {
         if !done {
-            done = pass(&mut session, &mut waiting, &mut clock, &mut pace);
+            done = pass(&mut session, &mut waiting, &mut present.clock, &mut pace);
         }
         let now_ms = u64::try_from(pace.started.elapsed().as_millis()).unwrap_or(u64::MAX);
-        if clock.due(now_ms) {
-            let (width, height) = term.size();
-            let room = Room {
-                width,
-                measure: cells,
-            };
-            let rows = LIVE_ROWS.min(height.saturating_sub(2));
-            screen.paint(composer.compose(&session.scene, room, rows))?;
-            clock.painted(now_ms);
-        }
-        if done && waiting.is_empty() {
+        let (width, height) = term.size();
+        let size = Size { width, height };
+        let status = doing(&session.scene);
+        present.paint(now_ms, screen, &session.scene, size, &status)?;
+        if done && waiting.is_empty() && !present.paging() {
             return Ok(());
         }
-        let until_beat = pace.next_beat.saturating_sub(pace.started.elapsed());
-        let sleep = clock
-            .sleep_ms(now_ms)
-            .map_or(until_beat, |ms| until_beat.min(Duration::from_millis(ms)));
-        match edge::wait(&keys, Some(sleep)) {
-            Some(Input::Quit) => return Ok(()),
-            Some(Input::Resize) => {
-                screen.resized()?;
-                clock.mark(Cause::Input);
-            }
-            Some(Input::Key) => clock.mark(Cause::Input),
-            None => {}
+        let frame_due = present.clock.sleep_ms(now_ms).map(Duration::from_millis);
+        // Once the script is over nothing beats: sleep until a key or a
+        // frame is due, never on a spent beat.
+        let sleep = if done {
+            frame_due
+        } else {
+            let until_beat = pace.next_beat.saturating_sub(pace.started.elapsed());
+            Some(frame_due.map_or(until_beat, |due| until_beat.min(due)))
+        };
+        let Some(input) = edge::wait(&keys, sleep) else {
+            continue;
+        };
+        match present.input(input, screen, &session.scene, size)? {
+            Step::Continue => {}
+            Step::Submit(text) => not_sent(&mut session.scene, &text),
+            Step::Interrupt | Step::Quit => return Ok(()),
         }
     }
 }

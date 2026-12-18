@@ -1,0 +1,79 @@
+//! The terminal's mode, owned: raw mode, bracketed paste and a hidden
+//! cursor while the session runs, all given back when [`Terminal`] is
+//! dropped, when it is left, or when any thread panics.
+use crate::inline::{HIDE_CURSOR, SHOW_CURSOR};
+use ratatui::crossterm::terminal;
+use std::io::{self, Write};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+const PASTE_ON: &str = "\x1b[?2004h";
+const PASTE_OFF: &str = "\x1b[?2004l";
+/// Enter and leave the alternate screen, saving and restoring the cursor.
+pub const ENTER_OVERLAY: &str = "\x1b[?1049h";
+pub const LEAVE_OVERLAY: &str = "\x1b[?1049l";
+
+/// Whether the pager's overlay holds the alternate screen.
+static OVERLAY: AtomicBool = AtomicBool::new(false);
+
+/// Record that the overlay took or gave back the alternate screen, so a
+/// panic while it is open still leaves it.
+pub fn overlay(open: bool) {
+    OVERLAY.store(open, Ordering::SeqCst);
+}
+
+/// Give the terminal back: overlay left, paste markers off, cursor shown,
+/// raw mode off. Safe to run twice.
+fn restore() {
+    let mut stdout = io::stdout();
+    if OVERLAY.swap(false, Ordering::SeqCst) {
+        let _ = stdout.write_all(LEAVE_OVERLAY.as_bytes());
+    }
+    let _ = stdout.write_all(PASTE_OFF.as_bytes());
+    let _ = stdout.write_all(SHOW_CURSOR.as_bytes());
+    let _ = stdout.flush();
+    let _ = terminal::disable_raw_mode();
+}
+
+/// The terminal in raw mode, given back when this is dropped, when the
+/// process panics on any thread, or by [`Terminal::leave`].
+pub struct Terminal {
+    left: bool,
+}
+
+impl Terminal {
+    pub fn enter() -> io::Result<Self> {
+        let previous = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            restore();
+            previous(info);
+        }));
+        terminal::enable_raw_mode()?;
+        let mut stdout = io::stdout();
+        stdout.write_all(PASTE_ON.as_bytes())?;
+        stdout.write_all(HIDE_CURSOR.as_bytes())?;
+        stdout.flush()?;
+        Ok(Terminal { left: false })
+    }
+
+    /// Columns to lay out for, and rows on screen.
+    pub fn size(&self) -> (usize, usize) {
+        let (columns, rows) = terminal::size().unwrap_or((80, 24));
+        (
+            usize::from(columns).saturating_sub(1).clamp(20, 100),
+            usize::from(rows),
+        )
+    }
+
+    pub fn leave(mut self) {
+        restore();
+        self.left = true;
+    }
+}
+
+impl Drop for Terminal {
+    fn drop(&mut self) {
+        if !self.left {
+            restore();
+        }
+    }
+}

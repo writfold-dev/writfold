@@ -69,3 +69,20 @@ A refused call shows Core's reason, which names the rule, its file and what is o
 ```
 
 The same refusal of something owed is shown twice, then put to the operator as a question; a rule's own deny (`require = ["never"]`, a delivery denial) is never put to the operator. A change to any file under `.writfold/` during the session refuses every call and names the file.
+
+## The terminal
+
+`writfold-agent --demo` plays the scripted session inline: finished blocks go to the terminal's own scrollback, and only the live region below them is repainted.
+
+| Key | What it does |
+|---|---|
+| Enter | send the prompt |
+| Alt+Enter | a new line in the prompt |
+| Esc | interrupt what is running |
+| Ctrl+C | clear the prompt; on an empty prompt, leave |
+| Ctrl+D | on an empty prompt, leave |
+| Ctrl+O | the whole transcript, every agent's rows included, in a pager (↑↓ or j k, PgUp PgDn or b space, g G; Esc, q or Ctrl+O closes) |
+
+A paste is one edit and never sends the prompt. The demo's model is scripted, so a prompt typed into it is shown as not sent.
+
+`writfold-agent --load-test SECONDS` runs the standard load headless and prints frame costs; `python3 apps/writfold-agent/tests/inline.py target/release/writfold-agent` runs it live in tmux and measures launch to first prompt and key to painted cell from outside.

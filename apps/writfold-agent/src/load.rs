@@ -35,7 +35,7 @@ const TOKENS: u64 = 200;
 /// Lines a second the main agent's tool prints.
 const LINES: u64 = 10_000;
 /// How long one tool call runs before the next replaces it.
-const CALL_MS: u64 = 10_000;
+pub(crate) const CALL_MS: u64 = 10_000;
 /// A key arrives this often.
 const KEY_MS: u64 = 97;
 /// Rows of the live region.
@@ -45,55 +45,29 @@ fn cells(letter: char) -> usize {
     letter.width().unwrap_or(0)
 }
 
-/// The 50th, 95th and 99th percentiles, in microseconds.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct Spread {
-    pub p50: u128,
-    pub p95: u128,
-    pub p99: u128,
+/// What the main agent does under load.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Mix {
+    /// A tool printing [`LINES`] lines a second, replaced every
+    /// [`CALL_MS`].
+    Tool,
+    /// A streaming answer at [`TOKENS`] tokens a second that never ends:
+    /// the text block grows for the whole run.
+    Text,
 }
 
-fn spread(mut all: Vec<u128>) -> Spread {
-    all.sort_unstable();
-    let at = |pct: usize| {
-        let index = all.len().saturating_mul(pct) / 100;
-        all.get(index.min(all.len().saturating_sub(1)))
-            .copied()
-            .unwrap_or(0)
-    };
-    Spread {
-        p50: at(50),
-        p95: at(95),
-        p99: at(99),
+/// The views due in millisecond `ms` of the standard load.
+pub fn views(ms: u64, mix: Mix, call: CallId, out: &mut Vec<View>) {
+    if mix == Mix::Text {
+        for _ in (ms * TOKENS / 1_000)..((ms + 1) * TOKENS / 1_000) {
+            out.push(View::Text {
+                agent: AgentId::MAIN,
+                text: "answer ".to_owned(),
+            });
+        }
     }
-}
-
-/// One run's numbers.
-#[derive(Clone, Debug, Default)]
-pub struct Report {
-    pub width: usize,
-    pub seconds: u64,
-    pub frames: u64,
-    /// Frames a key asked for at once; the rest are paced stream frames.
-    pub key_frames: u64,
-    /// Composing and painting one frame.
-    pub build: Spread,
-    /// Applying one millisecond's views: one engine pass's share.
-    pub apply: Spread,
-    /// A key's frame: the pass it arrived in plus its frame's build.
-    pub key: Spread,
-    pub max_bytes: usize,
-}
-
-impl Report {
-    /// Paced frames a second, those a key asked for left out.
-    pub fn stream_frames_per_second(&self) -> u64 {
-        self.frames.saturating_sub(self.key_frames) / self.seconds.max(1)
-    }
-}
-
-fn views(ms: u64, call: CallId, out: &mut Vec<View>) {
-    for line in (ms * LINES / 1_000)..((ms + 1) * LINES / 1_000) {
+    let lines = if mix == Mix::Tool { LINES } else { 0 };
+    for line in (ms * lines / 1_000)..((ms + 1) * lines / 1_000) {
         out.push(View::CallOutput {
             call,
             chunk: format!(
@@ -114,7 +88,8 @@ fn views(ms: u64, call: CallId, out: &mut Vec<View>) {
     }
 }
 
-fn start_call(ms: u64, scene: &mut Scene) -> CallId {
+/// Start (and close the last) tool call of the [`Mix::Tool`] load.
+pub fn start_call(ms: u64, scene: &mut Scene) -> CallId {
     let call = CallId(ms / CALL_MS + 1);
     if call.0 > 1 {
         scene.apply(&View::CallFinished {
@@ -136,8 +111,8 @@ fn micros(since: Instant) -> u128 {
     since.elapsed().as_micros()
 }
 
-/// Run the standard load for `seconds` of simulated time at `width`.
-pub fn run(width: usize, seconds: u64) -> io::Result<Report> {
+/// A scene with the load's agents.
+pub fn agents() -> Scene {
     let mut scene = Scene::default();
     for agent in 0..AGENTS {
         scene.apply(&View::AgentAdded {
@@ -146,6 +121,12 @@ pub fn run(width: usize, seconds: u64) -> io::Result<Report> {
             name: format!("agent-{agent}"),
         });
     }
+    scene
+}
+
+/// Run the standard load for `seconds` of simulated time at `width`.
+pub fn run(width: usize, seconds: u64, mix: Mix) -> io::Result<Report> {
+    let mut scene = agents();
     let mut composer = Composer::default();
     let mut screen = Inline::new(io::sink());
     let mut clock = FrameClock::new(FRAME_INTERVAL_MS);
@@ -157,17 +138,18 @@ pub fn run(width: usize, seconds: u64) -> io::Result<Report> {
     let mut report = Report {
         width,
         seconds,
+        mix: format!("{mix:?}"),
         ..Report::default()
     };
     let mut call = CallId(0);
     let mut due = Vec::new();
     for ms in 0..seconds.saturating_mul(1_000) {
         let pass = Instant::now();
-        if ms % CALL_MS == 0 {
+        if mix == Mix::Tool && ms.is_multiple_of(CALL_MS) {
             call = start_call(ms, &mut scene);
         }
         due.clear();
-        views(ms, call, &mut due);
+        views(ms, mix, call, &mut due);
         for view in &due {
             scene.apply(view);
         }
@@ -195,16 +177,24 @@ pub fn run(width: usize, seconds: u64) -> io::Result<Report> {
     report.build = spread(builds);
     report.apply = spread(applies);
     report.key = spread(keys);
+    report.wrapped_bytes = composer.cache.wrapped_bytes;
     Ok(report)
 }
 
-/// The load test at 60 and 120 columns, printed.
+/// The load test at 60 and 120 columns, a tool and a streaming answer,
+/// printed.
 pub fn print(seconds: u64, out: &mut impl io::Write) -> io::Result<u8> {
-    for width in [60, 120] {
-        let r = run(width, seconds)?;
+    for (width, mix) in [
+        (60, Mix::Tool),
+        (120, Mix::Tool),
+        (60, Mix::Text),
+        (120, Mix::Text),
+    ] {
+        let r = run(width, seconds, mix)?;
         writeln!(
             out,
-            "width {} · {} s · {} frames, {} stream frames a second · build p50/p95/p99 {}/{}/{} µs · apply p99 {} µs · key p95/p99 {}/{} µs · max {} bytes a frame",
+            "{} · width {} · {} s · {} frames, {} stream frames a second · build p50/p95/p99 {}/{}/{} µs · apply p99 {} µs · key p95/p99 {}/{} µs · max {} bytes a frame · {} bytes wrapped",
+            r.mix,
             r.width,
             r.seconds,
             r.frames,
@@ -215,11 +205,16 @@ pub fn print(seconds: u64, out: &mut impl io::Write) -> io::Result<u8> {
             r.apply.p99,
             r.key.p95,
             r.key.p99,
-            r.max_bytes
+            r.max_bytes,
+            r.wrapped_bytes
         )?;
     }
     Ok(0)
 }
+
+pub mod live;
+mod report;
+pub use report::{Report, spread};
 
 #[cfg(test)]
 mod tests {
@@ -229,10 +224,21 @@ mod tests {
     /// small. The latency budgets are checked by the release run, not here.
     #[test]
     fn the_standard_load_is_paced_and_small() -> io::Result<()> {
-        let r = run(60, 1)?;
+        let r = run(60, 1, Mix::Tool)?;
         println!("{r:?}");
         assert!(r.stream_frames_per_second() <= 60);
         assert!(r.max_bytes <= 16 * 1024, "{} bytes", r.max_bytes);
+        Ok(())
+    }
+
+    /// A streaming answer that grows for the whole run is wrapped by its
+    /// tail: the bytes wrapped stay near the bytes streamed, not their
+    /// square.
+    #[test]
+    fn a_growing_answer_wraps_only_its_tail() -> io::Result<()> {
+        let r = run(60, 3, Mix::Text)?;
+        let streamed = 3 * TOKENS * 7;
+        assert!(r.wrapped_bytes < streamed * 20, "{} bytes", r.wrapped_bytes);
         Ok(())
     }
 }

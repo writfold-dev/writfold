@@ -10,12 +10,16 @@ mod edge;
 mod editor;
 mod inline;
 mod load;
+mod pager;
 mod pin;
+mod present;
 mod refusal;
 mod script;
 mod session;
 mod site_event;
 mod skills;
+mod surface;
+mod terminal;
 mod tools;
 mod view;
 
@@ -41,10 +45,10 @@ use writfold_kb::{
 )]
 struct Options {
     /// Project knowledge base. No implicit discovery.
-    #[arg(long, required_unless_present_any = ["demo", "load_test"])]
+    #[arg(long, required_unless_present_any = ["demo", "load_test", "load_live"])]
     kb: Option<PathBuf>,
     /// Explicit run ID from Core.
-    #[arg(long, required_unless_present_any = ["demo", "load_test"], value_parser = clap::builder::NonEmptyStringValueParser::new())]
+    #[arg(long, required_unless_present_any = ["demo", "load_test", "load_live"], value_parser = clap::builder::NonEmptyStringValueParser::new())]
     run: Option<String>,
     /// Print the handover packet (or, with --demo, the transcript) and exit.
     #[arg(long)]
@@ -57,6 +61,14 @@ struct Options {
     /// at 60 and 120 columns, without a terminal, and print the numbers.
     #[arg(long, hide = true, conflicts_with_all = ["kb", "run", "demo"])]
     load_test: Option<u64>,
+    /// Run the standard load live in this terminal for this many seconds,
+    /// with the prompt editor, for an outside script to measure (#453).
+    #[arg(long, hide = true, conflicts_with_all = ["kb", "run", "demo", "load_test"])]
+    load_live: Option<u64>,
+    /// With --load-live: the main agent streams an answer instead of
+    /// running a flooding tool.
+    #[arg(long, hide = true, requires = "load_live")]
+    load_text: bool,
     /// Drive a scripted model (no provider) through Core's policy at every
     /// site, with the `read` and `kb` tools, and print the transcript.
     #[arg(long, requires_all = ["kb", "run"])]
@@ -162,6 +174,9 @@ impl Query {
 fn start(options: Options) -> io::Result<u8> {
     if let Some(seconds) = options.load_test {
         return load::print(seconds, &mut io::stdout().lock());
+    }
+    if let Some(seconds) = options.load_live {
+        return load::live::play(seconds, options.load_text).map(|()| 0);
     }
     let (Some(root), Some(run)) = (options.kb, options.run) else {
         if options.once {
