@@ -79,4 +79,63 @@ def native.policy.prerequisite
     else ok native.policy.Prereq.Owed
   | guard.Fact.Unknown => ok native.policy.Prereq.Owed
 
+/-- [writfold_core::native::policy::need]:
+    Source: 'crates/writfold-core/src/native/policy.rs', lines 114:0-123:1
+    Visibility: public -/
+def native.policy.need
+  (skill_load : Bool) (declared : guard.Fact) : Result native.policy.Need := do
+  if skill_load
+  then
+    match declared with
+    | guard.Fact.Met => ok native.policy.Need.DeclaredSkill
+    | guard.Fact.Unmet => ok native.policy.Need.Other
+    | guard.Fact.Unknown => ok native.policy.Need.Other
+  else ok native.policy.Need.Other
+
+/-- [writfold_core::native::policy::host_satisfiable]: loop body 0:
+    Source: 'crates/writfold-core/src/native/policy.rs', lines 136:4-142:5
+    Visibility: public -/
+@[rust_loop_body]
+def native.policy.host_satisfiable_loop.body
+  (needs : Slice native.policy.Need) (all : Bool) (index : Std.Usize) :
+  Result (ControlFlow (Bool × Std.Usize) Bool)
+  := do
+  let i := Slice.len needs
+  if index < i
+  then
+    let n ← Slice.index_usize needs index
+    let all1 ←
+      match n with
+      | native.policy.Need.DeclaredSkill => ok all
+      | native.policy.Need.Other => ok false
+    let index1 ← index + 1#usize
+    ok (cont (all1, index1))
+  else ok (done all)
+
+/-- [writfold_core::native::policy::host_satisfiable]: loop 0:
+    Source: 'crates/writfold-core/src/native/policy.rs', lines 136:4-142:5
+    Visibility: public -/
+@[rust_loop]
+def native.policy.host_satisfiable_loop
+  (needs : Slice native.policy.Need) (all : Bool) (index : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun (all1, index1) => native.policy.host_satisfiable_loop.body needs all1
+      index1)
+    (all, index)
+
+/-- [writfold_core::native::policy::host_satisfiable]:
+    Source: 'crates/writfold-core/src/native/policy.rs', lines 130:0-144:1
+    Visibility: public -/
+def native.policy.host_satisfiable
+  (clear : Bool) (needs : Slice native.policy.Need) : Result Bool := do
+  if clear
+  then
+    let b ← core.slice.Slice.is_empty needs
+    if b
+    then ok false
+    else native.policy.host_satisfiable_loop needs true 0#usize
+  else ok false
+
 end writfold_core

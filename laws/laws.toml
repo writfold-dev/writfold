@@ -54,6 +54,18 @@ laws = [
 ]
 
 [[link]]
+function = "native.policy.need"
+implements = "Calculus.SitePolicy.need"
+theorem = "Writfold.Core.Conform.policy_need_implements"
+laws = ["Calculus.SitePolicy.need_declared_iff"]
+
+[[link]]
+function = "native.policy.host_satisfiable"
+implements = "Calculus.SitePolicy.hostSatisfiable"
+theorem = "Writfold.Core.Conform.host_satisfiable_implements"
+laws = ["Calculus.SitePolicy.host_satisfiable_iff"]
+
+[[link]]
 function = "guard.checkpoint.checkpoint_fresh"
 implements = "Calculus.Checkpoint.fresh"
 theorem = "Writfold.Core.Conform.checkpoint_fresh_implements"
@@ -81,6 +93,10 @@ why = "a kind's stable number, compared inside kind_fact; codeOf_same and kind_f
 [[local]]
 type = "native.policy.Refusal"
 why = "why a call was refused, an input of escalate, not a stored word; refusalOf maps both"
+
+[[local]]
+type = "native.policy.Need"
+why = "one requirement of a refusing rule as the host sees it, an input of host_satisfiable; needOf maps both"
 
 [[local]]
 type = "native.policy.Prereq"

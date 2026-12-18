@@ -97,9 +97,55 @@ pub fn prerequisite(fact: Fact, satisfiable: bool, satisfied: bool, once: bool) 
     }
 }
 
+/// One requirement of a rule that refused a call, as far as the host is
+/// concerned (#466).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Need {
+    /// A skill load the host can do itself: `saw:skill:<id>` of a skill
+    /// declared exactly once.
+    DeclaredSkill,
+    /// Anything else: another requirement, a negated one, an undeclared
+    /// or doubtful skill, or a refusing rule with no requirement at all.
+    Other,
+}
+
+/// One requirement: a skill load whose skill is declared (`Met`) is one the
+/// host can load; every other requirement is owed.
+pub fn need(skill_load: bool, declared: Fact) -> Need {
+    if skill_load {
+        match declared {
+            Fact::Met => Need::DeclaredSkill,
+            Fact::Unmet | Fact::Unknown => Need::Other,
+        }
+    } else {
+        Need::Other
+    }
+}
+
+/// Whether the host may satisfy a refusal itself rather than pass it on
+/// (#466): Core named nothing beyond the rules (`clear`: no delivery
+/// denial, no broken file), some requirement is owed, and every one is a
+/// declared skill load. The caller gives a refusing rule with no
+/// requirement as one `Other`.
+pub fn host_satisfiable(clear: bool, needs: &[Need]) -> bool {
+    if !clear || needs.is_empty() {
+        return false;
+    }
+    let mut all = true;
+    let mut index = 0;
+    while index < needs.len() {
+        match needs[index] {
+            Need::DeclaredSkill => {}
+            Need::Other => all = false,
+        }
+        index += 1;
+    }
+    all
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{Prereq, Refusal, escalate, judge, prerequisite};
+    use super::{Need, Prereq, Refusal, escalate, host_satisfiable, judge, need, prerequisite};
     use crate::guard::{Decision, Fact};
     use crate::site::{self, Basis, Posture};
 
@@ -166,6 +212,48 @@ mod tests {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn only_a_declared_skill_load_is_the_hosts() {
+        for f in FACTS {
+            assert_eq!(need(false, f), Need::Other);
+            let expected = if f == Fact::Met {
+                Need::DeclaredSkill
+            } else {
+                Need::Other
+            };
+            assert_eq!(need(true, f), expected);
+        }
+    }
+
+    #[test]
+    fn the_host_satisfies_only_skill_loads() {
+        // Every list of up to three needs.
+        let mut lists: alloc::vec::Vec<alloc::vec::Vec<Need>> = alloc::vec![alloc::vec![]];
+        let mut start = 0;
+        for _ in 0..3 {
+            let end = lists.len();
+            for i in start..end {
+                for n in [Need::DeclaredSkill, Need::Other] {
+                    let mut longer = lists[i].clone();
+                    longer.push(n);
+                    lists.push(longer);
+                }
+            }
+            start = end;
+        }
+        for clear in [false, true] {
+            for needs in &lists {
+                let expected =
+                    clear && !needs.is_empty() && needs.iter().all(|n| *n == Need::DeclaredSkill);
+                assert_eq!(
+                    host_satisfiable(clear, needs),
+                    expected,
+                    "{clear} {needs:?}"
+                );
             }
         }
     }

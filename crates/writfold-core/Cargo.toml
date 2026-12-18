@@ -290,6 +290,8 @@ start_from = [
     "writfold_core::native::policy::judge",
     "writfold_core::native::policy::escalate",
     "writfold_core::native::policy::prerequisite",
+    "writfold_core::native::policy::need",
+    "writfold_core::native::policy::host_satisfiable",
     "writfold_core::guard::checkpoint::checkpoint_fresh",
     "writfold_core::rulescope::kind::code",
     "writfold_core::rulescope::kind::kind_fact",

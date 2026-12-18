@@ -30,15 +30,6 @@ inductive bind.Bound where
 | Other : bind.Bound
 | Unbound : bind.Bound
 
-/-- [writfold_core::bind::Need]
-    Source: 'crates/writfold-core/src/bind.rs', lines 45:0-53:1
-    Visibility: public -/
-@[discriminant isize]
-inductive bind.Need where
-| Any : bind.Need
-| Own : bind.Need
-| Named : bind.Need
-
 /-- [writfold_core::bind::Issuer]
     Source: 'crates/writfold-core/src/bind.rs', lines 61:0-67:1
     Visibility: public -/

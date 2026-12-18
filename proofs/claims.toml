@@ -80,6 +80,24 @@ theorems = ["Writfold.Core.Conform.prerequisite_implements"]
 total = "Writfold.Core.Conform.prerequisite_implements"
 mutants = ["policy-satisfy-twice", "policy-unknown-passes"]
 
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/policy.rs"
+function = "need"
+lean = "writfold_core.native.policy.need"
+theorems = ["Writfold.Core.Conform.policy_need_implements"]
+total = "Writfold.Core.Conform.policy_need_implements"
+mutants = ["policy-undeclared-skill-loads"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/policy.rs"
+function = "host_satisfiable"
+lean = "writfold_core.native.policy.host_satisfiable"
+theorems = ["Writfold.Core.Conform.host_satisfiable_implements", "Writfold.Core.Conform.host_satisfiable_loop_spec"]
+total = "Writfold.Core.Conform.host_satisfiable_implements"
+mutants = ["policy-host-satisfies-other", "policy-host-satisfies-nothing"]
+
 # The loop's `index + 1` is below the slice's length: the total theorem
 # discharges the addition and the index.
 [[claim]]

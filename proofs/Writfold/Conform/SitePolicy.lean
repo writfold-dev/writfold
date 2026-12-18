@@ -74,6 +74,58 @@ theorem prerequisite_implements (f : guard.Fact) (s d o : Bool) :
   cases f <;> cases s <;> cases d <;> cases o <;>
     simp [prereqOf, factTri, Calculus.SitePolicy.prerequisite]
 
+/-- One requirement, as the host sees it. -/
+def needOf : native.policy.Need → Calculus.SitePolicy.Need
+  | .DeclaredSkill => .declaredSkill
+  | .Other => .other
+
+theorem needOf_onto (n : Calculus.SitePolicy.Need) : ∃ r, needOf r = n := by
+  cases n
+  · exact ⟨.DeclaredSkill, rfl⟩
+  · exact ⟨.Other, rfl⟩
+
+/-- One requirement, for every flag and fact. -/
+theorem policy_need_implements (s : Bool) (f : guard.Fact) :
+    native.policy.need s f ⦃ n => needOf n = Calculus.SitePolicy.need s (factTri f) ⦄ := by
+  unfold native.policy.need
+  cases s <;> cases f <;> simp [needOf, factTri, Calculus.SitePolicy.need]
+
+theorem host_satisfiable_loop_spec (needs : Slice native.policy.Need) (all : Bool) :
+    native.policy.host_satisfiable_loop needs all 0#usize ⦃ r =>
+      r = (needs.val.map needOf).foldl Calculus.SitePolicy.allStep all ⦄ := by
+  unfold native.policy.host_satisfiable_loop
+  apply loop.spec_decr_nat (fun p : Bool × Usize => needs.val.length - p.2.val)
+    (fun p : Bool × Usize => ((needs.val.drop p.2.val).map needOf).foldl
+      Calculus.SitePolicy.allStep p.1 =
+      (needs.val.map needOf).foldl Calculus.SitePolicy.allStep all)
+  · rintro ⟨c, i⟩ inv
+    unfold native.policy.host_satisfiable_loop.body
+    dsimp only at inv ⊢
+    split
+    · have hil : i.val < needs.val.length := by scalar_tac
+      step as ⟨row, hx⟩
+      rw [List.drop_eq_getElem_cons hil, ← hx, List.map_cons, List.foldl_cons] at inv
+      cases row <;> simp only <;> step as ⟨j, hj⟩ <;> refine ⟨?_, by scalar_tac⟩ <;>
+        simpa [hj, needOf, Calculus.SitePolicy.allStep] using inv
+    · rw [List.drop_of_length_le (by scalar_tac)] at inv
+      simpa [WP.spec_ok] using inv
+  · simp
+
+/-- Whether the host may satisfy a refusal, for every flag and need list. -/
+theorem host_satisfiable_implements (clear : Bool) (needs : Slice native.policy.Need) :
+    native.policy.host_satisfiable clear needs ⦃ b =>
+      b = Calculus.SitePolicy.hostSatisfiable clear (needs.val.map needOf) ⦄ := by
+  unfold native.policy.host_satisfiable
+  cases clear
+  · simp [Calculus.SitePolicy.hostSatisfiable]
+  · simp only [ite_true]
+    step as ⟨e, he⟩
+    split
+    · simp_all [Calculus.SitePolicy.hostSatisfiable]
+    · step with host_satisfiable_loop_spec as ⟨r, hr⟩
+      subst hr
+      simp_all [Calculus.SitePolicy.hostSatisfiable]
+
 /-- A ledger line, as freshness reads it. -/
 def lineOf : guard.checkpoint.Line → Calculus.Checkpoint.Line
   | .Quiet => .quiet

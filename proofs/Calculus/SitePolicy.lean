@@ -119,6 +119,51 @@ theorem refuse_once_iff (f : Tri) (s d o : Bool) (h : (prerequisite f s d o).sat
     prerequisite f s d o = .satisfyThenRefuse ↔ o = true := by
   cases f <;> cases s <;> cases d <;> cases o <;> simp_all [prerequisite, Prereq.satisfies]
 
+/-- One requirement of a rule that refused a call, as the host sees it
+(#466). -/
+inductive Need where
+  | declaredSkill | other
+  deriving DecidableEq, Repr
+
+/-- A skill load whose skill is declared is the host's to do; anything
+else is owed. -/
+def need (skillLoad : Bool) (declared : Tri) : Need :=
+  if skillLoad then
+    (match declared with
+      | .yes => .declaredSkill
+      | .no | .unknown => .other)
+  else .other
+
+/-- Only a skill load of a declared skill is the host's. -/
+theorem need_declared_iff (s : Bool) (d : Tri) :
+    need s d = .declaredSkill ↔ s = true ∧ d = .yes := by
+  cases s <;> cases d <;> simp [need]
+
+/-- One step over the needs: every one so far is a declared skill load. -/
+def allStep (acc : Bool) : Need → Bool
+  | .declaredSkill => acc
+  | .other => false
+
+/-- Whether the host may satisfy a refusal itself. -/
+def hostSatisfiable (clear : Bool) (needs : List Need) : Bool :=
+  clear && !needs.isEmpty && needs.foldl allStep true
+
+/-- The fold holds exactly when it started true and every need is a
+declared skill load. -/
+theorem foldl_allStep_iff (needs : List Need) (acc : Bool) :
+    needs.foldl allStep acc = true ↔ acc = true ∧ ∀ n ∈ needs, n = .declaredSkill := by
+  induction needs generalizing acc with
+  | nil => simp
+  | cons x xs ih => cases x <;> simp [allStep, ih]
+
+/-- The host satisfies a refusal itself exactly when Core named nothing
+beyond the rules, something is owed, and everything owed is a declared
+skill load; any other requirement, or none, leaves the refusal owed. -/
+theorem host_satisfiable_iff (clear : Bool) (needs : List Need) :
+    hostSatisfiable clear needs = true ↔
+      clear = true ∧ needs ≠ [] ∧ ∀ n ∈ needs, n = .declaredSkill := by
+  simp [hostSatisfiable, foldl_allStep_iff, and_assoc]
+
 /-- A flow's rules only add (#472): whatever passes with a flow's compiled
 rules beside the rules written by hand passes with the hand-written rules
 alone. -/

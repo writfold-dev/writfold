@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=253 declared_out=240 remainder=0 of 493`
+`LAW_COVERAGE judged=255 declared_out=240 remainder=0 of 495`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1522,6 +1522,37 @@ refuse_once_iff (f : Tri) (s d o : Bool) (h : (prerequisite f s d o).satisfies =
 
 - Implemented by: `native.policy.prerequisite`
 - Caught by: `sitepolicy-law-once-ignored`
+
+### `Calculus.SitePolicy.need_declared_iff`
+
+Only a skill load of a declared skill is the host's.
+
+```lean
+need_declared_iff (s : Bool) (d : Tri) : need s d = .declaredSkill ↔ s = true ∧ d = .yes
+```
+
+- Implemented by: `native.policy.need`
+- Caught by: `sitepolicy-law-undeclared-skill`
+
+### `Calculus.SitePolicy.foldl_allStep_iff`
+
+The fold holds exactly when it started true and every need is a declared skill load.
+
+```lean
+foldl_allStep_iff (needs : List Need) (acc : Bool) : needs.foldl allStep acc = true ↔ acc = true ∧ ∀ n ∈ needs, n = .declaredSkill
+```
+
+
+### `Calculus.SitePolicy.host_satisfiable_iff`
+
+The host satisfies a refusal itself exactly when Core named nothing beyond the rules, something is owed, and everything owed is a declared skill load; any other requirement, or none, leaves the refusal owed.
+
+```lean
+host_satisfiable_iff (clear : Bool) (needs : List Need) : hostSatisfiable clear needs = true ↔ clear = true ∧ needs ≠ [] ∧ ∀ n ∈ needs, n = .declaredSkill
+```
+
+- Implemented by: `native.policy.host_satisfiable`
+- Caught by: `sitepolicy-law-host-satisfies-empty`
 
 ### `Calculus.SitePolicy.flow_adds_no_pass`
 
@@ -6248,7 +6279,9 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.grants.child` | `Calculus.Grants.child` | `Writfold.Core.Conform.child_implements` |
 | `native.grants.meet` | `Calculus.Grants.meet` | `Writfold.Core.Conform.meet_implements` |
 | `native.policy.escalate` | `Calculus.SitePolicy.escalate` | `Writfold.Core.Conform.escalate_implements` |
+| `native.policy.host_satisfiable` | `Calculus.SitePolicy.hostSatisfiable` | `Writfold.Core.Conform.host_satisfiable_implements` |
 | `native.policy.judge` | `Calculus.SitePolicy.judge` | `Writfold.Core.Conform.site_judge_implements` |
+| `native.policy.need` | `Calculus.SitePolicy.need` | `Writfold.Core.Conform.policy_need_implements` |
 | `native.policy.prerequisite` | `Calculus.SitePolicy.prerequisite` | `Writfold.Core.Conform.prerequisite_implements` |
 | `native.read.admit` | `Calculus.Native.admit` | `Writfold.Core.Conform.read_admit_implements` |
 | `native.read.contract` | `Calculus.Native.contract` | `Writfold.Core.Conform.contract_implements` |
