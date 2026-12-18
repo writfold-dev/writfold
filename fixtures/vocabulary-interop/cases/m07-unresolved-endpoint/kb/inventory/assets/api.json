@@ -1,6 +1,0 @@
-{
-  "id": "api",
-  "kind": "service",
-  "owner": "x",
-  "locator": "https://api.example"
-}

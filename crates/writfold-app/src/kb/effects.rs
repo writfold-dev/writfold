@@ -51,9 +51,6 @@ vocab | never | index | no | vocab
 vocab check | never | index | no | vocab check
 vocab check --since | never | index | no | vocab check --since HEAD
 vocab next | never | index | no | vocab next harbor-api
-export --shapes | never | index | no | export --shapes
-export --graph | never | index | no | export --graph
-export --manifest | never | index | no | export --manifest
 lint | never | no | no | lint
 agent inspect | never | index | no | agent inspect reviewer
 agent view | never | index | no | agent view

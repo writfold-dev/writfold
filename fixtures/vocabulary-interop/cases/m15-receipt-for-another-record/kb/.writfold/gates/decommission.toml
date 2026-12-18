@@ -1,8 +1,0 @@
-schema = "writfold-gate/1"
-id = "decommission"
-version = 1
-class = "mechanical"
-timeout_seconds = 60
-argv = ["writfold", "kb", "find", "--where", "out:depends-on=@record !state:retired", "--expect", "none"]
-scope = [".writfold/vocabulary/**", "inventory/**"]
-description = "nothing still in service depends on this record"

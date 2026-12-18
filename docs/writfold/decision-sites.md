@@ -93,7 +93,7 @@ re-reads `rec.extra`, re-queries SQLite and re-resolves names. `Rec::field` (`in
 | # | Site | Decides | Input | Universe / remainder | Witness | Callers | Lean | Class |
 |---|---|---|---|---|---|---|---|---|
 | P1 | `vocab/live.rs:55-59` `Closes::live`; tables `:30-51` | whether a link counts | `closed`, `told`, `last` from the status and the relation's lifecycle | an unread lifecycle is `told = false`, so unknown | – | count, `out:`, `in:`, export, `record link` | L `live_implements`; `CLOSED` tied to `closedWords` by a test (`live.rs:89-95`) | K ▶ |
-| P2 | `vocab/live.rs:63-80` `held`, `present` | whether a key is there | `Held` from raw JSON, `typed: bool` | raw JSON that did not parse is absent (`present(None, ..) = false`) | – | `required` (P3), `has:` (Q3), export | L `present_implements` | K ▶ |
+| P2 | `vocab/live.rs:63-80` `held`, `present` | whether a key is there | `Held` from raw JSON, `typed: bool` | raw JSON that did not parse is absent (`present(None, ..) = false`) | – | `required` (P3), `has:` (Q3) | L `present_implements` | K ▶ |
 | P3 | `vocab/places_kind.rs:61-80` `required` | a required key of the kind chain is present | P2 over the chain's kinds | `search(true, there)`: always whole | the kind's `Decl` | P11 | L `placed_implements`, `search_implements` | K ▶ |
 | P4 | `vocab/places_kind.rs:129-171` `fields` | a typed field's value has its shape | `Shape`, `Seen`, `among` (computed here, `:138-141`) | unparsed JSON is `Seen::Unread` (untyped); an absent key adds no place | field line in the kind file | P11 | L `typed_implements`; the second fact for an integer with `allowed` (`:143-146`, `typed(OneOf, Text, hit)`) is `–` | C ▶ |
 | P5 | `vocab/places.rs:116-149` `kind_place`; chain `places_kind.rs:35-45` | the kind is declared; its `is_a` chain reads to a root | `search(g.whole(), ..)` twice | `Group::whole` (U4); `Found::Many` is unknown (`:120`) | kind file or `KINDS` directory | P11 | L `placed_implements`, `is_a_implements` | K ▶ |
@@ -109,7 +109,7 @@ re-reads `rec.extra`, re-queries SQLite and re-resolves names. `Rec::field` (`in
 | # | Site | Decides | Input | Callers | Lean | Class |
 |---|---|---|---|---|---|---|
 | U1 | `matching/listing.rs:47-50` `whole` | "none" may be said of a query | no file unreadable or duplicated (`index/query.rs:283`), index not `Behind` | `find --where`, `delta --where` | – (it is the `whole` hypothesis of `any_implements`) | C ▶ |
-| U2 | `vocab/count_ends.rs:30-42` `Ends::load` | the relationship records are all read | no file under `inventory/relationships/` with `parse_status <> 'ok'`, and the read did not fail | count, `fit:`, context, export, `record link` | – | C ▶ |
+| U2 | `vocab/count_ends.rs:30-42` `Ends::load` | the relationship records are all read | no file under `inventory/relationships/` with `parse_status <> 'ok'`, and the read did not fail | count, `fit:`, context, `record link` | – | C ▶ |
 | U3 | `vocab/check.rs:38-43` `unreadable` | how many records could not be told | files under `inventory/assets/` or `relationships/` that did not parse; a failed query reads as 0 | `vocab check` | – | C ▶ |
 | U4 | `vocab/load.rs:52-54` `Group::whole` | a vocabulary directory is whole | listed in full and every file parsed | P5, P7, Q11 | – | C ▶ |
 | U5 | `session.rs:125`, `emit.rs:277-280` | an answer is marked partial | unreadable files, index `Behind`, the answer's own `unknown` | every verb | – | C |
@@ -140,7 +140,7 @@ behind and an unreadable asset file; U3 ignores a behind index and duplicated ID
 | V1 | `vocab/check.rs:57-82` `judged`, `:96-133` `summarise` | `vocabulary=` conforms, misfit or unknown | P11 with counts for every asset and relationship, U3 | `kb vocab check` | L `conforms_implements` | K ▶ |
 | V2 | `vocab/since.rs:26` `off_table` | a state change since REV is on the table | T-kernel `way_of`, plus `writfold_change` and receipts read from the record here | `vocab check --since` | L `way_of_implements`; the on-record and receipt tests are `–` | C |
 | V3 | `verbs/mod.rs:87-92` `record_row`; `vocab/counted.rs:175-182` `row` | the `vocab=` flag on a row | P11 **without** counts on every `find` row; **with** counts on `context` | `find`, `context`, most listings | as P11 | C ▶ |
-| V4 | `vocab/counted.rs:103-115` `live`; `export/graph.rs:56` | the direct edges an export derives, and whether the count is told | P9; told is "whole, or the relation does not ask this subject" | `kb export --graph` | M `endsOf` | C |
+| V4 | `vocab/counted.rs:103-115` `live` | the direct edges of a record, and whether the count is told (its export reader was removed, #488) | P9; told is "whole, or the relation does not ask this subject" | `places` | M `endsOf` | C |
 
 ### Admission (write sites)
 

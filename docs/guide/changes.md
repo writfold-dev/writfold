@@ -9,6 +9,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 ## Unreleased
 
 - **`writfold watch` is removed** ([#487](https://github.com/writfold-dev/writfold/issues/487)). `writfold watch` is now an unknown command and `writfold --help` lists `kb` only; `WRITFOLD_THEME` is no longer read. The JSON the view read is unchanged (`runs --plan`, `plan status --gates`, `gate status`, `timeline`, `resume`, `guard status`, `stale --cached`, `brief`, each with `--json`); have your agent render it. The harness is the interactive surface. The last tree with the view is tag `pre-simplification-2026-12-18`.
+- **The RDFS and SHACL Core export is removed** ([#488](https://github.com/writfold-dev/writfold/issues/488)). `writfold kb export --shapes`, `--graph` and `--manifest` are refused (`export` is no longer a verb until the single JSON export, #489, takes the name). The developer fixture `fixtures/vocabulary-interop/` and `scripts/vocabulary-interop` are gone. Native TOML stays the vocabulary's only form.
 
 ## v0.6.0-dev.80
 

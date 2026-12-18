@@ -6,7 +6,7 @@ implementation: partial
 authors:
   - tknawara
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-18
 issue: "https://github.com/writfold-dev/writfold/issues/280"
 milestone: "v0.6.0-dev.53"
 supersedes: []
@@ -361,3 +361,4 @@ For the owner, each with the default work proceeds on (also in #320):
   [profile RFC's as-built notes](2026-12-02-vocabulary-standards-profile.md#as-built-330-v060-dev54)).
   Open: decision 4 (#337).
 - 2026-12-02 (after dev.54): #340 (the readers' three disagreements, found by the [semantic-core audit](2026-12-02-semantic-core.md)) takes v0.6.0-dev.55; the rollout above moves one release later: #331 and #336 in dev.56, #326 in dev.57, #327 and #286 in dev.58.
+- 2026-12-18: The derived RDFS and SHACL Core projection is removed ([#488](https://github.com/writfold-dev/writfold/issues/488), [simplification RFC](2026-12-18-simplification.md)); native structural TOML stays the only source, and nothing is exported in a standards form.

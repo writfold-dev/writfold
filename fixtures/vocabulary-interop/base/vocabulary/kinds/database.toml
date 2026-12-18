@@ -1,4 +1,0 @@
-schema = "writfold-asset-kind/1"
-kind = "database"
-description = "A store of records"
-is_a = "workload"
