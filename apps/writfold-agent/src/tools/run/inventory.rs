@@ -5,6 +5,7 @@
 use std::collections::BTreeMap;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 /// More entries than this and the inventory is not complete.
 pub const LIMIT: usize = 200_000;
@@ -88,4 +89,57 @@ pub fn changed(before: &Inventory, after: &Inventory) -> Vec<PathBuf> {
     });
     out.sort();
     out
+}
+
+/// The inventory the last command left, and how many writes the session
+/// had made then (#536). A read-only command runs in a tree bound
+/// read-only, and nothing the session did since has touched it, so the
+/// last inventory stands for the tree before the command: one walk, after,
+/// instead of two. Anything else walks twice, as before.
+#[derive(Default)]
+pub struct Known(Mutex<Option<(Arc<Inventory>, u64)>>);
+
+impl Known {
+    /// The tree before a command: the last inventory when `read_only` and
+    /// no write was made since (`true`: a difference found later has an
+    /// unknown cause, since someone else may have made it between the two
+    /// commands), else a fresh walk (`false`).
+    pub fn before(&self, root: &Path, writes: u64, read_only: bool) -> (Arc<Inventory>, bool) {
+        let last = self.0.lock().ok().and_then(|held| held.clone());
+        match last {
+            Some((inventory, at)) if read_only && at == writes && inventory.complete => {
+                (inventory, true)
+            }
+            _ => (Arc::new(take(root)), false),
+        }
+    }
+
+    /// Remember the tree as the command left it.
+    pub fn keep(&self, inventory: Arc<Inventory>, writes: u64) {
+        if let Ok(mut held) = self.0.lock() {
+            *held = Some((inventory, writes));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_read_only_command_reuses_the_last_inventory_until_something_was_written() {
+        let root = std::env::temp_dir().join(format!("writfold-known-{}", std::process::id()));
+        let made =
+            std::fs::create_dir_all(&root).and_then(|()| std::fs::write(root.join("a"), "x"));
+        assert!(made.is_ok());
+        let known = Known::default();
+        let (first, cached) = known.before(&root, 0, true);
+        assert!(!cached);
+        known.keep(Arc::clone(&first), 0);
+        let (again, cached) = known.before(&root, 0, true);
+        assert!(cached && Arc::ptr_eq(&first, &again));
+        assert!(!known.before(&root, 0, false).1, "a writer walks");
+        assert!(!known.before(&root, 1, true).1, "a write moved the tree");
+        assert!(std::fs::remove_dir_all(&root).is_ok());
+    }
 }

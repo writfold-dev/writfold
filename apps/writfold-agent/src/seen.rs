@@ -61,6 +61,12 @@ impl Seen {
             .unwrap_or(0)
     }
 
+    /// How many writes this session has made or seen made, in all: a
+    /// number that moves whenever any file's generation does.
+    pub fn writes(&self) -> u64 {
+        (self.0.try_borrow().ok()).map_or(0, |state| state.generation.values().sum())
+    }
+
     /// Something other than `edit` changed `file` (a command, #456): its
     /// generation moves and no read of it is current any more.
     pub fn moved(&self, file: &Path) {
