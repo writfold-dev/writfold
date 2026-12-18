@@ -79,6 +79,13 @@ fn states() -> Vec<(&'static str, Fields, &'static str, bool, Held)> {
         ),
         ("list", base(), "idle", false, Held::List),
         (
+            "stop",
+            base(),
+            "stop tester? Run(cargo test -p harbor timeout) is running",
+            false,
+            Held::Confirm,
+        ),
+        (
             "opened",
             base(),
             "tester · rows 1–10 of 10, following",

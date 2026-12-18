@@ -57,6 +57,13 @@ pub struct Inline<W: Write> {
     painted: Vec<Line>,
     /// The cursor's row below the live region's first row.
     at: usize,
+    /// Rows written to the scrollback and the most the live region held:
+    /// once they fill the screen, the region ends at its last row.
+    /// The screen row the live region starts on, when it is known: asked
+    /// of the terminal once at the start, then followed from what is
+    /// written. A press on a row means nothing where it is not known.
+    top: Option<usize>,
+    height: usize,
     /// Bytes written by the last frame, for the frame-size budget.
     pub last_bytes: usize,
 }
@@ -74,6 +81,8 @@ impl<W: Write> Inline<W> {
             theme,
             painted: Vec::new(),
             at: 0,
+            top: None,
+            height: 0,
             last_bytes: 0,
         }
     }
@@ -116,6 +125,7 @@ impl<W: Write> Inline<W> {
             out.push_str(CLEAR_BELOW);
             self.painted.clear();
         }
+        self.top = self.top.map(|top| top.saturating_add(frame.commit.len()));
         let patches = damage::diff(&self.painted, &frame.live);
         for patch in &patches {
             match patch {
@@ -131,6 +141,7 @@ impl<W: Write> Inline<W> {
             }
         }
         damage::apply(&mut self.painted, &patches);
+        self.follow();
         match frame.cursor {
             Some((row, column)) if row < self.painted.len() => {
                 self.seek(&mut out, row);
@@ -149,6 +160,51 @@ impl<W: Write> Inline<W> {
         self.last_bytes = out.len();
         self.sink.write_all(out.as_bytes())?;
         self.sink.flush()
+    }
+
+    /// The region starts on this screen row (the cursor's, asked of the
+    /// terminal before the keys are read).
+    pub fn starts_at(&mut self, row: usize, height: usize) {
+        self.top = Some(row);
+        self.height = height;
+    }
+
+    /// The screen is `height` rows tall now. A region that ended on the
+    /// last row still does; otherwise where it starts is no longer known.
+    pub fn sized(&mut self, height: usize) {
+        let at_bottom = self
+            .top
+            .is_some_and(|top| top.saturating_add(self.painted.len()) >= self.height);
+        self.top = self
+            .top
+            .filter(|_| at_bottom)
+            .map(|_| height.saturating_sub(self.painted.len()));
+        self.height = height;
+    }
+
+    /// A region that does not fit below its top scrolls the screen: it
+    /// then ends on the last row.
+    fn follow(&mut self) {
+        let len = self.painted.len();
+        let height = self.height;
+        if let Some(top) = self
+            .top
+            .as_mut()
+            .filter(|top| top.saturating_add(len) > height)
+        {
+            *top = height.saturating_sub(len);
+        }
+    }
+
+    /// Which row of the live region a screen row is, if that is known.
+    pub fn region_row(&self, screen_row: usize) -> Option<usize> {
+        let row = screen_row.checked_sub(self.top?)?;
+        (row < self.painted.len()).then_some(row)
+    }
+
+    /// How many rows the live region has.
+    pub fn region_len(&self) -> usize {
+        self.painted.len()
     }
 
     pub fn theme(&self) -> &Theme {
@@ -195,6 +251,27 @@ mod tests {
         assert!(screen.last_bytes < first);
         let markers = BEGIN.len() + 2 * HIDE_CURSOR.len() + 1 + END.len();
         assert_eq!(screen.last_bytes, markers);
+        Ok(())
+    }
+
+    #[test]
+    fn the_region_top_is_followed_and_a_press_names_a_row_of_it() -> io::Result<()> {
+        let mut screen = Inline::new(Vec::new());
+        assert_eq!(screen.region_row(3), None, "unknown until asked");
+        screen.starts_at(10, 20);
+        screen.paint(frame(&[], &["a", "b", "c"]))?;
+        assert_eq!(screen.region_row(9), None);
+        assert_eq!(screen.region_row(10), Some(0));
+        assert_eq!(screen.region_row(12), Some(2));
+        assert_eq!(screen.region_row(13), None);
+        // Two rows committed push the region down; a region that no
+        // longer fits scrolls the screen and ends on its last row.
+        screen.paint(frame(&["x"; 9], &["a", "b", "c"]))?;
+        assert_eq!(screen.region_row(17), Some(0));
+        assert_eq!(screen.region_row(19), Some(2));
+        // A resize keeps a region that ended on the last row there.
+        screen.sized(30);
+        assert_eq!(screen.region_row(27), Some(0));
         Ok(())
     }
 

@@ -89,8 +89,19 @@ fn agent_row(row: &AgentRow, depth: usize, focused: bool, room: Room) -> Line {
 /// the focused one marked. Past [`AGENT_ROWS`] rows a window follows the
 /// focus and a count line says what is folded.
 pub fn agent_rows(scene: &Scene, room: Room, focus: Option<AgentId>) -> Vec<Line> {
+    agent_rows_with(scene, room, focus).0
+}
+
+/// [`agent_rows`], and which agent each row is (none for the count line):
+/// what a press on a row means.
+pub fn agent_rows_with(
+    scene: &Scene,
+    room: Room,
+    focus: Option<AgentId>,
+) -> (Vec<Line>, Vec<Option<AgentId>>) {
     let roster = picker::roster(scene);
     let mut out = Vec::new();
+    let mut hits = Vec::new();
     let window = if roster.len() > AGENT_ROWS.saturating_add(1) {
         AGENT_ROWS
     } else {
@@ -106,6 +117,7 @@ pub fn agent_rows(scene: &Scene, room: Room, focus: Option<AgentId>) -> Vec<Line
     for (agent, depth) in roster.iter().skip(first).take(window) {
         if let Some(row) = scene.agents.iter().find(|row| row.agent == *agent) {
             out.push(agent_row(row, *depth, focus == Some(*agent), room));
+            hits.push(Some(*agent));
         }
     }
     let more = roster.len().saturating_sub(window);
@@ -113,8 +125,9 @@ pub fn agent_rows(scene: &Scene, room: Room, focus: Option<AgentId>) -> Vec<Line
         let text =
             format!("    + {more} more agents · ↓ moves through them · ctrl+o shows their output");
         out.push(Line::new(Tone::Dim, layout::fit(&text, room)));
+        hits.push(None);
     }
-    out
+    (out, hits)
 }
 
 impl Composer {

@@ -62,6 +62,50 @@ impl Draft {
         true
     }
 
+    /// Whether the cursor is on the draft's last row (its own lines, not
+    /// the terminal's wrapping).
+    pub fn on_last_row(&self) -> bool {
+        !self
+            .text
+            .get(self.cursor..)
+            .unwrap_or_default()
+            .contains('\n')
+    }
+
+    /// Move the cursor one row up or down, to the same column in cells of
+    /// characters; the first row has none above and the last none below.
+    pub fn vertical(&mut self, down: bool) {
+        let before = self.before();
+        let column = before
+            .rsplit('\n')
+            .next()
+            .map_or(0, |row| row.chars().count());
+        let row_start = |from: usize| self.text.get(..from).and_then(|t| t.rfind('\n'));
+        let (start, end) = if down {
+            let Some(newline) = self.text.get(self.cursor..).and_then(|t| t.find('\n')) else {
+                return;
+            };
+            let start = self.cursor.saturating_add(newline).saturating_add(1);
+            let rest = self.text.get(start..).unwrap_or_default();
+            (
+                start,
+                start.saturating_add(rest.find('\n').unwrap_or(rest.len())),
+            )
+        } else {
+            let Some(here) = row_start(self.cursor) else {
+                return;
+            };
+            let start = row_start(here).map_or(0, |at| at.saturating_add(1));
+            (start, here)
+        };
+        let row = self.text.get(start..end).unwrap_or_default();
+        let at = row
+            .char_indices()
+            .nth(column)
+            .map_or(row.len(), |(at, _)| at);
+        self.cursor = start.saturating_add(at);
+    }
+
     pub fn key(&mut self, key: KeyEvent) -> bool {
         match key.code {
             KeyCode::Char(c)
@@ -72,6 +116,8 @@ impl Draft {
                 return self.insert(&c.to_string());
             }
             KeyCode::Enter => return self.insert("\n"),
+            KeyCode::Up => self.vertical(false),
+            KeyCode::Down => self.vertical(true),
             KeyCode::Left => self.cursor = self.previous(),
             KeyCode::Right => self.cursor = self.next(),
             KeyCode::Home => self.cursor = 0,

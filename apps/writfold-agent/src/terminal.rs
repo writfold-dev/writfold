@@ -8,6 +8,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 const PASTE_ON: &str = "\x1b[?2004h";
 const PASTE_OFF: &str = "\x1b[?2004l";
+/// Report presses (SGR coordinates): on only while agent rows show.
+pub const MOUSE_ON: &str = "\x1b[?1000h\x1b[?1006h";
+pub const MOUSE_OFF: &str = "\x1b[?1000l\x1b[?1006l";
 /// Enter and leave the alternate screen, saving and restoring the cursor.
 pub const ENTER_OVERLAY: &str = "\x1b[?1049h";
 pub const LEAVE_OVERLAY: &str = "\x1b[?1049l";
@@ -32,6 +35,7 @@ fn restore() {
     if OVERLAY.swap(false, Ordering::SeqCst) {
         let _ = stdout.write_all(LEAVE_OVERLAY.as_bytes());
     }
+    let _ = stdout.write_all(MOUSE_OFF.as_bytes());
     let _ = stdout.write_all(PASTE_OFF.as_bytes());
     let _ = stdout.write_all(SHOW_CURSOR.as_bytes());
     let _ = stdout.flush();
@@ -57,6 +61,14 @@ impl Terminal {
         stdout.write_all(HIDE_CURSOR.as_bytes())?;
         stdout.flush()?;
         Ok(Terminal { left: false })
+    }
+
+    /// The cursor's row, asked of the terminal; before the input thread
+    /// starts reading, which would take the answer for keys.
+    pub fn cursor_row(&self) -> Option<usize> {
+        crossterm::cursor::position()
+            .ok()
+            .map(|(_, row)| usize::from(row))
     }
 
     /// Columns to lay out for, and rows on screen.

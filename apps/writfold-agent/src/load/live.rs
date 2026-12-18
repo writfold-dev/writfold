@@ -49,6 +49,9 @@ fn catch_up(scene: &mut Scene, call: &mut CallId, applied: u64, now: u64, mix: M
 fn drive(term: &Terminal, screen: &mut Inline<Stdout>, seconds: u64, mix: Mix) -> io::Result<()> {
     let mut scene = super::agents();
     let mut present = Present::new(place(), cells);
+    if let Some(row) = term.cursor_row() {
+        screen.starts_at(row, term.size().1);
+    }
     let keys = edge::input(present.shared.clone());
     let started = Instant::now();
     let (mut applied, mut call) = (0_u64, CallId(0));

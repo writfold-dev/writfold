@@ -100,8 +100,10 @@ fn a_stop_hits_the_focused_agent_whatever_rows_appear() {
         agent: id(4),
         status: "working".into(),
     });
+    assert_eq!(picker.key(Key::Stop, &ids(&scene)), None);
+    assert_eq!(picker.confirm, Some(id(3)));
     assert_eq!(
-        picker.key(Key::Stop, &ids(&scene)),
+        picker.key(Key::Yes, &ids(&scene)),
         Some(Action::Stop(id(3)))
     );
 }
@@ -130,4 +132,62 @@ fn the_picker_closes_when_nothing_is_left_to_show() {
     assert!(picker.settle(&[]));
     assert_eq!(picker, Picker::default());
     assert!(!picker.settle(&[]));
+}
+
+/// `x` asks; only `y` stops; the target is the agent focused at `x`,
+/// whatever the roster does between the two keys.
+#[test]
+fn only_y_after_x_stops_and_it_stops_the_agent_asked_about() {
+    let full = ids(&scene());
+    for later in [
+        full.clone(),
+        vec![id(0), id(1)],
+        vec![id(0), id(2), id(1), id(3)],
+        vec![id(0)],
+    ] {
+        let mut picker = Picker::default();
+        picker.key(Key::Down, &full);
+        picker.key(Key::Down, &full);
+        assert_eq!(picker.focus, Some(id(3)));
+        picker.key(Key::Stop, &full);
+        let wanted = later.contains(&id(3)).then_some(Action::Stop(id(3)));
+        assert_eq!(picker.key(Key::Yes, &later), wanted, "{later:?}");
+        assert_eq!(picker.confirm, None);
+    }
+    for other in [
+        Key::Up,
+        Key::Down,
+        Key::Enter,
+        Key::Esc,
+        Key::Tab,
+        Key::Stop,
+        Key::Other,
+        Key::Click(id(1)),
+    ] {
+        let mut picker = Picker::default();
+        picker.key(Key::Down, &full);
+        picker.key(Key::Stop, &full);
+        let before = (picker.mode, picker.focus);
+        assert_eq!(picker.key(other, &full), None, "{other:?}");
+        assert_eq!(
+            (picker.mode, picker.focus, picker.confirm),
+            (before.0, before.1, None)
+        );
+    }
+}
+
+#[test]
+fn a_press_focuses_then_opens_and_a_press_on_the_root_returns() {
+    let roster = ids(&scene());
+    let mut picker = Picker::default();
+    picker.key(Key::Click(id(2)), &roster);
+    assert_eq!((picker.mode, picker.focus), (Mode::List, Some(id(2))));
+    picker.key(Key::Click(id(2)), &roster);
+    assert_eq!(picker.mode, Mode::Open);
+    picker.key(Key::Click(id(3)), &roster);
+    assert_eq!((picker.mode, picker.focus), (Mode::Open, Some(id(3))));
+    picker.key(Key::Click(AgentId::MAIN), &roster);
+    assert_eq!(picker, Picker::default());
+    picker.key(Key::Click(id(9)), &roster);
+    assert_eq!(picker, Picker::default());
 }

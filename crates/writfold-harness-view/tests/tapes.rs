@@ -322,6 +322,29 @@ fn concat(parts: Vec<Vec<Step>>) -> Vec<Step> {
     tape
 }
 
+/// The picker's tapes: a press, and a stop that waits for its answer.
+fn picker() -> Vec<(&'static str, Vec<Step>)> {
+    let key = |key| vec![Step::Key(key)];
+    let mut busy = tester();
+    busy.push(start(TESTER, 9, "run", "cargo test -p harbor timeout"));
+    vec![
+        (
+            "agent_clicked_open",
+            concat(vec![
+                vec![prompt("go"), text(MAIN, "spawning")],
+                busy.clone(),
+                vec![text(TESTER, "running the timeout tests")],
+                key(Key::Click(TESTER)),
+                key(Key::Click(TESTER)),
+            ]),
+        ),
+        (
+            "agent_stop_asked",
+            concat(vec![busy.clone(), key(Key::Down), key(Key::Stop)]),
+        ),
+    ]
+}
+
 /// Every tape, named: the file under `golden/` holding its frames.
 pub fn all() -> Vec<(&'static str, Vec<Step>)> {
     let key = |key| vec![Step::Key(key)];
@@ -395,4 +418,7 @@ pub fn all() -> Vec<(&'static str, Vec<Step>)> {
             ]),
         ),
     ]
+    .into_iter()
+    .chain(picker())
+    .collect()
 }

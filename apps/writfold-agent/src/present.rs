@@ -6,9 +6,11 @@ use crate::edge::{Input, Page, pick::Shared};
 use crate::inline::Inline;
 use crate::pager::Pager;
 use crate::surface::{CHROME_ROWS, Outcome, PROMPT_ROWS, Surface};
+use crate::terminal::{MOUSE_OFF, MOUSE_ON};
 use std::io::{self, Write};
 use std::sync::Arc;
 use writfold_harness::id::AgentId;
+use writfold_harness_view::openview;
 use writfold_harness_view::picker::{self, Action, Key as PickKey, Mode, Picker};
 use writfold_harness_view::{
     clock::{Cause, FRAME_INTERVAL_MS, FrameClock},
@@ -54,6 +56,12 @@ pub struct Present {
     /// What the status box's first line says that does not change.
     fields: Fields,
     picker: Picker,
+    /// Which agent each agent row of the last frame is, from the first.
+    hits: Vec<Option<AgentId>>,
+    /// Rows the chrome takes below an opened agent's transcript.
+    open_chrome: usize,
+    /// Whether mouse reporting is on: only while agent rows show.
+    mouse: bool,
     /// What the input thread is told about the picker.
     pub shared: Arc<Shared>,
 }
@@ -73,6 +81,9 @@ impl Present {
             page_key: false,
             measure,
             picker: Picker::default(),
+            hits: Vec::new(),
+            open_chrome: 0,
+            mouse: false,
             shared: Arc::default(),
         }
     }
@@ -92,7 +103,10 @@ impl Present {
             Outcome::Submit(text) => Ok(Step::Submit(text)),
             Outcome::Interrupt => Ok(Step::Interrupt),
             Outcome::Quit => Ok(Step::Quit),
-            Outcome::Resized => screen.resized().map(|()| Step::Continue),
+            Outcome::Resized => {
+                screen.sized(size.height);
+                screen.resized().map(|()| Step::Continue)
+            }
             Outcome::Page(Page::Open) => {
                 let (pager, enter) = Pager::open();
                 self.pager = Some(pager);
@@ -104,17 +118,59 @@ impl Present {
                 screen.resized().map(|()| Step::Continue)
             }
             Outcome::Pick(key) => self.pick(key, screen, scene),
+            Outcome::Click { row, .. } => self.click(row, screen, scene, size),
             Outcome::Page(key) => {
                 let room = self.room(size);
                 let only = self.opened();
                 if let Some(pager) = self.pager.as_mut() {
                     let total =
                         writfold_harness_view::transcript::transcript(scene, room, only).len();
-                    pager.moved(key, total, size.height.saturating_sub(1));
+                    // An opened agent has a breadcrumb above and the chrome
+                    // below; the output pager has one status row.
+                    let used = if only.is_some() {
+                        self.open_chrome.saturating_add(1)
+                    } else {
+                        1
+                    };
+                    pager.moved(key, total, size.height.saturating_sub(used).max(1));
                 }
                 Ok(Step::Continue)
             }
         }
+    }
+
+    /// A press on a row of the screen: an agent row focuses, opens or
+    /// returns. Only where a screen row names a row of the region: always
+    /// on an opened agent's screen, whose chrome is fixed at the bottom,
+    /// and inline once what was written fills the screen.
+    fn click<W: Write>(
+        &mut self,
+        row: u16,
+        screen: &mut Inline<W>,
+        scene: &Scene,
+        size: Size,
+    ) -> io::Result<Step> {
+        let hit = if self.pager.is_some() {
+            // The chrome is fixed at the bottom of the alternate screen.
+            usize::from(row)
+                .checked_sub(size.height.saturating_sub(self.hits.len()))
+                .and_then(|at| self.hits.get(at).copied().flatten())
+        } else {
+            // Inline: the agent rows are the region's last rows.
+            let first = screen.region_len().saturating_sub(self.hits.len());
+            screen
+                .region_row(usize::from(row))
+                .and_then(|at| at.checked_sub(first))
+                .and_then(|at| self.hits.get(at).copied().flatten())
+        };
+        let Some(agent) = hit else {
+            return Ok(Step::Continue);
+        };
+        let was = self.picker.mode;
+        self.picker.key(PickKey::Click(agent), &Self::roster(scene));
+        self.crossed(was, screen)?;
+        self.shared.moved(self.picker.mode);
+        Ok(Step::Continue)
     }
 
     /// The agent whose transcript the picker has open.
@@ -163,6 +219,7 @@ impl Present {
     /// Who has the keys, for the status box's hints.
     fn held(&self, scene: &Scene, rows: bool) -> Held {
         match self.picker.mode {
+            _ if self.picker.confirm.is_some() => Held::Confirm,
             Mode::List => Held::List,
             Mode::Open => Held::Open,
             Mode::Off => Held::Prompt {
@@ -175,6 +232,8 @@ impl Present {
     /// The status box: its fields as the scene says, then what the
     /// session is doing and the keys that act now.
     fn status(&self, scene: &Scene, doing: &str, rows: usize, room: Room) -> [Line; 2] {
+        let asked = (self.picker.confirm).and_then(|agent| openview::asked(scene, agent));
+        let doing = asked.as_deref().unwrap_or(doing);
         let owes = scene.owes(AgentId::MAIN);
         let fields = Fields {
             agents: (rows > 0).then_some(rows),
@@ -217,42 +276,98 @@ impl Present {
             self.crossed(was, screen)?;
         }
         let only = self.opened();
-        if let Some(pager) = self.pager.as_mut() {
-            pager.title = only
-                .and_then(|agent| scene.agents.iter().find(|row| row.agent == agent))
-                .map(|row| {
-                    let keys: Vec<&str> = (status::hints(Held::Open).iter())
-                        .map(|hint| hint.text)
-                        .collect();
-                    format!("{} · {} · {}", row.name, row.status, keys.join(" · "))
-                });
-        }
-        if let Some(pager) = &self.pager {
+        if let Some(pager) = self.pager.take() {
             let recent = (self.paged_at).is_some_and(|at| now_ms.saturating_sub(at) < PAGER_MS);
             if recent && !self.page_key {
                 // Settle the clock so the loop sleeps until the next frame.
                 self.clock.painted(now_ms);
+                self.pager = Some(pager);
                 return Ok(None);
             }
-            let shown = pager.screen(
-                &writfold_harness_view::transcript::transcript(scene, room, only),
-                size.height,
-                screen.theme(),
-            );
+            let rows = writfold_harness_view::transcript::transcript(scene, room, only);
+            let shown = match only {
+                Some(agent) => self.open_screen(&pager, scene, agent, &rows, (size, doing), screen),
+                None => pager.screen(&rows, size.height, screen.theme()),
+            };
+            self.pager = Some(pager);
             screen.raw(&shown)?;
             self.clock.painted(now_ms);
             (self.paged_at, self.page_key) = (Some(now_ms), false);
             return Ok(Some(shown.len()));
         }
         let focus = self.picker.focus.filter(|_| self.picker.mode == Mode::List);
-        let agents = live::agent_rows(scene, room, focus);
+        let (agents, hits) = live::agent_rows_with(scene, room, focus);
+        self.hits = hits;
+        self.mouse(!agents.is_empty(), screen)?;
         let chrome = (PROMPT_ROWS.saturating_add(CHROME_ROWS)).saturating_add(agents.len());
         let rows = LIVE_ROWS.min(size.height.saturating_sub(chrome).max(1));
         let frame = self.composer.compose(scene, room, rows);
         let bar = self.status(scene, doing, roster.len(), room);
-        screen.paint(self.surface.frame(frame, room, bar, agents))?;
+        let to = Self::root(scene);
+        let to = (!self.hits.is_empty()).then_some(to.as_str());
+        screen.paint(self.surface.frame(frame, room, bar, agents, to))?;
         self.clock.painted(now_ms);
         Ok(Some(screen.last_bytes))
+    }
+
+    /// The name of the agent a submit goes to.
+    fn root(scene: &Scene) -> String {
+        (scene.agents.iter())
+            .find(|row| row.parent.is_none())
+            .map_or_else(|| "main".to_owned(), |row| row.name.clone())
+    }
+
+    /// Mouse reporting follows the agent rows: on while they show.
+    fn mouse<W: Write>(&mut self, want: bool, screen: &mut Inline<W>) -> io::Result<()> {
+        if want == self.mouse {
+            return Ok(());
+        }
+        self.mouse = want;
+        screen.raw(if want { MOUSE_ON } else { MOUSE_OFF })
+    }
+
+    /// An opened agent's screen: breadcrumb, transcript and the chrome.
+    fn open_screen<W: Write>(
+        &mut self,
+        pager: &Pager,
+        scene: &Scene,
+        agent: AgentId,
+        rows: &[Line],
+        (size, doing): (Size, &str),
+        screen: &Inline<W>,
+    ) -> String {
+        let room = self.room(size);
+        let focus = Some(agent);
+        let (agents, hits) = live::agent_rows_with(scene, room, focus);
+        self.hits = hits;
+        let name = (scene.agents.iter())
+            .find(|row| row.agent == agent)
+            .map_or("agent", |row| row.name.as_str());
+        let to = Self::root(scene);
+        let rows_below = self
+            .surface
+            .chrome(
+                room,
+                self.status(scene, "", self.hits.len(), room),
+                agents.clone(),
+                Some(&to),
+            )
+            .0
+            .len();
+        self.open_chrome = rows_below;
+        let page = size
+            .height
+            .saturating_sub(rows_below)
+            .saturating_sub(1)
+            .max(1);
+        let (top, end, following) = pager.window(rows.len(), page);
+        let from = top.saturating_add(1).min(end);
+        let words = openview::doing(name, (from, end, following), rows.len());
+        let crumb = openview::crumb(scene, agent, room);
+        let _ = doing;
+        let bar = self.status(scene, &words, self.hits.len(), room);
+        let (below, _) = self.surface.chrome(room, bar, agents, Some(&to));
+        pager.open_screen(&crumb, rows, &below, size.height, screen.theme())
     }
 
     /// Whether the pager or the picker has the keys.

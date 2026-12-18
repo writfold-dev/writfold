@@ -46,6 +46,10 @@ class Pane:
         for at, row in enumerate(rows):
             if row.startswith('❯'):
                 text = row[2:]
+                # An addressed prompt (`❯ To main │ draft`) shows the
+                # draft after its address.
+                if text.startswith('To ') and '│' in text:
+                    text = text.split('│', 1)[1][1:]
                 for rest in rows[at + 1:]:
                     if rest.startswith('─'):
                         return text.rstrip()

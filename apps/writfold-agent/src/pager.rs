@@ -16,8 +16,6 @@ use writfold_harness_view::line::{Line, Tone};
 pub struct Pager {
     /// The first row shown. Starts at the end, where the work is.
     top: Option<usize>,
-    /// The status line's text when one agent's transcript is open.
-    pub title: Option<String>,
 }
 
 impl Pager {
@@ -48,6 +46,47 @@ impl Pager {
         });
     }
 
+    /// The first row shown, the end of the rows shown, and whether the
+    /// view follows the end of `total` rows with `page` on screen.
+    pub fn window(&self, total: usize, page: usize) -> (usize, usize, bool) {
+        let last = total.saturating_sub(page);
+        let top = self.top.unwrap_or(last).min(last);
+        (top, top.saturating_add(page).min(total), top == last)
+    }
+
+    /// An opened agent's screen: the breadcrumb, a window of `rows`, then
+    /// the chrome (`below`) fixed at the bottom where it was inline.
+    pub fn open_screen(
+        &self,
+        crumb: &Line,
+        rows: &[Line],
+        below: &[Line],
+        height: usize,
+        theme: &Theme,
+    ) -> String {
+        let page = height.saturating_sub(below.len()).saturating_sub(1).max(1);
+        let (top, _, _) = self.window(rows.len(), page);
+        let mut out = String::from(BEGIN);
+        out.push_str("\x1b[H");
+        inline::row(&mut out, crumb, theme);
+        out.push_str("\r\n");
+        for index in top..top.saturating_add(page) {
+            match rows.get(index) {
+                Some(line) => inline::row(&mut out, line, theme),
+                None => out.push_str(CLEAR_ROW),
+            }
+            out.push_str("\r\n");
+        }
+        for (at, line) in below.iter().enumerate() {
+            inline::row(&mut out, line, theme);
+            if at.saturating_add(1) < below.len() {
+                out.push_str("\r\n");
+            }
+        }
+        out.push_str(END);
+        out
+    }
+
     /// One screen of `rows` with a status line, `height` rows in all.
     pub fn screen(&self, rows: &[Line], height: usize, theme: &Theme) -> String {
         let page = height.saturating_sub(1).max(1);
@@ -66,13 +105,10 @@ impl Pager {
         let from = top.saturating_add(1).min(end);
         let status = Line::new(
             Tone::Dim,
-            match &self.title {
-                Some(title) => format!("{title} · rows {from}–{end} of {}", rows.len()),
-                None => format!(
-                    "output · rows {from}–{end} of {} · ↑↓ j k · PgUp PgDn · g G · esc, q or ctrl+o closes",
-                    rows.len()
-                ),
-            },
+            format!(
+                "output · rows {from}–{end} of {} · ↑↓ j k · PgUp PgDn · g G · esc, q or ctrl+o closes",
+                rows.len()
+            ),
         );
         inline::row(&mut out, &status, theme);
         out.push_str(END);

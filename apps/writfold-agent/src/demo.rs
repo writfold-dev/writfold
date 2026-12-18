@@ -202,6 +202,9 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
         started: Instant::now(),
         next_beat: Duration::ZERO,
     };
+    if let Some(row) = term.cursor_row() {
+        screen.starts_at(row, term.size().1);
+    }
     let keys = edge::input(present.shared.clone());
     let mut done = false;
     present.clock.mark(Cause::Input);
