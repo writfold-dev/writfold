@@ -35,6 +35,33 @@ all input slices and keys, even an unresolved query. Identity interning,
 reading and sealing the journal and observing the adapter are not part of
 that proof. The console does not supply these observations.
 
+**The harness turn and general admission (#464).** `native::turn::step`
+is the whole decision of what may happen next in one agent's turn in the
+harness: the engine (`crates/writfold-harness`) does only what it answers.
+`Calculus/Turn.lean` proves, for every phase, input, call identity and
+bound: a call is dispatched only on its own `Judged(c, Pass)`
+(`dispatch_needs_pass`); a result is released only on its own record, and
+in every trace the two answers before a release that were not rejections
+are that call's record and dispatch (`release_needs_record`); a call being
+judged is answered, and its site's deadline refuses it
+(`every_call_answered`); an `Ask` or a deadline never dispatches, releases,
+requests the model or settles the turn (`undecided_never_passes`); a turn
+settles only on `StopJudged(Pass)` (`end_needs_stop`) and continues past a
+blocked stop at most `limit` times, whatever calls happen between
+(`stop_bounded`, through the trace invariant `reach_inv`); an interrupt
+ends any turn in progress; a rejected input changes nothing.
+`native::admit` generalises a direct read's admission to a call of any
+kind with the project's own hooks as a third closed site:
+`Calculus/Admit.lean` proves it passes exactly when every site passed
+(`admit_closed`), that a hook only narrows (`hooks_only_narrow`), and that
+with no hooks it is a direct read's (`admit_generalises_read`).
+`Conform/Turn.lean` links both extracted functions (`step_implements`,
+including the `u8` stop count, and `admit_implements`). The engine's
+bookkeeping around the step (which call is pending, how a site is
+consulted, what is recorded) is tested, not proved; the engine alone can
+make the `Permit` a `Dispatch` command carries (a private field and a test
+that it is made once, in `dispatch`).
+
 `crates/writfold-core` (no dependencies, `no_std` + `alloc`) holds the KB's
 decision kernels. Over the translation of the functions named in
 `[package.metadata.charon] start_from` (`proofs/Extracted/WritfoldCore/`, one

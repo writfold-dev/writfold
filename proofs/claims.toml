@@ -55,6 +55,39 @@ mutants = [
 [[claim]]
 crate = "writfold-core"
 file = "crates/writfold-core/src/native.rs"
+function = "admit"
+lean = "writfold_core.native.admit"
+theorems = ["Writfold.Core.Conform.admit_implements"]
+total = "Writfold.Core.Conform.admit_implements"
+mutants = ["admit-skip-hooks", "admit-hooks-open"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/turn.rs"
+function = "step"
+lean = "writfold_core.native.turn.step"
+theorems = ["Writfold.Core.Conform.step_implements"]
+total = "Writfold.Core.Conform.step_implements"
+mutants = [
+  "turn-dispatch-on-ask", "turn-release-on-returned", "turn-no-deadline-while-judging",
+  "turn-other-verdict", "turn-count-from-zero", "turn-settle-on-done",
+]
+
+# The stop bound's `blocked + 1` is guarded by `blocked < limit`: the total
+# theorem discharges the u8 addition.
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/turn.rs"
+function = "stop"
+lean = "writfold_core.native.turn.stop"
+theorems = ["Writfold.Core.Conform.turn_stop_spec"]
+total = "Writfold.Core.Conform.turn_stop_spec"
+subsumes = ["TAU-N001"]
+mutants = ["turn-unbounded-stop"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native.rs"
 function = "called"
 lean = "writfold_core.native.called"
 theorems = [

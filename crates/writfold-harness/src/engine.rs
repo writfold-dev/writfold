@@ -16,6 +16,8 @@ use crate::{
 use std::collections::BTreeMap;
 
 mod agents;
+
+pub use agents::Permit;
 mod turns;
 
 /// How often one turn may continue past a blocked stop.

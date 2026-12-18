@@ -4,9 +4,9 @@
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct AgentId(pub u32);
 
-/// One requested tool call, unique within a session.
-#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-pub struct CallId(pub u64);
+/// One requested tool call, unique within a session (the proved turn
+/// kernel's identity).
+pub use writfold_core::native::turn::CallId;
 
 impl AgentId {
     /// The main conversation.

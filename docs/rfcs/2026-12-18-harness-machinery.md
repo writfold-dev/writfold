@@ -262,23 +262,24 @@ are later (#479), after the core loop is settled.
 | Wrapping loses no character and never exceeds the width | tests over every width, then Kani | in the scaffold; #471 |
 | What the terminal shows | PTY and an independent emulator | #453 |
 
-**Verus.** Removed from the workspace on 21 November 2026. Owner decision,
-18 December 2026: Verus, and other verification tools, are back on the
-table. It is not adopted now: every property above has a cheaper carrier,
-and a second proof toolchain in the gate has a standing cost. It is the
-right tool for one kind of property that the others reach only in bounded
-form, an invariant of a Rust data structure for all sizes, and #482 names
-the first candidate (the intake's ordering invariant) and the evidence
-that would justify adding it. Creusot and Prusti are not proposed: they
-would overlap Aeneas on pure code and Kani on bounded code.
+**Verus.** Removed from the workspace on 21 November 2026 and not
+reintroduced. The owner reopened the question on 18 December 2026 and,
+the same day, asked for it to be dropped if it adds nothing: every
+property above has a carrier already in the toolchain, and a second proof
+toolchain in the gate has a standing cost. An unbounded invariant of a
+Rust data structure (for example the intake's ordering) is reached by
+keeping that data structure's decisions in the Aeneas-extracted kernel
+subset, or is stated as checked up to Kani's bound. Creusot and Prusti are
+not proposed either: they would overlap Aeneas on pure code and Kani on
+bounded code.
 
 ## What the scaffold contains (#463)
 
 On branch `design/harness-direction`:
 
 - `crates/writfold-harness`: `event` (events, commands, views), `engine`
-  (the step function, turns, agents, spawn and mail), `turn` (the kernel
-  stand-in and its exhaustive tests), `site` (the catalogue, powers,
+  (the step function, turns, agents, spawn and mail), `turn` (a re-export of
+  the proved kernel `writfold_core::native::turn`, #464), `site` (the catalogue, powers,
   deadlines, verdicts), `tool` (calls, outcomes, receipts, the tool trait),
   `bus`, `intake`, `port` (model, policy, tools), `drive` (a single-threaded
   driver), `mock` (scripted model, table policy, canned tools, the demo).
@@ -317,5 +318,7 @@ in it reads a KB.
   alone; Writfold is the toolchain and the harness. Recorded in the ring
   map.
 - 2026-12-18: Owner decision: Verus and other verification tools are on the
-  table again. Assignment above; Verus itself waits on #482.
+  table again. Assignment above.
+- 2026-12-18: Owner decision: drop Verus; the curated set (Lean over
+  Aeneas, TLA+, Kani, loom, Tauten) is the toolchain. #482 closed.
 - 2026-12-18: Accepted under the owner's accept-by-default rule.

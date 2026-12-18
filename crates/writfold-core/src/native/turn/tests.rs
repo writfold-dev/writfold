@@ -1,11 +1,20 @@
 //! Every input sequence up to a fixed length, checked against the laws in
-//! the module documentation. This is a preview of the theorems (#464), not
-//! a substitute: it bounds the length and the identities.
+//! the module documentation. The theorems in `proofs/Calculus/Turn.lean` hold
+//! for every length and identity; these keep the Rust tests honest on their own.
 use super::*;
+use alloc::{vec, vec::Vec};
 
 const LIMIT: u8 = 2;
 const A: CallId = CallId(1);
 const B: CallId = CallId(2);
+const IDLE: Turn = Turn {
+    phase: Phase::Idle,
+    blocked: 0,
+};
+
+fn at(phase: Phase) -> Turn {
+    Turn { phase, blocked: 0 }
+}
 
 fn inputs() -> Vec<Input> {
     let mut all = vec![Input::Prompt, Input::Done, Input::Expired, Input::Interrupt];
@@ -100,12 +109,12 @@ fn explore(turn: Turn, trace: &mut Vec<Row>, left: usize, all: &[Input]) {
 
 #[test]
 fn every_sequence_of_seven_inputs_keeps_the_laws() {
-    explore(Turn::IDLE, &mut Vec::new(), 6, &inputs());
+    explore(IDLE, &mut Vec::new(), 6, &inputs());
 }
 
 #[test]
 fn a_judged_call_is_dispatched_or_refused_or_the_turn_ends() {
-    let turn = Turn::IDLE.at(Phase::Judging(A));
+    let turn = at(Phase::Judging(A));
     for input in inputs() {
         let (next, output) = step(turn, input, LIMIT);
         let answered = matches!(
@@ -129,13 +138,10 @@ fn an_interrupt_ends_every_turn_in_progress() {
         Phase::Stopping,
     ];
     for phase in phases {
-        let (next, output) = step(Turn::IDLE.at(phase), Input::Interrupt, LIMIT);
-        assert_eq!(
-            (next, output),
-            (Turn::IDLE, Output::End(Ended::Interrupted))
-        );
+        let (next, output) = step(at(phase), Input::Interrupt, LIMIT);
+        assert_eq!((next, output), (IDLE, Output::End(Ended::Interrupted)));
     }
-    let (_, idle) = step(Turn::IDLE, Input::Interrupt, LIMIT);
+    let (_, idle) = step(IDLE, Input::Interrupt, LIMIT);
     assert_eq!(idle, Output::Reject);
 }
 
@@ -158,11 +164,11 @@ fn a_whole_turn_reaches_a_settled_end() {
             Output::End(Ended::Settled),
         ),
     ];
-    let mut turn = Turn::IDLE;
+    let mut turn = IDLE;
     for (input, expected) in script {
         let (next, output) = step(turn, input, LIMIT);
         assert_eq!(output, expected, "{input:?}");
         turn = next;
     }
-    assert_eq!(turn, Turn::IDLE);
+    assert_eq!(turn, IDLE);
 }

@@ -75,6 +75,8 @@ public import Extracted.WritfoldCore.Miss.Types
 public import Extracted.WritfoldCore.Native
 public import Extracted.WritfoldCore.Native.Read
 public import Extracted.WritfoldCore.Native.Read.Types
+public import Extracted.WritfoldCore.Native.Turn
+public import Extracted.WritfoldCore.Native.Turn.Types
 public import Extracted.WritfoldCore.Native.Types
 public import Extracted.WritfoldCore.Observe
 public import Extracted.WritfoldCore.Observe.Types

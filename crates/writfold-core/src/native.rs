@@ -1,8 +1,47 @@
 //! Native broker evidence (#452). This is a question about an already
 //! reconciled inventory, never permission to dispatch a call.
-use crate::guard::Fact;
+use crate::guard::{self, Decision, Fact};
+use crate::site::{self, Basis, Posture};
 
 pub mod read;
+pub mod turn;
+
+/// Admission of one call of any kind (#464): the six prerequisites of
+/// [`read::Authority`], then the delivery site, the rule site and the
+/// project's own hooks, each closed (an undecided site denies). A hook can
+/// only narrow what Core decided. An approval discharges only an `Ask` for
+/// this exact call; the host consumes it once under the writer.
+pub fn admit(
+    a: &read::Authority,
+    hooks: Basis,
+    call: Option<usize>,
+    approval: Option<usize>,
+) -> Decision {
+    let Some(key) = call else {
+        return Decision::Deny;
+    };
+    if !guard::all_met(&[
+        a.live,
+        a.decoded,
+        a.granted,
+        a.covered,
+        a.contained,
+        a.active,
+    ]) {
+        return Decision::Deny;
+    }
+    let delivery = site::decide(a.delivery, Posture::Deny);
+    let rules = site::decide(a.rules, Posture::Deny);
+    let own = site::decide(hooks, Posture::Deny);
+    let decision = guard::combine(guard::combine(delivery, rules), own);
+    if let Decision::Ask = decision
+        && let Some(answer) = approval
+        && answer == key
+    {
+        return Decision::Pass;
+    }
+    decision
+}
 
 /// One observation. Keys are positions in the same inspection's table of
 /// exact, resolved identities, not provider IDs or truncated digests.
@@ -50,9 +89,10 @@ pub fn called(key: Option<usize>, sealed: bool, rows: &[Observation]) -> Fact {
 #[cfg(test)]
 mod tests {
     use super::{
-        Fact,
+        Basis, Decision, Fact,
         Observation::{self, *},
-        called,
+        admit, called,
+        read::{self, Authority},
     };
     use alloc::vec::Vec;
 
@@ -86,5 +126,45 @@ mod tests {
     #[test]
     fn every_order_through_five_observations() {
         check(&mut Vec::new(), 5);
+    }
+
+    fn authority(rules: Basis) -> Authority {
+        Authority {
+            live: Fact::Met,
+            decoded: Fact::Met,
+            granted: Fact::Met,
+            covered: Fact::Met,
+            contained: Fact::Met,
+            active: Fact::Met,
+            delivery: Basis::NoMatch,
+            rules,
+        }
+    }
+
+    const BASES: [Basis; 6] = [
+        Basis::NoRules,
+        Basis::NoMatch,
+        Basis::Judged(Decision::Pass),
+        Basis::Judged(Decision::Ask),
+        Basis::Judged(Decision::Deny),
+        Basis::Undecided,
+    ];
+
+    #[test]
+    fn a_hook_only_narrows_and_no_hooks_is_a_direct_read() {
+        for rules in BASES {
+            let a = authority(rules);
+            for approval in [None, Some(1), Some(2)] {
+                let core = read::admit(&a, Some(1), approval);
+                assert_eq!(admit(&a, Basis::NoRules, Some(1), approval), core);
+                for hooks in BASES {
+                    if admit(&a, hooks, Some(1), approval) == Decision::Pass {
+                        assert_eq!(core, Decision::Pass, "{rules:?} {hooks:?}");
+                    }
+                }
+            }
+            assert_eq!(admit(&a, Basis::Undecided, Some(1), None), Decision::Deny);
+            assert_eq!(admit(&a, Basis::NoRules, None, Some(1)), Decision::Deny);
+        }
     }
 }

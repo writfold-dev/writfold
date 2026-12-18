@@ -102,7 +102,7 @@ impl Driver {
                     });
                 }
             }
-            Command::Dispatch { call } => self.run(&call, ports),
+            Command::Dispatch { permit } => self.run(permit.call(), ports),
         }
     }
 

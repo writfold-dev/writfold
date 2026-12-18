@@ -10,9 +10,8 @@
 //! to the same commands.
 //!
 //! The decision of *which* command follows *which* event for one agent's
-//! turn is [`turn::step`]. It is a stand-in written in kernel style: it
-//! moves to `writfold_core::native::turn` and is proved in Lean (#464)
-//! before this engine is wired to a real model or a real tool.
+//! turn is [`turn::step`], the kernel `writfold_core::native::turn`,
+//! translated by Charon/Aeneas and proved in Lean (#464).
 #![forbid(unsafe_code)]
 
 pub mod bus;
