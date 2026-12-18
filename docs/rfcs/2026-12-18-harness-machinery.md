@@ -216,7 +216,7 @@ and the budget is re-measured, not assumed.
 Owner decision, 18 December 2026: **Writfold Core** is everything Writfold
 was, and works alone. **Writfold** is the full toolchain: Core and the
 harness. The harness depends on Core. Core never depends on the harness,
-because Core must keep working inside harnesses the owner cannot replace.
+because Core must keep working inside harnesses its users cannot replace.
 
 | Ring | Package | Part of | Role |
 |---|---|---|---|
