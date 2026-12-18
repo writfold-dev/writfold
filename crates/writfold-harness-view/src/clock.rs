@@ -4,8 +4,9 @@
 //! With nothing dirty it asks for no wake at all, so an idle session costs
 //! no CPU.
 
-/// The least time between two frames caused by streams: 60 frames a second.
-pub const FRAME_INTERVAL_MS: u64 = 16;
+/// The least time between two frames caused by streams. 17 ms keeps a
+/// flood under 60 frames a second (16 ms would allow 62.5).
+pub const FRAME_INTERVAL_MS: u64 = 17;
 
 /// Why the scene changed.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -96,8 +97,9 @@ mod tests {
                 frames += 1;
             }
         }
-        assert_eq!(frames, 63);
+        assert_eq!(frames, 59);
+        assert!(frames <= 60);
         clock.mark(Cause::Stream);
-        assert_eq!(clock.sleep_ms(999), Some(9));
+        assert_eq!(clock.sleep_ms(999), Some(4));
     }
 }

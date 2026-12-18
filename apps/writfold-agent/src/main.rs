@@ -6,8 +6,10 @@
 mod console;
 mod core_policy;
 mod demo;
+mod edge;
 mod editor;
 mod inline;
+mod load;
 mod pin;
 mod refusal;
 mod script;
@@ -39,10 +41,10 @@ use writfold_kb::{
 )]
 struct Options {
     /// Project knowledge base. No implicit discovery.
-    #[arg(long, required_unless_present = "demo")]
+    #[arg(long, required_unless_present_any = ["demo", "load_test"])]
     kb: Option<PathBuf>,
     /// Explicit run ID from Core.
-    #[arg(long, required_unless_present = "demo", value_parser = clap::builder::NonEmptyStringValueParser::new())]
+    #[arg(long, required_unless_present_any = ["demo", "load_test"], value_parser = clap::builder::NonEmptyStringValueParser::new())]
     run: Option<String>,
     /// Print the handover packet (or, with --demo, the transcript) and exit.
     #[arg(long)]
@@ -51,6 +53,10 @@ struct Options {
     /// Reads no project and calls no provider.
     #[arg(long, conflicts_with_all = ["kb", "run"])]
     demo: bool,
+    /// Run the terminal's load test (#453) for this many simulated seconds
+    /// at 60 and 120 columns, without a terminal, and print the numbers.
+    #[arg(long, hide = true, conflicts_with_all = ["kb", "run", "demo"])]
+    load_test: Option<u64>,
     /// Drive a scripted model (no provider) through Core's policy at every
     /// site, with the `read` and `kb` tools, and print the transcript.
     #[arg(long, requires_all = ["kb", "run"])]
@@ -154,6 +160,9 @@ impl Query {
 }
 
 fn start(options: Options) -> io::Result<u8> {
+    if let Some(seconds) = options.load_test {
+        return load::print(seconds, &mut io::stdout().lock());
+    }
     let (Some(root), Some(run)) = (options.kb, options.run) else {
         if options.once {
             return demo::once(&mut io::stdout().lock());

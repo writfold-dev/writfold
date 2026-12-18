@@ -1,0 +1,238 @@
+//! The terminal's load test (#453), run without a terminal: the scene,
+//! the composer, the damage diff and the painter, on simulated time.
+//!
+//! The standard load: 16 agents streaming 200 tokens a second each (the
+//! main one runs a tool instead, which prints 10,000 lines a second and is
+//! replaced every ten seconds, so finished blocks reach the scrollback).
+//! Every millisecond the views due in it are applied and the frame clock
+//! is told; a frame is built and painted whenever the clock says it is
+//! due. A key every 97 ms asks for a frame at once.
+//!
+//! What it measures is the work this process does: applying views,
+//! composing and painting into a sink. It is a lower bound on key to
+//! painted cell: a terminal emulator's own time and the PTY are not in it
+//! (the PTY test in `tests/console.py` measures those).
+use crate::inline::Inline;
+use std::io;
+use std::time::Instant;
+use unicode_width::UnicodeWidthChar;
+use writfold_harness::{
+    event::View,
+    id::{AgentId, CallId},
+    tool::Status,
+};
+use writfold_harness_view::{
+    clock::{Cause, FRAME_INTERVAL_MS, FrameClock},
+    layout::Room,
+    live::Composer,
+    scene::Scene,
+};
+
+/// Agents streaming, the main one included.
+const AGENTS: u32 = 16;
+/// Tokens a second each agent streams.
+const TOKENS: u64 = 200;
+/// Lines a second the main agent's tool prints.
+const LINES: u64 = 10_000;
+/// How long one tool call runs before the next replaces it.
+const CALL_MS: u64 = 10_000;
+/// A key arrives this often.
+const KEY_MS: u64 = 97;
+/// Rows of the live region.
+const LIVE_ROWS: usize = 12;
+
+fn cells(letter: char) -> usize {
+    letter.width().unwrap_or(0)
+}
+
+/// The 50th, 95th and 99th percentiles, in microseconds.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Spread {
+    pub p50: u128,
+    pub p95: u128,
+    pub p99: u128,
+}
+
+fn spread(mut all: Vec<u128>) -> Spread {
+    all.sort_unstable();
+    let at = |pct: usize| {
+        let index = all.len().saturating_mul(pct) / 100;
+        all.get(index.min(all.len().saturating_sub(1)))
+            .copied()
+            .unwrap_or(0)
+    };
+    Spread {
+        p50: at(50),
+        p95: at(95),
+        p99: at(99),
+    }
+}
+
+/// One run's numbers.
+#[derive(Clone, Debug, Default)]
+pub struct Report {
+    pub width: usize,
+    pub seconds: u64,
+    pub frames: u64,
+    /// Frames a key asked for at once; the rest are paced stream frames.
+    pub key_frames: u64,
+    /// Composing and painting one frame.
+    pub build: Spread,
+    /// Applying one millisecond's views: one engine pass's share.
+    pub apply: Spread,
+    /// A key's frame: the pass it arrived in plus its frame's build.
+    pub key: Spread,
+    pub max_bytes: usize,
+}
+
+impl Report {
+    /// Paced frames a second, those a key asked for left out.
+    pub fn stream_frames_per_second(&self) -> u64 {
+        self.frames.saturating_sub(self.key_frames) / self.seconds.max(1)
+    }
+}
+
+fn views(ms: u64, call: CallId, out: &mut Vec<View>) {
+    for line in (ms * LINES / 1_000)..((ms + 1) * LINES / 1_000) {
+        out.push(View::CallOutput {
+            call,
+            chunk: format!(
+                "   Compiling crate-{} v0.1.{line} (/work/crates/crate-{})",
+                line % 97,
+                line % 97
+            ),
+        });
+    }
+    for agent in 1..AGENTS {
+        let due = |t: u64| (t * TOKENS + u64::from(agent) * 7) / 1_000;
+        for _ in due(ms)..due(ms + 1) {
+            out.push(View::Text {
+                agent: AgentId(agent),
+                text: "token ".to_owned(),
+            });
+        }
+    }
+}
+
+fn start_call(ms: u64, scene: &mut Scene) -> CallId {
+    let call = CallId(ms / CALL_MS + 1);
+    if call.0 > 1 {
+        scene.apply(&View::CallFinished {
+            call: CallId(call.0 - 1),
+            status: Status::Ok,
+            trailer: "# coverage=complete record=ledger:run".to_owned(),
+        });
+    }
+    scene.apply(&View::CallStarted {
+        agent: AgentId::MAIN,
+        call,
+        tool: "run".to_owned(),
+        subject: "cargo build".to_owned(),
+    });
+    call
+}
+
+fn micros(since: Instant) -> u128 {
+    since.elapsed().as_micros()
+}
+
+/// Run the standard load for `seconds` of simulated time at `width`.
+pub fn run(width: usize, seconds: u64) -> io::Result<Report> {
+    let mut scene = Scene::default();
+    for agent in 0..AGENTS {
+        scene.apply(&View::AgentAdded {
+            agent: AgentId(agent),
+            parent: (agent > 0).then_some(AgentId::MAIN),
+            name: format!("agent-{agent}"),
+        });
+    }
+    let mut composer = Composer::default();
+    let mut screen = Inline::new(io::sink());
+    let mut clock = FrameClock::new(FRAME_INTERVAL_MS);
+    let room = Room {
+        width,
+        measure: cells,
+    };
+    let (mut builds, mut applies, mut keys) = (Vec::new(), Vec::new(), Vec::new());
+    let mut report = Report {
+        width,
+        seconds,
+        ..Report::default()
+    };
+    let mut call = CallId(0);
+    let mut due = Vec::new();
+    for ms in 0..seconds.saturating_mul(1_000) {
+        let pass = Instant::now();
+        if ms % CALL_MS == 0 {
+            call = start_call(ms, &mut scene);
+        }
+        due.clear();
+        views(ms, call, &mut due);
+        for view in &due {
+            scene.apply(view);
+        }
+        clock.mark(Cause::Stream);
+        let key = ms % KEY_MS == 0;
+        if key {
+            clock.mark(Cause::Input);
+        }
+        let applied = micros(pass);
+        applies.push(applied);
+        if clock.due(ms) {
+            let built = Instant::now();
+            screen.paint(composer.compose(&scene, room, LIVE_ROWS))?;
+            let took = micros(built);
+            clock.painted(ms);
+            builds.push(took);
+            report.frames = report.frames.saturating_add(1);
+            report.max_bytes = report.max_bytes.max(screen.last_bytes);
+            if key {
+                keys.push(applied.saturating_add(took));
+                report.key_frames = report.key_frames.saturating_add(1);
+            }
+        }
+    }
+    report.build = spread(builds);
+    report.apply = spread(applies);
+    report.key = spread(keys);
+    Ok(report)
+}
+
+/// The load test at 60 and 120 columns, printed.
+pub fn print(seconds: u64, out: &mut impl io::Write) -> io::Result<u8> {
+    for width in [60, 120] {
+        let r = run(width, seconds)?;
+        writeln!(
+            out,
+            "width {} · {} s · {} frames, {} stream frames a second · build p50/p95/p99 {}/{}/{} µs · apply p99 {} µs · key p95/p99 {}/{} µs · max {} bytes a frame",
+            r.width,
+            r.seconds,
+            r.frames,
+            r.stream_frames_per_second(),
+            r.build.p50,
+            r.build.p95,
+            r.build.p99,
+            r.apply.p99,
+            r.key.p95,
+            r.key.p99,
+            r.max_bytes
+        )?;
+    }
+    Ok(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One simulated second of the standard load: frames are paced and
+    /// small. The latency budgets are checked by the release run, not here.
+    #[test]
+    fn the_standard_load_is_paced_and_small() -> io::Result<()> {
+        let r = run(60, 1)?;
+        println!("{r:?}");
+        assert!(r.stream_frames_per_second() <= 60);
+        assert!(r.max_bytes <= 16 * 1024, "{} bytes", r.max_bytes);
+        Ok(())
+    }
+}
