@@ -6,7 +6,7 @@
 //! through [`Shared`]: whether agent rows are shown (so `↓` on an empty
 //! prompt enters the list), and that the picker closed on its own because
 //! nothing is left to show.
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::sync::atomic::{AtomicBool, Ordering};
 use writfold_harness_view::picker::Key;
 

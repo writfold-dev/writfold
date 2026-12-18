@@ -1,9 +1,8 @@
-//! Operator console. No provider, tools or implicit current-run selection.
+//! The harness's inline terminal. No implicit current-run selection.
 //! `--demo` plays the harness scaffold with mocks and touches no project.
 //! `--script FILE` drives a scripted model through Core's real policy and
 //! the `read` and `kb` tools (#483).
 #![forbid(unsafe_code)]
-mod console;
 mod core_policy;
 mod demo;
 mod edge;
@@ -25,7 +24,6 @@ mod surface;
 mod terminal;
 mod theme;
 mod tools;
-mod view;
 
 use clap::Parser;
 use std::{
@@ -34,17 +32,12 @@ use std::{
     path::PathBuf,
     process::ExitCode,
 };
-use writfold_kb::{
-    self as kb, Request, Verb,
-    agents::{AgentVerb, Inspect},
-    gate::GateVerb,
-    plan::PlanVerb,
-};
+use writfold_kb::{self as kb, Request, Verb};
 
 #[derive(Parser)]
 #[command(
     version,
-    about = "Inspect a Writfold run (read-only development console)",
+    about = "Writfold native terminal (development)",
     after_help = "New project? Review `writfold kb init --help`, then `writfold kb checkpoint --help` to create a run. For existing work, list runs with `writfold kb runs --open --kb DIR`."
 )]
 struct Options {
@@ -106,9 +99,11 @@ struct Reading {
 }
 
 impl Project {
-    fn read(&self, query: Query) -> Reading {
+    fn packet(&self) -> Reading {
         let request = Request {
-            verb: query.verb(&self.run),
+            verb: Verb::Packet {
+                run: Some(self.run.clone()),
+            },
             kb: Some(self.root.clone()),
             cwd: self.cwd.clone(),
             budget: kb::DEFAULT_BUDGET,
@@ -141,48 +136,6 @@ impl Project {
                 text: editor::clean(&format!("Core: {error}")),
                 exit: error.exit_code(),
             },
-        }
-    }
-}
-
-enum Query {
-    Packet,
-    Plan,
-    Gates,
-    Find(String),
-    Profile(String),
-}
-
-impl Query {
-    fn parse(input: &str) -> Option<Self> {
-        let input = input.trim();
-        let (command, arg) = input.split_once(char::is_whitespace).unwrap_or((input, ""));
-        match (command, arg.trim()) {
-            ("/packet", "") => Some(Self::Packet),
-            ("/plan", "") => Some(Self::Plan),
-            ("/gates", "") => Some(Self::Gates),
-            ("/find", text) if !text.is_empty() => Some(Self::Find(text.into())),
-            ("/profile", name) if !name.is_empty() => Some(Self::Profile(name.into())),
-            _ => None,
-        }
-    }
-
-    fn verb(self, id: &str) -> Verb {
-        let run = Some(id.to_owned());
-        match self {
-            Self::Packet => Verb::Packet { run },
-            Self::Plan => Verb::Plan(PlanVerb::Status {
-                run,
-                repo: None,
-                gates: true,
-            }),
-            Self::Gates => Verb::Gate(GateVerb::Status { run, repo: None }),
-            Self::Find(text) => Verb::Find {
-                text,
-                filter: Default::default(),
-                signatures: false,
-            },
-            Self::Profile(id) => Verb::Agent(AgentVerb::Inspect(Inspect { id, repo: None })),
         }
     }
 }
@@ -236,17 +189,13 @@ fn start(options: Options) -> io::Result<u8> {
         run,
     };
     if options.once {
-        let reading = project.read(Query::Packet);
+        let reading = project.packet();
         io::stdout().lock().write_all(reading.text.as_bytes())?;
         return Ok(reading.exit);
     }
-    if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
-        return Err(io::Error::other(
-            "interactive mode needs a terminal; use --once",
-        ));
-    }
-    console::run(project)?;
-    Ok(0)
+    Err(io::Error::other(
+        "with --kb and --run, use --once, --script or --model; the terminal is --demo",
+    ))
 }
 
 /// A session ID no other session has: the process and the time.

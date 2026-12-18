@@ -11,7 +11,7 @@
 //! What it measures is the work this process does: applying views,
 //! composing and painting into a sink. It is a lower bound on key to
 //! painted cell: a terminal emulator's own time and the PTY are not in it
-//! (the PTY test in `tests/console.py` measures those).
+//! (the PTY test in `tests/inline.py` measures those).
 use crate::inline::Inline;
 use std::io;
 use std::time::Instant;

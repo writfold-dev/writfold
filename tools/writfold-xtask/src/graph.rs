@@ -228,53 +228,32 @@ fn sqlite_closure(name: &str) -> bool {
     )
 }
 
-/// The reviewed closure of ratatui 0.29 with only its crossterm backend:
-/// crossterm 0.28 with its signal, event-loop and platform crates,
-/// ratatui's layout solver and text-width crates, and the proc-macro
-/// crates they build with. Crates the rest of the workspace already
-/// resolves by name (`libc`, `bitflags`, `rustix`, `hashbrown`,
-/// `allocator-api2`, `wasi`, …) are not listed. Admitted only for
-/// `writfold-agent` (#487); `writfold` measures cells with `unicode-width`
-/// alone. Anywhere else it is an unclassified change.
+/// The reviewed closure of crossterm 0.28 (the harness terminal's input and
+/// raw mode): its signal, event-loop and platform crates. Crates the rest of
+/// the workspace already resolves by name (`libc`, `bitflags`, `rustix`, …)
+/// are not listed. Admitted only for `writfold-agent` (#487); `writfold`
+/// measures cells with `unicode-width` alone. Anywhere else it is an
+/// unclassified change.
 fn terminal_closure(name: &str) -> bool {
     [
-        "ratatui",
         "crossterm",
         "signal-hook",
         "winapi",
         "windows_",
         "windows-targets",
-        "darling",
-        "strum",
     ]
     .iter()
     .any(|prefix| name.starts_with(prefix))
         || matches!(
             name,
-            "cassowary"
-                | "castaway"
-                | "compact_str"
-                | "either"
-                | "heck"
-                | "ident_case"
-                | "indoc"
-                | "instability"
-                | "itertools"
-                | "lock_api"
+            "lock_api"
                 | "log"
-                | "lru"
                 | "mio"
                 | "parking_lot"
                 | "parking_lot_core"
-                | "paste"
                 | "redox_syscall"
-                | "rustversion"
-                | "ryu"
                 | "scopeguard"
-                | "static_assertions"
-                | "strsim"
                 | "unicode-segmentation"
-                | "unicode-truncate"
                 | "unicode-width"
         )
 }

@@ -7,10 +7,8 @@
 //! [`PASS_TIME`] of engine work before it paints, and sleeps on the queue
 //! with no timer when nothing is due, so an idle session wakes for nothing.
 use crate::editor::Draft;
+use crossterm::event::{self, Event as Key, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use pick::Shared;
-use ratatui::crossterm::event::{
-    self, Event as Key, KeyCode, KeyEvent, KeyEventKind, KeyModifiers,
-};
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, SyncSender};
 use std::time::Duration;
