@@ -69,6 +69,10 @@ Rendering the trailer text, `search`'s counted gaps and `kb`'s pass-through
   before a write is stale afterwards even if the write restored the bytes,
   which also makes a replayed edit (the same approval used twice) stale: the
   first application bumped the generation.
+  The check is a decision over what the host observed; it does not close
+  the window between the host's re-read and its rename against a writer
+  outside the harness. `spec/HarnessEdit.tla` (#455) showed that, so the
+  run's work tree has one writer.
 - **A size refusal instead of a panic.** An edit whose result could exceed
   `usize::MAX` bytes is refused (`Balk::Size`), and the internal copy stops
   rather than overflow, so every function is total.
