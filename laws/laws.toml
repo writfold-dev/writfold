@@ -122,6 +122,64 @@ laws = [
   "Calculus.Turn.verdict_needs_token",
 ]
 
+[[link]]
+function = "native.batch.step"
+implements = "Calculus.Batch.step"
+theorem = "Writfold.Core.Conform.batch_step_implements"
+laws = [
+  "Calculus.Batch.reject_identity", "Calculus.Batch.dispatch_needs_pass",
+  "Calculus.Batch.answered_cause", "Calculus.Batch.every_call_answered",
+  "Calculus.Batch.undecided_never_passes", "Calculus.Batch.verdict_needs_token",
+  "Calculus.Batch.batch_refused_whole", "Calculus.Batch.opened_bounded",
+  "Calculus.Batch.batch_bounded", "Calculus.Batch.interrupt_ends",
+  "Calculus.Batch.request_needs_all_answered", "Calculus.Batch.release_is_next",
+  "Calculus.Batch.release_in_call_order",
+]
+
+[[out]]
+function = "native.batch.empty"
+why = "the batch with no step in progress; proved inside batch_step_implements (batch_empty_spec)"
+
+[[out]]
+function = "native.batch.put"
+why = "one position of the batch set, a record update inside batch::step; proved inside batch_step_implements (batch_put_spec)"
+
+[[out]]
+function = "native.batch.open"
+why = "batch::step at a model step asking for calls (the bound); proved inside batch_step_implements (batch_open_spec)"
+
+[[out]]
+function = "native.batch.delegate"
+why = "batch::step moving one call by turn::step and landing it at its position; proved inside batch_step_implements (batch_delegate_spec)"
+
+[[out]]
+function = "native.batch.call"
+why = "batch::step for an event of one call; proved inside batch_step_implements (batch_call_spec)"
+
+[[out]]
+function = "native.batch.next"
+why = "batch::step releasing the next answer in call order, or asking the model again; proved inside batch_step_implements (batch_next_spec)"
+
+[[out]]
+function = "native.batch.interrupt"
+why = "batch::step closing every open call of the step; proved inside batch_step_implements (batch_interrupt_spec)"
+
+[[local]]
+type = "native.batch.Slot"
+why = "one position of a batch, not a KB sort; slotOf maps every slot with its exact phase and call"
+
+[[local]]
+type = "native.batch.Batch"
+why = "one model step's calls, an input of batch::step, not a word; batchOf keeps size, released count and every position"
+
+[[local]]
+type = "native.batch.Input"
+why = "what happened to a batch: an input of batch::step, not a word; batchInputOf keeps every position and call input"
+
+[[local]]
+type = "native.batch.Output"
+why = "what the engine must do next: the answer of batch::step, not a stored word; batchOutputOf keeps every call"
+
 [[out]]
 function = "native.turn.at"
 why = "the same turn in another phase, a record update inside turn::step; proved inside step_implements"

@@ -287,6 +287,85 @@ total = "Writfold.Core.Conform.turn_stop_spec"
 subsumes = ["TAU-N001"]
 mutants = ["turn-unbounded-stop"]
 
+# Several calls in one model step (#523): every slot index is guarded by the
+# size check the total theorem proves, and the released count moves by one only
+# below the size.
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/batch.rs"
+function = "step"
+lean = "writfold_core.native.batch.step"
+theorems = ["Writfold.Core.Conform.batch_step_implements"]
+total = "Writfold.Core.Conform.batch_step_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = []
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/batch.rs"
+function = "empty"
+lean = "writfold_core.native.batch.empty"
+theorems = ["Writfold.Core.Conform.batch_empty_spec"]
+total = "Writfold.Core.Conform.batch_empty_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["batch-empty-not-empty"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/batch.rs"
+function = "put"
+lean = "writfold_core.native.batch.put"
+theorems = ["Writfold.Core.Conform.batch_put_spec", "Writfold.Core.Conform.batch_put_total"]
+total = "Writfold.Core.Conform.batch_put_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["batch-put-ignores-position"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/batch.rs"
+function = "open"
+lean = "writfold_core.native.batch.open"
+theorems = ["Writfold.Core.Conform.batch_open_spec"]
+total = "Writfold.Core.Conform.batch_open_spec"
+mutants = ["batch-limit-ignored", "batch-capacity-ignored", "batch-second-open"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/batch.rs"
+function = "delegate"
+lean = "writfold_core.native.batch.delegate"
+theorems = ["Writfold.Core.Conform.batch_delegate_spec"]
+mutants = ["batch-answer-stays-live"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/batch.rs"
+function = "call"
+lean = "writfold_core.native.batch.call"
+theorems = ["Writfold.Core.Conform.batch_call_spec"]
+total = "Writfold.Core.Conform.batch_call_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["batch-position-past-size"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/batch.rs"
+function = "next"
+lean = "writfold_core.native.batch.next"
+theorems = ["Writfold.Core.Conform.batch_next_spec"]
+total = "Writfold.Core.Conform.batch_next_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["batch-request-early", "batch-release-last", "batch-skip-unanswered"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/batch.rs"
+function = "interrupt"
+lean = "writfold_core.native.batch.interrupt"
+theorems = ["Writfold.Core.Conform.batch_interrupt_spec"]
+total = "Writfold.Core.Conform.batch_interrupt_spec"
+mutants = ["batch-interrupt-first"]
+
 [[claim]]
 crate = "writfold-core"
 file = "crates/writfold-core/src/native.rs"

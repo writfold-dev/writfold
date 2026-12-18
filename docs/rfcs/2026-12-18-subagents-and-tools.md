@@ -65,7 +65,7 @@ row is proved or checked. Each row names its issue.
 
 | Kernel | Inputs → output | Issue |
 |---|---|---|
-| `native::turn::step`, batch form | `(Turn, Input, limit) → (Turn, Output)` with a bounded list of per-call phases | #523 |
+| `native::batch::step` (proved, #523: `Calculus.Batch`, `Conform.Batch`), over `native::turn::step` | `(Batch, Input, limit) → (Batch, Output)`: a bounded batch of positions, each moved by `turn::step` itself, released in position order; not yet wired into the engine | #523 |
 | `native::admit` with grants | site decisions, the agent's `Grants`, the call's `Effect` → `Decision` | #478 |
 | `native::grants::effect_of` | `(kind, kb verb class) → Effect`, total | #478 |
 | `native::budget::{child, spend, refund}` | `(parent left, asked) → child budget`; one request debits one unit | #525 |

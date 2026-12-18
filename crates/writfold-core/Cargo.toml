@@ -287,6 +287,7 @@ start_from = [
     "writfold_core::native::read::admit",
     "writfold_core::native::admit",
     "writfold_core::native::turn::step",
+    "writfold_core::native::batch::step",
     "writfold_core::native::policy::judge",
     "writfold_core::native::policy::escalate",
     "writfold_core::native::policy::prerequisite",
