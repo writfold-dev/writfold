@@ -1,23 +1,13 @@
-//! One exact edit (#455, `proofs/Calculus/Splice.lean`): replace the single
-//! occurrence of `before` in a file's current bytes by `after`, only when
-//! this session read the file at exactly these bytes and no write was
-//! recorded since. The kernel builds the resulting bytes; reading the file,
-//! hashing it, keeping the write generation and writing the result are the
-//! host's (tested).
-//!
-//! Laws (each a theorem in `Calculus.Splice`, linked by `apply_implements`):
-//! - `unique_exact`: an edit applies only when `before` is non-empty and
-//!   occurs exactly once (overlapping occurrences count).
-//! - `complement_unchanged`: the result is the bytes before the occurrence,
-//!   then `after`, then the bytes after it; nothing else moves.
-//! - `refuse_identity`: a refused edit leaves the file's bytes as they were.
-//! - `stale_refused`: an edit is refused unless the session's read has the
-//!   file's present digest (both non-empty) and present write generation,
-//!   so an earlier read cannot be replayed after a write, even one that
-//!   restored the same bytes.
-//!
-//! Several replacements as one edit, and a new file (#535), are in
-//! [`batch`].
+//! The occurrence search and freshness check an edit stands on (#455,
+//! `proofs/Calculus/Splice.lean`). The edit itself, one or several
+//! replacements within the bytes a session read, and a new file, is
+//! [`batch`] (#535); each helper here is proved inside its
+//! `apply_all_implements` (`splice_occurs_spec`, `splice_locate_spec`,
+//! `splice_copy_spec`, `splice_fresh_spec`). `fresh` is the first refusal:
+//! an edit is refused unless the session's read has the file's present
+//! digest (both non-empty) and present write generation, so an earlier
+//! read cannot be replayed after a write, even one that restored the same
+//! bytes.
 use crate::bytes;
 use alloc::vec::Vec;
 
@@ -49,13 +39,6 @@ pub enum Hits {
     Absent,
     One(usize),
     Many,
-}
-
-/// The kernel's answer: the file's new bytes, or why not.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum Splice {
-    Applied(Vec<u8>),
-    Refused(Balk),
 }
 
 /// Whether `before` occurs in `text` starting at `at`.
@@ -120,36 +103,6 @@ pub fn fresh(
         return Some(Balk::Stale);
     }
     None
-}
-
-/// Replace the one occurrence of `before` in `text` by `after`.
-pub fn apply(
-    text: &[u8],
-    before: &[u8],
-    after: &[u8],
-    seen: Option<&[u8]>,
-    seen_generation: u64,
-    now: &[u8],
-    generation: u64,
-) -> Splice {
-    if let Some(why) = fresh(seen, seen_generation, now, generation) {
-        return Splice::Refused(why);
-    }
-    if before.is_empty() {
-        return Splice::Refused(Balk::Empty);
-    }
-    if after.len() > usize::MAX - text.len() {
-        return Splice::Refused(Balk::Size);
-    }
-    match locate(text, before) {
-        Hits::Absent => Splice::Refused(Balk::Absent),
-        Hits::Many => Splice::Refused(Balk::Ambiguous),
-        Hits::One(at) => {
-            let out = copy(Vec::new(), text, 0, at);
-            let out = copy(out, after, 0, after.len());
-            Splice::Applied(copy(out, text, at + before.len(), text.len()))
-        }
-    }
 }
 
 pub mod batch;

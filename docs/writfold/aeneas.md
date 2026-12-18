@@ -66,13 +66,14 @@ that it is made once, in `dispatch`).
 
 **The harness's effect kernels (#455, #456, #468, #478;
 [RFC](../rfcs/2026-12-18-harness-effect-kernels.md)).** Proved before any
-tool is wired. `native::splice::apply` builds an edit's result bytes:
-`Calculus/Splice.lean` proves it applies only for a non-empty `before`
-occurring exactly once, overlapping occurrences counted
-(`unique_exact`), that nothing outside the occurrence moves
-(`complement_unchanged`), that a refusal leaves the file
-(`refuse_identity`) and that a read is fresh only at the file's present
-digest and write generation (`stale_refused`). `native::grants` computes a
+tool is wired. `native::splice::batch::apply_all` builds an edit's result bytes (one
+replacement or several, #535): `Calculus/Splice.lean` proves the file changes
+only if every replacement applied in order (`all_or_nothing`), each
+`before` occurs exactly once in the bytes it is applied to
+(`each_unique_exact`), it lies wholly within bytes the session read
+(`within_read`, `outside_refused`), and a create never overwrites
+(`create_needs_absent`); a read is fresh only at the file's present digest
+and write generation. `native::grants` computes a
 subagent's grants as a meet: `grants_narrow` (a child is allowed nothing its
 parent is not), `never_more_than_asked`, `spawn_needs_spawn` and
 `narrow_trans` (any depth). `native::run` admits a supervised command

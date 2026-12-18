@@ -172,16 +172,6 @@ mutants = ["splice-same-generation"]
 
 [[claim]]
 crate = "writfold-core"
-file = "crates/writfold-core/src/native/splice.rs"
-function = "apply"
-lean = "writfold_core.native.splice.apply"
-theorems = ["Writfold.Core.Conform.apply_implements"]
-total = "Writfold.Core.Conform.apply_implements"
-subsumes = ["TAU-N001"]
-mutants = ["splice-keep-before", "splice-allow-empty"]
-
-[[claim]]
-crate = "writfold-core"
 file = "crates/writfold-core/src/native/splice/batch.rs"
 function = "create"
 lean = "writfold_core.native.splice.batch.create"
