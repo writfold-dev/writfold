@@ -50,7 +50,8 @@ and `proofs/Calculus/Admit.lean` and their links in
 | `site::decide`, `site::stricter`, `guard::combine`, `guard::decide` | unchanged | proved, on `main` |
 | `native::called`, `native::read::{contract, extent}`, `packet::cut` | unchanged | proved, on `main` |
 | `native::effect::{record, reserve, recover}` | one admitted permit → one dispatch plan; a restart never dispatches again | in review under #452; kept, and composed under `turn::step` |
-| `splice::apply` | `(bytes, before, after) → bytes or refusal` | new, with the edit tool (#455) |
+| `native::splice::apply` | `(bytes, before, after, read, generation) → bytes or refusal` | proved, not wired ([effect kernels](2026-12-18-harness-effect-kernels.md), #455) |
+| `native::grants`, `native::run`, `native::receipt` | a child's grants; a command's admission and attribution; a read result's coverage | proved, not wired ([effect kernels](2026-12-18-harness-effect-kernels.md), #478, #456, #468) |
 | `guard::checkpoint::checkpoint_fresh` | `(ledger read, lines since the cut) → Fact` | proved (#474); not yet a requirement word in rule files |
 | `native::policy::judge` | `(pin, KB posture, site basis) → Decision` | proved (#483); not yet wired |
 | `native::policy::escalate` | `(decision, times refused, limit) → Decision` | proved (#483); not yet wired |
@@ -502,3 +503,7 @@ in-process subagents work (#458 after #478). Verus was dropped (owner,
   their consult's token (obligation on #483). `HarnessEdit` showed the
   simplified edit's re-check cannot close the window before the rename
   against an outside writer, so the run's work tree has one writer.
+- 2026-12-18: The effect kernels (edit, grants, supervised command, result
+  coverage) are proved before wiring in the
+  [effect kernels RFC](2026-12-18-harness-effect-kernels.md); the edit's
+  read check also binds the file's write generation.

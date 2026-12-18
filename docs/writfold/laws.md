@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=245 declared_out=233 remainder=0 of 478`
+`LAW_COVERAGE judged=253 declared_out=238 remainder=0 of 491`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1617,6 +1617,294 @@ kind_scope_unscoped (listed : List Kind) (r : Option Kind) : inKindScope false l
 
 - Implemented by: `rulescope.kind.in_kind_scope`
 - Caught by: `kindscope-law-unkeyed-skips`
+
+## One exact edit: a unique occurrence, nothing else moves, a stale read refuses
+
+From `proofs/Calculus/Splice.lean`.
+
+### `Calculus.Splice.mem_hits`
+
+A position is a hit exactly when the needle occurs there, and either the needle is non-empty or the position lies inside the text.
+
+```lean
+mem_hits {text before : List α} {i : Nat} : i ∈ hits text before ↔ OccursAt text before i ∧ (before ≠ [] ∨ i < text.length)
+```
+
+
+### `Calculus.Splice.unique_exact`
+
+An edit applies only to a non-empty `before` that occurs exactly once.
+
+```lean
+unique_exact (bound : Nat) (text before after : List α) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat) (r : List α) (h : apply bound text before after seen sg now g = .applied r) : before ≠ [] ∧ ∃ i, hits text before = [i]
+```
+
+- Implemented by: `native.splice.apply`
+- Caught by: `splice-law-ambiguous-applies`
+
+### `Calculus.Splice.complement_unchanged`
+
+Nothing outside the occurrence moves: the result is the bytes before it, `after`, then the bytes after it.
+
+```lean
+complement_unchanged (bound : Nat) (text before after : List α) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat) (r : List α) (h : apply bound text before after seen sg now g = .applied r) : ∃ i, OccursAt text before i ∧ r = text.take i ++ after ++ text.drop (i + before.length) ∧ text = text.take i ++ before ++ text.drop (i + before.length)
+```
+
+- Implemented by: `native.splice.apply`
+- Caught by: `splice-law-ambiguous-applies`, `splice-law-keep-before`
+
+### `Calculus.Splice.refuse_identity`
+
+A refused edit leaves the file's bytes as they were.
+
+```lean
+refuse_identity (bound : Nat) (text before after : List α) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat) (why : Balk) (h : apply bound text before after seen sg now g = .refused why) : written text (apply bound text before after seen sg now g) = text
+```
+
+- Implemented by: `native.splice.apply`
+- Caught by: `splice-law-refused-empties`
+
+### `Calculus.Splice.stale_refused`
+
+An edit is refused unless the session read the present bytes at the present write generation: a read cannot be replayed after a write, even one that restored the same bytes.
+
+```lean
+stale_refused (bound : Nat) (text before after : List α) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat) (r : List α) (h : apply bound text before after seen sg now g = .applied r) : seen = some now ∧ now ≠ [] ∧ sg = g
+```
+
+- Implemented by: `native.splice.apply`
+- Caught by: `splice-law-no-generation`
+
+## Grants: a subagent never holds what its parent lacks
+
+From `proofs/Calculus/Grants.lean`.
+
+### `Calculus.Grants.meet_exact`
+
+The meet allows an effect exactly when both sides do.
+
+```lean
+meet_exact (asked parent : Grants) (e : Effect) : meet asked parent e = true ↔ asked e = true ∧ parent e = true
+```
+
+- Implemented by: `native.grants.meet`
+- Caught by: `grants-law-join`
+
+### `Calculus.Grants.grants_narrow`
+
+Whatever a child is allowed, its parent is allowed.
+
+```lean
+grants_narrow (parent asked c : Grants) (h : child parent asked = some c) (e : Effect) (he : c e = true) : parent e = true
+```
+
+- Implemented by: `native.grants.child`
+- Caught by: `grants-law-any-parent`
+
+### `Calculus.Grants.never_more_than_asked`
+
+Whatever a child is allowed, it asked for.
+
+```lean
+never_more_than_asked (parent asked c : Grants) (h : child parent asked = some c) (e : Effect) (he : c e = true) : asked e = true
+```
+
+- Implemented by: `native.grants.child`
+- Caught by: `grants-law-any-parent`
+
+### `Calculus.Grants.spawn_needs_spawn`
+
+Only a parent allowed to spawn has a child.
+
+```lean
+spawn_needs_spawn (parent asked c : Grants) (h : child parent asked = some c) : parent .spawn = true
+```
+
+- Implemented by: `native.grants.child`
+- Caught by: `grants-law-any-parent`
+
+### `Calculus.Grants.narrow_trans`
+
+A descendant at any depth is allowed only what its first ancestor is.
+
+```lean
+narrow_trans (root : Grants) (asks : List Grants) (d : Grants) (h : descend root asks = some d) (e : Effect) (he : d e = true) : root e = true
+```
+
+- Derived: grants_narrow at each spawn of the line of descent, by induction: grants-law-any-parent breaks grants_narrow
+
+## One supervised command: admission within grants, attribution, no credit from a process
+
+From `proofs/Calculus/Run.lean`.
+
+### `Calculus.Run.readonly_never_runs`
+
+A read-only worker never runs a command.
+
+```lean
+readonly_never_runs (held : Grants) (c : Tri) (p : Uncontained) (w n : Bool) : admit .readOnly held c p w n = .refused .readOnly
+```
+
+- Implemented by: `native.run.admit`
+- Caught by: `run-law-readonly-runs`
+
+### `Calculus.Run.run_within_grants`
+
+A command runs only with `shell` held, and with write or network access exactly when it asked for it and holds it.
+
+```lean
+run_within_grants (worker : Worker) (held : Grants) (c : Tri) (p : Uncontained) (w n w' n' k : Bool) (h : admit worker held c p w n = .run w' n' k) : worker = .writer ∧ held .shell = true ∧ w' = w ∧ n' = n ∧ (w' = true → held .write = true) ∧ (n' = true → held .network = true)
+```
+
+- Implemented by: `native.run.admit`
+- Caught by: `run-law-readonly-runs`
+
+### `Calculus.Run.contained_unless_granted`
+
+A command runs uncontained only when containment is not met and the policy is an explicit grant that was given; it runs contained exactly when containment is met.
+
+```lean
+contained_unless_granted (worker : Worker) (held : Grants) (c : Tri) (p : Uncontained) (w n w' n' k : Bool) (h : admit worker held c p w n = .run w' n' k) : (k = true ↔ c = .yes) ∧ (k = false → p = .grant true)
+```
+
+- Implemented by: `native.run.admit`
+- Caught by: `run-law-uncontained-default`
+
+### `Calculus.Run.refuse_mode_contained`
+
+Under the default policy a command never runs uncontained.
+
+```lean
+refuse_mode_contained (worker : Worker) (held : Grants) (c : Tri) (w n w' n' k : Bool) (h : admit worker held c .refuse w n = .run w' n' k) : k = true ∧ c = .yes
+```
+
+- Implemented by: `native.run.admit`
+- Derived: contained_unless_granted at the default policy: run-law-uncontained-default breaks it
+
+### `Calculus.Run.violation_survives_gap`
+
+A violating change is a violation even if the inventory is incomplete.
+
+```lean
+violation_survives_gap (changes : List Landed) (complete write : Bool) (l : Landed) (hl : l ∈ changes) (hv : Violates write l) : attribution changes complete write = .violation
+```
+
+- Implemented by: `native.run.attribute`
+- Caught by: `run-law-no-violation`
+
+### `Calculus.Run.clean_needs_complete`
+
+A command is reported as having changed nothing only from a complete inventory with no change in it.
+
+```lean
+clean_needs_complete (changes : List Landed) (complete write : Bool) (h : attribution changes complete write = .clean) : complete = true ∧ changes = []
+```
+
+- Implemented by: `native.run.attribute`
+- Caught by: `run-law-gap-clean`
+
+### `Calculus.Run.run_never_credits`
+
+A command's outcome is never gate credit, whatever it printed or exited.
+
+```lean
+run_never_credits : credits .command = false
+```
+
+- Implemented by: `native.run.credits`
+- Caught by: `run-law-command-credits`
+
+### `Calculus.Run.credit_is_gate`
+
+Gate credit comes only from Core's gate path.
+
+```lean
+credit_is_gate (p : Producer) (h : credits p = true) : p = .gate
+```
+
+- Implemented by: `native.run.credits`
+- Caught by: `run-law-command-credits`
+
+## What a read's result may claim: a gap stays a gap, a range is never the whole file
+
+From `proofs/Calculus/Cover.lean`.
+
+### `Calculus.Cover.gap_stays_gap`
+
+A reply that is not exactly the selected bytes is a gap.
+
+```lean
+gap_stays_gap (source : List α) (w : Span) (reported : Option Span) (size : Nat) (text : List α) (h : extent source w reported size text = false) : cover source w reported size text = .unknown
+```
+
+- Implemented by: `native.receipt.cover`
+- Caught by: `receipt-law-gap-part`
+
+### `Calculus.Cover.range_never_whole`
+
+A range that does not run from byte zero to the file's size never claims the whole file.
+
+```lean
+range_never_whole (source : List α) (w : Span) (reported : Option Span) (size : Nat) (text : List α) (h : w.first ≠ 0 ∨ w.last ≠ source.length) : cover source w reported size text ≠ .whole
+```
+
+- Implemented by: `native.receipt.cover`
+- Caught by: `receipt-law-range-whole`
+
+### `Calculus.Cover.whole_is_source`
+
+A whole coverage is exactly the whole file, returned byte for byte.
+
+```lean
+whole_is_source (source : List α) (w : Span) (reported : Option Span) (size : Nat) (text : List α) (h : cover source w reported size text = .whole) : text = source
+```
+
+- Implemented by: `native.receipt.cover`
+- Caught by: `receipt-law-range-whole`
+
+### `Calculus.Cover.left_exact`
+
+A part names exactly the bytes left out, and what was returned and what was left make up the file.
+
+```lean
+left_exact (source : List α) (w : Span) (reported : Option Span) (size : Nat) (text : List α) (n : Nat) (h : cover source w reported size text = .part n) : n + text.length = source.length
+```
+
+- Implemented by: `native.receipt.cover`
+- Caught by: `receipt-law-gap-part`
+
+### `Calculus.Cover.unknown_never_saw`
+
+A result with an unknown coverage never witnesses `saw:`.
+
+```lean
+unknown_never_saw (recorded whole : Bool) : saw .unknown recorded whole = false
+```
+
+- Implemented by: `native.receipt.saw`
+- Caught by: `receipt-law-unknown-meets`
+
+### `Calculus.Cover.unrecorded_never_saw`
+
+A result with no record never witnesses `saw:`.
+
+```lean
+unrecorded_never_saw (c : Cover) (whole : Bool) : saw c false whole = false
+```
+
+- Implemented by: `native.receipt.saw`
+- Caught by: `receipt-law-saw-unrecorded`
+
+### `Calculus.Cover.whole_needs_whole`
+
+A requirement for the whole file needs a whole coverage.
+
+```lean
+whole_needs_whole (c : Cover) (recorded : Bool) (h : saw c recorded true = true) : c = .whole
+```
+
+- Implemented by: `native.receipt.saw`
+- Caught by: `receipt-law-part-meets-whole`, `receipt-law-unknown-meets`
 
 ## Referents and the asset boundary (laws R and A)
 
@@ -5935,12 +6223,20 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `miss.propose` | `Calculus.nameable` | `Writfold.Core.Conform.propose_implements` |
 | `native.admit` | `Calculus.admitCall` | `Writfold.Core.Conform.admit_implements` |
 | `native.called` | `Calculus.Native.called` | `Writfold.Core.Conform.called_implements` |
+| `native.grants.child` | `Calculus.Grants.child` | `Writfold.Core.Conform.child_implements` |
+| `native.grants.meet` | `Calculus.Grants.meet` | `Writfold.Core.Conform.meet_implements` |
 | `native.policy.escalate` | `Calculus.SitePolicy.escalate` | `Writfold.Core.Conform.escalate_implements` |
 | `native.policy.judge` | `Calculus.SitePolicy.judge` | `Writfold.Core.Conform.site_judge_implements` |
 | `native.policy.prerequisite` | `Calculus.SitePolicy.prerequisite` | `Writfold.Core.Conform.prerequisite_implements` |
 | `native.read.admit` | `Calculus.Native.admit` | `Writfold.Core.Conform.read_admit_implements` |
 | `native.read.contract` | `Calculus.Native.contract` | `Writfold.Core.Conform.contract_implements` |
 | `native.read.extent` | `Calculus.Native.extent` | `Writfold.Core.Conform.extent_implements` |
+| `native.receipt.cover` | `Calculus.Cover.cover` | `Writfold.Core.Conform.cover_implements` |
+| `native.receipt.saw` | `Calculus.Cover.saw` | `Writfold.Core.Conform.saw_implements` |
+| `native.run.admit` | `Calculus.Run.admit` | `Writfold.Core.Conform.run_admit_implements` |
+| `native.run.attribute` | `Calculus.Run.attribution` | `Writfold.Core.Conform.attribute_implements` |
+| `native.run.credits` | `Calculus.Run.credits` | `Writfold.Core.Conform.credits_implements` |
+| `native.splice.apply` | `Calculus.Splice.apply` | `Writfold.Core.Conform.apply_implements` |
 | `native.turn.step` | `Calculus.Turn.step` | `Writfold.Core.Conform.step_implements` |
 | `ontology.asset_fields.field_problem` | `Calculus.assetFields` | `Writfold.Core.Conform.asset_fields_implements` |
 | `ontology.candidates.check` | `Calculus.Ontology.check` | `Writfold.Core.Conform.wf_check_implements` |
@@ -6104,7 +6400,7 @@ Each permissive default a policy can leave open (#394, rule 9): the values that
 stand open or soak, what passes while it is open (the sentence `kb policy` prints),
 and the theorem that says what the absent key does.
 
-`DEFAULT_COVERAGE rows=12 judged=5 declared_out=23 remainder=0 of 28`
+`DEFAULT_COVERAGE rows=12 judged=5 declared_out=24 remainder=0 of 29`
 
 | Key | Where | Stands open | Soaks | What passes | Theorems |
 |---|---|---|---|---|---|
@@ -6205,6 +6501,11 @@ and the theorem that says what the absent key does.
 | `invoke.first_unmet` | names the lowest unmet need, the refusal's index; prepare decides (first_unmet_spec) |
 | `miss.accept` | whether an accepted alias proposal writes: miss::propose (linked) rechecked, under the target's pin, by cases over the owner (apply_iff, retry_iff) |
 | `miss.found` | the scan of the first five hits inside miss::propose, linked through it (found_spec) |
+| `native.grants.allows` | a grant set applied to one effect: the calculus's Grants is that function (grantsOf); proved by allows_implements |
+| `native.splice.copy` | appending a clamped slice, how splice::apply builds its result; proved inside apply_implements (splice_copy_spec) |
+| `native.splice.fresh` | whether the session's read is of the present file, splice::apply's first refusal; proved inside apply_implements (splice_fresh_spec) |
+| `native.splice.locate` | the first occurrence and whether there is another, splice::apply's search; proved inside apply_implements (splice_locate_spec) |
+| `native.splice.occurs` | whether the needle occurs at one position, a step of splice::apply's search; proved inside apply_implements (splice_occurs_spec) |
 | `native.turn.CallId` | a host-assigned call identity, a u64 the kernel compares and never interprets |
 | `native.turn.at` | the same turn in another phase, a record update inside turn::step; proved inside step_implements |
 | `native.turn.ended` | the idle turn and its end, one answer of turn::step; proved inside step_implements |

@@ -23,6 +23,11 @@ refused when the file changed since it was read (#455). The private sealed
 candidate described below waits until that edit has been used. Commands
 stay separate from named gates (#456), contained as the direction RFC says.
 
+**Amended 18 December 2026** by the [effect kernels](2026-12-18-harness-effect-kernels.md):
+`splice` (`unique_exact`, `complement_unchanged`) and `exit_not_receipt`
+(as `run_never_credits`) are proved, with command admission and attribution;
+`publish`, `recover` and the sealed candidate are not.
+
 ## Proof obligations
 
 Use the [common proof gates](2026-12-16-native-agent.md#proof-obligations).
@@ -183,3 +188,5 @@ and Core when the needed primitive or supporting evidence is missing.
   recovery path for review. No dependency on an external editing engine.
 - 2026-12-16: Accepted for staged implementation after witnessed reads. Keep the writer disabled until its recovery and containment controls pass.
 - 2026-12-18: Amended by the harness direction RFC: the first edit applies in the run's work tree under a read-digest check; the sealed candidate is deferred, not withdrawn.
+- 2026-12-18: Splice, command admission, attribution and "a process never
+  mints a receipt" proved in the effect kernels RFC.
