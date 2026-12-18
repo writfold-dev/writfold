@@ -35,16 +35,18 @@ scope, this one decides; each carries a dated note saying so. The machinery
 
 ## Proof obligations
 
-These are requirements, not results. The scaffold (#463) contains a
-**stand-in** for the turn kernel in `crates/writfold-harness/src/turn.rs`
-with exhaustive tests; it is not proved and it is not in Core.
+These were requirements when written. The turn kernel and general
+admission are now proved (#464): `writfold_core::native::turn::step` and
+`writfold_core::native::admit`, with the laws in `proofs/Calculus/Turn.lean`
+and `proofs/Calculus/Admit.lean` and their links in
+`proofs/Writfold/Conform/Turn.lean`. The rest below is still owed.
 
 ### 1. Kernels in `crates/writfold-core`
 
 | Kernel | Inputs → output | State |
 |---|---|---|
-| `native::turn::step` | `(Turn, Input, limit) → (Turn, Output)` | new (#464); stand-in in the scaffold |
-| `native::admit` | site decisions for one call of any kind → `Decision` | generalises the proved `native::read::admit` (#464) |
+| `native::turn::step` | `(Turn, Input, limit) → (Turn, Output)` | proved (#464) |
+| `native::admit` | site decisions for one call of any kind → `Decision` | proved (#464); `Calculus.admitCall`, which is `Native.admit` with no hooks |
 | `site::decide`, `site::stricter`, `guard::combine`, `guard::decide` | unchanged | proved, on `main` |
 | `native::called`, `native::read::{contract, extent}`, `packet::cut` | unchanged | proved, on `main` |
 | `native::effect::{record, reserve, recover}` | one admitted permit → one dispatch plan; a restart never dispatches again | in review under #452; kept, and composed under `turn::step` |
@@ -418,3 +420,10 @@ in-process subagents work (#458 after #478). Verus (#482).
 - 2026-12-18: Accepted under the owner's accept-by-default rule. The owner
   reviews, amends or rejects afterwards. Flows (#472) wait for the owner's
   description of the flow in use.
+- 2026-12-18: #464 proved the turn kernel and general admission. Two
+  statements were sharpened while proving them: `every_call_answered` also
+  says a judged call's deadline refuses it (the "drop the `Expired` arm"
+  mutant breaks nothing else), and `stop_bounded` is proved through a
+  trace invariant (`reach_inv`) that the "count from zero" mutant breaks.
+  The calculus name `Calculus.admit` was taken by the action/requirement
+  admission, so general admission is `Calculus.admitCall`.

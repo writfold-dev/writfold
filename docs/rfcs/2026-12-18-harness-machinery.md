@@ -277,8 +277,8 @@ would overlap Aeneas on pure code and Kani on bounded code.
 On branch `design/harness-direction`:
 
 - `crates/writfold-harness`: `event` (events, commands, views), `engine`
-  (the step function, turns, agents, spawn and mail), `turn` (the kernel
-  stand-in and its exhaustive tests), `site` (the catalogue, powers,
+  (the step function, turns, agents, spawn and mail), `turn` (a re-export of
+  the proved kernel `writfold_core::native::turn`, #464), `site` (the catalogue, powers,
   deadlines, verdicts), `tool` (calls, outcomes, receipts, the tool trait),
   `bus`, `intake`, `port` (model, policy, tools), `drive` (a single-threaded
   driver), `mock` (scripted model, table policy, canned tools, the demo).

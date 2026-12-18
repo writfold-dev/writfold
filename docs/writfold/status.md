@@ -26,7 +26,7 @@ its [store rehearsal](../guide/stores.md) uses a stand-in.
 |---|---|
 | `writfold` | the offline Core binary |
 | `writfold-agent` | separate [development console](../../apps/writfold-agent/README.md); read-only Core inspection, no provider or tool dispatch. `--demo` plays the harness scaffold with mocks |
-| `writfold-harness` | harness engine scaffold ([machinery RFC](../rfcs/2026-12-18-harness-machinery.md)): events in, commands out, a stand-in turn step, mail, intake, mocks. No IO, no Core policy wired |
+| `writfold-harness` | harness engine scaffold ([machinery RFC](../rfcs/2026-12-18-harness-machinery.md)): events in, commands out, the proved turn step (`writfold_core::native::turn`, #464), mail, intake, mocks. No IO, no Core policy wired |
 | `writfold-harness-view` | harness presentation model scaffold: scene, layout, live region, damage, frame clock. No terminal IO |
 | `writfold-app` | the `kb` verbs' argument handling and output |
 | `writfold-kb` | the KB: layout, index, reads, writes, runs, gates, plans, deliveries, guards and hooks |
