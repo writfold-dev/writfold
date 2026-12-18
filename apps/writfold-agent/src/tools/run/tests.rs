@@ -26,6 +26,7 @@ fn tool(name: &str) -> Result<Run, String> {
         held: crate::tools::SESSION_GRANTS,
         seen: Seen::default(),
         retained: crate::tools::Retained::default(),
+        stops: Arc::default(),
     })
 }
 
@@ -165,5 +166,47 @@ fn output_a_call_cut_is_retained_and_read_back_whole() -> TestResult {
     // Output that fits is shown whole and keeps nothing.
     let small = run.run(&call("echo hi", serde_json::json!({})), &mut |_| {});
     assert!(!small.text.contains("retained"), "{}", small.text);
+    Ok(())
+}
+
+#[test]
+fn a_stop_ends_the_command_and_every_descendant_and_reports_the_changes_as_unknown() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    let run = tool("cancel")?;
+    let line = "echo x > src/part.rs; sleep 4244 & sleep 4244; echo never";
+    let asked = call(line, serde_json::json!({"write": true, "timeout_s": 600}));
+    // The supervisor's thread holds a handle and stops the call once the
+    // command is really running.
+    let (stops, part) = (Arc::clone(&run.stops), run.tree.join("src/part.rs"));
+    let supervisor = std::thread::spawn(move || {
+        let started = Instant::now();
+        while !part.exists() && started.elapsed() < Duration::from_secs(20) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        stops.stop(CallId(1));
+    });
+    let stopped = run.run(&asked, &mut |_| {});
+    supervisor
+        .join()
+        .map_err(|_| "the supervisor panicked".to_owned())?;
+    assert_eq!(stopped.status, Status::Error);
+    assert!(
+        stopped.text.contains("stopped by the operator") && !stopped.text.contains("never"),
+        "{}",
+        stopped.text
+    );
+    assert!(
+        stopped.text.contains("what it changed on disk is unknown"),
+        "{}",
+        stopped.text
+    );
+    std::thread::sleep(Duration::from_millis(300));
+    let left = std::process::Command::new("pgrep")
+        .args(["-f", "sleep 4244"])
+        .output()
+        .map_err(|e| e.to_string())?;
+    assert!(left.stdout.is_empty(), "a descendant outlived the stop");
     Ok(())
 }

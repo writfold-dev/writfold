@@ -51,6 +51,16 @@ impl Driver {
         self.queue.push_back(event);
     }
 
+    /// Queue the time the edge sampled. Time only moves forward, so a tick
+    /// still waiting at the back of the queue is replaced by the newer one
+    /// instead of piling up behind slow work.
+    pub fn push_time(&mut self, now_ms: u64) {
+        match self.queue.back_mut() {
+            Some(Event::Tick { now_ms: waiting }) => *waiting = (*waiting).max(now_ms),
+            _ => self.queue.push_back(Event::Tick { now_ms }),
+        }
+    }
+
     pub fn idle(&self) -> bool {
         self.queue.is_empty()
     }
@@ -137,6 +147,11 @@ impl Driver {
                 }
             }
             Command::Dispatch { permit } => self.run(permit.call(), ports),
+            Command::Cancel { call } => {
+                if let Some(tool) = ports.tools.find(&call.tool) {
+                    tool.cancel(&call);
+                }
+            }
         }
     }
 
@@ -216,6 +231,21 @@ mod tests {
                 matches!(view, View::CallFinished { status, .. } if *status == Status::Error)
             })
             .count()
+    }
+
+    #[test]
+    fn waiting_ticks_coalesce_and_only_move_forward() {
+        let mut driver = Driver::default();
+        driver.push_time(5);
+        driver.push_time(3);
+        driver.push_time(9);
+        assert_eq!(driver.queue.len(), 1);
+        assert_eq!(driver.queue.front(), Some(&Event::Tick { now_ms: 9 }));
+        driver.push(Event::Interrupt {
+            agent: crate::id::AgentId::MAIN,
+        });
+        driver.push_time(10);
+        assert_eq!(driver.queue.len(), 3);
     }
 
     #[test]

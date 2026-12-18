@@ -13,11 +13,16 @@
 //! descendant and returns an error, never nothing.
 mod inventory;
 mod sandbox;
+pub mod stops;
 
 use super::retain::{RETAIN, Retained};
 use super::{failed, landed};
 use crate::seen::Seen;
 use std::path::PathBuf;
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
 use std::time::{Duration, Instant};
 use writfold_core::guard::Fact;
 use writfold_core::native::grants::Grants;
@@ -42,6 +47,10 @@ pub struct Run {
     pub seen: Seen,
     /// Where output a call cut is kept, to be read as `result:<call>`.
     pub retained: Retained,
+    /// Stop flags of the commands now running (#529).
+    /// Shared, so the edge's supervisor thread can hold a handle while the
+    /// driver's thread is blocked in `run`.
+    pub stops: Arc<stops::Stops>,
 }
 
 /// What the call asked for.
@@ -97,6 +106,8 @@ fn drain(
 enum Ended {
     Exited(Option<i32>),
     TimedOut,
+    /// The operator stopped it (#529).
+    Cancelled,
     NotStarted(String),
 }
 
@@ -106,6 +117,7 @@ fn supervise(
     mut cmd: std::process::Command,
     timeout: Duration,
     kept_as: Option<(&Retained, CallId)>,
+    stop: &Arc<AtomicBool>,
 ) -> (Ended, String) {
     let mut child = match cmd.spawn() {
         Ok(child) => child,
@@ -117,7 +129,7 @@ fn supervise(
     let ended = loop {
         match child.try_wait() {
             Ok(Some(status)) => break Ended::Exited(status.code()),
-            Ok(None) if start.elapsed() >= timeout => {
+            Ok(None) if start.elapsed() >= timeout || stop.load(Ordering::SeqCst) => {
                 // The sandbox's process namespace ends with it: every
                 // descendant is stopped too.
                 #[expect(
@@ -130,7 +142,11 @@ fn supervise(
                     reason = "reaping only; the timeout is reported"
                 )]
                 let _ = child.wait();
-                break Ended::TimedOut;
+                break if stop.load(Ordering::SeqCst) {
+                    Ended::Cancelled
+                } else {
+                    Ended::TimedOut
+                };
             }
             Ok(None) => std::thread::sleep(Duration::from_millis(10)),
             Err(why) => break Ended::NotStarted(why.to_string()),
@@ -200,6 +216,10 @@ impl Tool for Run {
         Kind::Shell
     }
 
+    fn cancel(&self, call: &Call) {
+        self.stops.stop(call.id);
+    }
+
     fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
         let want = asked(&call.args);
         let contained = if sandbox::available() {
@@ -226,12 +246,18 @@ impl Tool for Run {
             return failed("the work tree or the KB cannot be resolved".into());
         };
         let before = inventory::take(&tree);
+        let stop = self.stops.flag(call.id);
         let (ended, mut text) = supervise(
             sandbox::command(&tree, &kb, &call.subject, write, network),
             want.timeout,
             Some((&self.retained, call.id)),
+            &stop,
         );
+        self.stops.done(call.id);
+        // The tree is taken after the kill. What a stopped command changed
+        // is never claimed to be complete.
         let after = inventory::take(&tree);
+        let cut = matches!(ended, Ended::Cancelled);
         let changed = inventory::changed(&before, &after);
         for path in &changed {
             self.seen.moved(&tree.join(path));
@@ -240,7 +266,7 @@ impl Tool for Run {
             .iter()
             .map(|path| landed(path, &tree, &kb))
             .collect();
-        let attributed = attribute(&places, before.complete && after.complete, write);
+        let attributed = attribute(&places, before.complete && after.complete && !cut, write);
         report(ended, attributed, &changed, &mut text)
     }
 }
@@ -261,6 +287,12 @@ fn report(
         }
         Ended::TimedOut => {
             text.push_str("\ntimed out: the command and every process it started were stopped\n");
+            Status::Error
+        }
+        Ended::Cancelled => {
+            text.push_str(
+                "\nstopped by the operator: the command and every process it started were stopped\n",
+            );
             Status::Error
         }
         Ended::NotStarted(why) => return failed(format!("the command did not start: {why}")),

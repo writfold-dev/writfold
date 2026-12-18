@@ -50,6 +50,10 @@ pub(crate) struct Agent {
     pub tokens: u64,
     /// The prompt submitted and not yet passed by its site.
     pub prompt: Option<String>,
+    /// Calls that were running when this agent's turn was interrupted:
+    /// intent, no outcome (#529). Reported to the parent when the turn
+    /// ends, and counted by the engine.
+    pub stopped: Vec<Call>,
 }
 
 /// A session's state.
@@ -60,6 +64,8 @@ pub struct Engine {
     next_call: u64,
     next_consult: u64,
     next_agent: u32,
+    /// Which agent each call belongs to.
+    owners: BTreeMap<CallId, AgentId>,
     pub(crate) agents: BTreeMap<AgentId, Agent>,
     pub(crate) mail: Mailboxes,
 }
@@ -209,6 +215,7 @@ impl Engine {
             return;
         }
         self.next_call = self.next_call.saturating_add(1);
+        self.owners.insert(CallId(self.next_call), agent);
         state.pending = Some(Call {
             id: CallId(self.next_call),
             agent,
@@ -232,16 +239,29 @@ impl Engine {
         if output == Output::Reject {
             return;
         }
-        // A call interrupted while it ran: its effect is not known.
-        if let (true, Phase::Running(call)) = (interrupt, was) {
+        // A call interrupted while it ran: its effect is not known, and
+        // the edge is told to end the work (#529).
+        let stopped = match (interrupt, was) {
+            (true, Phase::Running(call)) => state.pending.clone().map(|held| (call, held)),
+            _ => None,
+        };
+        if let Some((call, held)) = &stopped {
             out.push(Command::Show(View::CallFinished {
-                call,
+                call: *call,
                 status: Status::Error,
                 trailer: UNCERTAIN.to_owned(),
             }));
+            state.stopped.push(held.clone());
         }
         state.turn = next;
         state.deadline = None;
+        if let Some((_, held)) = stopped {
+            // Spawn and mail have no process: the children end by the
+            // cascade, and mail is posted at once.
+            if !matches!(held.kind, Kind::Spawn | Kind::Mail) {
+                out.push(Command::Cancel { call: held });
+            }
+        }
         self.carry_out(agent, output, out);
     }
 

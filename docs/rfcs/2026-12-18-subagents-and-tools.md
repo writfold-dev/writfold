@@ -254,7 +254,13 @@ cascaded to its descendants (#522). What is added (#529): a
 sandbox and with it every descendant process; the parent's spawn call gets
 `stopped by the operator` with the child's text so far; siblings are
 untouched (`StopIsLocal`). A stopped call is uncertain and is never
-retried. Only the operator stops a child: a parent is waiting, and needs no
+retried. As built (#529): `Command::Cancel { call }` goes to `Tool::cancel`,
+which `run` answers by setting the call's stop flag; its supervisor kills
+the sandbox and takes the tree inventory afterwards, and what the command
+changed is reported as unknown. The parent's spawn result reads `stopped by
+the operator`, one `Tool(subject) was interrupted. Effects unknown. No result
+was recorded.` row for each call that was running, then what the child had
+said. The scene counts the uncertain calls itself (#560). Only the operator stops a child: a parent is waiting, and needs no
 tool for it.
 
 ## Journal and resume

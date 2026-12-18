@@ -5,6 +5,7 @@
 use crate::{core_policy::CorePolicy, journal, script, theme::Theme, tools};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use writfold_harness::{
     drive::{Driver, Ports},
     engine::Engine,
@@ -148,6 +149,7 @@ fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             held: tools::SESSION_GRANTS,
             seen: policy.seen.clone(),
             retained,
+            stops: Arc::default(),
         },
         skill: tools::Skill {
             skills: crate::skills::Skills::open(&at.kb, &at.cwd),

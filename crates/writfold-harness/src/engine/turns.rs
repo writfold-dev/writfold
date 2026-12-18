@@ -4,7 +4,7 @@ use crate::{
     event::{Command, Released, View},
     id::{AgentId, CallId, Consult},
     site::{Site, Verdict},
-    tool::{Kind, Outcome},
+    tool::{Call, Kind, Outcome},
     turn::{Ended, Input, Output, Phase},
 };
 use writfold_core::guard::Decision;
@@ -180,8 +180,9 @@ impl Engine {
             .map(|(id, _)| *id);
         let Some(agent) = owner else {
             // A late result (after an interrupt) is history, never released.
+            let agent = self.owners.get(&call).copied().unwrap_or(AgentId::MAIN);
             out.push(Command::Show(View::Notice {
-                agent: AgentId::MAIN,
+                agent,
                 text: format!("a late result of call {} was kept and not released", call.0),
             }));
             return;
@@ -256,7 +257,12 @@ impl Engine {
         };
         state.pending = None;
         state.outcome = None;
-        let report = std::mem::take(&mut state.last_text);
+        let said = std::mem::take(&mut state.last_text);
+        let stopped = std::mem::take(&mut state.stopped);
+        let report = match how {
+            Ended::Interrupted => stopped_report(&stopped, &said),
+            _ => said,
+        };
         let parent = state.parent;
         if how == Ended::Interrupted {
             self.interrupt_children(agent, out);
@@ -265,4 +271,30 @@ impl Engine {
             self.child_returned(parent, call, how, report, out);
         }
     }
+}
+
+/// What a stopped child's parent reads as its spawn call's result: that the
+/// operator stopped it, one row for each call that was running (an intent
+/// with no outcome, so the words are true by construction), then what the
+/// child had said (#529).
+fn stopped_report(stopped: &[Call], said: &str) -> String {
+    let mut text = String::from("stopped by the operator");
+    for call in stopped {
+        text.push_str(&format!(
+            "\n{}({}) was interrupted. Effects unknown. No result was recorded.",
+            title(&call.tool),
+            call.subject
+        ));
+    }
+    if !said.is_empty() {
+        text.push_str(&format!("\nits text so far: {said}"));
+    }
+    text
+}
+
+fn title(tool: &str) -> String {
+    let mut letters = tool.chars();
+    letters.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(letters).collect()
+    })
 }
