@@ -110,12 +110,12 @@ Consult(s, c) ==
 End ==
   /\ phase' = "Idle" /\ cur' = 0 /\ blocked' = 0
   /\ site' = "none" /\ asked' = FALSE /\ late' = FALSE
-  /\ UNCHANGED <<cancelled, tok, asks>>
+  /\ UNCHANGED <<tok, asks>>
 
 (* The engine stops waiting and goes on with a model request. *)
 ToModel ==
   /\ phase' = "Model" /\ site' = "none" /\ asked' = FALSE /\ late' = FALSE
-  /\ UNCHANGED <<cancelled, tok, asks>>
+  /\ UNCHANGED <<tok, asks>>
 
 -----------------------------------------------------------------------------
 (* The operator and the model. *)
