@@ -1,10 +1,19 @@
 //! Operator console. No provider, tools or implicit current-run selection.
 //! `--demo` plays the harness scaffold with mocks and touches no project.
+//! `--script FILE` drives a scripted model through Core's real policy and
+//! the `read` and `kb` tools (#483).
 #![forbid(unsafe_code)]
 mod console;
+mod core_policy;
 mod demo;
 mod editor;
 mod inline;
+mod pin;
+mod refusal;
+mod script;
+mod session;
+mod site_event;
+mod tools;
 mod view;
 
 use clap::Parser;
@@ -41,6 +50,13 @@ struct Options {
     /// Reads no project and calls no provider.
     #[arg(long, conflicts_with_all = ["kb", "run"])]
     demo: bool,
+    /// Drive a scripted model (no provider) through Core's policy at every
+    /// site, with the `read` and `kb` tools, and print the transcript.
+    #[arg(long, requires_all = ["kb", "run"])]
+    script: Option<PathBuf>,
+    /// The session ID the ledger is kept under (default: a new one).
+    #[arg(long, requires = "script")]
+    session: Option<String>,
 }
 
 struct Project {
@@ -148,6 +164,17 @@ fn start(options: Options) -> io::Result<u8> {
         }
         return demo::play().map(|()| 0);
     };
+    if let Some(file) = &options.script {
+        let at = session::Where {
+            kb: root,
+            run,
+            cwd: env::current_dir()?,
+            session: options.session.clone().unwrap_or_else(fresh_session),
+            clock: None,
+        };
+        let (code, _) = session::run(&at, file, &mut io::stdout().lock())?;
+        return Ok(code);
+    }
     let project = Project {
         root,
         cwd: env::current_dir()?,
@@ -165,6 +192,14 @@ fn start(options: Options) -> io::Result<u8> {
     }
     console::run(project)?;
     Ok(0)
+}
+
+/// A session ID no other session has: the process and the time.
+fn fresh_session() -> String {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
+    format!("agent-{}-{nanos}", std::process::id())
 }
 
 fn main() -> ExitCode {

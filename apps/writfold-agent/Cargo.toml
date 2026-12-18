@@ -13,11 +13,14 @@ tier = "edge"
 layer = "application"
 
 [dependencies]
+writfold-core = { path = "../../crates/writfold-core" }
 writfold-kb = { path = "../../crates/writfold-kb" }
+writfold-app = { path = "../../crates/writfold-app" }
 writfold-harness = { path = "../../crates/writfold-harness" }
 writfold-harness-view = { path = "../../crates/writfold-harness-view" }
 clap.workspace = true
 ratatui.workspace = true
+serde_json.workspace = true
 unicode-segmentation = "=1.13.3"
 unicode-width = "=0.2.0"
 

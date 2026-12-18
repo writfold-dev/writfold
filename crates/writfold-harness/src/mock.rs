@@ -7,7 +7,7 @@
 use crate::{
     event::Released,
     id::AgentId,
-    port::{Model, ModelStep, Policy, Tools},
+    port::{Asked, Model, ModelStep, Policy, Tools},
     site::{Site, Verdict},
     tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool},
 };
@@ -82,7 +82,8 @@ impl MockPolicy {
 }
 
 impl Policy for MockPolicy {
-    fn consult(&mut self, site: Site, agent: AgentId, call: Option<&Call>) -> Verdict {
+    fn consult(&mut self, asked: Asked<'_>) -> Verdict {
+        let (site, agent, call) = (asked.site, asked.agent, asked.call);
         let named = call.map(|asked| format!("{} {}", asked.tool, asked.subject));
         self.asked.push((site, named.clone()));
         if let Some(row) = self.unmet(site, agent, call) {
@@ -139,6 +140,7 @@ impl Tool for Canned {
                     record: None,
                     source: None,
                     coverage: Coverage::Unknown,
+                    lines: None,
                 },
             };
         };
@@ -152,6 +154,7 @@ impl Tool for Canned {
                 record: None,
                 source: Some(reply.source.to_owned()),
                 coverage: reply.coverage,
+                lines: None,
             },
         }
     }

@@ -5,7 +5,7 @@ use crate::{
     event::Released,
     id::AgentId,
     site::{Site, Verdict},
-    tool::{Call, Kind, Tool},
+    tool::{Call, Kind, Outcome, Tool},
 };
 
 /// One thing a model produced.
@@ -26,10 +26,20 @@ pub trait Model {
     fn next(&mut self, agent: AgentId, released: &[Released]) -> Vec<ModelStep>;
 }
 
+/// One consultation: the site, the agent, the call it judges and, after
+/// the call returned, its outcome.
+#[derive(Clone, Copy, Debug)]
+pub struct Asked<'a> {
+    pub site: Site,
+    pub agent: AgentId,
+    pub call: Option<&'a Call>,
+    pub outcome: Option<&'a Outcome>,
+}
+
 /// Writfold at a site. The real implementation calls Core in process
-/// under a closed posture (#452); it never lives in this crate.
+/// under a closed posture (#483); it never lives in this crate.
 pub trait Policy {
-    fn consult(&mut self, site: Site, agent: AgentId, call: Option<&Call>) -> Verdict;
+    fn consult(&mut self, asked: Asked<'_>) -> Verdict;
 }
 
 /// The tools a session has. A name outside it cannot be dispatched.

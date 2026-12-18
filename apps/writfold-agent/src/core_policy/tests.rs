@@ -1,0 +1,224 @@
+//! Core's policy at the harness sites: parity with `writfold kb guard
+//! check`, the pin, escalation, a ledger that cannot be written, and the
+//! friction of each site measured in this fixture.
+use super::*;
+use std::process::Command as Process;
+use writfold_harness::{id::AgentId, id::CallId, tool::Kind};
+use writfold_kb::guard::check::{Args, run as check};
+use writfold_kb::hook::HookEnv;
+
+type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
+
+const READ_FIRST: &str = "schema = \"writfold-guard-rule/1\"\nid = \"guidelines-first\"\nevent = \"pre-tool-use\"\ntools = [\"read\"]\npaths = [\"src/**\"]\nrequire = [\"saw:file.read:docs/rust.md\"]\naction = \"deny\"\n";
+const NO_PUSH: &str = "schema = \"writfold-guard-rule/1\"\nid = \"no-push\"\nevent = \"pre-tool-use\"\ncommands = [\"writfold kb gate\"]\nrequire = [\"never\"]\naction = \"deny\"\n";
+
+fn kb(name: &str) -> TestResult<PathBuf> {
+    let at = std::env::temp_dir().join(format!("writfold-policy-{}-{name}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&at);
+    std::fs::create_dir_all(at.join("inventory/assets"))?;
+    std::fs::create_dir_all(at.join(".writfold/guards"))?;
+    std::fs::create_dir_all(at.join("src"))?;
+    std::fs::write(at.join("src/a.rs"), "fn a() {}\n")?;
+    std::fs::write(
+        at.join(".writfold/guards/guidelines-first.toml"),
+        READ_FIRST,
+    )?;
+    std::fs::write(at.join(".writfold/guards/no-push.toml"), NO_PUSH)?;
+    let ok = Process::new("git")
+        .arg("-C")
+        .arg(&at)
+        .args(["init", "-q"])
+        .status()?;
+    if !ok.success() {
+        return Err("git init failed".into());
+    }
+    Ok(std::fs::canonicalize(at)?)
+}
+
+fn call(id: u64, tool: &str, kind: Kind, subject: &str) -> Call {
+    Call {
+        id: CallId(id),
+        agent: AgentId::MAIN,
+        tool: tool.into(),
+        kind,
+        subject: subject.into(),
+        args: String::new(),
+    }
+}
+
+fn ask(policy: &mut CorePolicy, site: Site, call: &Call) -> Verdict {
+    policy.consult(Asked {
+        site,
+        agent: AgentId::MAIN,
+        call: Some(call),
+        outcome: None,
+    })
+}
+
+/// `writfold kb guard check` for the same event, under the same posture.
+fn checked(at: &Path, kind: &str, subject: &str, tool: &str) -> Decision {
+    let mut args = Args {
+        kind: Some(kind.into()),
+        tool: Some(tool.into()),
+        cwd: Some(at.display().to_string()),
+        session: Some("s1".into()),
+        posture: Some("deny".into()),
+        ..Args::default()
+    };
+    match kind {
+        "shell" => args.command = Some(subject.into()),
+        _ => args.path = Some(subject.into()),
+    }
+    let env = HookEnv {
+        kb: Some(at.to_path_buf()),
+        cwd: at.to_path_buf(),
+        now: None,
+        home: None,
+    };
+    match check(&args, &env).exit {
+        0 => Decision::Pass,
+        2 => Decision::Ask,
+        _ => Decision::Deny,
+    }
+}
+
+#[test]
+fn every_decision_equals_guard_check_for_the_same_event() -> TestResult {
+    let at = kb("parity")?;
+    let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
+    let cases = [
+        ("read", Kind::Read, "src/a.rs", "file.read"),
+        ("read", Kind::Read, "docs/none.md", "file.read"),
+        ("kb", Kind::Kb, "gate run unit", "shell"),
+        ("kb", Kind::Kb, "find config", "shell"),
+    ];
+    for (n, (tool, kind, subject, event_kind)) in cases.into_iter().enumerate() {
+        let asked = call(u64::try_from(n)?, tool, kind, subject);
+        let ours = ask(&mut policy, Site::PreTool, &asked).decision;
+        let line = match kind {
+            Kind::Kb => site_event::kb_command(subject),
+            _ => subject.to_owned(),
+        };
+        assert_eq!(
+            ours,
+            checked(&at, event_kind, &line, tool),
+            "{tool} {subject}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn something_owed_becomes_a_question_after_the_limit_and_a_rule_never_does() -> TestResult {
+    let at = kb("escalate")?;
+    let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
+    let read = call(1, "read", Kind::Read, "src/a.rs");
+    let gate = call(2, "kb", Kind::Kb, "gate run unit");
+    let shown: Vec<Decision> = (0..=LIMIT)
+        .map(|_| ask(&mut policy, Site::PreTool, &read).decision)
+        .collect();
+    assert_eq!(shown, [Decision::Deny, Decision::Deny, Decision::Ask]);
+    let ruled: Vec<Decision> = (0..=LIMIT + 2)
+        .map(|_| ask(&mut policy, Site::PreTool, &gate).decision)
+        .collect();
+    assert!(ruled.iter().all(|d| *d == Decision::Deny), "{ruled:?}");
+    Ok(())
+}
+
+#[test]
+fn a_policy_change_during_the_session_stops_dispatch_and_names_it() -> TestResult {
+    let at = kb("pin")?;
+    let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
+    let lookup = call(1, "kb", Kind::Kb, "find config");
+    assert_eq!(
+        ask(&mut policy, Site::PreTool, &lookup).decision,
+        Decision::Pass
+    );
+    std::fs::write(at.join(".writfold/guards.toml"), "posture = \"open\"\n")?;
+    let refused = ask(&mut policy, Site::PreTool, &lookup);
+    assert_eq!(refused.decision, Decision::Deny);
+    assert!(
+        refused.reason.contains("guards.toml was added"),
+        "{}",
+        refused.reason
+    );
+    Ok(())
+}
+
+#[test]
+fn a_ledger_that_cannot_be_written_withholds_the_result() -> TestResult {
+    let at = kb("held")?;
+    let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
+    std::fs::create_dir_all(at.join(".git/writfold"))?;
+    // A directory where the session's ledger file must go.
+    std::fs::create_dir_all(at.join(".git/writfold/sessions/s1.jsonl"))?;
+    let done = ask(
+        &mut policy,
+        Site::PostTool,
+        &call(1, "read", Kind::Read, "src/a.rs"),
+    );
+    assert_eq!(done.decision, Decision::Deny);
+    assert!(done.reason.contains("s1.jsonl"), "{}", done.reason);
+    Ok(())
+}
+
+/// The friction budget of the direction RFC, measured here. Printed for
+/// the record; asserted only far above the budget, since a shared machine
+/// is noisy.
+/// The p95 of `site`'s timings from `from` on, in microseconds.
+fn p95(policy: &CorePolicy, site: Site, from: usize) -> u128 {
+    let mut all: Vec<u128> = (policy.timings.iter().skip(from))
+        .filter(|(s, _)| *s == site)
+        .map(|(_, t)| *t)
+        .collect();
+    all.sort_unstable();
+    let at = all.len().saturating_mul(95) / 100;
+    all.get(at.min(all.len().saturating_sub(1)))
+        .copied()
+        .unwrap_or(0)
+}
+
+/// The friction budget of the direction RFC, measured here. Printed for
+/// the record; asserted only far above the budget, since a shared machine
+/// is noisy.
+#[test]
+fn friction_at_each_site_is_measured() -> TestResult {
+    let at = kb("friction")?;
+    let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
+    for n in 0..40 {
+        ask(
+            &mut policy,
+            Site::PreTool,
+            &call(n, "kb", Kind::Kb, "find config"),
+        );
+    }
+    let unmatched = p95(&policy, Site::PreTool, 0);
+    let from = policy.timings.len();
+    for n in 0..40 {
+        ask(
+            &mut policy,
+            Site::PreTool,
+            &call(n, "read", Kind::Read, "src/a.rs"),
+        );
+    }
+    let judged = p95(&policy, Site::PreTool, from);
+    for n in 0..40 {
+        ask(
+            &mut policy,
+            Site::PostTool,
+            &call(n, "read", Kind::Read, "docs/x.md"),
+        );
+        policy.consult(Asked {
+            site: Site::Stop,
+            agent: AgentId::MAIN,
+            call: None,
+            outcome: None,
+        });
+    }
+    let (post, stop) = (p95(&policy, Site::PostTool, 0), p95(&policy, Site::Stop, 0));
+    println!(
+        "friction p95: pre-tool unmatched {unmatched} µs, judged {judged} µs, post-tool {post} µs, stop {stop} µs"
+    );
+    assert!(unmatched < 500_000 && judged < 500_000 && post < 500_000 && stop < 500_000);
+    Ok(())
+}

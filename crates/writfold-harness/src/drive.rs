@@ -7,7 +7,7 @@
 use crate::{
     engine::Engine,
     event::{Command, Event, View},
-    port::{Model, ModelStep, Policy, Tools},
+    port::{Asked, Model, ModelStep, Policy, Tools},
     tool::{Call, Coverage, Outcome, Receipt, Status},
 };
 use std::collections::VecDeque;
@@ -33,6 +33,7 @@ fn missing(call: &Call) -> Outcome {
             record: None,
             source: None,
             coverage: Coverage::Unknown,
+            lines: None,
         },
     }
 }
@@ -76,9 +77,15 @@ impl Driver {
                 site,
                 consult,
                 call,
+                outcome,
                 ..
             } => {
-                let verdict = ports.policy.consult(site, agent, call.as_ref());
+                let verdict = ports.policy.consult(Asked {
+                    site,
+                    agent,
+                    call: call.as_ref(),
+                    outcome: outcome.as_ref(),
+                });
                 self.push(Event::Verdict {
                     agent,
                     site,

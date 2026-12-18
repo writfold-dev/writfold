@@ -60,6 +60,9 @@ pub enum Command {
         site: Site,
         consult: Consult,
         call: Option<Call>,
+        /// The call's outcome, at a site after it returned (post-tool):
+        /// what the record is written about.
+        outcome: Option<Outcome>,
         deadline_ms: u64,
     },
     /// Send the agent's next model request, with what was released to it.
