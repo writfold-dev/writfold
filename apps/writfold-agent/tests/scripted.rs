@@ -2,7 +2,8 @@
 //! its fix, the fix, the read again, a stop blocked by Core's stop rule,
 //! the lookup it owes, and a settled end; the session ledger holds one
 //! line per released result, written by the harness. A skill a call owes,
-//! loaded by the host (#466); a policy that cannot be read starts no turn.
+//! loaded by the host (#466); a policy that cannot be read starts no turn;
+//! a stop still owed after the limit ends unsettled, with its draft (#467).
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -134,11 +135,12 @@ fn a_refusal_its_fix_a_blocked_stop_and_a_settled_end_from_core() -> TestResult 
             "● Read(src/config.rs)",
             "coverage=partial left=1 source=src/config.rs@",
             "#L1-L2 record=ledger:s-turn#2",
-            "✗ refused at stop: writfold guard rule look-it-up (enforced at the harness site; block 1 of 2",
+            "✗ refused at stop: writfold guard rule look-it-up (enforced at the harness site; the turn continues",
             "  next: writfold kb find\n",
             "● Kb(find config)",
             "record=ledger:s-turn#3",
             "The default matches the guidelines.",
+            "status: done",
         ],
     );
     assert_eq!(code, 0, "{text}");
@@ -229,5 +231,29 @@ fn a_policy_that_cannot_be_read_starts_no_turn() -> TestResult {
     );
     assert!(text.contains("next: writfold kb lint"), "{text}");
     assert!(!text.contains("● Read("), "{text}");
+    Ok(())
+}
+
+const STUBBORN: &str = r#"{"prompt": "Finish.",
+ "turns": [["done"], ["done"], [{"text": "Still done."}, "done"]]}"#;
+
+#[test]
+fn a_stop_still_owed_after_the_limit_ends_unsettled_and_says_so() -> TestResult {
+    let (kb, run) = world("unsettled")?;
+    put(&script_of(&kb), STUBBORN)?;
+    let (text, code) = agent(&kb, &run, "s-owed")?;
+    let refusals = text
+        .matches("✗ refused at stop: writfold guard rule look-it-up")
+        .count();
+    assert_eq!(refusals, 3, "{text}");
+    assert!(
+        text.contains("status: ended with work owed; next: writfold kb find"),
+        "{text}"
+    );
+    assert_eq!(code, 3, "{text}");
+    let draft = std::fs::read_to_string(kb.join(".git/writfold/drafts/s-owed.json"))?;
+    let draft: Value = serde_json::from_str(&draft)?;
+    assert_eq!(draft["ended"], "unsettled");
+    assert_eq!(draft["last_message"], "Still done.");
     Ok(())
 }

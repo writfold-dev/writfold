@@ -1,5 +1,6 @@
 //! Session start, skill loads and skills a call owes (#466).
 use super::*;
+use serde_json::json;
 use writfold_harness::tool::{Status, Tool};
 
 const REVIEW: &str = "schema = \"writfold-skill/1\"\nid = \"review\"\nplan = \"rev\"\ninstructions = \"Read the diff, then record each finding.\\n\"\n";
@@ -45,6 +46,7 @@ fn prompt(policy: &mut CorePolicy) -> Verdict {
         agent: AgentId::MAIN,
         call: None,
         outcome: None,
+        said: None,
     })
 }
 
@@ -132,6 +134,7 @@ fn a_declared_skill_loads_with_its_digest_and_splices_its_plan_once() -> TestRes
         agent: AgentId::MAIN,
         call: Some(&load),
         outcome: Some(&done),
+        said: None,
     });
     assert!(recorded.record.is_some());
     assert_eq!(ledger_kinds(&policy)?, ["skill"]);
@@ -219,6 +222,7 @@ fn required_rows_are_injected_again_after_a_cut() -> TestResult {
         agent: AgentId::MAIN,
         call: None,
         outcome: None,
+        said: None,
     });
     let sources: Vec<&str> = cut.injected.iter().map(|row| row.source.as_str()).collect();
     assert_eq!(sources, ["session-start", "skill:notes"]);

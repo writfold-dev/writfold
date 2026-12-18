@@ -34,6 +34,8 @@ pub struct Asked<'a> {
     pub agent: AgentId,
     pub call: Option<&'a Call>,
     pub outcome: Option<&'a Outcome>,
+    /// The agent's text this turn, at the stop site.
+    pub said: Option<&'a str>,
 }
 
 /// Writfold at a site. The real implementation calls Core in process

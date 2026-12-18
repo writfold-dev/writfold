@@ -8,6 +8,7 @@ use writfold_kb::guard::check::{Args, run as check};
 use writfold_kb::hook::HookEnv;
 
 mod skills;
+mod stops;
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
@@ -54,6 +55,7 @@ fn ask(policy: &mut CorePolicy, site: Site, call: &Call) -> Verdict {
         agent: AgentId::MAIN,
         call: Some(call),
         outcome: None,
+        said: None,
     })
 }
 
@@ -163,6 +165,7 @@ fn returned(policy: &mut CorePolicy, read: &Call, coverage: Coverage) -> Verdict
         agent: AgentId::MAIN,
         call: Some(read),
         outcome: Some(&outcome),
+        said: None,
     })
 }
 
@@ -263,6 +266,7 @@ fn friction_at_each_site_is_measured() -> TestResult {
             agent: AgentId::MAIN,
             call: None,
             outcome: None,
+            said: None,
         });
     }
     let (post, stop) = (p95(&policy, Site::PostTool, 0), p95(&policy, Site::Stop, 0));

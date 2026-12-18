@@ -262,6 +262,20 @@ pub fn cap(text: &str, limit: usize) -> String {
     format!("{head}{marker}")
 }
 
+/// Write the session's checkpoint draft for `event` (`stop`,
+/// `pre-compact`, `post-compact`, `session-end`) as the hook would, for a
+/// host that runs the event itself (the harness, #467). A draft is never a
+/// checkpoint: `kb checkpoint --from-draft` decides.
+pub fn draft(
+    event: &str,
+    ws: &Workspace,
+    input: &Map<String, Value>,
+    cwd: &Path,
+    now: i64,
+) -> Result<HookOutput, String> {
+    record(event, ws, input, cwd, now)
+}
+
 /// The draft-writing events.
 fn record(
     event: &str,
