@@ -41,6 +41,22 @@ status: ended with work owed; next: writfold kb find
 
 A checkpoint draft (`<KB git dir>/writfold/drafts/<session>.json`, Core's draft writer) is written at every stop with the turn's text, before a context cut, and when the session ends, with how it ended (`settled`, `unsettled`, `declined`, `held`, `interrupted`). A draft that cannot be written refuses the stop. A draft is never a checkpoint: `writfold kb checkpoint --from-draft` decides. A call that was running when a turn is interrupted is shown as uncertain, not done: nothing was recorded for it. An interrupted agent's children are interrupted with it, at every depth.
 
+## Searching
+
+`search PATTERN` looks for text under the work tree (or under `{"path": …}`,
+only files matching `{"glob": …}`), literal by default and a regular
+expression with `{"regex": true}`; `search --paths GLOB` lists paths. It runs
+in process and is deterministic: files in sorted path order, matches in file
+order, at most `limit` matches (default 100, at most 1,000) from `offset`.
+Each match is `path#Ln: text`. The last lines say what was searched and what
+was not: files over 1 MiB, files that are not text, unreadable entries and
+files Git ignores are counted by reason and never shown; `.git` is not part
+of the tree. By the proved `native::receipt::search_cover` the result is
+`coverage=complete` only when nothing was skipped or cut, otherwise
+`partial` with `left` counting files skipped plus matches cut, and a cut
+result ends with the `next: search …` that continues it. A search is not a
+read: it never meets a `saw:` requirement and never licenses an `edit`.
+
 ## Editing a file
 
 `edit PATH` has three forms (#455, #535): `{"before": "…", "after": "…"}`

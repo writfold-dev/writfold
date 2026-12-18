@@ -38,7 +38,7 @@ pub struct Read {
 /// The commit a clean, tracked file is read at, else `worktree`. The path
 /// is taken literally (no pathspec magic), and an ignored file is listed,
 /// so only a file the commit holds at these bytes is pinned to it.
-fn pinned_at(tree: &Path, path: &str) -> String {
+pub(super) fn pinned_at(tree: &Path, path: &str) -> String {
     let git = |args: &[&str]| {
         Command::new("git")
             .arg("--literal-pathspecs")

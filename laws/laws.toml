@@ -458,6 +458,26 @@ laws = [
   "Calculus.Cover.whole_needs_whole",
 ]
 
+[[link]]
+function = "native.receipt.search_cover"
+implements = "Calculus.Cover.searchCover"
+theorem = "Writfold.Core.Conform.search_cover_implements"
+laws = ["Calculus.Cover.search_complete_iff"]
+
+[[link]]
+function = "native.receipt.search_saw"
+implements = "Calculus.Cover.searchSaw"
+theorem = "Writfold.Core.Conform.search_saw_implements"
+laws = ["Calculus.Cover.search_never_saw"]
+
+[[local]]
+type = "native.receipt.Skipped"
+why = "the counts of files a search skipped, by reason, printed in its trailer; skippedOf keeps all four"
+
+[[local]]
+type = "native.receipt.Found"
+why = "whether a search covers its roots, printed in the result's trailer; foundOf keeps both"
+
 [[local]]
 type = "native.receipt.Cover"
 why = "how much of its file a read's result covers, printed in the result's trailer; coverOf keeps the count left"

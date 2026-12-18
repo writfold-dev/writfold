@@ -108,6 +108,25 @@ fn only_the_five_tools_with_exactly_their_arguments_decode() {
     ] {
         assert!(tools::decode("edit", bad).is_err(), "{bad}");
     }
+    let found = tools::decode("search", r#"{"pattern":"TODO","regex":true,"limit":5}"#);
+    assert_eq!(
+        found.map(|d| (d.kind, d.subject, d.args)),
+        Ok((
+            Kind::Read,
+            "TODO".into(),
+            r#"{"limit":5,"regex":true}"#.into()
+        ))
+    );
+    let listed = tools::decode("search", r#"{"paths":"src/*"}"#);
+    assert_eq!(listed.map(|d| d.subject), Ok("--paths src/*".into()));
+    for bad in [
+        r#"{}"#,
+        r#"{"pattern":"a","paths":"b"}"#,
+        r#"{"pattern":"a","limit":"x"}"#,
+        r#"{"pattern":"a","more":1}"#,
+    ] {
+        assert!(tools::decode("search", bad).is_err(), "{bad}");
+    }
     assert!(tools::decode("run", r#"{"command":"ls","write":true}"#).is_ok());
     for bad in [
         ("teleport", "{}"),
