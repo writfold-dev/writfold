@@ -9,6 +9,7 @@ use crate::edge::{self, PASS_EVENTS, PASS_TIME};
 use crate::inline::Inline;
 use crate::present::{LIVE_ROWS, Present, Size, Step};
 use crate::terminal::Terminal;
+use crate::theme::Theme;
 use std::{
     collections::VecDeque,
     io::{self, Stdout, Write},
@@ -237,7 +238,7 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
 /// terminal's own scrollback and only the live region is repainted.
 pub fn play() -> io::Result<()> {
     let term = Terminal::enter()?;
-    let mut screen = Inline::new(io::stdout());
+    let mut screen = Inline::with_theme(io::stdout(), Theme::detect());
     let played = drive(&term, &mut screen);
     let finished = screen.finish().map(|_| ());
     term.leave();

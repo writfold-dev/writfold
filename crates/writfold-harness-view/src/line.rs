@@ -1,21 +1,54 @@
-//! One laid-out row.
+//! One laid-out row: its text, the tones of its parts and its background.
+//!
+//! A row keeps its text whole, so widths, wrapping and diffing work on
+//! plain text; the tones are marks at byte offsets into it. The edge's
+//! theme decides what a tone looks like on a given terminal.
 
-/// How a row is meant, not how it is coloured: the edge's theme decides.
+/// How a part of a row is meant, not how it is coloured.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Tone {
     Plain,
+    /// Secondary text: tool output, hints, statuses.
     Dim,
+    /// Chrome: gutters, rules, the status box's corners.
+    Faint,
+    /// The harness's own colour: the text bullet, the model's name.
     Accent,
     Good,
     Bad,
     Warn,
+    /// Something the harness did itself rather than the model (`◆`).
+    Host,
+    /// A child agent's name, a call still running.
+    Amber,
+    /// Bold, bright text: a tool's name, the main agent's name.
+    Strong,
+}
+
+/// The background a whole row is painted on.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Fill {
+    None,
+    /// The operator's own messages.
+    Band,
+    /// A diff's added row.
+    Added,
+    /// A diff's removed row.
+    Removed,
+    /// The row the operator has focused (the agent picker).
+    Focus,
 }
 
 /// One row of text no wider than the width it was laid out for.
+///
+/// `tone` paints the text up to the first mark; each mark `(at, tone)`
+/// paints from byte `at` on. Marks are in order and on char boundaries.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Line {
     pub tone: Tone,
     pub text: String,
+    pub marks: Vec<(usize, Tone)>,
+    pub fill: Fill,
 }
 
 impl Line {
@@ -23,6 +56,97 @@ impl Line {
         Line {
             tone,
             text: text.into(),
+            marks: Vec::new(),
+            fill: Fill::None,
         }
+    }
+
+    /// A row made of parts, each in its own tone.
+    pub fn parts(parts: &[(Tone, &str)]) -> Self {
+        let mut line = Line::new(Tone::Plain, String::new());
+        for (tone, text) in parts {
+            line.push(*tone, text);
+        }
+        line
+    }
+
+    /// Append `text` in `tone`.
+    pub fn push(&mut self, tone: Tone, text: &str) {
+        if text.is_empty() {
+            return;
+        }
+        if self.text.is_empty() && self.marks.is_empty() {
+            self.tone = tone;
+        } else if self.tone_at_end() != tone {
+            self.marks.push((self.text.len(), tone));
+        }
+        self.text.push_str(text);
+    }
+
+    #[must_use]
+    pub fn filled(mut self, fill: Fill) -> Self {
+        self.fill = fill;
+        self
+    }
+
+    fn tone_at_end(&self) -> Tone {
+        self.marks.last().map_or(self.tone, |(_, tone)| *tone)
+    }
+
+    /// The row's parts in order, as (tone, text).
+    pub fn runs(&self) -> impl Iterator<Item = (Tone, &str)> {
+        let starts = std::iter::once((0, self.tone)).chain(self.marks.iter().copied());
+        let ends = (self.marks.iter().map(|(at, _)| *at)).chain(std::iter::once(self.text.len()));
+        starts
+            .zip(ends)
+            .filter_map(|((from, tone), to)| self.text.get(from..to).map(|text| (tone, text)))
+            .filter(|(_, text)| !text.is_empty())
+    }
+
+    /// Keep the first `len` bytes (a char boundary) and the marks in them.
+    pub fn truncate(&mut self, len: usize) {
+        if len >= self.text.len() {
+            return;
+        }
+        self.text.truncate(len);
+        self.marks.retain(|(at, _)| *at < len);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parts_come_back_as_runs() {
+        let line = Line::parts(&[
+            (Tone::Good, "● "),
+            (Tone::Strong, "Read"),
+            (Tone::Plain, "(a)"),
+        ]);
+        assert_eq!(line.text, "● Read(a)");
+        let runs: Vec<_> = line.runs().collect();
+        assert_eq!(
+            runs,
+            [
+                (Tone::Good, "● "),
+                (Tone::Strong, "Read"),
+                (Tone::Plain, "(a)")
+            ]
+        );
+    }
+
+    #[test]
+    fn a_part_in_the_same_tone_adds_no_mark() {
+        let line = Line::parts(&[(Tone::Dim, "a"), (Tone::Dim, "b"), (Tone::Plain, "")]);
+        assert!(line.marks.is_empty());
+        assert_eq!(line.tone, Tone::Dim);
+    }
+
+    #[test]
+    fn truncating_drops_the_marks_past_the_cut() {
+        let mut line = Line::parts(&[(Tone::Good, "ab"), (Tone::Bad, "cd")]);
+        line.truncate(2);
+        assert_eq!(line.runs().collect::<Vec<_>>(), [(Tone::Good, "ab")]);
     }
 }

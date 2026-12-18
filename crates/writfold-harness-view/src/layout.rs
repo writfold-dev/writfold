@@ -1,6 +1,6 @@
 //! Laying a block out into rows of a given width.
 use crate::{
-    line::{Line, Tone},
+    line::{Fill, Line, Tone},
     scene::{Block, BlockKind},
 };
 
@@ -94,6 +94,28 @@ pub fn fit(text: &str, room: Room) -> String {
     out
 }
 
+/// `line` cut to `room.width` cells, with `…` where it was cut; its
+/// tones and fill are kept up to the cut.
+pub fn fit_line(mut line: Line, room: Room) -> Line {
+    let full: usize = line.text.chars().map(room.measure).sum();
+    if full <= room.width {
+        return line;
+    }
+    let mut used = 0_usize;
+    let mut cut = 0_usize;
+    for (at, letter) in line.text.char_indices() {
+        let wide = (room.measure)(letter);
+        if used.saturating_add(wide).saturating_add(1) > room.width {
+            break;
+        }
+        used = used.saturating_add(wide);
+        cut = at.saturating_add(letter.len_utf8());
+    }
+    line.truncate(cut);
+    line.push(Tone::Faint, "…");
+    line
+}
+
 /// The gutters of a text block: its first row, then the rest.
 pub const TEXT_GUTTERS: (&str, &str) = ("● ", "  ");
 
@@ -105,21 +127,84 @@ pub fn text_width(room: Room) -> usize {
 
 /// One row of a text block, its gutter drawn.
 pub fn text_line(index: usize, row: &str) -> Line {
-    let gutter = if index == 0 {
-        TEXT_GUTTERS.0
+    if index == 0 {
+        Line::parts(&[(Tone::Accent, TEXT_GUTTERS.0), (Tone::Plain, row)])
     } else {
-        TEXT_GUTTERS.1
-    };
-    Line::new(Tone::Plain, format!("{gutter}{row}"))
+        Line::parts(&[(Tone::Plain, TEXT_GUTTERS.1), (Tone::Plain, row)])
+    }
 }
 
-fn rows(out: &mut Vec<Line>, tone: Tone, first: &str, rest: &str, text: &str, room: Room) {
+/// How a block's rows are drawn: the first row's gutter and its tone,
+/// the later rows' gutter, the text's tone and the rows' background.
+#[derive(Clone, Copy)]
+struct Look<'a> {
+    first: &'a str,
+    rest: &'a str,
+    gutter: Tone,
+    tone: Tone,
+    fill: Fill,
+}
+
+impl<'a> Look<'a> {
+    fn new(first: &'a str, rest: &'a str, gutter: Tone, tone: Tone) -> Self {
+        Look {
+            first,
+            rest,
+            gutter,
+            tone,
+            fill: Fill::None,
+        }
+    }
+}
+
+fn rows(out: &mut Vec<Line>, look: Look<'_>, text: &str, room: Room) {
     let inner = room
         .width
-        .saturating_sub(first.chars().map(room.measure).sum());
+        .saturating_sub(look.first.chars().map(room.measure).sum());
     for (index, row) in wrap(text, inner, room.measure).into_iter().enumerate() {
-        let gutter = if index == 0 { first } else { rest };
-        out.push(Line::new(tone, format!("{gutter}{row}")));
+        let (gutter, tone) = if index == 0 {
+            (look.first, look.gutter)
+        } else {
+            (look.rest, Tone::Faint)
+        };
+        out.push(Line::parts(&[(tone, gutter), (look.tone, &row)]).filled(look.fill));
+    }
+}
+
+/// A head row `● Tool(subject) rest`: the glyph in `glyph`, the tool's
+/// name bold, its subject plain, anything after it dim. A head that is
+/// not of that shape is plain after its glyph.
+fn head(out: &mut Vec<Line>, glyph: (&str, Tone), text: &str, room: Room) {
+    let start = out.len();
+    rows(
+        out,
+        Look::new(glyph.0, "  ", glyph.1, Tone::Plain),
+        text,
+        room,
+    );
+    let Some(first) = out.get_mut(start) else {
+        return;
+    };
+    let body = first
+        .text
+        .get(glyph.0.len()..)
+        .unwrap_or_default()
+        .to_owned();
+    let name = body
+        .find('(')
+        .filter(|at| *at > 0 && body.is_char_boundary(*at));
+    if let Some(open) = name {
+        let close = body
+            .rfind(')')
+            .map_or(body.len(), |at| at.saturating_add(1));
+        let (tool, rest) = body.split_at(open);
+        let (subject, after) = rest.split_at(close.saturating_sub(open).min(rest.len()));
+        *first = Line::parts(&[
+            (glyph.1, glyph.0),
+            (Tone::Strong, tool),
+            (Tone::Plain, subject),
+            (Tone::Dim, after),
+        ]);
     }
 }
 
@@ -130,27 +215,49 @@ pub struct Room {
     pub measure: Measure,
 }
 
-fn call(block: &Block, room: Room, shown_rows: usize, out: &mut Vec<Line>) {
-    let tone = if block.failed {
-        Tone::Bad
+/// A row of an edit's output that is one side of its replacement.
+fn diff_fill(row: &str) -> Option<Fill> {
+    if row.starts_with("- ") {
+        Some(Fill::Removed)
+    } else if row.starts_with("+ ") {
+        Some(Fill::Added)
     } else {
-        Tone::Accent
+        None
+    }
+}
+
+fn call(block: &Block, room: Room, shown_rows: usize, out: &mut Vec<Line>) {
+    let glyph = if block.failed {
+        Tone::Bad
+    } else if block.open {
+        Tone::Amber
+    } else {
+        Tone::Good
     };
-    rows(out, tone, "● ", "  ", &block.head, room);
+    head(out, ("● ", glyph), &block.head, room);
     let shown = last_lines(&block.body, shown_rows);
     let hidden = block.lines.saturating_sub(shown.len());
     if hidden > 0 {
-        out.push(Line::new(
-            Tone::Dim,
-            format!("  ⎿ … {hidden} earlier lines"),
-        ));
+        let note = format!("… {hidden} earlier lines");
+        out.push(Line::parts(&[(Tone::Faint, "  ⎿ "), (Tone::Dim, &note)]));
     }
+    let edit = block.head.starts_with("Edit(");
     for row in &shown {
-        rows(out, Tone::Dim, "  ⎿ ", "    ", row, room);
+        let mut look = Look::new("  ⎿ ", "    ", Tone::Faint, Tone::Dim);
+        if let Some(fill) = diff_fill(row).filter(|_| edit) {
+            look = Look::new("    ", "    ", Tone::Plain, Tone::Plain);
+            look.fill = fill;
+        }
+        rows(out, look, row, room);
     }
     if !block.tail.is_empty() {
         let tone = if block.failed { Tone::Bad } else { Tone::Good };
-        rows(out, tone, "  ⎿ ", "    ", &block.tail, room);
+        rows(
+            out,
+            Look::new("  ⎿ ", "    ", Tone::Faint, tone),
+            &block.tail,
+            room,
+        );
     }
 }
 
@@ -181,20 +288,52 @@ pub fn expanded(block: &Block, room: Room) -> Vec<Line> {
 fn laid(block: &Block, room: Room, shown_rows: usize) -> Vec<Line> {
     let mut out = Vec::new();
     match block.kind {
-        BlockKind::Prompt => rows(&mut out, Tone::Accent, "❯ ", "  ", &block.head, room),
+        BlockKind::Prompt => {
+            let mut look = Look::new("❯ ", "  ", Tone::Dim, Tone::Strong);
+            look.fill = Fill::Band;
+            rows(&mut out, look, &block.head, room);
+        }
         BlockKind::Text => {
             let body = block.body.trim_end();
             let laid = wrap(body, text_width(room), room.measure);
             out.extend((laid.iter().enumerate()).map(|(index, row)| text_line(index, row)));
         }
         BlockKind::Call => call(block, room, shown_rows, &mut out),
-        BlockKind::Refusal => {
-            rows(&mut out, Tone::Bad, "✗ ", "  ", &block.head, room);
-            if !block.tail.is_empty() {
-                rows(&mut out, Tone::Warn, "  ", "  ", &block.tail, room);
+        BlockKind::Host => {
+            head(&mut out, ("◆ ", Tone::Host), &block.head, room);
+            for row in last_lines(&block.body, shown_rows) {
+                rows(
+                    &mut out,
+                    Look::new("  ⎿ ", "    ", Tone::Faint, Tone::Dim),
+                    row,
+                    room,
+                );
             }
         }
-        BlockKind::Notice => rows(&mut out, Tone::Dim, "· ", "  ", &block.head, room),
+        BlockKind::Refusal => {
+            rows(
+                &mut out,
+                Look::new("✗ ", "  ", Tone::Bad, Tone::Bad),
+                &block.head,
+                room,
+            );
+            if !block.tail.is_empty() {
+                rows(
+                    &mut out,
+                    Look::new("  ", "  ", Tone::Warn, Tone::Warn),
+                    &block.tail,
+                    room,
+                );
+            }
+        }
+        BlockKind::Notice => {
+            rows(
+                &mut out,
+                Look::new("· ", "  ", Tone::Dim, Tone::Dim),
+                &block.head,
+                room,
+            );
+        }
     }
     out
 }

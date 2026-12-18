@@ -15,6 +15,8 @@ pub enum BlockKind {
     Call,
     Refusal,
     Notice,
+    /// What the harness did itself: context a site injected (`◆`).
+    Host,
 }
 
 /// One piece of the transcript.
@@ -47,6 +49,8 @@ pub struct AgentRow {
     pub name: String,
     pub status: String,
     pub active: bool,
+    /// Tokens the agent has used, once its model has reported them.
+    pub tokens: Option<u64>,
 }
 
 /// Everything shown.
@@ -64,6 +68,18 @@ fn title(tool: &str) -> String {
     letters.next().map_or_else(String::new, |first| {
         first.to_uppercase().chain(letters).collect()
     })
+}
+
+/// A host block's head from an injection's source: `skill:rust` reads
+/// `Skill(rust)`, `session-start` reads `Session(start)`.
+fn host_head(source: &str) -> String {
+    let split = source.split_once(':').or_else(|| source.split_once('-'));
+    match split {
+        Some((kind, rest)) if !kind.is_empty() && !rest.is_empty() => {
+            format!("{}({rest})", title(kind))
+        }
+        _ => title(source),
+    }
 }
 
 fn ended(how: Ended) -> &'static str {
@@ -167,6 +183,19 @@ impl Scene {
         }
     }
 
+    fn injected(&mut self, agent: AgentId, source: &str, text: &str) {
+        let mut fresh = block(agent, BlockKind::Host, host_head(source), false);
+        fresh.body = text.to_owned();
+        fresh.lines = text.split('\n').count();
+        self.push(fresh);
+    }
+
+    fn usage(&mut self, agent: AgentId, tokens: u64) {
+        if let Some(row) = self.agents.iter_mut().find(|row| row.agent == agent) {
+            row.tokens = Some(tokens);
+        }
+    }
+
     /// Apply one change from the engine.
     pub fn apply(&mut self, view: &View) {
         match view {
@@ -180,7 +209,9 @@ impl Scene {
                 name: name.clone(),
                 status: "idle".to_owned(),
                 active: false,
+                tokens: None,
             }),
+            View::Usage { agent, tokens } => self.usage(*agent, *tokens),
             View::AgentStatus { agent, status } => self.status(*agent, status.clone(), true),
             View::Prompt { agent, text } => {
                 self.owed.retain(|(who, _)| who != agent);
@@ -222,6 +253,11 @@ impl Scene {
             View::Notice { agent, text } => {
                 self.push(block(*agent, BlockKind::Notice, text.clone(), false));
             }
+            View::Injected {
+                agent,
+                source,
+                text,
+            } => self.injected(*agent, source, text),
             View::TurnEnded { agent, how } => {
                 self.close_text(*agent);
                 let owed = (self.owed.iter()).find(|(who, _)| who == agent);

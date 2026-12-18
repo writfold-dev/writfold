@@ -143,6 +143,18 @@ pub enum View {
         agent: AgentId,
         text: String,
     },
+    /// The tokens an agent has used so far, as its model reported them.
+    Usage {
+        agent: AgentId,
+        tokens: u64,
+    },
+    /// Context a site injected for the model: shown as the harness's own
+    /// block, so the operator sees what the model was given.
+    Injected {
+        agent: AgentId,
+        source: String,
+        text: String,
+    },
     TurnEnded {
         agent: AgentId,
         how: Ended,

@@ -10,6 +10,7 @@
 //! [`crate::terminal::Terminal`] owns the terminal's mode. The Ctrl+O
 //! pager is the one overlay drawn on the alternate screen
 //! ([`crate::pager`]); leaving it brings this surface back as it was.
+use crate::theme::{Depth, Theme, plain_glyph};
 use std::io::{self, Write};
 use writfold_harness_view::{
     damage::{self, Patch},
@@ -24,27 +25,35 @@ const CLEAR_BELOW: &str = "\x1b[J";
 pub(crate) const HIDE_CURSOR: &str = "\x1b[?25l";
 pub(crate) const SHOW_CURSOR: &str = "\x1b[?25h";
 
-fn paint(tone: Tone) -> &'static str {
-    match tone {
-        Tone::Plain => "",
-        Tone::Dim => "\x1b[2m",
-        Tone::Accent => "\x1b[36m",
-        Tone::Good => "\x1b[32m",
-        Tone::Bad => "\x1b[31m",
-        Tone::Warn => "\x1b[33m",
-    }
-}
-
-pub(crate) fn row(out: &mut String, line: &Line) {
+/// Paint one row: its fill across the whole row, each part in its tone.
+/// Plain and bold text on a fill take the fill's own foreground, so the
+/// row reads on any terminal background.
+pub(crate) fn row(out: &mut String, line: &Line, theme: &Theme) {
     out.push_str(CLEAR_ROW);
-    out.push_str(paint(line.tone));
-    out.push_str(&line.text);
+    let (ground, on_fill) = theme.fill(line.fill);
+    out.push_str(ground);
+    for (tone, text) in line.runs() {
+        out.push_str(theme.tone(tone));
+        if matches!(tone, Tone::Plain | Tone::Strong) {
+            out.push_str(on_fill);
+        }
+        if theme.ascii {
+            out.extend(text.chars().map(plain_glyph));
+        } else {
+            out.push_str(text);
+        }
+    }
+    if !ground.is_empty() {
+        // Erase to the row's end in the fill's colour.
+        out.push_str("\x1b[K");
+    }
     out.push_str("\x1b[0m");
 }
 
 /// What the live region shows now, painted to `W`.
 pub struct Inline<W: Write> {
     sink: W,
+    theme: Theme,
     painted: Vec<Line>,
     /// The cursor's row below the live region's first row.
     at: usize,
@@ -53,9 +62,16 @@ pub struct Inline<W: Write> {
 }
 
 impl<W: Write> Inline<W> {
+    /// A surface in full colour: for tests and load runs, whose bytes
+    /// must not depend on the environment.
     pub fn new(sink: W) -> Self {
+        Inline::with_theme(sink, Theme::new(Depth::True, false))
+    }
+
+    pub fn with_theme(sink: W, theme: Theme) -> Self {
         Inline {
             sink,
+            theme,
             painted: Vec::new(),
             at: 0,
             last_bytes: 0,
@@ -94,7 +110,7 @@ impl<W: Write> Inline<W> {
         if !frame.commit.is_empty() {
             self.seek(&mut out, 0);
             for line in &frame.commit {
-                row(&mut out, line);
+                row(&mut out, line, &self.theme);
                 out.push_str("\r\n");
             }
             out.push_str(CLEAR_BELOW);
@@ -105,7 +121,7 @@ impl<W: Write> Inline<W> {
             match patch {
                 Patch::Set { row: index, line } => {
                     self.seek(&mut out, *index);
-                    row(&mut out, line);
+                    row(&mut out, line, &self.theme);
                 }
                 Patch::Truncate { rows } => {
                     self.seek(&mut out, *rows);
@@ -133,6 +149,10 @@ impl<W: Write> Inline<W> {
         self.last_bytes = out.len();
         self.sink.write_all(out.as_bytes())?;
         self.sink.flush()
+    }
+
+    pub fn theme(&self) -> &Theme {
+        &self.theme
     }
 
     /// Write bytes that are not a frame (the pager's overlay), flushed.
