@@ -87,7 +87,7 @@ crate = "writfold-core"
 file = "crates/writfold-core/src/guard/checkpoint.rs"
 function = "checkpoint_fresh"
 lean = "writfold_core.guard.checkpoint.checkpoint_fresh"
-theorems = ["Writfold.Core.Conform.checkpoint_fresh_implements"]
+theorems = ["Writfold.Core.Conform.checkpoint_loop_spec", "Writfold.Core.Conform.checkpoint_fresh_implements"]
 total = "Writfold.Core.Conform.checkpoint_fresh_implements"
 subsumes = ["TAU-N001"]
 mutants = ["checkpoint-quiet-covers", "checkpoint-partial-unmet"]
@@ -97,7 +97,7 @@ crate = "writfold-core"
 file = "crates/writfold-core/src/rulescope/kind.rs"
 function = "kind_fact"
 lean = "writfold_core.rulescope.kind.kind_fact"
-theorems = ["Writfold.Core.Conform.kind_fact_implements"]
+theorems = ["Writfold.Core.Conform.kind_loop_spec", "Writfold.Core.Conform.kind_fact_implements"]
 total = "Writfold.Core.Conform.kind_fact_implements"
 subsumes = ["TAU-N001"]
 mutants = ["kind-doubt-skips", "kind-other-kind"]
@@ -110,6 +110,130 @@ lean = "writfold_core.rulescope.kind.in_kind_scope"
 theorems = ["Writfold.Core.Conform.in_kind_scope_implements"]
 total = "Writfold.Core.Conform.in_kind_scope_implements"
 mutants = ["kind-unkeyed-skips"]
+
+# Effect kernels (#455, #456, #468, #478)
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/splice.rs"
+function = "occurs"
+lean = "writfold_core.native.splice.occurs"
+theorems = ["Writfold.Core.Conform.splice_occurs_loop_spec", "Writfold.Core.Conform.splice_occurs_spec"]
+total = "Writfold.Core.Conform.splice_occurs_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["splice-occurs-skip-last"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/splice.rs"
+function = "locate"
+lean = "writfold_core.native.splice.locate"
+theorems = ["Writfold.Core.Conform.splice_locate_spec"]
+total = "Writfold.Core.Conform.splice_locate_spec"
+subsumes = ["TAU-N001"]
+mutants = ["splice-first-of-many"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/splice.rs"
+function = "copy"
+lean = "writfold_core.native.splice.copy"
+theorems = ["Writfold.Core.Conform.splice_copy_spec", "Writfold.Core.Conform.splice_copy_total"]
+total = "Writfold.Core.Conform.splice_copy_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["splice-copy-unguarded"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/splice.rs"
+function = "fresh"
+lean = "writfold_core.native.splice.fresh"
+theorems = ["Writfold.Core.Conform.splice_fresh_spec"]
+total = "Writfold.Core.Conform.splice_fresh_spec"
+mutants = ["splice-same-generation"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/splice.rs"
+function = "apply"
+lean = "writfold_core.native.splice.apply"
+theorems = ["Writfold.Core.Conform.apply_implements"]
+total = "Writfold.Core.Conform.apply_implements"
+subsumes = ["TAU-N001"]
+mutants = ["splice-keep-before", "splice-allow-empty"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/grants.rs"
+function = "allows"
+lean = "writfold_core.native.grants.allows"
+theorems = ["Writfold.Core.Conform.allows_implements"]
+total = "Writfold.Core.Conform.allows_implements"
+mutants = ["grants-network-reads-shell"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/grants.rs"
+function = "meet"
+lean = "writfold_core.native.grants.meet"
+theorems = ["Writfold.Core.Conform.meet_implements"]
+total = "Writfold.Core.Conform.meet_implements"
+mutants = ["grants-join"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/grants.rs"
+function = "child"
+lean = "writfold_core.native.grants.child"
+theorems = ["Writfold.Core.Conform.child_implements"]
+total = "Writfold.Core.Conform.child_implements"
+mutants = ["grants-no-spawn-check"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/run.rs"
+function = "admit"
+lean = "writfold_core.native.run.admit"
+theorems = ["Writfold.Core.Conform.run_admit_implements"]
+total = "Writfold.Core.Conform.run_admit_implements"
+mutants = ["run-readonly-runs", "run-any-grant"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/run.rs"
+function = "attribute"
+lean = "writfold_core.native.run.attribute"
+theorems = ["Writfold.Core.Conform.attribute_implements"]
+total = "Writfold.Core.Conform.attribute_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["run-reserved-allowed", "run-gap-counts"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/run.rs"
+function = "credits"
+lean = "writfold_core.native.run.credits"
+theorems = ["Writfold.Core.Conform.credits_implements"]
+total = "Writfold.Core.Conform.credits_implements"
+mutants = ["run-command-credits"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/receipt.rs"
+function = "cover"
+lean = "writfold_core.native.receipt.cover"
+theorems = ["Writfold.Core.Conform.cover_implements"]
+total = "Writfold.Core.Conform.cover_implements"
+subsumes = ["TAU-N001"]
+mutants = ["receipt-range-whole", "receipt-gap-part"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/receipt.rs"
+function = "saw"
+lean = "writfold_core.native.receipt.saw"
+theorems = ["Writfold.Core.Conform.saw_implements"]
+total = "Writfold.Core.Conform.saw_implements"
+mutants = ["receipt-saw-unrecorded", "receipt-part-meets-whole"]
 
 [[claim]]
 crate = "writfold-core"

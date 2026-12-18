@@ -164,6 +164,139 @@ why = "what the engine must do next: the answer of turn::step, not a stored word
 type = "native.turn.Ended"
 why = "how one turn ended, shown to the operator and never stored as a KB word; endedOf preserves all five"
 
+# Effect kernels (#455, #456, #468, #478; docs/rfcs/2026-12-18-harness-effect-kernels.md)
+
+[[link]]
+function = "native.splice.apply"
+implements = "Calculus.Splice.apply"
+theorem = "Writfold.Core.Conform.apply_implements"
+laws = [
+  "Calculus.Splice.unique_exact", "Calculus.Splice.complement_unchanged",
+  "Calculus.Splice.refuse_identity", "Calculus.Splice.stale_refused",
+]
+
+[[out]]
+function = "native.splice.occurs"
+why = "whether the needle occurs at one position, a step of splice::apply's search; proved inside apply_implements (splice_occurs_spec)"
+
+[[out]]
+function = "native.splice.locate"
+why = "the first occurrence and whether there is another, splice::apply's search; proved inside apply_implements (splice_locate_spec)"
+
+[[out]]
+function = "native.splice.copy"
+why = "appending a clamped slice, how splice::apply builds its result; proved inside apply_implements (splice_copy_spec)"
+
+[[out]]
+function = "native.splice.fresh"
+why = "whether the session's read is of the present file, splice::apply's first refusal; proved inside apply_implements (splice_fresh_spec)"
+
+[[local]]
+type = "native.splice.Balk"
+why = "why one edit was refused, shown with the refusal and never stored as a KB word; balkOf preserves all six"
+
+[[local]]
+type = "native.splice.Hits"
+why = "where a needle occurs, an intermediate of splice::apply's search; foundOf states it against the calculus's hits"
+
+[[local]]
+type = "native.splice.Splice"
+why = "an edit's answer: the new bytes or a refusal, not a stored word; spliceOf keeps the bytes and the reason"
+
+[[out]]
+function = "native.grants.allows"
+why = "a grant set applied to one effect: the calculus's Grants is that function (grantsOf); proved by allows_implements"
+
+[[link]]
+function = "native.grants.meet"
+implements = "Calculus.Grants.meet"
+theorem = "Writfold.Core.Conform.meet_implements"
+laws = ["Calculus.Grants.meet_exact"]
+
+[[link]]
+function = "native.grants.child"
+implements = "Calculus.Grants.child"
+theorem = "Writfold.Core.Conform.child_implements"
+laws = [
+  "Calculus.Grants.grants_narrow", "Calculus.Grants.never_more_than_asked",
+  "Calculus.Grants.spawn_needs_spawn",
+]
+
+[[local]]
+type = "native.grants.Effect"
+why = "the kind of effect a call has, the harness's classification and not a KB word; effectOf is onto"
+
+[[link]]
+function = "native.run.admit"
+implements = "Calculus.Run.admit"
+theorem = "Writfold.Core.Conform.run_admit_implements"
+laws = [
+  "Calculus.Run.readonly_never_runs", "Calculus.Run.run_within_grants",
+  "Calculus.Run.contained_unless_granted", "Calculus.Run.refuse_mode_contained",
+]
+
+[[link]]
+function = "native.run.attribute"
+implements = "Calculus.Run.attribution"
+theorem = "Writfold.Core.Conform.attribute_implements"
+laws = ["Calculus.Run.violation_survives_gap", "Calculus.Run.clean_needs_complete"]
+
+[[link]]
+function = "native.run.credits"
+implements = "Calculus.Run.credits"
+theorem = "Writfold.Core.Conform.credits_implements"
+laws = ["Calculus.Run.run_never_credits", "Calculus.Run.credit_is_gate"]
+
+[[local]]
+type = "native.run.Worker"
+why = "whether a worker may change anything, a session setting and not a KB word; workerOf preserves both"
+
+[[local]]
+type = "native.run.Uncontained"
+why = "the project's answer when containment is unavailable, an input of run::admit; uncontainedOf keeps the grant"
+
+[[local]]
+type = "native.run.Barred"
+why = "why a command may not start, shown with the refusal; barredOf preserves all five"
+
+[[local]]
+type = "native.run.Admission"
+why = "run::admit's answer, acted on by the supervisor and never stored as a word; admissionOf keeps every flag"
+
+[[local]]
+type = "native.run.Landed"
+why = "where one observed change landed, an input row of run::attribute; landedOf preserves all three"
+
+[[local]]
+type = "native.run.Attribution"
+why = "what a command's changes say, recorded on its result and not a KB word; attributionOf keeps the count"
+
+[[local]]
+type = "native.run.Producer"
+why = "who produced an outcome, an input of run::credits; producerOf preserves all three"
+
+[[link]]
+function = "native.receipt.cover"
+implements = "Calculus.Cover.cover"
+theorem = "Writfold.Core.Conform.cover_implements"
+laws = [
+  "Calculus.Cover.gap_stays_gap", "Calculus.Cover.range_never_whole",
+  "Calculus.Cover.whole_is_source", "Calculus.Cover.left_exact",
+]
+
+[[link]]
+function = "native.receipt.saw"
+implements = "Calculus.Cover.saw"
+theorem = "Writfold.Core.Conform.saw_implements"
+laws = [
+  "Calculus.Cover.unknown_never_saw", "Calculus.Cover.unrecorded_never_saw",
+  "Calculus.Cover.whole_needs_whole",
+]
+
+[[local]]
+type = "native.receipt.Cover"
+why = "how much of its file a read's result covers, printed in the result's trailer; coverOf keeps the count left"
+
 [[local]]
 type = "native.Observation"
 why = "an input row of the broker inventory, not a verdict or lifecycle; observationOf preserves each evidence class and its exact key"
@@ -3190,6 +3323,10 @@ open = []
 soak = ["audit"]
 passes = "every call the rule matches passes; the rule is judged and logged"
 theorems = ["Writfold.Core.Guard.effect_audit_passes"]
+
+[[default_out]]
+theorem = "Calculus.Splice.complement_unchanged"
+why = "an edit leaves the bytes outside its one occurrence as they were: a property of the input, not of a key"
 
 [[default_out]]
 theorem = "Calculus.judged_unchanged"

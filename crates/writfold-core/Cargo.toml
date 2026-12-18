@@ -294,6 +294,20 @@ start_from = [
     "writfold_core::rulescope::kind::code",
     "writfold_core::rulescope::kind::kind_fact",
     "writfold_core::rulescope::kind::in_kind_scope",
+    # Effect kernels (#455, #456, #468, #478)
+    "writfold_core::native::splice::occurs",
+    "writfold_core::native::splice::locate",
+    "writfold_core::native::splice::copy",
+    "writfold_core::native::splice::fresh",
+    "writfold_core::native::splice::apply",
+    "writfold_core::native::grants::allows",
+    "writfold_core::native::grants::meet",
+    "writfold_core::native::grants::child",
+    "writfold_core::native::run::admit",
+    "writfold_core::native::run::attribute",
+    "writfold_core::native::run::credits",
+    "writfold_core::native::receipt::cover",
+    "writfold_core::native::receipt::saw",
 ]
 
 

@@ -1,6 +1,6 @@
 import Extracted.WritfoldCore.Receipt
 import Writfold.Conform.WordsPin
-import Calculus.Receipt
+import Calculus.Cover
 
 open Aeneas Aeneas.Std Result
 open writfold_core

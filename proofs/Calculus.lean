@@ -27,6 +27,11 @@ import Calculus.Admit
 import Calculus.SitePolicy
 import Calculus.Checkpoint
 import Calculus.KindScope
+-- Effect kernels (#455, #456, #468, #478)
+import Calculus.Splice
+import Calculus.Grants
+import Calculus.Run
+import Calculus.Cover
 import Calculus.OntologyCases
 import Calculus.Inputs
 import Calculus.Call
@@ -46,7 +51,7 @@ import Calculus.Drift
 import Calculus.Conflict
 import Calculus.AssetFields
 import Calculus.Route
-import Calculus.Receipt
+import Calculus.Cover
 
 /-!
 # The calculus (docs/rfcs/2026-11-27-calculus-in-lean.md)

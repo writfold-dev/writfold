@@ -6,6 +6,11 @@ use crate::site::{self, Basis, Posture};
 pub mod policy;
 pub mod read;
 pub mod turn;
+// Effect kernels (#455, #456, #468, #478).
+pub mod grants;
+pub mod receipt;
+pub mod run;
+pub mod splice;
 
 /// Admission of one call of any kind (#464): the six prerequisites of
 /// [`read::Authority`], then the delivery site, the rule site and the
