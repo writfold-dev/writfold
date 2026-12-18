@@ -35,6 +35,7 @@ fn report(status: Status, text: String) -> Outcome {
             record: None,
             source: None,
             coverage: Coverage::Unknown,
+            lines: None,
         },
     }
 }

@@ -1,0 +1,160 @@
+//! A scripted session over Core's real policy (#483): a read refused with
+//! its fix, the fix, the read again, a stop blocked by Core's stop rule,
+//! the lookup it owes, and a settled end; the session ledger holds one
+//! line per released result, written by the harness.
+use serde_json::Value;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
+
+const READ_FIRST: &str = "schema = \"writfold-guard-rule/1\"\nid = \"guidelines-first\"\nevent = \"pre-tool-use\"\ntools = [\"read\"]\npaths = [\"src/**\"]\nrequire = [\"saw:file.read:docs/rust.md\"]\naction = \"deny\"\ndescription = \"read the Rust guidelines before the code\"\n";
+const LOOKUP_AT_STOP: &str = "schema = \"writfold-guard-rule/1\"\nid = \"look-it-up\"\nevent = \"stop\"\nrequire = [\"saw:shell:writfold kb find\"]\naction = \"block\"\nlimit = 2\ndescription = \"ask the KB before ending\"\n";
+const SCRIPT: &str = r#"{"prompt": "Check the config default against the guidelines.",
+ "turns": [
+  [{"text": "Reading the config."}, {"call": {"tool": "read", "kind": "read", "subject": "src/config.rs", "args": "L1-L2"}}],
+  [{"call": {"tool": "read", "kind": "read", "subject": "docs/rust.md"}}],
+  [{"call": {"tool": "read", "kind": "read", "subject": "src/config.rs", "args": "L1-L2"}}],
+  ["done"],
+  [{"call": {"tool": "kb", "kind": "kb", "subject": "find config"}}],
+  [{"text": "The default matches the guidelines."}, "done"]
+ ]}"#;
+
+fn put(path: &Path, text: &str) -> TestResult {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::write(path, text)?;
+    Ok(())
+}
+
+fn git(dir: &Path, args: &[&str]) -> TestResult {
+    let status = Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(["-c", "user.email=t@example.invalid", "-c", "user.name=t"])
+        .args(args)
+        .status()?;
+    if !status.success() {
+        return Err(format!("git {args:?} failed").into());
+    }
+    Ok(())
+}
+
+/// A KB that is also the work tree: two rules, two files, one run.
+fn world(name: &str) -> TestResult<(PathBuf, String)> {
+    let kb = std::env::temp_dir().join(format!("writfold-agent-{}-{name}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&kb);
+    std::fs::create_dir_all(kb.join("inventory/assets"))?;
+    put(
+        &kb.join("src/config.rs"),
+        "pub const DEFAULT_MS: u64 = 5;\npub const MAX_MS: u64 = 50;\npub const RETRIES: u8 = 3;\n",
+    )?;
+    put(&kb.join("docs/rust.md"), "# Rust\nKeep defaults small.\n")?;
+    git(&kb, &["init", "-q"])?;
+    git(&kb, &["add", "-A"])?;
+    git(&kb, &["commit", "-q", "-m", "fixture"])?;
+    let kb = std::fs::canonicalize(&kb)?;
+    let args: Vec<String> = [
+        "checkpoint",
+        "--new-run",
+        "--project",
+        "demo",
+        "--task",
+        "review",
+        "--note",
+        "start",
+    ]
+    .iter()
+    .map(|a| (*a).to_owned())
+    .collect();
+    let out = writfold_app::kb::main(&args, kb.clone());
+    let run = out
+        .stdout
+        .split_whitespace()
+        .nth(1)
+        .filter(|id| id.starts_with("run-"))
+        .ok_or(format!("no run: {}{}", out.stdout, out.stderr))?
+        .to_owned();
+    put(
+        &kb.join(".writfold/guards/guidelines-first.toml"),
+        READ_FIRST,
+    )?;
+    put(&kb.join(".writfold/guards/look-it-up.toml"), LOOKUP_AT_STOP)?;
+    put(&kb.join("../script.json"), SCRIPT)?;
+    Ok((kb, run))
+}
+
+fn agent(kb: &Path, run: &str, session: &str) -> TestResult<(String, i32)> {
+    let script = kb.join("../script.json");
+    let out = Command::new(env!("CARGO_BIN_EXE_writfold-agent"))
+        .current_dir(kb)
+        .arg("--kb")
+        .arg(kb)
+        .args(["--run", run, "--session", session, "--script"])
+        .arg(script)
+        .output()?;
+    let text =
+        String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
+    Ok((text, out.status.code().unwrap_or(-1)))
+}
+
+fn in_order(text: &str, wanted: &[&str]) {
+    let mut rest = text;
+    for line in wanted {
+        let found = rest.find(line);
+        assert!(found.is_some(), "missing, or out of order: {line}\n{text}");
+        rest = rest.get(found.unwrap_or(0) + line.len()..).unwrap_or("");
+    }
+}
+
+#[test]
+fn a_refusal_its_fix_a_blocked_stop_and_a_settled_end_from_core() -> TestResult {
+    let (kb, run) = world("turn")?;
+    let (text, code) = agent(&kb, &run, "s-turn")?;
+    in_order(
+        &text,
+        &[
+            "● Reading the config.",
+            "✗ refused at pre-tool: writfold guard rule guidelines-first (enforced at the harness site)",
+            "next: read docs/rust.md",
+            "● Read(docs/rust.md)",
+            "coverage=complete source=docs/rust.md@",
+            "record=ledger:s-turn#1",
+            "● Read(src/config.rs)",
+            "coverage=partial left=1 source=src/config.rs@",
+            "#L1-L2 record=ledger:s-turn#2",
+            "✗ refused at stop: writfold guard rule look-it-up (enforced at the harness site; block 1 of 2",
+            "  next: writfold kb find\n",
+            "● Kb(find config)",
+            "record=ledger:s-turn#3",
+            "The default matches the guidelines.",
+        ],
+    );
+    assert_eq!(code, 0, "{text}");
+    let ledger = std::fs::read_to_string(kb.join(".git/writfold/sessions/s-turn.jsonl"))?;
+    let lines: Vec<Value> = ledger
+        .lines()
+        .map(serde_json::from_str)
+        .collect::<Result<_, _>>()?;
+    let seen: Vec<(&str, &str)> = lines
+        .iter()
+        .map(|l| {
+            (
+                l["kind"].as_str().unwrap_or(""),
+                l["via"].as_str().unwrap_or(""),
+            )
+        })
+        .collect();
+    assert_eq!(
+        seen,
+        [
+            ("file.read", "harness:writfold-agent"),
+            ("file.read", "harness:writfold-agent"),
+            ("shell", "harness:writfold-agent"),
+        ]
+    );
+    assert_eq!(lines[1]["lines"]["returned"], 2);
+    assert_eq!(lines[2]["subject"], "writfold kb find config");
+    Ok(())
+}

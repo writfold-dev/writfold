@@ -521,3 +521,14 @@ in-process subagents work (#458 after #478). Verus was dropped (owner,
   refusal for something owed becomes an operator question after `limit`
   showings; a rule's own deny stays a deny (`deny_rule_never_escalates`),
   so an operator cannot be walked past an absolute rule by repetition.
+- 2026-12-18: #483 wired (in-process Core policy at pre-tool, post-tool
+  and stop; `read` and `kb` tools; `writfold-agent --script`). The agent
+  imports `writfold-app` for the `kb` tool's verb parsing, as the
+  simplification RFC records. A refusal counts as owed (and may reach the
+  operator after the limit) only when every refusing rule has a way past in
+  Core's table; `never` and delivery denials stay absolute. Friction, debug
+  build on a shared machine (load about 30): pre-tool with no matching rule
+  p95 0.6 ms, post-tool 0.2 ms, stop 0.5 ms, all within budget; a judged
+  pre-tool call p95 about 216 ms against the 20 ms budget, Core's own
+  judged path (`guard check` takes the same 150 to 210 ms from the shell);
+  tracked as a follow-up.

@@ -216,6 +216,7 @@ impl Engine {
             site,
             consult,
             call: state.pending.clone(),
+            outcome: state.outcome.clone(),
             deadline_ms,
         });
     }

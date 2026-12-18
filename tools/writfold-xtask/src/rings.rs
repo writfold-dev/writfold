@@ -52,9 +52,18 @@ pub fn place(name: &str) -> Option<Place> {
         // never depends on it, so Core stays usable under any other harness.
         "writfold-harness" => (Composition, &["writfold-core"]),
         "writfold-harness-view" => (Presentation, &["writfold-harness"]),
+        // The harness's `kb` tool parses and runs a verb line in process
+        // through `writfold-app`, the verbs' library (simplification RFC);
+        // it never depends on the `writfold` application itself.
         "writfold-agent" => (
             Application,
-            &["writfold-kb", "writfold-harness", "writfold-harness-view"],
+            &[
+                "writfold-core",
+                "writfold-kb",
+                "writfold-app",
+                "writfold-harness",
+                "writfold-harness-view",
+            ],
         ),
         "writfold-xtask" => (Tool, &[]),
         _ => return None,
@@ -155,8 +164,8 @@ mod tests {
     #[test]
     fn agent_consumes_core_without_coupling_the_applications() -> Result<(), String> {
         let agent = place("writfold-agent").ok_or("unclassified agent")?;
-        assert!(agent.permits("writfold-kb"));
-        for name in ["writfold", "writfold-app", "writfold-xtask"] {
+        assert!(agent.permits("writfold-kb") && agent.permits("writfold-app"));
+        for name in ["writfold", "writfold-xtask"] {
             assert!(!agent.permits(name));
             assert!(
                 !place(name)

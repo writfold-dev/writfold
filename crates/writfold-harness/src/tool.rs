@@ -4,6 +4,7 @@
 //! for it and how much of the subject it covers, in the words Core's verbs
 //! already print (`coverage=`, a source pin, what is left).
 use crate::id::{AgentId, CallId};
+use writfold_core::extent::Lines;
 
 /// The kind of effect a call has. Guard rules are written against kinds,
 /// so one policy covers every tool of a kind and both hosts.
@@ -76,6 +77,9 @@ pub struct Receipt {
     /// The pinned source, as a citation: a path at a commit with lines.
     pub source: Option<String>,
     pub coverage: Coverage,
+    /// What a read returned of its file's lines, as the tool counted them;
+    /// the ledger line carries it (Core's `writfold_read_lines`).
+    pub lines: Option<Lines>,
 }
 
 /// What a tool returned.
@@ -123,6 +127,7 @@ mod tests {
                 record: None,
                 source: Some("src/a.rs@1a2b3c#L1-L4".into()),
                 coverage: Coverage::Partial { left: 180 },
+                lines: None,
             },
         };
         assert_eq!(

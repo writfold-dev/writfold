@@ -1,0 +1,88 @@
+//! A scripted model read from a file (#483): no provider, the same engine,
+//! Core's real policy and tools. The file is JSON:
+//!
+//! ```json
+//! {"prompt": "Review the config default.",
+//!  "turns": [[{"text": "Reading it."}, {"call": {"tool": "read", "kind": "read",
+//!              "subject": "src/config.rs", "args": "L1-L9"}}],
+//!            ["done"]]}
+//! ```
+//!
+//! Each entry of `turns` is one model response, in order; a response the
+//! script does not have ends the turn.
+use serde_json::Value;
+use writfold_harness::{id::AgentId, mock::ScriptedModel, port::ModelStep, tool::Kind};
+
+/// The parsed script: the prompt and the model it drives.
+pub struct Script {
+    pub prompt: String,
+    pub model: ScriptedModel,
+}
+
+fn kind(name: &str) -> Result<Kind, String> {
+    Ok(match name {
+        "read" => Kind::Read,
+        "write" => Kind::Write,
+        "shell" => Kind::Shell,
+        "kb" => Kind::Kb,
+        "skill" => Kind::Skill,
+        "spawn" => Kind::Spawn,
+        "mail" => Kind::Mail,
+        "deliver" => Kind::Deliver,
+        "publish" => Kind::Publish,
+        other => return Err(format!("unknown call kind {other:?}")),
+    })
+}
+
+fn step(value: &Value) -> Result<ModelStep, String> {
+    if value == "done" {
+        return Ok(ModelStep::Done);
+    }
+    if let Some(text) = value["text"].as_str() {
+        return Ok(ModelStep::Text(text.to_owned()));
+    }
+    let call = &value["call"];
+    let field = |name: &str| call[name].as_str().unwrap_or("").to_owned();
+    if call.is_object() {
+        return Ok(ModelStep::Call {
+            tool: field("tool"),
+            kind: kind(call["kind"].as_str().unwrap_or(""))?,
+            subject: field("subject"),
+            args: field("args"),
+        });
+    }
+    Err(format!("not a step: {value}"))
+}
+
+/// Read a script's text.
+pub fn parse(text: &str) -> Result<Script, String> {
+    let value: Value = serde_json::from_str(text).map_err(|e| format!("script: {e}"))?;
+    let prompt = value["prompt"]
+        .as_str()
+        .ok_or("script: no \"prompt\"")?
+        .to_owned();
+    let mut batches = Vec::new();
+    for turn in value["turns"].as_array().ok_or("script: no \"turns\"")? {
+        let steps = turn.as_array().ok_or("script: a turn is a list of steps")?;
+        batches.push(steps.iter().map(step).collect::<Result<Vec<_>, _>>()?);
+    }
+    let mut model = ScriptedModel::default();
+    model.script(AgentId::MAIN, batches);
+    Ok(Script { prompt, model })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_script_reads_prompt_text_calls_and_done() -> Result<(), String> {
+        let script = parse(
+            r#"{"prompt": "go", "turns": [[{"text": "hi"},
+            {"call": {"tool": "kb", "kind": "kb", "subject": "find x"}}], ["done"]]}"#,
+        )?;
+        assert_eq!(script.prompt, "go");
+        assert!(parse(r#"{"prompt": "go", "turns": [[{"call": {"kind": "teleport"}}]]}"#).is_err());
+        Ok(())
+    }
+}

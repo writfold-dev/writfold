@@ -1,0 +1,213 @@
+//! Core's policy at the harness sites, in process (#483).
+//!
+//! Every answer comes from Core: the guard site (`guard::site::decide`,
+//! the same path `writfold kb guard check` takes) under a closed posture,
+//! the stop rules (`guard::stop`) and the session ledger
+//! (`guard::ledger`). The decisions are Core's proved kernels:
+//! `native::policy::judge` joins the pinned policy identity and the KB's
+//! posture, `native::policy::escalate` decides what a repeated refusal
+//! becomes. Nothing here evaluates a rule.
+use crate::{pin::Pin, refusal, site_event};
+use serde_json::{Map, Value, json};
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+use writfold_core::guard::{Decision, Fact, combine};
+use writfold_core::native::policy::{escalate, judge};
+use writfold_core::site::{Basis, Posture};
+use writfold_harness::{
+    port::{Asked, Policy},
+    site::{Site, Verdict},
+    tool::{Call, Outcome},
+};
+use writfold_kb::guard::{self, ledger, site as guard_site};
+use writfold_kb::workspace::Workspace;
+
+/// How many times the same refusal is shown before something owed is put
+/// to the operator (`escalate_asks_after`).
+pub const LIMIT: usize = 2;
+
+/// Who writes the harness's ledger lines.
+pub const VIA: &str = "harness:writfold-agent";
+
+/// One session's policy: the KB, the session, the pinned identity.
+pub struct CorePolicy {
+    pub(crate) ws: Workspace,
+    pub(crate) cwd: PathBuf,
+    home: Option<PathBuf>,
+    pub(crate) session: String,
+    pin: Pin,
+    clock: Option<i64>,
+    refused: BTreeMap<String, usize>,
+    recorded: usize,
+    stop_blocked: bool,
+    /// How long each consultation took, in microseconds, by site.
+    pub timings: Vec<(Site, u128)>,
+}
+
+impl CorePolicy {
+    /// Bind the KB, the session and the policy as it is now.
+    pub fn open(kb: &Path, cwd: &Path, session: &str, clock: Option<i64>) -> Result<Self, String> {
+        let id = writfold_kb::seat::session_id(Some(session))
+            .ok_or_else(|| format!("{session:?} is not a session ID"))?;
+        let mut ws = writfold_kb::workspace::discover(Some(kb), cwd).map_err(|e| e.to_string())?;
+        ws.seat.session = Some(id.clone());
+        let kb_tree = ws.repo.as_ref().map(|repo| repo.work_tree.clone());
+        let mut roots = vec![ws.root.join(".writfold")];
+        if let Some(tree) = writfold_kb::seat::tree_of(kb_tree.as_deref(), cwd) {
+            roots.push(tree.join(".writfold"));
+        }
+        let pin = Pin::take(roots)?;
+        Ok(CorePolicy {
+            ws,
+            cwd: cwd.to_path_buf(),
+            home: std::env::var_os("HOME").map(PathBuf::from),
+            session: id,
+            pin,
+            clock,
+            refused: BTreeMap::new(),
+            recorded: 0,
+            stop_blocked: false,
+            timings: Vec::new(),
+        })
+    }
+
+    pub(crate) fn now(&self) -> i64 {
+        self.clock.unwrap_or_else(writfold_kb::time::now)
+    }
+
+    /// The pin as it is now; a refusal naming the change when it moved.
+    fn pinned(&self) -> Result<(), Verdict> {
+        let checked = self.pin.check();
+        if judge(checked.fact, Posture::Deny, Basis::NoRules) == Decision::Pass {
+            return Ok(());
+        }
+        let why = checked.why.unwrap_or_else(|| "it could not be read".into());
+        Err(Verdict::deny(
+            &format!("the policy pinned at session start no longer holds: {why}; dispatch stops"),
+            "a person reviews the policy change, then starts a new session to pin it",
+        ))
+    }
+
+    /// A call at a site before it runs: Core's guard site, closed.
+    fn pre(&mut self, agent: u32, call: &Call) -> Verdict {
+        let event = site_event::of(self, agent, call, None);
+        let input = event.canonical();
+        let places = (self.cwd.as_path(), self.home.as_deref());
+        let sited = guard_site::decide(&self.ws, &input, places, self.now(), Posture::Deny);
+        let decided = combine(sited.decision, judge(Fact::Met, sited.posture, sited.basis));
+        if decided == Decision::Pass {
+            return Verdict::pass();
+        }
+        let key = format!(
+            "{} {}\n{}",
+            call.tool,
+            call.subject,
+            sited.reasons.join("\n")
+        );
+        let before = self.refused.get(&key).copied().unwrap_or(0);
+        let shown = escalate(decided, refusal::kind(&sited), before, LIMIT);
+        if shown == Decision::Deny {
+            self.refused.insert(key, before.saturating_add(1));
+        }
+        Verdict {
+            decision: shown,
+            reason: refusal::reason(&sited),
+            fix: Some(refusal::next(&sited)),
+            injected: Vec::new(),
+            record: None,
+        }
+    }
+
+    /// A call that returned: its ledger line, written before its result is
+    /// released. A line that cannot be written withholds the result.
+    fn post(&mut self, agent: u32, call: &Call, outcome: Option<&Outcome>) -> Verdict {
+        let event = site_event::of(self, agent, call, outcome);
+        let Some(path) = ledger::path(&self.ws, &self.session) else {
+            return Verdict::deny(
+                "the session ledger cannot be named: the KB is not under Git",
+                "put the KB under Git (git init), then start a new session",
+            );
+        };
+        let line = ledger::line(&event, self.now(), VIA, &self.cwd);
+        match ledger::append(&path, &line) {
+            Ok(()) => {
+                self.recorded = self.recorded.saturating_add(1);
+                Verdict::recorded(&format!("ledger:{}#{}", self.session, self.recorded))
+            }
+            Err(why) => Verdict::deny(
+                &format!(
+                    "the result was withheld: its ledger line was not written to {}: {why}",
+                    path.display()
+                ),
+                "free the disk or fix the permissions of that file, then retry the call",
+            ),
+        }
+    }
+
+    /// The model wants to end its turn: Core's stop rules.
+    fn stop(&mut self) -> Verdict {
+        let input = stop_input(&self.session, &self.cwd, self.stop_blocked);
+        match guard::stop(&self.ws, &input, &self.cwd, self.now()) {
+            Ok(out) => {
+                let value: Value = serde_json::from_str(&out.stdout).unwrap_or(Value::Null);
+                if let Some(reason) = value["reason"]
+                    .as_str()
+                    .filter(|_| value["decision"] == "block")
+                {
+                    self.stop_blocked = true;
+                    let fix = refusal::said_next(reason)
+                        .unwrap_or_else(|| "meet what the reason names, then end the turn".into());
+                    return Verdict::deny(&refusal::enforced(reason), &fix);
+                }
+                self.stop_blocked = false;
+                let mut verdict = Verdict::pass();
+                if let Some(text) = value["hookSpecificOutput"]["additionalContext"].as_str() {
+                    verdict.injected.push(writfold_harness::site::Injection {
+                        source: "stop".into(),
+                        text: text.to_owned(),
+                        required: false,
+                    });
+                }
+                verdict
+            }
+            Err(why) => Verdict::deny(
+                &format!("the stop rules could not be read: {why}; an undecided site never passes"),
+                "writfold kb lint",
+            ),
+        }
+    }
+}
+
+fn stop_input(session: &str, cwd: &Path, active: bool) -> Map<String, Value> {
+    let value = json!({"hook_event_name": "Stop", "session_id": session,
+        "cwd": cwd.display().to_string(), "stop_hook_active": active,
+        "last_assistant_message": "(the turn's end, reported by the Writfold harness)"});
+    match value {
+        Value::Object(map) => map,
+        _ => Map::new(),
+    }
+}
+
+impl Policy for CorePolicy {
+    fn consult(&mut self, asked: Asked<'_>) -> Verdict {
+        let started = Instant::now();
+        let verdict = match self.pinned() {
+            Err(refused) => refused,
+            Ok(()) => match (asked.site, asked.call) {
+                (Site::PostTool | Site::SubagentReturn, Some(call)) => {
+                    self.post(asked.agent.0, call, asked.outcome)
+                }
+                (Site::Stop, _) => self.stop(),
+                (_, Some(call)) => self.pre(asked.agent.0, call),
+                (_, None) => Verdict::pass(),
+            },
+        };
+        self.timings
+            .push((asked.site, started.elapsed().as_micros()));
+        verdict
+    }
+}
+
+#[cfg(test)]
+mod tests;
