@@ -39,6 +39,29 @@ status: ended with work owed; next: writfold kb find
 
 A checkpoint draft (`<KB git dir>/writfold/drafts/<session>.json`, Core's draft writer) is written at every stop with the turn's text, before a context cut, and when the session ends, with how it ended (`settled`, `unsettled`, `declined`, `held`, `interrupted`). A draft that cannot be written refuses the stop. A draft is never a checkpoint: `writfold kb checkpoint --from-draft` decides. A call that was running when a turn is interrupted is shown as uncertain, not done: nothing was recorded for it.
 
+## Editing a file
+
+`edit PATH` with arguments `{"before": "…", "after": "…"}` replaces the one
+occurrence of `before` in a file of the work tree (#455). Whether it
+applies is the proved `native::splice::apply`:
+
+- `before` must occur exactly once; otherwise the result says how often it
+  occurs and on which lines.
+- The session must have a recorded read of the file at its present bytes
+  and write generation. Otherwise the result is `refused: this session has
+  not read PATH; next: read PATH` or `PATH changed since this session read
+  it`. A range read counts: the read is of the whole file's present bytes.
+- Nothing outside the occurrence moves. After an edit the session knows the
+  bytes it wrote, so a second edit of the same file needs no new read.
+
+The new bytes go to a temporary file beside the target, synced, then
+renamed over it after the target's digest is checked once more. That
+narrows the window for a writer outside the harness but cannot close it
+(`spec/HarnessEdit.tla`), so the work tree must have one writer. An edit is
+judged at `pre-tool` as a `file.write`, so guard rules on writes apply.
+The result names the line, shows the removed and added lines, and gives
+the file's SHA-256 before and after.
+
 ## The journal and resume
 
 Every session keeps a journal (#470): one JSON line per event the engine

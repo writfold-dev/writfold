@@ -578,3 +578,11 @@ in-process subagents work (#458 after #478). Verus was dropped (owner,
   exactly when Core named nothing beyond the rules, something is owed, and
   everything owed is a load of a declared skill). The reworded stop
   refusal (#467) only reformats Core's text and stays tested.
+- 2026-12-18: `edit` (#455) landed over the proved `native::splice::apply`.
+  The host keeps, per session, the digest and write generation of each
+  file's last recorded read; a read counts once its ledger line is
+  written. After an edit the session's knowledge moves with the bytes it
+  wrote, so consecutive edits need no re-read; any write the session did
+  not make through `edit` must move the generation (`run`, #456). A
+  refused edit is still recorded as a `file.write` attempt, which can only
+  make a requirement stricter. The sealed private candidate stays deferred.

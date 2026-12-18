@@ -14,6 +14,8 @@ use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Too
 
 pub struct Read {
     pub tree: PathBuf,
+    /// What the session has read, for `edit` (#455).
+    pub seen: crate::seen::Seen,
 }
 
 /// `L5-L9`, `5-9` or `L5`: the first line and how many, 1-based.
@@ -135,6 +137,12 @@ impl Tool for Read {
             .saturating_sub(1)
             .max(lines.first);
         let at = pinned_at(&self.tree, &call.subject);
+        // Only a read that covers what it claims is something the model saw.
+        if covered != Cover::Unknown
+            && let Ok(canonical) = std::fs::canonicalize(&file)
+        {
+            (self.seen).returned(call.id, &canonical, crate::seen::digest(&bytes));
+        }
         Outcome {
             status: Status::Ok,
             text,
