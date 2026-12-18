@@ -41,5 +41,5 @@ B|> go
 == pager (2 rows)
 B|> go
  :ddSS
- |tester │ * Run(cargo test -p harbor timeout)
+ |tester | * Run(cargo test -p harbor timeout)
  :fffffffffmmSSS

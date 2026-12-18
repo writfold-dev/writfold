@@ -20,5 +20,5 @@
 == status (2 rows)
  |+- fable-5.2 - fix/timeout-default - ctx 18% ##...... - 3 agents                          s-20261218
  :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmfffffffffdddddddd                          ffffffffff
- |+- > waiting on 2 spawns - 19.4k tokens - ↓ agents - esc interrupt - ctrl+o output
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddddddddddddddddddddddd
+ |+- > waiting on 2 spawns - 19.4k tokens - down agents - esc interrupt - ctrl+o output
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddd

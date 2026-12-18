@@ -40,7 +40,9 @@ pub fn diff_rows(out: &mut Vec<Line>, row: &str, room: Room) -> Option<()> {
     let (number, sign, text) = numbered(row)?;
     let pad = NUMBER.saturating_sub(number.chars().count());
     let lead = format!("  {}{number} {sign} ", " ".repeat(pad));
-    let hang = " ".repeat(lead.chars().count());
+    // A wrapped row keeps its sign: without colour it is still added or
+    // removed.
+    let hang = format!("  {} {sign} ", " ".repeat(NUMBER));
     let mut look = Look::new(&lead, &hang, Tone::Plain, Tone::Plain);
     look.fill = if sign == '-' {
         Fill::Removed

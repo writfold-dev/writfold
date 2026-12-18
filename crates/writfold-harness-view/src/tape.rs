@@ -30,6 +30,12 @@ pub fn cells(_: char) -> usize {
     1
 }
 
+/// Every character is as many cells as it is written in ASCII: a tape
+/// laid out for a terminal without UTF-8 (#561).
+pub fn ascii_cells(letter: char) -> usize {
+    glyph::mapped_cells(letter).unwrap_or(1)
+}
+
 /// The rows of the transcript's live part the golden frames allow.
 pub const LIVE_ROWS: usize = 12;
 
@@ -145,8 +151,21 @@ fn row(out: &mut String, line: &Line, ascii: bool) {
     let mut tones = String::new();
     for (tone, part) in line.runs() {
         for letter in part.chars() {
-            text.push(if ascii { glyph::plain(letter) } else { letter });
-            tones.push(tone_letter(tone));
+            let plain = if ascii {
+                glyph::plain_str(letter)
+            } else {
+                None
+            };
+            match plain {
+                Some(plain) => {
+                    text.push_str(plain);
+                    tones.extend(plain.chars().map(|_| tone_letter(tone)));
+                }
+                None => {
+                    text.push(letter);
+                    tones.push(tone_letter(tone));
+                }
+            }
         }
     }
     out.push(fill_letter(line.fill));

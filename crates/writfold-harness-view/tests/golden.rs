@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use tapes::all;
 use writfold_harness_view::{
     layout::Room,
-    tape::{Session, Step, cells, play, render},
+    tape::{Session, Step, ascii_cells, cells, play, render},
 };
 
 fn room(width: usize) -> Room {
@@ -18,12 +18,25 @@ fn room(width: usize) -> Room {
     }
 }
 
+/// A room for a terminal without UTF-8: laid out by what is painted.
+fn ascii_room(width: usize) -> Room {
+    Room {
+        width,
+        measure: ascii_cells,
+    }
+}
+
 /// The three renderings of one tape.
 fn frames(tape: &[Step]) -> String {
     let mut out = String::new();
     for (title, width, ascii) in [("100", 100, false), ("60", 60, false), ("ascii", 100, true)] {
         out.push_str(&format!("######## {title}\n"));
-        out.push_str(&render(&play(tape, room(width)), ascii));
+        let room = if ascii {
+            ascii_room(width)
+        } else {
+            room(width)
+        };
+        out.push_str(&render(&play(tape, room), ascii));
     }
     out
 }
@@ -87,16 +100,73 @@ fn every_golden_file_has_a_tape() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
-fn the_ascii_frames_hold_only_ascii_glyphs_the_map_knows() -> Result<(), Box<dyn std::error::Error>>
+fn the_ascii_frames_hold_only_ascii_and_fit_their_width() -> Result<(), Box<dyn std::error::Error>>
 {
     for (name, tape) in all() {
-        let ascii = render(&play(&tape, room(100)), true);
-        let stray: Vec<char> = ascii.chars().filter(|c| !c.is_ascii()).collect();
-        // Tracked by #561: glyphs without a fallback yet.
-        let known = ['↑', '↓', '→', '✓', '✉', '│', '›', '–', '█'];
-        assert!(stray.iter().all(|c| known.contains(c)), "{name}: {stray:?}");
+        for width in [100, 60] {
+            let shown = play(&tape, ascii_room(width));
+            let ascii = render(&shown, true);
+            let stray: Vec<char> = ascii.chars().filter(|c| !c.is_ascii()).collect();
+            assert!(stray.is_empty(), "{name} at {width}: {stray:?}");
+            for line in shown
+                .scrollback
+                .iter()
+                .chain(&shown.live)
+                .chain(&shown.pager)
+            {
+                let mapped = writfold_harness_view::glyph::plain_text(&line.text);
+                assert!(mapped.len() <= width, "{name} at {width}: {mapped:?}");
+            }
+        }
     }
     Ok(())
+}
+
+/// Without colour, paired states still differ: the rows' text alone says
+/// which is which (#561).
+#[test]
+fn paired_states_differ_with_tones_and_fills_removed() {
+    let text = |tape: &[Step]| -> Vec<String> {
+        play(tape, room(100))
+            .pager
+            .into_iter()
+            .map(|line| line.text)
+            .collect()
+    };
+    let call = |status, trailer: &str| {
+        vec![
+            tapes::main_agent(),
+            tapes::start(tapes::MAIN, 1, "read", "a.rs"),
+            tapes::finish(1, status, trailer),
+        ]
+    };
+    let ok = writfold_harness::tool::Status::Ok;
+    let complete = text(&call(ok, "# coverage=complete source=a record=ledger:s#1"));
+    let partial = text(&call(
+        ok,
+        "# coverage=partial left=2 source=a record=ledger:s#1",
+    ));
+    let unknown = text(&call(ok, "# coverage=unknown source=a record=ledger:s#1"));
+    assert!(complete != partial && partial != unknown && complete != unknown);
+    let edit = text(
+        &tapes::all()
+            .into_iter()
+            .find(|(name, _)| *name == "edit_applied")
+            .map(|(_, tape)| tape)
+            .unwrap_or_default(),
+    );
+    assert!(
+        edit.iter().any(|row| row.contains(" - ")) && edit.iter().any(|row| row.contains(" + "))
+    );
+    let refused = text(
+        &tapes::all()
+            .into_iter()
+            .find(|(name, _)| *name == "refusals")
+            .map(|(_, tape)| tape)
+            .unwrap_or_default(),
+    );
+    assert!(refused.iter().any(|row| row.contains("✗ refused")));
+    assert!(!complete.iter().any(|row| row.contains('✗')));
 }
 
 /// A small deterministic generator, so the property needs no library.

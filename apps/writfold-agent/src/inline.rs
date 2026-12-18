@@ -10,7 +10,7 @@
 //! [`crate::terminal::Terminal`] owns the terminal's mode. The Ctrl+O
 //! pager is the one overlay drawn on the alternate screen
 //! ([`crate::pager`]); leaving it brings this surface back as it was.
-use crate::theme::{Depth, Theme, plain_glyph};
+use crate::theme::{Depth, Theme};
 use std::io::{self, Write};
 use writfold_harness_view::{
     damage::{self, Patch},
@@ -38,7 +38,7 @@ pub(crate) fn row(out: &mut String, line: &Line, theme: &Theme) {
             out.push_str(on_fill);
         }
         if theme.ascii {
-            out.extend(text.chars().map(plain_glyph));
+            out.push_str(&writfold_harness_view::glyph::plain_text(text));
         } else {
             out.push_str(text);
         }

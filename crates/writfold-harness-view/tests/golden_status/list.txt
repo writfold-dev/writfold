@@ -20,5 +20,5 @@
 == status (2 rows)
  |+- fable-5.2 - fix/timeout-default - ctx 18% ##......                                     s-20261218
  :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmffffff                                     ffffffffff
- |+- > idle - ↑↓ move - enter open - x stop - esc back
- :fffaaaaaaddddddddddddddddddddddddddddddddddddddddddd
+ |+- > idle - up/down move - enter open - x stop - esc back
+ :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddddd

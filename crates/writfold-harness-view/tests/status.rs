@@ -6,7 +6,7 @@ use writfold_harness_view::{
     layout::Room,
     line::Line,
     status::{self, Fields, Held},
-    tape::{cells, render_lines},
+    tape::{ascii_cells, cells, render_lines},
 };
 
 fn base() -> Fields {
@@ -88,10 +88,16 @@ fn states() -> Vec<(&'static str, Fields, &'static str, bool, Held)> {
     ]
 }
 
-fn boxed(fields: &Fields, doing: &str, owed: bool, held: Held, width: usize) -> Vec<Line> {
+fn boxed(
+    fields: &Fields,
+    doing: &str,
+    owed: bool,
+    held: Held,
+    (width, ascii): (usize, bool),
+) -> Vec<Line> {
     let room = Room {
         width,
-        measure: cells,
+        measure: if ascii { ascii_cells } else { cells },
     };
     vec![
         status::first(fields, room),
@@ -108,7 +114,7 @@ fn frames(fields: &Fields, doing: &str, owed: bool, held: Held) -> String {
             width.to_string()
         };
         out.push_str(&format!("######## {title}\n"));
-        let lines = boxed(fields, doing, owed, held, width);
+        let lines = boxed(fields, doing, owed, held, (width, ascii));
         out.push_str(&render_lines("status", &lines, ascii));
     }
     out

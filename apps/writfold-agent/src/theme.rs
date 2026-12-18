@@ -10,7 +10,12 @@
 //! Every escape sequence is built once, here, so painting a row is copying
 //! strings. The choice is made from the environment at start and never
 //! changes, so one session paints the same bytes for the same frame.
-use writfold_harness_view::line::{Fill, Tone};
+use unicode_width::UnicodeWidthChar;
+use writfold_harness_view::{
+    glyph,
+    layout::Measure,
+    line::{Fill, Tone},
+};
 
 /// How many colours the terminal shows.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -197,6 +202,20 @@ impl Theme {
         Theme::new(depth, var("WRITFOLD_ASCII") == "1" || !utf8)
     }
 
+    /// How this terminal measures a character: by what is painted.
+    pub fn measure(&self) -> Measure {
+        if self.ascii { ascii_cells } else { cells }
+    }
+
+    /// `text` as this terminal shows it: glyphs mapped when it is ASCII.
+    pub fn text(&self, text: &str) -> String {
+        if self.ascii {
+            glyph::plain_text(text)
+        } else {
+            text.to_owned()
+        }
+    }
+
     pub fn tone(&self, tone: Tone) -> &str {
         let index = TONES.iter().position(|t| *t == tone).unwrap_or(0);
         self.tones.get(index).map_or("", String::as_str)
@@ -211,7 +230,16 @@ impl Theme {
     }
 }
 
-pub use writfold_harness_view::glyph::plain as plain_glyph;
+/// The width of one character in cells.
+pub fn cells(letter: char) -> usize {
+    letter.width().unwrap_or(0)
+}
+
+/// The width of one character once a glyph is written as its ASCII
+/// fallback: rows are laid out by what is painted.
+pub fn ascii_cells(letter: char) -> usize {
+    glyph::mapped_cells(letter).unwrap_or_else(|| cells(letter))
+}
 
 #[cfg(test)]
 mod tests {
@@ -237,5 +265,15 @@ mod tests {
         assert_eq!(theme.tone(Tone::Plain), "\x1b[22;39m");
         assert_eq!(theme.tone(Tone::Accent), "\x1b[22;38;2;217;119;87m");
         assert_eq!(theme.tone(Tone::Strong), "\x1b[1;39m");
+    }
+
+    #[test]
+    fn an_ascii_terminal_measures_what_it_paints() {
+        assert_eq!(ascii_cells('↓'), 4);
+        assert_eq!(ascii_cells('→'), 2);
+        assert_eq!(ascii_cells('·'), 1);
+        assert_eq!(ascii_cells('界'), 2);
+        assert_eq!(Theme::new(Depth::None, true).text("↑↓ …"), "up/down ~");
+        assert_eq!(Theme::new(Depth::None, false).text("↑↓ …"), "↑↓ …");
     }
 }

@@ -8,7 +8,7 @@ B|❯ edit
 -|     108 - let a = 1;
 -|     109 - let b = 2;
 +|     108 + let timeout = Duration::from_millis(5); // restored from the changelog entry of the last
-+|           release
++|         + release
  :fffffffffff
  |  ⎿ complete · L108 · #9
  :ffffgggggggggggggggggggg
@@ -22,7 +22,7 @@ B|❯ edit
 -|     108 - let a = 1;
 -|     109 - let b = 2;
 +|     108 + let timeout = Duration::from_millis(5); // restored from the changelog entry of the last
-+|           release
++|         + release
  :fffffffffff
  |  ⎿ complete · L108 · #9
  :ffffgggggggggggggggggggg
@@ -38,9 +38,9 @@ B|❯ edit
 -|     108 - let a = 1;
 -|     109 - let b = 2;
 +|     108 + let timeout = Duration::from_millis(5); //
-+|           restored from the changelog entry of the last
++|         + restored from the changelog entry of the last
  :fffffffffff
-+|           release
++|         + release
  :fffffffffff
  |  ⎿ complete · L108 · #9
  :ffffgggggggggggggggggggg
@@ -54,9 +54,9 @@ B|❯ edit
 -|     108 - let a = 1;
 -|     109 - let b = 2;
 +|     108 + let timeout = Duration::from_millis(5); //
-+|           restored from the changelog entry of the last
++|         + restored from the changelog entry of the last
  :fffffffffff
-+|           release
++|         + release
  :fffffffffff
  |  ⎿ complete · L108 · #9
  :ffffgggggggggggggggggggg
@@ -74,7 +74,7 @@ B|> edit
 -|     108 - let a = 1;
 -|     109 - let b = 2;
 +|     108 + let timeout = Duration::from_millis(5); // restored from the changelog entry of the last
-+|           release
++|         + release
  :fffffffffff
  |  | complete - L108 - #9
  :ffffgggggggggggggggggggg
@@ -88,7 +88,7 @@ B|> edit
 -|     108 - let a = 1;
 -|     109 - let b = 2;
 +|     108 + let timeout = Duration::from_millis(5); // restored from the changelog entry of the last
-+|           release
++|         + release
  :fffffffffff
  |  | complete - L108 - #9
  :ffffgggggggggggggggggggg
