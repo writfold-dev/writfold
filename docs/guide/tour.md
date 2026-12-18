@@ -177,7 +177,7 @@ limits.
 
 | Area | Commands | Guide |
 |---|---|---|
-| Sourced answers | `kb brief`, `context`, `why`, `status`, `find`, `match`, `impact`, `uses`, `timeline`, `resume`, `runs`, `repos`, `delta`; `find --each` for several lookups, `find --limit N` | [kb-layout](kb-layout.md) |
+| Sourced answers | `kb brief`, `context`, `why`, `status`, `find`, `impact`, `uses`, `timeline`, `resume`, `runs`, `repos`, `delta`; `find --each` for several lookups, `find --limit N` | [kb-layout](kb-layout.md) |
 | Parallel sessions | a current run per agent session and per work tree; `kb resume <run> --here` | [hooks](hooks.md#the-current-run-per-session-and-per-work-tree) |
 | Writing records | `kb init`, `checkpoint`, `record`, `status --set`, `cite make`, `observe`, `propose`, `proposals` | [feeding-back](feeding-back.md) |
 | Citations | `kb stale`, `check`, `index`; external checkers (`checker list`, `stale --record`); attached stores judged at their pin, and run artifacts in them (`checkpoint --artifact`) | [validation](validation.md), [checkers](checkers.md), [stores](stores.md) |

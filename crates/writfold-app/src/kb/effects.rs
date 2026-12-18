@@ -30,7 +30,6 @@ find | never | index | no | find flush
 find --where | never | index | no | find --where state:active
 find --each | never | index | no | find --each flush stall
 find --eval | never | index | no | find --eval
-match | never | index | no | match flush
 path | never | index | no | path harbor-api harbor-db
 impact | never | index | no | impact harbor-api
 impact --manifest | the file named | index | no | - writes the file the caller names, which a scope gate retains

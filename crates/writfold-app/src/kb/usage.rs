@@ -33,7 +33,6 @@ verbs:
                                    the record of a gate run (gate run NAME --record ID)
   find --eval [FILE]               run each query of FILE (.writfold/queries.jsonl) as find does:
                                    hit@1, hit@5 or miss per query (exit 0 only if all hit@5)
-  match <text>                     find, testing signature patterns first
   impact <id> [--depth N] [--direction in|out|both] [--rel R[,R]] [--include inferred] [--manifest FILE]
                                    what does changing X touch (bounded walk, frontier stated);
                                    --manifest keeps the members, sorted, with path and digest

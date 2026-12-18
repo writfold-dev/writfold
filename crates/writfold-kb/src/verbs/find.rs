@@ -1,7 +1,7 @@
-//! `find <text>` (and `match`, which adds signatures): fuzzy search in
+//! `find <text>`: fuzzy search in
 //! labelled tiers, merged in order and each record shown once.
 //! 1. `signature`: the text tested against signature `match` patterns
-//!    (substring, or `re:` regular expressions), with `match`/`--signatures`;
+//!    (substring, or `re:` regular expressions), with `--signatures`;
 //! 2. `exact`: an exact ID, ticket, typed ID or alias;
 //! 3. `normalized`: the phrase equals an ID, its parts, a title or an
 //!    alias once case and punctuation are set aside ([`super::names`]);

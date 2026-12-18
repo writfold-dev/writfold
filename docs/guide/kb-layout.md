@@ -297,11 +297,11 @@ Each form is a regular expression a whole reference must match. `kb lint` checks
 
 ## What a lookup matches
 
-`writfold kb find TEXT` (and `match`, which adds signatures) tries every tier below on every query, merges the rows in this order, and shows each record once, under the first tier that found it. The tier is the first word of the row's `match:` line, followed for a name tier by the form that matched (`normalized harbor-api`, `prefix quay-worker`, `heading Failure modes`), and the JSON key `matched_on` ([json](json.md)); a text hit's `match:` line is the first line of the file holding a query word, with its path and line, so the hit can be cited.
+`writfold kb find TEXT` tries every tier below on every query, merges the rows in this order, and shows each record once, under the first tier that found it. The tier is the first word of the row's `match:` line, followed for a name tier by the form that matched (`normalized harbor-api`, `prefix quay-worker`, `heading Failure modes`), and the JSON key `matched_on` ([json](json.md)); a text hit's `match:` line is the first line of the file holding a query word, with its path and line, so the hit can be cited.
 
 | Tier | Over | Notes |
 |---|---|---|
-| `signature` | signature `match` patterns | with `match`, or `find --signatures` |
+| `signature` | signature `match` patterns | with `find --signatures` |
 | `exact` | record ID, ticket form (`HBR 101`, `hbr101`), typed prefix, alias, asset locator | assets carry `aliases`, and since v0.6.0-dev.12 any Markdown record may (`aliases:` in its front matter); signatures, investigations and projects answer to their bare names |
 | `normalized` | the phrase once case and punctuation are set aside (`harbor api`, `harbor_api` and `HAPI` against `harbor-api` and its alias `hapi`), equal to a record's ID, its ID after the typed prefix, its last `/` segment, its title or an alias | three characters or more; built in v0.6.0-dev.1 |
 | `prefix` | each word of the phrase begins a word of one of those names, in order, gaps allowed (`quay work` finds `quay-worker`, `work quay` does not) | two words, or one of four characters or more; fewest words left over first; built in v0.6.0-dev.1 |
@@ -458,7 +458,6 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `find --where` | never | index | no | `writfold kb find --where state:active` leaves `HEAD` and `git status` unchanged |
 | `find --each` | never | index | no | `writfold kb find --each flush stall` leaves `HEAD` and `git status` unchanged |
 | `find --eval` | never | index | no | `writfold kb find --eval` leaves `HEAD` and `git status` unchanged |
-| `match` | never | index | no | `writfold kb match flush` leaves `HEAD` and `git status` unchanged |
 | `path` | never | index | no | `writfold kb path harbor-api harbor-db` leaves `HEAD` and `git status` unchanged |
 | `impact` | never | index | no | `writfold kb impact harbor-api` leaves `HEAD` and `git status` unchanged |
 | `impact --manifest` | the file named | index | no | declared out: writes the file the caller names, which a scope gate retains |

@@ -43,9 +43,9 @@ fn verbs_and_flags() -> Result<(), String> {
     )));
     assert!(req("find").is_err());
     assert!(req("find --project harbor").is_err());
-    assert!(req("match --kind signature").is_err());
+    assert!(req("match fsync took").is_err());
     assert!(req("find --kind signature --signatures").is_err());
-    let found = req("match fsync took --kind signature");
+    let found = req("find fsync took --signatures");
     assert!(found.is_ok_and(|r| matches!(
         r.verb,
         Verb::Find { signatures: true, ref text, .. } if text == "fsync took"
