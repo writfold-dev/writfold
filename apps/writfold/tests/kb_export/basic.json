@@ -1,0 +1,691 @@
+{
+  "parts": [
+    {
+      "answer": {
+        "notes": [],
+        "rows": [
+          {
+            "flags": [],
+            "id": "run-20261101T090000Z-a1b2c3",
+            "kind": "run",
+            "line": 7,
+            "more": [
+              {
+                "flags": [],
+                "label": "field",
+                "line": null,
+                "path": null,
+                "text": "project=harbor"
+              },
+              {
+                "flags": [],
+                "label": "checkpoint",
+                "line": 6,
+                "path": "runs/run-20261101T090000Z-a1b2c3/checkpoint.md",
+                "text": "2026-11-03T16:00:00Z Batching is live in staging."
+              }
+            ],
+            "path": "runs/run-20261101T090000Z-a1b2c3/manifest.json",
+            "section": null,
+            "status": "open",
+            "text": "Batch ledger writes rollout"
+          }
+        ],
+        "trailer": {
+          "answer": "known",
+          "counts": {
+            "planned": 0
+          },
+          "coverage": "complete",
+          "cursor": null,
+          "index": "fresh",
+          "kb": "d87b6fe64a5d",
+          "needs": null,
+          "omitted": 0,
+          "omitted_by": {},
+          "q": "…",
+          "reason": null,
+          "records_examined": 28,
+          "records_total": 28,
+          "shown": 1,
+          "unreadable": 0
+        },
+        "verb": "runs",
+        "writfold_kb": 1
+      },
+      "exit": 0,
+      "name": "runs",
+      "refusal": null,
+      "verb": [
+        "runs",
+        "--plan"
+      ]
+    },
+    {
+      "answer": {
+        "notes": [
+          "run run-20261101T090000Z-a1b2c3 has no plan: writfold kb plan set <template> --run run-20261101T090000Z-a1b2c3 (templates in .writfold/plans/)"
+        ],
+        "rows": [],
+        "trailer": {
+          "answer": "unknown",
+          "counts": {
+            "done": 0,
+            "invalid": 0,
+            "moved": 0,
+            "skipped": 0,
+            "stale": 0,
+            "steps": 0
+          },
+          "coverage": "partial",
+          "cursor": null,
+          "index": "fresh",
+          "kb": "d87b6fe64a5d",
+          "needs": null,
+          "omitted": 0,
+          "omitted_by": {},
+          "q": "…",
+          "reason": "no-plan",
+          "records_examined": 28,
+          "records_total": 28,
+          "shown": 0,
+          "unreadable": 0
+        },
+        "verb": "plan-status",
+        "writfold_kb": 1
+      },
+      "exit": 2,
+      "name": "plan",
+      "refusal": null,
+      "verb": [
+        "plan",
+        "status",
+        "--gates",
+        "--run",
+        "run-20261101T090000Z-a1b2c3"
+      ]
+    },
+    {
+      "answer": {
+        "diagnostics": [],
+        "notes": [
+          "no gates defined: add .writfold/gates/<id>.toml to the KB root or kb",
+          "receipts of run run-20261101T090000Z-a1b2c3 for kb; state is derived on every read, never stored"
+        ],
+        "rows": [],
+        "trailer": {
+          "answer": "unknown",
+          "counts": {
+            "attested": 0,
+            "failed": 0,
+            "gates": 0,
+            "invalid": 0,
+            "open": 0,
+            "satisfied": 0,
+            "stale": 0,
+            "unknown": 0,
+            "waived": 0
+          },
+          "coverage": "partial",
+          "cursor": null,
+          "index": "fresh",
+          "kb": "d87b6fe64a5d",
+          "needs": null,
+          "omitted": 0,
+          "omitted_by": {},
+          "q": "…",
+          "reason": "no-gates",
+          "records_examined": 28,
+          "records_total": 28,
+          "shown": 0,
+          "unreadable": 0
+        },
+        "verb": "gate-status",
+        "writfold_kb": 1
+      },
+      "exit": 2,
+      "name": "gates",
+      "refusal": null,
+      "verb": [
+        "gate",
+        "status",
+        "--run",
+        "run-20261101T090000Z-a1b2c3"
+      ]
+    },
+    {
+      "answer": {
+        "notes": [],
+        "rows": [
+          {
+            "flags": [],
+            "id": "HBR-101",
+            "kind": "ticket",
+            "line": 8,
+            "more": [],
+            "path": "ktlo/2026/hbr-101-slow-ledger-flush.md",
+            "section": null,
+            "status": "in-progress",
+            "text": "2026-10-28 created Slow ledger flush at month end"
+          },
+          {
+            "flags": [],
+            "id": "run-20261101T090000Z-a1b2c3",
+            "kind": "run",
+            "line": 6,
+            "more": [],
+            "path": "runs/run-20261101T090000Z-a1b2c3/manifest.json",
+            "section": null,
+            "status": "open",
+            "text": "2026-11-01T09:00:00Z created Batch ledger writes rollout"
+          },
+          {
+            "flags": [],
+            "id": "2026-11-01T09:30:00Z",
+            "kind": "checkpoint",
+            "line": 2,
+            "more": [],
+            "path": "runs/run-20261101T090000Z-a1b2c3/checkpoint.md",
+            "section": null,
+            "status": null,
+            "text": "entry 1 of 2: Started the rollout plan for harbor-api."
+          },
+          {
+            "flags": [],
+            "id": "HBR-101",
+            "kind": "ticket",
+            "line": 9,
+            "more": [],
+            "path": "ktlo/2026/hbr-101-slow-ledger-flush.md",
+            "section": null,
+            "status": "in-progress",
+            "text": "2026-11-03 updated Slow ledger flush at month end"
+          },
+          {
+            "flags": [],
+            "id": "2026-11-03T16:00:00Z",
+            "kind": "checkpoint",
+            "line": 6,
+            "more": [],
+            "path": "runs/run-20261101T090000Z-a1b2c3/checkpoint.md",
+            "section": null,
+            "status": null,
+            "text": "entry 2 of 2: Batching is live in staging."
+          }
+        ],
+        "trailer": {
+          "answer": "known",
+          "counts": {
+            "checkpoints": 2
+          },
+          "coverage": "complete",
+          "cursor": null,
+          "index": "fresh",
+          "kb": "d87b6fe64a5d",
+          "needs": null,
+          "omitted": 0,
+          "omitted_by": {},
+          "q": "…",
+          "reason": null,
+          "records_examined": 28,
+          "records_total": 28,
+          "shown": 5,
+          "unreadable": 0
+        },
+        "verb": "timeline",
+        "writfold_kb": 1
+      },
+      "exit": 0,
+      "name": "timeline",
+      "refusal": null,
+      "verb": [
+        "timeline",
+        "run-20261101T090000Z-a1b2c3"
+      ]
+    },
+    {
+      "answer": {
+        "notes": [
+          "selected by named run: run-20261101T090000Z-a1b2c3; to make it current here: writfold kb resume run-20261101T090000Z-a1b2c3 --here",
+          "policy: none configured (continuity only: checkpoints, records and citations work without one)"
+        ],
+        "rows": [
+          {
+            "flags": [],
+            "id": "run-20261101T090000Z-a1b2c3",
+            "kind": "run",
+            "line": 7,
+            "more": [
+              {
+                "flags": [],
+                "label": "field",
+                "line": 4,
+                "path": "runs/run-20261101T090000Z-a1b2c3/manifest.json",
+                "text": "project=harbor"
+              },
+              {
+                "flags": [],
+                "label": "field",
+                "line": 5,
+                "path": "runs/run-20261101T090000Z-a1b2c3/manifest.json",
+                "text": "mode=authoring"
+              },
+              {
+                "flags": [],
+                "label": "field",
+                "line": 6,
+                "path": "runs/run-20261101T090000Z-a1b2c3/manifest.json",
+                "text": "created=2026-11-01T09:00:00Z"
+              }
+            ],
+            "path": "runs/run-20261101T090000Z-a1b2c3/manifest.json",
+            "section": null,
+            "status": "open",
+            "text": "Batch ledger writes rollout"
+          },
+          {
+            "flags": [],
+            "id": "2026-11-03T16:00:00Z",
+            "kind": "checkpoint",
+            "line": 6,
+            "more": [
+              {
+                "flags": [],
+                "label": "note",
+                "line": 8,
+                "path": "runs/run-20261101T090000Z-a1b2c3/checkpoint.md",
+                "text": "Batching is live in staging."
+              },
+              {
+                "flags": [],
+                "label": "note",
+                "line": 9,
+                "path": "runs/run-20261101T090000Z-a1b2c3/checkpoint.md",
+                "text": "Next: measure flush time on the month-end replay, then HBR-101 can close."
+              }
+            ],
+            "path": "runs/run-20261101T090000Z-a1b2c3/checkpoint.md",
+            "section": null,
+            "status": null,
+            "text": "entry 2 of 2"
+          }
+        ],
+        "trailer": {
+          "answer": "known",
+          "counts": {},
+          "coverage": "complete",
+          "cursor": null,
+          "index": "fresh",
+          "kb": "d87b6fe64a5d",
+          "needs": null,
+          "omitted": 0,
+          "omitted_by": {},
+          "q": "…",
+          "reason": null,
+          "records_examined": 28,
+          "records_total": 28,
+          "shown": 2,
+          "unreadable": 0
+        },
+        "verb": "resume",
+        "writfold_kb": 1
+      },
+      "exit": 0,
+      "name": "resume",
+      "refusal": null,
+      "verb": [
+        "resume",
+        "run-20261101T090000Z-a1b2c3"
+      ]
+    },
+    {
+      "answer": {
+        "diagnostics": [],
+        "notes": [
+          "judged for the current run none in $KB as if each rule had matched; a guard, not enforcement; nothing was run",
+          "no guard rule files in .writfold/guards/"
+        ],
+        "rows": [],
+        "trailer": {
+          "answer": "unknown",
+          "counts": {
+            "ask": 0,
+            "deny": 0,
+            "invalid": 0,
+            "nudge": 0,
+            "rules": 0
+          },
+          "coverage": "partial",
+          "cursor": null,
+          "index": "fresh",
+          "kb": "d87b6fe64a5d",
+          "needs": null,
+          "omitted": 0,
+          "omitted_by": {},
+          "q": "…",
+          "reason": "no-guards",
+          "records_examined": 28,
+          "records_total": 28,
+          "shown": 0,
+          "unreadable": 0
+        },
+        "verb": "guard status",
+        "writfold_kb": 1
+      },
+      "exit": 0,
+      "name": "guards",
+      "refusal": null,
+      "verb": [
+        "guard",
+        "status"
+      ]
+    },
+    {
+      "answer": {
+        "notes": [
+          "cached: no checker was started; a checked kind shows the verdict the last kb stale cached"
+        ],
+        "rows": [
+          {
+            "flags": [
+              "expired"
+            ],
+            "id": "web:https://example.invalid/wiki/harbor",
+            "kind": "cite",
+            "line": 10,
+            "more": [],
+            "path": "harbor/STATUS.md",
+            "section": null,
+            "status": "expired",
+            "text": "at seen:2026-01-01T00:00Z"
+          },
+          {
+            "flags": [
+              "changed"
+            ],
+            "id": "record:ktlo/2026/hbr-101-slow-ledger-flush.md",
+            "kind": "cite",
+            "line": 11,
+            "more": [],
+            "path": "harbor/STATUS.md",
+            "section": null,
+            "status": "changed",
+            "text": "at d87b6fe64a5d state todo → in-progress"
+          },
+          {
+            "flags": [
+              "unverifiable"
+            ],
+            "id": "code:demo-service:src/legacy.rs:1-2",
+            "kind": "cite",
+            "line": 3,
+            "more": [],
+            "path": "harbor/evidence/flush-latency.md",
+            "section": null,
+            "status": "unverifiable",
+            "text": "at none repo-not-local"
+          },
+          {
+            "flags": [
+              "unverifiable"
+            ],
+            "id": "code:demo-service:src/db.rs:1-3",
+            "kind": "cite",
+            "line": 3,
+            "more": [],
+            "path": "harbor/evidence/flush-latency.md",
+            "section": null,
+            "status": "unverifiable",
+            "text": "at none repo-not-local"
+          },
+          {
+            "flags": [
+              "unverifiable"
+            ],
+            "id": "code:demo-service:src/retry.rs:2-3",
+            "kind": "cite",
+            "line": 9,
+            "more": [],
+            "path": "inventory/dossiers/harbor-api.md",
+            "section": null,
+            "status": "unverifiable",
+            "text": "at none repo-not-local"
+          },
+          {
+            "flags": [
+              "unverifiable"
+            ],
+            "id": "code:demo-service:src/ledger.rs:3-5",
+            "kind": "cite",
+            "line": 31,
+            "more": [],
+            "path": "proposals/decision/2026-03-02-batch-ledger-writes/proposal.md",
+            "section": null,
+            "status": "unverifiable",
+            "text": "at none repo-not-local"
+          },
+          {
+            "flags": [
+              "unverifiable"
+            ],
+            "id": "code:demo-service:src/batch.rs:2-4",
+            "kind": "cite",
+            "line": 31,
+            "more": [],
+            "path": "proposals/decision/2026-03-02-batch-ledger-writes/proposal.md",
+            "section": null,
+            "status": "unverifiable",
+            "text": "at none repo-not-local"
+          },
+          {
+            "flags": [
+              "past-ttl"
+            ],
+            "id": "harbor-api",
+            "kind": "asset",
+            "line": 10,
+            "more": [],
+            "path": "inventory/assets/harbor-api.json",
+            "section": null,
+            "status": "active",
+            "text": "verified_at 2026-01-05 ttl 30d"
+          },
+          {
+            "flags": [
+              "regression"
+            ],
+            "id": "inv:2026/2026-06-01-flush-stalls-again",
+            "kind": "investigation",
+            "line": 7,
+            "more": [],
+            "path": "investigations/2026/2026-06-01-flush-stalls-again/README.md",
+            "section": null,
+            "status": "open",
+            "text": "opened after sig:fsync-stall was marked fixed"
+          }
+        ],
+        "trailer": {
+          "answer": "known",
+          "counts": {
+            "checked": 7,
+            "stale": 4,
+            "unverifiable": 5
+          },
+          "coverage": "complete",
+          "cursor": null,
+          "index": "fresh",
+          "kb": "d87b6fe64a5d",
+          "needs": null,
+          "omitted": 0,
+          "omitted_by": {},
+          "q": "…",
+          "reason": null,
+          "records_examined": 28,
+          "records_total": 28,
+          "shown": 9,
+          "unreadable": 0
+        },
+        "verb": "stale",
+        "writfold_kb": 1
+      },
+      "exit": 2,
+      "name": "stale",
+      "refusal": null,
+      "verb": [
+        "stale",
+        "--cached"
+      ]
+    },
+    {
+      "answer": {
+        "notes": [
+          "7 citation(s) have no cached verdict; run `writfold kb stale`",
+          "the working directory is in the KB, in no project directory: a KB-wide brief (pass a project to narrow it)"
+        ],
+        "rows": [
+          {
+            "flags": [],
+            "id": ".",
+            "kind": "kb",
+            "line": null,
+            "more": [],
+            "path": null,
+            "section": "header",
+            "status": null,
+            "text": "KB-wide brief: 2 project(s)"
+          },
+          {
+            "flags": [],
+            "id": "project:harbor",
+            "kind": "project",
+            "line": 2,
+            "more": [],
+            "path": "harbor/STATUS.md",
+            "section": "header",
+            "status": "build",
+            "text": "Harbor status"
+          },
+          {
+            "flags": [],
+            "id": "project:lantern",
+            "kind": "project",
+            "line": 1,
+            "more": [],
+            "path": "lantern/README.md",
+            "section": "header",
+            "status": null,
+            "text": "Lantern console"
+          },
+          {
+            "flags": [],
+            "id": "run-20261101T090000Z-a1b2c3",
+            "kind": "run",
+            "line": 6,
+            "more": [
+              {
+                "flags": [],
+                "label": "note",
+                "line": 8,
+                "path": "runs/run-20261101T090000Z-a1b2c3/checkpoint.md",
+                "text": "Batching is live in staging."
+              },
+              {
+                "flags": [],
+                "label": "note",
+                "line": 9,
+                "path": "runs/run-20261101T090000Z-a1b2c3/checkpoint.md",
+                "text": "Next: measure flush time on the month-end replay, then HBR-101 can close."
+              }
+            ],
+            "path": "runs/run-20261101T090000Z-a1b2c3/checkpoint.md",
+            "section": "checkpoint",
+            "status": "open",
+            "text": "Batch ledger writes rollout (checkpoint 2026-11-03T16:00:00Z)"
+          },
+          {
+            "flags": [],
+            "id": "HBR-101",
+            "kind": "ticket",
+            "line": 5,
+            "more": [],
+            "path": "ktlo/2026/hbr-101-slow-ledger-flush.md",
+            "section": "open",
+            "status": "in-progress",
+            "text": "Slow ledger flush at month end"
+          },
+          {
+            "flags": [],
+            "id": "inv:2026/2026-06-01-flush-stalls-again",
+            "kind": "investigation",
+            "line": 7,
+            "more": [],
+            "path": "investigations/2026/2026-06-01-flush-stalls-again/README.md",
+            "section": "open",
+            "status": "open",
+            "text": "Flush stalls return"
+          },
+          {
+            "flags": [],
+            "id": "proposal/decision/2026-04-01-shard-ledger",
+            "kind": "decision",
+            "line": 5,
+            "more": [],
+            "path": "proposals/decision/2026-04-01-shard-ledger/proposal.md",
+            "section": "open",
+            "status": "draft",
+            "text": "Shard the ledger by tenant"
+          },
+          {
+            "flags": [],
+            "id": "proposal/decision/2026-03-02-batch-ledger-writes",
+            "kind": "decision",
+            "line": 5,
+            "more": [
+              {
+                "flags": [],
+                "label": "why",
+                "line": 24,
+                "path": "proposals/decision/2026-03-02-batch-ledger-writes/proposal.md",
+                "text": "Group ledger writes into batches of up to 500 rows per transaction."
+              }
+            ],
+            "path": "proposals/decision/2026-03-02-batch-ledger-writes/proposal.md",
+            "section": "decisions",
+            "status": "accepted",
+            "text": "Batch ledger writes in the API"
+          }
+        ],
+        "trailer": {
+          "answer": "known",
+          "counts": {},
+          "coverage": "complete",
+          "cursor": null,
+          "index": "fresh",
+          "kb": "d87b6fe64a5d",
+          "needs": null,
+          "omitted": 0,
+          "omitted_by": {},
+          "q": "…",
+          "reason": null,
+          "records_examined": 28,
+          "records_total": 28,
+          "shown": 8,
+          "unreadable": 0
+        },
+        "verb": "brief",
+        "writfold_kb": 1
+      },
+      "exit": 0,
+      "name": "brief",
+      "refusal": null,
+      "verb": [
+        "brief"
+      ]
+    }
+  ],
+  "schema": "writfold-export/2",
+  "selected": {
+    "project": null,
+    "run": "run-20261101T090000Z-a1b2c3"
+  }
+}

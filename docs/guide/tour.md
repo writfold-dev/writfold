@@ -196,6 +196,7 @@ limits.
 | Receiving work | a pre-receive hook that runs the policy's gates and lands a push only on `handoff check` | [receiver](receiver.md) |
 | Prose checks | `prose.rules` (your phrase rules) and `prose.vale` (your Vale styles, pinned and bound) on delivery drafts | [delivery-modes](delivery-modes.md#documents-and-vale) |
 | Diagnostics | `kb lint`; `--json` on the verbs that print rows | [errors](errors.md), [json](json.md) |
+| Seeing a run | `kb export`: one JSON document of the answers a viewer needs, for an agent to render | [export](export.md) |
 
 Plans, policy, guard rules, delivery routes and external checkers are new:
 built and tested, with little real use behind them yet.

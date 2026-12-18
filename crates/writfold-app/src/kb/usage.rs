@@ -51,6 +51,9 @@ verbs:
   index status|rebuild|verify      what the derived index holds; rebuild it; check it equals a rebuild
   check [<project>|<path>]         stale, index verify and the current run's gate status in one
                                    summary (the worst exit code of the three)
+  export [--run ID] [--project P] [--repo DIR]
+                                   one JSON document (writfold-export/2) of the --json answers a
+                                   viewer needs, each with its command and exit; render it any way
   init [DIR] [--example research-policy|delivery|agent|vocabulary|strict] [--dry-run]
                                    make DIR (default: here) a KB: inventory/assets/.gitkeep, and with
                                    --example an editable example policy; create-new only, never commits

@@ -9,6 +9,7 @@ pub mod cli;
 mod deliver;
 mod deliver_parts;
 pub mod effects;
+mod export;
 mod find_where;
 mod flags;
 mod gate;
@@ -64,6 +65,14 @@ pub fn main_styled(args: &[String], cwd: std::path::PathBuf, styles: &Styles) ->
         && first == "hook"
     {
         return hook::main(rest, cwd);
+    }
+    // Not through clap: its own flags and help (`kb help export` too).
+    match args {
+        [first, rest @ ..] if first == "export" => return export::main(rest, cwd),
+        [help, verb] if help == "help" && verb == "export" => {
+            return export::main(&["--help".to_owned()], cwd);
+        }
+        _ => {}
     }
     if let [first, second, rest @ ..] = args
         && first == "guard"

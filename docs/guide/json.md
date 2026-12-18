@@ -239,6 +239,10 @@ A usage error (an unknown or missing flag, a missing argument) is exit 1 with te
 `invalid` is non-zero, otherwise 0. With no guard files it reports
 `answer=unknown reason=no-guards` and exits 0.
 
+## Everything about a run at once
+
+`writfold kb export` bundles eight of these answers into one document, each unchanged beside the command that made it and its exit code. See [export](export.md).
+
 ## Compatibility
 
 `writfold_kb` increases only when a change breaks a reader of the current shape: a key removed or renamed, a type changed, or a meaning changed. Otherwise keys are only added. A reader should ignore keys it does not know and check `writfold_kb` before anything else.

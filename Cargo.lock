@@ -1018,6 +1018,8 @@ name = "writfold-app"
 version = "0.6.0-dev.80"
 dependencies = [
  "clap",
+ "serde",
+ "serde_json",
  "writfold-kb",
 ]
 
