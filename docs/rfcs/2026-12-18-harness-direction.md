@@ -366,7 +366,8 @@ out of the KB.
 
 **Defer.** Code Mode (#459, [thoughts](2026-12-18-script-runtime.md)).
 Vim motions (#479). Customisation as data (#480). Host-wide peers before
-in-process subagents work (#458 after #478). Verus (#482).
+in-process subagents work (#458 after #478). Verus was dropped (owner,
+18 December 2026; #482 closed).
 
 ## Milestones
 
@@ -389,7 +390,7 @@ in-process subagents work (#458 after #478). Verus (#482).
 4. **[Harness 4: subagents, mail and sessions](https://github.com/writfold-dev/writfold/milestone/84).**
    #478, #458, #457, #460.
 5. **[Later](https://github.com/writfold-dev/writfold/milestone/86).**
-   #479, #480, #481, #459, #482.
+   #479, #480, #481, #459.
 
 ## Alternatives
 
