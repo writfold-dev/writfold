@@ -3857,7 +3857,7 @@ MUTANTS = (
            ("Writfold.Core.Conflict.live_spec",)),
     Mutant("dispute-landing-dead", "conflict.rs",
            " | State::Landing => Fact::Met,",
-           " => Fact::Met,",
+           " => Fact::Met,\n        State::Landing => Fact::Unmet,",
            ("Writfold.Core.Conflict.live_spec",)),
     Mutant("dispute-missing-dead", "conflict.rs",
            "State::Other => Fact::Unknown",
