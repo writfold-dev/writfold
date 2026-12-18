@@ -7,3 +7,4 @@ what runs today and what is planned. Release notes are in
 | Date | Note |
 |---|---|
 | 2026-12-18 | [The harness: where a guard becomes enforcement](2026-12-18-harness-direction.md) |
+| 2026-12-18 | [Subagents you can pick, and a join that does not depend on who finished first](2026-12-18-subagents-and-the-picker.md) |
