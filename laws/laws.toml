@@ -291,6 +291,46 @@ why = "where a needle occurs, an intermediate of splice::apply's search; foundOf
 type = "native.splice.Splice"
 why = "an edit's answer: the new bytes or a refusal, not a stored word; spliceOf keeps the bytes and the reason"
 
+[[link]]
+function = "native.splice.batch.apply_all"
+implements = "Calculus.Splice.applyAll"
+theorem = "Writfold.Core.Conform.apply_all_implements"
+laws = [
+  "Calculus.Splice.all_or_nothing", "Calculus.Splice.each_unique_exact",
+  "Calculus.Splice.complement_unchanged_all", "Calculus.Splice.order_is_written",
+  "Calculus.Splice.within_read", "Calculus.Splice.outside_refused",
+]
+
+[[link]]
+function = "native.splice.batch.create"
+implements = "Calculus.Splice.create"
+theorem = "Writfold.Core.Conform.create_implements"
+laws = ["Calculus.Splice.create_needs_absent", "Calculus.Splice.create_exact"]
+
+[[out]]
+function = "native.splice.batch.all_known"
+why = "whether every flag of a span is read, a step of batch::step; proved inside apply_all_implements (all_known_spec)"
+
+[[out]]
+function = "native.splice.batch.step"
+why = "one replacement with its read flags, a step of batch::apply_all; proved inside apply_all_implements (step_spec)"
+
+[[local]]
+type = "native.splice.batch.Replace"
+why = "one replacement as the host hands it over, not a stored word; pairsOf keeps both byte strings"
+
+[[local]]
+type = "native.splice.batch.Edited"
+why = "a batch's answer: the new bytes and flags or a refusal with the replacement it stopped at, not a stored word; batchOf keeps all of it"
+
+[[local]]
+type = "native.splice.batch.Stepped"
+why = "one replacement's answer, an intermediate of batch::apply_all; steppedOf states it against the calculus"
+
+[[local]]
+type = "native.splice.batch.Made"
+why = "a create's answer: the file's bytes or that one is there, not a stored word; madeOf keeps both"
+
 [[out]]
 function = "native.grants.allows"
 why = "a grant set applied to one effect: the calculus's Grants is that function (grantsOf); proved by allows_implements"

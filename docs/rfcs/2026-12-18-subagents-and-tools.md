@@ -433,19 +433,28 @@ range, and `native::receipt::cover` still says what it covers):
 | `read` | A directory was an IO error | Refused with `next: search --paths DIR/*` |
 | `run` | Output past 64 KiB a stream was gone | The first 64 KiB is shown; up to 8 MiB a stream is kept in the session's private directory (`<git-dir>/writfold/results/<session>/`, never the KB) as `result:<call>`; `read result:<call> La-Lb` returns it with `source=result:<call>#La-Lb` |
 
+**Fixed in #535** (proved first: `Calculus.Splice.applyAll`, `create`; Aeneas
+kernels `native::splice::batch::{apply_all, create}`):
+
+| Tool | Gap | Now |
+|---|---|---|
+| `edit` | A file could not be created | `{"create": "…"}` makes a file where nothing is: never over one (`create_needs_absent`), its bytes exactly the text (`create_exact`), parents made, a reserved place refused, no read owed. It is written to a temporary file and linked into place, so it appears whole or not at all (`spec/HarnessEdit.tla`, `CreateNeverTorn`, `CreateNeverOverwrites`) |
+| `edit` | Several replacements were several calls | `{"edits": [{"before": …, "after": …}, …]}` is one edit: applied in the order written, each to the bytes the earlier left, all or none (`all_or_nothing`, `each_unique_exact`, `order_is_written`); one temporary file, one rename; the refusal names the replacement it stopped at |
+| `edit` | A partial read licensed an edit anywhere in the file | The session's read is a mask of the bytes it returned. An occurrence must lie wholly within them (`within_read`, `outside_refused`); the refusal ends with `next: read PATH La-Lb` for the lines it needs. Bytes an edit writes are known to the session |
+
 **Owed**, each with what is proved first:
 
 | Gap | Issue |
 |---|---|
 | `search` is missing, so agents use `run grep`, which carries no receipt | #533 |
-| `edit` cannot create a file, and several replacements are several calls | #535 |
 | `run` keeps the start of long output and drops the end; shows nothing while running; cannot find toolchains under the hidden home; walks the tree twice | #536 |
 | Tools read the session's grants, not the calling agent's | #478 |
 | `kb` is one effect, so a read-only child could advance the plan | #478 |
 
-Not changed, and why. A partial read still licenses an `edit`: the witness
-is the whole file's digest and the replacement must be exact and unique in
-the whole file. A command's non-zero exit is still a successful call: the
+Not changed, and why. A partial read no longer licenses an `edit` outside
+the lines it returned (owner decision, 18 December 2026, #535); uniqueness
+is still judged against the whole file, so a `before` that also occurs in
+an unread line is refused as ambiguous. A command's non-zero exit is still a successful call: the
 exit is the result, and it is never a gate. Malformed arguments to `run`
 fall to the safe default today and will be refused (#536).
 
@@ -471,8 +480,9 @@ fall to the safe default today and will be refused (#536).
 
 1. **Click costs the wheel.** Mouse reporting on while agent rows show,
    with the wheel opening the pager, or click only after `↓`?
-2. **Partial read, then edit.** Keep it allowed, or require the edited
-   lines to have been read?
+2. **Partial read, then edit.** Decided (owner, 18 December 2026, #535):
+   the edited lines must have been read; a partial read licenses only the
+   lines it returned.
 3. **Tool roots for `run`.** Declaring `~/.cargo` and `~/.rustup`
    read-only in the sandbox is needed to run `cargo` at all; is a declared
    list in `.writfold/harness.toml` the right home?
@@ -482,6 +492,10 @@ fall to the safe default today and will be refused (#536).
    receipt, or is that the root's alone?
 
 ## Decision log
+
+- 2026-12-18: Owner decision on #535: an edit's `before` must lie within
+  lines this context has read; a partial read licenses only the lines it
+  returned. Implemented with `native::splice::batch`.
 
 - 2026-12-18: Owner asked that subagents be scrollable, pickable and
   clickable as in Claude Code, that subagent support be the best in

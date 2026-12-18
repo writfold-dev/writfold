@@ -264,6 +264,8 @@ def balkOf : native.splice.Balk → Calculus.Splice.Balk
   | .Size => .size
   | .Absent => .absent
   | .Ambiguous => .ambiguous
+  | .Outside => .outside
+  | .Nothing => .nothing
 
 theorem splice_fresh_spec (seen : Option (Slice U8)) (sg : U64) (now : Slice U8) (g : U64) :
     native.splice.fresh seen sg now g ⦃ r =>

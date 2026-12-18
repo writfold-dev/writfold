@@ -182,6 +182,36 @@ mutants = ["splice-keep-before", "splice-allow-empty"]
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/native/splice/batch.rs"
+function = "create"
+lean = "writfold_core.native.splice.batch.create"
+theorems = ["Writfold.Core.Conform.create_implements"]
+total = "Writfold.Core.Conform.create_implements"
+subsumes = ["TAU-N001"]
+mutants = ["splice-create-overwrites"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/splice/batch.rs"
+function = "all_known"
+lean = "writfold_core.native.splice.batch.all_known"
+theorems = ["Writfold.Core.Conform.batch_all_known_loop_spec", "Writfold.Core.Conform.batch_all_known_spec"]
+total = "Writfold.Core.Conform.batch_all_known_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["splice-batch-known-skip-last"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/splice/batch.rs"
+function = "apply_all"
+lean = "writfold_core.native.splice.batch.apply_all"
+theorems = ["Writfold.Core.Conform.apply_all_loop_spec", "Writfold.Core.Conform.apply_all_implements"]
+total = "Writfold.Core.Conform.apply_all_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["splice-batch-skip-unmatched", "splice-batch-original-bytes"]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/native/grants.rs"
 function = "allows"
 lean = "writfold_core.native.grants.allows"

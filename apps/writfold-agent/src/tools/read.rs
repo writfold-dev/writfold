@@ -157,7 +157,13 @@ impl Tool for Read {
         if covered != Cover::Unknown
             && let Some(canonical) = file
         {
-            (self.seen).returned(call.id, &canonical, crate::seen::digest(&bytes));
+            (self.seen).returned(
+                call.id,
+                &canonical,
+                crate::seen::digest(&bytes),
+                bytes.len(),
+                wanted.begin..wanted.end,
+            );
         }
         if call.args.trim().is_empty()
             && matches!(covered, Cover::Partial(_))

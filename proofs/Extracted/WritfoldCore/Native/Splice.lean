@@ -23,7 +23,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::splice::occurs]: loop body 0:
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 59:4-66:1
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 67:4-74:1
     Visibility: public -/
 @[rust_loop_body]
 def native.splice.occurs_loop.body
@@ -44,7 +44,7 @@ def native.splice.occurs_loop.body
   else ok (done true)
 
 /-- [writfold_core::native::splice::occurs]: loop 0:
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 59:4-66:1
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 67:4-74:1
     Visibility: public -/
 @[rust_loop]
 def native.splice.occurs_loop
@@ -57,7 +57,7 @@ def native.splice.occurs_loop
     i
 
 /-- [writfold_core::native::splice::occurs]:
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 54:0-66:1
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 62:0-74:1
     Visibility: public -/
 def native.splice.occurs
   (text : Slice Std.U8) (before : Slice Std.U8) («at» : Std.Usize) :
@@ -75,7 +75,7 @@ def native.splice.occurs
     else native.splice.occurs_loop text before «at» 0#usize
 
 /-- [writfold_core::native::splice::locate]: loop body 0:
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 72:4-82:1
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 80:4-90:1
     Visibility: public -/
 @[rust_loop_body]
 def native.splice.locate_loop.body
@@ -100,7 +100,7 @@ def native.splice.locate_loop.body
   else ok (done first)
 
 /-- [writfold_core::native::splice::locate]: loop 0:
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 72:4-82:1
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 80:4-90:1
     Visibility: public -/
 @[rust_loop]
 def native.splice.locate_loop
@@ -114,7 +114,7 @@ def native.splice.locate_loop
     (first, «at»)
 
 /-- [writfold_core::native::splice::locate]:
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 69:0-82:1
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 77:0-90:1
     Visibility: public -/
 @[reducible]
 def native.splice.locate
@@ -124,7 +124,7 @@ def native.splice.locate
   native.splice.locate_loop text before native.splice.Hits.Absent 0#usize
 
 /-- [writfold_core::native::splice::copy]: loop body 0:
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 89:4-92:5
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 97:4-100:5
     Visibility: public -/
 @[rust_loop_body]
 def native.splice.copy_loop.body
@@ -150,7 +150,7 @@ def native.splice.copy_loop.body
   else ok (done out)
 
 /-- [writfold_core::native::splice::copy]: loop 0:
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 89:4-92:5
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 97:4-100:5
     Visibility: public -/
 @[rust_loop]
 def native.splice.copy_loop
@@ -163,7 +163,7 @@ def native.splice.copy_loop
     (out, i)
 
 /-- [writfold_core::native::splice::copy]:
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 86:0-94:1
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 94:0-102:1
     Visibility: public -/
 @[reducible]
 def native.splice.copy
@@ -174,7 +174,7 @@ def native.splice.copy
   native.splice.copy_loop src «to» out «from»
 
 /-- [writfold_core::native::splice::fresh]:
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 98:0-115:1
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 106:0-123:1
     Visibility: public -/
 def native.splice.fresh
   (seen : Option (Slice Std.U8)) (seen_generation : Std.U64)
@@ -201,7 +201,7 @@ def native.splice.fresh
         else ok (some native.splice.Balk.Stale)
 
 /-- [writfold_core::native::splice::apply]:
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 118:0-145:1
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 126:0-153:1
     Visibility: public -/
 def native.splice.apply
   (text : Slice Std.U8) (before : Slice Std.U8) (after : Slice Std.U8)

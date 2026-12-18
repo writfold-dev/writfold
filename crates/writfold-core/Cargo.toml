@@ -305,6 +305,8 @@ start_from = [
     "writfold_core::native::splice::copy",
     "writfold_core::native::splice::fresh",
     "writfold_core::native::splice::apply",
+    "writfold_core::native::splice::batch::create",
+    "writfold_core::native::splice::batch::apply_all",
     "writfold_core::native::grants::allows",
     "writfold_core::native::grants::meet",
     "writfold_core::native::grants::child",

@@ -34,11 +34,18 @@ pub fn definitions() -> Vec<Value> {
         ),
         function(
             "edit",
-            "Replace one exact occurrence of `before` with `after` in a file you have read.",
+            "Change a file in one of three ways. `before` and `after`: replace one exact occurrence, which must lie within lines you have read. `edits`: several such replacements as one all-or-nothing edit, applied in order, each to the text the earlier ones left. `create`: write a new file with that text; it never overwrites.",
             &json!({"path": text("path relative to the work tree"),
                     "before": text("the exact text to replace"),
-                    "after": text("the replacement")}),
-            &["path", "before", "after"],
+                    "after": text("the replacement"),
+                    "edits": {"type": "array", "description": "replacements applied together, in order",
+                              "items": {"type": "object",
+                                        "properties": {"before": text("the exact text to replace"),
+                                                       "after": text("the replacement")},
+                                        "required": ["before", "after"],
+                                        "additionalProperties": false}},
+                    "create": text("the text of a new file at `path`")}),
+            &["path"],
         ),
         function(
             "run",
@@ -70,6 +77,36 @@ fn string(value: &Value, key: &str) -> Result<String, String> {
         .ok_or_else(|| format!("argument {key:?} is missing or not a string"))
 }
 
+/// The `edit` forms, exactly one: `before` and `after`, `edits`, or `create`.
+fn edit_args(value: &Value) -> Result<String, String> {
+    let has = |key: &str| value.get(key).is_some();
+    match (has("before") || has("after"), has("edits"), has("create")) {
+        (true, false, false) => Ok(json!({"before": string(value, "before")?,
+                                          "after": string(value, "after")?})
+        .to_string()),
+        (false, true, false) => {
+            let list = value["edits"]
+                .as_array()
+                .ok_or("edit: \"edits\" is not a list")?;
+            let mut out = Vec::new();
+            for item in list {
+                let known = item
+                    .as_object()
+                    .is_some_and(|map| map.keys().all(|key| key == "before" || key == "after"));
+                if !known {
+                    return Err("edit: each of \"edits\" is {\"before\", \"after\"}".into());
+                }
+                out.push(
+                    json!({"before": string(item, "before")?, "after": string(item, "after")?}),
+                );
+            }
+            Ok(json!({ "edits": out }).to_string())
+        }
+        (false, false, true) => Ok(json!({"create": string(value, "create")?}).to_string()),
+        _ => Err("edit: give `before` and `after`, or `edits`, or `create`, and only one".into()),
+    }
+}
+
 /// Read the model's call. Unknown names and unknown or ill-typed
 /// arguments are errors: nothing partial reaches the engine.
 pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
@@ -78,7 +115,11 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
     let given = value.as_object().ok_or("arguments are not an object")?;
     let (tool, kind, allowed): (&'static str, Kind, &[&str]) = match name {
         "read" => ("read", Kind::Read, &["path", "range"]),
-        "edit" => ("edit", Kind::Write, &["path", "before", "after"]),
+        "edit" => (
+            "edit",
+            Kind::Write,
+            &["path", "before", "after", "edits", "create"],
+        ),
         "run" => (
             "run",
             Kind::Shell,
@@ -94,11 +135,7 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
     let optional = |key: &str| value[key].as_str().unwrap_or("").to_owned();
     let (subject, args) = match tool {
         "read" => (string(&value, "path")?, optional("range")),
-        "edit" => (
-            string(&value, "path")?,
-            json!({"before": string(&value, "before")?, "after": string(&value, "after")?})
-                .to_string(),
-        ),
+        "edit" => (string(&value, "path")?, edit_args(&value)?),
         "run" => {
             let flags = json!({"write": value["write"], "network": value["network"],
                                "timeout_s": value["timeout_s"]});
