@@ -4,6 +4,7 @@
 //! everything the engine can cause. [`View`] is what a presentation is
 //! told; it carries no authority and nothing reads it back.
 use crate::{
+    engine::Permit,
     id::{AgentId, CallId},
     site::{Site, Verdict},
     tool::{Call, Kind, Outcome, Status},
@@ -44,8 +45,9 @@ pub enum Event {
     Interrupt { agent: AgentId },
 }
 
-/// One effect for the edge to carry out.
-#[derive(Clone, Debug, Eq, PartialEq)]
+/// One effect for the edge to carry out. Not `Clone`: a [`Permit`] is
+/// carried out once.
+#[derive(Debug, Eq, PartialEq)]
 pub enum Command {
     /// Ask Writfold at a site and answer with [`Event::Verdict`] before
     /// `deadline_ms`, or the engine treats the site as undecided.
@@ -60,8 +62,9 @@ pub enum Command {
         agent: AgentId,
         released: Vec<Released>,
     },
-    /// Run this call. Emitted only after its pre-tool verdict passed.
-    Dispatch { call: Call },
+    /// Run this call. Only the engine can make the permit, and only when
+    /// the proved turn kernel answered `Dispatch` for it (#464).
+    Dispatch { permit: Permit },
     /// Tell the presentation.
     Show(View),
 }

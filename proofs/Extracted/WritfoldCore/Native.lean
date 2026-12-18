@@ -2,8 +2,13 @@
 -- [writfold_core]
 module
 public import Aeneas
+public import Extracted.WritfoldCore.Guard
 public import Extracted.WritfoldCore.Guard.Types
+public import Extracted.WritfoldCore.Native.Read
 public import Extracted.WritfoldCore.Native.Types
+public import Extracted.WritfoldCore.Site
+public import Extracted.WritfoldCore.Site.Types
+public import Extracted.WritfoldCore.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -22,8 +27,44 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
+/-- [writfold_core::native::admit]:
+    Source: 'crates/writfold-core/src/native.rs', lines 14:0-44:1
+    Visibility: public -/
+def native.admit
+  (a : native.read.Authority) (hooks : site.Basis) (call : Option Std.Usize)
+  (approval : Option Std.Usize) :
+  Result guard.Decision
+  := do
+  match call with
+  | none => ok guard.Decision.Deny
+  | some key =>
+    let s ←
+      lift (Array.to_slice
+        (Array.make 6#usize [
+          a.live, a.decoded, a.granted, a.covered, a.contained, a.active
+          ]))
+    let b ← guard.all_met s
+    if b
+    then
+      let delivery ← site.decide a.delivery site.Posture.Deny
+      let rules ← site.decide a.rules site.Posture.Deny
+      let own ← site.decide hooks site.Posture.Deny
+      let d ← guard.combine delivery rules
+      let decision ← guard.combine d own
+      match decision with
+      | guard.Decision.Pass => ok guard.Decision.Pass
+      | guard.Decision.Deny => ok guard.Decision.Deny
+      | guard.Decision.Ask =>
+        match approval with
+        | none => ok guard.Decision.Ask
+        | some answer =>
+          if answer = key
+          then ok guard.Decision.Pass
+          else ok guard.Decision.Ask
+    else ok guard.Decision.Deny
+
 /-- [writfold_core::native::called]: loop body 0:
-    Source: 'crates/writfold-core/src/native.rs', lines 32:4-48:1
+    Source: 'crates/writfold-core/src/native.rs', lines 71:4-87:1
     Visibility: public -/
 @[rust_loop_body]
 def native.called_loop.body
@@ -59,7 +100,7 @@ def native.called_loop.body
     else ok (done guard.Fact.Unknown)
 
 /-- [writfold_core::native::called]: loop 0:
-    Source: 'crates/writfold-core/src/native.rs', lines 32:4-48:1
+    Source: 'crates/writfold-core/src/native.rs', lines 71:4-87:1
     Visibility: public -/
 @[rust_loop]
 def native.called_loop
@@ -73,7 +114,7 @@ def native.called_loop
     (complete, index)
 
 /-- [writfold_core::native::called]:
-    Source: 'crates/writfold-core/src/native.rs', lines 26:0-48:1
+    Source: 'crates/writfold-core/src/native.rs', lines 65:0-87:1
     Visibility: public -/
 def native.called
   (key : Option Std.Usize) (sealed : Bool) (rows : Slice native.Observation) :

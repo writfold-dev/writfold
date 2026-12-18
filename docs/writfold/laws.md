@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=234 declared_out=220 remainder=0 of 454`
+`LAW_COVERAGE judged=236 declared_out=232 remainder=0 of 468`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1166,6 +1166,156 @@ approval_narrows (a : Authority) (call approval : Option α) (changed : admit a 
 
 - Implemented by: `native.read.admit`
 - Caught by: `read-law-any-answer`
+
+## Admitting one call of any kind: Core's closed sites, then the project's hooks, which only narrow (law S)
+
+From `proofs/Calculus/Admit.lean`.
+
+### `Calculus.admit_closed`
+
+Without an approval a call passes exactly when its prerequisites hold, it is resolved, and every site passed: Core's delivery and rule sites and the project's hooks. An undecided site never passes (`closed_pass_iff`).
+
+```lean
+admit_closed (a : Native.Authority) (hooks : Basis) (call : Option α) : admitCall a hooks call none = .pass ↔ a.live = .yes ∧ a.decoded = .yes ∧ a.granted = .yes ∧ a.covered = .yes ∧ a.contained = .yes ∧ a.active = .yes ∧ call ≠ none ∧ Passing a.delivery ∧ Passing a.rules ∧ Passing hooks
+```
+
+- Implemented by: `native.admit`
+- Caught by: `admit-law-hooks-ignored`
+
+### `Calculus.hooks_only_narrow`
+
+A hook can only narrow: whatever passes with the project's hooks passes on Core's sites alone, approval included.
+
+```lean
+hooks_only_narrow (a : Native.Authority) (hooks : Basis) (call approval : Option α) (h : admitCall a hooks call approval = .pass) : Native.admit a call approval = .pass
+```
+
+- Implemented by: `native.admit`
+- Caught by: `admit-law-any-answer`
+
+### `Calculus.admit_generalises_read`
+
+With no project hooks, admission is exactly a direct read's.
+
+```lean
+admit_generalises_read (a : Native.Authority) (call approval : Option α) : admitCall a .noRules call approval = Native.admit a call approval
+```
+
+- Implemented by: `native.admit`
+- Caught by: `admit-law-any-answer`
+
+## One agent's turn: dispatch needs a pass, release needs a record, a bounded stop (law S)
+
+From `proofs/Calculus/Turn.lean`.
+
+### `Calculus.Turn.reject_identity`
+
+An input the phase does not accept leaves the turn unchanged.
+
+```lean
+reject_identity (t : State α) (i : Input α) (limit : Nat) (h : (step t i limit).2 = .reject) : (step t i limit).1 = t
+```
+
+- Implemented by: `native.turn.step`
+- Caught by: `turn-law-reject-moves`
+
+### `Calculus.Turn.dispatch_needs_pass`
+
+A call runs only after the pre-tool site passed that very call.
+
+```lean
+dispatch_needs_pass (t : State α) (i : Input α) (limit : Nat) (c : α) (h : (step t i limit).2 = .dispatch c) : t.phase = .judging c ∧ i = .judged c .pass ∧ (step t i limit).1.phase = .running c
+```
+
+- Implemented by: `native.turn.step`
+- Caught by: `turn-law-dispatch-on-ask`, `turn-law-other-verdict`
+
+### `Calculus.Turn.release_needs_record_step`
+
+A result is released only on its own record, while it settles.
+
+```lean
+release_needs_record_step (t : State α) (i : Input α) (limit : Nat) (c : α) (h : (step t i limit).2 = .release c) : t.phase = .settling c ∧ i = .recorded c
+```
+
+- Implemented by: `native.turn.step`
+- Caught by: `turn-law-release-on-returned`
+
+### `Calculus.Turn.every_call_answered`
+
+From `judging c`, every input is rejected, asks the operator about `c`, dispatches `c`, refuses `c` or ends the turn by an interrupt: the model is never asked again with `c` unanswered. The site's deadline refuses `c`.
+
+```lean
+every_call_answered (b : Nat) (c : α) (i : Input α) (limit : Nat) : ((step ⟨.judging c, b⟩ i limit).2 = .reject ∧ (step ⟨.judging c, b⟩ i limit).1 = ⟨.judging c, b⟩ ∨ (step ⟨.judging c, b⟩ i limit).2 = .askOperator c ∧ (step ⟨.judging c, b⟩ i limit).1 = ⟨.judging c, b⟩ ∨ (step ⟨.judging c, b⟩ i limit).2 = .dispatch c ∧ (step ⟨.judging c, b⟩ i limit).1 = ⟨.running c, b⟩ ∨ (step ⟨.judging c, b⟩ i limit).2 = .refuse c ∧ (step ⟨.judging c, b⟩ i limit).1 = ⟨.model, b⟩ ∨ (step ⟨.judging c, b⟩ i limit).2 = .ended .interrupted ∧ (step ⟨.judging c, b⟩ i limit).1 = idle) ∧ step ⟨.judging c, b⟩ .expired limit = (⟨.model, b⟩, .refuse c)
+```
+
+- Implemented by: `native.turn.step`
+- Caught by: `turn-law-no-deadline`, `turn-law-interrupt-holds`
+
+### `Calculus.Turn.undecided_never_passes`
+
+An undecided answer never dispatches, releases, requests the model or settles the turn.
+
+```lean
+undecided_never_passes (t : State α) (i : Input α) (limit : Nat) (c : α) (hu : Undecided i) : (step t i limit).2 ≠ .dispatch c ∧ (step t i limit).2 ≠ .release c ∧ (step t i limit).2 ≠ .request ∧ (step t i limit).2 ≠ .ended .settled
+```
+
+- Implemented by: `native.turn.step`
+- Caught by: `turn-law-dispatch-on-ask`
+
+### `Calculus.Turn.end_needs_stop`
+
+A turn settles only when its stop site passed.
+
+```lean
+end_needs_stop (t : State α) (i : Input α) (limit : Nat) (h : (step t i limit).2 = .ended .settled) : t.phase = .stopping ∧ i = .stopJudged .pass
+```
+
+- Implemented by: `native.turn.step`
+- Caught by: `turn-law-settle-on-done`
+
+### `Calculus.Turn.interrupt_ends`
+
+The operator's interrupt ends any turn in progress.
+
+```lean
+interrupt_ends (t : State α) (limit : Nat) (h : t.phase ≠ .idle) : step t .interrupt limit = (idle, .ended .interrupted)
+```
+
+- Implemented by: `native.turn.step`
+- Caught by: `turn-law-interrupt-holds`
+
+### `Calculus.Turn.reach_inv`
+
+Every reachable turn keeps its invariant: the stop count is the resumes since the last end and within the bound, and a running or settling call was dispatched (and recorded) just before.
+
+```lean
+reach_inv {limit : Nat} {t : State α} {h : List (Output α)} (r : Reach limit t h) : Inv limit t h
+```
+
+- Caught by: `turn-law-count-from-zero`
+
+### `Calculus.Turn.release_needs_record`
+
+In every trace, a result released to the model was recorded just before, and dispatched just before that: the last two answers before a `release c` that were not rejections are `record c` and `dispatch c`.
+
+```lean
+release_needs_record {limit : Nat} {t : State α} {h : List (Output α)} (r : Reach limit t h) (i : Input α) (c : α) (hr : (step t i limit).2 = .release c) : h.take 2 = [.record c, .dispatch c]
+```
+
+- Implemented by: `native.turn.step`
+- Derived: release_needs_record_step with reach_inv's settling row: turn-law-release-on-returned breaks the step form
+
+### `Calculus.Turn.stop_bounded`
+
+Between a prompt and its turn's end the turn continues past a blocked stop at most `limit` times, whatever calls happen between: so far, and a next step continues only while fewer than `limit` happened.
+
+```lean
+stop_bounded {limit : Nat} {t : State α} {h : List (Output α)} (r : Reach limit t h) (i : Input α) : resumes h ≤ limit ∧ ((step t i limit).2 = .resume → resumes h < limit)
+```
+
+- Implemented by: `native.turn.step`
+- Derived: reach_inv (blocked counts the resumes since the last end, at most limit) and one step: turn-law-count-from-zero breaks reach_inv
 
 ## Referents and the asset boundary (laws R and A)
 
@@ -5481,10 +5631,12 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `life.way_of` | `Calculus.Life.ofTable` | `Writfold.Core.Conform.way_of_implements` |
 | `listing.each` | `Calculus.Enumerates` | `Writfold.Core.Conform.each_implements` |
 | `miss.propose` | `Calculus.nameable` | `Writfold.Core.Conform.propose_implements` |
+| `native.admit` | `Calculus.admitCall` | `Writfold.Core.Conform.admit_implements` |
 | `native.called` | `Calculus.Native.called` | `Writfold.Core.Conform.called_implements` |
 | `native.read.admit` | `Calculus.Native.admit` | `Writfold.Core.Conform.read_admit_implements` |
 | `native.read.contract` | `Calculus.Native.contract` | `Writfold.Core.Conform.contract_implements` |
 | `native.read.extent` | `Calculus.Native.extent` | `Writfold.Core.Conform.extent_implements` |
+| `native.turn.step` | `Calculus.Turn.step` | `Writfold.Core.Conform.step_implements` |
 | `ontology.asset_fields.field_problem` | `Calculus.assetFields` | `Writfold.Core.Conform.asset_fields_implements` |
 | `ontology.candidates.check` | `Calculus.Ontology.check` | `Writfold.Core.Conform.wf_check_implements` |
 | `ontology.well_formed` | `Calculus.search` | `Writfold.Core.Conform.well_formed_implements` |
@@ -5743,6 +5895,18 @@ and the theorem that says what the absent key does.
 | `invoke.first_unmet` | names the lowest unmet need, the refusal's index; prepare decides (first_unmet_spec) |
 | `miss.accept` | whether an accepted alias proposal writes: miss::propose (linked) rechecked, under the target's pin, by cases over the owner (apply_iff, retry_iff) |
 | `miss.found` | the scan of the first five hits inside miss::propose, linked through it (found_spec) |
+| `native.turn.CallId` | a host-assigned call identity, a u64 the kernel compares and never interprets |
+| `native.turn.at` | the same turn in another phase, a record update inside turn::step; proved inside step_implements |
+| `native.turn.ended` | the idle turn and its end, one answer of turn::step; proved inside step_implements |
+| `native.turn.idle` | turn::step with nothing in progress; proved inside step_implements |
+| `native.turn.judged` | the pre-tool site's answer, one arm of turn::step; proved inside step_implements |
+| `native.turn.judging` | turn::step while a call is at the pre-tool site; proved inside step_implements |
+| `native.turn.model` | turn::step while a model request is in flight; proved inside step_implements |
+| `native.turn.opening` | turn::step at the prompt-submit site; proved inside step_implements |
+| `native.turn.running` | turn::step while a dispatched call runs; proved inside step_implements |
+| `native.turn.settling` | turn::step while a returned call is at the post-tool site; proved inside step_implements |
+| `native.turn.stop` | the stop site's answer and its bound, one arm of turn::step; proved inside step_implements (turn_stop_spec) |
+| `native.turn.stopping` | turn::step while the stop site is asked; proved inside step_implements |
 | `observe.embeds` | whether a look's status carries citations to embed (embeds_iff); a rendering choice |
 | `observe.grounds` | an ok look with fresh citations (grounds_iff); inside ground.of_observation, linked there |
 | `ontology.bad` | whether one fault holds; Calculus.Ontology.Fault.bad through the interning (bad_spec, bad_abs) |

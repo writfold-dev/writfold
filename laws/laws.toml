@@ -23,6 +23,87 @@ implements = "Calculus.Native.admit"
 theorem = "Writfold.Core.Conform.read_admit_implements"
 laws = ["Calculus.Native.admit_exact", "Calculus.Native.approval_narrows"]
 
+[[link]]
+function = "native.admit"
+implements = "Calculus.admitCall"
+theorem = "Writfold.Core.Conform.admit_implements"
+laws = ["Calculus.admit_closed", "Calculus.hooks_only_narrow", "Calculus.admit_generalises_read"]
+
+[[link]]
+function = "native.turn.step"
+implements = "Calculus.Turn.step"
+theorem = "Writfold.Core.Conform.step_implements"
+laws = [
+  "Calculus.Turn.reject_identity", "Calculus.Turn.dispatch_needs_pass",
+  "Calculus.Turn.release_needs_record_step", "Calculus.Turn.release_needs_record",
+  "Calculus.Turn.every_call_answered", "Calculus.Turn.undecided_never_passes",
+  "Calculus.Turn.end_needs_stop", "Calculus.Turn.stop_bounded", "Calculus.Turn.interrupt_ends",
+]
+
+[[out]]
+function = "native.turn.at"
+why = "the same turn in another phase, a record update inside turn::step; proved inside step_implements"
+
+[[out]]
+function = "native.turn.ended"
+why = "the idle turn and its end, one answer of turn::step; proved inside step_implements"
+
+[[out]]
+function = "native.turn.judged"
+why = "the pre-tool site's answer, one arm of turn::step; proved inside step_implements"
+
+[[out]]
+function = "native.turn.stop"
+why = "the stop site's answer and its bound, one arm of turn::step; proved inside step_implements (turn_stop_spec)"
+
+[[out]]
+function = "native.turn.idle"
+why = "turn::step with nothing in progress; proved inside step_implements"
+
+[[out]]
+function = "native.turn.opening"
+why = "turn::step at the prompt-submit site; proved inside step_implements"
+
+[[out]]
+function = "native.turn.model"
+why = "turn::step while a model request is in flight; proved inside step_implements"
+
+[[out]]
+function = "native.turn.judging"
+why = "turn::step while a call is at the pre-tool site; proved inside step_implements"
+
+[[out]]
+function = "native.turn.running"
+why = "turn::step while a dispatched call runs; proved inside step_implements"
+
+[[out]]
+function = "native.turn.settling"
+why = "turn::step while a returned call is at the post-tool site; proved inside step_implements"
+
+[[out]]
+function = "native.turn.stopping"
+why = "turn::step while the stop site is asked; proved inside step_implements"
+
+[[out]]
+function = "native.turn.CallId"
+why = "a host-assigned call identity, a u64 the kernel compares and never interprets"
+
+[[local]]
+type = "native.turn.Phase"
+why = "a turn's transient phase, not a KB sort; phaseOf maps every phase with its exact call"
+
+[[local]]
+type = "native.turn.Input"
+why = "what happened to a turn: an input of turn::step, not a word; inputOf keeps every call and decision"
+
+[[local]]
+type = "native.turn.Output"
+why = "what the engine must do next: the answer of turn::step, not a stored word; outputOf keeps every call"
+
+[[local]]
+type = "native.turn.Ended"
+why = "how one turn ended, shown to the operator and never stored as a KB word; endedOf preserves all five"
+
 [[local]]
 type = "native.Observation"
 why = "an input row of the broker inventory, not a verdict or lifecycle; observationOf preserves each evidence class and its exact key"

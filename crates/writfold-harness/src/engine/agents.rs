@@ -8,8 +8,24 @@ use crate::{
     event::{Command, View},
     id::{AgentId, CallId},
     tool::{Call, Coverage, Kind, Outcome, Receipt, Status},
-    turn::{Ended, Phase, Turn},
+    turn::{Ended, Phase},
 };
+
+/// The authority to run one call. Its field is private to this module and
+/// the only place that makes one is [`Engine::dispatch`], which runs only
+/// when the proved turn kernel answered `Dispatch` for the agent's pending
+/// call (#464). It is not `Clone`: one permit, one run.
+#[derive(Debug, Eq, PartialEq)]
+pub struct Permit {
+    call: Call,
+}
+
+impl Permit {
+    /// The call this permit runs.
+    pub fn call(&self) -> &Call {
+        &self.call
+    }
+}
 
 fn report(status: Status, text: String) -> Outcome {
     Outcome {
@@ -36,7 +52,7 @@ impl Engine {
             Agent {
                 name: name.to_owned(),
                 parent,
-                turn: Turn::IDLE,
+                turn: crate::turn::IDLE,
                 pending: None,
                 outcome: None,
                 released: Vec::new(),
@@ -73,7 +89,9 @@ impl Engine {
             | Kind::Kb
             | Kind::Skill
             | Kind::Deliver
-            | Kind::Publish => out.push(Command::Dispatch { call }),
+            | Kind::Publish => out.push(Command::Dispatch {
+                permit: Permit { call },
+            }),
         }
     }
 

@@ -38,6 +38,8 @@ SECTIONS = {
     "Evidence.lean": "Evidence: classes, policy, one record decides",
     "Site.lean": "Sites and postures (law S)",
     "Read.lean": "Direct read: contract, exact range and closed admission (laws R, U and S)",
+    "Admit.lean": "Admitting one call of any kind: Core's closed sites, then the project's hooks, which only narrow (law S)",
+    "Turn.lean": "One agent's turn: dispatch needs a pass, release needs a record, a bounded stop (law S)",
     "Referent.lean": "Referents and the asset boundary (laws R and A)",
     "Knowledge.lean": "Knowledge: knowing more only refines",
     "Entity.lean": "The sorts: what Writfold's records are",

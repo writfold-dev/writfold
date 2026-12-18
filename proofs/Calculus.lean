@@ -22,6 +22,8 @@ import Calculus.History
 import Calculus.Execution
 import Calculus.Native
 import Calculus.Read
+import Calculus.Turn
+import Calculus.Admit
 import Calculus.OntologyCases
 import Calculus.Inputs
 import Calculus.Call
