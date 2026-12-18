@@ -120,7 +120,7 @@ files under `tests/` and `*_tests.rs`.
 | `scripts/instance-replay`, `scripts/instance_replay/` | 1,568 | keep | Differential test of the binary against `proofs/Calculus` for the vocabulary, which stays |
 | `scripts/kb_shape.py` | 22 | **delete** (#495) | No caller |
 | `fixtures/vocabulary-interop` | 202 files, 2,286 | **delete** (#488) | As the script |
-| `fixtures/kb`, `guard-conformance`, `vocabulary-grammar`, `vocabulary-wf`, `instance-replay`, `harness`, `vale`, `model-gate`, `receipt-validity` | 575 files | keep | Each has a test that reads it, or a milestone in flight |
+| `fixtures/kb`, `guard-conformance`, `vocabulary-grammar`, `vocabulary-wf`, `instance-replay`, `harness`, `vale`, `model-gate`, `receipt-validity` | 578 files | keep | Each has a test that reads it, or a milestone in flight |
 | `fixtures/plyrune`, `fixtures/crawl` | 5 files | owner question (#498) | |
 | `spec/` (KbWrite, KbWriteGated, KbRepair, RunGraph, RunGraphRevision, Loop, Invocation, ExitBinding, NativeRead, NativePacket, and the harness models arriving) | 112 files, 4,091 | keep | One model per real protocol. No cut removes a protocol |
 | `proofs/Calculus` | 46 files, 9,184 | keep, minus `Execution.lean` (490) | |
