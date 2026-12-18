@@ -288,7 +288,7 @@ mod tests {
                 _ => None,
             })
             .collect();
-        assert_eq!(records, [Some("ledger:read src/x.rs".to_owned())]);
+        assert_eq!(records, [Some("ledger:read:src/x.rs".to_owned())]);
     }
 
     #[test]
