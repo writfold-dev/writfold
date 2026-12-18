@@ -260,8 +260,7 @@ the sandbox and takes the tree inventory afterwards, and what the command
 changed is reported as unknown. The parent's spawn result reads `stopped by
 the operator`, one `Tool(subject) was interrupted. Effects unknown. No result
 was recorded.` row for each call that was running, then what the child had
-said; `Engine::uncertain` and `View::Uncertain` carry the count for the status
-line. The rows are not drawn by the scene yet. Only the operator stops a child: a parent is waiting, and needs no
+said. The scene counts the uncertain calls itself (#560). Only the operator stops a child: a parent is waiting, and needs no
 tool for it.
 
 ## Journal and resume
