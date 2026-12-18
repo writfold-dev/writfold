@@ -313,7 +313,7 @@ fn event(v: &Value) -> Parsed<Event> {
 }
 
 /// Decode the envelope before assigning an event to a revision. A route
-/// on a legacy event must not be overlooked, even if its value is null.
+/// on a genesis (`/1`) event must not be overlooked, even if its value is null.
 fn envelope(raw: &str) -> Parsed<(Value, Option<String>)> {
     let value: Value = serde_json::from_str(raw).map_err(|e| format!("not JSON ({e})"))?;
     if let Some(key) = duplicate_key(raw) {

@@ -35,7 +35,7 @@ pub(super) fn blocked(dir: &str, why: String) -> Graph {
 }
 
 /// Even a misfiled revision or an invalid /2 cannot be treated as a stray
-/// legacy event when the rest of the directory happens to be /1.
+/// genesis (`/1`, unrouted) event when the rest of the directory is /1.
 fn route_marker(text: &str) -> bool {
     if text.contains(event::ROUTED) || text.contains("writfold-plan-revision/") {
         return true;

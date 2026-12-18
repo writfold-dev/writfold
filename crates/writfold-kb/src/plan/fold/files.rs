@@ -60,10 +60,11 @@ pub(in crate::plan) enum Read<'a> {
     Comparison,
 }
 
-/// The legacy reader still shows a plan when a pin is malformed or two
+/// Not an earlier-format reader (#573): the lenient reader, used when the
+/// strict inventory does not read, still shows a plan when a pin is malformed or two
 /// clones used the same sequence. A comparison needs unambiguous locks.
 /// Neither case can supply a revision parent. Never relax file safety.
-fn legacy_locks(
+fn lenient_locks(
     root: &Path,
     run_dir: &str,
     run: &str,
@@ -127,18 +128,18 @@ pub(in crate::plan) fn recorded(
     let graph = match inventory::read(root, run_dir, run) {
         Ok(policy) => history.resolve(run, &snapshots, Some(&policy), locked),
         Err(why) if history.revised() => Err(why),
-        Err(_) => {
-            legacy_locks(root, run_dir, run, matches!(mode, Read::Comparison)).and_then(|legacy| {
+        Err(_) => lenient_locks(root, run_dir, run, matches!(mode, Read::Comparison)).and_then(
+            |lenient| {
                 let mut graph =
-                    history.resolve(run, &snapshots, None, locked.or(legacy.as_deref()))?;
-                if legacy.is_none() {
+                    history.resolve(run, &snapshots, None, locked.or(lenient.as_deref()))?;
+                if lenient.is_none() {
                     graph
                         .invalid
                         .push((format!("{run_dir}/{}", pin::DIR), "policy-invalid".into()));
                 }
                 Ok(graph)
-            })
-        }
+            },
+        ),
     };
     (graph.unwrap_or_else(|why| blocked(&dir, why)), snapshots)
 }

@@ -10,13 +10,13 @@ fn genesis_bytes_stay_identical_and_the_new_digest_covers_the_route() -> Result<
         records: Baseline::default(),
         recorded: "2026-11-12T00:00:00Z".into(),
     });
-    let legacy = bytes("run-1", &event);
+    let genesis = bytes("run-1", &event);
     assert_eq!(
-        crate::write::atomic::digest(&legacy),
+        crate::write::atomic::digest(&genesis),
         "9452ae872ceece664f8ddcfe69961ba8fe0adc148f721e0caf7111fc9cec1cd7"
     );
-    let legacy = String::from_utf8(legacy).map_err(|e| e.to_string())?;
-    assert_eq!(epoch(&legacy)?, None);
+    let genesis = String::from_utf8(genesis).map_err(|e| e.to_string())?;
+    assert_eq!(epoch(&genesis)?, None);
     let tip = format!("sha256:{}", "a".repeat(64));
     let routed =
         String::from_utf8(bytes_at("run-1", &event, Some(&tip))).map_err(|e| e.to_string())?;
@@ -26,7 +26,7 @@ fn genesis_bytes_stay_identical_and_the_new_digest_covers_the_route() -> Result<
     let edited = routed.replace(&tip, &format!("sha256:{}", "b".repeat(64)));
     assert!(epoch(&edited).is_ok());
     assert!(parse(&edited, "run-1", &file).is_err());
-    for raw in [legacy, routed] {
+    for raw in [genesis, routed] {
         // Last-key-wins JSON would still have the right digest.
         let duplicate = raw.replace("\"entries\":", "\"entr\\u0069es\": 1, \"entries\":");
         assert!(epoch(&duplicate).is_err());
