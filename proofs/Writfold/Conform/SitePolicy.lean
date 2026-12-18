@@ -31,12 +31,25 @@ theorem site_judge_implements (pin : guard.Fact) (kb : site.Posture) (b : site.B
       Calculus.SitePolicy.judge, Calculus.Site.decide, Calculus.Posture.stricter,
       Calculus.Posture.undecided]
 
-/-- Escalation after repeated refusals, for every count and bound. -/
-theorem escalate_implements (d : guard.Decision) (refused limit : Usize) :
-    native.policy.escalate d refused limit ⦃ e =>
-      decisionOf e = Calculus.SitePolicy.escalate (decisionOf d) refused.val limit.val ⦄ := by
+/-- Why a call was refused. -/
+def refusalOf : native.policy.Refusal → Calculus.SitePolicy.Refusal
+  | .Rule => .rule
+  | .Owed => .owed
+
+theorem refusalOf_onto (r : Calculus.SitePolicy.Refusal) : ∃ x, refusalOf x = r := by
+  cases r
+  · exact ⟨.Rule, rfl⟩
+  · exact ⟨.Owed, rfl⟩
+
+/-- Escalation after repeated refusals, for every decision, reason, count
+and bound. -/
+theorem escalate_implements (d : guard.Decision) (why : native.policy.Refusal)
+    (refused limit : Usize) :
+    native.policy.escalate d why refused limit ⦃ e =>
+      decisionOf e = Calculus.SitePolicy.escalate (decisionOf d) (refusalOf why)
+        refused.val limit.val ⦄ := by
   unfold native.policy.escalate
-  cases d <;> simp [decisionOf, Calculus.SitePolicy.escalate]
+  cases d <;> cases why <;> simp [decisionOf, refusalOf, Calculus.SitePolicy.escalate]
   split <;> rename_i h <;> simp [decisionOf] <;> scalar_tac
 
 /-- What the host does with one prerequisite. -/

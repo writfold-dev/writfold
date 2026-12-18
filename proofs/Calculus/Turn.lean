@@ -8,40 +8,43 @@ these laws are the harness's: a call runs only after its site passed, a
 result reaches the model only after it was recorded, every call being
 judged is answered, an undecided answer never passes, a turn settles only
 when its stop site passes and continues past a blocked stop a bounded
-number of times. Call identities are a parameter: the host assigns them.
+number of times, and an answer counts only for the wait it names. Call
+identities and wait tokens are parameters: the host assigns them.
 -/
 namespace Calculus.Turn
 
-variable {α : Type} [DecidableEq α]
+variable {α κ : Type} [DecidableEq α] [DecidableEq κ]
 
-/-- Where a turn is. -/
-inductive Phase (α : Type) where
+/-- Where a turn is. A phase that waits on a site holds the token of that
+wait. -/
+inductive Phase (α κ : Type) where
   | idle
-  | opening
+  | opening (k : κ)
   | model
-  | judging (c : α)
+  | judging (c : α) (k : κ)
   | running (c : α)
-  | settling (c : α)
-  | stopping
+  | settling (c : α) (k : κ)
+  | stopping (k : κ)
   deriving DecidableEq
 
 /-- A turn: its phase and how often its stop was blocked. -/
-structure State (α : Type) where
-  phase : Phase α
+structure State (α κ : Type) where
+  phase : Phase α κ
   blocked : Nat
   deriving DecidableEq
 
-/-- What happened. -/
-inductive Input (α : Type) where
-  | prompt
-  | prompted (d : Decision)
-  | wants (c : α)
-  | judged (c : α) (d : Decision)
-  | returned (c : α)
+/-- What happened. An input that begins a wait carries its fresh token; an
+answer or a deadline names the token it answers. -/
+inductive Input (α κ : Type) where
+  | prompt (k : κ)
+  | prompted (k : κ) (d : Decision)
+  | wants (c : α) (k : κ)
+  | judged (k : κ) (d : Decision)
+  | returned (c : α) (k : κ)
   | recorded (c : α)
-  | done
-  | stopJudged (d : Decision)
-  | expired
+  | done (k : κ)
+  | stopJudged (k : κ) (d : Decision)
+  | expired (k : κ)
   | interrupt
 
 /-- How a turn ended. -/
@@ -51,55 +54,61 @@ inductive Ended where
 
 /-- What the engine must do next. `resume` continues a turn whose stop was
 refused, with what is owed. -/
-inductive Output (α : Type) where
+inductive Output (α κ : Type) where
   | reject
-  | judgePrompt
+  | judgePrompt (k : κ)
   | request
-  | judge (c : α)
-  | askOperator (c : α)
+  | judge (c : α) (k : κ)
+  | askOperator (c : α) (k : κ)
   | dispatch (c : α)
   | refuse (c : α)
-  | record (c : α)
+  | record (c : α) (k : κ)
   | release (c : α)
-  | judgeStop
+  | judgeStop (k : κ)
   | resume
   | ended (e : Ended)
   deriving DecidableEq
 
 /-- Nothing in progress. -/
-def idle : State α := ⟨.idle, 0⟩
+def idle : State α κ := ⟨.idle, 0⟩
 
-/-- The pre-tool site answered the call being judged. -/
-def judged (t : State α) (c : α) : Decision → State α × Output α
+/-- The prompt-submit site answered: only a pass sends the prompt. -/
+def prompted (t : State α κ) : Decision → State α κ × Output α κ
+  | .pass => (⟨.model, t.blocked⟩, .request)
+  | _ => (idle, .ended .declined)
+
+/-- The pre-tool site answered the call being judged under `k`. -/
+def judged (t : State α κ) (c : α) (k : κ) : Decision → State α κ × Output α κ
   | .pass => (⟨.running c, t.blocked⟩, .dispatch c)
   | .deny => (⟨.model, t.blocked⟩, .refuse c)
-  | .ask => (t, .askOperator c)
+  | .ask => (t, .askOperator c k)
 
 /-- The stop site answered: a refusal continues while the bound allows. -/
-def stop (t : State α) (d : Decision) (limit : Nat) : State α × Output α :=
+def stop (t : State α κ) (d : Decision) (limit : Nat) : State α κ × Output α κ :=
   match d with
   | .pass => (idle, .ended .settled)
   | _ => if t.blocked < limit then (⟨.model, t.blocked + 1⟩, .resume)
          else (idle, .ended .unsettled)
 
-/-- The transition. -/
-def step (t : State α) (i : Input α) (limit : Nat) : State α × Output α :=
+/-- The transition. An answer or a deadline counts only for the token the
+phase waits on. -/
+def step (t : State α κ) (i : Input α κ) (limit : Nat) : State α κ × Output α κ :=
   match t.phase, i with
-  | .idle, .prompt => (⟨.opening, 0⟩, .judgePrompt)
+  | .idle, .prompt k => (⟨.opening k, 0⟩, .judgePrompt k)
   | .idle, _ => (t, .reject)
   | _, .interrupt => (idle, .ended .interrupted)
-  | .opening, .prompted .pass => (⟨.model, t.blocked⟩, .request)
-  | .opening, .prompted _ => (idle, .ended .declined)
-  | .opening, .expired => (idle, .ended .declined)
-  | .model, .wants c => (⟨.judging c, t.blocked⟩, .judge c)
-  | .model, .done => (⟨.stopping, t.blocked⟩, .judgeStop)
-  | .judging c, .judged a d => if a = c then judged t c d else (t, .reject)
-  | .judging c, .expired => (⟨.model, t.blocked⟩, .refuse c)
-  | .running c, .returned a => if a = c then (⟨.settling c, t.blocked⟩, .record c) else (t, .reject)
-  | .settling c, .recorded a => if a = c then (⟨.model, t.blocked⟩, .release c) else (t, .reject)
-  | .settling _, .expired => (idle, .ended .held)
-  | .stopping, .stopJudged d => stop t d limit
-  | .stopping, .expired => stop t .deny limit
+  | .opening k, .prompted a d => if a = k then prompted t d else (t, .reject)
+  | .opening k, .expired a => if a = k then (idle, .ended .declined) else (t, .reject)
+  | .model, .wants c k => (⟨.judging c k, t.blocked⟩, .judge c k)
+  | .model, .done k => (⟨.stopping k, t.blocked⟩, .judgeStop k)
+  | .judging c k, .judged a d => if a = k then judged t c k d else (t, .reject)
+  | .judging c k, .expired a => if a = k then (⟨.model, t.blocked⟩, .refuse c) else (t, .reject)
+  | .running c, .returned a k =>
+      if a = c then (⟨.settling c k, t.blocked⟩, .record c k) else (t, .reject)
+  | .settling c _, .recorded a => if a = c then (⟨.model, t.blocked⟩, .release c) else (t, .reject)
+  | .settling _ k, .expired a => if a = k then (idle, .ended .held) else (t, .reject)
+  | .stopping k, .stopJudged a d => if a = k then stop t d limit else (t, .reject)
+  | .stopping k, .expired a => if a = k then stop t .deny limit else (t, .reject)
   | _, _ => (t, .reject)
 
 /-! ## Laws of one step -/
@@ -107,55 +116,60 @@ def step (t : State α) (i : Input α) (limit : Nat) : State α × Output α :=
 /-- Unfold one step and settle each branch, splitting the conditions in
 the goal and in `h`. -/
 local macro "turn_simp" h:ident : tactic =>
-  `(tactic| (simp only [step, judged, stop, idle] at $h:ident ⊢ <;>
+  `(tactic| (simp only [step, prompted, judged, stop, idle] at $h:ident ⊢ <;>
     (repeat' (first | split at $h:ident | split)) <;> (try simp_all) <;> (try omega)))
 
 /-- An input the phase does not accept leaves the turn unchanged. -/
-theorem reject_identity (t : State α) (i : Input α) (limit : Nat)
+theorem reject_identity (t : State α κ) (i : Input α κ) (limit : Nat)
     (h : (step t i limit).2 = .reject) : (step t i limit).1 = t := by
   rcases t with ⟨p, b⟩
   cases p <;> cases i <;> (try (rename_i d; cases d)) <;> turn_simp h
 
-/-- A call runs only after the pre-tool site passed that very call. -/
-theorem dispatch_needs_pass (t : State α) (i : Input α) (limit : Nat) (c : α)
+/-- A call runs only after the pre-tool site passed that very call, under
+the token of its own wait. -/
+theorem dispatch_needs_pass (t : State α κ) (i : Input α κ) (limit : Nat) (c : α)
     (h : (step t i limit).2 = .dispatch c) :
-    t.phase = .judging c ∧ i = .judged c .pass ∧ (step t i limit).1.phase = .running c := by
+    ∃ k, t.phase = .judging c k ∧ i = .judged k .pass ∧ (step t i limit).1.phase = .running c := by
   rcases t with ⟨p, b⟩
   cases p <;> cases i <;> (try (rename_i d; cases d)) <;> turn_simp h
 
 /-- A result is released only on its own record, while it settles. -/
-theorem release_needs_record_step (t : State α) (i : Input α) (limit : Nat) (c : α)
+theorem release_needs_record_step (t : State α κ) (i : Input α κ) (limit : Nat) (c : α)
     (h : (step t i limit).2 = .release c) :
-    t.phase = .settling c ∧ i = .recorded c := by
+    (∃ k, t.phase = .settling c k) ∧ i = .recorded c := by
   rcases t with ⟨p, b⟩
   cases p <;> cases i <;> (try (rename_i d; cases d)) <;> turn_simp h
 
-/-- From `judging c`, every input is rejected, asks the operator about `c`,
-dispatches `c`, refuses `c` or ends the turn by an interrupt: the model is
-never asked again with `c` unanswered. The site's deadline refuses `c`. -/
-theorem every_call_answered (b : Nat) (c : α) (i : Input α) (limit : Nat) :
-    ((step ⟨.judging c, b⟩ i limit).2 = .reject ∧ (step ⟨.judging c, b⟩ i limit).1 = ⟨.judging c, b⟩ ∨
-     (step ⟨.judging c, b⟩ i limit).2 = .askOperator c ∧
-       (step ⟨.judging c, b⟩ i limit).1 = ⟨.judging c, b⟩ ∨
-     (step ⟨.judging c, b⟩ i limit).2 = .dispatch c ∧ (step ⟨.judging c, b⟩ i limit).1 = ⟨.running c, b⟩ ∨
-     (step ⟨.judging c, b⟩ i limit).2 = .refuse c ∧ (step ⟨.judging c, b⟩ i limit).1 = ⟨.model, b⟩ ∨
-     (step ⟨.judging c, b⟩ i limit).2 = .ended .interrupted ∧ (step ⟨.judging c, b⟩ i limit).1 = idle) ∧
-    step ⟨.judging c, b⟩ .expired limit = (⟨.model, b⟩, .refuse c) := by
-  refine ⟨?_, rfl⟩
+/-- From `judging c k`, every input is rejected, asks the operator about
+`c`, dispatches `c`, refuses `c` or ends the turn by an interrupt: the model
+is never asked again with `c` unanswered. The wait's deadline refuses `c`. -/
+theorem every_call_answered (b : Nat) (c : α) (k : κ) (i : Input α κ) (limit : Nat) :
+    ((step ⟨.judging c k, b⟩ i limit).2 = .reject ∧
+       (step ⟨.judging c k, b⟩ i limit).1 = ⟨.judging c k, b⟩ ∨
+     (step ⟨.judging c k, b⟩ i limit).2 = .askOperator c k ∧
+       (step ⟨.judging c k, b⟩ i limit).1 = ⟨.judging c k, b⟩ ∨
+     (step ⟨.judging c k, b⟩ i limit).2 = .dispatch c ∧
+       (step ⟨.judging c k, b⟩ i limit).1 = ⟨.running c, b⟩ ∨
+     (step ⟨.judging c k, b⟩ i limit).2 = .refuse c ∧
+       (step ⟨.judging c k, b⟩ i limit).1 = ⟨.model, b⟩ ∨
+     (step ⟨.judging c k, b⟩ i limit).2 = .ended .interrupted ∧
+       (step ⟨.judging c k, b⟩ i limit).1 = idle) ∧
+    step ⟨.judging c k, b⟩ (.expired k) limit = (⟨.model, b⟩, .refuse c) := by
+  refine ⟨?_, by simp [step]⟩
   cases i <;> (try (rename_i d; cases d)) <;> simp only [step, judged, idle] <;>
     (repeat' split) <;> simp_all
 
 /-- An input that decides nothing: a site's deadline, or an `Ask`. -/
-def Undecided : Input α → Prop
-  | .expired => True
+def Undecided : Input α κ → Prop
+  | .expired _ => True
   | .judged _ .ask => True
-  | .prompted .ask => True
-  | .stopJudged .ask => True
+  | .prompted _ .ask => True
+  | .stopJudged _ .ask => True
   | _ => False
 
 /-- An undecided answer never dispatches, releases, requests the model or
 settles the turn. -/
-theorem undecided_never_passes (t : State α) (i : Input α) (limit : Nat) (c : α)
+theorem undecided_never_passes (t : State α κ) (i : Input α κ) (limit : Nat) (c : α)
     (hu : Undecided i) :
     (step t i limit).2 ≠ .dispatch c ∧ (step t i limit).2 ≠ .release c ∧
     (step t i limit).2 ≠ .request ∧ (step t i limit).2 ≠ .ended .settled := by
@@ -163,15 +177,37 @@ theorem undecided_never_passes (t : State α) (i : Input α) (limit : Nat) (c : 
   cases p <;> cases i <;> (try (rename_i d; cases d)) <;> simp only [Undecided] at hu <;>
     turn_simp hu
 
-/-- A turn settles only when its stop site passed. -/
-theorem end_needs_stop (t : State α) (i : Input α) (limit : Nat)
+/-- The token an answer or a deadline names. -/
+def answers : Input α κ → Option κ
+  | .prompted k _ | .judged k _ | .stopJudged k _ | .expired k => some k
+  | _ => none
+
+/-- The token a phase waits on. -/
+def awaited : Phase α κ → Option κ
+  | .opening k | .judging _ k | .settling _ k | .stopping k => some k
+  | _ => none
+
+/-- An answer or a deadline whose token is not the one the turn waits on
+changes nothing: a verdict about a wait the turn has moved past (after an
+interrupt, a new prompt or a refused stop) can neither open, pass nor end
+the wait in progress. -/
+theorem verdict_needs_token (t : State α κ) (i : Input α κ) (limit : Nat) (a : κ)
+    (ha : answers i = some a) (hw : awaited t.phase ≠ some a) :
+    step t i limit = (t, .reject) := by
+  rcases t with ⟨p, b⟩
+  cases p <;> cases i <;> (try (rename_i d; cases d)) <;> simp_all [answers, awaited, step] <;>
+    exact fun h => absurd h.symm hw
+
+/-- A turn settles only when its stop site passed, under the token of its
+own wait. -/
+theorem end_needs_stop (t : State α κ) (i : Input α κ) (limit : Nat)
     (h : (step t i limit).2 = .ended .settled) :
-    t.phase = .stopping ∧ i = .stopJudged .pass := by
+    ∃ k, t.phase = .stopping k ∧ i = .stopJudged k .pass := by
   rcases t with ⟨p, b⟩
   cases p <;> cases i <;> (try (rename_i d; cases d)) <;> turn_simp h
 
 /-- The operator's interrupt ends any turn in progress. -/
-theorem interrupt_ends (t : State α) (limit : Nat) (h : t.phase ≠ .idle) :
+theorem interrupt_ends (t : State α κ) (limit : Nat) (h : t.phase ≠ .idle) :
     step t .interrupt limit = (idle, .ended .interrupted) := by
   rcases t with ⟨p, b⟩
   cases p <;> simp_all [step]
@@ -180,33 +216,33 @@ theorem interrupt_ends (t : State α) (limit : Nat) (h : t.phase ≠ .idle) :
 
 /-- `Reach limit t h`: some inputs from `idle` reach `t`; `h` holds the
 answers that were not `reject`, newest first. -/
-inductive Reach (limit : Nat) : State α → List (Output α) → Prop where
+inductive Reach (limit : Nat) : State α κ → List (Output α κ) → Prop where
   | start : Reach limit idle []
-  | next {t : State α} {h : List (Output α)} (i : Input α) :
+  | next {t : State α κ} {h : List (Output α κ)} (i : Input α κ) :
       Reach limit t h →
       Reach limit (step t i limit).1
         (if (step t i limit).2 = .reject then h else (step t i limit).2 :: h)
 
 /-- How often the current turn continued past a blocked stop: the
 `resume` answers since the last end. -/
-def resumes : List (Output α) → Nat
+def resumes : List (Output α κ) → Nat
   | [] => 0
   | .ended _ :: _ => 0
   | .resume :: h => resumes h + 1
   | _ :: h => resumes h
 
 /-- What a reachable turn knows of its own history. -/
-def Inv (limit : Nat) (t : State α) (h : List (Output α)) : Prop :=
+def Inv (limit : Nat) (t : State α κ) (h : List (Output α κ)) : Prop :=
   t.blocked = resumes h ∧ t.blocked ≤ limit ∧ (t.phase = .idle → t.blocked = 0) ∧
   match t.phase with
   | .running c => h.head? = some (.dispatch c)
-  | .settling c => h.take 2 = [.record c, .dispatch c]
+  | .settling c k => h.take 2 = [.record c k, .dispatch c]
   | _ => True
 
 /-- Every reachable turn keeps its invariant: the stop count is the
 resumes since the last end and within the bound, and a running or settling
 call was dispatched (and recorded) just before. -/
-theorem reach_inv {limit : Nat} {t : State α} {h : List (Output α)}
+theorem reach_inv {limit : Nat} {t : State α κ} {h : List (Output α κ)}
     (r : Reach limit t h) : Inv limit t h := by
   induction r with
   | start => simp [Inv, idle, resumes]
@@ -214,31 +250,31 @@ theorem reach_inv {limit : Nat} {t : State α} {h : List (Output α)}
     rcases t with ⟨p, b⟩
     obtain ⟨hb, hl, hi, hp⟩ := ih
     cases p <;> cases i <;> (try (rename_i d; cases d)) <;>
-      simp only [step, judged, stop, idle] at hp ⊢ <;> (repeat' split) <;>
+      simp only [step, prompted, judged, stop, idle] at hp ⊢ <;> (repeat' split) <;>
       (try simp_all [Inv, resumes]) <;> (try omega) <;> (cases h <;> simp_all)
 
 /-- In every trace, a result released to the model was recorded just
 before, and dispatched just before that: the last two answers before a
-`release c` that were not rejections are `record c` and `dispatch c`. -/
-theorem release_needs_record {limit : Nat} {t : State α} {h : List (Output α)}
-    (r : Reach limit t h) (i : Input α) (c : α) (hr : (step t i limit).2 = .release c) :
-    h.take 2 = [.record c, .dispatch c] := by
-  obtain ⟨hp, -⟩ := release_needs_record_step t i limit c hr
+`release c` that were not rejections are `record c k` and `dispatch c`. -/
+theorem release_needs_record {limit : Nat} {t : State α κ} {h : List (Output α κ)}
+    (r : Reach limit t h) (i : Input α κ) (c : α) (hr : (step t i limit).2 = .release c) :
+    ∃ k, h.take 2 = [.record c k, .dispatch c] := by
+  obtain ⟨⟨k, hp⟩, -⟩ := release_needs_record_step t i limit c hr
   have := (reach_inv r).2.2.2
   rw [hp] at this
-  exact this
+  exact ⟨k, this⟩
 
 /-- Between a prompt and its turn's end the turn continues past a blocked
 stop at most `limit` times, whatever calls happen between: so far, and a
 next step continues only while fewer than `limit` happened. -/
-theorem stop_bounded {limit : Nat} {t : State α} {h : List (Output α)}
-    (r : Reach limit t h) (i : Input α) :
+theorem stop_bounded {limit : Nat} {t : State α κ} {h : List (Output α κ)}
+    (r : Reach limit t h) (i : Input α κ) :
     resumes h ≤ limit ∧ ((step t i limit).2 = .resume → resumes h < limit) := by
   obtain ⟨hb, hl, -⟩ := reach_inv r
   refine ⟨by omega, fun hs => ?_⟩
   rcases t with ⟨p, b⟩
   simp only at hb
   cases p <;> cases i <;> (try (rename_i d; cases d)) <;>
-    simp only [step, judged, stop] at hs <;> (repeat' split at hs) <;> simp_all <;> omega
+    simp only [step, prompted, judged, stop] at hs <;> (repeat' split at hs) <;> simp_all <;> omega
 
 end Calculus.Turn

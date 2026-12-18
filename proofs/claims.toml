@@ -69,7 +69,7 @@ function = "escalate"
 lean = "writfold_core.native.policy.escalate"
 theorems = ["Writfold.Core.Conform.escalate_implements"]
 total = "Writfold.Core.Conform.escalate_implements"
-mutants = ["policy-escalate-early", "policy-escalate-passes"]
+mutants = ["policy-escalate-early", "policy-escalate-passes", "policy-rule-escalates"]
 
 [[claim]]
 crate = "writfold-core"
@@ -253,7 +253,7 @@ theorems = ["Writfold.Core.Conform.step_implements"]
 total = "Writfold.Core.Conform.step_implements"
 mutants = [
   "turn-dispatch-on-ask", "turn-release-on-returned", "turn-no-deadline-while-judging",
-  "turn-other-verdict", "turn-count-from-zero", "turn-settle-on-done",
+  "turn-other-verdict", "turn-stale-prompt", "turn-count-from-zero", "turn-settle-on-done",
 ]
 
 # The stop bound's `blocked + 1` is guarded by `blocked < limit`: the total

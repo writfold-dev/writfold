@@ -2,17 +2,25 @@
 //! (#464, `proofs/Calculus/Turn.lean`). The harness engine may only do
 //! what [`step`] answers; it holds no other decision about a turn.
 //!
+//! Every wait on a site carries a [`Consult`] token the host assigned when
+//! the wait began, and an answer or a deadline counts only for the token
+//! it names (#465, #483): a late verdict about a consult the turn has
+//! moved past changes nothing (the stale verdict `spec/HarnessSite.tla`
+//! refuted as `AsShipped`).
+//!
 //! Laws (each a theorem in `Calculus.Turn`, linked by `step_implements`):
-//! - `dispatch_needs_pass`: `Dispatch(c)` answers only `Judged(c, Pass)`
-//!   while `c` is being judged.
+//! - `dispatch_needs_pass`: `Dispatch(c)` answers only `Judged(k, Pass)`
+//!   while `c` is being judged under consult `k`.
 //! - `release_needs_record`: `Release(c)` answers only `Recorded(c)` while
 //!   `c` is settling; in every trace the last two answers before it that
-//!   are not `Reject` are `Record(c)` and then `Dispatch(c)`.
+//!   are not `Reject` are `Record(c, _)` and then `Dispatch(c)`.
 //! - `every_call_answered`: a call being judged leaves that phase only by
 //!   `Dispatch`, `Refuse` or the turn's end, and its deadline refuses it.
 //! - `undecided_never_passes`: `Expired`, `Ask` or another call's verdict
 //!   never gives `Dispatch`, `Release`, `Request` or a settled end.
-//! - `end_needs_stop`: `End(Settled)` answers only `StopJudged(Pass)`.
+//! - `verdict_needs_token`: a verdict or a deadline whose token is not the
+//!   one awaited changes nothing.
+//! - `end_needs_stop`: `End(Settled)` answers only `StopJudged(k, Pass)`.
 //! - `stop_bounded`: one turn continues past a blocked stop at most
 //!   `limit` times, whatever happens between.
 //! - `interrupt_ends`: an interrupt ends any turn in progress.
@@ -25,23 +33,28 @@ use crate::guard::Decision;
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct CallId(pub u64);
 
+/// One wait on a site, unique within a session. The host assigns it when
+/// the wait begins and every answer or deadline names it.
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub struct Consult(pub u64);
+
 /// Where a turn is.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Phase {
     /// Nothing in progress.
     Idle,
     /// A prompt is at the prompt-submit site.
-    Opening,
+    Opening(Consult),
     /// A model request is in flight.
     Model,
     /// A call is at the pre-tool site.
-    Judging(CallId),
+    Judging(CallId, Consult),
     /// A call was dispatched and has not returned.
     Running(CallId),
     /// A call returned and is at the post-tool site.
-    Settling(CallId),
+    Settling(CallId, Consult),
     /// The model ended its turn and the stop site is being asked.
-    Stopping,
+    Stopping(Consult),
 }
 
 /// A turn: its phase and how often its stop was blocked.
@@ -51,19 +64,20 @@ pub struct Turn {
     pub blocked: u8,
 }
 
-/// What happened.
+/// What happened. An input that begins a wait carries the wait's fresh
+/// token; an answer or a deadline names the token it answers.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Input {
-    Prompt,
-    Prompted(Decision),
-    Wants(CallId),
-    Judged(CallId, Decision),
-    Returned(CallId),
+    Prompt(Consult),
+    Prompted(Consult, Decision),
+    Wants(CallId, Consult),
+    Judged(Consult, Decision),
+    Returned(CallId, Consult),
     Recorded(CallId),
-    Done,
-    StopJudged(Decision),
-    /// The site being waited on passed its deadline.
-    Expired,
+    Done(Consult),
+    StopJudged(Consult, Decision),
+    /// The site waited on under this token passed its deadline.
+    Expired(Consult),
     Interrupt,
 }
 
@@ -81,24 +95,25 @@ pub enum Ended {
     Interrupted,
 }
 
-/// What the engine must do next.
+/// What the engine must do next. A command that begins a wait names its
+/// token, so the engine sends it with the consult.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Output {
     /// The input does not fit the phase. Nothing changed.
     Reject,
-    JudgePrompt,
+    JudgePrompt(Consult),
     /// Send the next model request.
     Request,
-    Judge(CallId),
-    /// The operator must answer this exact call.
-    AskOperator(CallId),
+    Judge(CallId, Consult),
+    /// The operator must answer this exact call, under the same token.
+    AskOperator(CallId, Consult),
     Dispatch(CallId),
     /// Give the model the refusal as the call's result, then continue.
     Refuse(CallId),
-    Record(CallId),
+    Record(CallId, Consult),
     /// Give the model the recorded result, then continue.
     Release(CallId),
-    JudgeStop,
+    JudgeStop(Consult),
     /// The stop site refused: continue the turn with what is owed.
     Continue,
     End(Ended),
@@ -124,11 +139,19 @@ fn ended(how: Ended) -> (Turn, Output) {
 }
 
 /// The pre-tool site answered the call being judged.
-fn judged(turn: Turn, call: CallId, decision: Decision) -> (Turn, Output) {
+fn judged(turn: Turn, call: CallId, wait: Consult, decision: Decision) -> (Turn, Output) {
     match decision {
         Decision::Pass => (at(turn, Phase::Running(call)), Output::Dispatch(call)),
         Decision::Deny => (at(turn, Phase::Model), Output::Refuse(call)),
-        Decision::Ask => (turn, Output::AskOperator(call)),
+        Decision::Ask => (turn, Output::AskOperator(call, wait)),
+    }
+}
+
+/// The prompt-submit site answered: only a pass sends the prompt.
+fn prompted(turn: Turn, decision: Decision) -> (Turn, Output) {
+    match decision {
+        Decision::Pass => (at(turn, Phase::Model), Output::Request),
+        Decision::Deny | Decision::Ask => ended(Ended::Declined),
     }
 }
 
@@ -154,105 +177,129 @@ fn stop(turn: Turn, decision: Decision, limit: u8) -> (Turn, Output) {
 /// Nothing in progress: only a prompt starts a turn.
 fn idle(turn: Turn, input: Input) -> (Turn, Output) {
     match input {
-        Input::Prompt => (
+        Input::Prompt(wait) => (
             Turn {
-                phase: Phase::Opening,
+                phase: Phase::Opening(wait),
                 blocked: 0,
             },
-            Output::JudgePrompt,
+            Output::JudgePrompt(wait),
         ),
-        Input::Prompted(_)
-        | Input::Wants(_)
+        Input::Prompted(..)
+        | Input::Wants(..)
         | Input::Judged(..)
-        | Input::Returned(_)
+        | Input::Returned(..)
         | Input::Recorded(_)
-        | Input::Done
-        | Input::StopJudged(_)
-        | Input::Expired
+        | Input::Done(_)
+        | Input::StopJudged(..)
+        | Input::Expired(_)
         | Input::Interrupt => (turn, Output::Reject),
     }
 }
 
-/// The prompt is at the prompt-submit site.
-fn opening(turn: Turn, input: Input) -> (Turn, Output) {
+/// The prompt is at the prompt-submit site under `wait`.
+fn opening(turn: Turn, wait: Consult, input: Input) -> (Turn, Output) {
     match input {
-        Input::Prompted(Decision::Pass) => (at(turn, Phase::Model), Output::Request),
-        Input::Prompted(Decision::Deny | Decision::Ask) | Input::Expired => ended(Ended::Declined),
+        Input::Prompted(answered, decision) => {
+            if answered.0 == wait.0 {
+                prompted(turn, decision)
+            } else {
+                (turn, Output::Reject)
+            }
+        }
+        Input::Expired(answered) => {
+            if answered.0 == wait.0 {
+                ended(Ended::Declined)
+            } else {
+                (turn, Output::Reject)
+            }
+        }
         Input::Interrupt => ended(Ended::Interrupted),
-        Input::Prompt
-        | Input::Wants(_)
+        Input::Prompt(_)
+        | Input::Wants(..)
         | Input::Judged(..)
-        | Input::Returned(_)
+        | Input::Returned(..)
         | Input::Recorded(_)
-        | Input::Done
-        | Input::StopJudged(_) => (turn, Output::Reject),
+        | Input::Done(_)
+        | Input::StopJudged(..) => (turn, Output::Reject),
     }
 }
 
 /// A model request is in flight: it asks for a call or ends its turn.
 fn model(turn: Turn, input: Input) -> (Turn, Output) {
     match input {
-        Input::Wants(call) => (at(turn, Phase::Judging(call)), Output::Judge(call)),
-        Input::Done => (at(turn, Phase::Stopping), Output::JudgeStop),
+        Input::Wants(call, wait) => (
+            at(turn, Phase::Judging(call, wait)),
+            Output::Judge(call, wait),
+        ),
+        Input::Done(wait) => (at(turn, Phase::Stopping(wait)), Output::JudgeStop(wait)),
         Input::Interrupt => ended(Ended::Interrupted),
-        Input::Prompt
-        | Input::Prompted(_)
+        Input::Prompt(_)
+        | Input::Prompted(..)
         | Input::Judged(..)
-        | Input::Returned(_)
+        | Input::Returned(..)
         | Input::Recorded(_)
-        | Input::StopJudged(_)
-        | Input::Expired => (turn, Output::Reject),
+        | Input::StopJudged(..)
+        | Input::Expired(_) => (turn, Output::Reject),
     }
 }
 
-/// `call` is at the pre-tool site: only its own verdict or the deadline
-/// answers it.
-fn judging(turn: Turn, call: CallId, input: Input) -> (Turn, Output) {
+/// `call` is at the pre-tool site under `wait`: only that consult's
+/// verdict or deadline answers it.
+fn judging(turn: Turn, call: CallId, wait: Consult, input: Input) -> (Turn, Output) {
     match input {
         Input::Judged(answered, decision) => {
-            if answered.0 == call.0 {
-                judged(turn, call, decision)
+            if answered.0 == wait.0 {
+                judged(turn, call, wait, decision)
             } else {
                 (turn, Output::Reject)
             }
         }
-        Input::Expired => (at(turn, Phase::Model), Output::Refuse(call)),
+        Input::Expired(answered) => {
+            if answered.0 == wait.0 {
+                (at(turn, Phase::Model), Output::Refuse(call))
+            } else {
+                (turn, Output::Reject)
+            }
+        }
         Input::Interrupt => ended(Ended::Interrupted),
-        Input::Prompt
-        | Input::Prompted(_)
-        | Input::Wants(_)
-        | Input::Returned(_)
+        Input::Prompt(_)
+        | Input::Prompted(..)
+        | Input::Wants(..)
+        | Input::Returned(..)
         | Input::Recorded(_)
-        | Input::Done
-        | Input::StopJudged(_) => (turn, Output::Reject),
+        | Input::Done(_)
+        | Input::StopJudged(..) => (turn, Output::Reject),
     }
 }
 
 /// `call` was dispatched: only its own return moves it on.
 fn running(turn: Turn, call: CallId, input: Input) -> (Turn, Output) {
     match input {
-        Input::Returned(done) => {
+        Input::Returned(done, wait) => {
             if done.0 == call.0 {
-                (at(turn, Phase::Settling(call)), Output::Record(call))
+                (
+                    at(turn, Phase::Settling(call, wait)),
+                    Output::Record(call, wait),
+                )
             } else {
                 (turn, Output::Reject)
             }
         }
         Input::Interrupt => ended(Ended::Interrupted),
-        Input::Prompt
-        | Input::Prompted(_)
-        | Input::Wants(_)
+        Input::Prompt(_)
+        | Input::Prompted(..)
+        | Input::Wants(..)
         | Input::Judged(..)
         | Input::Recorded(_)
-        | Input::Done
-        | Input::StopJudged(_)
-        | Input::Expired => (turn, Output::Reject),
+        | Input::Done(_)
+        | Input::StopJudged(..)
+        | Input::Expired(_) => (turn, Output::Reject),
     }
 }
 
-/// `call` returned and is at the post-tool site: its record releases it,
-/// and a record that cannot be written withholds it.
-fn settling(turn: Turn, call: CallId, input: Input) -> (Turn, Output) {
+/// `call` returned and is at the post-tool site under `wait`: its record
+/// releases it, and that consult's deadline withholds it.
+fn settling(turn: Turn, call: CallId, wait: Consult, input: Input) -> (Turn, Output) {
     match input {
         Input::Recorded(done) => {
             if done.0 == call.0 {
@@ -261,32 +308,50 @@ fn settling(turn: Turn, call: CallId, input: Input) -> (Turn, Output) {
                 (turn, Output::Reject)
             }
         }
-        Input::Expired => ended(Ended::Held),
+        Input::Expired(answered) => {
+            if answered.0 == wait.0 {
+                ended(Ended::Held)
+            } else {
+                (turn, Output::Reject)
+            }
+        }
         Input::Interrupt => ended(Ended::Interrupted),
-        Input::Prompt
-        | Input::Prompted(_)
-        | Input::Wants(_)
+        Input::Prompt(_)
+        | Input::Prompted(..)
+        | Input::Wants(..)
         | Input::Judged(..)
-        | Input::Returned(_)
-        | Input::Done
-        | Input::StopJudged(_) => (turn, Output::Reject),
+        | Input::Returned(..)
+        | Input::Done(_)
+        | Input::StopJudged(..) => (turn, Output::Reject),
     }
 }
 
-/// The model ended its turn and the stop site is being asked; its
-/// deadline counts as a refusal.
-fn stopping(turn: Turn, input: Input, limit: u8) -> (Turn, Output) {
+/// The model ended its turn and the stop site is being asked under
+/// `wait`; that consult's deadline counts as a refusal.
+fn stopping(turn: Turn, wait: Consult, input: Input, limit: u8) -> (Turn, Output) {
     match input {
-        Input::StopJudged(decision) => stop(turn, decision, limit),
-        Input::Expired => stop(turn, Decision::Deny, limit),
+        Input::StopJudged(answered, decision) => {
+            if answered.0 == wait.0 {
+                stop(turn, decision, limit)
+            } else {
+                (turn, Output::Reject)
+            }
+        }
+        Input::Expired(answered) => {
+            if answered.0 == wait.0 {
+                stop(turn, Decision::Deny, limit)
+            } else {
+                (turn, Output::Reject)
+            }
+        }
         Input::Interrupt => ended(Ended::Interrupted),
-        Input::Prompt
-        | Input::Prompted(_)
-        | Input::Wants(_)
+        Input::Prompt(_)
+        | Input::Prompted(..)
+        | Input::Wants(..)
         | Input::Judged(..)
-        | Input::Returned(_)
+        | Input::Returned(..)
         | Input::Recorded(_)
-        | Input::Done => (turn, Output::Reject),
+        | Input::Done(_) => (turn, Output::Reject),
     }
 }
 
@@ -295,12 +360,12 @@ fn stopping(turn: Turn, input: Input, limit: u8) -> (Turn, Output) {
 pub fn step(turn: Turn, input: Input, limit: u8) -> (Turn, Output) {
     match turn.phase {
         Phase::Idle => idle(turn, input),
-        Phase::Opening => opening(turn, input),
+        Phase::Opening(wait) => opening(turn, wait, input),
         Phase::Model => model(turn, input),
-        Phase::Judging(call) => judging(turn, call, input),
+        Phase::Judging(call, wait) => judging(turn, call, wait, input),
         Phase::Running(call) => running(turn, call, input),
-        Phase::Settling(call) => settling(turn, call, input),
-        Phase::Stopping => stopping(turn, input, limit),
+        Phase::Settling(call, wait) => settling(turn, call, wait, input),
+        Phase::Stopping(wait) => stopping(turn, wait, input, limit),
     }
 }
 

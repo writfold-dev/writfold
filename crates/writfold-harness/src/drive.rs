@@ -72,12 +72,17 @@ impl Driver {
         match command {
             Command::Show(view) => shown.push(view),
             Command::Consult {
-                agent, site, call, ..
+                agent,
+                site,
+                consult,
+                call,
+                ..
             } => {
                 let verdict = ports.policy.consult(site, agent, call.as_ref());
                 self.push(Event::Verdict {
                     agent,
                     site,
+                    consult,
                     call: call.map(|asked| asked.id),
                     verdict,
                 });

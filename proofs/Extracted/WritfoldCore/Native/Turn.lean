@@ -23,67 +23,76 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::turn::CallId]
-    Source: 'crates/writfold-core/src/native/turn.rs', lines 26:0-26:27
+    Source: 'crates/writfold-core/src/native/turn.rs', lines 34:0-34:27
     Visibility: public -/
 @[reducible]
 def native.turn.CallId := Std.U64
 
+/-- [writfold_core::native::turn::Consult]
+    Source: 'crates/writfold-core/src/native/turn.rs', lines 39:0-39:28
+    Visibility: public -/
+@[reducible]
+def native.turn.Consult := Std.U64
+
 /-- [writfold_core::native::turn::Phase]
-    Source: 'crates/writfold-core/src/native/turn.rs', lines 30:0-45:1
+    Source: 'crates/writfold-core/src/native/turn.rs', lines 43:0-58:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.turn.Phase where
 | Idle : native.turn.Phase
-| Opening : native.turn.Phase
+| Opening : native.turn.Consult → native.turn.Phase
 | Model : native.turn.Phase
-| Judging : native.turn.CallId → native.turn.Phase
+| Judging : native.turn.CallId → native.turn.Consult → native.turn.Phase
 | Running : native.turn.CallId → native.turn.Phase
-| Settling : native.turn.CallId → native.turn.Phase
-| Stopping : native.turn.Phase
+| Settling : native.turn.CallId → native.turn.Consult → native.turn.Phase
+| Stopping : native.turn.Consult → native.turn.Phase
 
 /-- [writfold_core::native::turn::Turn]
-    Source: 'crates/writfold-core/src/native/turn.rs', lines 49:0-52:1
+    Source: 'crates/writfold-core/src/native/turn.rs', lines 62:0-65:1
     Visibility: public -/
 structure native.turn.Turn where
   phase : native.turn.Phase
   blocked : Std.U8
 
 /-- [writfold_core::native::turn::Input]
-    Source: 'crates/writfold-core/src/native/turn.rs', lines 56:0-68:1
+    Source: 'crates/writfold-core/src/native/turn.rs', lines 70:0-82:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.turn.Input where
-| Prompt : native.turn.Input
-| Prompted : guard.Decision → native.turn.Input
-| Wants : native.turn.CallId → native.turn.Input
-| Judged : native.turn.CallId → guard.Decision → native.turn.Input
-| Returned : native.turn.CallId → native.turn.Input
+| Prompt : native.turn.Consult → native.turn.Input
+| Prompted : native.turn.Consult → guard.Decision → native.turn.Input
+| Wants : native.turn.CallId → native.turn.Consult → native.turn.Input
+| Judged : native.turn.Consult → guard.Decision → native.turn.Input
+| Returned : native.turn.CallId → native.turn.Consult → native.turn.Input
 | Recorded : native.turn.CallId → native.turn.Input
-| Done : native.turn.Input
-| StopJudged : guard.Decision → native.turn.Input
-| Expired : native.turn.Input
+| Done : native.turn.Consult → native.turn.Input
+| StopJudged : native.turn.Consult → guard.Decision → native.turn.Input
+| Expired : native.turn.Consult → native.turn.Input
 | Interrupt : native.turn.Input
 
 /-- [writfold_core::native::turn::Output]
-    Source: 'crates/writfold-core/src/native/turn.rs', lines 86:0-105:1
+    Source: 'crates/writfold-core/src/native/turn.rs', lines 101:0-120:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.turn.Output where
 | Reject : native.turn.Output
-| JudgePrompt : native.turn.Output
+| JudgePrompt : native.turn.Consult → native.turn.Output
 | Request : native.turn.Output
-| Judge : native.turn.CallId → native.turn.Output
-| AskOperator : native.turn.CallId → native.turn.Output
+| Judge : native.turn.CallId → native.turn.Consult → native.turn.Output
+| AskOperator :
+  native.turn.CallId →
+  native.turn.Consult →
+  native.turn.Output
 | Dispatch : native.turn.CallId → native.turn.Output
 | Refuse : native.turn.CallId → native.turn.Output
-| Record : native.turn.CallId → native.turn.Output
+| Record : native.turn.CallId → native.turn.Consult → native.turn.Output
 | Release : native.turn.CallId → native.turn.Output
-| JudgeStop : native.turn.Output
+| JudgeStop : native.turn.Consult → native.turn.Output
 | Continue : native.turn.Output
 | End : native.turn.Ended → native.turn.Output
 
 /-- [writfold_core::native::turn::at]:
-    Source: 'crates/writfold-core/src/native/turn.rs', lines 108:0-113:1 -/
+    Source: 'crates/writfold-core/src/native/turn.rs', lines 123:0-128:1 -/
 def native.turn.at
   (turn : native.turn.Turn) (phase : native.turn.Phase) :
   Result native.turn.Turn
@@ -91,7 +100,7 @@ def native.turn.at
   ok { turn with phase }
 
 /-- [writfold_core::native::turn::ended]:
-    Source: 'crates/writfold-core/src/native/turn.rs', lines 116:0-124:1 -/
+    Source: 'crates/writfold-core/src/native/turn.rs', lines 131:0-139:1 -/
 def native.turn.ended
   (how : native.turn.Ended) :
   Result (native.turn.Turn × native.turn.Output)
@@ -100,10 +109,10 @@ def native.turn.ended
     native.turn.Output.End how)
 
 /-- [writfold_core::native::turn::judged]:
-    Source: 'crates/writfold-core/src/native/turn.rs', lines 127:0-133:1 -/
+    Source: 'crates/writfold-core/src/native/turn.rs', lines 142:0-148:1 -/
 def native.turn.judged
   (turn : native.turn.Turn) (call : native.turn.CallId)
-  (decision : guard.Decision) :
+  (wait : native.turn.Consult) (decision : guard.Decision) :
   Result (native.turn.Turn × native.turn.Output)
   := do
   match decision with
@@ -113,10 +122,23 @@ def native.turn.judged
   | guard.Decision.Deny =>
     let t ← native.turn.at turn native.turn.Phase.Model
     ok (t, native.turn.Output.Refuse call)
-  | guard.Decision.Ask => ok (turn, native.turn.Output.AskOperator call)
+  | guard.Decision.Ask => ok (turn, native.turn.Output.AskOperator call wait)
+
+/-- [writfold_core::native::turn::prompted]:
+    Source: 'crates/writfold-core/src/native/turn.rs', lines 151:0-156:1 -/
+def native.turn.prompted
+  (turn : native.turn.Turn) (decision : guard.Decision) :
+  Result (native.turn.Turn × native.turn.Output)
+  := do
+  match decision with
+  | guard.Decision.Pass =>
+    let t ← native.turn.at turn native.turn.Phase.Model
+    ok (t, native.turn.Output.Request)
+  | guard.Decision.Deny => native.turn.ended native.turn.Ended.Declined
+  | guard.Decision.Ask => native.turn.ended native.turn.Ended.Declined
 
 /-- [writfold_core::native::turn::stop]:
-    Source: 'crates/writfold-core/src/native/turn.rs', lines 137:0-152:1 -/
+    Source: 'crates/writfold-core/src/native/turn.rs', lines 160:0-175:1 -/
 def native.turn.stop
   (turn : native.turn.Turn) (decision : guard.Decision) (limit : Std.U8) :
   Result (native.turn.Turn × native.turn.Output)
@@ -139,171 +161,183 @@ def native.turn.stop
     else native.turn.ended native.turn.Ended.Unsettled
 
 /-- [writfold_core::native::turn::idle]:
-    Source: 'crates/writfold-core/src/native/turn.rs', lines 155:0-174:1 -/
+    Source: 'crates/writfold-core/src/native/turn.rs', lines 178:0-197:1 -/
 def native.turn.idle
   (turn : native.turn.Turn) (input : native.turn.Input) :
   Result (native.turn.Turn × native.turn.Output)
   := do
   match input with
-  | native.turn.Input.Prompt =>
-    ok ({ phase := native.turn.Phase.Opening, blocked := 0#u8 },
-      native.turn.Output.JudgePrompt)
-  | native.turn.Input.Prompted _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Wants _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Prompt wait =>
+    ok ({ phase := (native.turn.Phase.Opening wait), blocked := 0#u8 },
+      native.turn.Output.JudgePrompt wait)
+  | native.turn.Input.Prompted _ _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Wants _ _ => ok (turn, native.turn.Output.Reject)
   | native.turn.Input.Judged _ _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Returned _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Returned _ _ => ok (turn, native.turn.Output.Reject)
   | native.turn.Input.Recorded _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Done => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.StopJudged _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Expired => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Done _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.StopJudged _ _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Expired _ => ok (turn, native.turn.Output.Reject)
   | native.turn.Input.Interrupt => ok (turn, native.turn.Output.Reject)
 
 /-- [writfold_core::native::turn::opening]:
-    Source: 'crates/writfold-core/src/native/turn.rs', lines 177:0-190:1 -/
+    Source: 'crates/writfold-core/src/native/turn.rs', lines 200:0-225:1 -/
 def native.turn.opening
-  (turn : native.turn.Turn) (input : native.turn.Input) :
+  (turn : native.turn.Turn) (wait : native.turn.Consult)
+  (input : native.turn.Input) :
   Result (native.turn.Turn × native.turn.Output)
   := do
   match input with
-  | native.turn.Input.Prompt => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Prompted d =>
-    match d with
-    | guard.Decision.Pass =>
-      let t ← native.turn.at turn native.turn.Phase.Model
-      ok (t, native.turn.Output.Request)
-    | guard.Decision.Deny => native.turn.ended native.turn.Ended.Declined
-    | guard.Decision.Ask => native.turn.ended native.turn.Ended.Declined
-  | native.turn.Input.Wants _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Prompt _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Prompted answered decision =>
+    if answered = wait
+    then native.turn.prompted turn decision
+    else ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Wants _ _ => ok (turn, native.turn.Output.Reject)
   | native.turn.Input.Judged _ _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Returned _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Returned _ _ => ok (turn, native.turn.Output.Reject)
   | native.turn.Input.Recorded _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Done => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.StopJudged _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Expired => native.turn.ended native.turn.Ended.Declined
+  | native.turn.Input.Done _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.StopJudged _ _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Expired answered =>
+    if answered = wait
+    then native.turn.ended native.turn.Ended.Declined
+    else ok (turn, native.turn.Output.Reject)
   | native.turn.Input.Interrupt =>
     native.turn.ended native.turn.Ended.Interrupted
 
 /-- [writfold_core::native::turn::model]:
-    Source: 'crates/writfold-core/src/native/turn.rs', lines 193:0-206:1 -/
+    Source: 'crates/writfold-core/src/native/turn.rs', lines 228:0-244:1 -/
 def native.turn.model
   (turn : native.turn.Turn) (input : native.turn.Input) :
   Result (native.turn.Turn × native.turn.Output)
   := do
   match input with
-  | native.turn.Input.Prompt => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Prompted _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Wants call =>
-    let t ← native.turn.at turn (native.turn.Phase.Judging call)
-    ok (t, native.turn.Output.Judge call)
+  | native.turn.Input.Prompt _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Prompted _ _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Wants call wait =>
+    let t ← native.turn.at turn (native.turn.Phase.Judging call wait)
+    ok (t, native.turn.Output.Judge call wait)
   | native.turn.Input.Judged _ _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Returned _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Returned _ _ => ok (turn, native.turn.Output.Reject)
   | native.turn.Input.Recorded _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Done =>
-    let t ← native.turn.at turn native.turn.Phase.Stopping
-    ok (t, native.turn.Output.JudgeStop)
-  | native.turn.Input.StopJudged _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Expired => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Done wait =>
+    let t ← native.turn.at turn (native.turn.Phase.Stopping wait)
+    ok (t, native.turn.Output.JudgeStop wait)
+  | native.turn.Input.StopJudged _ _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Expired _ => ok (turn, native.turn.Output.Reject)
   | native.turn.Input.Interrupt =>
     native.turn.ended native.turn.Ended.Interrupted
 
 /-- [writfold_core::native::turn::judging]:
-    Source: 'crates/writfold-core/src/native/turn.rs', lines 210:0-229:1 -/
+    Source: 'crates/writfold-core/src/native/turn.rs', lines 248:0-273:1 -/
 def native.turn.judging
   (turn : native.turn.Turn) (call : native.turn.CallId)
-  (input : native.turn.Input) :
+  (wait : native.turn.Consult) (input : native.turn.Input) :
   Result (native.turn.Turn × native.turn.Output)
   := do
   match input with
-  | native.turn.Input.Prompt => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Prompted _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Wants _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Prompt _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Prompted _ _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Wants _ _ => ok (turn, native.turn.Output.Reject)
   | native.turn.Input.Judged answered decision =>
-    if answered = call
-    then native.turn.judged turn call decision
+    if answered = wait
+    then native.turn.judged turn call wait decision
     else ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Returned _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Returned _ _ => ok (turn, native.turn.Output.Reject)
   | native.turn.Input.Recorded _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Done => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.StopJudged _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Expired =>
-    let t ← native.turn.at turn native.turn.Phase.Model
-    ok (t, native.turn.Output.Refuse call)
+  | native.turn.Input.Done _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.StopJudged _ _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Expired answered =>
+    if answered = wait
+    then
+      let t ← native.turn.at turn native.turn.Phase.Model
+      ok (t, native.turn.Output.Refuse call)
+    else ok (turn, native.turn.Output.Reject)
   | native.turn.Input.Interrupt =>
     native.turn.ended native.turn.Ended.Interrupted
 
 /-- [writfold_core::native::turn::running]:
-    Source: 'crates/writfold-core/src/native/turn.rs', lines 232:0-251:1 -/
+    Source: 'crates/writfold-core/src/native/turn.rs', lines 276:0-298:1 -/
 def native.turn.running
   (turn : native.turn.Turn) (call : native.turn.CallId)
   (input : native.turn.Input) :
   Result (native.turn.Turn × native.turn.Output)
   := do
   match input with
-  | native.turn.Input.Prompt => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Prompted _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Wants _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Prompt _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Prompted _ _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Wants _ _ => ok (turn, native.turn.Output.Reject)
   | native.turn.Input.Judged _ _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Returned done1 =>
+  | native.turn.Input.Returned done1 wait =>
     if done1 = call
     then
-      let t ← native.turn.at turn (native.turn.Phase.Settling call)
-      ok (t, native.turn.Output.Record call)
+      let t ← native.turn.at turn (native.turn.Phase.Settling call wait)
+      ok (t, native.turn.Output.Record call wait)
     else ok (turn, native.turn.Output.Reject)
   | native.turn.Input.Recorded _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Done => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.StopJudged _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Expired => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Done _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.StopJudged _ _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Expired _ => ok (turn, native.turn.Output.Reject)
   | native.turn.Input.Interrupt =>
     native.turn.ended native.turn.Ended.Interrupted
 
 /-- [writfold_core::native::turn::settling]:
-    Source: 'crates/writfold-core/src/native/turn.rs', lines 255:0-274:1 -/
+    Source: 'crates/writfold-core/src/native/turn.rs', lines 302:0-327:1 -/
 def native.turn.settling
   (turn : native.turn.Turn) (call : native.turn.CallId)
-  (input : native.turn.Input) :
+  (wait : native.turn.Consult) (input : native.turn.Input) :
   Result (native.turn.Turn × native.turn.Output)
   := do
   match input with
-  | native.turn.Input.Prompt => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Prompted _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Wants _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Prompt _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Prompted _ _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Wants _ _ => ok (turn, native.turn.Output.Reject)
   | native.turn.Input.Judged _ _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Returned _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Returned _ _ => ok (turn, native.turn.Output.Reject)
   | native.turn.Input.Recorded done1 =>
     if done1 = call
     then
       let t ← native.turn.at turn native.turn.Phase.Model
       ok (t, native.turn.Output.Release call)
     else ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Done => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.StopJudged _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Expired => native.turn.ended native.turn.Ended.Held
+  | native.turn.Input.Done _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.StopJudged _ _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Expired answered =>
+    if answered = wait
+    then native.turn.ended native.turn.Ended.Held
+    else ok (turn, native.turn.Output.Reject)
   | native.turn.Input.Interrupt =>
     native.turn.ended native.turn.Ended.Interrupted
 
 /-- [writfold_core::native::turn::stopping]:
-    Source: 'crates/writfold-core/src/native/turn.rs', lines 278:0-291:1 -/
+    Source: 'crates/writfold-core/src/native/turn.rs', lines 331:0-356:1 -/
 def native.turn.stopping
-  (turn : native.turn.Turn) (input : native.turn.Input) (limit : Std.U8) :
+  (turn : native.turn.Turn) (wait : native.turn.Consult)
+  (input : native.turn.Input) (limit : Std.U8) :
   Result (native.turn.Turn × native.turn.Output)
   := do
   match input with
-  | native.turn.Input.Prompt => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Prompted _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Wants _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Prompt _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Prompted _ _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Wants _ _ => ok (turn, native.turn.Output.Reject)
   | native.turn.Input.Judged _ _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Returned _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Returned _ _ => ok (turn, native.turn.Output.Reject)
   | native.turn.Input.Recorded _ => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.Done => ok (turn, native.turn.Output.Reject)
-  | native.turn.Input.StopJudged decision =>
-    native.turn.stop turn decision limit
-  | native.turn.Input.Expired =>
-    native.turn.stop turn guard.Decision.Deny limit
+  | native.turn.Input.Done _ => ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.StopJudged answered decision =>
+    if answered = wait
+    then native.turn.stop turn decision limit
+    else ok (turn, native.turn.Output.Reject)
+  | native.turn.Input.Expired answered =>
+    if answered = wait
+    then native.turn.stop turn guard.Decision.Deny limit
+    else ok (turn, native.turn.Output.Reject)
   | native.turn.Input.Interrupt =>
     native.turn.ended native.turn.Ended.Interrupted
 
 /-- [writfold_core::native::turn::step]:
-    Source: 'crates/writfold-core/src/native/turn.rs', lines 295:0-305:1
+    Source: 'crates/writfold-core/src/native/turn.rs', lines 360:0-370:1
     Visibility: public -/
 def native.turn.step
   (turn : native.turn.Turn) (input : native.turn.Input) (limit : Std.U8) :
@@ -311,11 +345,14 @@ def native.turn.step
   := do
   match turn.phase with
   | native.turn.Phase.Idle => native.turn.idle turn input
-  | native.turn.Phase.Opening => native.turn.opening turn input
+  | native.turn.Phase.Opening wait => native.turn.opening turn wait input
   | native.turn.Phase.Model => native.turn.model turn input
-  | native.turn.Phase.Judging call => native.turn.judging turn call input
+  | native.turn.Phase.Judging call wait =>
+    native.turn.judging turn call wait input
   | native.turn.Phase.Running call => native.turn.running turn call input
-  | native.turn.Phase.Settling call => native.turn.settling turn call input
-  | native.turn.Phase.Stopping => native.turn.stopping turn input limit
+  | native.turn.Phase.Settling call wait =>
+    native.turn.settling turn call wait input
+  | native.turn.Phase.Stopping wait =>
+    native.turn.stopping turn wait input limit
 
 end writfold_core

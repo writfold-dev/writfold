@@ -10,7 +10,10 @@
 //!   site passed.
 //! - `escalate_never_passes`: asking the operator after repeated refusals
 //!   never turns a refusal into a pass; `escalate_asks_after`: the same
-//!   refusal is shown `limit` times, then becomes a question.
+//!   refusal for something owed is shown `limit` times, then becomes a
+//!   question; `deny_rule_never_escalates`: a rule's own deny stays a deny
+//!   however often it is shown, so repetition cannot walk an operator past
+//!   an absolute rule.
 //! - `prerequisite_pass_iff`, `satisfy_needs_unmet`, `satisfy_once`,
 //!   `unknown_owed`: a prerequisite passes only when met; the host
 //!   satisfies an unmet, satisfiable one at most once per call, and never
@@ -29,19 +32,32 @@ pub fn judge(pin: Fact, kb: Posture, basis: Basis) -> Decision {
     site::decide(basis, site::stricter(Posture::Deny, kb))
 }
 
+/// Why a call was refused (#483).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Refusal {
+    /// A rule's own deny: absolute, never put to the operator.
+    Rule,
+    /// Something owed and unmet (a prerequisite, a gate, a checkpoint).
+    Owed,
+}
+
 /// What the harness shows for a decision on a call already refused
 /// `refused` times for the same rule and the same thing owed (#483): the
-/// same refusal up to `limit` times, then a question to the operator.
-/// Every other decision is unchanged.
-pub fn escalate(decided: Decision, refused: usize, limit: usize) -> Decision {
+/// same refusal up to `limit` times, then, only for something owed, a
+/// question to the operator. A rule's deny stays a deny. Every other
+/// decision is unchanged.
+pub fn escalate(decided: Decision, why: Refusal, refused: usize, limit: usize) -> Decision {
     match decided {
-        Decision::Deny => {
-            if refused < limit {
-                Decision::Deny
-            } else {
-                Decision::Ask
+        Decision::Deny => match why {
+            Refusal::Rule => Decision::Deny,
+            Refusal::Owed => {
+                if refused < limit {
+                    Decision::Deny
+                } else {
+                    Decision::Ask
+                }
             }
-        }
+        },
         Decision::Ask => Decision::Ask,
         Decision::Pass => Decision::Pass,
     }
@@ -83,7 +99,7 @@ pub fn prerequisite(fact: Fact, satisfiable: bool, satisfied: bool, once: bool) 
 
 #[cfg(test)]
 mod tests {
-    use super::{Prereq, escalate, judge, prerequisite};
+    use super::{Prereq, Refusal, escalate, judge, prerequisite};
     use crate::guard::{Decision, Fact};
     use crate::site::{self, Basis, Posture};
 
@@ -118,14 +134,16 @@ mod tests {
     #[test]
     fn escalation_asks_and_never_passes() {
         for d in DECISIONS {
-            for limit in 0..4 {
-                for refused in 0..5 {
-                    let e = escalate(d, refused, limit);
-                    assert_eq!(e == Decision::Pass, d == Decision::Pass);
-                    if d == Decision::Deny {
-                        assert_eq!(e == Decision::Ask, refused >= limit);
-                    } else {
-                        assert_eq!(e, d);
+            for why in [Refusal::Rule, Refusal::Owed] {
+                for limit in 0..4 {
+                    for refused in 0..5 {
+                        let e = escalate(d, why, refused, limit);
+                        assert_eq!(e == Decision::Pass, d == Decision::Pass);
+                        if d == Decision::Deny && why == Refusal::Owed {
+                            assert_eq!(e == Decision::Ask, refused >= limit);
+                        } else {
+                            assert_eq!(e, d);
+                        }
                     }
                 }
             }

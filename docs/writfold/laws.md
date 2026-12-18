@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=253 declared_out=238 remainder=0 of 491`
+`LAW_COVERAGE judged=253 declared_out=240 remainder=0 of 493`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1283,7 +1283,7 @@ From `proofs/Calculus/Turn.lean`.
 An input the phase does not accept leaves the turn unchanged.
 
 ```lean
-reject_identity (t : State α) (i : Input α) (limit : Nat) (h : (step t i limit).2 = .reject) : (step t i limit).1 = t
+reject_identity (t : State α κ) (i : Input α κ) (limit : Nat) (h : (step t i limit).2 = .reject) : (step t i limit).1 = t
 ```
 
 - Implemented by: `native.turn.step`
@@ -1291,10 +1291,10 @@ reject_identity (t : State α) (i : Input α) (limit : Nat) (h : (step t i limit
 
 ### `Calculus.Turn.dispatch_needs_pass`
 
-A call runs only after the pre-tool site passed that very call.
+A call runs only after the pre-tool site passed that very call, under the token of its own wait.
 
 ```lean
-dispatch_needs_pass (t : State α) (i : Input α) (limit : Nat) (c : α) (h : (step t i limit).2 = .dispatch c) : t.phase = .judging c ∧ i = .judged c .pass ∧ (step t i limit).1.phase = .running c
+dispatch_needs_pass (t : State α κ) (i : Input α κ) (limit : Nat) (c : α) (h : (step t i limit).2 = .dispatch c) : ∃ k, t.phase = .judging c k ∧ i = .judged k .pass ∧ (step t i limit).1.phase = .running c
 ```
 
 - Implemented by: `native.turn.step`
@@ -1305,7 +1305,7 @@ dispatch_needs_pass (t : State α) (i : Input α) (limit : Nat) (c : α) (h : (s
 A result is released only on its own record, while it settles.
 
 ```lean
-release_needs_record_step (t : State α) (i : Input α) (limit : Nat) (c : α) (h : (step t i limit).2 = .release c) : t.phase = .settling c ∧ i = .recorded c
+release_needs_record_step (t : State α κ) (i : Input α κ) (limit : Nat) (c : α) (h : (step t i limit).2 = .release c) : (∃ k, t.phase = .settling c k) ∧ i = .recorded c
 ```
 
 - Implemented by: `native.turn.step`
@@ -1313,10 +1313,10 @@ release_needs_record_step (t : State α) (i : Input α) (limit : Nat) (c : α) (
 
 ### `Calculus.Turn.every_call_answered`
 
-From `judging c`, every input is rejected, asks the operator about `c`, dispatches `c`, refuses `c` or ends the turn by an interrupt: the model is never asked again with `c` unanswered. The site's deadline refuses `c`.
+From `judging c k`, every input is rejected, asks the operator about `c`, dispatches `c`, refuses `c` or ends the turn by an interrupt: the model is never asked again with `c` unanswered. The wait's deadline refuses `c`.
 
 ```lean
-every_call_answered (b : Nat) (c : α) (i : Input α) (limit : Nat) : ((step ⟨.judging c, b⟩ i limit).2 = .reject ∧ (step ⟨.judging c, b⟩ i limit).1 = ⟨.judging c, b⟩ ∨ (step ⟨.judging c, b⟩ i limit).2 = .askOperator c ∧ (step ⟨.judging c, b⟩ i limit).1 = ⟨.judging c, b⟩ ∨ (step ⟨.judging c, b⟩ i limit).2 = .dispatch c ∧ (step ⟨.judging c, b⟩ i limit).1 = ⟨.running c, b⟩ ∨ (step ⟨.judging c, b⟩ i limit).2 = .refuse c ∧ (step ⟨.judging c, b⟩ i limit).1 = ⟨.model, b⟩ ∨ (step ⟨.judging c, b⟩ i limit).2 = .ended .interrupted ∧ (step ⟨.judging c, b⟩ i limit).1 = idle) ∧ step ⟨.judging c, b⟩ .expired limit = (⟨.model, b⟩, .refuse c)
+every_call_answered (b : Nat) (c : α) (k : κ) (i : Input α κ) (limit : Nat) : ((step ⟨.judging c k, b⟩ i limit).2 = .reject ∧ (step ⟨.judging c k, b⟩ i limit).1 = ⟨.judging c k, b⟩ ∨ (step ⟨.judging c k, b⟩ i limit).2 = .askOperator c k ∧ (step ⟨.judging c k, b⟩ i limit).1 = ⟨.judging c k, b⟩ ∨ (step ⟨.judging c k, b⟩ i limit).2 = .dispatch c ∧ (step ⟨.judging c k, b⟩ i limit).1 = ⟨.running c, b⟩ ∨ (step ⟨.judging c k, b⟩ i limit).2 = .refuse c ∧ (step ⟨.judging c k, b⟩ i limit).1 = ⟨.model, b⟩ ∨ (step ⟨.judging c k, b⟩ i limit).2 = .ended .interrupted ∧ (step ⟨.judging c k, b⟩ i limit).1 = idle) ∧ step ⟨.judging c k, b⟩ (.expired k) limit = (⟨.model, b⟩, .refuse c)
 ```
 
 - Implemented by: `native.turn.step`
@@ -1327,18 +1327,29 @@ every_call_answered (b : Nat) (c : α) (i : Input α) (limit : Nat) : ((step ⟨
 An undecided answer never dispatches, releases, requests the model or settles the turn.
 
 ```lean
-undecided_never_passes (t : State α) (i : Input α) (limit : Nat) (c : α) (hu : Undecided i) : (step t i limit).2 ≠ .dispatch c ∧ (step t i limit).2 ≠ .release c ∧ (step t i limit).2 ≠ .request ∧ (step t i limit).2 ≠ .ended .settled
+undecided_never_passes (t : State α κ) (i : Input α κ) (limit : Nat) (c : α) (hu : Undecided i) : (step t i limit).2 ≠ .dispatch c ∧ (step t i limit).2 ≠ .release c ∧ (step t i limit).2 ≠ .request ∧ (step t i limit).2 ≠ .ended .settled
 ```
 
 - Implemented by: `native.turn.step`
 - Caught by: `turn-law-dispatch-on-ask`
 
-### `Calculus.Turn.end_needs_stop`
+### `Calculus.Turn.verdict_needs_token`
 
-A turn settles only when its stop site passed.
+An answer or a deadline whose token is not the one the turn waits on changes nothing: a verdict about a wait the turn has moved past (after an interrupt, a new prompt or a refused stop) can neither open, pass nor end the wait in progress.
 
 ```lean
-end_needs_stop (t : State α) (i : Input α) (limit : Nat) (h : (step t i limit).2 = .ended .settled) : t.phase = .stopping ∧ i = .stopJudged .pass
+verdict_needs_token (t : State α κ) (i : Input α κ) (limit : Nat) (a : κ) (ha : answers i = some a) (hw : awaited t.phase ≠ some a) : step t i limit = (t, .reject)
+```
+
+- Implemented by: `native.turn.step`
+- Caught by: `turn-law-other-verdict`, `turn-law-stale-prompt`, `turn-law-reject-moves`
+
+### `Calculus.Turn.end_needs_stop`
+
+A turn settles only when its stop site passed, under the token of its own wait.
+
+```lean
+end_needs_stop (t : State α κ) (i : Input α κ) (limit : Nat) (h : (step t i limit).2 = .ended .settled) : ∃ k, t.phase = .stopping k ∧ i = .stopJudged k .pass
 ```
 
 - Implemented by: `native.turn.step`
@@ -1349,7 +1360,7 @@ end_needs_stop (t : State α) (i : Input α) (limit : Nat) (h : (step t i limit)
 The operator's interrupt ends any turn in progress.
 
 ```lean
-interrupt_ends (t : State α) (limit : Nat) (h : t.phase ≠ .idle) : step t .interrupt limit = (idle, .ended .interrupted)
+interrupt_ends (t : State α κ) (limit : Nat) (h : t.phase ≠ .idle) : step t .interrupt limit = (idle, .ended .interrupted)
 ```
 
 - Implemented by: `native.turn.step`
@@ -1360,17 +1371,17 @@ interrupt_ends (t : State α) (limit : Nat) (h : t.phase ≠ .idle) : step t .in
 Every reachable turn keeps its invariant: the stop count is the resumes since the last end and within the bound, and a running or settling call was dispatched (and recorded) just before.
 
 ```lean
-reach_inv {limit : Nat} {t : State α} {h : List (Output α)} (r : Reach limit t h) : Inv limit t h
+reach_inv {limit : Nat} {t : State α κ} {h : List (Output α κ)} (r : Reach limit t h) : Inv limit t h
 ```
 
 - Caught by: `turn-law-count-from-zero`
 
 ### `Calculus.Turn.release_needs_record`
 
-In every trace, a result released to the model was recorded just before, and dispatched just before that: the last two answers before a `release c` that were not rejections are `record c` and `dispatch c`.
+In every trace, a result released to the model was recorded just before, and dispatched just before that: the last two answers before a `release c` that were not rejections are `record c k` and `dispatch c`.
 
 ```lean
-release_needs_record {limit : Nat} {t : State α} {h : List (Output α)} (r : Reach limit t h) (i : Input α) (c : α) (hr : (step t i limit).2 = .release c) : h.take 2 = [.record c, .dispatch c]
+release_needs_record {limit : Nat} {t : State α κ} {h : List (Output α κ)} (r : Reach limit t h) (i : Input α κ) (c : α) (hr : (step t i limit).2 = .release c) : ∃ k, h.take 2 = [.record c k, .dispatch c]
 ```
 
 - Implemented by: `native.turn.step`
@@ -1381,7 +1392,7 @@ release_needs_record {limit : Nat} {t : State α} {h : List (Output α)} (r : Re
 Between a prompt and its turn's end the turn continues past a blocked stop at most `limit` times, whatever calls happen between: so far, and a next step continues only while fewer than `limit` happened.
 
 ```lean
-stop_bounded {limit : Nat} {t : State α} {h : List (Output α)} (r : Reach limit t h) (i : Input α) : resumes h ≤ limit ∧ ((step t i limit).2 = .resume → resumes h < limit)
+stop_bounded {limit : Nat} {t : State α κ} {h : List (Output α κ)} (r : Reach limit t h) (i : Input α κ) : resumes h ≤ limit ∧ ((step t i limit).2 = .resume → resumes h < limit)
 ```
 
 - Implemented by: `native.turn.step`
@@ -1429,7 +1440,7 @@ pin_moved_denies (pin : Tri) (kb : Posture) (b : Basis) (h : pin ≠ .yes) : jud
 Asking the operator never turns a refusal into a pass.
 
 ```lean
-escalate_never_passes (d : Decision) (refused limit : Nat) : escalate d refused limit = .pass ↔ d = .pass
+escalate_never_passes (d : Decision) (why : Refusal) (refused limit : Nat) : escalate d why refused limit = .pass ↔ d = .pass
 ```
 
 - Implemented by: `native.policy.escalate`
@@ -1437,14 +1448,25 @@ escalate_never_passes (d : Decision) (refused limit : Nat) : escalate d refused 
 
 ### `Calculus.SitePolicy.escalate_asks_after`
 
-A refusal becomes a question exactly once it was shown `limit` times; any other decision is unchanged.
+A refusal for something owed becomes a question exactly once it was shown `limit` times; any other decision is unchanged.
 
 ```lean
-escalate_asks_after (d : Decision) (refused limit : Nat) : escalate d refused limit = if d = .deny ∧ limit ≤ refused then .ask else d
+escalate_asks_after (d : Decision) (refused limit : Nat) : escalate d .owed refused limit = if d = .deny ∧ limit ≤ refused then .ask else d
 ```
 
 - Implemented by: `native.policy.escalate`
 - Caught by: `sitepolicy-law-escalate-passes`
+
+### `Calculus.SitePolicy.deny_rule_never_escalates`
+
+A rule's own deny stays a deny however often it was shown: repetition never walks an operator past an absolute rule.
+
+```lean
+deny_rule_never_escalates (refused limit : Nat) : escalate .deny .rule refused limit = .deny
+```
+
+- Implemented by: `native.policy.escalate`
+- Caught by: `sitepolicy-law-rule-escalates`
 
 ### `Calculus.SitePolicy.prerequisite_pass_iff`
 
@@ -6507,6 +6529,7 @@ and the theorem that says what the absent key does.
 | `native.splice.locate` | the first occurrence and whether there is another, splice::apply's search; proved inside apply_implements (splice_locate_spec) |
 | `native.splice.occurs` | whether the needle occurs at one position, a step of splice::apply's search; proved inside apply_implements (splice_occurs_spec) |
 | `native.turn.CallId` | a host-assigned call identity, a u64 the kernel compares and never interprets |
+| `native.turn.Consult` | a host-assigned token of one wait on a site, a u64 the kernel compares and never interprets |
 | `native.turn.at` | the same turn in another phase, a record update inside turn::step; proved inside step_implements |
 | `native.turn.ended` | the idle turn and its end, one answer of turn::step; proved inside step_implements |
 | `native.turn.idle` | turn::step with nothing in progress; proved inside step_implements |
@@ -6514,6 +6537,7 @@ and the theorem that says what the absent key does.
 | `native.turn.judging` | turn::step while a call is at the pre-tool site; proved inside step_implements |
 | `native.turn.model` | turn::step while a model request is in flight; proved inside step_implements |
 | `native.turn.opening` | turn::step at the prompt-submit site; proved inside step_implements |
+| `native.turn.prompted` | the prompt-submit site's answer, one arm of turn::step; proved inside step_implements |
 | `native.turn.running` | turn::step while a dispatched call runs; proved inside step_implements |
 | `native.turn.settling` | turn::step while a returned call is at the post-tool site; proved inside step_implements |
 | `native.turn.stop` | the stop site's answer and its bound, one arm of turn::step; proved inside step_implements (turn_stop_spec) |

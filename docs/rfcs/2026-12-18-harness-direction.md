@@ -45,7 +45,7 @@ and `proofs/Calculus/Admit.lean` and their links in
 
 | Kernel | Inputs → output | State |
 |---|---|---|
-| `native::turn::step` | `(Turn, Input, limit) → (Turn, Output)` | proved (#464) |
+| `native::turn::step` | `(Turn, Input, limit) → (Turn, Output)` | proved (#464); every wait carries a host-assigned `Consult` token (`verdict_needs_token`) |
 | `native::admit` | site decisions for one call of any kind → `Decision` | proved (#464); `Calculus.admitCall`, which is `Native.admit` with no hooks |
 | `site::decide`, `site::stricter`, `guard::combine`, `guard::decide` | unchanged | proved, on `main` |
 | `native::called`, `native::read::{contract, extent}`, `packet::cut` | unchanged | proved, on `main` |
@@ -54,7 +54,7 @@ and `proofs/Calculus/Admit.lean` and their links in
 | `native::grants`, `native::run`, `native::receipt` | a child's grants; a command's admission and attribution; a read result's coverage | proved, not wired ([effect kernels](2026-12-18-harness-effect-kernels.md), #478, #456, #468) |
 | `guard::checkpoint::checkpoint_fresh` | `(ledger read, lines since the cut) → Fact` | proved (#474); not yet a requirement word in rule files |
 | `native::policy::judge` | `(pin, KB posture, site basis) → Decision` | proved (#483); not yet wired |
-| `native::policy::escalate` | `(decision, times refused, limit) → Decision` | proved (#483); not yet wired |
+| `native::policy::escalate` | `(decision, refusal kind, times refused, limit) → Decision` | proved (#483); a rule's deny never escalates (`deny_rule_never_escalates`); not yet wired |
 | `native::policy::prerequisite` | `(fact, satisfiable, satisfied, once) → Prereq` | proved (#466); not yet wired |
 | `rulescope::kind::{kind_fact, in_kind_scope}` | `(kinds key, reported kind) → Fact / applies` | proved (#476); the rule-file key is not parsed yet |
 
@@ -105,7 +105,8 @@ identity, so `reject_identity` cannot see this. The obligation, for #483
 before the engine is wired: every `Consult` carries a token, every
 verdict names the token it answers, and the engine accepts only the
 verdict for the consult it is waiting on. The design configuration binds
-answers that way and passes.
+answers that way and passes. Met on 18 December 2026: the kernel's waits
+hold a `Consult` token and `verdict_needs_token` is proved (decision log).
 
 **Assumption the models make explicit.** The engine has no deadline while
 a call runs (`Running` ignores `Expired`), so a turn ends only because
@@ -124,7 +125,8 @@ links in `proofs/Writfold/Conform/SitePolicy.lean`.
 | `judge_pass_iff` | A site passes exactly when the policy pinned at session start is still in force (`pin = yes`) and the site passed (no rules, no match or a judged pass). |
 | `pin_moved_denies` | A policy that moved, or could not be read, denies every call. |
 | `escalate_never_passes` | Asking the operator after repeated refusals never turns a refusal into a pass. |
-| `escalate_asks_after` | A refusal becomes a question exactly once it was shown `limit` times (the RFC's "twice": `limit = 2`). Answering that question is an approval of this exact call, as for any `ask`. |
+| `escalate_asks_after` | A refusal for something owed (a prerequisite, a gate, a checkpoint) becomes a question exactly once it was shown `limit` times (the RFC's "twice": `limit = 2`). Answering that question is an approval of this exact call, as for any `ask`. |
+| `deny_rule_never_escalates` | A rule's own deny stays a deny however often it was shown: repetition never walks an operator past an absolute rule. |
 | `prerequisite_pass_iff` | A prerequisite passes only when met. |
 | `satisfy_needs_unmet`, `satisfy_once` | The host satisfies only an unmet, satisfiable prerequisite it has not yet satisfied for this call: never twice, never on doubt. |
 | `unknown_owed` | A prerequisite that could not be read is owed. |
@@ -507,3 +509,15 @@ in-process subagents work (#458 after #478). Verus was dropped (owner,
   coverage) are proved before wiring in the
   [effect kernels RFC](2026-12-18-harness-effect-kernels.md); the edit's
   read check also binds the file's write generation.
+- 2026-12-18: Answers name their consult (#465, #483). Every wait on a site
+  in `native::turn` holds a host-assigned `Consult` token; prompt-submit,
+  pre-tool, post-tool and stop answers and every deadline name it, and an
+  answer for another wait changes nothing (`verdict_needs_token`). The
+  engine assigns the tokens and sends them with each consult; the
+  `AsShipped` traces are engine regression tests. `HarnessSite`'s main
+  configuration already modelled token binding.
+- 2026-12-18: Escalation never overrides a deny rule (owner's blanket
+  approval, 2026-12-18). `escalate` takes the refusal's kind: only a
+  refusal for something owed becomes an operator question after `limit`
+  showings; a rule's own deny stays a deny (`deny_rule_never_escalates`),
+  so an operator cannot be walked past an absolute rule by repetition.

@@ -8,7 +8,7 @@
 use crate::{
     bus::Mailboxes,
     event::{Command, Event, Released, View},
-    id::{AgentId, CallId},
+    id::{AgentId, CallId, Consult},
     site::Site,
     tool::{Call, Kind, Outcome},
     turn::{Input, Output, Phase, Turn},
@@ -48,6 +48,7 @@ pub struct Engine {
     now_ms: u64,
     applied: u64,
     next_call: u64,
+    next_consult: u64,
     next_agent: u32,
     pub(crate) agents: BTreeMap<AgentId, Agent>,
     pub(crate) mail: Mailboxes,
@@ -85,9 +86,10 @@ impl Engine {
             Event::Verdict {
                 agent,
                 site,
+                consult,
                 call,
                 verdict,
-            } => self.verdict(agent, site, call, verdict, &mut out),
+            } => self.verdict(agent, site, consult, call, verdict, &mut out),
             Event::ModelText { agent, text } => self.text(agent, text, &mut out),
             Event::ModelCall {
                 agent,
@@ -96,7 +98,10 @@ impl Engine {
                 subject,
                 args,
             } => self.wants(agent, tool, kind, subject, args, &mut out),
-            Event::ModelDone { agent } => self.advance(agent, Input::Done, &mut out),
+            Event::ModelDone { agent } => {
+                let wait = self.fresh();
+                self.advance(agent, Input::Done(wait), &mut out);
+            }
             Event::ToolOutput { call, chunk } => {
                 out.push(Command::Show(View::CallOutput { call, chunk }))
             }
@@ -116,8 +121,10 @@ impl Engine {
             .map(|(id, _)| *id)
             .collect();
         for agent in late {
-            let site = self.waiting_site(agent);
-            if let Some(site) = site {
+            let Some(wait) = self.phase(agent).and_then(awaited) else {
+                continue;
+            };
+            if let Some(site) = self.waiting_site(agent) {
                 out.push(Command::Show(View::Refused {
                     agent,
                     call: None,
@@ -126,7 +133,7 @@ impl Engine {
                     fix: None,
                 }));
             }
-            self.advance(agent, Input::Expired, out);
+            self.advance(agent, Input::Expired(wait), out);
         }
     }
 
@@ -165,7 +172,8 @@ impl Engine {
             subject,
             args,
         });
-        self.advance(agent, Input::Wants(CallId(self.next_call)), out);
+        let wait = self.fresh();
+        self.advance(agent, Input::Wants(CallId(self.next_call), wait), out);
     }
 
     /// Give one input to an agent's turn and carry out what it answers.
@@ -182,8 +190,22 @@ impl Engine {
         self.carry_out(agent, output, out);
     }
 
-    /// Ask a site, with the deadline after which it is undecided.
-    pub(crate) fn consult(&mut self, agent: AgentId, site: Site, out: &mut Vec<Command>) {
+    /// A fresh token for one wait on a site, never given before in this
+    /// session.
+    pub(crate) fn fresh(&mut self) -> Consult {
+        self.next_consult = self.next_consult.saturating_add(1);
+        Consult(self.next_consult)
+    }
+
+    /// Ask a site under the wait `consult`, with the deadline after which
+    /// it is undecided.
+    pub(crate) fn consult(
+        &mut self,
+        agent: AgentId,
+        site: Site,
+        consult: Consult,
+        out: &mut Vec<Command>,
+    ) {
         let deadline_ms = self.now_ms.saturating_add(site.deadline_ms());
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
@@ -192,9 +214,21 @@ impl Engine {
         out.push(Command::Consult {
             agent,
             site,
+            consult,
             call: state.pending.clone(),
             deadline_ms,
         });
+    }
+}
+
+/// The token of the wait a phase is in, if it waits on a site.
+pub(crate) fn awaited(phase: Phase) -> Option<Consult> {
+    match phase {
+        Phase::Opening(wait)
+        | Phase::Judging(_, wait)
+        | Phase::Settling(_, wait)
+        | Phase::Stopping(wait) => Some(wait),
+        Phase::Idle | Phase::Model | Phase::Running(_) => None,
     }
 }
 

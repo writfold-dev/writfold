@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::policy::Prereq]
-    Source: 'crates/writfold-core/src/native/policy.rs', lines 52:0-62:1
+    Source: 'crates/writfold-core/src/native/policy.rs', lines 68:0-78:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.policy.Prereq where
