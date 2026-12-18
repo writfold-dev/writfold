@@ -201,7 +201,7 @@ journal.
 - `N uncertain calls` counts calls with an intent and no outcome: after a
   stop, an interrupt or a resume.
 - The second line lists only live keys. Idle: `idle · ctrl+o output ·
-  ctrl+c clear, again to exit`. Working adds `esc interrupt`. With agent
+  ctrl+c clear, twice to exit`. Working adds `esc interrupt`. With agent
   rows it adds `↓ agents`. In the list, an opened agent, a stop to confirm
   or a box, it shows that mode's keys instead.
 - Neither line wraps. See "Narrow terminals".

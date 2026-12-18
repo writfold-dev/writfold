@@ -56,6 +56,8 @@ pub struct Present {
     /// What the status box's first line says that does not change.
     fields: Fields,
     picker: Picker,
+    /// A first Ctrl+C waits for the second: the status line says so.
+    armed: bool,
     /// Which agent each agent row of the last frame is, from the first.
     hits: Vec<Option<AgentId>>,
     /// Rows the chrome takes below an opened agent's transcript.
@@ -81,6 +83,7 @@ impl Present {
             page_key: false,
             measure,
             picker: Picker::default(),
+            armed: false,
             hits: Vec::new(),
             open_chrome: 0,
             mouse: false,
@@ -98,11 +101,16 @@ impl Present {
     ) -> io::Result<Step> {
         self.clock.mark(Cause::Input);
         self.page_key = true;
+        self.armed = false;
         match self.surface.take(input) {
             Outcome::Repaint => Ok(Step::Continue),
             Outcome::Submit(text) => Ok(Step::Submit(text)),
             Outcome::Interrupt => Ok(Step::Interrupt),
             Outcome::Quit => Ok(Step::Quit),
+            Outcome::Arm => {
+                self.armed = true;
+                Ok(Step::Continue)
+            }
             Outcome::Resized => {
                 screen.sized(size.height);
                 screen.resized().map(|()| Step::Continue)
@@ -233,7 +241,10 @@ impl Present {
     /// session is doing and the keys that act now.
     fn status(&self, scene: &Scene, doing: &str, rows: usize, room: Room) -> [Line; 2] {
         let asked = (self.picker.confirm).and_then(|agent| openview::asked(scene, agent));
-        let doing = asked.as_deref().unwrap_or(doing);
+        let doing = asked
+            .as_deref()
+            .or(self.armed.then_some("ctrl+c again to exit"))
+            .unwrap_or(doing);
         let owes = scene.owes(AgentId::MAIN);
         let fields = Fields {
             agents: (rows > 0).then_some(rows),
@@ -344,11 +355,12 @@ impl Present {
             .find(|row| row.agent == agent)
             .map_or("agent", |row| row.name.as_str());
         let to = Self::root(scene);
+        let roster = Self::roster(scene).len();
         let rows_below = self
             .surface
             .chrome(
                 room,
-                self.status(scene, "", self.hits.len(), room),
+                self.status(scene, "", roster, room),
                 agents.clone(),
                 Some(&to),
             )
@@ -365,7 +377,7 @@ impl Present {
         let words = openview::doing(name, (from, end, following), rows.len());
         let crumb = openview::crumb(scene, agent, room);
         let _ = doing;
-        let bar = self.status(scene, &words, self.hits.len(), room);
+        let bar = self.status(scene, &words, roster, room);
         let (below, _) = self.surface.chrome(room, bar, agents, Some(&to));
         pager.open_screen(&crumb, rows, &below, size.height, screen.theme())
     }
@@ -373,5 +385,46 @@ impl Present {
     /// Whether the pager or the picker has the keys.
     pub fn paging(&self) -> bool {
         self.pager.is_some() || self.picker.mode != Mode::Off
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{load::agents, theme::cells};
+    use writfold_harness_view::clock::Cause;
+
+    /// The status line counts every agent, in the inline frame and in an
+    /// opened one, whatever the agent rows fold.
+    #[test]
+    fn the_agent_count_is_the_roster_not_the_rows_shown() -> io::Result<()> {
+        let scene = agents();
+        let total = Present::roster(&scene).len();
+        let size = Size {
+            width: 100,
+            height: 40,
+        };
+        let mut present = Present::new(Fields::default(), cells);
+        let mut screen = Inline::new(Vec::new());
+        present.clock.mark(Cause::Input);
+        present.paint(0, &mut screen, &scene, size, "idle")?;
+        let inline = format!("{total} agents");
+        let sink = String::from_utf8_lossy(&screen.finish()?).into_owned();
+        assert!(sink.contains(&inline), "{sink}");
+        let mut screen = Inline::new(Vec::new());
+        present.picker.key(
+            writfold_harness_view::picker::Key::Down,
+            &Present::roster(&scene),
+        );
+        present.picker.key(
+            writfold_harness_view::picker::Key::Enter,
+            &Present::roster(&scene),
+        );
+        present.crossed(Mode::List, &mut screen)?;
+        present.clock.mark(Cause::Input);
+        present.paint(1000, &mut screen, &scene, size, "idle")?;
+        let sink = String::from_utf8_lossy(&screen.finish()?).into_owned();
+        assert!(sink.contains(&inline), "{sink}");
+        Ok(())
     }
 }

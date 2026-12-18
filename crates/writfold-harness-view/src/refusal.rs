@@ -50,6 +50,20 @@ fn first(refusal: &Refusal) -> String {
 }
 
 /// A refusal block's rows.
+/// Core's sentence for what is owed can carry its own `; next: …` clause.
+/// The next step has its own row, so the clause is cut from the text above
+/// it; a `(rule: …)` tail after it stays.
+pub fn without_next(text: &str) -> String {
+    let Some(start) = text.find("; next: ") else {
+        return text.to_owned();
+    };
+    let tail = text
+        .get(start..)
+        .and_then(|rest| rest.find(" (rule: "))
+        .map_or("", |at| text.get(start.saturating_add(at)..).unwrap_or(""));
+    format!("{}{tail}", text.get(..start).unwrap_or(text))
+}
+
 pub fn lines(block: &Block, room: Room) -> Vec<Line> {
     let Some(refusal) = block.refusal.as_ref() else {
         return Vec::new();
@@ -74,14 +88,14 @@ pub fn lines(block: &Block, room: Room) -> Vec<Line> {
     let parts = refusal.parts.as_ref();
     let owes = parts.and_then(|parts| parts.rule.as_ref().zip(parts.owes.as_ref()));
     let (label, text) = match owes {
-        Some((_, owes)) => (format!("{indent}owes  "), owes.as_str()),
-        None => (indent.to_owned(), refusal.reason.as_str()),
+        Some((_, owes)) => (format!("{indent}owes  "), without_next(owes)),
+        None => (indent.to_owned(), without_next(&refusal.reason)),
     };
     let hang = " ".repeat(label.chars().count());
     layout::rows(
         &mut out,
         Look::new(&label, &hang, Tone::Plain, Tone::Plain),
-        text,
+        &text,
         room,
     );
     if let Some(file) = parts.and_then(|parts| parts.file.as_ref()) {
@@ -104,4 +118,19 @@ pub fn lines(block: &Block, room: Room) -> Vec<Line> {
         room,
     );
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::without_next;
+
+    #[test]
+    fn the_next_clause_is_cut_and_a_rule_tail_stays() {
+        assert_eq!(without_next("a read; next: do it"), "a read");
+        assert_eq!(
+            without_next("owes: a read; next: do it (rule: r.toml)"),
+            "owes: a read (rule: r.toml)"
+        );
+        assert_eq!(without_next("no clause"), "no clause");
+    }
 }

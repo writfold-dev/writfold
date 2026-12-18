@@ -1,0 +1,84 @@
+######## 100
+== scrollback (8 rows)
+B|❯ edit
+ :ddSSSS
+ |
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ ✗ refused at pre-tool by rule guidelines-first
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  a read of docs/rust.md
+ |    rule  .writfold/guards/guidelines-first.toml
+ :dddddddddddddddddddddddddddddddddddddddddddddddd
+ |    next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwwwww
+ |
+== live (0 rows)
+== pager (6 rows)
+B|❯ edit
+ :ddSSSS
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ ✗ refused at pre-tool by rule guidelines-first
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  a read of docs/rust.md
+ |    rule  .writfold/guards/guidelines-first.toml
+ :dddddddddddddddddddddddddddddddddddddddddddddddd
+ |    next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwwwww
+######## 60
+== scrollback (8 rows)
+B|❯ edit
+ :ddSSSS
+ |
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ ✗ refused at pre-tool by rule guidelines-first
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  a read of docs/rust.md
+ |    rule  .writfold/guards/guidelines-first.toml
+ :dddddddddddddddddddddddddddddddddddddddddddddddd
+ |    next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwwwww
+ |
+== live (0 rows)
+== pager (6 rows)
+B|❯ edit
+ :ddSSSS
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ ✗ refused at pre-tool by rule guidelines-first
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  a read of docs/rust.md
+ |    rule  .writfold/guards/guidelines-first.toml
+ :dddddddddddddddddddddddddddddddddddddddddddddddd
+ |    next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwwwww
+######## ascii
+== scrollback (8 rows)
+B|> edit
+ :ddSSSS
+ |
+ |* Edit(src/config.rs)
+ :bbSSSS
+ |  | x refused at pre-tool by rule guidelines-first
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  a read of docs/rust.md
+ |    rule  .writfold/guards/guidelines-first.toml
+ :dddddddddddddddddddddddddddddddddddddddddddddddd
+ |    next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwwwww
+ |
+== live (0 rows)
+== pager (6 rows)
+B|> edit
+ :ddSSSS
+ |* Edit(src/config.rs)
+ :bbSSSS
+ |  | x refused at pre-tool by rule guidelines-first
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  a read of docs/rust.md
+ |    rule  .writfold/guards/guidelines-first.toml
+ :dddddddddddddddddddddddddddddddddddddddddddddddd
+ |    next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwwwww
