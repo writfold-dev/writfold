@@ -137,6 +137,11 @@ pub fn run(at: &Where, script_file: &Path, out: &mut impl Write) -> io::Result<(
     let set = tools::CoreTools {
         read: tools::Read {
             tree: at.cwd.clone(),
+            seen: policy.seen.clone(),
+        },
+        edit: tools::Edit {
+            tree: at.cwd.clone(),
+            seen: policy.seen.clone(),
         },
         skill: tools::Skill {
             skills: crate::skills::Skills::open(&at.kb, &at.cwd),

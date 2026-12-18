@@ -52,6 +52,9 @@ pub struct CorePolicy {
     satisfied: BTreeSet<String>,
     /// How long each consultation took, in microseconds, by site.
     pub timings: Vec<(Site, u128)>,
+    /// What the session read and wrote, shared with `read` and `edit`;
+    /// a read counts once its ledger line is written (#455).
+    pub seen: crate::seen::Seen,
 }
 
 impl CorePolicy {
@@ -102,6 +105,7 @@ impl CorePolicy {
             started: false,
             satisfied: BTreeSet::new(),
             timings: Vec::new(),
+            seen: crate::seen::Seen::default(),
         })
     }
 
@@ -175,6 +179,7 @@ impl CorePolicy {
         match ledger::append(&path, &line) {
             Ok(()) => {
                 self.recorded = self.recorded.saturating_add(1);
+                self.seen.recorded(call.id);
                 if let Some(done) =
                     outcome.filter(|done| call.kind == Kind::Skill && done.status == Status::Ok)
                 {

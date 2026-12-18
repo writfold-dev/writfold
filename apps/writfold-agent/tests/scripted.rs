@@ -312,3 +312,39 @@ fn a_crash_after_an_intent_resumes_with_the_call_uncertain_and_never_rerun() -> 
     assert!(said.contains("its history is unknown"), "{said}");
     Ok(())
 }
+
+const EDIT_SCRIPT: &str = r#"{"prompt": "Set the default to 6.",
+ "turns": [
+  [{"call": {"tool": "edit", "kind": "write", "subject": "src/config.rs", "args": "{\"before\": \"DEFAULT_MS: u64 = 5\", \"after\": \"DEFAULT_MS: u64 = 6\"}"}}],
+  [{"call": {"tool": "read", "kind": "read", "subject": "docs/rust.md"}}],
+  [{"call": {"tool": "read", "kind": "read", "subject": "src/config.rs"}}],
+  [{"call": {"tool": "edit", "kind": "write", "subject": "src/config.rs", "args": "{\"before\": \"DEFAULT_MS: u64 = 5\", \"after\": \"DEFAULT_MS: u64 = 6\"}"}}],
+  [{"call": {"tool": "kb", "kind": "kb", "subject": "find config"}}],
+  ["done"]
+ ]}"#;
+
+#[test]
+fn an_edit_is_refused_until_the_file_is_read_then_applied_and_recorded() -> TestResult {
+    let (kb, run) = world("edit")?;
+    put(&script_of(&kb), EDIT_SCRIPT)?;
+    let (said, code) = agent(&kb, &run, "s-e")?;
+    in_order(
+        &said,
+        &[
+            // Refused by the kernel: the session had not read the file.
+            "Edit(src/config.rs)",
+            "source=none",
+            "Read(src/config.rs)",
+            "Edit(src/config.rs)",
+            "source=src/config.rs@worktree#L1",
+        ],
+    );
+    assert_eq!(code, 0, "{said}");
+    let config = std::fs::read_to_string(kb.join("src/config.rs"))?;
+    assert!(
+        config.starts_with("pub const DEFAULT_MS: u64 = 6;\n"),
+        "{config}"
+    );
+    assert!(config.contains("MAX_MS: u64 = 50;"));
+    Ok(())
+}

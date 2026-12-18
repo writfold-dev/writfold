@@ -16,6 +16,7 @@ mod pin;
 mod present;
 mod refusal;
 mod script;
+mod seen;
 mod session;
 mod site_event;
 mod skills;
