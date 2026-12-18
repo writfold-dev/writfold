@@ -339,3 +339,28 @@ in it reads a KB.
   bytes a frame; 51 paced stream frames a second. These exclude the PTY
   and the terminal emulator, so they are a lower bound on key to painted
   cell. The stream interval is 17 ms: 16 ms allowed 62.5 frames a second.
+- 2026-12-18: Terminal, second slice (#453). The prompt editor runs on
+  the input thread: it sends the draft after each edit, and submit,
+  interrupt (Esc) and leave (Ctrl+C on an empty prompt) as lossless
+  events, so typing never waits on the loop. Below the transcript's live
+  rows: a rule, the prompt (wrapped by cell, at most six rows, scrolled to
+  the cursor), a rule and two footer lines (where the session is; what it
+  is doing and the keys), each cut to the width so no row wraps. More than
+  five active agents fold into four rows and a count. `Ctrl+O` opens a
+  pager on the alternate screen with every row of every block, each
+  agent's included, so nothing the live region folds is lost; a stream
+  repaints it at most four times a second. A streaming answer keeps its
+  rows with their byte offsets and wraps only from the row its last word
+  starts on (greedy wrapping makes a row start a fresh state; a property
+  test checks the result equals a whole layout at every width), and a
+  frame copies only the rows of open blocks that can reach the screen.
+  Measured, release build, same host at load 19 to 26: headless, the
+  growing-answer load wraps 98 to 157 KB over 30 s (the whole-layout cost
+  would grow with the square of the answer) with frame build p99 2 to 3 µs;
+  through tmux (`tests/inline.py`, which includes the PTY, tmux's emulator
+  and `capture-pane`, so an upper bound): key to painted cell p50 4.4 to
+  4.8 ms, p95 7.1 to 8.7 ms, p99 8.2 to 10.9 ms over 150 keys at 60 and
+  120 columns under the tool flood and under a growing answer, no key
+  lost; launch to first prompt p95 14.7 to 33.4 ms. All within budget.
+  Not measured yet: idle key to paint, memory held, `Engine::step` under
+  a real provider.

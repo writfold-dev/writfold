@@ -14,39 +14,103 @@ pub const OUTPUT_ROWS: usize = 4;
 /// Break text into rows no wider than `width`. Words stay whole when they
 /// fit on a row; a longer word is cut. A line break in the text is kept.
 pub fn wrap(text: &str, width: usize, measure: Measure) -> Vec<String> {
+    spans(text, width, measure)
+        .into_iter()
+        .map(|(_, row)| row)
+        .collect()
+}
+
+/// [`wrap`], with the byte offset in `text` where each row starts.
+///
+/// Wrapping is greedy, so a row start is a fresh state: wrapping the text
+/// from any row's start gives the same rows from there on. A stream that
+/// only appends can therefore keep every row before the one its last word
+/// starts on (see [`crate::cache`]).
+pub fn spans(text: &str, width: usize, measure: Measure) -> Vec<(usize, String)> {
     let width = width.max(1);
     let mut rows = Vec::new();
+    let mut base = 0_usize;
     for paragraph in text.split('\n') {
         let mut row = String::new();
+        let mut start = base;
         let mut used = 0_usize;
+        let mut at = base;
         for word in paragraph.split(' ') {
             let needs: usize = word.chars().map(measure).sum();
             let gap = usize::from(!row.is_empty());
             if used.saturating_add(gap).saturating_add(needs) <= width {
                 if gap == 1 {
                     row.push(' ');
+                } else {
+                    start = at;
                 }
                 row.push_str(word);
                 used = used.saturating_add(gap).saturating_add(needs);
-                continue;
-            }
-            if !row.is_empty() {
-                rows.push(std::mem::take(&mut row));
-            }
-            used = 0;
-            for letter in word.chars() {
-                let wide = measure(letter);
-                if used.saturating_add(wide) > width && !row.is_empty() {
-                    rows.push(std::mem::take(&mut row));
-                    used = 0;
+            } else {
+                if !row.is_empty() {
+                    rows.push((start, std::mem::take(&mut row)));
                 }
-                row.push(letter);
-                used = used.saturating_add(wide);
+                used = 0;
+                start = at;
+                let mut pos = at;
+                for letter in word.chars() {
+                    let wide = measure(letter);
+                    if used.saturating_add(wide) > width && !row.is_empty() {
+                        rows.push((start, std::mem::take(&mut row)));
+                        used = 0;
+                        start = pos;
+                    }
+                    row.push(letter);
+                    used = used.saturating_add(wide);
+                    pos = pos.saturating_add(letter.len_utf8());
+                }
             }
+            at = at.saturating_add(word.len()).saturating_add(1);
         }
-        rows.push(row);
+        rows.push((start, row));
+        base = base.saturating_add(paragraph.len()).saturating_add(1);
     }
     rows
+}
+
+/// `text` cut to `room.width` cells, with `…` where it was cut: for rows
+/// that must stay one row (status, footer).
+pub fn fit(text: &str, room: Room) -> String {
+    let full: usize = text.chars().map(room.measure).sum();
+    if full <= room.width {
+        return text.to_owned();
+    }
+    let mut out = String::new();
+    let mut used = 0_usize;
+    for letter in text.chars() {
+        let wide = (room.measure)(letter);
+        if used.saturating_add(wide).saturating_add(1) > room.width {
+            break;
+        }
+        out.push(letter);
+        used = used.saturating_add(wide);
+    }
+    out.push('…');
+    out
+}
+
+/// The gutters of a text block: its first row, then the rest.
+pub const TEXT_GUTTERS: (&str, &str) = ("● ", "  ");
+
+/// The width left for a text block's words once its gutter is drawn.
+pub fn text_width(room: Room) -> usize {
+    let gutter: usize = TEXT_GUTTERS.0.chars().map(room.measure).sum();
+    room.width.saturating_sub(gutter)
+}
+
+/// One row of a text block, its gutter drawn.
+pub fn text_line(index: usize, row: &str) -> Line {
+    let gutter = if index == 0 {
+        TEXT_GUTTERS.0
+    } else {
+        TEXT_GUTTERS.1
+    };
+    Line::new(Tone::Plain, format!("{gutter}{row}"))
 }
 
 fn rows(out: &mut Vec<Line>, tone: Tone, first: &str, rest: &str, text: &str, room: Room) {
@@ -66,14 +130,14 @@ pub struct Room {
     pub measure: Measure,
 }
 
-fn call(block: &Block, room: Room, out: &mut Vec<Line>) {
+fn call(block: &Block, room: Room, shown_rows: usize, out: &mut Vec<Line>) {
     let tone = if block.failed {
         Tone::Bad
     } else {
         Tone::Accent
     };
     rows(out, tone, "● ", "  ", &block.head, room);
-    let shown = last_lines(&block.body, OUTPUT_ROWS);
+    let shown = last_lines(&block.body, shown_rows);
     let hidden = block.lines.saturating_sub(shown.len());
     if hidden > 0 {
         out.push(Line::new(
@@ -105,18 +169,25 @@ fn last_lines(body: &str, count: usize) -> Vec<&str> {
 /// Lay one block out. The result depends only on the block and the room,
 /// so it can be kept while the block's `rev` and the width hold.
 pub fn lines(block: &Block, room: Room) -> Vec<Line> {
+    laid(block, room, OUTPUT_ROWS)
+}
+
+/// Lay one block out with all of a call's output, for the pager: what the
+/// live region folds is never lost, only shown here.
+pub fn expanded(block: &Block, room: Room) -> Vec<Line> {
+    laid(block, room, usize::MAX)
+}
+
+fn laid(block: &Block, room: Room, shown_rows: usize) -> Vec<Line> {
     let mut out = Vec::new();
     match block.kind {
         BlockKind::Prompt => rows(&mut out, Tone::Accent, "❯ ", "  ", &block.head, room),
-        BlockKind::Text => rows(
-            &mut out,
-            Tone::Plain,
-            "● ",
-            "  ",
-            block.body.trim_end(),
-            room,
-        ),
-        BlockKind::Call => call(block, room, &mut out),
+        BlockKind::Text => {
+            let body = block.body.trim_end();
+            let laid = wrap(body, text_width(room), room.measure);
+            out.extend((laid.iter().enumerate()).map(|(index, row)| text_line(index, row)));
+        }
+        BlockKind::Call => call(block, room, shown_rows, &mut out),
         BlockKind::Refusal => {
             rows(&mut out, Tone::Bad, "✗ ", "  ", &block.head, room);
             if !block.tail.is_empty() {

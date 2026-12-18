@@ -1,11 +1,15 @@
 //! The edge: where the terminal's input and the engine's events meet the
-//! paint loop. Input is read on its own thread, so typing never waits on a
-//! model, a tool or Core, and arrives through a bounded queue that never
-//! drops: a full queue makes the reader wait, it does not lose a key.
-//! The loop does at most [`PASS_EVENTS`] events or [`PASS_TIME`] of engine
-//! work before it paints, and sleeps on the queue with no timer when
-//! nothing is due, so an idle session wakes for nothing.
-use ratatui::crossterm::event::{self, Event as Key, KeyCode, KeyEventKind, KeyModifiers};
+//! paint loop. Input is read and edited on its own thread: the prompt
+//! editor lives there, so typing, a paste or a wide glyph never waits on a
+//! model, a tool or Core. What it sends is lossless and arrives through a
+//! bounded queue that never drops: a full queue makes the reader wait, it
+//! does not lose a key. The loop does at most [`PASS_EVENTS`] events or
+//! [`PASS_TIME`] of engine work before it paints, and sleeps on the queue
+//! with no timer when nothing is due, so an idle session wakes for nothing.
+use crate::editor::Draft;
+use ratatui::crossterm::event::{
+    self, Event as Key, KeyCode, KeyEvent, KeyEventKind, KeyModifiers,
+};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, SyncSender};
 use std::time::Duration;
 
@@ -16,44 +20,144 @@ pub const PASS_TIME: Duration = Duration::from_millis(2);
 /// Input waiting to be handled. Lossless: a full queue blocks the reader.
 const QUEUE: usize = 256;
 
-/// What the terminal said, in the loop's terms.
+/// A move in the output pager.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Page {
+    Open,
+    Close,
+    Up,
+    Down,
+    /// A screenful up.
+    Back,
+    /// A screenful down.
+    Forward,
+    Top,
+    Bottom,
+}
+
+/// What the terminal said, in the loop's terms.
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Input {
-    /// A key that changes what is shown (typing, navigation).
-    Key,
-    /// The operator asked to leave: `q`, Esc, Ctrl+C or Ctrl+D.
+    /// The prompt as it now stands, and the cursor's byte offset in it.
+    Draft { text: String, cursor: usize },
+    /// The operator sent the prompt.
+    Submit(String),
+    /// Esc: stop what is running.
+    Interrupt,
+    /// Ctrl+C or Ctrl+D on an empty prompt: leave.
     Quit,
     /// The terminal changed size.
     Resize,
+    /// A key while the output pager is open, or the key that opens it.
+    Page(Page),
 }
 
-fn read(key: Key) -> Option<Input> {
-    match key {
-        Key::Key(key) if key.kind != KeyEventKind::Release => {
-            let stop = key.modifiers.contains(KeyModifiers::CONTROL)
-                && matches!(key.code, KeyCode::Char('c' | 'd'));
-            if stop || matches!(key.code, KeyCode::Char('q') | KeyCode::Esc) {
-                Some(Input::Quit)
-            } else {
-                Some(Input::Key)
-            }
-        }
-        Key::Resize(..) => Some(Input::Resize),
+/// The editor's side of the input thread: the prompt, and whether the
+/// pager has the keys.
+#[derive(Default)]
+pub struct Reader {
+    draft: Draft,
+    paging: bool,
+}
+
+fn ctrl(key: &KeyEvent, letter: char) -> bool {
+    key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char(letter)
+}
+
+fn page(key: &KeyEvent) -> Option<Page> {
+    if ctrl(key, 'o') {
+        return Some(Page::Close);
+    }
+    match key.code {
+        KeyCode::Esc | KeyCode::Char('q') => Some(Page::Close),
+        KeyCode::Up | KeyCode::Char('k') => Some(Page::Up),
+        KeyCode::Down | KeyCode::Char('j') => Some(Page::Down),
+        KeyCode::PageUp | KeyCode::Char('b') => Some(Page::Back),
+        KeyCode::PageDown | KeyCode::Char(' ') => Some(Page::Forward),
+        KeyCode::Home | KeyCode::Char('g') => Some(Page::Top),
+        KeyCode::End | KeyCode::Char('G') => Some(Page::Bottom),
         _ => None,
     }
 }
 
-fn reader(to: &SyncSender<Input>) {
-    while let Ok(key) = event::read() {
-        if let Some(input) = read(key)
-            && to.send(input).is_err()
-        {
-            return;
+impl Reader {
+    fn draft(&self) -> Input {
+        Input::Draft {
+            text: self.draft.text().to_owned(),
+            cursor: self.draft.before().len(),
+        }
+    }
+
+    fn submit(&mut self) -> Option<Input> {
+        let text = self.draft.text().trim().to_owned();
+        if text.is_empty() {
+            return None;
+        }
+        self.draft = Draft::default();
+        Some(Input::Submit(text))
+    }
+
+    fn key(&mut self, key: KeyEvent) -> Vec<Input> {
+        if self.paging {
+            let moved = page(&key);
+            self.paging = moved != Some(Page::Close);
+            return moved.map(Input::Page).into_iter().collect();
+        }
+        let empty = self.draft.text().is_empty();
+        if ctrl(&key, 'o') {
+            self.paging = true;
+            return vec![Input::Page(Page::Open)];
+        }
+        if (ctrl(&key, 'c') || ctrl(&key, 'd')) && empty {
+            return vec![Input::Quit];
+        }
+        if ctrl(&key, 'c') {
+            self.draft = Draft::default();
+            return vec![self.draft()];
+        }
+        match key.code {
+            KeyCode::Esc => vec![Input::Interrupt],
+            KeyCode::Enter if !key.modifiers.contains(KeyModifiers::ALT) => {
+                let sent = self.submit();
+                sent.into_iter().chain([self.draft()]).collect()
+            }
+            KeyCode::Enter => {
+                self.draft.insert("\n");
+                vec![self.draft()]
+            }
+            _ => {
+                self.draft.key(key);
+                vec![self.draft()]
+            }
+        }
+    }
+
+    /// What one terminal event means: none, one or two inputs.
+    pub fn read(&mut self, event: Key) -> Vec<Input> {
+        match event {
+            Key::Key(key) if key.kind != KeyEventKind::Release => self.key(key),
+            Key::Paste(text) if !self.paging => {
+                self.draft.insert(&text);
+                vec![self.draft()]
+            }
+            Key::Resize(..) => vec![Input::Resize],
+            _ => Vec::new(),
         }
     }
 }
 
-/// Start reading the terminal on its own thread.
+fn reader(to: &SyncSender<Input>) {
+    let mut state = Reader::default();
+    while let Ok(event) = event::read() {
+        for input in state.read(event) {
+            if to.send(input).is_err() {
+                return;
+            }
+        }
+    }
+}
+
+/// Start reading and editing the terminal's input on its own thread.
 pub fn input() -> Receiver<Input> {
     let (to, from) = mpsc::sync_channel(QUEUE);
     std::thread::spawn(move || reader(&to));
@@ -75,34 +179,4 @@ pub fn wait(from: &Receiver<Input>, timeout: Option<Duration>) -> Option<Input> 
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_full_queue_waits_and_loses_nothing() {
-        let (to, from) = mpsc::sync_channel(2);
-        let writer = std::thread::spawn(move || {
-            for _ in 0..1_000 {
-                if to.send(Input::Key).is_err() {
-                    return false;
-                }
-            }
-            to.send(Input::Quit).is_ok()
-        });
-        let mut keys = 0;
-        while let Some(input) = wait(&from, Some(Duration::from_secs(5))) {
-            match input {
-                Input::Key => keys += 1,
-                Input::Quit | Input::Resize => break,
-            }
-        }
-        assert_eq!(keys, 1_000);
-        assert!(writer.join().unwrap_or(false));
-    }
-
-    #[test]
-    fn nothing_due_and_nothing_typed_is_a_quiet_timeout() {
-        let (_to, from) = mpsc::sync_channel::<Input>(1);
-        assert_eq!(wait(&from, Some(Duration::from_millis(1))), None);
-    }
-}
+mod tests;
