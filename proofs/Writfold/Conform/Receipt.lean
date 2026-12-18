@@ -60,8 +60,8 @@ def skippedOf (s : native.receipt.Skipped) : Calculus.Cover.Skipped :=
   ⟨s.too_large.val, s.not_text.val, s.unreadable.val, s.ignored.val⟩
 
 def foundOf : native.receipt.Found → Calculus.Cover.Found
-  | .Complete => .complete
-  | .Partial => .partial
+  | .Complete => .sound
+  | .Partial => .gaps
 
 theorem search_cover_implements (s : native.receipt.Skipped) (cut : U64) :
     native.receipt.search_cover s cut ⦃ f =>

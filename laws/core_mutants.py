@@ -86,7 +86,7 @@ CORE_MUTANTS = (
                "      if AllKnown known i before.length then\n        .done", "      if True then\n        .done",
                ("Calculus.Splice.stepOne_done", "Calculus.Splice.outside_refused_step")),
     CoreMutant("search-law-cut-complete", "Cover.lean",
-               "ignored = 0 ∧ cut = 0\n  then .complete", "ignored = 0\n  then .complete",
+               "ignored = 0 ∧ cut = 0\n  then .sound", "ignored = 0\n  then .sound",
                ("Calculus.Cover.search_complete_iff",)),
     CoreMutant("search-law-saw", "Cover.lean", "def searchSaw (_ : Found) (_ _ : Bool) : Bool := false",
                "def searchSaw (_ : Found) (r _ : Bool) : Bool := r", ("Calculus.Cover.search_never_saw",)),
