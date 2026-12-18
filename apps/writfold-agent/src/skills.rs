@@ -8,6 +8,7 @@ use serde_json::Value;
 use std::path::Path;
 use writfold_core::compose::RefFact;
 use writfold_core::guard::Fact;
+use writfold_core::native::policy::{Need, host_satisfiable, need};
 use writfold_kb::agents::{
     DefKind,
     inspect::{instruction_bytes, table_at},
@@ -88,9 +89,11 @@ impl Skills {
     }
 }
 
-/// The skills a refusal owes, when that is all it owes: every refusing
-/// row's rule requires nothing but `saw:skill:<id>` of declared skills,
-/// and Core named no delivery denial and no broken file. `None` otherwise.
+/// The skills a refusal owes, when that is all it owes: the proved
+/// `native::policy::host_satisfiable` over each refusing rule's
+/// requirements, classified by `native::policy::need`. Core naming a
+/// delivery denial or a broken file, or a refusing rule with no
+/// requirement, leaves the refusal owed. `None` otherwise.
 pub fn owed(
     sited_rules: &[Value],
     delivery: bool,
@@ -98,32 +101,32 @@ pub fn owed(
     rules: &[Rule],
     skills: &Skills,
 ) -> Option<Vec<String>> {
-    if delivery || causes > 0 {
-        return None;
-    }
-    let refusing: Vec<&str> = (sited_rules.iter())
-        .filter(|row| row["effect"] != "pass")
-        .filter_map(|row| row["id"].as_str())
-        .collect();
-    if refusing.is_empty() {
-        return None;
-    }
+    let mut needs = Vec::new();
     let mut ids = Vec::new();
+    let refusing = (sited_rules.iter())
+        .filter(|row| row["effect"] != "pass")
+        .filter_map(|row| row["id"].as_str());
     for id in refusing {
-        let rule = rules.iter().find(|rule| rule.id == id)?;
+        let Some(rule) = rules.iter().find(|rule| rule.id == id) else {
+            needs.push(Need::Other);
+            continue;
+        };
         if rule.require.is_empty() {
-            return None;
+            needs.push(Need::Other);
         }
         for require in &rule.require {
-            match require {
-                Require::Saw(EventKind::Skill, pattern, false)
-                    if skills.fact(pattern) == Fact::Met =>
-                {
+            let (load, declared) = match require {
+                Require::Saw(EventKind::Skill, pattern, false) => {
                     ids.push(pattern.clone());
+                    (true, skills.fact(pattern))
                 }
-                _ => return None,
-            }
+                _ => (false, Fact::Unknown),
+            };
+            needs.push(need(load, declared));
         }
+    }
+    if !host_satisfiable(!delivery && causes == 0, &needs) {
+        return None;
     }
     ids.sort();
     ids.dedup();

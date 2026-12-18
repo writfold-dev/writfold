@@ -570,3 +570,11 @@ in-process subagents work (#458 after #478). Verus was dropped (owner,
   when it lands it replaces `replay::uncertain` as the rule used on
   resume. Whether the hash-chained SQLite grammar is still needed waits
   for evidence from use, as #470 asks.
+- 2026-12-18: Whether the host may satisfy a refusal itself (#466) was
+  adapter code, tested only. It decides between refusing and acting, so it
+  moves into Core: `native::policy::need` classifies one requirement of a
+  refusing rule and `native::policy::host_satisfiable` decides, with laws
+  `need_declared_iff` and `host_satisfiable_iff` (satisfied by the host
+  exactly when Core named nothing beyond the rules, something is owed, and
+  everything owed is a load of a declared skill). The reworded stop
+  refusal (#467) only reformats Core's text and stays tested.
