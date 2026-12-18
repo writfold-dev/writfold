@@ -51,7 +51,11 @@ and `proofs/Calculus/Admit.lean` and their links in
 | `native::called`, `native::read::{contract, extent}`, `packet::cut` | unchanged | proved, on `main` |
 | `native::effect::{record, reserve, recover}` | one admitted permit → one dispatch plan; a restart never dispatches again | in review under #452; kept, and composed under `turn::step` |
 | `splice::apply` | `(bytes, before, after) → bytes or refusal` | new, with the edit tool (#455) |
-| `fact::checkpoint_fresh` | `(effects since cut, last checkpoint) → Fact` | new, with flows (#474) |
+| `guard::checkpoint::checkpoint_fresh` | `(ledger read, lines since the cut) → Fact` | proved (#474); not yet a requirement word in rule files |
+| `native::policy::judge` | `(pin, KB posture, site basis) → Decision` | proved (#483); not yet wired |
+| `native::policy::escalate` | `(decision, times refused, limit) → Decision` | proved (#483); not yet wired |
+| `native::policy::prerequisite` | `(fact, satisfiable, satisfied, once) → Prereq` | proved (#466); not yet wired |
+| `rulescope::kind::{kind_fact, in_kind_scope}` | `(kinds key, reported kind) → Fact / applies` | proved (#476); the rule-file key is not parsed yet |
 
 `turn::step` is the whole decision of *what may happen next in a turn*. The
 engine may only do what its output says.
@@ -83,6 +87,41 @@ result is released without its record; an answer for a call the engine has
 moved past changes nothing; a call is dispatched at most once. Liveness under
 a fair clock: every call is answered. `spec/HarnessMail.tla` arrives with
 subagents (#478).
+
+### 3a. Policy-side kernels (theorems first; proved 18 December 2026)
+
+Formalized before any wiring (owner rule: formalization first). Laws in
+`proofs/Calculus/SitePolicy.lean`, `Checkpoint.lean` and `KindScope.lean`,
+links in `proofs/Writfold/Conform/SitePolicy.lean`.
+
+| Law | Statement |
+|---|---|
+| `judge_closed` | A harness site judges under a closed posture whatever the KB's posture says. |
+| `judge_pass_iff` | A site passes exactly when the policy pinned at session start is still in force (`pin = yes`) and the site passed (no rules, no match or a judged pass). |
+| `pin_moved_denies` | A policy that moved, or could not be read, denies every call. |
+| `escalate_never_passes` | Asking the operator after repeated refusals never turns a refusal into a pass. |
+| `escalate_asks_after` | A refusal becomes a question exactly once it was shown `limit` times (the RFC's "twice": `limit = 2`). Answering that question is an approval of this exact call, as for any `ask`. |
+| `prerequisite_pass_iff` | A prerequisite passes only when met. |
+| `satisfy_needs_unmet`, `satisfy_once` | The host satisfies only an unmet, satisfiable prerequisite it has not yet satisfied for this call: never twice, never on doubt. |
+| `unknown_owed` | A prerequisite that could not be read is owed. |
+| `refuse_once_iff` | Whether satisfying refuses the call once or judges it again at once is the `once` setting alone (the owner's open choice; the RFC's rule is `once = true`). |
+| `flow_adds_no_pass` (#472) | Whatever passes with a flow's compiled rules beside the hand-written ones passes with the hand-written ones alone. Stated over the abstract compile (a list of decisions); the flow format waits for the owner's flow. |
+| `fresh_iff` (#474) | Over a whole ledger, `checkpoint.fresh` is met exactly when no write, shell or publish line follows the last checkpoint line. |
+| `fresh_unknown_unless_whole`, `fresh_doubt_never_passes` | A ledger not read whole is unknown, and a rule requiring the word never passes on it. |
+| `kind_scope_keeps_doubt` (#476) | A host that reports no kind keeps every `kinds` rule: never a quiet pass. |
+| `kind_scope_told`, `kind_scope_unscoped` | Over a told kind, a `kinds` rule judges a call exactly when its kind is listed; a rule without the key judges every call. |
+
+**Format change (#476).** A guard rule may carry `kinds = ["read" |
+"write" | "shell" | "skill" | "spawn" | "tool", ...]`. It is a scope key:
+judged by `guard::applies`, so a host whose binding reports no kind keeps
+the rule. Parsing the key and the native binding are implementation
+(#476), after this.
+
+Tested, not proved: which rule file applies and the parity of a harness
+site's decision with `writfold kb guard check` for the same event (the
+same code path, compared in #483's test); the pinned identity itself and
+how it is read; how ledger lines are classified for freshness; which kind
+a host reports; the wording of a refusal.
 
 ### 4. What stays tested and not proved
 
@@ -428,3 +467,9 @@ in-process subagents work (#458 after #478). Verus was dropped (owner,
   trace invariant (`reach_inv`) that the "count from zero" mutant breaks.
   The calculus name `Calculus.admit` was taken by the action/requirement
   admission, so general admission is `Calculus.admitCall`.
+- 2026-12-18: Policy-side kernels formalized before wiring (owner rule:
+  formalization first): `native::policy::{judge, escalate, prerequisite}`,
+  `guard::checkpoint::checkpoint_fresh` (named `fact::checkpoint_fresh` in
+  #474; it lives beside the other requirement facts) and
+  `rulescope::kind::{kind_fact, in_kind_scope}`, with `flow_adds_no_pass`
+  over `guard::call::decide_all`. Section 3a.

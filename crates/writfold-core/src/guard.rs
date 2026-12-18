@@ -20,6 +20,7 @@
 //! properties over small inputs.
 
 pub mod call;
+pub mod checkpoint;
 pub mod require;
 
 /// One requirement, as it stands now.

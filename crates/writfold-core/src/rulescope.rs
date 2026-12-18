@@ -17,6 +17,8 @@
 //! joining a redirection written apart from its target are the reader's
 //! (tested). In the Charon `start_from` list;
 //! `proofs/Writfold/RuleScope.lean` proves every function for every input.
+pub mod kind;
+
 use crate::account::search;
 use crate::guard::{Fact, applies};
 use alloc::vec::Vec;

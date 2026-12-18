@@ -29,6 +29,66 @@ implements = "Calculus.admitCall"
 theorem = "Writfold.Core.Conform.admit_implements"
 laws = ["Calculus.admit_closed", "Calculus.hooks_only_narrow", "Calculus.admit_generalises_read"]
 
+# Core's policy at the harness's sites, checkpoint.fresh and the kinds key
+# (#483, #466, #474, #476, #472): policy side of the harness formalization.
+[[link]]
+function = "native.policy.judge"
+implements = "Calculus.SitePolicy.judge"
+theorem = "Writfold.Core.Conform.site_judge_implements"
+laws = ["Calculus.SitePolicy.judge_closed", "Calculus.SitePolicy.judge_pass_iff", "Calculus.SitePolicy.pin_moved_denies"]
+
+[[link]]
+function = "native.policy.escalate"
+implements = "Calculus.SitePolicy.escalate"
+theorem = "Writfold.Core.Conform.escalate_implements"
+laws = ["Calculus.SitePolicy.escalate_never_passes", "Calculus.SitePolicy.escalate_asks_after"]
+
+[[link]]
+function = "native.policy.prerequisite"
+implements = "Calculus.SitePolicy.prerequisite"
+theorem = "Writfold.Core.Conform.prerequisite_implements"
+laws = [
+  "Calculus.SitePolicy.prerequisite_pass_iff", "Calculus.SitePolicy.satisfy_needs_unmet",
+  "Calculus.SitePolicy.satisfy_once", "Calculus.SitePolicy.unknown_owed", "Calculus.SitePolicy.refuse_once_iff",
+]
+
+[[link]]
+function = "guard.checkpoint.checkpoint_fresh"
+implements = "Calculus.Checkpoint.fresh"
+theorem = "Writfold.Core.Conform.checkpoint_fresh_implements"
+laws = [
+  "Calculus.Checkpoint.fresh_iff", "Calculus.Checkpoint.fresh_unknown_unless_whole",
+  "Calculus.Checkpoint.fresh_doubt_never_passes",
+]
+
+[[link]]
+function = "rulescope.kind.kind_fact"
+implements = "Calculus.kindFact"
+theorem = "Writfold.Core.Conform.kind_fact_implements"
+laws = ["Calculus.kind_fact_doubt", "Calculus.kind_fact_told"]
+
+[[link]]
+function = "rulescope.kind.in_kind_scope"
+implements = "Calculus.inKindScope"
+theorem = "Writfold.Core.Conform.in_kind_scope_implements"
+laws = ["Calculus.kind_scope_keeps_doubt", "Calculus.kind_scope_told", "Calculus.kind_scope_unscoped"]
+
+[[out]]
+function = "rulescope.kind.code"
+why = "a kind's stable number, compared inside kind_fact; codeOf_same and kind_fact_implements prove it"
+
+[[local]]
+type = "native.policy.Prereq"
+why = "what the host does with one prerequisite: an answer of prerequisite, not a stored word; prereqOf maps all four"
+
+[[local]]
+type = "guard.checkpoint.Line"
+why = "a ledger line as freshness classifies it, an input of checkpoint_fresh; lineOf maps all five"
+
+[[local]]
+type = "rulescope.kind.Kind"
+why = "a rule file's kind word, an input of the kinds key; kindOf maps it injectively into Calculus.Kind"
+
 [[link]]
 function = "native.turn.step"
 implements = "Calculus.Turn.step"
@@ -573,7 +633,10 @@ laws = ["Calculus.admit_pass_iff", "Calculus.unknown_never_passes"]
 function = "guard.call.decide_all"
 implements = "Calculus.Decision.join"
 theorem = "Writfold.Core.Conform.guard_decide_all_implements"
-laws = ["Calculus.Decision.join_comm", "Calculus.Decision.join_assoc", "Calculus.Decision.join_eq_pass"]
+laws = [
+  "Calculus.Decision.join_comm", "Calculus.Decision.join_assoc", "Calculus.Decision.join_eq_pass",
+  "Calculus.SitePolicy.flow_adds_no_pass",
+]
 
 [[link]]
 function = "command.direct.direct"
