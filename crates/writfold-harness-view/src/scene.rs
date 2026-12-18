@@ -239,6 +239,18 @@ impl Scene {
         }
     }
 
+    /// A refusal: a stop's is what the turn still owes.
+    fn refused(&mut self, agent: AgentId, site: Site, shown: Refusal) {
+        if site == Site::Stop {
+            self.owed.retain(|(who, _)| *who != agent);
+            let what = shown.fix.clone().unwrap_or_else(|| shown.reason.clone());
+            self.owed.push((agent, what));
+        }
+        let mut fresh = block(agent, BlockKind::Refusal, String::new(), false);
+        fresh.refusal = Some(shown);
+        self.push(fresh);
+    }
+
     /// Apply one change from the engine.
     pub fn apply(&mut self, view: &View) {
         match view {
@@ -285,21 +297,15 @@ impl Scene {
                 parts,
                 ..
             } => {
-                if *site == Site::Stop {
-                    self.owed.retain(|(who, _)| who != agent);
-                    let what = fix.clone().unwrap_or_else(|| reason.clone());
-                    self.owed.push((*agent, what));
-                }
-                let mut fresh = block(*agent, BlockKind::Refusal, String::new(), false);
-                fresh.refusal = Some(Refusal {
+                let shown = Refusal {
                     site: site.name().to_owned(),
                     reason: reason.clone(),
                     fix: fix.clone(),
                     head: (head.as_ref())
                         .map(|(tool, subject)| format!("{}({subject})", title(tool))),
                     parts: parts.clone(),
-                });
-                self.push(fresh);
+                };
+                self.refused(*agent, *site, shown);
             }
             View::Notice { agent, text } => {
                 self.push(block(*agent, BlockKind::Notice, text.clone(), false));
