@@ -27,6 +27,11 @@ import Calculus.Admit
 import Calculus.SitePolicy
 import Calculus.Checkpoint
 import Calculus.KindScope
+-- Effect kernels (#455, #456, #468, #478)
+import Calculus.Splice
+import Calculus.Grants
+import Calculus.Run
+import Calculus.Cover
 import Calculus.OntologyCases
 import Calculus.Inputs
 import Calculus.Call

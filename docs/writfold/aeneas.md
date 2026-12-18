@@ -62,6 +62,31 @@ consulted, what is recorded) is tested, not proved; the engine alone can
 make the `Permit` a `Dispatch` command carries (a private field and a test
 that it is made once, in `dispatch`).
 
+**The harness's effect kernels (#455, #456, #468, #478;
+[RFC](../rfcs/2026-12-18-harness-effect-kernels.md)).** Proved before any
+tool is wired. `native::splice::apply` builds an edit's result bytes:
+`Calculus/Splice.lean` proves it applies only for a non-empty `before`
+occurring exactly once, overlapping occurrences counted
+(`unique_exact`), that nothing outside the occurrence moves
+(`complement_unchanged`), that a refusal leaves the file
+(`refuse_identity`) and that a read is fresh only at the file's present
+digest and write generation (`stale_refused`). `native::grants` computes a
+subagent's grants as a meet: `grants_narrow` (a child is allowed nothing its
+parent is not), `never_more_than_asked`, `spawn_needs_spawn` and
+`narrow_trans` (any depth). `native::run` admits a supervised command
+(`readonly_never_runs`, `run_within_grants`, and `contained_unless_granted`:
+uncontained only under an explicit grant that was given, never under the
+default policy), attributes what it changed (`violation_survives_gap`,
+`clean_needs_complete`) and never counts its outcome as gate credit
+(`run_never_credits`). `native::receipt` computes a read result's coverage
+from the proved extent (`gap_stays_gap`, `range_never_whole`,
+`left_exact`) and whether it can witness `saw:` (`unknown_never_saw`,
+`unrecorded_never_saw`). `Conform/{Splice,Grants,Run,Receipt}.lean` link
+every extracted function for every input; each is total. Hashing, the
+write generation, writing, classifying effects, containment (Landlock,
+seccomp), observing the file system and rendering the trailer are the
+host's and tested.
+
 `crates/writfold-core` (no dependencies, `no_std` + `alloc`) holds the KB's
 decision kernels. Over the translation of the functions named in
 `[package.metadata.charon] start_from` (`proofs/Extracted/WritfoldCore/`, one
