@@ -80,13 +80,36 @@ count `Continue` from zero after each call; settle on `Done`.
 
 ### 3. Protocol models (TLA+, with mutants and probes)
 
-`spec/HarnessSite.tla` (#465): one engine, a policy worker and a tool worker
-that can each be slow, crash or answer late, a clock, and an operator who can
-interrupt. Invariants: no tool starts without a pass for that call; no
-result is released without its record; an answer for a call the engine has
-moved past changes nothing; a call is dispatched at most once. Liveness under
-a fair clock: every call is answered. `spec/HarnessMail.tla` arrives with
-subagents (#478).
+Checked with TLC on 18 December 2026 (numbers in the
+[assurance guide](../guide/assurance.md#the-harness-protocols)). Each
+model's mutants fail the property their comment names, and each probe
+reaches its state. The models are about the design, not a refinement of
+the Rust.
+
+| Model | What it checks | Issue |
+|---|---|---|
+| `spec/HarnessSite.tla` | One engine following `turn::step`, a policy worker that is slow, out of order or dead, an operator who answers an ask or interrupts, a tool worker whose results may come after an interrupt, a clock. No tool starts without a pass for that call at its own consult; no result is released without its record; an answer about a consult the engine has moved past changes nothing; a call is dispatched at most once; every transition a pass allows stands on a pass (an undecided site never passes); a late result is never released. Liveness: every turn ends, even with the policy worker dead. | #465 |
+| `spec/HarnessMail.tla` | Spawn and return as judged calls; a child's grants never exceed its parent's; mail delivered only when the recipient's next request is assembled, never mid-call, at most once, oldest first; a full box refuses the sender and nothing is dropped; mail to a finished agent bounces. | #478 |
+| `spec/HarnessJournal.tla` | Several calls, crashes that may tear the line being written, a lost file. Every call that ran has a whole, synced intent line; no call runs twice; resume never reports a call that ran as not run; a missing journal is no history, not a clean session; identities are never reused. The single dispatch boundary stays `NativeRead.tla`'s (#452). | #470 |
+| `spec/HarnessEdit.tla` | The simplified edit: new bytes computed from the bytes the model read, a digest re-check, a synced temporary file and a rename, a crash at any moment. The file is never torn; the splice is always on bytes the model read; in a single-writer work tree no edit is lost. With an outside writer, every loss lies in the re-check-to-rename window (probe `WindowLoss`): the re-check narrows that window and cannot close it, so the run's work tree must have one writer. | #455 |
+
+**Finding: answers must name their consult.** `HarnessSite`'s mutant
+`AsShipped` is the scaffold's matching (`engine/turns.rs::verdict`: the
+site, and the call where the phase has one). TLC refutes it in five
+steps: a prompt is interrupted at prompt-submit, a second prompt is
+submitted, and the policy worker's late pass for the first opens the
+second turn. The same holds for a late stop answer after a refused stop
+continued the turn. The kernel's `Prompted` and `StopJudged` carry no
+identity, so `reject_identity` cannot see this. The obligation, for #483
+before the engine is wired: every `Consult` carries a token, every
+verdict names the token it answers, and the engine accepts only the
+verdict for the consult it is waiting on. The design configuration binds
+answers that way and passes.
+
+**Assumption the models make explicit.** The engine has no deadline while
+a call runs (`Running` ignores `Expired`), so a turn ends only because
+every dispatched call returns: the edge's supervisor (#456) must turn a
+dead or timed-out tool into an error return.
 
 ### 3a. Policy-side kernels (theorems first; proved 18 December 2026)
 
@@ -473,3 +496,9 @@ in-process subagents work (#458 after #478). Verus was dropped (owner,
   #474; it lives beside the other requirement facts) and
   `rulescope::kind::{kind_fact, in_kind_scope}`, with `flow_adds_no_pass`
   over `guard::call::decide_all`. Section 3a.
+- 2026-12-18: The protocol models were checked (#465, #478, #470, #455).
+  `HarnessSite` found that the scaffold takes a late prompt-submit or stop
+  answer from an earlier consult for the current one; verdicts must name
+  their consult's token (obligation on #483). `HarnessEdit` showed the
+  simplified edit's re-check cannot close the window before the rename
+  against an outside writer, so the run's work tree has one writer.
