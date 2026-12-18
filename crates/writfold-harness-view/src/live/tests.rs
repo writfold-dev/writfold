@@ -68,15 +68,12 @@ fn committed_rows_are_written_once_and_the_painted_region_follows_by_patches() {
     let all = text.join("\n");
     assert!(all.starts_with("❯ Restore the 5 ms default"), "{all}");
     assert!(
-        all.contains("✗ refused at pre-tool: rule guidelines-first"),
+        all.contains("✗ refused at pre-tool by rule guidelines-first"),
         "{all}"
     );
-    assert!(all.contains("  next: read docs/rust.md"), "{all}");
+    assert!(all.contains("next: read docs/rust.md"), "{all}");
     assert!(all.contains("● Edit(src/config.rs)"), "{all}");
-    assert!(
-        all.contains("✗ refused at stop: rule finish-with-gates"),
-        "{all}"
-    );
+    assert!(all.contains("✗ refused at stop"), "{all}");
     assert!(all.contains("record=ledger:kb gate run unit"), "{all}");
     assert!(painted.is_empty(), "everything settled: {painted:?}");
     for width in text.iter().map(|row| row.chars().count()) {

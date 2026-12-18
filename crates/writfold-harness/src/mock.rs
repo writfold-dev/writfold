@@ -8,7 +8,7 @@ use crate::{
     event::Released,
     id::AgentId,
     port::{Asked, Model, ModelStep, Policy, Tools},
-    site::{Site, Verdict},
+    site::{Parts, Site, Verdict},
     tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool},
 };
 use std::collections::{BTreeMap, VecDeque};
@@ -55,6 +55,9 @@ pub struct Owed {
     pub until: &'static str,
     pub reason: &'static str,
     pub fix: &'static str,
+    /// The rule's id, what it owes and its file, as Core's judged row has
+    /// them; none shows the refusal as its sentence alone.
+    pub rule: Option<[&'static str; 3]>,
 }
 
 /// A policy that refuses by table and records every call it is shown.
@@ -87,7 +90,17 @@ impl Policy for MockPolicy {
         let named = call.map(|asked| format!("{} {}", asked.tool, asked.subject));
         self.asked.push((site, named.clone()));
         if let Some(row) = self.unmet(site, agent, call) {
-            return Verdict::deny(row.reason, row.fix);
+            let mut verdict = Verdict::deny(row.reason, row.fix);
+            verdict.parts = row.rule.map(|[rule, owes, file]| {
+                Box::new(Parts {
+                    rule: Some(rule.to_owned()),
+                    owes: Some(owes.to_owned()),
+                    file: Some(file.to_owned()),
+                    deny: false,
+                    times: 1,
+                })
+            });
+            return verdict;
         }
         match (site, named) {
             (Site::PostTool | Site::SubagentReturn, Some(name)) => {

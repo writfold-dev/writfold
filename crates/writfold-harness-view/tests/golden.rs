@@ -192,3 +192,32 @@ fn no_source_of_the_view_reads_a_clock_or_the_environment() -> Result<(), Box<dy
     }
     Ok(())
 }
+
+#[test]
+fn every_refusal_ends_in_exactly_one_next_row() -> Result<(), Box<dyn std::error::Error>> {
+    for (name, tape) in all() {
+        for width in [100, 60] {
+            let rows = play(&tape, room(width)).pager;
+            let text: Vec<&str> = rows.iter().map(|line| line.text.as_str()).collect();
+            let refusals = text
+                .iter()
+                .filter(|row| row.contains("✗ refused at"))
+                .count();
+            let nexts = text
+                .iter()
+                .filter(|row| row.trim_start().starts_with("next:"))
+                .count();
+            assert_eq!(refusals, nexts, "{name} at {width}");
+            for (at, row) in text.iter().enumerate() {
+                if row.contains("✗ refused at") {
+                    let after = text.get(at + 1..).unwrap_or_default();
+                    let end = after
+                        .iter()
+                        .position(|row| row.trim_start().starts_with("next:"));
+                    assert!(end.is_some(), "{name} at {width}: no next row after {row}");
+                }
+            }
+        }
+    }
+    Ok(())
+}

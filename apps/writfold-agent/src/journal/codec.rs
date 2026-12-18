@@ -48,8 +48,13 @@ fn verdict(verdict: &Verdict) -> Value {
     let injected: Vec<Value> = (verdict.injected.iter())
         .map(|row| json!({"source": row.source, "text": row.text, "required": row.required}))
         .collect();
+    let parts = (verdict.parts.as_ref()).map(|parts| {
+        json!({"rule": parts.rule, "owes": parts.owes, "file": parts.file,
+               "deny": parts.deny, "times": parts.times})
+    });
     json!({"decision": decision_name(verdict.decision), "reason": verdict.reason,
-           "fix": verdict.fix, "injected": injected, "record": verdict.record})
+           "fix": verdict.fix, "injected": injected, "record": verdict.record,
+           "parts": parts})
 }
 
 fn outcome(outcome: &Outcome) -> Value {

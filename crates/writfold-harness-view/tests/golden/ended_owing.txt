@@ -1,143 +1,190 @@
 ######## 100
-== scrollback (14 rows)
+== scrollback (18 rows)
 B|❯ finish
  :ddSSSSSS
  |
- |● Edit(src/config.rs)
- :bbSSSS
- |  ⎿ # coverage=unknown record=ledger:5
- :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |
- |✗ refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
- |
- |✗ refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
- |
- |✗ refused at stop: rule finish-with-gates: owed
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |✗ refused at stop
+ :bbbbbbbbbbbbbbbbb
+ |  writfold guard rule finish-with-gates: owes: gate unit [open]; the turn continues at most 2 times,
+ |  then ends with this owed
+ :ff
  |  next: writfold kb gate run unit
  :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ ✗ refused at pre-tool
+ :ffffbbbbbbbbbbbbbbbbbbbbb
+ |    this call owes the skill rust: the harness loaded it, recorded it and put it in your context;
+ |    decide again with it
+ :ffff
+ |    next: retry the call if the skill still calls for it
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |
+ |● Edit(docs/a-very-long-path/that/keeps/going/and/going/until/it/has/to/wrap/under/its/own/text.md)
+ :bbSSSS
+ |  ⎿ ✗ refused at pre-tool
+ :ffffbbbbbbbbbbbbbbbbbbbbb
+ |    the pre-tool site did not answer before its deadline; an undecided site never passes
+ |    next: none named
+ :wwwwwwwwwwwwwwwwwwww
  |
 == live (0 rows)
-== pager (9 rows)
+== pager (14 rows)
 B|❯ finish
  :ddSSSSSS
- |● Edit(src/config.rs)
- :bbSSSS
- |  ⎿ # coverage=unknown record=ledger:5
- :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |✗ refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
- |✗ refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
- |✗ refused at stop: rule finish-with-gates: owed
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |✗ refused at stop
+ :bbbbbbbbbbbbbbbbb
+ |  writfold guard rule finish-with-gates: owes: gate unit [open]; the turn continues at most 2 times,
+ |  then ends with this owed
+ :ff
  |  next: writfold kb gate run unit
  :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ ✗ refused at pre-tool
+ :ffffbbbbbbbbbbbbbbbbbbbbb
+ |    this call owes the skill rust: the harness loaded it, recorded it and put it in your context;
+ |    decide again with it
+ :ffff
+ |    next: retry the call if the skill still calls for it
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |● Edit(docs/a-very-long-path/that/keeps/going/and/going/until/it/has/to/wrap/under/its/own/text.md)
+ :bbSSSS
+ |  ⎿ ✗ refused at pre-tool
+ :ffffbbbbbbbbbbbbbbbbbbbbb
+ |    the pre-tool site did not answer before its deadline; an undecided site never passes
+ |    next: none named
+ :wwwwwwwwwwwwwwwwwwww
 ######## 60
-== scrollback (16 rows)
+== scrollback (22 rows)
 B|❯ finish
  :ddSSSSSS
  |
- |● Edit(src/config.rs)
- :bbSSSS
- |  ⎿ # coverage=unknown record=ledger:5
- :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |
- |✗ refused at pre-tool: rule guidelines-first: read
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  docs/rust.md before editing
- :ffbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
- |
- |✗ refused at pre-tool: rule guidelines-first: read
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  docs/rust.md before editing
- :ffbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
- |
- |✗ refused at stop: rule finish-with-gates: owed
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |✗ refused at stop
+ :bbbbbbbbbbbbbbbbb
+ |  writfold guard rule finish-with-gates: owes: gate unit
+ |  [open]; the turn continues at most 2 times, then ends with
+ :ff
+ |  this owed
+ :ff
  |  next: writfold kb gate run unit
  :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ ✗ refused at pre-tool
+ :ffffbbbbbbbbbbbbbbbbbbbbb
+ |    this call owes the skill rust: the harness loaded it,
+ |    recorded it and put it in your context; decide again
+ :ffff
+ |    with it
+ :ffff
+ |    next: retry the call if the skill still calls for it
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |
+ |● Edit(docs/a-very-long-path/that/keeps/going/and/going/unti
+ :bbSSSS
+ |  l/it/has/to/wrap/under/its/own/text.md)
+ :ff
+ |  ⎿ ✗ refused at pre-tool
+ :ffffbbbbbbbbbbbbbbbbbbbbb
+ |    the pre-tool site did not answer before its deadline; an
+ |    undecided site never passes
+ :ffff
+ |    next: none named
+ :wwwwwwwwwwwwwwwwwwww
  |
 == live (0 rows)
-== pager (11 rows)
+== pager (18 rows)
 B|❯ finish
  :ddSSSSSS
- |● Edit(src/config.rs)
- :bbSSSS
- |  ⎿ # coverage=unknown record=ledger:5
- :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |✗ refused at pre-tool: rule guidelines-first: read
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  docs/rust.md before editing
- :ffbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
- |✗ refused at pre-tool: rule guidelines-first: read
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  docs/rust.md before editing
- :ffbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
- |✗ refused at stop: rule finish-with-gates: owed
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |✗ refused at stop
+ :bbbbbbbbbbbbbbbbb
+ |  writfold guard rule finish-with-gates: owes: gate unit
+ |  [open]; the turn continues at most 2 times, then ends with
+ :ff
+ |  this owed
+ :ff
  |  next: writfold kb gate run unit
  :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ ✗ refused at pre-tool
+ :ffffbbbbbbbbbbbbbbbbbbbbb
+ |    this call owes the skill rust: the harness loaded it,
+ |    recorded it and put it in your context; decide again
+ :ffff
+ |    with it
+ :ffff
+ |    next: retry the call if the skill still calls for it
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |● Edit(docs/a-very-long-path/that/keeps/going/and/going/unti
+ :bbSSSS
+ |  l/it/has/to/wrap/under/its/own/text.md)
+ :ff
+ |  ⎿ ✗ refused at pre-tool
+ :ffffbbbbbbbbbbbbbbbbbbbbb
+ |    the pre-tool site did not answer before its deadline; an
+ |    undecided site never passes
+ :ffff
+ |    next: none named
+ :wwwwwwwwwwwwwwwwwwww
 ######## ascii
-== scrollback (14 rows)
+== scrollback (18 rows)
 B|> finish
  :ddSSSSSS
  |
- |* Edit(src/config.rs)
- :bbSSSS
- |  | # coverage=unknown record=ledger:5
- :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |
- |x refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
- |
- |x refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
- |
- |x refused at stop: rule finish-with-gates: owed
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |x refused at stop
+ :bbbbbbbbbbbbbbbbb
+ |  writfold guard rule finish-with-gates: owes: gate unit [open]; the turn continues at most 2 times,
+ |  then ends with this owed
+ :ff
  |  next: writfold kb gate run unit
  :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |
+ |* Edit(src/config.rs)
+ :bbSSSS
+ |  | x refused at pre-tool
+ :ffffbbbbbbbbbbbbbbbbbbbbb
+ |    this call owes the skill rust: the harness loaded it, recorded it and put it in your context;
+ |    decide again with it
+ :ffff
+ |    next: retry the call if the skill still calls for it
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |
+ |* Edit(docs/a-very-long-path/that/keeps/going/and/going/until/it/has/to/wrap/under/its/own/text.md)
+ :bbSSSS
+ |  | x refused at pre-tool
+ :ffffbbbbbbbbbbbbbbbbbbbbb
+ |    the pre-tool site did not answer before its deadline; an undecided site never passes
+ |    next: none named
+ :wwwwwwwwwwwwwwwwwwww
  |
 == live (0 rows)
-== pager (9 rows)
+== pager (14 rows)
 B|> finish
  :ddSSSSSS
- |* Edit(src/config.rs)
- :bbSSSS
- |  | # coverage=unknown record=ledger:5
- :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |x refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
- |x refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
- |x refused at stop: rule finish-with-gates: owed
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |x refused at stop
+ :bbbbbbbbbbbbbbbbb
+ |  writfold guard rule finish-with-gates: owes: gate unit [open]; the turn continues at most 2 times,
+ |  then ends with this owed
+ :ff
  |  next: writfold kb gate run unit
  :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |* Edit(src/config.rs)
+ :bbSSSS
+ |  | x refused at pre-tool
+ :ffffbbbbbbbbbbbbbbbbbbbbb
+ |    this call owes the skill rust: the harness loaded it, recorded it and put it in your context;
+ |    decide again with it
+ :ffff
+ |    next: retry the call if the skill still calls for it
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |* Edit(docs/a-very-long-path/that/keeps/going/and/going/until/it/has/to/wrap/under/its/own/text.md)
+ :bbSSSS
+ |  | x refused at pre-tool
+ :ffffbbbbbbbbbbbbbbbbbbbbb
+ |    the pre-tool site did not answer before its deadline; an undecided site never passes
+ |    next: none named
+ :wwwwwwwwwwwwwwwwwwww

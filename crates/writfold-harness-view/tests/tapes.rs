@@ -2,7 +2,7 @@
 use writfold_harness::{
     event::View,
     id::{AgentId, CallId},
-    site::Site,
+    site::{Parts, Site},
     tool::Status,
     turn::Ended,
 };
@@ -79,14 +79,33 @@ pub fn finish(call: u64, status: Status, trailer: &str) -> Step {
     })
 }
 
-pub fn refused(call: Option<u64>, site: Site, reason: &str, fix: Option<&str>) -> Step {
+/// A refusal of a call that never started: only the refusal carries its head.
+pub fn refused(
+    head: Option<(&str, &str)>,
+    site: Site,
+    reason: &str,
+    fix: Option<&str>,
+    parts: Option<Parts>,
+) -> Step {
     v(View::Refused {
         agent: MAIN,
-        call: call.map(CallId),
+        call: head.map(|_| CallId(4)),
         site,
         reason: reason.into(),
         fix: fix.map(Into::into),
+        head: head.map(|(tool, subject)| (tool.to_owned(), subject.to_owned())),
+        parts,
     })
+}
+
+pub fn parts(rule: &str, owes: Option<&str>, file: &str, deny: bool, times: u32) -> Parts {
+    Parts {
+        rule: Some(rule.into()),
+        owes: owes.map(Into::into),
+        file: Some(file.into()),
+        deny,
+        times,
+    }
 }
 
 pub fn ended(agent: AgentId, how: Ended) -> Step {
@@ -133,28 +152,72 @@ fn run_streaming() -> Vec<Step> {
     tape
 }
 
+const SENTENCE: &str = "writfold guard rule guidelines-first (deny): owes: a read of docs/rust.md, reported by the harness; next: read docs/rust.md (rule: .writfold/guards/guidelines-first.toml)";
+const GUIDE: &str = ".writfold/guards/guidelines-first.toml";
+
+fn owed(times: u32) -> Step {
+    refused(
+        Some(("edit", "src/config.rs")),
+        Site::PreTool,
+        SENTENCE,
+        Some("read docs/rust.md"),
+        Some(parts(
+            "guidelines-first",
+            Some("a read of docs/rust.md, reported by the harness"),
+            GUIDE,
+            false,
+            times,
+        )),
+    )
+}
+
+fn deny(times: u32) -> Step {
+    refused(
+        Some(("run", "git push origin main")),
+        Site::PreTool,
+        "writfold guard rule no-push (deny): owes: never; (rule: .writfold/guards/no-push.toml)",
+        Some("none for an agent: rule no-push denies this call; choose another call"),
+        Some(parts(
+            "no-push",
+            Some("never"),
+            ".writfold/guards/no-push.toml",
+            true,
+            times,
+        )),
+    )
+}
+
+/// An owed refusal shown twice; a rule's own deny shown twice.
 fn refusals() -> Vec<Step> {
-    let fix = "read docs/rust.md";
+    vec![owed(1), owed(2), deny(1), deny(2)]
+}
+
+/// A stop refusal, a call the host met itself, and a refusal with no parts.
+fn other_refusals() -> Vec<Step> {
     vec![
-        start(MAIN, 4, "edit", "src/config.rs"),
-        refused(
-            Some(4),
-            Site::PreTool,
-            "rule guidelines-first: read docs/rust.md before editing",
-            Some(fix),
-        ),
-        finish(4, Status::Error, "# coverage=unknown record=ledger:5"),
-        refused(
-            Some(4),
-            Site::PreTool,
-            "rule guidelines-first: read docs/rust.md before editing",
-            Some(fix),
-        ),
         refused(
             None,
             Site::Stop,
-            "rule finish-with-gates: owed",
+            "writfold guard rule finish-with-gates: owes: gate unit [open]; the turn continues at most 2 times, then ends with this owed",
             Some("writfold kb gate run unit"),
+            None,
+        ),
+        refused(
+            Some(("edit", "src/config.rs")),
+            Site::PreTool,
+            "this call owes the skill rust: the harness loaded it, recorded it and put it in your context; decide again with it",
+            Some("retry the call if the skill still calls for it"),
+            None,
+        ),
+        refused(
+            Some((
+                "edit",
+                "docs/a-very-long-path/that/keeps/going/and/going/until/it/has/to/wrap/under/its/own/text.md",
+            )),
+            Site::PreTool,
+            "the pre-tool site did not answer before its deadline; an undecided site never passes",
+            None,
+            None,
         ),
     ]
 }
@@ -207,6 +270,10 @@ pub fn all() -> Vec<(&'static str, Vec<Step>)> {
             concat(vec![vec![prompt("edit")], edit_applied()]),
         ),
         ("refusals", concat(vec![vec![prompt("edit")], refusals()])),
+        (
+            "refusals_other",
+            concat(vec![vec![prompt("edit")], other_refusals()]),
+        ),
         ("host_block", concat(vec![host_block()])),
         ("agent_rows", concat(vec![vec![prompt("go")], busy.clone()])),
         ("agent_list", concat(vec![busy.clone(), key(Key::Down)])),
@@ -224,7 +291,7 @@ pub fn all() -> Vec<(&'static str, Vec<Step>)> {
             "ended_owing",
             concat(vec![
                 vec![prompt("finish")],
-                refusals(),
+                other_refusals(),
                 vec![ended(MAIN, Ended::Unsettled)],
             ]),
         ),

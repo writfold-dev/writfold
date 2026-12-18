@@ -2,7 +2,7 @@
 use writfold_harness::{
     event::View,
     id::{AgentId, CallId},
-    site::Site,
+    site::{Parts, Site},
     tool::Status,
     turn::Ended,
 };
@@ -19,6 +19,22 @@ pub enum BlockKind {
     Host,
 }
 
+/// What a refusal block shows: where, why, the parts of Core's judged rows
+/// and the one next step (#558).
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Refusal {
+    /// The site's name: `pre-tool`, `stop`.
+    pub site: String,
+    /// Core's whole sentence, as the model was given it.
+    pub reason: String,
+    /// The one next step, as the model was given it.
+    pub fix: Option<String>,
+    /// `Tool(subject)` of the refused call; none for a stop, a session
+    /// start or a prompt.
+    pub head: Option<String>,
+    pub parts: Option<Parts>,
+}
+
 /// One piece of the transcript.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Block {
@@ -32,6 +48,8 @@ pub struct Block {
     /// The closing line: a result's trailer, a refusal's fix.
     pub tail: String,
     pub failed: bool,
+    /// Set on a refusal block.
+    pub refusal: Option<Refusal>,
     /// Whether the block can still change. A closed block never reopens.
     pub open: bool,
     /// Bumped on every change, so a layout can be reused while it holds.
@@ -105,6 +123,7 @@ fn block(agent: AgentId, kind: BlockKind, head: String, open: bool) -> Block {
         body: String::new(),
         tail: String::new(),
         failed: false,
+        refusal: None,
         open,
         rev: 0,
         lines: 0,
@@ -262,6 +281,8 @@ impl Scene {
                 site,
                 reason,
                 fix,
+                head,
+                parts,
                 ..
             } => {
                 if *site == Site::Stop {
@@ -269,11 +290,15 @@ impl Scene {
                     let what = fix.clone().unwrap_or_else(|| reason.clone());
                     self.owed.push((*agent, what));
                 }
-                let head = format!("refused at {}: {reason}", site.name());
-                let mut fresh = block(*agent, BlockKind::Refusal, head, false);
-                fresh.tail = fix
-                    .as_ref()
-                    .map_or_else(String::new, |fix| format!("next: {fix}"));
+                let mut fresh = block(*agent, BlockKind::Refusal, String::new(), false);
+                fresh.refusal = Some(Refusal {
+                    site: site.name().to_owned(),
+                    reason: reason.clone(),
+                    fix: fix.clone(),
+                    head: (head.as_ref())
+                        .map(|(tool, subject)| format!("{}({subject})", title(tool))),
+                    parts: parts.clone(),
+                });
                 self.push(fresh);
             }
             View::Notice { agent, text } => {
@@ -311,6 +336,8 @@ mod tests {
             site: Site::Stop,
             reason: "owed".into(),
             fix: Some(fix.into()),
+            head: None,
+            parts: None,
         }
     }
 

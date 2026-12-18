@@ -88,6 +88,11 @@ pub fn policy() -> MockPolicy {
                 until: "read docs/rust.md",
                 reason: "rule guidelines-first: an edit to **/*.rs owes a whole read of docs/rust.md since the last cut",
                 fix: "read docs/rust.md",
+                rule: Some([
+                    "guidelines-first",
+                    "a whole read of docs/rust.md since the last cut",
+                    ".writfold/guards/guidelines-first.toml",
+                ]),
             },
             Owed {
                 site: Site::Stop,
@@ -97,6 +102,7 @@ pub fn policy() -> MockPolicy {
                 until: "kb gate run unit",
                 reason: "rule finish-with-gates: step fix owes gate unit [open]",
                 fix: "kb gate run unit",
+                rule: None,
             },
         ],
         ..MockPolicy::default()

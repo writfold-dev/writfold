@@ -158,6 +158,23 @@ pub struct Injection {
     pub required: bool,
 }
 
+/// A refusal's parts, as fields of Core's judged rows (#558). Nothing is
+/// cut out of a sentence: a part Core did not state is `None`, and the
+/// view prints Core's whole sentence in its place.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Parts {
+    /// The refusing rules' ids, comma separated.
+    pub rule: Option<String>,
+    /// What is owed, as the rules state it.
+    pub owes: Option<String>,
+    /// The rules' files.
+    pub file: Option<String>,
+    /// A rule's own deny, which no answer lifts; false for something owed.
+    pub deny: bool,
+    /// How many times this same call was refused, this one included.
+    pub times: u32,
+}
+
 /// One site's answer. The decision type is Core's: this crate adds none.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Verdict {
@@ -171,6 +188,8 @@ pub struct Verdict {
     pub injected: Vec<Injection>,
     /// The record this site wrote, when it records.
     pub record: Option<String>,
+    /// The refusal's parts, when Core's judged rows gave them.
+    pub parts: Option<Box<Parts>>,
 }
 
 impl Verdict {
@@ -181,6 +200,7 @@ impl Verdict {
             fix: None,
             injected: Vec::new(),
             record: None,
+            parts: None,
         }
     }
 
@@ -200,6 +220,7 @@ impl Verdict {
             fix: Some(fix.to_owned()),
             injected: Vec::new(),
             record: None,
+            parts: None,
         }
     }
 
@@ -217,6 +238,7 @@ impl Verdict {
             ),
             injected: Vec::new(),
             record: None,
+            parts: None,
         }
     }
 }

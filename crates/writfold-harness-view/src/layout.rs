@@ -137,16 +137,16 @@ pub fn text_line(index: usize, row: &str) -> Line {
 /// How a block's rows are drawn: the first row's gutter and its tone,
 /// the later rows' gutter, the text's tone and the rows' background.
 #[derive(Clone, Copy)]
-struct Look<'a> {
-    first: &'a str,
-    rest: &'a str,
-    gutter: Tone,
-    tone: Tone,
-    fill: Fill,
+pub(crate) struct Look<'a> {
+    pub(crate) first: &'a str,
+    pub(crate) rest: &'a str,
+    pub(crate) gutter: Tone,
+    pub(crate) tone: Tone,
+    pub(crate) fill: Fill,
 }
 
 impl<'a> Look<'a> {
-    fn new(first: &'a str, rest: &'a str, gutter: Tone, tone: Tone) -> Self {
+    pub(crate) fn new(first: &'a str, rest: &'a str, gutter: Tone, tone: Tone) -> Self {
         Look {
             first,
             rest,
@@ -157,7 +157,7 @@ impl<'a> Look<'a> {
     }
 }
 
-fn rows(out: &mut Vec<Line>, look: Look<'_>, text: &str, room: Room) {
+pub(crate) fn rows(out: &mut Vec<Line>, look: Look<'_>, text: &str, room: Room) {
     let inner = room
         .width
         .saturating_sub(look.first.chars().map(room.measure).sum());
@@ -174,7 +174,7 @@ fn rows(out: &mut Vec<Line>, look: Look<'_>, text: &str, room: Room) {
 /// A head row `● Tool(subject) rest`: the glyph in `glyph`, the tool's
 /// name bold, its subject plain, anything after it dim. A head that is
 /// not of that shape is plain after its glyph.
-fn head(out: &mut Vec<Line>, glyph: (&str, Tone), text: &str, room: Room) {
+pub(crate) fn head(out: &mut Vec<Line>, glyph: (&str, Tone), text: &str, room: Room) {
     let start = out.len();
     rows(
         out,
@@ -310,22 +310,7 @@ fn laid(block: &Block, room: Room, shown_rows: usize) -> Vec<Line> {
                 );
             }
         }
-        BlockKind::Refusal => {
-            rows(
-                &mut out,
-                Look::new("✗ ", "  ", Tone::Bad, Tone::Bad),
-                &block.head,
-                room,
-            );
-            if !block.tail.is_empty() {
-                rows(
-                    &mut out,
-                    Look::new("  ", "  ", Tone::Warn, Tone::Warn),
-                    &block.tail,
-                    room,
-                );
-            }
-        }
+        BlockKind::Refusal => out.extend(crate::refusal::lines(block, room)),
         BlockKind::Notice => {
             rows(
                 &mut out,

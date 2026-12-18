@@ -6,7 +6,7 @@
 use crate::{
     engine::Permit,
     id::{AgentId, CallId, Consult},
-    site::{Site, Verdict},
+    site::{Parts, Site, Verdict},
     tool::{Call, Kind, Outcome, Status},
     turn::Ended,
 };
@@ -144,6 +144,11 @@ pub enum View {
         site: Site,
         reason: String,
         fix: Option<String>,
+        /// The refused call's tool and subject, when a call was refused:
+        /// it never started, so this is the only place its head exists.
+        head: Option<(String, String)>,
+        /// The refusal's parts, from Core's judged rows (#558).
+        parts: Option<Parts>,
     },
     Notice {
         agent: AgentId,

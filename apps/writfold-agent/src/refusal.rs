@@ -6,6 +6,7 @@
 //! made here; `native::policy::escalate` decides what a repeat becomes.
 use serde_json::Value;
 use writfold_core::native::policy::Refusal;
+use writfold_harness::site::Parts;
 use writfold_kb::guard::site::Sited;
 
 /// Whether the refusal is something owed or a rule's own deny. Owed: a
@@ -29,6 +30,40 @@ pub fn kind(sited: &Sited) -> Refusal {
                 .is_some_and(|ways| !ways.is_empty())
         });
     if owed { Refusal::Owed } else { Refusal::Rule }
+}
+
+/// The refusal's parts, as fields of the refusing rules' judged rows: ids,
+/// what they owe, their files. Nothing is read out of a sentence. `None`
+/// when no rule refused (a delivery denial, an undecided site); a part the
+/// rows do not state is `None` and the view prints Core's sentence for it.
+/// `times` is how often this same call was refused, this one included.
+pub fn parts(sited: &Sited, times: u32) -> Option<Box<Parts>> {
+    let refusing: Vec<&Value> = (sited.rules.iter())
+        .filter(|row| row["effect"] != "pass")
+        .collect();
+    if refusing.is_empty() {
+        return None;
+    }
+    let joined = |items: Vec<&str>, by: &str| (!items.is_empty()).then(|| items.join(by));
+    let ids = refusing
+        .iter()
+        .filter_map(|row| row["id"].as_str())
+        .collect();
+    let files = refusing
+        .iter()
+        .filter_map(|row| row["path"].as_str())
+        .collect();
+    let owes = (refusing.iter())
+        .flat_map(|row| row["owes"].as_array().into_iter().flatten())
+        .filter_map(Value::as_str)
+        .collect();
+    Some(Box::new(Parts {
+        rule: joined(ids, ", "),
+        owes: joined(owes, "; "),
+        file: joined(files, ", "),
+        deny: kind(sited) == Refusal::Rule,
+        times,
+    }))
 }
 
 /// A stop refusal's count as the harness bounds it: Core's `block N of M
@@ -182,6 +217,28 @@ mod tests {
             next(&sited(&["owes: gate unit [open]"], vec![row])),
             "writfold kb gate run unit"
         );
+    }
+
+    #[test]
+    fn the_parts_are_the_judged_rows_fields_and_sit_inside_core_s_sentence() {
+        let sentence = "writfold guard rule lookup (deny): owes: a read of docs; next: run `x` (rule: .writfold/guards/lookup.toml)";
+        let row = json!({"id": "lookup", "path": ".writfold/guards/lookup.toml", "effect": "deny",
+            "owes": ["a read of docs"],
+            "way_past": [{"actor": "agent", "kind": "meet", "command": "x"}]});
+        let refused = sited(&[sentence], vec![row]);
+        let parts = parts(&refused, 2).unwrap_or_default();
+        assert_eq!(parts.rule.as_deref(), Some("lookup"));
+        assert_eq!(parts.owes.as_deref(), Some("a read of docs"));
+        assert_eq!(parts.file.as_deref(), Some(".writfold/guards/lookup.toml"));
+        assert!(!parts.deny);
+        assert_eq!(parts.times, 2);
+        for part in [&parts.rule, &parts.owes, &parts.file]
+            .into_iter()
+            .flatten()
+        {
+            assert!(sentence.contains(part.as_str()), "{part}");
+        }
+        assert!(super::parts(&sited(&["delivery"], vec![]), 1).is_none());
     }
 
     #[test]
