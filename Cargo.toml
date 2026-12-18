@@ -8,6 +8,8 @@ members = [
     "crates/writfold-kb",
     "crates/writfold-app",
     "crates/writfold-tui",
+    "crates/writfold-harness",
+    "crates/writfold-harness-view",
     "apps/writfold",
     "apps/writfold-agent",
 ]

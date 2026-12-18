@@ -1,0 +1,27 @@
+//! What the harness shows, as plain data (scaffold for #453).
+//!
+//! The engine tells a presentation what changed ([`View`] values). This
+//! crate turns them into a [`scene::Scene`], lays the scene out into
+//! [`line::Line`]s, and says which lines go where:
+//!
+//! - **Committed** lines belong to blocks that can no longer change. They
+//!   are written once, into the terminal's own scrollback, and are never
+//!   repainted.
+//! - **Live** lines are the small region at the bottom that still changes:
+//!   the open blocks and the agent rows. Only this region is diffed
+//!   ([`damage::diff`]) and repainted, at most once per frame interval
+//!   ([`clock::FrameClock`]).
+//!
+//! Nothing here touches a terminal, a clock or a thread, so a recorded list
+//! of views lays out to the same lines every time.
+//!
+//! [`View`]: writfold_harness::event::View
+#![forbid(unsafe_code)]
+
+pub mod cache;
+pub mod clock;
+pub mod damage;
+pub mod layout;
+pub mod line;
+pub mod live;
+pub mod scene;

@@ -1004,6 +1004,8 @@ dependencies = [
  "ratatui",
  "unicode-segmentation",
  "unicode-width 0.2.0",
+ "writfold-harness",
+ "writfold-harness-view",
  "writfold-kb",
 ]
 
@@ -1022,6 +1024,20 @@ version = "0.6.0-dev.80"
 [[package]]
 name = "writfold-domain"
 version = "0.6.0-dev.80"
+
+[[package]]
+name = "writfold-harness"
+version = "0.1.0-dev.0"
+dependencies = [
+ "writfold-core",
+]
+
+[[package]]
+name = "writfold-harness-view"
+version = "0.1.0-dev.0"
+dependencies = [
+ "writfold-harness",
+]
 
 [[package]]
 name = "writfold-kb"

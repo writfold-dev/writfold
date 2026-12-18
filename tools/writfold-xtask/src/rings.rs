@@ -48,7 +48,14 @@ pub fn place(name: &str) -> Option<Place> {
         ),
         "writfold-app" | "writfold-tui" => (Presentation, &["writfold-kb"]),
         "writfold" => (Application, &["writfold-app", "writfold-tui"]),
-        "writfold-agent" => (Application, &["writfold-kb"]),
+        // The harness engine is pure: Core's kernels and nothing else. Core
+        // never depends on it, so Core stays usable under any other harness.
+        "writfold-harness" => (Composition, &["writfold-core"]),
+        "writfold-harness-view" => (Presentation, &["writfold-harness"]),
+        "writfold-agent" => (
+            Application,
+            &["writfold-kb", "writfold-harness", "writfold-harness-view"],
+        ),
         "writfold-xtask" => (Tool, &[]),
         _ => return None,
     };
@@ -158,6 +165,33 @@ mod tests {
             );
         }
         assert!(!kb_dependency("writfold-agent"));
+        Ok(())
+    }
+
+    #[test]
+    fn core_never_depends_on_the_harness() -> Result<(), String> {
+        let harness = place("writfold-harness").ok_or("unclassified harness")?;
+        assert!(harness.permits("writfold-core"));
+        assert!(!harness.permits("writfold-kb"));
+        let view = place("writfold-harness-view").ok_or("unclassified view")?;
+        assert!(view.permits("writfold-harness"));
+        let agent = place("writfold-agent").ok_or("unclassified agent")?;
+        assert!(agent.permits("writfold-harness") && agent.permits("writfold-harness-view"));
+        let core = [
+            "writfold-core",
+            "writfold-domain",
+            "writfold-sources",
+            "writfold-runtime",
+            "writfold-kb",
+            "writfold-app",
+            "writfold-tui",
+            "writfold",
+        ];
+        for name in core {
+            let place = place(name).ok_or("unclassified core package")?;
+            assert!(!place.permits("writfold-harness"), "{name}");
+            assert!(!place.permits("writfold-harness-view"), "{name}");
+        }
         Ok(())
     }
 

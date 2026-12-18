@@ -1,0 +1,216 @@
+//! The scene: what the engine has shown so far, as blocks and agent rows.
+use writfold_harness::{
+    event::View,
+    id::{AgentId, CallId},
+    tool::Status,
+    turn::Ended,
+};
+
+/// What a block is.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum BlockKind {
+    Prompt,
+    Text,
+    Call,
+    Refusal,
+    Notice,
+}
+
+/// One piece of the transcript.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Block {
+    pub agent: AgentId,
+    pub kind: BlockKind,
+    pub call: Option<CallId>,
+    /// The first line: a prompt, `Tool(subject)`, a refusal's reason.
+    pub head: String,
+    /// What streams in: model text, tool output.
+    pub body: String,
+    /// The closing line: a result's trailer, a refusal's fix.
+    pub tail: String,
+    pub failed: bool,
+    /// Whether the block can still change. A closed block never reopens.
+    pub open: bool,
+    /// Bumped on every change, so a layout can be reused while it holds.
+    pub rev: u32,
+}
+
+/// One agent's status row.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AgentRow {
+    pub agent: AgentId,
+    pub parent: Option<AgentId>,
+    pub name: String,
+    pub status: String,
+    pub active: bool,
+}
+
+/// Everything shown.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Scene {
+    pub blocks: Vec<Block>,
+    pub agents: Vec<AgentRow>,
+}
+
+fn title(tool: &str) -> String {
+    let mut letters = tool.chars();
+    letters.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(letters).collect()
+    })
+}
+
+fn ended(how: Ended) -> &'static str {
+    match how {
+        Ended::Settled => "done",
+        Ended::Unsettled => "ended with work owed",
+        Ended::Declined => "prompt refused",
+        Ended::Held => "stopped: a result could not be recorded",
+        Ended::Interrupted => "interrupted",
+    }
+}
+
+fn block(agent: AgentId, kind: BlockKind, head: String, open: bool) -> Block {
+    Block {
+        agent,
+        kind,
+        call: None,
+        head,
+        body: String::new(),
+        tail: String::new(),
+        failed: false,
+        open,
+        rev: 0,
+    }
+}
+
+impl Scene {
+    fn push(&mut self, block: Block) {
+        self.close_text(block.agent);
+        self.blocks.push(block);
+    }
+
+    /// An agent's streaming text ends when anything else of its happens.
+    fn close_text(&mut self, agent: AgentId) {
+        for block in &mut self.blocks {
+            if block.agent == agent && block.kind == BlockKind::Text && block.open {
+                block.open = false;
+                block.rev = block.rev.wrapping_add(1);
+            }
+        }
+    }
+
+    fn status(&mut self, agent: AgentId, status: String, active: bool) {
+        if let Some(row) = self.agents.iter_mut().find(|row| row.agent == agent) {
+            row.status = status;
+            row.active = active;
+        }
+    }
+
+    fn call(&mut self, call: CallId) -> Option<&mut Block> {
+        self.blocks
+            .iter_mut()
+            .rev()
+            .find(|block| block.call == Some(call))
+    }
+
+    fn text(&mut self, agent: AgentId, text: &str) {
+        let streaming = self
+            .blocks
+            .iter_mut()
+            .rev()
+            .find(|block| block.agent == agent && block.kind == BlockKind::Text && block.open);
+        match streaming {
+            Some(block) => {
+                block.body.push_str(text);
+                block.rev = block.rev.wrapping_add(1);
+            }
+            None => {
+                let mut fresh = block(agent, BlockKind::Text, String::new(), true);
+                fresh.body = text.to_owned();
+                self.push(fresh);
+            }
+        }
+        self.status(agent, "writing".to_owned(), true);
+    }
+
+    fn started(&mut self, agent: AgentId, call: CallId, tool: &str, subject: &str) {
+        let head = format!("{}({subject})", title(tool));
+        self.status(agent, head.clone(), true);
+        let mut fresh = block(agent, BlockKind::Call, head, true);
+        fresh.call = Some(call);
+        self.push(fresh);
+    }
+
+    fn output(&mut self, call: CallId, chunk: &str) {
+        if let Some(block) = self.call(call) {
+            block.body.push_str(chunk);
+            block.body.push('\n');
+            block.rev = block.rev.wrapping_add(1);
+        }
+    }
+
+    fn finished(&mut self, call: CallId, status: Status, trailer: &str) {
+        if let Some(block) = self.call(call) {
+            block.tail = trailer.to_owned();
+            block.failed = status != Status::Ok;
+            block.open = false;
+            block.rev = block.rev.wrapping_add(1);
+        }
+    }
+
+    /// Apply one change from the engine.
+    pub fn apply(&mut self, view: &View) {
+        match view {
+            View::AgentAdded {
+                agent,
+                parent,
+                name,
+            } => self.agents.push(AgentRow {
+                agent: *agent,
+                parent: *parent,
+                name: name.clone(),
+                status: "idle".to_owned(),
+                active: false,
+            }),
+            View::AgentStatus { agent, status } => self.status(*agent, status.clone(), true),
+            View::Prompt { agent, text } => {
+                self.push(block(*agent, BlockKind::Prompt, text.clone(), false));
+                self.status(*agent, "thinking".to_owned(), true);
+            }
+            View::Text { agent, text } => self.text(*agent, text),
+            View::CallStarted {
+                agent,
+                call,
+                tool,
+                subject,
+            } => self.started(*agent, *call, tool, subject),
+            View::CallOutput { call, chunk } => self.output(*call, chunk),
+            View::CallFinished {
+                call,
+                status,
+                trailer,
+            } => self.finished(*call, *status, trailer),
+            View::Refused {
+                agent,
+                site,
+                reason,
+                fix,
+                ..
+            } => {
+                let head = format!("refused at {}: {reason}", site.name());
+                let mut fresh = block(*agent, BlockKind::Refusal, head, false);
+                fresh.tail = fix
+                    .as_ref()
+                    .map_or_else(String::new, |fix| format!("next: {fix}"));
+                self.push(fresh);
+            }
+            View::Notice { agent, text } => {
+                self.push(block(*agent, BlockKind::Notice, text.clone(), false));
+            }
+            View::TurnEnded { agent, how } => {
+                self.close_text(*agent);
+                self.status(*agent, ended(*how).to_owned(), false);
+            }
+        }
+    }
+}

@@ -1,0 +1,185 @@
+//! A single-threaded driver: it carries out the engine's commands with
+//! the given ports and feeds what happened back as events.
+//!
+//! Tests and the mock demo use it as is. The interactive edge does the
+//! same work across threads, with [`crate::intake::Intake`] in front of
+//! the engine; the engine cannot tell the difference.
+use crate::{
+    engine::Engine,
+    event::{Command, Event, View},
+    port::{Model, ModelStep, Policy, Tools},
+    tool::{Call, Coverage, Outcome, Receipt, Status},
+};
+use std::collections::VecDeque;
+
+/// What the driver needs from the outside.
+pub struct Ports<'a> {
+    pub model: &'a mut dyn Model,
+    pub policy: &'a mut dyn Policy,
+    pub tools: &'a dyn Tools,
+}
+
+/// Events waiting for the engine, in order.
+#[derive(Debug, Default)]
+pub struct Driver {
+    queue: VecDeque<Event>,
+}
+
+fn missing(call: &Call) -> Outcome {
+    Outcome {
+        status: Status::Error,
+        text: format!("no tool named {}", call.tool),
+        receipt: Receipt {
+            record: None,
+            source: None,
+            coverage: Coverage::Unknown,
+        },
+    }
+}
+
+impl Driver {
+    pub fn push(&mut self, event: Event) {
+        self.queue.push_back(event);
+    }
+
+    pub fn idle(&self) -> bool {
+        self.queue.is_empty()
+    }
+
+    /// Apply one waiting event. `None` when nothing waits.
+    pub fn pump(&mut self, engine: &mut Engine, ports: &mut Ports<'_>) -> Option<Vec<View>> {
+        let event = self.queue.pop_front()?;
+        let mut shown = Vec::new();
+        for command in engine.step(event) {
+            self.carry_out(command, ports, &mut shown);
+        }
+        Some(shown)
+    }
+
+    /// Pump until nothing waits or `fuel` events were applied.
+    pub fn settle(&mut self, engine: &mut Engine, ports: &mut Ports<'_>, fuel: usize) -> Vec<View> {
+        let mut shown = Vec::new();
+        for _ in 0..fuel {
+            match self.pump(engine, ports) {
+                Some(views) => shown.extend(views),
+                None => break,
+            }
+        }
+        shown
+    }
+
+    fn carry_out(&mut self, command: Command, ports: &mut Ports<'_>, shown: &mut Vec<View>) {
+        match command {
+            Command::Show(view) => shown.push(view),
+            Command::Consult {
+                agent, site, call, ..
+            } => {
+                let verdict = ports.policy.consult(site, agent, call.as_ref());
+                self.push(Event::Verdict {
+                    agent,
+                    site,
+                    call: call.map(|asked| asked.id),
+                    verdict,
+                });
+            }
+            Command::Request { agent, released } => {
+                for step in ports.model.next(agent, &released) {
+                    self.push(match step {
+                        ModelStep::Text(text) => Event::ModelText { agent, text },
+                        ModelStep::Call {
+                            tool,
+                            kind,
+                            subject,
+                            args,
+                        } => Event::ModelCall {
+                            agent,
+                            tool,
+                            kind,
+                            subject,
+                            args,
+                        },
+                        ModelStep::Done => Event::ModelDone { agent },
+                    });
+                }
+            }
+            Command::Dispatch { call } => self.run(&call, ports),
+        }
+    }
+
+    fn run(&mut self, call: &Call, ports: &mut Ports<'_>) {
+        let mut chunks = Vec::new();
+        let outcome = match ports.tools.find(&call.tool) {
+            // A tool whose declared kind is not the call's kind does not run.
+            Some(tool) if tool.kind() == call.kind => {
+                tool.run(call, &mut |chunk| chunks.push(chunk.to_owned()))
+            }
+            Some(_) | None => missing(call),
+        };
+        for chunk in chunks {
+            self.push(Event::ToolOutput {
+                call: call.id,
+                chunk,
+            });
+        }
+        self.push(Event::ToolReturned {
+            call: call.id,
+            outcome,
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        id::AgentId,
+        mock::{MockPolicy, ScriptedModel, demo},
+        tool::Kind,
+    };
+
+    /// One call by the main agent, then the end of its turn.
+    fn one_call(tool: &str, kind: Kind) -> Vec<View> {
+        let (mut engine, _) = Engine::new();
+        let mut model = ScriptedModel::default();
+        let call = ModelStep::Call {
+            tool: tool.to_owned(),
+            kind,
+            subject: "src/config.rs".to_owned(),
+            args: String::new(),
+        };
+        model.script(AgentId::MAIN, vec![vec![call]]);
+        let (mut policy, tools) = (MockPolicy::default(), demo::tools());
+        let mut driver = Driver::default();
+        driver.push(Event::Prompt {
+            agent: AgentId::MAIN,
+            text: "go".to_owned(),
+        });
+        let mut ports = Ports {
+            model: &mut model,
+            policy: &mut policy,
+            tools: &tools,
+        };
+        driver.settle(&mut engine, &mut ports, 1_000)
+    }
+
+    fn failed(shown: &[View]) -> usize {
+        shown
+            .iter()
+            .filter(|view| {
+                matches!(view, View::CallFinished { status, .. } if *status == Status::Error)
+            })
+            .count()
+    }
+
+    #[test]
+    fn a_name_outside_the_tool_set_does_not_run() {
+        assert_eq!(failed(&one_call("shell", Kind::Shell)), 1);
+        assert_eq!(failed(&one_call("read", Kind::Read)), 0);
+    }
+
+    #[test]
+    fn a_tool_does_not_run_under_another_kind() {
+        // `read` judged as a read cannot be what runs for a write.
+        assert_eq!(failed(&one_call("read", Kind::Write)), 1);
+    }
+}

@@ -1,0 +1,20 @@
+[package]
+name = "writfold-harness-view"
+description = "Writfold harness presentation model: scene, line layout, live region, damage and frame clock (no terminal IO)"
+version = "0.1.0-dev.0"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Pure: no terminal, clock or thread. The edge paints what `Frame` says.
+[package.metadata.tauten]
+tier = "core"
+layer = "presentation"
+
+[dependencies]
+writfold-harness = { path = "../writfold-harness" }
+
+[lints]
+workspace = true

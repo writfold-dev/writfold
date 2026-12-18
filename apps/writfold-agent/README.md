@@ -16,6 +16,20 @@ writfold-agent --kb "$KB" --run "$RUN"
 writfold-agent --kb "$KB" --run "$RUN" --once
 ```
 
+## The harness demo (mocks only)
+
+```sh
+writfold-agent --demo          # plays in the terminal; q, Esc or Ctrl+C leaves
+writfold-agent --demo --once   # prints the same transcript as plain text
+```
+
+`--demo` plays one canned session through the [harness scaffold](../../docs/rfcs/2026-12-18-harness-machinery.md):
+the engine, the site catalogue, the presentation model and an inline
+terminal surface. The model, the tools and the policy are **mocks**. It
+reads no project, calls no provider and runs no command, and the two
+refusals it shows come from a table in the mock, not from Writfold's
+guards. It exists to exercise the machinery, not to show a capability.
+
 New project? [Start a run with Core](../../README.md#in-one-minute) first.
 `--once` prints the packet and returns Core’s exit code, including **2**
 when required information is missing. It does not change the current run.
