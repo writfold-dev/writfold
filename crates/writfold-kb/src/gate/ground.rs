@@ -26,9 +26,7 @@ use crate::parse::cite::{locator, tokens};
 use crate::session::Session;
 use crate::stale::{self, Checked, Cite, Verdict};
 use writfold_core::gate::{Outcome, Standing};
-use writfold_core::ground::{
-    ReceiptFacts, of_gate, of_observation, of_receipt, of_statement, of_token,
-};
+use writfold_core::ground::{ReceiptFacts, of_gate, of_observation, of_statement, of_token};
 use writfold_core::grounding::Grounding;
 use writfold_core::observe::Status;
 
@@ -228,6 +226,13 @@ fn receipt(cx: &Context<'_, '_>, reference: &str, path: &str) -> Resolved {
         passed: r.outcome == Outcome::Pass,
         gate_met: j.met(),
     };
+    // The cited filing's own instant under the judging KB's catalog and the
+    // judgment's clock, never the gate's aggregate standing (#433).
+    let clock = super::pins::Clock::read(cx.session);
+    let time = super::pins::time_of(&clock, j.definition.ages_as.as_deref(), &r.recorded);
+    let aged =
+        writfold_core::receipt::receipt_time(time.required, time.life, time.recorded, time.now)
+            != writfold_core::pin::Pin::Held;
     // The word names the first fact that fails, in this order.
     let standing = if !facts.same_subject {
         "other-subject"
@@ -237,10 +242,12 @@ fn receipt(cx: &Context<'_, '_>, reference: &str, path: &str) -> Resolved {
         r.outcome.name()
     } else if !facts.gate_met {
         j.standing.name()
+    } else if aged {
+        "stale"
     } else {
         "satisfied"
     };
-    match of_receipt(&facts) {
+    match writfold_core::receipt::of_receipt(&facts, &time) {
         Grounding::Grounded => found(reference, Grounding::Grounded, standing, Some(path)),
         _ => ungrounded(reference, standing, Some(path)),
     }

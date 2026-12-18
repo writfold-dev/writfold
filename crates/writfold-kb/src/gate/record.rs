@@ -130,7 +130,7 @@ pub fn judge(
         filings,
         (&subject.name, Some(about)),
         &content,
-        (Some(&clock), &present),
+        (&clock, &present),
     );
     Ok(Standing {
         state: judged.state,

@@ -334,6 +334,7 @@ fn judge_steps(
                 continue;
             }
             let d = j.definition.clone();
+            let clock = crate::gate::pins::Clock::read(session);
             let present = crate::gate::premises::Present::read(session, [&d]);
             let judged = status::judge_gate(
                 d,
@@ -341,7 +342,7 @@ fn judge_steps(
                 &filings,
                 &subject.name,
                 &digest,
-                (None, &present),
+                (&clock, &present),
             );
             // A run-record gate's content is its window, receipt or not.
             let mut g = gate(&judged, &subject.name, detail, run);

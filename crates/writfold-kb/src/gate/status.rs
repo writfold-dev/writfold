@@ -242,7 +242,7 @@ pub fn judge_plain<'a>(
             filings,
             &subject.name,
             &content,
-            (Some(&clock), &present),
+            (&clock, &present),
         ));
     }
     let report = Report {
