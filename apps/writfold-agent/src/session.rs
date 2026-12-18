@@ -1,6 +1,7 @@
 //! A scripted session over Core (#483): the engine, Core's policy at the
-//! sites, the `read` and `kb` tools, and a model read from a script. It
-//! prints what the scrollback would hold and exits by how the turn ended.
+//! sites, the `read`, `kb` and `skill` tools, and a model read from a
+//! script. It prints what the scrollback would hold and the main agent's
+//! status, writes the session-end draft and exits by how the turn ended.
 use crate::{core_policy::CorePolicy, script, tools};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -121,6 +122,15 @@ pub fn run(at: &Where, script_file: &Path, out: &mut impl Write) -> io::Result<(
     };
     for line in rest {
         writeln!(out, "{}", line.text.trim_end())?;
+    }
+    // The footer's last word on the main agent: an unsettled end keeps
+    // what it owes.
+    if let Some(row) = scene.agents.iter().find(|row| row.agent == AgentId::MAIN) {
+        writeln!(out, "status: {}", row.status)?;
+    }
+    let closed = policy.end(ended);
+    if closed.decision != writfold_core::guard::Decision::Pass {
+        writeln!(out, "✗ {}", closed.reason)?;
     }
     Ok((code(ended), policy))
 }

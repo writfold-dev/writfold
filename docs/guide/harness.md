@@ -1,6 +1,6 @@
 # The harness: Core's policy at every site
 
-> **Status:** a development preview. Built on `main` after v0.6.0-dev.80 (#483, #468, #466): `writfold-agent --script` drives a scripted model (no provider) through Core's policy at session start, skill load, pre-tool, post-tool and stop, with three tools, `read`, `kb` and `skill`. Planned: a model provider (#454), `edit` and `run` (#455, #456), the stop site's drafts (#467), compaction (#457), subagents and mail (#478). Design: [direction RFC](../rfcs/2026-12-18-harness-direction.md).
+> **Status:** a development preview. Built on `main` after v0.6.0-dev.80 (#483, #468, #466, #467): `writfold-agent --script` drives a scripted model (no provider) through Core's policy at session start, skill load, pre-tool, post-tool and stop, with three tools, `read`, `kb` and `skill`, and keeps a checkpoint draft. Planned: a model provider (#454), `edit` and `run` (#455, #456), compaction (#457), subagents and mail (#478). Design: [direction RFC](../rfcs/2026-12-18-harness-direction.md).
 
 Under Claude Code, Writfold's hooks are a guard: they judge the calls Claude Code shows them. In the harness every call goes through a site the engine cannot skip, and Core answers it in process under a closed posture: an undecided site never passes.
 
@@ -19,7 +19,7 @@ The script is one model response per entry of `turns`:
            ["done"]]}
 ```
 
-The exit code says how the turn ended: 0 settled, 3 a stop still owed something when its bound was spent, 4 a result was withheld or the prompt declined, 1 otherwise. Every released result has one line in the session ledger (`<KB git dir>/writfold/sessions/<session>.jsonl`, `via: harness:writfold-agent`), written before the model sees the result.
+The last line is the main agent's status. The exit code says how the turn ended: 0 settled, 3 a stop still owed something when its bound was spent, 4 a result was withheld or the prompt declined, 1 otherwise. Every released result has one line in the session ledger (`<KB git dir>/writfold/sessions/<session>.jsonl`, `via: harness:writfold-agent`), written before the model sees the result.
 
 ## Session start and skills
 
@@ -28,6 +28,16 @@ The session's first prompt gets exactly what `writfold kb hook session-start` pr
 `skill ID` loads a skill declared in `.writfold/skills/` (the KB root or the repository, `writfold-skill/1`, see [agents](agents.md)). Its instructions come back with their SHA-256 (`# skill=ID digest=…`); a skill that names a plan template has it spliced by `kb plan use`, which writes nothing when it is already spliced. The call is recorded as a `skill` event. An undeclared skill is refused with the declared ones.
 
 A call refused only because a rule requires `saw:skill:ID` of declared skills is not left to the model: the harness loads the skill itself, records it, puts it in the model's context and refuses the call once with that said; the retried call passes (`native::policy::prerequisite`). A rule that requires anything else as well is a refusal as usual. The session-start packet and every loaded skill are required rows: they are injected again after a context cut.
+
+## The end of a turn
+
+When the model ends its turn, the stop site asks the project's stop rules (`event = "stop"`, `action = "block"`, see [hooks](hooks.md)). A rule that is unmet refuses the stop every time, with what is owed and one `next:` step, and the turn continues. A rule's own `limit` is for Claude Code's hook and is not read here: the harness continues a turn at most twice (`STOP_LIMIT`, the theorem `stop_bounded`), then ends it `Unsettled`. An unsettled turn is never shown as done; the status keeps what it still owes:
+
+```
+status: ended with work owed; next: writfold kb find
+```
+
+A checkpoint draft (`<KB git dir>/writfold/drafts/<session>.json`, Core's draft writer) is written at every stop with the turn's text, before a context cut, and when the session ends, with how it ended (`settled`, `unsettled`, `declined`, `held`, `interrupted`). A draft that cannot be written refuses the stop. A draft is never a checkpoint: `writfold kb checkpoint --from-draft` decides. A call that was running when a turn is interrupted is shown as uncertain, not done: nothing was recorded for it.
 
 ## The trailer
 

@@ -2,6 +2,7 @@
 use writfold_harness::{
     event::View,
     id::{AgentId, CallId},
+    site::Site,
     tool::Status,
     turn::Ended,
 };
@@ -50,6 +51,9 @@ pub struct AgentRow {
 pub struct Scene {
     pub blocks: Vec<Block>,
     pub agents: Vec<AgentRow>,
+    /// Each agent's last refused stop this turn: what an unsettled end
+    /// still owes, kept in its status after the turn.
+    owed: Vec<(AgentId, String)>,
 }
 
 fn title(tool: &str) -> String {
@@ -174,6 +178,7 @@ impl Scene {
             }),
             View::AgentStatus { agent, status } => self.status(*agent, status.clone(), true),
             View::Prompt { agent, text } => {
+                self.owed.retain(|(who, _)| who != agent);
                 self.push(block(*agent, BlockKind::Prompt, text.clone(), false));
                 self.status(*agent, "thinking".to_owned(), true);
             }
@@ -197,6 +202,11 @@ impl Scene {
                 fix,
                 ..
             } => {
+                if *site == Site::Stop {
+                    self.owed.retain(|(who, _)| who != agent);
+                    let what = fix.clone().unwrap_or_else(|| reason.clone());
+                    self.owed.push((*agent, what));
+                }
                 let head = format!("refused at {}: {reason}", site.name());
                 let mut fresh = block(*agent, BlockKind::Refusal, head, false);
                 fresh.tail = fix
@@ -209,8 +219,67 @@ impl Scene {
             }
             View::TurnEnded { agent, how } => {
                 self.close_text(*agent);
-                self.status(*agent, ended(*how).to_owned(), false);
+                let owed = (self.owed.iter()).find(|(who, _)| who == agent);
+                let status = match (how, owed) {
+                    (Ended::Unsettled, Some((_, what))) => {
+                        format!("{}; next: {what}", ended(*how))
+                    }
+                    _ => ended(*how).to_owned(),
+                };
+                self.status(*agent, status, false);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn refused_stop(agent: AgentId, fix: &str) -> View {
+        View::Refused {
+            agent,
+            call: None,
+            site: Site::Stop,
+            reason: "owed".into(),
+            fix: Some(fix.into()),
+        }
+    }
+
+    /// An unsettled end keeps what it owes in the status; a settled one,
+    /// or a new prompt, does not (#467).
+    #[test]
+    fn an_unsettled_end_keeps_what_is_owed() {
+        let main = AgentId::MAIN;
+        let mut scene = Scene::default();
+        scene.apply(&View::AgentAdded {
+            agent: main,
+            parent: None,
+            name: "main".into(),
+        });
+        scene.apply(&View::Prompt {
+            agent: main,
+            text: "go".into(),
+        });
+        scene.apply(&refused_stop(main, "writfold kb find"));
+        scene.apply(&refused_stop(main, "writfold kb gate run unit"));
+        scene.apply(&View::TurnEnded {
+            agent: main,
+            how: Ended::Unsettled,
+        });
+        let status = |scene: &Scene| scene.agents.first().map(|row| row.status.clone());
+        assert_eq!(
+            status(&scene).as_deref(),
+            Some("ended with work owed; next: writfold kb gate run unit")
+        );
+        scene.apply(&View::Prompt {
+            agent: main,
+            text: "again".into(),
+        });
+        scene.apply(&View::TurnEnded {
+            agent: main,
+            how: Ended::Unsettled,
+        });
+        assert_eq!(status(&scene).as_deref(), Some("ended with work owed"));
     }
 }

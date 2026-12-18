@@ -78,6 +78,7 @@ impl Driver {
                 consult,
                 call,
                 outcome,
+                said,
                 ..
             } => {
                 let verdict = ports.policy.consult(Asked {
@@ -85,6 +86,7 @@ impl Driver {
                     agent,
                     call: call.as_ref(),
                     outcome: outcome.as_ref(),
+                    said: said.as_deref(),
                 });
                 self.push(Event::Verdict {
                     agent,

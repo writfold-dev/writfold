@@ -10,7 +10,7 @@ use crate::{
     event::{Command, Event, Released, View},
     id::{AgentId, CallId, Consult},
     site::Site,
-    tool::{Call, Kind, Outcome},
+    tool::{Call, Kind, Outcome, Status},
     turn::{Input, Output, Phase, Turn},
 };
 use std::collections::BTreeMap;
@@ -20,8 +20,14 @@ mod agents;
 pub use agents::Permit;
 mod turns;
 
-/// How often one turn may continue past a blocked stop.
+/// How often one turn may continue past a blocked stop; the next blocked
+/// stop ends it `Unsettled` (`stop_bounded`, #464). The harness's only
+/// bound: a stop rule's own `limit` is for Claude Code's hook and is not
+/// read here, since each stop asks Core's rules afresh (#467).
 pub const STOP_LIMIT: u8 = 2;
+
+/// The trailer of a call that was running when its turn was interrupted.
+pub const UNCERTAIN: &str = "# uncertain: the turn was interrupted while this call ran; whether it took effect is not known and nothing was recorded";
 
 /// One agent's state.
 #[derive(Debug)]
@@ -181,9 +187,19 @@ impl Engine {
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
+        let was = state.turn.phase;
+        let interrupt = matches!(input, Input::Interrupt);
         let (next, output) = crate::turn::step(state.turn, input, STOP_LIMIT);
         if output == Output::Reject {
             return;
+        }
+        // A call interrupted while it ran: its effect is not known.
+        if let (true, Phase::Running(call)) = (interrupt, was) {
+            out.push(Command::Show(View::CallFinished {
+                call,
+                status: Status::Error,
+                trailer: UNCERTAIN.to_owned(),
+            }));
         }
         state.turn = next;
         state.deadline = None;
@@ -217,6 +233,7 @@ impl Engine {
             consult,
             call: state.pending.clone(),
             outcome: state.outcome.clone(),
+            said: (site == Site::Stop).then(|| state.last_text.clone()),
             deadline_ms,
         });
     }

@@ -63,6 +63,9 @@ pub enum Command {
         /// The call's outcome, at a site after it returned (post-tool):
         /// what the record is written about.
         outcome: Option<Outcome>,
+        /// The agent's text this turn, at the stop site: what a
+        /// checkpoint draft keeps of the turn.
+        said: Option<String>,
         deadline_ms: u64,
     },
     /// Send the agent's next model request, with what was released to it.

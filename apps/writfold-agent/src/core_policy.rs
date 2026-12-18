@@ -2,14 +2,14 @@
 //!
 //! Every answer comes from Core: the guard site (`guard::site::decide`,
 //! the same path `writfold kb guard check` takes) under a closed posture,
-//! the stop rules (`guard::stop`) and the session ledger
-//! (`guard::ledger`). The decisions are Core's proved kernels:
+//! the stop rules (`guard::stop`), the session ledger (`guard::ledger`)
+//! and the checkpoint drafts (`hook::draft`, #467). The decisions are Core's proved kernels:
 //! `native::policy::judge` joins the pinned policy identity and the KB's
 //! posture, `native::policy::escalate` decides what a repeated refusal
 //! becomes, `native::policy::prerequisite` what the host does for a call
 //! that owes a skill ([`skill_sites`]). Nothing here evaluates a rule.
 use crate::{pin::Pin, refusal, site_event, skills::Skills, tools};
-use serde_json::{Map, Value, json};
+use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -17,9 +17,11 @@ use writfold_core::guard::{Decision, Fact, combine};
 use writfold_core::native::policy::{escalate, judge};
 use writfold_core::site::{Basis, Posture};
 use writfold_harness::{
+    engine::STOP_LIMIT,
     port::{Asked, Policy},
     site::{Injection, Site, Verdict},
     tool::{Call, Kind, Outcome, Status},
+    turn::Ended,
 };
 use writfold_kb::guard::{self, ledger, site as guard_site};
 use writfold_kb::workspace::Workspace;
@@ -41,7 +43,6 @@ pub struct CorePolicy {
     clock: Option<i64>,
     refused: BTreeMap<String, usize>,
     recorded: usize,
-    stop_blocked: bool,
     /// The `skill` tool, for skills the host loads itself.
     skill: tools::Skill,
     /// Rows that must survive a context cut.
@@ -96,7 +97,6 @@ impl CorePolicy {
             clock,
             refused: BTreeMap::new(),
             recorded: 0,
-            stop_blocked: false,
             skill,
             required: Vec::new(),
             started: false,
@@ -192,9 +192,14 @@ impl CorePolicy {
         }
     }
 
-    /// The model wants to end its turn: Core's stop rules.
-    fn stop(&mut self) -> Verdict {
-        let input = stop_input(&self.session, &self.cwd, self.stop_blocked);
+    /// The model wants to end its turn: the checkpoint draft, then Core's
+    /// stop rules, asked afresh each time, so a rule that is unmet always
+    /// refuses; the engine's `STOP_LIMIT` ends the turn `Unsettled`.
+    fn stop(&mut self, said: Option<&str>) -> Verdict {
+        let input = stop_input(&self.session, &self.cwd, said);
+        if let Err(refused) = self.draft("stop", &input) {
+            return refused;
+        }
         match guard::stop(&self.ws, &input, &self.cwd, self.now()) {
             Ok(out) => {
                 let value: Value = serde_json::from_str(&out.stdout).unwrap_or(Value::Null);
@@ -202,12 +207,11 @@ impl CorePolicy {
                     .as_str()
                     .filter(|_| value["decision"] == "block")
                 {
-                    self.stop_blocked = true;
                     let fix = refusal::said_next(reason)
                         .unwrap_or_else(|| "meet what the reason names, then end the turn".into());
-                    return Verdict::deny(&refusal::enforced(reason), &fix);
+                    let shown = refusal::bounded(&refusal::enforced(reason), STOP_LIMIT);
+                    return Verdict::deny(&shown, &fix);
                 }
-                self.stop_blocked = false;
                 let mut verdict = Verdict::pass();
                 if let Some(text) = value["hookSpecificOutput"]["additionalContext"].as_str() {
                     verdict.injected.push(writfold_harness::site::Injection {
@@ -224,16 +228,92 @@ impl CorePolicy {
             ),
         }
     }
+
+    /// Core's checkpoint draft for `event`; a draft that cannot be written
+    /// refuses. A draft is never a checkpoint: `kb checkpoint` decides.
+    fn draft(&self, event: &str, input: &Map<String, Value>) -> Result<(), Verdict> {
+        writfold_kb::hook::draft(event, &self.ws, input, &self.cwd, self.now())
+            .map(|_| ())
+            .map_err(|why| {
+                Verdict::deny(
+                    &format!("the checkpoint draft was not written at {event}: {why}"),
+                    "put the KB under Git (git init) and free its Git directory",
+                )
+            })
+    }
+
+    /// The context is about to be cut: the ledger's cut and the draft.
+    fn pre_compact(&mut self) -> Verdict {
+        let input = event_input(
+            "PreCompact",
+            &self.session,
+            &self.cwd,
+            &[("trigger", "auto")],
+        );
+        if let Some(why) = ledger::cut_at_compact(&self.ws, &input, self.now()) {
+            return Verdict::deny(
+                &format!("the session ledger was not cut before the context cut: {why}"),
+                "free the disk or fix the permissions of the KB's Git directory",
+            );
+        }
+        match self.draft("pre-compact", &input) {
+            Ok(()) => Verdict::pass(),
+            Err(refused) => refused,
+        }
+    }
+
+    /// The session ends: the draft records why. `how` is the main turn's
+    /// end, when the host knows it.
+    pub fn end(&mut self, how: Option<Ended>) -> Verdict {
+        let reason = match how {
+            Some(Ended::Settled) => "settled",
+            Some(Ended::Unsettled) => "unsettled",
+            Some(Ended::Declined) => "declined",
+            Some(Ended::Held) => "held",
+            Some(Ended::Interrupted) => "interrupted",
+            None => "other",
+        };
+        let input = event_input(
+            "SessionEnd",
+            &self.session,
+            &self.cwd,
+            &[("reason", reason)],
+        );
+        match self.draft("session-end", &input) {
+            Ok(()) => Verdict::pass(),
+            Err(refused) => refused,
+        }
+    }
 }
 
-fn stop_input(session: &str, cwd: &Path, active: bool) -> Map<String, Value> {
-    let value = json!({"hook_event_name": "Stop", "session_id": session,
-        "cwd": cwd.display().to_string(), "stop_hook_active": active,
-        "last_assistant_message": "(the turn's end, reported by the Writfold harness)"});
-    match value {
-        Value::Object(map) => map,
-        _ => Map::new(),
+/// The stop hook's input: never `stop_hook_active`, so Core blocks while
+/// a rule is unmet and the engine alone bounds the turn.
+fn stop_input(session: &str, cwd: &Path, said: Option<&str>) -> Map<String, Value> {
+    let said = said.map(str::trim).filter(|text| !text.is_empty());
+    let mut input = event_input("Stop", session, cwd, &[]);
+    input.insert("stop_hook_active".into(), Value::Bool(false));
+    input.insert(
+        "last_assistant_message".into(),
+        Value::from(said.unwrap_or("(no text this turn)")),
+    );
+    input
+}
+
+/// A hook input for `event` with these string fields.
+fn event_input(
+    event: &str,
+    session: &str,
+    cwd: &Path,
+    fields: &[(&str, &str)],
+) -> Map<String, Value> {
+    let mut input = Map::new();
+    input.insert("hook_event_name".into(), Value::from(event));
+    input.insert("session_id".into(), Value::from(session));
+    input.insert("cwd".into(), Value::from(cwd.display().to_string()));
+    for (key, value) in fields {
+        input.insert((*key).into(), Value::from(*value));
     }
+    input
 }
 
 impl Policy for CorePolicy {
@@ -245,7 +325,9 @@ impl Policy for CorePolicy {
                 (Site::PostTool | Site::SubagentReturn, Some(call)) => {
                     self.post(asked.agent.0, call, asked.outcome)
                 }
-                (Site::Stop, _) => self.stop(),
+                (Site::Stop, _) => self.stop(asked.said),
+                (Site::PreCompact, _) => self.pre_compact(),
+                (Site::SessionEnd, _) => self.end(None),
                 (Site::PromptSubmit, _) => self.start(),
                 (Site::PostCompact, _) => self.compacted(),
                 (Site::SkillLoad, Some(call)) => self.skill_load(asked.agent.0, call),

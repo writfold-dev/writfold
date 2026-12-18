@@ -546,3 +546,12 @@ in-process subagents work (#458 after #478). Verus was dropped (owner,
   stays `true` until the owner decides. A session whose guard rules do not
   parse, or whose run cannot be resumed, starts no turn and names
   `writfold kb lint` or `writfold kb runs`.
+- 2026-12-18: #467 wired. Each stop asks Core's stop rules as a fresh
+  turn (`stop_hook_active` false), so an unmet blocking rule refuses every
+  stop and `STOP_LIMIT` with `stop_bounded` is the harness's one bound; a
+  rule's own `limit` stays Claude Code's. Core's hook draft writer is
+  exposed as `hook::draft` and runs at stop (with the turn's text, which
+  the stop consult now carries), pre-compact and session end. The engine
+  consults no pre-compact or session-end site yet: the policy answers
+  pre-compact when asked, and the scripted host ends the session itself.
+  A call running at an interrupt closes as uncertain.

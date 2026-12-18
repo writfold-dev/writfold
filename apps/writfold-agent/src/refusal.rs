@@ -31,6 +31,25 @@ pub fn kind(sited: &Sited) -> Refusal {
     if owed { Refusal::Owed } else { Refusal::Rule }
 }
 
+/// A stop refusal's count as the harness bounds it: Core's `block N of M
+/// this turn` is the hook's own count, which the harness does not keep;
+/// the engine continues a turn at most `limit` times, then ends it with
+/// this still owed (`stop_bounded`).
+pub fn bounded(reason: &str, limit: u8) -> String {
+    let Some(at) = reason.find("; block ") else {
+        return reason.to_owned();
+    };
+    let Some(len) = reason[at..].find(" this turn") else {
+        return reason.to_owned();
+    };
+    let end = at + len + " this turn".len();
+    format!(
+        "{}; the turn continues at most {limit} times, then ends with this owed{}",
+        &reason[..at],
+        &reason[end..]
+    )
+}
+
 /// The one step that would meet what is owed: Core's own `next:` when it
 /// wrote one, else the agent's way past the first refusing rule, else
 /// what an undecided site or an absolute rule leaves.
@@ -129,6 +148,16 @@ mod tests {
         out.reasons = reasons.iter().map(|r| (*r).to_owned()).collect();
         out.rules = rows;
         out
+    }
+
+    #[test]
+    fn a_stop_shows_the_harness_bound_not_the_hook_count() {
+        let core = "writfold guard rule r (enforced at the harness site; block 1 of 2 this turn): ask first";
+        assert_eq!(
+            bounded(core, 2),
+            "writfold guard rule r (enforced at the harness site; the turn continues at most 2 times, then ends with this owed): ask first"
+        );
+        assert_eq!(bounded("no count here", 2), "no count here");
     }
 
     #[test]
