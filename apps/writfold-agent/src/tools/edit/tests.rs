@@ -15,6 +15,15 @@ fn tree(name: &str) -> Result<PathBuf, String> {
     std::fs::canonicalize(&at).map_err(|e| e.to_string())
 }
 
+fn tool(name: &str) -> Result<Edit, String> {
+    let tree = tree(name)?;
+    Ok(Edit {
+        kb: tree.clone(),
+        tree,
+        seen: Seen::default(),
+    })
+}
+
 fn call(id: u64, before: &str, after: &str) -> Call {
     Call {
         id: CallId(id),
@@ -41,10 +50,7 @@ fn text(edit: &Edit) -> String {
 
 #[test]
 fn an_edit_applies_once_after_a_recorded_read_and_moves_nothing_else() -> TestResult {
-    let edit = Edit {
-        tree: tree("apply")?,
-        seen: Seen::default(),
-    };
+    let edit = tool("apply")?;
     let unread = edit.run(&call(2, "z = 9", "z = 10"), &mut |_| {});
     assert_eq!(unread.status, Status::Error);
     assert!(
@@ -71,10 +77,7 @@ fn an_edit_applies_once_after_a_recorded_read_and_moves_nothing_else() -> TestRe
 
 #[test]
 fn a_changed_file_an_absent_or_ambiguous_before_and_a_path_outside_are_refused() -> TestResult {
-    let edit = Edit {
-        tree: tree("refuse")?,
-        seen: Seen::default(),
-    };
+    let edit = tool("refuse")?;
     read_it(&edit, 1)?;
     let many = edit.run(&call(2, "= 5;", "= 7;"), &mut |_| {});
     assert!(
@@ -102,5 +105,62 @@ fn a_changed_file_an_absent_or_ambiguous_before_and_a_path_outside_are_refused()
         "{}",
         refused.text
     );
+    Ok(())
+}
+
+#[test]
+fn a_reserved_place_is_never_edited_even_after_a_recorded_read() -> TestResult {
+    let edit = tool("reserved")?;
+    for (path, text) in [
+        (".git/config", "[core]\n\tbare = false\n"),
+        (".writfold/guards/rule.toml", "action = \"block\"\n"),
+        ("vendor/lib/.git/config", "[core]\n\tbare = false\n"),
+    ] {
+        let file = edit.tree.join(path);
+        let dir = file.parent().ok_or("no parent")?;
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        std::fs::write(&file, text).map_err(|e| e.to_string())?;
+        edit.seen
+            .returned(CallId(1), &file, digest(text.as_bytes()));
+        edit.seen.recorded(CallId(1));
+        let mut asked = call(2, "false", "true");
+        asked.subject = path.into();
+        if path.starts_with(".writfold") {
+            asked = Call {
+                args: serde_json::json!({"before": "block", "after": "audit"}).to_string(),
+                ..asked
+            };
+        }
+        let refused = edit.run(&asked, &mut |_| {});
+        assert_eq!(refused.status, Status::Error, "{path}");
+        assert!(refused.text.contains("reserved place"), "{}", refused.text);
+        let now = std::fs::read_to_string(&file).map_err(|e| e.to_string())?;
+        assert_eq!(now, text, "{path} was written");
+    }
+    // A link in the tree to a reserved file is the reserved file.
+    std::os::unix::fs::symlink(edit.tree.join(".git/config"), edit.tree.join("src/link"))
+        .map_err(|e| e.to_string())?;
+    let mut linked = call(3, "false", "true");
+    linked.subject = "src/link".into();
+    let refused = edit.run(&linked, &mut |_| {});
+    assert!(refused.text.contains("reserved place"), "{}", refused.text);
+    Ok(())
+}
+
+#[test]
+fn a_planted_temporary_name_is_never_followed() -> TestResult {
+    let edit = tool("planted")?;
+    read_it(&edit, 1)?;
+    let victim = edit.tree.join("victim");
+    std::fs::write(&victim, "keep\n").map_err(|e| e.to_string())?;
+    let temp = edit
+        .tree
+        .join(format!("src/.a.rs.writfold-edit-{}", std::process::id()));
+    std::os::unix::fs::symlink(&victim, &temp).map_err(|e| e.to_string())?;
+    let refused = edit.run(&call(2, "z = 9", "z = 10"), &mut |_| {});
+    assert_eq!(refused.status, Status::Error, "{}", refused.text);
+    let kept = std::fs::read_to_string(&victim).map_err(|e| e.to_string())?;
+    assert_eq!(kept, "keep\n");
+    assert_eq!(text(&edit), "let x = 5;\nlet y = 5;\nlet z = 9;\n");
     Ok(())
 }

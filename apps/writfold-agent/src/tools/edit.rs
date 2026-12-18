@@ -4,20 +4,28 @@
 //! must have a recorded read of the file at its present bytes and write
 //! generation, and nothing outside the occurrence moves.
 //!
+//! A reserved place (`.git` at any depth, `.writfold/`, the KB) is never
+//! edited: the proved `native::run::attribute` calls any change there a
+//! violation, so the edit asks it before writing instead of after. Policy
+//! and Git's own configuration cannot be rewritten through `edit`.
+//!
 //! The host's part, tested: the new bytes go to a temporary file beside the
 //! target, synced, then renamed over it after the target's digest is
 //! checked once more. That check narrows the window for a writer outside
 //! the harness and cannot close it (`spec/HarnessEdit.tla`, `WindowLoss`),
 //! so the work tree must have one writer: this session.
-use super::failed;
+use super::{failed, landed};
 use crate::seen::{Seen, digest};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use writfold_core::native::run::{Attribution, attribute};
 use writfold_core::native::splice::{Balk, Splice, apply};
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 
 pub struct Edit {
     pub tree: PathBuf,
+    /// The KB's root: reserved, like `.git` and `.writfold/`.
+    pub kb: PathBuf,
     pub seen: Seen,
 }
 
@@ -75,7 +83,9 @@ fn publish(file: &Path, bytes: &[u8], was: &[u8]) -> Result<(), String> {
     let name = file.file_name().ok_or("no file name")?.to_string_lossy();
     let temp = dir.join(format!(".{name}.writfold-edit-{}", std::process::id()));
     let written = (|| {
-        let mut out = std::fs::File::create(&temp)?;
+        // A new file only: a name that already exists (a link, say) is
+        // never followed or truncated.
+        let mut out = std::fs::File::create_new(&temp)?;
         out.write_all(bytes)?;
         out.sync_all()?;
         std::fs::set_permissions(&temp, std::fs::metadata(file)?.permissions())
@@ -132,8 +142,15 @@ impl Edit {
             .map_err(|why| format!("{subject}: {why}"))?;
         let tree = std::fs::canonicalize(&self.tree).map_err(|why| why.to_string())?;
         let regular = std::fs::metadata(&file).is_ok_and(|meta| meta.is_file());
-        if !file.starts_with(&tree) || !regular {
+        let Some(inside) = file.strip_prefix(&tree).ok().filter(|_| regular) else {
             return Err(format!("{subject} is not a file in the work tree"));
+        };
+        let kb = std::fs::canonicalize(&self.kb).unwrap_or_else(|_| self.kb.clone());
+        // What the kernel would call this write once made.
+        if attribute(&[landed(inside, &tree, &kb)], true, true) == Attribution::Violation {
+            return Err(format!(
+                "refused: {subject} is in a reserved place (.git, .writfold/ or the KB) that no tool writes; policy and KB records change through `kb` verbs or a person"
+            ));
         }
         Ok(file)
     }

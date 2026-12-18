@@ -233,7 +233,11 @@ impl Engine {
         state.pending = None;
         state.outcome = None;
         let report = std::mem::take(&mut state.last_text);
-        if let Some((parent, call)) = state.parent {
+        let parent = state.parent;
+        if how == Ended::Interrupted {
+            self.interrupt_children(agent, out);
+        }
+        if let Some((parent, call)) = parent {
             self.child_returned(parent, call, how, report, out);
         }
     }

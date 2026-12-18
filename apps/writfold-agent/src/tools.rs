@@ -16,6 +16,8 @@ pub use kb::Kb;
 pub use read::Read;
 pub use run::Run;
 pub use skill::Skill;
+use std::path::Path;
+use writfold_core::native::run::Landed;
 use writfold_harness::{
     port::Tools,
     tool::{Coverage, Outcome, Receipt, Status, Tool},
@@ -36,6 +38,22 @@ pub const SESSION_GRANTS: writfold_core::native::grants::Grants =
         deliver: false,
         publish: false,
     };
+
+/// Where a path of the work tree (relative to it) lies: `.git` at any
+/// depth, `.writfold/` and the KB are reserved, and no tool writes there.
+/// What a change to a reserved place means is the proved
+/// `native::run::attribute` (`violation_survives_gap`).
+pub(crate) fn landed(path: &Path, tree: &Path, kb: &Path) -> Landed {
+    let first = path.components().next();
+    let reserved = path.components().any(|part| part.as_os_str() == ".git")
+        || first.is_some_and(|part| part.as_os_str() == ".writfold")
+        || (kb != tree && tree.join(path).starts_with(kb));
+    if reserved {
+        Landed::Reserved
+    } else {
+        Landed::Granted
+    }
+}
 
 fn failed(text: String) -> Outcome {
     Outcome {

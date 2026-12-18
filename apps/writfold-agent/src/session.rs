@@ -135,6 +135,7 @@ fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             seen: policy.seen.clone(),
         },
         edit: tools::Edit {
+            kb: at.kb.clone(),
             tree: at.cwd.clone(),
             seen: policy.seen.clone(),
         },

@@ -37,7 +37,7 @@ When the model ends its turn, the stop site asks the project's stop rules (`even
 status: ended with work owed; next: writfold kb find
 ```
 
-A checkpoint draft (`<KB git dir>/writfold/drafts/<session>.json`, Core's draft writer) is written at every stop with the turn's text, before a context cut, and when the session ends, with how it ended (`settled`, `unsettled`, `declined`, `held`, `interrupted`). A draft that cannot be written refuses the stop. A draft is never a checkpoint: `writfold kb checkpoint --from-draft` decides. A call that was running when a turn is interrupted is shown as uncertain, not done: nothing was recorded for it.
+A checkpoint draft (`<KB git dir>/writfold/drafts/<session>.json`, Core's draft writer) is written at every stop with the turn's text, before a context cut, and when the session ends, with how it ended (`settled`, `unsettled`, `declined`, `held`, `interrupted`). A draft that cannot be written refuses the stop. A draft is never a checkpoint: `writfold kb checkpoint --from-draft` decides. A call that was running when a turn is interrupted is shown as uncertain, not done: nothing was recorded for it. An interrupted agent's children are interrupted with it, at every depth.
 
 ## Editing a file
 
@@ -53,6 +53,11 @@ applies is the proved `native::splice::apply`:
   it`. A range read counts: the read is of the whole file's present bytes.
 - Nothing outside the occurrence moves. After an edit the session knows the
   bytes it wrote, so a second edit of the same file needs no new read.
+- A reserved place is never edited: `.git` at any depth, `.writfold/` and
+  the KB, whether named directly or through a link. The proved
+  `native::run::attribute` calls a change there a violation, and `edit`
+  asks it before writing. Policy and Git's configuration change through
+  `kb` verbs or a person.
 
 The new bytes go to a temporary file beside the target, synced, then
 renamed over it after the target's digest is checked once more. That
@@ -118,8 +123,10 @@ Every result ends with one line the host writes after the tool returned:
 | `coverage=complete` | the result is the whole subject: every line of the file (`read`), or Core's own `coverage=complete` (`kb`) |
 | `coverage=partial left=N` | a part of the file; `N` lines were left out. A range never claims the whole file |
 | `coverage=unknown` | the result is not exactly the selected bytes (a file that is not UTF-8), Core's answer was partial or missing required information (exit 2), or the call failed |
-| `source=` | `path@COMMIT#La-Lb` for a read of a clean file, `path@worktree#La-Lb` when the file differs from the commit; `kb:VERB` for a `kb` call; `none` |
+| `source=` | `path@COMMIT#La-Lb` for a read of a clean tracked file, `path@worktree#La-Lb` when the file differs from the commit, is untracked or is ignored; `kb:VERB` for a `kb` call; `none` |
 | `record=` | the ledger line written for the call (`ledger:SESSION#N`); a tool cannot supply it |
+
+A `read` range that is not one (`9-5`, `L0`, words) or that starts after the file's last line is refused with a `next:` line naming the lines the file has; it is never read as the whole file. A `kb` line is split into words at blanks, with text in single or double quotes kept as one word (`kb find "timeout default"`); a quote left open is refused.
 
 What `read` may claim is the proved `native::receipt::cover` over the proved byte `extent`. A read whose coverage is unknown, or that failed, is recorded as a plain tool call and never meets a `saw:` requirement (`native::receipt::saw`).
 
