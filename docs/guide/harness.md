@@ -62,6 +62,28 @@ judged at `pre-tool` as a `file.write`, so guard rules on writes apply.
 The result names the line, shows the removed and added lines, and gives
 the file's SHA-256 before and after.
 
+## Running a command
+
+`run COMMAND` with optional `{"write": true, "network": true, "timeout_s":
+N}` runs one shell command in the work tree, contained (#456). The proved
+`native::run::admit` decides whether it may start: only with the shell
+grant, writing or using the network only when the call asks and the agent
+holds it (a session holds no network grant yet), and never uncontained.
+
+Containment is bubblewrap with every namespace unshared: the root file
+system read-only, the work tree writable only for a write call, `.git`,
+`.writfold/` and the KB read-only even then, the home directory hidden,
+no network unless granted, and the command with all its descendants in
+their own process namespace. Where it is unavailable, `run` is refused,
+never run uncontained. This is containment, not proof: no seccomp filter is
+applied yet, and the kernel and bubblewrap are trusted.
+
+The tree is inventoried before and after; what changed is listed and
+attributed by the proved `native::run::attribute`, and a change the call
+had no right to make is a violation. A command that outlives its time is
+stopped with every descendant and returns an error. A command's exit is
+never a gate result: gates run with `kb gate run`, which Core records.
+
 ## The journal and resume
 
 Every session keeps a journal (#470): one JSON line per event the engine

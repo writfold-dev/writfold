@@ -1,6 +1,6 @@
 //! The harness's real tools (#483): `read` a file or a line range of the
 //! work tree, `edit`, one exact replacement in a file read at its present
-//! bytes (#455), `kb`, one Core verb line run in process, and `skill`, a
+//! bytes (#455), `run`, one contained command (#456), `kb`, one Core verb line run in process, and `skill`, a
 //! declared skill loaded by ID (#466). Each performs
 //! its effect and nothing else; whether it may run was decided at its
 //! site, and what its result may claim is the proved `native::receipt`
@@ -8,16 +8,34 @@
 mod edit;
 mod kb;
 mod read;
+mod run;
 mod skill;
 
 pub use edit::Edit;
 pub use kb::Kb;
 pub use read::Read;
+pub use run::Run;
 pub use skill::Skill;
 use writfold_harness::{
     port::Tools,
     tool::{Coverage, Outcome, Receipt, Status, Tool},
 };
+
+/// What a session's agents hold until grants are configured (#478): no
+/// network and no publishing; everything else the tools offer.
+pub const SESSION_GRANTS: writfold_core::native::grants::Grants =
+    writfold_core::native::grants::Grants {
+        read: true,
+        write: true,
+        shell: true,
+        network: false,
+        kb: true,
+        skill: true,
+        spawn: true,
+        mail: true,
+        deliver: false,
+        publish: false,
+    };
 
 fn failed(text: String) -> Outcome {
     Outcome {
@@ -32,10 +50,11 @@ fn failed(text: String) -> Outcome {
     }
 }
 
-/// The session's tools: exactly `read`, `edit`, `kb` and `skill`.
+/// The session's tools: exactly `read`, `edit`, `run`, `kb` and `skill`.
 pub struct CoreTools {
     pub read: Read,
     pub edit: Edit,
+    pub run: Run,
     pub kb: Kb,
     pub skill: Skill,
 }
@@ -45,6 +64,7 @@ impl Tools for CoreTools {
         match name {
             "read" => Some(&self.read),
             "edit" => Some(&self.edit),
+            "run" => Some(&self.run),
             "kb" => Some(&self.kb),
             "skill" => Some(&self.skill),
             _ => None,

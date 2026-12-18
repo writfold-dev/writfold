@@ -348,3 +348,27 @@ fn an_edit_is_refused_until_the_file_is_read_then_applied_and_recorded() -> Test
     assert!(config.contains("MAX_MS: u64 = 50;"));
     Ok(())
 }
+
+const RUN_SCRIPT: &str = r#"{"prompt": "Count the config lines.",
+ "turns": [
+  [{"call": {"tool": "run", "kind": "shell", "subject": "wc -l < src/config.rs"}}],
+  [{"call": {"tool": "run", "kind": "shell", "subject": "echo 7 > src/config.rs"}}],
+  [{"call": {"tool": "kb", "kind": "kb", "subject": "find config"}}],
+  ["done"]
+ ]}"#;
+
+#[test]
+fn a_command_runs_contained_and_cannot_write_without_a_grant() -> TestResult {
+    let (kb, run) = world("run")?;
+    put(&script_of(&kb), RUN_SCRIPT)?;
+    let before = std::fs::read_to_string(kb.join("src/config.rs"))?;
+    let (said, code) = agent(&kb, &run, "s-r")?;
+    assert_eq!(code, 0, "{said}");
+    in_order(
+        &said,
+        &["Run(wc -l < src/config.rs)", "Run(echo 7 > src/config.rs)"],
+    );
+    // The second command asked for no write: the tree was read-only to it.
+    assert_eq!(std::fs::read_to_string(kb.join("src/config.rs"))?, before);
+    Ok(())
+}

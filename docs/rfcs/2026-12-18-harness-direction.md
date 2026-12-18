@@ -586,3 +586,14 @@ in-process subagents work (#458 after #478). Verus was dropped (owner,
   not make through `edit` must move the generation (`run`, #456). A
   refused edit is still recorded as a `file.write` attempt, which can only
   make a requirement stricter. The sealed private candidate stays deferred.
+- 2026-12-18: `run` (#456) landed with bubblewrap as the containment: all
+  namespaces unshared, read-only root, the work tree writable only for a
+  write call with `.git`, `.writfold/` and the KB kept read-only, home
+  hidden, no network unless granted, descendants confined to the
+  sandbox's process namespace. Landlock and seccomp directly would need
+  `unsafe` (forbidden) or a new dependency; bubblewrap is an explicit
+  native dependency like Git, probed at each call, and `run` refuses where
+  it does not work. No seccomp filter yet; stated as containment, not
+  proof. Grants: until #478 configures them, a session holds everything
+  but network, delivery and publishing. A changed file moves its write
+  generation, so an earlier read cannot be used to `edit` it.

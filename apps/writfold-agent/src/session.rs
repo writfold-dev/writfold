@@ -122,19 +122,14 @@ fn resume(
     Ok((engine, commands))
 }
 
-/// Run `script_file` in `at` and print the transcript to `out`. The
-/// policy is returned for its timings.
-pub fn run(at: &Where, script_file: &Path, out: &mut impl Write) -> io::Result<(u8, CorePolicy)> {
-    let text = std::fs::read_to_string(script_file)?;
-    let script::Script { prompt, mut model } = script::parse(&text).map_err(io::Error::other)?;
-    let mut policy =
-        CorePolicy::open(&at.kb, &at.cwd, &at.session, at.clock).map_err(io::Error::other)?;
+/// The session's tools, sharing what the session read and wrote.
+fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
     let kb = tools::Kb {
         kb: at.kb.clone(),
         cwd: at.cwd.clone(),
         session: policy.session.clone(),
     };
-    let set = tools::CoreTools {
+    tools::CoreTools {
         read: tools::Read {
             tree: at.cwd.clone(),
             seen: policy.seen.clone(),
@@ -143,12 +138,28 @@ pub fn run(at: &Where, script_file: &Path, out: &mut impl Write) -> io::Result<(
             tree: at.cwd.clone(),
             seen: policy.seen.clone(),
         },
+        run: tools::Run {
+            tree: at.cwd.clone(),
+            kb: at.kb.clone(),
+            held: tools::SESSION_GRANTS,
+            seen: policy.seen.clone(),
+        },
         skill: tools::Skill {
             skills: crate::skills::Skills::open(&at.kb, &at.cwd),
             kb: kb.clone(),
         },
         kb,
-    };
+    }
+}
+
+/// Run `script_file` in `at` and print the transcript to `out`. The
+/// policy is returned for its timings.
+pub fn run(at: &Where, script_file: &Path, out: &mut impl Write) -> io::Result<(u8, CorePolicy)> {
+    let text = std::fs::read_to_string(script_file)?;
+    let script::Script { prompt, mut model } = script::parse(&text).map_err(io::Error::other)?;
+    let mut policy =
+        CorePolicy::open(&at.kb, &at.cwd, &at.session, at.clock).map_err(io::Error::other)?;
+    let set = tool_set(at, &policy);
     attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let mut driver = Driver::default();
     let (mut engine, first, mut file) = journaled(&policy, &at.session, &mut driver, out)?;

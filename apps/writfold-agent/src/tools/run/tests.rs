@@ -1,0 +1,141 @@
+//! The contained command against canaries: no write without a grant, never
+//! to `.git` or `.writfold/`, the home directory hidden, no network unless
+//! granted, every descendant stopped at the timeout, and an exit that is
+//! never a gate result. Skipped where containment is unavailable, which is
+//! exactly where `run` refuses.
+use super::*;
+use writfold_harness::id::{AgentId, CallId};
+
+type TestResult = Result<(), String>;
+
+fn tree(name: &str) -> Result<PathBuf, String> {
+    let at = std::env::temp_dir().join(format!("writfold-run-{}-{name}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&at);
+    for dir in ["src", ".git", ".writfold"] {
+        std::fs::create_dir_all(at.join(dir)).map_err(|e| e.to_string())?;
+    }
+    std::fs::write(at.join(".git/HEAD"), "ref: refs/heads/main\n").map_err(|e| e.to_string())?;
+    std::fs::canonicalize(&at).map_err(|e| e.to_string())
+}
+
+fn tool(name: &str) -> Result<Run, String> {
+    let tree = tree(name)?;
+    Ok(Run {
+        kb: tree.clone(),
+        tree,
+        held: crate::tools::SESSION_GRANTS,
+        seen: Seen::default(),
+    })
+}
+
+fn call(line: &str, args: serde_json::Value) -> Call {
+    Call {
+        id: CallId(1),
+        agent: AgentId::MAIN,
+        tool: "run".into(),
+        kind: Kind::Shell,
+        subject: line.into(),
+        args: args.to_string(),
+    }
+}
+
+fn contained() -> bool {
+    let here = sandbox::available();
+    if !here {
+        eprintln!("containment is unavailable here; run refuses, so these canaries are skipped");
+    }
+    here
+}
+
+#[test]
+fn nothing_is_written_without_a_grant_and_never_to_git_or_writfold() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    let run = tool("write")?;
+    let denied = run.run(
+        &call("echo x > src/new.rs", serde_json::json!({})),
+        &mut |_| {},
+    );
+    assert!(!run.tree.join("src/new.rs").exists(), "{}", denied.text);
+    assert!(
+        denied.text.contains("changed nothing on disk"),
+        "{}",
+        denied.text
+    );
+    let wrote = run.run(
+        &call("echo x > src/new.rs", serde_json::json!({"write": true})),
+        &mut |_| {},
+    );
+    assert!(run.tree.join("src/new.rs").exists(), "{}", wrote.text);
+    assert!(
+        wrote.text.contains("changed 1: src/new.rs"),
+        "{}",
+        wrote.text
+    );
+    assert_eq!(run.seen.generation(&run.tree.join("src/new.rs")), 1);
+    let line = "echo x > .git/HEAD; echo y > .writfold/policy.toml";
+    let reserved = run.run(&call(line, serde_json::json!({"write": true})), &mut |_| {});
+    let head = std::fs::read_to_string(run.tree.join(".git/HEAD")).map_err(|e| e.to_string())?;
+    assert_eq!(head, "ref: refs/heads/main\n", "{}", reserved.text);
+    assert!(
+        !run.tree.join(".writfold/policy.toml").exists(),
+        "{}",
+        reserved.text
+    );
+    Ok(())
+}
+
+#[test]
+fn the_home_directory_is_hidden_and_the_network_needs_a_grant() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    let run = tool("home")?;
+    let home = std::env::var("HOME").map_err(|e| e.to_string())?;
+    let listed = run.run(
+        &call(&format!("ls -A {home} | wc -l"), serde_json::json!({})),
+        &mut |_| {},
+    );
+    assert!(listed.text.starts_with("0\n"), "{}", listed.text);
+    let net = run.run(
+        &call("true", serde_json::json!({"network": true})),
+        &mut |_| {},
+    );
+    assert_eq!(net.status, Status::Error);
+    assert!(net.text.contains("no network grant"), "{}", net.text);
+    Ok(())
+}
+
+#[test]
+fn a_timeout_stops_every_descendant_and_an_exit_is_never_a_gate_result() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    let run = tool("timeout")?;
+    let line = "sleep 4243 & sleep 4243; echo never";
+    let slow = run.run(
+        &call(line, serde_json::json!({"timeout_s": 1})),
+        &mut |_| {},
+    );
+    assert_eq!(slow.status, Status::Error);
+    assert!(
+        slow.text.contains("timed out") && !slow.text.contains("never"),
+        "{}",
+        slow.text
+    );
+    std::thread::sleep(Duration::from_millis(300));
+    let left = std::process::Command::new("pgrep")
+        .args(["-f", "sleep 4243"])
+        .output()
+        .map_err(|e| e.to_string())?;
+    assert!(left.stdout.is_empty(), "a descendant outlived the timeout");
+    let pass = run.run(
+        &call("echo 'gate unit: PASS'", serde_json::json!({})),
+        &mut |_| {},
+    );
+    assert_eq!(pass.status, Status::Ok);
+    assert_eq!(pass.receipt.record, None);
+    assert!(pass.text.contains("not a gate result"), "{}", pass.text);
+    Ok(())
+}
