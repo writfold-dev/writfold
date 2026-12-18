@@ -34,9 +34,9 @@ fn number(value: &Value, key: &str) -> Result<u64, String> {
 
 fn agent(value: &Value, key: &str) -> Result<AgentId, String> {
     let id = number(value, key)?;
-    Ok(AgentId(
-        u32::try_from(id).map_err(|_| format!("agent {id} out of range"))?,
-    ))
+    Ok(AgentId(u32::try_from(id).map_err(|why| {
+        format!("agent {id} out of range: {why}")
+    })?))
 }
 
 fn optional(value: &Value, key: &str) -> Option<String> {

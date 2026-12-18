@@ -96,6 +96,7 @@ function = "host_satisfiable"
 lean = "writfold_core.native.policy.host_satisfiable"
 theorems = ["Writfold.Core.Conform.host_satisfiable_implements", "Writfold.Core.Conform.host_satisfiable_loop_spec"]
 total = "Writfold.Core.Conform.host_satisfiable_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["policy-host-satisfies-other", "policy-host-satisfies-nothing"]
 
 # The loop's `index + 1` is below the slice's length: the total theorem
@@ -107,7 +108,7 @@ function = "checkpoint_fresh"
 lean = "writfold_core.guard.checkpoint.checkpoint_fresh"
 theorems = ["Writfold.Core.Conform.checkpoint_loop_spec", "Writfold.Core.Conform.checkpoint_fresh_implements"]
 total = "Writfold.Core.Conform.checkpoint_fresh_implements"
-subsumes = ["TAU-N001"]
+subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["checkpoint-quiet-covers", "checkpoint-partial-unmet"]
 
 [[claim]]
@@ -117,7 +118,7 @@ function = "kind_fact"
 lean = "writfold_core.rulescope.kind.kind_fact"
 theorems = ["Writfold.Core.Conform.kind_loop_spec", "Writfold.Core.Conform.kind_fact_implements"]
 total = "Writfold.Core.Conform.kind_fact_implements"
-subsumes = ["TAU-N001"]
+subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["kind-doubt-skips", "kind-other-kind"]
 
 [[claim]]

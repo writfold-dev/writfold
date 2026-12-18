@@ -110,7 +110,15 @@ fn supervise(mut cmd: std::process::Command, timeout: Duration) -> (Ended, Strin
             Ok(None) if start.elapsed() >= timeout => {
                 // The sandbox's process namespace ends with it: every
                 // descendant is stopped too.
+                #[expect(
+                    clippy::let_underscore_must_use,
+                    reason = "the timeout is reported; a child that already ended cannot be killed"
+                )]
                 let _ = child.kill();
+                #[expect(
+                    clippy::let_underscore_must_use,
+                    reason = "reaping only; the timeout is reported"
+                )]
                 let _ = child.wait();
                 break Ended::TimedOut;
             }

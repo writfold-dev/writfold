@@ -23,6 +23,10 @@ pub fn overlay(open: bool) {
 
 /// Give the terminal back: overlay left, paste markers off, cursor shown,
 /// raw mode off. Safe to run twice.
+#[expect(
+    clippy::let_underscore_must_use,
+    reason = "best-effort restore on exit, drop and panic; nothing is left to report to"
+)]
 fn restore() {
     let mut stdout = io::stdout();
     if OVERLAY.swap(false, Ordering::SeqCst) {

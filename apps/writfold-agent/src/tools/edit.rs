@@ -81,11 +81,19 @@ fn publish(file: &Path, bytes: &[u8], was: &[u8]) -> Result<(), String> {
         std::fs::set_permissions(&temp, std::fs::metadata(file)?.permissions())
     })();
     if let Err(why) = written {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "best-effort cleanup; the write error is reported"
+        )]
         let _ = std::fs::remove_file(&temp);
         return Err(why.to_string());
     }
     let now = std::fs::read(file).map_err(|why| why.to_string())?;
     if digest(&now) != was {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "best-effort cleanup; the conflict is reported"
+        )]
         let _ = std::fs::remove_file(&temp);
         return Err(
             "the file changed while the edit was being written; nothing was replaced".into(),

@@ -79,7 +79,7 @@ impl Skills {
         let bytes = instruction_bytes(def).map_err(|why| format!("skill {id}: {why}"))?;
         let digest = writfold_kb::write::atomic::digest(&bytes);
         let text = String::from_utf8(bytes)
-            .map_err(|_| format!("skill {id}: its instructions are not UTF-8"))?;
+            .map_err(|why| format!("skill {id}: its instructions are not UTF-8: {why}"))?;
         Ok(Loaded {
             id: id.to_owned(),
             text,
