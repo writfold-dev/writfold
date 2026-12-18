@@ -43,6 +43,7 @@ index status | never | index | no | index status
 index rebuild | never | index | no | index rebuild
 index verify | never | index | no | index verify
 check | never | index | checkers | check
+export | never | index | no | export
 init | always | no | no | - a write by design: it makes a KB
 init --dry-run | never | no | no | init --dry-run
 policy | never | index | no | policy

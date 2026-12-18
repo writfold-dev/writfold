@@ -16,6 +16,7 @@ pub fn allowed(verb: &str) -> &'static [&'static str] {
         "guard" => &["rule", "since", "ways"],
         "delta" => &["mark", "since-mark", "since", "where"],
         "vocab" => &["since", "run", "repo"],
+        "export" => &["run", "repo"],
         "checkpoint" => &[
             "note",
             "from-draft",

@@ -292,3 +292,10 @@ viewer and the exports were derived from the records, which do not change.
   late so that it can be struck first.
 - 2026-12-18: Closed as parked: #273, #337, #425, #426. Milestone
   "Portable knowledge views" closed; #424 moved to Later.
+- 2026-12-18: The single export landed (#489). Each part runs its verb as
+  `writfold kb <verb> --json` would, inside the process, and keeps its
+  stdout byte for byte; a part that printed no JSON carries `answer: null`
+  and its words as `refusal`. The worst exit uses `check::severity`. The
+  issue's sketch had a top-level `kb` object; it is left out, because every
+  answer's own trailer already carries its `kb` pin and the path would make
+  the document machine-specific.
