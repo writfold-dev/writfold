@@ -231,3 +231,40 @@ fn a_git_failure_degrades_only_its_repository() -> TestResult {
     assert!(text.contains("[gone]"), "{text}");
     Ok(())
 }
+
+/// #577: a blob the tree names but Git cannot fetch (the promisor remote is
+/// out of reach, and the marking sits where the textual check does not see
+/// it) is unverifiable, never `[moved]`.
+#[test]
+fn an_unfetchable_blob_is_unverifiable_never_moved() -> TestResult {
+    let w = cited()?;
+    let config = w.base.join("lazy.git/config");
+    let text = std::fs::read_to_string(&config)?;
+    let gone = w.base.join("no-such-remote.git");
+    let plain: String = text
+        .lines()
+        .filter(|l| !l.contains("promisor") && !l.contains("partialclone"))
+        .map(|l| match l.trim_start().starts_with("url = ") {
+            true => format!("\turl = {}\n", gone.display()),
+            false => format!("{l}\n"),
+        })
+        .collect();
+    std::fs::write(&config, format!("{plain}[include]\n\tpath = marked\n"))?;
+    std::fs::write(
+        w.base.join("lazy.git/marked"),
+        "[remote \"origin\"]\n\tpromisor = true\n",
+    )?;
+    assert!(!writfold_kb::stale::repos::partial(
+        &w.base.join("lazy.git")
+    ));
+    let (text, _) = stale(&w)?;
+    let lazy = text
+        .lines()
+        .find(|l| l.contains("@lantern/repos.md:3"))
+        .ok_or("lazy row")?;
+    assert!(!lazy.contains("[moved]"), "{lazy}");
+    assert!(lazy.contains("[unverifiable]"), "{lazy}");
+    assert!(lazy.contains("git-error: "), "{lazy}");
+    assert!(text.contains("[gone]"), "{text}");
+    Ok(())
+}
