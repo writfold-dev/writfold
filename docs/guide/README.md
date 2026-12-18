@@ -28,6 +28,7 @@ These pages hold the full skeletons the website only sketches: file layouts, com
 | [receiving work](receiver.md) | A pre-receive hook that runs the policy's gates on a push and lands it only when `handoff check` accepts; a required status check example | built in v0.6.0-dev.25 |
 | [skills](skills.md) | The bundled `writfold:kb` and `writfold:evaluate` skills, and skills that splice a plan template | built |
 | [hooks](hooks.md) | What each Claude Code hook reads, writes and prints | built |
+| [harness](harness.md) | The harness preview: Core's policy at every site, the `read` and `kb` tools, the trailer, refusals | development preview on `main` |
 | [adopting](adopting.md) | Moving an existing workflow onto Writfold: guards in audit first, several sessions at once, a short path for small changes, gates for some repositories, converting a registry of checks, sources only an agent's tools reach, a lookup hook | recipes over built features (v0.6.0-dev.6) |
 | [changes](changes.md) | Behaviour changes by release since v0.5.0, for upgrading on purpose | kept with each release |
 | [errors](errors.md) | When a file you wrote is wrong: reading a diagnostic, the codes, `kb lint`, what hooks show | built in v0.6.0-dev.2 |

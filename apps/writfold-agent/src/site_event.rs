@@ -2,8 +2,22 @@
 //! `writfold kb guard check --from-event` reads, so one rule file judges a
 //! call the same way under either host. Mapping only (tested).
 use crate::core_policy::{CorePolicy, VIA};
-use writfold_harness::tool::{Call, Kind, Outcome};
+use writfold_core::native::receipt::{Cover, saw};
+use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Status};
 use writfold_kb::guard::event::{Kind as EventKind, SiteEvent};
+
+/// Whether a returned read may stand as a read of its file in the ledger
+/// (`native::receipt::saw`: a failed read, or one whose coverage is
+/// unknown, never witnesses a `saw:` requirement). Recording happens at
+/// the post-tool site, so the result is recorded when this is asked.
+pub fn witnesses(outcome: &Outcome) -> bool {
+    let cover = match outcome.receipt.coverage {
+        Coverage::Whole => Cover::Whole,
+        Coverage::Partial { left } => Cover::Partial(usize::try_from(left).unwrap_or(usize::MAX)),
+        Coverage::Unknown => Cover::Unknown,
+    };
+    outcome.status == Status::Ok && saw(cover, true, false)
+}
 
 /// The command line a `kb` call stands for, as a shell rule reads it.
 pub fn kb_command(subject: &str) -> String {
@@ -12,7 +26,11 @@ pub fn kb_command(subject: &str) -> String {
 
 /// The event for `call` by `agent`, with the lines a read returned.
 pub fn of(policy: &CorePolicy, agent: u32, call: &Call, outcome: Option<&Outcome>) -> SiteEvent {
-    let kind = EventKind::parse(call.kind.event_kind()).unwrap_or(EventKind::Tool);
+    let mut kind = EventKind::parse(call.kind.event_kind()).unwrap_or(EventKind::Tool);
+    // A read that cannot witness is recorded as a plain tool call.
+    if kind == EventKind::FileRead && outcome.is_some_and(|done| !witnesses(done)) {
+        kind = EventKind::Tool;
+    }
     let mut event = SiteEvent::new(kind, VIA);
     if outcome.is_some() {
         event.event = "post-tool";

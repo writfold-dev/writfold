@@ -104,6 +104,37 @@ impl Outcome {
     }
 }
 
+impl Receipt {
+    /// A trailer read back (`# coverage=complete|partial left=N|unknown
+    /// source=S record=R`, the grammar [`Outcome::trailer`] writes); `None`
+    /// for any other line. `source=none` and `record=unrecorded` read as
+    /// absent. The line counts are not in the trailer.
+    pub fn parse(line: &str) -> Option<Receipt> {
+        let rest = line.strip_prefix("# ")?;
+        let mut words = rest.split(' ');
+        let coverage = match words.next()? {
+            "coverage=complete" => Coverage::Whole,
+            "coverage=unknown" => Coverage::Unknown,
+            "coverage=partial" => {
+                let left = words.next()?.strip_prefix("left=")?.parse().ok()?;
+                Coverage::Partial { left }
+            }
+            _ => return None,
+        };
+        let source = words.next()?.strip_prefix("source=")?;
+        let record = words.next()?.strip_prefix("record=")?;
+        if words.next().is_some() {
+            return None;
+        }
+        Some(Receipt {
+            record: (record != "unrecorded").then(|| record.to_owned()),
+            source: (source != "none").then(|| source.to_owned()),
+            coverage,
+            lines: None,
+        })
+    }
+}
+
 /// A tool adapter. It performs one effect of its declared kind and
 /// nothing else; it never decides whether it may run.
 pub trait Tool {
@@ -134,6 +165,36 @@ mod tests {
             outcome.trailer(),
             "# coverage=partial left=180 source=src/a.rs@1a2b3c#L1-L4 record=unrecorded"
         );
+    }
+
+    #[test]
+    fn a_trailer_reads_back_as_it_was_written() {
+        for coverage in [
+            Coverage::Whole,
+            Coverage::Partial { left: 3 },
+            Coverage::Unknown,
+        ] {
+            for (record, source) in [(None, None), (Some("ledger:s#1"), Some("a.rs@1a2b#L1-L2"))] {
+                let receipt = Receipt {
+                    record: record.map(str::to_owned),
+                    source: source.map(str::to_owned),
+                    coverage,
+                    lines: None,
+                };
+                let outcome = Outcome {
+                    status: Status::Ok,
+                    text: String::new(),
+                    receipt: receipt.clone(),
+                };
+                assert_eq!(Receipt::parse(&outcome.trailer()), Some(receipt));
+            }
+        }
+        assert_eq!(Receipt::parse("# coverage=partial source=a record=b"), None);
+        assert_eq!(
+            Receipt::parse("# coverage=complete source=a record=b extra"),
+            None
+        );
+        assert_eq!(Receipt::parse("coverage=complete source=a record=b"), None);
     }
 
     #[test]
