@@ -128,10 +128,14 @@ fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
         cwd: at.cwd.clone(),
         session: policy.session.clone(),
     };
+    let retained = (policy.ws.repo.as_ref())
+        .map(|repo| tools::Retained::in_git_dir(&repo.git_dir, &policy.session))
+        .unwrap_or_default();
     tools::CoreTools {
         read: tools::Read {
             tree: at.cwd.clone(),
             seen: policy.seen.clone(),
+            retained: retained.clone(),
         },
         edit: tools::Edit {
             kb: at.kb.clone(),
@@ -143,6 +147,7 @@ fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             kb: at.kb.clone(),
             held: tools::SESSION_GRANTS,
             seen: policy.seen.clone(),
+            retained,
         },
         skill: tools::Skill {
             skills: crate::skills::Skills::open(&at.kb, &at.cwd),

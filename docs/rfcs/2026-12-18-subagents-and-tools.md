@@ -418,12 +418,20 @@ Reviewed: `read`, `edit`, `run`, `kb`, `skill`. `search` does not exist.
 | `edit` | The temporary file followed a link of the same name | Created exclusively |
 | `kb` | `find "timeout default"` was split at the blank | Quoted text is one word; an open quote is refused |
 
+**Fixed in #534** (tested; no kernel changed: the bound only chooses the
+range, and `native::receipt::cover` still says what it covers):
+
+| Tool | Gap | Now |
+|---|---|---|
+| `read` | A whole-file read had no bound | With no range: at most 2,000 lines or 256 KiB, cut at a line, as `partial left=N` with `next: read PATH L2001-L4000`. A range may ask for up to 10,000 lines or 1 MiB and is refused past that with the part that fits. A line over the limit is refused with its length, never cut |
+| `read` | A directory was an IO error | Refused with `next: search --paths DIR/*` |
+| `run` | Output past 64 KiB a stream was gone | The first 64 KiB is shown; up to 8 MiB a stream is kept in the session's private directory (`<git-dir>/writfold/results/<session>/`, never the KB) as `result:<call>`; `read result:<call> La-Lb` returns it with `source=result:<call>#La-Lb` |
+
 **Owed**, each with what is proved first:
 
 | Gap | Issue |
 |---|---|
 | `search` is missing, so agents use `run grep`, which carries no receipt | #533 |
-| A whole-file `read` has no bound; output a tool cut is lost | #534 |
 | `edit` cannot create a file, and several replacements are several calls | #535 |
 | `run` keeps the start of long output and drops the end; shows nothing while running; cannot find toolchains under the hidden home; walks the tree twice | #536 |
 | Tools read the session's grants, not the calling agent's | #478 |

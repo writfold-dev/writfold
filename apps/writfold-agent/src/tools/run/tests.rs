@@ -25,6 +25,7 @@ fn tool(name: &str) -> Result<Run, String> {
         tree,
         held: crate::tools::SESSION_GRANTS,
         seen: Seen::default(),
+        retained: crate::tools::Retained::default(),
     })
 }
 
@@ -137,5 +138,32 @@ fn a_timeout_stops_every_descendant_and_an_exit_is_never_a_gate_result() -> Test
     assert_eq!(pass.status, Status::Ok);
     assert_eq!(pass.receipt.record, None);
     assert!(pass.text.contains("not a gate result"), "{}", pass.text);
+    Ok(())
+}
+
+#[test]
+fn output_a_call_cut_is_retained_and_read_back_whole() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    let mut run = tool("retain")?;
+    run.retained = crate::tools::Retained::in_git_dir(&run.tree.join("g"), "s");
+    // 100,000 numbered lines is far past what one result shows.
+    let out = run.run(&call("seq 1 100000", serde_json::json!({})), &mut |_| {});
+    assert!(
+        out.text.contains("retained as result:1"),
+        "{}",
+        &out.text[out.text.len() - 300..]
+    );
+    assert!(
+        out.text.contains("next: read result:1"),
+        "{}",
+        &out.text[out.text.len() - 300..]
+    );
+    let kept = run.retained.get(CallId(1)).ok_or("nothing retained")?;
+    assert!(kept.starts_with(b"1\n2\n") && kept.ends_with(b"99999\n100000\n"));
+    // Output that fits is shown whole and keeps nothing.
+    let small = run.run(&call("echo hi", serde_json::json!({})), &mut |_| {});
+    assert!(!small.text.contains("retained"), "{}", small.text);
     Ok(())
 }
