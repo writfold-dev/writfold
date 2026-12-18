@@ -158,6 +158,14 @@ inductive miss.Owner where
 | This : miss.Owner
 | Other : miss.Owner
 
+/-- [writfold_core::native::policy::Refusal]
+    Source: 'crates/writfold-core/src/native/policy.rs', lines 37:0-42:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.policy.Refusal where
+| Rule : native.policy.Refusal
+| Owed : native.policy.Refusal
+
 /-- [writfold_core::pin::Pin]
     Source: 'crates/writfold-core/src/pin.rs', lines 30:0-40:1
     Visibility: public -/

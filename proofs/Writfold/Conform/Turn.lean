@@ -19,38 +19,38 @@ open writfold_core
 
 namespace Writfold.Core.Conform
 
-/-- Each phase, keeping the exact call it is about. -/
-def phaseOf : native.turn.Phase → Calculus.Turn.Phase U64
+/-- Each phase, keeping the exact call and wait token it is about. -/
+def phaseOf : native.turn.Phase → Calculus.Turn.Phase U64 U64
   | .Idle => .idle
-  | .Opening => .opening
+  | .Opening k => .opening k
   | .Model => .model
-  | .Judging c => .judging c
+  | .Judging c k => .judging c k
   | .Running c => .running c
-  | .Settling c => .settling c
-  | .Stopping => .stopping
+  | .Settling c k => .settling c k
+  | .Stopping k => .stopping k
 
-theorem phaseOf_onto (p : Calculus.Turn.Phase U64) : ∃ r, phaseOf r = p := by
+theorem phaseOf_onto (p : Calculus.Turn.Phase U64 U64) : ∃ r, phaseOf r = p := by
   cases p with
   | idle => exact ⟨.Idle, rfl⟩
-  | opening => exact ⟨.Opening, rfl⟩
+  | opening k => exact ⟨.Opening k, rfl⟩
   | model => exact ⟨.Model, rfl⟩
-  | judging c => exact ⟨.Judging c, rfl⟩
+  | judging c k => exact ⟨.Judging c k, rfl⟩
   | running c => exact ⟨.Running c, rfl⟩
-  | settling c => exact ⟨.Settling c, rfl⟩
-  | stopping => exact ⟨.Stopping, rfl⟩
+  | settling c k => exact ⟨.Settling c k, rfl⟩
+  | stopping k => exact ⟨.Stopping k, rfl⟩
 
-def turnOf (t : native.turn.Turn) : Calculus.Turn.State U64 := ⟨phaseOf t.phase, t.blocked.val⟩
+def turnOf (t : native.turn.Turn) : Calculus.Turn.State U64 U64 := ⟨phaseOf t.phase, t.blocked.val⟩
 
-def inputOf : native.turn.Input → Calculus.Turn.Input U64
-  | .Prompt => .prompt
-  | .Prompted d => .prompted (decisionOf d)
-  | .Wants c => .wants c
-  | .Judged c d => .judged c (decisionOf d)
-  | .Returned c => .returned c
+def inputOf : native.turn.Input → Calculus.Turn.Input U64 U64
+  | .Prompt k => .prompt k
+  | .Prompted k d => .prompted k (decisionOf d)
+  | .Wants c k => .wants c k
+  | .Judged k d => .judged k (decisionOf d)
+  | .Returned c k => .returned c k
   | .Recorded c => .recorded c
-  | .Done => .done
-  | .StopJudged d => .stopJudged (decisionOf d)
-  | .Expired => .expired
+  | .Done k => .done k
+  | .StopJudged k d => .stopJudged k (decisionOf d)
+  | .Expired k => .expired k
   | .Interrupt => .interrupt
 
 def endedOf : native.turn.Ended → Calculus.Turn.Ended
@@ -60,17 +60,17 @@ def endedOf : native.turn.Ended → Calculus.Turn.Ended
   | .Held => .held
   | .Interrupted => .interrupted
 
-def outputOf : native.turn.Output → Calculus.Turn.Output U64
+def outputOf : native.turn.Output → Calculus.Turn.Output U64 U64
   | .Reject => .reject
-  | .JudgePrompt => .judgePrompt
+  | .JudgePrompt k => .judgePrompt k
   | .Request => .request
-  | .Judge c => .judge c
-  | .AskOperator c => .askOperator c
+  | .Judge c k => .judge c k
+  | .AskOperator c k => .askOperator c k
   | .Dispatch c => .dispatch c
   | .Refuse c => .refuse c
-  | .Record c => .record c
+  | .Record c k => .record c k
   | .Release c => .release c
-  | .JudgeStop => .judgeStop
+  | .JudgeStop k => .judgeStop k
   | .Continue => .resume
   | .End e => .ended (endedOf e)
 
@@ -104,9 +104,15 @@ theorem step_implements (t : native.turn.Turn) (i : native.turn.Input) (limit : 
       native.turn.settling, native.turn.stopping]
   all_goals first
     | (simp [WP.spec_ok, turnOf, phaseOf, outputOf, endedOf, Calculus.Turn.idle, native.turn.ended,
-        native.turn.judged, native.turn.at, Calculus.Turn.judged]; done)
-    | (split <;> rename_i h <;> simp [h, WP.spec_ok, turnOf, phaseOf, outputOf, native.turn.judged,
-        native.turn.at, Calculus.Turn.judged]; done)
+        native.turn.judged, native.turn.prompted, native.turn.at, Calculus.Turn.judged,
+        Calculus.Turn.prompted]; done)
+    | (split <;> rename_i h <;> simp [h, WP.spec_ok, turnOf, phaseOf, outputOf, endedOf,
+        native.turn.judged, native.turn.prompted, native.turn.ended, native.turn.at,
+        Calculus.Turn.judged, Calculus.Turn.prompted, Calculus.Turn.idle]; done)
+    | (split <;> rename_i h
+       · apply WP.spec_mono (turn_stop_spec _ _ _); intro r hr
+         simpa [h, turnOf, phaseOf, decisionOf] using hr
+       · simp [h, WP.spec_ok, turnOf, phaseOf, outputOf]; done)
     | (apply WP.spec_mono (turn_stop_spec _ _ _); intro r hr; simpa [turnOf, phaseOf, decisionOf] using hr)
 
 /-- General admission composes Core's two closed sites, then the project's

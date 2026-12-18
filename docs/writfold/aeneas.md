@@ -39,14 +39,16 @@ that proof. The console does not supply these observations.
 is the whole decision of what may happen next in one agent's turn in the
 harness: the engine (`crates/writfold-harness`) does only what it answers.
 `Calculus/Turn.lean` proves, for every phase, input, call identity and
-bound: a call is dispatched only on its own `Judged(c, Pass)`
-(`dispatch_needs_pass`); a result is released only on its own record, and
+bound: a call is dispatched only on a passing verdict for the wait it is
+judged under (`dispatch_needs_pass`); an answer or deadline for any other
+wait changes nothing (`verdict_needs_token`: each wait holds a
+host-assigned `Consult` token); a result is released only on its own record, and
 in every trace the two answers before a release that were not rejections
 are that call's record and dispatch (`release_needs_record`); a call being
 judged is answered, and its site's deadline refuses it
 (`every_call_answered`); an `Ask` or a deadline never dispatches, releases,
 requests the model or settles the turn (`undecided_never_passes`); a turn
-settles only on `StopJudged(Pass)` (`end_needs_stop`) and continues past a
+settles only on a passing stop verdict for its own wait (`end_needs_stop`) and continues past a
 blocked stop at most `limit` times, whatever calls happen between
 (`stop_bounded`, through the trace invariant `reach_inv`); an interrupt
 ends any turn in progress; a rejected input changes nothing.

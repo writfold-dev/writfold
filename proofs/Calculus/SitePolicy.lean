@@ -39,27 +39,39 @@ theorem pin_moved_denies (pin : Tri) (kb : Posture) (b : Basis) (h : pin ≠ .ye
     judge pin kb b = .deny := by
   simp [judge, h]
 
-/-- What is shown for a decision on a call already refused `refused`
-times for the same thing: the refusal up to `limit` times, then a question
-to the operator. -/
-def escalate (d : Decision) (refused limit : Nat) : Decision :=
-  match d with
-  | .deny => if refused < limit then .deny else .ask
-  | .ask => .ask
-  | .pass => .pass
+/-- Why a call was refused: a rule's own deny is absolute; something owed
+(a prerequisite, a gate, a checkpoint) may be put to the operator. -/
+inductive Refusal where
+  | rule | owed
+  deriving DecidableEq, Repr
+
+/-- What the harness shows for a decision on a call already refused
+`refused` times for the same thing: the refusal up to `limit` times, then,
+only for something owed, a question to the operator. -/
+def escalate (d : Decision) (why : Refusal) (refused limit : Nat) : Decision :=
+  match d, why with
+  | .deny, .rule => .deny
+  | .deny, .owed => if refused < limit then .deny else .ask
+  | .ask, _ => .ask
+  | .pass, _ => .pass
 
 /-- Asking the operator never turns a refusal into a pass. -/
-theorem escalate_never_passes (d : Decision) (refused limit : Nat) :
-    escalate d refused limit = .pass ↔ d = .pass := by
-  cases d <;> simp [escalate] <;> split <;> simp
+theorem escalate_never_passes (d : Decision) (why : Refusal) (refused limit : Nat) :
+    escalate d why refused limit = .pass ↔ d = .pass := by
+  cases d <;> cases why <;> simp [escalate] <;> split <;> simp
 
-/-- A refusal becomes a question exactly once it was shown `limit` times;
-any other decision is unchanged. -/
+/-- A refusal for something owed becomes a question exactly once it was
+shown `limit` times; any other decision is unchanged. -/
 theorem escalate_asks_after (d : Decision) (refused limit : Nat) :
-    escalate d refused limit =
+    escalate d .owed refused limit =
       if d = .deny ∧ limit ≤ refused then .ask else d := by
   cases d <;> simp [escalate]
   split <;> simp_all <;> omega
+
+/-- A rule's own deny stays a deny however often it was shown: repetition
+never walks an operator past an absolute rule. -/
+theorem deny_rule_never_escalates (refused limit : Nat) :
+    escalate .deny .rule refused limit = .deny := rfl
 
 /-- What the host does with one prerequisite. -/
 inductive Prereq where

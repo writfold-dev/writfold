@@ -5,7 +5,7 @@
 //! told; it carries no authority and nothing reads it back.
 use crate::{
     engine::Permit,
-    id::{AgentId, CallId},
+    id::{AgentId, CallId, Consult},
     site::{Site, Verdict},
     tool::{Call, Kind, Outcome, Status},
     turn::Ended,
@@ -18,10 +18,13 @@ pub enum Event {
     Tick { now_ms: u64 },
     /// The operator submitted a prompt to an agent.
     Prompt { agent: AgentId, text: String },
-    /// A site answered. `call` names the call it judged, if any.
+    /// A site answered. `consult` names the wait it answers, as the
+    /// [`Command::Consult`] gave it; an answer for any other wait changes
+    /// nothing. `call` names the call it judged, if any.
     Verdict {
         agent: AgentId,
         site: Site,
+        consult: Consult,
         call: Option<CallId>,
         verdict: Verdict,
     },
@@ -49,11 +52,13 @@ pub enum Event {
 /// carried out once.
 #[derive(Debug, Eq, PartialEq)]
 pub enum Command {
-    /// Ask Writfold at a site and answer with [`Event::Verdict`] before
-    /// `deadline_ms`, or the engine treats the site as undecided.
+    /// Ask Writfold at a site and answer with [`Event::Verdict`], naming
+    /// `consult`, before `deadline_ms`, or the engine treats the site as
+    /// undecided.
     Consult {
         agent: AgentId,
         site: Site,
+        consult: Consult,
         call: Option<Call>,
         deadline_ms: u64,
     },

@@ -146,20 +146,53 @@ fn a_blocked_stop_continues_the_turn_with_what_is_owed() {
     )));
 }
 
+/// The wait a set of commands asked a site under.
+// Test-only: the quality audit reads this file without its `cfg(test)` parent.
+#[cfg(test)]
+fn asked(commands: &[Command]) -> Option<Consult> {
+    commands.iter().find_map(|command| match command {
+        Command::Consult { consult, .. } => Some(*consult),
+        _ => None,
+    })
+}
+
+/// The wait a site was asked under; a missing consult fails the test.
+#[cfg(test)]
+fn must(wait: Option<Consult>, why: &str) -> Consult {
+    assert!(wait.is_some(), "{why}");
+    wait.unwrap_or(Consult(0))
+}
+
+/// A prompt to the main agent, and the wait its prompt-submit site is in.
+#[cfg(test)]
+fn prompted(engine: &mut Engine) -> Option<Consult> {
+    asked(&engine.step(Event::Prompt {
+        agent: AgentId::MAIN,
+        text: "go".into(),
+    }))
+}
+
+#[cfg(test)]
+fn answer(site: Site, consult: Consult, verdict: crate::site::Verdict) -> Event {
+    Event::Verdict {
+        agent: AgentId::MAIN,
+        site,
+        consult,
+        call: None,
+        verdict,
+    }
+}
+
 #[test]
 fn an_unanswered_site_refuses_at_its_deadline() {
     let (mut engine, _) = Engine::new();
     let main = AgentId::MAIN;
-    engine.step(Event::Prompt {
-        agent: main,
-        text: "go".into(),
-    });
-    engine.step(Event::Verdict {
-        agent: main,
-        site: Site::PromptSubmit,
-        call: None,
-        verdict: crate::site::Verdict::pass(),
-    });
+    let opening = must(prompted(&mut engine), "the prompt was not judged");
+    engine.step(answer(
+        Site::PromptSubmit,
+        opening,
+        crate::site::Verdict::pass(),
+    ));
     let asked = engine.step(Event::ModelCall {
         agent: main,
         tool: "run".into(),
@@ -189,16 +222,68 @@ fn an_unanswered_site_refuses_at_its_deadline() {
 fn a_verdict_for_another_call_or_site_changes_nothing() {
     let (mut engine, _) = Engine::new();
     let main = AgentId::MAIN;
-    engine.step(Event::Prompt {
-        agent: main,
-        text: "go".into(),
-    });
+    let opening = must(prompted(&mut engine), "the prompt was not judged");
     let stray = engine.step(Event::Verdict {
         agent: main,
         site: Site::PreTool,
+        consult: opening,
         call: Some(CallId(7)),
         verdict: crate::site::Verdict::pass(),
     });
     assert!(stray.is_empty());
-    assert_eq!(engine.phase(main), Some(Phase::Opening));
+    assert_eq!(engine.phase(main), Some(Phase::Opening(opening)));
+}
+
+/// spec/HarnessSite.tla's `AsShipped` trace (#465): a prompt waits at
+/// prompt-submit and is interrupted, a second prompt is submitted, and the
+/// late pass for the first must not open the second turn.
+#[test]
+fn a_late_prompt_verdict_does_not_open_the_next_turn() {
+    let (mut engine, _) = Engine::new();
+    let main = AgentId::MAIN;
+    let first = must(prompted(&mut engine), "the first prompt was not judged");
+    engine.step(Event::Interrupt { agent: main });
+    let second = must(prompted(&mut engine), "the second prompt was not judged");
+    assert_ne!(first, second);
+    let late = engine.step(answer(
+        Site::PromptSubmit,
+        first,
+        crate::site::Verdict::pass(),
+    ));
+    assert!(late.is_empty(), "{late:?}");
+    assert_eq!(engine.phase(main), Some(Phase::Opening(second)));
+    let now = engine.step(answer(
+        Site::PromptSubmit,
+        second,
+        crate::site::Verdict::pass(),
+    ));
+    assert!(matches!(now.last(), Some(Command::Request { .. })));
+}
+
+/// The late stop answer: a refused stop continues the turn, the model ends
+/// it again, and the first stop consult's late pass must not settle it.
+#[test]
+fn a_late_stop_verdict_does_not_settle_the_next_stop() {
+    let (mut engine, _) = Engine::new();
+    let main = AgentId::MAIN;
+    let opening = must(prompted(&mut engine), "the prompt was not judged");
+    engine.step(answer(
+        Site::PromptSubmit,
+        opening,
+        crate::site::Verdict::pass(),
+    ));
+    let first = must(
+        asked(&engine.step(Event::ModelDone { agent: main })),
+        "the stop was not judged",
+    );
+    let refused = crate::site::Verdict::deny("owed: gate unit", "kb gate run unit");
+    engine.step(answer(Site::Stop, first, refused));
+    assert_eq!(engine.phase(main), Some(Phase::Model));
+    let second = must(
+        asked(&engine.step(Event::ModelDone { agent: main })),
+        "the second stop was not judged",
+    );
+    let late = engine.step(answer(Site::Stop, first, crate::site::Verdict::pass()));
+    assert!(late.is_empty(), "{late:?}");
+    assert_eq!(engine.phase(main), Some(Phase::Stopping(second)));
 }

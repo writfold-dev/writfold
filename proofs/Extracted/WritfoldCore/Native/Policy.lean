@@ -27,7 +27,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::policy::judge]:
-    Source: 'crates/writfold-core/src/native/policy.rs', lines 25:0-30:1
+    Source: 'crates/writfold-core/src/native/policy.rs', lines 28:0-33:1
     Visibility: public -/
 def native.policy.judge
   (pin : guard.Fact) (kb : site.Posture) (basis : site.Basis) :
@@ -40,22 +40,26 @@ def native.policy.judge
   else ok guard.Decision.Deny
 
 /-- [writfold_core::native::policy::escalate]:
-    Source: 'crates/writfold-core/src/native/policy.rs', lines 36:0-48:1
+    Source: 'crates/writfold-core/src/native/policy.rs', lines 49:0-64:1
     Visibility: public -/
 def native.policy.escalate
-  (decided : guard.Decision) (refused : Std.Usize) (limit : Std.Usize) :
+  (decided : guard.Decision) (why : native.policy.Refusal)
+  (refused : Std.Usize) (limit : Std.Usize) :
   Result guard.Decision
   := do
   match decided with
   | guard.Decision.Pass => ok guard.Decision.Pass
   | guard.Decision.Deny =>
-    if refused < limit
-    then ok guard.Decision.Deny
-    else ok guard.Decision.Ask
+    match why with
+    | native.policy.Refusal.Rule => ok guard.Decision.Deny
+    | native.policy.Refusal.Owed =>
+      if refused < limit
+      then ok guard.Decision.Deny
+      else ok guard.Decision.Ask
   | guard.Decision.Ask => ok guard.Decision.Ask
 
 /-- [writfold_core::native::policy::prerequisite]:
-    Source: 'crates/writfold-core/src/native/policy.rs', lines 68:0-82:1
+    Source: 'crates/writfold-core/src/native/policy.rs', lines 84:0-98:1
     Visibility: public -/
 def native.policy.prerequisite
   (fact : guard.Fact) (satisfiable : Bool) (satisfied : Bool) (once : Bool) :
