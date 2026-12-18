@@ -493,3 +493,10 @@ fall to the safe default today and will be refused (#536).
   requests, depth 2, 8 live children) are accepted. 5: a child holding the
   gate effect may write a gate receipt. Detached children stay deferred.
   Question 2 is still open.
+- 2026-12-18: The [final design](2026-12-18-harness-final-design.md)
+  amends the picker's keys. `m` starts mail in the list and in an opened
+  agent; typing there no longer mails. Stop is `x`, then `y` to confirm,
+  in both places, and `Ctrl+X` goes. `↓` enters the list from the draft's
+  last row, not only from an empty prompt. An opened agent keeps the
+  prompt, the status box and the agent rows on screen, under a breadcrumb.
+  The mail flag is `✉ N`. Its acceptance checks are on #530.
