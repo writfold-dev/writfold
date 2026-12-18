@@ -1342,7 +1342,7 @@ verdict_needs_token (t : State α κ) (i : Input α κ) (limit : Nat) (a : κ) (
 ```
 
 - Implemented by: `native.turn.step`
-- Caught by: `turn-law-other-verdict`, `turn-law-stale-prompt`
+- Caught by: `turn-law-other-verdict`, `turn-law-stale-prompt`, `turn-law-reject-moves`
 
 ### `Calculus.Turn.end_needs_stop`
 
