@@ -73,21 +73,33 @@ fn call(block: &Block, room: Room, out: &mut Vec<Line>) {
         Tone::Accent
     };
     rows(out, tone, "● ", "  ", &block.head, room);
-    let output: Vec<&str> = block.body.lines().collect();
-    let hidden = output.len().saturating_sub(OUTPUT_ROWS);
+    let shown = last_lines(&block.body, OUTPUT_ROWS);
+    let hidden = block.lines.saturating_sub(shown.len());
     if hidden > 0 {
         out.push(Line::new(
             Tone::Dim,
             format!("  ⎿ … {hidden} earlier lines"),
         ));
     }
-    for row in output.iter().skip(hidden) {
+    for row in &shown {
         rows(out, Tone::Dim, "  ⎿ ", "    ", row, room);
     }
     if !block.tail.is_empty() {
         let tone = if block.failed { Tone::Bad } else { Tone::Good };
         rows(out, tone, "  ⎿ ", "    ", &block.tail, room);
     }
+}
+
+/// The last `count` lines of a call's output, oldest first, found from
+/// the end: the cost is the rows shown, not the output's length.
+fn last_lines(body: &str, count: usize) -> Vec<&str> {
+    let body = body.strip_suffix('\n').unwrap_or(body);
+    if body.is_empty() {
+        return Vec::new();
+    }
+    let mut shown: Vec<&str> = body.rsplit('\n').take(count).collect();
+    shown.reverse();
+    shown
 }
 
 /// Lay one block out. The result depends only on the block and the room,
@@ -141,6 +153,14 @@ mod tests {
             let wanted: String = text.replace(['\n', ' '], "");
             assert_eq!(kept, wanted, "width {width}");
         }
+    }
+
+    #[test]
+    fn the_last_lines_are_read_from_the_end() {
+        assert!(last_lines("", 4).is_empty());
+        assert_eq!(last_lines("a\n", 4), ["a"]);
+        assert_eq!(last_lines("a\nb\nc\n", 2), ["b", "c"]);
+        assert_eq!(last_lines("a\n\nc\n", 4), ["a", "", "c"]);
     }
 
     #[test]

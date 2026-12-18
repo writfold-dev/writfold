@@ -34,6 +34,9 @@ pub struct Block {
     pub open: bool,
     /// Bumped on every change, so a layout can be reused while it holds.
     pub rev: u32,
+    /// How many output lines the body holds, kept as they stream so a
+    /// layout never has to count them.
+    pub lines: usize,
 }
 
 /// One agent's status row.
@@ -84,6 +87,7 @@ fn block(agent: AgentId, kind: BlockKind, head: String, open: bool) -> Block {
         failed: false,
         open,
         rev: 0,
+        lines: 0,
     }
 }
 
@@ -149,6 +153,7 @@ impl Scene {
         if let Some(block) = self.call(call) {
             block.body.push_str(chunk);
             block.body.push('\n');
+            block.lines = block.lines.saturating_add(chunk.split('\n').count());
             block.rev = block.rev.wrapping_add(1);
         }
     }

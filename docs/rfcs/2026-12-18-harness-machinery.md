@@ -179,7 +179,7 @@ doing it faster.
 4. **One write per frame.** A frame is one buffer inside a synchronised
    update (DEC mode 2026), so supporting terminals never show half a frame.
 5. **Paced by cause.** A key paints at once. Streams share a frame at most
-   every 16 ms (`clock::FrameClock`). With nothing dirty there is no timer.
+   every 17 ms (`clock::FrameClock`; 16 ms would allow 62.5 a second, over the 60 below). With nothing dirty there is no timer.
 6. **Width is the terminal's.** The presentation crate takes the character
    measure as a function; the application supplies it. Resize re-lays the
    live region only; the scrollback is the terminal's to reflow.
@@ -322,3 +322,20 @@ in it reads a KB.
 - 2026-12-18: Owner decision: drop Verus; the curated set (Lean over
   Aeneas, TLA+, Kani, loom, Tauten) is the toolchain. #482 closed.
 - 2026-12-18: Accepted under the owner's accept-by-default rule.
+- 2026-12-18: First terminal slice (#453). Input is read on its own
+  thread into a bounded queue that never drops (a full queue makes the
+  reader wait); the loop does at most 64 events or 2 ms of work before it
+  paints; a resize clears and repaints only the live region; the terminal
+  is restored on drop, on `q`/Esc/Ctrl+C and from a panic hook on any
+  thread. A headless load test (`writfold-agent --load-test SECONDS`) runs
+  the standard load on simulated time through the scene, composer, diff
+  and painter. It found a running call's layout scanning its whole output
+  each frame: with one 30 s call, frame build p99 reached 4.4 ms, over the
+  4 ms budget, and grew with the output. A block now keeps its line count
+  and is laid out from its end. Release build, AMD Ryzen 9 9950X3D (32
+  threads) at load 18 to 28 from other work, 30 s at 60 and 120 columns:
+  frame build p50 4 µs, p99 10 to 13 µs; one millisecond's views applied
+  p99 3 to 4 µs; a key's pass plus frame p99 11 to 26 µs; at most 923
+  bytes a frame; 51 paced stream frames a second. These exclude the PTY
+  and the terminal emulator, so they are a lower bound on key to painted
+  cell. The stream interval is 17 ms: 16 ms allowed 62.5 frames a second.

@@ -5,11 +5,11 @@
 //! or runs a command, and the refusals shown are the mock policy's, not
 //! Writfold's. This file is the edge: it owns the clock, the pacing and the
 //! terminal, and hands the engine events.
-use crate::inline::Inline;
-use ratatui::crossterm::event::{self, Event as Key, KeyCode, KeyEventKind, KeyModifiers};
+use crate::edge::{self, Input, PASS_EVENTS, PASS_TIME};
+use crate::inline::{Inline, Terminal};
 use std::{
     collections::VecDeque,
-    io::{self, Write},
+    io::{self, Stdout, Write},
     time::{Duration, Instant},
 };
 use unicode_width::UnicodeWidthChar;
@@ -133,52 +133,63 @@ fn settles(view: &View) -> bool {
     )
 }
 
-fn quit() -> io::Result<bool> {
-    while event::poll(Duration::ZERO)? {
-        if let Key::Key(key) = event::read()?
-            && key.kind != KeyEventKind::Release
-        {
-            let stop = key.modifiers.contains(KeyModifiers::CONTROL)
-                && matches!(key.code, KeyCode::Char('c' | 'd'));
-            if stop || matches!(key.code, KeyCode::Char('q') | KeyCode::Esc) {
-                return Ok(true);
+/// One engine pass: at most [`PASS_EVENTS`] beats that are due, or
+/// [`PASS_TIME`] of work, whichever comes first. Whether the session ended.
+fn pass(
+    session: &mut Session,
+    waiting: &mut VecDeque<View>,
+    clock: &mut FrameClock,
+    pace: &mut Pace,
+) -> bool {
+    let begun = Instant::now();
+    for _ in 0..PASS_EVENTS {
+        let now = pace.started.elapsed();
+        if now < pace.next_beat || begun.elapsed() >= PASS_TIME {
+            return false;
+        }
+        if waiting.is_empty() {
+            let now_ms = u64::try_from(now.as_millis()).unwrap_or(u64::MAX);
+            // Time enters the engine as an event, like everything else.
+            session.engine.step(Event::Tick { now_ms });
+            match session.pump() {
+                Some(views) => views.into_iter().for_each(|view| pieces(view, waiting)),
+                None => return true,
             }
         }
+        if let Some(view) = waiting.pop_front() {
+            pace.next_beat = now.saturating_add(if settles(&view) { PAUSE } else { BEAT });
+            session.scene.apply(&view);
+            clock.mark(Cause::Stream);
+        }
     }
-    Ok(false)
+    false
 }
 
-fn drive(screen: &mut Inline) -> io::Result<()> {
+/// The canned stream's pace.
+struct Pace {
+    started: Instant,
+    next_beat: Duration,
+}
+
+fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
     let mut session = Session::start();
     let mut composer = Composer::default();
     let mut clock = FrameClock::new(FRAME_INTERVAL_MS);
     let mut waiting = VecDeque::new();
-    let started = Instant::now();
-    let mut next_beat = Duration::ZERO;
+    let mut pace = Pace {
+        started: Instant::now(),
+        next_beat: Duration::ZERO,
+    };
+    let keys = edge::input();
     let mut done = false;
     clock.mark(Cause::Input);
     loop {
-        let now = started.elapsed();
-        let now_ms = u64::try_from(now.as_millis()).unwrap_or(u64::MAX);
-        if now >= next_beat && !done {
-            if waiting.is_empty() {
-                // Time enters the engine as an event, like everything else.
-                session.engine.step(Event::Tick { now_ms });
-                match session.pump() {
-                    Some(views) => views
-                        .into_iter()
-                        .for_each(|view| pieces(view, &mut waiting)),
-                    None => done = true,
-                }
-            }
-            if let Some(view) = waiting.pop_front() {
-                next_beat = now.saturating_add(if settles(&view) { PAUSE } else { BEAT });
-                session.scene.apply(&view);
-                clock.mark(Cause::Stream);
-            }
+        if !done {
+            done = pass(&mut session, &mut waiting, &mut clock, &mut pace);
         }
+        let now_ms = u64::try_from(pace.started.elapsed().as_millis()).unwrap_or(u64::MAX);
         if clock.due(now_ms) {
-            let (width, height) = screen.size();
+            let (width, height) = term.size();
             let room = Room {
                 width,
                 measure: cells,
@@ -190,12 +201,18 @@ fn drive(screen: &mut Inline) -> io::Result<()> {
         if done && waiting.is_empty() {
             return Ok(());
         }
-        let until_beat = next_beat.saturating_sub(started.elapsed());
+        let until_beat = pace.next_beat.saturating_sub(pace.started.elapsed());
         let sleep = clock
             .sleep_ms(now_ms)
             .map_or(until_beat, |ms| until_beat.min(Duration::from_millis(ms)));
-        if event::poll(sleep)? && quit()? {
-            return Ok(());
+        match edge::wait(&keys, Some(sleep)) {
+            Some(Input::Quit) => return Ok(()),
+            Some(Input::Resize) => {
+                screen.resized()?;
+                clock.mark(Cause::Input);
+            }
+            Some(Input::Key) => clock.mark(Cause::Input),
+            None => {}
         }
     }
 }
@@ -203,7 +220,10 @@ fn drive(screen: &mut Inline) -> io::Result<()> {
 /// Play the demo in the terminal, inline: finished blocks go to the
 /// terminal's own scrollback and only the live region is repainted.
 pub fn play() -> io::Result<()> {
-    let mut screen = Inline::enter()?;
-    let played = drive(&mut screen);
-    played.and(screen.leave())
+    let term = Terminal::enter()?;
+    let mut screen = Inline::new(io::stdout());
+    let played = drive(&term, &mut screen);
+    let finished = screen.finish().map(|_| ());
+    term.leave();
+    played.and(finished)
 }
