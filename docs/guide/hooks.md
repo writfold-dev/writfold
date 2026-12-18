@@ -2,19 +2,20 @@
 
 > **Status:** built in v0.3.0-dev.1; the plan position, the inbox, the behind-remote line and the re-injection after compaction were added on 12 November 2026 ([design §25](../writfold/kb-v1-design.md#25-deterministic-hooks-as-built)); the stale-citation line, guard rules and the Stop nudge built in v0.5.0-dev.1; a rule's `paths` and a stop rule's `repeat` built in v0.5.0-dev.3; rules naming `writfold:edit`, checked by `kb edit apply` itself, built in v0.5.0-dev.9 and removed with it on 21 November 2026. How a command is read (here-documents, wrappers, `git -C` and judging each command where it acts), `gates.met` over an empty set, `mode = "audit"`, the guard log and the session's mark built in v0.6.0-dev.1; `step.met` judging a step's deliveries, and the plan position's `candidate:` line, built in v0.6.0-dev.1. A gate whose `accept` leaves out waivers has no waiver route past a guard, and the session-start context says when no policy is configured, built in v0.6.0-dev.3. The delivery guard's routes, and its denials naming the repair, built in v0.6.0-dev.4. A current run per session and per work tree, the session's ID handed to later shell commands, and `resume <run> --here`, built in v0.6.0-dev.6 ([below](#the-current-run-per-session-and-per-work-tree)).
 
-"Hook" here means a Claude Code hook: a command the harness runs at a session event. The plugin registers six, and each one runs `writfold kb hook <event>` with the event's JSON on stdin. No hook calls a model. Only one asks Claude to continue: a `stop` [guard rule](#guard-rules), which you opt into, adds context at most once per session (or, with `repeat = "turn"`, once per user turn), and Claude Code continues the turn so Claude can act on it. Rules about what a run must contain (a reflection, a backfill) are not hooks; they are gates (run-record checks), on the [run-graph](run-graph.md) and [gates](gates.md) pages.
+"Hook" here means a Claude Code hook: a command the harness runs at a session event. The plugin registers eight, and each one runs `writfold kb hook <event>` with the event's JSON on stdin. No hook calls a model. Only one asks Claude to continue: a `stop` [guard rule](#guard-rules), which you opt into, adds context at most once per session (or, with `repeat = "turn"`, once per user turn), and Claude Code continues the turn so Claude can act on it. Rules about what a run must contain (a reflection, a backfill) are not hooks; they are gates (run-record checks), on the [run-graph](run-graph.md) and [gates](gates.md) pages.
 
 ## What each hook does
 
 | Claude Code event | Reads from the event | Writes | Prints | Timeout |
 |---|---|---|---|---|
 | `SessionStart` | `cwd`, `source`, `session_id` | the session's mark (local; from v0.6.0-dev.1, [below](#a-stop-that-requires-a-write-recipe)); one `export WRITFOLD_SESSION=<session_id>` line appended to the file Claude Code names in `CLAUDE_ENV_FILE`, when it names one (from v0.6.0-dev.6, [below](#the-current-run-per-session-and-per-work-tree)) | JSON `additionalContext`, built from local files and refs only: a behind-remote line; `brief` for the project inferred from `cwd` (budget 1,200 tokens); records the branch, the run's task or the repository name exactly (from v0.6.0-dev.11); a count of stale citations from the verdict cache and committed check receipts; the current run's handover packet (`resume --packet`, budget 500, from v0.6.0-dev.32); the plan position; an inbox of drafts, proposals and runs left without an evaluation. After a compaction (`source` `compact`), only the plan position. Fitted to 9,000 characters ([below](#what-session-start-injects)) | 30 s |
+| `UserPromptSubmit` (from v0.6.0-dev.81, [#477](https://github.com/writfold-dev/writfold/issues/477)) | `prompt`, `cwd`, `session_id` | nothing | off unless the plugin's **prompt_lookup** option is a row count N. Then JSON `additionalContext`: `kb find` run for up to six terms of the prompt (identifier-like words first, then the longer plain ones; Core's own reading, no model call), at most N rows with their citations, headed as lookup results and not instructions; `the KB has nothing for: …` when there are none; `partial: …` when the 400 ms budget cut it | 10 s |
 | `PreCompact` | `session_id`, `cwd`, `trigger` | the draft's place: repository, branch, worktree, HEAD, dirty count | plain-text instructions for the compaction summary: keep the task, decisions with reasons, what failed, open questions, the next step | 15 s |
 | `PostCompact` | `session_id`, `compact_summary` | the draft's summary | nothing | 15 s |
 | `Stop` | `session_id`, `last_assistant_message`, `stop_hook_active`, `cwd` | the draft's last message; the draft's `nudged` flag after a nudge | nothing, or JSON `additionalContext` from a `stop` [guard rule](#guard-rules), once per session or once per turn | 10 s |
 | `SessionEnd` | `session_id`, `reason` | marks an existing draft as ended; never creates one | nothing | Claude Code's 1.5 s |
-| `PreToolUse` (matcher `^(Bash\|Edit\|Write\|MultiEdit\|NotebookEdit\|mcp__.*)$`) | `tool_name`, `tool_input`, `cwd`, `session_id` | nothing | a deny or ask decision, or nothing | 10 s |
-| `PostToolUse` (since v0.6.0-dev.11; matcher every tool from v0.6.0-dev.34, was `^(Bash\|mcp__.*)$`) | `tool_name`, `tool_input`, `cwd`, `session_id`, `agent_id` | reads the rule directories; when a rule there requires [`saw:`](#what-the-harness-reported-saw), appends one line to the session's ledger; opens the index only when a delivery guard is configured and the call matches a route or command | with the delivery guard, after a call that carried a postable candidate's bytes, `additionalContext`: `writfold: if <command> posted it, record the post: writfold kb deliver posted <id> --ref URL --by WHO`; otherwise nothing | 10 s |
+| `PreToolUse` (matcher `^(Bash\|Edit\|Write\|MultiEdit\|NotebookEdit\|Read\|Skill\|Task\|Agent\|mcp__.*)$`: every tool the Claude Code binding can read; `Read`, `Skill`, `Task` and `Agent` since v0.6.0-dev.81) | `tool_name`, `tool_input`, `cwd`, `session_id` | where guard rules apply, one `pre <tool>` line in the session's local `.seen` file ([below](#tools-no-guard-saw)) | a deny or ask decision, or nothing | 10 s |
+| `PostToolUse` (since v0.6.0-dev.11; matcher every tool from v0.6.0-dev.34, was `^(Bash\|mcp__.*)$`) | `tool_name`, `tool_input`, `cwd`, `session_id`, `agent_id` | reads the rule directories; where guard rules apply, one `post <tool>` line in the `.seen` file; when a rule there requires [`saw:`](#what-the-harness-reported-saw), appends one line to the session's ledger; opens the index only when a delivery guard is configured and the call matches a route or command | with the delivery guard, after a call that carried a postable candidate's bytes, `additionalContext`: `writfold: if <command> posted it, record the post: writfold kb deliver posted <id> --ref URL --by WHO`; otherwise nothing | 10 s |
 
 The session-start context begins like this (real output, shortened):
 
@@ -853,6 +854,38 @@ a shell elsewhere           writfold kb gate status  → run 2 (only the shared 
 ## Where the KB comes from
 
 The hook uses the plugin's optional `kb_root` setting, then `$WRITFOLD_KB`, then the nearest KB above the event's `cwd`. Set `kb_root` when sessions start in code repositories and the KB is elsewhere.
+
+## Under Claude Code: what Core can and cannot do
+
+Core is whole without the harness: the same rule files apply under Claude Code's hooks, with what a foreign harness allows. Per site:
+
+| | Writfold harness | Core under Claude Code hooks |
+|---|---|---|
+| Which calls are judged | Every call, by construction | The calls the harness shows a hook: the PreToolUse matcher above. A tool the matcher leaves out is not judged, and `kb check` names it ([below](#tools-no-guard-saw)) |
+| Undecided | Denied | Passes unless the posture is `ask` or `deny`; a hook that is killed is not seen |
+| Prerequisite | The host can do it and retry | Refuse and tell the model; the model must act |
+| Shell | Contained, effects detected | The command line is read, not run: what a program does with its arguments is not seen |
+| Result before record | Withheld until recorded | The model has the result either way |
+| Prompt-time lookups | Injected at `prompt-submit` | Injected at `UserPromptSubmit` when the **prompt_lookup** option is set; the harness's own budget and recording as `by=host` are not available, so a `saw:` rule does not count that lookup |
+| Subagents | Same engine, narrowed grants | What Claude Code reports as `spawn` (`Task`, `Agent`) |
+| Mail between agents | A site | Not visible |
+| Delivery bytes | The host posts the checked bytes | A route compares what it can read |
+| Words on a refusal | `refused at <site>` | `a guard, not enforcement` |
+
+### Tools no guard saw
+
+Under Claude Code the PreToolUse matcher names the tools a guard is shown. PostToolUse is registered for every tool. Where guard rules apply, both hooks append the tool's name (nothing else) to `<KB Git directory>/writfold/sessions/<session>.seen`, and `writfold kb check` lists any tool that appears after a call but never before one, in an area `hooks`:
+
+```text
+check hooks [attention] tools no guard hook saw: WebFetch !attention
+  next: add them to the PreToolUse matcher in plugins/writfold/hooks/hooks.json
+```
+
+It reports the current session only (`$WRITFOLD_SESSION`), and says nothing for a session with no marks. A session in which Claude Code never ran PostToolUse looks the same as one that used no tools.
+
+### Failing closed under Claude Code
+
+The plugin's **posture** option is the way to fail closed. With `ask` or `deny`, a call the guard cannot decide, and every call when `writfold` is not on `PATH`, gets that decision. The wedge it can cause: with `deny`, a rule file that does not parse (or a required rule that did not load) refuses every call that reaches the hook, the call that would repair the file included. The way out is outside the session: edit `.writfold/guards/` or `.writfold/guards.toml` in another terminal, or set the plugin option back to `open`. `ask` leaves the person to approve each call meanwhile.
 
 ## Not built
 

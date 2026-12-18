@@ -115,6 +115,7 @@ fn parts(ws: &Workspace, request: &Request, scope: Option<&str>) -> Vec<Part> {
         parts.push(sub(request, "vocabulary", command, verb));
     }
     parts.extend(guards(ws, request));
+    parts.extend(unseen(ws));
     // Project asset catalogs (#86), only where one is declared or a
     // managed record exists: a KB without them reads as before.
     if crate::catalog::configured(&ws.root) {
@@ -151,6 +152,28 @@ pub fn guards(ws: &Workspace, request: &Request) -> Option<Part> {
     Some(Part {
         area: "guards",
         command,
+        outcome: Some((text, code)),
+        skipped: None,
+        flags: Vec::new(),
+    })
+}
+
+/// The tools this session used that no guard hook saw (#477): a PreToolUse
+/// matcher that leaves a tool out. `None` without a session or a mark.
+pub fn unseen(ws: &Workspace) -> Option<Part> {
+    let session = ws.seat.session.as_deref()?;
+    let tools = crate::guard::seen::unseen(ws, session)?;
+    let (text, code) = if tools.is_empty() {
+        (
+            "every tool the session used was shown to a guard hook".to_owned(),
+            0,
+        )
+    } else {
+        (format!("tools no guard hook saw: {}", tools.join(", ")), 2)
+    };
+    Some(Part {
+        area: "hooks",
+        command: "add them to the PreToolUse matcher in plugins/writfold/hooks/hooks.json".into(),
         outcome: Some((text, code)),
         skipped: None,
         flags: Vec::new(),

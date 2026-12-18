@@ -541,6 +541,7 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `plan skip` | always | index | no | declared out: a write by design: the run graph |
 | `plan repin` | always | index | no | declared out: a write by design: the run's pin, or a premise adoption |
 | `hook session-start` | never | yes | no | `writfold kb hook session-start` leaves `HEAD` and `git status` unchanged |
+| `hook user-prompt-submit` | never | yes | no | `writfold kb hook user-prompt-submit` leaves `HEAD` and `git status` unchanged |
 | `hook pre-compact` | never | yes | no | `writfold kb hook pre-compact` leaves `HEAD` and `git status` unchanged |
 | `hook post-compact` | never | yes | no | `writfold kb hook post-compact` leaves `HEAD` and `git status` unchanged |
 | `hook stop` | never | yes | no | `writfold kb hook stop` leaves `HEAD` and `git status` unchanged |

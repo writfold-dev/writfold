@@ -113,6 +113,7 @@ plan advance | always | index | no | - a write by design: the run graph
 plan skip | always | index | no | - a write by design: the run graph
 plan repin | always | index | no | - a write by design: the run's pin, or a premise adoption
 hook session-start | never | yes | no | hook session-start
+hook user-prompt-submit | never | yes | no | hook user-prompt-submit
 hook pre-compact | never | yes | no | hook pre-compact
 hook post-compact | never | yes | no | hook post-compact
 hook stop | never | yes | no | hook stop

@@ -15,6 +15,10 @@
 //!   without an evaluation), fitted to [`CONTEXT_LIMIT`] characters
 //!   (Claude Code caps it at 10,000); after a compaction, only the plan
 //!   position ([`start`]).
+//! - `user-prompt-submit` (off unless the plugin's `prompt_lookup` option
+//!   is a row count) looks up the names of the prompt with `find` and adds
+//!   the rows, marked as lookup results, before the first request
+//!   ([`prompt`], #477).
 //! - `pre-compact` records where the work is (repository, branch, HEAD,
 //!   dirty count) in the session's draft and prints plain instructions,
 //!   which Claude Code adds to the compaction prompt.
@@ -41,6 +45,7 @@ mod export;
 mod inbox;
 mod named;
 mod position;
+pub mod prompt;
 mod remote;
 pub mod site;
 mod start;
@@ -49,8 +54,9 @@ pub use export::export_session;
 pub use start::{BRIEF_BUDGET, CONTEXT_LIMIT, DROP_ORDER, PLAN_BUDGET, Part, RESUME_BUDGET, fit};
 use writfold_core::site::Posture;
 
-pub const EVENTS: [&str; 7] = [
+pub const EVENTS: [&str; 8] = [
     "session-start",
+    "user-prompt-submit",
     "pre-tool-use",
     "post-tool-use",
     "pre-compact",
@@ -137,14 +143,19 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
             crate::guard::ledger::cut_at_start(&ws, &input, now, source);
             start::session_start(&ws, &cwd, now, source)
         }
-        "pre-tool-use" => Ok(site::pre_tool_use(
-            &ws,
-            &input,
-            (&cwd, env.home.as_deref()),
-            now,
-            posture,
-        )),
+        "user-prompt-submit" => prompt::user_prompt_submit(&ws, &input, &cwd, now, prompt::limit()),
+        "pre-tool-use" => {
+            crate::guard::seen::mark(&ws, &input, &cwd, "pre");
+            Ok(site::pre_tool_use(
+                &ws,
+                &input,
+                (&cwd, env.home.as_deref()),
+                now,
+                posture,
+            ))
+        }
         "post-tool-use" => {
+            crate::guard::seen::mark(&ws, &input, &cwd, "post");
             let noted = crate::guard::ledger::after_call(&ws, &input, &cwd, now);
             crate::guard::delivery::post_tool_use(&ws, &input, &cwd, now).map(|o| o.noting(noted))
         }
