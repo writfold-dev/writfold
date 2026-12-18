@@ -76,7 +76,7 @@ fn search_finds_exact_text_substring_and_typo() -> TestResult {
     );
     golden(
         &w,
-        "match-signature.txt",
+        "find-signatures.txt",
         find("fsync took 30s; flush stalled for 12s", true),
     )?;
     golden(&w, "find-unknown.txt", find("zeppelin mooring", true))?;

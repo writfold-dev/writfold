@@ -67,7 +67,7 @@ Read `trailer.counts` even when `rows` is empty. Nonzero counts include `accepta
 
 The text form of `impact` is unchanged (`depth=N SRC REL DST (ORIGIN)` in `text`); readers should use `edge`, not split that text.
 
-`find` and `match` rows carry one more key (built in v0.6.0-dev.1), absent on every other verb's rows:
+`find` rows carry one more key (built in v0.6.0-dev.1), absent on every other verb's rows:
 
 | Key | Type | Meaning |
 |---|---|---|

@@ -81,7 +81,7 @@ fn plain(name: &str, common: &Common, positional: &[String], cwd: &Path) -> Resu
             cached: common.cached,
         },
         "find" if common.switches.iter().any(|s| s == "eval") => eval(common, positional, cwd)?,
-        "find" | "match" => find(name, common, positional)?,
+        "find" => find(common, positional)?,
         "status" => Verb::Status {
             target: one("ID or project")?,
         },
@@ -103,8 +103,8 @@ fn plain(name: &str, common: &Common, positional: &[String], cwd: &Path) -> Resu
     })
 }
 
-/// `find TEXT` and `match TEXT`; `find --kind K` with no text lists records.
-fn find(name: &str, common: &Common, positional: &[String]) -> Result<Verb, String> {
+/// `find TEXT`; `find --kind K` with no text lists records.
+fn find(common: &Common, positional: &[String]) -> Result<Verb, String> {
     if let Some(expr) = common.values.get("where") {
         return super::find_where::find_where(common, positional, expr);
     }
@@ -139,9 +139,9 @@ fn find(name: &str, common: &Common, positional: &[String]) -> Result<Verb, Stri
             signatures: common.signatures,
         });
     }
-    let listing = name == "find" && !common.kinds.is_empty() && !common.signatures;
+    let listing = !common.kinds.is_empty() && !common.signatures;
     if positional.is_empty() && !listing {
-        return Err(format!("{name} takes some text"));
+        return Err("find takes some text".to_string());
     }
     Ok(Verb::Find {
         text: positional.join(" "),
@@ -151,7 +151,7 @@ fn find(name: &str, common: &Common, positional: &[String]) -> Result<Verb, Stri
             limit: common.limit,
             context,
         },
-        signatures: common.signatures || name == "match",
+        signatures: common.signatures,
     })
 }
 
