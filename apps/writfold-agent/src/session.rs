@@ -2,7 +2,7 @@
 //! sites, the `read`, `kb` and `skill` tools, and a model read from a
 //! script. It prints what the scrollback would hold and the main agent's
 //! status, writes the session-end draft and exits by how the turn ended.
-use crate::{core_policy::CorePolicy, script, tools};
+use crate::{core_policy::CorePolicy, journal, script, tools};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use unicode_width::UnicodeWidthChar;
@@ -57,6 +57,71 @@ fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
     }
 }
 
+/// The session's journal, and its engine resumed from it.
+fn journaled(
+    policy: &CorePolicy,
+    session: &str,
+    driver: &mut Driver,
+    out: &mut impl Write,
+) -> io::Result<(Engine, Vec<Command>, journal::FileJournal)> {
+    let git_dir = (policy.ws.repo.as_ref())
+        .map(|repo| repo.git_dir.clone())
+        .ok_or_else(|| {
+            io::Error::other("the session cannot start: no Git directory to keep its journal in")
+        })?;
+    let at = journal::path(&git_dir, session);
+    let (engine, first) = resume(&at, driver, out)?;
+    let file = journal::FileJournal::open(&at).map_err(io::Error::other)?;
+    Ok((engine, first, file))
+}
+
+/// The engine for a session: fresh, or the journal's events replayed
+/// (#470). Replay carries nothing out. A call journaled as about to run
+/// with no return is uncertain and is never run again; a turn the journal
+/// left in progress is closed by an interrupt, queued first so the journal
+/// records it. A damaged journal refuses the start: its history is unknown.
+fn resume(
+    at: &Path,
+    driver: &mut Driver,
+    out: &mut impl Write,
+) -> io::Result<(Engine, Vec<Command>)> {
+    let read = journal::read(at).map_err(|why| {
+        io::Error::other(format!(
+            "the session cannot resume: its journal {} is {why}; its history is unknown; next: start a new session",
+            at.display()
+        ))
+    })?;
+    let Some(read) = read else {
+        return Ok(Engine::new());
+    };
+    let calls: Vec<_> = read.intents.iter().map(|(call, ..)| *call).collect();
+    let open = writfold_harness::replay::uncertain(&calls, &read.events);
+    let (engine, commands) = writfold_harness::replay::replay(read.events);
+    writeln!(
+        out,
+        "resumed {} events from {}",
+        engine.applied(),
+        at.display()
+    )?;
+    if read.torn {
+        writeln!(
+            out,
+            "the journal's last line was cut short by a crash and was left out"
+        )?;
+    }
+    for (call, tool, subject) in read.intents.iter().filter(|(call, ..)| open.contains(call)) {
+        writeln!(
+            out,
+            "uncertain: call {} {tool} {subject} may have taken effect; it is not run again",
+            call.0
+        )?;
+    }
+    for event in writfold_harness::replay::close(&engine) {
+        driver.push(event);
+    }
+    Ok((engine, commands))
+}
+
 /// Run `script_file` in `at` and print the transcript to `out`. The
 /// policy is returned for its timings.
 pub fn run(at: &Where, script_file: &Path, out: &mut impl Write) -> io::Result<(u8, CorePolicy)> {
@@ -80,14 +145,14 @@ pub fn run(at: &Where, script_file: &Path, out: &mut impl Write) -> io::Result<(
         kb,
     };
     attach(&set.kb, &at.run).map_err(io::Error::other)?;
-    let (mut engine, first) = Engine::new();
+    let mut driver = Driver::default();
+    let (mut engine, first, mut file) = journaled(&policy, &at.session, &mut driver, out)?;
     let mut scene = Scene::default();
     for command in first {
         if let Command::Show(view) = command {
             scene.apply(&view);
         }
     }
-    let mut driver = Driver::default();
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: prompt,
@@ -107,6 +172,7 @@ pub fn run(at: &Where, script_file: &Path, out: &mut impl Write) -> io::Result<(
             model: &mut model,
             policy: &mut policy,
             tools: &set,
+            journal: Some(&mut file),
         };
         let Some(views) = driver.pump(&mut engine, &mut ports) else {
             break frame.live;

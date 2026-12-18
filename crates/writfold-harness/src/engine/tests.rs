@@ -26,6 +26,7 @@ fn play() -> (
         model: &mut model,
         policy: &mut policy,
         tools: &tools,
+        journal: None,
     };
     let shown = driver.settle(&mut engine, &mut ports, 10_000);
     assert!(driver.idle(), "the demo did not finish");

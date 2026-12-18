@@ -77,6 +77,11 @@ impl Engine {
         self.now_ms
     }
 
+    /// Every agent of the session, in identity order.
+    pub fn agents(&self) -> Vec<AgentId> {
+        self.agents.keys().copied().collect()
+    }
+
     /// The phase of an agent's turn, for views and tests.
     pub fn phase(&self, agent: AgentId) -> Option<Phase> {
         self.agents.get(&agent).map(|state| state.turn.phase)

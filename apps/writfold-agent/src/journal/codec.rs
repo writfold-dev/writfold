@@ -1,0 +1,105 @@
+//! One journal line per event the engine applied, and one per intent
+//! (#470). Plain JSON, so a person can read a session after a crash; the
+//! encoding is parsing and printing only, tested by round trip.
+use serde_json::{Value, json};
+use writfold_core::guard::Decision;
+use writfold_harness::{
+    event::Event,
+    site::Verdict,
+    tool::{Call, Coverage, Kind, Outcome, Status},
+};
+
+const KINDS: [(Kind, &str); 9] = [
+    (Kind::Read, "read"),
+    (Kind::Write, "write"),
+    (Kind::Shell, "shell"),
+    (Kind::Kb, "kb"),
+    (Kind::Skill, "skill"),
+    (Kind::Spawn, "spawn"),
+    (Kind::Mail, "mail"),
+    (Kind::Deliver, "deliver"),
+    (Kind::Publish, "publish"),
+];
+
+fn kind_name(kind: Kind) -> &'static str {
+    KINDS
+        .iter()
+        .find(|(known, _)| *known == kind)
+        .map_or("unknown", |(_, name)| name)
+}
+
+fn decision_name(decision: Decision) -> &'static str {
+    match decision {
+        Decision::Pass => "pass",
+        Decision::Deny => "deny",
+        Decision::Ask => "ask",
+    }
+}
+
+fn status_name(status: Status) -> &'static str {
+    match status {
+        Status::Ok => "ok",
+        Status::Error => "error",
+        Status::Lost => "lost",
+    }
+}
+
+fn verdict(verdict: &Verdict) -> Value {
+    let injected: Vec<Value> = (verdict.injected.iter())
+        .map(|row| json!({"source": row.source, "text": row.text, "required": row.required}))
+        .collect();
+    json!({"decision": decision_name(verdict.decision), "reason": verdict.reason,
+           "fix": verdict.fix, "injected": injected, "record": verdict.record})
+}
+
+fn outcome(outcome: &Outcome) -> Value {
+    let receipt = &outcome.receipt;
+    let coverage = match receipt.coverage {
+        Coverage::Whole => json!("whole"),
+        Coverage::Partial { left } => json!({"partial": left}),
+        Coverage::Unknown => json!("unknown"),
+    };
+    let lines = (receipt.lines)
+        .map(|at| json!({"first": at.first, "returned": at.returned, "total": at.total}));
+    json!({"status": status_name(outcome.status), "text": outcome.text,
+           "record": receipt.record, "source": receipt.source,
+           "coverage": coverage, "lines": lines})
+}
+
+/// The line for an applied event.
+pub fn applied(event: &Event) -> Value {
+    let body = match event {
+        Event::Tick { now_ms } => json!({"tick": now_ms}),
+        Event::Prompt { agent, text } => json!({"prompt": {"agent": agent.0, "text": text}}),
+        Event::Verdict {
+            agent,
+            site,
+            consult,
+            call,
+            verdict: said,
+        } => json!({"verdict": {"agent": agent.0, "site": site.name(), "consult": consult.0,
+                    "call": call.map(|id| id.0), "verdict": verdict(said)}}),
+        Event::ModelText { agent, text } => json!({"text": {"agent": agent.0, "text": text}}),
+        Event::ModelCall {
+            agent,
+            tool,
+            kind,
+            subject,
+            args,
+        } => json!({"call": {"agent": agent.0, "tool": tool, "kind": kind_name(*kind),
+                    "subject": subject, "args": args}}),
+        Event::ModelDone { agent } => json!({"done": agent.0}),
+        Event::ToolOutput { call, chunk } => json!({"output": {"call": call.0, "chunk": chunk}}),
+        Event::ToolReturned { call, outcome: out } => {
+            json!({"returned": {"call": call.0, "outcome": outcome(out)}})
+        }
+        Event::Interrupt { agent } => json!({"interrupt": agent.0}),
+    };
+    json!({"applied": body})
+}
+
+/// The line for a call's intent, written before it runs.
+pub fn intent(call: &Call) -> Value {
+    json!({"intent": {"call": call.id.0, "agent": call.agent.0, "tool": call.tool,
+                      "kind": kind_name(call.kind), "subject": call.subject, "args": call.args}})
+}

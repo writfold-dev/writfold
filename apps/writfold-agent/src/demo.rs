@@ -80,6 +80,7 @@ impl Session {
             model: &mut self.model,
             policy: &mut self.policy,
             tools: &self.tools,
+            journal: None,
         };
         self.driver.pump(&mut self.engine, &mut ports)
     }

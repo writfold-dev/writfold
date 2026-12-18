@@ -9,6 +9,7 @@ mod demo;
 mod edge;
 mod editor;
 mod inline;
+mod journal;
 mod load;
 mod pager;
 mod pin;

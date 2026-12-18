@@ -19,7 +19,7 @@ pub struct Script {
     pub model: ScriptedModel,
 }
 
-fn kind(name: &str) -> Result<Kind, String> {
+pub(crate) fn kind(name: &str) -> Result<Kind, String> {
     Ok(match name {
         "read" => Kind::Read,
         "write" => Kind::Write,

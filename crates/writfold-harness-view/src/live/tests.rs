@@ -31,6 +31,7 @@ fn demo_views() -> Vec<Vec<View>> {
         model: &mut model,
         policy: &mut policy,
         tools: &tools,
+        journal: None,
     };
     let mut steps = vec![
         first
