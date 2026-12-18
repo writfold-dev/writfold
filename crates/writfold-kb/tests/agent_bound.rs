@@ -370,3 +370,61 @@ fn a_moved_closure_does_not_move_the_current_step_back() -> TestResult {
     assert!(current.is_some_and(|l| l.contains("/after ")), "{text}");
     Ok(())
 }
+
+/// A report names the run's current step (#496): with none, `prepare
+/// --invocation` refuses and says what to do next, and writes nothing.
+#[test]
+fn an_invocation_report_needs_a_current_step() -> TestResult {
+    let (w, id) = ready("prep")?;
+    skip(&w)?;
+    let before = helpers::ids(&w)?;
+    let p = Prepare {
+        parts: Vec::new(),
+        mode: "review".into(),
+        from: {
+            let from = w.base.join("report.md");
+            std::fs::write(&from, REPORT)?;
+            from
+        },
+        audience: Some("internal".into()),
+        destination: None,
+        run: Some(RUN.into()),
+        invocation: Some(id),
+    };
+    let (out, exit) = outcome(&w.request(Verb::Deliver(DeliverVerb::Prepare(p))));
+    assert_ne!(exit, 0, "{out}");
+    assert!(
+        out.contains("has none; next: writfold kb plan use"),
+        "{out}"
+    );
+    assert_eq!(helpers::ids(&w)?, before);
+    Ok(())
+}
+
+/// A manifest naming an invocation but no step is unread: no step takes
+/// it, and the message names the missing field (#496).
+#[test]
+fn a_manifest_naming_an_invocation_without_a_step_is_unread() -> TestResult {
+    use writfold_kb::deliver::candidate;
+    let (w, id) = ready("prep")?;
+    let c = report(&w, Some(&id), REPORT, NOW + 10)?;
+    let path =
+        w.kb.join(format!("runs/{RUN}/deliveries/{c}"))
+            .join(candidate::MANIFEST);
+    let mut value: serde_json::Value = serde_json::from_slice(&std::fs::read(&path)?)?;
+    assert!(
+        value
+            .as_object_mut()
+            .ok_or("not an object")?
+            .remove("step")
+            .is_some()
+    );
+    std::fs::write(&path, serde_json::to_vec_pretty(&value)?)?;
+    let listed = candidate::list(&w.kb, &format!("runs/{RUN}"), RUN);
+    let why = (listed.iter())
+        .find(|l| l.id == c)
+        .and_then(|l| l.manifest.as_ref().err())
+        .ok_or("the manifest read")?;
+    assert!(why.contains("/step is missing"), "{why}");
+    Ok(())
+}

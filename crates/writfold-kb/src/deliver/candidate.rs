@@ -67,7 +67,7 @@ pub struct Manifest {
     pub invocation: Option<String>,
     /// The run's current step when it was prepared with `--invocation`
     /// (#164): `invocation.bound` judges this step, not whichever is
-    /// current when the check runs. Absent on older candidates.
+    /// current when the check runs. Always present with an invocation.
     pub step: Option<String>,
     /// A bundled candidate's parts as prepared, in order (#188); empty for
     /// a candidate of one part, whose manifest then has no `parts` key.
@@ -181,6 +181,9 @@ pub fn parse(text: &str, run: &str, id: &str) -> std::result::Result<Manifest, S
         },
         parts: parts_of(&value)?,
     };
+    if m.invocation.is_some() && m.step.is_none() {
+        return Err("/step is missing: a candidate naming an invocation records its step".into());
+    }
     if m.id != id || m.run != run {
         return Err("its id or run does not match where it is filed".into());
     }

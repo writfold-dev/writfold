@@ -4,7 +4,7 @@
 use super::candidate::{self, Prepare};
 use super::{open_run, step, withdraw};
 use crate::Request;
-use crate::error::Result;
+use crate::error::{KbError, Result};
 use crate::index::query::Rec;
 use crate::plan::recheck::{Decided, epoch_guard, guard};
 use crate::runs;
@@ -25,14 +25,19 @@ pub(super) fn prepare(
     let step = if p.invocation.is_some() {
         let graph = crate::plan::fold::read(&root, &run_dir, &rec.id);
         graph.resolved()?;
-        let current = graph
+        let Some(current) = graph
             .current()
             .and_then(|i| graph.steps.get(i))
-            .map(|s| s.path.clone());
-        let decided = current.clone().map_or(Decided::NoCurrent, Decided::Current);
-        ops.push(guard(&run_dir, &rec.id, decided));
+            .map(|s| s.path.clone())
+        else {
+            return Err(KbError::Refused(format!(
+                "--invocation binds the report to the run's current step, and {} has none; next: writfold kb plan use <template>",
+                rec.id
+            )));
+        };
+        ops.push(guard(&run_dir, &rec.id, Decided::Current(current.clone())));
         ops.push(epoch_guard(&run_dir, &rec.id, graph.tip.as_deref()));
-        current
+        Some(current)
     } else {
         None
     };

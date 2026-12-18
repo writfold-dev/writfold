@@ -801,7 +801,7 @@ Gate standing, delivery standing and the index are recomputed from tracked files
 | gate statement (attestation, waiver) | `seq` | `[invalid]`: "seq is missing or not a count" (#496) |
 | delivery check receipt | `seq` | `[invalid]`: "seq is missing or not a count" (#496) |
 | delivery manifest | `seq` | unreadable: "/seq is missing or not a non-negative integer" (#496) |
-| delivery candidate | `step` | judged against the run's current step |
+| delivery candidate naming an invocation | `step` | unreadable: "/step is missing: a candidate naming an invocation records its step" (#496); `deliver prepare --invocation` refuses when the run has no current step |
 | generated cover row | unit digests | the earlier rule: stale when any member moves |
 | decision | `accepted_revision` | nothing reads the field |
 

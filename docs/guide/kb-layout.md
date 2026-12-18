@@ -342,7 +342,7 @@ When one of these files is wrong, `writfold kb lint` reports every fault with it
 
 Writfold reads a KB it did not write, as long as it is Git text in this layout. What that means in practice:
 
-- An accepted decision without `accepted_revision` from an earlier workflow (`workflow_version` absent or 2) still answers `[accepted]`. With no pin to compare, [acceptance](validation.md#reading-an-accepted-decision) is `unavailable` (`legacy`), not `unchanged`. Do not backfill it from today's file.
+- An accepted decision without `accepted_revision` from an earlier workflow (`workflow_version` absent or 2) still answers `[accepted]`. With no pin to compare, [acceptance](validation.md#reading-an-accepted-decision) is `unavailable` (`legacy`), not `unchanged`. Do not backfill it from today's file. This is the one reading kept for a KB another tool wrote ([#496](https://github.com/writfold-dev/writfold/issues/496), owner decision of 19 December 2026): it is the layout the acceptance test reads, not a shape an earlier Writfold release wrote, and the kernel (`readings::binding`, `Workflow::Earlier`) keeps it on purpose: such a decision is not a partial read.
 - Any directory under `runs/` holding a `manifest.json` is a run. The directory name is not parsed; the run's ID is the manifest's `run_id`, else the directory name. Runs Writfold creates are named `run-<YYYYMMDDTHHMMSSZ>-<6 hex>`.
 - `runs/*/observations/` and `runs/*/receipts/` are skipped.
 - Unknown fields, citation kinds and `status` or `state` values are kept and shown as they are, never rejected or rewritten. A file that matches none of the shapes above is still indexed as a document and scanned for citations.

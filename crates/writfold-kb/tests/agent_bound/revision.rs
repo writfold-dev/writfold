@@ -115,13 +115,14 @@ fn neither_a_foreign_post_nor_an_older_success_meets_the_step() -> TestResult {
 }
 
 #[test]
-fn a_report_needs_its_invocation_step_and_any_recorded_candidate_step() -> TestResult {
+fn a_report_needs_its_invocation_step_and_its_recorded_candidate_step() -> TestResult {
     let w = reviews("deliver:review")?;
     let id = checked_report(&w, NOW + 10)?;
     let path =
         w.kb.join(format!("runs/{RUN}/deliveries/{id}/delivery.json"));
     let mut m: serde_json::Value = serde_json::from_slice(&std::fs::read(&path)?)?;
-    // A conflicting manifest is not the same as a pre-#164 manifest.
+    // A manifest naming another step does not bind; one with no step is
+    // unread (#496).
     assert_eq!(m["step"], "claims-review#1/prep");
     m["step"] = serde_json::json!("claims-review#1/review");
     std::fs::write(&path, serde_json::to_vec(&m)?)?;
@@ -130,7 +131,7 @@ fn a_report_needs_its_invocation_step_and_any_recorded_candidate_step() -> TestR
     m.as_object_mut().ok_or("manifest")?.remove("step");
     std::fs::write(path, serde_json::to_vec(&m)?)?;
     let (text, _) = helpers::status(&w, true)?;
-    assert!(text.contains("gate: deliver:review [satisfied]"), "{text}");
+    assert!(!text.contains("gate: deliver:review [satisfied]"), "{text}");
     revise(&w, ["review", "prep"])?;
     let (text, exit) = helpers::advance(&w)?;
     assert_eq!(exit, 3, "{text}");
