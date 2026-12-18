@@ -1,0 +1,179 @@
+//! What one `read` returns of its bytes, and when it refuses (#534). An
+//! unranged read returns at most [`DEFAULT_LINES`] lines and
+//! [`DEFAULT_BYTES`] bytes, cut at a line; an explicit range may ask for up
+//! to [`HARD_LINES`] and [`HARD_BYTES`] and is refused past them. A line
+//! is never cut: one longer than the limit is refused with its length.
+//! The bound only chooses the range; whether the reply is partial and what
+//! is left is the proved `native::receipt::cover` over that range.
+use writfold_core::extent::Lines;
+use writfold_core::native::read::{Range, Stop};
+
+pub const DEFAULT_LINES: u64 = 2000;
+pub const DEFAULT_BYTES: usize = 256 * 1024;
+pub const HARD_LINES: u64 = 10_000;
+pub const HARD_BYTES: usize = 1024 * 1024;
+
+/// `L5-L9`, `5-9` or `L5`: the first line and how many, 1-based.
+pub fn range(args: &str) -> Option<(u64, u64)> {
+    let args = args.trim();
+    if args.is_empty() {
+        return None;
+    }
+    let number = |text: &str| text.trim().trim_start_matches('L').parse::<u64>().ok();
+    let (first, last) = match args.split_once('-') {
+        Some((a, b)) => (number(a)?, number(b)?),
+        None => (number(args)?, number(args)?),
+    };
+    (first >= 1 && last >= first).then(|| (first, last.saturating_sub(first).saturating_add(1)))
+}
+
+/// The byte offset each line starts at.
+pub fn starts(bytes: &[u8]) -> Vec<usize> {
+    let mut out = vec![0];
+    for (at, byte) in bytes.iter().enumerate() {
+        if *byte == b'\n' && at.saturating_add(1) < bytes.len() {
+            out.push(at.saturating_add(1));
+        }
+    }
+    if bytes.is_empty() {
+        out.clear();
+    }
+    out
+}
+
+/// Why a range cannot be read from a file of `total` lines, with the step
+/// that would: a range that is not one, or one that starts after the end.
+pub fn misfit(path: &str, args: &str, total: u64) -> Option<String> {
+    if args.trim().is_empty() {
+        return None;
+    }
+    let whole = if total == 0 {
+        format!("read {path}")
+    } else {
+        format!("read {path} L1-L{total}")
+    };
+    match range(args) {
+        None => Some(format!(
+            "refused: {:?} is not a line range (L5-L9, 5-9 or L5); next: {whole}",
+            args.trim()
+        )),
+        Some((first, _)) if first > total => Some(format!(
+            "refused: {path} has {total} lines and the range starts at line {first}; next: {whole}"
+        )),
+        Some(_) => None,
+    }
+}
+
+/// How the selection reads the lines: where it starts, how many lines it
+/// may take and how many bytes.
+struct Limits {
+    first: u64,
+    lines: u64,
+    bytes: usize,
+}
+
+/// The selected lines of `bytes`: their byte range and their line counts,
+/// or the refusal that names the next step. `name` is what a `next:` line
+/// reads.
+pub fn select(bytes: &[u8], name: &str, args: &str) -> Result<(Range, Lines), String> {
+    let lines = starts(bytes);
+    let total = u64::try_from(lines.len()).unwrap_or(u64::MAX);
+    let explicit = range(args);
+    let (first, asked, max_lines, max_bytes) = match explicit {
+        Some((first, asked)) => (first, asked, HARD_LINES, HARD_BYTES),
+        None => (1, DEFAULT_LINES, DEFAULT_LINES, DEFAULT_BYTES),
+    };
+    let available = total.saturating_sub(first.saturating_sub(1));
+    let count = asked.min(available);
+    if explicit.is_some() && count > max_lines {
+        return Err(format!(
+            "refused: L{first}-L{} is {count} lines and a read returns at most {HARD_LINES}; next: read {name} L{first}-L{}",
+            first.saturating_add(count).saturating_sub(1),
+            first.saturating_add(HARD_LINES).saturating_sub(1)
+        ));
+    }
+    let at = |line: u64| {
+        let index = usize::try_from(line.saturating_sub(1)).unwrap_or(usize::MAX);
+        lines.get(index).copied().unwrap_or(bytes.len())
+    };
+    let limits = Limits {
+        first,
+        lines: count.min(max_lines),
+        bytes: max_bytes,
+    };
+    let (taken, cut) = fit(&at, &limits);
+    if taken == 0 && count > 0 {
+        return Err(too_long(
+            name,
+            first,
+            at(first.saturating_add(1)) - at(first),
+        ));
+    }
+    if cut && explicit.is_some() {
+        return Err(format!(
+            "refused: L{first}-L{} is more than {HARD_BYTES} bytes and a read returns at most that; next: read {name} L{first}-L{}",
+            first.saturating_add(count).saturating_sub(1),
+            first.saturating_add(taken).saturating_sub(1)
+        ));
+    }
+    let (begin, end) = (at(first), at(first.saturating_add(taken)));
+    let stop = if end == bytes.len() {
+        Stop::Eof
+    } else if cut {
+        Stop::Bytes
+    } else {
+        Stop::Lines
+    };
+    Ok((
+        Range { begin, end, stop },
+        Lines {
+            first,
+            returned: taken,
+            total,
+        },
+    ))
+}
+
+/// How many whole lines fit the limits, and whether bytes cut the count.
+fn fit(at: &dyn Fn(u64) -> usize, limits: &Limits) -> (u64, bool) {
+    let begin = at(limits.first);
+    let mut taken = 0;
+    while taken < limits.lines {
+        let end = at(limits.first.saturating_add(taken).saturating_add(1));
+        if end.saturating_sub(begin) > limits.bytes {
+            return (taken, true);
+        }
+        taken = taken.saturating_add(1);
+    }
+    (taken, false)
+}
+
+/// A line that alone is more than a read returns is refused with its length.
+fn too_long(name: &str, line: u64, length: usize) -> String {
+    let next = if length <= HARD_BYTES {
+        format!("read {name} L{line}")
+    } else {
+        format!("run sed -n '{line}p' {name} | head -c 4096")
+    };
+    format!(
+        "refused: line {line} of {name} is {length} bytes and a read returns whole lines of at most {} bytes; next: {next}",
+        if length <= HARD_BYTES {
+            DEFAULT_BYTES
+        } else {
+            HARD_BYTES
+        }
+    )
+}
+
+/// The step after a bounded read that stopped before the end: the next
+/// window of lines, as a command the agent can run.
+pub fn next(name: &str, lines: Lines) -> Option<String> {
+    let after = lines.first.saturating_add(lines.returned);
+    (after <= lines.total).then(|| {
+        let last = after
+            .saturating_add(DEFAULT_LINES)
+            .saturating_sub(1)
+            .min(lines.total);
+        format!("next: read {name} L{after}-L{last}")
+    })
+}

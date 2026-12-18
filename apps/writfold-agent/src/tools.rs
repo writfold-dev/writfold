@@ -8,12 +8,14 @@
 mod edit;
 mod kb;
 mod read;
+mod retain;
 mod run;
 mod skill;
 
 pub use edit::Edit;
 pub use kb::Kb;
 pub use read::Read;
+pub use retain::Retained;
 pub use run::Run;
 pub use skill::Skill;
 use std::path::Path;

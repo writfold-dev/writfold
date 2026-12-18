@@ -14,6 +14,7 @@
 mod inventory;
 mod sandbox;
 
+use super::retain::{RETAIN, Retained};
 use super::{failed, landed};
 use crate::seen::Seen;
 use std::path::PathBuf;
@@ -24,9 +25,11 @@ use writfold_core::native::run::{
     Admission, Attribution, Barred, Landed, Producer, Uncontained, Worker, admit, attribute,
     credits,
 };
+use writfold_harness::id::CallId;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 
-/// Output kept per stream; the rest is counted, not kept.
+/// Output shown per stream; what is cut is retained (#534) up to `RETAIN`
+/// bytes a stream, and what is past that is counted, not kept.
 const KEEP: usize = 64 * 1024;
 const DEFAULT_TIMEOUT_S: u64 = 120;
 
@@ -37,6 +40,8 @@ pub struct Run {
     /// is the host's; subagents' grants are #478.
     pub held: Grants,
     pub seen: Seen,
+    /// Where output a call cut is kept, to be read as `result:<call>`.
+    pub retained: Retained,
 }
 
 /// What the call asked for.
@@ -70,7 +75,7 @@ fn barred(why: Barred) -> String {
     }
 }
 
-/// Read a stream to its end, keeping at most `KEEP` bytes.
+/// Read a stream to its end, keeping at most `RETAIN` bytes.
 fn drain(
     mut stream: impl std::io::Read + Send + 'static,
 ) -> std::thread::JoinHandle<(Vec<u8>, usize)> {
@@ -81,7 +86,7 @@ fn drain(
                 break;
             }
             total = total.saturating_add(n);
-            let room = KEEP.saturating_sub(kept.len());
+            let room = RETAIN.saturating_sub(kept.len());
             kept.extend_from_slice(chunk.get(..n.min(room)).unwrap_or(&[]));
         }
         (kept, total)
@@ -96,7 +101,12 @@ enum Ended {
 }
 
 /// Run the sandboxed command; stop it and its descendants at `timeout`.
-fn supervise(mut cmd: std::process::Command, timeout: Duration) -> (Ended, String) {
+/// Output past what is shown is retained as `kept_as`'s result.
+fn supervise(
+    mut cmd: std::process::Command,
+    timeout: Duration,
+    kept_as: Option<(&Retained, CallId)>,
+) -> (Ended, String) {
     let mut child = match cmd.spawn() {
         Ok(child) => child,
         Err(why) => return (Ended::NotStarted(why.to_string()), String::new()),
@@ -126,19 +136,59 @@ fn supervise(mut cmd: std::process::Command, timeout: Duration) -> (Ended, Strin
             Err(why) => break Ended::NotStarted(why.to_string()),
         }
     };
-    let mut text = String::new();
-    for (name, handle) in [("", out), ("stderr:\n", err)] {
-        if let Some(Ok((kept, total))) = handle.map(std::thread::JoinHandle::join) {
-            if !kept.is_empty() {
-                text.push_str(name);
-                text.push_str(&String::from_utf8_lossy(&kept));
-            }
-            if total > kept.len() {
-                text.push_str(&format!("\n[{} more bytes not kept]\n", total - kept.len()));
-            }
-        }
-    }
+    let streams: Vec<(&str, Vec<u8>, usize)> = [("", out), ("stderr:\n", err)]
+        .into_iter()
+        .filter_map(|(name, handle)| {
+            let (kept, total) = handle.map(std::thread::JoinHandle::join)?.ok()?;
+            Some((name, kept, total))
+        })
+        .collect();
+    let text = shown(&streams, kept_as);
     (ended, text)
+}
+
+/// The streams as the model sees them: the first `KEEP` bytes of each. If
+/// anything was cut, the whole of what was drained is kept as the call's
+/// result and the text says where; without a place to keep it, it only
+/// counts what is gone.
+fn shown(streams: &[(&str, Vec<u8>, usize)], kept_as: Option<(&Retained, CallId)>) -> String {
+    let (mut text, mut whole) = (String::new(), Vec::new());
+    let (mut hidden, mut lost) = (0_usize, 0_usize);
+    for (name, kept, total) in streams {
+        if kept.is_empty() {
+            continue;
+        }
+        let head = kept.get(..KEEP).unwrap_or(kept);
+        text.push_str(name);
+        text.push_str(&String::from_utf8_lossy(head));
+        whole.extend_from_slice(name.as_bytes());
+        whole.extend_from_slice(kept);
+        hidden = hidden.saturating_add(total.saturating_sub(head.len()));
+        lost = lost.saturating_add(total.saturating_sub(kept.len()));
+    }
+    let cut = streams
+        .iter()
+        .any(|(_, kept, total)| *total > KEEP.min(kept.len()));
+    if !cut {
+        return text;
+    }
+    let call = kept_as.and_then(|(store, call)| store.keep(call, &whole).then_some(call));
+    match call {
+        Some(call) => {
+            text.push_str(&format!(
+                "\n[{hidden} more bytes not shown; retained as result:{id}",
+                id = call.0
+            ));
+            if lost > 0 {
+                text.push_str(&format!(
+                    "; {lost} bytes past the retained limit were not kept"
+                ));
+            }
+            text.push_str(&format!("]\nnext: read result:{}\n", call.0));
+        }
+        None => text.push_str(&format!("\n[{hidden} more bytes not kept]\n")),
+    }
+    text
 }
 
 impl Tool for Run {
@@ -179,6 +229,7 @@ impl Tool for Run {
         let (ended, mut text) = supervise(
             sandbox::command(&tree, &kb, &call.subject, write, network),
             want.timeout,
+            Some((&self.retained, call.id)),
         );
         let after = inventory::take(&tree);
         let changed = inventory::changed(&before, &after);
