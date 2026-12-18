@@ -108,3 +108,10 @@ Rendering the trailer text, `search`'s counted gaps and `kb`'s pass-through
 
 - 2026-12-18: Written and proved before wiring, under the owner's rule that
   formalization comes first. Accepted under the accept-by-default rule.
+- 2026-12-18: The owner decided the open choice on uncontained commands:
+  allowed, with the operator's permission for that exact call. The
+  [operator decisions RFC](2026-12-18-operator-decisions.md) replaces the
+  `Uncontained` policy input of `native::run::admit` with the reach the
+  call asked for and an approval, and `contained_unless_granted` with
+  `uncontained_needs_approval` and `contained_when_not_asked` (#547).
+  Until that is proved and wired, `run` refuses as described above.

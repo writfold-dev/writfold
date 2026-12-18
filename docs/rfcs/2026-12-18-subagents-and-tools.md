@@ -485,3 +485,11 @@ fall to the safe default today and will be refused (#536).
 - 2026-12-18: #159 (budgets and delegation, written when Writfold started
   no model) folded into #525. #478 rewritten as the wiring of grants,
   witnesses and the child's stop; mail moved to #528.
+- 2026-12-18: Owner answers to the open questions. 1: mouse reporting while
+  agent rows show is accepted. 3: tool roots are declared read-only and
+  accepted once, decided in the
+  [operator decisions RFC](2026-12-18-operator-decisions.md) after
+  research into other harnesses (#548). 4: the default limits (20
+  requests, depth 2, 8 live children) are accepted. 5: a child holding the
+  gate effect may write a gate receipt. Detached children stay deferred.
+  Question 2 is still open.
