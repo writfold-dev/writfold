@@ -28,11 +28,18 @@ use writfold_harness_view::{
     layout::Room,
     live::Composer,
     scene::Scene,
+    status::Fields,
 };
 
 /// The footer's first line: only what is known. The demo has no model,
 /// no project and no branch.
-const PLACE: &str = "scripted mock model · no project · demo";
+fn place() -> Fields {
+    Fields {
+        model: Some("scripted mock model".into()),
+        session: Some("demo".into()),
+        ..Fields::default()
+    }
+}
 /// The pace of the canned stream: one word, or one step, per beat.
 const BEAT: Duration = Duration::from_millis(24);
 /// How long a call, a refusal or a result stays before the next step.
@@ -193,7 +200,7 @@ fn not_sent(scene: &mut Scene, text: &str) {
 
 fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
     let mut session = Session::start();
-    let mut present = Present::new(PLACE, cells);
+    let mut present = Present::new(place(), cells);
     let mut waiting = VecDeque::new();
     let mut pace = Pace {
         started: Instant::now(),

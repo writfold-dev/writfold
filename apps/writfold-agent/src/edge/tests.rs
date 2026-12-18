@@ -1,4 +1,5 @@
 use super::*;
+use writfold_harness_view::status::{self, Held, Pressed};
 
 fn key(code: KeyCode) -> Key {
     Key::Key(KeyEvent::new(code, KeyModifiers::NONE))
@@ -178,4 +179,91 @@ fn the_reader_leaves_the_picker_when_the_loop_closes_it() {
         &reader.read(key(KeyCode::Char('a')))[..],
         [Input::Draft { .. }]
     ));
+}
+
+/// The key a hint names, as the terminal sends it.
+fn pressed(what: Pressed) -> Key {
+    match what {
+        Pressed::Interrupt => key(KeyCode::Esc),
+        Pressed::Output => ctrl_key('o'),
+        Pressed::Clear => ctrl_key('c'),
+        Pressed::Scroll => key(KeyCode::Up),
+        Pressed::Pick(PickKey::Up) => key(KeyCode::Up),
+        Pressed::Pick(PickKey::Down) => key(KeyCode::Down),
+        Pressed::Pick(PickKey::Enter) => key(KeyCode::Enter),
+        Pressed::Pick(PickKey::Esc) => key(KeyCode::Esc),
+        Pressed::Pick(PickKey::Tab) => key(KeyCode::Tab),
+        Pressed::Pick(PickKey::Stop) => ctrl_key('x'),
+    }
+}
+
+/// A reader put in the state `held` describes.
+fn held(held: Held) -> Reader {
+    let shared = Arc::new(Shared::default());
+    shared.set_rows(true);
+    let mut reader = Reader::new(shared);
+    if matches!(held, Held::List | Held::Open) {
+        reader.read(key(KeyCode::Down));
+    }
+    if held == Held::Open {
+        reader.read(key(KeyCode::Enter));
+    }
+    reader
+}
+
+/// Every hint the status box shows names a key the state it is shown in
+/// takes: pressing it does something other than type a letter.
+#[test]
+fn every_hint_names_a_key_that_acts_in_its_state() {
+    let states = [
+        Held::Prompt {
+            working: true,
+            rows: true,
+        },
+        Held::Prompt {
+            working: false,
+            rows: false,
+        },
+        Held::List,
+        Held::Open,
+    ];
+    for state in states {
+        for hint in status::hints(state) {
+            for what in hint.pressed {
+                // `x` stops in the list; an opened view takes Ctrl+X.
+                let event = match (state, what) {
+                    (Held::List, Pressed::Pick(PickKey::Stop)) => key(KeyCode::Char('x')),
+                    _ => pressed(*what),
+                };
+                let inputs = held(state).read(event);
+                let acted = inputs.iter().any(|input| match input {
+                    Input::Draft { text, .. } => text.is_empty(),
+                    _ => true,
+                });
+                assert!(
+                    acted && !inputs.is_empty(),
+                    "{state:?}: {:?} did nothing: {inputs:?}",
+                    hint.text
+                );
+            }
+        }
+    }
+}
+
+/// And the keys the hints leave out do not appear for the wrong state:
+/// an idle prompt offers no interrupt, though Esc is still read.
+#[test]
+fn a_hint_is_shown_only_for_keys_that_do_something_now() {
+    let idle = status::hints(Held::Prompt {
+        working: false,
+        rows: false,
+    });
+    assert!(
+        idle.iter()
+            .all(|hint| !hint.pressed.contains(&Pressed::Interrupt))
+    );
+    assert!(
+        idle.iter()
+            .all(|hint| !hint.pressed.contains(&Pressed::Pick(PickKey::Down)))
+    );
 }

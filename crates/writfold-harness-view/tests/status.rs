@@ -1,0 +1,136 @@
+//! Golden frames of the status box (#560): both lines at 100, 80 and 60
+//! columns for idle, working, with agents, owing, with an uncertain call
+//! and in confirm mode. `WRITFOLD_BLESS=1` rewrites them.
+use std::path::PathBuf;
+use writfold_harness_view::{
+    layout::Room,
+    line::Line,
+    status::{self, Fields, Held},
+    tape::{cells, render_lines},
+};
+
+fn base() -> Fields {
+    Fields {
+        model: Some("fable-5.2".into()),
+        branch: Some("fix/timeout-default".into()),
+        ctx: Some(18),
+        session: Some("s-20261218".into()),
+        ..Fields::default()
+    }
+}
+
+/// Each state: its fields, what it is doing, whether something is owed
+/// and who has the keys.
+fn states() -> Vec<(&'static str, Fields, &'static str, bool, Held)> {
+    let idle = Held::Prompt {
+        working: false,
+        rows: false,
+    };
+    let working = Held::Prompt {
+        working: true,
+        rows: false,
+    };
+    let rows = Held::Prompt {
+        working: true,
+        rows: true,
+    };
+    vec![
+        ("idle", base(), "idle", false, idle),
+        ("working", base(), "writing", false, working),
+        (
+            "agents",
+            Fields {
+                agents: Some(3),
+                ..base()
+            },
+            "waiting on 2 spawns · 19.4k tokens",
+            false,
+            rows,
+        ),
+        (
+            "owes",
+            Fields {
+                owes: Some("changelog-entry".into()),
+                ..base()
+            },
+            "ended with work owed",
+            true,
+            idle,
+        ),
+        (
+            "uncertain",
+            Fields {
+                uncertain: 2,
+                ..base()
+            },
+            "idle",
+            false,
+            idle,
+        ),
+        (
+            "confirm",
+            Fields {
+                confirm: true,
+                ..base()
+            },
+            "idle",
+            false,
+            idle,
+        ),
+        ("list", base(), "idle", false, Held::List),
+        (
+            "opened",
+            base(),
+            "tester · rows 1–10 of 10, following",
+            false,
+            Held::Open,
+        ),
+    ]
+}
+
+fn boxed(fields: &Fields, doing: &str, owed: bool, held: Held, width: usize) -> Vec<Line> {
+    let room = Room {
+        width,
+        measure: cells,
+    };
+    vec![
+        status::first(fields, room),
+        status::second(doing, owed, &status::hints(held), room),
+    ]
+}
+
+fn frames(fields: &Fields, doing: &str, owed: bool, held: Held) -> String {
+    let mut out = String::new();
+    for (width, ascii) in [(100, false), (80, false), (60, false), (100, true)] {
+        let title = if ascii {
+            "ascii".to_owned()
+        } else {
+            width.to_string()
+        };
+        out.push_str(&format!("######## {title}\n"));
+        let lines = boxed(fields, doing, owed, held, width);
+        out.push_str(&render_lines("status", &lines, ascii));
+    }
+    out
+}
+
+#[test]
+fn every_state_paints_its_status_box() -> Result<(), Box<dyn std::error::Error>> {
+    let bless = std::env::var_os("WRITFOLD_BLESS").is_some();
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/golden_status");
+    for (name, fields, doing, owed, held) in states() {
+        let got = frames(&fields, doing, owed, held);
+        let file = dir.join(format!("{name}.txt"));
+        if bless {
+            std::fs::write(&file, &got)?;
+            continue;
+        }
+        let wanted = std::fs::read_to_string(&file)
+            .map_err(|e| format!("{}: {e}; bless it", file.display()))?;
+        assert!(
+            wanted == got,
+            "{name}: the box changed\n--- wanted\n{wanted}\n--- got\n{got}"
+        );
+    }
+    Ok(())
+}

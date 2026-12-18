@@ -166,6 +166,13 @@ fn section(out: &mut String, name: &str, lines: &[Line], ascii: bool) {
     lines.iter().for_each(|line| row(out, line, ascii));
 }
 
+/// Rows as text, as in a golden file, under a title.
+pub fn render_lines(title: &str, lines: &[Line], ascii: bool) -> String {
+    let mut out = String::new();
+    section(&mut out, title, lines, ascii);
+    out
+}
+
 /// What a golden file holds for one tape at one size: the rows of every
 /// part of the screen, as text.
 pub fn render(shown: &Shown, ascii: bool) -> String {

@@ -1,0 +1,24 @@
+######## 100
+== status (2 rows)
+ |╭─ fable-5.2 · fix/timeout-default · confirm · ctx 18% ▰▰▱▱▱▱▱▱                           s-20261218
+ :fffaaaaaaaaafffdddddddddddddddddddfffaaaaaaafffddddddd mmffffff                           ffffffffff
+ |╰─ » idle · ctrl+o output · ctrl+c clear, again to exit
+ :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddd
+######## 80
+== status (2 rows)
+ |╭─ fable-5.2 · fix/timeout-default · confirm · ctx 18% ▰▰▱▱▱▱▱▱       s-20261218
+ :fffaaaaaaaaafffdddddddddddddddddddfffaaaaaaafffddddddd mmffffff       ffffffffff
+ |╰─ » idle · ctrl+o output · ctrl+c clear, again to exit
+ :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddd
+######## 60
+== status (2 rows)
+ |╭─ fable-5.2 · fix/timeout-default · confirm · ctx 18%
+ :fffaaaaaaaaafffdddddddddddddddddddfffaaaaaaafffddddddd
+ |╰─ » idle · ctrl+o output · ctrl+c clear, again to exit
+ :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddd
+######## ascii
+== status (2 rows)
+ |+- fable-5.2 - fix/timeout-default - confirm - ctx 18% ##......                           s-20261218
+ :fffaaaaaaaaafffdddddddddddddddddddfffaaaaaaafffddddddd mmffffff                           ffffffffff
+ |+- > idle - ctrl+o output - ctrl+c clear, again to exit
+ :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddd
