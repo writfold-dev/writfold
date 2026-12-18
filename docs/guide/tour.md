@@ -152,17 +152,6 @@ Claude Code shows it, so it is a guard, not a lock. The CLI works wherever an
 agent has a shell.
 [Hooks and guard rules](hooks.md)
 
-## `writfold watch`
-
-```sh
-writfold watch
-```
-
-A read-only terminal view of what is recorded: the runs, the selected run's
-plan with its gates and guard rules, and the project's decisions, tracker and
-stale citations. It shows the next step to pick up; it does not schedule work
-or claim that an agent is working. [Watching a run](watch.md)
-
 ## Errors and `kb lint`
 
 Every file you write (gates, plans, guard rules, delivery modes, records) is
@@ -207,7 +196,6 @@ limits.
 | Receiving work | a pre-receive hook that runs the policy's gates and lands a push only on `handoff check` | [receiver](receiver.md) |
 | Prose checks | `prose.rules` (your phrase rules) and `prose.vale` (your Vale styles, pinned and bound) on delivery drafts | [delivery-modes](delivery-modes.md#documents-and-vale) |
 | Diagnostics | `kb lint`; `--json` on the verbs that print rows | [errors](errors.md), [json](json.md) |
-| Terminal view | `writfold watch` | [watch](watch.md) |
 
 Plans, policy, guard rules, delivery routes and external checkers are new:
 built and tested, with little real use behind them yet.

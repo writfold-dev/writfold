@@ -10,9 +10,10 @@ for each verb, is in the README's
 
 ## The binary
 
-`writfold` has two commands, `kb` (the knowledge-base verbs and the Claude
-Code plugin hooks) and `watch` (a read-only terminal view), plus `--version`
-and `--help`. `writfold --version` prints `writfold <version>` only.
+`writfold` has one command, `kb` (the knowledge-base verbs and the Claude
+Code plugin hooks), plus `--version` and `--help`. `watch`, the read-only
+terminal view, was removed on 18 December 2026 (#487): the harness is the
+interactive surface. `writfold --version` prints `writfold <version>` only.
 
 ## The workspace
 
@@ -30,7 +31,6 @@ its [store rehearsal](../guide/stores.md) uses a stand-in.
 | `writfold-harness-view` | harness presentation model scaffold: scene, layout, live region, damage, frame clock. No terminal IO |
 | `writfold-app` | the `kb` verbs' argument handling and output |
 | `writfold-kb` | the KB: layout, index, reads, writes, runs, gates, plans, deliveries, guards and hooks |
-| `writfold-tui` | `writfold watch` |
 | `writfold-core` | pure decision kernels; part of it is translated to Lean and proved ([aeneas.md](aeneas.md)) |
 | `writfold-runtime` | native Git reads and the KB's Git calls, contained filesystem reads, owned subprocess groups |
 | `writfold-sources` | citation, front matter and Markdown codecs, authored-material revision hash and the [read payload grammar](../rfcs/2026-11-25-agent-vocabulary.md#one-offline-read-contract-146) (syntax only) |

@@ -26,7 +26,7 @@ issue.
 One Cargo workspace, separate binaries. See the [toolchain RFC](docs/rfcs/2026-12-13-toolchain-monorepo.md)
 for the dependency rules, proof obligations and how to add an application.
 
-- `apps/writfold/`: standalone Core (`kb` and `watch`) and its integration tests.
+- `apps/writfold/`: standalone Core (`kb`) and its integration tests.
 - `apps/writfold-agent/`: development console over the same KB library, plus
   PTY and terminal cell tests. It is not in the Core installer.
 - `tools/`: `writfold-xtask` (source and dependency checks) and
@@ -34,8 +34,7 @@ for the dependency rules, proof obligations and how to add an application.
 - `crates/`: `writfold-app`
   (argument handling), `writfold-kb` (records, index, runs, gates, plans,
   deliveries, hooks), `writfold-core` (the pure decision functions),
-  `writfold-runtime` (Git, file and process effects), `writfold-tui`
-  (`watch`), `writfold-domain` (shared checked values), `writfold-sources`
+  `writfold-runtime` (Git, file and process effects), `writfold-domain` (shared checked values), `writfold-sources`
   (citation, front matter and Markdown codecs). `writfold-harness` and
   `writfold-harness-view` are the [harness](docs/rfcs/2026-12-18-harness-machinery.md)
   scaffold: a pure engine and a pure presentation model. Core never

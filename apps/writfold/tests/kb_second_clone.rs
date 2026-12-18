@@ -1,5 +1,5 @@
 //! Two clones of one repository on one machine: the second clone's gates,
-//! guards, plans and watch judge the second clone, never the first one the
+//! guards and plans judge the second clone, never the first one the
 //! run was started in (its recorded worktree). The recorded worktree is
 //! still the subject when the KB is kept in its own repository.
 
@@ -7,7 +7,7 @@ mod second_clone;
 
 use second_clone::{Base, Result, WRITFOLD, put, two_clones};
 
-/// The row of `gate status` (or a `watch` pane) for gate `unit`.
+/// The row of `gate status` for gate `unit`.
 fn unit_row(text: &str) -> Result<String> {
     Ok(text
         .lines()
@@ -51,10 +51,6 @@ fn an_edit_in_the_second_clone_is_judged_there_by_every_reader() -> Result {
     assert_eq!(code, 3, "{text}");
     let (text, _) = base.kb(&b, &["guard", "status"])?;
     assert!(text.contains("owes:") && text.contains("unit"), "{text}");
-    let (text, code) = base.run(&b, &["watch", "--run", &run, "--view", "gates", "--once"])?;
-    assert_eq!(code, 0, "{text}");
-    assert!(unit_row(&text)?.contains("[stale]"), "{text}");
-    assert!(text.contains("+dirty:1"), "{text}");
     Ok(())
 }
 

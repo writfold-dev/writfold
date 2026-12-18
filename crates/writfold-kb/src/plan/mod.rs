@@ -285,7 +285,7 @@ pub fn window(graph: &Graph, records: &Records) -> (Option<event::Baseline>, eve
     }
 }
 
-/// The one plan line `resume` (and so `writfold watch`) shows; `None`
+/// The one plan line `resume` shows; `None`
 /// when the run has no plan.
 pub fn resume_row(session: &Session<'_>, rec: &Rec, cwd: &Path) -> Option<Row> {
     let loaded = match loaded(session, &rec.id, cwd) {

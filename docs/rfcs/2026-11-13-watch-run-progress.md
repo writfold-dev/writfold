@@ -2,11 +2,11 @@
 rfc: "2026-11-13-watch-run-progress"
 title: "T2: run progress in `writfold watch`"
 status: accepted
-implementation: complete
+implementation: removed
 authors:
   - tknawara
 created: 2026-11-13
-updated: 2026-11-20
+updated: 2026-12-18
 issue: null
 milestone: null
 supersedes: []
@@ -596,3 +596,7 @@ Each slice builds and tests on its own; commit per slice.
 4. **Subject poll at 10 s.** Faster costs one `git status` in the code repository per tick.
 5. **Unknown `--theme` is a warning, not a refusal**, although T1 refuses unknown arguments; this follows the source project's behaviour for unknown names.
 6. **`timeline <run>` changes by default** (no flag) to list the run's own entries and mentions; a flag would keep today's output for run targets.
+
+## Decision log
+
+- 2026-12-18: Removed with `writfold watch` and `crates/writfold-tui` (owner decision, [simplification RFC](2026-12-18-simplification.md), [#487](https://github.com/writfold-dev/writfold/issues/487)): the harness is the interactive surface. The last tree with this view is tag `pre-simplification-2026-12-18`. The text stays as history.

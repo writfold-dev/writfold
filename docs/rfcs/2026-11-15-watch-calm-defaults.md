@@ -2,11 +2,11 @@
 rfc: "2026-11-15-watch-calm-defaults"
 title: "`writfold watch` T4: calm defaults and progressive disclosure"
 status: accepted
-implementation: complete
+implementation: removed
 authors:
   - tknawara
 created: 2026-11-15
-updated: 2026-11-20
+updated: 2026-12-18
 issue: null
 milestone: null
 supersedes: []
@@ -360,3 +360,7 @@ If the session runs short, items 2–3 (bars) are separable from 4–7 (panes): 
 2. The calm inspector hides covered checklist items; the segment strip still shows all of them, and `d` lists every item with its receipt.
 3. The `▶` caption stays on screen by default as one dim row.
 4. Bars (items 2–3) are in scope for this slice, not optional: the owner asked for the header, tab bar and modeline to be polished with chips.
+
+## Decision log
+
+- 2026-12-18: Removed with `writfold watch` and `crates/writfold-tui` (owner decision, [simplification RFC](2026-12-18-simplification.md), [#487](https://github.com/writfold-dev/writfold/issues/487)): the harness is the interactive surface. The last tree with this view is tag `pre-simplification-2026-12-18`. The text stays as history.

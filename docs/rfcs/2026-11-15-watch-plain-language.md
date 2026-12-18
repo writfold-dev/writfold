@@ -2,11 +2,11 @@
 rfc: "2026-11-15-watch-plain-language"
 title: "`writfold watch` T6: a plain-language surface"
 status: accepted
-implementation: complete
+implementation: removed
 authors:
   - tknawara
 created: 2026-11-15
-updated: 2026-11-20
+updated: 2026-12-18
 issue: null
 milestone: null
 supersedes: []
@@ -1598,3 +1598,7 @@ wait for that evidence.
 3. Ships in the same release as the v0.5.0-dev.10 round, with the website frames re-captured from the plain level.
 
 > Shipped in v0.6.0-dev.1 (16 November 2026), which also removed the `trial`, `serve` and `tuft` subcommands from the binary.
+
+## Decision log
+
+- 2026-12-18: Removed with `writfold watch` and `crates/writfold-tui` (owner decision, [simplification RFC](2026-12-18-simplification.md), [#487](https://github.com/writfold-dev/writfold/issues/487)): the harness is the interactive surface. The last tree with this view is tag `pre-simplification-2026-12-18`. The text stays as history.

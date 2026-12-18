@@ -172,13 +172,6 @@ fn command(f: &Fixture, selection: &str, id: &str) -> Result<String> {
             "{json}"
         );
     }
-    for view in ["gates", "resume"] {
-        let watch = f.read(&format!("writfold watch --once --run {id} --view {view}"))?;
-        assert!(
-            watch.lines().any(|s| s.trim() == format!("next: {cmd}")),
-            "{watch}"
-        );
-    }
     Ok(cmd.to_owned())
 }
 

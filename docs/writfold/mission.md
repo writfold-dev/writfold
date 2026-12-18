@@ -56,7 +56,7 @@ The current standing of each component. Earlier sentences below that say otherwi
 
 ### The public/archive split (owner decision, 16 November 2026)
 
-The public repository holds the product: the `kb` verbs, `watch`, the crates
+The public repository holds the product: the `kb` verbs, the crates
 they use, their proofs and models, and the guides. The frozen components
 that the binary no longer runs (the trial flow, `serve`, `writfold tuft`,
 `writfold.agent/1`, Dolt, Omnigraph) and their models, evidence, pilots and
@@ -64,6 +64,8 @@ history moved to the private archive repository `writfold-dev/writfold-archive`:
 the files with their history under `public-split-2026-11-16/`, and the exact
 last tree, buildable, as branch `public-main-pre-split` (tag
 `pre-split-2026-11-16` here). The public history is unchanged.
+
+18 December 2026 (#487): `writfold watch` and `writfold-tui` were removed from the product; the harness is the interactive surface. The last tree with them is tag `pre-simplification-2026-12-18`.
 
 ### Storage
 

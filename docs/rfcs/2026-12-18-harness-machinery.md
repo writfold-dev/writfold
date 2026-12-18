@@ -225,7 +225,7 @@ because Core must keep working inside harnesses its users cannot replace.
 | adapter | `writfold-sources`, `writfold-runtime` | Core | Codecs; Git, files, processes |
 | composition | `writfold-kb` | Core | The KB, runs, gates, guards, hooks |
 | composition | `writfold-harness` | harness | The engine. Imports `writfold-core` only |
-| presentation | `writfold-app`, `writfold-tui` | Core | `kb` verbs; `watch` |
+| presentation | `writfold-app` | Core | `kb` verbs (`writfold-tui` and `watch` removed, #487) |
 | presentation | `writfold-harness-view` | harness | Scene, layout, damage, frame clock |
 | application | `writfold` | Core | The offline binary and the Claude Code plugin's target |
 | application | `writfold-agent` | harness | The edge: threads, clock, terminal, provider, tools, Core's policy in process |

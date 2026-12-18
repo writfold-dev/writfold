@@ -299,7 +299,6 @@ would abort instead of wrapping); correcting this page does not make it.
 | `writfold-runtime` | `edge` | Runs Git and child processes (`std::process::Command`, rustix `fs`/`process`), reads the clock. It is the adapter layer. |
 | `writfold-kb` | `edge` | Does direct file IO (`std::fs`, SQLite) and Git through `writfold-runtime`. Run as `core` in the dry run it produced over a thousand ambient-authority findings. |
 | `writfold-app` | `edge` | The verb front end over `writfold-kb`. |
-| `writfold-tui` | `edge` | Terminal IO (ratatui/crossterm). |
 | `writfold-harness` | `core` | The harness engine (scaffold, #463): a step function over events. No clock, file, process, network or terminal; time arrives as a `Tick` event. |
 | `writfold-harness-view` | `core` | The harness presentation model (scaffold, #463): scene, layout, damage and frame pacing as plain data. The terminal is the application's. |
 | `writfold` | `edge` | The binary: `main`, environment, stdout/stderr. |
@@ -343,7 +342,7 @@ P003 73), 10 P003 are gone from the source, and the baseline accepts 527
 
 By crate after the fixes: `writfold-core` 248, `writfold-domain` 155,
 `tuft` 129, `writfold-sources` 103, `writfold-runtime` 26, `writfold-kb` 17,
-`writfold-xtask` 1; `writfold`, `writfold-app` and `writfold-tui` have none.
+`writfold-xtask` 1; `writfold` and `writfold-app` have none (`writfold-tui` was removed on 18 December 2026, #487).
 (The 754 of the dry run used assumed tiers and an older tauten.)
 The counts are from tauten 443282d. tauten 3b7512e also reports file-level
 `#![allow]`, which added 12 X001 findings in `writfold-core` before fix 5

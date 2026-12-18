@@ -991,9 +991,10 @@ name = "writfold"
 version = "0.6.0-dev.80"
 dependencies = [
  "clap",
+ "rustix 1.1.4",
  "serde_json",
+ "unicode-width 0.2.0",
  "writfold-app",
- "writfold-tui",
 ]
 
 [[package]]
@@ -1073,16 +1074,6 @@ dependencies = [
  "sha2",
  "thiserror",
  "writfold-domain",
-]
-
-[[package]]
-name = "writfold-tui"
-version = "0.6.0-dev.80"
-dependencies = [
- "ratatui",
- "regex",
- "serde_json",
- "writfold-kb",
 ]
 
 [[package]]

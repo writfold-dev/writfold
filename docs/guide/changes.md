@@ -6,6 +6,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## Unreleased
+
+- **`writfold watch` is removed** ([#487](https://github.com/writfold-dev/writfold/issues/487)). `writfold watch` is now an unknown command and `writfold --help` lists `kb` only; `WRITFOLD_THEME` is no longer read. The JSON the view read is unchanged (`runs --plan`, `plan status --gates`, `gate status`, `timeline`, `resume`, `guard status`, `stale --cached`, `brief`, each with `--json`); have your agent render it. The harness is the interactive surface. The last tree with the view is tag `pre-simplification-2026-12-18`.
+
 ## v0.6.0-dev.80
 
 - **[Revise the remaining order](run-graph.md#revise-the-remaining-order) without dropping work** ([#110](https://github.com/writfold-dev/writfold/issues/110)). `kb plan status` shows a full `parent` token. Pass it to `kb plan revise` with the run, actor, reason and every open step path in the new order. Reorder within flat root templates only. Done and skipped steps, locks, gate obligations and prior failures stay on the record. Status and timeline show who changed the order and why.
