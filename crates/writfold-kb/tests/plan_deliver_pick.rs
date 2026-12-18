@@ -106,9 +106,7 @@ fn another_mode_or_an_invalid_manifest_decides_nothing() -> TestResult {
     check(&w, &pr, NOW + 240)?;
     assert!(owes(&w, "change#1/deliver")?.contains("[satisfied]"));
     // An invalid manifest belongs to no mode: a later one never shadows
-    // the ready candidate, even when both sort at seq 0.
-    let read = std::fs::read_to_string(w.kb.join(manifest(&pr)))?;
-    put(&w, &manifest(&pr), &read.replace(",\n  \"seq\": 1", ""))?;
+    // the ready candidate.
     let broken = prepare(&w, "pr-comment", LEAKY, NOW + 300)?;
     put(
         &w,

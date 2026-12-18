@@ -7,7 +7,7 @@ mod support;
 use support::{NOW, TestResult, World, world};
 use writfold_kb::Verb;
 use writfold_kb::deliver::DeliverVerb;
-use writfold_kb::deliver::candidate::Prepare;
+use writfold_kb::deliver::candidate::{self, Prepare};
 
 const RUN: &str = "run-20261101T090000Z-a1b2c3";
 
@@ -89,7 +89,7 @@ fn a_delivery_receipt_written_after_a_clock_ran_back_still_decides() -> TestResu
 /// A receipt written before receipts carried `seq` reads as 0: it is read,
 /// and judged before every receipt that carries one.
 #[test]
-fn a_receipt_without_seq_is_read_and_comes_first() -> TestResult {
+fn a_receipt_or_manifest_without_seq_is_invalid() -> TestResult {
     use sha2::{Digest, Sha256};
     use writfold_kb::deliver::receipt;
     let w = world(&[])?;
@@ -118,7 +118,7 @@ fn a_receipt_without_seq_is_read_and_comes_first() -> TestResult {
         .next()
         .ok_or("no receipt")?
         .path();
-    // Rewrite it as an older Writfold wrote it: no `seq`, its own digest.
+    // Rewrite it as an earlier development release wrote it: no `seq`, its own digest.
     let mut value: serde_json::Value = serde_json::from_slice(&std::fs::read(&path)?)?;
     let map = value.as_object_mut().ok_or("not an object")?;
     map.remove("seq");
@@ -131,9 +131,10 @@ fn a_receipt_without_seq_is_read_and_comes_first() -> TestResult {
     std::fs::write(&path, serde_json::to_vec_pretty(&value)?)?;
     let candidate_dir = format!("runs/{RUN}/deliveries/{candidate}");
     let old = receipt::filed(&w.kb, &candidate_dir, RUN, &candidate);
-    let old_seq = old[0].parsed.as_ref().map_err(|e| e.clone())?.seq;
-    assert_eq!(old_seq, 0);
-    // A new receipt is judged after it, whatever the names say.
+    // It is not a receipt: the message names the missing field (#496).
+    let why = old[0].parsed.as_ref().err().ok_or("read without seq")?;
+    assert!(why.contains("seq is missing"), "{why}");
+    // A new receipt counts from 1; the invalid one is never ordered.
     check(&w, &candidate, NOW + 30)?;
     let all = receipt::filed(&w.kb, &candidate_dir, RUN, &candidate);
     let mut valid: Vec<_> = (all.iter())
@@ -141,6 +142,18 @@ fn a_receipt_without_seq_is_read_and_comes_first() -> TestResult {
         .collect();
     valid.sort_by(|a, b| receipt::order(*a, *b));
     let order: Vec<u64> = valid.iter().map(|(_, r)| r.seq).collect();
-    assert_eq!(order, vec![0, 1]);
+    assert_eq!(order, vec![1]);
+    // A manifest without `seq` does not read either.
+    let manifest = w.kb.join(&candidate_dir).join(candidate::MANIFEST);
+    let mut value: serde_json::Value = serde_json::from_slice(&std::fs::read(&manifest)?)?;
+    value.as_object_mut().ok_or("not an object")?.remove("seq");
+    std::fs::write(&manifest, serde_json::to_vec_pretty(&value)?)?;
+    let listed = candidate::list(&w.kb, &format!("runs/{RUN}"), RUN);
+    let why = listed[0]
+        .manifest
+        .as_ref()
+        .err()
+        .ok_or("read without seq")?;
+    assert!(why.contains("seq is missing"), "{why}");
     Ok(())
 }

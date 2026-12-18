@@ -1,9 +1,8 @@
 //! Records written by an earlier release (#227; assurance.md, "Records
-//! from an earlier release"): a gate receipt without `seq` is invalid and
-//! counts for nothing; a statement without `seq` reads as 0 and comes
-//! first; a decision without `accepted_revision` reads as before. (The
-//! delivery check receipt, the delivery manifest, the candidate's step and
-//! the unit row are tested beside their records.)
+//! from an earlier release"): a gate receipt or a statement without `seq`
+//! is invalid and counts for nothing (#496); a decision without
+//! `accepted_revision` reads as before. (The delivery check receipt and
+//! the delivery manifest are tested beside their records.)
 mod support;
 
 use sha2::{Digest, Sha256};
@@ -109,7 +108,7 @@ fn attest(w: &World, text: &str, at: i64) -> TestResult<(String, u8)> {
 }
 
 #[test]
-fn a_statement_without_seq_reads_as_zero_and_comes_first() -> TestResult {
+fn a_statement_without_seq_is_invalid_and_the_earlier_one_stands() -> TestResult {
     let w = world(&[])?;
     define(&w, "review", "class = \"attested\"\nscope = [\"src/**\"]\n")?;
     attest(&w, "the first look", NOW)?;
@@ -122,11 +121,15 @@ fn a_statement_without_seq_reads_as_zero_and_comes_first() -> TestResult {
             newest = Some(path);
         }
     }
-    // The second statement, written as before `seq`: it reads as 0, so
-    // the first one (seq 1) is now the newest and stands.
+    // The second statement, written as before `seq`, is not a statement:
+    // the first one (seq 1) is the newest valid one and stands.
     without(&newest.ok_or("no second statement")?, "seq")?;
     let (text, exit) = status(&w)?;
-    assert_eq!(exit, 0, "{text}");
+    assert_ne!(exit, 0, "{text}");
+    assert!(
+        text.contains("[invalid] seq is missing or not a count") && text.contains("invalid=1"),
+        "{text}"
+    );
     assert!(
         text.contains("the first look") && !text.contains("the second look"),
         "{text}"
