@@ -5,9 +5,9 @@ status: accepted
 implementation: not-started
 authors: [Astra]
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-18
 issue: "https://github.com/writfold-dev/writfold/issues/457"
-milestone: "Writfold agent: branches and collaboration"
+milestone: "Harness 4: subagents, mail and sessions"
 supersedes: []
 superseded_by: []
 blocked_on:
@@ -17,6 +17,13 @@ blocked_on:
 ---
 
 # RFC: Resume a conversation without inheriting permission to act
+
+**Amended 18 December 2026** by the [harness direction](2026-12-18-harness-direction.md)
+and [machinery](2026-12-18-harness-machinery.md) RFCs. Order changed:
+children inside one engine come first (#478), with grants no wider than the
+parent's; addressed mail to paired sessions on the host follows (#458).
+Mail is delivered at the recipient's next model request and carries no
+authority, as this RFC already requires.
 
 ## Proof obligations
 
@@ -192,3 +199,4 @@ shared records or entitlement to peer, guest or loop authority on upgrade.
 - 2026-12-16: Accepted for staged implementation. Admission of a new capability still depends on its own evidence; no implicit grant to a fork or peer.
 - 2026-12-16: Move #459 out of this rollout. No runtime choice or dependency
   on scripting for #457, #458 or #460.
+- 2026-12-18: Amended by the harness direction and machinery RFCs: in-process children (#478) before paired sessions (#458); mail has a delivery point and its own sites.

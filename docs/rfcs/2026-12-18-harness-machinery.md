@@ -1,0 +1,321 @@
+---
+rfc: "2026-12-18-harness-machinery"
+title: "Harness machinery: one engine, events in, commands out"
+status: accepted
+implementation: in-progress
+authors: [Fable]
+created: 2026-12-18
+updated: 2026-12-18
+issue: "https://github.com/writfold-dev/writfold/issues/463"
+milestone: "Harness 1: a mediated turn"
+supersedes: []
+superseded_by: []
+blocked_on: []
+---
+
+# RFC: Harness machinery: one engine, events in, commands out
+
+The [direction RFC](2026-12-18-harness-direction.md) says what the harness
+must guarantee. This one says how it is built so that the guarantee has one
+place to live and the terminal stays fast: a Rust engine that is a pure step
+function, an event bus with two classes of traffic, a terminal that repaints
+only a small live region, and a crate layout in which Core never learns the
+harness exists.
+
+**Verdict on the machinery as the owner described it: build it.** A Rust
+core, an event bus for subagents and other agents on the host, a terminal
+that feels like Claude Code, loops and subagents, no plugins, no public
+customisation API yet. Three shapes are fixed here that the description left
+open: the engine is synchronous and single-writer (no async runtime in it);
+the bus is mail with a delivery point, not a broadcast channel; and the
+terminal is an inline viewport over the terminal's own scrollback, not a
+full-screen application.
+
+## Proof obligations
+
+No new verdict is decided here; the decisions and their theorems are in the
+[direction RFC](2026-12-18-harness-direction.md#proof-obligations). This RFC
+adds structure that is checked, not proved:
+
+- `writfold-harness` and `writfold-harness-view` are Tauten `core` crates:
+  no file, process, network, clock, terminal or global state. Checked by
+  `cargo tauten check` in the quality gate.
+- The ring map admits `writfold-harness` to import only `writfold-core`,
+  and no Core package to import either harness crate
+  (`rings::tests::core_never_depends_on_the_harness`).
+- The properties in [Which tool proves what](#which-tool-proves-what), each
+  with its issue.
+
+## The engine
+
+```text
+            ┌────────────── edge (apps/writfold-agent) ──────────────┐
+ keys ─────▶│ input thread                                            │
+ provider ─▶│ provider thread ─┐                                      │
+ tools ────▶│ tool workers ────┼─▶ intake ─▶ Engine::step(Event) ──┐  │
+ Core ─────▶│ policy worker ───┘   (bounded)        │               │  │
+ clock ────▶│ Tick{now_ms}                          ▼               │  │
+            │                              Vec<Command>             │  │
+            │   Consult ─▶ policy worker   Dispatch ─▶ tool worker  │  │
+            │   Request ─▶ provider        Show ─▶ scene ─▶ frame   │  │
+            └──────────────────────────────────────────────────────────┘
+```
+
+- **One writer.** `Engine::step(&mut self, Event) -> Vec<Command>` is the
+  only function that changes session state. There is no lock inside the
+  engine and no second entry point.
+- **Events in.** A prompt, a site's verdict, model text, a model's call, a
+  tool's output and return, an interrupt, a tick. Nothing else.
+- **Commands out.** Ask a site (`Consult`, with a deadline), send a model
+  request (`Request`, with exactly what was released), run a call
+  (`Dispatch`), tell the presentation (`Show`). The engine performs none of
+  them.
+- **Time is an event.** The edge samples its clock into `Tick { now_ms }`.
+  The engine never reads one. A site not answered by its deadline becomes
+  the turn input `Expired` on the first tick at or after it. There is no
+  fixed-rate tick: an idle session receives none and wakes for nothing.
+- **Decisions are not here.** Each agent's turn advances only through
+  `turn::step`, which moves to Core once proved (#464). The engine keeps
+  the bookkeeping the kernel does not need: which call is pending, what
+  will be released, which deadline is running, who the parent is.
+- **Replay.** Because every input is an event, a recorded list of events
+  reproduces a session's commands exactly. That list is the test fixture,
+  the bug report and, later, the journal's shape (#470).
+
+No async runtime in the engine or the application's core loop: threads and
+bounded queues. If a provider client needs async, it stays inside the
+provider adapter's own thread.
+
+### What was taken from strop, and what was changed
+
+The owner pointed at strop's engine: a tick as clock, and every mutation as
+an event into a small proved core. Read against strop's source:
+
+**Taken.** One owner of state behind one entry point. Time as a sampled
+value carried on events, never read inside. Requests distinguished from
+completions, so a late answer can be recognised. Effects returned as
+commands for an edge to perform. Bounded lanes, with the rule that fairness
+is not backpressure and backpressure may slow a worker but never the
+keyboard. Painting as a pure function of state, written as one buffered
+update. Replaying a tape as the main test. TLA+ models that ship with
+mutants.
+
+**Changed.**
+
+- **No engine and server processes.** strop separates an engine from a
+  server with a bridge protocol between them. A harness session has one
+  terminal. One process, with
+  threads at the edge, removes a protocol to specify and version. Paired
+  sessions on a host meet as mail through a socket adapter (#458), not as
+  clients of a shared engine.
+- **The proved part is the kernel, not the reducer.** strop's whole reducer
+  is not proved either: its kernel crate is. The same holds here. `turn::step`
+  and `admit` are small enough to prove and the engine around them is
+  replay-tested.
+- **Blocking is a phase.** An editor's reducer never waits. A harness must
+  wait for policy before an effect. A site being asked is a phase of the
+  turn with a deadline, so waiting is state the kernel can reason about and
+  not a thread parked somewhere.
+- **Streams are merged before the engine.** Model text and tool output
+  arrive far faster than they need to be shown. They merge in the intake
+  (below), so the engine's work is bounded by lossless events.
+- **No fixed tick.** strop itself samples time on events and has no
+  fixed-rate tick. Neither does this.
+
+strop's own history gives the warning to design for: its single entry point
+drifted as callers accumulated beside it. Here the entry point is one
+function on a type that the edge owns, and a second writer needs a `&mut`
+the compiler will not hand out.
+
+## The bus
+
+Two different things were being called a bus. They are separate.
+
+**Mail** (`bus::Mailboxes`) carries messages between agents. A message is
+addressed to one agent, waits in a bounded box, and is delivered at the
+recipient's **next model request** and at no other moment. It never
+interrupts a call, and it never carries authority: it arrives marked as
+data from its sender, judged at `mail-send` and `mail-deliver`. A full box
+refuses the sender; nothing is dropped. A child's final report is not mail:
+it is the result of its parent's `spawn` call, recorded like any result.
+Agents of other sessions on the host get an address behind a Unix socket
+adapter in the application (#458); the engine sees only mail.
+
+**Intake** (`intake::Intake`) is the queue in front of the engine. Two
+classes:
+
+- **Lossless**: prompts, verdicts, calls, returns, interrupts. Never
+  dropped, merged or reordered. When the queue is full the producer waits.
+- **Stream**: model text and tool output. A stream item merges into the
+  waiting item of the same stream if no lossless item was queued after it.
+  A flood costs one entry per stream.
+
+The rule from the 16 December RFC holds exactly: coalesce repaints, never
+evidence. Merging concatenates display text; a tool's full output goes to
+its record through the tool's own outcome, not through the stream.
+
+Editing keys do not pass through the intake. The input thread owns the
+prompt editor, so typing is never behind a model. Only what a key means for
+the session (a submitted prompt, an interrupt) becomes a lossless event.
+
+## Rendering
+
+The terminal is where a harness is felt. The design removes work instead of
+doing it faster.
+
+1. **Inline, not full-screen.** Finished blocks are written **once** into
+   the terminal's own scrollback and never touched again. Scrolling, search
+   and copy are the terminal's, at the terminal's speed. `Ctrl+O` opens a
+   pager overlay for retained output; that is the only full-screen surface.
+2. **A bounded live region.** Only what can still change is repainted: the
+   open blocks (streaming text, a running call's last rows), the agent rows,
+   the prompt and the footer. Its height is capped (12 rows in the scaffold),
+   so the cost of a frame does not grow with the session.
+3. **Scene, then lines, then damage.** `Show` commands update a `Scene` of
+   blocks, each with a revision. A block's lines are laid out again only
+   when its revision or the width changed (`cache::LineCache`). The live
+   lines are compared with what is on screen and only changed rows are
+   written (`damage::diff`).
+4. **One write per frame.** A frame is one buffer inside a synchronised
+   update (DEC mode 2026), so supporting terminals never show half a frame.
+5. **Paced by cause.** A key paints at once. Streams share a frame at most
+   every 16 ms (`clock::FrameClock`). With nothing dirty there is no timer.
+6. **Width is the terminal's.** The presentation crate takes the character
+   measure as a function; the application supplies it. Resize re-lays the
+   live region only; the scrollback is the terminal's to reflow.
+
+### Budgets
+
+Measured on a release build through a PTY into an independent terminal
+emulator at 60 and 120 columns, as the existing console test does. The
+**standard load** is 16 agents streaming text at 200 tokens a second each
+and one tool printing 10,000 lines a second, for 30 seconds.
+
+| Measure | Budget |
+|---|---|
+| Key to painted cell, standard load | p95 ≤ 16 ms, p99 ≤ 33 ms |
+| Key to painted cell, idle | p95 ≤ 8 ms |
+| Frame build (scene to bytes) | p99 ≤ 4 ms |
+| `Engine::step`, excluding the edge's work | p99 ≤ 200 µs |
+| Engine pass before yielding to paint | at most 64 events or 2 ms |
+| Bytes written per frame | ≤ 16 KiB |
+| Frames per second from streams | ≤ 60 |
+| Wakeups per second, idle | 0 |
+| Launch to first prompt, warm | p95 ≤ 50 ms |
+| Memory held for the live scene | ≤ 32 MiB |
+| Lost keystrokes, lost lossless events | 0 |
+
+These are targets until #453 lands the load test; the provisional 50 ms
+key-to-paint bound of 16 December is the gate until then. After that the
+measured numbers become the budget and a regression fails the gate. The
+agent count is not a hard limit: past 16 the agent rows fold into a count,
+and the budget is re-measured, not assumed.
+
+## Layering and crates
+
+Owner decision, 18 December 2026: **Writfold Core** is everything Writfold
+was, and works alone. **Writfold** is the full toolchain: Core and the
+harness. The harness depends on Core. Core never depends on the harness,
+because Core must keep working inside harnesses the owner cannot replace.
+
+| Ring | Package | Part of | Role |
+|---|---|---|---|
+| kernel | `writfold-core` | Core | Proved decisions, including the turn kernel (#464) |
+| domain | `writfold-domain` | Core | Checked values |
+| adapter | `writfold-sources`, `writfold-runtime` | Core | Codecs; Git, files, processes |
+| composition | `writfold-kb` | Core | The KB, runs, gates, guards, hooks |
+| composition | `writfold-harness` | harness | The engine. Imports `writfold-core` only |
+| presentation | `writfold-app`, `writfold-tui` | Core | `kb` verbs; `watch` |
+| presentation | `writfold-harness-view` | harness | Scene, layout, damage, frame clock |
+| application | `writfold` | Core | The offline binary and the Claude Code plugin's target |
+| application | `writfold-agent` | harness | The edge: threads, clock, terminal, provider, tools, Core's policy in process |
+
+`writfold-agent` is the only place the two halves meet: it implements the
+engine's `Policy` port by calling `writfold-kb` in process under a closed
+posture, and its tools by calling `writfold-runtime` through `writfold-kb`.
+Shared tools (reading at a commit, the command reader, gates) are Core
+library code used by both the `kb` verbs and the harness tools; there is
+one implementation of each. The final command name and how the two ship
+together are open (#481).
+
+## No plugins
+
+Everything is in the binary and works without configuration, as in Helix.
+There is no plugin runtime, no public Rust API and no scripting hook into
+the terminal. What a project customises is **data** that Core already
+reads: rules, modes, skills, plans, later flows. Project command hooks at
+sites are data too (a command, a site, a time limit) and can only narrow.
+The configurable footer and extension slots sketched on 16 December are
+deferred with the rest of customisation (#480). Vim motions in the prompt
+are later (#479), after the core loop is settled.
+
+## Which tool proves what
+
+| Property | Tool | Where |
+|---|---|---|
+| What a turn may do next; admission; the cut of a request | Lean over Aeneas-extracted Rust | #464, existing `proofs/Calculus` |
+| Sites under slow, crashed and late workers; mail delivery | TLA+ with TLC, mutants and probes | #465, #478 |
+| Intake never drops or reorders a lossless event; layout and damage never panic or overflow, for bounded sizes | Kani | #471 |
+| The edge's queue under real thread interleavings | loom | #471 |
+| Tiers, layers, no ambient authority, mutation ratchets | Tauten | every gate |
+| A recorded event tape gives the same commands | replay tests | #463, grows with each issue |
+| Wrapping loses no character and never exceeds the width | tests over every width, then Kani | in the scaffold; #471 |
+| What the terminal shows | PTY and an independent emulator | #453 |
+
+**Verus.** Removed from the workspace on 21 November 2026. Owner decision,
+18 December 2026: Verus, and other verification tools, are back on the
+table. It is not adopted now: every property above has a cheaper carrier,
+and a second proof toolchain in the gate has a standing cost. It is the
+right tool for one kind of property that the others reach only in bounded
+form, an invariant of a Rust data structure for all sizes, and #482 names
+the first candidate (the intake's ordering invariant) and the evidence
+that would justify adding it. Creusot and Prusti are not proposed: they
+would overlap Aeneas on pure code and Kani on bounded code.
+
+## What the scaffold contains (#463)
+
+On branch `design/harness-direction`:
+
+- `crates/writfold-harness`: `event` (events, commands, views), `engine`
+  (the step function, turns, agents, spawn and mail), `turn` (the kernel
+  stand-in and its exhaustive tests), `site` (the catalogue, powers,
+  deadlines, verdicts), `tool` (calls, outcomes, receipts, the tool trait),
+  `bus`, `intake`, `port` (model, policy, tools), `drive` (a single-threaded
+  driver), `mock` (scripted model, table policy, canned tools, the demo).
+- `crates/writfold-harness-view`: `scene`, `layout`, `cache`, `live`,
+  `damage`, `clock`, `line`.
+- `apps/writfold-agent`: `--demo` (inline terminal) and `--demo --once`
+  (plain transcript), with `demo.rs` and `inline.rs`.
+
+It builds, its tests pass, and the demo runs end to end. It decides nothing
+real: the policy is a table, the model a script, the tools canned. Nothing
+in it reads a KB.
+
+## Alternatives
+
+- **An async runtime throughout.** It makes "who mutates state" a question
+  again and adds a dependency tree to audit. The work is a handful of
+  long-lived threads. Rejected for the engine and core loop.
+- **A full-screen terminal with its own scrollback.** Every frame then
+  costs in proportion to the viewport, and search and copy must be
+  rebuilt. Rejected in favour of the terminal's scrollback.
+- **An engine process and a client.** Useful for several front ends; there
+  is one. Rejected until there is a second.
+- **A broadcast event bus that tools and extensions subscribe to.** It
+  turns ordering into an emergent property. Rejected: commands are
+  addressed, and the presentation is the only subscriber.
+
+## Decision log
+
+- 2026-12-18: Owner described the machinery: Rust core, event bus between
+  subagents and other agents on the host, a Claude Code feel, loops and
+  subagents, no plugins and no public customisation API yet, vim motions
+  later, performance first. Reviewed; built as set out here.
+- 2026-12-18: Owner asked that strop's engine model be considered. Adopted
+  in the form above; the process split is not.
+- 2026-12-18: Owner decision: Core is everything Writfold was and stands
+  alone; Writfold is the toolchain and the harness. Recorded in the ring
+  map.
+- 2026-12-18: Owner decision: Verus and other verification tools are on the
+  table again. Assignment above; Verus itself waits on #482.
+- 2026-12-18: Accepted under the owner's accept-by-default rule.
