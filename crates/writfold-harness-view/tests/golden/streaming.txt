@@ -1,0 +1,49 @@
+######## 100
+== scrollback (2 rows)
+B|❯ why
+ :ddSSS
+ |
+== live (2 rows)
+ |● The timeout default was changed from 5 ms to 50 ms in the last release, and nothing in the tests
+ :aa
+ |  pins it, so the change went unnoticed until a slow runner failed twice in one week.
+== pager (3 rows)
+B|❯ why
+ :ddSSS
+ |● The timeout default was changed from 5 ms to 50 ms in the last release, and nothing in the tests
+ :aa
+ |  pins it, so the change went unnoticed until a slow runner failed twice in one week.
+######## 60
+== scrollback (2 rows)
+B|❯ why
+ :ddSSS
+ |
+== live (4 rows)
+ |● The timeout default was changed from 5 ms to 50 ms in the
+ :aa
+ |  last release, and nothing in the tests pins it, so the
+ |  change went unnoticed until a slow runner failed twice in
+ |  one week.
+== pager (5 rows)
+B|❯ why
+ :ddSSS
+ |● The timeout default was changed from 5 ms to 50 ms in the
+ :aa
+ |  last release, and nothing in the tests pins it, so the
+ |  change went unnoticed until a slow runner failed twice in
+ |  one week.
+######## ascii
+== scrollback (2 rows)
+B|> why
+ :ddSSS
+ |
+== live (2 rows)
+ |* The timeout default was changed from 5 ms to 50 ms in the last release, and nothing in the tests
+ :aa
+ |  pins it, so the change went unnoticed until a slow runner failed twice in one week.
+== pager (3 rows)
+B|> why
+ :ddSSS
+ |* The timeout default was changed from 5 ms to 50 ms in the last release, and nothing in the tests
+ :aa
+ |  pins it, so the change went unnoticed until a slow runner failed twice in one week.

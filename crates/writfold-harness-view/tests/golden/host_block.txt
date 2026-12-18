@@ -1,0 +1,66 @@
+######## 100
+== scrollback (6 rows)
+ |◆ Skill(rust)
+ :hhSSSSS
+ |  ⎿ Rust guidelines pinned (4 rules)
+ :ffffdddddddddddddddddddddddddddddddd
+ |  ⎿ plan spliced: 3 steps
+ :ffffddddddddddddddddddddd
+ |
+ |· context cut at 18%
+ :dddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (4 rows)
+ |◆ Skill(rust)
+ :hhSSSSS
+ |  ⎿ Rust guidelines pinned (4 rules)
+ :ffffdddddddddddddddddddddddddddddddd
+ |  ⎿ plan spliced: 3 steps
+ :ffffddddddddddddddddddddd
+ |· context cut at 18%
+ :dddddddddddddddddddd
+######## 60
+== scrollback (6 rows)
+ |◆ Skill(rust)
+ :hhSSSSS
+ |  ⎿ Rust guidelines pinned (4 rules)
+ :ffffdddddddddddddddddddddddddddddddd
+ |  ⎿ plan spliced: 3 steps
+ :ffffddddddddddddddddddddd
+ |
+ |· context cut at 18%
+ :dddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (4 rows)
+ |◆ Skill(rust)
+ :hhSSSSS
+ |  ⎿ Rust guidelines pinned (4 rules)
+ :ffffdddddddddddddddddddddddddddddddd
+ |  ⎿ plan spliced: 3 steps
+ :ffffddddddddddddddddddddd
+ |· context cut at 18%
+ :dddddddddddddddddddd
+######## ascii
+== scrollback (6 rows)
+ |+ Skill(rust)
+ :hhSSSSS
+ |  | Rust guidelines pinned (4 rules)
+ :ffffdddddddddddddddddddddddddddddddd
+ |  | plan spliced: 3 steps
+ :ffffddddddddddddddddddddd
+ |
+ |- context cut at 18%
+ :dddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (4 rows)
+ |+ Skill(rust)
+ :hhSSSSS
+ |  | Rust guidelines pinned (4 rules)
+ :ffffdddddddddddddddddddddddddddddddd
+ |  | plan spliced: 3 steps
+ :ffffddddddddddddddddddddd
+ |- context cut at 18%
+ :dddddddddddddddddddd

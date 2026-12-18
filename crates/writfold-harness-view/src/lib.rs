@@ -21,8 +21,11 @@
 pub mod cache;
 pub mod clock;
 pub mod damage;
+pub mod glyph;
 pub mod layout;
 pub mod line;
 pub mod live;
 pub mod picker;
 pub mod scene;
+pub mod tape;
+pub mod transcript;

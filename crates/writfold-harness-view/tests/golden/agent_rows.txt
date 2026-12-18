@@ -1,0 +1,45 @@
+######## 100
+== scrollback (2 rows)
+B|❯ go
+ :ddSS
+ |
+== live (2 rows)
+ |  ● main          thinking
+ :aaggSSSS          dddddddd
+ |    ○ tester      Run(cargo test -p harbor timeout) · 3.2k tokens
+ :aa  ffmmmmmm      dddddddddddddddddddddddddddddddddfffddddddddddd
+== pager (2 rows)
+B|❯ go
+ :ddSS
+ |tester │ ● Run(cargo test -p harbor timeout)
+ :fffffffffmmSSS
+######## 60
+== scrollback (2 rows)
+B|❯ go
+ :ddSS
+ |
+== live (2 rows)
+ |  ● main          thinking
+ :aaggSSSS          dddddddd
+ |    ○ tester      Run(cargo test -p harbor timeout) · 3.2k …
+ :aa  ffmmmmmm      dddddddddddddddddddddddddddddddddfffdddddf
+== pager (2 rows)
+B|❯ go
+ :ddSS
+ |tester │ ● Run(cargo test -p harbor timeout)
+ :fffffffffmmSSS
+######## ascii
+== scrollback (2 rows)
+B|> go
+ :ddSS
+ |
+== live (2 rows)
+ |  * main          thinking
+ :aaggSSSS          dddddddd
+ |    o tester      Run(cargo test -p harbor timeout) - 3.2k tokens
+ :aa  ffmmmmmm      dddddddddddddddddddddddddddddddddfffddddddddddd
+== pager (2 rows)
+B|> go
+ :ddSS
+ |tester │ * Run(cargo test -p harbor timeout)
+ :fffffffffmmSSS

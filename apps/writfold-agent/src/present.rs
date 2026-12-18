@@ -4,7 +4,7 @@
 //! test measures the same surface the demo shows.
 use crate::edge::{Input, Page, pick::Shared};
 use crate::inline::Inline;
-use crate::pager::{self, Pager};
+use crate::pager::Pager;
 use crate::surface::{self, CHROME_ROWS, Outcome, PROMPT_ROWS, Surface};
 use std::io::{self, Write};
 use std::sync::Arc;
@@ -103,7 +103,8 @@ impl Present {
                 let room = self.room(size);
                 let only = self.opened();
                 if let Some(pager) = self.pager.as_mut() {
-                    let total = pager::transcript(scene, room, only).len();
+                    let total =
+                        writfold_harness_view::transcript::transcript(scene, room, only).len();
                     pager.moved(key, total, size.height.saturating_sub(1));
                 }
                 Ok(Step::Continue)
@@ -209,7 +210,7 @@ impl Present {
                 return Ok(None);
             }
             let shown = pager.screen(
-                &pager::transcript(scene, room, only),
+                &writfold_harness_view::transcript::transcript(scene, room, only),
                 size.height,
                 screen.theme(),
             );

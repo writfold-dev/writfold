@@ -1,0 +1,70 @@
+######## 100
+== scrollback (7 rows)
+B|❯ edit
+ :ddSSSS
+ |
+ |● Edit(src/config.rs)
+ :ggSSSS
+-|    - .unwrap_or(Duration::from_millis(50))
++|    + .unwrap_or(Duration::from_millis(5))
+ |  ⎿ # coverage=complete source=file:src/config.rs@9d0c record=ledger:6
+ :ffffgggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg
+ |
+== live (0 rows)
+== pager (5 rows)
+B|❯ edit
+ :ddSSSS
+ |● Edit(src/config.rs)
+ :ggSSSS
+-|    - .unwrap_or(Duration::from_millis(50))
++|    + .unwrap_or(Duration::from_millis(5))
+ |  ⎿ # coverage=complete source=file:src/config.rs@9d0c record=ledger:6
+ :ffffgggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg
+######## 60
+== scrollback (8 rows)
+B|❯ edit
+ :ddSSSS
+ |
+ |● Edit(src/config.rs)
+ :ggSSSS
+-|    - .unwrap_or(Duration::from_millis(50))
++|    + .unwrap_or(Duration::from_millis(5))
+ |  ⎿ # coverage=complete source=file:src/config.rs@9d0c
+ :ffffgggggggggggggggggggggggggggggggggggggggggggggggggg
+ |    record=ledger:6
+ :ffffggggggggggggggg
+ |
+== live (0 rows)
+== pager (6 rows)
+B|❯ edit
+ :ddSSSS
+ |● Edit(src/config.rs)
+ :ggSSSS
+-|    - .unwrap_or(Duration::from_millis(50))
++|    + .unwrap_or(Duration::from_millis(5))
+ |  ⎿ # coverage=complete source=file:src/config.rs@9d0c
+ :ffffgggggggggggggggggggggggggggggggggggggggggggggggggg
+ |    record=ledger:6
+ :ffffggggggggggggggg
+######## ascii
+== scrollback (7 rows)
+B|> edit
+ :ddSSSS
+ |
+ |* Edit(src/config.rs)
+ :ggSSSS
+-|    - .unwrap_or(Duration::from_millis(50))
++|    + .unwrap_or(Duration::from_millis(5))
+ |  | # coverage=complete source=file:src/config.rs@9d0c record=ledger:6
+ :ffffgggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg
+ |
+== live (0 rows)
+== pager (5 rows)
+B|> edit
+ :ddSSSS
+ |* Edit(src/config.rs)
+ :ggSSSS
+-|    - .unwrap_or(Duration::from_millis(50))
++|    + .unwrap_or(Duration::from_millis(5))
+ |  | # coverage=complete source=file:src/config.rs@9d0c record=ledger:6
+ :ffffgggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg

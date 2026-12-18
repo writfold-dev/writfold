@@ -1,0 +1,27 @@
+######## 100
+== scrollback (2 rows)
+B|❯ Restore the 5 ms default
+ :ddSSSSSSSSSSSSSSSSSSSSSSSS
+ |
+== live (0 rows)
+== pager (1 rows)
+B|❯ Restore the 5 ms default
+ :ddSSSSSSSSSSSSSSSSSSSSSSSS
+######## 60
+== scrollback (2 rows)
+B|❯ Restore the 5 ms default
+ :ddSSSSSSSSSSSSSSSSSSSSSSSS
+ |
+== live (0 rows)
+== pager (1 rows)
+B|❯ Restore the 5 ms default
+ :ddSSSSSSSSSSSSSSSSSSSSSSSS
+######## ascii
+== scrollback (2 rows)
+B|> Restore the 5 ms default
+ :ddSSSSSSSSSSSSSSSSSSSSSSSS
+ |
+== live (0 rows)
+== pager (1 rows)
+B|> Restore the 5 ms default
+ :ddSSSSSSSSSSSSSSSSSSSSSSSS
