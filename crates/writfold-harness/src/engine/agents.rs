@@ -127,6 +127,22 @@ impl Engine {
         self.returned(call.id, outcome, out);
     }
 
+    /// An interrupted agent's children are interrupted with it, at any
+    /// depth: no child outlives the turn that asked for it (#478). Each
+    /// child's running call closes as uncertain, like its parent's.
+    pub(crate) fn interrupt_children(&mut self, agent: AgentId, out: &mut Vec<Command>) {
+        let children: Vec<AgentId> = self
+            .agents
+            .iter()
+            .filter(|(_, state)| state.parent.is_some_and(|(parent, _)| parent == agent))
+            .filter(|(_, state)| state.turn.phase != Phase::Idle)
+            .map(|(id, _)| *id)
+            .collect();
+        for child in children {
+            self.advance(child, crate::turn::Input::Interrupt, out);
+        }
+    }
+
     /// A child's turn ended: its last text is the result of the parent's
     /// spawn call, recorded and released like any other result.
     pub(crate) fn child_returned(

@@ -14,9 +14,9 @@
 mod inventory;
 mod sandbox;
 
-use super::failed;
+use super::{failed, landed};
 use crate::seen::Seen;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 use writfold_core::guard::Fact;
 use writfold_core::native::grants::Grants;
@@ -139,21 +139,6 @@ fn supervise(mut cmd: std::process::Command, timeout: Duration) -> (Ended, Strin
         }
     }
     (ended, text)
-}
-
-/// Where a changed path landed.
-fn landed(path: &Path, tree: &Path, kb: &Path) -> Landed {
-    let first = path
-        .components()
-        .next()
-        .map(|part| part.as_os_str().to_owned());
-    let reserved = first.is_some_and(|part| part == ".git" || part == ".writfold")
-        || (kb != tree && tree.join(path).starts_with(kb));
-    if reserved {
-        Landed::Reserved
-    } else {
-        Landed::Granted
-    }
 }
 
 impl Tool for Run {

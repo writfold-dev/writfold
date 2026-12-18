@@ -2,6 +2,9 @@
 //! process. Core's own output, trailer included, passes through unchanged;
 //! the harness's trailer repeats its coverage, and an answer that says
 //! required information is missing (exit 2) is a gap, not a failed call.
+//! The line is split into words as a shell would for plain quoting: text
+//! in single or double quotes is one word, so `find "timeout default"`
+//! is one query; a quote left open is refused, never guessed at.
 use super::failed;
 use std::path::PathBuf;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
@@ -52,9 +55,42 @@ pub fn core_coverage(text: &str) -> Coverage {
     }
 }
 
+/// The words of one verb line: split at blanks, except inside single or
+/// double quotes, which are removed. No escapes and no expansion.
+pub fn words(line: &str) -> Result<Vec<String>, String> {
+    let (mut out, mut word, mut open, mut quote) = (Vec::new(), String::new(), false, None);
+    for ch in line.chars() {
+        match quote {
+            Some(mark) if ch == mark => quote = None,
+            Some(_) => word.push(ch),
+            None if ch == '"' || ch == '\'' => {
+                quote = Some(ch);
+                open = true;
+            }
+            None if ch.is_whitespace() => {
+                if open {
+                    out.push(std::mem::take(&mut word));
+                }
+                open = false;
+            }
+            None => {
+                word.push(ch);
+                open = true;
+            }
+        }
+    }
+    if quote.is_some() {
+        return Err("kb: a quote is left open; close it and send the line again".into());
+    }
+    if open {
+        out.push(word);
+    }
+    Ok(out)
+}
+
 impl Kb {
     fn request(&self, line: &str) -> Result<Request, String> {
-        let args: Vec<String> = line.split_whitespace().map(str::to_owned).collect();
+        let args = words(line)?;
         let verb = args.first().map(String::as_str).unwrap_or("");
         if !KB_VERBS.contains(&verb) {
             return Err(format!(
@@ -110,7 +146,10 @@ impl Tool for Kb {
             0 => core_coverage(&text),
             _ => Coverage::Unknown,
         };
-        let verb = call.subject.split_whitespace().next().unwrap_or("");
+        let verb = words(&call.subject)
+            .ok()
+            .and_then(|all| all.into_iter().next())
+            .unwrap_or_default();
         Outcome {
             status: if matches!(out.exit, 0 | 2) {
                 Status::Ok
@@ -131,6 +170,24 @@ impl Tool for Kb {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn quoted_text_is_one_word_and_an_open_quote_is_refused() {
+        let split = |line: &str| words(line).unwrap_or_default();
+        assert_eq!(
+            split("find timeout  default"),
+            ["find", "timeout", "default"]
+        );
+        assert_eq!(
+            split("find \"timeout default\""),
+            ["find", "timeout default"]
+        );
+        assert_eq!(split("find 'a \"b\"' c"), ["find", "a \"b\"", "c"]);
+        assert_eq!(split("find --q=\"a b\""), ["find", "--q=a b"]);
+        assert_eq!(split("find \"\""), ["find", ""]);
+        assert_eq!(split("  "), Vec::<String>::new());
+        assert!(words("find \"timeout default").is_err());
+    }
 
     #[test]
     fn only_core_s_complete_is_whole() {

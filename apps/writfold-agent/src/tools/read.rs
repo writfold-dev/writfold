@@ -4,6 +4,12 @@
 //! so a reply that is not exactly those bytes (a file that is not UTF-8,
 //! for one) covers `unknown`, never a part or the whole, and a range never
 //! claims the whole file. The trailer's `left=` counts lines.
+//!
+//! A range that cannot be read as one (`9-5`, `L0`, words) or that starts
+//! after the file's last line is refused with a `next:` line: it is never
+//! quietly read as the whole file, and a result never cites a line the
+//! file does not have. A file Git ignores or does not track is pinned
+//! `@worktree`, never at a commit that does not hold it.
 use super::failed;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -46,10 +52,13 @@ fn starts(bytes: &[u8]) -> Vec<usize> {
     out
 }
 
-/// The commit a clean file is read at, else `worktree`.
+/// The commit a clean, tracked file is read at, else `worktree`. The path
+/// is taken literally (no pathspec magic), and an ignored file is listed,
+/// so only a file the commit holds at these bytes is pinned to it.
 fn pinned_at(tree: &Path, path: &str) -> String {
     let git = |args: &[&str]| {
         Command::new("git")
+            .arg("--literal-pathspecs")
             .arg("-C")
             .arg(tree)
             .args(args)
@@ -60,14 +69,38 @@ fn pinned_at(tree: &Path, path: &str) -> String {
     };
     match (
         git(&["rev-parse", "--short", "HEAD"]),
-        git(&["status", "--porcelain", "--", path]),
+        git(&["status", "--porcelain", "--ignored", "--", path]),
     ) {
         (Some(head), Some(changes)) if changes.is_empty() && !head.is_empty() => head,
         _ => "worktree".to_owned(),
     }
 }
 
+/// Why a range cannot be read from a file of `total` lines, with the step
+/// that would: a range that is not one, or one that starts after the end.
+fn misfit(path: &str, args: &str, total: u64) -> Option<String> {
+    if args.trim().is_empty() {
+        return None;
+    }
+    let whole = if total == 0 {
+        format!("read {path}")
+    } else {
+        format!("read {path} L1-L{total}")
+    };
+    match range(args) {
+        None => Some(format!(
+            "refused: {:?} is not a line range (L5-L9, 5-9 or L5); next: {whole}",
+            args.trim()
+        )),
+        Some((first, _)) if first > total => Some(format!(
+            "refused: {path} has {total} lines and the range starts at line {first}; next: {whole}"
+        )),
+        Some(_) => None,
+    }
+}
+
 /// The selected lines of `bytes`: their byte range and their line counts.
+/// No range selects every line.
 fn select(bytes: &[u8], args: &str) -> (Range, Lines) {
     let lines = starts(bytes);
     let total = u64::try_from(lines.len()).unwrap_or(u64::MAX);
@@ -125,6 +158,10 @@ impl Tool for Read {
             Ok(bytes) => bytes,
             Err(why) => return failed(format!("{}: {why}", call.subject)),
         };
+        let total = u64::try_from(starts(&bytes).len()).unwrap_or(u64::MAX);
+        if let Some(why) = misfit(&call.subject, &call.args, total) {
+            return failed(why);
+        }
         let (wanted, lines) = select(&bytes, &call.args);
         let slice = bytes.get(wanted.begin..wanted.end).unwrap_or(&[]);
         let text = String::from_utf8_lossy(slice).into_owned();
@@ -191,6 +228,64 @@ mod tests {
         assert_eq!(claim(b"", ""), Coverage::Whole);
         // Not UTF-8: the reply the model gets is not those bytes.
         assert_eq!(claim(b"a\n\xff\n", ""), Coverage::Unknown);
+    }
+
+    #[test]
+    fn a_range_that_is_not_one_or_starts_past_the_end_is_refused_with_a_next_step() {
+        assert_eq!(misfit("a.rs", "", 3), None);
+        assert_eq!(misfit("a.rs", "L2-L9", 3), None);
+        assert_eq!(misfit("a.rs", "L3", 3), None);
+        for bad in ["9-5", "L0", "lines 2 to 3", "-"] {
+            let why = misfit("a.rs", bad, 3).unwrap_or_default();
+            assert!(why.contains("is not a line range"), "{bad}: {why}");
+            assert!(why.ends_with("next: read a.rs L1-L3"), "{bad}: {why}");
+        }
+        let past = misfit("a.rs", "L4-L8", 3).unwrap_or_default();
+        assert!(past.contains("has 3 lines"), "{past}");
+        assert!(past.ends_with("next: read a.rs L1-L3"), "{past}");
+        let empty = misfit("e.rs", "L1", 0).unwrap_or_default();
+        assert!(empty.ends_with("next: read e.rs"), "{empty}");
+    }
+
+    #[test]
+    fn only_a_clean_tracked_file_is_pinned_to_the_commit() -> Result<(), String> {
+        let tree = std::env::temp_dir().join(format!("writfold-read-pin-{}", std::process::id()));
+        drop(std::fs::remove_dir_all(&tree));
+        std::fs::create_dir_all(&tree).map_err(|e| e.to_string())?;
+        let git = |args: &[&str]| {
+            Command::new("git")
+                .arg("-C")
+                .arg(&tree)
+                .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+                .args(args)
+                .output()
+                .map_err(|e| e.to_string())
+                .and_then(|out| {
+                    (out.status.success())
+                        .then_some(())
+                        .ok_or_else(|| String::from_utf8_lossy(&out.stderr).into_owned())
+                })
+        };
+        let put = |name: &str, text: &str| {
+            std::fs::write(tree.join(name), text).map_err(|e| e.to_string())
+        };
+        git(&["init", "-q"])?;
+        put(".gitignore", "secret\n")?;
+        put("a.rs", "a\n")?;
+        git(&["add", "-A"])?;
+        git(&["commit", "-q", "-m", "fixture"])?;
+        put("secret", "s\n")?;
+        put("new.rs", "n\n")?;
+        put("*.rs", "glob\n")?;
+        assert_ne!(pinned_at(&tree, "a.rs"), "worktree");
+        // Ignored, untracked, and a name that is a pattern: none is in the commit.
+        assert_eq!(pinned_at(&tree, "secret"), "worktree");
+        assert_eq!(pinned_at(&tree, "new.rs"), "worktree");
+        assert_eq!(pinned_at(&tree, "*.rs"), "worktree");
+        put("a.rs", "changed\n")?;
+        assert_eq!(pinned_at(&tree, "a.rs"), "worktree");
+        drop(std::fs::remove_dir_all(&tree));
+        Ok(())
     }
 
     #[test]
