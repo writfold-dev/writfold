@@ -54,7 +54,6 @@ vocab check --since | never | index | no | vocab check --since HEAD
 vocab next | never | index | no | vocab next harbor-api
 lint | never | no | no | lint
 agent inspect | never | index | no | agent inspect reviewer
-agent view | never | index | no | agent view
 agent prepare | always | index | no | - a write by design: an invocation record and the package
 runs | never | index | no | runs
 runs --idle | never | index | no | runs --idle 7d

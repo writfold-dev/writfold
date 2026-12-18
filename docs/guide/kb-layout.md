@@ -482,7 +482,6 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `vocab next` | never | index | no | `writfold kb vocab next harbor-api` leaves `HEAD` and `git status` unchanged |
 | `lint` | never | no | no | `writfold kb lint` leaves `HEAD` and `git status` unchanged |
 | `agent inspect` | never | index | no | `writfold kb agent inspect reviewer` leaves `HEAD` and `git status` unchanged |
-| `agent view` | never | index | no | `writfold kb agent view` leaves `HEAD` and `git status` unchanged |
 | `agent prepare` | always | index | no | declared out: a write by design: an invocation record and the package |
 | `runs` | never | index | no | `writfold kb runs` leaves `HEAD` and `git status` unchanged |
 | `runs --idle` | never | index | no | `writfold kb runs --idle 7d` leaves `HEAD` and `git status` unchanged |

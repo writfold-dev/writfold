@@ -5,16 +5,14 @@ mod helpers;
 mod support;
 
 use agent_support::{TOOL, invocations, prepare, setup};
-use helpers::{RUN, put, set, status};
+use helpers::{put, set, status};
 use support::{TestResult, World};
 use writfold_kb::Verb;
 use writfold_kb::agents::{AgentVerb, Inspect};
-use writfold_kb::execution::verb::ViewVerb;
 
 const PATH: &str = ".writfold/tools/repo.read.toml";
 const READ: &str = "contract = \"repo.read/1\"\n";
 // Independent SHA-256 fixtures: u64be length then bytes for each value.
-const DEFINITION: &str = "sha256:097845b8c425860097a9d55057eca633ed5ce23ff20f7d1aa23cf94bb38a0b14";
 const LEGACY: &str = "sha256:48cb46fc65ec25471f74004309e9062854195630af17f303ea2b3fa94cf4efc6";
 const CLOSURE: &str = "sha256:803815290b69016d01b26961ab45f85eca0c675423516237f91dd25c8885efd0";
 
@@ -67,38 +65,6 @@ fn the_compiled_contract_enters_the_closure_invocation_and_live_policy() -> Test
         text.contains(moved) && text.contains("agent:reviewer"),
         "{text}"
     );
-    Ok(())
-}
-
-#[test]
-fn view_separates_the_declaration_from_judgments_and_calls() -> TestResult {
-    let w = setup()?;
-    put(&w, PATH, &format!("{TOOL}{READ}"))?;
-    let mut request = w.request(Verb::Agent(AgentVerb::View(ViewVerb {
-        run: Some(RUN.into()),
-        repo: Some(w.code.clone()),
-        question: None,
-    })));
-    let (text, exit) = w.run(&request)?;
-    assert_eq!(exit, 0, "{text}");
-    assert!(text.contains("declared-effect=read:pinned-blob"), "{text}");
-    request.json = true;
-    let view: serde_json::Value = serde_json::from_str(&w.run(&request)?.0)?;
-    let tool = view["nodes"]
-        .as_array()
-        .ok_or("no nodes")?
-        .iter()
-        .find(|n| n["id"] == "tool:kb:repo.read")
-        .ok_or("no read tool")?;
-    assert_eq!(
-        tool["contract"],
-        serde_json::json!({
-            "name":"repo.read/1", "definition":DEFINITION, "validator":"read-json/1",
-            "adapter":"git-path/1", "declared_effect":"read:pinned-blob"
-        })
-    );
-    assert!(tool.get("judgment").is_none());
-    assert!(invocations(&w).is_empty());
     Ok(())
 }
 

@@ -22,7 +22,7 @@ These pages hold the full skeletons the website only sketches: file layouts, com
 | [delivery-modes](delivery-modes.md) | Delivery candidates, mode files, deny lists and the guard hook | built, with your own modes |
 | [run-graph](run-graph.md) | Plans as a spine of steps that owe gates | built (splicing and required steps included) |
 | [execution replay](execution-replay.md) | Why a step advanced, what still counts after a fresh clone and what is owed next | exercised with v0.6.0-dev.75 |
-| [agents](agents.md) | Tools, skills and agent profiles; `agent inspect`, `agent prepare`, a worker's report bound to its invocation (`invocation.bound`), and the execution view (`agent view`) | built in v0.6.0-dev.22; `agent view` in dev.68 |
+| [agents](agents.md) | Tools, skills and agent profiles; `agent inspect`, `agent prepare`, a worker's report bound to its invocation (`invocation.bound`) | built in v0.6.0-dev.22 |
 | [research](research.md) | Research contracts: a scope gate that keeps `kb impact --manifest`, review units generated from it and covered by workers' reports, and a disposition | built in v0.6.0-dev.23 |
 | [Claude Code adapter](claude-code-adapter.md) | Export a profile to a Claude Code agent, run a prepared package, deliver the report; what it attests and what it does not see | built in v0.6.0-dev.25 |
 | [receiving work](receiver.md) | A pre-receive hook that runs the policy's gates on a push and lands it only when `handoff check` accepts; a required status check example | built in v0.6.0-dev.25 |

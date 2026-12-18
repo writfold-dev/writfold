@@ -65,7 +65,6 @@ SECTIONS = {
     "Instance.lean": "A record against a vocabulary: places, fit and what WF buys",
     "Where.lean": "What a `--where` atom reads of a record: the readers agree",
     "History.lean": "Links from history (law U): a derived edge is beside the records; \"none\" needs the whole walk",
-    "Execution.lean": "The execution view (laws U and P): an asserted edge has a source; \"no edge\" needs the whole; a class is never promoted",
     "Inputs.lean": "A gate's declared inputs (law I over law U): membership and bytes are what the definition means",
     "Call.lean": "A refusal accounts for its call (law S at a call, with law U): the member that decided it, the members refused with it, the members nobody judged",
     "Extent.lean": "What a remembered event covered of its subject (law U at an event): a read's extent, reads in order, a cut shell line",

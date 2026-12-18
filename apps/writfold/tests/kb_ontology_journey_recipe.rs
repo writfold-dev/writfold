@@ -10,11 +10,7 @@
 //! receipt kept byte for byte, its gate stale until checked again (stage 5,
 //! #327); the same
 //! judgments, pins and witnesses from a rebuilt index, a fresh clone and an
-//! earlier commit (stage 8); and a fake worker traced through the execution
-//! view with its adverse rows, and what that does not show (stage 9, #358).
-#[path = "kb_ontology_journey_recipe/stage_nine.rs"]
-mod stage_nine;
-use stage_nine::stage_nine;
+//! earlier commit (stage 8).
 use std::path::Path;
 use std::process::Command;
 
@@ -190,7 +186,6 @@ fn the_journey_runs_on_the_built_binary_and_each_input_drifts_on_its_own() -> Re
     gate_premise_bindings(&section);
     adoption_is_not_a_check(&section);
     fixture_and_replay(&section);
-    stage_nine(&section);
     Ok(())
 }
 
@@ -275,21 +270,14 @@ fn adoption_is_not_a_check(section: &dyn Fn(&str) -> String) {
     assert!(fresh.contains("first receipt unchanged: yes"), "{fresh}");
 }
 
-/// Stage 8: the adoption reads the same from a fresh clone; stage 9 says
-/// what is not exercised. (Stage 7, the standards fixture, was removed with
-/// the RDFS and SHACL export, #488.)
+/// Stage 8: the adoption reads the same from a fresh clone. (Stage 7, the
+/// standards fixture, was removed with the RDFS and SHACL export, #488.)
 fn fixture_and_replay(section: &dyn Fn(&str) -> String) {
     let replay = section("replay");
     assert!(
         replay.contains("the adoption and its pins in the clone: 1"),
         "{replay}"
     );
-    let not = section("stage 9, what this does not show");
-    assert!(
-        not.contains("not exercised: whether the worker called any tool"),
-        "{not}"
-    );
-    assert!(not.contains("never whether a model"), "{not}");
 }
 
 /// Stage 3 (#326): each binding of a gate with a premise moves on its own,

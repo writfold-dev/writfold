@@ -85,7 +85,7 @@ That gap exists even if both reviews give the right answer.
 
 | Existing assurance | Missing link for a coding agent | First control |
 |---|---|---|
-| [Tool grants and invocation binding](../guide/agents.md#the-execution-view) | A declared name is neither an implementation pin nor a witnessed call. The current calls root is unread. | Run the same declared tool against two revisions. Substitute a different adapter under the same name. |
+| [Tool grants and invocation binding](../guide/agents.md) (the execution view that showed it was removed on 18 December 2026, #492) | A declared name is neither an implementation pin nor a witnessed call. The current calls root is unread. | Run the same declared tool against two revisions. Substitute a different adapter under the same name. |
 | [Checkpoint budgeting](2026-12-14-whole-checkpoint.md) | A proved cut once received only twelve lines. The warning on line thirteen never reached it. A correct packet can be cut again by the provider adapter. | Plant the last warning beyond both boundaries; inspect the final request. |
 | [Run selection](2026-12-14-run-bound-commands.md) | A displayed run and a later action can disagree. A correct decision for the other run is still wrong here. | Change the pointer between preview, approval and dispatch. |
 | [Invocation protocol](../../spec/Invocation.tla) | Recording and binding do not supervise a process. Local and Git writes cannot be committed atomically together. | Lose the acknowledgement after the side effect, recover, and count actual starts independently. |

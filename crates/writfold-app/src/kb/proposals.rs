@@ -114,7 +114,6 @@ pub fn verb(name: &str, common: &Common, positional: &[String]) -> Option<Result
                 records: switch(common, "records"),
             }));
         }
-        ("agent", [sub]) if sub == "view" => return Some(super::agent_view::verb(common)),
         ("agent", [sub, id]) => return Some(agent(sub, id, common)),
         ("agent", _) => return Some(Err(AGENT.into())),
         ("check", []) => return Some(Ok(Verb::Check { scope: None })),
