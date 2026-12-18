@@ -21,13 +21,19 @@ use writfold_harness_view::{
 pub struct Pager {
     /// The first row shown. Starts at the end, where the work is.
     top: Option<usize>,
+    /// The status line's text when one agent's transcript is open.
+    pub title: Option<String>,
 }
 
-/// Every row of the transcript, a child's rows marked with its name.
-pub fn transcript(scene: &Scene, room: Room) -> Vec<Line> {
+/// Every row of the transcript, a child's rows marked with its name; or,
+/// with `only`, every row of that one agent's, unmarked.
+pub fn transcript(scene: &Scene, room: Room, only: Option<AgentId>) -> Vec<Line> {
     let mut out = Vec::new();
     for block in &scene.blocks {
-        if block.agent == AgentId::MAIN {
+        if only.is_some_and(|agent| agent != block.agent) {
+            continue;
+        }
+        if block.agent == AgentId::MAIN || only.is_some() {
             out.extend(layout::expanded(block, room));
             continue;
         }
@@ -41,10 +47,13 @@ pub fn transcript(scene: &Scene, room: Room) -> Vec<Line> {
                 .saturating_sub(mark.chars().map(room.measure).sum()),
             measure: room.measure,
         };
-        out.extend(
-            (layout::expanded(block, narrower).into_iter())
-                .map(|line| Line::new(line.tone, format!("{mark}{}", line.text))),
-        );
+        out.extend((layout::expanded(block, narrower).into_iter()).map(|line| {
+            let mut marked = Line::new(Tone::Faint, mark.as_str()).filled(line.fill);
+            for (tone, text) in line.runs() {
+                marked.push(tone, text);
+            }
+            marked
+        }));
     }
     out
 }
@@ -92,13 +101,16 @@ impl Pager {
             out.push_str("\r\n");
         }
         let end = top.saturating_add(page).min(rows.len());
+        let from = top.saturating_add(1).min(end);
         let status = Line::new(
             Tone::Dim,
-            format!(
-                "output · rows {}–{end} of {} · ↑↓ j k · PgUp PgDn · g G · esc, q or ctrl+o closes",
-                top.saturating_add(1).min(end),
-                rows.len()
-            ),
+            match &self.title {
+                Some(title) => format!("{title} · rows {from}–{end} of {}", rows.len()),
+                None => format!(
+                    "output · rows {from}–{end} of {} · ↑↓ j k · PgUp PgDn · g G · esc, q or ctrl+o closes",
+                    rows.len()
+                ),
+            },
         );
         inline::row(&mut out, &status, theme);
         out.push_str(END);

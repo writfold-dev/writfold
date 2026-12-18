@@ -119,3 +119,63 @@ fn the_pager_takes_the_keys_until_it_closes() {
         }]
     );
 }
+
+#[test]
+fn down_on_an_empty_prompt_enters_the_picker_only_while_rows_show() {
+    use writfold_harness_view::picker::Key as Pick;
+    let shared = std::sync::Arc::new(super::pick::Shared::default());
+    let mut reader = Reader::new(shared.clone());
+    assert!(!matches!(
+        reader.read(key(KeyCode::Down))[..],
+        [Input::Pick(_)]
+    ));
+    shared.set_rows(true);
+    typed(&mut reader, "x");
+    assert!(!matches!(
+        reader.read(key(KeyCode::Down))[..],
+        [Input::Pick(_)]
+    ));
+    reader.read(ctrl_key('c'));
+    assert_eq!(
+        reader.read(key(KeyCode::Down)),
+        vec![Input::Pick(Pick::Down)]
+    );
+    // In the list, letters are the picker's, never the draft's.
+    assert_eq!(
+        reader.read(key(KeyCode::Char('j'))),
+        vec![Input::Pick(Pick::Down)]
+    );
+    assert_eq!(
+        reader.read(key(KeyCode::Char('x'))),
+        vec![Input::Pick(Pick::Stop)]
+    );
+    assert_eq!(reader.read(key(KeyCode::Char('z'))), vec![]);
+    assert_eq!(
+        reader.read(key(KeyCode::Enter)),
+        vec![Input::Pick(Pick::Enter)]
+    );
+    // Opened: scrolling is the pager's, Esc goes back to the prompt.
+    assert_eq!(reader.read(key(KeyCode::Up)), vec![Input::Page(Page::Up)]);
+    assert_eq!(reader.read(key(KeyCode::Esc)), vec![Input::Pick(Pick::Esc)]);
+    assert!(matches!(
+        &reader.read(key(KeyCode::Char('a')))[..],
+        [Input::Draft { .. }]
+    ));
+}
+
+#[test]
+fn the_reader_leaves_the_picker_when_the_loop_closes_it() {
+    use writfold_harness_view::picker::Key as Pick;
+    let shared = std::sync::Arc::new(super::pick::Shared::default());
+    let mut reader = Reader::new(shared.clone());
+    shared.set_rows(true);
+    assert_eq!(
+        reader.read(key(KeyCode::Down)),
+        vec![Input::Pick(Pick::Down)]
+    );
+    shared.close();
+    assert!(matches!(
+        &reader.read(key(KeyCode::Char('a')))[..],
+        [Input::Draft { .. }]
+    ));
+}

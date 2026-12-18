@@ -1,0 +1,133 @@
+use super::*;
+use writfold_harness::{event::View, turn::Ended};
+
+fn id(n: u32) -> AgentId {
+    AgentId(n)
+}
+
+/// main, with children a (1) and b (2), and c (3) under a.
+fn scene() -> Scene {
+    let mut scene = Scene::default();
+    let add = |scene: &mut Scene, agent, parent, name: &str| {
+        scene.apply(&View::AgentAdded {
+            agent,
+            parent,
+            name: name.into(),
+        });
+        scene.apply(&View::AgentStatus {
+            agent,
+            status: "working".into(),
+        });
+    };
+    add(&mut scene, AgentId::MAIN, None, "main");
+    add(&mut scene, id(1), Some(AgentId::MAIN), "a");
+    add(&mut scene, id(2), Some(AgentId::MAIN), "b");
+    add(&mut scene, id(3), Some(id(1)), "c");
+    scene
+}
+
+fn ids(scene: &Scene) -> Vec<AgentId> {
+    roster(scene).into_iter().map(|(agent, _)| agent).collect()
+}
+
+#[test]
+fn the_roster_is_in_tree_order_with_depths() {
+    let rows = roster(&scene());
+    assert_eq!(
+        rows,
+        [(AgentId::MAIN, 0), (id(1), 1), (id(3), 2), (id(2), 1)]
+    );
+}
+
+#[test]
+fn no_rows_while_the_root_works_alone_or_after_its_turn() {
+    let mut alone = Scene::default();
+    alone.apply(&View::AgentAdded {
+        agent: AgentId::MAIN,
+        parent: None,
+        name: "main".into(),
+    });
+    assert!(roster(&alone).is_empty());
+    let mut done = scene();
+    done.apply(&View::TurnEnded {
+        agent: AgentId::MAIN,
+        how: Ended::Settled,
+    });
+    assert!(roster(&done).is_empty());
+}
+
+#[test]
+fn a_finished_child_keeps_its_row_until_the_root_ends() {
+    let mut scene = scene();
+    scene.apply(&View::TurnEnded {
+        agent: id(2),
+        how: Ended::Settled,
+    });
+    assert!(ids(&scene).contains(&id(2)));
+}
+
+#[test]
+fn down_enters_on_the_first_child_and_esc_leaves() {
+    let roster = ids(&scene());
+    let mut picker = Picker::default();
+    assert_eq!(picker.key(Key::Down, &roster), None);
+    assert_eq!((picker.mode, picker.focus), (Mode::List, Some(id(1))));
+    picker.key(Key::Down, &roster);
+    assert_eq!(picker.focus, Some(id(3)));
+    picker.key(Key::Enter, &roster);
+    assert_eq!(picker.mode, Mode::Open);
+    picker.key(Key::Tab, &roster);
+    assert_eq!(picker.focus, Some(id(2)));
+    picker.key(Key::Esc, &roster);
+    assert_eq!(picker, Picker::default());
+}
+
+/// Focus is an identity: a row added above the focus between keys does
+/// not move the target of a stop.
+#[test]
+fn a_stop_hits_the_focused_agent_whatever_rows_appear() {
+    let mut scene = scene();
+    let mut picker = Picker::default();
+    picker.key(Key::Down, &ids(&scene));
+    picker.key(Key::Down, &ids(&scene));
+    assert_eq!(picker.focus, Some(id(3)));
+    scene.apply(&View::AgentAdded {
+        agent: id(4),
+        parent: Some(id(1)),
+        name: "d".into(),
+    });
+    scene.apply(&View::AgentStatus {
+        agent: id(4),
+        status: "working".into(),
+    });
+    assert_eq!(
+        picker.key(Key::Stop, &ids(&scene)),
+        Some(Action::Stop(id(3)))
+    );
+}
+
+/// Only a stop is an action: no other key, in any mode, reaches an agent.
+#[test]
+fn moving_opening_and_closing_return_no_action() {
+    let roster = ids(&scene());
+    let keys = [Key::Down, Key::Up, Key::Enter, Key::Tab, Key::Esc];
+    for first in keys {
+        for second in keys {
+            for third in keys {
+                let mut picker = Picker::default();
+                for key in [first, second, third] {
+                    assert_eq!(picker.key(key, &roster), None);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn the_picker_closes_when_nothing_is_left_to_show() {
+    let mut picker = Picker::default();
+    picker.key(Key::Down, &ids(&scene()));
+    assert!(picker.settle(&[]));
+    assert_eq!(picker, Picker::default());
+    assert!(!picker.settle(&[]));
+}

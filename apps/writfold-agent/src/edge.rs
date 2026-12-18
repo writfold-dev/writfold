@@ -7,11 +7,14 @@
 //! [`PASS_TIME`] of engine work before it paints, and sleeps on the queue
 //! with no timer when nothing is due, so an idle session wakes for nothing.
 use crate::editor::Draft;
+use pick::Shared;
 use ratatui::crossterm::event::{
     self, Event as Key, KeyCode, KeyEvent, KeyEventKind, KeyModifiers,
 };
+use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, SyncSender};
 use std::time::Duration;
+use writfold_harness_view::picker::{self, Key as PickKey, Mode, Picker};
 
 /// Engine events handled in one pass before the frame is painted.
 pub const PASS_EVENTS: usize = 64;
@@ -50,6 +53,8 @@ pub enum Input {
     Resize,
     /// A key while the output pager is open, or the key that opens it.
     Page(Page),
+    /// A key for the agent picker.
+    Pick(PickKey),
 }
 
 /// The editor's side of the input thread: the prompt, and whether the
@@ -58,6 +63,10 @@ pub enum Input {
 pub struct Reader {
     draft: Draft,
     paging: bool,
+    /// Where the picker is, followed from the keys it was sent (only its
+    /// mode is used here).
+    pick: Picker,
+    shared: Arc<Shared>,
 }
 
 fn ctrl(key: &KeyEvent, letter: char) -> bool {
@@ -81,6 +90,45 @@ fn page(key: &KeyEvent) -> Option<Page> {
 }
 
 impl Reader {
+    pub fn new(shared: Arc<Shared>) -> Self {
+        Reader {
+            shared,
+            ..Reader::default()
+        }
+    }
+
+    fn pick(&mut self, key: Option<PickKey>) -> Vec<Input> {
+        key.map_or_else(Vec::new, |key| {
+            self.pick.mode = picker::after(self.pick.mode, key);
+            vec![Input::Pick(key)]
+        })
+    }
+
+    /// A key the picker takes, if it has the keys or this key enters it.
+    fn picking(&mut self, key: &KeyEvent) -> Option<Vec<Input>> {
+        if self.shared.take_closed() {
+            self.pick = Picker::default();
+        }
+        match self.pick.mode {
+            Mode::List => Some(self.pick(pick::list(key))),
+            Mode::Open => match pick::open(key) {
+                Some(key) => Some(self.pick(Some(key))),
+                None => Some(
+                    page(key)
+                        .filter(|moved| *moved != Page::Close)
+                        .map(Input::Page)
+                        .into_iter()
+                        .collect(),
+                ),
+            },
+            Mode::Off => {
+                let enters = key.code == KeyCode::Down && key.modifiers.is_empty();
+                (enters && self.draft.text().is_empty() && self.shared.rows())
+                    .then(|| self.pick(Some(PickKey::Down)))
+            }
+        }
+    }
+
     fn draft(&self) -> Input {
         Input::Draft {
             text: self.draft.text().to_owned(),
@@ -102,6 +150,9 @@ impl Reader {
             let moved = page(&key);
             self.paging = moved != Some(Page::Close);
             return moved.map(Input::Page).into_iter().collect();
+        }
+        if let Some(inputs) = self.picking(&key) {
+            return inputs;
         }
         let empty = self.draft.text().is_empty();
         if ctrl(&key, 'o') {
@@ -146,8 +197,8 @@ impl Reader {
     }
 }
 
-fn reader(to: &SyncSender<Input>) {
-    let mut state = Reader::default();
+fn reader(to: &SyncSender<Input>, shared: Arc<Shared>) {
+    let mut state = Reader::new(shared);
     while let Ok(event) = event::read() {
         for input in state.read(event) {
             if to.send(input).is_err() {
@@ -158,9 +209,10 @@ fn reader(to: &SyncSender<Input>) {
 }
 
 /// Start reading and editing the terminal's input on its own thread.
-pub fn input() -> Receiver<Input> {
+/// `shared` is how the loop tells the reader about the agent picker.
+pub fn input(shared: Arc<Shared>) -> Receiver<Input> {
     let (to, from) = mpsc::sync_channel(QUEUE);
-    std::thread::spawn(move || reader(&to));
+    std::thread::spawn(move || reader(&to, shared));
     from
 }
 
@@ -178,5 +230,6 @@ pub fn wait(from: &Receiver<Input>, timeout: Option<Duration>) -> Option<Input> 
     }
 }
 
+pub mod pick;
 #[cfg(test)]
 mod tests;

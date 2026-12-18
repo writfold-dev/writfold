@@ -24,4 +24,5 @@ pub mod damage;
 pub mod layout;
 pub mod line;
 pub mod live;
+pub mod picker;
 pub mod scene;

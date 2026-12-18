@@ -2,11 +2,14 @@
 //! the transcript's live rows, the prompt and footer, the Ctrl+O pager and
 //! when to paint. The demo and the live load test share it, so the load
 //! test measures the same surface the demo shows.
-use crate::edge::{Input, Page};
+use crate::edge::{Input, Page, pick::Shared};
 use crate::inline::Inline;
 use crate::pager::{self, Pager};
 use crate::surface::{self, CHROME_ROWS, Outcome, PROMPT_ROWS, Surface};
 use std::io::{self, Write};
+use std::sync::Arc;
+use writfold_harness::id::AgentId;
+use writfold_harness_view::picker::{self, Action, Key as PickKey, Mode, Picker};
 use writfold_harness_view::{
     clock::{Cause, FRAME_INTERVAL_MS, FrameClock},
     layout::{Measure, Room},
@@ -24,6 +27,8 @@ pub enum Step {
     Submit(String),
     Interrupt,
     Quit,
+    /// The operator stopped this agent from the picker.
+    Stop(AgentId),
 }
 
 /// The terminal's size as the loop last saw it.
@@ -44,6 +49,9 @@ pub struct Present {
     paged_at: Option<u64>,
     page_key: bool,
     measure: Measure,
+    picker: Picker,
+    /// What the input thread is told about the picker.
+    pub shared: Arc<Shared>,
 }
 
 /// The least time between two pager frames caused by streams.
@@ -59,6 +67,8 @@ impl Present {
             paged_at: None,
             page_key: false,
             measure,
+            picker: Picker::default(),
+            shared: Arc::default(),
         }
     }
 
@@ -88,14 +98,68 @@ impl Present {
                 screen.raw(Pager::close())?;
                 screen.resized().map(|()| Step::Continue)
             }
+            Outcome::Pick(key) => self.pick(key, screen, scene),
             Outcome::Page(key) => {
                 let room = self.room(size);
+                let only = self.opened();
                 if let Some(pager) = self.pager.as_mut() {
-                    let total = pager::transcript(scene, room).len();
+                    let total = pager::transcript(scene, room, only).len();
                     pager.moved(key, total, size.height.saturating_sub(1));
                 }
                 Ok(Step::Continue)
             }
+        }
+    }
+
+    /// The agent whose transcript the picker has open.
+    fn opened(&self) -> Option<AgentId> {
+        self.picker.focus.filter(|_| self.picker.mode == Mode::Open)
+    }
+
+    fn roster(scene: &Scene) -> Vec<AgentId> {
+        picker::roster(scene)
+            .into_iter()
+            .map(|(agent, _)| agent)
+            .collect()
+    }
+
+    /// Open or close the agent view when the picker's mode crosses it.
+    fn crossed<W: Write>(&mut self, was: Mode, screen: &mut Inline<W>) -> io::Result<()> {
+        let now = self.picker.mode;
+        if was != Mode::Open && now == Mode::Open {
+            let (pager, enter) = Pager::open();
+            self.pager = Some(pager);
+            return screen.raw(enter);
+        }
+        if was == Mode::Open && now != Mode::Open {
+            self.pager = None;
+            screen.raw(Pager::close())?;
+            return screen.resized();
+        }
+        Ok(())
+    }
+
+    fn pick<W: Write>(
+        &mut self,
+        key: PickKey,
+        screen: &mut Inline<W>,
+        scene: &Scene,
+    ) -> io::Result<Step> {
+        let was = self.picker.mode;
+        let action = self.picker.key(key, &Self::roster(scene));
+        self.crossed(was, screen)?;
+        Ok(match action {
+            Some(Action::Stop(agent)) => Step::Stop(agent),
+            None => Step::Continue,
+        })
+    }
+
+    /// The footer's keys: the picker's while it has them.
+    fn activity(&self, doing: &str, rows: bool) -> String {
+        match self.picker.mode {
+            Mode::List => format!("{doing} · ↑↓ move · enter open · x stop · esc back"),
+            _ if rows => surface::activity(&format!("{doing} · ↓ agents")),
+            _ => surface::activity(doing),
         }
     }
 
@@ -119,6 +183,24 @@ impl Present {
             return Ok(None);
         }
         let room = self.room(size);
+        let roster = Self::roster(scene);
+        self.shared.set_rows(!roster.is_empty());
+        let was = self.picker.mode;
+        if self.picker.settle(&roster) {
+            self.shared.close();
+            self.crossed(was, screen)?;
+        }
+        let only = self.opened();
+        if let Some(pager) = self.pager.as_mut() {
+            pager.title = only
+                .and_then(|agent| scene.agents.iter().find(|row| row.agent == agent))
+                .map(|row| {
+                    format!(
+                        "{} · {} · ↑↓ scroll · tab next agent · ctrl+x stop · esc back",
+                        row.name, row.status
+                    )
+                });
+        }
         if let Some(pager) = &self.pager {
             let recent = (self.paged_at).is_some_and(|at| now_ms.saturating_sub(at) < PAGER_MS);
             if recent && !self.page_key {
@@ -126,24 +208,29 @@ impl Present {
                 self.clock.painted(now_ms);
                 return Ok(None);
             }
-            let shown = pager.screen(&pager::transcript(scene, room), size.height, screen.theme());
+            let shown = pager.screen(
+                &pager::transcript(scene, room, only),
+                size.height,
+                screen.theme(),
+            );
             screen.raw(&shown)?;
             self.clock.painted(now_ms);
             (self.paged_at, self.page_key) = (Some(now_ms), false);
             return Ok(Some(shown.len()));
         }
-        let agents = live::agent_rows(scene, room);
+        let focus = self.picker.focus.filter(|_| self.picker.mode == Mode::List);
+        let agents = live::agent_rows(scene, room, focus);
         let chrome = (PROMPT_ROWS.saturating_add(CHROME_ROWS)).saturating_add(agents.len());
         let rows = LIVE_ROWS.min(size.height.saturating_sub(chrome).max(1));
         let frame = self.composer.compose(scene, room, rows);
-        let activity = surface::activity(doing);
+        let activity = self.activity(doing, !agents.is_empty());
         screen.paint(self.surface.frame(frame, room, &activity, agents))?;
         self.clock.painted(now_ms);
         Ok(Some(screen.last_bytes))
     }
 
-    /// Whether the pager has the screen.
+    /// Whether the pager or the picker has the keys.
     pub fn paging(&self) -> bool {
-        self.pager.is_some()
+        self.pager.is_some() || self.picker.mode != Mode::Off
     }
 }

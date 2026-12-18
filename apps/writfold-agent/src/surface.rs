@@ -8,6 +8,7 @@
 //! the cursor are the first rows of the whole text and the cursor is
 //! found by laying out only what precedes it.
 use crate::edge::{Input, Page};
+use writfold_harness_view::picker::Key as PickKey;
 use writfold_harness_view::{
     layout::{self, Measure, Room},
     line::{Line, Tone},
@@ -30,6 +31,7 @@ pub enum Outcome {
     Quit,
     Resized,
     Page(Page),
+    Pick(PickKey),
 }
 
 /// The prompt as last edited, and the footer's two lines.
@@ -101,6 +103,7 @@ impl Surface {
             Input::Quit => Outcome::Quit,
             Input::Resize => Outcome::Resized,
             Input::Page(page) => Outcome::Page(page),
+            Input::Pick(key) => Outcome::Pick(key),
         }
     }
 
