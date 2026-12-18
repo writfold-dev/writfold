@@ -53,4 +53,4 @@ the work (#478, #523 to #532), and the tool gaps (`search`, a bounded
 `read`, creating a file with `edit`, a better `run`) are in
 [Harness 2](https://github.com/writfold-dev/writfold/milestone/83) (#533 to
 #536). The picker's mocks are on
-[the harness screens page](https://writfold.dev/harness.html#picker).
+[the harness screens page](https://writfold.dev/harness.html#agents).
