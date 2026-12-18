@@ -50,8 +50,8 @@ fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
     match done.status {
         writfold_harness::tool::Status::Ok => Ok(()),
         _ => Err(format!(
-            "cannot attach the session to run {run}: {}",
-            done.text
+            "the session cannot start: run {run} cannot be resumed: {}; next: writfold kb runs",
+            done.text.trim_end()
         )),
     }
 }
@@ -63,15 +63,20 @@ pub fn run(at: &Where, script_file: &Path, out: &mut impl Write) -> io::Result<(
     let script::Script { prompt, mut model } = script::parse(&text).map_err(io::Error::other)?;
     let mut policy =
         CorePolicy::open(&at.kb, &at.cwd, &at.session, at.clock).map_err(io::Error::other)?;
+    let kb = tools::Kb {
+        kb: at.kb.clone(),
+        cwd: at.cwd.clone(),
+        session: policy.session.clone(),
+    };
     let set = tools::CoreTools {
         read: tools::Read {
             tree: at.cwd.clone(),
         },
-        kb: tools::Kb {
-            kb: at.kb.clone(),
-            cwd: at.cwd.clone(),
-            session: policy.session.clone(),
+        skill: tools::Skill {
+            skills: crate::skills::Skills::open(&at.kb, &at.cwd),
+            kb: kb.clone(),
         },
+        kb,
     };
     attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let (mut engine, first) = Engine::new();

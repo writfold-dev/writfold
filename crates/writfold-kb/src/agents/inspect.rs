@@ -55,8 +55,8 @@ pub fn table_at(kb: &Path, top: Option<&Path>) -> Table {
     refs::table(&all)
 }
 
-/// The bytes of a definition's instructions.
-fn instruction_bytes(d: &Def) -> std::result::Result<Vec<u8>, String> {
+/// The bytes of a definition's instructions, from its file when it names one.
+pub fn instruction_bytes(d: &Def) -> std::result::Result<Vec<u8>, String> {
     match &d.instructions {
         Instructions::None => Ok(Vec::new()),
         Instructions::Inline(text) => Ok(text.as_bytes().to_vec()),

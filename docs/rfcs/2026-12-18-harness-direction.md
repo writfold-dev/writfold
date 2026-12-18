@@ -51,11 +51,11 @@ and `proofs/Calculus/Admit.lean` and their links in
 | `native::called`, `native::read::{contract, extent}`, `packet::cut` | unchanged | proved, on `main` |
 | `native::effect::{record, reserve, recover}` | one admitted permit → one dispatch plan; a restart never dispatches again | in review under #452; kept, and composed under `turn::step` |
 | `native::splice::apply` | `(bytes, before, after, read, generation) → bytes or refusal` | proved, not wired ([effect kernels](2026-12-18-harness-effect-kernels.md), #455) |
-| `native::grants`, `native::run`, `native::receipt` | a child's grants; a command's admission and attribution; a read result's coverage | proved, not wired ([effect kernels](2026-12-18-harness-effect-kernels.md), #478, #456, #468) |
+| `native::grants`, `native::run`, `native::receipt` | a child's grants; a command's admission and attribution; a read result's coverage | proved; `receipt` wired in `read` (#468), the others not wired ([effect kernels](2026-12-18-harness-effect-kernels.md), #478, #456, #468) |
 | `guard::checkpoint::checkpoint_fresh` | `(ledger read, lines since the cut) → Fact` | proved (#474); not yet a requirement word in rule files |
-| `native::policy::judge` | `(pin, KB posture, site basis) → Decision` | proved (#483); not yet wired |
-| `native::policy::escalate` | `(decision, refusal kind, times refused, limit) → Decision` | proved (#483); a rule's deny never escalates (`deny_rule_never_escalates`); not yet wired |
-| `native::policy::prerequisite` | `(fact, satisfiable, satisfied, once) → Prereq` | proved (#466); not yet wired |
+| `native::policy::judge` | `(pin, KB posture, site basis) → Decision` | proved and wired (#483) |
+| `native::policy::escalate` | `(decision, refusal kind, times refused, limit) → Decision` | proved and wired (#483); a rule's deny never escalates (`deny_rule_never_escalates`) |
+| `native::policy::prerequisite` | `(fact, satisfiable, satisfied, once) → Prereq` | proved and wired for `saw:skill:` (#466); `once` is `true` |
 | `rulescope::kind::{kind_fact, in_kind_scope}` | `(kinds key, reported kind) → Fact / applies` | proved (#476); the rule-file key is not parsed yet |
 
 `turn::step` is the whole decision of *what may happen next in a turn*. The
@@ -532,3 +532,17 @@ in-process subagents work (#458 after #478). Verus was dropped (owner,
   pre-tool call p95 about 216 ms against the 20 ms budget, Core's own
   judged path (`guard check` takes the same 150 to 210 ms from the shell);
   tracked as a follow-up.
+- 2026-12-18: #468 wired: `read` claims what `native::receipt::cover`
+  allows over the proved `extent`; a read that cannot witness is recorded
+  as a plain tool call (`saw`). The trailer grammar is documented in
+  `docs/guide/harness.md`.
+- 2026-12-18: #466 wired. The engine consults no session-start or
+  post-compact site yet (the turn kernel waits at prompt-submit; compaction
+  is #457), so the policy injects Core's session-start packet at the
+  session's first prompt-submit and answers post-compact with every
+  required row (the packet and each loaded skill). The host satisfies a
+  prerequisite only when every refusing rule requires nothing but
+  `saw:skill:<id>` of declared skills; anything else stays owed. `once`
+  stays `true` until the owner decides. A session whose guard rules do not
+  parse, or whose run cannot be resumed, starts no turn and names
+  `writfold kb lint` or `writfold kb runs`.

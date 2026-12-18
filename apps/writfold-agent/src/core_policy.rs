@@ -6,10 +6,11 @@
 //! (`guard::ledger`). The decisions are Core's proved kernels:
 //! `native::policy::judge` joins the pinned policy identity and the KB's
 //! posture, `native::policy::escalate` decides what a repeated refusal
-//! becomes. Nothing here evaluates a rule.
-use crate::{pin::Pin, refusal, site_event};
+//! becomes, `native::policy::prerequisite` what the host does for a call
+//! that owes a skill ([`skill_sites`]). Nothing here evaluates a rule.
+use crate::{pin::Pin, refusal, site_event, skills::Skills, tools};
 use serde_json::{Map, Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 use writfold_core::guard::{Decision, Fact, combine};
@@ -17,8 +18,8 @@ use writfold_core::native::policy::{escalate, judge};
 use writfold_core::site::{Basis, Posture};
 use writfold_harness::{
     port::{Asked, Policy},
-    site::{Site, Verdict},
-    tool::{Call, Outcome},
+    site::{Injection, Site, Verdict},
+    tool::{Call, Kind, Outcome, Status},
 };
 use writfold_kb::guard::{self, ledger, site as guard_site};
 use writfold_kb::workspace::Workspace;
@@ -41,6 +42,13 @@ pub struct CorePolicy {
     refused: BTreeMap<String, usize>,
     recorded: usize,
     stop_blocked: bool,
+    /// The `skill` tool, for skills the host loads itself.
+    skill: tools::Skill,
+    /// Rows that must survive a context cut.
+    required: Vec<Injection>,
+    started: bool,
+    /// Calls the host already loaded owed skills for.
+    satisfied: BTreeSet<String>,
     /// How long each consultation took, in microseconds, by site.
     pub timings: Vec<(Site, u128)>,
 }
@@ -58,6 +66,27 @@ impl CorePolicy {
             roots.push(tree.join(".writfold"));
         }
         let pin = Pin::take(roots)?;
+        let (_, problems) = writfold_kb::guard::rules::all(&ws.root, cwd);
+        let readable = if problems.is_empty() {
+            Fact::Met
+        } else {
+            Fact::Unmet
+        };
+        if judge(readable, Posture::Deny, Basis::NoRules) != Decision::Pass {
+            let files: Vec<&str> = problems.iter().map(|p| p.path.as_str()).collect();
+            return Err(format!(
+                "the session cannot start: the policy cannot be read ({}); next: writfold kb lint",
+                files.join(", ")
+            ));
+        }
+        let skill = tools::Skill {
+            skills: Skills::open(&ws.root, cwd),
+            kb: tools::Kb {
+                kb: ws.root.clone(),
+                cwd: cwd.to_path_buf(),
+                session: id.clone(),
+            },
+        };
         Ok(CorePolicy {
             ws,
             cwd: cwd.to_path_buf(),
@@ -68,6 +97,10 @@ impl CorePolicy {
             refused: BTreeMap::new(),
             recorded: 0,
             stop_blocked: false,
+            skill,
+            required: Vec::new(),
+            started: false,
+            satisfied: BTreeSet::new(),
             timings: Vec::new(),
         })
     }
@@ -98,6 +131,15 @@ impl CorePolicy {
         let decided = combine(sited.decision, judge(Fact::Met, sited.posture, sited.basis));
         if decided == Decision::Pass {
             return Verdict::pass();
+        }
+        match self.owed_skills(agent, call, &sited) {
+            Some(skill_sites::Prereqd::Refused(verdict)) => return verdict,
+            Some(skill_sites::Prereqd::Judge(rows)) => {
+                let mut verdict = self.pre(agent, call);
+                verdict.injected.extend(rows);
+                return verdict;
+            }
+            None => {}
         }
         let key = format!(
             "{} {}\n{}",
@@ -133,6 +175,11 @@ impl CorePolicy {
         match ledger::append(&path, &line) {
             Ok(()) => {
                 self.recorded = self.recorded.saturating_add(1);
+                if let Some(done) =
+                    outcome.filter(|done| call.kind == Kind::Skill && done.status == Status::Ok)
+                {
+                    self.loaded_row(call.subject.trim(), &done.text);
+                }
                 Verdict::recorded(&format!("ledger:{}#{}", self.session, self.recorded))
             }
             Err(why) => Verdict::deny(
@@ -199,6 +246,9 @@ impl Policy for CorePolicy {
                     self.post(asked.agent.0, call, asked.outcome)
                 }
                 (Site::Stop, _) => self.stop(),
+                (Site::PromptSubmit, _) => self.start(),
+                (Site::PostCompact, _) => self.compacted(),
+                (Site::SkillLoad, Some(call)) => self.skill_load(asked.agent.0, call),
                 (_, Some(call)) => self.pre(asked.agent.0, call),
                 (_, None) => Verdict::pass(),
             },
@@ -209,5 +259,6 @@ impl Policy for CorePolicy {
     }
 }
 
+mod skill_sites;
 #[cfg(test)]
 mod tests;

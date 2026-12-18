@@ -7,6 +7,8 @@ use writfold_harness::{id::AgentId, id::CallId, tool::Coverage, tool::Kind};
 use writfold_kb::guard::check::{Args, run as check};
 use writfold_kb::hook::HookEnv;
 
+mod skills;
+
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
 const READ_FIRST: &str = "schema = \"writfold-guard-rule/1\"\nid = \"guidelines-first\"\nevent = \"pre-tool-use\"\ntools = [\"read\"]\npaths = [\"src/**\"]\nrequire = [\"saw:file.read:docs/rust.md\"]\naction = \"deny\"\n";

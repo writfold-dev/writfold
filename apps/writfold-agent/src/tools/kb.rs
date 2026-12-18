@@ -31,6 +31,7 @@ pub const KB_VERBS: [&str; 18] = [
     "checkpoint",
 ];
 
+#[derive(Clone)]
 pub struct Kb {
     pub kb: PathBuf,
     pub cwd: PathBuf,
