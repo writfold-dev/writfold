@@ -1,5 +1,7 @@
 # Behaviour changes by release
 
+> **Frozen history (18 December 2026, [#497](https://github.com/writfold-dev/writfold/issues/497)).** This lists what an existing setup could notice up to the simplification, and there is no existing setup. The one exception is the release tooling, which still reads a `## vX` section here as a release's notes until that moves ([#497](https://github.com/writfold-dev/writfold/issues/497)); say what a setup could notice in the release notes. Its text stays as the record; it is no longer updated. The current design is [design.md](../writfold/design.md).
+
 > **Status:** kept with each release from v0.6.0-dev.6 on; the entries for v0.6.0-dev.1 to dev.5 were gathered from their release notes on 17 November 2026. Each line names something that was built in the release it is listed under.
 
 This page is for someone pinned to one release who wants to upgrade on purpose. It lists only what an existing setup can notice: a different answer, exit code, file or default for input that was already valid. New verbs and new optional keys are not listed unless they change what an old command does; the release notes have those. Within the v0.6.0 pre-releases the entries add up: upgrading from v0.5.0-dev.9 to the newest means reading the whole page.

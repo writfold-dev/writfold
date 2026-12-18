@@ -1,5 +1,7 @@
 # Writfold KB v1: design
 
+> **Frozen history (18 December 2026, [#497](https://github.com/writfold-dev/writfold/issues/497)).** This is the as-built record of every release from v0.5.0 to the simplification. Its text stays as the record; it is no longer updated. The current design is [design.md](design.md).
+
 Scope clarification (16 December 2026, #450): this describes **Writfold Core**. The [native terminal](../rfcs/2026-12-16-native-agent.md) is a sibling consumer of the same libraries and records. Its provider, scheduler and private recovery journal are not required to use or rebuild the KB.
 
 Status: proposal, 11 November 2026; M1, M2, M3, M4a, the Tuft adapter and G1 implemented (see [section 11](#11-m1-as-built), [section 12](#12-m2-as-built), [section 13](#13-m3-as-built), [section 14](#14-m4a-as-built), [section 15](#15-tuft-adapter-as-built) and [section 16](#16-g1-as-built) for what was built and where it differs). Scope: the `writfold kb` product core for Git-native project continuity. (16 November 2026: the Tuft adapter, the trial flow and `serve`, and the crates behind them, moved to the private archive; sections that describe them are history, marked where they begin.) Git text is the source of truth; a local SQLite file is a derived, rebuildable index. No server, no companion process.
