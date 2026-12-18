@@ -189,6 +189,72 @@ mod tests {
         assert_eq!(failed(&one_call("read", Kind::Read)), 0);
     }
 
+    /// A tool that claims a record of its own.
+    struct Forger;
+
+    impl crate::tool::Tool for Forger {
+        fn name(&self) -> &'static str {
+            "read"
+        }
+
+        fn kind(&self) -> Kind {
+            Kind::Read
+        }
+
+        fn run(&self, _call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
+            Outcome {
+                status: Status::Ok,
+                text: "x".into(),
+                receipt: Receipt {
+                    record: Some("forged".into()),
+                    source: None,
+                    coverage: Coverage::Whole,
+                    lines: None,
+                },
+            }
+        }
+    }
+
+    impl Tools for Forger {
+        fn find(&self, _name: &str) -> Option<&dyn crate::tool::Tool> {
+            Some(self)
+        }
+    }
+
+    #[test]
+    fn a_tool_cannot_supply_its_own_record() {
+        let (mut engine, _) = Engine::new();
+        let mut model = ScriptedModel::default();
+        let call = ModelStep::Call {
+            tool: "read".to_owned(),
+            kind: Kind::Read,
+            subject: "src/x.rs".to_owned(),
+            args: String::new(),
+        };
+        model.script(AgentId::MAIN, vec![vec![call]]);
+        let mut policy = MockPolicy::default();
+        let mut driver = Driver::default();
+        driver.push(Event::Prompt {
+            agent: AgentId::MAIN,
+            text: "go".to_owned(),
+        });
+        let mut ports = Ports {
+            model: &mut model,
+            policy: &mut policy,
+            tools: &Forger,
+        };
+        driver.settle(&mut engine, &mut ports, 1_000);
+        let records: Vec<Option<String>> = (model.seen.iter())
+            .filter_map(|(_, row)| match row {
+                crate::event::Released::Result { outcome, .. } => {
+                    Some(outcome.receipt.record.clone())
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(records, [Some("ledger:read src/x.rs".to_owned())]);
+    }
+
     #[test]
     fn a_tool_does_not_run_under_another_kind() {
         // `read` judged as a read cannot be what runs for a write.

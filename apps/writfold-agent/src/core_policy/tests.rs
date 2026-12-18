@@ -3,7 +3,7 @@
 //! friction of each site measured in this fixture.
 use super::*;
 use std::process::Command as Process;
-use writfold_harness::{id::AgentId, id::CallId, tool::Kind};
+use writfold_harness::{id::AgentId, id::CallId, tool::Coverage, tool::Kind};
 use writfold_kb::guard::check::{Args, run as check};
 use writfold_kb::hook::HookEnv;
 
@@ -141,6 +141,54 @@ fn a_policy_change_during_the_session_stops_dispatch_and_names_it() -> TestResul
         refused.reason.contains("guards.toml was added"),
         "{}",
         refused.reason
+    );
+    Ok(())
+}
+
+fn returned(policy: &mut CorePolicy, read: &Call, coverage: Coverage) -> Verdict {
+    let outcome = Outcome {
+        status: writfold_harness::tool::Status::Ok,
+        text: String::new(),
+        receipt: writfold_harness::tool::Receipt {
+            record: None,
+            source: None,
+            coverage,
+            lines: None,
+        },
+    };
+    policy.consult(Asked {
+        site: Site::PostTool,
+        agent: AgentId::MAIN,
+        call: Some(read),
+        outcome: Some(&outcome),
+    })
+}
+
+#[test]
+fn a_read_of_unknown_coverage_never_meets_a_saw_requirement() -> TestResult {
+    let at = kb("saw")?;
+    std::fs::create_dir_all(at.join("docs"))?;
+    std::fs::write(at.join("docs/rust.md"), "# Rust\n")?;
+    let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
+    let code = call(1, "read", Kind::Read, "src/a.rs");
+    let guide = call(2, "read", Kind::Read, "docs/rust.md");
+    assert_eq!(
+        ask(&mut policy, Site::PreTool, &code).decision,
+        Decision::Deny
+    );
+    assert!(
+        returned(&mut policy, &guide, Coverage::Unknown)
+            .record
+            .is_some()
+    );
+    assert_eq!(
+        ask(&mut policy, Site::PreTool, &code).decision,
+        Decision::Deny
+    );
+    returned(&mut policy, &guide, Coverage::Whole);
+    assert_eq!(
+        ask(&mut policy, Site::PreTool, &code).decision,
+        Decision::Pass
     );
     Ok(())
 }
