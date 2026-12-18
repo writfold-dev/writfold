@@ -61,8 +61,7 @@ pub struct Manifest {
     /// The candidate's digest when it was prepared.
     pub prepared: String,
     pub recorded: String,
-    /// Its place among the run's candidates of its mode (0 when the
-    /// manifest predates it): what decides which candidate is newest.
+    /// Its place among the run's candidates of its mode: what decides which candidate is newest.
     pub seq: u64,
     /// The agent invocation it reports, when prepared with `--invocation`.
     pub invocation: Option<String>,
@@ -168,10 +167,10 @@ pub fn parse(text: &str, run: &str, id: &str) -> std::result::Result<Manifest, S
         source_digest: field(&value, "/source/digest")?,
         prepared: field(&value, "/candidate/digest")?,
         recorded: field(&value, "/recorded")?,
-        seq: match value.get("seq") {
-            None => 0,
-            Some(n) => n.as_u64().ok_or("/seq is not a non-negative integer")?,
-        },
+        seq: value
+            .get("seq")
+            .and_then(serde_json::Value::as_u64)
+            .ok_or("/seq is missing or not a non-negative integer")?,
         invocation: match value.get("invocation") {
             None => None,
             Some(_) => Some(field(&value, "/invocation")?),

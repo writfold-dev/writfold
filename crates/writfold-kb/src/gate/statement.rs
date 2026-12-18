@@ -15,8 +15,8 @@
 //! Since v0.6.0-dev.12 a statement carries `seq`, one more than the highest
 //! among the statements already filed for its obligation there, and they
 //! are ordered by (`seq`, file name) as receipts are
-//! ([`writfold_core::order`]); one written before carries none and reads
-//! as 0. The one that stands is [`writfold_core::order::newest`], so no
+//! ([`writfold_core::order`]); one without it is not a statement
+//! (pre-alpha: no reader for older formats, #496). The one that stands is [`writfold_core::order::newest`], so no
 //! clock decides which waiver or attestation is newest (#15).
 use super::receipt::canonical;
 use crate::error::{KbError, Result};
@@ -70,7 +70,7 @@ pub struct Statement {
     /// `$WRITFOLD_SESSION`); text beside `by`, judged by nothing (#186).
     pub session: Option<String>,
     pub recorded: String,
-    /// The order among the obligation's statements; 0 when not written.
+    /// The order among the obligation's statements, from 1.
     pub seq: u64,
 }
 
@@ -103,7 +103,7 @@ pub fn bytes(s: &Statement) -> Vec<u8> {
         "by": s.by,
         "recorded": s.recorded,
     });
-    if let (Value::Object(map), true) = (&mut value, s.seq > 0) {
+    if let Value::Object(map) = &mut value {
         map.insert("seq".into(), json!(s.seq));
     }
     if let (Value::Object(map), Some(session)) = (&mut value, &s.session) {
@@ -170,10 +170,11 @@ pub fn parse(text: &str, run: &str, name: &str) -> std::result::Result<Statement
             Some(_) => Some(text_at(&value, &["session"])?),
         },
         recorded: text_at(&value, &["recorded"])?,
-        seq: match value.get("seq") {
-            None => 0,
-            Some(v) => v.as_u64().filter(|n| *n > 0).ok_or("seq is not a count")?,
-        },
+        seq: value
+            .get("seq")
+            .and_then(Value::as_u64)
+            .filter(|n| *n > 0)
+            .ok_or("seq is missing or not a count")?,
     })
 }
 
@@ -323,7 +324,7 @@ mod tests {
             by: "owner".into(),
             session: None,
             recorded: "2026-11-11T00:00:00Z".into(),
-            seq: 0,
+            seq: 1,
         }
     }
 

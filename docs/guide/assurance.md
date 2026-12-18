@@ -791,15 +791,16 @@ Every guard output says "a guard, not enforcement". A posture of `deny` does not
 
 ## What "derived" buys
 
-Gate standing, delivery standing and the index are recomputed from tracked files on every read and never stored. Two clones at the same commit with the same local repositories give the same answer, and there is no state to migrate or repair. Where several receipts cover the same bytes (gate receipts, cover rows, statements since v0.6.0-dev.12, and since v0.6.0-dev.4 delivery check receipts), the newest is chosen by a `seq` counter and the file name, never the clock ([design 21.7](../writfold/kb-v1-design.md#217-receipt-order-without-a-clock)). A gate receipt without `seq` is `[invalid]` since v0.6.0-dev.19 (below); a delivery check receipt or manifest written before it carried `seq` reads as 0 and comes first, in file-name order. Since v0.6.0-dev.12 statements (attestations and waivers, a gate's or a delivery's) are ordered the same way, and the one that stands is the newest under that order among those about the present (proved: `newest_is_max`); a statement written before it carried `seq` reads as 0 and comes first, in file-name order.
+Gate standing, delivery standing and the index are recomputed from tracked files on every read and never stored. Two clones at the same commit with the same local repositories give the same answer, and there is no state to migrate or repair. Where several receipts cover the same bytes (gate receipts, cover rows, statements since v0.6.0-dev.12, and since v0.6.0-dev.4 delivery check receipts), the newest is chosen by a `seq` counter and the file name, never the clock ([design 21.7](../writfold/kb-v1-design.md#217-receipt-order-without-a-clock)). A gate receipt, a delivery check receipt, a delivery manifest or a statement without `seq` is `[invalid]` (below). Since v0.6.0-dev.12 statements (attestations and waivers, a gate's or a delivery's) are ordered the same way, and the one that stands is the newest under that order among those about the present (proved: `newest_is_max`).
 
 **Records from an earlier release** ([#227](https://github.com/writfold-dev/writfold/issues/227)). Some records gained a field in a later release. How one written without it reads:
 
 | Record | Without | Reads as |
 |---|---|---|
 | gate receipt | `seq` | `[invalid]` (since v0.6.0-dev.19) |
-| gate statement (attestation, waiver) | `seq` | 0, first in file-name order |
-| delivery check receipt, delivery manifest | `seq` | 0, first in file-name order |
+| gate statement (attestation, waiver) | `seq` | `[invalid]`: "seq is missing or not a count" (#496) |
+| delivery check receipt | `seq` | `[invalid]`: "seq is missing or not a count" (#496) |
+| delivery manifest | `seq` | unreadable: "/seq is missing or not a non-negative integer" (#496) |
 | delivery candidate | `step` | judged against the run's current step |
 | generated cover row | unit digests | the earlier rule: stale when any member moves |
 | decision | `accepted_revision` | nothing reads the field |

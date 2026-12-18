@@ -92,7 +92,7 @@ pub struct Receipt {
     pub advice: Vec<Finding>,
     pub advice_total: u64,
     pub note: Option<String>,
-    /// 0 for a receipt written before receipts carried `seq`.
+    /// The order among the candidate's receipts of one check, from 1.
     pub seq: u64,
     pub recorded: String,
 }
@@ -192,10 +192,11 @@ pub fn parse(text_in: &str, run: &str, candidate: &str, name: &str) -> Result<Re
         advice,
         advice_total,
         note: text(&value, "/result/note").ok(),
-        seq: match value.get("seq") {
-            None => 0,
-            Some(v) => v.as_u64().filter(|n| *n > 0).ok_or("seq is not a count")?,
-        },
+        seq: value
+            .get("seq")
+            .and_then(Value::as_u64)
+            .filter(|n| *n > 0)
+            .ok_or("seq is missing or not a count")?,
         recorded: text(&value, "/recorded")?,
         check,
     })
@@ -203,9 +204,8 @@ pub fn parse(text_in: &str, run: &str, candidate: &str, name: &str) -> Result<Re
 
 /// The order receipts are judged in, oldest first: by `seq`, then by file
 /// name ([`writfold_core::order::cmp`]). No clock enters: `recorded` is
-/// shown, never compared. A receipt written before `seq` existed reads as
-/// 0, so it comes first, in name order (its name carries the time it was
-/// written).
+/// shown, never compared. A receipt without `seq` is not a receipt
+/// (pre-alpha: no reader for older formats, #496).
 pub fn order(a: (&Filed, &Receipt), b: (&Filed, &Receipt)) -> std::cmp::Ordering {
     writfold_core::order::cmp((a.1.seq, &a.0.name), (b.1.seq, &b.0.name))
 }
