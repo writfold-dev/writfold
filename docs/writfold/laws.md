@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=255 declared_out=240 remainder=0 of 495`
+`LAW_COVERAGE judged=256 declared_out=247 remainder=0 of 503`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1397,6 +1397,257 @@ stop_bounded {limit : Nat} {t : State α κ} {h : List (Output α κ)} (r : Reac
 
 - Implemented by: `native.turn.step`
 - Derived: reach_inv (blocked counts the resumes since the last end, at most limit) and one step: turn-law-count-from-zero breaks reach_inv
+
+## Several calls in one model step: each judged alone, released in call order, a bounded step
+
+From `proofs/Calculus/Batch.lean`.
+
+### `Calculus.Batch.land_reject`
+
+A call's own answer that lands as a rejection leaves the batch unchanged.
+
+```lean
+land_reject (s : State α κ) (pos : Nat) (n : Turn.State α κ) (o : Turn.Output α κ) (h : (land s pos n o).2 = .reject) : (land s pos n o).1 = s
+```
+
+
+### `Calculus.Batch.delegate_reject`
+
+A delegated call that is rejected leaves the batch unchanged.
+
+```lean
+delegate_reject (s : State α κ) (pos : Nat) (p : Turn.Phase α κ) (i : Turn.Input α κ) (h : (delegate s pos p i).2 = .reject) : (delegate s pos p i).1 = s
+```
+
+
+### `Calculus.Batch.reject_identity`
+
+An input that does not fit leaves the batch unchanged.
+
+```lean
+reject_identity (s : State α κ) (i : Input α κ) (limit : Nat) (h : (step s i limit).2 = .reject) : (step s i limit).1 = s
+```
+
+- Implemented by: `native.batch.step`
+- Caught by: `batch-law-answered-moves`
+
+### `Calculus.Batch.call_cases`
+
+A call event is rejected untouched, or moves the position by its own machine.
+
+```lean
+call_cases (s : State α κ) (pos : Nat) (i : Turn.Input α κ) : call s pos i = (s, .reject) ∨ ∃ p, pos < s.size ∧ (s.slots pos = .live p ∨ (s.slots pos = .vacant ∧ p = .model ∧ ∃ c k, i = .wants c k)) ∧ call s pos i = delegate s pos p i
+```
+
+- Caught by: `batch-law-answered-moves`
+
+### `Calculus.Batch.land_call`
+
+A call's own answer reaches the engine only as the answer its machine gave.
+
+```lean
+land_call {s : State α κ} {pos : Nat} {n : Turn.State α κ} {o o' : Turn.Output α κ} (h : (land s pos n o).2 = .call o') : o = o'
+```
+
+- Caught by: `batch-law-dispatch-on-ask`
+
+### `Calculus.Batch.dispatch_needs_pass`
+
+A call runs only after the pre-tool site passed that very call, under the token of its own wait.
+
+```lean
+dispatch_needs_pass (s : State α κ) (pos : Nat) (i : Turn.Input α κ) (limit : Nat) (c : α) (h : (step s (.call pos i) limit).2 = .call (.dispatch c)) : ∃ k, s.slots pos = .live (.judging c k) ∧ i = .judged k .pass
+```
+
+- Implemented by: `native.batch.step`
+- Derived: land_call with Turn.dispatch_needs_pass at the position's phase: batch-law-dispatch-on-ask breaks land_call
+
+### `Calculus.Batch.refuse_cause`
+
+A call's machine refuses only a call being judged, by a deny or its deadline.
+
+```lean
+refuse_cause (t : Turn.State α κ) (i : Turn.Input α κ) (limit : Nat) (c : α) (h : (Turn.step t i limit).2 = .refuse c) : ∃ k, t.phase = .judging c k ∧ (i = .judged k .deny ∨ i = .expired k)
+```
+
+
+### `Calculus.Batch.answered_cause`
+
+A call is answered only by its recorded result or by the refusal of a call being judged (a deny or its deadline): the result of a call never reaches the model before it was recorded.
+
+```lean
+answered_cause (s : State α κ) (pos : Nat) (i : Turn.Input α κ) (limit : Nat) (c : α) (h : (step s (.call pos i) limit).2 = .answered c) : (∃ k, s.slots pos = .live (.settling c k) ∧ i = .recorded c) ∨ (∃ k, s.slots pos = .live (.judging c k) ∧ (i = .judged k .deny ∨ i = .expired k))
+```
+
+- Implemented by: `native.batch.step`
+- Caught by: `batch-law-answer-on-record`
+
+### `Calculus.Batch.verdict_needs_token`
+
+An answer or a deadline whose token is not the one the call waits on changes nothing, at any position.
+
+```lean
+verdict_needs_token (s : State α κ) (pos : Nat) (i : Turn.Input α κ) (limit : Nat) (a : κ) (ha : Turn.answers i = some a) (hw : awaited (s.slots pos) ≠ some a) : step s (.call pos i) limit = (s, .reject)
+```
+
+- Implemented by: `native.batch.step`
+- Caught by: `batch-law-any-awaited`
+
+### `Calculus.Batch.undecided_never_passes`
+
+An undecided answer (a deadline, an `Ask`) never dispatches a call, never hands a result over and never settles the turn.
+
+```lean
+undecided_never_passes (s : State α κ) (pos : Nat) (i : Turn.Input α κ) (limit : Nat) (c : α) (hu : Turn.Undecided i) : (step s (.call pos i) limit).2 ≠ .call (.dispatch c) ∧ (step s (.call pos i) limit).2 ≠ .release c ∧ (step s (.call pos i) limit).2 ≠ .request ∧ (step s (.call pos i) limit).2 ≠ .ended .settled
+```
+
+- Implemented by: `native.batch.step`
+- Caught by: `batch-law-dispatch-on-ask`
+
+### `Calculus.Batch.every_call_answered`
+
+From a call being judged every input is rejected, asks the operator about it, dispatches it, answers it with a refusal, or ends the step by an interrupt: the model is never asked again with the call unanswered, and the wait's deadline refuses it.
+
+```lean
+every_call_answered (s : State α κ) (pos : Nat) (c : α) (k : κ) (i : Turn.Input α κ) (limit : Nat) (hg : ¬(s.size = 0 ∨ maxCalls < s.size ∨ s.size ≤ pos)) (hs : s.slots pos = .live (.judging c k)) : (step s (.call pos i) limit = (s, .reject) ∨ step s (.call pos i) limit = (s.put pos (.live (.judging c k)), .call (.askOperator c k)) ∨ step s (.call pos i) limit = (s.put pos (.live (.running c)), .call (.dispatch c)) ∨ step s (.call pos i) limit = (s.put pos (.answered c), .answered c) ∨ step s (.call pos i) limit = (empty, .ended .interrupted)) ∧ step s (.call pos (.expired k)) limit = (s.put pos (.answered c), .answered c)
+```
+
+- Implemented by: `native.batch.step`
+- Caught by: `batch-law-dispatch-on-ask`, `batch-law-unanswered-refusal`
+
+### `Calculus.Batch.batch_refused_whole`
+
+A step with more calls than the limit (or the capacity) is refused whole, never truncated: the batch is unchanged and no call is opened.
+
+```lean
+batch_refused_whole (s : State α κ) (n limit : Nat) (h : limit < n ∨ maxCalls < n) : (step s (.begin n) limit).1 = s ∧ (step s (.begin n) limit).2 ≠ .opened
+```
+
+- Implemented by: `native.batch.step`
+- Caught by: `batch-law-limit-ignored`
+
+### `Calculus.Batch.opened_bounded`
+
+What an accepted step is: not empty, within the limit and the capacity, and no step was in progress.
+
+```lean
+opened_bounded (s : State α κ) (n limit : Nat) (h : (step s (.begin n) limit).2 = .opened) : s.size = 0 ∧ 0 < n ∧ n ≤ limit ∧ n ≤ maxCalls ∧ (step s (.begin n) limit).1.size = n
+```
+
+- Implemented by: `native.batch.step`
+- Caught by: `batch-law-limit-ignored`, `batch-law-size-off-by-one`, `batch-law-second-open`
+
+### `Calculus.Batch.interrupt_ends`
+
+The operator's interrupt closes every open call of a step in progress: nothing is left being judged, running or settling.
+
+```lean
+interrupt_ends (s : State α κ) (limit : Nat) (h : s.size ≠ 0) : step s .interrupt limit = (empty, .ended .interrupted) ∧ ∀ j p, (empty : State α κ).slots j ≠ .live p
+```
+
+- Implemented by: `native.batch.step`
+- Caught by: `batch-law-interrupt-first`
+
+### `Calculus.Batch.inv_empty`
+
+The empty batch keeps the invariant.
+
+```lean
+inv_empty (limit : Nat) : Inv limit (empty : State α κ)
+```
+
+
+### `Calculus.Batch.inv_begin`
+
+Asking for a step's calls keeps the invariant.
+
+```lean
+inv_begin {limit : Nat} {s : State α κ} (h : Inv limit s) (n : Nat) : Inv limit (begin s n limit).1
+```
+
+- Caught by: `batch-law-limit-ignored`, `batch-law-size-off-by-one`
+
+### `Calculus.Batch.inv_put`
+
+Moving a position that is not answered keeps the invariant.
+
+```lean
+inv_put {limit : Nat} {s : State α κ} (h : Inv limit s) {pos : Nat} (hp : pos < s.size) (hn : ∀ c, s.slots pos ≠ .answered c) (v : Slot α κ) : Inv limit (s.put pos v)
+```
+
+
+### `Calculus.Batch.inv_land`
+
+Landing a call's answer at a position that is not answered keeps the invariant.
+
+```lean
+inv_land {limit : Nat} {s : State α κ} (h : Inv limit s) {pos : Nat} (hp : pos < s.size) (hn : ∀ c, s.slots pos ≠ .answered c) (n : Turn.State α κ) (o : Turn.Output α κ) : Inv limit (land s pos n o).1
+```
+
+
+### `Calculus.Batch.inv_step`
+
+One step keeps a batch's invariant.
+
+```lean
+inv_step {limit : Nat} {s : State α κ} (h : Inv limit s) (i : Input α κ) : Inv limit (step s i limit).1
+```
+
+- Caught by: `batch-law-release-on-arrival`, `batch-law-interrupt-first`, `batch-law-skip-unanswered`
+
+### `Calculus.Batch.reach_inv`
+
+Every reachable batch keeps its invariant: the capacity, the limit, the released prefix of answered calls and nothing past the size.
+
+```lean
+reach_inv {limit : Nat} {s : State α κ} (r : Reach limit s) : Inv limit s
+```
+
+- Derived: inv_step and inv_empty, by induction on the reach: batch-law-skip-unanswered and batch-law-interrupt-first break inv_step
+
+### `Calculus.Batch.request_needs_all_answered`
+
+A step is output only when every call of the step is answered and released: no call is being judged, running or settling, and the model was never asked again with a call open.
+
+```lean
+request_needs_all_answered {limit : Nat} {s : State α κ} (r : Reach limit s) (i : Input α κ) (h : (step s i limit).2 = .request) : 0 < s.size ∧ (∀ j, j < s.size → ∃ c, s.slots j = .answered c) ∧ ∀ j p, s.slots j ≠ .live p
+```
+
+- Implemented by: `native.batch.step`
+- Caught by: `batch-law-request-early`
+
+### `Calculus.Batch.batch_bounded`
+
+A batch never holds more calls than the limit or the capacity, and no input changes that: a step that asks for more was refused whole (`batch_refused_whole`), never truncated.
+
+```lean
+batch_bounded {limit : Nat} {s : State α κ} (r : Reach limit s) (i : Input α κ) : s.size ≤ limit ∧ s.size ≤ maxCalls ∧ (step s i limit).1.size ≤ limit ∧ (step s i limit).1.size ≤ maxCalls
+```
+
+- Implemented by: `native.batch.step`
+- Derived: reach_inv's limit and capacity rows, and inv_step on one more input: batch-law-limit-ignored breaks inv_begin and batch-law-skip-unanswered breaks inv_step
+
+### `Calculus.Batch.release_is_next`
+
+A result is released only at the next position in call order: that position is answered, every earlier one was released, and nothing else moves.
+
+```lean
+release_is_next (s : State α κ) (i : Input α κ) (limit : Nat) (c : α) (h : (step s i limit).2 = .release c) : i = .next ∧ s.released < s.size ∧ s.slots s.released = .answered c ∧ (step s i limit).1 = { s with released
+```
+
+- Implemented by: `native.batch.step`
+- Caught by: `batch-law-release-on-arrival`
+
+### `Calculus.Batch.release_in_call_order`
+
+Two reachable batches asking for the same calls, with every call at the same place, and both fully released, have released the same calls: the release does not depend on the order in which the calls finished.
+
+```lean
+release_in_call_order {limit : Nat} {s₁ s₂ : State α κ} (r₁ : Reach limit s₁) (r₂ : Reach limit s₂) (hs : s₁.size = s₂.size) (hp : ∀ j, s₁.slots j = s₂.slots j) (q₁ : (step s₁ .next limit).2 = .wait ∨ (step s₁ .next limit).2 = .request) (q₂ : (step s₂ .next limit).2 = .wait ∨ (step s₂ .next limit).2 = .request) : s₁.released = s₂.released
+```
+
+- Implemented by: `native.batch.step`
+- Caught by: `batch-law-release-on-arrival`, `batch-law-request-early`
 
 ## Core's policy at the harness's sites: closed and pinned, escalation never passes, a prerequisite satisfied once, a flow only adds (law S)
 
@@ -6061,6 +6312,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `listing.each` | `Calculus.Enumerates` | `Writfold.Core.Conform.each_implements` |
 | `miss.propose` | `Calculus.nameable` | `Writfold.Core.Conform.propose_implements` |
 | `native.admit` | `Calculus.admitCall` | `Writfold.Core.Conform.admit_implements` |
+| `native.batch.step` | `Calculus.Batch.step` | `Writfold.Core.Conform.batch_step_implements` |
 | `native.called` | `Calculus.Native.called` | `Writfold.Core.Conform.called_implements` |
 | `native.grants.child` | `Calculus.Grants.child` | `Writfold.Core.Conform.child_implements` |
 | `native.grants.meet` | `Calculus.Grants.meet` | `Writfold.Core.Conform.meet_implements` |
@@ -6342,6 +6594,13 @@ and the theorem that says what the absent key does.
 | `invoke.first_unmet` | names the lowest unmet need, the refusal's index; prepare decides (first_unmet_spec) |
 | `miss.accept` | whether an accepted alias proposal writes: miss::propose (linked) rechecked, under the target's pin, by cases over the owner (apply_iff, retry_iff) |
 | `miss.found` | the scan of the first five hits inside miss::propose, linked through it (found_spec) |
+| `native.batch.call` | batch::step for an event of one call; proved inside batch_step_implements (batch_call_spec) |
+| `native.batch.delegate` | batch::step moving one call by turn::step and landing it at its position; proved inside batch_step_implements (batch_delegate_spec) |
+| `native.batch.empty` | the batch with no step in progress; proved inside batch_step_implements (batch_empty_spec) |
+| `native.batch.interrupt` | batch::step closing every open call of the step; proved inside batch_step_implements (batch_interrupt_spec) |
+| `native.batch.next` | batch::step releasing the next answer in call order, or asking the model again; proved inside batch_step_implements (batch_next_spec) |
+| `native.batch.open` | batch::step at a model step asking for calls (the bound); proved inside batch_step_implements (batch_open_spec) |
+| `native.batch.put` | one position of the batch set, a record update inside batch::step; proved inside batch_step_implements (batch_put_spec) |
 | `native.grants.allows` | a grant set applied to one effect: the calculus's Grants is that function (grantsOf); proved by allows_implements |
 | `native.splice.copy` | appending a clamped slice, how splice::apply builds its result; proved inside apply_implements (splice_copy_spec) |
 | `native.splice.fresh` | whether the session's read is of the present file, splice::apply's first refusal; proved inside apply_implements (splice_fresh_spec) |
