@@ -8,7 +8,7 @@
 //! them; a gate that declares a premise, each of its bindings moved in turn
 //! (stage 3, #326); a moved premise adopted on the record, its done event and
 //! receipt kept byte for byte, its gate stale until checked again (stage 5,
-//! #327); the standards fixture's native verdicts (stage 7, #329); the same
+//! #327); the same
 //! judgments, pins and witnesses from a rebuilt index, a fresh clone and an
 //! earlier commit (stage 8); and a fake worker traced through the execution
 //! view with its adverse rows, and what that does not show (stage 9, #358).
@@ -275,23 +275,10 @@ fn adoption_is_not_a_check(section: &dyn Fn(&str) -> String) {
     assert!(fresh.contains("first receipt unchanged: yes"), "{fresh}");
 }
 
-/// Stage 7 (#329): every replayed case's native verdict is the expected
-/// one and the divergences stay; stage 8: the adoption reads the same from
-/// a fresh clone; stage 9 says what is not exercised.
+/// Stage 8: the adoption reads the same from a fresh clone; stage 9 says
+/// what is not exercised. (Stage 7, the standards fixture, was removed with
+/// the RDFS and SHACL export, #488.)
 fn fixture_and_replay(section: &dyn Fn(&str) -> String) {
-    let fixture = section("stage 7, the standards fixture");
-    assert!(
-        fixture
-            .contains("cases replayed: 28, native verdicts as expected: 28, kept divergences: 9"),
-        "{fixture}"
-    );
-    for want in [
-        "c04-relationship-file-unread       native unknown",
-        "c05-no-record                      native unknown",
-        "m15-receipt-for-another-record     native refused",
-    ] {
-        assert!(fixture.contains(want), "want {want:?}\n{fixture}");
-    }
     let replay = section("replay");
     assert!(
         replay.contains("the adoption and its pins in the clone: 1"),

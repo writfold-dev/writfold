@@ -2,11 +2,11 @@
 rfc: "2026-12-02-vocabulary-standards-profile"
 title: "Vocabulary standards profile: reproducible comparison and a derived interchange view"
 status: accepted
-implementation: complete
+implementation: removed
 authors:
   - tknawara
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-18
 issue: "https://github.com/writfold-dev/writfold/issues/329"
 milestone: "v0.6.0-dev.54"
 supersedes: []
@@ -372,3 +372,4 @@ decision RFC; `--base` lets a team choose its own without it.
   --manifest [--base IRI]` built as above; the fixture replays its cases on
   the exported graphs. The manifest's schema is `writfold-export/1`; its
   `whole` is law U's shipped kernel, and no kernel or theorem was added.
+- 2026-12-18: Removed (owner decision, [simplification RFC](2026-12-18-simplification.md), [#488](https://github.com/writfold-dev/writfold/issues/488)): `kb export --shapes|--graph|--manifest`, `scripts/vocabulary-interop` and `fixtures/vocabulary-interop` had no consumer. The last tree with them is tag `pre-simplification-2026-12-18`. The text stays as history.

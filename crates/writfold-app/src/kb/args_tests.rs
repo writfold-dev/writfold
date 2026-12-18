@@ -153,30 +153,12 @@ fn expect_is_a_guardrail_flag_of_where_alone() -> Result<(), String> {
 }
 
 #[test]
-fn export_takes_one_part_and_a_base() {
-    use writfold_kb::export::Part;
+fn the_standards_exports_are_gone_and_impact_keeps_its_manifest() {
     let part = |text: &str| req(text).map(|r| r.verb);
-    let shapes = part("export --shapes");
-    assert!(
-        matches!(shapes, Ok(Verb::Export { part: Part::Shapes, ref base }) if base == "urn:writfold:")
-    );
-    let graph = part("export --graph --base urn:x:");
-    assert!(matches!(graph, Ok(Verb::Export { part: Part::Graph, ref base }) if base == "urn:x:"));
-    let manifest = part("export --manifest --json");
-    assert!(matches!(
-        manifest,
-        Ok(Verb::Export {
-            part: Part::Manifest,
-            ..
-        })
-    ));
     for bad in [
-        "export",
-        "export --shapes --graph",
-        "export --shapes --json",
-        "export --graph --base not-an-iri",
-        "export --graph --base urn:a<b",
-        "export --shapes x",
+        "export --shapes",
+        "export --graph",
+        "export --manifest --json",
         "vocab --shapes",
     ] {
         assert!(req(bad).is_err(), "{bad}");

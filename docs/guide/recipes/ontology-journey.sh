@@ -7,8 +7,7 @@
 # reflection and a reviewed change to a constraint, drift of each input on its
 # own (the premise among them), a gate that declares a premise with each of
 # its bindings moved in turn (stage 3, #326), an adoption of a moved premise
-# and the fresh check it does not replace (stage 5, #327), the standards
-# fixture's cases on their native side (stage 7, #329), and a replay on a
+# and the fresh check it does not replace (stage 5, #327), and a replay on a
 # rebuilt index, a fresh clone and an earlier commit; then stage 9 (#358): a
 # fake worker (fixtures/kb/agent-review/worker.sh) traced through the execution
 # view (`agent view`) from profile to reflection, beside agent inspect, plan
@@ -19,8 +18,7 @@
 #
 # Needs `writfold` with `record asset --field` (#419), `git` and `python3`
 # (standard library for reading JSON) on PATH, and the repository's
-# fixtures/vocabulary-interop/ and fixtures/kb/agent-review/ beside this
-# recipe. Nothing outside DIR is written.
+# fixtures/kb/agent-review/ beside this recipe. Nothing outside DIR is written.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 DIR=$1
@@ -544,36 +542,6 @@ show writfold kb gate run external --run "$RUN" --repo "$DIR/kb"
 rm .writfold/gates/external.toml
 rm runs/"$RUN"/gates/external-*.json
 
-say "stage 7, the standards fixture: each case's native verdict as #329 expects it, differences kept"
-FIX=$HERE/../../../fixtures/vocabulary-interop
-field() { sed -n -e '/^\[export\]/q' -e "s/^$1 = \"\\(.*\\)\"\$/\\1/p" "$2"; }
-interop() { # CASE_DIR: build its KB as scripts/vocabulary-interop does, run the native side
-  c=$1; n=$(basename "$c"); kb="$DIR/interop/$n"
-  mkdir -p "$kb/inventory/assets" "$kb/inventory/relationships"
-  if [ "$(field vocabulary "$c/case.toml")" != none ]; then
-    mkdir -p "$kb/.writfold" && cp -R "$FIX/base/vocabulary" "$kb/.writfold/vocabulary"
-  fi
-  if [ -d "$c/kb" ]; then cp -R "$c/kb/." "$kb/"; fi
-  (cd "$kb" && git init -q -b main && git add -A && git commit -q --allow-empty -m case)
-  if [ -f "$c/native.sh" ]; then
-    code=0; (cd "$kb" && sh "$c/native.sh") >/dev/null 2>&1 || code=$?
-    case $code in 0) got=admitted ;; 3) got=refused ;; *) got=unknown ;; esac
-  else
-    got=$( (cd "$kb" && writfold kb vocab check 2>&1) | sed -n 's/.* vocabulary=\([a-z]*\).*/\1/p' | tail -1)
-    got=${got:-unknown} # no vocabulary= word is no verdict, as the fixture reads it
-  fi
-  want=$(field native "$c/case.toml")
-  printf '%-34s native %-9s expected %-9s %s  shacl expected %-11s pair %s\n' "$n" "$got" "$want" \
-    "$([ "$got" = "$want" ] && echo met || echo UNMET)" "$(field shacl "$c/case.toml")" "$(field pair "$c/case.toml")"
-}
-for c in "$FIX"/cases/*/; do
-  case $(field shacl "$c/case.toml") in engine-error | malformed-report) continue ;; esac
-  interop "${c%/}"
-done > "$DIR/interop.txt"
-cat "$DIR/interop.txt"
-printf 'cases replayed: %s, native verdicts as expected: %s, kept divergences: %s\n' \
-  "$(wc -l < "$DIR/interop.txt" | tr -d ' ')" "$(grep -c ' met ' "$DIR/interop.txt")" "$(grep -c 'pair diverge' "$DIR/interop.txt")"
-
 say "replay: the same judgments from a rebuilt index, a fresh clone and an earlier commit"
 judged_now() { # judgments, pins and their witnesses (paths, revisions), both runs; each
   # verb's exit is ignored (a misfit exits 2) so that every one of them is compared
@@ -746,5 +714,4 @@ printf '%s\n' \
   "not exercised: whether the worker called any tool (no call is read: called is never no), a tool" \
   "  contract or a payload that fails one (#146). The worker is a shell script: this shows the" \
   "  plumbing, never whether a model followed a skill. The reflection is retained text; its quality" \
-  "  is not verified, and nothing here shows that anything was learned. The SHACL side of the" \
-  "  fixture is replayed by scripts/vocabulary-interop, not by this recipe."
+  "  is not verified, and nothing here shows that anything was learned."

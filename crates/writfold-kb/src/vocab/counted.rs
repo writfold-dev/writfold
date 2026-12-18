@@ -58,7 +58,7 @@ fn phrase(each: EachFrom) -> &'static str {
 /// links that name it, and whether they are the whole of it.
 type Traced = (Vec<(String, Vec<String>)>, bool);
 
-/// The direct edges `kb export` derives (#330): the live ends of
+/// The direct edges of a record (#330): the live ends of
 /// `subject` (of kind `kind`) over the counted relation of `file`, as the
 /// count reads them, each with the files of its links; and whether the
 /// count is told (always, when the relation does not count the subject).

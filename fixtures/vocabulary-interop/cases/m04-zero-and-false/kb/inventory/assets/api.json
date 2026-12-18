@@ -1,8 +1,0 @@
-{
-  "id": "api",
-  "kind": "service",
-  "owner": "x",
-  "locator": "https://api.example",
-  "latency_budget_ms": 0,
-  "public": false
-}

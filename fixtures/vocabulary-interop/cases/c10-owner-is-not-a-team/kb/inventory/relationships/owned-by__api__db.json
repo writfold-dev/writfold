@@ -1,5 +1,0 @@
-{
-  "type": "owned-by",
-  "from": "api",
-  "to": "db"
-}

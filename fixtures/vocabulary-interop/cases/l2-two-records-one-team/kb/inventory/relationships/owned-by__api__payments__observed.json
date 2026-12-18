@@ -1,6 +1,0 @@
-{
-  "type": "owned-by",
-  "from": "api",
-  "to": "payments",
-  "status": "observed"
-}

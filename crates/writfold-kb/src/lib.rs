@@ -25,7 +25,6 @@ pub mod emit;
 mod emit_json;
 pub mod error;
 pub mod execution;
-pub mod export;
 pub mod gate;
 pub mod guard;
 pub mod handoff;
@@ -128,9 +127,6 @@ pub fn run_as(request: &Request, session: Option<&str>) -> Result<Output> {
             shown: None,
             drawn: None,
         });
-    }
-    if let Verb::Export { part, base } = &request.verb {
-        return export::execute(&session, request.budget, (*part, base));
     }
     let (answer, name, args) = answer(&session, request)?;
     let frame = Frame {

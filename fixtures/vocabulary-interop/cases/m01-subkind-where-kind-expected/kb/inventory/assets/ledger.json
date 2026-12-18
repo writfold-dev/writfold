@@ -1,6 +1,0 @@
-{
-  "id": "ledger",
-  "kind": "postgres-database",
-  "owner": "x",
-  "pg_version": 15
-}

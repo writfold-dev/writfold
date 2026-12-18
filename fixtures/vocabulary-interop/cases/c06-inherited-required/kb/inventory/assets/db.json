@@ -1,5 +1,0 @@
-{
-  "id": "db",
-  "kind": "postgres-database",
-  "pg_version": 14
-}

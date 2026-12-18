@@ -418,7 +418,7 @@ For a [worked entry worksheet](../guide/ontology-journey.md#a-worksheet-from-the
 
 ## The standards map
 
-**Added in v0.6.0-dev.53** ([#329](https://github.com/writfold-dev/writfold/issues/329); [standards decision](../rfcs/2026-12-02-ontology-standards-decision.md)). Native structural TOML is the only source. This table says, for each production of the three file grammars and each `--where` atom, which term of RDFS, SHACL Core or JSON Schema it is the checked reading of, or that it is Writfold only and why. A "checked reading" means the two agree on a complete, declared, non-empty input; where they differ on other input, the [fixture](../../fixtures/vocabulary-interop/README.md) shows how, and the cases are named in the last column (replayed on the v0.6.0-dev.52 release: [results](../../fixtures/vocabulary-interop/results/v0.6.0-dev.52.md)). From v0.6.0-dev.54 `writfold kb export --shapes|--graph|--manifest` writes each "checked reading" row below as its triples ([#330](https://github.com/writfold-dev/writfold/issues/330), [guide](../guide/export.md)); a "Writfold only" row is set out by a named rule in the export's manifest, or not exported at all (`schema`, `--where` atoms, verdicts). The export is derived and never read back.
+**Added in v0.6.0-dev.53** ([#329](https://github.com/writfold-dev/writfold/issues/329); [standards decision](../rfcs/2026-12-02-ontology-standards-decision.md)). Native structural TOML is the only source. This table says, for each production of the three file grammars and each `--where` atom, which term of RDFS, SHACL Core or JSON Schema it is the checked reading of, or that it is Writfold only and why. A "checked reading" means the two agree on a complete, declared, non-empty input; where they differ on other input, the cases are named in the last column (the standards fixture that replayed them was removed on 18 December 2026, #488; last tree at tag `pre-simplification-2026-12-18`). The RDFS and SHACL Core export built in v0.6.0-dev.54 (#330) was removed on 18 December 2026 (#488); native TOML is the only form.
 
 Sources: [SHACL](https://www.w3.org/TR/shacl/) (W3C Recommendation, 2017), [RDFS 1.1](https://www.w3.org/TR/rdf-schema/) (2014), [JSON Schema 2020-12](https://json-schema.org/draft/2020-12/json-schema-validation) (validation vocabulary).
 
@@ -481,7 +481,7 @@ A query clause reads as a node shape: `find --where` lists the assets that confo
 This does not freeze the product: gates, plans, premises and the proofs are
 outside it.
 
-Additions counted against the trip-wire since dev.52: none. [Typed asset entry](../guide/vocabulary.md#writing-a-declared-asset-field) ([#419](../rfcs/2026-12-14-typed-asset-fields.md#standards-decision-revisited)) adds zero: `KEY:TYPE=VALUE` is an argument to `record asset`, not a vocabulary production, a structural constraint or a `--where` atom. It writes the existing JSON scalars judged by `FieldTable`; the [export comparison and its limits](../guide/export.md#does-typed-entry-change-the-boundary) still apply.
+Additions counted against the trip-wire since dev.52: none. [Typed asset entry](../guide/vocabulary.md#writing-a-declared-asset-field) ([#419](../rfcs/2026-12-14-typed-asset-fields.md#standards-decision-revisited)) adds zero: `KEY:TYPE=VALUE` is an argument to `record asset`, not a vocabulary production, a structural constraint or a `--where` atom. It writes the existing JSON scalars judged by `FieldTable`.
 
 ## How this page is kept true
 
