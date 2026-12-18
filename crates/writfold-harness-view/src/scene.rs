@@ -51,6 +51,10 @@ pub struct AgentRow {
     pub active: bool,
     /// Tokens the agent has used, once its model has reported them.
     pub tokens: Option<u64>,
+    /// How its last turn ended, while it is not at work.
+    pub ended: Option<Ended>,
+    /// A child whose parent's turn has ended: its row is no longer shown.
+    pub retired: bool,
 }
 
 /// Everything shown.
@@ -127,6 +131,10 @@ impl Scene {
         if let Some(row) = self.agents.iter_mut().find(|row| row.agent == agent) {
             row.status = status;
             row.active = active;
+            if active {
+                row.ended = None;
+                row.retired = false;
+            }
         }
     }
 
@@ -190,6 +198,22 @@ impl Scene {
         self.push(fresh);
     }
 
+    /// An agent's turn ended. A root's end retires its children's rows.
+    fn ended(&mut self, agent: AgentId, how: Ended) {
+        let root = self
+            .agents
+            .iter()
+            .any(|row| row.agent == agent && row.parent.is_none());
+        for row in &mut self.agents {
+            if row.agent == agent {
+                row.ended = Some(how);
+            }
+            if root && row.parent.is_some() {
+                row.retired = true;
+            }
+        }
+    }
+
     fn usage(&mut self, agent: AgentId, tokens: u64) {
         if let Some(row) = self.agents.iter_mut().find(|row| row.agent == agent) {
             row.tokens = Some(tokens);
@@ -210,6 +234,8 @@ impl Scene {
                 status: "idle".to_owned(),
                 active: false,
                 tokens: None,
+                ended: None,
+                retired: false,
             }),
             View::Usage { agent, tokens } => self.usage(*agent, *tokens),
             View::AgentStatus { agent, status } => self.status(*agent, status.clone(), true),
@@ -268,6 +294,7 @@ impl Scene {
                     _ => ended(*how).to_owned(),
                 };
                 self.status(*agent, status, false);
+                self.ended(*agent, *how);
             }
         }
     }

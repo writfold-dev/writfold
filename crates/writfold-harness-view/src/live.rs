@@ -2,10 +2,11 @@
 use crate::{
     cache::LineCache,
     layout::{self, Room},
-    line::{Line, Tone},
-    scene::Scene,
+    line::{Fill, Line, Tone},
+    picker,
+    scene::{AgentRow, Scene},
 };
-use writfold_harness::id::AgentId;
+use writfold_harness::{id::AgentId, turn::Ended};
 
 /// One frame's worth of rows.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -45,45 +46,72 @@ fn tokens(count: u64) -> String {
     }
 }
 
-/// The agent rows, shown below the status line while any child agent is
-/// at work: the main agent first, then each child with what it is doing
-/// and the tokens it has used. Nothing shows while the main agent works
-/// alone: the status line already says what it is doing.
-pub fn agent_rows(scene: &Scene, room: Room) -> Vec<Line> {
-    let mut out = Vec::new();
-    let children = scene
-        .agents
-        .iter()
-        .any(|row| row.parent.is_some() && row.active);
-    if !children {
-        return out;
+/// One agent's row: the focus lane, a glyph by state, the name, what it
+/// is doing and the tokens it has used.
+fn agent_row(row: &AgentRow, depth: usize, focused: bool, room: Room) -> Line {
+    let lane = if focused { "❯ " } else { "  " };
+    let mut line = Line::new(Tone::Accent, lane);
+    line.push(Tone::Plain, &"  ".repeat(depth));
+    let (glyph, tone) = match (row.parent, row.active, row.ended) {
+        (None, _, _) => ("● ", Tone::Good),
+        (Some(_), true, _) | (Some(_), false, None) => ("○ ", Tone::Faint),
+        (Some(_), false, Some(Ended::Settled)) => ("✓ ", Tone::Good),
+        (Some(_), false, Some(_)) => ("✗ ", Tone::Bad),
+    };
+    line.push(tone, glyph);
+    let name = if row.parent.is_none() {
+        Tone::Strong
+    } else {
+        Tone::Amber
+    };
+    line.push(name, &row.name);
+    // Statuses line up whatever the depth: column 18, or one past the name.
+    let used = line.text.chars().count();
+    line.push(
+        Tone::Plain,
+        &" ".repeat(18_usize.saturating_sub(used).max(1)),
+    );
+    line.push(Tone::Dim, &row.status);
+    if let Some(count) = row.tokens {
+        line.push(Tone::Faint, " · ");
+        line.push(Tone::Dim, &tokens(count));
     }
-    let active: Vec<_> = scene.agents.iter().filter(|row| row.active).collect();
-    let shown = if active.len() > AGENT_ROWS.saturating_add(1) {
+    let line = if focused {
+        line.filled(Fill::Focus)
+    } else {
+        line
+    };
+    layout::fit_line(line, room)
+}
+
+/// The agent rows, shown below the status line while a child agent is at
+/// work or waiting for its parent's turn to end: the agents in tree order,
+/// the focused one marked. Past [`AGENT_ROWS`] rows a window follows the
+/// focus and a count line says what is folded.
+pub fn agent_rows(scene: &Scene, room: Room, focus: Option<AgentId>) -> Vec<Line> {
+    let roster = picker::roster(scene);
+    let mut out = Vec::new();
+    let window = if roster.len() > AGENT_ROWS.saturating_add(1) {
         AGENT_ROWS
     } else {
-        active.len()
+        roster.len()
     };
-    for row in active.iter().take(shown) {
-        let mut line = if row.parent.is_some() {
-            Line::parts(&[(Tone::Faint, "  ○ "), (Tone::Amber, &row.name)])
-        } else {
-            Line::parts(&[(Tone::Good, "● "), (Tone::Strong, &row.name)])
-        };
-        // Statuses line up whatever the gutter: column 16 or one past the name.
-        let used = line.text.chars().count();
-        let pad = 16_usize.saturating_sub(used).max(1);
-        line.push(Tone::Plain, &" ".repeat(pad));
-        line.push(Tone::Dim, &row.status);
-        if let Some(count) = row.tokens {
-            line.push(Tone::Faint, " · ");
-            line.push(Tone::Dim, &tokens(count));
+    let at = focus
+        .and_then(|focus| roster.iter().position(|(agent, _)| *agent == focus))
+        .unwrap_or(0);
+    let first = at
+        .saturating_add(1)
+        .saturating_sub(window)
+        .min(roster.len().saturating_sub(window));
+    for (agent, depth) in roster.iter().skip(first).take(window) {
+        if let Some(row) = scene.agents.iter().find(|row| row.agent == *agent) {
+            out.push(agent_row(row, *depth, focus == Some(*agent), room));
         }
-        out.push(layout::fit_line(line, room));
     }
-    let more = active.len().saturating_sub(shown);
+    let more = roster.len().saturating_sub(window);
     if more > 0 {
-        let text = format!("  + {more} more agents working · ctrl+o shows their output");
+        let text =
+            format!("    + {more} more agents · ↓ moves through them · ctrl+o shows their output");
         out.push(Line::new(Tone::Dim, layout::fit(&text, room)));
     }
     out

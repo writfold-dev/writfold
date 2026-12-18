@@ -199,7 +199,7 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
         started: Instant::now(),
         next_beat: Duration::ZERO,
     };
-    let keys = edge::input();
+    let keys = edge::input(present.shared.clone());
     let mut done = false;
     present.clock.mark(Cause::Input);
     loop {
@@ -230,6 +230,12 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
             Step::Continue => {}
             Step::Submit(text) => not_sent(&mut session.scene, &text),
             Step::Interrupt | Step::Quit => return Ok(()),
+            Step::Stop(agent) => {
+                // Through the driver's queue, like every event: what the
+                // stop causes is carried out and shown.
+                session.driver.push(Event::Interrupt { agent });
+                done = false;
+            }
         }
     }
 }

@@ -43,7 +43,7 @@ fn catch_up(scene: &mut Scene, call: &mut CallId, applied: u64, now: u64, mix: M
 fn drive(term: &Terminal, screen: &mut Inline<Stdout>, seconds: u64, mix: Mix) -> io::Result<()> {
     let mut scene = super::agents();
     let mut present = Present::new(PLACE, cells);
-    let keys = edge::input();
+    let keys = edge::input(present.shared.clone());
     let started = Instant::now();
     let (mut applied, mut call) = (0_u64, CallId(0));
     let end = seconds.saturating_mul(1_000);
@@ -69,7 +69,7 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>, seconds: u64, mix: Mix) -
         };
         if let Some(input) = edge::wait(&keys, Some(sleep)) {
             match present.input(input, screen, &scene, size)? {
-                Step::Continue | Step::Submit(_) => {}
+                Step::Continue | Step::Submit(_) | Step::Stop(_) => {}
                 Step::Interrupt | Step::Quit => return Ok(()),
             }
         }
