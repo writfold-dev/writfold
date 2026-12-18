@@ -5,7 +5,7 @@ use writfold_core::{extent::Lines, guard::Decision};
 use writfold_harness::{
     event::Event,
     id::{AgentId, CallId, Consult},
-    site::{Injection, Site, Verdict},
+    site::{Injection, Parts, Site, Verdict},
     tool::{Coverage, Outcome, Receipt, Status},
 };
 
@@ -67,6 +67,22 @@ fn verdict(value: &Value) -> Result<Verdict, String> {
         fix: optional(value, "fix"),
         injected,
         record: optional(value, "record"),
+        parts: parts(&value["parts"]),
+    })
+}
+
+fn parts(value: &Value) -> Option<Box<Parts>> {
+    value.is_object().then(|| {
+        Box::new(Parts {
+            rule: optional(value, "rule"),
+            owes: optional(value, "owes"),
+            file: optional(value, "file"),
+            deny: value["deny"].as_bool().unwrap_or(false),
+            times: value["times"]
+                .as_u64()
+                .and_then(|times| u32::try_from(times).ok())
+                .unwrap_or(0),
+        })
     })
 }
 

@@ -164,3 +164,33 @@ fn a_planted_temporary_name_is_never_followed() -> TestResult {
     assert_eq!(text(&edit), "let x = 5;\nlet y = 5;\nlet z = 9;\n");
     Ok(())
 }
+
+#[test]
+fn the_operator_is_shown_each_replaced_row_with_its_line_number() -> TestResult {
+    let edit = tool("rows")?;
+    read_it(&edit, 1)?;
+    let mut shown = Vec::new();
+    let done = edit.run(
+        &call(2, "y = 5;\nlet z = 9", "y = 6;\nlet z = 10"),
+        &mut |row| {
+            shown.push(row.to_owned());
+        },
+    );
+    assert_eq!(done.status, Status::Ok, "{}", done.text);
+    assert_eq!(
+        shown,
+        [
+            "2 - y = 5;",
+            "3 - let z = 9",
+            "2 + y = 6;",
+            "3 + let z = 10"
+        ]
+    );
+    let mut refused = Vec::new();
+    let again = edit.run(&call(3, "absent", "x"), &mut |row| {
+        refused.push(row.to_owned())
+    });
+    assert_eq!(again.status, Status::Error);
+    assert_eq!(refused, [again.text]);
+    Ok(())
+}

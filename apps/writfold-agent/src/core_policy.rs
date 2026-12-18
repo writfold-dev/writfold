@@ -162,6 +162,10 @@ impl CorePolicy {
             fix: Some(refusal::next(&sited)),
             injected: Vec::new(),
             record: None,
+            parts: refusal::parts(
+                &sited,
+                u32::try_from(before).unwrap_or(u32::MAX).saturating_add(1),
+            ),
         }
     }
 

@@ -1,8 +1,9 @@
 //! The scene: what the engine has shown so far, as blocks and agent rows.
 use writfold_harness::{
+    engine::UNCERTAIN,
     event::View,
     id::{AgentId, CallId},
-    site::Site,
+    site::{Parts, Site},
     tool::Status,
     turn::Ended,
 };
@@ -19,6 +20,22 @@ pub enum BlockKind {
     Host,
 }
 
+/// What a refusal block shows: where, why, the parts of Core's judged rows
+/// and the one next step (#558).
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Refusal {
+    /// The site's name: `pre-tool`, `stop`.
+    pub site: String,
+    /// Core's whole sentence, as the model was given it.
+    pub reason: String,
+    /// The one next step, as the model was given it.
+    pub fix: Option<String>,
+    /// `Tool(subject)` of the refused call; none for a stop, a session
+    /// start or a prompt.
+    pub head: Option<String>,
+    pub parts: Option<Parts>,
+}
+
 /// One piece of the transcript.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Block {
@@ -32,6 +49,8 @@ pub struct Block {
     /// The closing line: a result's trailer, a refusal's fix.
     pub tail: String,
     pub failed: bool,
+    /// Set on a refusal block.
+    pub refusal: Option<Refusal>,
     /// Whether the block can still change. A closed block never reopens.
     pub open: bool,
     /// Bumped on every change, so a layout can be reused while it holds.
@@ -65,6 +84,9 @@ pub struct Scene {
     /// Each agent's last refused stop this turn: what an unsettled end
     /// still owes, kept in its status after the turn.
     owed: Vec<(AgentId, String)>,
+    /// Calls that were running when an interrupt, a stop or a resume
+    /// ended them: an intent and no outcome.
+    uncertain: usize,
 }
 
 fn title(tool: &str) -> String {
@@ -105,6 +127,7 @@ fn block(agent: AgentId, kind: BlockKind, head: String, open: bool) -> Block {
         body: String::new(),
         tail: String::new(),
         failed: false,
+        refusal: None,
         open,
         rev: 0,
         lines: 0,
@@ -183,6 +206,9 @@ impl Scene {
     }
 
     fn finished(&mut self, call: CallId, status: Status, trailer: &str) {
+        if trailer == UNCERTAIN {
+            self.uncertain = self.uncertain.saturating_add(1);
+        }
         if let Some(block) = self.call(call) {
             block.tail = trailer.to_owned();
             block.failed = status != Status::Ok;
@@ -218,6 +244,37 @@ impl Scene {
         if let Some(row) = self.agents.iter_mut().find(|row| row.agent == agent) {
             row.tokens = Some(tokens);
         }
+    }
+
+    /// A refusal: a stop's is what the turn still owes.
+    fn refused(&mut self, agent: AgentId, site: Site, shown: Refusal) {
+        if site == Site::Stop {
+            self.owed.retain(|(who, _)| *who != agent);
+            let owes = shown.parts.as_ref().and_then(|parts| parts.owes.clone());
+            let what = owes.or_else(|| shown.fix.clone());
+            let what = what.unwrap_or_else(|| shown.reason.clone());
+            self.owed.push((agent, what));
+        }
+        let mut fresh = block(agent, BlockKind::Refusal, String::new(), false);
+        fresh.refusal = Some(shown);
+        self.push(fresh);
+    }
+
+    /// What the agent's turn still owes: the last refused stop's open
+    /// step, until the next prompt or a settled end.
+    pub fn owes(&self, agent: AgentId) -> Option<&str> {
+        let (_, what) = self.owed.iter().find(|(who, _)| *who == agent)?;
+        Some(what.as_str())
+    }
+
+    /// How many calls ended without an outcome.
+    pub fn uncertain(&self) -> usize {
+        self.uncertain
+    }
+
+    /// Whether the agent has a turn at work now.
+    pub fn working(&self, agent: AgentId) -> bool {
+        (self.agents.iter()).any(|row| row.agent == agent && row.active)
     }
 
     /// Apply one change from the engine.
@@ -262,19 +319,19 @@ impl Scene {
                 site,
                 reason,
                 fix,
+                head,
+                parts,
                 ..
             } => {
-                if *site == Site::Stop {
-                    self.owed.retain(|(who, _)| who != agent);
-                    let what = fix.clone().unwrap_or_else(|| reason.clone());
-                    self.owed.push((*agent, what));
-                }
-                let head = format!("refused at {}: {reason}", site.name());
-                let mut fresh = block(*agent, BlockKind::Refusal, head, false);
-                fresh.tail = fix
-                    .as_ref()
-                    .map_or_else(String::new, |fix| format!("next: {fix}"));
-                self.push(fresh);
+                let shown = Refusal {
+                    site: site.name().to_owned(),
+                    reason: reason.clone(),
+                    fix: fix.clone(),
+                    head: (head.as_ref())
+                        .map(|(tool, subject)| format!("{}({subject})", title(tool))),
+                    parts: parts.clone(),
+                };
+                self.refused(*agent, *site, shown);
             }
             View::Notice { agent, text } => {
                 self.push(block(*agent, BlockKind::Notice, text.clone(), false));
@@ -286,6 +343,9 @@ impl Scene {
             } => self.injected(*agent, source, text),
             View::TurnEnded { agent, how } => {
                 self.close_text(*agent);
+                if *how == Ended::Settled {
+                    self.owed.retain(|(who, _)| who != agent);
+                }
                 let owed = (self.owed.iter()).find(|(who, _)| who == agent);
                 let status = match (how, owed) {
                     (Ended::Unsettled, Some((_, what))) => {
@@ -311,6 +371,8 @@ mod tests {
             site: Site::Stop,
             reason: "owed".into(),
             fix: Some(fix.into()),
+            head: None,
+            parts: None,
         }
     }
 
@@ -349,5 +411,54 @@ mod tests {
             how: Ended::Unsettled,
         });
         assert_eq!(status(&scene).as_deref(), Some("ended with work owed"));
+    }
+
+    /// The status box counts calls that ended with no outcome, and says
+    /// what is owed until the turn settles or a new prompt comes (#560).
+    #[test]
+    fn the_scene_counts_uncertain_calls_and_keeps_what_is_owed() {
+        let main = AgentId::MAIN;
+        let mut scene = Scene::default();
+        scene.apply(&View::AgentAdded {
+            agent: main,
+            parent: None,
+            name: "main".into(),
+        });
+        scene.apply(&View::Prompt {
+            agent: main,
+            text: "go".into(),
+        });
+        assert!(scene.working(main));
+        scene.apply(&View::CallStarted {
+            agent: main,
+            call: CallId(1),
+            tool: "run".into(),
+            subject: "cargo test".into(),
+        });
+        scene.apply(&View::CallFinished {
+            call: CallId(1),
+            status: Status::Error,
+            trailer: UNCERTAIN.into(),
+        });
+        scene.apply(&View::CallStarted {
+            agent: main,
+            call: CallId(2),
+            tool: "read".into(),
+            subject: "a".into(),
+        });
+        scene.apply(&View::CallFinished {
+            call: CallId(2),
+            status: Status::Ok,
+            trailer: "# coverage=complete source=a record=r".into(),
+        });
+        assert_eq!(scene.uncertain(), 1);
+        scene.apply(&refused_stop(main, "writfold kb find"));
+        assert_eq!(scene.owes(main), Some("writfold kb find"));
+        scene.apply(&View::TurnEnded {
+            agent: main,
+            how: Ended::Settled,
+        });
+        assert_eq!(scene.owes(main), None);
+        assert!(!scene.working(main));
     }
 }

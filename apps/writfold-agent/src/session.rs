@@ -2,10 +2,9 @@
 //! sites, the `read`, `kb` and `skill` tools, and a model read from a
 //! script. It prints what the scrollback would hold and the main agent's
 //! status, writes the session-end draft and exits by how the turn ended.
-use crate::{core_policy::CorePolicy, journal, script, tools};
+use crate::{core_policy::CorePolicy, journal, script, theme::Theme, tools};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use unicode_width::UnicodeWidthChar;
 use writfold_harness::{
     drive::{Driver, Ports},
     engine::Engine,
@@ -185,15 +184,16 @@ pub fn run_with(
         text: prompt,
     });
     let mut composer = Composer::default();
+    let theme = Theme::detect();
     let room = Room {
         width: 100,
-        measure: |letter: char| letter.width().unwrap_or(0),
+        measure: theme.measure(),
     };
     let mut ended = None;
     let rest = loop {
         let frame = composer.compose(&scene, room, 12);
         for line in frame.commit {
-            writeln!(out, "{}", line.text.trim_end())?;
+            writeln!(out, "{}", theme.text(line.text.trim_end()))?;
         }
         let mut ports = Ports {
             model: &mut *model,
@@ -214,12 +214,12 @@ pub fn run_with(
         }
     };
     for line in rest {
-        writeln!(out, "{}", line.text.trim_end())?;
+        writeln!(out, "{}", theme.text(line.text.trim_end()))?;
     }
     // The footer's last word on the main agent: an unsettled end keeps
     // what it owes.
     if let Some(row) = scene.agents.iter().find(|row| row.agent == AgentId::MAIN) {
-        writeln!(out, "status: {}", row.status)?;
+        writeln!(out, "status: {}", theme.text(&row.status))?;
     }
     let closed = policy.end(ended);
     if closed.decision != writfold_core::guard::Decision::Pass {

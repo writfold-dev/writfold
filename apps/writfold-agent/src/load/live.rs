@@ -12,9 +12,15 @@ use std::io::{self, Stdout};
 use std::time::{Duration, Instant};
 use unicode_width::UnicodeWidthChar;
 use writfold_harness::id::CallId;
-use writfold_harness_view::{clock::Cause, scene::Scene};
+use writfold_harness_view::{clock::Cause, scene::Scene, status::Fields};
 
-const PLACE: &str = "load test · 16 agents streaming, one tool flooding · no model";
+fn place() -> Fields {
+    Fields {
+        model: Some("load test".into()),
+        session: Some("16 agents streaming, one tool flooding".into()),
+        ..Fields::default()
+    }
+}
 
 fn cells(letter: char) -> usize {
     letter.width().unwrap_or(0)
@@ -42,7 +48,7 @@ fn catch_up(scene: &mut Scene, call: &mut CallId, applied: u64, now: u64, mix: M
 
 fn drive(term: &Terminal, screen: &mut Inline<Stdout>, seconds: u64, mix: Mix) -> io::Result<()> {
     let mut scene = super::agents();
-    let mut present = Present::new(PLACE, cells);
+    let mut present = Present::new(place(), cells);
     let keys = edge::input(present.shared.clone());
     let started = Instant::now();
     let (mut applied, mut call) = (0_u64, CallId(0));

@@ -1,143 +1,267 @@
 ######## 100
-== scrollback (14 rows)
+== scrollback (26 rows)
 B|❯ edit
  :ddSSSS
  |
  |● Edit(src/config.rs)
  :bbSSSS
- |  ⎿ # coverage=unknown record=ledger:5
- :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  ⎿ ✗ refused at pre-tool by rule guidelines-first
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  a read of docs/rust.md, reported by the harness
+ |    rule  .writfold/guards/guidelines-first.toml
+ :dddddddddddddddddddddddddddddddddddddddddddddddd
+ |    next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwwwww
  |
- |✗ refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ ✗ refused at pre-tool by rule guidelines-first · 2nd time, the same call
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  a read of docs/rust.md, reported by the harness
+ |    rule  .writfold/guards/guidelines-first.toml
+ :dddddddddddddddddddddddddddddddddddddddddddddddd
+ |    next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwwwww
  |
- |✗ refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
+ |● Run(git push origin main)
+ :bbSSS
+ |  ⎿ ✗ refused at pre-tool by rule no-push
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  never
+ |    rule  .writfold/guards/no-push.toml
+ :ddddddddddddddddddddddddddddddddddddddd
+ |    next: none for an agent: rule no-push denies this call; choose another call
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
  |
- |✗ refused at stop: rule finish-with-gates: owed
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: writfold kb gate run unit
- :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |● Run(git push origin main)
+ :bbSSS
+ |  ⎿ ✗ refused at pre-tool by rule no-push
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  never
+ |    rule  .writfold/guards/no-push.toml
+ :ddddddddddddddddddddddddddddddddddddddd
+ |    next: none for an agent: rule no-push denies this call; choose another call
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
  |
 == live (0 rows)
-== pager (9 rows)
+== pager (21 rows)
 B|❯ edit
  :ddSSSS
  |● Edit(src/config.rs)
  :bbSSSS
- |  ⎿ # coverage=unknown record=ledger:5
- :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |✗ refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
- |✗ refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
- |✗ refused at stop: rule finish-with-gates: owed
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: writfold kb gate run unit
- :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |  ⎿ ✗ refused at pre-tool by rule guidelines-first
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  a read of docs/rust.md, reported by the harness
+ |    rule  .writfold/guards/guidelines-first.toml
+ :dddddddddddddddddddddddddddddddddddddddddddddddd
+ |    next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwwwww
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ ✗ refused at pre-tool by rule guidelines-first · 2nd time, the same call
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  a read of docs/rust.md, reported by the harness
+ |    rule  .writfold/guards/guidelines-first.toml
+ :dddddddddddddddddddddddddddddddddddddddddddddddd
+ |    next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwwwww
+ |● Run(git push origin main)
+ :bbSSS
+ |  ⎿ ✗ refused at pre-tool by rule no-push
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  never
+ |    rule  .writfold/guards/no-push.toml
+ :ddddddddddddddddddddddddddddddddddddddd
+ |    next: none for an agent: rule no-push denies this call; choose another call
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |● Run(git push origin main)
+ :bbSSS
+ |  ⎿ ✗ refused at pre-tool by rule no-push
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  never
+ |    rule  .writfold/guards/no-push.toml
+ :ddddddddddddddddddddddddddddddddddddddd
+ |    next: none for an agent: rule no-push denies this call; choose another call
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
 ######## 60
-== scrollback (16 rows)
+== scrollback (29 rows)
 B|❯ edit
  :ddSSSS
  |
  |● Edit(src/config.rs)
  :bbSSSS
- |  ⎿ # coverage=unknown record=ledger:5
- :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  ⎿ ✗ refused at pre-tool by rule guidelines-first
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  a read of docs/rust.md, reported by the harness
+ |    rule  .writfold/guards/guidelines-first.toml
+ :dddddddddddddddddddddddddddddddddddddddddddddddd
+ |    next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwwwww
  |
- |✗ refused at pre-tool: rule guidelines-first: read
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  docs/rust.md before editing
- :ffbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ ✗ refused at pre-tool by rule guidelines-first · 2nd
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |      time, the same call
+ :ffffffbbbbbbbbbbbbbbbbbbb
+ |    owes  a read of docs/rust.md, reported by the harness
+ |    rule  .writfold/guards/guidelines-first.toml
+ :dddddddddddddddddddddddddddddddddddddddddddddddd
+ |    next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwwwww
  |
- |✗ refused at pre-tool: rule guidelines-first: read
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  docs/rust.md before editing
- :ffbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
+ |● Run(git push origin main)
+ :bbSSS
+ |  ⎿ ✗ refused at pre-tool by rule no-push
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  never
+ |    rule  .writfold/guards/no-push.toml
+ :ddddddddddddddddddddddddddddddddddddddd
+ |    next: none for an agent: rule no-push denies this call;
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |          choose another call
+ :ffffffffffwwwwwwwwwwwwwwwwwww
  |
- |✗ refused at stop: rule finish-with-gates: owed
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: writfold kb gate run unit
- :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |● Run(git push origin main)
+ :bbSSS
+ |  ⎿ ✗ refused at pre-tool by rule no-push
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  never
+ |    rule  .writfold/guards/no-push.toml
+ :ddddddddddddddddddddddddddddddddddddddd
+ |    next: none for an agent: rule no-push denies this call;
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |          choose another call
+ :ffffffffffwwwwwwwwwwwwwwwwwww
  |
 == live (0 rows)
-== pager (11 rows)
+== pager (24 rows)
 B|❯ edit
  :ddSSSS
  |● Edit(src/config.rs)
  :bbSSSS
- |  ⎿ # coverage=unknown record=ledger:5
- :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |✗ refused at pre-tool: rule guidelines-first: read
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  docs/rust.md before editing
- :ffbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
- |✗ refused at pre-tool: rule guidelines-first: read
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  docs/rust.md before editing
- :ffbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
- |✗ refused at stop: rule finish-with-gates: owed
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: writfold kb gate run unit
- :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |  ⎿ ✗ refused at pre-tool by rule guidelines-first
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  a read of docs/rust.md, reported by the harness
+ |    rule  .writfold/guards/guidelines-first.toml
+ :dddddddddddddddddddddddddddddddddddddddddddddddd
+ |    next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwwwww
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ ✗ refused at pre-tool by rule guidelines-first · 2nd
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |      time, the same call
+ :ffffffbbbbbbbbbbbbbbbbbbb
+ |    owes  a read of docs/rust.md, reported by the harness
+ |    rule  .writfold/guards/guidelines-first.toml
+ :dddddddddddddddddddddddddddddddddddddddddddddddd
+ |    next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwwwww
+ |● Run(git push origin main)
+ :bbSSS
+ |  ⎿ ✗ refused at pre-tool by rule no-push
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  never
+ |    rule  .writfold/guards/no-push.toml
+ :ddddddddddddddddddddddddddddddddddddddd
+ |    next: none for an agent: rule no-push denies this call;
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |          choose another call
+ :ffffffffffwwwwwwwwwwwwwwwwwww
+ |● Run(git push origin main)
+ :bbSSS
+ |  ⎿ ✗ refused at pre-tool by rule no-push
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  never
+ |    rule  .writfold/guards/no-push.toml
+ :ddddddddddddddddddddddddddddddddddddddd
+ |    next: none for an agent: rule no-push denies this call;
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |          choose another call
+ :ffffffffffwwwwwwwwwwwwwwwwwww
 ######## ascii
-== scrollback (14 rows)
+== scrollback (26 rows)
 B|> edit
  :ddSSSS
  |
  |* Edit(src/config.rs)
  :bbSSSS
- |  | # coverage=unknown record=ledger:5
- :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  | x refused at pre-tool by rule guidelines-first
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  a read of docs/rust.md, reported by the harness
+ |    rule  .writfold/guards/guidelines-first.toml
+ :dddddddddddddddddddddddddddddddddddddddddddddddd
+ |    next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwwwww
  |
- |x refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
+ |* Edit(src/config.rs)
+ :bbSSSS
+ |  | x refused at pre-tool by rule guidelines-first - 2nd time, the same call
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  a read of docs/rust.md, reported by the harness
+ |    rule  .writfold/guards/guidelines-first.toml
+ :dddddddddddddddddddddddddddddddddddddddddddddddd
+ |    next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwwwww
  |
- |x refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
+ |* Run(git push origin main)
+ :bbSSS
+ |  | x refused at pre-tool by rule no-push
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  never
+ |    rule  .writfold/guards/no-push.toml
+ :ddddddddddddddddddddddddddddddddddddddd
+ |    next: none for an agent: rule no-push denies this call; choose another call
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
  |
- |x refused at stop: rule finish-with-gates: owed
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: writfold kb gate run unit
- :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |* Run(git push origin main)
+ :bbSSS
+ |  | x refused at pre-tool by rule no-push
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  never
+ |    rule  .writfold/guards/no-push.toml
+ :ddddddddddddddddddddddddddddddddddddddd
+ |    next: none for an agent: rule no-push denies this call; choose another call
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
  |
 == live (0 rows)
-== pager (9 rows)
+== pager (21 rows)
 B|> edit
  :ddSSSS
  |* Edit(src/config.rs)
  :bbSSSS
- |  | # coverage=unknown record=ledger:5
- :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |x refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
- |x refused at pre-tool: rule guidelines-first: read docs/rust.md before editing
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: read docs/rust.md
- :wwwwwwwwwwwwwwwwwwwwwwwww
- |x refused at stop: rule finish-with-gates: owed
- :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  next: writfold kb gate run unit
- :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |  | x refused at pre-tool by rule guidelines-first
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  a read of docs/rust.md, reported by the harness
+ |    rule  .writfold/guards/guidelines-first.toml
+ :dddddddddddddddddddddddddddddddddddddddddddddddd
+ |    next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwwwww
+ |* Edit(src/config.rs)
+ :bbSSSS
+ |  | x refused at pre-tool by rule guidelines-first - 2nd time, the same call
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  a read of docs/rust.md, reported by the harness
+ |    rule  .writfold/guards/guidelines-first.toml
+ :dddddddddddddddddddddddddddddddddddddddddddddddd
+ |    next: read docs/rust.md
+ :wwwwwwwwwwwwwwwwwwwwwwwwwww
+ |* Run(git push origin main)
+ :bbSSS
+ |  | x refused at pre-tool by rule no-push
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  never
+ |    rule  .writfold/guards/no-push.toml
+ :ddddddddddddddddddddddddddddddddddddddd
+ |    next: none for an agent: rule no-push denies this call; choose another call
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |* Run(git push origin main)
+ :bbSSS
+ |  | x refused at pre-tool by rule no-push
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    owes  never
+ |    rule  .writfold/guards/no-push.toml
+ :ddddddddddddddddddddddddddddddddddddddd
+ |    next: none for an agent: rule no-push denies this call; choose another call
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww

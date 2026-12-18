@@ -10,7 +10,7 @@
 use crate::edge::{Input, Page};
 use writfold_harness_view::picker::Key as PickKey;
 use writfold_harness_view::{
-    layout::{self, Measure, Room},
+    layout::{Measure, Room},
     line::{Line, Tone},
     live::Frame,
 };
@@ -39,9 +39,6 @@ pub enum Outcome {
 pub struct Surface {
     draft: String,
     cursor: usize,
-    /// Where the session is: model, path, branch, context. Only what is
-    /// known; nothing is invented.
-    pub place: String,
 }
 
 /// Rows of `text` no wider than `width` cells, cut by character.
@@ -83,11 +80,13 @@ fn caret(before: &str, width: usize, measure: Measure) -> (usize, usize) {
 }
 
 impl Surface {
-    pub fn new(place: impl Into<String>) -> Self {
-        Surface {
-            place: place.into(),
-            ..Surface::default()
-        }
+    pub fn new() -> Self {
+        Surface::default()
+    }
+
+    /// Whether nothing is typed.
+    pub fn draft_empty(&self) -> bool {
+        self.draft.is_empty()
     }
 
     /// Take one input. Edits are applied here; the rest goes to the loop.
@@ -107,10 +106,15 @@ impl Surface {
         }
     }
 
-    /// Add the prompt, the status box and `agents` below `frame`'s live
-    /// rows, with the cursor on the prompt. `activity` is the box's
-    /// second line: what the session is doing, then the keys.
-    pub fn frame(&self, mut frame: Frame, room: Room, activity: &str, agents: Vec<Line>) -> Frame {
+    /// Add the prompt, the status box (its two lines) and `agents` below
+    /// `frame`'s live rows, with the cursor on the prompt.
+    pub fn frame(
+        &self,
+        mut frame: Frame,
+        room: Room,
+        status: [Line; 2],
+        agents: Vec<Line>,
+    ) -> Frame {
         let (width, measure) = (room.width, room.measure);
         let inner = width.saturating_sub(2);
         let mut rows = hard_wrap(&self.draft, inner, measure);
@@ -130,8 +134,7 @@ impl Surface {
                 .push(Line::parts(&[(Tone::Accent, gutter), (Tone::Plain, &text)]));
         }
         frame.live.push(rule);
-        frame.live.push(layout::fit_line(place(&self.place), room));
-        frame.live.push(layout::fit_line(doing(activity), room));
+        frame.live.extend(status);
         frame.live.extend(agents);
         frame.cursor = Some((
             top.saturating_add(row.saturating_sub(skip)),
@@ -141,66 +144,10 @@ impl Surface {
     }
 }
 
-/// Cells of the context meter.
-const METER: usize = 8;
-
-/// `ctx 42%` as eight cells, filled in proportion.
-fn meter(line: &mut Line, percent: usize) {
-    let full = percent.min(100).saturating_mul(METER).div_ceil(100);
-    line.push(Tone::Amber, &"▰".repeat(full));
-    line.push(Tone::Faint, &"▱".repeat(METER.saturating_sub(full)));
-}
-
-/// The status box's first line: the model, then where the session is.
-fn place(place: &str) -> Line {
-    let mut line = Line::new(Tone::Faint, "╭─ ");
-    for (index, field) in place.split(" · ").enumerate() {
-        if index > 0 {
-            line.push(Tone::Faint, " · ");
-        }
-        let percent = (field.strip_prefix("ctx "))
-            .and_then(|rest| rest.strip_suffix('%'))
-            .and_then(|digits| digits.parse::<usize>().ok());
-        match (index, percent) {
-            (0, _) => line.push(Tone::Accent, field),
-            (_, Some(percent)) => {
-                line.push(Tone::Dim, field);
-                line.push(Tone::Plain, " ");
-                meter(&mut line, percent);
-            }
-            _ if field.starts_with("owes") => line.push(Tone::Warn, field),
-            _ => line.push(Tone::Dim, field),
-        }
-    }
-    line
-}
-
-/// The status box's second line: what the session is doing, then keys.
-fn doing(activity: &str) -> Line {
-    let (now, keys) = activity.split_once(" · ").unwrap_or((activity, ""));
-    let tone = if now.contains("owed") {
-        Tone::Warn
-    } else {
-        Tone::Accent
-    };
-    let mut line = Line::new(Tone::Faint, "╰─ ");
-    line.push(tone, "» ");
-    line.push(tone, now);
-    if !keys.is_empty() {
-        line.push(Tone::Dim, " · ");
-        line.push(Tone::Dim, keys);
-    }
-    line
-}
-
-/// The footer's hints, after what the session is doing.
-pub fn activity(doing: &str) -> String {
-    format!("{doing} · esc interrupt · ctrl+o output · ctrl+c clear, again to exit")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use writfold_harness_view::status::{self, Fields};
 
     fn wide(letter: char) -> usize {
         if letter == '界' { 2 } else { 1 }
@@ -213,8 +160,19 @@ mod tests {
         }
     }
 
+    fn bar(width: usize, what: &str) -> [Line; 2] {
+        let fields = Fields {
+            model: Some("scripted mock".into()),
+            ..Fields::default()
+        };
+        [
+            status::first(&fields, room(width)),
+            status::second(what, false, &[], room(width)),
+        ]
+    }
+
     fn typed(text: &str, cursor: usize) -> Surface {
-        let mut surface = Surface::new("scripted mock");
+        let mut surface = Surface::new();
         surface.take(Input::Draft {
             text: text.into(),
             cursor,
@@ -224,12 +182,16 @@ mod tests {
 
     #[test]
     fn the_cursor_follows_wide_letters_and_wraps() {
-        let frame =
-            typed("ab界", "ab界".len()).frame(Frame::default(), room(8), "idle", Vec::new());
+        let frame = typed("ab界", "ab界".len()).frame(
+            Frame::default(),
+            room(8),
+            bar(8, "idle"),
+            Vec::new(),
+        );
         assert_eq!(frame.live.get(1).map(|l| l.text.as_str()), Some("❯ ab界"));
         assert_eq!(frame.cursor, Some((1, 6)));
         // Six cells of room: a full first row puts the cursor on the next.
-        let frame = typed("abcdef", 6).frame(Frame::default(), room(8), "idle", Vec::new());
+        let frame = typed("abcdef", 6).frame(Frame::default(), room(8), bar(8, "idle"), Vec::new());
         assert_eq!(frame.cursor, Some((2, 2)));
         assert_eq!(frame.live.get(2).map(|l| l.text.as_str()), Some("  "));
     }
@@ -239,7 +201,7 @@ mod tests {
         let frame = typed("", 0).frame(
             Frame::default(),
             room(20),
-            "a long activity line",
+            bar(20, "a long activity line"),
             Vec::new(),
         );
         for line in &frame.live {
@@ -248,21 +210,9 @@ mod tests {
     }
 
     #[test]
-    fn the_status_box_paints_its_fields_and_meter() {
-        let line = place("fable-5.2 · fix/x · ctx 50%");
-        assert_eq!(line.text, "╭─ fable-5.2 · fix/x · ctx 50% ▰▰▰▰▱▱▱▱");
-        assert!(line.runs().any(|run| run == (Tone::Accent, "fable-5.2")));
-        let line = doing("ended with work owed · esc interrupt");
-        assert!(
-            line.runs()
-                .any(|run| run == (Tone::Warn, "» ended with work owed"))
-        );
-    }
-
-    #[test]
     fn agent_rows_sit_below_the_status_box() {
         let agents = vec![Line::new(Tone::Dim, "agent row")];
-        let frame = typed("", 0).frame(Frame::default(), room(40), "idle", agents);
+        let frame = typed("", 0).frame(Frame::default(), room(40), bar(40, "idle"), agents);
         assert_eq!(
             frame.live.last().map(|l| l.text.as_str()),
             Some("agent row")
@@ -286,7 +236,8 @@ mod tests {
     #[test]
     fn a_long_prompt_scrolls_to_its_cursor_and_the_footer_stays() {
         let text = "line\n".repeat(20);
-        let frame = typed(&text, text.len()).frame(Frame::default(), room(40), "idle", Vec::new());
+        let frame =
+            typed(&text, text.len()).frame(Frame::default(), room(40), bar(40, "idle"), Vec::new());
         assert_eq!(frame.live.len(), PROMPT_ROWS + CHROME_ROWS);
         assert_eq!(frame.cursor, Some((PROMPT_ROWS, 2)));
         assert!(frame.live.last().is_some_and(|l| l.text.contains("idle")));

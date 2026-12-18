@@ -88,6 +88,11 @@ pub fn policy() -> MockPolicy {
                 until: "read docs/rust.md",
                 reason: "rule guidelines-first: an edit to **/*.rs owes a whole read of docs/rust.md since the last cut",
                 fix: "read docs/rust.md",
+                rule: Some([
+                    "guidelines-first",
+                    "a whole read of docs/rust.md since the last cut",
+                    ".writfold/guards/guidelines-first.toml",
+                ]),
             },
             Owed {
                 site: Site::Stop,
@@ -97,6 +102,7 @@ pub fn policy() -> MockPolicy {
                 until: "kb gate run unit",
                 reason: "rule finish-with-gates: step fix owes gate unit [open]",
                 fix: "kb gate run unit",
+                rule: None,
             },
         ],
         ..MockPolicy::default()
@@ -152,8 +158,8 @@ pub fn tools() -> MockTools {
                 kind: Kind::Write,
                 replies: vec![reply(
                     "src/config.rs",
-                    &[],
-                    "-    .unwrap_or(50);\n+    .unwrap_or(5);",
+                    &["92 -     .unwrap_or(50);", "92 +     .unwrap_or(5);"],
+                    "edited src/config.rs at line 92",
                     "src/config.rs@worktree#L92",
                     Coverage::Whole,
                 )],

@@ -153,6 +153,7 @@ impl CorePolicy {
                         fix: Some("retry the call if the skill still calls for it".into()),
                         injected,
                         record: None,
+                        parts: None,
                     }),
                     _ => Prereqd::Judge(injected),
                 })

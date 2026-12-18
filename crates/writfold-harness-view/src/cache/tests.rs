@@ -19,6 +19,7 @@ fn text_block(body: &str, rev: u32) -> Block {
         body: body.to_owned(),
         tail: String::new(),
         failed: false,
+        refusal: None,
         open: true,
         rev,
         lines: 0,

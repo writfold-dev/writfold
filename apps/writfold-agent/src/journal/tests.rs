@@ -5,7 +5,7 @@ use super::*;
 use writfold_core::{extent::Lines, guard::Decision};
 use writfold_harness::{
     id::{AgentId, Consult},
-    site::{Injection, Site, Verdict},
+    site::{Injection, Parts, Site, Verdict},
     tool::{Coverage, Kind, Outcome, Receipt, Status},
 };
 
@@ -52,6 +52,13 @@ fn every_kind() -> Vec<Event> {
                     required: true,
                 }],
                 record: None,
+                parts: Some(Box::new(Parts {
+                    rule: Some("guidelines-first".into()),
+                    owes: None,
+                    file: Some(".writfold/guards/guidelines-first.toml".into()),
+                    deny: false,
+                    times: 2,
+                })),
             },
         },
         Event::ModelText {

@@ -14,7 +14,11 @@ pub fn transcript(scene: &Scene, room: Room, only: Option<AgentId>) -> Vec<Line>
         if only.is_some_and(|agent| agent != block.agent) {
             continue;
         }
-        if block.agent == AgentId::MAIN || only.is_some() {
+        if only.is_some() {
+            out.extend(layout::receipted(block, room));
+            continue;
+        }
+        if block.agent == AgentId::MAIN {
             out.extend(layout::expanded(block, room));
             continue;
         }

@@ -9,36 +9,8 @@ B|❯ read
  :ffffdddddddddddddddddddddddddddddd
  |  ⎿ 91      env::var("TIMEOUT_MS")
  :ffffdddddddddddddddddddddddddddddd
- |  ⎿ # coverage=partial left=178 source=file:src/config.rs@4f2a91c record=ledger:4
- :ffffggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg
- |
-== live (0 rows)
-== pager (5 rows)
-B|❯ read
- :ddSSSS
- |● Read(src/config.rs)
- :ggSSSS
- |  ⎿ 90  fn timeout() -> Duration {
- :ffffdddddddddddddddddddddddddddddd
- |  ⎿ 91      env::var("TIMEOUT_MS")
- :ffffdddddddddddddddddddddddddddddd
- |  ⎿ # coverage=partial left=178 source=file:src/config.rs@4f2a91c record=ledger:4
- :ffffggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg
-######## 60
-== scrollback (8 rows)
-B|❯ read
- :ddSSSS
- |
- |● Read(src/config.rs)
- :ggSSSS
- |  ⎿ 90  fn timeout() -> Duration {
- :ffffdddddddddddddddddddddddddddddd
- |  ⎿ 91      env::var("TIMEOUT_MS")
- :ffffdddddddddddddddddddddddddddddd
- |  ⎿ # coverage=partial left=178
- :ffffggggggggggggggggggggggggggg
- |    source=file:src/config.rs@4f2a91c record=ledger:4
- :ffffggggggggggggggggggggggggggggggggggggggggggggggggg
+ |  ⎿ partial · L90-L95 · 178 lines left · #4
+ :ffffmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
  |
 == live (0 rows)
 == pager (6 rows)
@@ -50,10 +22,40 @@ B|❯ read
  :ffffdddddddddddddddddddddddddddddd
  |  ⎿ 91      env::var("TIMEOUT_MS")
  :ffffdddddddddddddddddddddddddddddd
- |  ⎿ # coverage=partial left=178
- :ffffggggggggggggggggggggggggggg
- |    source=file:src/config.rs@4f2a91c record=ledger:4
- :ffffggggggggggggggggggggggggggggggggggggggggggggggggg
+ |  ⎿ partial · L90-L95 · 178 lines left · #4
+ :ffffmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
+ |    # coverage=partial left=178 source=src/config.rs@4f2a91c#L90-L95 record=ledger:s-1#4
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## 60
+== scrollback (7 rows)
+B|❯ read
+ :ddSSSS
+ |
+ |● Read(src/config.rs)
+ :ggSSSS
+ |  ⎿ 90  fn timeout() -> Duration {
+ :ffffdddddddddddddddddddddddddddddd
+ |  ⎿ 91      env::var("TIMEOUT_MS")
+ :ffffdddddddddddddddddddddddddddddd
+ |  ⎿ partial · L90-L95 · 178 lines left · #4
+ :ffffmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
+ |
+== live (0 rows)
+== pager (7 rows)
+B|❯ read
+ :ddSSSS
+ |● Read(src/config.rs)
+ :ggSSSS
+ |  ⎿ 90  fn timeout() -> Duration {
+ :ffffdddddddddddddddddddddddddddddd
+ |  ⎿ 91      env::var("TIMEOUT_MS")
+ :ffffdddddddddddddddddddddddddddddd
+ |  ⎿ partial · L90-L95 · 178 lines left · #4
+ :ffffmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
+ |    # coverage=partial left=178 source=src/config.rs@4f2a91c
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    #L90-L95 record=ledger:s-1#4
+ :ffffdddddddddddddddddddddddddddd
 ######## ascii
 == scrollback (7 rows)
 B|> read
@@ -65,11 +67,11 @@ B|> read
  :ffffdddddddddddddddddddddddddddddd
  |  | 91      env::var("TIMEOUT_MS")
  :ffffdddddddddddddddddddddddddddddd
- |  | # coverage=partial left=178 source=file:src/config.rs@4f2a91c record=ledger:4
- :ffffggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg
+ |  | partial - L90-L95 - 178 lines left - #4
+ :ffffmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
  |
 == live (0 rows)
-== pager (5 rows)
+== pager (6 rows)
 B|> read
  :ddSSSS
  |* Read(src/config.rs)
@@ -78,5 +80,7 @@ B|> read
  :ffffdddddddddddddddddddddddddddddd
  |  | 91      env::var("TIMEOUT_MS")
  :ffffdddddddddddddddddddddddddddddd
- |  | # coverage=partial left=178 source=file:src/config.rs@4f2a91c record=ledger:4
- :ffffggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg
+ |  | partial - L90-L95 - 178 lines left - #4
+ :ffffmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
+ |    # coverage=partial left=178 source=src/config.rs@4f2a91c#L90-L95 record=ledger:s-1#4
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

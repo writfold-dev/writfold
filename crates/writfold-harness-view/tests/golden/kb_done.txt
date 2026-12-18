@@ -1,0 +1,74 @@
+######## 100
+== scrollback (6 rows)
+B|❯ kb
+ :ddSS
+ |
+ |● Kb(gate run unit)
+ :ggSS
+ |  ⎿ running 144 tests
+ :ffffddddddddddddddddd
+ |  ⎿ complete · runs/run-demo/gates/unit-0001.json · #11
+ :ffffggggggggggggggggggggggggggggggggggggggggggggggggggg
+ |
+== live (0 rows)
+== pager (5 rows)
+B|❯ kb
+ :ddSS
+ |● Kb(gate run unit)
+ :ggSS
+ |  ⎿ running 144 tests
+ :ffffddddddddddddddddd
+ |  ⎿ complete · runs/run-demo/gates/unit-0001.json · #11
+ :ffffggggggggggggggggggggggggggggggggggggggggggggggggggg
+ |    # coverage=complete source=runs/run-demo/gates/unit-0001.json record=ledger:s-1#11
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## 60
+== scrollback (6 rows)
+B|❯ kb
+ :ddSS
+ |
+ |● Kb(gate run unit)
+ :ggSS
+ |  ⎿ running 144 tests
+ :ffffddddddddddddddddd
+ |  ⎿ complete · runs/run-demo/gates/unit-0001.json · #11
+ :ffffggggggggggggggggggggggggggggggggggggggggggggggggggg
+ |
+== live (0 rows)
+== pager (6 rows)
+B|❯ kb
+ :ddSS
+ |● Kb(gate run unit)
+ :ggSS
+ |  ⎿ running 144 tests
+ :ffffddddddddddddddddd
+ |  ⎿ complete · runs/run-demo/gates/unit-0001.json · #11
+ :ffffggggggggggggggggggggggggggggggggggggggggggggggggggg
+ |    # coverage=complete source=runs/run-demo/gates/unit-0001
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    .json record=ledger:s-1#11
+ :ffffdddddddddddddddddddddddddd
+######## ascii
+== scrollback (6 rows)
+B|> kb
+ :ddSS
+ |
+ |* Kb(gate run unit)
+ :ggSS
+ |  | running 144 tests
+ :ffffddddddddddddddddd
+ |  | complete - runs/run-demo/gates/unit-0001.json - #11
+ :ffffggggggggggggggggggggggggggggggggggggggggggggggggggg
+ |
+== live (0 rows)
+== pager (5 rows)
+B|> kb
+ :ddSS
+ |* Kb(gate run unit)
+ :ggSS
+ |  | running 144 tests
+ :ffffddddddddddddddddd
+ |  | complete - runs/run-demo/gates/unit-0001.json - #11
+ :ffffggggggggggggggggggggggggggggggggggggggggggggggggggg
+ |    # coverage=complete source=runs/run-demo/gates/unit-0001.json record=ledger:s-1#11
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

@@ -72,7 +72,7 @@ B|> go
  :ddSS
  |* spawning
  :aa
- |tester │ * Run(cargo test -p harbor timeout)
+ |tester | * Run(cargo test -p harbor timeout)
  :fffffffffmmSSS
- |tester │ * running the timeout tests
+ |tester | * running the timeout tests
  :fffffffffaa

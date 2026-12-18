@@ -54,6 +54,7 @@ fn a_prompt_the_site_refused_never_reaches_the_model() {
         until: "never",
         reason: "no",
         fix: "none",
+        rule: None,
     });
     run(&mut model, &mut policy, "secret plan");
     assert!(model.seen.is_empty());

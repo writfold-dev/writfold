@@ -1,0 +1,62 @@
+######## 100
+== scrollback (5 rows)
+B|❯ read
+ :ddSSSS
+ |
+ |● Read(docs/rust.md)
+ :ggSSSS
+ |  ⎿ complete · L1-L41 · #3
+ :ffffgggggggggggggggggggggg
+ |
+== live (0 rows)
+== pager (4 rows)
+B|❯ read
+ :ddSSSS
+ |● Read(docs/rust.md)
+ :ggSSSS
+ |  ⎿ complete · L1-L41 · #3
+ :ffffgggggggggggggggggggggg
+ |    # coverage=complete source=docs/rust.md@4f2a91c#L1-L41 record=ledger:s-1#3
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## 60
+== scrollback (5 rows)
+B|❯ read
+ :ddSSSS
+ |
+ |● Read(docs/rust.md)
+ :ggSSSS
+ |  ⎿ complete · L1-L41 · #3
+ :ffffgggggggggggggggggggggg
+ |
+== live (0 rows)
+== pager (5 rows)
+B|❯ read
+ :ddSSSS
+ |● Read(docs/rust.md)
+ :ggSSSS
+ |  ⎿ complete · L1-L41 · #3
+ :ffffgggggggggggggggggggggg
+ |    # coverage=complete source=docs/rust.md@4f2a91c#L1-L41 r
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    ecord=ledger:s-1#3
+ :ffffdddddddddddddddddd
+######## ascii
+== scrollback (5 rows)
+B|> read
+ :ddSSSS
+ |
+ |* Read(docs/rust.md)
+ :ggSSSS
+ |  | complete - L1-L41 - #3
+ :ffffgggggggggggggggggggggg
+ |
+== live (0 rows)
+== pager (4 rows)
+B|> read
+ :ddSSSS
+ |* Read(docs/rust.md)
+ :ggSSSS
+ |  | complete - L1-L41 - #3
+ :ffffgggggggggggggggggggggg
+ |    # coverage=complete source=docs/rust.md@4f2a91c#L1-L41 record=ledger:s-1#3
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

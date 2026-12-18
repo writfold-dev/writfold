@@ -136,6 +136,12 @@ impl Engine {
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
+        let head = match refused {
+            Refused::Call(_) => {
+                (state.pending.as_ref()).map(|call| (call.tool.clone(), call.subject.clone()))
+            }
+            _ => None,
+        };
         let call = match refused {
             Refused::Call(id) => {
                 state.released.push(Released::Refusal {
@@ -161,6 +167,8 @@ impl Engine {
             site,
             reason: verdict.reason,
             fix: verdict.fix,
+            head,
+            parts: verdict.parts.map(|parts| *parts),
         }));
     }
 

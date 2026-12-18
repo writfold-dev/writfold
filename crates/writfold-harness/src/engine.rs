@@ -148,6 +148,8 @@ impl Engine {
                     site,
                     reason: crate::site::Verdict::expired(site).reason,
                     fix: None,
+                    head: None,
+                    parts: None,
                 }));
             }
             self.advance(agent, Input::Expired(wait), out);

@@ -5,7 +5,7 @@
 use crate::edge::{Input, Page, pick::Shared};
 use crate::inline::Inline;
 use crate::pager::Pager;
-use crate::surface::{self, CHROME_ROWS, Outcome, PROMPT_ROWS, Surface};
+use crate::surface::{CHROME_ROWS, Outcome, PROMPT_ROWS, Surface};
 use std::io::{self, Write};
 use std::sync::Arc;
 use writfold_harness::id::AgentId;
@@ -13,8 +13,10 @@ use writfold_harness_view::picker::{self, Action, Key as PickKey, Mode, Picker};
 use writfold_harness_view::{
     clock::{Cause, FRAME_INTERVAL_MS, FrameClock},
     layout::{Measure, Room},
+    line::Line,
     live::{self, Composer},
     scene::Scene,
+    status::{self, Fields, Held},
 };
 
 /// How many transcript rows the live region may take above the prompt.
@@ -49,6 +51,8 @@ pub struct Present {
     paged_at: Option<u64>,
     page_key: bool,
     measure: Measure,
+    /// What the status box's first line says that does not change.
+    fields: Fields,
     picker: Picker,
     /// What the input thread is told about the picker.
     pub shared: Arc<Shared>,
@@ -58,9 +62,10 @@ pub struct Present {
 const PAGER_MS: u64 = 250;
 
 impl Present {
-    pub fn new(place: &str, measure: Measure) -> Self {
+    pub fn new(fields: Fields, measure: Measure) -> Self {
         Present {
-            surface: Surface::new(place),
+            surface: Surface::new(),
+            fields,
             composer: Composer::default(),
             clock: FrameClock::new(FRAME_INTERVAL_MS),
             pager: None,
@@ -155,13 +160,33 @@ impl Present {
         })
     }
 
-    /// The footer's keys: the picker's while it has them.
-    fn activity(&self, doing: &str, rows: bool) -> String {
+    /// Who has the keys, for the status box's hints.
+    fn held(&self, scene: &Scene, rows: bool) -> Held {
         match self.picker.mode {
-            Mode::List => format!("{doing} · ↑↓ move · enter open · x stop · esc back"),
-            _ if rows => surface::activity(&format!("{doing} · ↓ agents")),
-            _ => surface::activity(doing),
+            Mode::List => Held::List,
+            Mode::Open => Held::Open,
+            Mode::Off => Held::Prompt {
+                working: scene.working(AgentId::MAIN),
+                rows: rows && self.surface.draft_empty(),
+            },
         }
+    }
+
+    /// The status box: its fields as the scene says, then what the
+    /// session is doing and the keys that act now.
+    fn status(&self, scene: &Scene, doing: &str, rows: usize, room: Room) -> [Line; 2] {
+        let owes = scene.owes(AgentId::MAIN);
+        let fields = Fields {
+            agents: (rows > 0).then_some(rows),
+            owes: owes.map(str::to_owned),
+            uncertain: scene.uncertain(),
+            ..self.fields.clone()
+        };
+        let hints = status::hints(self.held(scene, rows > 0));
+        [
+            status::first(&fields, room),
+            status::second(doing, owes.is_some(), &hints, room),
+        ]
     }
 
     fn room(&self, size: Size) -> Room {
@@ -196,10 +221,10 @@ impl Present {
             pager.title = only
                 .and_then(|agent| scene.agents.iter().find(|row| row.agent == agent))
                 .map(|row| {
-                    format!(
-                        "{} · {} · ↑↓ scroll · tab next agent · ctrl+x stop · esc back",
-                        row.name, row.status
-                    )
+                    let keys: Vec<&str> = (status::hints(Held::Open).iter())
+                        .map(|hint| hint.text)
+                        .collect();
+                    format!("{} · {} · {}", row.name, row.status, keys.join(" · "))
                 });
         }
         if let Some(pager) = &self.pager {
@@ -224,8 +249,8 @@ impl Present {
         let chrome = (PROMPT_ROWS.saturating_add(CHROME_ROWS)).saturating_add(agents.len());
         let rows = LIVE_ROWS.min(size.height.saturating_sub(chrome).max(1));
         let frame = self.composer.compose(scene, room, rows);
-        let activity = self.activity(doing, !agents.is_empty());
-        screen.paint(self.surface.frame(frame, room, &activity, agents))?;
+        let bar = self.status(scene, doing, roster.len(), room);
+        screen.paint(self.surface.frame(frame, room, bar, agents))?;
         self.clock.painted(now_ms);
         Ok(Some(screen.last_bytes))
     }

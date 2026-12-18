@@ -15,7 +15,6 @@ use std::{
     io::{self, Stdout, Write},
     time::{Duration, Instant},
 };
-use unicode_width::UnicodeWidthChar;
 use writfold_harness::{
     drive::{Driver, Ports},
     engine::Engine,
@@ -28,19 +27,22 @@ use writfold_harness_view::{
     layout::Room,
     live::Composer,
     scene::Scene,
+    status::Fields,
 };
 
 /// The footer's first line: only what is known. The demo has no model,
 /// no project and no branch.
-const PLACE: &str = "scripted mock model · no project · demo";
+fn place() -> Fields {
+    Fields {
+        model: Some("scripted mock model".into()),
+        session: Some("demo".into()),
+        ..Fields::default()
+    }
+}
 /// The pace of the canned stream: one word, or one step, per beat.
 const BEAT: Duration = Duration::from_millis(24);
 /// How long a call, a refusal or a result stays before the next step.
 const PAUSE: Duration = Duration::from_millis(420);
-
-fn cells(letter: char) -> usize {
-    letter.width().unwrap_or(0)
-}
 
 /// A session over the mocks.
 struct Session {
@@ -91,14 +93,15 @@ impl Session {
 pub fn once(out: &mut impl Write) -> io::Result<u8> {
     let mut session = Session::start();
     let mut composer = Composer::default();
+    let theme = Theme::detect();
     let room = Room {
         width: 80,
-        measure: cells,
+        measure: theme.measure(),
     };
     let rest = loop {
         let frame = composer.compose(&session.scene, room, LIVE_ROWS);
         for line in frame.commit {
-            writeln!(out, "{}", line.text.trim_end())?;
+            writeln!(out, "{}", theme.text(line.text.trim_end()))?;
         }
         let Some(views) = session.pump() else {
             break frame.live;
@@ -108,7 +111,7 @@ pub fn once(out: &mut impl Write) -> io::Result<u8> {
         }
     };
     for line in rest {
-        writeln!(out, "{}", line.text.trim_end())?;
+        writeln!(out, "{}", theme.text(line.text.trim_end()))?;
     }
     Ok(0)
 }
@@ -193,7 +196,7 @@ fn not_sent(scene: &mut Scene, text: &str) {
 
 fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
     let mut session = Session::start();
-    let mut present = Present::new(PLACE, cells);
+    let mut present = Present::new(place(), screen.theme().measure());
     let mut waiting = VecDeque::new();
     let mut pace = Pace {
         started: Instant::now(),

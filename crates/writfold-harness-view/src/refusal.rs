@@ -1,0 +1,107 @@
+//! A refusal under the head of the call it refused (#558):
+//!
+//! ```text
+//! ● Edit(src/config.rs)
+//!   ⎿ ✗ refused at pre-tool by rule guidelines-first
+//!     owes  a read of docs/rust.md, reported by the harness
+//!     rule  .writfold/guards/guidelines-first.toml
+//!     next: read docs/rust.md
+//! ```
+//!
+//! The parts are the fields the host took from Core's judged rows; none is
+//! cut out of the sentence. A part that is missing is not invented: Core's
+//! whole sentence is printed where `owes` would be. A refusal is never
+//! folded or cut; a long part wraps under its own text. It always ends in
+//! one `next:` row.
+use crate::{
+    layout::{self, Look, Room},
+    line::{Line, Tone},
+    scene::{Block, Refusal},
+};
+use writfold_harness::site::Parts;
+
+/// `2nd`, `3rd`, `4th`: how often the same call was refused.
+fn ordinal(times: u32) -> String {
+    let suffix = match (times % 100, times % 10) {
+        (11..=13, _) => "th",
+        (_, 1) => "st",
+        (_, 2) => "nd",
+        (_, 3) => "rd",
+        _ => "th",
+    };
+    format!("{times}{suffix}")
+}
+
+/// The first row's words: what was refused, by which rule, and, for
+/// something owed that was shown before, that it was.
+fn first(refusal: &Refusal) -> String {
+    let mut text = format!("✗ refused at {}", refusal.site);
+    let parts = refusal.parts.as_ref();
+    if let Some(rule) = parts.and_then(|parts| parts.rule.as_deref()) {
+        text.push_str(&format!(" by rule {rule}"));
+    }
+    if let Some(Parts {
+        deny: false, times, ..
+    }) = parts.filter(|parts| parts.times > 1)
+    {
+        text.push_str(&format!(" · {} time, the same call", ordinal(*times)));
+    }
+    text
+}
+
+/// A refusal block's rows.
+pub fn lines(block: &Block, room: Room) -> Vec<Line> {
+    let Some(refusal) = block.refusal.as_ref() else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    let nested = refusal.head.is_some();
+    if let Some(head) = &refusal.head {
+        layout::head(&mut out, ("● ", Tone::Bad), head, room);
+    }
+    let (lead, indent) = if nested {
+        ("  ⎿ ", "    ")
+    } else {
+        ("", "  ")
+    };
+    let rest = format!("{indent}  ");
+    layout::rows(
+        &mut out,
+        Look::new(lead, &rest, Tone::Faint, Tone::Bad),
+        &first(refusal),
+        room,
+    );
+    let parts = refusal.parts.as_ref();
+    let owes = parts.and_then(|parts| parts.rule.as_ref().zip(parts.owes.as_ref()));
+    let (label, text) = match owes {
+        Some((_, owes)) => (format!("{indent}owes  "), owes.as_str()),
+        None => (indent.to_owned(), refusal.reason.as_str()),
+    };
+    let hang = " ".repeat(label.chars().count());
+    layout::rows(
+        &mut out,
+        Look::new(&label, &hang, Tone::Plain, Tone::Plain),
+        text,
+        room,
+    );
+    if let Some(file) = parts.and_then(|parts| parts.file.as_ref()) {
+        let label = format!("{indent}rule  ");
+        let hang = " ".repeat(label.chars().count());
+        layout::rows(
+            &mut out,
+            Look::new(&label, &hang, Tone::Dim, Tone::Dim),
+            file,
+            room,
+        );
+    }
+    let fix = refusal.fix.as_deref().unwrap_or("none named");
+    let label = format!("{indent}next: ");
+    let hang = " ".repeat(label.chars().count());
+    layout::rows(
+        &mut out,
+        Look::new(&label, &hang, Tone::Warn, Tone::Warn),
+        fix,
+        room,
+    );
+    out
+}
