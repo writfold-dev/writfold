@@ -25,6 +25,7 @@ pub mod glyph;
 pub mod layout;
 pub mod line;
 pub mod live;
+pub mod openview;
 pub mod picker;
 pub mod refusal;
 pub mod result;

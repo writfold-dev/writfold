@@ -7,14 +7,17 @@
 //! prompt enters the list), and that the picker closed on its own because
 //! nothing is left to show.
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use writfold_harness_view::picker::Key;
+use writfold_harness_view::picker::Mode;
 
 /// What the loop tells the input thread about the picker.
 #[derive(Debug, Default)]
 pub struct Shared {
     rows: AtomicBool,
     closed: AtomicBool,
+    /// The mode a click put the picker in, until the reader takes it.
+    moved: AtomicU8,
 }
 
 impl Shared {
@@ -30,6 +33,26 @@ impl Shared {
     /// The picker closed on its own.
     pub fn close(&self) {
         self.closed.store(true, Ordering::Relaxed);
+    }
+
+    /// A click moved the picker to `mode`: the reader follows it.
+    pub fn moved(&self, mode: Mode) {
+        let code = match mode {
+            Mode::Off => 1,
+            Mode::List => 2,
+            Mode::Open => 3,
+        };
+        self.moved.store(code, Ordering::Relaxed);
+    }
+
+    /// The mode a click moved the picker to since this was last asked.
+    pub fn take_moved(&self) -> Option<Mode> {
+        match self.moved.swap(0, Ordering::Relaxed) {
+            1 => Some(Mode::Off),
+            2 => Some(Mode::List),
+            3 => Some(Mode::Open),
+            _ => None,
+        }
     }
 
     /// Whether the picker closed on its own since this was last asked.
@@ -60,11 +83,20 @@ pub fn list(key: &KeyEvent) -> Option<Key> {
     }
 }
 
+/// The answer to a stop that waits: `y` stops, any other key keeps.
+pub fn answer(key: &KeyEvent) -> Key {
+    if ctrl(key).is_none() && key.code == KeyCode::Char('y') {
+        Key::Yes
+    } else {
+        Key::Other
+    }
+}
+
 /// A key in an opened agent view that is the picker's; scrolling keys are
 /// the pager's.
 pub fn open(key: &KeyEvent) -> Option<Key> {
     match (ctrl(key), key.code) {
-        (Some('x'), _) => Some(Key::Stop),
+        (None, KeyCode::Char('x')) => Some(Key::Stop),
         (Some('c'), _) | (None, KeyCode::Esc | KeyCode::Char('q')) => Some(Key::Esc),
         (None, KeyCode::Tab) => Some(Key::Tab),
         _ => None,

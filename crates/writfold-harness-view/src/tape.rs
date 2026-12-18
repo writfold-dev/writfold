@@ -11,8 +11,10 @@ use crate::{
     layout::Room,
     line::{Fill, Line, Tone},
     live::{self, Composer},
+    openview,
     picker::{self, Key, Mode, Picker},
     scene::Scene,
+    status::{self, Fields, Held},
     transcript,
 };
 use writfold_harness::{event::View, id::AgentId};
@@ -96,11 +98,37 @@ impl Session {
         self.picker.focus.filter(|_| self.picker.mode == Mode::List)
     }
 
+    /// An opened agent's screen: the breadcrumb, its transcript, then the
+    /// status box and the agent rows (the prompt is the app's).
+    fn open_screen(&self, agent: AgentId, room: Room) -> Vec<Line> {
+        let mut out = vec![openview::crumb(&self.scene, agent, room)];
+        out.extend(transcript::transcript(&self.scene, room, Some(agent)));
+        let roster = self.roster().len();
+        let rows = transcript::transcript(&self.scene, room, Some(agent)).len();
+        let fields = Fields {
+            agents: Some(roster),
+            ..Fields::default()
+        };
+        let name = (self.scene.agents.iter())
+            .find(|row| row.agent == agent)
+            .map_or("agent", |row| row.name.as_str());
+        let doing = openview::doing(name, (1.min(rows), rows, true), rows);
+        out.push(status::first(&fields, room));
+        out.push(status::second(
+            &doing,
+            false,
+            &status::hints(Held::Open),
+            room,
+        ));
+        out.extend(live::agent_rows(&self.scene, room, Some(agent)));
+        out
+    }
+
     /// Everything shown, with one frame painted now.
     pub fn shown(&mut self, room: Room) -> Shown {
         let live = self.frame(room);
         let opened = (self.picker.focus.filter(|_| self.picker.mode == Mode::Open))
-            .map(|agent| transcript::transcript(&self.scene, room, Some(agent)));
+            .map(|agent| self.open_screen(agent, room));
         Shown {
             scrollback: self.scrollback.clone(),
             live,

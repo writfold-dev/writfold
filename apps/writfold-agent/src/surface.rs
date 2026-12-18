@@ -32,6 +32,10 @@ pub enum Outcome {
     Resized,
     Page(Page),
     Pick(PickKey),
+    Click {
+        column: u16,
+        row: u16,
+    },
 }
 
 /// The prompt as last edited, and the footer's two lines.
@@ -103,20 +107,45 @@ impl Surface {
             Input::Resize => Outcome::Resized,
             Input::Page(page) => Outcome::Page(page),
             Input::Pick(key) => Outcome::Pick(key),
+            Input::Click { column, row } => Outcome::Click { column, row },
         }
     }
 
     /// Add the prompt, the status box (its two lines) and `agents` below
-    /// `frame`'s live rows, with the cursor on the prompt.
+    /// `frame`'s live rows, with the cursor on the prompt. `to` names the
+    /// agent a submit goes to while agent rows show.
     pub fn frame(
         &self,
         mut frame: Frame,
         room: Room,
         status: [Line; 2],
         agents: Vec<Line>,
+        to: Option<&str>,
     ) -> Frame {
+        let (rows, cursor) = self.chrome(room, status, agents, to);
+        let top = frame.live.len();
+        frame.live.extend(rows);
+        frame.cursor = Some((top.saturating_add(cursor.0), cursor.1));
+        frame
+    }
+
+    /// The prompt's rules and rows, the status box and the agent rows, and
+    /// where the cursor rests among them: the bottom of every screen.
+    pub fn chrome(
+        &self,
+        room: Room,
+        status: [Line; 2],
+        agents: Vec<Line>,
+        to: Option<&str>,
+    ) -> (Vec<Line>, (usize, usize)) {
         let (width, measure) = (room.width, room.measure);
-        let inner = width.saturating_sub(2);
+        // `❯ To main │ ` while agent rows show; the bare `❯ ` otherwise.
+        let (lead, rest) = match to {
+            Some(name) => (format!("To {name} │ "), format!("To {name} │ ")),
+            None => (String::new(), String::new()),
+        };
+        let gutter: usize = (2_usize).saturating_add(rest.chars().map(measure).sum());
+        let inner = width.saturating_sub(gutter);
         let mut rows = hard_wrap(&self.draft, inner, measure);
         let before = self.draft.get(..self.cursor).unwrap_or_default();
         let (row, column) = caret(before, inner, measure);
@@ -125,22 +154,26 @@ impl Surface {
         }
         let skip = row.saturating_add(1).saturating_sub(PROMPT_ROWS);
         let rule = Line::new(Tone::Faint, "─".repeat(width));
-        frame.live.push(rule.clone());
-        let top = frame.live.len();
+        let mut out = vec![rule.clone()];
+        let top = out.len();
         for (index, text) in rows.into_iter().enumerate().skip(skip).take(PROMPT_ROWS) {
-            let gutter = if index == 0 { "❯ " } else { "  " };
-            frame
-                .live
-                .push(Line::parts(&[(Tone::Accent, gutter), (Tone::Plain, &text)]));
+            let mut line = Line::new(Tone::Accent, if index == 0 { "❯ " } else { "  " });
+            if index == 0 && !lead.is_empty() {
+                line.push(Tone::Dim, &lead);
+            } else {
+                line.push(Tone::Plain, &" ".repeat(rest.chars().map(measure).sum()));
+            }
+            line.push(Tone::Plain, &text);
+            out.push(line);
         }
-        frame.live.push(rule);
-        frame.live.extend(status);
-        frame.live.extend(agents);
-        frame.cursor = Some((
+        out.push(rule);
+        out.extend(status);
+        out.extend(agents);
+        let cursor = (
             top.saturating_add(row.saturating_sub(skip)),
-            column.saturating_add(2),
-        ));
-        frame
+            column.saturating_add(gutter),
+        );
+        (out, cursor)
     }
 }
 
@@ -187,13 +220,59 @@ mod tests {
             room(8),
             bar(8, "idle"),
             Vec::new(),
+            None,
         );
         assert_eq!(frame.live.get(1).map(|l| l.text.as_str()), Some("❯ ab界"));
         assert_eq!(frame.cursor, Some((1, 6)));
         // Six cells of room: a full first row puts the cursor on the next.
-        let frame = typed("abcdef", 6).frame(Frame::default(), room(8), bar(8, "idle"), Vec::new());
+        let frame =
+            typed("abcdef", 6).frame(Frame::default(), room(8), bar(8, "idle"), Vec::new(), None);
         assert_eq!(frame.cursor, Some((2, 2)));
         assert_eq!(frame.live.get(2).map(|l| l.text.as_str()), Some("  "));
+    }
+
+    /// While agent rows show the prompt names who a submit goes to, and the
+    /// draft and the cursor move right by what it takes; with no child it
+    /// is the bare `❯`. A wrapped row is indented under the draft.
+    #[test]
+    fn the_prompt_names_who_a_submit_goes_to() {
+        let surface = typed("go", 2);
+        let with = surface.frame(
+            Frame::default(),
+            room(30),
+            bar(30, "idle"),
+            Vec::new(),
+            Some("main"),
+        );
+        assert_eq!(
+            with.live.get(1).map(|l| l.text.as_str()),
+            Some("❯ To main │ go")
+        );
+        assert_eq!(with.cursor, Some((1, 2 + 10 + 2)));
+        let bare = surface.frame(
+            Frame::default(),
+            room(30),
+            bar(30, "idle"),
+            Vec::new(),
+            None,
+        );
+        assert_eq!(bare.live.get(1).map(|l| l.text.as_str()), Some("❯ go"));
+        let long = typed(&"a".repeat(30), 30).frame(
+            Frame::default(),
+            room(20),
+            bar(20, "idle"),
+            Vec::new(),
+            Some("main"),
+        );
+        assert_eq!(
+            long.live
+                .get(2)
+                .map(|l| l.text.starts_with("            a")),
+            Some(true)
+        );
+        for line in &long.live {
+            assert!(line.text.chars().map(wide).sum::<usize>() <= 20, "{line:?}");
+        }
     }
 
     #[test]
@@ -203,6 +282,7 @@ mod tests {
             room(20),
             bar(20, "a long activity line"),
             Vec::new(),
+            None,
         );
         for line in &frame.live {
             assert!(line.text.chars().map(wide).sum::<usize>() <= 20, "{line:?}");
@@ -212,7 +292,7 @@ mod tests {
     #[test]
     fn agent_rows_sit_below_the_status_box() {
         let agents = vec![Line::new(Tone::Dim, "agent row")];
-        let frame = typed("", 0).frame(Frame::default(), room(40), bar(40, "idle"), agents);
+        let frame = typed("", 0).frame(Frame::default(), room(40), bar(40, "idle"), agents, None);
         assert_eq!(
             frame.live.last().map(|l| l.text.as_str()),
             Some("agent row")
@@ -236,8 +316,13 @@ mod tests {
     #[test]
     fn a_long_prompt_scrolls_to_its_cursor_and_the_footer_stays() {
         let text = "line\n".repeat(20);
-        let frame =
-            typed(&text, text.len()).frame(Frame::default(), room(40), bar(40, "idle"), Vec::new());
+        let frame = typed(&text, text.len()).frame(
+            Frame::default(),
+            room(40),
+            bar(40, "idle"),
+            Vec::new(),
+            None,
+        );
         assert_eq!(frame.live.len(), PROMPT_ROWS + CHROME_ROWS);
         assert_eq!(frame.cursor, Some((PROMPT_ROWS, 2)));
         assert!(frame.live.last().is_some_and(|l| l.text.contains("idle")));

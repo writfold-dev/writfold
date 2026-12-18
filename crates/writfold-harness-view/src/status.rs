@@ -205,6 +205,10 @@ pub enum Pressed {
     Output,
     /// Ctrl+C: clear the draft, or leave.
     Clear,
+    /// `y`, while a stop waits for its answer.
+    Confirm,
+    /// Every other key, which keeps the agent.
+    Decline,
     /// A scrolling key of an opened agent's transcript.
     Scroll,
     /// A key of the picker, in the mode that shows the hint.
@@ -228,6 +232,8 @@ pub enum Held {
     },
     List,
     Open,
+    /// A stop waits for `y`.
+    Confirm,
 }
 
 const fn hint(pressed: &'static [Pressed], text: &'static str) -> Hint {
@@ -258,10 +264,14 @@ pub fn hints(held: Held) -> Vec<Hint> {
             hint(&[Pressed::Pick(Key::Stop)], "x stop"),
             hint(&[Pressed::Pick(Key::Esc)], "esc back"),
         ],
+        Held::Confirm => vec![
+            hint(&[Pressed::Confirm], "y stop"),
+            hint(&[Pressed::Decline], "any other key keeps it"),
+        ],
         Held::Open => vec![
             hint(&[Pressed::Scroll], "↑↓ scroll"),
             hint(&[Pressed::Pick(Key::Tab)], "tab next agent"),
-            hint(&[Pressed::Pick(Key::Stop)], "ctrl+x stop"),
+            hint(&[Pressed::Pick(Key::Stop)], "x stop"),
             hint(&[Pressed::Pick(Key::Esc)], "esc back"),
         ],
     }
@@ -271,7 +281,7 @@ pub fn hints(held: Held) -> Vec<Hint> {
 pub fn mode_of(held: Held) -> Mode {
     match held {
         Held::Prompt { .. } => Mode::Off,
-        Held::List => Mode::List,
+        Held::List | Held::Confirm => Mode::List,
         Held::Open => Mode::Open,
     }
 }

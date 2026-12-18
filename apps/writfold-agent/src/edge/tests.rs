@@ -131,10 +131,22 @@ fn down_on_an_empty_prompt_enters_the_picker_only_while_rows_show() {
         [Input::Pick(_)]
     ));
     shared.set_rows(true);
-    typed(&mut reader, "x");
-    assert!(!matches!(
+    // A draft of two rows: Down moves the cursor to the last row, then
+    // enters the list, and the draft is kept.
+    reader.read(Key::Paste("a\nb".into()));
+    reader.read(key(KeyCode::Up));
+    assert!(matches!(
         reader.read(key(KeyCode::Down))[..],
-        [Input::Pick(_)]
+        [Input::Draft { .. }]
+    ));
+    assert_eq!(
+        reader.read(key(KeyCode::Down)),
+        vec![Input::Pick(Pick::Down)]
+    );
+    assert_eq!(reader.read(key(KeyCode::Esc)), vec![Input::Pick(Pick::Esc)]);
+    assert!(matches!(
+        &reader.read(key(KeyCode::Char('c')))[..],
+        [Input::Draft { text, .. }] if text == "a\nbc"
     ));
     reader.read(ctrl_key('c'));
     assert_eq!(
@@ -149,6 +161,11 @@ fn down_on_an_empty_prompt_enters_the_picker_only_while_rows_show() {
     assert_eq!(
         reader.read(key(KeyCode::Char('x'))),
         vec![Input::Pick(Pick::Stop)]
+    );
+    // After `x` the next key answers: `y` stops, any other keeps.
+    assert_eq!(
+        reader.read(key(KeyCode::Char('z'))),
+        vec![Input::Pick(Pick::Other)]
     );
     assert_eq!(reader.read(key(KeyCode::Char('z'))), vec![]);
     assert_eq!(
@@ -193,7 +210,10 @@ fn pressed(what: Pressed) -> Key {
         Pressed::Pick(PickKey::Enter) => key(KeyCode::Enter),
         Pressed::Pick(PickKey::Esc) => key(KeyCode::Esc),
         Pressed::Pick(PickKey::Tab) => key(KeyCode::Tab),
-        Pressed::Pick(PickKey::Stop) => ctrl_key('x'),
+        Pressed::Pick(PickKey::Stop) => key(KeyCode::Char('x')),
+        Pressed::Confirm => key(KeyCode::Char('y')),
+        Pressed::Decline => key(KeyCode::Char('n')),
+        Pressed::Pick(_) => key(KeyCode::Null),
     }
 }
 
@@ -202,11 +222,14 @@ fn held(held: Held) -> Reader {
     let shared = Arc::new(Shared::default());
     shared.set_rows(true);
     let mut reader = Reader::new(shared);
-    if matches!(held, Held::List | Held::Open) {
+    if matches!(held, Held::List | Held::Open | Held::Confirm) {
         reader.read(key(KeyCode::Down));
     }
     if held == Held::Open {
         reader.read(key(KeyCode::Enter));
+    }
+    if held == Held::Confirm {
+        reader.read(key(KeyCode::Char('x')));
     }
     reader
 }
@@ -226,16 +249,12 @@ fn every_hint_names_a_key_that_acts_in_its_state() {
         },
         Held::List,
         Held::Open,
+        Held::Confirm,
     ];
     for state in states {
         for hint in status::hints(state) {
             for what in hint.pressed {
-                // `x` stops in the list; an opened view takes Ctrl+X.
-                let event = match (state, what) {
-                    (Held::List, Pressed::Pick(PickKey::Stop)) => key(KeyCode::Char('x')),
-                    _ => pressed(*what),
-                };
-                let inputs = held(state).read(event);
+                let inputs = held(state).read(pressed(*what));
                 let acted = inputs.iter().any(|input| match input {
                     Input::Draft { text, .. } => text.is_empty(),
                     _ => true,

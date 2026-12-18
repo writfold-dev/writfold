@@ -28,8 +28,16 @@ pub enum Key {
     Down,
     Enter,
     Esc,
-    /// `x` in the list, `Ctrl+X` in an opened view.
+    /// `x`, in the list and in an opened view: ask to stop the focused
+    /// agent. Only `y` after it stops anything.
     Stop,
+    /// `y` while a stop waits for its answer.
+    Yes,
+    /// Any other key while a stop waits: the agent is kept.
+    Other,
+    /// A press on an agent's row: focus it, open it if it is the focused
+    /// one, or, on the root, go back to it.
+    Click(AgentId),
     /// The next agent, in an opened view.
     Tab,
 }
@@ -85,6 +93,8 @@ pub fn roster(scene: &Scene) -> Vec<(AgentId, usize)> {
 pub struct Picker {
     pub mode: Mode,
     pub focus: Option<AgentId>,
+    /// The agent a stop waits on, fixed by identity when `x` was pressed.
+    pub confirm: Option<AgentId>,
 }
 
 impl Default for Picker {
@@ -93,6 +103,7 @@ impl Default for Picker {
         Picker {
             mode: Mode::Off,
             focus: None,
+            confirm: None,
         }
     }
 }
@@ -114,7 +125,15 @@ impl Picker {
                 .min(roster.len().saturating_sub(1));
             roster.get(to).copied()
         };
-        let mut action = None;
+        if let Some(target) = self.confirm.take() {
+            // The answer to a stop: `y` stops the agent asked about, if it
+            // is still shown; any other key keeps it. Nothing else moves.
+            return (key == Key::Yes && roster.contains(&target)).then_some(Action::Stop(target));
+        }
+        if let Key::Click(agent) = key {
+            self.click(agent, roster);
+            return None;
+        }
         match (self.mode, key) {
             (Mode::Off, Key::Down) => {
                 // Start on the first child: the root is the prompt's agent.
@@ -126,7 +145,7 @@ impl Picker {
                 let next = at.map_or(0, |at| at.saturating_add(1) % roster.len());
                 self.focus = roster.get(next).copied();
             }
-            (Mode::List | Mode::Open, Key::Stop) => action = self.focus.map(Action::Stop),
+            (Mode::List | Mode::Open, Key::Stop) => self.confirm = self.focus,
             _ => {}
         }
         self.mode = after(self.mode, key);
@@ -135,7 +154,27 @@ impl Picker {
             // A focused agent that is no longer shown gives way to the root.
             _ => (self.focus.filter(|focus| roster.contains(focus))).or(roster.first().copied()),
         };
-        action
+        None
+    }
+
+    /// A press on a row: the root takes the operator back to it; another
+    /// agent is focused, and opened by a press on the focused one.
+    fn click(&mut self, agent: AgentId, roster: &[AgentId]) {
+        if !roster.contains(&agent) {
+            return;
+        }
+        if roster.first() == Some(&agent) {
+            *self = Picker::default();
+        } else if self.mode == Mode::List && self.focus == Some(agent) {
+            self.mode = Mode::Open;
+        } else {
+            self.mode = if self.mode == Mode::Open {
+                Mode::Open
+            } else {
+                Mode::List
+            };
+            self.focus = Some(agent);
+        }
     }
 
     /// The roster changed: with nothing left to show, the picker closes.

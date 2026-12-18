@@ -7,7 +7,9 @@
 //! [`PASS_TIME`] of engine work before it paints, and sleeps on the queue
 //! with no timer when nothing is due, so an idle session wakes for nothing.
 use crate::editor::Draft;
-use crossterm::event::{self, Event as Key, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+use crossterm::event::{
+    self, Event as Key, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
+};
 use pick::Shared;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, SyncSender};
@@ -53,6 +55,8 @@ pub enum Input {
     Page(Page),
     /// A key for the agent picker.
     Pick(PickKey),
+    /// A press of the left mouse button, in the terminal's cells.
+    Click { column: u16, row: u16 },
 }
 
 /// The editor's side of the input thread: the prompt, and whether the
@@ -64,6 +68,8 @@ pub struct Reader {
     /// Where the picker is, followed from the keys it was sent (only its
     /// mode is used here).
     pick: Picker,
+    /// A stop waits for its answer: the next key is `y` or not.
+    confirming: bool,
     shared: Arc<Shared>,
 }
 
@@ -97,6 +103,7 @@ impl Reader {
 
     fn pick(&mut self, key: Option<PickKey>) -> Vec<Input> {
         key.map_or_else(Vec::new, |key| {
+            self.confirming = key == PickKey::Stop;
             self.pick.mode = picker::after(self.pick.mode, key);
             vec![Input::Pick(key)]
         })
@@ -106,6 +113,15 @@ impl Reader {
     fn picking(&mut self, key: &KeyEvent) -> Option<Vec<Input>> {
         if self.shared.take_closed() {
             self.pick = Picker::default();
+            self.confirming = false;
+        }
+        if let Some(mode) = self.shared.take_moved() {
+            self.pick.mode = mode;
+            self.confirming = false;
+        }
+        if self.confirming && self.pick.mode != Mode::Off {
+            self.confirming = false;
+            return Some(vec![Input::Pick(pick::answer(key))]);
         }
         match self.pick.mode {
             Mode::List => Some(self.pick(pick::list(key))),
@@ -121,7 +137,7 @@ impl Reader {
             },
             Mode::Off => {
                 let enters = key.code == KeyCode::Down && key.modifiers.is_empty();
-                (enters && self.draft.text().is_empty() && self.shared.rows())
+                (enters && self.draft.on_last_row() && self.shared.rows())
                     .then(|| self.pick(Some(PickKey::Down)))
             }
         }
@@ -190,6 +206,12 @@ impl Reader {
                 vec![self.draft()]
             }
             Key::Resize(..) => vec![Input::Resize],
+            Key::Mouse(mouse) if mouse.kind == MouseEventKind::Down(MouseButton::Left) => {
+                vec![Input::Click {
+                    column: mouse.column,
+                    row: mouse.row,
+                }]
+            }
             _ => Vec::new(),
         }
     }

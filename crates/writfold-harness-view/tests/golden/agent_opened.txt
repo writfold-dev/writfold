@@ -10,11 +10,21 @@ B|❯ go
  :aaggSSSS          ddddddd
  |    ○ tester      writing · 3.2k tokens
  :aa  ffmmmmmm      dddddddfffddddddddddd
-== opened (2 rows)
+== opened (7 rows)
+ |main › tester · writing
+ :ddddfffmmmmmmfffddddddd
  |● Run(cargo test -p harbor timeout)
  :mmSSS
  |● running the timeout tests
  :aa
+ |╭─ 2 agents
+ :fffdddddddd
+ |╰─ » tester · rows 1–2 of 2, following · ↑↓ scroll · tab next agent · x stop · esc back
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ● main          writing
+ :aaggSSSS          ddddddd
+F|❯   ○ tester      writing · 3.2k tokens
+ :aa  ffmmmmmm      dddddddfffddddddddddd
 == pager (4 rows)
 B|❯ go
  :ddSS
@@ -36,11 +46,21 @@ B|❯ go
  :aaggSSSS          ddddddd
  |    ○ tester      writing · 3.2k tokens
  :aa  ffmmmmmm      dddddddfffddddddddddd
-== opened (2 rows)
+== opened (7 rows)
+ |main › tester · writing
+ :ddddfffmmmmmmfffddddddd
  |● Run(cargo test -p harbor timeout)
  :mmSSS
  |● running the timeout tests
  :aa
+ |╭─ 2 agents
+ :fffdddddddd
+ |╰─ » tester · rows 1–2 of 2, following · ↑↓ scroll
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddd
+ |  ● main          writing
+ :aaggSSSS          ddddddd
+F|❯   ○ tester      writing · 3.2k tokens
+ :aa  ffmmmmmm      dddddddfffddddddddddd
 == pager (4 rows)
 B|❯ go
  :ddSS
@@ -62,11 +82,21 @@ B|> go
  :aaggSSSS          ddddddd
  |    o tester      writing - 3.2k tokens
  :aa  ffmmmmmm      dddddddfffddddddddddd
-== opened (2 rows)
+== opened (7 rows)
+ |main > tester - writing
+ :ddddfffmmmmmmfffddddddd
  |* Run(cargo test -p harbor timeout)
  :mmSSS
  |* running the timeout tests
  :aa
+ |+- 2 agents
+ :fffdddddddd
+ |+- > tester - rows 1-2 of 2, following - up/down scroll - tab next agent - x stop - esc back
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  * main          writing
+ :aaggSSSS          ddddddd
+F|>   o tester      writing - 3.2k tokens
+ :aa  ffmmmmmm      dddddddfffddddddddddd
 == pager (4 rows)
 B|> go
  :ddSS
