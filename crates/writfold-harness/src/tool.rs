@@ -143,6 +143,12 @@ pub trait Tool {
     /// Run the call. `progress` receives output as it is produced; it is a
     /// view of the work, never the evidence.
     fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome;
+    /// The operator stopped the call while it ran (#529): end the work it
+    /// started, every descendant included. Called from the edge's
+    /// supervisor, possibly while [`Tool::run`] is blocked on another
+    /// thread, so it takes `&self` and must not wait for `run`. A tool with
+    /// nothing running has nothing to do.
+    fn cancel(&self, _call: &Call) {}
 }
 
 #[cfg(test)]

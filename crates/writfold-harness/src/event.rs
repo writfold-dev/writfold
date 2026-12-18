@@ -80,6 +80,11 @@ pub enum Command {
     /// Run this call. Only the engine can make the permit, and only when
     /// the proved turn kernel answered `Dispatch` for it (#464).
     Dispatch { permit: Permit },
+    /// End the work of a call that was running when its turn was
+    /// interrupted (#529). The call is already closed as uncertain; this
+    /// only tells the edge to stop the process, which ends its descendants
+    /// with it. Not a result: nothing is recorded or released for it.
+    Cancel { call: Call },
     /// Tell the presentation.
     Show(View),
 }

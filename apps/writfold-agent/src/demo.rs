@@ -157,8 +157,11 @@ fn pass(
         }
         if waiting.is_empty() {
             let now_ms = u64::try_from(now.as_millis()).unwrap_or(u64::MAX);
-            // Time enters the engine as an event, like everything else.
-            session.engine.step(Event::Tick { now_ms });
+            // Time enters the engine as an event through the driver's queue,
+            // like everything else, so what a tick causes is carried out.
+            if !session.driver.idle() {
+                session.driver.push_time(now_ms);
+            }
             match session.pump() {
                 Some(views) => views.into_iter().for_each(|view| pieces(view, waiting)),
                 None => return true,

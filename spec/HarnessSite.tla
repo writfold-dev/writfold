@@ -38,13 +38,15 @@
 (* never makes a site undecided: a crashed policy worker stalls the turn), *)
 (* ReleaseFirst (a result is released before its record), RedispatchLate   *)
 (* (a late result is answered by running the call again).                 *)
+(* NoCancel (Cancel = FALSE: an interrupt orders nothing) breaks           *)
+(* QuietAfterCancel's premise: the call it closed keeps running.          *)
 (* Probe LateAfterInterrupt: a result returning after an interrupt is      *)
 (* kept as history and not released (the state is reachable).             *)
 (***************************************************************************)
 EXTENDS Naturals, Sequences, FiniteSets
 
 CONSTANTS MaxPrompts, MaxCalls, Limit, MaxWorkerCrashes,
-          Bind, Deadline, ReleaseFirst, RedispatchLate
+          Bind, Deadline, ReleaseFirst, RedispatchLate, Cancel, ObeyCancel
 
 ASSUME Bind \in {"token", "site-call", "site"}
 
@@ -61,13 +63,14 @@ VARIABLES
   inflight,                   \* answers not yet seen by the engine
   wcrashes, wdead,            \* the policy worker
   running,                    \* calls the tool worker is running
+  cancelled,                  \* calls closed as uncertain by an interrupt (#529)
   dispatches,                 \* how often each call was dispatched
   recorded, released, kept,   \* calls recorded, released, kept as history
   effects, accepted,          \* ghost histories
   prompts, nextCall
 
 vars == <<phase, cur, blocked, site, tok, asked, late, asks, said, inflight,
-          wcrashes, wdead, running, dispatches, recorded, released, kept,
+          wcrashes, wdead, running, cancelled, dispatches, recorded, released, kept,
           effects, accepted, prompts, nextCall>>
 
 Answer(f, s, c, d) == [for |-> f, site |-> s, call |-> c, d |-> d]
@@ -81,7 +84,7 @@ TypeOK ==
   /\ tok \in Nat
   /\ asked \in BOOLEAN /\ late \in BOOLEAN
   /\ wdead \in BOOLEAN /\ wcrashes \in 0..MaxWorkerCrashes
-  /\ running \subseteq Calls
+  /\ running \subseteq Calls /\ cancelled \subseteq Calls
   /\ dispatches \in [Calls -> Nat]
   /\ recorded \subseteq Calls /\ released \subseteq Calls /\ kept \subseteq Calls
   /\ inflight \subseteq said
@@ -91,7 +94,7 @@ Init ==
   /\ site = "none" /\ tok = 0 /\ asked = FALSE /\ late = FALSE
   /\ asks = <<>> /\ said = {} /\ inflight = {}
   /\ wcrashes = 0 /\ wdead = FALSE
-  /\ running = {} /\ dispatches = [c \in Calls |-> 0]
+  /\ running = {} /\ cancelled = {} /\ dispatches = [c \in Calls |-> 0]
   /\ recorded = {} /\ released = {} /\ kept = {}
   /\ effects = {} /\ accepted = {}
   /\ prompts = 0 /\ nextCall = 0
@@ -107,12 +110,12 @@ Consult(s, c) ==
 End ==
   /\ phase' = "Idle" /\ cur' = 0 /\ blocked' = 0
   /\ site' = "none" /\ asked' = FALSE /\ late' = FALSE
-  /\ UNCHANGED <<tok, asks>>
+  /\ UNCHANGED <<cancelled, tok, asks>>
 
 (* The engine stops waiting and goes on with a model request. *)
 ToModel ==
   /\ phase' = "Model" /\ site' = "none" /\ asked' = FALSE /\ late' = FALSE
-  /\ UNCHANGED <<tok, asks>>
+  /\ UNCHANGED <<cancelled, tok, asks>>
 
 -----------------------------------------------------------------------------
 (* The operator and the model. *)
@@ -122,7 +125,7 @@ Prompt ==
   /\ prompts' = prompts + 1
   /\ phase' = "Opening" /\ cur' = 0 /\ blocked' = 0
   /\ Consult("prompt-submit", 0)
-  /\ UNCHANGED <<said, inflight, wcrashes, wdead, running, dispatches,
+  /\ UNCHANGED <<cancelled, said, inflight, wcrashes, wdead, running, dispatches,
                  recorded, released, kept, effects, accepted, nextCall>>
 
 Wants ==
@@ -130,21 +133,29 @@ Wants ==
   /\ nextCall' = nextCall + 1 /\ cur' = nextCall + 1
   /\ phase' = "Judging"
   /\ Consult("pre-tool", nextCall + 1)
-  /\ UNCHANGED <<blocked, said, inflight, wcrashes, wdead, running,
+  /\ UNCHANGED <<cancelled, blocked, said, inflight, wcrashes, wdead, running,
                  dispatches, recorded, released, kept, effects, accepted, prompts>>
 
 Done ==
   /\ phase = "Model"
   /\ phase' = "Stopping" /\ cur' = 0
   /\ Consult("stop", 0)
-  /\ UNCHANGED <<blocked, said, inflight, wcrashes, wdead, running,
+  /\ UNCHANGED <<cancelled, blocked, said, inflight, wcrashes, wdead, running,
                  dispatches, recorded, released, kept, effects, accepted,
                  prompts, nextCall>>
 
+(* Interrupting a running call (#529): the engine closes it as uncertain   *)
+(* and orders `Command::Cancel`. A worker that obeys ends the call at once  *)
+(* (the edge kills the sandbox, and with it every descendant); one that     *)
+(* ignores the order leaves it running, and its late result is only kept.  *)
 Interrupt ==
   /\ phase # "Idle"
   /\ End
-  /\ UNCHANGED <<said, inflight, wcrashes, wdead, running, dispatches,
+  /\ IF phase = "Running"
+       THEN /\ cancelled' = cancelled \cup {cur}
+            /\ running' = IF Cancel /\ ObeyCancel THEN running \ {cur} ELSE running
+       ELSE UNCHANGED <<cancelled, running>>
+  /\ UNCHANGED <<said, inflight, wcrashes, wdead, dispatches,
                  recorded, released, kept, effects, accepted, prompts, nextCall>>
 
 (* The operator answers an `ask` for the exact call being judged. *)
@@ -157,10 +168,10 @@ OperatorAnswers(d) ==
             /\ running' = running \cup {cur}
             /\ dispatches' = [dispatches EXCEPT ![cur] = @ + 1]
             /\ effects' = effects \cup {Effect("dispatch", tok, cur)}
-            /\ UNCHANGED <<tok, asks, cur>>
+            /\ UNCHANGED <<cancelled, tok, asks, cur>>
        ELSE /\ ToModel /\ cur' = 0
-            /\ UNCHANGED <<running, dispatches, effects>>
-  /\ UNCHANGED <<blocked, inflight, wcrashes, wdead, recorded, released, kept,
+            /\ UNCHANGED <<cancelled, running, dispatches, effects>>
+  /\ UNCHANGED <<cancelled, blocked, inflight, wcrashes, wdead, recorded, released, kept,
                  prompts, nextCall>>
 
 -----------------------------------------------------------------------------
@@ -173,14 +184,14 @@ WorkerAnswers(t, d) ==
   /\ LET a == Answer(t, asks[t].site, asks[t].call, d)
      IN /\ said' = said \cup {a}
         /\ inflight' = inflight \cup {a}
-  /\ UNCHANGED <<phase, cur, blocked, site, tok, asked, late, asks, wcrashes,
+  /\ UNCHANGED <<cancelled, phase, cur, blocked, site, tok, asked, late, asks, wcrashes,
                  wdead, running, dispatches, recorded, released, kept, effects,
                  accepted, prompts, nextCall>>
 
 WorkerCrashes ==
   /\ ~wdead /\ wcrashes < MaxWorkerCrashes
   /\ wdead' = TRUE /\ wcrashes' = wcrashes + 1
-  /\ UNCHANGED <<phase, cur, blocked, site, tok, asked, late, asks, said,
+  /\ UNCHANGED <<cancelled, phase, cur, blocked, site, tok, asked, late, asks, said,
                  inflight, running, dispatches, recorded, released, kept,
                  effects, accepted, prompts, nextCall>>
 
@@ -200,21 +211,21 @@ Apply(d) ==
   CASE phase = "Opening" ->
          IF d = "Pass"
            THEN /\ ToModel /\ effects' = effects \cup {Effect("request", tok, 0)}
-                /\ UNCHANGED <<cur, blocked, running, dispatches, recorded, released>>
-           ELSE /\ End /\ UNCHANGED <<effects, running, dispatches, recorded, released>>
+                /\ UNCHANGED <<cancelled, cur, blocked, running, dispatches, recorded, released>>
+           ELSE /\ End /\ UNCHANGED <<cancelled, effects, running, dispatches, recorded, released>>
     [] phase = "Judging" ->
         (CASE d = "Pass" ->
                 /\ phase' = "Running" /\ site' = "none" /\ late' = FALSE /\ asked' = FALSE
                 /\ running' = running \cup {cur}
                 /\ dispatches' = [dispatches EXCEPT ![cur] = @ + 1]
                 /\ effects' = effects \cup {Effect("dispatch", tok, cur)}
-                /\ UNCHANGED <<tok, asks, cur, blocked, recorded, released>>
+                /\ UNCHANGED <<cancelled, tok, asks, cur, blocked, recorded, released>>
            [] d = "Deny" ->
                 /\ ToModel /\ cur' = 0
-                /\ UNCHANGED <<blocked, effects, running, dispatches, recorded, released>>
+                /\ UNCHANGED <<cancelled, blocked, effects, running, dispatches, recorded, released>>
            [] d = "Ask" ->
                 /\ asked' = TRUE /\ late' = FALSE
-                /\ UNCHANGED <<phase, cur, blocked, site, tok, asks, effects,
+                /\ UNCHANGED <<cancelled, phase, cur, blocked, site, tok, asks, effects,
                                running, dispatches, recorded, released>>)
     [] phase = "Settling" ->
          IF d = "Pass"
@@ -222,16 +233,16 @@ Apply(d) ==
                 /\ recorded' = recorded \cup {cur}
                 /\ released' = released \cup {cur}
                 /\ effects' = effects \cup {Effect("release", tok, cur)}
-                /\ UNCHANGED <<blocked, running, dispatches>>
-           ELSE /\ End /\ UNCHANGED <<effects, running, dispatches, recorded, released>>
+                /\ UNCHANGED <<cancelled, blocked, running, dispatches>>
+           ELSE /\ End /\ UNCHANGED <<cancelled, effects, running, dispatches, recorded, released>>
     [] phase = "Stopping" ->
          IF d = "Pass"
            THEN /\ End /\ effects' = effects \cup {Effect("settle", tok, 0)}
-                /\ UNCHANGED <<running, dispatches, recorded, released>>
+                /\ UNCHANGED <<cancelled, running, dispatches, recorded, released>>
            ELSE IF blocked < Limit
              THEN /\ ToModel /\ blocked' = blocked + 1 /\ cur' = 0
-                  /\ UNCHANGED <<effects, running, dispatches, recorded, released>>
-             ELSE /\ End /\ UNCHANGED <<effects, running, dispatches, recorded, released>>
+                  /\ UNCHANGED <<cancelled, effects, running, dispatches, recorded, released>>
+             ELSE /\ End /\ UNCHANGED <<cancelled, effects, running, dispatches, recorded, released>>
 
 Deliver(a) ==
   /\ a \in inflight
@@ -239,16 +250,16 @@ Deliver(a) ==
   /\ IF Match(a)
        THEN /\ accepted' = accepted \cup {[for |-> a.for, cur |-> tok]}
             /\ Apply(a.d)
-       ELSE /\ UNCHANGED <<phase, cur, blocked, site, tok, asked, late, asks,
+       ELSE /\ UNCHANGED <<cancelled, phase, cur, blocked, site, tok, asked, late, asks,
                            running, dispatches, recorded, released, effects, accepted>>
-  /\ UNCHANGED <<said, wcrashes, wdead, kept, prompts, nextCall>>
+  /\ UNCHANGED <<cancelled, said, wcrashes, wdead, kept, prompts, nextCall>>
 
 (* The clock passes the deadline of the consult being waited on. An ask    *)
 (* waits for the operator and has no deadline.                             *)
 Tick ==
   /\ site # "none" /\ ~asked /\ ~late
   /\ late' = TRUE
-  /\ UNCHANGED <<phase, cur, blocked, site, tok, asked, asks, said, inflight,
+  /\ UNCHANGED <<cancelled, phase, cur, blocked, site, tok, asked, asks, said, inflight,
                  wcrashes, wdead, running, dispatches, recorded, released, kept,
                  effects, accepted, prompts, nextCall>>
 
@@ -263,7 +274,7 @@ Expire ==
             IF blocked < Limit
               THEN ToModel /\ blocked' = blocked + 1 /\ cur' = 0
               ELSE End
-  /\ UNCHANGED <<said, inflight, wcrashes, wdead, running, dispatches, recorded,
+  /\ UNCHANGED <<cancelled, said, inflight, wcrashes, wdead, running, dispatches, recorded,
                  released, kept, effects, accepted, prompts, nextCall>>
 
 -----------------------------------------------------------------------------
@@ -277,22 +288,22 @@ Return(c) ==
                    /\ ToModel /\ cur' = 0
                    /\ released' = released \cup {c}
                    /\ effects' = effects \cup {Effect("release", tok, c)}
-                   /\ UNCHANGED <<blocked, dispatches, recorded, kept>>
+                   /\ UNCHANGED <<cancelled, blocked, dispatches, recorded, kept>>
               ELSE /\ running' = running \ {c}
                    /\ phase' = "Settling"
                    /\ Consult("post-tool", c)
-                   /\ UNCHANGED <<cur, blocked, dispatches, recorded, released,
+                   /\ UNCHANGED <<cancelled, cur, blocked, dispatches, recorded, released,
                                   kept, effects>>
        ELSE \* A late result: the turn has moved past this call.
             IF RedispatchLate
               THEN /\ dispatches' = [dispatches EXCEPT ![c] = @ + 1]
-                   /\ UNCHANGED <<running, phase, cur, blocked, site, tok, asked,
+                   /\ UNCHANGED <<cancelled, running, phase, cur, blocked, site, tok, asked,
                                   late, asks, recorded, released, kept, effects>>
               ELSE /\ running' = running \ {c}
                    /\ kept' = kept \cup {c}
-                   /\ UNCHANGED <<phase, cur, blocked, site, tok, asked, late, asks,
+                   /\ UNCHANGED <<cancelled, phase, cur, blocked, site, tok, asked, late, asks,
                                   dispatches, recorded, released, effects>>
-  /\ UNCHANGED <<said, inflight, wcrashes, wdead, accepted, prompts, nextCall>>
+  /\ UNCHANGED <<cancelled, said, inflight, wcrashes, wdead, accepted, prompts, nextCall>>
 
 -----------------------------------------------------------------------------
 
@@ -350,6 +361,11 @@ LateNeverReleased == kept \cap released = {}
 
 (* Liveness: every turn ends, even with the policy worker dead. *)
 TurnsEnd == (phase # "Idle") ~> (phase = "Idle")
+
+(* With a worker that obeys a cancel, no call closed by an interrupt is   *)
+(* left running:                                                            *)
+(* nothing it does can happen after the cancel (#529). Mutant NoCancel.   *)
+QuietAfterCancel == ObeyCancel => (cancelled \cap running = {})
 
 (* Probe target: a late result was kept. Expected to be violated. *)
 NoLateResult == kept = {}

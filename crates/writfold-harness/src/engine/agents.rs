@@ -61,6 +61,7 @@ impl Engine {
                 last_text: String::new(),
                 tokens: 0,
                 prompt: None,
+                stopped: Vec::new(),
             },
         );
         self.mail.open(agent);
