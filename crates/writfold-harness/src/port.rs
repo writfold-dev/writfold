@@ -1,8 +1,8 @@
-//! The three things the engine cannot do itself. The edge implements
-//! them: a provider client, Core's policy in process, and tool adapters.
+//! What the engine cannot do itself. The edge implements it: a provider
+//! client, Core's policy in process, tool adapters and the journal.
 //! The mocks in [`crate::mock`] implement them with canned answers.
 use crate::{
-    event::Released,
+    event::{Event, Released},
     id::AgentId,
     site::{Site, Verdict},
     tool::{Call, Kind, Outcome, Tool},
@@ -47,4 +47,15 @@ pub trait Policy {
 /// The tools a session has. A name outside it cannot be dispatched.
 pub trait Tools {
     fn find(&self, name: &str) -> Option<&dyn Tool>;
+}
+
+/// The session journal (#470): every event the engine applied and, for
+/// each dispatched call, an intent written and synced before it runs.
+/// It lives outside the KB and every tracked root. Once a write fails the
+/// journal is incomplete, and every later intent must fail too.
+pub trait Journal {
+    /// The engine is about to apply `event`.
+    fn applied(&mut self, event: &Event) -> Result<(), String>;
+    /// `call` is about to run: its intent is durable when this returns `Ok`.
+    fn intent(&mut self, call: &Call) -> Result<(), String>;
 }

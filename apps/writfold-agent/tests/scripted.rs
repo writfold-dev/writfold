@@ -257,3 +257,58 @@ fn a_stop_still_owed_after_the_limit_ends_unsettled_and_says_so() -> TestResult 
     assert_eq!(draft["last_message"], "Still done.");
     Ok(())
 }
+
+/// The journal of `session` in a world (#470).
+fn journal_of(kb: &Path, session: &str) -> PathBuf {
+    kb.join(".git/writfold/journal")
+        .join(format!("session-{session}.jsonl"))
+}
+
+fn intents(text: &str) -> Vec<u64> {
+    text.lines()
+        .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+        .filter_map(|line| line["intent"]["call"].as_u64())
+        .collect()
+}
+
+#[test]
+fn a_crash_after_an_intent_resumes_with_the_call_uncertain_and_never_rerun() -> TestResult {
+    let (kb, run) = world("journal")?;
+    let (_, code) = agent(&kb, &run, "s-j")?;
+    assert_eq!(code, 0);
+    let at = journal_of(&kb, "s-j");
+    let whole = std::fs::read_to_string(&at)?;
+    let first = *intents(&whole).first().ok_or("no intent journaled")?;
+    // The crash: the journal ends right after the first intent.
+    let cut = whole
+        .lines()
+        .position(|line| line.contains("\"intent\""))
+        .ok_or("no intent line")?;
+    let kept: Vec<&str> = whole.lines().take(cut + 1).collect();
+    std::fs::write(&at, kept.join("\n") + "\n")?;
+    let (said, _) = agent(&kb, &run, "s-j")?;
+    // The config read was refused first, so the first call that ran is the guidelines read.
+    in_order(
+        &said,
+        &[
+            "resumed ",
+            &format!("uncertain: call {first} read docs/rust.md"),
+        ],
+    );
+    let after = std::fs::read_to_string(&at)?;
+    let ran: Vec<u64> = intents(&after)
+        .into_iter()
+        .filter(|call| *call == first)
+        .collect();
+    assert_eq!(ran, [first], "an uncertain call ran again\n{said}");
+    assert!(
+        after.contains("\"interrupt\""),
+        "the open turn was not closed\n{said}"
+    );
+    // A damaged line in the middle: the history is unknown and nothing starts.
+    std::fs::write(&at, format!("{{broken\n{after}"))?;
+    let (said, code) = agent(&kb, &run, "s-j")?;
+    assert_ne!(code, 0);
+    assert!(said.contains("its history is unknown"), "{said}");
+    Ok(())
+}

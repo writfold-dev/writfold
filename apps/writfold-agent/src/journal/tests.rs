@@ -1,0 +1,141 @@
+//! The journal file: every event kind reads back as written, a torn last
+//! line is left out, a damaged line makes the history unknown, and a
+//! failed write refuses every later intent.
+use super::*;
+use writfold_core::{extent::Lines, guard::Decision};
+use writfold_harness::{
+    id::{AgentId, Consult},
+    site::{Injection, Site, Verdict},
+    tool::{Coverage, Kind, Outcome, Receipt, Status},
+};
+
+type TestResult = Result<(), String>;
+
+fn scratch(name: &str) -> PathBuf {
+    std::env::temp_dir().join(format!("writfold-journal-{}-{name}", std::process::id()))
+}
+
+fn every_kind() -> Vec<Event> {
+    let agent = AgentId(2);
+    let outcome = Outcome {
+        status: Status::Ok,
+        text: "fn main() {}\n".into(),
+        receipt: Receipt {
+            record: Some("ledger:read src/main.rs".into()),
+            source: Some("src/main.rs@4f2a91c#L1-L1".into()),
+            coverage: Coverage::Partial { left: 3 },
+            lines: Some(Lines {
+                first: 1,
+                returned: 1,
+                total: 4,
+            }),
+        },
+    };
+    vec![
+        Event::Tick { now_ms: 17 },
+        Event::Prompt {
+            agent,
+            text: "go \"now\"".into(),
+        },
+        Event::Verdict {
+            agent,
+            site: Site::PreTool,
+            consult: Consult(9),
+            call: Some(CallId(4)),
+            verdict: Verdict {
+                decision: Decision::Deny,
+                reason: "owes a read".into(),
+                fix: Some("read docs/rust.md".into()),
+                injected: vec![Injection {
+                    source: "skill:rust".into(),
+                    text: "…".into(),
+                    required: true,
+                }],
+                record: None,
+            },
+        },
+        Event::ModelText {
+            agent,
+            text: "ok".into(),
+        },
+        Event::ModelCall {
+            agent,
+            tool: "read".into(),
+            kind: Kind::Read,
+            subject: "src/main.rs".into(),
+            args: "L1".into(),
+        },
+        Event::ModelDone { agent },
+        Event::ToolOutput {
+            call: CallId(4),
+            chunk: "x".into(),
+        },
+        Event::ToolReturned {
+            call: CallId(4),
+            outcome,
+        },
+        Event::Interrupt { agent },
+    ]
+}
+
+#[test]
+fn every_event_reads_back_as_written() -> TestResult {
+    let at = scratch("round");
+    let _ = std::fs::remove_file(&at);
+    let mut journal = FileJournal::open(&at)?;
+    for event in every_kind() {
+        journal.applied(&event)?;
+    }
+    let call = Call {
+        id: CallId(4),
+        agent: AgentId(2),
+        tool: "read".into(),
+        kind: Kind::Read,
+        subject: "src/main.rs".into(),
+        args: String::new(),
+    };
+    journal.intent(&call)?;
+    let read = read(&at)?.ok_or("no journal")?;
+    assert_eq!(read.events, every_kind());
+    assert_eq!(
+        read.intents,
+        [(CallId(4), "read".into(), "src/main.rs".into())]
+    );
+    assert!(!read.torn);
+    std::fs::remove_file(&at).map_err(|why| why.to_string())
+}
+
+#[test]
+fn a_torn_last_line_is_left_out_and_a_damaged_line_is_refused() -> TestResult {
+    let at = scratch("torn");
+    let good = codec::applied(&Event::Tick { now_ms: 1 }).to_string();
+    std::fs::write(&at, format!("{good}\n{{\"intent\": {{\"call\"")).map_err(|e| e.to_string())?;
+    let read = read(&at)?.ok_or("no journal")?;
+    assert_eq!(read.events.len(), 1);
+    assert!(read.intents.is_empty() && read.torn);
+    std::fs::write(&at, format!("{{broken\n{good}\n")).map_err(|e| e.to_string())?;
+    assert!(super::read(&at).is_err_and(|why| why.contains("line 1")));
+    assert!(super::read(&scratch("absent"))?.is_none());
+    std::fs::remove_file(&at).map_err(|why| why.to_string())
+}
+
+#[test]
+fn after_a_failed_write_no_intent_is_accepted() -> TestResult {
+    // Writes to /dev/full fail with no space left.
+    let mut journal = FileJournal::open(Path::new("/dev/full"))?;
+    assert!(journal.applied(&Event::Tick { now_ms: 1 }).is_err());
+    let call = Call {
+        id: CallId(1),
+        agent: AgentId::MAIN,
+        tool: "read".into(),
+        kind: Kind::Read,
+        subject: "a".into(),
+        args: String::new(),
+    };
+    assert!(
+        journal
+            .intent(&call)
+            .is_err_and(|why| why.contains("earlier write"))
+    );
+    Ok(())
+}

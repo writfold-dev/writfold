@@ -39,6 +39,27 @@ status: ended with work owed; next: writfold kb find
 
 A checkpoint draft (`<KB git dir>/writfold/drafts/<session>.json`, Core's draft writer) is written at every stop with the turn's text, before a context cut, and when the session ends, with how it ended (`settled`, `unsettled`, `declined`, `held`, `interrupted`). A draft that cannot be written refuses the stop. A draft is never a checkpoint: `writfold kb checkpoint --from-draft` decides. A call that was running when a turn is interrupted is shown as uncertain, not done: nothing was recorded for it.
 
+## The journal and resume
+
+Every session keeps a journal (#470): one JSON line per event the engine
+applied and, before each call runs, an intent line, written and synced
+first. It lives in the repository's private Git directory,
+`.git/writfold/journal/session-<id>.jsonl`, outside the KB and every
+tracked root, and is never shared.
+
+- A call runs only after its intent is durable. If any journal write
+  fails, the journal is incomplete for the rest of the session and no
+  further call runs; each one returns `not run: its intent could not be
+  journaled`.
+- Starting a session with the ID of one that has a journal resumes it: the
+  events are replayed through the engine, which runs nothing, and the
+  transcript is shown again. A call with an intent and no return prints
+  `uncertain: call N TOOL SUBJECT may have taken effect; it is not run
+  again`. A turn left in progress is closed by an interrupt. To try an
+  uncertain call again, ask again: that is a new call.
+- A last line cut short by a crash is left out and said so. A damaged
+  line anywhere else refuses the start: the history is unknown.
+
 ## The trailer
 
 Every result ends with one line the host writes after the tool returned:

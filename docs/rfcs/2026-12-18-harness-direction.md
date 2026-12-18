@@ -561,3 +561,12 @@ in-process subagents work (#458 after #478). Verus was dropped (owner,
   judged pre-tool p50 6.9 to 7.4 ms, p95 11.2 to 11.9 ms; post-tool p95
   51 to 83 µs; stop p95 109 to 162 µs. All within the budget. The 216 ms
   first reported for the judged path was a debug build.
+- 2026-12-18: The journal (#470) landed as append-only JSONL in the private
+  Git directory with intent synced before dispatch, replay through
+  `Engine::step` and resume that never dispatches. Resume adds no decision:
+  "uncertain" is the journal's own definition (an intent with no return,
+  `spec/HarnessJournal.tla`) and an open turn is closed by the proved
+  interrupt. #452's per-attempt `effect::recover` is not on `main` yet;
+  when it lands it replaces `replay::uncertain` as the rule used on
+  resume. Whether the hash-chained SQLite grammar is still needed waits
+  for evidence from use, as #470 asks.

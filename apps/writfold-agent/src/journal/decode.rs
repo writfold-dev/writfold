@@ -1,0 +1,172 @@
+//! Reading journal lines back (#470). A line that does not parse is not
+//! guessed at: the reader says where the journal stops being readable.
+use serde_json::Value;
+use writfold_core::{extent::Lines, guard::Decision};
+use writfold_harness::{
+    event::Event,
+    id::{AgentId, CallId, Consult},
+    site::{Injection, Site, Verdict},
+    tool::{Coverage, Outcome, Receipt, Status},
+};
+
+/// One journal line.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Line {
+    Applied(Event),
+    Intent {
+        call: CallId,
+        tool: String,
+        subject: String,
+    },
+}
+
+fn text(value: &Value, key: &str) -> Result<String, String> {
+    (value[key].as_str())
+        .map(str::to_owned)
+        .ok_or_else(|| format!("no text {key:?}"))
+}
+
+fn number(value: &Value, key: &str) -> Result<u64, String> {
+    value[key]
+        .as_u64()
+        .ok_or_else(|| format!("no number {key:?}"))
+}
+
+fn agent(value: &Value, key: &str) -> Result<AgentId, String> {
+    let id = number(value, key)?;
+    Ok(AgentId(
+        u32::try_from(id).map_err(|_| format!("agent {id} out of range"))?,
+    ))
+}
+
+fn optional(value: &Value, key: &str) -> Option<String> {
+    value[key].as_str().map(str::to_owned)
+}
+
+fn decision(name: &str) -> Result<Decision, String> {
+    Ok(match name {
+        "pass" => Decision::Pass,
+        "deny" => Decision::Deny,
+        "ask" => Decision::Ask,
+        other => return Err(format!("unknown decision {other:?}")),
+    })
+}
+
+fn verdict(value: &Value) -> Result<Verdict, String> {
+    let mut injected = Vec::new();
+    for row in value["injected"].as_array().map_or(&[][..], Vec::as_slice) {
+        injected.push(Injection {
+            source: text(row, "source")?,
+            text: text(row, "text")?,
+            required: row["required"].as_bool().unwrap_or(false),
+        });
+    }
+    Ok(Verdict {
+        decision: decision(&text(value, "decision")?)?,
+        reason: text(value, "reason")?,
+        fix: optional(value, "fix"),
+        injected,
+        record: optional(value, "record"),
+    })
+}
+
+fn outcome(value: &Value) -> Result<Outcome, String> {
+    let status = match text(value, "status")?.as_str() {
+        "ok" => Status::Ok,
+        "error" => Status::Error,
+        "lost" => Status::Lost,
+        other => return Err(format!("unknown status {other:?}")),
+    };
+    let coverage = match &value["coverage"] {
+        Value::String(name) if name == "whole" => Coverage::Whole,
+        Value::String(name) if name == "unknown" => Coverage::Unknown,
+        other => Coverage::Partial {
+            left: number(other, "partial")?,
+        },
+    };
+    let lines = match &value["lines"] {
+        Value::Null => None,
+        at => Some(Lines {
+            first: number(at, "first")?,
+            returned: number(at, "returned")?,
+            total: number(at, "total")?,
+        }),
+    };
+    Ok(Outcome {
+        status,
+        text: text(value, "text")?,
+        receipt: Receipt {
+            record: optional(value, "record"),
+            source: optional(value, "source"),
+            coverage,
+            lines,
+        },
+    })
+}
+
+fn site(name: &str) -> Result<Site, String> {
+    (Site::ALL.into_iter())
+        .find(|site| site.name() == name)
+        .ok_or_else(|| format!("unknown site {name:?}"))
+}
+
+fn event(body: &Value) -> Result<Event, String> {
+    let (key, v) = (body.as_object())
+        .and_then(|map| map.iter().next())
+        .ok_or("an empty event")?;
+    Ok(match key.as_str() {
+        "tick" => Event::Tick {
+            now_ms: v.as_u64().ok_or("a tick without time")?,
+        },
+        "prompt" => Event::Prompt {
+            agent: agent(v, "agent")?,
+            text: text(v, "text")?,
+        },
+        "verdict" => Event::Verdict {
+            agent: agent(v, "agent")?,
+            site: site(&text(v, "site")?)?,
+            consult: Consult(number(v, "consult")?),
+            call: v["call"].as_u64().map(CallId),
+            verdict: verdict(&v["verdict"])?,
+        },
+        "text" => Event::ModelText {
+            agent: agent(v, "agent")?,
+            text: text(v, "text")?,
+        },
+        "call" => Event::ModelCall {
+            agent: agent(v, "agent")?,
+            tool: text(v, "tool")?,
+            kind: crate::script::kind(&text(v, "kind")?)?,
+            subject: text(v, "subject")?,
+            args: text(v, "args")?,
+        },
+        "done" => Event::ModelDone {
+            agent: agent(body, "done")?,
+        },
+        "output" => Event::ToolOutput {
+            call: CallId(number(v, "call")?),
+            chunk: text(v, "chunk")?,
+        },
+        "returned" => Event::ToolReturned {
+            call: CallId(number(v, "call")?),
+            outcome: outcome(&v["outcome"])?,
+        },
+        "interrupt" => Event::Interrupt {
+            agent: agent(body, "interrupt")?,
+        },
+        other => return Err(format!("unknown event {other:?}")),
+    })
+}
+
+/// Read one line.
+pub fn line(raw: &str) -> Result<Line, String> {
+    let value: Value = serde_json::from_str(raw).map_err(|why| why.to_string())?;
+    if let Some(intent) = value.get("intent") {
+        return Ok(Line::Intent {
+            call: CallId(number(intent, "call")?),
+            tool: text(intent, "tool")?,
+            subject: text(intent, "subject")?,
+        });
+    }
+    event(&value["applied"]).map(Line::Applied)
+}

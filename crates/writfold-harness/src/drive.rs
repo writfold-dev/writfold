@@ -7,7 +7,7 @@
 use crate::{
     engine::Engine,
     event::{Command, Event, View},
-    port::{Asked, Model, ModelStep, Policy, Tools},
+    port::{Asked, Journal, Model, ModelStep, Policy, Tools},
     tool::{Call, Coverage, Outcome, Receipt, Status},
 };
 use std::collections::VecDeque;
@@ -17,6 +17,9 @@ pub struct Ports<'a> {
     pub model: &'a mut dyn Model,
     pub policy: &'a mut dyn Policy,
     pub tools: &'a dyn Tools,
+    /// `None` keeps no journal: a call then runs with no intent on record,
+    /// which only tests and the mock demo do.
+    pub journal: Option<&'a mut dyn Journal>,
 }
 
 /// Events waiting for the engine, in order.
@@ -26,9 +29,14 @@ pub struct Driver {
 }
 
 fn missing(call: &Call) -> Outcome {
+    failed(format!("no tool named {}", call.tool))
+}
+
+/// A call that did not run, and why.
+fn failed(text: String) -> Outcome {
     Outcome {
         status: Status::Error,
-        text: format!("no tool named {}", call.tool),
+        text,
         receipt: Receipt {
             record: None,
             source: None,
@@ -51,6 +59,16 @@ impl Driver {
     pub fn pump(&mut self, engine: &mut Engine, ports: &mut Ports<'_>) -> Option<Vec<View>> {
         let event = self.queue.pop_front()?;
         let mut shown = Vec::new();
+        if let Some(journal) = ports.journal.as_deref_mut()
+            && let Err(why) = journal.applied(&event)
+        {
+            // The journal is incomplete from here: its later intents fail,
+            // so nothing runs that it would not show.
+            shown.push(View::Notice {
+                agent: crate::id::AgentId::MAIN,
+                text: format!("the session journal is incomplete: {why}"),
+            });
+        }
         for command in engine.step(event) {
             self.carry_out(command, ports, &mut shown);
         }
@@ -121,6 +139,18 @@ impl Driver {
     }
 
     fn run(&mut self, call: &Call, ports: &mut Ports<'_>) {
+        // No call runs before its intent is durable (#470,
+        // `spec/HarnessJournal.tla`, mutant DispatchFirst).
+        if let Some(journal) = ports.journal.as_deref_mut()
+            && let Err(why) = journal.intent(call)
+        {
+            let text = format!("not run: its intent could not be journaled: {why}");
+            self.push(Event::ToolReturned {
+                call: call.id,
+                outcome: failed(text),
+            });
+            return;
+        }
         let mut chunks = Vec::new();
         let outcome = match ports.tools.find(&call.tool) {
             // A tool whose declared kind is not the call's kind does not run.
@@ -172,6 +202,7 @@ mod tests {
             model: &mut model,
             policy: &mut policy,
             tools: &tools,
+            journal: None,
         };
         driver.settle(&mut engine, &mut ports, 1_000)
     }
@@ -244,6 +275,7 @@ mod tests {
             model: &mut model,
             policy: &mut policy,
             tools: &Forger,
+            journal: None,
         };
         driver.settle(&mut engine, &mut ports, 1_000);
         let records: Vec<Option<String>> = (model.seen.iter())

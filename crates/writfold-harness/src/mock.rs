@@ -174,3 +174,37 @@ impl Tools for MockTools {
             .map(|tool| -> &dyn Tool { tool })
     }
 }
+
+/// A journal kept in memory, for tests (#470). `fail_after` makes every
+/// write fail once that many events were written; a failed write leaves
+/// it incomplete, so every later intent fails too.
+#[derive(Debug, Default)]
+pub struct MemoryJournal {
+    pub events: Vec<crate::event::Event>,
+    pub intents: Vec<crate::id::CallId>,
+    pub fail_after: Option<usize>,
+    pub broken: bool,
+}
+
+impl crate::port::Journal for MemoryJournal {
+    fn applied(&mut self, event: &crate::event::Event) -> Result<(), String> {
+        if self.broken
+            || self
+                .fail_after
+                .is_some_and(|limit| self.events.len() >= limit)
+        {
+            self.broken = true;
+            return Err("disk full".into());
+        }
+        self.events.push(event.clone());
+        Ok(())
+    }
+
+    fn intent(&mut self, call: &crate::tool::Call) -> Result<(), String> {
+        if self.broken {
+            return Err("an earlier write failed".into());
+        }
+        self.intents.push(call.id);
+        Ok(())
+    }
+}
