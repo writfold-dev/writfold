@@ -215,21 +215,31 @@ fn a_ledger_that_cannot_be_written_withholds_the_result() -> TestResult {
     Ok(())
 }
 
-/// The friction budget of the direction RFC, measured here. Printed for
-/// the record; asserted only far above the budget, since a shared machine
-/// is noisy.
-/// The p95 of `site`'s timings from `from` on, in microseconds.
-fn p95(policy: &CorePolicy, site: Site, from: usize) -> u128 {
+/// The `pct`th percentile of `site`'s timings from `from` on, in
+/// microseconds.
+fn percentile(policy: &CorePolicy, site: Site, from: usize, pct: usize) -> u128 {
     let mut all: Vec<u128> = (policy.timings.iter().skip(from))
         .filter(|(s, _)| *s == site)
         .map(|(_, t)| *t)
         .collect();
     all.sort_unstable();
-    let at = all.len().saturating_mul(95) / 100;
+    let at = all.len().saturating_mul(pct) / 100;
     all.get(at.min(all.len().saturating_sub(1)))
         .copied()
         .unwrap_or(0)
 }
+
+/// The median and p95 of `site`'s timings from `from` on.
+fn spread(policy: &CorePolicy, site: Site, from: usize) -> (u128, u128) {
+    (
+        percentile(policy, site, from, 50),
+        percentile(policy, site, from, 95),
+    )
+}
+
+/// Samples per site: enough that the p95 is not the second-largest of a
+/// handful.
+const SAMPLES: u64 = 200;
 
 /// The friction budget of the direction RFC, measured here. Printed for
 /// the record; asserted only far above the budget, since a shared machine
@@ -238,24 +248,24 @@ fn p95(policy: &CorePolicy, site: Site, from: usize) -> u128 {
 fn friction_at_each_site_is_measured() -> TestResult {
     let at = kb("friction")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
-    for n in 0..40 {
+    for n in 0..SAMPLES {
         ask(
             &mut policy,
             Site::PreTool,
             &call(n, "kb", Kind::Kb, "find config"),
         );
     }
-    let unmatched = p95(&policy, Site::PreTool, 0);
+    let unmatched = spread(&policy, Site::PreTool, 0);
     let from = policy.timings.len();
-    for n in 0..40 {
+    for n in 0..SAMPLES {
         ask(
             &mut policy,
             Site::PreTool,
             &call(n, "read", Kind::Read, "src/a.rs"),
         );
     }
-    let judged = p95(&policy, Site::PreTool, from);
-    for n in 0..40 {
+    let judged = spread(&policy, Site::PreTool, from);
+    for n in 0..SAMPLES {
         ask(
             &mut policy,
             Site::PostTool,
@@ -269,10 +279,14 @@ fn friction_at_each_site_is_measured() -> TestResult {
             said: None,
         });
     }
-    let (post, stop) = (p95(&policy, Site::PostTool, 0), p95(&policy, Site::Stop, 0));
-    println!(
-        "friction p95: pre-tool unmatched {unmatched} µs, judged {judged} µs, post-tool {post} µs, stop {stop} µs"
+    let (post, stop) = (
+        spread(&policy, Site::PostTool, 0),
+        spread(&policy, Site::Stop, 0),
     );
-    assert!(unmatched < 500_000 && judged < 500_000 && post < 500_000 && stop < 500_000);
+    println!(
+        "friction (p50, p95) µs: pre-tool unmatched {unmatched:?}, judged {judged:?}, post-tool {post:?}, stop {stop:?}"
+    );
+    let worst = [unmatched.1, judged.1, post.1, stop.1];
+    assert!(worst.iter().all(|t| *t < 500_000));
     Ok(())
 }

@@ -555,3 +555,9 @@ in-process subagents work (#458 after #478). Verus was dropped (owner,
   consults no pre-compact or session-end site yet: the policy answers
   pre-compact when asked, and the scripted host ends the session itself.
   A call running at an interrupt closes as uncertain.
+- 2026-12-18: Friction measured in a release build (#483), 200 samples a
+  site, 32 cores at load 25 to 33 from other work, so numbers are upper
+  bounds: pre-tool with no matching rule p50 52 µs, p95 67 to 111 µs;
+  judged pre-tool p50 6.9 to 7.4 ms, p95 11.2 to 11.9 ms; post-tool p95
+  51 to 83 µs; stop p95 109 to 162 µs. All within the budget. The 216 ms
+  first reported for the judged path was a debug build.
