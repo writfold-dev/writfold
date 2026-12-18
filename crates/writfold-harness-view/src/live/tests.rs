@@ -74,7 +74,7 @@ fn committed_rows_are_written_once_and_the_painted_region_follows_by_patches() {
     assert!(all.contains("next: read docs/rust.md"), "{all}");
     assert!(all.contains("● Edit(src/config.rs)"), "{all}");
     assert!(all.contains("✗ refused at stop"), "{all}");
-    assert!(all.contains("record=ledger:kb gate run unit"), "{all}");
+    assert!(all.contains("ledger:kb:gate:run:unit"), "{all}");
     assert!(painted.is_empty(), "everything settled: {painted:?}");
     for width in text.iter().map(|row| row.chars().count()) {
         assert!(width <= ROOM.width);

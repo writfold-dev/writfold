@@ -104,7 +104,8 @@ impl Policy for MockPolicy {
         }
         match (site, named) {
             (Site::PostTool | Site::SubagentReturn, Some(name)) => {
-                let record = format!("ledger:{name}");
+                // One word, so the trailer reads back (`Receipt::parse`).
+                let record = format!("ledger:{}", name.replace(' ', ":"));
                 self.recorded.push(name);
                 Verdict::recorded(&record)
             }

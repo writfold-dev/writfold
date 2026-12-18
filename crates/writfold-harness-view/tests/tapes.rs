@@ -126,7 +126,7 @@ fn read_partial() -> Vec<Step> {
         finish(
             1,
             Status::Ok,
-            "# coverage=partial left=178 source=file:src/config.rs@4f2a91c record=ledger:4",
+            "# coverage=partial left=178 source=src/config.rs@4f2a91c#L90-L95 record=ledger:s-1#4",
         ),
     ]
 }
@@ -134,15 +134,95 @@ fn read_partial() -> Vec<Step> {
 fn edit_applied() -> Vec<Step> {
     vec![
         start(MAIN, 2, "edit", "src/config.rs"),
-        output(
-            2,
-            "- .unwrap_or(Duration::from_millis(50))\n+ .unwrap_or(Duration::from_millis(5))",
-        ),
+        output(2, "92 -         .unwrap_or(Duration::from_millis(50))"),
+        output(2, "92 +         .unwrap_or(Duration::from_millis(5))"),
         finish(
             2,
             Status::Ok,
-            "# coverage=complete source=file:src/config.rs@9d0c record=ledger:6",
+            "# coverage=complete source=src/config.rs@worktree#L92 record=ledger:s-1#6",
         ),
+    ]
+}
+
+/// An edit of several rows, one of them long enough to wrap.
+fn edit_rows() -> Vec<Step> {
+    vec![
+        start(MAIN, 7, "edit", "src/config.rs"),
+        output(7, "108 - let a = 1;"),
+        output(7, "109 - let b = 2;"),
+        output(
+            7,
+            "108 + let timeout = Duration::from_millis(5); // restored from the changelog entry of the last release",
+        ),
+        finish(
+            7,
+            Status::Ok,
+            "# coverage=complete source=src/config.rs@worktree#L108 record=ledger:s-1#9",
+        ),
+    ]
+}
+
+fn edit_not_applied() -> Vec<Step> {
+    vec![
+        start(MAIN, 8, "edit", "src/config.rs"),
+        output(
+            8,
+            "src/config.rs: the text to replace was not found; read the file again",
+        ),
+        finish(
+            8,
+            Status::Error,
+            "# coverage=unknown source=none record=ledger:s-1#10",
+        ),
+    ]
+}
+
+fn read_complete() -> Vec<Step> {
+    vec![
+        start(MAIN, 5, "read", "docs/rust.md"),
+        finish(
+            5,
+            Status::Ok,
+            "# coverage=complete source=docs/rust.md@4f2a91c#L1-L41 record=ledger:s-1#3",
+        ),
+    ]
+}
+
+fn run_done() -> Vec<Step> {
+    vec![
+        start(MAIN, 6, "run", "cargo test -p harbor timeout"),
+        output(6, "test result: ok. 12 passed; 0 failed"),
+        finish(
+            6,
+            Status::Ok,
+            "# coverage=unknown source=run:cargo@4f2a91c+worktree record=ledger:s-1#5",
+        ),
+    ]
+}
+
+fn kb_done() -> Vec<Step> {
+    vec![
+        start(MAIN, 10, "kb", "gate run unit"),
+        output(10, "running 144 tests"),
+        finish(
+            10,
+            Status::Ok,
+            "# coverage=complete source=runs/run-demo/gates/unit-0001.json record=ledger:s-1#11",
+        ),
+    ]
+}
+
+/// A call lost to an interrupt, and a trailer that does not parse.
+fn uncertain() -> Vec<Step> {
+    vec![
+        start(MAIN, 11, "run", "cargo build"),
+        finish(
+            11,
+            Status::Error,
+            "# uncertain: the turn was interrupted while this call ran; whether it took effect is not known and nothing was recorded",
+        ),
+        start(MAIN, 12, "read", "a.rs"),
+        finish(12, Status::Ok, "no trailer here"),
     ]
 }
 
@@ -269,6 +349,18 @@ pub fn all() -> Vec<(&'static str, Vec<Step>)> {
             "edit_applied",
             concat(vec![vec![prompt("edit")], edit_applied()]),
         ),
+        ("edit_rows", concat(vec![vec![prompt("edit")], edit_rows()])),
+        (
+            "edit_not_applied",
+            concat(vec![vec![prompt("edit")], edit_not_applied()]),
+        ),
+        (
+            "read_complete",
+            concat(vec![vec![prompt("read")], read_complete()]),
+        ),
+        ("run_done", concat(vec![vec![prompt("run")], run_done()])),
+        ("kb_done", concat(vec![vec![prompt("kb")], kb_done()])),
+        ("uncertain", concat(vec![vec![prompt("go")], uncertain()])),
         ("refusals", concat(vec![vec![prompt("edit")], refusals()])),
         (
             "refusals_other",

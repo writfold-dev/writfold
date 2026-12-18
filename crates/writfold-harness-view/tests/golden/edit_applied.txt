@@ -5,34 +5,10 @@ B|❯ edit
  |
  |● Edit(src/config.rs)
  :ggSSSS
--|    - .unwrap_or(Duration::from_millis(50))
-+|    + .unwrap_or(Duration::from_millis(5))
- |  ⎿ # coverage=complete source=file:src/config.rs@9d0c record=ledger:6
- :ffffgggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg
- |
-== live (0 rows)
-== pager (5 rows)
-B|❯ edit
- :ddSSSS
- |● Edit(src/config.rs)
- :ggSSSS
--|    - .unwrap_or(Duration::from_millis(50))
-+|    + .unwrap_or(Duration::from_millis(5))
- |  ⎿ # coverage=complete source=file:src/config.rs@9d0c record=ledger:6
- :ffffgggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg
-######## 60
-== scrollback (8 rows)
-B|❯ edit
- :ddSSSS
- |
- |● Edit(src/config.rs)
- :ggSSSS
--|    - .unwrap_or(Duration::from_millis(50))
-+|    + .unwrap_or(Duration::from_millis(5))
- |  ⎿ # coverage=complete source=file:src/config.rs@9d0c
- :ffffgggggggggggggggggggggggggggggggggggggggggggggggggg
- |    record=ledger:6
- :ffffggggggggggggggg
+-|      92 - .unwrap_or(Duration::from_millis(50))
++|      92 + .unwrap_or(Duration::from_millis(5))
+ |  ⎿ complete · L92 · #6
+ :ffffggggggggggggggggggg
  |
 == live (0 rows)
 == pager (6 rows)
@@ -40,12 +16,38 @@ B|❯ edit
  :ddSSSS
  |● Edit(src/config.rs)
  :ggSSSS
--|    - .unwrap_or(Duration::from_millis(50))
-+|    + .unwrap_or(Duration::from_millis(5))
- |  ⎿ # coverage=complete source=file:src/config.rs@9d0c
- :ffffgggggggggggggggggggggggggggggggggggggggggggggggggg
- |    record=ledger:6
- :ffffggggggggggggggg
+-|      92 - .unwrap_or(Duration::from_millis(50))
++|      92 + .unwrap_or(Duration::from_millis(5))
+ |  ⎿ complete · L92 · #6
+ :ffffggggggggggggggggggg
+ |    # coverage=complete source=src/config.rs@worktree#L92 record=ledger:s-1#6
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## 60
+== scrollback (7 rows)
+B|❯ edit
+ :ddSSSS
+ |
+ |● Edit(src/config.rs)
+ :ggSSSS
+-|      92 - .unwrap_or(Duration::from_millis(50))
++|      92 + .unwrap_or(Duration::from_millis(5))
+ |  ⎿ complete · L92 · #6
+ :ffffggggggggggggggggggg
+ |
+== live (0 rows)
+== pager (7 rows)
+B|❯ edit
+ :ddSSSS
+ |● Edit(src/config.rs)
+ :ggSSSS
+-|      92 - .unwrap_or(Duration::from_millis(50))
++|      92 + .unwrap_or(Duration::from_millis(5))
+ |  ⎿ complete · L92 · #6
+ :ffffggggggggggggggggggg
+ |    # coverage=complete source=src/config.rs@worktree#L92 re
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    cord=ledger:s-1#6
+ :ffffddddddddddddddddd
 ######## ascii
 == scrollback (7 rows)
 B|> edit
@@ -53,18 +55,20 @@ B|> edit
  |
  |* Edit(src/config.rs)
  :ggSSSS
--|    - .unwrap_or(Duration::from_millis(50))
-+|    + .unwrap_or(Duration::from_millis(5))
- |  | # coverage=complete source=file:src/config.rs@9d0c record=ledger:6
- :ffffgggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg
+-|      92 - .unwrap_or(Duration::from_millis(50))
++|      92 + .unwrap_or(Duration::from_millis(5))
+ |  | complete - L92 - #6
+ :ffffggggggggggggggggggg
  |
 == live (0 rows)
-== pager (5 rows)
+== pager (6 rows)
 B|> edit
  :ddSSSS
  |* Edit(src/config.rs)
  :ggSSSS
--|    - .unwrap_or(Duration::from_millis(50))
-+|    + .unwrap_or(Duration::from_millis(5))
- |  | # coverage=complete source=file:src/config.rs@9d0c record=ledger:6
- :ffffgggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg
+-|      92 - .unwrap_or(Duration::from_millis(50))
++|      92 + .unwrap_or(Duration::from_millis(5))
+ |  | complete - L92 - #6
+ :ffffggggggggggggggggggg
+ |    # coverage=complete source=src/config.rs@worktree#L92 record=ledger:s-1#6
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

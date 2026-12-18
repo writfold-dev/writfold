@@ -158,8 +158,8 @@ pub fn tools() -> MockTools {
                 kind: Kind::Write,
                 replies: vec![reply(
                     "src/config.rs",
-                    &[],
-                    "-    .unwrap_or(50);\n+    .unwrap_or(5);",
+                    &["92 -     .unwrap_or(50);", "92 +     .unwrap_or(5);"],
+                    "edited src/config.rs at line 92",
                     "src/config.rs@worktree#L92",
                     Coverage::Whole,
                 )],

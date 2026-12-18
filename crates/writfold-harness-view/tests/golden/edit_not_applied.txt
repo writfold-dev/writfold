@@ -1,0 +1,76 @@
+######## 100
+== scrollback (6 rows)
+B|❯ edit
+ :ddSSSS
+ |
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ src/config.rs: the text to replace was not found; read the file again
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  ⎿ unknown · nothing written · #10
+ :ffffddddddddddddddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (5 rows)
+B|❯ edit
+ :ddSSSS
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ src/config.rs: the text to replace was not found; read the file again
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  ⎿ unknown · nothing written · #10
+ :ffffddddddddddddddddddddddddddddddd
+ |    # coverage=unknown source=none record=ledger:s-1#10
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## 60
+== scrollback (7 rows)
+B|❯ edit
+ :ddSSSS
+ |
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ src/config.rs: the text to replace was not found; read
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    the file again
+ :ffffbbbbbbbbbbbbbb
+ |  ⎿ unknown · nothing written · #10
+ :ffffddddddddddddddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (6 rows)
+B|❯ edit
+ :ddSSSS
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ src/config.rs: the text to replace was not found; read
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    the file again
+ :ffffbbbbbbbbbbbbbb
+ |  ⎿ unknown · nothing written · #10
+ :ffffddddddddddddddddddddddddddddddd
+ |    # coverage=unknown source=none record=ledger:s-1#10
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## ascii
+== scrollback (6 rows)
+B|> edit
+ :ddSSSS
+ |
+ |* Edit(src/config.rs)
+ :bbSSSS
+ |  | src/config.rs: the text to replace was not found; read the file again
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  | unknown - nothing written - #10
+ :ffffddddddddddddddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (5 rows)
+B|> edit
+ :ddSSSS
+ |* Edit(src/config.rs)
+ :bbSSSS
+ |  | src/config.rs: the text to replace was not found; read the file again
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |  | unknown - nothing written - #10
+ :ffffddddddddddddddddddddddddddddddd
+ |    # coverage=unknown source=none record=ledger:s-1#10
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd

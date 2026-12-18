@@ -1,6 +1,7 @@
 //! Laying a block out into rows of a given width.
 use crate::{
     line::{Fill, Line, Tone},
+    result,
     scene::{Block, BlockKind},
 };
 
@@ -215,18 +216,7 @@ pub struct Room {
     pub measure: Measure,
 }
 
-/// A row of an edit's output that is one side of its replacement.
-fn diff_fill(row: &str) -> Option<Fill> {
-    if row.starts_with("- ") {
-        Some(Fill::Removed)
-    } else if row.starts_with("+ ") {
-        Some(Fill::Added)
-    } else {
-        None
-    }
-}
-
-fn call(block: &Block, room: Room, shown_rows: usize, out: &mut Vec<Line>) {
+fn call(block: &Block, room: Room, shown_rows: usize, trailer: bool, out: &mut Vec<Line>) {
     let glyph = if block.failed {
         Tone::Bad
     } else if block.open {
@@ -242,23 +232,19 @@ fn call(block: &Block, room: Room, shown_rows: usize, out: &mut Vec<Line>) {
         out.push(Line::parts(&[(Tone::Faint, "  ⎿ "), (Tone::Dim, &note)]));
     }
     let edit = block.head.starts_with("Edit(");
-    for row in &shown {
-        let mut look = Look::new("  ⎿ ", "    ", Tone::Faint, Tone::Dim);
-        if let Some(fill) = diff_fill(row).filter(|_| edit) {
-            look = Look::new("    ", "    ", Tone::Plain, Tone::Plain);
-            look.fill = fill;
+    for (at, row) in shown.iter().enumerate() {
+        if edit && result::diff_rows(out, row, room).is_some() {
+            continue;
         }
-        rows(out, look, row, room);
+        // A failed call's first result row says why.
+        let tone = if block.failed && at == 0 && hidden == 0 {
+            Tone::Bad
+        } else {
+            Tone::Dim
+        };
+        rows(out, Look::new("  ⎿ ", "    ", Tone::Faint, tone), row, room);
     }
-    if !block.tail.is_empty() {
-        let tone = if block.failed { Tone::Bad } else { Tone::Good };
-        rows(
-            out,
-            Look::new("  ⎿ ", "    ", Tone::Faint, tone),
-            &block.tail,
-            room,
-        );
-    }
+    result::closing(block, room, trailer, out);
 }
 
 /// The last `count` lines of a call's output, oldest first, found from
@@ -276,16 +262,25 @@ fn last_lines(body: &str, count: usize) -> Vec<&str> {
 /// Lay one block out. The result depends only on the block and the room,
 /// so it can be kept while the block's `rev` and the width hold.
 pub fn lines(block: &Block, room: Room) -> Vec<Line> {
-    laid(block, room, OUTPUT_ROWS)
+    laid(block, room, (OUTPUT_ROWS, false))
 }
 
 /// Lay one block out with all of a call's output, for the pager: what the
-/// live region folds is never lost, only shown here.
+/// live region folds is never lost, only shown here, and each receipt
+/// line is followed by the trailer the model was given.
 pub fn expanded(block: &Block, room: Room) -> Vec<Line> {
-    laid(block, room, usize::MAX)
+    laid(block, room, (usize::MAX, true))
 }
 
-fn laid(block: &Block, room: Room, shown_rows: usize) -> Vec<Line> {
+/// All of a call's output and its receipt line, with no trailer: an
+/// opened agent's transcript.
+pub fn receipted(block: &Block, room: Room) -> Vec<Line> {
+    laid(block, room, (usize::MAX, false))
+}
+
+/// `shown`: how many output rows of a call, and whether its trailer shows.
+fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
+    let (shown_rows, trailer) = shown;
     let mut out = Vec::new();
     match block.kind {
         BlockKind::Prompt => {
@@ -298,7 +293,7 @@ fn laid(block: &Block, room: Room, shown_rows: usize) -> Vec<Line> {
             let laid = wrap(body, text_width(room), room.measure);
             out.extend((laid.iter().enumerate()).map(|(index, row)| text_line(index, row)));
         }
-        BlockKind::Call => call(block, room, shown_rows, &mut out),
+        BlockKind::Call => call(block, room, shown_rows, trailer, &mut out),
         BlockKind::Host => {
             head(&mut out, ("◆ ", Tone::Host), &block.head, room);
             for row in last_lines(&block.body, shown_rows) {

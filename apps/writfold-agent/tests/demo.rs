@@ -9,8 +9,7 @@ fn the_demo_transcript_shows_a_refusal_its_fix_and_recorded_results() -> std::io
     let wanted = [
         "❯ Restore the 5 ms default and have a reviewer check it.",
         "● Read(src/config.rs)",
-        "# coverage=partial left=178 source=src/config.rs@4f2a91c#L90-L95",
-        "record=ledger:read src/config.rs",
+        "partial · L90-L95 · 178 lines left · ledger:read:src/config.rs",
         "✗ refused at pre-tool by rule guidelines-first",
         "owes  a whole read of docs/rust.md since the last cut",
         "rule  .writfold/guards/guidelines-first.toml",

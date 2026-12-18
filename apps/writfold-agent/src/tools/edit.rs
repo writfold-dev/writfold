@@ -165,7 +165,40 @@ impl Tool for Edit {
         Kind::Write
     }
 
-    fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
+        let done = self.apply(call);
+        if done.status == Status::Ok {
+            let args: serde_json::Value = serde_json::from_str(&call.args).unwrap_or_default();
+            let line = (done.receipt.source.as_deref())
+                .and_then(|source| source.rsplit_once("#L"))
+                .and_then(|(_, line)| line.parse::<usize>().ok())
+                .unwrap_or(1);
+            let (before, after) = (args["before"].as_str(), args["after"].as_str());
+            for row in numbered(before.unwrap_or_default(), after.unwrap_or_default(), line) {
+                progress(&row);
+            }
+        } else {
+            progress(&done.text);
+        }
+        done
+    }
+}
+
+/// The replacement as the operator sees it: each row with its line number
+/// and its sign, `92 - old` then `92 + new`. The renderer counts nothing.
+fn numbered(before: &str, after: &str, line: usize) -> Vec<String> {
+    let rows = |text: &str, sign: &str| -> Vec<String> {
+        (text.lines().enumerate())
+            .map(|(at, row)| format!("{} {sign} {row}", line.saturating_add(at)))
+            .collect()
+    };
+    let mut out = rows(before, "-");
+    out.extend(rows(after, "+"));
+    out
+}
+
+impl Edit {
+    fn apply(&self, call: &Call) -> Outcome {
         let args: serde_json::Value = serde_json::from_str(&call.args).unwrap_or_default();
         let (Some(before), Some(after)) = (args["before"].as_str(), args["after"].as_str()) else {
             return failed("edit needs {\"before\": …, \"after\": …}".into());

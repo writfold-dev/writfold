@@ -130,16 +130,16 @@ fn a_refusal_its_fix_a_blocked_stop_and_a_settled_end_from_core() -> TestResult 
             "✗ refused at pre-tool by rule guidelines-first",
             "next: read docs/rust.md",
             "● Read(docs/rust.md)",
-            "coverage=complete source=docs/rust.md@",
-            "record=ledger:s-turn#1",
+            "complete · L1-L2",
+            "#1",
             "● Read(src/config.rs)",
-            "coverage=partial left=1 source=src/config.rs@",
-            "#L1-L2 record=ledger:s-turn#2",
+            "partial · L1-L2 · 1 line left",
+            "#2",
             "✗ refused at stop",
             "writfold guard rule look-it-up (enforced at the harness site; the turn continues",
             "  next: writfold kb find\n",
             "● Kb(find config)",
-            "record=ledger:s-turn#3",
+            "#3",
             "The default matches the guidelines.",
             "status: done",
         ],
@@ -203,7 +203,7 @@ fn an_owed_skill_is_loaded_by_the_host_in_one_model_step() -> TestResult {
             "✗ refused at pre-tool",
             "this call owes the skill notes: the harness loaded it",
             "● Read(src/config.rs)",
-            "record=ledger:s-skill#2",
+            "#2",
             "Read it.",
         ],
     );
@@ -333,10 +333,10 @@ fn an_edit_is_refused_until_the_file_is_read_then_applied_and_recorded() -> Test
         &[
             // Refused by the kernel: the session had not read the file.
             "Edit(src/config.rs)",
-            "source=none",
+            "nothing written",
             "Read(src/config.rs)",
             "Edit(src/config.rs)",
-            "source=src/config.rs@worktree#L1",
+            "unknown · L1",
         ],
     );
     assert_eq!(code, 0, "{said}");
