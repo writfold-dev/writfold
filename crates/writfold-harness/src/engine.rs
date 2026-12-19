@@ -11,7 +11,7 @@
 use crate::{
     bus::{Envelope, Mailboxes},
     event::{Command, Event, Released, View, Wanted},
-    id::{AgentId, CallId, Consult},
+    id::{AgentId, CallId, Consult, RequestId},
     site::Site,
     tool::{Call, Outcome},
     turn::{Input, Output, Phase, Turn},
@@ -25,6 +25,7 @@ use writfold_core::native::{
 };
 
 mod agents;
+mod ask;
 mod calls;
 mod compact;
 mod effect;
@@ -212,6 +213,19 @@ pub struct Engine {
     /// Whether the host can give a child a tree of its own. Until it can,
     /// a spawn that asks for one is refused, never run in the shared tree.
     pub(crate) own_trees: bool,
+    /// The operator queue (#546): the first request is the one shown.
+    pub(crate) asks: Vec<ask::Open>,
+    /// The request last commanded to be shown.
+    pub(crate) lit: Option<RequestId>,
+    next_request: u64,
+    /// Session approvals, in memory only.
+    pub(crate) approvals: Vec<ask::Approval>,
+    next_approval: u64,
+    /// How long a request may wait; none waits for ever.
+    ask_wait_ms: Option<u64>,
+    /// No operator is at the terminal (a script or a pipe): a call that
+    /// asks is refused.
+    no_operator: bool,
 }
 
 impl Engine {
@@ -245,6 +259,18 @@ impl Engine {
                 self.writer == Some(agent),
             )
         })
+    }
+
+    /// A request waits at most this long for the operator (`ask.wait_s`).
+    pub fn with_ask_wait(mut self, wait_ms: Option<u64>) -> Self {
+        self.ask_wait_ms = wait_ms;
+        self
+    }
+
+    /// There is no operator: a call that would ask is refused.
+    pub fn without_operator(mut self) -> Self {
+        self.no_operator = true;
+        self
     }
 
     /// How many events were applied: the session's logical clock.
@@ -339,7 +365,15 @@ impl Engine {
             }
             Event::SessionStart => self.session_start(&mut out),
             Event::SessionEnd { how } => self.session_end(how, &mut out),
+            Event::OperatorAnswer {
+                request,
+                answer,
+                words,
+            } => self.operator_answer(request, answer, words, &mut out),
+            Event::Revoke { approval } => self.revoke(approval, &mut out),
+            Event::Resumed => self.resumed(&mut out),
         }
+        self.tidy_asks(&mut out);
         out
     }
 
@@ -348,6 +382,7 @@ impl Engine {
         self.now_ms = self.now_ms.max(now_ms);
         self.expire_sends(out);
         self.expire_sessions(out);
+        self.expire_asks(out);
         self.expire_compaction(out);
         let late: Vec<AgentId> = self
             .agents
