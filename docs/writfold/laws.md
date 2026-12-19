@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=305 declared_out=255 remainder=3 of 563`
+`LAW_COVERAGE judged=305 declared_out=258 remainder=0 of 563`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -7941,6 +7941,9 @@ and the theorem that says what the absent key does.
 | `miss.accept` | whether an accepted alias proposal writes: miss::propose (linked) rechecked, under the target's pin, by cases over the owner (apply_iff, retry_iff) |
 | `miss.found` | the scan of the first five hits inside miss::propose, linked through it (found_spec) |
 | `native.approval.prefix` | whether a session approval's words begin a command, covers' word comparison; proved inside covers_implements (approval_prefix_implements) |
+| `native.asked.FEWEST_OPTIONS` | the fewest options an ask offers (2); shape compares against it and shape_bounds states the value |
+| `native.asked.MAX_QUESTION` | the longest question of an ask (300); shape compares against it and shape_bounds states the value |
+| `native.asked.MOST_OPTIONS` | the most options an ask offers (4); shape compares against it and shape_bounds states the value |
 | `native.batch.call` | batch::step for an event of one call; proved inside batch_step_implements (batch_call_spec) |
 | `native.batch.delegate` | batch::step moving one call by turn::step and landing it at its position; proved inside batch_step_implements (batch_delegate_spec) |
 | `native.batch.empty` | the batch with no step in progress; proved inside batch_step_implements (batch_empty_spec) |

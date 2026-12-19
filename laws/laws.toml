@@ -4169,6 +4169,18 @@ implements = "Calculus.Asked.keeps"
 theorem = "Writfold.Core.Conform.asked_keeps_implements"
 laws = ["Calculus.Asked.withdraw_only_theirs"]
 
+[[out]]
+function = "native.asked.FEWEST_OPTIONS"
+why = "the fewest options an ask offers (2); shape compares against it and shape_bounds states the value"
+
+[[out]]
+function = "native.asked.MOST_OPTIONS"
+why = "the most options an ask offers (4); shape compares against it and shape_bounds states the value"
+
+[[out]]
+function = "native.asked.MAX_QUESTION"
+why = "the longest question of an ask (300); shape compares against it and shape_bounds states the value"
+
 [[link]]
 function = "native.asked.shape"
 implements = "Calculus.Asked.shape"
