@@ -25,7 +25,13 @@ const BUSY: Duration = Duration::from_millis(30);
 const QUIET: Duration = Duration::from_millis(120);
 
 /// Run a live session in this terminal until the operator leaves.
-pub fn play(at: Where, make: Make, limit: u64, model: &str) -> io::Result<u8> {
+pub fn play(
+    at: Where,
+    make: Make,
+    limit: u64,
+    model: &str,
+    source: crate::auth::Source,
+) -> io::Result<u8> {
     let fields = Fields {
         model: Some(model.to_owned()),
         session: Some(at.session.clone()),

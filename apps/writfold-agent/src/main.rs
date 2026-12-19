@@ -4,6 +4,7 @@
 //! the `read` and `kb` tools (#483).
 #![forbid(unsafe_code)]
 mod attempts;
+mod auth;
 mod cancels;
 mod core_policy;
 mod cursor;
@@ -50,7 +51,7 @@ use writfold_kb::{self as kb, Request, Verb};
 #[command(
     version,
     about = "Writfold native terminal (development)",
-    after_help = "New project? Review `writfold kb init --help`, then `writfold kb checkpoint --help` to create a run. For existing work, list runs with `writfold kb runs --open --kb DIR`."
+    after_help = "Sign in: `writfold-agent login | logout | status` (or /login in a session). New project? Review `writfold kb init --help`, then `writfold kb checkpoint --help` to create a run. For existing work, list runs with `writfold kb runs --open --kb DIR`."
 )]
 struct Options {
     /// Project knowledge base. No implicit discovery.
@@ -208,7 +209,12 @@ fn start(options: Options) -> io::Result<u8> {
     }
     if let (Some(_), Some(prompt)) = (&options.model, &options.prompt) {
         let tape = tape_of(&record, &replay, lenient).map_err(io::Error::other)?;
-        let mut model = provider::OpenAi::from_env(options.model_id.clone(), tape)
+        let mut model = provider::OpenAi::from_source(
+            options.model_id.clone(),
+            tape,
+            auth::Source::standard(auth::OPENAI, Some(root.clone())),
+            true,
+        )
             .map_err(|why| io::Error::other(format!("cannot start the model: {why}")))?;
         let at = session::Where {
             kb: root,
@@ -271,6 +277,16 @@ fn fresh_session() -> String {
 }
 
 fn main() -> ExitCode {
+    let args: Vec<String> = env::args().skip(1).collect();
+    if let Some(done) = auth::cli::dispatch(&args) {
+        return match done {
+            Ok(code) => ExitCode::from(code),
+            Err(why) => {
+                eprintln!("writfold-agent: {}", editor::clean(&why));
+                ExitCode::FAILURE
+            }
+        };
+    }
     match start(Options::parse()) {
         Ok(code) => ExitCode::from(code),
         Err(error) => {

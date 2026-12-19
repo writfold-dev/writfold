@@ -8,8 +8,9 @@
 //! give the same bytes (`store: false`, the whole conversation each time,
 //! keys in a fixed order). Responses are journaled as the engine's own
 //! events (text, call, usage, done or failed), and a resumed session
-//! replays those and never asks again. The key comes from `OPENAI_API_KEY`
-//! alone and appears in no event, journal line or message.
+//! replays those and never asks again. The key comes from `OPENAI_API_KEY`,
+//! else the credential `/login` stored (`auth`), resolved at every request,
+//! and appears in no event, journal line or message.
 //!
 //! Retry admission is a decision with a stated law (`retry.rs`); its Lean
 //! proof is filed as writfold-dev/writfold#541.
@@ -62,6 +63,8 @@ pub struct OpenAi {
     pending: std::collections::BTreeMap<AgentId, String>,
     /// Where a reply's words go as they arrive, for painting only.
     live: Option<Sink>,
+    /// Where the key comes from, asked before every request.
+    source: Option<crate::auth::Source>,
 }
 
 impl OpenAi {
@@ -70,24 +73,52 @@ impl OpenAi {
         self.live = Some(sink);
     }
 
-    /// From the environment: `OPENAI_API_KEY` (required) and
-    /// `OPENAI_BASE_URL` (optional, for compatible endpoints).
-    /// With a replayed `tape` no key is needed and none is read.
+    /// From the environment, else the stored sign-in; a key is needed now.
+    #[cfg(test)]
     pub fn from_env(model: Option<String>, tape: Tape) -> Result<Self, String> {
+        let source = crate::auth::Source::standard(crate::auth::OPENAI, None);
+        Self::from_source(model, tape, source, true)
+    }
+
+    /// From `source` (the environment, else the stored sign-in) and
+    /// `OPENAI_BASE_URL` (optional, for compatible endpoints). With a
+    /// replayed `tape` no key is needed and none is read. `signed_in` asks
+    /// for a key now (a one-turn run); an interactive session starts
+    /// without one and says so at its first request.
+    pub fn from_source(
+        model: Option<String>,
+        tape: Tape,
+        source: crate::auth::Source,
+        signed_in: bool,
+    ) -> Result<Self, String> {
+        let model = model.unwrap_or_else(|| DEFAULT_MODEL.to_owned());
         if tape.replaying() {
             let endpoint = Endpoint::new("replay".to_owned(), Secret::new("replay".to_owned())?);
-            let mut model = Self::new(endpoint, model.unwrap_or_else(|| DEFAULT_MODEL.to_owned()));
-            model.tape = tape;
-            return Ok(model);
+            let mut made = Self::new(endpoint, model);
+            made.tape = tape;
+            return Ok(made);
         }
-        let key = std::env::var("OPENAI_API_KEY")
-            .map_err(|_| "OPENAI_API_KEY is not set; it is read from the environment only")?;
+        let key = match source.resolve() {
+            Ok(key) => key,
+            Err(why) if signed_in => return Err(why),
+            Err(_) => Secret::new("not-signed-in".to_owned())?,
+        };
         let base = std::env::var("OPENAI_BASE_URL").unwrap_or_else(|_| DEFAULT_BASE.to_owned());
-        let endpoint = Endpoint::new(base.trim_end_matches('/').to_owned(), Secret::new(key)?);
+        let endpoint = Endpoint::new(base.trim_end_matches('/').to_owned(), key);
         endpoint.check()?;
-        let mut model = Self::new(endpoint, model.unwrap_or_else(|| DEFAULT_MODEL.to_owned()));
-        model.tape = tape;
-        Ok(model)
+        let mut made = Self::new(endpoint, model);
+        made.tape = tape;
+        made.source = Some(source);
+        Ok(made)
+    }
+
+    /// The key of the next request, from where it is kept: a sign-in made
+    /// since the last one is used, one about to end is renewed.
+    fn rekey(&mut self) -> Result<(), String> {
+        if let Some(source) = &self.source {
+            self.endpoint.key = source.resolve()?;
+        }
+        Ok(())
     }
 
     pub fn new(endpoint: Endpoint, model: String) -> Self {
@@ -99,6 +130,7 @@ impl OpenAi {
             tape: Tape::Off,
             pending: std::collections::BTreeMap::new(),
             live: None,
+            source: None,
         }
     }
 
@@ -163,6 +195,9 @@ impl Model for OpenAi {
 
     fn next(&mut self, agent: AgentId, released: &[Released]) -> Vec<ModelStep> {
         let body = self.request(agent, released);
+        if let Err(why) = self.rekey() {
+            return self.failed(String::new(), &why);
+        }
         let mut tap = live::Tap::new(self.live.clone(), agent);
         let got = self.tape.post(
             &self.endpoint,
@@ -183,6 +218,9 @@ impl Model for OpenAi {
             .iter()
             .map(|(agent, released)| (*agent, self.request(*agent, released)))
             .collect();
+        if let Err(why) = self.rekey() {
+            return bodies.iter().map(|_| self.failed(String::new(), &why)).collect();
+        }
         // At most `POOL` requests are in flight, started in the order
         // given, so a fleet of children is a queue, not a thread each.
         let jobs: Vec<_> = (bodies.iter())

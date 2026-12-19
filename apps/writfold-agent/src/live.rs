@@ -208,7 +208,7 @@ fn open(at: &Where) -> io::Result<Opened> {
 const COMPACT_AT: u64 = 120_000;
 
 /// A real session in this terminal: the provider's model behind the same
-/// engine, policy and tools, the key from the environment only.
+/// engine, policy and tools, the key from the environment or the stored sign-in.
 pub fn interactive(
     root: std::path::PathBuf,
     run: String,
@@ -229,8 +229,10 @@ pub fn interactive(
     let shown = model_id
         .clone()
         .unwrap_or_else(|| crate::provider::DEFAULT_MODEL.to_owned());
+    let source = crate::auth::Source::standard(crate::auth::OPENAI, Some(root.clone()));
+    let made_from = source.clone();
     let make: Make = Box::new(move |sink| {
-        let mut model = crate::provider::OpenAi::from_env(model_id, tape.clone())?;
+        let mut model = crate::provider::OpenAi::from_source(model_id, tape.clone(), made_from, false)?;
         model.set_live(sink);
         let cancel = model.canceller();
         Ok((
@@ -245,7 +247,7 @@ pub fn interactive(
         session: session.unwrap_or_else(crate::fresh_session),
         clock: None,
     };
-    play::play(at, make, limit, &shown)
+    play::play(at, make, limit, &shown, source)
 }
 
 pub mod play;

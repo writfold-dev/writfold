@@ -55,6 +55,12 @@ impl Secret {
         }
     }
 
+    /// The key's text, for the two places that must have it: the
+    /// `Authorization` header and the credential file (`auth`).
+    pub(crate) fn reveal(&self) -> &str {
+        &self.0
+    }
+
     /// Text with exactly the key taken out, nothing else changed.
     pub fn hide(&self, text: &str) -> String {
         text.replace(&self.0, "[key]")
