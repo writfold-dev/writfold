@@ -82,6 +82,11 @@ fn asking_line(given: &[&str], dropped: &[&str]) -> String {
 }
 
 impl Engine {
+    /// What `agent` may ask the operator for (#552).
+    pub fn askable_of(&self, agent: AgentId) -> Option<Grants> {
+        self.agents.get(&agent).map(|state| state.askable)
+    }
+
     pub(crate) fn add_agent(
         &mut self,
         name: &str,
@@ -227,7 +232,11 @@ impl Engine {
             parent.budget = left;
             parent.grants = kept;
         }
-        let (askable, given) = self.askable_for(call.agent, parent_held, &options.askable);
+        let (askable, given) = self.askable_for(
+            call.agent,
+            parent_held,
+            (&options.askable, profile.as_ref().and_then(|p| p.askable)),
+        );
         let (child, mut shown) =
             self.add_agent(&call.subject, Some((call.agent, call.id)), kid, held);
         if let Some(state) = self.agents.get_mut(&child) {
@@ -283,8 +292,20 @@ impl Engine {
     /// What a child may ask the operator for: what its spawn named, met with
     /// what its parent may ask for (`askable_narrow`), nothing by default
     /// (#552); and the spawn result's line saying so.
-    fn askable_for(&self, parent: AgentId, held: Grants, named: &[String]) -> (Grants, String) {
+    fn askable_for(
+        &self,
+        parent: AgentId,
+        held: Grants,
+        (named, declared): (&[String], Option<Grants>),
+    ) -> (Grants, String) {
         let named = grants_named(named.iter().map(String::as_str)).unwrap_or(super::NO_GRANTS);
+        // A profile's list is what it may ask; the spawn's list, when it has
+        // one, can only narrow it (the meet).
+        let named = match declared {
+            None => named,
+            Some(declared) if named == super::NO_GRANTS => declared,
+            Some(declared) => grants::meet(named, declared),
+        };
         let theirs = self
             .agents
             .get(&parent)

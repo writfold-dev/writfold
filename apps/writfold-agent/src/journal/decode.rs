@@ -297,6 +297,18 @@ pub fn line(raw: &str) -> Result<Line, String> {
 }
 
 /// What a cut came to, as the journal wrote it (#457).
+/// A profile's `askable`: absent or null when it named none (#552).
+fn asked(v: &Value) -> Result<Option<writfold_core::native::grants::Grants>, String> {
+    let Some(list) = v.as_array() else {
+        return Ok(None);
+    };
+    let names: Vec<&str> = list.iter().filter_map(Value::as_str).collect();
+    writfold_harness::profile::grants_named(names.iter().copied())
+        .filter(|_| names.len() == list.len())
+        .map(Some)
+        .ok_or_else(|| "profile: an askable effect that does not exist".to_owned())
+}
+
 /// The profiles a session was told of (#531).
 fn profiles(v: &Value) -> Result<Vec<writfold_harness::profile::Profile>, String> {
     let list = v.as_array().ok_or("profiles: not a list")?;
@@ -319,6 +331,7 @@ fn profiles(v: &Value) -> Result<Vec<writfold_harness::profile::Profile>, String
                     .ok_or("profile: an effect that does not exist")?,
                 fuel: item["fuel"].as_u64(),
                 own: item["own"].as_bool().ok_or("profile: no own")?,
+                askable: asked(&item["askable"])?,
                 rows,
             })
         })

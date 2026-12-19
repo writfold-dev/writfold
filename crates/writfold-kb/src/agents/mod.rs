@@ -144,6 +144,9 @@ pub struct Def {
     pub fuel: Option<u64>,
     /// A profile's tree when it is spawned (#531): `own` or `shared`.
     pub tree: Option<String>,
+    /// The effects a profile's child may ask the operator for (#552);
+    /// `None` leaves it to the spawn's own list.
+    pub askable: Option<Vec<String>>,
     pub instructions: Instructions,
     /// As rows show it.
     pub shown: String,

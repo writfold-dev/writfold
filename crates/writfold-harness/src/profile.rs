@@ -16,6 +16,10 @@ pub struct Profile {
     pub fuel: Option<u64>,
     /// It asks for a tree of its own.
     pub own: bool,
+    /// What its child may ask the operator for (#552); `None` leaves it to
+    /// the spawn's own list. Met with the parent's own set, and narrowed
+    /// further, never widened, by the spawn.
+    pub askable: Option<Grants>,
     /// What the child's context starts with: the profile's instructions
     /// and each of its skills', as (source, text) rows.
     pub rows: Vec<(String, String)>,

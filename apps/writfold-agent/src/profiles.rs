@@ -89,6 +89,9 @@ pub fn declared(kb: &Path) -> Vec<Profile> {
             asks: asks_of(&def.tools),
             fuel: def.fuel,
             own: def.tree.as_deref() == Some("own"),
+            askable: def.askable.as_ref().map(|names| {
+                grants_named(names.iter().map(String::as_str)).unwrap_or(asks_of(&[]))
+            }),
             rows,
         });
     }

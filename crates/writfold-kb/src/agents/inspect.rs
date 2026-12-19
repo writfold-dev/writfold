@@ -87,6 +87,16 @@ pub fn digest(t: &Table, p: &Def) -> std::result::Result<String, String> {
     if let Some(tree) = &p.tree {
         field("tree", tree.as_bytes());
     }
+    if let Some(asked) = &p.askable {
+        let mut asked = asked.clone();
+        asked.sort();
+        for effect in &asked {
+            field("askable", effect.as_bytes());
+        }
+        if asked.is_empty() {
+            field("askable", b"");
+        }
+    }
     for s in p.skills.iter().filter_map(|s| t.find(DefKind::Skill, s)) {
         field("skill", s.id.as_bytes());
         field("instructions", &instruction_bytes(s)?);
