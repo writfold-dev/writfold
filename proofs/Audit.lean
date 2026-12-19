@@ -84,6 +84,7 @@ def claims : List Name := [
   ``Calculus.Approval.isPrefix_iff,
   ``Calculus.Approval.isPrefix_take,
   ``Writfold.Core.Conform.turn_asking_spec,
+  ``Calculus.Approval.foldl_pass_iff,
   ``Calculus.Approval.mode_never_loosens,
   ``Calculus.Approval.outside_always_asks,
   ``Calculus.Approval.rule_deny_stays,

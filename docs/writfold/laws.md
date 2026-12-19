@@ -3274,7 +3274,7 @@ A mode can only add questions.
 mode_never_loosens (m : Mode) (c : Class) (s : Standing) : Decision.join s.decision (standing m c s).decision = (standing m c s).decision
 ```
 
-- Implemented by: `native.approval.standing`
+- Implemented by: `native.approval.decision`, `native.approval.standing`
 - Caught by: `approval-law-mode-loosens`
 
 ### `Calculus.Approval.outside_always_asks`
@@ -3285,8 +3285,8 @@ mode_never_loosens (m : Mode) (c : Class) (s : Standing) : Decision.join s.decis
 outside_always_asks (m : Mode) (s : Standing) : (standing m .outside s).decision ≠ .pass
 ```
 
-- Implemented by: `native.approval.standing`
-- Caught by: `approval-law-outside-held`
+- Implemented by: `native.approval.decision`, `native.approval.standing`
+- Caught by: `approval-law-outside-held`, `approval-law-ask-passes`
 
 ### `Calculus.Approval.project_never_widens`
 
@@ -3338,6 +3338,7 @@ The fold passes exactly when it started on a pass and every standing is held.
 foldl_pass_iff (stands : List Standing) (site : Decision) : stands.foldl (fun acc s => Decision.join acc s.decision) site = .pass ↔ site = .pass ∧ ∀ s ∈ stands, s = .held
 ```
 
+- Caught by: `approval-law-ask-passes`
 
 ### `Calculus.Approval.need_pass_iff`
 
