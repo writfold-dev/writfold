@@ -34,6 +34,7 @@ pub mod refusal;
 mod report;
 pub mod require;
 pub mod rule_check;
+pub mod rule_kinds;
 mod rule_lists;
 pub mod rule_words;
 pub mod rules;

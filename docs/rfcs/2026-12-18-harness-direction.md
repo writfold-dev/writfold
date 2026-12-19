@@ -56,7 +56,7 @@ and `proofs/Calculus/Admit.lean` and their links in
 | `native::policy::judge` | `(pin, KB posture, site basis) → Decision` | proved and wired (#483) |
 | `native::policy::escalate` | `(decision, refusal kind, times refused, limit) → Decision` | proved and wired (#483); a rule's deny never escalates (`deny_rule_never_escalates`) |
 | `native::policy::prerequisite` | `(fact, satisfiable, satisfied, once) → Prereq` | proved and wired for `saw:skill:` (#466); `once` is `true` |
-| `rulescope::kind::{kind_fact, in_kind_scope}` | `(kinds key, reported kind) → Fact / applies` | proved (#476); the rule-file key is not parsed yet |
+| `rulescope::kind::{kind_fact, in_kind_scope}` | `(kinds key, reported kind) → Fact / applies` | proved and wired (#476): `kinds` in rule files, judged by `rule_kinds::judges` |
 
 `turn::step` is the whole decision of *what may happen next in a turn*. The
 engine may only do what its output says.
@@ -140,8 +140,21 @@ links in `proofs/Writfold/Conform/SitePolicy.lean`.
 **Format change (#476).** A guard rule may carry `kinds = ["read" |
 "write" | "shell" | "skill" | "spawn" | "tool", ...]`. It is a scope key:
 judged by `guard::applies`, so a host whose binding reports no kind keeps
-the rule. Parsing the key and the native binding are implementation
-(#476), after this.
+the rule. Built (#476, amendment of 18 December 2026): the key is read
+by `guard::rule_kinds` and parsed beside `tools` and `paths`; it is for
+`pre-tool-use` rules, and refused beside `commands` (a command is a shell
+call already) and on a `stop` rule. A rule with `kinds` and no `tools`
+judges every call of those kinds; with both, a call must be a named tool
+of a listed kind. The call's kind is the host binding's (`writfold_kind`,
+or Claude Code's tool map); when the binding's own `reports` list leaves
+that kind out, the host did not say and `in_kind_scope` keeps the rule
+(`kind_scope_keeps_doubt`), so a rule is never quietly passed because a
+host cannot tell. The Writfold harness's binding is the built-in `native`
+(`guard check --harness native`): it reports every kind and a read's line
+counts. `kb lint` warns (`rule.kinds-would-say`) about a rule whose
+`tools` are all Claude Code names of one kind where `kinds` would say the
+same under every host. No new proof obligation beyond the five theorems
+above; the key's parsing, the native tool map and the lint are tested.
 
 Tested, not proved: which rule file applies and the parity of a harness
 site's decision with `writfold kb guard check` for the same event (the

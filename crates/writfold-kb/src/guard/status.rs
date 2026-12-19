@@ -263,6 +263,15 @@ fn description(rule: &Rule) -> String {
         text.push(' ');
         text.push_str(word);
     }
+    for kind in &rule.kinds {
+        text.push_str(" kind:");
+        text.push_str(
+            super::rule_kinds::WORDS
+                .iter()
+                .find(|(_, k)| k == kind)
+                .map_or("?", |(w, _)| w),
+        );
+    }
     text.push_str(&rule.words.shown());
     text.push_str(" requires");
     for require in &rule.require {

@@ -177,7 +177,11 @@ pub fn groups<'r>(loaded: &'r Loaded, call: &Call<'_>) -> Vec<Group<'r>> {
     let here = Dir::At(cwd.to_string_lossy().into_owned());
     for rule in loaded.at(Some(call.cwd)) {
         let tool = call.tool.as_bytes();
-        if (rule.tools.iter()).any(|t| pattern_takes(t.as_bytes(), tool))
+        let named = rule.tools.iter().any(|t| pattern_takes(t.as_bytes(), tool));
+        // `kinds` alone judges every call of its kinds (#476).
+        let by_kind = rule.tools.is_empty() && !rule.kinds.is_empty();
+        if (named || by_kind)
+            && super::rule_kinds::judges(&rule.kinds, call.input)
             && paths::admits(&rule.paths, file.as_deref())
             && spawned(&rule.spawns, call.input)
         {

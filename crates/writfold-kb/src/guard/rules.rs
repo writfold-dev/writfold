@@ -190,6 +190,10 @@ pub struct Rule {
     /// Tool names; one ending in `*` takes every name that begins with the
     /// rest ([`writfold_core::rulescope::pattern_takes`], #397).
     pub tools: Vec<String>,
+    /// Kinds of effect (`read`, `write`, `shell`, `skill`, `spawn`,
+    /// `tool`) the rule judges under any host (#476,
+    /// [`super::rule_kinds`]); empty: not scoped by kind.
+    pub kinds: Vec<writfold_core::rulescope::kind::Kind>,
     /// File-path globs with `!` exclusions ([`writfold_core::scope`]),
     /// relative to the file's repository; empty: any call of `tools`.
     pub paths: Vec<String>,

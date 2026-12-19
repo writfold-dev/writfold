@@ -77,7 +77,10 @@ const DIRS: [(&str, Kind); 15] = [
 fn check(kind: Kind, origin: Origin, dir: &Path, stem: &str, shown: &str, text: &str) -> Report {
     let failed = match kind {
         Kind::Gate => crate::gate::def_check::check(text, stem, origin, dir, shown).err(),
-        Kind::Guard => crate::guard::rules::parse(text, stem, shown).err(),
+        Kind::Guard => match crate::guard::rules::parse(text, stem, shown) {
+            Ok(rule) => crate::guard::rule_kinds::hint(text, shown, &rule),
+            Err(report) => Some(report),
+        },
         Kind::Template => crate::plan::template::check(text, Some(stem), shown).err(),
         Kind::Required => match crate::plan::required::parse_shown(text.as_bytes(), shown) {
             Err(KbError::Definition(report)) => Some(*report),

@@ -160,6 +160,7 @@ pub(super) fn from_harness(
     let id = args.harness.as_deref().unwrap_or("claude-code");
     let binding = match (id, kb) {
         ("claude-code", _) => Binding::claude_code(),
+        ("native", _) => Binding::native(),
         (_, Some(ws)) => Binding::named(&ws.root, id)?,
         (_, None) => return Err(format!("no KB to read the binding {id:?} from")),
     };
