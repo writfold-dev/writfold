@@ -10,6 +10,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **A child with its own tree runs `kb`, `skill` and Core's policy from that tree** ([#526](https://github.com/writfold-dev/writfold/issues/526)). The two limits left from the own-tree work are gone: `kb` verbs and a skill's plan use the child's tree as the working directory, and the guard, the ledger line and the event Core sees carry the child's tree as `cwd`.
+
 - **A real model can spawn, mail, ask and adopt, and children start in parallel** ([#526](https://github.com/writfold-dev/writfold/issues/526)). The OpenAI provider's tool list gains `spawn`, `mail` and `adopt` (`ask` was there); a tool's accepted arguments come from its declared schema, with a test that every schema and the engine's readers agree. A response with several calls is now taken as one step (it used to fail), and the requests of agents ready together are in flight together, so two `spawn` calls start two children at once. The provider is told to batch independent calls.
 
 - **A child can have a tree of its own, and `adopt AGENT` takes its work** ([#526](https://github.com/writfold-dev/writfold/issues/526)). `spawn` with `"tree": "own"` (or a profile's `tree = "own"`) now gives the child a Git worktree under `<git-dir>/writfold/trees/` where before the spawn was refused for want of one; the child's report names its commit, base and changed paths; `adopt AGENT` applies it to the parent's tree once, onto an unmoved base, and refuses a conflict. A session journal written before this has no `sealed` events and resumes as before.

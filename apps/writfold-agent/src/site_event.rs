@@ -54,7 +54,7 @@ pub fn of(policy: &CorePolicy, agent: u32, call: &Call, outcome: Option<&Outcome
         _ => call.subject.clone(),
     });
     event.session = Some(policy.session.clone());
-    event.cwd = Some(policy.cwd.display().to_string());
+    event.cwd = Some(policy.cwd_of(agent).display().to_string());
     if agent != 0 {
         event.actor = format!("agent-{agent}");
         event.actor_type = Some("worker".to_owned());

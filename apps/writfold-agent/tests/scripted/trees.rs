@@ -100,3 +100,54 @@ fn a_path_the_parent_changed_since_the_childs_base_is_refused_and_nothing_is_mer
     assert!(!journal.contains("adopted main/alpha"), "it was adopted");
     Ok(())
 }
+
+const CWD_SCRIPT: &str = r#"{"prompt": "One child in its own tree reads, asks the KB and loads a skill.",
+ "turns": [
+  [{"call": {"tool": "read", "kind": "read", "subject": "src/config.rs"}}],
+  [{"call": {"tool": "spawn", "kind": "spawn", "subject": "alpha", "args": "{\"task\": \"look\", \"tree\": \"own\"}"}}],
+  ["done"]
+ ],
+ "children": {
+  "1": [
+   [{"call": {"tool": "read", "kind": "read", "subject": "src/config.rs"}}],
+   [{"call": {"tool": "kb", "kind": "kb", "subject": "find config"}}],
+   [{"call": {"tool": "skill", "kind": "skill", "subject": "notes"}}],
+   ["done"]]
+ }}"#;
+
+#[test]
+fn a_child_in_its_own_tree_is_judged_recorded_and_served_from_that_tree() -> TestResult {
+    let (kb, run) = clean_world("trees-cwd")?;
+    put(&kb.join(".writfold/skills/notes.toml"), NOTES)?;
+    put(&script_of(&kb), CWD_SCRIPT)?;
+    git(&kb, &["add", "-A"])?;
+    git(&kb, &["commit", "-q", "-m", "skills"])?;
+    let (said, _) = agent(&kb, &run, "s-trees-cwd")?;
+    let journal = std::fs::read_to_string(journal_of(&kb, "s-trees-cwd"))?;
+    assert!(
+        journal.contains("# skill=notes"),
+        "the child's skill did not load: {said}"
+    );
+    assert!(
+        journal.contains("find config") || journal.contains("coverage="),
+        "{said}"
+    );
+    let ledger = std::fs::read_to_string(kb.join(".git/writfold/sessions/s-trees-cwd.jsonl"))?;
+    let reads: Vec<String> = ledger
+        .lines()
+        .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+        .filter(|line| line["kind"] == "file.read")
+        .filter_map(|line| line["subject"].as_str().map(str::to_owned))
+        .collect();
+    let at = |read: &String| read.contains("/writfold/trees/");
+    assert_eq!(reads.len(), 2, "{reads:?}");
+    assert!(
+        !at(&reads[0]),
+        "the parent's read is of the session's tree: {reads:?}"
+    );
+    assert!(
+        at(&reads[1]),
+        "the child's read is of its own tree: {reads:?}"
+    );
+    Ok(())
+}

@@ -171,6 +171,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
         kb: at.kb.clone(),
         cwd: at.cwd.clone(),
         session: policy.session.clone(),
+        trees: policy.trees.clone(),
     };
     let delivering = tools::Delivering {
         kb: at.kb.clone(),
@@ -181,9 +182,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
     let retained = (policy.ws.repo.as_ref())
         .map(|repo| tools::Retained::in_git_dir(&repo.git_dir, &policy.session))
         .unwrap_or_default();
-    let trees = (policy.ws.repo.as_ref())
-        .map(|repo| crate::trees::Trees::new(&at.cwd, &repo.git_dir, &at.session))
-        .unwrap_or_default();
+    let trees = policy.trees.clone();
     tools::CoreTools {
         adopt: tools::Adopt {
             tree: at.cwd.clone(),
