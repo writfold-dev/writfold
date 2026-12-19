@@ -43,6 +43,7 @@ fn kb(name: &str) -> TestResult<PathBuf> {
 
 fn call(id: u64, tool: &str, kind: Kind, subject: &str) -> Call {
     Call {
+        net: false,
         id: CallId(id),
         agent: AgentId::MAIN,
         tool: tool.into(),

@@ -19,7 +19,18 @@ use crate::{
 
 /// The engine after `events`, and every command they produced.
 pub fn replay(events: impl IntoIterator<Item = Event>) -> (Engine, Vec<Command>) {
-    let (mut engine, mut commands) = Engine::new();
+    let (engine, commands) = Engine::new();
+    replay_in(engine, commands, events)
+}
+
+/// [`replay`] into an engine the host configured (standings, digest) the
+/// way the live session was, so the same events reach the same commands.
+/// `commands` are what building it already produced.
+pub fn replay_in(
+    mut engine: Engine,
+    mut commands: Vec<Command>,
+    events: impl IntoIterator<Item = Event>,
+) -> (Engine, Vec<Command>) {
     for event in events {
         commands.extend(engine.step(event));
     }

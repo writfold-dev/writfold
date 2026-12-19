@@ -17,6 +17,7 @@ mod children;
 mod compact;
 mod failures;
 mod fleet;
+mod gate_reach;
 mod grants;
 mod mail;
 mod modes;
@@ -24,6 +25,7 @@ mod profiles;
 mod provider;
 mod publish_reach;
 mod question;
+mod resume;
 mod session;
 
 // Test-only: the quality audit reads this file without its `cfg(test)` parent.

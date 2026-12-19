@@ -42,6 +42,7 @@ pub(crate) fn code(how: Option<Ended>) -> u8 {
 pub(crate) fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
     let line = format!("resume {run} --here");
     let call = writfold_harness::tool::Call {
+        net: false,
         id: writfold_harness::id::CallId(0),
         agent: AgentId::MAIN,
         tool: "kb".into(),
@@ -74,7 +75,7 @@ pub(crate) fn journaled(
     let at = journal::path(&git_dir, session);
     let (engine, first) = resume(&at, driver, out, lost_history(policy, session))?;
     let file = journal::FileJournal::open(&at).map_err(io::Error::other)?;
-    Ok((engine.with_digest(crate::digest::of), first, file))
+    Ok((engine, first, file))
 }
 
 /// Whether the session's own ledger shows it did something: then a journal
@@ -110,11 +111,19 @@ fn resume(
                 at.display()
             )));
         }
-        return Ok(Engine::new());
+        let (engine, first) = Engine::new();
+        return Ok((engine.with_digest(crate::digest::of), first));
     };
     let calls: Vec<_> = read.intents.iter().map(|(call, ..)| *call).collect();
     let open = writfold_harness::replay::uncertain(&calls, &read.events);
-    let (engine, commands) = writfold_harness::replay::replay(read.events);
+    // Configured as the live session was: the digest is the host's, and
+    // everything else it said is in the journal as `Configure` events.
+    let (fresh, first) = Engine::new();
+    let (engine, commands) = writfold_harness::replay::replay_in(
+        fresh.with_digest(crate::digest::of),
+        first,
+        read.events,
+    );
     writeln!(
         out,
         "resumed {} events from {}",
@@ -250,13 +259,22 @@ fn footer(out: &mut impl Write, scene: &Scene, theme: &Theme) -> io::Result<()> 
     Ok(())
 }
 
-/// The engine, told that the host can make a child's own tree when it can.
-pub(crate) fn with_trees(engine: Engine, set: &tools::CoreTools) -> Engine {
-    if set.trees.can() {
-        engine.with_own_trees()
-    } else {
-        engine
-    }
+/// Tell the engine how this session is configured (#456): its standings, and
+/// whether children get trees of their own and an operator can be asked.
+/// It is an event, so the journal holds it and a resume replays it where it
+/// stood. Queue it before anything else.
+pub(crate) fn configure(
+    driver: &mut Driver,
+    at: &Where,
+    set: &tools::CoreTools,
+    no_operator: bool,
+) -> io::Result<()> {
+    driver.push(Event::Configure(Box::new(writfold_harness::event::Setup {
+        standings: standings(at)?,
+        own_trees: set.trees.can(),
+        no_operator,
+    })));
+    Ok(())
 }
 
 /// Run `prompt` against any model in `at`: the same session as a script's.
@@ -272,9 +290,8 @@ pub fn run_with(
     let set = tool_set(at, &policy);
     attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let mut driver = Driver::default();
-    let (engine, first, mut file) = journaled(&policy, &at.session, &mut driver, out)?;
-    let mut engine = engine.with_standings(standings(at)?).without_operator(); // a script has none to ask (#546)
-    engine = with_trees(engine, &set);
+    let (mut engine, first, mut file) = journaled(&policy, &at.session, &mut driver, out)?;
+    configure(&mut driver, at, &set, true)?; // a script has none to ask (#546)
     let mut scene = Scene::default();
     for command in first {
         if let Command::Show(view) = command {

@@ -71,6 +71,7 @@ fn asking_with(subject: &str, call: &writfold_harness::tool::Call) -> Vec<Step> 
 
 fn reaching(args: &str) -> writfold_harness::tool::Call {
     writfold_harness::tool::Call {
+        net: false,
         id: CallId(1),
         agent: TESTER,
         tool: "run".into(),

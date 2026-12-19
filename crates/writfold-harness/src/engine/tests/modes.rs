@@ -18,6 +18,7 @@ const MAIN: AgentId = AgentId::MAIN;
 
 fn wanted(tool: &str, kind: Kind, subject: &str, args: &str) -> Wanted {
     Wanted {
+        net: false,
         tool: tool.into(),
         kind,
         subject: subject.into(),

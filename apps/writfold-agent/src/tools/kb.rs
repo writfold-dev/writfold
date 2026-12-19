@@ -97,6 +97,37 @@ pub fn words(line: &str) -> Result<Vec<String>, String> {
 }
 
 impl Kb {
+    /// Whether the verb line runs a gate whose definition declares the
+    /// network, or re-runs a receipt that recorded it (#456), read in the agent's own tree. The harness journals
+    /// the answer with the call.
+    pub fn gate_needs_network(&self, agent: writfold_harness::id::AgentId, line: &str) -> bool {
+        let Ok(words) = words(line) else {
+            return false;
+        };
+        let (Some("gate"), Some(verb), Some(given)) = (
+            words.first().map(String::as_str),
+            words.get(1).map(String::as_str),
+            words.get(2),
+        ) else {
+            return false;
+        };
+        let Ok(cwd) = self.trees.root(agent, &self.cwd) else {
+            return false;
+        };
+        match verb {
+            "run" => writfold_kb::gate::contain::declares_network(&self.kb, &cwd, given),
+            "verify" => writfold_kb::gate::contain::receipt_declares_network(&self.kb, &cwd, given),
+            _ => false,
+        }
+    }
+
+    /// The operator approved this exact call's network.
+    fn approve_call(&self, call: &Call) {
+        if let Ok(mut held) = self.approvals.lock() {
+            held.insert(call.id.0);
+        }
+    }
+
     fn request(
         &self,
         line: &str,
@@ -144,6 +175,10 @@ impl Tool for Kb {
 
     fn kind(&self) -> Kind {
         Kind::Kb
+    }
+
+    fn approve(&self, call: &Call) {
+        self.approve_call(call);
     }
 
     fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
@@ -220,5 +255,84 @@ mod tests {
             Coverage::Unknown
         );
         assert_eq!(core_coverage("no trailer"), Coverage::Unknown);
+    }
+}
+
+#[cfg(test)]
+mod network_tests {
+    use super::*;
+    use writfold_harness::id::AgentId;
+
+    fn kb_with_gate(network: bool) -> Result<(Kb, PathBuf), String> {
+        let base =
+            std::env::temp_dir().join(format!("writfold-kbnet-{}-{network}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let gates = base.join(".writfold/gates");
+        std::fs::create_dir_all(&gates).map_err(|e| e.to_string())?;
+        let extra = if network {
+            "outputs = []\nnetwork = \"allowed\"\n"
+        } else {
+            "outputs = []\n"
+        };
+        std::fs::write(
+            gates.join("fetch.toml"),
+            format!("schema = \"writfold-gate/1\"\nid = \"fetch\"\nversion = 1\nclass = \"mechanical\"\nargv = [\"true\"]\ntimeout_seconds = 5\nscope = [\"a.rs\"]\n{extra}"),
+        )
+        .map_err(|e| e.to_string())?;
+        let kb = Kb {
+            kb: base.clone(),
+            cwd: base.clone(),
+            session: "s".into(),
+            roots: Default::default(),
+            approvals: Default::default(),
+            trees: Default::default(),
+        };
+        Ok((kb, base))
+    }
+
+    #[test]
+    fn only_a_gate_run_of_a_gate_that_declares_the_network_needs_it() -> Result<(), String> {
+        let (kb, base) = kb_with_gate(true)?;
+        let main = AgentId::MAIN;
+        assert!(kb.gate_needs_network(main, "gate run fetch"));
+        assert!(kb.gate_needs_network(main, "gate run fetch --run r1"));
+        assert!(!kb.gate_needs_network(main, "gate run other"));
+        assert!(!kb.gate_needs_network(main, "gate status"));
+        assert!(!kb.gate_needs_network(main, "find fetch"));
+        assert!(!kb.gate_needs_network(main, "gate run \"fetch"));
+        let (quiet, other) = kb_with_gate(false)?;
+        assert!(!quiet.gate_needs_network(main, "gate run fetch"));
+        let _ = (
+            std::fs::remove_dir_all(base),
+            std::fs::remove_dir_all(other),
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn the_operators_approval_of_a_call_is_spent_by_the_run_it_clears() -> Result<(), String> {
+        use writfold_harness::{id::CallId, tool::Tool};
+        let (kb, base) = kb_with_gate(true)?;
+        let call = Call {
+            id: CallId(7),
+            agent: AgentId::MAIN,
+            tool: "kb".into(),
+            kind: Kind::Kb,
+            subject: "gate run fetch".into(),
+            args: String::new(),
+            net: true,
+        };
+        let asked = |kb: &Kb| -> Result<bool, String> {
+            Ok(kb
+                .request(&call.subject, (call.agent, call.id.0))?
+                .contain
+                .approved)
+        };
+        assert!(!asked(&kb)?, "no approval was given");
+        kb.approve(&call);
+        assert!(asked(&kb)?, "the approved call is approved");
+        assert!(!asked(&kb)?, "an approval is spent once");
+        let _ = std::fs::remove_dir_all(base);
+        Ok(())
     }
 }

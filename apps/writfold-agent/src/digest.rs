@@ -21,6 +21,7 @@ mod tests {
 
     fn call(args: &str) -> Call {
         Call {
+            net: false,
             id: CallId(7),
             agent: AgentId::MAIN,
             tool: "run".into(),

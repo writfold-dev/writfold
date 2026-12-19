@@ -19,6 +19,21 @@ pub struct Wanted {
     pub kind: Kind,
     pub subject: String,
     pub args: String,
+    /// The host found the call needs the network, which its tool's name
+    /// and arguments do not say (a gate whose definition declares it).
+    /// Journaled with the call, so a replay classifies it as the live
+    /// session did without reading the definition again.
+    pub net: bool,
+}
+
+/// The host's configuration of a session (see [`Event::Configure`]).
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Setup {
+    pub standings: crate::standings::Standings,
+    /// The host can give a child a tree of its own (#526).
+    pub own_trees: bool,
+    /// No operator is at the terminal: a call that would ask is refused.
+    pub no_operator: bool,
 }
 
 /// One approval the operator gave: in force for the session, or spent on
@@ -102,6 +117,12 @@ pub enum Event {
     /// The agent profiles the project declares, told once before the
     /// session starts (#531). Journaled: a resume spawns the same children.
     Profiles(Vec<crate::profile::Profile>),
+    /// How the host configured the session: standings, own trees, whether
+    /// an operator can be asked. Journaled and applied at its place in the
+    /// journal, so a replay is configured exactly as the live session was
+    /// when each call was judged, and a resumed session says its new
+    /// configuration with a new one.
+    Configure(Box<Setup>),
     /// The session closes with this end of the main turn: `session-end`
     /// is asked once and cannot block (#467).
     SessionEnd { how: Option<Ended> },

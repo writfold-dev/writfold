@@ -29,6 +29,7 @@ fn question(many: bool, typed: bool) -> Question {
 
 fn wanted(q: &Question) -> Wanted {
     Wanted {
+        net: false,
         tool: "ask".into(),
         kind: Kind::Ask,
         subject: q.text.clone(),

@@ -132,6 +132,7 @@ fn site(name: &str) -> Result<Site, String> {
 
 fn wanted(v: &Value) -> Result<Wanted, String> {
     Ok(Wanted {
+        net: v.get("net").and_then(Value::as_bool).unwrap_or(false),
         tool: text(v, "tool")?,
         kind: crate::script::kind(&text(v, "kind")?)?,
         subject: text(v, "subject")?,
@@ -205,6 +206,7 @@ fn event(body: &Value) -> Result<Event, String> {
             cut: cut(&v["how"])?,
         },
         "session_start" => Event::SessionStart,
+        "configure" => Event::Configure(Box::new(super::setup::decode(v)?)),
         "profiles" => Event::Profiles(profiles(v)?),
         "session_end" => Event::SessionEnd { how: ended_of(v)? },
         "operator_mail" => Event::OperatorMail {

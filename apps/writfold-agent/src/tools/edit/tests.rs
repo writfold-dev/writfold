@@ -28,6 +28,7 @@ fn tool(name: &str) -> Result<Edit, String> {
 
 fn call(id: u64, before: &str, after: &str) -> Call {
     Call {
+        net: false,
         id: CallId(id),
         agent: AgentId::MAIN,
         tool: "edit".into(),

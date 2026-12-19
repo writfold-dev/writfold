@@ -36,6 +36,7 @@ fn tool(name: &str) -> Result<Run, String> {
 
 fn call(line: &str, args: serde_json::Value) -> Call {
     Call {
+        net: false,
         id: CallId(1),
         agent: AgentId::MAIN,
         tool: "run".into(),

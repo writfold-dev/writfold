@@ -103,6 +103,14 @@ pub trait Tools {
     /// calls with the reason.
     fn grow(&self, _agent: AgentId, _number: u64) {}
 
+    /// Whether a call the model asked for needs the network without
+    /// saying so in its arguments (a `kb gate run` of a gate that declares
+    /// it, #456). The answer is journaled with the call and is never asked
+    /// again, so a replay does not depend on the host.
+    fn needs_network(&self, _agent: AgentId, _tool: &str, _subject: &str) -> bool {
+        false
+    }
+
     /// The child's turn ended: seal its tree as a commit and say what it
     /// came to, in one line (empty for nothing to say).
     fn seal(&self, _agent: AgentId) -> String {

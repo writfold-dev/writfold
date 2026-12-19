@@ -252,3 +252,33 @@ fn receipt_path(w: &World, id: &str) -> TestResult<String> {
         .ok_or(format!("no receipt for {id}"))?;
     Ok(path.strip_prefix(&w.kb)?.display().to_string())
 }
+
+#[test]
+fn a_receipt_that_recorded_the_network_is_found_to_need_it_to_be_verified() -> TestResult {
+    let w = world(&[])?;
+    define(&w.kb, "plain", "true", "outputs = []\n")?;
+    define(
+        &w.kb,
+        "net",
+        "true",
+        "outputs = []\nnetwork = \"allowed\"\n",
+    )?;
+    for id in ["plain", "net"] {
+        let (text, exit) = run_as(&w, id, Contain::default())?;
+        assert_eq!(exit, 0, "{text}");
+    }
+    let needs = |id: &str| -> TestResult<bool> {
+        let given = receipt_path(&w, id)?;
+        Ok(writfold_kb::gate::contain::receipt_declares_network(
+            &w.kb, &w.base, &given,
+        ))
+    };
+    assert!(needs("net")?);
+    assert!(!needs("plain")?);
+    assert!(!writfold_kb::gate::contain::receipt_declares_network(
+        &w.kb,
+        &w.base,
+        "runs/nope/gates/none.json"
+    ));
+    Ok(())
+}

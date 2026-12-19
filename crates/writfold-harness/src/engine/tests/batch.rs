@@ -12,6 +12,7 @@ use writfold_core::native::budget::{DEFAULT_FUEL, DEFAULT_LIVE};
 
 pub(super) fn want(tool: &str, kind: Kind, subject: &str) -> Wanted {
     Wanted {
+        net: false,
         tool: tool.into(),
         kind,
         subject: subject.into(),

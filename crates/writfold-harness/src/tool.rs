@@ -49,6 +49,8 @@ pub struct Call {
     /// What the call is about: a path, a command line, a name.
     pub subject: String,
     pub args: String,
+    /// The host found it needs the network ([`crate::event::Wanted::net`]).
+    pub net: bool,
 }
 
 /// How a call ended. `Lost` is neither success nor failure: the call may
