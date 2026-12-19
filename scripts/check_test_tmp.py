@@ -22,10 +22,21 @@ from pathlib import Path
 
 DEFAULT = ["writfold-harness", "writfold-agent", "writfold-kb"]
 
+# Files production code writes once per process (the sandbox's empty file
+# and its seccomp filter, writfold-runtime/src/contain): a test that runs a
+# contained command triggers them, so each test process leaves these two.
+# They are not test scratch; they are named here so a new leak is not
+# hidden among them.
+PER_PROCESS = ("writfold-empty-", "writfold-seccomp-")
+
 
 def leftovers(scratch: Path) -> list[str]:
     """The names left in `scratch`, sorted."""
-    return sorted(entry.name for entry in scratch.iterdir())
+    return sorted(
+        entry.name
+        for entry in scratch.iterdir()
+        if not entry.name.startswith(PER_PROCESS)
+    )
 
 
 def named_in(real: Path) -> set[str]:
@@ -48,6 +59,8 @@ def self_test() -> int:
     with tempfile.TemporaryDirectory() as raw:
         scratch = Path(raw)
         assert verdict(leftovers(scratch), set()) == []
+        (scratch / "writfold-seccomp-9").write_text("x")
+        assert leftovers(scratch) == [], "a per-process file is known"
         (scratch / "writfold-x-1-0").mkdir()
         faults = verdict(leftovers(scratch), set())
         assert len(faults) == 1 and "writfold-x-1-0" in faults[0], faults
@@ -75,6 +88,8 @@ def main(argv: list[str]) -> int:
     ran = subprocess.run(cmd, env=env, check=False)
     faults = verdict(leftovers(scratch), named_in(real) - before)
     if not faults:
+        for known in scratch.iterdir():
+            known.unlink()
         scratch.rmdir()
     for fault in faults:
         print(f"CHECK_TEST_TMP fault: {fault} (kept {scratch})")
