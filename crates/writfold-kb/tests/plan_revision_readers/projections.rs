@@ -38,6 +38,7 @@ fn strict_handoff_needs_no_route() -> TestResult {
             candidate: "HEAD".into(),
             repo: Some(w.code.clone()),
             run: Some(RUN.into()),
+            base: None,
         },
     )?;
     assert_eq!(exit, 0, "{text}");

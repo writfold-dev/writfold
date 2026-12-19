@@ -182,6 +182,8 @@ pub enum Verb {
         candidate: String,
         run: Option<String>,
         repo: Option<PathBuf>,
+        /// The base the receiver measures from (#507).
+        base: Option<String>,
     },
     /// `handoff receive --protected REF --old OLD --candidate NEW …`: the receiver in
     /// one process, which runs the policy's gates itself (#376).

@@ -55,6 +55,7 @@ fn handoff(w: &World, policy: &str, candidate: &str) -> TestResult<(String, u8)>
         candidate: candidate.into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
+        base: None,
     });
     request.cwd = w.code.clone();
     w.run(&request)
@@ -291,6 +292,7 @@ fn check_keeps_strict_exits_and_names_every_origin_even_for_aliases() -> TestRes
         candidate: "HEAD".into(),
         run: None,
         repo: Some(w.code.clone()),
+        base: None,
     });
     request.json = true;
     let json: serde_json::Value = serde_json::from_str(&w.run(&request)?.0)?;

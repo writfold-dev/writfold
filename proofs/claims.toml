@@ -5590,6 +5590,8 @@ theorems = [
   "Writfold.Core.Handoff.itemOf_none_iff",
   "Writfold.Core.Handoff.item_spec",
   "Writfold.Core.Handoff.statement_never_passes",
+  "Writfold.Core.Handoff.based_false_never_passes",
+  "Writfold.Core.Handoff.base_differs_named",
 ]
 total = "Writfold.Core.Handoff.item_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
@@ -5848,6 +5850,24 @@ total = "Writfold.Core.GateBase.moved_during_total"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "base-moved-during-empty-held",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/base.rs"
+function = "receiver_binds"
+lean = "writfold_core.gate.base.receiver_binds"
+theorems = [
+  "Writfold.Core.GateBase.receiver_binds_spec",
+  "Writfold.Core.GateBase.receiver_binds_total",
+  "Writfold.Core.GateBase.receiver_base_binds",
+  "Writfold.Core.GateBase.receiver_base_differs_unbound",
+  "Writfold.Core.GateBase.no_receiver_base_unchanged",
+]
+total = "Writfold.Core.GateBase.receiver_binds_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "receiver-base-ignored",
 ]
 
 [[claim]]

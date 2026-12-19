@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use writfold_kb::Verb;
 use writfold_kb::handoff::receive::Receive;
 
-const USAGE: &str = "usage: handoff check --policy REV --candidate REV [--run ID] [--repo DIR] | handoff receive --protected REF --old OLD --candidate NEW [--repo DIR] [--project NAME] [--objects DIR]";
+const USAGE: &str = "usage: handoff check --policy REV --candidate REV [--run ID] [--repo DIR] [--base REV] | handoff receive --protected REF --old OLD --candidate NEW [--repo DIR] [--project NAME] [--objects DIR] [--base REV]";
 
 /// The typed `handoff` verb, or why the arguments do not name one.
 pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
@@ -24,6 +24,7 @@ pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
                 candidate: need(common, "handoff check", "candidate")?,
                 run: get(common, "run"),
                 repo: get(common, "repo").map(PathBuf::from),
+                base: get(common, "base"),
             })
         }
         [receive] if receive == "receive" => {
@@ -41,6 +42,7 @@ pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
                 protected: need(common, "handoff receive", "protected")?,
                 old: need(common, "handoff receive", "old")?,
                 candidate: need(common, "handoff receive", "candidate")?,
+                base: get(common, "base"),
                 repo: get(common, "repo").map(PathBuf::from),
                 project: common.project.clone(),
                 objects: get(common, "objects").map(PathBuf::from),

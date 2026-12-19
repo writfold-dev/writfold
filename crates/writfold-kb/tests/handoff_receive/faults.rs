@@ -34,6 +34,7 @@ fn child() -> TestResult {
         repo: Some(code),
         project: None,
         objects: None,
+        base: None,
     };
     let req = writfold_kb::Request {
         verb: Verb::HandoffReceive(r),

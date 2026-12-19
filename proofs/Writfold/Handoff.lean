@@ -38,6 +38,7 @@ def itemOf (x : handoff.Item) : Option handoff.Reason :=
     | .Checked .Open => some .NoEvidence
     | .Checked s =>
       if x.approved = false then some .DefinitionChanged
+      else if x.based = false then some .BaseDiffers
       else match s with
         | .Satisfied => none
         | .Stale => some .Stale
@@ -45,16 +46,38 @@ def itemOf (x : handoff.Item) : Option handoff.Reason :=
 
 /-- One required gate passes. -/
 def Passes (x : handoff.Item) : Prop :=
-  x.defined = true ∧ x.approved = true ∧ x.standing = .Checked .Satisfied
+  x.defined = true ∧ x.approved = true ∧ x.based = true ∧ x.standing = .Checked .Satisfied
 
 theorem item_spec (x : handoff.Item) : handoff.item x ⦃ o => o = itemOf x ⦄ := by
-  rcases x with ⟨d, a, s⟩
+  rcases x with ⟨d, a, b, s⟩
   unfold handoff.item
-  cases d <;> cases a <;> rcases s with st | _ | _ <;> (try cases st) <;> simp [itemOf]
+  cases d <;> cases a <;> cases b <;> rcases s with st | _ | _ <;> (try cases st) <;> simp [itemOf]
 
 theorem itemOf_none_iff (x : handoff.Item) : itemOf x = none ↔ Passes x := by
-  rcases x with ⟨d, a, s⟩
-  cases d <;> cases a <;> rcases s with st | _ | _ <;> (try cases st) <;> simp [itemOf, Passes]
+  rcases x with ⟨d, a, b, s⟩
+  cases d <;> cases a <;> cases b <;> rcases s with st | _ | _ <;> (try cases st) <;> simp [itemOf, Passes]
+
+/-- A receipt made from another base than the one the receiver measures
+from never passes (#507): a refusal, whatever else holds. -/
+theorem based_false_never_passes (x : handoff.Item) (hb : x.based = false) : ¬ Passes x := by
+  intro h
+  have h3 : x.based = true := h.2.2.1
+  rw [hb] at h3
+  exact absurd h3 (by simp)
+
+/-- An approved, defined item with a checked standing and another base is
+refused as `BaseDiffers`, not as stale or failed. -/
+theorem base_differs_named (x : handoff.Item) (hd : x.defined = true)
+    (ha : x.approved = true) (hb : x.based = false) (s : gate.State) (hs : s ≠ .Open)
+    (hx : x.standing = .Checked s) :
+    handoff.item x ⦃ o => o = some .BaseDiffers ⦄ := by
+  apply WP.spec_mono (item_spec x)
+  intro o ho
+  rw [ho]
+  rcases x with ⟨d, a, b, st⟩
+  simp only at hd ha hb hx
+  subst hd ha hb hx
+  cases s <;> simp_all [itemOf]
 
 /-- An attested or waived gate never passes: it is refused as a statement. -/
 theorem statement_never_passes (x : handoff.Item) (hd : x.defined = true)
@@ -63,7 +86,7 @@ theorem statement_never_passes (x : handoff.Item) (hd : x.defined = true)
   apply WP.spec_mono (item_spec x)
   intro o ho
   rw [ho]
-  rcases x with ⟨d, a, s⟩
+  rcases x with ⟨d, a, b, s⟩
   simp only at hd hs
   subst hd
   rcases hs with h | h <;> subst h <;> simp [itemOf]

@@ -53,6 +53,20 @@ fn candidate_note(fact: Fact) -> String {
     )
 }
 
+/// The receiver's base and whose word it is: the caller's at `check`, the
+/// receiver's own at `receive` (#507).
+pub(super) fn base(answer: &mut Answer, call: Call, (given, commit): (&str, &str)) {
+    let origin = word(of(call, false).procedure);
+    answer.notes.push(format!(
+        "base: {given}@{} ({origin}): a gate that declares a base is accepted only from a receipt made at this commit",
+        &commit[..commit.len().min(12)]
+    ));
+    answer.trailer_json.push((
+        "base",
+        serde_json::json!({"given": given, "commit": commit, "origin": origin}),
+    ));
+}
+
 pub(super) fn finish(answer: &mut Answer, call: Call, same: bool, verdict: &Verdict) {
     let origins = of(call, same);
     let strict = match verdict {

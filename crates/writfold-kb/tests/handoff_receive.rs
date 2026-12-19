@@ -52,6 +52,7 @@ fn update(w: &World) -> TestResult<Receive> {
         repo: Some(w.code.clone()),
         project: None,
         objects: None,
+        base: None,
     })
 }
 
@@ -321,11 +322,47 @@ fn protected_and_candidate_pins_use_the_receivers_object_format() -> TestResult 
         repo: Some(code),
         project: None,
         objects: None,
+        base: None,
     };
     refused(&w, &r)?;
     r.candidate = candidate;
     let (text, exit) = w.run(&request(&w, &r))?;
     assert_eq!(exit, 0, "{text}");
     assert!(text.contains(&r.old) && text.contains(&r.candidate));
+    Ok(())
+}
+
+#[test]
+fn the_receivers_base_is_handed_to_the_gates_that_declare_one_and_recorded() -> TestResult {
+    let w = setup(&["unit"])?;
+    let script = format!("echo $0 > {}/base", w.base.display());
+    put(
+        &w.code.join(".writfold/gates/unit.toml"),
+        &UNIT
+            .replace("version = 1\n", "version = 1\nbase = \"refs/heads/main\"\n")
+            .replace(
+                "[\"true\"]",
+                &format!(r#"["sh", "-c", "{script}", "{{base}}"]"#),
+            ),
+    )?;
+    let r = update(&w)?;
+    let r = Receive {
+        base: Some(r.old.clone()),
+        ..r
+    };
+    let out = writfold_kb::run(&request(&w, &r))?;
+    assert!(out.text.contains("received=yes"), "{}", out.text);
+    assert!(
+        out.text
+            .contains(&format!("base: {}@{}", r.old, &r.old[..12])),
+        "{}",
+        out.text
+    );
+    let ran = fs::read_to_string(w.base.join("base"))?;
+    assert_eq!(
+        ran.trim(),
+        r.old,
+        "the command was handed the receiver's base"
+    );
     Ok(())
 }

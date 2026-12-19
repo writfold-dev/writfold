@@ -1,4 +1,4 @@
-use super::{Base, evidence, moved_during, outcome, pin};
+use super::{Base, evidence, moved_during, outcome, pin, receiver_binds};
 use crate::gate::{Ending, Kept, Outcome, Recorded, current};
 use crate::pin::Pin;
 
@@ -114,4 +114,21 @@ fn a_base_that_moved_while_the_command_ran_is_unknown() {
         b"a1",
     );
     assert_eq!(same, Outcome::Pass);
+}
+
+#[test]
+fn a_receiver_base_binds_only_a_gate_that_declares_one_and_only_the_same_commit() {
+    // Nothing declared or nothing named: nothing bound, whatever was recorded.
+    for recorded in [&b""[..], b"91c2", b"5d0e"] {
+        assert!(receiver_binds(false, true, recorded, b"91c2"));
+        assert!(receiver_binds(true, false, recorded, b"91c2"));
+        assert!(receiver_binds(false, false, recorded, b""));
+    }
+    // Declared and named: exactly the receiver's commit.
+    assert!(receiver_binds(true, true, b"91c2", b"91c2"));
+    assert!(!receiver_binds(true, true, b"5d0e", b"91c2"));
+    // A receipt that recorded none, or a receiver base that did not resolve.
+    assert!(!receiver_binds(true, true, b"", b"91c2"));
+    assert!(!receiver_binds(true, true, b"", b""));
+    assert!(!receiver_binds(true, true, b"91c2", b""));
 }
