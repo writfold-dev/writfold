@@ -3,12 +3,14 @@
 //! each field is checked independently and the record built from bits).
 use super::*;
 
-const EFFECTS: [Effect; 10] = [
+const EFFECTS: [Effect; 12] = [
     Effect::Read,
     Effect::Write,
     Effect::Shell,
     Effect::Network,
     Effect::Kb,
+    Effect::Gate,
+    Effect::Plan,
     Effect::Skill,
     Effect::Spawn,
     Effect::Mail,
@@ -24,18 +26,20 @@ fn of(bits: u16) -> Grants {
         shell: b(2),
         network: b(3),
         kb: b(4),
-        skill: b(5),
-        spawn: b(6),
-        mail: b(7),
-        deliver: b(8),
-        publish: b(9),
+        gate: b(5),
+        plan: b(6),
+        skill: b(7),
+        spawn: b(8),
+        mail: b(9),
+        deliver: b(10),
+        publish: b(11),
     }
 }
 
 #[test]
 fn each_effect_reads_its_own_field() {
     for (i, e) in EFFECTS.iter().enumerate() {
-        for bits in 0..1024u16 {
+        for bits in 0..4096u16 {
             assert_eq!(allows(of(bits), *e), bits & (1 << i) != 0);
         }
     }
@@ -43,8 +47,8 @@ fn each_effect_reads_its_own_field() {
 
 #[test]
 fn a_child_never_exceeds_its_parent_or_its_ask() {
-    for parent in (0..1024u16).step_by(7) {
-        for asked in (0..1024u16).step_by(5) {
+    for parent in (0..4096u16).step_by(7) {
+        for asked in (0..4096u16).step_by(5) {
             let (p, a) = (of(parent), of(asked));
             match child(p, a) {
                 None => assert!(!p.spawn),
@@ -56,4 +60,55 @@ fn a_child_never_exceeds_its_parent_or_its_ask() {
             }
         }
     }
+}
+
+#[test]
+fn the_plan_is_lent_never_copied_and_returns_once() {
+    for parent in (0..4096u16).step_by(3) {
+        for asked in (0..4096u16).step_by(11) {
+            let (p, a) = (of(parent), of(asked));
+            let Some((kept, kid)) = lend(p, a) else {
+                assert!(!p.spawn);
+                continue;
+            };
+            assert!(!(kept.plan && kid.plan), "two holders");
+            assert!(!kid.plan || (a.plan && p.plan));
+            for e in EFFECTS {
+                assert!(!allows(kept, e) || allows(p, e));
+                assert!(!allows(kid, e) || (allows(p, e) && allows(a, e)));
+            }
+            // Nothing but the plan moves, and it comes back.
+            let back = give_back(kept, kid);
+            assert_eq!(back, p);
+        }
+    }
+}
+
+#[test]
+fn a_call_is_denied_unless_its_effect_is_held() {
+    for bits in (0..4096u16).step_by(13) {
+        for e in EFFECTS {
+            let held = of(bits);
+            for site in [Decision::Pass, Decision::Ask, Decision::Deny] {
+                let got = within(site, held, e);
+                assert_eq!(
+                    got,
+                    if allows(held, e) {
+                        site
+                    } else {
+                        Decision::Deny
+                    }
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn kb_is_three_effects() {
+    assert_eq!(effect_of(Class::Kb, Verb::Read), Effect::Kb);
+    assert_eq!(effect_of(Class::Kb, Verb::Gate), Effect::Gate);
+    assert_eq!(effect_of(Class::Kb, Verb::Plan), Effect::Plan);
+    assert_eq!(effect_of(Class::Read, Verb::Plan), Effect::Read);
+    assert_eq!(effect_of(Class::Spawn, Verb::Gate), Effect::Spawn);
 }

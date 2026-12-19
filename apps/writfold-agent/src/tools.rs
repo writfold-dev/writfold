@@ -34,6 +34,8 @@ pub const SESSION_GRANTS: writfold_core::native::grants::Grants =
         shell: true,
         network: false,
         kb: true,
+        gate: true,
+        plan: true,
         skill: true,
         spawn: true,
         mail: true,

@@ -10,7 +10,7 @@ use crate::tool::{Coverage, Kind, Outcome, Receipt, Status};
 use crate::turn::Phase;
 use writfold_core::native::budget::{DEFAULT_FUEL, DEFAULT_LIVE};
 
-fn want(tool: &str, kind: Kind, subject: &str) -> Wanted {
+pub(super) fn want(tool: &str, kind: Kind, subject: &str) -> Wanted {
     Wanted {
         tool: tool.into(),
         kind,
@@ -19,7 +19,7 @@ fn want(tool: &str, kind: Kind, subject: &str) -> Wanted {
     }
 }
 
-fn ok(text: &str) -> Outcome {
+pub(super) fn ok(text: &str) -> Outcome {
     Outcome {
         status: Status::Ok,
         text: text.into(),
@@ -33,7 +33,7 @@ fn ok(text: &str) -> Outcome {
 }
 
 /// Every wait the commands asked a site under: agent, site, wait, call.
-fn waits(commands: &[Command]) -> Vec<(AgentId, Site, Consult, Option<CallId>)> {
+pub(super) fn waits(commands: &[Command]) -> Vec<(AgentId, Site, Consult, Option<CallId>)> {
     (commands.iter())
         .filter_map(|command| match command {
             Command::Consult {
@@ -49,7 +49,7 @@ fn waits(commands: &[Command]) -> Vec<(AgentId, Site, Consult, Option<CallId>)> 
 }
 
 /// The main agent, past its prompt, with a model request in flight.
-fn started() -> Engine {
+pub(super) fn started() -> Engine {
     let (mut engine, _) = Engine::new();
     let opening = must(prompted(&mut engine), "the prompt was not judged");
     engine.step(pass(AgentId::MAIN, Site::PromptSubmit, opening, None));

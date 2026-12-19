@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=266 declared_out=252 remainder=0 of 518`
+`LAW_COVERAGE judged=270 declared_out=252 remainder=0 of 522`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2231,6 +2231,105 @@ narrow_trans (root : Grants) (asks : List Grants) (d : Grants) (h : descend root
 ```
 
 - Derived: grants_narrow at each spawn of the line of descent, by induction: grants-law-any-parent breaks grants_narrow
+
+### `Calculus.Grants.call_within_grants`
+
+A call whose effect its agent does not hold is denied whatever its site said.
+
+```lean
+call_within_grants (site : Decision) (held : Grants) (e : Effect) (h : held e = false) : within site held e = .deny
+```
+
+- Implemented by: `native.grants.within`
+- Caught by: `grants-law-within-ignores`
+
+### `Calculus.Grants.pass_needs_grant`
+
+A call passes only if its agent holds its effect and its site passed.
+
+```lean
+pass_needs_grant (site : Decision) (held : Grants) (e : Effect) (h : within site held e = .pass) : held e = true ∧ site = .pass
+```
+
+- Implemented by: `native.grants.within`
+- Caught by: `grants-law-within-ignores`
+
+### `Calculus.Grants.one_plan_writer`
+
+The plan effect is lent, never copied: after a spawn at most one of the parent and the child holds it.
+
+```lean
+one_plan_writer (parent asked kept kid : Grants) (h : lend parent asked = some (kept, kid)) : ¬(kept .plan = true ∧ kid .plan = true)
+```
+
+- Implemented by: `native.grants.lend`
+- Caught by: `grants-law-plan-copied`
+
+### `Calculus.Grants.lend_needs_spawn`
+
+Only a parent allowed to spawn lends.
+
+```lean
+lend_needs_spawn (parent asked kept kid : Grants) (h : lend parent asked = some (kept, kid)) : parent .spawn = true
+```
+
+- Implemented by: `native.grants.lend`
+- Caught by: `grants-law-lend-any-parent`
+
+### `Calculus.Grants.plan_needs_ask_and_parent`
+
+A child holds the plan effect only if its spawn asked for it and its parent held it.
+
+```lean
+plan_needs_ask_and_parent (parent asked kept kid : Grants) (h : lend parent asked = some (kept, kid)) (hp : kid .plan = true) : asked .plan = true ∧ parent .plan = true
+```
+
+- Implemented by: `native.grants.lend`
+- Caught by: `grants-law-ask-ignored`
+
+### `Calculus.Grants.lend_narrow`
+
+Every other effect: the child holds it only if asked and the parent holds it, and the parent keeps at most what it held.
+
+```lean
+lend_narrow (parent asked kept kid : Grants) (h : lend parent asked = some (kept, kid)) (e : Effect) : (kid e = true → asked e = true ∧ parent e = true) ∧ (kept e = true → parent e = true)
+```
+
+- Implemented by: `native.grants.lend`
+- Caught by: `grants-law-plan-copied`, `grants-law-ask-ignored`
+
+### `Calculus.Grants.lend_then_give_back`
+
+Spawning and then ending gives the parent back exactly what it held: the plan is not lost and not made twice.
+
+```lean
+lend_then_give_back (parent asked kept kid : Grants) (h : lend parent asked = some (kept, kid)) : giveBack kept kid = parent
+```
+
+- Implemented by: `native.grants.give_back`, `native.grants.lend`
+- Caught by: `grants-law-give-back-forgets`, `grants-law-ask-ignored`
+
+### `Calculus.Grants.kb_is_three_effects`
+
+`kb` is three effects: its verbs differ, so a child that may only read cannot advance the plan or run a gate.
+
+```lean
+kb_is_three_effects : effectOf .kb .read ≠ effectOf .kb .gate ∧ effectOf .kb .gate ≠ effectOf .kb .plan ∧ effectOf .kb .read ≠ effectOf .kb .plan
+```
+
+- Implemented by: `native.grants.effect_of`
+- Caught by: `grants-law-kb-gate-is-read`
+
+### `Calculus.Grants.plan_effect_is_a_plan_verb`
+
+Whatever the verb, only a `kb` call can have the plan effect.
+
+```lean
+plan_effect_is_a_plan_verb (c : Class) (v : Verb) (h : effectOf c v = .plan) : c = .kb ∧ v = .plan
+```
+
+- Implemented by: `native.grants.effect_of`
+- Caught by: `grants-law-skill-is-plan`
 
 ## Mail: an address names one live agent, and a finished agent bounces
 
@@ -6687,7 +6786,11 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.budget.spend` | `Calculus.Budget.spend` | `Writfold.Core.Conform.budget_spend_spec` |
 | `native.called` | `Calculus.Native.called` | `Writfold.Core.Conform.called_implements` |
 | `native.grants.child` | `Calculus.Grants.child` | `Writfold.Core.Conform.child_implements` |
+| `native.grants.effect_of` | `Calculus.Grants.effectOf` | `Writfold.Core.Conform.effect_of_implements` |
+| `native.grants.give_back` | `Calculus.Grants.giveBack` | `Writfold.Core.Conform.give_back_implements` |
+| `native.grants.lend` | `Calculus.Grants.lend` | `Writfold.Core.Conform.lend_implements` |
 | `native.grants.meet` | `Calculus.Grants.meet` | `Writfold.Core.Conform.meet_implements` |
+| `native.grants.within` | `Calculus.Grants.within` | `Writfold.Core.Conform.within_implements` |
 | `native.mail.at_end` | `Calculus.Mail.atEnd` | `Writfold.Core.Conform.at_end_implements` |
 | `native.mail.route` | `Calculus.Mail.route` | `Writfold.Core.Conform.route_implements` |
 | `native.policy.escalate` | `Calculus.SitePolicy.escalate` | `Writfold.Core.Conform.escalate_implements` |

@@ -229,6 +229,42 @@ mutants = ["grants-no-spawn-check"]
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/native/grants.rs"
+function = "lend"
+lean = "writfold_core.native.grants.lend"
+theorems = ["Writfold.Core.Conform.lend_implements"]
+total = "Writfold.Core.Conform.lend_implements"
+mutants = ["grants-lend-copies-plan", "grants-lend-no-spawn-check"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/grants.rs"
+function = "give_back"
+lean = "writfold_core.native.grants.give_back"
+theorems = ["Writfold.Core.Conform.give_back_implements"]
+total = "Writfold.Core.Conform.give_back_implements"
+mutants = ["grants-give-back-forgets"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/grants.rs"
+function = "within"
+lean = "writfold_core.native.grants.within"
+theorems = ["Writfold.Core.Conform.within_implements"]
+total = "Writfold.Core.Conform.within_implements"
+mutants = ["grants-within-ignores-grant"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/grants.rs"
+function = "effect_of"
+lean = "writfold_core.native.grants.effect_of"
+theorems = ["Writfold.Core.Conform.effect_of_implements"]
+total = "Writfold.Core.Conform.effect_of_implements"
+mutants = ["grants-kb-gate-is-read"]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/native/mail.rs"
 function = "route"
 lean = "writfold_core.native.mail.route"
