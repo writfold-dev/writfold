@@ -468,7 +468,7 @@ impl Engine {
         else {
             return;
         };
-        let (id, site) = (held.call.id, gate(held.call.kind));
+        let (id, site) = (held.call.id, gate(&held.call));
         self.explain(
             agent,
             site,
