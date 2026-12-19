@@ -186,6 +186,9 @@ pub struct SeedReport {
     /// The source citation of the page, at the time it was fetched.
     #[serde(default)]
     pub cite: Option<String>,
+    /// Why the seed did not end kept or reused, in a few words.
+    #[serde(default)]
+    pub reason: Option<String>,
 }
 
 /// `report.json` (`writfold-crawl-report/1`): one outcome per seed, the
@@ -223,7 +226,7 @@ impl Report {
             .map(|o| {
                 json!({
                     "locator": o.locator, "outcome": o.outcome, "file": o.file,
-                    "sha256": o.sha256, "seen": o.seen, "cite": o.cite,
+                    "sha256": o.sha256, "seen": o.seen, "cite": o.cite, "reason": o.reason,
                 })
             })
             .collect();

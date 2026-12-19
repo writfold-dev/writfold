@@ -1,0 +1,118 @@
+//! `writfold-crawl run --config crawl.toml --store DIR --out DIR [--offline] [--world FILE]`
+//!
+//! Fetches a declared list of seeds into a snapshot store (the layout
+//! `observe --snapshot` writes) and writes `report.json`. Exit 0: every seed
+//! kept or reused. Exit 2: something unavailable, denied, gone or not
+//! examined. Exit 3: a bad config, a conflict on write, a damaged store.
+//! Slice 3 has no network: seeds come from `--world`, or `--offline` uses
+//! only what the store holds.
+#![forbid(unsafe_code)]
+
+mod config;
+mod run;
+mod store;
+mod url;
+mod world;
+
+use clap::Parser;
+use std::path::PathBuf;
+use std::process::ExitCode;
+use writfold_core::crawl::{self, Exit, Outcome};
+use writfold_sources::snapshot::Report;
+
+#[derive(Parser)]
+#[command(name = "writfold-crawl", version, about = "Writfold crawler")]
+struct Cli {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(clap::Subcommand)]
+enum Command {
+    /// Fetch the seeds of a config into a store.
+    Run {
+        #[arg(long)]
+        config: PathBuf,
+        #[arg(long)]
+        store: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// Never fetch: reuse what the store holds.
+        #[arg(long)]
+        offline: bool,
+        /// Responses and a clock, from a file, instead of the network.
+        #[arg(long)]
+        world: Option<PathBuf>,
+    },
+}
+
+fn now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
+}
+
+fn load(args: &Command) -> Result<(config::Config, Option<world::World>), String> {
+    let Command::Run {
+        config,
+        world,
+        offline,
+        ..
+    } = args;
+    let text = std::fs::read_to_string(config).map_err(|e| format!("{}: {e}", config.display()))?;
+    let cfg = config::parse(&text)?;
+    let world = match world {
+        Some(path) => {
+            let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
+            Some(world::World::parse(&bytes)?)
+        }
+        None => None,
+    };
+    if world.is_none() && !offline {
+        return Err("this crawler has no network adapter yet: pass --offline or --world".into());
+    }
+    Ok((cfg, world))
+}
+
+fn execute(args: &Command) -> Result<Exit, String> {
+    let (cfg, world) = load(args)?;
+    let Command::Run {
+        store,
+        out,
+        offline,
+        ..
+    } = args;
+    let now = world.as_ref().and_then(|w| w.now).unwrap_or_else(now);
+    let runner = run::Run {
+        cfg: &cfg,
+        store,
+        world: world.as_ref(),
+        offline: *offline,
+        now,
+    };
+    let done = runner.all();
+    let outcomes: Vec<Outcome> = done.iter().map(|(o, _)| *o).collect();
+    let not_examined = done
+        .iter()
+        .filter(|(o, _)| *o == Outcome::NotExamined)
+        .map(|(_, r)| r.locator.clone())
+        .collect();
+    let report = Report::new(done.into_iter().map(|(_, r)| r).collect(), not_examined);
+    std::fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
+    let path = out.join("report.json");
+    std::fs::write(&path, report.to_bytes()).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(crawl::exit(&outcomes))
+}
+
+fn main() -> ExitCode {
+    let cli = Cli::parse();
+    match execute(&cli.command) {
+        Ok(Exit::Whole) => ExitCode::SUCCESS,
+        Ok(Exit::Incomplete) => ExitCode::from(2),
+        Ok(Exit::Error) => ExitCode::from(3),
+        Err(why) => {
+            eprintln!("writfold-crawl: {why}");
+            ExitCode::from(3)
+        }
+    }
+}

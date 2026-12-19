@@ -96,6 +96,7 @@ fn a_report_round_trips_and_counts() {
         sha256: None,
         seen: None,
         cite: None,
+        reason: None,
     };
     let report = Report::new(
         vec![seed("a", "kept"), seed("b", "kept"), seed("c", "gone")],

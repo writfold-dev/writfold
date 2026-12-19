@@ -26,6 +26,7 @@ its [store rehearsal](../guide/stores.md) uses a stand-in.
 | Crate | Role |
 |---|---|
 | `writfold` | the offline Core binary |
+| `writfold-crawl` | separate [crawler](../rfcs/2026-12-19-crawl-in-the-monorepo.md) (offline engine, no HTTP yet): seeds, `--world`, `--offline`, create-new store writes, `report.json`, exits 0, 2, 3 |
 | `writfold-agent` | separate [native terminal](../../apps/writfold-agent/README.md) (development); the inline terminal owns the screen. `--demo` plays the harness scaffold with mocks |
 | `writfold-harness` | harness engine scaffold ([machinery RFC](../rfcs/2026-12-18-harness-machinery.md)): events in, commands out, the proved turn step (`writfold_core::native::turn`, #464), mail, intake, mocks. No IO, no Core policy wired |
 | `writfold-harness-view` | harness presentation model scaffold: scene, layout, live region, damage, frame clock. No terminal IO |

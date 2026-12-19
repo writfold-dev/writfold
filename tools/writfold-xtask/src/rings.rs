@@ -65,6 +65,9 @@ pub fn place(name: &str) -> Option<Place> {
                 "writfold-harness-view",
             ],
         ),
+        // The crawler is a sibling application: the kernel's decisions and the
+        // shared snapshot format and citations, never the KB or its index.
+        "writfold-crawl" => (Application, &["writfold-core", "writfold-sources"]),
         "writfold-xtask" => (Tool, &[]),
         _ => return None,
     };
@@ -174,6 +177,22 @@ mod tests {
             );
         }
         assert!(!kb_dependency("writfold-agent"));
+        Ok(())
+    }
+
+    #[test]
+    fn the_crawler_shares_the_format_and_never_reads_the_kb() -> Result<(), String> {
+        let crawl = place("writfold-crawl").ok_or("unclassified crawler")?;
+        assert!(crawl.permits("writfold-core") && crawl.permits("writfold-sources"));
+        for name in ["writfold-kb", "writfold-app", "writfold", "writfold-agent"] {
+            assert!(!crawl.permits(name), "{name}");
+            assert!(
+                !place(name)
+                    .ok_or("unclassified peer")?
+                    .permits("writfold-crawl")
+            );
+        }
+        assert!(!kb_dependency("writfold-crawl"));
         Ok(())
     }
 
