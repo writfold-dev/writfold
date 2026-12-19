@@ -78,6 +78,8 @@ public import Extracted.WritfoldCore.Native.Approval.Types
 public import Extracted.WritfoldCore.Native.Batch
 public import Extracted.WritfoldCore.Native.Budget
 public import Extracted.WritfoldCore.Native.Compact
+public import Extracted.WritfoldCore.Native.Fleet
+public import Extracted.WritfoldCore.Native.Fleet.Types
 public import Extracted.WritfoldCore.Native.Grants
 public import Extracted.WritfoldCore.Native.Grants.Types
 public import Extracted.WritfoldCore.Native.Mail

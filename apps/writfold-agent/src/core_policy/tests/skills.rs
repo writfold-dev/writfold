@@ -219,8 +219,8 @@ fn required_rows_are_injected_again_after_a_cut() -> TestResult {
     );
     // What the model had read is credit for an edit; after the cut it is not.
     let file = at.join("lib/b.rs");
-    policy.seen.wrote(&file, vec![1], vec![1]);
-    assert!(policy.seen.read(&file).is_some());
+    policy.seen.wrote(AgentId::MAIN, &file, vec![1], vec![1]);
+    assert!(policy.seen.read(AgentId::MAIN, &file).is_some());
     let pre = policy.consult(Asked {
         site: Site::PreCompact,
         agent: AgentId::MAIN,
@@ -239,7 +239,7 @@ fn required_rows_are_injected_again_after_a_cut() -> TestResult {
     let sources: Vec<&str> = cut.injected.iter().map(|row| row.source.as_str()).collect();
     assert_eq!(sources, ["session-start", "skill:notes"]);
     assert!(
-        policy.seen.read(&file).is_none(),
+        policy.seen.read(AgentId::MAIN, &file).is_none(),
         "no read stands as credit after a cut"
     );
     Ok(())
