@@ -29,9 +29,9 @@ for the dependency rules, proof obligations and how to add an application.
 - `apps/writfold/`: standalone Core (`kb`) and its integration tests.
 - `apps/writfold-agent/`: development console over the same KB library, plus
   PTY and terminal cell tests. It is not in the Core installer.
-- `apps/writfold-crawl/`: the crawler (offline engine: seeds, `--world`,
+- `apps/writfold-crawl/`: the crawler (seeds, allowlist, robots.txt, size and time caps, `--world`,
   `--offline`, store writes, `report.json`); it shares the snapshot format,
-  citations and decisions with the KB and never reads one. No network yet.
+  citations and decisions with the KB and never reads one. It is, with the agent, the only application that links an HTTP client.
 - `tools/`: `writfold-xtask` (source and dependency checks).
 - `crates/`: `writfold-app`
   (argument handling), `writfold-kb` (records, index, runs, gates, plans,

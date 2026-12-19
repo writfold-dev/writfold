@@ -6,6 +6,7 @@
 //!   "responses": { "https://example.org/spec/v2":
 //!     { "status": 200, "body": "text", "media_type": "text/html", "etag": "\"a1\"" } } }
 //! ```
+use crate::fetch::{Fetch, Got, Reply};
 use crate::url;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -53,9 +54,19 @@ impl World {
         }
         Ok(Self { now, responses })
     }
+}
 
-    /// The response for a URL key, if the world has one.
-    pub fn get(&self, key: &str) -> Option<&Response> {
-        self.responses.get(key)
+impl Fetch for World {
+    fn get(&self, key: &str, _validator: Option<&str>) -> Got {
+        match self.responses.get(key) {
+            Some(r) => Got::Reply(Reply {
+                status: r.status,
+                body: r.body.clone().into_bytes(),
+                media_type: r.media_type.clone(),
+                etag: r.etag.clone(),
+                last_modified: r.last_modified.clone(),
+            }),
+            None => Got::Failed("no response".to_owned()),
+        }
     }
 }

@@ -293,7 +293,7 @@ fn a_304_reuses_only_a_copy_with_the_same_validator() -> Test {
 }
 
 #[test]
-fn a_bad_config_or_a_missing_adapter_exits_3_without_writing() -> Test {
+fn a_bad_config_exits_3_without_writing() -> Test {
     let d = setup("bad", &world(T0, OK_LIMITS))?;
     std::fs::write(
         d.path("crawl.toml"),
@@ -305,10 +305,6 @@ fn a_bad_config_or_a_missing_adapter_exits_3_without_writing() -> Test {
         (3, false, false),
         "{err}"
     );
-    std::fs::write(d.path("crawl.toml"), CONFIG)?;
-    let (code, err) = run(&d, &[])?;
-    assert_eq!(code, 3);
-    assert!(err.contains("no network adapter"), "{err}");
     Ok(())
 }
 

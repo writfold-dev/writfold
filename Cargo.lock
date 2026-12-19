@@ -1155,6 +1155,7 @@ dependencies = [
  "clap",
  "serde",
  "serde_json",
+ "ureq",
  "writfold-core",
  "writfold-sources",
 ]

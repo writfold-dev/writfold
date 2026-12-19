@@ -2,8 +2,8 @@
 //! what time a copy reports, how the run ends) is `writfold_core::crawl`;
 //! this module reads the clock, the store and the world and does the writes.
 use crate::config::{Config, Seed};
+use crate::fetch::{Got, Reply};
 use crate::store::{self, Stored};
-use crate::world::{Response, World};
 use std::path::Path;
 use writfold_core::crawl::{self, Action, Outcome};
 use writfold_core::verdict::Lifetime;
@@ -16,7 +16,8 @@ const BY: &str = concat!("writfold-crawl ", env!("CARGO_PKG_VERSION"));
 pub struct Run<'a> {
     pub cfg: &'a Config,
     pub store: &'a Path,
-    pub world: Option<&'a World>,
+    /// Where responses come from; none when offline.
+    pub net: Option<&'a dyn crate::fetch::Fetch>,
     pub offline: bool,
     pub now: i64,
 }
@@ -66,6 +67,11 @@ fn seed_report(seed: &Seed, outcome: Outcome, reason: Option<String>) -> SeedRep
         cite: None,
         reason,
     }
+}
+
+/// A seed that ended without a copy: the outcome and why, in a word.
+fn stopped(seed: &Seed, outcome: Outcome, why: String) -> (Outcome, SeedReport) {
+    (outcome, seed_report(seed, outcome, Some(why)))
 }
 
 impl Run<'_> {
@@ -122,48 +128,41 @@ impl Run<'_> {
     }
 
     fn fetched(&self, seed: &Seed, stored: Option<&Stored>) -> (Outcome, SeedReport) {
-        let Some(response) = self.world.and_then(|w| w.get(&seed.url)) else {
-            let why = Some("no response".to_owned());
-            return (
-                Outcome::Unavailable,
-                seed_report(seed, Outcome::Unavailable, why),
-            );
+        let Some(net) = self.net else {
+            return stopped(seed, Outcome::Unavailable, "no network".to_owned());
         };
-        match response.status {
-            200 => self.keep(seed, response),
-            304 => self.not_modified(seed, response, stored),
-            401 | 403 => (
-                Outcome::Denied,
-                seed_report(
-                    seed,
-                    Outcome::Denied,
-                    Some(format!("status {}", response.status)),
-                ),
-            ),
-            404 | 410 => (
-                Outcome::Gone,
-                seed_report(
-                    seed,
-                    Outcome::Gone,
-                    Some(format!("status {}", response.status)),
-                ),
-            ),
-            408 | 429 | 500..=599 => (
-                Outcome::Unavailable,
-                seed_report(
-                    seed,
-                    Outcome::Unavailable,
-                    Some(format!("status {}", response.status)),
-                ),
-            ),
-            n => (
-                Outcome::Error,
-                seed_report(
-                    seed,
-                    Outcome::Error,
-                    Some(format!("status {n} is not handled")),
-                ),
-            ),
+        let validator = stored
+            .and_then(|s| s.record.fetch.as_ref())
+            .and_then(|f| f.etag.as_deref());
+        match net.get(&seed.url, validator) {
+            Got::Reply(reply) => self.status(seed, &reply, stored),
+            Got::Robots(r) => match crawl::robots(r) {
+                Some(o) => stopped(seed, o, format!("robots.txt: {r:?}")),
+                None => stopped(seed, Outcome::Error, "robots.txt answered twice".to_owned()),
+            },
+            Got::Over => {
+                let why = format!("the body is over the {} byte cap", self.cfg.max_bytes);
+                stopped(seed, Outcome::Error, why)
+            }
+            Got::Left => {
+                let why = "a redirect leaves the allowlist".to_owned();
+                stopped(seed, Outcome::Denied, why)
+            }
+            Got::Hops => stopped(seed, Outcome::Error, "too many redirects".to_owned()),
+            Got::Failed(why) => stopped(seed, Outcome::Unavailable, why),
+        }
+    }
+
+    /// What a status means for the seed.
+    fn status(&self, seed: &Seed, r: &Reply, stored: Option<&Stored>) -> (Outcome, SeedReport) {
+        let why = format!("status {}", r.status);
+        match r.status {
+            200 => self.keep(seed, r),
+            304 => self.not_modified(seed, r, stored),
+            401 | 403 => stopped(seed, Outcome::Denied, why),
+            404 | 410 => stopped(seed, Outcome::Gone, why),
+            408 | 429 | 500..=599 => stopped(seed, Outcome::Unavailable, why),
+            n => stopped(seed, Outcome::Error, format!("status {n} is not handled")),
         }
     }
 
@@ -171,7 +170,7 @@ impl Run<'_> {
     fn not_modified(
         &self,
         seed: &Seed,
-        r: &Response,
+        r: &Reply,
         stored: Option<&Stored>,
     ) -> (Outcome, SeedReport) {
         let matching = stored.filter(|s| {
@@ -192,15 +191,15 @@ impl Run<'_> {
     }
 
     /// A 200: hash the body, write it and its record create-new, and report.
-    fn keep(&self, seed: &Seed, r: &Response) -> (Outcome, SeedReport) {
+    fn keep(&self, seed: &Seed, r: &Reply) -> (Outcome, SeedReport) {
         match self.write(seed, r) {
             Ok(done) => done,
             Err(why) => (Outcome::Error, seed_report(seed, Outcome::Error, Some(why))),
         }
     }
 
-    fn write(&self, seed: &Seed, r: &Response) -> Result<(Outcome, SeedReport), String> {
-        let body = r.body.as_bytes();
+    fn write(&self, seed: &Seed, r: &Reply) -> Result<(Outcome, SeedReport), String> {
+        let body = r.body.as_slice();
         let sha = sha256_hex(body);
         let name = format!("body{}", extension(r.media_type.as_deref()));
         let taken = instant::stamp(self.now);

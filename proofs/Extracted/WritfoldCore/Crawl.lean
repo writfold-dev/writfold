@@ -2,6 +2,7 @@
 -- [writfold_core]
 module
 public import Aeneas
+public import Extracted.WritfoldCore.Crawl.Types
 public import Extracted.WritfoldCore.Types
 public import Extracted.WritfoldCore.Verdict
 public import Extracted.WritfoldCore.Verdict.Types
@@ -93,8 +94,33 @@ def crawl.stored
     | crawl.Publish.Conflict => ok crawl.Outcome.Error
   else ok crawl.Outcome.Error
 
+/-- [writfold_core::crawl::robots]:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 145:0-152:1
+    Visibility: public -/
+def crawl.robots (r : crawl.Robots) : Result (Option crawl.Outcome) := do
+  match r with
+  | crawl.Robots.Allows => ok none
+  | crawl.Robots.Forbids => ok (some crawl.Outcome.Denied)
+  | crawl.Robots.Missing => ok none
+  | crawl.Robots.Failed => ok (some crawl.Outcome.Unavailable)
+
+/-- [writfold_core::crawl::follow]:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 156:0-158:1
+    Visibility: public -/
+def crawl.follow
+  (listed : Bool) (hops : Std.U32) (max : Std.U32) : Result Bool := do
+  if listed
+  then ok (hops < max)
+  else ok false
+
+/-- [writfold_core::crawl::within]:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 161:0-163:1
+    Visibility: public -/
+def crawl.within (len : Std.U64) (cap : Std.U64) : Result Bool := do
+  ok (len <= cap)
+
 /-- [writfold_core::crawl::worse]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 139:0-149:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 175:0-185:1
     Visibility: public -/
 def crawl.worse
   (acc : crawl.Exit) (outcome : crawl.Outcome) : Result crawl.Exit := do
@@ -120,7 +146,7 @@ def crawl.worse
   | crawl.Exit.Error => ok crawl.Exit.Error
 
 /-- [writfold_core::crawl::exit]: loop body 0:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 155:4-158:5
+    Source: 'crates/writfold-core/src/crawl.rs', lines 191:4-194:5
     Visibility: public -/
 @[rust_loop_body]
 def crawl.exit_loop.body
@@ -137,7 +163,7 @@ def crawl.exit_loop.body
   else ok (done acc)
 
 /-- [writfold_core::crawl::exit]: loop 0:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 155:4-158:5
+    Source: 'crates/writfold-core/src/crawl.rs', lines 191:4-194:5
     Visibility: public -/
 @[rust_loop]
 def crawl.exit_loop
@@ -149,7 +175,7 @@ def crawl.exit_loop
     (acc, i)
 
 /-- [writfold_core::crawl::exit]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 152:0-160:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 188:0-196:1
     Visibility: public -/
 @[reducible]
 def crawl.exit (outcomes : Slice crawl.Outcome) : Result crawl.Exit := do

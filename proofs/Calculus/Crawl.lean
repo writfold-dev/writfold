@@ -215,4 +215,53 @@ theorem exit_error_iff (l : List Outcome) :
   unfold exit
   rw [fold_error]; simp
 
+/-- What an origin's `robots.txt` said about a seed's path. -/
+inductive Robots where
+  | allows | forbids | missing | failed
+  deriving DecidableEq
+
+/-- Whether a fetch may go ahead: none to go, or the outcome the seed ends
+with unfetched. -/
+def robots (r : Robots) : Option Outcome :=
+  match r with
+  | .allows => none
+  | .missing => none
+  | .forbids => some .denied
+  | .failed => some .unavailable
+
+/-- A fetch goes ahead exactly when robots.txt allows the path or there is none. -/
+theorem robots_go_iff (r : Robots) : robots r = none ↔ r = .allows ∨ r = .missing := by
+  cases r <;> simp [robots]
+
+/-- A seed stopped by robots.txt is never kept or reused. -/
+theorem robots_stop_unfetched (r : Robots) (o : Outcome) (h : robots r = some o) :
+    o ≠ .kept ∧ o ≠ .reused := by
+  cases r <;> simp [robots] at h <;> subst h <;> simp
+
+/-- A seed stopped by robots.txt makes a whole run incomplete, never whole. -/
+theorem robots_stop_incomplete (r : Robots) (o : Outcome) (h : robots r = some o) :
+    worse .whole o = .incomplete := by
+  cases r <;> simp [robots] at h <;> subst h <;> rfl
+
+/-- Follow a redirect only to a listed origin, within the hop budget. -/
+def follow (listed : Bool) (hops max : Nat) : Bool := listed && decide (hops < max)
+
+/-- A redirect is followed exactly when its origin is listed and a hop remains. -/
+theorem follow_iff (listed : Bool) (hops max : Nat) :
+    follow listed hops max = true ↔ listed = true ∧ hops < max := by
+  simp [follow]
+
+/-- A followed redirect stays inside the budget: a chain of them ends. -/
+theorem follow_bounded (listed : Bool) (hops max : Nat) (h : follow listed hops max = true) :
+    hops + 1 ≤ max := by
+  have := (follow_iff listed hops max).mp h
+  omega
+
+/-- A body is kept up to the cap. -/
+def within (len cap : Nat) : Bool := decide (len ≤ cap)
+
+/-- A body is within the cap exactly when its length is at most the cap. -/
+theorem within_iff (len cap : Nat) : within len cap = true ↔ len ≤ cap := by
+  simp [within]
+
 end Calculus.Crawl
