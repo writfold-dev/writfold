@@ -227,7 +227,6 @@ fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
             agent: agent(v, "agent")?,
             note: v["note"].as_str().unwrap_or_default().to_owned(),
         },
-
         "operator_answer" => Event::OperatorAnswer {
             request: RequestId(number(v, "request")?),
             answer: match text(v, "answer")?.as_str() {

@@ -73,8 +73,9 @@ impl Item {
 #[derive(Debug, Default)]
 struct One {
     items: Vec<Item>,
-    /// The provider's ID of the call the engine has not answered yet.
-    awaiting: Option<String>,
+    /// The provider's IDs of the calls the engine has not answered yet, in
+    /// the order written: the engine releases a step's calls in that order.
+    awaiting: std::collections::VecDeque<String>,
 }
 
 /// Every agent's conversation.
@@ -120,13 +121,13 @@ impl History {
     }
 
     /// Keep what the model said, once its response completed.
-    pub fn said(&mut self, agent: AgentId, text: &str, call: Option<(String, String, String)>) {
+    pub fn said(&mut self, agent: AgentId, text: &str, calls: Vec<(String, String, String)>) {
         let one = self.agents.entry(agent).or_default();
         if !text.is_empty() {
             one.items.push(Item::Said(text.to_owned()));
         }
-        if let Some((id, name, arguments)) = call {
-            one.awaiting = Some(id.clone());
+        for (id, name, arguments) in calls {
+            one.awaiting.push_back(id.clone());
             one.items.push(Item::Call {
                 id,
                 name,
@@ -147,7 +148,7 @@ impl History {
             return Cut::Unsupported;
         };
         let kinds: Vec<compact::Item> = one.items.iter().map(Item::kind).collect();
-        let open = one.awaiting.is_some();
+        let open = !one.awaiting.is_empty();
         // The cut is planned with the room left after the kept part.
         let at = compact::cut_at(&kinds, keep);
         let (dropped, kept) = one.items.split_at(at);
@@ -192,14 +193,14 @@ impl One {
     /// The answer to the call being awaited; with none awaited (a late
     /// result after an interrupt) it is only context.
     fn answer(&mut self, text: String) {
-        match self.awaiting.take() {
+        match self.awaiting.pop_front() {
             Some(id) => self.items.push(Item::Output { id, text }),
             None => self.items.push(Item::User(format!("[late result] {text}"))),
         }
     }
 
     fn close(&mut self, text: &str) {
-        if let Some(id) = self.awaiting.take() {
+        while let Some(id) = self.awaiting.pop_front() {
             self.items.push(Item::Output {
                 id,
                 text: text.to_owned(),

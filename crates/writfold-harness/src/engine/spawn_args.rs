@@ -5,7 +5,7 @@
 
 /// A spawn's task and what it asks for.
 #[derive(Debug, Eq, PartialEq)]
-pub(crate) struct Options {
+pub struct Options {
     pub task: String,
     /// It asks to write.
     pub write: bool,
@@ -17,7 +17,7 @@ pub(crate) struct Options {
 
 /// The options in `args`. A tree of its own implies write unless `write`
 /// says otherwise.
-pub(crate) fn options(args: &str) -> Options {
+pub fn options(args: &str) -> Options {
     let plain = || Options {
         task: args.to_owned(),
         write: false,

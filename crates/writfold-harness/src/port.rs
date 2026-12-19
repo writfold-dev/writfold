@@ -31,6 +31,16 @@ pub enum ModelStep {
 pub trait Model {
     fn next(&mut self, agent: AgentId, released: &[Released]) -> Vec<ModelStep>;
 
+    /// The steps of several agents that are ready at once, in the order
+    /// given. A model that can have their requests in flight together does
+    /// (#526); the default asks one after another.
+    fn next_many(&mut self, requests: &[(AgentId, Vec<Released>)]) -> Vec<Vec<ModelStep>> {
+        requests
+            .iter()
+            .map(|(agent, released)| self.next(*agent, released))
+            .collect()
+    }
+
     /// Cut the agent's conversation to its newest `keep` items when the
     /// `owed` rows to put back afterwards fit (#457). A model that keeps
     /// no conversation of its own cannot be cut.

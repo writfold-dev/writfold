@@ -1,0 +1,182 @@
+//! The declared schemas and the readers agree, for every tool (#526): what
+//! the model is told it may send is exactly what `decode` accepts, and what
+//! `decode` hands the engine is what the engine's own parsers read.
+use crate::provider::tools::{declared, decode, definitions};
+use serde_json::{Value, json};
+use std::collections::BTreeSet;
+use writfold_harness::engine::spawn_args::options;
+use writfold_harness::tool::Kind;
+
+/// Calls that are valid, together using every argument each tool declares.
+fn examples() -> Vec<(&'static str, Value)> {
+    vec![
+        ("read", json!({"path": "a.rs", "range": "L1-L9"})),
+        (
+            "search",
+            json!({"pattern": "x", "path": "src", "glob": "*.rs", "limit": 5, "offset": 1, "regex": true}),
+        ),
+        ("search", json!({"paths": "src/*"})),
+        ("edit", json!({"path": "a.rs", "before": "a", "after": "b"})),
+        (
+            "edit",
+            json!({"path": "a.rs", "edits": [{"before": "a", "after": "b"}]}),
+        ),
+        ("edit", json!({"path": "b.rs", "create": "text"})),
+        (
+            "run",
+            json!({"command": "ls", "write": ["/tmp"], "read": ["/etc"], "network": true,
+                   "outside": false, "why": "needed", "timeout_s": 5}),
+        ),
+        ("kb", json!({"line": "find x"})),
+        ("skill", json!({"id": "notes"})),
+        ("deliver", json!({"candidate": "c-1"})),
+        ("publish", json!({"candidate": "c-1", "route": "mail send"})),
+        (
+            "ask",
+            json!({"question": "Which?", "many": false, "typed": true,
+                   "options": [{"label": "a", "says": "first"}, {"label": "b", "says": "second"}]}),
+        ),
+        (
+            "spawn",
+            json!({"profile": "reviewer", "prompt": "review it", "tree": "own", "askable": ["network"]}),
+        ),
+        ("mail", json!({"to": "main/reviewer", "text": "hello"})),
+        ("adopt", json!({"agent": "main/reviewer"})),
+    ]
+}
+
+fn names(def: &Value, key: &str) -> BTreeSet<String> {
+    match &def["parameters"][key] {
+        Value::Object(map) => map.keys().cloned().collect(),
+        Value::Array(list) => list
+            .iter()
+            .filter_map(|item| item.as_str().map(str::to_owned))
+            .collect(),
+        _ => BTreeSet::new(),
+    }
+}
+
+#[test]
+fn every_declared_tool_has_examples_and_every_example_a_declared_tool() {
+    let declared_names: BTreeSet<String> = definitions()
+        .iter()
+        .filter_map(|def| def["name"].as_str().map(str::to_owned))
+        .collect();
+    let exampled: BTreeSet<String> = examples().iter().map(|(n, _)| (*n).to_owned()).collect();
+    assert_eq!(declared_names, exampled);
+}
+
+#[test]
+fn what_a_schema_declares_is_what_decode_accepts() {
+    for def in definitions() {
+        let name = def["name"].as_str().unwrap_or_default();
+        let properties = names(&def, "properties");
+        let required = names(&def, "required");
+        assert!(
+            required.is_subset(&properties),
+            "{name}: required not declared"
+        );
+        assert_eq!(
+            declared(name).into_iter().collect::<BTreeSet<_>>(),
+            properties
+        );
+        let mut used = BTreeSet::new();
+        for (tool, args) in examples().into_iter().filter(|(tool, _)| *tool == name) {
+            let keys: BTreeSet<String> = args
+                .as_object()
+                .map(|m| m.keys().cloned().collect())
+                .unwrap_or_default();
+            assert!(
+                keys.is_subset(&properties),
+                "{tool}: example uses an undeclared argument"
+            );
+            assert!(
+                required.is_subset(&keys),
+                "{tool}: example lacks a required argument"
+            );
+            let got = decode(tool, &args.to_string());
+            assert!(got.is_ok(), "{tool}: {got:?}");
+            // An argument the schema does not declare is refused, and so is
+            // each required one left out.
+            let mut extra = args.clone();
+            extra["unknown_argument"] = json!(1);
+            assert!(
+                decode(tool, &extra.to_string()).is_err(),
+                "{tool}: undeclared accepted"
+            );
+            for key in &required {
+                let mut less = args.clone();
+                less.as_object_mut().map(|m| m.remove(key));
+                assert!(
+                    decode(tool, &less.to_string()).is_err(),
+                    "{tool}: {key} not required"
+                );
+            }
+            used.extend(keys);
+        }
+        assert_eq!(
+            used, properties,
+            "{name}: an argument no example uses, or an example beyond the schema"
+        );
+    }
+}
+
+#[test]
+fn spawn_reaches_the_engines_parser_as_it_was_written() {
+    let got = decode(
+        "spawn",
+        r#"{"profile":"reviewer","prompt":"review \"it\"\nnow","tree":"own","askable":["network","folders"]}"#,
+    );
+    let wire = got.unwrap_or_else(|why| panic_free(&why));
+    assert_eq!((wire.tool, wire.kind), ("spawn", Kind::Spawn));
+    assert_eq!(wire.subject, "reviewer");
+    let read = options(&wire.args);
+    assert_eq!(read.task, "review \"it\"\nnow");
+    assert!(read.own && read.write);
+    assert_eq!(read.askable, ["network", "folders"]);
+    let shared = decode(
+        "spawn",
+        r#"{"profile":"w","prompt":"edit","tree":"shared"}"#,
+    )
+    .unwrap_or_else(|why| panic_free(&why));
+    let read = options(&shared.args);
+    assert!(
+        read.write && !read.own,
+        "shared: the child writes in the parent's tree"
+    );
+    let plain = decode("spawn", r#"{"profile":"r","prompt":"look"}"#)
+        .unwrap_or_else(|why| panic_free(&why));
+    let read = options(&plain.args);
+    assert!(!read.write && !read.own && read.askable.is_empty());
+    assert_eq!(read.task, "look");
+    for bad in [
+        r#"{"profile":"r","prompt":"x","tree":"mine"}"#,
+        r#"{"profile":"r","prompt":"x","askable":"network"}"#,
+        r#"{"profile":"r"}"#,
+    ] {
+        assert!(decode("spawn", bad).is_err(), "{bad}");
+    }
+}
+
+fn panic_free(why: &str) -> crate::provider::tools::Decoded {
+    crate::provider::tools::Decoded {
+        tool: "none",
+        kind: Kind::Read,
+        subject: why.to_owned(),
+        args: String::new(),
+    }
+}
+
+#[test]
+fn mail_and_adopt_reach_the_engine_as_it_reads_them() {
+    let mail =
+        decode("mail", r#"{"to":"main/a","text":"hi"}"#).unwrap_or_else(|why| panic_free(&why));
+    assert_eq!((mail.tool, mail.kind), ("mail", Kind::Mail));
+    assert_eq!(
+        (mail.subject.as_str(), mail.args.as_str()),
+        ("main/a", "hi")
+    );
+    let adopt = decode("adopt", r#"{"agent":"main/a"}"#).unwrap_or_else(|why| panic_free(&why));
+    assert_eq!((adopt.tool, adopt.kind), ("adopt", Kind::Write));
+    assert_eq!(adopt.subject, "main/a");
+}

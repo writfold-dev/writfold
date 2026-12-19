@@ -50,7 +50,7 @@ fn a_text_response_becomes_usage_text_and_done() {
         !body.contains(KEY),
         "the key is a header, never in the body"
     );
-    assert!(body.contains(r#""store":false"#) && body.contains(r#""parallel_tool_calls":false"#));
+    assert!(body.contains(r#""store":false"#) && body.contains(r#""parallel_tool_calls":true"#));
 }
 
 #[test]

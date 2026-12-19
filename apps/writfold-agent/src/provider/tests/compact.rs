@@ -33,7 +33,7 @@ fn talked(history: &mut History, agent: AgentId, rounds: u64) {
         history.said(
             agent,
             "",
-            Some((format!("call_{n}"), "read".into(), "{}".into())),
+            vec![(format!("call_{n}"), "read".into(), "{}".into())],
         );
         history.release(
             agent,
@@ -91,7 +91,7 @@ fn talked_more(history: &mut History, agent: AgentId) {
         history.said(
             agent,
             "",
-            Some((format!("call_{n}"), "read".into(), "{}".into())),
+            vec![(format!("call_{n}"), "read".into(), "{}".into())],
         );
         history.release(
             agent,
@@ -116,7 +116,7 @@ fn an_open_call_or_rows_that_do_not_fit_leave_the_conversation_alone() {
     history.said(
         agent,
         "",
-        Some(("call_x".into(), "read".into(), "{}".into())),
+        vec![("call_x".into(), "read".into(), "{}".into())],
     );
     let open = history.items(agent).to_vec();
     assert_eq!(history.cut(agent, 2, (0, 1_000_000)), Cut::Open);
