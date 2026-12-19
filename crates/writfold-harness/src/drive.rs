@@ -14,6 +14,8 @@ use std::collections::VecDeque;
 
 mod journaled;
 mod replies;
+#[cfg(test)]
+mod request;
 
 /// What the driver needs from the outside.
 pub struct Ports<'a> {

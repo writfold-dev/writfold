@@ -406,6 +406,7 @@ impl Policy for CorePolicy {
                 (Site::SessionStart, _) => self.start(),
                 (Site::SessionEnd, _) => self.end(ended_of(asked.said)),
                 (Site::PromptSubmit, _) => self.prompt_site(asked.said),
+                (Site::ModelRequest, _) => self.model_request(asked.said),
                 (Site::PostCompact, _) => self.compacted(),
                 (Site::SkillLoad, Some(call)) => self.skill_load(asked.agent.0, call),
                 (Site::SubagentStart, Some(call)) => self.subagent_start(asked.agent.0, call),
@@ -422,6 +423,7 @@ impl Policy for CorePolicy {
 mod bind_site;
 mod deliver_site;
 mod prompt_site;
+mod request_site;
 mod skill_sites;
 mod spawn_site;
 #[cfg(test)]

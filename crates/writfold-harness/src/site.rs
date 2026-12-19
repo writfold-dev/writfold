@@ -137,7 +137,8 @@ impl Site {
     pub fn powers(self) -> Powers {
         match self {
             Site::SessionStart | Site::PromptSubmit | Site::SkillLoad => powers(true, true, true),
-            Site::ModelRequest | Site::MailDeliver => powers(true, true, false),
+            Site::ModelRequest => powers(true, true, true),
+            Site::MailDeliver => powers(true, true, false),
             Site::PlanChange | Site::Deliver | Site::Publish => powers(true, false, true),
             Site::PreTool | Site::SubagentStart | Site::MailSend => powers(true, true, true),
             Site::PostTool | Site::SubagentReturn | Site::PreCompact => powers(true, true, true),

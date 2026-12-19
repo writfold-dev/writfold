@@ -14,12 +14,50 @@ impl Driver {
         if self.requests.is_empty() {
             return None;
         }
-        let requests = std::mem::take(&mut self.requests);
+        let requests = self.admitted(ports);
         let replies = ports.model.next_many(&requests);
         for ((agent, _), steps) in requests.iter().zip(replies) {
             self.replied(*agent, steps);
         }
         Some(Vec::new())
+    }
+
+    /// The waiting requests that may go. Each is assembled, and the policy
+    /// sees its exact bytes at the model-request site (#454); one it does
+    /// not pass is held, never sent, and its turn fails with the reason.
+    fn admitted(
+        &mut self,
+        ports: &mut Ports<'_>,
+    ) -> Vec<(crate::id::AgentId, Vec<crate::event::Released>)> {
+        let mut going = Vec::new();
+        for (agent, released) in std::mem::take(&mut self.requests) {
+            let Some(bytes) = ports.model.assemble(agent, &released) else {
+                going.push((agent, released));
+                continue;
+            };
+            let verdict = ports.policy.consult(crate::port::Asked {
+                site: crate::site::Site::ModelRequest,
+                agent,
+                call: None,
+                outcome: None,
+                said: Some(&bytes),
+            });
+            if verdict.decision == writfold_core::guard::Decision::Pass {
+                going.push((agent, released));
+                continue;
+            }
+            ports.model.forget(agent);
+            let next = verdict
+                .fix
+                .map(|fix| format!("; next: {fix}"))
+                .unwrap_or_default();
+            let reason = format!(
+                "the model-request site held the request: {}{next}",
+                verdict.reason
+            );
+            self.push(Event::ModelFailed { agent, reason });
+        }
+        going
     }
 
     /// One response of the model, as events.
