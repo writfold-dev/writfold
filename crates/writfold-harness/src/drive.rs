@@ -226,6 +226,7 @@ impl Driver {
             // The releases of the step were carried out first, so the
             // journal holds every one of them now.
             Command::Count { agent } => self.count(agent, ports),
+            Command::Loaded { agent, skill } => self.loaded(agent, &skill, ports, shown),
             Command::Consult {
                 agent,
                 site,
@@ -274,6 +275,23 @@ impl Driver {
                 }
             }
             None => self.unjournaled.push(release),
+        }
+    }
+
+    /// A skill was put in a child's context: the policy records it as the
+    /// child's own load.
+    fn loaded(
+        &mut self,
+        agent: crate::id::AgentId,
+        skill: &str,
+        ports: &mut Ports<'_>,
+        shown: &mut Vec<View>,
+    ) {
+        if let Err(why) = ports.policy.loaded(agent, skill) {
+            shown.push(View::Notice {
+                agent,
+                text: format!("the load of skill {skill} could not be recorded: {why}"),
+            });
         }
     }
 

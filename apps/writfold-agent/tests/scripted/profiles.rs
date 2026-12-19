@@ -161,3 +161,23 @@ fn two_modes_for_one_profile_refuse_the_return_naming_both() -> TestResult {
     assert!(!kb.join("runs").join(&run).join("deliveries").exists());
     Ok(())
 }
+
+#[test]
+fn a_profiles_skills_are_the_childs_own_loads_in_the_ledger() -> TestResult {
+    let (kb, run) = profiled("own-skill", "fuel = 4\n")?;
+    put(&script_of(&kb), SPEAKING)?;
+    let (text, code) = agent(&kb, &run, "s-own")?;
+    assert_eq!(code, 0, "{text}");
+    let ledger = std::fs::read_to_string(kb.join(".git/writfold/sessions/s-own.jsonl"))?;
+    let loads: Vec<serde_json::Value> = ledger
+        .lines()
+        .filter_map(|line| serde_json::from_str(line).ok())
+        .filter(|row: &serde_json::Value| {
+            row["kind"] == "skill" && row["subject"] == "verify-claims"
+        })
+        .collect();
+    assert_eq!(loads.len(), 1, "{ledger}");
+    assert_eq!(loads[0]["actor"], "agent-1", "{ledger}");
+    assert_eq!(loads[0]["actor_type"], "worker", "{ledger}");
+    Ok(())
+}

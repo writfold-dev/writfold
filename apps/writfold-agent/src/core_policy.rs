@@ -369,6 +369,10 @@ impl Policy for CorePolicy {
         }))
     }
 
+    fn loaded(&mut self, agent: writfold_harness::id::AgentId, skill: &str) -> Result<(), String> {
+        self.record_load(agent.0, skill)
+    }
+
     fn consult(&mut self, asked: Asked<'_>) -> Verdict {
         let started = Instant::now();
         let verdict = match self.pinned() {
