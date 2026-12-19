@@ -1,0 +1,98 @@
+######## 100
+== scrollback (2 rows)
+B|❯ pick it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking
+ :aaggSSSS          dddddddd
+ |    ○ tester      waiting for the operator · 3.2k tokens
+ :aa  ffmmmmmm      ddddddddddddddddddddddddfffddddddddddd
+== box (7 rows)
+ |╭─ tester asks · 1 of 1
+ :fffmmmmmm     ddddddddd
+ |│ Which default should the loader fall back to?
+ :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+F|│ ❯ 1. 1 ms · as fast as the clock allows
+ :ffaa       dddddddddddddddddddddddddddddd
+ |│   2. 5 ms, and 50 ms in tests · the old default
+ :ffaa                           dddddddddddddddddd
+ |│   3. 50 ms · slow, and safe on a busy host
+ :ffaa        dddddddddddddddddddddddddddddddd
+ |│   4. type an answer
+ :ffaa
+ |╰─
+ :ff
+== replies (1 rows)
+ |request 1: Refuse, 0 words, said None, chose Some(Dismissed)
+== pager (2 rows)
+B|❯ pick it
+ :ddSSSSSSS
+ |tester │ ● Ask(Which default should the loader fall back to?)
+ :fffffffffmmSSS
+######## 60
+== scrollback (2 rows)
+B|❯ pick it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking
+ :aaggSSSS          dddddddd
+ |    ○ tester      waiting for the operator · 3.2k tokens
+ :aa  ffmmmmmm      ddddddddddddddddddddddddfffddddddddddd
+== box (7 rows)
+ |╭─ tester asks · 1 of 1
+ :fffmmmmmm     ddddddddd
+ |│ Which default should the loader fall back to?
+ :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+F|│ ❯ 1. 1 ms · as fast as the clock allows
+ :ffaa       dddddddddddddddddddddddddddddd
+ |│   2. 5 ms, and 50 ms in tests · the old default
+ :ffaa                           dddddddddddddddddd
+ |│   3. 50 ms · slow, and safe on a busy host
+ :ffaa        dddddddddddddddddddddddddddddddd
+ |│   4. type an answer
+ :ffaa
+ |╰─
+ :ff
+== replies (1 rows)
+ |request 1: Refuse, 0 words, said None, chose Some(Dismissed)
+== pager (3 rows)
+B|❯ pick it
+ :ddSSSSSSS
+ |tester │ ● Ask(Which default should the loader fall back
+ :fffffffffmmSSS
+ |tester │   to?)
+ :fffffffffff
+######## ascii
+== scrollback (2 rows)
+B|> pick it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  * main          thinking
+ :aaggSSSS          dddddddd
+ |    o tester      waiting for the operator - 3.2k tokens
+ :aa  ffmmmmmm      ddddddddddddddddddddddddfffddddddddddd
+== box (7 rows)
+ |+- tester asks - 1 of 1
+ :fffmmmmmm     ddddddddd
+ || Which default should the loader fall back to?
+ :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+F|| > 1. 1 ms - as fast as the clock allows
+ :ffaa       dddddddddddddddddddddddddddddd
+ ||   2. 5 ms, and 50 ms in tests - the old default
+ :ffaa                           dddddddddddddddddd
+ ||   3. 50 ms - slow, and safe on a busy host
+ :ffaa        dddddddddddddddddddddddddddddddd
+ ||   4. type an answer
+ :ffaa
+ |+-
+ :ff
+== replies (1 rows)
+ |request 1: Refuse, 0 words, said None, chose Some(Dismissed)
+== pager (2 rows)
+B|> pick it
+ :ddSSSSSSS
+ |tester | * Ask(Which default should the loader fall back to?)
+ :fffffffffmmSSS

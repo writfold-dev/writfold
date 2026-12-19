@@ -3,6 +3,7 @@
 //! failed write refuses every later intent.
 use super::*;
 use writfold_core::{extent::Lines, guard::Decision};
+use writfold_harness::question::Choice;
 use writfold_harness::{
     event::{Answer, Wanted},
     id::{AgentId, Consult, RequestId},
@@ -132,6 +133,18 @@ fn every_kind() -> Vec<Event> {
 /// The session's own sites (#466, #467).
 fn session_events() -> Vec<Event> {
     vec![
+        Event::OperatorChose {
+            request: RequestId(5),
+            choice: Choice::Picks(vec![1, 3]),
+        },
+        Event::OperatorChose {
+            request: RequestId(6),
+            choice: Choice::Typed("use 7 ms".into()),
+        },
+        Event::OperatorChose {
+            request: RequestId(7),
+            choice: Choice::Dismissed,
+        },
         Event::Interrupt { agent: AgentId(2) },
         Event::Profiles(vec![writfold_harness::profile::Profile {
             id: "reviewer".into(),

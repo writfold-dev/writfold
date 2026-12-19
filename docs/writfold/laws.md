@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=301 declared_out=255 remainder=0 of 556`
+`LAW_COVERAGE judged=305 declared_out=258 remainder=0 of 563`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -3211,6 +3211,60 @@ withdraw_only_theirs (q : List Req) (a : Nat) : (∀ r ∈ withdraw q a, keeps r
 
 - Implemented by: `native.asked.keeps`
 - Caught by: `asked-law-withdraw-others`
+
+### `Calculus.Asked.shape_bounds`
+
+A well formed call is exactly one with two to four options, distinct non-empty labels, and every length within its bound.
+
+```lean
+shape_bounds (options : Nat) (distinct : Bool) (lmin lmax smax q : Nat) : shape options distinct lmin lmax smax q = true ↔ (2 ≤ options ∧ options ≤ 4 ∧ distinct = true ∧ lmin ≠ 0 ∧ lmax ≤ 60 ∧ smax ≤ 160 ∧ q ≠ 0 ∧ q ≤ 300)
+```
+
+- Implemented by: `native.asked.shape`
+- Caught by: `asked-law-shape-one-option`, `asked-law-shape-five-options`
+
+### `Calculus.Asked.pick_in_range`
+
+A pick follows the one before it, within the options offered.
+
+```lean
+pick_in_range (options previous pick : Nat) : pickOk options previous pick = true ↔ previous < pick ∧ pick ≤ options
+```
+
+- Implemented by: `native.asked.pick_ok`
+- Caught by: `asked-law-pick-past-last`
+
+### `Calculus.Asked.count_whole`
+
+A single choice names exactly one option and several name at least one.
+
+```lean
+count_whole (many : Bool) (picks : Nat) : countOk many picks = true ↔ (many = false → picks = 1) ∧ (many = true → 1 ≤ picks)
+```
+
+- Implemented by: `native.asked.count_ok`
+- Caught by: `asked-law-empty-choice`
+
+### `Calculus.Asked.typed_only_offered`
+
+A typed answer is recorded only where typing was offered, and never empty.
+
+```lean
+typed_only_offered (offered : Bool) (len : Nat) : typedOk offered len = true ↔ offered = true ∧ 1 ≤ len
+```
+
+- Implemented by: `native.asked.typed_ok`
+- Caught by: `asked-law-typed-anywhere`
+
+### `Calculus.Asked.answer_within_options`
+
+Every pick of an accepted choice was offered, in strictly increasing order, a single choice names exactly one and several at least one; a typed answer is accepted only where typing was offered.
+
+```lean
+answer_within_options (options : Nat) (many typed : Bool) (picks : List Nat) (len : Nat) : (accepts options many typed (.chose picks) = true → picks ≠ [] ∧ (many = false → picks.length = 1) ∧ (∀ p ∈ picks, 1 ≤ p ∧ p ≤ options) ∧ picks.Pairwise (· < ·)) ∧ (accepts options many typed (.typed len) = true → typed = true ∧ 1 ≤ len)
+```
+
+- Caught by: `asked-law-pick-past-last`, `asked-law-empty-choice`, `asked-law-typed-anywhere`
 
 ## Retrying a failed model request: only before the response, three attempts, only where the provider did not start the work
 
@@ -7570,9 +7624,13 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.approval.settle` | `Calculus.Approval.settle` | `Writfold.Core.Conform.approval_settle_implements` |
 | `native.approval.settled` | `Calculus.Approval.settled` | `Writfold.Core.Conform.approval_settled_implements` |
 | `native.approval.standing` | `Calculus.Approval.standing` | `Writfold.Core.Conform.approval_standing_implements` |
+| `native.asked.count_ok` | `Calculus.Asked.countOk` | `Writfold.Core.Conform.asked_count_ok_implements` |
 | `native.asked.keeps` | `Calculus.Asked.keeps` | `Writfold.Core.Conform.asked_keeps_implements` |
+| `native.asked.pick_ok` | `Calculus.Asked.pickOk` | `Writfold.Core.Conform.asked_pick_ok_implements` |
 | `native.asked.raise_at` | `Calculus.Asked.raiseAt` | `Writfold.Core.Conform.asked_raise_at_implements` |
+| `native.asked.shape` | `Calculus.Asked.shape` | `Writfold.Core.Conform.asked_shape_implements` |
 | `native.asked.takes` | `Calculus.Asked.takes` | `Writfold.Core.Conform.asked_takes_implements` |
+| `native.asked.typed_ok` | `Calculus.Asked.typedOk` | `Writfold.Core.Conform.asked_typed_ok_implements` |
 | `native.batch.step` | `Calculus.Batch.step` | `Writfold.Core.Conform.batch_step_implements` |
 | `native.budget.child` | `Calculus.Budget.child` | `Writfold.Core.Conform.budget_child_spec` |
 | `native.budget.none` | `Calculus.Budget.root` | `Writfold.Core.Conform.budget_none_spec` |
@@ -7883,6 +7941,9 @@ and the theorem that says what the absent key does.
 | `miss.accept` | whether an accepted alias proposal writes: miss::propose (linked) rechecked, under the target's pin, by cases over the owner (apply_iff, retry_iff) |
 | `miss.found` | the scan of the first five hits inside miss::propose, linked through it (found_spec) |
 | `native.approval.prefix` | whether a session approval's words begin a command, covers' word comparison; proved inside covers_implements (approval_prefix_implements) |
+| `native.asked.FEWEST_OPTIONS` | the fewest options an ask offers (2); shape compares against it and shape_bounds states the value |
+| `native.asked.MAX_QUESTION` | the longest question of an ask (300); shape compares against it and shape_bounds states the value |
+| `native.asked.MOST_OPTIONS` | the most options an ask offers (4); shape compares against it and shape_bounds states the value |
 | `native.batch.call` | batch::step for an event of one call; proved inside batch_step_implements (batch_call_spec) |
 | `native.batch.delegate` | batch::step moving one call by turn::step and landing it at its position; proved inside batch_step_implements (batch_delegate_spec) |
 | `native.batch.empty` | the batch with no step in progress; proved inside batch_step_implements (batch_empty_spec) |

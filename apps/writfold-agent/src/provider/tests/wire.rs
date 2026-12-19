@@ -254,3 +254,38 @@ fn the_conversation_is_built_only_from_releases_and_replies() {
     let items = history.items(agent);
     assert!(matches!(&items[items.len() - 2], Item::Output { id, .. } if id == "call_2"));
 }
+
+#[test]
+fn an_ask_call_decodes_into_a_question_and_a_bad_one_is_refused_whole() {
+    use writfold_harness::question::Question;
+    let call = tools::decode(
+        "ask",
+        r#"{"question":"Which?","options":[{"label":"a","says":"first"},{"label":"b","says":"second"}],"many":true}"#,
+    );
+    let question = call
+        .as_ref()
+        .ok()
+        .and_then(|call| Question::parse(&call.subject, &call.args));
+    assert_eq!(call.map(|call| call.kind), Ok(Kind::Ask));
+    assert_eq!(question.as_ref().map(|q| q.options.len()), Some(2));
+    assert!(
+        question.is_some_and(|q| q.many && q.typed),
+        "typed is on by default"
+    );
+    for bad in [
+        r#"{"question":"q"}"#,
+        r#"{"question":"q","options":"a"}"#,
+        r#"{"question":"q","options":[{"label":"a"}]}"#,
+        r#"{"question":"q","options":[{"label":"a","says":"b","more":1}]}"#,
+        r#"{"question":"q","options":[],"many":"yes"}"#,
+        r#"{"question":"q","options":[],"extra":1}"#,
+        r#"{"question":"q\u001f","options":[]}"#,
+    ] {
+        assert!(tools::decode("ask", bad).is_err(), "{bad}");
+    }
+    assert!(
+        tools::definitions().iter().any(
+            |tool| tool["name"] == "ask" && tool["parameters"]["additionalProperties"] == false
+        )
+    );
+}

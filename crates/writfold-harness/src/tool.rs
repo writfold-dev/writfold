@@ -19,6 +19,9 @@ pub enum Kind {
     Mail,
     Deliver,
     Publish,
+    /// A question to the operator (`ask`, #549). It has no adapter: the
+    /// operator is its worker and the engine its host.
+    Ask,
 }
 
 impl Kind {
@@ -30,7 +33,7 @@ impl Kind {
             Kind::Shell | Kind::Kb | Kind::Publish => "shell",
             Kind::Skill => "skill",
             Kind::Spawn => "spawn",
-            Kind::Mail | Kind::Deliver => "tool",
+            Kind::Mail | Kind::Deliver | Kind::Ask => "tool",
         }
     }
 }
@@ -213,6 +216,7 @@ mod tests {
             Kind::Skill,
             Kind::Spawn,
             Kind::Mail,
+            Kind::Ask,
             Kind::Deliver,
             Kind::Publish,
         ];

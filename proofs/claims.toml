@@ -8203,3 +8203,39 @@ lean = "writfold_core.native.asked.keeps"
 theorems = ["Writfold.Core.Conform.asked_keeps_implements"]
 total = "Writfold.Core.Conform.asked_keeps_implements"
 mutants = ["asked-withdraw-others"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/asked.rs"
+function = "shape"
+lean = "writfold_core.native.asked.shape"
+theorems = ["Writfold.Core.Conform.asked_shape_implements"]
+total = "Writfold.Core.Conform.asked_shape_implements"
+mutants = ["asked-shape-one-option", "asked-shape-five-options"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/asked.rs"
+function = "pick_ok"
+lean = "writfold_core.native.asked.pick_ok"
+theorems = ["Writfold.Core.Conform.asked_pick_ok_implements"]
+total = "Writfold.Core.Conform.asked_pick_ok_implements"
+mutants = ["asked-pick-past-last"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/asked.rs"
+function = "count_ok"
+lean = "writfold_core.native.asked.count_ok"
+theorems = ["Writfold.Core.Conform.asked_count_ok_implements"]
+total = "Writfold.Core.Conform.asked_count_ok_implements"
+mutants = ["asked-count-empty"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/asked.rs"
+function = "typed_ok"
+lean = "writfold_core.native.asked.typed_ok"
+theorems = ["Writfold.Core.Conform.asked_typed_ok_implements"]
+total = "Writfold.Core.Conform.asked_typed_ok_implements"
+mutants = ["asked-typed-unoffered"]

@@ -30,6 +30,7 @@ mod calls;
 mod compact;
 mod effect;
 mod mail;
+mod questions;
 pub mod report;
 mod session;
 mod spawn_args;
@@ -359,6 +360,9 @@ impl Engine {
                 words,
                 said,
             } => self.operator_answer(request, answer, (words, said), &mut out),
+            Event::OperatorChose { request, choice } => {
+                self.operator_chose(request, &choice, &mut out)
+            }
             Event::Revoke { approval } => self.revoke(approval, &mut out),
             Event::Resumed => self.resumed(&mut out),
         }

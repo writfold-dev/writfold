@@ -261,6 +261,17 @@ MUTANTS = (
            ("Writfold.Core.Conform.asked_raise_at_implements",)),
     Mutant("asked-withdraw-others", "native/asked.rs", "owner != agent", "owner == agent",
            ("Writfold.Core.Conform.asked_keeps_implements",)),
+    # The ask tool (#549).
+    Mutant("asked-shape-one-option", "native/asked.rs", "if options < FEWEST_OPTIONS {", "if options < 1 {",
+           ("Writfold.Core.Conform.asked_shape_implements",)),
+    Mutant("asked-shape-five-options", "native/asked.rs", "options <= MOST_OPTIONS", "options <= 5",
+           ("Writfold.Core.Conform.asked_shape_implements",)),
+    Mutant("asked-pick-past-last", "native/asked.rs", "previous < pick && pick <= options", "previous < pick",
+           ("Writfold.Core.Conform.asked_pick_ok_implements",)),
+    Mutant("asked-count-empty", "native/asked.rs", "if many { picks >= 1 } else { picks == 1 }", "if many { true } else { picks == 1 }",
+           ("Writfold.Core.Conform.asked_count_ok_implements",)),
+    Mutant("asked-typed-unoffered", "native/asked.rs", "offered && len >= 1", "len >= 1",
+           ("Writfold.Core.Conform.asked_typed_ok_implements",)),
     # What proceeds, what asks, what an answer can do (#544).
     Mutant("approval-settle-none-passes", "native/approval.rs", "None => Decision::Ask,", "None => Decision::Pass,",
            ("Writfold.Core.Conform.approval_settle_implements",)),

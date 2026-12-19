@@ -88,7 +88,10 @@ impl Present {
         let who = scene.name(ask.agent);
         let lines = boxed.lines(ask, &who, (1, scene.asks.len()), room);
         let count = decide::Box::rows_of(ask).len();
-        self.ask.choices = Some((decide::Box::first_choice(total), count));
+        self.ask.choices = Some((
+            decide::Box::first_choice(total, ask.question.is_some()),
+            count,
+        ));
         self.ask.drawn = true;
         let rows = lines.len();
         self.surface.set_box(Some(lines));

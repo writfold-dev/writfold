@@ -26,7 +26,7 @@ F|│ ❯ 2. Yes, for this session: starts with `git push origin` ([ ] words)
  |╰─
  :ff
 == replies (1 rows)
- |request 1: Session, 3 words, said None
+ |request 1: Session, 3 words, said None, chose None
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -60,7 +60,7 @@ F|│ ❯ 2. Yes, for this session: starts with `git push origin`…
  |╰─
  :ff
 == replies (1 rows)
- |request 1: Session, 3 words, said None
+ |request 1: Session, 3 words, said None, chose None
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -94,7 +94,7 @@ F|| > 2. Yes, for this session: starts with `git push origin` ([ ] words)
  |+-
  :ff
 == replies (1 rows)
- |request 1: Session, 3 words, said None
+ |request 1: Session, 3 words, said None, chose None
 == pager (2 rows)
 B|> push it
  :ddSSSSSSS
