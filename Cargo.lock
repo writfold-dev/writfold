@@ -1305,6 +1305,7 @@ name = "writfold-crawl"
 version = "0.6.0-dev.80"
 dependencies = [
  "clap",
+ "rustls",
  "serde",
  "serde_json",
  "ureq",

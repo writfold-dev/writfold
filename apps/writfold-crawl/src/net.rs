@@ -42,12 +42,22 @@ fn header(response: &ureq::Response, name: &str) -> Option<String> {
 
 impl<'a> Net<'a> {
     pub fn new(allowed: &'a [String], max_bytes: u64, timeout_secs: u64) -> Self {
-        let agent = ureq::AgentBuilder::new()
+        let agent = Self::builder(timeout_secs).build();
+        Self::with_agent(agent, allowed, max_bytes)
+    }
+
+    /// The client's settings: no redirects, a user agent, the time caps.
+    fn builder(timeout_secs: u64) -> ureq::AgentBuilder {
+        ureq::AgentBuilder::new()
             .redirects(0)
             .user_agent(AGENT)
             .timeout_connect(Duration::from_secs(timeout_secs.min(10)))
             .timeout(Duration::from_secs(timeout_secs))
-            .build();
+    }
+
+    /// A fetcher over `agent` (the TLS tests give it a client that trusts a
+    /// test certificate; the crawler itself trusts the web roots only).
+    fn with_agent(agent: ureq::Agent, allowed: &'a [String], max_bytes: u64) -> Self {
         Self {
             agent,
             allowed,
@@ -206,3 +216,6 @@ impl Net<'_> {
         })
     }
 }
+
+#[cfg(test)]
+mod tests;
