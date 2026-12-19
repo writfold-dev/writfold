@@ -22,56 +22,67 @@ fn all(on: bool) -> Grants {
 #[test]
 fn admission_laws_over_every_input() {
     for worker in [Worker::ReadOnly, Worker::Writer] {
-        for shell in [false, true] {
-            for held_write in [false, true] {
-                for held_net in [false, true] {
-                    let held = Grants {
-                        shell,
-                        write: held_write,
-                        network: held_net,
-                        ..all(false)
+        for held_bits in 0..8u8 {
+            let (shell, held_write, held_net) =
+                (held_bits & 1 != 0, held_bits & 2 != 0, held_bits & 4 != 0);
+            let held = Grants {
+                shell,
+                write: held_write,
+                network: held_net,
+                ..all(false)
+            };
+            for contained in [Fact::Met, Fact::Unmet, Fact::Unknown] {
+                for ask_bits in 0..16u8 {
+                    let asked = Reach {
+                        write: ask_bits & 1 != 0,
+                        network: ask_bits & 2 != 0,
+                        folders: ask_bits & 4 != 0,
+                        outside: ask_bits & 8 != 0,
                     };
-                    for contained in [Fact::Met, Fact::Unmet, Fact::Unknown] {
-                        for policy in [
-                            Uncontained::Refuse,
-                            Uncontained::Grant(false),
-                            Uncontained::Grant(true),
-                        ] {
-                            for write in [false, true] {
-                                for network in [false, true] {
-                                    let got =
-                                        admit(worker, held, contained, policy, write, network);
-                                    if let Admission::Run {
-                                        write: w,
-                                        network: n,
-                                        contained: c,
-                                    } = got
-                                    {
-                                        assert_eq!(worker, Worker::Writer);
-                                        assert!(shell && (!w || held_write) && (!n || held_net));
-                                        assert_eq!((w, n), (write, network));
-                                        assert_eq!(c, contained == Fact::Met);
-                                        if !c {
-                                            assert_eq!(policy, Uncontained::Grant(true));
-                                        }
-                                    } else {
-                                        let ok = worker == Worker::Writer
-                                            && shell
-                                            && (!write || held_write)
-                                            && (!network || held_net)
-                                            && (contained == Fact::Met
-                                                || policy == Uncontained::Grant(true));
-                                        assert!(!ok);
-                                    }
-                                }
-                            }
-                        }
+                    for approved in [false, true] {
+                        let got = admit(worker, held, contained, asked, approved);
+                        let inputs = (worker, held, contained, asked, approved);
+                        assert!(lawful(got, inputs), "{got:?} for {inputs:?}");
                     }
                 }
             }
         }
     }
 }
+
+/// Whether an admission is exactly what the laws allow for these inputs.
+fn lawful(got: Admission, (worker, held, contained, asked, approved): Inputs) -> bool {
+    let allowed = worker == Worker::Writer
+        && held.shell
+        && if asked.outside {
+            approved
+        } else {
+            (!asked.write || held.write || approved)
+                && (!asked.network || held.network || approved)
+                && (!asked.folders || approved)
+                && contained == Fact::Met
+        };
+    let Admission::Run {
+        write,
+        network,
+        folders,
+        contained: k,
+    } = got
+    else {
+        return !allowed;
+    };
+    let reach = if asked.outside {
+        (true, true, asked.folders)
+    } else {
+        (asked.write, asked.network, asked.folders)
+    };
+    allowed
+        && (write, network, folders) == reach
+        && (k || (asked.outside && approved))
+        && (asked.outside || (k && contained == Fact::Met))
+}
+
+type Inputs = (Worker, Grants, Fact, Reach, bool);
 
 fn lists(n: usize) -> Vec<Vec<Landed>> {
     let mut out = Vec::from([Vec::new()]);

@@ -288,7 +288,7 @@ function = "admit"
 lean = "writfold_core.native.run.admit"
 theorems = ["Writfold.Core.Conform.run_admit_implements"]
 total = "Writfold.Core.Conform.run_admit_implements"
-mutants = ["run-readonly-runs", "run-any-grant"]
+mutants = ["run-readonly-runs", "run-open-without-approval", "run-ignores-approval", "run-opens-on-no-containment"]
 
 [[claim]]
 crate = "writfold-core"

@@ -20,32 +20,31 @@ def workerOf : native.run.Worker → Calculus.Run.Worker
   | .ReadOnly => .readOnly
   | .Writer => .writer
 
-def uncontainedOf : native.run.Uncontained → Calculus.Run.Uncontained
-  | .Refuse => .refuse
-  | .Grant b => .grant b
-
 def barredOf : native.run.Barred → Calculus.Run.Barred
   | .ReadOnly => .readOnly
   | .NoShell => .noShell
   | .Write => .write
   | .Network => .network
+  | .Folder => .folder
+  | .Outside => .outside
   | .Uncontained => .uncontained
 
 def admissionOf : native.run.Admission → Calculus.Run.Admission
-  | .Run w n c => .run w n c
+  | .Run w n f c => .run w n f c
   | .Refused b => .refused (barredOf b)
 
 theorem run_admit_implements (worker : native.run.Worker) (held : native.grants.Grants)
-    (contained : guard.Fact) (policy : native.run.Uncontained) (write network : Bool) :
-    native.run.admit worker held contained policy write network ⦃ a =>
+    (contained : guard.Fact) (asked : native.run.Reach) (approved : Bool) :
+    native.run.admit worker held contained asked approved ⦃ a =>
       admissionOf a = Calculus.Run.admit (workerOf worker) (grantsOf held) (factTri contained)
-        (uncontainedOf policy) write network ⦄ := by
+        asked.write asked.network asked.folders asked.outside approved ⦄ := by
   rcases held with ⟨r, w, s, n, k, sk, sp, m, d, p⟩
+  rcases asked with ⟨aw, an, af, ao⟩
   cases worker <;> cases contained <;>
-    rcases policy with _ | ⟨_ | _⟩ <;>
-    cases s <;> cases w <;> cases n <;> cases write <;> cases network <;>
+    cases s <;> cases w <;> cases n <;> cases aw <;> cases an <;> cases af <;> cases ao <;>
+    cases approved <;>
     simp [native.run.admit, Calculus.Run.admit, native.grants.allows, grantsOf, workerOf,
-      factTri, uncontainedOf, admissionOf, barredOf]
+      factTri, admissionOf, barredOf]
 
 def landedOf : native.run.Landed → Calculus.Run.Landed
   | .Granted => .granted

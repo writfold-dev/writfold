@@ -9,9 +9,13 @@
 //! - `readonly_never_runs`: a read-only worker never runs a command.
 //! - `run_within_grants`: a command runs only with `shell` granted, and
 //!   with write or network access exactly when it asked for it and holds it.
-//! - `contained_unless_granted`: a command runs uncontained only when the
-//!   containment fact is not met and the policy is an explicit grant that
-//!   was given; under the default policy it never runs uncontained.
+//! - `reach_within_approval`: every part of the reach that was admitted
+//!   is held or approved, and only what the call asked for is admitted.
+//! - `uncontained_needs_approval`: a command runs uncontained only when the
+//!   call asked for `outside` and the call was approved.
+//! - `contained_when_not_asked`: a call that did not ask for `outside` runs
+//!   contained or not at all; missing containment never becomes an open
+//!   run by itself.
 //! - `violation_survives_gap`: a change to a reserved place, outside the
 //!   granted tree, or by a command without write access, is a violation
 //!   even if the inventory is incomplete.
@@ -29,14 +33,6 @@ pub enum Worker {
     Writer,
 }
 
-/// What the project's policy says when containment is unavailable. The
-/// default refuses; an explicit grant is a separate, recorded answer.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Uncontained {
-    Refuse,
-    Grant(bool),
-}
-
 /// Why a command may not start.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Barred {
@@ -44,6 +40,10 @@ pub enum Barred {
     NoShell,
     Write,
     Network,
+    /// A named folder beyond the work tree, which needs an approval.
+    Folder,
+    /// Leaving the sandbox, which needs an approval.
+    Outside,
     Uncontained,
 }
 
@@ -53,19 +53,33 @@ pub enum Admission {
     Run {
         write: bool,
         network: bool,
+        /// Named folders beyond the work tree are bound.
+        folders: bool,
         contained: bool,
     },
     Refused(Barred),
 }
 
-/// Whether a command may start and how.
+/// What the call asked for beyond a read-only run in the work tree: the
+/// reach ladder (`write` and `network` as before, named `folders`, and
+/// `outside`, which is everything).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Reach {
+    pub write: bool,
+    pub network: bool,
+    pub folders: bool,
+    pub outside: bool,
+}
+
+/// Whether a command may start and how. `approved` says the operator
+/// approved this exact call; it covers every part of the reach the agent
+/// does not already hold.
 pub fn admit(
     worker: Worker,
     held: Grants,
     contained: Fact,
-    policy: Uncontained,
-    write: bool,
-    network: bool,
+    asked: Reach,
+    approved: bool,
 ) -> Admission {
     if let Worker::ReadOnly = worker {
         return Admission::Refused(Barred::ReadOnly);
@@ -73,28 +87,35 @@ pub fn admit(
     if !grants::allows(held, Effect::Shell) {
         return Admission::Refused(Barred::NoShell);
     }
-    if write && !grants::allows(held, Effect::Write) {
+    if asked.outside {
+        return if approved {
+            Admission::Run {
+                write: true,
+                network: true,
+                folders: asked.folders,
+                contained: false,
+            }
+        } else {
+            Admission::Refused(Barred::Outside)
+        };
+    }
+    if asked.write && !approved && !grants::allows(held, Effect::Write) {
         return Admission::Refused(Barred::Write);
     }
-    if network && !grants::allows(held, Effect::Network) {
+    if asked.network && !approved && !grants::allows(held, Effect::Network) {
         return Admission::Refused(Barred::Network);
+    }
+    if asked.folders && !approved {
+        return Admission::Refused(Barred::Folder);
     }
     match contained {
         Fact::Met => Admission::Run {
-            write,
-            network,
+            write: asked.write,
+            network: asked.network,
+            folders: asked.folders,
             contained: true,
         },
-        Fact::Unmet | Fact::Unknown => match policy {
-            Uncontained::Grant(true) => Admission::Run {
-                write,
-                network,
-                contained: false,
-            },
-            Uncontained::Grant(false) | Uncontained::Refuse => {
-                Admission::Refused(Barred::Uncontained)
-            }
-        },
+        Fact::Unmet | Fact::Unknown => Admission::Refused(Barred::Uncontained),
     }
 }
 

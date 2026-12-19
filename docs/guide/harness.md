@@ -98,11 +98,25 @@ or not at all; no read is owed for a file the session creates.
 
 ## Running a command
 
-`run COMMAND` with optional `{"write": true, "network": true, "timeout_s":
-N}` runs one shell command in the work tree, contained (#456). The proved
-`native::run::admit` decides whether it may start: only with the shell
-grant, writing or using the network only when the call asks and the agent
-holds it (a session holds no network grant yet), and never uncontained.
+`run COMMAND` with optional `{"write": true | [folders], "read": [folders],
+"network": true, "outside": true, "why": "...", "timeout_s": N}` runs one
+shell command in the work tree, contained (#456, #547). A call asks for the
+least it needs, and each rung is above the one before: the network; named
+folders beyond the tree, read-only (`read`) or writable (`write` as a list);
+and `outside`, which leaves the sandbox and is the last rung. Every rung
+above what the agent holds needs a `why`, one sentence shown as the agent's
+words. The proved `native::run::admit` decides: only with the shell grant;
+every part of the reach is held or approved by the operator for that exact
+call (`reach_within_approval`); an open run only when the call asked for
+`outside` and was approved (`uncontained_needs_approval`); and a call that
+did not ask for `outside` runs contained or not at all, so a machine
+without bubblewrap never turns `run` into an open run
+(`contained_when_not_asked`). A call never widens by itself: a refusal
+names the next rung in its `next:` line. The approval box that would answer
+is not wired yet (#546), so no call is approved and every rung above what
+the agent holds is refused with that line; a session holds no network grant.
+Folders are bound at their own path after they are resolved (`~/` is the
+home folder; the home folder itself and the root are never bound).
 
 Containment is bubblewrap with every namespace unshared: the root file
 system read-only, the work tree writable only for a write call, `.git`,
