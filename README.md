@@ -19,7 +19,7 @@ source has moved.
 
 This is the [Writfold toolchain workspace](CONTRIBUTING.md#repository-map).
 The [Core binary](apps/writfold/) is the only application you need.
-A [separate crawler](docs/rfcs/2026-12-19-crawl-in-the-monorepo.md), `writfold-crawl`, is planned, not shipped.
+A [separate crawler](docs/rfcs/2026-12-19-crawl-in-the-monorepo.md), `writfold-crawl`, is in the workspace (offline engine, no HTTP yet), not shipped.
 
 ## Install
 

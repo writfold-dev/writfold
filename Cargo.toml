@@ -11,6 +11,7 @@ members = [
     "crates/writfold-harness-view",
     "apps/writfold",
     "apps/writfold-agent",
+    "apps/writfold-crawl",
 ]
 resolver = "3"
 
