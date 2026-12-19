@@ -108,3 +108,21 @@ fn a_failed_response_interrupts_the_turn_and_is_never_a_finished_one() {
         "the stop site never judged it"
     );
 }
+
+#[test]
+fn the_prompt_site_is_asked_with_the_prompt_text() {
+    let (mut engine, _) = Engine::new();
+    let asked = engine.step(Event::Prompt {
+        agent: MAIN,
+        text: "look at harbor-api".into(),
+    });
+    let said = asked.iter().find_map(|command| match command {
+        Command::Consult {
+            site: Site::PromptSubmit,
+            said,
+            ..
+        } => Some(said.clone()),
+        _ => None,
+    });
+    assert_eq!(said, Some(Some("look at harbor-api".to_owned())));
+}

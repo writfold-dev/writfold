@@ -329,7 +329,11 @@ impl Engine {
             consult,
             call: state.pending.clone(),
             outcome: state.outcome.clone(),
-            said: (site == Site::Stop).then(|| state.last_text.clone()),
+            said: match site {
+                Site::Stop => Some(state.last_text.clone()),
+                Site::PromptSubmit => state.prompt.clone(),
+                _ => None,
+            },
             deadline_ms,
         });
     }

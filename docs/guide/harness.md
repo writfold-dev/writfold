@@ -23,7 +23,9 @@ The last line is the main agent's status. The exit code says how the turn ended:
 
 ## Session start and skills
 
-The session's first prompt gets exactly what `writfold kb hook session-start` prints for the same KB, and the session ledger is opened. A session whose guard rules do not parse, or whose run cannot be resumed, starts no turn: it says why and names `writfold kb lint` or `writfold kb runs`.
+The session's first prompt gets exactly what `writfold kb hook session-start` prints for the same KB, and the session ledger is opened. **Prompt lookup** ([#473](https://github.com/writfold-dev/writfold/issues/473)). With `WRITFOLD_PROMPT_LOOKUP=N` in the environment, each prompt the operator submits is looked up before the first model request: a bounded `kb find` for the names in it (the matcher of the plugin's `prompt_lookup` option, `kb hook user-prompt-submit`), at most N rows injected as lookup results with their citations. No model call. No rows is said plainly (`the KB has nothing for: ...`), and a lookup cut at its time budget says it is partial. Each term that was looked up is one ledger line, a shell call `writfold kb find <term>` with `tool: prompt-lookup` and `actor_type: host`, so a rule requiring `saw:shell:writfold kb find` is met by it for that prompt; a term the budget cut off is not recorded. It is off unless the variable is set; choosing it by rule or flow waits for flows ([#472](https://github.com/writfold-dev/writfold/issues/472)).
+
+A session whose guard rules do not parse, or whose run cannot be resumed, starts no turn: it says why and names `writfold kb lint` or `writfold kb runs`.
 
 `skill ID` loads a skill declared in `.writfold/skills/` (the KB root or the repository, `writfold-skill/1`, see [agents](agents.md)). Its instructions come back with their SHA-256 (`# skill=ID digest=…`); a skill that names a plan template has it spliced by `kb plan use`, which writes nothing when it is already spliced. The call is recorded as a `skill` event. An undeclared skill is refused with the declared ones.
 

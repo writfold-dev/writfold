@@ -28,10 +28,12 @@ pub const OPTION: &str = "CLAUDE_PLUGIN_OPTION_PROMPT_LOOKUP";
 /// The most rows to inject: the option as a count; unset, empty or not a
 /// count is 0, off.
 pub fn limit() -> usize {
-    std::env::var(OPTION)
-        .ok()
-        .and_then(|v| v.trim().parse().ok())
-        .unwrap_or(0)
+    limit_from(std::env::var(OPTION).ok().as_deref())
+}
+
+/// The same count from an option's value, for a host with its own option.
+pub fn limit_from(value: Option<&str>) -> usize {
+    value.and_then(|v| v.trim().parse().ok()).unwrap_or(0)
 }
 
 /// The terms of a prompt worth a lookup: identifier-like words first
@@ -77,8 +79,16 @@ fn rows(text: &str) -> Vec<String> {
         .collect()
 }
 
+/// What a lookup did: the context to inject, and the terms whose `find`
+/// ran to its end (a term cut off by the budget is not among them, so a
+/// host that records the lookup records only what ran).
+pub struct Looked {
+    pub context: String,
+    pub done: Vec<String>,
+}
+
 /// The context for one prompt: at most `limit` rows with their citations.
-pub fn lookup(ws: &Workspace, cwd: &Path, now: i64, prompt: &str, limit: usize) -> Option<String> {
+pub fn lookup(ws: &Workspace, cwd: &Path, now: i64, prompt: &str, limit: usize) -> Option<Looked> {
     let wanted = terms(prompt);
     if wanted.is_empty() {
         return None;
@@ -86,6 +96,7 @@ pub fn lookup(ws: &Workspace, cwd: &Path, now: i64, prompt: &str, limit: usize) 
     let started = Instant::now();
     let mut found: Vec<String> = Vec::new();
     let mut partial = false;
+    let mut done: Vec<String> = Vec::new();
     for term in &wanted {
         let Some(left) = BUDGET.checked_sub(started.elapsed()) else {
             partial = true;
@@ -103,13 +114,14 @@ pub fn lookup(ws: &Workspace, cwd: &Path, now: i64, prompt: &str, limit: usize) 
         };
         match verb_within(ws, cwd, now, (verb, 4_000), left) {
             Ok(Some(text)) => {
+                done.push(term.clone());
                 for row in rows(&text) {
                     if !found.contains(&row) {
                         found.push(row);
                     }
                 }
             }
-            Ok(None) => {}
+            Ok(None) => done.push(term.clone()),
             Err(()) => {
                 partial = true;
                 break;
@@ -135,7 +147,10 @@ pub fn lookup(ws: &Workspace, cwd: &Path, now: i64, prompt: &str, limit: usize) 
     if partial {
         body.push_str("partial: the lookup was cut at its time budget\n");
     }
-    Some(super::cap(&body, CHARS))
+    Some(Looked {
+        context: super::cap(&body, CHARS),
+        done,
+    })
 }
 
 /// `kb hook user-prompt-submit`: the lookup's context, or nothing when the
@@ -154,7 +169,7 @@ pub fn user_prompt_submit(
         .get("prompt")
         .and_then(Value::as_str)
         .ok_or("no prompt in the event")?;
-    let Some(context) = lookup(ws, cwd, now, prompt, limit) else {
+    let Some(Looked { context, .. }) = lookup(ws, cwd, now, prompt, limit) else {
         return Ok(HookOutput::default());
     };
     let out = json!({"hookSpecificOutput": {
