@@ -43,3 +43,15 @@ cargo build --release -p writfold
 
 
 The binary is static (musl, rustls); Git is its one native dependency. Linux x86_64 or WSL2.
+
+## The crawler
+
+Each release also carries `writfold-crawl-x86_64-linux-musl`, the [crawler](../rfcs/2026-12-19-crawl-in-the-monorepo.md) that fetches pages into a snapshot store (`writfold-crawl run --config crawl.toml --store DIR --out DIR`). It is a second static binary of the same release with its own checksum, built from the same commit, so its snapshot format and citations are the ones that release's `writfold` reads. The installer does not install it yet; fetch it by hand the way `writfold` is fetched above:
+
+```sh
+curl -LO "$base/writfold-crawl-x86_64-linux-musl" -LO "$base/writfold-crawl-x86_64-linux-musl.sha256"
+echo "$(cut -d' ' -f1 writfold-crawl-x86_64-linux-musl.sha256)  writfold-crawl-x86_64-linux-musl" | sha256sum -c
+install -D -m 755 writfold-crawl-x86_64-linux-musl ~/.local/bin/writfold-crawl
+```
+
+`writfold` itself stays network-free; only the crawler (and the agent) link an HTTP client.

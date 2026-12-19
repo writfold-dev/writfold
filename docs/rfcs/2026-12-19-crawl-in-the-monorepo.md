@@ -2,7 +2,7 @@
 rfc: "2026-12-19-crawl-in-the-monorepo"
 title: "The crawler in the monorepo: one snapshot format, one citation, shared laws"
 status: accepted
-implementation: partial
+implementation: complete
 authors: [Fable]
 created: 2026-12-19
 updated: 2026-12-19
@@ -58,13 +58,16 @@ pub fn exit(outcomes: &[Outcome]) -> Exit;    // Whole = 0, Incomplete = 2, Erro
 | --- | --- | --- | --- |
 | `Writfold.Store.snapshot_record_iff` | A snapshot is recorded exactly when the store is declared, pinned and local, the bytes match their record, and `HEAD` is anchored and holds them. | KB | proved today, reused |
 | `Writfold.Store.snapshot_record_is_fresh` | The citation of a recorded snapshot reads fresh at its pin. | KB | proved today, reused |
-| `Calculus.Crawl.publish_never_replaces` | `publish` writes only to an absent path. The same bytes are kept. Other bytes are a conflict and nothing is written. | both | new, to prove |
-| `Calculus.Crawl.kept_names_fetched` | An item reads `kept` only when the digest in its record is the digest of the body fetched and of the bytes at its path. | both | new, to prove |
-| `Calculus.Crawl.cite_resolves_to_fetched` | If an item reads `kept` and its snapshot is recorded, its citation reads fresh and the digest at the pin is the digest fetched. | both | new, to prove (composes the two rows above with `snapshot_record_iff`) |
-| `Calculus.Crawl.reuse_iff_unexpired` | A stored copy is reused exactly when a source citation with its `seen` and lifetime has not expired. It is the same `verdict::expired` (`now - seen > ttl`). | both | new, to prove |
-| `Calculus.Crawl.reuse_keeps_seen` | A reused copy reports the time it was fetched, never the run's clock. | both | new, to prove |
-| `Calculus.Crawl.offline_never_fetches` | With `offline`, `action` is never `Fetch`. | crawler | new, to prove |
-| `Calculus.Crawl.exit_zero_iff_whole` | Exit 0 exactly when every required item reads `kept` or `reused`. Linked to law U. | both (the gate reads the exit) | new, to prove |
+| `Calculus.Crawl.publish_never_replaces` | `publish` writes only to an absent path. The same bytes are kept. Other bytes are a conflict and nothing is written. | both | proved (#629) |
+| `Calculus.Crawl.kept_names_fetched` | An item reads `kept` only when the digest in its record is the digest of the body fetched and of the bytes at its path. | both | proved (#629) |
+| `Calculus.Crawl.cite_resolves_to_fetched` | If an item reads `kept` and its snapshot is recorded, its citation reads fresh and the digest at the pin is the digest fetched. | both | proved (#629), composing the two rows above with `snapshot_record_iff` |
+| `Calculus.Crawl.reuse_iff_unexpired` | A stored copy is reused exactly when a source citation with its `seen` and lifetime has not expired. It is the same `verdict::expired` (`now - seen > ttl`). | both | proved (#629) |
+| `Calculus.Crawl.reuse_keeps_seen` | A reused copy reports the time it was fetched, never the run's clock. | both | proved (#629) |
+| `Calculus.Crawl.offline_never_fetches` | With `offline`, `action` is never `Fetch`. | crawler | proved (#629) |
+| `Calculus.Crawl.exit_zero_iff_whole` | Exit 0 exactly when every required item reads `kept` or `reused`. Linked to law U. | both (the gate reads the exit) | proved (#629) |
+| `Calculus.Crawl.robots_go_iff`, `robots_stop_unfetched`, `robots_stop_incomplete` | A fetch goes ahead only when robots.txt allows the path or there is none. A seed stopped by robots.txt is denied or unavailable, never kept or reused, and never makes a run whole. | crawler | added by slice 5, proved (#646) |
+| `Calculus.Crawl.follow_iff`, `follow_bounded` | A redirect is followed only to a listed origin inside the hop budget, so a chain of them ends. | crawler | added by slice 5, proved (#646) |
+| `Calculus.Crawl.within_iff` | A body is kept only up to the cap. | crawler | added by slice 5, proved (#646) |
 
 "Exactly the bytes fetched" is proved over digests. That equal SHA-256
 digests mean equal bytes is an assumption. It gets a row in the claims
@@ -141,9 +144,9 @@ writfold-crawl run --config crawl.toml --store DIR --out DIR [--offline] [--worl
 
 | Exit | Meaning | As a gate |
 | --- | --- | --- |
-| 0 | Every seed kept or reused | `satisfied` |
-| 2 | Something unavailable, denied, gone or not examined | `unknown` (`unknown_exit = [2]`) |
-| 3 | Bad config, a conflict on write, a damaged store | `failed` |
+| 0 | Every seed kept or reused | `satisfied` | [x] #627 |
+| 2 | Something unavailable, denied, gone or not examined | `unknown` (`unknown_exit = [2]`) | [x] #631 |
+| 3 | Bad config, a conflict on write, a damaged store | `failed` | [x] #634 |
 
 The first version fetches a declared list of seeds. It does not follow
 links. `--world` supplies responses and a clock for tests.
@@ -247,9 +250,14 @@ They are now this tool's rules.
   request. 401 and 403 are denied. 404 and 410 are gone. 408, 429, 5xx and
   transport errors are unavailable. Anything else, redirects included, is an
   error. No retry. An origin allowlist is required. Robots exclusions are
-  honoured. The body cap is the snapshot cap, 5 MiB.
-- **Credentials:** from the environment. Never in the config, a record, the
-  report or a log.
+  honoured. The body cap is the snapshot cap, 5 MiB. Slice 5 refines
+  "redirects included": a redirect is followed, at most five times, only to an
+  origin the config lists (`crawl::follow`), is judged afresh at each hop and
+  by robots.txt, and anything else is denied or an error.
+- **Credentials:** a URL carries none, and a `Location` that does is refused,
+  never echoed. The crawler sends no credentials of its own yet; when it does
+  they come from the environment, never the config, a record, the report or a
+  log.
 
 ## Fate of the existing pieces
 
@@ -279,15 +287,15 @@ They are now this tool's rules.
 
 Each slice is one PR. Proofs come before any wiring.
 
-| # | Slice | Ships |
-| --- | --- | --- |
-| 0 | Housekeeping | Accept this RFC. Mark the earlier one superseded. Delete the runner. Move the span vectors. Reword the issues, the milestone and the docs. No behaviour changes. |
-| 1 | Laws | `crawl.rs`, `Calculus/Crawl.lean`, the link theorems, `laws.toml` rows, the mutants. Nothing calls the kernel. |
-| 2 | Format | The moves above. `Snapshot`, `Fetch`, `source_token`. The KB uses them. Its output does not change. Round-trip tests and one golden record. |
-| 3 | Offline crawler | `apps/writfold-crawl` with seeds, `--world`, `--offline`, store writes, `report.json` and exits. A `rings.rs` row. End-to-end tests on a fixed world. |
-| 4 | The KB reads the record | `observe --snapshot` and `cite make` on a file with a record take source, locator and time from it and print the pair. The recipe loses its `awk`. |
-| 5 | HTTP | The `ureq` adapter, the allowlist, robots and caps. Tests against a local server. The closure check for `writfold`. |
-| 6 | Release | A second static asset with its checksum. |
+| # | Slice | Ships | Done |
+| --- | --- | --- | --- |
+| 0 | Housekeeping | Accept this RFC. Mark the earlier one superseded. Delete the runner. Move the span vectors. Reword the issues, the milestone and the docs. No behaviour changes. | [x] #627 |
+| 1 | Laws | `crawl.rs`, `Calculus/Crawl.lean`, the link theorems, `laws.toml` rows, the mutants. Nothing calls the kernel. | [x] #629 |
+| 2 | Format | The moves above. `Snapshot`, `Fetch`, `source_token`. The KB uses them. Its output does not change. Round-trip tests and one golden record. | [x] #631 |
+| 3 | Offline crawler | `apps/writfold-crawl` with seeds, `--world`, `--offline`, store writes, `report.json` and exits. A `rings.rs` row. End-to-end tests on a fixed world. | [x] #634 |
+| 4 | The KB reads the record | `observe --snapshot` and `cite make` on a file with a record take source, locator and time from it and print the pair. The recipe loses its `awk`. | [x] #635, and #640 for the one TOML reader |
+| 5 | HTTP | The `ureq` adapter, the allowlist, robots and caps. Tests against a local server. The closure check for `writfold`. | [x] #646, and #647 for the https tests |
+| 6 | Release | A second static asset with its checksum. | [x] #651 |
 
 Not planned: following links. It needs a frontier, admission and budgets,
 with the laws the earlier RFC named (`rejected_has_first_reason`,
@@ -315,12 +323,12 @@ the crawler is deleting one application.
 
 | # | Question | Recommended default |
 | --- | --- | --- |
-| 1 | A new crate (`writfold-snapshot`), or a module of `writfold-sources`? | The module. The crate is already shared, pure and in the right ring. Split it out only if a consumer needs the record without the document codecs. |
-| 2 | Add `by` and `fetch` to `writfold-snapshot/1`, or bump to `/2`? | Add them. They are optional and old readers ignore them. |
-| 3 | Does the crawler read lifetimes from the KB's `.writfold/sources/`, or state them in its config? | In its config, in the same grammar. The crawler never reads a KB. Revisit if the two drift in practice. |
-| 4 | Does the recipe test run the real crawler? | No. An application's tests cannot build another application. Keep the stub as a test double and parse its record with the shared type, so it cannot drift. The real crawler has its own end-to-end test. |
-| 5 | One version and tag for both binaries? | Yes. `writfold-crawl` ships as a second asset of the same release. |
-| 6 | What do we tell the people who asked for a `crawl/1` tool (#408)? Owner question. | Writfold ships its own crawler and does not implement `crawl/1`. Any tool's store can still be attached and cited with the recipe. |
+| 1 | A new crate (`writfold-snapshot`), or a module of `writfold-sources`? | The module. The crate is already shared, pure and in the right ring. Split it out only if a consumer needs the record without the document codecs. | [x] #629 |
+| 2 | Add `by` and `fetch` to `writfold-snapshot/1`, or bump to `/2`? | Add them. They are optional and old readers ignore them. | [x] #631 |
+| 3 | Does the crawler read lifetimes from the KB's `.writfold/sources/`, or state them in its config? | In its config, in the same grammar. The crawler never reads a KB. Revisit if the two drift in practice. | [x] #634 |
+| 4 | Does the recipe test run the real crawler? | No. An application's tests cannot build another application. Keep the stub as a test double and parse its record with the shared type, so it cannot drift. The real crawler has its own end-to-end test. | [x] #635, and #640 for the one TOML reader |
+| 5 | One version and tag for both binaries? | Yes. `writfold-crawl` ships as a second asset of the same release. | [x] #646, and #647 for the https tests |
+| 6 | What do we tell the people who asked for a `crawl/1` tool (#408)? Owner question. | Writfold ships its own crawler and does not implement `crawl/1`. Any tool's store can still be attached and cited with the recipe. | [x] #651 |
 
 ## Decision log
 
@@ -336,3 +344,7 @@ the crawler is deleting one application.
   parser, the caps and the redirect rules are the application's and are tested
   against local servers only. The xtask graph now refuses a network client in
   any closure but the agent's and the crawler's.
+- 2026-12-19: Slice 6 built: `scripts/release build` makes `writfold-crawl` as a
+  second static musl asset beside `writfold`, each with its `.sha256`; `publish`
+  uploads both and verifies both downloads; the dry-run tests cover it. No
+  release was cut. All slices are done.

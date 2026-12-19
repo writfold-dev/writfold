@@ -21,11 +21,13 @@ steps are resumable (a step already done is reported and skipped).
   scripts/release claims --try           only the new and changed mutants and those an existing file is
                                          newly exposed to, through `cargo tauten proofs try --mutants a b c`
                                          (records nothing; tauten refuses an unknown name)
-  scripts/release build COMMIT           musl binary + .sha256 from a detached worktree, smoke-tested
+  scripts/release build COMMIT           the musl binaries (writfold, writfold-crawl) + a .sha256 each, from a
+                                         detached worktree; checked static and smoke-tested
   scripts/release timing COMMIT          build, then hold `find` and session start to their latency budget (#222)
   scripts/release publish COMMIT         refuse a commit `writfold kb gate status` does not call gated
                                          (quality and unit satisfied on its content) or a binary past
-                                         its latency budget; tag, push, GitHub pre-release, verify download
+                                         its latency budget; tag, push, GitHub pre-release with both binaries and their
+                                         checksums, verify each download
   scripts/release site [SITE_DIR]        install.sh pins, og-image, package.py, build, test, push, deploy, verify
                                          (re-runs itself with a python that imports PIL)
   scripts/release close                  close the version's milestone when no issue is open in it
@@ -57,6 +59,12 @@ ROOT = Path(__file__).resolve().parent.parent
 REPO = "writfold-dev/writfold"
 SITE_REPO = "writfold-dev/writfold-dev.github.io"
 ASSET = "writfold-x86_64-linux-musl"
+# The crawler (#412) is a second static binary of the same release, built in the same
+# run of the same image, with its own checksum.
+CRAWL_ASSET = "writfold-crawl-x86_64-linux-musl"
+# What a finished build holds: the binary of each product and its checksum, by the
+# cargo package that makes it and the name it is released under.
+PRODUCTS = {"writfold": ASSET, "writfold-crawl": CRAWL_ASSET}
 # The release binary is built in the admitted tools image, the one the gates use.
 TOOLS = json.loads((ROOT / "toolchains.lock.json").read_text())["image"]["reference"]
 OUT = Path(os.environ.get("WRITFOLD_RELEASE_OUT", str(Path.home() / ".cache" / "writfold-release")))
@@ -336,23 +344,65 @@ def reuse_build(full: str, out: Path) -> bool:
     tree differs from `full`'s only in proofs/claims.json: one release build
     per release (#367), the claims commit included. `cut` judges the gates
     with the same rule (release_cut.same_build)."""
-    source = release_cut.same_build(ROOT, OUT, ASSET, full)
+    source = release_cut.same_build(ROOT, OUT, ASSET, full, extras=(CRAWL_ASSET,))
     if source is None or source == out:
         return False
     out.mkdir(parents=True, exist_ok=True)
-    for name in (ASSET, f"{ASSET}.sha256", "timing.json"):
+    for name in (*release_files(), "timing.json"):
         if (source / name).is_file():
             shutil.copy2(source / name, out / name)
     say(f"reused the build of {source.name}: its tree differs only in proofs/claims.json")
     return True
 
 
+def release_files() -> list[str]:
+    """Every file a release uploads, binaries first: each product's binary and its checksum."""
+    return [name for asset in PRODUCTS.values() for name in (asset, f"{asset}.sha256")]
+
+
+def built_in(out: Path) -> bool:
+    return all((out / name).is_file() for name in release_files())
+
+
+def is_static(binary: Path) -> bool:
+    """A 64-bit little-endian ELF executable with no program interpreter: it needs no
+    libc or loader on the machine. (A static-pie binary, what musl builds, has a dynamic
+    section it relocates itself with, so that alone does not make it dynamic.)"""
+    head = binary.read_bytes()[:64]
+    if len(head) < 64 or head[:4] != b"\x7fELF" or head[4] != 2 or head[5] != 1:
+        return False
+    phoff, phentsize, phnum = (int.from_bytes(head[o:o + n], "little") for o, n in ((32, 8), (54, 2), (56, 2)))
+    with binary.open("rb") as handle:
+        handle.seek(phoff)
+        table = handle.read(phentsize * phnum)
+    kinds = {int.from_bytes(table[i * phentsize:i * phentsize + 4], "little") for i in range(phnum)}
+    return 3 not in kinds   # PT_INTERP
+
+
+def smoke(binary: Path, version: str, *helps: list[str]) -> str:
+    """`--version` names the tree's version, each help runs, and the binary is static."""
+    shown = sh(str(binary), "--version")
+    if version not in shown:
+        raise SystemExit(f"release: smoke test: `{binary.name} --version` says {shown!r}")
+    if not is_static(binary):
+        raise SystemExit(f"release: {binary.name} is not a static executable")
+    for args in helps:
+        sh(str(binary), *args)
+    return shown
+
+
+def checksum(out: Path, name: str) -> str:
+    digest = hashlib.sha256((out / name).read_bytes()).hexdigest()
+    (out / f"{name}.sha256").write_text(f"{digest}  {name}\n")
+    return digest
+
+
 def build(commit: str) -> Path:
     full = sh("git", "rev-parse", commit)
     out = OUT / full[:12]
     binary = out / ASSET
-    if binary.is_file() and (out / f"{ASSET}.sha256").is_file():
-        say(f"{binary} already built")
+    if built_in(out):
+        say(f"{binary} and {out / CRAWL_ASSET} already built")
         return out
     if reuse_build(full, out):
         return out
@@ -372,21 +422,21 @@ def build(commit: str) -> Path:
                "-v", f"{tree}:/work/writfold:ro",
                "-v", f"{release_preflight.REGISTRY}:/opt/cargo/registry:ro",
                "-v", f"{target}:/cache/target", "-e", "CARGO_TARGET_DIR=/cache/target",
-               "-w", "/work/writfold", TOOLS, "cargo", "build", "-p", "writfold", "--release",
-               "--target", "x86_64-unknown-linux-musl", "--locked", "--offline", capture=False)
-            shutil.copy2(target / "x86_64-unknown-linux-musl/release/writfold", binary)
+               "-w", "/work/writfold", TOOLS, "cargo", "build", *(arg for package in PRODUCTS for arg in ("-p", package)),
+               "--release", "--target", "x86_64-unknown-linux-musl", "--locked", "--offline", capture=False)
+            for package, asset in PRODUCTS.items():
+                shutil.copy2(target / f"x86_64-unknown-linux-musl/release/{package}", out / asset)
         finally:
             sh("git", "worktree", "remove", "--force", str(tree), check=False)
-    digest = hashlib.sha256(binary.read_bytes()).hexdigest()
-    (out / f"{ASSET}.sha256").write_text(f"{digest}  {ASSET}\n")
-    shown = sh(str(binary), "--version")
+    digests = {asset: checksum(out, asset) for asset in PRODUCTS.values()}
     want = sh("git", "show", f"{full}:Cargo.toml")
     want = re.search(r'^version = "([^"]+)"', want, re.M)
-    if not want or want.group(1) not in shown:
-        raise SystemExit(f"release: smoke test: `--version` says {shown!r}")
-    for args in (["kb", "--help"], ["kb", "plan", "--help"]):
-        sh(str(binary), *args)
-    say(f"built {binary} ({digest[:12]}); --version and help smoke-tested: {shown}")
+    if not want:
+        raise SystemExit("release: Cargo.toml names no version")
+    shown = smoke(binary, want.group(1), ["kb", "--help"], ["kb", "plan", "--help"])
+    crawl = smoke(out / CRAWL_ASSET, want.group(1), ["run", "--help"])
+    say(f"built {binary} ({digests[ASSET][:12]}) and {out / CRAWL_ASSET} ({digests[CRAWL_ASSET][:12]}); "
+        f"static, --version and help smoke-tested: {shown}; {crawl}")
     return out
 
 
@@ -447,10 +497,11 @@ def publish(commit: str) -> None:
         note = out / "notes.md"
         note.write_text(notes(tag))
         sh("gh", "release", "create", tag, "-R", REPO, "--prerelease", "--title", f"Writfold {tag}",
-           "--notes-file", str(note), str(out / ASSET), str(out / f"{ASSET}.sha256"), capture=False)
+           "--notes-file", str(note), *(str(out / name) for name in release_files()), capture=False)
     with tempfile.TemporaryDirectory(prefix="writfold-download-") as scratch:
         sh("gh", "release", "download", tag, "-R", REPO, "--dir", scratch)
-        sh("sha256sum", "-c", f"{ASSET}.sha256", cwd=Path(scratch))
+        for asset in PRODUCTS.values():
+            sh("sha256sum", "-c", f"{asset}.sha256", cwd=Path(scratch))
     say(f"{tag} released from {full[:12]}; download verified")
 
 
@@ -591,6 +642,7 @@ def cut(args: list[str]) -> int:
         raise SystemExit(f"release: not a version: {opts.version}")
     refs = opts.refs if opts.refs is not None else release_cut.default_refs(ROOT, opts.version)
     run = release_cut.Cut(root=ROOT, version=opts.version, out=OUT, asset=ASSET, site=Path(opts.site),
+                          extras=(CRAWL_ASSET,),
                           level="full" if opts.full else "ship", refs=refs, trailers=opts.trailer,
                           no_push=opts.no_push, dry_run=opts.dry_run)
     say(f"cut v{opts.version}: steps in {run.dir / 'steps.json'}" + (" (dry run)" if opts.dry_run else ""))

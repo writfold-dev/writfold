@@ -125,7 +125,8 @@ def only_record_differs(changed: list[str]) -> bool:
     return set(changed) <= {"proofs/claims.json"}
 
 
-def same_build(root: Path, out: Path, asset: str, commit: str, depth: int = BUILD_DEPTH) -> Path | None:
+def same_build(root: Path, out: Path, asset: str, commit: str, depth: int = BUILD_DEPTH,
+               extras: tuple[str, ...] = ()) -> Path | None:
     """The build directory whose binary is `commit`'s (#367): its own, else
     that of the nearest ancestor (within `depth` first-parent commits) whose
     tree differs from `commit`'s only in proofs/claims.json. None when
@@ -135,7 +136,8 @@ def same_build(root: Path, out: Path, asset: str, commit: str, depth: int = BUIL
         return done.stdout.strip() if done.returncode == 0 else ""
 
     def built(directory: Path) -> bool:
-        return (directory / asset).is_file() and (directory / f"{asset}.sha256").is_file()
+        return all((directory / name).is_file() and (directory / f"{name}.sha256").is_file()
+                   for name in (asset, *extras))
 
     full = git("rev-parse", "-q", "--verify", f"{commit}^{{commit}}")
     if not full:
@@ -237,6 +239,7 @@ class Cut:
     out: Path            # ~/.cache/writfold-release
     asset: str
     site: Path
+    extras: tuple[str, ...] = ()   # the other binaries a finished build holds (the crawler)
     level: str = "ship"
     refs: str = ""
     trailers: list[str] = field(default_factory=list)
@@ -434,7 +437,7 @@ class Cut:
         of HEAD, or of an ancestor whose tree differs from HEAD's only in
         proofs/claims.json (`same_build`). None when neither is built: never
         the build of the release commit or of any other commit."""
-        found = same_build(self.root, self.out, self.asset, "HEAD")
+        found = same_build(self.root, self.out, self.asset, "HEAD", extras=self.extras)
         path = found / self.asset if found else None
         return path if path and os.access(path, os.X_OK) else None
 
@@ -662,7 +665,8 @@ def do_claims(cut: Cut) -> str:
 
 def build_done(cut: Cut) -> str | None:
     out = cut.build_dir(cut.head())
-    built = (out / cut.asset).is_file() and (out / f"{cut.asset}.sha256").is_file()
+    built = all((out / name).is_file() and (out / f"{name}.sha256").is_file()
+                for name in (cut.asset, *cut.extras))
     return f"{out / cut.asset} built" if built else None
 
 

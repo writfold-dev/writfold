@@ -499,7 +499,7 @@ class Publish(unittest.TestCase):
         self.release.OUT = out
         built = git(root, "rev-parse", "HEAD")
         (out / built[:12]).mkdir(parents=True)
-        for name in (self.release.ASSET, f"{self.release.ASSET}.sha256", "timing.json"):
+        for name in (*self.release.release_files(), "timing.json"):
             (out / built[:12] / name).write_text(name)
         (root / "proofs").mkdir()
         (root / "proofs/claims.json").write_text("{}")
@@ -508,10 +508,113 @@ class Publish(unittest.TestCase):
         claims = git(root, "rev-parse", "HEAD")
         self.assertTrue(self.release.reuse_build(claims, out / claims[:12]))
         self.assertTrue((out / claims[:12] / "timing.json").is_file())
+        # Both binaries and both checksums come across, or the build is not reused.
+        self.assertTrue(all((out / claims[:12] / name).is_file() for name in self.release.release_files()))
         (root / "Cargo.toml").write_text("changed\n")
         git(root, "commit", "-qam", "code")
         code = git(root, "rev-parse", "HEAD")
         self.assertFalse(self.release.reuse_build(code, out / code[:12]))
+
+
+def elf(*kinds: int) -> bytes:
+    """A 64-bit little-endian ELF header with one program header of each kind."""
+    header = bytearray(64)
+    header[:6] = b"\x7fELF\x02\x01"
+    header[32:40] = (64).to_bytes(8, "little")     # e_phoff
+    header[54:56] = (56).to_bytes(2, "little")     # e_phentsize
+    header[56:58] = len(kinds).to_bytes(2, "little")
+    table = b"".join(k.to_bytes(4, "little") + bytes(52) for k in kinds)
+    return bytes(header) + table
+
+
+class Assets(unittest.TestCase):
+    """The release holds two static binaries, each with its checksum (#413)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.release = load_release()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_each_product_has_a_binary_and_a_checksum_in_order(self):
+        names = self.release.release_files()
+        self.assertEqual(names, ["writfold-x86_64-linux-musl", "writfold-x86_64-linux-musl.sha256",
+                                 "writfold-crawl-x86_64-linux-musl", "writfold-crawl-x86_64-linux-musl.sha256"])
+        self.assertEqual(self.release.PRODUCTS["writfold-crawl"], self.release.CRAWL_ASSET)
+
+    def test_a_checksum_file_is_what_sha256sum_checks(self):
+        (self.dir / "writfold-crawl-x86_64-linux-musl").write_bytes(b"crawl")
+        self.release.checksum(self.dir, "writfold-crawl-x86_64-linux-musl")
+        done = subprocess.run(["sha256sum", "-c", "writfold-crawl-x86_64-linux-musl.sha256"], cwd=self.dir,
+                              capture_output=True, text=True, check=False)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        (self.dir / "writfold-crawl-x86_64-linux-musl").write_bytes(b"changed")
+        done = subprocess.run(["sha256sum", "-c", "writfold-crawl-x86_64-linux-musl.sha256"], cwd=self.dir,
+                              capture_output=True, text=True, check=False)
+        self.assertNotEqual(done.returncode, 0)
+
+    def test_built_only_when_every_binary_and_checksum_is_there(self):
+        for name in self.release.release_files()[:-1]:
+            (self.dir / name).write_text("x")
+        self.assertFalse(self.release.built_in(self.dir))
+        (self.dir / self.release.release_files()[-1]).write_text("x")
+        self.assertTrue(self.release.built_in(self.dir))
+
+    def test_static_means_no_program_interpreter(self):
+        for name, body, want in (("static", elf(1, 1), True), ("static-pie", elf(1, 2), True),
+                                 ("interp", elf(3, 1), False), ("dynamic", elf(3, 2), False), ("script", b"#!/bin/sh\n" + bytes(80), False),
+                                 ("short", b"\x7fELF", False)):
+            path = self.dir / name
+            path.write_bytes(body)
+            self.assertEqual(self.release.is_static(path), want, name)
+        self.assertFalse(self.release.is_static(Path("/bin/sh")))
+
+    def test_smoke_refuses_a_dynamic_binary_and_a_wrong_version(self):
+        path = self.dir / "fake"
+        path.write_text("#!/bin/sh\necho 'fake 1.0.0-dev.1'\n")
+        path.chmod(0o755)
+        with self.assertRaises(SystemExit) as why:
+            self.release.smoke(path, "1.0.0-dev.1")
+        self.assertIn("not a static", str(why.exception))
+        with self.assertRaises(SystemExit) as why:
+            self.release.smoke(path, "9.9.9")
+        self.assertIn("--version", str(why.exception))
+
+    def test_cut_counts_a_build_done_only_with_the_crawler_too(self):
+        cut = engine(self.dir, extras=("writfold-y",))
+        out = cut.build_dir(cut.head())
+        out.mkdir(parents=True)
+        for name in ("writfold-x", "writfold-x.sha256"):
+            (out / name).write_text("x")
+        self.assertIsNone(cut_mod.build_done(cut))
+        for name in ("writfold-y", "writfold-y.sha256"):
+            (out / name).write_text("x")
+        self.assertIn("built", cut_mod.build_done(cut) or "")
+
+    def test_publish_uploads_both_binaries_and_checks_both_downloads(self):
+        release = self.release
+        out = self.dir / "out"
+        out.mkdir()
+        calls: list[tuple[str, ...]] = []
+
+        def sh(*args, **kw):
+            calls.append(args)
+            return "deadbeef" if args[:2] == ("git", "rev-parse") else ""
+
+        release.sh = sh
+        release.gated = lambda commit: ["quality: satisfied"]
+        release.timing = lambda commit: out
+        release.product_tag = lambda: "v1"
+        release.notes = lambda tag: "notes\n"
+        release.subprocess = type("P", (), {"run": staticmethod(lambda *a, **k: type("R", (), {"returncode": 1})())})
+        release.publish("HEAD")
+        create = next(c for c in calls if c[:3] == ("gh", "release", "create"))
+        uploaded = [Path(a).name for a in create if a.startswith(str(out) + "/") and not a.endswith("notes.md")]
+        self.assertEqual(uploaded, release.release_files())
+        checked = [c[2] for c in calls if c[:2] == ("sha256sum", "-c")]
+        self.assertEqual(checked, [f"{a}.sha256" for a in release.PRODUCTS.values()])
 
 
 class CoreMutants(unittest.TestCase):
