@@ -35,15 +35,18 @@ the budget; else the cut. -/
 def plan (l : List Item) (keep owed budget : Nat) (open_ : Bool) : Plan :=
   if open_ then .open_ else if budget < owed then .tiny else .cut (cutAt l keep)
 
+/-- A cut point never lies past the end of the history. -/
 theorem cut_bounded (l : List Item) (keep : Nat) : cutAt l keep ≤ l.length := by
   unfold cutAt want
   split <;> split <;> omega
 
+/-- A cut keeps at least the newest `keep` items (or all of them, when there are fewer). -/
 theorem cut_keeps (l : List Item) (keep : Nat) :
     min keep l.length ≤ l.length - cutAt l keep := by
   unfold cutAt want
   split <;> split <;> omega
 
+/-- A cut never parts a result from its call: the first kept item is never a result. -/
 theorem cut_pairs (l : List Item) (keep : Nat) (h : Paired l) :
     l[cutAt l keep]? ≠ some .output := by
   unfold cutAt
@@ -58,14 +61,17 @@ theorem cut_pairs (l : List Item) (keep : Nat) (h : Paired l) :
     · rw [h0]; exact h.1
     · intro hc; exact hw ⟨by omega, hc⟩
 
+/-- A cut is refused while a call is open. -/
 theorem plan_open (l : List Item) (keep owed budget : Nat) :
     plan l keep owed budget true = .open_ := by
   simp [plan]
 
+/-- A cut is refused when the rows owed exceed the room left, so no obligation is dropped for room. -/
 theorem plan_tiny (l : List Item) (keep owed budget : Nat) (h : budget < owed) :
     plan l keep owed budget false = .tiny := by
   simp [plan, h]
 
+/-- A cut is planned only between calls, only when what is owed fits, and only at `cutAt`. -/
 theorem plan_cut_fits (l : List Item) (keep owed budget n : Nat) (open_ : Bool)
     (h : plan l keep owed budget open_ = .cut n) :
     open_ = false ∧ owed ≤ budget ∧ n = cutAt l keep := by
