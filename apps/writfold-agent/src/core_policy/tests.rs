@@ -201,6 +201,29 @@ fn a_read_of_unknown_coverage_never_meets_a_saw_requirement() -> TestResult {
 }
 
 #[test]
+fn a_search_result_never_meets_a_saw_requirement_even_when_it_covers_the_path() -> TestResult {
+    let at = kb("search-saw")?;
+    std::fs::create_dir_all(at.join("docs"))?;
+    std::fs::write(at.join("docs/rust.md"), "# Rust\n")?;
+    let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
+    let code = call(1, "read", Kind::Read, "src/a.rs");
+    // A complete search of the very file the rule names.
+    let mut search = call(2, "search", Kind::Read, "Rust");
+    search.args = r#"{"path":"docs/rust.md"}"#.into();
+    assert_eq!(
+        ask(&mut policy, Site::PreTool, &code).decision,
+        Decision::Deny
+    );
+    returned(&mut policy, &search, Coverage::Whole);
+    assert_eq!(
+        ask(&mut policy, Site::PreTool, &code).decision,
+        Decision::Deny,
+        "a search is not a read of the file"
+    );
+    Ok(())
+}
+
+#[test]
 fn a_ledger_that_cannot_be_written_withholds_the_result() -> TestResult {
     let at = kb("held")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;

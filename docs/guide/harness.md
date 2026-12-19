@@ -149,10 +149,10 @@ Every result ends with one line the host writes after the tool returned:
 
 | Field | Means |
 |---|---|
-| `coverage=complete` | the result is the whole subject: every line of the file (`read`), or Core's own `coverage=complete` (`kb`) |
-| `coverage=partial left=N` | a part of the file; `N` lines were left out. A range never claims the whole file |
+| `coverage=complete` | the result is the whole subject: every line of the file (`read`), every file under the searched root with nothing skipped or cut (`search`), or Core's own `coverage=complete` (`kb`) |
+| `coverage=partial left=N` | a part of the file; `N` lines were left out. A range never claims the whole file. For `search`, `N` is the files skipped (too large, not text, unreadable, ignored) plus the matches cut, counted by reason in the result's own `# searched …` line |
 | `coverage=unknown` | the result is not exactly the selected bytes (a file that is not UTF-8), Core's answer was partial or missing required information (exit 2), or the call failed |
-| `source=` | `path@COMMIT#La-Lb` for a read of a clean tracked file, `path@worktree#La-Lb` when the file differs from the commit, is untracked or is ignored; `kb:VERB` for a `kb` call; `none` |
+| `source=` | `path@COMMIT#La-Lb` for a read of a clean tracked file, `path@worktree#La-Lb` when the file differs from the commit, is untracked or is ignored; `ROOT@COMMIT` or `ROOT@worktree` for a `search`, naming the root searched; `kb:VERB` for a `kb` call; `none` |
 | `record=` | the ledger line written for the call (`ledger:SESSION#N`); a tool cannot supply it |
 
 A `read` range that is not one (`9-5`, `L0`, words) or that starts after the file's last line is refused with a `next:` line naming the lines the file has; it is never read as the whole file. A `kb` line is split into words at blanks, with text in single or double quotes kept as one word (`kb find "timeout default"`); a quote left open is refused.

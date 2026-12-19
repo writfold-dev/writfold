@@ -706,6 +706,16 @@ Which steps are listed is the proved `life::takes` over `life::way_of`, the same
 
 Built in v0.6.0-dev.49 ([#311](https://github.com/writfold-dev/writfold/issues/311), [#314](https://github.com/writfold-dev/writfold/issues/314)). `find --where EXPR` lists the asset records an expression holds of, and `delta --since REV --where EXPR` limits what changed to them. `kb find --where 'is:database'` lists every asset of the kind `database` or a kind below it, each with a `via:` line citing the declaration; `'is:service !out:owned-by'` lists the services with no owner link, and says `undecided=N` for those it cannot tell. Every kind, relation and field you write must be declared (an undeclared one is an error with a did-you-mean), values are compared with no coercion (`"250"` is not `250`), and `answer=none` is printed only when every file read. From v0.6.0-dev.50 (#317) `find --where EXPR --expect none|some` judges the scan as a guardrail instead of listing it: `expect=holds` exits 0; `expect=violated` (for `none`, the matched rows are the witnesses) and `expect=unknown` (a record that did not read, so `none` is not told) exit 2. `@record` as a target (`in:depends-on=@record`) is the record a gate run is bound to, handed to the command as `WRITFOLD_RECORD`; outside `gate run NAME --record ID` it is a usage error. The gate recipe, with real output, is [a query as a gate](ontology-ladder.md#rung-4-guardrails). The atoms, with real output, are in [the ontology ladder](ontology-ladder.md#asking-in-these-words); the grammar is [on the reference page](../writfold/vocabulary-grammar.md#queries).
 
+## The harness's tool results
+
+The terminal harness ends every tool result with one line in these words, written by the host after the tool returned ([the grammar](harness.md#the-trailer)):
+
+```
+# coverage=complete|partial left=N|unknown source=SOURCE record=RECORD
+```
+
+`coverage` is Core's own word: `complete` is the whole subject, `partial` names how much was left (`left=N`), and `unknown` is a gap that is not hidden (a reply that is not exactly the selected bytes, a failed call, Core's answer when required information was missing). `source` is the citation the result stands on, `record` the ledger line the host wrote for the call. A result whose coverage is `unknown`, or that has no `record`, never meets a `saw:` requirement, and a `search` result never does whatever it covers.
+
 ## What is not built
 
 Planned, each with the law it would use ([#280](https://github.com/writfold-dev/writfold/issues/280); the accepted designs are the [vocabulary expressiveness](../rfcs/2026-12-01-vocabulary-expressiveness.md) and [ontology ladder](../rfcs/2026-12-02-ontology-ladder.md) RFCs); none of it acts today, and a key for anything not listed above is an unknown key that `kb lint` refuses:
