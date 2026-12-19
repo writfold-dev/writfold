@@ -32,7 +32,7 @@ bounds() {
 Bounds (checked up to these, not proved for all sizes):
   intake  one push, queue limit 1, lossless or one of 2 stream keys (Kani); every plan up to 3 pushes at limit 1 to 3 (tests)
   damage  frames of up to 1 row of 2 kinds, every pair (Kani); up to 2 rows, every pair (tests)
-  layout  no Kani harness (CBMC does not finish wrap); texts up to 4 characters, widths 1 to 4 (tests)
+  layout  no Kani harness (CBMC does not finish wrap, even for one character: #471); texts up to 4 characters, widths 1 to 4 (tests)
   queue   the four scenarios in apps/writfold-agent/src/queue.rs, including a timed wait racing a push, every interleaving (loom)
 TEXT
 }
