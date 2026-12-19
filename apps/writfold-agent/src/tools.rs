@@ -14,6 +14,7 @@ mod retain;
 pub(crate) mod run;
 mod search;
 mod skill;
+mod web;
 
 pub use adopt::Adopt;
 pub use deliver::{Deliver, Publish, Where as Delivering};
@@ -25,6 +26,7 @@ pub use run::Run;
 pub use search::Search;
 pub use skill::Skill;
 use std::path::Path;
+pub use web::Web;
 use writfold_core::native::run::Landed;
 use writfold_harness::{
     port::Tools,
@@ -81,7 +83,7 @@ fn failed(text: String) -> Outcome {
     }
 }
 
-/// The session's tools: exactly `read`, `search`, `edit`, `run`, `kb`, `skill`, `deliver` and `publish`.
+/// The session's tools: exactly `read`, `search`, `edit`, `run`, `kb`, `skill`, `deliver`, `publish` and `web`.
 pub struct CoreTools {
     pub read: Read,
     pub edit: Edit,
@@ -91,6 +93,7 @@ pub struct CoreTools {
     pub skill: Skill,
     pub deliver: Deliver,
     pub publish: Publish,
+    pub web: Web,
     pub adopt: Adopt,
     /// Where each child works (#526).
     pub trees: crate::trees::Trees,
@@ -107,6 +110,7 @@ impl Tools for CoreTools {
             "skill" => Some(&self.skill),
             "deliver" => Some(&self.deliver),
             "publish" => Some(&self.publish),
+            "web" => Some(&self.web),
             "adopt" => Some(&self.adopt),
             _ => None,
         }
