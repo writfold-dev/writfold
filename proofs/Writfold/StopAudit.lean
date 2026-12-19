@@ -65,10 +65,15 @@ theorem stop_spend_spec (m : guard.Mode) (here : Bool) (blocked : Usize) :
   · cases here
     · simp [spendOf]
     · by_cases h : blocked.val < Usize.max
-      · have : blocked < Usize.ofNat Usize.max := by scalar_tac
-        simp_all [spendOf]
+      · have h2 : blocked < core.num.Usize.MAX := by
+          first
+            | scalar_tac
+            | (simp [core.num.Usize.MAX]; scalar_tac)
+            | (simp [core.num.Usize.MAX, UScalar.lt_equiv]; omega)
+        simp only [h2, if_true]
         step as ⟨ r, hr ⟩
-        simpa using hr
+        simp [spendOf, h]
+        scalar_tac
       · simp [spendOf, h]
   · simp [spendOf]
 

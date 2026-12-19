@@ -3475,6 +3475,10 @@ passes = "the turn ends as if the rule were not there; the rule is judged and lo
 theorems = ["Writfold.Core.StopAudit.stop_audit_never_blocks", "Writfold.Core.StopAudit.stop_audit_never_nudges"]
 
 [[default_out]]
+theorem = "Writfold.Core.StopAudit.stop_enforce_unchanged"
+why = "an enforcing stop rule joins as it always did: the unchanged side of the audit mode, not a key's default"
+
+[[default_out]]
 theorem = "Calculus.Splice.complement_unchanged"
 why = "an edit leaves the bytes outside its one occurrence as they were: a property of the input, not of a key"
 

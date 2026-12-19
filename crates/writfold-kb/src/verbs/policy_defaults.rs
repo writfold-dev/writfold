@@ -98,4 +98,11 @@ pub const DEFAULTS: &[Permissive] = &[
         soak: &["audit"],
         passes: "every call the rule matches passes; the rule is judged and logged",
     },
+    Permissive {
+        key: "mode",
+        place: "a stop rule",
+        open: &[],
+        soak: &["audit"],
+        passes: "the turn ends as if the rule were not there; the rule is judged and logged",
+    },
 ];
