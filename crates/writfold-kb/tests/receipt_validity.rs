@@ -73,6 +73,7 @@ fn handoff(w: &World, now: i64, policy: &str, accept: bool) -> TestResult {
         candidate: "HEAD".into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
+        base: None,
     });
     req.now = Some(now);
     let (text, exit) = w.run(&req)?;

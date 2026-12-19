@@ -17,12 +17,12 @@ pub(crate) fn bound(
     request: &Request,
     run: &str,
     subject: &subject::Subject,
-    definition: &def::Definition,
+    (definition, asked): (&def::Definition, Option<&str>),
     drift: impl Fn() -> Option<String>,
 ) -> Result<()> {
     let rec = super::open_target(session, Some(run))?;
     let premises = premises::capture(session, definition)?;
-    let base = super::capture_base(session, subject, definition, None)?;
+    let base = super::capture_base(session, subject, definition, asked)?;
     let seq = next_seq(
         &session.ws.root,
         &runs::dir(&rec),

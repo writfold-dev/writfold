@@ -28,6 +28,12 @@ const SCHEMA: &str = "writfold-harness/1";
 pub struct Declared {
     pub tools: Vec<String>,
     pub env: Vec<String>,
+    /// `[effects]`: an effect's name, the standing it names and its line
+    /// (#550). Not part of what an acceptance names: a file can only
+    /// narrow here, or the operator's own file sets it.
+    pub effects: Vec<(String, String, usize)>,
+    /// `[outside] never`: commands that never run outside the sandbox.
+    pub never: Vec<String>,
 }
 
 impl Declared {
@@ -68,28 +74,49 @@ fn strings(text: &str) -> Result<Vec<String>, String> {
     Ok(out)
 }
 
-/// Read a harness file's `[run]` table. Anything it does not understand is
-/// an error: a file that widens the sandbox is not guessed at.
+/// Read a harness file: `[run]` (tool roots), `[effects]` (a standing per
+/// effect) and `[outside]` (`never`, commands that never run outside).
+/// Anything it does not understand is an error: a file that widens the
+/// sandbox is not guessed at.
 pub fn parse(text: &str) -> Result<Declared, String> {
-    let (mut declared, mut in_run, mut schema) = (Declared::default(), false, false);
+    let (mut declared, mut table, mut schema) = (Declared::default(), "", false);
     for (n, raw) in text.lines().enumerate() {
         let line = raw.trim();
         let at = |why: &str| format!("line {}: {why}", n + 1);
         if line.is_empty() || line.starts_with('#') {
             continue;
         }
-        if line == "[run]" {
-            in_run = true;
+        if let Some(name) = line
+            .strip_prefix('[')
+            .and_then(|rest| rest.strip_suffix(']'))
+        {
+            table = match name {
+                "run" => "run",
+                "effects" => "effects",
+                "outside" => "outside",
+                other => return Err(at(&format!("`[{other}]` is not a table of this file"))),
+            };
             continue;
         }
         let Some((key, value)) = line.split_once('=') else {
-            return Err(at("expected `key = value` or `[run]`"));
+            return Err(at("expected `key = value` or a table such as `[run]`"));
         };
         let (key, value) = (key.trim(), value.trim());
-        match (in_run, key) {
-            (false, "schema") if value == format!("\"{SCHEMA}\"") => schema = true,
-            (true, "tools") => declared.tools = strings(value).map_err(|why| at(&why))?,
-            (true, "env") => declared.env = strings(value).map_err(|why| at(&why))?,
+        match (table, key) {
+            ("", "schema") if value == format!("\"{SCHEMA}\"") => schema = true,
+            ("run", "tools") => declared.tools = strings(value).map_err(|why| at(&why))?,
+            ("run", "env") => declared.env = strings(value).map_err(|why| at(&why))?,
+            ("effects", name) => {
+                let word = value
+                    .strip_prefix('"')
+                    .and_then(|rest| rest.strip_suffix('"'))
+                    .filter(|word| ["held", "ask", "off"].contains(word))
+                    .ok_or_else(|| at("a standing is \"held\", \"ask\" or \"off\""))?;
+                declared
+                    .effects
+                    .push((name.to_owned(), word.to_owned(), n + 1));
+            }
+            ("outside", "never") => declared.never = strings(value).map_err(|why| at(&why))?,
             _ => return Err(at(&format!("`{key}` is not read here"))),
         }
     }

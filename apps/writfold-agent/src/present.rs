@@ -41,6 +41,8 @@ pub enum Step {
     Mail(AgentId, String),
     /// The operator answered the request in the box.
     Answer(Reply),
+    /// The operator switched the mode (#550).
+    Mode(writfold_harness::event::Mode),
 }
 
 /// The terminal's size as the loop last saw it.
@@ -116,6 +118,11 @@ impl Present {
         self.ask.last_input = self.ask.now;
         match self.surface.take(input) {
             Outcome::Box(key) => Ok(self.decide_key(key, scene)),
+            Outcome::Mode => Ok(Step::Mode(if scene.confirm {
+                writfold_harness::event::Mode::Auto
+            } else {
+                writfold_harness::event::Mode::Confirm
+            })),
             Outcome::Repaint => Ok(Step::Continue),
             Outcome::Submit(text) => Ok(Step::Submit(text)),
             Outcome::Interrupt => Ok(Step::Interrupt),
@@ -282,6 +289,7 @@ impl Present {
         let owes = scene.owes(AgentId::MAIN);
         let fields = Fields {
             agents: (rows > 0).then_some(rows),
+            confirm: scene.confirm,
             owes: owes.map(str::to_owned),
             uncertain: scene.uncertain(),
             ..self.fields.clone()

@@ -279,6 +279,14 @@ CORE_MUTANTS = (
                ("Calculus.Turn.approval_spent", "Calculus.Turn.dispatch_needs_pass", "Calculus.Turn.reach_inv")),
 
     # what proceeds, what asks, what an answer can do (#544)
+    CoreMutant("approval-law-effective-project-wins", "Approval.lean",
+               "  if project.rank ≤ operator.rank then operator else project",
+               "  if project.rank ≤ operator.rank then project else operator",
+               ("Calculus.Approval.project_never_widens",)),
+    CoreMutant("approval-law-project-holds", "Approval.lean",
+               "def projectOk (declared : Standing) : Bool := decide (declared ≠ .held)",
+               "def projectOk (declared : Standing) : Bool := true",
+               ("Calculus.Approval.project_cannot_hold",)),
     CoreMutant("approval-law-outside-held", "Approval.lean", "  | .outside, _, .held => .ask",
                "  | .outside, _, .held => .held", ("Calculus.Approval.outside_always_asks",)),
     CoreMutant("approval-law-mode-loosens", "Approval.lean", "  | .change, .confirm, .held => .ask",

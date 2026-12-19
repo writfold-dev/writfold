@@ -116,3 +116,36 @@ fn an_approval_never_clears_a_step_and_only_being_met_does() {
     assert_eq!(renew(Owed::Passed, true), Owed::Clear);
     assert!(!settled(Owed::Passed));
 }
+
+#[test]
+fn the_effective_standing_is_the_stricter_of_the_two() {
+    use Standing::{Ask, Held, Off};
+    for project in [Held, Ask, Off] {
+        for operator in [Held, Ask, Off] {
+            let got = effective(project, operator);
+            let rank = |s: Standing| match s {
+                Held => 0,
+                Ask => 1,
+                Off => 2,
+            };
+            assert_eq!(rank(got), rank(project).max(rank(operator)));
+        }
+    }
+    assert_eq!(
+        effective(Held, Ask),
+        Ask,
+        "a project that says nothing changes nothing"
+    );
+    assert_eq!(
+        effective(Ask, Held),
+        Ask,
+        "a project can narrow what the operator holds"
+    );
+    assert_eq!(effective(Off, Held), Off);
+}
+
+#[test]
+fn a_project_file_may_not_declare_held() {
+    assert!(!project_ok(Standing::Held));
+    assert!(project_ok(Standing::Ask) && project_ok(Standing::Off));
+}

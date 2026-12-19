@@ -61,6 +61,8 @@ pub enum Input {
     MailDraft { text: String, cursor: usize },
     /// A key of the decision box, which has the keys while it is armed.
     Box(writfold_harness_view::decide::Key),
+    /// Shift+Tab: switch between auto and confirm (#550).
+    Mode,
     /// A press of the left mouse button, in the terminal's cells.
     Click { column: u16, row: u16 },
 }
@@ -219,6 +221,9 @@ impl Reader {
         }
         if let Some(inputs) = self.picking(&key) {
             return inputs;
+        }
+        if key.code == KeyCode::BackTab {
+            return vec![Input::Mode];
         }
         let empty = self.draft.text().is_empty();
         if ctrl(&key, 'o') {

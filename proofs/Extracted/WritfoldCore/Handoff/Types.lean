@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::handoff::Reason]
-    Source: 'crates/writfold-core/src/handoff.rs', lines 13:0-30:1
+    Source: 'crates/writfold-core/src/handoff.rs', lines 13:0-33:1
     Visibility: public -/
 @[discriminant isize]
 inductive handoff.Reason where
@@ -33,5 +33,6 @@ inductive handoff.Reason where
 | Stale : handoff.Reason
 | NotPassed : handoff.Reason
 | Statement : handoff.Reason
+| BaseDiffers : handoff.Reason
 
 end writfold_core

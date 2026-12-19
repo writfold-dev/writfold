@@ -1,0 +1,210 @@
+//! What a call needs of the operator (#550): the standing of each effect,
+//! as the host built it from the defaults and the harness files, and the
+//! reading of a call into what it reaches for.
+//!
+//! The kernels are Core's, proved: `approval::standing` (a mode can only
+//! add a question; `outside` is never held), `approval::need` (a call
+//! passes only when its site passed and every effect it needs is held, and
+//! with no operator a question is a deny) and `approval::effective` (the
+//! stricter of the project file's standing and the operator's).
+use crate::tool::{Call, Kind};
+use writfold_core::native::approval::{Class, Standing};
+
+/// What a call reaches for, the least rung of the ladder that would work.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Reach {
+    /// Reads, and anything that asks for nothing.
+    Observe,
+    /// A change inside the sandbox.
+    Change,
+    /// `"network": true`.
+    Network,
+    /// A folder beyond the work tree (`"read"` or `"write"` lists).
+    Folders,
+    /// `"outside": true`: no sandbox at all.
+    Outside,
+    /// Checking a delivery candidate.
+    Deliver,
+    /// Posting a delivery candidate.
+    Publish,
+}
+
+impl Reach {
+    /// What a person reads in a refusal.
+    pub fn words(self) -> &'static str {
+        match self {
+            Reach::Observe => "reading",
+            Reach::Change => "changing the work tree",
+            Reach::Network => "the network",
+            Reach::Folders => "a folder outside the work tree",
+            Reach::Outside => "running outside the sandbox",
+            Reach::Deliver => "delivery",
+            Reach::Publish => "publishing",
+        }
+    }
+
+    /// The name a harness file gives it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Reach::Observe => "read",
+            Reach::Change => "change",
+            Reach::Network => "network",
+            Reach::Folders => "folders",
+            Reach::Outside => "outside",
+            Reach::Deliver => "deliver",
+            Reach::Publish => "publish",
+        }
+    }
+
+    /// The kernel's class of it.
+    pub fn class(self) -> Class {
+        match self {
+            Reach::Observe => Class::Observe,
+            Reach::Change => Class::Change,
+            Reach::Outside => Class::Outside,
+            Reach::Network | Reach::Folders | Reach::Deliver | Reach::Publish => Class::Reach,
+        }
+    }
+}
+
+/// The reading of a `run` call's flags, as the provider's decoder writes
+/// them (`serde_json` compact: `"network":true`, `"read":["~/x"]`).
+fn flag(args: &str, key: &str) -> bool {
+    args.contains(&format!("\"{key}\":true"))
+}
+
+fn listed(args: &str, key: &str) -> bool {
+    let open = format!("\"{key}\":[");
+    args.find(&open)
+        .is_some_and(|at| !args[at + open.len()..].starts_with(']'))
+}
+
+/// What a call reaches for.
+pub fn reach_of(call: &Call) -> Reach {
+    match call.kind {
+        Kind::Write => Reach::Change,
+        Kind::Shell if flag(&call.args, "outside") => Reach::Outside,
+        Kind::Shell if flag(&call.args, "network") => Reach::Network,
+        Kind::Shell if listed(&call.args, "read") || listed(&call.args, "write") => Reach::Folders,
+        // A contained command may change the work tree.
+        Kind::Shell => Reach::Change,
+        Kind::Deliver => Reach::Deliver,
+        Kind::Publish => Reach::Publish,
+        Kind::Read | Kind::Kb | Kind::Skill | Kind::Spawn | Kind::Mail | Kind::Ask => {
+            Reach::Observe
+        }
+    }
+}
+
+/// The standing of each effect for a session.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Standings {
+    pub change: Standing,
+    pub network: Standing,
+    pub folders: Standing,
+    pub deliver: Standing,
+    pub publish: Standing,
+    pub outside: Standing,
+    /// Commands (as leading words) a project says never run outside.
+    pub never_outside: Vec<Vec<String>>,
+    /// Confirm mode is on: the operator switched it, and it is journaled.
+    pub confirm: bool,
+}
+
+impl Default for Standings {
+    /// Everything inside a session's own authority is held; only `outside`
+    /// asks, as the kernel makes it. The host sets the rest.
+    fn default() -> Self {
+        Standings {
+            change: Standing::Held,
+            network: Standing::Held,
+            folders: Standing::Held,
+            deliver: Standing::Held,
+            publish: Standing::Held,
+            outside: Standing::Ask,
+            never_outside: Vec::new(),
+            confirm: false,
+        }
+    }
+}
+
+impl Standings {
+    /// The declared standing of a reach.
+    pub fn declared(&self, reach: Reach) -> Standing {
+        match reach {
+            Reach::Observe => Standing::Held,
+            Reach::Change => self.change,
+            Reach::Network => self.network,
+            Reach::Folders => self.folders,
+            Reach::Deliver => self.deliver,
+            Reach::Publish => self.publish,
+            Reach::Outside => self.outside,
+        }
+    }
+
+    /// Whether a project says this command never runs outside the sandbox.
+    pub fn forbidden_outside(&self, command: &str) -> Option<String> {
+        let words: Vec<&str> = command.split_whitespace().collect();
+        self.never_outside
+            .iter()
+            .find(|prefix| {
+                prefix.len() <= words.len() && prefix.iter().zip(&words).all(|(a, b)| a == b)
+            })
+            .map(|prefix| prefix.join(" "))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::id::{AgentId, CallId};
+
+    fn call(kind: Kind, subject: &str, args: &str) -> Call {
+        Call {
+            id: CallId(1),
+            agent: AgentId::MAIN,
+            tool: "run".into(),
+            kind,
+            subject: subject.into(),
+            args: args.into(),
+        }
+    }
+
+    #[test]
+    fn a_calls_reach_is_the_least_rung_it_asks_for() {
+        let run = |args: &str| reach_of(&call(Kind::Shell, "cargo test", args));
+        assert_eq!(run(""), Reach::Change);
+        assert_eq!(run(r#"{"network":true,"why":"x"}"#), Reach::Network);
+        assert_eq!(run(r#"{"read":["~/.config/gh"]}"#), Reach::Folders);
+        assert_eq!(run(r#"{"read":[]}"#), Reach::Change);
+        assert_eq!(run(r#"{"network":true,"outside":true}"#), Reach::Outside);
+        assert_eq!(reach_of(&call(Kind::Read, "a.rs", "")), Reach::Observe);
+        assert_eq!(reach_of(&call(Kind::Write, "a.rs", "")), Reach::Change);
+        assert_eq!(reach_of(&call(Kind::Publish, "c", "r")), Reach::Publish);
+        assert_eq!(reach_of(&call(Kind::Ask, "q", "")), Reach::Observe);
+    }
+
+    #[test]
+    fn a_project_names_commands_that_never_run_outside() {
+        let standings = Standings {
+            never_outside: vec![vec!["git".into(), "push".into()], vec!["rm".into()]],
+            ..Standings::default()
+        };
+        assert_eq!(
+            standings
+                .forbidden_outside("git push origin main")
+                .as_deref(),
+            Some("git push")
+        );
+        assert_eq!(
+            standings.forbidden_outside("rm -rf x").as_deref(),
+            Some("rm")
+        );
+        assert_eq!(standings.forbidden_outside("git status"), None);
+        assert_eq!(
+            standings.forbidden_outside("rmdir x"),
+            None,
+            "whole words only"
+        );
+    }
+}

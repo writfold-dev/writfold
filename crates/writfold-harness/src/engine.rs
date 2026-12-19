@@ -216,17 +216,15 @@ pub struct Engine {
     pub(crate) own_trees: bool,
     /// The operator queue (#546): the first request is the one shown.
     pub(crate) asks: Vec<ask::Open>,
-    /// The request last commanded to be shown.
     pub(crate) lit: Option<RequestId>,
     next_request: u64,
-    /// Session approvals, in memory only.
     pub(crate) approvals: Vec<ask::Approval>,
     next_approval: u64,
     /// How long a request may wait; none waits for ever.
     ask_wait_ms: Option<u64>,
-    /// No operator is at the terminal (a script or a pipe): a call that
-    /// asks is refused.
+    /// No operator at the terminal (a script or a pipe): a question is refused.
     no_operator: bool,
+    pub(crate) standings: crate::standings::Standings,
 }
 
 impl Engine {
@@ -363,6 +361,7 @@ impl Engine {
             Event::OperatorChose { request, choice } => {
                 self.operator_chose(request, &choice, &mut out)
             }
+            Event::Mode(mode) => self.set_mode(mode, &mut out),
             Event::Revoke { approval } => self.revoke(approval, &mut out),
             Event::Resumed => self.resumed(&mut out),
         }

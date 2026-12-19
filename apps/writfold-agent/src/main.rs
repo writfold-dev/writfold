@@ -24,6 +24,7 @@ mod seen;
 mod session;
 mod site_event;
 mod skills;
+mod standings;
 mod surface;
 mod terminal;
 mod theme;

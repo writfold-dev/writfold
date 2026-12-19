@@ -10,6 +10,9 @@
 //! - `rule_deny_stays`: no standing and no mode changes a rule's deny.
 //! - `need_pass_iff`: a call passes exactly when its site passed and every
 //!   effect it needs is held.
+//! - `project_never_widens`: whatever a project file says, the effective
+//!   standing is at least as strict as the operator's, and a project file
+//!   cannot declare `held` (`project_cannot_hold`).
 //! - `no_operator_never_asks`: with no operator a question is a deny.
 //! - `approval_never_lifts_deny`, `pass_needs_answer`: an answer passes only
 //!   an `ask`, and only when it is `once` or `session`.
@@ -75,6 +78,27 @@ pub fn standing(mode: Mode, class: Class, declared: Standing) -> Standing {
         (Class::Change, Mode::Confirm, Standing::Held) => Standing::Ask,
         _ => declared,
     }
+}
+
+/// The standing of an effect when a project file and the operator each
+/// say one: the stricter of the two, so a repository can only narrow what
+/// the operator allows. A project that says nothing counts as `Held`, the
+/// loosest, and changes nothing.
+pub fn effective(project: Standing, operator: Standing) -> Standing {
+    match (project, operator) {
+        (Standing::Off, _) => Standing::Off,
+        (_, Standing::Off) => Standing::Off,
+        (Standing::Ask, _) => Standing::Ask,
+        (_, Standing::Ask) => Standing::Ask,
+        (Standing::Held, Standing::Held) => Standing::Held,
+    }
+}
+
+/// Whether a project file may declare this standing: it can set `ask` or
+/// `off`, never `held`. A file that says `held` is refused at session
+/// start, not ignored.
+pub fn project_ok(declared: Standing) -> bool {
+    !matches!(declared, Standing::Held)
 }
 
 /// What a standing decides.

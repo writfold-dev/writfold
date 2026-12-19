@@ -125,6 +125,16 @@ no network unless granted, and the command with all its descendants in
 their own process namespace. Where it is unavailable, `run` is refused,
 never run uncontained. This is containment, not proof: no seccomp filter is
 applied yet, and the kernel and bubblewrap are trusted.
+Every `run` result that ran a command says so in its last line (`no seccomp filter is applied yet (owed)`), so the fact is never only in this guide.
+
+**What a command's inventory costs** ([#536](https://github.com/writfold-dev/writfold/issues/536)). After each command `run` walks the work tree to find what the command changed. A read-only command runs in a tree bound read-only, so when the session has made no write since the last command, the last inventory stands for the tree before it and one walk is taken instead of two (a difference found later is never attributed to the command). Measured with `measure_the_inventory` (`WRITFOLD_MEASURE_TREE=<tree> cargo test -p writfold-agent --bin writfold-agent -- --ignored --nocapture measure_the_inventory`; debug build, `nice`, on a machine with a load average of about 20, so the absolute times are pessimistic and the ratio is the point), median of seven walks:
+
+| Tree (with a built `target/`) | Entries | One walk | Before: two walks | After: one walk |
+|---|---|---|---|---|
+| a gripsack checkout | 75,301 | 349 ms | about 0.70 s | about 0.35 s |
+| the writfold checkout | 163,508 | 859 ms | about 1.72 s | about 0.86 s |
+
+The saving is one walk per read-only command, about half the cost, and the cached read of the last inventory costs microseconds. A tree over 200,000 entries still makes the result `unknown`.
 
 **Tool roots** ([#548](https://github.com/writfold-dev/writfold/issues/548)).
 The sandbox hides the home folder and fixes `PATH`, so a toolchain installed
@@ -207,6 +217,51 @@ answered by the operator: 2. 5 ms, and 50 ms in tests
 ```
 
 A typed answer is given whole, marked `answered by the operator, who wrote:`. Esc dismisses the question: the result is `unanswered: dismissed by the operator`, and the model decides again; it is not an interrupt. With no operator the result is `unanswered: no operator`. Only a choice that was offered is recorded (the proved `native::asked::pick_ok`, `count_ok` and `typed_ok`): an option past the last, an empty choice, several where one was asked, or typing where it was not offered change nothing. A resumed session asks nothing again.
+
+## Modes and the two harness files
+
+How much the operator is asked is a mode. **Auto** is the default: what a
+standing holds proceeds, and nothing else does. **Confirm** also asks before
+every change. `Shift+Tab` switches between them; the status line names the
+mode when it is not auto, and the switch is journaled, so a resumed session
+keeps it. A mode can only add questions.
+
+| Call | Auto | Confirm |
+| --- | --- | --- |
+| Reading, `kb`, skills, mail, `ask` | held | held |
+| An edit, or a contained `run` | held | asks |
+| `run` with `network` | asks | asks |
+| `run` with a folder outside the work tree | asks | asks |
+| Delivery check, publishing | asks | asks |
+| `run` with `outside` (no sandbox) | asks, never held | asks |
+
+A rule's deny is never a question, in either mode. With no operator (a
+script or a pipe) a question is a refusal, and its `next:` line says
+`none without an operator`. A session approval is held only for the network
+and for `outside`, matched by a command prefix of at least two words.
+
+Two files can change a standing, both `schema = "writfold-harness/1"`:
+
+```toml
+[effects]
+network = "ask"          # held | ask | off; effects: change, network,
+publish = "off"          # folders, deliver, publish, outside
+
+[outside]
+never = ["git push", "rm"]   # command prefixes that never run outside
+```
+
+- `.writfold/harness.toml` in the repository (under the policy pin) can set
+  an effect to `ask` or `off` and name prefixes that never run outside. It
+  can never set `held`: a repository cannot widen what the operator allows.
+- `~/.config/writfold/harness.toml` is the operator's own and is never read
+  from a repository. It may hold the network or publishing.
+- Neither file can hold `outside`.
+
+The effective standing is the stricter of the two (`approval::effective`,
+proved: `project_never_widens`). A file that does not parse, names an
+unknown effect or says `held` in the project refuses the session start and
+names the file and line.
 
 ## A refusal
 

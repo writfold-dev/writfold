@@ -289,6 +289,11 @@ MUTANTS = (
            "Decision::Deny => Decision::Deny,\n        Decision::Pass => Decision::Pass,",
            "Decision::Deny => match answer {\n            Some(Answer::Once) => Decision::Pass,\n            _ => Decision::Deny,\n        },\n        Decision::Pass => Decision::Pass,",
            ("Writfold.Core.Conform.approval_settle_implements",)),
+    Mutant("approval-effective-project-wins", "native/approval.rs",
+           "        (_, Standing::Off) => Standing::Off,\n", "        (_, Standing::Off) => project,\n",
+           ("Writfold.Core.Conform.approval_effective_implements",)),
+    Mutant("approval-project-holds", "native/approval.rs", "!matches!(declared, Standing::Held)", "true",
+           ("Writfold.Core.Conform.approval_project_ok_implements",)),
     Mutant("approval-outside-held", "native/approval.rs",
            "(Class::Outside, _, Standing::Held) => Standing::Ask,", "(Class::Outside, _, Standing::Held) => Standing::Held,",
            ("Writfold.Core.Conform.approval_standing_implements",)),
@@ -3196,6 +3201,11 @@ MUTANTS = (
            "    premise::pin(recorded, resolved, present)",
            "    premise::pin(present, resolved, present)",
            ("Writfold.Core.GateBase.pin_spec",)),
+    # a gate's change base: the receiver's base is measured, not assumed
+    Mutant("receiver-base-ignored", "gate/base.rs",
+           "        || (!recorded.is_empty() && !receiver.is_empty() && crate::bytes::same(recorded, receiver))",
+           "        || (!recorded.is_empty() && !receiver.is_empty() && true)",
+           ("Writfold.Core.GateBase.receiver_binds_spec",)),
     # a gate's change base: a base that moved while the command ran is unknown
     Mutant("base-moved-during-run-kept", "gate/base.rs",
            "        inputs_held && !moved_during(before, after),",

@@ -137,6 +137,7 @@ pub fn applied(event: &Event) -> Value {
         Event::OperatorChose { request, choice } => {
             json!({"operator_chose": {"request": request.0, "choice": choice_json(choice)}})
         }
+        Event::Mode(mode) => json!({"mode": mode_name(*mode)}),
         Event::Revoke { approval } => json!({"revoke": approval}),
         Event::Resumed => json!({"resumed": true}),
         Event::SessionStart => json!({"session_start": true}),
@@ -178,5 +179,12 @@ fn choice_json(choice: &writfold_harness::question::Choice) -> Value {
         Choice::Picks(picks) => json!({"picks": picks}),
         Choice::Typed(text) => json!({"typed": text}),
         Choice::Dismissed => json!({"dismissed": true}),
+    }
+}
+
+fn mode_name(mode: writfold_harness::event::Mode) -> &'static str {
+    match mode {
+        writfold_harness::event::Mode::Auto => "auto",
+        writfold_harness::event::Mode::Confirm => "confirm",
     }
 }

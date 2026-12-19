@@ -230,6 +230,11 @@ fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
             request: RequestId(number(v, "request")?),
             choice: choice(v.get("choice").ok_or("a choice without its answer")?)?,
         },
+        "mode" => Event::Mode(match v.as_str() {
+            Some("auto") => writfold_harness::event::Mode::Auto,
+            Some("confirm") => writfold_harness::event::Mode::Confirm,
+            other => return Err(format!("unknown mode {other:?}")),
+        }),
         "revoke" => Event::Revoke {
             approval: v.as_u64().ok_or("a revoke without an approval")?,
         },

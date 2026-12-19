@@ -23,6 +23,8 @@ pub struct Receive {
     pub protected: String,
     pub old: String,
     pub candidate: String,
+    /// The base the receiver measures from, its own word (#507).
+    pub base: Option<String>,
     pub repo: Option<PathBuf>,
     pub project: Option<String>,
     /// The receiving Git's quarantine directory, if any.
@@ -175,6 +177,7 @@ pub(crate) fn execute(ws: &Workspace, request: &Request, r: &Receive, now: i64) 
     let subject = &checkout.subject;
     let required = policy::read(&git, subject, &checkout.policy)?;
     checkout.validate(&required)?;
+    let receiver = super::receiver_base(&git, subject, r.base.as_deref(), &checkout.candidate)?;
     let snapshot = gate::subject::at_commit(&git, subject, checkout.candidate.clone())?;
     let run = {
         let session = Session::open(ws, Some(&tool), false, now)?;
@@ -191,11 +194,13 @@ pub(crate) fn execute(ws: &Workspace, request: &Request, r: &Receive, now: i64) 
             checkout.reset(&git, &mut scratch)?;
         }
         let session = Session::open(ws, Some(&tool), false, now)?;
-        gate::bound(&session, &tool, request, &run, subject, definition, || {
+        // The receiver's own base is handed to the gates that declare one.
+        let asked = r.base.as_deref().filter(|_| definition.base.is_some());
+        let at = (definition, asked);
+        gate::bound(&session, &tool, request, &run, subject, at, || {
             checkout.drift(definition)
         })?;
     }
-    scratch.close()?;
     let session = Session::open(ws, Some(&tool), false, now)?;
     let rec = gate::target(&session, Some(&run))?;
     let answer = super::judge(
@@ -205,8 +210,11 @@ pub(crate) fn execute(ws: &Workspace, request: &Request, r: &Receive, now: i64) 
         snapshot,
         (&checkout.policy, &r.protected),
         required,
-        origins::Call::Receive,
+        (origins::Call::Receive, receiver.as_ref()),
     );
+    // Closed only now: a base is resolved again against the candidate's
+    // objects while the receipts are judged (#507).
+    scratch.close()?;
     let frame = Frame {
         verb: "handoff".into(),
         args: vec![

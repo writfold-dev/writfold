@@ -1,9 +1,17 @@
+//! Auto and confirm (#550) share this file: what a call needs of the
+//! operator before it runs. Auto asks only what the standings say and
+//! `outside` always; confirm also asks before a change. The kernels are
+//! Core's: `approval::standing` and `approval::need`, proved; a rule's deny
+//! stays a deny and with no operator a question is a refusal.
 //! The `ask` tool in the engine (#549). A call of kind `ask` is judged at
 //! pre-tool like any other; dispatching it raises a request to the
 //! operator on the same queue as a permission (#546). The operator is the
 //! tool's worker: the call stays running while the box is open, and the
 //! answer is its result, recorded at post-tool and released like any.
 use super::{Engine, ask::Open};
+use crate::standings::{Reach, Standings, reach_of};
+use crate::turn::Phase;
+use crate::{event::Mode, site::Verdict};
 use crate::{
     event::{Closure, Command, View},
     id::{Consult, RequestId},
@@ -11,6 +19,10 @@ use crate::{
     tool::{Call, Status},
 };
 use writfold_core::native::asked;
+use writfold_core::{
+    guard::Decision,
+    native::approval::{self, Standing},
+};
 
 impl Engine {
     /// Dispatch an `ask` call: refuse a malformed one whole, answer at once
@@ -81,5 +93,87 @@ impl Engine {
         };
         let text = question.result(choice, request.0);
         self.returned(open.call.id, super::agents::report(Status::Ok, text), out);
+    }
+}
+
+impl Engine {
+    /// The standing of each effect, from the host's defaults and files.
+    pub fn with_standings(mut self, standings: Standings) -> Self {
+        // A resumed session's mode, replayed from its journal, is kept.
+        let confirm = self.standings.confirm;
+        self.standings = Standings {
+            confirm,
+            ..standings
+        };
+        self
+    }
+
+    /// The mode in force (a resumed session gets it back from its journal).
+    pub fn mode(&self) -> Mode {
+        if self.standings.confirm {
+            Mode::Confirm
+        } else {
+            Mode::Auto
+        }
+    }
+
+    pub(crate) fn set_mode(&mut self, mode: Mode, out: &mut Vec<Command>) {
+        self.standings.confirm = mode == Mode::Confirm;
+        out.push(Command::Show(View::Mode(mode)));
+    }
+
+    /// The call at `pos` of `agent`'s batch, judged at pre-tool (#550).
+    pub(crate) fn needed_at(
+        &self,
+        agent: crate::id::AgentId,
+        pos: usize,
+        phase: Phase,
+        verdict: &Verdict,
+    ) -> Option<Verdict> {
+        match (phase, self.agents.get(&agent)) {
+            (Phase::Judging(..), Some(state)) => state
+                .calls
+                .get(pos)
+                .and_then(|held| self.needed(&held.call, verdict)),
+            _ => None,
+        }
+    }
+
+    /// What the call's standing makes of a site's verdict at pre-tool:
+    /// `None` when it changes nothing.
+    pub(crate) fn needed(&self, call: &Call, verdict: &Verdict) -> Option<Verdict> {
+        let reach = reach_of(call);
+        if reach == Reach::Outside
+            && let Some(prefix) = self.standings.forbidden_outside(&call.subject)
+        {
+            return Some(Verdict::deny(
+                &format!("the project says `{prefix}` never runs outside the sandbox"),
+                "run it contained, or do without it",
+            ));
+        }
+        let stands = approval::standing(self.mode(), reach.class(), self.standings.declared(reach));
+        let decision = approval::need(verdict.decision, &[stands], !self.no_operator);
+        if decision == verdict.decision {
+            return None;
+        }
+        let what = reach.words();
+        let (reason, fix) = match (decision, stands) {
+            (Decision::Deny, Standing::Off) => (
+                format!("{what} is turned off for this session"),
+                "do without it; the operator can turn it on in their own harness file",
+            ),
+            (Decision::Deny, _) => (
+                format!("{what} needs the operator's approval and there is no operator"),
+                "none without an operator",
+            ),
+            _ => (format!("{what} needs the operator's approval"), ""),
+        };
+        let mut shown = Verdict::deny(&reason, fix);
+        shown.decision = decision;
+        shown.injected = verdict.injected.clone();
+        if fix.is_empty() {
+            shown.fix = None;
+        }
+        Some(shown)
     }
 }

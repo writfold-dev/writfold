@@ -155,6 +155,17 @@ fn tool_roots(at: &Where) -> crate::roots::Roots {
     crate::roots::for_session(&files, &tree, &home)
 }
 
+/// The session's standings (#550). A harness file that does not parse or
+/// that widens refuses the start and names its line.
+pub(crate) fn standings(at: &Where) -> io::Result<writfold_harness::standings::Standings> {
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let files = [
+        at.cwd.join(".writfold/harness.toml"),
+        at.kb.join(".writfold/harness.toml"),
+    ];
+    crate::standings::for_session(&files, home.as_deref()).map_err(io::Error::other)
+}
+
 pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
     let kb = tools::Kb {
         kb: at.kb.clone(),
@@ -235,7 +246,7 @@ pub fn run_with(
     attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let mut driver = Driver::default();
     let (engine, first, mut file) = journaled(&policy, &at.session, &mut driver, out)?;
-    let mut engine = engine.without_operator(); // a script has none to ask (#546)
+    let mut engine = engine.with_standings(standings(at)?).without_operator(); // a script has none to ask (#546)
     let mut scene = Scene::default();
     for command in first {
         if let Command::Show(view) = command {

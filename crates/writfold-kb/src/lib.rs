@@ -204,17 +204,7 @@ fn answer(session: &Session<'_>, request: &Request) -> Result<(Answer, &'static 
             "vocab",
             vec!["check".to_owned(), "--since".to_owned(), since.clone()],
         ),
-        Verb::Handoff {
-            policy,
-            candidate,
-            run,
-            repo,
-        } => handoff::answer(
-            session,
-            (policy, candidate),
-            (run.as_deref(), repo.as_deref()),
-            &request.cwd,
-        )?,
+        verb @ Verb::Handoff { .. } => handoff::verb(session, verb, &request.cwd)?,
         other => graph(session, other)?,
     })
 }

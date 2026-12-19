@@ -355,6 +355,8 @@ impl Engine {
             }
             _ => verdict,
         };
+        let needed = self.needed_at(agent, pos, phase, verdict);
+        let verdict = needed.as_ref().unwrap_or(verdict);
         let passed = verdict.decision == Decision::Pass;
         let input = match phase {
             Phase::Judging(_, wait) => turn::Input::Judged(wait, verdict.decision),

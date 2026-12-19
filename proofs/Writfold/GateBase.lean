@@ -288,4 +288,82 @@ theorem no_base_move_unchanged (e : gate.Ending) (sm answered : Bool) (k : gate.
   rw [ho, hm]
   simp
 
+/-- A receiver's base binds a gate that declares one and only the same
+commit the receipt recorded; with nothing declared or nothing named it binds
+nothing (#507). -/
+def bindsOf (declared named : Bool) (recorded receiver : List U8) : Bool :=
+  decide (declared = false ∨ named = false ∨
+    (recorded ≠ [] ∧ receiver ≠ [] ∧ recorded = receiver))
+
+theorem receiver_binds_spec (declared named : Bool) (recorded receiver : Slice U8) :
+    gate.base.receiver_binds declared named recorded receiver ⦃ b =>
+      b = bindsOf declared named recorded.val receiver.val ⦄ := by
+  unfold gate.base.receiver_binds
+  cases declared
+  · simp [bindsOf]
+  · cases named
+    · simp [bindsOf]
+    · simp only [ite_true]
+      step with core.slice.Slice.is_empty_spec as ⟨ e1, he1 ⟩
+      split
+      · rename_i h1
+        have : recorded.val = [] := by
+          have : recorded.length = 0 := by simpa [h1] using he1.symm
+          simpa [Slice.length] using this
+        simp [bindsOf, this]
+      · rename_i h1
+        step with core.slice.Slice.is_empty_spec as ⟨ e2, he2 ⟩
+        split
+        · rename_i h2
+          have : receiver.val = [] := by
+            have : receiver.length = 0 := by simpa [h2] using he2.symm
+            simpa [Slice.length] using this
+          simp [bindsOf, this]
+        · rename_i h2
+          step with same_spec as ⟨ b3, hb3 ⟩
+          simp only [bindsOf, WP.spec_ok]
+          have hb : recorded.val ≠ [] := by
+            intro h0; apply h1; rw [he1]; simp [Slice.length, h0]
+          have ha : receiver.val ≠ [] := by
+            intro h0; apply h2; rw [he2]; simp [Slice.length, h0]
+          by_cases hs : recorded.val = receiver.val
+          · simp [hb, ha, hs] at hb3 ⊢
+            simp [hb3]
+          · have : ¬ b3 = true := fun h => hs (hb3.mp h)
+            simp [hb, ha, hs, this]
+
+theorem receiver_binds_total (declared named : Bool) (recorded receiver : Slice U8) :
+    gate.base.receiver_binds declared named recorded receiver ⦃ _ => True ⦄ :=
+  WP.spec_mono (receiver_binds_spec declared named recorded receiver) (fun _ _ => trivial)
+
+/-- Under a receiver's base, a gate that declares one is bound exactly when
+its receipt recorded a commit and it is the receiver's. -/
+theorem receiver_base_binds (declared named : Bool) (recorded receiver : Slice U8)
+    (hd : declared = true) (hn : named = true) :
+    gate.base.receiver_binds declared named recorded receiver ⦃ b =>
+      b = true ↔ (recorded.val ≠ [] ∧ receiver.val ≠ [] ∧ recorded.val = receiver.val) ⦄ := by
+  apply WP.spec_mono (receiver_binds_spec declared named recorded receiver)
+  intro b hb
+  rw [hb]
+  simp [bindsOf, hd, hn]
+
+/-- A receipt that recorded another commit than the receiver's is not bound. -/
+theorem receiver_base_differs_unbound (declared named : Bool) (recorded receiver : Slice U8)
+    (hd : declared = true) (hn : named = true) (h : recorded.val ≠ receiver.val) :
+    gate.base.receiver_binds declared named recorded receiver ⦃ b => b = false ⦄ := by
+  apply WP.spec_mono (receiver_binds_spec declared named recorded receiver)
+  intro b hb
+  rw [hb]
+  simp [bindsOf, hd, hn, h]
+
+/-- With no base declared, or none named by the receiver, nothing is bound,
+whatever the receipt recorded. -/
+theorem no_receiver_base_unchanged (declared named : Bool) (recorded receiver : Slice U8)
+    (h : declared = false ∨ named = false) :
+    gate.base.receiver_binds declared named recorded receiver ⦃ b => b = true ⦄ := by
+  apply WP.spec_mono (receiver_binds_spec declared named recorded receiver)
+  intro b hb
+  rw [hb]
+  rcases h with h | h <;> simp [bindsOf, h]
+
 end Writfold.Core.GateBase

@@ -25,12 +25,18 @@ fn asking() -> Verdict {
 
 /// The main agent asks for these shell commands in one step and the site
 /// answers `ask` to each: the commands it gave, in order.
+/// The call asks for no sandbox: the reach a session approval is held for.
+fn outside(mut wanted: crate::event::Wanted) -> crate::event::Wanted {
+    wanted.args = r#"{"outside":true,"why":"test"}"#.into();
+    wanted
+}
+
 fn asked_shell(engine: &mut Engine, commands: &[&str]) -> Vec<Command> {
     let all = engine.step(Event::ModelCalls {
         agent: MAIN,
         calls: commands
             .iter()
-            .map(|text| want("shell", Kind::Shell, text))
+            .map(|text| outside(want("shell", Kind::Shell, text)))
             .collect(),
     });
     let judged = waits(&all);
@@ -189,7 +195,7 @@ fn a_session_answer_covers_a_later_command_with_the_same_first_words() {
     }
     let mut again = engine.step(Event::ModelCalls {
         agent: MAIN,
-        calls: vec![want("shell", Kind::Shell, "git push origin dev")],
+        calls: vec![outside(want("shell", Kind::Shell, "git push origin dev"))],
     });
     let judged = waits(&again);
     again.clear();

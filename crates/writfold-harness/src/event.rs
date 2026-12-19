@@ -102,6 +102,9 @@ pub enum Event {
         request: RequestId,
         choice: crate::question::Choice,
     },
+    /// The operator switched the mode (`Shift+Tab`, #550). Journaled and
+    /// replayed like any input.
+    Mode(Mode),
     /// The operator revoked a session approval (`/approvals`).
     Revoke { approval: u64 },
     /// The session resumes from its journal: every request that was open
@@ -110,7 +113,7 @@ pub enum Event {
     Resumed,
 }
 
-pub use writfold_core::native::approval::Answer;
+pub use writfold_core::native::approval::{Answer, Mode};
 
 /// What cutting a conversation came to (#457). The adapter plans it with
 /// the proved `native::compact::plan`.
@@ -311,6 +314,8 @@ pub enum View {
         /// The question, when the request is an `ask` call's.
         question: Option<crate::question::Question>,
     },
+    /// The mode in force: shown when it is not auto.
+    Mode(Mode),
     /// A request to the operator is closed.
     Closed {
         request: RequestId,

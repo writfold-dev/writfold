@@ -189,6 +189,7 @@ fn open(at: &Where) -> io::Result<Opened> {
     let mut driver = Driver::default();
     let (engine, first, file) =
         session::journaled(&policy, &at.session, &mut driver, &mut io::sink())?;
+    let engine = engine.with_standings(session::standings(at)?);
     Ok((policy, set, driver, engine, file, first))
 }
 

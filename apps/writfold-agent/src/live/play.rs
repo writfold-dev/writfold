@@ -88,6 +88,7 @@ fn drive(
             Step::Mail(to, text) => send(live, Event::OperatorMail { to, text }),
             Step::Stop(agent) => stop(live, &scene, agent),
             Step::Answer(reply) => send(live, answer_event(reply)),
+            Step::Mode(mode) => send(live, Event::Mode(mode)),
             Step::Interrupt => stop(live, &scene, AgentId::MAIN),
             Step::Quit => return Ok(()),
         }
@@ -96,7 +97,7 @@ fn drive(
 
 /// What the operator answered, as the engine takes it: a choice for a
 /// question, an answer for a permission.
-fn answer_event(reply: Reply) -> Event {
+pub(crate) fn answer_event(reply: Reply) -> Event {
     match reply.choice {
         Some(choice) => Event::OperatorChose {
             request: reply.request,

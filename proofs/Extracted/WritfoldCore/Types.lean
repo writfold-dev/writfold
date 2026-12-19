@@ -248,7 +248,7 @@ inductive guard.Mode where
 | Audit : guard.Mode
 
 /-- [writfold_core::handoff::Verdict]
-    Source: 'crates/writfold-core/src/handoff.rs', lines 44:0-49:1
+    Source: 'crates/writfold-core/src/handoff.rs', lines 50:0-55:1
     Visibility: public -/
 @[discriminant isize]
 inductive handoff.Verdict where
@@ -265,7 +265,7 @@ inductive miss.Owner where
 | Other : miss.Owner
 
 /-- [writfold_core::native::approval::Mode]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 25:0-30:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 28:0-33:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Mode where
@@ -273,7 +273,7 @@ inductive native.approval.Mode where
 | Confirm : native.approval.Mode
 
 /-- [writfold_core::native::approval::Class]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 34:0-43:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 37:0-46:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Class where
@@ -283,7 +283,7 @@ inductive native.approval.Class where
 | Outside : native.approval.Class
 
 /-- [writfold_core::native::approval::Standing]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 47:0-51:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 50:0-54:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Standing where

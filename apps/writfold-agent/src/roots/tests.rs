@@ -18,6 +18,7 @@ fn a_file_is_read_exactly_and_anything_else_is_refused() {
         Ok(Declared {
             tools: vec!["~/.cargo/bin".into(), "/opt/x".into()],
             env: vec!["CARGO_HOME".into()],
+            ..Declared::default()
         })
     );
     for bad in [
@@ -41,6 +42,7 @@ fn the_digest_follows_the_list() {
     let swapped = Declared {
         tools: a.env.clone(),
         env: a.tools.clone(),
+        ..Declared::default()
     };
     assert_ne!(a.digest(), swapped.digest());
 }
@@ -56,6 +58,7 @@ fn roots_that_are_home_or_hold_the_tree_are_refused_and_credentials_are_found() 
     let declared = |roots: &[&str]| Declared {
         tools: roots.iter().map(|r| (*r).to_owned()).collect(),
         env: Vec::new(),
+        ..Declared::default()
     };
     for refused in [
         &["~/"][..],
