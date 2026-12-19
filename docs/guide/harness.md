@@ -283,6 +283,9 @@ publish = "off"          # folders, deliver, publish, outside
 
 [outside]
 never = ["git push", "rm"]   # command prefixes that never run outside
+
+[ask]
+wait_s = 300             # a request waits this long for the operator
 ```
 
 - `.writfold/harness.toml` in the repository (under the policy pin) can set
@@ -291,6 +294,11 @@ never = ["git push", "rm"]   # command prefixes that never run outside
 - `~/.config/writfold/harness.toml` is the operator's own and is never read
   from a repository. It may hold the network or publishing.
 - Neither file can hold `outside`.
+- `[ask] wait_s` is how many seconds a request waits for the operator
+  (at least 1; left out, it waits for ever). When it passes the call is
+  refused with `the operator did not answer in time`, and the agent is
+  told to ask again or to raise `ask.wait_s`. A project file can only
+  shorten the operator's wait, never lengthen it.
 
 The effective standing is the stricter of the two (`approval::effective`,
 proved: `project_never_widens`). A file that does not parse, names an

@@ -34,6 +34,8 @@ pub struct Declared {
     pub effects: Vec<(String, String, usize)>,
     /// `[outside] never`: commands that never run outside the sandbox.
     pub never: Vec<String>,
+    /// `[ask] wait_s`: seconds a request waits for the operator, and its line.
+    pub ask_wait: Option<(u64, usize)>,
 }
 
 impl Declared {
@@ -75,7 +77,8 @@ fn strings(text: &str) -> Result<Vec<String>, String> {
 }
 
 /// Read a harness file: `[run]` (tool roots), `[effects]` (a standing per
-/// effect) and `[outside]` (`never`, commands that never run outside).
+/// effect), `[outside]` (`never`, commands that never run outside) and
+/// `[ask]` (`wait_s`).
 /// Anything it does not understand is an error: a file that widens the
 /// sandbox is not guessed at.
 pub fn parse(text: &str) -> Result<Declared, String> {
@@ -94,6 +97,7 @@ pub fn parse(text: &str) -> Result<Declared, String> {
                 "run" => "run",
                 "effects" => "effects",
                 "outside" => "outside",
+                "ask" => "ask",
                 other => return Err(at(&format!("`[{other}]` is not a table of this file"))),
             };
             continue;
@@ -115,6 +119,12 @@ pub fn parse(text: &str) -> Result<Declared, String> {
                 declared
                     .effects
                     .push((name.to_owned(), word.to_owned(), n + 1));
+            }
+            ("ask", "wait_s") => {
+                let seconds = value
+                    .parse::<u64>()
+                    .map_err(|_| at("`wait_s` is a whole number of seconds"))?;
+                declared.ask_wait = Some((seconds, n + 1));
             }
             ("outside", "never") => declared.never = strings(value).map_err(|why| at(&why))?,
             _ => return Err(at(&format!("`{key}` is not read here"))),

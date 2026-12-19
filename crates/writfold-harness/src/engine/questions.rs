@@ -118,6 +118,7 @@ impl Engine {
     pub fn with_standings(mut self, standings: Standings) -> Self {
         // A resumed session's mode, replayed from its journal, is kept.
         let confirm = self.standings.confirm;
+        self.ask_wait_ms = standings.ask_wait_s.map(|s| s.saturating_mul(1000));
         self.standings = Standings {
             confirm,
             ..standings
