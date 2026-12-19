@@ -226,6 +226,8 @@ fn a_timeout_stops_every_descendant_and_an_exit_is_never_a_gate_result() -> Test
     assert_eq!(pass.status, Status::Ok);
     assert_eq!(pass.receipt.record, None);
     assert!(pass.text.contains("not a gate result"), "{}", pass.text);
+    // What the sandbox is not is stated in the result itself (#536).
+    assert!(pass.text.contains("no seccomp filter"), "{}", pass.text);
     Ok(())
 }
 
@@ -362,6 +364,52 @@ fn a_change_made_between_two_commands_is_never_attributed_to_the_second() -> Tes
         !second.text.contains("changed nothing on disk"),
         "{}",
         second.text
+    );
+    Ok(())
+}
+
+/// Measurement, not a check (#536): what one command's inventory costs on a
+/// real tree, walked twice (before and after) against once (after, the
+/// before standing from the last command). Run with
+/// `WRITFOLD_MEASURE_TREE=<tree with a built target/> cargo test --release -p writfold-agent
+/// -- --ignored --nocapture measure_the_inventory`; note the machine's load.
+#[test]
+#[ignore = "a measurement: needs WRITFOLD_MEASURE_TREE"]
+fn measure_the_inventory_saving() -> TestResult {
+    let Some(root) = std::env::var_os("WRITFOLD_MEASURE_TREE") else {
+        return Err("set WRITFOLD_MEASURE_TREE to a work tree with a built target/".into());
+    };
+    let root = PathBuf::from(root);
+    let walk = || {
+        let at = Instant::now();
+        let inventory = inventory::take(&root);
+        (at.elapsed(), inventory)
+    };
+    let mut times: Vec<Duration> = Vec::new();
+    let mut last = None;
+    for _ in 0..7 {
+        let (took, inventory) = walk();
+        times.push(took);
+        last = Some(inventory);
+    }
+    times.sort();
+    let inventory = last.ok_or("no walk")?;
+    let median = times[times.len() / 2];
+    let known = inventory::Known::default();
+    let kept = Arc::new(inventory);
+    known.keep(Arc::clone(&kept), 0);
+    let at = Instant::now();
+    let (_, cached) = known.before(&root, 0, true);
+    let cheap = at.elapsed();
+    eprintln!(
+        "entries {} complete {} | one walk: median {median:?} (min {:?}, max {:?}) | \
+         before: two walks ~ {:?}, after: one walk + cached before ({cached}) {cheap:?} ~ {:?}",
+        kept.entries.len(),
+        kept.complete,
+        times[0],
+        times[times.len() - 1],
+        median * 2,
+        median + cheap,
     );
     Ok(())
 }
