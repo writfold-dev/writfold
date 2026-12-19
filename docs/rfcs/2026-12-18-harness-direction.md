@@ -316,8 +316,9 @@ sites, under a closed posture.
 over the session ledger and the KB.
 
 - Met: X passes. Nothing is shown.
-- Unmet and **host-satisfiable** (load a skill, read a whole file within the
-  read grants, run a `kb find`): the host does it now as its own recorded
+- Unmet and **host-satisfiable** (load a declared skill; the kernel has this
+  one case, `native::policy::Need::DeclaredSkill`; a guideline file is a
+  skill whose `instructions_file` names it): the host does it now as its own recorded
   call, injects what it returned, and refuses X **once**. The model wrote X
   before it had the required context; it now has it and decides again. Cost:
   one model step, no operator action.
@@ -394,9 +395,10 @@ becomes a question to the operator. A pass prints nothing.
 4. `pre-tool` `read src/config.rs`: passes silently. `post-tool`: ledger
    line with the file's digest and range; the result is released with its
    trailer.
-5. `pre-tool` `edit src/config.rs`: the rule *guidelines-first* owes a whole
-   read of `docs/rust.md`. Host-satisfiable: the host reads it, records the
-   read, injects it and refuses the edit once.
+5. `pre-tool` `edit src/config.rs`: the rule *guidelines-first* owes the
+   skill `rust-guidelines`, a declared skill whose `instructions_file` is
+   `docs/rust.md`. Host-satisfiable: the host loads the skill, records the
+   load with the file's digest, injects it and refuses the edit once.
 6. The model re-issues the edit. `pre-tool` passes; `post-tool` records the
    bytes before and after.
 7. `subagent-start` `reviewer`: grants narrowed to read-only; the child's
@@ -637,3 +639,8 @@ in-process subagents work (#458 after #478). Verus was dropped (owner,
   in one step released in call order, witnesses are per agent, write is
   lent to one agent per tree. `edit` refuses reserved places and `read`
   refuses a misread range (#522). Tool gaps are #533 to #536.
+- 2026-12-19: Owner decision on #726: the whole-file read the worked example
+  had the host satisfy is struck. A guideline a rule owes is a declared
+  skill whose `instructions_file` is that file; with the skill witness a
+  skill is met by its bytes, so the host's load and a whole read of the
+  file are one fact, and `Need` keeps its one case (`DeclaredSkill`).

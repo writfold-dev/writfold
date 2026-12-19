@@ -365,9 +365,9 @@ A refused call shows Core's reason, which names the rule, its file and what is o
 
 ```
 ✗ refused at pre-tool: writfold guard rule guidelines-first (enforced at the harness site): read the
-  Rust guidelines before the code; …; owes: the harness has not reported a read of docs/rust.md …
+  Rust guidelines before the code; …; owes the skill rust-guidelines …
   (rule: .writfold/guards/guidelines-first.toml)
-  next: read docs/rust.md through the harness's read tool
+  next: skill rust-guidelines
 ```
 
 The same refusal of something owed is shown twice, then put to the operator as a question; a rule's own deny (`require = ["never"]`, a delivery denial) is never put to the operator. A change to any file under `.writfold/` during the session refuses every call and names the file.

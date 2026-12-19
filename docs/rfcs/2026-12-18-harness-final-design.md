@@ -170,9 +170,9 @@ order:
 ```text
 ● Edit(src/config.rs)
   ⎿ ✗ refused at pre-tool by rule guidelines-first
-    owes  a read of docs/rust.md, reported by the harness
+    owes  the skill rust-guidelines
     rule  .writfold/guards/guidelines-first.toml
-    next: read docs/rust.md
+    next: skill rust-guidelines
 ```
 
 What was refused and by which rule (red); what is owed, or the rule's own
