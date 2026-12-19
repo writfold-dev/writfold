@@ -130,6 +130,40 @@ fn context(w: &World, prompt: &str, limit: usize) -> TestResult<Option<String>> 
         .map(str::to_owned))
 }
 
+/// The lookup keeps a wall-clock budget and says so when it cuts a lookup
+/// short. The hook's budget (`hook::prompt::BUDGET`, 400 ms) is a promise
+/// about a release build on an idle machine; a debug build on a busy one can
+/// need longer for the same work. So these tests calibrate: they time one
+/// lookup under a generous budget and then run it under four times what it
+/// took (never less than the hook's own budget). The budget is still a
+/// budget (a lookup that takes four times its own measured time is cut), and
+/// `a_lookup_out_of_budget_says_so` checks the cut itself.
+fn settled(w: &World, prompt: &str, limit: usize) -> TestResult<Option<String>> {
+    let ws = writfold_kb::workspace::discover(Some(&w.kb), &w.code)?;
+    let calibrate = std::time::Instant::now();
+    let generous = std::time::Duration::from_secs(60);
+    prompt::lookup_within(&ws, &w.code, NOW, (prompt, limit), generous);
+    let budget = (calibrate.elapsed() * 4).max(prompt::BUDGET);
+    let looked = prompt::lookup_within(&ws, &w.code, NOW, (prompt, limit), budget);
+    Ok(looked.map(|l| l.context))
+}
+
+#[test]
+fn a_lookup_out_of_budget_says_so() -> TestResult {
+    let w = world(&[])?;
+    let ws = writfold_kb::workspace::discover(Some(&w.kb), &w.code)?;
+    let none = std::time::Duration::ZERO;
+    let cut = prompt::lookup_within(&ws, &w.code, NOW, ("tell me about harbor", 5), none)
+        .ok_or("no context")?;
+    assert!(
+        cut.context.contains("partial: the lookup was cut"),
+        "{}",
+        cut.context
+    );
+    assert!(cut.done.is_empty(), "{:?}", cut.done);
+    Ok(())
+}
+
 #[test]
 fn the_prompt_lookup_is_off_by_default() -> TestResult {
     let w = world(&[])?;
@@ -144,11 +178,11 @@ fn the_prompt_lookup_is_off_by_default() -> TestResult {
 #[test]
 fn the_prompt_lookup_marks_its_rows_and_says_when_it_finds_nothing() -> TestResult {
     let w = world(&[])?;
-    let found = context(&w, "tell me about harbor and the ledger", 5)?.ok_or("no context")?;
+    let found = settled(&w, "tell me about harbor and the ledger", 5)?.ok_or("no context")?;
     assert!(found.contains("lookup results"), "{found}");
     assert!(!found.contains("the KB has nothing"), "{found}");
-    let none = context(&w, "qqqqzzzz", 5)?.ok_or("no context")?;
+    let none = settled(&w, "qqqqzzzz", 5)?.ok_or("no context")?;
     assert!(none.contains("the KB has nothing for: qqqqzzzz"), "{none}");
-    assert_eq!(context(&w, "ok go", 5)?, None);
+    assert_eq!(settled(&w, "ok go", 5)?, None);
     Ok(())
 }

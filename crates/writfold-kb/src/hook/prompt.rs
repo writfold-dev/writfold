@@ -89,6 +89,17 @@ pub struct Looked {
 
 /// The context for one prompt: at most `limit` rows with their citations.
 pub fn lookup(ws: &Workspace, cwd: &Path, now: i64, prompt: &str, limit: usize) -> Option<Looked> {
+    lookup_within(ws, cwd, now, (prompt, limit), BUDGET)
+}
+
+/// [`lookup`] under a given wall-clock budget (the hook's is [`BUDGET`]).
+pub fn lookup_within(
+    ws: &Workspace,
+    cwd: &Path,
+    now: i64,
+    (prompt, limit): (&str, usize),
+    budget: Duration,
+) -> Option<Looked> {
     let wanted = terms(prompt);
     if wanted.is_empty() {
         return None;
@@ -98,7 +109,7 @@ pub fn lookup(ws: &Workspace, cwd: &Path, now: i64, prompt: &str, limit: usize) 
     let mut partial = false;
     let mut done: Vec<String> = Vec::new();
     for term in &wanted {
-        let Some(left) = BUDGET.checked_sub(started.elapsed()) else {
+        let Some(left) = budget.checked_sub(started.elapsed()) else {
             partial = true;
             break;
         };
