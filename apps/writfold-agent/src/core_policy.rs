@@ -363,8 +363,8 @@ impl Policy for CorePolicy {
     }
 }
 
-mod prompt_site;
 mod deliver_site;
+mod prompt_site;
 mod skill_sites;
 #[cfg(test)]
 mod tests;
