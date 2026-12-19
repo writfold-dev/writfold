@@ -175,6 +175,7 @@ impl CorePolicy {
             json: false,
             now: self.clock,
             probe: writfold_kb::write::no_probe,
+            contain: Default::default(),
         };
         let done = writfold_kb::run(&request);
         let _ = std::fs::remove_dir_all(&work);
