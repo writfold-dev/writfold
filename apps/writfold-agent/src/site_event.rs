@@ -40,6 +40,10 @@ pub fn of(policy: &CorePolicy, agent: u32, call: &Call, outcome: Option<&Outcome
     if kind == EventKind::FileRead && outcome.is_some_and(|done| !witness(done)) {
         kind = EventKind::Tool;
     }
+    // A skill call that did not succeed is no load (#723).
+    if kind == EventKind::Skill && outcome.is_some_and(|done| done.status != Status::Ok) {
+        kind = EventKind::Tool;
+    }
     let mut event = SiteEvent::new(kind, VIA);
     if outcome.is_some() {
         event.event = "post-tool";
