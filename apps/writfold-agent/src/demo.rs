@@ -229,7 +229,7 @@ impl Pace {
 }
 
 /// How long the demo waits for the operator while the reviewer is at work.
-const HOLD: Duration = Duration::from_secs(120);
+const HOLD: Duration = Duration::from_secs(25);
 
 /// What the main agent is doing, for the footer.
 fn doing(scene: &Scene) -> String {
