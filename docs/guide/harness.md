@@ -125,6 +125,16 @@ no network unless granted, and the command with all its descendants in
 their own process namespace. Where it is unavailable, `run` is refused,
 never run uncontained. This is containment, not proof: no seccomp filter is
 applied yet, and the kernel and bubblewrap are trusted.
+Every `run` result that ran a command says so in its last line (`no seccomp filter is applied yet (owed)`), so the fact is never only in this guide.
+
+**What a command's inventory costs** ([#536](https://github.com/writfold-dev/writfold/issues/536)). After each command `run` walks the work tree to find what the command changed. A read-only command runs in a tree bound read-only, so when the session has made no write since the last command, the last inventory stands for the tree before it and one walk is taken instead of two (a difference found later is never attributed to the command). Measured with `measure_the_inventory` (`WRITFOLD_MEASURE_TREE=<tree> cargo test -p writfold-agent --bin writfold-agent -- --ignored --nocapture measure_the_inventory`; debug build, `nice`, on a machine with a load average of about 20, so the absolute times are pessimistic and the ratio is the point), median of seven walks:
+
+| Tree (with a built `target/`) | Entries | One walk | Before: two walks | After: one walk |
+|---|---|---|---|---|
+| a gripsack checkout | 75,301 | 349 ms | about 0.70 s | about 0.35 s |
+| the writfold checkout | 163,508 | 859 ms | about 1.72 s | about 0.86 s |
+
+The saving is one walk per read-only command, about half the cost, and the cached read of the last inventory costs microseconds. A tree over 200,000 entries still makes the result `unknown`.
 
 **Tool roots** ([#548](https://github.com/writfold-dev/writfold/issues/548)).
 The sandbox hides the home folder and fixes `PATH`, so a toolchain installed

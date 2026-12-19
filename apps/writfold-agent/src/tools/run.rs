@@ -386,6 +386,7 @@ fn report(
     if !credits(Producer::Command) {
         text.push_str("a command's exit is not a gate result; gates run with `kb gate run`\n");
     }
+    text.push_str(CONTAINMENT);
     Outcome {
         status,
         text: std::mem::take(text),
@@ -397,6 +398,10 @@ fn report(
         },
     }
 }
+
+/// What the sandbox is, and is not, stated with every result that ran a
+/// command (#536): containment by namespaces, not a filter on system calls.
+const CONTAINMENT: &str = "contained by namespaces and a read-only file system; no seccomp filter is applied yet (owed), so the kernel is trusted\n";
 
 #[cfg(test)]
 mod tests;
