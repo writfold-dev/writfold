@@ -120,9 +120,9 @@ Run the `next:` lines. The second `observe` records the look with a `snapshot` f
 
 ## A crawl store and a crawl gate
 
-Use a separate `crawl/1` program to fetch pages and tickets. Writfold runs it as a [gate](gates.md) and reads its store as Git files. **Don't crawl what Git already holds:** cite a file or a pull request's code in its own repository at the commit you read.
+Use a separate crawler, `writfold-crawl`, to fetch pages and tickets. Writfold runs it as a [gate](gates.md) and reads its store as Git files. Any tool that writes the same snapshot layout works the same way. **Don't crawl what Git already holds:** cite a file or a pull request's code in its own repository at the commit you read.
 
-Run the [recipe](recipes/crawl-store.sh) from this checkout with `writfold` on `PATH`. It creates two disposable repositories under a new directory and uses an [offline stand-in](../../fixtures/crawl/bin/crawl), not a crawler or a conformance test:
+Run the [recipe](recipes/crawl-store.sh) from this checkout with `writfold` on `PATH`. It creates two disposable repositories under a new directory and uses an [offline stand-in](../../fixtures/crawl/bin/crawl) for `writfold-crawl`, not the crawler:
 
 ```sh
 sh docs/guide/recipes/crawl-store.sh "$(mktemp -d)/demo"
