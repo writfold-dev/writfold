@@ -105,6 +105,11 @@ struct Options {
     /// with `--record`. No network, no key.
     #[arg(long, requires = "model")]
     replay_provider: Option<PathBuf>,
+    /// With `--replay-provider`: serve the next exchange in order even when
+    /// a request differs (for another environment), printing each
+    /// difference. Without it a differing request fails the step.
+    #[arg(long, requires = "replay_provider")]
+    replay_lenient: bool,
     /// What to ask the model, with `--model`: one turn, then exit. Without
     /// it, `--model` opens the interactive session in this terminal.
     #[arg(long, requires = "model")]
@@ -180,6 +185,7 @@ fn start(options: Options) -> io::Result<u8> {
         return load::live::play(seconds, options.load_text, options.load_decide).map(|()| 0);
     }
     let (record, replay) = (options.record.clone(), options.replay_provider.clone());
+    let lenient = options.replay_lenient;
     let (Some(root), Some(run)) = (options.kb, options.run) else {
         if options.once {
             return demo::once(&mut io::stdout().lock());
@@ -195,11 +201,11 @@ fn start(options: Options) -> io::Result<u8> {
         return roots::accept::ask(&root, &env::current_dir()?);
     }
     if options.model.is_some() && options.prompt.is_none() {
-        let tape = tape_of(&record, &replay).map_err(io::Error::other)?;
+        let tape = tape_of(&record, &replay, lenient).map_err(io::Error::other)?;
         return live::interactive(root, run, (options.model_id, options.session), tape);
     }
     if let (Some(_), Some(prompt)) = (&options.model, &options.prompt) {
-        let tape = tape_of(&record, &replay).map_err(io::Error::other)?;
+        let tape = tape_of(&record, &replay, lenient).map_err(io::Error::other)?;
         let mut model = provider::OpenAi::from_env(options.model_id.clone(), tape)
             .map_err(|why| io::Error::other(format!("cannot start the model: {why}")))?;
         let at = session::Where {
@@ -240,10 +246,16 @@ fn start(options: Options) -> io::Result<u8> {
 }
 
 /// The recording or replay the options ask for, or none.
-fn tape_of(record: &Option<PathBuf>, replay: &Option<PathBuf>) -> Result<provider::Tape, String> {
+fn tape_of(
+    record: &Option<PathBuf>,
+    replay: &Option<PathBuf>,
+    lenient: bool,
+) -> Result<provider::Tape, String> {
     match (record, replay) {
         (Some(file), _) => provider::Tape::record(file),
-        (_, Some(file)) => provider::Tape::replay(file),
+        (_, Some(file)) => {
+            provider::Tape::replay(file).map(|tape| if lenient { tape.lenient() } else { tape })
+        }
         _ => Ok(provider::Tape::Off),
     }
 }

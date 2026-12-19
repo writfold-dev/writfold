@@ -36,7 +36,8 @@ fn a_recording_holds_no_key_and_no_environment_secret_and_replays_the_same_steps
     assert!(!text.to_lowercase().contains("authorization"));
     // A replay needs no key and no server.
     let replay = Tape::replay(&path).unwrap_or_else(|_| std::process::abort());
-    let mut again = OpenAi::from_env(None, replay).unwrap_or_else(|_| std::process::abort());
+    let mut again = OpenAi::from_env(Some("test-model".into()), replay)
+        .unwrap_or_else(|_| std::process::abort());
     let steps = again.next(AgentId::MAIN, &prompt(&format!("my key is {KEY}")));
     assert_eq!(steps, live);
     assert!(steps.contains(&ModelStep::Done));
@@ -51,7 +52,8 @@ fn an_exchange_is_served_once_and_an_empty_tape_fails_the_step() {
     let tape = Tape::record(&path).unwrap_or_else(|_| std::process::abort());
     model(base, tape).next(AgentId::MAIN, &prompt("hi"));
     let replay = Tape::replay(&path).unwrap_or_else(|_| std::process::abort());
-    let mut again = OpenAi::from_env(None, replay).unwrap_or_else(|_| std::process::abort());
+    let mut again = OpenAi::from_env(Some("test-model".into()), replay)
+        .unwrap_or_else(|_| std::process::abort());
     again.next(AgentId::MAIN, &prompt("hi"));
     let second = again.next(AgentId::MAIN, &prompt("again"));
     assert!(
@@ -89,5 +91,31 @@ fn a_replay_of_a_missing_or_broken_file_says_so() {
     let path = file("d.jsonl");
     let _ = std::fs::write(&path, "not json\n");
     assert!(Tape::replay(&path).is_err());
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn a_changed_request_fails_strict_replay_naming_the_field_and_passes_lenient() {
+    let path = file("e.jsonl");
+    let _ = std::fs::remove_file(&path);
+    let (base, _) = serve(vec![ok(TEXT)]);
+    let tape = Tape::record(&path).unwrap_or_else(|_| std::process::abort());
+    model(base, tape).next(AgentId::MAIN, &prompt("hi"));
+    let strict = Tape::replay(&path).unwrap_or_else(|_| std::process::abort());
+    let mut again = OpenAi::from_env(Some("test-model".into()), strict)
+        .unwrap_or_else(|_| std::process::abort());
+    let steps = again.next(AgentId::MAIN, &prompt("a different prompt"));
+    let Some(ModelStep::Failed(why)) = steps.last() else {
+        std::process::abort()
+    };
+    assert!(why.contains("differs from the recording"), "{why}");
+    assert!(why.contains("`input[0].content"), "{why}");
+    let lenient = Tape::replay(&path)
+        .unwrap_or_else(|_| std::process::abort())
+        .lenient();
+    let mut again = OpenAi::from_env(Some("test-model".into()), lenient)
+        .unwrap_or_else(|_| std::process::abort());
+    let steps = again.next(AgentId::MAIN, &prompt("a different prompt"));
+    assert!(steps.contains(&ModelStep::Done), "{steps:?}");
     let _ = std::fs::remove_file(&path);
 }

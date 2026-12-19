@@ -41,6 +41,11 @@ impl Secret {
         }
     }
 
+    /// Text with exactly the key taken out, nothing else changed.
+    pub fn hide(&self, text: &str) -> String {
+        text.replace(&self.0, "[key]")
+    }
+
     /// Text with the key, and anything shaped like one, taken out.
     pub fn scrub(&self, text: &str) -> String {
         let text = text.replace(&self.0, "[key]");

@@ -23,7 +23,7 @@ const SECRET_MIN: usize = 6;
 pub enum Tape {
     Off,
     Record(Arc<Mutex<std::fs::File>>),
-    Replay(Arc<Mutex<Vec<Exchange>>>),
+    Replay(Arc<Mutex<Vec<Exchange>>>, bool),
 }
 
 pub struct Exchange {
@@ -71,11 +71,20 @@ impl Tape {
                 used: false,
             });
         }
-        Ok(Tape::Replay(Arc::new(Mutex::new(all))))
+        Ok(Tape::Replay(Arc::new(Mutex::new(all)), false))
+    }
+
+    /// Order only: a request that differs from the recording is served the
+    /// next exchange not yet served, and the difference is printed.
+    pub fn lenient(self) -> Self {
+        match self {
+            Tape::Replay(all, _) => Tape::Replay(all, true),
+            other => other,
+        }
     }
 
     pub fn replaying(&self) -> bool {
-        matches!(self, Tape::Replay(_))
+        matches!(self, Tape::Replay(..))
     }
 
     /// One exchange: live (and recorded), or from the recording. A request
@@ -94,14 +103,25 @@ impl Tape {
                 self.write(file, &endpoint.key, body, &got);
                 got
             }
-            Tape::Replay(all) => {
+            Tape::Replay(all, lenient) => {
                 let sent = redact(body, None);
                 let mut all = all.lock().map_err(|_| "the recording is unavailable")?;
-                let at = all
-                    .iter()
-                    .position(|e| !e.used && e.request == sent)
-                    .or_else(|| all.iter().position(|e| !e.used))
-                    .ok_or("the recording has no exchange left for this request")?;
+                let first = all.iter().position(|e| !e.used);
+                let at = match all.iter().position(|e| !e.used && e.request == sent) {
+                    Some(at) => at,
+                    None => {
+                        let first = first.ok_or("the recording has no exchange left")?;
+                        let why = format!(
+                            "this request differs from the recording: {}",
+                            first_difference(&all[first].request, &sent)
+                        );
+                        if !lenient {
+                            return Err(why);
+                        }
+                        eprintln!("writfold-agent: replay: {why}");
+                        first
+                    }
+                };
                 let one = &mut all[at];
                 one.used = true;
                 match &one.error {
@@ -135,10 +155,59 @@ impl Tape {
     }
 }
 
+/// Where two request bodies first differ, as a path into the JSON
+/// (`input[2].content`), or that they are not both JSON.
+pub fn first_difference(recorded: &str, sent: &str) -> String {
+    let (Ok(a), Ok(b)) = (
+        serde_json::from_str::<Value>(recorded),
+        serde_json::from_str::<Value>(sent),
+    ) else {
+        return "the body is not JSON".to_owned();
+    };
+    let mut path = String::new();
+    if differ(&a, &b, &mut path) {
+        format!("field `{}` differs", path.trim_start_matches('.'))
+    } else {
+        "the bytes differ, not the fields".to_owned()
+    }
+}
+
+fn differ(a: &Value, b: &Value, path: &mut String) -> bool {
+    let keep = path.len();
+    let found = match (a, b) {
+        (Value::Object(x), Value::Object(y)) => {
+            let keys: Vec<&String> = x
+                .keys()
+                .chain(y.keys().filter(|k| !x.contains_key(*k)))
+                .collect();
+            keys.into_iter().any(|key| {
+                path.push('.');
+                path.push_str(key);
+                match (x.get(key), y.get(key)) {
+                    (Some(p), Some(q)) => differ(p, q, path),
+                    _ => true,
+                }
+            })
+        }
+        (Value::Array(x), Value::Array(y)) => (0..x.len().max(y.len())).any(|at| {
+            path.push_str(&format!("[{at}]"));
+            match (x.get(at), y.get(at)) {
+                (Some(p), Some(q)) => differ(p, q, path),
+                _ => true,
+            }
+        }),
+        _ => a != b,
+    };
+    if !found {
+        path.truncate(keep);
+    }
+    found
+}
+
 /// `text` with the key, key-shaped words, a bearer token and the long
 /// values of the environment taken out.
 pub fn redact(text: &str, key: Option<&Secret>) -> String {
-    let mut text = key.map_or_else(|| text.to_owned(), |key| key.scrub(text));
+    let mut text = key.map_or_else(|| text.to_owned(), |key| key.hide(text));
     let mut values: Vec<String> = std::env::vars()
         .map(|(_, value)| value)
         .filter(|value| value.len() >= SECRET_MIN)
@@ -148,14 +217,31 @@ pub fn redact(text: &str, key: Option<&Secret>) -> String {
     for value in values {
         text = text.replace(&value, "[env]");
     }
+    let text = token_after(&text, "sk-", true, |c| {
+        c.is_ascii_alphanumeric() || c == '-' || c == '_'
+    });
+    token_after(&text, "Bearer ", false, |c| {
+        c.is_ascii_alphanumeric() || "-_.~+/=".contains(c)
+    })
+}
+
+/// Each `marker` and the token of `ok` characters after it becomes `[key]`
+/// (the marker is part of the token when `inside`). The same on the live
+/// side and the recorded one, whatever the key was.
+fn token_after(text: &str, marker: &str, inside: bool, ok: impl Fn(char) -> bool) -> String {
     let mut out = String::new();
-    let mut after_bearer = false;
-    for (n, word) in text.split(' ').enumerate() {
-        if n > 0 {
-            out.push(' ');
+    let mut rest = text;
+    while let Some(at) = rest.find(marker) {
+        let (before, after) = rest.split_at(at);
+        out.push_str(before);
+        if !inside {
+            out.push_str(marker);
         }
-        out.push_str(if after_bearer { "[key]" } else { word });
-        after_bearer = word.eq_ignore_ascii_case("bearer");
+        let token = &after[marker.len()..];
+        let len = token.find(|c: char| !ok(c)).unwrap_or(token.len());
+        out.push_str("[key]");
+        rest = &token[len..];
     }
+    out.push_str(rest);
     out
 }
