@@ -1,0 +1,89 @@
+"""The terminal is restored after a panic (#453).
+
+    python3 panic_restore.py path/to/examples/panic_restore
+
+Runs the probe (the real terminal.rs, see examples/panic_restore.rs) on a
+pseudo-terminal. Once it says `ready`, the tty must be in raw mode; after a
+worker thread panics, the bytes the probe wrote must hold the restore, and
+the tty must be cooked again while the process is still alive, so only the
+panic hook can have done it. `leave` is the normal exit, for comparison.
+Exits 1 on the first failure.
+"""
+import os
+import pty
+import select
+import sys
+import termios
+import time
+
+PROBE = os.path.abspath(sys.argv[1])
+ENTER = [b'\x1b[?2004h', b'\x1b[?25l', b'\x1b[?1000h\x1b[?1006h', b'\x1b[?1049h']
+# What a restore writes: overlay left, mouse and paste off, cursor shown.
+RESTORE = [b'\x1b[?1049l', b'\x1b[?1000l\x1b[?1006l', b'\x1b[?2004l', b'\x1b[?25h']
+
+
+def cooked(fd):
+    return bool(termios.tcgetattr(fd)[3] & termios.ICANON)
+
+
+def read_until(fd, wanted, seconds):
+    got = b''
+    end = time.time() + seconds
+    while time.time() < end and wanted not in got:
+        ready, _, _ = select.select([fd], [], [], 0.1)
+        if ready:
+            try:
+                chunk = os.read(fd, 4096)
+            except OSError:
+                break
+            if not chunk:
+                break
+            got += chunk
+    return got
+
+
+def check(name, ok, shown=b''):
+    print(('ok   ' if ok else 'FAIL ') + name)
+    if not ok:
+        print('    ' + repr(shown))
+        sys.exit(1)
+
+
+def run(mode, raw=True):
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.execv(PROBE, [PROBE, mode])
+    first = read_until(fd, b'ready', 10)
+    check(f'{mode}: the probe took the terminal', all(seq in first for seq in ENTER), first)
+    if raw:
+        check(f'{mode}: raw mode is on', not cooked(fd), first)
+    return pid, fd, first
+
+
+def worker():
+    pid, fd, first = run('worker')
+    after = read_until(fd, RESTORE[-1], 5)
+    time.sleep(0.2)
+    after += read_until(fd, b'never', 0.5)
+    check('worker: the process is still alive, so Drop did not run',
+          os.waitpid(pid, os.WNOHANG) == (0, 0), after)
+    check('worker: overlay, mouse, paste and cursor are given back',
+          all(seq in after for seq in RESTORE), after)
+    check('worker: the overlay is left before the cursor is shown',
+          after.index(RESTORE[0]) < after.index(RESTORE[-1]), after)
+    check('worker: raw mode is off', cooked(fd), after)
+    os.kill(pid, 9)
+    os.waitpid(pid, 0)
+
+
+def leave():
+    pid, fd, first = run('leave', raw=False)
+    after = first.split(b'ready', 1)[1] + read_until(fd, RESTORE[-1], 5)
+    check('leave: the terminal is given back', all(seq in after for seq in RESTORE), after)
+    check('leave: raw mode is off', cooked(fd))
+    os.waitpid(pid, 0)
+
+
+worker()
+leave()
+print('panic restore: ok')

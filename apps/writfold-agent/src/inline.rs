@@ -22,8 +22,7 @@ pub(crate) const BEGIN: &str = "\x1b[?2026h";
 pub(crate) const END: &str = "\x1b[?2026l";
 pub(crate) const CLEAR_ROW: &str = "\r\x1b[2K";
 const CLEAR_BELOW: &str = "\x1b[J";
-pub(crate) const HIDE_CURSOR: &str = "\x1b[?25l";
-pub(crate) const SHOW_CURSOR: &str = "\x1b[?25h";
+pub(crate) use crate::cursor::{HIDE_CURSOR, SHOW_CURSOR};
 
 /// Paint one row: its fill across the whole row, each part in its tone.
 /// Plain and bold text on a fill take the fill's own foreground, so the
