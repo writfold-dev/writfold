@@ -144,7 +144,10 @@ impl CorePolicy {
         let sited = guard_site::decide(&self.ws, &input, places, self.now(), Posture::Deny);
         let decided = combine(sited.decision, judge(Fact::Met, sited.posture, sited.basis));
         if decided == Decision::Pass {
-            return Verdict::pass();
+            return match call.kind {
+                Kind::Deliver => self.delivery_checked(call),
+                _ => Verdict::pass(),
+            };
         }
         match self.owed_skills(agent, call, &sited) {
             Some(skill_sites::Prereqd::Refused(verdict)) => return verdict,
@@ -361,6 +364,7 @@ impl Policy for CorePolicy {
 }
 
 mod prompt_site;
+mod deliver_site;
 mod skill_sites;
 #[cfg(test)]
 mod tests;

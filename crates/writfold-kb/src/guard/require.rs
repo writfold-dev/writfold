@@ -7,7 +7,7 @@
 use super::rules::{By, Require, Rule, Since};
 use super::waived::Waived;
 use crate::gate::status::{self, Filings};
-use crate::gate::subject::{self, Subject};
+use crate::gate::subject::Subject;
 use crate::index::query::{self, Rec};
 use crate::plan::{self, Loaded};
 use crate::runs;
@@ -27,6 +27,7 @@ mod gates;
 pub(crate) mod needs;
 mod prepared;
 mod published;
+mod records;
 mod saw;
 mod scope;
 pub use saw::{REPORTS, Who};
@@ -252,18 +253,7 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> F
             Err(e) => Err(format!("cannot read the KB ({e})")),
         },
     };
-    let subject = match (&session.git, place) {
-        (_, Place::Unknown(why)) => Err(why.clone()),
-        (None, _) => Err("the KB is not under Git".to_owned()),
-        (Some(git), Place::At(cwd)) => {
-            let recorded = run
-                .as_ref()
-                .ok()
-                .and_then(|rec| crate::gate::recorded(session, rec));
-            subject::locate(session.ws, git, None, cwd, recorded.as_deref())
-                .map_err(|e| format!("cannot locate the repository ({e})"))
-        }
-    };
+    let subject = records::subject_of(session, place, &run);
     let wants = |f: fn(&Require) -> bool| rules.iter().any(|r| r.require.iter().any(f));
     let state = run
         .as_ref()
@@ -284,16 +274,7 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> F
         prepared: None,
         delivery: None,
     };
-    if wants(|q| matches!(q, Require::Prepared(_)))
-        && let Ok(rec) = &facts.run
-    {
-        facts.prepared = Some(prepared::gather(&session.ws.root, rec));
-    }
-    if wants(|q| matches!(q, Require::DeliveryReady(_)))
-        && let Ok(rec) = &facts.run
-    {
-        facts.delivery = Some(delivery::gather(session, rec));
-    }
+    records::read(session, &mut facts, wants);
     if rules.iter().any(|r| scope::asks_declared(&r.repos))
         && let Ok(Some(s)) = &facts.subject
     {

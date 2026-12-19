@@ -8,6 +8,7 @@ use writfold_kb::guard::check::{Args, run as check};
 use writfold_kb::hook::HookEnv;
 
 mod lookup;
+mod deliver;
 mod skills;
 mod stops;
 
