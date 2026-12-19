@@ -168,3 +168,68 @@ pub fn serve_by_content(
     });
     (base, traffic)
 }
+
+/// How a server that misbehaves does it, after it has read the request.
+pub enum Odd {
+    /// Never answers.
+    Silent,
+    /// Sends the head and this much of a body, then goes quiet.
+    Stall(String),
+    /// Sends a comment line every 40 ms for a long while: never idle, never
+    /// finished.
+    Drip,
+    /// Sends this many bytes of comment lines at once.
+    Huge(usize),
+}
+
+pub fn serve_odd(kind: Odd) -> String {
+    let Ok(listener) = TcpListener::bind("127.0.0.1:0") else {
+        return String::new();
+    };
+    let base = listener
+        .local_addr()
+        .map(|at| format!("http://{at}"))
+        .unwrap_or_default();
+    std::thread::spawn(move || {
+        let Ok((mut socket, _)) = listener.accept() else {
+            return;
+        };
+        let mut raw = Vec::new();
+        let mut chunk = [0u8; 4096];
+        while let Ok(n) = socket.read(&mut chunk) {
+            raw.extend_from_slice(&chunk[..n]);
+            if n == 0 || complete(&raw) {
+                break;
+            }
+        }
+        let head = "HTTP/1.1 200 X\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n";
+        let long = std::time::Duration::from_secs(5);
+        match kind {
+            Odd::Silent => std::thread::sleep(long),
+            Odd::Stall(prefix) => {
+                let _ = socket.write_all(head.as_bytes());
+                let _ = socket.write_all(prefix.as_bytes());
+                std::thread::sleep(long);
+            }
+            Odd::Drip => {
+                let _ = socket.write_all(head.as_bytes());
+                let end = std::time::Instant::now() + long;
+                while std::time::Instant::now() < end {
+                    if socket.write_all(b": still here\n").is_err() {
+                        return;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(40));
+                }
+            }
+            Odd::Huge(bytes) => {
+                let _ = socket.write_all(head.as_bytes());
+                let line = b": padding padding padding padding padding padding\n";
+                let mut sent = 0;
+                while sent < bytes && socket.write_all(line).is_ok() {
+                    sent += line.len();
+                }
+            }
+        }
+    });
+    base
+}

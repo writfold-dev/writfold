@@ -34,7 +34,7 @@ fn two_spawn_calls_in_one_response_start_two_children_at_once_and_both_reports_r
         ],
         std::time::Duration::from_millis(400),
     );
-    let mut adapter = OpenAi::new(Endpoint { base, key }, "test-model".into());
+    let mut adapter = OpenAi::new(Endpoint::new(base, key), "test-model".into());
     let (mut engine, _) = Engine::new();
     let (mut policy, mut journal) = (MockPolicy::default(), MemoryJournal::default());
     let tools = MockTools { tools: vec![] };
