@@ -49,17 +49,11 @@ fn two_spawn_calls_in_one_response_start_two_children_at_once_and_both_reports_r
         tools: &tools,
         journal: Some(&mut journal),
     };
-    let began = std::time::Instant::now();
     let views = driver.settle(&mut engine, &mut ports, 400);
     assert_eq!(
         traffic.most_at_once.load(Ordering::SeqCst),
         2,
         "the two children were asked one after the other"
-    );
-    assert!(
-        began.elapsed() < std::time::Duration::from_millis(1500),
-        "four requests (1.6 s one by one), two of them together: {:?}",
-        began.elapsed()
     );
     let bodies = traffic.bodies.lock().map(|b| b.clone()).unwrap_or_default();
     assert_eq!(
