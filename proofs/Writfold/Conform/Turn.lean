@@ -25,6 +25,7 @@ def phaseOf : native.turn.Phase → Calculus.Turn.Phase U64 U64
   | .Opening k => .opening k
   | .Model => .model
   | .Judging c k => .judging c k
+  | .Asking c k => .asking c k
   | .Running c => .running c
   | .Settling c k => .settling c k
   | .Stopping k => .stopping k
@@ -35,6 +36,7 @@ theorem phaseOf_onto (p : Calculus.Turn.Phase U64 U64) : ∃ r, phaseOf r = p :=
   | opening k => exact ⟨.Opening k, rfl⟩
   | model => exact ⟨.Model, rfl⟩
   | judging c k => exact ⟨.Judging c k, rfl⟩
+  | asking c k => exact ⟨.Asking c k, rfl⟩
   | running c => exact ⟨.Running c, rfl⟩
   | settling c k => exact ⟨.Settling c k, rfl⟩
   | stopping k => exact ⟨.Stopping k, rfl⟩
@@ -46,6 +48,7 @@ def inputOf : native.turn.Input → Calculus.Turn.Input U64 U64
   | .Prompted k d => .prompted k (decisionOf d)
   | .Wants c k => .wants c k
   | .Judged k d => .judged k (decisionOf d)
+  | .Answered k ok => .answered k ok
   | .Returned c k => .returned c k
   | .Recorded c => .recorded c
   | .Done k => .done k
@@ -91,6 +94,30 @@ theorem turn_stop_spec (t : native.turn.Turn) (d : guard.Decision) (limit : U8) 
     · have ge : ¬ (b.val : Nat) < limit.val := by scalar_tac
       simp [native.turn.ended, turnOf, phaseOf, outputOf, endedOf, Calculus.Turn.idle, ge]
 
+/-- The operator's question: only its own consult's answer or deadline moves
+the call on, an approval dispatches once, anything else changes nothing. -/
+theorem turn_asking_spec (b : U8) (c : native.turn.CallId) (k : native.turn.Consult)
+    (i : native.turn.Input) (limit : U8) :
+    native.turn.asking ⟨.Asking c k, b⟩ c k i ⦃ r =>
+      (turnOf r.1, outputOf r.2) =
+        Calculus.Turn.step (turnOf ⟨.Asking c k, b⟩) (inputOf i) limit.val ⦄ := by
+  unfold native.turn.asking
+  cases i with
+  | Answered a ok =>
+    by_cases hk : a = k
+    · cases ok <;> simp [hk, WP.spec_ok, native.turn.at, turnOf, phaseOf, inputOf, outputOf,
+        Calculus.Turn.step]
+    · simp [hk, WP.spec_ok, turnOf, phaseOf, inputOf, outputOf, Calculus.Turn.step]
+  | Expired a =>
+    by_cases hk : a = k
+    · simp [hk, WP.spec_ok, native.turn.at, turnOf, phaseOf, inputOf, outputOf,
+        Calculus.Turn.step]
+    · simp [hk, WP.spec_ok, turnOf, phaseOf, inputOf, outputOf, Calculus.Turn.step]
+  | Interrupt =>
+    simp [WP.spec_ok, native.turn.ended, turnOf, phaseOf, inputOf, outputOf, endedOf,
+      Calculus.Turn.step, Calculus.Turn.idle]
+  | _ => simp [WP.spec_ok, turnOf, phaseOf, inputOf, outputOf, Calculus.Turn.step]
+
 /-- The actual Rust step implements the turn's calculus for every turn,
 input and bound, and never fails. -/
 theorem step_implements (t : native.turn.Turn) (i : native.turn.Input) (limit : U8) :
@@ -98,22 +125,29 @@ theorem step_implements (t : native.turn.Turn) (i : native.turn.Input) (limit : 
       (turnOf r.1, outputOf r.2) = Calculus.Turn.step (turnOf t) (inputOf i) limit.val ⦄ := by
   rcases t with ⟨p, b⟩
   unfold native.turn.step
-  cases p <;> cases i <;> (try (rename_i d; cases d)) <;>
-    simp only [turnOf, phaseOf, inputOf, decisionOf, Calculus.Turn.step, native.turn.idle,
-      native.turn.opening, native.turn.model, native.turn.judging, native.turn.running,
-      native.turn.settling, native.turn.stopping]
-  all_goals first
-    | (simp [WP.spec_ok, turnOf, phaseOf, outputOf, endedOf, Calculus.Turn.idle, native.turn.ended,
-        native.turn.judged, native.turn.prompted, native.turn.at, Calculus.Turn.judged,
-        Calculus.Turn.prompted]; done)
-    | (split <;> rename_i h <;> simp [h, WP.spec_ok, turnOf, phaseOf, outputOf, endedOf,
-        native.turn.judged, native.turn.prompted, native.turn.ended, native.turn.at,
-        Calculus.Turn.judged, Calculus.Turn.prompted, Calculus.Turn.idle]; done)
-    | (split <;> rename_i h
-       · apply WP.spec_mono (turn_stop_spec _ _ _); intro r hr
-         simpa [h, turnOf, phaseOf, decisionOf] using hr
-       · simp [h, WP.spec_ok, turnOf, phaseOf, outputOf]; done)
-    | (apply WP.spec_mono (turn_stop_spec _ _ _); intro r hr; simpa [turnOf, phaseOf, decisionOf] using hr)
+  cases p
+  case Asking c k =>
+    refine WP.spec_mono (turn_asking_spec b c k i limit) ?_
+    intro r hr
+    simpa [turnOf, phaseOf] using hr
+  all_goals
+    cases i <;> (try (rename_i d; cases d)) <;>
+      simp only [turnOf, phaseOf, inputOf, decisionOf, Calculus.Turn.step, native.turn.idle,
+        native.turn.opening, native.turn.model, native.turn.judging, native.turn.running,
+        native.turn.settling, native.turn.stopping]
+    all_goals first
+      | (simp [WP.spec_ok, turnOf, phaseOf, outputOf, endedOf, Calculus.Turn.idle,
+          native.turn.ended, native.turn.judged, native.turn.prompted, native.turn.at,
+          Calculus.Turn.judged, Calculus.Turn.prompted]; done)
+      | (split <;> rename_i h <;> simp [h, WP.spec_ok, turnOf, phaseOf, outputOf, endedOf,
+          native.turn.judged, native.turn.prompted, native.turn.ended, native.turn.at,
+          Calculus.Turn.judged, Calculus.Turn.prompted, Calculus.Turn.idle]; done)
+      | (split <;> rename_i h
+         · apply WP.spec_mono (turn_stop_spec _ _ _); intro r hr
+           simpa [h, turnOf, phaseOf, decisionOf] using hr
+         · simp [h, WP.spec_ok, turnOf, phaseOf, outputOf]; done)
+      | (apply WP.spec_mono (turn_stop_spec _ _ _); intro r hr
+         simpa [turnOf, phaseOf, decisionOf] using hr)
 
 /-- General admission composes Core's two closed sites, then the project's
 hooks, closed too, and the strictest decision. -/

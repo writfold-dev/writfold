@@ -371,6 +371,7 @@ impl Engine {
             Phase::Idle
             | Phase::Opening(_)
             | Phase::Model
+            | Phase::Asking(..)
             | Phase::Running(_)
             | Phase::Stopping(_) => {
                 return true;

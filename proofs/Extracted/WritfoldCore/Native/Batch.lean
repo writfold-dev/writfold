@@ -187,6 +187,8 @@ def native.batch.call
             native.batch.delegate batch pos native.turn.Phase.Model input
           | native.turn.Input.Judged _ _ =>
             ok (batch, native.batch.Output.Reject)
+          | native.turn.Input.Answered _ _ =>
+            ok (batch, native.batch.Output.Reject)
           | native.turn.Input.Returned _ _ =>
             ok (batch, native.batch.Output.Reject)
           | native.turn.Input.Recorded _ =>

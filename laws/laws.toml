@@ -119,7 +119,9 @@ laws = [
   "Calculus.Turn.release_needs_record_step", "Calculus.Turn.release_needs_record",
   "Calculus.Turn.every_call_answered", "Calculus.Turn.undecided_never_passes",
   "Calculus.Turn.end_needs_stop", "Calculus.Turn.stop_bounded", "Calculus.Turn.interrupt_ends",
-  "Calculus.Turn.verdict_needs_token",
+  "Calculus.Turn.verdict_needs_token", "Calculus.Turn.asking_needs_ask",
+  "Calculus.Turn.approval_names_its_call", "Calculus.Turn.approval_spent",
+  "Calculus.Turn.refused_answer_refuses", "Calculus.Turn.approval_meets_nothing",
 ]
 
 [[link]]
@@ -179,6 +181,92 @@ why = "what happened to a batch: an input of batch::step, not a word; batchInput
 [[local]]
 type = "native.batch.Output"
 why = "what the engine must do next: the answer of batch::step, not a stored word; batchOutputOf keeps every call"
+
+[[link]]
+function = "native.approval.standing"
+implements = "Calculus.Approval.standing"
+theorem = "Writfold.Core.Conform.approval_standing_implements"
+laws = ["Calculus.Approval.auto_is_standing", "Calculus.Approval.mode_never_loosens", "Calculus.Approval.outside_always_asks"]
+
+[[link]]
+function = "native.approval.decision"
+implements = "Calculus.Approval.Standing.decision"
+theorem = "Writfold.Core.Conform.approval_decision_implements"
+laws = []
+
+[[link]]
+function = "native.approval.need"
+implements = "Calculus.Approval.need"
+theorem = "Writfold.Core.Conform.approval_need_implements"
+laws = ["Calculus.Approval.rule_deny_stays", "Calculus.Approval.need_pass_iff", "Calculus.Approval.no_operator_never_asks"]
+
+[[link]]
+function = "native.approval.settle"
+implements = "Calculus.Approval.settle"
+theorem = "Writfold.Core.Conform.approval_settle_implements"
+laws = ["Calculus.Approval.approval_never_lifts_deny", "Calculus.Approval.pass_needs_answer", "Calculus.Approval.settle_only_asks"]
+
+[[link]]
+function = "native.approval.covers"
+implements = "Calculus.Approval.covers"
+theorem = "Writfold.Core.Conform.approval_covers_implements"
+laws = ["Calculus.Approval.compound_never_covered", "Calculus.Approval.cover_is_prefix", "Calculus.Approval.cover_same_reach", "Calculus.Approval.cover_includes_its_call", "Calculus.Approval.empty_covers_nothing"]
+
+[[link]]
+function = "native.approval.met_after"
+implements = "Calculus.Approval.metAfter"
+theorem = "Writfold.Core.Conform.approval_met_after_implements"
+laws = ["Calculus.Approval.approval_meets_nothing"]
+
+[[link]]
+function = "native.approval.approve"
+implements = "Calculus.Approval.approve"
+theorem = "Writfold.Core.Conform.approval_approve_implements"
+laws = ["Calculus.Approval.approve_never_clears", "Calculus.Approval.allowed_once_stays_owed"]
+
+[[link]]
+function = "native.approval.renew"
+implements = "Calculus.Approval.renew"
+theorem = "Writfold.Core.Conform.approval_renew_implements"
+laws = ["Calculus.Approval.passed_dropped_only_met"]
+
+[[link]]
+function = "native.approval.settled"
+implements = "Calculus.Approval.settled"
+theorem = "Writfold.Core.Conform.approval_settled_implements"
+laws = ["Calculus.Approval.passed_owed_not_settled"]
+
+[[out]]
+function = "native.approval.prefix"
+why = "whether a session approval's words begin a command, covers' word comparison; proved inside covers_implements (approval_prefix_implements)"
+
+[[local]]
+type = "native.approval.Mode"
+why = "how much the operator is asked, a setting of the host and never a stored word; modeOf maps both"
+
+[[local]]
+type = "native.approval.Class"
+why = "what a call's effect touches, read from the call by the host and never a stored word; classOf maps all four"
+
+[[local]]
+type = "native.approval.Standing"
+why = "an effect's standing, read from the operator's file and never a stored word; standingOf maps all three"
+
+[[local]]
+type = "native.approval.Answer"
+why = "what the operator said to a question, recorded in the journal and never a KB word; answerOf maps all three"
+
+[[local]]
+type = "native.approval.Reach"
+why = "how far a call reaches beyond the sandbox, read from the call by the host; reachOf maps both"
+
+[[local]]
+type = "native.approval.Owed"
+why = "an owed step of a turn, shown in the status line and never a KB word; owedOf maps all three"
+
+[[out]]
+function = "native.turn.asking"
+why = "turn::step while the operator is asked about a call; proved inside step_implements"
 
 [[link]]
 function = "native.budget.child"

@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=273 declared_out=252 remainder=0 of 525`
+`LAW_COVERAGE judged=282 declared_out=254 remainder=0 of 536`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1313,14 +1313,14 @@ reject_identity (t : State α κ) (i : Input α κ) (limit : Nat) (h : (step t i
 
 ### `Calculus.Turn.dispatch_needs_pass`
 
-A call runs only after the pre-tool site passed that very call, under the token of its own wait.
+A call runs only after the pre-tool site passed that very call while it was judged, or after the operator approved it while it was asked about, under the token of its own wait.
 
 ```lean
-dispatch_needs_pass (t : State α κ) (i : Input α κ) (limit : Nat) (c : α) (h : (step t i limit).2 = .dispatch c) : ∃ k, t.phase = .judging c k ∧ i = .judged k .pass ∧ (step t i limit).1.phase = .running c
+dispatch_needs_pass (t : State α κ) (i : Input α κ) (limit : Nat) (c : α) (h : (step t i limit).2 = .dispatch c) : ∃ k, ((t.phase = .judging c k ∧ i = .judged k .pass) ∨ (t.phase = .asking c k ∧ i = .answered k true)) ∧ (step t i limit).1.phase = .running c
 ```
 
 - Implemented by: `native.turn.step`
-- Caught by: `turn-law-dispatch-on-ask`, `turn-law-other-verdict`
+- Caught by: `turn-law-dispatch-on-ask`, `turn-law-other-verdict`, `turn-law-asking-any-token`, `turn-law-refusal-dispatches`, `turn-law-approval-kept`
 
 ### `Calculus.Turn.release_needs_record_step`
 
@@ -1338,11 +1338,11 @@ release_needs_record_step (t : State α κ) (i : Input α κ) (limit : Nat) (c :
 From `judging c k`, every input is rejected, asks the operator about `c`, dispatches `c`, refuses `c` or ends the turn by an interrupt: the model is never asked again with `c` unanswered. The wait's deadline refuses `c`.
 
 ```lean
-every_call_answered (b : Nat) (c : α) (k : κ) (i : Input α κ) (limit : Nat) : ((step ⟨.judging c k, b⟩ i limit).2 = .reject ∧ (step ⟨.judging c k, b⟩ i limit).1 = ⟨.judging c k, b⟩ ∨ (step ⟨.judging c k, b⟩ i limit).2 = .askOperator c k ∧ (step ⟨.judging c k, b⟩ i limit).1 = ⟨.judging c k, b⟩ ∨ (step ⟨.judging c k, b⟩ i limit).2 = .dispatch c ∧ (step ⟨.judging c k, b⟩ i limit).1 = ⟨.running c, b⟩ ∨ (step ⟨.judging c k, b⟩ i limit).2 = .refuse c ∧ (step ⟨.judging c k, b⟩ i limit).1 = ⟨.model, b⟩ ∨ (step ⟨.judging c k, b⟩ i limit).2 = .ended .interrupted ∧ (step ⟨.judging c k, b⟩ i limit).1 = idle) ∧ step ⟨.judging c k, b⟩ (.expired k) limit = (⟨.model, b⟩, .refuse c)
+every_call_answered (b : Nat) (c : α) (k : κ) (i : Input α κ) (limit : Nat) : ((step ⟨.judging c k, b⟩ i limit).2 = .reject ∧ (step ⟨.judging c k, b⟩ i limit).1 = ⟨.judging c k, b⟩ ∨ (step ⟨.judging c k, b⟩ i limit).2 = .askOperator c k ∧ (step ⟨.judging c k, b⟩ i limit).1 = ⟨.asking c k, b⟩ ∨ (step ⟨.judging c k, b⟩ i limit).2 = .dispatch c ∧ (step ⟨.judging c k, b⟩ i limit).1 = ⟨.running c, b⟩ ∨ (step ⟨.judging c k, b⟩ i limit).2 = .refuse c ∧ (step ⟨.judging c k, b⟩ i limit).1 = ⟨.model, b⟩ ∨ (step ⟨.judging c k, b⟩ i limit).2 = .ended .interrupted ∧ (step ⟨.judging c k, b⟩ i limit).1 = idle) ∧ step ⟨.judging c k, b⟩ (.expired k) limit = (⟨.model, b⟩, .refuse c)
 ```
 
 - Implemented by: `native.turn.step`
-- Caught by: `turn-law-no-deadline`, `turn-law-interrupt-holds`
+- Caught by: `turn-law-no-deadline`, `turn-law-interrupt-holds`, `turn-law-expired-asks`
 
 ### `Calculus.Turn.undecided_never_passes`
 
@@ -1364,7 +1364,7 @@ verdict_needs_token (t : State α κ) (i : Input α κ) (limit : Nat) (a : κ) (
 ```
 
 - Implemented by: `native.turn.step`
-- Caught by: `turn-law-other-verdict`, `turn-law-stale-prompt`, `turn-law-reject-moves`
+- Caught by: `turn-law-other-verdict`, `turn-law-stale-prompt`, `turn-law-reject-moves`, `turn-law-asking-any-token`
 
 ### `Calculus.Turn.end_needs_stop`
 
@@ -1375,7 +1375,7 @@ end_needs_stop (t : State α κ) (i : Input α κ) (limit : Nat) (h : (step t i 
 ```
 
 - Implemented by: `native.turn.step`
-- Caught by: `turn-law-settle-on-done`
+- Caught by: `turn-law-settle-on-done`, `turn-law-answer-settles`
 
 ### `Calculus.Turn.interrupt_ends`
 
@@ -1388,6 +1388,61 @@ interrupt_ends (t : State α κ) (limit : Nat) (h : t.phase ≠ .idle) : step t 
 - Implemented by: `native.turn.step`
 - Caught by: `turn-law-interrupt-holds`
 
+### `Calculus.Turn.asking_needs_ask`
+
+The phase `asking c k` is entered only by the pre-tool site's `ask` while `c` is judged under `k`, and only that answer asks the operator.
+
+```lean
+asking_needs_ask (t : State α κ) (i : Input α κ) (limit : Nat) (c : α) (k : κ) (h : (step t i limit).1.phase = .asking c k) : (t.phase = .judging c k ∧ i = .judged k .ask) ∨ t.phase = .asking c k
+```
+
+- Implemented by: `native.turn.step`
+- Caught by: `turn-law-other-verdict`, `turn-law-expired-asks`
+
+### `Calculus.Turn.approval_names_its_call`
+
+An answer for another token, or in any phase but `asking _ k`, changes nothing.
+
+```lean
+approval_names_its_call (t : State α κ) (k : κ) (ok : Bool) (limit : Nat) (h : ∀ c, t.phase ≠ .asking c k) : step t (.answered k ok) limit = (t, .reject)
+```
+
+- Implemented by: `native.turn.step`
+- Caught by: `turn-law-reject-moves`, `turn-law-asking-any-token`
+
+### `Calculus.Turn.approval_spent`
+
+An approval is spent: the call it dispatches is running, and nothing more dispatches from there, whatever comes next, nor does the same approval dispatch again.
+
+```lean
+approval_spent (t : State α κ) (k : κ) (limit : Nat) (c : α) (i : Input α κ) (h : (step t (.answered k true) limit).2 = .dispatch c) : (step t (.answered k true) limit).1.phase = .running c ∧ (step (step t (.answered k true) limit).1 i limit).2 ≠ .dispatch c ∧ step (step t (.answered k true) limit).1 (.answered k true) limit = ((step t (.answered k true) limit).1, .reject)
+```
+
+- Implemented by: `native.turn.step`
+- Caught by: `turn-law-answer-settles`, `turn-law-approval-kept`
+
+### `Calculus.Turn.refused_answer_refuses`
+
+A refusal, the deadline and an interrupt each leave `asking c k` for the model or the end, never by a dispatch.
+
+```lean
+refused_answer_refuses (b : Nat) (c : α) (k : κ) (limit : Nat) : step ⟨.asking c k, b⟩ (.answered k false) limit = (⟨.model, b⟩, .refuse c) ∧ step ⟨.asking c k, b⟩ (.expired k) limit = (⟨.model, b⟩, .refuse c) ∧ step ⟨.asking c k, b⟩ .interrupt limit = (idle, .ended .interrupted)
+```
+
+- Implemented by: `native.turn.step`
+- Caught by: `turn-law-interrupt-holds`, `turn-law-refusal-dispatches`, `turn-law-asking-no-deadline`
+
+### `Calculus.Turn.approval_meets_nothing`
+
+An answer of the operator records nothing: it never records or releases a result, never settles or ends a turn for the stop site, and leaves the stop count alone. The rules read as met the same set of things after it as before (`Calculus.Approval.met_after`).
+
+```lean
+approval_meets_nothing (t : State α κ) (k : κ) (ok : Bool) (limit : Nat) : (step t (.answered k ok) limit).1.blocked = t.blocked ∧ (∀ c k', (step t (.answered k ok) limit).2 ≠ .record c k') ∧ (∀ c, (step t (.answered k ok) limit).2 ≠ .release c) ∧ (step t (.answered k ok) limit).2 ≠ .ended .settled ∧ (step t (.answered k ok) limit).2 ≠ .resume
+```
+
+- Implemented by: `native.turn.step`
+- Caught by: `turn-law-answer-settles`
+
 ### `Calculus.Turn.reach_inv`
 
 Every reachable turn keeps its invariant: the stop count is the resumes since the last end and within the bound, and a running or settling call was dispatched (and recorded) just before.
@@ -1396,7 +1451,7 @@ Every reachable turn keeps its invariant: the stop count is the resumes since th
 reach_inv {limit : Nat} {t : State α κ} {h : List (Output α κ)} (r : Reach limit t h) : Inv limit t h
 ```
 
-- Caught by: `turn-law-count-from-zero`
+- Caught by: `turn-law-count-from-zero`, `turn-law-expired-asks`, `turn-law-approval-kept`
 
 ### `Calculus.Turn.release_needs_record`
 
@@ -1556,10 +1611,10 @@ land_call {s : State α κ} {pos : Nat} {n : Turn.State α κ} {o o' : Turn.Outp
 
 ### `Calculus.Batch.dispatch_needs_pass`
 
-A call runs only after the pre-tool site passed that very call, under the token of its own wait.
+A call runs only after the pre-tool site passed that very call, or the operator approved it while it was asked about, under the token of its own wait.
 
 ```lean
-dispatch_needs_pass (s : State α κ) (pos : Nat) (i : Turn.Input α κ) (limit : Nat) (c : α) (h : (step s (.call pos i) limit).2 = .call (.dispatch c)) : ∃ k, s.slots pos = .live (.judging c k) ∧ i = .judged k .pass
+dispatch_needs_pass (s : State α κ) (pos : Nat) (i : Turn.Input α κ) (limit : Nat) (c : α) (h : (step s (.call pos i) limit).2 = .call (.dispatch c)) : ∃ k, (s.slots pos = .live (.judging c k) ∧ i = .judged k .pass) ∨ (s.slots pos = .live (.asking c k) ∧ i = .answered k true)
 ```
 
 - Implemented by: `native.batch.step`
@@ -1567,10 +1622,10 @@ dispatch_needs_pass (s : State α κ) (pos : Nat) (i : Turn.Input α κ) (limit 
 
 ### `Calculus.Batch.refuse_cause`
 
-A call's machine refuses only a call being judged, by a deny or its deadline.
+A call's machine refuses only a call being judged or asked about: by a deny or its deadline, or by the operator's refusal or the deadline.
 
 ```lean
-refuse_cause (t : Turn.State α κ) (i : Turn.Input α κ) (limit : Nat) (c : α) (h : (Turn.step t i limit).2 = .refuse c) : ∃ k, t.phase = .judging c k ∧ (i = .judged k .deny ∨ i = .expired k)
+refuse_cause (t : Turn.State α κ) (i : Turn.Input α κ) (limit : Nat) (c : α) (h : (Turn.step t i limit).2 = .refuse c) : ∃ k, (t.phase = .judging c k ∧ (i = .judged k .deny ∨ i = .expired k)) ∨ (t.phase = .asking c k ∧ (i = .answered k false ∨ i = .expired k))
 ```
 
 
@@ -1579,7 +1634,7 @@ refuse_cause (t : Turn.State α κ) (i : Turn.Input α κ) (limit : Nat) (c : α
 A call is answered only by its recorded result or by the refusal of a call being judged (a deny or its deadline): the result of a call never reaches the model before it was recorded.
 
 ```lean
-answered_cause (s : State α κ) (pos : Nat) (i : Turn.Input α κ) (limit : Nat) (c : α) (h : (step s (.call pos i) limit).2 = .answered c) : (∃ k, s.slots pos = .live (.settling c k) ∧ i = .recorded c) ∨ (∃ k, s.slots pos = .live (.judging c k) ∧ (i = .judged k .deny ∨ i = .expired k))
+answered_cause (s : State α κ) (pos : Nat) (i : Turn.Input α κ) (limit : Nat) (c : α) (h : (step s (.call pos i) limit).2 = .answered c) : (∃ k, s.slots pos = .live (.settling c k) ∧ i = .recorded c) ∨ (∃ k, s.slots pos = .live (.judging c k) ∧ (i = .judged k .deny ∨ i = .expired k)) ∨ (∃ k, s.slots pos = .live (.asking c k) ∧ (i = .answered k false ∨ i = .expired k))
 ```
 
 - Implemented by: `native.batch.step`
@@ -1612,7 +1667,7 @@ undecided_never_passes (s : State α κ) (pos : Nat) (i : Turn.Input α κ) (lim
 From a call being judged every input is rejected, asks the operator about it, dispatches it, answers it with a refusal, or ends the step by an interrupt: the model is never asked again with the call unanswered, and the wait's deadline refuses it.
 
 ```lean
-every_call_answered (s : State α κ) (pos : Nat) (c : α) (k : κ) (i : Turn.Input α κ) (limit : Nat) (hg : ¬(s.size = 0 ∨ maxCalls < s.size ∨ s.size ≤ pos)) (hs : s.slots pos = .live (.judging c k)) : (step s (.call pos i) limit = (s, .reject) ∨ step s (.call pos i) limit = (s.put pos (.live (.judging c k)), .call (.askOperator c k)) ∨ step s (.call pos i) limit = (s.put pos (.live (.running c)), .call (.dispatch c)) ∨ step s (.call pos i) limit = (s.put pos (.answered c), .answered c) ∨ step s (.call pos i) limit = (empty, .ended .interrupted)) ∧ step s (.call pos (.expired k)) limit = (s.put pos (.answered c), .answered c)
+every_call_answered (s : State α κ) (pos : Nat) (c : α) (k : κ) (i : Turn.Input α κ) (limit : Nat) (hg : ¬(s.size = 0 ∨ maxCalls < s.size ∨ s.size ≤ pos)) (hs : s.slots pos = .live (.judging c k)) : (step s (.call pos i) limit = (s, .reject) ∨ step s (.call pos i) limit = (s.put pos (.live (.asking c k)), .call (.askOperator c k)) ∨ step s (.call pos i) limit = (s.put pos (.live (.running c)), .call (.dispatch c)) ∨ step s (.call pos i) limit = (s.put pos (.answered c), .answered c) ∨ step s (.call pos i) limit = (empty, .ended .interrupted)) ∧ step s (.call pos (.expired k)) limit = (s.put pos (.answered c), .answered c)
 ```
 
 - Implemented by: `native.batch.step`
@@ -2503,6 +2558,257 @@ credit_is_gate (p : Producer) (h : credits p = true) : p = .gate
 
 - Implemented by: `native.run.credits`
 - Caught by: `run-law-command-credits`
+
+## What proceeds, what asks, what an operator's answer can do: a mode only adds questions, a rule's deny stays, an owed step allowed once stays owed
+
+From `proofs/Calculus/Approval.lean`.
+
+### `Calculus.Approval.auto_is_standing`
+
+In auto mode an effect inside the sandbox keeps its declared standing.
+
+```lean
+auto_is_standing (c : Class) (s : Standing) (h : c ≠ .outside) : standing .auto c s = s
+```
+
+- Implemented by: `native.approval.standing`
+- Caught by: `approval-law-auto-asks`
+
+### `Calculus.Approval.mode_never_loosens`
+
+A mode can only add questions.
+
+```lean
+mode_never_loosens (m : Mode) (c : Class) (s : Standing) : Decision.join s.decision (standing m c s).decision = (standing m c s).decision
+```
+
+- Implemented by: `native.approval.standing`
+- Caught by: `approval-law-mode-loosens`
+
+### `Calculus.Approval.outside_always_asks`
+
+`outside` is never held.
+
+```lean
+outside_always_asks (m : Mode) (s : Standing) : (standing m .outside s).decision ≠ .pass
+```
+
+- Implemented by: `native.approval.standing`
+- Caught by: `approval-law-outside-held`
+
+### `Calculus.Approval.foldl_deny`
+
+A deny stays a deny through every standing's decision.
+
+```lean
+foldl_deny (stands : List Standing) : stands.foldl (fun acc s => Decision.join acc s.decision) .deny = .deny
+```
+
+
+### `Calculus.Approval.rule_deny_stays`
+
+No standing and no mode changes a rule's deny.
+
+```lean
+rule_deny_stays (stands : List Standing) (present : Bool) : need .deny stands present = .deny
+```
+
+- Implemented by: `native.approval.need`
+- Caught by: `approval-law-need-ignores-site`
+
+### `Calculus.Approval.foldl_pass_iff`
+
+The fold passes exactly when it started on a pass and every standing is held.
+
+```lean
+foldl_pass_iff (stands : List Standing) (site : Decision) : stands.foldl (fun acc s => Decision.join acc s.decision) site = .pass ↔ site = .pass ∧ ∀ s ∈ stands, s = .held
+```
+
+
+### `Calculus.Approval.need_pass_iff`
+
+A call passes exactly when its site passed and every effect it needs is held.
+
+```lean
+need_pass_iff (site : Decision) (stands : List Standing) (present : Bool) : need site stands present = .pass ↔ site = .pass ∧ ∀ s ∈ stands, s = .held
+```
+
+- Implemented by: `native.approval.need`
+- Caught by: `approval-law-need-ignores-site`
+
+### `Calculus.Approval.no_operator_never_asks`
+
+With no operator, a question is a deny.
+
+```lean
+no_operator_never_asks (site : Decision) (stands : List Standing) : need site stands false ≠ .ask
+```
+
+- Implemented by: `native.approval.need`
+- Caught by: `approval-law-need-ignores-site`, `approval-law-asks-without-operator`
+
+### `Calculus.Approval.approval_never_lifts_deny`
+
+An answer never changes a rule's deny.
+
+```lean
+approval_never_lifts_deny (a : Option Answer) : settle .deny a = .deny
+```
+
+- Implemented by: `native.approval.settle`
+- Caught by: `approval-law-settle-deny-once`
+
+### `Calculus.Approval.pass_needs_answer`
+
+An `ask` passes exactly on `once` or `session`: no answer, a refusal or a dismissal never passes.
+
+```lean
+pass_needs_answer (a : Option Answer) : settle .ask a = .pass ↔ a = some .once ∨ a = some .session
+```
+
+- Implemented by: `native.approval.settle`
+- Caught by: `approval-law-settle-none`
+
+### `Calculus.Approval.settle_only_asks`
+
+An answer passes only an `ask`: a pass or a deny is the same after it.
+
+```lean
+settle_only_asks (d : Decision) (a : Option Answer) (h : d ≠ .ask) : settle d a = d
+```
+
+- Implemented by: `native.approval.settle`
+- Caught by: `approval-law-settle-deny-once`
+
+### `Calculus.Approval.compound_never_covered`
+
+A command that is not one plain argv is covered by no approval.
+
+```lean
+compound_never_covered (g c : Reach) (words : List Nat) : covers g words c none = false
+```
+
+- Implemented by: `native.approval.covers`
+- Caught by: `approval-law-cover-compound`
+
+### `Calculus.Approval.empty_covers_nothing`
+
+With no session approval's words, nothing is covered.
+
+```lean
+empty_covers_nothing (g c : Reach) (a : Option (List Nat)) : covers g [] c a = false
+```
+
+- Implemented by: `native.approval.covers`
+- Caught by: `approval-law-cover-compound`, `approval-law-cover-empty`
+
+### `Calculus.Approval.isPrefix_iff`
+
+`isPrefix` says the first list is the front of the second.
+
+```lean
+isPrefix_iff (a b : List Nat) : isPrefix a b = true ↔ ∃ rest, b = a ++ rest
+```
+
+- Caught by: `approval-law-cover-fewer-words`
+
+### `Calculus.Approval.cover_is_prefix`
+
+An approval covers an argv only if its words are a non-empty prefix of it, word for word.
+
+```lean
+cover_is_prefix (g c : Reach) (words argv : List Nat) (h : covers g words c (some argv) = true) : words ≠ [] ∧ ∃ rest, argv = words ++ rest
+```
+
+- Implemented by: `native.approval.covers`
+- Caught by: `approval-law-cover-reach`, `approval-law-cover-empty`
+
+### `Calculus.Approval.cover_same_reach`
+
+An approval covers only a call of the reach it was given for: network does not cover outside.
+
+```lean
+cover_same_reach (g c : Reach) (words : List Nat) (argv : Option (List Nat)) (h : covers g words c argv = true) : g = c
+```
+
+- Implemented by: `native.approval.covers`
+- Caught by: `approval-law-cover-compound`, `approval-law-cover-reach`, `approval-law-cover-empty`
+
+### `Calculus.Approval.isPrefix_take`
+
+The first `n` words of a command are a prefix of it.
+
+```lean
+isPrefix_take (l : List Nat) (n : Nat) : isPrefix (l.take n) l = true
+```
+
+- Caught by: `approval-law-cover-fewer-words`
+
+### `Calculus.Approval.cover_includes_its_call`
+
+The approval recorded from an answer on a call, its first `n ≥ 1` words, covers that call.
+
+```lean
+cover_includes_its_call (g : Reach) (argv : List Nat) (n : Nat) (h : 0 < n) (hn : argv ≠ []) : covers g (argv.take n) g (some argv) = true
+```
+
+- Implemented by: `native.approval.covers`
+- Caught by: `approval-law-cover-fewer-words`
+
+### `Calculus.Approval.approval_meets_nothing`
+
+An answer records no witness: the requirement is met after it exactly when it was before.
+
+```lean
+approval_meets_nothing (met : Bool) (a : Option Answer) : metAfter met a = met
+```
+
+- Implemented by: `native.approval.met_after`
+- Caught by: `approval-law-answer-witness`
+
+### `Calculus.Approval.approve_never_clears`
+
+An approval never clears an owed step.
+
+```lean
+approve_never_clears (s : Owed) (a : Option Answer) : settled (approve s a) = settled s
+```
+
+- Implemented by: `native.approval.approve`
+- Caught by: `approval-law-approve-clears`
+
+### `Calculus.Approval.passed_owed_not_settled`
+
+A passed step is settled only if its rule has since been met: a step the operator allowed once and the rule did not meet is still owed.
+
+```lean
+passed_owed_not_settled (met : Bool) : settled (renew .passed met) = true → met = true
+```
+
+- Implemented by: `native.approval.settled`
+- Caught by: `approval-law-passed-settles`
+
+### `Calculus.Approval.passed_dropped_only_met`
+
+A passed step is dropped only by being met.
+
+```lean
+passed_dropped_only_met (met : Bool) : renew .passed met = .clear ↔ met = true
+```
+
+- Implemented by: `native.approval.renew`
+- Caught by: `approval-law-passed-settles`
+
+### `Calculus.Approval.allowed_once_stays_owed`
+
+Allowing an owed step once leaves it owed and, judged again with no approval, owed until met.
+
+```lean
+allowed_once_stays_owed (met : Bool) : settled (renew (approve .owing (some .once)) met) = true → met = true
+```
+
+- Implemented by: `native.approval.approve`
+- Caught by: `approval-law-approve-clears`, `approval-law-passed-settles`
 
 ## Retrying a failed model request: only before the response, three attempts, only where the provider did not start the work
 
@@ -6824,6 +7130,15 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `listing.each` | `Calculus.Enumerates` | `Writfold.Core.Conform.each_implements` |
 | `miss.propose` | `Calculus.nameable` | `Writfold.Core.Conform.propose_implements` |
 | `native.admit` | `Calculus.admitCall` | `Writfold.Core.Conform.admit_implements` |
+| `native.approval.approve` | `Calculus.Approval.approve` | `Writfold.Core.Conform.approval_approve_implements` |
+| `native.approval.covers` | `Calculus.Approval.covers` | `Writfold.Core.Conform.approval_covers_implements` |
+| `native.approval.decision` | `Calculus.Approval.Standing.decision` | `Writfold.Core.Conform.approval_decision_implements` |
+| `native.approval.met_after` | `Calculus.Approval.metAfter` | `Writfold.Core.Conform.approval_met_after_implements` |
+| `native.approval.need` | `Calculus.Approval.need` | `Writfold.Core.Conform.approval_need_implements` |
+| `native.approval.renew` | `Calculus.Approval.renew` | `Writfold.Core.Conform.approval_renew_implements` |
+| `native.approval.settle` | `Calculus.Approval.settle` | `Writfold.Core.Conform.approval_settle_implements` |
+| `native.approval.settled` | `Calculus.Approval.settled` | `Writfold.Core.Conform.approval_settled_implements` |
+| `native.approval.standing` | `Calculus.Approval.standing` | `Writfold.Core.Conform.approval_standing_implements` |
 | `native.batch.step` | `Calculus.Batch.step` | `Writfold.Core.Conform.batch_step_implements` |
 | `native.budget.child` | `Calculus.Budget.child` | `Writfold.Core.Conform.budget_child_spec` |
 | `native.budget.none` | `Calculus.Budget.root` | `Writfold.Core.Conform.budget_none_spec` |
@@ -7124,6 +7439,7 @@ and the theorem that says what the absent key does.
 | `invoke.first_unmet` | names the lowest unmet need, the refusal's index; prepare decides (first_unmet_spec) |
 | `miss.accept` | whether an accepted alias proposal writes: miss::propose (linked) rechecked, under the target's pin, by cases over the owner (apply_iff, retry_iff) |
 | `miss.found` | the scan of the first five hits inside miss::propose, linked through it (found_spec) |
+| `native.approval.prefix` | whether a session approval's words begin a command, covers' word comparison; proved inside covers_implements (approval_prefix_implements) |
 | `native.batch.call` | batch::step for an event of one call; proved inside batch_step_implements (batch_call_spec) |
 | `native.batch.delegate` | batch::step moving one call by turn::step and landing it at its position; proved inside batch_step_implements (batch_delegate_spec) |
 | `native.batch.empty` | the batch with no step in progress; proved inside batch_step_implements (batch_empty_spec) |
@@ -7141,6 +7457,7 @@ and the theorem that says what the absent key does.
 | `native.splice.occurs` | whether the needle occurs at one position, a step of batch::apply_all's search; proved inside apply_all_implements (splice_occurs_spec) |
 | `native.turn.CallId` | a host-assigned call identity, a u64 the kernel compares and never interprets |
 | `native.turn.Consult` | a host-assigned token of one wait on a site, a u64 the kernel compares and never interprets |
+| `native.turn.asking` | turn::step while the operator is asked about a call; proved inside step_implements |
 | `native.turn.at` | the same turn in another phase, a record update inside turn::step; proved inside step_implements |
 | `native.turn.ended` | the idle turn and its end, one answer of turn::step; proved inside step_implements |
 | `native.turn.idle` | turn::step with nothing in progress; proved inside step_implements |

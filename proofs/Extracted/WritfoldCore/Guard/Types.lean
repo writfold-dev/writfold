@@ -38,14 +38,6 @@ inductive guard.Decision where
 | Deny : guard.Decision
 | Ask : guard.Decision
 
-/-- [writfold_core::guard::Mode]
-    Source: 'crates/writfold-core/src/guard.rs', lines 129:0-132:1
-    Visibility: public -/
-@[discriminant isize]
-inductive guard.Mode where
-| Enforce : guard.Mode
-| Audit : guard.Mode
-
 /-- [writfold_core::guard::Repeat]
     Source: 'crates/writfold-core/src/guard.rs', lines 205:0-211:1
     Visibility: public -/
