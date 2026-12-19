@@ -6,13 +6,13 @@
 //! After each main turn, a context that has reached the limit asks for a
 //! compaction (`native::compact::due`, proved; a zero limit never does).
 use crate::{
+    cancels::Cancels,
     core_policy::CorePolicy,
     session::{self, Where},
 };
 use std::io;
 use std::sync::{
     Arc,
-    atomic::{AtomicBool, Ordering},
     mpsc::{self, Receiver, RecvTimeoutError, Sender},
 };
 use std::thread::JoinHandle;
@@ -38,17 +38,17 @@ pub enum Msg {
 
 /// How the worker makes its model, inside its own thread, and the flag
 /// that stops a request in flight.
-pub type Make = Box<dyn FnOnce() -> Result<(Box<dyn Model>, Arc<AtomicBool>), String> + Send>;
+pub type Make = Box<dyn FnOnce() -> Result<(Box<dyn Model>, Arc<Cancels>), String> + Send>;
 
 /// What the worker hands back when it is up.
-type Started = Result<(Arc<AtomicBool>, Arc<crate::tools::run::stops::Stops>), String>;
+type Started = Result<(Arc<Cancels>, Arc<crate::tools::run::stops::Stops>), String>;
 
 /// A running session.
 pub struct Live {
     pub to: Sender<Msg>,
     pub views: Receiver<Vec<View>>,
-    /// Setting it ends the request in flight within a fraction of a second.
-    pub cancel: Arc<AtomicBool>,
+    /// Per agent: stopping one ends its request in flight and no other's.
+    pub cancel: Arc<Cancels>,
     /// The running commands, stoppable from the terminal's thread while
     /// the engine's is blocked in one (#529).
     pub stops: Arc<crate::tools::run::stops::Stops>,
@@ -151,8 +151,8 @@ fn work(
         }
         match from.recv_timeout(IDLE) {
             Ok(Msg::Event(event)) => {
-                if matches!(event, Event::Prompt { .. } | Event::Interrupt { .. }) {
-                    cancel.store(false, Ordering::Relaxed);
+                if let Event::Prompt { agent, .. } | Event::Interrupt { agent } = &event {
+                    cancel.settle(*agent);
                 }
                 driver.push(event);
             }

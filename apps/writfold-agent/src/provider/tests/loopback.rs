@@ -71,3 +71,40 @@ fn complete(raw: &[u8]) -> bool {
         .unwrap_or(0);
     body.len() >= want
 }
+
+/// A server that answers every request at once, except one that contains
+/// `stuck`: that one is accepted and never answered.
+pub fn serve_but_stick(reply: &str) -> String {
+    let Ok(listener) = TcpListener::bind("127.0.0.1:0") else {
+        return String::new();
+    };
+    let base = listener
+        .local_addr()
+        .map(|at| format!("http://{at}"))
+        .unwrap_or_default();
+    let reply = reply.to_owned();
+    std::thread::spawn(move || {
+        while let Ok((mut socket, _)) = listener.accept() {
+            let reply = reply.clone();
+            std::thread::spawn(move || {
+                let mut raw = Vec::new();
+                let mut chunk = [0u8; 4096];
+                while let Ok(n) = socket.read(&mut chunk) {
+                    raw.extend_from_slice(&chunk[..n]);
+                    if n == 0 || complete(&raw) {
+                        break;
+                    }
+                }
+                if String::from_utf8_lossy(&raw).contains("stuck") {
+                    std::thread::sleep(std::time::Duration::from_secs(20));
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(400));
+                let head = "HTTP/1.1 200 X\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n";
+                let _ = socket.write_all(head.as_bytes());
+                let _ = socket.write_all(reply.as_bytes());
+            });
+        }
+    });
+    base
+}

@@ -13,8 +13,9 @@
 //!
 //! Retry admission is a decision with a stated law (`retry.rs`); its Lean
 //! proof is filed as writfold-dev/writfold#541.
+use crate::cancels::Cancels;
 use serde_json::{Value, json};
-use std::sync::{Arc, atomic::AtomicBool};
+use std::sync::Arc;
 use writfold_harness::{
     event::Released,
     id::AgentId,
@@ -45,7 +46,7 @@ pub struct OpenAi {
     pub endpoint: Endpoint,
     pub model: String,
     history: history::History,
-    cancel: Arc<AtomicBool>,
+    cancels: Arc<Cancels>,
 }
 
 impl OpenAi {
@@ -71,13 +72,14 @@ impl OpenAi {
             endpoint,
             model,
             history: history::History::default(),
-            cancel: Arc::default(),
+            cancels: Arc::default(),
         }
     }
 
-    /// Setting this stops the request in flight within a fraction of a second.
-    pub fn canceller(&self) -> Arc<AtomicBool> {
-        self.cancel.clone()
+    /// Stopping an agent here ends its request in flight within a fraction
+    /// of a second, and no other agent's.
+    pub fn canceller(&self) -> Arc<Cancels> {
+        self.cancels.clone()
     }
 
     /// The request body for `agent`'s conversation as it stands.
@@ -114,7 +116,10 @@ impl Model for OpenAi {
 
     fn next(&mut self, agent: AgentId, released: &[Released]) -> Vec<ModelStep> {
         self.history.release(agent, released);
-        let got = match self.endpoint.post(&self.body(agent), &self.cancel) {
+        let got = match self
+            .endpoint
+            .post(&self.body(agent), &self.cancels.flag(agent))
+        {
             Ok(got) => got,
             Err(why) => return self.failed(String::new(), &why),
         };
