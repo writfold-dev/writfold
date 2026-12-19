@@ -211,5 +211,10 @@ None for the owner.
 - 2026-12-19: Drafted from the review in
   [#704](https://github.com/writfold-dev/writfold/issues/704) after reading
   `guard/ledger.rs`, `guard/require/saw.rs` and the harness's skill sites on
-  `main`. Accepted under the owner's standing policy; not yet reviewed by
-  the owner. Nothing is implemented.
+  `main`. Accepted under the owner's standing policy. Nothing is
+  implemented.
+- 2026-12-19: Owner decision: accepted as written. The owner chose to
+  strike the direction RFC's host-satisfied whole read instead of building
+  it ([#726](https://github.com/writfold-dev/writfold/issues/726)), so a
+  guideline owed before an effect is a declared skill, and the host's load
+  and a whole read of its file are the one fact this RFC defines.

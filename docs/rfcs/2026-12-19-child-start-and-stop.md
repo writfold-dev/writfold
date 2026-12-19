@@ -190,4 +190,8 @@ None for the owner.
   [#704](https://github.com/writfold-dev/writfold/issues/704) after reading
   the plugin's registrations, `guard/rule_check.rs` and
   `guard/require/saw.rs` on `main`. Accepted under the owner's standing
-  policy; not yet reviewed by the owner. Nothing is implemented.
+  policy. Nothing is implemented.
+- 2026-12-19: Owner decision: accepted as written. Asked under the
+  [flows RFC](2026-12-19-flows.md) whether any row must not hold for some
+  kind of child, the owner answered none, so nothing here gains an
+  exemption by actor.

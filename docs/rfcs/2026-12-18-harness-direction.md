@@ -5,7 +5,7 @@ status: accepted
 implementation: in-progress
 authors: [Fable]
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-19
 issue: "https://github.com/writfold-dev/writfold/issues/450"
 milestone: "Harness 1: a mediated turn"
 supersedes: []
@@ -316,11 +316,11 @@ sites, under a closed posture.
 over the session ledger and the KB.
 
 - Met: X passes. Nothing is shown.
-- Unmet and **host-satisfiable** (load a skill, read a whole file within the
-  read grants, run a `kb find`): the host does it now as its own recorded
-  call, injects what it returned, and refuses X **once**. The model wrote X
-  before it had the required context; it now has it and decides again. Cost:
-  one model step, no operator action.
+- Unmet and **host-satisfiable** (a load of a declared skill, the one case
+  the kernel has: `native::policy::Need`): the host does it now as its own
+  recorded call, injects what it returned, and refuses X **once**. The
+  model wrote X before it had the required context; it now has it and
+  decides again. Cost: one model step, no operator action.
 - Unmet and not host-satisfiable (a gate, an attestation, a plan step):
   X is refused with what is owed and the exact next command.
 - Unknown (a record that cannot be read): the rule's action, never a pass.
@@ -387,16 +387,17 @@ becomes a question to the operator. A pass prints nothing.
 
 "Restore the 5 ms default, have a reviewer check it, commit."
 
-1. `session-start`: the packet, the run and the flow's `rust` skill are
+1. `session-start`: the packet, the run and the flow's generated text are
    injected. The ledger opens.
 2. `prompt-submit`: `kb find timeout default` runs; three rows are injected.
 3. `model-request`: the request is recorded as cut.
 4. `pre-tool` `read src/config.rs`: passes silently. `post-tool`: ledger
    line with the file's digest and range; the result is released with its
    trailer.
-5. `pre-tool` `edit src/config.rs`: the rule *guidelines-first* owes a whole
-   read of `docs/rust.md`. Host-satisfiable: the host reads it, records the
-   read, injects it and refuses the edit once.
+5. `pre-tool` `edit src/config.rs`: the rule *guidelines-first* owes the
+   declared skill `rust`, whose instruction file is `docs/rust.md`, at its
+   current bytes. Host-satisfiable: the host loads the skill, records the
+   load with its digest, injects the text and refuses the edit once.
 6. The model re-issues the edit. `pre-tool` passes; `post-tool` records the
    bytes before and after.
 7. `subagent-start` `reviewer`: grants narrowed to read-only; the child's
@@ -637,3 +638,19 @@ in-process subagents work (#458 after #478). Verus was dropped (owner,
   in one step released in call order, witnesses are per agent, write is
   lent to one agent per tree. `edit` refuses reserved places and `read`
   refuses a misread range (#522). Tool gaps are #533 to #536.
+- 2026-12-19: Owner decision on
+  [#726](https://github.com/writfold-dev/writfold/issues/726): strike the
+  host-satisfied whole read. "Requirements are data" and step 5 of the
+  worked example said the host could satisfy a rule that owes a whole read
+  of a file, and could run a `kb find`, as prerequisites of a call. The
+  kernel has one host-satisfiable need, a load of a declared skill
+  (`native::policy::Need`, `host_satisfiable_iff`), and it stays that way.
+  The example's guideline is now a declared skill whose instruction file
+  is that file: by the
+  [skill witness](2026-12-19-skill-load-witness.md) the host's load and a
+  whole read of the file are the same fact. A lookup for the names in a
+  prompt is the `prompt-submit` site's (#473), not a prerequisite of a
+  call. `Need::WholeRead` is not built. Step 1 no longer loads that skill
+  at session start: a flow has no start table
+  ([flows RFC](2026-12-19-flows.md)), so the skill is loaded when the first
+  effect that owes it is refused, which is step 5.

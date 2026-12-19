@@ -204,15 +204,30 @@ sessions leave the same marks through the shared site code.
 
 ## Unresolved questions
 
+None open.
+
 1. **Owner:** should the guard log's counts be exportable as a small tracked
-   summary, so two hosts can be compared? *Default: no. The log is local by
-   design; each host runs `guard log`.* The field flow's evidence was per
-   host too, and its one cross-host review stopped being run.
+   summary, so two hosts can be compared? *Answered on 19 December 2026:
+   no. The log is local by design; each host runs `guard log`.* The field
+   flow's evidence was per host too, and its one cross-host review stopped
+   being run.
 
 ## Decision log
 
 - 2026-12-19: Drafted from the review in
   [#704](https://github.com/writfold-dev/writfold/issues/704) after reading
   the plugin's registrations, `guard/seen.rs` and `guard/log.rs` on `main`.
-  Accepted under the owner's standing policy; not yet reviewed by the
-  owner. Nothing is implemented.
+  Accepted under the owner's standing policy. Nothing is implemented.
+- 2026-12-19: Owner decisions: accepted as written, with no cross-host
+  export. A second host is therefore not seen from the first; what closes
+  that is that each host reports and refuses for itself, over the same
+  tracked rules. The owner also asked that every gap of the review be
+  closed and not only reported, which meets the condition this RFC set for
+  two things it left out. The requirement word over the census
+  (Alternatives, first item) is reopened as
+  [#745](https://github.com/writfold-dev/writfold/issues/745)
+  (`sites.whole`, read at stop and from Git's hooks, with its own proof
+  obligations first). The self-test is run again by the session-start site
+  when the binary or the registrations changed
+  ([#746](https://github.com/writfold-dev/writfold/issues/746)); a schedule
+  and a daemon stay declined.
