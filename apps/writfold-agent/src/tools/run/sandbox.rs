@@ -5,7 +5,8 @@
 //! hidden, there is no network unless granted, and the command and all its
 //! descendants live in their own process namespace, so stopping the
 //! sandbox stops every one of them. This is containment, not proof: the
-//! kernel and bubblewrap are trusted, not checked.
+//! kernel and bubblewrap are trusted, not checked. A filter on system calls
+//! ([`super::seccomp`], #649) denies the ones a build never needs.
 use std::path::Path;
 use std::process::{Command, Stdio};
 
@@ -69,6 +70,21 @@ pub fn resolve(named: &str, home: Option<&Path>) -> Result<std::path::PathBuf, S
     Ok(real)
 }
 
+/// The sandbox with the system-call filter loaded (#649): bubblewrap reads
+/// the program from a file descriptor, which a shell opens and leaves to
+/// `exec`. With no filter for this machine the sandbox runs as it is.
+fn filtered(cmd: Command) -> Command {
+    let Some(file) = super::seccomp::file() else {
+        return cmd;
+    };
+    let mut wrapped = Command::new("sh");
+    wrapped
+        .args(["-c", "exec bwrap --seccomp 9 \"$@\" 9<\"$0\""])
+        .arg(file)
+        .args(cmd.get_args());
+    wrapped
+}
+
 /// `sh -c line` in the sandbox, in `tree`.
 pub fn command(
     tree: &Path,
@@ -128,6 +144,7 @@ pub fn command(
     }
     cmd.args(["--setenv", "LANG", "C.UTF-8", "--setenv", "HOME", "/tmp"]);
     cmd.args(["/bin/sh", "-c", line]);
+    let mut cmd = filtered(cmd);
     cmd.stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());

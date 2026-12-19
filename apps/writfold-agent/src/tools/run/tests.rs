@@ -227,7 +227,8 @@ fn a_timeout_stops_every_descendant_and_an_exit_is_never_a_gate_result() -> Test
     assert_eq!(pass.receipt.record, None);
     assert!(pass.text.contains("not a gate result"), "{}", pass.text);
     // What the sandbox is not is stated in the result itself (#536).
-    assert!(pass.text.contains("no seccomp filter"), "{}", pass.text);
+    assert!(pass.text.contains("seccomp"), "{}", pass.text);
+    assert!(!pass.text.contains("owed"), "{}", pass.text);
     Ok(())
 }
 
@@ -415,3 +416,4 @@ fn measure_the_inventory_saving() -> TestResult {
 }
 
 mod roots_and_stops;
+mod seccomp_canaries;

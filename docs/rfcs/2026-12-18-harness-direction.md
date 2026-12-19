@@ -627,8 +627,8 @@ in-process subagents work (#458 after #478). Verus was dropped (owner,
   sandbox's process namespace. Landlock and seccomp directly would need
   `unsafe` (forbidden) or a new dependency; bubblewrap is an explicit
   native dependency like Git, probed at each call, and `run` refuses where
-  it does not work. No seccomp filter yet; stated as containment, not
-  proof. Grants: until #478 configures them, a session holds everything
+  it does not work. A seccomp denylist is loaded through
+  bubblewrap (#649); stated as containment, not proof. Grants: until #478 configures them, a session holds everything
   but network, delivery and publishing. A changed file moves its write
   generation, so an earlier read cannot be used to `edit` it.
 - 2026-12-18: Subagents and tools reviewed in the
