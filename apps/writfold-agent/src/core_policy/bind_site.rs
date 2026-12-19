@@ -6,10 +6,17 @@
 //! the check judges is the records, never what the report says. No such
 //! mode: nothing is required and nothing is recorded. Several: the spawn's
 //! return is refused, naming them, because a choice here would be a guess.
+//!
+//! Once filed, the mode's checks run over the report's own bytes with the
+//! evaluation `writfold kb deliver check` runs (#475): receipts are
+//! recorded as there, and what is not yet met (an attestation a person
+//! owes, a failed prose rule) is told to the parent with the report, never
+//! used to withhold it. A check that cannot run withholds the return: an
+//! undecided site never passes.
 use super::CorePolicy;
 use writfold_core::guard::Decision;
 use writfold_harness::{
-    site::Verdict,
+    site::{Injection, Verdict},
     tool::{Call, Outcome},
 };
 use writfold_kb::deliver::{DeliverVerb, candidate::Prepare as Report, mode};
@@ -30,7 +37,41 @@ fn mode_names(root: &std::path::Path) -> Vec<String> {
     names
 }
 
+/// The candidate `deliver prepare` filed: `.../deliveries/ID/candidate.md`.
+fn candidate_of(text: &str) -> Result<String, String> {
+    (text.lines())
+        .find_map(|line| {
+            let rest = line.split("/deliveries/").nth(1)?;
+            rest.split('/').next().map(str::to_owned)
+        })
+        .ok_or_else(|| "deliver prepare named no candidate".to_owned())
+}
+
+/// The most of the checks' report the parent is told, in characters.
+const SHOWN: usize = 4_000;
+
 impl CorePolicy {
+    /// The checks over the filed report, as `deliver check` runs them. What
+    /// they find unmet is told to the parent beside the report.
+    fn checked(&self, candidate: &str) -> Result<Option<Injection>, String> {
+        let done = writfold_kb::deliver::site::check(
+            &self.ws.root,
+            &self.cwd,
+            &self.session,
+            (candidate, self.run.as_deref()),
+            Some(self.now()),
+        )?;
+        if done.ready {
+            return Ok(None);
+        }
+        let report: String = done.text.trim_end().chars().take(SHOWN).collect();
+        Ok(Some(Injection {
+            source: "subagent-return".into(),
+            text: format!("the report is not ready under its delivery mode:\n{report}"),
+            required: false,
+        }))
+    }
+
     /// The modes whose `invocation.bound` accepts reports of `profile`.
     fn modes_for(&self, profile: &str) -> Vec<String> {
         (mode_names(&self.ws.root).into_iter())
@@ -79,9 +120,11 @@ impl CorePolicy {
             ),
             _ => self.bind(&(mode, &invocation), report, call),
         };
-        match bound {
-            Ok(note) => Verdict {
+        match bound.and_then(|(note, candidate)| self.checked(&candidate).map(|said| (note, said)))
+        {
+            Ok((note, said)) => Verdict {
                 record: recorded.record.map(|record| format!("{record}; {note}")),
+                injected: said.into_iter().collect(),
                 ..recorded
             },
             Err(why) => Verdict::deny(
@@ -101,7 +144,7 @@ impl CorePolicy {
         (mode, invocation): &(&String, &String),
         report: &str,
         call: &Call,
-    ) -> Result<String, String> {
+    ) -> Result<(String, String), String> {
         let Some(run) = self.run.clone() else {
             return Err("this session has no run to record the report in".into());
         };
@@ -136,9 +179,11 @@ impl CorePolicy {
         let done = writfold_kb::run(&request);
         let _ = std::fs::remove_dir_all(&work);
         match done {
-            Ok(out) if out.exit == 0 => Ok(format!(
-                "report bound to invocation {invocation} in mode {mode}"
-            )),
+            Ok(out) if out.exit == 0 => {
+                let candidate = candidate_of(&out.text)?;
+                let note = format!("report bound to invocation {invocation} in mode {mode}");
+                Ok((note, candidate))
+            }
             Ok(out) => Err(out.text.trim().to_owned()),
             Err(why) => Err(why.to_string()),
         }
