@@ -29,6 +29,7 @@ for the dependency rules, proof obligations and how to add an application.
 - `apps/writfold/`: standalone Core (`kb`) and its integration tests.
 - `apps/writfold-agent/`: development console over the same KB library, plus
   PTY and terminal cell tests. It is not in the Core installer.
+- `crates/writfold-fetch/`: the one fetch path (allowlist, robots.txt, caps, judged redirects, snapshot store) that the crawler and the agent's `web` tool share (#677).
 - `apps/writfold-crawl/`: the crawler (seeds, allowlist, robots.txt, size and time caps, `--world`,
   `--offline`, store writes, `report.json`); it shares the snapshot format,
   citations and decisions with the KB and never reads one. It is, with the agent, the only application that links an HTTP client.

@@ -6,10 +6,10 @@
 //!   "responses": { "https://example.org/spec/v2":
 //!     { "status": 200, "body": "text", "media_type": "text/html", "etag": "\"a1\"" } } }
 //! ```
-use crate::fetch::{Fetch, Got, Reply};
-use crate::url;
 use serde::Deserialize;
 use std::collections::BTreeMap;
+use writfold_fetch::fetch::{Fetch, Got, Reply};
+use writfold_fetch::url;
 use writfold_sources::instant;
 
 #[derive(Deserialize)]

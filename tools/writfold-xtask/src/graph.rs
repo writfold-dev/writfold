@@ -144,7 +144,7 @@ fn walk<'a>(
         issue(diagnostics, "tls", owner, name);
     }
     network(owner, name, diagnostics);
-    let platform = owner == "writfold-crawl" && http_closure(name);
+    let platform = matches!(owner, "writfold-crawl" | "writfold-fetch") && http_closure(name);
     if sqlite_closure(name)
         && !platform
         && !matches!(
@@ -205,9 +205,15 @@ fn walk<'a>(
 }
 
 fn network(owner: &str, name: &str, diagnostics: &mut Vec<Value>) {
-    if network_closure(name) && !matches!(owner, "writfold-agent" | "writfold-crawl") {
-        let why =
-            format!("{name} is a network client, admitted only for the agent and the crawler");
+    if network_closure(name)
+        && !matches!(
+            owner,
+            "writfold-agent" | "writfold-crawl" | "writfold-fetch"
+        )
+    {
+        let why = format!(
+            "{name} is a network client, admitted only for the agent, the crawler and their fetch crate"
+        );
         issue(diagnostics, "network-dependency", owner, &why);
     }
 }
