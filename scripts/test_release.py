@@ -541,8 +541,14 @@ class Assets(unittest.TestCase):
     def test_each_product_has_a_binary_and_a_checksum_in_order(self):
         names = self.release.release_files()
         self.assertEqual(names, ["writfold-x86_64-linux-musl", "writfold-x86_64-linux-musl.sha256",
-                                 "writfold-crawl-x86_64-linux-musl", "writfold-crawl-x86_64-linux-musl.sha256"])
+                                 "writfold-crawl-x86_64-linux-musl", "writfold-crawl-x86_64-linux-musl.sha256",
+                                 "writfold-agent-x86_64-linux-musl", "writfold-agent-x86_64-linux-musl.sha256"])
         self.assertEqual(self.release.PRODUCTS["writfold-crawl"], self.release.CRAWL_ASSET)
+        self.assertEqual(self.release.PRODUCTS["writfold-agent"], self.release.AGENT_ASSET)
+
+    def test_the_harness_is_built_from_its_own_package_under_the_release_version(self):
+        manifest = (HERE.parent / "apps/writfold-agent/Cargo.toml").read_text()
+        self.assertIn("version.workspace = true", manifest)
 
     def test_a_checksum_file_is_what_sha256sum_checks(self):
         (self.dir / "writfold-crawl-x86_64-linux-musl").write_bytes(b"crawl")
@@ -582,7 +588,7 @@ class Assets(unittest.TestCase):
             self.release.smoke(path, "9.9.9")
         self.assertIn("--version", str(why.exception))
 
-    def test_cut_counts_a_build_done_only_with_the_crawler_too(self):
+    def test_cut_counts_a_build_done_only_with_the_extra_binaries_too(self):
         cut = engine(self.dir, extras=("writfold-y",))
         out = cut.build_dir(cut.head())
         out.mkdir(parents=True)
@@ -593,7 +599,7 @@ class Assets(unittest.TestCase):
             (out / name).write_text("x")
         self.assertIn("built", cut_mod.build_done(cut) or "")
 
-    def test_publish_uploads_both_binaries_and_checks_both_downloads(self):
+    def test_publish_uploads_every_binary_and_checks_every_download(self):
         release = self.release
         out = self.dir / "out"
         out.mkdir()

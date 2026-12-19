@@ -4,6 +4,21 @@
 
 Under Claude Code, Writfold's hooks are a guard: they judge the calls Claude Code shows them. In the harness every call goes through a site the engine cannot skip, and Core answers it in process under a closed posture: an undecided site never passes.
 
+## Installing it, and which Core formats it reads
+
+The command is `writfold-agent`; Core stays `writfold` and installs alone. The harness is the third asset of each release, `writfold-agent-x86_64-linux-musl` with its `.sha256`, built static from the same commit as Core and the crawler, and it carries the release's version ([install](install.md#the-harness)). It links the same `writfold-kb` crate as `writfold`, so it reads exactly the formats of the Core of its own release, and nothing else:
+
+| Format | Read by the harness for |
+|---|---|
+| `writfold-agent-profile/1` | spawn by profile (#531) |
+| `writfold-guard-rule/1`, `writfold-guard-site/1`, `writfold-guard/1` | the policy at every site |
+| `writfold-harness/1` | the binding of a host's tool names |
+| `writfold-policy-pin/1` | the pinned policy |
+| `writfold-plan-event/1`, `writfold-plan-event/2`, `writfold-plan-revision/1` | the plan and checkpoints |
+| `writfold-gate/1`, `writfold-gate-receipt/1` | gates and their receipts |
+
+A file in a format outside its row is not half-read. Core's parser refuses it with its own message, and a profile in an unsupported format is not declared (a test pins this); the session starts no turn on a policy that does not parse. A harness and a Core of different releases are not a supported pair: install both from one release.
+
 ## A scripted session
 
 ```sh

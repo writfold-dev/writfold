@@ -21,12 +21,12 @@ steps are resumable (a step already done is reported and skipped).
   scripts/release claims --try           only the new and changed mutants and those an existing file is
                                          newly exposed to, through `cargo tauten proofs try --mutants a b c`
                                          (records nothing; tauten refuses an unknown name)
-  scripts/release build COMMIT           the musl binaries (writfold, writfold-crawl) + a .sha256 each, from a
+  scripts/release build COMMIT           the musl binaries (writfold, writfold-crawl, writfold-agent) + a .sha256 each, from a
                                          detached worktree; checked static and smoke-tested
   scripts/release timing COMMIT          build, then hold `find` and session start to their latency budget (#222)
   scripts/release publish COMMIT         refuse a commit `writfold kb gate status` does not call gated
                                          (quality and unit satisfied on its content) or a binary past
-                                         its latency budget; tag, push, GitHub pre-release with both binaries and their
+                                         its latency budget; tag, push, GitHub pre-release with the three binaries and their
                                          checksums, verify each download
   scripts/release site [SITE_DIR]        install.sh pins, og-image, package.py, build, test, push, deploy, verify
                                          (re-runs itself with a python that imports PIL)
@@ -62,9 +62,13 @@ ASSET = "writfold-x86_64-linux-musl"
 # The crawler (#412) is a second static binary of the same release, built in the same
 # run of the same image, with its own checksum.
 CRAWL_ASSET = "writfold-crawl-x86_64-linux-musl"
+# The harness (#481) is the third: the command stays `writfold-agent`, beside `writfold`
+# (Core installs alone), in the same release train, built from the same commit with its
+# own checksum and the release's version.
+AGENT_ASSET = "writfold-agent-x86_64-linux-musl"
 # What a finished build holds: the binary of each product and its checksum, by the
 # cargo package that makes it and the name it is released under.
-PRODUCTS = {"writfold": ASSET, "writfold-crawl": CRAWL_ASSET}
+PRODUCTS = {"writfold": ASSET, "writfold-crawl": CRAWL_ASSET, "writfold-agent": AGENT_ASSET}
 # The release binary is built in the admitted tools image, the one the gates use.
 TOOLS = json.loads((ROOT / "toolchains.lock.json").read_text())["image"]["reference"]
 OUT = Path(os.environ.get("WRITFOLD_RELEASE_OUT", str(Path.home() / ".cache" / "writfold-release")))
@@ -344,7 +348,7 @@ def reuse_build(full: str, out: Path) -> bool:
     tree differs from `full`'s only in proofs/claims.json: one release build
     per release (#367), the claims commit included. `cut` judges the gates
     with the same rule (release_cut.same_build)."""
-    source = release_cut.same_build(ROOT, OUT, ASSET, full, extras=(CRAWL_ASSET,))
+    source = release_cut.same_build(ROOT, OUT, ASSET, full, extras=(CRAWL_ASSET, AGENT_ASSET))
     if source is None or source == out:
         return False
     out.mkdir(parents=True, exist_ok=True)
@@ -402,7 +406,7 @@ def build(commit: str) -> Path:
     out = OUT / full[:12]
     binary = out / ASSET
     if built_in(out):
-        say(f"{binary} and {out / CRAWL_ASSET} already built")
+        say(f"{binary}, {out / CRAWL_ASSET} and {out / AGENT_ASSET} already built")
         return out
     if reuse_build(full, out):
         return out
@@ -435,8 +439,10 @@ def build(commit: str) -> Path:
         raise SystemExit("release: Cargo.toml names no version")
     shown = smoke(binary, want.group(1), ["kb", "--help"], ["kb", "plan", "--help"])
     crawl = smoke(out / CRAWL_ASSET, want.group(1), ["run", "--help"])
-    say(f"built {binary} ({digests[ASSET][:12]}) and {out / CRAWL_ASSET} ({digests[CRAWL_ASSET][:12]}); "
-        f"static, --version and help smoke-tested: {shown}; {crawl}")
+    agent = smoke(out / AGENT_ASSET, want.group(1), ["--help"])
+    say(f"built {binary} ({digests[ASSET][:12]}), {out / CRAWL_ASSET} ({digests[CRAWL_ASSET][:12]}) and "
+        f"{out / AGENT_ASSET} ({digests[AGENT_ASSET][:12]}); "
+        f"static, --version and help smoke-tested: {shown}; {crawl}; {agent}")
     return out
 
 
@@ -642,7 +648,7 @@ def cut(args: list[str]) -> int:
         raise SystemExit(f"release: not a version: {opts.version}")
     refs = opts.refs if opts.refs is not None else release_cut.default_refs(ROOT, opts.version)
     run = release_cut.Cut(root=ROOT, version=opts.version, out=OUT, asset=ASSET, site=Path(opts.site),
-                          extras=(CRAWL_ASSET,),
+                          extras=(CRAWL_ASSET, AGENT_ASSET),
                           level="full" if opts.full else "ship", refs=refs, trailers=opts.trailer,
                           no_push=opts.no_push, dry_run=opts.dry_run)
     say(f"cut v{opts.version}: steps in {run.dir / 'steps.json'}" + (" (dry run)" if opts.dry_run else ""))

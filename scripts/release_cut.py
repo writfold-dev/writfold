@@ -239,7 +239,7 @@ class Cut:
     out: Path            # ~/.cache/writfold-release
     asset: str
     site: Path
-    extras: tuple[str, ...] = ()   # the other binaries a finished build holds (the crawler)
+    extras: tuple[str, ...] = ()   # the other binaries a finished build holds (the crawler, the harness)
     level: str = "ship"
     refs: str = ""
     trailers: list[str] = field(default_factory=list)

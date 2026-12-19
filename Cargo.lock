@@ -1268,7 +1268,7 @@ dependencies = [
 
 [[package]]
 name = "writfold-agent"
-version = "0.1.0-dev.0"
+version = "0.6.0-dev.80"
 dependencies = [
  "clap",
  "crossterm",
