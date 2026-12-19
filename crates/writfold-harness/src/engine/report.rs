@@ -1,0 +1,258 @@
+//! What a parent reads when a child's turn ends (#527): how it ended, the
+//! child's own last words exactly, and a manifest the host writes from what
+//! it counted, never from the model. The claims it may make are the proved
+//! kernel's (`native::receipt::{report, report_cut}`).
+use crate::tool::{Coverage, Kind, Status};
+use crate::turn::Ended;
+use writfold_core::native::receipt::{self, End, Kept, Standing};
+
+/// The most bytes of a report's text kept; the rest is retained.
+pub const REPORT_LIMIT: usize = 16 * 1024;
+
+/// What the engine counted about one agent's calls.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct Tally {
+    pub calls: u64,
+    pub reads: u64,
+    pub edits: u64,
+    pub runs: u64,
+    pub refused: u64,
+    pub uncertain: u64,
+}
+
+impl Tally {
+    /// A call's result was released.
+    pub(crate) fn result(&mut self, kind: Kind, status: Status) {
+        self.calls += 1;
+        match kind {
+            Kind::Read => self.reads += 1,
+            Kind::Write => self.edits += 1,
+            Kind::Shell => self.runs += 1,
+            _ => {}
+        }
+        if status == Status::Lost {
+            self.uncertain += 1;
+        }
+    }
+
+    /// A call was refused.
+    pub(crate) fn refuse(&mut self) {
+        self.calls += 1;
+        self.refused += 1;
+    }
+
+    /// A call was running when the turn was stopped: its effect is not known.
+    pub(crate) fn stop(&mut self) {
+        self.calls += 1;
+        self.uncertain += 1;
+    }
+}
+
+/// Everything a report is made from.
+pub(crate) struct Facts<'a> {
+    pub name: &'a str,
+    pub how: Ended,
+    pub spent: bool,
+    /// Lines about calls that were running when the turn was stopped.
+    pub notes: &'a [String],
+    /// The child's text after its last released result, exactly.
+    pub message: &'a str,
+    pub tally: Tally,
+    pub requests: (u64, u64),
+    pub tokens: u64,
+}
+
+/// A rendered report and the lines cut from it, retained.
+pub(crate) struct Report {
+    pub text: String,
+    pub rest: String,
+    /// What the receipt of the child's return says.
+    pub coverage: Coverage,
+}
+
+fn end_of(how: Ended, spent: bool) -> End {
+    match how {
+        Ended::Settled => End::Settled,
+        Ended::Unsettled | Ended::Declined => End::Unsettled,
+        Ended::Held => End::Held,
+        Ended::Interrupted if spent => End::Spent,
+        Ended::Interrupted => End::Stopped,
+    }
+}
+
+fn first_line(end: End, how: Ended) -> &'static str {
+    match end {
+        End::Settled => "settled",
+        End::Unsettled if how == Ended::Declined => "declined by a site",
+        End::Unsettled => "ended with work owed",
+        End::Held => "held: a record could not be written",
+        End::Spent => "budget spent",
+        End::Interrupted | End::Stopped => "stopped by the operator",
+    }
+}
+
+fn tokens(count: u64) -> String {
+    match count {
+        0 => "unknown".to_owned(),
+        1..=999 => count.to_string(),
+        _ => format!("{}.{}k", count / 1000, (count % 1000) / 100),
+    }
+}
+
+/// The lines of `text` that fit `limit` bytes whole, and how many there are.
+fn fit(text: &str, limit: usize) -> (u64, u64, usize) {
+    let mut total = 0_u64;
+    let mut kept = 0_u64;
+    let mut bytes = 0_usize;
+    let mut room = true;
+    for line in text.split_inclusive('\n') {
+        total = total.saturating_add(1);
+        if room && bytes.saturating_add(line.len()) <= limit {
+            kept = kept.saturating_add(1);
+            bytes = bytes.saturating_add(line.len());
+        } else {
+            room = false;
+        }
+    }
+    (total, kept, bytes)
+}
+
+pub(crate) fn render(facts: &Facts<'_>, limit: usize) -> Report {
+    let end = end_of(facts.how, facts.spent);
+    let (total, fits, bytes) = fit(facts.message, limit);
+    let kept = receipt::report_cut(total, fits);
+    let (shown, rest) = facts.message.split_at(bytes.min(facts.message.len()));
+    let standing = match receipt::report(end) {
+        Standing::Complete => "complete",
+        Standing::Unknown => "unknown",
+    };
+    // The receipt's coverage, as the proved kernel says it: complete only
+    // for a settled child, partial when the report was cut, else unknown.
+    let coverage = match (kept, standing) {
+        (Kept::Whole, "complete") => Coverage::Whole,
+        (Kept::Partial(left), _) => Coverage::Partial { left },
+        (Kept::Whole, _) => Coverage::Unknown,
+    };
+    let mut text = String::from(first_line(end, facts.how));
+    for note in facts.notes {
+        text.push('\n');
+        text.push_str(note);
+    }
+    if !shown.is_empty() {
+        text.push('\n');
+        text.push_str(shown);
+    }
+    if !text.ends_with('\n') {
+        text.push('\n');
+    }
+    let tally = facts.tally;
+    text.push_str(&format!(
+        "# agent={} calls={} reads={} edits={} runs={} refused={} uncertain={} requests={}/{} tokens={}",
+        facts.name,
+        tally.calls,
+        tally.reads,
+        tally.edits,
+        tally.runs,
+        tally.refused,
+        tally.uncertain,
+        facts.requests.0,
+        facts.requests.1,
+        tokens(facts.tokens),
+    ));
+    Report {
+        text,
+        rest: rest.to_owned(),
+        coverage,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn facts<'a>(how: Ended, message: &'a str) -> Facts<'a> {
+        Facts {
+            name: "reviewer",
+            how,
+            spent: false,
+            notes: &[],
+            message,
+            tally: Tally {
+                calls: 14,
+                reads: 9,
+                edits: 0,
+                runs: 2,
+                refused: 1,
+                uncertain: 0,
+            },
+            requests: (7, 20),
+            tokens: 12_400,
+        }
+    }
+
+    #[test]
+    fn the_childs_words_are_exact_between_how_it_ended_and_the_manifest() {
+        let said = "  Looks fine.\n\nTwo nits:\n- a\n- b";
+        let got = render(&facts(Ended::Settled, said), REPORT_LIMIT).text;
+        assert_eq!(
+            got,
+            format!(
+                "settled\n{said}\n# agent=reviewer calls=14 reads=9 edits=0 runs=2 refused=1 uncertain=0 requests=7/20 tokens=12.4k"
+            )
+        );
+    }
+
+    #[test]
+    fn only_a_settled_child_is_complete() {
+        for (how, spent, first, coverage) in [
+            (Ended::Settled, false, "settled", Coverage::Whole),
+            (
+                Ended::Unsettled,
+                false,
+                "ended with work owed",
+                Coverage::Unknown,
+            ),
+            (
+                Ended::Held,
+                false,
+                "held: a record could not be written",
+                Coverage::Unknown,
+            ),
+            (
+                Ended::Interrupted,
+                false,
+                "stopped by the operator",
+                Coverage::Unknown,
+            ),
+            (Ended::Interrupted, true, "budget spent", Coverage::Unknown),
+        ] {
+            let mut given = facts(how, "x");
+            given.spent = spent;
+            let got = render(&given, REPORT_LIMIT);
+            assert!(got.text.starts_with(first), "{}", got.text);
+            assert_eq!(got.coverage, coverage, "{first}");
+            assert!(!got.text.contains("# coverage"), "{}", got.text);
+        }
+    }
+
+    #[test]
+    fn a_long_report_is_cut_at_a_line_and_says_how_many_lines_were_left() {
+        let message: String = (0..10).map(|n| format!("line {n}\n")).collect();
+        // Room for exactly four whole lines (7 bytes each) and part of a fifth.
+        let made = render(&facts(Ended::Settled, &message), 7 * 4 + 3);
+        assert!(made.text.contains("line 3\n# agent="), "{}", made.text);
+        assert!(!made.text.contains("line 4"), "{}", made.text);
+        assert_eq!(made.coverage, Coverage::Partial { left: 6 });
+        assert_eq!(
+            made.rest,
+            "line 4\nline 5\nline 6\nline 7\nline 8\nline 9\n"
+        );
+    }
+
+    #[test]
+    fn tokens_are_counted_or_unknown() {
+        assert_eq!(tokens(0), "unknown");
+        assert_eq!(tokens(870), "870");
+        assert_eq!(tokens(12_400), "12.4k");
+    }
+}

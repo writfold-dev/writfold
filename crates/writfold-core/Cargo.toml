@@ -337,6 +337,8 @@ start_from = [
     "writfold_core::native::receipt::saw",
     "writfold_core::native::receipt::search_cover",
     "writfold_core::native::receipt::search_saw",
+    "writfold_core::native::receipt::report",
+    "writfold_core::native::receipt::report_cut",
 ]
 
 

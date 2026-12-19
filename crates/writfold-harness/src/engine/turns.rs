@@ -4,7 +4,7 @@ use crate::{
     event::{Command, Released, View},
     id::{AgentId, CallId, Consult},
     site::{Site, Verdict},
-    tool::{Call, Kind},
+    tool::Kind,
     turn::{Ended, Input, Output, Phase},
 };
 use writfold_core::{
@@ -246,22 +246,48 @@ impl Engine {
             return;
         };
         state.calls.clear();
-        let said = std::mem::take(&mut state.last_text);
+        state.last_text.clear();
+        let tail = std::mem::take(&mut state.tail);
         let stopped = std::mem::take(&mut state.stopped);
-        let report = match how {
-            Ended::Interrupted if std::mem::take(&mut state.spent) => {
-                format!("out of model requests; its text so far: {said}")
-            }
-            Ended::Interrupted => stopped_report(&stopped, &said),
-            _ => said,
-        };
+        let spent = how == Ended::Interrupted && std::mem::take(&mut state.spent);
+        let notes: Vec<String> = stopped
+            .iter()
+            .map(|call| {
+                format!(
+                    "{}({}) was interrupted. Effects unknown. No result was recorded.",
+                    title(&call.tool),
+                    call.subject
+                )
+            })
+            .collect();
+        let name = state
+            .address
+            .rsplit('/')
+            .next()
+            .unwrap_or("main")
+            .to_owned();
+        let budget = state.budget;
+        let made = super::report::render(
+            &super::report::Facts {
+                name: &name,
+                how,
+                spent,
+                notes: &notes,
+                message: &tail,
+                tally: state.tally,
+                requests: (
+                    budget
+                        .granted
+                        .saturating_sub(budget.fuel.saturating_add(budget.reserved)),
+                    budget.granted,
+                ),
+                tokens: state.tokens,
+            },
+            super::report::REPORT_LIMIT,
+        );
+        state.cut = made.rest;
+        let report = (made.text, made.coverage);
         let parent = state.parent;
-        // The host's own line follows what the child said: counted from
-        // its calls and the journal's events, never from its words.
-        let report = match parent {
-            Some(_) => format!("{report}\n{}", manifest(state, &stopped)),
-            None => report,
-        };
         state.finished = parent.is_some();
         if parent.is_some() {
             self.close_box(agent, out);
@@ -305,47 +331,6 @@ impl Engine {
             own.grants.plan = false;
         }
     }
-}
-
-/// The host's line about a finished child: what it did, counted by the
-/// engine. A call that was running when it was stopped is `uncertain`.
-fn manifest(state: &super::Agent, stopped: &[Call]) -> String {
-    let name = state.address.rsplit('/').next().unwrap_or("");
-    let used = state.budget.granted.saturating_sub(state.budget.fuel);
-    let stats = state.stats;
-    let tokens = if state.tokens >= 1000 {
-        format!("{}.{}k", state.tokens / 1000, state.tokens % 1000 / 100)
-    } else {
-        state.tokens.to_string()
-    };
-    format!(
-        "agent={name} calls={} reads={} edits={} runs={} uncertain={} requests={used}/{} tokens={tokens}",
-        stats.calls,
-        stats.reads,
-        stats.edits,
-        stats.runs,
-        stopped.len(),
-        state.budget.granted
-    )
-}
-
-/// What a stopped child's parent reads as its spawn call's result: that the
-/// operator stopped it, one row for each call that was running (an intent
-/// with no outcome, so the words are true by construction), then what the
-/// child had said (#529).
-fn stopped_report(stopped: &[Call], said: &str) -> String {
-    let mut text = String::from("stopped by the operator");
-    for call in stopped {
-        text.push_str(&format!(
-            "\n{}({}) was interrupted. Effects unknown. No result was recorded.",
-            title(&call.tool),
-            call.subject
-        ));
-    }
-    if !said.is_empty() {
-        text.push_str(&format!("\nits text so far: {said}"));
-    }
-    text
 }
 
 fn title(tool: &str) -> String {

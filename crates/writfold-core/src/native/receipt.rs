@@ -98,5 +98,57 @@ pub fn search_saw(_found: Found, _recorded: bool, _whole: bool) -> bool {
     false
 }
 
+/// How a child's turn ended, for its report (#527).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum End {
+    Settled,
+    Unsettled,
+    Held,
+    Interrupted,
+    /// Its requests ran out.
+    Spent,
+    /// The operator stopped it.
+    Stopped,
+}
+
+/// What a spawn's result may claim about the child's work.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Standing {
+    Complete,
+    Unknown,
+}
+
+/// A report is `Complete` only when the child's turn ended `Settled`:
+/// unsettled, held, interrupted, spent and stopped turns give `Unknown`
+/// (`report_complete_iff_settled`).
+pub fn report(end: End) -> Standing {
+    match end {
+        End::Settled => Standing::Complete,
+        End::Unsettled | End::Held | End::Interrupted | End::Spent | End::Stopped => {
+            Standing::Unknown
+        }
+    }
+}
+
+/// What a report's text keeps of its lines.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Kept {
+    Whole,
+    /// Cut at a line boundary: this many lines were left out, and the host
+    /// retains them.
+    Partial(u64),
+}
+
+/// A report of `total` lines of which `fit` whole lines fit the size limit
+/// (the host measures that): whole if all fit, else cut at a line boundary
+/// naming exactly how many lines were left (`report_cut_is_partial`).
+pub fn report_cut(total: u64, fit: u64) -> Kept {
+    if fit >= total {
+        Kept::Whole
+    } else {
+        Kept::Partial(total - fit)
+    }
+}
+
 #[cfg(test)]
 mod tests;

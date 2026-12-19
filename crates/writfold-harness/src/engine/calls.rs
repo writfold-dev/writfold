@@ -62,7 +62,6 @@ impl Engine {
             self.owners.insert(id, agent);
             ids.push(id);
             if let Some(state) = self.agents.get_mut(&agent) {
-                state.stats.count(want.kind);
                 state.calls.push(Held {
                     call: Call {
                         id,
@@ -192,7 +191,10 @@ impl Engine {
         let Some(held) = state.calls.iter_mut().find(|held| held.call.id == id) else {
             return;
         };
+        let kind = held.call.kind;
         if let Some((reason, fix)) = held.refusal.take() {
+            state.tally.refuse();
+            state.tail.clear();
             state.released.push(Released::Refusal {
                 call: id,
                 reason,
@@ -204,6 +206,8 @@ impl Engine {
                 status: outcome.status,
                 trailer: outcome.trailer(),
             }));
+            state.tally.result(kind, outcome.status);
+            state.tail.clear();
             state.released.push(Released::Result { call: id, outcome });
         }
     }
@@ -234,6 +238,7 @@ impl Engine {
         state.turn = crate::turn::IDLE;
         state.deadline = None;
         for held in running {
+            state.tally.stop();
             out.push(Command::Show(View::CallFinished {
                 call: held.id,
                 status: Status::Error,

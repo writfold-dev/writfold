@@ -707,6 +707,30 @@ implements = "Calculus.Cover.searchSaw"
 theorem = "Writfold.Core.Conform.search_saw_implements"
 laws = ["Calculus.Cover.search_never_saw"]
 
+[[link]]
+function = "native.receipt.report"
+implements = "Calculus.Cover.report"
+theorem = "Writfold.Core.Conform.report_implements"
+laws = ["Calculus.Cover.report_complete_iff_settled"]
+
+[[link]]
+function = "native.receipt.report_cut"
+implements = "Calculus.Cover.reportCut"
+theorem = "Writfold.Core.Conform.report_cut_implements"
+laws = ["Calculus.Cover.report_cut_is_partial"]
+
+[[local]]
+type = "native.receipt.End"
+why = "how a child's turn ended, the harness's bookkeeping and not a KB word; endOf is onto"
+
+[[local]]
+type = "native.receipt.Standing"
+why = "what a child's report may claim, the harness's bookkeeping and not a KB word; standingOf is onto"
+
+[[local]]
+type = "native.receipt.Kept"
+why = "what a report's text keeps of its lines, the harness's bookkeeping and not a KB word; keptOf is onto"
+
 [[local]]
 type = "native.receipt.Skipped"
 why = "the counts of files a search skipped, by reason, printed in its trailer; skippedOf keeps all four"

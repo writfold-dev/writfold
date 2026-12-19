@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=289 declared_out=255 remainder=0 of 544`
+`LAW_COVERAGE judged=291 declared_out=255 remainder=0 of 546`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -3177,6 +3177,28 @@ search_never_saw (f : Found) (recorded whole : Bool) : searchSaw f recorded whol
 
 - Implemented by: `native.receipt.search_saw`
 - Caught by: `search-law-saw`
+
+### `Calculus.Cover.report_complete_iff_settled`
+
+`coverage=complete` exactly when the turn ended `Settled`: an unsettled, held, interrupted, spent or stopped child never reports complete.
+
+```lean
+report_complete_iff_settled (e : End) : report e = .complete ↔ e = .settled
+```
+
+- Implemented by: `native.receipt.report`
+- Caught by: `report-law-interrupted-complete`
+
+### `Calculus.Cover.report_cut_is_partial`
+
+A report over the limit is partial and says exactly how many lines were left; one that fits is whole; the lines kept and left are the lines there were.
+
+```lean
+report_cut_is_partial (total fit : Nat) : (reportCut total fit = .whole ↔ total ≤ fit) ∧ (∀ n, reportCut total fit = .part n → n = total - fit ∧ fit < total ∧ fit + n = total)
+```
+
+- Implemented by: `native.receipt.report_cut`
+- Caught by: `report-law-cut-whole`, `report-law-cut-off-by-one`
 
 ## Referents and the asset boundary (laws R and A)
 
@@ -7320,6 +7342,8 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.read.contract` | `Calculus.Native.contract` | `Writfold.Core.Conform.contract_implements` |
 | `native.read.extent` | `Calculus.Native.extent` | `Writfold.Core.Conform.extent_implements` |
 | `native.receipt.cover` | `Calculus.Cover.cover` | `Writfold.Core.Conform.cover_implements` |
+| `native.receipt.report` | `Calculus.Cover.report` | `Writfold.Core.Conform.report_implements` |
+| `native.receipt.report_cut` | `Calculus.Cover.reportCut` | `Writfold.Core.Conform.report_cut_implements` |
 | `native.receipt.saw` | `Calculus.Cover.saw` | `Writfold.Core.Conform.saw_implements` |
 | `native.receipt.search_cover` | `Calculus.Cover.searchCover` | `Writfold.Core.Conform.search_cover_implements` |
 | `native.receipt.search_saw` | `Calculus.Cover.searchSaw` | `Writfold.Core.Conform.search_saw_implements` |

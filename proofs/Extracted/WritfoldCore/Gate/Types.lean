@@ -30,13 +30,4 @@ inductive gate.Ending where
 | TimedOut : gate.Ending
 | Error : gate.Ending
 
-/-- [writfold_core::gate::Kept]
-    Source: 'crates/writfold-core/src/gate.rs', lines 100:0-108:1
-    Visibility: public -/
-@[discriminant isize]
-inductive gate.Kept where
-| Nothing : gate.Kept
-| All : gate.Kept
-| Missing : gate.Kept
-
 end writfold_core

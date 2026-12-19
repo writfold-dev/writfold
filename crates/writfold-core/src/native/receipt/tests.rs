@@ -71,3 +71,32 @@ fn a_search_is_complete_only_when_nothing_was_skipped_or_cut() {
         }
     }
 }
+
+#[test]
+fn only_a_settled_turn_reports_complete() {
+    for end in [
+        End::Settled,
+        End::Unsettled,
+        End::Held,
+        End::Interrupted,
+        End::Spent,
+        End::Stopped,
+    ] {
+        assert_eq!(report(end) == Standing::Complete, end == End::Settled);
+    }
+}
+
+#[test]
+fn a_cut_report_names_the_lines_left() {
+    for total in 0..12_u64 {
+        for fit in 0..14_u64 {
+            match report_cut(total, fit) {
+                Kept::Whole => assert!(total <= fit),
+                Kept::Partial(left) => {
+                    assert!(fit < total);
+                    assert_eq!(fit + left, total);
+                }
+            }
+        }
+    }
+}
