@@ -1,18 +1,17 @@
 ---
 rfc: "2026-12-10-fetching-outside-the-binary"
 title: "A sibling crawler, not a networked KB"
-status: accepted
+status: superseded
 implementation: partial
 authors: [fable, Astra]
 created: 2026-12-10
 updated: 2026-12-13
 issue: https://github.com/writfold-dev/writfold/issues/409
-milestone: "Crawl tool (crawl/1)"
+milestone: "Crawl"
 supersedes: []
-superseded_by: []
-blocked_on:
-  - "https://github.com/writfold-dev/writfold/issues/410"
-  - "https://github.com/writfold-dev/writfold/issues/411"
+superseded_by:
+  - "2026-12-19-crawl-in-the-monorepo"
+blocked_on: []
 ---
 
 # RFC: A sibling crawler, not a networked KB

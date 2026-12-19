@@ -1,13 +1,13 @@
 ---
 rfc: "2026-12-19-crawl-in-the-monorepo"
 title: "The crawler in the monorepo: one snapshot format, one citation, shared laws"
-status: draft
-implementation: not-started
+status: accepted
+implementation: partial
 authors: [Fable]
 created: 2026-12-19
 updated: 2026-12-19
 issue: https://github.com/writfold-dev/writfold/issues/408
-milestone: "Crawl tool (crawl/1)"
+milestone: "Crawl"
 supersedes:
   - "2026-12-10-fetching-outside-the-binary"
 superseded_by: []
@@ -273,7 +273,7 @@ They are now this tool's rules.
 | [#412](https://github.com/writfold-dev/writfold/issues/412) | Keep. Reword to slices 1 to 4. Drop `blocked`. | The offline engine is still the first build |
 | [#413](https://github.com/writfold-dev/writfold/issues/413) | Keep. Reword to slices 5 and 6. Drop `blocked`. | HTTP and the asset still come last |
 | #409, #414, #539 | Stay closed | Done, or reverted by #625 |
-| Milestone "Crawl tool (crawl/1)" | Keep. Rename "Crawl". | Same work, no contract |
+| Milestone "Crawl" | Keep. Rename "Crawl". | Same work, no contract |
 
 ## Slice plan
 
@@ -327,3 +327,4 @@ the crawler is deleting one application.
 - 2026-12-19: Owner decided the crawler belongs in the monorepo, sharing
   crates, formats, citations and guarantees with the KB (#625 restored the
   crawl pieces). Drafted.
+- 2026-12-19: Accepted with every open-question default.

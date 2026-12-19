@@ -7,7 +7,7 @@ authors: [Astra]
 created: 2026-12-13
 updated: 2026-12-13
 issue: https://github.com/writfold-dev/writfold/issues/415
-milestone: "Crawl tool (crawl/1)"
+milestone: "Crawl"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -47,8 +47,8 @@ lives in [rings.rs](../../tools/writfold-xtask/src/rings.rs); tauten tiers descr
 | Adapters | `crates/writfold-sources`, `crates/writfold-runtime`: parsing and effects respectively |
 | Composition | `crates/writfold-kb`: Git-backed KB, rebuildable index and workflows |
 | Presentation | `crates/writfold-app`: the KB CLI adapter, not a common dependency (`crates/writfold-tui`, the watch UI, was removed on 18 December 2026, #487) |
-| Application | `apps/writfold`: binary and end-to-end tests. Future `apps/crawl` is a sibling, not a verb |
-| Development only | `tools/writfold-xtask`, `tools/crawl-conformance`: workspace checks and a standalone test driver, never a product dependency |
+| Application | `apps/writfold`: binary and end-to-end tests. Future `apps/writfold-crawl` is a sibling, not a verb |
+| Development only | `tools/writfold-xtask`: workspace checks, never a product dependency |
 
 Keep application-specific libraries closed to unrelated consumers. Share a narrow
 implementation when two callers need the same semantics, not just similar words.

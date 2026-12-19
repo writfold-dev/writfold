@@ -29,8 +29,7 @@ for the dependency rules, proof obligations and how to add an application.
 - `apps/writfold/`: standalone Core (`kb`) and its integration tests.
 - `apps/writfold-agent/`: development console over the same KB library, plus
   PTY and terminal cell tests. It is not in the Core installer.
-- `tools/`: `writfold-xtask` (source and dependency checks) and
-  `crawl-conformance` (standalone offline case runner, not a crawler).
+- `tools/`: `writfold-xtask` (source and dependency checks).
 - `crates/`: `writfold-app`
   (argument handling), `writfold-kb` (records, index, runs, gates, plans,
   deliveries, hooks), `writfold-core` (the pure decision functions),
