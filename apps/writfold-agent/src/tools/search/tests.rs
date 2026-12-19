@@ -199,6 +199,9 @@ fn search_budget() -> TestResult {
     times.sort();
     let p95 = times.get(19).copied().unwrap_or_default();
     eprintln!("search_budget p50={:?} p95={:?}", times.get(10), p95);
+    // The issue's budget: p95 of warm runs at most 300 ms over 100,000 files.
+    let budget = std::time::Duration::from_millis(300);
+    assert!(p95 <= budget, "p95 {p95:?} is over the {budget:?} budget");
     Ok(())
 }
 
