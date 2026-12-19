@@ -21,7 +21,7 @@ B|❯ go
  :hhSSSS                   dddddddddddddddddddddddddddddd
  |╭─ auto · 2 agents
  :fffddddfffdddddddd
- |╰─ » tester · rows 1–4 of 4, following · ↑↓ scroll · tab next agent · m mail · x stop · esc back
+ |╰─ » tester · rows 1–4 of 4, following · ↑↓ scroll · tab next agent · ctrl+t next child · m mail
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  ● main          thinking
  :aaggSSSS          dddddddd
@@ -107,8 +107,8 @@ B|> go
  :hhSSSS                    dddddddddddddddddddddddddddddd
  |+- auto - 2 agents
  :fffddddfffdddddddd
- |+- > tester - rows 1-4 of 4, following - up/down scroll - tab next agent - m mail - x stop
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |+- > tester - rows 1-4 of 4, following - up/down scroll - tab next agent - ctrl+t next child
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  * main          thinking
  :aaggSSSS          dddddddd
 F|>   o tester      Run(cargo test -p harbor timeout) - 3.2k tokens

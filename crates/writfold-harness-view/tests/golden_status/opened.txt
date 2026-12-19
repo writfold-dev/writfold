@@ -2,14 +2,14 @@
 == status (2 rows)
  |╭─ fable-5.2 · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱                              s-20261218
  :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmffffff                              ffffffffff
- |╰─ » tester · rows 1–10 of 10, following · ↑↓ scroll · tab next agent · m mail · x stop · esc back
+ |╰─ » tester · rows 1–10 of 10, following · ↑↓ scroll · tab next agent · ctrl+t next child · m mail
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 80
 == status (2 rows)
  |╭─ fable-5.2 · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱          s-20261218
  :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmffffff          ffffffffff
- |╰─ » tester · rows 1–10 of 10, following · ↑↓ scroll · tab next agent · m mail
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddd
+ |╰─ » tester · rows 1–10 of 10, following · ↑↓ scroll · tab next agent
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddddddddd
 ######## 60
 == status (2 rows)
  |╭─ fable-5.2 · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱
@@ -20,5 +20,5 @@
 == status (2 rows)
  |+- fable-5.2 - fix/timeout-default - auto - ctx 18% ##......                              s-20261218
  :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmffffff                              ffffffffff
- |+- > tester - rows 1-10 of 10, following - up/down scroll - tab next agent - m mail - x stop
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |+- > tester - rows 1-10 of 10, following - up/down scroll - tab next agent - ctrl+t next child
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddd

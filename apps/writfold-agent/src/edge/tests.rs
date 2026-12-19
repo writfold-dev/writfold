@@ -232,6 +232,7 @@ fn pressed(what: Pressed) -> Key {
         Pressed::Pick(PickKey::Enter) => key(KeyCode::Enter),
         Pressed::Pick(PickKey::Esc) => key(KeyCode::Esc),
         Pressed::Pick(PickKey::Tab) => key(KeyCode::Tab),
+        Pressed::Pick(PickKey::Jump) => ctrl_key('t'),
         Pressed::Pick(PickKey::Stop) => key(KeyCode::Char('x')),
         Pressed::Confirm => key(KeyCode::Char('y')),
         Pressed::Decline => key(KeyCode::Char('n')),
@@ -425,6 +426,7 @@ fn the_box_takes_the_keys_while_it_is_armed() {
     ));
 }
 
+mod jump;
 mod menu;
 mod recall;
 mod rewind;

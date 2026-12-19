@@ -82,6 +82,29 @@ fn down_enters_on_the_first_child_and_esc_leaves() {
     assert_eq!(picker, Picker::default());
 }
 
+/// Ctrl+T opens the first child from the prompt, moves on among the
+/// children (never to the root) and Esc comes back to the prompt.
+#[test]
+fn jump_opens_the_first_child_cycles_the_children_and_esc_returns() {
+    let roster = ids(&scene());
+    let mut picker = Picker::default();
+    assert_eq!(picker.key(Key::Jump, &roster), None);
+    assert_eq!((picker.mode, picker.focus), (Mode::Open, Some(id(1))));
+    let mut seen = Vec::new();
+    for _ in 0..roster.len() {
+        picker.key(Key::Jump, &roster);
+        seen.push(picker.focus);
+    }
+    assert!(!seen.contains(&roster.first().copied()), "{seen:?}");
+    assert_eq!(picker.mode, Mode::Open);
+    picker.key(Key::Esc, &roster);
+    assert_eq!(picker, Picker::default());
+    let mut listed = Picker::default();
+    listed.key(Key::Down, &roster);
+    listed.key(Key::Jump, &roster);
+    assert_eq!((listed.mode, listed.focus), (Mode::Open, Some(id(1))));
+}
+
 /// Focus is an identity: a row added above the focus between keys does
 /// not move the target of a stop.
 #[test]
@@ -112,7 +135,14 @@ fn a_stop_hits_the_focused_agent_whatever_rows_appear() {
 #[test]
 fn moving_opening_and_closing_return_no_action() {
     let roster = ids(&scene());
-    let keys = [Key::Down, Key::Up, Key::Enter, Key::Tab, Key::Esc];
+    let keys = [
+        Key::Down,
+        Key::Up,
+        Key::Enter,
+        Key::Tab,
+        Key::Jump,
+        Key::Esc,
+    ];
     for first in keys {
         for second in keys {
             for third in keys {

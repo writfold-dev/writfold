@@ -23,7 +23,7 @@ B|❯ go
  :ffffdddddddddddddddddddddddd
  |╭─ auto · 2 agents
  :fffddddfffdddddddd
- |╰─ » tester · rows 1–5 of 5, following · ↑↓ scroll · tab next agent · m mail · x stop · esc back
+ |╰─ » tester · rows 1–5 of 5, following · ↑↓ scroll · tab next agent · ctrl+t next child · m mail
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  ● main          thinking
  :aaggSSSS          dddddddd
@@ -119,8 +119,8 @@ B|> go
  :ffffdddddddddddddddddddddddd
  |+- auto - 2 agents
  :fffddddfffdddddddd
- |+- > tester - rows 1-5 of 5, following - up/down scroll - tab next agent - m mail - x stop
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |+- > tester - rows 1-5 of 5, following - up/down scroll - tab next agent - ctrl+t next child
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  * main          thinking
  :aaggSSSS          dddddddd
 F|>   x tester      interrupted - 3.2k tokens
