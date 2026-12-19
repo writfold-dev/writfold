@@ -118,6 +118,9 @@ pub struct Standings {
     pub never_outside: Vec<Vec<String>>,
     /// Confirm mode is on: the operator switched it, and it is journaled.
     pub confirm: bool,
+    /// How long a request waits for the operator, in seconds (`[ask]
+    /// wait_s`); none waits for ever.
+    pub ask_wait_s: Option<u64>,
 }
 
 impl Default for Standings {
@@ -133,6 +136,7 @@ impl Default for Standings {
             outside: Standing::Ask,
             never_outside: Vec::new(),
             confirm: false,
+            ask_wait_s: None,
         }
     }
 }

@@ -107,3 +107,34 @@ fn a_project_names_commands_that_never_run_outside() {
     assert_eq!(got.never_outside.len(), 2);
     assert_eq!(got.never_outside[0], ["git", "push"]);
 }
+
+#[test]
+fn the_wait_is_the_operators_and_a_project_can_only_shorten_it() {
+    let dir = scratch("wait");
+    let home = dir.join("home");
+    file(
+        &home,
+        ".config/writfold/harness.toml",
+        "[ask]\nwait_s = 300\n",
+    );
+    let shorter = file(&dir, "a/harness.toml", "[ask]\nwait_s = 60\n");
+    let longer = file(&dir, "b/harness.toml", "[ask]\nwait_s = 900\n");
+    let got = for_session(&[shorter], Some(&home)).unwrap_or_default();
+    assert_eq!(got.ask_wait_s, Some(60));
+    let got = for_session(&[longer], Some(&home)).unwrap_or_default();
+    assert_eq!(got.ask_wait_s, Some(300), "a project cannot lengthen it");
+    assert_eq!(for_session(&[], None).unwrap_or_default().ask_wait_s, None);
+}
+
+#[test]
+fn a_wait_of_nothing_or_a_word_is_refused_naming_the_line() {
+    let dir = scratch("waitbad");
+    for (body, wanted) in [
+        ("[ask]\nwait_s = 0\n", "line 3"),
+        ("[ask]\nwait_s = \"soon\"\n", "line 3"),
+    ] {
+        let project = file(&dir, "p/harness.toml", body);
+        let why = for_session(&[project], None).err().unwrap_or_default();
+        assert!(why.contains(wanted) && why.contains("wait_s"), "{why}");
+    }
+}

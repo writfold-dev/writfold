@@ -36,6 +36,7 @@ pub fn defaults() -> Standings {
         outside: Standing::Ask,
         never_outside: Vec::new(),
         confirm: false,
+        ask_wait_s: None,
     }
 }
 
@@ -66,6 +67,20 @@ fn apply(
     declared: &Declared,
     (file, own): (&Path, bool),
 ) -> Result<(), String> {
+    if let Some((wait, line)) = declared.ask_wait {
+        let problem = |why: &str| format!("{}: line {line}: {why}", file.display());
+        if wait == 0 {
+            return Err(problem(
+                "`wait_s` is a number of seconds, at least 1; leave it out to wait",
+            ));
+        }
+        // A project's wait can only be shorter than the operator's: a
+        // request ends sooner, never later.
+        standings.ask_wait_s = match (own, standings.ask_wait_s) {
+            (false, Some(held)) => Some(held.min(wait)),
+            _ => Some(wait),
+        };
+    }
     for (name, word, line) in &declared.effects {
         let said = standing_of(word);
         let problem = |why: &str| format!("{}: line {line}: {why}", file.display());
