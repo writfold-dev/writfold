@@ -80,3 +80,49 @@ fn two_spawn_calls_in_one_response_start_two_children_at_once_and_both_reports_r
             .any(|v| matches!(v, View::Text { text, .. } if text.contains("Both are in.")))
     );
 }
+
+/// A fleet of children is a queue (#532): 64 ready at once, at most the
+/// pool's width in flight, started in the order given, and each answered.
+#[test]
+fn sixty_four_children_ready_together_are_at_most_eight_in_flight_and_start_in_order() {
+    let key = Secret::new(KEY.into()).unwrap_or_else(|_| std::process::abort());
+    let (base, traffic) = serve_by_content(
+        vec![("", saying("seen"))],
+        std::time::Duration::from_millis(40),
+    );
+    let mut adapter = OpenAi::new(Endpoint::new(base, key), "test-model".into());
+    let asks: Vec<(AgentId, Vec<writfold_harness::event::Released>)> = (1..=64u32)
+        .map(|n| {
+            let prompt = writfold_harness::event::Released::Prompt {
+                text: format!("task-{n:02}"),
+            };
+            (AgentId(n), vec![prompt])
+        })
+        .collect();
+    let steps = writfold_harness::port::Model::next_many(&mut adapter, &asks);
+    assert_eq!(steps.len(), 64);
+    assert!(steps.iter().all(|one| !one.is_empty()), "{steps:?}");
+    let most = traffic.most_at_once.load(Ordering::SeqCst);
+    assert!(
+        (2..=crate::provider::pool::WIDTH).contains(&most),
+        "{most} in flight"
+    );
+    // Arrival order may swap neighbours in flight together, never more: no
+    // request arrives after eight that were given behind it.
+    let bodies = traffic.bodies.lock().map(|b| b.clone()).unwrap_or_default();
+    let order: Vec<usize> = bodies
+        .iter()
+        .filter_map(|body| {
+            let at = body.find("task-")? + 5;
+            body.get(at..at + 2)?.parse().ok()
+        })
+        .collect();
+    assert_eq!(order.len(), 64, "{order:?}");
+    for (place, n) in order.iter().enumerate() {
+        let behind = order[..place].iter().filter(|before| *before > n).count();
+        assert!(
+            behind < crate::provider::pool::WIDTH,
+            "{n} came late: {order:?}"
+        );
+    }
+}
