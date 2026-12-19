@@ -212,6 +212,10 @@ def claims : List Name := [
   ``Calculus.Cover.unrecorded_never_saw,
   ``Calculus.Cover.whole_needs_whole,
   ``Writfold.Core.Conform.cover_implements,
+  ``Calculus.Cover.search_complete_iff,
+  ``Calculus.Cover.search_never_saw,
+  ``Writfold.Core.Conform.search_cover_implements,
+  ``Writfold.Core.Conform.search_saw_implements,
   ``Writfold.Core.Conform.saw_implements,
   -- Native start evidence (#452)
   ``Calculus.Native.called_iff,
@@ -820,6 +824,8 @@ def claims : List Name := [
   ``Calculus.universal_no_of_witness,
   ``Calculus.search_yes_iff,
   ``Calculus.absence_needs_whole,
+  ``Calculus.every_no_iff,
+  ``Calculus.every_yes_needs_whole,
   ``Calculus.read_never_set_aside,
   ``Calculus.settle_and,
   ``Calculus.settle_idem,
@@ -1285,6 +1291,11 @@ def claims : List Name := [
   ``Writfold.Core.Guard.decide_never,
   -- the session ledger and a rule's scope (#229)
   ``Writfold.Core.Account.search_spec,
+  ``Writfold.Core.Account.every_spec,
+  ``Writfold.Core.Account.every_counter_unmet,
+  ``Writfold.Core.Account.every_partial_not_met,
+  ``Writfold.Core.Account.every_dual_search,
+  ``Writfold.Core.Conform.every_implements,
   -- who may set a member aside (#221)
   ``Writfold.Core.Account.member_spec,
   ``Writfold.Core.Account.read_never_set_aside,

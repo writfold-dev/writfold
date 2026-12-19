@@ -2,7 +2,7 @@
 //! `writfold kb guard check --from-event` reads, so one rule file judges a
 //! call the same way under either host. Mapping only (tested).
 use crate::core_policy::{CorePolicy, VIA};
-use writfold_core::native::receipt::{Cover, saw};
+use writfold_core::native::receipt::{Cover, Found, saw, search_saw};
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Status};
 use writfold_kb::guard::event::{Kind as EventKind, SiteEvent};
 
@@ -28,7 +28,16 @@ pub fn kb_command(subject: &str) -> String {
 pub fn of(policy: &CorePolicy, agent: u32, call: &Call, outcome: Option<&Outcome>) -> SiteEvent {
     let mut kind = EventKind::parse(call.kind.event_kind()).unwrap_or(EventKind::Tool);
     // A read that cannot witness is recorded as a plain tool call.
-    if kind == EventKind::FileRead && outcome.is_some_and(|done| !witnesses(done)) {
+    // A search is never a read of any file (`native::receipt::search_saw`).
+    let searched = call.tool == "search";
+    let witness = |done: &Outcome| {
+        if searched {
+            search_saw(Found::Partial, true, false)
+        } else {
+            witnesses(done)
+        }
+    };
+    if kind == EventKind::FileRead && outcome.is_some_and(|done| !witness(done)) {
         kind = EventKind::Tool;
     }
     let mut event = SiteEvent::new(kind, VIA);
@@ -38,6 +47,10 @@ pub fn of(policy: &CorePolicy, agent: u32, call: &Call, outcome: Option<&Outcome
     event.tool = call.tool.clone();
     event.subject = Some(match call.kind {
         Kind::Kb => kb_command(&call.subject),
+        // A guard rule on reads judges the root a search looks under.
+        _ if searched => (serde_json::from_str::<serde_json::Value>(&call.args).ok())
+            .and_then(|args| args["path"].as_str().map(str::to_owned))
+            .unwrap_or_else(|| ".".to_owned()),
         _ => call.subject.clone(),
     });
     event.session = Some(policy.session.clone());

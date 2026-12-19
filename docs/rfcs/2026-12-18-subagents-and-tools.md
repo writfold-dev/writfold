@@ -443,11 +443,17 @@ kernels `native::splice::batch::{apply_all, create}`):
 | `edit` | Several replacements were several calls | `{"edits": [{"before": …, "after": …}, …]}` is one edit: applied in the order written, each to the bytes the earlier left, all or none (`all_or_nothing`, `each_unique_exact`, `order_is_written`); one temporary file, one rename; the refusal names the replacement it stopped at |
 | `edit` | A partial read licensed an edit anywhere in the file | The session's read is a mask of the bytes it returned. An occurrence must lie wholly within them (`within_read`, `outside_refused`); the refusal ends with `next: read PATH La-Lb` for the lines it needs. Bytes an edit writes are known to the session |
 
+**Fixed in #533** (proved first: `Calculus.Cover.searchCover`,
+`searchSaw`; kernels `native::receipt::{search_cover, search_saw}`):
+
+| Tool | Gap | Now |
+|---|---|---|
+| `search` | Did not exist; agents used `run grep`, which carries no receipt | `search PATTERN` with `{"path", "glob", "limit", "offset", "regex"}` and `search --paths GLOB`: in process, files in sorted path order, matches in file order, literal by default. The result is `complete` only when no file was skipped (too large over 1 MiB, not text, unreadable, ignored) and no match was cut (`search_complete_iff`); otherwise `partial left=N` with the counts by reason, and a cut result ends with `next: search …` for the rest. A search never witnesses `saw:` and licenses no edit (`search_never_saw`); the guard sees it as a read of its root path |
+
 **Owed**, each with what is proved first:
 
 | Gap | Issue |
 |---|---|
-| `search` is missing, so agents use `run grep`, which carries no receipt | #533 |
 | `run` keeps the start of long output and drops the end; shows nothing while running; cannot find toolchains under the hidden home; walks the tree twice | #536 |
 | Tools read the session's grants, not the calling agent's | #478 |
 | `kb` is one effect, so a read-only child could advance the plan | #478 |

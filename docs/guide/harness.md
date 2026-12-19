@@ -23,7 +23,7 @@ The last line is the main agent's status. The exit code says how the turn ended:
 
 ## Session start and skills
 
-The session's first prompt gets exactly what `writfold kb hook session-start` prints for the same KB, and the session ledger is opened. **Prompt lookup** ([#473](https://github.com/writfold-dev/writfold/issues/473)). With `WRITFOLD_PROMPT_LOOKUP=N` in the environment, each prompt the operator submits is looked up before the first model request: a bounded `kb find` for the names in it (the matcher of the plugin's `prompt_lookup` option, `kb hook user-prompt-submit`), at most N rows injected as lookup results with their citations. No model call. No rows is said plainly (`the KB has nothing for: ...`), and a lookup cut at its time budget says it is partial. Each term that was looked up is one ledger line, a shell call `writfold kb find <term>` with `tool: prompt-lookup` and `actor_type: host`, so a rule requiring `saw:shell:writfold kb find` is met by it for that prompt; a term the budget cut off is not recorded. It is off unless the variable is set; choosing it by rule or flow waits for flows ([#472](https://github.com/writfold-dev/writfold/issues/472)).
+The session's first prompt gets exactly what `writfold kb hook session-start` prints for the same KB, and the session ledger is opened. **Prompt lookup** ([#473](https://github.com/writfold-dev/writfold/issues/473)). With `WRITFOLD_PROMPT_LOOKUP=N` in the environment, each prompt the operator submits is looked up before the first model request: a bounded `kb find` for the names in it (the matcher of the plugin's `prompt_lookup` option, `kb hook user-prompt-submit`), at most N rows injected as lookup results with their citations. No model call. No rows is said plainly (`the KB has nothing for: ...`), and a lookup cut at its time budget says it is partial. Each term that was looked up is one ledger line, a shell call `writfold kb find <term>` with `tool: prompt-lookup` and `actor_type: host`, so a rule requiring `saw:shell:writfold kb find` is met by it for that prompt; a term the budget cut off is not recorded. It is off unless the variable is set; choosing it by rule or flow waits for flows ([#472](https://github.com/writfold-dev/writfold/issues/472)). **Delivery checks** ([#475](https://github.com/writfold-dev/writfold/issues/475)). A `deliver` call names a candidate (its subject). Once the guard rules pass it, the harness checks the candidate over its exact bytes with the evaluation `writfold kb deliver check` runs (prose rules, citation consistency, claims in text, Vale, the mode's script gates; receipts recorded as there; nothing is re-implemented) and lets the call through only when `deliver status` derives the candidate ready. Otherwise the call is refused with the verb's own report: each failure with its rule, its line and its fix. A stop rule can require `delivery.ready:<mode>` ([hooks](hooks.md)): every live candidate of that mode is ready. The check of a 2,000-word candidate without Vale takes about 0.2 s on the development machine, measured by `crates/writfold-kb/tests/deliver_site.rs`, which includes opening the KB and Git; the 200 ms budget is not yet met with margin.
 
 A session whose guard rules do not parse, or whose run cannot be resumed, starts no turn: it says why and names `writfold kb lint` or `writfold kb runs`.
 
@@ -40,6 +40,22 @@ status: ended with work owed; next: writfold kb find
 ```
 
 A checkpoint draft (`<KB git dir>/writfold/drafts/<session>.json`, Core's draft writer) is written at every stop with the turn's text, before a context cut, and when the session ends, with how it ended (`settled`, `unsettled`, `declined`, `held`, `interrupted`). A draft that cannot be written refuses the stop. A draft is never a checkpoint: `writfold kb checkpoint --from-draft` decides. A call that was running when a turn is interrupted is shown as uncertain, not done: nothing was recorded for it. An interrupted agent's children are interrupted with it, at every depth.
+
+## Searching
+
+`search PATTERN` looks for text under the work tree (or under `{"path": …}`,
+only files matching `{"glob": …}`), literal by default and a regular
+expression with `{"regex": true}`; `search --paths GLOB` lists paths. It runs
+in process and is deterministic: files in sorted path order, matches in file
+order, at most `limit` matches (default 100, at most 1,000) from `offset`.
+Each match is `path#Ln: text`. The last lines say what was searched and what
+was not: files over 1 MiB, files that are not text, unreadable entries and
+files Git ignores are counted by reason and never shown; `.git` is not part
+of the tree. By the proved `native::receipt::search_cover` the result is
+`coverage=complete` only when nothing was skipped or cut, otherwise
+`partial` with `left` counting files skipped plus matches cut, and a cut
+result ends with the `next: search …` that continues it. A search is not a
+read: it never meets a `saw:` requirement and never licenses an `edit`.
 
 ## Editing a file
 

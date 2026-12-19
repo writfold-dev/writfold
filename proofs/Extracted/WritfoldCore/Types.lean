@@ -219,6 +219,14 @@ inductive native.policy.Need where
 | DeclaredSkill : native.policy.Need
 | Other : native.policy.Need
 
+/-- [writfold_core::native::receipt::Found]
+    Source: 'crates/writfold-core/src/native/receipt.rs', lines 73:0-76:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.receipt.Found where
+| Complete : native.receipt.Found
+| Partial : native.receipt.Found
+
 /-- [writfold_core::pin::Pin]
     Source: 'crates/writfold-core/src/pin.rs', lines 30:0-40:1
     Visibility: public -/
@@ -375,6 +383,15 @@ inductive vale.Level where
 | Suggestion : vale.Level
 | Warning : vale.Level
 | Error : vale.Level
+
+/-- [writfold_core::verdict::Found]
+    Source: 'crates/writfold-core/src/verdict.rs', lines 99:0-106:1
+    Visibility: public -/
+@[discriminant isize]
+inductive verdict.Found where
+| One : verdict.Found
+| Ambiguous : verdict.Found
+| None : verdict.Found
 
 /-- [writfold_core::verdict::Pinned]
     Source: 'crates/writfold-core/src/verdict.rs', lines 110:0-117:1

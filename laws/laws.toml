@@ -534,6 +534,26 @@ laws = [
   "Calculus.Cover.whole_needs_whole",
 ]
 
+[[link]]
+function = "native.receipt.search_cover"
+implements = "Calculus.Cover.searchCover"
+theorem = "Writfold.Core.Conform.search_cover_implements"
+laws = ["Calculus.Cover.search_complete_iff"]
+
+[[link]]
+function = "native.receipt.search_saw"
+implements = "Calculus.Cover.searchSaw"
+theorem = "Writfold.Core.Conform.search_saw_implements"
+laws = ["Calculus.Cover.search_never_saw"]
+
+[[local]]
+type = "native.receipt.Skipped"
+why = "the counts of files a search skipped, by reason, printed in its trailer; skippedOf keeps all four"
+
+[[local]]
+type = "native.receipt.Found"
+why = "whether a search covers its roots, printed in the result's trailer; searchFoundOf keeps both"
+
 [[local]]
 type = "native.receipt.Cover"
 why = "how much of its file a read's result covers, printed in the result's trailer; coverOf keeps the count left"
@@ -771,6 +791,12 @@ function = "account.search"
 implements = "Calculus.search"
 theorem = "Writfold.Core.Conform.search_implements"
 laws = ["Calculus.search_yes_iff", "Calculus.absence_needs_whole"]
+
+[[link]]
+function = "account.every"
+implements = "Calculus.every"
+theorem = "Writfold.Core.Conform.every_implements"
+laws = ["Calculus.every_no_iff", "Calculus.every_yes_needs_whole"]
 
 [[link]]
 function = "guard.require.saw_fact"

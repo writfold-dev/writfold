@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::receipt::Cover]
-    Source: 'crates/writfold-core/src/native/receipt.rs', lines 21:0-26:1
+    Source: 'crates/writfold-core/src/native/receipt.rs', lines 24:0-29:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.receipt.Cover where

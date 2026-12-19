@@ -4,6 +4,7 @@ module
 public import Aeneas
 public import Extracted.WritfoldCore.Native.Read
 public import Extracted.WritfoldCore.Native.Receipt.Types
+public import Extracted.WritfoldCore.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -23,7 +24,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::receipt::cover]:
-    Source: 'crates/writfold-core/src/native/receipt.rs', lines 30:0-45:1
+    Source: 'crates/writfold-core/src/native/receipt.rs', lines 33:0-48:1
     Visibility: public -/
 def native.receipt.cover
   (source : Slice Std.U8) (wanted : native.read.Range)
@@ -49,7 +50,7 @@ def native.receipt.cover
   else ok native.receipt.Cover.Unknown
 
 /-- [writfold_core::native::receipt::saw]:
-    Source: 'crates/writfold-core/src/native/receipt.rs', lines 48:0-57:1
+    Source: 'crates/writfold-core/src/native/receipt.rs', lines 51:0-60:1
     Visibility: public -/
 def native.receipt.saw
   (cover : native.receipt.Cover) (recorded : Bool) (whole : Bool) :
@@ -62,5 +63,46 @@ def native.receipt.saw
     | native.receipt.Cover.Partial _ => ok (¬ whole)
     | native.receipt.Cover.Unknown => ok false
   else ok false
+
+/-- [writfold_core::native::receipt::Skipped]
+    Source: 'crates/writfold-core/src/native/receipt.rs', lines 64:0-69:1
+    Visibility: public -/
+structure native.receipt.Skipped where
+  too_large : Std.U64
+  not_text : Std.U64
+  unreadable : Std.U64
+  ignored : Std.U64
+
+/-- [writfold_core::native::receipt::search_cover]:
+    Source: 'crates/writfold-core/src/native/receipt.rs', lines 81:0-92:1
+    Visibility: public -/
+def native.receipt.search_cover
+  (skipped : native.receipt.Skipped) (cut : Std.U64) :
+  Result native.receipt.Found
+  := do
+  if skipped.too_large = 0#u64
+  then
+    if skipped.not_text = 0#u64
+    then
+      if skipped.unreadable = 0#u64
+      then
+        if skipped.ignored = 0#u64
+        then
+          if cut = 0#u64
+          then ok native.receipt.Found.Complete
+          else ok native.receipt.Found.Partial
+        else ok native.receipt.Found.Partial
+      else ok native.receipt.Found.Partial
+    else ok native.receipt.Found.Partial
+  else ok native.receipt.Found.Partial
+
+/-- [writfold_core::native::receipt::search_saw]:
+    Source: 'crates/writfold-core/src/native/receipt.rs', lines 97:0-99:1
+    Visibility: public -/
+def native.receipt.search_saw
+  (_found : native.receipt.Found) (_recorded : Bool) (_whole : Bool) :
+  Result Bool
+  := do
+  ok false
 
 end writfold_core

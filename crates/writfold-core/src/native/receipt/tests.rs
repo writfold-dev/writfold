@@ -44,3 +44,30 @@ fn saw_needs_a_record_and_a_known_coverage() {
         }
     }
 }
+
+#[test]
+fn a_search_is_complete_only_when_nothing_was_skipped_or_cut() {
+    let none = Skipped {
+        too_large: 0,
+        not_text: 0,
+        unreadable: 0,
+        ignored: 0,
+    };
+    assert_eq!(search_cover(&none, 0), Found::Complete);
+    assert_eq!(search_cover(&none, 1), Found::Partial);
+    for field in 0..4 {
+        let mut skipped = none;
+        match field {
+            0 => skipped.too_large = 1,
+            1 => skipped.not_text = 1,
+            2 => skipped.unreadable = 1,
+            _ => skipped.ignored = 1,
+        }
+        assert_eq!(search_cover(&skipped, 0), Found::Partial, "{field}");
+    }
+    for found in [Found::Complete, Found::Partial] {
+        for (recorded, whole) in [(true, true), (true, false), (false, false)] {
+            assert!(!search_saw(found, recorded, whole));
+        }
+    }
+}

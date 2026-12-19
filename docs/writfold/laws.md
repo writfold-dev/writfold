@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=270 declared_out=252 remainder=0 of 522`
+`LAW_COVERAGE judged=273 declared_out=252 remainder=0 of 525`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -536,6 +536,28 @@ absence_needs_whole (w f : Bool) (h : search w f = .no) : w = true
 
 - Implemented by: `account.search`, `delivery.guard_any`, `graph.plan`, `guard.require.saw_fact`, `pin.nothing_found`
 - Caught by: `search-partial-says-no`
+
+### `Calculus.every_no_iff`
+
+A universal word is refuted exactly when a counterexample was found.
+
+```lean
+every_no_iff (w c : Bool) : every w c = .no ↔ c = true
+```
+
+- Implemented by: `account.every`
+- Caught by: `every-calc-counter-needs-whole`
+
+### `Calculus.every_yes_needs_whole`
+
+A partial universe never proves that every member holds.
+
+```lean
+every_yes_needs_whole (w c : Bool) (h : every w c = .yes) : w = true
+```
+
+- Implemented by: `account.every`
+- Caught by: `every-calc-partial-yes`
 
 ### `Calculus.read_never_set_aside`
 
@@ -2676,6 +2698,28 @@ whole_needs_whole (c : Cover) (recorded : Bool) (h : saw c recorded true = true)
 
 - Implemented by: `native.receipt.saw`
 - Caught by: `receipt-law-part-meets-whole`, `receipt-law-unknown-meets`
+
+### `Calculus.Cover.search_complete_iff`
+
+A search is complete exactly when nothing was skipped or cut: a skipped file is never counted as searched, and a cut result is never complete.
+
+```lean
+search_complete_iff (s : Skipped) (cut : Nat) : searchCover s cut = .sound ↔ (s.tooLarge = 0 ∧ s.notText = 0 ∧ s.unreadable = 0 ∧ s.ignored = 0 ∧ cut = 0)
+```
+
+- Implemented by: `native.receipt.search_cover`
+- Caught by: `search-law-cut-complete`
+
+### `Calculus.Cover.search_never_saw`
+
+A search result never witnesses a `saw:` requirement, whatever it covers and however it was recorded.
+
+```lean
+search_never_saw (f : Found) (recorded whole : Bool) : searchSaw f recorded whole = false
+```
+
+- Implemented by: `native.receipt.search_saw`
+- Caught by: `search-law-saw`
 
 ## Referents and the asset boundary (laws R and A)
 
@@ -6654,6 +6698,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 
 | Function | Implements | Theorem |
 |---|---|---|
+| `account.every` | `Calculus.every` | `Writfold.Core.Conform.every_implements` |
 | `account.member` | `Calculus.account` | `Writfold.Core.Conform.member_implements` |
 | `account.remainder` | `Calculus.remainder` | `Writfold.Core.Conform.remainder_implements` |
 | `account.search` | `Calculus.search` | `Writfold.Core.Conform.search_implements` |
@@ -6803,6 +6848,8 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.read.extent` | `Calculus.Native.extent` | `Writfold.Core.Conform.extent_implements` |
 | `native.receipt.cover` | `Calculus.Cover.cover` | `Writfold.Core.Conform.cover_implements` |
 | `native.receipt.saw` | `Calculus.Cover.saw` | `Writfold.Core.Conform.saw_implements` |
+| `native.receipt.search_cover` | `Calculus.Cover.searchCover` | `Writfold.Core.Conform.search_cover_implements` |
+| `native.receipt.search_saw` | `Calculus.Cover.searchSaw` | `Writfold.Core.Conform.search_saw_implements` |
 | `native.retry.admit` | `Calculus.Retry.admit` | `Writfold.Core.Conform.retry_admit_implements` |
 | `native.retry.backoff` | `Calculus.Retry.backoff` | `Writfold.Core.Conform.retry_backoff_implements` |
 | `native.retry.safe_status` | `Calculus.Retry.safeStatus` | `Writfold.Core.Conform.retry_safe_status_implements` |

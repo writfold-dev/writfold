@@ -218,6 +218,7 @@ description = "commit only when the run's gates are met"
 | `step.met` | the plan's current step owes nothing (met with no plan, or when every step is closed). Its deliveries are judged with its gates (built in v0.6.0-dev.1): `step deliver owes deliver:pr-comment [open]; next: writfold kb deliver prepare --mode pr-comment --from FILE` |
 | `step.settled` | `step.met`, or the current step is a **spent loop** (built in v0.6.0-dev.15, [#79](https://github.com/writfold-dev/writfold/issues/79)): every round used without meeting its gates, so the session has nothing left there but to report. A Stop rule on it keeps a session going round a loop (its text names `writfold kb plan again`) and goes quiet when the loop is spent, where `step.met` would keep nudging. An unread plan is never settled |
 | `checkpoint.fresh` | (built in v0.6.0-dev.81, [#474](https://github.com/writfold-dev/writfold/issues/474)) a checkpoint covers every write and shell call (a commit, a push and a post are shell calls) the session's ledger holds since the context was last cut, by any actor. A line whose every simple command is `writfold kb checkpoint` is a checkpoint; a command cut at 200 characters counts as an effect. Met when no write or shell line follows the last checkpoint line, or there is none. **Unknown** (a refusal, never a pass) when the ledger was not read whole, no session is known, or the harness does not report both file writes and shell commands. The refusal says how many calls are not covered and ends `next: writfold kb checkpoint`. Writing such a rule makes the hooks record the ledger, as `saw:` does. Judged by the proved `checkpoint_fresh` (`fresh_iff`, `fresh_unknown_unless_whole`). Under Claude Code it is usable in `stop` and `pre-tool-use` rules; a context cut is not a guard site there (the harness's pre-compact site is its own) |
+| `delivery.ready`, `delivery.ready:<mode>` | (built in v0.6.0-dev.82, [#475](https://github.com/writfold-dev/writfold/issues/475)) every live delivery candidate of the current run (of that mode, when one is named) is ready as `deliver status` derives it: every check of its mode holds over its current bytes. A withdrawn candidate is not live; a run with none of the mode holds it. One candidate that is not ready refuses it (`next: writfold kb deliver check <id>`); one that could not be read or judged leaves it unknown, a refusal. Nothing is re-judged: the readiness is `deliver status`'s |
 | `plan.fresh` | every done step still holds, including spliced steps but not earlier loop rounds ([#377](https://github.com/writfold-dev/writfold/issues/377), [RFC](../rfcs/2026-12-05-plan-fresh.md)). Checks each step's gates under their `accept` policies, its own run-record window, its bound deliveries and the [premises](run-graph.md#premises-the-records-a-step-relies-on) it recorded, including any adoption in force. Skipped, current and later steps are not counted. A run with no plan or nothing done meets it. Not a `close_requires` word |
 
 What a session with no run, and a run with no plan, get from each requirement:
@@ -231,6 +232,7 @@ What a session with no run, and a run with no plan, get from each requirement:
 | `step.settled` | unmet | met |
 | `plan.fresh` | unknown (a refusal) | met |
 | `checkpoint.fresh` | met when the ledger holds no effect | met when the ledger holds no effect |
+| `delivery.ready[:<mode>]` | unmet with no current run, else judged | judged |
 | `kb.published` | judged (it is about the clone, not the run) | judged |
 
 | `saw:shell:<words>` | the session's ledger holds, since the context was last cut and by this actor, a shell command those words name as a `commands` rule would (built in v0.6.0-dev.34, [#186](https://github.com/writfold-dev/writfold/issues/186); [below](#what-the-harness-reported-saw)) |
@@ -464,7 +466,7 @@ error[value.unknown]: unknown requirement "gates.mett"
   |            ^^^^^^^^^^^^ not a requirement
   |
   = help: did you mean "gates.met"?
-  = note: a rule may require run.current, kb.published, never, invocation.prepared:<profile>, gates.met, step.met, step.settled, plan.fresh, gate:<id>, saw:file.read:<glob>, saw:file.read.whole:<glob>, saw:shell:<words>, saw:skill:<name>, saw:spawn:<type> or saw:tool:<name>
+  = note: a rule may require run.current, kb.published, never, invocation.prepared:<profile>, delivery.ready, delivery.ready:<mode>, gates.met, step.met, step.settled, plan.fresh, gate:<id>, saw:file.read:<glob>, saw:file.read.whole:<glob>, saw:shell:<words>, saw:skill:<name>, saw:spawn:<type> or saw:tool:<name>
 ```
 
 The full reading is `writfold kb lint` ([errors](errors.md)).

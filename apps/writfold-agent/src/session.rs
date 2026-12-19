@@ -160,6 +160,9 @@ fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             tree: at.cwd.clone(),
             seen: policy.seen.clone(),
         },
+        search: tools::Search {
+            tree: at.cwd.clone(),
+        },
         run: tools::Run {
             tree: at.cwd.clone(),
             kb: at.kb.clone(),

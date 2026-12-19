@@ -138,6 +138,20 @@ theorem search_yes_iff (w f : Bool) : search w f = .yes ↔ f = true := by
 theorem absence_needs_whole (w f : Bool) (h : search w f = .no) : w = true := by
   revert h; cases w <;> cases f <;> simp [search]
 
+/-- The dual: a word that claims every member holds ("every live candidate
+is ready", #475). One counterexample refutes it in any universe; holding
+needs the whole. -/
+def every (isWhole counter : Bool) : Tri :=
+  if counter then .no else if isWhole then .yes else .unknown
+
+/-- A universal word is refuted exactly when a counterexample was found. -/
+theorem every_no_iff (w c : Bool) : every w c = .no ↔ c = true := by
+  cases w <;> cases c <;> simp [every]
+
+/-- A partial universe never proves that every member holds. -/
+theorem every_yes_needs_whole (w c : Bool) (h : every w c = .yes) : w = true := by
+  revert h; cases w <;> cases c <;> simp [every]
+
 /-- How a member is accounted once the record is read (law U, set aside;
 RFC 2026-11-29-set-aside-on-the-record). One that was read is judged,
 whatever anyone stated. One that could not be read, or found nothing to

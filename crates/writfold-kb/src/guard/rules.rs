@@ -16,13 +16,15 @@ pub const SCHEMA: &str = "writfold-guard-rule/1";
 pub const DIR: &str = ".writfold/guards";
 /// The requirement names a rule may use; `gate:<id>` names one gate, and
 /// `saw:<kind>:<pattern>` an event the harness reported this session.
-pub const REQUIREMENTS: [&str; 16] = [
+pub const REQUIREMENTS: [&str; 18] = [
     "run.current",
     "invocation.prepared:<profile>",
     "never",
     "kb.published",
     "gates.met",
     "checkpoint.fresh",
+    "delivery.ready",
+    "delivery.ready:<mode>",
     "gate:<id>",
     "step.met",
     "step.settled",
@@ -122,6 +124,10 @@ pub enum Require {
     /// The current run holds an invocation of this agent profile with no
     /// report yet (#250).
     Prepared(String),
+    /// Every live delivery candidate of the current run (of this mode,
+    /// when one is named) is ready (#475): met only when the run's
+    /// candidates were all read, unmet by one that is not ready.
+    DeliveryReady(Option<String>),
 }
 
 impl Require {
@@ -132,6 +138,8 @@ impl Require {
             Require::Published => "kb.published".into(),
             Require::Never => "never".into(),
             Require::Prepared(p) => format!("invocation.prepared:{p}"),
+            Require::DeliveryReady(None) => "delivery.ready".into(),
+            Require::DeliveryReady(Some(m)) => format!("delivery.ready:{m}"),
             Require::GatesMet => "gates.met".into(),
             Require::CheckpointFresh => "checkpoint.fresh".into(),
             Require::StepMet => "step.met".into(),
@@ -150,6 +158,11 @@ impl Require {
             "never" => Some(Require::Never),
             "gates.met" => Some(Require::GatesMet),
             "checkpoint.fresh" => Some(Require::CheckpointFresh),
+            "delivery.ready" => Some(Require::DeliveryReady(None)),
+            _ if text.starts_with("delivery.ready:") => text
+                .strip_prefix("delivery.ready:")
+                .filter(|m| crate::write::is_slug(m))
+                .map(|m| Require::DeliveryReady(Some(m.to_owned()))),
             "step.met" => Some(Require::StepMet),
             "step.settled" => Some(Require::StepSettled),
             "plan.fresh" => Some(Require::PlanFresh),

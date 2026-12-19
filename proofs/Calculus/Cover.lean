@@ -92,4 +92,41 @@ theorem whole_needs_whole (c : Cover) (recorded : Bool) (h : saw c recorded true
     c = .whole := by
   cases c <;> cases recorded <;> simp_all [saw]
 
+/-! ## Search (#533) -/
+
+/-- What a search skipped, by reason: files too large, not text,
+unreadable, and ignored. -/
+structure Skipped where
+  tooLarge : Nat
+  notText : Nat
+  unreadable : Nat
+  ignored : Nat
+
+inductive Found where
+  | sound
+  | gaps
+  deriving DecidableEq
+
+/-- A search is complete only when no file was skipped for any reason and
+no match was cut. -/
+def searchCover (s : Skipped) (cut : Nat) : Found :=
+  if s.tooLarge = 0 ∧ s.notText = 0 ∧ s.unreadable = 0 ∧ s.ignored = 0 ∧ cut = 0
+  then .sound else .gaps
+
+/-- Whether a search result witnesses a `saw:` requirement. -/
+def searchSaw (_ : Found) (_ _ : Bool) : Bool := false
+
+/-- A search is complete exactly when nothing was skipped or cut: a skipped
+file is never counted as searched, and a cut result is never complete. -/
+theorem search_complete_iff (s : Skipped) (cut : Nat) :
+    searchCover s cut = .sound ↔
+      (s.tooLarge = 0 ∧ s.notText = 0 ∧ s.unreadable = 0 ∧ s.ignored = 0 ∧ cut = 0) := by
+  unfold searchCover
+  split <;> simp_all
+
+/-- A search result never witnesses a `saw:` requirement, whatever it
+covers and however it was recorded. -/
+theorem search_never_saw (f : Found) (recorded whole : Bool) :
+    searchSaw f recorded whole = false := rfl
+
 end Calculus.Cover

@@ -358,6 +358,24 @@ mutants = ["receipt-saw-unrecorded", "receipt-part-meets-whole"]
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/native/receipt.rs"
+function = "search_cover"
+lean = "writfold_core.native.receipt.search_cover"
+theorems = ["Writfold.Core.Conform.search_cover_implements"]
+total = "Writfold.Core.Conform.search_cover_implements"
+mutants = ["receipt-search-cut-complete", "receipt-search-skip-uncounted"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/receipt.rs"
+function = "search_saw"
+lean = "writfold_core.native.receipt.search_saw"
+theorems = ["Writfold.Core.Conform.search_saw_implements"]
+total = "Writfold.Core.Conform.search_saw_implements"
+mutants = ["receipt-search-saw"]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/native.rs"
 function = "admit"
 lean = "writfold_core.native.admit"
@@ -5135,6 +5153,24 @@ total = "Writfold.Core.Account.search_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "search-partial-no",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/account.rs"
+function = "every"
+lean = "writfold_core.account.every"
+theorems = [
+  "Writfold.Core.Account.every_spec",
+  "Writfold.Core.Account.every_counter_unmet",
+  "Writfold.Core.Account.every_partial_not_met",
+  "Writfold.Core.Account.every_dual_search",
+  "Writfold.Core.Conform.every_implements",
+]
+total = "Writfold.Core.Account.every_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "every-partial-met", "every-counter-ignored",
 ]
 
 [[claim]]

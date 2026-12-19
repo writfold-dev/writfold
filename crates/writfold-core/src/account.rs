@@ -8,6 +8,9 @@
 //! ("saw", "found", "declared"): a witness is enough in any universe, and
 //! saying there is none needs the whole of it (#229).
 //!
+//! The dual is [`every`] (#475), a word that claims every member holds:
+//! one counterexample refutes it in any universe; holding needs the whole.
+//!
 //! [`member`] says who may take a member out of the count (#221, RFC
 //! 2026-11-29-set-aside-on-the-record): only a statement about its present
 //! bytes, and only for a member that was not read and judged.
@@ -82,6 +85,21 @@ pub fn search(whole: bool, found: bool) -> Fact {
     }
 }
 
+/// A universal word over a universe (#475): "every live candidate is
+/// ready". Unmet by one counterexample in any universe, met only over a
+/// universe read whole (nothing left over to hide one), otherwise
+/// unknown. The dual of [`search`]: `every(w, c)` is `search(w, c)` with
+/// met and unmet exchanged.
+pub fn every(whole: bool, counter: bool) -> Fact {
+    if counter {
+        Fact::Unmet
+    } else if whole {
+        Fact::Met
+    } else {
+        Fact::Unknown
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -92,6 +110,14 @@ mod tests {
         assert_eq!(search(true, true), Fact::Met);
         assert_eq!(search(true, false), Fact::Unmet);
         assert_eq!(search(false, false), Fact::Unknown);
+    }
+
+    #[test]
+    fn one_counterexample_refutes_and_holding_needs_the_whole() {
+        assert_eq!(every(false, true), Fact::Unmet);
+        assert_eq!(every(true, true), Fact::Unmet);
+        assert_eq!(every(true, false), Fact::Met);
+        assert_eq!(every(false, false), Fact::Unknown);
     }
 
     #[test]
