@@ -24,6 +24,9 @@ pub struct Detail {
     pub without: String,
     /// The call's digest: what an approval names.
     pub digest: String,
+    /// Set when the request is of kind `owed`: the site's reason and its
+    /// one next step. Such a request has once and no, and no session form.
+    pub owed: Option<(String, Option<String>)>,
 }
 
 /// The detail of a call that asks the operator; `digest` is the host's
@@ -65,6 +68,7 @@ pub fn of(call: &Call, digest: String) -> Detail {
         adds: adds.to_owned(),
         without: without.to_owned(),
         digest,
+        owed: None,
     }
 }
 

@@ -167,6 +167,22 @@ fn reasoned() -> Vec<(&'static str, Vec<Step>)> {
             )]),
         ),
         (
+            "ask_owed",
+            concat(vec![{
+                let mut tape = asking_with("git push origin main", &reaching("{}"));
+                // The site's own ask for something owed, not a standing's.
+                for step in &mut tape {
+                    if let Step::View(View::Asked { detail, .. }) = step {
+                        detail.owed = Some((
+                            "the unit gate has not passed on this change".into(),
+                            Some("run `writfold kb gate run unit`".into()),
+                        ));
+                    }
+                }
+                tape
+            }]),
+        ),
+        (
             "ask_folders_reasoned",
             concat(vec![asking_with(
                 "cargo doc",

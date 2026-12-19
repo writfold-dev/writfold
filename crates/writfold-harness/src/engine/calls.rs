@@ -87,6 +87,7 @@ impl Engine {
                     outcome: None,
                     refusal: None,
                     child_said: None,
+                    owed: None,
                     deadline: None,
                 });
             }
@@ -295,6 +296,18 @@ impl Engine {
         }
     }
 
+    /// A site that itself says `ask` at pre-tool says something is owed
+    /// and was refused twice: the request is of kind `owed`, and the
+    /// reason and next step are kept for the box.
+    fn note_owed(&mut self, agent: AgentId, pos: usize, phase: Phase, verdict: &Verdict) {
+        if !matches!(phase, Phase::Judging(..)) || verdict.decision != Decision::Ask {
+            return;
+        }
+        if let Some(held) = (self.agents.get_mut(&agent)).and_then(|s| s.calls.get_mut(pos)) {
+            held.owed = Some((verdict.reason.clone(), verdict.fix.clone()));
+        }
+    }
+
     /// A site answered about a call. False when no call waits on it.
     pub(crate) fn verdict_call(
         &mut self,
@@ -346,6 +359,7 @@ impl Engine {
             _ => verdict,
         };
         let needed = self.needed_at(agent, pos, phase, verdict);
+        self.note_owed(agent, pos, phase, verdict);
         let verdict = needed.as_ref().unwrap_or(verdict);
         let passed = verdict.decision == Decision::Pass;
         let input = match phase {

@@ -35,7 +35,11 @@ fn a_tool_root_is_found_on_the_path_read_only_with_its_credentials_masked() -> T
     );
     assert!(!root.join("new").exists(), "a tool root was written");
     let bare = tool("noroots")?.run(&call("hello-tool", serde_json::json!({})), &mut |_| {});
-    assert!(bare.text.contains("not found"), "{}", bare.text);
+    assert!(
+        bare.text.contains("hello-tool: No such file"),
+        "{}",
+        bare.text
+    );
     Ok(())
 }
 

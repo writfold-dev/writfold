@@ -47,7 +47,10 @@ pub fn whole(ask: &AskRow, who: &str, room: Room) -> Vec<Line> {
     if let Some(why) = &detail.why {
         titled("why (the agent's words)", &wrapped(why), &mut out, room);
     }
+    let owed = detail.owed.clone().unwrap_or_default();
     for (name, text) in [
+        ("owed", owed.0),
+        ("next", owed.1.unwrap_or_default()),
         ("asks for", detail.rung.clone()),
         ("reads", detail.read.join("\n")),
         ("writes", detail.write.join("\n")),

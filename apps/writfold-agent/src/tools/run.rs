@@ -222,10 +222,14 @@ fn launch(
     (tree, kb, line): (&std::path::Path, &std::path::Path, &str),
     (more, roots): (&sandbox::Folders, &crate::roots::Roots),
 ) -> std::process::Command {
+    // One plain argv runs without a shell, so what an approval's prefix
+    // names is what runs; anything else is read by `sh -c`.
+    let words = writfold_harness::argv::words(line);
+    let program = sandbox::Program::of(line, words.as_deref());
     if open {
-        sandbox::open(tree, line)
+        sandbox::open(tree, program)
     } else {
-        sandbox::command(tree, kb, line, (write, network), (more, roots))
+        sandbox::command(tree, kb, program, (write, network), (more, roots))
     }
 }
 

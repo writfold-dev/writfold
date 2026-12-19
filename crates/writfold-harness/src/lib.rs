@@ -14,6 +14,7 @@
 //! translated by Charon/Aeneas and proved in Lean (#464).
 #![forbid(unsafe_code)]
 
+pub mod argv;
 pub mod bus;
 pub mod detail;
 pub mod digest;

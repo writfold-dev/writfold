@@ -183,7 +183,7 @@ fn a_folder_an_approval_adds_is_bound_read_only_or_writable_as_asked() -> TestRe
     let mut command = sandbox::command(
         &run.tree,
         &run.kb,
-        &line,
+        sandbox::Program::Shell(&line),
         (false, false),
         (&more, &Default::default()),
     );
@@ -418,5 +418,6 @@ fn measure_the_inventory_saving() -> TestResult {
 }
 
 mod approval;
+mod argv;
 mod roots_and_stops;
 mod seccomp_canaries;
