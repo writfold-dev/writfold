@@ -39,15 +39,22 @@ pub fn uncertain(intents: &[CallId], events: &[Event]) -> Vec<CallId> {
         .collect()
 }
 
-/// The events that close every turn the journal left in progress: one
-/// interrupt per agent whose turn is not idle.
+/// The events that close what the journal left open: the resume (no
+/// request to the operator is shown again, no session approval is in
+/// force), when either is held, then one interrupt per agent whose turn is not idle.
 pub fn close(engine: &Engine) -> Vec<Event> {
-    engine
-        .agents()
-        .into_iter()
-        .filter(|agent| !matches!(engine.phase(*agent), None | Some(Phase::Idle)))
-        .map(|agent| Event::Interrupt { agent })
-        .collect()
+    let mut events = Vec::new();
+    if !engine.waiting().is_empty() || !engine.approvals().is_empty() {
+        events.push(Event::Resumed);
+    }
+    events.extend(
+        engine
+            .agents()
+            .into_iter()
+            .filter(|agent| !matches!(engine.phase(*agent), None | Some(Phase::Idle)))
+            .map(|agent| Event::Interrupt { agent }),
+    );
+    events
 }
 
 #[cfg(test)]

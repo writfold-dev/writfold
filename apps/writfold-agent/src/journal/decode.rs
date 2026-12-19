@@ -3,8 +3,8 @@
 use serde_json::Value;
 use writfold_core::{extent::Lines, guard::Decision};
 use writfold_harness::{
-    event::{Cut, Event, Wanted},
-    id::{AgentId, CallId, Consult},
+    event::{Answer, Cut, Event, Wanted},
+    id::{AgentId, CallId, Consult, RequestId},
     site::{Injection, Parts, Site, Verdict},
     tool::{Coverage, Outcome, Receipt, Status},
     turn::Ended,
@@ -208,8 +208,29 @@ fn event(body: &Value) -> Result<Event, String> {
             to: agent(v, "to")?,
             text: text(v, "text")?,
         },
-        other => return Err(format!("unknown event {other:?}")),
+        other => return operator(other, v)?.ok_or_else(|| format!("unknown event {other:?}")),
     })
+}
+
+/// The events of the operator's decisions (#546).
+fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
+    Ok(Some(match key {
+        "operator_answer" => Event::OperatorAnswer {
+            request: RequestId(number(v, "request")?),
+            answer: match text(v, "answer")?.as_str() {
+                "once" => Answer::Once,
+                "session" => Answer::Session,
+                "refuse" => Answer::Refuse,
+                other => return Err(format!("unknown answer {other:?}")),
+            },
+            words: usize::try_from(number(v, "words")?).map_err(|why| why.to_string())?,
+        },
+        "revoke" => Event::Revoke {
+            approval: v.as_u64().ok_or("a revoke without an approval")?,
+        },
+        "resumed" => Event::Resumed,
+        _ => return Ok(None),
+    }))
 }
 
 /// Read one line.

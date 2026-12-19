@@ -75,6 +75,7 @@ public import Extracted.WritfoldCore.Miss.Types
 public import Extracted.WritfoldCore.Native
 public import Extracted.WritfoldCore.Native.Approval
 public import Extracted.WritfoldCore.Native.Approval.Types
+public import Extracted.WritfoldCore.Native.Asked
 public import Extracted.WritfoldCore.Native.Batch
 public import Extracted.WritfoldCore.Native.Budget
 public import Extracted.WritfoldCore.Native.Compact

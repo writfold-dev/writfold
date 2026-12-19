@@ -6,7 +6,7 @@
 use crate::{
     bus::Sender,
     engine::Permit,
-    id::{AgentId, CallId, Consult},
+    id::{AgentId, CallId, Consult, RequestId},
     site::{Parts, Site, Verdict},
     tool::{Call, Kind, Outcome, Status},
     turn::Ended,
@@ -82,7 +82,25 @@ pub enum Event {
     Compact,
     /// What the model's adapter did with a [`Command::Cut`].
     Cut { agent: AgentId, cut: Cut },
+    /// The operator answered a request (#546). It is journaled before it is
+    /// applied. It takes the request only if it is the one in front; a late
+    /// answer, a second answer or an answer for another request changes
+    /// nothing. `words` is how many leading words of a command a session
+    /// answer covers (at least two, or the whole command if shorter).
+    OperatorAnswer {
+        request: RequestId,
+        answer: Answer,
+        words: usize,
+    },
+    /// The operator revoked a session approval (`/approvals`).
+    Revoke { approval: u64 },
+    /// The session resumes from its journal: every request that was open
+    /// is closed and never shown again, and no session approval is in
+    /// force (`spec/HarnessAsk.tla`, `ReopenOnResume`, `KeepOnResume`).
+    Resumed,
 }
+
+pub use writfold_core::native::approval::Answer;
 
 /// What cutting a conversation came to (#457). The adapter plans it with
 /// the proved `native::compact::plan`.
@@ -130,6 +148,16 @@ pub enum Command {
         agent: AgentId,
         keep: usize,
         owed: usize,
+    },
+    /// Show the operator this request and answer it with
+    /// [`Event::OperatorAnswer`]. At most one is open at a time: the next
+    /// is commanded when the one in front is answered or withdrawn.
+    Ask {
+        request: RequestId,
+        agent: AgentId,
+        call: Call,
+        /// Which request this is of how many are waiting, from 1.
+        place: (usize, usize),
     },
     /// Run this call. Only the engine can make the permit, and only when
     /// the proved turn kernel answered `Dispatch` for it (#464).
@@ -257,6 +285,23 @@ pub enum View {
         agent: AgentId,
         how: Ended,
     },
+    /// A request to the operator was raised and waits: `place` is its
+    /// position in the queue, 0 for the one shown.
+    Asked {
+        request: RequestId,
+        agent: AgentId,
+        call: CallId,
+        place: usize,
+    },
+    /// A request to the operator is closed.
+    Closed {
+        request: RequestId,
+        how: Closure,
+    },
+    /// A session approval was recorded or revoked.
+    Approvals {
+        held: Vec<String>,
+    },
     /// The context was cut and every required row put back (#457).
     Compacted {
         agent: AgentId,
@@ -264,4 +309,17 @@ pub enum View {
         kept: usize,
         rows: usize,
     },
+}
+
+/// How a request to the operator came to be closed.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Closure {
+    /// The operator answered it.
+    Answered,
+    /// Its agent's turn ended while it waited.
+    Withdrawn,
+    /// Its wait passed `ask.wait_s`.
+    Expired,
+    /// The session resumed.
+    Resumed,
 }

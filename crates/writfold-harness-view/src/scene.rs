@@ -380,6 +380,8 @@ impl Scene {
                 kept,
                 rows,
             } => self.compacted(*agent, (*dropped, *kept), *rows),
+            // The decision box draws these (#551); the notice says it meanwhile.
+            View::Asked { .. } | View::Closed { .. } | View::Approvals { .. } => {}
         }
     }
 }

@@ -112,6 +112,17 @@ def claims : List Name := [
   ``Writfold.Core.Conform.approval_approve_implements,
   ``Writfold.Core.Conform.approval_renew_implements,
   ``Writfold.Core.Conform.approval_settled_implements,
+  -- The operator queue (#546)
+  ``Calculus.Asked.answer_needs_front,
+  ``Calculus.Asked.front_is_stable,
+  ``Calculus.Asked.Run.inv_step,
+  ``Calculus.Asked.Run.inv_exec,
+  ``Calculus.Asked.answered_in_queue_order,
+  ``Calculus.Asked.one_answer,
+  ``Calculus.Asked.withdraw_only_theirs,
+  ``Writfold.Core.Conform.asked_takes_implements,
+  ``Writfold.Core.Conform.asked_raise_at_implements,
+  ``Writfold.Core.Conform.asked_keeps_implements,
   ``Writfold.Core.Conform.approval_need_loop_spec,
   ``Writfold.Core.Conform.approval_prefix_loop_spec,
   -- Several calls in one model step (#523)

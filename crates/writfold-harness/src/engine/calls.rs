@@ -124,11 +124,8 @@ impl Engine {
                     self.consult(agent, Some(pos), site, wait, out);
                 }
             }
-            BatchOutput::Call(turn::Output::AskOperator(call, _)) => {
-                out.push(Command::Show(View::Notice {
-                    agent,
-                    text: format!("call {} waits for the operator's answer", call.0),
-                }));
+            BatchOutput::Call(turn::Output::AskOperator(call, wait)) => {
+                self.raise(agent, pos, call, wait, out);
             }
             BatchOutput::Call(turn::Output::Dispatch(_)) => self.dispatch(agent, pos, out),
             BatchOutput::Answered(_) => self.pump(agent, out),

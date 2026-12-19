@@ -53,6 +53,7 @@ SECTIONS = {
     "Mail.lean": "Mail: an address names one live agent, and a finished agent bounces",
     "Run.lean": "One supervised command: admission within grants, attribution, no credit from a process",
     "Approval.lean": "What proceeds, what asks, what an operator's answer can do: a mode only adds questions, a rule's deny stays, an owed step allowed once stays owed",
+    "Asked.lean": "The operator queue: an answer takes only the request in front, a raise never displaces the front, answers come in queue order, a request is taken once, an agent's end withdraws only its own",
     "Retry.lean": "Retrying a failed model request: only before the response, three attempts, only where the provider did not start the work",
     "Cover.lean": "What a read's result may claim: a gap stays a gap, a range is never the whole file",
     "Referent.lean": "Referents and the asset boundary (laws R and A)",
