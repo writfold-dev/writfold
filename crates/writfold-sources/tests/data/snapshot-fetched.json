@@ -1,0 +1,19 @@
+{
+  "by": "writfold-crawl 0.6.0",
+  "bytes": 18234,
+  "fetch": {
+    "etag": "\"a1\"",
+    "media_type": "text/html"
+  },
+  "file": "body.html",
+  "for": null,
+  "locator": "https://example.org/spec/v2",
+  "note": null,
+  "revision": null,
+  "run": null,
+  "schema": "writfold-snapshot/1",
+  "sha256": "9c41e07a00000000000000000000000000000000000000000000000000000000",
+  "source": "web",
+  "status": "ok",
+  "taken": "2026-12-19T09:14:00Z"
+}

@@ -1,0 +1,14 @@
+{
+  "bytes": 18234,
+  "file": "body.html",
+  "for": "g.1",
+  "locator": "https://example.org/spec/v2",
+  "note": null,
+  "revision": null,
+  "run": "r-1",
+  "schema": "writfold-snapshot/1",
+  "sha256": "9c41e07a00000000000000000000000000000000000000000000000000000000",
+  "source": "web",
+  "status": "ok",
+  "taken": "2026-12-19T09:14:00Z"
+}

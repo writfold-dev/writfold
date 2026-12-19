@@ -10,9 +10,8 @@
 //! Reading the store's clone (is the commit there, does a ref reach it,
 //! what the path holds), minting the token and rendering rows are tested
 //! here and in `tests/stores.rs`.
-use super::cite::{Fields, code_token, seen};
 use super::json::{Json, object};
-use super::span::{Blob, Spanned, blobs};
+use super::span::{Blob, blobs};
 use crate::emit::{More, Row};
 use crate::error::{KbError, Result};
 use crate::index::query::Rec;
@@ -24,7 +23,9 @@ use crate::workspace::{CANCELLED, budgets};
 use std::path::Path;
 use writfold_core::store::{self as kernel, Artifact, Commit, Refusal};
 use writfold_runtime::git::{GitExecutable, KbRepository, kb_anchored, kb_batch_check};
+use writfold_sources::citations::Spanned;
 use writfold_sources::citations::normalize_span;
+use writfold_sources::citations::{CodeFields as Fields, code_token, seen};
 
 pub const DIR: &str = "artifacts";
 pub const SCHEMA: &str = "writfold-artifacts/1";
@@ -141,7 +142,7 @@ fn token(session: &Session<'_>, stores: &Stores, spec: &str) -> Result<String> {
         };
         return Err(refusal(&why, spec, name, store, &rev));
     };
-    code_token(&Fields {
+    Ok(code_token(&Fields {
         repo: name,
         rev: &rev,
         spanned: &whole(path, blob),
@@ -150,7 +151,7 @@ fn token(session: &Session<'_>, stores: &Stores, spec: &str) -> Result<String> {
         ttl: None,
         url: &store.url,
         dirty: None,
-    })
+    })?)
 }
 
 /// The artifacts file of one checkpoint: its name under the run's

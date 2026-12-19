@@ -14,18 +14,19 @@
 //! the file, `HEAD` and `HEAD:<path>`, the create-new writes and the
 //! printed commands are tested, not proved.
 use super::artifact::whole;
-use super::cite::{Fields, code_token, seen};
 use super::span::{Blob, blobs};
 use crate::error::{KbError, Result};
 use crate::observe::Observation;
 use crate::session::Session;
-use crate::store::snapshot::{SUFFIX, layout, named, provenance, quote, work_tree};
+use crate::store::snapshot::{quote, work_tree};
 use crate::store::{Freshness, Store, Stores};
 use crate::workspace::{CANCELLED, budgets};
 use std::path::{Path, PathBuf};
 use writfold_core::observe::embeds;
 use writfold_core::store::{AtPin, Commit, Snapshot, SnapshotFacts, Withheld, snapshot};
 use writfold_runtime::git::{GitExecutable, KbRepository, kb_anchored, kb_commit};
+use writfold_sources::citations::{CodeFields as Fields, code_token, seen};
+use writfold_sources::snapshot::{SUFFIX, Snapshot as Record, layout, named};
 
 /// Snapshots larger than this are refused: Git keeps every version.
 pub const MAX_BYTES: u64 = 5 * 1024 * 1024;
@@ -160,7 +161,10 @@ fn find<'a>(
             let base = given.file_name().map(|n| n.to_string_lossy().into_owned());
             let base =
                 base.ok_or_else(|| KbError::Usage(format!("--snapshot {file}: no file name")))?;
-            (layout(o, &base, &sha), true)
+            (
+                layout(&o.observed, &o.source, &o.locator, &base, &sha),
+                true,
+            )
         }
     };
     if !crate::stale::code_path(&rel) || rel.ends_with(SUFFIX) {
@@ -236,7 +240,7 @@ pub fn token(
             let (Some(store), Some(rev), Some(blob)) = (f.store, rev, blob) else {
                 return Err(refused("--snapshot: the committed file could not be read"));
             };
-            code_token(&Fields {
+            Ok(code_token(&Fields {
                 repo: &store.name,
                 rev: &rev,
                 spanned: &whole(&f.rel, &blob),
@@ -245,11 +249,30 @@ pub fn token(
                 ttl: None,
                 url: &store.url,
                 dirty: None,
-            })
+            })?)
         }
         Snapshot::Withhold(Withheld::NotCommitted) => Err(stage(o, &f, again)?),
         Snapshot::Withhold(why) => Err(withheld(&why, &f, name)),
     }
+}
+
+/// The provenance record of a look whose bytes a person handed over: no
+/// `by`, no `fetch`.
+fn record(o: &Observation, name: &str, sha: &str, size: usize) -> Record {
+    let mut r = Record::new(
+        name,
+        sha,
+        u64::try_from(size).unwrap_or(u64::MAX),
+        &o.source,
+        &o.locator,
+        &o.observed,
+    );
+    r.revision.clone_from(&o.revision);
+    r.status = o.status.name().to_owned();
+    r.run = Some(o.run.clone());
+    r.item = o.item.as_ref().map(|(g, i)| format!("{g}.{i}"));
+    r.note.clone_from(&o.note);
+    r
 }
 
 /// Write the file (when copied) and its provenance into the store's work
@@ -268,7 +291,7 @@ fn stage(o: &Observation, f: &Found<'_>, again: &str) -> Result<KbError> {
     let prov = format!("{}{SUFFIX}", f.rel);
     create(
         &tree.join(&prov),
-        &provenance(o, &base, &f.sha, f.bytes.len()),
+        &record(o, &base, &f.sha, f.bytes.len()).to_bytes(),
     )?;
     let add = match (f.copied, Path::new(&f.rel).parent()) {
         (true, Some(dir)) => vec![dir.to_string_lossy().into_owned()],
