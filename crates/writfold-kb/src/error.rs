@@ -35,6 +35,12 @@ pub enum KbError {
     Quantity(#[from] writfold_domain::QuantityError),
 }
 
+impl From<writfold_sources::CodecError> for KbError {
+    fn from(e: writfold_sources::CodecError) -> Self {
+        Self::Usage(e.message().to_owned())
+    }
+}
+
 impl KbError {
     /// 3 for a refusal, 1 for anything else.
     pub fn exit_code(&self) -> u8 {

@@ -87,8 +87,8 @@ fn token(session: &Session<'_>, o: &Observe, source: &str, locator: &str) -> Res
     if let Some(rev) = &o.revision {
         fields.push(("rev", rev.clone()));
     }
-    fields.push(("seen", super::cite::seen(session.now)));
-    super::cite::token(&fields)
+    fields.push(("seen", writfold_sources::citations::seen(session.now)));
+    Ok(writfold_sources::citations::cite_token(&fields)?)
 }
 
 /// The observation's content, validated.

@@ -8,7 +8,6 @@
 //! end in `.tmp` and are never inputs.
 use super::{Op, Probe, Step};
 use crate::error::{KbError, Result};
-use sha2::{Digest, Sha256};
 use std::fs::{File, OpenOptions};
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
@@ -63,9 +62,7 @@ impl Drop for Lock {
 }
 
 /// SHA-256 of some bytes, as lower-case hex.
-pub fn digest(bytes: &[u8]) -> String {
-    crate::index::hex(&Sha256::digest(bytes))
-}
+pub use writfold_sources::snapshot::sha256_hex as digest;
 
 fn temporary_name() -> String {
     let n = NEXT.fetch_add(1, Ordering::Relaxed);

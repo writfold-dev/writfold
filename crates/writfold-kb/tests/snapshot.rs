@@ -132,6 +132,15 @@ fn a_snapshot_is_staged_then_recorded_once_committed() -> TestResult {
         provenance.contains("\"schema\": \"writfold-snapshot/1\""),
         "{provenance}"
     );
+    // The shared type reads it back and writes the same bytes: handed over,
+    // so no `by` and no `fetch`.
+    let record = writfold_sources::snapshot::Snapshot::parse(provenance.as_bytes())
+        .ok_or("the record does not parse")?;
+    assert!(
+        record.by.is_none() && record.fetch.is_none(),
+        "{provenance}"
+    );
+    assert_eq!(record.to_bytes(), provenance.as_bytes());
     // Running it again before the commit stages nothing new and still refuses.
     let again = refusal(observe(&w, "ok", &clone.join(&rel)));
     assert!(again.contains("not committed"), "{again}");

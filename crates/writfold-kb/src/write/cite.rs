@@ -5,22 +5,21 @@
 //! the work-tree bytes>`. Nothing is written; the token is printed for the
 //! caller to place.
 //!
-//! The span reading and token rendering are shared with the Tuft adapter
-//! (`code_token`, [`spans`]), so both produce the same tokens.
+//! The span reading and token rendering are `writfold_sources::citations`
+//! (`code_token`, `span_of`), shared with the crawler.
 use crate::emit::{Answer, Frame, Output, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;
 use crate::stale::repos;
 use crate::stale::target::{self as resolver, Asked as Ask};
-use crate::time;
 use crate::workspace::{GitTool, Workspace};
 use crate::{Request, write::atomic::digest};
 use std::path::Path;
 use writfold_domain::GitObjectId;
 use writfold_runtime::git::GitExecutable;
-use writfold_sources::citations::iter_cite_tokens;
+use writfold_sources::citations::{CodeFields, Lines, Spanned, code_token, seen};
 
-pub use super::span::{Lines, Span, Spanned, blobs, spans};
+pub use super::span::{Span, blobs, spans};
 
 #[derive(Clone, Debug, Default)]
 pub struct CiteMake {
@@ -31,22 +30,6 @@ pub struct CiteMake {
     pub allow_dirty: bool,
     pub sym: Option<String>,
     pub ttl: Option<String>,
-}
-
-/// A token value: bare, or double-quoted when it holds whitespace, is
-/// empty or starts with a quote. A quote or the closing bracket inside is
-/// refused.
-fn value(key: &str, text: &str) -> Result<String> {
-    if text.contains(['"', '\u{27e7}']) || text.contains(['\n', '\r']) {
-        return Err(KbError::Usage(format!(
-            "{key} holds a character a token cannot carry"
-        )));
-    }
-    Ok(if text.is_empty() || text.contains(char::is_whitespace) {
-        format!("\"{text}\"")
-    } else {
-        text.to_owned()
-    })
 }
 
 /// The commit a citation pins and the URL to write: the target `stale`
@@ -105,45 +88,6 @@ fn pinned(
     })
 }
 
-/// The fields of one code citation.
-pub struct Fields<'a> {
-    pub repo: &'a str,
-    pub rev: &'a str,
-    pub spanned: &'a Spanned,
-    pub sym: Option<&'a str>,
-    pub seen: &'a str,
-    pub ttl: Option<&'a str>,
-    pub url: &'a str,
-    pub dirty: Option<&'a str>,
-}
-
-/// A code citation token in the field order the KB's tokens use
-/// (`kind=code repo rev path L blob span [sym] seen [ttl] url [dirty]`),
-/// checked to parse back.
-pub fn code_token(f: &Fields<'_>) -> Result<String> {
-    let s = f.spanned;
-    let mut fields = vec![
-        ("kind", "code".to_owned()),
-        ("repo", f.repo.to_owned()),
-        ("rev", f.rev.to_owned()),
-        ("path", s.path.clone()),
-        ("L", format!("{}-{}", s.first, s.last)),
-        ("blob", s.blob.clone()),
-        ("span", s.span.clone()),
-    ];
-    fields.extend(f.sym.map(|v| ("sym", v.to_owned())));
-    fields.push(("seen", f.seen.to_owned()));
-    fields.extend(f.ttl.map(|v| ("ttl", v.to_owned())));
-    fields.push(("url", f.url.to_owned()));
-    fields.extend(f.dirty.map(|v| ("dirty", v.to_owned())));
-    token(&fields)
-}
-
-/// `seen=`: the instant, to the minute.
-pub fn seen(now: i64) -> String {
-    format!("{}Z", &time::stamp(now)[..16])
-}
-
 /// `url=` when no remote was chosen: the URL of the clone's first remote,
 /// else its directory.
 pub fn url(git_dir: &Path, dir: &Path) -> String {
@@ -151,22 +95,6 @@ pub fn url(git_dir: &Path, dir: &Path) -> String {
         .into_iter()
         .next()
         .unwrap_or_else(|| dir.to_string_lossy().into_owned())
-}
-
-/// The token from its fields, checked to parse back.
-pub(crate) fn token(fields: &[(&str, String)]) -> Result<String> {
-    let mut parts = Vec::new();
-    for (key, text) in fields {
-        parts.push(format!("{key}={}", value(key, text)?));
-    }
-    let token = format!("\u{27e6}cite {}\u{27e7}", parts.join(" "));
-    let parsed = iter_cite_tokens(&token)
-        .next()
-        .and_then(|t| t.fields().ok().map(|_| t.complete()));
-    if parsed != Some(true) {
-        return Err(KbError::Usage("the token does not parse back".into()));
-    }
-    Ok(token)
 }
 
 fn checked(make: &CiteMake) -> Result<&str> {
@@ -182,7 +110,7 @@ fn checked(make: &CiteMake) -> Result<&str> {
         ));
     }
     if let Some(ttl) = &make.ttl
-        && crate::time::ttl(Some(ttl)).is_none()
+        && writfold_sources::citations::ttl(Some(ttl)).is_none()
     {
         return Err(KbError::Usage("--ttl is <N>d, <N>h or none".into()));
     }
@@ -229,7 +157,7 @@ pub fn make(
         Some(url) => url,
         None => url(&git_dir, &dir),
     };
-    let text = code_token(&Fields {
+    let text = code_token(&CodeFields {
         repo: &name,
         rev: pin.rev.as_str(),
         spanned: &pin.spanned,

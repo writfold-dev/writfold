@@ -1,4 +1,9 @@
 pub use crate::citation_fields::{CiteFields, format_cite, parse_cite_body};
+pub use crate::code_cite::{
+    CodeFields, Lines, Spanned, cite_token, code_token, line_range, seen, seen_of, source_token,
+    span_of,
+};
+pub use crate::instant::{Ttl, ttl};
 pub use crate::line_range::{LineNumber, LineRange, parse_range};
 use crate::{CodecError, citation_fields::format_field, slice, unicode};
 use sha2::{Digest, Sha256};

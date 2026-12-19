@@ -2,14 +2,17 @@
 
 mod citation_fields;
 pub mod citations;
+mod code_cite;
 mod document_edit;
 mod document_lines;
 pub mod documents;
 pub mod frontmatter;
+pub mod instant;
 mod line_range;
 pub mod material;
 pub mod read_contract;
 mod slice;
+pub mod snapshot;
 mod unicode;
 mod unicode_data;
 
