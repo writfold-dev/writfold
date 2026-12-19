@@ -38,7 +38,8 @@ pub enum Msg {
 
 /// How the worker makes its model, inside its own thread, and the flag
 /// that stops a request in flight.
-pub type Make = Box<dyn FnOnce() -> Result<(Box<dyn Model>, Arc<Cancels>), String> + Send>;
+pub type Make =
+    Box<dyn FnOnce(crate::provider::Sink) -> Result<(Box<dyn Model>, Arc<Cancels>), String> + Send>;
 
 /// What the worker hands back when it is up.
 type Started = Result<(Arc<Cancels>, Arc<crate::tools::run::stops::Stops>), String>;
@@ -100,7 +101,16 @@ fn work(
     (from, seen): (Receiver<Msg>, Sender<Vec<View>>),
     ready: Sender<Started>,
 ) -> io::Result<Option<Ended>> {
-    let (mut model, cancel) = match make() {
+    // The words of a reply, painted as they arrive: views from the wire,
+    // never events, never journaled.
+    let words = seen.clone();
+    let sink: crate::provider::Sink = Arc::new(move |agent, text| {
+        let _ = words.send(vec![View::Delta {
+            agent,
+            text: text.to_owned(),
+        }]);
+    });
+    let (mut model, cancel) = match make(sink) {
         Ok(made) => made,
         Err(why) => {
             let _ = ready.send(Err(format!("cannot start the model: {why}")));
@@ -219,8 +229,9 @@ pub fn interactive(
     let shown = model_id
         .clone()
         .unwrap_or_else(|| crate::provider::DEFAULT_MODEL.to_owned());
-    let make: Make = Box::new(move || {
-        let model = crate::provider::OpenAi::from_env(model_id, tape.clone())?;
+    let make: Make = Box::new(move |sink| {
+        let mut model = crate::provider::OpenAi::from_env(model_id, tape.clone())?;
+        model.set_live(sink);
         let cancel = model.canceller();
         Ok((
             Box::new(model) as Box<dyn writfold_harness::port::Model>,

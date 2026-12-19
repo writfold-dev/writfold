@@ -187,7 +187,20 @@ impl Endpoint {
     }
 
     /// Send `body`; wait for the whole response, noticing `cancel`.
+    #[cfg(test)]
     pub fn post(&self, body: &str, cancel: &AtomicBool) -> Result<Got, String> {
+        self.post_tapped(body, cancel, &mut |_| {})
+    }
+
+    /// As [`Endpoint::post`], and `tap` sees each chunk of the response as
+    /// it arrives, before the whole is known. A retry happens only before
+    /// the first byte, so the tap never sees a response twice.
+    pub fn post_tapped(
+        &self,
+        body: &str,
+        cancel: &AtomicBool,
+        tap: &mut dyn FnMut(&[u8]),
+    ) -> Result<Got, String> {
         self.check()?;
         let mut made = 0u8;
         loop {
@@ -195,7 +208,7 @@ impl Endpoint {
             let (tx, rx) = mpsc::channel();
             let (me, text) = (self.clone(), body.to_owned());
             std::thread::spawn(move || me.send(&text, &tx));
-            match self.collect(&rx, cancel)? {
+            match self.collect(&rx, cancel, tap)? {
                 Ok(got) => return Ok(got),
                 Err((how, why)) => {
                     let Some(wait) = retry::admit(made, how, false) else {
@@ -213,6 +226,7 @@ impl Endpoint {
         &self,
         rx: &mpsc::Receiver<Msg>,
         cancel: &AtomicBool,
+        tap: &mut dyn FnMut(&[u8]),
     ) -> Result<Result<Got, (Failure, String)>, String> {
         let (begun, mut last) = (Instant::now(), Instant::now());
         let mut got = Got {
@@ -229,6 +243,7 @@ impl Endpoint {
             match rx.recv_timeout(POLL) {
                 Ok(Msg::Bytes(bytes)) => {
                     last = Instant::now();
+                    tap(&bytes);
                     got.body.extend_from_slice(&bytes);
                     if got.body.len() > self.limits.cap {
                         return Err("the response is too large".into());

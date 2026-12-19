@@ -4,6 +4,13 @@ use super::{
 };
 use writfold_harness::{bus::Sender, event::View, turn::Ended};
 
+fn delta(agent: writfold_harness::id::AgentId, text: &str) -> Step {
+    v(View::Delta {
+        agent,
+        text: text.into(),
+    })
+}
+
 pub fn refusals() -> Vec<(&'static str, Vec<Step>)> {
     vec![
         (
@@ -64,6 +71,31 @@ pub fn picker() -> Vec<(&'static str, Vec<Step>)> {
                 busy.clone(),
                 key(Key::Jump),
                 key(Key::Esc),
+            ]),
+        ),
+        (
+            "words_streaming",
+            concat(vec![
+                vec![prompt("go")],
+                vec![delta(MAIN, "Line 92 falls back "), delta(MAIN, "to 50, so")],
+            ]),
+        ),
+        (
+            "words_streamed",
+            concat(vec![
+                vec![prompt("go")],
+                vec![delta(MAIN, "Line 92 falls back "), delta(MAIN, "to 50, so")],
+                vec![text(MAIN, "Line 92 falls back to 50, so I changed it.")],
+            ]),
+        ),
+        (
+            "words_in_an_opened_child",
+            concat(vec![
+                vec![prompt("go"), text(MAIN, "spawning")],
+                tester(),
+                vec![delta(TESTER, "Checking the over")],
+                vec![Step::Key(Key::Jump)],
+                vec![delta(TESTER, "ride path")],
             ]),
         ),
         (

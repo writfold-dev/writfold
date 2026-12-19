@@ -1,0 +1,39 @@
+######## 100
+== scrollback (2 rows)
+B|❯ go
+ :ddSS
+ |
+== live (1 rows)
+ |● Line 92 falls back to 50, so
+ :aa
+== pager (2 rows)
+B|❯ go
+ :ddSS
+ |● Line 92 falls back to 50, so
+ :aa
+######## 60
+== scrollback (2 rows)
+B|❯ go
+ :ddSS
+ |
+== live (1 rows)
+ |● Line 92 falls back to 50, so
+ :aa
+== pager (2 rows)
+B|❯ go
+ :ddSS
+ |● Line 92 falls back to 50, so
+ :aa
+######## ascii
+== scrollback (2 rows)
+B|> go
+ :ddSS
+ |
+== live (1 rows)
+ |* Line 92 falls back to 50, so
+ :aa
+== pager (2 rows)
+B|> go
+ :ddSS
+ |* Line 92 falls back to 50, so
+ :aa

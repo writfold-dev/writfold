@@ -95,11 +95,12 @@ impl Tape {
         endpoint: &Endpoint,
         body: &str,
         cancel: &AtomicBool,
+        tap: &mut dyn FnMut(&[u8]),
     ) -> Result<Got, String> {
         match self {
-            Tape::Off => endpoint.post(body, cancel),
+            Tape::Off => endpoint.post_tapped(body, cancel, tap),
             Tape::Record(file) => {
-                let got = endpoint.post(body, cancel);
+                let got = endpoint.post_tapped(body, cancel, tap);
                 self.write(file, &endpoint.key, body, &got);
                 got
             }

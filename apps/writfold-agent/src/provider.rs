@@ -23,6 +23,7 @@ use writfold_harness::{
 };
 
 mod history;
+mod live;
 mod retry;
 mod sse;
 mod stream;
@@ -33,6 +34,7 @@ mod transport;
 #[cfg(test)]
 mod tests;
 
+pub use live::Sink;
 pub use tape::Tape;
 #[cfg(test)]
 pub(crate) use tape::redact;
@@ -57,9 +59,16 @@ pub struct OpenAi {
     /// The request assembled for an agent and not yet sent: the exact
     /// bytes the model-request site saw.
     pending: std::collections::BTreeMap<AgentId, String>,
+    /// Where a reply's words go as they arrive, for painting only.
+    live: Option<Sink>,
 }
 
 impl OpenAi {
+    /// Paint a reply's words through `sink` as they arrive.
+    pub fn set_live(&mut self, sink: Sink) {
+        self.live = Some(sink);
+    }
+
     /// From the environment: `OPENAI_API_KEY` (required) and
     /// `OPENAI_BASE_URL` (optional, for compatible endpoints).
     /// With a replayed `tape` no key is needed and none is read.
@@ -88,6 +97,7 @@ impl OpenAi {
             cancels: Arc::default(),
             tape: Tape::Off,
             pending: std::collections::BTreeMap::new(),
+            live: None,
         }
     }
 
@@ -152,9 +162,13 @@ impl Model for OpenAi {
 
     fn next(&mut self, agent: AgentId, released: &[Released]) -> Vec<ModelStep> {
         let body = self.request(agent, released);
-        let got = self
-            .tape
-            .post(&self.endpoint, &body, &self.cancels.flag(agent));
+        let mut tap = live::Tap::new(self.live.clone(), agent);
+        let got = self.tape.post(
+            &self.endpoint,
+            &body,
+            &self.cancels.flag(agent),
+            &mut |bytes| tap.bytes(bytes),
+        );
         self.finish(agent, got)
     }
 
@@ -174,7 +188,8 @@ impl Model for OpenAi {
                 .map(|(agent, body)| {
                     let (endpoint, flag) = (&self.endpoint, self.cancels.flag(*agent));
                     let tape = &self.tape;
-                    scope.spawn(move || tape.post(endpoint, body, &flag))
+                    let mut tap = live::Tap::new(self.live.clone(), *agent);
+                    scope.spawn(move || tape.post(endpoint, body, &flag, &mut |b| tap.bytes(b)))
                 })
                 .collect();
             posts
