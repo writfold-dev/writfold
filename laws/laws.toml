@@ -276,15 +276,7 @@ why = "why one edit was refused, shown with the refusal and never stored as a KB
 
 [[local]]
 type = "native.splice.Hits"
-<<<<<<< HEAD
 why = "where a needle occurs, an intermediate of batch::apply_all's search; foundOf states it against the calculus's hits"
-=======
-why = "where a needle occurs, an intermediate of splice::apply's search; foundOf states it against the calculus's hits"
-
-[[local]]
-type = "native.splice.Splice"
-why = "an edit's answer: the new bytes or a refusal, not a stored word; spliceOf keeps the bytes and the reason"
->>>>>>> 9dfdd819 (search: restore the splice foundOf why text)
 
 [[link]]
 function = "native.splice.batch.apply_all"
