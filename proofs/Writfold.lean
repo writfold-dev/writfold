@@ -139,6 +139,7 @@ import Writfold.Conform.Native
 import Writfold.Conform.Read
 import Writfold.Conform.Turn
 import Writfold.Conform.Batch
+import Writfold.Conform.Budget
 import Writfold.Conform.SitePolicy
 -- Effect kernels (#455, #456, #468, #478)
 import Writfold.Conform.Splice

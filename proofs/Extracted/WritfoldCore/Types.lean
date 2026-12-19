@@ -167,6 +167,16 @@ inductive miss.Owner where
 | This : miss.Owner
 | Other : miss.Owner
 
+/-- [writfold_core::native::budget::Verdict]
+    Source: 'crates/writfold-core/src/native/budget.rs', lines 43:0-51:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.budget.Verdict where
+| Granted : native.budget.Verdict
+| NoDepth : native.budget.Verdict
+| Full : native.budget.Verdict
+| Overflow : native.budget.Verdict
+
 /-- [writfold_core::native::policy::Refusal]
     Source: 'crates/writfold-core/src/native/policy.rs', lines 37:0-42:1
     Visibility: public -/

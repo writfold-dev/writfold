@@ -4,6 +4,7 @@ use crate::guard::{self, Decision, Fact};
 use crate::site::{self, Basis, Posture};
 
 pub mod batch;
+pub mod budget;
 pub mod policy;
 pub mod read;
 pub mod turn;
