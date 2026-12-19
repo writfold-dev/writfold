@@ -2778,6 +2778,14 @@ MUTANTS = (
            "    if matches!(a, Posture::Deny) || matches!(b, Posture::Deny) {",
            "    if matches!(a, Posture::Deny) {",
            ("Writfold.Core.Site.stricter_spec",)),
+    # guard: a stop rule in audit (#508) joins nothing and spends nothing
+    Mutant("stop-audit-blocks", "guard.rs", "        Mode::Audit => others,", "        Mode::Audit => others || here,",
+           ("Writfold.Core.StopAudit.stop_audit_never_blocks",
+            "Writfold.Core.StopAudit.stop_audit_changes_no_other_rule", "Writfold.Core.StopAudit.stop_join_spec")),
+    Mutant("stop-audit-spends-limit", "guard.rs", "        Mode::Audit => blocked,", "        Mode::Audit => blocked + 1,",
+           ("Writfold.Core.StopAudit.stop_audit_spends_nothing", "Writfold.Core.StopAudit.stop_spend_spec")),
+    Mutant("stop-audit-masks-enforcing", "guard.rs", "        Mode::Audit => others,", "        Mode::Audit => false,",
+           ("Writfold.Core.StopAudit.stop_audit_changes_no_other_rule", "Writfold.Core.StopAudit.stop_join_spec")),
     # site: a blocking stop rule stops at its limit
     Mutant("block-ignores-limit", "site.rs",
            "    unmet && blocked < limit",

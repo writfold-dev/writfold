@@ -72,7 +72,8 @@ const PRE: [&str; 18] = [
     "mode",
     "description",
 ];
-const STOP: [&str; 11] = [
+const STOP: [&str; 12] = [
+    "mode",
     "saw_since",
     "saw_by",
     "action",
@@ -142,7 +143,6 @@ fn word<T>(
     if !wanted {
         let (who, label) = match key {
             "action" => ("a stop rule", "a stop rule's only action is \"block\""),
-            "mode" => ("a stop rule", "mode applies to a pre-tool-use rule only"),
             _ => ("a pre-tool-use rule", "repeat applies to a stop rule only"),
         };
         let why = format!("`{key}` is not used by {who}");
@@ -348,13 +348,7 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Rule, Report> {
     };
     let block = blocking(&mut c, stop);
     let repeat = word(&mut c, "repeat", !pre, &["session", "turn"], Repeat::parse);
-    let mode = word(
-        &mut c,
-        "mode",
-        pre || event.is_none(),
-        &["enforce", "audit"],
-        Mode::parse,
-    );
+    let mode = word(&mut c, "mode", true, &["enforce", "audit"], Mode::parse);
     let repos = repos(&mut c);
     let require = requirements(&mut c);
     never_on_stop(&mut c, stop, require.as_deref());

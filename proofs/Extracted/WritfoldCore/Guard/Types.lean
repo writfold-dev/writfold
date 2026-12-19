@@ -47,7 +47,7 @@ inductive guard.Mode where
 | Audit : guard.Mode
 
 /-- [writfold_core::guard::Repeat]
-    Source: 'crates/writfold-core/src/guard.rs', lines 174:0-180:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 205:0-211:1
     Visibility: public -/
 @[discriminant isize]
 inductive guard.Repeat where

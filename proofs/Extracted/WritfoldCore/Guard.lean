@@ -158,8 +158,35 @@ def guard.effect
   | guard.Mode.Enforce => ok decided
   | guard.Mode.Audit => ok guard.Decision.Pass
 
+/-- [writfold_core::guard::stop_join]:
+    Source: 'crates/writfold-core/src/guard.rs', lines 167:0-172:1
+    Visibility: public -/
+def guard.stop_join
+  (mode : guard.Mode) (here : Bool) (others : Bool) : Result Bool := do
+  match mode with
+  | guard.Mode.Enforce => if others
+                          then ok true
+                          else ok here
+  | guard.Mode.Audit => ok others
+
+/-- [writfold_core::guard::stop_spend]:
+    Source: 'crates/writfold-core/src/guard.rs', lines 178:0-189:1
+    Visibility: public -/
+def guard.stop_spend
+  (mode : guard.Mode) (here : Bool) (blocked : Std.Usize) :
+  Result Std.Usize
+  := do
+  match mode with
+  | guard.Mode.Enforce =>
+    if here
+    then if blocked < core.num.Usize.MAX
+         then blocked + 1#usize
+         else ok blocked
+    else ok blocked
+  | guard.Mode.Audit => ok blocked
+
 /-- [writfold_core::guard::gates_fact]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 164:0-170:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 195:0-201:1
     Visibility: public -/
 def guard.gates_fact
   (owed : Std.Usize) (unmet : Std.Usize) (invalid : Std.Usize) :
@@ -175,7 +202,7 @@ def guard.gates_fact
   else ok guard.Fact.Unmet
 
 /-- [writfold_core::guard::nudge]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 219:0-221:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 250:0-252:1
     Visibility: public -/
 def guard.nudge
   (stop_hook_active : Bool) (already_nudged : Bool) (facts : Slice guard.Fact)
@@ -191,7 +218,7 @@ def guard.nudge
          ok (¬ b)
 
 /-- [writfold_core::guard::nudge_with]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 203:0-214:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 234:0-245:1
     Visibility: public -/
 def guard.nudge_with
   («repeat» : guard.Repeat) (stop_hook_active : Bool) (already_nudged : Bool)

@@ -1,5 +1,5 @@
 //! `guard log [--rule ID] [--since AGE]`: what this machine's guard log
-//! says about each pre-tool-use rule. Counts are over the entries for the
+//! says about each pre-tool-use rule and each stop rule in audit. Counts are over the entries for the
 //! rule file's current bytes, so editing a rule restarts its count; older
 //! entries are reported as `earlier`, never added in. An audit rule that
 //! would have refused, or never matched, is not a clean answer (exit 2).
@@ -42,6 +42,18 @@ fn refusal(entry: &Value, label: &'static str) -> More {
     }
 }
 
+/// What a refused entry is called: an audit rule's would-be decision.
+fn refusal_label(audit: bool, decided: Option<&str>) -> &'static str {
+    match (audit, decided) {
+        (true, Some("block")) => "would-block",
+        (true, Some("nudge")) => "would-nudge",
+        (true, Some("ask")) => "would-ask",
+        (true, _) => "would-deny",
+        (false, Some("ask")) => "ask",
+        (false, _) => "deny",
+    }
+}
+
 /// The row for one rule over its entries; whether it is not clean.
 fn rule_row(rule: &Rule, current: &str, mine: &[&Value], all: bool) -> (Row, bool) {
     let counted: Vec<&Value> = mine
@@ -51,7 +63,13 @@ fn rule_row(rule: &Rule, current: &str, mine: &[&Value], all: bool) -> (Row, boo
         .collect();
     let earlier = mine.len() - counted.len();
     let decided = |d: &str| counted.iter().filter(|e| e["decided"] == d).count();
-    let (deny, ask, pass) = (decided("deny"), decided("ask"), decided("pass"));
+    // A stop rule decides `block` or `nudge` where a call's rule decides
+    // `deny` or `ask` (#508).
+    let (deny, ask, pass) = (
+        decided("deny") + decided("block"),
+        decided("ask") + decided("nudge"),
+        decided("pass"),
+    );
     let since = counted
         .first()
         .map_or_else(|| "never".to_owned(), |e| text(e, "at"));
@@ -81,12 +99,7 @@ fn rule_row(rule: &Rule, current: &str, mine: &[&Value], all: bool) -> (Row, boo
         .filter(|e| e["decided"] != "pass")
         .collect();
     for e in refused.iter().take(if all { usize::MAX } else { SHOWN }) {
-        let label = match (audit, e["decided"].as_str()) {
-            (true, Some("ask")) => "would-ask",
-            (true, _) => "would-deny",
-            (false, Some("ask")) => "ask",
-            (false, _) => "deny",
-        };
+        let label = refusal_label(audit, e["decided"].as_str());
         row.more.push(refusal(e, label));
     }
     if earlier > 0 {
@@ -175,8 +188,11 @@ fn counts(entries: &[&Value], rules: usize, unparsed: usize) -> Vec<(&'static st
     vec![
         ("rules", rules),
         ("entries", entries.len()),
-        ("would-deny", total("deny", "audit")),
-        ("would-ask", total("ask", "audit")),
+        (
+            "would-deny",
+            total("deny", "audit") + total("block", "audit"),
+        ),
+        ("would-ask", total("ask", "audit") + total("nudge", "audit")),
         ("deny", total("deny", "enforce")),
         ("ask", total("ask", "enforce")),
         ("unparsed", unparsed),
@@ -211,7 +227,11 @@ pub fn execute(
         .filter(|e| only.is_none_or(|id| e["rule"] == id))
         .collect();
     let (mut found, _) = rules::all(&ws.root, &request.cwd);
-    found.retain(|r| r.event == Event::PreToolUse && only.is_none_or(|id| r.id == id));
+    // A stop rule has a row when it is in audit: only then does it log.
+    found.retain(|r| {
+        (r.event == Event::PreToolUse || r.mode.name() == "audit")
+            && only.is_none_or(|id| r.id == id)
+    });
     found.sort_by(|a, b| a.id.cmp(&b.id));
     let mut answer = Answer::default();
     let mut unclean = false;

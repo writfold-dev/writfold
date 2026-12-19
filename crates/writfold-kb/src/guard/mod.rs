@@ -42,6 +42,7 @@ pub mod seen;
 pub mod site;
 pub mod status;
 pub mod stop;
+pub mod stop_audit;
 pub mod waived;
 pub mod ways;
 pub mod witness;
@@ -68,7 +69,7 @@ use require::Owed;
 use rules::{Event, Rule};
 use serde_json::{Map, Value, json};
 use std::path::Path;
-use writfold_core::guard::{Decision, Fact, Repeat, nudge_with};
+use writfold_core::guard::{Decision, Fact, Mode, Repeat, nudge_with, stop_join};
 
 /// The draft field that records this session's Stop nudge.
 pub const NUDGED: &str = "nudged";
@@ -188,14 +189,17 @@ pub fn stop(
         .get("session_id")
         .and_then(Value::as_str)
         .unwrap_or("");
-    if let Some(reason) = stop::blocks(ws, input, (cwd, &local, session), now, &found)? {
+    let blocked = stop::blocks(ws, input, (cwd, &local, session), now, &found)?;
+    let stderr = format!("{stderr}{}", blocked.stderr);
+    if let Some(reason) = blocked.reason {
         let value = json!({"decision": "block", "reason": reason});
         return Ok(HookOutput {
             stdout: format!("{value}\n"),
             stderr,
         });
     }
-    let mut texts = nudges(ws, input, (cwd, &local, session), now, &found)?;
+    let (mut texts, audit_said) = nudges(ws, input, (cwd, &local, session), now, &found)?;
+    let stderr = format!("{stderr}{audit_said}");
     if let Some(block) = broken_once(&local, session, &problems, now)? {
         texts.insert(0, block);
     }
@@ -253,20 +257,20 @@ fn nudges(
     (cwd, local, session): (&Path, &Path, &str),
     now: i64,
     found: &[Rule],
-) -> Result<Vec<String>, String> {
+) -> Result<(Vec<String>, String), String> {
     let stops: Vec<&Rule> = found
         .iter()
         .filter(|r| r.event == Event::Stop && r.block.is_none())
         .collect();
     if stops.is_empty() {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), String::new()));
     }
     let active = input
         .get("stop_hook_active")
         .and_then(Value::as_bool)
         .unwrap_or(false);
     let Ok(Some(mut d)) = draft::load(local, session) else {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), String::new()));
     };
     let nudged = d.contains_key(NUDGED);
     // Only the rules that may still nudge are evaluated: none while a stop
@@ -277,25 +281,36 @@ fn nudges(
         .filter(|r| nudge_with(r.repeat, active, nudged, &[Fact::Unmet]))
         .collect();
     if due.is_empty() {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), String::new()));
     }
     let evaluated = require::evaluate(ws, cwd, now, &due);
-    let mut texts = Vec::new();
-    let mut again = false;
+    let (mut texts, mut audited) = (Vec::new(), Vec::new());
+    let (mut fired, mut again) = (false, false);
     for (rule, owed) in due.iter().zip(evaluated) {
         let Some(owed) = owed else { continue };
         let facts: Vec<Fact> = owed.iter().map(|o| o.fact).collect();
-        if nudge_with(rule.repeat, active, nudged, &facts) {
-            let tail = match rule.repeat {
-                Repeat::Session => "a guard, not enforcement; once this session",
-                Repeat::Turn => "a guard, not enforcement; once a turn",
-            };
-            again |= rule.repeat == Repeat::Turn;
-            texts.push(reason(rule, &owed, tail));
+        let here = nudge_with(rule.repeat, active, nudged, &facts);
+        let tail = match rule.repeat {
+            Repeat::Session => "a guard, not enforcement; once this session",
+            Repeat::Turn => "a guard, not enforcement; once a turn",
+        };
+        fired = stop_join(rule.mode, here, fired);
+        match (rule.mode, here) {
+            (Mode::Enforce, true) => {
+                again |= rule.repeat == Repeat::Turn;
+                texts.push(reason(rule, &owed, tail));
+            }
+            (Mode::Enforce, false) => {}
+            (Mode::Audit, _) => audited.push(stop_audit::Judged {
+                rule,
+                decided: if here { "nudge" } else { "pass" },
+                reason: reason(rule, &owed, tail),
+            }),
         }
     }
-    if texts.is_empty() {
-        return Ok(texts);
+    let said = stop_audit::record(ws, session, now, &audited);
+    if !fired {
+        return Ok((texts, said));
     }
     d.insert(NUDGED.into(), crate::time::stamp(now).into());
     draft::save(local, session, &d).map_err(|e| e.to_string())?;
@@ -306,5 +321,5 @@ fn nudges(
         }
         .into(),
     );
-    Ok(texts)
+    Ok((texts, said))
 }

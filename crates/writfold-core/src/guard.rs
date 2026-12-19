@@ -12,7 +12,7 @@
 //! ([`Repeat::Session`]) or once per user turn ([`Repeat::Turn`]).
 //!
 //! The decisions (`met`, `all_met`, `verdict`, `decide`, `applies`, `combine`, `effect`,
-//! `gates_fact`, `nudge`, `nudge_with`, the call's decision in [`call`]
+//! `gates_fact`, `nudge`, `nudge_with`, `stop_join`, `stop_spend`, the call's decision in [`call`]
 //! and the facts in [`require`]) are in the Charon `start_from` list,
 //! named one by one so the derives and the text conveniences are never
 //! translated; `proofs/Writfold/Guard.lean` proves them for every input
@@ -157,6 +157,37 @@ pub fn effect(mode: Mode, decided: Decision) -> Decision {
     }
 }
 
+/// How a stop site joins one rule's judgement into what the stop does
+/// (#508): `here` is what the rule, judged as an enforcing one, would do
+/// (block the turn, or nudge), and `others` what the rules joined so far
+/// do. An enforcing rule adds its own; an audit rule adds nothing, so it
+/// can neither continue the turn nor change what any other rule does
+/// (`stop_audit_never_blocks`, `stop_audit_changes_no_other_rule`).
+/// One join serves the block decision and the nudge flag.
+pub fn stop_join(mode: Mode, here: bool, others: bool) -> bool {
+    match mode {
+        Mode::Enforce => others || here,
+        Mode::Audit => others,
+    }
+}
+
+/// The block count after one stop rule that, judged as an enforcing one,
+/// blocked (`here`) or did not: an enforcing rule that blocked spends one
+/// block of its `limit`; an audit rule spends nothing
+/// (`stop_audit_spends_nothing`).
+pub fn stop_spend(mode: Mode, here: bool, blocked: usize) -> usize {
+    match mode {
+        Mode::Enforce => {
+            if here && blocked < usize::MAX {
+                blocked + 1
+            } else {
+                blocked
+            }
+        }
+        Mode::Audit => blocked,
+    }
+}
+
 /// The `gates.met` fact from three counts: the gates the run owes here,
 /// how many of those are not met, and how many receipts, statements or
 /// definitions are invalid. `Met` only when something is owed and every
@@ -224,7 +255,7 @@ pub fn nudge(stop_hook_active: bool, already_nudged: bool, facts: &[Fact]) -> bo
 mod tests {
     use super::{
         Action, Decision, Fact, Mode, Repeat, all_met, applies, combine, decide, effect,
-        gates_fact, nudge, nudge_with,
+        gates_fact, nudge, nudge_with, stop_join, stop_spend,
     };
     use alloc::vec::Vec;
 
@@ -359,6 +390,28 @@ mod tests {
             assert_eq!(Mode::parse(mode.name()), Some(mode));
         }
         assert_eq!(Mode::parse("warn"), None);
+    }
+
+    #[test]
+    fn an_audit_rule_adds_nothing_to_a_stop_and_spends_nothing() {
+        for here in [false, true] {
+            for others in [false, true] {
+                assert_eq!(stop_join(Mode::Audit, here, others), others);
+                assert_eq!(stop_join(Mode::Enforce, here, others), others || here);
+            }
+            for blocked in [0, 1, 7, usize::MAX] {
+                assert_eq!(stop_spend(Mode::Audit, here, blocked), blocked);
+                let after = stop_spend(Mode::Enforce, here, blocked);
+                assert_eq!(
+                    after,
+                    if here && blocked < usize::MAX {
+                        blocked + 1
+                    } else {
+                        blocked
+                    }
+                );
+            }
+        }
     }
 
     #[test]

@@ -2399,6 +2399,14 @@ theorem = "Writfold.Core.Conform.site_stricter_implements"
 laws = ["Calculus.stricter_comm", "Calculus.stricter_assoc", "Calculus.stricter_open_left", "Calculus.stricter_never_loosens"]
 
 [[out]]
+function = "guard.stop_join"
+why = "how a stop site joins its rules' judgements, audit ones adding nothing: a schedule over the stop's own decision, proved directly (stop_audit_never_blocks, stop_audit_changes_no_other_rule), not a judgment of a call"
+
+[[out]]
+function = "guard.stop_spend"
+why = "what a stop rule spends of the turn's blocks; an audit rule spends none (stop_audit_spends_nothing)"
+
+[[out]]
 function = "site.block_again"
 why = "a bounded schedule for a blocking stop rule, not a judgment (block_again_spec, block_bounded)"
 
@@ -3452,11 +3460,15 @@ theorems = ["Calculus.closed_pass_iff"]
 
 [[default]]
 key = "mode"
-where = "a pre-tool-use rule"
+where = "a pre-tool-use or a stop rule"
 open = []
 soak = ["audit"]
-passes = "every call the rule matches passes; the rule is judged and logged"
-theorems = ["Writfold.Core.Guard.effect_audit_passes"]
+passes = "every call the rule matches passes, or the turn ends as if the rule were not there; the rule is judged and logged"
+theorems = ["Writfold.Core.Guard.effect_audit_passes", "Writfold.Core.StopAudit.stop_audit_never_blocks", "Writfold.Core.StopAudit.stop_audit_never_nudges"]
+
+[[default_out]]
+theorem = "Writfold.Core.StopAudit.stop_enforce_unchanged"
+why = "an enforcing stop rule joins as it always did: the unchanged side of the audit mode, not a key's default"
 
 [[default_out]]
 theorem = "Calculus.Splice.complement_unchanged"

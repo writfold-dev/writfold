@@ -142,7 +142,12 @@ fn counts(rows: &[Row], rules: usize, invalid: usize) -> Vec<(&'static str, usiz
     let audit = rows
         .iter()
         .filter(|r| r.flags.iter().any(|f| f == "audit"))
-        .filter(|r| matches!(r.status.as_deref(), Some("would-deny" | "would-ask")))
+        .filter(|r| {
+            matches!(
+                r.status.as_deref(),
+                Some("would-deny" | "would-ask" | "would-block" | "would-nudge")
+            )
+        })
         .count();
     let mut counts = vec![
         ("rules", rules),
@@ -199,7 +204,12 @@ fn row(rule: Rule, owed: Option<Vec<Owed>>) -> Row {
     if rule.mode == Mode::Audit {
         more.push(More {
             label: "mode",
-            text: "audit: a matched call is let through and logged".into(),
+            text: match rule.event {
+                Event::PreToolUse => "audit: a matched call is let through and logged".into(),
+                Event::Stop => {
+                    "audit: judged and logged; the turn ends as if the rule were not there".into()
+                }
+            },
             ..More::default()
         });
     }

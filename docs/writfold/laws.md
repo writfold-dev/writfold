@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=261 declared_out=247 remainder=0 of 508`
+`LAW_COVERAGE judged=261 declared_out=249 remainder=0 of 510`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -6671,7 +6671,7 @@ Each permissive default a policy can leave open (#394, rule 9): the values that
 stand open or soak, what passes while it is open (the sentence `kb policy` prints),
 and the theorem that says what the absent key does.
 
-`DEFAULT_COVERAGE rows=12 judged=5 declared_out=24 remainder=0 of 29`
+`DEFAULT_COVERAGE rows=12 judged=5 declared_out=25 remainder=0 of 30`
 
 | Key | Where | Stands open | Soaks | What passes | Theorems |
 |---|---|---|---|---|---|
@@ -6686,7 +6686,7 @@ and the theorem that says what the absent key does.
 | `unskippable` | plans/required.toml | `absent` | — | a required step may be skipped | `Writfold.Core.Plan.skipped_spec` |
 | `close_requires` | runs.toml | `absent`, `empty` | — | every close is clean, gates owed or not | `Writfold.Core.Passage.no_policy_unchanged`, `Writfold.Core.Passage.no_names_unchanged` |
 | `kb.published` | a stop rule | `absent` | `nudge` | a session can end with records that exist on this machine only | `Calculus.closed_pass_iff` |
-| `mode` | a pre-tool-use rule | — | `audit` | every call the rule matches passes; the rule is judged and logged | `Writfold.Core.Guard.effect_audit_passes` |
+| `mode` | a pre-tool-use or a stop rule | — | `audit` | every call the rule matches passes, or the turn ends as if the rule were not there; the rule is judged and logged | `Writfold.Core.Guard.effect_audit_passes`, `Writfold.Core.StopAudit.stop_audit_never_blocks`, `Writfold.Core.StopAudit.stop_audit_never_nudges` |
 
 ## Declared out
 
@@ -6755,6 +6755,8 @@ and the theorem that says what the absent key does.
 | `graph.any` | the fold inside graph::plan, linked through it (any_spec) |
 | `ground.moved` | the comparison inside ground.cited, linked through it (moved_iff) |
 | `guard.call.logged` | whether a decision is written to the guard log; a record of the decision, not a decision (logged_iff) |
+| `guard.stop_join` | how a stop site joins its rules' judgements, audit ones adding nothing: a schedule over the stop's own decision, proved directly (stop_audit_never_blocks, stop_audit_changes_no_other_rule), not a judgment of a call |
+| `guard.stop_spend` | what a stop rule spends of the turn's blocks; an audit rule spends none (stop_audit_spends_nothing) |
 | `handoff.first_failing` | names the lowest failing item, the refusal's index; strict decides (first_failing_spec) |
 | `handoff.item` | one item's refusal reason; strict decides acceptance through itemOf (item_spec) |
 | `idle.idle` | idle time since the newest activity; clock arithmetic (idle_spec) |
