@@ -214,6 +214,8 @@ pub struct Engine {
     next_approval: u64,
     /// How long a request may wait; none waits for ever.
     ask_wait_ms: Option<u64>,
+    /// The host's digest of a call (#547).
+    pub(crate) digest: crate::digest::Digester,
     /// No operator at the terminal (a script or a pipe): a question is refused.
     no_operator: bool,
     pub(crate) standings: crate::standings::Standings,

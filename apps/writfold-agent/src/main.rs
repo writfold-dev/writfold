@@ -6,6 +6,7 @@
 mod cancels;
 mod core_policy;
 mod demo;
+mod digest;
 mod edge;
 mod editor;
 mod inline;

@@ -94,6 +94,13 @@ impl Engine {
         self
     }
 
+    /// The host's digest of a call: what the box shows and an approval
+    /// names. The engine only compares digests for equality.
+    pub fn with_digest(mut self, digest: crate::digest::Digest) -> Self {
+        self.digest = crate::digest::Digester(digest);
+        self
+    }
+
     /// There is no operator: a call that would ask is refused.
     pub fn without_operator(mut self) -> Self {
         self.no_operator = true;
@@ -166,7 +173,7 @@ impl Engine {
             // at all; anything else is approved once.
             argv: Self::held_reach(&held).and_then(|_| argv(&held)),
             question: None,
-            detail: Box::new(crate::detail::of(&held)),
+            detail: Box::new(crate::detail::of(&held, self.digest.of(&held))),
         }));
         out.push(Command::Show(View::Notice {
             agent,
@@ -191,7 +198,7 @@ impl Engine {
         }
         // An approval names the call the box showed: an answer for other
         // bytes changes nothing.
-        if (self.asks.first()).is_some_and(|open| crate::digest::of_call(&open.call) != digest) {
+        if (self.asks.first()).is_some_and(|open| self.digest.of(&open.call) != digest) {
             return;
         }
         let open = self.asks.remove(0);

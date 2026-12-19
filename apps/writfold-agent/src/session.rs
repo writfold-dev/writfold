@@ -74,7 +74,7 @@ pub(crate) fn journaled(
     let at = journal::path(&git_dir, session);
     let (engine, first) = resume(&at, driver, out, lost_history(policy, session))?;
     let file = journal::FileJournal::open(&at).map_err(io::Error::other)?;
-    Ok((engine, first, file))
+    Ok((engine.with_digest(crate::digest::of), first, file))
 }
 
 /// Whether the session's own ledger shows it did something: then a journal

@@ -58,7 +58,7 @@ fn asked_shell(engine: &mut Engine, commands: &[&str]) -> Vec<Command> {
 fn answer(engine: &Engine, request: u64, answer: Answer) -> Event {
     let digest = (engine.asks.iter())
         .find(|open| open.request == RequestId(request))
-        .map(|open| crate::digest::of_call(&open.call))
+        .map(|open| engine.digest.of(&open.call))
         .unwrap_or_default();
     Event::OperatorAnswer {
         request: RequestId(request),

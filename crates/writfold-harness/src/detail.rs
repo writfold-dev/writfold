@@ -26,8 +26,9 @@ pub struct Detail {
     pub digest: String,
 }
 
-/// The detail of a call that asks the operator.
-pub fn of(call: &Call) -> Detail {
+/// The detail of a call that asks the operator; `digest` is the host's
+/// digest of the call.
+pub fn of(call: &Call, digest: String) -> Detail {
     let (rung, adds, without) = match reach_of(call) {
         Reach::Outside => (
             "no sandbox",
@@ -53,7 +54,7 @@ pub fn of(call: &Call) -> Detail {
         write: strings(&call.args, "write"),
         adds: adds.to_owned(),
         without: without.to_owned(),
-        digest: crate::digest::of_call(call),
+        digest,
     }
 }
 
@@ -128,14 +129,17 @@ mod tests {
 
     #[test]
     fn the_reason_and_folders_are_read_from_the_arguments() {
-        let d = of(&run(
-            r#"{"read":["/usr/share","/opt/x"],"write":["~/out"],"why":"it says \"hi\"\nthen builds"}"#,
-        ));
+        let d = of(
+            &run(
+                r#"{"read":["/usr/share","/opt/x"],"write":["~/out"],"why":"it says \"hi\"\nthen builds"}"#,
+            ),
+            "sha256:x".into(),
+        );
         assert_eq!(d.rung, "folders");
         assert_eq!(d.read, ["/usr/share", "/opt/x"]);
         assert_eq!(d.write, ["~/out"]);
         assert_eq!(d.why.as_deref(), Some("it says \"hi\"\nthen builds"));
-        assert!(d.digest.starts_with("sha256:"));
+        assert_eq!(d.digest, "sha256:x");
     }
 
     #[test]
@@ -144,10 +148,10 @@ mod tests {
             (r#"{"outside":true,"why":"x"}"#, "no sandbox"),
             (r#"{"network":true,"why":"x"}"#, "the network"),
         ] {
-            let d = of(&run(args));
+            let d = of(&run(args), String::new());
             assert_eq!(d.rung, rung);
             assert!(!d.adds.is_empty() && !d.without.is_empty());
         }
-        assert_eq!(of(&run("{}")).why, None);
+        assert_eq!(of(&run("{}"), String::new()).why, None);
     }
 }

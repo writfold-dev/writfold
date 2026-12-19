@@ -60,7 +60,10 @@ fn asking_with(subject: &str, call: &writfold_harness::tool::Call) -> Vec<Step> 
         subject: subject.into(),
         argv: None,
         question: None,
-        detail: Box::new(writfold_harness::detail::of(call)),
+        detail: Box::new(writfold_harness::detail::of(
+            call,
+            writfold_harness::digest::canonical(call),
+        )),
     }));
     tape.extend([Step::Frame(1_000), Step::Frame(1_300)]);
     tape

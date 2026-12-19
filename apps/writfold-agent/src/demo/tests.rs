@@ -79,6 +79,7 @@ fn the_ask_receipt_is_clear_and_names_no_question() {
                 View::Asked {
                     request, detail, ..
                 } => {
+                    assert!(detail.digest.starts_with("sha256:"), "the host's digest");
                     session.driver.push(Event::OperatorAnswer {
                         request: *request,
                         answer: writfold_harness::event::Answer::Once,
