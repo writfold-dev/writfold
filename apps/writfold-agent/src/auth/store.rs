@@ -49,9 +49,11 @@ impl Store {
         let in_git = (self.path.components()).any(|part| part.as_os_str() == ".git");
         let in_project = project.is_some_and(|root| self.path.starts_with(root));
         if in_git || in_project {
-            return Err("the credential file would be inside a project; set XDG_CONFIG_HOME \
+            return Err(
+                "the credential file would be inside a project; set XDG_CONFIG_HOME \
                         to a directory outside it"
-                .into());
+                    .into(),
+            );
         }
         Ok(())
     }
@@ -116,7 +118,8 @@ impl Store {
     }
 
     fn write(&self, all: &Map<String, Value>) -> Result<(), String> {
-        let dir = (self.path.parent()).ok_or_else(|| "the credential path has no directory".to_owned())?;
+        let dir = (self.path.parent())
+            .ok_or_else(|| "the credential path has no directory".to_owned())?;
         make_dir(dir).map_err(|why| io_why("write", &why))?;
         let temp = dir.join(format!(".auth.json.{}.tmp", std::process::id()));
         let text = json!({"version": VERSION, "providers": all}).to_string();
@@ -147,7 +150,10 @@ fn too_open(_: &std::fs::Metadata) -> bool {
 #[cfg(unix)]
 fn make_dir(dir: &Path) -> std::io::Result<()> {
     use std::os::unix::fs::DirBuilderExt;
-    std::fs::DirBuilder::new().recursive(true).mode(0o700).create(dir)
+    std::fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(dir)
 }
 
 #[cfg(not(unix))]
@@ -167,5 +173,8 @@ fn create_private(path: &Path) -> std::io::Result<std::fs::File> {
 
 #[cfg(not(unix))]
 fn create_private(path: &Path) -> std::io::Result<std::fs::File> {
-    std::fs::OpenOptions::new().write(true).create_new(true).open(path)
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
 }

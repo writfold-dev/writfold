@@ -219,7 +219,10 @@ impl Model for OpenAi {
             .map(|(agent, released)| (*agent, self.request(*agent, released)))
             .collect();
         if let Err(why) = self.rekey() {
-            return bodies.iter().map(|_| self.failed(String::new(), &why)).collect();
+            return bodies
+                .iter()
+                .map(|_| self.failed(String::new(), &why))
+                .collect();
         }
         // At most `POOL` requests are in flight, started in the order
         // given, so a fleet of children is a queue, not a thread each.

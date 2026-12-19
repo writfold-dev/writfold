@@ -7,7 +7,9 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
 fn key() -> Result<Credential, String> {
-    Ok(Credential::ApiKey { key: secret(SENTINEL)? })
+    Ok(Credential::ApiKey {
+        key: secret(SENTINEL)?,
+    })
 }
 
 fn mode(path: &std::path::Path) -> Result<u32, String> {
@@ -39,14 +41,19 @@ fn a_file_others_can_read_is_refused_and_the_error_says_how_to_mend_it() -> Test
     let tmp = Tmp::new("wide")?;
     let store = Store::at(tmp.path().join("auth.json"));
     store.save("openai", &key()?)?;
-    std::fs::set_permissions(store.path(), std::fs::Permissions::from_mode(0o644)).map_err(|e| e.to_string())?;
+    std::fs::set_permissions(store.path(), std::fs::Permissions::from_mode(0o644))
+        .map_err(|e| e.to_string())?;
     let why = store.load("openai").err().ok_or("it was read")?;
-    assert!(why.contains("chmod 600") && !why.contains(SENTINEL), "{why}");
+    assert!(
+        why.contains("chmod 600") && !why.contains(SENTINEL),
+        "{why}"
+    );
     Ok(())
 }
 
 #[test]
-fn a_provider_is_one_entry_saving_keeps_the_others_and_removing_the_last_removes_the_file() -> TestResult {
+fn a_provider_is_one_entry_saving_keeps_the_others_and_removing_the_last_removes_the_file()
+-> TestResult {
     let tmp = Tmp::new("keyed")?;
     let store = Store::at(tmp.path().join("auth.json"));
     store.save("openai", &key()?)?;
@@ -57,7 +64,10 @@ fn a_provider_is_one_entry_saving_keeps_the_others_and_removing_the_last_removes
     assert!(store.load("openai")?.is_none() && store.path().exists());
     assert!(!store.remove("openai")?);
     assert!(store.remove("other")?);
-    assert!(!store.path().exists(), "the last entry takes the file with it");
+    assert!(
+        !store.path().exists(),
+        "the last entry takes the file with it"
+    );
     Ok(())
 }
 
@@ -65,12 +75,25 @@ fn a_provider_is_one_entry_saving_keeps_the_others_and_removing_the_last_removes
 fn the_file_is_never_inside_a_project_or_under_git_and_the_standard_place_is_xdg() -> TestResult {
     let inside = Store::at(PathBuf::from("/work/proj/.config/auth.json"));
     assert!(inside.outside(Some(&PathBuf::from("/work/proj"))).is_err());
-    assert!(Store::at(PathBuf::from("/work/proj/.git/x/auth.json")).outside(None).is_err());
+    assert!(
+        Store::at(PathBuf::from("/work/proj/.git/x/auth.json"))
+            .outside(None)
+            .is_err()
+    );
     assert!(inside.outside(Some(&PathBuf::from("/elsewhere"))).is_ok());
     let some = |p: &str| Some(PathBuf::from(p));
-    assert_eq!(standard_path(some("/x"), some("/h")), some("/x/writfold/auth.json"));
-    assert_eq!(standard_path(None, some("/h")), some("/h/.config/writfold/auth.json"));
-    assert_eq!(standard_path(some("rel"), some("/h")), some("/h/.config/writfold/auth.json"));
+    assert_eq!(
+        standard_path(some("/x"), some("/h")),
+        some("/x/writfold/auth.json")
+    );
+    assert_eq!(
+        standard_path(None, some("/h")),
+        some("/h/.config/writfold/auth.json")
+    );
+    assert_eq!(
+        standard_path(some("rel"), some("/h")),
+        some("/h/.config/writfold/auth.json")
+    );
     assert_eq!(standard_path(None, None), None);
     Ok(())
 }

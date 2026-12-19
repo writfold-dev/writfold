@@ -180,6 +180,16 @@ fn every_kind() -> Vec<Event> {
         Event::Mode(writfold_harness::event::Mode::Confirm),
         Event::Mode(writfold_harness::event::Mode::Auto),
         Event::Revoke { approval: 1 },
+        // The mode only: no key, token or account (RFC harness-login).
+        Event::AuthChanged {
+            mode: writfold_harness::event::AuthMode::ApiKey,
+        },
+        Event::AuthChanged {
+            mode: writfold_harness::event::AuthMode::Chatgpt,
+        },
+        Event::AuthChanged {
+            mode: writfold_harness::event::AuthMode::SignedOut,
+        },
         Event::Resumed,
     ]
     .into_iter()

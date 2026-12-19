@@ -232,7 +232,8 @@ pub fn interactive(
     let source = crate::auth::Source::standard(crate::auth::OPENAI, Some(root.clone()));
     let made_from = source.clone();
     let make: Make = Box::new(move |sink| {
-        let mut model = crate::provider::OpenAi::from_source(model_id, tape.clone(), made_from, false)?;
+        let mut model =
+            crate::provider::OpenAi::from_source(model_id, tape.clone(), made_from, false)?;
         model.set_live(sink);
         let cancel = model.canceller();
         Ok((
@@ -251,6 +252,7 @@ pub fn interactive(
 }
 
 pub mod play;
+mod signin;
 
 #[cfg(test)]
 mod tests;

@@ -81,7 +81,13 @@ impl Source {
     /// The process's environment and the standard file; `project` is where
     /// the session works, which the file must not be under.
     pub fn standard(provider: Provider, project: Option<PathBuf>) -> Self {
-        Source::with(provider, Store::standard(), Arc::new(|n| std::env::var(n).ok()), now, project)
+        Source::with(
+            provider,
+            Store::standard(),
+            Arc::new(|n| std::env::var(n).ok()),
+            now,
+            project,
+        )
     }
 
     pub fn with(
@@ -117,8 +123,15 @@ impl Source {
 
     /// The OAuth settings, or why ChatGPT sign-in is off.
     pub fn oauth(&self) -> Result<Config, String> {
-        let row = self.provider.oauth.ok_or("this provider has no ChatGPT sign-in")?;
-        let var = |name| (self.env)(name).map(|v| v.trim().to_owned()).filter(|v| !v.is_empty());
+        let row = self
+            .provider
+            .oauth
+            .ok_or("this provider has no ChatGPT sign-in")?;
+        let var = |name| {
+            (self.env)(name)
+                .map(|v| v.trim().to_owned())
+                .filter(|v| !v.is_empty())
+        };
         let client_id = var(row.client_var).ok_or_else(|| OFF.to_owned())?;
         let issuer = var(row.issuer_var).unwrap_or_else(|| row.issuer.to_owned());
         let config = Config { issuer, client_id };
@@ -127,7 +140,10 @@ impl Source {
     }
 
     fn file(&self) -> Result<&Store, String> {
-        let store = self.store.as_ref().ok_or("no place for the credential: set HOME or XDG_CONFIG_HOME")?;
+        let store = self
+            .store
+            .as_ref()
+            .ok_or("no place for the credential: set HOME or XDG_CONFIG_HOME")?;
         store.outside(self.project.as_deref())?;
         Ok(store)
     }
@@ -139,7 +155,9 @@ impl Source {
             (None, Some(store)) => store.load(self.provider.id)?,
             _ => None,
         };
-        let known = stored.as_ref().map_or(decide::Stored::Nothing, Credential::stored);
+        let known = stored
+            .as_ref()
+            .map_or(decide::Stored::Nothing, Credential::stored);
         let now = (self.clock)();
         match (decide::pick(env.is_some(), known, now), env, stored) {
             (decide::Pick::Env, Some(text), _) => Secret::new(text),
@@ -160,7 +178,8 @@ impl Source {
     /// Store a pasted API key.
     pub fn sign_in_key(&self, text: &str) -> Result<(), String> {
         let key = Secret::new(text.trim().to_owned())?;
-        self.file()?.save(self.provider.id, &Credential::ApiKey { key })
+        self.file()?
+            .save(self.provider.id, &Credential::ApiKey { key })
     }
 
     /// Store a finished ChatGPT sign-in.
@@ -194,7 +213,9 @@ impl Source {
             None => format!("{name}: not signed in; type /login"),
             Some(Credential::ApiKey { .. }) => format!("{name}: signed in with a stored API key"),
             Some(Credential::Chatgpt {
-                expires_at, account, ..
+                expires_at,
+                account,
+                ..
             }) => format!(
                 "{name}: signed in with ChatGPT as {}; {}",
                 account.as_deref().unwrap_or("an account"),
@@ -217,4 +238,25 @@ pub fn until(at: u64, now: u64) -> String {
         _ => (left / 86_400, " days"),
     };
     format!("expires in {n}{unit}")
+}
+
+/// Text the operator typed that must not be shown: a key, as it travels
+/// from the input thread to the file. `Debug` prints nothing of it.
+#[derive(Clone, Eq, PartialEq)]
+pub struct Hidden(String);
+
+impl std::fmt::Debug for Hidden {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        out.write_str("Hidden(..)")
+    }
+}
+
+impl Hidden {
+    pub fn new(text: String) -> Self {
+        Hidden(text)
+    }
+
+    pub fn reveal(&self) -> &str {
+        &self.0
+    }
 }

@@ -7,10 +7,9 @@ const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx
 pub fn encode(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for chunk in bytes.chunks(3) {
-        let word = chunk
-            .iter()
-            .enumerate()
-            .fold(0u32, |acc, (at, byte)| acc | (u32::from(*byte) << (16 - 8 * at)));
+        let word = chunk.iter().enumerate().fold(0u32, |acc, (at, byte)| {
+            acc | (u32::from(*byte) << (16 - 8 * at))
+        });
         for at in 0..=chunk.len() {
             let index = usize::try_from((word >> (18 - 6 * at)) & 63).unwrap_or(0);
             out.push(char::from(ALPHABET.get(index).copied().unwrap_or(b'A')));

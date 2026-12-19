@@ -130,6 +130,8 @@ fn agent(kb: &Path, run: &str, base: &str, key: Option<&str>) -> TestResult<(Str
         .args(["--run", run, "--session", "s-live", "--model", "openai"])
         .args(["--prompt", "Check the config default."])
         .env_remove("OPENAI_API_KEY")
+        // Never the operator's own stored sign-in.
+        .env("XDG_CONFIG_HOME", "/nonexistent/writfold-test-config")
         .env("OPENAI_BASE_URL", base);
     if let Some(key) = key {
         command.env("OPENAI_API_KEY", key);

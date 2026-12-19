@@ -272,6 +272,14 @@ fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
             approval: v.as_u64().ok_or("a revoke without an approval")?,
         },
         "list_approvals" => Event::ListApprovals,
+        "auth_changed" => Event::AuthChanged {
+            mode: match v.as_str() {
+                Some("api_key") => writfold_harness::event::AuthMode::ApiKey,
+                Some("chatgpt") => writfold_harness::event::AuthMode::Chatgpt,
+                Some("none") => writfold_harness::event::AuthMode::SignedOut,
+                other => return Err(format!("unknown auth mode {other:?}")),
+            },
+        },
         "resumed" => Event::Resumed,
         _ => return Ok(None),
     }))

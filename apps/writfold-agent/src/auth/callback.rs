@@ -31,10 +31,17 @@ impl Callback {
     pub fn bind(port: u16) -> Result<Self, String> {
         let bind = |port| TcpListener::bind((Ipv4Addr::LOCALHOST, port));
         let listener = match bind(port) {
-            Err(why) if port == PORT && why.kind() == std::io::ErrorKind::AddrInUse => bind(FALLBACK),
+            Err(why) if port == PORT && why.kind() == std::io::ErrorKind::AddrInUse => {
+                bind(FALLBACK)
+            }
             other => other,
         }
-        .map_err(|why| format!("cannot listen on this machine for the sign-in: {}", why.kind()))?;
+        .map_err(|why| {
+            format!(
+                "cannot listen on this machine for the sign-in: {}",
+                why.kind()
+            )
+        })?;
         listener
             .set_nonblocking(true)
             .map_err(|_| "cannot listen on this machine for the sign-in".to_owned())?;
@@ -93,7 +100,12 @@ fn serve(mut stream: TcpStream, state: &str) -> Option<Result<String, Ended>> {
         }
     }
     let head = String::from_utf8_lossy(&raw[..len]).into_owned();
-    let target = head.lines().next()?.strip_prefix("GET ")?.split(' ').next()?;
+    let target = head
+        .lines()
+        .next()?
+        .strip_prefix("GET ")?
+        .split(' ')
+        .next()?;
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
     if path != "/auth/callback" {
         reply(&mut stream, "404 Not Found", "not found");
@@ -107,12 +119,26 @@ fn serve(mut stream: TcpStream, state: &str) -> Option<Result<String, Ended>> {
             .map(|(_, value)| unescape(value))
     };
     if param("state").as_deref() != Some(state) {
-        reply(&mut stream, "400 Bad Request", "the state does not match this sign-in");
+        reply(
+            &mut stream,
+            "400 Bad Request",
+            "the state does not match this sign-in",
+        );
         return None;
     }
     if let Some(error) = param("error") {
-        reply(&mut stream, "200 OK", "Sign-in was denied. You can close this tab.");
-        return Some(Err(Ended::Denied(error.chars().filter(|c| c.is_ascii_lowercase() || *c == '_').take(40).collect())));
+        reply(
+            &mut stream,
+            "200 OK",
+            "Sign-in was denied. You can close this tab.",
+        );
+        return Some(Err(Ended::Denied(
+            error
+                .chars()
+                .filter(|c| c.is_ascii_lowercase() || *c == '_')
+                .take(40)
+                .collect(),
+        )));
     }
     let Some(code) = param("code").filter(|code| !code.is_empty()) else {
         reply(&mut stream, "400 Bad Request", "no code");
@@ -162,7 +188,11 @@ fn unescape(text: &str) -> String {
 pub fn pasted(text: &str, state: &str) -> Result<String, String> {
     let text = text.trim();
     let Some((_, query)) = text.split_once('?') else {
-        return if text.is_empty() { Err("nothing was pasted".into()) } else { Ok(text.to_owned()) };
+        return if text.is_empty() {
+            Err("nothing was pasted".into())
+        } else {
+            Ok(text.to_owned())
+        };
     };
     let find = |name: &str| {
         query
@@ -176,4 +206,3 @@ pub fn pasted(text: &str, state: &str) -> Result<String, String> {
     }
     find("code").ok_or_else(|| "the pasted address has no code".to_owned())
 }
-

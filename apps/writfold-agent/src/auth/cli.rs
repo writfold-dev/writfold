@@ -24,11 +24,21 @@ pub fn dispatch(args: &[String]) -> Option<Result<u8, String>> {
     }
     let project = std::env::current_dir().ok();
     let rest = &args[1..];
-    let named = rest.iter().find(|word| !word.starts_with('-') && PROVIDERS.iter().any(|p| p.id == word.as_str()));
-    let provider = named.and_then(|id| PROVIDERS.iter().find(|p| p.id == id.as_str())).copied();
+    let named = rest
+        .iter()
+        .find(|word| !word.starts_with('-') && PROVIDERS.iter().any(|p| p.id == word.as_str()));
+    let provider = named
+        .and_then(|id| PROVIDERS.iter().find(|p| p.id == id.as_str()))
+        .copied();
     let source = Source::standard(provider.unwrap_or(super::OPENAI), project);
     let (stdin, stdout) = (std::io::stdin(), std::io::stdout());
-    Some(run(first, rest, &source, &mut stdin.lock(), &mut stdout.lock()))
+    Some(run(
+        first,
+        rest,
+        &source,
+        &mut stdin.lock(),
+        &mut stdout.lock(),
+    ))
 }
 
 fn method(rest: &[String]) -> Result<Option<Method>, String> {
@@ -62,21 +72,31 @@ pub fn run(
         "status" => put(out, &source.status()).map(|()| 0),
         "logout" => {
             let had = source.sign_out()?;
-            let said = if had { "signed out; the stored credential is removed" } else { "no stored credential to remove" };
+            let said = if had {
+                "signed out; the stored credential is removed"
+            } else {
+                "no stored credential to remove"
+            };
             put(out, said).map(|()| 0)
         }
         _ => login(rest, source, input, out).map(|()| 0),
     }
 }
 
-fn login(rest: &[String], source: &Source, input: &mut dyn BufRead, out: &mut dyn Write) -> Result<(), String> {
+fn login(
+    rest: &[String],
+    source: &Source,
+    input: &mut dyn BufRead,
+    out: &mut dyn Write,
+) -> Result<(), String> {
     let chosen = match method(rest)? {
         Some(chosen) => chosen,
         None => ask(source.provider(), input, out)?,
     };
     match chosen {
         Method::Key => {
-            let from_stdin = rest.iter().any(|w| w == "--api-key-stdin") || !std::io::stdin().is_terminal();
+            let from_stdin =
+                rest.iter().any(|w| w == "--api-key-stdin") || !std::io::stdin().is_terminal();
             let text = read_key(from_stdin, input, out)?;
             source.sign_in_key(&text)?;
             writeln!(out, "signed in with an API key").map_err(|e| e.to_string())
@@ -85,8 +105,17 @@ fn login(rest: &[String], source: &Source, input: &mut dyn BufRead, out: &mut dy
     }
 }
 
-fn ask(provider: &Provider, input: &mut dyn BufRead, out: &mut dyn Write) -> Result<Method, String> {
-    writeln!(out, "Sign in to {}:\n  1. Sign in with ChatGPT\n  2. Use an API key", provider.name).map_err(|e| e.to_string())?;
+fn ask(
+    provider: &Provider,
+    input: &mut dyn BufRead,
+    out: &mut dyn Write,
+) -> Result<Method, String> {
+    writeln!(
+        out,
+        "Sign in to {}:\n  1. Sign in with ChatGPT\n  2. Use an API key",
+        provider.name
+    )
+    .map_err(|e| e.to_string())?;
     write!(out, "choose 1 or 2: ").map_err(|e| e.to_string())?;
     out.flush().map_err(|e| e.to_string())?;
     let mut line = String::new();
@@ -99,7 +128,11 @@ fn ask(provider: &Provider, input: &mut dyn BufRead, out: &mut dyn Write) -> Res
 }
 
 /// Echo off with `stty` while a key is typed, restored after.
-fn read_key(from_stdin: bool, input: &mut dyn BufRead, out: &mut dyn Write) -> Result<String, String> {
+fn read_key(
+    from_stdin: bool,
+    input: &mut dyn BufRead,
+    out: &mut dyn Write,
+) -> Result<String, String> {
     let stty = |flag: &str| {
         let _ = std::process::Command::new("stty").arg(flag).status();
     };
@@ -123,8 +156,14 @@ fn chatgpt(source: &Source, device: bool, out: &mut dyn Write) -> Result<(), Str
     let cancel = AtomicBool::new(false);
     let mut say = |progress: Progress| {
         let _ = match progress {
-            Progress::Url { url, opened: true } => writeln!(out, "Opening your browser. If it does not open, or cannot reach this machine, go to:\n{url}\nthen paste the address it ends on here and press Enter."),
-            Progress::Url { url, opened: false } => writeln!(out, "Open this address in a browser:\n{url}\nIf the browser is on another machine, paste the address it ends on here and press Enter."),
+            Progress::Url { url, opened: true } => writeln!(
+                out,
+                "Opening your browser. If it does not open, or cannot reach this machine, go to:\n{url}\nthen paste the address it ends on here and press Enter."
+            ),
+            Progress::Url { url, opened: false } => writeln!(
+                out,
+                "Open this address in a browser:\n{url}\nIf the browser is on another machine, paste the address it ends on here and press Enter."
+            ),
             Progress::Code { url, code } => writeln!(out, "Go to {url} and enter the code {code}"),
         };
     };
@@ -148,9 +187,25 @@ fn chatgpt(source: &Source, device: bool, out: &mut dyn Write) -> Result<(), Str
         paste: &mut paste,
         now: super::now(),
     };
-    let done = if device { flow::device(&config, &mut hooks) } else { flow::browser(&config, &mut hooks) };
+    let done = if device {
+        flow::device(&config, &mut hooks)
+    } else {
+        flow::browser(&config, &mut hooks)
+    };
     let credential = done.map_err(|why| why.to_string())?;
     source.sign_in(&credential)?;
     println!("signed in with ChatGPT");
     Ok(())
+}
+
+/// For `main`: run a sign-in subcommand when `args` name one.
+pub fn main_with(args: &[String]) -> Option<std::process::ExitCode> {
+    let done = dispatch(args)?;
+    Some(match done {
+        Ok(code) => std::process::ExitCode::from(code),
+        Err(why) => {
+            eprintln!("writfold-agent: {why}");
+            std::process::ExitCode::FAILURE
+        }
+    })
 }

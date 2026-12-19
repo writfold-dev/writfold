@@ -41,7 +41,10 @@ impl Pkce {
     pub fn new() -> Result<Self, String> {
         let verifier = b64::encode(&random(32)?);
         let challenge = b64::encode(&Sha256::digest(verifier.as_bytes()));
-        Ok(Pkce { verifier, challenge })
+        Ok(Pkce {
+            verifier,
+            challenge,
+        })
     }
 }
 
@@ -96,7 +99,12 @@ impl Config {
     }
 
     /// Exchange an authorization code.
-    pub fn exchange_code(&self, code: &str, redirect: &str, verifier: &str) -> Result<Tokens, String> {
+    pub fn exchange_code(
+        &self,
+        code: &str,
+        redirect: &str,
+        verifier: &str,
+    ) -> Result<Tokens, String> {
         let body = self.token(&[
             ("grant_type", "authorization_code"),
             ("code", code),
@@ -119,14 +127,21 @@ impl Config {
 
     /// An API key for the account the id token names.
     pub fn mint_key(&self, id_token: &str) -> Result<Secret, String> {
-        let body = self.token(&[
-            ("grant_type", "urn:ietf:params:oauth:grant-type:token-exchange"),
-            ("client_id", &self.client_id),
-            ("requested_token", "openai-api-key"),
-            ("subject_token", id_token),
-            ("subject_token_type", "urn:ietf:params:oauth:token-type:id_token"),
-        ])
-        .map_err(|why| format!("{why}; this account may have no API access, use an API key"))?;
+        let body = self
+            .token(&[
+                (
+                    "grant_type",
+                    "urn:ietf:params:oauth:grant-type:token-exchange",
+                ),
+                ("client_id", &self.client_id),
+                ("requested_token", "openai-api-key"),
+                ("subject_token", id_token),
+                (
+                    "subject_token_type",
+                    "urn:ietf:params:oauth:token-type:id_token",
+                ),
+            ])
+            .map_err(|why| format!("{why}; this account may have no API access, use an API key"))?;
         let key = body.get("access_token").and_then(Value::as_str);
         key.ok_or_else(|| "the issuer gave no API key".to_owned())
             .and_then(|key| Secret::new(key.to_owned()))
@@ -183,7 +198,9 @@ fn failure(why: ureq::Error) -> String {
             let code = read(reply)
                 .ok()
                 .and_then(|body| body.get("error")?.as_str().map(str::to_owned))
-                .filter(|code| code.len() < 40 && code.bytes().all(|b| b.is_ascii_lowercase() || b == b'_'));
+                .filter(|code| {
+                    code.len() < 40 && code.bytes().all(|b| b.is_ascii_lowercase() || b == b'_')
+                });
             match code {
                 Some(code) => format!("the issuer refused ({status}, {code})"),
                 None => format!("the issuer refused ({status})"),
@@ -209,5 +226,8 @@ fn tokens(body: &Value) -> Result<Tokens, String> {
 pub fn identity(id_token: &Secret, now: u64) -> (u64, Option<String>) {
     let claims = jwt::claims(id_token.reveal());
     let expires = claims.as_ref().and_then(jwt::expiry);
-    (expires.unwrap_or(now + 3600), claims.as_ref().and_then(jwt::account))
+    (
+        expires.unwrap_or(now + 3600),
+        claims.as_ref().and_then(jwt::account),
+    )
 }

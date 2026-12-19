@@ -1,5 +1,6 @@
 //! The sign-in, against a fake issuer on this machine. Nothing here calls
 //! the real one.
+mod cli;
 mod fake;
 mod flows;
 mod source;

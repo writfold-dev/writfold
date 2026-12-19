@@ -41,7 +41,7 @@ impl Credential {
 
     /// The provider's entry in the file.
     pub fn to_json(&self) -> Value {
-        let value = match self {
+        match self {
             Credential::ApiKey { key } => {
                 json!({"mode": "api_key", "api_key": key.reveal()})
             }
@@ -54,8 +54,7 @@ impl Credential {
             } => json!({"mode": "chatgpt", "api_key": key.reveal(),
                 "refresh_token": refresh.as_ref().map(Secret::reveal),
                 "id_token": id_token.reveal(), "expires_at": expires_at, "account": account}),
-        };
-        value
+        }
     }
 
     /// Read a provider's entry. The error never repeats it.
@@ -124,7 +123,10 @@ pub(crate) mod tests {
     #[test]
     fn a_credential_round_trips_and_debug_prints_the_mode_only() -> TestResult {
         let first = chatgpt()?;
-        assert_eq!(Credential::from_json(&first.to_json())?.to_json(), first.to_json());
+        assert_eq!(
+            Credential::from_json(&first.to_json())?.to_json(),
+            first.to_json()
+        );
         assert_eq!(format!("{first:?}"), "Credential(chatgpt)");
         let key = Credential::ApiKey {
             key: first.key().clone(),

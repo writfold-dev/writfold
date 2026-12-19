@@ -16,6 +16,7 @@ mod inline;
 mod journal;
 mod live;
 mod load;
+mod login;
 mod mcp;
 mod pager;
 mod pin;
@@ -215,7 +216,7 @@ fn start(options: Options) -> io::Result<u8> {
             auth::Source::standard(auth::OPENAI, Some(root.clone())),
             true,
         )
-            .map_err(|why| io::Error::other(format!("cannot start the model: {why}")))?;
+        .map_err(|why| io::Error::other(format!("cannot start the model: {why}")))?;
         let at = session::Where {
             kb: root,
             run,
@@ -277,15 +278,8 @@ fn fresh_session() -> String {
 }
 
 fn main() -> ExitCode {
-    let args: Vec<String> = env::args().skip(1).collect();
-    if let Some(done) = auth::cli::dispatch(&args) {
-        return match done {
-            Ok(code) => ExitCode::from(code),
-            Err(why) => {
-                eprintln!("writfold-agent: {}", editor::clean(&why));
-                ExitCode::FAILURE
-            }
-        };
+    if let Some(code) = auth::cli::main_with(&env::args().skip(1).collect::<Vec<_>>()) {
+        return code;
     }
     match start(Options::parse()) {
         Ok(code) => ExitCode::from(code),

@@ -153,6 +153,7 @@ pub fn applied(event: &Event) -> Value {
         Event::Mode(mode) => json!({"mode": mode_name(*mode)}),
         Event::Revoke { approval } => json!({"revoke": approval}),
         Event::ListApprovals => json!({"list_approvals": true}),
+        Event::AuthChanged { mode } => json!({"auth_changed": auth_name(*mode)}),
         Event::Resumed => json!({"resumed": true}),
         Event::SessionStart => json!({"session_start": true}),
         Event::Profiles(list) => json!({"profiles": list.iter().map(profile).collect::<Vec<_>>()}),
@@ -223,5 +224,14 @@ fn mode_name(mode: writfold_harness::event::Mode) -> &'static str {
     match mode {
         writfold_harness::event::Mode::Auto => "auto",
         writfold_harness::event::Mode::Confirm => "confirm",
+    }
+}
+
+fn auth_name(mode: writfold_harness::event::AuthMode) -> &'static str {
+    use writfold_harness::event::AuthMode;
+    match mode {
+        AuthMode::ApiKey => "api_key",
+        AuthMode::Chatgpt => "chatgpt",
+        AuthMode::SignedOut => "none",
     }
 }

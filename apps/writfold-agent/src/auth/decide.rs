@@ -13,7 +13,10 @@ pub enum Stored {
     ApiKey,
     /// A ChatGPT sign-in: a minted key that lasts until `expires_at`
     /// (seconds since the epoch), renewable with a refresh token or not.
-    Chatgpt { expires_at: u64, refreshable: bool },
+    Chatgpt {
+        expires_at: u64,
+        refreshable: bool,
+    },
 }
 
 /// What the request does.

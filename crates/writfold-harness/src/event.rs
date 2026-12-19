@@ -188,6 +188,11 @@ pub enum Event {
     /// The operator asked to see the approvals (`/approvals`): what is in
     /// force and what was given once, each with its digest.
     ListApprovals,
+    /// The operator signed in or out (`/login`, `/logout`): the mode and
+    /// nothing else, never a token, a key or an account. The engine moves
+    /// no site for it; it is journaled so a session's file says when the
+    /// credential changed.
+    AuthChanged { mode: AuthMode },
     /// What the journal's released lines say one agent did (#527): the
     /// manifest of its report is made from this and nothing the engine
     /// counted. Journaled like any input, so replay needs no counting.
@@ -300,6 +305,14 @@ pub enum Command {
     /// A child's turn ended: the host answers with [`Event::Counted`],
     /// the counts folded from the released lines the journal holds.
     Count { agent: AgentId },
+}
+
+/// How the operator is signed in, as the journal says it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AuthMode {
+    ApiKey,
+    Chatgpt,
+    SignedOut,
 }
 
 /// What a model is given for one of its calls.

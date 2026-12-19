@@ -23,7 +23,12 @@ impl Host {
 
 /// The commands to try, in order, each as a program and its arguments.
 pub fn candidates(host: &Host, url: &str) -> Vec<Vec<String>> {
-    let one = |parts: &[&str]| parts.iter().map(|part| (*part).to_owned()).collect::<Vec<_>>();
+    let one = |parts: &[&str]| {
+        parts
+            .iter()
+            .map(|part| (*part).to_owned())
+            .collect::<Vec<_>>()
+    };
     if host.macos {
         return vec![one(&["open", url])];
     }
@@ -61,7 +66,11 @@ mod tests {
     #[test]
     fn the_commands_follow_the_host_and_a_bare_terminal_has_none() {
         let url = "https://x.invalid/a?b=c";
-        let host = |macos, wsl, display| Host { macos, wsl, display };
+        let host = |macos, wsl, display| Host {
+            macos,
+            wsl,
+            display,
+        };
         assert_eq!(candidates(&host(true, false, false), url)[0][0], "open");
         assert_eq!(candidates(&host(false, true, false), url)[0][0], "wslview");
         assert_eq!(candidates(&host(false, false, true), url)[0][0], "xdg-open");

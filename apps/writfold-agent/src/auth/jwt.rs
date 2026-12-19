@@ -39,7 +39,10 @@ mod tests {
         let value = token(&json!({"exp": 99, "email": "a@example.invalid"}));
         let read = claims(&value);
         assert_eq!(read.as_ref().and_then(expiry), Some(99));
-        assert_eq!(read.as_ref().and_then(account).as_deref(), Some("a@example.invalid"));
+        assert_eq!(
+            read.as_ref().and_then(account).as_deref(),
+            Some("a@example.invalid")
+        );
         assert!(claims("nope").is_none() && claims("a.!!.c").is_none());
     }
 }

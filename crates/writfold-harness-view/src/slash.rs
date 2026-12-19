@@ -15,6 +15,12 @@ pub enum Command {
     Approvals,
     /// Revoke one session approval.
     Revoke(u64),
+    /// Sign in to the provider (RFC harness-login): opens the login box.
+    Login,
+    /// Remove the stored sign-in.
+    Logout,
+    /// Say how the session is signed in: never a secret.
+    Status,
 }
 
 /// Why a line is not a command.
@@ -35,6 +41,9 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
     let words: Vec<&str> = rest.split_whitespace().collect();
     match words.as_slice() {
         ["approvals"] => Ok(Command::Approvals),
+        ["login"] => Ok(Command::Login),
+        ["logout"] => Ok(Command::Logout),
+        ["status"] => Ok(Command::Status),
         ["approvals", "revoke", id] => id
             .parse()
             .map(Command::Revoke)
@@ -55,16 +64,23 @@ pub struct Item {
 /// force.
 pub fn items(typed: &str, approvals: &[Granted]) -> Vec<Item> {
     let typed = typed.trim_start();
-    let mut all = vec![Item {
-        run: "/approvals".to_owned(),
-        help: "list the approvals given, with their digests".to_owned(),
-    }];
+    let row = |run: &str, help: &str| Item {
+        run: run.to_owned(),
+        help: help.to_owned(),
+    };
+    let mut all = vec![row(
+        "/approvals",
+        "list the approvals given, with their digests",
+    )];
     for held in approvals.iter().filter(|held| !held.once) {
         all.push(Item {
             run: format!("/approvals revoke {}", held.id),
             help: format!("revoke {}: {}", held.reach, held.words),
         });
     }
+    all.push(row("/login", "sign in with ChatGPT or an API key"));
+    all.push(row("/logout", "remove the stored sign-in"));
+    all.push(row("/status", "how this session is signed in"));
     all.into_iter()
         .filter(|item| item.run.starts_with(typed) || typed.starts_with(&item.run))
         .filter(|item| !(item.run == "/approvals" && typed.starts_with("/approvals ")))
@@ -166,6 +182,9 @@ mod tests {
     fn a_line_is_a_command_a_refusal_or_a_prompt() {
         assert_eq!(parse("/approvals"), Ok(Command::Approvals));
         assert_eq!(parse(" /approvals revoke 3 "), Ok(Command::Revoke(3)));
+        assert_eq!(parse("/login"), Ok(Command::Login));
+        assert_eq!(parse("/logout"), Ok(Command::Logout));
+        assert_eq!(parse("/status"), Ok(Command::Status));
         assert_eq!(parse("fix the bug"), Err(Refused::NotACommand));
         assert!(matches!(parse("/nope"), Err(Refused::Unknown(_))));
         assert!(matches!(
@@ -177,7 +196,7 @@ mod tests {
     #[test]
     fn the_menu_offers_what_begins_with_the_text_and_a_revoke_per_session_approval() {
         let given = [held(1, false), held(2, true), held(3, false)];
-        assert_eq!(items("/", &given).len(), 3);
+        assert_eq!(items("/", &given).len(), 6);
         assert_eq!(items("/appr", &given)[0].run, "/approvals");
         assert!(items("/x", &given).is_empty());
         let revokes = items("/approvals ", &given);
@@ -188,19 +207,19 @@ mod tests {
     #[test]
     fn enter_runs_the_selected_item_and_esc_closes_it_without_running() {
         let given = [held(1, false)];
-        let list = items("/", &given);
+        let list = items("/approvals", &given);
         let mut menu = Menu::default();
         assert!(menu.shows("/"));
-        assert_eq!(menu.key(Key::Down, "/", &list), None);
+        assert_eq!(menu.key(Key::Down, "/approvals", &list), None);
         assert_eq!(menu.selected, 1);
-        assert_eq!(menu.key(Key::Down, "/", &list), None);
+        assert_eq!(menu.key(Key::Down, "/approvals", &list), None);
         assert_eq!(menu.selected, 1, "the selection stays on the last row");
         assert_eq!(
-            menu.key(Key::Enter, "/", &list).as_deref(),
+            menu.key(Key::Enter, "/approvals", &list).as_deref(),
             Some("/approvals revoke 1")
         );
-        assert_eq!(menu.key(Key::Esc, "/", &list), None);
-        assert!(!menu.shows("/"));
+        assert_eq!(menu.key(Key::Esc, "/approvals", &list), None);
+        assert!(!menu.shows("/approvals"));
         menu.typed();
         assert!(menu.shows("/a"));
         assert!(!menu.shows("a"));

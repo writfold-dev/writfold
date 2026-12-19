@@ -87,7 +87,9 @@ pub fn refresh(config: &Config, old: &Credential, now: u64) -> Result<Credential
     let Credential::Chatgpt { refresh, .. } = old else {
         return Err("only a ChatGPT sign-in can be renewed".into());
     };
-    let token = refresh.as_ref().ok_or("this sign-in has no refresh token; sign in again")?;
+    let token = refresh
+        .as_ref()
+        .ok_or("this sign-in has no refresh token; sign in again")?;
     let mut got = config.refresh(token.reveal())?;
     if got.refresh.is_none() {
         got.refresh = Some(token.clone());
@@ -114,15 +116,30 @@ pub fn device(config: &Config, hooks: &mut Hooks<'_>) -> Result<Credential, Fail
     let body = serde_json::json!({"client_id": config.client_id});
     let (status, asked) = config.post_json("/api/accounts/deviceauth/usercode", &body)?;
     if status == 404 {
-        return Err(Failed::Other("the issuer does not offer device sign-in".into()));
+        return Err(Failed::Other(
+            "the issuer does not offer device sign-in".into(),
+        ));
     }
-    let text = |name: &str| asked.get(name).and_then(serde_json::Value::as_str).map(str::to_owned);
-    let (Some(id), Some(code)) = (text("device_auth_id"), text("user_code").or_else(|| text("usercode"))) else {
+    let text = |name: &str| {
+        asked
+            .get(name)
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_owned)
+    };
+    let (Some(id), Some(code)) = (
+        text("device_auth_id"),
+        text("user_code").or_else(|| text("usercode")),
+    ) else {
         return Err(Failed::Other("the issuer gave no device code".into()));
     };
-    let wait = text("interval").and_then(|n| n.trim().parse().ok()).map_or(hooks.poll, Duration::from_secs);
+    let wait = text("interval")
+        .and_then(|n| n.trim().parse().ok())
+        .map_or(hooks.poll, Duration::from_secs);
     let url = format!("{}/codex/device", config.issuer.trim_end_matches('/'));
-    (hooks.say)(Progress::Code { url, code: code.clone() });
+    (hooks.say)(Progress::Code {
+        url,
+        code: code.clone(),
+    });
     let end = Instant::now() + hooks.timeout;
     let polled = serde_json::json!({"device_auth_id": id, "user_code": code});
     let done = loop {
@@ -139,12 +156,20 @@ pub fn device(config: &Config, hooks: &mut Hooks<'_>) -> Result<Credential, Fail
             other => return Err(Failed::Other(format!("device sign-in failed ({other})"))),
         }
     };
-    let text = |name: &str| done.get(name).and_then(serde_json::Value::as_str).map(str::to_owned);
-    let (Some(code), Some(verifier)) = (text("authorization_code"), text("code_verifier")) else {
-        return Err(Failed::Other("the issuer's device answer was incomplete".into()));
+    let text = |name: &str| {
+        done.get(name)
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_owned)
     };
-    let redirect = format!("{}/deviceauth/callback", config.issuer.trim_end_matches('/'));
+    let (Some(code), Some(verifier)) = (text("authorization_code"), text("code_verifier")) else {
+        return Err(Failed::Other(
+            "the issuer's device answer was incomplete".into(),
+        ));
+    };
+    let redirect = format!(
+        "{}/deviceauth/callback",
+        config.issuer.trim_end_matches('/')
+    );
     let got = config.exchange_code(&code, &redirect, &verifier)?;
     Ok(complete(config, got, hooks.now)?)
 }
-

@@ -177,9 +177,11 @@ plugin surface.
 - **Sign in with ChatGPT.** Authorization code with PKCE through the
   loopback server above, then the token exchange for an API key, then both
   stored. Where no browser can be opened, or the operator picks it, the
-  device-code flow runs instead; on a host whose browser cannot reach the
-  loopback port (WSL with a Windows browser, SSH) the operator may paste the
-  redirect URL or the code into the box instead of waiting. The terminal shows the URL (and the code),
+  device-code flow runs instead; from the shell (`writfold-agent login`), on a host
+  whose browser cannot reach the loopback port (WSL with a Windows browser,
+  SSH), the operator may paste the redirect URL or the code and press Enter
+  instead of waiting. The in-terminal box shows the address (and a device
+  code) and has no paste field: a key typed there is the only text it takes. The terminal shows the URL (and the code),
   and opens the browser with `xdg-open`, `open`, `wslview` or `cmd.exe /c
   start` when one is found. Writfold sends the exchanged API key to the
   provider; it does not use ChatGPT's own backend, so one provider adapter
@@ -224,7 +226,8 @@ The environment key being set means the stored file is not read at all, and
 `/status` says "from the environment". The credential is resolved at each
 model request, not once at start, so `/login` takes effect on the next step
 and a long session refreshes in the middle. A refresh posts the refresh
-token to the issuer, mints a new API key from the new id token, and writes
+token to the issuer (form-encoded like the other grants; Codex's refresh is
+JSON, and which the server requires is unconfirmed), mints a new API key from the new id token, and writes
 the file as above; two sessions refreshing together each write a whole
 file, and the later one wins. A refresh that fails leaves the old file and
 fails the request with "sign in again: `/login`"; nothing retries it in a
@@ -303,8 +306,17 @@ turn without one still refuses to start.
 2. Whether a minted key works for a ChatGPT account with no API
    organisation. Codex falls back to its own backend there; Writfold does
    not, and says "this account has no API access; use an API key".
-3. A key ring (`libsecret`, Keychain) instead of a file: not built; a new
+3. Whether the issuer takes a form-encoded refresh (above).
+4. A key ring (`libsecret`, Keychain) instead of a file: not built; a new
    dependency needs its own RFC.
+
+## As built
+
+`apps/writfold-agent/src/auth/` (the provider row, `decide`, `store`,
+`credential`, `oauth`, `callback`, `flow`, `browser`, `cli`), `login.rs`
+(the box), `live/signin.rs` (the loop's side), `Event::AuthChanged` in the
+harness crate and its journal line. The ChatGPT choices are listed and say
+they are off until `WRITFOLD_OPENAI_OAUTH_CLIENT_ID` is set.
 
 ## Not built
 

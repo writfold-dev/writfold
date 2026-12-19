@@ -13,9 +13,19 @@ fn now() -> u64 {
 }
 
 fn source(tmp: &Tmp, vars: Vec<(&'static str, String)>) -> Source {
-    let env = Arc::new(move |name: &str| vars.iter().find(|(n, _)| *n == name).map(|(_, v)| v.clone()));
+    let env = Arc::new(move |name: &str| {
+        vars.iter()
+            .find(|(n, _)| *n == name)
+            .map(|(_, v)| v.clone())
+    });
     let store = Store::at(tmp.path().join("auth.json"));
-    Source::with(OPENAI, Some(store), env, now, Some(tmp.path().join("project")))
+    Source::with(
+        OPENAI,
+        Some(store),
+        env,
+        now,
+        Some(tmp.path().join("project")),
+    )
 }
 
 #[test]
@@ -25,16 +35,23 @@ fn the_environment_key_wins_and_the_stored_file_is_not_even_read() -> TestResult
     let src = source(&tmp, vec![("OPENAI_API_KEY", "sk-ENV".into())]);
     assert_eq!(src.resolve()?.reveal(), "sk-ENV");
     let line = src.status();
-    assert!(line.contains("environment") || line.contains("OPENAI_API_KEY"), "{line}");
+    assert!(
+        line.contains("environment") || line.contains("OPENAI_API_KEY"),
+        "{line}"
+    );
     Ok(())
 }
 
 #[test]
-fn without_the_environment_the_stored_key_is_used_and_nothing_says_where_to_sign_in() -> TestResult {
+fn without_the_environment_the_stored_key_is_used_and_nothing_says_where_to_sign_in() -> TestResult
+{
     let tmp = Tmp::new("stored")?;
     let src = source(&tmp, vec![("OPENAI_API_KEY", "  ".into())]);
     let why = src.resolve().err().ok_or("resolved with nothing")?;
-    assert!(why.contains("OPENAI_API_KEY is not set") && why.contains("/login"), "{why}");
+    assert!(
+        why.contains("OPENAI_API_KEY is not set") && why.contains("/login"),
+        "{why}"
+    );
     src.sign_in_key(&format!("  {SENTINEL}\n"))?;
     assert_eq!(src.resolve()?.reveal(), SENTINEL);
     assert_eq!(src.status(), "OpenAI: signed in with a stored API key");
@@ -63,7 +80,13 @@ fn a_chatgpt_sign_in_near_its_end_is_refreshed_in_place_and_the_file_is_rewritte
         ("WRITFOLD_OPENAI_OAUTH_ISSUER", issuer.base.clone()),
     ];
     let src = source(&tmp, vars);
-    let Credential::Chatgpt { refresh, id_token, account, .. } = chatgpt()? else {
+    let Credential::Chatgpt {
+        refresh,
+        id_token,
+        account,
+        ..
+    } = chatgpt()?
+    else {
         return Err("not a ChatGPT sign-in".into());
     };
     let old = Credential::Chatgpt {
@@ -74,30 +97,66 @@ fn a_chatgpt_sign_in_near_its_end_is_refreshed_in_place_and_the_file_is_rewritte
         account,
     };
     src.sign_in(&old)?;
-    assert_eq!(src.resolve()?.reveal(), MINTED, "within the skew: renewed first");
+    assert_eq!(
+        src.resolve()?.reveal(),
+        MINTED,
+        "within the skew: renewed first"
+    );
     let kept = src.store().ok_or("no store")?.load("openai")?;
-    assert!(matches!(kept, Some(Credential::Chatgpt { expires_at: 12_200, .. })), "{kept:?}");
+    assert!(
+        matches!(
+            kept,
+            Some(Credential::Chatgpt {
+                expires_at: 12_200,
+                ..
+            })
+        ),
+        "{kept:?}"
+    );
     let before = issuer.bodies("/oauth/token").len();
     assert_eq!(src.resolve()?.reveal(), MINTED);
-    assert_eq!(issuer.bodies("/oauth/token").len(), before, "far from its end: not renewed again");
+    assert_eq!(
+        issuer.bodies("/oauth/token").len(),
+        before,
+        "far from its end: not renewed again"
+    );
     Ok(())
 }
 
 #[test]
-fn an_expired_sign_in_with_no_refresh_token_is_not_used_and_chatgpt_is_off_without_a_client() -> TestResult {
+fn an_expired_sign_in_with_no_refresh_token_is_not_used_and_chatgpt_is_off_without_a_client()
+-> TestResult {
     let tmp = Tmp::new("expired")?;
     let src = source(&tmp, vec![]);
-    let Credential::Chatgpt { key, id_token, account, .. } = chatgpt()? else {
+    let Credential::Chatgpt {
+        key,
+        id_token,
+        account,
+        ..
+    } = chatgpt()?
+    else {
         return Err("not a ChatGPT sign-in".into());
     };
-    src.sign_in(&Credential::Chatgpt { key, refresh: None, id_token, expires_at: 10, account })?;
+    src.sign_in(&Credential::Chatgpt {
+        key,
+        refresh: None,
+        id_token,
+        expires_at: 10,
+        account,
+    })?;
     assert!(src.resolve().is_err());
     let off = src.oauth().err().ok_or("on without a client ID")?;
     assert!(off.contains("WRITFOLD_OPENAI_OAUTH_CLIENT_ID"), "{off}");
-    let bad = source(&tmp, vec![
-        ("WRITFOLD_OPENAI_OAUTH_CLIENT_ID", "x".into()),
-        ("WRITFOLD_OPENAI_OAUTH_ISSUER", "http://example.invalid".into()),
-    ]);
+    let bad = source(
+        &tmp,
+        vec![
+            ("WRITFOLD_OPENAI_OAUTH_CLIENT_ID", "x".into()),
+            (
+                "WRITFOLD_OPENAI_OAUTH_ISSUER",
+                "http://example.invalid".into(),
+            ),
+        ],
+    );
     assert!(bad.oauth().is_err());
     Ok(())
 }
@@ -108,13 +167,24 @@ fn a_secret_is_in_no_status_no_error_and_no_debug_text() -> TestResult {
     let src = source(&tmp, vec![]);
     let cred = chatgpt()?;
     src.sign_in(&cred)?;
-    let mut shown = vec![format!("{cred:?}"), format!("{:?}", cred.key()), src.status()];
+    let mut shown = vec![
+        format!("{cred:?}"),
+        format!("{:?}", cred.key()),
+        src.status(),
+    ];
     shown.push(src.resolve().err().unwrap_or_default());
-    std::fs::write(tmp.path().join("auth.json"), format!("{{\"leak\":\"{SENTINEL}\"")).map_err(|e| e.to_string())?;
+    std::fs::write(
+        tmp.path().join("auth.json"),
+        format!("{{\"leak\":\"{SENTINEL}\""),
+    )
+    .map_err(|e| e.to_string())?;
     shown.push(src.resolve().err().unwrap_or_default());
     shown.push(src.status());
     for text in shown {
-        assert!(!text.contains("SENTINEL") && !text.contains("rt-") && !text.contains("aaa.bbb"), "{text}");
+        assert!(
+            !text.contains("SENTINEL") && !text.contains("rt-") && !text.contains("aaa.bbb"),
+            "{text}"
+        );
     }
     Ok(())
 }
@@ -124,7 +194,13 @@ fn a_credential_under_the_project_is_not_written() -> TestResult {
     let tmp = Tmp::new("project")?;
     let env = Arc::new(|_: &str| None);
     let inside = Store::at(tmp.path().join("project").join("auth.json"));
-    let src = Source::with(OPENAI, Some(inside), env, now, Some(tmp.path().join("project")));
+    let src = Source::with(
+        OPENAI,
+        Some(inside),
+        env,
+        now,
+        Some(tmp.path().join("project")),
+    );
     assert!(src.sign_in_key(SENTINEL).is_err());
     assert!(!tmp.path().join("project").exists());
     Ok(())

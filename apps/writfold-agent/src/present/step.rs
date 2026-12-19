@@ -1,0 +1,30 @@
+//! What the loop must do after an input.
+use super::slash;
+use writfold_harness::id::AgentId;
+use writfold_harness_view::decide::Reply;
+
+/// What the loop must do after an input.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Step {
+    Continue,
+    Submit(String),
+    Interrupt,
+    Quit,
+    /// The operator stopped this agent from the picker.
+    Stop(AgentId),
+    /// The operator wrote this line of mail to a child.
+    Mail(AgentId, String),
+    /// The operator answered the request in the box.
+    Answer(Reply),
+    /// The operator switched the mode (#550).
+    Mode(writfold_harness::event::Mode),
+    /// The operator ran a command of the composer (`/`).
+    Slash(slash::Command),
+    /// The operator rewound to before this prompt (#454); its words are in
+    /// the editor.
+    Rewind(usize),
+    /// The login box asks for work (store a key, sign in, stop).
+    Auth(crate::login::Task),
+    /// `/login`: the loop opens the box.
+    Login,
+}
