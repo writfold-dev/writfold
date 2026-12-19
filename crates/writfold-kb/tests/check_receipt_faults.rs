@@ -5,7 +5,7 @@
 //! a leftover temporary is dot-named and never read; recording again
 //! succeeds.
 use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 use writfold_kb::stale::checker::receipt;
 use writfold_kb::write::Step;
@@ -47,9 +47,8 @@ fn put(path: &Path, text: &str) -> TestResult {
 }
 
 /// A KB with two `src` tokens and the fake checker in `<dir>/bin`.
-fn world(name: &str) -> TestResult<PathBuf> {
-    let dir = std::env::temp_dir().join(format!("writfold-receipt-{name}-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
+fn world(name: &str) -> TestResult<writfold_runtime::testdir::Dir> {
+    let dir = writfold_runtime::testdir::Dir::new(&format!("receipt-{name}"))?;
     let kb = dir.join("kb");
     put(
         &kb.join("inventory/assets/demo.json"),
@@ -159,7 +158,6 @@ fn a_kill_at_each_step_leaves_no_receipt_or_a_whole_one() -> TestResult {
             "{}: the later receipt supersedes",
             step.name()
         );
-        let _ = std::fs::remove_dir_all(&dir);
     }
     assert!(published > 0, "no step published a receipt before dying");
     Ok(())

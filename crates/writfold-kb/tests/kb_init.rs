@@ -9,11 +9,10 @@ use support::{NOW, TestResult};
 use writfold_kb::init::Init;
 use writfold_kb::{Request, Verb};
 
-fn scratch(name: &str) -> TestResult<PathBuf> {
-    let dir = std::env::temp_dir().join(format!("writfold-init-{}-{name}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir)?;
-    Ok(std::fs::canonicalize(dir)?)
+fn scratch(name: &str) -> TestResult<(writfold_runtime::testdir::Dir, PathBuf)> {
+    let dir = writfold_runtime::testdir::Dir::new(&format!("init-{name}"))?;
+    let at = std::fs::canonicalize(&dir)?;
+    Ok((dir, at))
 }
 
 fn request(cwd: &Path, verb: Verb) -> Request {
@@ -42,7 +41,7 @@ fn init(cwd: &Path, example: Option<&str>, dry_run: bool) -> TestResult<(String,
 
 #[test]
 fn init_creates_the_marker_and_never_overwrites() -> TestResult {
-    let dir = scratch("plain")?;
+    let (_guard, dir) = scratch("plain")?;
     let refused = writfold_kb::run(&request(&dir, Verb::IndexStatus));
     assert!(refused.is_err_and(|e| e.to_string().contains("create one here: writfold kb init")));
     let (text, exit) = init(&dir, None, true)?;
@@ -84,13 +83,12 @@ fn init_creates_the_marker_and_never_overwrites() -> TestResult {
         std::fs::read(dir.join(".writfold/gates/research.md"))?,
         std::fs::read(fixture)?
     );
-    let _ = std::fs::remove_dir_all(&dir);
     Ok(())
 }
 
 #[test]
 fn init_inside_another_kb_is_refused() -> TestResult {
-    let dir = scratch("nested")?;
+    let (_guard, dir) = scratch("nested")?;
     init(&dir, None, false)?;
     let inner = dir.join("sub");
     std::fs::create_dir_all(&inner)?;
@@ -106,7 +104,6 @@ fn init_inside_another_kb_is_refused() -> TestResult {
         }),
     ));
     assert!(unknown.is_err_and(|e| e.to_string().contains("unknown example nothing")));
-    let _ = std::fs::remove_dir_all(&dir);
     Ok(())
 }
 
@@ -114,7 +111,7 @@ fn init_inside_another_kb_is_refused() -> TestResult {
 /// work, and `resume` says that no policy is configured.
 #[test]
 fn a_first_run_resumes_and_says_no_policy_is_configured() -> TestResult {
-    let dir = scratch("first")?;
+    let (_guard, dir) = scratch("first")?;
     support::git(&dir, &["init", "-q"])?;
     init(&dir, None, false)?;
     let checkpoint = Verb::Write(writfold_kb::write::Write::Checkpoint(
@@ -147,13 +144,12 @@ fn a_first_run_resumes_and_says_no_policy_is_configured() -> TestResult {
         "{}",
         out.text
     );
-    let _ = std::fs::remove_dir_all(&dir);
     Ok(())
 }
 
 #[test]
 fn init_writes_the_delivery_example() -> TestResult {
-    let dir = scratch("delivery")?;
+    let (_guard, dir) = scratch("delivery")?;
     let (text, exit) = init(&dir, Some("delivery"), false)?;
     assert!(
         exit == 0 && text.contains("wrote .writfold/deliveries/guard.toml"),
@@ -181,7 +177,6 @@ fn init_writes_the_delivery_example() -> TestResult {
             "{file}"
         );
     }
-    let _ = std::fs::remove_dir_all(&dir);
     Ok(())
 }
 
@@ -190,7 +185,7 @@ fn init_writes_the_delivery_example() -> TestResult {
 /// clean, and a second run keeps every file.
 #[test]
 fn init_writes_the_vocabulary_example_and_it_lints_clean() -> TestResult {
-    let dir = scratch("vocabulary")?;
+    let (_guard, dir) = scratch("vocabulary")?;
     let (text, exit) = init(&dir, Some("vocabulary"), false)?;
     assert_eq!(exit, 0, "{text}");
     assert!(
@@ -219,7 +214,6 @@ fn init_writes_the_vocabulary_example_and_it_lints_clean() -> TestResult {
         !again.contains("wrote .writfold/"),
         "a second run overwrote: {again}"
     );
-    let _ = std::fs::remove_dir_all(&dir);
     Ok(())
 }
 
@@ -229,7 +223,7 @@ fn init_writes_the_vocabulary_example_and_it_lints_clean() -> TestResult {
 /// including one the person edited.
 #[test]
 fn init_writes_the_agent_example_and_keeps_what_exists() -> TestResult {
-    let dir = scratch("agent")?;
+    let (_guard, dir) = scratch("agent")?;
     let (text, exit) = init(&dir, Some("agent"), false)?;
     assert_eq!(exit, 0, "{text}");
     assert!(
@@ -265,7 +259,6 @@ fn init_writes_the_agent_example_and_keeps_what_exists() -> TestResult {
         std::fs::read_to_string(dir.join(".writfold/agents/reviewer.toml"))?,
         mine
     );
-    let _ = std::fs::remove_dir_all(&dir);
     Ok(())
 }
 
@@ -274,7 +267,7 @@ fn init_writes_the_agent_example_and_keeps_what_exists() -> TestResult {
 /// (`left_open=0`): "strict" is defined by the listing.
 #[test]
 fn init_writes_the_strict_example_and_it_leaves_nothing_open() -> TestResult {
-    let dir = scratch("strict")?;
+    let (_guard, dir) = scratch("strict")?;
     let (text, exit) = init(&dir, Some("strict"), false)?;
     assert_eq!(exit, 0, "{text}");
     let fixture = support::fixture("strict");
@@ -302,6 +295,5 @@ fn init_writes_the_strict_example_and_it_leaves_nothing_open() -> TestResult {
     assert_eq!(out.exit, 0, "{}", out.text);
     let out = writfold_kb::run(&request(&dir, Verb::Policy))?;
     assert!(out.text.contains(" left_open=0 soaking=3 "), "{}", out.text);
-    let _ = std::fs::remove_dir_all(&dir);
     Ok(())
 }

@@ -74,8 +74,7 @@ fn revise(root: &Path, g: &Graph, paths: &[&str]) -> Result<PathBuf> {
 
 #[cfg(test)]
 fn fixture(name: &str, test: impl FnOnce(&Path, &Graph) -> Result) -> Result {
-    let root = std::env::temp_dir().join(format!("plan-replay-{name}-{}", std::process::id()));
-    fs::create_dir(&root)?;
+    let root = writfold_runtime::testdir::Dir::new(&format!("plan-replay-{name}"))?;
     fs::create_dir_all(root.join(PLAN).join(event::TEMPLATES))?;
     fs::create_dir(root.join(RUN).join(pin::DIR))?;
     let t = snapshot(
@@ -101,9 +100,7 @@ fn fixture(name: &str, test: impl FnOnce(&Path, &Graph) -> Result) -> Result {
     let initial = graph(&root);
     assert!(initial.pinned, "{initial:?}");
     revise(&root, &initial, &[CHECK, BUILD, SHIP])?;
-    let result = test(&root, &initial);
-    fs::remove_dir_all(root)?;
-    result
+    test(&root, &initial)
 }
 
 fn done(root: &Path, path: &str, tip: Option<&str>) -> Result {

@@ -132,8 +132,7 @@ fn content_digest(w: &World) -> TestResult<String> {
 
 #[test]
 fn a_definition_without_policy_keys_keeps_its_digest() -> TestResult {
-    let dir = std::env::temp_dir().join(format!("writfold-digest-{}", std::process::id()));
-    std::fs::create_dir_all(&dir)?;
+    let dir = writfold_runtime::testdir::Dir::new("digest")?;
     let def = writfold_kb::gate::def_check::check(
         UNIT,
         "unit",
@@ -157,7 +156,6 @@ fn a_definition_without_policy_keys_keeps_its_digest() -> TestResult {
     )
     .map_err(|r| writfold_kb::defs::why(&r))?;
     assert_ne!(strict.digest, def.digest);
-    let _ = std::fs::remove_dir_all(&dir);
     Ok(())
 }
 

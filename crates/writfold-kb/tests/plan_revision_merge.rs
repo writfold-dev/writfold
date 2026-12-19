@@ -54,6 +54,7 @@ fn diverge(w: &World) -> TestResult<World> {
         base: w.base.join("other"),
         kb: w.base.join("other/kb"),
         code: w.code.clone(),
+        dir: None,
     };
     let splice = PlanVerb::Use {
         template: "extra".into(),

@@ -90,14 +90,7 @@ mod tests {
             kind: "decision".into(),
             ..Rec::default()
         };
-        let root = std::env::temp_dir().join(format!(
-            "writfold-binding-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)?
-                .as_nanos()
-        ));
-        fs::create_dir(&root)?;
+        let root = writfold_runtime::testdir::Dir::new("decision-binding")?;
         let path = root.join(&rec.path);
         let original = "a".repeat(CAP);
         db.execute(
@@ -121,7 +114,6 @@ mod tests {
         fs::write(root.join("alias"), original)?;
         std::os::unix::fs::symlink(root.join("alias"), &path)?;
         assert_eq!(bound(&db, &root, &rec), Err(Gap::Unreadable));
-        fs::remove_dir_all(&root)?;
         Ok(())
     }
 }

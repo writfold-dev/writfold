@@ -3,7 +3,7 @@
 //! type, removed and misspelt. A diagnostic must name the key that is
 //! wrong, at its line, and never blame a key the file does not have.
 use std::error::Error;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use writfold_core::diag::{Diagnostic, Report};
 use writfold_kb::gate::def::Origin;
 use writfold_kb::gate::def_check;
@@ -18,7 +18,7 @@ struct Exemplar {
     at: String,
     text: String,
     id: String,
-    dir: PathBuf,
+    dir: writfold_runtime::testdir::Dir,
 }
 
 fn exemplars(tag: &str) -> TestResult<Vec<Exemplar>> {
@@ -31,12 +31,7 @@ fn exemplars(tag: &str) -> TestResult<Vec<Exemplar>> {
                 continue;
             }
             let id = value(&block.text, "id").ok_or("no id")?;
-            let dir = std::env::temp_dir().join(format!(
-                "wf-defs-table-{tag}-{}-{}-{id}",
-                std::process::id(),
-                out.len()
-            ));
-            std::fs::create_dir_all(&dir)?;
+            let dir = writfold_runtime::testdir::Dir::new(&format!("defs-table-{tag}-{id}"))?;
             if let Some(name) = value(&block.text, "instructions") {
                 std::fs::write(dir.join(name), "read me\n")?;
             }
@@ -231,9 +226,6 @@ fn every_key_wrong_removed_or_misspelt_is_named_at_its_line() -> TestResult {
             }
         }
     }
-    for e in all {
-        let _ = std::fs::remove_dir_all(&e.dir);
-    }
     Ok(())
 }
 
@@ -270,8 +262,5 @@ fn a_wrong_version_and_a_missing_timeout_are_both_reported_version_first() -> Te
         report.diagnostics[1].message,
         "a mechanical gate needs `timeout_seconds`"
     );
-    for e in all {
-        let _ = std::fs::remove_dir_all(&e.dir);
-    }
     Ok(())
 }

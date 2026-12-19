@@ -1,10 +1,8 @@
 use super::{Input, bind, canonical, moved, read, well_formed, whole};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-fn dir(name: &str) -> PathBuf {
-    let base = std::env::temp_dir().join(format!("writfold-inputs-{name}-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&base);
-    base
+fn dir(name: &str) -> std::io::Result<writfold_runtime::testdir::Dir> {
+    writfold_runtime::testdir::Dir::new(&format!("inputs-{name}"))
 }
 
 fn put(path: &Path, text: &str) -> std::io::Result<()> {
@@ -39,7 +37,7 @@ fn entries_are_relative_paths_inside_the_directory() {
 
 #[test]
 fn a_tree_binds_its_members_and_their_bytes() -> std::io::Result<()> {
-    let gates = dir("tree");
+    let gates = dir("tree")?;
     let all = ["empty/", "styles/", "vale.ini"];
     put(&gates.join("vale.ini"), "StylesPath = styles\n")?;
     put(&gates.join("styles/Team/a.yml"), "a\n")?;
@@ -73,13 +71,12 @@ fn a_tree_binds_its_members_and_their_bytes() -> std::io::Result<()> {
     assert_eq!(moved(&gates, &inputs), None, "back to the bound bytes");
     assert_eq!(canonical(&ok(&gates, &all)?), first);
     assert_eq!(canonical(&[]), "", "no inputs, no line");
-    let _ = std::fs::remove_dir_all(&gates);
     Ok(())
 }
 
 #[test]
 fn what_does_not_read_is_never_an_empty_inventory() -> std::io::Result<()> {
-    let gates = dir("unread");
+    let gates = dir("unread")?;
     put(&gates.join("vale.ini"), "x\n")?;
     put(&gates.join("styles/a.yml"), "a\n")?;
     put(&gates.join("outside.yml"), "o\n")?;
@@ -100,18 +97,16 @@ fn what_does_not_read_is_never_an_empty_inventory() -> std::io::Result<()> {
         let linked = bind(&e, reads);
         assert!(linked.is_err_and(|(_, why)| why.contains("symbolic link")));
     }
-    let _ = std::fs::remove_dir_all(&gates);
     Ok(())
 }
 
 #[test]
 fn inputs_that_stop_reading_did_not_hold() -> std::io::Result<()> {
-    let gates = dir("stop");
+    let gates = dir("stop")?;
     put(&gates.join("styles/a.yml"), "a\n")?;
     let inputs = ok(&gates, &["styles/"])?;
     std::fs::remove_dir_all(gates.join("styles"))?;
     let note = moved(&gates, &inputs);
     assert!(note.is_some_and(|n| n.contains("outcome is unknown")));
-    let _ = std::fs::remove_dir_all(&gates);
     Ok(())
 }

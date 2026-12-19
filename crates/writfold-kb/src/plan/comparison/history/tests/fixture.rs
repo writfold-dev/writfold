@@ -90,8 +90,7 @@ pub fn close_attempt(root: &Path, ordinal: u64, leaf: &str) -> Result {
 }
 
 pub fn fixture(name: &str, test: impl FnOnce(&Path) -> Result) -> Result {
-    let root = std::env::temp_dir().join(format!("exit-history-{name}-{}", std::process::id()));
-    fs::create_dir(&root)?;
+    let root = writfold_runtime::testdir::Dir::new(&format!("exit-history-{name}"))?;
     fs::create_dir_all(root.join("runs/r/plan/templates"))?;
     fs::create_dir(root.join("runs/r/policy"))?;
     let fix = snapshot(&root, "fix", "converge: fixed guard loop=attempt max=3")?;
@@ -117,7 +116,5 @@ pub fn fixture(name: &str, test: impl FnOnce(&Path) -> Result) -> Result {
     repeat["includes"][1] = snapshot(&root, "leaf", "changed:")?;
     put(&root, CURRENT, repeat)?;
     assert!(pair(&root).iter().all(|b| b.reason.is_none()));
-    let result = test(&root);
-    fs::remove_dir_all(root)?;
-    result
+    test(&root)
 }

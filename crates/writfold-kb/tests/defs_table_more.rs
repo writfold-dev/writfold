@@ -2,7 +2,7 @@
 //! the delivery guard and kind declarations: each guide exemplar with
 //! each key given the wrong type, removed when required, and misspelt.
 use std::error::Error;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use writfold_core::diag::{Diagnostic, Report};
 
 #[path = "guide_toml/blocks.rs"]
@@ -28,8 +28,8 @@ fn list(text: &str, key: &str) -> Vec<String> {
 }
 
 /// A scratch KB root with stub candidate gates for a mode's `gates`.
-fn root(tag: &str, gates: &[String]) -> TestResult<PathBuf> {
-    let dir = std::env::temp_dir().join(format!("wf-defs-more-{tag}-{}", std::process::id()));
+fn root(tag: &str, gates: &[String]) -> TestResult<writfold_runtime::testdir::Dir> {
+    let dir = writfold_runtime::testdir::Dir::new(&format!("defs-more-{tag}"))?;
     std::fs::create_dir_all(dir.join(".writfold/gates"))?;
     std::fs::create_dir_all(dir.join(".writfold/deliveries"))?;
     for g in gates {
@@ -172,7 +172,6 @@ fn delivery_and_kind_files_name_the_wrong_key_at_its_line() -> TestResult {
                     );
                 }
             }
-            let _ = std::fs::remove_dir_all(&root);
         }
     }
     assert!(seen >= 4, "exemplars found: {seen}");

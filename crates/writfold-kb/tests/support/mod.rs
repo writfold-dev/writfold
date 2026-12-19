@@ -13,7 +13,6 @@ pub mod vocab_mistakes;
 use std::error::Error;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use writfold_kb::{Request, Verb};
 use writfold_sources::citations::normalize_span;
 
@@ -29,18 +28,13 @@ pub fn stable_parent(text: &str) -> TestResult<String> {
 /// 2026-11-11T00:00:00Z, the fixed clock of every test.
 pub const NOW: i64 = 1_794_355_200;
 
-static NEXT: AtomicUsize = AtomicUsize::new(0);
-
 pub struct World {
     pub base: PathBuf,
     pub kb: PathBuf,
     pub code: PathBuf,
-}
-
-impl Drop for World {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.base);
-    }
+    /// Removes `base` when the world is dropped, also on a panic. A world
+    /// nested inside another has none: its parent removes it.
+    pub dir: Option<writfold_runtime::testdir::Dir>,
 }
 
 pub fn git(dir: &Path, args: &[&str]) -> TestResult<String> {
@@ -166,12 +160,8 @@ pub fn fixture(name: &str) -> PathBuf {
 
 /// A fresh world; `overlays` are extra fixture trees copied over `basic`.
 pub fn world(overlays: &[&str]) -> TestResult<World> {
-    let base = std::env::temp_dir().join(format!(
-        "writfold-kb-{}-{}",
-        std::process::id(),
-        NEXT.fetch_add(1, Ordering::SeqCst)
-    ));
-    let _ = std::fs::remove_dir_all(&base);
+    let dir = writfold_runtime::testdir::Dir::new("kb")?;
+    let base = dir.path().to_path_buf();
     let (kb, code) = (base.join("kb"), base.join("demo-service"));
     let rev = code_repo(&code)?;
     for name in std::iter::once("basic").chain(overlays.iter().copied()) {
@@ -189,6 +179,7 @@ pub fn world(overlays: &[&str]) -> TestResult<World> {
         base: std::fs::canonicalize(&base)?,
         kb: std::fs::canonicalize(&kb)?,
         code,
+        dir: Some(dir),
     })
 }
 

@@ -54,15 +54,13 @@ fn not_json(path: &Path, e: &serde_json::Error) -> String {
 
 #[test]
 fn a_case_file_that_is_not_json_is_named_at_its_line_and_column() -> TestResult {
-    let dir = std::env::temp_dir().join(format!("wf-conformance-json-{}", std::process::id()));
-    std::fs::create_dir_all(&dir)?;
+    let dir = writfold_runtime::testdir::Dir::new("conformance-json")?;
     let file = dir.join("event.json");
     std::fs::write(
         &file,
         "{\n  \"tool_name\": \"Bash\",\n  \"tool_input\": {\"command\" \"git commit\"}\n}\n",
     )?;
     let why = json(&file).err().map(|e| e.to_string()).unwrap_or_default();
-    let _ = std::fs::remove_dir_all(&dir);
     assert!(
         why.contains("event.json:3:28: not JSON: expected `:`"),
         "{why}"

@@ -38,9 +38,8 @@ fn copy(from: &Path, to: &Path) -> TestResult {
 
 /// A scratch KB root holding the `kinds`, `relations` and `lifecycles`
 /// directories of `from` that exist.
-fn scratch(name: &str, from: &Path) -> TestResult<PathBuf> {
-    let at = std::env::temp_dir().join(format!("writfold-normal-{}-{name}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&at);
+fn scratch(name: &str, from: &Path) -> TestResult<writfold_runtime::testdir::Dir> {
+    let at = writfold_runtime::testdir::Dir::new(&format!("normal-{name}"))?;
     let vocabulary = at.join(".writfold/vocabulary");
     std::fs::create_dir_all(&vocabulary)?;
     for dir in ["kinds", "relations", "lifecycles"] {
@@ -98,7 +97,6 @@ fn each_case_follows_the_schema_and_round_trips() -> TestResult {
             "{name}: reading what was printed differs from what was loaded"
         );
         assert_eq!(doc, document_of(&at)?, "{name}: not deterministic");
-        std::fs::remove_dir_all(at)?;
     }
     Ok(())
 }
@@ -125,7 +123,6 @@ fn the_example_says_what_it_declares() -> TestResult {
     assert_eq!(service["lifecycle"]["name"], "service");
     assert_eq!(service["lifecycle"]["from"], "service");
     assert_eq!(service["required"][1]["key"], "locator");
-    std::fs::remove_dir_all(at)?;
     Ok(())
 }
 
@@ -144,8 +141,7 @@ fn kind(name: &str, extra: &str) -> String {
 
 #[test]
 fn inherited_keys_name_the_kind_and_def_moves_with_the_chain() -> TestResult {
-    let at = std::env::temp_dir().join(format!("writfold-normal-{}-chain", std::process::id()));
-    let _ = std::fs::remove_dir_all(&at);
+    let at = writfold_runtime::testdir::Dir::new("normal-chain")?;
     let base = kind(
         "thing",
         "required = [\"owner\"]\n[field.size]\ntype = \"integer\"\nminimum = 1\n",
@@ -187,14 +183,12 @@ fn inherited_keys_name_the_kind_and_def_moves_with_the_chain() -> TestResult {
     assert_ne!(after["kinds"][0]["def"], part["def"]);
     assert_ne!(after["kinds"][1]["def"], doc["kinds"][1]["def"]);
     assert_ne!(after["identity"], doc["identity"]);
-    std::fs::remove_dir_all(at)?;
     Ok(())
 }
 
 #[test]
 fn invariants_are_listed_and_move_the_lifecycle_def_only() -> TestResult {
-    let at = std::env::temp_dir().join(format!("writfold-normal-{}-inv", std::process::id()));
-    let _ = std::fs::remove_dir_all(&at);
+    let at = writfold_runtime::testdir::Dir::new("normal-inv")?;
     let life = "schema = \"writfold-lifecycle/1\"\nlifecycle = \"svc\"\n\
                 states = [\"draft\", \"live\", \"gone\"]\n\
                 edges = [\"draft -> live\", \"live -> gone\"]\nfinal = [\"gone\"]\n";
@@ -219,14 +213,12 @@ fn invariants_are_listed_and_move_the_lifecycle_def_only() -> TestResult {
     let mut faults = Vec::new();
     schema::faults(&schema::page_schema()?, &after, "$", &mut faults);
     assert!(faults.is_empty(), "{faults:#?}");
-    std::fs::remove_dir_all(at)?;
     Ok(())
 }
 
 #[test]
 fn what_did_not_read_is_listed_and_the_document_is_not_whole() -> TestResult {
-    let at = std::env::temp_dir().join(format!("writfold-normal-{}-unread", std::process::id()));
-    let _ = std::fs::remove_dir_all(&at);
+    let at = writfold_runtime::testdir::Dir::new("normal-unread")?;
     let lost = kind("lost", "is_a = \"nowhere\"\n");
     tree(
         &at,
@@ -265,7 +257,6 @@ fn what_did_not_read_is_listed_and_the_document_is_not_whole() -> TestResult {
         .find(|k| k["name"] == "a")
         .ok_or("a is not listed")?;
     assert_eq!(a["chain"], "cycle");
-    std::fs::remove_dir_all(at)?;
     Ok(())
 }
 
@@ -322,7 +313,6 @@ fn goldens_of_the_example_and_of_no_vocabulary() -> TestResult {
         "vocab-normal-example.json",
         &format!("{}\n", serde_json::to_string_pretty(&doc)?),
     )?;
-    std::fs::remove_dir_all(at)?;
     let w = world(&[])?;
     let mut request = w.request(Verb::Vocab { check: false });
     request.json = true;

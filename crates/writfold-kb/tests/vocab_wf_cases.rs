@@ -32,7 +32,6 @@ fn copy(from: &Path, to: &Path) -> TestResult {
 /// first, then the sema's.
 fn codes(case: &Path, scratch: &Path) -> TestResult<Vec<String>> {
     let root = scratch.join(case.file_name().unwrap_or_default());
-    let _ = std::fs::remove_dir_all(&root);
     let vocabulary = root.join(".writfold/vocabulary");
     for dir in ["kinds", "relations", "lifecycles"] {
         if case.join(dir).is_dir() {
@@ -56,7 +55,7 @@ fn codes(case: &Path, scratch: &Path) -> TestResult<Vec<String>> {
 
 #[test]
 fn each_case_earns_the_codes_it_expects() -> TestResult {
-    let scratch = std::env::temp_dir().join(format!("writfold-wf-cases-{}", std::process::id()));
+    let scratch = writfold_runtime::testdir::Dir::new("wf-cases")?;
     let mut names: Vec<PathBuf> = std::fs::read_dir(cases())?
         .filter_map(|e| e.ok().map(|e| e.path()))
         .filter(|p| p.is_dir())
@@ -78,7 +77,6 @@ fn each_case_earns_the_codes_it_expects() -> TestResult {
             ));
         }
     }
-    let _ = std::fs::remove_dir_all(&scratch);
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     Ok(())
 }

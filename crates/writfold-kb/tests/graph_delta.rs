@@ -12,9 +12,8 @@ use support::{TestResult, git};
 use writfold_kb::{Request, Verb};
 
 /// A KB of `n` decisions, each naming the next three by ID.
-fn kb(name: &str, n: usize) -> TestResult<std::path::PathBuf> {
-    let dir = std::env::temp_dir().join(format!("writfold-graph-{name}-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
+fn kb(name: &str, n: usize) -> TestResult<(writfold_runtime::testdir::Dir, std::path::PathBuf)> {
+    let dir = writfold_runtime::testdir::Dir::new(&format!("graph-{name}"))?;
     std::fs::create_dir_all(dir.join("inventory/assets"))?;
     std::fs::create_dir_all(dir.join("proposals/decision"))?;
     std::fs::create_dir_all(dir.join("harbor"))?;
@@ -29,7 +28,8 @@ fn kb(name: &str, n: usize) -> TestResult<std::path::PathBuf> {
     git(&dir, &["init", "-q"])?;
     git(&dir, &["add", "-A"])?;
     git(&dir, &["commit", "-q", "-m", "kb"])?;
-    Ok(std::fs::canonicalize(dir)?)
+    let at = std::fs::canonicalize(&dir)?;
+    Ok((dir, at))
 }
 
 /// Decision `i`: names the next three; `extra` is appended to the body.
@@ -86,7 +86,7 @@ fn written(note: &str) -> usize {
 
 #[test]
 fn edits_rewrite_only_what_they_affect() -> TestResult {
-    let dir = kb("plan", 40)?;
+    let (_guard, dir) = kb("plan", 40)?;
     let out = writfold_kb::run(&request(&dir, Verb::IndexStatus))?;
     assert!(
         out.text.contains("records: decision=40") && out.text.contains("mentions=120"),
@@ -165,7 +165,7 @@ fn edits_rewrite_only_what_they_affect() -> TestResult {
 fn a_small_edit_writes_the_same_edges_however_large_the_graph() -> TestResult {
     let mut counts = Vec::new();
     for n in [30, 300] {
-        let dir = kb(&format!("grow{n}"), n)?;
+        let (_guard, dir) = kb(&format!("grow{n}"), n)?;
         writfold_kb::run(&request(&dir, Verb::IndexStatus))?;
         write(&dir, 7, n, " Also decision/2026-01-01-d0001.")?;
         let note = refresh(&dir)?;
@@ -185,7 +185,7 @@ fn a_small_edit_writes_the_same_edges_however_large_the_graph() -> TestResult {
 fn a_rename_rewrites_its_referrers_however_large_the_graph() -> TestResult {
     let mut notes = Vec::new();
     for n in [30, 300] {
-        let dir = kb(&format!("rename{n}"), n)?;
+        let (_guard, dir) = kb(&format!("rename{n}"), n)?;
         writfold_kb::run(&request(&dir, Verb::IndexStatus))?;
         let file = dir.join("proposals/decision/2026-01-01-d0010.md");
         let text = std::fs::read_to_string(&file)?.replace(

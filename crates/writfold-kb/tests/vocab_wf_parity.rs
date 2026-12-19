@@ -18,7 +18,7 @@
 //! `fixtures/vocabulary-wf/life-conflict-far`. Tested, not proved: the
 //! checker is proved (`wf_check_implements`); reading and rendering are not.
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use writfold_core::ontology::Fault;
 use writfold_kb::vocab::{load, sema};
 
@@ -260,19 +260,18 @@ fn judge(root: &Path, table: &[(String, String)]) -> TestResult<Option<String>> 
     Ok((!wrong.is_empty()).then(|| format!("{wrong:?} for {faults:?}")))
 }
 
-fn scratch() -> PathBuf {
-    std::env::temp_dir().join(format!("writfold-wf-parity-{}", std::process::id()))
+fn scratch() -> std::io::Result<writfold_runtime::testdir::Dir> {
+    writfold_runtime::testdir::Dir::new("wf-parity")
 }
 
 #[test]
 fn generated_vocabularies_are_reported_as_the_checker_judges_them() -> TestResult {
     let table = codes()?;
-    let base = scratch();
+    let base = scratch()?;
     let mut r = Rng(0x5851_f42d_4c95_7f2d);
     let (mut judged, mut faulty, mut clean) = (0, 0, 0);
     for i in 0..300 {
         let root = base.join(format!("v{i}"));
-        let _ = std::fs::remove_dir_all(&root);
         write(&root, &mut r)?;
         let Some(v) = load(&root) else { continue };
         judged += 1;
@@ -286,7 +285,6 @@ fn generated_vocabularies_are_reported_as_the_checker_judges_them() -> TestResul
         }
         let _ = std::fs::remove_dir_all(&root);
     }
-    let _ = std::fs::remove_dir_all(&base);
     assert!(
         judged >= 250 && faulty >= 50 && clean >= 20,
         "{judged} judged, {faulty} faulty, {clean} clean"
@@ -298,8 +296,8 @@ fn generated_vocabularies_are_reported_as_the_checker_judges_them() -> TestResul
 fn a_kind_conflicts_with_a_grandparent_its_parent_agrees_with() -> TestResult {
     let case = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/vocabulary-wf/life-conflict-far");
-    let root = scratch().join("far");
-    let _ = std::fs::remove_dir_all(&root);
+    let scratch = scratch()?;
+    let root = scratch.join("far");
     for dir in ["kinds", "lifecycles"] {
         let to = root.join(".writfold/vocabulary").join(dir);
         std::fs::create_dir_all(&to)?;
@@ -317,7 +315,6 @@ fn a_kind_conflicts_with_a_grandparent_its_parent_agrees_with() -> TestResult {
         .map(|d| d.file.as_str())
         .collect();
     at.sort_unstable();
-    let _ = std::fs::remove_dir_all(&root);
     let v = ".writfold/vocabulary/kinds";
     assert_eq!(at, [format!("{v}/b.toml"), format!("{v}/c.toml")]);
     Ok(())

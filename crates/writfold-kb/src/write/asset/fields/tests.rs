@@ -15,7 +15,7 @@ fn partial(dir: &Path) -> io::Result<Vec<io::Result<String>>> {
 
 #[test]
 fn a_visible_kind_needs_a_full_listing_and_a_completed_pass_on_every_file() -> TestResult {
-    let root = std::env::temp_dir().join(format!("asset-fields-{}", std::process::id()));
+    let root = writfold_runtime::testdir::Dir::new("asset-fields")?;
     let kinds = root.join(vocab::KINDS);
     fs::create_dir_all(&kinds)?;
     for (name, body) in [

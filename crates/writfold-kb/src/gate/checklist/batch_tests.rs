@@ -81,8 +81,7 @@ fn malformed_rows_are_refused_naming_the_line() {
 
 #[test]
 fn input_reads_stdin_or_a_file_and_bounds_it() -> Result<()> {
-    let dir = std::env::temp_dir().join(format!("writfold-batch-{}", std::process::id()));
-    std::fs::create_dir_all(&dir)?;
+    let dir = writfold_runtime::testdir::Dir::new("batch")?;
     std::fs::write(dir.join("rows.jsonl"), "file rows\n")?;
     let file = Rows::File("rows.jsonl".into());
     assert_eq!(input(&file, &dir, std::io::empty())?, "file rows\n");
@@ -95,6 +94,5 @@ fn input_reads_stdin_or_a_file_and_bounds_it() -> Result<()> {
         .err()
         .map(|e| e.to_string());
     assert!(e.is_some_and(|e| e.contains("larger than")));
-    std::fs::remove_dir_all(&dir)?;
     Ok(())
 }
