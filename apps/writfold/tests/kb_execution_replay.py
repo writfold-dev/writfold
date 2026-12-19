@@ -2,6 +2,7 @@
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -53,11 +54,12 @@ def record(pair):
     (service / "src/app.txt").write_text("ok\n")
     (service / ".writfold/gates").mkdir(parents=True)
     for gate in ("design", "unit"):
+        # The unit gate fails while ../../fail exists: a failed attempt to keep.
         (service / f".writfold/gates/{gate}.toml").write_text(f'''schema = "writfold-gate/1"
 id = "{gate}"
 version = 1
 class = "mechanical"
-argv = ["sh", "-ec", "echo {gate} >> ../../calls; grep -qx ok src/app.txt"]
+argv = ["sh", "-ec", "echo {gate} >> ../../calls; test ! -e ../../fail-{gate}; grep -qx ok src/app.txt"]
 timeout_seconds = 30
 scope = ["src/**"]
 accept = ["satisfied"]
@@ -74,8 +76,29 @@ accept = ["satisfied"]
     kb(pair, "plan", "set", "change")
     kb(pair, "gate", "run", "design")
     kb(pair, "plan", "advance")
+    # The unit gate runs and fails: its failed receipt is filed. Then the
+    # session is killed after the receipt and before it records anything.
+    flag = pair.parent / "fail-unit"
+    flag.write_text("")
+    kb(pair, "gate", "run", "unit", exit=2)
+    flag.unlink()
+    killed(pair, run)
     commit(store)
     return run
+
+
+def killed(pair, run):
+    # Core wrote an attempt line before the command and closed it with the
+    # filing. A kill between the two leaves the line open: remove the closing.
+    ledger = pair / f"kb/.git/writfold/attempts/{run}.jsonl"
+    lines = [line for line in ledger.read_text().splitlines() if line]
+    attempts = [json.loads(line) for line in lines]
+    mine = [a for a in attempts if a.get("gate") == "unit"]
+    assert len(mine) == 1 and mine[0]["receipt"].startswith(f"runs/{run}/gates/unit-")
+    assert (pair / "kb" / mine[0]["receipt"]).is_file(), "the receipt was filed"
+    kept = [line for line in lines if json.loads(line).get("closed") != mine[0]["attempt"]]
+    assert len(kept) == len(lines) - 1, "one closing was dropped"
+    ledger.write_text("\n".join(kept) + "\n")
 
 
 def recorded(pair, run):
@@ -114,8 +137,8 @@ def clone(src, dest):
 def sources(seed, case, done):
     # Commit each perturbation once, never dirty a reader or vary two inputs together.
     repos = {name: seed / name for name in ("service", "kb")}
-    if case in ("premise", "subject", "malformed"):
-        name = "service" if case == "subject" else "kb"
+    if case in ("premise", "subject", "malformed", "definition", "input"):
+        name = "service" if case in ("subject", "definition") else "kb"
         repo = seed.parent / case / name
         clone(repos[name], repo)
         if case == "premise":
@@ -123,6 +146,11 @@ def sources(seed, case, done):
             ticket.write_text(ticket.read_text().replace("one module", "two modules"))
         elif case == "subject":
             (repo / "src/app.txt").write_text("changed\n")
+        elif case == "definition":
+            gate = repo / ".writfold/gates/design.toml"
+            gate.write_text(gate.read_text().replace("timeout_seconds = 30", "timeout_seconds = 31"))
+        elif case == "input":
+            (repo / done["premises"][0]["path"]).unlink()
         else:
             (repo / done["met"][0]["evidence"]).write_text("{")
         commit(repo)
@@ -158,10 +186,44 @@ def verdicts(answer):
     return answer["trailer"], rows
 
 
-def replay(pair, repos, case, done, standing, stale):
+# What each case must read, written by hand before looking at the readings:
+# the design gate's standing, the unit gate's (its failed receipt stays a
+# blocker whatever else moved), whether the done step reads stale, and the
+# exact words the step's premise shows.
+EXPECT = {
+    "unchanged": ("satisfied", "failed", False),
+    "premise": ("satisfied", "failed", True),
+    "subject": ("stale", "stale", True),
+    "waiver": ("satisfied", "failed", False),
+    "malformed": ("open", "failed", True),
+    "definition": ("stale", "failed", True),
+    "input": ("satisfied", "failed", True),
+}
+
+
+def place(source, dest, whole):
+    # A clean clone has only what Git carries; the killed pair is the whole
+    # directory as the dead session left it, local ledger included.
+    if whole:
+        shutil.copytree(source, dest, symlinks=True)
+        # Only the ledger is kept of what the session left locally: no
+        # pointer, journal or index, as for a reader that is not the session.
+        for local in (dest / ".git/writfold").glob("*"):
+            if local.name != "attempts":
+                shutil.rmtree(local) if local.is_dir() else local.unlink()
+    else:
+        clone(source, dest)
+        assert not git(dest, "status", "--porcelain")
+
+
+def replay(pair, repos, case, done, whole=False):
+    standing, unit_standing, stale = EXPECT[case]
     for name, source in repos.items():
-        clone(source, pair / name)
-        assert not git(pair / name, "status", "--porcelain")
+        place(source, pair / name, whole)
+    ledger = pair / f"kb/.git/writfold/attempts/{done['run']}.jsonl"
+    # The ledger is local: no clone inherits it, and nothing here writes it.
+    assert ledger.is_file() == whole, f"ledger in {pair}"
+    ledger_before = ledger.read_bytes() if whole else None
     before = files(pair)
     run = done["run"]
     broken = case == "malformed"
@@ -176,7 +238,8 @@ def replay(pair, repos, case, done, standing, stale):
     gates = kb(pair, "gate", "status", "--run", run, exit=2)
     packet = kb(pair, "resume", run, "--packet", exit=2 if broken else 0)
     assert files(pair) == before, f"worktree write in {pair}"
-    assert (pair.parent / "calls").read_text() == "design\n", f"checker reran in {pair}"
+    assert (pair.parent / "calls").read_text() == "design\nunit\n", f"checker reran in {pair}"
+    assert ledger.is_file() == whole and (not whole or ledger.read_bytes() == ledger_before)
     assert not (pair / "kb/.git/writfold/current-run").exists()
     assert plan["trailer"]["policy"] == "same" and plan["trailer"]["summary"] == "incomplete"
     assert plan["trailer"]["counts"]["current_owed"] == 1
@@ -191,12 +254,14 @@ def replay(pair, repos, case, done, standing, stale):
         now = git(pair / "kb", "rev-parse", "HEAD:" + premise["path"])
         assert now != premise["blob"]
         assert reading["text"] == f'TASK-1 [moved] recorded {premise["blob"][:8]}, now {now[:8]}'
+    elif case == "input":
+        assert reading["text"] == "TASK-1 [unresolved: missing]"
     else:
         assert reading["text"] == "TASK-1 [held]"
     assert row(packet, run)["kind"] == "run"
     assert packet["trailer"]["packet"] == ("partial" if broken else "complete")
     implement = row(plan, "change#1/implement")
-    assert detail(implement, "gate")["status"] == "open"
+    assert detail(implement, "gate")["status"] == unit_standing
     next_check = detail(implement, "next")["text"]
     # Neither clone has a pointer: matching unbound suggestions would still be wrong.
     assert next_check == f"writfold kb gate run unit --run {run}", next_check
@@ -206,18 +271,29 @@ def replay(pair, repos, case, done, standing, stale):
     assert detail(resumed, "next")["text"] == next_check
     for view in (gates, packet):
         unit = row(view, "unit")
-        assert unit["status"] == "open" and unit["accept"] == ["satisfied"]
+        assert unit["status"] == unit_standing and unit["accept"] == ["satisfied"]
         assert detail(unit, "next")["text"] == next_check
         design = row(view, "design")
         assert design["status"] == standing
         if case == "subject":
             assert "src/app.txt" in detail(design, "why")["text"]
+        if case == "definition":
+            assert detail(design, "why")["text"] == "the definition changed since this receipt"
         receipt = done["met"][0]["evidence"]
         if broken:
             invalid = row(view, Path(receipt).stem)
             assert invalid["status"] == "invalid" and invalid["path"] == receipt
         else:
             assert design["path"] == receipt
+    # The killed gate's receipt is the failed attempt: filed once, reading
+    # `fail`, and the unit gate still owes a run whatever else moved.
+    attempt = row(gates, "unit")
+    assert attempt["flags"] == ([unit_standing] if unit_standing == "failed" else ["stale"])
+    # A shrunken packet says so: partial, exit 2, nothing required hidden as complete.
+    tight = kb(pair, "resume", run, "--packet", "--budget-tokens", "40", exit=2)
+    assert tight["trailer"]["packet"] == "partial" and tight["trailer"]["reason"] == "budget"
+    assert tight["trailer"]["counts"]["required_omitted"] > 0
+    assert files(pair) == before, f"worktree write in {pair}"
     return tuple(verdicts(answer) for answer in (index, plan, gates, packet))
 
 
@@ -227,14 +303,23 @@ with TemporaryDirectory(prefix="wf-replay-") as directory:
     run = record(seed)
     history = recorded(seed, run)
     original = files(seed)
-    assert (root / "calls").read_text() == "design\n"
-    for case, standing, stale in [
-        ("unchanged", "satisfied", False), ("premise", "satisfied", True),
-        ("subject", "stale", True), ("waiver", "satisfied", False), ("malformed", "open", True),
-    ]:
+    assert (root / "calls").read_text() == "design\nunit\n"
+    receipt, = (seed / "kb/runs" / run / "gates").glob("unit-*.json")
+    assert json.loads(receipt.read_text())["result"]["outcome"] == "fail"
+    readings = {}
+    for case, (standing, unit, stale) in EXPECT.items():
         repos = sources(seed, case, history)
-        first, second = [replay(root / f"{case}-{side}", repos, case, history, standing, stale)
+        first, second = [replay(root / f"{case}-{side}", repos, case, history)
                          for side in ("one", "two")]
         assert first == second, f"different readings for {case}"
         assert files(seed) == original, f"write to the original pair in {case}"
-        print(f"{case}: both clones agree; design {standing}, step stale={stale}, unit open")
+        readings[case] = first
+        print(f"{case}: both clones agree; design {standing}, unit {unit}, step stale={stale}")
+    # The session killed after the receipt, before it recorded anything, left
+    # an open attempt in its local ledger. A reader with that ledger and one
+    # without it read the same: Core never depends on it, and no clone
+    # inherits it as authority.
+    whole = {name: seed / name for name in ("service", "kb")}
+    killed_reading = replay(root / "killed", whole, "unchanged", history, whole=True)
+    assert killed_reading == readings["unchanged"], "the open attempt changed a reading"
+    print("killed: the open attempt in the local ledger changes no reading")
