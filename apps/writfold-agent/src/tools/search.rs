@@ -15,6 +15,7 @@ mod walk;
 
 use super::failed;
 use super::read::pinned_at;
+use std::io::Read;
 use std::path::PathBuf;
 use writfold_core::native::receipt::{Found, Skipped, search_cover};
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
@@ -71,6 +72,18 @@ enum Matcher {
 }
 
 impl Matcher {
+    /// Whether `text` could have a matching line: a literal with no
+    /// newline in it matches a line only if the whole text contains it, which
+    /// one fast scan answers. Anything else is left to the lines.
+    fn may_hit(&self, text: &str) -> bool {
+        match self {
+            Self::Literal(needle) if !needle.contains('\n') && !needle.contains('\r') => {
+                text.contains(needle.as_str())
+            }
+            _ => true,
+        }
+    }
+
     fn hit(&self, line: &str) -> bool {
         match self {
             Self::Literal(text) => line.contains(text.as_str()),
@@ -137,25 +150,29 @@ impl Search {
 
     fn scan_chunk(&self, matcher: &Matcher, files: &[String], last: usize) -> Scan {
         let mut out = Scan::default();
+        // One buffer for the chunk: a file is opened and read once, never
+        // statted first, and never copied to be checked.
+        let mut buffer: Vec<u8> = Vec::new();
         for rel in files {
-            let path = self.tree.join(rel);
-            let Ok(meta) = std::fs::metadata(&path) else {
+            buffer.clear();
+            let read = std::fs::File::open(self.tree.join(rel))
+                .and_then(|file| file.take(MAX_FILE + 1).read_to_end(&mut buffer));
+            if read.is_err() {
                 out.skipped[2] = out.skipped[2].saturating_add(1);
                 continue;
-            };
-            if meta.len() > MAX_FILE {
+            }
+            if buffer.len() as u64 > MAX_FILE {
                 out.skipped[0] = out.skipped[0].saturating_add(1);
                 continue;
             }
-            let Ok(bytes) = std::fs::read(&path) else {
-                out.skipped[2] = out.skipped[2].saturating_add(1);
-                continue;
-            };
-            let Ok(text) = String::from_utf8(bytes) else {
+            let Ok(text) = std::str::from_utf8(&buffer) else {
                 out.skipped[1] = out.skipped[1].saturating_add(1);
                 continue;
             };
             out.searched = out.searched.saturating_add(1);
+            if !matcher.may_hit(text) {
+                continue;
+            }
             for (at, line) in text.lines().enumerate() {
                 if matcher.hit(line) {
                     if out.rows.len() < last {

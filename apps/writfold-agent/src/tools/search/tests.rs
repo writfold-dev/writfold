@@ -191,3 +191,26 @@ fn search_budget() -> TestResult {
     eprintln!("search_budget p50={:?} p95={:?}", times.get(10), p95);
     Ok(())
 }
+
+#[test]
+fn the_whole_file_precheck_never_changes_what_a_line_search_finds() -> TestResult {
+    let root = tree("precheck")?;
+    std::fs::write(root.join("crlf.txt"), "alpha\r\nbeta needle\r\n").map_err(|e| e.to_string())?;
+    let tool = Search { tree: root };
+    let hit = run(&tool, "needle", serde_json::json!({"glob": "crlf.txt"}));
+    assert!(
+        hit.text.starts_with("crlf.txt#L2: beta needle\n"),
+        "{}",
+        hit.text
+    );
+    // A needle that spans two lines matches no line, in either path.
+    for needle in ["alpha\nbeta", "alpha\r\nbeta", "needle\r"] {
+        let none = run(&tool, needle, serde_json::json!({"glob": "crlf.txt"}));
+        assert!(
+            none.text.contains("0 of 0 matches shown"),
+            "{needle:?}: {}",
+            none.text
+        );
+    }
+    Ok(())
+}
