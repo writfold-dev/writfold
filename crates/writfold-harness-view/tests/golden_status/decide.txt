@@ -1,0 +1,24 @@
+######## 100
+== status (2 rows)
+ |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱                                     s-20261218
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmffffff                                     ffffffffff
+ |╰─ » tester asks to run a command · ↑↓ move · enter confirm · 1-4 choose · esc no
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddd
+######## 80
+== status (2 rows)
+ |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱                 s-20261218
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmffffff                 ffffffffff
+ |╰─ » tester asks to run a command · ↑↓ move · enter confirm · 1-4 choose
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddddddddddddddddddd
+######## 60
+== status (2 rows)
+ |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmffffff
+ |╰─ » tester asks to run a command
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+######## ascii
+== status (2 rows)
+ |+- fable-5.2 - fix/timeout-default - ctx 18% ##......                                     s-20261218
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmffffff                                     ffffffffff
+ |+- > tester asks to run a command - up/down move - enter confirm - 1-4 choose - esc no
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddd

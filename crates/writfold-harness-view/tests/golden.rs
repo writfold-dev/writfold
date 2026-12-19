@@ -225,7 +225,11 @@ fn splitting_a_tape_changes_neither_the_final_frame_nor_the_committed_rows()
         let tape = shuffled(seed);
         let whole = play(&tape, room(60));
         for cut in 0..=tape.len() {
-            let mut session = Session::default();
+            // A session knows its terminal: a box lays its command by it.
+            let mut session = Session {
+                room: Some(room(60)),
+                ..Session::default()
+            };
             for (at, step) in tape.iter().enumerate() {
                 if at == cut {
                     session.frame(room(60));

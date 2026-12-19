@@ -1,0 +1,172 @@
+######## 100
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking
+ :aaggSSSS          dddddddd
+ |    ○ tester      waiting for the operator · 3.2k tokens
+ :aa  ffmmmmmm      ddddddddddddddddddddddddfffddddddddddd
+== box (12 rows)
+ |╭─ tester asks · 1 of 1
+ :fffmmmmmm     ddddddddd
+ |│ shell: this runs outside the sandbox. Allow it?
+ :ff
+ |│ $ cargo test -p harbor --features some-long-feature-name --features some-long-feature-name --fea
+ :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│   tures some-long-feature-name --features some-long-feature-name --features some-long-feature-na
+ :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│   me --features some-long-feature-name --features some-long-feature-name --features some-long-fe
+ :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│   ature-name --features some-long-feature-name --features some-long-feature-name --features some
+ :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│   -long-feature-name --features some-long-feature-name 
+ :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│   1. Yes, this call, once
+ :ffaa
+ |│   2. Yes, for this session: starts with `cargo test` ([ ] words)
+ :ffaa
+ |│   3. No
+ :ffaa
+F|│ ❯ 4. No, and say what to do instead: _
+ :ffaa
+ |╰─
+ :ff
+== pager (8 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Shell(cargo test -p harbor --features some-long-feature-name --features
+ :fffffffffmmSSSSS
+ |tester │   some-long-feature-name --features some-long-feature-name --features
+ :fffffffffff
+ |tester │   some-long-feature-name --features some-long-feature-name --features
+ :fffffffffff
+ |tester │   some-long-feature-name --features some-long-feature-name --features
+ :fffffffffff
+ |tester │   some-long-feature-name --features some-long-feature-name --features
+ :fffffffffff
+ |tester │   some-long-feature-name --features some-long-feature-name --features
+ :fffffffffff
+ |tester │   some-long-feature-name )
+ :fffffffffff
+######## 60
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking
+ :aaggSSSS          dddddddd
+ |    ○ tester      waiting for the operator · 3.2k tokens
+ :aa  ffmmmmmm      ddddddddddddddddddddddddfffddddddddddd
+== box (14 rows)
+ |╭─ tester asks · 1 of 1
+ :fffmmmmmm     ddddddddd
+ |│ shell: this runs outside the sandbox. Allow it?
+ :ff
+ |│   g-feature-name --features some-long-feature-name --fea
+ :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│   tures some-long-feature-name --features some-long-feat
+ :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│   ure-name --features some-long-feature-name --features 
+ :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│   some-long-feature-name --features some-long-feature-na
+ :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│   me --features some-long-feature-name --features some-l
+ :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│   ong-feature-name --features some-long-feature-name 
+ :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│   rows 3-8 of 8
+ :ffddddddddddddddd
+ |│   1. Yes, this call, once
+ :ffaa
+ |│   2. Yes, for this session: starts with `cargo test` ([ ]…
+ :ffaa                                                       f
+ |│   3. No
+ :ffaa
+F|│ ❯ 4. No, and say what to do instead: _
+ :ffaa
+ |╰─
+ :ff
+== pager (14 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Shell(cargo test -p harbor --features
+ :fffffffffmmSSSSS
+ |tester │   some-long-feature-name --features
+ :fffffffffff
+ |tester │   some-long-feature-name --features
+ :fffffffffff
+ |tester │   some-long-feature-name --features
+ :fffffffffff
+ |tester │   some-long-feature-name --features
+ :fffffffffff
+ |tester │   some-long-feature-name --features
+ :fffffffffff
+ |tester │   some-long-feature-name --features
+ :fffffffffff
+ |tester │   some-long-feature-name --features
+ :fffffffffff
+ |tester │   some-long-feature-name --features
+ :fffffffffff
+ |tester │   some-long-feature-name --features
+ :fffffffffff
+ |tester │   some-long-feature-name --features
+ :fffffffffff
+ |tester │   some-long-feature-name --features
+ :fffffffffff
+ |tester │   some-long-feature-name )
+ :fffffffffff
+######## ascii
+== scrollback (2 rows)
+B|> push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  * main          thinking
+ :aaggSSSS          dddddddd
+ |    o tester      waiting for the operator - 3.2k tokens
+ :aa  ffmmmmmm      ddddddddddddddddddddddddfffddddddddddd
+== box (12 rows)
+ |+- tester asks - 1 of 1
+ :fffmmmmmm     ddddddddd
+ || shell: this runs outside the sandbox. Allow it?
+ :ff
+ || $ cargo test -p harbor --features some-long-feature-name --features some-long-feature-name --fea
+ :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||   tures some-long-feature-name --features some-long-feature-name --features some-long-feature-na
+ :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||   me --features some-long-feature-name --features some-long-feature-name --features some-long-fe
+ :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||   ature-name --features some-long-feature-name --features some-long-feature-name --features some
+ :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||   -long-feature-name --features some-long-feature-name 
+ :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||   1. Yes, this call, once
+ :ffaa
+ ||   2. Yes, for this session: starts with `cargo test` ([ ] words)
+ :ffaa
+ ||   3. No
+ :ffaa
+F|| > 4. No, and say what to do instead: _
+ :ffaa
+ |+-
+ :ff
+== pager (8 rows)
+B|> push it
+ :ddSSSSSSS
+ |tester | * Shell(cargo test -p harbor --features some-long-feature-name --features
+ :fffffffffmmSSSSS
+ |tester |   some-long-feature-name --features some-long-feature-name --features
+ :fffffffffff
+ |tester |   some-long-feature-name --features some-long-feature-name --features
+ :fffffffffff
+ |tester |   some-long-feature-name --features some-long-feature-name --features
+ :fffffffffff
+ |tester |   some-long-feature-name --features some-long-feature-name --features
+ :fffffffffff
+ |tester |   some-long-feature-name --features some-long-feature-name --features
+ :fffffffffff
+ |tester |   some-long-feature-name )
+ :fffffffffff

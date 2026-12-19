@@ -87,6 +87,13 @@ fn states() -> Vec<(&'static str, Fields, &'static str, bool, Held)> {
         ),
         ("mail", base(), "mail to tester", false, Held::Mail),
         (
+            "decide",
+            base(),
+            "tester asks to run a command",
+            false,
+            Held::Decide,
+        ),
+        (
             "opened",
             base(),
             "tester · rows 1–10 of 10, following",

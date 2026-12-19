@@ -1,0 +1,376 @@
+//! The decision box (#551): a permission request the operator answers, in
+//! the live region in place of the prompt band.
+//!
+//! A pure reducer, `(Box, Key, request) -> (Box, Option<Reply>)`. Moving,
+//! scrolling and typing return no reply, by type, and the engine has no
+//! event for them, so the box changes what the operator sees and nothing
+//! any agent sees. The reply names the request the box was opened on, so a
+//! request raised in the same pass as a key never takes that key's answer.
+//!
+//! A box takes keys only from [`ARM_MS`] after its first frame: earlier
+//! keys were headed for the prompt's text and stay there. The time is a
+//! tick the loop gives, so a recorded session replays. The first row
+//! focused is **No**. A command is never cut: a long one scrolls in the
+//! box, and the approving choices act once its last row has been shown.
+use crate::{
+    layout::{self, Room},
+    line::{Fill, Line, Tone},
+    scene::AskRow,
+};
+use writfold_harness::{event::Answer, id::RequestId};
+
+/// How long after its first frame a box starts taking keys.
+pub const ARM_MS: u64 = 300;
+/// How many rows of the command show at once.
+pub const WINDOW: usize = 6;
+/// How many leading words a session answer covers to begin with.
+pub const FIRST_WORDS: usize = 2;
+
+/// A key the box takes.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Key {
+    Up,
+    Down,
+    /// A digit: pick that row and confirm it.
+    Digit(u8),
+    Enter,
+    /// The safe answer: no.
+    Esc,
+    /// `y`: yes, once.
+    Yes,
+    /// `n`: no.
+    No,
+    /// To the typed row.
+    Tab,
+    /// A letter typed on the last row.
+    Char(char),
+    Backspace,
+    /// `[`: a session answer covers one word fewer.
+    Shorter,
+    /// `]`: one word more.
+    Longer,
+    /// A press on a choice row: focus it, or confirm it if focused.
+    Click(usize),
+}
+
+/// What the operator answered, naming the request it was pressed on.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Reply {
+    pub request: RequestId,
+    pub answer: Answer,
+    /// How many leading words a session answer covers.
+    pub words: usize,
+    /// What was typed with a refusal.
+    pub said: Option<String>,
+}
+
+/// One choice of a permission box.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Row {
+    Once,
+    Session,
+    No,
+    Say,
+}
+
+/// The box's state.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Box {
+    pub request: RequestId,
+    pub focus: usize,
+    pub words: usize,
+    pub typed: String,
+    pub scroll: usize,
+    shown_at: Option<u64>,
+    now: u64,
+    /// The command's last row has been on screen.
+    seen_end: bool,
+    total: usize,
+}
+
+/// Escape what a terminal would act on: control characters and direction
+/// overrides are shown as text, so what is read is what runs.
+pub fn escape(text: &str) -> String {
+    let mut out = String::new();
+    for letter in text.chars() {
+        match letter {
+            '\n' => out.push_str("\\n"),
+            '\t' => out.push_str("\\t"),
+            '\r' => out.push_str("\\r"),
+            '\u{200e}'
+            | '\u{200f}'
+            | '\u{061c}'
+            | '\u{202a}'..='\u{202e}'
+            | '\u{2066}'..='\u{2069}' => {
+                out.push_str(&format!("\\u{{{:04x}}}", u32::from(letter)));
+            }
+            c if c.is_control() => out.push_str(&format!("\\x{:02x}", u32::from(c))),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// The command as rows of at most `width` cells, cut by character.
+pub fn command_rows(subject: &str, width: usize, measure: layout::Measure) -> Vec<String> {
+    let width = width.max(1);
+    let mut rows = vec![String::new()];
+    let mut used = 0_usize;
+    for letter in escape(subject).chars() {
+        let wide = measure(letter);
+        if used.saturating_add(wide) > width && used > 0 {
+            rows.push(String::new());
+            used = 0;
+        }
+        if let Some(row) = rows.last_mut() {
+            row.push(letter);
+        }
+        used = used.saturating_add(wide);
+    }
+    rows
+}
+
+/// How many rows the command takes in this room.
+pub fn total_rows(ask: &AskRow, room: Room) -> usize {
+    let width = layout::text_width(room).saturating_sub(4).max(1);
+    command_rows(&ask.subject, width, room.measure).len()
+}
+
+impl Box {
+    /// A box for this request, not yet seen: it takes no key.
+    pub fn new(request: RequestId, ask: &AskRow) -> Self {
+        let rows = Self::rows_of(ask);
+        let no = rows.iter().position(|row| *row == Row::No).unwrap_or(0);
+        Box {
+            request,
+            focus: no,
+            words: FIRST_WORDS,
+            typed: String::new(),
+            scroll: 0,
+            shown_at: None,
+            now: 0,
+            seen_end: false,
+            total: 0,
+        }
+    }
+
+    /// The choices, in order: a session answer is offered only for a
+    /// command that is one plain argv of at least two words.
+    pub fn rows_of(ask: &AskRow) -> Vec<Row> {
+        let session = ask
+            .argv
+            .as_ref()
+            .is_some_and(|argv| argv.len() >= FIRST_WORDS);
+        let mut rows = vec![Row::Once];
+        if session {
+            rows.push(Row::Session);
+        }
+        rows.extend([Row::No, Row::Say]);
+        rows
+    }
+
+    /// A tick: the time now, and the first frame's time once one is drawn.
+    pub fn tick(&mut self, now_ms: u64, drawn: bool) {
+        self.now = now_ms;
+        if drawn && self.shown_at.is_none() {
+            self.shown_at = Some(now_ms);
+        }
+    }
+
+    /// Whether the box takes keys yet.
+    pub fn armed(&self) -> bool {
+        self.shown_at
+            .is_some_and(|at| self.now >= at.saturating_add(ARM_MS))
+    }
+
+    /// Whether the focus is on the typed row, where letters are text.
+    pub fn typing(&self, ask: &AskRow) -> bool {
+        Self::rows_of(ask).get(self.focus) == Some(&Row::Say)
+    }
+
+    /// Tell the box how many rows the command takes at this width.
+    pub fn laid(&mut self, total: usize) {
+        self.total = total;
+        self.scroll = self.scroll.min(total.saturating_sub(WINDOW));
+        if self.scroll.saturating_add(WINDOW) >= total {
+            self.seen_end = true;
+        }
+    }
+
+    /// Whether the approving choices act: the whole command was shown.
+    pub fn may_approve(&self) -> bool {
+        self.seen_end
+    }
+
+    fn reply(&self, ask: &AskRow, answer: Answer, said: Option<String>) -> Reply {
+        let all = ask.argv.as_ref().map_or(0, Vec::len);
+        Reply {
+            request: self.request,
+            answer,
+            words: self.words.clamp(FIRST_WORDS, all.max(FIRST_WORDS)),
+            said,
+        }
+    }
+
+    fn choose(&mut self, row: Row, ask: &AskRow) -> Option<Reply> {
+        match row {
+            Row::Once | Row::Session if !self.seen_end => None,
+            Row::Once => Some(self.reply(ask, Answer::Once, None)),
+            Row::Session => Some(self.reply(ask, Answer::Session, None)),
+            Row::No => Some(self.reply(ask, Answer::Refuse, None)),
+            Row::Say => {
+                let said = self.typed.trim().to_owned();
+                Some(self.reply(ask, Answer::Refuse, (!said.is_empty()).then_some(said)))
+            }
+        }
+    }
+
+    /// Take one key against the request shown. Nothing happens unless the
+    /// box is armed and `ask` is the request it was opened on.
+    pub fn key(&mut self, key: Key, ask: &AskRow) -> Option<Reply> {
+        if !self.armed() || ask.request != self.request {
+            return None;
+        }
+        let rows = Self::rows_of(ask);
+        let last = rows.len().saturating_sub(1);
+        let typing = rows.get(self.focus) == Some(&Row::Say);
+        let reading = !self.seen_end;
+        match key {
+            Key::Esc | Key::No => return self.choose(Row::No, ask),
+            Key::Up | Key::Down if reading => {
+                let by = if key == Key::Up { -1 } else { 1 };
+                self.scroll = self
+                    .scroll
+                    .saturating_add_signed(by)
+                    .min(self.total.saturating_sub(WINDOW));
+                self.laid(self.total);
+            }
+            Key::Up => self.focus = self.focus.saturating_sub(1),
+            Key::Down => self.focus = self.focus.saturating_add(1).min(last),
+            Key::Tab => self.focus = last,
+            Key::Yes if !typing => return self.choose(Row::Once, ask),
+            Key::Char('y') if !typing => return self.choose(Row::Once, ask),
+            Key::Char('n') if !typing => return self.choose(Row::No, ask),
+            Key::Char('j') if !typing => return self.key(Key::Down, ask),
+            Key::Char('k') if !typing => return self.key(Key::Up, ask),
+            Key::Char(letter) if typing => self.typed.push(letter),
+            Key::Backspace if typing => {
+                self.typed.pop();
+            }
+            Key::Digit(n) if !typing => {
+                let at = usize::from(n).checked_sub(1)?;
+                let row = *rows.get(at)?;
+                self.focus = at;
+                return self.choose(row, ask);
+            }
+            Key::Enter => return self.choose(*rows.get(self.focus)?, ask),
+            Key::Click(at) => {
+                let row = *rows.get(at)?;
+                if self.focus == at {
+                    return self.choose(row, ask);
+                }
+                self.focus = at;
+            }
+            Key::Shorter | Key::Longer if rows.contains(&Row::Session) => {
+                let all = ask.argv.as_ref().map_or(FIRST_WORDS, Vec::len);
+                self.words = if key == Key::Shorter {
+                    self.words.saturating_sub(1)
+                } else {
+                    self.words.saturating_add(1)
+                }
+                .clamp(FIRST_WORDS, all);
+            }
+            _ => {}
+        }
+        None
+    }
+
+    /// The box's rows: its head, the command, the choices.
+    pub fn lines(&self, ask: &AskRow, who: &str, place: (usize, usize), room: Room) -> Vec<Line> {
+        let fit = |line| layout::fit_line(line, room);
+        let mut head = Line::new(Tone::Faint, "╭─ ");
+        head.push(Tone::Amber, who);
+        head.push(Tone::Plain, " asks");
+        head.push(Tone::Dim, &format!(" · {} of {}", place.0, place.1));
+        let mut out = vec![fit(head)];
+        let ruled = |tone, text: &str| {
+            let mut line = Line::new(Tone::Faint, "│ ");
+            line.push(tone, text);
+            fit(line)
+        };
+        out.push(ruled(
+            Tone::Plain,
+            &format!("{}: this runs outside the sandbox. Allow it?", ask.tool),
+        ));
+        let width = layout::text_width(room).saturating_sub(4).max(1);
+        let rows = command_rows(&ask.subject, width, room.measure);
+        let shown = rows.iter().skip(self.scroll).take(WINDOW);
+        for (index, text) in shown.enumerate() {
+            let lead = if index == 0 && self.scroll == 0 {
+                "$ "
+            } else {
+                "  "
+            };
+            out.push(ruled(Tone::Strong, &format!("{lead}{text}")));
+        }
+        if rows.len() > WINDOW {
+            let end = self.scroll.saturating_add(WINDOW).min(rows.len());
+            let more = if self.seen_end {
+                format!("  rows {}-{} of {}", self.scroll + 1, end, rows.len())
+            } else {
+                format!(
+                    "  rows {}-{} of {}: ↓ shows the rest before you can allow it",
+                    self.scroll + 1,
+                    end,
+                    rows.len()
+                )
+            };
+            out.push(ruled(Tone::Dim, &more));
+        }
+        let all = ask.argv.as_ref().map_or(0, Vec::len);
+        for (index, row) in Self::rows_of(ask).into_iter().enumerate() {
+            let allowed = self.seen_end || !matches!(row, Row::Once | Row::Session);
+            let words = ask
+                .argv
+                .as_ref()
+                .map(|argv| {
+                    argv.iter()
+                        .take(self.words.clamp(FIRST_WORDS, all.max(FIRST_WORDS)))
+                        .cloned()
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                })
+                .unwrap_or_default();
+            let text = match row {
+                Row::Once => "Yes, this call, once".to_owned(),
+                Row::Session => format!("Yes, for this session: starts with `{words}` ([ ] words)"),
+                Row::No => "No".to_owned(),
+                Row::Say => {
+                    if self.focus == index || !self.typed.is_empty() {
+                        format!("No, and say what to do instead: {}_", self.typed)
+                    } else {
+                        "No, and say what to do instead".to_owned()
+                    }
+                }
+            };
+            let lane = if self.focus == index { "❯ " } else { "  " };
+            let mut line = Line::new(Tone::Faint, "│ ");
+            line.push(Tone::Accent, lane);
+            line.push(
+                if allowed { Tone::Plain } else { Tone::Dim },
+                &format!("{}. {text}", index + 1),
+            );
+            let line = if self.focus == index {
+                line.filled(Fill::Focus)
+            } else {
+                line
+            };
+            out.push(fit(line));
+        }
+        out.push(fit(Line::new(Tone::Faint, "╰─")));
+        out
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -7,6 +7,7 @@
 //! glyph, tone or gutter as a row diff. Nothing here reads a clock, the
 //! environment or a terminal.
 use crate::{
+    decide::{self, Reply},
     glyph,
     layout::Room,
     line::{Fill, Line, Tone},
@@ -25,6 +26,11 @@ use writfold_harness::{event::View, id::AgentId};
 pub enum Step {
     View(View),
     Key(Key),
+    /// A key of the decision box (#551), at the time the last
+    /// [`Step::Frame`] gave: a box not yet armed takes it not at all.
+    Ask(decide::Key),
+    /// A frame was painted at this time, in milliseconds.
+    Frame(u64),
 }
 
 /// Every character is one cell: a tape is laid out the same everywhere.
@@ -47,6 +53,12 @@ pub struct Session {
     pub scene: Scene,
     pub composer: Composer,
     pub picker: Picker,
+    /// The decision box of the request in front, if one is open.
+    pub boxed: Option<decide::Box>,
+    /// Every answer the box gave, in order.
+    pub replies: Vec<Reply>,
+    /// The terminal's room, once known: a box lays out its command by it.
+    pub room: Option<Room>,
     /// Everything committed so far, in order.
     pub scrollback: Vec<Line>,
 }
@@ -57,6 +69,10 @@ pub struct Shown {
     pub scrollback: Vec<Line>,
     /// The live transcript rows, then the agent rows.
     pub live: Vec<Line>,
+    /// The decision box's rows, while one is open.
+    pub boxed: Option<Vec<Line>>,
+    /// What the box answered, one line each.
+    pub replies: Vec<Line>,
     /// The opened agent's transcript, while one is open.
     pub opened: Option<Vec<Line>>,
     /// The pager's rows: every row of every agent.
@@ -66,7 +82,22 @@ pub struct Shown {
 impl Session {
     pub fn step(&mut self, step: &Step) {
         match step {
-            Step::View(view) => self.scene.apply(view),
+            Step::View(view) => {
+                self.scene.apply(view);
+                self.sync_box();
+            }
+            Step::Frame(ms) => {
+                if let Some(boxed) = self.boxed.as_mut() {
+                    boxed.tick(*ms, true);
+                }
+            }
+            Step::Ask(key) => {
+                let reply = match (self.boxed.as_mut(), self.scene.front()) {
+                    (Some(boxed), Some(ask)) => boxed.key(key.clone(), ask),
+                    _ => None,
+                };
+                self.replies.extend(reply);
+            }
             Step::Key(key) => {
                 let roster = self.roster();
                 self.picker.key(*key, &roster);
@@ -74,6 +105,23 @@ impl Session {
         }
         let roster = self.roster();
         self.picker.settle(&roster);
+    }
+
+    /// The box follows the request in front: a new one is a new box.
+    fn sync_box(&mut self) {
+        let front = self.scene.front();
+        if self.boxed.as_ref().map(|b| b.request) != front.map(|ask| ask.request) {
+            self.boxed = front.map(|ask| decide::Box::new(ask.request, ask));
+        }
+        if let (Some(boxed), Some(ask), Some(room)) = (self.boxed.as_mut(), front, self.room) {
+            boxed.laid(decide::total_rows(ask, room));
+        }
+    }
+
+    fn box_lines(&self, room: Room) -> Option<Vec<Line>> {
+        let (boxed, ask) = (self.boxed.as_ref()?, self.scene.front()?);
+        let who = self.scene.name(ask.agent);
+        Some(boxed.lines(ask, &who, (1, self.scene.asks.len()), room))
     }
 
     fn roster(&self) -> Vec<AgentId> {
@@ -129,9 +177,23 @@ impl Session {
         let live = self.frame(room);
         let opened = (self.picker.focus.filter(|_| self.picker.mode == Mode::Open))
             .map(|agent| self.open_screen(agent, room));
+        let boxed = self.box_lines(room);
+        let replies = (self.replies.iter())
+            .map(|r| {
+                Line::new(
+                    Tone::Plain,
+                    format!(
+                        "request {}: {:?}, {} words, said {:?}",
+                        r.request.0, r.answer, r.words, r.said
+                    ),
+                )
+            })
+            .collect();
         Shown {
             scrollback: self.scrollback.clone(),
             live,
+            boxed,
+            replies,
             opened,
             pager: transcript::transcript(&self.scene, room, None),
         }
@@ -140,7 +202,10 @@ impl Session {
 
 /// Play a tape from fresh state and paint once at the end.
 pub fn play(tape: &[Step], room: Room) -> Shown {
-    let mut session = Session::default();
+    let mut session = Session {
+        room: Some(room),
+        ..Session::default()
+    };
     tape.iter().for_each(|step| session.step(step));
     session.shown(room)
 }
@@ -226,6 +291,12 @@ pub fn render(shown: &Shown, ascii: bool) -> String {
     let mut out = String::new();
     section(&mut out, "scrollback", &shown.scrollback, ascii);
     section(&mut out, "live", &shown.live, ascii);
+    if let Some(boxed) = &shown.boxed {
+        section(&mut out, "box", boxed, ascii);
+    }
+    if !shown.replies.is_empty() {
+        section(&mut out, "replies", &shown.replies, ascii);
+    }
     if let Some(opened) = &shown.opened {
         section(&mut out, "opened", opened, ascii);
     }

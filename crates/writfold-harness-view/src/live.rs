@@ -108,6 +108,21 @@ fn agent_row(row: &AgentRow, depth: usize, focused: bool, room: Room) -> Line {
     layout::fit_line(line, room)
 }
 
+/// What an agent's row says while its request waits for the operator: the
+/// request shown, or its place in line (`2nd`).
+fn waiting(place: usize) -> String {
+    if place == 0 {
+        return "waiting for the operator".to_owned();
+    }
+    let number = place.saturating_add(1);
+    let suffix = match number {
+        2 => "nd",
+        3 => "rd",
+        _ => "th",
+    };
+    format!("asked · {number}{suffix} in line")
+}
+
 /// The agent rows, shown below the status line while a child agent is at
 /// work or waiting for its parent's turn to end: the agents in tree order,
 /// the focused one marked. Past [`AGENT_ROWS`] rows a window follows the
@@ -140,6 +155,11 @@ pub fn agent_rows_with(
         .min(roster.len().saturating_sub(window));
     for (agent, depth) in roster.iter().skip(first).take(window) {
         if let Some(row) = scene.agents.iter().find(|row| row.agent == *agent) {
+            let mut row = row.clone();
+            if let Some(place) = scene.waiting_place(*agent) {
+                row.status = waiting(place);
+            }
+            let row = &row;
             out.push(agent_row(row, *depth, focus == Some(*agent), room));
             hits.push(Some(*agent));
         }

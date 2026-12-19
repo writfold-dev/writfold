@@ -8,7 +8,9 @@ use writfold_harness::{
     turn::Ended,
 };
 
+mod asks;
 mod mail;
+pub use asks::AskRow;
 
 /// What a block is.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -85,6 +87,8 @@ pub struct AgentRow {
 pub struct Scene {
     pub blocks: Vec<Block>,
     pub agents: Vec<AgentRow>,
+    /// The requests waiting for the operator, the first shown (#551).
+    pub asks: Vec<AskRow>,
     /// Each agent's last refused stop this turn: what an unsettled end
     /// still owes, kept in its status after the turn.
     owed: Vec<(AgentId, String)>,
@@ -339,7 +343,7 @@ impl Scene {
                 call,
                 tool,
                 subject,
-            } => self.started(*agent, *call, tool, subject),
+            } => self.started(*agent, *call, tool, &crate::decide::escape(subject)),
             View::CallOutput { call, chunk } => self.output(*call, chunk),
             View::CallFinished {
                 call,
@@ -380,8 +384,8 @@ impl Scene {
                 kept,
                 rows,
             } => self.compacted(*agent, (*dropped, *kept), *rows),
-            // The decision box draws these (#551); the notice says it meanwhile.
-            View::Asked { .. } | View::Closed { .. } | View::Approvals { .. } => {}
+            View::Asked { .. } | View::Closed { .. } => self.ask_view(view),
+            View::Approvals { .. } => {}
         }
     }
 }

@@ -52,6 +52,7 @@ fn answer(request: u64, answer: Answer) -> Event {
         request: RequestId(request),
         answer,
         words: 2,
+        said: None,
     }
 }
 

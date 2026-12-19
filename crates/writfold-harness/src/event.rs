@@ -91,6 +91,9 @@ pub enum Event {
         request: RequestId,
         answer: Answer,
         words: usize,
+        /// What the operator typed with a refusal ("no, and say what to do
+        /// instead"): it reaches the model marked as the operator's.
+        said: Option<String>,
     },
     /// The operator revoked a session approval (`/approvals`).
     Revoke { approval: u64 },
@@ -292,6 +295,12 @@ pub enum View {
         agent: AgentId,
         call: CallId,
         place: usize,
+        tool: String,
+        /// The exact bytes of what would run.
+        subject: String,
+        /// The command's words, when it is one plain argv: a session
+        /// answer may then cover its first words.
+        argv: Option<Vec<String>>,
     },
     /// A request to the operator is closed.
     Closed {

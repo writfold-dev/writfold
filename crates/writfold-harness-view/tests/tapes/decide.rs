@@ -1,0 +1,126 @@
+//! The decision box (#551): one request open, the box armed or not, a long
+//! command, an escaped one, an answer and a refusal with words.
+use super::{MAIN, Step, TESTER, concat, prompt, start, tester, v};
+use writfold_harness::{
+    event::{Closure, View},
+    id::{CallId, RequestId},
+};
+use writfold_harness_view::decide::Key;
+
+fn raised(request: u64, place: usize, subject: &str) -> Step {
+    let argv = (!subject.contains(['\n', ';', '\u{1b}', '\u{202e}']))
+        .then(|| subject.split(' ').map(str::to_owned).collect());
+    v(View::Asked {
+        request: RequestId(request),
+        agent: TESTER,
+        call: CallId(request),
+        place,
+        tool: "shell".into(),
+        subject: subject.into(),
+        argv,
+    })
+}
+
+fn closed(request: u64) -> Step {
+    v(View::Closed {
+        request: RequestId(request),
+        how: Closure::Answered,
+    })
+}
+
+fn ask(key: Key) -> Step {
+    Step::Ask(key)
+}
+
+/// A tape with a child at work that asks: the box was drawn at 1000 ms and
+/// is armed 300 ms later.
+fn asking(subject: &str) -> Vec<Step> {
+    let mut tape = vec![prompt("push it")];
+    tape.extend(tester());
+    tape.push(start(TESTER, 1, "shell", subject));
+    tape.push(raised(1, 0, subject));
+    tape.push(Step::Frame(1_000));
+    tape
+}
+
+fn armed(mut tape: Vec<Step>) -> Vec<Step> {
+    tape.push(Step::Frame(1_300));
+    tape
+}
+
+fn long_command() -> String {
+    format!(
+        "cargo test -p harbor {}",
+        "--features some-long-feature-name ".repeat(12)
+    )
+}
+
+pub fn decisions() -> Vec<(&'static str, Vec<Step>)> {
+    let push = "git push origin main";
+    vec![
+        ("ask_box", concat(vec![armed(asking(push))])),
+        ("ask_unarmed", {
+            let mut tape = asking(push);
+            tape.extend([Step::Frame(1_100), ask(Key::Yes)]);
+            concat(vec![tape])
+        }),
+        ("ask_queued", {
+            let mut tape = asking(push);
+            tape.push(raised(2, 1, "npm publish --access public"));
+            tape.push(raised(3, 2, "rm -r build"));
+            concat(vec![armed(tape)])
+        }),
+        ("ask_session", {
+            let mut tape = armed(asking(push));
+            tape.extend([ask(Key::Digit(2))]);
+            concat(vec![tape])
+        }),
+        ("ask_session_wider", {
+            let mut tape = armed(asking(push));
+            tape.extend([ask(Key::Longer), ask(Key::Digit(2))]);
+            concat(vec![tape])
+        }),
+        ("ask_say", {
+            let mut tape = armed(asking(push));
+            tape.push(ask(Key::Tab));
+            tape.extend("use git stash".chars().map(|c| ask(Key::Char(c))));
+            tape.push(ask(Key::Enter));
+            concat(vec![tape])
+        }),
+        ("ask_refused_by_esc", {
+            let mut tape = armed(asking(push));
+            tape.extend([ask(Key::Esc), closed(1)]);
+            concat(vec![tape])
+        }),
+        ("ask_long_unread", {
+            let long = long_command();
+            let mut tape = armed(asking(&long));
+            tape.extend([ask(Key::Yes), ask(Key::Digit(1))]);
+            concat(vec![tape])
+        }),
+        ("ask_long_read", {
+            let long = long_command();
+            let mut tape = armed(asking(&long));
+            tape.extend((0..12).map(|_| ask(Key::Down)));
+            tape.push(ask(Key::Yes));
+            concat(vec![tape])
+        }),
+        (
+            "ask_escaped",
+            concat(vec![armed(asking(
+                "echo \u{1b}[2J\u{202e}gnihton; ls\nrm x",
+            ))]),
+        ),
+        ("ask_next_shown", {
+            let mut tape = asking(push);
+            tape.push(raised(2, 1, "npm publish --access public"));
+            tape.extend([
+                Step::Frame(1_300),
+                ask(Key::Digit(1)),
+                closed(1),
+                Step::Frame(1_400),
+            ]);
+            concat(vec![tape])
+        }),
+    ]
+}
