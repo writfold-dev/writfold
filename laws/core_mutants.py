@@ -1853,7 +1853,6 @@ DERIVED = {
     "Calculus.Crawl.exit_error_iff": "fold_error over worse_error: crawl-law-error-is-incomplete breaks worse_error",
     "Calculus.Asked.Run.inv_exec": "inv_step over a list of operations, by induction: asked-law-raise-front and asked-law-answer-keeps break inv_step",
     "Calculus.Asked.answered_in_queue_order": "inv_exec from the empty run: the taken requests are a thinning of the raised ones; asked-law-raise-front and asked-law-answer-keeps break inv_step",
-    "Calculus.Asked.answer_within_options": "pick_in_range, count_whole and typed_only_offered over the chain of picks, by induction: asked-law-pick-past-last, asked-law-empty-choice and asked-law-typed-anywhere break it with them",
     "Calculus.Asked.one_answer": "inv_exec from the empty run with List.Nodup over the sublist: a request taken twice would repeat an identity; asked-law-answer-keeps breaks inv_step",
     "Calculus.Batch.dispatch_needs_pass": "land_call with Turn.dispatch_needs_pass at the position's phase: batch-law-dispatch-on-ask breaks land_call",
     "Calculus.Batch.batch_bounded": "reach_inv's limit and capacity rows, and inv_step on one more input: batch-law-limit-ignored breaks inv_begin and batch-law-skip-unanswered breaks inv_step",
