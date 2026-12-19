@@ -26,12 +26,16 @@ mod history;
 mod retry;
 mod sse;
 mod stream;
+mod tape;
 mod tools;
 mod transport;
 
 #[cfg(test)]
 mod tests;
 
+pub use tape::Tape;
+#[cfg(test)]
+pub(crate) use tape::redact;
 pub use transport::{Endpoint, Secret};
 
 /// OpenAI's flagship model as its models page names it, the one its
@@ -47,12 +51,23 @@ pub struct OpenAi {
     pub model: String,
     history: history::History,
     cancels: Arc<Cancels>,
+    tape: Tape,
 }
 
 impl OpenAi {
     /// From the environment: `OPENAI_API_KEY` (required) and
     /// `OPENAI_BASE_URL` (optional, for compatible endpoints).
-    pub fn from_env(model: Option<String>) -> Result<Self, String> {
+    /// With a replayed `tape` no key is needed and none is read.
+    pub fn from_env(model: Option<String>, tape: Tape) -> Result<Self, String> {
+        if tape.replaying() {
+            let endpoint = Endpoint {
+                base: "replay".to_owned(),
+                key: Secret::new("replay".to_owned())?,
+            };
+            let mut model = Self::new(endpoint, model.unwrap_or_else(|| DEFAULT_MODEL.to_owned()));
+            model.tape = tape;
+            return Ok(model);
+        }
         let key = std::env::var("OPENAI_API_KEY")
             .map_err(|_| "OPENAI_API_KEY is not set; it is read from the environment only")?;
         let base = std::env::var("OPENAI_BASE_URL").unwrap_or_else(|_| DEFAULT_BASE.to_owned());
@@ -61,10 +76,9 @@ impl OpenAi {
             key: Secret::new(key)?,
         };
         endpoint.check()?;
-        Ok(Self::new(
-            endpoint,
-            model.unwrap_or_else(|| DEFAULT_MODEL.to_owned()),
-        ))
+        let mut model = Self::new(endpoint, model.unwrap_or_else(|| DEFAULT_MODEL.to_owned()));
+        model.tape = tape;
+        Ok(model)
     }
 
     pub fn new(endpoint: Endpoint, model: String) -> Self {
@@ -73,7 +87,13 @@ impl OpenAi {
             model,
             history: history::History::default(),
             cancels: Arc::default(),
+            tape: Tape::Off,
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn set_tape(&mut self, tape: Tape) {
+        self.tape = tape;
     }
 
     /// Stopping an agent here ends its request in flight within a fraction
@@ -117,8 +137,8 @@ impl Model for OpenAi {
     fn next(&mut self, agent: AgentId, released: &[Released]) -> Vec<ModelStep> {
         self.history.release(agent, released);
         let got = self
-            .endpoint
-            .post(&self.body(agent), &self.cancels.flag(agent));
+            .tape
+            .post(&self.endpoint, &self.body(agent), &self.cancels.flag(agent));
         self.finish(agent, got)
     }
 
@@ -140,7 +160,8 @@ impl Model for OpenAi {
                 .iter()
                 .map(|(agent, body)| {
                     let (endpoint, flag) = (&self.endpoint, self.cancels.flag(*agent));
-                    scope.spawn(move || endpoint.post(body, &flag))
+                    let tape = &self.tape;
+                    scope.spawn(move || tape.post(endpoint, body, &flag))
                 })
                 .collect();
             posts
