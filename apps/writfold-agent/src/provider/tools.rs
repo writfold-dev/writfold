@@ -78,6 +78,19 @@ pub fn definitions() -> Vec<Value> {
             &json!({"id": text("the skill ID")}),
             &["id"],
         ),
+        function(
+            "deliver",
+            "Check a delivery candidate over its exact bytes against its mode's checks; it passes only when the candidate is ready.",
+            &json!({"candidate": text("the candidate ID")}),
+            &["candidate"],
+        ),
+        function(
+            "publish",
+            "Post a ready delivery candidate through a route of the KB's delivery guard. The host sends the candidate's own bytes; you never supply the body. It is refused unless the candidate is ready, of the route's mode and not yet posted.",
+            &json!({"candidate": text("the candidate ID"),
+                    "route": text("the route's command words, as the KB's guard names it")}),
+            &["candidate", "route"],
+        ),
     ]
 }
 
@@ -170,6 +183,8 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         ),
         "kb" => ("kb", Kind::Kb, &["line"]),
         "skill" => ("skill", Kind::Skill, &["id"]),
+        "deliver" => ("deliver", Kind::Deliver, &["candidate"]),
+        "publish" => ("publish", Kind::Publish, &["candidate", "route"]),
         other => return Err(format!("no tool named {other:?}")),
     };
     if let Some(extra) = given.keys().find(|key| !allowed.contains(&key.as_str())) {
@@ -186,6 +201,8 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
             (string(&value, "command")?, flags.to_string())
         }
         "kb" => (string(&value, "line")?, String::new()),
+        "deliver" => (string(&value, "candidate")?, String::new()),
+        "publish" => (string(&value, "candidate")?, string(&value, "route")?),
         _ => (string(&value, "id")?, String::new()),
     };
     Ok(Decoded {

@@ -146,6 +146,7 @@ impl CorePolicy {
         if decided == Decision::Pass {
             return match call.kind {
                 Kind::Deliver => self.delivery_checked(call),
+                Kind::Publish => self.publish_checked(call),
                 _ => Verdict::pass(),
             };
         }

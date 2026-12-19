@@ -20,6 +20,7 @@ mod evaluate;
 pub mod found;
 pub mod guarded;
 mod guarded_parts;
+pub mod host;
 pub mod known;
 pub mod markdown;
 pub mod mode;

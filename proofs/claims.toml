@@ -1010,6 +1010,7 @@ theorems = [
   "Writfold.Core.Delivery.guard_allow_iff",
   "Writfold.Core.Delivery.guard_deny_unread",
   "Writfold.Core.Delivery.guard_spent_never_passes",
+  "Writfold.Core.Delivery.publish_needs_ready",
   "Writfold.Core.Conform.delivery_guard_implements",
 ]
 total = "Writfold.Core.Delivery.guard_allow_iff"

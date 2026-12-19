@@ -146,6 +146,12 @@ fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
         cwd: at.cwd.clone(),
         session: policy.session.clone(),
     };
+    let delivering = tools::Delivering {
+        kb: at.kb.clone(),
+        cwd: at.cwd.clone(),
+        session: policy.session.clone(),
+        clock: at.clock,
+    };
     let retained = (policy.ws.repo.as_ref())
         .map(|repo| tools::Retained::in_git_dir(&repo.git_dir, &policy.session))
         .unwrap_or_default();
@@ -176,6 +182,8 @@ fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             skills: crate::skills::Skills::open(&at.kb, &at.cwd),
             kb: kb.clone(),
         },
+        deliver: tools::Deliver(delivering.clone()),
+        publish: tools::Publish(delivering),
         kb,
     }
 }
