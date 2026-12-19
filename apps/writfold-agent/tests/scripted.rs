@@ -313,6 +313,29 @@ fn a_crash_after_an_intent_resumes_with_the_call_uncertain_and_never_rerun() -> 
     Ok(())
 }
 
+#[test]
+fn a_session_whose_journal_is_gone_is_missing_history_not_an_empty_run() -> TestResult {
+    let (kb, run) = world("journal-gone")?;
+    let (_, code) = agent(&kb, &run, "s-gone")?;
+    assert_eq!(code, 0);
+    let at = journal_of(&kb, "s-gone");
+    std::fs::remove_file(&at)?;
+    // The session ledger still holds what the session did: the journal's
+    // absence is lost history, and nothing starts over it.
+    let (said, code) = agent(&kb, &run, "s-gone")?;
+    assert_ne!(code, 0, "{said}");
+    assert!(
+        said.contains("is missing, but the session ledger"),
+        "{said}"
+    );
+    assert!(said.contains("its local history is lost"), "{said}");
+    assert!(!at.exists(), "a journal was created over lost history");
+    // A session id nothing has used is a new session, not an error.
+    let (said, code) = agent(&kb, &run, "s-new")?;
+    assert_eq!(code, 0, "{said}");
+    Ok(())
+}
+
 const EDIT_SCRIPT: &str = r#"{"prompt": "Set the default to 6.",
  "turns": [
   [{"call": {"tool": "edit", "kind": "write", "subject": "src/config.rs", "args": "{\"before\": \"DEFAULT_MS: u64 = 5\", \"after\": \"DEFAULT_MS: u64 = 6\"}"}}],

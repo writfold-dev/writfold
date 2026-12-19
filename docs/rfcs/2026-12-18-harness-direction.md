@@ -585,6 +585,15 @@ in-process subagents work (#458 after #478). Verus was dropped (owner,
   when it lands it replaces `replay::uncertain` as the rule used on
   resume. Whether the hash-chained SQLite grammar is still needed waits
   for evidence from use, as #470 asks.
+- 2026-12-19: A missing journal is missing local history (#470). A session
+  whose own ledger shows it ran, resumed with its journal gone, refuses to
+  start and says so (`its local history is lost`) instead of starting an
+  empty run; a session id nothing has used is a new session. The check is
+  the session ledger's presence and size, adapter code, tested end to end.
+  Still open: `effect::recover` (#452) is not on `main`, so the journal's
+  own `replay::uncertain` stays the resume rule; a replay test over a real
+  provider's recorded session needs a recording (#454), the scripted
+  sessions are replayed today.
 - 2026-12-18: Whether the host may satisfy a refusal itself (#466) was
   adapter code, tested only. It decides between refusing and acting, so it
   moves into Core: `native::policy::need` classifies one requirement of a

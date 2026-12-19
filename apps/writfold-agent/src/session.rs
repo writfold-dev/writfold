@@ -14,6 +14,7 @@ use writfold_harness::{
     turn::Ended,
 };
 use writfold_harness_view::{layout::Room, live::Composer, scene::Scene};
+use writfold_kb::guard::ledger;
 
 /// Where a session runs.
 pub struct Where {
@@ -70,20 +71,30 @@ fn journaled(
             io::Error::other("the session cannot start: no Git directory to keep its journal in")
         })?;
     let at = journal::path(&git_dir, session);
-    let (engine, first) = resume(&at, driver, out)?;
+    let (engine, first) = resume(&at, driver, out, lost_history(policy, session))?;
     let file = journal::FileJournal::open(&at).map_err(io::Error::other)?;
     Ok((engine, first, file))
+}
+
+/// Whether the session's own ledger shows it did something: then a journal
+/// that is not there is lost local history, never a new session.
+fn lost_history(policy: &CorePolicy, session: &str) -> bool {
+    ledger::path(&policy.ws, session)
+        .and_then(|path| std::fs::metadata(path).ok())
+        .is_some_and(|meta| meta.len() > 0)
 }
 
 /// The engine for a session: fresh, or the journal's events replayed
 /// (#470). Replay carries nothing out. A call journaled as about to run
 /// with no return is uncertain and is never run again; a turn the journal
 /// left in progress is closed by an interrupt, queued first so the journal
-/// records it. A damaged journal refuses the start: its history is unknown.
+/// records it. A damaged journal refuses the start: its history is unknown,
+/// and so is a missing one when the session's ledger shows it had history.
 fn resume(
     at: &Path,
     driver: &mut Driver,
     out: &mut impl Write,
+    had_history: bool,
 ) -> io::Result<(Engine, Vec<Command>)> {
     let read = journal::read(at).map_err(|why| {
         io::Error::other(format!(
@@ -92,6 +103,12 @@ fn resume(
         ))
     })?;
     let Some(read) = read else {
+        if had_history {
+            return Err(io::Error::other(format!(
+                "the session cannot resume: its journal {} is missing, but the session ledger shows it ran; its local history is lost; next: start a new session",
+                at.display()
+            )));
+        }
         return Ok(Engine::new());
     };
     let calls: Vec<_> = read.intents.iter().map(|(call, ..)| *call).collect();
