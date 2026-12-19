@@ -261,18 +261,6 @@ impl Engine {
         })
     }
 
-    /// A request waits at most this long for the operator (`ask.wait_s`).
-    pub fn with_ask_wait(mut self, wait_ms: Option<u64>) -> Self {
-        self.ask_wait_ms = wait_ms;
-        self
-    }
-
-    /// There is no operator: a call that would ask is refused.
-    pub fn without_operator(mut self) -> Self {
-        self.no_operator = true;
-        self
-    }
-
     /// How many events were applied: the session's logical clock.
     pub fn applied(&self) -> u64 {
         self.applied

@@ -212,6 +212,15 @@ pub fn run(at: &Where, script_file: &Path, out: &mut impl Write) -> io::Result<(
     run_with(at, prompt, &mut model, out)
 }
 
+/// The footer's last word on the main agent: an unsettled end keeps what
+/// it owes.
+fn footer(out: &mut impl Write, scene: &Scene, theme: &Theme) -> io::Result<()> {
+    if let Some(row) = scene.agents.iter().find(|row| row.agent == AgentId::MAIN) {
+        writeln!(out, "status: {}", theme.text(&row.status))?;
+    }
+    Ok(())
+}
+
 /// Run `prompt` against any model in `at`: the same session as a script's.
 pub fn run_with(
     at: &Where,
@@ -226,9 +235,7 @@ pub fn run_with(
     attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let mut driver = Driver::default();
     let (engine, first, mut file) = journaled(&policy, &at.session, &mut driver, out)?;
-    // A script or one prompt has no operator to ask: a call that would ask
-    // is refused, naming that (#546).
-    let mut engine = engine.without_operator();
+    let mut engine = engine.without_operator(); // a script has none to ask (#546)
     let mut scene = Scene::default();
     for command in first {
         if let Command::Show(view) = command {
@@ -274,11 +281,7 @@ pub fn run_with(
     for line in rest {
         writeln!(out, "{}", theme.text(line.text.trim_end()))?;
     }
-    // The footer's last word on the main agent: an unsettled end keeps
-    // what it owes.
-    if let Some(row) = scene.agents.iter().find(|row| row.agent == AgentId::MAIN) {
-        writeln!(out, "status: {}", theme.text(&row.status))?;
-    }
+    footer(out, &scene, &theme)?;
     // The session closes through its own site; what refuses it is shown.
     driver.push(Event::SessionEnd { how: ended });
     loop {
