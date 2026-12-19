@@ -40,6 +40,7 @@ pub mod rule_words;
 pub mod rules;
 pub mod seen;
 pub mod site;
+pub mod skill_decl;
 pub mod status;
 pub mod stop;
 pub mod stop_audit;

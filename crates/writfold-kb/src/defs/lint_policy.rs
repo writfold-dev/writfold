@@ -252,6 +252,62 @@ fn unmeetable_here(f: &File, all: &[File]) -> Option<Report> {
     Some(sink.report())
 }
 
+/// A rule that requires `saw:skill:<id>` while no file declares the skill
+/// (RFC 2026-12-19-skill-load-witness): it is witnessed by name only, and an
+/// actor without the host's skill tool cannot meet it.
+fn skill_undeclared(f: &File, all: &[File]) -> Option<Report> {
+    let rule = crate::guard::rules::parse(&f.text, &f.stem, &f.shown).ok()?;
+    let mut sink = Sink::new(&f.shown, &f.text);
+    for q in &rule.require {
+        let crate::guard::rules::Require::Saw(crate::guard::event::Kind::Skill, id, false) = q
+        else {
+            continue;
+        };
+        if all.iter().any(|d| d.kind == Kind::Skill && &d.stem == id) {
+            continue;
+        }
+        let why = format!(
+            "rule {} requires saw:skill:{id} and no file declares the skill: it is witnessed by name only, and an actor without the host's skill tool cannot meet it",
+            rule.id
+        );
+        let w = sink.push(Severity::Warning, "rule.skill-undeclared", None, why);
+        w.help = Some(format!(
+            "declare it in .writfold/skills/{id}.toml with an instructions_file, so a whole read of that file meets it"
+        ));
+    }
+    let report = sink.report();
+    (!report.diagnostics.is_empty()).then_some(report)
+}
+
+/// A skill whose host file (`.claude/skills/<id>/SKILL.md`) holds other
+/// bytes than the declared instructions: one skill has one text.
+fn two_texts(f: &File) -> Option<Report> {
+    let top = crate::agents::inspect::top_of(&f.dir);
+    let def = crate::agents::manifest::check(
+        crate::agents::DefKind::Skill,
+        &f.text,
+        &f.stem,
+        &f.shown,
+        &top,
+    )
+    .ok()?;
+    let declared = crate::agents::inspect::instruction_bytes(&def).ok()?;
+    let host = crate::guard::skill_decl::host_file(&top, &f.stem);
+    let held = std::fs::read(&host).ok()?;
+    if held == declared {
+        return None;
+    }
+    let mut sink = Sink::new(&f.shown, &f.text);
+    let why = format!(
+        "the skill {} has a host file {} whose bytes differ from the declared instructions: one skill has one text",
+        f.stem,
+        host.strip_prefix(&top).unwrap_or(&host).display()
+    );
+    let e = sink.push(Severity::Error, "skill.two-texts", None, why);
+    e.help = Some("make the host file the declared text, or delete it".into());
+    Some(sink.report())
+}
+
 /// Every policy warning of the definition files.
 pub fn check(all: &[File]) -> Report {
     let mut report = Report::default();
@@ -269,11 +325,15 @@ pub fn check(all: &[File]) -> Report {
             Kind::Mode => mode_waivable(f),
             Kind::Template => self_exit(f, all),
             Kind::Guard => {
-                if let Some(found) = unmeetable_here(f, all) {
+                for found in [unmeetable_here(f, all), skill_undeclared(f, all)]
+                    .into_iter()
+                    .flatten()
+                {
                     report.extend(found);
                 }
                 always_deny(f)
             }
+            Kind::Skill => two_texts(f),
             _ => None,
         };
         if let Some(found) = found {

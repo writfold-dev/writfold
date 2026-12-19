@@ -73,7 +73,7 @@ pub fn names(kind: Kind, pattern: &str, line: &Line) -> bool {
 }
 
 /// The lines the ask reads, by whom it asks.
-fn judged<'l>(lines: &'l [Line], ask: &Ask<'_>) -> impl Iterator<Item = &'l Line> {
+pub(crate) fn judged<'l>(lines: &'l [Line], ask: &Ask<'_>) -> impl Iterator<Item = &'l Line> {
     let start = match ask.since {
         Since::Cut => lines.iter().rposition(|l| l.cut).map_or(0, |i| i + 1),
         Since::Session => 0,

@@ -44,6 +44,10 @@ description: Review a change before it is delivered.
 
 Writfold does not read this file. Without a plan, every gate defined for the repository is owed by the run whether or not a skill mentions it.
 
+## What a load of a declared skill witnesses
+
+A rule that requires `saw:skill:<id>` of a skill a `.writfold/skills/<id>.toml` declares is met by the skill's bytes, not by its name ([#712](https://github.com/writfold-dev/writfold/issues/712), [RFC](../rfcs/2026-12-19-skill-load-witness.md)). Under Claude Code the host reported a completed call of that name while the declaration held these bytes: the ledger line carries their SHA-256. A load before the declared text changed, a line with no digest, another actor's load and a load before a context cut do not count; a whole read of the instruction file at its current bytes does. What it does not witness: a skill the operator types as a command and a skill a host preloads into a subagent are not reported calls, so both are met by the whole read, which the refusal names first. The host may still show the model a different `.claude/skills/<id>/SKILL.md`; `kb lint` refuses that (`skill.two-texts`).
+
 ## A skill that splices its template
 
 A skill can add its steps to the run's plan ([run-graph](run-graph.md#splicing-a-template-under-a-step)). The steps live in a plan template under `.writfold/plans/`, which lists the steps and the gates each owes. The skill carries one line that splices that template. Writfold still does not parse `SKILL.md`; the line is an ordinary command.

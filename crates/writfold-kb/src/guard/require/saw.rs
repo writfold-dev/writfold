@@ -70,12 +70,15 @@ impl Who {
 
 /// The ledger as read for one call.
 pub(super) struct Seen {
-    who: Who,
+    pub(super) who: Who,
     read: Option<ledger::Read>,
+    /// Where the call was judged: definitions are looked up from here.
+    pub(super) cwd: std::path::PathBuf,
+    pub(super) kb: std::path::PathBuf,
 }
 
 impl Seen {
-    pub(super) fn read(ws: &Workspace, who: &Who) -> Self {
+    pub(super) fn read(ws: &Workspace, who: &Who, cwd: std::path::PathBuf) -> Self {
         let read = who
             .session
             .as_deref()
@@ -84,6 +87,8 @@ impl Seen {
         Seen {
             who: who.clone(),
             read,
+            cwd,
+            kb: ws.root.clone(),
         }
     }
 }
@@ -104,7 +109,7 @@ impl Seen {
 }
 
 /// What the requirement asks for, and the call that would meet it.
-fn wording(kind: Kind, whole: bool, pattern: &str) -> (String, String) {
+pub(super) fn wording(kind: Kind, whole: bool, pattern: &str) -> (String, String) {
     if whole {
         return (
             format!("a whole read of {pattern}"),
@@ -136,7 +141,7 @@ fn wording(kind: Kind, whole: bool, pattern: &str) -> (String, String) {
 }
 
 /// Where the ledger was looked, as a refusal says it.
-fn looked(since: Since, by: By, actor: &str) -> String {
+pub(super) fn looked(since: Since, by: By, actor: &str) -> String {
     let who = match by {
         By::Actor => format!("by {actor}"),
         By::Session => "by anyone in the session".to_owned(),
@@ -150,7 +155,7 @@ fn looked(since: Since, by: By, actor: &str) -> String {
 /// The ledger's state for the kernel, and why it cannot tell when it
 /// cannot. A whole read under a harness that reports no extent is not
 /// reported, as a kind the harness does not show (#371).
-fn state(seen: &Seen, (kind, whole): (Kind, bool), what: &str) -> (Ledger, String) {
+pub(super) fn state(seen: &Seen, (kind, whole): (Kind, bool), what: &str) -> (Ledger, String) {
     let reported = seen.who.reports.as_ref().is_none_or(|r| r.contains(&kind));
     if reported && whole && !seen.who.read_lines {
         return (
@@ -191,6 +196,12 @@ pub(super) fn fact(
     let Some(seen) = seen else {
         return Owed::of(Fact::Unknown, "the session ledger was not read".into());
     };
+    if kind == Kind::Skill
+        && !whole
+        && let Some(owed) = super::load::owed(seen, pattern, (since, by))
+    {
+        return owed;
+    }
     let (ledger, why) = state(seen, (kind, whole), &what);
     let partial = matches!(ledger, Ledger::Partial);
     let unreadable = matches!(ledger, Ledger::Unreadable);

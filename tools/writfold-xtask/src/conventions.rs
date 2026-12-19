@@ -12,11 +12,16 @@ use syn::visit::{self, Visit};
 /// Where a convention literal is allowed: the module, its class and why.
 /// `docs/guide/assurance.md`'s register lists the same modules (a test
 /// checks that the two agree).
-pub const ALLOWED: [(&str, &str, &str); 12] = [
+pub const ALLOWED: [(&str, &str, &str); 13] = [
     (
         "crates/writfold-kb/src/guard/binding.rs",
         "resolver",
         "Claude Code's built-in binding names its own tools",
+    ),
+    (
+        "crates/writfold-kb/src/guard/skill_decl.rs",
+        "resolver",
+        "the host's copy of a declared skill is Claude Code's skill file, named to compare its bytes",
     ),
     (
         "crates/writfold-kb/src/guard/event.rs",
