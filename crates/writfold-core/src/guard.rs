@@ -11,7 +11,7 @@
 //! continuing because of a stop hook, and fires at most once per session
 //! ([`Repeat::Session`]) or once per user turn ([`Repeat::Turn`]).
 //!
-//! The decisions (`met`, `all_met`, `verdict`, `decide`, `applies`, `combine`, `effect`,
+//! The decisions (`met`, `all_met`, `verdict`, `decide`, `applies`, `combine`, `effect`, `mode_at`,
 //! `gates_fact`, `nudge`, `nudge_with`, `stop_join`, `stop_spend`, the call's decision in [`call`]
 //! and the facts in [`require`]) are in the Charon `start_from` list,
 //! named one by one so the derives and the text conveniences are never
@@ -145,6 +145,31 @@ impl Mode {
             "audit" => Some(Mode::Audit),
             _ => None,
         }
+    }
+}
+
+/// The mode a rule has on a given day (RFC 2026-12-19-audit-ends): an audit
+/// rule is an audit only through the day it names (`until`) and only when
+/// the site can tell the day (`today`); on the day after, or when either is
+/// unknown, it enforces. An enforcing rule is untouched by any day. Days
+/// are numbers that grow with the calendar (the caller converts); the
+/// result is what [`effect`], [`stop_join`] and [`stop_spend`] take.
+pub fn mode_at(mode: Mode, until: Option<u32>, today: Option<u32>) -> Mode {
+    match mode {
+        Mode::Enforce => Mode::Enforce,
+        Mode::Audit => match until {
+            None => Mode::Enforce,
+            Some(last) => match today {
+                None => Mode::Enforce,
+                Some(day) => {
+                    if day <= last {
+                        Mode::Audit
+                    } else {
+                        Mode::Enforce
+                    }
+                }
+            },
+        },
     }
 }
 
@@ -420,5 +445,27 @@ mod tests {
             assert_eq!(Action::parse(action.name()), Some(action));
         }
         assert_eq!(Action::parse("warn"), None);
+    }
+
+    #[test]
+    fn an_audit_ends_the_day_after_its_day_and_never_on_a_doubt() {
+        use super::mode_at;
+        for last in 0..4u32 {
+            for day in 0..6u32 {
+                let want = if day <= last {
+                    Mode::Audit
+                } else {
+                    Mode::Enforce
+                };
+                assert_eq!(mode_at(Mode::Audit, Some(last), Some(day)), want);
+                assert_eq!(mode_at(Mode::Enforce, Some(last), Some(day)), Mode::Enforce);
+            }
+            assert_eq!(mode_at(Mode::Audit, Some(last), None), Mode::Enforce);
+            assert_eq!(mode_at(Mode::Enforce, Some(last), None), Mode::Enforce);
+        }
+        for day in [None, Some(0), Some(9)] {
+            assert_eq!(mode_at(Mode::Audit, None, day), Mode::Enforce);
+            assert_eq!(mode_at(Mode::Enforce, None, day), Mode::Enforce);
+        }
     }
 }

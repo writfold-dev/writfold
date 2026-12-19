@@ -35,6 +35,7 @@ import Calculus.Attempt
 import Calculus.Load
 import Calculus.Fleet
 import Calculus.Crawl
+import Calculus.AuditEnd
 import Calculus.Grants
 import Calculus.Mail
 import Calculus.Run
