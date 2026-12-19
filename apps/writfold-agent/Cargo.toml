@@ -27,5 +27,10 @@ ureq.workspace = true
 unicode-segmentation = "=1.13.3"
 unicode-width = "=0.2.0"
 
+# Only the loom check (`RUSTFLAGS="--cfg loom"`, #471) builds it; the default
+# build and its gates never need it.
+[target.'cfg(loom)'.dependencies]
+loom = "=0.7.2"
+
 [lints]
 workspace = true

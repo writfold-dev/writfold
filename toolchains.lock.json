@@ -126,6 +126,26 @@
       "executable_sha256": "c84059db8937cb2945c464178b648ec7fa70764b8da4d76bc7ade55a3cb2ac67",
       "license": "MIT",
       "provenance": "Built in docker/Dockerfile.tools by `cargo install --locked` from the crates.io release; cargo checks each crate against the registry index checksum. Executed identity retained in qualification/toolchain-observation.json."
+    },
+    {
+      "name": "kani",
+      "version": "0.68.0 (nightly-2026-08-21)",
+      "platform": "linux/amd64",
+      "url": "https://github.com/model-checking/kani/releases/download/kani-0.68.0/kani-0.68.0-x86_64-unknown-linux-gnu.tar.gz",
+      "archive_sha256": "32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3",
+      "executable_sha256": "a0f84272664e45a6b9f1ad7671c2e20aa4523676fb57f5310c18b0a359278a6d",
+      "license": "Apache-2.0 OR MIT",
+      "provenance": "Published upstream release bytes (bounded checks, #471); the executable is bin/kani-driver. Not in the tools image and not needed to build or run any default gate: scripts/bounded downloads and verifies it, and installs the nightly toolchain its rust-toolchain-version names."
+    },
+    {
+      "name": "loom",
+      "version": "0.7.2",
+      "platform": "crate",
+      "url": "https://crates.io/crates/loom/0.7.2",
+      "archive_sha256": "419e0dc8046cb947daa77eb95ae174acfbddb7673b4151f56d1eed8e93fbfaca",
+      "executable_sha256": null,
+      "license": "MIT",
+      "provenance": "A crates.io release locked in Cargo.lock under `cfg(loom)` only (#471): the default build never compiles it, and the registry index checksum is enforced by cargo."
     }
   ],
   "distro_packages_sha256": "f7948475c22632baa61663fd5cdc279eaf9e923981c26cf76d9905fe491a1cf0",

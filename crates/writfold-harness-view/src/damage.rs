@@ -40,6 +40,9 @@ pub fn apply(painted: &mut Vec<Line>, patches: &[Patch]) {
     }
 }
 
+#[cfg(any(test, kani))]
+mod bounded;
+
 #[cfg(test)]
 mod tests {
     use super::*;

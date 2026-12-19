@@ -28,7 +28,11 @@ pub fn is_test(attrs: &[syn::Attribute]) -> bool {
         attribute.path().is_ident("test")
             || (attribute.path().is_ident("cfg")
                 && matches!(&attribute.meta,
-            syn::Meta::List(list) if list.tokens.to_string() == "test"))
+                // `kani` builds hold the bounded checks (#471), test code like `test`.
+                syn::Meta::List(list) if matches!(
+                    list.tokens.to_string().replace(' ', "").as_str(),
+                    "test" | "kani" | "any(test,kani)"
+                )))
     })
 }
 

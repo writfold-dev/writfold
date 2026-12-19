@@ -68,6 +68,8 @@ fn known(name: &str) -> bool {
         name,
         "doc"
             | "derive"
+            // `#[kani::proof]` and its settings: only under `cfg(kani)` (#471)
+            | "kani"
             | "cfg"
             | "cfg_attr"
             | "allow"
