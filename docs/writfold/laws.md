@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=310 declared_out=261 remainder=0 of 571`
+`LAW_COVERAGE judged=313 declared_out=261 remainder=0 of 574`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2343,7 +2343,7 @@ create_exact (present : Bool) (after r : List α) (h : create present after = .c
 - Implemented by: `native.splice.batch.create`
 - Caught by: `splice-law-create-overwrites`
 
-## Crawl: reuse by the citation rule, create-new writes, a reused copy keeps its time, exit 0 only when whole
+## Crawl: reuse by the citation rule, create-new writes, a reused copy keeps its time, robots, redirects and the size cap, exit 0 only when whole
 
 From `proofs/Calculus/Crawl.lean`.
 
@@ -2507,6 +2507,72 @@ exit_error_iff (l : List Outcome) : exit l = .error ↔ ∃ o ∈ l, o = .error
 
 - Implemented by: `crawl.exit`
 - Derived: fold_error over worse_error: crawl-law-error-is-incomplete breaks worse_error
+
+### `Calculus.Crawl.robots_go_iff`
+
+A fetch goes ahead exactly when robots.txt allows the path or there is none.
+
+```lean
+robots_go_iff (r : Robots) : robots r = none ↔ r = .allows ∨ r = .missing
+```
+
+- Implemented by: `crawl.robots`
+- Caught by: `crawl-law-robots-forbids-goes`
+
+### `Calculus.Crawl.robots_stop_unfetched`
+
+A seed stopped by robots.txt is never kept or reused.
+
+```lean
+robots_stop_unfetched (r : Robots) (o : Outcome) (h : robots r = some o) : o ≠ .kept ∧ o ≠ .reused
+```
+
+- Implemented by: `crawl.robots`
+- Caught by: `crawl-law-robots-failed-kept`
+
+### `Calculus.Crawl.robots_stop_incomplete`
+
+A seed stopped by robots.txt makes a whole run incomplete, never whole.
+
+```lean
+robots_stop_incomplete (r : Robots) (o : Outcome) (h : robots r = some o) : worse .whole o = .incomplete
+```
+
+- Implemented by: `crawl.robots`
+- Caught by: `crawl-law-robots-failed-kept`
+
+### `Calculus.Crawl.follow_iff`
+
+A redirect is followed exactly when its origin is listed and a hop remains.
+
+```lean
+follow_iff (listed : Bool) (hops max : Nat) : follow listed hops max = true ↔ listed = true ∧ hops < max
+```
+
+- Implemented by: `crawl.follow`
+- Caught by: `crawl-law-follow-unlisted`, `crawl-law-follow-over-budget`
+
+### `Calculus.Crawl.follow_bounded`
+
+A followed redirect stays inside the budget: a chain of them ends.
+
+```lean
+follow_bounded (listed : Bool) (hops max : Nat) (h : follow listed hops max = true) : hops + 1 ≤ max
+```
+
+- Implemented by: `crawl.follow`
+- Derived: follow_iff: crawl-law-follow-over-budget breaks follow_iff
+
+### `Calculus.Crawl.within_iff`
+
+A body is within the cap exactly when its length is at most the cap.
+
+```lean
+within_iff (len cap : Nat) : within len cap = true ↔ len ≤ cap
+```
+
+- Implemented by: `crawl.within`
+- Caught by: `crawl-law-within-strict`
 
 ## Fleet: one writer to a tree, fresh trees, a child's commit adopted once onto an unmoved base
 
@@ -7598,10 +7664,13 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `conflict.scope` | `Calculus.disputeScope` | `Writfold.Core.Conform.conflict_scope_implements` |
 | `crawl.action` | `Calculus.Crawl.action` | `Writfold.Core.Conform.crawl_action_implements` |
 | `crawl.exit` | `Calculus.Crawl.exit` | `Writfold.Core.Conform.crawl_exit_implements` |
+| `crawl.follow` | `Calculus.Crawl.follow` | `Writfold.Core.Conform.crawl_follow_implements` |
 | `crawl.publish` | `Calculus.Crawl.publish` | `Writfold.Core.Conform.crawl_publish_implements` |
+| `crawl.robots` | `Calculus.Crawl.robots` | `Writfold.Core.Conform.crawl_robots_implements` |
 | `crawl.seen` | `Calculus.Crawl.seen` | `Writfold.Core.Conform.crawl_seen_implements` |
 | `crawl.stored` | `Calculus.Crawl.stored` | `Writfold.Core.Conform.crawl_stored_implements` |
 | `crawl.unexpired` | `Calculus.Crawl.unexpired` | `Writfold.Core.Conform.crawl_unexpired_implements` |
+| `crawl.within` | `Calculus.Crawl.within` | `Writfold.Core.Conform.crawl_within_implements` |
 | `crawl.worse` | `Calculus.Crawl.worse` | `Writfold.Core.Conform.crawl_worse_implements` |
 | `decision.step` | `Calculus.Life.way` | `Writfold.Core.Conform.decision_step_implements` |
 | `decision.writes` | `Calculus.Tri.all` | `Writfold.Core.Conform.decision_writes_implements` |

@@ -66,9 +66,58 @@ pub fn origin(key: &str) -> &str {
     }
 }
 
+/// The key a `Location` header names, resolved against the page it came
+/// from; refused (never echoed) when it is not an acceptable URL.
+pub fn join(base: &str, location: &str) -> Result<String, String> {
+    let location = location.trim();
+    if location.contains("://") {
+        return key(location);
+    }
+    let scheme = base.split("://").next().unwrap_or_default();
+    let origin = origin(base);
+    if let Some(rest) = location.strip_prefix("//") {
+        return key(&format!("{scheme}://{rest}"));
+    }
+    if location.starts_with('/') {
+        return key(&format!("{origin}{}", dots(location)));
+    }
+    let path = base[origin.len()..].split('?').next().unwrap_or("/");
+    if location.starts_with('?') {
+        return key(&format!("{origin}{path}{location}"));
+    }
+    let dir = &path[..path.rfind('/').map_or(0, |at| at + 1)];
+    key(&format!("{origin}{}", dots(&format!("{dir}{location}"))))
+}
+
+/// A path without `.` and `..` segments; the query stays as written.
+fn dots(path_query: &str) -> String {
+    let (path, query) = match path_query.split_once('?') {
+        Some((p, q)) => (p, Some(q)),
+        None => (path_query, None),
+    };
+    let mut out: Vec<&str> = Vec::new();
+    for part in path.split('/').skip(1) {
+        match part {
+            "." => {}
+            ".." => {
+                out.pop();
+            }
+            other => out.push(other),
+        }
+    }
+    let mut joined = format!("/{}", out.join("/"));
+    if (path.ends_with("/.") || path.ends_with("/..")) && !joined.ends_with('/') {
+        joined.push('/');
+    }
+    match query {
+        Some(q) => format!("{joined}?{q}"),
+        None => joined,
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{key, origin};
+    use super::{join, key, origin};
 
     #[test]
     fn keys_are_one_spelling() {
@@ -107,5 +156,34 @@ mod tests {
     fn an_origin_is_scheme_and_authority() {
         assert_eq!(origin("https://a.test:8080/p/q"), "https://a.test:8080");
         assert_eq!(origin("https://a.test"), "https://a.test");
+    }
+
+    #[test]
+    fn a_location_is_resolved_against_its_page() {
+        let base = "https://a.test/docs/spec/v2?x=1";
+        let want = |p: &str| Ok(format!("https://a.test{p}"));
+        assert_eq!(join(base, "/other"), want("/other"));
+        assert_eq!(join(base, "v3"), want("/docs/spec/v3"));
+        assert_eq!(join(base, "../v3?y=2"), want("/docs/v3?y=2"));
+        assert_eq!(join(base, "./a/../b"), want("/docs/spec/b"));
+        assert_eq!(join(base, "?z=3"), want("/docs/spec/v2?z=3"));
+        assert_eq!(join(base, "//b.test/p"), Ok("https://b.test/p".to_owned()));
+        assert_eq!(
+            join(base, "HTTP://B.test:80/p#f"),
+            Ok("http://b.test/p".to_owned())
+        );
+    }
+
+    #[test]
+    fn a_location_with_credentials_or_another_scheme_is_refused_unechoed() {
+        for bad in [
+            "https://me:secret@a.test/x",
+            "//me:secret@a.test/x",
+            "ftp://a.test/x",
+            "javascript://secret/x",
+        ] {
+            let why = join("https://a.test/p", bad).err().unwrap_or_default();
+            assert!(!why.is_empty() && !why.contains("secret"), "{bad}: {why}");
+        }
     }
 }

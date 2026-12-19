@@ -166,6 +166,43 @@ mod tests {
     }
 
     #[test]
+    fn only_the_agent_and_the_crawler_link_a_network_client() -> Result<(), String> {
+        use serde_json::json;
+        let metadata = |name: &str, dir: &str| {
+            json!({
+                "workspace_root": "/work",
+                "metadata": {"tauten":{"layers":LAYERS}},
+                "workspace_members": ["app"],
+                "packages": [
+                    {"id":"app", "name":name, "dependencies":[],
+                     "targets":[{"kind":["bin"], "name":name}],
+                     "metadata":{"tauten":{"layer":"application"}},
+                     "manifest_path":format!("/work/{dir}/Cargo.toml")},
+                    {"id":"http", "name":"ureq"},
+                    {"id":"tls", "name":"rustls"}
+                ],
+                "resolve":{"nodes":[
+                    {"id":"app", "deps":[{"pkg":"http"}]},
+                    {"id":"http", "deps":[{"pkg":"tls"}]},
+                    {"id":"tls", "deps":[]}
+                ]}
+            })
+        };
+        let network = |name: &str, dir: &str| -> Result<usize, String> {
+            let mut found = Vec::new();
+            crate::graph::check(&metadata(name, dir), &mut found)?;
+            Ok(found
+                .iter()
+                .filter(|d| d["rule"] == "network-dependency")
+                .count())
+        };
+        assert_eq!(network("writfold", "apps/writfold")?, 2);
+        assert_eq!(network("writfold-crawl", "apps/writfold-crawl")?, 0);
+        assert_eq!(network("writfold-agent", "apps/writfold-agent")?, 0);
+        Ok(())
+    }
+
+    #[test]
     fn agent_consumes_core_without_coupling_the_applications() -> Result<(), String> {
         let agent = place("writfold-agent").ok_or("unclassified agent")?;
         assert!(agent.permits("writfold-kb") && agent.permits("writfold-app"));

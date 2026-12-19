@@ -4,11 +4,16 @@
 //! `observe --snapshot` writes) and writes `report.json`. Exit 0: every seed
 //! kept or reused. Exit 2: something unavailable, denied, gone or not
 //! examined. Exit 3: a bad config, a conflict on write, a damaged store.
-//! Slice 3 has no network: seeds come from `--world`, or `--offline` uses
-//! only what the store holds.
+//! Seeds come from the network (`net`: allowlist, robots.txt, size and time
+//! caps, redirects judged against the allowlist), from `--world` (a file of
+//! responses, no network is opened), or `--offline` uses only what the store
+//! holds.
 #![forbid(unsafe_code)]
 
 mod config;
+mod fetch;
+mod net;
+mod robots;
 mod run;
 mod store;
 mod url;
@@ -53,12 +58,7 @@ fn now() -> i64 {
 }
 
 fn load(args: &Command) -> Result<(config::Config, Option<world::World>), String> {
-    let Command::Run {
-        config,
-        world,
-        offline,
-        ..
-    } = args;
+    let Command::Run { config, world, .. } = args;
     let text = std::fs::read_to_string(config).map_err(|e| format!("{}: {e}", config.display()))?;
     let cfg = config::parse(&text)?;
     let world = match world {
@@ -68,9 +68,6 @@ fn load(args: &Command) -> Result<(config::Config, Option<world::World>), String
         }
         None => None,
     };
-    if world.is_none() && !offline {
-        return Err("this crawler has no network adapter yet: pass --offline or --world".into());
-    }
     Ok((cfg, world))
 }
 
@@ -83,10 +80,16 @@ fn execute(args: &Command) -> Result<Exit, String> {
         ..
     } = args;
     let now = world.as_ref().and_then(|w| w.now).unwrap_or_else(now);
+    let net = net::Net::new(&cfg.allow, cfg.max_bytes, cfg.timeout);
+    let source: Option<&dyn fetch::Fetch> = match (&world, offline) {
+        (Some(w), _) => Some(w),
+        (None, false) => Some(&net),
+        (None, true) => None,
+    };
     let runner = run::Run {
         cfg: &cfg,
         store,
-        world: world.as_ref(),
+        net: source,
         offline: *offline,
         now,
     };

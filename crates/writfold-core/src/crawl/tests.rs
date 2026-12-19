@@ -66,3 +66,31 @@ fn exit_is_whole_only_when_every_seed_is_kept_or_reused() {
     assert_eq!(exit(&[Gone, Error, Kept]), Exit::Error);
     assert_eq!(exit(&[Error, Gone]), Exit::Error);
 }
+
+#[test]
+fn robots_stops_a_forbidden_or_unreadable_origin_and_never_keeps() {
+    assert_eq!(robots(Robots::Allows), None);
+    assert_eq!(robots(Robots::Missing), None);
+    assert_eq!(robots(Robots::Forbids), Some(Outcome::Denied));
+    assert_eq!(robots(Robots::Failed), Some(Outcome::Unavailable));
+    for r in [Robots::Forbids, Robots::Failed] {
+        let stopped = robots(r).unwrap_or(Outcome::Kept);
+        assert_eq!(exit(&[stopped]), Exit::Incomplete);
+    }
+}
+
+#[test]
+fn a_redirect_is_followed_only_to_a_listed_origin_inside_the_budget() {
+    assert!(follow(true, 0, 5));
+    assert!(follow(true, 4, 5));
+    assert!(!follow(true, 5, 5));
+    assert!(!follow(false, 0, 5));
+    assert!(!follow(true, 0, 0));
+}
+
+#[test]
+fn a_body_is_within_the_cap_up_to_and_including_it() {
+    assert!(within(0, 0));
+    assert!(within(10, 10));
+    assert!(!within(11, 10));
+}

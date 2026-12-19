@@ -118,7 +118,7 @@ inductive crawl.Publish where
 | Conflict : crawl.Publish
 
 /-- [writfold_core::crawl::Exit]
-    Source: 'crates/writfold-core/src/crawl.rs', lines 131:0-135:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 167:0-171:1
     Visibility: public -/
 @[discriminant isize]
 inductive crawl.Exit where

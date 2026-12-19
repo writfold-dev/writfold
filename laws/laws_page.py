@@ -48,7 +48,7 @@ SECTIONS = {
     "Checkpoint.lean": "checkpoint.fresh: no effect after the last checkpoint; doubt never passes (law 3.5)",
     "KindScope.lean": "A rule's kinds key: one rule file for every host; a host that cannot say keeps the rule (law 3.5)",
     "Splice.lean": "One exact edit: a unique occurrence, nothing else moves, a stale read refuses",
-    "Crawl.lean": "Crawl: reuse by the citation rule, create-new writes, a reused copy keeps its time, exit 0 only when whole",
+    "Crawl.lean": "Crawl: reuse by the citation rule, create-new writes, a reused copy keeps its time, robots, redirects and the size cap, exit 0 only when whole",
     "Fleet.lean": "Fleet: one writer to a tree, fresh trees, a child's commit adopted once onto an unmoved base",
     "Grants.lean": "Grants: a subagent never holds what its parent lacks",
     "Mail.lean": "Mail: an address names one live agent, and a finished agent bounces",

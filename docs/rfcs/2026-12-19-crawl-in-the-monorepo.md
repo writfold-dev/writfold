@@ -328,3 +328,11 @@ the crawler is deleting one application.
   crates, formats, citations and guarantees with the KB (#625 restored the
   crawl pieces). Drafted.
 - 2026-12-19: Accepted with every open-question default.
+- 2026-12-19: Slice 5 built. HTTP adds three decisions, proved first in
+  `writfold_core::crawl`: `robots` (a forbidden path is denied, an unreadable
+  `robots.txt` stops the origin as unavailable, neither is ever whole),
+  `follow` (a redirect is followed only to a listed origin inside the hop
+  budget) and `within` (the size cap). The `ureq` adapter, the `robots.txt`
+  parser, the caps and the redirect rules are the application's and are tested
+  against local servers only. The xtask graph now refuses a network client in
+  any closure but the agent's and the crawler's.

@@ -47,10 +47,33 @@ def crawlOutcomeOf : crawl.Outcome → Calculus.Crawl.Outcome
   | .NotExamined => .notExamined
   | .Error => .error
 
+def crawlRobotsOf : crawl.Robots → Calculus.Crawl.Robots
+  | .Allows => .allows
+  | .Forbids => .forbids
+  | .Missing => .missing
+  | .Failed => .failed
+
 def crawlExitOf : crawl.Exit → Calculus.Crawl.Exit
   | .Whole => .whole
   | .Incomplete => .incomplete
   | .Error => .error
+
+theorem crawl_robots_implements (r : crawl.Robots) :
+    crawl.robots r ⦃ o =>
+      o.map crawlOutcomeOf = Calculus.Crawl.robots (crawlRobotsOf r) ⦄ := by
+  unfold crawl.robots
+  cases r <;> simp [WP.spec_ok, Calculus.Crawl.robots, crawlRobotsOf, crawlOutcomeOf]
+
+theorem crawl_follow_implements (listed : Bool) (hops max : U32) :
+    crawl.follow listed hops max ⦃ b =>
+      b = Calculus.Crawl.follow listed hops.val max.val ⦄ := by
+  unfold crawl.follow
+  cases listed <;> simp [WP.spec_ok, Calculus.Crawl.follow]
+
+theorem crawl_within_implements (len cap : U64) :
+    crawl.within len cap ⦃ b => b = Calculus.Crawl.within len.val cap.val ⦄ := by
+  unfold crawl.within
+  simp [WP.spec_ok, Calculus.Crawl.within]
 
 theorem crawl_unexpired_implements (seen now : I64) (life : verdict.Lifetime I64) :
     crawl.unexpired seen life now ⦃ b =>

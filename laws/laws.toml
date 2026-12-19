@@ -592,6 +592,24 @@ implements = "Calculus.Crawl.exit"
 theorem = "Writfold.Core.Conform.crawl_exit_implements"
 laws = ["Calculus.Crawl.exit_zero_iff_whole", "Calculus.Crawl.exit_error_iff"]
 
+[[link]]
+function = "crawl.robots"
+implements = "Calculus.Crawl.robots"
+theorem = "Writfold.Core.Conform.crawl_robots_implements"
+laws = ["Calculus.Crawl.robots_go_iff", "Calculus.Crawl.robots_stop_unfetched", "Calculus.Crawl.robots_stop_incomplete"]
+
+[[link]]
+function = "crawl.follow"
+implements = "Calculus.Crawl.follow"
+theorem = "Writfold.Core.Conform.crawl_follow_implements"
+laws = ["Calculus.Crawl.follow_iff", "Calculus.Crawl.follow_bounded"]
+
+[[link]]
+function = "crawl.within"
+implements = "Calculus.Crawl.within"
+theorem = "Writfold.Core.Conform.crawl_within_implements"
+laws = ["Calculus.Crawl.within_iff"]
+
 [[local]]
 type = "crawl.Action"
 why = "what a crawler does about a seed, the crawler's bookkeeping and not a KB word; crawlActionOf is onto"
@@ -611,6 +629,10 @@ why = "how one seed ended, printed in report.json and never a KB word; crawlOutc
 [[local]]
 type = "crawl.Exit"
 why = "how a run ended, the process exit code; crawlExitOf is onto"
+
+[[local]]
+type = "crawl.Robots"
+why = "what an origin's robots.txt said about a path, a fact the crawler reads and never a stored word; crawlRobotsOf is onto"
 
 [[link]]
 function = "native.grants.lend"

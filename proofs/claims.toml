@@ -302,6 +302,33 @@ mutants = ["crawl-exit-skips-last"]
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/crawl.rs"
+function = "robots"
+lean = "writfold_core.crawl.robots"
+theorems = ["Writfold.Core.Conform.crawl_robots_implements"]
+total = "Writfold.Core.Conform.crawl_robots_implements"
+mutants = ["crawl-robots-forbids-goes", "crawl-robots-failed-goes"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/crawl.rs"
+function = "follow"
+lean = "writfold_core.crawl.follow"
+theorems = ["Writfold.Core.Conform.crawl_follow_implements"]
+total = "Writfold.Core.Conform.crawl_follow_implements"
+mutants = ["crawl-follow-unlisted", "crawl-follow-over-budget"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/crawl.rs"
+function = "within"
+lean = "writfold_core.crawl.within"
+theorems = ["Writfold.Core.Conform.crawl_within_implements"]
+total = "Writfold.Core.Conform.crawl_within_implements"
+mutants = ["crawl-within-strict"]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/native/grants.rs"
 function = "allows"
 lean = "writfold_core.native.grants.allows"

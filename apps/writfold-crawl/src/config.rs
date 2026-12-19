@@ -8,6 +8,8 @@
 //! source = "web"
 //! default_ttl = "30d"
 //! allow = ["https://example.org"]
+//! max_bytes = 5242880   # a body over this is an error, never kept
+//! timeout = 30          # seconds for one request
 //!
 //! [seed.spec]
 //! url = "https://example.org/spec/v2"
@@ -20,7 +22,18 @@ use writfold_sources::instant::ttl;
 
 pub const SCHEMA: &str = "writfold-crawl/1";
 const WHAT: &str = "a crawl config";
-const KEYS: [&str; 5] = ["schema", "source", "default_ttl", "allow", "seed"];
+const KEYS: [&str; 6] = [
+    "schema",
+    "source",
+    "default_ttl",
+    "allow",
+    "max_bytes",
+    "timeout",
+];
+/// A body over this many bytes is not kept (the KB refuses a snapshot over 5 MiB).
+pub const MAX_BYTES: u64 = 5 * 1024 * 1024;
+/// One request, connect to last byte, takes at most this many seconds.
+pub const TIMEOUT: u64 = 30;
 
 pub struct Seed {
     /// The URL key.
@@ -30,6 +43,10 @@ pub struct Seed {
 
 pub struct Config {
     pub source: String,
+    /// The origins that may be fetched, redirects included.
+    pub allow: Vec<String>,
+    pub max_bytes: u64,
+    pub timeout: u64,
     pub default_ttl: Option<String>,
     pub seeds: Vec<Seed>,
 }
@@ -45,6 +62,14 @@ fn lifetime(c: &mut Check<'_>, key: &str) -> Option<String> {
             None
         }
         _ => None,
+    }
+}
+
+/// A whole number in `range`, or `default` when absent (a bad one is reported).
+fn number(c: &mut Check<'_>, key: &str, range: (i64, i64), default: u64) -> u64 {
+    match c.int(key, range, i64::try_from(default).unwrap_or(range.1)) {
+        Field::Got(v) => u64::try_from(v.value).unwrap_or(default),
+        _ => default,
     }
 }
 
@@ -155,7 +180,9 @@ pub fn parse(input: &str) -> Result<Config, String> {
     };
     let default_ttl = lifetime(&mut c, "default_ttl");
     let allowed = origins(&mut c);
-    c.unknown_keys(&KEYS[..4], &KEYS[..4], "not a crawl key");
+    let max_bytes = number(&mut c, "max_bytes", (1, 64 << 20), MAX_BYTES);
+    let timeout = number(&mut c, "timeout", (1, 600), TIMEOUT);
+    c.unknown_keys(&KEYS, &KEYS, "not a crawl key");
     let found = seeds(&mut c, allowed.as_deref().unwrap_or(&[]));
     if found.is_empty() && c.sink.errors() == 0 {
         c.error(
@@ -166,6 +193,9 @@ pub fn parse(input: &str) -> Result<Config, String> {
     }
     let cfg = Config {
         source: source.unwrap_or_else(|| "web".to_owned()),
+        allow: allowed.unwrap_or_default(),
+        max_bytes,
+        timeout,
         default_ttl,
         seeds: found,
     };

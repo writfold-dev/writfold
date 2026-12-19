@@ -19,6 +19,7 @@ public import Extracted.WritfoldCore.Compose.Types
 public import Extracted.WritfoldCore.Conflict
 public import Extracted.WritfoldCore.Conflict.Types
 public import Extracted.WritfoldCore.Crawl
+public import Extracted.WritfoldCore.Crawl.Types
 public import Extracted.WritfoldCore.Decision
 public import Extracted.WritfoldCore.Decision.Types
 public import Extracted.WritfoldCore.Delivery

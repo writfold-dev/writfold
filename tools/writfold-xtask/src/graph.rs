@@ -143,7 +143,10 @@ fn walk<'a>(
     if forbidden_tls(name) {
         issue(diagnostics, "tls", owner, name);
     }
+    network(owner, name, diagnostics);
+    let platform = owner == "writfold-crawl" && http_closure(name);
     if sqlite_closure(name)
+        && !platform
         && !matches!(
             owner,
             "writfold-kb" | "writfold-app" | "writfold" | "writfold-agent"
@@ -157,6 +160,7 @@ fn walk<'a>(
         );
     }
     if terminal_closure(name)
+        && !platform
         && owner != "writfold-agent"
         && !(matches!(owner, "writfold-app" | "writfold") && cli_closure(name))
         && !(owner == "writfold" && name == "unicode-width")
@@ -200,12 +204,46 @@ fn walk<'a>(
     Ok(())
 }
 
+fn network(owner: &str, name: &str, diagnostics: &mut Vec<Value>) {
+    if network_closure(name) && !matches!(owner, "writfold-agent" | "writfold-crawl") {
+        let why =
+            format!("{name} is a network client, admitted only for the agent and the crawler");
+        issue(diagnostics, "network-dependency", owner, &why);
+    }
+}
+
 fn forbidden_tls(name: &str) -> bool {
     name == "native-tls"
         || name == "tokio-native-tls"
         || name == "hyper-tls"
         || name == "openssl"
         || name.starts_with("openssl-")
+}
+
+/// HTTP clients and the TLS stack under them. The `writfold` binary, the KB
+/// and the libraries stay network-free (#412): only the applications that
+/// speak to a provider or fetch pages link them.
+fn network_closure(name: &str) -> bool {
+    name.starts_with("ureq")
+        || name.starts_with("rustls")
+        || name.starts_with("webpki")
+        || name.starts_with("hyper")
+        || name.starts_with("reqwest")
+        || matches!(
+            name,
+            "ring" | "h2" | "tungstenite" | "attohttpc" | "minreq" | "isahc" | "curl"
+        )
+}
+
+/// What `ureq`'s TLS stack builds with beyond the HTTP crates themselves:
+/// `ring`'s C build (`cc` and its helpers), `log`, and the Windows import
+/// shims. Admitted for the crawler, as for the agent; never for the KB.
+fn http_closure(name: &str) -> bool {
+    name.starts_with("windows_")
+        || matches!(
+            name,
+            "log" | "windows-targets" | "cc" | "find-msvc-tools" | "shlex"
+        )
 }
 
 /// The reviewed closure that compiles the bundled SQLite amalgamation (C,

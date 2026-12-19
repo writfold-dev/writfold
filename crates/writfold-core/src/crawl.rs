@@ -126,6 +126,42 @@ pub fn stored(record_same: bool, held: Held) -> Outcome {
     }
 }
 
+/// What an origin's `robots.txt` said about a seed's path, read by the
+/// crawler (the parsing is its, the answer is handed in): `Allows` and
+/// `Forbids` when the file was read and its rules decide the path, `Missing`
+/// when the origin has none (a 4xx), `Failed` when it could not be read (a
+/// 5xx, a timeout, a refused connection).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Robots {
+    Allows,
+    Forbids,
+    Missing,
+    Failed,
+}
+
+/// Whether a fetch may go ahead: `None` to go, or the outcome the seed ends
+/// with without being fetched. A forbidden path is denied; a `robots.txt`
+/// that cannot be read stops the origin for this run, as unavailable.
+pub fn robots(r: Robots) -> Option<Outcome> {
+    match r {
+        Robots::Allows => None,
+        Robots::Missing => None,
+        Robots::Forbids => Some(Outcome::Denied),
+        Robots::Failed => Some(Outcome::Unavailable),
+    }
+}
+
+/// Follow a redirect only to an origin the config lists, and only within the
+/// hop budget: `hops` already followed, at most `max`.
+pub fn follow(listed: bool, hops: u32, max: u32) -> bool {
+    listed && hops < max
+}
+
+/// A body is kept only up to the cap: `len` bytes read, at most `cap`.
+pub fn within(len: u64, cap: u64) -> bool {
+    len <= cap
+}
+
 /// How a run ended: 0, 2 or 3.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Exit {
