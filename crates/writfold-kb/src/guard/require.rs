@@ -21,6 +21,7 @@ pub(crate) mod close;
 mod fact;
 use fact::fact;
 mod checkpoint;
+mod delivery;
 mod fresh;
 mod gates;
 pub(crate) mod needs;
@@ -108,6 +109,8 @@ struct Facts {
     /// What the clone holds on no other machine (#243); `None` until asked.
     published: Option<crate::published::Publication>,
     prepared: Option<prepared::Found>,
+    /// The run's delivery candidates and which are ready (#475).
+    delivery: Option<delivery::Found>,
     /// Whether the subject is a declared repository (#248); `None` until a
     /// rule's `repos` asks.
     declared: Option<Fact>,
@@ -279,11 +282,17 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> F
         published: None,
         declared: None,
         prepared: None,
+        delivery: None,
     };
     if wants(|q| matches!(q, Require::Prepared(_)))
         && let Ok(rec) = &facts.run
     {
         facts.prepared = Some(prepared::gather(&session.ws.root, rec));
+    }
+    if wants(|q| matches!(q, Require::DeliveryReady(_)))
+        && let Ok(rec) = &facts.run
+    {
+        facts.delivery = Some(delivery::gather(session, rec));
     }
     if rules.iter().any(|r| scope::asks_declared(&r.repos))
         && let Ok(Some(s)) = &facts.subject

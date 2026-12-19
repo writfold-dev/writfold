@@ -37,6 +37,7 @@ pub(crate) fn for_run(
         published: None,
         declared: None,
         prepared: None,
+        delivery: None,
     };
     if requires
         .iter()
