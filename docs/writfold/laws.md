@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=263 declared_out=251 remainder=0 of 514`
+`LAW_COVERAGE judged=262 declared_out=251 remainder=0 of 513`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1934,50 +1934,6 @@ A position is a hit exactly when the needle occurs there, and either the needle 
 mem_hits {text before : List α} {i : Nat} : i ∈ hits text before ↔ OccursAt text before i ∧ (before ≠ [] ∨ i < text.length)
 ```
 
-
-### `Calculus.Splice.unique_exact`
-
-An edit applies only to a non-empty `before` that occurs exactly once.
-
-```lean
-unique_exact (bound : Nat) (text before after : List α) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat) (r : List α) (h : apply bound text before after seen sg now g = .applied r) : before ≠ [] ∧ ∃ i, hits text before = [i]
-```
-
-- Implemented by: `native.splice.apply`
-- Caught by: `splice-law-ambiguous-applies`
-
-### `Calculus.Splice.complement_unchanged`
-
-Nothing outside the occurrence moves: the result is the bytes before it, `after`, then the bytes after it.
-
-```lean
-complement_unchanged (bound : Nat) (text before after : List α) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat) (r : List α) (h : apply bound text before after seen sg now g = .applied r) : ∃ i, OccursAt text before i ∧ r = text.take i ++ after ++ text.drop (i + before.length) ∧ text = text.take i ++ before ++ text.drop (i + before.length)
-```
-
-- Implemented by: `native.splice.apply`
-- Caught by: `splice-law-ambiguous-applies`, `splice-law-keep-before`
-
-### `Calculus.Splice.refuse_identity`
-
-A refused edit leaves the file's bytes as they were.
-
-```lean
-refuse_identity (bound : Nat) (text before after : List α) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat) (why : Balk) (h : apply bound text before after seen sg now g = .refused why) : written text (apply bound text before after seen sg now g) = text
-```
-
-- Implemented by: `native.splice.apply`
-- Caught by: `splice-law-refused-empties`
-
-### `Calculus.Splice.stale_refused`
-
-An edit is refused unless the session read the present bytes at the present write generation: a read cannot be replayed after a write, even one that restored the same bytes.
-
-```lean
-stale_refused (bound : Nat) (text before after : List α) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat) (r : List α) (h : apply bound text before after seen sg now g = .applied r) : seen = some now ∧ now ≠ [] ∧ sg = g
-```
-
-- Implemented by: `native.splice.apply`
-- Caught by: `splice-law-no-generation`
 
 ### `Calculus.Splice.stepOne_done`
 
@@ -6665,7 +6621,6 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.run.admit` | `Calculus.Run.admit` | `Writfold.Core.Conform.run_admit_implements` |
 | `native.run.attribute` | `Calculus.Run.attribution` | `Writfold.Core.Conform.attribute_implements` |
 | `native.run.credits` | `Calculus.Run.credits` | `Writfold.Core.Conform.credits_implements` |
-| `native.splice.apply` | `Calculus.Splice.apply` | `Writfold.Core.Conform.apply_implements` |
 | `native.splice.batch.apply_all` | `Calculus.Splice.applyAll` | `Writfold.Core.Conform.apply_all_implements` |
 | `native.splice.batch.create` | `Calculus.Splice.create` | `Writfold.Core.Conform.create_implements` |
 | `native.turn.step` | `Calculus.Turn.step` | `Writfold.Core.Conform.step_implements` |
@@ -6831,7 +6786,7 @@ Each permissive default a policy can leave open (#394, rule 9): the values that
 stand open or soak, what passes while it is open (the sentence `kb policy` prints),
 and the theorem that says what the absent key does.
 
-`DEFAULT_COVERAGE rows=12 judged=5 declared_out=25 remainder=0 of 30`
+`DEFAULT_COVERAGE rows=12 judged=5 declared_out=25 remainder=0 of 29`
 
 | Key | Where | Stands open | Soaks | What passes | Theorems |
 |---|---|---|---|---|---|
@@ -6944,10 +6899,10 @@ and the theorem that says what the absent key does.
 | `native.grants.allows` | a grant set applied to one effect: the calculus's Grants is that function (grantsOf); proved by allows_implements |
 | `native.splice.batch.all_known` | whether every flag of a span is read, a step of batch::step; proved inside apply_all_implements (all_known_spec) |
 | `native.splice.batch.step` | one replacement with its read flags, a step of batch::apply_all; proved inside apply_all_implements (step_spec) |
-| `native.splice.copy` | appending a clamped slice, how splice::apply builds its result; proved inside apply_implements (splice_copy_spec) |
-| `native.splice.fresh` | whether the session's read is of the present file, splice::apply's first refusal; proved inside apply_implements (splice_fresh_spec) |
-| `native.splice.locate` | the first occurrence and whether there is another, splice::apply's search; proved inside apply_implements (splice_locate_spec) |
-| `native.splice.occurs` | whether the needle occurs at one position, a step of splice::apply's search; proved inside apply_implements (splice_occurs_spec) |
+| `native.splice.copy` | appending a clamped slice, how batch::apply_all builds its result; proved inside apply_all_implements (splice_copy_spec) |
+| `native.splice.fresh` | whether the session's read is of the present file, batch::apply_all's first refusal; proved inside apply_all_implements (splice_fresh_spec) |
+| `native.splice.locate` | the first occurrence and whether there is another, batch::apply_all's search; proved inside apply_all_implements (splice_locate_spec) |
+| `native.splice.occurs` | whether the needle occurs at one position, a step of batch::apply_all's search; proved inside apply_all_implements (splice_occurs_spec) |
 | `native.turn.CallId` | a host-assigned call identity, a u64 the kernel compares and never interprets |
 | `native.turn.Consult` | a host-assigned token of one wait on a site, a u64 the kernel compares and never interprets |
 | `native.turn.at` | the same turn in another phase, a record update inside turn::step; proved inside step_implements |
