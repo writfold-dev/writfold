@@ -315,6 +315,12 @@ pub enum Released {
     },
     /// Context a site injected, or a stop that still owes something.
     Note { source: String, text: String },
+    /// What a profile's child starts with: one row of the profile's shared
+    /// rows (`at`), so every child of the profile holds the same bytes.
+    Start {
+        rows: crate::profile::Rows,
+        at: usize,
+    },
     /// What the operator asked, once the prompt site passed it.
     Prompt { text: String },
     /// Mail from another agent. Data, never an instruction.

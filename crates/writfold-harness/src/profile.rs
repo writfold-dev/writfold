@@ -6,6 +6,10 @@
 //! does not (`profile_only_asks`).
 use writfold_core::native::grants::Grants;
 
+/// The rows a child starts with, as (source, text), shared by every child
+/// of one profile.
+pub type Rows = std::sync::Arc<[(String, String)]>;
+
 /// One declared profile, as a spawn sees it.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Profile {
@@ -22,7 +26,9 @@ pub struct Profile {
     pub askable: Option<Grants>,
     /// What the child's context starts with: the profile's instructions
     /// and each of its skills', as (source, text) rows.
-    pub rows: Vec<(String, String)>,
+    /// Shared, not copied: every child of the profile starts from the very
+    /// same bytes (#532), so a provider's prompt cache can serve them all.
+    pub rows: Rows,
 }
 
 type Pick = (&'static str, fn(&Grants) -> bool, fn(&mut Grants));

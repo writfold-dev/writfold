@@ -9,6 +9,7 @@ use writfold_harness::{
     bus::Sender,
     event::{Cut, Released},
     id::AgentId,
+    profile::Rows,
 };
 
 /// One item of a conversation, in the provider's input format.
@@ -19,6 +20,9 @@ pub enum Item {
     /// The harness's own words: notes, mail and the cut marker.
     User(String),
     Said(String),
+    /// One of a profile's starting rows, held as the profile's own shared
+    /// bytes: every child of the profile sends the same ones (#532).
+    Start(Rows, usize),
     Call {
         id: String,
         name: String,
@@ -35,7 +39,7 @@ impl Item {
     pub fn kind(&self) -> compact::Item {
         match self {
             Item::Prompt(_) => compact::Item::Prompt,
-            Item::User(_) | Item::Said(_) => compact::Item::Said,
+            Item::User(_) | Item::Said(_) | Item::Start(..) => compact::Item::Said,
             Item::Call { .. } => compact::Item::Call,
             Item::Output { .. } => compact::Item::Output,
         }
@@ -45,6 +49,9 @@ impl Item {
     pub fn size(&self) -> usize {
         match self {
             Item::Prompt(text) | Item::User(text) | Item::Said(text) => text.len(),
+            Item::Start(rows, at) => rows
+                .get(*at)
+                .map_or(0, |(source, text)| source.len() + text.len() + "[] ".len()),
             Item::Call {
                 arguments, name, ..
             } => arguments.len() + name.len(),
@@ -55,6 +62,10 @@ impl Item {
     pub fn wire(&self) -> Value {
         match self {
             Item::Prompt(text) | Item::User(text) => json!({"role": "user", "content": text}),
+            Item::Start(rows, at) => {
+                let (source, text) = rows.get(*at).cloned().unwrap_or_default();
+                json!({"role": "user", "content": format!("[{source}] {text}")})
+            }
             Item::Said(text) => json!({"type": "message", "role": "assistant",
                 "content": [{"type": "output_text", "text": text}]}),
             Item::Call {
@@ -106,6 +117,9 @@ impl History {
                 }
                 Released::Note { source, text } => {
                     one.items.push(Item::User(format!("[{source}] {text}")));
+                }
+                Released::Start { rows, at } => {
+                    one.items.push(Item::Start(rows.clone(), *at));
                 }
                 Released::Mail { from, text } => {
                     let who = match from {

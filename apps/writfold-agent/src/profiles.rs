@@ -92,7 +92,7 @@ pub fn declared(kb: &Path) -> Vec<Profile> {
             askable: def.askable.as_ref().map(|names| {
                 grants_named(names.iter().map(String::as_str)).unwrap_or(asks_of(&[]))
             }),
-            rows,
+            rows: rows.into(),
         });
     }
     found

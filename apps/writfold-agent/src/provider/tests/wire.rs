@@ -289,3 +289,41 @@ fn an_ask_call_decodes_into_a_question_and_a_bad_one_is_refused_whole() {
         )
     );
 }
+
+/// Two children of one profile send the same start, byte for byte, up to
+/// their own task, and hold one copy of it (#532).
+#[test]
+fn children_of_one_profile_send_one_prefix_up_to_their_own_task() {
+    let rows: writfold_harness::profile::Rows = vec![
+        ("agent:reviewer".to_owned(), "Review only.".to_owned()),
+        ("skill:verify".to_owned(), "Check each claim.".to_owned()),
+    ]
+    .into();
+    let start = |agent: AgentId, task: &str| {
+        let mut released: Vec<Released> = (0..rows.len())
+            .map(|at| Released::Start {
+                rows: rows.clone(),
+                at,
+            })
+            .collect();
+        released.push(Released::Prompt {
+            text: task.to_owned(),
+        });
+        (agent, released)
+    };
+    let mut history = History::default();
+    for (agent, released) in [start(AgentId(1), "one"), start(AgentId(2), "two")] {
+        history.release(agent, &released);
+    }
+    let wire = |agent| -> Vec<_> { history.items(agent).iter().map(Item::wire).collect() };
+    let (one, two) = (wire(AgentId(1)), wire(AgentId(2)));
+    assert_eq!(one[..2], two[..2]);
+    assert_ne!(one[2], two[2]);
+    assert_eq!(one[0]["content"], "[agent:reviewer] Review only.");
+    let held = |agent| match history.items(agent).first() {
+        Some(Item::Start(rows, _)) => Some(rows.clone()),
+        _ => None,
+    };
+    assert!(matches!((held(AgentId(1)), held(AgentId(2))),
+            (Some(a), Some(b)) if std::sync::Arc::ptr_eq(&a, &b)));
+}

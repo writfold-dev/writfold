@@ -3,7 +3,7 @@
 //! their site like any other, and their results are recorded and released
 //! the same way.
 use super::{Agent, Engine, Tree};
-use crate::profile::{effect_names, grants_named};
+use crate::profile::{Rows, effect_names, grants_named};
 use crate::{
     event::{Command, Released, View},
     id::{AgentId, CallId},
@@ -328,12 +328,13 @@ impl Engine {
 
     /// A profile's instructions and skills are the child's own context,
     /// before its task (#531).
-    fn start_rows(&mut self, child: AgentId, rows: Vec<(String, String)>, out: &mut Vec<Command>) {
-        for (source, text) in rows {
+    fn start_rows(&mut self, child: AgentId, rows: Rows, out: &mut Vec<Command>) {
+        for (at, (source, text)) in rows.iter().enumerate() {
             if let Some(state) = self.agents.get_mut(&child) {
-                state.released.push(Released::Note {
-                    source: source.clone(),
-                    text: text.clone(),
+                // The child holds the profile's own bytes, not a copy.
+                state.released.push(Released::Start {
+                    rows: rows.clone(),
+                    at,
                 });
             }
             if let Some(skill) = source.strip_prefix("skill:") {
@@ -344,8 +345,8 @@ impl Engine {
             }
             out.push(Command::Show(View::Injected {
                 agent: child,
-                source,
-                text,
+                source: source.clone(),
+                text: text.clone(),
             }));
         }
     }
