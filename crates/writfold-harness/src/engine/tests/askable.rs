@@ -31,6 +31,7 @@ fn question() -> Wanted {
         typed: false,
     };
     Wanted {
+        net: false,
         tool: "ask".into(),
         kind: Kind::Ask,
         subject: q.text.clone(),

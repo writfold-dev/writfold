@@ -36,6 +36,7 @@ fn tree(name: &str) -> Result<PathBuf, String> {
 
 fn call(subject: &str, args: serde_json::Value) -> Call {
     Call {
+        net: false,
         id: CallId(1),
         agent: AgentId::MAIN,
         tool: "search".into(),

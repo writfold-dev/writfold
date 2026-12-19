@@ -294,6 +294,18 @@ fn strings_or_empty(
     }
 }
 
+/// Whether gate `id`, as the repository at `cwd` defines it, declares the
+/// network. Reading a definition runs nothing; any failure is `false`, and
+/// Core refuses an unapproved network at the run in any case.
+pub fn declares_network(kb: &Path, cwd: &Path, id: &str) -> bool {
+    let top = crate::workspace::find_repo(cwd)
+        .ok()
+        .flatten()
+        .map(|repo| repo.work_tree);
+    super::def::find_repository(kb, top.as_deref(), id)
+        .is_ok_and(|d| d.contain.is_some_and(|cover| cover.network))
+}
+
 /// The decision and, when the command runs contained, its guard.
 pub fn guard<'a>(
     request: &'a Request,

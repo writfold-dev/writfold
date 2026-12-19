@@ -338,6 +338,7 @@ impl Engine {
                 args,
             } => {
                 let one = Wanted {
+                    net: false,
                     tool,
                     kind,
                     subject,

@@ -34,6 +34,7 @@ pub fn canonical(call: &Call) -> String {
         &format!("{:?}", call.kind),
         &call.subject,
         &call.args,
+        if call.net { "net" } else { "" },
     ] {
         out.push_str(&format!("{}:{part};", part.len()));
     }
@@ -48,6 +49,7 @@ mod tests {
     #[test]
     fn the_canonical_bytes_name_every_part_of_the_call() {
         let call = |subject: &str, args: &str| Call {
+            net: false,
             id: CallId(1),
             agent: AgentId::MAIN,
             tool: "run".into(),

@@ -106,8 +106,13 @@ pub fn applied(event: &Event) -> Value {
         Event::ModelCalls { agent, calls } => {
             let calls: Vec<Value> = (calls.iter())
                 .map(|want| {
-                    json!({"tool": want.tool, "kind": kind_name(want.kind),
-                           "subject": want.subject, "args": want.args})
+                    let mut one = json!({"tool": want.tool, "kind": kind_name(want.kind),
+                           "subject": want.subject, "args": want.args});
+                    // Only when set, so a call that does not need it reads as before.
+                    if let (true, Value::Object(map)) = (want.net, &mut one) {
+                        map.insert("net".into(), Value::Bool(true));
+                    }
+                    one
                 })
                 .collect();
             json!({"calls": {"agent": agent.0, "calls": calls}})

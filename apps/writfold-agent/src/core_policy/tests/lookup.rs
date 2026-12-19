@@ -131,6 +131,7 @@ fn owes_reads_what_the_stop_would_name_and_spends_nothing() -> TestResult {
     );
     // A call settled and exited 0, but it was not what the rule requires.
     let call = Call {
+        net: false,
         id: writfold_harness::id::CallId(1),
         agent: AgentId::MAIN,
         tool: "read".into(),

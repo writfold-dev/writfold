@@ -116,6 +116,15 @@ impl Tools for CoreTools {
         self.trees.grow(agent, number);
     }
 
+    fn needs_network(
+        &self,
+        agent: writfold_harness::id::AgentId,
+        tool: &str,
+        subject: &str,
+    ) -> bool {
+        tool == "kb" && self.kb.gate_needs_network(agent, subject)
+    }
+
     fn seal(&self, agent: writfold_harness::id::AgentId) -> String {
         self.trees.seal(agent)
     }

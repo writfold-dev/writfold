@@ -19,6 +19,7 @@ fn scratch(name: &str) -> PathBuf {
 
 fn batch(agent: AgentId) -> Event {
     let wanted = |tool: &str, kind, subject: &str, args: &str| Wanted {
+        net: false,
         tool: tool.into(),
         kind,
         subject: subject.into(),
@@ -29,6 +30,12 @@ fn batch(agent: AgentId) -> Event {
         calls: vec![
             wanted("read", Kind::Read, "a.rs", ""),
             wanted("spawn", Kind::Spawn, "reviewer", "review it"),
+            // The host found it needs the network: journaled, so a replay
+            // classifies it as the live session did (#456).
+            Wanted {
+                net: true,
+                ..wanted("kb", Kind::Kb, "gate run fetches", "")
+            },
         ],
     }
 }
@@ -214,6 +221,7 @@ fn every_event_reads_back_as_written() -> TestResult {
         journal.applied(&event)?;
     }
     let call = Call {
+        net: false,
         id: CallId(4),
         agent: AgentId(2),
         tool: "read".into(),
@@ -252,6 +260,7 @@ fn after_a_failed_write_no_intent_is_accepted() -> TestResult {
     let mut journal = FileJournal::open(Path::new("/dev/full"))?;
     assert!(journal.applied(&Event::Tick { now_ms: 1 }).is_err());
     let call = Call {
+        net: false,
         id: CallId(1),
         agent: AgentId::MAIN,
         tool: "read".into(),

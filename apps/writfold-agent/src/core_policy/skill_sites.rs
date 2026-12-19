@@ -198,6 +198,7 @@ impl CorePolicy {
     /// Not a required row: only the agent's own context holds it.
     pub(super) fn record_load(&mut self, agent: u32, id: &str) -> Result<(), String> {
         let load = Call {
+            net: false,
             id: CallId(u64::MAX),
             agent: writfold_harness::id::AgentId(agent),
             tool: "skill".into(),

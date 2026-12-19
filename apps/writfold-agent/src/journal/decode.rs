@@ -132,6 +132,7 @@ fn site(name: &str) -> Result<Site, String> {
 
 fn wanted(v: &Value) -> Result<Wanted, String> {
     Ok(Wanted {
+        net: v.get("net").and_then(Value::as_bool).unwrap_or(false),
         tool: text(v, "tool")?,
         kind: crate::script::kind(&text(v, "kind")?)?,
         subject: text(v, "subject")?,

@@ -17,13 +17,18 @@ impl Driver {
         let requests = std::mem::take(&mut self.requests);
         let replies = ports.model.next_many(&requests);
         for ((agent, _), steps) in requests.iter().zip(replies) {
-            self.replied(*agent, steps);
+            self.replied(*agent, steps, ports.tools);
         }
         Some(Vec::new())
     }
 
     /// One response of the model, as events.
-    pub(super) fn replied(&mut self, agent: crate::id::AgentId, steps: Vec<ModelStep>) {
+    pub(super) fn replied(
+        &mut self,
+        agent: crate::id::AgentId,
+        steps: Vec<ModelStep>,
+        tools: &dyn crate::port::Tools,
+    ) {
         // A failed response runs no call; the calls of one
         // response are one step, in the order written (#523).
         let failed = steps
@@ -41,6 +46,7 @@ impl Driver {
                 } if !failed => {
                     at.get_or_insert(self.queue.len());
                     wanted.push(Wanted {
+                        net: tools.needs_network(agent, &tool, &subject),
                         tool,
                         kind,
                         subject,

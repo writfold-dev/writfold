@@ -83,6 +83,7 @@ impl Engine {
                         kind: want.kind,
                         subject: want.subject,
                         args: want.args,
+                        net: want.net,
                     },
                     outcome: None,
                     refusal: None,

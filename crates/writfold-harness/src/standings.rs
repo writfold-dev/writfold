@@ -101,6 +101,7 @@ pub fn posts(command: &str) -> bool {
 pub fn reach_of(call: &Call) -> Reach {
     match call.kind {
         Kind::Write => Reach::Change,
+        Kind::Kb if call.net => Reach::Network,
         Kind::Shell if flag(&call.args, "outside") => Reach::Outside,
         // A commit or a push typed into `run` is a publish, asked about as
         // one, whatever sandbox rung it also asks for.
@@ -207,6 +208,7 @@ mod tests {
 
     fn call(kind: Kind, subject: &str, args: &str) -> Call {
         Call {
+            net: false,
             id: CallId(1),
             agent: AgentId::MAIN,
             tool: "run".into(),

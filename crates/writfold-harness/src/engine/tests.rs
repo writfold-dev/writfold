@@ -17,6 +17,7 @@ mod children;
 mod compact;
 mod failures;
 mod fleet;
+mod gate_reach;
 mod grants;
 mod mail;
 mod modes;

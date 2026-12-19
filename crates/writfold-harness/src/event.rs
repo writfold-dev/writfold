@@ -19,6 +19,11 @@ pub struct Wanted {
     pub kind: Kind,
     pub subject: String,
     pub args: String,
+    /// The host found the call needs the network, which its tool's name
+    /// and arguments do not say (a gate whose definition declares it).
+    /// Journaled with the call, so a replay classifies it as the live
+    /// session did without reading the definition again.
+    pub net: bool,
 }
 
 /// One approval the operator gave: in force for the session, or spent on
