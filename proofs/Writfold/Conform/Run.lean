@@ -124,4 +124,24 @@ theorem credits_implements (p : native.run.Producer) :
     native.run.credits p ⦃ b => b = Calculus.Run.credits (producerOf p) ⦄ := by
   cases p <;> simp [native.run.credits, Calculus.Run.credits, producerOf]
 
+def doorOf : native.run.Door → Calculus.Run.Door
+  | .Agent => .agent
+  | .Cli => .cli
+
+def shutOf : native.run.Shut → Calculus.Run.Shut
+  | .Undeclared => .undeclared
+  | .Unavailable => .unavailable
+  | .Network => .network
+
+def planOf : native.run.Plan → Calculus.Run.Plan
+  | .Contained n => .contained n
+  | .Open => .open
+  | .Refused w => .refused (shutOf w)
+
+theorem gate_plan_implements (door : native.run.Door) (available declared network approved : Bool) :
+    native.run.gate_plan door available declared network approved ⦃ p =>
+      planOf p = Calculus.Run.gatePlan (doorOf door) available declared network approved ⦄ := by
+  cases door <;> cases available <;> cases declared <;> cases network <;> cases approved <;>
+    simp [native.run.gate_plan, Calculus.Run.gatePlan, doorOf, planOf, shutOf]
+
 end Writfold.Core.Conform

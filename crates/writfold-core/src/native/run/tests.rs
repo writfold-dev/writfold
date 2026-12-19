@@ -130,3 +130,37 @@ fn only_the_gate_credits() {
     assert!(!credits(Producer::Command));
     assert!(!credits(Producer::Tool));
 }
+
+#[test]
+fn a_gate_plan_over_every_input() {
+    for door in [Door::Agent, Door::Cli] {
+        for bits in 0..16u8 {
+            let (available, declared, network, approved) =
+                (bits & 1 != 0, bits & 2 != 0, bits & 4 != 0, bits & 8 != 0);
+            let plan = gate_plan(door, available, declared, network, approved);
+            if door == Door::Agent {
+                assert_ne!(plan, Plan::Open);
+            }
+            match plan {
+                Plan::Open => {
+                    assert_eq!(door, Door::Cli);
+                    assert!(!declared || !available);
+                }
+                Plan::Contained { network: on } => {
+                    assert!(declared && available);
+                    assert_eq!(on, network);
+                    assert!(!on || door == Door::Cli || approved);
+                }
+                Plan::Refused(_) => assert_eq!(door, Door::Agent),
+            }
+        }
+    }
+    assert_eq!(
+        gate_plan(Door::Agent, true, true, true, false),
+        Plan::Refused(Shut::Network)
+    );
+    assert_eq!(
+        gate_plan(Door::Agent, false, false, false, false),
+        Plan::Refused(Shut::Undeclared)
+    );
+}

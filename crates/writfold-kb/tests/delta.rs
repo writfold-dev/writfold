@@ -207,6 +207,7 @@ fn child() -> TestResult {
         json: false,
         now: Some(NOW),
         probe: abort_at,
+        contain: Default::default(),
     };
     request.json = false;
     writfold_kb::run(&request)?;

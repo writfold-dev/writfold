@@ -55,13 +55,15 @@ pub fn place(name: &str) -> Option<Place> {
         "writfold-harness-view" => (Presentation, &["writfold-harness"]),
         // The harness's `kb` tool parses and runs a verb line in process
         // through `writfold-app`, the verbs' library (simplification RFC);
-        // it never depends on the `writfold` application itself.
+        // it never depends on the `writfold` application itself. The `run`
+        // tool shares the containment adapter in `writfold-runtime`.
         "writfold-agent" => (
             Application,
             &[
                 "writfold-core",
                 "writfold-kb",
                 "writfold-app",
+                "writfold-runtime",
                 "writfold-harness",
                 "writfold-harness-view",
             ],

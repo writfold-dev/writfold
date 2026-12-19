@@ -72,6 +72,12 @@ pub(super) fn record<T>(
     finish: impl FnOnce(Done<'_>, Vec<String>) -> Result<T>,
 ) -> Result<T> {
     let (rec, subject, definition) = (t.rec, t.subject, t.definition);
+    // A refusal to contain ends here, before anything is recorded.
+    let guard = super::super::contain::guard(
+        request,
+        definition.contain.as_ref(),
+        (&definition.id, &ws.root),
+    )?;
     let git = tool.admit()?;
     let patterns = definition.patterns();
     let before = observe(&git, ws, subject, &patterns)?;
@@ -89,6 +95,7 @@ pub(super) fn record<T>(
             t.record.map(|(_, a)| a.id.as_str()),
             t.base.map(|b| b.commit.as_str()),
         ),
+        guard.as_ref(),
     );
     save_tails(&local, &evaluation)?;
     let gathered = retain::gather(&artifacts, &definition.retain);

@@ -26,6 +26,7 @@ fn request(cwd: &Path, verb: Verb) -> Request {
         json: false,
         now: Some(NOW),
         probe: writfold_kb::write::no_probe,
+        contain: Default::default(),
     }
 }
 

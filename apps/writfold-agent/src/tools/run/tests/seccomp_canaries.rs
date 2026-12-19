@@ -10,7 +10,7 @@ fn sandboxed(name: &str, line: &str) -> Result<(Status, String), String> {
 
 #[test]
 fn a_denied_system_call_fails_with_eperm_in_the_sandbox() -> TestResult {
-    if !contained() || seccomp::denied().is_none() {
+    if !contained() || writfold_runtime::contain::seccomp::denied().is_none() {
         return Ok(());
     }
     let (_, here) = sandboxed("seccomp-has", "command -v python3 || echo none")?;

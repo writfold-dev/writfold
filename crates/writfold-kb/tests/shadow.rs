@@ -55,6 +55,7 @@ fn child() -> TestResult {
         json: false,
         now: Some(support::NOW),
         probe: writfold_kb::write::no_probe,
+        contain: Default::default(),
     };
     match writfold_kb::run(&request) {
         Err(error) => println!("shadow: {error}"),

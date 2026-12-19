@@ -205,6 +205,16 @@ pub struct Roots {
 }
 
 impl Roots {
+    /// What the shared sandbox binds.
+    pub fn tools(&self) -> writfold_runtime::contain::Tools {
+        writfold_runtime::contain::Tools {
+            bind: self.bind.clone(),
+            masked: self.masked.clone(),
+            path: self.path.clone(),
+            env: self.env.clone(),
+        }
+    }
+
     /// Resolve `declared` for a session in `tree`: refuse a root that is
     /// the home folder, the file system's root or contains the tree; skip
     /// one that does not exist on this machine.

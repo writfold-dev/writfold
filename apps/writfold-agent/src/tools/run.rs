@@ -15,7 +15,6 @@ mod args;
 mod inventory;
 mod keep;
 mod sandbox;
-mod seccomp;
 pub mod stops;
 
 use super::retain::Retained;
@@ -462,7 +461,7 @@ fn opened() -> String {
 /// What the sandbox is, and is not, stated with every result that ran a
 /// command (#536): what contains it, and that the kernel is still trusted.
 fn containment() -> String {
-    match seccomp::denied() {
+    match writfold_runtime::contain::seccomp::denied() {
         Some(count) => format!(
             "contained by namespaces, a read-only file system and a seccomp denylist of {count} system calls (a denied call fails with EPERM); the kernel is still trusted\n"
         ),

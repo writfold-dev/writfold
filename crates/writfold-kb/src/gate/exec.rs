@@ -3,6 +3,7 @@
 //! `WRITFOLD_GATE` and `WRITFOLD_GATE_ARTIFACTS`, stdin at end of file, a
 //! timeout, and the last bytes of stdout and stderr kept. The process group
 //! is supervised by the runtime: nothing it starts outlives it.
+use super::contain::Guard;
 use super::def::Definition;
 use super::places::{Places, expand};
 use std::path::Path;
@@ -25,6 +26,9 @@ pub struct Evaluation {
     pub timed_out: bool,
     /// Why the command could not be started or supervised.
     pub error: Option<String>,
+    /// Whether the command ran in the sandbox ([`super::contain`], #456);
+    /// `None` when no command ran.
+    pub contained: Option<bool>,
     pub duration_ms: u64,
     pub stdout: Tail,
     pub stderr: Tail,
@@ -38,7 +42,7 @@ pub fn execute(
     workdir: &str,
     timeout_seconds: u64,
     top: &Path,
-    places: &Places<'_>,
+    (places, guard): (&Places<'_>, Option<&Guard<'_>>),
 ) -> Evaluation {
     let started = std::time::Instant::now();
     let failed = |why: String| Evaluation {
@@ -47,6 +51,7 @@ pub fn execute(
         signal: None,
         timed_out: false,
         error: Some(why),
+        contained: Some(false),
         duration_ms: millis(started.elapsed()),
         stdout: Tail::default(),
         stderr: Tail::default(),
@@ -64,22 +69,26 @@ pub fn execute(
     } else {
         program.into()
     };
-    let mut command = Command::new(program);
-    command
-        .args(args)
-        .current_dir(&dir)
-        .env("WRITFOLD_GATE", gate)
-        .env("WRITFOLD_GATE_DIR", places.gate);
+    let mut vars: Vec<(&str, String)> = vec![
+        ("WRITFOLD_GATE", gate.to_owned()),
+        ("WRITFOLD_GATE_DIR", places.gate.display().to_string()),
+    ];
     if let Some(artifacts) = places.artifacts {
-        command.env("WRITFOLD_GATE_ARTIFACTS", artifacts);
+        vars.push(("WRITFOLD_GATE_ARTIFACTS", artifacts.display().to_string()));
     }
-    match places.record {
-        Some(record) => command.env(crate::matching::listing::RECORD_VAR, record),
-        None => command.env_remove(crate::matching::listing::RECORD_VAR),
-    };
+    if let Some(record) = places.record {
+        vars.push((crate::matching::listing::RECORD_VAR, record.to_owned()));
+    }
     if let Some(candidate) = places.candidate {
-        command.env("WRITFOLD_CANDIDATE", candidate);
+        vars.push(("WRITFOLD_CANDIDATE", candidate.display().to_string()));
     }
+    let mut command = match guard {
+        None => open(&program, args, &dir, &vars, places),
+        Some(guard) => match sandboxed(guard, (&program, args), (top, &dir), &vars, places) {
+            Ok(command) => command,
+            Err(why) => return failed(why),
+        },
+    };
     let limits = TailLimits {
         tail: TAIL,
         timeout: Duration::from_secs(timeout_seconds),
@@ -102,6 +111,7 @@ pub fn execute(
                 signal,
                 timed_out,
                 error: None,
+                contained: Some(guard.is_some()),
                 duration_ms: millis(done.elapsed),
                 stdout: done.stdout,
                 stderr: done.stderr,
@@ -121,6 +131,7 @@ pub fn run(
     top: &Path,
     artifacts: &Path,
     (record, base): (Option<&str>, Option<&str>),
+    guard: Option<&Guard<'_>>,
 ) -> Evaluation {
     let places = Places {
         gate: &d.dir,
@@ -130,7 +141,14 @@ pub fn run(
         base,
         record,
     };
-    execute(&d.id, &d.argv, &d.workdir, d.timeout_seconds, top, &places)
+    execute(
+        &d.id,
+        &d.argv,
+        &d.workdir,
+        d.timeout_seconds,
+        top,
+        (&places, guard),
+    )
 }
 
 /// Run a candidate gate's definition against the payload file
@@ -148,5 +166,72 @@ pub fn run_on_candidate(
         base: None,
         record: None,
     };
-    execute(&d.id, &d.argv, &d.workdir, d.timeout_seconds, root, &places)
+    execute(
+        &d.id,
+        &d.argv,
+        &d.workdir,
+        d.timeout_seconds,
+        root,
+        (&places, None),
+    )
+}
+
+/// The command as it always ran: the user's environment plus the gate's
+/// variables.
+fn open(
+    program: &std::path::Path,
+    args: &[String],
+    dir: &Path,
+    vars: &[(&str, String)],
+    places: &Places<'_>,
+) -> Command {
+    let mut command = Command::new(program);
+    command.args(args).current_dir(dir);
+    for (name, value) in vars {
+        command.env(name, value);
+    }
+    if places.record.is_none() {
+        command.env_remove(crate::matching::listing::RECORD_VAR);
+    }
+    command
+}
+
+/// The command in the sandbox: the tree read-only, its declared outputs and
+/// `{artifacts}` writable, and a clean environment.
+fn sandboxed(
+    guard: &Guard<'_>,
+    (program, args): (&std::path::Path, &[String]),
+    (top, dir): (&Path, &Path),
+    vars: &[(&str, String)],
+    places: &Places<'_>,
+) -> Result<Command, String> {
+    let mut writable = super::contain::outputs(top, guard.cover)?;
+    let artifacts = places
+        .artifacts
+        .map(std::fs::canonicalize)
+        .transpose()
+        .map_err(|e| e.to_string())?;
+    writable.extend(artifacts);
+    let argv: Vec<String> = std::iter::once(program.display().to_string())
+        .chain(args.iter().cloned())
+        .collect();
+    let env: Vec<(String, String)> = vars
+        .iter()
+        .map(|(n, v)| ((*n).to_owned(), v.clone()))
+        .collect();
+    let top = std::fs::canonicalize(top).map_err(|e| e.to_string())?;
+    Ok(writfold_runtime::contain::command(
+        &writfold_runtime::contain::Spec {
+            tree: &top,
+            kb: guard.kb,
+            write: false,
+            network: guard.network,
+            more: &Default::default(),
+            outputs: &writable,
+            tools: guard.tools,
+            cwd: dir,
+            env: &env,
+            argv: &argv,
+        },
+    ))
 }

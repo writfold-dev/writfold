@@ -21,6 +21,10 @@
 //!   even if the inventory is incomplete.
 //! - `clean_needs_complete`: a command is reported as having changed
 //!   nothing only from a complete inventory.
+//! - `agent_never_open`, `open_only_for_the_command_line`,
+//!   `contained_needs_cover`, `network_needs_approval`: a gate's command
+//!   started through the agent is contained, with the network only when
+//!   declared and approved; the command line contains when it can.
 //! - `run_never_credits`: a command's outcome is never gate credit; only
 //!   Core's own gate path records a receipt.
 use super::grants::{self, Effect, Grants};
@@ -161,6 +165,75 @@ pub fn attribute(changes: &[Landed], complete: bool, write: bool) -> Attribution
         Attribution::Clean
     } else {
         Attribution::Changed(changes.len())
+    }
+}
+
+/// Which door a gate's command is started from.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Door {
+    /// The harness's `kb` tool: an agent asked for it.
+    Agent,
+    /// `writfold kb gate run` as an operator (or another tool, such as
+    /// Claude Code) types it.
+    Cli,
+}
+
+/// Why a gate's command may not start through the agent's door.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Shut {
+    /// The gate declares no `outputs`, so what it may write is not known.
+    Undeclared,
+    /// Containment is not available on this machine.
+    Unavailable,
+    /// The gate declares the network and the operator has not approved it.
+    Network,
+}
+
+/// How a gate's command is started.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Plan {
+    /// In the sandbox: the tree read-only, the gate's declared outputs
+    /// writable, the network only when `network`.
+    Contained {
+        network: bool,
+    },
+    /// As before, uncontained, and the receipt records `contained = false`.
+    Open,
+    Refused(Shut),
+}
+
+/// How a gate's command starts (#456). `declared` says the definition
+/// names its `outputs`; `network` says it declares the network; `approved`
+/// says the operator approved that network for this call. The agent's door
+/// never starts a command uncontained; the command-line door contains when
+/// it can and otherwise runs the gate as it always did, said on the receipt.
+pub fn gate_plan(
+    door: Door,
+    available: bool,
+    declared: bool,
+    network: bool,
+    approved: bool,
+) -> Plan {
+    match door {
+        Door::Agent => {
+            if !declared {
+                return Plan::Refused(Shut::Undeclared);
+            }
+            if !available {
+                return Plan::Refused(Shut::Unavailable);
+            }
+            if network && !approved {
+                return Plan::Refused(Shut::Network);
+            }
+            Plan::Contained { network }
+        }
+        Door::Cli => {
+            if declared && available {
+                Plan::Contained { network }
+            } else {
+                Plan::Open
+            }
+        }
     }
 }
 

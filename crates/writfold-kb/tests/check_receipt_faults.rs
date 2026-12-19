@@ -85,6 +85,7 @@ fn request(kb: &Path) -> Request {
         json: false,
         now: Some(NOW),
         probe: abort_at,
+        contain: Default::default(),
     }
 }
 

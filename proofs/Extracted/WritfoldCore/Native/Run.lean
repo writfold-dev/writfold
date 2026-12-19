@@ -6,6 +6,7 @@ public import Extracted.WritfoldCore.Guard.Types
 public import Extracted.WritfoldCore.Native.Grants
 public import Extracted.WritfoldCore.Native.Grants.Types
 public import Extracted.WritfoldCore.Native.Run.Types
+public import Extracted.WritfoldCore.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -25,7 +26,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::run::Reach]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 67:0-72:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 71:0-76:1
     Visibility: public -/
 structure native.run.Reach where
   write : Bool
@@ -34,7 +35,7 @@ structure native.run.Reach where
   outside : Bool
 
 /-- [writfold_core::native::run::admit]:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 77:0-120:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 81:0-124:1
     Visibility: public -/
 def native.run.admit
   (worker : native.run.Worker) (held : native.grants.Grants)
@@ -342,7 +343,7 @@ def native.run.admit
     else ok (native.run.Admission.Refused native.run.Barred.NoShell)
 
 /-- [writfold_core::native::run::attribute]: loop body 0:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 146:4-165:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 150:4-169:1
     Visibility: public -/
 @[rust_loop_body]
 def native.run.attribute_loop.body
@@ -374,7 +375,7 @@ def native.run.attribute_loop.body
     else ok (done native.run.Attribution.Unknown)
 
 /-- [writfold_core::native::run::attribute]: loop 0:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 146:4-165:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 150:4-169:1
     Visibility: public -/
 @[rust_loop]
 def native.run.attribute_loop
@@ -387,7 +388,7 @@ def native.run.attribute_loop
     i
 
 /-- [writfold_core::native::run::attribute]:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 144:0-165:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 148:0-169:1
     Visibility: public -/
 @[reducible]
 def native.run.attribute
@@ -396,8 +397,38 @@ def native.run.attribute
   := do
   native.run.attribute_loop changes complete write 0#usize
 
+/-- [writfold_core::native::run::gate_plan]:
+    Source: 'crates/writfold-core/src/native/run.rs', lines 210:0-238:1
+    Visibility: public -/
+def native.run.gate_plan
+  (door : native.run.Door) (available : Bool) (declared : Bool)
+  (network : Bool) (approved : Bool) :
+  Result native.run.Plan
+  := do
+  match door with
+  | native.run.Door.Agent =>
+    if declared
+    then
+      if available
+      then
+        if network
+        then
+          if approved
+          then ok (native.run.Plan.Contained network)
+          else ok (native.run.Plan.Refused native.run.Shut.Network)
+        else ok (native.run.Plan.Contained network)
+      else ok (native.run.Plan.Refused native.run.Shut.Unavailable)
+    else ok (native.run.Plan.Refused native.run.Shut.Undeclared)
+  | native.run.Door.Cli =>
+    if declared
+    then
+      if available
+      then ok (native.run.Plan.Contained network)
+      else ok native.run.Plan.Open
+    else ok native.run.Plan.Open
+
 /-- [writfold_core::native::run::credits]:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 179:0-184:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 252:0-257:1
     Visibility: public -/
 def native.run.credits (origin : native.run.Producer) : Result Bool := do
   match origin with

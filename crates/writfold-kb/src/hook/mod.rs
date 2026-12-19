@@ -211,6 +211,7 @@ fn verb(ws: &Workspace, cwd: &Path, now: i64, verb: Verb, budget: usize) -> Opti
         json: false,
         now: Some(now),
         probe: crate::write::no_probe,
+        contain: Default::default(),
     };
     crate::run(&request)
         .ok()

@@ -133,6 +133,7 @@ impl Project {
             json: false,
             now: None,
             probe: kb::write::no_probe,
+            contain: Default::default(),
         };
         match kb::run(&request) {
             Ok(out) => {

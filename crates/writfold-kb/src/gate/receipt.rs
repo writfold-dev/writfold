@@ -152,6 +152,13 @@ pub fn bytes(f: &Facts<'_>) -> Vec<u8> {
     if let (false, Some(command)) = (d.unknown_exit.is_empty(), value.get_mut("command")) {
         command["unknown_exit"] = json!(d.unknown_exit);
     }
+    if let (Some(contained), Some(command)) = (e.contained, value.get_mut("command")) {
+        command["contained"] = json!(contained);
+        if let Some(cover) = &d.contain {
+            command["outputs"] = json!(cover.outputs);
+            command["network"] = json!(cover.network);
+        }
+    }
     if let Some(base) = f.base {
         value["base"] = json!({"given": base.given, "commit": base.commit});
     }
@@ -212,6 +219,11 @@ pub struct Receipt {
     pub premises: Vec<crate::plan::premise::Recorded>,
     /// The change base it recorded (#507); `None` when it recorded none.
     pub base: Option<super::base::Pinned>,
+    /// Whether its command ran in the sandbox (#456); `None` when the
+    /// receipt does not say.
+    pub contained: Option<bool>,
+    /// The outputs and network its definition declared, as recorded.
+    pub cover: Option<super::contain::Cover>,
 }
 
 impl Receipt {
@@ -398,6 +410,8 @@ pub fn parse(text: &str, run: &str, name: &str) -> Result<Receipt, String> {
         record: record_of(&value)?,
         premises: crate::plan::premise::parse(&value)?,
         base: base_of(&value)?,
+        contained: at(&value, &["command", "contained"]).and_then(Value::as_bool),
+        cover: super::contain::cover_of(&value)?,
     })
 }
 

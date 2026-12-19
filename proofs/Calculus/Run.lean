@@ -138,6 +138,71 @@ theorem clean_needs_complete (changes : List Landed) (complete write : Bool)
   · rename_i _ hc hn; exact ⟨by simpa using hc, hn⟩
   · cases h
 
+/-- Which door a gate's command is started from. -/
+inductive Door where
+  | agent | cli
+  deriving DecidableEq
+
+inductive Shut where
+  | undeclared | unavailable | network
+  deriving DecidableEq
+
+inductive Plan where
+  | contained (network : Bool)
+  | open
+  | refused (why : Shut)
+  deriving DecidableEq
+
+/-- How a gate's command starts. -/
+def gatePlan (door : Door) (available declared network approved : Bool) : Plan :=
+  match door with
+  | .agent =>
+    if declared = false then .refused .undeclared
+    else if available = false then .refused .unavailable
+    else if network ∧ approved = false then .refused .network
+    else .contained network
+  | .cli => if declared ∧ available then .contained network else .open
+
+/-- The agent's door never starts a command uncontained. -/
+theorem agent_never_open (available declared network approved : Bool) :
+    gatePlan .agent available declared network approved ≠ .open := by
+  cases available <;> cases declared <;> cases network <;> cases approved <;> simp [gatePlan]
+
+/-- A command starts uncontained only through the command line, and only
+when the gate declares no outputs or containment is not available. -/
+theorem open_only_for_the_command_line (door : Door) (available declared network approved : Bool)
+    (h : gatePlan door available declared network approved = .open) :
+    door = .cli ∧ (declared = false ∨ available = false) := by
+  cases door <;> cases available <;> cases declared <;> cases network <;> cases approved <;>
+    simp_all [gatePlan]
+
+/-- A contained command has declared outputs and containment that works. -/
+theorem contained_needs_cover (door : Door) (available declared network approved : Bool) (n : Bool)
+    (h : gatePlan door available declared network approved = .contained n) :
+    declared = true ∧ available = true ∧ n = network := by
+  cases door <;> cases available <;> cases declared <;> cases network <;> cases approved <;>
+    simp_all [gatePlan]
+
+/-- The network is on only when the gate declares it, and, through the
+agent's door, the operator approved it. -/
+theorem network_needs_approval (door : Door) (available declared network approved : Bool)
+    (h : gatePlan door available declared network approved = .contained true) :
+    network = true ∧ (door = .cli ∨ approved = true) := by
+  cases door <;> cases available <;> cases declared <;> cases network <;> cases approved <;>
+    simp_all [gatePlan]
+
+/-- A refusal is the agent's door. -/
+theorem refused_only_for_the_agent (door : Door) (available declared network approved : Bool) (w : Shut)
+    (h : gatePlan door available declared network approved = .refused w) : door = .agent := by
+  cases door <;> cases available <;> cases declared <;> cases network <;> cases approved <;>
+    simp_all [gatePlan]
+
+/-- The command line contains whenever it can. -/
+theorem command_line_contains_when_it_can (available declared network approved : Bool)
+    (hd : declared = true) (ha : available = true) :
+    gatePlan .cli available declared network approved = .contained network := by
+  simp [gatePlan, hd, ha]
+
 /-- Who produced an outcome. -/
 inductive Producer where
   | gate | command | tool

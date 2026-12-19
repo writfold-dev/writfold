@@ -94,6 +94,9 @@ pub struct Definition {
     /// `retain`: files the command writes into `{artifacts}` to keep with
     /// the receipt ([`super::retain`]); empty when not written.
     pub retain: Vec<String>,
+    /// `outputs` and `network`: what the command may write and reach, so it
+    /// runs contained ([`super::contain`], #456); `None` when not declared.
+    pub contain: Option<super::contain::Cover>,
     /// `premises`: the KB records the check is about, sorted
     /// ([`super::premises`], #326); empty when not written.
     pub premises: Vec<String>,
@@ -208,6 +211,7 @@ pub fn digest(d: &Definition) -> String {
     canonical.push_str(&super::premises::canonical(&d.premises));
     canonical.push_str(&super::base::canonical(d.base.as_deref()));
     canonical.push_str(&super::inputs::canonical(&d.inputs));
+    canonical.push_str(&super::contain::canonical(d.contain.as_ref()));
     format!(
         "sha256:{}",
         crate::index::hex(&Sha256::digest(canonical.as_bytes()))

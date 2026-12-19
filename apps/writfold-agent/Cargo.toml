@@ -16,6 +16,7 @@ layer = "application"
 writfold-core = { path = "../../crates/writfold-core" }
 writfold-kb = { path = "../../crates/writfold-kb" }
 writfold-app = { path = "../../crates/writfold-app" }
+writfold-runtime = { path = "../../crates/writfold-runtime" }
 writfold-harness = { path = "../../crates/writfold-harness" }
 writfold-harness-view = { path = "../../crates/writfold-harness-view" }
 clap.workspace = true

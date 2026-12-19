@@ -447,6 +447,15 @@ mutants = ["run-readonly-runs", "run-open-without-approval", "run-ignores-approv
 [[claim]]
 crate = "writfold-core"
 file = "crates/writfold-core/src/native/run.rs"
+function = "gate_plan"
+lean = "writfold_core.native.run.gate_plan"
+theorems = ["Writfold.Core.Conform.gate_plan_implements"]
+total = "Writfold.Core.Conform.gate_plan_implements"
+mutants = ["run-gate-agent-opens", "run-gate-network-unapproved", "run-gate-cli-skips-cover"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/run.rs"
 function = "attribute"
 lean = "writfold_core.native.run.attribute"
 theorems = ["Writfold.Core.Conform.attribute_implements"]
