@@ -171,3 +171,86 @@ fn an_mcp_server_may_be_named_only_by_the_operators_own_file() {
         "{refused}"
     );
 }
+
+#[test]
+fn the_web_allowlist_is_the_operators_met_with_the_projects() {
+    let home = scratch("web-home");
+    file(
+        &home,
+        ".config/writfold/harness.toml",
+        "[web]\nallow = [\"https://example.org\", \"https://docs.example.org/\", \"HTTPS://Other.ORG:443\"]\n",
+    );
+    let none = for_session(&[], Some(&home)).unwrap_or_default();
+    assert_eq!(
+        none.web_operator,
+        [
+            "https://example.org",
+            "https://docs.example.org",
+            "https://other.org"
+        ]
+    );
+    assert_eq!(none.web_project, None);
+    assert!(none.web_allowed("https://example.org"));
+
+    let project = scratch("web-project");
+    let narrowing = file(
+        &project,
+        ".writfold/harness.toml",
+        "[web]\nallow = [\"https://example.org\", \"https://evil.org\"]\n",
+    );
+    let got = for_session(&[narrowing], Some(&home)).unwrap_or_default();
+    assert_eq!(
+        got.web_project,
+        Some(vec![
+            "https://example.org".into(),
+            "https://evil.org".into()
+        ])
+    );
+    assert!(got.web_allowed("https://example.org"));
+    assert!(
+        !got.web_allowed("https://docs.example.org"),
+        "the project removed it"
+    );
+    assert!(
+        !got.web_allowed("https://evil.org"),
+        "the project cannot add one"
+    );
+
+    let nothing = scratch("web-nobody");
+    let alone = file(
+        &nothing,
+        ".writfold/harness.toml",
+        "[web]\nallow = [\"https://example.org\"]\n",
+    );
+    let got = for_session(&[alone], None).unwrap_or_default();
+    assert!(
+        !got.web_allowed("https://example.org"),
+        "no operator list, no web"
+    );
+}
+
+#[test]
+fn a_web_list_entry_must_be_an_origin_and_a_project_cannot_hold_web() {
+    let home = scratch("web-bad");
+    file(
+        &home,
+        ".config/writfold/harness.toml",
+        "[web]\nallow = [\"https://example.org/docs\"]\n",
+    );
+    let refused = for_session(&[], Some(&home)).err().unwrap_or_default();
+    assert!(
+        refused.contains("line 3") && refused.contains("is not an origin"),
+        "{refused}"
+    );
+    let project = scratch("web-held");
+    let theirs = file(
+        &project,
+        ".writfold/harness.toml",
+        "[effects]\nweb = \"held\"\n",
+    );
+    let refused = for_session(&[theirs], None).err().unwrap_or_default();
+    assert!(
+        refused.contains("only the operator's own file may hold"),
+        "{refused}"
+    );
+}

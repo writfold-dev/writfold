@@ -27,6 +27,8 @@ pub enum Reach {
     Deliver,
     /// Posting a delivery candidate.
     Publish,
+    /// Fetching a web page through the crawler's fetch path (#677).
+    Web,
 }
 
 impl Reach {
@@ -40,6 +42,7 @@ impl Reach {
             Reach::Outside => "running outside the sandbox",
             Reach::Deliver => "delivery",
             Reach::Publish => "publishing",
+            Reach::Web => "fetching a web page",
         }
     }
 
@@ -53,6 +56,7 @@ impl Reach {
             Reach::Outside => "outside",
             Reach::Deliver => "deliver",
             Reach::Publish => "publish",
+            Reach::Web => "web",
         }
     }
 
@@ -62,7 +66,9 @@ impl Reach {
             Reach::Observe => Class::Observe,
             Reach::Change => Class::Change,
             Reach::Outside => Class::Outside,
-            Reach::Network | Reach::Folders | Reach::Deliver | Reach::Publish => Class::Reach,
+            Reach::Network | Reach::Folders | Reach::Deliver | Reach::Publish | Reach::Web => {
+                Class::Reach
+            }
         }
     }
 }
@@ -112,6 +118,7 @@ pub fn reach_of(call: &Call) -> Reach {
         Kind::Shell => Reach::Change,
         Kind::Deliver => Reach::Deliver,
         Kind::Publish => Reach::Publish,
+        Kind::Web => Reach::Web,
         Kind::Read | Kind::Kb | Kind::Skill | Kind::Spawn | Kind::Mail | Kind::Ask => {
             Reach::Observe
         }
@@ -123,7 +130,7 @@ pub fn reach_of(call: &Call) -> Reach {
 pub fn above_standing(call: &Call) -> bool {
     matches!(
         reach_of(call),
-        Reach::Network | Reach::Folders | Reach::Outside
+        Reach::Network | Reach::Folders | Reach::Outside | Reach::Web
     )
 }
 
@@ -142,7 +149,14 @@ pub struct Standings {
     pub folders: Standing,
     pub deliver: Standing,
     pub publish: Standing,
+    pub web: Standing,
     pub outside: Standing,
+    /// The origins the operator's own file lets `web` reach (`[web] allow`).
+    /// Empty: no web at all (#677).
+    pub web_operator: Vec<String>,
+    /// The origins a project's files list, met together; `None` when no
+    /// project file names a list. A project can only remove an origin.
+    pub web_project: Option<Vec<String>>,
     /// The MCP servers the operator's own file names (#469): a server's
     /// name and its command, so the box can say what a publish starts.
     /// Never the environment it is given.
@@ -166,6 +180,9 @@ impl Default for Standings {
             folders: Standing::Held,
             deliver: Standing::Held,
             publish: Standing::Held,
+            web: Standing::Held,
+            web_operator: Vec::new(),
+            web_project: None,
             servers: Vec::new(),
             outside: Standing::Ask,
             never_outside: Vec::new(),
@@ -185,8 +202,20 @@ impl Standings {
             Reach::Folders => self.folders,
             Reach::Deliver => self.deliver,
             Reach::Publish => self.publish,
+            Reach::Web => self.web,
             Reach::Outside => self.outside,
         }
+    }
+
+    /// Whether `origin` may be fetched (#677): the operator lists it and the
+    /// project, if it lists any, lists it too (Core's `native::web::allowed`,
+    /// proved). With no operator list there is no web.
+    pub fn web_allowed(&self, origin: &str) -> bool {
+        let held = |list: &[String]| list.iter().any(|entry| entry == origin);
+        writfold_core::native::web::allowed(
+            held(&self.web_operator),
+            self.web_project.as_deref().map(held),
+        )
     }
 
     /// Whether a project says this command never runs outside the sandbox.

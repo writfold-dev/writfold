@@ -1,5 +1,6 @@
 //! The approvals the operator can see and end (`/approvals`, #547): what
 //! is in force, what was given once, and a revoke of one in force.
+pub(super) mod web_cover;
 use super::Engine;
 use crate::{
     event::{Command, View},

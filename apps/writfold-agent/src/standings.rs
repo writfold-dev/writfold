@@ -13,7 +13,9 @@ use writfold_core::native::approval::{Standing, effective, project_ok};
 use writfold_harness::standings::Standings;
 
 /// The effects a file may name.
-const EFFECTS: [&str; 6] = ["read", "change", "network", "folders", "deliver", "publish"];
+const EFFECTS: [&str; 7] = [
+    "read", "change", "network", "folders", "deliver", "publish", "web",
+];
 
 fn standing_of(word: &str) -> Standing {
     match word {
@@ -33,6 +35,9 @@ pub fn defaults() -> Standings {
         folders: Standing::Ask,
         deliver: Standing::Ask,
         publish: Standing::Ask,
+        web: Standing::Ask,
+        web_operator: Vec::new(),
+        web_project: None,
         servers: Vec::new(),
         outside: Standing::Ask,
         never_outside: Vec::new(),
@@ -48,6 +53,7 @@ fn slot<'a>(standings: &'a mut Standings, name: &str) -> Option<&'a mut Standing
         "folders" => Some(&mut standings.folders),
         "deliver" => Some(&mut standings.deliver),
         "publish" => Some(&mut standings.publish),
+        "web" => Some(&mut standings.web),
         "outside" => Some(&mut standings.outside),
         _ => None,
     }
@@ -60,6 +66,23 @@ fn read(file: &Path) -> Result<Option<Declared>, String> {
             .map_err(|why| format!("{}: {why}", file.display())),
         Err(_) => Ok(None),
     }
+}
+
+/// The origins a `[web] allow` list names, each in its one spelling.
+fn web_origins(list: &[String]) -> Result<Vec<String>, String> {
+    list.iter()
+        .map(|entry| {
+            let bare = entry.trim_end_matches('/');
+            let tail = bare.split_once("://").map_or("", |(_, rest)| rest);
+            let plain = !tail.contains(['/', '?', '#']);
+            match writfold_harness::web::origin_of(bare) {
+                Some(origin) if plain => Ok(origin),
+                _ => Err(format!(
+                    "`{entry}` is not an origin: write https://host or https://host:port, nothing after it"
+                )),
+            }
+        })
+        .collect()
 }
 
 /// Apply one file's `[effects]`. `own` is the operator's file.
@@ -85,6 +108,19 @@ fn apply(
                 command: s.command.clone(),
             })
             .collect();
+    }
+    if let Some((list, line)) = &declared.web_allow {
+        let origins =
+            web_origins(list).map_err(|why| format!("{}: line {line}: {why}", file.display()))?;
+        if own {
+            standings.web_operator = origins;
+        } else {
+            // A project can only remove an origin: its lists are met together.
+            standings.web_project = Some(match standings.web_project.take() {
+                None => origins,
+                Some(held) => held.into_iter().filter(|o| origins.contains(o)).collect(),
+            });
+        }
     }
     if let Some((wait, line)) = declared.ask_wait {
         let problem = |why: &str| format!("{}: line {line}: {why}", file.display());

@@ -19,6 +19,8 @@ pub enum Kind {
     Mail,
     Deliver,
     Publish,
+    /// A web page fetched by the host through the crawler's fetch path (#677).
+    Web,
     /// A question to the operator (`ask`, #549). It has no adapter: the
     /// operator is its worker and the engine its host.
     Ask,
@@ -33,7 +35,7 @@ impl Kind {
             Kind::Shell | Kind::Kb | Kind::Publish => "shell",
             Kind::Skill => "skill",
             Kind::Spawn => "spawn",
-            Kind::Mail | Kind::Deliver | Kind::Ask => "tool",
+            Kind::Mail | Kind::Deliver | Kind::Ask | Kind::Web => "tool",
         }
     }
 }
@@ -225,6 +227,7 @@ mod tests {
             Kind::Ask,
             Kind::Deliver,
             Kind::Publish,
+            Kind::Web,
         ];
         for kind in kinds {
             assert!(

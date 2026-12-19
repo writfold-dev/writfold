@@ -39,6 +39,9 @@ pub struct Declared {
     /// `[mcp.NAME]`: the servers the host may start to publish (#469). Only
     /// the operator's own file may name one.
     pub mcp: Vec<crate::mcp::Server>,
+    /// `[web] allow`: the origins `web` may fetch, as the file wrote them,
+    /// and the line (#677).
+    pub web_allow: Option<(Vec<String>, usize)>,
 }
 
 impl Declared {
@@ -107,6 +110,7 @@ pub fn parse(text: &str) -> Result<Declared, String> {
                 "effects" => "effects",
                 "outside" => "outside",
                 "ask" => "ask",
+                "web" => "web",
                 other => return Err(at(&format!("`[{other}]` is not a table of this file"))),
             };
             continue;
@@ -141,6 +145,9 @@ pub fn parse(text: &str) -> Result<Declared, String> {
                     return Err(at("no `[mcp.NAME]` above"));
                 };
                 server.set(key, items);
+            }
+            ("web", "allow") => {
+                declared.web_allow = Some((strings(value).map_err(|why| at(&why))?, n + 1));
             }
             ("outside", "never") => declared.never = strings(value).map_err(|why| at(&why))?,
             _ => return Err(at(&format!("`{key}` is not read here"))),
