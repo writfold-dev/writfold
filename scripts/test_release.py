@@ -562,9 +562,9 @@ class Assets(unittest.TestCase):
         (self.dir / self.release.release_files()[-1]).write_text("x")
         self.assertTrue(self.release.built_in(self.dir))
 
-    def test_static_means_no_interpreter_and_no_dynamic_section(self):
-        for name, body, want in (("static", elf(1, 1), True), ("interp", elf(3, 1), False),
-                                 ("dynamic", elf(1, 2), False), ("script", b"#!/bin/sh\n" + bytes(80), False),
+    def test_static_means_no_program_interpreter(self):
+        for name, body, want in (("static", elf(1, 1), True), ("static-pie", elf(1, 2), True),
+                                 ("interp", elf(3, 1), False), ("dynamic", elf(3, 2), False), ("script", b"#!/bin/sh\n" + bytes(80), False),
                                  ("short", b"\x7fELF", False)):
             path = self.dir / name
             path.write_bytes(body)

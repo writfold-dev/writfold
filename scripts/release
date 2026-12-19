@@ -365,8 +365,9 @@ def built_in(out: Path) -> bool:
 
 
 def is_static(binary: Path) -> bool:
-    """A 64-bit little-endian ELF executable with no program interpreter and no dynamic
-    section: it runs on any Linux kernel without a libc of its own on the machine."""
+    """A 64-bit little-endian ELF executable with no program interpreter: it needs no
+    libc or loader on the machine. (A static-pie binary, what musl builds, has a dynamic
+    section it relocates itself with, so that alone does not make it dynamic.)"""
     head = binary.read_bytes()[:64]
     if len(head) < 64 or head[:4] != b"\x7fELF" or head[4] != 2 or head[5] != 1:
         return False
@@ -375,7 +376,7 @@ def is_static(binary: Path) -> bool:
         handle.seek(phoff)
         table = handle.read(phentsize * phnum)
     kinds = {int.from_bytes(table[i * phentsize:i * phentsize + 4], "little") for i in range(phnum)}
-    return not kinds & {2, 3}   # PT_DYNAMIC, PT_INTERP
+    return 3 not in kinds   # PT_INTERP
 
 
 def smoke(binary: Path, version: str, *helps: list[str]) -> str:
