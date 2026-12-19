@@ -398,15 +398,16 @@ model in the loop, so these are the engine's own cost and a floor):
 | `subagent-start` to the child's first model request, engine only | p99 ≤ 200 µs | p50 0-1 µs, p99 4-7 µs |
 | `Engine::step` with 64 children streaming | p99 ≤ 200 µs | p50 20-30 ns, p99 90-100 ns |
 | Memory per idle child, transcript apart | ≤ 64 KiB | about 10 KiB (resident growth over the spawns) |
-| `read`: Git work for 200 reads of a clean file | not budgeted | 583 ms (two processes a read) before, 2.9 ms (one query per tree state) after |
+| `read`: Git work for 200 reads of a clean file | not budgeted | 604 ms (two processes a read) before, 5.9 ms (a cached answer, checked by stat on every read) after |
 
 `returned` now finds a call's agent through the owner map instead of
 scanning the agents (a test checks the index against the scan). `tick` still
 scans, which at 64 agents is invisible in the 100 ns step, so no ordered
-deadline index was added; it is worth one when the scan shows. A read's
-`git status` answer is kept until the session writes; a change made outside
-the session (an editor, a `git commit` the model did not run) is not seen
-until the next write moves it. Not yet done here: the `run` tree walk, the
+deadline index was added; it is worth one when the scan shows. A read's Git
+answer is kept per file with the evidence it was given on: the stats of
+`HEAD`, its branch ref, `packed-refs`, the index and the file itself. Every
+read checks them and drops the answer when any differs, so an outside edit,
+commit or checkout is seen by the next read (tests for each). Not yet done here: the `run` tree walk, the
 64-child budget gates in CI, and the stop-key and 16-child key budgets,
 which the terminal load test already covers for 16.
 

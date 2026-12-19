@@ -94,52 +94,99 @@ fn only_a_clean_tracked_file_is_pinned_to_the_commit() -> Result<(), String> {
     Ok(())
 }
 
-#[test]
-fn one_git_query_a_tree_state_gives_the_answers_of_the_query_a_read() -> Result<(), String> {
-    let tree = dir("pins")?;
-    let git = |args: &[&str]| {
+/// A repository with `a.rs` and `src/b.rs` committed, for the cache's tests.
+type Git = Box<dyn Fn(&[&str]) -> Result<(), String>>;
+
+fn pinned_fixture(name: &str) -> Result<(PathBuf, Git), String> {
+    let tree = dir(name)?;
+    let at = tree.clone();
+    let git = move |args: &[&str]| -> Result<(), String> {
         Command::new("git")
             .arg("-C")
-            .arg(&tree)
+            .arg(&at)
             .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
             .args(args)
             .output()
             .map_err(|e| e.to_string())
+            .and_then(|out| {
+                out.status
+                    .success()
+                    .then_some(())
+                    .ok_or_else(|| String::from_utf8_lossy(&out.stderr).into_owned())
+            })
     };
-    let put = |name: &str, text: &str| {
-        if let Some(parent) = tree.join(name).parent() {
-            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-        }
-        std::fs::write(tree.join(name), text).map_err(|e| e.to_string())
-    };
+    std::fs::create_dir_all(tree.join("src")).map_err(|e| e.to_string())?;
+    std::fs::write(tree.join(".gitignore"), "secret\n").map_err(|e| e.to_string())?;
+    std::fs::write(tree.join("a.rs"), "a\n").map_err(|e| e.to_string())?;
+    std::fs::write(tree.join("src/b.rs"), "b\n").map_err(|e| e.to_string())?;
     git(&["init", "-q"])?;
-    put(".gitignore", "secret\nbuild/\n")?;
-    put("a.rs", "a\n")?;
-    put("src/b.rs", "b\n")?;
     git(&["add", "-A"])?;
-    git(&["commit", "-q", "-m", "fixture"])?;
-    put("secret", "s\n")?;
-    put("build/out.o", "o\n")?;
-    put("new/c.rs", "c\n")?;
-    put("src/b.rs", "changed\n")?;
+    git(&["commit", "-q", "-m", "one"])?;
+    Ok((tree, Box::new(git)))
+}
+
+#[test]
+fn the_cache_answers_as_git_does_with_one_query_a_file() -> Result<(), String> {
+    let (tree, _git) = pinned_fixture("pins")?;
+    std::fs::write(tree.join("secret"), "s\n").map_err(|e| e.to_string())?;
+    std::fs::write(tree.join("new.rs"), "n\n").map_err(|e| e.to_string())?;
+    std::fs::write(tree.join("src/b.rs"), "changed\n").map_err(|e| e.to_string())?;
     let pins = Pins::default();
-    let paths = [
-        "a.rs",
-        "./a.rs",
-        "src/b.rs",
-        "secret",
-        "build/out.o",
-        "new/c.rs",
-        "gone.rs",
-    ];
-    for path in paths {
-        assert_eq!(pins.at(&tree, path, 0), pinned_at(&tree, path), "{path}");
+    for _ in 0..3 {
+        for path in ["a.rs", "src/b.rs", "secret", "new.rs", "gone.rs"] {
+            assert_eq!(pins.at(&tree, path), pinned_at(&tree, path), "{path}");
+        }
     }
-    assert_eq!(pins.asked(), 1, "one query for the state");
-    // A write moves the state: the next read asks again and sees it.
-    put("a.rs", "edited\n")?;
-    assert_eq!(pins.at(&tree, "a.rs", 1), "worktree");
-    assert_eq!(pins.asked(), 2);
+    assert_eq!(pins.asked(), 5, "each file is asked of Git once");
+    drop(std::fs::remove_dir_all(&tree));
+    Ok(())
+}
+
+#[test]
+fn an_outside_edit_is_seen_by_the_very_next_read() -> Result<(), String> {
+    let (tree, _git) = pinned_fixture("pins-edit")?;
+    let pins = Pins::default();
+    assert_ne!(pins.at(&tree, "a.rs"), "worktree");
+    // Same length, so only the stamp can tell.
+    std::fs::write(tree.join("a.rs"), "z\n").map_err(|e| e.to_string())?;
+    assert_eq!(pins.at(&tree, "a.rs"), "worktree");
+    drop(std::fs::remove_dir_all(&tree));
+    Ok(())
+}
+
+#[test]
+fn an_outside_commit_is_seen_by_the_very_next_read() -> Result<(), String> {
+    let (tree, git) = pinned_fixture("pins-commit")?;
+    let pins = Pins::default();
+    let before = pins.at(&tree, "a.rs");
+    std::fs::write(tree.join("a.rs"), "z\n").map_err(|e| e.to_string())?;
+    assert_eq!(pins.at(&tree, "a.rs"), "worktree");
+    git(&["commit", "-q", "-am", "two"])?;
+    let after = pins.at(&tree, "a.rs");
+    assert_ne!(after, "worktree");
+    assert_ne!(after, before, "the pin names the new commit");
+    assert_eq!(after, pinned_at(&tree, "a.rs"));
+    drop(std::fs::remove_dir_all(&tree));
+    Ok(())
+}
+
+#[test]
+fn an_outside_checkout_is_seen_by_the_very_next_read() -> Result<(), String> {
+    let (tree, git) = pinned_fixture("pins-checkout")?;
+    git(&["checkout", "-q", "-b", "other"])?;
+    std::fs::write(tree.join("a.rs"), "other\n").map_err(|e| e.to_string())?;
+    git(&["commit", "-q", "-am", "other"])?;
+    let pins = Pins::default();
+    let on_other = pins.at(&tree, "a.rs");
+    git(&["checkout", "-q", "-"])?;
+    // The file's bytes changed back and the branch moved: the old pin is wrong.
+    let back = pins.at(&tree, "a.rs");
+    assert_ne!(back, on_other);
+    assert_eq!(back, pinned_at(&tree, "a.rs"));
+    // And a checkout that moves HEAD without touching this file's stamp.
+    git(&["checkout", "-q", "other"])?;
+    assert_eq!(pins.at(&tree, "a.rs"), pinned_at(&tree, "a.rs"));
+    assert_eq!(pins.at(&tree, "src/b.rs"), pinned_at(&tree, "src/b.rs"));
     drop(std::fs::remove_dir_all(&tree));
     Ok(())
 }
@@ -171,7 +218,7 @@ fn reads_with_and_without_the_git_cache() -> Result<(), String> {
     let pins = Pins::default();
     let once = std::time::Instant::now();
     for _ in 0..200 {
-        std::hint::black_box(pins.at(&tree, "a.rs", 0));
+        std::hint::black_box(pins.at(&tree, "a.rs"));
     }
     let once = once.elapsed();
     eprintln!("200 reads: Git each time {each:?}, one query a tree state {once:?}");
