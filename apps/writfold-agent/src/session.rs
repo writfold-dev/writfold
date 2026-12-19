@@ -399,6 +399,8 @@ fn web_tool(at: &Where, policy: &CorePolicy) -> tools::Web {
     tools::Web {
         allow,
         store: git_dir.join("writfold").join("web"),
+        kb: at.kb.clone(),
+        cwd: at.cwd.clone(),
         clock: at.clock,
         timeout: writfold_fetch::config::TIMEOUT,
     }

@@ -196,3 +196,85 @@ fn a_fetched_page_is_cited_fresh_and_the_same_page_seen_long_ago_is_not() -> Tes
     );
     Ok(())
 }
+
+/// An attached store `scratch`: an origin, a clone, and its declaration in
+/// the KB, committed. Returns the clone.
+fn attach(kb: &Path) -> TestResult<PathBuf> {
+    let parent = kb.with_extension("stores");
+    let _ = std::fs::remove_dir_all(&parent);
+    let origin = parent.join("scratch");
+    std::fs::create_dir_all(&origin)?;
+    git(&origin, &["init", "-q", "-b", "main"])?;
+    put(&origin.join("README.md"), "# Scratch\n")?;
+    git(&origin, &["add", "-A"])?;
+    git(&origin, &["commit", "-q", "-m", "start"])?;
+    git(
+        &origin,
+        &["config", "receive.denyCurrentBranch", "updateInstead"],
+    )?;
+    let clone = parent.join("scratch-clone");
+    let url = format!("file://{}", origin.display());
+    git(kb, &["clone", "-q", &url, &clone.display().to_string()])?;
+    put(
+        &kb.join(".writfold/stores/scratch.toml"),
+        &format!(
+            "schema = \"writfold-store/1\"\nname = \"scratch\"\nurl = \"{url}\"\nrole = \"attached\"\npaths = [\"{}\"]\n",
+            clone.display()
+        ),
+    )?;
+    git(kb, &["add", "-A"])?;
+    git(kb, &["commit", "-q", "-m", "store"])?;
+    Ok(std::fs::canonicalize(clone)?)
+}
+
+#[test]
+fn with_an_attached_store_the_snapshot_is_committed_and_cited_as_a_pair() -> TestResult {
+    let origin = serve()?;
+    let (kb, run) = world("pin")?;
+    let clone = attach(&kb)?;
+    let url = format!("{origin}/limits");
+    let script = format!(
+        "{{\"prompt\": \"Look it up.\", \"turns\": [[{{\"call\": {{\"tool\": \"web\", \"kind\": \"web\", \"subject\": \"{url}\", \"args\": \"\"}}}}], [\"done\"]]}}"
+    );
+    let text = agent(&kb, &run, "s-pin", &origin, &script)?;
+    let journal = journal(&kb, "s-pin");
+    // The host committed the copy but does not push: the store's branch
+    // must hold the commit before it can be cited, and the result says so.
+    let said = format!("{text}{journal}");
+    assert!(said.contains("the copy is committed in scratch"), "{said}");
+    let log = Command::new("git")
+        .arg("-C")
+        .arg(&clone)
+        .args(["log", "--oneline"])
+        .output()?;
+    assert!(
+        String::from_utf8_lossy(&log.stdout).contains("web: "),
+        "committed in the store"
+    );
+    git(&clone, &["push", "-q", "origin", "HEAD"])?;
+    let rel = journal
+        .split("snapshot: ")
+        .nth(1)
+        .and_then(|r| r.split("\\n").next())
+        .ok_or("no snapshot path")?;
+    let pair = kb_verb(&kb, &["cite", "make", "scratch", rel, "1-1"]);
+    let code = pair
+        .split('\u{27e6}')
+        .find(|t| t.starts_with("cite kind=code"))
+        .map(|t| {
+            format!(
+                "\u{27e6}{}\u{27e7}",
+                t.split('\u{27e7}').next().unwrap_or("")
+            )
+        })
+        .ok_or(format!("no code token: {pair}"))?;
+    let token = cite_of(&journal).ok_or("no web token")?;
+    let draft = format!("The limit is 40 per minute. {token} {code}\n");
+    let out = checked(&kb, &run, &draft);
+    assert!(
+        out.contains("claims.cited-fresh [satisfied]") && out.contains("[ready]"),
+        "{out}"
+    );
+    assert!(out.contains("2 citation tokens"), "{out}");
+    Ok(())
+}
