@@ -123,9 +123,18 @@ system read-only, the work tree writable only for a write call, `.git`,
 `.writfold/` and the KB read-only even then, the home directory hidden,
 no network unless granted, and the command with all its descendants in
 their own process namespace. Where it is unavailable, `run` is refused,
-never run uncontained. This is containment, not proof: no seccomp filter is
-applied yet, and the kernel and bubblewrap are trusted.
-Every `run` result that ran a command says so in its last line (`no seccomp filter is applied yet (owed)`), so the fact is never only in this guide.
+never run uncontained. The command also runs under a seccomp denylist
+([#649](https://github.com/writfold-dev/writfold/issues/649)): the agent builds the filter in process and bubblewrap loads it with
+`--seccomp`, so it constrains the command and its descendants only. The default is to allow, because a
+build runs arbitrary toolchains; what is denied is what a build never needs: tracing and cross-process
+memory (`ptrace`, `process_vm_*`), kernel code and state (`bpf`, `perf_event_open`, `userfaultfd`, `kexec_*`,
+module loading), clocks and host identity, mounts and the new mount API, `unshare`, `setns`, keyrings and
+`io_uring`, and `clone` with a new user namespace (`clone3` answers `ENOSYS` so libc falls back to `clone`).
+A denied call fails with `EPERM`; a call from another architecture ends the process. x86-64 and aarch64 have tables; elsewhere there is no filter and the
+result says so. This is containment, not proof: the tables are tested (every call number through an
+interpreter of the program, and `ptrace` refused in a real sandbox with git, python, node, cargo and rustc
+still working), and the kernel and bubblewrap are trusted.
+Every `run` result that ran a command says what contains it in its last line (`... a seccomp denylist of N system calls (a denied call fails with EPERM); the kernel is still trusted`), so the fact is never only in this guide.
 
 **What a command's inventory costs** ([#536](https://github.com/writfold-dev/writfold/issues/536)). After each command `run` walks the work tree to find what the command changed. A read-only command runs in a tree bound read-only, so when the session has made no write since the last command, the last inventory stands for the tree before it and one walk is taken instead of two (a difference found later is never attributed to the command). Measured with `measure_the_inventory` (`WRITFOLD_MEASURE_TREE=<tree> cargo test -p writfold-agent --bin writfold-agent -- --ignored --nocapture measure_the_inventory`; debug build, `nice`, on a machine with a load average of about 20, so the absolute times are pessimistic and the ratio is the point), median of seven walks:
 
