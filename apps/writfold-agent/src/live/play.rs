@@ -87,8 +87,8 @@ fn drive(
                 },
             ),
             Step::Mail(to, text) => send(live, Event::OperatorMail { to, text }),
-            Step::Stop(agent) => stop(live, agent),
-            Step::Interrupt => stop(live, AgentId::MAIN),
+            Step::Stop(agent) => stop(live, &scene, agent),
+            Step::Interrupt => stop(live, &scene, AgentId::MAIN),
             Step::Quit => return Ok(()),
         }
     }
@@ -98,8 +98,27 @@ fn send(live: &Live, event: Event) {
     let _ = live.to.send(Msg::Event(event));
 }
 
-/// Esc: the request in flight ends and the agent's turn with it.
-fn stop(live: &Live, agent: AgentId) {
+/// An agent and every agent below it, from the rows the scene keeps.
+pub(super) fn subtree(scene: &Scene, root: AgentId) -> Vec<AgentId> {
+    let mut found = vec![root];
+    let mut at = 0;
+    while let Some(parent) = found.get(at).copied() {
+        let kids: Vec<AgentId> = (scene.agents.iter())
+            .filter(|row| row.parent == Some(parent) && !found.contains(&row.agent))
+            .map(|row| row.agent)
+            .collect();
+        found.extend(kids);
+        at += 1;
+    }
+    found
+}
+
+/// Esc or `x`: the commands of the agent and its descendants end now, from
+/// this thread (the engine's is blocked in the command), and the request
+/// in flight ends with them; then the interrupt goes through the engine,
+/// which closes the calls as uncertain.
+fn stop(live: &Live, scene: &Scene, agent: AgentId) {
+    live.stops.stop_agents(&subtree(scene, agent));
     live.cancel.store(true, Ordering::Relaxed);
     send(live, Event::Interrupt { agent });
 }

@@ -107,8 +107,10 @@ fn stopping_a_child_cancels_its_running_call_and_tells_the_parent_what_is_known(
     assert_eq!(told.status, Status::Error);
     assert_eq!(
         told.text,
-        "stopped by the operator\nRun(cargo test -p harbor timeout) was interrupted. Effects unknown. No result was recorded."
+        "stopped by the operator\nRun(cargo test -p harbor timeout) was interrupted. Effects unknown. No result was recorded.\nagent=tester calls=1 reads=0 edits=0 runs=1 uncertain=1 requests=1/20 tokens=0"
     );
+    assert_eq!(told.receipt.source, Some(format!("agent:{}", child.0)));
+    assert_eq!(told.receipt.coverage, Coverage::Unknown);
 }
 
 #[test]
@@ -133,7 +135,13 @@ fn a_call_that_returned_before_the_stop_has_its_result_and_no_interrupted_row() 
         } => Some(o.text.clone()),
         _ => None,
     });
-    assert_eq!(text.as_deref(), Some("stopped by the operator"));
+    assert_eq!(
+        text.as_deref(),
+        Some(
+            "stopped by the operator\nagent=tester calls=1 reads=0 edits=0 runs=1 uncertain=0 requests=2/20 tokens=0"
+        ),
+        "a call that returned is counted, not called uncertain"
+    );
 }
 
 #[test]

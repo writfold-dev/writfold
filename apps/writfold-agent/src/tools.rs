@@ -10,7 +10,7 @@ mod edit;
 mod kb;
 mod read;
 mod retain;
-mod run;
+pub(crate) mod run;
 mod search;
 mod skill;
 

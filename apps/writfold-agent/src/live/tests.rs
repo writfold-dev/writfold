@@ -32,3 +32,23 @@ fn a_model_that_cannot_be_made_stops_the_session_before_it_starts() {
         "{why}"
     );
 }
+
+#[test]
+fn a_stop_reaches_the_agent_and_everything_below_it_and_nothing_else() {
+    use play::subtree;
+    use writfold_harness_view::scene::Scene;
+    let mut scene = Scene::default();
+    for (agent, parent) in [(1, None), (2, Some(1)), (3, Some(2)), (4, None)] {
+        scene.apply(&View::AgentAdded {
+            agent: AgentId(agent),
+            parent: parent.map(AgentId),
+            name: format!("a{agent}"),
+        });
+    }
+    let below = subtree(&scene, AgentId(1));
+    for want in [1, 2, 3] {
+        assert!(below.contains(&AgentId(want)), "{below:?}");
+    }
+    assert!(!below.contains(&AgentId(4)), "{below:?}");
+    assert_eq!(subtree(&scene, AgentId(3)), [AgentId(3)]);
+}
