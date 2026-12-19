@@ -164,7 +164,7 @@ mod scenarios {
     use std::thread;
 
     /// Digits of one stream, merged oldest first.
-    #[derive(Debug)]
+    #[derive(Debug, Eq, PartialEq)]
     pub struct Digits(pub u32);
 
     impl Merge for Digits {
@@ -225,6 +225,27 @@ mod scenarios {
         assert!(sender.join().is_ok());
         assert_eq!(digits, "12");
     }
+
+    /// A poll that may time out races a push: the item comes exactly once,
+    /// whether the poll saw it or timed out first and then waited. A push
+    /// whose wake is missed leaves the wait stuck, which loom reports as a
+    /// deadlock. (loom does not model the clock, so a timed wait there is a
+    /// plain wait and the zero limit is the timeout.)
+    pub fn a_timeout_racing_a_push_loses_nothing_and_misses_no_wake() {
+        let queue = Queue::new(1);
+        let producer = queue.clone();
+        let sender = thread::spawn(move || {
+            assert!(producer.send(Class::Lossless, Digits(7)).is_ok());
+        });
+        // Nothing closes the queue, so only the push's own wake can end
+        // the wait.
+        let got = match queue.recv_timeout(Duration::ZERO) {
+            Taken::Timeout => queue.recv_timeout(Duration::from_secs(60)),
+            taken => taken,
+        };
+        assert!(sender.join().is_ok());
+        assert_eq!(got, Taken::Item(Digits(7)));
+    }
 }
 
 #[cfg(all(test, not(loom)))]
@@ -244,6 +265,11 @@ mod tests {
     #[test]
     fn a_stream_keeps_its_order_while_the_consumer_runs_on_real_threads() {
         a_stream_keeps_its_order_while_the_consumer_runs();
+    }
+
+    #[test]
+    fn a_timeout_racing_a_push_loses_nothing_and_misses_no_wake_on_real_threads() {
+        a_timeout_racing_a_push_loses_nothing_and_misses_no_wake();
     }
 }
 
@@ -265,5 +291,10 @@ mod interleavings {
     #[test]
     fn a_stream_keeps_its_order_while_the_consumer_runs_in_every_interleaving() {
         loom::model(a_stream_keeps_its_order_while_the_consumer_runs);
+    }
+
+    #[test]
+    fn a_timeout_racing_a_push_loses_nothing_and_misses_no_wake_in_every_interleaving() {
+        loom::model(a_timeout_racing_a_push_loses_nothing_and_misses_no_wake);
     }
 }
