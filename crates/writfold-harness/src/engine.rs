@@ -17,21 +17,19 @@ use crate::{
     turn::{Input, Output, Phase, Turn},
 };
 use std::collections::BTreeMap;
-use writfold_core::native::{
-    batch::Batch,
-    budget::{self, Budget},
-    fleet,
-    grants::Grants,
-};
+use writfold_core::native::{batch::Batch, budget::Budget, fleet, grants::Grants};
 
 mod agents;
 mod ask;
 mod calls;
 mod compact;
 mod effect;
+mod limits;
 mod mail;
 mod questions;
 pub mod report;
+mod running;
+pub(crate) use limits::Limits;
 mod session;
 mod spawn_args;
 pub use session::reason as ended_word;
@@ -56,36 +54,28 @@ pub const ROOT_FUEL: u64 = 100;
 
 /// What the main agent may do: every effect; the tools and the sites narrow
 /// it, and a child holds at most what it asked for and its parent holds.
-pub const ROOT_GRANTS: Grants = Grants {
-    read: true,
-    write: true,
-    shell: true,
-    network: true,
-    kb: true,
-    gate: true,
-    plan: true,
-    skill: true,
-    spawn: true,
-    mail: true,
-    deliver: true,
-    publish: true,
-};
+pub const ROOT_GRANTS: Grants = every(true);
 
 /// What an agent that does not exist holds: nothing.
-pub(crate) const NO_GRANTS: Grants = Grants {
-    read: false,
-    write: false,
-    shell: false,
-    network: false,
-    kb: false,
-    gate: false,
-    plan: false,
-    skill: false,
-    spawn: false,
-    mail: false,
-    deliver: false,
-    publish: false,
-};
+pub(crate) const NO_GRANTS: Grants = every(false);
+
+const fn every(on: bool) -> Grants {
+    Grants {
+        read: on,
+        write: on,
+        shell: on,
+        network: on,
+        kb: on,
+        gate: on,
+        plan: on,
+        skill: on,
+        spawn: on,
+        mail: on,
+        deliver: on,
+        publish: on,
+        ask: on,
+    }
+}
 
 /// What a spawn asks for when it names nothing else: everything but the
 /// plan, which stays with the root (`one_plan_writer`, #478).
@@ -127,6 +117,8 @@ pub(crate) struct Agent {
     /// The path the host assigned: `main`, `main/reviewer`,
     /// `main/reviewer#2`. Mail is routed by it, never by `name`.
     pub address: String,
+    /// What it may ask the operator for (#552), narrowed like its grants.
+    pub askable: Grants,
     /// A child whose turn has ended for good.
     pub finished: bool,
     /// The next request, waiting for `mail-deliver`.
@@ -225,18 +217,12 @@ pub struct Engine {
     /// No operator at the terminal (a script or a pipe): a question is refused.
     no_operator: bool,
     pub(crate) standings: crate::standings::Standings,
+    /// What a child gets and how many may live at once: the owner's
+    /// defaults, unless a load test asks for a larger fleet.
+    pub(crate) limits: Limits,
 }
 
 impl Engine {
-    /// A session with its main agent.
-    pub fn new() -> (Self, Vec<Command>) {
-        let mut engine = Engine::default();
-        let root = budget::root(ROOT_FUEL, budget::DEFAULT_DEPTH);
-        let (main, commands) = engine.add_agent("main", None, root, ROOT_GRANTS);
-        engine.writer = Some(main);
-        (engine, commands)
-    }
-
     /// Say that the host can give a child a tree of its own (#526).
     pub fn with_own_trees(mut self) -> Self {
         self.own_trees = true;

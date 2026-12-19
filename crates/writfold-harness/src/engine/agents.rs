@@ -3,6 +3,7 @@
 //! their site like any other, and their results are recorded and released
 //! the same way.
 use super::{Agent, Engine, Tree};
+use crate::profile::{effect_names, grants_named};
 use crate::{
     event::{Command, Released, View},
     id::{AgentId, CallId},
@@ -50,6 +51,20 @@ fn reported(status: Status, text: String, from: Option<AgentId>) -> Outcome {
     }
 }
 
+/// What a spawn's result says of what the child may ask the operator for,
+/// and what it asked for and was not given (#552).
+fn asking_line(given: &[&str], dropped: &[&str]) -> String {
+    let said = |names: &[&str]| match names {
+        [] => "nothing".to_owned(),
+        _ => names.join(", "),
+    };
+    let mut line = format!("it may ask the operator for: {}", said(given));
+    if !dropped.is_empty() {
+        line.push_str(&format!(" (dropped: {})", said(dropped)));
+    }
+    line
+}
+
 impl Engine {
     pub(crate) fn add_agent(
         &mut self,
@@ -65,6 +80,7 @@ impl Engine {
             agent,
             Agent {
                 address,
+                askable: grants,
                 finished: false,
                 hold: None,
                 parent,
@@ -142,8 +158,8 @@ impl Engine {
         let fuel = profile
             .as_ref()
             .and_then(|profile| profile.fuel)
-            .unwrap_or(budget::DEFAULT_FUEL);
-        let (left, kid, verdict) = budget::child(parent.budget, fuel, budget::DEFAULT_LIVE);
+            .unwrap_or(self.limits.child_fuel);
+        let (left, kid, verdict) = budget::child(parent.budget, fuel, self.limits.live);
         let why = match verdict {
             budget::Verdict::Granted => None,
             budget::Verdict::NoDepth => Some("no deeper level of children is allowed"),
@@ -162,6 +178,7 @@ impl Engine {
                 ..super::CHILD_ASKS
             },
         };
+        let parent_held = parent.grants;
         let lent = grants::lend(parent.grants, asks);
         let holder = self.holder(call.agent);
         let admitted = fleet::admit(options.write, parent.grants.write, options.own, holder);
@@ -188,7 +205,11 @@ impl Engine {
             parent.budget = left;
             parent.grants = kept;
         }
+        let (askable, given) = self.askable_for(call.agent, parent_held, &options.askable);
         let (child, shown) = self.add_agent(&call.subject, Some((call.agent, call.id)), kid, held);
+        if let Some(state) = self.agents.get_mut(&child) {
+            state.askable = askable;
+        }
         if let (Admit::Lend, Some(state)) = (admitted, self.agents.get_mut(&child)) {
             state.tree = Tree::Shared;
         }
@@ -202,17 +223,36 @@ impl Engine {
             self.writer = Some(child);
         }
         out.extend(shown);
-        // The parent learns where its child can be reached.
+        self.tell_parent(call, child, &given);
+        let rows = profile.map(|profile| profile.rows).unwrap_or_default();
+        self.start_rows(child, rows, out);
+        self.prompt(child, options.task, out);
+    }
+
+    /// The parent learns where its child can be reached, and what it may ask.
+    fn tell_parent(&mut self, call: &Call, child: AgentId, given: &str) {
         let address = self.agents.get(&child).map(|state| state.address.clone());
         if let (Some(address), Some(parent)) = (address, self.agents.get_mut(&call.agent)) {
             parent.released.push(Released::Note {
                 source: "spawn".to_owned(),
-                text: format!("{} is at address {address}", call.subject),
+                text: format!("{} is at address {address}; {given}", call.subject),
             });
         }
-        let rows = profile.map(|profile| profile.rows).unwrap_or_default();
-        self.start_rows(child, rows, out);
-        self.prompt(child, options.task, out);
+    }
+
+    /// What a child may ask the operator for: what its spawn named, met with
+    /// what its parent may ask for (`askable_narrow`), nothing by default
+    /// (#552); and the spawn result's line saying so.
+    fn askable_for(&self, parent: AgentId, held: Grants, named: &[String]) -> (Grants, String) {
+        let named = grants_named(named.iter().map(String::as_str)).unwrap_or(super::NO_GRANTS);
+        let theirs = self
+            .agents
+            .get(&parent)
+            .map_or(super::NO_GRANTS, |p| p.askable);
+        let askable = grants::askable_child(held, theirs, named).unwrap_or(super::NO_GRANTS);
+        let (given, all) = (effect_names(askable), effect_names(named));
+        let dropped: Vec<&str> = all.into_iter().filter(|n| !given.contains(n)).collect();
+        (askable, asking_line(&given, &dropped))
     }
 
     /// Who holds the shared tree's write, as `agent` sees it.

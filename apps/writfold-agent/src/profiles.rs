@@ -32,6 +32,7 @@ pub fn effect_of(tool: &str) -> Option<&'static str> {
         "mail" => "mail",
         "deliver" => "deliver",
         "publish" => "publish",
+        "ask" => "ask",
         _ => return None,
     })
 }
@@ -52,6 +53,7 @@ pub fn asks_of(tools: &[String]) -> Grants {
         mail: false,
         deliver: false,
         publish: false,
+        ask: false,
     })
 }
 

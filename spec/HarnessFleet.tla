@@ -21,11 +21,17 @@
 (* FALSE (OneWriter), GuardRefund = FALSE (BudgetConserved), GuardResolve  *)
 (* = FALSE (OneResult), StopLocal = FALSE (StopIsLocal), ResumeKids = TRUE *)
 (* (AfterCrash).                                                           *)
+(*                                                                         *)
+(* A child may raise a permission request (#552) only if its spawn allowed *)
+(* it: `a` and its child `g` may ask, `b` and `c` may not. A request is   *)
+(* the agent's, in `box`, and goes when its agent ends at any depth.      *)
+(* AskAny = TRUE (AskWithin) lets any live agent raise one; KeepBox = TRUE *)
+(* (NoOrphanBox) keeps a request after its agent ended.                    *)
 (***************************************************************************)
 EXTENDS Naturals, Sequences, FiniteSets
 
 CONSTANTS JoinMode, InterruptEnds, LendOnce, GuardRefund, GuardResolve,
-          StopLocal, ResumeKids
+          StopLocal, ResumeKids, AskAny, KeepBox
 
 ASSUME JoinMode \in {"call", "arrival"}
 
@@ -55,10 +61,11 @@ VARIABLES
   disp,        \* how many times each agent was started
   gr,          \* each agent's grant level
   stopped,     \* the child the operator stopped
-  intDone, crashDone
+  intDone, crashDone,
+  box          \* the agents with a permission request open
 
 vars == <<st, how, res, nres, rootLive, phase, req, reqSent, fuelR, resv, W, pend,
-          bounced, disp, gr, stopped, intDone, crashDone>>
+          bounced, disp, gr, stopped, intDone, crashDone, box>>
 
 Live == {x \in Agents : st[x] = "live"} \cup (IF rootLive THEN {"r"} ELSE {})
 
@@ -70,7 +77,7 @@ Init ==
   /\ W = {"r"} /\ pend = {} /\ bounced = {}
   /\ disp = [x \in Agents |-> IF x = "r" THEN 1 ELSE 0]
   /\ gr = [x \in Agents |-> IF x = "r" THEN 2 ELSE 0]
-  /\ stopped = {} /\ intDone = FALSE /\ crashDone = FALSE
+  /\ stopped = {} /\ intDone = FALSE /\ crashDone = FALSE /\ box = {}
 
 (* One step starts the three children: fuel reserved, grants met, and the *)
 (* write grant lent to the first that asks (a); the parent waits.          *)
@@ -82,7 +89,7 @@ Spawn ==
   /\ fuelR' = fuelR - 3 /\ resv' = Kids
   /\ W' = IF LendOnce THEN {"a"} ELSE {"r", "a", "b"}
   /\ UNCHANGED <<how, res, nres, rootLive, phase, req, reqSent, pend, bounced,
-                 stopped, intDone, crashDone>>
+                 stopped, intDone, crashDone, box>>
 
 SpawnG ==
   /\ phase = "run" /\ rootLive /\ st["a"] = "live" /\ st["g"] = "none"
@@ -90,7 +97,7 @@ SpawnG ==
   /\ disp' = [disp EXCEPT !["g"] = 1]
   /\ gr' = [gr EXCEPT !["g"] = Min(Ask["g"], gr["a"])]
   /\ UNCHANGED <<how, res, nres, rootLive, phase, req, reqSent, fuelR, resv, W, pend,
-                 bounced, stopped, intDone, crashDone>>
+                 bounced, stopped, intDone, crashDone, box>>
 
 (* The agents in E end: mail waiting for one comes back to its sender, and *)
 (* write returns to the root if it is running.                              *)
@@ -101,6 +108,7 @@ Ending(E, h, rl) ==
   /\ pend' = {p \in pend : p[1] \notin E /\ p[2] \notin E}
   /\ W' = (W \ E) \cup (IF (W \cap E) # {} /\ rl THEN {"r"} ELSE {})
   /\ rootLive' = rl
+  /\ box' = IF KeepBox THEN box ELSE box \ (E \cup (IF rl THEN {} ELSE {"r"}))
 
 LiveBelow(x) == {y \in {x} \cup Desc[x] : st[y] = "live"}
 
@@ -148,7 +156,7 @@ Resume ==
         /\ nres' = [y \in Agents |-> IF y \in open THEN nres[y] + 1 ELSE nres[y]]
         /\ st' = [y \in Agents |-> IF ResumeKids /\ y \in open THEN "live" ELSE st[y]]
         /\ disp' = [y \in Agents |-> IF ResumeKids /\ y \in open THEN disp[y] + 1 ELSE disp[y]]
-  /\ UNCHANGED <<how, req, reqSent, fuelR, resv, pend, bounced, gr, stopped, intDone, crashDone>>
+  /\ UNCHANGED <<how, req, reqSent, fuelR, resv, pend, bounced, gr, stopped, intDone, crashDone, box>>
 
 (* The host gives an ended child's spawn call its result, once. *)
 Resolve(x) ==
@@ -157,7 +165,7 @@ Resolve(x) ==
   /\ res' = [res EXCEPT ![x] = IF how[x] = "report" THEN "report" ELSE "stopped"]
   /\ nres' = [nres EXCEPT ![x] = @ + 1]
   /\ UNCHANGED <<st, how, rootLive, phase, req, reqSent, fuelR, resv, W, pend, bounced,
-                 disp, gr, stopped, intDone, crashDone>>
+                 disp, gr, stopped, intDone, crashDone, box>>
 
 (* An ended child's unspent fuel goes back to the root, once. *)
 Refund(x) ==
@@ -165,7 +173,7 @@ Refund(x) ==
   /\ (x \in resv \/ ~GuardRefund)
   /\ fuelR' = fuelR + 1 /\ resv' = resv \ {x}
   /\ UNCHANGED <<st, how, res, nres, rootLive, phase, req, reqSent, W, pend, bounced,
-                 disp, gr, stopped, intDone, crashDone>>
+                 disp, gr, stopped, intDone, crashDone, box>>
 
 Resolved == st["a"] # "none" /\ \A k \in Kids : res[k] # "none"
 
@@ -175,30 +183,40 @@ Release ==
   /\ rootLive /\ ~reqSent /\ Resolved /\ JoinMode = "call"
   /\ req' = Idx /\ reqSent' = TRUE
   /\ UNCHANGED <<st, how, res, nres, rootLive, phase, fuelR, resv, W, pend, bounced,
-                 disp, gr, stopped, intDone, crashDone>>
+                 disp, gr, stopped, intDone, crashDone, box>>
 
 Arrive(k) ==
   /\ rootLive /\ ~reqSent /\ JoinMode = "arrival"
   /\ res[k] # "none" /\ k \notin {req[i] : i \in DOMAIN req}
   /\ req' = Append(req, k) /\ reqSent' = (Len(req) + 1 = 3)
   /\ UNCHANGED <<st, how, res, nres, rootLive, phase, fuelR, resv, W, pend, bounced,
-                 disp, gr, stopped, intDone, crashDone>>
+                 disp, gr, stopped, intDone, crashDone, box>>
 
 (* Mail from a live child to a live sibling waits for it ... *)
 Send(s, t) ==
   /\ s \in Kids /\ t \in Kids /\ s # t /\ st[s] = "live" /\ st[t] = "live" /\ pend = {}
   /\ pend' = {<<s, t>>}
   /\ UNCHANGED <<st, how, res, nres, rootLive, phase, req, reqSent, fuelR, resv, W,
-                 bounced, disp, gr, stopped, intDone, crashDone>>
+                 bounced, disp, gr, stopped, intDone, crashDone, box>>
 
 (* ... and is delivered with its next request, or comes back if it ends. *)
 Deliver ==
   /\ \E p \in pend : st[p[2]] = "live"
   /\ pend' = {}
   /\ UNCHANGED <<st, how, res, nres, rootLive, phase, req, reqSent, fuelR, resv, W,
+                 bounced, disp, gr, stopped, intDone, crashDone, box>>
+
+(* A live agent raises a permission request, only if its spawn allowed it. *)
+CanAsk == {"r", "a", "g"}
+Raise(x) ==
+  /\ st[x] = "live" /\ rootLive /\ phase = "run" /\ x \notin box
+  /\ (x \in CanAsk \/ AskAny)
+  /\ box' = box \cup {x}
+  /\ UNCHANGED <<st, how, res, nres, rootLive, phase, req, reqSent, fuelR, resv, W, pend,
                  bounced, disp, gr, stopped, intDone, crashDone>>
 
 Next ==
+  \/ \E x \in Agents : Raise(x)
   \/ Spawn \/ SpawnG \/ Interrupt \/ Crash \/ Resume \/ Release \/ Deliver
   \/ \E x \in Agents : Finish(x) \/ Stop(x) \/ Resolve(x) \/ Refund(x)
   \/ \E k \in Kids : Arrive(k)
@@ -214,7 +232,7 @@ TypeOK ==
   /\ st \in [Agents -> {"none", "live", "ended"}]
   /\ res \in [Agents -> {"none", "report", "stopped", "uncertain"}]
   /\ nres \in [Agents -> Nat] /\ fuelR \in Nat /\ phase \in {"run", "crashed", "resumed"}
-  /\ W \subseteq Agents /\ Cardinality(pend) <= 1
+  /\ W \subseteq Agents /\ Cardinality(pend) <= 1 /\ box \subseteq Agents
 
 \* No agent is live unless the root runs, its parent is live and its spawn call is open.
 NoOrphan ==
@@ -249,6 +267,10 @@ AfterCrash ==
   /\ phase = "resumed" => \A x \in Agents \ {"r"} :
        st[x] # "none" => (res[x] # "none" /\ (how[x] = "crash" => res[x] = "uncertain"))
 StartedOnce == \A x \in Agents : disp[x] <= 1
+
+\* A request is raised only for an agent that may ask, and never outlives its agent.
+AskWithin == box \subseteq CanAsk
+NoOrphanBox == \A x \in box : x \in Live
 
 \* Mail never waits for an ended agent.
 NoMailToEnded == \A p \in pend : st[p[2]] = "live" /\ st[p[1]] = "live"

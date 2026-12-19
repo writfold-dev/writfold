@@ -375,6 +375,24 @@ mutants = ["grants-give-back-forgets"]
 [[claim]]
 crate = "writfold-core"
 file = "crates/writfold-core/src/native/grants.rs"
+function = "askable_child"
+lean = "writfold_core.native.grants.askable_child"
+theorems = ["Writfold.Core.Conform.askable_child_implements"]
+total = "Writfold.Core.Conform.askable_child_implements"
+mutants = ["grants-askable-copied"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/grants.rs"
+function = "request_within"
+lean = "writfold_core.native.grants.request_within"
+theorems = ["Writfold.Core.Conform.request_within_implements"]
+total = "Writfold.Core.Conform.request_within_implements"
+mutants = ["grants-request-ignores-askable"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/grants.rs"
 function = "within"
 lean = "writfold_core.native.grants.within"
 theorems = ["Writfold.Core.Conform.within_implements"]

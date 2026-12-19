@@ -22,10 +22,12 @@ use crate::{
     tool::{Call, Kind, Status},
     turn::{self, Phase},
 };
+use writfold_core::guard::Decision;
 use writfold_core::native::{
     approval::{self, Reach},
     asked,
     batch::Slot,
+    grants,
 };
 
 /// How many leading words a session answer covers at least.
@@ -117,6 +119,12 @@ impl Engine {
         else {
             return;
         };
+        if !self.may_ask(agent, super::effect::of(&held)) {
+            let reason = "this agent may not ask the operator for that effect";
+            self.refuse_call(agent, pos, reason, "name it in the spawn's askable", out);
+            self.settle_call(agent, pos, consult, false, out);
+            return;
+        }
         if self.covered(&held) {
             out.push(Command::Show(View::Notice {
                 agent,
@@ -412,6 +420,16 @@ impl Engine {
         out: &mut Vec<Command>,
     ) {
         self.call_step(agent, pos, turn::Input::Answered(consult, allowed), out);
+    }
+
+    /// Whether `agent` may raise a request for `call`'s effect: only an
+    /// effect inside its askable set (`request_within_askable`, #552).
+    pub(super) fn may_ask(&self, agent: AgentId, effect: grants::Effect) -> bool {
+        let askable = self
+            .agents
+            .get(&agent)
+            .map_or(super::NO_GRANTS, |a| a.askable);
+        grants::request_within(Decision::Ask, askable, effect) == Decision::Ask
     }
 
     /// What the model reads as the call's result, and what the operator sees.

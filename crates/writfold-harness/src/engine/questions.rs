@@ -37,6 +37,14 @@ impl Engine {
             let outcome = super::agents::report(Status::Error, format!("ask: {flaw}"));
             return self.returned(call.id, outcome, out);
         }
+        if !self.may_ask(call.agent, super::effect::of(call)) {
+            let text = "ask: this agent may not ask the operator; no request was raised";
+            return self.returned(
+                call.id,
+                super::agents::report(Status::Error, text.to_owned()),
+                out,
+            );
+        }
         if self.no_operator {
             return self.returned(call.id, said("unanswered: no operator"), out);
         }

@@ -17,7 +17,7 @@ mod skill;
 pub use deliver::{Deliver, Publish, Where as Delivering};
 pub use edit::Edit;
 pub use kb::Kb;
-pub use read::Read;
+pub use read::{Pins, Read};
 pub use retain::Retained;
 pub use run::Run;
 pub use search::Search;
@@ -47,6 +47,7 @@ pub const SESSION_GRANTS: writfold_core::native::grants::Grants =
         mail: true,
         deliver: true,
         publish: true,
+        ask: true,
     };
 
 /// Where a path of the work tree (relative to it) lies: `.git` at any

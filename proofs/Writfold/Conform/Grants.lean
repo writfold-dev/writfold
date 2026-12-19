@@ -28,12 +28,13 @@ def effectOf : native.grants.Effect → Calculus.Grants.Effect
   | .Mail => .mail
   | .Deliver => .deliver
   | .Publish => .publish
+  | .Ask => .ask
 
 theorem effectOf_onto (e : Calculus.Grants.Effect) : ∃ r, effectOf r = e := by
   cases e
   exacts [⟨.Read, rfl⟩, ⟨.Write, rfl⟩, ⟨.Shell, rfl⟩, ⟨.Network, rfl⟩, ⟨.Kb, rfl⟩,
     ⟨.Gate, rfl⟩, ⟨.Plan, rfl⟩,
-    ⟨.Skill, rfl⟩, ⟨.Spawn, rfl⟩, ⟨.Mail, rfl⟩, ⟨.Deliver, rfl⟩, ⟨.Publish, rfl⟩]
+    ⟨.Skill, rfl⟩, ⟨.Spawn, rfl⟩, ⟨.Mail, rfl⟩, ⟨.Deliver, rfl⟩, ⟨.Publish, rfl⟩, ⟨.Ask, rfl⟩]
 
 /-- A grant record as the calculus's function from effects. -/
 def grantsOf (g : native.grants.Grants) : Calculus.Grants.Grants
@@ -49,6 +50,7 @@ def grantsOf (g : native.grants.Grants) : Calculus.Grants.Grants
   | .mail => g.mail
   | .deliver => g.deliver
   | .publish => g.publish
+  | .ask => g.ask
 
 theorem allows_implements (g : native.grants.Grants) (e : native.grants.Effect) :
     native.grants.allows g e ⦃ b => b = grantsOf g (effectOf e) ⦄ := by
@@ -141,6 +143,7 @@ def classOf : native.grants.Class → Calculus.Grants.Class
   | .Mail => .mail
   | .Deliver => .deliver
   | .Publish => .publish
+  | .Ask => .ask
 
 def verbOf : native.grants.Verb → Calculus.Grants.Verb
   | .Read => .read
@@ -152,5 +155,26 @@ theorem effect_of_implements (c : native.grants.Class) (v : native.grants.Verb) 
       effectOf r = Calculus.Grants.effectOf (classOf c) (verbOf v) ⦄ := by
   cases c <;> cases v <;>
     simp [native.grants.effect_of, effectOf, classOf, verbOf, Calculus.Grants.effectOf, WP.spec_ok]
+
+theorem askable_child_implements (parent parentAskable asked : native.grants.Grants) :
+    native.grants.askable_child parent parentAskable asked ⦃ r =>
+      r.map grantsOf = Calculus.Grants.askableChild (grantsOf parent) (grantsOf parentAskable)
+        (grantsOf asked) ⦄ := by
+  unfold native.grants.askable_child Calculus.Grants.askableChild
+  split
+  · rename_i h
+    apply WP.spec_bind (meet_implements asked parentAskable)
+    intro g hg
+    simp [WP.spec_ok, hg, grantsOf, h]
+  · rename_i h
+    simp [WP.spec_ok, grantsOf, h]
+
+theorem request_within_implements (site : guard.Decision) (askable : native.grants.Grants)
+    (effect : native.grants.Effect) :
+    native.grants.request_within site askable effect ⦃ r =>
+      decisionOf r = Calculus.Grants.requestWithin (decisionOf site) (grantsOf askable)
+        (effectOf effect) ⦄ := by
+  unfold native.grants.request_within Calculus.Grants.requestWithin
+  exact within_implements site askable effect
 
 end Writfold.Core.Conform

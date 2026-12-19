@@ -23,6 +23,9 @@ ureq.workspace = true
 
 [dev-dependencies]
 writfold-sources = { path = "../../crates/writfold-sources" }
+# The local TLS tests: the same rustls ureq builds with, to trust a test
+# certificate and to serve one.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
 
 [lints]
 workspace = true

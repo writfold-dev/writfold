@@ -94,6 +94,138 @@ fn only_a_clean_tracked_file_is_pinned_to_the_commit() -> Result<(), String> {
     Ok(())
 }
 
+/// A repository with `a.rs` and `src/b.rs` committed, for the cache's tests.
+type Git = Box<dyn Fn(&[&str]) -> Result<(), String>>;
+
+fn pinned_fixture(name: &str) -> Result<(PathBuf, Git), String> {
+    let tree = dir(name)?;
+    let at = tree.clone();
+    let git = move |args: &[&str]| -> Result<(), String> {
+        Command::new("git")
+            .arg("-C")
+            .arg(&at)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+            .args(args)
+            .output()
+            .map_err(|e| e.to_string())
+            .and_then(|out| {
+                out.status
+                    .success()
+                    .then_some(())
+                    .ok_or_else(|| String::from_utf8_lossy(&out.stderr).into_owned())
+            })
+    };
+    std::fs::create_dir_all(tree.join("src")).map_err(|e| e.to_string())?;
+    std::fs::write(tree.join(".gitignore"), "secret\n").map_err(|e| e.to_string())?;
+    std::fs::write(tree.join("a.rs"), "a\n").map_err(|e| e.to_string())?;
+    std::fs::write(tree.join("src/b.rs"), "b\n").map_err(|e| e.to_string())?;
+    git(&["init", "-q"])?;
+    git(&["add", "-A"])?;
+    git(&["commit", "-q", "-m", "one"])?;
+    Ok((tree, Box::new(git)))
+}
+
+#[test]
+fn the_cache_answers_as_git_does_with_one_query_a_file() -> Result<(), String> {
+    let (tree, _git) = pinned_fixture("pins")?;
+    std::fs::write(tree.join("secret"), "s\n").map_err(|e| e.to_string())?;
+    std::fs::write(tree.join("new.rs"), "n\n").map_err(|e| e.to_string())?;
+    std::fs::write(tree.join("src/b.rs"), "changed\n").map_err(|e| e.to_string())?;
+    let pins = Pins::default();
+    for _ in 0..3 {
+        for path in ["a.rs", "src/b.rs", "secret", "new.rs", "gone.rs"] {
+            assert_eq!(pins.at(&tree, path), pinned_at(&tree, path), "{path}");
+        }
+    }
+    assert_eq!(pins.asked(), 5, "each file is asked of Git once");
+    drop(std::fs::remove_dir_all(&tree));
+    Ok(())
+}
+
+#[test]
+fn an_outside_edit_is_seen_by_the_very_next_read() -> Result<(), String> {
+    let (tree, _git) = pinned_fixture("pins-edit")?;
+    let pins = Pins::default();
+    assert_ne!(pins.at(&tree, "a.rs"), "worktree");
+    // Same length, so only the stamp can tell.
+    std::fs::write(tree.join("a.rs"), "z\n").map_err(|e| e.to_string())?;
+    assert_eq!(pins.at(&tree, "a.rs"), "worktree");
+    drop(std::fs::remove_dir_all(&tree));
+    Ok(())
+}
+
+#[test]
+fn an_outside_commit_is_seen_by_the_very_next_read() -> Result<(), String> {
+    let (tree, git) = pinned_fixture("pins-commit")?;
+    let pins = Pins::default();
+    let before = pins.at(&tree, "a.rs");
+    std::fs::write(tree.join("a.rs"), "z\n").map_err(|e| e.to_string())?;
+    assert_eq!(pins.at(&tree, "a.rs"), "worktree");
+    git(&["commit", "-q", "-am", "two"])?;
+    let after = pins.at(&tree, "a.rs");
+    assert_ne!(after, "worktree");
+    assert_ne!(after, before, "the pin names the new commit");
+    assert_eq!(after, pinned_at(&tree, "a.rs"));
+    drop(std::fs::remove_dir_all(&tree));
+    Ok(())
+}
+
+#[test]
+fn an_outside_checkout_is_seen_by_the_very_next_read() -> Result<(), String> {
+    let (tree, git) = pinned_fixture("pins-checkout")?;
+    git(&["checkout", "-q", "-b", "other"])?;
+    std::fs::write(tree.join("a.rs"), "other\n").map_err(|e| e.to_string())?;
+    git(&["commit", "-q", "-am", "other"])?;
+    let pins = Pins::default();
+    let on_other = pins.at(&tree, "a.rs");
+    git(&["checkout", "-q", "-"])?;
+    // The file's bytes changed back and the branch moved: the old pin is wrong.
+    let back = pins.at(&tree, "a.rs");
+    assert_ne!(back, on_other);
+    assert_eq!(back, pinned_at(&tree, "a.rs"));
+    // And a checkout that moves HEAD without touching this file's stamp.
+    git(&["checkout", "-q", "other"])?;
+    assert_eq!(pins.at(&tree, "a.rs"), pinned_at(&tree, "a.rs"));
+    assert_eq!(pins.at(&tree, "src/b.rs"), pinned_at(&tree, "src/b.rs"));
+    drop(std::fs::remove_dir_all(&tree));
+    Ok(())
+}
+
+/// What the cache saves (#532): 200 reads of a clean file, asking Git for
+/// each (the old way) and once. Run by hand with `--ignored --nocapture`.
+#[test]
+#[ignore = "a measurement, run by hand"]
+fn reads_with_and_without_the_git_cache() -> Result<(), String> {
+    let tree = dir("pins-time")?;
+    let git = |args: &[&str]| {
+        Command::new("git")
+            .arg("-C")
+            .arg(&tree)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+            .args(args)
+            .output()
+            .map_err(|e| e.to_string())
+    };
+    std::fs::write(tree.join("a.rs"), "a\n").map_err(|e| e.to_string())?;
+    git(&["init", "-q"])?;
+    git(&["add", "-A"])?;
+    git(&["commit", "-q", "-m", "fixture"])?;
+    let each = std::time::Instant::now();
+    for _ in 0..200 {
+        std::hint::black_box(pinned_at(&tree, "a.rs"));
+    }
+    let each = each.elapsed();
+    let pins = Pins::default();
+    let once = std::time::Instant::now();
+    for _ in 0..200 {
+        std::hint::black_box(pins.at(&tree, "a.rs"));
+    }
+    let once = once.elapsed();
+    eprintln!("200 reads: Git each time {each:?}, one query a tree state {once:?}");
+    drop(std::fs::remove_dir_all(&tree));
+    Ok(())
+}
+
 #[test]
 fn the_selected_bytes_are_exactly_the_lines() -> Result<(), String> {
     let (wanted, lines) = select(b"one\ntwo\nthree\n", "f", "L2-L9")?;
@@ -229,6 +361,7 @@ fn a_directory_is_refused_with_the_search_that_lists_it() -> Result<(), String> 
         tree: tree.clone(),
         seen: crate::seen::Seen::default(),
         retained: Retained::default(),
+        pins: Pins::default(),
     };
     let out = read.run(&call("sub", ""), &mut |_| {});
     assert_eq!(out.status, Status::Error);
@@ -252,6 +385,7 @@ fn a_retained_result_reads_with_its_own_receipt_and_is_never_a_file_witness() ->
         tree: tree.clone(),
         seen: seen.clone(),
         retained,
+        pins: Pins::default(),
     };
     let out = read.run(&call("result:4", "L5-L7"), &mut |_| {});
     assert_eq!(out.status, Status::Ok);

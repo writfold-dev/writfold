@@ -16,9 +16,8 @@ pub(super) fn of(call: &Call) -> Effect {
         Kind::Kb => Class::Kb,
         Kind::Skill => Class::Skill,
         Kind::Spawn => Class::Spawn,
-        // `ask` holds the effect of talking: a profile that withholds mail
-        // withholds it too, until the grants kernel has a class of its own.
-        Kind::Mail | Kind::Ask => Class::Mail,
+        Kind::Mail => Class::Mail,
+        Kind::Ask => Class::Ask,
         Kind::Deliver => Class::Deliver,
         Kind::Publish => Class::Publish,
     };
