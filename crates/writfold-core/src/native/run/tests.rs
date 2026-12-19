@@ -9,6 +9,8 @@ fn all(on: bool) -> Grants {
         shell: on,
         network: on,
         kb: on,
+        gate: on,
+        plan: on,
         skill: on,
         spawn: on,
         mail: on,

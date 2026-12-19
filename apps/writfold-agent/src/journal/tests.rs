@@ -16,6 +16,22 @@ fn scratch(name: &str) -> PathBuf {
     std::env::temp_dir().join(format!("writfold-journal-{}-{name}", std::process::id()))
 }
 
+fn batch(agent: AgentId) -> Event {
+    let wanted = |tool: &str, kind, subject: &str, args: &str| Wanted {
+        tool: tool.into(),
+        kind,
+        subject: subject.into(),
+        args: args.into(),
+    };
+    Event::ModelCalls {
+        agent,
+        calls: vec![
+            wanted("read", Kind::Read, "a.rs", ""),
+            wanted("spawn", Kind::Spawn, "reviewer", "review it"),
+        ],
+    }
+}
+
 fn every_kind() -> Vec<Event> {
     let agent = AgentId(2);
     let outcome = Outcome {
@@ -73,23 +89,7 @@ fn every_kind() -> Vec<Event> {
             subject: "src/main.rs".into(),
             args: "L1".into(),
         },
-        Event::ModelCalls {
-            agent,
-            calls: vec![
-                Wanted {
-                    tool: "read".into(),
-                    kind: Kind::Read,
-                    subject: "a.rs".into(),
-                    args: String::new(),
-                },
-                Wanted {
-                    tool: "spawn".into(),
-                    kind: Kind::Spawn,
-                    subject: "reviewer".into(),
-                    args: "review it".into(),
-                },
-            ],
-        },
+        batch(agent),
         Event::ModelUsage { agent, tokens: 42 },
         Event::ModelFailed {
             agent,

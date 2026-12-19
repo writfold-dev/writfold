@@ -87,6 +87,17 @@ inductive delivery.Place where
 | Bound : delivery.Place
 | Withdrawn : delivery.Place
 
+/-- [writfold_core::delivery::outbound::Class]
+    Source: 'crates/writfold-core/src/delivery/outbound.rs', lines 13:0-24:1
+    Visibility: public -/
+@[discriminant isize]
+inductive delivery.outbound.Class where
+| Local : delivery.outbound.Class
+| Routed : guard.Decision → delivery.outbound.Class
+| Listed : guard.Decision → delivery.outbound.Class
+| Opaque : delivery.outbound.Class
+| Unclassified : delivery.outbound.Class
+
 /-- [writfold_core::gate::Outcome]
     Source: 'crates/writfold-core/src/gate.rs', lines 37:0-42:1
     Visibility: public -/
@@ -176,6 +187,21 @@ inductive native.budget.Verdict where
 | NoDepth : native.budget.Verdict
 | Full : native.budget.Verdict
 | Overflow : native.budget.Verdict
+
+/-- [writfold_core::native::grants::Class]
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 149:0-159:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.grants.Class where
+| Read : native.grants.Class
+| Write : native.grants.Class
+| Shell : native.grants.Class
+| Kb : native.grants.Class
+| Skill : native.grants.Class
+| Spawn : native.grants.Class
+| Mail : native.grants.Class
+| Deliver : native.grants.Class
+| Publish : native.grants.Class
 
 /-- [writfold_core::native::policy::Refusal]
     Source: 'crates/writfold-core/src/native/policy.rs', lines 37:0-42:1

@@ -7,7 +7,10 @@ use crate::{
     tool::{Call, Kind},
     turn::{Ended, Input, Output, Phase},
 };
-use writfold_core::{guard::Decision, native::budget};
+use writfold_core::{
+    guard::Decision,
+    native::{budget, grants},
+};
 
 /// What a refusal is about, for its explanation.
 #[derive(Clone, Copy)]
@@ -246,23 +249,41 @@ impl Engine {
         };
         let parent = state.parent;
         state.finished = parent.is_some();
-        let kid = state.budget;
-        if let Some((parent_id, _)) = parent {
-            // Its unspent requests go back to its parent, once.
-            if let Some(held) = self.agents.get_mut(&parent_id) {
-                let (back, closed, _) = budget::refund(held.budget, kid);
-                held.budget = back;
-                if let Some(own) = self.agents.get_mut(&agent) {
-                    own.budget = closed;
-                }
-            }
+        if parent.is_some() {
             self.close_box(agent, out);
         }
+        // Its own children end first, so what they return reaches it
+        // before it returns its own to its parent.
         if how == Ended::Interrupted {
             self.interrupt_children(agent, out);
         }
+        if let Some((parent_id, _)) = parent {
+            self.give_back(agent, parent_id);
+        }
         if let Some((parent, call)) = parent {
             self.child_returned(parent, call, how, report, out);
+        }
+    }
+}
+
+impl Engine {
+    /// A child ended: its unspent requests go back to its parent, once
+    /// (`refund_once`), and so does the plan effect if it was lent
+    /// (`one_plan_writer`); the child's own copy is spent with its end.
+    fn give_back(&mut self, agent: AgentId, parent_id: AgentId) {
+        let Some(own) = self.agents.get(&agent) else {
+            return;
+        };
+        let (kid, held) = (own.budget, own.grants);
+        let Some(parent) = self.agents.get_mut(&parent_id) else {
+            return;
+        };
+        let (back, closed, _) = budget::refund(parent.budget, kid);
+        parent.budget = back;
+        parent.grants = grants::give_back(parent.grants, held);
+        if let Some(own) = self.agents.get_mut(&agent) {
+            own.budget = closed;
+            own.grants.plan = false;
         }
     }
 }

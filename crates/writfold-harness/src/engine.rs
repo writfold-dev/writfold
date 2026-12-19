@@ -20,10 +20,12 @@ use std::collections::BTreeMap;
 use writfold_core::native::{
     batch::Batch,
     budget::{self, Budget},
+    grants::Grants,
 };
 
 mod agents;
 mod calls;
+mod effect;
 mod mail;
 
 pub use agents::Permit;
@@ -43,6 +45,30 @@ pub const UNCERTAIN: &str = "# uncertain: the turn was interrupted while this ca
 /// owner fixed 20, depth 2 and 8 children (#525, 18 December 2026), the
 /// root's own allowance is the harness's.
 pub const ROOT_FUEL: u64 = 100;
+
+/// What the main agent may do: every effect; the tools and the sites narrow
+/// it, and a child holds at most what it asked for and its parent holds.
+pub const ROOT_GRANTS: Grants = Grants {
+    read: true,
+    write: true,
+    shell: true,
+    network: true,
+    kb: true,
+    gate: true,
+    plan: true,
+    skill: true,
+    spawn: true,
+    mail: true,
+    deliver: true,
+    publish: true,
+};
+
+/// What a spawn asks for when it names nothing else: everything but the
+/// plan, which stays with the root (`one_plan_writer`, #478).
+pub const CHILD_ASKS: Grants = Grants {
+    plan: false,
+    ..ROOT_GRANTS
+};
 
 /// A request held back while `mail-deliver` looks at the mail it carries.
 #[derive(Debug)]
@@ -79,6 +105,9 @@ pub(crate) struct Agent {
     pub calls: Vec<Held>,
     /// Model requests left, children and depth ([`budget`]).
     pub budget: Budget,
+    /// The effects it may have: its spawn's ask, met with its parent's
+    /// ([`writfold_core::native::grants`]).
+    pub grants: Grants,
     /// The turn was ended for want of requests.
     pub spent: bool,
     /// What the next model request will carry.
@@ -134,7 +163,7 @@ impl Engine {
     pub fn new() -> (Self, Vec<Command>) {
         let mut engine = Engine::default();
         let root = budget::root(ROOT_FUEL, budget::DEFAULT_DEPTH);
-        let (_, commands) = engine.add_agent("main", None, root);
+        let (_, commands) = engine.add_agent("main", None, root, ROOT_GRANTS);
         (engine, commands)
     }
 

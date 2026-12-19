@@ -378,6 +378,42 @@ laws = [
 ]
 
 [[link]]
+function = "native.grants.lend"
+implements = "Calculus.Grants.lend"
+theorem = "Writfold.Core.Conform.lend_implements"
+laws = [
+  "Calculus.Grants.one_plan_writer", "Calculus.Grants.plan_needs_ask_and_parent",
+  "Calculus.Grants.lend_needs_spawn",
+  "Calculus.Grants.lend_narrow", "Calculus.Grants.lend_then_give_back",
+]
+
+[[link]]
+function = "native.grants.give_back"
+implements = "Calculus.Grants.giveBack"
+theorem = "Writfold.Core.Conform.give_back_implements"
+laws = ["Calculus.Grants.lend_then_give_back"]
+
+[[link]]
+function = "native.grants.within"
+implements = "Calculus.Grants.within"
+theorem = "Writfold.Core.Conform.within_implements"
+laws = ["Calculus.Grants.call_within_grants", "Calculus.Grants.pass_needs_grant"]
+
+[[link]]
+function = "native.grants.effect_of"
+implements = "Calculus.Grants.effectOf"
+theorem = "Writfold.Core.Conform.effect_of_implements"
+laws = ["Calculus.Grants.kb_is_three_effects", "Calculus.Grants.plan_effect_is_a_plan_verb"]
+
+[[local]]
+type = "native.grants.Class"
+why = "the kind of a call as the grants see it, the harness's classification and not a KB word; classOf is onto"
+
+[[local]]
+type = "native.grants.Verb"
+why = "what a kb call does, the harness's reading of a verb line and not a KB word; verbOf is onto"
+
+[[link]]
 function = "native.mail.route"
 implements = "Calculus.Mail.route"
 theorem = "Writfold.Core.Conform.route_implements"

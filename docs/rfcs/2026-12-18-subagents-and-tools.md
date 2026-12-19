@@ -83,8 +83,8 @@ row is proved or checked. Each row names its issue.
 | `request_needs_all_answered` | The next `Request` is output only when no call of the step is being judged, running or settling | #523 |
 | `release_in_call_order` | Two input traces that are equal per call release the same list: the order is the order the model wrote the calls, never the order they finished | #523 |
 | `batch_bounded` | A step with more calls than the limit is refused whole, never truncated | #523 |
-| `call_within_grants` | A call whose effect its agent does not hold is denied whatever the sites say; with `dispatch_needs_pass`, every dispatched effect was held | #478 |
-| `one_plan_writer` | A child holds the plan effect only if its spawn asked for it and no other live agent holds it | #478 |
+| `call_within_grants` | A call whose effect its agent does not hold is denied whatever the sites say; with `dispatch_needs_pass`, every dispatched effect was held | #478 (proved: `call_within_grants`, `pass_needs_grant`; engine: `engine/calls.rs`) |
+| `one_plan_writer` | A child holds the plan effect only if its spawn asked for it and no other live agent holds it | #478 (proved: `one_plan_writer`, `plan_needs_ask_and_parent`, `lend_then_give_back`; engine: spawn lends, the child's end gives back) |
 | `witness_is_per_context` | A `saw:` requirement judged for an agent is met only by that agent's own recorded lines since its last cut | #478 |
 | `run_obligations_at_root` | Stop rules judge the root's stop; every turn tree ends through it | #478 |
 | `budget_narrow`, `reserve_conserved`, `refund_once`, `spent_never_requests`, `depth_bounded`, `fanout_bounded` | A child's budget is at most what was asked and what its parent has left; reservations never exceed the parent's; a refund happens once; no request without fuel | #525 |
@@ -167,11 +167,11 @@ whose arrival time it can observe. It can be added later as a judged
 
 | What | Rule | Carrier |
 |---|---|---|
-| Grants | The meet of what was asked and what the parent holds, at any depth; checked at every call, not only at spawn | `grants_narrow`, `narrow_trans` (proved); `call_within_grants` (#478) |
+| Grants | The meet of what was asked and what the parent holds, at any depth; checked at every call, not only at spawn | `grants_narrow`, `narrow_trans` (proved); `call_within_grants` (proved, #478) |
 | Policy | The same pinned policy at the same sites; the event names the agent | test: a rule that refuses the parent refuses the child (#478) |
 | Witnesses | **Not inherited.** A `saw:` requirement is about what one model's context holds. The child's packet and profile skills are injected at `subagent-start` and recorded as its own | `witness_is_per_context` (#478) |
 | Obligations | **Shared.** Gates, plan steps and checkpoints are the run's and stay owed whoever works | Core's existing kernels |
-| The plan | One writer. `kb` is three effects: reading verbs, `gate run`, and `plan`/`checkpoint` | `one_plan_writer` (#478) |
+| The plan | One writer. `kb` is three effects: reading verbs, `gate run`, and `plan`/`checkpoint` | `one_plan_writer`, `kb_is_three_effects` (proved, #478) |
 | The stop | A child's end is judged at `subagent-return`, not by the run's stop rules | `run_obligations_at_root` (#478) |
 | Budget | At most what was asked and what the parent has left | #525 |
 | The tree | Write is lent, never copied | #526 |

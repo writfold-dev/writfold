@@ -11,7 +11,7 @@ namespace Calculus.Grants
 
 /-- One kind of effect a call can have. -/
 inductive Effect where
-  | read | write | shell | network | kb | skill | spawn | mail | deliver | publish
+  | read | write | shell | network | kb | gate | plan | skill | spawn | mail | deliver | publish
   deriving DecidableEq
 
 /-- The effects an agent holds. -/
@@ -67,5 +67,145 @@ theorem narrow_trans (root : Grants) (asks : List Grants) (d : Grants)
     simp only [descend, Option.bind_eq_some_iff] at h
     obtain ⟨c, hc, hd⟩ := h
     exact grants_narrow root a c hc e (ih c hd)
+
+/-- A child's grants and what its parent keeps while the child lives: the
+plan effect is lent, so when the child holds it the parent does not. -/
+def lend (parent asked : Grants) : Option (Grants × Grants) :=
+  if parent .spawn then
+    let kid := meet asked parent
+    if kid .plan then some (fun e => if e = .plan then false else parent e, kid)
+    else some (parent, kid)
+  else none
+
+/-- What a parent holds again when its child ended: the plan returns if the
+child held it. -/
+def giveBack (kept kid : Grants) : Grants := fun e =>
+  if e = .plan then kept .plan || kid .plan else kept e
+
+/-- A site's decision about a call, bounded by what the agent holds. -/
+def within (site : Decision) (held : Grants) (e : Effect) : Decision :=
+  if held e then site else .deny
+
+/-- A call whose effect its agent does not hold is denied whatever its site
+said. -/
+theorem call_within_grants (site : Decision) (held : Grants) (e : Effect)
+    (h : held e = false) : within site held e = .deny := by
+  simp [within, h]
+
+/-- A call passes only if its agent holds its effect and its site passed. -/
+theorem pass_needs_grant (site : Decision) (held : Grants) (e : Effect)
+    (h : within site held e = .pass) : held e = true ∧ site = .pass := by
+  unfold within at h
+  cases hh : held e <;> simp [hh] at h
+  exact ⟨rfl, h⟩
+
+/-- The plan effect is lent, never copied: after a spawn at most one of the
+parent and the child holds it. -/
+theorem one_plan_writer (parent asked kept kid : Grants)
+    (h : lend parent asked = some (kept, kid)) : ¬(kept .plan = true ∧ kid .plan = true) := by
+  unfold lend at h
+  split at h
+  · simp only at h
+    split at h
+    · rename_i hk
+      cases h
+      simp [hk]
+    · rename_i hk
+      cases h
+      simp at hk
+      simp [hk]
+  · cases h
+
+/-- Only a parent allowed to spawn lends. -/
+theorem lend_needs_spawn (parent asked kept kid : Grants)
+    (h : lend parent asked = some (kept, kid)) : parent .spawn = true := by
+  unfold lend at h
+  split at h
+  · assumption
+  · cases h
+
+/-- A child holds the plan effect only if its spawn asked for it and its
+parent held it. -/
+theorem plan_needs_ask_and_parent (parent asked kept kid : Grants)
+    (h : lend parent asked = some (kept, kid)) (hp : kid .plan = true) :
+    asked .plan = true ∧ parent .plan = true := by
+  unfold lend at h
+  split at h
+  · simp only at h
+    split at h <;> cases h <;> simpa [meet] using hp
+  · cases h
+
+/-- Every other effect: the child holds it only if asked and the parent
+holds it, and the parent keeps at most what it held. -/
+theorem lend_narrow (parent asked kept kid : Grants)
+    (h : lend parent asked = some (kept, kid)) (e : Effect) :
+    (kid e = true → asked e = true ∧ parent e = true) ∧ (kept e = true → parent e = true) := by
+  unfold lend at h
+  split at h
+  · simp only at h
+    split at h <;> cases h
+    · refine ⟨fun he => by simpa [meet] using he, fun he => ?_⟩
+      by_cases hp : e = .plan <;> simp_all
+    · exact ⟨fun he => by simpa [meet] using he, id⟩
+  · cases h
+
+/-- Spawning and then ending gives the parent back exactly what it held:
+the plan is not lost and not made twice. -/
+theorem lend_then_give_back (parent asked kept kid : Grants)
+    (h : lend parent asked = some (kept, kid)) : giveBack kept kid = parent := by
+  funext e
+  unfold lend at h
+  split at h
+  · simp only at h
+    split at h
+    · rename_i hk
+      cases h
+      by_cases he : e = .plan
+      · subst he
+        have : parent .plan = true := by simpa [meet] using (by simpa [meet] using hk : asked .plan = true ∧ parent .plan = true).2
+        simp [giveBack, hk, this]
+      · simp [giveBack, he]
+    · cases h
+      by_cases he : e = .plan
+      · subst he
+        simp_all [giveBack, meet]
+      · simp [giveBack, he]
+  · cases h
+
+/-- The reading verbs of `kb`, `gate run`, and `plan`/`checkpoint`. -/
+inductive Verb where
+  | read | gate | plan
+  deriving DecidableEq
+
+/-- The kind of a call, as the grants see it. -/
+inductive Class where
+  | read | write | shell | kb | skill | spawn | mail | deliver | publish
+  deriving DecidableEq
+
+/-- The effect of a call: its kind's, and for `kb` its verb's. -/
+def effectOf : Class → Verb → Effect
+  | .read, _ => .read
+  | .write, _ => .write
+  | .shell, _ => .shell
+  | .kb, .read => .kb
+  | .kb, .gate => .gate
+  | .kb, .plan => .plan
+  | .skill, _ => .skill
+  | .spawn, _ => .spawn
+  | .mail, _ => .mail
+  | .deliver, _ => .deliver
+  | .publish, _ => .publish
+
+/-- `kb` is three effects: its verbs differ, so a child that may only read
+cannot advance the plan or run a gate. -/
+theorem kb_is_three_effects :
+    effectOf .kb .read ≠ effectOf .kb .gate ∧ effectOf .kb .gate ≠ effectOf .kb .plan ∧
+      effectOf .kb .read ≠ effectOf .kb .plan := by
+  simp [effectOf]
+
+/-- Whatever the verb, only a `kb` call can have the plan effect. -/
+theorem plan_effect_is_a_plan_verb (c : Class) (v : Verb) (h : effectOf c v = .plan) :
+    c = .kb ∧ v = .plan := by
+  cases c <;> cases v <;> simp [effectOf] at h ⊢
 
 end Calculus.Grants

@@ -110,9 +110,24 @@ fn send(engine: &mut Engine, to: AgentId, text: &str) -> Vec<Command> {
 #[test]
 fn addresses_are_paths_and_a_second_agent_of_a_name_gets_a_number() {
     let (mut engine, _) = Engine::new();
-    let (first, _) = engine.add_agent("rev", Some((AgentId::MAIN, CallId(1))), ROOT);
-    let (second, _) = engine.add_agent("rev", Some((AgentId::MAIN, CallId(2))), ROOT);
-    let (under, _) = engine.add_agent("rev", Some((first, CallId(3))), ROOT);
+    let (first, _) = engine.add_agent(
+        "rev",
+        Some((AgentId::MAIN, CallId(1))),
+        ROOT,
+        crate::engine::ROOT_GRANTS,
+    );
+    let (second, _) = engine.add_agent(
+        "rev",
+        Some((AgentId::MAIN, CallId(2))),
+        ROOT,
+        crate::engine::ROOT_GRANTS,
+    );
+    let (under, _) = engine.add_agent(
+        "rev",
+        Some((first, CallId(3))),
+        ROOT,
+        crate::engine::ROOT_GRANTS,
+    );
     let of = |agent: AgentId| engine.agents.get(&agent).map(|state| state.address.clone());
     assert_eq!(of(AgentId::MAIN).as_deref(), Some("main"));
     assert_eq!(of(first).as_deref(), Some("main/rev"));

@@ -2,7 +2,9 @@
 -- [writfold_core]
 module
 public import Aeneas
+public import Extracted.WritfoldCore.Guard.Types
 public import Extracted.WritfoldCore.Native.Grants.Types
+public import Extracted.WritfoldCore.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -22,7 +24,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::grants::Grants]
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 33:0-44:1
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 49:0-62:1
     Visibility: public -/
 structure native.grants.Grants where
   read : Bool
@@ -30,6 +32,8 @@ structure native.grants.Grants where
   shell : Bool
   network : Bool
   kb : Bool
+  gate : Bool
+  plan : Bool
   skill : Bool
   spawn : Bool
   mail : Bool
@@ -37,7 +41,7 @@ structure native.grants.Grants where
   publish : Bool
 
 /-- [writfold_core::native::grants::allows]:
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 47:0-60:1
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 65:0-80:1
     Visibility: public -/
 def native.grants.allows
   (g : native.grants.Grants) (effect : native.grants.Effect) :
@@ -49,6 +53,8 @@ def native.grants.allows
   | native.grants.Effect.Shell => ok g.shell
   | native.grants.Effect.Network => ok g.network
   | native.grants.Effect.Kb => ok g.kb
+  | native.grants.Effect.Gate => ok g.gate
+  | native.grants.Effect.Plan => ok g.plan
   | native.grants.Effect.Skill => ok g.skill
   | native.grants.Effect.Spawn => ok g.spawn
   | native.grants.Effect.Mail => ok g.mail
@@ -56,7 +62,7 @@ def native.grants.allows
   | native.grants.Effect.Publish => ok g.publish
 
 /-- [writfold_core::native::grants::meet]:
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 63:0-76:1
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 83:0-98:1
     Visibility: public -/
 def native.grants.meet
   (asked : native.grants.Grants) (parent : native.grants.Grants) :
@@ -83,36 +89,46 @@ def native.grants.meet
     then ok (parent4, parent4.kb)
     else ok (parent4, false)
   let (parent6, b5) ←
-    if asked.skill
-    then ok (parent5, parent5.skill)
+    if asked.gate
+    then ok (parent5, parent5.gate)
     else ok (parent5, false)
   let (parent7, b6) ←
-    if asked.spawn
-    then ok (parent6, parent6.spawn)
+    if asked.plan
+    then ok (parent6, parent6.plan)
     else ok (parent6, false)
   let (parent8, b7) ←
-    if asked.mail
-    then ok (parent7, parent7.mail)
+    if asked.skill
+    then ok (parent7, parent7.skill)
     else ok (parent7, false)
   let (parent9, b8) ←
-    if asked.deliver
-    then ok (parent8, parent8.deliver)
+    if asked.spawn
+    then ok (parent8, parent8.spawn)
     else ok (parent8, false)
+  let (parent10, b9) ←
+    if asked.mail
+    then ok (parent9, parent9.mail)
+    else ok (parent9, false)
+  let (parent11, b10) ←
+    if asked.deliver
+    then ok (parent10, parent10.deliver)
+    else ok (parent10, false)
   if asked.publish
   then
     ok
       {
-        parent9
+        parent11
           with
           read := b,
           write := b1,
           shell := b2,
           network := b3,
           kb := b4,
-          skill := b5,
-          spawn := b6,
-          mail := b7,
-          deliver := b8
+          gate := b5,
+          plan := b6,
+          skill := b7,
+          spawn := b8,
+          mail := b9,
+          deliver := b10
       }
   else
     ok
@@ -122,15 +138,17 @@ def native.grants.meet
         shell := b2,
         network := b3,
         kb := b4,
-        skill := b5,
-        spawn := b6,
-        mail := b7,
-        deliver := b8,
+        gate := b5,
+        plan := b6,
+        skill := b7,
+        spawn := b8,
+        mail := b9,
+        deliver := b10,
         publish := false
       }
 
 /-- [writfold_core::native::grants::child]:
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 79:0-84:1
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 101:0-106:1
     Visibility: public -/
 def native.grants.child
   (parent : native.grants.Grants) (asked : native.grants.Grants) :
@@ -140,5 +158,66 @@ def native.grants.child
   then let g ← native.grants.meet asked parent
        ok (some g)
   else ok none
+
+/-- [writfold_core::native::grants::lend]:
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 111:0-126:1
+    Visibility: public -/
+def native.grants.lend
+  (parent : native.grants.Grants) (asked : native.grants.Grants) :
+  Result (Option (native.grants.Grants × native.grants.Grants))
+  := do
+  if parent.spawn
+  then
+    let kid ← native.grants.meet asked parent
+    if kid.plan
+    then ok (some ({ parent with plan := false }, kid))
+    else ok (some (parent, kid))
+  else ok none
+
+/-- [writfold_core::native::grants::give_back]:
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 130:0-135:1
+    Visibility: public -/
+def native.grants.give_back
+  (kept : native.grants.Grants) (kid : native.grants.Grants) :
+  Result native.grants.Grants
+  := do
+  if kept.plan
+  then ok kept
+  else ok { kept with plan := kid.plan }
+
+/-- [writfold_core::native::grants::within]:
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 139:0-145:1
+    Visibility: public -/
+def native.grants.within
+  (site : guard.Decision) (held : native.grants.Grants)
+  (effect : native.grants.Effect) :
+  Result guard.Decision
+  := do
+  let b ← native.grants.allows held effect
+  if b
+  then ok site
+  else ok guard.Decision.Deny
+
+/-- [writfold_core::native::grants::effect_of]:
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 173:0-189:1
+    Visibility: public -/
+def native.grants.effect_of
+  («class» : native.grants.Class) (verb : native.grants.Verb) :
+  Result native.grants.Effect
+  := do
+  match «class» with
+  | native.grants.Class.Read => ok native.grants.Effect.Read
+  | native.grants.Class.Write => ok native.grants.Effect.Write
+  | native.grants.Class.Shell => ok native.grants.Effect.Shell
+  | native.grants.Class.Kb =>
+    match verb with
+    | native.grants.Verb.Read => ok native.grants.Effect.Kb
+    | native.grants.Verb.Gate => ok native.grants.Effect.Gate
+    | native.grants.Verb.Plan => ok native.grants.Effect.Plan
+  | native.grants.Class.Skill => ok native.grants.Effect.Skill
+  | native.grants.Class.Spawn => ok native.grants.Effect.Spawn
+  | native.grants.Class.Mail => ok native.grants.Effect.Mail
+  | native.grants.Class.Deliver => ok native.grants.Effect.Deliver
+  | native.grants.Class.Publish => ok native.grants.Effect.Publish
 
 end writfold_core

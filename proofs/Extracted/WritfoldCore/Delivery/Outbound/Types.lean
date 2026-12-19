@@ -2,7 +2,6 @@
 -- [writfold_core]
 module
 public import Aeneas
-public import Extracted.WritfoldCore.Guard.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -20,17 +19,6 @@ set_option maxHeartbeats 1000000
 set_option maxRecDepth 2048
 
 namespace writfold_core
-
-/-- [writfold_core::delivery::outbound::Class]
-    Source: 'crates/writfold-core/src/delivery/outbound.rs', lines 13:0-24:1
-    Visibility: public -/
-@[discriminant isize]
-inductive delivery.outbound.Class where
-| Local : delivery.outbound.Class
-| Routed : guard.Decision → delivery.outbound.Class
-| Listed : guard.Decision → delivery.outbound.Class
-| Opaque : delivery.outbound.Class
-| Unclassified : delivery.outbound.Class
 
 /-- [writfold_core::delivery::outbound::Unclassified]
     Source: 'crates/writfold-core/src/delivery/outbound.rs', lines 28:0-34:1

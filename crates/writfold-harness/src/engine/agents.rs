@@ -12,6 +12,7 @@ use crate::{
 use writfold_core::native::{
     batch,
     budget::{self, Budget},
+    grants::{self, Grants},
 };
 
 /// The authority to run one call. Its field is private to this module and
@@ -49,6 +50,7 @@ impl Engine {
         name: &str,
         parent: Option<(AgentId, CallId)>,
         budget: Budget,
+        grants: Grants,
     ) -> (AgentId, Vec<Command>) {
         let agent = AgentId(self.next_agent);
         self.next_agent = self.next_agent.saturating_add(1);
@@ -64,6 +66,7 @@ impl Engine {
                 batch: batch::empty(),
                 calls: Vec::new(),
                 budget,
+                grants,
                 spent: false,
                 released: Vec::new(),
                 deadline: None,
@@ -129,15 +132,23 @@ impl Engine {
             budget::Verdict::Full => Some("the most live children is reached"),
             budget::Verdict::Overflow => Some("the request account is full"),
         };
+        let lent = grants::lend(parent.grants, super::CHILD_ASKS);
+        let why = if lent.is_none() && why.is_none() {
+            Some("this agent is not granted to spawn")
+        } else {
+            why
+        };
         if let Some(why) = why {
             let text = format!("not started: {why}");
             self.returned(call.id, report(Status::Error, text), out);
             return;
         }
+        let (kept, held) = lent.unwrap_or((super::CHILD_ASKS, super::CHILD_ASKS));
         if let Some(parent) = self.agents.get_mut(&call.agent) {
             parent.budget = left;
+            parent.grants = kept;
         }
-        let (child, shown) = self.add_agent(&call.subject, Some((call.agent, call.id)), kid);
+        let (child, shown) = self.add_agent(&call.subject, Some((call.agent, call.id)), kid, held);
         out.extend(shown);
         // The parent learns where its child can be reached.
         let address = self.agents.get(&child).map(|state| state.address.clone());
