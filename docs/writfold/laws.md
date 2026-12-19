@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=261 declared_out=249 remainder=0 of 510`
+`LAW_COVERAGE judged=263 declared_out=251 remainder=0 of 514`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1978,6 +1978,164 @@ stale_refused (bound : Nat) (text before after : List α) (seen : Option (List �
 
 - Implemented by: `native.splice.apply`
 - Caught by: `splice-law-no-generation`
+
+### `Calculus.Splice.stepOne_done`
+
+A replacement that is done is a unique, flagged occurrence replaced.
+
+```lean
+stepOne_done (bound : Nat) (text : List α) (known : List Bool) (before after : List α) (t' : List α) (k' : List Bool) (h : stepOne bound text known before after = .done t' k') : ∃ i, before ≠ [] ∧ hits text before = [i] ∧ AllKnown known i before.length ∧ t' = text.take i ++ after ++ text.drop (i + before.length) ∧ k' = knownAfter known i before.length after.length
+```
+
+- Caught by: `splice-law-ignore-read`
+
+### `Calculus.Splice.run_applied`
+
+The run's answer is a chain: if it applies, every step was one.
+
+```lean
+run_applied (bound : Nat) (edits : List (List α × List α)) (n : Nat) (text : List α) (known : List Bool) (r : List α) (rk : List Bool) (h : run bound edits n text known = .applied r rk) : Chain edits text known r rk
+```
+
+- Caught by: `splice-law-batch-skips`
+
+### `Calculus.Splice.all_or_nothing`
+
+A batch changes the file only if every replacement applied, in order; otherwise the file's bytes are as they were.
+
+```lean
+all_or_nothing (bound : Nat) (text : List α) (known : List Bool) (edits : List (List α × List α)) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat) : (∀ r rk, applyAll bound text known edits seen sg now g = .applied r rk → Chain edits text known r rk) ∧ (∀ why n, applyAll bound text known edits seen sg now g = .refused why n → writtenAll text (applyAll bound text known edits seen sg now g) = text)
+```
+
+- Implemented by: `native.splice.batch.apply_all`
+- Derived: run_applied and stepOne_done: a refusal is the only other result of run, so splice-law-batch-skips and splice-law-ignore-read break the steps it is read from
+
+### `Calculus.Splice.chain_unique_exact`
+
+Each `before` occurs exactly once, and is non-empty, in the bytes it is applied to (the bytes the earlier replacements left).
+
+```lean
+chain_unique_exact (edits : List (List α × List α)) (t : List α) (k : List Bool) (r : List α) (rk : List Bool) (h : Chain edits t k r rk) : ∀ n e, edits[n]? = some e → ∃ t' k', Chain (edits.drop n) t' k' r rk ∧ e.1 ≠ [] ∧ ∃ i, hits t' e.1 = [i]
+```
+
+- Derived: stepOne_done at each step of the chain, by induction on the edits: splice-law-ignore-read breaks stepOne_done
+
+### `Calculus.Splice.chain_complement`
+
+A replacement changes only its occurrence: the bytes before it, then `after`, then the bytes after it.
+
+```lean
+chain_complement (b a : List α) (es : List (List α × List α)) (t : List α) (k : List Bool) (r : List α) (rk : List Bool) (h : Chain ((b, a) :: es) t k r rk) : ∃ i, OccursAt t b i ∧ t = t.take i ++ b ++ t.drop (i + b.length) ∧ Chain es (t.take i ++ a ++ t.drop (i + b.length)) (knownAfter k i b.length a.length) r rk
+```
+
+- Derived: stepOne_done at each step of the chain, by induction on the edits: splice-law-ignore-read breaks stepOne_done
+
+### `Calculus.Splice.chain_within_read`
+
+An occurrence is replaced only if every byte of it was returned to the session: a partial read licenses the lines it returned and no others.
+
+```lean
+chain_within_read (b a : List α) (es : List (List α × List α)) (t : List α) (k : List Bool) (r : List α) (rk : List Bool) (h : Chain ((b, a) :: es) t k r rk) : ∃ i, hits t b = [i] ∧ AllKnown k i b.length ∧ ∀ j, j < b.length → k[i + j]? = some true
+```
+
+- Derived: stepOne_done at each step of the chain, by induction on the edits: splice-law-ignore-read breaks stepOne_done
+
+### `Calculus.Splice.outside_refused_step`
+
+A unique occurrence that is not wholly within the returned bytes is refused, and the file is unchanged.
+
+```lean
+outside_refused_step (bound : Nat) (t : List α) (k : List Bool) (b a : List α) (i : Nat) (hb : b ≠ []) (hs : ¬ a.length > bound - t.length) (hi : hits t b = [i]) (hk : ¬ AllKnown k i b.length) : stepOne bound t k b a = .balked .outside
+```
+
+- Caught by: `splice-law-ignore-read`
+
+### `Calculus.Splice.known_aligned`
+
+The flags stay aligned with the bytes.
+
+```lean
+known_aligned (bound : Nat) (t : List α) (k : List Bool) (b a : List α) (t' : List α) (k' : List Bool) (hl : k.length = t.length) (h : stepOne bound t k b a = .done t' k') : k'.length = t'.length
+```
+
+- Derived: knownAfter's definition at the replaced span, by induction on the edits
+
+### `Calculus.Splice.order_is_written`
+
+Replacements are applied in the order written: the second is judged against the bytes the first left, so a first replacement that makes the second's `before` occur twice refuses the whole edit at the second.
+
+```lean
+order_is_written (bound : Nat) (t : List α) (k : List Bool) (b1 a1 b2 a2 : List α) (t1 : List α) (k1 : List Bool) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat) (hf : fresh seen sg now g = none) (hl : k.length = t.length) (h1 : stepOne bound t k b1 a1 = .done t1 k1) (hb2 : b2 ≠ []) (hs : ¬ a2.length > bound - t1.length) (x y : Nat) (rest : List Nat) (hm : hits t1 b2 = x :: y :: rest) : applyAll bound t k [(b1, a1), (b2, a2)] seen sg now g = .refused .ambiguous 1
+```
+
+- Implemented by: `native.splice.batch.apply_all`
+- Caught by: `splice-law-batch-skips`
+
+### `Calculus.Splice.outside_refused`
+
+A unique occurrence that is not wholly within the returned bytes is refused by the whole edit.
+
+```lean
+outside_refused (bound : Nat) (t : List α) (k : List Bool) (b a : List α) (i : Nat) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat) (hf : fresh seen sg now g = none) (hl : k.length = t.length) (hb : b ≠ []) (hs : ¬ a.length > bound - t.length) (hi : hits t b = [i]) (hk : ¬ AllKnown k i b.length) : applyAll bound t k [(b, a)] seen sg now g = .refused .outside 0
+```
+
+- Implemented by: `native.splice.batch.apply_all`
+- Caught by: `splice-law-batch-skips`
+
+### `Calculus.Splice.each_unique_exact`
+
+Each `before` occurs exactly once, and is non-empty, in the bytes it is applied to (the bytes the earlier replacements left).
+
+```lean
+each_unique_exact (bound : Nat) (text : List α) (known : List Bool) (edits : List (List α × List α)) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat) (r : List α) (rk : List Bool) (h : applyAll bound text known edits seen sg now g = .applied r rk) : ∀ n e, edits[n]? = some e → ∃ t' k', Chain (edits.drop n) t' k' r rk ∧ e.1 ≠ [] ∧ ∃ i, hits t' e.1 = [i]
+```
+
+- Implemented by: `native.splice.batch.apply_all`
+- Derived: chain_unique_exact over run_applied: applyAll is the chain run produces
+
+### `Calculus.Splice.complement_unchanged_all`
+
+A replacement changes only its occurrence: the bytes before it, then `after`, then the bytes after it.
+
+```lean
+complement_unchanged_all (bound : Nat) (text : List α) (known : List Bool) (b a : List α) (es : List (List α × List α)) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat) (r : List α) (rk : List Bool) (h : applyAll bound text known ((b, a) :: es) seen sg now g = .applied r rk) : ∃ i, OccursAt text b i ∧ text = text.take i ++ b ++ text.drop (i + b.length) ∧ Chain es (text.take i ++ a ++ text.drop (i + b.length)) (knownAfter known i b.length a.length) r rk
+```
+
+- Implemented by: `native.splice.batch.apply_all`
+- Derived: chain_complement over run_applied: applyAll is the chain run produces
+
+### `Calculus.Splice.within_read`
+
+An occurrence is replaced only if every byte of it was returned to the session: a partial read licenses the lines it returned and no others.
+
+```lean
+within_read (bound : Nat) (text : List α) (known : List Bool) (b a : List α) (es : List (List α × List α)) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat) (r : List α) (rk : List Bool) (h : applyAll bound text known ((b, a) :: es) seen sg now g = .applied r rk) : ∃ i, hits text b = [i] ∧ AllKnown known i b.length ∧ ∀ j, j < b.length → known[i + j]? = some true
+```
+
+- Implemented by: `native.splice.batch.apply_all`
+- Derived: chain_within_read over run_applied: applyAll is the chain run produces
+
+### `Calculus.Splice.create_needs_absent`
+
+A create never overwrites: it applies only when the path is absent.
+
+```lean
+create_needs_absent (present : Bool) (after r : List α) (h : create present after = .created r) : present = false
+```
+
+- Implemented by: `native.splice.batch.create`
+- Caught by: `splice-law-create-overwrites`
+
+### `Calculus.Splice.create_exact`
+
+The new file's bytes are exactly `after`.
+
+```lean
+create_exact (present : Bool) (after r : List α) (h : create present after = .created r) : r = after
+```
+
+- Implemented by: `native.splice.batch.create`
+- Caught by: `splice-law-create-overwrites`
 
 ## Grants: a subagent never holds what its parent lacks
 
@@ -6508,6 +6666,8 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.run.attribute` | `Calculus.Run.attribution` | `Writfold.Core.Conform.attribute_implements` |
 | `native.run.credits` | `Calculus.Run.credits` | `Writfold.Core.Conform.credits_implements` |
 | `native.splice.apply` | `Calculus.Splice.apply` | `Writfold.Core.Conform.apply_implements` |
+| `native.splice.batch.apply_all` | `Calculus.Splice.applyAll` | `Writfold.Core.Conform.apply_all_implements` |
+| `native.splice.batch.create` | `Calculus.Splice.create` | `Writfold.Core.Conform.create_implements` |
 | `native.turn.step` | `Calculus.Turn.step` | `Writfold.Core.Conform.step_implements` |
 | `ontology.asset_fields.field_problem` | `Calculus.assetFields` | `Writfold.Core.Conform.asset_fields_implements` |
 | `ontology.candidates.check` | `Calculus.Ontology.check` | `Writfold.Core.Conform.wf_check_implements` |
@@ -6782,6 +6942,8 @@ and the theorem that says what the absent key does.
 | `native.batch.open` | batch::step at a model step asking for calls (the bound); proved inside batch_step_implements (batch_open_spec) |
 | `native.batch.put` | one position of the batch set, a record update inside batch::step; proved inside batch_step_implements (batch_put_spec) |
 | `native.grants.allows` | a grant set applied to one effect: the calculus's Grants is that function (grantsOf); proved by allows_implements |
+| `native.splice.batch.all_known` | whether every flag of a span is read, a step of batch::step; proved inside apply_all_implements (all_known_spec) |
+| `native.splice.batch.step` | one replacement with its read flags, a step of batch::apply_all; proved inside apply_all_implements (step_spec) |
 | `native.splice.copy` | appending a clamped slice, how splice::apply builds its result; proved inside apply_implements (splice_copy_spec) |
 | `native.splice.fresh` | whether the session's read is of the present file, splice::apply's first refusal; proved inside apply_implements (splice_fresh_spec) |
 | `native.splice.locate` | the first occurrence and whether there is another, splice::apply's search; proved inside apply_implements (splice_locate_spec) |
