@@ -1306,17 +1306,26 @@ name = "writfold-crawl"
 version = "0.6.0-dev.80"
 dependencies = [
  "clap",
- "rustls",
  "serde",
  "serde_json",
- "ureq",
  "writfold-core",
+ "writfold-fetch",
  "writfold-sources",
 ]
 
 [[package]]
 name = "writfold-domain"
 version = "0.6.0-dev.80"
+
+[[package]]
+name = "writfold-fetch"
+version = "0.6.0-dev.80"
+dependencies = [
+ "rustls",
+ "ureq",
+ "writfold-core",
+ "writfold-sources",
+]
 
 [[package]]
 name = "writfold-harness"

@@ -5,6 +5,7 @@ members = [
     "tools/writfold-xtask",
     "crates/writfold-runtime",
     "crates/writfold-sources",
+    "crates/writfold-fetch",
     "crates/writfold-kb",
     "crates/writfold-app",
     "crates/writfold-harness",

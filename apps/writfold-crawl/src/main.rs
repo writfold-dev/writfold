@@ -10,14 +10,9 @@
 //! holds.
 #![forbid(unsafe_code)]
 
-mod config;
-mod fetch;
-mod net;
-mod robots;
-mod run;
-mod store;
-mod url;
 mod world;
+
+use writfold_fetch::{config, fetch, net, run};
 
 use clap::Parser;
 use std::path::PathBuf;

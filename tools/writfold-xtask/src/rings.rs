@@ -66,11 +66,18 @@ pub fn place(name: &str) -> Option<Place> {
                 "writfold-runtime",
                 "writfold-harness",
                 "writfold-harness-view",
+                "writfold-fetch",
             ],
         ),
         // The crawler is a sibling application: the kernel's decisions and the
         // shared snapshot format and citations, never the KB or its index.
-        "writfold-crawl" => (Application, &["writfold-core", "writfold-sources"]),
+        "writfold-crawl" => (
+            Application,
+            &["writfold-core", "writfold-sources", "writfold-fetch"],
+        ),
+        // The one fetch path (#677): the crawler and the agent's `web` tool
+        // both fetch through it. It reads no KB and knows no application.
+        "writfold-fetch" => (Composition, &["writfold-core", "writfold-sources"]),
         "writfold-xtask" => (Tool, &[]),
         _ => return None,
     };
