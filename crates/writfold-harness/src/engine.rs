@@ -27,6 +27,8 @@ mod agents;
 mod calls;
 mod effect;
 mod mail;
+mod session;
+pub use session::reason as ended_word;
 
 pub use agents::Permit;
 mod turns;
@@ -151,6 +153,8 @@ pub struct Engine {
     owners: BTreeMap<CallId, AgentId>,
     pub(crate) agents: BTreeMap<AgentId, Agent>,
     pub(crate) mail: Mailboxes,
+    /// Session sites asked and not yet answered: the site and its deadline.
+    pub(crate) sessions: BTreeMap<Consult, (Site, u64)>,
     /// The operator's mail awaiting its `mail-send` verdict: the child,
     /// the text and the deadline.
     pub(crate) sends: BTreeMap<Consult, (AgentId, String, u64)>,
@@ -246,6 +250,8 @@ impl Engine {
                 self.interrupt(agent, &mut out);
             }
             Event::OperatorMail { to, text } => self.operator_mail(to, text, &mut out),
+            Event::SessionStart => self.session_start(&mut out),
+            Event::SessionEnd { how } => self.session_end(how, &mut out),
         }
         out
     }
@@ -254,6 +260,7 @@ impl Engine {
     fn tick(&mut self, now_ms: u64, out: &mut Vec<Command>) {
         self.now_ms = self.now_ms.max(now_ms);
         self.expire_sends(out);
+        self.expire_sessions(out);
         let late: Vec<AgentId> = self
             .agents
             .iter()

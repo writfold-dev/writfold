@@ -68,6 +68,12 @@ pub enum Event {
     /// mail-send like any send, then delivered with the child's next
     /// request, marked as the operator's. Lossless: it is journaled.
     OperatorMail { to: AgentId, text: String },
+    /// The session opens: `session-start` is asked once, before the first
+    /// prompt (#466).
+    SessionStart,
+    /// The session closes with this end of the main turn: `session-end`
+    /// is asked once and cannot block (#467).
+    SessionEnd { how: Option<Ended> },
 }
 
 /// One effect for the edge to carry out. Not `Clone`: a [`Permit`] is

@@ -207,6 +207,7 @@ pub fn run_with(
             scene.apply(&view);
         }
     }
+    driver.push(Event::SessionStart);
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: prompt,
@@ -249,9 +250,28 @@ pub fn run_with(
     if let Some(row) = scene.agents.iter().find(|row| row.agent == AgentId::MAIN) {
         writeln!(out, "status: {}", theme.text(&row.status))?;
     }
-    let closed = policy.end(ended);
-    if closed.decision != writfold_core::guard::Decision::Pass {
-        writeln!(out, "✗ {}", closed.reason)?;
+    // The session closes through its own site; what refuses it is shown.
+    driver.push(Event::SessionEnd { how: ended });
+    loop {
+        let mut ports = Ports {
+            model: &mut *model,
+            policy: &mut policy,
+            tools: &set,
+            journal: Some(&mut file),
+        };
+        let Some(views) = driver.pump(&mut engine, &mut ports) else {
+            break;
+        };
+        for view in views {
+            if let View::Refused {
+                site: writfold_harness::site::Site::SessionEnd,
+                reason,
+                ..
+            } = view
+            {
+                writeln!(out, "✗ {reason}")?;
+            }
+        }
     }
     Ok((code(ended), policy))
 }

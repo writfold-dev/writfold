@@ -7,6 +7,7 @@ use writfold_harness::{
     id::{AgentId, CallId, Consult},
     site::{Injection, Parts, Site, Verdict},
     tool::{Coverage, Outcome, Receipt, Status},
+    turn::Ended,
 };
 
 /// One journal line.
@@ -194,6 +195,18 @@ fn event(body: &Value) -> Result<Event, String> {
         },
         "interrupt" => Event::Interrupt {
             agent: agent(body, "interrupt")?,
+        },
+        "session_start" => Event::SessionStart,
+        "session_end" => Event::SessionEnd {
+            how: match v.as_str().ok_or("a session end without a reason")? {
+                "settled" => Some(Ended::Settled),
+                "unsettled" => Some(Ended::Unsettled),
+                "declined" => Some(Ended::Declined),
+                "held" => Some(Ended::Held),
+                "interrupted" => Some(Ended::Interrupted),
+                "other" => None,
+                word => return Err(format!("an unknown session end {word:?}")),
+            },
         },
         "operator_mail" => Event::OperatorMail {
             to: agent(v, "to")?,

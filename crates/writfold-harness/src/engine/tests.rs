@@ -14,6 +14,7 @@ mod failures;
 mod grants;
 mod mail;
 mod provider;
+mod session;
 
 // Test-only: the quality audit reads this file without its `cfg(test)` parent.
 #[cfg(test)]

@@ -308,6 +308,18 @@ impl CorePolicy {
     }
 }
 
+/// The main turn's end, as the engine's `session-end` consult words it.
+fn ended_of(said: Option<&str>) -> Option<Ended> {
+    match said {
+        Some("settled") => Some(Ended::Settled),
+        Some("unsettled") => Some(Ended::Unsettled),
+        Some("declined") => Some(Ended::Declined),
+        Some("held") => Some(Ended::Held),
+        Some("interrupted") => Some(Ended::Interrupted),
+        _ => None,
+    }
+}
+
 /// The stop hook's input: never `stop_hook_active`, so Core blocks while
 /// a rule is unmet and the engine alone bounds the turn.
 fn stop_input(session: &str, cwd: &Path, said: Option<&str>) -> Map<String, Value> {
@@ -349,7 +361,8 @@ impl Policy for CorePolicy {
                 }
                 (Site::Stop, _) => self.stop(asked.said),
                 (Site::PreCompact, _) => self.pre_compact(),
-                (Site::SessionEnd, _) => self.end(None),
+                (Site::SessionStart, _) => self.start(),
+                (Site::SessionEnd, _) => self.end(ended_of(asked.said)),
                 (Site::PromptSubmit, _) => self.prompt_site(asked.said),
                 (Site::PostCompact, _) => self.compacted(),
                 (Site::SkillLoad, Some(call)) => self.skill_load(asked.agent.0, call),

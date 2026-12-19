@@ -115,6 +115,10 @@ pub fn applied(event: &Event) -> Value {
         }
         Event::Interrupt { agent } => json!({"interrupt": agent.0}),
         Event::OperatorMail { to, text } => json!({"operator_mail": {"to": to.0, "text": text}}),
+        Event::SessionStart => json!({"session_start": true}),
+        Event::SessionEnd { how } => {
+            json!({"session_end": writfold_harness::engine::ended_word(*how)})
+        }
     };
     json!({"applied": body})
 }
