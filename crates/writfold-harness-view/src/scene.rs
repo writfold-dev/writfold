@@ -89,6 +89,8 @@ pub struct Scene {
     pub agents: Vec<AgentRow>,
     /// The requests waiting for the operator, the first shown (#551).
     pub asks: Vec<AskRow>,
+    /// Confirm mode is on (#550); the status line names it.
+    pub confirm: bool,
     /// Each agent's last refused stop this turn: what an unsettled end
     /// still owes, kept in its status after the turn.
     owed: Vec<(AgentId, String)>,
@@ -326,6 +328,7 @@ impl Scene {
                 retired: false,
                 mail: 0,
             }),
+            View::Mode(mode) => self.confirm = *mode == writfold_harness::event::Mode::Confirm,
             View::Usage { agent, tokens } => self.usage(*agent, *tokens),
             View::MailQueued { .. }
             | View::MailDelivered { .. }

@@ -26,5 +26,6 @@ pub mod profile;
 pub mod question;
 pub mod replay;
 pub mod site;
+pub mod standings;
 pub mod tool;
 pub mod turn;

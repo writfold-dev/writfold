@@ -36,6 +36,20 @@ inductive Reach where
   | network | outside
   deriving DecidableEq
 
+/-- How strict a standing is: held is the loosest, off the strictest. -/
+def Standing.rank : Standing → Nat
+  | .held => 0
+  | .ask => 1
+  | .off => 2
+
+/-- The standing when a project file and the operator each say one: the
+stricter of the two. -/
+def effective (project operator : Standing) : Standing :=
+  if project.rank ≤ operator.rank then operator else project
+
+/-- Whether a project file may declare this standing. -/
+def projectOk (declared : Standing) : Bool := decide (declared ≠ .held)
+
 /-- What a standing decides. -/
 def Standing.decision : Standing → Decision
   | .held => .pass
@@ -125,6 +139,19 @@ theorem mode_never_loosens (m : Mode) (c : Class) (s : Standing) :
 theorem outside_always_asks (m : Mode) (s : Standing) :
     (standing m .outside s).decision ≠ .pass := by
   cases m <;> cases s <;> simp [standing, Standing.decision]
+
+/-- Whatever the project file says, the effective standing is at least as
+strict as the operator's and as the project's own, and is one of them. -/
+theorem project_never_widens (project operator : Standing) :
+    operator.rank ≤ (effective project operator).rank ∧
+    project.rank ≤ (effective project operator).rank ∧
+    (effective project operator = operator ∨ effective project operator = project) := by
+  cases project <;> cases operator <;> simp [effective, Standing.rank]
+
+/-- A project file cannot declare `held`: it can only ask or turn an effect off. -/
+theorem project_cannot_hold (declared : Standing) :
+    projectOk declared = true ↔ declared ≠ .held := by
+  simp [projectOk]
 
 /-- A deny stays a deny through every standing's decision. -/
 theorem foldl_deny (stands : List Standing) :

@@ -164,7 +164,11 @@ fn drive(
         };
         if let Some(input) = edge::wait(&keys, Some(sleep)) {
             match present.input(input, screen, &scene, size)? {
-                Step::Continue | Step::Submit(_) | Step::Stop(_) | Step::Mail(..) => {}
+                Step::Continue
+                | Step::Submit(_)
+                | Step::Stop(_)
+                | Step::Mail(..)
+                | Step::Mode(_) => {}
                 Step::Answer(reply) => {
                     if let Some(log) = &decide {
                         record(&mut scene, log, &reply);

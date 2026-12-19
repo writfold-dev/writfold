@@ -88,6 +88,7 @@ fn drive(
             Step::Mail(to, text) => send(live, Event::OperatorMail { to, text }),
             Step::Stop(agent) => stop(live, &scene, agent),
             Step::Answer(reply) => send(live, answer_event(reply)),
+            Step::Mode(mode) => send(live, Event::Mode(mode)),
             Step::Interrupt => stop(live, &scene, AgentId::MAIN),
             Step::Quit => return Ok(()),
         }

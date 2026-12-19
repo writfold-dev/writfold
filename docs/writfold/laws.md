@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=308 declared_out=260 remainder=0 of 568`
+`LAW_COVERAGE judged=310 declared_out=260 remainder=0 of 570`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2977,6 +2977,28 @@ outside_always_asks (m : Mode) (s : Standing) : (standing m .outside s).decision
 
 - Implemented by: `native.approval.standing`
 - Caught by: `approval-law-outside-held`
+
+### `Calculus.Approval.project_never_widens`
+
+Whatever the project file says, the effective standing is at least as strict as the operator's and as the project's own, and is one of them.
+
+```lean
+project_never_widens (project operator : Standing) : operator.rank ≤ (effective project operator).rank ∧ project.rank ≤ (effective project operator).rank ∧ (effective project operator = operator ∨ effective project operator = project)
+```
+
+- Implemented by: `native.approval.effective`
+- Caught by: `approval-law-effective-project-wins`
+
+### `Calculus.Approval.project_cannot_hold`
+
+A project file cannot declare `held`: it can only ask or turn an effect off.
+
+```lean
+project_cannot_hold (declared : Standing) : projectOk declared = true ↔ declared ≠ .held
+```
+
+- Implemented by: `native.approval.project_ok`
+- Caught by: `approval-law-project-holds`
 
 ### `Calculus.Approval.foldl_deny`
 
@@ -7687,8 +7709,10 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.approval.approve` | `Calculus.Approval.approve` | `Writfold.Core.Conform.approval_approve_implements` |
 | `native.approval.covers` | `Calculus.Approval.covers` | `Writfold.Core.Conform.approval_covers_implements` |
 | `native.approval.decision` | `Calculus.Approval.Standing.decision` | `Writfold.Core.Conform.approval_decision_implements` |
+| `native.approval.effective` | `Calculus.Approval.effective` | `Writfold.Core.Conform.approval_effective_implements` |
 | `native.approval.met_after` | `Calculus.Approval.metAfter` | `Writfold.Core.Conform.approval_met_after_implements` |
 | `native.approval.need` | `Calculus.Approval.need` | `Writfold.Core.Conform.approval_need_implements` |
+| `native.approval.project_ok` | `Calculus.Approval.projectOk` | `Writfold.Core.Conform.approval_project_ok_implements` |
 | `native.approval.renew` | `Calculus.Approval.renew` | `Writfold.Core.Conform.approval_renew_implements` |
 | `native.approval.settle` | `Calculus.Approval.settle` | `Writfold.Core.Conform.approval_settle_implements` |
 | `native.approval.settled` | `Calculus.Approval.settled` | `Writfold.Core.Conform.approval_settled_implements` |
