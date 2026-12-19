@@ -208,6 +208,51 @@ answered by the operator: 2. 5 ms, and 50 ms in tests
 
 A typed answer is given whole, marked `answered by the operator, who wrote:`. Esc dismisses the question: the result is `unanswered: dismissed by the operator`, and the model decides again; it is not an interrupt. With no operator the result is `unanswered: no operator`. Only a choice that was offered is recorded (the proved `native::asked::pick_ok`, `count_ok` and `typed_ok`): an option past the last, an empty choice, several where one was asked, or typing where it was not offered change nothing. A resumed session asks nothing again.
 
+## Modes and the two harness files
+
+How much the operator is asked is a mode. **Auto** is the default: what a
+standing holds proceeds, and nothing else does. **Confirm** also asks before
+every change. `Shift+Tab` switches between them; the status line names the
+mode when it is not auto, and the switch is journaled, so a resumed session
+keeps it. A mode can only add questions.
+
+| Call | Auto | Confirm |
+| --- | --- | --- |
+| Reading, `kb`, skills, mail, `ask` | held | held |
+| An edit, or a contained `run` | held | asks |
+| `run` with `network` | asks | asks |
+| `run` with a folder outside the work tree | asks | asks |
+| Delivery check, publishing | asks | asks |
+| `run` with `outside` (no sandbox) | asks, never held | asks |
+
+A rule's deny is never a question, in either mode. With no operator (a
+script or a pipe) a question is a refusal, and its `next:` line says
+`none without an operator`. A session approval is held only for the network
+and for `outside`, matched by a command prefix of at least two words.
+
+Two files can change a standing, both `schema = "writfold-harness/1"`:
+
+```toml
+[effects]
+network = "ask"          # held | ask | off; effects: change, network,
+publish = "off"          # folders, deliver, publish, outside
+
+[outside]
+never = ["git push", "rm"]   # command prefixes that never run outside
+```
+
+- `.writfold/harness.toml` in the repository (under the policy pin) can set
+  an effect to `ask` or `off` and name prefixes that never run outside. It
+  can never set `held`: a repository cannot widen what the operator allows.
+- `~/.config/writfold/harness.toml` is the operator's own and is never read
+  from a repository. It may hold the network or publishing.
+- Neither file can hold `outside`.
+
+The effective standing is the stricter of the two (`approval::effective`,
+proved: `project_never_widens`). A file that does not parse, names an
+unknown effect or says `held` in the project refuses the session start and
+names the file and line.
+
 ## A refusal
 
 A refused call shows Core's reason, which names the rule, its file and what is owed, then one `next:` step:

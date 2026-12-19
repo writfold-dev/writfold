@@ -122,6 +122,8 @@ fn every_kind() -> Vec<Event> {
             words: 0,
             said: None,
         },
+        Event::Mode(writfold_harness::event::Mode::Confirm),
+        Event::Mode(writfold_harness::event::Mode::Auto),
         Event::Revoke { approval: 1 },
         Event::Resumed,
     ]

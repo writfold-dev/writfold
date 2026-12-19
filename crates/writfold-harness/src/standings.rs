@@ -90,7 +90,9 @@ pub fn reach_of(call: &Call) -> Reach {
         Kind::Shell => Reach::Change,
         Kind::Deliver => Reach::Deliver,
         Kind::Publish => Reach::Publish,
-        Kind::Read | Kind::Kb | Kind::Skill | Kind::Spawn | Kind::Mail | Kind::Ask => Reach::Observe,
+        Kind::Read | Kind::Kb | Kind::Skill | Kind::Spawn | Kind::Mail | Kind::Ask => {
+            Reach::Observe
+        }
     }
 }
 
@@ -105,6 +107,8 @@ pub struct Standings {
     pub outside: Standing,
     /// Commands (as leading words) a project says never run outside.
     pub never_outside: Vec<Vec<String>>,
+    /// Confirm mode is on: the operator switched it, and it is journaled.
+    pub confirm: bool,
 }
 
 impl Default for Standings {
@@ -119,6 +123,7 @@ impl Default for Standings {
             publish: Standing::Held,
             outside: Standing::Ask,
             never_outside: Vec::new(),
+            confirm: false,
         }
     }
 }
@@ -185,9 +190,21 @@ mod tests {
             never_outside: vec![vec!["git".into(), "push".into()], vec!["rm".into()]],
             ..Standings::default()
         };
-        assert_eq!(standings.forbidden_outside("git push origin main").as_deref(), Some("git push"));
-        assert_eq!(standings.forbidden_outside("rm -rf x").as_deref(), Some("rm"));
+        assert_eq!(
+            standings
+                .forbidden_outside("git push origin main")
+                .as_deref(),
+            Some("git push")
+        );
+        assert_eq!(
+            standings.forbidden_outside("rm -rf x").as_deref(),
+            Some("rm")
+        );
         assert_eq!(standings.forbidden_outside("git status"), None);
-        assert_eq!(standings.forbidden_outside("rmdir x"), None, "whole words only");
+        assert_eq!(
+            standings.forbidden_outside("rmdir x"),
+            None,
+            "whole words only"
+        );
     }
 }

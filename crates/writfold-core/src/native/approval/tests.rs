@@ -131,8 +131,16 @@ fn the_effective_standing_is_the_stricter_of_the_two() {
             assert_eq!(rank(got), rank(project).max(rank(operator)));
         }
     }
-    assert_eq!(effective(Held, Ask), Ask, "a project that says nothing changes nothing");
-    assert_eq!(effective(Ask, Held), Ask, "a project can narrow what the operator holds");
+    assert_eq!(
+        effective(Held, Ask),
+        Ask,
+        "a project that says nothing changes nothing"
+    );
+    assert_eq!(
+        effective(Ask, Held),
+        Ask,
+        "a project can narrow what the operator holds"
+    );
     assert_eq!(effective(Off, Held), Off);
 }
 

@@ -154,7 +154,9 @@ impl Engine {
             place: at,
             tool: held.tool.clone(),
             subject: held.subject.clone(),
-            argv: argv(&held),
+            // A session approval exists for the network and for no sandbox
+            // at all; anything else is approved once.
+            argv: Self::held_reach(&held).and_then(|_| argv(&held)),
             question: None,
         }));
         out.push(Command::Show(View::Notice {
@@ -338,27 +340,32 @@ impl Engine {
         }));
     }
 
+    /// The reach a session approval can be held for: the network or no
+    /// sandbox at all. A folder beyond the tree is approved once.
+    fn held_reach(call: &Call) -> Option<Reach> {
+        match crate::standings::reach_of(call) {
+            crate::standings::Reach::Network => Some(Reach::Network),
+            crate::standings::Reach::Outside => Some(Reach::Outside),
+            _ => None,
+        }
+    }
+
     /// Whether a session approval covers the call.
     fn covered(&self, call: &Call) -> bool {
-        let Some(words) = argv(call) else {
+        let (Some(words), Some(reach)) = (argv(call), Self::held_reach(call)) else {
             return false;
         };
         let command = numbers(&words);
-        self.approvals.iter().any(|held| {
-            approval::covers(
-                held.reach,
-                &numbers(&held.words),
-                Reach::Outside,
-                Some(&command),
-            )
-        })
+        self.approvals
+            .iter()
+            .any(|held| approval::covers(held.reach, &numbers(&held.words), reach, Some(&command)))
     }
 
     /// Record a session approval of the leading words of the call's
     /// command. A command that is not one plain argv, or has fewer words
     /// than a prefix needs, is allowed this once only.
     fn remember(&mut self, call: &Call, words: usize, out: &mut Vec<Command>) {
-        let Some(all) = argv(call) else {
+        let (Some(all), Some(reach)) = (argv(call), Self::held_reach(call)) else {
             return;
         };
         if all.len() < MIN_WORDS {
@@ -369,7 +376,7 @@ impl Engine {
         self.next_approval = self.next_approval.saturating_add(1);
         self.approvals.push(Approval {
             id: self.next_approval,
-            reach: Reach::Outside,
+            reach,
             words: prefix,
         });
         self.show_approvals(out);

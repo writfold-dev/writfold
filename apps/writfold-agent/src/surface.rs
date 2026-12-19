@@ -34,6 +34,7 @@ pub enum Outcome {
     Page(Page),
     Pick(PickKey),
     Box(writfold_harness_view::decide::Key),
+    Mode,
     Click {
         column: u16,
         row: u16,
@@ -117,6 +118,7 @@ impl Surface {
             Input::Page(page) => Outcome::Page(page),
             Input::Pick(key) => Outcome::Pick(key),
             Input::Box(key) => Outcome::Box(key),
+            Input::Mode => Outcome::Mode,
             Input::MailDraft { text, cursor } => {
                 self.mail = Some((text.clone(), cursor.min(text.len())));
                 Outcome::Repaint
