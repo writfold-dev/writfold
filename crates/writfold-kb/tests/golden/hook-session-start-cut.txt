@@ -33,22 +33,20 @@ draft s-00 [open] Measured the month-end flush on replay 0; batching holds. @<WO
   confirm: writfold kb checkpoint --from-draft s-00 --run run-20261101T090000Z-a1b2c3
 draft s-01 [open] Measured the month-end flush on replay 1; batching holds. @<WORLD>/kb/.git/writfold/drafts/s-01.json !draft
   confirm: writfold kb checkpoint --from-draft s-01 --run run-20261101T090000Z-a1b2c3
-draft s-02 [open] Measured the month-end flush on replay 2; batching holds. @<WORLD>/kb/.git/writfold/drafts/s-02.json !draft
-  confirm: writfold kb checkpoint --from-draft s-02 --run run-20261101T090000Z-a1b2c3
 # note: selected by named run: run-20261101T090000Z-a1b2c3 is current here
-# note: 9 of 17 required rows did not fit in --budget-tokens 500: raise it, or page with writfold kb resume run-20261101T090000Z-a1b2c3 (use --cursor and raise --budget-tokens if a row does not fit)
+# note: 10 of 17 required rows did not fit in --budget-tokens 500: raise it, or page with writfold kb resume run-20261101T090000Z-a1b2c3 (use --cursor and raise --budget-tokens if a row does not fit)
 # note: 1 optional row(s) left out to fit the budget; writfold kb resume run-20261101T090000Z-a1b2c3 shows them
-# coverage=partial records=30/30 shown=8 omitted=0 answer=unknown reason=budget required=17 required_omitted=9 optional_omitted=1 packet=partial kb=d5db758bda80+dirty:2 index=fresh cursor=none q=3f3e03266f75
+# coverage=partial records=30/30 shown=7 omitted=0 answer=unknown reason=budget required=17 required_omitted=10 optional_omitted=1 packet=partial kb=d5db758bda80+dirty:2 index=fresh cursor=none q=3f3e03266f75
 
 Plan position (`writfold kb plan status`) for run run-20261101T090000Z-a1b2c3: step 1/2
 step change#1/implement [current] owes: unit [open] @runs/run-20261101T090000Z-a1b2c3/plan/splice-change.1.json:1
   next: writfold kb gate run unit --run run-20261101T090000Z-a1b2c3
 
 Inbox (local only; nothing here is in the KB until confirmed or accepted):
+draft s-02 2026-11-11T00:00:00Z run=run-20261101T090000Z-a1b2c3 Measured the month-end flush on replay 2; batching holds.
 draft s-03 2026-11-11T00:00:00Z run=run-20261101T090000Z-a1b2c3 Measured the month-end flush on replay 3; batching holds.
 draft s-04 2026-11-11T00:00:00Z run=run-20261101T090000Z-a1b2c3 Measured the month-end flush on replay 4; batching holds.
-draft s-05 2026-11-11T00:00:00Z run=run-20261101T090000Z-a1b2c3 Measured the month-end flush on replay 5; batching holds.
-(+6 more drafts)
+(+7 more drafts)
   confirm: writfold kb checkpoint --from-draft SESSION
 proposal a6470ec00739d070 2026-11-11T00:00:00Z run=run-20261101T090000Z-a1b2c3 ticket HBR-141: Flush time regressed on replay
   review: writfold kb proposals show ID (accept only when the user asks)

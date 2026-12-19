@@ -158,10 +158,26 @@ pub fn fixture(name: &str) -> PathBuf {
         .join(name)
 }
 
+/// The length every world's path is padded to. Some output is cut to a
+/// budget counted in tokens, and a path is part of it: a longer temp
+/// directory would cut a different row. With a world path of this length
+/// whatever `TMPDIR` is (up to this length), the output is the same.
+const WORLD_PATH: usize = 48;
+
+/// `dir`, or a directory inside it that makes the path `WORLD_PATH` long.
+fn padded(dir: &Path) -> PathBuf {
+    let have = dir.as_os_str().len();
+    // One separator and at least one letter of padding.
+    match WORLD_PATH.checked_sub(have + 1) {
+        Some(pad) if pad > 0 => dir.join("w".repeat(pad)),
+        _ => dir.to_path_buf(),
+    }
+}
+
 /// A fresh world; `overlays` are extra fixture trees copied over `basic`.
 pub fn world(overlays: &[&str]) -> TestResult<World> {
     let dir = writfold_runtime::testdir::Dir::new("kb")?;
-    let base = dir.path().to_path_buf();
+    let base = padded(dir.path());
     let (kb, code) = (base.join("kb"), base.join("demo-service"));
     let rev = code_repo(&code)?;
     for name in std::iter::once("basic").chain(overlays.iter().copied()) {
