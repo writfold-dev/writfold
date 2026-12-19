@@ -262,3 +262,43 @@ fn a_policy_that_cannot_be_read_starts_no_session() -> TestResult {
     assert!(why.ends_with("next: writfold kb lint"), "{why}");
     Ok(())
 }
+
+/// A skill call that came back with an error is not a load (#723): the
+/// ledger names the call as a plain tool call, so a rule that owes the
+/// skill still refuses the call it guards.
+#[test]
+fn a_skill_call_that_failed_does_not_meet_the_skill_a_rule_owes() -> TestResult {
+    let (_dir, at) = with_skills("failed-load")?;
+    let mut policy = CorePolicy::open(&at, &at, "s1", Some(AT))?;
+    let load = call(1, "skill", Kind::Skill, "notes");
+    let failed = Outcome {
+        status: Status::Error,
+        text: "the skill could not be read".into(),
+        receipt: writfold_harness::tool::Receipt {
+            record: None,
+            source: None,
+            coverage: writfold_harness::tool::Coverage::Unknown,
+            lines: None,
+        },
+    };
+    policy.consult(Asked {
+        site: Site::PostTool,
+        agent: AgentId::MAIN,
+        call: Some(&load),
+        outcome: Some(&failed),
+        said: None,
+    });
+    assert_eq!(ledger_kinds(&policy)?, ["tool"], "a failed load is no load");
+    let read = ask(
+        &mut policy,
+        Site::PreTool,
+        &call(2, "read", Kind::Read, "lib/b.rs"),
+    );
+    assert_eq!(read.decision, Decision::Deny, "{}", read.reason);
+    assert!(
+        read.reason.contains("owes the skill notes"),
+        "{}",
+        read.reason
+    );
+    Ok(())
+}
