@@ -85,6 +85,7 @@ fn states() -> Vec<(&'static str, Fields, &'static str, bool, Held)> {
             false,
             Held::Confirm,
         ),
+        ("mail", base(), "mail to tester", false, Held::Mail),
         (
             "opened",
             base(),

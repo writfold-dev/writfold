@@ -1,0 +1,42 @@
+######## 100
+== scrollback (4 rows)
+B|❯ go
+ :ddSS
+ |
+ |· mail to main/gone was not queued: no agent at main/gone
+ :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (2 rows)
+B|❯ go
+ :ddSS
+ |· mail to main/gone was not queued: no agent at main/gone
+ :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## 60
+== scrollback (4 rows)
+B|❯ go
+ :ddSS
+ |
+ |· mail to main/gone was not queued: no agent at main/gone
+ :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (2 rows)
+B|❯ go
+ :ddSS
+ |· mail to main/gone was not queued: no agent at main/gone
+ :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## ascii
+== scrollback (4 rows)
+B|> go
+ :ddSS
+ |
+ |- mail to main/gone was not queued: no agent at main/gone
+ :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (2 rows)
+B|> go
+ :ddSS
+ |- mail to main/gone was not queued: no agent at main/gone
+ :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

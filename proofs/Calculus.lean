@@ -30,6 +30,7 @@ import Calculus.KindScope
 -- Effect kernels (#455, #456, #468, #478)
 import Calculus.Splice
 import Calculus.Grants
+import Calculus.Mail
 import Calculus.Run
 import Calculus.Retry
 import Calculus.Cover

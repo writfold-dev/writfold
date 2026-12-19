@@ -223,6 +223,9 @@ fn pressed(what: Pressed) -> Key {
         Pressed::Pick(PickKey::Stop) => key(KeyCode::Char('x')),
         Pressed::Confirm => key(KeyCode::Char('y')),
         Pressed::Decline => key(KeyCode::Char('n')),
+        Pressed::Pick(PickKey::Mail) => key(KeyCode::Char('m')),
+        Pressed::Pick(PickKey::Send) => key(KeyCode::Enter),
+        Pressed::Pick(PickKey::Cancel) => key(KeyCode::Esc),
         Pressed::Pick(_) => key(KeyCode::Null),
     }
 }
@@ -232,7 +235,7 @@ fn held(held: Held) -> Reader {
     let shared = Arc::new(Shared::default());
     shared.set_rows(true);
     let mut reader = Reader::new(shared);
-    if matches!(held, Held::List | Held::Open | Held::Confirm) {
+    if matches!(held, Held::List | Held::Open | Held::Confirm | Held::Mail) {
         reader.read(key(KeyCode::Down));
     }
     if held == Held::Open {
@@ -240,6 +243,11 @@ fn held(held: Held) -> Reader {
     }
     if held == Held::Confirm {
         reader.read(key(KeyCode::Char('x')));
+    }
+    if held == Held::Mail {
+        reader.read(key(KeyCode::Char('m')));
+        // A line is under way: Enter sends only a line that has words.
+        reader.read(key(KeyCode::Char('h')));
     }
     reader
 }
@@ -260,6 +268,7 @@ fn every_hint_names_a_key_that_acts_in_its_state() {
         Held::List,
         Held::Open,
         Held::Confirm,
+        Held::Mail,
     ];
     for state in states {
         for hint in status::hints(state) {
@@ -295,4 +304,66 @@ fn a_hint_is_shown_only_for_keys_that_do_something_now() {
         idle.iter()
             .all(|hint| !hint.pressed.contains(&Pressed::Pick(PickKey::Down)))
     );
+}
+
+/// `m` starts one line of mail: the keys are its editor's until Enter or
+/// Esc; Esc leaves the draft to main as it was.
+#[test]
+fn m_writes_one_line_of_mail_and_esc_gives_the_draft_back() {
+    use writfold_harness_view::picker::Key as Pick;
+    let shared = std::sync::Arc::new(super::pick::Shared::default());
+    let mut reader = Reader::new(shared.clone());
+    shared.set_rows(true);
+    reader.read(Key::Paste("to main".into()));
+    assert_eq!(
+        reader.read(key(KeyCode::Down)),
+        vec![Input::Pick(Pick::Down)]
+    );
+    let started = reader.read(key(KeyCode::Char('m')));
+    assert_eq!(
+        started,
+        vec![
+            Input::MailDraft {
+                text: String::new(),
+                cursor: 0
+            },
+            Input::Pick(Pick::Mail)
+        ]
+    );
+    // Letters that are the picker's elsewhere are text here.
+    assert_eq!(
+        reader.read(key(KeyCode::Char('x'))),
+        vec![Input::MailDraft {
+            text: "x".into(),
+            cursor: 1
+        }]
+    );
+    assert_eq!(
+        reader.read(Key::Paste("y\nz".into())),
+        vec![Input::MailDraft {
+            text: "xy z".into(),
+            cursor: 4
+        }]
+    );
+    assert_eq!(
+        reader.read(key(KeyCode::Enter)),
+        vec![Input::Pick(Pick::Send)]
+    );
+    // Back in the list; a second line is dropped with Esc.
+    reader.read(key(KeyCode::Char('m')));
+    reader.read(key(KeyCode::Char('q')));
+    assert_eq!(
+        reader.read(key(KeyCode::Esc)),
+        vec![Input::Pick(Pick::Cancel)]
+    );
+    assert_eq!(reader.read(key(KeyCode::Esc)), vec![Input::Pick(Pick::Esc)]);
+    // The draft to main is as it was.
+    assert!(matches!(
+        &reader.read(key(KeyCode::Char('!')))[..],
+        [Input::Draft { text, .. }] if text == "to main!"
+    ));
+    // A blank line is never sent.
+    reader.read(key(KeyCode::Down));
+    reader.read(key(KeyCode::Char('m')));
+    assert!(reader.read(key(KeyCode::Enter)).is_empty());
 }

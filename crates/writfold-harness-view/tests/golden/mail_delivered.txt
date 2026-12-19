@@ -1,0 +1,126 @@
+######## 100
+== scrollback (2 rows)
+B|❯ go
+ :ddSS
+ |
+== live (2 rows)
+ |  ● main          thinking
+ :aaggSSSS          dddddddd
+ |    ○ tester      Run(cargo test -p harbor timeout) · 3.2k tokens
+ :aa  ffmmmmmm      dddddddddddddddddddddddddddddddddfffddddddddddd
+== opened (9 rows)
+ |main › tester · Run(cargo test -p harbor timeout)
+ :ddddfffmmmmmmfffddddddddddddddddddddddddddddddddd
+ |● Run(cargo test -p harbor timeout)
+ :mmSSS
+ |◆ Mail(operator → tester) · queued: delivered with tester's next request
+ :hhSSSS                   ddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ also cover TIMEOUT_MS=-1
+ :ffffdddddddddddddddddddddddd
+ |◆ Mail(operator → tester) · delivered with this request
+ :hhSSSS                   dddddddddddddddddddddddddddddd
+ |╭─ 2 agents
+ :fffdddddddd
+ |╰─ » tester · rows 1–4 of 4, following · ↑↓ scroll · tab next agent · m mail · x stop · esc back
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ● main          thinking
+ :aaggSSSS          dddddddd
+F|❯   ○ tester      Run(cargo test -p harbor timeout) · 3.2k tokens
+ :aa  ffmmmmmm      dddddddddddddddddddddddddddddddddfffddddddddddd
+== pager (5 rows)
+B|❯ go
+ :ddSS
+ |tester │ ● Run(cargo test -p harbor timeout)
+ :fffffffffmmSSS
+ |tester │ ◆ Mail(operator → tester) · queued: delivered with tester's next request
+ :fffffffffhhSSSS                   ddddddddddddddddddddddddddddddddddddddddddddddd
+ |tester │   ⎿ also cover TIMEOUT_MS=-1
+ :fffffffffffffdddddddddddddddddddddddd
+ |tester │ ◆ Mail(operator → tester) · delivered with this request
+ :fffffffffhhSSSS                   dddddddddddddddddddddddddddddd
+######## 60
+== scrollback (2 rows)
+B|❯ go
+ :ddSS
+ |
+== live (2 rows)
+ |  ● main          thinking
+ :aaggSSSS          dddddddd
+ |    ○ tester      Run(cargo test -p harbor timeout)
+ :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd
+== opened (10 rows)
+ |main › tester · Run(cargo test -p harbor timeout)
+ :ddddfffmmmmmmfffddddddddddddddddddddddddddddddddd
+ |● Run(cargo test -p harbor timeout)
+ :mmSSS
+ |◆ Mail(operator → tester) · queued: delivered with tester's
+ :hhSSSS                   dddddddddddddddddddddddddddddddddd
+ |  next request
+ :ff
+ |  ⎿ also cover TIMEOUT_MS=-1
+ :ffffdddddddddddddddddddddddd
+ |◆ Mail(operator → tester) · delivered with this request
+ :hhSSSS                   dddddddddddddddddddddddddddddd
+ |╭─ 2 agents
+ :fffdddddddd
+ |╰─ » tester · rows 1–5 of 5, following · ↑↓ scroll
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddd
+ |  ● main          thinking
+ :aaggSSSS          dddddddd
+F|❯   ○ tester      Run(cargo test -p harbor timeout)
+ :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd
+== pager (7 rows)
+B|❯ go
+ :ddSS
+ |tester │ ● Run(cargo test -p harbor timeout)
+ :fffffffffmmSSS
+ |tester │ ◆ Mail(operator → tester) · queued: delivered with
+ :fffffffffhhSSSS                   ddddddddddddddddddddddddd
+ |tester │   tester's next request
+ :fffffffffff
+ |tester │   ⎿ also cover TIMEOUT_MS=-1
+ :fffffffffffffdddddddddddddddddddddddd
+ |tester │ ◆ Mail(operator → tester) · delivered with this
+ :fffffffffhhSSSS                   dddddddddddddddddddddd
+ |tester │   request
+ :fffffffffff
+######## ascii
+== scrollback (2 rows)
+B|> go
+ :ddSS
+ |
+== live (2 rows)
+ |  * main          thinking
+ :aaggSSSS          dddddddd
+ |    o tester      Run(cargo test -p harbor timeout) - 3.2k tokens
+ :aa  ffmmmmmm      dddddddddddddddddddddddddddddddddfffddddddddddd
+== opened (9 rows)
+ |main > tester - Run(cargo test -p harbor timeout)
+ :ddddfffmmmmmmfffddddddddddddddddddddddddddddddddd
+ |* Run(cargo test -p harbor timeout)
+ :mmSSS
+ |+ Mail(operator -> tester) - queued: delivered with tester's next request
+ :hhSSSS                    ddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | also cover TIMEOUT_MS=-1
+ :ffffdddddddddddddddddddddddd
+ |+ Mail(operator -> tester) - delivered with this request
+ :hhSSSS                    dddddddddddddddddddddddddddddd
+ |+- 2 agents
+ :fffdddddddd
+ |+- > tester - rows 1-4 of 4, following - up/down scroll - tab next agent - m mail - x stop
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  * main          thinking
+ :aaggSSSS          dddddddd
+F|>   o tester      Run(cargo test -p harbor timeout) - 3.2k tokens
+ :aa  ffmmmmmm      dddddddddddddddddddddddddddddddddfffddddddddddd
+== pager (5 rows)
+B|> go
+ :ddSS
+ |tester | * Run(cargo test -p harbor timeout)
+ :fffffffffmmSSS
+ |tester | + Mail(operator -> tester) - queued: delivered with tester's next request
+ :fffffffffhhSSSS                    ddddddddddddddddddddddddddddddddddddddddddddddd
+ |tester |   | also cover TIMEOUT_MS=-1
+ :fffffffffffffdddddddddddddddddddddddd
+ |tester | + Mail(operator -> tester) - delivered with this request
+ :fffffffffhhSSSS                    dddddddddddddddddddddddddddddd

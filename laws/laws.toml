@@ -310,6 +310,29 @@ laws = [
   "Calculus.Grants.spawn_needs_spawn",
 ]
 
+[[link]]
+function = "native.mail.route"
+implements = "Calculus.Mail.route"
+theorem = "Writfold.Core.Conform.route_implements"
+laws = [
+  "Calculus.Mail.route_exact", "Calculus.Mail.ambiguous_refused",
+  "Calculus.Mail.ended_bounces", "Calculus.Mail.unknown_refused",
+]
+
+[[link]]
+function = "native.mail.at_end"
+implements = "Calculus.Mail.atEnd"
+theorem = "Writfold.Core.Conform.at_end_implements"
+laws = ["Calculus.Mail.bounce_on_end"]
+
+[[local]]
+type = "native.mail.Route"
+why = "where one message goes, the harness's routing and not a KB word; mailRoute is onto"
+
+[[local]]
+type = "native.mail.Settled"
+why = "what becomes of the mail waiting at a turn's end: counts, not a stored word"
+
 [[local]]
 type = "native.grants.Effect"
 why = "the kind of effect a call has, the harness's classification and not a KB word; effectOf is onto"

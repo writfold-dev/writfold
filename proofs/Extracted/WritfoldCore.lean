@@ -78,6 +78,8 @@ public import Extracted.WritfoldCore.Native
 public import Extracted.WritfoldCore.Native.Batch
 public import Extracted.WritfoldCore.Native.Grants
 public import Extracted.WritfoldCore.Native.Grants.Types
+public import Extracted.WritfoldCore.Native.Mail
+public import Extracted.WritfoldCore.Native.Mail.Types
 public import Extracted.WritfoldCore.Native.Policy
 public import Extracted.WritfoldCore.Native.Policy.Types
 public import Extracted.WritfoldCore.Native.Read

@@ -4,6 +4,7 @@
 //! everything the engine can cause. [`View`] is what a presentation is
 //! told; it carries no authority and nothing reads it back.
 use crate::{
+    bus::Sender,
     engine::Permit,
     id::{AgentId, CallId, Consult},
     site::{Parts, Site, Verdict},
@@ -50,6 +51,10 @@ pub enum Event {
     ToolReturned { call: CallId, outcome: Outcome },
     /// The operator interrupted an agent.
     Interrupt { agent: AgentId },
+    /// The operator's word to a child (`m` in the picker): judged at
+    /// mail-send like any send, then delivered with the child's next
+    /// request, marked as the operator's. Lossless: it is journaled.
+    OperatorMail { to: AgentId, text: String },
 }
 
 /// One effect for the edge to carry out. Not `Clone`: a [`Permit`] is
@@ -105,12 +110,40 @@ pub enum Released {
     /// What the operator asked, once the prompt site passed it.
     Prompt { text: String },
     /// Mail from another agent. Data, never an instruction.
-    Mail { from: AgentId, text: String },
+    Mail { from: Sender, text: String },
 }
 
 /// One change for a presentation to draw.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum View {
+    /// Mail was queued for `to`; it waits for that agent's next request.
+    MailQueued {
+        from: Sender,
+        to: AgentId,
+        text: String,
+    },
+    /// The request that carries this mail was sent to `to`.
+    MailDelivered {
+        from: Sender,
+        to: AgentId,
+        text: String,
+    },
+    /// Mail that waited for `to` was returned to its sender: `to`'s turn
+    /// ended, or mail-deliver refused it.
+    MailBounced {
+        from: Sender,
+        to: AgentId,
+        text: String,
+        reason: String,
+    },
+    /// Mail that was never queued: the address names no one, two, or an
+    /// agent that has ended; or mail-send refused it.
+    MailRefused {
+        from: Sender,
+        to: String,
+        text: String,
+        reason: String,
+    },
     AgentAdded {
         agent: AgentId,
         parent: Option<AgentId>,

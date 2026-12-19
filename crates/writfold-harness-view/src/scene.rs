@@ -8,6 +8,8 @@ use writfold_harness::{
     turn::Ended,
 };
 
+mod mail;
+
 /// What a block is.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum BlockKind {
@@ -74,6 +76,8 @@ pub struct AgentRow {
     pub ended: Option<Ended>,
     /// A child whose parent's turn has ended: its row is no longer shown.
     pub retired: bool,
+    /// Mail queued for this agent and not yet carried by a request.
+    pub mail: u32,
 }
 
 /// Everything shown.
@@ -277,6 +281,21 @@ impl Scene {
         (self.agents.iter()).any(|row| row.agent == agent && row.active)
     }
 
+    /// A turn ended: what is owed settles or is named in the status.
+    fn turn_ended(&mut self, agent: AgentId, how: Ended) {
+        self.close_text(agent);
+        if how == Ended::Settled {
+            self.owed.retain(|(who, _)| *who != agent);
+        }
+        let owed = (self.owed.iter()).find(|(who, _)| *who == agent);
+        let status = match (how, owed) {
+            (Ended::Unsettled, Some((_, what))) => format!("{}; next: {what}", ended(how)),
+            _ => ended(how).to_owned(),
+        };
+        self.status(agent, status, false);
+        self.ended(agent, how);
+    }
+
     /// Apply one change from the engine.
     pub fn apply(&mut self, view: &View) {
         match view {
@@ -293,8 +312,13 @@ impl Scene {
                 tokens: None,
                 ended: None,
                 retired: false,
+                mail: 0,
             }),
             View::Usage { agent, tokens } => self.usage(*agent, *tokens),
+            View::MailQueued { .. }
+            | View::MailDelivered { .. }
+            | View::MailBounced { .. }
+            | View::MailRefused { .. } => self.mail(view),
             View::AgentStatus { agent, status } => self.status(*agent, status.clone(), true),
             View::Prompt { agent, text } => {
                 self.owed.retain(|(who, _)| who != agent);
@@ -341,21 +365,7 @@ impl Scene {
                 source,
                 text,
             } => self.injected(*agent, source, text),
-            View::TurnEnded { agent, how } => {
-                self.close_text(*agent);
-                if *how == Ended::Settled {
-                    self.owed.retain(|(who, _)| who != agent);
-                }
-                let owed = (self.owed.iter()).find(|(who, _)| who == agent);
-                let status = match (how, owed) {
-                    (Ended::Unsettled, Some((_, what))) => {
-                        format!("{}; next: {what}", ended(*how))
-                    }
-                    _ => ended(*how).to_owned(),
-                };
-                self.status(*agent, status, false);
-                self.ended(*agent, *how);
-            }
+            View::TurnEnded { agent, how } => self.turn_ended(*agent, *how),
         }
     }
 }

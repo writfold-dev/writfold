@@ -105,6 +105,7 @@ pub fn applied(event: &Event) -> Value {
             json!({"returned": {"call": call.0, "outcome": outcome(out)}})
         }
         Event::Interrupt { agent } => json!({"interrupt": agent.0}),
+        Event::OperatorMail { to, text } => json!({"operator_mail": {"to": to.0, "text": text}}),
     };
     json!({"applied": body})
 }

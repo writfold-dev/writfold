@@ -167,7 +167,10 @@ fn idle_has_no_interrupt_and_the_list_and_open_view_have_their_own_keys() {
     assert!(idle.iter().all(|hint| hint.text != "esc interrupt"));
     assert!(idle.iter().all(|hint| hint.text != "↓ agents"));
     let list: Vec<&str> = hints(Held::List).iter().map(|hint| hint.text).collect();
-    assert_eq!(list, ["↑↓ move", "enter open", "x stop", "esc back"]);
+    assert_eq!(
+        list,
+        ["↑↓ move", "enter open", "m mail", "x stop", "esc back"]
+    );
     assert!(hints(Held::Open).iter().any(|hint| hint.text == "x stop"));
 }
 

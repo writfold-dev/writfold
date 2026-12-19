@@ -11,11 +11,18 @@ use std::collections::{BTreeMap, VecDeque};
 /// The most mail one agent may have waiting.
 pub const BOX_LIMIT: usize = 64;
 
+/// Who sent a message: an agent, or the operator at the picker.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub enum Sender {
+    Agent(AgentId),
+    Operator,
+}
+
 /// One message. `seq` is the engine's order, not a time.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Envelope {
     pub seq: u64,
-    pub from: AgentId,
+    pub from: Sender,
     pub to: AgentId,
     pub text: String,
 }
@@ -59,6 +66,12 @@ impl Mailboxes {
             .unwrap_or_default()
     }
 
+    /// Close an agent's box for good: whatever waits in it is returned,
+    /// oldest first, and nothing more is accepted.
+    pub fn close(&mut self, agent: AgentId) -> Vec<Envelope> {
+        self.boxes.remove(&agent).map(Vec::from).unwrap_or_default()
+    }
+
     pub fn waiting(&self, agent: AgentId) -> usize {
         self.boxes.get(&agent).map_or(0, VecDeque::len)
     }
@@ -71,7 +84,7 @@ mod tests {
     fn mail(seq: u64, to: u32) -> Envelope {
         Envelope {
             seq,
-            from: AgentId(0),
+            from: Sender::Agent(AgentId(0)),
             to: AgentId(to),
             text: format!("m{seq}"),
         }

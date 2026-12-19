@@ -4,8 +4,7 @@
 //! the same way.
 use super::{Agent, Engine};
 use crate::{
-    bus::Envelope,
-    event::{Command, View},
+    event::{Command, Released, View},
     id::{AgentId, CallId},
     tool::{Call, Coverage, Kind, Outcome, Receipt, Status},
     turn::{Ended, Phase},
@@ -27,7 +26,7 @@ impl Permit {
     }
 }
 
-fn report(status: Status, text: String) -> Outcome {
+pub(super) fn report(status: Status, text: String) -> Outcome {
     Outcome {
         status,
         text,
@@ -48,10 +47,13 @@ impl Engine {
     ) -> (AgentId, Vec<Command>) {
         let agent = AgentId(self.next_agent);
         self.next_agent = self.next_agent.saturating_add(1);
+        let address = self.address_for(parent.map(|(id, _)| id), name);
         self.agents.insert(
             agent,
             Agent {
-                name: name.to_owned(),
+                address,
+                finished: false,
+                hold: None,
                 parent,
                 turn: crate::turn::IDLE,
                 pending: None,
@@ -104,30 +106,15 @@ impl Engine {
     fn spawn(&mut self, call: &Call, out: &mut Vec<Command>) {
         let (child, shown) = self.add_agent(&call.subject, Some((call.agent, call.id)));
         out.extend(shown);
+        // The parent learns where its child can be reached.
+        let address = self.agents.get(&child).map(|state| state.address.clone());
+        if let (Some(address), Some(parent)) = (address, self.agents.get_mut(&call.agent)) {
+            parent.released.push(Released::Note {
+                source: "spawn".to_owned(),
+                text: format!("{} is at address {address}", call.subject),
+            });
+        }
         self.prompt(child, call.args.clone(), out);
-    }
-
-    /// Queue mail for the agent the subject names.
-    fn post(&mut self, call: &Call, out: &mut Vec<Command>) {
-        let to = self
-            .agents
-            .iter()
-            .find(|(_, state)| state.name == call.subject)
-            .map(|(id, _)| *id);
-        let posted = to.map(|to| {
-            self.mail.post(Envelope {
-                seq: self.applied(),
-                from: call.agent,
-                to,
-                text: call.args.clone(),
-            })
-        });
-        let outcome = match posted {
-            Some(Ok(())) => report(Status::Ok, format!("queued for {}", call.subject)),
-            Some(Err(why)) => report(Status::Error, format!("not queued: {why:?}")),
-            None => report(Status::Error, format!("no agent named {}", call.subject)),
-        };
-        self.returned(call.id, outcome, out);
     }
 
     /// An interrupted agent's children are interrupted with it, at any

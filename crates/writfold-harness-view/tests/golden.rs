@@ -291,3 +291,73 @@ fn every_refusal_ends_in_exactly_one_next_row() -> Result<(), Box<dyn std::error
     }
     Ok(())
 }
+
+/// The flag on a row counts the mail queued and not yet carried or
+/// returned, at every step of any tape.
+#[test]
+fn the_mail_flag_counts_what_is_queued_and_not_yet_delivered()
+-> Result<(), Box<dyn std::error::Error>> {
+    use writfold_harness::{bus::Sender, event::View};
+    for seed in 0..120 {
+        let tape = shuffled(seed);
+        let mut session = Session::default();
+        let mut waiting = std::collections::BTreeMap::<u32, i64>::new();
+        for step in &tape {
+            session.step(step);
+            if let Step::View(view) = step {
+                match view {
+                    View::MailQueued { to, .. } => *waiting.entry(to.0).or_default() += 1,
+                    View::MailDelivered { to, .. } | View::MailBounced { to, .. } => {
+                        *waiting.entry(to.0).or_default() -= 1;
+                    }
+                    _ => {}
+                }
+            }
+            // A tape may add the same agent again; the first row counts.
+            for row in session.scene.agents.iter().filter(|row| {
+                session
+                    .scene
+                    .agents
+                    .iter()
+                    .find(|first| first.agent == row.agent)
+                    == Some(row)
+            }) {
+                let want = waiting.get(&row.agent.0).copied().unwrap_or(0);
+                assert_eq!(
+                    i64::from(row.mail),
+                    want,
+                    "seed {seed} agent {}",
+                    row.agent.0
+                );
+            }
+        }
+    }
+    let _ = Sender::Operator;
+    Ok(())
+}
+
+/// A row with mail waiting shows its flag whole at every width.
+#[test]
+fn a_row_with_mail_keeps_its_flag_at_every_width() {
+    let mut tape = vec![tapes::main_agent()];
+    tape.extend(tapes::tester());
+    tape.push(tapes::start(
+        tapes::TESTER,
+        9,
+        "run",
+        "cargo test -p harbor timeout",
+    ));
+    tape.push(Step::View(writfold_harness::event::View::MailQueued {
+        from: writfold_harness::bus::Sender::Operator,
+        to: tapes::TESTER,
+        text: "x".into(),
+    }));
+    for width in 40..=120 {
+        let live = play(&tape, room(width)).live;
+        let row = live.iter().find(|line| line.text.contains("tester"));
+        assert!(
+            row.is_some_and(|line| line.text.ends_with("✉ 1")),
+            "width {width}: {row:?}"
+        );
+    }
+}

@@ -209,6 +209,24 @@ mutants = ["grants-no-spawn-check"]
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/native/mail.rs"
+function = "route"
+lean = "writfold_core.native.mail.route"
+theorems = ["Writfold.Core.Conform.route_implements"]
+total = "Writfold.Core.Conform.route_implements"
+mutants = ["mail-route-first-wins", "mail-route-ended-queues"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/mail.rs"
+function = "at_end"
+lean = "writfold_core.native.mail.at_end"
+theorems = ["Writfold.Core.Conform.at_end_implements"]
+total = "Writfold.Core.Conform.at_end_implements"
+mutants = ["mail-end-keeps"]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/native/run.rs"
 function = "admit"
 lean = "writfold_core.native.run.admit"

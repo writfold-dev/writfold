@@ -1,5 +1,8 @@
 //! More refusal tapes: what Core's sentences carry.
-use super::{Key, MAIN, Site, Step, TESTER, concat, parts, prompt, refused, start, tester, text};
+use super::{
+    Key, MAIN, Site, Step, TESTER, concat, parts, prompt, refused, start, tester, text, v,
+};
+use writfold_harness::{bus::Sender, event::View, turn::Ended};
 
 pub fn refusals() -> Vec<(&'static str, Vec<Step>)> {
     vec![
@@ -87,6 +90,77 @@ pub fn other_refusals() -> Vec<Step> {
             "the pre-tool site did not answer before its deadline; an undecided site never passes",
             None,
             None,
+        ),
+    ]
+}
+
+fn queued(text: &str) -> Step {
+    v(View::MailQueued {
+        from: Sender::Operator,
+        to: TESTER,
+        text: text.into(),
+    })
+}
+
+/// The operator's mail: waiting, delivered with the next request, returned
+/// when its recipient ended, and refused outright.
+pub fn mail() -> Vec<(&'static str, Vec<Step>)> {
+    let mut busy = tester();
+    busy.push(start(TESTER, 9, "run", "cargo test -p harbor timeout"));
+    let opened = || vec![Step::Key(Key::Down), Step::Key(Key::Enter)];
+    let delivered = v(View::MailDelivered {
+        from: Sender::Operator,
+        to: TESTER,
+        text: "also cover TIMEOUT_MS=-1".into(),
+    });
+    vec![
+        (
+            "mail_queued",
+            concat(vec![
+                vec![prompt("go")],
+                busy.clone(),
+                vec![queued("also cover TIMEOUT_MS=-1")],
+                opened(),
+            ]),
+        ),
+        (
+            "mail_delivered",
+            concat(vec![
+                vec![prompt("go")],
+                busy.clone(),
+                vec![queued("also cover TIMEOUT_MS=-1"), delivered],
+                opened(),
+            ]),
+        ),
+        (
+            "mail_bounced",
+            concat(vec![
+                vec![prompt("go")],
+                busy,
+                vec![
+                    queued("also cover TIMEOUT_MS=-1"),
+                    v(View::MailBounced {
+                        from: Sender::Operator,
+                        to: TESTER,
+                        text: "also cover TIMEOUT_MS=-1".into(),
+                        reason: "its recipient's turn ended before delivery".into(),
+                    }),
+                    super::ended(TESTER, Ended::Interrupted),
+                ],
+                opened(),
+            ]),
+        ),
+        (
+            "mail_refused",
+            concat(vec![
+                vec![prompt("go")],
+                vec![v(View::MailRefused {
+                    from: Sender::Operator,
+                    to: "main/gone".into(),
+                    text: "x".into(),
+                    reason: "no agent at main/gone".into(),
+                })],
+            ]),
         ),
     ]
 }

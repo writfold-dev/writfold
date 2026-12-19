@@ -178,6 +178,10 @@ fn event(body: &Value) -> Result<Event, String> {
         "interrupt" => Event::Interrupt {
             agent: agent(body, "interrupt")?,
         },
+        "operator_mail" => Event::OperatorMail {
+            to: agent(v, "to")?,
+            text: text(v, "text")?,
+        },
         other => return Err(format!("unknown event {other:?}")),
     })
 }

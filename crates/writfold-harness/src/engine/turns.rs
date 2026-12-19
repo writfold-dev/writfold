@@ -72,6 +72,9 @@ impl Engine {
         verdict: Verdict,
         out: &mut Vec<Command>,
     ) {
+        if self.mail_verdict(agent, site, consult, &verdict, out) {
+            return;
+        }
         if self.waiting_site(agent) != Some(site) {
             return;
         }
@@ -242,12 +245,13 @@ impl Engine {
             return;
         };
         state.pending = None;
-        let mut released = std::mem::take(&mut state.released);
-        released.extend(mail.into_iter().map(|envelope| Released::Mail {
-            from: envelope.from,
-            text: envelope.text,
-        }));
-        out.push(Command::Request { agent, released });
+        let released = std::mem::take(&mut state.released);
+        if mail.is_empty() {
+            out.push(Command::Request { agent, released });
+        } else {
+            // `mail-deliver` sees each message before the request leaves.
+            self.hold_mail(agent, mail, released, out);
+        }
     }
 
     fn ended(&mut self, agent: AgentId, how: Ended, out: &mut Vec<Command>) {
@@ -264,6 +268,10 @@ impl Engine {
             _ => said,
         };
         let parent = state.parent;
+        state.finished = parent.is_some();
+        if parent.is_some() {
+            self.close_box(agent, out);
+        }
         if how == Ended::Interrupted {
             self.interrupt_children(agent, out);
         }

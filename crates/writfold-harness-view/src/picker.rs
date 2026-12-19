@@ -40,12 +40,22 @@ pub enum Key {
     Click(AgentId),
     /// The next agent, in an opened view.
     Tab,
+    /// `m`, in the list and in an opened view: one line of mail for the
+    /// focused child. Typing the line is the edge's; the picker holds who
+    /// it is for.
+    Mail,
+    /// Enter, while a line of mail is being written: send it.
+    Send,
+    /// Esc, while a line of mail is being written: drop it.
+    Cancel,
 }
 
 /// What the picker asks of the engine. The only way it reaches an agent.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Action {
     Stop(AgentId),
+    /// Send the line just written to this agent, as the operator's.
+    Mail(AgentId),
 }
 
 /// The mode after `key`, whatever the roster: the input thread uses this
@@ -95,6 +105,8 @@ pub struct Picker {
     pub focus: Option<AgentId>,
     /// The agent a stop waits on, fixed by identity when `x` was pressed.
     pub confirm: Option<AgentId>,
+    /// The agent a line of mail is for, fixed by identity at `m`.
+    pub mailing: Option<AgentId>,
 }
 
 impl Default for Picker {
@@ -104,6 +116,7 @@ impl Default for Picker {
             mode: Mode::Off,
             focus: None,
             confirm: None,
+            mailing: None,
         }
     }
 }
@@ -125,6 +138,11 @@ impl Picker {
                 .min(roster.len().saturating_sub(1));
             roster.get(to).copied()
         };
+        if let Some(target) = self.mailing {
+            // A line of mail: Enter sends it to the agent chosen at `m`
+            // (if it is still shown), Esc drops it; nothing else moves.
+            return self.mail_key(key, target, roster);
+        }
         if let Some(target) = self.confirm.take() {
             // The answer to a stop: `y` stops the agent asked about, if it
             // is still shown; any other key keeps it. Nothing else moves.
@@ -146,6 +164,10 @@ impl Picker {
                 self.focus = roster.get(next).copied();
             }
             (Mode::List | Mode::Open, Key::Stop) => self.confirm = self.focus,
+            (Mode::List | Mode::Open, Key::Mail) => {
+                // The root is not mailed: it is the prompt's own agent.
+                self.mailing = self.focus.filter(|focus| roster.first() != Some(focus));
+            }
             _ => {}
         }
         self.mode = after(self.mode, key);
@@ -155,6 +177,20 @@ impl Picker {
             _ => (self.focus.filter(|focus| roster.contains(focus))).or(roster.first().copied()),
         };
         None
+    }
+
+    fn mail_key(&mut self, key: Key, target: AgentId, roster: &[AgentId]) -> Option<Action> {
+        match key {
+            Key::Send => {
+                self.mailing = None;
+                roster.contains(&target).then_some(Action::Mail(target))
+            }
+            Key::Cancel => {
+                self.mailing = None;
+                None
+            }
+            _ => None,
+        }
     }
 
     /// A press on a row: the root takes the operator back to it; another

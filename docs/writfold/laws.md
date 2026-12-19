@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=259 declared_out=247 remainder=0 of 506`
+`LAW_COVERAGE judged=261 declared_out=247 remainder=0 of 508`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2036,6 +2036,64 @@ narrow_trans (root : Grants) (asks : List Grants) (d : Grants) (h : descend root
 ```
 
 - Derived: grants_narrow at each spawn of the line of descent, by induction: grants-law-any-parent breaks grants_narrow
+
+## Mail: an address names one live agent, and a finished agent bounces
+
+From `proofs/Calculus/Mail.lean`.
+
+### `Calculus.Mail.route_exact`
+
+Mail is queued exactly when one live agent holds the address.
+
+```lean
+route_exact (live ended : Nat) : route live ended = .queue ↔ live = 1
+```
+
+- Implemented by: `native.mail.route`
+- Caught by: `mail-law-first-wins`
+
+### `Calculus.Mail.ambiguous_refused`
+
+An address two or more live agents hold is refused, whoever else held it.
+
+```lean
+ambiguous_refused (live ended : Nat) (h : 1 < live) : route live ended = .ambiguous
+```
+
+- Implemented by: `native.mail.route`
+- Caught by: `mail-law-first-wins`
+
+### `Calculus.Mail.ended_bounces`
+
+An address only finished agents held is refused to the sender.
+
+```lean
+ended_bounces (ended : Nat) (h : 0 < ended) : route 0 ended = .ended
+```
+
+- Implemented by: `native.mail.route`
+- Caught by: `mail-law-ended-queues`
+
+### `Calculus.Mail.unknown_refused`
+
+An address nobody held is refused.
+
+```lean
+unknown_refused : route 0 0 = .unknown
+```
+
+- Implemented by: `native.mail.route`
+
+### `Calculus.Mail.bounce_on_end`
+
+All of it bounces and none is kept.
+
+```lean
+bounce_on_end (waiting : Nat) : (atEnd waiting).1 = waiting ∧ (atEnd waiting).2 = 0
+```
+
+- Implemented by: `native.mail.at_end`
+- Caught by: `mail-law-end-keeps`
 
 ## One supervised command: admission within grants, attribution, no credit from a process
 
@@ -6430,6 +6488,8 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.called` | `Calculus.Native.called` | `Writfold.Core.Conform.called_implements` |
 | `native.grants.child` | `Calculus.Grants.child` | `Writfold.Core.Conform.child_implements` |
 | `native.grants.meet` | `Calculus.Grants.meet` | `Writfold.Core.Conform.meet_implements` |
+| `native.mail.at_end` | `Calculus.Mail.atEnd` | `Writfold.Core.Conform.at_end_implements` |
+| `native.mail.route` | `Calculus.Mail.route` | `Writfold.Core.Conform.route_implements` |
 | `native.policy.escalate` | `Calculus.SitePolicy.escalate` | `Writfold.Core.Conform.escalate_implements` |
 | `native.policy.host_satisfiable` | `Calculus.SitePolicy.hostSatisfiable` | `Writfold.Core.Conform.host_satisfiable_implements` |
 | `native.policy.judge` | `Calculus.SitePolicy.judge` | `Writfold.Core.Conform.site_judge_implements` |

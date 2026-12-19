@@ -71,10 +71,34 @@ fn agent_row(row: &AgentRow, depth: usize, focused: bool, room: Room) -> Line {
         Tone::Plain,
         &" ".repeat(18_usize.saturating_sub(used).max(1)),
     );
-    line.push(Tone::Dim, &row.status);
-    if let Some(count) = row.tokens {
-        line.push(Tone::Faint, " · ");
-        line.push(Tone::Dim, &tokens(count));
+    // What the agent is doing gives way first: tokens, then the words. The
+    // count of mail waiting stays whole at any width.
+    let flag = (row.mail > 0).then(|| format!(" · ✉ {}", row.mail));
+    let cells = |text: &str| text.chars().map(room.measure).sum::<usize>();
+    let left = cells(&line.text).saturating_add(flag.as_deref().map_or(0, cells));
+    let avail = room.width.saturating_sub(left);
+    let with_tokens = row.tokens.map(|count| format!(" · {}", tokens(count)));
+    let full = format!("{}{}", row.status, with_tokens.as_deref().unwrap_or(""));
+    if cells(&full) <= avail {
+        line.push(Tone::Dim, &row.status);
+        if let Some(count) = row.tokens {
+            line.push(Tone::Faint, " · ");
+            line.push(Tone::Dim, &tokens(count));
+        }
+    } else {
+        line.push(
+            Tone::Dim,
+            &layout::fit(
+                &row.status,
+                Room {
+                    width: avail,
+                    ..room
+                },
+            ),
+        );
+    }
+    if let Some(flag) = &flag {
+        line.push(Tone::Accent, flag);
     }
     let line = if focused {
         line.filled(Fill::Focus)
