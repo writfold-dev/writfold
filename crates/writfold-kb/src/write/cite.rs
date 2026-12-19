@@ -120,6 +120,14 @@ fn checked(make: &CiteMake) -> Result<&str> {
     Ok(path)
 }
 
+/// The clone of an attached store of that name, as the store's own
+/// declaration resolves it (#677): a store need not be in the repository map.
+fn declared_store(ws: &Workspace, name: &str) -> Option<std::path::PathBuf> {
+    let stores = crate::store::read(&ws.root).ok()?;
+    let found = crate::store::resolve(Some(ws), stores.get(name)?);
+    crate::store::snapshot::work_tree(&found.git_dir?)
+}
+
 pub fn make(
     ws: &Workspace,
     tool: &GitTool,
@@ -130,12 +138,14 @@ pub fn make(
     let session = Session::open(ws, Some(tool), false, now)?;
     let git = tool.admit()?;
     let path = checked(make)?;
-    let dir = repos::locate(Some(session.ws), &make.repo, &request.cwd).ok_or_else(|| {
-        KbError::Refused(format!(
-            "no local repository {:?} (map it in <git dir>/writfold/repos)",
-            make.repo
-        ))
-    })?;
+    let dir = repos::locate(Some(session.ws), &make.repo, &request.cwd)
+        .or_else(|| declared_store(session.ws, &make.repo))
+        .ok_or_else(|| {
+            KbError::Refused(format!(
+                "no local repository {:?} (map it in <git dir>/writfold/repos)",
+                make.repo
+            ))
+        })?;
     let as_path = make.repo.contains('/') || make.repo.starts_with('.');
     let named_dir = repos::mapped(Some(session.ws), &make.repo).is_none() && as_path;
     let name = if named_dir {

@@ -11,11 +11,12 @@
 //! result is never a read of the work tree (`native::web::saw`); its receipt
 //! says `source=web:URL`. Tested, not proved.
 mod html;
+mod pin;
 #[cfg(test)]
 mod tests;
 
 use super::failed;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use writfold_fetch::snapshot::{SUFFIX, Snapshot};
 use writfold_fetch::{config, net::Net, run::Run, url};
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
@@ -27,8 +28,13 @@ pub struct Web {
     /// The origins that may be fetched (the operator's list met with the
     /// project's); the fetch crate judges every redirect against it.
     pub allow: Vec<String>,
-    /// Where snapshots are filed, in the layout `observe --snapshot` reads.
+    /// Where snapshots are filed when no attached store is declared, in the
+    /// layout `observe --snapshot` reads (the citation then pins the source
+    /// only).
     pub store: PathBuf,
+    /// The KB and the working directory, to find an attached store (#677).
+    pub kb: PathBuf,
+    pub cwd: PathBuf,
     /// A fixed clock, for tests.
     pub clock: Option<i64>,
     /// The time cap of one request, in seconds.
@@ -62,7 +68,13 @@ struct Page {
 
 /// The result text. The end marker names the body's digest, which a page
 /// cannot know before it is fetched, so it cannot forge the end.
-fn render(page: &Page, text: &str, links: &[String], left: usize) -> String {
+fn render(
+    page: &Page,
+    text: &str,
+    links: &[String],
+    left: usize,
+    pinned: &Result<String, String>,
+) -> String {
     let Page {
         key,
         rel,
@@ -84,13 +96,17 @@ fn render(page: &Page, text: &str, links: &[String], left: usize) -> String {
             out.push('\n');
         }
     }
+    out.push_str(&match pinned {
+        Ok(pair) => format!("-- pinned: cite the pair together --\n{pair}\n"),
+        Err(why) => format!("-- pin: {why} --\n"),
+    });
     out.push_str(&format!("== END OF EXTERNAL WEB PAGE {sha} ==\n"));
     out
 }
 
 impl Web {
     /// Fetch `key` into the store: its page, or why there is none.
-    fn fetch(&self, key: &str) -> Result<Page, String> {
+    fn fetch(&self, key: &str, store: &Path) -> Result<Page, String> {
         let cfg = config::Config {
             source: "web".to_owned(),
             allow: self.allow.clone(),
@@ -105,7 +121,7 @@ impl Web {
         let net = Net::new(&cfg.allow, cfg.max_bytes, cfg.timeout);
         let run = Run {
             cfg: &cfg,
-            store: &self.store,
+            store,
             net: Some(&net),
             offline: false,
             now: self.clock.unwrap_or_else(writfold_kb::time::now),
@@ -127,8 +143,8 @@ impl Web {
         }
     }
 
-    fn media(&self, page: &Page) -> String {
-        let record = std::fs::read(self.store.join(format!("{}{SUFFIX}", page.rel)))
+    fn media(store: &Path, page: &Page) -> String {
+        let record = std::fs::read(store.join(format!("{}{SUFFIX}", page.rel)))
             .ok()
             .and_then(|bytes| Snapshot::parse(&bytes));
         record
@@ -167,17 +183,25 @@ impl Tool for Web {
                 url::origin(&key)
             ));
         }
-        let page = match self.fetch(&key) {
+        let attached = pin::attached(&self.kb, &self.cwd);
+        let store = attached.as_ref().map_or(self.store.as_path(), |a| &a.tree);
+        let page = match self.fetch(&key, store) {
             Ok(page) => page,
             Err(why) => return failed(format!("web: {key} was not fetched: {why}")),
         };
-        let body = std::fs::read(self.store.join(&page.rel)).unwrap_or_default();
-        let (text, links) = show(&body, &self.media(&page), &key);
+        let body = std::fs::read(store.join(&page.rel)).unwrap_or_default();
+        let (text, links) = show(&body, &Self::media(store, &page), &key);
+        let pinned = match &attached {
+            Some(at) => pin::commit_and_cite(&self.kb, at, &page.rel, &key).map_err(|why| {
+                format!("not pinned ({why}); the citation above pins the source only")
+            }),
+            None => Err("the citation pins the source only (no attached store)".to_owned()),
+        };
         let cut = text.floor_char_boundary(text.len().min(MAX_TEXT));
         let left = text.len() - cut;
         Outcome {
             status: Status::Ok,
-            text: render(&page, &text[..cut], &links, left),
+            text: render(&page, &text[..cut], &links, left, &pinned),
             receipt: Receipt {
                 record: None,
                 source: Some(format!("web:{key}")),

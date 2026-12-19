@@ -40,6 +40,8 @@ fn tool(name: &str, allow: Vec<String>) -> Web {
     Web {
         allow,
         store,
+        kb: std::env::temp_dir(),
+        cwd: std::env::temp_dir(),
         clock: Some(1_800_000_000),
         timeout: 5,
     }
