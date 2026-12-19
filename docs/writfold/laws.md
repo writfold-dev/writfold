@@ -2664,7 +2664,7 @@ readonly_root_never_written (changes : List Landed) (complete write : Bool) (h :
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-no-violation`
+- Caught by: `run-law-root-written`
 
 ### `Calculus.Run.clean_needs_complete`
 
