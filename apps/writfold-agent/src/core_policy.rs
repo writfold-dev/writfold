@@ -42,6 +42,9 @@ pub const VIA: &str = "harness:writfold-agent";
 pub struct CorePolicy {
     pub(crate) ws: Workspace,
     pub(crate) cwd: PathBuf,
+    /// The children's own trees (#526): a call is judged, recorded and run
+    /// from the tree of the agent that made it.
+    pub(crate) trees: crate::trees::Trees,
     home: Option<PathBuf>,
     pub(crate) session: String,
     pin: Pin,
@@ -95,17 +98,22 @@ impl CorePolicy {
                 files.join(", ")
             ));
         }
+        let trees = (ws.repo.as_ref())
+            .map(|repo| crate::trees::Trees::new(cwd, &repo.git_dir, &id))
+            .unwrap_or_default();
         let skill = tools::Skill {
             skills: Skills::open(&ws.root, cwd),
             kb: tools::Kb {
                 kb: ws.root.clone(),
                 cwd: cwd.to_path_buf(),
                 session: id.clone(),
+                trees: trees.clone(),
             },
         };
         Ok(CorePolicy {
             ws,
             cwd: cwd.to_path_buf(),
+            trees,
             home: std::env::var_os("HOME").map(PathBuf::from),
             session: id,
             pin,
@@ -124,6 +132,14 @@ impl CorePolicy {
             timings: Vec::new(),
             seen: crate::seen::Seen::default(),
         })
+    }
+
+    /// Where `agent` works: its own tree when it has one, else the session's.
+    pub(crate) fn cwd_of(&self, agent: u32) -> PathBuf {
+        (self
+            .trees
+            .root(writfold_harness::id::AgentId(agent), &self.cwd))
+        .unwrap_or_else(|_| self.cwd.clone())
     }
 
     pub(crate) fn now(&self) -> i64 {
@@ -147,7 +163,8 @@ impl CorePolicy {
     fn pre(&mut self, agent: u32, call: &Call) -> Verdict {
         let event = site_event::of(self, agent, call, None);
         let input = event.canonical();
-        let places = (self.cwd.as_path(), self.home.as_deref());
+        let cwd = self.cwd_of(agent);
+        let places = (cwd.as_path(), self.home.as_deref());
         let sited = guard_site::decide(&self.ws, &input, places, self.now(), Posture::Deny);
         let decided = combine(sited.decision, judge(Fact::Met, sited.posture, sited.basis));
         if decided == Decision::Pass {
@@ -200,7 +217,7 @@ impl CorePolicy {
                 "put the KB under Git (git init), then start a new session",
             );
         };
-        let line = ledger::line(&event, self.now(), VIA, &self.cwd);
+        let line = ledger::line(&event, self.now(), VIA, &self.cwd_of(agent));
         match ledger::append(&path, &line) {
             Ok(()) => {
                 self.recorded = self.recorded.saturating_add(1);

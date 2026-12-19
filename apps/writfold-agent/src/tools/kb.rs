@@ -39,6 +39,9 @@ pub struct Kb {
     pub kb: PathBuf,
     pub cwd: PathBuf,
     pub session: String,
+    /// The agents' own trees: a child's verbs run with its tree as their
+    /// working directory, against the session's KB (#526).
+    pub trees: crate::trees::Trees,
 }
 
 /// The coverage Core's own trailer states: `complete` is the whole of what
@@ -89,7 +92,8 @@ pub fn words(line: &str) -> Result<Vec<String>, String> {
 }
 
 impl Kb {
-    fn request(&self, line: &str) -> Result<Request, String> {
+    fn request(&self, line: &str, agent: writfold_harness::id::AgentId) -> Result<Request, String> {
+        let cwd = self.trees.root(agent, &self.cwd)?;
         let args = words(line)?;
         let verb = args.first().map(String::as_str).unwrap_or("");
         if !KB_VERBS.contains(&verb) {
@@ -104,7 +108,7 @@ impl Kb {
         {
             return Err("kb: the session's KB is fixed; --kb is not accepted".into());
         }
-        let mut request = match writfold_app::kb::args::parse(&args, self.cwd.clone()) {
+        let mut request = match writfold_app::kb::args::parse(&args, cwd) {
             writfold_app::kb::args::Parsed::Request(request) => *request,
             writfold_app::kb::args::Parsed::Usage(message) => return Err(message),
             writfold_app::kb::args::Parsed::Refused(error) => return Err(error.to_string()),
@@ -125,7 +129,7 @@ impl Tool for Kb {
     }
 
     fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
-        let request = match self.request(&call.subject) {
+        let request = match self.request(&call.subject, call.agent) {
             Ok(request) => request,
             Err(why) => return failed(why),
         };
