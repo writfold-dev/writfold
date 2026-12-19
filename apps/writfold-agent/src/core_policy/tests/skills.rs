@@ -12,8 +12,8 @@ const AT: i64 = 1_800_000_000;
 
 /// The fixture KB with two skills, a plan template and a rule that owes a
 /// skill before `lib/` is read.
-fn with_skills(name: &str) -> TestResult<PathBuf> {
-    let at = kb(name)?;
+fn with_skills(name: &str) -> TestResult<(writfold_runtime::testdir::Dir, PathBuf)> {
+    let (dir, at) = kb(name)?;
     std::fs::create_dir_all(at.join(".writfold/skills"))?;
     std::fs::create_dir_all(at.join(".writfold/plans"))?;
     std::fs::create_dir_all(at.join("lib"))?;
@@ -37,7 +37,7 @@ fn with_skills(name: &str) -> TestResult<PathBuf> {
     if !made {
         return Err("the fixture could not be committed".into());
     }
-    Ok(at)
+    Ok((dir, at))
 }
 
 fn prompt(policy: &mut CorePolicy) -> Verdict {
@@ -62,7 +62,7 @@ fn ledger_kinds(policy: &CorePolicy) -> TestResult<Vec<String>> {
 
 #[test]
 fn session_start_injects_what_the_hook_prints_and_opens_the_ledger() -> TestResult {
-    let at = with_skills("start")?;
+    let (_dir, at) = with_skills("start")?;
     let input = json!({"hook_event_name": "SessionStart", "session_id": "s1",
         "cwd": at.display().to_string(), "source": "startup"});
     let env = HookEnv {
@@ -93,7 +93,7 @@ fn session_start_injects_what_the_hook_prints_and_opens_the_ledger() -> TestResu
 
 #[test]
 fn a_declared_skill_loads_with_its_digest_and_splices_its_plan_once() -> TestResult {
-    let at = with_skills("load")?;
+    let (_dir, at) = with_skills("load")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", Some(AT))?;
     let made = policy.skill.kb.run(
         &call(
@@ -145,7 +145,7 @@ fn a_declared_skill_loads_with_its_digest_and_splices_its_plan_once() -> TestRes
 
 #[test]
 fn an_undeclared_skill_is_refused_with_the_declared_ones() -> TestResult {
-    let at = with_skills("undeclared")?;
+    let (_dir, at) = with_skills("undeclared")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", Some(AT))?;
     let refused = ask(
         &mut policy,
@@ -163,7 +163,7 @@ fn an_undeclared_skill_is_refused_with_the_declared_ones() -> TestResult {
 
 #[test]
 fn an_owed_skill_is_loaded_by_the_host_and_the_call_refused_once() -> TestResult {
-    let at = with_skills("owed")?;
+    let (_dir, at) = with_skills("owed")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", Some(AT))?;
     let read = call(1, "read", Kind::Read, "lib/b.rs");
     let first = ask(&mut policy, Site::PreTool, &read);
@@ -192,7 +192,7 @@ fn an_owed_skill_is_loaded_by_the_host_and_the_call_refused_once() -> TestResult
 
 #[test]
 fn a_rule_that_owes_more_than_a_skill_is_not_satisfied_by_the_host() -> TestResult {
-    let at = with_skills("mixed")?;
+    let (_dir, at) = with_skills("mixed")?;
     let mixed = SKILL_FIRST.replace("[\"saw:skill:notes\"]", "[\"saw:skill:notes\", \"never\"]");
     std::fs::write(at.join(".writfold/guards/review-first.toml"), mixed)?;
     let mut policy = CorePolicy::open(&at, &at, "s1", Some(AT))?;
@@ -209,7 +209,7 @@ fn a_rule_that_owes_more_than_a_skill_is_not_satisfied_by_the_host() -> TestResu
 
 #[test]
 fn required_rows_are_injected_again_after_a_cut() -> TestResult {
-    let at = with_skills("compact")?;
+    let (_dir, at) = with_skills("compact")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", Some(AT))?;
     prompt(&mut policy);
     ask(
@@ -247,7 +247,7 @@ fn required_rows_are_injected_again_after_a_cut() -> TestResult {
 
 #[test]
 fn a_policy_that_cannot_be_read_starts_no_session() -> TestResult {
-    let at = with_skills("broken")?;
+    let (_dir, at) = with_skills("broken")?;
     std::fs::write(
         at.join(".writfold/guards/broken.toml"),
         "schema = \"writfold-guard-rule/1\"\nid = \"broken\"\n",

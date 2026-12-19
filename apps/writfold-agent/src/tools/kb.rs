@@ -264,16 +264,9 @@ mod network_tests {
     use super::*;
     use writfold_harness::id::AgentId;
 
-    fn kb_with_gate(network: bool) -> Result<(Kb, PathBuf), String> {
-        // One directory per call: two tests build the same kind of KB in
-        // one process, and a shared name had one remove the other's.
-        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let base = std::env::temp_dir().join(format!(
-            "writfold-kbnet-{}-{n}-{network}",
-            std::process::id()
-        ));
-        let _ = std::fs::remove_dir_all(&base);
+    fn kb_with_gate(network: bool) -> Result<(Kb, writfold_runtime::testdir::Dir), String> {
+        let base = writfold_runtime::testdir::Dir::new(&format!("kbnet-{network}"))
+            .map_err(|e| e.to_string())?;
         let gates = base.join(".writfold/gates");
         std::fs::create_dir_all(&gates).map_err(|e| e.to_string())?;
         let extra = if network {
@@ -287,8 +280,8 @@ mod network_tests {
         )
         .map_err(|e| e.to_string())?;
         let kb = Kb {
-            kb: base.clone(),
-            cwd: base.clone(),
+            kb: base.to_path_buf(),
+            cwd: base.to_path_buf(),
             session: "s".into(),
             roots: Default::default(),
             approvals: Default::default(),
@@ -299,7 +292,7 @@ mod network_tests {
 
     #[test]
     fn only_a_gate_run_of_a_gate_that_declares_the_network_needs_it() -> Result<(), String> {
-        let (kb, base) = kb_with_gate(true)?;
+        let (kb, _base) = kb_with_gate(true)?;
         let main = AgentId::MAIN;
         assert!(kb.gate_needs_network(main, "gate run fetch"));
         assert!(kb.gate_needs_network(main, "gate run fetch --run r1"));
@@ -307,19 +300,15 @@ mod network_tests {
         assert!(!kb.gate_needs_network(main, "gate status"));
         assert!(!kb.gate_needs_network(main, "find fetch"));
         assert!(!kb.gate_needs_network(main, "gate run \"fetch"));
-        let (quiet, other) = kb_with_gate(false)?;
+        let (quiet, _other) = kb_with_gate(false)?;
         assert!(!quiet.gate_needs_network(main, "gate run fetch"));
-        let _ = (
-            std::fs::remove_dir_all(base),
-            std::fs::remove_dir_all(other),
-        );
         Ok(())
     }
 
     #[test]
     fn the_operators_approval_of_a_call_is_spent_by_the_run_it_clears() -> Result<(), String> {
         use writfold_harness::{id::CallId, tool::Tool};
-        let (kb, base) = kb_with_gate(true)?;
+        let (kb, _base) = kb_with_gate(true)?;
         let call = Call {
             id: CallId(7),
             agent: AgentId::MAIN,
@@ -339,7 +328,6 @@ mod network_tests {
         kb.approve(&call);
         assert!(asked(&kb)?, "the approved call is approved");
         assert!(!asked(&kb)?, "an approval is spent once");
-        let _ = std::fs::remove_dir_all(base);
         Ok(())
     }
 }

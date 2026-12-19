@@ -332,7 +332,7 @@ mod tests {
 
     #[test]
     fn a_torn_or_foreign_line_makes_the_ledger_partial() -> Result<(), String> {
-        let dir = std::env::temp_dir().join(format!("writfold-ledger-{}", std::process::id()));
+        let dir = writfold_runtime::testdir::Dir::new("ledger").map_err(|e| e.to_string())?;
         let path = dir.join("s.jsonl");
         assert_eq!(read(&path).state, State::Whole);
         append(&path, &cut("s", 0, "compact", "hook"))?;
@@ -343,7 +343,6 @@ mod tests {
             .map_err(|e| e.to_string())?;
         f.write_all(b"{\"schema\":").map_err(|e| e.to_string())?;
         let torn = read(&path);
-        std::fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
         assert!(matches!(torn.state, State::Partial(_)));
         assert_eq!(torn.lines.len(), 1);
         Ok(())

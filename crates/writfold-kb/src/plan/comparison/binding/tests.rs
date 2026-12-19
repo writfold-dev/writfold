@@ -13,12 +13,9 @@ const OTHER: &str = "runs/r/gates/fixed-two.json";
 type Test = Result<(), Box<dyn std::error::Error>>;
 
 fn scratch(tag: &str, test: impl FnOnce(&Path) -> Test) -> Test {
-    let root = std::env::temp_dir().join(format!("writfold-binding-{}-{tag}", std::process::id()));
-    fs::create_dir(&root)?;
+    let root = writfold_runtime::testdir::Dir::new(&format!("binding-{tag}"))?;
     fs::create_dir_all(root.join("runs/r/gates"))?;
-    let result = test(&root);
-    fs::remove_dir_all(root)?;
-    result
+    test(&root)
 }
 
 fn query() -> Query {

@@ -241,7 +241,7 @@ mod tests {
 
     #[test]
     fn gate_files_stay_inside_the_directory() -> Result<(), String> {
-        let base = std::env::temp_dir().join(format!("writfold-places-{}", std::process::id()));
+        let base = writfold_runtime::testdir::Dir::new("places").map_err(|e| e.to_string())?;
         let dir = base.join("gates");
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         std::fs::write(dir.join("check.sh"), "exit 0\n").map_err(|e| e.to_string())?;
@@ -255,7 +255,6 @@ mod tests {
             let refused = resolve(&dir, "link.sh");
             assert!(refused.is_err_and(|e| e.contains("escapes")));
         }
-        let _ = std::fs::remove_dir_all(&base);
         Ok(())
     }
 }

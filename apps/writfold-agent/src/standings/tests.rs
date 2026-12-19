@@ -12,10 +12,9 @@ fn file(dir: &Path, name: &str, body: &str) -> PathBuf {
     path
 }
 
-fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("wf-standings-{name}-{}", std::process::id()));
-    let _ = fs::create_dir_all(&dir);
-    dir
+fn scratch(name: &str) -> writfold_runtime::testdir::Dir {
+    writfold_runtime::testdir::Dir::new(&format!("standings-{name}"))
+        .unwrap_or_else(|_| std::process::abort())
 }
 
 #[test]

@@ -7,6 +7,7 @@
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use writfold_runtime::testdir::Dir;
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
@@ -53,9 +54,10 @@ fn git(dir: &Path, args: &[&str]) -> TestResult {
 }
 
 /// A KB that is also the work tree: two rules, two files, one run.
-fn world(name: &str) -> TestResult<(PathBuf, String)> {
-    let kb = std::env::temp_dir().join(format!("writfold-agent-{}-{name}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&kb);
+fn world(name: &str) -> TestResult<(Dir, PathBuf, String)> {
+    let dir = Dir::new(&format!("agent-{name}"))?;
+    std::fs::create_dir_all(dir.join("tmp"))?;
+    let kb = dir.join("kb");
     std::fs::create_dir_all(kb.join("inventory/assets"))?;
     put(
         &kb.join("src/config.rs"),
@@ -93,12 +95,13 @@ fn world(name: &str) -> TestResult<(PathBuf, String)> {
     )?;
     put(&kb.join(".writfold/guards/look-it-up.toml"), LOOKUP_AT_STOP)?;
     put(&script_of(&kb), SCRIPT)?;
-    Ok((kb, run))
+    Ok((dir, kb, run))
 }
 
 fn agent(kb: &Path, run: &str, session: &str) -> TestResult<(String, i32)> {
     let script = script_of(kb);
     let out = Command::new(env!("CARGO_BIN_EXE_writfold-agent"))
+        .env("TMPDIR", kb.with_file_name("tmp"))
         .current_dir(kb)
         .arg("--kb")
         .arg(kb)
@@ -121,7 +124,7 @@ fn in_order(text: &str, wanted: &[&str]) {
 
 #[test]
 fn a_refusal_its_fix_a_blocked_stop_and_a_settled_end_from_core() -> TestResult {
-    let (kb, run) = world("turn")?;
+    let (_dir, kb, run) = world("turn")?;
     let (text, code) = agent(&kb, &run, "s-turn")?;
     in_order(
         &text,
@@ -183,19 +186,19 @@ const SKILL_SCRIPT: &str = r#"{"prompt": "Read the config.",
  ]}"#;
 
 /// The fixture with one rule that owes a skill, and no stop rule.
-fn owing_world(name: &str) -> TestResult<(PathBuf, String)> {
-    let (kb, run) = world(name)?;
+fn owing_world(name: &str) -> TestResult<(Dir, PathBuf, String)> {
+    let (dir, kb, run) = world(name)?;
     std::fs::remove_file(kb.join(".writfold/guards/guidelines-first.toml"))?;
     std::fs::remove_file(kb.join(".writfold/guards/look-it-up.toml"))?;
     put(&kb.join(".writfold/guards/notes-first.toml"), NOTES_FIRST)?;
     put(&kb.join(".writfold/skills/notes.toml"), NOTES)?;
     put(&script_of(&kb), SKILL_SCRIPT)?;
-    Ok((kb, run))
+    Ok((dir, kb, run))
 }
 
 #[test]
 fn an_owed_skill_is_loaded_by_the_host_in_one_model_step() -> TestResult {
-    let (kb, run) = owing_world("skill")?;
+    let (_dir, kb, run) = owing_world("skill")?;
     let (text, code) = agent(&kb, &run, "s-skill")?;
     in_order(
         &text,
@@ -223,7 +226,7 @@ const STUBBORN: &str = r#"{"prompt": "Finish.",
 
 #[test]
 fn a_stop_still_owed_after_the_limit_ends_unsettled_and_says_so() -> TestResult {
-    let (kb, run) = world("unsettled")?;
+    let (_dir, kb, run) = world("unsettled")?;
     put(&script_of(&kb), STUBBORN)?;
     let (text, code) = agent(&kb, &run, "s-owed")?;
     let refusals = text.matches("✗ refused at stop").count();
@@ -255,7 +258,7 @@ fn intents(text: &str) -> Vec<u64> {
 
 #[test]
 fn a_crash_after_an_intent_resumes_with_the_call_uncertain_and_never_rerun() -> TestResult {
-    let (kb, run) = world("journal")?;
+    let (_dir, kb, run) = world("journal")?;
     let (_, code) = agent(&kb, &run, "s-j")?;
     assert_eq!(code, 0);
     let at = journal_of(&kb, "s-j");
@@ -297,7 +300,7 @@ fn a_crash_after_an_intent_resumes_with_the_call_uncertain_and_never_rerun() -> 
 
 #[test]
 fn a_session_whose_journal_is_gone_is_missing_history_not_an_empty_run() -> TestResult {
-    let (kb, run) = world("journal-gone")?;
+    let (_dir, kb, run) = world("journal-gone")?;
     let (_, code) = agent(&kb, &run, "s-gone")?;
     assert_eq!(code, 0);
     let at = journal_of(&kb, "s-gone");
@@ -330,7 +333,7 @@ const EDIT_SCRIPT: &str = r#"{"prompt": "Set the default to 6.",
 
 #[test]
 fn an_edit_is_refused_until_the_file_is_read_then_applied_and_recorded() -> TestResult {
-    let (kb, run) = world("edit")?;
+    let (_dir, kb, run) = world("edit")?;
     put(&script_of(&kb), EDIT_SCRIPT)?;
     let (said, code) = agent(&kb, &run, "s-e")?;
     in_order(
@@ -364,7 +367,7 @@ const RUN_SCRIPT: &str = r#"{"prompt": "Count the config lines.",
 
 #[test]
 fn a_command_runs_contained_and_cannot_write_without_a_grant() -> TestResult {
-    let (kb, run) = world("run")?;
+    let (_dir, kb, run) = world("run")?;
     put(&script_of(&kb), RUN_SCRIPT)?;
     let before = std::fs::read_to_string(kb.join("src/config.rs"))?;
     let (said, code) = agent(&kb, &run, "s-r")?;

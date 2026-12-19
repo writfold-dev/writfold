@@ -2,10 +2,12 @@ use super::*;
 
 type TestResult = Result<(), String>;
 
-fn dir(name: &str) -> Result<PathBuf, String> {
-    let at = std::env::temp_dir().join(format!("writfold-roots-{}-{name}", std::process::id()));
-    std::fs::create_dir_all(&at).map_err(|e| e.to_string())?;
-    std::fs::canonicalize(at).map_err(|e| e.to_string())
+/// The guard, and the canonical path of the directory it keeps.
+fn dir(name: &str) -> Result<(writfold_runtime::testdir::Dir, PathBuf), String> {
+    let at =
+        writfold_runtime::testdir::Dir::new(&format!("roots-{name}")).map_err(|e| e.to_string())?;
+    let canon = std::fs::canonicalize(&at).map_err(|e| e.to_string())?;
+    Ok((at, canon))
 }
 
 const FILE: &str = "# tools\nschema = \"writfold-harness/1\"\n\n[run]\ntools = [\"~/.cargo/bin\", \"/opt/x\"]\nenv = [\"CARGO_HOME\"]\n";
@@ -49,7 +51,7 @@ fn the_digest_follows_the_list() {
 
 #[test]
 fn roots_that_are_home_or_hold_the_tree_are_refused_and_credentials_are_found() -> TestResult {
-    let home = dir("home")?;
+    let (_guard, home) = dir("home")?;
     let tree = home.join("work/repo");
     std::fs::create_dir_all(&tree).map_err(|e| e.to_string())?;
     let tools = home.join(".tools/bin");
@@ -79,7 +81,7 @@ fn roots_that_are_home_or_hold_the_tree_are_refused_and_credentials_are_found() 
 
 #[test]
 fn an_unaccepted_list_binds_nothing_and_an_accepted_one_binds() -> TestResult {
-    let home = dir("accept")?;
+    let (_guard, home) = dir("accept")?;
     let tree = home.join("repo");
     let tools = home.join(".tools");
     for at in [&tree.join(".writfold"), &tools] {

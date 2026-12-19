@@ -49,18 +49,16 @@ pub fn export_session(env_file: &Path, input: &str) -> Result<bool, String> {
 #[cfg(test)]
 mod tests {
     use super::export_session;
+    use writfold_runtime::testdir::Dir;
 
-    fn scratch(name: &str) -> std::path::PathBuf {
-        let dir =
-            std::env::temp_dir().join(format!("writfold-export-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap_or_default();
-        dir.join("env")
+    fn scratch(name: &str) -> std::io::Result<Dir> {
+        Dir::new(&format!("export-{name}"))
     }
 
     #[test]
-    fn the_session_line_is_appended_once_and_follows_a_new_session() {
-        let file = scratch("append");
+    fn the_session_line_is_appended_once_and_follows_a_new_session() -> std::io::Result<()> {
+        let dir = scratch("append")?;
+        let file = dir.join("env");
         std::fs::write(&file, "export OTHER=1").unwrap_or_default();
         let event =
             |id: &str| format!(r#"{{"hook_event_name":"SessionStart","session_id":"{id}"}}"#);
@@ -73,12 +71,14 @@ mod tests {
             text,
             "export OTHER=1\nexport WRITFOLD_SESSION=s-1\nexport WRITFOLD_SESSION=s-2\n"
         );
+        Ok(())
     }
 
     /// An ID that is not a session ID never reaches a file a shell runs.
     #[test]
-    fn an_unusable_session_is_not_exported() {
-        let file = scratch("unusable");
+    fn an_unusable_session_is_not_exported() -> std::io::Result<()> {
+        let dir = scratch("unusable")?;
+        let file = dir.join("env");
         for bad in [
             r#"{"session_id":"a; rm -rf b"}"#,
             r#"{"session_id":".x"}"#,
@@ -88,5 +88,6 @@ mod tests {
             assert_eq!(export_session(&file, bad), Ok(false), "{bad}");
         }
         assert!(!file.exists());
+        Ok(())
     }
 }

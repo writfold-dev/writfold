@@ -14,7 +14,7 @@ const AUTO_SCRIPT: &str = r#"{"prompt": "Read, change, run, then reach out.",
 
 #[test]
 fn auto_runs_reads_an_edit_and_a_contained_run_and_stops_at_outside() -> TestResult {
-    let (kb, run) = world("auto")?;
+    let (_dir, kb, run) = world("auto")?;
     put(&script_of(&kb), AUTO_SCRIPT)?;
     let (said, _) = agent(&kb, &run, "s-auto")?;
     in_order(
@@ -36,7 +36,7 @@ fn auto_runs_reads_an_edit_and_a_contained_run_and_stops_at_outside() -> TestRes
 
 #[test]
 fn a_project_file_that_says_held_starts_no_turn_and_names_its_line() -> TestResult {
-    let (kb, run) = world("held")?;
+    let (_dir, kb, run) = world("held")?;
     put(&script_of(&kb), AUTO_SCRIPT)?;
     put(
         &kb.join(".writfold/harness.toml"),
@@ -52,7 +52,7 @@ fn a_project_file_that_says_held_starts_no_turn_and_names_its_line() -> TestResu
 
 #[test]
 fn a_project_that_turns_changes_off_refuses_an_edit_without_a_question() -> TestResult {
-    let (kb, run) = world("off")?;
+    let (_dir, kb, run) = world("off")?;
     put(&script_of(&kb), AUTO_SCRIPT)?;
     put(
         &kb.join(".writfold/harness.toml"),

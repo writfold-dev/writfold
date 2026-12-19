@@ -6,7 +6,7 @@ use super::*;
 
 #[test]
 fn a_candidate_that_cannot_be_checked_is_never_passed() -> TestResult {
-    let at = kb("deliver-none")?;
+    let (_dir, at) = kb("deliver-none")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     let call = call(1, "deliver", Kind::Deliver, "no-such-candidate");
     let out = ask(&mut policy, Site::Deliver, &call);

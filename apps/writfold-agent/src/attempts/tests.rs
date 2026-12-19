@@ -11,11 +11,13 @@ const SESSION: &str = "s1";
 
 struct World {
     ws: Workspace,
+    _dir: writfold_runtime::testdir::Dir,
 }
 
 fn world(name: &str) -> World {
-    let root =
-        std::env::temp_dir().join(format!("wf-agent-attempts-{name}-{}", std::process::id()));
+    let dir = writfold_runtime::testdir::Dir::new(&format!("attempts-{name}"))
+        .unwrap_or_else(|_| std::process::abort());
+    let root = dir.to_path_buf();
     std::fs::create_dir_all(root.join(".git")).unwrap_or_default();
     let ws = Workspace {
         root: root.clone(),
@@ -26,7 +28,7 @@ fn world(name: &str) -> World {
         }),
         seat: writfold_kb::seat::Seat::default(),
     };
-    World { ws }
+    World { ws, _dir: dir }
 }
 
 impl World {

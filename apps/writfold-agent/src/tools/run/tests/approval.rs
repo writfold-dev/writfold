@@ -2,12 +2,13 @@
 //! approved open run says what it was (#547).
 use super::*;
 use writfold_harness::id::CallId;
+use writfold_runtime::testdir::Dir;
 
-fn named_dir(what: &str) -> Result<PathBuf, String> {
-    let at = std::env::temp_dir().join(format!("writfold-appr-{}-{what}", std::process::id()));
-    std::fs::create_dir_all(&at).map_err(|e| e.to_string())?;
+fn named_dir(what: &str) -> Result<(Dir, PathBuf), String> {
+    let at = Dir::new(&format!("appr-{what}")).map_err(|e| e.to_string())?;
     std::fs::write(at.join("there"), "x\n").map_err(|e| e.to_string())?;
-    std::fs::canonicalize(at).map_err(|e| e.to_string())
+    let canon = std::fs::canonicalize(&at).map_err(|e| e.to_string())?;
+    Ok((at, canon))
 }
 
 /// What the engine's dispatch certifies is the operator's approval of this
@@ -19,7 +20,7 @@ fn an_approved_call_runs_its_rung_once_and_a_call_nobody_approved_does_not() -> 
         return Ok(());
     }
     let run = tool("approved")?;
-    let folder = named_dir("look")?;
+    let (_guard, folder) = named_dir("look")?;
     let line = format!("cat {}/there", folder.display());
     let args = serde_json::json!({"read": [folder.display().to_string()], "why": "look"});
     let asked = call(&line, args);
@@ -45,7 +46,7 @@ fn an_approval_names_its_call() -> TestResult {
         return Ok(());
     }
     let run = tool("names")?;
-    let folder = named_dir("names")?;
+    let (_guard, folder) = named_dir("names")?;
     let line = format!("cat {}/there", folder.display());
     let args = serde_json::json!({"read": [folder.display().to_string()], "why": "look"});
     let mut other = call(&line, args);

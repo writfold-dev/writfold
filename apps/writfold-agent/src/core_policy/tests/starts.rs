@@ -31,7 +31,7 @@ fn git(at: &Path, args: &[&str]) -> TestResult {
 
 #[test]
 fn a_declared_profile_is_prepared_at_subagent_start_within_the_budget() -> TestResult {
-    let at = kb("starts")?;
+    let (_guard, at) = kb("starts")?;
     put(&at, ".writfold/tools/repo.read.toml", TOOL)?;
     put(&at, ".writfold/skills/verify-claims.toml", SKILL)?;
     put(&at, ".writfold/plans/claims-review.toml", PLAN)?;

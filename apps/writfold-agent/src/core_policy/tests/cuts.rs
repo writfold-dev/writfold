@@ -37,7 +37,7 @@ fn notes(model: &Cuttable) -> Vec<String> {
 
 #[test]
 fn the_start_packet_is_put_back_after_a_real_cut_and_not_before() -> TestResult {
-    let at = kb("cuts")?;
+    let (_dir, at) = kb("cuts")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     let (mut engine, _) = Engine::new();
     let mut driver = Driver::default();

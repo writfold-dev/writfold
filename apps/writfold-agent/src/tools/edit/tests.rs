@@ -4,26 +4,30 @@
 use super::*;
 use writfold_harness::tool::Status;
 use writfold_harness::{id::AgentId, id::CallId};
+use writfold_runtime::testdir::Dir;
 
 type TestResult = Result<(), String>;
 
-fn tree(name: &str) -> Result<PathBuf, String> {
-    let at = std::env::temp_dir().join(format!("writfold-edit-{}-{name}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&at);
+fn tree(name: &str) -> Result<(Dir, PathBuf), String> {
+    let at = Dir::new(&format!("edit-{name}")).map_err(|e| e.to_string())?;
     std::fs::create_dir_all(at.join("src")).map_err(|e| e.to_string())?;
     std::fs::write(at.join("src/a.rs"), "let x = 5;\nlet y = 5;\nlet z = 9;\n")
         .map_err(|e| e.to_string())?;
-    std::fs::canonicalize(&at).map_err(|e| e.to_string())
+    let canon = std::fs::canonicalize(&at).map_err(|e| e.to_string())?;
+    Ok((at, canon))
 }
 
-fn tool(name: &str) -> Result<Edit, String> {
-    let tree = tree(name)?;
-    Ok(Edit {
-        trees: Default::default(),
-        kb: tree.clone(),
-        tree,
-        seen: Seen::default(),
-    })
+fn tool(name: &str) -> Result<(Dir, Edit), String> {
+    let (guard, tree) = tree(name)?;
+    Ok((
+        guard,
+        Edit {
+            trees: Default::default(),
+            kb: tree.clone(),
+            tree,
+            seen: Seen::default(),
+        },
+    ))
 }
 
 fn call(id: u64, before: &str, after: &str) -> Call {
@@ -93,7 +97,7 @@ fn text(edit: &Edit) -> String {
 
 #[test]
 fn an_edit_applies_once_after_a_recorded_read_and_moves_nothing_else() -> TestResult {
-    let edit = tool("apply")?;
+    let (_dir, edit) = tool("apply")?;
     let unread = edit.run(&call(2, "z = 9", "z = 10"), &mut |_| {});
     assert_eq!(unread.status, Status::Error);
     assert!(
@@ -120,7 +124,7 @@ fn an_edit_applies_once_after_a_recorded_read_and_moves_nothing_else() -> TestRe
 
 #[test]
 fn a_changed_file_an_absent_or_ambiguous_before_and_a_path_outside_are_refused() -> TestResult {
-    let edit = tool("refuse")?;
+    let (_dir, edit) = tool("refuse")?;
     read_it(&edit, 1)?;
     let many = edit.run(&call(2, "= 5;", "= 7;"), &mut |_| {});
     assert!(
@@ -153,7 +157,7 @@ fn a_changed_file_an_absent_or_ambiguous_before_and_a_path_outside_are_refused()
 
 #[test]
 fn a_reserved_place_is_never_edited_even_after_a_recorded_read() -> TestResult {
-    let edit = tool("reserved")?;
+    let (_dir, edit) = tool("reserved")?;
     for (path, text) in [
         (".git/config", "[core]\n\tbare = false\n"),
         (".writfold/guards/rule.toml", "action = \"block\"\n"),
@@ -198,7 +202,7 @@ fn a_reserved_place_is_never_edited_even_after_a_recorded_read() -> TestResult {
 
 #[test]
 fn a_planted_temporary_name_is_never_followed() -> TestResult {
-    let edit = tool("planted")?;
+    let (_dir, edit) = tool("planted")?;
     read_it(&edit, 1)?;
     let victim = edit.tree.join("victim");
     std::fs::write(&victim, "keep\n").map_err(|e| e.to_string())?;
@@ -216,7 +220,7 @@ fn a_planted_temporary_name_is_never_followed() -> TestResult {
 
 #[test]
 fn the_operator_is_shown_each_replaced_row_with_its_line_number() -> TestResult {
-    let edit = tool("rows")?;
+    let (_dir, edit) = tool("rows")?;
     read_it(&edit, 1)?;
     let mut shown = Vec::new();
     let done = edit.run(
@@ -246,7 +250,7 @@ fn the_operator_is_shown_each_replaced_row_with_its_line_number() -> TestResult 
 
 #[test]
 fn several_replacements_apply_together_in_order_or_not_at_all() -> TestResult {
-    let edit = tool("batch")?;
+    let (_dir, edit) = tool("batch")?;
     read_it(&edit, 1)?;
     let done = edit.run(
         &batch(
@@ -317,7 +321,7 @@ fn several_replacements_apply_together_in_order_or_not_at_all() -> TestResult {
 
 #[test]
 fn a_partial_read_licenses_only_the_lines_it_returned() -> TestResult {
-    let edit = tool("partial")?;
+    let (_dir, edit) = tool("partial")?;
     read_lines(&edit, 1, 2, 2)?;
     let outside = edit.run(&call(2, "z = 9", "z = 10"), &mut |_| {});
     assert_eq!(outside.status, Status::Error);
@@ -372,7 +376,7 @@ fn create_call(id: u64, path: &str, text: &str) -> Call {
 
 #[test]
 fn a_create_makes_the_file_whole_and_never_overwrites_or_leaves_the_tree() -> TestResult {
-    let edit = tool("create")?;
+    let (_dir, edit) = tool("create")?;
     let made = edit.run(
         &create_call(1, "docs/new/note.md", "# note\nbody\n"),
         &mut |_| {},

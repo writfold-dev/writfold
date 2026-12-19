@@ -60,8 +60,8 @@ fn a_missing_ledger_is_not_present() {
 }
 
 #[test]
-fn concurrent_appenders_never_interleave_a_line() {
-    let dir = std::env::temp_dir().join(format!("wf-attempts-{}", std::process::id()));
+fn concurrent_appenders_never_interleave_a_line() -> std::io::Result<()> {
+    let dir = writfold_runtime::testdir::Dir::new("attempts")?;
     let file = dir.join("run.jsonl");
     let workers: Vec<_> = (0..8)
         .map(|w| {
@@ -82,21 +82,22 @@ fn concurrent_appenders_never_interleave_a_line() {
     let ledger = parse(&std::fs::read_to_string(&file).unwrap_or_default());
     assert_eq!(ledger.unreadable, 0);
     assert_eq!(ledger.attempts.len(), 320);
-    std::fs::remove_dir_all(&dir).unwrap_or_default();
+    Ok(())
 }
 
 #[test]
-fn a_line_over_4_kib_is_not_written() {
-    let dir = std::env::temp_dir().join(format!("wf-attempts-big-{}", std::process::id()));
+fn a_line_over_4_kib_is_not_written() -> std::io::Result<()> {
+    let dir = writfold_runtime::testdir::Dir::new("attempts-big")?;
     let file = dir.join("run.jsonl");
     let big = serde_json::json!({"attempt": "x".repeat(5000)});
     assert!(append(&file, &big).is_err());
     assert!(!file.exists());
+    Ok(())
 }
 
 #[test]
-fn a_fragment_a_killed_writer_left_never_glues_to_the_next_line() {
-    let dir = std::env::temp_dir().join(format!("wf-attempts-glue-{}", std::process::id()));
+fn a_fragment_a_killed_writer_left_never_glues_to_the_next_line() -> std::io::Result<()> {
+    let dir = writfold_runtime::testdir::Dir::new("attempts-glue")?;
     let file = dir.join("run.jsonl");
     std::fs::create_dir_all(&dir).unwrap_or_default();
     std::fs::write(&file, "{\"attempt\":\"a-1\",\"ga").unwrap_or_default();
@@ -110,7 +111,7 @@ fn a_fragment_a_killed_writer_left_never_glues_to_the_next_line() {
     assert_eq!(ledger.attempts.len(), 1);
     assert_eq!(ledger.unreadable, 1);
     assert_eq!(ledger.open(), 2);
-    std::fs::remove_dir_all(&dir).unwrap_or_default();
+    Ok(())
 }
 
 #[test]

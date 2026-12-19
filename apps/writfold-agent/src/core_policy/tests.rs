@@ -21,9 +21,8 @@ type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 const READ_FIRST: &str = "schema = \"writfold-guard-rule/1\"\nid = \"guidelines-first\"\nevent = \"pre-tool-use\"\ntools = [\"read\"]\npaths = [\"src/**\"]\nrequire = [\"saw:file.read:docs/rust.md\"]\naction = \"deny\"\n";
 const NO_PUSH: &str = "schema = \"writfold-guard-rule/1\"\nid = \"no-push\"\nevent = \"pre-tool-use\"\ncommands = [\"writfold kb gate\"]\nrequire = [\"never\"]\naction = \"deny\"\n";
 
-fn kb(name: &str) -> TestResult<PathBuf> {
-    let at = std::env::temp_dir().join(format!("writfold-policy-{}-{name}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&at);
+fn kb(name: &str) -> TestResult<(writfold_runtime::testdir::Dir, PathBuf)> {
+    let at = writfold_runtime::testdir::Dir::new(&format!("policy-{name}"))?;
     std::fs::create_dir_all(at.join("inventory/assets"))?;
     std::fs::create_dir_all(at.join(".writfold/guards"))?;
     std::fs::create_dir_all(at.join("src"))?;
@@ -35,13 +34,14 @@ fn kb(name: &str) -> TestResult<PathBuf> {
     std::fs::write(at.join(".writfold/guards/no-push.toml"), NO_PUSH)?;
     let ok = Process::new("git")
         .arg("-C")
-        .arg(&at)
+        .arg(at.path())
         .args(["init", "-q"])
         .status()?;
     if !ok.success() {
         return Err("git init failed".into());
     }
-    Ok(std::fs::canonicalize(at)?)
+    let canon = std::fs::canonicalize(&at)?;
+    Ok((at, canon))
 }
 
 fn call(id: u64, tool: &str, kind: Kind, subject: &str) -> Call {
@@ -95,7 +95,7 @@ fn checked(at: &Path, kind: &str, subject: &str, tool: &str) -> Decision {
 
 #[test]
 fn every_decision_equals_guard_check_for_the_same_event() -> TestResult {
-    let at = kb("parity")?;
+    let (_dir, at) = kb("parity")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     let cases = [
         ("read", Kind::Read, "src/a.rs", "file.read"),
@@ -121,7 +121,7 @@ fn every_decision_equals_guard_check_for_the_same_event() -> TestResult {
 
 #[test]
 fn something_owed_becomes_a_question_after_the_limit_and_a_rule_never_does() -> TestResult {
-    let at = kb("escalate")?;
+    let (_dir, at) = kb("escalate")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     let read = call(1, "read", Kind::Read, "src/a.rs");
     let gate = call(2, "kb", Kind::Kb, "gate run unit");
@@ -138,7 +138,7 @@ fn something_owed_becomes_a_question_after_the_limit_and_a_rule_never_does() -> 
 
 #[test]
 fn a_policy_change_during_the_session_stops_dispatch_and_names_it() -> TestResult {
-    let at = kb("pin")?;
+    let (_dir, at) = kb("pin")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     let lookup = call(1, "kb", Kind::Kb, "find config");
     assert_eq!(
@@ -178,7 +178,7 @@ fn returned(policy: &mut CorePolicy, read: &Call, coverage: Coverage) -> Verdict
 
 #[test]
 fn a_read_of_unknown_coverage_never_meets_a_saw_requirement() -> TestResult {
-    let at = kb("saw")?;
+    let (_dir, at) = kb("saw")?;
     std::fs::create_dir_all(at.join("docs"))?;
     std::fs::write(at.join("docs/rust.md"), "# Rust\n")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
@@ -207,7 +207,7 @@ fn a_read_of_unknown_coverage_never_meets_a_saw_requirement() -> TestResult {
 
 #[test]
 fn a_search_result_never_meets_a_saw_requirement_even_when_it_covers_the_path() -> TestResult {
-    let at = kb("search-saw")?;
+    let (_dir, at) = kb("search-saw")?;
     std::fs::create_dir_all(at.join("docs"))?;
     std::fs::write(at.join("docs/rust.md"), "# Rust\n")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
@@ -230,7 +230,7 @@ fn a_search_result_never_meets_a_saw_requirement_even_when_it_covers_the_path() 
 
 #[test]
 fn a_ledger_that_cannot_be_written_withholds_the_result() -> TestResult {
-    let at = kb("held")?;
+    let (_dir, at) = kb("held")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     std::fs::create_dir_all(at.join(".git/writfold"))?;
     // A directory where the session's ledger file must go.
@@ -276,7 +276,7 @@ const SAMPLES: u64 = 200;
 /// is noisy.
 #[test]
 fn friction_at_each_site_is_measured() -> TestResult {
-    let at = kb("friction")?;
+    let (_dir, at) = kb("friction")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     for n in 0..SAMPLES {
         ask(

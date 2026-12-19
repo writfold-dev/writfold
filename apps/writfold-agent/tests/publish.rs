@@ -5,6 +5,7 @@
 //! is already posted is refused.
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use writfold_runtime::testdir::Dir;
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
@@ -40,13 +41,14 @@ fn kb_verb(kb: &Path, words: &[&str]) -> String {
 
 /// A KB that is also the work tree, with a mode, a route that writes the
 /// body it is given to `sent.txt`, a run and one candidate.
-fn world(name: &str) -> TestResult<(PathBuf, String, String)> {
+fn world(name: &str) -> TestResult<(Dir, PathBuf, String, String)> {
     world_with(name, "sh post.sh: mode=slack-summary body=--text")
 }
 
-fn world_with(name: &str, route: &str) -> TestResult<(PathBuf, String, String)> {
-    let kb = std::env::temp_dir().join(format!("writfold-publish-{}-{name}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&kb);
+fn world_with(name: &str, route: &str) -> TestResult<(Dir, PathBuf, String, String)> {
+    let dir = Dir::new(&format!("publish-{name}"))?;
+    std::fs::create_dir_all(dir.join("tmp"))?;
+    let kb = dir.join("kb");
     std::fs::create_dir_all(kb.join("inventory/assets"))?;
     put(&kb.join("README.md"), "demo\n")?;
     git(&kb, &["init", "-q"])?;
@@ -105,7 +107,7 @@ fn world_with(name: &str, route: &str) -> TestResult<(PathBuf, String, String)> 
         .ok_or(format!("no candidate: {said}"))?
         .trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '-')
         .to_owned();
-    Ok((kb, run, id))
+    Ok((dir, kb, run, id))
 }
 
 fn agent(kb: &Path, run: &str, session: &str, script: &str) -> TestResult<(String, i32)> {
@@ -142,6 +144,7 @@ fn agent_with(
     )?;
     let out = Command::new(env!("CARGO_BIN_EXE_writfold-agent"))
         .env("HOME", &home)
+        .env("TMPDIR", kb.with_file_name("tmp"))
         .current_dir(kb)
         .arg("--kb")
         .arg(kb)
@@ -167,7 +170,7 @@ fn call(tool: &str, kind: &str, subject: &str, args: &str) -> String {
 
 #[test]
 fn a_candidate_is_checked_posted_with_its_exact_bytes_and_cannot_be_posted_twice() -> TestResult {
-    let (kb, run, id) = world("posts")?;
+    let (_dir, kb, run, id) = world("posts")?;
     let route = "sh post.sh";
     let script = format!(
         "{{\"prompt\": \"Post the summary.\", \"turns\": [[{}], [{}], [{}], [\"done\"]]}}",
@@ -188,7 +191,7 @@ fn a_candidate_is_checked_posted_with_its_exact_bytes_and_cannot_be_posted_twice
 
 #[test]
 fn a_post_typed_into_run_is_judged_and_a_foreign_body_is_refused() -> TestResult {
-    let (kb, run, _) = world("typed")?;
+    let (_dir, kb, run, _) = world("typed")?;
     let typed = "sh post.sh --text 'something the model wrote'";
     let script = format!(
         "{{\"prompt\": \"Post it.\", \"turns\": [[{}], [\"done\"]]}}",
@@ -205,7 +208,7 @@ fn a_post_typed_into_run_is_judged_and_a_foreign_body_is_refused() -> TestResult
 
 #[test]
 fn an_mcp_route_is_sent_by_the_host_with_the_candidates_exact_bytes() -> TestResult {
-    let (kb, run, id) = world_with("mcp", "mcp__fake__post: mode=slack-summary field=text")?;
+    let (_dir, kb, run, id) = world_with("mcp", "mcp__fake__post: mode=slack-summary field=text")?;
     let record = kb.join("mcp-record");
     let fixture = format!("{}/tests/fixtures/fake_mcp.py", env!("CARGO_MANIFEST_DIR"));
     let extra = format!(
@@ -238,7 +241,8 @@ fn an_mcp_route_is_sent_by_the_host_with_the_candidates_exact_bytes() -> TestRes
 
 #[test]
 fn an_mcp_route_with_no_server_in_the_operators_file_sends_nothing() -> TestResult {
-    let (kb, run, id) = world_with("mcp-none", "mcp__fake__post: mode=slack-summary field=text")?;
+    let (_dir, kb, run, id) =
+        world_with("mcp-none", "mcp__fake__post: mode=slack-summary field=text")?;
     let script = format!(
         "{{\"prompt\": \"Post it.\", \"turns\": [[{}], [\"done\"]]}}",
         call("publish", "publish", &id, "mcp__fake__post"),

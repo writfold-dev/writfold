@@ -56,12 +56,7 @@ fn string(map: &std::collections::BTreeMap<String, Value>, key: &str) -> Result<
 /// `instructions` file it names so the real resolution rules apply.
 fn gate(text: &str, map: &std::collections::BTreeMap<String, Value>) -> TestResult {
     let id = string(map, "id")?;
-    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let root = std::env::temp_dir().join(format!(
-        "writfold-guide-gate-{}-{n}-{id}",
-        std::process::id()
-    ));
+    let root = writfold_runtime::testdir::Dir::new(&format!("guide-gate-{id}"))?;
     let dir = root.join(".writfold/gates");
     std::fs::create_dir_all(&dir)?;
     if let Some(Value::Str(name)) = map.get("instructions") {
@@ -86,7 +81,6 @@ fn gate(text: &str, map: &std::collections::BTreeMap<String, Value>) -> TestResu
         }
     }
     let parsed = def::parse(text, &id, Origin::Kb, &dir).map_err(|e| e.to_string());
-    std::fs::remove_dir_all(&root)?;
     parsed?;
     Ok(())
 }
@@ -110,18 +104,12 @@ fn stub_gates(root: &Path, names: &[String]) -> Result<(), String> {
 fn delivery(file: &str, text: &str, read: impl Fn(&Path) -> Result<bool, String>) -> TestResult {
     // Unique per call: tests run in parallel and two of them read a file
     // of the same name (a guide block and the self-check).
-    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let root = std::env::temp_dir().join(format!(
-        "writfold-guide-toml-{}-{n}-{}",
-        std::process::id(),
-        file.replace('.', "-")
-    ));
+    let root =
+        writfold_runtime::testdir::Dir::new(&format!("guide-toml-{}", file.replace('.', "-")))?;
     let dir = root.join(config::DIR);
     std::fs::create_dir_all(&dir)?;
     std::fs::write(dir.join(file), text)?;
     let result = read(&root);
-    std::fs::remove_dir_all(&root)?;
     match result {
         Ok(true) => Ok(()),
         Ok(false) => Err(format!("{file} was not read").into()),
@@ -137,16 +125,13 @@ fn manifest(
     map: &std::collections::BTreeMap<String, Value>,
 ) -> TestResult {
     let id = string(map, "id")?;
-    let root =
-        std::env::temp_dir().join(format!("writfold-guide-agent-{}-{id}", std::process::id()));
+    let root = writfold_runtime::testdir::Dir::new(&format!("guide-agent-{id}"))?;
     if let Ok(file) = string(map, "instructions_file") {
         let path = root.join(file);
         std::fs::create_dir_all(path.parent().ok_or("no parent")?)?;
         std::fs::write(path, "Instructions.\n")?;
     }
-    std::fs::create_dir_all(&root)?;
     let read = writfold_kb::agents::manifest::check(kind, text, &id, "guide", &root);
-    std::fs::remove_dir_all(&root)?;
     read.map(|_| ())
         .map_err(|r| format!("{:?}", r.diagnostics.first().map(|d| &d.message)).into())
 }

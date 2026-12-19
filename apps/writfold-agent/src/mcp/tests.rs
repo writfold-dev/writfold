@@ -1,16 +1,14 @@
 //! The host's MCP call (#469), against a fake stdio server
 //! (`tests/fixtures/fake_mcp.py`).
 use super::*;
-use std::path::PathBuf;
 
 fn fixture() -> String {
     format!("{}/tests/fixtures/fake_mcp.py", env!("CARGO_MANIFEST_DIR"))
 }
 
-fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("wf-mcp-{name}-{}", std::process::id()));
-    let _ = std::fs::create_dir_all(&dir);
-    dir
+fn scratch(name: &str) -> writfold_runtime::testdir::Dir {
+    writfold_runtime::testdir::Dir::new(&format!("mcp-{name}"))
+        .unwrap_or_else(|_| std::process::abort())
 }
 
 fn server(mode: &str, record: &std::path::Path, env: &[&str]) -> Server {
@@ -37,7 +35,6 @@ fn quick() -> Limits {
 fn ask(mode: &str, env: &[&str], limits: Limits) -> (Result<String, String>, Vec<u8>) {
     let dir = scratch(mode);
     let record = dir.join("record");
-    let _ = std::fs::remove_file(&record);
     let got = call(
         &server(mode, &record, env),
         &dir,

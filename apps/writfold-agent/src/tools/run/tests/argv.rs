@@ -12,9 +12,8 @@ fn lcg(seed: &mut u64) -> u64 {
 }
 
 /// A program that prints each argument it gets, NUL-ended.
-fn printer(name: &str) -> Result<PathBuf, String> {
-    let dir = std::env::temp_dir().join(format!("writfold-argv-{}-{name}", std::process::id()));
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+fn printer(name: &str) -> Result<Dir, String> {
+    let dir = Dir::new(&format!("argv-{name}")).map_err(|e| e.to_string())?;
     let file = dir.join("prog");
     std::fs::write(
         &file,

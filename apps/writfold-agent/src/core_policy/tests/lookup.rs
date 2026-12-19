@@ -36,7 +36,7 @@ fn lines(policy: &CorePolicy) -> TestResult<Vec<Value>> {
 
 #[test]
 fn the_lookup_is_off_unless_it_is_switched_on() -> TestResult {
-    let at = kb("lookup-off")?;
+    let (_dir, at) = kb("lookup-off")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     let out = submit(&mut policy, "tell me about harbor-api");
     assert_eq!(out.decision, Decision::Pass);
@@ -50,7 +50,7 @@ fn the_lookup_is_off_unless_it_is_switched_on() -> TestResult {
 
 #[test]
 fn a_lookup_is_injected_marked_and_recorded_as_a_call_by_the_host() -> TestResult {
-    let at = kb("lookup-on")?;
+    let (_dir, at) = kb("lookup-on")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     policy.lookup = 3;
     let out = submit(&mut policy, "tell me about harbor-api");
@@ -78,7 +78,7 @@ fn a_lookup_is_injected_marked_and_recorded_as_a_call_by_the_host() -> TestResul
 
 #[test]
 fn the_lookup_meets_a_rule_that_requires_a_kb_find() -> TestResult {
-    let at = kb("lookup-saw")?;
+    let (_dir, at) = kb("lookup-saw")?;
     std::fs::write(at.join(".writfold/guards/ask-first.toml"), ASK_FIRST)?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     assert_eq!(stop(&mut policy).decision, Decision::Deny, "owed before");
@@ -94,7 +94,7 @@ fn the_lookup_meets_a_rule_that_requires_a_kb_find() -> TestResult {
 
 #[test]
 fn a_prompt_with_nothing_to_look_up_injects_nothing() -> TestResult {
-    let at = kb("lookup-quiet")?;
+    let (_dir, at) = kb("lookup-quiet")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     policy.lookup = 3;
     let out = submit(&mut policy, "ok go");
@@ -108,7 +108,7 @@ fn a_prompt_with_nothing_to_look_up_injects_nothing() -> TestResult {
 /// that is met stops being owed.
 #[test]
 fn owes_reads_what_the_stop_would_name_and_spends_nothing() -> TestResult {
-    let at = kb("owes")?;
+    let (_dir, at) = kb("owes")?;
     std::fs::write(at.join(".writfold/guards/ask-first.toml"), ASK_FIRST)?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     for _ in 0..5 {
@@ -121,7 +121,7 @@ fn owes_reads_what_the_stop_would_name_and_spends_nothing() -> TestResult {
     // preceded by one says: asking spent nothing.
     let stopped = stop(&mut policy);
     assert_eq!(stopped.fix.as_deref(), Some("writfold kb find"));
-    let fresh_at = kb("owes-fresh")?;
+    let (_dir, fresh_at) = kb("owes-fresh")?;
     std::fs::write(fresh_at.join(".writfold/guards/ask-first.toml"), ASK_FIRST)?;
     let mut fresh = CorePolicy::open(&fresh_at, &fresh_at, "s1", None)?;
     let first = stop(&mut fresh);

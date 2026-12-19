@@ -13,8 +13,10 @@ use writfold_harness::{
 
 type TestResult = Result<(), String>;
 
-fn scratch(name: &str) -> PathBuf {
-    std::env::temp_dir().join(format!("writfold-journal-{}-{name}", std::process::id()))
+fn scratch(name: &str) -> Result<(writfold_runtime::testdir::Dir, PathBuf), String> {
+    let dir = writfold_runtime::testdir::Dir::new("journal").map_err(|e| e.to_string())?;
+    let at = dir.join(name);
+    Ok((dir, at))
 }
 
 fn batch(agent: AgentId) -> Event {
@@ -268,8 +270,7 @@ fn session_events() -> Vec<Event> {
 
 #[test]
 fn every_event_reads_back_as_written() -> TestResult {
-    let at = scratch("round");
-    let _ = std::fs::remove_file(&at);
+    let (_dir, at) = scratch("round")?;
     let mut journal = FileJournal::open(&at)?;
     for event in every_kind() {
         journal.applied(&event)?;
@@ -291,13 +292,12 @@ fn every_event_reads_back_as_written() -> TestResult {
         [(CallId(4), "read".into(), "src/main.rs".into())]
     );
     assert!(!read.torn);
-    std::fs::remove_file(&at).map_err(|why| why.to_string())
+    Ok(())
 }
 
 #[test]
 fn a_way_out_and_a_reconciliation_read_back_as_written() -> TestResult {
-    let at = scratch("wayout");
-    let _ = std::fs::remove_file(&at);
+    let (_dir, at) = scratch("wayout")?;
     let mut journal = FileJournal::open(&at)?;
     for event in way_out() {
         journal.applied(&event)?;
@@ -309,12 +309,12 @@ fn a_way_out_and_a_reconciliation_read_back_as_written() -> TestResult {
         row,
         Line::Reconciled { call, receipt } if *call == CallId(7) && receipt == "runs/r/gates/a-1.json"
     )));
-    std::fs::remove_file(&at).map_err(|why| why.to_string())
+    Ok(())
 }
 
 #[test]
 fn a_torn_last_line_is_left_out_and_a_damaged_line_is_refused() -> TestResult {
-    let at = scratch("torn");
+    let (_dir, at) = scratch("torn")?;
     let good = codec::applied(&Event::Tick { now_ms: 1 }).to_string();
     std::fs::write(&at, format!("{good}\n{{\"intent\": {{\"call\"")).map_err(|e| e.to_string())?;
     let read = read(&at)?.ok_or("no journal")?;
@@ -322,8 +322,8 @@ fn a_torn_last_line_is_left_out_and_a_damaged_line_is_refused() -> TestResult {
     assert!(read.intents.is_empty() && read.torn);
     std::fs::write(&at, format!("{{broken\n{good}\n")).map_err(|e| e.to_string())?;
     assert!(super::read(&at).is_err_and(|why| why.contains("line 1")));
-    assert!(super::read(&scratch("absent"))?.is_none());
-    std::fs::remove_file(&at).map_err(|why| why.to_string())
+    assert!(super::read(&scratch("absent")?.1)?.is_none());
+    Ok(())
 }
 
 #[test]

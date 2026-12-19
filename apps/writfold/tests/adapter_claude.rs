@@ -9,6 +9,10 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+#[path = "scratch/mod.rs"]
+mod scratch;
+use scratch::Dir;
+
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 fn root() -> PathBuf {
@@ -103,10 +107,9 @@ fn refusals(dir: &Path) -> Result {
 
 #[test]
 fn the_adapter_drives_a_unit_end_to_end_and_refuses_what_it_would_drop() -> Result {
-    let dir = std::env::temp_dir().join(format!("writfold-adapter-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    let bin = dir.with_extension("bin");
-    let _ = std::fs::remove_dir_all(&bin);
+    let scratch = Dir::new("adapter")?;
+    let dir = scratch.join("run");
+    let bin = scratch.join("bin");
     std::fs::create_dir_all(&bin)?;
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_writfold"), bin.join("writfold"))?;
     let text = rehearse(&dir, &bin)?;
@@ -120,7 +123,5 @@ fn the_adapter_drives_a_unit_end_to_end_and_refuses_what_it_would_drop() -> Resu
         assert!(text.contains(want), "{want:?} not in\n{text}");
     }
     refusals(&dir)?;
-    let _ = std::fs::remove_dir_all(&dir);
-    let _ = std::fs::remove_dir_all(&bin);
     Ok(())
 }

@@ -4,23 +4,25 @@
 //! never a gate result. Skipped where containment is unavailable, which is
 //! exactly where `run` refuses.
 use super::*;
+use guarded::Guarded;
 use writfold_harness::id::{AgentId, CallId};
+use writfold_runtime::testdir::Dir;
 
 type TestResult = Result<(), String>;
 
-fn tree(name: &str) -> Result<PathBuf, String> {
-    let at = std::env::temp_dir().join(format!("writfold-run-{}-{name}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&at);
+fn tree(name: &str) -> Result<(Dir, PathBuf), String> {
+    let at = Dir::new(&format!("run-{name}")).map_err(|e| e.to_string())?;
     for dir in ["src", ".git", ".writfold"] {
         std::fs::create_dir_all(at.join(dir)).map_err(|e| e.to_string())?;
     }
     std::fs::write(at.join(".git/HEAD"), "ref: refs/heads/main\n").map_err(|e| e.to_string())?;
-    std::fs::canonicalize(&at).map_err(|e| e.to_string())
+    let canon = std::fs::canonicalize(&at).map_err(|e| e.to_string())?;
+    Ok((at, canon))
 }
 
-fn tool(name: &str) -> Result<Run, String> {
-    let tree = tree(name)?;
-    Ok(Run {
+fn tool(name: &str) -> Result<Guarded<Run>, String> {
+    let (dir, tree) = tree(name)?;
+    let run = Run {
         trees: Default::default(),
         kb: tree.clone(),
         tree,
@@ -31,7 +33,8 @@ fn tool(name: &str) -> Result<Run, String> {
         known: Default::default(),
         roots: Default::default(),
         approvals: Default::default(),
-    })
+    };
+    Ok(Guarded::new(run, dir))
 }
 
 fn call(line: &str, args: serde_json::Value) -> Call {
@@ -164,14 +167,13 @@ fn a_folder_an_approval_adds_is_bound_read_only_or_writable_as_asked() -> TestRe
         return Ok(());
     }
     let run = tool("bind")?;
-    let named = |what: &str| -> Result<PathBuf, String> {
-        let at =
-            std::env::temp_dir().join(format!("writfold-folder-{}-{what}", std::process::id()));
-        std::fs::create_dir_all(&at).map_err(|e| e.to_string())?;
+    let named = |what: &str| -> Result<(Dir, PathBuf), String> {
+        let at = Dir::new(&format!("folder-{what}")).map_err(|e| e.to_string())?;
         std::fs::write(at.join("there"), "x\n").map_err(|e| e.to_string())?;
-        std::fs::canonicalize(at).map_err(|e| e.to_string())
+        let canon = std::fs::canonicalize(&at).map_err(|e| e.to_string())?;
+        Ok((at, canon))
     };
-    let (look, change) = (named("look")?, named("change")?);
+    let ((_look_guard, look), (_change_guard, change)) = (named("look")?, named("change")?);
     let more = sandbox::Folders {
         read: vec![look.clone()],
         write: vec![change.clone()],
@@ -420,5 +422,6 @@ fn measure_the_inventory_saving() -> TestResult {
 
 mod approval;
 mod argv;
+mod guarded;
 mod roots_and_stops;
 mod seccomp_canaries;

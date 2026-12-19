@@ -101,10 +101,14 @@ fn walk(dir: &Path, depth: usize, out: &mut BTreeMap<PathBuf, String>) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+    use writfold_runtime::testdir::Dir;
 
-    fn dir(name: &str) -> Result<PathBuf, String> {
-        let at = std::env::temp_dir().join(format!("writfold-pin-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&at);
+    fn scratch(name: &str) -> Result<Dir, String> {
+        Dir::new(&format!("pin-{name}")).map_err(|e| e.to_string())
+    }
+
+    fn dir(name: &str) -> Result<Dir, String> {
+        let at = scratch(name)?;
         std::fs::create_dir_all(at.join("guards")).map_err(|e| e.to_string())?;
         std::fs::write(at.join("guards/a.toml"), "x").map_err(|e| e.to_string())?;
         Ok(at)
@@ -113,7 +117,7 @@ mod tests {
     #[test]
     fn an_unchanged_policy_is_met_and_any_change_is_named() -> Result<(), String> {
         let at = dir("change")?;
-        let pin = Pin::take(vec![at.clone()])?;
+        let pin = Pin::take(vec![at.to_path_buf()])?;
         assert_eq!(pin.check().fact, Fact::Met);
         std::fs::write(at.join("guards/a.toml"), "y").map_err(|e| e.to_string())?;
         let moved = pin.check();
@@ -131,8 +135,8 @@ mod tests {
 
     #[test]
     fn a_policy_directory_created_later_is_a_change() -> Result<(), String> {
-        let at = std::env::temp_dir().join(format!("writfold-pin-{}-late", std::process::id()));
-        let _ = std::fs::remove_dir_all(&at);
+        let root = scratch("late")?;
+        let at = root.join("policy");
         let pin = Pin::take(vec![at.clone()])?;
         assert_eq!(pin.len(), 0);
         std::fs::create_dir_all(&at).map_err(|e| e.to_string())?;
@@ -145,8 +149,7 @@ mod tests {
     /// moves the pin like any other policy file (#531).
     #[test]
     fn editing_a_profile_mid_session_is_a_change_the_pin_names() -> Result<(), String> {
-        let at = std::env::temp_dir().join(format!("writfold-pin-{}-agents", std::process::id()));
-        let _ = std::fs::remove_dir_all(&at);
+        let at = scratch("agents")?;
         let agents = at.join(".writfold/agents");
         std::fs::create_dir_all(&agents).map_err(|e| e.to_string())?;
         std::fs::write(agents.join("reviewer.toml"), "tools = []").map_err(|e| e.to_string())?;

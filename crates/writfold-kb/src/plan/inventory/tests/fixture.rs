@@ -10,12 +10,9 @@ use std::path::{Path, PathBuf};
 const NOW: &str = "2026-12-15T09:00:00Z";
 
 pub fn scratch(tag: &str, test: impl FnOnce(&Path) -> Test) -> Test {
-    let root = std::env::temp_dir().join(format!("inventory-{tag}-{}", std::process::id()));
-    fs::create_dir(&root)?;
+    let root = writfold_runtime::testdir::Dir::new(&format!("inventory-{tag}"))?;
     fs::create_dir_all(root.join(DIR).join(pin::DIR))?;
-    let result = test(&root);
-    fs::remove_dir_all(root)?;
-    result
+    test(&root)
 }
 
 pub fn write(root: &Path, p: &Pin) -> Test<PathBuf> {

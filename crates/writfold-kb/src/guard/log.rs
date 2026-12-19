@@ -98,11 +98,10 @@ mod tests {
 
     #[test]
     fn the_first_entry_makes_its_directory() -> Result<(), String> {
-        let base = std::env::temp_dir().join(format!("writfold-guard-log-{}", std::process::id()));
+        let base = writfold_runtime::testdir::Dir::new("guard-log").map_err(|e| e.to_string())?;
         let log = base.join("writfold").join(FILE);
         append(&log, &[serde_json::json!({"rule": "r"})])?;
         let text = std::fs::read_to_string(&log).map_err(|e| e.to_string())?;
-        std::fs::remove_dir_all(&base).map_err(|e| e.to_string())?;
         assert_eq!(text, "{\"rule\":\"r\"}\n");
         Ok(())
     }

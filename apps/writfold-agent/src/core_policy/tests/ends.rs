@@ -51,7 +51,7 @@ fn run(policy: &mut CorePolicy, driver: &mut Driver, engine: &mut Engine) -> Vec
 
 #[test]
 fn a_context_cut_in_a_session_writes_the_draft_and_no_checkpoint() -> TestResult {
-    let at = kb("ends-cut")?;
+    let (_dir, at) = kb("ends-cut")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     let before = records(&at)?;
     assert!(drafted(&policy)?.is_none());
@@ -73,7 +73,7 @@ fn a_context_cut_in_a_session_writes_the_draft_and_no_checkpoint() -> TestResult
 
 #[test]
 fn an_interrupted_turn_ends_the_session_with_an_interrupted_draft() -> TestResult {
-    let at = kb("ends-interrupt")?;
+    let (_dir, at) = kb("ends-interrupt")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     // An earlier turn settled, so the session has a draft to end.
     let earlier = policy.consult(Asked {
@@ -110,7 +110,7 @@ fn an_interrupted_turn_ends_the_session_with_an_interrupted_draft() -> TestResul
 
 #[test]
 fn an_interrupt_before_any_stop_or_cut_still_leaves_the_draft() -> TestResult {
-    let at = kb("ends-first")?;
+    let (_dir, at) = kb("ends-first")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     assert!(drafted(&policy)?.is_none());
     let (mut engine, _) = Engine::new();
