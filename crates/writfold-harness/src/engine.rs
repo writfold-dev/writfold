@@ -184,6 +184,8 @@ pub(crate) struct Held {
     pub refusal: Option<(String, Option<String>)>,
     /// When the site being waited on for this call becomes undecided.
     pub deadline: Option<u64>,
+    /// A child's own final message, exactly: what `subagent-return` is asked (#527).
+    pub child_said: Option<String>,
 }
 
 /// A session's state.
@@ -409,7 +411,7 @@ impl Engine {
             let Some(state) = self.agents.get(&agent) else {
                 continue;
             };
-            let Some(wait) = awaited(state.turn.phase) else {
+            let Some(wait) = turns::awaited(state.turn.phase) else {
                 continue;
             };
             if let Some(site) = self.waiting_site(agent) {
@@ -504,6 +506,7 @@ impl Engine {
             return;
         };
         let held = pos.and_then(|at| state.calls.get_mut(at));
+        let held_said = held.as_ref().and_then(|held| held.child_said.clone());
         let (call, outcome) = match held {
             Some(held) => {
                 held.deadline = Some(deadline_ms);
@@ -523,21 +526,11 @@ impl Engine {
             said: match site {
                 Site::Stop => Some(state.last_text.clone()),
                 Site::PromptSubmit => state.prompt.clone(),
+                Site::SubagentReturn => held_said,
                 _ => None,
             },
             deadline_ms,
         });
-    }
-}
-
-/// The token of the wait a phase is in, if it waits on a site.
-pub(crate) fn awaited(phase: Phase) -> Option<Consult> {
-    match phase {
-        Phase::Opening(wait)
-        | Phase::Judging(_, wait)
-        | Phase::Settling(_, wait)
-        | Phase::Stopping(wait) => Some(wait),
-        Phase::Idle | Phase::Model | Phase::Asking(..) | Phase::Running(_) => None,
     }
 }
 

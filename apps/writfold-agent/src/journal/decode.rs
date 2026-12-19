@@ -196,10 +196,6 @@ fn event(body: &Value) -> Result<Event, String> {
             call: CallId(number(v, "call")?),
             outcome: outcome(&v["outcome"])?,
         },
-        "counted" => Event::Counted {
-            agent: agent(v, "agent")?,
-            tally: super::released::tally_of(&v["tally"])?,
-        },
         "interrupt" => Event::Interrupt {
             agent: agent(body, "interrupt")?,
         },
@@ -207,10 +203,6 @@ fn event(body: &Value) -> Result<Event, String> {
         "cut" => Event::Cut {
             agent: agent(v, "agent")?,
             cut: cut(&v["how"])?,
-        },
-        "sealed" => Event::Sealed {
-            agent: agent(v, "agent")?,
-            note: v["note"].as_str().unwrap_or_default().to_owned(),
         },
         "session_start" => Event::SessionStart,
         "profiles" => Event::Profiles(profiles(v)?),
@@ -223,9 +215,19 @@ fn event(body: &Value) -> Result<Event, String> {
     })
 }
 
-/// The events of the operator's decisions (#546).
+/// The events of the operator's decisions (#546), and the host's counts
+/// and seals.
 fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
     Ok(Some(match key {
+        "counted" => Event::Counted {
+            agent: agent(v, "agent")?,
+            tally: super::released::tally_of(&v["tally"])?,
+        },
+        "sealed" => Event::Sealed {
+            agent: agent(v, "agent")?,
+            note: v["note"].as_str().unwrap_or_default().to_owned(),
+        },
+
         "operator_answer" => Event::OperatorAnswer {
             request: RequestId(number(v, "request")?),
             answer: match text(v, "answer")?.as_str() {

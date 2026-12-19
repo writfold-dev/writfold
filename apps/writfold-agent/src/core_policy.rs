@@ -59,6 +59,9 @@ pub struct CorePolicy {
     lookup: usize,
     /// Calls the host already loaded owed skills for.
     satisfied: BTreeSet<String>,
+    /// The invocation each profile spawn was prepared with, by the spawn's
+    /// call: the profile and the invocation ID its report is bound to.
+    pub(crate) invocations: BTreeMap<writfold_harness::id::CallId, (String, String)>,
     /// How long each consultation took, in microseconds, by site.
     pub timings: Vec<(Site, u128)>,
     /// What the session read and wrote, shared with `read` and `edit`;
@@ -117,6 +120,7 @@ impl CorePolicy {
                 std::env::var(LOOKUP_OPTION).ok().as_deref(),
             ),
             satisfied: BTreeSet::new(),
+            invocations: BTreeMap::new(),
             timings: Vec::new(),
             seen: crate::seen::Seen::default(),
         })
@@ -370,9 +374,10 @@ impl Policy for CorePolicy {
         let verdict = match self.pinned() {
             Err(refused) => refused,
             Ok(()) => match (asked.site, asked.call) {
-                (Site::PostTool | Site::SubagentReturn, Some(call)) => {
-                    self.post(asked.agent.0, call, asked.outcome)
+                (Site::SubagentReturn, Some(call)) => {
+                    self.returned(asked.agent.0, call, asked.outcome, asked.said)
                 }
+                (Site::PostTool, Some(call)) => self.post(asked.agent.0, call, asked.outcome),
                 (Site::Stop, _) => self.stop(asked.said),
                 (Site::PreCompact, _) => self.pre_compact(),
                 (Site::SessionStart, _) => self.start(),
@@ -391,6 +396,7 @@ impl Policy for CorePolicy {
     }
 }
 
+mod bind_site;
 mod deliver_site;
 mod prompt_site;
 mod skill_sites;
