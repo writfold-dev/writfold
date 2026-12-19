@@ -322,6 +322,8 @@ start_from = [
     "writfold_core::native::mail::at_end",
     "writfold_core::native::receipt::cover",
     "writfold_core::native::receipt::saw",
+    "writfold_core::native::receipt::search_cover",
+    "writfold_core::native::receipt::search_saw",
 ]
 
 

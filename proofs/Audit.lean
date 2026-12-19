@@ -199,6 +199,10 @@ def claims : List Name := [
   ``Calculus.Cover.unrecorded_never_saw,
   ``Calculus.Cover.whole_needs_whole,
   ``Writfold.Core.Conform.cover_implements,
+  ``Calculus.Cover.search_complete_iff,
+  ``Calculus.Cover.search_never_saw,
+  ``Writfold.Core.Conform.search_cover_implements,
+  ``Writfold.Core.Conform.search_saw_implements,
   ``Writfold.Core.Conform.saw_implements,
   -- Native start evidence (#452)
   ``Calculus.Native.called_iff,

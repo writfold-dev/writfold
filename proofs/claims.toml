@@ -322,6 +322,24 @@ mutants = ["receipt-saw-unrecorded", "receipt-part-meets-whole"]
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/native/receipt.rs"
+function = "search_cover"
+lean = "writfold_core.native.receipt.search_cover"
+theorems = ["Writfold.Core.Conform.search_cover_implements"]
+total = "Writfold.Core.Conform.search_cover_implements"
+mutants = ["receipt-search-cut-complete", "receipt-search-skip-uncounted"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/receipt.rs"
+function = "search_saw"
+lean = "writfold_core.native.receipt.search_saw"
+theorems = ["Writfold.Core.Conform.search_saw_implements"]
+total = "Writfold.Core.Conform.search_saw_implements"
+mutants = ["receipt-search-saw"]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/native.rs"
 function = "admit"
 lean = "writfold_core.native.admit"

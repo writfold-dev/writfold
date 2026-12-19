@@ -54,15 +54,6 @@ inductive verdict.Target where
 | OtherBlob : Bool → Option verdict.Located → verdict.Target
 | Missing : verdict.Absence → verdict.Target
 
-/-- [writfold_core::verdict::Found]
-    Source: 'crates/writfold-core/src/verdict.rs', lines 99:0-106:1
-    Visibility: public -/
-@[discriminant isize]
-inductive verdict.Found where
-| One : verdict.Found
-| Ambiguous : verdict.Found
-| None : verdict.Found
-
 /-- [writfold_core::verdict::Said]
     Source: 'crates/writfold-core/src/verdict.rs', lines 121:0-127:1
     Visibility: public -/

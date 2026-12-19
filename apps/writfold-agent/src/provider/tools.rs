@@ -33,6 +33,17 @@ pub fn definitions() -> Vec<Value> {
             &["path"],
         ),
         function(
+            "search",
+            "Search the work tree for text, or list paths with `paths`. Literal by default; `regex` makes `pattern` a regular expression. Results are in sorted path order and say what was searched and what was skipped (too large, not text, unreadable, ignored); a result that skipped or cut anything is partial and ends with the step for the rest. A search is not a read: read a file before editing it.",
+            &json!({"pattern": text("the text to find"),
+                    "paths": text("a glob; list matching paths instead of searching text, such as `src/*`"),
+                    "path": text("the directory or file to search, relative to the work tree"),
+                    "glob": text("only files whose path matches, such as `**/*.rs`"),
+                    "limit": {"type": "integer"}, "offset": {"type": "integer"},
+                    "regex": {"type": "boolean"}}),
+            &[],
+        ),
+        function(
             "edit",
             "Change a file in one of three ways. `before` and `after`: replace one exact occurrence, which must lie within lines you have read. `edits`: several such replacements as one all-or-nothing edit, applied in order, each to the text the earlier ones left. `create`: write a new file with that text; it never overwrites.",
             &json!({"path": text("path relative to the work tree"),
@@ -107,6 +118,31 @@ fn edit_args(value: &Value) -> Result<String, String> {
     }
 }
 
+/// A search: its subject is the pattern, or `--paths GLOB`; the rest is its
+/// arguments, as the tool reads them.
+fn search_args(value: &Value) -> Result<(String, String), String> {
+    let subject = match (value.get("pattern"), value.get("paths")) {
+        (Some(_), None) => string(value, "pattern")?,
+        (None, Some(_)) => format!("--paths {}", string(value, "paths")?),
+        _ => return Err("search: give `pattern` or `paths`, and only one".into()),
+    };
+    let mut rest = serde_json::Map::new();
+    for key in ["path", "glob", "limit", "offset", "regex"] {
+        if let Some(item) = value.get(key) {
+            let ok = match key {
+                "path" | "glob" => item.is_string(),
+                "limit" | "offset" => item.is_u64(),
+                _ => item.is_boolean(),
+            };
+            if !ok {
+                return Err(format!("search: argument {key:?} has the wrong type"));
+            }
+            rest.insert(key.to_owned(), item.clone());
+        }
+    }
+    Ok((subject, Value::Object(rest).to_string()))
+}
+
 /// Read the model's call. Unknown names and unknown or ill-typed
 /// arguments are errors: nothing partial reaches the engine.
 pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
@@ -115,6 +151,13 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
     let given = value.as_object().ok_or("arguments are not an object")?;
     let (tool, kind, allowed): (&'static str, Kind, &[&str]) = match name {
         "read" => ("read", Kind::Read, &["path", "range"]),
+        "search" => (
+            "search",
+            Kind::Read,
+            &[
+                "pattern", "paths", "path", "glob", "limit", "offset", "regex",
+            ],
+        ),
         "edit" => (
             "edit",
             Kind::Write,
@@ -135,6 +178,7 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
     let optional = |key: &str| value[key].as_str().unwrap_or("").to_owned();
     let (subject, args) = match tool {
         "read" => (string(&value, "path")?, optional("range")),
+        "search" => search_args(&value)?,
         "edit" => (string(&value, "path")?, edit_args(&value)?),
         "run" => {
             let flags = json!({"write": value["write"], "network": value["network"],

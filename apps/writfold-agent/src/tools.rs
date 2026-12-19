@@ -10,6 +10,7 @@ mod kb;
 mod read;
 mod retain;
 mod run;
+mod search;
 mod skill;
 
 pub use edit::Edit;
@@ -17,6 +18,7 @@ pub use kb::Kb;
 pub use read::Read;
 pub use retain::Retained;
 pub use run::Run;
+pub use search::Search;
 pub use skill::Skill;
 use std::path::Path;
 use writfold_core::native::run::Landed;
@@ -70,11 +72,12 @@ fn failed(text: String) -> Outcome {
     }
 }
 
-/// The session's tools: exactly `read`, `edit`, `run`, `kb` and `skill`.
+/// The session's tools: exactly `read`, `search`, `edit`, `run`, `kb` and `skill`.
 pub struct CoreTools {
     pub read: Read,
     pub edit: Edit,
     pub run: Run,
+    pub search: Search,
     pub kb: Kb,
     pub skill: Skill,
 }
@@ -85,6 +88,7 @@ impl Tools for CoreTools {
             "read" => Some(&self.read),
             "edit" => Some(&self.edit),
             "run" => Some(&self.run),
+            "search" => Some(&self.search),
             "kb" => Some(&self.kb),
             "skill" => Some(&self.skill),
             _ => None,
