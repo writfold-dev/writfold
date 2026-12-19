@@ -11,6 +11,7 @@ mod codec;
 mod decode;
 #[cfg(test)]
 mod tests;
+pub mod transcript;
 
 pub use decode::Line;
 use std::fs::{File, OpenOptions};
@@ -80,6 +81,9 @@ pub struct Read {
     pub events: Vec<Event>,
     /// Each journaled intent: the call, its tool and subject.
     pub intents: Vec<(CallId, String, String)>,
+    /// Every line in the order it was written, so a reader can tell what
+    /// an agent did before what (the transcript of #527).
+    pub rows: Vec<Line>,
     /// The last line was cut short by a crash and was left out.
     pub torn: bool,
 }
@@ -99,12 +103,18 @@ pub fn read(at: &Path) -> Result<Option<Read>, String> {
     for (at_row, raw) in rows.iter().enumerate() {
         let last = at_row + 1 == rows.len();
         match decode::line(raw) {
-            Ok(Line::Applied(event)) => read.events.push(event),
-            Ok(Line::Intent {
-                call,
-                tool,
-                subject,
-            }) => read.intents.push((call, tool, subject)),
+            Ok(line) => {
+                match &line {
+                    Line::Applied(event) => read.events.push(event.clone()),
+                    Line::Intent {
+                        call,
+                        tool,
+                        subject,
+                        ..
+                    } => read.intents.push((*call, tool.clone(), subject.clone())),
+                }
+                read.rows.push(line);
+            }
             // A crash mid-write leaves at most the last line unfinished.
             Err(_) if last && !whole => read.torn = true,
             Err(why) => return Err(format!("damaged at line {}: {why}", at_row + 1)),
