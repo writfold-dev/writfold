@@ -152,6 +152,10 @@ pub trait Tool {
     /// thread, so it takes `&self` and must not wait for `run`. A tool with
     /// nothing running has nothing to do.
     fn cancel(&self, _call: &Call) {}
+    /// The operator's approval cleared this exact call: the engine only
+    /// dispatches a call above standing after one, or after a standing the
+    /// operator holds. Called just before [`Tool::run`] for that call.
+    fn approve(&self, _call: &Call) {}
 }
 
 #[cfg(test)]

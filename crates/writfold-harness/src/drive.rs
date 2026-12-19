@@ -209,7 +209,7 @@ impl Driver {
             }
             // The edge shows the box and answers with an event (#551).
             Command::Ask { .. } => {}
-            Command::Dispatch { permit } => self.run(permit.call(), ports),
+            Command::Dispatch { permit } => self.run(permit.call(), permit.cleared(), ports),
             Command::Cancel { call } => {
                 if let Some(tool) = ports.tools.find(&call.tool) {
                     tool.cancel(&call);
@@ -218,7 +218,7 @@ impl Driver {
         }
     }
 
-    fn run(&mut self, call: &Call, ports: &mut Ports<'_>) {
+    fn run(&mut self, call: &Call, cleared: bool, ports: &mut Ports<'_>) {
         // No call runs before its intent is durable (#470,
         // `spec/HarnessJournal.tla`, mutant DispatchFirst).
         if let Some(journal) = ports.journal.as_deref_mut()
@@ -235,6 +235,9 @@ impl Driver {
         let outcome = match ports.tools.find(&call.tool) {
             // A tool whose declared kind is not the call's kind does not run.
             Some(tool) if tool.kind() == call.kind => {
+                if cleared {
+                    tool.approve(call);
+                }
                 tool.run(call, &mut |chunk| chunks.push(chunk.to_owned()))
             }
             Some(_) | None => missing(call),

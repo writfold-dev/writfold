@@ -1,0 +1,90 @@
+//! An approved call runs its rung once, an approval names its call, and an
+//! approved open run says what it was (#547).
+use super::*;
+use writfold_harness::id::CallId;
+
+fn named_dir(what: &str) -> Result<PathBuf, String> {
+    let at = std::env::temp_dir().join(format!("writfold-appr-{}-{what}", std::process::id()));
+    std::fs::create_dir_all(&at).map_err(|e| e.to_string())?;
+    std::fs::write(at.join("there"), "x\n").map_err(|e| e.to_string())?;
+    std::fs::canonicalize(at).map_err(|e| e.to_string())
+}
+
+/// What the engine's dispatch certifies is the operator's approval of this
+/// exact call: without it a rung above standing is refused; with it the
+/// call runs once, and the approval is spent.
+#[test]
+fn an_approved_call_runs_its_rung_once_and_a_call_nobody_approved_does_not() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    let run = tool("approved")?;
+    let folder = named_dir("look")?;
+    let line = format!("cat {}/there", folder.display());
+    let args = serde_json::json!({"read": [folder.display().to_string()], "why": "look"});
+    let asked = call(&line, args);
+    let refused = run.run(&asked, &mut |_| {});
+    assert_eq!(refused.status, Status::Error, "{}", refused.text);
+    run.approve(&asked);
+    let ran = run.run(&asked, &mut |_| {});
+    assert!(ran.text.starts_with("x\n"), "{}", ran.text);
+    let again = run.run(&asked, &mut |_| {});
+    assert_eq!(
+        again.status,
+        Status::Error,
+        "an approval is spent: {}",
+        again.text
+    );
+    Ok(())
+}
+
+/// An approval is for one call: another call's id is not covered.
+#[test]
+fn an_approval_names_its_call() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    let run = tool("names")?;
+    let folder = named_dir("names")?;
+    let line = format!("cat {}/there", folder.display());
+    let args = serde_json::json!({"read": [folder.display().to_string()], "why": "look"});
+    let mut other = call(&line, args);
+    other.id = CallId(2);
+    run.approve(&call(&line, serde_json::json!({})));
+    let refused = run.run(&other, &mut |_| {});
+    assert_eq!(refused.status, Status::Error, "{}", refused.text);
+    Ok(())
+}
+
+/// An approved open run is not in the sandbox, says so, and says that what
+/// it changed outside the work tree was not observed; the whole of what it
+/// started is stopped at the timeout.
+#[test]
+fn an_approved_open_run_says_it_was_not_contained_and_stops_every_descendant() -> TestResult {
+    let run = tool("open")?;
+    let asked = call(
+        "echo here; sleep 4246 & sleep 4246",
+        serde_json::json!({"outside": true, "why": "needs the login", "timeout_s": 1}),
+    );
+    run.approve(&asked);
+    let out = run.run(&asked, &mut |_| {});
+    assert!(out.text.contains("here"), "{}", out.text);
+    assert!(out.text.contains("timed out"), "{}", out.text);
+    assert!(
+        out.text.contains("outside the sandbox") && out.text.contains("not observed"),
+        "{}",
+        out.text
+    );
+    assert!(
+        !out.text.contains("contained by namespaces"),
+        "{}",
+        out.text
+    );
+    // No process of the run is left.
+    let left = std::process::Command::new("pgrep")
+        .args(["-f", "sleep 4246"])
+        .output()
+        .map_err(|e| e.to_string())?;
+    assert!(left.stdout.is_empty(), "a descendant survived");
+    Ok(())
+}
