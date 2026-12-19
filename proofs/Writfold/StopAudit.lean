@@ -34,7 +34,7 @@ theorem stop_join_spec (m : guard.Mode) (here others : Bool) :
 that nothing else changed, it leaves it quiet. -/
 theorem stop_audit_never_blocks (here : Bool) :
     guard.stop_join .Audit here false ⦃ r => r = false ⦄ :=
-  WP.spec_mono (stop_join_spec .Audit here false) (fun r h => by simpa [joinOf] using h)
+  by unfold guard.stop_join; cases here <;> simp
 
 /-- The same join serves the nudge flag: an audit rule never nudges. -/
 theorem stop_audit_never_nudges (here : Bool) :
@@ -45,12 +45,12 @@ theorem stop_audit_never_nudges (here : Bool) :
 stop does what it did without it, whatever the audit rule would do. -/
 theorem stop_audit_changes_no_other_rule (here others : Bool) :
     guard.stop_join .Audit here others ⦃ r => r = others ⦄ :=
-  WP.spec_mono (stop_join_spec .Audit here others) (fun r h => by simpa [joinOf] using h)
+  by unfold guard.stop_join; cases here <;> cases others <;> simp
 
 /-- An enforcing rule adds its own decision, as the stop always did. -/
 theorem stop_enforce_unchanged (here others : Bool) :
     guard.stop_join .Enforce here others ⦃ r => r = (others || here) ⦄ :=
-  WP.spec_mono (stop_join_spec .Enforce here others) (fun r h => by simpa [joinOf] using h)
+  by unfold guard.stop_join; cases here <;> cases others <;> simp
 
 /-- What a rule spends of the turn's blocks. -/
 def spendOf : guard.Mode → Bool → Nat → Nat → Nat
@@ -81,6 +81,6 @@ theorem stop_spend_spec (m : guard.Mode) (here : Bool) (blocked : Usize) :
 enforcing rule's `limit`. -/
 theorem stop_audit_spends_nothing (here : Bool) (blocked : Usize) :
     guard.stop_spend .Audit here blocked ⦃ r => r.val = blocked.val ⦄ :=
-  WP.spec_mono (stop_spend_spec .Audit here blocked) (fun r h => by simpa [spendOf] using h)
+  by unfold guard.stop_spend; cases here <;> simp
 
 end Writfold.Core.StopAudit
