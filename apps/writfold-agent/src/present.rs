@@ -26,6 +26,7 @@ use writfold_harness_view::{
 mod boxed;
 mod menu;
 mod request;
+mod rewind;
 mod screens;
 
 /// How many transcript rows the live region may take above the prompt.
@@ -48,6 +49,9 @@ pub enum Step {
     Mode(writfold_harness::event::Mode),
     /// The operator ran a command of the composer (`/`).
     Slash(slash::Command),
+    /// The operator rewound to before this prompt (#454); its words are in
+    /// the editor.
+    Rewind(usize),
 }
 
 /// The terminal's size as the loop last saw it.
@@ -85,6 +89,8 @@ pub struct Present {
     ask: boxed::Asking,
     /// The command menu (`/`) and the note a refused command leaves.
     menu: slash::Menu,
+    /// The rewind list is open, on this prompt (#454).
+    rewind: Option<usize>,
     note: Option<String>,
     /// The pager shows the request in front, not the transcript.
     requesting: bool,
@@ -112,6 +118,7 @@ impl Present {
             shared: Arc::default(),
             ask: boxed::Asking::default(),
             menu: slash::Menu::default(),
+            rewind: None,
             note: None,
             requesting: false,
         }
@@ -139,11 +146,8 @@ impl Present {
         match self.surface.take(input) {
             Outcome::Box(key) => Ok(self.decide_key(key, scene)),
             Outcome::Menu(key) => Ok(self.menu_key(key, scene)),
-            Outcome::Mode => Ok(Step::Mode(if scene.confirm {
-                writfold_harness::event::Mode::Auto
-            } else {
-                writfold_harness::event::Mode::Confirm
-            })),
+            Outcome::Rewind(key) => Ok(self.rewind_key(key, scene)),
+            Outcome::Mode => Ok(Step::Mode(scene.mode_to_switch_to())),
             Outcome::Repaint => Ok(Step::Continue),
             Outcome::Submit(text) => Ok(self.run_line(text)),
             Outcome::Interrupt => Ok(Step::Interrupt),
@@ -408,13 +412,6 @@ impl Present {
             Some(row) => format!("{} ✉", row.name),
             None => Self::root(scene),
         }
-    }
-
-    /// The name of the agent a submit goes to.
-    fn root(scene: &Scene) -> String {
-        (scene.agents.iter())
-            .find(|row| row.parent.is_none())
-            .map_or_else(|| "main".to_owned(), |row| row.name.clone())
     }
 
     /// Mouse reporting follows the agent rows: on while they show.

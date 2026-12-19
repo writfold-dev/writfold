@@ -256,6 +256,8 @@ pub fn hints(held: Held) -> Vec<Hint> {
             }
             if working {
                 out.push(hint(&[Pressed::Interrupt], "esc interrupt"));
+            } else {
+                out.push(hint(&[Pressed::Interrupt], "esc esc rewind"));
             }
             out.push(hint(&[Pressed::Output], "ctrl+o output"));
             out.push(hint(&[Pressed::Clear], "ctrl+c clear, twice to exit"));

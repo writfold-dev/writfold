@@ -33,6 +33,9 @@ impl Present {
         scene: &Scene,
         room: writfold_harness_view::layout::Room,
     ) -> Vec<writfold_harness_view::line::Line> {
+        if self.rewind.is_some() {
+            return self.rewind_rows(scene, room);
+        }
         if let Some(note) = &self.note {
             let line = writfold_harness_view::line::Line::new(
                 writfold_harness_view::line::Tone::Dim,

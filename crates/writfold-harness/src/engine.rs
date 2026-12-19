@@ -31,6 +31,9 @@ mod mail;
 mod questions;
 mod release;
 pub mod report;
+mod rewind;
+mod tree;
+pub use tree::Tree;
 mod running;
 #[cfg(test)]
 mod tape;
@@ -106,16 +109,6 @@ pub(crate) struct Slot {
     pub answer: Option<Result<(), String>>,
 }
 
-/// The work tree an agent works in.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Tree {
-    /// The session's own, which one live agent at a time may write
-    /// ([`writfold_core::native::fleet`]).
-    Shared,
-    /// A tree of its own, numbered by `fleet::fresh`.
-    Own(u64),
-}
-
 /// One agent's state.
 #[derive(Debug)]
 pub(crate) struct Agent {
@@ -168,6 +161,9 @@ pub(crate) struct Agent {
     pub context: u64,
     /// The prompt submitted and not yet passed by its site.
     pub prompt: Option<String>,
+    /// Every prompt submitted to this agent, in order, and whether its
+    /// site passed it: what a rewind (#454) counts in.
+    pub prompts: Vec<(String, bool)>,
     /// Calls that were running when this agent's turn was interrupted:
     /// intent, no outcome (#529). Reported to the parent when the turn
     /// ends, and counted by the engine.
@@ -365,6 +361,8 @@ impl Engine {
             }
             Event::OperatorMail { to, text } => self.operator_mail(to, text, &mut out),
             Event::Compact => self.compact(&mut out),
+            Event::Rewind { agent, keep } => self.rewind(agent, keep, &mut out),
+            Event::Rewound { agent, keep, done } => self.rewound(agent, keep, done, &mut out),
             Event::Cut { agent, cut } => self.cut_done(agent, cut, &mut out),
             Event::Sealed { agent, note } => self.sealed(agent, note, &mut out),
             Event::Profiles(list) => self.told_profiles(list),

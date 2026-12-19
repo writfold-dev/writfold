@@ -93,6 +93,9 @@ pub struct Scene {
     pub approvals: Vec<writfold_harness::event::Granted>,
     /// Confirm mode is on (#550); the status line names it.
     pub confirm: bool,
+    /// The prompts submitted to the main agent, in order: what a rewind
+    /// offers (#454).
+    pub prompts: Vec<String>,
     /// Each agent's last refused stop this turn: what an unsettled end
     /// still owes, kept in its status after the turn.
     owed: Vec<(AgentId, String)>,
@@ -373,6 +376,7 @@ impl Scene {
             View::AgentStatus { agent, status } => self.status(*agent, status.clone(), true),
             View::Prompt { agent, text } => {
                 self.owed.retain(|(who, _)| who != agent);
+                self.prompted(*agent, text);
                 self.push(block(*agent, BlockKind::Prompt, text.clone(), false));
                 self.status(*agent, "thinking".to_owned(), true);
             }
@@ -405,11 +409,13 @@ impl Scene {
                 kept,
                 rows,
             } => self.compacted(*agent, (*dropped, *kept), *rows),
+            View::Rewound { agent, keep } => self.rewound(*agent, *keep),
             View::Asked { .. } | View::Closed { .. } => self.ask_view(view),
             View::Approvals { held } => self.approvals.clone_from(held),
         }
     }
 }
 
+mod rewind;
 #[cfg(test)]
 mod tests;

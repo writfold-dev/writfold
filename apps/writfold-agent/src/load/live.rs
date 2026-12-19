@@ -79,6 +79,7 @@ fn raise_shots(scene: &mut Scene) {
             kind: Kind::Shell,
             subject: subject.into(),
             args: args.into(),
+            net: false,
         };
         let mut detail = writfold_harness::detail::of(&call, crate::digest::of(&call));
         if owed {
@@ -247,7 +248,8 @@ fn drive(
                 | Step::Submit(_)
                 | Step::Stop(_)
                 | Step::Mail(..)
-                | Step::Mode(_) => {}
+                | Step::Mode(_)
+                | Step::Rewind(_) => {}
                 Step::Slash(command) => slashed(&mut scene, command),
                 Step::Answer(reply) => {
                     if let Some(log) = &decide {

@@ -134,6 +134,7 @@ pub fn applied(event: &Event) -> Value {
         Event::Interrupt { agent } => json!({"interrupt": agent.0}),
         Event::OperatorMail { to, text } => json!({"operator_mail": {"to": to.0, "text": text}}),
         Event::Compact => json!({"compact": true}),
+        Event::Rewind { .. } | Event::Rewound { .. } => rewind_json(event),
         Event::Cut { agent, cut } => json!({"cut": {"agent": agent.0, "how": cut_json(*cut)}}),
         Event::Sealed { agent, note } => json!({"sealed": {"agent": agent.0, "note": note}}),
         Event::OperatorAnswer {
@@ -169,6 +170,16 @@ fn profile(p: &writfold_harness::profile::Profile) -> Value {
 }
 
 /// What a cut came to, as the journal says it (#457).
+fn rewind_json(event: &Event) -> Value {
+    match event {
+        Event::Rewind { agent, keep } => json!({"rewind": {"agent": agent.0, "keep": keep}}),
+        Event::Rewound { agent, keep, done } => {
+            json!({"rewound": {"agent": agent.0, "keep": keep, "done": done}})
+        }
+        _ => Value::Null,
+    }
+}
+
 fn cut_json(cut: writfold_harness::event::Cut) -> Value {
     use writfold_harness::event::Cut;
     match cut {

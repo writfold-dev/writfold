@@ -34,6 +34,7 @@ pub enum Outcome {
     Page(Page),
     Pick(PickKey),
     Menu(writfold_harness_view::slash::Key),
+    Rewind(crate::edge::Rewind),
     Box(writfold_harness_view::decide::Key),
     Mode,
     Click {
@@ -121,6 +122,7 @@ impl Surface {
             Input::Page(page) => Outcome::Page(page),
             Input::Pick(key) => Outcome::Pick(key),
             Input::Menu(key) => Outcome::Menu(key),
+            Input::Rewind(key) => Outcome::Rewind(key),
             Input::Box(key) => Outcome::Box(key),
             Input::Mode => Outcome::Mode,
             Input::MailDraft { text, cursor } => {
@@ -139,6 +141,12 @@ impl Surface {
     /// The command menu's rows, or none.
     pub fn set_menu(&mut self, rows: Vec<Line>) {
         self.menu = rows;
+    }
+
+    /// Replace what is typed (a prompt brought back to be changed).
+    pub fn load(&mut self, text: &str) {
+        self.draft = text.to_owned();
+        self.cursor = text.len();
     }
 
     /// What is typed.

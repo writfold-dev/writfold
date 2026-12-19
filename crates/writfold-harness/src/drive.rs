@@ -16,6 +16,8 @@ mod journaled;
 mod replies;
 #[cfg(test)]
 mod request;
+#[cfg(test)]
+mod rewind;
 
 /// What the driver needs from the outside.
 pub struct Ports<'a> {
@@ -188,6 +190,14 @@ impl Driver {
                 self.consulted(asked, consult, ports, shown);
             }
             Command::Cut { agent, keep, owed } => self.cut(agent, (keep, owed), ports),
+            Command::Rewind {
+                agent,
+                keep,
+                passed,
+            } => {
+                let done = ports.model.rewind(agent, passed);
+                self.push(Event::Rewound { agent, keep, done });
+            }
             Command::Tree { agent, number } => ports.tools.grow(agent, number),
             Command::Seal { agent } => {
                 let note = ports.tools.seal(agent);

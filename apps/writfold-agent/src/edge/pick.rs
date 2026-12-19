@@ -26,6 +26,10 @@ pub struct Shared {
     boxed: AtomicBool,
     /// The box's focus is on its typed row: letters are text there.
     typing: AtomicBool,
+    /// The rewind list is open: it has the keys (#454).
+    rewinding: AtomicBool,
+    /// A prompt the loop put in the editor, until the reader takes it.
+    loaded: std::sync::Mutex<Option<String>>,
 }
 
 impl Shared {
@@ -33,6 +37,26 @@ impl Shared {
     pub fn set_box(&self, keys: bool, typing: bool) {
         self.boxed.store(keys, Ordering::Relaxed);
         self.typing.store(typing, Ordering::Relaxed);
+    }
+
+    /// The rewind list has the keys, or not.
+    pub fn set_rewinding(&self, open: bool) {
+        self.rewinding.store(open, Ordering::Relaxed);
+    }
+
+    pub fn rewinding(&self) -> bool {
+        self.rewinding.load(Ordering::Relaxed)
+    }
+
+    /// Put `text` in the editor: the reader takes it before its next key.
+    pub fn load(&self, text: String) {
+        if let Ok(mut slot) = self.loaded.lock() {
+            *slot = Some(text);
+        }
+    }
+
+    pub fn take_loaded(&self) -> Option<String> {
+        self.loaded.lock().ok().and_then(|mut slot| slot.take())
     }
 
     pub fn boxed(&self) -> bool {

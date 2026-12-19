@@ -141,6 +141,11 @@ impl Model for OpenAi {
         Some(body)
     }
 
+    fn rewind(&mut self, agent: AgentId, passed: usize) -> bool {
+        self.pending.remove(&agent);
+        self.history.rewind(agent, passed)
+    }
+
     fn forget(&mut self, agent: AgentId) {
         self.pending.remove(&agent);
     }

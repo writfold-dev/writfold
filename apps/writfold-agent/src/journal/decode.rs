@@ -201,6 +201,7 @@ fn event(body: &Value) -> Result<Event, String> {
             agent: agent(body, "interrupt")?,
         },
         "compact" => Event::Compact,
+        "rewind" | "rewound" => rewind(key, v)?,
         "cut" => Event::Cut {
             agent: agent(v, "agent")?,
             cut: cut(&v["how"])?,
@@ -338,6 +339,15 @@ fn profiles(v: &Value) -> Result<Vec<writfold_harness::profile::Profile>, String
             })
         })
         .collect()
+}
+
+fn rewind(key: &str, v: &Value) -> Result<Event, String> {
+    let (agent, keep) = (agent(v, "agent")?, number(v, "keep")? as usize);
+    if key == "rewind" {
+        return Ok(Event::Rewind { agent, keep });
+    }
+    let done = v["done"].as_bool().ok_or("rewound has no done")?;
+    Ok(Event::Rewound { agent, keep, done })
 }
 
 fn cut(v: &Value) -> Result<Cut, String> {

@@ -129,6 +129,18 @@ pub enum Event {
     /// The edge asks to compact the main agent's context (#457): only
     /// between turns, after `pre-compact` passes.
     Compact,
+    /// The operator rewinds an agent to before its prompt number `keep`
+    /// (counted from 0 over every prompt submitted): that prompt and all
+    /// after it leave the conversation, and the prompt can be edited and
+    /// sent again. Only between turns. Answered by [`Event::Rewound`].
+    Rewind { agent: AgentId, keep: usize },
+    /// What the model's adapter did with a [`Command::Rewind`]: `done` when
+    /// its conversation was cut back, else nothing changed.
+    Rewound {
+        agent: AgentId,
+        keep: usize,
+        done: bool,
+    },
     /// What the model's adapter did with a [`Command::Cut`].
     Cut { agent: AgentId, cut: Cut },
     /// What the edge did with a [`Command::Seal`] (#526): one line saying
@@ -228,6 +240,14 @@ pub enum Command {
         agent: AgentId,
         keep: usize,
         owed: usize,
+    },
+    /// Cut the agent's conversation back to before its `passed`-th
+    /// passed prompt (#454). Answered by [`Event::Rewound`], which says
+    /// `keep` again.
+    Rewind {
+        agent: AgentId,
+        keep: usize,
+        passed: usize,
     },
     /// Show the operator this request and answer it with
     /// [`Event::OperatorAnswer`]. At most one is open at a time: the next
@@ -418,6 +438,11 @@ pub enum View {
     /// A session approval was recorded or revoked.
     Approvals {
         held: Vec<Granted>,
+    },
+    /// The conversation was rewound to before prompt `keep` (#454).
+    Rewound {
+        agent: AgentId,
+        keep: usize,
     },
     /// The context was cut and every required row put back (#457).
     Compacted {

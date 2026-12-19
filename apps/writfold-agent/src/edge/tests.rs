@@ -313,8 +313,10 @@ fn a_hint_is_shown_only_for_keys_that_do_something_now() {
         rows: false,
     });
     assert!(
-        idle.iter()
-            .all(|hint| !hint.pressed.contains(&Pressed::Interrupt))
+        (idle.iter())
+            .filter(|hint| hint.pressed.contains(&Pressed::Interrupt))
+            .all(|hint| hint.text == "esc esc rewind"),
+        "idle, Esc interrupts nothing: it only starts a rewind"
     );
     assert!(
         idle.iter()
@@ -423,3 +425,4 @@ fn the_box_takes_the_keys_while_it_is_armed() {
 }
 
 mod menu;
+mod rewind;

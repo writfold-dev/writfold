@@ -120,6 +120,25 @@ impl History {
         }
     }
 
+    /// Go back to before the operator's `passed`-th prompt (from 0): it
+    /// and everything after it leave the conversation (#454). `false`
+    /// when there is no such prompt.
+    pub fn rewind(&mut self, agent: AgentId, passed: usize) -> bool {
+        let Some(one) = self.agents.get_mut(&agent) else {
+            return false;
+        };
+        let at = (one.items.iter().enumerate())
+            .filter(|(_, item)| matches!(item, Item::Prompt(_)))
+            .nth(passed)
+            .map(|(at, _)| at);
+        let Some(at) = at else {
+            return false;
+        };
+        one.items.truncate(at);
+        one.awaiting.clear();
+        true
+    }
+
     /// Keep what the model said, once its response completed.
     pub fn said(&mut self, agent: AgentId, text: &str, calls: Vec<(String, String, String)>) {
         let one = self.agents.entry(agent).or_default();
