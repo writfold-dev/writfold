@@ -82,6 +82,9 @@ impl<T: Merge> Intake<T> {
     }
 }
 
+#[cfg(any(test, kani))]
+mod bounded;
+
 #[cfg(test)]
 mod tests {
     use super::*;

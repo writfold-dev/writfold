@@ -1,0 +1,234 @@
+//! The edge's blocking intake (#471): the engine's bounded [`Intake`]
+//! behind a lock, with a wake for the consumer when something is queued
+//! and a wake for a producer when there is room. A lossless item whose
+//! queue is full makes its producer wait; closing wakes everyone.
+//!
+//! The threads' interleavings are checked by loom (`RUSTFLAGS="--cfg loom"
+//! cargo test -p writfold-agent --release queue`, a
+//! non-default gate step), over small scenarios: "checked up to these", not proved. The default
+//! tests run the same scenarios once with real threads.
+//!
+//! Not yet wired into the edge's reader, which still uses a standard
+//! bounded channel (#453); this is the wrapper the RFC describes, ready for
+//! the swap.
+#[cfg(loom)]
+use loom::sync::{Arc, Condvar, Mutex, MutexGuard};
+#[cfg(not(loom))]
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use writfold_harness::intake::{Class, Intake, Merge};
+
+struct State<T> {
+    intake: Intake<T>,
+    closed: bool,
+}
+
+struct Shared<T> {
+    state: Mutex<State<T>>,
+    /// Signalled when an item was queued or the queue closed.
+    queued: Condvar,
+    /// Signalled when an item was taken or the queue closed.
+    room: Condvar,
+}
+
+/// A queue both ends of a thread pair hold: clone it for each.
+pub struct Queue<T> {
+    shared: Arc<Shared<T>>,
+}
+
+impl<T> Clone for Queue<T> {
+    fn clone(&self) -> Self {
+        Queue {
+            shared: Arc::clone(&self.shared),
+        }
+    }
+}
+
+impl<T: Merge> Queue<T> {
+    pub fn new(limit: usize) -> Self {
+        Queue {
+            shared: Arc::new(Shared {
+                state: Mutex::new(State {
+                    intake: Intake::new(limit),
+                    closed: false,
+                }),
+                queued: Condvar::new(),
+                room: Condvar::new(),
+            }),
+        }
+    }
+
+    fn lock(&self) -> Option<MutexGuard<'_, State<T>>> {
+        self.shared.state.lock().ok()
+    }
+
+    /// Queue an item, waiting while the queue is full. The item comes back
+    /// when the queue is closed.
+    pub fn send(&self, class: Class, item: T) -> Result<(), T> {
+        let mut item = item;
+        let Some(mut state) = self.lock() else {
+            return Err(item);
+        };
+        loop {
+            if state.closed {
+                return Err(item);
+            }
+            match state.intake.push(class, item) {
+                Ok(_) => {
+                    drop(state);
+                    self.shared.queued.notify_one();
+                    return Ok(());
+                }
+                Err(back) => {
+                    item = back;
+                    state = match self.shared.room.wait(state) {
+                        Ok(state) => state,
+                        Err(_) => return Err(item),
+                    };
+                }
+            }
+        }
+    }
+
+    /// The oldest item, waiting for one; `None` once the queue is closed
+    /// and drained.
+    pub fn recv(&self) -> Option<T> {
+        let mut state = self.lock()?;
+        loop {
+            if let Some(item) = state.intake.pop() {
+                drop(state);
+                self.shared.room.notify_one();
+                return Some(item);
+            }
+            if state.closed {
+                return None;
+            }
+            state = self.shared.queued.wait(state).ok()?;
+        }
+    }
+
+    /// No more items will be accepted; what waits can still be received.
+    pub fn close(&self) {
+        if let Some(mut state) = self.lock() {
+            state.closed = true;
+        }
+        self.shared.queued.notify_all();
+        self.shared.room.notify_all();
+    }
+}
+
+/// The scenarios, written once over the sync primitives in scope: the
+/// default build runs each once on real threads, loom over every
+/// interleaving.
+#[cfg(test)]
+mod scenarios {
+    use super::*;
+
+    #[cfg(loom)]
+    use loom::thread;
+    #[cfg(not(loom))]
+    use std::thread;
+
+    /// Digits of one stream, merged oldest first.
+    #[derive(Debug)]
+    pub struct Digits(pub u32);
+
+    impl Merge for Digits {
+        fn merge(&mut self, later: Self) {
+            self.0 = self.0.saturating_mul(10).saturating_add(later.0);
+        }
+    }
+
+    /// Two lossless items through a queue of one: the producer waits for
+    /// room, and the consumer sees both, in order.
+    pub fn a_full_queue_makes_the_producer_wait_and_loses_nothing() {
+        let queue = Queue::new(1);
+        let producer = queue.clone();
+        let sender = thread::spawn(move || {
+            assert!(producer.send(Class::Lossless, Digits(1)).is_ok());
+            assert!(producer.send(Class::Lossless, Digits(2)).is_ok());
+            producer.close();
+        });
+        let mut got = Vec::new();
+        while let Some(Digits(n)) = queue.recv() {
+            got.push(n);
+        }
+        assert!(sender.join().is_ok());
+        assert_eq!(got, [1, 2]);
+    }
+
+    /// Closing wakes a producer that is waiting for room, and hands its
+    /// item back; what was queued can still be received.
+    pub fn closing_wakes_a_waiting_producer_and_keeps_what_was_queued() {
+        let queue = Queue::new(1);
+        assert!(queue.send(Class::Lossless, Digits(1)).is_ok());
+        let producer = queue.clone();
+        let sender = thread::spawn(move || producer.send(Class::Lossless, Digits(2)).is_err());
+        queue.close();
+        let handed_back = sender.join().unwrap_or(false);
+        let first = queue.recv().map(|d| d.0);
+        // The second send either lost the race (and was queued before the
+        // close, which cannot be: the queue was full) or was handed back.
+        assert!(handed_back);
+        assert_eq!(first, Some(1));
+        assert!(queue.recv().is_none());
+    }
+
+    /// One producer of one stream and a consumer that runs meanwhile: the
+    /// digits arrive in the order they were sent, merged or not.
+    pub fn a_stream_keeps_its_order_while_the_consumer_runs() {
+        let queue = Queue::new(1);
+        let producer = queue.clone();
+        let sender = thread::spawn(move || {
+            assert!(producer.send(Class::Stream(1), Digits(1)).is_ok());
+            assert!(producer.send(Class::Stream(1), Digits(2)).is_ok());
+            producer.close();
+        });
+        let mut digits = String::new();
+        while let Some(Digits(n)) = queue.recv() {
+            digits.push_str(&n.to_string());
+        }
+        assert!(sender.join().is_ok());
+        assert_eq!(digits, "12");
+    }
+}
+
+#[cfg(all(test, not(loom)))]
+mod tests {
+    use super::scenarios::*;
+
+    #[test]
+    fn a_full_queue_makes_the_producer_wait_and_loses_nothing_on_real_threads() {
+        a_full_queue_makes_the_producer_wait_and_loses_nothing();
+    }
+
+    #[test]
+    fn closing_wakes_a_waiting_producer_and_keeps_what_was_queued_on_real_threads() {
+        closing_wakes_a_waiting_producer_and_keeps_what_was_queued();
+    }
+
+    #[test]
+    fn a_stream_keeps_its_order_while_the_consumer_runs_on_real_threads() {
+        a_stream_keeps_its_order_while_the_consumer_runs();
+    }
+}
+
+/// Run under `--cfg loom`: every interleaving of the scenarios.
+#[cfg(all(test, loom))]
+mod interleavings {
+    use super::scenarios::*;
+
+    #[test]
+    fn a_full_queue_makes_the_producer_wait_and_loses_nothing_in_every_interleaving() {
+        loom::model(a_full_queue_makes_the_producer_wait_and_loses_nothing);
+    }
+
+    #[test]
+    fn closing_wakes_a_waiting_producer_and_keeps_what_was_queued_in_every_interleaving() {
+        loom::model(closing_wakes_a_waiting_producer_and_keeps_what_was_queued);
+    }
+
+    #[test]
+    fn a_stream_keeps_its_order_while_the_consumer_runs_in_every_interleaving() {
+        loom::model(a_stream_keeps_its_order_while_the_consumer_runs);
+    }
+}

@@ -318,6 +318,9 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
     out
 }
 
+#[cfg(any(test, kani))]
+mod bounded;
+
 #[cfg(test)]
 mod tests {
     use super::*;
