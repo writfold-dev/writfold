@@ -33,6 +33,8 @@ pub enum Step {
     Quit,
     /// The operator stopped this agent from the picker.
     Stop(AgentId),
+    /// The operator wrote this line of mail to a child.
+    Mail(AgentId, String),
 }
 
 /// The terminal's size as the loop last saw it.
@@ -218,9 +220,21 @@ impl Present {
         let was = self.picker.mode;
         let action = self.picker.key(key, &Self::roster(scene));
         self.crossed(was, screen)?;
-        Ok(match action {
-            Some(Action::Stop(agent)) => Step::Stop(agent),
-            None => Step::Continue,
+        if key == PickKey::Mail && self.picker.mailing.is_none() {
+            // Refused (the root, or no one): the line the edge began goes.
+            self.shared.refuse_mail();
+        }
+        let line = if matches!(key, PickKey::Send | PickKey::Cancel)
+            || (key == PickKey::Mail && self.picker.mailing.is_none())
+        {
+            self.surface.take_mail()
+        } else {
+            None
+        };
+        Ok(match (action, line) {
+            (Some(Action::Stop(agent)), _) => Step::Stop(agent),
+            (Some(Action::Mail(agent)), Some(text)) => Step::Mail(agent, text.trim().to_owned()),
+            (Some(Action::Mail(_)) | None, _) => Step::Continue,
         })
     }
 
@@ -228,6 +242,7 @@ impl Present {
     fn held(&self, scene: &Scene, rows: bool) -> Held {
         match self.picker.mode {
             _ if self.picker.confirm.is_some() => Held::Confirm,
+            _ if self.picker.mailing.is_some() => Held::Mail,
             Mode::List => Held::List,
             Mode::Open => Held::Open,
             Mode::Off => Held::Prompt {
@@ -241,8 +256,12 @@ impl Present {
     /// session is doing and the keys that act now.
     fn status(&self, scene: &Scene, doing: &str, rows: usize, room: Room) -> [Line; 2] {
         let asked = (self.picker.confirm).and_then(|agent| openview::asked(scene, agent));
+        let mailing = (self.picker.mailing)
+            .and_then(|agent| scene.agents.iter().find(|row| row.agent == agent))
+            .map(|row| format!("mail to {}", row.name));
         let doing = asked
             .as_deref()
+            .or(mailing.as_deref())
             .or(self.armed.then_some("ctrl+c again to exit"))
             .unwrap_or(doing);
         let owes = scene.owes(AgentId::MAIN);
@@ -284,6 +303,7 @@ impl Present {
         let was = self.picker.mode;
         if self.picker.settle(&roster) {
             self.shared.close();
+            self.surface.take_mail();
             self.crossed(was, screen)?;
         }
         let only = self.opened();
@@ -314,11 +334,22 @@ impl Present {
         let rows = LIVE_ROWS.min(size.height.saturating_sub(chrome).max(1));
         let frame = self.composer.compose(scene, room, rows);
         let bar = self.status(scene, doing, roster.len(), room);
-        let to = Self::root(scene);
+        let to = self.addressee(scene);
         let to = (!self.hits.is_empty()).then_some(to.as_str());
         screen.paint(self.surface.frame(frame, room, bar, agents, to))?;
         self.clock.painted(now_ms);
         Ok(Some(screen.last_bytes))
+    }
+
+    /// Who the prompt is addressed to: the root, or the child a line of
+    /// mail is for (`tester ✉`).
+    fn addressee(&self, scene: &Scene) -> String {
+        match (self.picker.mailing)
+            .and_then(|agent| scene.agents.iter().find(|row| row.agent == agent))
+        {
+            Some(row) => format!("{} ✉", row.name),
+            None => Self::root(scene),
+        }
     }
 
     /// The name of the agent a submit goes to.
@@ -354,7 +385,7 @@ impl Present {
         let name = (scene.agents.iter())
             .find(|row| row.agent == agent)
             .map_or("agent", |row| row.name.as_str());
-        let to = Self::root(scene);
+        let to = self.addressee(scene);
         let roster = Self::roster(scene).len();
         let rows_below = self
             .surface

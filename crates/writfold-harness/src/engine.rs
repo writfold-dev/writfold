@@ -6,7 +6,7 @@
 //! [`crate::turn::step`] and by nothing else, so a call is dispatched only
 //! where that function says `Dispatch`.
 use crate::{
-    bus::Mailboxes,
+    bus::{Envelope, Mailboxes},
     event::{Command, Event, Released, View},
     id::{AgentId, CallId, Consult},
     site::Site,
@@ -16,6 +16,7 @@ use crate::{
 use std::collections::BTreeMap;
 
 mod agents;
+mod mail;
 
 pub use agents::Permit;
 mod turns;
@@ -29,10 +30,33 @@ pub const STOP_LIMIT: u8 = 2;
 /// The trailer of a call that was running when its turn was interrupted.
 pub const UNCERTAIN: &str = "# uncertain: the turn was interrupted while this call ran; whether it took effect is not known and nothing was recorded";
 
+/// A request held back while `mail-deliver` looks at the mail it carries.
+#[derive(Debug)]
+pub(crate) struct Hold {
+    /// What the request carries besides the mail.
+    pub released: Vec<Released>,
+    pub slots: Vec<Slot>,
+}
+
+/// One waiting message and the site's answer about it: `Ok` to deliver,
+/// `Err` with why not.
+#[derive(Debug)]
+pub(crate) struct Slot {
+    pub consult: Consult,
+    pub envelope: Envelope,
+    pub answer: Option<Result<(), String>>,
+}
+
 /// One agent's state.
 #[derive(Debug)]
 pub(crate) struct Agent {
-    pub name: String,
+    /// The path the host assigned: `main`, `main/reviewer`,
+    /// `main/reviewer#2`. Mail is routed by it, never by `name`.
+    pub address: String,
+    /// A child whose turn has ended for good.
+    pub finished: bool,
+    /// The next request, waiting for `mail-deliver`.
+    pub hold: Option<Hold>,
     /// The parent agent and the spawn call this agent answers.
     pub parent: Option<(AgentId, CallId)>,
     pub turn: Turn,
@@ -68,6 +92,11 @@ pub struct Engine {
     owners: BTreeMap<CallId, AgentId>,
     pub(crate) agents: BTreeMap<AgentId, Agent>,
     pub(crate) mail: Mailboxes,
+    /// The operator's mail awaiting its `mail-send` verdict: the child,
+    /// the text and the deadline.
+    pub(crate) sends: BTreeMap<Consult, (AgentId, String, u64)>,
+    /// Views queued by a step that returns a result.
+    pub(crate) shown: Vec<View>,
 }
 
 impl Engine {
@@ -129,7 +158,11 @@ impl Engine {
                 out.push(Command::Show(View::CallOutput { call, chunk }))
             }
             Event::ToolReturned { call, outcome } => self.returned(call, outcome, &mut out),
-            Event::Interrupt { agent } => self.advance(agent, Input::Interrupt, &mut out),
+            Event::Interrupt { agent } => {
+                self.drop_hold(agent, &mut out);
+                self.advance(agent, Input::Interrupt, &mut out);
+            }
+            Event::OperatorMail { to, text } => self.operator_mail(to, text, &mut out),
         }
         out
     }
@@ -137,6 +170,7 @@ impl Engine {
     /// Time moves forward only. Every site past its deadline is undecided.
     fn tick(&mut self, now_ms: u64, out: &mut Vec<Command>) {
         self.now_ms = self.now_ms.max(now_ms);
+        self.expire_sends(out);
         let late: Vec<AgentId> = self
             .agents
             .iter()
@@ -144,6 +178,9 @@ impl Engine {
             .map(|(id, _)| *id)
             .collect();
         for agent in late {
+            if self.expire_hold(agent, out) {
+                continue;
+            }
             let Some(wait) = self.phase(agent).and_then(awaited) else {
                 continue;
             };

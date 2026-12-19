@@ -234,6 +234,8 @@ pub enum Held {
     Open,
     /// A stop waits for `y`.
     Confirm,
+    /// One line of mail is being written for an agent.
+    Mail,
 }
 
 const fn hint(pressed: &'static [Pressed], text: &'static str) -> Hint {
@@ -261,6 +263,7 @@ pub fn hints(held: Held) -> Vec<Hint> {
                 "↑↓ move",
             ),
             hint(&[Pressed::Pick(Key::Enter)], "enter open"),
+            hint(&[Pressed::Pick(Key::Mail)], "m mail"),
             hint(&[Pressed::Pick(Key::Stop)], "x stop"),
             hint(&[Pressed::Pick(Key::Esc)], "esc back"),
         ],
@@ -268,9 +271,17 @@ pub fn hints(held: Held) -> Vec<Hint> {
             hint(&[Pressed::Confirm], "y stop"),
             hint(&[Pressed::Decline], "any other key keeps it"),
         ],
+        Held::Mail => vec![
+            hint(&[Pressed::Pick(Key::Send)], "enter send"),
+            hint(
+                &[Pressed::Pick(Key::Cancel)],
+                "esc cancel: the draft to main comes back",
+            ),
+        ],
         Held::Open => vec![
             hint(&[Pressed::Scroll], "↑↓ scroll"),
             hint(&[Pressed::Pick(Key::Tab)], "tab next agent"),
+            hint(&[Pressed::Pick(Key::Mail)], "m mail"),
             hint(&[Pressed::Pick(Key::Stop)], "x stop"),
             hint(&[Pressed::Pick(Key::Esc)], "esc back"),
         ],
@@ -281,7 +292,7 @@ pub fn hints(held: Held) -> Vec<Hint> {
 pub fn mode_of(held: Held) -> Mode {
     match held {
         Held::Prompt { .. } => Mode::Off,
-        Held::List | Held::Confirm => Mode::List,
+        Held::List | Held::Confirm | Held::Mail => Mode::List,
         Held::Open => Mode::Open,
     }
 }

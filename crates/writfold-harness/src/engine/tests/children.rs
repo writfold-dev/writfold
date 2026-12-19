@@ -9,7 +9,7 @@ use crate::site::{Site, Verdict};
 use crate::tool::{Coverage, Kind, Outcome, Receipt, Status};
 use crate::turn::{Ended, Phase};
 
-fn pass(agent: AgentId, site: Site, consult: Consult, call: Option<CallId>) -> Event {
+pub(super) fn pass(agent: AgentId, site: Site, consult: Consult, call: Option<CallId>) -> Event {
     Event::Verdict {
         agent,
         site,
@@ -19,7 +19,7 @@ fn pass(agent: AgentId, site: Site, consult: Consult, call: Option<CallId>) -> E
     }
 }
 
-fn wants(agent: AgentId, tool: &str, kind: Kind, subject: &str) -> Event {
+pub(super) fn wants(agent: AgentId, tool: &str, kind: Kind, subject: &str) -> Event {
     Event::ModelCall {
         agent,
         tool: tool.into(),
@@ -31,7 +31,7 @@ fn wants(agent: AgentId, tool: &str, kind: Kind, subject: &str) -> Event {
 
 /// `parent` spawns a child, whose prompt passes: the child, with its
 /// model request in flight.
-fn spawned(engine: &mut Engine, parent: AgentId, call: CallId) -> AgentId {
+pub(super) fn spawned(engine: &mut Engine, parent: AgentId, call: CallId) -> AgentId {
     let judged = must(
         asked(&engine.step(wants(parent, "spawn", Kind::Spawn, "worker"))),
         "the spawn was not judged",

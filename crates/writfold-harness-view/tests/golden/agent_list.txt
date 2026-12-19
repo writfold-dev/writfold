@@ -13,8 +13,8 @@ F|❯   ○ tester      Run(cargo test -p harbor timeout) · 3.2k tokens
 == live (2 rows)
  |  ● main          idle
  :aaggSSSS          dddd
-F|❯   ○ tester      Run(cargo test -p harbor timeout) · 3.2k …
- :aa  ffmmmmmm      dddddddddddddddddddddddddddddddddfffdddddf
+F|❯   ○ tester      Run(cargo test -p harbor timeout)
+ :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd
 == pager (1 rows)
  |tester │ ● Run(cargo test -p harbor timeout)
  :fffffffffmmSSS

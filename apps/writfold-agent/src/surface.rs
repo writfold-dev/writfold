@@ -44,6 +44,9 @@ pub enum Outcome {
 pub struct Surface {
     draft: String,
     cursor: usize,
+    /// The line of mail being written: it takes the prompt's place, and
+    /// the draft to main waits underneath.
+    mail: Option<(String, usize)>,
 }
 
 /// Rows of `text` no wider than `width` cells, cut by character.
@@ -109,8 +112,17 @@ impl Surface {
             Input::Resize => Outcome::Resized,
             Input::Page(page) => Outcome::Page(page),
             Input::Pick(key) => Outcome::Pick(key),
+            Input::MailDraft { text, cursor } => {
+                self.mail = Some((text.clone(), cursor.min(text.len())));
+                Outcome::Repaint
+            }
             Input::Click { column, row } => Outcome::Click { column, row },
         }
+    }
+
+    /// The line of mail as written, taken: the prompt is the draft again.
+    pub fn take_mail(&mut self) -> Option<String> {
+        self.mail.take().map(|(text, _)| text)
     }
 
     /// Add the prompt, the status box (its two lines) and `agents` below
@@ -148,8 +160,12 @@ impl Surface {
         };
         let gutter: usize = (2_usize).saturating_add(rest.chars().map(measure).sum());
         let inner = width.saturating_sub(gutter);
-        let mut rows = hard_wrap(&self.draft, inner, measure);
-        let before = self.draft.get(..self.cursor).unwrap_or_default();
+        let (draft, at) = match &self.mail {
+            Some((text, cursor)) => (text.as_str(), *cursor),
+            None => (self.draft.as_str(), self.cursor),
+        };
+        let mut rows = hard_wrap(draft, inner, measure);
+        let before = draft.get(..at).unwrap_or_default();
         let (row, column) = caret(before, inner, measure);
         if row >= rows.len() {
             rows.push(String::new());

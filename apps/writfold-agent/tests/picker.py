@@ -4,7 +4,7 @@
 
 Runs `writfold-agent --load-live` (16 agents) in a pane and checks: the
 prompt is addressed, `Down` enters the list, `x` asks and any key but `y`
-keeps, `Enter` opens an agent with the chrome at the bottom, `Esc` leaves
+keeps, `m` opens a mail line for the focused agent and Esc drops it, `Enter` opens an agent with the chrome at the bottom, `Esc` leaves
 and the inline screen is the one it was, a press focuses, a second opens,
 a press on `main` returns. Exits 1 on the first failure.
 """
@@ -62,6 +62,12 @@ expect(any('stop agent-2?' in line and 'y stop' in line for line in screen()), '
 keys('n')
 expect(any('stop agent-2?' not in line for line in screen()), 'any other key keeps it')
 expect(any('❯   ○ agent-2' in line for line in screen()), 'the focus is unchanged')
+keys('m')
+expect(any('❯ To agent-2 ✉ │' in line for line in screen()), 'm opens a one-line mail prompt for the focused agent')
+expect(any('mail to agent-2' in line and 'enter send' in line for line in screen()), 'the status line names the mail keys')
+keys('x', 'Escape')
+expect(any('❯   ○ agent-2' in line for line in screen()), 'Esc drops the line and the list is as it was')
+expect(any('❯ To agent-0' not in line or '✉' not in line for line in screen()), 'the mail prompt is gone')
 keys('Enter')
 opened = screen()
 expect('agent-0 › agent-2' in opened[0], 'the breadcrumb names the agent')

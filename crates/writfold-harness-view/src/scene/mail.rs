@@ -1,0 +1,94 @@
+//! What the scene shows of mail (#528): the flag count on a recipient's
+//! row, and a host block in a transcript at send and at delivery. A closed
+//! block never changes, so the two are two blocks.
+use super::{Block, BlockKind, Scene, block};
+use writfold_harness::{bus::Sender, event::View, id::AgentId};
+
+impl Scene {
+    fn name_of(&self, agent: AgentId) -> String {
+        (self.agents.iter())
+            .find(|row| row.agent == agent)
+            .map_or_else(|| format!("agent {}", agent.0), |row| row.name.clone())
+    }
+
+    fn sender(&self, from: Sender) -> String {
+        match from {
+            Sender::Operator => "operator".to_owned(),
+            Sender::Agent(agent) => self.name_of(agent),
+        }
+    }
+
+    /// How many messages wait for an agent's next request: set when mail
+    /// is queued, cleared by the request that carries it or by a bounce.
+    pub fn mail_waiting(&self, agent: AgentId) -> u32 {
+        (self.agents.iter())
+            .find(|row| row.agent == agent)
+            .map_or(0, |row| row.mail)
+    }
+
+    fn mail_count(&mut self, agent: AgentId, up: bool) {
+        if let Some(row) = self.agents.iter_mut().find(|row| row.agent == agent) {
+            row.mail = if up {
+                row.mail.saturating_add(1)
+            } else {
+                row.mail.saturating_sub(1)
+            };
+        }
+    }
+
+    fn mail_block(&mut self, agent: AgentId, head: String, body: &str) {
+        let mut fresh: Block = block(agent, BlockKind::Host, head, false);
+        fresh.body = body.to_owned();
+        fresh.lines = if body.is_empty() {
+            0
+        } else {
+            body.split('\n').count()
+        };
+        self.push(fresh);
+    }
+
+    /// Apply one of the mail views.
+    pub(super) fn mail(&mut self, view: &View) {
+        match view {
+            View::MailQueued { from, to, text } => {
+                let (who, name) = (self.sender(*from), self.name_of(*to));
+                self.mail_count(*to, true);
+                let head =
+                    format!("Mail({who} → {name}) · queued: delivered with {name}'s next request");
+                self.mail_block(*to, head, text);
+            }
+            View::MailDelivered { from, to, .. } => {
+                let (who, name) = (self.sender(*from), self.name_of(*to));
+                self.mail_count(*to, false);
+                let head = format!("Mail({who} → {name}) · delivered with this request");
+                self.mail_block(*to, head, "");
+            }
+            View::MailBounced {
+                from,
+                to,
+                text,
+                reason,
+            } => {
+                let (who, name) = (self.sender(*from), self.name_of(*to));
+                self.mail_count(*to, false);
+                let head = format!("Mail({who} → {name}) · returned: {reason}");
+                let place = match from {
+                    Sender::Agent(agent) => *agent,
+                    Sender::Operator => *to,
+                };
+                self.mail_block(place, head, text);
+            }
+            View::MailRefused {
+                from, to, reason, ..
+            } => {
+                let place = match from {
+                    Sender::Agent(agent) => *agent,
+                    Sender::Operator => AgentId::MAIN,
+                };
+                let text = format!("mail to {to} was not queued: {reason}");
+                self.push(block(place, BlockKind::Notice, text, false));
+            }
+            _ => {}
+        }
+    }
+}

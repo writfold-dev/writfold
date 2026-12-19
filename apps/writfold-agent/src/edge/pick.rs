@@ -18,6 +18,9 @@ pub struct Shared {
     closed: AtomicBool,
     /// The mode a click put the picker in, until the reader takes it.
     moved: AtomicU8,
+    /// The picker refused `m` (the root, or no one): the reader leaves the
+    /// mail line it began.
+    mail_refused: AtomicBool,
 }
 
 impl Shared {
@@ -55,6 +58,14 @@ impl Shared {
         }
     }
 
+    pub fn refuse_mail(&self) {
+        self.mail_refused.store(true, Ordering::Relaxed);
+    }
+
+    pub fn take_mail_refused(&self) -> bool {
+        self.mail_refused.swap(false, Ordering::Relaxed)
+    }
+
     /// Whether the picker closed on its own since this was last asked.
     pub fn take_closed(&self) -> bool {
         self.closed.swap(false, Ordering::Relaxed)
@@ -79,6 +90,7 @@ pub fn list(key: &KeyEvent) -> Option<Key> {
         KeyCode::Enter => Some(Key::Enter),
         KeyCode::Esc | KeyCode::Char('q') => Some(Key::Esc),
         KeyCode::Char('x') => Some(Key::Stop),
+        KeyCode::Char('m') => Some(Key::Mail),
         _ => None,
     }
 }
@@ -97,6 +109,7 @@ pub fn answer(key: &KeyEvent) -> Key {
 pub fn open(key: &KeyEvent) -> Option<Key> {
     match (ctrl(key), key.code) {
         (None, KeyCode::Char('x')) => Some(Key::Stop),
+        (None, KeyCode::Char('m')) => Some(Key::Mail),
         (Some('c'), _) | (None, KeyCode::Esc | KeyCode::Char('q')) => Some(Key::Esc),
         (None, KeyCode::Tab) => Some(Key::Tab),
         _ => None,

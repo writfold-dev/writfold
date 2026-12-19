@@ -191,3 +191,48 @@ fn a_press_focuses_then_opens_and_a_press_on_the_root_returns() {
     picker.key(Key::Click(id(9)), &roster);
     assert_eq!(picker, Picker::default());
 }
+
+/// `m` fixes who the line is for; only Enter sends it, to that agent, or to
+/// no one if it has left; Esc drops it; nothing else moves anything.
+#[test]
+fn mail_is_for_the_agent_focused_at_m_and_only_enter_sends_it() {
+    let full = ids(&scene());
+    for later in [full.clone(), vec![id(0), id(1)], vec![id(0)]] {
+        let mut picker = Picker::default();
+        picker.key(Key::Down, &full);
+        picker.key(Key::Down, &full);
+        assert_eq!(picker.focus, Some(id(3)));
+        assert_eq!(picker.key(Key::Mail, &full), None);
+        assert_eq!(picker.mailing, Some(id(3)));
+        for noise in [
+            Key::Up,
+            Key::Down,
+            Key::Tab,
+            Key::Enter,
+            Key::Stop,
+            Key::Yes,
+        ] {
+            assert_eq!(picker.key(noise, &later), None);
+            assert_eq!(picker.mailing, Some(id(3)), "{noise:?}");
+        }
+        let wanted = later.contains(&id(3)).then_some(Action::Mail(id(3)));
+        assert_eq!(picker.key(Key::Send, &later), wanted);
+        assert_eq!(picker.mailing, None);
+    }
+    let mut picker = Picker::default();
+    picker.key(Key::Down, &full);
+    picker.key(Key::Mail, &full);
+    assert_eq!(picker.key(Key::Cancel, &full), None);
+    assert_eq!((picker.mailing, picker.mode), (None, Mode::List));
+}
+
+#[test]
+fn the_root_is_never_mailed() {
+    let roster = ids(&scene());
+    let mut picker = Picker::default();
+    picker.key(Key::Down, &roster);
+    picker.key(Key::Up, &roster);
+    assert_eq!(picker.focus, Some(id(0)));
+    picker.key(Key::Mail, &roster);
+    assert_eq!(picker.mailing, None);
+}

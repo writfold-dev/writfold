@@ -9,6 +9,7 @@ use crate::{
 mod cancel;
 mod children;
 mod failures;
+mod mail;
 mod provider;
 
 // Test-only: the quality audit reads this file without its `cfg(test)` parent.

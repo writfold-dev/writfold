@@ -20,6 +20,10 @@
 (* The site protocol itself (deadlines, late answers, crashes) is          *)
 (* HarnessSite.tla; here every site answers pass or deny at once.          *)
 (*                                                                         *)
+(* The operator is a sender too (#528): its mail waits in the child's box *)
+(* and is delivered at the child's next request, never mid-call (mutant   *)
+(* OperatorMidCall).                                                       *)
+(*                                                                         *)
 (* Mutants (each must fail): MidCall (mail is delivered while the          *)
 (* recipient is in a call), Twice (a delivered message stays in the box),  *)
 (* DropOnFull (a full box drops the message and tells the sender it was    *)
@@ -29,7 +33,8 @@
 (***************************************************************************)
 EXTENDS Naturals, Sequences, FiniteSets
 
-CONSTANTS BoxLimit, MaxMail, MaxPrompts, MidCall, Twice, DropOnFull, WidenGrants
+CONSTANTS BoxLimit, MaxMail, MaxPrompts, MidCall, Twice, DropOnFull, WidenGrants,
+          OperatorMidCall
 
 Agents == {"main", "kid"}
 Effects == {"read", "write"}
@@ -197,8 +202,42 @@ EndTurn(a) ==
             /\ UNCHANGED <<call, alive, reported, box, mstate, told>>
   /\ UNCHANGED <<grants, mfrom, mto, deliveries, midcall, got, nextMsg, prompts, spawned>>
 
+(* The operator mails the child (`m` in the picker): judged at mail-send *)
+(* like any send (a denied send posts nothing), recorded as the operator's*)
+(* and delivered at the child's next request like any other mail, marked  *)
+(* from the operator. Mail to a child that is gone bounces to the         *)
+(* operator. Mutant OperatorMidCall: the operator's mail is handed to a   *)
+(* child that is in a call.                                                *)
+OperatorSend ==
+  LET m == nextMsg + 1 IN
+  /\ nextMsg < MaxMail
+  /\ nextMsg' = m
+  /\ mfrom' = [mfrom EXCEPT ![m] = "operator"] /\ mto' = [mto EXCEPT ![m] = "kid"]
+  /\ CASE ~Live("kid") ->
+            /\ mstate' = [mstate EXCEPT ![m] = "bounced"]
+            /\ told' = [told EXCEPT ![m] = "bounced"]
+            /\ UNCHANGED <<box, deliveries, midcall, got>>
+       [] OperatorMidCall /\ phase["kid"] = "Call" ->
+            /\ mstate' = [mstate EXCEPT ![m] = "delivered"]
+            /\ told' = [told EXCEPT ![m] = "queued"]
+            /\ deliveries' = [deliveries EXCEPT ![m] = @ + 1]
+            /\ got' = [got EXCEPT !["kid"] = Append(@, m)]
+            /\ midcall' = midcall \cup {m}
+            /\ UNCHANGED box
+       [] Len(box["kid"]) < BoxLimit ->
+            /\ box' = [box EXCEPT !["kid"] = Append(@, m)]
+            /\ mstate' = [mstate EXCEPT ![m] = "waiting"]
+            /\ told' = [told EXCEPT ![m] = "queued"]
+            /\ UNCHANGED <<deliveries, midcall, got>>
+       [] OTHER ->
+            /\ mstate' = [mstate EXCEPT ![m] = "refused"]
+            /\ told' = [told EXCEPT ![m] = "full"]
+            /\ UNCHANGED <<box, deliveries, midcall, got>>
+  /\ UNCHANGED <<phase, call, alive, grants, prompts, spawned, reported>>
+
 Next ==
   \/ Prompt
+  \/ OperatorSend
   \/ \E a \in Agents :
        \/ \E ok \in BOOLEAN : DeliverAtRequest(a, ok)
        \/ Request(a) \/ DeliverMidCall(a) \/ Send(a)

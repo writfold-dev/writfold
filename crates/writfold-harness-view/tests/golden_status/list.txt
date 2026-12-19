@@ -2,23 +2,23 @@
 == status (2 rows)
  |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱                                     s-20261218
  :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmffffff                                     ffffffffff
- |╰─ » idle · ↑↓ move · enter open · x stop · esc back
- :fffaaaaaaddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ » idle · ↑↓ move · enter open · m mail · x stop · esc back
+ :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 80
 == status (2 rows)
  |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱                 s-20261218
  :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmffffff                 ffffffffff
- |╰─ » idle · ↑↓ move · enter open · x stop · esc back
- :fffaaaaaaddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ » idle · ↑↓ move · enter open · m mail · x stop · esc back
+ :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 60
 == status (2 rows)
  |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱
  :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmffffff
- |╰─ » idle · ↑↓ move · enter open · x stop · esc back
- :fffaaaaaaddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ » idle · ↑↓ move · enter open · m mail · x stop
+ :fffaaaaaaddddddddddddddddddddddddddddddddddddddddd
 ######## ascii
 == status (2 rows)
  |+- fable-5.2 - fix/timeout-default - ctx 18% ##......                                     s-20261218
  :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmffffff                                     ffffffffff
- |+- > idle - up/down move - enter open - x stop - esc back
- :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddddd
+ |+- > idle - up/down move - enter open - m mail - x stop - esc back
+ :fffaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

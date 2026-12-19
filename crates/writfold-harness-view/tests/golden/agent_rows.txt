@@ -21,8 +21,8 @@ B|❯ go
 == live (2 rows)
  |  ● main          thinking
  :aaggSSSS          dddddddd
- |    ○ tester      Run(cargo test -p harbor timeout) · 3.2k …
- :aa  ffmmmmmm      dddddddddddddddddddddddddddddddddfffdddddf
+ |    ○ tester      Run(cargo test -p harbor timeout)
+ :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd
 == pager (2 rows)
 B|❯ go
  :ddSS

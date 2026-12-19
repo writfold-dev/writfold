@@ -78,7 +78,7 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>, seconds: u64, mix: Mix) -
         };
         if let Some(input) = edge::wait(&keys, Some(sleep)) {
             match present.input(input, screen, &scene, size)? {
-                Step::Continue | Step::Submit(_) | Step::Stop(_) => {}
+                Step::Continue | Step::Submit(_) | Step::Stop(_) | Step::Mail(..) => {}
                 Step::Interrupt | Step::Quit => return Ok(()),
             }
         }

@@ -1,0 +1,112 @@
+######## 100
+== scrollback (2 rows)
+B|❯ go
+ :ddSS
+ |
+== live (2 rows)
+ |  ● main          thinking
+ :aaggSSSS          dddddddd
+ |    ○ tester      Run(cargo test -p harbor timeout) · 3.2k tokens · ✉ 1
+ :aa  ffmmmmmm      dddddddddddddddddddddddddddddddddfffdddddddddddaaaaaa
+== opened (8 rows)
+ |main › tester · Run(cargo test -p harbor timeout)
+ :ddddfffmmmmmmfffddddddddddddddddddddddddddddddddd
+ |● Run(cargo test -p harbor timeout)
+ :mmSSS
+ |◆ Mail(operator → tester) · queued: delivered with tester's next request
+ :hhSSSS                   ddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ also cover TIMEOUT_MS=-1
+ :ffffdddddddddddddddddddddddd
+ |╭─ 2 agents
+ :fffdddddddd
+ |╰─ » tester · rows 1–3 of 3, following · ↑↓ scroll · tab next agent · m mail · x stop · esc back
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ● main          thinking
+ :aaggSSSS          dddddddd
+F|❯   ○ tester      Run(cargo test -p harbor timeout) · 3.2k tokens · ✉ 1
+ :aa  ffmmmmmm      dddddddddddddddddddddddddddddddddfffdddddddddddaaaaaa
+== pager (4 rows)
+B|❯ go
+ :ddSS
+ |tester │ ● Run(cargo test -p harbor timeout)
+ :fffffffffmmSSS
+ |tester │ ◆ Mail(operator → tester) · queued: delivered with tester's next request
+ :fffffffffhhSSSS                   ddddddddddddddddddddddddddddddddddddddddddddddd
+ |tester │   ⎿ also cover TIMEOUT_MS=-1
+ :fffffffffffffdddddddddddddddddddddddd
+######## 60
+== scrollback (2 rows)
+B|❯ go
+ :ddSS
+ |
+== live (2 rows)
+ |  ● main          thinking
+ :aaggSSSS          dddddddd
+ |    ○ tester      Run(cargo test -p harbor timeout) · ✉ 1
+ :aa  ffmmmmmm      dddddddddddddddddddddddddddddddddaaaaaa
+== opened (9 rows)
+ |main › tester · Run(cargo test -p harbor timeout)
+ :ddddfffmmmmmmfffddddddddddddddddddddddddddddddddd
+ |● Run(cargo test -p harbor timeout)
+ :mmSSS
+ |◆ Mail(operator → tester) · queued: delivered with tester's
+ :hhSSSS                   dddddddddddddddddddddddddddddddddd
+ |  next request
+ :ff
+ |  ⎿ also cover TIMEOUT_MS=-1
+ :ffffdddddddddddddddddddddddd
+ |╭─ 2 agents
+ :fffdddddddd
+ |╰─ » tester · rows 1–4 of 4, following · ↑↓ scroll
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddd
+ |  ● main          thinking
+ :aaggSSSS          dddddddd
+F|❯   ○ tester      Run(cargo test -p harbor timeout) · ✉ 1
+ :aa  ffmmmmmm      dddddddddddddddddddddddddddddddddaaaaaa
+== pager (5 rows)
+B|❯ go
+ :ddSS
+ |tester │ ● Run(cargo test -p harbor timeout)
+ :fffffffffmmSSS
+ |tester │ ◆ Mail(operator → tester) · queued: delivered with
+ :fffffffffhhSSSS                   ddddddddddddddddddddddddd
+ |tester │   tester's next request
+ :fffffffffff
+ |tester │   ⎿ also cover TIMEOUT_MS=-1
+ :fffffffffffffdddddddddddddddddddddddd
+######## ascii
+== scrollback (2 rows)
+B|> go
+ :ddSS
+ |
+== live (2 rows)
+ |  * main          thinking
+ :aaggSSSS          dddddddd
+ |    o tester      Run(cargo test -p harbor timeout) - 3.2k tokens - @ 1
+ :aa  ffmmmmmm      dddddddddddddddddddddddddddddddddfffdddddddddddaaaaaa
+== opened (8 rows)
+ |main > tester - Run(cargo test -p harbor timeout)
+ :ddddfffmmmmmmfffddddddddddddddddddddddddddddddddd
+ |* Run(cargo test -p harbor timeout)
+ :mmSSS
+ |+ Mail(operator -> tester) - queued: delivered with tester's next request
+ :hhSSSS                    ddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | also cover TIMEOUT_MS=-1
+ :ffffdddddddddddddddddddddddd
+ |+- 2 agents
+ :fffdddddddd
+ |+- > tester - rows 1-3 of 3, following - up/down scroll - tab next agent - m mail - x stop
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  * main          thinking
+ :aaggSSSS          dddddddd
+F|>   o tester      Run(cargo test -p harbor timeout) - 3.2k tokens - @ 1
+ :aa  ffmmmmmm      dddddddddddddddddddddddddddddddddfffdddddddddddaaaaaa
+== pager (4 rows)
+B|> go
+ :ddSS
+ |tester | * Run(cargo test -p harbor timeout)
+ :fffffffffmmSSS
+ |tester | + Mail(operator -> tester) - queued: delivered with tester's next request
+ :fffffffffhhSSSS                    ddddddddddddddddddddddddddddddddddddddddddddddd
+ |tester |   | also cover TIMEOUT_MS=-1
+ :fffffffffffffdddddddddddddddddddddddd

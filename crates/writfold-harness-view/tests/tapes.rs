@@ -372,5 +372,6 @@ pub fn all() -> Vec<(&'static str, Vec<Step>)> {
     .into_iter()
     .chain(more::picker())
     .chain(more::refusals())
+    .chain(more::mail())
     .collect()
 }

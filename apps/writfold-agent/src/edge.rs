@@ -57,6 +57,8 @@ pub enum Input {
     Page(Page),
     /// A key for the agent picker.
     Pick(PickKey),
+    /// The line of mail being written, and the cursor's byte offset in it.
+    MailDraft { text: String, cursor: usize },
     /// A press of the left mouse button, in the terminal's cells.
     Click { column: u16, row: u16 },
 }
@@ -74,6 +76,9 @@ pub struct Reader {
     confirming: bool,
     /// A Ctrl+C on an empty prompt waits for a second one.
     armed: bool,
+    /// One line of mail is being written; the keys are its editor's.
+    mailing: bool,
+    mail: Draft,
     shared: Arc<Shared>,
 }
 
@@ -109,8 +114,36 @@ impl Reader {
         key.map_or_else(Vec::new, |key| {
             self.confirming = key == PickKey::Stop;
             self.pick.mode = picker::after(self.pick.mode, key);
+            if key == PickKey::Mail {
+                self.mailing = true;
+                self.mail = Draft::default();
+                return vec![self.mail_draft(), Input::Pick(key)];
+            }
             vec![Input::Pick(key)]
         })
+    }
+
+    fn mail_draft(&self) -> Input {
+        Input::MailDraft {
+            text: self.mail.text().to_owned(),
+            cursor: self.mail.before().len(),
+        }
+    }
+
+    /// A key while one line of mail is being written: Enter sends it (a
+    /// blank line does nothing), Esc drops it, anything else edits it.
+    fn mail_key(&mut self, key: &KeyEvent) -> Vec<Input> {
+        let ends = key.code == KeyCode::Esc || ctrl(key, 'c');
+        if ends || (key.code == KeyCode::Enter && !self.mail.text().trim().is_empty()) {
+            self.mailing = false;
+            let which = if ends { PickKey::Cancel } else { PickKey::Send };
+            return vec![Input::Pick(which)];
+        }
+        if key.code == KeyCode::Enter {
+            return Vec::new();
+        }
+        self.mail.key(*key);
+        vec![self.mail_draft()]
     }
 
     /// A key the picker takes, if it has the keys or this key enters it.
@@ -122,6 +155,12 @@ impl Reader {
         if let Some(mode) = self.shared.take_moved() {
             self.pick.mode = mode;
             self.confirming = false;
+        }
+        if self.shared.take_mail_refused() || self.pick.mode == Mode::Off {
+            self.mailing = false;
+        }
+        if self.mailing {
+            return Some(self.mail_key(key));
         }
         if self.confirming && self.pick.mode != Mode::Off {
             self.confirming = false;
@@ -210,6 +249,10 @@ impl Reader {
     pub fn read(&mut self, event: Key) -> Vec<Input> {
         match event {
             Key::Key(key) if key.kind != KeyEventKind::Release => self.key(key),
+            Key::Paste(text) if self.mailing => {
+                self.mail.insert(&text.replace(['\r', '\n'], " "));
+                vec![self.mail_draft()]
+            }
             Key::Paste(text) if !self.paging => {
                 self.draft.insert(&text);
                 vec![self.draft()]
