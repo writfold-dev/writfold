@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=317 declared_out=261 remainder=0 of 578`
+`LAW_COVERAGE judged=320 declared_out=261 remainder=0 of 581`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -3810,6 +3810,87 @@ report_cut_is_partial (total fit : Nat) : (reportCut total fit = .whole ↔ tota
 
 - Implemented by: `native.receipt.report_cut`
 - Caught by: `report-law-cut-whole`, `report-law-cut-off-by-one`
+
+## What a web fetch may do: the operator's list met with the project's only narrows, an approval covers exactly its origin, a web result is never a read
+
+From `proofs/Calculus/Web.lean`.
+
+### `Calculus.Web.allowed_iff`
+
+An origin is allowed exactly when the operator lists it and the project, if it lists any, lists it too.
+
+```lean
+allowed_iff (o : Bool) (p : Option Bool) : allowed o p = true ↔ (o = true ∧ ∀ h, p = some h → h = true)
+```
+
+- Implemented by: `native.web.allowed`
+- Caught by: `web-law-widens`, `web-law-no-operator`
+
+### `Calculus.Web.allowed_never_widens`
+
+Whatever a project file says, an allowed origin is one the operator listed: a project never widens.
+
+```lean
+allowed_never_widens (o : Bool) (p : Option Bool) (h : allowed o p = true) : o = true
+```
+
+- Implemented by: `native.web.allowed`
+- Caught by: `web-law-widens`, `web-law-no-operator`
+
+### `Calculus.Web.project_only_narrows`
+
+A project that does not list an origin removes it.
+
+```lean
+project_only_narrows (o : Bool) : allowed o (some false) = false
+```
+
+- Implemented by: `native.web.allowed`
+- Caught by: `web-law-widens`
+
+### `Calculus.Web.no_operator_no_web`
+
+With no operator list, no origin is allowed, whatever the project says.
+
+```lean
+no_operator_no_web (p : Option Bool) : allowed false p = false
+```
+
+- Implemented by: `native.web.allowed`
+- Caught by: `web-law-widens`, `web-law-no-operator`
+
+### `Calculus.Web.covers_iff`
+
+An approval covers a call exactly when it is for the same origin.
+
+```lean
+covers_iff (held call : Nat) : covers held call = true ↔ held = call
+```
+
+- Implemented by: `native.web.covers`
+- Caught by: `web-law-cover-any`
+
+### `Calculus.Web.covers_other_origin`
+
+An approval for one origin covers no other.
+
+```lean
+covers_other_origin (held call : Nat) (h : held ≠ call) : covers held call = false
+```
+
+- Implemented by: `native.web.covers`
+- Caught by: `web-law-cover-any`
+
+### `Calculus.Web.web_never_saw`
+
+A web result never witnesses a `saw:` requirement, however it was recorded and whatever it covers.
+
+```lean
+web_never_saw (recorded whole : Bool) : saw recorded whole = false
+```
+
+- Implemented by: `native.web.saw`
+- Caught by: `web-law-saw`
 
 ## Referents and the asset boundary (laws R and A)
 
@@ -7993,6 +8074,9 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.splice.batch.apply_all` | `Calculus.Splice.applyAll` | `Writfold.Core.Conform.apply_all_implements` |
 | `native.splice.batch.create` | `Calculus.Splice.create` | `Writfold.Core.Conform.create_implements` |
 | `native.turn.step` | `Calculus.Turn.step` | `Writfold.Core.Conform.step_implements` |
+| `native.web.allowed` | `Calculus.Web.allowed` | `Writfold.Core.Conform.web_allowed_implements` |
+| `native.web.covers` | `Calculus.Web.covers` | `Writfold.Core.Conform.web_covers_implements` |
+| `native.web.saw` | `Calculus.Web.saw` | `Writfold.Core.Conform.web_saw_implements` |
 | `ontology.asset_fields.field_problem` | `Calculus.assetFields` | `Writfold.Core.Conform.asset_fields_implements` |
 | `ontology.candidates.check` | `Calculus.Ontology.check` | `Writfold.Core.Conform.wf_check_implements` |
 | `ontology.well_formed` | `Calculus.search` | `Writfold.Core.Conform.well_formed_implements` |

@@ -849,6 +849,27 @@ theorem = "Writfold.Core.Conform.search_saw_implements"
 laws = ["Calculus.Cover.search_never_saw"]
 
 [[link]]
+function = "native.web.allowed"
+implements = "Calculus.Web.allowed"
+theorem = "Writfold.Core.Conform.web_allowed_implements"
+laws = [
+  "Calculus.Web.allowed_iff", "Calculus.Web.allowed_never_widens",
+  "Calculus.Web.project_only_narrows", "Calculus.Web.no_operator_no_web",
+]
+
+[[link]]
+function = "native.web.covers"
+implements = "Calculus.Web.covers"
+theorem = "Writfold.Core.Conform.web_covers_implements"
+laws = ["Calculus.Web.covers_iff", "Calculus.Web.covers_other_origin"]
+
+[[link]]
+function = "native.web.saw"
+implements = "Calculus.Web.saw"
+theorem = "Writfold.Core.Conform.web_saw_implements"
+laws = ["Calculus.Web.web_never_saw"]
+
+[[link]]
 function = "native.receipt.report"
 implements = "Calculus.Cover.report"
 theorem = "Writfold.Core.Conform.report_implements"

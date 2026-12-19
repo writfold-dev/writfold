@@ -57,6 +57,7 @@ SECTIONS = {
     "Asked.lean": "The operator queue: an answer takes only the request in front, a raise never displaces the front, answers come in queue order, a request is taken once, an agent's end withdraws only its own",
     "Retry.lean": "Retrying a failed model request: only before the response, three attempts, only where the provider did not start the work",
     "Cover.lean": "What a read's result may claim: a gap stays a gap, a range is never the whole file",
+    "Web.lean": "What a web fetch may do: the operator's list met with the project's only narrows, an approval covers exactly its origin, a web result is never a read",
     "Referent.lean": "Referents and the asset boundary (laws R and A)",
     "Knowledge.lean": "Knowledge: knowing more only refines",
     "Entity.lean": "The sorts: what Writfold's records are",

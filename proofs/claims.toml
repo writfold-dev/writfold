@@ -557,6 +557,33 @@ mutants = ["receipt-search-saw"]
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/native/web.rs"
+function = "allowed"
+lean = "writfold_core.native.web.allowed"
+theorems = ["Writfold.Core.Conform.web_allowed_implements"]
+total = "Writfold.Core.Conform.web_allowed_implements"
+mutants = ["web-project-widens", "web-no-operator-passes"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/web.rs"
+function = "covers"
+lean = "writfold_core.native.web.covers"
+theorems = ["Writfold.Core.Conform.web_covers_implements"]
+total = "Writfold.Core.Conform.web_covers_implements"
+mutants = ["web-cover-any-origin"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/web.rs"
+function = "saw"
+lean = "writfold_core.native.web.saw"
+theorems = ["Writfold.Core.Conform.web_saw_implements"]
+total = "Writfold.Core.Conform.web_saw_implements"
+mutants = ["web-saw"]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/native.rs"
 function = "admit"
 lean = "writfold_core.native.admit"
