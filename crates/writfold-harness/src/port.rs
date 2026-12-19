@@ -40,7 +40,8 @@ pub struct Asked<'a> {
     pub agent: AgentId,
     pub call: Option<&'a Call>,
     pub outcome: Option<&'a Outcome>,
-    /// The agent's text this turn, at the stop site.
+    /// The text the site is about: the agent's text this turn at the stop
+    /// site, the operator's prompt at the prompt site.
     pub said: Option<&'a str>,
 }
 

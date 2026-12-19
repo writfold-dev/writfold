@@ -30,6 +30,11 @@ use writfold_kb::workspace::Workspace;
 /// to the operator (`escalate_asks_after`).
 pub const LIMIT: usize = 2;
 
+/// The environment option that turns the prompt lookup on: how many rows
+/// at most (#473). Off unless set; the same count the plugin's
+/// `prompt_lookup` option gives under Claude Code.
+pub const LOOKUP_OPTION: &str = "WRITFOLD_PROMPT_LOOKUP";
+
 /// Who writes the harness's ledger lines.
 pub const VIA: &str = "harness:writfold-agent";
 
@@ -48,6 +53,8 @@ pub struct CorePolicy {
     /// Rows that must survive a context cut.
     required: Vec<Injection>,
     started: bool,
+    /// The most rows a prompt's lookup injects; 0 is off (#473).
+    lookup: usize,
     /// Calls the host already loaded owed skills for.
     satisfied: BTreeSet<String>,
     /// How long each consultation took, in microseconds, by site.
@@ -103,6 +110,9 @@ impl CorePolicy {
             skill,
             required: Vec::new(),
             started: false,
+            lookup: writfold_kb::hook::prompt::limit_from(
+                std::env::var(LOOKUP_OPTION).ok().as_deref(),
+            ),
             satisfied: BTreeSet::new(),
             timings: Vec::new(),
             seen: crate::seen::Seen::default(),
@@ -337,7 +347,7 @@ impl Policy for CorePolicy {
                 (Site::Stop, _) => self.stop(asked.said),
                 (Site::PreCompact, _) => self.pre_compact(),
                 (Site::SessionEnd, _) => self.end(None),
-                (Site::PromptSubmit, _) => self.start(),
+                (Site::PromptSubmit, _) => self.prompt_site(asked.said),
                 (Site::PostCompact, _) => self.compacted(),
                 (Site::SkillLoad, Some(call)) => self.skill_load(asked.agent.0, call),
                 (_, Some(call)) => self.pre(asked.agent.0, call),
@@ -350,6 +360,7 @@ impl Policy for CorePolicy {
     }
 }
 
+mod prompt_site;
 mod skill_sites;
 #[cfg(test)]
 mod tests;
