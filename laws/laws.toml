@@ -3460,19 +3460,11 @@ theorems = ["Calculus.closed_pass_iff"]
 
 [[default]]
 key = "mode"
-where = "a pre-tool-use rule"
+where = "a pre-tool-use or a stop rule"
 open = []
 soak = ["audit"]
-passes = "every call the rule matches passes; the rule is judged and logged"
-theorems = ["Writfold.Core.Guard.effect_audit_passes"]
-
-[[default]]
-key = "mode"
-where = "a stop rule"
-open = []
-soak = ["audit"]
-passes = "the turn ends as if the rule were not there; the rule is judged and logged"
-theorems = ["Writfold.Core.StopAudit.stop_audit_never_blocks", "Writfold.Core.StopAudit.stop_audit_never_nudges"]
+passes = "every call the rule matches passes, or the turn ends as if the rule were not there; the rule is judged and logged"
+theorems = ["Writfold.Core.Guard.effect_audit_passes", "Writfold.Core.StopAudit.stop_audit_never_blocks", "Writfold.Core.StopAudit.stop_audit_never_nudges"]
 
 [[default_out]]
 theorem = "Writfold.Core.StopAudit.stop_enforce_unchanged"

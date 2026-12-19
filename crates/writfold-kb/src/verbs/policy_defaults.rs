@@ -93,16 +93,9 @@ pub const DEFAULTS: &[Permissive] = &[
     },
     Permissive {
         key: "mode",
-        place: "a pre-tool-use rule",
+        place: "a pre-tool-use or a stop rule",
         open: &[],
         soak: &["audit"],
-        passes: "every call the rule matches passes; the rule is judged and logged",
-    },
-    Permissive {
-        key: "mode",
-        place: "a stop rule",
-        open: &[],
-        soak: &["audit"],
-        passes: "the turn ends as if the rule were not there; the rule is judged and logged",
+        passes: "every call the rule matches passes, or the turn ends as if the rule were not there; the rule is judged and logged",
     },
 ];
