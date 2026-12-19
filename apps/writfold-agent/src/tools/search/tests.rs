@@ -214,3 +214,82 @@ fn the_whole_file_precheck_never_changes_what_a_line_search_finds() -> TestResul
     }
     Ok(())
 }
+
+fn git_in(at: &std::path::Path, args: &[&str]) -> TestResult {
+    Cmd::new("git")
+        .arg("-C")
+        .arg(at)
+        .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+        .args(["-c", "protocol.file.allow=always"])
+        .args(args)
+        .output()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+/// Git's list and the walk agree on every kind of entry: tracked, untracked,
+/// ignored (a file and a directory), deleted from the tree, a link, an
+/// untracked nested repository and a tracked one (a gitlink), and a root
+/// that is a subdirectory.
+#[test]
+fn the_git_list_and_the_walk_give_the_same_files_and_counts() -> TestResult {
+    let root = tree("listed")?;
+    let put = |path: &str, text: &str| -> TestResult {
+        let at = root.join(path);
+        if let Some(parent) = at.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        std::fs::write(at, text).map_err(|e| e.to_string())
+    };
+    put("untracked.txt", "TODO u\n")?;
+    put("src/new.rs", "TODO n\n")?;
+    put("out/deep/more.txt", "TODO\n")?;
+    put("tmp/keep.log", "x\n")?;
+    put("gone.txt", "TODO g\n")?;
+    git_in(&root, &["add", "gone.txt"])?;
+    git_in(&root, &["commit", "-q", "-m", "gone"])?;
+    std::fs::remove_file(root.join("gone.txt")).map_err(|e| e.to_string())?;
+    std::os::unix::fs::symlink("notes.md", root.join("link.md")).map_err(|e| e.to_string())?;
+    // An untracked nested repository, and a tracked one.
+    for name in ["nested", "sub"] {
+        put(&format!("{name}/inner.txt"), "TODO inner\n")?;
+        put(&format!("{name}/.gitignore"), "skip.txt\n")?;
+        put(&format!("{name}/skip.txt"), "TODO skip\n")?;
+        git_in(&root.join(name), &["init", "-q"])?;
+        git_in(&root.join(name), &["add", "inner.txt"])?;
+        git_in(&root.join(name), &["commit", "-q", "-m", "inner"])?;
+    }
+    git_in(&root, &["add", "sub"])?;
+    for sub in [None, Some("src"), Some("nested"), Some("sub")] {
+        let at = sub.map_or(root.clone(), |name| root.join(name));
+        let listed = walk::files(&root, &at);
+        let walked = walk::walk_files(&root, &at);
+        assert_eq!(listed, walked, "root {sub:?}");
+    }
+    let all = walk::files(&root, &root);
+    assert!(all.files.contains(&"untracked.txt".to_owned()));
+    assert!(all.files.contains(&"nested/inner.txt".to_owned()));
+    assert!(all.files.contains(&"sub/inner.txt".to_owned()));
+    assert!(
+        !all.files
+            .iter()
+            .any(|f| f == "gone.txt" || f.starts_with("out/"))
+    );
+    assert!(!all.files.iter().any(|f| f.ends_with(".log")));
+    assert!(all.unreadable >= 1, "the link");
+    assert!(all.ignored >= 2, "out/ and the log: {all:?}");
+    Ok(())
+}
+
+#[test]
+fn outside_a_git_work_tree_the_walk_is_used() -> TestResult {
+    let at = std::env::temp_dir().join(format!("writfold-search-{}-nogit", std::process::id()));
+    drop(std::fs::remove_dir_all(&at));
+    std::fs::create_dir_all(at.join("a")).map_err(|e| e.to_string())?;
+    std::fs::write(at.join("a/x.txt"), "TODO\n").map_err(|e| e.to_string())?;
+    let at = std::fs::canonicalize(&at).map_err(|e| e.to_string())?;
+    let found = walk::files(&at, &at);
+    assert_eq!(found.files, ["a/x.txt"]);
+    assert_eq!(found, walk::walk_files(&at, &at));
+    Ok(())
+}
