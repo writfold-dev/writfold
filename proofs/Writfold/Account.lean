@@ -149,12 +149,14 @@ theorem every_spec (w c : Bool) : account.every w c ⦃ r => r = everyF w c ⦄ 
   cases w <;> cases c <;> simp [everyF]
 
 /-- One counterexample refutes it, whatever was read. -/
-theorem every_counter_unmet (w : Bool) : account.every w true ⦃ r => r = .Unmet ⦄ :=
-  WP.spec_mono (every_spec w true) (fun r h => by simp [h, everyF])
+theorem every_counter_unmet (w : Bool) : account.every w true ⦃ r => r = .Unmet ⦄ := by
+  unfold account.every
+  cases w <;> simp
 
 /-- A partial universe never says every one holds. -/
-theorem every_partial_not_met (c : Bool) : account.every false c ⦃ r => r ≠ .Met ⦄ :=
-  WP.spec_mono (every_spec false c) (fun r h => by cases c <;> simp [h, everyF])
+theorem every_partial_not_met (c : Bool) : account.every false c ⦃ r => r ≠ .Met ⦄ := by
+  unfold account.every
+  cases c <;> simp
 
 /-- It is `search` with met and unmet exchanged. -/
 theorem every_dual_search (w c : Bool) : everyF w c = dualF (searchF w c) := by
