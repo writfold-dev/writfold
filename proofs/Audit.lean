@@ -49,6 +49,18 @@ def claims : List Name := [
   ``Writfold.Core.Conform.turn_stop_spec,
   ``Writfold.Core.Conform.step_implements,
   ``Writfold.Core.Conform.admit_implements,
+  -- Budgets for children (#525)
+  ``Calculus.Budget.budget_narrow,
+  ``Calculus.Budget.reserve_conserved,
+  ``Calculus.Budget.refund_once,
+  ``Calculus.Budget.spent_never_requests,
+  ``Calculus.Budget.depth_bounded,
+  ``Calculus.Budget.fanout_bounded,
+  ``Calculus.Budget.child_within_grant,
+  ``Writfold.Core.Conform.budget_none_spec,
+  ``Writfold.Core.Conform.budget_child_spec,
+  ``Writfold.Core.Conform.budget_spend_spec,
+  ``Writfold.Core.Conform.budget_refund_spec,
   -- Several calls in one model step (#523)
   ``Calculus.Batch.reject_identity,
   ``Calculus.Batch.dispatch_needs_pass,

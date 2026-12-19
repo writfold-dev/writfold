@@ -1,0 +1,142 @@
+//! Budgets for children (#525, `proofs/Calculus/Budget.lean`). A child gets
+//! a budget and can never spend more than its parent had left: model
+//! requests (fuel) are reserved out of the parent's at the spawn and
+//! returned once at the child's end, spawn depth shrinks by one at every
+//! spawn, and live children are bounded.
+//!
+//! Laws (each a theorem in `Calculus.Budget`, linked by `*_implements`):
+//! - `budget_narrow`: a child's fuel is at most what was asked and at most
+//!   what its parent had left; its depth is one less than its parent's.
+//! - `reserve_conserved`: the parent's fuel plus its reservations never
+//!   exceed what it held before a spawn.
+//! - `refund_once`: a child's unspent fuel returns exactly once, at its end.
+//! - `spent_never_requests`: with no fuel left, `spend` refuses.
+//! - `depth_bounded`, `fanout_bounded`: a spawn at depth zero, or with the
+//!   live-children limit reached, is refused.
+
+/// Model requests a child gets when nothing else is asked (owner, 18 December 2026).
+pub const DEFAULT_FUEL: u64 = 20;
+/// How deep spawns may nest below the root.
+pub const DEFAULT_DEPTH: u8 = 2;
+/// How many children one agent may have live at once.
+pub const DEFAULT_LIVE: u8 = 8;
+
+/// One agent's budget.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Budget {
+    /// Model requests left.
+    pub fuel: u64,
+    /// What was reserved for it at its spawn (its fuel never exceeds it).
+    pub granted: u64,
+    /// Fuel reserved out of `fuel` for its live children.
+    pub reserved: u64,
+    /// How many more levels of children it may have.
+    pub depth: u8,
+    /// Its live children.
+    pub live: u8,
+    /// Its reservation is still held by its parent.
+    pub open: bool,
+}
+
+/// A spawn's answer.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Verdict {
+    Granted,
+    /// The parent is at depth zero.
+    NoDepth,
+    /// The parent already has the most live children.
+    Full,
+    /// Reserving would overflow the parent's account.
+    Overflow,
+}
+
+/// A root's budget.
+pub fn root(fuel: u64, depth: u8) -> Budget {
+    Budget {
+        fuel,
+        granted: fuel,
+        reserved: 0,
+        depth,
+        live: 0,
+        open: false,
+    }
+}
+
+/// The budget of no agent, given to a refused spawn.
+fn none() -> Budget {
+    root(0, 0)
+}
+
+/// Reserve a child's budget out of the parent's: at most `asked` and at most
+/// what the parent has left. Returns the parent, the child and the verdict;
+/// a refusal changes nothing.
+pub fn child(parent: Budget, asked: u64, max_live: u8) -> (Budget, Budget, Verdict) {
+    if parent.depth == 0 {
+        return (parent, none(), Verdict::NoDepth);
+    }
+    if parent.live >= max_live {
+        return (parent, none(), Verdict::Full);
+    }
+    let grant = if asked < parent.fuel {
+        asked
+    } else {
+        parent.fuel
+    };
+    if grant > u64::MAX - parent.reserved {
+        return (parent, none(), Verdict::Overflow);
+    }
+    let held = Budget {
+        fuel: parent.fuel - grant,
+        reserved: parent.reserved + grant,
+        live: parent.live + 1,
+        ..parent
+    };
+    let kid = Budget {
+        fuel: grant,
+        granted: grant,
+        reserved: 0,
+        depth: parent.depth - 1,
+        live: 0,
+        open: true,
+    };
+    (held, kid, Verdict::Granted)
+}
+
+/// One model request: refused with no fuel left.
+pub fn spend(budget: Budget) -> (Budget, bool) {
+    if budget.fuel == 0 {
+        (budget, false)
+    } else {
+        let next = Budget {
+            fuel: budget.fuel - 1,
+            ..budget
+        };
+        (next, true)
+    }
+}
+
+/// A child ends: its unspent fuel returns to its parent and its reservation
+/// is released, once. Returns the parent, the child and whether it did.
+pub fn refund(parent: Budget, kid: Budget) -> (Budget, Budget, bool) {
+    if !kid.open || parent.live == 0 || kid.granted > parent.reserved || kid.fuel > kid.granted {
+        return (parent, kid, false);
+    }
+    if kid.fuel > u64::MAX - parent.fuel {
+        return (parent, kid, false);
+    }
+    let back = Budget {
+        fuel: parent.fuel + kid.fuel,
+        reserved: parent.reserved - kid.granted,
+        live: parent.live - 1,
+        ..parent
+    };
+    let closed = Budget {
+        fuel: 0,
+        open: false,
+        ..kid
+    };
+    (back, closed, true)
+}
+
+#[cfg(test)]
+mod tests;
