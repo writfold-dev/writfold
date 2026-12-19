@@ -8,6 +8,7 @@
 //! nothing is left to show.
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use writfold_harness_view::decide;
 use writfold_harness_view::picker::Key;
 use writfold_harness_view::picker::Mode;
 
@@ -21,9 +22,27 @@ pub struct Shared {
     /// The picker refused `m` (the root, or no one): the reader leaves the
     /// mail line it began.
     mail_refused: AtomicBool,
+    /// The decision box is open and armed: it has the keys (#551).
+    boxed: AtomicBool,
+    /// The box's focus is on its typed row: letters are text there.
+    typing: AtomicBool,
 }
 
 impl Shared {
+    /// The decision box has the keys, or not; and whether it is typing.
+    pub fn set_box(&self, keys: bool, typing: bool) {
+        self.boxed.store(keys, Ordering::Relaxed);
+        self.typing.store(typing, Ordering::Relaxed);
+    }
+
+    pub fn boxed(&self) -> bool {
+        self.boxed.load(Ordering::Relaxed)
+    }
+
+    pub fn typing(&self) -> bool {
+        self.typing.load(Ordering::Relaxed)
+    }
+
     /// Whether agent rows are shown now.
     pub fn set_rows(&self, shown: bool) {
         self.rows.store(shown, Ordering::Relaxed);
@@ -112,6 +131,36 @@ pub fn open(key: &KeyEvent) -> Option<Key> {
         (None, KeyCode::Char('m')) => Some(Key::Mail),
         (Some('c'), _) | (None, KeyCode::Esc | KeyCode::Char('q')) => Some(Key::Esc),
         (None, KeyCode::Tab) => Some(Key::Tab),
+        _ => None,
+    }
+}
+
+/// A key while the decision box has the keys. On its typed row letters,
+/// digits and brackets are text; elsewhere they are the box's keys.
+pub fn decide(key: &KeyEvent, typing: bool) -> Option<decide::Key> {
+    use decide::Key as Box;
+    if ctrl(key).is_some_and(|letter| letter == 'c') {
+        return Some(Box::Esc);
+    }
+    match key.code {
+        KeyCode::Esc => Some(Box::Esc),
+        KeyCode::Enter => Some(Box::Enter),
+        KeyCode::Up => Some(Box::Up),
+        KeyCode::Down if !typing => Some(Box::Down),
+        KeyCode::Tab => Some(Box::Tab),
+        KeyCode::Backspace => Some(Box::Backspace),
+        KeyCode::Char(letter) if typing => Some(Box::Char(letter)),
+        KeyCode::Down => Some(Box::Down),
+        KeyCode::Char('y') => Some(Box::Yes),
+        KeyCode::Char('n') => Some(Box::No),
+        KeyCode::Char('j') => Some(Box::Down),
+        KeyCode::Char('k') => Some(Box::Up),
+        KeyCode::Char('[') => Some(Box::Shorter),
+        KeyCode::Char(']') => Some(Box::Longer),
+        KeyCode::Char(digit @ '1'..='9') => digit
+            .to_digit(10)
+            .and_then(|n| u8::try_from(n).ok())
+            .map(Box::Digit),
         _ => None,
     }
 }

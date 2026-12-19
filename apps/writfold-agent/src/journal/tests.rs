@@ -113,11 +113,13 @@ fn every_kind() -> Vec<Event> {
             request: RequestId(3),
             answer: Answer::Session,
             words: 2,
+            said: Some("use git stash".into()),
         },
         Event::OperatorAnswer {
             request: RequestId(4),
             answer: Answer::Refuse,
             words: 0,
+            said: None,
         },
         Event::Revoke { approval: 1 },
         Event::Resumed,

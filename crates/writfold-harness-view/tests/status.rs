@@ -96,6 +96,17 @@ fn states() -> Vec<(&'static str, Fields, &'static str, bool, Held)> {
     ]
 }
 
+/// The state of the decision box, apart so the table stays short.
+fn decision() -> (&'static str, Fields, &'static str, bool, Held) {
+    (
+        "decide",
+        base(),
+        "tester asks to run a command",
+        false,
+        Held::Decide,
+    )
+}
+
 fn boxed(
     fields: &Fields,
     doing: &str,
@@ -132,7 +143,7 @@ fn frames(fields: &Fields, doing: &str, owed: bool, held: Held) -> String {
 fn every_state_paints_its_status_box() -> Result<(), Box<dyn std::error::Error>> {
     let bless = std::env::var_os("WRITFOLD_BLESS").is_some();
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/golden_status");
-    for (name, fields, doing, owed, held) in states() {
+    for (name, fields, doing, owed, held) in states().into_iter().chain([decision()]) {
         let got = frames(&fields, doing, owed, held);
         let file = dir.join(format!("{name}.txt"));
         if bless {

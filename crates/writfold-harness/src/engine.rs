@@ -357,7 +357,8 @@ impl Engine {
                 request,
                 answer,
                 words,
-            } => self.operator_answer(request, answer, words, &mut out),
+                said,
+            } => self.operator_answer(request, answer, (words, said), &mut out),
             Event::Revoke { approval } => self.revoke(approval, &mut out),
             Event::Resumed => self.resumed(&mut out),
         }

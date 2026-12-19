@@ -33,6 +33,7 @@ pub enum Outcome {
     Resized,
     Page(Page),
     Pick(PickKey),
+    Box(writfold_harness_view::decide::Key),
     Click {
         column: u16,
         row: u16,
@@ -47,6 +48,9 @@ pub struct Surface {
     /// The line of mail being written: it takes the prompt's place, and
     /// the draft to main waits underneath.
     mail: Option<(String, usize)>,
+    /// The decision box's rows, in the prompt's place while one is open;
+    /// the draft waits underneath and comes back (#551).
+    boxed: Option<Vec<Line>>,
 }
 
 /// Rows of `text` no wider than `width` cells, cut by character.
@@ -112,12 +116,18 @@ impl Surface {
             Input::Resize => Outcome::Resized,
             Input::Page(page) => Outcome::Page(page),
             Input::Pick(key) => Outcome::Pick(key),
+            Input::Box(key) => Outcome::Box(key),
             Input::MailDraft { text, cursor } => {
                 self.mail = Some((text.clone(), cursor.min(text.len())));
                 Outcome::Repaint
             }
             Input::Click { column, row } => Outcome::Click { column, row },
         }
+    }
+
+    /// Put the decision box in the prompt's place, or take it away.
+    pub fn set_box(&mut self, rows: Option<Vec<Line>>) {
+        self.boxed = rows;
     }
 
     /// The line of mail as written, taken: the prompt is the draft again.
@@ -139,7 +149,11 @@ impl Surface {
         let (rows, cursor) = self.chrome(room, status, agents, to);
         let top = frame.live.len();
         frame.live.extend(rows);
-        frame.cursor = Some((top.saturating_add(cursor.0), cursor.1));
+        // No cursor rests in a box: the keys are its, not the prompt's.
+        frame.cursor = self
+            .boxed
+            .is_none()
+            .then_some((top.saturating_add(cursor.0), cursor.1));
         frame
     }
 
@@ -152,6 +166,12 @@ impl Surface {
         agents: Vec<Line>,
         to: Option<&str>,
     ) -> (Vec<Line>, (usize, usize)) {
+        if let Some(boxed) = &self.boxed {
+            let mut out = boxed.clone();
+            out.extend(status);
+            out.extend(agents);
+            return (out, (0, 0));
+        }
         let (width, measure) = (room.width, room.measure);
         // `❯ To main │ ` while agent rows show; the bare `❯ ` otherwise.
         let (lead, rest) = match to {

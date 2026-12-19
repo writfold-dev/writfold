@@ -8,10 +8,14 @@ use crate::edge::{self, PASS_TIME};
 use crate::inline::Inline;
 use crate::present::{Present, Size, Step};
 use crate::terminal::Terminal;
-use std::io::{self, Stdout};
+use std::io::{self, Stdout, Write};
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 use unicode_width::UnicodeWidthChar;
-use writfold_harness::id::CallId;
+use writfold_harness::{
+    event::{Closure, View},
+    id::{AgentId, CallId, RequestId},
+};
 use writfold_harness_view::{clock::Cause, scene::Scene, status::Fields};
 
 fn place() -> Fields {
@@ -46,7 +50,57 @@ fn catch_up(scene: &mut Scene, call: &mut CallId, applied: u64, now: u64, mix: M
     ms
 }
 
-fn drive(term: &Terminal, screen: &mut Inline<Stdout>, seconds: u64, mix: Mix) -> io::Result<()> {
+/// The requests the decide mode raises: a plain command, a long one and
+/// one with a control character and a direction override in it.
+fn raise(scene: &mut Scene) {
+    let long = format!(
+        "cargo test -p harbor {}",
+        "--features some-long-feature ".repeat(40)
+    );
+    let subjects = [
+        "git push origin main".to_owned(),
+        long,
+        "echo \u{1b}[2J\u{202e}gnihton; ls".to_owned(),
+    ];
+    for (place, subject) in subjects.into_iter().enumerate() {
+        let plain = !subject.contains(['\u{1b}', ';']);
+        let argv = plain.then(|| subject.split(' ').map(str::to_owned).collect());
+        scene.apply(&View::Asked {
+            request: RequestId(place as u64 + 1),
+            agent: AgentId(place as u32 + 1),
+            call: CallId(900 + place as u64),
+            place,
+            tool: "shell".into(),
+            subject,
+            argv,
+        });
+    }
+}
+
+/// Write one answer where the script reads it, and close its request.
+fn record(scene: &mut Scene, log: &std::path::Path, reply: &writfold_harness_view::decide::Reply) {
+    let line = format!(
+        "{} {:?} {} {:?}\n",
+        reply.request.0, reply.answer, reply.words, reply.said
+    );
+    let written = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(log)
+        .and_then(|mut file| file.write_all(line.as_bytes()));
+    drop(written);
+    scene.apply(&View::Closed {
+        request: reply.request,
+        how: Closure::Answered,
+    });
+}
+
+fn drive(
+    term: &Terminal,
+    screen: &mut Inline<Stdout>,
+    seconds: u64,
+    (mix, decide): (Mix, Option<PathBuf>),
+) -> io::Result<()> {
     let mut scene = super::agents();
     let mut present = Present::new(place(), cells);
     if let Some(row) = term.cursor_row() {
@@ -57,10 +111,16 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>, seconds: u64, mix: Mix) -
     let (mut applied, mut call) = (0_u64, CallId(0));
     let end = seconds.saturating_mul(1_000);
     present.clock.mark(Cause::Input);
+    let mut raised = false;
     loop {
         let now = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
         if now >= end {
             return Ok(());
+        }
+        if decide.is_some() && !raised && now >= 3_000 {
+            raised = true;
+            raise(&mut scene);
+            present.clock.mark(Cause::Stream);
         }
         let before = applied;
         applied = catch_up(&mut scene, &mut call, applied, now, mix);
@@ -79,6 +139,11 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>, seconds: u64, mix: Mix) -
         if let Some(input) = edge::wait(&keys, Some(sleep)) {
             match present.input(input, screen, &scene, size)? {
                 Step::Continue | Step::Submit(_) | Step::Stop(_) | Step::Mail(..) => {}
+                Step::Answer(reply) => {
+                    if let Some(log) = &decide {
+                        record(&mut scene, log, &reply);
+                    }
+                }
                 Step::Interrupt | Step::Quit => return Ok(()),
             }
         }
@@ -86,11 +151,11 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>, seconds: u64, mix: Mix) -
 }
 
 /// Run the load live for `seconds`, then give the terminal back.
-pub fn play(seconds: u64, text: bool) -> io::Result<()> {
+pub fn play(seconds: u64, text: bool, decide: Option<PathBuf>) -> io::Result<()> {
     let term = Terminal::enter()?;
     let mut screen = Inline::new(io::stdout());
     let mix = if text { Mix::Text } else { Mix::Tool };
-    let played = drive(&term, &mut screen, seconds, mix);
+    let played = drive(&term, &mut screen, seconds, (mix, decide));
     let finished = screen.finish().map(|_| ());
     term.leave();
     played.and(finished)

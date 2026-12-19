@@ -21,6 +21,7 @@
 pub mod cache;
 pub mod clock;
 pub mod damage;
+pub mod decide;
 pub mod glyph;
 pub mod layout;
 pub mod line;

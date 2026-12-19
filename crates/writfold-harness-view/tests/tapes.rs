@@ -292,6 +292,8 @@ fn concat(parts: Vec<Vec<Step>>) -> Vec<Step> {
     tape
 }
 
+#[path = "tapes/decide.rs"]
+mod decide;
 #[path = "tapes/more.rs"]
 mod more;
 use more::other_refusals;
@@ -373,5 +375,6 @@ pub fn all() -> Vec<(&'static str, Vec<Step>)> {
     .chain(more::picker())
     .chain(more::refusals())
     .chain(more::mail())
+    .chain(decide::decisions())
     .collect()
 }

@@ -210,7 +210,7 @@ pub(crate) fn head(out: &mut Vec<Line>, glyph: (&str, Tone), text: &str, room: R
 }
 
 /// The width to lay out for and how to measure it.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct Room {
     pub width: usize,
     pub measure: Measure,

@@ -10,6 +10,7 @@ use crate::terminal::{MOUSE_OFF, MOUSE_ON};
 use std::io::{self, Write};
 use std::sync::Arc;
 use writfold_harness::id::AgentId;
+use writfold_harness_view::decide::Reply;
 use writfold_harness_view::openview;
 use writfold_harness_view::picker::{self, Action, Key as PickKey, Mode, Picker};
 use writfold_harness_view::{
@@ -20,6 +21,9 @@ use writfold_harness_view::{
     scene::Scene,
     status::{self, Fields, Held},
 };
+
+mod boxed;
+mod screens;
 
 /// How many transcript rows the live region may take above the prompt.
 pub const LIVE_ROWS: usize = 12;
@@ -35,6 +39,8 @@ pub enum Step {
     Stop(AgentId),
     /// The operator wrote this line of mail to a child.
     Mail(AgentId, String),
+    /// The operator answered the request in the box.
+    Answer(Reply),
 }
 
 /// The terminal's size as the loop last saw it.
@@ -68,6 +74,8 @@ pub struct Present {
     mouse: bool,
     /// What the input thread is told about the picker.
     pub shared: Arc<Shared>,
+    /// The decision box of the request in front (#551).
+    ask: boxed::Asking,
 }
 
 /// The least time between two pager frames caused by streams.
@@ -90,6 +98,7 @@ impl Present {
             open_chrome: 0,
             mouse: false,
             shared: Arc::default(),
+            ask: boxed::Asking::default(),
         }
     }
 
@@ -104,7 +113,9 @@ impl Present {
         self.clock.mark(Cause::Input);
         self.page_key = true;
         self.armed = false;
+        self.ask.last_input = self.ask.now;
         match self.surface.take(input) {
+            Outcome::Box(key) => Ok(self.decide_key(key, scene)),
             Outcome::Repaint => Ok(Step::Continue),
             Outcome::Submit(text) => Ok(Step::Submit(text)),
             Outcome::Interrupt => Ok(Step::Interrupt),
@@ -160,6 +171,9 @@ impl Present {
         scene: &Scene,
         size: Size,
     ) -> io::Result<Step> {
+        if let Some(step) = self.click_choice(row, screen, scene) {
+            return Ok(step);
+        }
         let hit = if self.pager.is_some() {
             // The chrome is fixed at the bottom of the alternate screen.
             usize::from(row)
@@ -241,6 +255,7 @@ impl Present {
     /// Who has the keys, for the status box's hints.
     fn held(&self, scene: &Scene, rows: bool) -> Held {
         match self.picker.mode {
+            _ if self.shared.boxed() => Held::Decide,
             _ if self.picker.confirm.is_some() => Held::Confirm,
             _ if self.picker.mailing.is_some() => Held::Mail,
             Mode::List => Held::List,
@@ -297,6 +312,7 @@ impl Present {
         if !self.clock.due(now_ms) {
             return Ok(None);
         }
+        self.ask.now = now_ms;
         let room = self.room(size);
         let roster = Self::roster(scene);
         self.shared.set_rows(!roster.is_empty());
@@ -308,6 +324,10 @@ impl Present {
         }
         let only = self.opened();
         if let Some(pager) = self.pager.take() {
+            // The pager hides the box: no key may answer what is not seen.
+            self.shared.set_box(false, false);
+            self.surface.set_box(None);
+            self.ask.choices = None;
             let recent = (self.paged_at).is_some_and(|at| now_ms.saturating_sub(at) < PAGER_MS);
             if recent && !self.page_key {
                 // Settle the clock so the loop sleeps until the next frame.
@@ -330,9 +350,16 @@ impl Present {
         let (agents, hits) = live::agent_rows_with(scene, room, focus);
         self.hits = hits;
         self.mouse(!agents.is_empty(), screen)?;
-        let chrome = (PROMPT_ROWS.saturating_add(CHROME_ROWS)).saturating_add(agents.len());
+        let boxed = self.decide(scene, room, screen)?;
+        let above = if boxed > 0 {
+            boxed.saturating_add(2)
+        } else {
+            PROMPT_ROWS.saturating_add(CHROME_ROWS)
+        };
+        let chrome = above.saturating_add(agents.len());
         let rows = LIVE_ROWS.min(size.height.saturating_sub(chrome).max(1));
         let frame = self.composer.compose(scene, room, rows);
+        self.ask.top = frame.live.len();
         let bar = self.status(scene, doing, roster.len(), room);
         let to = self.addressee(scene);
         let to = (!self.hits.is_empty()).then_some(to.as_str());
@@ -366,51 +393,6 @@ impl Present {
         }
         self.mouse = want;
         screen.raw(if want { MOUSE_ON } else { MOUSE_OFF })
-    }
-
-    /// An opened agent's screen: breadcrumb, transcript and the chrome.
-    fn open_screen<W: Write>(
-        &mut self,
-        pager: &Pager,
-        scene: &Scene,
-        agent: AgentId,
-        rows: &[Line],
-        (size, doing): (Size, &str),
-        screen: &Inline<W>,
-    ) -> String {
-        let room = self.room(size);
-        let focus = Some(agent);
-        let (agents, hits) = live::agent_rows_with(scene, room, focus);
-        self.hits = hits;
-        let name = (scene.agents.iter())
-            .find(|row| row.agent == agent)
-            .map_or("agent", |row| row.name.as_str());
-        let to = self.addressee(scene);
-        let roster = Self::roster(scene).len();
-        let rows_below = self
-            .surface
-            .chrome(
-                room,
-                self.status(scene, "", roster, room),
-                agents.clone(),
-                Some(&to),
-            )
-            .0
-            .len();
-        self.open_chrome = rows_below;
-        let page = size
-            .height
-            .saturating_sub(rows_below)
-            .saturating_sub(1)
-            .max(1);
-        let (top, end, following) = pager.window(rows.len(), page);
-        let from = top.saturating_add(1).min(end);
-        let words = openview::doing(name, (from, end, following), rows.len());
-        let crumb = openview::crumb(scene, agent, room);
-        let _ = doing;
-        let bar = self.status(scene, &words, roster, room);
-        let (below, _) = self.surface.chrome(room, bar, agents, Some(&to));
-        pager.open_screen(&crumb, rows, &below, size.height, screen.theme())
     }
 
     /// Whether the pager or the picker has the keys.

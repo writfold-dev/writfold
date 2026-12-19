@@ -1,0 +1,51 @@
+######## 100
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking
+ :aaggSSSS          dddddddd
+ |    ○ tester      Shell(git push origin main) · 3.2k tokens
+ :aa  ffmmmmmm      dddddddddddddddddddddddddddfffddddddddddd
+== replies (1 rows)
+ |request 1: Refuse, 2 words, said None
+== pager (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Shell(git push origin main)
+ :fffffffffmmSSSSS
+######## 60
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking
+ :aaggSSSS          dddddddd
+ |    ○ tester      Shell(git push origin main) · 3.2k tokens
+ :aa  ffmmmmmm      dddddddddddddddddddddddddddfffddddddddddd
+== replies (1 rows)
+ |request 1: Refuse, 2 words, said None
+== pager (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Shell(git push origin main)
+ :fffffffffmmSSSSS
+######## ascii
+== scrollback (2 rows)
+B|> push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  * main          thinking
+ :aaggSSSS          dddddddd
+ |    o tester      Shell(git push origin main) - 3.2k tokens
+ :aa  ffmmmmmm      dddddddddddddddddddddddddddfffddddddddddd
+== replies (1 rows)
+ |request 1: Refuse, 2 words, said None
+== pager (2 rows)
+B|> push it
+ :ddSSSSSSS
+ |tester | * Shell(git push origin main)
+ :fffffffffmmSSSSS

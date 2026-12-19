@@ -5,7 +5,7 @@ use super::{Block, BlockKind, Scene, block};
 use writfold_harness::{bus::Sender, event::View, id::AgentId};
 
 impl Scene {
-    fn name_of(&self, agent: AgentId) -> String {
+    pub(super) fn name_of(&self, agent: AgentId) -> String {
         (self.agents.iter())
             .find(|row| row.agent == agent)
             .map_or_else(|| format!("agent {}", agent.0), |row| row.name.clone())

@@ -59,6 +59,8 @@ pub enum Input {
     Pick(PickKey),
     /// The line of mail being written, and the cursor's byte offset in it.
     MailDraft { text: String, cursor: usize },
+    /// A key of the decision box, which has the keys while it is armed.
+    Box(writfold_harness_view::decide::Key),
     /// A press of the left mouse button, in the terminal's cells.
     Click { column: u16, row: u16 },
 }
@@ -203,6 +205,13 @@ impl Reader {
     }
 
     fn key(&mut self, key: KeyEvent) -> Vec<Input> {
+        if self.shared.boxed() {
+            let typing = self.shared.typing();
+            return pick::decide(&key, typing)
+                .map(Input::Box)
+                .into_iter()
+                .collect();
+        }
         if self.paging {
             let moved = page(&key);
             self.paging = moved != Some(Page::Close);

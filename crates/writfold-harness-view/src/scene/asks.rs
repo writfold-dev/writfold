@@ -1,0 +1,61 @@
+//! The requests to the operator the scene knows of (#551): raised and
+//! closed by the engine's views, in the engine's queue order, the first
+//! the one shown.
+use super::Scene;
+use writfold_harness::{event::View, id::AgentId, id::RequestId};
+
+/// One request waiting for the operator.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AskRow {
+    pub request: RequestId,
+    pub agent: AgentId,
+    pub tool: String,
+    /// The exact bytes of what would run.
+    pub subject: String,
+    /// The command's words when it is one plain argv.
+    pub argv: Option<Vec<String>>,
+}
+
+impl Scene {
+    /// A request was raised, or closed.
+    pub(super) fn ask_view(&mut self, view: &View) {
+        match view {
+            View::Asked {
+                request,
+                agent,
+                place,
+                tool,
+                subject,
+                argv,
+                ..
+            } => {
+                let row = AskRow {
+                    request: *request,
+                    agent: *agent,
+                    tool: tool.clone(),
+                    subject: subject.clone(),
+                    argv: argv.clone(),
+                };
+                let at = (*place).min(self.asks.len());
+                self.asks.insert(at, row);
+            }
+            View::Closed { request, .. } => self.asks.retain(|row| row.request != *request),
+            _ => {}
+        }
+    }
+
+    /// The request shown: the queue's first.
+    pub fn front(&self) -> Option<&AskRow> {
+        self.asks.first()
+    }
+
+    /// Where an agent's request stands: 0 is shown, 1 is second in line.
+    pub fn waiting_place(&self, agent: AgentId) -> Option<usize> {
+        self.asks.iter().position(|row| row.agent == agent)
+    }
+
+    /// The name an agent's rows carry.
+    pub fn name(&self, agent: AgentId) -> String {
+        self.name_of(agent)
+    }
+}

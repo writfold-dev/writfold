@@ -224,6 +224,7 @@ fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
                 other => return Err(format!("unknown answer {other:?}")),
             },
             words: usize::try_from(number(v, "words")?).map_err(|why| why.to_string())?,
+            said: optional(v, "said"),
         },
         "revoke" => Event::Revoke {
             approval: v.as_u64().ok_or("a revoke without an approval")?,

@@ -1,0 +1,191 @@
+//! The decision box's reducer: when it takes keys, what each answers, and
+//! that a command is read before it is allowed.
+use super::*;
+use writfold_harness::id::AgentId;
+
+fn ask(subject: &str, argv: Option<&[&str]>) -> AskRow {
+    AskRow {
+        request: RequestId(1),
+        agent: AgentId(1),
+        tool: "shell".into(),
+        subject: subject.into(),
+        argv: argv.map(|words| words.iter().map(|w| (*w).to_owned()).collect()),
+    }
+}
+
+fn plain() -> AskRow {
+    ask(
+        "git push upstream main",
+        Some(&["git", "push", "upstream", "main"]),
+    )
+}
+
+/// A box that has been drawn and is past its arming time.
+fn armed(row: &AskRow) -> Box {
+    let mut boxed = Box::new(row.request, row);
+    boxed.tick(1_000, true);
+    boxed.tick(1_000 + ARM_MS, false);
+    boxed.laid(1);
+    boxed
+}
+
+#[test]
+fn a_box_takes_no_key_until_300_ms_after_its_first_frame() {
+    let row = plain();
+    let mut boxed = Box::new(row.request, &row);
+    boxed.tick(5_000, false);
+    assert!(!boxed.armed(), "not drawn yet");
+    boxed.tick(5_000, true);
+    boxed.laid(1);
+    assert_eq!(boxed.key(Key::Yes, &row), None, "the first frame itself");
+    boxed.tick(5_000 + ARM_MS - 1, false);
+    assert_eq!(boxed.key(Key::Yes, &row), None);
+    boxed.tick(5_000 + ARM_MS, false);
+    assert!(boxed.key(Key::Yes, &row).is_some());
+}
+
+#[test]
+fn focus_starts_on_no_and_enter_refuses() {
+    let row = plain();
+    let mut boxed = armed(&row);
+    assert_eq!(Box::rows_of(&row)[boxed.focus], Row::No);
+    let reply = boxed.key(Key::Enter, &row);
+    assert_eq!(reply.map(|r| r.answer), Some(Answer::Refuse));
+}
+
+#[test]
+fn each_key_answers_what_the_table_says() {
+    let row = plain();
+    let answer = |key| armed(&row).key(key, &row).map(|r| (r.answer, r.said));
+    assert_eq!(answer(Key::Digit(1)), Some((Answer::Once, None)));
+    assert_eq!(answer(Key::Yes), Some((Answer::Once, None)));
+    assert_eq!(answer(Key::Digit(2)), Some((Answer::Session, None)));
+    assert_eq!(answer(Key::Digit(3)), Some((Answer::Refuse, None)));
+    assert_eq!(answer(Key::No), Some((Answer::Refuse, None)));
+    assert_eq!(answer(Key::Esc), Some((Answer::Refuse, None)));
+    assert_eq!(answer(Key::Digit(9)), None);
+    assert_eq!(answer(Key::Up), None, "moving answers nothing");
+    assert_eq!(answer(Key::Down), None);
+}
+
+#[test]
+fn a_reply_names_the_request_the_box_was_opened_on() {
+    let row = plain();
+    let mut boxed = armed(&row);
+    let other = AskRow {
+        request: RequestId(2),
+        ..plain()
+    };
+    assert_eq!(
+        boxed.key(Key::Yes, &other),
+        None,
+        "a key for another request"
+    );
+    assert_eq!(
+        boxed.key(Key::Yes, &row).map(|r| r.request),
+        Some(RequestId(1))
+    );
+}
+
+#[test]
+fn the_typed_row_takes_letters_and_digits_as_text_and_carries_them() {
+    let row = plain();
+    let mut boxed = armed(&row);
+    assert_eq!(boxed.key(Key::Tab, &row), None);
+    assert!(boxed.typing(&row));
+    for letter in "use 2 stashes".chars() {
+        assert_eq!(boxed.key(Key::Char(letter), &row), None);
+    }
+    assert_eq!(
+        boxed.key(Key::Digit(1), &row),
+        None,
+        "the edge sends a digit there as a letter"
+    );
+    boxed.key(Key::Backspace, &row);
+    let reply = boxed.key(Key::Enter, &row);
+    assert_eq!(
+        reply.map(|r| (r.answer, r.said)),
+        Some((Answer::Refuse, Some("use 2 stashe".into())))
+    );
+}
+
+#[test]
+fn a_command_that_is_not_plain_offers_no_session_answer() {
+    let row = ask("git push; rm -rf x", None);
+    assert_eq!(Box::rows_of(&row), [Row::Once, Row::No, Row::Say]);
+    let one_word = ask("ls", Some(&["ls"]));
+    assert_eq!(Box::rows_of(&one_word), [Row::Once, Row::No, Row::Say]);
+}
+
+#[test]
+fn a_session_answer_covers_two_words_and_brackets_change_it() {
+    let row = plain();
+    let mut boxed = armed(&row);
+    boxed.key(Key::Longer, &row);
+    boxed.key(Key::Longer, &row);
+    boxed.key(Key::Longer, &row);
+    let reply = boxed.key(Key::Digit(2), &row);
+    assert_eq!(
+        reply.map(|r| r.words),
+        Some(4),
+        "no more than the command has"
+    );
+    let mut boxed = armed(&row);
+    boxed.key(Key::Shorter, &row);
+    assert_eq!(
+        boxed.key(Key::Digit(2), &row).map(|r| r.words),
+        Some(FIRST_WORDS)
+    );
+}
+
+#[test]
+fn a_long_command_is_read_to_its_last_row_before_it_can_be_allowed() {
+    let long = format!("echo {}", "word ".repeat(60));
+    let row = ask(&long, None);
+    let rows = command_rows(&long, 40, |_| 1);
+    assert!(rows.len() > WINDOW);
+    let mut boxed = Box::new(row.request, &row);
+    boxed.tick(0, true);
+    boxed.tick(ARM_MS, false);
+    boxed.laid(rows.len());
+    assert!(!boxed.may_approve());
+    assert_eq!(
+        boxed.key(Key::Yes, &row),
+        None,
+        "allowing waits for the end"
+    );
+    assert_eq!(boxed.key(Key::Digit(1), &row), None);
+    assert!(boxed.key(Key::Esc, &row).is_some(), "refusing never waits");
+    let mut steps = 0;
+    while !boxed.may_approve() && steps < 100 {
+        boxed.key(Key::Down, &row);
+        steps += 1;
+    }
+    assert!(boxed.may_approve());
+    assert_eq!(
+        boxed.key(Key::Yes, &row).map(|r| r.answer),
+        Some(Answer::Once)
+    );
+}
+
+#[test]
+fn a_command_is_shown_as_bytes_with_control_characters_escaped() {
+    assert_eq!(escape("a\u{1b}[2Jb"), "a\\x1b[2Jb");
+    assert_eq!(escape("x\u{202e}y"), "x\\u{202e}y");
+    assert_eq!(escape("a\nb\tc"), "a\\nb\\tc");
+    assert_eq!(escape("plain 界"), "plain 界");
+    let rows = command_rows(&"a".repeat(25), 10, |_| 1);
+    assert_eq!(rows.join(""), "a".repeat(25), "nothing is cut");
+}
+
+#[test]
+fn a_click_focuses_and_a_second_confirms() {
+    let row = plain();
+    let mut boxed = armed(&row);
+    assert_eq!(boxed.key(Key::Click(0), &row), None);
+    assert_eq!(boxed.focus, 0);
+    assert_eq!(
+        boxed.key(Key::Click(0), &row).map(|r| r.answer),
+        Some(Answer::Once)
+    );
+}

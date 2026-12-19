@@ -70,6 +70,10 @@ struct Options {
     /// running a flooding tool.
     #[arg(long, hide = true, requires = "load_live")]
     load_text: bool,
+    /// Raise three permission requests in the load live and write each
+    /// answer to this file (the PTY script reads it).
+    #[arg(long, hide = true, requires = "load_live")]
+    load_decide: Option<std::path::PathBuf>,
     /// Drive a scripted model (no provider) through Core's policy at every
     /// site, with the `read` and `kb` tools, and print the transcript.
     #[arg(long, requires_all = ["kb", "run"])]
@@ -154,7 +158,7 @@ fn start(options: Options) -> io::Result<u8> {
         return load::print(seconds, &mut io::stdout().lock());
     }
     if let Some(seconds) = options.load_live {
-        return load::live::play(seconds, options.load_text).map(|()| 0);
+        return load::live::play(seconds, options.load_text, options.load_decide).map(|()| 0);
     }
     let (Some(root), Some(run)) = (options.kb, options.run) else {
         if options.once {

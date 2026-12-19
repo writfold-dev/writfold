@@ -213,6 +213,8 @@ pub enum Pressed {
     Scroll,
     /// A key of the picker, in the mode that shows the hint.
     Pick(Key),
+    /// A key of the decision box.
+    Choose,
 }
 
 /// One hint: the keys it names and what it says.
@@ -236,6 +238,8 @@ pub enum Held {
     Confirm,
     /// One line of mail is being written for an agent.
     Mail,
+    /// The decision box has the keys (#551).
+    Decide,
 }
 
 const fn hint(pressed: &'static [Pressed], text: &'static str) -> Hint {
@@ -278,6 +282,10 @@ pub fn hints(held: Held) -> Vec<Hint> {
                 "esc cancel: the draft to main comes back",
             ),
         ],
+        Held::Decide => vec![
+            hint(&[Pressed::Choose], "↑↓ move · enter confirm · 1-4 choose"),
+            hint(&[Pressed::Choose], "esc no"),
+        ],
         Held::Open => vec![
             hint(&[Pressed::Scroll], "↑↓ scroll"),
             hint(&[Pressed::Pick(Key::Tab)], "tab next agent"),
@@ -291,7 +299,7 @@ pub fn hints(held: Held) -> Vec<Hint> {
 /// The picker mode a held state is.
 pub fn mode_of(held: Held) -> Mode {
     match held {
-        Held::Prompt { .. } => Mode::Off,
+        Held::Prompt { .. } | Held::Decide => Mode::Off,
         Held::List | Held::Confirm | Held::Mail => Mode::List,
         Held::Open => Mode::Open,
     }

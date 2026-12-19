@@ -52,7 +52,7 @@ pub(crate) struct Approval {
 /// The words of a command, or none when it is not one plain argv: any
 /// quoting, expansion, redirection, pipe, list, glob or newline makes it
 /// more than a word list.
-fn argv(call: &Call) -> Option<Vec<String>> {
+pub fn argv(call: &Call) -> Option<Vec<String>> {
     if call.kind != Kind::Shell {
         return None;
     }
@@ -136,7 +136,7 @@ impl Engine {
             Open {
                 request,
                 agent,
-                call: held,
+                call: held.clone(),
                 consult,
                 deadline: self
                     .ask_wait_ms
@@ -148,6 +148,9 @@ impl Engine {
             agent,
             call,
             place: at,
+            tool: held.tool.clone(),
+            subject: held.subject.clone(),
+            argv: argv(&held),
         }));
         out.push(Command::Show(View::Notice {
             agent,
@@ -160,7 +163,7 @@ impl Engine {
         &mut self,
         request: RequestId,
         answer: Answer,
-        words: usize,
+        (words, said): (usize, Option<String>),
         out: &mut Vec<Command>,
     ) {
         let front = self.asks.first().map(|open| open.request.0);
@@ -180,10 +183,16 @@ impl Engine {
             self.remember(&open.call, words, out);
         }
         if !allowed {
+            let reason = match said.filter(|text| !text.trim().is_empty()) {
+                Some(text) => {
+                    format!("the operator refused it and said: {text:?} (the operator's words)")
+                }
+                None => "the operator refused it".to_owned(),
+            };
             self.refuse_call(
                 open.agent,
                 pos,
-                "the operator refused it",
+                &reason,
                 "ask the operator for another way",
                 out,
             );

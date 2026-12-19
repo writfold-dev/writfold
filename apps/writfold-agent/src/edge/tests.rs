@@ -226,6 +226,7 @@ fn pressed(what: Pressed) -> Key {
         Pressed::Pick(PickKey::Mail) => key(KeyCode::Char('m')),
         Pressed::Pick(PickKey::Send) => key(KeyCode::Enter),
         Pressed::Pick(PickKey::Cancel) => key(KeyCode::Esc),
+        Pressed::Choose => key(KeyCode::Down),
         Pressed::Pick(_) => key(KeyCode::Null),
     }
 }
@@ -237,6 +238,9 @@ fn held(held: Held) -> Reader {
     let mut reader = Reader::new(shared);
     if matches!(held, Held::List | Held::Open | Held::Confirm | Held::Mail) {
         reader.read(key(KeyCode::Down));
+    }
+    if held == Held::Decide {
+        reader.shared.set_box(true, false);
     }
     if held == Held::Open {
         reader.read(key(KeyCode::Enter));
@@ -269,6 +273,7 @@ fn every_hint_names_a_key_that_acts_in_its_state() {
         Held::Open,
         Held::Confirm,
         Held::Mail,
+        Held::Decide,
     ];
     for state in states {
         for hint in status::hints(state) {
@@ -366,4 +371,42 @@ fn m_writes_one_line_of_mail_and_esc_gives_the_draft_back() {
     reader.read(key(KeyCode::Down));
     reader.read(key(KeyCode::Char('m')));
     assert!(reader.read(key(KeyCode::Enter)).is_empty());
+}
+
+/// While the box has the keys they are the box's: letters answer or move,
+/// and on the typed row they are text.
+#[test]
+fn the_box_takes_the_keys_while_it_is_armed() {
+    use writfold_harness_view::decide::Key as Box;
+    let shared = Arc::new(Shared::default());
+    let mut reader = Reader::new(shared.clone());
+    assert!(matches!(
+        &reader.read(key(KeyCode::Char('y')))[..],
+        [Input::Draft { .. }]
+    ));
+    shared.set_box(true, false);
+    assert_eq!(
+        reader.read(key(KeyCode::Char('y'))),
+        vec![Input::Box(Box::Yes)]
+    );
+    assert_eq!(
+        reader.read(key(KeyCode::Char('3'))),
+        vec![Input::Box(Box::Digit(3))]
+    );
+    assert_eq!(reader.read(key(KeyCode::Esc)), vec![Input::Box(Box::Esc)]);
+    assert_eq!(reader.read(ctrl_key('c')), vec![Input::Box(Box::Esc)]);
+    shared.set_box(true, true);
+    assert_eq!(
+        reader.read(key(KeyCode::Char('y'))),
+        vec![Input::Box(Box::Char('y'))]
+    );
+    assert_eq!(
+        reader.read(key(KeyCode::Char('3'))),
+        vec![Input::Box(Box::Char('3'))]
+    );
+    shared.set_box(false, false);
+    assert!(matches!(
+        &reader.read(key(KeyCode::Char('y')))[..],
+        [Input::Draft { .. }]
+    ));
 }
