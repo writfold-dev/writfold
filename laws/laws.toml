@@ -476,7 +476,7 @@ why = "the counts of files a search skipped, by reason, printed in its trailer; 
 
 [[local]]
 type = "native.receipt.Found"
-why = "whether a search covers its roots, printed in the result's trailer; foundOf keeps both"
+why = "whether a search covers its roots, printed in the result's trailer; searchFoundOf keeps both"
 
 [[local]]
 type = "native.receipt.Cover"

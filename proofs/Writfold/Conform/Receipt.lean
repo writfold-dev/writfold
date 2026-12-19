@@ -59,19 +59,19 @@ theorem saw_implements (c : native.receipt.Cover) (recorded whole : Bool) :
 def skippedOf (s : native.receipt.Skipped) : Calculus.Cover.Skipped :=
   ⟨s.too_large.val, s.not_text.val, s.unreadable.val, s.ignored.val⟩
 
-def foundOf : native.receipt.Found → Calculus.Cover.Found
+def searchFoundOf : native.receipt.Found → Calculus.Cover.Found
   | .Complete => .sound
   | .Partial => .gaps
 
 theorem search_cover_implements (s : native.receipt.Skipped) (cut : U64) :
     native.receipt.search_cover s cut ⦃ f =>
-      foundOf f = Calculus.Cover.searchCover (skippedOf s) cut.val ⦄ := by
+      searchFoundOf f = Calculus.Cover.searchCover (skippedOf s) cut.val ⦄ := by
   unfold native.receipt.search_cover Calculus.Cover.searchCover
   simp only [skippedOf]
   by_cases h : s.too_large = 0#u64 ∧ s.not_text = 0#u64 ∧ s.unreadable = 0#u64 ∧
       s.ignored = 0#u64 ∧ cut = 0#u64
   · obtain ⟨h1, h2, h3, h4, h5⟩ := h
-    simp [WP.spec_ok, foundOf, h1, h2, h3, h4, h5]
+    simp [WP.spec_ok, searchFoundOf, h1, h2, h3, h4, h5]
   · have : ¬ (s.too_large.val = 0 ∧ s.not_text.val = 0 ∧ s.unreadable.val = 0 ∧
         s.ignored.val = 0 ∧ cut.val = 0) := by
       rintro ⟨h1, h2, h3, h4, h5⟩
@@ -79,11 +79,11 @@ theorem search_cover_implements (s : native.receipt.Skipped) (cut : U64) :
         UScalar.eq_of_val_eq h4, UScalar.eq_of_val_eq h5⟩
     simp only [this, ite_false]
     simp only [not_and_or] at h
-    rcases h with h | h | h | h | h <;> simp [WP.spec_ok, foundOf, h]
+    rcases h with h | h | h | h | h <;> simp [WP.spec_ok, searchFoundOf, h]
 
 theorem search_saw_implements (f : native.receipt.Found) (recorded whole : Bool) :
     native.receipt.search_saw f recorded whole ⦃ b =>
-      b = Calculus.Cover.searchSaw (foundOf f) recorded whole ⦄ := by
+      b = Calculus.Cover.searchSaw (searchFoundOf f) recorded whole ⦄ := by
   simp [native.receipt.search_saw, Calculus.Cover.searchSaw]
 
 end Writfold.Core.Conform
