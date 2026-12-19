@@ -125,3 +125,19 @@ impl Reader {
         }
     }
 }
+
+/// The words a frame adds to the reply, if it is a text frame; and whether
+/// it is a frame after which nothing is read. The live view takes its
+/// words from here, so what it paints is what [`Reader`] keeps.
+pub fn words(frame: &Frame) -> (Option<String>, bool) {
+    let Ok(value) = serde_json::from_str::<Value>(&frame.data) else {
+        return (None, false);
+    };
+    match value["type"].as_str().unwrap_or(&frame.event) {
+        "response.output_text.delta" | "response.refusal.delta" => {
+            (value["delta"].as_str().map(str::to_owned), false)
+        }
+        "response.completed" | "response.incomplete" | "response.failed" | "error" => (None, true),
+        _ => (None, false),
+    }
+}

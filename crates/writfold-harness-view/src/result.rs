@@ -175,6 +175,7 @@ mod tests {
             open: false,
             rev: 0,
             lines: 0,
+            live: false,
         }
     }
 

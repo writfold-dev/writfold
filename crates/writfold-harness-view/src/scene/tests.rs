@@ -181,3 +181,55 @@ fn the_footer_says_it_waits_for_the_operator_while_a_request_is_open() {
     });
     assert_eq!(scene.doing(main), "waiting for the operator");
 }
+
+/// Words from the wire are painted at once; the engine's text then
+/// replaces them, so the final text is the reply's however it was chunked,
+/// and a later reply of the same agent starts a new block.
+#[test]
+fn deltas_are_painted_and_replaced_by_the_text_that_follows() {
+    let main = AgentId::MAIN;
+    let delta = |text: &str| View::Delta {
+        agent: main,
+        text: text.into(),
+    };
+    for pieces in [
+        vec!["Caf", "é is", " open."],
+        vec!["Café is open."],
+        vec!["C", "a", "f"],
+    ] {
+        let mut scene = Scene::default();
+        for piece in &pieces {
+            scene.apply(&delta(piece));
+        }
+        let said: String = pieces.concat();
+        let body = |scene: &Scene| scene.blocks.last().map(|b| b.body.clone());
+        assert_eq!(body(&scene), Some(said.clone()), "painted as it arrives");
+        scene.apply(&View::Text {
+            agent: main,
+            text: "Café is open.".into(),
+        });
+        assert_eq!(body(&scene), Some("Café is open.".into()), "then the reply");
+        assert_eq!(scene.blocks.len(), 1);
+        assert!(scene.blocks.last().is_some_and(|b| !b.live));
+    }
+    // Two agents stream at once without mixing.
+    let (a, b) = (AgentId(1), AgentId(2));
+    let mut scene = Scene::default();
+    for (agent, text) in [(a, "one "), (b, "two "), (a, "more")] {
+        scene.apply(&View::Delta {
+            agent,
+            text: text.into(),
+        });
+    }
+    let of = |agent| {
+        scene
+            .blocks
+            .iter()
+            .find(|block| block.agent == agent)
+            .map(|block| block.body.clone())
+    };
+    assert_eq!(
+        (of(a), of(b)),
+        (Some("one more".into()), Some("two ".into()))
+    );
+}

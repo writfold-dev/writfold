@@ -4,6 +4,7 @@
 mod adapter;
 mod adversarial;
 mod compact;
+mod live;
 mod loopback;
 mod parallel;
 mod schema;

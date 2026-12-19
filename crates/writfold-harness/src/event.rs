@@ -369,6 +369,15 @@ pub enum View {
         agent: AgentId,
         text: String,
     },
+    /// Words of the model's reply as they arrive on the wire. A host-side
+    /// view only: the engine never emits it, no journal holds it, and the
+    /// engine still gets one `ModelText` per step. The `Text` that follows
+    /// carries the same words and replaces them where they were painted,
+    /// so nothing depends on how the stream was chunked.
+    Delta {
+        agent: AgentId,
+        text: String,
+    },
     CallStarted {
         agent: AgentId,
         call: CallId,

@@ -1,0 +1,96 @@
+######## 100
+== scrollback (2 rows)
+B|❯ go
+ :ddSS
+ |
+== live (3 rows)
+ |● spawning
+ :aa
+ |  ● main          writing
+ :aaggSSSS          ddddddd
+ |    ○ tester      writing · 3.2k tokens
+ :aa  ffmmmmmm      dddddddfffddddddddddd
+== opened (6 rows)
+ |main › tester · writing
+ :ddddfffmmmmmmfffddddddd
+ |● Checking the override path
+ :aa
+ |╭─ auto · 2 agents
+ :fffddddfffdddddddd
+ |╰─ » tester · rows 1–1 of 1, following · ↑↓ scroll · tab next agent · ctrl+t next child · m mail
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ● main          writing
+ :aaggSSSS          ddddddd
+F|❯   ○ tester      writing · 3.2k tokens
+ :aa  ffmmmmmm      dddddddfffddddddddddd
+== pager (3 rows)
+B|❯ go
+ :ddSS
+ |● spawning
+ :aa
+ |tester │ ● Checking the override path
+ :fffffffffaa
+######## 60
+== scrollback (2 rows)
+B|❯ go
+ :ddSS
+ |
+== live (3 rows)
+ |● spawning
+ :aa
+ |  ● main          writing
+ :aaggSSSS          ddddddd
+ |    ○ tester      writing · 3.2k tokens
+ :aa  ffmmmmmm      dddddddfffddddddddddd
+== opened (6 rows)
+ |main › tester · writing
+ :ddddfffmmmmmmfffddddddd
+ |● Checking the override path
+ :aa
+ |╭─ auto · 2 agents
+ :fffddddfffdddddddd
+ |╰─ » tester · rows 1–1 of 1, following · ↑↓ scroll
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddd
+ |  ● main          writing
+ :aaggSSSS          ddddddd
+F|❯   ○ tester      writing · 3.2k tokens
+ :aa  ffmmmmmm      dddddddfffddddddddddd
+== pager (3 rows)
+B|❯ go
+ :ddSS
+ |● spawning
+ :aa
+ |tester │ ● Checking the override path
+ :fffffffffaa
+######## ascii
+== scrollback (2 rows)
+B|> go
+ :ddSS
+ |
+== live (3 rows)
+ |* spawning
+ :aa
+ |  * main          writing
+ :aaggSSSS          ddddddd
+ |    o tester      writing - 3.2k tokens
+ :aa  ffmmmmmm      dddddddfffddddddddddd
+== opened (6 rows)
+ |main > tester - writing
+ :ddddfffmmmmmmfffddddddd
+ |* Checking the override path
+ :aa
+ |+- auto - 2 agents
+ :fffddddfffdddddddd
+ |+- > tester - rows 1-1 of 1, following - up/down scroll - tab next agent - ctrl+t next child
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  * main          writing
+ :aaggSSSS          ddddddd
+F|>   o tester      writing - 3.2k tokens
+ :aa  ffmmmmmm      dddddddfffddddddddddd
+== pager (3 rows)
+B|> go
+ :ddSS
+ |* spawning
+ :aa
+ |tester | * Checking the override path
+ :fffffffffaa

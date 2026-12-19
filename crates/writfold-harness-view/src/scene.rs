@@ -62,6 +62,9 @@ pub struct Block {
     /// How many output lines the body holds, kept as they stream so a
     /// layout never has to count them.
     pub lines: usize,
+    /// Text painted from the wire (`View::Delta`) that the engine's own
+    /// `View::Text` has not yet replaced.
+    pub live: bool,
 }
 
 /// One agent's status row.
@@ -146,6 +149,7 @@ fn block(agent: AgentId, kind: BlockKind, head: String, open: bool) -> Block {
         open,
         rev: 0,
         lines: 0,
+        live: false,
     }
 }
 
@@ -183,6 +187,28 @@ impl Scene {
             .find(|block| block.call == Some(call))
     }
 
+    /// Words from the wire: painted now, replaced by the engine's text.
+    fn delta(&mut self, agent: AgentId, text: &str) {
+        let open = self
+            .blocks
+            .iter_mut()
+            .rev()
+            .find(|block| block.agent == agent && block.kind == BlockKind::Text && block.open);
+        match open {
+            Some(block) if block.live => {
+                block.body.push_str(text);
+                block.rev = block.rev.wrapping_add(1);
+            }
+            _ => {
+                let mut fresh = block(agent, BlockKind::Text, String::new(), true);
+                fresh.body = text.to_owned();
+                fresh.live = true;
+                self.push(fresh);
+            }
+        }
+        self.status(agent, "writing".to_owned(), true);
+    }
+
     fn text(&mut self, agent: AgentId, text: &str) {
         let streaming = self
             .blocks
@@ -190,6 +216,12 @@ impl Scene {
             .rev()
             .find(|block| block.agent == agent && block.kind == BlockKind::Text && block.open);
         match streaming {
+            Some(block) if block.live => {
+                // What was painted from the wire gives way to the reply.
+                block.body = text.to_owned();
+                block.live = false;
+                block.rev = block.rev.wrapping_add(1);
+            }
             Some(block) => {
                 block.body.push_str(text);
                 block.rev = block.rev.wrapping_add(1);
@@ -381,6 +413,7 @@ impl Scene {
                 self.status(*agent, "thinking".to_owned(), true);
             }
             View::Text { agent, text } => self.text(*agent, text),
+            View::Delta { agent, text } => self.delta(*agent, text),
             View::CallStarted {
                 agent,
                 call,
