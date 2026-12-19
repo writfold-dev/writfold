@@ -52,7 +52,7 @@ and `proofs/Calculus/Admit.lean` and their links in
 | `native::effect::{record, reserve, recover}` | one admitted permit → one dispatch plan; a restart never dispatches again | in review under #452; kept, and composed under `turn::step` |
 | `native::splice::apply` | `(bytes, before, after, read, generation) → bytes or refusal` | proved, not wired ([effect kernels](2026-12-18-harness-effect-kernels.md), #455) |
 | `native::grants`, `native::run`, `native::receipt` | a child's grants; a command's admission and attribution; a read result's coverage | proved; `receipt` wired in `read` (#468), the others not wired ([effect kernels](2026-12-18-harness-effect-kernels.md), #478, #456, #468) |
-| `guard::checkpoint::checkpoint_fresh` | `(ledger read, lines since the cut) → Fact` | proved (#474); not yet a requirement word in rule files |
+| `guard::checkpoint::checkpoint_fresh` | `(ledger read, lines since the cut) → Fact` | proved (#474) and wired: the requirement word `checkpoint.fresh` (`guard/require/checkpoint.rs` classifies the ledger lines; tested) |
 | `native::policy::judge` | `(pin, KB posture, site basis) → Decision` | proved and wired (#483) |
 | `native::policy::escalate` | `(decision, refusal kind, times refused, limit) → Decision` | proved and wired (#483); a rule's deny never escalates (`deny_rule_never_escalates`) |
 | `native::policy::prerequisite` | `(fact, satisfiable, satisfied, once) → Prereq` | proved and wired for `saw:skill:` (#466); `once` is `true` |

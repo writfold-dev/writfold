@@ -16,12 +16,13 @@ pub const SCHEMA: &str = "writfold-guard-rule/1";
 pub const DIR: &str = ".writfold/guards";
 /// The requirement names a rule may use; `gate:<id>` names one gate, and
 /// `saw:<kind>:<pattern>` an event the harness reported this session.
-pub const REQUIREMENTS: [&str; 15] = [
+pub const REQUIREMENTS: [&str; 16] = [
     "run.current",
     "invocation.prepared:<profile>",
     "never",
     "kb.published",
     "gates.met",
+    "checkpoint.fresh",
     "gate:<id>",
     "step.met",
     "step.settled",
@@ -98,6 +99,9 @@ pub enum Require {
     GatesMet,
     /// This gate is met.
     Gate(String),
+    /// A checkpoint covers every write and shell call this session
+    /// recorded since the context was last cut (#474).
+    CheckpointFresh,
     /// The plan's current step owes nothing.
     StepMet,
     /// `step.met`, or the current step is a spent loop (#79).
@@ -129,6 +133,7 @@ impl Require {
             Require::Never => "never".into(),
             Require::Prepared(p) => format!("invocation.prepared:{p}"),
             Require::GatesMet => "gates.met".into(),
+            Require::CheckpointFresh => "checkpoint.fresh".into(),
             Require::StepMet => "step.met".into(),
             Require::StepSettled => "step.settled".into(),
             Require::PlanFresh => "plan.fresh".into(),
@@ -144,6 +149,7 @@ impl Require {
             "kb.published" => Some(Require::Published),
             "never" => Some(Require::Never),
             "gates.met" => Some(Require::GatesMet),
+            "checkpoint.fresh" => Some(Require::CheckpointFresh),
             "step.met" => Some(Require::StepMet),
             "step.settled" => Some(Require::StepSettled),
             "plan.fresh" => Some(Require::PlanFresh),

@@ -223,7 +223,9 @@ fn need_of(require: &Require) -> Need {
         Require::StepMet | Require::StepSettled => Need::Step,
         Require::PlanFresh => Need::Fresh,
         Require::Saw(..) => Need::Saw,
-        Require::Published | Require::Never | Require::Prepared(_) => Need::Nothing,
+        Require::Published | Require::Never | Require::Prepared(_) | Require::CheckpointFresh => {
+            Need::Nothing
+        }
     }
 }
 

@@ -3,7 +3,7 @@
 //! is used unjudged. PostToolUse is registered for every tool, so a tool
 //! that appears after a call but never before one is a tool no guard saw.
 //!
-//! `<KB Git directory>/writfold/sessions/<session>.seen`, local and never
+//! `<KB Git directory>/writfold/seen/<session>.seen`, local and never
 //! committed, one `pre <tool>` or `post <tool>` line per call, appended
 //! with one `write`. Nothing but the tool's name is kept. Written only
 //! where guard rules apply (a KB without them is not slowed down).
@@ -14,6 +14,10 @@ use std::io::Write as _;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 
+/// The directory of marks, under `<KB Git directory>/writfold/` (not the
+/// ledgers' own: a session with no `saw:` rule has no ledger).
+pub const DIR: &str = "seen";
+
 /// The most of the file that is read.
 const CAP: u64 = 4 * 1024 * 1024;
 
@@ -22,7 +26,7 @@ fn path(ws: &Workspace, session: &str) -> Option<PathBuf> {
     ws.repo.as_ref().map(|r| {
         r.git_dir
             .join("writfold")
-            .join(super::ledger::DIR)
+            .join(DIR)
             .join(format!("{id}.seen"))
     })
 }

@@ -217,6 +217,7 @@ description = "commit only when the run's gates are met"
 | `kb.published` | every KB record of this clone is on the upstream its branch tracks, as last fetched or pushed (built in v0.6.0-dev.38, [#243](https://github.com/writfold-dev/writfold/issues/243)): no uncommitted file under the KB root (modified, added, deleted or untracked) and no commit ahead of the upstream. A branch that tracks no upstream is unmet (`push it (git push -u)`); a detached `HEAD`, a branch with no commit, or Git that cannot be read is unknown (`cannot tell`), never met. Files Git ignores and stashes are left out. Local refs only: nothing is fetched. The refusal carries the counts: `KB has 2 commits not on origin/main and 3 uncommitted files (1 run directory never committed); commit and push them (git push)`. The fact is the proved `published_fact` (law U). Writfold never commits or pushes for you |
 | `step.met` | the plan's current step owes nothing (met with no plan, or when every step is closed). Its deliveries are judged with its gates (built in v0.6.0-dev.1): `step deliver owes deliver:pr-comment [open]; next: writfold kb deliver prepare --mode pr-comment --from FILE` |
 | `step.settled` | `step.met`, or the current step is a **spent loop** (built in v0.6.0-dev.15, [#79](https://github.com/writfold-dev/writfold/issues/79)): every round used without meeting its gates, so the session has nothing left there but to report. A Stop rule on it keeps a session going round a loop (its text names `writfold kb plan again`) and goes quiet when the loop is spent, where `step.met` would keep nudging. An unread plan is never settled |
+| `checkpoint.fresh` | (built in v0.6.0-dev.81, [#474](https://github.com/writfold-dev/writfold/issues/474)) a checkpoint covers every write and shell call (a commit, a push and a post are shell calls) the session's ledger holds since the context was last cut, by any actor. A line whose every simple command is `writfold kb checkpoint` is a checkpoint; a command cut at 200 characters counts as an effect. Met when no write or shell line follows the last checkpoint line, or there is none. **Unknown** (a refusal, never a pass) when the ledger was not read whole, no session is known, or the harness does not report both file writes and shell commands. The refusal says how many calls are not covered and ends `next: writfold kb checkpoint`. Writing such a rule makes the hooks record the ledger, as `saw:` does. Judged by the proved `checkpoint_fresh` (`fresh_iff`, `fresh_unknown_unless_whole`). Under Claude Code it is usable in `stop` and `pre-tool-use` rules; a context cut is not a guard site there (the harness's pre-compact site is its own) |
 | `plan.fresh` | every done step still holds, including spliced steps but not earlier loop rounds ([#377](https://github.com/writfold-dev/writfold/issues/377), [RFC](../rfcs/2026-12-05-plan-fresh.md)). Checks each step's gates under their `accept` policies, its own run-record window, its bound deliveries and the [premises](run-graph.md#premises-the-records-a-step-relies-on) it recorded, including any adoption in force. Skipped, current and later steps are not counted. A run with no plan or nothing done meets it. Not a `close_requires` word |
 
 What a session with no run, and a run with no plan, get from each requirement:
@@ -229,6 +230,7 @@ What a session with no run, and a run with no plan, get from each requirement:
 | `step.met` | unmet | met |
 | `step.settled` | unmet | met |
 | `plan.fresh` | unknown (a refusal) | met |
+| `checkpoint.fresh` | met when the ledger holds no effect | met when the ledger holds no effect |
 | `kb.published` | judged (it is about the clone, not the run) | judged |
 
 | `saw:shell:<words>` | the session's ledger holds, since the context was last cut and by this actor, a shell command those words name as a `commands` rule would (built in v0.6.0-dev.34, [#186](https://github.com/writfold-dev/writfold/issues/186); [below](#what-the-harness-reported-saw)) |
@@ -875,7 +877,7 @@ Core is whole without the harness: the same rule files apply under Claude Code's
 
 ### Tools no guard saw
 
-Under Claude Code the PreToolUse matcher names the tools a guard is shown. PostToolUse is registered for every tool. Where guard rules apply, both hooks append the tool's name (nothing else) to `<KB Git directory>/writfold/sessions/<session>.seen`, and `writfold kb check` lists any tool that appears after a call but never before one, in an area `hooks`:
+Under Claude Code the PreToolUse matcher names the tools a guard is shown. PostToolUse is registered for every tool. Where guard rules apply, both hooks append the tool's name (nothing else) to `<KB Git directory>/writfold/seen/<session>.seen`, and `writfold kb check` lists any tool that appears after a call but never before one, in an area `hooks`:
 
 ```text
 check hooks [attention] tools no guard hook saw: WebFetch !attention
