@@ -20,9 +20,27 @@ printf '{"exit":%s,"outcome":"%s","stand_in":true}\n' "$code" "$outcome" > "$out
 
 body() { printf 'Up to ten exports per day.\n'; }
 digest=$(body | sha256sum | cut -d' ' -f1)
-key=$(printf 'web:example.invalid/limits' | sha256sum | cut -d' ' -f1)
-mkdir -p "$store/blobs" "$store/snapshots/$key"
-if [ ! -f "$store/blobs/$digest" ]; then body > "$store/blobs/$digest"; fi
-stamp=$(date -u +%Y%m%dT%H%M%SZ)
-printf '{"sha256":"%s","url":"https://example.invalid/limits"}\n' "$digest" \
-    > "$store/snapshots/$key/$stamp-$(printf '%.12s' "$digest").json"
+size=$(body | wc -c | tr -d ' ')
+taken=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+dir=$store/snapshots/$(date -u +%Y-%m-%d)-web-example-invalid-limits-$(printf '%.8s' "$digest")
+mkdir -p "$dir"
+body > "$dir/body.txt"
+# The record writfold-snapshot/1 describes, with the keys sorted as the shared
+# type writes them; a test parses it with that type.
+cat > "$dir/body.txt.snapshot.json" <<EOF
+{
+  "by": "writfold-crawl stand-in",
+  "bytes": $size,
+  "file": "body.txt",
+  "for": null,
+  "locator": "https://example.invalid/limits",
+  "note": null,
+  "revision": null,
+  "run": null,
+  "schema": "writfold-snapshot/1",
+  "sha256": "$digest",
+  "source": "web",
+  "status": "ok",
+  "taken": "$taken"
+}
+EOF

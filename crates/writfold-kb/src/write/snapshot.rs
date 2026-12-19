@@ -131,6 +131,14 @@ fn head(
     Ok((commit, Some(id.as_str().to_owned()), held))
 }
 
+/// The record beside `file` (`<file>.snapshot.json`), when it names the
+/// file's own bytes.
+pub(super) fn beside(file: &str) -> Option<Record> {
+    let bytes = std::fs::read(file).ok()?;
+    let record = Record::parse(&std::fs::read(format!("{file}{SUFFIX}")).ok()?)?;
+    (record.sha256 == super::atomic::digest(&bytes)).then_some(record)
+}
+
 /// One snapshot as found on this machine.
 struct Found<'a> {
     store: Option<&'a Store>,
@@ -140,6 +148,8 @@ struct Found<'a> {
     copied: bool,
     bytes: Vec<u8>,
     sha: String,
+    /// The record beside the file as it was handed over, kept as written.
+    record: Option<Record>,
 }
 
 fn find<'a>(
@@ -180,6 +190,7 @@ fn find<'a>(
         copied,
         bytes,
         sha,
+        record: beside(file),
     })
 }
 
@@ -291,7 +302,10 @@ fn stage(o: &Observation, f: &Found<'_>, again: &str) -> Result<KbError> {
     let prov = format!("{}{SUFFIX}", f.rel);
     create(
         &tree.join(&prov),
-        &record(o, &base, &f.sha, f.bytes.len()).to_bytes(),
+        &f.record
+            .clone()
+            .unwrap_or_else(|| record(o, &base, &f.sha, f.bytes.len()))
+            .to_bytes(),
     )?;
     let add = match (f.copied, Path::new(&f.rel).parent()) {
         (true, Some(dir)) => vec![dir.to_string_lossy().into_owned()],

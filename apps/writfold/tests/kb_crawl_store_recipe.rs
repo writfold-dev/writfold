@@ -64,7 +64,7 @@ fn a_fresh_crawl_store_pin_does_not_revive_an_expired_source() -> Result {
         "{aged}"
     );
     assert!(
-        aged.contains("found fresh: code:crawl-store:crawl/blobs/"),
+        aged.contains("found fresh: code:crawl-store:crawl/snapshots/"),
         "{aged}"
     );
     assert!(aged.contains("checked=2 stale=1 unverifiable=0"), "{aged}");

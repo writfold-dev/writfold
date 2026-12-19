@@ -17,7 +17,10 @@ use crate::{Request, write::atomic::digest};
 use std::path::Path;
 use writfold_domain::GitObjectId;
 use writfold_runtime::git::GitExecutable;
-use writfold_sources::citations::{CodeFields, Lines, Spanned, code_token, seen};
+use writfold_sources::citations::{
+    CodeFields, Lines, Spanned, code_token, seen, seen_of, source_token,
+};
+use writfold_sources::snapshot::{SUFFIX, Snapshot as Record};
 
 pub use super::span::{Span, blobs, spans};
 
@@ -168,17 +171,23 @@ pub fn make(
         dirty: pin.dirty.as_deref(),
     })?;
     let (a, b) = (make.first, make.last);
+    let mut rows = vec![Row {
+        kind: "cite",
+        id: format!("code:{name}:{path}:{a}-{b}"),
+        text,
+        ..Row::default()
+    }];
+    let mut notes = vec![format!(
+        "cites {name}@{}:{path}:{a}-{b}",
+        &pin.rev.as_str()[..12]
+    )];
+    if let Some(row) = pair_row(&git, &git_dir, pin.rev.as_str(), path, now)? {
+        rows.push(row);
+        notes.push(PAIR_NOTE.to_owned());
+    }
     let answer = Answer {
-        rows: vec![Row {
-            kind: "cite",
-            id: format!("code:{name}:{path}:{a}-{b}"),
-            text,
-            ..Row::default()
-        }],
-        notes: vec![format!(
-            "cites {name}@{}:{path}:{a}-{b}",
-            &pin.rev.as_str()[..12]
-        )],
+        rows,
+        notes,
         ..Answer::default()
     };
     let frame = Frame {
@@ -189,6 +198,47 @@ pub fn make(
         json: request.json,
     };
     session.emit(&answer, &frame)
+}
+
+const PAIR_NOTE: &str =
+    "pair: the source citation and the copy; the copy never revives an expired source";
+
+/// The page citation for a copy with a snapshot record: the second half of
+/// the pair, at the time the page was fetched.
+fn pair_row(
+    git: &GitExecutable<'_>,
+    git_dir: &Path,
+    rev: &str,
+    path: &str,
+    now: i64,
+) -> Result<Option<Row>> {
+    let Some(record) = record_at(git, git_dir, rev, path)? else {
+        return Ok(None);
+    };
+    let at = seen_of(&record.taken).unwrap_or_else(|| seen(now));
+    Ok(Some(Row {
+        kind: "cite",
+        id: format!("{}:{}", record.source, record.locator),
+        text: source_token(&record.source, &record.locator, &at, None)?,
+        ..Row::default()
+    }))
+}
+
+/// The snapshot record committed beside `path` at `rev`, when it names the
+/// bytes committed at `path`.
+fn record_at(
+    git: &GitExecutable<'_>,
+    git_dir: &Path,
+    rev: &str,
+    path: &str,
+) -> Result<Option<Record>> {
+    let prov = format!("{path}{SUFFIX}");
+    let mut read = blobs(git, git_dir, rev, &[path, &prov])?.into_iter();
+    let (file, record) = (read.next().flatten(), read.next().flatten());
+    let (Some((_, file)), Some((_, record))) = (file, record) else {
+        return Ok(None);
+    };
+    Ok(Record::parse(&record).filter(|r| r.sha256 == digest(&file)))
 }
 
 /// `Some(<12 hex of the work-tree bytes>)` when the work-tree file differs
