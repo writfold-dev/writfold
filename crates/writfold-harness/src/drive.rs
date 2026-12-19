@@ -6,7 +6,7 @@
 //! the engine; the engine cannot tell the difference.
 use crate::{
     engine::Engine,
-    event::{Command, Event, View},
+    event::{Command, Event, View, Wanted},
     port::{Asked, Journal, Model, ModelStep, Policy, Tools},
     tool::{Call, Coverage, Outcome, Receipt, Status},
 };
@@ -125,25 +125,47 @@ impl Driver {
                 });
             }
             Command::Request { agent, released } => {
-                for step in ports.model.next(agent, &released) {
-                    self.push(match step {
-                        ModelStep::Text(text) => Event::ModelText { agent, text },
+                let steps = ports.model.next(agent, &released);
+                // A failed response runs no call; the calls of one
+                // response are one step, in the order written (#523).
+                let failed = steps
+                    .iter()
+                    .any(|step| matches!(step, ModelStep::Failed(_)));
+                let mut wanted = Vec::new();
+                let mut at = None;
+                for step in steps {
+                    match step {
                         ModelStep::Call {
                             tool,
                             kind,
                             subject,
                             args,
-                        } => Event::ModelCall {
+                        } if !failed => {
+                            at.get_or_insert(self.queue.len());
+                            wanted.push(Wanted {
+                                tool,
+                                kind,
+                                subject,
+                                args,
+                            });
+                        }
+                        ModelStep::Call { .. } => {}
+                        ModelStep::Text(text) => self.push(Event::ModelText { agent, text }),
+                        ModelStep::Usage(tokens) => self.push(Event::ModelUsage { agent, tokens }),
+                        ModelStep::Failed(reason) => {
+                            self.push(Event::ModelFailed { agent, reason })
+                        }
+                        ModelStep::Done => self.push(Event::ModelDone { agent }),
+                    }
+                }
+                if let Some(at) = at {
+                    self.queue.insert(
+                        at,
+                        Event::ModelCalls {
                             agent,
-                            tool,
-                            kind,
-                            subject,
-                            args,
+                            calls: wanted,
                         },
-                        ModelStep::Usage(tokens) => Event::ModelUsage { agent, tokens },
-                        ModelStep::Failed(reason) => Event::ModelFailed { agent, reason },
-                        ModelStep::Done => Event::ModelDone { agent },
-                    });
+                    );
                 }
             }
             Command::Dispatch { permit } => self.run(permit.call(), ports),

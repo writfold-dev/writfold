@@ -4,6 +4,7 @@
 use super::*;
 use writfold_core::{extent::Lines, guard::Decision};
 use writfold_harness::{
+    event::Wanted,
     id::{AgentId, Consult},
     site::{Injection, Parts, Site, Verdict},
     tool::{Coverage, Kind, Outcome, Receipt, Status},
@@ -71,6 +72,23 @@ fn every_kind() -> Vec<Event> {
             kind: Kind::Read,
             subject: "src/main.rs".into(),
             args: "L1".into(),
+        },
+        Event::ModelCalls {
+            agent,
+            calls: vec![
+                Wanted {
+                    tool: "read".into(),
+                    kind: Kind::Read,
+                    subject: "a.rs".into(),
+                    args: String::new(),
+                },
+                Wanted {
+                    tool: "spawn".into(),
+                    kind: Kind::Spawn,
+                    subject: "reviewer".into(),
+                    args: "review it".into(),
+                },
+            ],
         },
         Event::ModelUsage { agent, tokens: 42 },
         Event::ModelFailed {

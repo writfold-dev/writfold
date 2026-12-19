@@ -65,10 +65,10 @@ row is proved or checked. Each row names its issue.
 
 | Kernel | Inputs → output | Issue |
 |---|---|---|
-| `native::batch::step` (proved, #523: `Calculus.Batch`, `Conform.Batch`), over `native::turn::step` | `(Batch, Input, limit) → (Batch, Output)`: a bounded batch of positions, each moved by `turn::step` itself, released in position order; not yet wired into the engine | #523 |
+| `native::batch::step` (proved, #523: `Calculus.Batch`, `Conform.Batch`), over `native::turn::step` | `(Batch, Input, limit) → (Batch, Output)`: a bounded batch of positions, each moved by `turn::step` itself, released in position order; wired into the engine (`engine/calls.rs`): one model response's calls are one step | #523 |
 | `native::admit` with grants | site decisions, the agent's `Grants`, the call's `Effect` → `Decision` | #478 |
 | `native::grants::effect_of` | `(kind, kb verb class) → Effect`, total | #478 |
-| `native::budget::{child, spend, refund}` | `(parent left, asked) → child budget`; one request debits one unit | #525 |
+| `native::budget::{child, spend, refund}` | `(parent left, asked) → child budget`; one request debits one unit; wired into the engine: a spawn asks `child`, each request `spend`s, a child's end `refund`s | #525 |
 | `native::fleet::{admit, adopt}` | `(parent, asked, live writers) → Start / Refused`; `(child commit, base, tree now) → Adopt / Refused` | #526 |
 | `native::mail::route` | `(address, live agents) → one agent / Refused` | #528 |
 | `native::receipt::report` | `(how the child ended, lines, limit) → Cover` | #527 |
@@ -103,7 +103,8 @@ Mutants that must break them are listed in each issue.
 |---|---|---|
 | `spec/HarnessFleet.tla` (new) | A root, three children started by one step, a grandchild, an operator who interrupts the root or stops one child, a crash and resume. `NoOrphan`, `OneResult`, `JoinOrder`, `OneWriter`, `GrantsNarrow` at depth two, `BudgetConserved`, `StopIsLocal`; after a crash no child is live and every open spawn is uncertain; every spawn call ends if every tool call returns | #524 |
 | `spec/HarnessMail.tla` (extended) | Two children of one name (`RightBox`, mutant `ByName`); the operator as a sender (mutant `OperatorMidCall`) | #528 |
-| `spec/HarnessSite.tla` (extended) | Two calls in a step; a `Cancel` command and a worker that may ignore it (`QuietAfterCancel`, mutant `NoCancel`) | #523, #529 |
+| `spec/HarnessSite.tla` (extended) | A `Cancel` command and a worker that may ignore it (`QuietAfterCancel`, mutant `NoCancel`) | #529 |
+| `spec/HarnessBatch.tla` (new, beside `HarnessSite`) | Two calls in one step, judged at once, run apart, answered in any order and released in call order; answers bound to their consult (mutant `BindBySite`), released at their position (mutant `ReleaseAsFinished`) | #523 |
 | `spec/HarnessEdit.tla` (extended) | Two agents and the per-agent witness; the create step | #526, #535 |
 
 ### 4. What stays tested and not proved

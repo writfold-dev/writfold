@@ -12,6 +12,15 @@ use crate::{
     turn::Ended,
 };
 
+/// One call a model asked for, before the engine gave it an identity.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Wanted {
+    pub tool: String,
+    pub kind: Kind,
+    pub subject: String,
+    pub args: String,
+}
+
 /// One state change. The edge builds these; the engine never does IO.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Event {
@@ -39,6 +48,10 @@ pub enum Event {
         subject: String,
         args: String,
     },
+    /// One response asked for several calls: a batch, judged and run
+    /// together and answered in the order written (#523). More than the
+    /// limit is refused whole.
+    ModelCalls { agent: AgentId, calls: Vec<Wanted> },
     /// The provider reported tokens used by one response.
     ModelUsage { agent: AgentId, tokens: u64 },
     /// The response failed or ended early; `reason` is safe to show.

@@ -9,6 +9,10 @@ use crate::{
     tool::{Call, Coverage, Kind, Outcome, Receipt, Status},
     turn::{Ended, Phase},
 };
+use writfold_core::native::{
+    batch,
+    budget::{self, Budget},
+};
 
 /// The authority to run one call. Its field is private to this module and
 /// the only place that makes one is [`Engine::dispatch`], which runs only
@@ -44,6 +48,7 @@ impl Engine {
         &mut self,
         name: &str,
         parent: Option<(AgentId, CallId)>,
+        budget: Budget,
     ) -> (AgentId, Vec<Command>) {
         let agent = AgentId(self.next_agent);
         self.next_agent = self.next_agent.saturating_add(1);
@@ -56,8 +61,10 @@ impl Engine {
                 hold: None,
                 parent,
                 turn: crate::turn::IDLE,
-                pending: None,
-                outcome: None,
+                batch: batch::empty(),
+                calls: Vec::new(),
+                budget,
+                spent: false,
                 released: Vec::new(),
                 deadline: None,
                 last_text: String::new(),
@@ -75,9 +82,14 @@ impl Engine {
         (agent, vec![show])
     }
 
-    /// The agent's pending call passed its site. Run it.
-    pub(crate) fn dispatch(&mut self, agent: AgentId, out: &mut Vec<Command>) {
-        let Some(call) = self.agents.get(&agent).and_then(|s| s.pending.clone()) else {
+    /// The call at `pos` of the agent's step passed its site. Run it.
+    pub(crate) fn dispatch(&mut self, agent: AgentId, pos: usize, out: &mut Vec<Command>) {
+        let Some(call) = self
+            .agents
+            .get(&agent)
+            .and_then(|s| s.calls.get(pos))
+            .map(|held| held.call.clone())
+        else {
             return;
         };
         out.push(Command::Show(View::CallStarted {
@@ -102,9 +114,30 @@ impl Engine {
     }
 
     /// Start a child: its task is the call's arguments, its name the
-    /// subject. The parent's call stays running until the child's turn ends.
+    /// subject. The parent's call stays running until the child's turn
+    /// ends. The budget kernel decides whether it may start and what it
+    /// gets (#525); a refused spawn is a call that ran and failed.
     fn spawn(&mut self, call: &Call, out: &mut Vec<Command>) {
-        let (child, shown) = self.add_agent(&call.subject, Some((call.agent, call.id)));
+        let Some(parent) = self.agents.get(&call.agent) else {
+            return;
+        };
+        let (left, kid, verdict) =
+            budget::child(parent.budget, budget::DEFAULT_FUEL, budget::DEFAULT_LIVE);
+        let why = match verdict {
+            budget::Verdict::Granted => None,
+            budget::Verdict::NoDepth => Some("no deeper level of children is allowed"),
+            budget::Verdict::Full => Some("the most live children is reached"),
+            budget::Verdict::Overflow => Some("the request account is full"),
+        };
+        if let Some(why) = why {
+            let text = format!("not started: {why}");
+            self.returned(call.id, report(Status::Error, text), out);
+            return;
+        }
+        if let Some(parent) = self.agents.get_mut(&call.agent) {
+            parent.budget = left;
+        }
+        let (child, shown) = self.add_agent(&call.subject, Some((call.agent, call.id)), kid);
         out.extend(shown);
         // The parent learns where its child can be reached.
         let address = self.agents.get(&child).map(|state| state.address.clone());
@@ -129,7 +162,7 @@ impl Engine {
             .map(|(id, _)| *id)
             .collect();
         for child in children {
-            self.advance(child, crate::turn::Input::Interrupt, out);
+            self.interrupt(child, out);
         }
     }
 
@@ -143,7 +176,7 @@ impl Engine {
         text: String,
         out: &mut Vec<Command>,
     ) {
-        if self.phase(parent) != Some(Phase::Running(call)) {
+        if !self.is_running(parent, call) {
             return;
         }
         let status = match how {

@@ -3,19 +3,27 @@
 //! [`Engine::step`] is the only `&mut` entry point. It applies one
 //! [`Event`] and returns the [`Command`]s that follow. It reads no clock:
 //! time is the last `Tick` it was given. Each agent's turn is advanced by
-//! [`crate::turn::step`] and by nothing else, so a call is dispatched only
-//! where that function says `Dispatch`.
+//! [`crate::turn::step`], the calls of one model step by
+//! [`writfold_core::native::batch::step`] over it, and a child's requests
+//! by [`writfold_core::native::budget`], and by nothing else: a call is
+//! dispatched only where the kernel says `Dispatch`, a result is released
+//! only in call order, and a request is sent only with fuel left.
 use crate::{
     bus::{Envelope, Mailboxes},
-    event::{Command, Event, Released, View},
+    event::{Command, Event, Released, View, Wanted},
     id::{AgentId, CallId, Consult},
     site::Site,
-    tool::{Call, Kind, Outcome, Status},
+    tool::{Call, Outcome},
     turn::{Input, Output, Phase, Turn},
 };
 use std::collections::BTreeMap;
+use writfold_core::native::{
+    batch::Batch,
+    budget::{self, Budget},
+};
 
 mod agents;
+mod calls;
 mod mail;
 
 pub use agents::Permit;
@@ -29,6 +37,12 @@ pub const STOP_LIMIT: u8 = 2;
 
 /// The trailer of a call that was running when its turn was interrupted.
 pub const UNCERTAIN: &str = "# uncertain: the turn was interrupted while this call ran; whether it took effect is not known and nothing was recorded";
+
+/// What a main agent's prompt may spend on model requests, children's
+/// shares included. A child's share is [`budget::DEFAULT_FUEL`]; the
+/// owner fixed 20, depth 2 and 8 children (#525, 18 December 2026), the
+/// root's own allowance is the harness's.
+pub const ROOT_FUEL: u64 = 100;
 
 /// A request held back while `mail-deliver` looks at the mail it carries.
 #[derive(Debug)]
@@ -60,10 +74,13 @@ pub(crate) struct Agent {
     /// The parent agent and the spawn call this agent answers.
     pub parent: Option<(AgentId, CallId)>,
     pub turn: Turn,
-    /// The call being judged, run or settled.
-    pub pending: Option<Call>,
-    /// A returned outcome waiting for its record.
-    pub outcome: Option<Outcome>,
+    /// The calls of the model step in progress, by position.
+    pub batch: Batch,
+    pub calls: Vec<Held>,
+    /// Model requests left, children and depth ([`budget`]).
+    pub budget: Budget,
+    /// The turn was ended for want of requests.
+    pub spent: bool,
     /// What the next model request will carry.
     pub released: Vec<Released>,
     /// When the site being waited on becomes undecided.
@@ -78,6 +95,19 @@ pub(crate) struct Agent {
     /// intent, no outcome (#529). Reported to the parent when the turn
     /// ends, and counted by the engine.
     pub stopped: Vec<Call>,
+}
+
+/// One call of the step in progress, beside what the batch kernel keeps.
+#[derive(Debug)]
+pub(crate) struct Held {
+    pub call: Call,
+    /// A returned outcome waiting for its record.
+    pub outcome: Option<Outcome>,
+    /// Why the call was refused, and what would meet it: released to the
+    /// model in call order, as its result.
+    pub refusal: Option<(String, Option<String>)>,
+    /// When the site being waited on for this call becomes undecided.
+    pub deadline: Option<u64>,
 }
 
 /// A session's state.
@@ -103,7 +133,8 @@ impl Engine {
     /// A session with its main agent.
     pub fn new() -> (Self, Vec<Command>) {
         let mut engine = Engine::default();
-        let (_, commands) = engine.add_agent("main", None);
+        let root = budget::root(ROOT_FUEL, budget::DEFAULT_DEPTH);
+        let (_, commands) = engine.add_agent("main", None, root);
         (engine, commands)
     }
 
@@ -121,9 +152,21 @@ impl Engine {
         self.agents.keys().copied().collect()
     }
 
-    /// The phase of an agent's turn, for views and tests.
+    /// The phase of an agent's turn, for views and tests: while a model
+    /// step's calls are in progress, the phase of the first call that is
+    /// not answered.
     pub fn phase(&self, agent: AgentId) -> Option<Phase> {
-        self.agents.get(&agent).map(|state| state.turn.phase)
+        let state = self.agents.get(&agent)?;
+        let first = state
+            .batch
+            .slots
+            .iter()
+            .take(state.batch.size)
+            .find_map(|slot| match slot {
+                writfold_core::native::batch::Slot::Live(phase) => Some(*phase),
+                _ => None,
+            });
+        Some(first.unwrap_or(state.turn.phase))
     }
 
     /// Apply one event.
@@ -147,12 +190,23 @@ impl Engine {
                 kind,
                 subject,
                 args,
-            } => self.wants(agent, tool, kind, subject, args, &mut out),
+            } => {
+                let one = Wanted {
+                    tool,
+                    kind,
+                    subject,
+                    args,
+                };
+                self.asked(agent, vec![one], &mut out);
+            }
+            Event::ModelCalls { agent, calls } => self.asked(agent, calls, &mut out),
             Event::ModelUsage { agent, tokens } => self.usage(agent, tokens, &mut out),
             Event::ModelFailed { agent, reason } => self.failed(agent, reason, &mut out),
             Event::ModelDone { agent } => {
                 let wait = self.fresh();
-                self.advance(agent, Input::Done(wait), &mut out);
+                if self.agents.get(&agent).is_some_and(|s| s.batch.size == 0) {
+                    self.advance(agent, Input::Done(wait), &mut out);
+                }
             }
             Event::ToolOutput { call, chunk } => {
                 out.push(Command::Show(View::CallOutput { call, chunk }))
@@ -160,7 +214,7 @@ impl Engine {
             Event::ToolReturned { call, outcome } => self.returned(call, outcome, &mut out),
             Event::Interrupt { agent } => {
                 self.drop_hold(agent, &mut out);
-                self.advance(agent, Input::Interrupt, &mut out);
+                self.interrupt(agent, &mut out);
             }
             Event::OperatorMail { to, text } => self.operator_mail(to, text, &mut out),
         }
@@ -174,14 +228,28 @@ impl Engine {
         let late: Vec<AgentId> = self
             .agents
             .iter()
-            .filter(|(_, state)| state.deadline.is_some_and(|at| at <= self.now_ms))
+            .filter(|(_, state)| {
+                state.deadline.is_some_and(|at| at <= self.now_ms)
+                    || state
+                        .calls
+                        .iter()
+                        .any(|held| held.deadline.is_some_and(|at| at <= self.now_ms))
+            })
             .map(|(id, _)| *id)
             .collect();
         for agent in late {
+            self.expire_calls(agent, out);
+            let due = self.agents.get(&agent).and_then(|s| s.deadline);
+            if due.is_none_or(|at| at > self.now_ms) {
+                continue;
+            }
             if self.expire_hold(agent, out) {
                 continue;
             }
-            let Some(wait) = self.phase(agent).and_then(awaited) else {
+            let Some(state) = self.agents.get(&agent) else {
+                continue;
+            };
+            let Some(wait) = awaited(state.turn.phase) else {
                 continue;
             };
             if let Some(site) = self.waiting_site(agent) {
@@ -203,7 +271,7 @@ impl Engine {
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
-        if state.turn.phase != Phase::Model {
+        if state.turn.phase != Phase::Model || state.batch.size != 0 {
             return;
         }
         state.last_text.push_str(&text);
@@ -233,72 +301,21 @@ impl Engine {
             agent,
             text: format!("the model's response failed: {reason}"),
         }));
-        self.advance(agent, Input::Interrupt, out);
-    }
-
-    fn wants(
-        &mut self,
-        agent: AgentId,
-        tool: String,
-        kind: Kind,
-        subject: String,
-        args: String,
-        out: &mut Vec<Command>,
-    ) {
-        let Some(state) = self.agents.get_mut(&agent) else {
-            return;
-        };
-        if state.turn.phase != Phase::Model {
-            return;
-        }
-        self.next_call = self.next_call.saturating_add(1);
-        self.owners.insert(CallId(self.next_call), agent);
-        state.pending = Some(Call {
-            id: CallId(self.next_call),
-            agent,
-            tool,
-            kind,
-            subject,
-            args,
-        });
-        let wait = self.fresh();
-        self.advance(agent, Input::Wants(CallId(self.next_call), wait), out);
+        self.interrupt(agent, out);
     }
 
     /// Give one input to an agent's turn and carry out what it answers.
+    /// Calls are not the turn's: they are the batch's ([`calls`]).
     pub(crate) fn advance(&mut self, agent: AgentId, input: Input, out: &mut Vec<Command>) {
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
-        let was = state.turn.phase;
-        let interrupt = matches!(input, Input::Interrupt);
         let (next, output) = crate::turn::step(state.turn, input, STOP_LIMIT);
         if output == Output::Reject {
             return;
         }
-        // A call interrupted while it ran: its effect is not known, and
-        // the edge is told to end the work (#529).
-        let stopped = match (interrupt, was) {
-            (true, Phase::Running(call)) => state.pending.clone().map(|held| (call, held)),
-            _ => None,
-        };
-        if let Some((call, held)) = &stopped {
-            out.push(Command::Show(View::CallFinished {
-                call: *call,
-                status: Status::Error,
-                trailer: UNCERTAIN.to_owned(),
-            }));
-            state.stopped.push(held.clone());
-        }
         state.turn = next;
         state.deadline = None;
-        if let Some((_, held)) = stopped {
-            // Spawn and mail have no process: the children end by the
-            // cascade, and mail is posted at once.
-            if !matches!(held.kind, Kind::Spawn | Kind::Mail) {
-                out.push(Command::Cancel { call: held });
-            }
-        }
         self.carry_out(agent, output, out);
     }
 
@@ -310,10 +327,12 @@ impl Engine {
     }
 
     /// Ask a site under the wait `consult`, with the deadline after which
-    /// it is undecided.
+    /// it is undecided. `pos` names the call of the step it is about; none
+    /// is the turn's own wait (the prompt or the stop).
     pub(crate) fn consult(
         &mut self,
         agent: AgentId,
+        pos: Option<usize>,
         site: Site,
         consult: Consult,
         out: &mut Vec<Command>,
@@ -322,13 +341,23 @@ impl Engine {
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
-        state.deadline = Some(deadline_ms);
+        let held = pos.and_then(|at| state.calls.get_mut(at));
+        let (call, outcome) = match held {
+            Some(held) => {
+                held.deadline = Some(deadline_ms);
+                (Some(held.call.clone()), held.outcome.clone())
+            }
+            None => {
+                state.deadline = Some(deadline_ms);
+                (None, None)
+            }
+        };
         out.push(Command::Consult {
             agent,
             site,
             consult,
-            call: state.pending.clone(),
-            outcome: state.outcome.clone(),
+            call,
+            outcome,
             said: match site {
                 Site::Stop => Some(state.last_text.clone()),
                 Site::PromptSubmit => state.prompt.clone(),

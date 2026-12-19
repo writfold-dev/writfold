@@ -93,6 +93,15 @@ pub fn applied(event: &Event) -> Value {
             args,
         } => json!({"call": {"agent": agent.0, "tool": tool, "kind": kind_name(*kind),
                     "subject": subject, "args": args}}),
+        Event::ModelCalls { agent, calls } => {
+            let calls: Vec<Value> = (calls.iter())
+                .map(|want| {
+                    json!({"tool": want.tool, "kind": kind_name(want.kind),
+                           "subject": want.subject, "args": want.args})
+                })
+                .collect();
+            json!({"calls": {"agent": agent.0, "calls": calls}})
+        }
         Event::ModelUsage { agent, tokens } => {
             json!({"usage": {"agent": agent.0, "tokens": tokens}})
         }

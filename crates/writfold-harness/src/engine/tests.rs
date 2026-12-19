@@ -3,9 +3,11 @@ use super::*;
 use crate::{
     drive::{Driver, Ports},
     mock::demo,
+    tool::{Kind, Status},
     turn::Ended,
 };
 
+mod batch;
 mod cancel;
 mod children;
 mod failures;
@@ -221,7 +223,12 @@ fn an_unanswered_site_refuses_at_its_deadline() {
             .iter()
             .any(|command| matches!(command, Command::Dispatch { .. }))
     );
-    assert!(matches!(late.last(), Some(Command::Request { released, .. }) if released.is_empty()));
+    // The model is told its call was refused, as the call's result.
+    assert!(matches!(
+        late.last(),
+        Some(Command::Request { released, .. })
+            if matches!(released.as_slice(), [Released::Refusal { .. }])
+    ));
     assert_eq!(engine.phase(main), Some(Phase::Model));
 }
 
