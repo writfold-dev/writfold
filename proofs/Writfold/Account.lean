@@ -132,6 +132,34 @@ theorem search_spec (w f : Bool) : account.search w f ⦃ r => r = searchF w f �
   unfold account.search
   cases w <;> cases f <;> simp [searchF]
 
+/-! ## The dual: a universal word (#475) -/
+
+/-- `every`: refuted by one counterexample; met only over a whole universe. -/
+def everyF (whole counter : Bool) : guard.Fact :=
+  if counter then .Unmet else if whole then .Met else .Unknown
+
+/-- Met and unmet exchanged. -/
+def dualF : guard.Fact → guard.Fact
+  | .Met => .Unmet
+  | .Unmet => .Met
+  | .Unknown => .Unknown
+
+theorem every_spec (w c : Bool) : account.every w c ⦃ r => r = everyF w c ⦄ := by
+  unfold account.every
+  cases w <;> cases c <;> simp [everyF]
+
+/-- One counterexample refutes it, whatever was read. -/
+theorem every_counter_unmet (w : Bool) : account.every w true ⦃ r => r = .Unmet ⦄ :=
+  WP.spec_mono (every_spec w true) (fun r h => by simp [h, everyF])
+
+/-- A partial universe never says every one holds. -/
+theorem every_partial_not_met (c : Bool) : account.every false c ⦃ r => r ≠ .Met ⦄ :=
+  WP.spec_mono (every_spec false c) (fun r h => by cases c <;> simp [h, everyF])
+
+/-- It is `search` with met and unmet exchanged. -/
+theorem every_dual_search (w c : Bool) : everyF w c = dualF (searchF w c) := by
+  cases w <;> cases c <;> simp [everyF, searchF, dualF]
+
 /-! ## Who may set a member aside (#221, RFC 2026-11-29-set-aside-on-the-record) -/
 
 /-- `member`: judged when read; declared out by a statement about the

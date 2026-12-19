@@ -1276,6 +1276,10 @@ def claims : List Name := [
   ``Writfold.Core.Guard.decide_never,
   -- the session ledger and a rule's scope (#229)
   ``Writfold.Core.Account.search_spec,
+  ``Writfold.Core.Account.every_spec,
+  ``Writfold.Core.Account.every_counter_unmet,
+  ``Writfold.Core.Account.every_partial_not_met,
+  ``Writfold.Core.Account.every_dual_search,
   -- who may set a member aside (#221)
   ``Writfold.Core.Account.member_spec,
   ``Writfold.Core.Account.read_never_set_aside,

@@ -756,6 +756,10 @@ implements = "Calculus.search"
 theorem = "Writfold.Core.Conform.search_implements"
 laws = ["Calculus.search_yes_iff", "Calculus.absence_needs_whole"]
 
+[[out]]
+function = "account.every"
+why = "the dual of account.search: one counterexample refutes, holding needs the whole universe; proved against its own spec and as search with met and unmet exchanged (every_dual_search)"
+
 [[link]]
 function = "guard.require.saw_fact"
 implements = "Calculus.search"
