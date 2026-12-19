@@ -595,6 +595,12 @@ was cut. It writes nothing unless a rule that applies there requires `saw:`,
 and judges nothing: exit 0 recorded or nothing to record, 1 on a usage
 error or a line it could not write.
 
+### From Git's own hooks
+
+A rule on `git commit` or `git push` judges the command line a harness shows a hook, and a command can be spelled so that no harness sees those words (`sh -c 'verb=push; git $verb origin main'`, a script, an alias). Git's own hooks do not depend on the spelling: Git runs `pre-push` and `commit-msg` however the command was typed. The recipes [`git-pre-push.sh`](recipes/git-pre-push.sh) and [`git-commit-msg.sh`](recipes/git-commit-msg.sh) call `writfold kb guard check --kind shell --command 'git push <remote>'` (or `git commit`) and refuse on any answer but allow; a hook has no one to ask, so an `ask` refuses. No new verb or flag is involved. [`git-hooks-rehearsal.sh`](recipes/git-hooks-rehearsal.sh) shows the same refusal for a push written three ways (checked by `kb_git_hooks_recipe`).
+
+What such a hook can read: the run, the gates, delivery and publication, the things the repository records. What it cannot: a `saw:` fact of an actor, because Git does not say which agent called it. With `WRITFOLD_SESSION` exported, the recipes pass it as `--session`, and a rule with `saw_by = "session"` is judged against that session's ledger. A hook can also be skipped with `git push --no-verify`, and a clone without the hook has none: it is a second place to guard, not enforcement (see the [limits](assurance.md#limits)).
+
 ### Paths
 
 `paths` narrows a `tools` rule to the files it edits:
