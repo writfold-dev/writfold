@@ -140,4 +140,27 @@ mod tests {
         assert_eq!(pin.check().fact, Fact::Unmet);
         Ok(())
     }
+
+    /// A profile is a file under `.writfold/agents/`: editing one mid-session
+    /// moves the pin like any other policy file (#531).
+    #[test]
+    fn editing_a_profile_mid_session_is_a_change_the_pin_names() -> Result<(), String> {
+        let at = std::env::temp_dir().join(format!("writfold-pin-{}-agents", std::process::id()));
+        let _ = std::fs::remove_dir_all(&at);
+        let agents = at.join(".writfold/agents");
+        std::fs::create_dir_all(&agents).map_err(|e| e.to_string())?;
+        std::fs::write(agents.join("reviewer.toml"), "tools = []").map_err(|e| e.to_string())?;
+        let pin = Pin::take(vec![at.join(".writfold")])?;
+        assert_eq!(pin.check().fact, Fact::Met);
+        std::fs::write(agents.join("reviewer.toml"), "tools = [\"shell\"]")
+            .map_err(|e| e.to_string())?;
+        let moved = pin.check();
+        assert_eq!(moved.fact, Fact::Unmet);
+        assert!(
+            moved
+                .why
+                .is_some_and(|w| w.contains("reviewer.toml changed"))
+        );
+        Ok(())
+    }
 }

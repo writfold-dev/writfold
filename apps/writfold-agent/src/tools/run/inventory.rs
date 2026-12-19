@@ -27,8 +27,15 @@ pub struct Inventory {
     pub complete: bool,
 }
 
-/// Every entry under `root`, by its path relative to `root`.
+/// Every entry under `root`, by its path relative to `root`, up to `LIMIT`.
 pub fn take(root: &Path) -> Inventory {
+    take_within(root, LIMIT)
+}
+
+/// The same, up to `limit` entries: past it the walk stops and the
+/// inventory says it is not complete, so a change is then of unknown
+/// cause, never silently missed (#456).
+pub fn take_within(root: &Path, limit: usize) -> Inventory {
     let mut out = Inventory {
         entries: BTreeMap::new(),
         complete: true,
@@ -48,7 +55,7 @@ pub fn take(root: &Path) -> Inventory {
                 out.complete = false;
                 continue;
             };
-            if out.entries.len() >= LIMIT {
+            if out.entries.len() >= limit {
                 out.complete = false;
                 return out;
             }
@@ -141,5 +148,29 @@ mod tests {
         assert!(!known.before(&root, 0, false).1, "a writer walks");
         assert!(!known.before(&root, 1, true).1, "a write moved the tree");
         assert!(std::fs::remove_dir_all(&root).is_ok());
+    }
+
+    fn tree(name: &str, files: usize) -> Result<PathBuf, std::io::Error> {
+        let root =
+            std::env::temp_dir().join(format!("writfold-walk-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        for d in 0..files / 100 {
+            let dir = root.join(format!("target/d{d}"));
+            std::fs::create_dir_all(&dir)?;
+            for f in 0..100 {
+                std::fs::write(dir.join(format!("f{f}")), "x")?;
+            }
+        }
+        Ok(root)
+    }
+
+    #[test]
+    fn a_walk_past_its_limit_stops_and_says_it_is_not_complete() -> Result<(), std::io::Error> {
+        let root = tree("limit", 1_000)?;
+        let whole = take_within(&root, 100_000);
+        assert!(whole.complete, "a tree under the limit is whole");
+        let cut = take_within(&root, 500);
+        assert!(!cut.complete && cut.entries.len() <= 500);
+        std::fs::remove_dir_all(&root)
     }
 }
