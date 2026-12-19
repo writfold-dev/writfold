@@ -115,6 +115,8 @@ CORE_MUTANTS = (
                ("Calculus.Retry.quota_is_final", "Calculus.Retry.safe_status_exact")),
     CoreMutant("retry-law-status-501", "Retry.lean", "|| code == 502 ||", "|| code == 501 || code == 502 ||",
                ("Calculus.Retry.unsafe_status_final", "Calculus.Retry.safe_status_exact")),
+    CoreMutant("retry-law-backoff-unbounded", "Retry.lean", "def backoff (made : Nat) : Nat := 2 ^ (min made 5)",
+               "def backoff (made : Nat) : Nat := 2 ^ (min made 6)", ("Calculus.Retry.backoff_bounded",)),
     CoreMutant("retry-law-uncapped", "Retry.lean", "| some asked => min asked maxWait", "| some asked => asked",
                ("Calculus.Retry.wait_bounded", "Calculus.Retry.honours_retry_after")),
     CoreMutant("retry-law-other-retried", "Retry.lean", "    | .other => none", "    | .other => some (backoff made)",
