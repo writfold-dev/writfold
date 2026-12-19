@@ -365,6 +365,9 @@ class Producer:
         self.simple("kb-timing-self-test", [sys.executable, "scripts/kb_timing.py", "--self-test"])
         # The release command's preflight rules, resume and gate refusal (#366 to #368).
         self.simple("release-tests", [sys.executable, "scripts/test_release.py"])
+        # A test run leaves nothing in the temp directory (#532; the full
+        # check is scripts/check_test_tmp.py).
+        self.simple("check-test-tmp-self-test", [sys.executable, "scripts/check_test_tmp.py", "--self-test"])
         # Every RFC's status and implementation are README values, and the
         # README's index agrees with the frontmatter (#223).
         self.simple("rfc-frontmatter-self-test", [sys.executable, "scripts/rfc_frontmatter.py", "--self-test"])
