@@ -86,6 +86,10 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>, seconds: u64, mix: Mix) -
 }
 
 /// Run the load live for `seconds`, then give the terminal back.
+#[expect(
+    clippy::panic,
+    reason = "--load-panic exists to show the terminal is given back when a worker panics"
+)]
 pub fn play(seconds: u64, text: bool, panic: bool) -> io::Result<()> {
     let term = Terminal::enter()?;
     if panic {
