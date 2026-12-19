@@ -64,21 +64,18 @@ pub fn resolve(named: &str, home: Option<&Path>) -> Result<std::path::PathBuf, S
 }
 
 /// The sandbox with the system-call filter loaded (#649): bubblewrap reads
-/// the program from file descriptor 9. The filter is an in-memory file on
-/// the shell's standard input, which the shell moves to 9 and replaces with
-/// the null device for the command. With no filter for this machine the
-/// sandbox runs as it is.
+/// the program from file descriptor 9. The shell writes the filter's bytes
+/// (`printf`, in octal escapes) into a pipe, which it hands to bubblewrap as
+/// 9, with the null device as the command's own input. No file holds the
+/// filter. With no filter for this machine the sandbox runs as it is.
 fn filtered(cmd: Command) -> Command {
-    let Some(file) = super::seccomp::open() else {
-        let mut cmd = cmd;
-        cmd.stdin(Stdio::null());
+    let Some(format) = super::seccomp::printf_format() else {
         return cmd;
     };
+    let script =
+        format!("printf '{format}' | {{ exec bwrap --seccomp 9 \"$@\" 9<&0 </dev/null; }}");
     let mut wrapped = Command::new("sh");
-    wrapped
-        .args(["-c", "exec bwrap --seccomp 9 \"$@\" 9<&0 </dev/null", "sh"])
-        .args(cmd.get_args())
-        .stdin(Stdio::from(file));
+    wrapped.args(["-c", &script, "sh"]).args(cmd.get_args());
     wrapped
 }
 
@@ -174,6 +171,8 @@ pub fn command(spec: &Spec<'_>) -> Command {
     cmd.args(["--setenv", "LANG", "C.UTF-8", "--setenv", "HOME", "/tmp"]);
     cmd.args(spec.argv);
     let mut cmd = filtered(cmd);
-    cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
+    cmd.stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     cmd
 }

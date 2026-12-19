@@ -97,13 +97,16 @@ fn the_denied_numbers_are_distinct_and_the_program_fits_a_jump() -> TestResult {
 }
 
 #[test]
-fn the_filter_is_an_anonymous_file_each_call_with_its_own_offset() {
-    use std::io::Read;
-    let (Some(mut one), Some(mut two)) = (open(), open()) else {
-        return; // no table for this architecture
+fn the_shell_writes_the_filter_back_byte_for_byte() -> TestResult {
+    let (Some(format), Some(program)) = (printf_format(), program_bytes()) else {
+        return Ok(()); // no table for this architecture
     };
-    let (mut a, mut b) = (Vec::new(), Vec::new());
-    assert!(one.read_to_end(&mut a).is_ok() && two.read_to_end(&mut b).is_ok());
-    assert!(!a.is_empty() && a == b, "both read the whole program");
-    assert_eq!(a.len() % 8, 0, "whole BPF instructions");
+    let out = std::process::Command::new("sh")
+        .args(["-c", &format!("printf '{format}'")])
+        .output()
+        .map_err(|e| e.to_string())?;
+    assert!(out.status.success());
+    assert_eq!(out.stdout, program, "the escapes did not round-trip");
+    assert_eq!(program.len() % 8, 0, "whole BPF instructions");
+    Ok(())
 }

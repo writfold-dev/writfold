@@ -177,18 +177,12 @@ fn program_bytes() -> Option<&'static [u8]> {
         .as_deref()
 }
 
-/// The filter as an anonymous in-memory file, rewound, for a command to
-/// read from its standard input: nothing is left in any directory. Each
-/// call makes its own, since a file descriptor shares its offset with its
-/// copies.
-pub fn open() -> Option<std::fs::File> {
-    use std::io::{Seek, Write};
+/// The filter as a `printf` format of octal escapes, which writes its exact
+/// bytes: the sandbox's shell pipes it to bubblewrap's descriptor, so the
+/// filter is in no file and nothing is left in any directory.
+pub fn printf_format() -> Option<String> {
     let program = program_bytes()?;
-    let fd = rustix::fs::memfd_create("writfold-seccomp", rustix::fs::MemfdFlags::CLOEXEC).ok()?;
-    let mut file = std::fs::File::from(fd);
-    file.write_all(program).ok()?;
-    file.rewind().ok()?;
-    Some(file)
+    Some(program.iter().map(|byte| format!("\\{byte:03o}")).collect())
 }
 
 #[cfg(test)]
