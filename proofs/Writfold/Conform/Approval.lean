@@ -82,6 +82,23 @@ theorem approval_standing_implements (m : native.approval.Mode) (c : native.appr
     simp [WP.spec_ok, approvalStandingOf, approvalModeOf, approvalClassOf,
       Calculus.Approval.standing]
 
+/-- The standing when a project and the operator each say one. -/
+@[step]
+theorem approval_effective_implements (p o : native.approval.Standing) :
+    native.approval.effective p o ⦃ r =>
+      approvalStandingOf r = Calculus.Approval.effective (approvalStandingOf p)
+        (approvalStandingOf o) ⦄ := by
+  unfold native.approval.effective
+  cases p <;> cases o <;>
+    simp [WP.spec_ok, approvalStandingOf, Calculus.Approval.effective, Calculus.Approval.Standing.rank]
+
+/-- Whether a project file may declare a standing. -/
+@[step]
+theorem approval_project_ok_implements (s : native.approval.Standing) :
+    native.approval.project_ok s ⦃ b => b = Calculus.Approval.projectOk (approvalStandingOf s) ⦄ := by
+  unfold native.approval.project_ok
+  cases s <;> simp [WP.spec_ok, approvalStandingOf, Calculus.Approval.projectOk]
+
 /-- What a standing decides. -/
 @[step]
 theorem approval_decision_implements (s : native.approval.Standing) :

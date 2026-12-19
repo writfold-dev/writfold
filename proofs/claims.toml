@@ -541,6 +541,24 @@ mutants = ["approval-outside-held"]
 [[claim]]
 crate = "writfold-core"
 file = "crates/writfold-core/src/native/approval.rs"
+function = "effective"
+lean = "writfold_core.native.approval.effective"
+theorems = ["Writfold.Core.Conform.approval_effective_implements"]
+total = "Writfold.Core.Conform.approval_effective_implements"
+mutants = ["approval-effective-project-wins"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
+function = "project_ok"
+lean = "writfold_core.native.approval.project_ok"
+theorems = ["Writfold.Core.Conform.approval_project_ok_implements"]
+total = "Writfold.Core.Conform.approval_project_ok_implements"
+mutants = ["approval-project-holds"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
 function = "decision"
 lean = "writfold_core.native.approval.decision"
 theorems = ["Writfold.Core.Conform.approval_decision_implements"]

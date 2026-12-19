@@ -189,6 +189,18 @@ theorem = "Writfold.Core.Conform.approval_standing_implements"
 laws = ["Calculus.Approval.auto_is_standing", "Calculus.Approval.mode_never_loosens", "Calculus.Approval.outside_always_asks"]
 
 [[link]]
+function = "native.approval.effective"
+implements = "Calculus.Approval.effective"
+theorem = "Writfold.Core.Conform.approval_effective_implements"
+laws = ["Calculus.Approval.project_never_widens"]
+
+[[link]]
+function = "native.approval.project_ok"
+implements = "Calculus.Approval.projectOk"
+theorem = "Writfold.Core.Conform.approval_project_ok_implements"
+laws = ["Calculus.Approval.project_cannot_hold"]
+
+[[link]]
 function = "native.approval.decision"
 implements = "Calculus.Approval.Standing.decision"
 theorem = "Writfold.Core.Conform.approval_decision_implements"
