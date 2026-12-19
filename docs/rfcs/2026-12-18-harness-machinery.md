@@ -399,3 +399,14 @@ in it reads a KB.
   profile's start rows, so their request prefixes are the same bytes. The
   64-child budgets are not gated in CI yet; neither are the stop-key to
   every-descendant-gone and the Core-judged `subagent-start` budgets.
+- 2026-12-19: The `run` tree walk (#532). `inventory::take` is bounded by
+  `LIMIT` (200,000 entries): past it the walk stops and the inventory says it
+  is not complete, so a change is then of unknown cause and nothing is
+  skipped silently (`a_walk_past_its_limit_stops_and_says_it_is_not_complete`).
+  Measured on a work tree with a built `target/` (12,461 entries, debug build,
+  load 8 to 9): one walk median 64 ms (min 55, max 78), so about 5 µs an entry;
+  a writer walks twice (about 130 ms there), a read-only command reuses the
+  last inventory and walks once, its before costing 2.5 µs. At the limit a
+  walk would take about a second in this build. No lower limit was set: a
+  tree that large is rare, and its commands then end with unknown changes,
+  which the receipt says.
