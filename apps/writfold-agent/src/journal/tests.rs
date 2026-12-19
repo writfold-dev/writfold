@@ -51,6 +51,26 @@ fn partial_outcome() -> Outcome {
     }
 }
 
+/// The operator's answers, each with the digest of the call it named.
+fn answers() -> Vec<Event> {
+    vec![
+        Event::OperatorAnswer {
+            request: RequestId(3),
+            answer: Answer::Session,
+            words: 2,
+            said: Some("use git stash".into()),
+            digest: "sha256:aa".into(),
+        },
+        Event::OperatorAnswer {
+            request: RequestId(4),
+            answer: Answer::Refuse,
+            words: 0,
+            said: None,
+            digest: "sha256:bb".into(),
+        },
+    ]
+}
+
 fn every_kind() -> Vec<Event> {
     let agent = AgentId(2);
     let outcome = partial_outcome();
@@ -110,24 +130,13 @@ fn every_kind() -> Vec<Event> {
             call: CallId(4),
             outcome,
         },
-        Event::OperatorAnswer {
-            request: RequestId(3),
-            answer: Answer::Session,
-            words: 2,
-            said: Some("use git stash".into()),
-        },
-        Event::OperatorAnswer {
-            request: RequestId(4),
-            answer: Answer::Refuse,
-            words: 0,
-            said: None,
-        },
         Event::Mode(writfold_harness::event::Mode::Confirm),
         Event::Mode(writfold_harness::event::Mode::Auto),
         Event::Revoke { approval: 1 },
         Event::Resumed,
     ]
     .into_iter()
+    .chain(answers())
     .chain(session_events())
     .collect()
 }

@@ -61,6 +61,7 @@ impl Session {
     /// `asking`: the interactive demo, whose operator answers a question.
     fn start(asking: bool) -> Self {
         let (engine, first) = Engine::new();
+        let engine = engine.with_digest(crate::digest::of);
         let mut session = Session {
             engine,
             driver: Driver::default(),

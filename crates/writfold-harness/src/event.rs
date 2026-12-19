@@ -98,6 +98,10 @@ pub enum Event {
         /// What the operator typed with a refusal ("no, and say what to do
         /// instead"): it reaches the model marked as the operator's.
         said: Option<String>,
+        /// The digest of the call the box showed (`View::Asked`'s
+        /// detail): journaled with the answer, so an approval names the
+        /// exact call, and an answer for other bytes changes nothing.
+        digest: String,
     },
     /// The operator answered a question the `ask` tool put (#549). Taken
     /// like [`Event::OperatorAnswer`]: only if its request is the one in
@@ -338,6 +342,9 @@ pub enum View {
         argv: Option<Vec<String>>,
         /// The question, when the request is an `ask` call's.
         question: Option<crate::question::Question>,
+        /// The rung, the agent's reason, the folders and the digest of the
+        /// call (#547).
+        detail: Box<crate::detail::Detail>,
     },
     /// What the policy says the stop would owe now, read after a call
     /// settled; none when nothing is owed.

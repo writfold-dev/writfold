@@ -12,6 +12,7 @@ use std::io::{self, Stdout, Write};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 use unicode_width::UnicodeWidthChar;
+use writfold_harness::detail::Detail;
 use writfold_harness::{
     event::{Closure, View},
     id::{AgentId, CallId, RequestId},
@@ -75,6 +76,13 @@ fn raise(scene: &mut Scene) {
             subject,
             argv,
             question: None,
+            detail: Box::new(Detail {
+                rung: "no sandbox".into(),
+                why: (place == 0).then(|| "the push needs the operator's credentials".to_owned()),
+                adds: "everything you can do: your files, your network, your credentials".into(),
+                without: "a read-only system, a hidden home folder, no network".into(),
+                ..Detail::default()
+            }),
         });
     }
     // And one question, last in line (#549).
@@ -97,6 +105,7 @@ fn raise(scene: &mut Scene) {
         subject: question.text.clone(),
         argv: None,
         question: Some(question),
+        detail: Box::default(),
     });
 }
 

@@ -1,0 +1,64 @@
+//! The digest of a call (#547): what an operator's approval names. The
+//! engine only compares digests for equality. The host supplies the real
+//! one (`Engine::with_digest`, SHA-256 in the agent); until it does, the
+//! digest is the call's own length-prefixed bytes, which are equal exactly
+//! when the calls are, so the engine holds no hash of its own.
+use crate::tool::Call;
+
+/// The digest function the host gives the engine.
+pub type Digest = fn(&Call) -> String;
+
+/// The engine's digest: the host's, or the canonical bytes until it gives one.
+#[derive(Clone, Copy, Debug)]
+pub struct Digester(pub Digest);
+
+impl Default for Digester {
+    fn default() -> Self {
+        Digester(canonical)
+    }
+}
+
+impl Digester {
+    /// The digest of a call.
+    pub fn of(self, call: &Call) -> String {
+        (self.0)(call)
+    }
+}
+
+/// The canonical bytes of a call: its tool, kind, subject and arguments,
+/// each length-prefixed so no two calls share them. A host hashes these.
+pub fn canonical(call: &Call) -> String {
+    let mut out = String::new();
+    for part in [
+        call.tool.as_str(),
+        &format!("{:?}", call.kind),
+        &call.subject,
+        &call.args,
+    ] {
+        out.push_str(&format!("{}:{part};", part.len()));
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{id::AgentId, id::CallId, tool::Kind};
+
+    #[test]
+    fn the_canonical_bytes_name_every_part_of_the_call() {
+        let call = |subject: &str, args: &str| Call {
+            id: CallId(1),
+            agent: AgentId::MAIN,
+            tool: "run".into(),
+            kind: Kind::Shell,
+            subject: subject.into(),
+            args: args.into(),
+        };
+        let base = canonical(&call("ls", "{}"));
+        assert_ne!(base, canonical(&call("ls -l", "{}")));
+        assert_ne!(base, canonical(&call("ls", "{\"outside\":true}")));
+        assert_ne!(canonical(&call("a", "bc")), canonical(&call("ab", "c")));
+        assert_eq!(base, canonical(&call("ls", "{}")));
+    }
+}

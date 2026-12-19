@@ -236,6 +236,7 @@ fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
             },
             words: usize::try_from(number(v, "words")?).map_err(|why| why.to_string())?,
             said: optional(v, "said"),
+            digest: text(v, "digest")?,
         },
         "operator_chose" => Event::OperatorChose {
             request: RequestId(number(v, "request")?),

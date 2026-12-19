@@ -33,6 +33,7 @@ impl Box {
             words: 0,
             said: None,
             choice: Some(choice),
+            digest: String::new(),
         }
     }
 

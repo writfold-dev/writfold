@@ -177,6 +177,7 @@ fn the_footer_says_it_waits_for_the_operator_while_a_request_is_open() {
         subject: "Which default?".into(),
         argv: None,
         question: None,
+        detail: Box::default(),
     });
     assert_eq!(scene.doing(main), "waiting for the operator");
 }

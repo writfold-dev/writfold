@@ -11,6 +11,7 @@ fn ask(subject: &str, argv: Option<&[&str]>) -> AskRow {
         subject: subject.into(),
         argv: argv.map(|words| words.iter().map(|w| (*w).to_owned()).collect()),
         question: None,
+        detail: Default::default(),
     }
 }
 
@@ -265,4 +266,13 @@ fn a_question_takes_typed_words_only_where_typing_was_offered() {
         chose(&closed, &[Key::Tab, Key::Char('x'), Key::Enter]),
         Some(Choice::Picks(vec![1]))
     );
+}
+
+#[test]
+fn an_answer_carries_the_digest_of_what_the_box_showed() {
+    let mut row = plain();
+    row.detail.digest = "sha256:abc".into();
+    let mut boxed = armed(&row);
+    let reply = boxed.key(Key::Yes, &row);
+    assert_eq!(reply.map(|r| r.digest), Some("sha256:abc".to_owned()));
 }

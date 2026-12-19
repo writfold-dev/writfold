@@ -19,8 +19,10 @@ use crate::{
 };
 use writfold_harness::{event::Answer, id::RequestId, question::Choice};
 
+mod facts;
 mod query;
 mod text;
+pub use facts::rows as fact_rows;
 pub use text::{command_rows, escape, total_rows};
 
 /// How long after its first frame a box starts taking keys.
@@ -69,6 +71,8 @@ pub struct Reply {
     /// For a question (#549): what was chosen. `answer` and `words` are
     /// then not used.
     pub choice: Option<Choice>,
+    /// The digest of the call the box showed.
+    pub digest: String,
 }
 
 /// One choice of a permission box.
@@ -120,7 +124,7 @@ impl Box {
     }
 
     /// Which row of [`Box::lines`] the first choice is on.
-    pub fn first_choice(total: usize, question: bool) -> usize {
+    pub fn first_choice(total: usize, facts: usize, question: bool) -> usize {
         if question {
             // The head and the question's rows.
             return total.saturating_add(1);
@@ -129,6 +133,7 @@ impl Box {
         2_usize
             .saturating_add(total.min(WINDOW))
             .saturating_add(usize::from(total > WINDOW))
+            .saturating_add(facts)
     }
 
     /// The choices, in order: a session answer is offered only for a
@@ -190,6 +195,7 @@ impl Box {
             words: self.words.clamp(FIRST_WORDS, all.max(FIRST_WORDS)),
             said,
             choice: None,
+            digest: ask.detail.digest.clone(),
         }
     }
 
@@ -369,6 +375,7 @@ impl Box {
             };
             out.push(ruled(Tone::Dim, &more));
         }
+        out.extend(facts::lines(ask, room));
         out.extend(self.choices(ask, room));
         out.push(fit(Line::new(Tone::Faint, "╰─")));
         out
