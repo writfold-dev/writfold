@@ -165,19 +165,41 @@ fn a_blocking_stop_rule_names_the_run() -> TestResult {
     Ok(())
 }
 
+/// #714: what a command runs, when it is literal, is judged as if it were
+/// written out.
+#[test]
+fn a_command_inside_a_shell_a_substitution_or_a_runner_is_judged() -> TestResult {
+    let w = rules()?;
+    for line in [
+        "bash -c 'git commit -m x'",
+        "sh -c \"cd . && git commit -m x\"",
+        "eval git commit -m x",
+        "echo \"$(git commit -m x)\"",
+        "git ls-files | xargs git commit -m",
+        "find . -name '*.md' -exec git commit -m x {} \\;",
+        "timeout 5 git commit -m x",
+    ] {
+        let (decision, reason) = bash(&w, line)?;
+        assert_eq!(decision, "deny", "{line}: {reason}");
+    }
+    let (decision, reason) = bash(&w, "bash -c 'echo hi' && git status")?;
+    assert_eq!((decision.as_str(), reason.as_str()), ("allow", ""));
+    Ok(())
+}
+
 /// A8: a refused call names the members nobody judged: a program that runs
 /// its arguments, and a command past the fourth directory of one call.
 /// A call that passes says nothing of them.
 #[test]
 fn a_refused_call_names_what_nobody_judged() -> TestResult {
     let w = rules()?;
-    let (decision, reason) = bash(&w, "bash -c 'echo hi' && git commit -m x")?;
+    let (decision, reason) = bash(&w, "bash -c \"$CMD\" && git commit -m x")?;
     assert_eq!(decision, "deny", "{reason}");
     assert!(
-        reason.contains("not judged: `bash -c echo` (runs its arguments)."),
+        reason.contains("not judged: `bash -c $CMD` (runs its arguments)."),
         "{reason}"
     );
-    let (decision, reason) = bash(&w, "bash -c 'echo hi' && git status")?;
+    let (decision, reason) = bash(&w, "bash -c \"$CMD\" && git status")?;
     assert_eq!((decision.as_str(), reason.as_str()), ("allow", ""));
     let mut line = Vec::new();
     for name in ["a", "b", "c", "d", "e"] {

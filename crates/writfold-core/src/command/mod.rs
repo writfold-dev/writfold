@@ -33,6 +33,7 @@
 #[cfg(test)]
 mod corpus;
 pub mod direct;
+mod follow;
 mod invoke;
 mod read;
 #[cfg(test)]
@@ -105,6 +106,12 @@ pub struct Invocation {
     /// for `git`, the subcommand follows with the global options dropped.
     pub words: Vec<String>,
     pub dir: Dir,
+    /// Read through another command (`xargs`, `find -exec`, `watch`,
+    /// `timeout`, `nice`): its first words are known, the rest are not all
+    /// read.
+    pub partial: bool,
+    /// A word holds a command substitution the reader did not follow.
+    pub unread: bool,
 }
 
 /// Whether `prefix` names `words`: a whole-word prefix, unless the only

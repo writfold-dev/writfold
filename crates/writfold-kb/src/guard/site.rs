@@ -207,7 +207,7 @@ fn members(call: &matched::Call<'_>, groups: &[matched::Group<'_>]) -> Vec<pre::
                     matches!(g.place, super::require::Place::Unknown(_))
                         && g.commands.contains(&joined)
                 });
-            let left = if super::outbound::opaque(&i.words, &joined) {
+            let left = if super::outbound::opaque_read(i) {
                 Some(RUNS_ARGUMENTS)
             } else if past {
                 Some(PAST_MOST)

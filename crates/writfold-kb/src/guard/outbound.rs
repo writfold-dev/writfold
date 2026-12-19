@@ -36,6 +36,21 @@ pub fn opaque(words: &[String], text: &str) -> bool {
         || (first == "ssh" && ssh_command(&words[1..]))
 }
 
+/// [`opaque`] for an invocation the reader followed (#714): a program that
+/// runs its arguments and was read through is no longer among the
+/// members; one that remains, or a substitution left unread, is opaque.
+pub fn opaque_read(inv: &shell::Invocation) -> bool {
+    let first = inv.words.first().map(String::as_str).unwrap_or("");
+    let has = |w: &str| inv.words.iter().skip(1).any(|x| x == w);
+    let shell_c = matches!(first, "bash" | "sh" | "zsh" | "dash" | "ksh") && has("-c");
+    let find_exec = first == "find" && (has("-exec") || has("-execdir") || has("-ok"));
+    inv.unread
+        || matches!(first, "eval" | "xargs" | "watch")
+        || shell_c
+        || find_exec
+        || (first == "ssh" && ssh_command(&inv.words[1..]))
+}
+
 /// `ssh` with a command: a host and at least one more word after options.
 fn ssh_command(rest: &[String]) -> bool {
     let mut positional = 0;
