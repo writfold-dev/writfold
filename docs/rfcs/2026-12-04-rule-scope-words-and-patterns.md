@@ -6,7 +6,7 @@ implementation: complete
 authors:
   - tknawara
 created: 2026-12-04
-updated: 2026-12-05
+updated: 2026-12-19
 issue: "https://github.com/writfold-dev/writfold/issues/397"
 milestone: "v0.6.0-dev.72"
 supersedes: []
@@ -364,3 +364,9 @@ them; no record holds either.
   `among_spec` is `listed_word_spec`: `find` has an `among_spec`, and a
   second file declaring the name would bind it to that claim. Rows M1 to
   M8 are in the decision-site inventory with where each stands.
+- 2026-12-19: unresolved question 1 (a program that runs its arguments, as
+  a doubt for a `commands` rule) is taken up by
+  [2026-12-19-opaque-members-and-valued-words](2026-12-19-opaque-members-and-valued-words.md),
+  which proposes yes under `ask` and `deny` once literal substitutions are
+  read, and changes `word_names` for a word with a value. Nothing here
+  changes until that RFC is built.

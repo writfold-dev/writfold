@@ -5,7 +5,7 @@ status: accepted
 implementation: complete
 authors: [Fable]
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-19
 issue: "https://github.com/writfold-dev/writfold/issues/508"
 milestone: "Harness 3: the owner's flow"
 supersedes: []
@@ -157,3 +157,6 @@ None.
   adds nothing" rather than one per stop outcome. The rule reader, the
   hook, the harness's stop site (which calls the same `guard::stop`),
   `guard check --event stop`, `guard status` and `guard log` follow.
+- 2026-12-19: the declined promotion date is reopened, under the condition
+  stated above, by [2026-12-19-audit-ends](2026-12-19-audit-ends.md): the
+  day is read at the site, and `kb lint` still reads no clock.
