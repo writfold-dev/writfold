@@ -1,0 +1,102 @@
+//! Children with a tree of their own (#526): two children edit in parallel,
+//! each in a Git worktree under the repository's private directory, the
+//! operator's checkout is untouched until the parent adopts each commit, and
+//! an adoption is refused after the parent changed one of the paths.
+use super::*;
+
+fn clean_world(name: &str) -> TestResult<(PathBuf, String)> {
+    let (kb, run) = world(name)?;
+    std::fs::remove_file(kb.join(".writfold/guards/guidelines-first.toml"))?;
+    std::fs::remove_file(kb.join(".writfold/guards/look-it-up.toml"))?;
+    Ok((kb, run))
+}
+
+const TREES_SCRIPT: &str = r#"{"prompt": "Two children, each in a tree of its own, then adopt both.",
+ "turns": [
+  [{"call": {"tool": "spawn", "kind": "spawn", "subject": "alpha", "args": "{\"task\": \"set the default to 6\", \"tree\": \"own\"}"}},
+   {"call": {"tool": "spawn", "kind": "spawn", "subject": "beta", "args": "{\"task\": \"tighten the guideline\", \"tree\": \"own\"}"}}],
+  [{"call": {"tool": "read", "kind": "read", "subject": "src/config.rs"}},
+   {"call": {"tool": "adopt", "kind": "write", "subject": "main/alpha"}},
+   {"call": {"tool": "adopt", "kind": "write", "subject": "main/beta"}}],
+  [{"call": {"tool": "adopt", "kind": "write", "subject": "main/alpha"}}],
+  [{"text": "Adopted both."}, "done"]
+ ],
+ "children": {
+  "1": [
+   [{"call": {"tool": "read", "kind": "read", "subject": "src/config.rs"}}],
+   [{"call": {"tool": "edit", "kind": "write", "subject": "src/config.rs", "args": "{\"before\": \"DEFAULT_MS: u64 = 5\", \"after\": \"DEFAULT_MS: u64 = 6\"}"}}],
+   [{"text": "Set it to 6."}, "done"]],
+  "2": [
+   [{"call": {"tool": "read", "kind": "read", "subject": "docs/rust.md"}}],
+   [{"call": {"tool": "edit", "kind": "write", "subject": "docs/rust.md", "args": "{\"before\": \"Keep defaults small.\", \"after\": \"Keep defaults tiny.\"}"}}],
+   [{"text": "Tightened it."}, "done"]]
+ }}"#;
+
+#[test]
+fn two_children_edit_in_their_own_trees_and_the_parent_adopts_each_commit() -> TestResult {
+    let (kb, run) = clean_world("trees")?;
+    put(&script_of(&kb), TREES_SCRIPT)?;
+    let (said, _) = agent(&kb, &run, "s-trees")?;
+    in_order(
+        &said,
+        &[
+            "Spawn(alpha)",
+            "Spawn(beta)",
+            "Adopt(main/alpha)",
+            "Adopt(main/beta)",
+        ],
+    );
+    let journal = std::fs::read_to_string(journal_of(&kb, "s-trees"))?;
+    for wanted in [
+        "# tree=own base=",
+        "changed=1: src/config.rs",
+        "changed=1: docs/rust.md",
+        "adopted main/alpha: 1 path(s) changed in your tree: src/config.rs",
+        "adopted main/beta: 1 path(s) changed in your tree: docs/rust.md",
+        "it was adopted already",
+    ] {
+        assert!(journal.contains(wanted), "{wanted} is not in the journal");
+    }
+    let config = std::fs::read_to_string(kb.join("src/config.rs"))?;
+    assert!(config.contains("DEFAULT_MS: u64 = 6"), "{config}");
+    let guide = std::fs::read_to_string(kb.join("docs/rust.md"))?;
+    assert!(guide.contains("Keep defaults tiny."), "{guide}");
+    // Nothing of a child's tree is left in the operator's checkout or behind.
+    let left: Vec<_> = std::fs::read_dir(kb.join(".git/writfold/trees"))
+        .map(|dir| dir.flatten().collect())
+        .unwrap_or_default();
+    assert!(left.is_empty(), "{left:?}");
+    Ok(())
+}
+
+const MOVED_SCRIPT: &str = r#"{"prompt": "Change a file, then adopt a child that changed it too.",
+ "turns": [
+  [{"call": {"tool": "read", "kind": "read", "subject": "src/config.rs"}}],
+  [{"call": {"tool": "edit", "kind": "write", "subject": "src/config.rs", "args": "{\"before\": \"DEFAULT_MS: u64 = 5\", \"after\": \"DEFAULT_MS: u64 = 9\"}"}}],
+  [{"call": {"tool": "spawn", "kind": "spawn", "subject": "alpha", "args": "{\"task\": \"set the default to 6\", \"tree\": \"own\"}"}}],
+  [{"call": {"tool": "adopt", "kind": "write", "subject": "main/alpha"}}],
+  ["done"]
+ ],
+ "children": {
+  "1": [
+   [{"call": {"tool": "read", "kind": "read", "subject": "src/config.rs"}}],
+   [{"call": {"tool": "edit", "kind": "write", "subject": "src/config.rs", "args": "{\"before\": \"DEFAULT_MS: u64 = 5\", \"after\": \"DEFAULT_MS: u64 = 6\"}"}}],
+   ["done"]]
+ }}"#;
+
+#[test]
+fn a_path_the_parent_changed_since_the_childs_base_is_refused_and_nothing_is_merged() -> TestResult
+{
+    let (kb, run) = clean_world("trees-moved")?;
+    put(&script_of(&kb), MOVED_SCRIPT)?;
+    agent(&kb, &run, "s-trees-moved")?;
+    let config = std::fs::read_to_string(kb.join("src/config.rs"))?;
+    assert!(config.contains("DEFAULT_MS: u64 = 9"), "{config}");
+    let journal = std::fs::read_to_string(journal_of(&kb, "s-trees-moved"))?;
+    assert!(
+        journal.contains("the harness never merges"),
+        "no refusal in the journal"
+    );
+    assert!(!journal.contains("adopted main/alpha"), "it was adopted");
+    Ok(())
+}

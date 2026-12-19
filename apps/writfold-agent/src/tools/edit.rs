@@ -30,6 +30,8 @@ use writfold_harness::tool::{Call, Kind, Outcome, Status, Tool};
 
 pub struct Edit {
     pub tree: PathBuf,
+    /// Where each child works (#526).
+    pub trees: crate::trees::Trees,
     /// The KB's root: reserved, like `.git` and `.writfold/`.
     pub kb: PathBuf,
     pub seen: Seen,
@@ -79,15 +81,17 @@ fn publish(file: &Path, bytes: &[u8], was: &[u8]) -> Result<(), String> {
 }
 
 impl Edit {
-    fn file(&self, subject: &str) -> Result<PathBuf, String> {
-        let file = std::fs::canonicalize(self.tree.join(subject))
-            .map_err(|why| format!("{subject}: {why}"))?;
-        let tree = std::fs::canonicalize(&self.tree).map_err(|why| why.to_string())?;
+    fn file(&self, call: &Call, subject: &str) -> Result<PathBuf, String> {
+        let root = self.trees.root(call.agent, &self.tree)?;
+        let file =
+            std::fs::canonicalize(root.join(subject)).map_err(|why| format!("{subject}: {why}"))?;
+        let tree = std::fs::canonicalize(&root).map_err(|why| why.to_string())?;
         let regular = std::fs::metadata(&file).is_ok_and(|meta| meta.is_file());
         let Some(inside) = file.strip_prefix(&tree).ok().filter(|_| regular) else {
             return Err(format!("{subject} is not a file in the work tree"));
         };
-        let kb = std::fs::canonicalize(&self.kb).unwrap_or_else(|_| self.kb.clone());
+        let own_kb = self.trees.kb_for(call.agent, &self.tree, &self.kb);
+        let kb = std::fs::canonicalize(&own_kb).unwrap_or(own_kb);
         // What the kernel would call this write once made.
         if attribute(&[landed(inside, &tree, &kb)], true, true) == Attribution::Violation {
             return Err(format!(

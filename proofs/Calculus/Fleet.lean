@@ -97,6 +97,41 @@ theorem adopt_refusal_is_not_apply (done baseAncestor clean : Bool)
     done = true ∨ baseAncestor = false ∨ clean = false := by
   cases done <;> cases baseAncestor <;> cases clean <;> simp [adopt] at h ⊢
 
+/-- What `adopt AGENT` comes to, before and after the Git facts are known. -/
+inductive Taking where
+  | take (a : Adopt) | notTheirs | noTree | running
+  deriving DecidableEq
+
+/-- Whether the caller may take a child's result: `theirs` it is the
+child's parent, `ownTree` the child had a tree of its own, `ended` its turn
+ended and its tree was sealed as a commit; the rest are `adopt`'s. -/
+def taking (theirs ownTree ended done baseAncestor clean : Bool) : Taking :=
+  if theirs = false then .notTheirs
+  else if ownTree = false then .noTree
+  else if ended = false then .running
+  else .take (adopt done baseAncestor clean)
+
+/-- A result is applied only by the child's parent, from a tree of its own,
+after the child ended, once, onto an unmoved base. -/
+theorem taking_needs_all (theirs ownTree ended done baseAncestor clean : Bool)
+    (h : taking theirs ownTree ended done baseAncestor clean = .take .apply) :
+    theirs = true ∧ ownTree = true ∧ ended = true ∧ done = false ∧ baseAncestor = true ∧
+      clean = true := by
+  cases theirs <;> cases ownTree <;> cases ended <;> cases done <;> cases baseAncestor <;>
+    cases clean <;> simp [taking, adopt] at h ⊢
+
+/-- Another agent's adoption of a child's result is refused whatever else
+holds. -/
+theorem only_the_parent_takes (ownTree ended done baseAncestor clean : Bool) :
+    taking false ownTree ended done baseAncestor clean = .notTheirs := by
+  simp [taking]
+
+/-- A child still running has no result to take. -/
+theorem running_is_not_taken (theirs ownTree done baseAncestor clean : Bool)
+    (h : ownTree = true) (ht : theirs = true) :
+    taking theirs ownTree false done baseAncestor clean = .running := by
+  simp [taking, h, ht]
+
 /-- Whether an agent may write now: granted, and in the shared tree only
 while it holds that tree's write. -/
 def writes (granted ownTree holdsShared : Bool) : Bool :=

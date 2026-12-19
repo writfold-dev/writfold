@@ -32,6 +32,8 @@ use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Too
 
 pub struct Read {
     pub tree: PathBuf,
+    /// Where each child works (#526).
+    pub trees: crate::trees::Trees,
     /// What the session has read, for `edit` (#455).
     pub seen: crate::seen::Seen,
     /// What tools cut and the session kept (#534).
@@ -85,7 +87,7 @@ struct Loaded {
 }
 
 impl Read {
-    fn load(&self, call: &Call) -> Result<Loaded, String> {
+    fn load(&self, call: &Call, tree: &Path) -> Result<Loaded, String> {
         if let Some(agent) = agent_of(&call.subject) {
             return match self.retained.transcript(agent) {
                 Ok(bytes) => Ok(Loaded { bytes, file: None }),
@@ -105,10 +107,10 @@ impl Read {
                 },
             );
         }
-        let file = self.tree.join(&call.subject);
+        let file = tree.join(&call.subject);
         let inside = std::fs::canonicalize(&file)
             .ok()
-            .zip(std::fs::canonicalize(&self.tree).ok())
+            .zip(std::fs::canonicalize(tree).ok())
             .is_some_and(|(file, tree)| file.starts_with(tree));
         if !inside {
             return Err(format!("{} is not a file in the work tree", call.subject));
@@ -138,7 +140,11 @@ impl Tool for Read {
     }
 
     fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
-        let Loaded { bytes, file } = match self.load(call) {
+        let tree = match self.trees.root(call.agent, &self.tree) {
+            Ok(tree) => tree,
+            Err(why) => return failed(why),
+        };
+        let Loaded { bytes, file } = match self.load(call, &tree) {
             Ok(loaded) => loaded,
             Err(why) => return failed(why),
         };
@@ -164,7 +170,7 @@ impl Tool for Read {
             Some(_) => format!(
                 "{}@{}#L{}-L{last}",
                 call.subject,
-                self.pins.at(&self.tree, &call.subject),
+                self.pins.at(&tree, &call.subject),
                 lines.first
             ),
             None => format!("{}#L{}-L{last}", call.subject, lines.first),

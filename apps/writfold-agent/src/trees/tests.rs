@@ -1,0 +1,197 @@
+//! A child's own tree against a real repository: made under the private Git
+//! directory, sealed as one commit, adopted once onto an unmoved base, and
+//! never merged (#526).
+use super::*;
+
+type TestResult = Result<(), String>;
+
+fn sh(dir: &Path, args: &[&str]) -> Result<String, String> {
+    git(dir, args)
+}
+
+/// A repository with one commit and the files `a`, `b` and `c`.
+fn repo(name: &str) -> Result<PathBuf, String> {
+    let dir = std::env::temp_dir().join(format!("writfold-trees-{}-{name}", std::process::id()));
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    sh(&dir, &["init", "-q", "-b", "main"])?;
+    for file in ["a", "b", "c"] {
+        std::fs::write(dir.join(file), format!("{file}\n")).map_err(|e| e.to_string())?;
+    }
+    sh(&dir, &["add", "-A"])?;
+    sh(
+        &dir,
+        &[
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@t",
+            "commit",
+            "-q",
+            "-m",
+            "one",
+        ],
+    )?;
+    std::fs::canonicalize(dir).map_err(|e| e.to_string())
+}
+
+fn trees_for(main: &Path) -> Trees {
+    Trees::new(main, &main.join(".git"), "s-1")
+}
+
+const KID: AgentId = AgentId(1);
+
+#[test]
+fn a_tree_is_made_under_the_git_directory_and_never_in_the_checkout() -> TestResult {
+    let main = repo("made")?;
+    let trees = trees_for(&main);
+    trees.grow(KID, 1);
+    let root = trees.root(KID, &main)?;
+    assert!(
+        root.starts_with(main.join(".git/writfold/trees")),
+        "{root:?}"
+    );
+    assert!(root.join("a").is_file());
+    assert_eq!(trees.root(AgentId(9), &main)?, main);
+    let list = sh(&main, &["worktree", "list"])?;
+    assert!(list.contains("writfold/trees"), "{list}");
+    Ok(())
+}
+
+#[test]
+fn what_a_child_wrote_is_sealed_and_adopted_once_into_the_parents_tree() -> TestResult {
+    let main = repo("take")?;
+    let trees = trees_for(&main);
+    trees.grow(KID, 1);
+    let root = trees.root(KID, &main)?;
+    std::fs::write(root.join("a"), "changed\n").map_err(|e| e.to_string())?;
+    std::fs::write(root.join("new"), "made\n").map_err(|e| e.to_string())?;
+    let note = trees.seal(KID);
+    assert!(note.starts_with("# tree=own base="), "{note}");
+    assert!(note.contains("changed=2: a, new"), "{note}");
+    assert_eq!(
+        std::fs::read_to_string(main.join("a")).map_err(|e| e.to_string())?,
+        "a\n"
+    );
+    let paths = trees.take(KID, &main)?;
+    assert_eq!(paths, ["a", "new"]);
+    assert_eq!(
+        std::fs::read_to_string(main.join("a")).map_err(|e| e.to_string())?,
+        "changed\n"
+    );
+    assert_eq!(
+        std::fs::read_to_string(main.join("new")).map_err(|e| e.to_string())?,
+        "made\n"
+    );
+    let again = trees.take(KID, &main);
+    assert!(again.is_err_and(|why| why.contains("adopted already")));
+    assert!(!root.exists(), "the tree outlived its adoption");
+    Ok(())
+}
+
+#[test]
+fn a_path_changed_in_the_parents_tree_since_the_base_is_never_merged() -> TestResult {
+    let main = repo("conflict")?;
+    let trees = trees_for(&main);
+    trees.grow(KID, 1);
+    let root = trees.root(KID, &main)?;
+    std::fs::write(root.join("a"), "kid\n").map_err(|e| e.to_string())?;
+    std::fs::write(root.join("b"), "kid\n").map_err(|e| e.to_string())?;
+    trees.seal(KID);
+    // The parent edited `a` meanwhile, uncommitted.
+    std::fs::write(main.join("a"), "parent\n").map_err(|e| e.to_string())?;
+    let refused = trees.take(KID, &main);
+    assert!(refused.is_err_and(|why| why.contains("never merges")));
+    assert_eq!(
+        std::fs::read_to_string(main.join("a")).map_err(|e| e.to_string())?,
+        "parent\n"
+    );
+    assert_eq!(
+        std::fs::read_to_string(main.join("b")).map_err(|e| e.to_string())?,
+        "b\n"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_file_the_parent_made_at_the_same_path_is_a_conflict_too() -> TestResult {
+    let main = repo("created")?;
+    let trees = trees_for(&main);
+    trees.grow(KID, 1);
+    let root = trees.root(KID, &main)?;
+    std::fs::write(root.join("new"), "kid\n").map_err(|e| e.to_string())?;
+    trees.seal(KID);
+    std::fs::write(main.join("new"), "parent\n").map_err(|e| e.to_string())?;
+    assert!(trees.take(KID, &main).is_err());
+    assert_eq!(
+        std::fs::read_to_string(main.join("new")).map_err(|e| e.to_string())?,
+        "parent\n"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_base_that_is_no_longer_an_ancestor_changes_nothing() -> TestResult {
+    let main = repo("moved")?;
+    let trees = trees_for(&main);
+    trees.grow(KID, 1);
+    let root = trees.root(KID, &main)?;
+    std::fs::write(root.join("c"), "kid\n").map_err(|e| e.to_string())?;
+    trees.seal(KID);
+    sh(&main, &["checkout", "-q", "--orphan", "other"])?;
+    sh(&main, &["rm", "-rfq", "."])?;
+    std::fs::write(main.join("z"), "z\n").map_err(|e| e.to_string())?;
+    sh(&main, &["add", "-A"])?;
+    sh(
+        &main,
+        &[
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@t",
+            "commit",
+            "-q",
+            "-m",
+            "unrelated",
+        ],
+    )?;
+    let refused = trees.take(KID, &main);
+    assert!(refused.is_err_and(|why| why.contains("not an ancestor")));
+    assert!(!main.join("c").exists());
+    Ok(())
+}
+
+#[test]
+fn a_child_that_changed_nothing_has_nothing_to_adopt_and_the_trees_go_with_the_session()
+-> TestResult {
+    let main = repo("nothing")?;
+    let root = {
+        let trees = trees_for(&main);
+        trees.grow(KID, 1);
+        let root = trees.root(KID, &main)?;
+        assert!(trees.seal(KID).contains("commit=none"));
+        assert!(
+            trees
+                .take(KID, &main)
+                .is_err_and(|why| why.contains("nothing to adopt"))
+        );
+        assert!(root.exists());
+        root
+    };
+    assert!(
+        !root.exists(),
+        "the session ended and its tree is still there"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_tree_that_cannot_be_made_refuses_the_childs_calls_with_the_reason() -> TestResult {
+    let dir = std::env::temp_dir().join(format!("writfold-trees-{}-norepo", std::process::id()));
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let trees = Trees::new(&dir, &dir.join(".git"), "s-2");
+    trees.grow(KID, 1);
+    let why = trees.root(KID, &dir).err().ok_or("a root was given")?;
+    assert!(why.contains("could not be made"), "{why}");
+    assert_eq!(trees.seal(KID), "");
+    Ok(())
+}

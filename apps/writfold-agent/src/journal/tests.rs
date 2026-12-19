@@ -184,6 +184,10 @@ fn session_events() -> Vec<Event> {
             agent: AgentId(0),
             cut: writfold_harness::event::Cut::Tiny,
         },
+        Event::Sealed {
+            agent: AgentId(2),
+            note: "# tree=own base=abc commit=def".into(),
+        },
         Event::SessionEnd {
             how: Some(writfold_harness::turn::Ended::Unsettled),
         },

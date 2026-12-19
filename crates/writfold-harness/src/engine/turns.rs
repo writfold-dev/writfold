@@ -242,6 +242,33 @@ impl Engine {
 
     pub(super) fn ended(&mut self, agent: AgentId, how: Ended, out: &mut Vec<Command>) {
         out.push(Command::Show(View::TurnEnded { agent, how }));
+        // A child with a tree of its own is sealed first: what it wrote
+        // there becomes a commit its report names (#526).
+        let own = self
+            .agents
+            .get_mut(&agent)
+            .filter(|state| matches!(state.tree, super::Tree::Own(_)) && state.sealed.is_none());
+        if let Some(state) = own {
+            state.sealing = Some(how);
+            out.push(Command::Seal { agent });
+            return;
+        }
+        self.report_end(agent, how, out);
+    }
+
+    /// The edge sealed a child's tree: its report can be made.
+    pub(super) fn sealed(&mut self, agent: AgentId, note: String, out: &mut Vec<Command>) {
+        let Some(state) = self.agents.get_mut(&agent) else {
+            return;
+        };
+        let Some(how) = state.sealing.take() else {
+            return;
+        };
+        state.sealed = Some(note);
+        self.report_end(agent, how, out);
+    }
+
+    fn report_end(&mut self, agent: AgentId, how: Ended, out: &mut Vec<Command>) {
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
@@ -250,7 +277,7 @@ impl Engine {
         let tail = std::mem::take(&mut state.tail);
         let stopped = std::mem::take(&mut state.stopped);
         let spent = how == Ended::Interrupted && std::mem::take(&mut state.spent);
-        let notes: Vec<String> = stopped
+        let mut notes: Vec<String> = stopped
             .iter()
             .map(|call| {
                 format!(
@@ -260,6 +287,7 @@ impl Engine {
                 )
             })
             .collect();
+        notes.extend(state.sealed.clone().filter(|note| !note.is_empty()));
         let name = state
             .address
             .rsplit('/')

@@ -58,3 +58,31 @@ fn a_lender_does_not_write_while_its_child_holds_the_tree() {
     assert!(writes(true, true, false));
     assert!(!writes(false, true, true));
 }
+
+#[test]
+fn only_a_parent_takes_an_ended_childs_own_tree_once_onto_an_unmoved_base() {
+    for theirs in BOOLS {
+        for own in BOOLS {
+            for ended in BOOLS {
+                for done in BOOLS {
+                    for base in BOOLS {
+                        for clean in BOOLS {
+                            let got = taking((theirs, own, ended), (done, base, clean));
+                            let applied = got == Taking::Take(Adopt::Apply);
+                            assert_eq!(applied, theirs && own && ended && !done && base && clean);
+                            if !theirs {
+                                assert_eq!(got, Taking::NotTheirs);
+                            }
+                            if theirs && !own {
+                                assert_eq!(got, Taking::NoTree);
+                            }
+                            if theirs && own && !ended {
+                                assert_eq!(got, Taking::Running);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

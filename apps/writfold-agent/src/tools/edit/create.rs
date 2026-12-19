@@ -40,7 +40,8 @@ fn publish_new(file: &Path, bytes: &[u8]) -> Result<(), String> {
 impl Edit {
     /// Where a new file at `subject` goes: inside the work tree, with no
     /// way out through `..` or a link, and not in a reserved place.
-    fn new_place(&self, subject: &str) -> Result<std::path::PathBuf, String> {
+    fn new_place(&self, call: &Call, subject: &str) -> Result<std::path::PathBuf, String> {
+        let root = self.trees.root(call.agent, &self.tree)?;
         let relative = Path::new(subject);
         let plain = relative
             .components()
@@ -50,8 +51,9 @@ impl Edit {
                 "refused: {subject} is not a path inside the work tree (no `..`, no absolute path)"
             ));
         }
-        let tree = std::fs::canonicalize(&self.tree).map_err(|why| why.to_string())?;
-        let kb = std::fs::canonicalize(&self.kb).unwrap_or_else(|_| self.kb.clone());
+        let tree = std::fs::canonicalize(&root).map_err(|why| why.to_string())?;
+        let own_kb = self.trees.kb_for(call.agent, &self.tree, &self.kb);
+        let kb = std::fs::canonicalize(&own_kb).unwrap_or(own_kb);
         if attribute(&[landed(relative, &tree, &kb)], true, true) == Attribution::Violation {
             return Err(format!(
                 "refused: {subject} is in a reserved place (.git, .writfold/ or the KB) that no tool writes; policy and KB records change through `kb` verbs or a person"
@@ -74,7 +76,7 @@ impl Edit {
 
     /// Make the file `call.subject` with `text`.
     pub(super) fn create(&self, call: &Call, text: &str) -> Outcome {
-        let target = match self.new_place(&call.subject) {
+        let target = match self.new_place(call, &call.subject) {
             Ok(target) => target,
             Err(why) => return failed(why),
         };

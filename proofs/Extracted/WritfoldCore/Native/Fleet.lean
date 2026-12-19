@@ -22,7 +22,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::fleet::admit]:
-    Source: 'crates/writfold-core/src/native/fleet.rs', lines 47:0-60:1
+    Source: 'crates/writfold-core/src/native/fleet.rs', lines 49:0-62:1
     Visibility: public -/
 def native.fleet.admit
   (ask : Bool) (may : Bool) (own_tree : Bool) (holder : native.fleet.Holder) :
@@ -43,7 +43,7 @@ def native.fleet.admit
   else ok native.fleet.Admit.NoWrite
 
 /-- [writfold_core::native::fleet::fresh]:
-    Source: 'crates/writfold-core/src/native/fleet.rs', lines 63:0-69:1
+    Source: 'crates/writfold-core/src/native/fleet.rs', lines 65:0-71:1
     Visibility: public -/
 def native.fleet.fresh (last : Std.U64) : Result (Option Std.U64) := do
   if last = core.num.U64.MAX
@@ -52,7 +52,7 @@ def native.fleet.fresh (last : Std.U64) : Result (Option Std.U64) := do
        ok (some i)
 
 /-- [writfold_core::native::fleet::adopt]:
-    Source: 'crates/writfold-core/src/native/fleet.rs', lines 87:0-97:1
+    Source: 'crates/writfold-core/src/native/fleet.rs', lines 89:0-99:1
     Visibility: public -/
 def native.fleet.adopt
   (done1 : Bool) (base_ancestor : Bool) (clean : Bool) :
@@ -68,8 +68,29 @@ def native.fleet.adopt
       else ok native.fleet.Adopt.Conflict
     else ok native.fleet.Adopt.BaseMoved
 
+/-- [writfold_core::native::fleet::taking]:
+    Source: 'crates/writfold-core/src/native/fleet.rs', lines 119:0-132:1
+    Visibility: public -/
+def native.fleet.taking
+  (t : (Bool × Bool × Bool)) (t1 : (Bool × Bool × Bool)) :
+  Result native.fleet.Taking
+  := do
+  let (theirs, own_tree, ended) := t
+  let (done1, base_ancestor, clean) := t1
+  if theirs
+  then
+    if own_tree
+    then
+      if ended
+      then
+        let a ← native.fleet.adopt done1 base_ancestor clean
+        ok (native.fleet.Taking.Take a)
+      else ok native.fleet.Taking.Running
+    else ok native.fleet.Taking.NoTree
+  else ok native.fleet.Taking.NotTheirs
+
 /-- [writfold_core::native::fleet::writes]:
-    Source: 'crates/writfold-core/src/native/fleet.rs', lines 102:0-104:1
+    Source: 'crates/writfold-core/src/native/fleet.rs', lines 137:0-139:1
     Visibility: public -/
 def native.fleet.writes
   (granted : Bool) (own_tree : Bool) (holds_shared : Bool) : Result Bool := do

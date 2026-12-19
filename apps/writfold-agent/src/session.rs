@@ -181,9 +181,19 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
     let retained = (policy.ws.repo.as_ref())
         .map(|repo| tools::Retained::in_git_dir(&repo.git_dir, &policy.session))
         .unwrap_or_default();
+    let trees = (policy.ws.repo.as_ref())
+        .map(|repo| crate::trees::Trees::new(&at.cwd, &repo.git_dir, &at.session))
+        .unwrap_or_default();
     tools::CoreTools {
+        adopt: tools::Adopt {
+            tree: at.cwd.clone(),
+            trees: trees.clone(),
+            seen: policy.seen.clone(),
+        },
+        trees: trees.clone(),
         read: tools::Read {
             tree: at.cwd.clone(),
+            trees: trees.clone(),
             seen: policy.seen.clone(),
             retained: retained.clone(),
             pins: tools::Pins::default(),
@@ -191,13 +201,16 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
         edit: tools::Edit {
             kb: at.kb.clone(),
             tree: at.cwd.clone(),
+            trees: trees.clone(),
             seen: policy.seen.clone(),
         },
         search: tools::Search {
             tree: at.cwd.clone(),
+            trees: trees.clone(),
         },
         run: tools::Run {
             tree: at.cwd.clone(),
+            trees: trees.clone(),
             kb: at.kb.clone(),
             held: tools::SESSION_GRANTS,
             seen: policy.seen.clone(),
@@ -234,6 +247,15 @@ fn footer(out: &mut impl Write, scene: &Scene, theme: &Theme) -> io::Result<()> 
     Ok(())
 }
 
+/// The engine, told that the host can make a child's own tree when it can.
+pub(crate) fn with_trees(engine: Engine, set: &tools::CoreTools) -> Engine {
+    if set.trees.can() {
+        engine.with_own_trees()
+    } else {
+        engine
+    }
+}
+
 /// Run `prompt` against any model in `at`: the same session as a script's.
 pub fn run_with(
     at: &Where,
@@ -249,6 +271,7 @@ pub fn run_with(
     let mut driver = Driver::default();
     let (engine, first, mut file) = journaled(&policy, &at.session, &mut driver, out)?;
     let mut engine = engine.with_standings(standings(at)?).without_operator(); // a script has none to ask (#546)
+    engine = with_trees(engine, &set);
     let mut scene = Scene::default();
     for command in first {
         if let Command::Show(view) = command {

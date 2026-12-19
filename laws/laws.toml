@@ -532,6 +532,16 @@ laws = [
 ]
 
 [[link]]
+function = "native.fleet.taking"
+implements = "Calculus.Fleet.taking"
+theorem = "Writfold.Core.Conform.fleet_taking_implements"
+laws = ["Calculus.Fleet.taking_needs_all", "Calculus.Fleet.only_the_parent_takes", "Calculus.Fleet.running_is_not_taken"]
+
+[[local]]
+type = "native.fleet.Taking"
+why = "what adopting a child's result comes to, the harness's classification and not a KB word; takingOf is the calculus's Taking"
+
+[[link]]
 function = "native.fleet.writes"
 implements = "Calculus.Fleet.writes"
 theorem = "Writfold.Core.Conform.fleet_writes_implements"

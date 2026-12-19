@@ -21,6 +21,7 @@ fn tree(name: &str) -> Result<PathBuf, String> {
 fn tool(name: &str) -> Result<Run, String> {
     let tree = tree(name)?;
     Ok(Run {
+        trees: Default::default(),
         kb: tree.clone(),
         tree,
         held: crate::tools::SESSION_GRANTS,

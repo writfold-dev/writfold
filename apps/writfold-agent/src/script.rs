@@ -9,7 +9,8 @@
 //! ```
 //!
 //! Each entry of `turns` is one model response, in order; a response the
-//! script does not have ends the turn.
+//! script does not have ends the turn. `children` scripts spawned agents by
+//! their number.
 use serde_json::Value;
 use writfold_harness::{id::AgentId, mock::ScriptedModel, port::ModelStep, tool::Kind};
 
@@ -69,6 +70,24 @@ pub fn parse(text: &str) -> Result<Script, String> {
     }
     let mut model = ScriptedModel::default();
     model.script(AgentId::MAIN, batches);
+    // `children` scripts the agents the engine numbers from 1, in the order
+    // they are spawned: `{"1": [turns…], "2": [turns…]}` (#526).
+    if let Some(children) = value["children"].as_object() {
+        for (number, turns) in children {
+            let id: u32 = number
+                .parse()
+                .map_err(|_| format!("script: child {number:?} is not an agent number"))?;
+            let turns = turns
+                .as_array()
+                .ok_or("script: a child's turns are a list")?;
+            let mut batches = Vec::new();
+            for turn in turns {
+                let steps = turn.as_array().ok_or("script: a turn is a list of steps")?;
+                batches.push(steps.iter().map(step).collect::<Result<Vec<_>, _>>()?);
+            }
+            model.script(AgentId(id), batches);
+        }
+    }
     Ok(Script { prompt, model })
 }
 

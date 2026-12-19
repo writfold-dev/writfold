@@ -16,7 +16,7 @@ mod walk;
 use super::failed;
 use super::read::pinned_at;
 use std::io::Read;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use writfold_core::native::receipt::{Found, Skipped, search_cover};
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 
@@ -30,6 +30,8 @@ const SHOWN: usize = 240;
 
 pub struct Search {
     pub tree: PathBuf,
+    /// Where each child works (#526).
+    pub trees: crate::trees::Trees,
 }
 
 /// What the call asked for.
@@ -114,7 +116,7 @@ impl Search {
     /// merge the chunks in order, so the result is the same as one thread's:
     /// the same rows, the same counts. A chunk keeps at most `last` matches,
     /// which is all the merged window can need.
-    fn scan(&self, want: &Asked, matcher: &Matcher, files: &[String]) -> Scan {
+    fn scan(&self, tree: &Path, want: &Asked, matcher: &Matcher, files: &[String]) -> Scan {
         let first = usize::try_from(want.offset).unwrap_or(usize::MAX);
         let last = usize::try_from(want.offset.saturating_add(want.limit)).unwrap_or(usize::MAX);
         let threads = std::thread::available_parallelism()
@@ -124,7 +126,7 @@ impl Search {
         let parts: Vec<Scan> = std::thread::scope(|scope| {
             let jobs: Vec<_> = files
                 .chunks(size)
-                .map(|chunk| scope.spawn(move || self.scan_chunk(matcher, chunk, last)))
+                .map(|chunk| scope.spawn(move || self.scan_chunk(tree, matcher, chunk, last)))
                 .collect();
             jobs.into_iter().filter_map(|job| job.join().ok()).collect()
         });
@@ -148,14 +150,14 @@ impl Search {
         out
     }
 
-    fn scan_chunk(&self, matcher: &Matcher, files: &[String], last: usize) -> Scan {
+    fn scan_chunk(&self, tree: &Path, matcher: &Matcher, files: &[String], last: usize) -> Scan {
         let mut out = Scan::default();
         // One buffer for the chunk: a file is opened and read once, never
         // statted first, and never copied to be checked.
         let mut buffer: Vec<u8> = Vec::new();
         for rel in files {
             buffer.clear();
-            let read = std::fs::File::open(self.tree.join(rel))
+            let read = std::fs::File::open(tree.join(rel))
                 .and_then(|file| file.take(MAX_FILE + 1).read_to_end(&mut buffer));
             if read.is_err() {
                 out.skipped[2] = out.skipped[2].saturating_add(1);
@@ -198,7 +200,11 @@ impl Tool for Search {
 
     fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
         let want = asked(call);
-        let Ok(tree) = std::fs::canonicalize(&self.tree) else {
+        let root = match self.trees.root(call.agent, &self.tree) {
+            Ok(root) => root,
+            Err(why) => return failed(why),
+        };
+        let Ok(tree) = std::fs::canonicalize(&root) else {
             return failed("the work tree cannot be resolved".into());
         };
         let root = std::fs::canonicalize(tree.join(&want.root)).ok();
@@ -247,7 +253,7 @@ impl Tool for Search {
                 skipped: [0; 4],
             }
         } else {
-            self.scan(&want, &matcher, &files)
+            self.scan(&tree, &want, &matcher, &files)
         };
         scan.skipped[3] = walked.ignored;
         scan.skipped[2] = scan.skipped[2].saturating_add(walked.unreadable);

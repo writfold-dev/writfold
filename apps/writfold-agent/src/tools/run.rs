@@ -37,6 +37,8 @@ use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Too
 
 pub struct Run {
     pub tree: PathBuf,
+    /// Where each child works (#526).
+    pub trees: crate::trees::Trees,
     pub kb: PathBuf,
     /// What the session's agents hold. Which grants a session starts with
     /// is the host's; subagents' grants are #478.
@@ -287,9 +289,13 @@ impl Tool for Run {
             Ok(more) => more,
             Err(why) => return failed(format!("refused: {why}")),
         };
+        let root = match self.trees.root(call.agent, &self.tree) {
+            Ok(root) => root,
+            Err(why) => return failed(why),
+        };
         let (Ok(tree), Ok(kb)) = (
-            std::fs::canonicalize(&self.tree),
-            std::fs::canonicalize(&self.kb),
+            std::fs::canonicalize(&root),
+            std::fs::canonicalize(self.trees.kb_for(call.agent, &self.tree, &self.kb)),
         ) else {
             return failed("the work tree or the KB cannot be resolved".into());
         };

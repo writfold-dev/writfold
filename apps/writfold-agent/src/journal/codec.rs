@@ -127,6 +127,7 @@ pub fn applied(event: &Event) -> Value {
         Event::OperatorMail { to, text } => json!({"operator_mail": {"to": to.0, "text": text}}),
         Event::Compact => json!({"compact": true}),
         Event::Cut { agent, cut } => json!({"cut": {"agent": agent.0, "how": cut_json(*cut)}}),
+        Event::Sealed { agent, note } => json!({"sealed": {"agent": agent.0, "note": note}}),
         Event::OperatorAnswer {
             request,
             answer,

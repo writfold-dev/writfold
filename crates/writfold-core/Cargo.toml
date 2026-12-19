@@ -303,6 +303,7 @@ start_from = [
     "writfold_core::native::fleet::admit",
     "writfold_core::native::fleet::fresh",
     "writfold_core::native::fleet::adopt",
+    "writfold_core::native::fleet::taking",
     "writfold_core::native::fleet::writes",
     "writfold_core::native::policy::judge",
     "writfold_core::native::policy::escalate",

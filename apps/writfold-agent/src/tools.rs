@@ -5,6 +5,7 @@
 //! its effect and nothing else; whether it may run was decided at its
 //! site, and what its result may claim is the proved `native::receipt`
 //! (#468). Tested-only adapters: file and Git IO, argument splitting.
+mod adopt;
 mod deliver;
 mod edit;
 mod kb;
@@ -14,6 +15,7 @@ pub(crate) mod run;
 mod search;
 mod skill;
 
+pub use adopt::Adopt;
 pub use deliver::{Deliver, Publish, Where as Delivering};
 pub use edit::Edit;
 pub use kb::Kb;
@@ -89,6 +91,9 @@ pub struct CoreTools {
     pub skill: Skill,
     pub deliver: Deliver,
     pub publish: Publish,
+    pub adopt: Adopt,
+    /// Where each child works (#526).
+    pub trees: crate::trees::Trees,
 }
 
 impl Tools for CoreTools {
@@ -102,7 +107,16 @@ impl Tools for CoreTools {
             "skill" => Some(&self.skill),
             "deliver" => Some(&self.deliver),
             "publish" => Some(&self.publish),
+            "adopt" => Some(&self.adopt),
             _ => None,
         }
+    }
+
+    fn grow(&self, agent: writfold_harness::id::AgentId, number: u64) {
+        self.trees.grow(agent, number);
+    }
+
+    fn seal(&self, agent: writfold_harness::id::AgentId) -> String {
+        self.trees.seal(agent)
     }
 }

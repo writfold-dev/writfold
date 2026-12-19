@@ -384,5 +384,8 @@ mod modes;
 mod profiles;
 #[path = "scripted/skills.rs"]
 mod skills;
+
 #[path = "scripted/start.rs"]
 mod start;
+#[path = "scripted/trees.rs"]
+mod trees;
