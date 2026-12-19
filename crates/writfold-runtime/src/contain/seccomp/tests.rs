@@ -95,3 +95,18 @@ fn the_denied_numbers_are_distinct_and_the_program_fits_a_jump() -> TestResult {
     assert_eq!(bytes(&p).len(), p.len() * 8);
     Ok(())
 }
+
+#[test]
+fn the_shell_writes_the_filter_back_byte_for_byte() -> TestResult {
+    let (Some(format), Some(program)) = (printf_format(), program_bytes()) else {
+        return Ok(()); // no table for this architecture
+    };
+    let out = std::process::Command::new("sh")
+        .args(["-c", &format!("printf '{format}'")])
+        .output()
+        .map_err(|e| e.to_string())?;
+    assert!(out.status.success());
+    assert_eq!(out.stdout, program, "the escapes did not round-trip");
+    assert_eq!(program.len() % 8, 0, "whole BPF instructions");
+    Ok(())
+}

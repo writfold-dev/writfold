@@ -24,20 +24,12 @@ from pathlib import Path
 
 DEFAULT = ["writfold-harness", "writfold-agent", "writfold-kb"]
 
-# Files production code writes once per process (the sandbox's empty file
-# and its seccomp filter, writfold-runtime/src/contain): a test that runs a
-# contained command triggers them, so each test process leaves these two.
-# They are not test scratch; they are named here so a new leak is not
-# hidden among them.
-PER_PROCESS = ("writfold-empty-", "writfold-seccomp-")
-
-
 def named_in(real: Path) -> set[str]:
-    """The scratch-looking names in `real`, but for the known per-process files."""
+    """The scratch-looking names in `real`."""
     return {
         entry.name
         for entry in real.iterdir()
-        if entry.name.startswith(("writfold-", "wf-")) and not entry.name.startswith(PER_PROCESS)
+        if entry.name.startswith(("writfold-", "wf-"))
     }
 
 
@@ -54,9 +46,8 @@ def self_test() -> int:
     with tempfile.TemporaryDirectory() as raw:
         scratch = Path(raw)
         before = named_in(scratch)
-        (scratch / "writfold-seccomp-9").write_text("x")
         (scratch / "unrelated").mkdir()
-        assert verdict(named_in(scratch) - before) == [], "per-process and foreign names pass"
+        assert verdict(named_in(scratch) - before) == [], "foreign names pass"
         (scratch / "writfold-x-1-0").mkdir()
         (scratch / "wf-mcp-y").mkdir()
         faults = verdict(named_in(scratch) - before)
