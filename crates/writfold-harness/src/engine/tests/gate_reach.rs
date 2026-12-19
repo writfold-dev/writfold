@@ -4,7 +4,7 @@
 //! exactly as the live session did without asking the host again.
 use super::batch::{waits, want};
 use crate::engine::Engine;
-use crate::event::{Answer, Command, Event, Wanted};
+use crate::event::{Answer, Command, Event, Setup, Wanted};
 use crate::id::{AgentId, RequestId};
 use crate::replay;
 use crate::site::Verdict;
@@ -14,12 +14,16 @@ use writfold_core::native::approval::Standing;
 
 const MAIN: AgentId = AgentId::MAIN;
 
-/// The session's standings: the network asks.
-fn asking_network(engine: Engine) -> Engine {
-    engine.with_standings(Standings {
-        network: Standing::Ask,
-        ..Standings::default()
-    })
+/// The session's configuration: the network asks.
+fn asking_network() -> Setup {
+    Setup {
+        standings: Standings {
+            network: Standing::Ask,
+            ..Standings::default()
+        },
+        own_trees: false,
+        no_operator: false,
+    }
 }
 
 fn gate(net: bool) -> Wanted {
@@ -29,7 +33,7 @@ fn gate(net: bool) -> Wanted {
     }
 }
 
-fn said(commands: &[Command]) -> Vec<String> {
+pub(super) fn said(commands: &[Command]) -> Vec<String> {
     commands.iter().map(|c| format!("{c:?}")).collect()
 }
 
@@ -45,24 +49,26 @@ fn dispatches(commands: &[String]) -> usize {
 
 /// An engine with every event it was given and every command it produced,
 /// in order.
-struct Live {
-    engine: Engine,
-    seen: Vec<Event>,
-    all: Vec<String>,
+pub(super) struct Live {
+    pub(super) engine: Engine,
+    pub(super) seen: Vec<Event>,
+    pub(super) all: Vec<String>,
 }
 
 impl Live {
-    fn new() -> Self {
+    /// A session the host configured with `setup`, as its first event.
+    pub(super) fn new(setup: Setup) -> Self {
         let (engine, first) = Engine::new();
-        let all = said(&first);
-        Live {
-            engine: asking_network(engine),
+        let mut live = Live {
+            engine,
             seen: Vec::new(),
-            all,
-        }
+            all: said(&first),
+        };
+        live.feed(Event::Configure(Box::new(setup)));
+        live
     }
 
-    fn feed(&mut self, event: Event) -> Vec<Command> {
+    pub(super) fn feed(&mut self, event: Event) -> Vec<Command> {
         self.seen.push(event.clone());
         let out = self.engine.step(event);
         self.all.extend(said(&out));
@@ -70,7 +76,7 @@ impl Live {
     }
 
     /// Judge every consultation the commands opened as a pass.
-    fn pass_all(&mut self, commands: &[Command]) {
+    pub(super) fn pass_all(&mut self, commands: &[Command]) {
         for (agent, site, consult, call) in waits(commands) {
             self.feed(Event::Verdict {
                 agent,
@@ -85,7 +91,7 @@ impl Live {
 
 /// A session from its prompt, with the gate asked for.
 fn live(net: bool) -> Live {
-    let mut session = Live::new();
+    let mut session = Live::new(asking_network());
     let opened = session.feed(Event::Prompt {
         agent: MAIN,
         text: "go".into(),
@@ -127,10 +133,9 @@ fn an_approved_gate_replays_to_the_same_box_digest_and_dispatch() {
     });
     assert_eq!((asks(&session.all), dispatches(&session.all)), (1, 1));
 
-    // Replayed as the live session was configured, from the journaled
-    // events alone: nothing asks the host about the gate again.
-    let (fresh, first) = Engine::new();
-    let (replayed, again) = replay::replay_in(asking_network(fresh), first, session.seen.clone());
+    // Replayed from the journaled events alone: the configuration is among
+    // them, and nothing asks the host about the gate again.
+    let (replayed, again) = replay::replay(session.seen.clone());
     assert_eq!(said(&again), session.all);
     assert_eq!(replayed.applied(), session.engine.applied());
     assert_eq!(replayed.waiting(), session.engine.waiting());

@@ -25,6 +25,7 @@ mod profiles;
 mod provider;
 mod publish_reach;
 mod question;
+mod resume;
 mod session;
 
 // Test-only: the quality audit reads this file without its `cfg(test)` parent.

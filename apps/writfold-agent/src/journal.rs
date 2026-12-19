@@ -10,6 +10,7 @@
 mod codec;
 mod decode;
 mod released;
+mod setup;
 #[cfg(test)]
 mod tests;
 pub mod transcript;

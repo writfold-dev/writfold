@@ -114,6 +114,23 @@ impl Engine {
 }
 
 impl Engine {
+    /// The agent profiles the project declares (#531).
+    pub(crate) fn told_profiles(&mut self, list: Vec<crate::profile::Profile>) {
+        self.profiles = list.into_iter().map(|p| (p.id.clone(), p)).collect();
+    }
+
+    /// Apply the host's journaled configuration ([`Event::Configure`]).
+    pub(crate) fn configure(&mut self, setup: crate::event::Setup) {
+        let confirm = self.standings.confirm;
+        self.ask_wait_ms = setup.standings.ask_wait_s.map(|s| s.saturating_mul(1000));
+        self.standings = Standings {
+            confirm,
+            ..setup.standings
+        };
+        self.own_trees = setup.own_trees;
+        self.no_operator = setup.no_operator;
+    }
+
     /// The standing of each effect, from the host's defaults and files.
     pub fn with_standings(mut self, standings: Standings) -> Self {
         // A resumed session's mode, replayed from its journal, is kept.

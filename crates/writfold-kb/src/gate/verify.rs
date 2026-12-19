@@ -21,8 +21,8 @@ use writfold_runtime::git::{
 
 /// The receipt file: as given (relative to the KB root, else to the
 /// working directory), its run and its name.
-fn file(ws: &Workspace, cwd: &Path, given: &str) -> Result<(PathBuf, String, String)> {
-    let path = [ws.root.join(given), cwd.join(given)]
+pub(super) fn file(root: &Path, cwd: &Path, given: &str) -> Result<(PathBuf, String, String)> {
+    let path = [root.join(given), cwd.join(given)]
         .into_iter()
         .find(|p| p.is_file())
         .ok_or_else(|| KbError::Refused(format!("no receipt file {given}")))?;
@@ -76,7 +76,7 @@ pub(super) fn verify(
     if given.contains(&format!("/{}/", super::checklist::cover::DIR)) {
         return cover_row(ws, tool, request, given, now);
     }
-    let (path, run, name) = file(ws, &request.cwd, given)?;
+    let (path, run, name) = file(&ws.root, &request.cwd, given)?;
     let text = std::fs::read_to_string(&path)?;
     let r = receipt::parse(&text, &run, &name)
         .and_then(|r| {

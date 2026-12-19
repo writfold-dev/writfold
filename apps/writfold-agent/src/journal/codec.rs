@@ -153,6 +153,7 @@ pub fn applied(event: &Event) -> Value {
         Event::Resumed => json!({"resumed": true}),
         Event::SessionStart => json!({"session_start": true}),
         Event::Profiles(list) => json!({"profiles": list.iter().map(profile).collect::<Vec<_>>()}),
+        Event::Configure(setup) => json!({"configure": super::setup::encode(setup)}),
         Event::SessionEnd { how } => {
             json!({"session_end": writfold_harness::engine::ended_word(*how)})
         }

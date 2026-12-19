@@ -153,7 +153,12 @@ fn send(child: &mut Child, value: &Value) -> Result<(), String> {
     let stdin = child.stdin.as_mut().ok_or("its input is closed")?;
     writeln!(stdin, "{value}")
         .and_then(|()| stdin.flush())
-        .map_err(|e| format!("it could not be written to: {e}"))
+        .map_err(|e| match e.kind() {
+            // The server is gone: the same fact as hearing it close, whichever
+            // the host notices first.
+            std::io::ErrorKind::BrokenPipe => "it exited before it answered".to_owned(),
+            _ => format!("it could not be written to: {e}"),
+        })
 }
 
 /// The text of a `tools/call` result, and whether the tool said it failed.

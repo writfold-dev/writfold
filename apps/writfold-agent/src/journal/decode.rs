@@ -206,6 +206,7 @@ fn event(body: &Value) -> Result<Event, String> {
             cut: cut(&v["how"])?,
         },
         "session_start" => Event::SessionStart,
+        "configure" => Event::Configure(Box::new(super::setup::decode(v)?)),
         "profiles" => Event::Profiles(profiles(v)?),
         "session_end" => Event::SessionEnd { how: ended_of(v)? },
         "operator_mail" => Event::OperatorMail {

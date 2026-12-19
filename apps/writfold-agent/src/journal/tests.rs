@@ -78,6 +78,24 @@ fn answers() -> Vec<Event> {
     ]
 }
 
+fn configured() -> Event {
+    Event::Configure(Box::new(writfold_harness::event::Setup {
+        standings: writfold_harness::standings::Standings {
+            network: writfold_core::native::approval::Standing::Off,
+            servers: vec![writfold_harness::standings::Server {
+                name: "fake".into(),
+                command: vec!["python3".into(), "x.py".into()],
+            }],
+            never_outside: vec![vec!["git".into(), "push".into()]],
+            confirm: true,
+            ask_wait_s: Some(30),
+            ..writfold_harness::standings::Standings::default()
+        },
+        own_trees: true,
+        no_operator: true,
+    }))
+}
+
 fn every_kind() -> Vec<Event> {
     let agent = AgentId(2);
     let outcome = partial_outcome();
@@ -137,6 +155,7 @@ fn every_kind() -> Vec<Event> {
             call: CallId(4),
             outcome,
         },
+        configured(),
         Event::Mode(writfold_harness::event::Mode::Confirm),
         Event::Mode(writfold_harness::event::Mode::Auto),
         Event::Revoke { approval: 1 },

@@ -306,6 +306,21 @@ pub fn declares_network(kb: &Path, cwd: &Path, id: &str) -> bool {
         .is_ok_and(|d| d.contain.is_some_and(|cover| cover.network))
 }
 
+/// Whether the receipt `given` (as `gate verify` is given it) recorded a
+/// gate that declared the network: verifying it re-runs the command, so it
+/// asks like the run did. Anything unreadable is `false`; Core refuses an
+/// unapproved network at the re-run in any case.
+pub fn receipt_declares_network(kb: &Path, cwd: &Path, given: &str) -> bool {
+    let Ok((path, run, name)) = super::verify::file(kb, cwd, given) else {
+        return false;
+    };
+    std::fs::read_to_string(path)
+        .ok()
+        .and_then(|text| super::receipt::parse(&text, &run, &name).ok())
+        .and_then(|r| r.cover)
+        .is_some_and(|cover| cover.network)
+}
+
 /// The decision and, when the command runs contained, its guard.
 pub fn guard<'a>(
     request: &'a Request,

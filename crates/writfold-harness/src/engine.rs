@@ -367,9 +367,8 @@ impl Engine {
             Event::Compact => self.compact(&mut out),
             Event::Cut { agent, cut } => self.cut_done(agent, cut, &mut out),
             Event::Sealed { agent, note } => self.sealed(agent, note, &mut out),
-            Event::Profiles(list) => {
-                self.profiles = list.into_iter().map(|p| (p.id.clone(), p)).collect()
-            }
+            Event::Profiles(list) => self.told_profiles(list),
+            Event::Configure(setup) => self.configure(*setup),
             Event::SessionStart => self.session_start(&mut out),
             Event::SessionEnd { how } => self.session_end(how, &mut out),
             Event::OperatorAnswer {

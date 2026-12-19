@@ -98,13 +98,13 @@ pub fn words(line: &str) -> Result<Vec<String>, String> {
 
 impl Kb {
     /// Whether the verb line runs a gate whose definition declares the
-    /// network (#456), read in the agent's own tree. The harness journals
+    /// network, or re-runs a receipt that recorded it (#456), read in the agent's own tree. The harness journals
     /// the answer with the call.
     pub fn gate_needs_network(&self, agent: writfold_harness::id::AgentId, line: &str) -> bool {
         let Ok(words) = words(line) else {
             return false;
         };
-        let (Some("gate"), Some("run"), Some(id)) = (
+        let (Some("gate"), Some(verb), Some(given)) = (
             words.first().map(String::as_str),
             words.get(1).map(String::as_str),
             words.get(2),
@@ -114,7 +114,11 @@ impl Kb {
         let Ok(cwd) = self.trees.root(agent, &self.cwd) else {
             return false;
         };
-        writfold_kb::gate::contain::declares_network(&self.kb, &cwd, id)
+        match verb {
+            "run" => writfold_kb::gate::contain::declares_network(&self.kb, &cwd, given),
+            "verify" => writfold_kb::gate::contain::receipt_declares_network(&self.kb, &cwd, given),
+            _ => false,
+        }
     }
 
     /// The operator approved this exact call's network.
