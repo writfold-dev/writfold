@@ -114,6 +114,67 @@ pub fn saw_fact(ledger: Ledger, current: bool) -> Fact {
     }
 }
 
+/// How a skill requirement's declaration stands (RFC 2026-12-19-skill-load-witness).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Declared {
+    /// No file declares the skill: it is judged by name, as before.
+    Undeclared,
+    /// A file declares it and its bytes could not be read.
+    Unreadable,
+    /// A file declares it and its bytes are known.
+    Declared,
+}
+
+/// A ledger line's digest, compared by the caller with the digest of the
+/// declared bytes as they are now.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Digest {
+    /// The line carries none.
+    Absent,
+    /// It is the digest of the declared bytes now.
+    Same,
+    /// It is some other digest: the bytes have changed since.
+    Differs,
+}
+
+/// One ledger line of the judged actor since the cut, as far as a skill
+/// requirement is concerned.
+#[derive(Clone, Copy)]
+pub enum Entry {
+    /// A skill load that names the skill.
+    Load(Digest),
+    /// A read of the skill's declared file; `whole` says the read was whole.
+    Read(Digest, bool),
+    /// Any other line.
+    Elsewhere,
+}
+
+/// Whether one line witnesses the skill. A declared skill is witnessed only
+/// by its current bytes: a load whose digest is the declared one, or a
+/// whole read of the declared file at that digest. An undeclared skill is
+/// witnessed by a load's name, as before.
+pub fn load_counts(declared: Declared, line: Entry) -> bool {
+    match declared {
+        Declared::Undeclared => matches!(line, Entry::Load(_)),
+        Declared::Unreadable => false,
+        Declared::Declared => match line {
+            Entry::Load(d) => matches!(d, Digest::Same),
+            Entry::Read(d, whole) => whole && matches!(d, Digest::Same),
+            Entry::Elsewhere => false,
+        },
+    }
+}
+
+/// `saw:skill:<id>`: [`saw_fact`] over the lines [`load_counts`] accepts
+/// (`current`: some line does), except that a declaration whose bytes could
+/// not be read is unknown, never a pass.
+pub fn load_fact(declared: Declared, ledger: Ledger, current: bool) -> Fact {
+    match declared {
+        Declared::Unreadable => Fact::Unknown,
+        Declared::Undeclared | Declared::Declared => saw_fact(ledger, current),
+    }
+}
+
 /// What the KB clone's branch tracks (`kb.published`, #242).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Upstream {
@@ -217,5 +278,53 @@ mod tests {
         assert_eq!(published_fact(Upstream::Unreadable, 0, 1), Fact::Unmet);
         assert_eq!(published_fact(Upstream::Absent, 0, 0), Fact::Unmet);
         assert_eq!(published_fact(Upstream::Unreadable, 0, 0), Fact::Unknown);
+    }
+
+    #[test]
+    fn a_declared_skill_is_witnessed_by_its_current_bytes_only() {
+        use super::{Declared, Digest, Entry, load_counts, load_fact};
+        let digests = [Digest::Absent, Digest::Same, Digest::Differs];
+        for d in digests {
+            let same = matches!(d, Digest::Same);
+            assert_eq!(load_counts(Declared::Declared, Entry::Load(d)), same);
+            assert!(load_counts(Declared::Undeclared, Entry::Load(d)));
+            for whole in [false, true] {
+                assert_eq!(
+                    load_counts(Declared::Declared, Entry::Read(d, whole)),
+                    same && whole
+                );
+                assert!(!load_counts(Declared::Undeclared, Entry::Read(d, whole)));
+            }
+        }
+        assert!(!load_counts(Declared::Declared, Entry::Elsewhere));
+        for current in [false, true] {
+            for l in [
+                Ledger::Whole,
+                Ledger::Partial,
+                Ledger::Unreadable,
+                Ledger::None,
+            ] {
+                assert_eq!(
+                    load_fact(Declared::Unreadable, clone_ledger(&l), current),
+                    Fact::Unknown
+                );
+                let want = saw_fact(clone_ledger(&l), current);
+                assert_eq!(
+                    load_fact(Declared::Declared, clone_ledger(&l), current),
+                    want
+                );
+                assert_eq!(load_fact(Declared::Undeclared, l, current), want);
+            }
+        }
+    }
+
+    fn clone_ledger(l: &Ledger) -> Ledger {
+        match l {
+            Ledger::Whole => Ledger::Whole,
+            Ledger::Partial => Ledger::Partial,
+            Ledger::Unreadable => Ledger::Unreadable,
+            Ledger::Unreported => Ledger::Unreported,
+            Ledger::None => Ledger::None,
+        }
     }
 }

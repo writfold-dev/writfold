@@ -508,6 +508,38 @@ laws = [
 ]
 
 [[link]]
+function = "guard.require.load_counts"
+implements = "Calculus.Load.counts"
+theorem = "Writfold.Core.Conform.load_counts_implements"
+laws = [
+  "Calculus.Load.stale_load_never_meets", "Calculus.Load.load_needs_bytes",
+  "Calculus.Load.whole_read_meets", "Calculus.Load.partial_read_never_meets",
+  "Calculus.Load.undeclared_unchanged", "Calculus.Load.unreadable_declaration_unknown",
+]
+
+[[local]]
+type = "guard.require.Declared"
+why = "how a skill requirement's declaration stands (undeclared, unreadable, declared), the guard's classification and not a KB word; declaredOf is the calculus's Declared"
+
+[[local]]
+type = "guard.require.Digest"
+why = "a ledger line's digest against the declared bytes' digest now, compared by the caller; digestOf is the calculus's Digest"
+
+[[local]]
+type = "guard.require.Entry"
+why = "one ledger line of the actor since the cut as a skill requirement sees it (a load, a read, anything else); entryOf is the calculus's Entry"
+
+[[link]]
+function = "guard.require.load_fact"
+implements = "Calculus.Load.fact"
+theorem = "Writfold.Core.Conform.load_fact_implements"
+laws = [
+  "Calculus.Load.stale_load_never_meets", "Calculus.Load.load_needs_bytes",
+  "Calculus.Load.whole_read_meets", "Calculus.Load.partial_read_never_meets",
+  "Calculus.Load.undeclared_unchanged", "Calculus.Load.unreadable_declaration_unknown",
+]
+
+[[link]]
 function = "native.attempt.found"
 implements = "Calculus.Attempt.found"
 theorem = "Writfold.Core.Conform.attempt_found_implements"
@@ -4377,3 +4409,7 @@ function = "native.asked.typed_ok"
 implements = "Calculus.Asked.typedOk"
 theorem = "Writfold.Core.Conform.asked_typed_ok_implements"
 laws = ["Calculus.Asked.typed_only_offered"]
+
+[[default_out]]
+theorem = "Calculus.Load.undeclared_unchanged"
+why = "a skill no file declares is judged by name as it always was: the unchanged side of the declared-skill rule, not a key's default"
