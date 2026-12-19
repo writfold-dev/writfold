@@ -124,6 +124,8 @@ def claims : List Name := [
   ``Writfold.Core.Conform.splice_copy_total,
   ``Writfold.Core.Conform.splice_fresh_spec,
   ``Writfold.Core.Conform.apply_implements,
+  ``Calculus.Splice.run_applied,
+  ``Calculus.Splice.stepOne_done,
   ``Calculus.Splice.all_or_nothing,
   ``Calculus.Splice.each_unique_exact,
   ``Calculus.Splice.complement_unchanged_all,
