@@ -122,11 +122,7 @@ Run the `next:` lines. The second `observe` records the look with a `snapshot` f
 
 Use a separate `crawl/1` program to fetch pages and tickets. Writfold runs it as a [gate](gates.md) and reads its store as Git files. **Don't crawl what Git already holds:** cite a file or a pull request's code in its own repository at the commit you read.
 
-Run the [recipe](recipes/crawl-store.sh) from this checkout with `writfold` on `PATH`. It creates two disposable repositories under a new directory and uses an [offline stand-in](../../fixtures/crawl/bin/crawl), not a crawler or a conformance test:
-
-```sh
-sh docs/guide/recipes/crawl-store.sh "$(mktemp -d)/demo"
-```
+Writfold does not ship a crawler or a recipe for one: crawl is not part of Writfold (owner decision, #498). The sections below describe only what Writfold itself does with a store and a gate.
 
 For your own setup, clone `crawl-store` beside the KB and put their parent in `WRITFOLD_KB_REPOS`. Decide what may be stored **before** fetching: Git keeps old copies. Never rewrite or squash the store's history. Push a branch or tag that keeps each cited commit reachable. Disable Git filters and line-ending conversion before adding the blobs (`* -text -filter` in the store's `.gitattributes`), so the committed bytes still match their SHA-256 names.
 

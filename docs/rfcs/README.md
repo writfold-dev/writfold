@@ -247,7 +247,7 @@ Rows are in creation order.
 | [2026-12-04](2026-12-04-rule-scope-words-and-patterns.md) | A rule's scope, told or doubted: `command_has`, `command_lacks`, and tool-name patterns | accepted | complete | [#397](https://github.com/writfold-dev/writfold/issues/397), [#391](https://github.com/writfold-dev/writfold/issues/391) |
 | [2026-12-05](2026-12-05-plan-fresh.md) | Law U at the guard: `plan.fresh` over the run's done steps | accepted | complete | [#377](https://github.com/writfold-dev/writfold/issues/377) |
 | [2026-12-05](2026-12-05-receiver-origins.md) | Law P at the receiver: whose inputs decided a handoff? | accepted | complete | [#376](https://github.com/writfold-dev/writfold/issues/376) |
-| [2026-12-10](2026-12-10-fetching-outside-the-binary.md) | A sibling crawler, not a networked KB | accepted | partial | [#409](https://github.com/writfold-dev/writfold/issues/409) |
+| [2026-12-10](2026-12-10-fetching-outside-the-binary.md) | A sibling crawler, not a networked KB | rejected | removed | [#409](https://github.com/writfold-dev/writfold/issues/409) |
 | [2026-12-13](2026-12-13-toolchain-monorepo.md) | One toolchain, separate applications, shared libraries and proofs | accepted | complete | [#415](https://github.com/writfold-dev/writfold/issues/415) |
 | [2026-12-14](2026-12-14-run-bound-commands.md) | Keep the displayed run in the next command | accepted | complete | [#420](https://github.com/writfold-dev/writfold/issues/420) |
 | [2026-12-14](2026-12-14-whole-checkpoint.md) | Cost the whole checkpoint and carry the gate judgment into resume | accepted | complete | [#418](https://github.com/writfold-dev/writfold/issues/418) |
