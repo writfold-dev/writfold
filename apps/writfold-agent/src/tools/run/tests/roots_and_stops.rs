@@ -127,6 +127,9 @@ fn the_stop_key_ends_a_command_and_its_descendants_within_the_budget() -> TestRe
         let line = format!("echo x > src/part.rs; sleep {marker} & sleep {marker}; echo never");
         let asked = call(&line, serde_json::json!({"write": true, "timeout_s": 600}));
         let (stops, part) = (Arc::clone(&run.stops), run.tree.join("src/part.rs"));
+        // The last round's file must not tell this round's supervisor the
+        // command is already running: a stop before the call starts is lost.
+        let _ = std::fs::remove_file(&part);
         let supervisor = std::thread::spawn(move || {
             let waiting = Instant::now();
             while !part.exists() && waiting.elapsed() < Duration::from_secs(20) {
