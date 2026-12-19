@@ -5801,6 +5801,7 @@ file = "crates/writfold-core/src/gate/base.rs"
 function = "evidence"
 lean = "writfold_core.gate.base.evidence"
 theorems = [
+  "Writfold.Core.GateBase.pins_hold_spec",
   "Writfold.Core.GateBase.evidence_spec",
   "Writfold.Core.GateBase.evidence_total",
   "Writfold.Core.GateBase.base_moved_never_current",
