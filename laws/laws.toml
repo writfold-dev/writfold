@@ -180,6 +180,46 @@ why = "what happened to a batch: an input of batch::step, not a word; batchInput
 type = "native.batch.Output"
 why = "what the engine must do next: the answer of batch::step, not a stored word; batchOutputOf keeps every call"
 
+[[link]]
+function = "native.budget.child"
+implements = "Calculus.Budget.child"
+theorem = "Writfold.Core.Conform.budget_child_spec"
+laws = [
+  "Calculus.Budget.budget_narrow", "Calculus.Budget.reserve_conserved",
+  "Calculus.Budget.depth_bounded", "Calculus.Budget.fanout_bounded",
+  "Calculus.Budget.child_within_grant",
+]
+
+[[link]]
+function = "native.budget.spend"
+implements = "Calculus.Budget.spend"
+theorem = "Writfold.Core.Conform.budget_spend_spec"
+laws = ["Calculus.Budget.spent_never_requests"]
+
+[[link]]
+function = "native.budget.refund"
+implements = "Calculus.Budget.refund"
+theorem = "Writfold.Core.Conform.budget_refund_spec"
+laws = ["Calculus.Budget.refund_once"]
+
+[[link]]
+function = "native.budget.none"
+implements = "Calculus.Budget.root"
+theorem = "Writfold.Core.Conform.budget_none_spec"
+laws = []
+
+[[out]]
+function = "native.budget.root"
+why = "a root agent's budget, a record constructor; budgetOf of it is Calculus.Budget.root"
+
+[[local]]
+type = "native.budget.Budget"
+why = "one agent's budget, not a KB sort; budgetOf keeps every count and the open flag"
+
+[[local]]
+type = "native.budget.Verdict"
+why = "a spawn's answer, shown to the model and never stored; verdictOf maps all four"
+
 [[out]]
 function = "native.turn.at"
 why = "the same turn in another phase, a record update inside turn::step; proved inside step_implements"

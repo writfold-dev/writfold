@@ -76,6 +76,7 @@ public import Extracted.WritfoldCore.Miss
 public import Extracted.WritfoldCore.Miss.Types
 public import Extracted.WritfoldCore.Native
 public import Extracted.WritfoldCore.Native.Batch
+public import Extracted.WritfoldCore.Native.Budget
 public import Extracted.WritfoldCore.Native.Grants
 public import Extracted.WritfoldCore.Native.Grants.Types
 public import Extracted.WritfoldCore.Native.Mail

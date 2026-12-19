@@ -353,6 +353,47 @@ total = "Writfold.Core.Conform.turn_stop_spec"
 subsumes = ["TAU-N001"]
 mutants = ["turn-unbounded-stop"]
 
+# Budgets for children (#525): every subtraction is guarded by the comparison the
+# total theorem proves, and every addition by the checked headroom.
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/budget.rs"
+function = "none"
+lean = "writfold_core.native.budget.none"
+theorems = ["Writfold.Core.Conform.budget_none_spec"]
+total = "Writfold.Core.Conform.budget_none_spec"
+mutants = ["budget-none-nonempty"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/budget.rs"
+function = "child"
+lean = "writfold_core.native.budget.child"
+theorems = ["Writfold.Core.Conform.budget_child_spec"]
+total = "Writfold.Core.Conform.budget_child_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["budget-larger-grant", "budget-depth-ignored", "budget-fanout-ignored", "budget-reserve-forgotten"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/budget.rs"
+function = "spend"
+lean = "writfold_core.native.budget.spend"
+theorems = ["Writfold.Core.Conform.budget_spend_spec"]
+total = "Writfold.Core.Conform.budget_spend_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["budget-spend-below-zero"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/budget.rs"
+function = "refund"
+lean = "writfold_core.native.budget.refund"
+theorems = ["Writfold.Core.Conform.budget_refund_spec"]
+total = "Writfold.Core.Conform.budget_refund_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["budget-refund-twice", "budget-refund-keeps-open"]
+
 # Several calls in one model step (#523): every slot index is guarded by the
 # size check the total theorem proves, and the released count moves by one only
 # below the size.

@@ -41,6 +41,7 @@ SECTIONS = {
     "Read.lean": "Direct read: contract, exact range and closed admission (laws R, U and S)",
     "Admit.lean": "Admitting one call of any kind: Core's closed sites, then the project's hooks, which only narrow (law S)",
     "Turn.lean": "One agent's turn: dispatch needs a pass, release needs a record, a bounded stop (law S)",
+    "Budget.lean": "Budgets for children: narrowed fuel, reserved and refunded once, bounded depth and fan-out",
     "Batch.lean": "Several calls in one model step: each judged alone, released in call order, a bounded step",
     "SitePolicy.lean": "Core's policy at the harness's sites: closed and pinned, escalation never passes, a prerequisite satisfied once, a flow only adds (law S)",
     "Checkpoint.lean": "checkpoint.fresh: no effect after the last checkpoint; doubt never passes (law 3.5)",

@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=262 declared_out=251 remainder=0 of 513`
+`LAW_COVERAGE judged=266 declared_out=252 remainder=0 of 518`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1397,6 +1397,87 @@ stop_bounded {limit : Nat} {t : State α κ} {h : List (Output α κ)} (r : Reac
 
 - Implemented by: `native.turn.step`
 - Derived: reach_inv (blocked counts the resumes since the last end, at most limit) and one step: turn-law-count-from-zero breaks reach_inv
+
+## Budgets for children: narrowed fuel, reserved and refunded once, bounded depth and fan-out
+
+From `proofs/Calculus/Budget.lean`.
+
+### `Calculus.Budget.budget_narrow`
+
+A child's fuel is at most what was asked and at most what its parent had left, and its depth is one less than its parent's.
+
+```lean
+budget_narrow (p : B) (asked maxLive : Nat) (h : (child p asked maxLive).2.2 = .granted) : (child p asked maxLive).2.1.fuel ≤ asked ∧ (child p asked maxLive).2.1.fuel ≤ p.fuel ∧ (child p asked maxLive).2.1.depth + 1 = p.depth
+```
+
+- Implemented by: `native.budget.child`
+- Caught by: `budget-law-larger-grant`, `budget-law-depth-ignored`
+
+### `Calculus.Budget.reserve_conserved`
+
+A spawn never gives the parent's account more than it held: its fuel plus what it reserves for live children is unchanged by a grant (and unchanged by a refusal).
+
+```lean
+reserve_conserved (p : B) (asked maxLive : Nat) : (child p asked maxLive).1.fuel + (child p asked maxLive).1.reserved = p.fuel + p.reserved
+```
+
+- Implemented by: `native.budget.child`
+- Caught by: `budget-law-reserve-forgotten`
+
+### `Calculus.Budget.refund_once`
+
+A child's unspent fuel returns exactly once: a refund that happens closes the child's reservation and empties it, gives the parent exactly the unspent fuel, never more than it held before the spawn, and a second refund of the closed child is refused.
+
+```lean
+refund_once (p k : B) (h : (refund p k).2.2 = true) : k.open_ = true ∧ (refund p k).2.1.open_ = false ∧ (refund p k).2.1.fuel = 0 ∧ (refund p k).1.fuel = p.fuel + k.fuel ∧ (refund p k).1.fuel + (refund p k).1.reserved ≤ p.fuel + p.reserved ∧ ∀ q, (refund q (refund p k).2.1).2.2 = false
+```
+
+- Implemented by: `native.budget.refund`
+- Caught by: `budget-law-refund-reopens`, `budget-law-refund-too-much`
+
+### `Calculus.Budget.spent_never_requests`
+
+With no fuel left `spend` refuses and changes nothing: the turn machine is never given a `Request`; otherwise it takes exactly one.
+
+```lean
+spent_never_requests (b : B) : (b.fuel = 0 → (spend b).2 = false ∧ (spend b).1 = b) ∧ ((spend b).2 = true → 0 < b.fuel ∧ (spend b).1.fuel + 1 = b.fuel)
+```
+
+- Implemented by: `native.budget.spend`
+- Caught by: `budget-law-spend-below-zero`
+
+### `Calculus.Budget.depth_bounded`
+
+A spawn at depth zero is refused and changes nothing.
+
+```lean
+depth_bounded (p : B) (asked maxLive : Nat) (h : p.depth = 0) : (child p asked maxLive).2.2 = .noDepth ∧ (child p asked maxLive).1 = p
+```
+
+- Implemented by: `native.budget.child`
+- Caught by: `budget-law-depth-ignored`
+
+### `Calculus.Budget.fanout_bounded`
+
+A spawn with the live-children limit reached is refused and changes nothing.
+
+```lean
+fanout_bounded (p : B) (asked maxLive : Nat) (h : maxLive ≤ p.live) (hd : p.depth ≠ 0) : (child p asked maxLive).2.2 = .full ∧ (child p asked maxLive).1 = p
+```
+
+- Implemented by: `native.budget.child`
+- Caught by: `budget-law-fanout-ignored`
+
+### `Calculus.Budget.child_within_grant`
+
+A granted child holds no more than it was granted.
+
+```lean
+child_within_grant (p : B) (asked maxLive : Nat) : (child p asked maxLive).2.1.fuel ≤ (child p asked maxLive).2.1.granted
+```
+
+- Implemented by: `native.budget.child`
+- Caught by: `budget-law-grant-undercounted`
 
 ## Several calls in one model step: each judged alone, released in call order, a bounded step
 
@@ -6600,6 +6681,10 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `miss.propose` | `Calculus.nameable` | `Writfold.Core.Conform.propose_implements` |
 | `native.admit` | `Calculus.admitCall` | `Writfold.Core.Conform.admit_implements` |
 | `native.batch.step` | `Calculus.Batch.step` | `Writfold.Core.Conform.batch_step_implements` |
+| `native.budget.child` | `Calculus.Budget.child` | `Writfold.Core.Conform.budget_child_spec` |
+| `native.budget.none` | `Calculus.Budget.root` | `Writfold.Core.Conform.budget_none_spec` |
+| `native.budget.refund` | `Calculus.Budget.refund` | `Writfold.Core.Conform.budget_refund_spec` |
+| `native.budget.spend` | `Calculus.Budget.spend` | `Writfold.Core.Conform.budget_spend_spec` |
 | `native.called` | `Calculus.Native.called` | `Writfold.Core.Conform.called_implements` |
 | `native.grants.child` | `Calculus.Grants.child` | `Writfold.Core.Conform.child_implements` |
 | `native.grants.meet` | `Calculus.Grants.meet` | `Writfold.Core.Conform.meet_implements` |
@@ -6896,6 +6981,7 @@ and the theorem that says what the absent key does.
 | `native.batch.next` | batch::step releasing the next answer in call order, or asking the model again; proved inside batch_step_implements (batch_next_spec) |
 | `native.batch.open` | batch::step at a model step asking for calls (the bound); proved inside batch_step_implements (batch_open_spec) |
 | `native.batch.put` | one position of the batch set, a record update inside batch::step; proved inside batch_step_implements (batch_put_spec) |
+| `native.budget.root` | a root agent's budget, a record constructor; budgetOf of it is Calculus.Budget.root |
 | `native.grants.allows` | a grant set applied to one effect: the calculus's Grants is that function (grantsOf); proved by allows_implements |
 | `native.splice.batch.all_known` | whether every flag of a span is read, a step of batch::step; proved inside apply_all_implements (all_known_spec) |
 | `native.splice.batch.step` | one replacement with its read flags, a step of batch::apply_all; proved inside apply_all_implements (step_spec) |
