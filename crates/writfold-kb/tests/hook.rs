@@ -218,8 +218,8 @@ fn failures_are_silent() -> TestResult {
     )?;
     let blank = json!({"session_id": "s-9", "compact_summary": "  "});
     quiet(hook(&w, "post-compact", &blank), "no summary")?;
-    let end = json!({"session_id": "s-9", "reason": "other"});
-    quiet(hook(&w, "session-end", &end), "no draft to end")?;
+    let end = json!({"session_id": "s-9", "reason": "settled"});
+    quiet(hook(&w, "session-end", &end), "a settled end with no draft")?;
     assert!(
         !state(&w).join("drafts").exists(),
         "no failure wrote a draft"
@@ -243,4 +243,22 @@ fn the_context_cap_cuts_at_a_line() {
     assert!(cut.ends_with("run the verbs above for the rest]\n"));
     assert!(cut.lines().rev().nth(1) == Some("row"));
     assert_eq!(cap("short\n", CONTEXT_LIMIT), "short\n");
+}
+
+/// Any end but a settled one leaves a draft to find, even before a stop or
+/// a cut (#467): an interrupted session, or Claude Code's own reasons.
+#[test]
+fn an_end_that_is_not_settled_makes_the_draft_when_there_is_none() -> TestResult {
+    let w = world(&[])?;
+    for (session, reason) in [("s-int", "interrupted"), ("s-cc", "prompt_input_exit")] {
+        let end = json!({"session_id": session, "reason": reason});
+        assert_eq!(hook(&w, "session-end", &end), HookOutput::default());
+        let kept = draft(&w, session)?;
+        assert_eq!(kept["ended"], reason);
+        assert_eq!(kept["schema"], writfold_kb::draft::SCHEMA);
+    }
+    // It holds no text, so it can never be confirmed as a checkpoint.
+    let bare = writfold_kb::draft::load(&state(&w), "s-int")?.ok_or("no draft")?;
+    assert!(writfold_kb::draft::note("s-int", &bare).is_err());
+    Ok(())
 }
