@@ -32,6 +32,7 @@ import Calculus.KindScope
 -- Effect kernels (#455, #456, #468, #478)
 import Calculus.Splice
 import Calculus.Attempt
+import Calculus.Load
 import Calculus.Fleet
 import Calculus.Crawl
 import Calculus.Grants

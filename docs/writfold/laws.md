@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=323 declared_out=261 remainder=0 of 584`
+`LAW_COVERAGE judged=325 declared_out=261 remainder=0 of 586`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2573,6 +2573,85 @@ within_iff (len cap : Nat) : within len cap = true ↔ len ≤ cap
 
 - Implemented by: `crawl.within`
 - Caught by: `crawl-law-within-strict`
+
+## Load: a skill load counts by the bytes it declares now, by this actor, since the cut, and by nothing else
+
+From `proofs/Calculus/Load.lean`.
+
+### `Calculus.Load.fact_yes`
+
+A met fact has a witness.
+
+```lean
+fact_yes (decl : Declared) (reads : Reads) (c : Bool) (h : fact decl reads c = .yes) : c = true
+```
+
+
+### `Calculus.Load.stale_load_never_meets`
+
+A load of text that has since changed does not make the fact met: with no line at the declared digest, a declared skill is not met.
+
+```lean
+stale_load_never_meets (reads : Reads) (lines : List Entry) (h : ∀ l ∈ lines, l.digest ≠ .same) : fact .declared reads (lines.any (counts .declared)) ≠ .yes
+```
+
+- Implemented by: `guard.require.load_counts`, `guard.require.load_fact`
+- Caught by: `load-law-stale-meets`, `load-law-nameonly-meets`
+
+### `Calculus.Load.load_needs_bytes`
+
+A line with no digest does not make a declared skill met: a name alone is not a load of its bytes.
+
+```lean
+load_needs_bytes (reads : Reads) (lines : List Entry) (h : ∀ l ∈ lines, l.digest = .absent) : fact .declared reads (lines.any (counts .declared)) ≠ .yes
+```
+
+- Implemented by: `guard.require.load_counts`, `guard.require.load_fact`
+- Caught by: `load-law-nameonly-meets`
+
+### `Calculus.Load.whole_read_meets`
+
+A whole read of the declared file at the declared digest meets the fact, over any ledger that was read.
+
+```lean
+whole_read_meets (w : Bool) (lines : List Entry) (h : Entry.read .same true ∈ lines) : fact .declared (some w) (lines.any (counts .declared)) = .yes
+```
+
+- Implemented by: `guard.require.load_counts`, `guard.require.load_fact`
+- Caught by: `load-law-whole-read-misses`
+
+### `Calculus.Load.partial_read_never_meets`
+
+A read that was not whole never meets the fact: with no load and no whole read among the lines, a declared skill is not met.
+
+```lean
+partial_read_never_meets (reads : Reads) (lines : List Entry) (h : ∀ l ∈ lines, l = .elsewhere ∨ ∃ d, l = .read d false) : fact .declared reads (lines.any (counts .declared)) ≠ .yes
+```
+
+- Implemented by: `guard.require.load_counts`, `guard.require.load_fact`
+- Caught by: `load-law-partial-read-meets`
+
+### `Calculus.Load.undeclared_unchanged`
+
+For an undeclared name the answer is the answer for a name alone: `search` over whether any line is a load.
+
+```lean
+undeclared_unchanged (w : Bool) (lines : List Entry) : fact .undeclared (some w) (lines.any (counts .undeclared)) = search w (lines.any Entry.isLoad)
+```
+
+- Implemented by: `guard.require.load_counts`, `guard.require.load_fact`
+- Caught by: `load-law-undeclared-reads`
+
+### `Calculus.Load.unreadable_declaration_unknown`
+
+When the declared bytes could not be read the answer is unknown, and so (`Tri.unknown_never_admits`) never admits.
+
+```lean
+unreadable_declaration_unknown (reads : Reads) (lines : List Entry) : fact .unreadable reads (lines.any (counts .unreadable)) = .unknown ∧ (fact .unreadable reads (lines.any (counts .unreadable))).admits = false
+```
+
+- Implemented by: `guard.require.load_counts`, `guard.require.load_fact`
+- Caught by: `load-law-unreadable-meets`
 
 ## Attempt: a filing named only at exactly one new receipt, an attempt closed by the operator, continuation blocked by an open attempt or a gap
 
@@ -8069,6 +8148,8 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `guard.nudge_with` | `Calculus.Tri.all` | `Writfold.Core.Conform.nudge_with_implements` |
 | `guard.require.gate_fact` | `Calculus.Tri.all` | `Writfold.Core.Conform.gate_fact_implements` |
 | `guard.require.gates_read` | `Calculus.Tri.all` | `Writfold.Core.Conform.gates_read_implements` |
+| `guard.require.load_counts` | `Calculus.Load.counts` | `Writfold.Core.Conform.load_counts_implements` |
+| `guard.require.load_fact` | `Calculus.Load.fact` | `Writfold.Core.Conform.load_fact_implements` |
 | `guard.require.published_fact` | `Calculus.universal` | `Writfold.Core.Conform.published_implements` |
 | `guard.require.run_current` | `Calculus.Tri.all` | `Writfold.Core.Conform.run_current_implements` |
 | `guard.require.saw_fact` | `Calculus.search` | `Writfold.Core.Conform.saw_fact_implements` |
@@ -8335,7 +8416,7 @@ Each permissive default a policy can leave open (#394, rule 9): the values that
 stand open or soak, what passes while it is open (the sentence `kb policy` prints),
 and the theorem that says what the absent key does.
 
-`DEFAULT_COVERAGE rows=12 judged=5 declared_out=28 remainder=0 of 32`
+`DEFAULT_COVERAGE rows=12 judged=5 declared_out=29 remainder=0 of 33`
 
 | Key | Where | Stands open | Soaks | What passes | Theorems |
 |---|---|---|---|---|---|

@@ -5565,6 +5565,24 @@ mutants = [
 [[claim]]
 crate = "writfold-core"
 file = "crates/writfold-core/src/guard/require.rs"
+function = "load_counts"
+lean = "writfold_core.guard.require.load_counts"
+theorems = ["Writfold.Core.Conform.load_counts_implements"]
+total = "Writfold.Core.Conform.load_counts_implements"
+mutants = ["stale-load-meets", "nameonly-load-meets-declared", "partial-read-meets"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/guard/require.rs"
+function = "load_fact"
+lean = "writfold_core.guard.require.load_fact"
+theorems = ["Writfold.Core.Conform.load_fact_implements"]
+total = "Writfold.Core.Conform.load_fact_implements"
+mutants = ["unreadable-load-meets"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/guard/require.rs"
 function = "saw_fact"
 lean = "writfold_core.guard.require.saw_fact"
 theorems = [
