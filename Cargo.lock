@@ -1281,6 +1281,7 @@ dependencies = [
  "ureq",
  "writfold-app",
  "writfold-core",
+ "writfold-fetch",
  "writfold-harness",
  "writfold-harness-view",
  "writfold-kb",

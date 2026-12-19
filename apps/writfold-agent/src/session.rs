@@ -218,6 +218,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
         .unwrap_or_default();
     let trees = policy.trees.clone();
     tools::CoreTools {
+        web: web_tool(at, policy),
         adopt: tools::Adopt {
             tree: at.cwd.clone(),
             trees: trees.clone(),
@@ -383,4 +384,22 @@ pub fn run_with(
         }
     }
     Ok((code(ended), policy))
+}
+
+/// The `web` tool: the origins both the operator's and the project's lists
+/// name (no operator list, none), snapshots filed under the git dir.
+fn web_tool(at: &Where, policy: &CorePolicy) -> tools::Web {
+    let standings = standings(at).unwrap_or_default();
+    let allow = (standings.web_operator.iter())
+        .filter(|origin| standings.web_allowed(origin))
+        .cloned()
+        .collect();
+    let git_dir =
+        (policy.ws.repo.as_ref()).map_or_else(|| at.cwd.join(".git"), |r| r.git_dir.clone());
+    tools::Web {
+        allow,
+        store: git_dir.join("writfold").join("web"),
+        clock: at.clock,
+        timeout: writfold_fetch::config::TIMEOUT,
+    }
 }
