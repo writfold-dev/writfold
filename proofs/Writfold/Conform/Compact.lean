@@ -94,4 +94,19 @@ theorem compact_plan_spec (items : Slice native.compact.Item) (keep owed budget 
       step with compact_cut_at_spec as ⟨i, hi⟩
       simp [compactPlanOf, Calculus.Compact.plan, hb', hi]
 
+theorem compact_due_spec (context limit : U64) :
+    native.compact.due context limit ⦃ b =>
+      b = Calculus.Compact.due context.val limit.val ⦄ := by
+  unfold native.compact.due
+  by_cases h : limit > 0#u64
+  · have h' : 0 < limit.val := by scalar_tac
+    simp only [h, ite_true]
+    by_cases h2 : context >= limit
+    · have h2' : limit.val ≤ context.val := by scalar_tac
+      simp [h2, WP.spec_ok, Calculus.Compact.due, h', h2']
+    · have h2' : ¬ limit.val ≤ context.val := by scalar_tac
+      simp [h2, WP.spec_ok, Calculus.Compact.due, h2']
+  · have h' : ¬ 0 < limit.val := by scalar_tac
+    simp [h, WP.spec_ok, Calculus.Compact.due, h']
+
 end Writfold.Core.Conform

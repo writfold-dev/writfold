@@ -17,6 +17,7 @@ use writfold_harness_view::{layout::Room, live::Composer, scene::Scene};
 use writfold_kb::guard::ledger;
 
 /// Where a session runs.
+#[derive(Clone)]
 pub struct Where {
     pub kb: PathBuf,
     pub run: String,
@@ -28,7 +29,7 @@ pub struct Where {
 
 /// The exit code for how the main turn ended: 0 settled, 3 unsettled (a
 /// stop still owed something), 4 held or declined, 1 otherwise.
-fn code(how: Option<Ended>) -> u8 {
+pub(crate) fn code(how: Option<Ended>) -> u8 {
     match how {
         Some(Ended::Settled) => 0,
         Some(Ended::Unsettled) => 3,
@@ -38,7 +39,7 @@ fn code(how: Option<Ended>) -> u8 {
 }
 
 /// Attach the session to `run` (`writfold kb resume RUN --here`).
-fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
+pub(crate) fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
     let line = format!("resume {run} --here");
     let call = writfold_harness::tool::Call {
         id: writfold_harness::id::CallId(0),
@@ -59,7 +60,7 @@ fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
 }
 
 /// The session's journal, and its engine resumed from it.
-fn journaled(
+pub(crate) fn journaled(
     policy: &CorePolicy,
     session: &str,
     driver: &mut Driver,
@@ -140,7 +141,7 @@ fn resume(
 }
 
 /// The session's tools, sharing what the session read and wrote.
-fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
+pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
     let kb = tools::Kb {
         kb: at.kb.clone(),
         cwd: at.cwd.clone(),

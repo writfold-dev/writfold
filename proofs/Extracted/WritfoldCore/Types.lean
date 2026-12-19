@@ -244,7 +244,7 @@ inductive native.budget.Verdict where
 | Overflow : native.budget.Verdict
 
 /-- [writfold_core::native::compact::Item]
-    Source: 'crates/writfold-core/src/native/compact.rs', lines 19:0-28:1
+    Source: 'crates/writfold-core/src/native/compact.rs', lines 21:0-30:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.compact.Item where
@@ -254,7 +254,7 @@ inductive native.compact.Item where
 | Output : native.compact.Item
 
 /-- [writfold_core::native::compact::Plan]
-    Source: 'crates/writfold-core/src/native/compact.rs', lines 32:0-39:1
+    Source: 'crates/writfold-core/src/native/compact.rs', lines 34:0-41:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.compact.Plan where

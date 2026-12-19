@@ -526,6 +526,15 @@ mutants = ["compact-cut-splits-pair", "compact-cut-keeps-too-few"]
 [[claim]]
 crate = "writfold-core"
 file = "crates/writfold-core/src/native/compact.rs"
+function = "due"
+lean = "writfold_core.native.compact.due"
+theorems = ["Writfold.Core.Conform.compact_due_spec"]
+total = "Writfold.Core.Conform.compact_due_spec"
+mutants = ["compact-due-unlimited", "compact-due-late"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/compact.rs"
 function = "plan"
 lean = "writfold_core.native.compact.plan"
 theorems = ["Writfold.Core.Conform.compact_plan_spec"]

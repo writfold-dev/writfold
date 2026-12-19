@@ -9,6 +9,7 @@ mod edge;
 mod editor;
 mod inline;
 mod journal;
+mod live;
 mod load;
 mod pager;
 mod pin;
@@ -73,13 +74,14 @@ struct Options {
     /// Run against a real model provider (needs its API key in the
     /// environment: `OPENAI_API_KEY`) with `--prompt`, through the same
     /// engine, policy and tools as `--script`.
-    #[arg(long, requires_all = ["kb", "run", "prompt"], conflicts_with = "script",
+    #[arg(long, requires_all = ["kb", "run"], conflicts_with = "script",
           value_parser = ["openai"])]
     model: Option<String>,
     /// The provider's model ID (default: the adapter's current default).
     #[arg(long, requires = "model")]
     model_id: Option<String>,
-    /// What to ask the model, with `--model`.
+    /// What to ask the model, with `--model`: one turn, then exit. Without
+    /// it, `--model` opens the interactive session in this terminal.
     #[arg(long, requires = "model")]
     prompt: Option<String>,
     /// The session ID the ledger is kept under (default: a new one).
@@ -158,6 +160,9 @@ fn start(options: Options) -> io::Result<u8> {
         }
         return demo::play().map(|()| 0);
     };
+    if options.model.is_some() && options.prompt.is_none() {
+        return interactive(root, run, (options.model_id, options.session));
+    }
     if let (Some(_), Some(prompt)) = (&options.model, &options.prompt) {
         let mut model = provider::OpenAi::from_env(options.model_id.clone())
             .map_err(|why| io::Error::other(format!("cannot start the model: {why}")))?;
@@ -196,6 +201,47 @@ fn start(options: Options) -> io::Result<u8> {
     Err(io::Error::other(
         "with --kb and --run, use --once, --script or --model; the terminal is --demo",
     ))
+}
+
+/// The size of context, in tokens, at which a compaction is asked for
+/// after a turn: `WRITFOLD_COMPACT_AT`, zero to turn it off (#454).
+const COMPACT_AT: u64 = 120_000;
+
+/// A real session in this terminal: the provider's model behind the same
+/// engine, policy and tools, the key from the environment only.
+fn interactive(
+    root: PathBuf,
+    run: String,
+    (model_id, session): (Option<String>, Option<String>),
+) -> io::Result<u8> {
+    if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
+        return Err(io::Error::other(
+            "the interactive session needs a terminal; give --prompt for one turn",
+        ));
+    }
+    let limit = env::var("WRITFOLD_COMPACT_AT")
+        .ok()
+        .and_then(|text| text.trim().parse().ok())
+        .unwrap_or(COMPACT_AT);
+    let shown = model_id
+        .clone()
+        .unwrap_or_else(|| provider::DEFAULT_MODEL.to_owned());
+    let make: live::Make = Box::new(move || {
+        let model = provider::OpenAi::from_env(model_id)?;
+        let cancel = model.canceller();
+        Ok((
+            Box::new(model) as Box<dyn writfold_harness::port::Model>,
+            cancel,
+        ))
+    });
+    let at = session::Where {
+        kb: root,
+        run,
+        cwd: env::current_dir()?,
+        session: session.unwrap_or_else(fresh_session),
+        clock: None,
+    };
+    live::play::play(at, make, limit, &shown)
 }
 
 /// A session ID no other session has: the process and the time.

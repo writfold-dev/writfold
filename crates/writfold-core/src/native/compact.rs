@@ -13,6 +13,8 @@
 //! - `plan_tiny`: rows owed that exceed the budget are never cut for.
 //! - `plan_cut_fits`: a cut is planned only when no call is open and what
 //!   is owed fits.
+//! - `due_iff`, `never_due_unlimited`: a compaction is due exactly when the
+//!   context has reached a non-zero limit; a zero limit is never due.
 
 /// One item of a conversation, by what it is.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -70,6 +72,12 @@ pub fn plan(items: &[Item], keep: usize, owed: usize, budget: usize, open: bool)
         return Plan::Tiny;
     }
     Plan::Cut(cut_at(items, keep))
+}
+
+/// Whether the context has grown to where a compaction is due: its size
+/// has reached `limit`. A zero limit never is, so zero turns it off.
+pub fn due(context: u64, limit: u64) -> bool {
+    limit > 0 && context >= limit
 }
 
 #[cfg(test)]

@@ -72,6 +72,7 @@ impl Engine {
                 deadline: None,
                 last_text: String::new(),
                 tokens: 0,
+                context: 0,
                 prompt: None,
                 stopped: Vec::new(),
             },

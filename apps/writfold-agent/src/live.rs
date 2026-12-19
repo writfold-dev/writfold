@@ -1,0 +1,189 @@
+//! A real session's engine, on its own thread (#454). The terminal never
+//! waits on a model, a tool or Core: it sends events through a channel and
+//! draws the views that come back. The worker builds everything it owns
+//! inside its own thread (the policy holds non-`Send` state), pumps the
+//! engine until it is quiet, then waits for the next event or the clock.
+//! After each main turn, a context that has reached the limit asks for a
+//! compaction (`native::compact::due`, proved; a zero limit never does).
+use crate::{
+    core_policy::CorePolicy,
+    session::{self, Where},
+};
+use std::io;
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+    mpsc::{self, Receiver, RecvTimeoutError, Sender},
+};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
+use writfold_core::native::compact;
+use writfold_harness::{
+    drive::{Driver, Ports},
+    event::{Command, Event, View},
+    id::AgentId,
+    port::Model,
+    turn::Ended,
+};
+
+/// How long an idle worker waits before it lets the engine's clock move.
+const IDLE: Duration = Duration::from_millis(250);
+
+/// What the terminal tells the worker.
+pub enum Msg {
+    Event(Event),
+    /// The session is over: close it through its own site.
+    Quit,
+}
+
+/// How the worker makes its model, inside its own thread, and the flag
+/// that stops a request in flight.
+pub type Make = Box<dyn FnOnce() -> Result<(Box<dyn Model>, Arc<AtomicBool>), String> + Send>;
+
+/// A running session.
+pub struct Live {
+    pub to: Sender<Msg>,
+    pub views: Receiver<Vec<View>>,
+    /// Setting it ends the request in flight within a fraction of a second.
+    pub cancel: Arc<AtomicBool>,
+    worker: JoinHandle<io::Result<Option<Ended>>>,
+}
+
+impl Live {
+    /// Start the session: `Err` says why it could not (a model that cannot
+    /// be made, a policy that cannot be read, a run that cannot resume).
+    pub fn spawn(at: Where, make: Make, limit: u64) -> io::Result<Live> {
+        let (to, from) = mpsc::channel();
+        let (seen, views) = mpsc::channel();
+        let (ready, started) = mpsc::channel();
+        let worker = std::thread::spawn(move || work(at, make, limit, (from, seen), ready));
+        let cancel = started
+            .recv()
+            .map_err(|_| io::Error::other("the session thread ended before it started"))?
+            .map_err(io::Error::other)?;
+        Ok(Live {
+            to,
+            views,
+            cancel,
+            worker,
+        })
+    }
+
+    /// Close the session and say how the main turn ended.
+    pub fn finish(self) -> io::Result<Option<Ended>> {
+        let _ = self.to.send(Msg::Quit);
+        self.worker
+            .join()
+            .map_err(|_| io::Error::other("the session thread stopped unexpectedly"))?
+    }
+}
+
+/// Whether a batch of views ends the main turn, and how.
+fn main_ended(views: &[View]) -> Option<Ended> {
+    views.iter().find_map(|view| match view {
+        View::TurnEnded { agent, how } if *agent == AgentId::MAIN => Some(*how),
+        _ => None,
+    })
+}
+
+fn work(
+    at: Where,
+    make: Make,
+    limit: u64,
+    (from, seen): (Receiver<Msg>, Sender<Vec<View>>),
+    ready: Sender<Result<Arc<AtomicBool>, String>>,
+) -> io::Result<Option<Ended>> {
+    let (mut model, cancel) = match make() {
+        Ok(made) => made,
+        Err(why) => {
+            let _ = ready.send(Err(format!("cannot start the model: {why}")));
+            return Ok(None);
+        }
+    };
+    let opened = open(&at);
+    let (mut policy, set, mut driver, mut engine, mut file, first) = match opened {
+        Ok(opened) => opened,
+        Err(why) => {
+            let _ = ready.send(Err(why.to_string()));
+            return Ok(None);
+        }
+    };
+    let _ = ready.send(Ok(cancel.clone()));
+    let shown: Vec<View> = first
+        .into_iter()
+        .filter_map(|command| match command {
+            Command::Show(view) => Some(view),
+            _ => None,
+        })
+        .collect();
+    let _ = seen.send(shown);
+    driver.push(Event::SessionStart);
+    let began = Instant::now();
+    let mut ended = None;
+    let mut closing = false;
+    loop {
+        let mut ports = Ports {
+            model: &mut *model,
+            policy: &mut policy,
+            tools: &set,
+            journal: Some(&mut file),
+        };
+        if let Some(views) = driver.pump(&mut engine, &mut ports) {
+            if let Some(how) = main_ended(&views) {
+                ended = Some(how);
+                if compact::due(engine.context(AgentId::MAIN), limit) && !closing {
+                    driver.push(Event::Compact);
+                }
+            }
+            let _ = seen.send(views);
+            continue;
+        }
+        if closing {
+            break;
+        }
+        match from.recv_timeout(IDLE) {
+            Ok(Msg::Event(event)) => {
+                if matches!(event, Event::Prompt { .. } | Event::Interrupt { .. }) {
+                    cancel.store(false, Ordering::Relaxed);
+                }
+                driver.push(event);
+            }
+            Ok(Msg::Quit) | Err(RecvTimeoutError::Disconnected) => {
+                driver.push(Event::SessionEnd { how: ended });
+                closing = true;
+            }
+            Err(RecvTimeoutError::Timeout) => {
+                let ms = u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX);
+                driver.push_time(ms);
+            }
+        }
+    }
+    Ok(ended)
+}
+
+type Opened = (
+    CorePolicy,
+    crate::tools::CoreTools,
+    Driver,
+    writfold_harness::engine::Engine,
+    crate::journal::FileJournal,
+    Vec<Command>,
+);
+
+/// What a session owns: its policy and tools, and its engine resumed from
+/// its journal.
+fn open(at: &Where) -> io::Result<Opened> {
+    let policy =
+        CorePolicy::open(&at.kb, &at.cwd, &at.session, at.clock).map_err(io::Error::other)?;
+    let set = session::tool_set(at, &policy);
+    session::attach(&set.kb, &at.run).map_err(io::Error::other)?;
+    let mut driver = Driver::default();
+    let (engine, first, file) =
+        session::journaled(&policy, &at.session, &mut driver, &mut io::sink())?;
+    Ok((policy, set, driver, engine, file, first))
+}
+
+pub mod play;
+
+#[cfg(test)]
+mod tests;

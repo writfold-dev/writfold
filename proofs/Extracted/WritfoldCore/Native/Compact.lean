@@ -22,7 +22,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::compact::is_output]:
-    Source: 'crates/writfold-core/src/native/compact.rs', lines 42:0-44:1
+    Source: 'crates/writfold-core/src/native/compact.rs', lines 44:0-46:1
     Visibility: public -/
 def native.compact.is_output (item : native.compact.Item) : Result Bool := do
   match item with
@@ -32,7 +32,7 @@ def native.compact.is_output (item : native.compact.Item) : Result Bool := do
   | native.compact.Item.Output => ok true
 
 /-- [writfold_core::native::compact::cut_at]:
-    Source: 'crates/writfold-core/src/native/compact.rs', lines 52:0-60:1
+    Source: 'crates/writfold-core/src/native/compact.rs', lines 54:0-62:1
     Visibility: public -/
 def native.compact.cut_at
   (items : Slice native.compact.Item) (keep : Std.Usize) :
@@ -55,7 +55,7 @@ def native.compact.cut_at
   else ok want
 
 /-- [writfold_core::native::compact::plan]:
-    Source: 'crates/writfold-core/src/native/compact.rs', lines 65:0-73:1
+    Source: 'crates/writfold-core/src/native/compact.rs', lines 67:0-75:1
     Visibility: public -/
 def native.compact.plan
   (items : Slice native.compact.Item) (keep : Std.Usize) (owed : Std.Usize)
@@ -70,5 +70,14 @@ def native.compact.plan
     else
       let i ← native.compact.cut_at items keep
       ok (native.compact.Plan.Cut i)
+
+/-- [writfold_core::native::compact::due]:
+    Source: 'crates/writfold-core/src/native/compact.rs', lines 79:0-81:1
+    Visibility: public -/
+def native.compact.due
+  (context : Std.U64) (limit : Std.U64) : Result Bool := do
+  if limit > 0#u64
+  then ok (context >= limit)
+  else ok false
 
 end writfold_core

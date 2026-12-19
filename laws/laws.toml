@@ -280,6 +280,12 @@ implements = "Calculus.Compact.plan"
 theorem = "Writfold.Core.Conform.compact_plan_spec"
 laws = ["Calculus.Compact.plan_open", "Calculus.Compact.plan_tiny", "Calculus.Compact.plan_cut_fits"]
 
+[[link]]
+function = "native.compact.due"
+implements = "Calculus.Compact.due"
+theorem = "Writfold.Core.Conform.compact_due_spec"
+laws = ["Calculus.Compact.due_iff", "Calculus.Compact.never_due_unlimited"]
+
 [[out]]
 function = "native.compact.is_output"
 why = "whether an item is a result, a match on one variant; proved by compact_is_output_spec and used inside cut_at"

@@ -76,13 +76,6 @@ impl OpenAi {
     }
 
     /// Setting this stops the request in flight within a fraction of a second.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "the interactive edge takes it once a provider is wired there"
-        )
-    )]
     pub fn canceller(&self) -> Arc<AtomicBool> {
         self.cancel.clone()
     }
