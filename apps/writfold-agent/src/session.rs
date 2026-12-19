@@ -51,8 +51,14 @@ pub(crate) fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
         args: String::new(),
     };
     let done = writfold_harness::tool::Tool::run(kb, &call, &mut |_| {});
+    // Core answers an unknown or closed run as a read with an exit trailer
+    // (`# exit=2`), which is not an attachment: the session must not go on
+    // against whatever run happens to be current.
+    let refused = (done.text.lines())
+        .filter_map(|line| line.strip_prefix("# exit="))
+        .any(|rest| !rest.starts_with('0'));
     match done.status {
-        writfold_harness::tool::Status::Ok => Ok(()),
+        writfold_harness::tool::Status::Ok if !refused => Ok(()),
         _ => Err(format!(
             "the session cannot start: run {run} cannot be resumed: {}; next: writfold kb runs",
             done.text.trim_end()
