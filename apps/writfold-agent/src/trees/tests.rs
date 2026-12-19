@@ -2,6 +2,7 @@
 //! directory, sealed as one commit, adopted once onto an unmoved base, and
 //! never merged (#526).
 use super::*;
+use writfold_runtime::testdir::Dir;
 
 type TestResult = Result<(), String>;
 
@@ -10,9 +11,8 @@ fn sh(dir: &Path, args: &[&str]) -> Result<String, String> {
 }
 
 /// A repository with one commit and the files `a`, `b` and `c`.
-fn repo(name: &str) -> Result<PathBuf, String> {
-    let dir = std::env::temp_dir().join(format!("writfold-trees-{}-{name}", std::process::id()));
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+fn repo(name: &str) -> Result<(Dir, PathBuf), String> {
+    let dir = Dir::new(&format!("trees-{name}")).map_err(|e| e.to_string())?;
     sh(&dir, &["init", "-q", "-b", "main"])?;
     for file in ["a", "b", "c"] {
         std::fs::write(dir.join(file), format!("{file}\n")).map_err(|e| e.to_string())?;
@@ -31,7 +31,8 @@ fn repo(name: &str) -> Result<PathBuf, String> {
             "one",
         ],
     )?;
-    std::fs::canonicalize(dir).map_err(|e| e.to_string())
+    let canon = std::fs::canonicalize(&dir).map_err(|e| e.to_string())?;
+    Ok((dir, canon))
 }
 
 fn trees_for(main: &Path) -> Trees {
@@ -42,7 +43,7 @@ const KID: AgentId = AgentId(1);
 
 #[test]
 fn a_tree_is_made_under_the_git_directory_and_never_in_the_checkout() -> TestResult {
-    let main = repo("made")?;
+    let (_dir, main) = repo("made")?;
     let trees = trees_for(&main);
     trees.grow(KID, 1);
     let root = trees.root(KID, &main)?;
@@ -59,7 +60,7 @@ fn a_tree_is_made_under_the_git_directory_and_never_in_the_checkout() -> TestRes
 
 #[test]
 fn what_a_child_wrote_is_sealed_and_adopted_once_into_the_parents_tree() -> TestResult {
-    let main = repo("take")?;
+    let (_dir, main) = repo("take")?;
     let trees = trees_for(&main);
     trees.grow(KID, 1);
     let root = trees.root(KID, &main)?;
@@ -90,7 +91,7 @@ fn what_a_child_wrote_is_sealed_and_adopted_once_into_the_parents_tree() -> Test
 
 #[test]
 fn a_path_changed_in_the_parents_tree_since_the_base_is_never_merged() -> TestResult {
-    let main = repo("conflict")?;
+    let (_dir, main) = repo("conflict")?;
     let trees = trees_for(&main);
     trees.grow(KID, 1);
     let root = trees.root(KID, &main)?;
@@ -114,7 +115,7 @@ fn a_path_changed_in_the_parents_tree_since_the_base_is_never_merged() -> TestRe
 
 #[test]
 fn a_file_the_parent_made_at_the_same_path_is_a_conflict_too() -> TestResult {
-    let main = repo("created")?;
+    let (_dir, main) = repo("created")?;
     let trees = trees_for(&main);
     trees.grow(KID, 1);
     let root = trees.root(KID, &main)?;
@@ -131,7 +132,7 @@ fn a_file_the_parent_made_at_the_same_path_is_a_conflict_too() -> TestResult {
 
 #[test]
 fn a_base_that_is_no_longer_an_ancestor_changes_nothing() -> TestResult {
-    let main = repo("moved")?;
+    let (_dir, main) = repo("moved")?;
     let trees = trees_for(&main);
     trees.grow(KID, 1);
     let root = trees.root(KID, &main)?;
@@ -163,7 +164,7 @@ fn a_base_that_is_no_longer_an_ancestor_changes_nothing() -> TestResult {
 #[test]
 fn a_child_that_changed_nothing_has_nothing_to_adopt_and_the_trees_go_with_the_session()
 -> TestResult {
-    let main = repo("nothing")?;
+    let (_dir, main) = repo("nothing")?;
     let root = {
         let trees = trees_for(&main);
         trees.grow(KID, 1);
@@ -186,8 +187,7 @@ fn a_child_that_changed_nothing_has_nothing_to_adopt_and_the_trees_go_with_the_s
 
 #[test]
 fn a_tree_that_cannot_be_made_refuses_the_childs_calls_with_the_reason() -> TestResult {
-    let dir = std::env::temp_dir().join(format!("writfold-trees-{}-norepo", std::process::id()));
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let dir = Dir::new("trees-norepo").map_err(|e| e.to_string())?;
     let trees = Trees::new(&dir, &dir.join(".git"), "s-2");
     trees.grow(KID, 1);
     let why = trees.root(KID, &dir).err().ok_or("a root was given")?;
@@ -206,7 +206,7 @@ fn status(main: &Path) -> Result<(String, String, String), String> {
 
 #[test]
 fn a_child_begins_from_the_parents_uncommitted_tree_and_adoption_applies_onto_it() -> TestResult {
-    let main = repo("snap")?;
+    let (_dir, main) = repo("snap")?;
     let write =
         |name: &str, text: &str| std::fs::write(main.join(name), text).map_err(|e| e.to_string());
     write("a", "a\nparent's uncommitted line\n")?;
@@ -262,7 +262,7 @@ fn a_child_begins_from_the_parents_uncommitted_tree_and_adoption_applies_onto_it
 
 #[test]
 fn a_path_the_parent_changed_again_after_the_snapshot_is_a_conflict() -> TestResult {
-    let main = repo("snap-moved")?;
+    let (_dir, main) = repo("snap-moved")?;
     std::fs::write(main.join("a"), "a\nuncommitted\n").map_err(|e| e.to_string())?;
     let trees = trees_for(&main);
     trees.grow(KID, 1);

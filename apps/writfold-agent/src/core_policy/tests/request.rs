@@ -15,7 +15,7 @@ fn request(policy: &mut CorePolicy, bytes: &str) -> Verdict {
 
 #[test]
 fn a_request_is_recorded_as_the_digest_of_its_exact_bytes() -> TestResult {
-    let at = kb("request-site")?;
+    let (_dir, at) = kb("request-site")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     let body = r#"{"input":[{"content":"go","role":"user"}]}"#;
     let out = request(&mut policy, body);

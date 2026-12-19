@@ -100,9 +100,8 @@ mod tests {
     #[test]
     fn a_reopened_journal_counts_from_the_lines_it_holds() -> Result<(), String> {
         use writfold_harness::port::Journal;
-        let at =
-            std::env::temp_dir().join(format!("writfold-released-{}.jsonl", std::process::id()));
-        let _ = std::fs::remove_file(&at);
+        let dir = writfold_runtime::testdir::Dir::new("released").map_err(|e| e.to_string())?;
+        let at = dir.join("released.jsonl");
         let agent = AgentId(2);
         let mut journal = super::super::FileJournal::open(&at)?;
         for (call, how) in [
@@ -126,6 +125,6 @@ mod tests {
             (3, 1, 1, 1)
         );
         assert_eq!(again.counts(AgentId(9)), Tally::default());
-        std::fs::remove_file(&at).map_err(|why| why.to_string())
+        Ok(())
     }
 }

@@ -6,6 +6,7 @@ use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use writfold_runtime::testdir::Dir;
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
@@ -64,9 +65,11 @@ fn kb_verb(kb: &Path, words: &[&str]) -> String {
     out.stdout + &out.stderr
 }
 
-fn world(name: &str) -> TestResult<(PathBuf, String)> {
-    let kb = std::env::temp_dir().join(format!("writfold-web-e2e-{}-{name}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&kb);
+/// The scratch directory (kept alive by the caller; the KB and the files
+/// beside it live inside it), the KB, and the run.
+fn world(name: &str) -> TestResult<(Dir, PathBuf, String)> {
+    let dir = Dir::new(&format!("web-e2e-{name}"))?;
+    let kb = dir.join("kb");
     std::fs::create_dir_all(kb.join("inventory/assets"))?;
     put(&kb.join("README.md"), "demo\n")?;
     put(&kb.join(".writfold/deliveries/notes.toml"), MODE)?;
@@ -94,7 +97,7 @@ fn world(name: &str) -> TestResult<(PathBuf, String)> {
         .filter(|id| id.starts_with("run-"))
         .ok_or(format!("no run: {out}"))?
         .to_owned();
-    Ok((kb, run))
+    Ok((dir, kb, run))
 }
 
 /// The agent over a script, with the operator's file naming `origin`.
@@ -162,7 +165,7 @@ fn checked(kb: &Path, run: &str, draft: &str) -> String {
 #[test]
 fn a_fetched_page_is_cited_fresh_and_the_same_page_seen_long_ago_is_not() -> TestResult {
     let origin = serve()?;
-    let (kb, run) = world("cite")?;
+    let (_dir, kb, run) = world("cite")?;
     let url = format!("{origin}/limits");
     let script = format!(
         "{{\"prompt\": \"Look it up.\", \"turns\": [[{{\"call\": {{\"tool\": \"web\", \"kind\": \"web\", \"subject\": \"{url}\", \"args\": \"\"}}}}], [\"done\"]]}}"
@@ -201,7 +204,6 @@ fn a_fetched_page_is_cited_fresh_and_the_same_page_seen_long_ago_is_not() -> Tes
 /// the KB, committed. Returns the clone.
 fn attach(kb: &Path) -> TestResult<PathBuf> {
     let parent = kb.with_extension("stores");
-    let _ = std::fs::remove_dir_all(&parent);
     let origin = parent.join("scratch");
     std::fs::create_dir_all(&origin)?;
     git(&origin, &["init", "-q", "-b", "main"])?;
@@ -230,7 +232,7 @@ fn attach(kb: &Path) -> TestResult<PathBuf> {
 #[test]
 fn with_an_attached_store_the_snapshot_is_committed_and_cited_as_a_pair() -> TestResult {
     let origin = serve()?;
-    let (kb, run) = world("pin")?;
+    let (_dir, kb, run) = world("pin")?;
     let clone = attach(&kb)?;
     let url = format!("{origin}/limits");
     let script = format!(

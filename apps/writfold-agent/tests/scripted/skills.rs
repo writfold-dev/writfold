@@ -17,7 +17,7 @@ const ASKED_SCRIPT: &str = r#"{"prompt": "Review it.",
 /// `skill` line for each load that happened.
 #[test]
 fn a_skill_the_model_asks_for_is_loaded_pinned_spliced_once_and_recorded() -> TestResult {
-    let (kb, run) = owing_world("asked")?;
+    let (_dir, kb, run) = owing_world("asked")?;
     put(&kb.join(".writfold/skills/review.toml"), REVIEW_SKILL)?;
     put(&kb.join(".writfold/plans/rev.toml"), REV_PLAN)?;
     put(&script_of(&kb), ASKED_SCRIPT)?;

@@ -1,6 +1,7 @@
 use super::bound::{self, DEFAULT_LINES, HARD_BYTES, HARD_LINES, misfit, range, select};
 use super::*;
 use writfold_harness::id::{AgentId, CallId};
+use writfold_runtime::testdir::Dir;
 
 #[test]
 fn ranges_are_one_based_and_ordered() {
@@ -56,9 +57,8 @@ fn a_range_that_is_not_one_or_starts_past_the_end_is_refused_with_a_next_step() 
 
 #[test]
 fn only_a_clean_tracked_file_is_pinned_to_the_commit() -> Result<(), String> {
-    let tree = std::env::temp_dir().join(format!("writfold-read-pin-{}", std::process::id()));
-    drop(std::fs::remove_dir_all(&tree));
-    std::fs::create_dir_all(&tree).map_err(|e| e.to_string())?;
+    let guard = Dir::new("read-pin").map_err(|e| e.to_string())?;
+    let tree = guard.to_path_buf();
     let git = |args: &[&str]| {
         Command::new("git")
             .arg("-C")
@@ -90,15 +90,14 @@ fn only_a_clean_tracked_file_is_pinned_to_the_commit() -> Result<(), String> {
     assert_eq!(pinned_at(&tree, "*.rs"), "worktree");
     put("a.rs", "changed\n")?;
     assert_eq!(pinned_at(&tree, "a.rs"), "worktree");
-    drop(std::fs::remove_dir_all(&tree));
     Ok(())
 }
 
 /// A repository with `a.rs` and `src/b.rs` committed, for the cache's tests.
 type Git = Box<dyn Fn(&[&str]) -> Result<(), String>>;
 
-fn pinned_fixture(name: &str) -> Result<(PathBuf, Git), String> {
-    let tree = dir(name)?;
+fn pinned_fixture(name: &str) -> Result<(Dir, PathBuf, Git), String> {
+    let (guard, tree) = dir(name)?;
     let at = tree.clone();
     let git = move |args: &[&str]| -> Result<(), String> {
         Command::new("git")
@@ -122,12 +121,12 @@ fn pinned_fixture(name: &str) -> Result<(PathBuf, Git), String> {
     git(&["init", "-q"])?;
     git(&["add", "-A"])?;
     git(&["commit", "-q", "-m", "one"])?;
-    Ok((tree, Box::new(git)))
+    Ok((guard, tree, Box::new(git)))
 }
 
 #[test]
 fn the_cache_answers_as_git_does_with_one_query_a_file() -> Result<(), String> {
-    let (tree, _git) = pinned_fixture("pins")?;
+    let (_guard, tree, _git) = pinned_fixture("pins")?;
     std::fs::write(tree.join("secret"), "s\n").map_err(|e| e.to_string())?;
     std::fs::write(tree.join("new.rs"), "n\n").map_err(|e| e.to_string())?;
     std::fs::write(tree.join("src/b.rs"), "changed\n").map_err(|e| e.to_string())?;
@@ -138,25 +137,23 @@ fn the_cache_answers_as_git_does_with_one_query_a_file() -> Result<(), String> {
         }
     }
     assert_eq!(pins.asked(), 5, "each file is asked of Git once");
-    drop(std::fs::remove_dir_all(&tree));
     Ok(())
 }
 
 #[test]
 fn an_outside_edit_is_seen_by_the_very_next_read() -> Result<(), String> {
-    let (tree, _git) = pinned_fixture("pins-edit")?;
+    let (_guard, tree, _git) = pinned_fixture("pins-edit")?;
     let pins = Pins::default();
     assert_ne!(pins.at(&tree, "a.rs"), "worktree");
     // Same length, so only the stamp can tell.
     std::fs::write(tree.join("a.rs"), "z\n").map_err(|e| e.to_string())?;
     assert_eq!(pins.at(&tree, "a.rs"), "worktree");
-    drop(std::fs::remove_dir_all(&tree));
     Ok(())
 }
 
 #[test]
 fn an_outside_commit_is_seen_by_the_very_next_read() -> Result<(), String> {
-    let (tree, git) = pinned_fixture("pins-commit")?;
+    let (_guard, tree, git) = pinned_fixture("pins-commit")?;
     let pins = Pins::default();
     let before = pins.at(&tree, "a.rs");
     std::fs::write(tree.join("a.rs"), "z\n").map_err(|e| e.to_string())?;
@@ -166,13 +163,12 @@ fn an_outside_commit_is_seen_by_the_very_next_read() -> Result<(), String> {
     assert_ne!(after, "worktree");
     assert_ne!(after, before, "the pin names the new commit");
     assert_eq!(after, pinned_at(&tree, "a.rs"));
-    drop(std::fs::remove_dir_all(&tree));
     Ok(())
 }
 
 #[test]
 fn an_outside_checkout_is_seen_by_the_very_next_read() -> Result<(), String> {
-    let (tree, git) = pinned_fixture("pins-checkout")?;
+    let (_guard, tree, git) = pinned_fixture("pins-checkout")?;
     git(&["checkout", "-q", "-b", "other"])?;
     std::fs::write(tree.join("a.rs"), "other\n").map_err(|e| e.to_string())?;
     git(&["commit", "-q", "-am", "other"])?;
@@ -187,7 +183,6 @@ fn an_outside_checkout_is_seen_by_the_very_next_read() -> Result<(), String> {
     git(&["checkout", "-q", "other"])?;
     assert_eq!(pins.at(&tree, "a.rs"), pinned_at(&tree, "a.rs"));
     assert_eq!(pins.at(&tree, "src/b.rs"), pinned_at(&tree, "src/b.rs"));
-    drop(std::fs::remove_dir_all(&tree));
     Ok(())
 }
 
@@ -196,7 +191,7 @@ fn an_outside_checkout_is_seen_by_the_very_next_read() -> Result<(), String> {
 #[test]
 #[ignore = "a measurement, run by hand"]
 fn reads_with_and_without_the_git_cache() -> Result<(), String> {
-    let tree = dir("pins-time")?;
+    let (_guard, tree) = dir("pins-time")?;
     let git = |args: &[&str]| {
         Command::new("git")
             .arg("-C")
@@ -222,7 +217,6 @@ fn reads_with_and_without_the_git_cache() -> Result<(), String> {
     }
     let once = once.elapsed();
     eprintln!("200 reads: Git each time {each:?}, one query a tree state {once:?}");
-    drop(std::fs::remove_dir_all(&tree));
     Ok(())
 }
 
@@ -336,11 +330,11 @@ fn a_line_longer_than_the_limit_is_refused_with_its_length_never_cut() {
     );
 }
 
-fn dir(name: &str) -> Result<PathBuf, String> {
-    let at = std::env::temp_dir().join(format!("writfold-read-{}-{name}", std::process::id()));
-    drop(std::fs::remove_dir_all(&at));
+fn dir(name: &str) -> Result<(Dir, PathBuf), String> {
+    let at = Dir::new(&format!("read-{name}")).map_err(|e| e.to_string())?;
     std::fs::create_dir_all(at.join("sub")).map_err(|e| e.to_string())?;
-    std::fs::canonicalize(&at).map_err(|e| e.to_string())
+    let canon = std::fs::canonicalize(&at).map_err(|e| e.to_string())?;
+    Ok((at, canon))
 }
 
 fn call(subject: &str, args: &str) -> Call {
@@ -357,7 +351,7 @@ fn call(subject: &str, args: &str) -> Call {
 
 #[test]
 fn a_directory_is_refused_with_the_search_that_lists_it() -> Result<(), String> {
-    let tree = dir("dir")?;
+    let (_guard, tree) = dir("dir")?;
     let read = Read {
         trees: Default::default(),
         tree: tree.clone(),
@@ -372,14 +366,13 @@ fn a_directory_is_refused_with_the_search_that_lists_it() -> Result<(), String> 
         "{}",
         out.text
     );
-    drop(std::fs::remove_dir_all(&tree));
     Ok(())
 }
 
 #[test]
 fn a_retained_result_reads_with_its_own_receipt_and_is_never_a_file_witness() -> Result<(), String>
 {
-    let tree = dir("kept")?;
+    let (_guard, tree) = dir("kept")?;
     let retained = Retained::in_git_dir(&tree.join("git"), "s");
     assert!(retained.keep(CallId(4), &numbered(3000)));
     let seen = crate::seen::Seen::default();
@@ -410,7 +403,6 @@ fn a_retained_result_reads_with_its_own_receipt_and_is_never_a_file_witness() ->
         "{}",
         missing.text
     );
-    drop(std::fs::remove_dir_all(&tree));
     Ok(())
 }
 

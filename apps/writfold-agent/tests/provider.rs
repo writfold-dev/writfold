@@ -9,6 +9,7 @@ use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Arc, Mutex};
+use writfold_runtime::testdir::Dir;
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
@@ -37,9 +38,10 @@ fn git(dir: &Path, args: &[&str]) -> TestResult {
         .ok_or_else(|| format!("git {args:?} failed").into())
 }
 
-fn world(name: &str) -> TestResult<(PathBuf, String)> {
-    let kb = std::env::temp_dir().join(format!("writfold-provider-{}-{name}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&kb);
+fn world(name: &str) -> TestResult<(Dir, PathBuf, String)> {
+    let dir = Dir::new(&format!("provider-{name}"))?;
+    std::fs::create_dir_all(dir.join("tmp"))?;
+    let kb = dir.join("kb");
     std::fs::create_dir_all(kb.join("inventory/assets"))?;
     put(
         &kb.join("src/config.rs"),
@@ -70,7 +72,7 @@ fn world(name: &str) -> TestResult<(PathBuf, String)> {
         .filter(|id| id.starts_with("run-"))
         .ok_or(format!("no run: {}{}", out.stdout, out.stderr))?
         .to_owned();
-    Ok((kb, run))
+    Ok((dir, kb, run))
 }
 
 /// Whether headers and the announced body have all arrived.
@@ -124,6 +126,7 @@ fn serve(streams: Vec<&'static str>) -> TestResult<(String, Arc<Mutex<Vec<String
 fn agent(kb: &Path, run: &str, base: &str, key: Option<&str>) -> TestResult<(String, i32)> {
     let mut command = Command::new(env!("CARGO_BIN_EXE_writfold-agent"));
     command
+        .env("TMPDIR", kb.with_file_name("tmp"))
         .current_dir(kb)
         .arg("--kb")
         .arg(kb)
@@ -157,7 +160,7 @@ fn everything(dir: &Path, into: &mut String) {
 
 #[test]
 fn a_session_runs_the_streamed_call_and_settles_and_the_key_stays_in_its_header() -> TestResult {
-    let (kb, run) = world("e2e")?;
+    let (_dir, kb, run) = world("e2e")?;
     let (base, seen) = serve(vec![CALL, TEXT])?;
     let (text, code) = agent(&kb, &run, &base, Some(KEY))?;
     assert_eq!(code, 0, "{text}");
@@ -185,7 +188,7 @@ fn a_session_runs_the_streamed_call_and_settles_and_the_key_stays_in_its_header(
 
 #[test]
 fn no_key_in_the_environment_starts_nothing_and_says_where_it_is_read() -> TestResult {
-    let (kb, run) = world("nokey")?;
+    let (_dir, kb, run) = world("nokey")?;
     let (text, code) = agent(&kb, &run, "http://127.0.0.1:9", None)?;
     assert_ne!(code, 0);
     assert!(text.contains("OPENAI_API_KEY is not set"), "{text}");
@@ -194,7 +197,7 @@ fn no_key_in_the_environment_starts_nothing_and_says_where_it_is_read() -> TestR
 
 #[test]
 fn a_key_is_never_sent_to_an_insecure_remote_address() -> TestResult {
-    let (kb, run) = world("plain")?;
+    let (_dir, kb, run) = world("plain")?;
     let (text, code) = agent(&kb, &run, "http://example.invalid", Some(KEY))?;
     assert_ne!(code, 0);
     assert!(text.contains("must be https"), "{text}");

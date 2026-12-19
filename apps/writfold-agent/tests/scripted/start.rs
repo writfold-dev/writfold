@@ -4,7 +4,7 @@ use super::*;
 
 #[test]
 fn a_policy_that_cannot_be_read_starts_no_turn() -> TestResult {
-    let (kb, run) = owing_world("broken")?;
+    let (_dir, kb, run) = owing_world("broken")?;
     put(
         &kb.join(".writfold/guards/broken.toml"),
         "schema = \"writfold-guard-rule/1\"\nid = \"broken\"\n",
@@ -22,9 +22,10 @@ fn a_policy_that_cannot_be_read_starts_no_turn() -> TestResult {
 
 #[test]
 fn a_missing_kb_starts_no_turn_and_names_the_place() -> TestResult {
-    let (kb, run) = world("nokb")?;
+    let (_dir, kb, run) = world("nokb")?;
     let gone = kb.join("no-such-kb");
     let out = Command::new(env!("CARGO_BIN_EXE_writfold-agent"))
+        .env("TMPDIR", kb.with_file_name("tmp"))
         .current_dir(&kb)
         .arg("--kb")
         .arg(&gone)
@@ -41,7 +42,7 @@ fn a_missing_kb_starts_no_turn_and_names_the_place() -> TestResult {
 
 #[test]
 fn a_run_that_cannot_be_resumed_starts_no_turn_and_says_what_to_run() -> TestResult {
-    let (kb, _) = world("norun")?;
+    let (_dir, kb, _) = world("norun")?;
     let (text, code) = agent(&kb, "xyzzy-9", "s-norun")?;
     assert_ne!(code, 0, "{text}");
     assert!(

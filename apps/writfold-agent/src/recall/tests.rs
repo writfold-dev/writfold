@@ -1,9 +1,7 @@
 use super::*;
 
-fn home(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("writfold-recall-{}-{name}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    dir
+fn home(name: &str) -> std::io::Result<writfold_runtime::testdir::Dir> {
+    writfold_runtime::testdir::Dir::new(&format!("recall-{name}"))
 }
 
 #[test]
@@ -60,8 +58,8 @@ fn the_value_of_a_secret_in_the_environment_is_not_kept() {
 }
 
 #[test]
-fn prompts_persist_in_a_private_file_and_come_back_in_the_next_session() {
-    let dir = home("persist");
+fn prompts_persist_in_a_private_file_and_come_back_in_the_next_session() -> std::io::Result<()> {
+    let dir = home("persist")?;
     let mut first = Recall::open(&dir);
     first.remember("fix the timeout\nand the retry");
     first.remember("a secret is sk-live-0123456789");
@@ -80,12 +78,12 @@ fn prompts_persist_in_a_private_file_and_come_back_in_the_next_session() {
         next.older("").as_deref(),
         Some("fix the timeout\nand the retry")
     );
-    let _ = std::fs::remove_dir_all(&dir);
+    Ok(())
 }
 
 #[test]
-fn a_secret_found_in_the_file_is_dropped_and_the_history_is_capped() {
-    let dir = home("cap");
+fn a_secret_found_in_the_file_is_dropped_and_the_history_is_capped() -> std::io::Result<()> {
+    let dir = home("cap")?;
     let file = dir.join(".config/writfold/history");
     let _ = std::fs::create_dir_all(file.parent().unwrap_or(&dir));
     let mut text = String::from("\"leaked sk-abcdef123456\"\n");
@@ -110,5 +108,5 @@ fn a_secret_found_in_the_file_is_dropped_and_the_history_is_capped() {
         .count();
     assert!(kept <= CAP * 2, "{kept}");
     assert_eq!(recall.entries.len(), CAP);
-    let _ = std::fs::remove_dir_all(&dir);
+    Ok(())
 }

@@ -68,19 +68,20 @@ impl Retained {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use writfold_runtime::testdir::Dir;
 
     #[test]
-    fn a_result_is_addressed_by_its_call_and_comes_back_exact() {
+    fn a_result_is_addressed_by_its_call_and_comes_back_exact() -> std::io::Result<()> {
         assert_eq!(call_of("result:7"), Some(CallId(7)));
         for bad in ["result:", "result:x", "src/result:7", "result:-1"] {
             assert_eq!(call_of(bad), None, "{bad}");
         }
-        let dir = std::env::temp_dir().join(format!("writfold-retain-{}", std::process::id()));
+        let dir = Dir::new("retain")?;
         let kept = Retained::in_git_dir(&dir, "s1");
         assert!(kept.keep(CallId(3), b"a\nb\n"));
         assert_eq!(kept.get(CallId(3)), Some(b"a\nb\n".to_vec()));
         assert_eq!(kept.get(CallId(4)), None);
         assert!(!Retained::default().keep(CallId(3), b"x"));
-        drop(std::fs::remove_dir_all(&dir));
+        Ok(())
     }
 }

@@ -18,14 +18,37 @@ fn prompt(text: &str) -> Vec<writfold_harness::event::Released> {
     vec![writfold_harness::event::Released::Prompt { text: text.into() }]
 }
 
-fn file(name: &str) -> std::path::PathBuf {
-    std::env::temp_dir().join(format!("writfold-tape-{}-{name}", std::process::id()))
+/// A file name inside a scratch directory that goes with it.
+struct Scratch {
+    path: std::path::PathBuf,
+    _dir: writfold_runtime::testdir::Dir,
+}
+
+impl std::ops::Deref for Scratch {
+    type Target = std::path::Path;
+
+    fn deref(&self) -> &std::path::Path {
+        &self.path
+    }
+}
+
+impl AsRef<std::path::Path> for Scratch {
+    fn as_ref(&self) -> &std::path::Path {
+        &self.path
+    }
+}
+
+fn file(name: &str) -> Scratch {
+    let dir = writfold_runtime::testdir::Dir::new("tape").unwrap_or_else(|_| std::process::abort());
+    Scratch {
+        path: dir.join(name),
+        _dir: dir,
+    }
 }
 
 #[test]
 fn a_recording_holds_no_key_and_no_environment_secret_and_replays_the_same_steps() {
     let path = file("a.jsonl");
-    let _ = std::fs::remove_file(&path);
     let (base, _) = serve(vec![ok(TEXT)]);
     let tape = Tape::record(&path).unwrap_or_else(|_| std::process::abort());
     let live = model(base, tape).next(AgentId::MAIN, &prompt(&format!("my key is {KEY}")));
@@ -41,13 +64,11 @@ fn a_recording_holds_no_key_and_no_environment_secret_and_replays_the_same_steps
     let steps = again.next(AgentId::MAIN, &prompt(&format!("my key is {KEY}")));
     assert_eq!(steps, live);
     assert!(steps.contains(&ModelStep::Done));
-    let _ = std::fs::remove_file(&path);
 }
 
 #[test]
 fn an_exchange_is_served_once_and_an_empty_tape_fails_the_step() {
     let path = file("b.jsonl");
-    let _ = std::fs::remove_file(&path);
     let (base, _) = serve(vec![ok(TEXT)]);
     let tape = Tape::record(&path).unwrap_or_else(|_| std::process::abort());
     model(base, tape).next(AgentId::MAIN, &prompt("hi"));
@@ -60,7 +81,6 @@ fn an_exchange_is_served_once_and_an_empty_tape_fails_the_step() {
         matches!(second.last(), Some(ModelStep::Failed(_))),
         "{second:?}"
     );
-    let _ = std::fs::remove_file(&path);
 }
 
 #[test]
@@ -69,7 +89,6 @@ fn a_recording_is_never_overwritten() {
     let _ = std::fs::write(&path, "keep");
     assert!(Tape::record(&path).is_err());
     assert_eq!(std::fs::read_to_string(&path).unwrap_or_default(), "keep");
-    let _ = std::fs::remove_file(&path);
 }
 
 #[test]
@@ -91,13 +110,11 @@ fn a_replay_of_a_missing_or_broken_file_says_so() {
     let path = file("d.jsonl");
     let _ = std::fs::write(&path, "not json\n");
     assert!(Tape::replay(&path).is_err());
-    let _ = std::fs::remove_file(&path);
 }
 
 #[test]
 fn a_changed_request_fails_strict_replay_naming_the_field_and_passes_lenient() {
     let path = file("e.jsonl");
-    let _ = std::fs::remove_file(&path);
     let (base, _) = serve(vec![ok(TEXT)]);
     let tape = Tape::record(&path).unwrap_or_else(|_| std::process::abort());
     model(base, tape).next(AgentId::MAIN, &prompt("hi"));
@@ -117,7 +134,6 @@ fn a_changed_request_fails_strict_replay_naming_the_field_and_passes_lenient() {
         .unwrap_or_else(|_| std::process::abort());
     let steps = again.next(AgentId::MAIN, &prompt("a different prompt"));
     assert!(steps.contains(&ModelStep::Done), "{steps:?}");
-    let _ = std::fs::remove_file(&path);
 }
 
 #[test]

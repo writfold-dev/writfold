@@ -13,15 +13,15 @@ const GATE_SCRIPT: &str = r#"{"prompt": "Run the quick gate.",
   ["done"]
  ]}"#;
 
-fn gate_world(name: &str) -> TestResult<(PathBuf, String)> {
-    let (kb, run) = world(name)?;
+fn gate_world(name: &str) -> TestResult<(Dir, PathBuf, String)> {
+    let (dir, kb, run) = world(name)?;
     std::fs::remove_file(kb.join(".writfold/guards/guidelines-first.toml"))?;
     std::fs::remove_file(kb.join(".writfold/guards/look-it-up.toml"))?;
     put(&kb.join(".writfold/gates/quick.toml"), GATE)?;
     git(&kb, &["add", "-A"])?;
     git(&kb, &["commit", "-q", "-m", "gate"])?;
     put(&script_of(&kb), GATE_SCRIPT)?;
-    Ok((kb, run))
+    Ok((dir, kb, run))
 }
 
 fn ledger_of(kb: &Path, run: &str) -> PathBuf {
@@ -32,7 +32,7 @@ fn ledger_of(kb: &Path, run: &str) -> PathBuf {
 #[test]
 fn a_gate_call_is_counted_by_core_and_a_kill_after_the_receipt_reconciles_on_resume() -> TestResult
 {
-    let (kb, run) = gate_world("attempts-kill")?;
+    let (_dir, kb, run) = gate_world("attempts-kill")?;
     let (said, code) = agent(&kb, &run, "s-att")?;
     assert_eq!(code, 0, "{said}");
     let ledger =
@@ -91,7 +91,7 @@ const CHANGE_SCRIPT: &str = r#"{"prompt": "Set the default to 6.",
 
 #[test]
 fn attempts_that_do_not_reconcile_refuse_what_changes_something_and_nothing_else() -> TestResult {
-    let (kb, run) = gate_world("attempts-held")?;
+    let (_dir, kb, run) = gate_world("attempts-held")?;
     // An attempt this session began and nothing closed, with no receipt.
     put(
         &ledger_of(&kb, &run),

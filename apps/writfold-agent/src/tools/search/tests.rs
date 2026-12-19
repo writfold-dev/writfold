@@ -2,12 +2,12 @@ use super::walk::glob_match;
 use super::*;
 use std::process::Command as Cmd;
 use writfold_harness::id::{AgentId, CallId};
+use writfold_runtime::testdir::Dir;
 
 type TestResult = Result<(), String>;
 
-fn tree(name: &str) -> Result<PathBuf, String> {
-    let at = std::env::temp_dir().join(format!("writfold-search-{}-{name}", std::process::id()));
-    drop(std::fs::remove_dir_all(&at));
+fn tree(name: &str) -> Result<(Dir, PathBuf), String> {
+    let at = Dir::new(&format!("search-{name}")).map_err(|e| e.to_string())?;
     std::fs::create_dir_all(at.join("src")).map_err(|e| e.to_string())?;
     let put =
         |path: &str, text: &[u8]| std::fs::write(at.join(path), text).map_err(|e| e.to_string());
@@ -18,7 +18,7 @@ fn tree(name: &str) -> Result<PathBuf, String> {
     let git = |args: &[&str]| {
         Cmd::new("git")
             .arg("-C")
-            .arg(&at)
+            .arg(at.path())
             .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
             .args(args)
             .output()
@@ -31,7 +31,8 @@ fn tree(name: &str) -> Result<PathBuf, String> {
     std::fs::create_dir_all(at.join("out")).map_err(|e| e.to_string())?;
     put("out/gen.txt", b"TODO generated\n")?;
     put("run.log", b"TODO log\n")?;
-    std::fs::canonicalize(&at).map_err(|e| e.to_string())
+    let canon = std::fs::canonicalize(&at).map_err(|e| e.to_string())?;
+    Ok((at, canon))
 }
 
 fn call(subject: &str, args: serde_json::Value) -> Call {
@@ -52,9 +53,10 @@ fn run(tool: &Search, subject: &str, args: serde_json::Value) -> Outcome {
 
 #[test]
 fn matches_come_in_sorted_path_and_file_order_with_ignored_files_counted_not_read() -> TestResult {
+    let (_dir, found) = tree("basic")?;
     let tool = Search {
         trees: Default::default(),
-        tree: tree("basic")?,
+        tree: found,
     };
     let out = run(&tool, "TODO", serde_json::json!({}));
     assert_eq!(out.status, Status::Ok, "{}", out.text);
@@ -84,7 +86,7 @@ fn matches_come_in_sorted_path_and_file_order_with_ignored_files_counted_not_rea
 
 #[test]
 fn a_search_with_nothing_skipped_or_cut_is_complete_and_any_gap_makes_it_partial() -> TestResult {
-    let root = tree("complete")?;
+    let (_dir, root) = tree("complete")?;
     std::fs::remove_dir_all(root.join("out")).map_err(|e| e.to_string())?;
     std::fs::remove_file(root.join("run.log")).map_err(|e| e.to_string())?;
     let tool = Search {
@@ -108,9 +110,10 @@ fn a_search_with_nothing_skipped_or_cut_is_complete_and_any_gap_makes_it_partial
 
 #[test]
 fn a_cut_result_counts_what_it_left_and_ends_with_the_step_for_the_rest() -> TestResult {
+    let (_dir, found) = tree("cut")?;
     let tool = Search {
         trees: Default::default(),
-        tree: tree("cut")?,
+        tree: found,
     };
     let first = run(&tool, "TODO", serde_json::json!({"limit": 2}));
     assert!(
@@ -128,9 +131,10 @@ fn a_cut_result_counts_what_it_left_and_ends_with_the_step_for_the_rest() -> Tes
 
 #[test]
 fn literal_regex_glob_and_paths_modes() -> TestResult {
+    let (_dir, found) = tree("modes")?;
     let tool = Search {
         trees: Default::default(),
-        tree: tree("modes")?,
+        tree: found,
     };
     // Literal: a regex metacharacter means itself.
     assert!(
@@ -207,7 +211,7 @@ fn search_budget() -> TestResult {
 
 #[test]
 fn the_whole_file_precheck_never_changes_what_a_line_search_finds() -> TestResult {
-    let root = tree("precheck")?;
+    let (_dir, root) = tree("precheck")?;
     std::fs::write(root.join("crlf.txt"), "alpha\r\nbeta needle\r\n").map_err(|e| e.to_string())?;
     let tool = Search {
         trees: Default::default(),

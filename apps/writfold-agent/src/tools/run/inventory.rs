@@ -132,13 +132,14 @@ impl Known {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use writfold_runtime::testdir::Dir;
 
     #[test]
     fn a_read_only_command_reuses_the_last_inventory_until_something_was_written() {
-        let root = std::env::temp_dir().join(format!("writfold-known-{}", std::process::id()));
-        let made =
-            std::fs::create_dir_all(&root).and_then(|()| std::fs::write(root.join("a"), "x"));
-        assert!(made.is_ok());
+        let guard = Dir::new("known");
+        assert!(guard.is_ok());
+        let Ok(root) = guard else { return };
+        assert!(std::fs::write(root.join("a"), "x").is_ok());
         let known = Known::default();
         let (first, cached) = known.before(&root, 0, true);
         assert!(!cached);
@@ -147,13 +148,10 @@ mod tests {
         assert!(cached && Arc::ptr_eq(&first, &again));
         assert!(!known.before(&root, 0, false).1, "a writer walks");
         assert!(!known.before(&root, 1, true).1, "a write moved the tree");
-        assert!(std::fs::remove_dir_all(&root).is_ok());
     }
 
-    fn tree(name: &str, files: usize) -> Result<PathBuf, std::io::Error> {
-        let root =
-            std::env::temp_dir().join(format!("writfold-walk-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
+    fn tree(name: &str, files: usize) -> Result<Dir, std::io::Error> {
+        let root = Dir::new(&format!("walk-{name}"))?;
         for d in 0..files / 100 {
             let dir = root.join(format!("target/d{d}"));
             std::fs::create_dir_all(&dir)?;
@@ -171,6 +169,6 @@ mod tests {
         assert!(whole.complete, "a tree under the limit is whole");
         let cut = take_within(&root, 500);
         assert!(!cut.complete && cut.entries.len() <= 500);
-        std::fs::remove_dir_all(&root)
+        Ok(())
     }
 }

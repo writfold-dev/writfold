@@ -21,7 +21,7 @@ fn draft(policy: &CorePolicy) -> TestResult<Value> {
 
 #[test]
 fn an_unmet_stop_rule_refuses_every_stop_whatever_its_own_limit() -> TestResult {
-    let at = kb("stop-unmet")?;
+    let (_dir, at) = kb("stop-unmet")?;
     std::fs::write(at.join(".writfold/guards/ask-first.toml"), ASK_FIRST)?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     for _ in 0..4 {
@@ -42,7 +42,7 @@ fn an_unmet_stop_rule_refuses_every_stop_whatever_its_own_limit() -> TestResult 
 
 #[test]
 fn a_met_stop_passes_and_keeps_the_turn_s_text_in_the_draft() -> TestResult {
-    let at = kb("stop-met")?;
+    let (_dir, at) = kb("stop-met")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     let stopped = site(&mut policy, Site::Stop, Some("All checked."));
     assert_eq!(stopped.decision, Decision::Pass);
@@ -54,7 +54,7 @@ fn a_met_stop_passes_and_keeps_the_turn_s_text_in_the_draft() -> TestResult {
 
 #[test]
 fn a_context_cut_and_the_session_end_write_the_draft() -> TestResult {
-    let at = kb("cut")?;
+    let (_dir, at) = kb("cut")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     assert_eq!(
         site(&mut policy, Site::PreCompact, None).decision,
@@ -75,7 +75,7 @@ fn a_context_cut_and_the_session_end_write_the_draft() -> TestResult {
 
 #[test]
 fn a_draft_that_cannot_be_written_refuses_the_stop() -> TestResult {
-    let at = kb("stop-unwritable")?;
+    let (_dir, at) = kb("stop-unwritable")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     let git = (policy.ws.repo.as_ref()).ok_or("no repository")?;
     let path = writfold_kb::draft::path(&git.git_dir.join("writfold"), "s1")?;
@@ -97,7 +97,7 @@ fn a_draft_that_cannot_be_written_refuses_the_stop() -> TestResult {
 /// were not there, and the guard log holds what it would have done.
 #[test]
 fn an_audit_stop_rule_never_refuses_the_stop_and_is_logged() -> TestResult {
-    let at = kb("stop-audit")?;
+    let (_dir, at) = kb("stop-audit")?;
     std::fs::write(
         at.join(".writfold/guards/ask-first.toml"),
         format!("{ASK_FIRST}mode = \"audit\"\n"),

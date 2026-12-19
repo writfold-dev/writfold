@@ -4,11 +4,11 @@
 //! an adoption is refused after the parent changed one of the paths.
 use super::*;
 
-fn clean_world(name: &str) -> TestResult<(PathBuf, String)> {
-    let (kb, run) = world(name)?;
+fn clean_world(name: &str) -> TestResult<(Dir, PathBuf, String)> {
+    let (dir, kb, run) = world(name)?;
     std::fs::remove_file(kb.join(".writfold/guards/guidelines-first.toml"))?;
     std::fs::remove_file(kb.join(".writfold/guards/look-it-up.toml"))?;
-    Ok((kb, run))
+    Ok((dir, kb, run))
 }
 
 const TREES_SCRIPT: &str = r#"{"prompt": "Two children, each in a tree of its own, then adopt both.",
@@ -34,7 +34,7 @@ const TREES_SCRIPT: &str = r#"{"prompt": "Two children, each in a tree of its ow
 
 #[test]
 fn two_children_edit_in_their_own_trees_and_the_parent_adopts_each_commit() -> TestResult {
-    let (kb, run) = clean_world("trees")?;
+    let (_dir, kb, run) = clean_world("trees")?;
     put(&script_of(&kb), TREES_SCRIPT)?;
     let (said, _) = agent(&kb, &run, "s-trees")?;
     in_order(
@@ -88,7 +88,7 @@ const UNCOMMITTED_SCRIPT: &str = r#"{"prompt": "Change a file, leave it uncommit
 
 #[test]
 fn a_child_sees_the_parents_uncommitted_edit_and_adoption_applies_onto_it() -> TestResult {
-    let (kb, run) = clean_world("trees-uncommitted")?;
+    let (_dir, kb, run) = clean_world("trees-uncommitted")?;
     put(&script_of(&kb), UNCOMMITTED_SCRIPT)?;
     agent(&kb, &run, "s-trees-uncommitted")?;
     let config = std::fs::read_to_string(kb.join("src/config.rs"))?;
@@ -125,7 +125,7 @@ const MOVED_SCRIPT: &str = r#"{"prompt": "Spawn a child on a file, change the fi
 #[test]
 fn a_path_the_parent_changed_since_the_childs_base_is_refused_and_nothing_is_merged() -> TestResult
 {
-    let (kb, run) = clean_world("trees-moved")?;
+    let (_dir, kb, run) = clean_world("trees-moved")?;
     put(&script_of(&kb), MOVED_SCRIPT)?;
     agent(&kb, &run, "s-trees-moved")?;
     let config = std::fs::read_to_string(kb.join("src/config.rs"))?;
@@ -155,7 +155,7 @@ const CWD_SCRIPT: &str = r#"{"prompt": "One child in its own tree reads, asks th
 
 #[test]
 fn a_child_in_its_own_tree_is_judged_recorded_and_served_from_that_tree() -> TestResult {
-    let (kb, run) = clean_world("trees-cwd")?;
+    let (_dir, kb, run) = clean_world("trees-cwd")?;
     put(&kb.join(".writfold/skills/notes.toml"), NOTES)?;
     put(&script_of(&kb), CWD_SCRIPT)?;
     git(&kb, &["add", "-A"])?;

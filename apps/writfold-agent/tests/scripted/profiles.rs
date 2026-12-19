@@ -22,14 +22,14 @@ fn agent_toml(extra: &str) -> String {
     )
 }
 
-fn profiled(name: &str, extra: &str) -> TestResult<(PathBuf, String)> {
+fn profiled(name: &str, extra: &str) -> TestResult<(Dir, PathBuf, String)> {
     profiled_in(name, extra, None)
 }
 
 /// As [`profiled`], with a delivery mode filed before the plan is used, so
 /// the policy pin already holds it.
-fn profiled_in(name: &str, extra: &str, mode: Option<&str>) -> TestResult<(PathBuf, String)> {
-    let (kb, run) = world(name)?;
+fn profiled_in(name: &str, extra: &str, mode: Option<&str>) -> TestResult<(Dir, PathBuf, String)> {
+    let (dir, kb, run) = world(name)?;
     if let Some(mode) = mode {
         put(&kb.join(".writfold/deliveries/pr-comment.toml"), mode)?;
     }
@@ -51,13 +51,13 @@ fn profiled_in(name: &str, extra: &str, mode: Option<&str>) -> TestResult<(PathB
         kb.clone(),
     );
     assert_eq!(out.code, 0, "{}{}", out.stdout, out.stderr);
-    Ok((kb, run))
+    Ok((dir, kb, run))
 }
 
 #[test]
 fn a_declared_profile_that_prepare_refuses_is_the_spawns_refusal_with_its_next_step() -> TestResult
 {
-    let (kb, run) = profiled("refused", "needs = [\"unit\"]\n")?;
+    let (_dir, kb, run) = profiled("refused", "needs = [\"unit\"]\n")?;
     let (text, code) = agent(&kb, &run, "s-refused")?;
     assert_eq!(code, 0, "{text}");
     in_order(
@@ -75,7 +75,7 @@ fn a_declared_profile_that_prepare_refuses_is_the_spawns_refusal_with_its_next_s
 
 #[test]
 fn a_prepared_profile_starts_a_child_and_records_its_invocation() -> TestResult {
-    let (kb, run) = profiled("prepared", "fuel = 4\n")?;
+    let (_dir, kb, run) = profiled("prepared", "fuel = 4\n")?;
     let (text, code) = agent(&kb, &run, "s-prepared")?;
     assert_eq!(code, 0, "{text}");
     in_order(
@@ -100,7 +100,7 @@ const MODE: &str = "schema = \"writfold-delivery-mode/1\"\nmode = \"pr-comment\"
 
 #[test]
 fn a_report_is_bound_to_its_invocation_where_a_mode_asks_for_it() -> TestResult {
-    let (kb, run) = profiled_in("bound", "fuel = 4\n", Some(MODE))?;
+    let (_dir, kb, run) = profiled_in("bound", "fuel = 4\n", Some(MODE))?;
     put(&script_of(&kb), SPEAKING)?;
     let (text, code) = agent(&kb, &run, "s-bound")?;
     assert_eq!(code, 0, "{text}");
@@ -135,7 +135,7 @@ fn a_report_is_bound_to_its_invocation_where_a_mode_asks_for_it() -> TestResult 
 
 #[test]
 fn no_mode_for_the_profile_requires_and_records_nothing() -> TestResult {
-    let (kb, run) = profiled("unbound", "fuel = 4\n")?;
+    let (_dir, kb, run) = profiled("unbound", "fuel = 4\n")?;
     let (text, code) = agent(&kb, &run, "s-unbound")?;
     assert_eq!(code, 0, "{text}");
     assert!(!kb.join("runs").join(&run).join("deliveries").exists());
@@ -144,7 +144,7 @@ fn no_mode_for_the_profile_requires_and_records_nothing() -> TestResult {
 
 #[test]
 fn two_modes_for_one_profile_refuse_the_return_naming_both() -> TestResult {
-    let (kb, run) = profiled_in("two-modes", "fuel = 4\n", Some(MODE))?;
+    let (_dir, kb, run) = profiled_in("two-modes", "fuel = 4\n", Some(MODE))?;
     put(
         &kb.join(".writfold/deliveries/second.toml"),
         &MODE.replace("pr-comment", "second"),
@@ -164,7 +164,7 @@ fn two_modes_for_one_profile_refuse_the_return_naming_both() -> TestResult {
 
 #[test]
 fn a_profiles_skills_are_the_childs_own_loads_in_the_ledger() -> TestResult {
-    let (kb, run) = profiled("own-skill", "fuel = 4\n")?;
+    let (_dir, kb, run) = profiled("own-skill", "fuel = 4\n")?;
     put(&script_of(&kb), SPEAKING)?;
     let (text, code) = agent(&kb, &run, "s-own")?;
     assert_eq!(code, 0, "{text}");
@@ -187,7 +187,7 @@ const MODE_ATTESTED: &str = "schema = \"writfold-delivery-mode/1\"\nmode = \"pr-
 #[test]
 fn the_modes_checks_run_over_the_report_and_what_is_unmet_is_told_not_withheld() -> TestResult {
     // The mode's checks all pass: nothing is added to the report.
-    let (kb, run) = profiled_in("ready", "fuel = 4\n", Some(MODE))?;
+    let (_dir, kb, run) = profiled_in("ready", "fuel = 4\n", Some(MODE))?;
     put(&script_of(&kb), SPEAKING)?;
     let (text, _) = agent(&kb, &run, "s-ready")?;
     assert!(
@@ -195,7 +195,7 @@ fn the_modes_checks_run_over_the_report_and_what_is_unmet_is_told_not_withheld()
         "{text}"
     );
     // A person's attestation is still owed: the report arrives with that said.
-    let (kb, run) = profiled_in("owed", "fuel = 4\n", Some(MODE_ATTESTED))?;
+    let (_dir, kb, run) = profiled_in("owed", "fuel = 4\n", Some(MODE_ATTESTED))?;
     put(&script_of(&kb), SPEAKING)?;
     let (text, code) = agent(&kb, &run, "s-owed")?;
     assert_eq!(code, 0, "{text}");

@@ -1,5 +1,6 @@
 //! Tool roots (#548) and a stop from the terminal's thread (#529).
 use super::*;
+use writfold_runtime::testdir::Dir;
 
 #[test]
 fn a_tool_root_is_found_on_the_path_read_only_with_its_credentials_masked() -> TestResult {
@@ -8,7 +9,8 @@ fn a_tool_root_is_found_on_the_path_read_only_with_its_credentials_masked() -> T
     }
     use std::os::unix::fs::PermissionsExt;
     let mut run = tool("roots")?;
-    let root = std::env::temp_dir().join(format!("writfold-toolroot-{}", std::process::id()));
+    let guard = Dir::new("toolroot").map_err(|e| e.to_string())?;
+    let root = guard.join("root");
     std::fs::create_dir_all(root.join("bin")).map_err(|e| e.to_string())?;
     let hello = root.join("bin/hello-tool");
     std::fs::write(&hello, "#!/bin/sh\necho hello from $TOOL_HOME\n").map_err(|e| e.to_string())?;

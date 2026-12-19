@@ -10,7 +10,7 @@ fn a_childs_transcript_reads_from_the_journal_with_its_own_receipt() -> Result<(
         port::Journal,
         tool::{Call, Kind},
     };
-    let tree = dir("transcript")?;
+    let (_guard, tree) = dir("transcript")?;
     let retained = Retained::in_git_dir(&tree.join("git"), "s");
     let at = retained.journal.clone().ok_or("no journal path")?;
     let mut journal = FileJournal::open(&at)?;
@@ -55,6 +55,5 @@ fn a_childs_transcript_reads_from_the_journal_with_its_own_receipt() -> Result<(
         "{}",
         none.text
     );
-    drop(std::fs::remove_dir_all(&tree));
     Ok(())
 }

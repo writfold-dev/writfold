@@ -22,8 +22,9 @@ fn tools_map_by_their_last_word_and_unknown_names_ask_for_nothing() {
     assert!(!none.read && !none.shell && !none.kb);
 }
 
-fn kb_with(name: &str, schema: &str) -> Result<std::path::PathBuf, String> {
-    let kb = std::env::temp_dir().join(format!("writfold-formats-{}-{name}", std::process::id()));
+fn kb_with(name: &str, schema: &str) -> Result<writfold_runtime::testdir::Dir, String> {
+    let kb = writfold_runtime::testdir::Dir::new(&format!("formats-{name}"))
+        .map_err(|e| e.to_string())?;
     let dir = kb.join(".writfold/agents");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let text = format!(
