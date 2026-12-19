@@ -265,8 +265,14 @@ mod network_tests {
     use writfold_harness::id::AgentId;
 
     fn kb_with_gate(network: bool) -> Result<(Kb, PathBuf), String> {
-        let base =
-            std::env::temp_dir().join(format!("writfold-kbnet-{}-{network}", std::process::id()));
+        // One directory per call: two tests build the same kind of KB in
+        // one process, and a shared name had one remove the other's.
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let base = std::env::temp_dir().join(format!(
+            "writfold-kbnet-{}-{n}-{network}",
+            std::process::id()
+        ));
         let _ = std::fs::remove_dir_all(&base);
         let gates = base.join(".writfold/gates");
         std::fs::create_dir_all(&gates).map_err(|e| e.to_string())?;
