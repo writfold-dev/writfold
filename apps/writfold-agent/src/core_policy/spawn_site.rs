@@ -18,6 +18,15 @@ fn task_of(args: &str) -> String {
         .unwrap_or_else(|| args.to_owned())
 }
 
+/// The invocation `prepare` printed: `invocation ID PROFILE at STEP`.
+fn invocation_of(text: &str) -> Result<String, String> {
+    (text.lines())
+        .find_map(|line| line.strip_prefix("invocation "))
+        .and_then(|rest| rest.split_whitespace().next())
+        .map(str::to_owned)
+        .ok_or_else(|| "agent prepare named no invocation".to_owned())
+}
+
 impl CorePolicy {
     pub(super) fn subagent_start(&mut self, agent: u32, call: &Call) -> Verdict {
         let verdict = self.pre(agent, call);
@@ -29,13 +38,17 @@ impl CorePolicy {
             return verdict;
         }
         match self.prepare(call) {
-            Ok(()) => verdict,
+            Ok(invocation) => {
+                self.invocations
+                    .insert(call.id, (call.subject.clone(), invocation));
+                verdict
+            }
             Err(why) => Verdict::deny(&why, &format!("writfold kb agent inspect {}", call.subject)),
         }
     }
 
     /// `agent prepare ID` for this spawn, recorded in the run.
-    fn prepare(&self, call: &Call) -> Result<(), String> {
+    fn prepare(&self, call: &Call) -> Result<String, String> {
         let Some(run) = self.run.clone() else {
             return Err("this session has no run to prepare the worker in".into());
         };
@@ -69,7 +82,7 @@ impl CorePolicy {
             probe: writfold_kb::write::no_probe,
         };
         match writfold_kb::run(&request) {
-            Ok(out) if out.exit == 0 => Ok(()),
+            Ok(out) if out.exit == 0 => invocation_of(&out.text),
             Ok(out) => Err(out.text.trim().to_owned()),
             Err(why) => Err(why.to_string()),
         }

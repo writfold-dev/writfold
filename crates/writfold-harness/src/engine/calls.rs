@@ -50,6 +50,18 @@ impl Engine {
                     source: "batch".to_owned(),
                     text: text.clone(),
                 });
+                // Each item of the rejected step is a refusal the model
+                // is told of: it has a call id and a released line.
+                for want in &wanted {
+                    state.tally.refuse();
+                    self.next_call = self.next_call.saturating_add(1);
+                    out.push(Command::Release(Release {
+                        agent,
+                        call: CallId(self.next_call),
+                        kind: want.kind,
+                        how: How::Refused,
+                    }));
+                }
                 out.push(Command::Show(View::Notice { agent, text }));
                 self.request(agent, out);
                 return;
@@ -74,6 +86,7 @@ impl Engine {
                     },
                     outcome: None,
                     refusal: None,
+                    child_said: None,
                     deadline: None,
                 });
             }

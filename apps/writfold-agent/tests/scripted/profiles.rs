@@ -23,7 +23,16 @@ fn agent_toml(extra: &str) -> String {
 }
 
 fn profiled(name: &str, extra: &str) -> TestResult<(PathBuf, String)> {
+    profiled_in(name, extra, None)
+}
+
+/// As [`profiled`], with a delivery mode filed before the plan is used, so
+/// the policy pin already holds it.
+fn profiled_in(name: &str, extra: &str, mode: Option<&str>) -> TestResult<(PathBuf, String)> {
     let (kb, run) = world(name)?;
+    if let Some(mode) = mode {
+        put(&kb.join(".writfold/deliveries/pr-comment.toml"), mode)?;
+    }
     std::fs::remove_file(kb.join(".writfold/guards/guidelines-first.toml"))?;
     std::fs::remove_file(kb.join(".writfold/guards/look-it-up.toml"))?;
     put(&kb.join(".writfold/tools/repo.read.toml"), TOOL)?;
@@ -77,5 +86,78 @@ fn a_prepared_profile_starts_a_child_and_records_its_invocation() -> TestResult 
     // `agent prepare` ran in process, once, for the declared profile only.
     let invocations = kb.join("runs").join(&run).join("invocations");
     assert_eq!(std::fs::read_dir(invocations)?.count(), 1);
+    Ok(())
+}
+
+const SPEAKING: &str = r#"{"prompt": "Get it reviewed.",
+ "turns": [
+  [{"call": {"tool": "spawn", "kind": "spawn", "subject": "reviewer", "args": "Review PR 42."}}],
+  [{"text": "Answered."}, "done"]
+ ],
+ "children": {"1": [[{"text": "Two claims hold; one does not."}, "done"]]}}"#;
+
+const MODE: &str = "schema = \"writfold-delivery-mode/1\"\nmode = \"pr-comment\"\nchecks = [\"invocation.bound\"]\nagent = \"reviewer\"\n";
+
+#[test]
+fn a_report_is_bound_to_its_invocation_where_a_mode_asks_for_it() -> TestResult {
+    let (kb, run) = profiled_in("bound", "fuel = 4\n", Some(MODE))?;
+    put(&script_of(&kb), SPEAKING)?;
+    let (text, code) = agent(&kb, &run, "s-bound")?;
+    assert_eq!(code, 0, "{text}");
+    assert!(!text.contains("could not be bound"), "{text}");
+    // One candidate, of the mode, naming the one invocation prepared.
+    let candidates = kb.join("runs").join(&run).join("deliveries");
+    let found: Vec<_> = std::fs::read_dir(&candidates)?.flatten().collect();
+    assert_eq!(found.len(), 1, "{found:?}");
+    let invocation = std::fs::read_dir(kb.join("runs").join(&run).join("invocations"))?
+        .flatten()
+        .next()
+        .map(|entry| {
+            entry
+                .file_name()
+                .to_string_lossy()
+                .trim_end_matches(".json")
+                .to_owned()
+        })
+        .ok_or("no invocation")?;
+    let manifest = std::fs::read_to_string(found[0].path().join("delivery.json"))?;
+    assert!(manifest.contains(&invocation), "{manifest}");
+    assert!(manifest.contains("pr-comment"), "{manifest}");
+    let bytes = std::fs::read_dir(found[0].path())?
+        .flatten()
+        .filter_map(|entry| std::fs::read_to_string(entry.path()).ok())
+        .any(|text| {
+            text == "Two claims hold; one does not.\n" || text == "Two claims hold; one does not."
+        });
+    assert!(bytes, "the child's own words are the candidate's bytes");
+    Ok(())
+}
+
+#[test]
+fn no_mode_for_the_profile_requires_and_records_nothing() -> TestResult {
+    let (kb, run) = profiled("unbound", "fuel = 4\n")?;
+    let (text, code) = agent(&kb, &run, "s-unbound")?;
+    assert_eq!(code, 0, "{text}");
+    assert!(!kb.join("runs").join(&run).join("deliveries").exists());
+    Ok(())
+}
+
+#[test]
+fn two_modes_for_one_profile_refuse_the_return_naming_both() -> TestResult {
+    let (kb, run) = profiled_in("two-modes", "fuel = 4\n", Some(MODE))?;
+    put(
+        &kb.join(".writfold/deliveries/second.toml"),
+        &MODE.replace("pr-comment", "second"),
+    )?;
+    put(&script_of(&kb), SPEAKING)?;
+    git(&kb, &["add", "-A"])?;
+    git(&kb, &["commit", "-q", "-m", "second mode"])?;
+    let (text, _) = agent(&kb, &run, "s-two")?;
+    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        flat.contains("pr-comment, second all list invocation.bound"),
+        "{text}"
+    );
+    assert!(!kb.join("runs").join(&run).join("deliveries").exists());
     Ok(())
 }

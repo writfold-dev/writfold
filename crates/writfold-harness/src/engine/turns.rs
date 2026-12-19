@@ -1,6 +1,6 @@
 //! Carrying out what a turn's step answered, and feeding it verdicts.
+use super::Engine;
 use super::report::Tally;
-use super::{Engine, awaited};
 use crate::{
     event::{Command, Released, View},
     id::{AgentId, CallId, Consult},
@@ -356,7 +356,8 @@ impl Engine {
         state.cut = made.rest;
         let report = (made.text, made.coverage);
         if let Some((parent, call)) = state.parent {
-            self.child_returned((parent, call), (agent, waiting.how), report, out);
+            let said = waiting.message;
+            self.child_returned((parent, call), (agent, waiting.how), report, said, out);
         }
     }
 }
@@ -405,4 +406,15 @@ fn title(tool: &str) -> String {
     letters.next().map_or_else(String::new, |first| {
         first.to_uppercase().chain(letters).collect()
     })
+}
+
+/// The token of the wait a phase is in, if it waits on a site.
+pub(super) fn awaited(phase: Phase) -> Option<Consult> {
+    match phase {
+        Phase::Opening(wait)
+        | Phase::Judging(_, wait)
+        | Phase::Settling(_, wait)
+        | Phase::Stopping(wait) => Some(wait),
+        Phase::Idle | Phase::Model | Phase::Asking(..) | Phase::Running(_) => None,
+    }
 }

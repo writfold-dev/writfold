@@ -128,6 +128,22 @@ fn a_step_of_more_calls_than_the_limit_is_refused_whole() {
         ),
         "{out:?}"
     );
+    // Each rejected item has a call id and a refused released line.
+    let lines: Vec<_> = (out.iter())
+        .filter_map(|command| match command {
+            Command::Release(release) => Some((release.call, release.how)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(lines.len(), 9, "{out:?}");
+    assert!(
+        lines
+            .iter()
+            .all(|(_, how)| *how == crate::engine::report::How::Refused)
+    );
+    let mut ids: Vec<_> = lines.iter().map(|(id, _)| *id).collect();
+    ids.dedup();
+    assert_eq!(ids.len(), 9);
 }
 
 /// One call of `agent`, passed at both sites and recorded: the next

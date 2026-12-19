@@ -345,10 +345,16 @@ impl Engine {
         (parent, call): (AgentId, CallId),
         (from, how): (AgentId, Ended),
         (text, coverage): (String, Coverage),
+        said: String,
         out: &mut Vec<Command>,
     ) {
         if !self.is_running(parent, call) {
             return;
+        }
+        if let Some(held) = (self.agents.get_mut(&parent))
+            .and_then(|state| state.calls.iter_mut().find(|held| held.call.id == call))
+        {
+            held.child_said = Some(said);
         }
         let status = match how {
             Ended::Settled => Status::Ok,
