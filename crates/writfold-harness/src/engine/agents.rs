@@ -314,6 +314,12 @@ impl Engine {
                     text: text.clone(),
                 });
             }
+            if let Some(skill) = source.strip_prefix("skill:") {
+                out.push(Command::Loaded {
+                    agent: child,
+                    skill: skill.to_owned(),
+                });
+            }
             out.push(Command::Show(View::Injected {
                 agent: child,
                 source,

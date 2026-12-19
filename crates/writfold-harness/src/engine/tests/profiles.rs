@@ -141,3 +141,21 @@ fn the_same_events_give_the_same_children() {
     let (mut a, mut b) = (started(), started());
     assert_eq!(events(&mut a), events(&mut b));
 }
+
+#[test]
+fn a_profiles_skills_are_told_to_the_host_as_the_childs_own_loads() {
+    let mut engine = started();
+    let mut with_skills = profile("reviewer", &["read"], None, false);
+    with_skills
+        .rows
+        .push(("skill:verify-claims".into(), "Check each claim.".into()));
+    engine.step(Event::Profiles(vec![with_skills]));
+    let (shown, kids) = spawned_with(&mut engine, "reviewer", "check it");
+    let loads: Vec<_> = (shown.iter())
+        .filter_map(|command| match command {
+            Command::Loaded { agent, skill } => Some((*agent, skill.as_str())),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(loads, [(kids[0], "verify-claims")], "{shown:?}");
+}

@@ -193,6 +193,30 @@ impl CorePolicy {
         Ok(self.loaded_row(id, &done.text))
     }
 
+    /// A skill the host put in `agent`'s context at its start (#531): the
+    /// load is that agent's own ledger line, as if it had called `skill`.
+    /// Not a required row: only the agent's own context holds it.
+    pub(super) fn record_load(&mut self, agent: u32, id: &str) -> Result<(), String> {
+        let load = Call {
+            id: CallId(u64::MAX),
+            agent: writfold_harness::id::AgentId(agent),
+            tool: "skill".into(),
+            kind: Kind::Skill,
+            subject: id.to_owned(),
+            args: String::new(),
+        };
+        let done = self.skill.run(&load, &mut |_| {});
+        if done.status != Status::Ok {
+            return Err(done.text);
+        }
+        let path = ledger::path(&self.ws, &self.session).ok_or("the KB is not under Git")?;
+        let event = crate::site_event::of(self, agent, &load, Some(&done));
+        let line = ledger::line(&event, self.now(), super::VIA, &self.cwd);
+        ledger::append(&path, &line).map_err(|why| format!("{}: {why}", path.display()))?;
+        self.recorded = self.recorded.saturating_add(1);
+        Ok(())
+    }
+
     /// A loaded skill's text, kept as a required row.
     pub(super) fn loaded_row(&mut self, id: &str, text: &str) -> Injection {
         let row = Injection {

@@ -57,6 +57,12 @@ pub struct Asked<'a> {
 pub trait Policy {
     fn consult(&mut self, asked: Asked<'_>) -> Verdict;
 
+    /// A skill was put in `agent`'s context by the host, as a spawned
+    /// profile's start does (#531): record it as that agent's own load.
+    fn loaded(&mut self, _agent: AgentId, _skill: &str) -> Result<(), String> {
+        Ok(())
+    }
+
     /// What the agent's stop would owe right now, by the same rules the
     /// stop site applies, read only: `Some(None)` is nothing, `Some(Some(
     /// next step))` is a step still owed, and `None` is a policy that

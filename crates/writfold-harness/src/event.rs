@@ -208,6 +208,10 @@ pub enum Command {
     /// A call was released (#527): the host journals one line for it,
     /// before any `Count` that follows it in the same step.
     Release(crate::engine::report::Release),
+    /// A skill of a spawned profile was put in `agent`'s context before its
+    /// task (#531): the host records the load as that agent's own, so
+    /// `saw:skill:` is the child's, not borrowed from its parent.
+    Loaded { agent: AgentId, skill: String },
     /// A child's turn ended: the host answers with [`Event::Counted`],
     /// the counts folded from the released lines the journal holds.
     Count { agent: AgentId },
