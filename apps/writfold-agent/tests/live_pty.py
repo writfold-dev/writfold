@@ -1,0 +1,129 @@
+"""A real session from a terminal (#454), through tmux.
+
+    python3 live_pty.py path/to/writfold-agent path/to/writfold
+
+Runs `writfold-agent --model openai` (no --prompt: the interactive edge)
+against a server on this machine that plays two recorded streams (a read
+call, then text), types a prompt and checks the screen: the call, its
+result, the answer, the footer, and that the key is nowhere on screen or in
+the project. Context over WRITFOLD_COMPACT_AT asks for a compaction after
+the turn. Exits 1 on the first failure.
+"""
+import http.server
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+AGENT = os.path.abspath(sys.argv[1])
+WRITFOLD = os.path.abspath(sys.argv[2])
+HERE = os.path.dirname(os.path.abspath(__file__))
+FIXTURES = os.path.join(HERE, '..', 'src', 'provider', 'fixtures')
+KEY = 'sk-test-PTY-SENTINEL-0123456789'
+ROOT = tempfile.mkdtemp()
+KB = os.path.join(ROOT, 'kb')
+SOCK = os.path.join(ROOT, 's.sock')
+STREAMS = [open(os.path.join(FIXTURES, name), 'rb').read() for name in ('call.sse', 'text.sse')]
+REQUESTS = []
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        length = int(self.headers.get('Content-Length', '0'))
+        REQUESTS.append((self.headers.get('Authorization'), self.rfile.read(length).decode()))
+        stream = STREAMS[min(len(REQUESTS), len(STREAMS)) - 1]
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/event-stream')
+        self.send_header('Content-Length', str(len(stream)))
+        self.end_headers()
+        self.wfile.write(stream)
+
+    def log_message(self, *args):
+        pass
+
+
+server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+BASE = f'http://127.0.0.1:{server.server_address[1]}'
+
+
+def put(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w') as out:
+        out.write(text)
+
+
+def run(*cmd, cwd=KB):
+    return subprocess.check_output(cmd, cwd=cwd, text=True, stderr=subprocess.STDOUT)
+
+
+os.makedirs(KB)
+run('git', 'init', '-q')
+put(f'{KB}/inventory/assets/.gitkeep', '')
+put(f'{KB}/src/config.rs', 'pub const DEFAULT_MS: u64 = 5;\n')
+run('git', 'add', '-A')
+run('git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'fixture')
+out = subprocess.check_output([WRITFOLD, 'kb', 'checkpoint', '--new-run', '--project', 'demo',
+                               '--task', 'review', '--note', 'start'], cwd=KB, text=True)
+RUN = next(word for word in out.split() if word.startswith('run-'))
+
+
+def tmux(*args):
+    return subprocess.check_output(['tmux', '-S', SOCK, '-f', '/dev/null', *args], text=True)
+
+
+def screen():
+    return tmux('capture-pane', '-p', '-S', '-200').splitlines()
+
+
+def fail(what):
+    print('FAIL:', what)
+    print('\n'.join(screen()))
+    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    sys.exit(1)
+
+
+def wait_for(word, tries=60):
+    for _ in range(tries):
+        time.sleep(0.25)
+        if any(word in line for line in screen()):
+            return
+    fail(f'never showed: {word}')
+
+
+tmux('new-session', '-d', '-x', '110', '-y', '40', '-c', KB, 'sh', '-c',
+     f'OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} WRITFOLD_COMPACT_AT=100 '
+     f'"{AGENT}" --kb "{KB}" --run {RUN} --session s-live --model openai; '
+     'echo "exit=$?"; sleep 120')
+time.sleep(1.0)
+tmux('send-keys', '-l', 'Check the config default.')
+tmux('send-keys', 'Enter')
+wait_for('Café is open.')
+text = '\n'.join(screen())
+for word in ('Read(src/config.rs)', 'Café is open.'):
+    if word not in text:
+        fail(f'missing: {word}')
+    print('ok  ', word)
+if len(REQUESTS) != 2:
+    fail(f'expected 2 requests, saw {len(REQUESTS)}')
+if REQUESTS[0][0] != f'Bearer {KEY}':
+    fail('the key was not sent as a bearer header')
+if KEY in text:
+    fail('the key is on the screen')
+tmux('send-keys', 'C-c')
+tmux('send-keys', 'C-c')
+wait_for('exit=')
+for dirpath, _, names in os.walk(KB):
+    for name in names:
+        with open(os.path.join(dirpath, name), 'rb') as handle:
+            if KEY.encode() in handle.read():
+                fail(f'the key is in {dirpath}/{name}')
+print('ok   the key is in no file of the project')
+journal = open(f'{KB}/.git/writfold/journal/session-s-live.jsonl').read()
+for word in ('"compact":true', '"cut":'):
+    if word not in journal:
+        fail(f'the journal has no {word}: the context passed the limit')
+print('ok   a compaction was asked for after the turn and cut')
+subprocess.call(['tmux', '-S', SOCK, 'kill-server'])

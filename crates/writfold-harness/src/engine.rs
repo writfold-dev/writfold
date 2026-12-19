@@ -121,6 +121,9 @@ pub(crate) struct Agent {
     pub last_text: String,
     /// Tokens the provider reported for this agent so far.
     pub tokens: u64,
+    /// What the provider reported for the agent's last response: the size
+    /// of its context, which a compaction brings down (#457).
+    pub context: u64,
     /// The prompt submitted and not yet passed by its site.
     pub prompt: Option<String>,
     /// Calls that were running when this agent's turn was interrupted:
@@ -181,6 +184,12 @@ impl Engine {
 
     pub fn now_ms(&self) -> u64 {
         self.now_ms
+    }
+
+    /// The size of an agent's context as its provider last reported it, in
+    /// tokens; zero after a compaction, until the next response says.
+    pub fn context(&self, agent: AgentId) -> u64 {
+        self.agents.get(&agent).map_or(0, |state| state.context)
     }
 
     /// Every agent of the session, in identity order.
@@ -326,6 +335,7 @@ impl Engine {
             return;
         };
         state.tokens = state.tokens.saturating_add(tokens);
+        state.context = tokens;
         out.push(Command::Show(View::Usage {
             agent,
             tokens: state.tokens,

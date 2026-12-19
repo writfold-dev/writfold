@@ -198,3 +198,44 @@ fn an_unanswered_compaction_site_is_undecided_and_cuts_nothing() {
     let again = engine.step(Event::Compact);
     assert!(consult_of(&again, Site::PreCompact).is_some());
 }
+
+#[test]
+fn the_context_is_what_the_last_response_reported_and_a_cut_empties_it() {
+    let (mut engine, _) = Engine::new();
+    assert_eq!(engine.context(AgentId::MAIN), 0);
+    engine.step(Event::ModelUsage {
+        agent: AgentId::MAIN,
+        tokens: 900,
+    });
+    engine.step(Event::ModelUsage {
+        agent: AgentId::MAIN,
+        tokens: 1_300,
+    });
+    assert_eq!(
+        engine.context(AgentId::MAIN),
+        1_300,
+        "the last, not the sum"
+    );
+    engine.step(Event::Cut {
+        agent: AgentId::MAIN,
+        cut: Cut::Done {
+            dropped: 5,
+            kept: 8,
+        },
+    });
+    // A cut nobody asked for changes nothing.
+    assert_eq!(engine.context(AgentId::MAIN), 1_300);
+    let (mut asked, _) = cutting(&[]);
+    asked.step(Event::ModelUsage {
+        agent: AgentId::MAIN,
+        tokens: 700,
+    });
+    asked.step(Event::Cut {
+        agent: AgentId::MAIN,
+        cut: Cut::Done {
+            dropped: 5,
+            kept: 8,
+        },
+    });
+    assert_eq!(asked.context(AgentId::MAIN), 0, "the next response says");
+}

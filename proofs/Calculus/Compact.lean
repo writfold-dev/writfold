@@ -77,4 +77,16 @@ theorem plan_cut_fits (l : List Item) (keep owed budget n : Nat) (open_ : Bool)
     · simp [ho, hb] at h
       refine ⟨by simpa using ho, by omega, h.symm⟩
 
+/-- A compaction is due when the context has reached the limit; never with
+no limit (zero). -/
+def due (context limit : Nat) : Bool := 0 < limit && limit ≤ context
+
+/-- Due exactly when the limit is set and the context has reached it. -/
+theorem due_iff (context limit : Nat) : due context limit = true ↔ 0 < limit ∧ limit ≤ context := by
+  simp [due]
+
+/-- A zero limit is never due, however large the context. -/
+theorem never_due_unlimited (context : Nat) : due context 0 = false := by
+  simp [due]
+
 end Calculus.Compact

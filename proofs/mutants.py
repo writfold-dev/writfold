@@ -263,6 +263,10 @@ MUTANTS = (
            ("Writfold.Core.Conform.compact_cut_at_spec",)),
     Mutant("compact-cuts-mid-turn", "native/compact.rs", "    if open {\n        return Plan::Open;\n    }\n",
            "", ("Writfold.Core.Conform.compact_plan_spec",)),
+    Mutant("compact-due-unlimited", "native/compact.rs", "    limit > 0 && context >= limit",
+           "    context >= limit", ("Writfold.Core.Conform.compact_due_spec",)),
+    Mutant("compact-due-late", "native/compact.rs", "    limit > 0 && context >= limit",
+           "    limit > 0 && context > limit", ("Writfold.Core.Conform.compact_due_spec",)),
     Mutant("compact-cuts-when-tiny", "native/compact.rs", "    if owed > budget {", "    if owed > budget + 1 {",
            ("Writfold.Core.Conform.compact_plan_spec",)),
     # Budgets for children (#525): each law's implementation mutant.

@@ -1,0 +1,105 @@
+//! The terminal of a real session (#454): the demo's surface (prompt,
+//! footer, pager, picker) over a live engine. Typing never waits on the
+//! model: the engine runs on the worker's thread and this loop only sends
+//! it the operator's events and draws what comes back. A prompt typed
+//! while a turn runs is held by the engine's own prompt site, as in the
+//! demo; Esc stops the request in flight and the turn.
+use super::{Live, Make, Msg};
+use crate::{
+    edge,
+    inline::Inline,
+    present::{Present, Size, Step},
+    session::Where,
+    terminal::Terminal,
+    theme::Theme,
+};
+use std::io::{self, Stdout};
+use std::sync::atomic::Ordering;
+use std::time::{Duration, Instant};
+use writfold_harness::{event::Event, id::AgentId};
+use writfold_harness_view::{clock::Cause, scene::Scene, status::Fields};
+
+/// How long the loop waits for a key while a turn runs, to draw what the
+/// worker sends in between.
+const BUSY: Duration = Duration::from_millis(30);
+/// And while nothing runs: it wakes for a view or a key, not for a clock.
+const QUIET: Duration = Duration::from_millis(120);
+
+/// Run a live session in this terminal until the operator leaves.
+pub fn play(at: Where, make: Make, limit: u64, model: &str) -> io::Result<u8> {
+    let fields = Fields {
+        model: Some(model.to_owned()),
+        session: Some(at.session.clone()),
+        ..Fields::default()
+    };
+    let live = Live::spawn(at, make, limit)?;
+    let term = Terminal::enter()?;
+    let mut screen = Inline::with_theme(io::stdout(), Theme::detect());
+    let played = drive(&term, &mut screen, &live, fields);
+    let finished = screen.finish().map(|_| ());
+    term.leave();
+    let ended = live.finish();
+    played.and(finished)?;
+    Ok(crate::session::code(ended?))
+}
+
+fn drive(
+    term: &Terminal,
+    screen: &mut Inline<Stdout>,
+    live: &Live,
+    fields: Fields,
+) -> io::Result<()> {
+    let mut present = Present::new(fields, screen.theme().measure());
+    let mut scene = Scene::default();
+    let started = Instant::now();
+    if let Some(row) = term.cursor_row() {
+        screen.starts_at(row, term.size().1);
+    }
+    let keys = edge::input(present.shared.clone());
+    present.clock.mark(Cause::Input);
+    let mut busy = false;
+    loop {
+        while let Ok(views) = live.views.try_recv() {
+            for view in &views {
+                scene.apply(view);
+            }
+            busy = scene.working(AgentId::MAIN);
+            present.clock.mark(Cause::Stream);
+        }
+        let now_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+        let (width, height) = term.size();
+        let size = Size { width, height };
+        let status = (scene.agents.iter())
+            .find(|row| row.agent == AgentId::MAIN)
+            .map_or_else(|| "starting".to_owned(), |row| row.status.clone());
+        present.paint(now_ms, screen, &scene, size, &status)?;
+        let wait = if busy { BUSY } else { QUIET };
+        let Some(input) = edge::wait(&keys, Some(wait)) else {
+            continue;
+        };
+        match present.input(input, screen, &scene, size)? {
+            Step::Continue => {}
+            Step::Submit(text) => send(
+                live,
+                Event::Prompt {
+                    agent: AgentId::MAIN,
+                    text,
+                },
+            ),
+            Step::Mail(to, text) => send(live, Event::OperatorMail { to, text }),
+            Step::Stop(agent) => stop(live, agent),
+            Step::Interrupt => stop(live, AgentId::MAIN),
+            Step::Quit => return Ok(()),
+        }
+    }
+}
+
+fn send(live: &Live, event: Event) {
+    let _ = live.to.send(Msg::Event(event));
+}
+
+/// Esc: the request in flight ends and the agent's turn with it.
+fn stop(live: &Live, agent: AgentId) {
+    live.cancel.store(true, Ordering::Relaxed);
+    send(live, Event::Interrupt { agent });
+}

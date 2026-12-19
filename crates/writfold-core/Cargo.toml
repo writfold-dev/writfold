@@ -297,6 +297,7 @@ start_from = [
     "writfold_core::native::compact::is_output",
     "writfold_core::native::compact::cut_at",
     "writfold_core::native::compact::plan",
+    "writfold_core::native::compact::due",
     "writfold_core::native::policy::judge",
     "writfold_core::native::policy::escalate",
     "writfold_core::native::policy::prerequisite",

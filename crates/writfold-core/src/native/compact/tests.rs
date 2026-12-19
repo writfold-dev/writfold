@@ -65,3 +65,13 @@ fn an_open_call_or_a_tiny_budget_is_never_cut_for() {
     assert_eq!(plan(&items, 2, 9, 9, false), Plan::Cut(1));
     assert_eq!(plan(&items, 1, 0, 0, false), Plan::Cut(3));
 }
+
+#[test]
+fn a_compaction_is_due_at_the_limit_and_never_with_none() {
+    for limit in [0u64, 1, 5, u64::MAX] {
+        for context in [0u64, 1, 4, 5, 6, u64::MAX] {
+            assert_eq!(due(context, limit), limit > 0 && context >= limit);
+        }
+    }
+    assert!(!due(u64::MAX, 0));
+}
