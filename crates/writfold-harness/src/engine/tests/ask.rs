@@ -16,22 +16,21 @@ use writfold_core::guard::Decision;
 
 const MAIN: AgentId = AgentId::MAIN;
 
-fn asking() -> Verdict {
+/// A site that itself says `ask`: something is owed and was refused twice.
+pub(super) fn asking() -> Verdict {
     Verdict {
         decision: Decision::Ask,
         ..Verdict::pass()
     }
 }
 
-/// The main agent asks for these shell commands in one step and the site
-/// answers `ask` to each: the commands it gave, in order.
 /// The call asks for no sandbox: the reach a session approval is held for.
 fn outside(mut wanted: crate::event::Wanted) -> crate::event::Wanted {
     wanted.args = r#"{"outside":true,"why":"test"}"#.into();
     wanted
 }
 
-fn asked_shell(engine: &mut Engine, commands: &[&str]) -> Vec<Command> {
+pub(super) fn asked_shell(engine: &mut Engine, commands: &[&str]) -> Vec<Command> {
     let all = engine.step(Event::ModelCalls {
         agent: MAIN,
         calls: commands
@@ -47,7 +46,7 @@ fn asked_shell(engine: &mut Engine, commands: &[&str]) -> Vec<Command> {
             site,
             consult,
             call,
-            verdict: asking(),
+            verdict: Verdict::pass(),
         }));
     }
     out
@@ -55,7 +54,7 @@ fn asked_shell(engine: &mut Engine, commands: &[&str]) -> Vec<Command> {
 
 /// The operator's answer, naming the call the box showed: the digest of the
 /// request's call when it is open (an answer for none names none).
-fn answer(engine: &Engine, request: u64, answer: Answer) -> Event {
+pub(super) fn answer(engine: &Engine, request: u64, answer: Answer) -> Event {
     let digest = (engine.asks.iter())
         .find(|open| open.request == RequestId(request))
         .map(|open| engine.digest.of(&open.call))
@@ -212,7 +211,7 @@ fn a_session_answer_covers_a_later_command_with_the_same_first_words() {
             site,
             consult,
             call,
-            verdict: asking(),
+            verdict: Verdict::pass(),
         }));
     }
     assert!(shown(&again).is_empty(), "it asked again: {again:?}");
@@ -359,67 +358,4 @@ fn an_answer_for_other_bytes_changes_nothing() {
     let right = engine.step(answer(&engine, 1, Answer::Once));
     assert!(!right.is_empty());
     assert!(engine.waiting().is_empty());
-}
-
-fn notices(out: &[Command]) -> Vec<String> {
-    out.iter()
-        .filter_map(|command| match command {
-            Command::Show(View::Notice { text, .. }) => Some(text.clone()),
-            _ => None,
-        })
-        .collect()
-}
-
-/// `/approvals`: what is in force and what was given once, each with the
-/// digest of the call the box showed; and a revoke says what it did.
-#[test]
-fn the_approvals_are_listed_with_their_digests_and_a_revoke_says_what_it_did() {
-    let mut engine = started();
-    assert_eq!(
-        notices(&engine.step(Event::ListApprovals)),
-        ["no approvals this session"]
-    );
-    asked_shell(&mut engine, &["git push origin main"]);
-    engine.step(answer(&engine, 1, Answer::Session));
-    let listed = notices(&engine.step(Event::ListApprovals)).join("\n");
-    assert!(listed.contains("git push"), "{listed}");
-    assert!(
-        listed.contains("session") && listed.contains("no sandbox"),
-        "{listed}"
-    );
-    let digest = engine.digest.of(&crate::tool::Call {
-        id: CallId(1),
-        agent: MAIN,
-        tool: "shell".into(),
-        kind: Kind::Shell,
-        subject: "git push origin main".into(),
-        args: r#"{"outside":true,"why":"test"}"#.into(),
-    });
-    assert!(listed.contains(&digest), "{listed} lacks {digest}");
-    let id = engine.approvals()[0].0;
-    let out = engine.step(Event::Revoke { approval: id });
-    assert_eq!(
-        notices(&out),
-        [format!("approval {id} revoked: its command asks again")]
-    );
-    assert!(engine.approvals().is_empty());
-    let again = notices(&engine.step(Event::Revoke { approval: id }));
-    assert_eq!(again, [format!("no approval {id}")]);
-}
-
-/// An approval given once is on the record and cannot be revoked: it is spent.
-#[test]
-fn an_approval_given_once_is_listed_and_is_not_revocable() {
-    let mut engine = started();
-    asked_shell(&mut engine, &["make deploy"]);
-    engine.step(answer(&engine, 1, Answer::Once));
-    let listed = notices(&engine.step(Event::ListApprovals)).join("\n");
-    assert!(
-        listed.contains("once") && listed.contains("make deploy"),
-        "{listed}"
-    );
-    assert!(engine.approvals().is_empty(), "once is not in force");
-    let id = 1;
-    let said = notices(&engine.step(Event::Revoke { approval: id }));
-    assert!(said[0].contains("spent"), "{said:?}");
 }

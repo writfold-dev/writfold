@@ -8,6 +8,7 @@ use crate::{
 };
 
 mod adopt;
+mod approvals;
 mod ask;
 mod askable;
 mod batch;

@@ -187,6 +187,10 @@ pub(crate) struct Held {
     pub deadline: Option<u64>,
     /// A child's own final message, exactly: what `subagent-return` is asked (#527).
     pub child_said: Option<String>,
+    /// The site itself said `ask` for this call: something is owed and
+    /// was refused twice (#483). Its reason and the one next step. Not a
+    /// standing's question: an approval of it meets nothing.
+    pub owed: Option<(String, Option<String>)>,
 }
 
 /// A session's state.

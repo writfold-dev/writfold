@@ -62,15 +62,7 @@ pub fn argv(call: &Call) -> Option<Vec<String>> {
     if call.kind != Kind::Shell {
         return None;
     }
-    let plain = |c: char| !c.is_control() && !"|&;<>()$`\\\"'*?[]{}~#!".contains(c);
-    if !call.subject.chars().all(|c| plain(c) || c == ' ') {
-        return None;
-    }
-    let words: Vec<String> = call.subject.split(' ').map(str::to_owned).collect();
-    if words.iter().any(String::is_empty) {
-        return None;
-    }
-    Some(words)
+    crate::argv::words(&call.subject)
 }
 
 /// A word as the proved kernel reads it: a number that is equal exactly
@@ -119,11 +111,11 @@ impl Engine {
         consult: Consult,
         out: &mut Vec<Command>,
     ) {
-        let Some(held) = self
+        let Some((held, owed)) = self
             .agents
             .get(&agent)
             .and_then(|state| state.calls.get(pos))
-            .map(|held| held.call.clone())
+            .map(|held| (held.call.clone(), held.owed.clone()))
         else {
             return;
         };
@@ -133,7 +125,8 @@ impl Engine {
             self.settle_call(agent, pos, consult, false, out);
             return;
         }
-        if self.covered(&held) {
+        // An approval of something else meets nothing owed.
+        if owed.is_none() && self.covered(&held) {
             out.push(Command::Show(View::Notice {
                 agent,
                 text: format!("call {} is covered by a session approval", call.0),
@@ -172,11 +165,14 @@ impl Engine {
             subject: held.subject.clone(),
             // A session approval exists for the network and for no sandbox
             // at all; anything else is approved once.
-            argv: Self::held_reach(&held).and_then(|_| argv(&held)),
+            argv: Self::held_reach(&held)
+                .filter(|_| owed.is_none())
+                .and_then(|_| argv(&held)),
             question: None,
             detail: Box::new({
                 let mut detail = crate::detail::of(&held, self.digest.of(&held));
                 crate::detail::publishing(&mut detail, &held, &self.standings);
+                detail.owed = owed;
                 detail
             }),
         }));
@@ -215,7 +211,11 @@ impl Engine {
             return;
         };
         let allowed = answer != Answer::Refuse;
-        if answer == Answer::Session {
+        let owed = (self.agents.get(&open.agent))
+            .and_then(|state| state.calls.get(pos))
+            .is_some_and(|held| held.owed.is_some());
+        // There is no session form of an owed step.
+        if answer == Answer::Session && !owed {
             self.remember(&open.call, words, out);
         }
         if answer == Answer::Once {

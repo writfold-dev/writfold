@@ -143,6 +143,10 @@ observed, and so is never complete.
 Folders are bound at their own path after they are resolved (`~/` is the
 home folder; the home folder itself and the root are never bound).
 
+**One plain argv.** A command that is only words (no quoting, expansion, redirection, pipe, list, glob, comment, newline, leading assignment or word only a shell knows, such as `cd` or `exit`) runs without a shell: the words are the program and its arguments, so a session approval's prefix is matched against what runs. Anything else runs through `sh -c` and is approved once only. The parser is tested, not proved: a string it accepts splits into the same words under `sh` (`tools/run/tests/argv.rs`).
+
+**An owed step.** When a site itself says `ask` (the question after two refusals for the same owed thing, #483), the request is of kind `owed`: the box says so, shows what is owed and the one next step, and offers once or no. There is no session form, a session approval of anything else does not pass it, and passing it meets nothing: the rule still refuses the next call it matches and the turn does not end settled until it is met (`approval_meets_nothing`, `passed_owed_not_settled`).
+
 Containment is bubblewrap with every namespace unshared: the root file
 system read-only, the work tree writable only for a write call, `.git`,
 `.writfold/` and the KB read-only even then, the home directory hidden,

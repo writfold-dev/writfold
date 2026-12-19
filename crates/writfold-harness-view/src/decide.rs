@@ -328,6 +328,17 @@ impl Box {
         out
     }
 
+    /// What the box asks: the sandbox's question, or an owed step's.
+    fn question_of_kind(ask: &AskRow) -> String {
+        match ask.detail.owed {
+            Some(_) => format!(
+                "{}: this step is owed and was refused twice. Let it pass once?",
+                ask.tool
+            ),
+            None => format!("{}: this runs outside the sandbox. Allow it?", ask.tool),
+        }
+    }
+
     fn question_of(&self, ask: &AskRow) -> Option<writfold_harness::question::Question> {
         ask.question.clone()
     }
@@ -348,10 +359,7 @@ impl Box {
             line.push(tone, text);
             fit(line)
         };
-        out.push(ruled(
-            Tone::Plain,
-            &format!("{}: this runs outside the sandbox. Allow it?", ask.tool),
-        ));
+        out.push(ruled(Tone::Plain, &Self::question_of_kind(ask)));
         let width = layout::text_width(room).saturating_sub(4).max(1);
         let rows = command_rows(&ask.subject, width, room.measure);
         let shown = rows.iter().skip(self.scroll).take(WINDOW);

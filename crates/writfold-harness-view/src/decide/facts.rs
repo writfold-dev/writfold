@@ -15,6 +15,13 @@ const MOST: usize = 3;
 fn facts(ask: &AskRow) -> Vec<(&'static str, String)> {
     let detail = &ask.detail;
     let mut out = Vec::new();
+    if let Some((reason, fix)) = &detail.owed {
+        out.push(("owed", reason.clone()));
+        if let Some(fix) = fix {
+            out.push(("next", fix.clone()));
+        }
+        out.push(("passing it", "does not meet it: the rule still refuses the next call it matches, and the turn does not end settled until it is met".to_owned()));
+    }
     if let Some(why) = &detail.why {
         out.push(("why", format!("\"{why}\" (the agent's words)")));
     }
