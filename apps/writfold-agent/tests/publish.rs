@@ -112,7 +112,20 @@ fn agent(kb: &Path, run: &str, session: &str, script: &str) -> TestResult<(Strin
             .unwrap_or_default()
     ));
     put(&file, script)?;
+    // A script has no operator to ask, so the operator's own harness file
+    // holds delivery and publishing (#550): a repository could not.
+    let home = kb.with_file_name(format!(
+        "{}.home",
+        kb.file_name()
+            .map(|n| n.to_string_lossy())
+            .unwrap_or_default()
+    ));
+    put(
+        &home.join(".config/writfold/harness.toml"),
+        "schema = \"writfold-harness/1\"\n[effects]\ndeliver = \"held\"\npublish = \"held\"\n",
+    )?;
     let out = Command::new(env!("CARGO_BIN_EXE_writfold-agent"))
+        .env("HOME", &home)
         .current_dir(kb)
         .arg("--kb")
         .arg(kb)
