@@ -151,7 +151,7 @@ CORE_MUTANTS = (
     CoreMutant("run-law-no-violation", "Run.lean",
                "  if changes.any (fun l => decide (Violates write l)) then .violation",
                "  if changes.any (fun _ => false) then .violation",
-               ("Calculus.Run.violation_survives_gap",)),
+               ("Calculus.Run.readonly_root_never_written", "Calculus.Run.violation_survives_gap")),
     CoreMutant("run-law-command-credits", "Run.lean", "  | .command | .tool => false", "  | .command | .tool => true",
                ("Calculus.Run.run_never_credits", "Calculus.Run.credit_is_gate")),
     CoreMutant("retry-law-after-body", "Retry.lean", "if bodyStarted = true ∨ attempts ≤ made then none",

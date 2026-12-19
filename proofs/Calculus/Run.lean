@@ -121,6 +121,12 @@ theorem violation_survives_gap (changes : List Landed) (complete write : Bool) (
     List.any_eq_true.mpr ⟨l, hl, decide_eq_true hv⟩
   simp [attribution, this]
 
+/-- A declared tool root is bound read-only and is `Landed.outside` to the
+call: a change observed there is a violation, whatever else was observed. -/
+theorem readonly_root_never_written (changes : List Landed) (complete write : Bool)
+    (h : Landed.outside ∈ changes) : attribution changes complete write = .violation :=
+  violation_survives_gap changes complete write .outside h (by simp [Violates])
+
 /-- A command is reported as having changed nothing only from a complete
 inventory with no change in it. -/
 theorem clean_needs_complete (changes : List Landed) (complete write : Bool)

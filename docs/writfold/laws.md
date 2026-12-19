@@ -2655,6 +2655,17 @@ violation_survives_gap (changes : List Landed) (complete write : Bool) (l : Land
 - Implemented by: `native.run.attribute`
 - Caught by: `run-law-no-violation`
 
+### `Calculus.Run.readonly_root_never_written`
+
+A declared tool root is bound read-only and is `Landed.outside` to the call: a change observed there is a violation, whatever else was observed.
+
+```lean
+readonly_root_never_written (changes : List Landed) (complete write : Bool) (h : Landed.outside ∈ changes) : attribution changes complete write = .violation
+```
+
+- Implemented by: `native.run.attribute`
+- Caught by: `run-law-no-violation`
+
 ### `Calculus.Run.clean_needs_complete`
 
 A command is reported as having changed nothing only from a complete inventory with no change in it.

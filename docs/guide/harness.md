@@ -126,6 +126,28 @@ their own process namespace. Where it is unavailable, `run` is refused,
 never run uncontained. This is containment, not proof: no seccomp filter is
 applied yet, and the kernel and bubblewrap are trusted.
 
+**Tool roots** ([#548](https://github.com/writfold-dev/writfold/issues/548)).
+The sandbox hides the home folder and fixes `PATH`, so a toolchain installed
+under home (`~/.cargo`, nvm, pyenv) cannot be found. `.writfold/harness.toml`
+(`schema = "writfold-harness/1"`, under the policy pin) may declare
+`[run] tools = ["~/.cargo/bin", ...]` and `env = ["CARGO_HOME", ...]` (lists on
+one line; anything else in the file is an error). Each root is bound
+read-only at its own path, `PATH` gains each root that is or holds a `bin`,
+the named variables pass through, and nothing else of home appears. A change
+observed in a root is a violation (`readonly_root_never_written`). A root
+that is the home folder, the file system's root or holds the work tree is
+refused; `credentials.toml`, `.npmrc`, `.netrc` and `auth.json` inside a
+root read as empty; a root with more than 50,000 entries is refused, because
+the check for them must see all. A project's list binds nothing until the
+operator has accepted those exact bytes: `writfold-agent --kb DIR --run RUN
+--accept-tool-roots` shows the resolved list and asks once, and the answer is
+kept in `~/.config/writfold/accepted-tool-roots`, keyed by the list's digest,
+so a changed list asks again and a repository can never accept for the next
+person. Until then each `run` result says so, with the command to accept.
+`~/.config/writfold/harness.toml` holds the operator's own list and needs no
+acceptance. A fetch that must write a registry is a request on the reach
+ladder, not a tool root.
+
 The tree is inventoried before and after; what changed is listed and
 attributed by the proved `native::run::attribute`, and a change the call
 had no right to make is a violation. A command that outlives its time is

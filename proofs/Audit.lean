@@ -251,6 +251,7 @@ def claims : List Name := [
   ``Calculus.Run.uncontained_needs_approval,
   ``Calculus.Run.contained_when_not_asked,
   ``Calculus.Run.violation_survives_gap,
+  ``Calculus.Run.readonly_root_never_written,
   ``Calculus.Run.clean_needs_complete,
   ``Calculus.Run.run_never_credits,
   ``Calculus.Run.credit_is_gate,

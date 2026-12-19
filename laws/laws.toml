@@ -614,7 +614,7 @@ laws = [
 function = "native.run.attribute"
 implements = "Calculus.Run.attribution"
 theorem = "Writfold.Core.Conform.attribute_implements"
-laws = ["Calculus.Run.violation_survives_gap", "Calculus.Run.clean_needs_complete"]
+laws = ["Calculus.Run.violation_survives_gap", "Calculus.Run.readonly_root_never_written", "Calculus.Run.clean_needs_complete"]
 
 [[link]]
 function = "native.run.credits"

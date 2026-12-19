@@ -1,0 +1,274 @@
+//! Tool roots (#548): toolchains installed under the home folder, which
+//! the sandbox hides, declared as read-only roots and accepted once.
+//!
+//! `.writfold/harness.toml` (under the policy pin) may say
+//! `[run] tools = ["~/.cargo/bin", ...]` and `env = ["CARGO_HOME", ...]`.
+//! Each root is bound read-only at its own path, `PATH` gains each root
+//! that is or holds a `bin`, and the named variables pass through. A list
+//! from a repository widens what a contained command can read, so it binds
+//! nothing until the operator has accepted those exact bytes (the digest
+//! of the list is the key, kept in the operator's own state, never in a
+//! repository). The operator's own `~/.config/writfold/harness.toml`
+//! needs no acceptance and is never read from a repository. A root that is
+//! the home folder, the file system's root or contains the work tree is
+//! refused; credential files inside a root read as empty; a root too big
+//! to check for them is refused, never half checked.
+use sha2::{Digest, Sha256};
+use std::path::{Path, PathBuf};
+
+/// Credential files that read as empty inside any root.
+pub const MASKED: [&str; 4] = ["credentials.toml", ".npmrc", ".netrc", "auth.json"];
+/// How many directory entries a root may hold before it is refused: the
+/// check for credential files must see them all.
+const WALK_LIMIT: usize = 50_000;
+const SCHEMA: &str = "writfold-harness/1";
+
+/// What a harness file declares for `run`.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Declared {
+    pub tools: Vec<String>,
+    pub env: Vec<String>,
+}
+
+impl Declared {
+    pub fn is_empty(&self) -> bool {
+        self.tools.is_empty() && self.env.is_empty()
+    }
+
+    /// The list's digest: what an acceptance names.
+    pub fn digest(&self) -> String {
+        let mut hash = Sha256::new();
+        for (name, items) in [("tools", &self.tools), ("env", &self.env)] {
+            hash.update(name.as_bytes());
+            for item in items {
+                hash.update([0]);
+                hash.update(item.as_bytes());
+            }
+            hash.update([1]);
+        }
+        hash.finalize().iter().map(|b| format!("{b:02x}")).collect()
+    }
+}
+
+fn strings(text: &str) -> Result<Vec<String>, String> {
+    let inner = text
+        .trim()
+        .strip_prefix('[')
+        .and_then(|rest| rest.strip_suffix(']'))
+        .ok_or("a list is written on one line: [\"a\", \"b\"]")?;
+    let mut out = Vec::new();
+    for item in inner.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+        let word = item
+            .strip_prefix('"')
+            .and_then(|rest| rest.strip_suffix('"'))
+            .filter(|word| !word.is_empty() && !word.contains(['"', '\\', '\0']))
+            .ok_or_else(|| format!("{item}: a plain quoted string"))?;
+        out.push(word.to_owned());
+    }
+    Ok(out)
+}
+
+/// Read a harness file's `[run]` table. Anything it does not understand is
+/// an error: a file that widens the sandbox is not guessed at.
+pub fn parse(text: &str) -> Result<Declared, String> {
+    let (mut declared, mut in_run, mut schema) = (Declared::default(), false, false);
+    for (n, raw) in text.lines().enumerate() {
+        let line = raw.trim();
+        let at = |why: &str| format!("line {}: {why}", n + 1);
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if line == "[run]" {
+            in_run = true;
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            return Err(at("expected `key = value` or `[run]`"));
+        };
+        let (key, value) = (key.trim(), value.trim());
+        match (in_run, key) {
+            (false, "schema") if value == format!("\"{SCHEMA}\"") => schema = true,
+            (true, "tools") => declared.tools = strings(value).map_err(|why| at(&why))?,
+            (true, "env") => declared.env = strings(value).map_err(|why| at(&why))?,
+            _ => return Err(at(&format!("`{key}` is not read here"))),
+        }
+    }
+    if !schema {
+        return Err(format!("the file says no schema = \"{SCHEMA}\""));
+    }
+    Ok(declared)
+}
+
+/// A root as named: `~/` is the home folder, otherwise absolute.
+fn expand(named: &str, home: &Path) -> Result<PathBuf, String> {
+    let path = match named.strip_prefix("~/") {
+        Some(rest) => home.join(rest),
+        None => PathBuf::from(named),
+    };
+    if path.is_absolute()
+        && !path
+            .components()
+            .any(|c| c == std::path::Component::ParentDir)
+    {
+        Ok(path)
+    } else {
+        Err(format!(
+            "{named}: a root is absolute (or `~/…`) with no `..`"
+        ))
+    }
+}
+
+/// Every credential file under `root`, or an error when `root` has more
+/// entries than can be checked.
+fn credentials(root: &Path) -> Result<Vec<PathBuf>, String> {
+    let (mut found, mut seen, mut stack) = (Vec::new(), 0_usize, vec![root.to_path_buf()]);
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            seen += 1;
+            if seen > WALK_LIMIT {
+                return Err(format!(
+                    "{}: too many entries to check for credential files; name a smaller root",
+                    root.display()
+                ));
+            }
+            let path = entry.path();
+            let kind = entry.file_type();
+            if kind.as_ref().is_ok_and(std::fs::FileType::is_dir) {
+                stack.push(path);
+            } else if path
+                .file_name()
+                .is_some_and(|name| MASKED.iter().any(|m| name == *m))
+            {
+                found.push(path);
+            }
+        }
+    }
+    Ok(found)
+}
+
+/// The sandbox's tool roots, as the session resolved them.
+#[derive(Clone, Debug, Default)]
+pub struct Roots {
+    /// Bound read-only at their own path.
+    pub bind: Vec<PathBuf>,
+    /// Credential files inside them, bound over by an empty file.
+    pub masked: Vec<PathBuf>,
+    /// Roots that are or hold a `bin`, in the order declared.
+    pub path: Vec<PathBuf>,
+    /// Variables that pass through, with the values this process has.
+    pub env: Vec<(String, String)>,
+    /// A declared list that was not accepted: its digest. Nothing from it
+    /// is bound.
+    pub waiting: Option<String>,
+    /// Why the declared roots could not be used: nothing is bound.
+    pub problem: Option<String>,
+}
+
+impl Roots {
+    /// Resolve `declared` for a session in `tree`: refuse a root that is
+    /// the home folder, the file system's root or contains the tree; skip
+    /// one that does not exist on this machine.
+    pub fn resolve(declared: &Declared, home: &Path, tree: &Path) -> Result<Roots, String> {
+        let mut roots = Roots::default();
+        for named in &declared.tools {
+            let path = expand(named, home)?;
+            let Ok(real) = std::fs::canonicalize(&path) else {
+                continue;
+            };
+            if real.parent().is_none() || real == home || tree.starts_with(&real) {
+                return Err(format!(
+                    "{named}: a root is never the home folder, the file system's root or a folder that holds the work tree"
+                ));
+            }
+            roots.masked.extend(credentials(&real)?);
+            if real.file_name().is_some_and(|name| name == "bin") || real.join("bin").is_dir() {
+                roots.path.push(if real.join("bin").is_dir() {
+                    real.join("bin")
+                } else {
+                    real.clone()
+                });
+            }
+            roots.bind.push(real);
+        }
+        for name in &declared.env {
+            if let Ok(value) = std::env::var(name) {
+                roots.env.push((name.clone(), value));
+            }
+        }
+        Ok(roots)
+    }
+}
+
+/// Where the operator's private state lives: `~/.config/writfold`.
+fn state_dir(home: &Path) -> PathBuf {
+    home.join(".config/writfold")
+}
+
+/// Whether the operator has accepted a list with this digest.
+pub fn accepted(home: &Path, digest: &str) -> bool {
+    std::fs::read_to_string(state_dir(home).join("accepted-tool-roots"))
+        .is_ok_and(|text| text.lines().any(|line| line.trim() == digest))
+}
+
+/// Record the operator's acceptance of a list.
+pub fn accept(home: &Path, digest: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let dir = state_dir(home);
+    std::fs::create_dir_all(&dir)?;
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("accepted-tool-roots"))?;
+    writeln!(file, "{digest}")
+}
+
+/// The roots a session in `tree` binds: the operator's own file, then the
+/// project's list when it was accepted. A list that cannot be read or
+/// resolved binds nothing and says why (`problem`).
+pub fn for_session(files: &[PathBuf], tree: &Path, home: &Path) -> Roots {
+    match gather(files, tree, home) {
+        Ok(roots) => roots,
+        Err(why) => Roots {
+            problem: Some(why),
+            ..Roots::default()
+        },
+    }
+}
+
+fn gather(files: &[PathBuf], tree: &Path, home: &Path) -> Result<Roots, String> {
+    let mine = state_dir(home).join("harness.toml");
+    let mut bound = Roots::default();
+    let mut lists = Vec::new();
+    let read = |file: &Path| -> Result<Option<Declared>, String> {
+        match std::fs::read_to_string(file) {
+            Ok(text) => parse(&text)
+                .map(Some)
+                .map_err(|why| format!("{}: {why}", file.display())),
+            Err(_) => Ok(None),
+        }
+    };
+    lists.extend(read(&mine)?.map(|declared| (declared, true)));
+    for file in files {
+        lists.extend(read(file)?.map(|declared| (declared, false)));
+    }
+    for (declared, own) in lists.iter().filter(|(d, _)| !d.is_empty()) {
+        if !*own && !accepted(home, &declared.digest()) {
+            bound.waiting = Some(declared.digest());
+            continue;
+        }
+        let more = Roots::resolve(declared, home, tree)?;
+        bound.bind.extend(more.bind);
+        bound.masked.extend(more.masked);
+        bound.path.extend(more.path);
+        bound.env.extend(more.env);
+    }
+    Ok(bound)
+}
+
+pub mod accept;
+
+#[cfg(test)]
+mod tests;

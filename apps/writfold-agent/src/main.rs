@@ -16,6 +16,7 @@ mod pin;
 mod present;
 mod provider;
 mod refusal;
+mod roots;
 mod script;
 mod seen;
 mod session;
@@ -84,6 +85,10 @@ struct Options {
     /// it, `--model` opens the interactive session in this terminal.
     #[arg(long, requires = "model")]
     prompt: Option<String>,
+    /// Show the tool roots this project's `.writfold/harness.toml` declares
+    /// and, when the operator answers yes, accept them on this machine.
+    #[arg(long, requires_all = ["kb", "run"], conflicts_with_all = ["script", "model", "once"])]
+    accept_tool_roots: bool,
     /// The session ID the ledger is kept under (default: a new one).
     #[arg(long)]
     session: Option<String>,
@@ -160,8 +165,11 @@ fn start(options: Options) -> io::Result<u8> {
         }
         return demo::play().map(|()| 0);
     };
+    if options.accept_tool_roots {
+        return roots::accept::ask(&root, &env::current_dir()?);
+    }
     if options.model.is_some() && options.prompt.is_none() {
-        return interactive(root, run, (options.model_id, options.session));
+        return live::interactive(root, run, (options.model_id, options.session));
     }
     if let (Some(_), Some(prompt)) = (&options.model, &options.prompt) {
         let mut model = provider::OpenAi::from_env(options.model_id.clone())
@@ -201,47 +209,6 @@ fn start(options: Options) -> io::Result<u8> {
     Err(io::Error::other(
         "with --kb and --run, use --once, --script or --model; the terminal is --demo",
     ))
-}
-
-/// The size of context, in tokens, at which a compaction is asked for
-/// after a turn: `WRITFOLD_COMPACT_AT`, zero to turn it off (#454).
-const COMPACT_AT: u64 = 120_000;
-
-/// A real session in this terminal: the provider's model behind the same
-/// engine, policy and tools, the key from the environment only.
-fn interactive(
-    root: PathBuf,
-    run: String,
-    (model_id, session): (Option<String>, Option<String>),
-) -> io::Result<u8> {
-    if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
-        return Err(io::Error::other(
-            "the interactive session needs a terminal; give --prompt for one turn",
-        ));
-    }
-    let limit = env::var("WRITFOLD_COMPACT_AT")
-        .ok()
-        .and_then(|text| text.trim().parse().ok())
-        .unwrap_or(COMPACT_AT);
-    let shown = model_id
-        .clone()
-        .unwrap_or_else(|| provider::DEFAULT_MODEL.to_owned());
-    let make: live::Make = Box::new(move || {
-        let model = provider::OpenAi::from_env(model_id)?;
-        let cancel = model.canceller();
-        Ok((
-            Box::new(model) as Box<dyn writfold_harness::port::Model>,
-            cancel,
-        ))
-    });
-    let at = session::Where {
-        kb: root,
-        run,
-        cwd: env::current_dir()?,
-        session: session.unwrap_or_else(fresh_session),
-        clock: None,
-    };
-    live::play::play(at, make, limit, &shown)
 }
 
 /// A session ID no other session has: the process and the time.
