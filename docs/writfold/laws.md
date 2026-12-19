@@ -2050,7 +2050,7 @@ route_exact (live ended : Nat) : route live ended = .queue ↔ live = 1
 ```
 
 - Implemented by: `native.mail.route`
-- Caught by: `mail-law-first-wins`
+- Caught by: `mail-law-first-wins`, `mail-law-ended-queues`
 
 ### `Calculus.Mail.ambiguous_refused`
 
@@ -2083,6 +2083,7 @@ unknown_refused : route 0 0 = .unknown
 ```
 
 - Implemented by: `native.mail.route`
+- Caught by: `mail-law-unknown-ended`
 
 ### `Calculus.Mail.bounce_on_end`
 
