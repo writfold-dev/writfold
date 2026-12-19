@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=317 declared_out=261 remainder=0 of 578`
+`LAW_COVERAGE judged=320 declared_out=261 remainder=0 of 581`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2573,6 +2573,98 @@ within_iff (len cap : Nat) : within len cap = true ↔ len ≤ cap
 
 - Implemented by: `crawl.within`
 - Caught by: `crawl-law-within-strict`
+
+## Attempt: a filing named only at exactly one new receipt, an attempt closed by the operator, continuation blocked by an open attempt or a gap
+
+From `proofs/Calculus/Attempt.lean`.
+
+### `Calculus.Attempt.found_exact`
+
+A filing is named only when exactly one candidate exists and no ledger line is unreadable.
+
+```lean
+found_exact (candidates rivals : Nat) : found candidates rivals = .one ↔ candidates = 1 ∧ rivals = 0
+```
+
+- Implemented by: `native.attempt.found`
+- Caught by: `attempt-law-found-ignores-rivals`
+
+### `Calculus.Attempt.found_never_guesses`
+
+An unreadable line, or any count but one, names nothing.
+
+```lean
+found_never_guesses (candidates rivals : Nat) (h : ¬ (candidates = 1 ∧ rivals = 0)) : found candidates rivals ≠ .one
+```
+
+- Implemented by: `native.attempt.found`
+- Caught by: `attempt-law-found-ignores-rivals`
+
+### `Calculus.Attempt.reconcile_needs_one`
+
+Closing an attempt as a filing needs exactly one candidate and no rival.
+
+```lean
+reconcile_needs_one (settle : Settle) (candidates rivals : Nat) (h : close settle candidates rivals = .filed) : settle = .reconcile ∧ candidates = 1 ∧ rivals = 0
+```
+
+- Implemented by: `native.attempt.close`
+- Caught by: `attempt-law-close-any`, `attempt-law-abandon-files`
+
+### `Calculus.Attempt.reconcile_is_found`
+
+Reconciling files exactly where `found` names one.
+
+```lean
+reconcile_is_found (candidates rivals : Nat) : close .reconcile candidates rivals = .filed ↔ found candidates rivals = .one
+```
+
+- Implemented by: `native.attempt.close`
+- Caught by: `attempt-law-close-any`
+
+### `Calculus.Attempt.abandon_never_files`
+
+Abandoning is recorded as failed, whatever was found.
+
+```lean
+abandon_never_files (candidates rivals : Nat) : close .abandon candidates rivals = .failed
+```
+
+- Implemented by: `native.attempt.close`
+- Caught by: `attempt-law-abandon-files`
+
+### `Calculus.Attempt.open_blocks`
+
+An open attempt blocks continuation, whatever else holds.
+
+```lean
+open_blocks (open_ attempts intents returned : Nat) (present : Bool) (h : open_ > 0) : mayContinue open_ present attempts intents returned = false
+```
+
+- Implemented by: `native.attempt.may_continue`
+- Caught by: `attempt-law-open-ok`
+
+### `Calculus.Attempt.missing_is_a_gap_only_with_intent`
+
+A missing ledger blocks exactly when the journal recorded a gate intent: a repo that predates the ledger is clean until a gate is called.
+
+```lean
+missing_is_a_gap_only_with_intent (attempts intents returned : Nat) : mayContinue 0 false attempts intents returned = true ↔ intents = 0
+```
+
+- Implemented by: `native.attempt.may_continue`
+- Caught by: `attempt-law-missing-ok`
+
+### `Calculus.Attempt.continue_needs_all`
+
+Continuing needs nothing open and a ledger that holds every gate call the journal says returned (or no gate intent at all with no ledger).
+
+```lean
+continue_needs_all (open_ attempts intents returned : Nat) (present : Bool) (h : mayContinue open_ present attempts intents returned = true) : open_ = 0 ∧ (present = true → returned ≤ attempts) ∧ (present = false → intents = 0)
+```
+
+- Implemented by: `native.attempt.may_continue`
+- Caught by: `attempt-law-open-ok`, `attempt-law-missing-ok`
 
 ## Fleet: one writer to a tree, fresh trees, a child's commit adopted once onto an unmoved base
 
@@ -7945,6 +8037,9 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.asked.shape` | `Calculus.Asked.shape` | `Writfold.Core.Conform.asked_shape_implements` |
 | `native.asked.takes` | `Calculus.Asked.takes` | `Writfold.Core.Conform.asked_takes_implements` |
 | `native.asked.typed_ok` | `Calculus.Asked.typedOk` | `Writfold.Core.Conform.asked_typed_ok_implements` |
+| `native.attempt.close` | `Calculus.Attempt.close` | `Writfold.Core.Conform.attempt_close_implements` |
+| `native.attempt.found` | `Calculus.Attempt.found` | `Writfold.Core.Conform.attempt_found_implements` |
+| `native.attempt.may_continue` | `Calculus.Attempt.mayContinue` | `Writfold.Core.Conform.attempt_may_continue_implements` |
 | `native.batch.step` | `Calculus.Batch.step` | `Writfold.Core.Conform.batch_step_implements` |
 | `native.budget.child` | `Calculus.Budget.child` | `Writfold.Core.Conform.budget_child_spec` |
 | `native.budget.none` | `Calculus.Budget.root` | `Writfold.Core.Conform.budget_none_spec` |
