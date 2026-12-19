@@ -202,6 +202,42 @@ mutants = ["splice-batch-skip-unmatched", "splice-batch-original-bytes"]
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/native/fleet.rs"
+function = "admit"
+lean = "writfold_core.native.fleet.admit"
+theorems = ["Writfold.Core.Conform.fleet_admit_implements"]
+total = "Writfold.Core.Conform.fleet_admit_implements"
+mutants = ["fleet-lend-while-held", "fleet-own-tree-without-parent"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/fleet.rs"
+function = "fresh"
+lean = "writfold_core.native.fleet.fresh"
+theorems = ["Writfold.Core.Conform.fleet_fresh_implements"]
+total = "Writfold.Core.Conform.fleet_fresh_implements"
+mutants = ["fleet-fresh-repeats"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/fleet.rs"
+function = "adopt"
+lean = "writfold_core.native.fleet.adopt"
+theorems = ["Writfold.Core.Conform.fleet_adopt_implements"]
+total = "Writfold.Core.Conform.fleet_adopt_implements"
+mutants = ["fleet-adopt-moved-base", "fleet-adopt-twice"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/fleet.rs"
+function = "writes"
+lean = "writfold_core.native.fleet.writes"
+theorems = ["Writfold.Core.Conform.fleet_writes_implements"]
+total = "Writfold.Core.Conform.fleet_writes_implements"
+mutants = ["fleet-lender-keeps-writing"]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/native/grants.rs"
 function = "allows"
 lean = "writfold_core.native.grants.allows"

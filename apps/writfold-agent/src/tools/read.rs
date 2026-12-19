@@ -159,6 +159,7 @@ impl Tool for Read {
         {
             (self.seen).returned(
                 call.id,
+                call.agent,
                 &canonical,
                 crate::seen::digest(&bytes),
                 bytes.len(),

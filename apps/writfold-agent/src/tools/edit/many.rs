@@ -173,7 +173,7 @@ impl Edit {
             Err(why) => return failed(format!("{}: {why}", call.subject)),
         };
         let now = digest(&text);
-        let known = self.seen.read(&file);
+        let known = self.seen.read(call.agent, &file);
         let generation = self.seen.generation(&file);
         let unread = vec![0; text.len()];
         let (flags, seen, seen_generation) = match &known {
@@ -195,7 +195,7 @@ impl Edit {
             return failed(format!("{}: not edited: {why}", call.subject));
         }
         let new = digest(&bytes);
-        self.seen.wrote(&file, new.clone(), flags);
+        self.seen.wrote(call.agent, &file, new.clone(), flags);
         let (diff, line) = report(&call.subject, &text, list, &now, &new);
         Outcome {
             status: Status::Ok,

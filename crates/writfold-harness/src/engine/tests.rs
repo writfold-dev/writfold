@@ -12,6 +12,7 @@ mod cancel;
 mod children;
 mod compact;
 mod failures;
+mod fleet;
 mod grants;
 mod mail;
 mod provider;
