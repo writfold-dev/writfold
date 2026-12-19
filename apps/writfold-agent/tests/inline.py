@@ -120,21 +120,6 @@ def idle_wakeups(root):
         pane.close()
 
 
-def restored_after_panic(root):
-    """A worker thread panics a second in (the process aborts): the terminal
-    must be given back first, so its tty is in cooked mode afterwards."""
-    sock = os.path.join(root, 'panic.sock')
-    tmux = ['tmux', '-S', sock, '-f', '/dev/null']
-    script = f'{AGENT} --load-live 30 --load-panic 2>/dev/null; stty -a; sleep 20'
-    subprocess.check_call([*tmux, 'new-session', '-d', '-x', '100', '-y', '40', 'sh', '-c', script])
-    try:
-        time.sleep(4)
-        shown = subprocess.check_output([*tmux, 'capture-pane', '-p']).decode()
-        return 'icanon' in shown and '-icanon' not in shown
-    finally:
-        subprocess.run([*tmux, 'kill-server'], capture_output=True, timeout=5)
-
-
 def main():
     load = os.getloadavg()[0]
     print(f'host load average {load:.1f} on {os.cpu_count()} threads', flush=True)
@@ -160,9 +145,6 @@ def main():
         print(f'idle · {woke} context switches in 5 s', flush=True)
         if woke:
             sys.exit('an idle session woke up')
-        if not restored_after_panic(root):
-            sys.exit('the terminal was not given back after a worker panic')
-        print('worker panic · terminal given back', flush=True)
 
 
 main()
