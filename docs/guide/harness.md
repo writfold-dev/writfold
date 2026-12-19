@@ -224,6 +224,41 @@ tracked root, and is never shared.
 - A last line cut short by a crash is left out and said so. A damaged
   line anywhere else refuses the start: the history is unknown.
 
+### Attempts at a gate, counted outside the process
+
+Core, not the session, counts gate attempts (#456). `kb gate run` appends
+an `attempt` line to `.git/writfold/attempts/<run>.jsonl` before it runs
+the command, tagged with the call that asked (`<session>:<call>`) and
+naming the receipt it will file, and closes the line with the filing. Each
+line is one `O_APPEND` write under 4 KiB beginning with a newline, so the
+CLI and an agent running at once never interleave a line and a fragment a
+killed writer left never glues to the next. A line that cannot be read, a
+cut last line included, counts as an attempt still open, never as clean.
+A run that ends by an error in the process closes its own attempt, as the
+receipt it filed or as failed; only a killed process leaves one open. The `writfold` CLI and Core never read the ledger for anything but this.
+
+- **Resume reconciles, and runs nothing.** A call left uncertain whose
+  one tagged attempt filed a receipt that exists, with every ledger line
+  readable, prints `reconciled: call N filed RECEIPT; it is not run
+  again`, closes the attempt in the ledger and adds a `reconciled` line to
+  the journal. Any other uncertain call stays uncertain (`found` and
+  `close` in `native::attempt`, `spec/HarnessGate.tla`).
+- **Continuation is off while attempts do not reconcile.** An attempt of
+  this session that is open and whose call is not running, a ledger line
+  that cannot be read, fewer attempts than the journal says filed, or no
+  ledger at all while the journal records a gate call (a repository that
+  predates the ledger is clean until a gate is called) turns it off
+  (`may_continue`). Calls that write, run, gate, publish or spawn are then
+  refused with `not run: attempts do not reconcile: ...; next: ...`;
+  reads, searches, read-only `kb` verbs and `ask` still work.
+- **The operator's way out.** When there is an operator, the refusal also
+  raises a request in the decision box: the reason, the open attempt and
+  whether its receipt was found, with the answers `reconcile to FILE` (only
+  where exactly one receipt was found), `abandon the attempt` (recorded as
+  failed, closing the line), `forget the unreadable lines`, `accept the
+  gap` or `leave it open`. The answer is journaled; nothing is ever run
+  again for it.
+
 ## The trailer
 
 Every result ends with one line the host writes after the tool returned:

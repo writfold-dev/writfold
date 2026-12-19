@@ -48,6 +48,9 @@ pub struct Contain {
     pub tools: Tools,
     /// The operator approved this call's network for a gate that declares it.
     pub approved: bool,
+    /// The call that asked, as `<session>:<call>`: the attempt ledger tags
+    /// the attempt with it, so a session that dies can find its own (#456).
+    pub by: Option<String>,
 }
 
 impl Default for Contain {
@@ -57,6 +60,7 @@ impl Default for Contain {
             door: Door::Cli,
             tools: Tools::default(),
             approved: false,
+            by: None,
         }
     }
 }

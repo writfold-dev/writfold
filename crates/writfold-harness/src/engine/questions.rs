@@ -11,18 +11,31 @@
 use super::{Engine, ask::Open};
 use crate::standings::{Reach, Standings, reach_of};
 use crate::turn::Phase;
-use crate::{event::Mode, site::Verdict};
 use crate::{
     event::{Closure, Command, View},
     id::{Consult, RequestId},
     question::{Choice, Question},
-    tool::{Call, Coverage, Status},
+    tool::{Call, Coverage, Kind, Status},
+};
+use crate::{
+    event::{Event, Mode},
+    site::Verdict,
 };
 use writfold_core::native::asked;
 use writfold_core::{
     guard::Decision,
     native::approval::{self, Standing},
 };
+
+/// The words of a command, or none when it is not one plain argv: any
+/// quoting, expansion, redirection, pipe, list, glob or newline makes it
+/// more than a word list.
+pub fn argv(call: &Call) -> Option<Vec<String>> {
+    if call.kind != Kind::Shell {
+        return None;
+    }
+    crate::argv::words(&call.subject)
+}
 
 impl Engine {
     /// Dispatch an `ask` call: refuse a malformed one whole, answer at once
@@ -61,6 +74,7 @@ impl Engine {
                 consult: Consult(0),
                 deadline,
                 question: Some(question.clone()),
+                detached: false,
             },
         );
         out.push(Command::Show(View::Asked {
@@ -100,6 +114,18 @@ impl Engine {
         let Some(question) = open.question else {
             return;
         };
+        if open.detached {
+            if let Choice::Picks(picks) = choice
+                && let Some(label) = picks
+                    .first()
+                    .and_then(|pick| question.options.get(pick.saturating_sub(1)))
+            {
+                out.push(Command::Settle {
+                    label: label.0.clone(),
+                });
+            }
+            return;
+        }
         let text = question.result(choice, request.0);
         let mut outcome = super::agents::report(Status::Ok, text);
         // The operator's answer is the whole of what the call asked; a
@@ -131,6 +157,65 @@ impl Engine {
         self.no_operator = setup.no_operator;
     }
 
+    /// A way out the host raised, or what it did with the operator's
+    /// choice, shown as a notice (#456).
+    pub(crate) fn hosted(&mut self, event: Event, out: &mut Vec<Command>) {
+        match event {
+            Event::WayOut { question } => self.way_out(question, out),
+            Event::Settled { text } => out.push(Command::Show(View::Notice {
+                agent: crate::id::AgentId::MAIN,
+                text,
+            })),
+            _ => {}
+        }
+    }
+
+    /// Raise a way out (#456): a request no call waits on. With no operator
+    /// there is no box, and the refusal that raised it says what to do. One
+    /// at a time: a second while one is open is the same question.
+    pub(crate) fn way_out(&mut self, question: Question, out: &mut Vec<Command>) {
+        if self.no_operator
+            || question.flaw().is_some()
+            || (self.asks.iter()).any(|open| open.detached)
+        {
+            return;
+        }
+        self.next_request = self.next_request.saturating_add(1);
+        let request = RequestId(self.next_request);
+        let at = asked::raise_at(self.asks.len()).min(self.asks.len());
+        let call = Call {
+            id: crate::id::CallId(0),
+            agent: crate::id::AgentId::MAIN,
+            tool: "attempts".to_owned(),
+            kind: crate::tool::Kind::Ask,
+            subject: question.text.clone(),
+            args: question.encode(),
+            net: false,
+        };
+        self.asks.insert(
+            at,
+            Open {
+                request,
+                agent: crate::id::AgentId::MAIN,
+                call: call.clone(),
+                consult: Consult(0),
+                deadline: None,
+                question: Some(question.clone()),
+                detached: true,
+            },
+        );
+        out.push(Command::Show(View::Asked {
+            request,
+            agent: call.agent,
+            call: call.id,
+            place: at,
+            tool: call.tool,
+            subject: call.subject,
+            argv: None,
+            question: Some(question),
+            detail: Box::default(),
+        }));
+    }
     /// The standing of each effect, from the host's defaults and files.
     pub fn with_standings(mut self, standings: Standings) -> Self {
         // A resumed session's mode, replayed from its journal, is kept.

@@ -79,6 +79,15 @@ fn valid_receipts(kb: &Path) -> TestResult<usize> {
     Ok(found)
 }
 
+/// The run's attempt ledger, read from the KB's Git directory.
+fn ledger(kb: &Path) -> TestResult<writfold_kb::gate::attempts::Ledger> {
+    let text = std::fs::read_to_string(
+        kb.join(".git/writfold/attempts")
+            .join(format!("{RUN}.jsonl")),
+    )?;
+    Ok(writfold_kb::gate::attempts::parse(&text))
+}
+
 #[test]
 fn every_fault_point_leaves_no_receipt_or_a_valid_one() -> TestResult {
     every_fault_point("")
@@ -115,6 +124,15 @@ fn every_fault_point(extra: &str) -> TestResult {
             step.name()
         );
         let published = valid_receipts(&w.kb)?;
+        // Counted outside the process (#456): a death at any step, after
+        // the receipt was published or not, leaves the attempt open.
+        let before = ledger(&w.kb)?;
+        assert_eq!(
+            (before.count(), before.open()),
+            (1, 1),
+            "at {}",
+            step.name()
+        );
         let expected = matches!(step, Step::Published | Step::DirSynced | Step::Unlocked);
         assert_eq!(published == 1, expected, "at {}", step.name());
         assert!(published <= 1);
@@ -123,6 +141,14 @@ fn every_fault_point(extra: &str) -> TestResult {
         let (text, exit) = w.run(&request(&w.kb, quick(&w.kb)))?;
         assert_eq!(exit, 0, "rerun after {}:\n{text}", step.name());
         assert_eq!(valid_receipts(&w.kb)?, published + 1);
+        let after = ledger(&w.kb)?;
+        assert_eq!(
+            (after.count(), after.open()),
+            (2, 1),
+            "after {}",
+            step.name()
+        );
+        assert_eq!(after.claimed().len(), 1);
         let (text, exit) = w.run(&request(
             &w.kb,
             GateVerb::Status {

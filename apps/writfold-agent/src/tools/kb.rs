@@ -163,6 +163,7 @@ impl Kb {
                 .approvals
                 .lock()
                 .is_ok_and(|mut held| held.remove(&call)),
+            by: Some(format!("{}:{call}", self.session)),
         };
         Ok(request)
     }

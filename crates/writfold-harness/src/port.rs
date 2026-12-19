@@ -99,6 +99,19 @@ pub trait Policy {
     fn owes(&mut self, _agent: AgentId) -> Option<Option<String>> {
         None
     }
+
+    /// A call was refused before it ran (#456): a way out the operator can
+    /// take, as a question with options, or `None`. The host raises it as a
+    /// request no call waits on; nothing is ever run for it.
+    fn way_out(&mut self, _agent: AgentId, _call: &Call) -> Option<crate::question::Question> {
+        None
+    }
+
+    /// The operator chose `label` of a way out: carry it out and say what
+    /// was done, in one line. Replay never carries a choice out.
+    fn settle(&mut self, _label: &str) -> String {
+        String::new()
+    }
 }
 
 /// The tools a session has. A name outside it cannot be dispatched.

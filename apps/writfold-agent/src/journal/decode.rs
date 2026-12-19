@@ -22,6 +22,13 @@ pub enum Line {
         tool: String,
         subject: String,
     },
+    /// A call the journal left uncertain was reconciled to the receipt its
+    /// gate filed (#456). It changes no event: the call stays closed as
+    /// uncertain, and the line says what the ledger showed.
+    Reconciled {
+        call: CallId,
+        receipt: String,
+    },
 }
 
 fn text(value: &Value, key: &str) -> Result<String, String> {
@@ -246,6 +253,16 @@ fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
             request: RequestId(number(v, "request")?),
             choice: choice(v.get("choice").ok_or("a choice without its answer")?)?,
         },
+        "way_out" => Event::WayOut {
+            question: writfold_harness::question::Question::parse(
+                &text(v, "text")?,
+                &text(v, "args")?,
+            )
+            .ok_or("a way out whose question does not parse")?,
+        },
+        "settled" => Event::Settled {
+            text: v.as_str().ok_or("a settled without its text")?.to_owned(),
+        },
         "mode" => Event::Mode(match v.as_str() {
             Some("auto") => writfold_harness::event::Mode::Auto,
             Some("confirm") => writfold_harness::event::Mode::Confirm,
@@ -291,6 +308,12 @@ pub fn line(raw: &str) -> Result<Line, String> {
             agent: agent(intent, "agent")?,
             tool: text(intent, "tool")?,
             subject: text(intent, "subject")?,
+        });
+    }
+    if let Some(done) = value.get("reconciled") {
+        return Ok(Line::Reconciled {
+            call: CallId(number(done, "call")?),
+            receipt: text(done, "receipt")?,
         });
     }
     if let Some(released) = value.get("released") {

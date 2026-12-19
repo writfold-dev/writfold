@@ -52,6 +52,7 @@ fn request_for(w: &World, id: &str, contain: Contain) -> writfold_kb::Request {
 
 fn agent(approved: bool) -> Contain {
     Contain {
+        by: None,
         door: Door::Agent,
         approved,
         ..Contain::default()

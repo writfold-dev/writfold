@@ -1,0 +1,128 @@
+//! Attempts at a gate counted outside the process (#456): Core's ledger
+//! records each `kb gate run` before it runs; a session killed between the
+//! gate's receipt and its own record of completion resumes with the call
+//! reconciled to that receipt and never run again; attempts that do not
+//! reconcile refuse the calls that change something and nothing else.
+use super::*;
+
+const GATE: &str = "schema = \"writfold-gate/1\"\nid = \"quick\"\nversion = 1\nclass = \"mechanical\"\nargv = [\"true\"]\ntimeout_seconds = 30\nscope = [\"inventory/**\"]\noutputs = []\n";
+
+const GATE_SCRIPT: &str = r#"{"prompt": "Run the quick gate.",
+ "turns": [
+  [{"call": {"tool": "kb", "kind": "kb", "subject": "gate run quick"}}],
+  ["done"]
+ ]}"#;
+
+fn gate_world(name: &str) -> TestResult<(PathBuf, String)> {
+    let (kb, run) = world(name)?;
+    std::fs::remove_file(kb.join(".writfold/guards/guidelines-first.toml"))?;
+    std::fs::remove_file(kb.join(".writfold/guards/look-it-up.toml"))?;
+    put(&kb.join(".writfold/gates/quick.toml"), GATE)?;
+    git(&kb, &["add", "-A"])?;
+    git(&kb, &["commit", "-q", "-m", "gate"])?;
+    put(&script_of(&kb), GATE_SCRIPT)?;
+    Ok((kb, run))
+}
+
+fn ledger_of(kb: &Path, run: &str) -> PathBuf {
+    kb.join(".git/writfold/attempts")
+        .join(format!("{run}.jsonl"))
+}
+
+#[test]
+fn a_gate_call_is_counted_by_core_and_a_kill_after_the_receipt_reconciles_on_resume() -> TestResult
+{
+    let (kb, run) = gate_world("attempts-kill")?;
+    let (said, code) = agent(&kb, &run, "s-att")?;
+    assert_eq!(code, 0, "{said}");
+    let ledger =
+        std::fs::read_to_string(ledger_of(&kb, &run)).map_err(|e| format!("{e}\n{said}"))?;
+    assert!(ledger.contains("\"by\":\"s-att:"), "{ledger}");
+    assert!(ledger.contains("\"closed\""), "{ledger}");
+    // The crash: the receipt is filed and the attempt closed, but the
+    // journal ends right after the call's intent, and Core's closing never
+    // reached the ledger.
+    let at = journal_of(&kb, "s-att");
+    let whole = std::fs::read_to_string(&at)?;
+    let cut = whole
+        .lines()
+        .position(|line| line.contains("\"intent\""))
+        .ok_or("no intent line")?;
+    let kept: Vec<&str> = whole.lines().take(cut + 1).collect();
+    std::fs::write(&at, kept.join("\n") + "\n")?;
+    let open: Vec<&str> = ledger
+        .lines()
+        .filter(|l| !l.contains("\"closed\""))
+        .collect();
+    std::fs::write(ledger_of(&kb, &run), open.join("\n") + "\n")?;
+    put(
+        &script_of(&kb),
+        r#"{"prompt": "Go on.", "turns": [["done"]]}"#,
+    )?;
+    let (said, code) = agent(&kb, &run, "s-att")?;
+    assert_eq!(code, 0, "{said}");
+    in_order(
+        &said,
+        &[
+            "resumed ",
+            "uncertain: call ",
+            "reconciled: call ",
+            "it is not run again",
+        ],
+    );
+    let after = std::fs::read_to_string(&at)?;
+    assert!(after.contains("\"reconciled\""), "{after}");
+    let gates: Vec<_> = std::fs::read_dir(kb.join(format!("runs/{run}/gates")))
+        .map(|d| d.flatten().collect())
+        .unwrap_or_default();
+    assert_eq!(gates.len(), 1, "the gate ran again: {gates:?}");
+    let healed = std::fs::read_to_string(ledger_of(&kb, &run))?;
+    assert!(healed.contains("\"reconciled\":true"), "{healed}");
+    Ok(())
+}
+
+const CHANGE_SCRIPT: &str = r#"{"prompt": "Set the default to 6.",
+ "turns": [
+  [{"call": {"tool": "read", "kind": "read", "subject": "src/config.rs"}}],
+  [{"call": {"tool": "edit", "kind": "write", "subject": "src/config.rs", "args": "{\"before\": \"DEFAULT_MS: u64 = 5\", \"after\": \"DEFAULT_MS: u64 = 6\"}"}}],
+  [{"call": {"tool": "kb", "kind": "kb", "subject": "find config"}}],
+  ["done"]
+ ]}"#;
+
+#[test]
+fn attempts_that_do_not_reconcile_refuse_what_changes_something_and_nothing_else() -> TestResult {
+    let (kb, run) = gate_world("attempts-held")?;
+    // An attempt this session began and nothing closed, with no receipt.
+    put(
+        &ledger_of(&kb, &run),
+        "{\"attempt\":\"quick-1\",\"gate\":\"quick\",\"repo\":\"r\",\"pid\":1,\"by\":\"s-held:9\",\"receipt\":\"runs/none/gates/quick-1.json\"}\n",
+    )?;
+    put(&script_of(&kb), CHANGE_SCRIPT)?;
+    let (said, _) = agent(&kb, &run, "s-held")?;
+    assert!(
+        said.contains("attempts do not reconcile: attempt quick-1 of gate quick"),
+        "{said}"
+    );
+    let config = std::fs::read_to_string(kb.join("src/config.rs"))?;
+    assert!(
+        config.contains("DEFAULT_MS: u64 = 5"),
+        "the edit ran\n{said}"
+    );
+    // Reads and read-only kb verbs ran.
+    let journal = std::fs::read_to_string(journal_of(&kb, "s-held"))?;
+    assert!(journal.contains("\"subject\":\"find config\""), "{journal}");
+    assert!(
+        journal.contains("\"subject\":\"src/config.rs\""),
+        "{journal}"
+    );
+    // Another session's open attempt does not hold this one.
+    put(
+        &ledger_of(&kb, &run),
+        "{\"attempt\":\"quick-1\",\"gate\":\"quick\",\"repo\":\"r\",\"pid\":1,\"by\":\"s-other:9\",\"receipt\":\"runs/none/gates/quick-1.json\"}\n",
+    )?;
+    let (said, _) = agent(&kb, &run, "s-free")?;
+    assert!(!said.contains("attempts do not reconcile"), "{said}");
+    let config = std::fs::read_to_string(kb.join("src/config.rs"))?;
+    assert!(config.contains("DEFAULT_MS: u64 = 6"), "{said}");
+    Ok(())
+}

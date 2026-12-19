@@ -73,7 +73,13 @@ pub(crate) fn journaled(
             io::Error::other("the session cannot start: no Git directory to keep its journal in")
         })?;
     let at = journal::path(&git_dir, session);
-    let (engine, first) = resume(&at, driver, out, lost_history(policy, session))?;
+    let (engine, first) = resume(
+        &at,
+        (&policy.ws, session),
+        driver,
+        out,
+        lost_history(policy, session),
+    )?;
     let file = journal::FileJournal::open(&at).map_err(io::Error::other)?;
     Ok((engine, first, file))
 }
@@ -94,6 +100,7 @@ fn lost_history(policy: &CorePolicy, session: &str) -> bool {
 /// and so is a missing one when the session's ledger shows it had history.
 fn resume(
     at: &Path,
+    (ws, session): (&writfold_kb::workspace::Workspace, &str),
     driver: &mut Driver,
     out: &mut impl Write,
     had_history: bool,
@@ -141,6 +148,14 @@ fn resume(
             out,
             "uncertain: call {} {tool} {subject} may have taken effect; it is not run again",
             call.0
+        )?;
+    }
+    for done in crate::attempts::reconcile(ws, session, &open) {
+        journal::append_reconciled(at, done.call, &done.receipt).map_err(io::Error::other)?;
+        writeln!(
+            out,
+            "reconciled: call {} filed {}; it is not run again",
+            done.call.0, done.receipt
         )?;
     }
     for event in writfold_harness::replay::close(&engine) {
