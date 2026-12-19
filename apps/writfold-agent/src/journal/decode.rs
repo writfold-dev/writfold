@@ -11,11 +11,12 @@ use writfold_harness::{
 };
 
 /// One journal line.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Line {
     Applied(Event),
     Intent {
         call: CallId,
+        agent: AgentId,
         tool: String,
         subject: String,
     },
@@ -271,6 +272,7 @@ pub fn line(raw: &str) -> Result<Line, String> {
     if let Some(intent) = value.get("intent") {
         return Ok(Line::Intent {
             call: CallId(number(intent, "call")?),
+            agent: agent(intent, "agent")?,
             tool: text(intent, "tool")?,
             subject: text(intent, "subject")?,
         });

@@ -1,5 +1,6 @@
 //! `read PATH [La-Lb]`: lines of a file in the work tree (#468), or of a
-//! retained result, `read result:<call> [La-Lb]` (#534). The reply is the
+//! retained result, `read result:<call> [La-Lb]` (#534), or of an agent's
+//! transcript, `read agent:<id> [La-Lb]` (#527), folded from the journal. The reply is the
 //! exact byte slice of the selected lines; what the result may claim is the
 //! proved `native::receipt::cover` over the proved `extent`, so a reply
 //! that is not exactly those bytes (a file that is not UTF-8, for one)
@@ -21,7 +22,7 @@ mod pins;
 mod tests;
 
 use super::failed;
-use super::retain::{Retained, call_of};
+use super::retain::{Retained, agent_of, call_of};
 pub use pins::Pins;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -85,6 +86,15 @@ struct Loaded {
 
 impl Read {
     fn load(&self, call: &Call) -> Result<Loaded, String> {
+        if let Some(agent) = agent_of(&call.subject) {
+            return match self.retained.transcript(agent) {
+                Ok(bytes) => Ok(Loaded { bytes, file: None }),
+                Err(why) => Err(format!(
+                    "refused: {} cannot be read: {why}; next: read the child's report, or search the session's results",
+                    call.subject
+                )),
+            };
+        }
         if let Some(id) = call_of(&call.subject) {
             return (self.retained.get(id).map(|bytes| Loaded { bytes, file: None })).ok_or_else(
                 || {

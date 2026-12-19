@@ -13,6 +13,14 @@ pub const RETAIN: usize = 8 * 1024 * 1024;
 #[derive(Clone, Debug, Default)]
 pub struct Retained {
     pub dir: Option<PathBuf>,
+    /// The session's journal, which `read agent:<id>` reads a transcript from.
+    pub journal: Option<PathBuf>,
+}
+
+/// `agent:3` names agent 3's transcript.
+pub fn agent_of(subject: &str) -> Option<writfold_harness::id::AgentId> {
+    let id = subject.strip_prefix("agent:")?;
+    id.parse().ok().map(writfold_harness::id::AgentId)
 }
 
 /// `result:7` names call 7's retained result.
@@ -26,6 +34,7 @@ impl Retained {
     pub fn in_git_dir(git_dir: &std::path::Path, session: &str) -> Self {
         Self {
             dir: Some(git_dir.join("writfold").join("results").join(session)),
+            journal: Some(crate::journal::path(git_dir, session)),
         }
     }
 
@@ -36,6 +45,18 @@ impl Retained {
         };
         std::fs::create_dir_all(dir).is_ok()
             && std::fs::write(dir.join(call.0.to_string()), bytes).is_ok()
+    }
+
+    /// An agent's transcript, folded from the session's journal as it is now.
+    /// `Err` says why there is none.
+    pub fn transcript(&self, agent: writfold_harness::id::AgentId) -> Result<Vec<u8>, String> {
+        let Some(at) = &self.journal else {
+            return Err("this session keeps no journal".to_owned());
+        };
+        let read = crate::journal::read(at)?.ok_or("this session has no journal yet")?;
+        crate::journal::transcript::of(&read.rows, agent)
+            .map(String::into_bytes)
+            .ok_or_else(|| format!("the journal holds nothing of agent:{}", agent.0))
     }
 
     /// What was kept for `call`.
