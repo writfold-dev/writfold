@@ -258,6 +258,7 @@ pub fn hints(held: Held) -> Vec<Hint> {
             let mut out = Vec::new();
             if rows {
                 out.push(hint(&[Pressed::Pick(Key::Down)], "↓ agents"));
+                out.push(hint(&[Pressed::Pick(Key::Jump)], "ctrl+t child"));
             }
             if working {
                 out.push(hint(&[Pressed::Interrupt], "esc interrupt"));
@@ -297,6 +298,7 @@ pub fn hints(held: Held) -> Vec<Hint> {
         Held::Open => vec![
             hint(&[Pressed::Scroll], "↑↓ scroll"),
             hint(&[Pressed::Pick(Key::Tab)], "tab next agent"),
+            hint(&[Pressed::Pick(Key::Jump)], "ctrl+t next child"),
             hint(&[Pressed::Pick(Key::Mail)], "m mail"),
             hint(&[Pressed::Pick(Key::Stop)], "x stop"),
             hint(&[Pressed::Pick(Key::Esc)], "esc back"),

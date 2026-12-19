@@ -2,14 +2,14 @@
 == status (2 rows)
  |╭─ fable-5.2 · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱ · 3 agents                   s-20261218
  :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmfffffffffdddddddd                   ffffffffff
- |╰─ » waiting on 2 spawns · 19.4k tokens · ↓ agents · esc interrupt · ctrl+o output
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ » waiting on 2 spawns · 19.4k tokens · ↓ agents · ctrl+t child · esc interrupt · ctrl+o output
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 80
 == status (2 rows)
  |╭─ fable-5.2 · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱ · 3 agents
  :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmfffffffffdddddddd
- |╰─ » waiting on 2 spawns · 19.4k tokens · ↓ agents · esc interrupt
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddddddd
+ |╰─ » waiting on 2 spawns · 19.4k tokens · ↓ agents · ctrl+t child
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddd
 ######## 60
 == status (2 rows)
  |╭─ fable-5.2 · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱
@@ -20,5 +20,5 @@
 == status (2 rows)
  |+- fable-5.2 - fix/timeout-default - auto - ctx 18% ##...... - 3 agents                   s-20261218
  :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmfffffffffdddddddd                   ffffffffff
- |+- > waiting on 2 spawns - 19.4k tokens - down agents - esc interrupt - ctrl+o output
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddd
+ |+- > waiting on 2 spawns - 19.4k tokens - down agents - ctrl+t child - esc interrupt - ctrl+o output
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

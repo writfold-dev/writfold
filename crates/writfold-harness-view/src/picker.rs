@@ -40,6 +40,9 @@ pub enum Key {
     Click(AgentId),
     /// The next agent, in an opened view.
     Tab,
+    /// Ctrl+T: open a child's live transcript from anywhere, or move to
+    /// the next child when one is open. Esc comes back.
+    Jump,
     /// `m`, in the list and in an opened view: one line of mail for the
     /// focused child. Typing the line is the edge's; the picker holds who
     /// it is for.
@@ -63,7 +66,7 @@ pub enum Action {
 pub fn after(mode: Mode, key: Key) -> Mode {
     match (mode, key) {
         (Mode::Off, Key::Down) => Mode::List,
-        (Mode::List, Key::Enter) => Mode::Open,
+        (Mode::List, Key::Enter) | (Mode::Off | Mode::List, Key::Jump) => Mode::Open,
         (Mode::List | Mode::Open, Key::Esc) => Mode::Off,
         (current, _) => current,
     }
@@ -156,6 +159,15 @@ impl Picker {
             (Mode::Off, Key::Down) => {
                 // Start on the first child: the root is the prompt's agent.
                 self.focus = roster.get(1).or(roster.first()).copied();
+            }
+            (Mode::Off, Key::Jump) => {
+                self.focus = roster.get(1).or(roster.first()).copied();
+            }
+            (Mode::Open, Key::Jump) => {
+                // The next child; the root is only reached by Esc.
+                let next = at.map_or(1, |at| at.saturating_add(1));
+                let next = if next >= roster.len() { 1 } else { next };
+                self.focus = roster.get(next).or(roster.first()).copied();
             }
             (Mode::List, Key::Up) => self.focus = step(-1),
             (Mode::List, Key::Down) => self.focus = step(1),

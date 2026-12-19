@@ -203,6 +203,22 @@ fn down_on_an_empty_prompt_enters_the_picker_only_while_rows_show() {
 }
 
 #[test]
+fn ctrl_t_opens_a_child_from_the_prompt_only_while_rows_are_shown() {
+    use writfold_harness_view::picker::Key as Pick;
+    let shared = std::sync::Arc::new(super::pick::Shared::default());
+    let mut reader = Reader::new(shared.clone());
+    // No rows: Ctrl+T is an ordinary key for the editor.
+    assert!(matches!(
+        &reader.read(ctrl_key('t'))[..],
+        [Input::Draft { .. }]
+    ));
+    shared.set_rows(true);
+    assert_eq!(reader.read(ctrl_key('t')), vec![Input::Pick(Pick::Jump)]);
+    assert_eq!(reader.read(ctrl_key('t')), vec![Input::Pick(Pick::Jump)]);
+    assert_eq!(reader.read(key(KeyCode::Esc)), vec![Input::Pick(Pick::Esc)]);
+}
+
+#[test]
 fn the_reader_leaves_the_picker_when_the_loop_closes_it() {
     use writfold_harness_view::picker::Key as Pick;
     let shared = std::sync::Arc::new(super::pick::Shared::default());
@@ -232,6 +248,7 @@ fn pressed(what: Pressed) -> Key {
         Pressed::Pick(PickKey::Enter) => key(KeyCode::Enter),
         Pressed::Pick(PickKey::Esc) => key(KeyCode::Esc),
         Pressed::Pick(PickKey::Tab) => key(KeyCode::Tab),
+        Pressed::Pick(PickKey::Jump) => ctrl_key('t'),
         Pressed::Pick(PickKey::Stop) => key(KeyCode::Char('x')),
         Pressed::Confirm => key(KeyCode::Char('y')),
         Pressed::Decline => key(KeyCode::Char('n')),

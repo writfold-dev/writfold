@@ -1,0 +1,57 @@
+######## 100
+== scrollback (2 rows)
+B|❯ go
+ :ddSS
+ |
+== live (3 rows)
+ |● spawning
+ :aa
+ |  ● main          writing
+ :aaggSSSS          ddddddd
+ |    ○ tester      Run(cargo test -p harbor timeout) · 3.2k tokens
+ :aa  ffmmmmmm      dddddddddddddddddddddddddddddddddfffddddddddddd
+== pager (3 rows)
+B|❯ go
+ :ddSS
+ |● spawning
+ :aa
+ |tester │ ● Run(cargo test -p harbor timeout)
+ :fffffffffmmSSS
+######## 60
+== scrollback (2 rows)
+B|❯ go
+ :ddSS
+ |
+== live (3 rows)
+ |● spawning
+ :aa
+ |  ● main          writing
+ :aaggSSSS          ddddddd
+ |    ○ tester      Run(cargo test -p harbor timeout)
+ :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd
+== pager (3 rows)
+B|❯ go
+ :ddSS
+ |● spawning
+ :aa
+ |tester │ ● Run(cargo test -p harbor timeout)
+ :fffffffffmmSSS
+######## ascii
+== scrollback (2 rows)
+B|> go
+ :ddSS
+ |
+== live (3 rows)
+ |* spawning
+ :aa
+ |  * main          writing
+ :aaggSSSS          ddddddd
+ |    o tester      Run(cargo test -p harbor timeout) - 3.2k tokens
+ :aa  ffmmmmmm      dddddddddddddddddddddddddddddddddfffddddddddddd
+== pager (3 rows)
+B|> go
+ :ddSS
+ |* spawning
+ :aa
+ |tester | * Run(cargo test -p harbor timeout)
+ :fffffffffmmSSS

@@ -148,7 +148,7 @@ fn the_second_line_drops_whole_hints_from_the_right() {
     let line = second("writing", false, &all, room(200));
     assert_eq!(
         line.text,
-        "╰─ » writing · ↓ agents · esc interrupt · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode"
+        "╰─ » writing · ↓ agents · ctrl+t child · esc interrupt · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode"
     );
     for width in 12..120 {
         let line = second("writing", false, &all, room(width));

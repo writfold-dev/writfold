@@ -208,6 +208,9 @@ impl Reader {
             },
             Mode::Off => {
                 let enters = key.code == KeyCode::Down && key.modifiers.is_empty();
+                if ctrl(key, 't') && self.shared.rows() {
+                    return Some(self.pick(Some(PickKey::Jump)));
+                }
                 (enters && self.draft.on_last_row() && self.shared.rows())
                     .then(|| self.pick(Some(PickKey::Down)))
             }

@@ -127,6 +127,9 @@ pub fn list(key: &KeyEvent) -> Option<Key> {
     if ctrl(key).is_some_and(|letter| letter == 'c') {
         return Some(Key::Esc);
     }
+    if ctrl(key).is_some_and(|letter| letter == 't') {
+        return Some(Key::Jump);
+    }
     match key.code {
         KeyCode::Up | KeyCode::Char('k') => Some(Key::Up),
         KeyCode::Down | KeyCode::Char('j') => Some(Key::Down),
@@ -155,6 +158,7 @@ pub fn open(key: &KeyEvent) -> Option<Key> {
         (None, KeyCode::Char('m')) => Some(Key::Mail),
         (Some('c'), _) | (None, KeyCode::Esc | KeyCode::Char('q')) => Some(Key::Esc),
         (None, KeyCode::Tab) => Some(Key::Tab),
+        (Some('t'), _) => Some(Key::Jump),
         _ => None,
     }
 }
