@@ -1,0 +1,267 @@
+------------------------------ MODULE HarnessAsk ------------------------------
+(***************************************************************************)
+(* The operator queue of the harness (#545; RFC                            *)
+(* docs/rfcs/2026-12-18-operator-decisions.md, "Protocol model").          *)
+(*                                                                         *)
+(* Two agents, each with one question and one permission request (four     *)
+(* requests: 1 and 3 are questions, 2 and 4 permission requests, owned by  *)
+(* agents 1 and 2). A request is raised by its agent, waits in one queue   *)
+(* and is shown in one box: the request in front. The operator answers     *)
+(* only the request shown (once, for the session, or by refusing or        *)
+(* dismissing it); an answer is a message that names its request and may   *)
+(* arrive late or twice. An answer is applied only if it names the request *)
+(* in front. A permission request is raised only for a call the pre-tool   *)
+(* site asked about: a call a rule denied is refused without a box. An     *)
+(* approval names one call and is spent by one dispatch. An agent may be   *)
+(* stopped while its request waits: its requests are withdrawn. The        *)
+(* session may crash and resume: what was open or queued is closed,        *)
+(* never shown again, and no session approval is in force after resume.   *)
+(*                                                                         *)
+(* Mutants (each must fail): ShowAll (every queued request is shown),      *)
+(* AnswerByPlace (an answer goes to whatever is in front when it arrives), *)
+(* Preempt (a new request goes to the front), ReuseApproval (an approval   *)
+(* is not spent), AskOnDeny (a denied call asks the operator and an        *)
+(* approval dispatches it), KeepOnStop (a stopped agent's requests stay),  *)
+(* ReopenOnResume (resume shows the queue again), KeepOnResume (resume     *)
+(* keeps the session approval).                                            *)
+(* Probes (each must report a violation: the state is reachable):          *)
+(* LateAnswer, StopWhileOpen, SessionApproved, ClosedByResume.             *)
+(***************************************************************************)
+EXTENDS Naturals, Sequences, FiniteSets
+
+CONSTANTS MaxCrashes, MaxDispatch, MaxReplays, MaxNet,
+          ShowAll, AnswerByPlace, Preempt, ReuseApproval, AskOnDeny, KeepOnStop,
+          ReopenOnResume, KeepOnResume
+
+Reqs == 1..4
+Agents == {1, 2}
+Owner(r) == (r + 1) \div 2
+IsPerm(r) == r % 2 = 0
+Verdicts == {"once", "session", "refuse"}
+Approves(v) == v \in {"once", "session"}
+Final == {"answered", "refused", "withdrawn", "closed"}
+
+VARIABLES
+  up,         \* the session is running (FALSE between a crash and its resume)
+  rstate,     \* per request: "idle", "queued", "answered", "refused", "withdrawn", "closed"
+  queue,      \* the requests waiting for the operator, in order; the head is shown
+  net,        \* answers on their way: records [id, v]
+  last,       \* the answer delivered last (a late duplicate of it may arrive), or none
+  ended,      \* per agent: its turn ended
+  cstate,     \* per agent: its permission call: "none", "waiting", "approved", "dispatched", "refused"
+  denied,     \* per agent: a rule denied its call
+  approval,   \* per agent: an approval of its call is held
+  disp,       \* per agent: how often its call was dispatched
+  session,    \* a session approval is in force
+  closedSet,  \* ghost: requests open, queued or answered at some crash
+  misapplied, \* ghost: an answer was applied to a request it did not name
+  staleDropped, withdrewOpen, closedByResume, \* ghost, for the probes
+  crashes, replays
+
+vars == <<up, rstate, queue, net, last, ended, cstate, denied, approval, disp, session,
+          closedSet, misapplied, staleDropped, withdrewOpen, closedByResume,
+          crashes, replays>>
+
+NoAnswer == [id |-> 0, v |-> "none"]
+Range(s) == {s[i] : i \in DOMAIN s}
+Shown == IF queue = <<>> THEN {} ELSE IF ShowAll THEN Range(queue) ELSE {Head(queue)}
+
+TypeOK ==
+  /\ up \in BOOLEAN
+  /\ rstate \in [Reqs -> {"idle", "queued"} \cup Final]
+  /\ queue \in Seq(Reqs)
+  /\ net \subseteq [id : Reqs, v : Verdicts]
+  /\ last \in [id : Reqs \cup {0}, v : Verdicts \cup {"none"}]
+  /\ ended \in [Agents -> BOOLEAN]
+  /\ cstate \in [Agents -> {"none", "waiting", "approved", "dispatched", "refused"}]
+  /\ disp \in [Agents -> 0..MaxDispatch]
+
+Init ==
+  /\ up = TRUE
+  /\ rstate = [r \in Reqs |-> "idle"]
+  /\ queue = <<>>
+  /\ net = {} /\ last = NoAnswer
+  /\ ended = [a \in Agents |-> FALSE]
+  /\ cstate = [a \in Agents |-> "none"]
+  /\ denied = [a \in Agents |-> FALSE]
+  /\ approval = [a \in Agents |-> FALSE]
+  /\ disp = [a \in Agents |-> 0]
+  /\ session = FALSE
+  /\ closedSet = {}
+  /\ misapplied = FALSE /\ staleDropped = FALSE /\ withdrewOpen = FALSE
+  /\ closedByResume = FALSE
+  /\ crashes = 0 /\ replays = 0
+
+Enqueue(r) == IF Preempt THEN <<r>> \o queue ELSE Append(queue, r)
+
+(* An agent raises a question. *)
+RaiseQuestion(r) ==
+  /\ up /\ ~IsPerm(r) /\ rstate[r] = "idle" /\ ~ended[Owner(r)]
+  /\ rstate' = [rstate EXCEPT ![r] = "queued"]
+  /\ queue' = Enqueue(r)
+  /\ UNCHANGED <<up, net, last, ended, cstate, denied, approval, disp, session, closedSet,
+                 misapplied, staleDropped, withdrewOpen, closedByResume, crashes, replays>>
+
+(* An agent's call reaches the pre-tool site: it asks (a permission        *)
+(* request is raised) or a rule denies it (no box).                        *)
+RaisePermission(r, verdict) ==
+  LET a == Owner(r) IN
+  /\ up /\ IsPerm(r) /\ rstate[r] = "idle" /\ ~ended[a]
+  /\ denied' = [denied EXCEPT ![a] = (verdict = "deny")]
+  /\ IF verdict = "ask" \/ AskOnDeny
+       THEN /\ rstate' = [rstate EXCEPT ![r] = "queued"]
+            /\ queue' = Enqueue(r)
+            /\ cstate' = [cstate EXCEPT ![a] = "waiting"]
+       ELSE /\ rstate' = [rstate EXCEPT ![r] = "refused"]
+            /\ queue' = queue
+            /\ cstate' = [cstate EXCEPT ![a] = "refused"]
+  /\ UNCHANGED <<up, net, last, ended, approval, disp, session, closedSet, misapplied,
+                 staleDropped, withdrewOpen, closedByResume, crashes, replays>>
+
+(* The operator answers the request shown. *)
+Answer(r, v) ==
+  /\ up /\ r \in Shown /\ [id |-> r, v |-> v] \notin net /\ Cardinality(net) < MaxNet
+  /\ net' = net \cup {[id |-> r, v |-> v]}
+  /\ UNCHANGED <<up, rstate, queue, last, ended, cstate, denied, approval, disp, session,
+                 closedSet, misapplied, staleDropped, withdrewOpen, closedByResume,
+                 crashes, replays>>
+
+(* A late duplicate of an answer that was already delivered. *)
+Replay ==
+  /\ up /\ last # NoAnswer /\ last \notin net /\ replays < MaxReplays /\ Cardinality(net) < MaxNet
+  /\ net' = net \cup {last}
+  /\ replays' = replays + 1
+  /\ UNCHANGED <<up, rstate, queue, last, ended, cstate, denied, approval, disp, session,
+                 closedSet, misapplied, staleDropped, withdrewOpen, closedByResume, crashes>>
+
+(* An answer arrives. It is applied only if it names the request in front. *)
+Deliver(m) ==
+  /\ up /\ m \in net
+  /\ net' = net \ {m}
+  /\ last' = m
+  /\ IF queue # <<>> /\ (AnswerByPlace \/ m.id = Head(queue))
+       THEN LET h == Head(queue) a == Owner(h) IN
+            /\ queue' = Tail(queue)
+            /\ rstate' = [rstate EXCEPT ![h] = IF Approves(m.v) THEN "answered" ELSE "refused"]
+            /\ misapplied' = (misapplied \/ m.id # h)
+            /\ IF IsPerm(h) /\ cstate[a] = "waiting"
+                 THEN IF Approves(m.v)
+                        THEN /\ cstate' = [cstate EXCEPT ![a] = "approved"]
+                             /\ approval' = [approval EXCEPT ![a] = TRUE]
+                             /\ session' = (session \/ m.v = "session")
+                        ELSE /\ cstate' = [cstate EXCEPT ![a] = "refused"]
+                             /\ UNCHANGED <<approval, session>>
+                 ELSE UNCHANGED <<cstate, approval, session>>
+            /\ UNCHANGED staleDropped
+       ELSE /\ staleDropped' = TRUE
+            /\ UNCHANGED <<queue, rstate, cstate, approval, session, misapplied>>
+  /\ UNCHANGED <<up, ended, denied, disp, closedSet, withdrewOpen, closedByResume,
+                 crashes, replays>>
+
+(* An approved call is dispatched; the approval is spent. *)
+Dispatch(a) ==
+  /\ up /\ approval[a] /\ ~ended[a] /\ disp[a] < MaxDispatch
+  /\ disp' = [disp EXCEPT ![a] = @ + 1]
+  /\ approval' = [approval EXCEPT ![a] = IF ReuseApproval THEN TRUE ELSE FALSE]
+  /\ cstate' = [cstate EXCEPT ![a] = "dispatched"]
+  /\ UNCHANGED <<up, rstate, queue, net, last, ended, denied, session, closedSet, misapplied,
+                 staleDropped, withdrewOpen, closedByResume, crashes, replays>>
+
+(* An agent's turn ends (the operator stops it, or it finishes). *)
+Stop(a) ==
+  /\ up /\ ~ended[a]
+  /\ ended' = [ended EXCEPT ![a] = TRUE]
+  /\ IF KeepOnStop
+       THEN /\ queue' = queue
+            /\ rstate' = rstate
+            /\ withdrewOpen' = withdrewOpen
+       ELSE /\ queue' = SelectSeq(queue, LAMBDA r : Owner(r) # a)
+            /\ rstate' = [r \in Reqs |->
+                 IF rstate[r] = "queued" /\ Owner(r) = a THEN "withdrawn" ELSE rstate[r]]
+            /\ withdrewOpen' = (withdrewOpen \/ (queue # <<>> /\ Owner(Head(queue)) = a))
+  /\ approval' = [approval EXCEPT ![a] = FALSE]
+  /\ cstate' = [cstate EXCEPT ![a] = IF @ \in {"waiting", "approved"} THEN "refused" ELSE @]
+  /\ UNCHANGED <<up, net, last, denied, disp, session, closedSet, misapplied, staleDropped,
+                 closedByResume, crashes, replays>>
+
+(* The session crashes: everything it held in memory is gone. Answers in   *)
+(* flight may still arrive after the resume.                               *)
+Crash ==
+  /\ up /\ crashes < MaxCrashes
+  /\ up' = FALSE
+  /\ crashes' = crashes + 1
+  /\ closedSet' = closedSet \cup {r \in Reqs : rstate[r] \in {"queued", "answered", "refused"}}
+  /\ UNCHANGED <<rstate, queue, net, last, ended, cstate, denied, approval, disp, session,
+                 misapplied, staleDropped, withdrewOpen, closedByResume, replays>>
+
+(* The session resumes from its journal: a request that was open or        *)
+(* queued is closed and never shown again; no approval is in force.        *)
+Resume ==
+  /\ ~up
+  /\ up' = TRUE
+  /\ IF ReopenOnResume
+       THEN /\ queue' = queue
+            /\ rstate' = rstate
+            /\ closedByResume' = closedByResume
+       ELSE /\ queue' = <<>>
+            /\ rstate' = [r \in Reqs |-> IF rstate[r] = "queued" THEN "closed" ELSE rstate[r]]
+            /\ closedByResume' = (closedByResume \/ queue # <<>>)
+  /\ session' = IF KeepOnResume THEN session ELSE FALSE
+  /\ approval' = [a \in Agents |-> FALSE]
+  /\ cstate' = [a \in Agents |-> IF cstate[a] \in {"waiting", "approved"}
+                                   /\ ~ReopenOnResume THEN "refused" ELSE cstate[a]]
+  /\ UNCHANGED <<net, last, ended, denied, disp, closedSet, misapplied, staleDropped,
+                 withdrewOpen, crashes, replays>>
+
+Next ==
+  \/ \E r \in Reqs : RaiseQuestion(r)
+  \/ \E r \in Reqs, vd \in {"ask", "deny"} : RaisePermission(r, vd)
+  \/ \E r \in Reqs, v \in Verdicts : Answer(r, v)
+  \/ Replay
+  \/ \E m \in net : Deliver(m)
+  \/ \E a \in Agents : Dispatch(a)
+  \/ \E a \in Agents : Stop(a)
+  \/ Crash
+  \/ Resume
+
+Spec == Init /\ [][Next]_vars
+
+\* The operator keeps answering: the request in front is answered and delivered, a
+\* resume happens, an approved call is dispatched.
+Fair ==
+  /\ WF_vars(queue # <<>> /\ (\E v \in Verdicts : Answer(Head(queue), v)))
+  /\ WF_vars(\E m \in net : Deliver(m))
+  /\ WF_vars(Resume)
+LiveSpec == Spec /\ Fair
+
+(* ------------------------------ Invariants ------------------------------ *)
+
+OneBox == Cardinality(Shown) <= 1
+
+AnswerIsFront == ~misapplied
+
+\* The request in front changes only by its answer or its agent's end.
+FrontStable ==
+  [][ (queue # <<>> /\ queue' # <<>> /\ Head(queue') # Head(queue))
+        => (rstate'[Head(queue)] \in {"answered", "refused"}
+            \/ (rstate'[Head(queue)] = "withdrawn" /\ ended'[Owner(Head(queue))])) ]_vars
+
+ApprovalOnce == \A a \in Agents : disp[a] <= 1
+
+DenyStays == \A a \in Agents : denied[a] => disp[a] = 0
+
+NoOrphanBox == \A r \in Range(queue) : ~ended[Owner(r)]
+
+NeverReasked == up => (Range(queue) \cap closedSet = {})
+
+ResumeHoldsNothing == [][ (~up /\ up') => ~session' ]_vars
+
+\* If the operator keeps answering, every request is answered or withdrawn.
+AllSettled == \A r \in Reqs : (rstate[r] = "queued") ~> (rstate[r] \in Final)
+
+(* ------------------------------ Probes ---------------------------------- *)
+NoLateAnswer == ~staleDropped
+NoStopWhileOpen == ~withdrewOpen
+NoSessionApproval == ~session
+NoClosedByResume == ~closedByResume
+================================================================================
