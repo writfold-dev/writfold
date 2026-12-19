@@ -1,0 +1,122 @@
+//! `edit PATH {"create": "…"}` (#535): a new file. Whether it may be made
+//! is the proved `native::splice::batch::create`: only where nothing is,
+//! never over a file, and its bytes are exactly the text; no read is owed.
+//! The host's part, tested: the path stays in the work tree and out of the
+//! reserved places (the proved `native::run::attribute`), the parent
+//! directories are made, and the file appears whole or not at all (written
+//! to a temporary file beside it, then linked into place, which refuses a
+//! name that is taken).
+use super::{Edit, digest, hex};
+use crate::tools::{failed, landed};
+use std::io::Write;
+use std::path::{Component, Path};
+use writfold_core::native::run::{Attribution, attribute};
+use writfold_core::native::splice::batch::{Made, create};
+use writfold_harness::tool::{Call, Coverage, Outcome, Receipt, Status};
+
+/// Write `bytes` beside `file`, then link them in under its name: the name
+/// is never replaced, and a crash leaves no file or the whole one.
+fn publish_new(file: &Path, bytes: &[u8]) -> Result<(), String> {
+    let dir = file.parent().ok_or("no parent directory")?;
+    let name = file.file_name().ok_or("no file name")?.to_string_lossy();
+    let temp = dir.join(format!(".{name}.writfold-edit-{}", std::process::id()));
+    let result = (|| {
+        let mut out = std::fs::File::create_new(&temp)?;
+        out.write_all(bytes)?;
+        out.sync_all()?;
+        std::fs::hard_link(&temp, file)
+    })();
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "best-effort cleanup of the temporary name; the outcome is reported"
+    )]
+    let _ = std::fs::remove_file(&temp);
+    result.map_err(|why| why.to_string())?;
+    std::fs::File::open(dir)
+        .and_then(|dir| dir.sync_all())
+        .map_err(|why| why.to_string())
+}
+
+impl Edit {
+    /// Where a new file at `subject` goes: inside the work tree, with no
+    /// way out through `..` or a link, and not in a reserved place.
+    fn new_place(&self, subject: &str) -> Result<std::path::PathBuf, String> {
+        let relative = Path::new(subject);
+        let plain = relative
+            .components()
+            .all(|part| matches!(part, Component::Normal(_) | Component::CurDir));
+        if !plain || subject.is_empty() {
+            return Err(format!(
+                "refused: {subject} is not a path inside the work tree (no `..`, no absolute path)"
+            ));
+        }
+        let tree = std::fs::canonicalize(&self.tree).map_err(|why| why.to_string())?;
+        let kb = std::fs::canonicalize(&self.kb).unwrap_or_else(|_| self.kb.clone());
+        if attribute(&[landed(relative, &tree, &kb)], true, true) == Attribution::Violation {
+            return Err(format!(
+                "refused: {subject} is in a reserved place (.git, .writfold/ or the KB) that no tool writes; policy and KB records change through `kb` verbs or a person"
+            ));
+        }
+        let target = tree.join(relative);
+        let mut ancestor = target.parent();
+        while let Some(dir) = ancestor.filter(|dir| !dir.exists()) {
+            ancestor = dir.parent();
+        }
+        let inside = ancestor
+            .and_then(|dir| std::fs::canonicalize(dir).ok())
+            .is_some_and(|dir| dir.starts_with(&tree));
+        if inside {
+            Ok(target)
+        } else {
+            Err(format!("refused: {subject} would leave the work tree"))
+        }
+    }
+
+    /// Make the file `call.subject` with `text`.
+    pub(super) fn create(&self, call: &Call, text: &str) -> Outcome {
+        let target = match self.new_place(&call.subject) {
+            Ok(target) => target,
+            Err(why) => return failed(why),
+        };
+        let present = target.symlink_metadata().is_ok();
+        let bytes = match create(present, text.as_bytes()) {
+            Made::Created(bytes) => bytes,
+            Made::Exists => {
+                return failed(format!(
+                    "refused: {} already exists and a create never overwrites; next: read {}",
+                    call.subject, call.subject
+                ));
+            }
+        };
+        let made = target
+            .parent()
+            .map_or(Ok(()), std::fs::create_dir_all)
+            .map_err(|why| why.to_string())
+            .and_then(|()| publish_new(&target, &bytes));
+        if let Err(why) = made {
+            return failed(format!("{}: not created: {why}", call.subject));
+        }
+        let new = digest(&bytes);
+        if let Ok(canonical) = std::fs::canonicalize(&target) {
+            // The session wrote every byte: it knows them all.
+            self.seen
+                .wrote(&canonical, new.clone(), vec![1; bytes.len()]);
+        }
+        let rows = bytes.iter().filter(|byte| **byte == b'\n').count();
+        Outcome {
+            status: Status::Ok,
+            text: format!(
+                "created {} ({} bytes, {rows} lines)\nsha256 {}\n",
+                call.subject,
+                bytes.len(),
+                hex(&new)
+            ),
+            receipt: Receipt {
+                record: None,
+                source: Some(format!("{}@worktree#L1-L{}", call.subject, rows.max(1))),
+                coverage: Coverage::Unknown,
+                lines: None,
+            },
+        }
+    }
+}

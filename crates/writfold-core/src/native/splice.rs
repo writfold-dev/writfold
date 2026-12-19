@@ -15,6 +15,9 @@
 //!   file's present digest (both non-empty) and present write generation,
 //!   so an earlier read cannot be replayed after a write, even one that
 //!   restored the same bytes.
+//!
+//! Several replacements as one edit, and a new file (#535), are in
+//! [`batch`].
 use crate::bytes;
 use alloc::vec::Vec;
 
@@ -33,6 +36,11 @@ pub enum Balk {
     Absent,
     /// `before` occurs more than once.
     Ambiguous,
+    /// `before` occurs once but not wholly within the bytes this session
+    /// read (#535).
+    Outside,
+    /// A batch with no replacement in it (#535).
+    Nothing,
 }
 
 /// Where `before` occurs.
@@ -143,6 +151,8 @@ pub fn apply(
         }
     }
 }
+
+pub mod batch;
 
 #[cfg(test)]
 mod tests;

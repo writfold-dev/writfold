@@ -1,8 +1,11 @@
-//! What this session has read and written, per file (#455): the facts the
-//! proved `native::splice::apply` is given. A read counts once its result
-//! was recorded at the post-tool site; until then it is pending. Every
-//! write this session makes moves the file's write generation, so a read
-//! from before it can never be replayed, even onto restored bytes.
+//! What this session has read and written, per file (#455, #535): the
+//! facts the proved `native::splice::batch::apply_all` is given. A read
+//! counts once its result was recorded at the post-tool site; until then
+//! it is pending. It licenses the bytes it returned (one flag a byte,
+//! unioned over reads of the same bytes): a partial read licenses only its
+//! lines. Every write this session makes moves the file's write
+//! generation, so a read from before it can never be replayed, even onto
+//! restored bytes; the bytes this session wrote are known to it.
 //! Tested-only bookkeeping: the decision is the kernel's.
 use sha2::{Digest, Sha256};
 use std::cell::RefCell;
@@ -16,12 +19,31 @@ pub fn digest(bytes: &[u8]) -> Vec<u8> {
     Sha256::digest(bytes).to_vec()
 }
 
+/// One read that returned: the file and its digest, the file's size, and
+/// the bytes the read returned.
+#[derive(Debug)]
+struct Returned {
+    file: PathBuf,
+    digest: Vec<u8>,
+    size: usize,
+    bytes: std::ops::Range<usize>,
+}
+
+/// What a session knows of one file at a digest and write generation: the
+/// flags (`1` returned to the session) the kernel is given.
+#[derive(Clone, Debug)]
+pub struct Known {
+    pub digest: Vec<u8>,
+    pub generation: u64,
+    pub flags: Vec<u8>,
+}
+
 #[derive(Debug, Default)]
 struct State {
-    /// Reads that returned and are not recorded yet: the file and its digest.
-    pending: BTreeMap<CallId, (PathBuf, Vec<u8>)>,
-    /// The digest and generation of each file's last recorded read.
-    read: BTreeMap<PathBuf, (Vec<u8>, u64)>,
+    /// Reads that returned and are not recorded yet.
+    pending: BTreeMap<CallId, Returned>,
+    /// What each file's recorded reads and this session's writes cover.
+    read: BTreeMap<PathBuf, Known>,
     /// How many writes this session made to each file.
     generation: BTreeMap<PathBuf, u64>,
 }
@@ -31,26 +53,65 @@ struct State {
 pub struct Seen(Rc<RefCell<State>>);
 
 impl Seen {
-    /// A read of `file` at `digest` returned for `call`.
-    pub fn returned(&self, call: CallId, file: &Path, digest: Vec<u8>) {
+    /// A read of `file` (of `size` bytes, at `digest`) returned `bytes` for `call`.
+    pub fn returned(
+        &self,
+        call: CallId,
+        file: &Path,
+        digest: Vec<u8>,
+        size: usize,
+        bytes: std::ops::Range<usize>,
+    ) {
         if let Ok(mut state) = self.0.try_borrow_mut() {
-            state.pending.insert(call, (file.to_path_buf(), digest));
+            let file = file.to_path_buf();
+            state.pending.insert(
+                call,
+                Returned {
+                    file,
+                    digest,
+                    size,
+                    bytes,
+                },
+            );
         }
     }
 
     /// `call`'s result was recorded: if it was a read, the session has seen
-    /// the file at that digest and its present generation.
+    /// those bytes of the file at that digest and its present generation. A
+    /// read of the same bytes adds to what was seen; a read of other bytes
+    /// replaces it.
     pub fn recorded(&self, call: CallId) {
-        if let Ok(mut state) = self.0.try_borrow_mut()
-            && let Some((file, digest)) = state.pending.remove(&call)
-        {
-            let generation = state.generation.get(&file).copied().unwrap_or(0);
-            state.read.insert(file, (digest, generation));
+        let Ok(mut state) = self.0.try_borrow_mut() else {
+            return;
+        };
+        let Some(read) = state.pending.remove(&call) else {
+            return;
+        };
+        let generation = state.generation.get(&read.file).copied().unwrap_or(0);
+        let same = state
+            .read
+            .get(&read.file)
+            .is_some_and(|known| known.digest == read.digest && known.generation == generation);
+        let mut flags = match state.read.get(&read.file) {
+            Some(known) if same => known.flags.clone(),
+            _ => vec![0; read.size],
+        };
+        if let Some(span) = flags.get_mut(read.bytes) {
+            span.fill(1);
         }
+        state.read.insert(
+            read.file,
+            Known {
+                digest: read.digest,
+                generation,
+                flags,
+            },
+        );
     }
 
-    /// The digest and generation of the last recorded read of `file`.
-    pub fn read(&self, file: &Path) -> Option<(Vec<u8>, u64)> {
+    /// What the last recorded read of `file`, and this session's writes
+    /// since, cover.
+    pub fn read(&self, file: &Path) -> Option<Known> {
         self.0.try_borrow().ok()?.read.get(file).cloned()
     }
 
@@ -82,8 +143,9 @@ impl Seen {
     }
 
     /// This session wrote `file`, leaving it at `digest`. The model knows
-    /// the result: what it had seen, with its own change applied.
-    pub fn wrote(&self, file: &Path, digest: Vec<u8>) {
+    /// the result: what it had seen, with its own change applied (`flags`
+    /// are the kernel's, or every byte for a file it created).
+    pub fn wrote(&self, file: &Path, digest: Vec<u8>, flags: Vec<u8>) {
         if let Ok(mut state) = self.0.try_borrow_mut() {
             let next = state
                 .generation
@@ -92,7 +154,14 @@ impl Seen {
                 .unwrap_or(0)
                 .saturating_add(1);
             state.generation.insert(file.to_path_buf(), next);
-            state.read.insert(file.to_path_buf(), (digest, next));
+            state.read.insert(
+                file.to_path_buf(),
+                Known {
+                    digest,
+                    generation: next,
+                    flags,
+                },
+            );
         }
     }
 }
@@ -102,18 +171,36 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_read_counts_once_recorded_and_a_write_moves_the_generation() {
+    fn a_read_counts_once_recorded_a_partial_read_adds_up_and_a_write_moves_the_generation() {
         let seen = Seen::default();
         let file = Path::new("/w/a.rs");
-        seen.returned(CallId(1), file, digest(b"a"));
-        assert_eq!(seen.read(file), None);
+        seen.returned(CallId(1), file, digest(b"a\nb\nc\n"), 6, 0..2);
+        assert!(seen.read(file).is_none());
         seen.recorded(CallId(1));
-        assert_eq!(seen.read(file), Some((digest(b"a"), 0)));
-        seen.wrote(file, digest(b"b"));
+        let known = seen.read(file).map(|k| (k.digest, k.generation, k.flags));
+        assert_eq!(
+            known,
+            Some((digest(b"a\nb\nc\n"), 0, vec![1, 1, 0, 0, 0, 0]))
+        );
+        // Another part of the same bytes adds to it.
+        seen.returned(CallId(2), file, digest(b"a\nb\nc\n"), 6, 4..6);
+        seen.recorded(CallId(2));
+        assert_eq!(
+            seen.read(file).map(|k| k.flags),
+            Some(vec![1, 1, 0, 0, 1, 1])
+        );
+        // A read of other bytes replaces what was seen.
+        seen.returned(CallId(3), file, digest(b"x\n"), 2, 0..1);
+        seen.recorded(CallId(3));
+        assert_eq!(seen.read(file).map(|k| k.flags), Some(vec![1, 0]));
+        seen.wrote(file, digest(b"b"), vec![1]);
         assert_eq!(seen.generation(file), 1);
-        assert_eq!(seen.read(file), Some((digest(b"b"), 1)));
+        assert_eq!(
+            seen.read(file).map(|k| (k.digest, k.generation)),
+            Some((digest(b"b"), 1))
+        );
         // A read recorded twice does not come back.
         seen.recorded(CallId(1));
-        assert_eq!(seen.read(file), Some((digest(b"b"), 1)));
+        assert_eq!(seen.read(file).map(|k| k.generation), Some(1));
     }
 }

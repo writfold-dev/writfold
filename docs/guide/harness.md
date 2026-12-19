@@ -41,16 +41,24 @@ A checkpoint draft (`<KB git dir>/writfold/drafts/<session>.json`, Core's draft 
 
 ## Editing a file
 
-`edit PATH` with arguments `{"before": "…", "after": "…"}` replaces the one
-occurrence of `before` in a file of the work tree (#455). Whether it
-applies is the proved `native::splice::apply`:
+`edit PATH` has three forms (#455, #535): `{"before": "…", "after": "…"}`
+replaces the one occurrence of `before` in a file of the work tree;
+`{"edits": [{"before": …, "after": …}, …]}` makes several replacements as one
+edit, applied in the order written, each to the bytes the earlier ones left,
+and all of them or none; `{"create": "…"}` makes a new file where nothing is,
+creating its parent directories, and never overwrites. Whether a replacement
+applies is the proved `native::splice::batch::apply_all`:
 
 - `before` must occur exactly once; otherwise the result says how often it
   occurs and on which lines.
 - The session must have a recorded read of the file at its present bytes
   and write generation. Otherwise the result is `refused: this session has
   not read PATH; next: read PATH` or `PATH changed since this session read
-  it`. A range read counts: the read is of the whole file's present bytes.
+  it`.
+- Every `before` must lie within lines the session read. A partial read
+  licenses only the lines it returned; a `before` outside them is refused
+  with `next: read PATH La-Lb`. A `before` that also occurs in an unread
+  line is ambiguous and refused.
 - Nothing outside the occurrence moves. After an edit the session knows the
   bytes it wrote, so a second edit of the same file needs no new read.
 - A reserved place is never edited: `.git` at any depth, `.writfold/` and
@@ -65,7 +73,10 @@ narrows the window for a writer outside the harness but cannot close it
 (`spec/HarnessEdit.tla`), so the work tree must have one writer. An edit is
 judged at `pre-tool` as a `file.write`, so guard rules on writes apply.
 The result names the line, shows the removed and added lines, and gives
-the file's SHA-256 before and after.
+the file's SHA-256 before and after. A refused batch changes nothing and
+names the replacement it stopped at (`edit 2 of 3`). A new file is written to
+a temporary file beside its name and linked into place, so it appears whole
+or not at all; no read is owed for a file the session creates.
 
 ## Running a command
 

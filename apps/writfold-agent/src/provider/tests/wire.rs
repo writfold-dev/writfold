@@ -88,6 +88,26 @@ fn only_the_five_tools_with_exactly_their_arguments_decode() {
         edit.map(|d| d.args),
         Ok(r#"{"after":"y","before":"x"}"#.into())
     );
+    let many = tools::decode(
+        "edit",
+        r#"{"path":"a.rs","edits":[{"before":"x","after":"y"},{"before":"p","after":"q"}]}"#,
+    );
+    assert_eq!(
+        many.map(|d| d.args),
+        Ok(r#"{"edits":[{"after":"y","before":"x"},{"after":"q","before":"p"}]}"#.into())
+    );
+    let create = tools::decode("edit", r#"{"path":"n.md","create":"hi\n"}"#);
+    assert_eq!(create.map(|d| d.args), Ok(r#"{"create":"hi\n"}"#.into()));
+    for bad in [
+        r#"{"path":"a","create":"x","before":"b","after":"c"}"#,
+        r#"{"path":"a","edits":[{"before":"x"}]}"#,
+        r#"{"path":"a","edits":[{"before":"x","after":"y","more":1}]}"#,
+        r#"{"path":"a","edits":"x"}"#,
+        r#"{"path":"a"}"#,
+        r#"{"path":"a","before":"x"}"#,
+    ] {
+        assert!(tools::decode("edit", bad).is_err(), "{bad}");
+    }
     assert!(tools::decode("run", r#"{"command":"ls","write":true}"#).is_ok());
     for bad in [
         ("teleport", "{}"),

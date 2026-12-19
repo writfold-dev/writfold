@@ -20,6 +20,15 @@
 (* crash leaves it torn), NoRecheck (the digest is not checked again       *)
 (* before the rename), SecondRead (the splice is applied to the bytes      *)
 (* found at write time, which the model never read).                       *)
+(*                                                                         *)
+(* The create step (#535, `splice::batch::create`): a new file is written  *)
+(* to a temporary file beside it and linked into place under its name,    *)
+(* which fails when the name is taken. `slot` is the path: "Absent",      *)
+(* "Whole" or "Torn". Another creator (`Outside`) may fill the slot at any *)
+(* moment. A crash leaves no file or the whole file. Mutants (each must   *)
+(* fail): InPlaceCreate (the file is written under its own name, so a     *)
+(* crash leaves it torn), Rename (the temporary file is renamed over the  *)
+(* name, which replaces a file another writer made).                       *)
 (* Probe WindowLoss: with an outside writer, an edit landing between the   *)
 (* re-check and the rename is overwritten. The re-check narrows that       *)
 (* window and cannot close it (as `KbWriteGated.probe-OutsideEdit`); the   *)
@@ -27,7 +36,8 @@
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets
 
-CONSTANTS MaxEdits, MaxOutside, MaxCrashes, Outside, InPlace, NoRecheck, SecondRead
+CONSTANTS MaxEdits, MaxOutside, MaxCrashes, Outside, InPlace, NoRecheck, SecondRead,
+  InPlaceCreate, Rename
 
 VARIABLES
   file,      \* the version on disk; 0 is a torn file
@@ -40,16 +50,22 @@ VARIABLES
   base,      \* the version the new bytes were computed from
   lost,      \* ghost: outside versions an agent rename overwrote
   window,    \* ghost: outside versions made while an edit was between its re-check and its rename
-  edits, outs, crashes
+  edits, outs, crashes,
+  slot,      \* a path for a new file: "Absent", "Whole" or "Torn"
+  cphase,    \* the create: "Idle", "Temp" (written and synced beside the name) or "Writing"
+  clobbered, \* ghost: a file another writer made was replaced by a create
+  creates
 
 vars == <<file, nextVer, basis, sawFor, outsideV, phase, seen, base, lost, window,
-          edits, outs, crashes>>
+          edits, outs, crashes, slot, cphase, clobbered, creates>>
 
 Vers == 1..(1 + MaxEdits + MaxOutside)
 
 TypeOK ==
   /\ file \in Vers \cup {0}
   /\ phase \in {"Idle", "Read", "Checked", "Temp", "Writing"}
+  /\ slot \in {"Absent", "Whole", "Torn"}
+  /\ cphase \in {"Idle", "Temp", "Writing"}
 
 Init ==
   /\ file = 1 /\ nextVer = 2
@@ -57,12 +73,13 @@ Init ==
   /\ phase = "Idle" /\ seen = 0 /\ base = 0
   /\ lost = {} /\ window = {}
   /\ edits = 0 /\ outs = 0 /\ crashes = 0
+  /\ slot = "Absent" /\ cphase = "Idle" /\ clobbered = FALSE /\ creates = 0
 
 (* The session reads the file; its read is recorded at that version. *)
 Read ==
   /\ phase \in {"Idle", "Read"} /\ file # 0
   /\ seen' = file /\ phase' = "Read"
-  /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, base, lost, window, edits, outs, crashes>>
+  /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, base, lost, window, edits, outs, crashes, slot, cphase, clobbered, creates>>
 
 (* pre-tool passed (a recorded read at the current digest); the tool      *)
 (* computes the new bytes from the bytes that read saw, and checks the    *)
@@ -73,13 +90,13 @@ Check ==
   /\ IF NoRecheck \/ SecondRead \/ file = seen
        THEN phase' = "Checked"
        ELSE phase' = "Idle"   \* refused: read again
-  /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, seen, lost, window, edits, outs, crashes>>
+  /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, seen, lost, window, edits, outs, crashes, slot, cphase, clobbered, creates>>
 
 (* The temporary file is written and synced. *)
 Temp ==
   /\ phase = "Checked"
   /\ phase' = IF InPlace THEN "Writing" ELSE "Temp"
-  /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, seen, base, lost, window, edits, outs, crashes>>
+  /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, seen, base, lost, window, edits, outs, crashes, slot, cphase, clobbered, creates>>
 
 (* The rename (or, for InPlace, the end of the in-place write). *)
 Publish ==
@@ -90,7 +107,7 @@ Publish ==
   /\ lost' = IF file \in outsideV /\ file # base THEN lost \cup {file} ELSE lost
   /\ edits' = edits + 1
   /\ phase' = "Idle" /\ seen' = 0
-  /\ UNCHANGED <<outsideV, base, window, outs, crashes>>
+  /\ UNCHANGED <<outsideV, base, window, outs, crashes, slot, cphase, clobbered, creates>>
 
 (* Another writer edits the file, without the lock. *)
 OutsideEdit ==
@@ -99,7 +116,7 @@ OutsideEdit ==
   /\ outsideV' = outsideV \cup {nextVer}
   /\ window' = IF phase \in {"Checked", "Temp", "Writing"} THEN window \cup {nextVer} ELSE window
   /\ outs' = outs + 1
-  /\ UNCHANGED <<basis, sawFor, phase, seen, base, lost, edits, crashes>>
+  /\ UNCHANGED <<basis, sawFor, phase, seen, base, lost, edits, crashes, slot, cphase, clobbered, creates>>
 
 (* A crash: the edit in progress is gone. A rename either happened or not;*)
 (* an in-place write may leave the file torn. A leftover temporary file   *)
@@ -109,9 +126,51 @@ Crash ==
   /\ crashes' = crashes + 1
   /\ file' = IF phase = "Writing" THEN 0 ELSE file
   /\ phase' = "Idle" /\ seen' = 0
-  /\ UNCHANGED <<nextVer, basis, sawFor, outsideV, base, lost, window, edits, outs>>
+  /\ UNCHANGED <<nextVer, basis, sawFor, outsideV, base, lost, window, edits, outs, slot, cphase, clobbered, creates>>
+
+(* A create starts: the new bytes go to a temporary file beside the name  *)
+(* and are synced (InPlaceCreate: they are written under the name itself).*)
+CreateStart ==
+  /\ cphase = "Idle" /\ creates < MaxEdits
+  /\ cphase' = IF InPlaceCreate THEN "Writing" ELSE "Temp"
+  /\ slot' = IF InPlaceCreate /\ slot = "Absent" THEN "Torn" ELSE slot
+  /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, phase, seen, base, lost, window,
+                 edits, outs, crashes, clobbered, creates>>
+
+(* The temporary file is linked in under the name. The link fails when    *)
+(* the name is taken, and the create is refused (nothing is replaced). A  *)
+(* rename (the Rename mutant) replaces what is there.                      *)
+CreateLink ==
+  /\ cphase \in {"Temp", "Writing"}
+  /\ IF InPlaceCreate
+       THEN slot' = "Whole" /\ clobbered' = clobbered
+       ELSE IF slot = "Absent"
+              THEN slot' = "Whole" /\ clobbered' = clobbered
+              ELSE IF Rename
+                     THEN slot' = "Whole" /\ clobbered' = TRUE
+                     ELSE slot' = slot /\ clobbered' = clobbered
+  /\ cphase' = "Idle" /\ creates' = creates + 1
+  /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, phase, seen, base, lost, window,
+                 edits, outs, crashes>>
+
+(* Another writer makes the file at that name, without the lock. *)
+OutsideCreate ==
+  /\ Outside /\ slot = "Absent" /\ outs < MaxOutside
+  /\ slot' = "Whole" /\ outs' = outs + 1
+  /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, phase, seen, base, lost, window,
+                 edits, crashes, cphase, clobbered, creates>>
+
+(* A crash in a create: a temporary file is not the file; an in-place     *)
+(* write may leave the file torn.                                          *)
+CreateCrash ==
+  /\ crashes < MaxCrashes /\ cphase # "Idle"
+  /\ crashes' = crashes + 1
+  /\ cphase' = "Idle"
+  /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, phase, seen, base, lost, window,
+                 edits, outs, slot, clobbered, creates>>
 
 Next == Read \/ Check \/ Temp \/ Publish \/ OutsideEdit \/ Crash
+        \/ CreateStart \/ CreateLink \/ OutsideCreate \/ CreateCrash
 
 Spec == Init /\ [][Next]_vars
 
@@ -132,5 +191,12 @@ NoLostEdit == lost = {}
 (* agent version was computed from the version its recorded read saw.   *)
 SpliceOnSeen == \A v \in Vers : (v < nextVer /\ v \notin outsideV) =>
   basis[v] = sawFor[v]
+
+
+(* A create never leaves a torn file: the name holds nothing or a whole file. *)
+CreateNeverTorn == slot # "Torn"
+
+(* A create never replaces a file another writer made. *)
+CreateNeverOverwrites == ~clobbered
 
 =============================================================================
