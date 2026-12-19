@@ -97,10 +97,46 @@ struct Scan {
 }
 
 impl Search {
+    /// Scan the files in sorted order, in chunks on several threads, and
+    /// merge the chunks in order, so the result is the same as one thread's:
+    /// the same rows, the same counts. A chunk keeps at most `last` matches,
+    /// which is all the merged window can need.
     fn scan(&self, want: &Asked, matcher: &Matcher, files: &[String]) -> Scan {
+        let first = usize::try_from(want.offset).unwrap_or(usize::MAX);
+        let last = usize::try_from(want.offset.saturating_add(want.limit)).unwrap_or(usize::MAX);
+        let threads = std::thread::available_parallelism()
+            .map_or(1, usize::from)
+            .min(8);
+        let size = files.len().div_ceil(threads).max(64);
+        let parts: Vec<Scan> = std::thread::scope(|scope| {
+            let jobs: Vec<_> = files
+                .chunks(size)
+                .map(|chunk| scope.spawn(move || self.scan_chunk(matcher, chunk, last)))
+                .collect();
+            jobs.into_iter().filter_map(|job| job.join().ok()).collect()
+        });
         let mut out = Scan::default();
-        let first = want.offset;
-        let last = want.offset.saturating_add(want.limit);
+        let mut hits: Vec<String> = Vec::new();
+        for part in parts {
+            out.searched = out.searched.saturating_add(part.searched);
+            for (sum, n) in out.skipped.iter_mut().zip(part.skipped) {
+                *sum = sum.saturating_add(n);
+            }
+            out.total = out.total.saturating_add(part.total);
+            if hits.len() < last {
+                hits.extend(part.rows);
+            }
+        }
+        out.rows = hits
+            .into_iter()
+            .skip(first)
+            .take(last.saturating_sub(first))
+            .collect();
+        out
+    }
+
+    fn scan_chunk(&self, matcher: &Matcher, files: &[String], last: usize) -> Scan {
+        let mut out = Scan::default();
         for rel in files {
             let path = self.tree.join(rel);
             let Ok(meta) = std::fs::metadata(&path) else {
@@ -122,7 +158,7 @@ impl Search {
             out.searched = out.searched.saturating_add(1);
             for (at, line) in text.lines().enumerate() {
                 if matcher.hit(line) {
-                    if out.total >= first && out.total < last {
+                    if out.rows.len() < last {
                         out.rows
                             .push(format!("{rel}#L{}: {}", at.saturating_add(1), shown(line)));
                     }

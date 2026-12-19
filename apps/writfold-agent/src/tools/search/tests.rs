@@ -167,3 +167,27 @@ fn globs_keep_stars_inside_a_name_and_double_stars_cross_directories() {
     assert!(glob_match("a?c", "abc") && !glob_match("a?c", "a/c"));
     assert!(!glob_match("*.md", "src/notes.md"));
 }
+
+/// The budget check (#533): 100,000 files, p95 of warm runs. Run by hand with
+/// `WRITFOLD_SEARCH_TREE=<dir> cargo test --release -- --ignored search_budget`.
+#[test]
+#[ignore = "needs a generated tree"]
+fn search_budget() -> TestResult {
+    let Some(dir) = std::env::var_os("WRITFOLD_SEARCH_TREE") else {
+        return Ok(());
+    };
+    let tool = Search {
+        tree: std::fs::canonicalize(dir).map_err(|e| e.to_string())?,
+    };
+    let mut times = Vec::new();
+    for _ in 0..21 {
+        let start = std::time::Instant::now();
+        let out = run(&tool, "needle_text", serde_json::json!({}));
+        times.push(start.elapsed());
+        assert_eq!(out.status, Status::Ok);
+    }
+    times.sort();
+    let p95 = times.get(19).copied().unwrap_or_default();
+    eprintln!("search_budget p50={:?} p95={:?}", times.get(10), p95);
+    Ok(())
+}
