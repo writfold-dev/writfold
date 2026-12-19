@@ -1,0 +1,392 @@
+//! The operator queue (#546). Requests to the operator wait in one queue;
+//! the first is the one shown (`Command::Ask`), so at most one is open
+//! (`OneBox` in `spec/HarnessAsk.tla`). An answer is an event that names
+//! its request and takes it only if it is the one in front
+//! ([`asked::takes`], proved); a late answer, a second answer or an answer
+//! for any other request changes nothing (`AnswerIsFront`). A request is
+//! raised at the back ([`asked::raise_at`]); it leaves the queue by its
+//! answer, by its agent's end ([`asked::keeps`]) or at its deadline, and
+//! never reaches the front because another was raised (`FrontStable`).
+//! Which call a request answers, and what an answer does to it, are the
+//! turn kernel's (`Input::Answered`). A session approval is held in
+//! memory only: it is recorded with its answer, used through
+//! [`approval::covers`], and gone after a resume (`ResumeHoldsNothing`).
+use super::{
+    Engine,
+    turns::{Refused, gate},
+};
+use crate::{
+    event::{Answer, Closure, Command, View},
+    id::{AgentId, CallId, Consult, RequestId},
+    site::Verdict,
+    tool::{Call, Kind},
+    turn::{self, Phase},
+};
+use writfold_core::native::{
+    approval::{self, Reach},
+    asked,
+    batch::Slot,
+};
+
+/// How many leading words a session answer covers at least.
+const MIN_WORDS: usize = 2;
+
+/// One request to the operator.
+#[derive(Debug)]
+pub(crate) struct Open {
+    pub request: RequestId,
+    pub agent: AgentId,
+    pub call: Call,
+    pub consult: Consult,
+    pub deadline: Option<u64>,
+}
+
+/// One session approval: the leading words of a command, for a reach.
+#[derive(Debug)]
+pub(crate) struct Approval {
+    pub id: u64,
+    pub reach: Reach,
+    pub words: Vec<String>,
+}
+
+/// The words of a command, or none when it is not one plain argv: any
+/// quoting, expansion, redirection, pipe, list, glob or newline makes it
+/// more than a word list.
+fn argv(call: &Call) -> Option<Vec<String>> {
+    if call.kind != Kind::Shell {
+        return None;
+    }
+    let plain = |c: char| !c.is_control() && !"|&;<>()$`\\\"'*?[]{}~#!".contains(c);
+    if !call.subject.chars().all(|c| plain(c) || c == ' ') {
+        return None;
+    }
+    let words: Vec<String> = call.subject.split(' ').map(str::to_owned).collect();
+    if words.iter().any(String::is_empty) {
+        return None;
+    }
+    Some(words)
+}
+
+/// A word as the proved kernel reads it: a number that is equal exactly
+/// when the words are equal (FNV-1a over its bytes).
+fn number(word: &str) -> u64 {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in word.bytes() {
+        hash ^= u64::from(byte);
+        hash = hash.wrapping_mul(0x0100_0000_01b3);
+    }
+    hash
+}
+
+fn numbers(words: &[String]) -> Vec<u64> {
+    words.iter().map(|word| number(word)).collect()
+}
+
+impl Engine {
+    /// A call's verdict was `ask`: raise a request to the operator, or
+    /// answer it at once from a session approval or for want of an
+    /// operator.
+    pub(crate) fn raise(
+        &mut self,
+        agent: AgentId,
+        pos: usize,
+        call: CallId,
+        consult: Consult,
+        out: &mut Vec<Command>,
+    ) {
+        let Some(held) = self
+            .agents
+            .get(&agent)
+            .and_then(|state| state.calls.get(pos))
+            .map(|held| held.call.clone())
+        else {
+            return;
+        };
+        if self.covered(&held) {
+            out.push(Command::Show(View::Notice {
+                agent,
+                text: format!("call {} is covered by a session approval", call.0),
+            }));
+            self.settle_call(agent, pos, consult, true, out);
+            return;
+        }
+        if self.no_operator {
+            let reason = "it needs the operator's approval and there is no operator";
+            self.refuse_call(agent, pos, reason, "none without an operator", out);
+            self.settle_call(agent, pos, consult, false, out);
+            return;
+        }
+        self.next_request = self.next_request.saturating_add(1);
+        let request = RequestId(self.next_request);
+        let at = asked::raise_at(self.asks.len()).min(self.asks.len());
+        self.asks.insert(
+            at,
+            Open {
+                request,
+                agent,
+                call: held,
+                consult,
+                deadline: self
+                    .ask_wait_ms
+                    .map(|wait| self.now_ms.saturating_add(wait)),
+            },
+        );
+        out.push(Command::Show(View::Asked {
+            request,
+            agent,
+            call,
+            place: at,
+        }));
+        out.push(Command::Show(View::Notice {
+            agent,
+            text: format!("call {} waits for the operator's answer", call.0),
+        }));
+    }
+
+    /// The operator answered a request.
+    pub(crate) fn operator_answer(
+        &mut self,
+        request: RequestId,
+        answer: Answer,
+        words: usize,
+        out: &mut Vec<Command>,
+    ) {
+        let front = self.asks.first().map(|open| open.request.0);
+        if !asked::takes(front, request.0) {
+            return;
+        }
+        let open = self.asks.remove(0);
+        out.push(Command::Show(View::Closed {
+            request,
+            how: Closure::Answered,
+        }));
+        let Some(pos) = self.asking_pos(open.agent, open.consult) else {
+            return;
+        };
+        let allowed = answer != Answer::Refuse;
+        if answer == Answer::Session {
+            self.remember(&open.call, words, out);
+        }
+        if !allowed {
+            self.refuse_call(
+                open.agent,
+                pos,
+                "the operator refused it",
+                "ask the operator for another way",
+                out,
+            );
+        }
+        self.settle_call(open.agent, pos, open.consult, allowed, out);
+    }
+
+    /// The operator revoked a session approval.
+    pub(crate) fn revoke(&mut self, approval: u64, out: &mut Vec<Command>) {
+        self.approvals.retain(|held| held.id != approval);
+        self.show_approvals(out);
+    }
+
+    /// The session resumed: nothing that waited for the operator is shown
+    /// again and no session approval is in force.
+    pub(crate) fn resumed(&mut self, out: &mut Vec<Command>) {
+        for open in std::mem::take(&mut self.asks) {
+            out.push(Command::Show(View::Closed {
+                request: open.request,
+                how: Closure::Resumed,
+            }));
+        }
+        if !self.approvals.is_empty() {
+            self.approvals.clear();
+            self.show_approvals(out);
+        }
+    }
+
+    /// Requests whose wait has passed their deadline are refused.
+    pub(crate) fn expire_asks(&mut self, out: &mut Vec<Command>) {
+        let now = self.now_ms;
+        let late: Vec<RequestId> = (self.asks.iter())
+            .filter(|open| open.deadline.is_some_and(|at| at <= now))
+            .map(|open| open.request)
+            .collect();
+        for request in late {
+            let Some(at) = self.asks.iter().position(|open| open.request == request) else {
+                continue;
+            };
+            let open = self.asks.remove(at);
+            out.push(Command::Show(View::Closed {
+                request,
+                how: Closure::Expired,
+            }));
+            let Some(pos) = self.asking_pos(open.agent, open.consult) else {
+                continue;
+            };
+            self.refuse_call(
+                open.agent,
+                pos,
+                "the operator did not answer in time",
+                "ask again, or set ask.wait_s higher",
+                out,
+            );
+            self.settle_call(open.agent, pos, open.consult, false, out);
+        }
+    }
+
+    /// After every event: drop what no longer waits, and command the
+    /// request that is now in front.
+    pub(crate) fn tidy_asks(&mut self, out: &mut Vec<Command>) {
+        let gone: Vec<AgentId> = self
+            .agents
+            .keys()
+            .copied()
+            .filter(|agent| {
+                self.asks.iter().any(|open| open.agent == *agent)
+                    && !self.asks.iter().any(|open| {
+                        open.agent == *agent && self.asking_pos(*agent, open.consult).is_some()
+                    })
+            })
+            .collect();
+        let mut withdrawn: Vec<RequestId> = Vec::new();
+        for agent in gone {
+            // The agent's turn ended: its requests go and the rest keep
+            // their order (`withdraw_only_theirs`).
+            self.asks.retain(|open| {
+                let stays = asked::keeps(u64::from(open.agent.0), u64::from(agent.0));
+                if !stays {
+                    withdrawn.push(open.request);
+                }
+                stays
+            });
+        }
+        // A request whose call no longer asks (it was interrupted or
+        // answered some other way) is stale, too.
+        let stale: Vec<RequestId> = (self.asks.iter())
+            .filter(|open| self.asking_pos(open.agent, open.consult).is_none())
+            .map(|open| open.request)
+            .collect();
+        self.asks.retain(|open| !stale.contains(&open.request));
+        withdrawn.extend(stale);
+        for request in withdrawn {
+            out.push(Command::Show(View::Closed {
+                request,
+                how: Closure::Withdrawn,
+            }));
+        }
+        let front = self.asks.first().map(|open| open.request);
+        if front != self.lit {
+            self.lit = front;
+            if let Some(open) = self.asks.first() {
+                out.push(Command::Ask {
+                    request: open.request,
+                    agent: open.agent,
+                    call: open.call.clone(),
+                    place: (1, self.asks.len()),
+                });
+            }
+        }
+    }
+
+    /// The session approvals in force, as words.
+    pub fn approvals(&self) -> Vec<(u64, String)> {
+        (self.approvals.iter())
+            .map(|held| (held.id, held.words.join(" ")))
+            .collect()
+    }
+
+    /// The requests waiting for the operator, in order, the first shown.
+    pub fn waiting(&self) -> Vec<RequestId> {
+        self.asks.iter().map(|open| open.request).collect()
+    }
+
+    fn show_approvals(&self, out: &mut Vec<Command>) {
+        out.push(Command::Show(View::Approvals {
+            held: (self.approvals.iter())
+                .map(|held| format!("{}: {}", held.id, held.words.join(" ")))
+                .collect(),
+        }));
+    }
+
+    /// Whether a session approval covers the call.
+    fn covered(&self, call: &Call) -> bool {
+        let Some(words) = argv(call) else {
+            return false;
+        };
+        let command = numbers(&words);
+        self.approvals.iter().any(|held| {
+            approval::covers(
+                held.reach,
+                &numbers(&held.words),
+                Reach::Outside,
+                Some(&command),
+            )
+        })
+    }
+
+    /// Record a session approval of the leading words of the call's
+    /// command. A command that is not one plain argv, or has fewer words
+    /// than a prefix needs, is allowed this once only.
+    fn remember(&mut self, call: &Call, words: usize, out: &mut Vec<Command>) {
+        let Some(all) = argv(call) else {
+            return;
+        };
+        if all.len() < MIN_WORDS {
+            return;
+        }
+        let take = words.clamp(MIN_WORDS, all.len());
+        let prefix: Vec<String> = all.into_iter().take(take).collect();
+        self.next_approval = self.next_approval.saturating_add(1);
+        self.approvals.push(Approval {
+            id: self.next_approval,
+            reach: Reach::Outside,
+            words: prefix,
+        });
+        self.show_approvals(out);
+    }
+
+    /// The position of the call of this agent that waits for the operator
+    /// under this token.
+    fn asking_pos(&self, agent: AgentId, consult: Consult) -> Option<usize> {
+        let state = self.agents.get(&agent)?;
+        (0..state.batch.size).find(|&at| {
+            matches!(
+                state.batch.slots.get(at),
+                Some(Slot::Live(Phase::Asking(_, wait))) if *wait == consult
+            )
+        })
+    }
+
+    fn settle_call(
+        &mut self,
+        agent: AgentId,
+        pos: usize,
+        consult: Consult,
+        allowed: bool,
+        out: &mut Vec<Command>,
+    ) {
+        self.call_step(agent, pos, turn::Input::Answered(consult, allowed), out);
+    }
+
+    /// What the model reads as the call's result, and what the operator sees.
+    fn refuse_call(
+        &mut self,
+        agent: AgentId,
+        pos: usize,
+        reason: &str,
+        fix: &str,
+        out: &mut Vec<Command>,
+    ) {
+        let Some(held) = self
+            .agents
+            .get(&agent)
+            .and_then(|state| state.calls.get(pos))
+        else {
+            return;
+        };
+        let (id, site) = (held.call.id, gate(held.call.kind));
+        self.explain(
+            agent,
+            site,
+            Refused::Call(id, pos),
+            Verdict::deny(reason, fix),
+            out,
+        );
+    }
+}

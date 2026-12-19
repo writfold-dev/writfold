@@ -12,3 +12,8 @@ impl AgentId {
     /// The main conversation.
     pub const MAIN: AgentId = AgentId(0);
 }
+
+/// One request to the operator, assigned by the host and never reused in a
+/// session (`one_answer`, #546).
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub struct RequestId(pub u64);

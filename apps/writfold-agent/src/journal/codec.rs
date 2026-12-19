@@ -36,6 +36,15 @@ fn decision_name(decision: Decision) -> &'static str {
     }
 }
 
+fn answer_name(answer: writfold_harness::event::Answer) -> &'static str {
+    use writfold_harness::event::Answer;
+    match answer {
+        Answer::Once => "once",
+        Answer::Session => "session",
+        Answer::Refuse => "refuse",
+    }
+}
+
 fn status_name(status: Status) -> &'static str {
     match status {
         Status::Ok => "ok",
@@ -117,6 +126,14 @@ pub fn applied(event: &Event) -> Value {
         Event::OperatorMail { to, text } => json!({"operator_mail": {"to": to.0, "text": text}}),
         Event::Compact => json!({"compact": true}),
         Event::Cut { agent, cut } => json!({"cut": {"agent": agent.0, "how": cut_json(*cut)}}),
+        Event::OperatorAnswer {
+            request,
+            answer,
+            words,
+        } => json!({"operator_answer": {"request": request.0, "answer": answer_name(*answer),
+                    "words": words}}),
+        Event::Revoke { approval } => json!({"revoke": approval}),
+        Event::Resumed => json!({"resumed": true}),
         Event::SessionStart => json!({"session_start": true}),
         Event::Profiles(list) => json!({"profiles": list.iter().map(profile).collect::<Vec<_>>()}),
         Event::SessionEnd { how } => {

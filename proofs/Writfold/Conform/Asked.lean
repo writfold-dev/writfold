@@ -41,6 +41,8 @@ theorem asked_keeps_implements (owner agent : U64) :
   by_cases h : owner = agent
   · subst h; simp
   · have : owner.val ≠ agent.val := fun e => h (UScalar.eq_of_val_eq e)
-    simp [h, this]
+    have h1 : (owner != agent) = true := by simpa using h
+    have h2 : (owner.val != agent.val) = true := by simpa using this
+    rw [h1, h2]
 
 end Writfold.Core.Conform

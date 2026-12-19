@@ -225,7 +225,10 @@ pub fn run_with(
     let set = tool_set(at, &policy);
     attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let mut driver = Driver::default();
-    let (mut engine, first, mut file) = journaled(&policy, &at.session, &mut driver, out)?;
+    let (engine, first, mut file) = journaled(&policy, &at.session, &mut driver, out)?;
+    // A script or one prompt has no operator to ask: a call that would ask
+    // is refused, naming that (#546).
+    let mut engine = engine.without_operator();
     let mut scene = Scene::default();
     for command in first {
         if let Command::Show(view) = command {

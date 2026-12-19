@@ -180,6 +180,8 @@ impl Driver {
                     );
                 }
             }
+            // The edge shows the box and answers with an event (#551).
+            Command::Ask { .. } => {}
             Command::Dispatch { permit } => self.run(permit.call(), ports),
             Command::Cancel { call } => {
                 if let Some(tool) = ports.tools.find(&call.tool) {
