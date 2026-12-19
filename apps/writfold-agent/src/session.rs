@@ -205,6 +205,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             stops: Arc::default(),
             known: Default::default(),
             roots: tool_roots(at),
+            approvals: Default::default(),
         },
         skill: tools::Skill {
             skills: crate::skills::Skills::open(&at.kb, &at.cwd),

@@ -24,12 +24,21 @@ use writfold_core::native::{
 #[derive(Debug, Eq, PartialEq)]
 pub struct Permit {
     call: Call,
+    /// The call asked for a rung above standing and was cleared for it.
+    cleared: bool,
 }
 
 impl Permit {
     /// The call this permit runs.
     pub fn call(&self) -> &Call {
         &self.call
+    }
+
+    /// Whether the call's reach (the network, folders, outside the
+    /// sandbox) was cleared by a standing the operator holds or by their
+    /// approval: a call that asked for none has nothing to clear.
+    pub fn cleared(&self) -> bool {
+        self.cleared
     }
 }
 
@@ -139,7 +148,10 @@ impl Engine {
             | Kind::Skill
             | Kind::Deliver
             | Kind::Publish => out.push(Command::Dispatch {
-                permit: Permit { call },
+                permit: Permit {
+                    cleared: crate::standings::above_standing(&call),
+                    call,
+                },
             }),
         }
     }

@@ -96,6 +96,15 @@ pub fn reach_of(call: &Call) -> Reach {
     }
 }
 
+/// Whether a call asks for a rung above what a contained command has: the
+/// network, folders beyond the tree, or no sandbox at all.
+pub fn above_standing(call: &Call) -> bool {
+    matches!(
+        reach_of(call),
+        Reach::Network | Reach::Folders | Reach::Outside
+    )
+}
+
 /// The standing of each effect for a session.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Standings {

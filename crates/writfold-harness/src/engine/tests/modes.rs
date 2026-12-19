@@ -242,3 +242,28 @@ fn the_mode_survives_the_hosts_standings_after_a_replay() {
     let engine = engine.with_standings(Standings::default());
     assert_eq!(engine.mode(), Mode::Confirm);
 }
+
+/// A dispatch certifies the call's reach was cleared: a standing the
+/// operator holds, or their approval of this call. A call that asked for
+/// nothing above the sandbox has nothing to clear.
+#[test]
+fn a_dispatched_call_above_standing_is_cleared_and_one_below_is_not() {
+    let held = || {
+        started().with_standings(Standings {
+            network: Standing::Held,
+            ..Standings::default()
+        })
+    };
+    let cleared = |out: &[Command]| {
+        out.iter().find_map(|c| match c {
+            Command::Dispatch { permit } => Some(permit.cleared()),
+            _ => None,
+        })
+    };
+    let out = judged(&mut held(), network(), Verdict::pass());
+    assert_eq!(cleared(&out), Some(true));
+    for call in [read(), contained(), edit()] {
+        let out = judged(&mut held(), call, Verdict::pass());
+        assert_eq!(cleared(&out), Some(false));
+    }
+}

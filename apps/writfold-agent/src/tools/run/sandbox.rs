@@ -86,6 +86,21 @@ fn filtered(cmd: Command) -> Command {
 }
 
 /// `sh -c line` in the sandbox, in `tree`.
+/// The command with no sandbox (an approved open run): `sh -c` in the work
+/// tree, in a process group of its own so every descendant can be stopped.
+pub fn open(tree: &Path, line: &str) -> Command {
+    use std::os::unix::process::CommandExt;
+    let mut cmd = Command::new("sh");
+    cmd.arg("-c")
+        .arg(line)
+        .current_dir(tree)
+        .process_group(0)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    cmd
+}
+
 pub fn command(
     tree: &Path,
     kb: &Path,

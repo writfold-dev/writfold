@@ -52,14 +52,16 @@ pub struct Run {
     pub known: inventory::Known,
     /// Toolchains under home, bound read-only (#548).
     pub roots: crate::roots::Roots,
+    /// Calls the operator's approval cleared (the engine's dispatch of a
+    /// call above standing): each is spent by the run it clears.
+    pub approvals: std::sync::Mutex<std::collections::BTreeSet<u64>>,
 }
 
 /// The next rung, said in the refusal: a call never widens by itself, and
 /// the operator's approval of the exact call is what a rung above standing
-/// needs. The approval box is not wired yet (#546), so a rung that needs
-/// it is refused with the way to ask.
+/// needs; without it a rung is refused with the way to ask.
 fn barred(why: Barred) -> String {
-    let wait = "it needs the operator's approval of this exact call, and no approval box is wired in this build";
+    let wait = "it needs the operator's approval of this exact call";
     match why {
         Barred::ReadOnly => "refused: a read-only worker runs no command".into(),
         Barred::NoShell => "refused: this agent holds no shell grant".into(),
@@ -71,11 +73,13 @@ fn barred(why: Barred) -> String {
     }
 }
 
-/// Whether the operator approved this exact call. No approval is wired
-/// until the operator queue lands (#546), so none is: every rung above
-/// standing is refused with its `next:` line.
-fn approved(_call: &Call) -> bool {
-    false
+impl Run {
+    /// Whether the operator approved this exact call, spending the approval.
+    fn approved(&self, call: &Call) -> bool {
+        self.approvals
+            .lock()
+            .is_ok_and(|mut held| held.remove(&call.id.0))
+    }
 }
 
 /// A rung above what the agent holds is asked with a reason.
@@ -141,6 +145,7 @@ fn supervise(
                     reason = "the timeout is reported; a child that already ended cannot be killed"
                 )]
                 let _ = child.kill();
+                stops::group(child.id());
                 #[expect(
                     clippy::let_underscore_must_use,
                     reason = "reaping only; the timeout is reported"
@@ -209,6 +214,20 @@ fn shown(streams: &[(&str, keep::Drained)], kept_as: Option<(&Retained, CallId)>
     text
 }
 
+/// The command to spawn: an approved open run as the operator in the work
+/// tree, or the contained one with what it was admitted for.
+fn launch(
+    (open, write, network): (bool, bool, bool),
+    (tree, kb, line): (&std::path::Path, &std::path::Path, &str),
+    (more, roots): (&sandbox::Folders, &crate::roots::Roots),
+) -> std::process::Command {
+    if open {
+        sandbox::open(tree, line)
+    } else {
+        sandbox::command(tree, kb, line, (write, network), (more, roots))
+    }
+}
+
 impl Tool for Run {
     fn name(&self) -> &'static str {
         "run"
@@ -220,6 +239,12 @@ impl Tool for Run {
 
     fn cancel(&self, call: &Call) {
         self.stops.stop(call.id);
+    }
+
+    fn approve(&self, call: &Call) {
+        if let Ok(mut held) = self.approvals.lock() {
+            held.insert(call.id.0);
+        }
     }
 
     fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
@@ -241,9 +266,20 @@ impl Tool for Run {
             folders: want.names_folders(),
             outside: want.outside,
         };
-        let admitted = admit(Worker::Writer, self.held, contained, reach, approved(call));
-        let (write, network) = match admitted {
-            Admission::Run { write, network, .. } => (write, network),
+        let admitted = admit(
+            Worker::Writer,
+            self.held,
+            contained,
+            reach,
+            self.approved(call),
+        );
+        let (write, network, open) = match admitted {
+            Admission::Run {
+                write,
+                network,
+                contained,
+                ..
+            } => (write, network, !contained),
             Admission::Refused(why) => return failed(barred(why)),
         };
         let home = std::env::var_os("HOME").map(PathBuf::from);
@@ -259,38 +295,50 @@ impl Tool for Run {
         };
         let (before, cached) = self.known.before(&tree, self.seen.writes(), !write);
         let stop = self.stops.flag(call.id, call.agent);
+        let command = launch(
+            (open, write, network),
+            (&tree, &kb, &call.subject),
+            (&more, &self.roots),
+        );
         let (ended, mut text) = supervise(
-            sandbox::command(
-                &tree,
-                &kb,
-                &call.subject,
-                (write, network),
-                (&more, &self.roots),
-            ),
+            command,
             (want.timeout, &stop),
             Some((&self.retained, call.id)),
             progress,
         );
         self.stops.done(call.id);
-        // The tree is taken after the kill. What a stopped command changed
-        // is never claimed to be complete.
-        let after = Arc::new(inventory::take(&tree));
-        let cut = matches!(ended, Ended::Cancelled);
-        let changed = inventory::changed(&before, &after);
+        let attributed = self.attributed(
+            (&tree, &kb),
+            (&before, cached),
+            (matches!(ended, Ended::Cancelled), write),
+            &mut text,
+        );
+        self.roots_note(&mut text);
+        report((ended, open), attributed.0, &attributed.1, &mut text)
+    }
+}
+
+impl Run {
+    /// What the command changed in the tree, taken after the kill: never
+    /// claimed complete for a stopped command, and against a cached
+    /// inventory never attributed when someone else may have made the
+    /// difference.
+    fn attributed(
+        &self,
+        (tree, kb): (&std::path::Path, &std::path::Path),
+        (before, cached): (&Arc<inventory::Inventory>, bool),
+        (cut, write): (bool, bool),
+        text: &mut String,
+    ) -> (Attribution, Vec<PathBuf>) {
+        let after = Arc::new(inventory::take(tree));
+        let changed = inventory::changed(before, &after);
         for path in &changed {
             self.seen.moved(&tree.join(path));
         }
         self.known.keep(Arc::clone(&after), self.seen.writes());
-        let places: Vec<Landed> = changed
-            .iter()
-            .map(|path| landed(path, &tree, &kb))
-            .collect();
-        // Against a cached inventory a difference may have been made by someone
-        // else between the two commands: it is seen, never attributed to this
-        // command, and what the command did is then unknown.
+        let places: Vec<Landed> = changed.iter().map(|path| landed(path, tree, kb)).collect();
         let unowned = cached && !changed.is_empty();
         let exact = before.complete && after.complete && !cut && !unowned;
-        // Nothing is offered for attribution when the cause is unknown.
         let attributed = match unowned {
             true => attribute(&[], false, write),
             false => attribute(&places, exact, write),
@@ -298,8 +346,7 @@ impl Tool for Run {
         if unowned {
             text.push_str("\nthe tree differs from where the last command left it; the cause is unknown and is not attributed to this command\n");
         }
-        self.roots_note(&mut text);
-        report(ended, attributed, &changed, &mut text)
+        (attributed, changed)
     }
 }
 
@@ -333,7 +380,7 @@ impl Run {
 }
 
 fn report(
-    ended: Ended,
+    (ended, open): (Ended, bool),
     attributed: Attribution,
     changed: &[PathBuf],
     text: &mut String,
@@ -387,7 +434,7 @@ fn report(
     if !credits(Producer::Command) {
         text.push_str("a command's exit is not a gate result; gates run with `kb gate run`\n");
     }
-    text.push_str(&containment());
+    text.push_str(&if open { opened() } else { containment() });
     Outcome {
         status,
         text: std::mem::take(text),
@@ -398,6 +445,12 @@ fn report(
             lines: None,
         },
     }
+}
+
+/// What an approved open run was: not contained, so what it changed
+/// outside the work tree is not known.
+fn opened() -> String {
+    "ran outside the sandbox, as the operator approved this call: nothing contained it; changes inside the work tree are attributed as usual, changes elsewhere were not observed, so this result is never complete\n".to_owned()
 }
 
 /// What the sandbox is, and is not, stated with every result that ran a

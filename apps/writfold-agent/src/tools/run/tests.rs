@@ -29,6 +29,7 @@ fn tool(name: &str) -> Result<Run, String> {
         stops: Arc::default(),
         known: Default::default(),
         roots: Default::default(),
+        approvals: Default::default(),
     })
 }
 
@@ -415,5 +416,6 @@ fn measure_the_inventory_saving() -> TestResult {
     Ok(())
 }
 
+mod approval;
 mod roots_and_stops;
 mod seccomp_canaries;

@@ -127,9 +127,15 @@ call (`reach_within_approval`); an open run only when the call asked for
 did not ask for `outside` runs contained or not at all, so a machine
 without bubblewrap never turns `run` into an open run
 (`contained_when_not_asked`). A call never widens by itself: a refusal
-names the next rung in its `next:` line. The approval box that would answer
-is not wired yet (#546), so no call is approved and every rung above what
-the agent holds is refused with that line; a session holds no network grant.
+names the next rung in its `next:` line. The operator's approval is the
+box's answer (once, or for the session by command prefix); the engine
+dispatches a call above standing only after it, or under a standing the
+operator holds in their own harness file, and the run spends that approval.
+With no operator at the terminal the call is refused with that line. An
+approved open run is not contained: it runs as the operator in the work
+tree, in a process group of its own that is stopped at the timeout, and its
+result says it ran outside the sandbox, that changes elsewhere were not
+observed, and so is never complete.
 Folders are bound at their own path after they are resolved (`~/` is the
 home folder; the home folder itself and the root are never bound).
 
