@@ -305,6 +305,8 @@ proved: `project_never_widens`). A file that does not parse, names an
 unknown effect or says `held` in the project refuses the session start and
 names the file and line.
 
+While a request waits, `Ctrl+O` opens it whole in the pager: the command in full at the pager's width, the agent's reason, the rung, every folder, what it adds, what the command would have had without it and the digest an answer names. Nothing there answers the request; `Ctrl+O` or Esc returns to the box with its focus kept.
+
 ## Commands in the composer
 
 A prompt that begins with `/` opens a menu under it: Up and Down select, Enter

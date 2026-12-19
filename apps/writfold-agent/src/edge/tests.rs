@@ -16,6 +16,16 @@ fn typed(reader: &mut Reader, text: &str) {
 }
 
 #[test]
+fn ctrl_o_in_a_box_opens_the_pager_for_the_request_and_closes_it() {
+    let mut reader = Reader::default();
+    reader.shared.set_box(true, false);
+    assert_eq!(reader.read(ctrl_key('o')), vec![Input::Page(Page::Open)]);
+    // The pager has the keys now: a digit is not an answer.
+    assert!(reader.read(key(KeyCode::Char('1'))).is_empty());
+    assert_eq!(reader.read(ctrl_key('o')), vec![Input::Page(Page::Close)]);
+}
+
+#[test]
 fn a_full_queue_waits_and_loses_nothing() {
     let queue = Queue::new(2);
     let (to, from) = (queue.clone(), Keys(queue));

@@ -213,17 +213,24 @@ impl Reader {
     }
 
     fn key(&mut self, key: KeyEvent) -> Vec<Input> {
+        // While the pager reads, the keys are its, whatever the box says.
+        if self.paging {
+            let moved = page(&key);
+            self.paging = moved != Some(Page::Close);
+            return moved.map(Input::Page).into_iter().collect();
+        }
+        if self.shared.boxed() && ctrl(&key, 'o') {
+            // The whole request, in the pager; the box has no keys while it
+            // is read.
+            self.paging = true;
+            return vec![Input::Page(Page::Open)];
+        }
         if self.shared.boxed() {
             let typing = self.shared.typing();
             return pick::decide(&key, typing)
                 .map(Input::Box)
                 .into_iter()
                 .collect();
-        }
-        if self.paging {
-            let moved = page(&key);
-            self.paging = moved != Some(Page::Close);
-            return moved.map(Input::Page).into_iter().collect();
         }
         if self.pick.mode == Mode::Off
             && !self.mailing

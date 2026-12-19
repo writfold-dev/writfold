@@ -25,6 +25,7 @@ use writfold_harness_view::{
 
 mod boxed;
 mod menu;
+mod request;
 mod screens;
 
 /// How many transcript rows the live region may take above the prompt.
@@ -85,6 +86,8 @@ pub struct Present {
     /// The command menu (`/`) and the note a refused command leaves.
     menu: slash::Menu,
     note: Option<String>,
+    /// The pager shows the request in front, not the transcript.
+    requesting: bool,
 }
 
 /// The least time between two pager frames caused by streams.
@@ -110,6 +113,7 @@ impl Present {
             ask: boxed::Asking::default(),
             menu: slash::Menu::default(),
             note: None,
+            requesting: false,
         }
     }
 
@@ -153,12 +157,13 @@ impl Present {
                 screen.resized().map(|()| Step::Continue)
             }
             Outcome::Page(Page::Open) => {
-                let (pager, enter) = Pager::open();
+                let (pager, enter) = self.open_pager(scene, size);
                 self.pager = Some(pager);
                 screen.raw(enter).map(|()| Step::Continue)
             }
             Outcome::Page(Page::Close) => {
                 self.pager = None;
+                self.requesting = false;
                 screen.raw(Pager::close())?;
                 screen.resized().map(|()| Step::Continue)
             }
@@ -167,9 +172,8 @@ impl Present {
             Outcome::Page(key) => {
                 let room = self.room(size);
                 let only = self.opened();
+                let total = self.pager_rows(scene, room, only).len();
                 if let Some(pager) = self.pager.as_mut() {
-                    let total =
-                        writfold_harness_view::transcript::transcript(scene, room, only).len();
                     // An opened agent has a breadcrumb above and the chrome
                     // below; the output pager has one status row.
                     let used = if only.is_some() {
@@ -362,7 +366,7 @@ impl Present {
                 self.pager = Some(pager);
                 return Ok(None);
             }
-            let rows = writfold_harness_view::transcript::transcript(scene, room, only);
+            let rows = self.pager_rows(scene, room, only);
             let shown = match only {
                 Some(agent) => self.open_screen(&pager, scene, agent, &rows, (size, doing), screen),
                 None => pager.screen(&rows, size.height, screen.theme()),
