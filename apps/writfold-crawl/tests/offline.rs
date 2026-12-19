@@ -26,7 +26,7 @@ impl Drop for Dir {
     }
 }
 
-const CONFIG: &str = "schema = \"writfold-crawl/1\"\nsource = \"web\"\ndefault_ttl = \"1d\"\nallow = [\"https://example.org\"]\n\n[[seed]]\nurl = \"https://example.org/spec/v2\"\n\n[[seed]]\nurl = \"https://example.org/limits\"\nttl = \"7d\"\n";
+const CONFIG: &str = "schema = \"writfold-crawl/1\"\nsource = \"web\"\ndefault_ttl = \"1d\"\nallow = [\"https://example.org\"]\n\n[seed.a]\nurl = \"https://example.org/spec/v2\"\n\n[seed.b]\nurl = \"https://example.org/limits\"\nttl = \"7d\"\n";
 const T0: &str = "2026-12-19T09:14:00Z";
 
 fn world(now: &str, limits: &str) -> String {
