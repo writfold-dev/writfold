@@ -148,6 +148,7 @@ pub fn applied(event: &Event) -> Value {
         Event::OperatorChose { request, choice } => {
             json!({"operator_chose": {"request": request.0, "choice": choice_json(choice)}})
         }
+        Event::WayOut { .. } | Event::Settled { .. } => hosted(event),
         Event::Mode(mode) => json!({"mode": mode_name(*mode)}),
         Event::Revoke { approval } => json!({"revoke": approval}),
         Event::ListApprovals => json!({"list_approvals": true}),
@@ -160,6 +161,17 @@ pub fn applied(event: &Event) -> Value {
         }
     };
     json!({"applied": body})
+}
+
+/// The events a host raises about a way out (#456).
+fn hosted(event: &Event) -> Value {
+    match event {
+        Event::WayOut { question } => {
+            json!({"way_out": {"text": question.text, "args": question.encode()}})
+        }
+        Event::Settled { text } => json!({"settled": text}),
+        _ => Value::Null,
+    }
 }
 
 /// One declared profile, as the journal keeps it (#531).

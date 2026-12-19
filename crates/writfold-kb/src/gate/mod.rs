@@ -10,6 +10,7 @@
 //! stored. The claims are mistake resistance and Git tamper evidence: a
 //! receipt is a tracked file whose history Git keeps, and anyone can
 //! re-run it. Nothing here signs anything or stops a determined forger.
+pub mod attempts;
 pub mod base;
 pub(crate) mod capture;
 pub mod checklist;

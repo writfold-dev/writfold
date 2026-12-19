@@ -3,6 +3,7 @@
 //! `--script FILE` drives a scripted model through Core's real policy and
 //! the `read` and `kb` tools (#483).
 #![forbid(unsafe_code)]
+mod attempts;
 mod cancels;
 mod core_policy;
 mod cursor;

@@ -18,6 +18,7 @@ mod replies;
 mod request;
 #[cfg(test)]
 mod rewind;
+mod wayout;
 
 /// What the driver needs from the outside.
 pub struct Ports<'a> {
@@ -159,6 +160,7 @@ impl Driver {
         if settles && let Some(what) = ports.policy.owes(agent) {
             shown.push(View::Owes { agent, what });
         }
+        let refused = site == crate::site::Site::PreTool && wayout::refuses(verdict.decision);
         self.push(Event::Verdict {
             agent,
             site,
@@ -166,6 +168,9 @@ impl Driver {
             call: call.map(|asked| asked.id),
             verdict,
         });
+        if refused && let Some(held) = call {
+            self.way_out(agent, held, ports);
+        }
     }
 
     fn carry_out(&mut self, command: Command, ports: &mut Ports<'_>, shown: &mut Vec<View>) {
@@ -206,6 +211,12 @@ impl Driver {
             Command::Request { agent, released } => self.requests.push((agent, released)),
             // The edge shows the box and answers with an event (#551).
             Command::Ask { .. } => {}
+            Command::Settle { label } => {
+                let text = ports.policy.settle(&label);
+                if !text.is_empty() {
+                    self.push(Event::Settled { text });
+                }
+            }
             Command::Dispatch { permit } => self.run(permit.call(), permit.cleared(), ports),
             Command::Cancel { call } => {
                 if let Some(tool) = ports.tools.find(&call.tool) {

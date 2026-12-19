@@ -171,6 +171,15 @@ pub enum Event {
         request: RequestId,
         choice: crate::question::Choice,
     },
+    /// The host found a way out the operator can take (#456): attempts at
+    /// a gate that do not reconcile, with the options that resolve them.
+    /// It is raised as a request that no call waits on; the answer is
+    /// [`Event::OperatorChose`], and [`Command::Settle`] carries the chosen
+    /// label out. At most one is open.
+    WayOut { question: crate::question::Question },
+    /// What the host did with a [`Command::Settle`], in one line the
+    /// operator is shown.
+    Settled { text: String },
     /// The operator switched the mode (`Shift+Tab`, #550). Journaled and
     /// replayed like any input.
     Mode(Mode),
@@ -249,6 +258,10 @@ pub enum Command {
         keep: usize,
         passed: usize,
     },
+    /// The operator chose `label` of a way out ([`Event::WayOut`]): the host
+    /// carries it out and answers with [`Event::Settled`]. Replay carries
+    /// nothing out.
+    Settle { label: String },
     /// Show the operator this request and answer it with
     /// [`Event::OperatorAnswer`]. At most one is open at a time: the next
     /// is commanded when the one in front is answered or withdrawn.

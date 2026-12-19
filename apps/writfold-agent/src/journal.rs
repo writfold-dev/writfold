@@ -29,6 +29,22 @@ pub fn path(git_dir: &Path, session: &str) -> PathBuf {
         .join(format!("session-{session}.jsonl"))
 }
 
+/// Append one line the host wrote itself (#456): a call that resume
+/// reconciled to the receipt its gate filed. One whole write.
+pub fn append_reconciled(at: &Path, call: CallId, receipt: &str) -> Result<(), String> {
+    let mut bytes = serde_json::json!({"reconciled": {"call": call.0, "receipt": receipt}})
+        .to_string()
+        .into_bytes();
+    bytes.push(b'\n');
+    let mut file = OpenOptions::new()
+        .append(true)
+        .open(at)
+        .map_err(|why| format!("{}: {why}", at.display()))?;
+    file.write_all(&bytes)
+        .and_then(|()| file.sync_data())
+        .map_err(|why| format!("{}: {why}", at.display()))
+}
+
 /// An open journal, appended to.
 #[derive(Debug)]
 pub struct FileJournal {
@@ -142,7 +158,7 @@ pub fn read(at: &Path) -> Result<Option<Read>, String> {
             Ok(line) => {
                 match &line {
                     Line::Applied(event) => read.events.push(event.clone()),
-                    Line::Released(_) => {}
+                    Line::Released(_) | Line::Reconciled { .. } => {}
                     Line::Intent {
                         call,
                         tool,

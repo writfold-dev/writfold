@@ -163,6 +163,10 @@ impl CorePolicy {
 
     /// A call at a site before it runs: Core's guard site, closed.
     fn pre(&mut self, agent: u32, call: &Call) -> Verdict {
+        let held = self.attempts_checked(call);
+        if held.decision != Decision::Pass {
+            return held;
+        }
         let event = site_event::of(self, agent, call, None);
         let input = event.canonical();
         let cwd = self.cwd_of(agent);
@@ -388,6 +392,18 @@ impl Policy for CorePolicy {
         }))
     }
 
+    fn way_out(
+        &mut self,
+        _agent: writfold_harness::id::AgentId,
+        call: &Call,
+    ) -> Option<writfold_harness::question::Question> {
+        self.attempts_way_out(call)
+    }
+
+    fn settle(&mut self, label: &str) -> String {
+        self.attempts_settle(label)
+    }
+
     fn loaded(&mut self, agent: writfold_harness::id::AgentId, skill: &str) -> Result<(), String> {
         self.record_load(agent.0, skill)
     }
@@ -420,6 +436,7 @@ impl Policy for CorePolicy {
     }
 }
 
+mod attempts_site;
 mod bind_site;
 mod deliver_site;
 mod prompt_site;

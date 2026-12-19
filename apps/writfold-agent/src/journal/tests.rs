@@ -96,6 +96,25 @@ fn configured() -> Event {
     }))
 }
 
+fn way_out() -> Vec<Event> {
+    vec![
+        Event::WayOut {
+            question: writfold_harness::question::Question {
+                text: "attempts do not reconcile: attempt a-1".into(),
+                options: vec![
+                    ("abandon the attempt".into(), "record it as failed".into()),
+                    ("leave it open".into(), "changes stay refused".into()),
+                ],
+                many: false,
+                typed: false,
+            },
+        },
+        Event::Settled {
+            text: "attempt a-1 recorded as failed and closed; nothing was run".into(),
+        },
+    ]
+}
+
 fn every_kind() -> Vec<Event> {
     let agent = AgentId(2);
     let outcome = partial_outcome();
@@ -270,6 +289,24 @@ fn every_event_reads_back_as_written() -> TestResult {
         [(CallId(4), "read".into(), "src/main.rs".into())]
     );
     assert!(!read.torn);
+    std::fs::remove_file(&at).map_err(|why| why.to_string())
+}
+
+#[test]
+fn a_way_out_and_a_reconciliation_read_back_as_written() -> TestResult {
+    let at = scratch("wayout");
+    let _ = std::fs::remove_file(&at);
+    let mut journal = FileJournal::open(&at)?;
+    for event in way_out() {
+        journal.applied(&event)?;
+    }
+    append_reconciled(&at, CallId(7), "runs/r/gates/a-1.json")?;
+    let read = read(&at)?.ok_or("no journal")?;
+    assert_eq!(read.events, way_out());
+    assert!(read.rows.iter().any(|row| matches!(
+        row,
+        Line::Reconciled { call, receipt } if *call == CallId(7) && receipt == "runs/r/gates/a-1.json"
+    )));
     std::fs::remove_file(&at).map_err(|why| why.to_string())
 }
 

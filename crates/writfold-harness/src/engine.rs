@@ -40,9 +40,8 @@ mod tape;
 pub(crate) use limits::Limits;
 mod session;
 pub mod spawn_args;
-pub use session::reason as ended_word;
-
 pub use agents::Permit;
+pub use session::reason as ended_word;
 mod turns;
 
 /// How often one turn may continue past a blocked stop; the next blocked
@@ -246,17 +245,6 @@ pub struct Engine {
 }
 
 impl Engine {
-    /// Say that the host can give a child a tree of its own (#526).
-    pub fn with_own_trees(mut self) -> Self {
-        self.own_trees = true;
-        self
-    }
-
-    /// The tree an agent works in.
-    pub fn tree_of(&self, agent: AgentId) -> Option<Tree> {
-        self.agents.get(&agent).map(|state| state.tree)
-    }
-
     /// Whether an agent may write now: granted, and in the shared tree
     /// only while it holds that tree's write (`fleet::writes`).
     pub fn may_write(&self, agent: AgentId) -> bool {
@@ -379,6 +367,7 @@ impl Engine {
             Event::OperatorChose { request, choice } => {
                 self.operator_chose(request, &choice, &mut out)
             }
+            way @ (Event::WayOut { .. } | Event::Settled { .. }) => self.hosted(way, &mut out),
             Event::Mode(mode) => self.set_mode(mode, &mut out),
             Event::Revoke { approval } => self.revoke(approval, &mut out),
             Event::ListApprovals => self.list_approvals(&mut out),

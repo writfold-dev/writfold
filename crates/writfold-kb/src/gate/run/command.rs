@@ -2,7 +2,7 @@
 use super::{Done, Target, local_dir, name, next_seq, publish};
 use crate::error::{KbError, Result};
 use crate::gate::receipt::{self, Facts};
-use crate::gate::{base, def, exec, premises, repos, retain, subject};
+use crate::gate::{attempts, base, def, exec, premises, repos, retain, subject};
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::write::Op;
@@ -85,6 +85,8 @@ pub(super) fn record<T>(
     repos::readable(&scoped.digest, &patterns)?;
     let stem = name(&definition.id, now);
     let (local, artifacts) = workdirs(ws, &rec.id, &stem)?;
+    let begun = begin(ws, request, t, &stem)?;
+    let path = begun.path.clone();
     let repository_key =
         crate::gate::capture::repository_key(&ws.root, subject, definition, t.record.is_some());
     let evaluation = exec::run(
@@ -124,7 +126,6 @@ pub(super) fn record<T>(
         premises: t.premises,
         base: t.base,
     });
-    let path = format!("{}/{}/{stem}.json", runs::dir(rec), receipt::DIR);
     let kept = gathered.kept();
     let notes = notes_of(
         &gathered,
@@ -132,6 +133,7 @@ pub(super) fn record<T>(
     );
     let evidence = retained(&runs::dir(rec), &stem, gathered);
     publish(ws, request, (&path, bytes), evidence)?;
+    begun.close();
     let done = Done {
         id: &definition.id,
         path: &path,
@@ -147,6 +149,60 @@ pub(super) fn record<T>(
         record: t.record.map(|(_, a)| a),
     };
     finish(done, notes)
+}
+
+/// Counted outside the process before the command runs (#456): the attempt
+/// is written first, and one that cannot be recorded is not run. The path
+/// is the receipt the attempt will file.
+fn begin<'a>(
+    ws: &'a Workspace,
+    request: &Request,
+    t: &Target<'_>,
+    stem: &str,
+) -> Result<Begun<'a>> {
+    let path = format!("{}/{}/{stem}.json", runs::dir(t.rec), receipt::DIR);
+    let at = (t.definition.id.as_str(), t.subject.name.as_str());
+    let by = request.contain.by.as_deref();
+    attempts::open(ws, &t.rec.id, at, (stem, &path, by)).map_err(KbError::Refused)?;
+    Ok(Begun {
+        ws,
+        run: t.rec.id.clone(),
+        stem: stem.to_owned(),
+        path,
+        closed: false,
+    })
+}
+
+/// An attempt begun in this process. Closed with its filing; one that this
+/// process leaves by an error is closed as the receipt it filed, or as
+/// failed when none was. A process that is killed closes nothing: that open
+/// attempt is what the agent's resume reconciles.
+struct Begun<'a> {
+    ws: &'a Workspace,
+    run: String,
+    stem: String,
+    path: String,
+    closed: bool,
+}
+
+impl Begun<'_> {
+    fn close(mut self) {
+        attempts::close(self.ws, &self.run, &self.stem, &self.path);
+        self.closed = true;
+    }
+}
+
+impl Drop for Begun<'_> {
+    fn drop(&mut self) {
+        if self.closed {
+            return;
+        }
+        if self.ws.root.join(&self.path).is_file() {
+            attempts::close(self.ws, &self.run, &self.stem, &self.path);
+        } else {
+            attempts::resolve(self.ws, &self.run, &self.stem, None).unwrap_or_default();
+        }
+    }
 }
 
 const BASE_MOVED: &str = "the base changed while the command ran: the outcome is unknown";
@@ -235,3 +291,6 @@ fn retained(run_dir: &str, stem: &str, gathered: retain::Gathered) -> Vec<Op> {
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests;

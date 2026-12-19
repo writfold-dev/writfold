@@ -11,6 +11,7 @@
 //! turn kernel's (`Input::Answered`). A session approval is held in
 //! memory only: it is recorded with its answer, used through
 //! [`approval::covers`], and gone after a resume (`ResumeHoldsNothing`).
+use super::questions::argv;
 use super::{
     Engine,
     turns::{Refused, gate},
@@ -19,7 +20,7 @@ use crate::{
     event::{Answer, Closure, Command, View},
     id::{AgentId, CallId, Consult, RequestId},
     site::Verdict,
-    tool::{Call, Kind, Status},
+    tool::{Call, Status},
     turn::{self, Phase},
 };
 use writfold_core::guard::Decision;
@@ -44,6 +45,8 @@ pub(crate) struct Open {
     /// The question, when the request is an `ask` call's (#549): the call
     /// is then running, not asking, and the answer is its result.
     pub question: Option<crate::question::Question>,
+    /// A way out (#456): no call waits on it; the host carries it out.
+    pub detached: bool,
 }
 
 /// One session approval: the leading words of a command, for a reach.
@@ -53,16 +56,6 @@ pub(crate) struct Approval {
     pub reach: Reach,
     pub words: Vec<String>,
     pub digest: String,
-}
-
-/// The words of a command, or none when it is not one plain argv: any
-/// quoting, expansion, redirection, pipe, list, glob or newline makes it
-/// more than a word list.
-pub fn argv(call: &Call) -> Option<Vec<String>> {
-    if call.kind != Kind::Shell {
-        return None;
-    }
-    crate::argv::words(&call.subject)
 }
 
 /// A word as the proved kernel reads it: a number that is equal exactly
@@ -154,6 +147,7 @@ impl Engine {
                     .ask_wait_ms
                     .map(|wait| self.now_ms.saturating_add(wait)),
                 question: None,
+                detached: false,
             },
         );
         out.push(Command::Show(View::Asked {
@@ -417,10 +411,11 @@ impl Engine {
     /// Whether the call a request is about still waits for it: a permission
     /// request's call is asking, a question's is running.
     pub(super) fn waits(&self, open: &Open) -> bool {
-        match open.question {
-            Some(_) => self.is_running(open.agent, open.call.id),
-            None => self.asking_pos(open.agent, open.consult).is_some(),
-        }
+        open.detached
+            || match open.question {
+                Some(_) => self.is_running(open.agent, open.call.id),
+                None => self.asking_pos(open.agent, open.consult).is_some(),
+            }
     }
 
     /// The position of the call of this agent that waits for the operator
