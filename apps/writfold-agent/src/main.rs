@@ -66,6 +66,10 @@ struct Options {
     /// running a flooding tool.
     #[arg(long, hide = true, requires = "load_live")]
     load_text: bool,
+    /// With --load-live: a worker thread panics after a second, to show the
+    /// terminal is given back on that path (#453).
+    #[arg(long, hide = true, requires = "load_live")]
+    load_panic: bool,
     /// Drive a scripted model (no provider) through Core's policy at every
     /// site, with the `read` and `kb` tools, and print the transcript.
     #[arg(long, requires_all = ["kb", "run"])]
@@ -145,7 +149,7 @@ fn start(options: Options) -> io::Result<u8> {
         return load::print(seconds, &mut io::stdout().lock());
     }
     if let Some(seconds) = options.load_live {
-        return load::live::play(seconds, options.load_text).map(|()| 0);
+        return load::live::play(seconds, options.load_text, options.load_panic).map(|()| 0);
     }
     let (Some(root), Some(run)) = (options.kb, options.run) else {
         if options.once {

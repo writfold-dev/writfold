@@ -99,6 +99,42 @@ def keys(root, cols, extra):
     return samples
 
 
+def switches(pid):
+    total = 0
+    for task in os.listdir(f'/proc/{pid}/task'):
+        with open(f'/proc/{pid}/task/{task}/status') as status:
+            total += sum(int(line.split()[1]) for line in status if 'ctxt_switches' in line)
+    return total
+
+
+def idle_wakeups(root):
+    """Context switches over five seconds of a session waiting for its operator."""
+    pane = Pane(root, 100, ['--demo'])
+    try:
+        time.sleep(8)
+        pid = int(subprocess.check_output(['pgrep', '-n', '-f', f'{AGENT} --demo']))
+        before = switches(pid)
+        time.sleep(5)
+        return switches(pid) - before
+    finally:
+        pane.close()
+
+
+def restored_after_panic(root):
+    """A worker thread panics a second in (the process aborts): the terminal
+    must be given back first, so its tty is in cooked mode afterwards."""
+    sock = os.path.join(root, 'panic.sock')
+    tmux = ['tmux', '-S', sock, '-f', '/dev/null']
+    script = f'{AGENT} --load-live 30 --load-panic 2>/dev/null; stty -a; sleep 20'
+    subprocess.check_call([*tmux, 'new-session', '-d', '-x', '100', '-y', '40', 'sh', '-c', script])
+    try:
+        time.sleep(4)
+        shown = subprocess.check_output([*tmux, 'capture-pane', '-p']).decode()
+        return 'icanon' in shown and '-icanon' not in shown
+    finally:
+        subprocess.run([*tmux, 'kill-server'], capture_output=True, timeout=5)
+
+
 def main():
     load = os.getloadavg()[0]
     print(f'host load average {load:.1f} on {os.cpu_count()} threads', flush=True)
@@ -111,6 +147,22 @@ def main():
                       f'{pct(first, 50):.1f}/{pct(first, 95):.1f} ms · key to painted cell '
                       f'p50/p95/p99 {pct(typed, 50):.1f}/{pct(typed, 95):.1f}/'
                       f'{pct(typed, 99):.1f} ms over {len(typed)} keys, none lost', flush=True)
+                # Through tmux and its capture this is an upper bound, and a
+                # shared host stalls it: the gate is the 50 ms bound; the 16
+                # and 33 ms budgets are the in-process load test's
+                # (`--load-test`), read with the load average above.
+                failed = [text for ok, text in (
+                    (pct(typed, 95) <= 50, 'key to painted cell p95 over 50 ms'),
+                    (pct(first, 95) <= 50, 'launch to first prompt p95 over 50 ms')) if not ok]
+                if failed:
+                    sys.exit(f'{name} · {cols} cols: ' + ', '.join(failed))
+        woke = idle_wakeups(root)
+        print(f'idle · {woke} context switches in 5 s', flush=True)
+        if woke:
+            sys.exit('an idle session woke up')
+        if not restored_after_panic(root):
+            sys.exit('the terminal was not given back after a worker panic')
+        print('worker panic · terminal given back', flush=True)
 
 
 main()
