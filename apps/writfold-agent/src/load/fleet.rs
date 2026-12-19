@@ -28,6 +28,38 @@ pub struct Fleet {
     pub bytes_per_child: u64,
 }
 
+/// What the fleet may cost (the subagents RFC's budgets): the engine's own
+/// work, so these are a floor under the real ones.
+pub const START_P99_MICROS: u128 = 200;
+pub const STEP_P99_NANOS: u128 = 200_000;
+pub const BYTES_PER_CHILD: u64 = 64 * 1024;
+
+impl Fleet {
+    /// Which budgets this run went over, in words; empty when none.
+    pub fn over(&self) -> Vec<String> {
+        let mut over = Vec::new();
+        if self.start_to_request.p99 > START_P99_MICROS {
+            over.push(format!(
+                "subagent-start to first request p99 {} µs over {START_P99_MICROS} µs",
+                self.start_to_request.p99
+            ));
+        }
+        if self.step.p99 > STEP_P99_NANOS {
+            over.push(format!(
+                "Engine::step p99 {} ns over {STEP_P99_NANOS} ns",
+                self.step.p99
+            ));
+        }
+        if self.bytes_per_child > BYTES_PER_CHILD {
+            over.push(format!(
+                "{} bytes a child over {BYTES_PER_CHILD}",
+                self.bytes_per_child
+            ));
+        }
+        over
+    }
+}
+
 fn rss() -> u64 {
     std::fs::read_to_string("/proc/self/statm")
         .ok()
@@ -170,5 +202,16 @@ mod tests {
         let got = run(64, 3);
         assert_eq!(got.children, 64);
         println!("{got:?}");
+    }
+
+    #[test]
+    fn a_fleet_over_a_budget_says_which() {
+        let mut got = Fleet::default();
+        assert!(got.over().is_empty());
+        got.step.p99 = STEP_P99_NANOS + 1;
+        got.bytes_per_child = BYTES_PER_CHILD + 1;
+        let over = got.over();
+        assert_eq!(over.len(), 2, "{over:?}");
+        assert!(over[0].starts_with("Engine::step") && over[1].contains("a child"));
     }
 }

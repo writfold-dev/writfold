@@ -410,3 +410,15 @@ in it reads a KB.
   walk would take about a second in this build. No lower limit was set: a
   tree that large is rare, and its commands then end with unknown changes,
   which the receipt says.
+- 2026-12-19: Budgets gated (#532). `writfold-agent --load-test N --children
+  64` now exits 1 and names the budget when, in a release build, the
+  engine-only numbers pass `subagent-start` to first request p99 200 µs,
+  `Engine::step` p99 200 µs, or 64 KiB a child (the run printed 1/4/6 µs,
+  101/171/291 ns and about 11 KiB). Two budgets that needed more than the
+  engine have tests that bind in a release build and print in a debug one:
+  the stop key to the command and all its descendants gone, p95 100 ms
+  (measured p50 8.6 ms, p95 9.2 ms over 20 stops), and `subagent-start` with
+  Core's policy judging a declared profile (`agent prepare` in process), p95
+  20 ms (measured p50 15.6 ms, p95 18.6 ms at load 8: a thin margin, and
+  that cost is mostly Core's own work, not the harness's). The 16-child key
+  to painted cell is the terminal load test's.
