@@ -87,6 +87,7 @@ fn drive(
             Step::Stop(agent) => stop(live, &scene, agent),
             Step::Answer(reply) => send(live, answer_event(reply)),
             Step::Mode(mode) => send(live, Event::Mode(mode)),
+            Step::Slash(command) => send(live, command_event(command)),
             Step::Interrupt => stop(live, &scene, AgentId::MAIN),
             Step::Quit => return Ok(()),
         }
@@ -108,6 +109,15 @@ pub(crate) fn answer_event(reply: Reply) -> Event {
             said: reply.said,
             digest: reply.digest,
         },
+    }
+}
+
+/// What a command of the composer is, as the engine takes it.
+fn command_event(command: writfold_harness_view::slash::Command) -> Event {
+    use writfold_harness_view::slash::Command;
+    match command {
+        Command::Approvals => Event::ListApprovals,
+        Command::Revoke(approval) => Event::Revoke { approval },
     }
 }
 

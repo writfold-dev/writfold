@@ -305,6 +305,18 @@ proved: `project_never_widens`). A file that does not parse, names an
 unknown effect or says `held` in the project refuses the session start and
 names the file and line.
 
+## Commands in the composer
+
+A prompt that begins with `/` opens a menu under it: Up and Down select, Enter
+runs the selected command, Esc closes the menu and keeps the text. The commands
+are a fixed list the operator runs; none is visible to a model, and a line that
+begins with `/` and names no command is not sent as a prompt.
+
+- `/approvals` lists the approvals given this session: those in force and those
+  given once, each with the digest of the call the box showed.
+- `/approvals revoke N` ends a session approval: its command asks again. An
+  approval given once is spent and cannot be revoked.
+
 ## A refusal
 
 A refused call shows Core's reason, which names the rule, its file and what is owed, then one `next:` step:

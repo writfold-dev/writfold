@@ -411,3 +411,5 @@ fn the_box_takes_the_keys_while_it_is_armed() {
         [Input::Draft { .. }]
     ));
 }
+
+mod menu;

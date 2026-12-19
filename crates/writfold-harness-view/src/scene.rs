@@ -89,6 +89,8 @@ pub struct Scene {
     pub agents: Vec<AgentRow>,
     /// The requests waiting for the operator, the first shown (#551).
     pub asks: Vec<AskRow>,
+    /// The approvals given, those in force and those spent (`/approvals`).
+    pub approvals: Vec<writfold_harness::event::Granted>,
     /// Confirm mode is on (#550); the status line names it.
     pub confirm: bool,
     /// Each agent's last refused stop this turn: what an unsettled end
@@ -404,7 +406,7 @@ impl Scene {
                 rows,
             } => self.compacted(*agent, (*dropped, *kept), *rows),
             View::Asked { .. } | View::Closed { .. } => self.ask_view(view),
-            View::Approvals { .. } => {}
+            View::Approvals { held } => self.approvals.clone_from(held),
         }
     }
 }

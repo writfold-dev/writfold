@@ -31,6 +31,7 @@ pub mod picker;
 pub mod refusal;
 pub mod result;
 pub mod scene;
+pub mod slash;
 pub mod status;
 pub mod tape;
 pub mod transcript;

@@ -13,6 +13,7 @@ use writfold_harness::id::AgentId;
 use writfold_harness_view::decide::Reply;
 use writfold_harness_view::openview;
 use writfold_harness_view::picker::{self, Action, Key as PickKey, Mode, Picker};
+use writfold_harness_view::slash;
 use writfold_harness_view::{
     clock::{Cause, FRAME_INTERVAL_MS, FrameClock},
     layout::{Measure, Room},
@@ -23,6 +24,7 @@ use writfold_harness_view::{
 };
 
 mod boxed;
+mod menu;
 mod screens;
 
 /// How many transcript rows the live region may take above the prompt.
@@ -43,6 +45,8 @@ pub enum Step {
     Answer(Reply),
     /// The operator switched the mode (#550).
     Mode(writfold_harness::event::Mode),
+    /// The operator ran a command of the composer (`/`).
+    Slash(slash::Command),
 }
 
 /// The terminal's size as the loop last saw it.
@@ -78,6 +82,9 @@ pub struct Present {
     pub shared: Arc<Shared>,
     /// The decision box of the request in front (#551).
     ask: boxed::Asking,
+    /// The command menu (`/`) and the note a refused command leaves.
+    menu: slash::Menu,
+    note: Option<String>,
 }
 
 /// The least time between two pager frames caused by streams.
@@ -101,6 +108,8 @@ impl Present {
             mouse: false,
             shared: Arc::default(),
             ask: boxed::Asking::default(),
+            menu: slash::Menu::default(),
+            note: None,
         }
     }
 
@@ -116,15 +125,23 @@ impl Present {
         self.page_key = true;
         self.armed = false;
         self.ask.last_input = self.ask.now;
+        if let Input::Draft { text, .. } = &input {
+            self.menu.typed();
+            // The empty draft after Enter must not wipe what Enter said.
+            if !text.is_empty() {
+                self.note = None;
+            }
+        }
         match self.surface.take(input) {
             Outcome::Box(key) => Ok(self.decide_key(key, scene)),
+            Outcome::Menu(key) => Ok(self.menu_key(key, scene)),
             Outcome::Mode => Ok(Step::Mode(if scene.confirm {
                 writfold_harness::event::Mode::Auto
             } else {
                 writfold_harness::event::Mode::Confirm
             })),
             Outcome::Repaint => Ok(Step::Continue),
-            Outcome::Submit(text) => Ok(Step::Submit(text)),
+            Outcome::Submit(text) => Ok(self.run_line(text)),
             Outcome::Interrupt => Ok(Step::Interrupt),
             Outcome::Quit => Ok(Step::Quit),
             Outcome::Arm => {
@@ -322,6 +339,8 @@ impl Present {
         }
         self.ask.now = now_ms;
         let room = self.room(size);
+        let rows = self.menu_rows(scene, room);
+        self.surface.set_menu(rows);
         let roster = Self::roster(scene);
         self.shared.set_rows(!roster.is_empty());
         let was = self.picker.mode;

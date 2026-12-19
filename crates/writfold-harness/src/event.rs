@@ -21,6 +21,34 @@ pub struct Wanted {
     pub args: String,
 }
 
+/// One approval the operator gave: in force for the session, or spent on
+/// one call (#547). The digest names the call the box showed.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Granted {
+    pub id: u64,
+    /// Given once, for one call; not revocable, as it is spent.
+    pub once: bool,
+    /// What it reaches ("network", "no sandbox").
+    pub reach: String,
+    /// The command's leading words (a session approval), or its subject.
+    pub words: String,
+    pub digest: String,
+}
+
+impl Granted {
+    /// The line `/approvals` shows for it.
+    pub fn row(&self) -> String {
+        format!(
+            "{} {} {}: {} {}",
+            self.id,
+            if self.once { "once   " } else { "session" },
+            self.reach,
+            self.words,
+            self.digest
+        )
+    }
+}
+
 /// One state change. The edge builds these; the engine never does IO.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Event {
@@ -115,6 +143,9 @@ pub enum Event {
     Mode(Mode),
     /// The operator revoked a session approval (`/approvals`).
     Revoke { approval: u64 },
+    /// The operator asked to see the approvals (`/approvals`): what is in
+    /// force and what was given once, each with its digest.
+    ListApprovals,
     /// What the journal's released lines say one agent did (#527): the
     /// manifest of its report is made from this and nothing the engine
     /// counted. Journaled like any input, so replay needs no counting.
@@ -361,7 +392,7 @@ pub enum View {
     },
     /// A session approval was recorded or revoked.
     Approvals {
-        held: Vec<String>,
+        held: Vec<Granted>,
     },
     /// The context was cut and every required row put back (#457).
     Compacted {
