@@ -68,6 +68,31 @@ pub fn of(call: &Call, digest: String) -> Detail {
     }
 }
 
+/// What a publish through an MCP route does, said plainly (#469): the host
+/// starts the operator's server, outside the sandbox and as the operator.
+/// `call.args` is the route; a tool route is `mcp__SERVER__TOOL`.
+pub fn publishing(detail: &mut Detail, call: &Call, standings: &crate::standings::Standings) {
+    if reach_of(call) != Reach::Publish || call.kind != crate::tool::Kind::Publish {
+        return;
+    }
+    let route = call.args.trim();
+    let Some(rest) = route.strip_prefix("mcp__") else {
+        return;
+    };
+    let (server, tool) = rest.split_once("__").unwrap_or((rest, ""));
+    detail.rung = "publishing, outside the sandbox".to_owned();
+    detail.adds = match standings.servers.iter().find(|s| s.name == server) {
+        Some(found) => format!(
+            "the host starts MCP server `{server}` as you, outside the sandbox and with the network: `{}`, and calls its tool `{tool}` with the candidate's exact bytes",
+            found.command.join(" ")
+        ),
+        None => {
+            format!("MCP server `{server}` is not in your harness file: the publish is refused")
+        }
+    };
+    detail.without = "nothing is sent".to_owned();
+}
+
 /// The JSON string starting just after an opening quote, and where it ended.
 fn quoted(text: &str) -> Option<(String, usize)> {
     let mut out = String::new();

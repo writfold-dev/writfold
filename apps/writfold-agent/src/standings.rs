@@ -33,6 +33,7 @@ pub fn defaults() -> Standings {
         folders: Standing::Ask,
         deliver: Standing::Ask,
         publish: Standing::Ask,
+        servers: Vec::new(),
         outside: Standing::Ask,
         never_outside: Vec::new(),
         confirm: false,
@@ -67,6 +68,24 @@ fn apply(
     declared: &Declared,
     (file, own): (&Path, bool),
 ) -> Result<(), String> {
+    if let Some(server) = declared.mcp.first() {
+        if !own {
+            return Err(format!(
+                "{}: line {}: a project file cannot name an MCP server (`[mcp.{}]`): only the operator's own harness file may, because the host would start its command",
+                file.display(),
+                server.line,
+                server.name
+            ));
+        }
+        standings.servers = declared
+            .mcp
+            .iter()
+            .map(|s| writfold_harness::standings::Server {
+                name: s.name.clone(),
+                command: s.command.clone(),
+            })
+            .collect();
+    }
     if let Some((wait, line)) = declared.ask_wait {
         let problem = |why: &str| format!("{}: line {line}: {why}", file.display());
         if wait == 0 {
@@ -112,6 +131,19 @@ fn apply(
         };
     }
     Ok(())
+}
+
+/// The MCP servers the operator's own file names (#469), with the
+/// variables each is given. A file that does not parse names none here: the
+/// session start has already refused it.
+pub fn servers(home: Option<&Path>) -> Vec<crate::mcp::Server> {
+    let Some(home) = home else {
+        return Vec::new();
+    };
+    match read(&home.join(".config/writfold/harness.toml")) {
+        Ok(Some(declared)) => declared.mcp,
+        _ => Vec::new(),
+    }
 }
 
 /// The session's standings. An error names the file and the line, and the

@@ -178,6 +178,8 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
         cwd: at.cwd.clone(),
         session: policy.session.clone(),
         clock: at.clock,
+        servers: crate::standings::servers(std::env::var_os("HOME").map(PathBuf::from).as_deref()),
+        limits: crate::mcp::Limits::default(),
     };
     let retained = (policy.ws.repo.as_ref())
         .map(|repo| tools::Retained::in_git_dir(&repo.git_dir, &policy.session))

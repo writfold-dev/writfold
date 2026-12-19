@@ -14,6 +14,7 @@ mod inline;
 mod journal;
 mod live;
 mod load;
+mod mcp;
 mod pager;
 mod pin;
 mod present;
