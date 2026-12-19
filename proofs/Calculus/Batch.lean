@@ -171,25 +171,34 @@ theorem land_call {s : State α κ} {pos : Nat} {n : Turn.State α κ} {o o' : T
     (h : (land s pos n o).2 = .call o') : o = o' := by
   cases o <;> simp [land] at h <;> simp_all
 
-/-- A call runs only after the pre-tool site passed that very call, under the
-token of its own wait. -/
+/-- A call runs only after the pre-tool site passed that very call, or the
+operator approved it while it was asked about, under the token of its own
+wait. -/
 theorem dispatch_needs_pass (s : State α κ) (pos : Nat) (i : Turn.Input α κ) (limit : Nat)
     (c : α) (h : (step s (.call pos i) limit).2 = .call (.dispatch c)) :
-    ∃ k, s.slots pos = .live (.judging c k) ∧ i = .judged k .pass := by
+    ∃ k, (s.slots pos = .live (.judging c k) ∧ i = .judged k .pass) ∨
+         (s.slots pos = .live (.asking c k) ∧ i = .answered k true) := by
   rcases call_cases s pos i with hc | ⟨p, -, hp, hc⟩
   · simp [step, hc] at h
   · simp only [step, hc, delegate] at h
-    obtain ⟨k, hk, hi, -⟩ := Turn.dispatch_needs_pass ⟨p, 0⟩ i 0 c (land_call h)
-    simp only at hk
-    subst hk
+    obtain ⟨k, hk, -⟩ := Turn.dispatch_needs_pass ⟨p, 0⟩ i 0 c (land_call h)
     rcases hp with hp | ⟨-, hm, -⟩
-    · exact ⟨k, hp, hi⟩
-    · cases hm
+    · rcases hk with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · simp only at h1
+        subst h1
+        exact ⟨k, .inl ⟨hp, h2⟩⟩
+      · simp only at h1
+        subst h1
+        exact ⟨k, .inr ⟨hp, h2⟩⟩
+    · subst hm
+      rcases hk with ⟨h1, -⟩ | ⟨h1, -⟩ <;> cases h1
 
-/-- A call's machine refuses only a call being judged, by a deny or its deadline. -/
+/-- A call's machine refuses only a call being judged or asked about: by a
+deny or its deadline, or by the operator's refusal or the deadline. -/
 theorem refuse_cause (t : Turn.State α κ) (i : Turn.Input α κ) (limit : Nat) (c : α)
     (h : (Turn.step t i limit).2 = .refuse c) :
-    ∃ k, t.phase = .judging c k ∧ (i = .judged k .deny ∨ i = .expired k) := by
+    ∃ k, (t.phase = .judging c k ∧ (i = .judged k .deny ∨ i = .expired k)) ∨
+         (t.phase = .asking c k ∧ (i = .answered k false ∨ i = .expired k)) := by
   rcases t with ⟨p, b⟩
   cases p <;> cases i <;> (try (rename_i d; cases d)) <;>
     simp_all [Turn.step, Turn.judged, Turn.prompted, Turn.stop] <;> (repeat' split at h) <;> simp_all
@@ -200,7 +209,8 @@ reaches the model before it was recorded. -/
 theorem answered_cause (s : State α κ) (pos : Nat) (i : Turn.Input α κ) (limit : Nat) (c : α)
     (h : (step s (.call pos i) limit).2 = .answered c) :
     (∃ k, s.slots pos = .live (.settling c k) ∧ i = .recorded c) ∨
-    (∃ k, s.slots pos = .live (.judging c k) ∧ (i = .judged k .deny ∨ i = .expired k)) := by
+    (∃ k, s.slots pos = .live (.judging c k) ∧ (i = .judged k .deny ∨ i = .expired k)) ∨
+    (∃ k, s.slots pos = .live (.asking c k) ∧ (i = .answered k false ∨ i = .expired k)) := by
   rcases call_cases s pos i with hc | ⟨p, -, hp, hc⟩
   · simp [step, hc] at h
   · simp only [step, hc, delegate] at h
@@ -213,10 +223,15 @@ theorem answered_cause (s : State α κ) (pos : Nat) (i : Turn.Input α κ) (lim
         simp only at hk
         subst hk
         exact .inl ⟨k, hp, hi⟩
-      · obtain ⟨k, hk, hi⟩ := refuse_cause ⟨p, 0⟩ i 0 c hq
-        simp only at hk
-        subst hk
-        exact .inr ⟨k, hp, hi⟩
+      · obtain ⟨k, hk | hk⟩ := refuse_cause ⟨p, 0⟩ i 0 c hq
+        · obtain ⟨h1, h2⟩ := hk
+          simp only at h1
+          subst h1
+          exact .inr (.inl ⟨k, hp, h2⟩)
+        · obtain ⟨h1, h2⟩ := hk
+          simp only at h1
+          subst h1
+          exact .inr (.inr ⟨k, hp, h2⟩)
     · subst hm hi
       rcases hq with hq | hq <;> simp [Turn.step] at hq
 
@@ -262,7 +277,7 @@ theorem every_call_answered (s : State α κ) (pos : Nat) (c : α) (k : κ) (i :
     (limit : Nat) (hg : ¬(s.size = 0 ∨ maxCalls < s.size ∨ s.size ≤ pos))
     (hs : s.slots pos = .live (.judging c k)) :
     (step s (.call pos i) limit = (s, .reject) ∨
-     step s (.call pos i) limit = (s.put pos (.live (.judging c k)), .call (.askOperator c k)) ∨
+     step s (.call pos i) limit = (s.put pos (.live (.asking c k)), .call (.askOperator c k)) ∨
      step s (.call pos i) limit = (s.put pos (.live (.running c)), .call (.dispatch c)) ∨
      step s (.call pos i) limit = (s.put pos (.answered c), .answered c) ∨
      step s (.call pos i) limit = (empty, .ended .interrupted)) ∧

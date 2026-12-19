@@ -388,11 +388,12 @@ crate = "writfold-core"
 file = "crates/writfold-core/src/native/turn.rs"
 function = "step"
 lean = "writfold_core.native.turn.step"
-theorems = ["Writfold.Core.Conform.step_implements"]
+theorems = ["Writfold.Core.Conform.step_implements", "Writfold.Core.Conform.turn_asking_spec"]
 total = "Writfold.Core.Conform.step_implements"
 mutants = [
   "turn-dispatch-on-ask", "turn-release-on-returned", "turn-no-deadline-while-judging",
   "turn-other-verdict", "turn-stale-prompt", "turn-count-from-zero", "turn-settle-on-done",
+  "turn-answered-outside-asking", "turn-answered-other-token",
 ]
 
 # The stop bound's `blocked + 1` is guarded by `blocked < limit`: the total
@@ -406,6 +407,101 @@ theorems = ["Writfold.Core.Conform.turn_stop_spec"]
 total = "Writfold.Core.Conform.turn_stop_spec"
 subsumes = ["TAU-N001"]
 mutants = ["turn-unbounded-stop"]
+
+# What proceeds, what asks, what an operator's answer can do (#544). The
+# loops' `index + 1` is below the slice's length: the total theorems
+# discharge the additions and the indexing.
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
+function = "standing"
+lean = "writfold_core.native.approval.standing"
+theorems = ["Writfold.Core.Conform.approval_standing_implements"]
+total = "Writfold.Core.Conform.approval_standing_implements"
+mutants = ["approval-outside-held"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
+function = "decision"
+lean = "writfold_core.native.approval.decision"
+theorems = ["Writfold.Core.Conform.approval_decision_implements"]
+total = "Writfold.Core.Conform.approval_decision_implements"
+mutants = []
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
+function = "need"
+lean = "writfold_core.native.approval.need"
+theorems = ["Writfold.Core.Conform.approval_need_implements", "Writfold.Core.Conform.approval_need_loop_spec"]
+total = "Writfold.Core.Conform.approval_need_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["approval-need-ignores-site", "approval-need-asks-without-operator"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
+function = "settle"
+lean = "writfold_core.native.approval.settle"
+theorems = ["Writfold.Core.Conform.approval_settle_implements"]
+total = "Writfold.Core.Conform.approval_settle_implements"
+mutants = ["approval-settle-none-passes", "approval-settle-deny-once"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
+function = "prefix"
+lean = "writfold_core.native.approval.prefix"
+theorems = ["Writfold.Core.Conform.approval_prefix_implements", "Writfold.Core.Conform.approval_prefix_loop_spec"]
+total = "Writfold.Core.Conform.approval_prefix_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["approval-covers-fewer-words"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
+function = "covers"
+lean = "writfold_core.native.approval.covers"
+theorems = ["Writfold.Core.Conform.approval_covers_implements"]
+total = "Writfold.Core.Conform.approval_covers_implements"
+mutants = ["approval-covers-ignores-reach", "approval-covers-no-argv"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
+function = "met_after"
+lean = "writfold_core.native.approval.met_after"
+theorems = ["Writfold.Core.Conform.approval_met_after_implements"]
+total = "Writfold.Core.Conform.approval_met_after_implements"
+mutants = ["approval-answer-records-witness"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
+function = "approve"
+lean = "writfold_core.native.approval.approve"
+theorems = ["Writfold.Core.Conform.approval_approve_implements"]
+total = "Writfold.Core.Conform.approval_approve_implements"
+mutants = ["approval-answer-clears"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
+function = "renew"
+lean = "writfold_core.native.approval.renew"
+theorems = ["Writfold.Core.Conform.approval_renew_implements"]
+total = "Writfold.Core.Conform.approval_renew_implements"
+mutants = ["approval-passed-dropped"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
+function = "settled"
+lean = "writfold_core.native.approval.settled"
+theorems = ["Writfold.Core.Conform.approval_settled_implements"]
+total = "Writfold.Core.Conform.approval_settled_implements"
+mutants = ["approval-passed-settles"]
 
 # Budgets for children (#525): every subtraction is guarded by the comparison the
 # total theorem proves, and every addition by the checked headroom.

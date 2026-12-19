@@ -29,6 +29,9 @@ fn inputs() -> Vec<Input> {
             all.push(Input::StopJudged(wait, decision));
             all.push(Input::Judged(wait, decision));
         }
+        for approved in [false, true] {
+            all.push(Input::Answered(wait, approved));
+        }
         for call in [A, B] {
             all.push(Input::Wants(call, wait));
             all.push(Input::Returned(call, wait));
@@ -40,11 +43,12 @@ fn inputs() -> Vec<Input> {
     all
 }
 
-/// The token a phase waits on, if it waits on a site.
+/// The token a phase waits on, if it waits on a site or the operator.
 fn awaited(phase: Phase) -> Option<Consult> {
     match phase {
         Phase::Opening(wait)
         | Phase::Judging(_, wait)
+        | Phase::Asking(_, wait)
         | Phase::Settling(_, wait)
         | Phase::Stopping(wait) => Some(wait),
         Phase::Idle | Phase::Model | Phase::Running(_) => None,
@@ -57,6 +61,7 @@ fn answers(input: Input) -> Option<Consult> {
         Input::Prompted(wait, _)
         | Input::Judged(wait, _)
         | Input::StopJudged(wait, _)
+        | Input::Answered(wait, _)
         | Input::Expired(wait) => Some(wait),
         Input::Prompt(_)
         | Input::Wants(..)
@@ -107,7 +112,10 @@ fn check(trace: &[Row]) {
             assert!(matches!(last.input, Input::Returned(c, _) if c == call));
         }
         Output::Refuse(call) => {
-            assert!(matches!(last.before.phase, Phase::Judging(c, _) if c == call));
+            assert!(matches!(
+                last.before.phase,
+                Phase::Judging(c, _) | Phase::Asking(c, _) if c == call
+            ));
         }
         Output::End(Ended::Settled) => {
             assert!(matches!(last.input, Input::StopJudged(_, Decision::Pass)));
@@ -135,11 +143,13 @@ fn check(trace: &[Row]) {
 }
 
 /// The only phase a dispatch of `call` may come from: judging it under the
-/// token its passing verdict names.
+/// token its passing verdict names, or asking about it under the token the
+/// operator's approval names.
 #[cfg(test)]
 fn phase_judging(call: CallId, input: Input) -> Phase {
     match input {
         Input::Judged(wait, Decision::Pass) => Phase::Judging(call, wait),
+        Input::Answered(wait, true) => Phase::Asking(call, wait),
         _ => Phase::Idle,
     }
 }
@@ -179,6 +189,10 @@ fn a_judged_call_is_dispatched_or_refused_or_the_turn_ends() {
             output,
             Output::Dispatch(call) | Output::Refuse(call) | Output::AskOperator(call, _) if call == A
         );
+        // A question moves the call to the operator, never forward.
+        if matches!(output, Output::AskOperator(..)) {
+            assert_eq!(next.phase, Phase::Asking(A, K));
+        }
         let ended = output == Output::End(Ended::Interrupted);
         let kept = output == Output::Reject && next == turn;
         assert!(answered || ended || kept, "{input:?} gave {output:?}");
@@ -190,6 +204,7 @@ fn an_answer_for_another_wait_changes_nothing() {
     let phases = [
         Phase::Opening(K),
         Phase::Judging(A, K),
+        Phase::Asking(A, K),
         Phase::Settling(A, K),
         Phase::Stopping(K),
     ];
@@ -266,4 +281,63 @@ fn a_whole_turn_reaches_a_settled_end() {
         turn = next;
     }
     assert_eq!(turn, IDLE);
+}
+
+#[test]
+fn an_approval_dispatches_once_and_names_its_call() {
+    let asking = at(Phase::Asking(A, K));
+    assert_eq!(
+        step(asking, Input::Answered(K, true), LIMIT),
+        (at(Phase::Running(A)), Output::Dispatch(A))
+    );
+    // The same approval again finds the call running: nothing.
+    let running = at(Phase::Running(A));
+    assert_eq!(
+        step(running, Input::Answered(K, true), LIMIT),
+        (running, Output::Reject)
+    );
+    // Another consult's approval, or one outside Asking, changes nothing.
+    assert_eq!(
+        step(asking, Input::Answered(L, true), LIMIT),
+        (asking, Output::Reject)
+    );
+    let judging = at(Phase::Judging(A, K));
+    assert_eq!(
+        step(judging, Input::Answered(K, true), LIMIT),
+        (judging, Output::Reject)
+    );
+}
+
+#[test]
+fn a_refusal_a_deadline_or_an_interrupt_leaves_asking_without_a_dispatch() {
+    let asking = at(Phase::Asking(A, K));
+    for input in [Input::Answered(K, false), Input::Expired(K)] {
+        assert_eq!(
+            step(asking, input, LIMIT),
+            (at(Phase::Model), Output::Refuse(A))
+        );
+    }
+    assert_eq!(
+        step(asking, Input::Interrupt, LIMIT),
+        (IDLE, Output::End(Ended::Interrupted))
+    );
+}
+
+#[test]
+fn only_an_ask_enters_asking() {
+    for input in inputs() {
+        for phase in [
+            Phase::Idle,
+            Phase::Model,
+            Phase::Judging(A, K),
+            Phase::Running(A),
+        ] {
+            let (next, _) = step(at(phase), input, LIMIT);
+            let entered = matches!(next.phase, Phase::Asking(..));
+            assert_eq!(
+                entered,
+                phase == Phase::Judging(A, K) && input == Input::Judged(K, Decision::Ask)
+            );
+        }
+    }
 }

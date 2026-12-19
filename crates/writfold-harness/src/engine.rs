@@ -411,7 +411,7 @@ pub(crate) fn awaited(phase: Phase) -> Option<Consult> {
         | Phase::Judging(_, wait)
         | Phase::Settling(_, wait)
         | Phase::Stopping(wait) => Some(wait),
-        Phase::Idle | Phase::Model | Phase::Running(_) => None,
+        Phase::Idle | Phase::Model | Phase::Asking(..) | Phase::Running(_) => None,
     }
 }
 

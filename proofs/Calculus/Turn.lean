@@ -22,6 +22,7 @@ inductive Phase (α κ : Type) where
   | opening (k : κ)
   | model
   | judging (c : α) (k : κ)
+  | asking (c : α) (k : κ)
   | running (c : α)
   | settling (c : α) (k : κ)
   | stopping (k : κ)
@@ -40,6 +41,7 @@ inductive Input (α κ : Type) where
   | prompted (k : κ) (d : Decision)
   | wants (c : α) (k : κ)
   | judged (k : κ) (d : Decision)
+  | answered (k : κ) (approved : Bool)
   | returned (c : α) (k : κ)
   | recorded (c : α)
   | done (k : κ)
@@ -81,7 +83,7 @@ def prompted (t : State α κ) : Decision → State α κ × Output α κ
 def judged (t : State α κ) (c : α) (k : κ) : Decision → State α κ × Output α κ
   | .pass => (⟨.running c, t.blocked⟩, .dispatch c)
   | .deny => (⟨.model, t.blocked⟩, .refuse c)
-  | .ask => (t, .askOperator c k)
+  | .ask => (⟨.asking c k, t.blocked⟩, .askOperator c k)
 
 /-- The stop site answered: a refusal continues while the bound allows. -/
 def stop (t : State α κ) (d : Decision) (limit : Nat) : State α κ × Output α κ :=
@@ -103,6 +105,10 @@ def step (t : State α κ) (i : Input α κ) (limit : Nat) : State α κ × Outp
   | .model, .done k => (⟨.stopping k, t.blocked⟩, .judgeStop k)
   | .judging c k, .judged a d => if a = k then judged t c k d else (t, .reject)
   | .judging c k, .expired a => if a = k then (⟨.model, t.blocked⟩, .refuse c) else (t, .reject)
+  | .asking c k, .answered a ok =>
+      if a = k then (if ok then (⟨.running c, t.blocked⟩, .dispatch c) else (⟨.model, t.blocked⟩, .refuse c))
+      else (t, .reject)
+  | .asking c k, .expired a => if a = k then (⟨.model, t.blocked⟩, .refuse c) else (t, .reject)
   | .running c, .returned a k =>
       if a = c then (⟨.settling c k, t.blocked⟩, .record c k) else (t, .reject)
   | .settling c _, .recorded a => if a = c then (⟨.model, t.blocked⟩, .release c) else (t, .reject)
@@ -125,11 +131,14 @@ theorem reject_identity (t : State α κ) (i : Input α κ) (limit : Nat)
   rcases t with ⟨p, b⟩
   cases p <;> cases i <;> (try (rename_i d; cases d)) <;> turn_simp h
 
-/-- A call runs only after the pre-tool site passed that very call, under
-the token of its own wait. -/
+/-- A call runs only after the pre-tool site passed that very call while
+it was judged, or after the operator approved it while it was asked about,
+under the token of its own wait. -/
 theorem dispatch_needs_pass (t : State α κ) (i : Input α κ) (limit : Nat) (c : α)
     (h : (step t i limit).2 = .dispatch c) :
-    ∃ k, t.phase = .judging c k ∧ i = .judged k .pass ∧ (step t i limit).1.phase = .running c := by
+    ∃ k, ((t.phase = .judging c k ∧ i = .judged k .pass) ∨
+          (t.phase = .asking c k ∧ i = .answered k true)) ∧
+      (step t i limit).1.phase = .running c := by
   rcases t with ⟨p, b⟩
   cases p <;> cases i <;> (try (rename_i d; cases d)) <;> turn_simp h
 
@@ -147,7 +156,7 @@ theorem every_call_answered (b : Nat) (c : α) (k : κ) (i : Input α κ) (limit
     ((step ⟨.judging c k, b⟩ i limit).2 = .reject ∧
        (step ⟨.judging c k, b⟩ i limit).1 = ⟨.judging c k, b⟩ ∨
      (step ⟨.judging c k, b⟩ i limit).2 = .askOperator c k ∧
-       (step ⟨.judging c k, b⟩ i limit).1 = ⟨.judging c k, b⟩ ∨
+       (step ⟨.judging c k, b⟩ i limit).1 = ⟨.asking c k, b⟩ ∨
      (step ⟨.judging c k, b⟩ i limit).2 = .dispatch c ∧
        (step ⟨.judging c k, b⟩ i limit).1 = ⟨.running c, b⟩ ∨
      (step ⟨.judging c k, b⟩ i limit).2 = .refuse c ∧
@@ -179,12 +188,12 @@ theorem undecided_never_passes (t : State α κ) (i : Input α κ) (limit : Nat)
 
 /-- The token an answer or a deadline names. -/
 def answers : Input α κ → Option κ
-  | .prompted k _ | .judged k _ | .stopJudged k _ | .expired k => some k
+  | .prompted k _ | .judged k _ | .stopJudged k _ | .answered k _ | .expired k => some k
   | _ => none
 
 /-- The token a phase waits on. -/
 def awaited : Phase α κ → Option κ
-  | .opening k | .judging _ k | .settling _ k | .stopping k => some k
+  | .opening k | .judging _ k | .asking _ k | .settling _ k | .stopping k => some k
   | _ => none
 
 /-- An answer or a deadline whose token is not the one the turn waits on
@@ -212,6 +221,70 @@ theorem interrupt_ends (t : State α κ) (limit : Nat) (h : t.phase ≠ .idle) :
   rcases t with ⟨p, b⟩
   cases p <;> simp_all [step]
 
+/-! ## The operator's question -/
+
+/-- The phase `asking c k` is entered only by the pre-tool site's `ask`
+while `c` is judged under `k`, and only that answer asks the operator. -/
+theorem asking_needs_ask (t : State α κ) (i : Input α κ) (limit : Nat) (c : α) (k : κ)
+    (h : (step t i limit).1.phase = .asking c k) :
+    (t.phase = .judging c k ∧ i = .judged k .ask) ∨ t.phase = .asking c k := by
+  rcases t with ⟨p, b⟩
+  cases p <;> cases i <;> (try (rename_i d; cases d)) <;> turn_simp h
+
+/-- An answer for another token, or in any phase but `asking _ k`, changes
+nothing. -/
+theorem approval_names_its_call (t : State α κ) (k : κ) (ok : Bool) (limit : Nat)
+    (h : ∀ c, t.phase ≠ .asking c k) : step t (.answered k ok) limit = (t, .reject) := by
+  rcases t with ⟨p, b⟩
+  cases p <;> simp_all [step]
+  rename_i c k'
+  by_cases hk : k = k' <;> simp_all
+
+/-- An approval is spent: the call it dispatches is running, and nothing
+more dispatches from there, whatever comes next, nor does the same approval
+dispatch again. -/
+theorem approval_spent (t : State α κ) (k : κ) (limit : Nat) (c : α) (i : Input α κ)
+    (h : (step t (.answered k true) limit).2 = .dispatch c) :
+    (step t (.answered k true) limit).1.phase = .running c ∧
+    (step (step t (.answered k true) limit).1 i limit).2 ≠ .dispatch c ∧
+    step (step t (.answered k true) limit).1 (.answered k true) limit =
+      ((step t (.answered k true) limit).1, .reject) := by
+  obtain ⟨k', hk, -⟩ := dispatch_needs_pass t (.answered k true) limit c h
+  rcases hk with ⟨-, hi⟩ | ⟨hp, hi⟩
+  · cases hi
+  · cases hi
+    rcases t with ⟨p, b⟩
+    simp only at hp
+    subst hp
+    have key : ∀ (k₀ : κ) (b₀ : Nat),
+        step ⟨.asking c k₀, b₀⟩ (.answered k₀ true) limit = (⟨.running c, b₀⟩, .dispatch c) := by
+      intro k₀ b₀
+      simp [step]
+    rw [key]
+    refine ⟨rfl, ?_, by simp [step]⟩
+    cases i <;> (try (rename_i d; cases d)) <;> simp [step] <;> (try split) <;> simp_all
+
+/-- A refusal, the deadline and an interrupt each leave `asking c k` for
+the model or the end, never by a dispatch. -/
+theorem refused_answer_refuses (b : Nat) (c : α) (k : κ) (limit : Nat) :
+    step ⟨.asking c k, b⟩ (.answered k false) limit = (⟨.model, b⟩, .refuse c) ∧
+    step ⟨.asking c k, b⟩ (.expired k) limit = (⟨.model, b⟩, .refuse c) ∧
+    step ⟨.asking c k, b⟩ .interrupt limit = (idle, .ended .interrupted) := by
+  simp [step]
+
+/-- An answer of the operator records nothing: it never records or
+releases a result, never settles or ends a turn for the stop site, and
+leaves the stop count alone. The rules read as met the same set of things
+after it as before (`Calculus.Approval.met_after`). -/
+theorem approval_meets_nothing (t : State α κ) (k : κ) (ok : Bool) (limit : Nat) :
+    (step t (.answered k ok) limit).1.blocked = t.blocked ∧
+    (∀ c k', (step t (.answered k ok) limit).2 ≠ .record c k') ∧
+    (∀ c, (step t (.answered k ok) limit).2 ≠ .release c) ∧
+    (step t (.answered k ok) limit).2 ≠ .ended .settled ∧
+    (step t (.answered k ok) limit).2 ≠ .resume := by
+  rcases t with ⟨p, b⟩
+  cases p <;> simp [step] <;> (repeat' split) <;> simp
+
 /-! ## Laws of every trace -/
 
 /-- `Reach limit t h`: some inputs from `idle` reach `t`; `h` holds the
@@ -235,6 +308,7 @@ def resumes : List (Output α κ) → Nat
 def Inv (limit : Nat) (t : State α κ) (h : List (Output α κ)) : Prop :=
   t.blocked = resumes h ∧ t.blocked ≤ limit ∧ (t.phase = .idle → t.blocked = 0) ∧
   match t.phase with
+  | .asking c k => h.head? = some (.askOperator c k)
   | .running c => h.head? = some (.dispatch c)
   | .settling c k => h.take 2 = [.record c k, .dispatch c]
   | _ => True

@@ -44,6 +44,7 @@ impl Engine {
             Phase::Idle
             | Phase::Model
             | Phase::Judging(..)
+            | Phase::Asking(..)
             | Phase::Running(_)
             | Phase::Settling(..) => None,
         }
@@ -105,6 +106,7 @@ impl Engine {
             Phase::Idle
             | Phase::Model
             | Phase::Judging(..)
+            | Phase::Asking(..)
             | Phase::Running(_)
             | Phase::Settling(..) => return,
         };

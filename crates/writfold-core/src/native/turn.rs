@@ -10,7 +10,18 @@
 //!
 //! Laws (each a theorem in `Calculus.Turn`, linked by `step_implements`):
 //! - `dispatch_needs_pass`: `Dispatch(c)` answers only `Judged(k, Pass)`
-//!   while `c` is being judged under consult `k`.
+//!   while `c` is being judged under consult `k`, or `Answered(k, true)`
+//!   while the operator is asked about `c` under the same `k`.
+//! - `asking_needs_ask`: the phase `Asking(c, k)` is entered only by
+//!   `Judged(k, Ask)` while `c` is judged under `k`.
+//! - `approval_names_its_call`: an `Answered(k', _)` for another token, or
+//!   in any phase but `Asking(_, k')`, changes nothing.
+//! - `approval_spent`: an approval dispatches once; the call is then
+//!   running, and the same approval is rejected.
+//! - `refused_answer_refuses`: a refusal, the deadline and an interrupt
+//!   leave `Asking` without a dispatch.
+//! - `approval_meets_nothing`: an answer records nothing, releases nothing
+//!   and settles nothing.
 //! - `release_needs_record`: `Release(c)` answers only `Recorded(c)` while
 //!   `c` is settling; in every trace the last two answers before it that
 //!   are not `Reject` are `Record(c, _)` and then `Dispatch(c)`.
@@ -49,6 +60,9 @@ pub enum Phase {
     Model,
     /// A call is at the pre-tool site.
     Judging(CallId, Consult),
+    /// The pre-tool site asked: the operator is being asked about this
+    /// exact call, under the token of the same wait.
+    Asking(CallId, Consult),
     /// A call was dispatched and has not returned.
     Running(CallId),
     /// A call returned and is at the post-tool site.
@@ -72,6 +86,9 @@ pub enum Input {
     Prompted(Consult, Decision),
     Wants(CallId, Consult),
     Judged(Consult, Decision),
+    /// The operator answered the question the wait named: true allows
+    /// the call, false refuses it.
+    Answered(Consult, bool),
     Returned(CallId, Consult),
     Recorded(CallId),
     Done(Consult),
@@ -143,7 +160,10 @@ fn judged(turn: Turn, call: CallId, wait: Consult, decision: Decision) -> (Turn,
     match decision {
         Decision::Pass => (at(turn, Phase::Running(call)), Output::Dispatch(call)),
         Decision::Deny => (at(turn, Phase::Model), Output::Refuse(call)),
-        Decision::Ask => (turn, Output::AskOperator(call, wait)),
+        Decision::Ask => (
+            at(turn, Phase::Asking(call, wait)),
+            Output::AskOperator(call, wait),
+        ),
     }
 }
 
@@ -187,6 +207,7 @@ fn idle(turn: Turn, input: Input) -> (Turn, Output) {
         Input::Prompted(..)
         | Input::Wants(..)
         | Input::Judged(..)
+        | Input::Answered(..)
         | Input::Returned(..)
         | Input::Recorded(_)
         | Input::Done(_)
@@ -217,6 +238,7 @@ fn opening(turn: Turn, wait: Consult, input: Input) -> (Turn, Output) {
         Input::Prompt(_)
         | Input::Wants(..)
         | Input::Judged(..)
+        | Input::Answered(..)
         | Input::Returned(..)
         | Input::Recorded(_)
         | Input::Done(_)
@@ -236,6 +258,7 @@ fn model(turn: Turn, input: Input) -> (Turn, Output) {
         Input::Prompt(_)
         | Input::Prompted(..)
         | Input::Judged(..)
+        | Input::Answered(..)
         | Input::Returned(..)
         | Input::Recorded(_)
         | Input::StopJudged(..)
@@ -265,6 +288,40 @@ fn judging(turn: Turn, call: CallId, wait: Consult, input: Input) -> (Turn, Outp
         Input::Prompt(_)
         | Input::Prompted(..)
         | Input::Wants(..)
+        | Input::Answered(..)
+        | Input::Returned(..)
+        | Input::Recorded(_)
+        | Input::Done(_)
+        | Input::StopJudged(..) => (turn, Output::Reject),
+    }
+}
+
+/// `call` is with the operator under `wait`: only that consult's answer
+/// or deadline moves it on. An approval is spent here: it dispatches once
+/// and leaves the phase.
+fn asking(turn: Turn, call: CallId, wait: Consult, input: Input) -> (Turn, Output) {
+    match input {
+        Input::Answered(answered, approved) => {
+            if answered.0 != wait.0 {
+                (turn, Output::Reject)
+            } else if approved {
+                (at(turn, Phase::Running(call)), Output::Dispatch(call))
+            } else {
+                (at(turn, Phase::Model), Output::Refuse(call))
+            }
+        }
+        Input::Expired(answered) => {
+            if answered.0 == wait.0 {
+                (at(turn, Phase::Model), Output::Refuse(call))
+            } else {
+                (turn, Output::Reject)
+            }
+        }
+        Input::Interrupt => ended(Ended::Interrupted),
+        Input::Prompt(_)
+        | Input::Prompted(..)
+        | Input::Wants(..)
+        | Input::Judged(..)
         | Input::Returned(..)
         | Input::Recorded(_)
         | Input::Done(_)
@@ -290,6 +347,7 @@ fn running(turn: Turn, call: CallId, input: Input) -> (Turn, Output) {
         | Input::Prompted(..)
         | Input::Wants(..)
         | Input::Judged(..)
+        | Input::Answered(..)
         | Input::Recorded(_)
         | Input::Done(_)
         | Input::StopJudged(..)
@@ -320,6 +378,7 @@ fn settling(turn: Turn, call: CallId, wait: Consult, input: Input) -> (Turn, Out
         | Input::Prompted(..)
         | Input::Wants(..)
         | Input::Judged(..)
+        | Input::Answered(..)
         | Input::Returned(..)
         | Input::Done(_)
         | Input::StopJudged(..) => (turn, Output::Reject),
@@ -349,6 +408,7 @@ fn stopping(turn: Turn, wait: Consult, input: Input, limit: u8) -> (Turn, Output
         | Input::Prompted(..)
         | Input::Wants(..)
         | Input::Judged(..)
+        | Input::Answered(..)
         | Input::Returned(..)
         | Input::Recorded(_)
         | Input::Done(_) => (turn, Output::Reject),
@@ -363,6 +423,7 @@ pub fn step(turn: Turn, input: Input, limit: u8) -> (Turn, Output) {
         Phase::Opening(wait) => opening(turn, wait, input),
         Phase::Model => model(turn, input),
         Phase::Judging(call, wait) => judging(turn, call, wait, input),
+        Phase::Asking(call, wait) => asking(turn, call, wait, input),
         Phase::Running(call) => running(turn, call, input),
         Phase::Settling(call, wait) => settling(turn, call, wait, input),
         Phase::Stopping(wait) => stopping(turn, wait, input, limit),
