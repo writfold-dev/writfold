@@ -22,13 +22,6 @@ pub fn available() -> bool {
         .is_ok_and(|status| status.success())
 }
 
-/// An empty file to bind over a credential file, so it reads as empty.
-fn empty_file() -> Option<std::path::PathBuf> {
-    let path = std::env::temp_dir().join(format!("writfold-empty-{}", std::process::id()));
-    std::fs::write(&path, b"").ok()?;
-    Some(path)
-}
-
 /// Bind `path` read-only over itself, if it exists.
 fn keep(cmd: &mut Command, path: &Path) {
     if path.exists() {
@@ -71,17 +64,21 @@ pub fn resolve(named: &str, home: Option<&Path>) -> Result<std::path::PathBuf, S
 }
 
 /// The sandbox with the system-call filter loaded (#649): bubblewrap reads
-/// the program from a file descriptor, which a shell opens and leaves to
-/// `exec`. With no filter for this machine the sandbox runs as it is.
+/// the program from file descriptor 9. The filter is an in-memory file on
+/// the shell's standard input, which the shell moves to 9 and replaces with
+/// the null device for the command. With no filter for this machine the
+/// sandbox runs as it is.
 fn filtered(cmd: Command) -> Command {
-    let Some(file) = super::seccomp::file() else {
+    let Some(file) = super::seccomp::open() else {
+        let mut cmd = cmd;
+        cmd.stdin(Stdio::null());
         return cmd;
     };
     let mut wrapped = Command::new("sh");
     wrapped
-        .args(["-c", "exec bwrap --seccomp 9 \"$@\" 9<\"$0\""])
-        .arg(file)
-        .args(cmd.get_args());
+        .args(["-c", "exec bwrap --seccomp 9 \"$@\" 9<&0 </dev/null", "sh"])
+        .args(cmd.get_args())
+        .stdin(Stdio::from(file));
     wrapped
 }
 
@@ -147,10 +144,9 @@ pub fn command(spec: &Spec<'_>) -> Command {
     for root in &tools.bind {
         cmd.arg("--ro-bind").arg(root).arg(root);
     }
-    if let Some(empty) = (!tools.masked.is_empty()).then(empty_file).flatten() {
-        for file in &tools.masked {
-            cmd.arg("--ro-bind").arg(&empty).arg(file);
-        }
+    // A credential file is bound over by the null device: it reads as empty.
+    for file in &tools.masked {
+        cmd.arg("--ro-bind").arg("/dev/null").arg(file);
     }
     cmd.arg(if spec.write { "--bind" } else { "--ro-bind" })
         .arg(tree)
@@ -178,8 +174,6 @@ pub fn command(spec: &Spec<'_>) -> Command {
     cmd.args(["--setenv", "LANG", "C.UTF-8", "--setenv", "HOME", "/tmp"]);
     cmd.args(spec.argv);
     let mut cmd = filtered(cmd);
-    cmd.stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
+    cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
     cmd
 }

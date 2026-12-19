@@ -95,3 +95,15 @@ fn the_denied_numbers_are_distinct_and_the_program_fits_a_jump() -> TestResult {
     assert_eq!(bytes(&p).len(), p.len() * 8);
     Ok(())
 }
+
+#[test]
+fn the_filter_is_an_anonymous_file_each_call_with_its_own_offset() {
+    use std::io::Read;
+    let (Some(mut one), Some(mut two)) = (open(), open()) else {
+        return; // no table for this architecture
+    };
+    let (mut a, mut b) = (Vec::new(), Vec::new());
+    assert!(one.read_to_end(&mut a).is_ok() && two.read_to_end(&mut b).is_ok());
+    assert!(!a.is_empty() && a == b, "both read the whole program");
+    assert_eq!(a.len() % 8, 0, "whole BPF instructions");
+}

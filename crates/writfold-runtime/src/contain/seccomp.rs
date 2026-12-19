@@ -169,16 +169,26 @@ pub fn denied() -> Option<usize> {
     TABLE.as_ref().map(|table| table.denied.len())
 }
 
-/// The file the filter is read from, written once per process.
-pub fn file() -> Option<&'static std::path::Path> {
-    static FILE: std::sync::OnceLock<Option<std::path::PathBuf>> = std::sync::OnceLock::new();
-    FILE.get_or_init(|| {
-        let table = TABLE.as_ref()?;
-        let path = std::env::temp_dir().join(format!("writfold-seccomp-{}", std::process::id()));
-        std::fs::write(&path, bytes(&program(table))).ok()?;
-        Some(path)
-    })
-    .as_deref()
+/// The filter's program, built once per process.
+fn program_bytes() -> Option<&'static [u8]> {
+    static BYTES: std::sync::OnceLock<Option<Vec<u8>>> = std::sync::OnceLock::new();
+    BYTES
+        .get_or_init(|| TABLE.as_ref().map(|table| bytes(&program(table))))
+        .as_deref()
+}
+
+/// The filter as an anonymous in-memory file, rewound, for a command to
+/// read from its standard input: nothing is left in any directory. Each
+/// call makes its own, since a file descriptor shares its offset with its
+/// copies.
+pub fn open() -> Option<std::fs::File> {
+    use std::io::{Seek, Write};
+    let program = program_bytes()?;
+    let fd = rustix::fs::memfd_create("writfold-seccomp", rustix::fs::MemfdFlags::CLOEXEC).ok()?;
+    let mut file = std::fs::File::from(fd);
+    file.write_all(program).ok()?;
+    file.rewind().ok()?;
+    Some(file)
 }
 
 #[cfg(test)]
