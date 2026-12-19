@@ -33,6 +33,7 @@ pub enum Outcome {
     Resized,
     Page(Page),
     Pick(PickKey),
+    Menu(writfold_harness_view::slash::Key),
     Box(writfold_harness_view::decide::Key),
     Mode,
     Click {
@@ -52,6 +53,8 @@ pub struct Surface {
     /// The decision box's rows, in the prompt's place while one is open;
     /// the draft waits underneath and comes back (#551).
     boxed: Option<Vec<Line>>,
+    /// The command menu's rows, under the prompt.
+    menu: Vec<Line>,
 }
 
 /// Rows of `text` no wider than `width` cells, cut by character.
@@ -117,6 +120,7 @@ impl Surface {
             Input::Resize => Outcome::Resized,
             Input::Page(page) => Outcome::Page(page),
             Input::Pick(key) => Outcome::Pick(key),
+            Input::Menu(key) => Outcome::Menu(key),
             Input::Box(key) => Outcome::Box(key),
             Input::Mode => Outcome::Mode,
             Input::MailDraft { text, cursor } => {
@@ -130,6 +134,16 @@ impl Surface {
     /// Put the decision box in the prompt's place, or take it away.
     pub fn set_box(&mut self, rows: Option<Vec<Line>>) {
         self.boxed = rows;
+    }
+
+    /// The command menu's rows, or none.
+    pub fn set_menu(&mut self, rows: Vec<Line>) {
+        self.menu = rows;
+    }
+
+    /// What is typed.
+    pub fn typed(&self) -> &str {
+        &self.draft
     }
 
     /// The line of mail as written, taken: the prompt is the draft again.
@@ -207,6 +221,7 @@ impl Surface {
             out.push(line);
         }
         out.push(rule);
+        out.extend(self.menu.iter().cloned());
         out.extend(status);
         out.extend(agents);
         let cursor = (
@@ -269,6 +284,43 @@ mod tests {
             typed("abcdef", 6).frame(Frame::default(), room(8), bar(8, "idle"), Vec::new(), None);
         assert_eq!(frame.cursor, Some((2, 2)));
         assert_eq!(frame.live.get(2).map(|l| l.text.as_str()), Some("  "));
+    }
+
+    /// The command menu sits under the prompt's rules, above the status
+    /// box, and moves nothing of the prompt: the golden rows are the
+    /// frame as the operator sees it (`/`, then one more letter).
+    #[test]
+    fn the_command_menu_is_golden_under_the_prompt() {
+        use writfold_harness::event::Granted;
+        use writfold_harness_view::slash::{Menu, items};
+        let given = [Granted {
+            id: 1,
+            once: false,
+            reach: "the network".into(),
+            words: "gh pr".into(),
+            digest: "sha256:aa11".into(),
+        }];
+        let mut surface = typed("/", 1);
+        let menu = Menu::default();
+        surface.set_menu(menu.lines(&items("/", &given), room(80)));
+        let frame = surface.frame(
+            Frame::default(),
+            room(80),
+            bar(80, "idle"),
+            Vec::new(),
+            None,
+        );
+        let rows: Vec<&str> = frame.live.iter().map(|l| l.text.as_str()).collect();
+        assert_eq!(rows[1], "❯ /");
+        assert!(rows[2].starts_with('─'), "{rows:?}");
+        assert_eq!(
+            &rows[3..5],
+            [
+                "  /approvals           list the approvals given, with their digests",
+                "  /approvals revoke 1  revoke the network: gh pr",
+            ]
+        );
+        assert_eq!(frame.cursor, Some((1, 3)), "the caret stays on the prompt");
     }
 
     /// While agent rows show the prompt names who a submit goes to, and the

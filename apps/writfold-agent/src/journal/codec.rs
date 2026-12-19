@@ -144,6 +144,7 @@ pub fn applied(event: &Event) -> Value {
         }
         Event::Mode(mode) => json!({"mode": mode_name(*mode)}),
         Event::Revoke { approval } => json!({"revoke": approval}),
+        Event::ListApprovals => json!({"list_approvals": true}),
         Event::Resumed => json!({"resumed": true}),
         Event::SessionStart => json!({"session_start": true}),
         Event::Profiles(list) => json!({"profiles": list.iter().map(profile).collect::<Vec<_>>()}),

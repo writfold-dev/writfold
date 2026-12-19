@@ -64,6 +64,9 @@ pub enum Input {
     Box(writfold_harness_view::decide::Key),
     /// Shift+Tab: switch between auto and confirm (#550).
     Mode,
+    /// A key of the command menu, which has the keys while the prompt
+    /// begins with `/`.
+    Menu(writfold_harness_view::slash::Key),
     /// A press of the left mouse button, in the terminal's cells.
     Click { column: u16, row: u16 },
 }
@@ -83,6 +86,8 @@ pub struct Reader {
     armed: bool,
     /// One line of mail is being written; the keys are its editor's.
     mailing: bool,
+    /// Esc closed the command menu for the text as it stands.
+    menu_closed: bool,
     mail: Draft,
     shared: Arc<Shared>,
 }
@@ -220,6 +225,12 @@ impl Reader {
             self.paging = moved != Some(Page::Close);
             return moved.map(Input::Page).into_iter().collect();
         }
+        if self.pick.mode == Mode::Off
+            && !self.mailing
+            && let Some(inputs) = self.menu(&key)
+        {
+            return inputs;
+        }
         if let Some(inputs) = self.picking(&key) {
             return inputs;
         }
@@ -255,9 +266,35 @@ impl Reader {
             }
             _ => {
                 self.draft.key(key);
+                self.menu_closed = false;
                 vec![self.draft()]
             }
         }
+    }
+
+    /// A key the command menu takes: only while the prompt is one line
+    /// that begins with `/` and Esc has not closed the menu.
+    fn menu(&mut self, key: &KeyEvent) -> Option<Vec<Input>> {
+        use writfold_harness_view::slash::Key as Slash;
+        let text = self.draft.text();
+        if self.menu_closed || !text.starts_with('/') || text.contains('\n') {
+            return None;
+        }
+        let plain = key.modifiers.is_empty();
+        let which = match key.code {
+            KeyCode::Up if plain => Slash::Up,
+            KeyCode::Down if plain => Slash::Down,
+            KeyCode::Esc => {
+                self.menu_closed = true;
+                Slash::Esc
+            }
+            KeyCode::Enter if plain => {
+                self.draft = Draft::default();
+                return Some(vec![Input::Menu(Slash::Enter), self.draft()]);
+            }
+            _ => return None,
+        };
+        Some(vec![Input::Menu(which)])
     }
 
     /// What one terminal event means: none, one or two inputs.

@@ -21,6 +21,7 @@ use writfold_core::native::{batch::Batch, budget::Budget, fleet, grants::Grants}
 
 mod adopt;
 mod agents;
+mod approvals;
 mod ask;
 mod calls;
 mod compact;
@@ -223,6 +224,8 @@ pub struct Engine {
     pub(crate) lit: Option<RequestId>,
     next_request: u64,
     pub(crate) approvals: Vec<ask::Approval>,
+    /// What was approved once, for the record (`/approvals`).
+    pub(crate) once: Vec<crate::event::Granted>,
     next_approval: u64,
     /// How long a request may wait; none waits for ever.
     ask_wait_ms: Option<u64>,
@@ -376,6 +379,7 @@ impl Engine {
             }
             Event::Mode(mode) => self.set_mode(mode, &mut out),
             Event::Revoke { approval } => self.revoke(approval, &mut out),
+            Event::ListApprovals => self.list_approvals(&mut out),
             Event::Resumed => self.resumed(&mut out),
             Event::Counted { agent, tally } => self.counted(agent, tally, &mut out),
         }

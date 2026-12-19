@@ -52,6 +52,7 @@ pub(crate) struct Approval {
     pub id: u64,
     pub reach: Reach,
     pub words: Vec<String>,
+    pub digest: String,
 }
 
 /// The words of a command, or none when it is not one plain argv: any
@@ -213,6 +214,18 @@ impl Engine {
         if answer == Answer::Session {
             self.remember(&open.call, words, out);
         }
+        if answer == Answer::Once {
+            self.next_approval = self.next_approval.saturating_add(1);
+            let detail = crate::detail::of(&open.call, self.digest.of(&open.call));
+            self.once.push(crate::event::Granted {
+                id: self.next_approval,
+                once: true,
+                reach: detail.rung,
+                words: open.call.subject.clone(),
+                digest: detail.digest,
+            });
+            self.show_approvals(out);
+        }
         if !allowed {
             let reason = match said.filter(|text| !text.trim().is_empty()) {
                 Some(text) => {
@@ -229,12 +242,6 @@ impl Engine {
             );
         }
         self.settle_call(open.agent, pos, open.consult, allowed, out);
-    }
-
-    /// The operator revoked a session approval.
-    pub(crate) fn revoke(&mut self, approval: u64, out: &mut Vec<Command>) {
-        self.approvals.retain(|held| held.id != approval);
-        self.show_approvals(out);
     }
 
     /// The session resumed: nothing that waited for the operator is shown
@@ -354,11 +361,9 @@ impl Engine {
         self.asks.iter().map(|open| open.request).collect()
     }
 
-    fn show_approvals(&self, out: &mut Vec<Command>) {
+    pub(super) fn show_approvals(&self, out: &mut Vec<Command>) {
         out.push(Command::Show(View::Approvals {
-            held: (self.approvals.iter())
-                .map(|held| format!("{}: {}", held.id, held.words.join(" ")))
-                .collect(),
+            held: self.granted(),
         }));
     }
 
@@ -400,6 +405,7 @@ impl Engine {
             id: self.next_approval,
             reach,
             words: prefix,
+            digest: self.digest.of(call),
         });
         self.show_approvals(out);
     }

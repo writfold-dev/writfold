@@ -13,6 +13,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 use unicode_width::UnicodeWidthChar;
 use writfold_harness::detail::Detail;
+use writfold_harness::event::Granted;
 use writfold_harness::{
     event::{Closure, View},
     id::{AgentId, CallId, RequestId},
@@ -55,6 +56,24 @@ fn catch_up(scene: &mut Scene, call: &mut CallId, applied: u64, now: u64, mix: M
 /// The requests the decide mode raises: a plain command, a long one and
 /// one with a control character and a direction override in it.
 fn raise(scene: &mut Scene) {
+    scene.apply(&View::Approvals {
+        held: vec![
+            Granted {
+                id: 1,
+                once: false,
+                reach: "the network".into(),
+                words: "gh pr".into(),
+                digest: "sha256:aa11".into(),
+            },
+            Granted {
+                id: 2,
+                once: true,
+                reach: "no sandbox".into(),
+                words: "make deploy".into(),
+                digest: "sha256:bb22".into(),
+            },
+        ],
+    });
     let long = format!(
         "cargo test -p harbor {}",
         "--features some-long-feature ".repeat(40)
@@ -178,6 +197,7 @@ fn drive(
                 | Step::Stop(_)
                 | Step::Mail(..)
                 | Step::Mode(_) => {}
+                Step::Slash(command) => slashed(&mut scene, command),
                 Step::Answer(reply) => {
                     if let Some(log) = &decide {
                         record(&mut scene, log, &reply);
@@ -187,6 +207,30 @@ fn drive(
             }
         }
     }
+}
+
+/// The decide mode has no engine: a command of the composer is answered
+/// from the approvals the scene was given, as the engine words it.
+fn slashed(scene: &mut Scene, command: writfold_harness_view::slash::Command) {
+    use writfold_harness_view::slash::Command;
+    let text = match command {
+        Command::Approvals => {
+            let rows: Vec<String> = scene.approvals.iter().map(Granted::row).collect();
+            format!("approvals\n{}", rows.join("\n"))
+        }
+        Command::Revoke(id) => {
+            let held: Vec<Granted> = (scene.approvals.iter())
+                .filter(|held| held.id != id || held.once)
+                .cloned()
+                .collect();
+            scene.apply(&View::Approvals { held });
+            format!("approval {id} revoked: its command asks again")
+        }
+    };
+    scene.apply(&View::Notice {
+        agent: AgentId::MAIN,
+        text,
+    });
 }
 
 /// Run the load live for `seconds`, then give the terminal back.

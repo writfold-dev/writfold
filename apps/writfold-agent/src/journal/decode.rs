@@ -251,6 +251,7 @@ fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
         "revoke" => Event::Revoke {
             approval: v.as_u64().ok_or("a revoke without an approval")?,
         },
+        "list_approvals" => Event::ListApprovals,
         "resumed" => Event::Resumed,
         _ => return Ok(None),
     }))
