@@ -31,18 +31,38 @@ In the [fixture](../../apps/writfold/tests/kb_execution_replay.py), start at
 
 ## Today: compare the readings
 
-In all five cases `design` stays **done**, the plan is **incomplete** and
-`change#1/implement` still owes `unit` (open). `gate status` exits 2 even
-in the unchanged case. `plan status` exits 2 on the stale cases, otherwise
-0. A complete packet describes coverage, not readiness.
+The history ends with a session killed after a gate wrote its receipt and
+before it recorded anything: `unit` ran and **failed**, its failed receipt
+is filed, and the plan was never advanced. In all seven cases `design`
+stays **done**, the plan is **incomplete** and `change#1/implement` still
+owes `unit`, which reads `failed` (`stale` when the covered bytes moved).
+`gate status` exits 2 even in the unchanged case. `plan status` exits 2 on
+the stale cases, otherwise 0. A complete packet describes coverage, not
+readiness.
 
-| Only change | Design gate now | Done step | Packet |
-|---|---|---|---|
-| None | satisfied | no stale flag | complete |
-| Edit `TASK-1` | satisfied | stale; premise shows recorded and current blobs | complete |
-| Edit `src/app.txt` | stale; names the changed path | stale; premise held | complete |
-| Try `gate waive unit` | satisfied | unchanged; waiver refused (3), nothing filed | complete |
-| Break the receipt's JSON | open, plus an invalid filing | stale | partial |
+| Only change | Design gate now | Unit gate now | Done step | Packet |
+|---|---|---|---|---|
+| None | satisfied | failed | no stale flag | complete |
+| Edit `TASK-1` | satisfied | failed | stale; premise shows recorded and current blobs | complete |
+| Edit `src/app.txt` (a covered byte) | stale; names the changed path | stale | stale; premise held | complete |
+| Edit `design.toml` (its definition) | stale; the definition changed since the receipt | failed | stale | complete |
+| Remove `TASK-1` (a required input) | satisfied | failed | stale; premise `unresolved: missing` | complete |
+| Try `gate waive unit` | satisfied | failed | unchanged; waiver refused (3), nothing filed | complete |
+| Break the receipt's JSON | open, plus an invalid filing | failed | stale | partial |
+
+Every case also reads `resume --packet --budget-tokens 40`, a shrunken
+packet: it is `partial`, exits 2 with `reason=budget` and counts the required
+rows it left out, never a complete packet with fewer rows. The failed `unit`
+receipt is a blocker in every reading; no case turns it into a pass, and no
+perturbation hides it.
+
+A last pair is read from a copy of the killed session's own directories,
+keeping only its local attempt ledger (`.git/writfold/attempts/<run>.jsonl`,
+where Core left the `unit` attempt open because the kill came before its
+closing). It reads exactly as the clean clones do, and reading leaves the
+ledger as it was: the ledger belongs to the agent's own accounting
+([the journal and resume](harness.md#the-journal-and-resume)), Core never
+depends on it, and a clone without it inherits nothing from it.
 
 The premise belongs to the step, not the checker. A stale step does not
 rewind the cursor; [guarding with `plan.fresh`](hooks.md#guard-rules) is a
@@ -62,8 +82,9 @@ From the Writfold source root, with Python 3, Git and a build including
 python3 -I apps/writfold/tests/kb_execution_replay.py /path/to/writfold
 ```
 
-The fixture runs `design` once during setup. Each case uses two independent
-clean clone pairs at matching commits. It compares rebuilt readings and
+The fixture runs `design` once and `unit` once (it fails) during setup, then
+drops the closing of `unit`'s attempt as a kill would. Each case uses two
+independent clean clone pairs at matching commits. It compares rebuilt readings and
 obligations, requires `--run` in the next command even when both clones
 agree, checks worktree files and counts checker calls outside the repositories. This exercises one binary and no age rules. It does not test
 clock boundaries, policy drift, later receipts, loop rounds or replanning,
