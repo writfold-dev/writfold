@@ -9,7 +9,7 @@ use writfold_harness::{
     tool::{Call, Coverage, Kind, Outcome, Status},
 };
 
-const KINDS: [(Kind, &str); 10] = [
+const KINDS: [(Kind, &str); 11] = [
     (Kind::Read, "read"),
     (Kind::Write, "write"),
     (Kind::Shell, "shell"),
@@ -20,6 +20,7 @@ const KINDS: [(Kind, &str); 10] = [
     (Kind::Deliver, "deliver"),
     (Kind::Publish, "publish"),
     (Kind::Ask, "ask"),
+    (Kind::Web, "web"),
 ];
 
 pub(super) fn kind_name(kind: Kind) -> &'static str {

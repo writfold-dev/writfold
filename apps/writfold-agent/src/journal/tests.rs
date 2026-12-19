@@ -82,6 +82,8 @@ fn configured() -> Event {
     Event::Configure(Box::new(writfold_harness::event::Setup {
         standings: writfold_harness::standings::Standings {
             network: writfold_core::native::approval::Standing::Off,
+            web_operator: vec!["https://example.org".into()],
+            web_project: Some(vec!["https://example.org".into()]),
             servers: vec![writfold_harness::standings::Server {
                 name: "fake".into(),
                 command: vec!["python3".into(), "x.py".into()],

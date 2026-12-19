@@ -48,6 +48,11 @@ pub fn of(call: &Call, digest: String) -> Detail {
             "the folders named, bound at their own path",
             "the work tree only",
         ),
+        Reach::Web => (
+            "a web page",
+            "one GET of this URL by the host through the crawler's fetch path: the origin's allowlist entry, robots.txt, size and time caps, redirects judged against the allowlist, no cookies and no credentials; the page is filed as a snapshot and its text comes back marked as untrusted",
+            "no web access",
+        ),
         Reach::Publish => (
             "publishing",
             "a commit, a push or a post that leaves the work tree: the checked candidate's exact bytes, or the command as written",

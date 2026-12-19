@@ -11,6 +11,7 @@
 //! turn kernel's (`Input::Answered`). A session approval is held in
 //! memory only: it is recorded with its answer, used through
 //! [`approval::covers`], and gone after a resume (`ResumeHoldsNothing`).
+use super::approvals::web_cover::session_words;
 use super::questions::argv;
 use super::{
     Engine,
@@ -31,7 +32,6 @@ use writfold_core::native::{
     grants,
 };
 
-/// How many leading words a session answer covers at least.
 const MIN_WORDS: usize = 2;
 
 /// One request to the operator.
@@ -161,7 +161,7 @@ impl Engine {
             // at all; anything else is approved once.
             argv: Self::held_reach(&held)
                 .filter(|_| owed.is_none())
-                .and_then(|_| argv(&held)),
+                .and_then(|_| session_words(&held)),
             question: None,
             detail: Box::new({
                 let mut detail = crate::detail::of(&held, self.digest.of(&held));
@@ -369,14 +369,14 @@ impl Engine {
     /// sandbox at all. A folder beyond the tree is approved once.
     fn held_reach(call: &Call) -> Option<Reach> {
         match crate::standings::reach_of(call) {
-            crate::standings::Reach::Network => Some(Reach::Network),
+            crate::standings::Reach::Network | crate::standings::Reach::Web => Some(Reach::Network),
             crate::standings::Reach::Outside => Some(Reach::Outside),
             _ => None,
         }
     }
 
     /// Whether a session approval covers the call.
-    fn covered(&self, call: &Call) -> bool {
+    pub(in crate::engine) fn shell_covered(&self, call: &Call) -> bool {
         let (Some(words), Some(reach)) = (argv(call), Self::held_reach(call)) else {
             return false;
         };
@@ -390,7 +390,7 @@ impl Engine {
     /// command. A command that is not one plain argv, or has fewer words
     /// than a prefix needs, is allowed this once only.
     fn remember(&mut self, call: &Call, words: usize, out: &mut Vec<Command>) {
-        let (Some(all), Some(reach)) = (argv(call), Self::held_reach(call)) else {
+        let (Some(all), Some(reach)) = (session_words(call), Self::held_reach(call)) else {
             return;
         };
         if all.len() < MIN_WORDS {

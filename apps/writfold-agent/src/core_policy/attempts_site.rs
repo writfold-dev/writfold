@@ -9,7 +9,7 @@ use writfold_harness::{site::Verdict, tool::Call, tool::Kind};
 fn changes(call: &Call) -> bool {
     let mut words = call.subject.split_whitespace();
     match call.kind {
-        Kind::Write | Kind::Shell | Kind::Publish | Kind::Spawn | Kind::Deliver => true,
+        Kind::Write | Kind::Shell | Kind::Publish | Kind::Spawn | Kind::Deliver | Kind::Web => true,
         Kind::Kb => match (words.next(), words.next()) {
             (Some("gate"), Some("status" | "next")) => false,
             (Some("plan"), Some("status" | "next")) => false,

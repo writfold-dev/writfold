@@ -8,7 +8,12 @@ use writfold_core::native::grants::{self, Class, Effect, Verb};
 
 /// What a call does, for the grants: its kind's effect and, for `kb`, its
 /// verb's (the host's reading of a verb line; the kernel's is `effect_of`).
-pub(super) fn of(call: &Call) -> Effect {
+pub(crate) fn of(call: &Call) -> Effect {
+    // A web fetch is a network effect, held only by an agent whose profile
+    // lists it (#677); the host's reading, the grants' kernel is `allows`.
+    if call.kind == Kind::Web {
+        return Effect::Network;
+    }
     let class = match call.kind {
         Kind::Read => Class::Read,
         Kind::Write => Class::Write,
@@ -20,6 +25,7 @@ pub(super) fn of(call: &Call) -> Effect {
         Kind::Ask => Class::Ask,
         Kind::Deliver => Class::Deliver,
         Kind::Publish => Class::Publish,
+        Kind::Web => Class::Ask,
     };
     let verb = match call.subject.split_whitespace().next() {
         Some("gate") => Verb::Gate,

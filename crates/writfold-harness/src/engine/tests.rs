@@ -28,6 +28,7 @@ mod question;
 mod resume;
 mod session;
 mod wayout;
+mod web_reach;
 
 // Test-only: the quality audit reads this file without its `cfg(test)` parent.
 #[cfg(test)]

@@ -32,3 +32,4 @@ pub mod site;
 pub mod standings;
 pub mod tool;
 pub mod turn;
+pub mod web;
