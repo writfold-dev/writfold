@@ -2,7 +2,6 @@
 //! child's own last words exactly, and a manifest the host writes from what
 //! it counted, never from the model. The claims it may make are the proved
 //! kernel's (`native::receipt::{report, report_cut}`).
-use crate::id::AgentId;
 use crate::tool::{Coverage, Kind, Status};
 use crate::turn::Ended;
 use writfold_core::native::receipt::{self, End, Kept, Standing};
@@ -51,7 +50,6 @@ impl Tally {
 
 /// Everything a report is made from.
 pub(crate) struct Facts<'a> {
-    pub agent: AgentId,
     pub name: &'a str,
     pub how: Ended,
     pub spent: bool,
@@ -174,7 +172,6 @@ mod tests {
 
     fn facts<'a>(how: Ended, message: &'a str) -> Facts<'a> {
         Facts {
-            agent: AgentId(3),
             name: "reviewer",
             how,
             spent: false,

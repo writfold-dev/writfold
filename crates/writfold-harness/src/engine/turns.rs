@@ -269,7 +269,6 @@ impl Engine {
         let budget = state.budget;
         let made = super::report::render(
             &super::report::Facts {
-                agent,
                 name: &name,
                 how,
                 spent,
