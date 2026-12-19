@@ -17,6 +17,12 @@
       "description": "The project KB (the directory holding inventory/assets/). Leave empty to use $WRITFOLD_KB or the nearest KB above the session's directory.",
       "required": false
     },
+    "prompt_lookup": {
+      "type": "string",
+      "title": "Prompt lookup rows",
+      "description": "At most this many KB rows (a number) are looked up for the names in each prompt and added before the first request, marked as lookup results. Empty or 0: off.",
+      "required": false
+    },
     "posture": {
       "type": "string",
       "title": "Guard posture",

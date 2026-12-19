@@ -38,6 +38,7 @@ pub mod rule_kinds;
 mod rule_lists;
 pub mod rule_words;
 pub mod rules;
+pub mod seen;
 pub mod site;
 pub mod status;
 pub mod stop;

@@ -354,7 +354,7 @@ a foreign harness allows:
 | Prerequisite | The host can do it and retry | Refuse and tell the model; the model must act |
 | Shell | Contained, effects detected | The command line is read, not run |
 | Result before record | Withheld until recorded | The model has it either way |
-| Prompt-time lookups | Injected at `prompt-submit` | Planned (#477); today at session start |
+| Prompt-time lookups | Injected at `prompt-submit` | Injected at `UserPromptSubmit` when the plugin's `prompt_lookup` option is set (#477); otherwise at session start |
 | Subagents | Same engine, narrowed grants | What the harness reports as `spawn` |
 | Mail between agents | A site | Not visible |
 | Delivery bytes | The host posts the checked bytes | A route compares what it can read |

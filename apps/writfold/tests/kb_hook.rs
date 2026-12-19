@@ -183,7 +183,8 @@ fn plugin_commands_need_nothing_but_the_binary() -> Result {
             "PreToolUse",
             "SessionEnd",
             "SessionStart",
-            "Stop"
+            "Stop",
+            "UserPromptSubmit"
         ]
     );
     let bin = r.0.join("bin");
@@ -253,7 +254,7 @@ fn guard_rules_through_the_binary() -> Result {
     let config: Value = serde_json::from_str(&fs::read_to_string(file)?)?;
     assert_eq!(
         config["hooks"]["PreToolUse"][0]["matcher"],
-        "^(Bash|Edit|Write|MultiEdit|NotebookEdit|mcp__.*)$"
+        "^(Bash|Edit|Write|MultiEdit|NotebookEdit|Read|Skill|Task|Agent|mcp__.*)$"
     );
     let kb = kb(&r.0)?;
     let option = kb.display().to_string();

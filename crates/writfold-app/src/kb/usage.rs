@@ -228,7 +228,7 @@ plans (the run graph; templates in .writfold/plans/<name>.toml; Writfold records
                                    revision for that one premise of that done step (a statement, not a check)
 
 harness:
-  hook session-start|pre-compact|post-compact|stop|session-end|pre-tool-use|post-tool-use
+  hook session-start|user-prompt-submit|pre-compact|post-compact|stop|session-end|pre-tool-use|post-tool-use
                                    a Claude Code hook: event JSON on stdin; always exits 0;
                                    checkpoint drafts stay local until --from-draft confirms one;
                                    pre-tool-use and stop apply guard rules in .writfold/guards/
