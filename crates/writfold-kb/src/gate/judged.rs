@@ -58,7 +58,7 @@ pub fn judge_gate_for<'a>(
         .collect();
     let stamps: Vec<&str> = mine.iter().map(|(_, r)| r.recorded.as_str()).collect();
     let mut premised: Vec<super::premises::Premised> = (mine.iter())
-        .map(|(_, r)| super::premises::judge(&definition, &r.premises, present))
+        .map(|(_, r)| super::premises::judge(&definition, (&r.premises, r.base.as_ref()), present))
         .collect();
     let evidence: Vec<Evidence> =
         super::pins::evidence(&recorded, (&stamps, &premised), &definition, content, clock);

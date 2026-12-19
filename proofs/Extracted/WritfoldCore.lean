@@ -40,6 +40,7 @@ public import Extracted.WritfoldCore.Extent
 public import Extracted.WritfoldCore.Extent.Types
 public import Extracted.WritfoldCore.Find
 public import Extracted.WritfoldCore.Gate
+public import Extracted.WritfoldCore.Gate.Base
 public import Extracted.WritfoldCore.Gate.Input
 public import Extracted.WritfoldCore.Gate.Premise
 public import Extracted.WritfoldCore.Gate.Types

@@ -347,6 +347,7 @@ fn check_composes_and_exits_with_the_worst() -> TestResult {
         run: None,
         repo: Some(w.code.clone()),
         record: None,
+        base: None,
     }));
     ran.cwd = w.code.clone();
     assert_eq!(w.run(&ran)?.1, 0);

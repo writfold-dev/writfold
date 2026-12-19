@@ -1,4 +1,5 @@
 import Writfold.Premise
+import Writfold.GateBase
 import Writfold.GatePremise
 import Calculus.Referent
 import Calculus.Life
@@ -115,5 +116,63 @@ theorem gate_premise_evidence_implements (r : gate.Recorded) (d c : Slice U8) (s
   have hp : ∀ p : pin.Pin, premiseTri p = .yes ↔ p = .Held := by
     intro p; cases p <;> simp [premiseTri]
   simp only [List.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, hp]
+
+/-! ## A gate's change base (#507) -/
+
+/-- `gate::base::pin` is `Calculus.settle` over the comparison, resolved
+only when the base names one commit now and a commit was recorded. -/
+theorem gate_base_pin_implements (r : Slice U8) (res : Bool) (n : Slice U8) :
+    gate.base.pin r res n ⦃ q => premiseTri q =
+      Calculus.settle Calculus.Tri.words (res && !r.val.isEmpty) true
+        (if res = true ∧ n.val = r.val then .yes else .no) ⦄ := by
+  apply WP.spec_mono (Core.GateBase.pin_spec r res n)
+  intro q hq; subst hq
+  have hu : Calculus.Tri.words.unknown = .unknown := rfl
+  have hc : ∀ t, Calculus.Tri.words.claimsChange t = (t == .no) := fun _ => rfl
+  cases res
+  · simp [Core.Premise.revisionOf, premiseTri, Calculus.settle, hu]
+  · simp only [if_true, Core.Premise.revisionOf, Bool.true_and, true_and]
+    by_cases h0 : r.val = []
+    · simp [h0, premiseTri, Calculus.settle, hu]
+    by_cases h1 : r.val = n.val
+    · have hn0 : ¬ n.val = [] := h1 ▸ h0
+      simp [h1, hn0, premiseTri, Calculus.settle, hc]
+    · have h2 : ¬ n.val = r.val := fun e => h1 e.symm
+      simp [h0, h1, h2, premiseTri, Calculus.settle, hc]
+
+/-- `gate::base::evidence` is `Calculus.premised` with the base as one more
+pin, present exactly when the definition declares a base, and the
+declared-equals-recorded check joined to the set: a receipt decides under
+its base exactly when it decides under its premises, and a declared base
+holds (#507). -/
+theorem gate_base_evidence_implements (r : gate.Recorded) (d c : Slice U8) (s : Bool)
+    (b : gate.base.Base) (ps : Slice pin.Pin) :
+    gate.base.evidence r d c s b ps ⦃ e => Core.Gate.isCurrent e =
+      Calculus.premised (Core.Gate.isCurrent (Core.Gate.evid d.val c.val r))
+        (s && decide (b.declared = b.recorded))
+        (ps.val.map premiseTri ++ (if b.declared = true then [premiseTri b.pin] else [])) ⦄ := by
+  apply WP.spec_mono (Core.GateBase.evidence_spec r d c s b ps)
+  intro e he; subst he
+  rw [Bool.eq_iff_iff, Core.GateBase.isCurrent_baseEvid, Core.GatePremise.isCurrent_premisedEvid,
+    Calculus.premised_iff, Core.Gate.isCurrent_evid, Core.GateBase.holdsB_iff]
+  have hp : ∀ p : pin.Pin, premiseTri p = .yes ↔ p = .Held := by
+    intro p; cases p <;> simp [premiseTri]
+  by_cases hd : b.declared = true
+  · simp only [hd, if_true, List.mem_append, List.mem_map, List.mem_singleton, Bool.and_eq_true,
+      decide_eq_true_eq, true_implies]
+    constructor
+    · rintro ⟨⟨ha, hs, hh⟩, hdr, hb⟩
+      refine ⟨ha, ⟨hs, hdr⟩, ?_⟩
+      rintro t (⟨p, hpm, rfl⟩ | rfl)
+      · exact (hp p).mpr (hh p hpm)
+      · exact (hp _).mpr hb
+    · rintro ⟨ha, ⟨hs, hdr⟩, hall⟩
+      refine ⟨⟨ha, hs, fun p hpm => (hp p).mp (hall _ (Or.inl ⟨p, hpm, rfl⟩))⟩, hdr, ?_⟩
+      exact (hp _).mp (hall _ (Or.inr rfl))
+  · have hd' : b.declared = false := by simpa using hd
+    simp only [hd', Bool.false_eq_true, if_false, List.append_nil, List.mem_map, Bool.and_eq_true,
+      decide_eq_true_eq, false_implies, and_true, forall_exists_index, and_imp,
+      forall_apply_eq_imp_iff₂, hp]
+    tauto
 
 end Writfold.Core.Conform

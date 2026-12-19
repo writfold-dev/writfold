@@ -253,3 +253,74 @@ pub fn gate_worktree_remove(
     run(executable, repository, &args, &[], budgets, cancelled)?;
     Ok(())
 }
+
+/// What a revision's merge base with a commit is, from local objects only
+/// (#507). Exactly one commit answers, or the reason it does not.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum MergeBase {
+    /// The one merge base.
+    One(GitObjectId),
+    /// The revision names no commit here.
+    Unknown,
+    /// More than one merge base (a criss-cross history).
+    Several(usize),
+    /// No common history.
+    None,
+    /// No common history found, and the repository is a shallow clone: the
+    /// history that would show it is cut.
+    Shallow,
+}
+
+/// The merge base of `revision` and `commit` (`merge-base --all`), nothing
+/// fetched. `revision` must not start with `-`.
+pub fn gate_merge_base(
+    executable: &GitExecutable<'_>,
+    git_dir: &Path,
+    revision: &str,
+    commit: &GitObjectId,
+    budgets: GitBudgets,
+    cancelled: &AtomicBool,
+) -> Result<MergeBase, GitError> {
+    if revision.starts_with('-') || revision.is_empty() {
+        return Ok(MergeBase::Unknown);
+    }
+    let repository = KbRepository {
+        git_dir,
+        work_tree: None,
+    };
+    let spec = format!("{revision}^{{commit}}");
+    let resolved = ["rev-parse", "--verify", "--quiet", spec.as_str()];
+    let named = match run(executable, repository, &resolved, &[], budgets, cancelled) {
+        Ok(out) => String::from_utf8_lossy(&out).trim().to_owned(),
+        Err(GitError::Process(crate::process::ProcessError::Command {
+            status: Some(1), ..
+        })) => return Ok(MergeBase::Unknown),
+        Err(error) => return Err(error),
+    };
+    if object_id(&named).is_none() {
+        return Ok(MergeBase::Unknown);
+    }
+    let args = ["merge-base", "--all", named.as_str(), commit.as_str()];
+    let found = match run(executable, repository, &args, &[], budgets, cancelled) {
+        Ok(out) => String::from_utf8_lossy(&out).into_owned(),
+        Err(GitError::Process(crate::process::ProcessError::Command {
+            status: Some(1), ..
+        })) => String::new(),
+        Err(error) => return Err(error),
+    };
+    let ids: Vec<&str> = found.split_whitespace().collect();
+    match ids.as_slice() {
+        [] => {
+            let shallow = ["rev-parse", "--is-shallow-repository"];
+            let out = run(executable, repository, &shallow, &[], budgets, cancelled)?;
+            let cut = String::from_utf8_lossy(&out).trim() == "true";
+            Ok(if cut {
+                MergeBase::Shallow
+            } else {
+                MergeBase::None
+            })
+        }
+        [one] => Ok(object_id(one).map_or(MergeBase::Unknown, MergeBase::One)),
+        many => Ok(MergeBase::Several(many.len())),
+    }
+}

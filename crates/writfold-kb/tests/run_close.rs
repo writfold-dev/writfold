@@ -122,6 +122,7 @@ fn close_requires_refuses_until_met_or_closed_on_the_record() -> TestResult {
             run: Some(run.clone()),
             repo: Some(w.code.clone()),
             record: None,
+            base: None,
         }),
     )?;
     assert_eq!(exit, 0, "{ran}");

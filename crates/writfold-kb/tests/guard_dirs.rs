@@ -41,6 +41,7 @@ fn two_repos() -> TestResult<(World, PathBuf)> {
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
         record: None,
+        base: None,
     };
     assert_eq!(writfold_kb::run(&w.request(Verb::Gate(verb)))?.exit, 0);
     Ok((w, other))

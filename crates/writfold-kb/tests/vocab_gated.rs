@@ -35,6 +35,7 @@ fn record_run(w: &World, id: &str, record: Option<&str>) -> TestResult<(String, 
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
         record: record.map(str::to_owned),
+        base: None,
     };
     let mut request = w.request(Verb::Gate(verb));
     request.now = Some(NOW);

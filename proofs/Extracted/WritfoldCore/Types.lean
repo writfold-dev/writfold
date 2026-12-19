@@ -147,7 +147,7 @@ inductive delivery.outbound.Class where
 | Unclassified : delivery.outbound.Class
 
 /-- [writfold_core::gate::Outcome]
-    Source: 'crates/writfold-core/src/gate.rs', lines 37:0-42:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 38:0-43:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Outcome where
@@ -169,7 +169,7 @@ inductive crawl.Outcome where
 | Error : crawl.Outcome
 
 /-- [writfold_core::gate::Kept]
-    Source: 'crates/writfold-core/src/gate.rs', lines 100:0-108:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 101:0-109:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Kept where
@@ -178,7 +178,7 @@ inductive gate.Kept where
 | Missing : gate.Kept
 
 /-- [writfold_core::gate::State]
-    Source: 'crates/writfold-core/src/gate.rs', lines 127:0-139:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 128:0-140:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.State where
@@ -206,7 +206,7 @@ inductive decision.State where
 | Other : decision.State
 
 /-- [writfold_core::gate::Standing]
-    Source: 'crates/writfold-core/src/gate.rs', lines 299:0-305:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 300:0-306:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Standing where

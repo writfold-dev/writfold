@@ -71,6 +71,7 @@ pub fn gate(repo: &Path) -> Verb {
         run: Some(RUN.into()),
         repo: Some(repo.into()),
         record: None,
+        base: None,
     })
 }
 

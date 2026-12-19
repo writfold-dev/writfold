@@ -26,6 +26,7 @@ fn run_gate(w: &World) -> TestResult<u8> {
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
         record: None,
+        base: None,
     })))?
     .exit)
 }

@@ -297,6 +297,8 @@ fn rerun(
         artifacts: Some(&artifacts),
         candidate: None,
         source: None,
+        // The base commit the receipt recorded, not today's resolution.
+        base: r.base.as_ref().map(|b| b.commit.as_str()),
         record: r.record.as_ref().map(|a| a.id.as_str()),
     };
     let e = exec::execute(

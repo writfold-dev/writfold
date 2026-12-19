@@ -39,6 +39,25 @@ fn placeholders(
             .find(|(u, _)| *u == p)
             .map(|(_, arg)| arg.sub(arg.str().find(p).unwrap_or(0), p.len()))
     };
+    let has_base = c.doc.get("base").is_some();
+    if let Some(span) = at(places::BASE).filter(|_| !has_base) {
+        let why = format!(
+            "{} needs a declared base: add `base = \"<revision>\"` to the gate",
+            places::BASE
+        );
+        c.error("value.form", Some(span), why)
+            .label("no base declared");
+        ok = false;
+    }
+    if has_base && at(places::BASE).is_none() {
+        let why = format!(
+            "`base` is declared but argv never uses {}: a pin the command is never handed would make receipts stale for nothing",
+            places::BASE
+        );
+        c.error("value.form", Some(argv.span), why)
+            .label("no placeholder");
+        ok = false;
+    }
     let fault = match judges {
         Some(Judges::Repository) => (at(places::CANDIDATE).map(|s| (s, places::CANDIDATE)))
             .or_else(|| at(places::SOURCE).map(|s| (s, places::SOURCE)))

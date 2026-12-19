@@ -52,6 +52,7 @@ pub(super) fn gate(w: &World, id: &str) -> TestResult {
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
         record: None,
+        base: None,
     })))?;
     assert_eq!(exit, 0, "{text}");
     Ok(())

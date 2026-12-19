@@ -178,6 +178,8 @@ empty = "allowed"      # a change that touches nothing in scope owes no unit
 - **A change that touches nothing in scope** gives a manifest with no members: covered with `empty = "allowed"`, not covered without it. No statement is involved.
 - **Over 64 members** there are no units, and the reason names the count.
 
+With `base = "origin/main"` in the definition, write `"--base", "{base}"` instead: the script is then handed the one merge base commit, the receipt records it, and the receipt stops being current when that base moves ([gate `base`](gates.md)). The pin claims the base was this commit before the command, after it and now, not that the script used it.
+
 `changed-scope.sh` uses Git only: the files that differ between the merge base of `--base` and the work tree, untracked ones included, limited to the pathspecs after `--` (keep them inside the gate's `scope`, or the manifest lists a file outside it and gives no units). Each member's `digest` is the SHA-256 of its bytes, or `absent` for a deleted file. It writes `coverage` `complete` only when the base resolves and every Git command answered; otherwise `partial`, exit 2, and the gate fails. **Whose word is `complete`:** the script's. Writfold checks that the word is `complete`, that every member is inside both scopes and that names are distinct; it does not compute the diff. [`changed-scope-rehearsal.sh`](recipes/changed-scope-rehearsal.sh) runs every case above (`apps/writfold/tests/kb_changed_scope_recipe.rs`); covering units is run by `crates/writfold-kb/tests/agent_units_each.rs`.
 
 ## Known limits

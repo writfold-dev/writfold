@@ -82,6 +82,7 @@ fn a_gate_verb_refuses_a_delivery() -> TestResult {
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
         record: None,
+        base: None,
     };
     for verb in [
         GateVerb::Say(say(Kind::Waived)),

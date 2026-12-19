@@ -3171,6 +3171,31 @@ MUTANTS = (
            "    declared.len() == recorded.len() && crate::command::named(declared, recorded)",
            "    crate::command::named(declared, recorded)",
            ("Writfold.Core.GatePremise.same_set_spec",)),
+    # a gate's change base (#507): a base that moved never lets a receipt decide
+    Mutant("base-moved-reads-held", "gate/base.rs",
+           "        Pin::Held => true,\n        Pin::Moved | Pin::Aged | Pin::Unreadable => !base.declared,",
+           "        Pin::Held | Pin::Moved => true,\n        Pin::Aged | Pin::Unreadable => !base.declared,",
+           ("Writfold.Core.GateBase.pins_hold_spec",)),
+    # a gate's change base: a base that does not resolve is never held either
+    Mutant("base-unresolved-reads-held", "gate/base.rs",
+           "        Pin::Held => true,\n        Pin::Moved | Pin::Aged | Pin::Unreadable => !base.declared,",
+           "        Pin::Held | Pin::Unreadable => true,\n        Pin::Moved | Pin::Aged => !base.declared,",
+           ("Writfold.Core.GateBase.pins_hold_spec",)),
+    # a gate's change base: a declared base the receipt recorded none of is never current
+    Mutant("declared-base-missing-reads-current", "gate/base.rs",
+           "    premise::pin(recorded, resolved, present)",
+           "    premise::pin(present, resolved, present)",
+           ("Writfold.Core.GateBase.pin_spec",)),
+    # a gate's change base: a base that moved while the command ran is unknown
+    Mutant("base-moved-during-run-kept", "gate/base.rs",
+           "        inputs_held && !moved_during(before, after),",
+           "        inputs_held,",
+           ("Writfold.Core.GateBase.outcome_spec",)),
+    # a gate's change base: an answer that is missing is a move
+    Mutant("base-moved-during-empty-held", "gate/base.rs",
+           "    before.is_empty() || after.is_empty() || !crate::bytes::same(before, after)",
+           "    !crate::bytes::same(before, after)",
+           ("Writfold.Core.GateBase.moved_during_spec",)),
     # the total theorems (no panic for any input) catch an out-of-bounds read
     Mutant("answered-reads-past-end", "bind.rs",
            "        if refs[at].grounded && answers(need, refs[at].bound) {",

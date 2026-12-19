@@ -266,6 +266,30 @@ pub(super) fn exits(
     Ok((gates.iter().map(Gate::fact).collect(), until))
 }
 
+/// A run-record gate judged on its window: the content is the window,
+/// receipt or not.
+fn window_gate(
+    (session, subject, commit): (&Session<'_>, &Subject, &writfold_domain::GitObjectId),
+    (valid, filings): (
+        &[(&crate::gate::receipt::Filed, &crate::gate::receipt::Receipt)],
+        &Filings,
+    ),
+    (definition, digest): (&crate::gate::def::Definition, &str),
+    detail: bool,
+    run: &str,
+) -> Gate {
+    let d = definition.clone();
+    let clock = crate::gate::pins::Clock::read(session);
+    let present = crate::gate::premises::Present::read_for(
+        session,
+        [&d],
+        (subject, commit),
+        valid.iter().map(|(_, r)| *r),
+    );
+    let judged = status::judge_gate(d, valid, filings, &subject.name, digest, (&clock, &present));
+    gate(&judged, &subject.name, detail, run)
+}
+
 fn judge_steps(
     session: &Session<'_>,
     run_dir: &str,
@@ -333,19 +357,14 @@ fn judge_steps(
                 add(gate(j, &subject.name, detail, run), Some(j));
                 continue;
             }
-            let d = j.definition.clone();
-            let clock = crate::gate::pins::Clock::read(session);
-            let present = crate::gate::premises::Present::read(session, [&d]);
-            let judged = status::judge_gate(
-                d,
-                &valid,
-                &filings,
-                &subject.name,
-                &digest,
-                (&clock, &present),
+            let ctx = (session, subject, &report.snapshot.commit);
+            let mut g = window_gate(
+                ctx,
+                (&valid, &filings),
+                (&j.definition, &digest),
+                detail,
+                run,
             );
-            // A run-record gate's content is its window, receipt or not.
-            let mut g = gate(&judged, &subject.name, detail, run);
             g.content = digest.clone();
             add(g, None);
         }

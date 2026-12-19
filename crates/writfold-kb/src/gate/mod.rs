@@ -10,6 +10,7 @@
 //! stored. The claims are mistake resistance and Git tamper evidence: a
 //! receipt is a tracked file whose history Git keeps, and anyone can
 //! re-run it. Nothing here signs anything or stops a determined forger.
+pub mod base;
 pub(crate) mod capture;
 pub mod checklist;
 pub mod def;
@@ -70,6 +71,9 @@ pub enum GateVerb {
         repo: Option<PathBuf>,
         /// `--record ID`: the KB record the run is about (#295).
         record: Option<String>,
+        /// `--base REV`: the change base for this receipt, in place of the
+        /// definition's (#507).
+        base: Option<String>,
     },
     Status {
         run: Option<String>,
@@ -118,9 +122,10 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &GateVerb, now: i64) -> 
             run,
             repo,
             record,
+            base,
         } => {
             let named = (run.as_deref(), id.as_str());
-            let at = (repo.as_deref(), record.as_deref());
+            let at = (repo.as_deref(), (record.as_deref(), base.as_deref()));
             run::run(ws, &tool, request, named, at, now)
         }
         GateVerb::Say(say) => say::record(ws, &tool, request, say, now),

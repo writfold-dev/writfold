@@ -84,23 +84,42 @@ pub fn canonical(premises: &[String]) -> String {
 /// ID not resolved here reads unreadable, so a reader that did not resolve
 /// a gate's premises judges its receipts stale, never satisfied.
 #[derive(Clone, Debug, Default)]
-pub struct Present(BTreeMap<String, Now>);
+pub struct Present(BTreeMap<String, Now>, super::base::Present);
 
 impl Present {
     /// Resolve every premise the definitions declare, once per ID.
     pub fn read<'d>(
         session: &Session<'_>,
         definitions: impl IntoIterator<Item = &'d Definition>,
+        at: &super::base::At<'_>,
     ) -> Present {
+        let bases = super::base::Present::read(session.git.as_ref(), at);
         let ids: BTreeSet<&str> = (definitions.into_iter())
             .flat_map(|d| d.premises.iter().map(String::as_str))
             .collect();
         if ids.is_empty() {
-            return Present::default();
+            return Present(BTreeMap::new(), bases);
         }
         let ids: Vec<&str> = ids.into_iter().collect();
         let now = step::present(session, &ids);
-        Present(ids.into_iter().map(str::to_owned).zip(now).collect())
+        Present(ids.into_iter().map(str::to_owned).zip(now).collect(), bases)
+    }
+
+    /// As [`Present::read`], with the base names the receipts record
+    /// resolved against `commit` of `subject`.
+    pub fn read_for<'d>(
+        session: &Session<'_>,
+        definitions: impl IntoIterator<Item = &'d Definition>,
+        (subject, commit): (&super::subject::Subject, &writfold_domain::GitObjectId),
+        receipts: impl IntoIterator<Item = &'d super::receipt::Receipt>,
+    ) -> Present {
+        let names = super::base::names(receipts);
+        let at = super::base::At {
+            subject,
+            commit,
+            names,
+        };
+        Present::read(session, definitions, &at)
     }
 
     fn now(&self, id: &str) -> Now {
@@ -114,6 +133,8 @@ impl Present {
 pub struct Premised {
     pub same_set: bool,
     pub judged: Vec<Judged>,
+    /// The receipt's change base, judged beside its premises (#507).
+    pub base: super::base::Judged,
 }
 
 impl Premised {
@@ -126,7 +147,11 @@ impl Premised {
 /// the present ([`writfold_core::gate::premise::same_set`],
 /// [`writfold_core::gate::premise::pin`]). A declared premise the receipt
 /// did not record has an empty recorded revision, which never holds.
-pub fn judge(definition: &Definition, recorded: &[Recorded], present: &Present) -> Premised {
+pub fn judge(
+    definition: &Definition,
+    (recorded, base): (&[Recorded], Option<&super::base::Pinned>),
+    present: &Present,
+) -> Premised {
     let bytes = |ids: &mut dyn Iterator<Item = &String>| -> Vec<Vec<u8>> {
         ids.map(|id| id.as_bytes().to_vec()).collect()
     };
@@ -155,7 +180,11 @@ pub fn judge(definition: &Definition, recorded: &[Recorded], present: &Present) 
             }
         })
         .collect();
-    Premised { same_set, judged }
+    Premised {
+        same_set,
+        judged,
+        base: super::base::judge(definition, base, &present.1),
+    }
 }
 
 /// The revisions `gate run` records for the definition's premises, read
@@ -236,7 +265,8 @@ pub fn unheld(judged: &[Judged]) -> Vec<String> {
 /// Why a receipt under the current definition is stale because of its
 /// premises: one that moved, does not resolve, or was not recorded.
 pub fn why(premised: &Premised) -> Option<String> {
-    let unheld = unheld(&premised.judged);
+    let mut unheld = unheld(&premised.judged);
+    unheld.extend(premised.base.unheld());
     (!unheld.is_empty()).then(|| {
         format!(
             "no longer holds: {}; run the gate again to check against the record as it is now",

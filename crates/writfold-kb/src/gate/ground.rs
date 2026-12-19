@@ -216,9 +216,16 @@ fn receipt(cx: &Context<'_, '_>, reference: &str, path: &str) -> Resolved {
     };
     let present = cx.plain.snapshot.scoped(&j.definition.patterns()).digest;
     // A receipt's premises are part of what it is about (#326).
-    let now = super::premises::Present::read(cx.session, [&j.definition]);
-    let premised = super::premises::judge(&j.definition, &r.premises, &now);
-    let held = premised.same_set && premised.pins().all(|p| p == writfold_core::pin::Pin::Held);
+    let at = super::base::At {
+        subject: cx.subject,
+        commit: &cx.plain.snapshot.commit,
+        names: r.base.iter().map(|b| b.given.as_str()).collect(),
+    };
+    let now = super::premises::Present::read(cx.session, [&j.definition], &at);
+    let premised = super::premises::judge(&j.definition, (&r.premises, r.base.as_ref()), &now);
+    let held = premised.same_set
+        && premised.pins().all(|p| p == writfold_core::pin::Pin::Held)
+        && premised.base.holds();
     let facts = ReceiptFacts {
         same_subject: r.repo == cx.subject.name,
         same_definition: r.definition == j.definition.digest,

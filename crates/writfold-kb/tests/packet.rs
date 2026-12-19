@@ -114,6 +114,7 @@ fn gates(w: &World) -> TestResult {
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
             record: None,
+            base: None,
         }));
         request.now = Some(NOW + 60);
         w.run(&request)?;

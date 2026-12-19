@@ -75,6 +75,9 @@ pub struct Facts<'a> {
     /// The declared premises' revisions read before the command (#326);
     /// empty when none are declared, so the receipt keeps its bytes.
     pub premises: &'a [crate::plan::premise::Recorded],
+    /// The change base handed to the command and recorded (#507); `None`
+    /// when the gate declares none, so the receipt keeps its bytes.
+    pub base: Option<&'a super::base::Pinned>,
 }
 
 /// The argv a receipt records: the definition's, or for a run-record gate
@@ -149,6 +152,9 @@ pub fn bytes(f: &Facts<'_>) -> Vec<u8> {
     if let (false, Some(command)) = (d.unknown_exit.is_empty(), value.get_mut("command")) {
         command["unknown_exit"] = json!(d.unknown_exit);
     }
+    if let Some(base) = f.base {
+        value["base"] = json!({"given": base.given, "commit": base.commit});
+    }
     let mut value = crate::plan::premise::with(value, f.premises);
     let digest = sha(canonical(&value).as_bytes());
     if let Value::Object(map) = &mut value {
@@ -204,6 +210,8 @@ pub struct Receipt {
     pub record: Option<super::record::About>,
     /// The premise revisions it recorded (#326), in declared order.
     pub premises: Vec<crate::plan::premise::Recorded>,
+    /// The change base it recorded (#507); `None` when it recorded none.
+    pub base: Option<super::base::Pinned>,
 }
 
 impl Receipt {
@@ -389,7 +397,24 @@ pub fn parse(text: &str, run: &str, name: &str) -> Result<Receipt, String> {
         evidence_missing: inventory.missing,
         record: record_of(&value)?,
         premises: crate::plan::premise::parse(&value)?,
+        base: base_of(&value)?,
     })
+}
+
+/// `base`: absent for a gate that declares none, else the name given and
+/// the commit it resolved to, both one-line strings.
+fn base_of(value: &Value) -> Result<Option<super::base::Pinned>, String> {
+    match at(value, &["base"]) {
+        None => Ok(None),
+        Some(_) => {
+            let given = s(value, &["base", "given"])?;
+            let commit = s(value, &["base", "commit"])?;
+            if !super::base::is_revision(&given) || commit.is_empty() {
+                return Err("base names no revision or no commit".into());
+            }
+            Ok(Some(super::base::Pinned { given, commit }))
+        }
+    }
 }
 
 /// `subject.record`: absent for a repository subject, else its id and

@@ -5778,6 +5778,79 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/gate/base.rs"
+function = "pin"
+lean = "writfold_core.gate.base.pin"
+theorems = [
+  "Writfold.Core.GateBase.pin_spec",
+  "Writfold.Core.GateBase.base_held_iff",
+  "Writfold.Core.GateBase.base_unresolved_pin",
+  "Writfold.Core.GateBase.pin_total",
+  "Writfold.Core.Conform.gate_base_pin_implements",
+]
+total = "Writfold.Core.GateBase.pin_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "base-unresolved-reads-held",
+  "declared-base-missing-reads-current",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/base.rs"
+function = "evidence"
+lean = "writfold_core.gate.base.evidence"
+theorems = [
+  "Writfold.Core.GateBase.evidence_spec",
+  "Writfold.Core.GateBase.evidence_total",
+  "Writfold.Core.GateBase.base_moved_never_current",
+  "Writfold.Core.GateBase.base_unresolved_never_current",
+  "Writfold.Core.GateBase.declared_base_requires_pin",
+  "Writfold.Core.GateBase.base_only_withholds",
+  "Writfold.Core.GateBase.no_base_unchanged",
+  "Writfold.Core.Conform.gate_base_evidence_implements",
+]
+total = "Writfold.Core.GateBase.evidence_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "base-moved-reads-held",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/base.rs"
+function = "moved_during"
+lean = "writfold_core.gate.base.moved_during"
+theorems = [
+  "Writfold.Core.GateBase.moved_during_spec",
+  "Writfold.Core.GateBase.moved_during_total",
+]
+total = "Writfold.Core.GateBase.moved_during_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "base-moved-during-empty-held",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/base.rs"
+function = "outcome"
+lean = "writfold_core.gate.base.outcome"
+theorems = [
+  "Writfold.Core.GateBase.outcome_spec",
+  "Writfold.Core.GateBase.outcome_total",
+  "Writfold.Core.GateBase.base_moved_during_run_unknown",
+  "Writfold.Core.GateBase.no_base_move_unchanged",
+  "Writfold.Core.Conform.gate_base_outcome_implements",
+]
+total = "Writfold.Core.GateBase.outcome_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "base-moved-during-run-kept",
+]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/plan/round.rs"
 function = "superseded"
 lean = "writfold_core.plan.round.superseded"

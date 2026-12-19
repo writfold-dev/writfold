@@ -97,6 +97,7 @@ pub(super) fn record(
         kept: None,
         record: None,
         premises: t.premises,
+        base: None,
     });
     publish(ws, request, (&path, bytes), vec![window.guard])?;
     let mut notes: Vec<String> = verdict.findings.clone();

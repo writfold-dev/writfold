@@ -30,16 +30,7 @@ pub fn allowed(verb: &str) -> &'static [&'static str] {
         "record" => super::kinds::RECORD.as_slice(),
         "status" => super::set::FLAGS,
         "cite" => &["allow-dirty", "sym", "ttl"],
-        "gate" => &[
-            "run",
-            "repo",
-            "statement",
-            "reason",
-            "by",
-            "note",
-            "from",
-            "record",
-        ],
+        "gate" => super::gate::FLAGS,
         "deliver" => &[
             "run",
             "mode",

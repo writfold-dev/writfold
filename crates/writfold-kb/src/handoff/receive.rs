@@ -201,7 +201,7 @@ pub(crate) fn execute(ws: &Workspace, request: &Request, r: &Receive, now: i64) 
     let answer = super::judge(
         &session,
         &rec,
-        &subject.name,
+        subject,
         snapshot,
         (&checkout.policy, &r.protected),
         required,

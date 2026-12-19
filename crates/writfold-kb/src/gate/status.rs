@@ -229,7 +229,12 @@ pub fn judge_plain<'a>(
     let valid = filings.parsed();
     let records = filings.owed.records.clone().unwrap_or_default();
     let clock = super::pins::Clock::read(session);
-    let present = super::premises::Present::read(session, &definitions);
+    let at = super::base::At {
+        subject,
+        commit: &snapshot.commit,
+        names: super::base::names(valid.iter().map(|(_, r)| *r)),
+    };
+    let present = super::premises::Present::read(session, &definitions, &at);
     let mut gates = Vec::new();
     for definition in definitions {
         let content = match definition.run_record() {

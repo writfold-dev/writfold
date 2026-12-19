@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=305 declared_out=258 remainder=0 of 563`
+`LAW_COVERAGE judged=308 declared_out=260 remainder=0 of 568`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -3638,7 +3638,7 @@ Law A: an unresolved referent supports no verdict.
 unresolved_never_judged (f : Bool) (w : W) : settle ws false f w = ws.unknown
 ```
 
-- Implemented by: `gate.outcome`, `gate.premise.pin`, `ground.cited`, `invoke.bound`, `pin.revision`, `prose.verdict`, `readings.binding`, `referent.settle`, `revision.cited`, `vale.settle`
+- Implemented by: `gate.base.pin`, `gate.outcome`, `gate.premise.pin`, `ground.cited`, `invoke.bound`, `pin.revision`, `prose.verdict`, `readings.binding`, `referent.settle`, `revision.cited`, `vale.settle`
 - Caught by: `settle-judges-unresolved`
 
 ### `Calculus.change_needs_refutable`
@@ -3649,7 +3649,7 @@ A claim of change needs a resolved referent that could have shown the opposite.
 change_needs_refutable (r f : Bool) (w : W) (h : ws.claimsChange (settle ws r f w) = true) : r = true ∧ f = true
 ```
 
-- Implemented by: `gate.premise.pin`, `ground.cited`, `pin.revision`, `readings.binding`, `referent.settle`, `revision.cited`
+- Implemented by: `gate.base.pin`, `gate.premise.pin`, `ground.cited`, `pin.revision`, `readings.binding`, `referent.settle`, `revision.cited`
 - Caught by: `settle-keeps-change-behind`, `settle-judges-unresolved`
 
 ### `Calculus.settle_identity`
@@ -4906,7 +4906,7 @@ A receipt decides under its premises exactly when it decides without them, it re
 premised_iff (decides sameSet : Bool) (pins : List Tri) : premised decides sameSet pins = true ↔ decides = true ∧ sameSet = true ∧ ∀ t ∈ pins, t = .yes
 ```
 
-- Implemented by: `gate.premise.evidence`
+- Implemented by: `gate.base.evidence`, `gate.premise.evidence`
 - Caught by: `premised-ignores-pins`, `premised-ignores-decides`, `premised-absence-invalid`, `premised-ignores-set`
 
 ### `Calculus.premises_only_withhold`
@@ -4917,7 +4917,7 @@ Premises only withhold: a receipt that decides under its premises decides withou
 premises_only_withhold {decides sameSet : Bool} {pins : List Tri} (h : premised decides sameSet pins = true) : decides = true
 ```
 
-- Implemented by: `gate.premise.evidence`
+- Implemented by: `gate.base.evidence`, `gate.premise.evidence`
 - Caught by: `premised-ignores-decides`
 
 ### `Calculus.premise_unheld_never_decides`
@@ -4928,7 +4928,7 @@ A premise that does not hold (moved: `no`; unresolved: `unknown`) is enough: the
 premise_unheld_never_decides (decides sameSet : Bool) {pins : List Tri} {t : Tri} (ht : t ∈ pins) (hne : t ≠ .yes) : premised decides sameSet pins = false
 ```
 
-- Implemented by: `gate.premise.evidence`
+- Implemented by: `gate.base.evidence`, `gate.premise.evidence`
 - Caught by: `premised-ignores-pins`
 
 ### `Calculus.premise_unresolved_never_decides`
@@ -4939,7 +4939,7 @@ A premise that does not resolve is never held (law R): it is `unknown`, and the 
 premise_unresolved_never_decides (decides sameSet : Bool) {pins : List Tri} (h : Tri.unknown ∈ pins) : premised decides sameSet pins = false
 ```
 
-- Implemented by: `gate.premise.evidence`
+- Implemented by: `gate.base.evidence`, `gate.premise.evidence`
 - Caught by: `premised-ignores-pins`
 
 ### `Calculus.premise_set_bound`
@@ -4950,7 +4950,7 @@ A receipt that recorded another premise set than the one declared now (a premise
 premise_set_bound (decides : Bool) (pins : List Tri) : premised decides false pins = false
 ```
 
-- Implemented by: `gate.premise.evidence`
+- Implemented by: `gate.base.evidence`, `gate.premise.evidence`
 - Caught by: `premised-ignores-set`
 
 ### `Calculus.no_premises_refines`
@@ -4961,7 +4961,7 @@ A gate that declares no premise decides as before premises existed.
 no_premises_refines (decides : Bool) : premised decides true [] = decides
 ```
 
-- Implemented by: `gate.premise.evidence`
+- Implemented by: `gate.base.evidence`, `gate.premise.evidence`
 - Caught by: `premised-ignores-decides`, `premised-absence-invalid`
 
 ## An adopted premise (law T, law R): a statement beside a completion, never in its place
@@ -6423,7 +6423,7 @@ Inputs that did not hold while the command ran never let it pass.
 inputs_unheld_never_passes (moved answered : Bool) (w : Tri) : inputsSettle moved answered false w = .unknown
 ```
 
-- Implemented by: `gate.input.outcome`
+- Implemented by: `gate.base.outcome`, `gate.input.outcome`
 - Caught by: `inputs-settle-ignores-held`, `inputs-settle-held-withholds`
 
 ### `Calculus.inputs_held_refines`
@@ -6434,7 +6434,7 @@ Inputs that held change nothing: the run's word is the one without inputs.
 inputs_held_refines (moved answered : Bool) (w : Tri) : inputsSettle moved answered true w = settle Tri.words (!moved && answered) true w
 ```
 
-- Implemented by: `gate.input.outcome`
+- Implemented by: `gate.base.outcome`, `gate.input.outcome`
 - Caught by: `inputs-settle-held-withholds`
 
 ### `Calculus.about_inputs_iff`
@@ -7613,6 +7613,9 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `extent.read_witness` | `Calculus.witnessed` | `Writfold.Core.Conform.read_witness_implements` |
 | `extent.told` | `Calculus.lineWitness` | `Writfold.Core.Conform.told_implements` |
 | `gate.Standing.met` | `Calculus.met` | `Writfold.Core.Conform.gate_met_implements` |
+| `gate.base.evidence` | `Calculus.premised` | `Writfold.Core.Conform.gate_base_evidence_implements` |
+| `gate.base.outcome` | `Calculus.inputsSettle` | `Writfold.Core.Conform.gate_base_outcome_implements` |
+| `gate.base.pin` | `Calculus.settle` | `Writfold.Core.Conform.gate_base_pin_implements` |
 | `gate.bound_record` | `Calculus.recordBound` | `Writfold.Core.Conform.gate_bound_record_implements` |
 | `gate.input.held` | `Calculus.inputsHeld` | `Writfold.Core.Conform.gate_input_held_implements` |
 | `gate.input.outcome` | `Calculus.inputsSettle` | `Writfold.Core.Conform.gate_input_outcome_implements` |
@@ -7903,7 +7906,7 @@ Each permissive default a policy can leave open (#394, rule 9): the values that
 stand open or soak, what passes while it is open (the sentence `kb policy` prints),
 and the theorem that says what the absent key does.
 
-`DEFAULT_COVERAGE rows=12 judged=5 declared_out=25 remainder=0 of 29`
+`DEFAULT_COVERAGE rows=12 judged=5 declared_out=27 remainder=0 of 31`
 
 | Key | Where | Stands open | Soaks | What passes | Theorems |
 |---|---|---|---|---|---|
@@ -7975,6 +7978,8 @@ and the theorem that says what the absent key does.
 | `gate.about` | byte equality of a record's definition and content with the present ones (about_spec); an input of the deciding record's counts predicate |
 | `gate.answered` | membership of an exit status in the declared list (answered_spec); the resolved input of gate.outcome, linked through it |
 | `gate.attests` | whether one statement is a bound attestation (attests_spec); inside gate.statements |
+| `gate.base.moved_during` | an answer missing on either side of the command, or not the same commit (moved_during_spec); the held flag of gate.input.outcome, joined by gate.base.outcome (linked as Calculus.inputsSettle) |
+| `gate.base.pins_hold` | whether a declared base's pin holds, or none is declared (pins_hold_spec); the base pin of premised, linked through gate.base.evidence |
 | `gate.bound` | a conjunction of three facts (bound_spec); an input of the counts predicate |
 | `gate.current` | the counts predicate of the deciding receipt (current_spec); linked through gate.state |
 | `gate.evidence` | assembles a receipt's facts from bytes (evidence_spec); linked through gate.judge |

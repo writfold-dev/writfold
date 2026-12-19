@@ -123,7 +123,12 @@ pub fn judge(
     let content = now.scoped(&patterns).digest;
     let valid = filings.parsed();
     let clock = super::pins::Clock::read(session);
-    let present = super::premises::Present::read(session, [&d]);
+    let at = super::base::At {
+        subject,
+        commit: &now.commit,
+        names: super::base::names(valid.iter().map(|(_, r)| *r)),
+    };
+    let present = super::premises::Present::read(session, [&d], &at);
     let judged = judge_gate_for(
         d.clone(),
         &valid,
