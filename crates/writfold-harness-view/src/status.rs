@@ -252,7 +252,7 @@ pub fn hints(held: Held) -> Vec<Hint> {
                 out.push(hint(&[Pressed::Interrupt], "esc interrupt"));
             }
             out.push(hint(&[Pressed::Output], "ctrl+o output"));
-            out.push(hint(&[Pressed::Clear], "ctrl+c clear, again to exit"));
+            out.push(hint(&[Pressed::Clear], "ctrl+c clear, twice to exit"));
             out
         }
         Held::List => vec![

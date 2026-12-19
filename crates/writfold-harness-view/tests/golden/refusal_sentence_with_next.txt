@@ -1,0 +1,76 @@
+######## 100
+== scrollback (7 rows)
+B|❯ edit
+ :ddSSSS
+ |
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ ✗ refused at pre-tool
+ :ffffbbbbbbbbbbbbbbbbbbbbb
+ |    guard lookup (deny): owes: a read of docs (rule: .writfold/guards/lookup.toml)
+ |    next: run `x`
+ :wwwwwwwwwwwwwwwww
+ |
+== live (0 rows)
+== pager (5 rows)
+B|❯ edit
+ :ddSSSS
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ ✗ refused at pre-tool
+ :ffffbbbbbbbbbbbbbbbbbbbbb
+ |    guard lookup (deny): owes: a read of docs (rule: .writfold/guards/lookup.toml)
+ |    next: run `x`
+ :wwwwwwwwwwwwwwwww
+######## 60
+== scrollback (8 rows)
+B|❯ edit
+ :ddSSSS
+ |
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ ✗ refused at pre-tool
+ :ffffbbbbbbbbbbbbbbbbbbbbb
+ |    guard lookup (deny): owes: a read of docs (rule:
+ |    .writfold/guards/lookup.toml)
+ :ffff
+ |    next: run `x`
+ :wwwwwwwwwwwwwwwww
+ |
+== live (0 rows)
+== pager (6 rows)
+B|❯ edit
+ :ddSSSS
+ |● Edit(src/config.rs)
+ :bbSSSS
+ |  ⎿ ✗ refused at pre-tool
+ :ffffbbbbbbbbbbbbbbbbbbbbb
+ |    guard lookup (deny): owes: a read of docs (rule:
+ |    .writfold/guards/lookup.toml)
+ :ffff
+ |    next: run `x`
+ :wwwwwwwwwwwwwwwww
+######## ascii
+== scrollback (7 rows)
+B|> edit
+ :ddSSSS
+ |
+ |* Edit(src/config.rs)
+ :bbSSSS
+ |  | x refused at pre-tool
+ :ffffbbbbbbbbbbbbbbbbbbbbb
+ |    guard lookup (deny): owes: a read of docs (rule: .writfold/guards/lookup.toml)
+ |    next: run `x`
+ :wwwwwwwwwwwwwwwww
+ |
+== live (0 rows)
+== pager (5 rows)
+B|> edit
+ :ddSSSS
+ |* Edit(src/config.rs)
+ :bbSSSS
+ |  | x refused at pre-tool
+ :ffffbbbbbbbbbbbbbbbbbbbbb
+ |    guard lookup (deny): owes: a read of docs (rule: .writfold/guards/lookup.toml)
+ |    next: run `x`
+ :wwwwwwwwwwwwwwwww

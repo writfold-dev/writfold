@@ -272,36 +272,6 @@ fn refusals() -> Vec<Step> {
     vec![owed(1), owed(2), deny(1), deny(2)]
 }
 
-/// A stop refusal, a call the host met itself, and a refusal with no parts.
-fn other_refusals() -> Vec<Step> {
-    vec![
-        refused(
-            None,
-            Site::Stop,
-            "writfold guard rule finish-with-gates: owes: gate unit [open]; the turn continues at most 2 times, then ends with this owed",
-            Some("writfold kb gate run unit"),
-            None,
-        ),
-        refused(
-            Some(("edit", "src/config.rs")),
-            Site::PreTool,
-            "this call owes the skill rust: the harness loaded it, recorded it and put it in your context; decide again with it",
-            Some("retry the call if the skill still calls for it"),
-            None,
-        ),
-        refused(
-            Some((
-                "edit",
-                "docs/a-very-long-path/that/keeps/going/and/going/until/it/has/to/wrap/under/its/own/text.md",
-            )),
-            Site::PreTool,
-            "the pre-tool site did not answer before its deadline; an undecided site never passes",
-            None,
-            None,
-        ),
-    ]
-}
-
 fn host_block() -> Vec<Step> {
     vec![
         v(View::Injected {
@@ -322,28 +292,9 @@ fn concat(parts: Vec<Vec<Step>>) -> Vec<Step> {
     tape
 }
 
-/// The picker's tapes: a press, and a stop that waits for its answer.
-fn picker() -> Vec<(&'static str, Vec<Step>)> {
-    let key = |key| vec![Step::Key(key)];
-    let mut busy = tester();
-    busy.push(start(TESTER, 9, "run", "cargo test -p harbor timeout"));
-    vec![
-        (
-            "agent_clicked_open",
-            concat(vec![
-                vec![prompt("go"), text(MAIN, "spawning")],
-                busy.clone(),
-                vec![text(TESTER, "running the timeout tests")],
-                key(Key::Click(TESTER)),
-                key(Key::Click(TESTER)),
-            ]),
-        ),
-        (
-            "agent_stop_asked",
-            concat(vec![busy.clone(), key(Key::Down), key(Key::Stop)]),
-        ),
-    ]
-}
+#[path = "tapes/more.rs"]
+mod more;
+use more::other_refusals;
 
 /// Every tape, named: the file under `golden/` holding its frames.
 pub fn all() -> Vec<(&'static str, Vec<Step>)> {
@@ -419,6 +370,7 @@ pub fn all() -> Vec<(&'static str, Vec<Step>)> {
         ),
     ]
     .into_iter()
-    .chain(picker())
+    .chain(more::picker())
+    .chain(more::refusals())
     .collect()
 }

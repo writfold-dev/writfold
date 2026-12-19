@@ -93,7 +93,17 @@ fn ctrl_c_clears_a_draft_then_leaves() {
     assert!(
         matches!(&reader.read(ctrl_key('c'))[..], [Input::Draft { text, .. }] if text.is_empty())
     );
+    // One Ctrl+C on an empty prompt arms; a second leaves; any other key
+    // in between disarms.
+    assert_eq!(reader.read(ctrl_key('c')), vec![Input::Arm]);
+    assert!(matches!(
+        &reader.read(key(KeyCode::Char('a')))[..],
+        [Input::Draft { .. }]
+    ));
+    reader.read(key(KeyCode::Backspace));
+    assert_eq!(reader.read(ctrl_key('c')), vec![Input::Arm]);
     assert_eq!(reader.read(ctrl_key('c')), vec![Input::Quit]);
+    assert_eq!(reader.read(ctrl_key('d')), vec![Input::Quit]);
     assert_eq!(reader.read(key(KeyCode::Esc)), vec![Input::Interrupt]);
 }
 

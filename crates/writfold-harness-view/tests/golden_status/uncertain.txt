@@ -2,23 +2,23 @@
 == status (2 rows)
  |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱ · 2 uncertain calls                 s-20261218
  :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwww                 ffffffffff
- |╰─ » idle · ctrl+o output · ctrl+c clear, again to exit
+ |╰─ » idle · ctrl+o output · ctrl+c clear, twice to exit
  :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddd
 ######## 80
 == status (2 rows)
  |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱ · 2 uncertain calls
  :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwww
- |╰─ » idle · ctrl+o output · ctrl+c clear, again to exit
+ |╰─ » idle · ctrl+o output · ctrl+c clear, twice to exit
  :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddd
 ######## 60
 == status (2 rows)
  |╭─ fable-5.2 · fix/timeout-de… · ctx 18% · 2 uncertain calls
  :fffaaaaaaaaafffdddddddddddddddfffdddddddfffwwwwwwwwwwwwwwwww
- |╰─ » idle · ctrl+o output · ctrl+c clear, again to exit
+ |╰─ » idle · ctrl+o output · ctrl+c clear, twice to exit
  :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddd
 ######## ascii
 == status (2 rows)
  |+- fable-5.2 - fix/timeout-default - ctx 18% ##...... - 2 uncertain calls                 s-20261218
  :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwww                 ffffffffff
- |+- > idle - ctrl+o output - ctrl+c clear, again to exit
+ |+- > idle - ctrl+o output - ctrl+c clear, twice to exit
  :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddd

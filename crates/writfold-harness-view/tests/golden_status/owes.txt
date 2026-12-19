@@ -2,13 +2,13 @@
 == status (2 rows)
  |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱ · owes: changelog-entry             s-20261218
  :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwwwwwww             ffffffffff
- |╰─ » ended with work owed · ctrl+o output · ctrl+c clear, again to exit
+ |╰─ » ended with work owed · ctrl+o output · ctrl+c clear, twice to exit
  :fffwwwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
 ######## 80
 == status (2 rows)
  |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱ · owes: changelog-entry
  :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwwwwwww
- |╰─ » ended with work owed · ctrl+o output · ctrl+c clear, again to exit
+ |╰─ » ended with work owed · ctrl+o output · ctrl+c clear, twice to exit
  :fffwwwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
 ######## 60
 == status (2 rows)
@@ -20,5 +20,5 @@
 == status (2 rows)
  |+- fable-5.2 - fix/timeout-default - ctx 18% ##...... - owes: changelog-entry             s-20261218
  :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwwwwwww             ffffffffff
- |+- > ended with work owed - ctrl+o output - ctrl+c clear, again to exit
+ |+- > ended with work owed - ctrl+o output - ctrl+c clear, twice to exit
  :fffwwwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd

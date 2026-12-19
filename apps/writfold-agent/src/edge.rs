@@ -49,6 +49,8 @@ pub enum Input {
     Interrupt,
     /// Ctrl+C or Ctrl+D on an empty prompt: leave.
     Quit,
+    /// The first Ctrl+C on an empty prompt: a second one leaves.
+    Arm,
     /// The terminal changed size.
     Resize,
     /// A key while the output pager is open, or the key that opens it.
@@ -70,6 +72,8 @@ pub struct Reader {
     pick: Picker,
     /// A stop waits for its answer: the next key is `y` or not.
     confirming: bool,
+    /// A Ctrl+C on an empty prompt waits for a second one.
+    armed: bool,
     shared: Arc<Shared>,
 }
 
@@ -173,8 +177,13 @@ impl Reader {
             self.paging = true;
             return vec![Input::Page(Page::Open)];
         }
-        if (ctrl(&key, 'c') || ctrl(&key, 'd')) && empty {
+        let armed = std::mem::take(&mut self.armed);
+        if ctrl(&key, 'd') && empty || ctrl(&key, 'c') && empty && armed {
             return vec![Input::Quit];
+        }
+        if ctrl(&key, 'c') && empty {
+            self.armed = true;
+            return vec![Input::Arm];
         }
         if ctrl(&key, 'c') {
             self.draft = Draft::default();
