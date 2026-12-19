@@ -90,7 +90,7 @@ followed. The key is sent to this one origin and nowhere else.
 
 ## Credentials
 
-- The key is `OPENAI_API_KEY`, read from the environment only. It is held in
+- The key is `OPENAI_API_KEY` from the environment, else the credential stored by `/login` ([harness-login](2026-12-19-harness-login.md)). It is held in
   `Secret`, which has no `Debug` text and no `Display`, and is validated as
   visible ASCII without repeating it in the error.
 - It is sent as the `Authorization` header and appears in no body, event,
