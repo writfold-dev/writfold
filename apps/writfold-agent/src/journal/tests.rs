@@ -32,9 +32,9 @@ fn batch(agent: AgentId) -> Event {
     }
 }
 
-fn every_kind() -> Vec<Event> {
-    let agent = AgentId(2);
-    let outcome = Outcome {
+/// A partial read's outcome, with every field set.
+fn partial_outcome() -> Outcome {
+    Outcome {
         status: Status::Ok,
         text: "fn main() {}\n".into(),
         receipt: Receipt {
@@ -47,7 +47,12 @@ fn every_kind() -> Vec<Event> {
                 total: 4,
             }),
         },
-    };
+    }
+}
+
+fn every_kind() -> Vec<Event> {
+    let agent = AgentId(2);
+    let outcome = partial_outcome();
     vec![
         Event::Tick { now_ms: 17 },
         Event::Prompt {
@@ -104,7 +109,21 @@ fn every_kind() -> Vec<Event> {
             call: CallId(4),
             outcome,
         },
-        Event::Interrupt { agent },
+    ]
+    .into_iter()
+    .chain(session_events())
+    .collect()
+}
+
+/// The session's own sites (#466, #467).
+fn session_events() -> Vec<Event> {
+    vec![
+        Event::Interrupt { agent: AgentId(2) },
+        Event::SessionStart,
+        Event::SessionEnd {
+            how: Some(writfold_harness::turn::Ended::Unsettled),
+        },
+        Event::SessionEnd { how: None },
     ]
 }
 
