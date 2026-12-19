@@ -1,0 +1,262 @@
+----------------------------- MODULE HarnessFleet -----------------------------
+(***************************************************************************)
+(* A parent with several children running at once (#524): one step starts  *)
+(* three children, one of them starts a grandchild, an operator may stop   *)
+(* one child or interrupt the root, a mail may wait for a sibling, and the *)
+(* process may crash at any moment and resume. `HarnessMail` stays the     *)
+(* mail model; `HarnessBatch` the model of one agent's two calls. This one *)
+(* is about the design (the subagents-and-tools RFC, "What must be         *)
+(* formalized first"), not a refinement of the Rust: the kernels it leans  *)
+(* on are `native::budget` (fuel reserved and refunded once, #525),        *)
+(* `native::grants` (a child holds at most its parent, the write grant is  *)
+(* lent, #478, #526) and `native::batch` (results join in call order).     *)
+(*                                                                         *)
+(* Agents: r (the root), a, b, c (its children, started by one step),      *)
+(* g (a's child). A spawn call is open from its start until its result:    *)
+(* `report` (the child's turn ended), `stopped` (the operator, an          *)
+(* interrupt or an ended ancestor) or `uncertain` (a crash).               *)
+(*                                                                         *)
+(* Mutants (constants; each must fail the property named): JoinMode =      *)
+(* "arrival" (JoinOrder), InterruptEnds = FALSE (NoOrphan), LendOnce =     *)
+(* FALSE (OneWriter), GuardRefund = FALSE (BudgetConserved), GuardResolve  *)
+(* = FALSE (OneResult), StopLocal = FALSE (StopIsLocal), ResumeKids = TRUE *)
+(* (AfterCrash).                                                           *)
+(***************************************************************************)
+EXTENDS Naturals, Sequences, FiniteSets
+
+CONSTANTS JoinMode, InterruptEnds, LendOnce, GuardRefund, GuardResolve,
+          StopLocal, ResumeKids
+
+ASSUME JoinMode \in {"call", "arrival"}
+
+Kids == {"a", "b", "c"}
+Agents == {"r"} \cup Kids \cup {"g"}
+Par == [x \in Agents |-> CASE x = "g" -> "a" [] x = "r" -> "r" [] OTHER -> "r"]
+Desc == [x \in Agents |-> IF x = "a" THEN {"g"} ELSE {}]
+Ask == [x \in Agents |-> CASE x = "a" -> 1 [] OTHER -> 2]
+Idx == <<"a", "b", "c">>
+Fuel0 == 4
+Min(m, n) == IF m < n THEN m ELSE n
+
+VARIABLES
+  st,          \* none | live | ended
+  how,         \* why an agent ended: report, stop, cascade, interrupt, crash
+  res,         \* the result of its spawn call: none | report | stopped | uncertain
+  nres,        \* how many results its spawn call was given
+  rootLive,    \* the root's turn is running
+  phase,       \* run | crashed | resumed
+  req,         \* the children's results as the root's next request carries them
+  reqSent,
+  fuelR,       \* the root's own fuel
+  resv,        \* children whose reserved fuel is still out
+  W,           \* the agents holding `write` on the tree
+  pend,        \* mail waiting for a live sibling (at most one)
+  bounced,     \* mail that came back to its sender
+  disp,        \* how many times each agent was started
+  gr,          \* each agent's grant level
+  stopped,     \* the child the operator stopped
+  intDone, crashDone
+
+vars == <<st, how, res, nres, rootLive, phase, req, reqSent, fuelR, resv, W, pend,
+          bounced, disp, gr, stopped, intDone, crashDone>>
+
+Live == {x \in Agents : st[x] = "live"} \cup (IF rootLive THEN {"r"} ELSE {})
+
+Init ==
+  /\ st = [x \in Agents |-> IF x = "r" THEN "live" ELSE "none"]
+  /\ how = [x \in Agents |-> "none"] /\ res = [x \in Agents |-> "none"]
+  /\ nres = [x \in Agents |-> 0] /\ rootLive = TRUE /\ phase = "run"
+  /\ req = <<>> /\ reqSent = FALSE /\ fuelR = Fuel0 /\ resv = {}
+  /\ W = {"r"} /\ pend = {} /\ bounced = {}
+  /\ disp = [x \in Agents |-> IF x = "r" THEN 1 ELSE 0]
+  /\ gr = [x \in Agents |-> IF x = "r" THEN 2 ELSE 0]
+  /\ stopped = {} /\ intDone = FALSE /\ crashDone = FALSE
+
+(* One step starts the three children: fuel reserved, grants met, and the *)
+(* write grant lent to the first that asks (a); the parent waits.          *)
+Spawn ==
+  /\ phase = "run" /\ rootLive /\ st["a"] = "none"
+  /\ st' = [x \in Agents |-> IF x \in Kids THEN "live" ELSE st[x]]
+  /\ disp' = [x \in Agents |-> IF x \in Kids THEN 1 ELSE disp[x]]
+  /\ gr' = [x \in Agents |-> IF x \in Kids THEN Min(Ask[x], gr["r"]) ELSE gr[x]]
+  /\ fuelR' = fuelR - 3 /\ resv' = Kids
+  /\ W' = IF LendOnce THEN {"a"} ELSE {"r", "a", "b"}
+  /\ UNCHANGED <<how, res, nres, rootLive, phase, req, reqSent, pend, bounced,
+                 stopped, intDone, crashDone>>
+
+SpawnG ==
+  /\ phase = "run" /\ rootLive /\ st["a"] = "live" /\ st["g"] = "none"
+  /\ st' = [st EXCEPT !["g"] = "live"]
+  /\ disp' = [disp EXCEPT !["g"] = 1]
+  /\ gr' = [gr EXCEPT !["g"] = Min(Ask["g"], gr["a"])]
+  /\ UNCHANGED <<how, res, nres, rootLive, phase, req, reqSent, fuelR, resv, W, pend,
+                 bounced, stopped, intDone, crashDone>>
+
+(* The agents in E end: mail waiting for one comes back to its sender, and *)
+(* write returns to the root if it is running.                              *)
+Ending(E, h, rl) ==
+  /\ st' = [y \in Agents |-> IF y \in E THEN "ended" ELSE st[y]]
+  /\ how' = [y \in Agents |-> IF y \in E THEN h[y] ELSE how[y]]
+  /\ bounced' = bounced \cup {p \in pend : p[2] \in E /\ p[1] \notin E}
+  /\ pend' = {p \in pend : p[1] \notin E /\ p[2] \notin E}
+  /\ W' = (W \ E) \cup (IF (W \cap E) # {} /\ rl THEN {"r"} ELSE {})
+  /\ rootLive' = rl
+
+LiveBelow(x) == {y \in {x} \cup Desc[x] : st[y] = "live"}
+
+(* A child's turn ends: its descendants end with it. *)
+Finish(x) ==
+  /\ x # "r" /\ st[x] = "live" /\ rootLive /\ phase # "crashed"
+  /\ Ending(LiveBelow(x), [y \in Agents |-> IF y = x THEN "report" ELSE "cascade"], TRUE)
+  /\ UNCHANGED <<res, nres, phase, req, reqSent, fuelR, resv, disp, gr, stopped,
+                 intDone, crashDone>>
+
+(* The operator stops one child: it and its descendants end, nothing else. *)
+Stop(x) ==
+  /\ x \in Kids /\ st[x] = "live" /\ stopped = {} /\ rootLive /\ phase = "run"
+  /\ LET E == IF StopLocal THEN LiveBelow(x)
+              ELSE {y \in Agents : st[y] = "live" /\ y # "r"}
+     IN Ending(E, [y \in Agents |-> IF y = x \/ ~StopLocal THEN "stop" ELSE "cascade"], TRUE)
+  /\ stopped' = {x}
+  /\ UNCHANGED <<res, nres, phase, req, reqSent, fuelR, resv, disp, gr, intDone, crashDone>>
+
+(* The operator interrupts the root: its turn ends, and so do its children. *)
+Interrupt ==
+  /\ rootLive /\ ~intDone /\ phase = "run"
+  /\ Ending(IF InterruptEnds THEN {y \in Agents : st[y] = "live" /\ y # "r"} ELSE {},
+            [y \in Agents |-> "interrupt"], FALSE)
+  /\ intDone' = TRUE
+  /\ UNCHANGED <<res, nres, phase, req, reqSent, fuelR, resv, disp, gr, stopped, crashDone>>
+
+(* The process dies at any moment: no child lives; nothing is recorded as *)
+(* a result yet.                                                           *)
+Crash ==
+  /\ ~crashDone /\ phase = "run"
+  /\ Ending({y \in Agents : st[y] = "live" /\ y # "r"}, [y \in Agents |-> "crash"], FALSE)
+  /\ phase' = "crashed" /\ crashDone' = TRUE
+  /\ W' = {} /\ pend' = {}
+  /\ UNCHANGED <<res, nres, req, reqSent, fuelR, resv, disp, gr, stopped, intDone>>
+
+(* Resume: each spawn call still open is uncertain; no child is started    *)
+(* again (ResumeKids does: the mutant).                                    *)
+Resume ==
+  /\ phase = "crashed"
+  /\ phase' = "resumed" /\ rootLive' = TRUE
+  /\ W' = {"r"}
+  /\ LET open == {y \in Agents : y # "r" /\ st[y] # "none" /\ res[y] = "none"}
+     IN /\ res' = [y \in Agents |-> IF y \in open THEN "uncertain" ELSE res[y]]
+        /\ nres' = [y \in Agents |-> IF y \in open THEN nres[y] + 1 ELSE nres[y]]
+        /\ st' = [y \in Agents |-> IF ResumeKids /\ y \in open THEN "live" ELSE st[y]]
+        /\ disp' = [y \in Agents |-> IF ResumeKids /\ y \in open THEN disp[y] + 1 ELSE disp[y]]
+  /\ UNCHANGED <<how, req, reqSent, fuelR, resv, pend, bounced, gr, stopped, intDone, crashDone>>
+
+(* The host gives an ended child's spawn call its result, once. *)
+Resolve(x) ==
+  /\ x # "r" /\ st[x] = "ended" /\ how[x] # "crash" /\ phase # "crashed"
+  /\ (res[x] = "none" \/ ~GuardResolve)
+  /\ res' = [res EXCEPT ![x] = IF how[x] = "report" THEN "report" ELSE "stopped"]
+  /\ nres' = [nres EXCEPT ![x] = @ + 1]
+  /\ UNCHANGED <<st, how, rootLive, phase, req, reqSent, fuelR, resv, W, pend, bounced,
+                 disp, gr, stopped, intDone, crashDone>>
+
+(* An ended child's unspent fuel goes back to the root, once. *)
+Refund(x) ==
+  /\ x \in Kids /\ st[x] = "ended" /\ phase # "crashed"
+  /\ (x \in resv \/ ~GuardRefund)
+  /\ fuelR' = fuelR + 1 /\ resv' = resv \ {x}
+  /\ UNCHANGED <<st, how, res, nres, rootLive, phase, req, reqSent, W, pend, bounced,
+                 disp, gr, stopped, intDone, crashDone>>
+
+Resolved == st["a"] # "none" /\ \A k \in Kids : res[k] # "none"
+
+(* The results reach the root's next request, in call order: all together *)
+(* (the design), or as each arrives (JoinMode = "arrival").               *)
+Release ==
+  /\ rootLive /\ ~reqSent /\ Resolved /\ JoinMode = "call"
+  /\ req' = Idx /\ reqSent' = TRUE
+  /\ UNCHANGED <<st, how, res, nres, rootLive, phase, fuelR, resv, W, pend, bounced,
+                 disp, gr, stopped, intDone, crashDone>>
+
+Arrive(k) ==
+  /\ rootLive /\ ~reqSent /\ JoinMode = "arrival"
+  /\ res[k] # "none" /\ k \notin {req[i] : i \in DOMAIN req}
+  /\ req' = Append(req, k) /\ reqSent' = (Len(req) + 1 = 3)
+  /\ UNCHANGED <<st, how, res, nres, rootLive, phase, fuelR, resv, W, pend, bounced,
+                 disp, gr, stopped, intDone, crashDone>>
+
+(* Mail from a live child to a live sibling waits for it ... *)
+Send(s, t) ==
+  /\ s \in Kids /\ t \in Kids /\ s # t /\ st[s] = "live" /\ st[t] = "live" /\ pend = {}
+  /\ pend' = {<<s, t>>}
+  /\ UNCHANGED <<st, how, res, nres, rootLive, phase, req, reqSent, fuelR, resv, W,
+                 bounced, disp, gr, stopped, intDone, crashDone>>
+
+(* ... and is delivered with its next request, or comes back if it ends. *)
+Deliver ==
+  /\ \E p \in pend : st[p[2]] = "live"
+  /\ pend' = {}
+  /\ UNCHANGED <<st, how, res, nres, rootLive, phase, req, reqSent, fuelR, resv, W,
+                 bounced, disp, gr, stopped, intDone, crashDone>>
+
+Next ==
+  \/ Spawn \/ SpawnG \/ Interrupt \/ Crash \/ Resume \/ Release \/ Deliver
+  \/ \E x \in Agents : Finish(x) \/ Stop(x) \/ Resolve(x) \/ Refund(x)
+  \/ \E k \in Kids : Arrive(k)
+  \/ \E s, t \in Kids : Send(s, t)
+
+Spec == Init /\ [][Next]_vars
+Fair == /\ \A x \in Agents : WF_vars(Finish(x)) /\ WF_vars(Resolve(x)) /\ WF_vars(Refund(x))
+        /\ WF_vars(Resume) /\ WF_vars(Release) /\ WF_vars(Deliver)
+        /\ \A k \in Kids : WF_vars(Arrive(k))
+LiveSpec == Spec /\ Fair
+
+TypeOK ==
+  /\ st \in [Agents -> {"none", "live", "ended"}]
+  /\ res \in [Agents -> {"none", "report", "stopped", "uncertain"}]
+  /\ nres \in [Agents -> Nat] /\ fuelR \in Nat /\ phase \in {"run", "crashed", "resumed"}
+  /\ W \subseteq Agents /\ Cardinality(pend) <= 1
+
+\* No agent is live unless the root runs, its parent is live and its spawn call is open.
+NoOrphan ==
+  \A x \in Agents \ {"r"} :
+    st[x] = "live" => /\ rootLive /\ res[x] = "none"
+                      /\ (Par[x] = "r" \/ st[Par[x]] = "live")
+
+\* Every spawn call gets at most one result; with the request check, one by the time its parent moves on.
+OneResult == \A x \in Agents : nres[x] <= 1
+RequestNeedsAll == reqSent => \A k \in Kids : res[k] # "none"
+
+\* Results reach the parent's next request in call order.
+JoinOrder == \A i, j \in DOMAIN req : i < j => \E p, q \in 1..3 : req[i] = Idx[p] /\ req[j] = Idx[q] /\ p < q
+
+\* At most one live agent holds write on the tree.
+OneWriter == Cardinality(W \cap Live) <= 1
+
+\* A child holds at most what its parent holds.
+GrantsNarrow == \A x \in Agents \ {"r"} : st[x] # "none" => gr[x] <= gr[Par[x]]
+
+\* Fuel reserved for children plus the parent's own never exceeds what it held.
+BudgetConserved == fuelR + Cardinality(resv) <= Fuel0
+
+\* Stopping a child ends that child and its descendants only.
+StopIsLocal ==
+  \A y \in Agents : /\ (how[y] = "stop" => y \in stopped)
+                    /\ (how[y] = "cascade" => how[Par[y]] \in {"stop", "report", "cascade"})
+
+\* After a crash no child is live, every open spawn call is uncertain, nobody was started twice.
+AfterCrash ==
+  /\ phase # "run" => \A x \in Agents \ {"r"} : st[x] # "live"
+  /\ phase = "resumed" => \A x \in Agents \ {"r"} :
+       st[x] # "none" => (res[x] # "none" /\ (how[x] = "crash" => res[x] = "uncertain"))
+StartedOnce == \A x \in Agents : disp[x] <= 1
+
+\* Mail never waits for an ended agent.
+NoMailToEnded == \A p \in pend : st[p[2]] = "live" /\ st[p[1]] = "live"
+
+\* Liveness: every spawn call ends, given that every dispatched tool call returns (the fair Finish).
+CallsEnd == \A x \in Agents \ {"r"} : [](st[x] = "live" => <>(res[x] # "none"))
+
+\* Probes (each is reachable, so these must be violated): a bounced mail; a child that finishes while the root is interrupted.
+ProbeBounce == bounced = {}
+ProbeFinishWhileInterrupt == ~(intDone /\ \E x \in Kids : how[x] = "report" /\ res[x] = "none")
+=============================================================================

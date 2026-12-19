@@ -101,7 +101,7 @@ Mutants that must break them are listed in each issue.
 
 | Model | What it checks | Issue |
 |---|---|---|
-| `spec/HarnessFleet.tla` (new) | A root, three children started by one step, a grandchild, an operator who interrupts the root or stops one child, a crash and resume. `NoOrphan`, `OneResult`, `JoinOrder`, `OneWriter`, `GrantsNarrow` at depth two, `BudgetConserved`, `StopIsLocal`; after a crash no child is live and every open spawn is uncertain; every spawn call ends if every tool call returns | #524 |
+| `spec/HarnessFleet.tla` (done, #524) | A root, three children started by one step, a grandchild, an operator who interrupts the root or stops one child, a crash and resume. `NoOrphan`, `OneResult`, `JoinOrder`, `OneWriter`, `GrantsNarrow` at depth two, `BudgetConserved`, `StopIsLocal`; after a crash no child is live and every open spawn is uncertain; every spawn call ends if every tool call returns | #524 |
 | `spec/HarnessMail.tla` (extended) | Two children of one name (`RightBox`, mutant `ByName`); the operator as a sender (mutant `OperatorMidCall`) | #528 |
 | `spec/HarnessSite.tla` (extended) | A `Cancel` command and a worker that may ignore it (`QuietAfterCancel`, mutant `NoCancel`) | #529 |
 | `spec/HarnessBatch.tla` (new, beside `HarnessSite`) | Two calls in one step, judged at once, run apart, answered in any order and released in call order; answers bound to their consult (mutant `BindBySite`), released at their position (mutant `ReleaseAsFinished`) | #523 |
