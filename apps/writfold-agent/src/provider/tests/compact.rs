@@ -124,3 +124,35 @@ fn an_open_call_or_rows_that_do_not_fit_leave_the_conversation_alone() {
     // An agent nobody has talked to cannot be cut.
     assert_eq!(history.cut(AgentId(9), 2, (0, 1)), Cut::Unsupported);
 }
+
+#[test]
+fn a_rewind_drops_the_prompt_and_everything_after_it_and_no_other_agents_rows() {
+    let mut history = History::default();
+    let ask = |history: &mut History, agent: AgentId, text: &str| {
+        history.release(agent, &[Released::Prompt { text: text.into() }]);
+        history.said(
+            agent,
+            "reply",
+            vec![(format!("call_{text}"), "read".into(), "{}".into())],
+        );
+    };
+    for text in ["one", "two", "three"] {
+        ask(&mut history, AgentId::MAIN, text);
+    }
+    ask(&mut history, AgentId(1), "child");
+    assert!(history.rewind(AgentId::MAIN, 1));
+    let kept: Vec<_> = history
+        .items(AgentId::MAIN)
+        .iter()
+        .map(Item::wire)
+        .collect();
+    assert!(kept.iter().any(|v| v["content"] == "one"));
+    assert!(
+        kept.iter()
+            .all(|v| v["content"] != "two" && v["content"] != "three")
+    );
+    assert_eq!(history.items(AgentId(1)).len(), 3, "a child is untouched");
+    assert!(!history.rewind(AgentId::MAIN, 1), "prompt 1 is gone now");
+    assert!(history.rewind(AgentId::MAIN, 0));
+    assert!(history.items(AgentId::MAIN).is_empty());
+}

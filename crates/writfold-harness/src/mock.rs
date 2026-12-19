@@ -21,6 +21,8 @@ pub struct ScriptedModel {
     scripts: BTreeMap<AgentId, VecDeque<Vec<ModelStep>>>,
     /// Everything released to the model, in order, for tests to inspect.
     pub seen: Vec<(AgentId, Released)>,
+    /// Every rewind it was asked for: the agent and the prompts kept.
+    pub rewound: Vec<(AgentId, usize)>,
 }
 
 impl ScriptedModel {
@@ -30,6 +32,11 @@ impl ScriptedModel {
 }
 
 impl Model for ScriptedModel {
+    fn rewind(&mut self, agent: AgentId, passed: usize) -> bool {
+        self.rewound.push((agent, passed));
+        true
+    }
+
     fn next(&mut self, agent: AgentId, released: &[Released]) -> Vec<ModelStep> {
         for row in released {
             self.seen.push((agent, row.clone()));

@@ -39,6 +39,17 @@ pub enum Page {
     Bottom,
 }
 
+/// The keys of the rewind list: Esc pressed twice on an empty prompt opens
+/// it, and while it is open these are the only keys.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Rewind {
+    Open,
+    Up,
+    Down,
+    Enter,
+    Close,
+}
+
 /// What the terminal said, in the loop's terms.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Input {
@@ -64,6 +75,8 @@ pub enum Input {
     Box(writfold_harness_view::decide::Key),
     /// Shift+Tab: switch between auto and confirm (#550).
     Mode,
+    /// A key of the rewind list (#454).
+    Rewind(Rewind),
     /// A key of the command menu, which has the keys while the prompt
     /// begins with `/`.
     Menu(writfold_harness_view::slash::Key),
@@ -88,6 +101,8 @@ pub struct Reader {
     mailing: bool,
     /// Esc closed the command menu for the text as it stands.
     menu_closed: bool,
+    /// The last key was Esc on an empty prompt: a second one rewinds.
+    esc_armed: bool,
     mail: Draft,
     shared: Arc<Shared>,
 }
@@ -225,6 +240,13 @@ impl Reader {
             self.paging = true;
             return vec![Input::Page(Page::Open)];
         }
+        if let Some(text) = self.shared.take_loaded() {
+            self.draft = Draft::default();
+            self.draft.insert(&text);
+        }
+        if self.shared.rewinding() {
+            return Self::rewinding(&key);
+        }
         if self.shared.boxed() {
             let typing = self.shared.typing();
             return pick::decide(&key, typing)
@@ -245,6 +267,7 @@ impl Reader {
             return vec![Input::Mode];
         }
         let empty = self.draft.text().is_empty();
+        let was_armed = std::mem::take(&mut self.esc_armed);
         if ctrl(&key, 'o') {
             self.paging = true;
             return vec![Input::Page(Page::Open)];
@@ -262,7 +285,11 @@ impl Reader {
             return vec![self.draft()];
         }
         match key.code {
-            KeyCode::Esc => vec![Input::Interrupt],
+            KeyCode::Esc if empty && was_armed => vec![Input::Rewind(Rewind::Open)],
+            KeyCode::Esc => {
+                self.esc_armed = empty;
+                vec![Input::Interrupt]
+            }
             KeyCode::Enter if !key.modifiers.contains(KeyModifiers::ALT) => {
                 let sent = self.submit();
                 sent.into_iter().chain([self.draft()]).collect()
@@ -277,6 +304,18 @@ impl Reader {
                 vec![self.draft()]
             }
         }
+    }
+
+    /// A key while the rewind list is open: it moves, picks or closes.
+    fn rewinding(key: &KeyEvent) -> Vec<Input> {
+        let which = match key.code {
+            KeyCode::Up | KeyCode::Char('k') => Rewind::Up,
+            KeyCode::Down | KeyCode::Char('j') => Rewind::Down,
+            KeyCode::Enter => Rewind::Enter,
+            KeyCode::Esc | KeyCode::Char('q') => Rewind::Close,
+            _ => return Vec::new(),
+        };
+        vec![Input::Rewind(which)]
     }
 
     /// A key the command menu takes: only while the prompt is one line

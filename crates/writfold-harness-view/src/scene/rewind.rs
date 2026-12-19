@@ -1,0 +1,25 @@
+//! What a rewind needs of the transcript (#454): the prompts the main agent
+//! was given, in order, and the notice that the conversation went back.
+use super::{BlockKind, Scene, block};
+use writfold_harness::id::AgentId;
+
+impl Scene {
+    /// A prompt was submitted: the main agent's are kept for a rewind.
+    pub(super) fn prompted(&mut self, agent: AgentId, text: &str) {
+        if agent == AgentId::MAIN {
+            self.prompts.push(text.to_owned());
+        }
+    }
+
+    /// The conversation went back to before prompt `keep`.
+    pub(super) fn rewound(&mut self, agent: AgentId, keep: usize) {
+        if agent == AgentId::MAIN {
+            self.prompts.truncate(keep);
+        }
+        let text = format!(
+            "rewound: the conversation is back before prompt {}",
+            keep + 1
+        );
+        self.push(block(agent, BlockKind::Notice, text, false));
+    }
+}

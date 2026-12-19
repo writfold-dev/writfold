@@ -50,4 +50,11 @@ impl Present {
         let (below, _) = self.surface.chrome(room, bar, agents, Some(&to));
         pager.open_screen(&crumb, rows, &below, size.height, screen.theme())
     }
+
+    /// The name of the agent a submit goes to.
+    pub(super) fn root(scene: &Scene) -> String {
+        (scene.agents.iter())
+            .find(|row| row.parent.is_none())
+            .map_or_else(|| "main".to_owned(), |row| row.name.clone())
+    }
 }

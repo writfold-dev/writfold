@@ -123,6 +123,7 @@ impl Engine {
                 tokens: 0,
                 context: 0,
                 prompt: None,
+                prompts: Vec::new(),
                 stopped: Vec::new(),
             },
         );

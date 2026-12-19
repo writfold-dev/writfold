@@ -87,6 +87,13 @@ fn drive(
             Step::Stop(agent) => stop(live, &scene, agent),
             Step::Answer(reply) => send(live, answer_event(reply)),
             Step::Mode(mode) => send(live, Event::Mode(mode)),
+            Step::Rewind(keep) => send(
+                live,
+                Event::Rewind {
+                    agent: AgentId::MAIN,
+                    keep,
+                },
+            ),
             Step::Slash(command) => send(live, command_event(command)),
             Step::Interrupt => stop(live, &scene, AgentId::MAIN),
             Step::Quit => return Ok(()),

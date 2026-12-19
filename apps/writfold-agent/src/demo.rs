@@ -270,7 +270,7 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
             continue;
         };
         match present.input(input, screen, &session.scene, size)? {
-            Step::Continue | Step::Mode(_) | Step::Slash(_) => {}
+            Step::Continue | Step::Mode(_) | Step::Slash(_) | Step::Rewind(_) => {}
             Step::Answer(reply) => {
                 let now_ms = u64::try_from(pace.now().as_millis()).unwrap_or(u64::MAX);
                 answered(&mut session, crate::live::play::answer_event(reply), now_ms);

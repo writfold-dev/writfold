@@ -64,6 +64,7 @@ impl Engine {
             text: text.clone(),
         }));
         if let Some(state) = self.agents.get_mut(&agent) {
+            state.prompts.push((text.clone(), false));
             state.prompt = Some(text);
             if state.parent.is_none() {
                 // Each operator prompt starts the main agent's allowance
@@ -122,6 +123,9 @@ impl Engine {
         let asked = state.prompt.take();
         if let (true, Phase::Opening(_), Some(text)) = (passed, state.turn.phase, asked) {
             state.released.push(Released::Prompt { text });
+            if let Some(last) = state.prompts.last_mut() {
+                last.1 = true;
+            }
         }
         self.inject(agent, &verdict, out);
         if !passed {

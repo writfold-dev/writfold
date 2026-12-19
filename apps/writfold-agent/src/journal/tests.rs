@@ -209,6 +209,20 @@ fn session_events() -> Vec<Event> {
         }]),
         Event::SessionStart,
         Event::Compact,
+        Event::Rewind {
+            agent: AgentId::MAIN,
+            keep: 2,
+        },
+        Event::Rewound {
+            agent: AgentId::MAIN,
+            keep: 2,
+            done: true,
+        },
+        Event::Rewound {
+            agent: AgentId(1),
+            keep: 0,
+            done: false,
+        },
         Event::Cut {
             agent: AgentId(0),
             cut: writfold_harness::event::Cut::Done {

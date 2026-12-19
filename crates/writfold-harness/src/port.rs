@@ -53,6 +53,13 @@ pub trait Model {
     /// The request assembled for `agent` is held, not sent: drop it.
     fn forget(&mut self, _agent: AgentId) {}
 
+    /// Cut the agent's conversation back to before its `passed`-th prompt
+    /// (counted over the prompts that reached the model), dropping that
+    /// prompt and all after it. `false` when it cannot (#454).
+    fn rewind(&mut self, _agent: AgentId, _passed: usize) -> bool {
+        false
+    }
+
     /// Cut the agent's conversation to its newest `keep` items when the
     /// `owed` rows to put back afterwards fit (#457). A model that keeps
     /// no conversation of its own cannot be cut.
