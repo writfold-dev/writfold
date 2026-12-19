@@ -24,8 +24,43 @@ fn text(text: &str) -> ModelStep {
     ModelStep::Text(text.to_owned())
 }
 
+/// The question the demo puts to the operator: a call of the `ask` tool.
+fn ask() -> ModelStep {
+    let says = [
+        (
+            "5 ms everywhere",
+            "what D-014 says; tests/slow.rs gets an explicit TIMEOUT_MS",
+        ),
+        (
+            "5 ms, and 50 ms in tests",
+            "keeps the fixture as it is; adds a second constant",
+        ),
+        ("Leave 50 ms", "and record a decision that replaces D-014"),
+    ];
+    let question = crate::question::Question {
+        text: "Which default should the loader fall back to?".into(),
+        options: says
+            .iter()
+            .map(|(a, b)| ((*a).into(), (*b).into()))
+            .collect(),
+        many: false,
+        typed: true,
+    };
+    call("ask", Kind::Ask, &question.text, &question.encode())
+}
+
 /// The scripted model: the main agent and the reviewer it spawns.
 pub fn model() -> ScriptedModel {
+    build(false)
+}
+
+/// The same session, ending in a question to the operator and a command
+/// outside the sandbox: the interactive demo's, where there is an operator.
+pub fn model_asking() -> ScriptedModel {
+    build(true)
+}
+
+fn build(asking: bool) -> ScriptedModel {
     let mut model = ScriptedModel::default();
     let edit = || {
         call(
@@ -35,30 +70,41 @@ pub fn model() -> ScriptedModel {
             "unwrap_or(50) -> unwrap_or(5)",
         )
     };
-    model.script(
-        AgentId::MAIN,
+    let mut turns = vec![
         vec![
-            vec![
-                text("The default lives in the config loader. Reading it first.\n"),
-                call("read", Kind::Read, "src/config.rs", "lines 90-95"),
-            ],
-            vec![
-                text("Line 92 falls back to 50. Changing it to 5.\n"),
-                edit(),
-            ],
-            vec![call("read", Kind::Read, "docs/rust.md", "")],
-            vec![edit()],
-            vec![call(
-                "spawn",
-                Kind::Spawn,
-                "reviewer",
-                "Review the change to src/config.rs. Does an explicit override still win?",
-            )],
-            vec![text("The reviewer agrees. Done.\n"), ModelStep::Done],
-            vec![call("kb", Kind::Kb, "gate run unit", "")],
-            vec![text("unit is satisfied on this change.\n"), ModelStep::Done],
+            text("The default lives in the config loader. Reading it first.\n"),
+            call("read", Kind::Read, "src/config.rs", "lines 90-95"),
         ],
-    );
+        vec![
+            text("Line 92 falls back to 50. Changing it to 5.\n"),
+            edit(),
+        ],
+        vec![call("read", Kind::Read, "docs/rust.md", "")],
+        vec![edit()],
+        vec![call(
+            "spawn",
+            Kind::Spawn,
+            "reviewer",
+            "Review the change to src/config.rs. Does an explicit override still win?",
+        )],
+        vec![text("The reviewer agrees. Done.\n"), ModelStep::Done],
+        vec![call("kb", Kind::Kb, "gate run unit", "")],
+        vec![text("unit is satisfied on this change.\n"), ModelStep::Done],
+    ];
+    if asking {
+        turns.pop();
+        turns.extend([
+            vec![text("unit is satisfied on this change.\n"), ask()],
+            vec![call(
+                "run",
+                Kind::Shell,
+                "gh pr create --fill --base main",
+                r#"{"outside":true,"why":"gh needs its login and the network"}"#,
+            )],
+            vec![text("The pull request step is settled.\n"), ModelStep::Done],
+        ]);
+    }
+    model.script(AgentId::MAIN, turns);
     model.script(
         AgentId(1),
         vec![
@@ -166,6 +212,17 @@ pub fn tools() -> MockTools {
                     "edited src/config.rs at line 92",
                     "src/config.rs@worktree#L92",
                     Coverage::Whole,
+                )],
+            },
+            Canned {
+                name: "run",
+                kind: Kind::Shell,
+                replies: vec![reply(
+                    "gh pr create --fill --base main",
+                    &["Creating pull request for fix/timeout-default into main: #212"],
+                    "exit 0 \u{b7} 2.1 s \u{b7} outside the sandbox",
+                    "run:gh@demo",
+                    Coverage::Unknown,
                 )],
             },
             Canned {

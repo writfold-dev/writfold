@@ -55,12 +55,17 @@ struct Session {
 }
 
 impl Session {
-    fn start() -> Self {
+    /// `asking`: the interactive demo, whose operator answers a question.
+    fn start(asking: bool) -> Self {
         let (engine, first) = Engine::new();
         let mut session = Session {
             engine,
             driver: Driver::default(),
-            model: demo::model(),
+            model: if asking {
+                demo::model_asking()
+            } else {
+                demo::model()
+            },
             policy: demo::policy(),
             tools: demo::tools(),
             scene: Scene::default(),
@@ -91,7 +96,7 @@ impl Session {
 
 /// Print the whole demo as plain text: what the scrollback would hold.
 pub fn once(out: &mut impl Write) -> io::Result<u8> {
-    let mut session = Session::start();
+    let mut session = Session::start(false);
     let mut composer = Composer::default();
     let theme = Theme::detect();
     let room = Room {
@@ -238,6 +243,9 @@ impl Pace {
     }
 }
 
+/// How often a quiet demo looks again while a box waits to be armed.
+const ARM: Duration = Duration::from_millis(100);
+
 /// How long the demo waits for the operator while the reviewer is at work.
 const HOLD: Duration = Duration::from_secs(25);
 
@@ -257,7 +265,7 @@ fn not_sent(scene: &mut Scene, text: &str) {
 }
 
 fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
-    let mut session = Session::start();
+    let mut session = Session::start(true);
     let mut present = Present::new(place(), screen.theme().measure());
     let mut waiting = VecDeque::new();
     let mut pace = Pace {
@@ -277,12 +285,16 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
         if !done {
             done = pass(&mut session, &mut waiting, &mut present.clock, &mut pace);
         }
+        if !session.scene.asks.is_empty() {
+            // A box arms on a frame drawn after its first: keep drawing.
+            present.clock.mark(Cause::Stream);
+        }
         let now_ms = u64::try_from(pace.started.elapsed().as_millis()).unwrap_or(u64::MAX);
         let (width, height) = term.size();
         let size = Size { width, height };
         let status = doing(&session.scene);
         present.paint(now_ms, screen, &session.scene, size, &status)?;
-        if done && waiting.is_empty() && !present.paging() {
+        if done && waiting.is_empty() && session.scene.asks.is_empty() && !present.paging() {
             return Ok(());
         }
         let frame_due = present.clock.sleep_ms(now_ms).map(Duration::from_millis);
@@ -291,6 +303,9 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
         let sleep = if let (Some(left), true) = (pace.hold_left(), waiting.is_empty()) {
             // Holding: wake for a key, a frame, or the end of the hold.
             Some(frame_due.map_or(left, |due| left.min(due)))
+        } else if done && !session.scene.asks.is_empty() {
+            // A box arms after its first frame: wake to draw it again.
+            Some(frame_due.map_or(ARM, |due| due.min(ARM)))
         } else if done {
             frame_due
         } else {
@@ -301,7 +316,12 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
             continue;
         };
         match present.input(input, screen, &session.scene, size)? {
-            Step::Continue | Step::Answer(_) | Step::Mode(_) => {}
+            Step::Continue | Step::Mode(_) => {}
+            Step::Answer(reply) => {
+                session.driver.push(crate::live::play::answer_event(reply));
+                pace.release();
+                done = false;
+            }
             Step::Submit(text) => not_sent(&mut session.scene, &text),
             Step::Interrupt | Step::Quit => return Ok(()),
             Step::Mail(agent, text) => {
@@ -341,7 +361,7 @@ mod tests {
     /// Run the session until the reviewer's first call starts (where the
     /// terminal demo holds), push `event`, run on, and return every view.
     fn with_event_at_the_hold(event: impl FnOnce(AgentId) -> Event) -> Vec<View> {
-        let mut session = Session::start();
+        let mut session = Session::start(false);
         let mut seen = Vec::new();
         let mut event = Some(event);
         while let Some(views) = session.pump() {

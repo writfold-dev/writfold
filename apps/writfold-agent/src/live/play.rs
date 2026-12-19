@@ -97,7 +97,7 @@ fn drive(
 
 /// What the operator answered, as the engine takes it: a choice for a
 /// question, an answer for a permission.
-fn answer_event(reply: Reply) -> Event {
+pub(crate) fn answer_event(reply: Reply) -> Event {
     match reply.choice {
         Some(choice) => Event::OperatorChose {
             request: reply.request,
