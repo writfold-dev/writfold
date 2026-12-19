@@ -16,7 +16,7 @@ use crate::{
 use std::io::{self, Stdout};
 use std::time::{Duration, Instant};
 use writfold_harness::{event::Event, id::AgentId};
-use writfold_harness_view::{clock::Cause, scene::Scene, status::Fields};
+use writfold_harness_view::{clock::Cause, decide::Reply, scene::Scene, status::Fields};
 
 /// How long the loop waits for a key while a turn runs, to draw what the
 /// worker sends in between.
@@ -87,18 +87,27 @@ fn drive(
             ),
             Step::Mail(to, text) => send(live, Event::OperatorMail { to, text }),
             Step::Stop(agent) => stop(live, &scene, agent),
-            Step::Answer(reply) => send(
-                live,
-                Event::OperatorAnswer {
-                    request: reply.request,
-                    answer: reply.answer,
-                    words: reply.words,
-                    said: reply.said,
-                },
-            ),
+            Step::Answer(reply) => send(live, answer_event(reply)),
             Step::Interrupt => stop(live, &scene, AgentId::MAIN),
             Step::Quit => return Ok(()),
         }
+    }
+}
+
+/// What the operator answered, as the engine takes it: a choice for a
+/// question, an answer for a permission.
+fn answer_event(reply: Reply) -> Event {
+    match reply.choice {
+        Some(choice) => Event::OperatorChose {
+            request: reply.request,
+            choice,
+        },
+        None => Event::OperatorAnswer {
+            request: reply.request,
+            answer: reply.answer,
+            words: reply.words,
+            said: reply.said,
+        },
     }
 }
 

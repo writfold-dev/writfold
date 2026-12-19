@@ -115,6 +115,7 @@ impl Engine {
         match call.kind {
             Kind::Spawn => self.spawn(&call, out),
             Kind::Mail => self.post(&call, out),
+            Kind::Ask => self.question(&call, out),
             Kind::Read
             | Kind::Write
             | Kind::Shell

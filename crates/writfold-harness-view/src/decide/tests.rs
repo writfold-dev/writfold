@@ -1,7 +1,7 @@
 //! The decision box's reducer: when it takes keys, what each answers, and
 //! that a command is read before it is allowed.
 use super::*;
-use writfold_harness::id::AgentId;
+use writfold_harness::{id::AgentId, question::Choice};
 
 fn ask(subject: &str, argv: Option<&[&str]>) -> AskRow {
     AskRow {
@@ -10,6 +10,7 @@ fn ask(subject: &str, argv: Option<&[&str]>) -> AskRow {
         tool: "shell".into(),
         subject: subject.into(),
         argv: argv.map(|words| words.iter().map(|w| (*w).to_owned()).collect()),
+        question: None,
     }
 }
 
@@ -187,5 +188,81 @@ fn a_click_focuses_and_a_second_confirms() {
     assert_eq!(
         boxed.key(Key::Click(0), &row).map(|r| r.answer),
         Some(Answer::Once)
+    );
+}
+
+fn query(many: bool, typed: bool) -> AskRow {
+    AskRow {
+        tool: "ask".into(),
+        subject: "Which default?".into(),
+        argv: None,
+        question: Some(writfold_harness::question::Question {
+            text: "Which default?".into(),
+            options: vec![
+                ("1 ms".into(), "fast".into()),
+                ("5 ms".into(), "old".into()),
+                ("50 ms".into(), "safe".into()),
+            ],
+            many,
+            typed,
+        }),
+        ..plain()
+    }
+}
+
+fn chose(row: &AskRow, keys: &[Key]) -> Option<Choice> {
+    let mut boxed = armed(row);
+    keys.iter()
+        .filter_map(|key| boxed.key(key.clone(), row))
+        .last()
+        .and_then(|reply| reply.choice)
+}
+
+#[test]
+fn a_question_starts_on_its_first_row_and_a_digit_picks_one() {
+    let row = query(false, true);
+    assert_eq!(armed(&row).focus, 0);
+    assert_eq!(chose(&row, &[Key::Digit(2)]), Some(Choice::Picks(vec![2])));
+    assert_eq!(chose(&row, &[Key::Enter]), Some(Choice::Picks(vec![1])));
+    assert_eq!(
+        chose(&row, &[Key::Down, Key::Enter]),
+        Some(Choice::Picks(vec![2]))
+    );
+    assert_eq!(chose(&row, &[Key::Digit(9)]), None);
+    assert_eq!(chose(&row, &[Key::Esc]), Some(Choice::Dismissed));
+    assert_eq!(
+        chose(&row, &[Key::Yes]),
+        None,
+        "y is not an answer to a question"
+    );
+}
+
+#[test]
+fn a_question_that_takes_several_toggles_and_enter_confirms_the_set() {
+    let row = query(true, false);
+    let keys = [Key::Digit(3), Key::Digit(1), Key::Enter];
+    assert_eq!(chose(&row, &keys), Some(Choice::Picks(vec![1, 3])));
+    let again = [Key::Digit(1), Key::Digit(1), Key::Enter];
+    assert_eq!(
+        chose(&row, &again),
+        Some(Choice::Picks(vec![1])),
+        "toggled off, nothing toggled: the focused row"
+    );
+    let space = [Key::Down, Key::Char(' '), Key::Enter];
+    assert_eq!(chose(&row, &space), Some(Choice::Picks(vec![2])));
+}
+
+#[test]
+fn a_question_takes_typed_words_only_where_typing_was_offered() {
+    let row = query(false, true);
+    let mut keys = vec![Key::Tab];
+    keys.extend("7 ms".chars().map(Key::Char));
+    keys.push(Key::Enter);
+    assert_eq!(chose(&row, &keys), Some(Choice::Typed("7 ms".into())));
+    assert_eq!(chose(&row, &[Key::Tab, Key::Enter]), None, "nothing typed");
+    let closed = query(false, false);
+    assert_eq!(
+        chose(&closed, &[Key::Tab, Key::Char('x'), Key::Enter]),
+        Some(Choice::Picks(vec![1]))
     );
 }

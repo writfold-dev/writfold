@@ -34,8 +34,8 @@ F|│ ❯ 1. Yes, this call, once
  |╰─
  :ff
 == replies (2 rows)
- |request 1: Once, 2 words, said None
- |request 1: Once, 2 words, said None
+ |request 1: Once, 2 words, said None, chose None
+ |request 1: Once, 2 words, said None, chose None
 == pager (8 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -157,8 +157,8 @@ F|| > 1. Yes, this call, once
  |+-
  :ff
 == replies (2 rows)
- |request 1: Once, 2 words, said None
- |request 1: Once, 2 words, said None
+ |request 1: Once, 2 words, said None, chose None
+ |request 1: Once, 2 words, said None, chose None
 == pager (8 rows)
 B|> push it
  :ddSSSSSSS

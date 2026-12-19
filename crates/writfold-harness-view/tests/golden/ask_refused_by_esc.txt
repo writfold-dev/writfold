@@ -9,7 +9,7 @@ B|❯ push it
  |    ○ tester      Shell(git push origin main) · 3.2k tokens
  :aa  ffmmmmmm      dddddddddddddddddddddddddddfffddddddddddd
 == replies (1 rows)
- |request 1: Refuse, 2 words, said None
+ |request 1: Refuse, 2 words, said None, chose None
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -26,7 +26,7 @@ B|❯ push it
  |    ○ tester      Shell(git push origin main) · 3.2k tokens
  :aa  ffmmmmmm      dddddddddddddddddddddddddddfffddddddddddd
 == replies (1 rows)
- |request 1: Refuse, 2 words, said None
+ |request 1: Refuse, 2 words, said None, chose None
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -43,7 +43,7 @@ B|> push it
  |    o tester      Shell(git push origin main) - 3.2k tokens
  :aa  ffmmmmmm      dddddddddddddddddddddddddddfffddddddddddd
 == replies (1 rows)
- |request 1: Refuse, 2 words, said None
+ |request 1: Refuse, 2 words, said None, chose None
 == pager (2 rows)
 B|> push it
  :ddSSSSSSS

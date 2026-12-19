@@ -15,6 +15,8 @@ pub struct Decoded {
     pub args: String,
 }
 
+mod ask;
+
 fn function(name: &str, about: &str, properties: &Value, required: &[&str]) -> Value {
     json!({"type": "function", "name": name, "description": about, "strict": false,
            "parameters": {"type": "object", "properties": properties,
@@ -98,6 +100,7 @@ pub fn definitions() -> Vec<Value> {
                     "route": text("the route's command words, as the KB's guard names it")}),
             &["candidate", "route"],
         ),
+        ask::definition(),
     ]
 }
 
@@ -200,6 +203,7 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         "skill" => ("skill", Kind::Skill, &["id"]),
         "deliver" => ("deliver", Kind::Deliver, &["candidate"]),
         "publish" => ("publish", Kind::Publish, &["candidate", "route"]),
+        "ask" => ("ask", Kind::Ask, &["question", "options", "many", "typed"]),
         other => return Err(format!("no tool named {other:?}")),
     };
     if let Some(extra) = given.keys().find(|key| !allowed.contains(&key.as_str())) {
@@ -220,6 +224,7 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         "kb" => (string(&value, "line")?, String::new()),
         "deliver" => (string(&value, "candidate")?, String::new()),
         "publish" => (string(&value, "candidate")?, string(&value, "route")?),
+        "ask" => ask::decode(&value)?,
         _ => (string(&value, "id")?, String::new()),
     };
     Ok(Decoded {

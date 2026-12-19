@@ -1,6 +1,7 @@
 //! The decision box (#551): one request open, the box armed or not, a long
 //! command, an escaped one, an answer and a refusal with words.
 use super::{Step, TESTER, concat, prompt, start, tester, v};
+use writfold_harness::question::Question;
 use writfold_harness::{
     event::{Closure, View},
     id::{CallId, RequestId},
@@ -18,6 +19,7 @@ fn raised(request: u64, place: usize, subject: &str) -> Step {
         tool: "shell".into(),
         subject: subject.into(),
         argv,
+        question: None,
     })
 }
 
@@ -55,72 +57,136 @@ fn long_command() -> String {
     )
 }
 
-pub fn decisions() -> Vec<(&'static str, Vec<Step>)> {
-    let push = "git push origin main";
+fn asking_question(many: bool) -> Vec<Step> {
+    let question = Question {
+        text: "Which default should the loader fall back to?".into(),
+        options: vec![
+            ("1 ms".into(), "as fast as the clock allows".into()),
+            ("5 ms, and 50 ms in tests".into(), "the old default".into()),
+            ("50 ms".into(), "slow, and safe on a busy host".into()),
+        ],
+        many,
+        typed: true,
+    };
+    let mut tape = vec![prompt("pick it")];
+    tape.extend(tester());
+    tape.push(start(TESTER, 1, "ask", &question.text));
+    tape.push(v(View::Asked {
+        request: RequestId(1),
+        agent: TESTER,
+        call: CallId(1),
+        place: 0,
+        tool: "ask".into(),
+        subject: question.text.clone(),
+        argv: None,
+        question: Some(question),
+    }));
+    tape.extend([Step::Frame(1_000), Step::Frame(1_300)]);
+    tape
+}
+
+fn questions() -> Vec<(&'static str, Vec<Step>)> {
     vec![
-        ("ask_box", concat(vec![armed(asking(push))])),
-        ("ask_unarmed", {
-            let mut tape = asking(push);
-            tape.extend([Step::Frame(1_100), ask(Key::Yes)]);
+        ("ask_question", concat(vec![asking_question(false)])),
+        ("ask_question_picked", {
+            let mut tape = asking_question(false);
+            tape.push(ask(Key::Digit(2)));
             concat(vec![tape])
         }),
-        ("ask_queued", {
-            let mut tape = asking(push);
-            tape.push(raised(2, 1, "npm publish --access public"));
-            tape.push(raised(3, 2, "rm -r build"));
-            concat(vec![armed(tape)])
-        }),
-        ("ask_session", {
-            let mut tape = armed(asking(push));
-            tape.extend([ask(Key::Digit(2))]);
+        ("ask_question_many", {
+            let mut tape = asking_question(true);
+            tape.extend([ask(Key::Digit(1)), ask(Key::Down), ask(Key::Down)]);
+            tape.push(ask(Key::Char(' ')));
             concat(vec![tape])
         }),
-        ("ask_session_wider", {
-            let mut tape = armed(asking(push));
-            tape.extend([ask(Key::Longer), ask(Key::Digit(2))]);
+        ("ask_question_many_confirmed", {
+            let mut tape = asking_question(true);
+            tape.extend([ask(Key::Digit(1)), ask(Key::Digit(3)), ask(Key::Enter)]);
             concat(vec![tape])
         }),
-        ("ask_say", {
-            let mut tape = armed(asking(push));
+        ("ask_question_typed", {
+            let mut tape = asking_question(false);
             tape.push(ask(Key::Tab));
-            tape.extend("use git stash".chars().map(|c| ask(Key::Char(c))));
-            tape.push(ask(Key::Enter));
+            tape.extend("use 7 ms".chars().map(|c| ask(Key::Char(c))));
             concat(vec![tape])
         }),
-        ("ask_refused_by_esc", {
-            let mut tape = armed(asking(push));
-            tape.extend([ask(Key::Esc), closed(1)]);
-            concat(vec![tape])
-        }),
-        ("ask_long_unread", {
-            let long = long_command();
-            let mut tape = armed(asking(&long));
-            tape.extend([ask(Key::Yes), ask(Key::Digit(1))]);
-            concat(vec![tape])
-        }),
-        ("ask_long_read", {
-            let long = long_command();
-            let mut tape = armed(asking(&long));
-            tape.extend((0..12).map(|_| ask(Key::Down)));
-            tape.push(ask(Key::Yes));
-            concat(vec![tape])
-        }),
-        (
-            "ask_escaped",
-            concat(vec![armed(asking(
-                "echo \u{1b}[2J\u{202e}gnihton; ls\nrm x",
-            ))]),
-        ),
-        ("ask_next_shown", {
-            let mut tape = asking(push);
-            tape.push(raised(2, 1, "npm publish --access public"));
-            tape.extend([
-                Step::Frame(1_300),
-                ask(Key::Digit(1)),
-                closed(1),
-                Step::Frame(1_400),
-            ]);
+        ("ask_question_dismissed", {
+            let mut tape = asking_question(false);
+            tape.push(ask(Key::Esc));
             concat(vec![tape])
         }),
     ]
+}
+
+pub fn decisions() -> Vec<(&'static str, Vec<Step>)> {
+    let push = "git push origin main";
+    questions()
+        .into_iter()
+        .chain(vec![
+            ("ask_box", concat(vec![armed(asking(push))])),
+            ("ask_unarmed", {
+                let mut tape = asking(push);
+                tape.extend([Step::Frame(1_100), ask(Key::Yes)]);
+                concat(vec![tape])
+            }),
+            ("ask_queued", {
+                let mut tape = asking(push);
+                tape.push(raised(2, 1, "npm publish --access public"));
+                tape.push(raised(3, 2, "rm -r build"));
+                concat(vec![armed(tape)])
+            }),
+            ("ask_session", {
+                let mut tape = armed(asking(push));
+                tape.extend([ask(Key::Digit(2))]);
+                concat(vec![tape])
+            }),
+            ("ask_session_wider", {
+                let mut tape = armed(asking(push));
+                tape.extend([ask(Key::Longer), ask(Key::Digit(2))]);
+                concat(vec![tape])
+            }),
+            ("ask_say", {
+                let mut tape = armed(asking(push));
+                tape.push(ask(Key::Tab));
+                tape.extend("use git stash".chars().map(|c| ask(Key::Char(c))));
+                tape.push(ask(Key::Enter));
+                concat(vec![tape])
+            }),
+            ("ask_refused_by_esc", {
+                let mut tape = armed(asking(push));
+                tape.extend([ask(Key::Esc), closed(1)]);
+                concat(vec![tape])
+            }),
+            ("ask_long_unread", {
+                let long = long_command();
+                let mut tape = armed(asking(&long));
+                tape.extend([ask(Key::Yes), ask(Key::Digit(1))]);
+                concat(vec![tape])
+            }),
+            ("ask_long_read", {
+                let long = long_command();
+                let mut tape = armed(asking(&long));
+                tape.extend((0..12).map(|_| ask(Key::Down)));
+                tape.push(ask(Key::Yes));
+                concat(vec![tape])
+            }),
+            (
+                "ask_escaped",
+                concat(vec![armed(asking(
+                    "echo \u{1b}[2J\u{202e}gnihton; ls\nrm x",
+                ))]),
+            ),
+            ("ask_next_shown", {
+                let mut tape = asking(push);
+                tape.push(raised(2, 1, "npm publish --access public"));
+                tape.extend([
+                    Step::Frame(1_300),
+                    ask(Key::Digit(1)),
+                    closed(1),
+                    Step::Frame(1_400),
+                ]);
+                concat(vec![tape])
+            }),
+        ])
+        .collect()
 }

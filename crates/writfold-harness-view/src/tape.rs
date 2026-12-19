@@ -183,8 +183,8 @@ impl Session {
                 Line::new(
                     Tone::Plain,
                     format!(
-                        "request {}: {:?}, {} words, said {:?}",
-                        r.request.0, r.answer, r.words, r.said
+                        "request {}: {:?}, {} words, said {:?}, chose {:?}",
+                        r.request.0, r.answer, r.words, r.said, r.choice
                     ),
                 )
             })

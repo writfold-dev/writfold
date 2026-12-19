@@ -9,7 +9,7 @@ use writfold_harness::{
     tool::{Call, Coverage, Kind, Outcome, Status},
 };
 
-const KINDS: [(Kind, &str); 9] = [
+const KINDS: [(Kind, &str); 10] = [
     (Kind::Read, "read"),
     (Kind::Write, "write"),
     (Kind::Shell, "shell"),
@@ -19,6 +19,7 @@ const KINDS: [(Kind, &str); 9] = [
     (Kind::Mail, "mail"),
     (Kind::Deliver, "deliver"),
     (Kind::Publish, "publish"),
+    (Kind::Ask, "ask"),
 ];
 
 fn kind_name(kind: Kind) -> &'static str {
@@ -133,6 +134,9 @@ pub fn applied(event: &Event) -> Value {
             said,
         } => json!({"operator_answer": {"request": request.0, "answer": answer_name(*answer),
                     "words": words, "said": said}}),
+        Event::OperatorChose { request, choice } => {
+            json!({"operator_chose": {"request": request.0, "choice": choice_json(choice)}})
+        }
         Event::Revoke { approval } => json!({"revoke": approval}),
         Event::Resumed => json!({"resumed": true}),
         Event::SessionStart => json!({"session_start": true}),
@@ -165,4 +169,14 @@ fn cut_json(cut: writfold_harness::event::Cut) -> Value {
 pub fn intent(call: &Call) -> Value {
     json!({"intent": {"call": call.id.0, "agent": call.agent.0, "tool": call.tool,
                       "kind": kind_name(call.kind), "subject": call.subject, "args": call.args}})
+}
+
+/// An answer to a question (#549).
+fn choice_json(choice: &writfold_harness::question::Choice) -> Value {
+    use writfold_harness::question::Choice;
+    match choice {
+        Choice::Picks(picks) => json!({"picks": picks}),
+        Choice::Typed(text) => json!({"typed": text}),
+        Choice::Dismissed => json!({"dismissed": true}),
+    }
 }

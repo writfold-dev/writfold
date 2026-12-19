@@ -226,12 +226,38 @@ fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
             words: usize::try_from(number(v, "words")?).map_err(|why| why.to_string())?,
             said: optional(v, "said"),
         },
+        "operator_chose" => Event::OperatorChose {
+            request: RequestId(number(v, "request")?),
+            choice: choice(v.get("choice").ok_or("a choice without its answer")?)?,
+        },
         "revoke" => Event::Revoke {
             approval: v.as_u64().ok_or("a revoke without an approval")?,
         },
         "resumed" => Event::Resumed,
         _ => return Ok(None),
     }))
+}
+
+/// An answer to a question (#549).
+fn choice(v: &Value) -> Result<writfold_harness::question::Choice, String> {
+    use writfold_harness::question::Choice;
+    if let Some(picks) = v.get("picks").and_then(Value::as_array) {
+        let picks = picks
+            .iter()
+            .map(|pick| {
+                let number = pick.as_u64().ok_or("a pick that is not a number")?;
+                usize::try_from(number).map_err(|why| why.to_string())
+            })
+            .collect::<Result<Vec<_>, String>>()?;
+        return Ok(Choice::Picks(picks));
+    }
+    if let Some(typed) = v.get("typed").and_then(Value::as_str) {
+        return Ok(Choice::Typed(typed.to_owned()));
+    }
+    if v.get("dismissed").is_some() {
+        return Ok(Choice::Dismissed);
+    }
+    Err("a choice that is neither picks, typed nor dismissed".to_owned())
 }
 
 /// Read one line.

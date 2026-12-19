@@ -26,7 +26,7 @@ F|│ ❯ 4. No, and say what to do instead: use git stash_
  |╰─
  :ff
 == replies (1 rows)
- |request 1: Refuse, 2 words, said Some("use git stash")
+ |request 1: Refuse, 2 words, said Some("use git stash"), chose None
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -60,7 +60,7 @@ F|│ ❯ 4. No, and say what to do instead: use git stash_
  |╰─
  :ff
 == replies (1 rows)
- |request 1: Refuse, 2 words, said Some("use git stash")
+ |request 1: Refuse, 2 words, said Some("use git stash"), chose None
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -94,7 +94,7 @@ F|| > 4. No, and say what to do instead: use git stash_
  |+-
  :ff
 == replies (1 rows)
- |request 1: Refuse, 2 words, said Some("use git stash")
+ |request 1: Refuse, 2 words, said Some("use git stash"), chose None
 == pager (2 rows)
 B|> push it
  :ddSSSSSSS
