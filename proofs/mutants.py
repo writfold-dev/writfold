@@ -238,6 +238,13 @@ MUTANTS = (
            ("Writfold.Core.Conform.step_implements",)),
     Mutant("turn-answered-other-token", "native/turn.rs", "if answered.0 != wait.0 {", "if false {",
            ("Writfold.Core.Conform.turn_asking_spec",)),
+    # The operator queue (#546).
+    Mutant("asked-takes-other", "native/asked.rs", "Some(first) => first == id,", "Some(first) => first != id,",
+           ("Writfold.Core.Conform.asked_takes_implements",)),
+    Mutant("asked-raise-front", "native/asked.rs", "pub fn raise_at(len: usize) -> usize {\n    len", "pub fn raise_at(len: usize) -> usize {\n    0",
+           ("Writfold.Core.Conform.asked_raise_at_implements",)),
+    Mutant("asked-withdraw-others", "native/asked.rs", "owner != agent", "owner == agent",
+           ("Writfold.Core.Conform.asked_keeps_implements",)),
     # What proceeds, what asks, what an answer can do (#544).
     Mutant("approval-settle-none-passes", "native/approval.rs", "None => Decision::Ask,", "None => Decision::Pass,",
            ("Writfold.Core.Conform.approval_settle_implements",)),

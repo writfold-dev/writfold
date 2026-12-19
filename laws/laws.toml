@@ -4087,3 +4087,21 @@ laws = ["Calculus.replan_preserves_obligations", "Calculus.historical_events_unc
 [[default_out]]
 theorem = "Calculus.historical_events_unchanged"
 why = "a fixed position in a permutation: a fact of the route, not an absent key"
+
+[[link]]
+function = "native.asked.takes"
+implements = "Calculus.Asked.takes"
+theorem = "Writfold.Core.Conform.asked_takes_implements"
+laws = ["Calculus.Asked.answer_needs_front", "Calculus.Asked.answered_in_queue_order", "Calculus.Asked.one_answer"]
+
+[[link]]
+function = "native.asked.raise_at"
+implements = "Calculus.Asked.raiseAt"
+theorem = "Writfold.Core.Conform.asked_raise_at_implements"
+laws = ["Calculus.Asked.front_is_stable"]
+
+[[link]]
+function = "native.asked.keeps"
+implements = "Calculus.Asked.keeps"
+theorem = "Writfold.Core.Conform.asked_keeps_implements"
+laws = ["Calculus.Asked.withdraw_only_theirs"]

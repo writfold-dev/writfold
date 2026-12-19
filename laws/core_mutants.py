@@ -1755,6 +1755,23 @@ CORE_MUTANTS = (
     CoreMutant("replan-identity-only", "Route.lean",
                "i ∈ order ∧ ∃ j", "order[i]? = some i ∧ ∃ j",
                ("Calculus.replan_preserves_obligations",)),
+    # the operator queue (#546)
+    CoreMutant("asked-law-answer-any", "Asked.lean",
+               "if takes (some r.id) id then (rest, some r)", "if true then (rest, some r)",
+               ("Calculus.Asked.answer_needs_front",)),
+    CoreMutant("asked-law-raise-front", "Asked.lean",
+               "def raiseAt (len : Nat) : Nat := len", "def raiseAt (len : Nat) : Nat := 0",
+               ("Calculus.Asked.front_is_stable", "Calculus.Asked.Run.inv_step", "Calculus.Asked.Run.inv_exec",
+                "Calculus.Asked.answered_in_queue_order", "Calculus.Asked.one_answer",
+                "Writfold.Core.Conform.asked_raise_at_implements")),
+    CoreMutant("asked-law-withdraw-others", "Asked.lean",
+               "def keeps (owner agent : Nat) : Bool := owner != agent",
+               "def keeps (owner agent : Nat) : Bool := owner == agent",
+               ("Calculus.Asked.withdraw_only_theirs", "Writfold.Core.Conform.asked_keeps_implements")),
+    CoreMutant("asked-law-answer-keeps", "Asked.lean",
+               "if takes (some r.id) id then (rest, some r) else", "if takes (some r.id) id then (r :: rest, some r) else",
+               ("Calculus.Asked.Run.inv_step", "Calculus.Asked.Run.inv_exec",
+                "Calculus.Asked.answered_in_queue_order", "Calculus.Asked.one_answer")),
 )
 
 

@@ -8112,3 +8112,30 @@ mutants = [
   "route-move-fixed",
   "route-identity-only",
 ]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/asked.rs"
+function = "takes"
+lean = "writfold_core.native.asked.takes"
+theorems = ["Writfold.Core.Conform.asked_takes_implements"]
+total = "Writfold.Core.Conform.asked_takes_implements"
+mutants = ["asked-takes-other"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/asked.rs"
+function = "raise_at"
+lean = "writfold_core.native.asked.raise_at"
+theorems = ["Writfold.Core.Conform.asked_raise_at_implements"]
+total = "Writfold.Core.Conform.asked_raise_at_implements"
+mutants = ["asked-raise-front"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/asked.rs"
+function = "keeps"
+lean = "writfold_core.native.asked.keeps"
+theorems = ["Writfold.Core.Conform.asked_keeps_implements"]
+total = "Writfold.Core.Conform.asked_keeps_implements"
+mutants = ["asked-withdraw-others"]
