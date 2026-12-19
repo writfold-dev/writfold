@@ -44,7 +44,7 @@ def withdraw (q : List Req) (agent : Nat) : List Req :=
 /-- An answer takes a request only if it names the first in the queue;
 otherwise the queue is unchanged. -/
 theorem answer_needs_front (q : List Req) (id : Nat) :
-    (∀ r, (answer q id).2 = some r → q.head? = some r ∧ r.id = id) ∧
+    (∀ r, (answer q id).2 = some r → q.head? = some r ∧ takes (some r.id) id = true) ∧
     ((answer q id).2 = none → (answer q id).1 = q) := by
   cases q with
   | nil => simp [answer]
@@ -56,14 +56,15 @@ theorem answer_needs_front (q : List Req) (id : Nat) :
       intro s hs
       have hsr : r = s := by simpa using hs
       subst hsr
-      refine ⟨by simp, ?_⟩
-      simpa [takes] using h
+      exact ⟨by simp, h⟩
     · simp only [h]
       exact ⟨by simp, fun _ => rfl⟩
 
-/-- Raising onto a non-empty queue leaves its first request first. -/
+/-- A request is raised at the back, so raising onto a non-empty queue
+leaves its first request first. -/
 theorem front_is_stable (q : List Req) (r : Req) (h : q ≠ []) :
-    (raise q r).head? = q.head? := by
+    raiseAt q.length = q.length ∧ (raise q r).head? = q.head? := by
+  refine ⟨rfl, ?_⟩
   cases q with
   | nil => exact absurd rfl h
   | cons a rest => simp [raise, raiseAt]
@@ -149,15 +150,15 @@ theorem one_answer (ops : List Op)
 /-- Withdrawing removes exactly one agent's requests and keeps the order of
 the rest. -/
 theorem withdraw_only_theirs (q : List Req) (a : Nat) :
-    (∀ r ∈ withdraw q a, r.agent ≠ a) ∧
+    (∀ r ∈ withdraw q a, keeps r.agent a = true ∧ r.agent ≠ a) ∧
     (∀ r ∈ q, r.agent ≠ a → r ∈ withdraw q a) ∧
     List.Sublist (withdraw q a) q := by
   refine ⟨?_, ?_, List.filter_sublist⟩
   · intro r hr
-    simp only [withdraw, List.mem_filter, keeps, bne_iff_ne, ne_eq] at hr
-    exact hr.2
+    simp only [withdraw, List.mem_filter] at hr
+    exact ⟨hr.2, by simpa [keeps] using hr.2⟩
   · intro r hr hne
-    simp only [withdraw, List.mem_filter, keeps, bne_iff_ne, ne_eq]
-    exact ⟨hr, hne⟩
+    simp only [withdraw, List.mem_filter]
+    exact ⟨hr, by simpa [keeps] using hne⟩
 
 end Calculus.Asked

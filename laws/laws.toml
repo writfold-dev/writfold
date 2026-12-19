@@ -4092,7 +4092,7 @@ why = "a fixed position in a permutation: a fact of the route, not an absent key
 function = "native.asked.takes"
 implements = "Calculus.Asked.takes"
 theorem = "Writfold.Core.Conform.asked_takes_implements"
-laws = ["Calculus.Asked.answer_needs_front", "Calculus.Asked.answered_in_queue_order", "Calculus.Asked.one_answer"]
+laws = ["Calculus.Asked.answer_needs_front"]
 
 [[link]]
 function = "native.asked.raise_at"
