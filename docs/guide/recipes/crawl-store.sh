@@ -1,7 +1,7 @@
 #!/bin/sh
 # Rehearse the crawl gate and the pair rule (#414) with an offline stand-in.
 #   sh docs/guide/recipes/crawl-store.sh DIR    DIR must not exist
-# Needs writfold, Git, awk and sha256sum. Only the disposable store loses a branch.
+# Needs writfold, Git, awk (to copy the guide's examples), grep, sed and sha256sum. Only the disposable store loses a branch.
 set -eu
 GUIDE=$(cd "$(dirname "$0")/.." && pwd)
 STANDIN=$GUIDE/../../fixtures/crawl/bin
@@ -54,22 +54,22 @@ git restore .writfold/gates/crawl.conf
 
 say 'cite both the source and the committed copy'
 store add crawl && store commit -qm 'Keep the page and its snapshot'
-path=$(store ls-files crawl/blobs)
-made=$(writfold kb cite make crawl-store "$path" 1-1)
-# Keep only the token, not the answer's row label, notes and counts.
-copy=$(printf '%s\n' "$made" | awk '/^cite code:/ {sub(/^.*⟦cite /, "⟦cite "); print}')
-test -n "$copy"
+path=$(store ls-files crawl/snapshots | grep -v '\.snapshot\.json$')
+# The copy has a record beside it, so cite make prints the pair: the copy
+# and the page at the time it was fetched. Keep only the tokens.
+pair=$(writfold kb cite make crawl-store "$path" 1-1 | grep -o '⟦cite .*')
+test "$(printf '%s\n' "$pair" | wc -l)" = 2
 claim() {
-    cat > notes/limits.md <<EOF
-# Export limits
-
-The page allows ten exports per day.
-⟦cite kind=web url=https://example.invalid/limits seen=$1⟧
-$copy
-EOF
+    printf '# Export limits\n\nThe page allows ten exports per day.\n' > notes/limits.md
+    if [ "$#" = 0 ]; then
+        printf '%s\n' "$pair" >> notes/limits.md
+    else
+        # Pretend the page was read at the time given.
+        printf '%s\n' "$pair" | sed "/kind=web/s/seen=[^ ⟧]*/seen=$1/" >> notes/limits.md
+    fi
     cat notes/limits.md
 }
-claim "$(date -u +%Y-%m-%dT%H:%MZ)"
+claim
 git add -A && git commit -qm 'Keep the gate evidence and cite the pair'
 store mv crawl archive && store commit -qm 'Reorganise the store'
 say 'after reorganising, both citations are fresh'

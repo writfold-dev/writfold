@@ -128,6 +128,8 @@ Run the [recipe](recipes/crawl-store.sh) from this checkout with `writfold` on `
 sh docs/guide/recipes/crawl-store.sh "$(mktemp -d)/demo"
 ```
 
+A copy with a `writfold-snapshot/1` record beside it (`<file>.snapshot.json`, which `writfold-crawl` writes) needs no hand-typed source, locator or time. `writfold kb cite make STORE PATH 1-1` prints the pair, the copy and the page at the time it was fetched. `observe --snapshot FILE` takes `--source`, `--locator` and `--status` from the record when you leave them out, refuses a source or locator that contradicts it, and cites the page as fetched, not as read. The copy never revives an expired source.
+
 For your own setup, clone `crawl-store` beside the KB and put their parent in `WRITFOLD_KB_REPOS`. Decide what may be stored **before** fetching: Git keeps old copies. Never rewrite or squash the store's history. Push a branch or tag that keeps each cited commit reachable. Disable Git filters and line-ending conversion before adding the blobs (`* -text -filter` in the store's `.gitattributes`), so the committed bytes still match their SHA-256 names.
 
 ```toml

@@ -22,17 +22,24 @@ pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
     if !positional.is_empty() {
         return Err("observe takes flags only (--source, --locator, --status, …)".into());
     }
+    // A file with a snapshot record beside it names its own source, locator
+    // and status; `writfold-kb` fills what is left out and refuses a clash.
+    let snapshot = get(common, "snapshot");
+    let flag = |key: &str| match &snapshot {
+        Some(_) => Ok(get(common, key).unwrap_or_default()),
+        None => need(common, "observe", key),
+    };
     Ok(Verb::Write(Write::Observe(Observe {
-        source: need(common, "observe", "source")?,
-        locator: need(common, "observe", "locator")?,
-        status: need(common, "observe", "status")?,
+        source: flag("source")?,
+        locator: flag("locator")?,
+        status: flag("status")?,
         revision: get(common, "revision"),
         item: get(common, "for"),
         note: get(common, "note"),
         cite: get(common, "cite"),
         searched: get(common, "searched"),
         run: get(common, "run"),
-        snapshot: get(common, "snapshot"),
+        snapshot,
         store: get(common, "store"),
     })))
 }
@@ -70,6 +77,11 @@ mod tests {
                     && o.cite.is_none()
         ));
         assert!(verb(&["observe", "--source", "dash", "--status", "ok"]).is_err());
+        // With a snapshot, the record may supply them.
+        assert!(matches!(
+            verb(&["observe", "--snapshot", "f.html"])?,
+            Verb::Write(Write::Observe(ref o)) if o.source.is_empty() && o.snapshot.is_some()
+        ));
         assert!(
             verb(&[
                 "observe",

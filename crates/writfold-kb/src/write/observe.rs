@@ -16,6 +16,8 @@ use crate::session::Session;
 use crate::stale::kinds::{self, BUILT_IN};
 use crate::{runs, time};
 use writfold_core::observe::{Status, embeds};
+use writfold_sources::citations::{seen, seen_of, source_token};
+use writfold_sources::snapshot::Snapshot as Record;
 
 /// One observation to record.
 #[derive(Clone, Debug, Default)]
@@ -69,7 +71,12 @@ fn given(source: &str, token: &str) -> Result<String> {
 }
 
 /// The embedded token of an `ok` or `partial` observation.
-fn token(session: &Session<'_>, o: &Observe, source: &str, locator: &str) -> Result<String> {
+fn token(
+    session: &Session<'_>,
+    o: &Observe,
+    (source, locator): (&str, &str),
+    from: &Origin<'_>,
+) -> Result<String> {
     if let Some(cite) = &o.cite {
         return given(source, cite);
     }
@@ -83,11 +90,19 @@ fn token(session: &Session<'_>, o: &Observe, source: &str, locator: &str) -> Res
             "kind {source} is declared checked: pass --cite with the token cite make --kind {source} prints"
         )));
     }
+    // The time a record was fetched, never the time it is read.
+    let at = from
+        .record
+        .and_then(|r| seen_of(&r.taken))
+        .unwrap_or_else(|| seen(session.now));
+    if from.derived {
+        return Ok(source_token(source, locator, &at, None)?);
+    }
     let mut fields = vec![("kind", source.to_owned()), ("locator", locator.to_owned())];
     if let Some(rev) = &o.revision {
         fields.push(("rev", rev.clone()));
     }
-    fields.push(("seen", writfold_sources::citations::seen(session.now)));
+    fields.push(("seen", at));
     Ok(writfold_sources::citations::cite_token(&fields)?)
 }
 
@@ -114,7 +129,58 @@ fn searched(status: Status, token: Option<&String>) -> Result<Option<String>> {
     Ok(Some(token))
 }
 
-fn shaped(session: &Session<'_>, o: &Observe, run: &str) -> Result<Observation> {
+/// Where an observation's source, locator and time came from.
+struct Origin<'a> {
+    /// The snapshot record beside the file, if any.
+    record: Option<&'a Record>,
+    /// Its source and locator were left out and taken from the record.
+    derived: bool,
+}
+
+/// One field the record may supply: left out, it is taken; given, it may not
+/// contradict the record. True when taken.
+fn take(flag: &str, field: &mut String, from: Option<&str>, strict: bool) -> Result<bool> {
+    if field.is_empty() {
+        return match from {
+            Some(v) => {
+                v.clone_into(field);
+                Ok(true)
+            }
+            None => Err(usage(format!("observe needs {flag}"))),
+        };
+    }
+    match from {
+        Some(v) if strict && v != field => {
+            Err(usage(format!("{flag} {field:?} is not the record's {v:?}")))
+        }
+        _ => Ok(false),
+    }
+}
+
+fn filled(o: &Observe, record: Option<&Record>) -> Result<(Observe, bool)> {
+    let mut f = o.clone();
+    let source = take(
+        "--source",
+        &mut f.source,
+        record.map(|r| r.source.as_str()),
+        true,
+    )?;
+    let locator = take(
+        "--locator",
+        &mut f.locator,
+        record.map(|r| r.locator.as_str()),
+        true,
+    )?;
+    take(
+        "--status",
+        &mut f.status,
+        record.map(|r| r.status.as_str()),
+        false,
+    )?;
+    Ok((f, source && locator))
+}
+
+fn shaped(session: &Session<'_>, o: &Observe, run: &str, from: &Origin<'_>) -> Result<Observation> {
     let source = one_line("--source", &o.source)?;
     if !kinds::is_word(&source) {
         return Err(usage(format!(
@@ -135,7 +201,7 @@ fn shaped(session: &Session<'_>, o: &Observe, run: &str) -> Result<Observation> 
         ),
     };
     let cite = match (embeds(status), &o.cite) {
-        (true, _) => Some(token(session, o, &source, &locator)?),
+        (true, _) => Some(token(session, o, (&source, &locator), from)?),
         (false, Some(_)) => {
             return Err(usage(format!(
                 "--cite is for ok and partial observations; a {} look embeds no citation",
@@ -156,7 +222,9 @@ fn shaped(session: &Session<'_>, o: &Observe, run: &str) -> Result<Observation> 
         searched: searched(status, o.searched.as_ref())?,
         snapshot: None,
         session: session.ws.seat.session.clone(),
-        observed: time::stamp(session.now),
+        observed: from
+            .record
+            .map_or_else(|| time::stamp(session.now), |r| r.taken.clone()),
     })
 }
 
@@ -164,12 +232,16 @@ fn shaped(session: &Session<'_>, o: &Observe, run: &str) -> Result<Observation> 
 /// after the snapshot is committed.
 fn again(o: &Observe, run: &str) -> String {
     let q = crate::store::snapshot::quote;
-    let mut out = format!(
-        "writfold kb observe --source {} --locator {} --status {}",
-        q(&o.source),
-        q(&o.locator),
-        q(&o.status)
-    );
+    let mut out = "writfold kb observe".to_owned();
+    for (flag, value) in [
+        ("--source", &o.source),
+        ("--locator", &o.locator),
+        ("--status", &o.status),
+    ] {
+        if !value.is_empty() {
+            out.push_str(&format!(" {flag} {}", q(value)));
+        }
+    }
     let flags = [
         ("--revision", &o.revision),
         ("--for", &o.item),
@@ -195,7 +267,13 @@ pub fn plan(session: &Session<'_>, o: &Observe) -> Result<Plan> {
             rec.id, rec.id
         )));
     }
-    let mut observation = shaped(session, o, &rec.id)?;
+    let record = o.snapshot.as_deref().and_then(super::snapshot::beside);
+    let (named, derived) = filled(o, record.as_ref())?;
+    let origin = Origin {
+        record: record.as_ref(),
+        derived,
+    };
+    let mut observation = shaped(session, &named, &rec.id, &origin)?;
     if let Some(file) = &o.snapshot {
         let again = again(o, &rec.id);
         let token =
