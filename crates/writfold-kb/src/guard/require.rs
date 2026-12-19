@@ -20,6 +20,7 @@ use writfold_core::guard::require::{Looked, settled_fact, step_fact};
 pub(crate) mod close;
 mod fact;
 use fact::fact;
+mod checkpoint;
 mod fresh;
 mod gates;
 pub(crate) mod needs;
@@ -292,7 +293,7 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> F
     if wants(|q| matches!(q, Require::Published)) {
         facts.published = session.ws.repo.as_ref().map(crate::published::read);
     }
-    if wants(|q| matches!(q, Require::Saw(..))) {
+    if wants(|q| matches!(q, Require::Saw(..) | Require::CheckpointFresh)) {
         facts.saw = Some(saw::Seen::read(session.ws, who));
     }
     if wants(|q| matches!(q, Require::GatesMet | Require::Gate(_))) {

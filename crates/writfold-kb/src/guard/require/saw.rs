@@ -88,6 +88,21 @@ impl Seen {
     }
 }
 
+impl Seen {
+    /// Whether the reporting harness shows every one of these kinds.
+    pub(super) fn reports(&self, kinds: &[Kind]) -> bool {
+        self.who
+            .reports
+            .as_ref()
+            .is_none_or(|r| kinds.iter().all(|k| r.contains(k)))
+    }
+
+    /// The ledger as read, when a session is known.
+    pub(super) fn ledger(&self) -> Option<&ledger::Read> {
+        self.read.as_ref()
+    }
+}
+
 /// What the requirement asks for, and the call that would meet it.
 fn wording(kind: Kind, whole: bool, pattern: &str) -> (String, String) {
     if whole {

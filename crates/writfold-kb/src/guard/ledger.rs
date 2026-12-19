@@ -58,9 +58,9 @@ pub fn path(ws: &Workspace, session: &str) -> Option<PathBuf> {
 /// are read; with no rule directory nothing is).
 pub fn wanted(ws: &Workspace, cwd: &Path) -> bool {
     let (found, _) = rules::all(&ws.root, cwd);
-    found
-        .iter()
-        .any(|r| r.require.iter().any(|q| matches!(q, Require::Saw(..))))
+    found.iter().any(|r| {
+        (r.require.iter()).any(|q| matches!(q, Require::Saw(..) | Require::CheckpointFresh))
+    })
 }
 
 /// One event's line, as `via` reported it, with the working directory a
