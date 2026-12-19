@@ -124,6 +124,7 @@ fn work(
         })
         .collect();
     let _ = seen.send(shown);
+    crate::profiles::tell(&at.kb, &mut driver);
     driver.push(Event::SessionStart);
     let began = Instant::now();
     let mut ended = None;
@@ -180,8 +181,9 @@ type Opened = (
 /// What a session owns: its policy and tools, and its engine resumed from
 /// its journal.
 fn open(at: &Where) -> io::Result<Opened> {
-    let policy =
+    let mut policy =
         CorePolicy::open(&at.kb, &at.cwd, &at.session, at.clock).map_err(io::Error::other)?;
+    policy.run = Some(at.run.clone());
     let set = session::tool_set(at, &policy);
     session::attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let mut driver = Driver::default();

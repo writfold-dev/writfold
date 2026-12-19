@@ -221,6 +221,7 @@ pub fn run_with(
 ) -> io::Result<(u8, CorePolicy)> {
     let mut policy =
         CorePolicy::open(&at.kb, &at.cwd, &at.session, at.clock).map_err(io::Error::other)?;
+    policy.run = Some(at.run.clone());
     let set = tool_set(at, &policy);
     attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let mut driver = Driver::default();
@@ -231,6 +232,7 @@ pub fn run_with(
             scene.apply(&view);
         }
     }
+    crate::profiles::tell(&at.kb, &mut driver);
     driver.push(Event::SessionStart);
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,

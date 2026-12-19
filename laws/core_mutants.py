@@ -1801,6 +1801,7 @@ DERIVED = {
     "Calculus.Splice.known_aligned": "knownAfter's definition at the replaced span, by induction on the edits",
     "Calculus.SitePolicy.judge_pass_iff": "judge_closed with closed_pass_iff: sitepolicy-law-kb-posture and sitepolicy-law-no-pin break judge_closed",
     "Calculus.SitePolicy.flow_adds_no_pass": "Decision.join_eq_pass, pass_join, join_comm and join_assoc over a fold; join's own laws are calibrated with it",
+    "Calculus.Grants.profile_only_asks": "never_more_than_asked and grants_narrow: grants-law-any-parent breaks both",
     "Calculus.Grants.narrow_trans": "grants_narrow at each spawn of the line of descent, by induction: grants-law-any-parent breaks grants_narrow",
     "Calculus.Turn.stop_bounded": "reach_inv (blocked counts the resumes since the last end, at most limit) and one step: turn-law-count-from-zero breaks reach_inv",
     "Calculus.Turn.release_needs_record": "release_needs_record_step with reach_inv's settling row: turn-law-release-on-returned breaks the step form",

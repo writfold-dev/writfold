@@ -14,6 +14,7 @@ mod load;
 mod pager;
 mod pin;
 mod present;
+mod profiles;
 mod provider;
 mod refusal;
 mod roots;

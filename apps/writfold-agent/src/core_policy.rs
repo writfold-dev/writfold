@@ -52,6 +52,8 @@ pub struct CorePolicy {
     skill: tools::Skill,
     /// Rows that must survive a context cut.
     required: Vec<Injection>,
+    /// The run the session is attached to: what `agent prepare` records in.
+    pub(crate) run: Option<String>,
     started: bool,
     /// The most rows a prompt's lookup injects; 0 is off (#473).
     lookup: usize,
@@ -109,6 +111,7 @@ impl CorePolicy {
             recorded: 0,
             skill,
             required: Vec::new(),
+            run: None,
             started: false,
             lookup: writfold_kb::hook::prompt::limit_from(
                 std::env::var(LOOKUP_OPTION).ok().as_deref(),
@@ -367,6 +370,7 @@ impl Policy for CorePolicy {
                 (Site::PromptSubmit, _) => self.prompt_site(asked.said),
                 (Site::PostCompact, _) => self.compacted(),
                 (Site::SkillLoad, Some(call)) => self.skill_load(asked.agent.0, call),
+                (Site::SubagentStart, Some(call)) => self.subagent_start(asked.agent.0, call),
                 (_, Some(call)) => self.pre(asked.agent.0, call),
                 (_, None) => Verdict::pass(),
             },
@@ -380,5 +384,6 @@ impl Policy for CorePolicy {
 mod deliver_site;
 mod prompt_site;
 mod skill_sites;
+mod spawn_site;
 #[cfg(test)]
 mod tests;

@@ -22,6 +22,7 @@ pub mod id;
 pub mod intake;
 pub mod mock;
 pub mod port;
+pub mod profile;
 pub mod replay;
 pub mod site;
 pub mod tool;

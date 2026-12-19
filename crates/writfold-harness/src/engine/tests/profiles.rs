@@ -1,0 +1,143 @@
+//! Spawn by profile (#531): a declared profile says what the child asks
+//! for (effects, request budget, tree), and the kernel still narrows it by
+//! what the parent holds; an undeclared name is a spawn with what the call
+//! itself asks.
+use super::batch::started;
+use super::fleet::{settle, spawn_wanted};
+use crate::engine::{Engine, Tree};
+use crate::event::{Command, Event, View};
+use crate::id::AgentId;
+use crate::profile::{Profile, grants_named};
+use writfold_core::native::grants::Grants;
+
+fn profile(id: &str, effects: &[&str], fuel: Option<u64>, own: bool) -> Profile {
+    let none = grants_named([]).unwrap_or(crate::engine::ROOT_GRANTS);
+    Profile {
+        id: id.into(),
+        asks: grants_named(effects.iter().copied()).unwrap_or(none),
+        fuel,
+        own,
+        rows: vec![(format!("agent:{id}"), format!("You are the {id}."))],
+    }
+}
+
+fn spawned_with(engine: &mut Engine, name: &str, args: &str) -> (Vec<Command>, Vec<AgentId>) {
+    let first = engine.step(Event::ModelCalls {
+        agent: AgentId::MAIN,
+        calls: vec![spawn_wanted(name, args)],
+    });
+    settle(engine, first)
+}
+
+fn spawned(engine: &mut Engine, name: &str, args: &str) -> Vec<AgentId> {
+    spawned_with(engine, name, args).1
+}
+
+#[test]
+fn a_profile_asks_and_the_child_holds_only_that() {
+    let mut engine = started();
+    engine.step(Event::Profiles(vec![profile(
+        "reviewer",
+        &["read", "kb", "skill"],
+        Some(7),
+        false,
+    )]));
+    let (shown, kids) = spawned_with(&mut engine, "reviewer", "check it");
+    assert_eq!(kids.len(), 1);
+    let held: Grants = engine.agents[&kids[0]].grants;
+    assert!(held.read && held.kb && held.skill);
+    assert!(!held.write && !held.shell && !held.spawn && !held.mail && !held.network);
+    assert_eq!(engine.agents[&kids[0]].budget.granted, 7);
+    let said = shown.iter().any(|c| {
+        matches!(c,
+        Command::Show(View::Injected { agent, source, text })
+            if *agent == kids[0] && source == "agent:reviewer" && text == "You are the reviewer.")
+    });
+    assert!(
+        said,
+        "the profile's rows were not put in the child's context: {shown:?}"
+    );
+}
+
+#[test]
+fn a_profile_cannot_grant_what_its_parent_does_not_hold() {
+    let mut engine = started();
+    if let Some(state) = engine.agents.get_mut(&AgentId::MAIN) {
+        state.grants.shell = false;
+        state.grants.network = false;
+    }
+    engine.step(Event::Profiles(vec![profile(
+        "tester",
+        &["read", "shell", "network"],
+        None,
+        false,
+    )]));
+    let kids = spawned(&mut engine, "tester", "run the tests");
+    let held = engine.agents[&kids[0]].grants;
+    assert!(held.read, "what it asked and the parent holds");
+    assert!(!held.shell, "the parent does not hold shell");
+    assert!(!held.network, "the parent holds no network");
+}
+
+#[test]
+fn a_profile_that_asks_for_write_or_its_own_tree_gets_them_through_the_fleet_kernel() {
+    let mut engine = started().with_own_trees();
+    engine.step(Event::Profiles(vec![
+        profile("writer", &["read", "write"], None, false),
+        profile("isolated", &["read", "write", "shell"], None, true),
+    ]));
+    let isolated = spawned(&mut engine, "isolated", "edit apart");
+    assert_eq!(isolated.len(), 1);
+    assert!(matches!(engine.tree_of(isolated[0]), Some(Tree::Own(_))));
+    assert!(engine.may_write(isolated[0]));
+    assert!(
+        engine.may_write(AgentId::MAIN),
+        "its own tree lends nothing"
+    );
+    let mut engine = started();
+    engine.step(Event::Profiles(vec![profile(
+        "writer",
+        &["read", "write"],
+        None,
+        false,
+    )]));
+    let writer = spawned(&mut engine, "writer", "edit")[0];
+    assert!(engine.may_write(writer));
+    assert_eq!(engine.tree_of(writer), Some(Tree::Shared));
+    assert!(!engine.may_write(AgentId::MAIN), "the write was lent");
+}
+
+#[test]
+fn an_undeclared_name_is_a_read_only_spawn_with_the_default_budget() {
+    let mut engine = started();
+    engine.step(Event::Profiles(vec![profile(
+        "reviewer",
+        &["read"],
+        Some(3),
+        false,
+    )]));
+    let kids = spawned(&mut engine, "stranger", "just read");
+    assert_eq!(kids.len(), 1);
+    assert!(!engine.may_write(kids[0]));
+    assert_eq!(
+        engine.agents[&kids[0]].budget.granted,
+        crate::engine::budget::DEFAULT_FUEL
+    );
+}
+
+#[test]
+fn the_same_events_give_the_same_children() {
+    let events = |engine: &mut Engine| {
+        engine.step(Event::Profiles(vec![profile(
+            "r",
+            &["read"],
+            Some(5),
+            false,
+        )]));
+        let kids = spawned(engine, "r", "go");
+        let state = &engine.agents[&kids[0]];
+        (state.grants, state.budget.granted)
+    };
+    let (mut a, mut b) = (started(), started());
+    assert_eq!(events(&mut a), events(&mut b));
+}

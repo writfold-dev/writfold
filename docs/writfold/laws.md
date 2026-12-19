@@ -2406,6 +2406,17 @@ never_more_than_asked (parent asked c : Grants) (h : child parent asked = some c
 - Implemented by: `native.grants.child`
 - Caught by: `grants-law-any-parent`
 
+### `Calculus.Grants.profile_only_asks`
+
+A profile cannot grant (#531): whatever a child spawned by a profile is allowed, the profile's asks named it and its parent was allowed it. The profile says only what the child asks for.
+
+```lean
+profile_only_asks (parent asks c : Grants) (h : child parent asks = some c) (e : Effect) (he : c e = true) : asks e = true ∧ parent e = true
+```
+
+- Implemented by: `native.grants.child`
+- Derived: never_more_than_asked and grants_narrow: grants-law-any-parent breaks both
+
 ### `Calculus.Grants.spawn_needs_spawn`
 
 Only a parent allowed to spawn has a child.

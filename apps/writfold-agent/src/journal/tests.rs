@@ -119,6 +119,28 @@ fn every_kind() -> Vec<Event> {
 fn session_events() -> Vec<Event> {
     vec![
         Event::Interrupt { agent: AgentId(2) },
+        Event::Profiles(vec![writfold_harness::profile::Profile {
+            id: "reviewer".into(),
+            asks: writfold_harness::profile::grants_named(["read", "kb"]).unwrap_or(
+                writfold_core::native::grants::Grants {
+                    read: false,
+                    write: false,
+                    shell: false,
+                    network: false,
+                    kb: false,
+                    gate: false,
+                    plan: false,
+                    skill: false,
+                    spawn: false,
+                    mail: false,
+                    deliver: false,
+                    publish: false,
+                },
+            ),
+            fuel: Some(8),
+            own: true,
+            rows: vec![("agent:reviewer".into(), "Review only.\n\"quoted\"".into())],
+        }]),
         Event::SessionStart,
         Event::Compact,
         Event::Cut {

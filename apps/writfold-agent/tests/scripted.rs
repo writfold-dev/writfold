@@ -378,6 +378,8 @@ fn a_command_runs_contained_and_cannot_write_without_a_grant() -> TestResult {
     Ok(())
 }
 
+#[path = "scripted/profiles.rs"]
+mod profiles;
 #[path = "scripted/skills.rs"]
 mod skills;
 #[path = "scripted/start.rs"]

@@ -86,6 +86,8 @@ Review only the change you are given. Do not edit files.
 
 `packet` is `none` (the default) or `required`. `model` is recorded and exported. Nothing judges the name by itself, but it is part of the closure digest, so editing it makes an earlier report read `closure-moved`.
 
+Two optional keys say how the native harness spawns the profile ([#531](https://github.com/writfold-dev/writfold/issues/531)): `fuel` (a whole number of model requests, 1 to 10000; the default is 20) and `tree` (`"shared"` or `"own"`). They enter the closure digest only when written, so a profile without them keeps the digest it had, and no schema name changes.
+
 ### Needs: gates that must be met when a worker is set up
 
 A skill or a profile may list gates that must be met now, when `agent prepare` sets up the worker. This is what plan order alone cannot say: a step done earlier whose gate has since gone stale does not count.
