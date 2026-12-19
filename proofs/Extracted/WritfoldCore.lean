@@ -105,6 +105,7 @@ public import Extracted.WritfoldCore.Native.Splice.Types
 public import Extracted.WritfoldCore.Native.Turn
 public import Extracted.WritfoldCore.Native.Turn.Types
 public import Extracted.WritfoldCore.Native.Types
+public import Extracted.WritfoldCore.Native.Web
 public import Extracted.WritfoldCore.Observe
 public import Extracted.WritfoldCore.Observe.Types
 public import Extracted.WritfoldCore.Ontology

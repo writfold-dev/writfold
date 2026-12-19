@@ -19,6 +19,7 @@ pub mod receipt;
 pub mod retry;
 pub mod run;
 pub mod splice;
+pub mod web;
 
 /// Admission of one call of any kind (#464): the six prerequisites of
 /// [`read::Authority`], then the delivery site, the rule site and the

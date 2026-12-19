@@ -345,6 +345,7 @@ start_from = [
     "writfold_core::native::receipt::search_saw",
     "writfold_core::native::receipt::report",
     "writfold_core::native::receipt::report_cut",
+    "writfold_core::native::web",
     # The crawler's decisions (#408)
     "writfold_core::crawl::unexpired",
     "writfold_core::crawl::action",

@@ -362,6 +362,17 @@ def claims : List Name := [
   ``Writfold.Core.Conform.report_cut_implements,
   ``Writfold.Core.Conform.search_cover_implements,
   ``Writfold.Core.Conform.search_saw_implements,
+  -- The web tool's origins and results (#677)
+  ``Calculus.Web.allowed_iff,
+  ``Calculus.Web.allowed_never_widens,
+  ``Calculus.Web.project_only_narrows,
+  ``Calculus.Web.no_operator_no_web,
+  ``Calculus.Web.covers_iff,
+  ``Calculus.Web.covers_other_origin,
+  ``Calculus.Web.web_never_saw,
+  ``Writfold.Core.Conform.web_allowed_implements,
+  ``Writfold.Core.Conform.web_covers_implements,
+  ``Writfold.Core.Conform.web_saw_implements,
   ``Writfold.Core.Conform.saw_implements,
   -- Native start evidence (#452)
   ``Calculus.Native.called_iff,
