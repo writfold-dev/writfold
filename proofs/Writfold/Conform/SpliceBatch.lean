@@ -228,7 +228,7 @@ theorem batch_step_spec (text known : Slice U8) (edit : native.splice.batch.Repl
 def replacePairsOf (es : List native.splice.batch.Replace) : List (List U8 × List U8) :=
   es.map (fun e => (e.before.val, e.after.val))
 
-def batchOf : native.splice.batch.Edited → Calculus.Splice.Batch U8
+def editedOf : native.splice.batch.Edited → Calculus.Splice.Batch U8
   | .Applied t k => .applied t.val (flagsOf k.val)
   | .Refused b n => .refused (balkOf b) n.val
 
@@ -238,7 +238,7 @@ theorem apply_all_loop_spec (edits : Slice native.splice.batch.Replace)
     (hn : n.val ≤ edits.val.length) (hal : flags.val.length = bytes.val.length)
     (hT : Calculus.Splice.run Usize.max ((replacePairsOf edits.val).drop n.val) n.val bytes.val
       (flagsOf flags.val) = T) :
-    native.splice.batch.apply_all_loop edits bytes flags n ⦃ r => batchOf r = T ⦄ := by
+    native.splice.batch.apply_all_loop edits bytes flags n ⦃ r => editedOf r = T ⦄ := by
   unfold native.splice.batch.apply_all_loop
   apply loop.spec_decr_nat
     (fun p : alloc.vec.Vec U8 × alloc.vec.Vec U8 × Usize => edits.val.length - p.2.2.val)
@@ -281,7 +281,7 @@ theorem apply_all_loop_spec (edits : Slice native.splice.batch.Replace)
         simp only [steppedOf] at hst
         simp only [Calculus.Splice.run] at hT
         rw [← hst] at hT
-        simp only [WP.spec_ok, batchOf]
+        simp only [WP.spec_ok, editedOf]
         exact hT
     · rename_i hge
       have hne : n.val = edits.val.length := by scalar_tac
@@ -289,7 +289,7 @@ theorem apply_all_loop_spec (edits : Slice native.splice.batch.Replace)
         apply List.drop_of_length_le; simp [replacePairsOf]; scalar_tac
       rw [hd] at hT
       simp only [Calculus.Splice.run] at hT
-      simp only [WP.spec_ok, batchOf]
+      simp only [WP.spec_ok, editedOf]
       exact hT
   · exact ⟨hn, hal, hT⟩
 
@@ -299,7 +299,7 @@ theorem apply_all_implements (text known : Slice U8)
     (edits : Slice native.splice.batch.Replace) (seen : Option (Slice U8)) (sg : U64)
     (now : Slice U8) (g : U64) :
     native.splice.batch.apply_all text known edits seen sg now g ⦃ r =>
-      batchOf r = Calculus.Splice.applyAll Usize.max text.val (flagsOf known.val)
+      editedOf r = Calculus.Splice.applyAll Usize.max text.val (flagsOf known.val)
         (replacePairsOf edits.val) (seen.map (·.val)) sg.val now.val g.val ⦄ := by
   unfold native.splice.batch.apply_all
   step with splice_fresh_spec as ⟨o, ho⟩
@@ -307,7 +307,7 @@ theorem apply_all_implements (text known : Slice U8)
   cases o with
   | some why =>
     simp only [Option.map_some] at ho
-    simp [← ho, WP.spec_ok, batchOf]
+    simp [← ho, WP.spec_ok, editedOf]
   | none =>
     simp only [Option.map_none] at ho
     simp only [← ho]
@@ -315,7 +315,7 @@ theorem apply_all_implements (text known : Slice U8)
     · rename_i hne
       have : ¬ (flagsOf known.val).length = text.val.length := by
         simpa [flagsOf, Slice.len] using hne
-      simp [WP.spec_ok, batchOf, balkOf, this]
+      simp [WP.spec_ok, editedOf, balkOf, this]
     · rename_i heq
       have hk : known.val.length = text.val.length := by simpa [Slice.len] using heq
       have hk' : (flagsOf known.val).length = text.val.length := by simpa [flagsOf] using hk
@@ -326,7 +326,7 @@ theorem apply_all_implements (text known : Slice U8)
         have : edits.val = [] := by
           have h0 : edits.val.length = 0 := by simpa [Slice.length, hemp] using he.symm
           exact List.length_eq_zero_iff.mp h0
-        simp [WP.spec_ok, batchOf, balkOf, replacePairsOf, this]
+        simp [WP.spec_ok, editedOf, balkOf, replacePairsOf, this]
       · rename_i hemp
         have hne : edits.val ≠ [] := by
           intro h'; apply hemp; simpa [Slice.length, h'] using he

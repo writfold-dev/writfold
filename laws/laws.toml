@@ -321,7 +321,7 @@ why = "one replacement as the host hands it over, not a stored word; pairsOf kee
 
 [[local]]
 type = "native.splice.batch.Edited"
-why = "a batch's answer: the new bytes and flags or a refusal with the replacement it stopped at, not a stored word; batchOf keeps all of it"
+why = "a batch's answer: the new bytes and flags or a refusal with the replacement it stopped at, not a stored word; editedOf keeps all of it"
 
 [[local]]
 type = "native.splice.batch.Stepped"
