@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=325 declared_out=261 remainder=0 of 586`
+`LAW_COVERAGE judged=326 declared_out=261 remainder=0 of 587`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2744,6 +2744,65 @@ continue_needs_all (open_ attempts intents returned : Nat) (present : Bool) (h :
 
 - Implemented by: `native.attempt.may_continue`
 - Caught by: `attempt-law-open-ok`, `attempt-law-missing-ok`
+
+## Audit end: an audit rule enforces after the day it names, and on a day nobody can tell; a bound only narrows
+
+From `proofs/Calculus/AuditEnd.lean`.
+
+### `Calculus.AuditEnd.audit_lapses`
+
+After the day an audit rule enforces.
+
+```lean
+audit_lapses (last day : Nat) (h : last < day) : modeAt .audit (some last) (some day) = .enforce
+```
+
+- Implemented by: `guard.mode_at`
+- Caught by: `audit-end-law-outlives`, `audit-end-law-off-by-one`
+
+### `Calculus.AuditEnd.audit_within_unchanged`
+
+On or before the day an audit rule is an audit, as it was without an end.
+
+```lean
+audit_within_unchanged (last day : Nat) (h : day ≤ last) : modeAt .audit (some last) (some day) = .audit
+```
+
+- Implemented by: `guard.mode_at`
+- Caught by: `audit-end-law-off-by-one`
+
+### `Calculus.AuditEnd.unknown_day_enforces`
+
+With no day the rule enforces: an exemption is never granted on an unknown, whether the site cannot tell the day or the rule names none.
+
+```lean
+unknown_day_enforces (bound : Option Nat) : modeAt .audit bound none = .enforce ∧ modeAt .audit none none = .enforce
+```
+
+- Implemented by: `guard.mode_at`
+- Caught by: `audit-end-law-unknown-audits`
+
+### `Calculus.AuditEnd.enforce_unchanged`
+
+An enforcing rule is not touched by any day.
+
+```lean
+enforce_unchanged (bound today : Option Nat) : modeAt .enforce bound today = .enforce
+```
+
+- Implemented by: `guard.mode_at`
+- Caught by: `audit-end-law-enforce-audits`
+
+### `Calculus.AuditEnd.bound_only_narrows`
+
+For every input the decision under an end is at least as strict as the decision without one (an audit rule that never ends).
+
+```lean
+bound_only_narrows (m : Mode) (bound today : Option Nat) (d : Decision) : rank (effect m d) ≤ rank (effect (modeAt m bound today) d)
+```
+
+- Implemented by: `guard.mode_at`
+- Caught by: `audit-end-law-enforce-audits`
 
 ## Fleet: one writer to a tree, fresh trees, a child's commit adopted once onto an unmoved base
 
@@ -8144,6 +8203,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `guard.effect` | `Calculus.Site.decide` | `Writfold.Core.Conform.guard_effect_implements` |
 | `guard.gates_fact` | `Calculus.Tri.all` | `Writfold.Core.Conform.gates_fact_implements` |
 | `guard.met` | `Calculus.Tri.admits` | `Writfold.Core.Conform.guard_met_implements` |
+| `guard.mode_at` | `Calculus.AuditEnd.modeAt` | `Writfold.Core.Conform.mode_at_implements` |
 | `guard.nudge` | `Calculus.Tri.all` | `Writfold.Core.Conform.nudge_implements` |
 | `guard.nudge_with` | `Calculus.Tri.all` | `Writfold.Core.Conform.nudge_with_implements` |
 | `guard.require.gate_fact` | `Calculus.Tri.all` | `Writfold.Core.Conform.gate_fact_implements` |
@@ -8416,7 +8476,7 @@ Each permissive default a policy can leave open (#394, rule 9): the values that
 stand open or soak, what passes while it is open (the sentence `kb policy` prints),
 and the theorem that says what the absent key does.
 
-`DEFAULT_COVERAGE rows=12 judged=5 declared_out=29 remainder=0 of 33`
+`DEFAULT_COVERAGE rows=12 judged=5 declared_out=31 remainder=0 of 35`
 
 | Key | Where | Stands open | Soaks | What passes | Theorems |
 |---|---|---|---|---|---|
