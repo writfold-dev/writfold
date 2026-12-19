@@ -256,6 +256,12 @@ impl Engine {
             _ => said,
         };
         let parent = state.parent;
+        // The host's own line follows what the child said: counted from
+        // its calls and the journal's events, never from its words.
+        let report = match parent {
+            Some(_) => format!("{report}\n{}", manifest(state, &stopped)),
+            None => report,
+        };
         state.finished = parent.is_some();
         if parent.is_some() {
             self.close_box(agent, out);
@@ -269,7 +275,7 @@ impl Engine {
             self.give_back(agent, parent_id);
         }
         if let Some((parent, call)) = parent {
-            self.child_returned(parent, call, how, report, out);
+            self.child_returned((parent, call), (agent, how), report, out);
         }
     }
 }
@@ -299,6 +305,28 @@ impl Engine {
             own.grants.plan = false;
         }
     }
+}
+
+/// The host's line about a finished child: what it did, counted by the
+/// engine. A call that was running when it was stopped is `uncertain`.
+fn manifest(state: &super::Agent, stopped: &[Call]) -> String {
+    let name = state.address.rsplit('/').next().unwrap_or("");
+    let used = state.budget.granted.saturating_sub(state.budget.fuel);
+    let stats = state.stats;
+    let tokens = if state.tokens >= 1000 {
+        format!("{}.{}k", state.tokens / 1000, state.tokens % 1000 / 100)
+    } else {
+        state.tokens.to_string()
+    };
+    format!(
+        "agent={name} calls={} reads={} edits={} runs={} uncertain={} requests={used}/{} tokens={tokens}",
+        stats.calls,
+        stats.reads,
+        stats.edits,
+        stats.runs,
+        stopped.len(),
+        state.budget.granted
+    )
 }
 
 /// What a stopped child's parent reads as its spawn call's result: that the

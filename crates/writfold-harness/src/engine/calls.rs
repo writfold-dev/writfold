@@ -62,6 +62,7 @@ impl Engine {
             self.owners.insert(id, agent);
             ids.push(id);
             if let Some(state) = self.agents.get_mut(&agent) {
+                state.stats.count(want.kind);
                 state.calls.push(Held {
                     call: Call {
                         id,

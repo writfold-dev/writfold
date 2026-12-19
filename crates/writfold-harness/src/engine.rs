@@ -160,6 +160,30 @@ pub(crate) struct Agent {
     /// intent, no outcome (#529). Reported to the parent when the turn
     /// ends, and counted by the engine.
     pub stopped: Vec<Call>,
+    /// What the agent's calls were, for the host's manifest line.
+    pub stats: Stats,
+}
+
+impl Stats {
+    pub fn count(&mut self, kind: crate::tool::Kind) {
+        self.calls = self.calls.saturating_add(1);
+        let slot = match kind {
+            crate::tool::Kind::Read => &mut self.reads,
+            crate::tool::Kind::Write => &mut self.edits,
+            crate::tool::Kind::Shell => &mut self.runs,
+            _ => return,
+        };
+        *slot = slot.saturating_add(1);
+    }
+}
+
+/// How many calls an agent made, by what they did (#529).
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Stats {
+    pub calls: u32,
+    pub reads: u32,
+    pub edits: u32,
+    pub runs: u32,
 }
 
 /// One call of the step in progress, beside what the batch kernel keeps.

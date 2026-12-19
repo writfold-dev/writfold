@@ -257,7 +257,7 @@ impl Tool for Run {
             return failed("the work tree or the KB cannot be resolved".into());
         };
         let (before, cached) = self.known.before(&tree, self.seen.writes(), !write);
-        let stop = self.stops.flag(call.id);
+        let stop = self.stops.flag(call.id, call.agent);
         let (ended, mut text) = supervise(
             sandbox::command(
                 &tree,

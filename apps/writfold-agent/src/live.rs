@@ -40,12 +40,18 @@ pub enum Msg {
 /// that stops a request in flight.
 pub type Make = Box<dyn FnOnce() -> Result<(Box<dyn Model>, Arc<AtomicBool>), String> + Send>;
 
+/// What the worker hands back when it is up.
+type Started = Result<(Arc<AtomicBool>, Arc<crate::tools::run::stops::Stops>), String>;
+
 /// A running session.
 pub struct Live {
     pub to: Sender<Msg>,
     pub views: Receiver<Vec<View>>,
     /// Setting it ends the request in flight within a fraction of a second.
     pub cancel: Arc<AtomicBool>,
+    /// The running commands, stoppable from the terminal's thread while
+    /// the engine's is blocked in one (#529).
+    pub stops: Arc<crate::tools::run::stops::Stops>,
     worker: JoinHandle<io::Result<Option<Ended>>>,
 }
 
@@ -57,7 +63,7 @@ impl Live {
         let (seen, views) = mpsc::channel();
         let (ready, started) = mpsc::channel();
         let worker = std::thread::spawn(move || work(at, make, limit, (from, seen), ready));
-        let cancel = started
+        let (cancel, stops) = started
             .recv()
             .map_err(|_| io::Error::other("the session thread ended before it started"))?
             .map_err(io::Error::other)?;
@@ -65,6 +71,7 @@ impl Live {
             to,
             views,
             cancel,
+            stops,
             worker,
         })
     }
@@ -91,7 +98,7 @@ fn work(
     make: Make,
     limit: u64,
     (from, seen): (Receiver<Msg>, Sender<Vec<View>>),
-    ready: Sender<Result<Arc<AtomicBool>, String>>,
+    ready: Sender<Started>,
 ) -> io::Result<Option<Ended>> {
     let (mut model, cancel) = match make() {
         Ok(made) => made,
@@ -108,7 +115,7 @@ fn work(
             return Ok(None);
         }
     };
-    let _ = ready.send(Ok(cancel.clone()));
+    let _ = ready.send(Ok((cancel.clone(), set.run.stops.clone())));
     let shown: Vec<View> = first
         .into_iter()
         .filter_map(|command| match command {

@@ -8,25 +8,57 @@ use std::sync::{
     Arc, Mutex,
     atomic::{AtomicBool, Ordering},
 };
-use writfold_harness::id::CallId;
+use writfold_harness::id::{AgentId, CallId};
 
 #[derive(Default)]
 pub struct Stops {
-    flags: Mutex<HashMap<CallId, Arc<AtomicBool>>>,
+    flags: Mutex<HashMap<CallId, Running>>,
+}
+
+/// One command's flag and, once it started, the agent that owns it.
+#[derive(Default)]
+struct Running {
+    flag: Arc<AtomicBool>,
+    owner: Option<AgentId>,
 }
 
 impl Stops {
-    /// The flag of `call`, made if it is not there yet.
-    pub fn flag(&self, call: CallId) -> Arc<AtomicBool> {
+    /// The flag of `call`, made if it is not there yet, and noted as
+    /// `agent`'s: the edge can then stop every command of an agent without
+    /// waiting for the engine, whose thread is the one blocked in the
+    /// command (#529).
+    pub fn flag(&self, call: CallId, agent: AgentId) -> Arc<AtomicBool> {
         match self.flags.lock() {
-            Ok(mut flags) => Arc::clone(flags.entry(call).or_default()),
+            Ok(mut flags) => {
+                let running = flags.entry(call).or_default();
+                running.owner = Some(agent);
+                Arc::clone(&running.flag)
+            }
             Err(_) => Arc::default(),
+        }
+    }
+
+    /// Stop every command now running for one of `agents`; the sandbox of
+    /// each ends with all of its descendants.
+    pub fn stop_agents(&self, agents: &[AgentId]) {
+        if let Ok(flags) = self.flags.lock() {
+            for running in flags.values() {
+                if running.owner.is_some_and(|owner| agents.contains(&owner)) {
+                    running.flag.store(true, Ordering::SeqCst);
+                }
+            }
         }
     }
 
     /// Ask the supervisor of `call` to stop it.
     pub fn stop(&self, call: CallId) {
-        self.flag(call).store(true, Ordering::SeqCst);
+        if let Ok(mut flags) = self.flags.lock() {
+            flags
+                .entry(call)
+                .or_default()
+                .flag
+                .store(true, Ordering::SeqCst);
+        }
     }
 
     /// The command ended: forget its flag.

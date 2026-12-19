@@ -33,12 +33,17 @@ impl Permit {
 }
 
 pub(super) fn report(status: Status, text: String) -> Outcome {
+    reported(status, text, None)
+}
+
+/// A report, with the agent it came from as the receipt's source.
+fn reported(status: Status, text: String, from: Option<AgentId>) -> Outcome {
     Outcome {
         status,
         text,
         receipt: Receipt {
             record: None,
-            source: None,
+            source: from.map(|agent| format!("agent:{}", agent.0)),
             coverage: Coverage::Unknown,
             lines: None,
         },
@@ -77,6 +82,7 @@ impl Engine {
                 context: 0,
                 prompt: None,
                 stopped: Vec::new(),
+                stats: super::Stats::default(),
             },
         );
         self.mail.open(agent);
@@ -225,9 +231,8 @@ impl Engine {
     /// spawn call, recorded and released like any other result.
     pub(crate) fn child_returned(
         &mut self,
-        parent: AgentId,
-        call: CallId,
-        how: Ended,
+        (parent, call): (AgentId, CallId),
+        (from, how): (AgentId, Ended),
         text: String,
         out: &mut Vec<Command>,
     ) {
@@ -238,6 +243,6 @@ impl Engine {
             Ended::Settled => Status::Ok,
             Ended::Unsettled | Ended::Declined | Ended::Held | Ended::Interrupted => Status::Error,
         };
-        self.returned(call, report(status, text), out);
+        self.returned(call, reported(status, text, Some(from)), out);
     }
 }
