@@ -186,6 +186,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             tree: at.cwd.clone(),
             seen: policy.seen.clone(),
             retained: retained.clone(),
+            pins: tools::Pins::default(),
         },
         edit: tools::Edit {
             kb: at.kb.clone(),

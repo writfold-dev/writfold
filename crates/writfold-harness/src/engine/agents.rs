@@ -142,8 +142,8 @@ impl Engine {
         let fuel = profile
             .as_ref()
             .and_then(|profile| profile.fuel)
-            .unwrap_or(budget::DEFAULT_FUEL);
-        let (left, kid, verdict) = budget::child(parent.budget, fuel, budget::DEFAULT_LIVE);
+            .unwrap_or(self.limits.child_fuel);
+        let (left, kid, verdict) = budget::child(parent.budget, fuel, self.limits.live);
         let why = match verdict {
             budget::Verdict::Granted => None,
             budget::Verdict::NoDepth => Some("no deeper level of children is allowed"),

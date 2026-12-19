@@ -225,13 +225,47 @@ pub struct Engine {
     /// No operator at the terminal (a script or a pipe): a question is refused.
     no_operator: bool,
     pub(crate) standings: crate::standings::Standings,
+    /// What a child gets and how many may live at once: the owner's
+    /// defaults, unless a load test asks for a larger fleet.
+    pub(crate) limits: Limits,
+}
+
+/// What each spawn is given and allowed.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Limits {
+    pub root_fuel: u64,
+    pub child_fuel: u64,
+    pub live: u8,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Limits {
+            root_fuel: ROOT_FUEL,
+            child_fuel: budget::DEFAULT_FUEL,
+            live: budget::DEFAULT_LIVE,
+        }
+    }
 }
 
 impl Engine {
     /// A session with its main agent.
     pub fn new() -> (Self, Vec<Command>) {
-        let mut engine = Engine::default();
-        let root = budget::root(ROOT_FUEL, budget::DEFAULT_DEPTH);
+        Self::with_limits(ROOT_FUEL, budget::DEFAULT_FUEL, budget::DEFAULT_LIVE)
+    }
+
+    /// A session with other limits than the defaults: a load test's fleet
+    /// of 64 children needs more than a root of 100 requests.
+    pub fn with_limits(root_fuel: u64, child_fuel: u64, live: u8) -> (Self, Vec<Command>) {
+        let mut engine = Engine {
+            limits: Limits {
+                root_fuel,
+                child_fuel,
+                live,
+            },
+            ..Engine::default()
+        };
+        let root = budget::root(root_fuel, budget::DEFAULT_DEPTH);
         let (main, commands) = engine.add_agent("main", None, root, ROOT_GRANTS);
         engine.writer = Some(main);
         (engine, commands)

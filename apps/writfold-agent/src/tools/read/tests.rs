@@ -95,6 +95,91 @@ fn only_a_clean_tracked_file_is_pinned_to_the_commit() -> Result<(), String> {
 }
 
 #[test]
+fn one_git_query_a_tree_state_gives_the_answers_of_the_query_a_read() -> Result<(), String> {
+    let tree = dir("pins")?;
+    let git = |args: &[&str]| {
+        Command::new("git")
+            .arg("-C")
+            .arg(&tree)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+            .args(args)
+            .output()
+            .map_err(|e| e.to_string())
+    };
+    let put = |name: &str, text: &str| {
+        if let Some(parent) = tree.join(name).parent() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        std::fs::write(tree.join(name), text).map_err(|e| e.to_string())
+    };
+    git(&["init", "-q"])?;
+    put(".gitignore", "secret\nbuild/\n")?;
+    put("a.rs", "a\n")?;
+    put("src/b.rs", "b\n")?;
+    git(&["add", "-A"])?;
+    git(&["commit", "-q", "-m", "fixture"])?;
+    put("secret", "s\n")?;
+    put("build/out.o", "o\n")?;
+    put("new/c.rs", "c\n")?;
+    put("src/b.rs", "changed\n")?;
+    let pins = Pins::default();
+    let paths = [
+        "a.rs",
+        "./a.rs",
+        "src/b.rs",
+        "secret",
+        "build/out.o",
+        "new/c.rs",
+        "gone.rs",
+    ];
+    for path in paths {
+        assert_eq!(pins.at(&tree, path, 0), pinned_at(&tree, path), "{path}");
+    }
+    assert_eq!(pins.asked(), 1, "one query for the state");
+    // A write moves the state: the next read asks again and sees it.
+    put("a.rs", "edited\n")?;
+    assert_eq!(pins.at(&tree, "a.rs", 1), "worktree");
+    assert_eq!(pins.asked(), 2);
+    drop(std::fs::remove_dir_all(&tree));
+    Ok(())
+}
+
+/// What the cache saves (#532): 200 reads of a clean file, asking Git for
+/// each (the old way) and once. Run by hand with `--ignored --nocapture`.
+#[test]
+#[ignore = "a measurement, run by hand"]
+fn reads_with_and_without_the_git_cache() -> Result<(), String> {
+    let tree = dir("pins-time")?;
+    let git = |args: &[&str]| {
+        Command::new("git")
+            .arg("-C")
+            .arg(&tree)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+            .args(args)
+            .output()
+            .map_err(|e| e.to_string())
+    };
+    std::fs::write(tree.join("a.rs"), "a\n").map_err(|e| e.to_string())?;
+    git(&["init", "-q"])?;
+    git(&["add", "-A"])?;
+    git(&["commit", "-q", "-m", "fixture"])?;
+    let each = std::time::Instant::now();
+    for _ in 0..200 {
+        std::hint::black_box(pinned_at(&tree, "a.rs"));
+    }
+    let each = each.elapsed();
+    let pins = Pins::default();
+    let once = std::time::Instant::now();
+    for _ in 0..200 {
+        std::hint::black_box(pins.at(&tree, "a.rs", 0));
+    }
+    let once = once.elapsed();
+    eprintln!("200 reads: Git each time {each:?}, one query a tree state {once:?}");
+    drop(std::fs::remove_dir_all(&tree));
+    Ok(())
+}
+
+#[test]
 fn the_selected_bytes_are_exactly_the_lines() -> Result<(), String> {
     let (wanted, lines) = select(b"one\ntwo\nthree\n", "f", "L2-L9")?;
     assert_eq!((wanted.begin, wanted.end), (4, 14));
@@ -229,6 +314,7 @@ fn a_directory_is_refused_with_the_search_that_lists_it() -> Result<(), String> 
         tree: tree.clone(),
         seen: crate::seen::Seen::default(),
         retained: Retained::default(),
+        pins: Pins::default(),
     };
     let out = read.run(&call("sub", ""), &mut |_| {});
     assert_eq!(out.status, Status::Error);
@@ -252,6 +338,7 @@ fn a_retained_result_reads_with_its_own_receipt_and_is_never_a_file_witness() ->
         tree: tree.clone(),
         seen: seen.clone(),
         retained,
+        pins: Pins::default(),
     };
     let out = read.run(&call("result:4", "L5-L7"), &mut |_| {});
     assert_eq!(out.status, Status::Ok);

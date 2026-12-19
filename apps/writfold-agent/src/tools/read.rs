@@ -33,6 +33,122 @@ pub struct Read {
     pub seen: crate::seen::Seen,
     /// What tools cut and the session kept (#534).
     pub retained: Retained,
+    /// What Git said of the work tree, once per tree state (#532).
+    pub pins: Pins,
+}
+
+/// What Git says of a work tree: the commit and every path that is not a
+/// clean tracked file. Asked once per tree state, not twice per read: the
+/// answer is dropped whenever the session writes.
+#[derive(Clone, Debug, Default)]
+pub struct Pins {
+    held: std::rc::Rc<std::cell::RefCell<Option<Snapshot>>>,
+    /// How many times Git was asked.
+    asked: std::rc::Rc<std::cell::Cell<u64>>,
+}
+
+#[derive(Debug)]
+struct Snapshot {
+    /// How many writes the session had made when Git was asked.
+    writes: u64,
+    head: String,
+    /// The tree's place in its repository, with a trailing slash.
+    prefix: String,
+    /// Paths (repository-relative) that are changed, untracked or ignored;
+    /// a directory ends in a slash and covers everything below it.
+    unclean: Vec<String>,
+}
+
+impl Pins {
+    /// How many times Git was asked: one per tree state.
+    #[cfg(test)]
+    pub fn asked(&self) -> u64 {
+        self.asked.get()
+    }
+
+    /// The commit `path` (relative to the tree) is pinned to, else
+    /// `worktree`; the same answer as [`pinned_at`], from one Git query per
+    /// tree state.
+    pub fn at(&self, tree: &Path, path: &str, writes: u64) -> String {
+        let Ok(mut held) = self.held.try_borrow_mut() else {
+            return pinned_at(tree, path);
+        };
+        if held.as_ref().is_none_or(|known| known.writes != writes) {
+            self.asked.set(self.asked.get().saturating_add(1));
+            *held = snapshot(tree, writes);
+        }
+        let Some(known) = held.as_ref() else {
+            return "worktree".to_owned();
+        };
+        let Some(relative) = clean_path(path) else {
+            return pinned_at(tree, path);
+        };
+        let whole = format!("{}{relative}", known.prefix);
+        let unclean = known.unclean.iter().any(|entry| {
+            *entry == whole || (entry.ends_with('/') && whole.starts_with(entry.as_str()))
+        });
+        if unclean || known.head.is_empty() {
+            "worktree".to_owned()
+        } else {
+            known.head.clone()
+        }
+    }
+}
+
+/// `path` without `.` parts, or none if it climbs out (`..`) or is absolute.
+fn clean_path(path: &str) -> Option<String> {
+    let mut parts = Vec::new();
+    for part in path.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => return None,
+            other => parts.push(other),
+        }
+    }
+    (!parts.is_empty()).then(|| parts.join("/"))
+}
+
+fn snapshot(tree: &Path, writes: u64) -> Option<Snapshot> {
+    let git = |args: &[&str]| {
+        Command::new("git")
+            .arg("--literal-pathspecs")
+            .arg("-C")
+            .arg(tree)
+            .args(args)
+            .output()
+            .ok()
+            .filter(|out| out.status.success())
+            .map(|out| out.stdout)
+    };
+    let head = git(&["rev-parse", "--show-prefix", "--short", "HEAD"])?;
+    let head = String::from_utf8_lossy(&head).into_owned();
+    let mut lines = head.lines();
+    let prefix = lines.next().unwrap_or("").to_owned();
+    let head = lines.next().unwrap_or("").trim().to_owned();
+    let status = git(&["status", "--porcelain=v1", "-z", "--ignored"])?;
+    let mut unclean = Vec::new();
+    let mut fields = status.split(|byte| *byte == 0);
+    while let Some(entry) = fields.next() {
+        let text = String::from_utf8_lossy(entry);
+        if text.len() < 4 {
+            continue;
+        }
+        let (Some(code), Some(path)) = (text.get(..3), text.get(3..)) else {
+            continue;
+        };
+        unclean.push(path.to_owned());
+        // A rename or copy is followed by the path it came from.
+        let moved = code.bytes().take(2).any(|b| b == b'R' || b == b'C');
+        if moved && let Some(from) = fields.next() {
+            unclean.push(String::from_utf8_lossy(from).into_owned());
+        }
+    }
+    Some(Snapshot {
+        writes,
+        head,
+        prefix,
+        unclean,
+    })
 }
 
 /// The commit a clean, tracked file is read at, else `worktree`. The path
@@ -148,7 +264,7 @@ impl Tool for Read {
             Some(_) => format!(
                 "{}@{}#L{}-L{last}",
                 call.subject,
-                pinned_at(&self.tree, &call.subject),
+                self.pins.at(&self.tree, &call.subject, self.seen.writes()),
                 lines.first
             ),
             None => format!("{}#L{}-L{last}", call.subject, lines.first),

@@ -144,3 +144,44 @@ fn interrupting_a_child_returns_an_error_to_its_parent_and_spares_its_siblings_t
         }
     )));
 }
+
+/// The owner index answers as the scan of every agent did (#532), for the
+/// running call, the spawn calls waiting, finished ones and ones that never
+/// existed.
+#[test]
+fn the_index_of_running_calls_answers_as_the_scan_does() {
+    let (mut engine, _) = Engine::with_limits(10_000, 100, 8);
+    let main = AgentId::MAIN;
+    let opening = must(prompted(&mut engine), "the prompt was not judged");
+    engine.step(pass(main, Site::PromptSubmit, opening, None));
+    let child = spawned(&mut engine, main, CallId(1));
+    let grandchild = spawned(&mut engine, child, CallId(2));
+    let judged = must(
+        asked(&engine.step(wants(grandchild, "run", Kind::Shell, "cargo test"))),
+        "the command was not judged",
+    );
+    let running = [CallId(3)];
+    engine.step(pass(grandchild, Site::PreTool, judged, Some(running[0])));
+    // The scan the owner index replaced: every agent, in order.
+    let scan = |engine: &Engine, call: CallId| {
+        (engine.agents().into_iter()).find_map(|id| engine.running_at(id, call))
+    };
+    let check = |engine: &Engine| {
+        for call in 0..8 {
+            let call = CallId(call);
+            let indexed = engine
+                .owners
+                .get(&call)
+                .and_then(|id| engine.running_at(*id, call));
+            assert_eq!(indexed, scan(engine, call), "call {}", call.0);
+        }
+    };
+    check(&engine);
+    assert!(running.iter().all(|c| scan(&engine, *c).is_some()));
+    // One returns; the index and the scan still agree, and say none.
+    engine.step(Event::ToolReturned {
+        call: running[0],
+        outcome: super::batch::ok("done"),
+    });
+    check(&engine);
+}
