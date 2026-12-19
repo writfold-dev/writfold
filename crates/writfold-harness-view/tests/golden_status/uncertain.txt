@@ -1,24 +1,24 @@
 ######## 100
 == status (2 rows)
- |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱ · 2 uncertain calls                 s-20261218
- :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwww                 ffffffffff
- |╰─ » idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit
- :fffaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╭─ fable-5.2 · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱ · 2 uncertain calls          s-20261218
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwww          ffffffffff
+ |╰─ » idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
+ :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 80
 == status (2 rows)
- |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱ · 2 uncertain calls
- :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwww
+ |╭─ fable-5.2 · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱ · 2 uncertain calls
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwww
  |╰─ » idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit
  :fffaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 60
 == status (2 rows)
- |╭─ fable-5.2 · fix/timeout-de… · ctx 18% · 2 uncertain calls
- :fffaaaaaaaaafffdddddddddddddddfffdddddddfffwwwwwwwwwwwwwwwww
+ |╭─ fable-5.2 · fix/tim… · auto · ctx 18% · 2 uncertain calls
+ :fffaaaaaaaaafffddddddddfffddddfffdddddddfffwwwwwwwwwwwwwwwww
  |╰─ » idle · esc esc rewind · ctrl+o output
  :fffaaaaaaddddddddddddddddddddddddddddddddd
 ######## ascii
 == status (2 rows)
- |+- fable-5.2 - fix/timeout-default - ctx 18% ##...... - 2 uncertain calls                 s-20261218
- :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwww                 ffffffffff
- |+- > idle - esc esc rewind - ctrl+o output - ctrl+c clear, twice to exit
- :fffaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |+- fable-5.2 - fix/timeout-default - auto - ctx 18% ##...... - 2 uncertain calls          s-20261218
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwww          ffffffffff
+ |+- > idle - esc esc rewind - ctrl+o output - ctrl+c clear, twice to exit - shift+tab mode
+ :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

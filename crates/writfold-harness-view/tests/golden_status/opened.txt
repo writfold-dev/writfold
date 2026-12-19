@@ -1,24 +1,24 @@
 ######## 100
 == status (2 rows)
- |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱                                     s-20261218
- :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmffffff                                     ffffffffff
+ |╭─ fable-5.2 · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱                              s-20261218
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmffffff                              ffffffffff
  |╰─ » tester · rows 1–10 of 10, following · ↑↓ scroll · tab next agent · m mail · x stop · esc back
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 80
 == status (2 rows)
- |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱                 s-20261218
- :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmffffff                 ffffffffff
+ |╭─ fable-5.2 · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱          s-20261218
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmffffff          ffffffffff
  |╰─ » tester · rows 1–10 of 10, following · ↑↓ scroll · tab next agent · m mail
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddd
 ######## 60
 == status (2 rows)
- |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱
- :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmffffff
+ |╭─ fable-5.2 · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmffffff
  |╰─ » tester · rows 1–10 of 10, following · ↑↓ scroll
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddd
 ######## ascii
 == status (2 rows)
- |+- fable-5.2 - fix/timeout-default - ctx 18% ##......                                     s-20261218
- :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmffffff                                     ffffffffff
+ |+- fable-5.2 - fix/timeout-default - auto - ctx 18% ##......                              s-20261218
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmffffff                              ffffffffff
  |+- > tester - rows 1-10 of 10, following - up/down scroll - tab next agent - m mail - x stop
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddd

@@ -2,8 +2,8 @@
 == status (2 rows)
  |╭─ fable-5.2 · fix/timeout-default · confirm · ctx 18% ▰▰▱▱▱▱▱▱                           s-20261218
  :fffaaaaaaaaafffdddddddddddddddddddfffaaaaaaafffddddddd mmffffff                           ffffffffff
- |╰─ » idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit
- :fffaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ » idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
+ :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 80
 == status (2 rows)
  |╭─ fable-5.2 · fix/timeout-default · confirm · ctx 18% ▰▰▱▱▱▱▱▱       s-20261218
@@ -20,5 +20,5 @@
 == status (2 rows)
  |+- fable-5.2 - fix/timeout-default - confirm - ctx 18% ##......                           s-20261218
  :fffaaaaaaaaafffdddddddddddddddddddfffaaaaaaafffddddddd mmffffff                           ffffffffff
- |+- > idle - esc esc rewind - ctrl+o output - ctrl+c clear, twice to exit
- :fffaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |+- > idle - esc esc rewind - ctrl+o output - ctrl+c clear, twice to exit - shift+tab mode
+ :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

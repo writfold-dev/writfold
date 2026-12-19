@@ -17,8 +17,8 @@ B|❯ go
  :mmSSS
  |● running the timeout tests
  :aa
- |╭─ 2 agents
- :fffdddddddd
+ |╭─ auto · 2 agents
+ :fffddddfffdddddddd
  |╰─ » tester · rows 1–2 of 2, following · ↑↓ scroll · tab next agent · m mail · x stop · esc back
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  ● main          writing
@@ -53,8 +53,8 @@ B|❯ go
  :mmSSS
  |● running the timeout tests
  :aa
- |╭─ 2 agents
- :fffdddddddd
+ |╭─ auto · 2 agents
+ :fffddddfffdddddddd
  |╰─ » tester · rows 1–2 of 2, following · ↑↓ scroll
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddd
  |  ● main          writing
@@ -89,8 +89,8 @@ B|> go
  :mmSSS
  |* running the timeout tests
  :aa
- |+- 2 agents
- :fffdddddddd
+ |+- auto - 2 agents
+ :fffddddfffdddddddd
  |+- > tester - rows 1-2 of 2, following - up/down scroll - tab next agent - m mail - x stop
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  * main          writing
