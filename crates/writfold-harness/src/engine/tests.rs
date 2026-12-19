@@ -21,6 +21,7 @@ mod mail;
 mod modes;
 mod profiles;
 mod provider;
+mod publish_reach;
 mod question;
 mod session;
 

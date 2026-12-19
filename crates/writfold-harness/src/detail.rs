@@ -45,6 +45,16 @@ pub fn of(call: &Call, digest: String) -> Detail {
             "the folders named, bound at their own path",
             "the work tree only",
         ),
+        Reach::Publish => (
+            "publishing",
+            "a commit, a push or a post that leaves the work tree: the checked candidate's exact bytes, or the command as written",
+            "nothing is sent",
+        ),
+        Reach::Deliver => (
+            "delivery",
+            "checks a candidate and, if it is ready, lets it go to the host to send",
+            "no candidate is checked",
+        ),
         _ => ("", "", ""),
     };
     Detail {

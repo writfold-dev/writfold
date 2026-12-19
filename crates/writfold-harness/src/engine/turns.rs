@@ -24,8 +24,12 @@ pub(super) enum Refused {
 }
 
 /// The site that judges a call before it runs.
-pub(super) fn gate(kind: Kind) -> Site {
-    match kind {
+pub(super) fn gate(call: &crate::tool::Call) -> Site {
+    // A commit or a push typed into `run` is judged where a publish is.
+    if crate::standings::reach_of(call) == crate::standings::Reach::Publish {
+        return Site::Publish;
+    }
+    match call.kind {
         Kind::Skill => Site::SkillLoad,
         Kind::Spawn => Site::SubagentStart,
         Kind::Mail => Site::MailSend,

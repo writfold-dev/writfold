@@ -79,11 +79,32 @@ fn listed(args: &str, key: &str) -> bool {
         .is_some_and(|at| !args[at + open.len()..].starts_with(']'))
 }
 
+/// Whether a command line holds a commit or a push, as Core's reader sees
+/// it (#469): `git commit` and `git push` with git's own options set
+/// aside, and any `git` whose subcommand is not plain text, which cannot be
+/// told from one. A command the reader cannot follow is a miss for the
+/// guard, so it is the delivery guard at the publish site that refuses it.
+pub fn posts(command: &str) -> bool {
+    let words = |text: &[&str]| -> Vec<String> { text.iter().map(|w| (*w).to_owned()).collect() };
+    let (commit, push) = (words(&["git", "commit"]), words(&["git", "push"]));
+    writfold_core::command::read_invocations(command, "/", None)
+        .iter()
+        .any(|(inv, expands)| {
+            writfold_core::command::matches(&commit, &inv.words)
+                || writfold_core::command::matches(&push, &inv.words)
+                || (inv.words.first().is_some_and(|name| name == "git")
+                    && expands.get(1).copied().unwrap_or(false))
+        })
+}
+
 /// What a call reaches for.
 pub fn reach_of(call: &Call) -> Reach {
     match call.kind {
         Kind::Write => Reach::Change,
         Kind::Shell if flag(&call.args, "outside") => Reach::Outside,
+        // A commit or a push typed into `run` is a publish, asked about as
+        // one, whatever sandbox rung it also asks for.
+        Kind::Shell if posts(&call.subject) => Reach::Publish,
         Kind::Shell if flag(&call.args, "network") => Reach::Network,
         Kind::Shell if listed(&call.args, "read") || listed(&call.args, "write") => Reach::Folders,
         // A contained command may change the work tree.
