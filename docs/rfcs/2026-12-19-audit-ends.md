@@ -159,7 +159,10 @@ fixture. Removing the call at either site fails a test.
 
 ## Unresolved questions
 
-1. **Owner:** enforce at the lapse (proposed), or ask? *Default: enforce.*
+None open.
+
+1. **Owner:** enforce at the lapse (proposed), or ask? *Answered on 19
+   December 2026: enforce.*
 
 ## Decision log
 
@@ -169,4 +172,7 @@ fixture. Removing the call at either site fails a test.
   condition, and keeps that RFC's objection: lint reads no clock. The
   sentence "Writfold never promotes a rule" becomes "the author names the
   day; Writfold never extends an audit". Accepted under the owner's
-  standing policy; not yet reviewed by the owner. Nothing is implemented.
+  standing policy. Nothing is implemented.
+- 2026-12-19: Owner decision: accepted as written. An audit rule that
+  passes its day enforces; it does not fall back to asking
+  ([#713](https://github.com/writfold-dev/writfold/issues/713)).

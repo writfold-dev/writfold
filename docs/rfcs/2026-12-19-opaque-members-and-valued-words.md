@@ -196,5 +196,11 @@ reversed, for the closed postures only.
 - 2026-12-19: Drafted from the review in
   [#704](https://github.com/writfold-dev/writfold/issues/704) after reading
   `rulescope.rs`, `guard/outbound.rs` and the command reader on `main`.
-  Accepted under the owner's standing policy; not yet reviewed by the
-  owner. Nothing is implemented.
+  Accepted under the owner's standing policy. Nothing is implemented.
+- 2026-12-19: Owner decision: accepted as written. The owner also asked
+  that every gap of the review be closed and not only stated. A file
+  written by a shell command still cannot be judged before the call
+  (Alternatives, last item). What is added is a report after it, under
+  Claude Code as in the harness:
+  [#748](https://github.com/writfold-dev/writfold/issues/748), with its
+  own RFC and its cost first.
