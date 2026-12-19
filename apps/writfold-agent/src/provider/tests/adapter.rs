@@ -1,4 +1,4 @@
-use super::loopback::{Reply, ok, serve};
+use super::loopback::{Reply, ok, serve, serve_but_stick};
 use super::*;
 use crate::provider::{Endpoint, OpenAi, Secret};
 use std::sync::atomic::Ordering;
@@ -149,10 +149,10 @@ fn an_interrupt_stops_the_request_in_flight() {
         .map(|a| format!("http://{a}"))
         .unwrap_or_default();
     let mut adapter = model(base);
-    let cancel = adapter.canceller();
+    let cancels = adapter.canceller();
     let stop = std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_millis(200));
-        cancel.store(true, Ordering::Relaxed);
+        cancels.stop(AgentId::MAIN, &[AgentId::MAIN]);
     });
     let begun = std::time::Instant::now();
     let steps = adapter.next(AgentId::MAIN, &prompt("hi"));
@@ -235,4 +235,33 @@ fn the_request_is_the_same_bytes_for_the_same_releases() {
     };
     assert_eq!(build(), build());
     assert!(build().starts_with(r#"{"input":[{"content":"go","role":"user"}],"instructions":"#));
+}
+
+/// Two children stream at once; the operator stops one. Its request ends as
+/// interrupted, and the other's finishes its request and its turn untouched
+/// (#529): the flag is the agent's own.
+#[test]
+fn stopping_one_streaming_child_leaves_the_other_untouched() {
+    let endpoint = Endpoint {
+        base: serve_but_stick(TEXT),
+        key: key(),
+    };
+    let cancels = std::sync::Arc::new(crate::cancels::Cancels::default());
+    let (stopped, other) = (AgentId(1), AgentId(2));
+    let post = |agent: AgentId, body: &'static str| {
+        let (endpoint, flag) = (endpoint.clone(), cancels.flag(agent));
+        std::thread::spawn(move || endpoint.post(body, &flag).map(|got| got.body.len()))
+    };
+    let (first, second) = (post(stopped, "stuck"), post(other, "fine"));
+    std::thread::sleep(std::time::Duration::from_millis(100));
+    cancels.stop(stopped, &[stopped]);
+    let began = std::time::Instant::now();
+    let first = first.join().unwrap_or(Err("panicked".into()));
+    assert_eq!(first, Err("interrupted".to_owned()));
+    assert!(began.elapsed() < std::time::Duration::from_secs(5));
+    let second = second.join().unwrap_or(Err("panicked".into()));
+    assert!(second.is_ok_and(|bytes| bytes > 0));
+    assert!(!cancels.flag(other).load(Ordering::Relaxed));
+    cancels.settle(stopped);
+    assert!(!cancels.flag(stopped).load(Ordering::Relaxed));
 }

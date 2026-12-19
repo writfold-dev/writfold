@@ -14,7 +14,6 @@ use crate::{
     theme::Theme,
 };
 use std::io::{self, Stdout};
-use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 use writfold_harness::{event::Event, id::AgentId};
 use writfold_harness_view::{clock::Cause, scene::Scene, status::Fields};
@@ -118,7 +117,8 @@ pub(super) fn subtree(scene: &Scene, root: AgentId) -> Vec<AgentId> {
 /// in flight ends with them; then the interrupt goes through the engine,
 /// which closes the calls as uncertain.
 fn stop(live: &Live, scene: &Scene, agent: AgentId) {
-    live.stops.stop_agents(&subtree(scene, agent));
-    live.cancel.store(true, Ordering::Relaxed);
+    let below = subtree(scene, agent);
+    live.stops.stop_agents(&below);
+    live.cancel.stop(agent, &below);
     send(live, Event::Interrupt { agent });
 }
