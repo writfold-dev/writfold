@@ -219,6 +219,16 @@ impl Pace {
         }
     }
 
+    /// How much of the hold is left, while holding.
+    fn hold_left(&self) -> Option<Duration> {
+        let began = self.hold?;
+        Some(
+            began
+                .saturating_add(HOLD)
+                .saturating_sub(self.started.elapsed()),
+        )
+    }
+
     /// The operator acted: the engine's clock goes on from where it was.
     fn release(&mut self) {
         if let Some(began) = self.hold.take() {
@@ -278,7 +288,10 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
         let frame_due = present.clock.sleep_ms(now_ms).map(Duration::from_millis);
         // Once the script is over nothing beats: sleep until a key or a
         // frame is due, never on a spent beat.
-        let sleep = if done || pace.hold.is_some() && waiting.is_empty() {
+        let sleep = if let (Some(left), true) = (pace.hold_left(), waiting.is_empty()) {
+            // Holding: wake for a key, a frame, or the end of the hold.
+            Some(frame_due.map_or(left, |due| left.min(due)))
+        } else if done {
             frame_due
         } else {
             let until_beat = pace.next_beat.saturating_sub(pace.now());
