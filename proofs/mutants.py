@@ -486,6 +486,15 @@ MUTANTS = (
            "    } else if whole {\n        Fact::Unmet",
            "    } else if whole || !found {\n        Fact::Unmet",
            ("Writfold.Core.Account.search_spec",)),
+    # account (#475): a universal word is refuted by one counterexample and holds only over a whole universe
+    Mutant("every-partial-met", "account.rs",
+           "    } else if whole {\n        Fact::Met",
+           "    } else if whole || !counter {\n        Fact::Met",
+           ("Writfold.Core.Account.every_spec", "Writfold.Core.Account.every_partial_not_met")),
+    Mutant("every-counter-ignored", "account.rs",
+           "    if counter {\n        Fact::Unmet",
+           "    if counter && whole {\n        Fact::Unmet",
+           ("Writfold.Core.Account.every_spec", "Writfold.Core.Account.every_counter_unmet")),
     # account (#221): only a statement about present bytes sets an unread member aside
     Mutant("set-aside-hides-read", "account.rs",
            "    if read {\n        Member::Judged",

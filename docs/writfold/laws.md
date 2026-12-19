@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=268 declared_out=252 remainder=0 of 520`
+`LAW_COVERAGE judged=269 declared_out=252 remainder=0 of 521`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -536,6 +536,28 @@ absence_needs_whole (w f : Bool) (h : search w f = .no) : w = true
 
 - Implemented by: `account.search`, `delivery.guard_any`, `graph.plan`, `guard.require.saw_fact`, `pin.nothing_found`
 - Caught by: `search-partial-says-no`
+
+### `Calculus.every_no_iff`
+
+A universal word is refuted exactly when a counterexample was found.
+
+```lean
+every_no_iff (w c : Bool) : every w c = .no ↔ c = true
+```
+
+- Implemented by: `account.every`
+- Caught by: `every-calc-counter-needs-whole`
+
+### `Calculus.every_yes_needs_whole`
+
+A partial universe never proves that every member holds.
+
+```lean
+every_yes_needs_whole (w c : Bool) (h : every w c = .yes) : w = true
+```
+
+- Implemented by: `account.every`
+- Caught by: `every-calc-partial-yes`
 
 ### `Calculus.read_never_set_aside`
 
@@ -6577,6 +6599,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 
 | Function | Implements | Theorem |
 |---|---|---|
+| `account.every` | `Calculus.every` | `Writfold.Core.Conform.every_implements` |
 | `account.member` | `Calculus.account` | `Writfold.Core.Conform.member_implements` |
 | `account.remainder` | `Calculus.remainder` | `Writfold.Core.Conform.remainder_implements` |
 | `account.search` | `Calculus.search` | `Writfold.Core.Conform.search_implements` |

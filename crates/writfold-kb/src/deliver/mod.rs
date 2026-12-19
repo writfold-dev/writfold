@@ -42,6 +42,7 @@ pub mod route;
 mod said;
 mod say;
 pub mod script;
+pub mod site;
 pub mod status;
 mod status_line;
 pub mod step;

@@ -47,7 +47,7 @@ pub fn requirements(c: &mut Check<'_>) -> Option<Vec<Require>> {
                 if let Some(help) = did_you_mean(&found, '"') {
                     d.help(help);
                 }
-                d.note("a rule may require run.current, kb.published, never, invocation.prepared:<profile>, gates.met, step.met, step.settled, plan.fresh, gate:<id>, saw:file.read:<glob>, saw:file.read.whole:<glob>, saw:shell:<words>, saw:skill:<name>, saw:spawn:<type> or saw:tool:<name>".into());
+                d.note("a rule may require run.current, kb.published, never, invocation.prepared:<profile>, delivery.ready, delivery.ready:<mode>, gates.met, step.met, step.settled, plan.fresh, gate:<id>, saw:file.read:<glob>, saw:file.read.whole:<glob>, saw:shell:<words>, saw:skill:<name>, saw:spawn:<type> or saw:tool:<name>".into());
                 ok = false;
             }
         }

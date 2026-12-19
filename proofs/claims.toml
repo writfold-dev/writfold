@@ -5121,6 +5121,24 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/account.rs"
+function = "every"
+lean = "writfold_core.account.every"
+theorems = [
+  "Writfold.Core.Account.every_spec",
+  "Writfold.Core.Account.every_counter_unmet",
+  "Writfold.Core.Account.every_partial_not_met",
+  "Writfold.Core.Account.every_dual_search",
+  "Writfold.Core.Conform.every_implements",
+]
+total = "Writfold.Core.Account.every_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "every-partial-met", "every-counter-ignored",
+]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/guard/require.rs"
 function = "saw_fact"
 lean = "writfold_core.guard.require.saw_fact"

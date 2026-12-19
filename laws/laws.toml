@@ -757,6 +757,12 @@ theorem = "Writfold.Core.Conform.search_implements"
 laws = ["Calculus.search_yes_iff", "Calculus.absence_needs_whole"]
 
 [[link]]
+function = "account.every"
+implements = "Calculus.every"
+theorem = "Writfold.Core.Conform.every_implements"
+laws = ["Calculus.every_no_iff", "Calculus.every_yes_needs_whole"]
+
+[[link]]
 function = "guard.require.saw_fact"
 implements = "Calculus.search"
 theorem = "Writfold.Core.Conform.saw_fact_implements"
