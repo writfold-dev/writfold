@@ -651,6 +651,18 @@ theorem = "Writfold.Core.Conform.give_back_implements"
 laws = ["Calculus.Grants.lend_then_give_back"]
 
 [[link]]
+function = "native.grants.askable_child"
+implements = "Calculus.Grants.askableChild"
+theorem = "Writfold.Core.Conform.askable_child_implements"
+laws = ["Calculus.Grants.askable_narrow"]
+
+[[link]]
+function = "native.grants.request_within"
+implements = "Calculus.Grants.requestWithin"
+theorem = "Writfold.Core.Conform.request_within_implements"
+laws = ["Calculus.Grants.request_within_askable", "Calculus.Grants.request_outside_denied"]
+
+[[link]]
 function = "native.grants.within"
 implements = "Calculus.Grants.within"
 theorem = "Writfold.Core.Conform.within_implements"

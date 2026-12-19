@@ -24,7 +24,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::grants::Grants]
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 49:0-62:1
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 51:0-65:1
     Visibility: public -/
 structure native.grants.Grants where
   read : Bool
@@ -39,9 +39,10 @@ structure native.grants.Grants where
   mail : Bool
   deliver : Bool
   publish : Bool
+  ask : Bool
 
 /-- [writfold_core::native::grants::allows]:
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 65:0-80:1
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 68:0-84:1
     Visibility: public -/
 def native.grants.allows
   (g : native.grants.Grants) (effect : native.grants.Effect) :
@@ -60,9 +61,10 @@ def native.grants.allows
   | native.grants.Effect.Mail => ok g.mail
   | native.grants.Effect.Deliver => ok g.deliver
   | native.grants.Effect.Publish => ok g.publish
+  | native.grants.Effect.Ask => ok g.ask
 
 /-- [writfold_core::native::grants::meet]:
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 83:0-98:1
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 87:0-103:1
     Visibility: public -/
 def native.grants.meet
   (asked : native.grants.Grants) (parent : native.grants.Grants) :
@@ -112,11 +114,15 @@ def native.grants.meet
     if asked.deliver
     then ok (parent10, parent10.deliver)
     else ok (parent10, false)
-  if asked.publish
+  let (parent12, b11) ←
+    if asked.publish
+    then ok (parent11, parent11.publish)
+    else ok (parent11, false)
+  if asked.ask
   then
     ok
       {
-        parent11
+        parent12
           with
           read := b,
           write := b1,
@@ -128,7 +134,8 @@ def native.grants.meet
           skill := b7,
           spawn := b8,
           mail := b9,
-          deliver := b10
+          deliver := b10,
+          publish := b11
       }
   else
     ok
@@ -144,11 +151,12 @@ def native.grants.meet
         spawn := b8,
         mail := b9,
         deliver := b10,
-        publish := false
+        publish := b11,
+        ask := false
       }
 
 /-- [writfold_core::native::grants::child]:
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 101:0-106:1
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 106:0-111:1
     Visibility: public -/
 def native.grants.child
   (parent : native.grants.Grants) (asked : native.grants.Grants) :
@@ -159,8 +167,21 @@ def native.grants.child
        ok (some g)
   else ok none
 
+/-- [writfold_core::native::grants::askable_child]:
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 117:0-123:1
+    Visibility: public -/
+def native.grants.askable_child
+  (parent : native.grants.Grants) (parent_askable : native.grants.Grants)
+  (asked : native.grants.Grants) :
+  Result (Option native.grants.Grants)
+  := do
+  if parent.spawn
+  then let g ← native.grants.meet asked parent_askable
+       ok (some g)
+  else ok none
+
 /-- [writfold_core::native::grants::lend]:
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 111:0-126:1
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 135:0-150:1
     Visibility: public -/
 def native.grants.lend
   (parent : native.grants.Grants) (asked : native.grants.Grants) :
@@ -175,7 +196,7 @@ def native.grants.lend
   else ok none
 
 /-- [writfold_core::native::grants::give_back]:
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 130:0-135:1
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 154:0-159:1
     Visibility: public -/
 def native.grants.give_back
   (kept : native.grants.Grants) (kid : native.grants.Grants) :
@@ -186,7 +207,7 @@ def native.grants.give_back
   else ok { kept with plan := kid.plan }
 
 /-- [writfold_core::native::grants::within]:
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 139:0-145:1
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 163:0-169:1
     Visibility: public -/
 def native.grants.within
   (site : guard.Decision) (held : native.grants.Grants)
@@ -198,8 +219,18 @@ def native.grants.within
   then ok site
   else ok guard.Decision.Deny
 
+/-- [writfold_core::native::grants::request_within]:
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 128:0-130:1
+    Visibility: public -/
+def native.grants.request_within
+  (site : guard.Decision) (askable : native.grants.Grants)
+  (effect : native.grants.Effect) :
+  Result guard.Decision
+  := do
+  native.grants.within site askable effect
+
 /-- [writfold_core::native::grants::effect_of]:
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 173:0-189:1
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 198:0-215:1
     Visibility: public -/
 def native.grants.effect_of
   («class» : native.grants.Class) (verb : native.grants.Verb) :
@@ -219,5 +250,6 @@ def native.grants.effect_of
   | native.grants.Class.Mail => ok native.grants.Effect.Mail
   | native.grants.Class.Deliver => ok native.grants.Effect.Deliver
   | native.grants.Class.Publish => ok native.grants.Effect.Publish
+  | native.grants.Class.Ask => ok native.grants.Effect.Ask
 
 end writfold_core

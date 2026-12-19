@@ -1,6 +1,7 @@
 //! What a spawn call asks for besides its task (#526): `args` is the task
 //! text, or a JSON object with `task`, `tree` (`"own"` or `"shared"`) and
-//! `write` (a boolean). Anything else is the task as written.
+//! `write` (a boolean) and `askable` (the effects the child may ask the
+//! operator for, #552). Anything else is the task as written.
 
 /// A spawn's task and what it asks for.
 #[derive(Debug, Eq, PartialEq)]
@@ -10,6 +11,8 @@ pub(crate) struct Options {
     pub write: bool,
     /// It asks for a tree of its own.
     pub own: bool,
+    /// The effects it may ask the operator for, by name (#552).
+    pub askable: Vec<String>,
 }
 
 /// The options in `args`. A tree of its own implies write unless `write`
@@ -19,6 +22,7 @@ pub(crate) fn options(args: &str) -> Options {
         task: args.to_owned(),
         write: false,
         own: false,
+        askable: Vec::new(),
     };
     let trimmed = args.trim();
     let Some(body) = trimmed
@@ -30,6 +34,7 @@ pub(crate) fn options(args: &str) -> Options {
     let mut task = None;
     let mut tree = None;
     let mut write = None;
+    let mut askable = Vec::new();
     let mut chars = body.chars().peekable();
     loop {
         skip(&mut chars, |c| c.is_whitespace() || c == ',');
@@ -44,7 +49,23 @@ pub(crate) fn options(args: &str) -> Options {
             return plain();
         }
         skip(&mut chars, char::is_whitespace);
-        if chars.peek() == Some(&'"') {
+        if chars.peek() == Some(&'[') {
+            chars.next();
+            let mut names = Vec::new();
+            loop {
+                skip(&mut chars, |c| c.is_whitespace() || c == ',');
+                if chars.next_if_eq(&']').is_some() {
+                    break;
+                }
+                let Some(name) = string(&mut chars) else {
+                    return plain();
+                };
+                names.push(name);
+            }
+            if key == "askable" {
+                askable = names;
+            }
+        } else if chars.peek() == Some(&'"') {
             let Some(text) = string(&mut chars) else {
                 return plain();
             };
@@ -69,6 +90,7 @@ pub(crate) fn options(args: &str) -> Options {
         task: task.unwrap_or_default(),
         write: write.unwrap_or(own),
         own,
+        askable,
     }
 }
 
@@ -112,7 +134,8 @@ mod tests {
             Options {
                 task: "review the diff".into(),
                 write: false,
-                own: false
+                own: false,
+                askable: Vec::new()
             }
         );
     }
@@ -126,6 +149,14 @@ mod tests {
         assert!(got.write && !got.own);
         let got = options(r#"{"task":"x","tree":"own","write":false}"#);
         assert!(got.own && !got.write);
+    }
+
+    #[test]
+    fn a_list_names_what_the_child_may_ask_for() {
+        let got = options(r#"{"task":"x","askable":["write", "network"]}"#);
+        assert_eq!(got.askable, vec!["write".to_owned(), "network".to_owned()]);
+        assert_eq!(options(r#"{"task":"x"}"#).askable, Vec::<String>::new());
+        assert_eq!(options(r#"{"task":"x","askable":[]}"#).askable.len(), 0);
     }
 
     #[test]

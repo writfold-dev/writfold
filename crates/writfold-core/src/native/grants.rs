@@ -42,6 +42,8 @@ pub enum Effect {
     Mail,
     Deliver,
     Publish,
+    /// Asking the operator a question (`ask`, #552).
+    Ask,
 }
 
 /// The effects an agent holds.
@@ -59,6 +61,7 @@ pub struct Grants {
     pub mail: bool,
     pub deliver: bool,
     pub publish: bool,
+    pub ask: bool,
 }
 
 /// Whether `g` allows `effect`.
@@ -76,6 +79,7 @@ pub fn allows(g: Grants, effect: Effect) -> bool {
         Effect::Mail => g.mail,
         Effect::Deliver => g.deliver,
         Effect::Publish => g.publish,
+        Effect::Ask => g.ask,
     }
 }
 
@@ -94,6 +98,7 @@ pub fn meet(asked: Grants, parent: Grants) -> Grants {
         mail: asked.mail && parent.mail,
         deliver: asked.deliver && parent.deliver,
         publish: asked.publish && parent.publish,
+        ask: asked.ask && parent.ask,
     }
 }
 
@@ -103,6 +108,25 @@ pub fn child(parent: Grants, asked: Grants) -> Option<Grants> {
         return None;
     }
     Some(meet(asked, parent))
+}
+
+/// What a child may ask the operator for (#552): the meet of what its
+/// spawn asked and what its parent may ask, or `None` when the parent may
+/// not spawn. The same meet as the grants', over a second set, so a
+/// descendant at any depth may ask for nothing an ancestor may not.
+pub fn askable_child(parent: Grants, parent_askable: Grants, asked: Grants) -> Option<Grants> {
+    if parent.spawn {
+        Some(meet(asked, parent_askable))
+    } else {
+        None
+    }
+}
+
+/// A site's `ask` decision about a call, bounded by what its agent may ask
+/// the operator for: a request for an effect outside `askable` is denied,
+/// so no box is raised for it.
+pub fn request_within(site: Decision, askable: Grants, effect: Effect) -> Decision {
+    within(site, askable, effect)
 }
 
 /// A child's grants, and what its parent keeps while the child lives, or
@@ -156,6 +180,7 @@ pub enum Class {
     Mail,
     Deliver,
     Publish,
+    Ask,
 }
 
 /// What a `kb` call does.
@@ -185,6 +210,7 @@ pub fn effect_of(class: Class, verb: Verb) -> Effect {
         Class::Mail => Effect::Mail,
         Class::Deliver => Effect::Deliver,
         Class::Publish => Effect::Publish,
+        Class::Ask => Effect::Ask,
     }
 }
 

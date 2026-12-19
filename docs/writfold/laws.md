@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=313 declared_out=261 remainder=0 of 574`
+`LAW_COVERAGE judged=315 declared_out=261 remainder=0 of 576`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2811,6 +2811,59 @@ lend_then_give_back (parent asked kept kid : Grants) (h : lend parent asked = so
 
 - Implemented by: `native.grants.give_back`, `native.grants.lend`
 - Caught by: `grants-law-give-back-forgets`, `grants-law-ask-ignored`
+
+### `Calculus.Grants.askable_narrow`
+
+A child's askable set is the meet of what its spawn asked and what its parent may ask: whatever a child may ask for, its parent may ask for and its spawn named.
+
+```lean
+askable_narrow (parent parentAskable asked c : Grants) (h : askableChild parent parentAskable asked = some c) (e : Effect) (he : c e = true) : parentAskable e = true ∧ asked e = true
+```
+
+- Implemented by: `native.grants.askable_child`
+- Caught by: `grants-law-askable-copied`
+
+### `Calculus.Grants.askable_narrow_trans`
+
+At any depth, through a line of spawns: what a descendant may ask for, the root may ask for.
+
+```lean
+askable_narrow_trans (grants askable : Grants) (asks : List (Grants × Grants)) (d : Grants) (h : descendAskable grants askable asks = some d) (e : Effect) (he : d e = true) : askable e = true
+```
+
+- Derived: askable_narrow at each spawn of the line of descent, by induction: grants-law-askable-copied breaks askable_narrow
+
+### `Calculus.Grants.request_within_askable`
+
+A permission request is raised only for an effect its agent may ask for.
+
+```lean
+request_within_askable (askable : Grants) (e : Effect) (h : requestWithin .ask askable e = .ask) : askable e = true
+```
+
+- Implemented by: `native.grants.request_within`
+- Caught by: `grants-law-request-ignores`
+
+### `Calculus.Grants.request_outside_denied`
+
+A request for an effect outside the set is denied whatever the site said.
+
+```lean
+request_outside_denied (site : Decision) (askable : Grants) (e : Effect) (h : askable e = false) : requestWithin site askable e = .deny
+```
+
+- Implemented by: `native.grants.request_within`
+- Caught by: `grants-law-request-ignores`
+
+### `Calculus.Grants.ask_needs_ask`
+
+An `ask` call by an agent without the `ask` effect is denied: an instance of `call_within_grants`.
+
+```lean
+ask_needs_ask (site : Decision) (held : Grants) (h : held .ask = false) : within site held (effectOf .ask .read) = .deny
+```
+
+- Derived: call_within_grants at the ask effect: grants-law-within-ignores breaks call_within_grants
 
 ### `Calculus.Grants.kb_is_three_effects`
 
@@ -7806,11 +7859,13 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.fleet.adopt` | `Calculus.Fleet.adopt` | `Writfold.Core.Conform.fleet_adopt_implements` |
 | `native.fleet.fresh` | `Calculus.Fleet.fresh` | `Writfold.Core.Conform.fleet_fresh_implements` |
 | `native.fleet.writes` | `Calculus.Fleet.writes` | `Writfold.Core.Conform.fleet_writes_implements` |
+| `native.grants.askable_child` | `Calculus.Grants.askableChild` | `Writfold.Core.Conform.askable_child_implements` |
 | `native.grants.child` | `Calculus.Grants.child` | `Writfold.Core.Conform.child_implements` |
 | `native.grants.effect_of` | `Calculus.Grants.effectOf` | `Writfold.Core.Conform.effect_of_implements` |
 | `native.grants.give_back` | `Calculus.Grants.giveBack` | `Writfold.Core.Conform.give_back_implements` |
 | `native.grants.lend` | `Calculus.Grants.lend` | `Writfold.Core.Conform.lend_implements` |
 | `native.grants.meet` | `Calculus.Grants.meet` | `Writfold.Core.Conform.meet_implements` |
+| `native.grants.request_within` | `Calculus.Grants.requestWithin` | `Writfold.Core.Conform.request_within_implements` |
 | `native.grants.within` | `Calculus.Grants.within` | `Writfold.Core.Conform.within_implements` |
 | `native.mail.at_end` | `Calculus.Mail.atEnd` | `Writfold.Core.Conform.at_end_implements` |
 | `native.mail.route` | `Calculus.Mail.route` | `Writfold.Core.Conform.route_implements` |

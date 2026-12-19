@@ -164,6 +164,7 @@ fn session_events() -> Vec<Event> {
                     mail: false,
                     deliver: false,
                     publish: false,
+                    ask: false,
                 },
             ),
             fuel: Some(8),

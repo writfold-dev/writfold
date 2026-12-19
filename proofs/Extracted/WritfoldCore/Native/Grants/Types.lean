@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::grants::Effect]
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 29:0-45:1
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 29:0-47:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.grants.Effect where
@@ -37,9 +37,10 @@ inductive native.grants.Effect where
 | Mail : native.grants.Effect
 | Deliver : native.grants.Effect
 | Publish : native.grants.Effect
+| Ask : native.grants.Effect
 
 /-- [writfold_core::native::grants::Verb]
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 163:0-170:1
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 188:0-195:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.grants.Verb where
