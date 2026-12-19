@@ -27,7 +27,8 @@
 //!   turn), then, only when a `stop` guard rule exists, may add context
 //!   once per session or once per turn ([`crate::guard::stop`]).
 //! - `session-end` records the end reason (no Git spawn: the budget is
-//!   1.5 s).
+//!   1.5 s). With no draft yet it makes one for any end but a settled
+//!   one, so an interrupt before any stop or cut still leaves a note.
 //! - `pre-tool-use` is the optional delivery guard and the guard rules
 //!   ([`crate::guard`]): silent unless the KB or the repository configures
 //!   them, and then it may print a denial or a question.
@@ -323,7 +324,13 @@ fn record(
             Some(text) => ("last_message", Value::String(draft::clip(text))),
             None => return Err("no last_assistant_message".into()),
         },
-        _ if existing.is_none() => return Err("no draft to end".into()),
+        // A settled end of a session with nothing kept has nothing to
+        // record; any other end (an interrupt, an owed stop, a host that
+        // gives its own reason) is itself what a later session should
+        // find, so it makes the draft.
+        _ if existing.is_none() && field("reason") == Some("settled") => {
+            return Err("no draft to end".into());
+        }
         _ => (
             "ended",
             Value::String(field("reason").unwrap_or("other").into()),

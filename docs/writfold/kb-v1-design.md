@@ -953,7 +953,7 @@ Events: `session-start`, `pre-compact`, `post-compact`, `stop` and `session-end`
 | `pre-compact` | `session_id`, `cwd`, `trigger` | draft `place` (repository, branch, worktree, HEAD, dirty count of the repository enclosing `cwd`; two Git spawns) | plain-text instructions for the compaction summary: keep the task, decisions with reasons, what failed, open questions, the next step, and the files, commits and record IDs. They say that the summary becomes a local draft, confirmed only through `--from-draft`. |
 | `post-compact` | `session_id`, `compact_summary` | draft `summary`: the `<summary>` block when there is one (the `<analysis>` preamble is dropped) | nothing |
 | `stop` | `session_id`, `last_assistant_message` | draft `last_message` (no Git spawn: it runs every turn) | nothing |
-| `session-end` | `session_id`, `reason` | draft `ended` when a draft exists; it never creates one | nothing |
+| `session-end` | `session_id`, `reason` | draft `ended`; with no draft yet it creates one for any end but `settled` | nothing |
 
 Every write also sets `run` (the current-run pointer, when set), `trigger`, `updated`, and on creation `schema`, `session`, `created` and `cwd`. Texts are clipped to 4,000 characters at a line break, with a marker. No hook calls a model, blocks, or asks Claude to continue (until the opt-in guard rules of section 30).
 
@@ -1026,7 +1026,7 @@ The static musl binary still builds offline in the tools image (`cargo build -p 
 - **SessionStart prints JSON** `additionalContext` rather than plain stdout. The docs treat both as context, and both have the same 10,000-character cap. The JSON form names the event explicitly. The budget is a 9,000-character cut, not 2,000 tokens. After `compact`, the hook lists drafts instead of printing the current one.
 - **PreCompact prints plain text.** The docs define its stdout as instructions for the compaction summary. They define no JSON form for it.
 - **PostCompact** keeps only the `<summary>` block (14.6).
-- **SessionEnd** only marks an existing draft. It never creates one. **Stop** has no opt-in nudge mode (open question 6 is answered silent, as assumed).
+- **SessionEnd** records the end in the draft, and makes the draft when there is none for any end but `settled`, so an interrupt before any stop or cut still leaves a note. **Stop** has no opt-in nudge mode (open question 6 is answered silent, as assumed).
 - **Shell form with a guard** instead of a bare command (14.1).
 - **The skill** teaches ten verbs and the trailer, not five verbs, because the task asked for it.
 - **Drafts are JSON**, not Markdown. `brief` does not show them (14.3).

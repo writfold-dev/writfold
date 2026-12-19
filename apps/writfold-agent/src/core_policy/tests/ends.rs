@@ -107,3 +107,33 @@ fn an_interrupted_turn_ends_the_session_with_an_interrupted_draft() -> TestResul
     assert_eq!(draft["last_message"], "Earlier.");
     Ok(())
 }
+
+#[test]
+fn an_interrupt_before_any_stop_or_cut_still_leaves_the_draft() -> TestResult {
+    let at = kb("ends-first")?;
+    let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
+    assert!(drafted(&policy)?.is_none());
+    let (mut engine, _) = Engine::new();
+    let mut driver = Driver::default();
+    driver.push(Event::Prompt {
+        agent: AgentId::MAIN,
+        text: "go".into(),
+    });
+    driver.push(Event::Interrupt {
+        agent: AgentId::MAIN,
+    });
+    run(&mut policy, &mut driver, &mut engine);
+    driver.push(Event::SessionEnd {
+        how: Some(Ended::Interrupted),
+    });
+    let closing = run(&mut policy, &mut driver, &mut engine);
+    assert!(
+        !closing
+            .iter()
+            .any(|view| matches!(view, View::Refused { .. })),
+        "{closing:?}"
+    );
+    let draft = drafted(&policy)?.ok_or("an interrupted session left no draft")?;
+    assert_eq!(draft["ended"], "interrupted");
+    Ok(())
+}
