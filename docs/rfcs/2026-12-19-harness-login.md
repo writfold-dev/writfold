@@ -33,7 +33,9 @@ fake OAuth server and is **off until the operator supplies an OAuth client
 ID** (Open questions): Writfold has none of its own, and the only public one
 belongs to another product.
 
-## Research: how Codex signs in
+## Prior art
+
+### Codex CLI: how it signs in
 
 Everything below is read from the public repository
 `github.com/openai/codex` (Apache-2.0), directory `codex-rs/login/src/`, at
@@ -87,6 +89,42 @@ Codex's client ID (its registered redirect URIs and terms are not
 published), what OpenAI's `scope` list means beyond `openid profile email
 offline_access`, and the lifetime of a minted key.
 
+### pi and opencode
+
+Read from their published documentation on 19 December 2026 (pi:
+`docs/providers.md` of `@earendil-works/pi-coding-agent` 0.83.0, at
+`https://unpkg.com/@earendil-works/pi-coding-agent@0.83.0/docs/providers.md`,
+repository `github.com/badlogic/pi-mono`; opencode:
+`https://opencode.ai/docs/cli/providers.md`). Their source was not read, so
+what follows is what the documents state.
+
+| | Codex CLI | pi | opencode |
+| --- | --- | --- | --- |
+| Storage | `auth.json` under `CODEX_HOME`, or a key ring | `~/.pi/agent/auth.json`, an object keyed by provider ID, created 0600 | SQLite (`~/.local/share/opencode/opencode.db`); the old `auth.json` is read once for migration; file mode not stated |
+| Model of a provider's auth | one provider; browser PKCE, device code, API key minted by token exchange; refresh | per provider: OAuth for subscriptions (ChatGPT Plus/Pro, Claude Pro/Max, Copilot, ...) or `api_key`; keys may be `!command` or `$VAR`; refresh when expired | per integration: methods `key`, OAuth (URL, device code or code paste), `command`, `environment`; each login makes a named account |
+| How `/login` picks a provider | none (one) | `/login` lists providers, subscription and key together | `/connect` or `auth login` lists integrations, then a method if there is more than one; `auth login anthropic --method key` skips both |
+| Headless or WSL | device-code flow | paste the redirect URL or code back into the prompt | key entry and code paste need a terminal; otherwise set the environment variable; `auth logout` takes names without a terminal |
+| Environment vs stored | the environment key first | the file first, then the environment | a saved account first; an environment connection is listed and cannot be logged out |
+
+Taken: pi's file keyed by provider ID, so a second provider is another key
+in one file and `/login` is a list of data rows; pi's "paste the redirect
+URL" fallback for a host whose browser cannot reach the loopback port (a
+WSL host with a Windows browser is the common case), beside device code;
+opencode's method as a first-class choice after the provider
+(`login openai --method key`), a `status` line that says an environment key
+is not removable by `logout`, and logout that works without a terminal by
+naming the provider; Codex's flows, endpoints and key minting (the only
+ones documented for OpenAI).
+
+Rejected: opencode's SQLite (a dependency and a heavier format for a handful
+of rows); named accounts and `switch` (one account per provider is enough
+until someone needs two); pi's `!command` and `$VAR` key values (a stored
+file that runs a command is an execution surface); any plugin or extension
+API for providers (a provider is data and one adapter in this crate); the
+stored file taking precedence over the environment (pi, opencode): here an
+explicit environment variable wins, so a script or a CI job is never
+surprised by a login someone made on the machine, and `status` names it.
+
 ## Proof obligations before implementation
 
 One decision is new: **which credential a request uses, and whether it must
@@ -117,6 +155,19 @@ fake server and a PTY script, as the provider is.
 
 ## Design
 
+### A provider is data and one adapter
+
+Provider-neutral and no larger than needed: `auth::Provider` is a static
+row (`id`, display name, the environment variable, the methods it offers:
+`ApiKey` and, optionally, `Oauth { issuer, client_id_var, flows }`). The
+file, the `pick` decision, the commands, the box and the journal event know
+only this row and the provider's `id`. What differs per provider is one
+adapter: how an OAuth success becomes a request key (OpenAI mints an API key
+by token exchange; another provider might use the access token itself).
+There is one row today, `openai`. `/login` lists the rows; with one it goes
+straight to the choice of method. No registry, no loading of code, no
+plugin surface.
+
 ### Two modes
 
 - **Use an API key.** The operator types or pastes a key in a masked
@@ -126,7 +177,9 @@ fake server and a PTY script, as the provider is.
 - **Sign in with ChatGPT.** Authorization code with PKCE through the
   loopback server above, then the token exchange for an API key, then both
   stored. Where no browser can be opened, or the operator picks it, the
-  device-code flow runs instead. The terminal shows the URL (and the code),
+  device-code flow runs instead; on a host whose browser cannot reach the
+  loopback port (WSL with a Windows browser, SSH) the operator may paste the
+  redirect URL or the code into the box instead of waiting. The terminal shows the URL (and the code),
   and opens the browser with `xdg-open`, `open`, `wslview` or `cmd.exe /c
   start` when one is found. Writfold sends the exchanged API key to the
   provider; it does not use ChatGPT's own backend, so one provider adapter
@@ -152,10 +205,14 @@ project. An existing file with wider permissions is not read; the error says
 `chmod 600`.
 
 ```json
-{"version":1,"mode":"api_key","api_key":"..."}
-{"version":1,"mode":"chatgpt","api_key":"...","refresh_token":"...",
- "id_token":"...","expires_at":1766200000,"account":"user@example.com"}
+{"version":1,"providers":{"openai":{"mode":"api_key","api_key":"..."}}}
+{"version":1,"providers":{"openai":{"mode":"chatgpt","api_key":"...",
+ "refresh_token":"...","id_token":"...","expires_at":1766200000,
+ "account":"user@example.com"}}}
 ```
+
+The file is keyed by provider ID (pi's shape). Saving or removing one
+provider's entry keeps the others as they are, bytes included.
 
 `expires_at` is the id token's `exp` claim (seconds since the epoch). The
 access token is not kept: nothing here calls an API that wants it.
@@ -184,7 +241,7 @@ loop.
 - `/status` prints one line: signed in or not, the mode (`API key`,
   `ChatGPT`, `environment`), the account for ChatGPT, and the expiry. Never
   a key, a token or any part of one.
-- `writfold-agent login [--api-key-stdin | --chatgpt | --device]`,
+- `writfold-agent login [openai] [--method key|chatgpt|device] [--api-key-stdin]`,
   `logout` and `status` do the same from a shell. The key is read from the
   terminal with echo off, or from stdin; never from an argument, which
   would be in the process list and the shell history.
