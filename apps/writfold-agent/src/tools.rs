@@ -5,6 +5,7 @@
 //! its effect and nothing else; whether it may run was decided at its
 //! site, and what its result may claim is the proved `native::receipt`
 //! (#468). Tested-only adapters: file and Git IO, argument splitting.
+mod deliver;
 mod edit;
 mod kb;
 mod read;
@@ -13,6 +14,7 @@ mod run;
 mod search;
 mod skill;
 
+pub use deliver::{Deliver, Publish, Where as Delivering};
 pub use edit::Edit;
 pub use kb::Kb;
 pub use read::Read;
@@ -28,7 +30,9 @@ use writfold_harness::{
 };
 
 /// What a session's agents hold until grants are configured (#478): no
-/// network and no publishing; everything else the tools offer.
+/// network; everything else the tools offer. Delivering and publishing are
+/// held (#469) because each is judged at its own site and a KB with no
+/// route in `guard.toml` has nothing to publish through.
 pub const SESSION_GRANTS: writfold_core::native::grants::Grants =
     writfold_core::native::grants::Grants {
         read: true,
@@ -41,8 +45,8 @@ pub const SESSION_GRANTS: writfold_core::native::grants::Grants =
         skill: true,
         spawn: true,
         mail: true,
-        deliver: false,
-        publish: false,
+        deliver: true,
+        publish: true,
     };
 
 /// Where a path of the work tree (relative to it) lies: `.git` at any
@@ -74,7 +78,7 @@ fn failed(text: String) -> Outcome {
     }
 }
 
-/// The session's tools: exactly `read`, `search`, `edit`, `run`, `kb` and `skill`.
+/// The session's tools: exactly `read`, `search`, `edit`, `run`, `kb`, `skill`, `deliver` and `publish`.
 pub struct CoreTools {
     pub read: Read,
     pub edit: Edit,
@@ -82,6 +86,8 @@ pub struct CoreTools {
     pub search: Search,
     pub kb: Kb,
     pub skill: Skill,
+    pub deliver: Deliver,
+    pub publish: Publish,
 }
 
 impl Tools for CoreTools {
@@ -93,6 +99,8 @@ impl Tools for CoreTools {
             "search" => Some(&self.search),
             "kb" => Some(&self.kb),
             "skill" => Some(&self.skill),
+            "deliver" => Some(&self.deliver),
+            "publish" => Some(&self.publish),
             _ => None,
         }
     }

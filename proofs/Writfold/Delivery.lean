@@ -35,7 +35,7 @@ moved, and the delivery guard's decision over every candidate of the run.
 - `rechecked_spec`.
 - `postable_spec`, `guard_any_loop_spec`, `guard_all_loop_spec`,
   `guard_allow_iff`, `guard_deny_unread`, `guard_withdrawn_irrelevant`,
-  `guard_spent_never_passes`.
+  `guard_spent_never_passes`, `publish_needs_ready`.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -976,6 +976,20 @@ theorem guard_spent_never_passes (u : delivery.Unread) (cs : Slice delivery.Seen
     · have := h c hc hp.1
       rw [hp.2.2.2.2] at this; cases this
     · cases h1
+
+/-- A publish passes only for a candidate that holds exactly the bytes
+posted, is ready, is live, is of the route's mode and has not been posted
+with those bytes (#469). The host's publish is this guard over the
+candidates of the run, asked with the candidate's own bytes. -/
+theorem publish_needs_ready (u : delivery.Unread) (cs : Slice delivery.Seen) :
+    delivery.guard .Known u cs ⦃ b => b = true →
+      ∃ c ∈ cs.val, c.same = true ∧ c.ready = true ∧ c.live = true ∧
+        c.routed = true ∧ c.spent = false ⦄ := by
+  apply WP.spec_mono (guard_allow_iff .Known u cs)
+  intro b hb hbt
+  rcases hb.mp hbt with ⟨_, c, hc, hp⟩ | ⟨h1, _⟩
+  · exact ⟨c, hc, hp.1, hp.2.1, hp.2.2.1, hp.2.2.2.1, hp.2.2.2.2⟩
+  · cases h1
 
 /-! ## A bundle's parts (#188, #242) -/
 

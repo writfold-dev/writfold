@@ -1674,6 +1674,7 @@ def claims : List Name := [
   ``Writfold.Core.Delivery.guard_deny_unread,
   ``Writfold.Core.Delivery.guard_withdrawn_irrelevant,
   ``Writfold.Core.Delivery.guard_spent_never_passes,
+  ``Writfold.Core.Delivery.publish_needs_ready,
   -- ---- end delivery modes, second round ----
   -- the current run of a seat (writfold_core::pointer)
   ``Writfold.Core.Pointer.is_set_spec,

@@ -37,4 +37,30 @@ impl CorePolicy {
             ),
         }
     }
+
+    /// The `publish` site (#469): the call's candidate is first checked as
+    /// at the `deliver` site, then the delivery guard is asked over the
+    /// candidate's own bytes and the named route, as the host will send
+    /// them. A publish that would not pass is refused here with what it
+    /// owes; one the host cannot judge is never passed.
+    pub(super) fn publish_checked(&mut self, call: &Call) -> Verdict {
+        let checked = self.delivery_checked(call);
+        if checked.decision != writfold_core::guard::Decision::Pass {
+            return checked;
+        }
+        let planned = writfold_kb::deliver::host::plan(
+            &self.ws.root,
+            &self.cwd,
+            &self.session,
+            (call.subject.trim(), call.args.trim()),
+            (None, self.now()),
+        );
+        match planned {
+            Ok(_) => Verdict::pass(),
+            Err(why) => Verdict::deny(
+                &format!("publish refused: {why}"),
+                "writfold kb deliver status",
+            ),
+        }
+    }
 }
