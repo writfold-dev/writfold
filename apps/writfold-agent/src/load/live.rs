@@ -53,6 +53,54 @@ fn catch_up(scene: &mut Scene, call: &mut CallId, applied: u64, now: u64, mix: M
     ms
 }
 
+/// With `WRITFOLD_LOAD_SHOTS` set, the decide mode raises the requests the
+/// site's screens show: a folder, a step that is owed and the network, each
+/// with the detail the engine builds from the call's own arguments.
+fn raise_shots(scene: &mut Scene) {
+    use writfold_harness::tool::{Call, Kind};
+    let wanted = [
+        (
+            "cargo doc --no-deps",
+            r#"{"read":["/usr/share/doc"],"write":["~/out"],"why":"the docs are built outside the tree"}"#,
+            false,
+        ),
+        ("git push origin main", "{}", true),
+        (
+            "curl -fsSLO https://example.org/schema.json",
+            r#"{"network":true,"why":"the schema is only published online"}"#,
+            false,
+        ),
+    ];
+    for (place, (subject, args, owed)) in wanted.into_iter().enumerate() {
+        let call = Call {
+            id: CallId(900 + place as u64),
+            agent: AgentId(place as u32 + 1),
+            tool: "run".into(),
+            kind: Kind::Shell,
+            subject: subject.into(),
+            args: args.into(),
+        };
+        let mut detail = writfold_harness::detail::of(&call, crate::digest::of(&call));
+        if owed {
+            detail.owed = Some((
+                "the unit gate has not passed on this change".into(),
+                Some("run `writfold kb gate run unit`".into()),
+            ));
+        }
+        scene.apply(&View::Asked {
+            request: RequestId(place as u64 + 1),
+            agent: call.agent,
+            call: call.id,
+            place,
+            tool: "run".into(),
+            subject: subject.into(),
+            argv: None,
+            question: None,
+            detail: Box::new(detail),
+        });
+    }
+}
+
 /// The requests the decide mode raises: a plain command, a long one and
 /// one with a control character and a direction override in it.
 fn raise(scene: &mut Scene) {
@@ -74,6 +122,9 @@ fn raise(scene: &mut Scene) {
             },
         ],
     });
+    if std::env::var_os("WRITFOLD_LOAD_SHOTS").is_some() {
+        return raise_shots(scene);
+    }
     let long = format!(
         "cargo test -p harbor {}",
         "--features some-long-feature ".repeat(40)

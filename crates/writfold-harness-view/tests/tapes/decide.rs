@@ -183,6 +183,13 @@ fn reasoned() -> Vec<(&'static str, Vec<Step>)> {
             }]),
         ),
         (
+            "ask_network_reasoned",
+            concat(vec![asking_with(
+                "curl -fsSLO https://example.org/schema.json",
+                &reaching(r#"{"network":true,"why":"the schema is only published online"}"#),
+            )]),
+        ),
+        (
             "ask_folders_reasoned",
             concat(vec![asking_with(
                 "cargo doc",
