@@ -8,6 +8,7 @@
 //! with no timer when nothing is due, so an idle session wakes for nothing.
 use crate::editor::Draft;
 use crate::queue::{Queue, Taken};
+use crate::recall::Recall;
 use crossterm::event::{
     self, Event as Key, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
 };
@@ -103,6 +104,8 @@ pub struct Reader {
     menu_closed: bool,
     /// The last key was Esc on an empty prompt: a second one rewinds.
     esc_armed: bool,
+    /// The prompts sent before, recalled with Up and Down (#454).
+    recall: Recall,
     mail: Draft,
     shared: Arc<Shared>,
 }
@@ -223,6 +226,7 @@ impl Reader {
         if text.is_empty() {
             return None;
         }
+        self.recall.remember(&text);
         self.draft = Draft::default();
         Some(Input::Submit(text))
     }
@@ -260,6 +264,12 @@ impl Reader {
         {
             return inputs;
         }
+        if self.pick.mode == Mode::Off
+            && !self.mailing
+            && let Some(inputs) = self.recalled(&key)
+        {
+            return inputs;
+        }
         if let Some(inputs) = self.picking(&key) {
             return inputs;
         }
@@ -284,6 +294,11 @@ impl Reader {
             self.draft = Draft::default();
             return vec![self.draft()];
         }
+        self.edit(key, (empty, was_armed))
+    }
+
+    /// Esc, Enter and the editor's own keys.
+    fn edit(&mut self, key: KeyEvent, (empty, was_armed): (bool, bool)) -> Vec<Input> {
         match key.code {
             KeyCode::Esc if empty && was_armed => vec![Input::Rewind(Rewind::Open)],
             KeyCode::Esc => {
@@ -316,6 +331,28 @@ impl Reader {
             _ => return Vec::new(),
         };
         vec![Input::Rewind(which)]
+    }
+
+    /// Up on an empty prompt recalls the last prompt sent, and Up and Down
+    /// walk the others; a Down that is not walking is the picker's. Any
+    /// other key makes what is on screen the operator's own.
+    fn recalled(&mut self, key: &KeyEvent) -> Option<Vec<Input>> {
+        let plain = key.modifiers.is_empty();
+        let text = match key.code {
+            KeyCode::Up if plain && (self.draft.text().is_empty() || self.recall.browsing()) => {
+                self.recall.older(self.draft.text())
+            }
+            KeyCode::Down if plain && self.recall.browsing() => self.recall.newer(),
+            KeyCode::Up | KeyCode::Down if plain => return None,
+            _ => {
+                self.recall.stop();
+                return None;
+            }
+        }?;
+        self.draft = Draft::default();
+        self.draft.insert(&text);
+        self.menu_closed = false;
+        Some(vec![self.draft()])
     }
 
     /// A key the command menu takes: only while the prompt is one line
@@ -367,8 +404,9 @@ impl Reader {
     }
 }
 
-fn reader(to: &Queue<Input>, shared: Arc<Shared>) {
+fn reader(to: &Queue<Input>, shared: Arc<Shared>, recall: Recall) {
     let mut state = Reader::new(shared);
+    state.recall = recall;
     while let Ok(event) = event::read() {
         for input in state.read(event) {
             // Lossless: a full queue makes the reader wait; a closed one
@@ -401,9 +439,14 @@ impl Drop for Keys {
 /// Start reading and editing the terminal's input on its own thread.
 /// `shared` is how the loop tells the reader about the agent picker.
 pub fn input(shared: Arc<Shared>) -> Keys {
+    input_with(shared, Recall::off())
+}
+
+/// The same, with the prompts of earlier sessions to recall (#454).
+pub fn input_with(shared: Arc<Shared>, recall: Recall) -> Keys {
     let queue = Queue::new(QUEUE);
     let to = queue.clone();
-    std::thread::spawn(move || reader(&to, shared));
+    std::thread::spawn(move || reader(&to, shared, recall));
     Keys(queue)
 }
 

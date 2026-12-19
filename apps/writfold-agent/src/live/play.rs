@@ -54,7 +54,10 @@ fn drive(
     if let Some(row) = term.cursor_row() {
         screen.starts_at(row, term.size().1);
     }
-    let keys = edge::input(present.shared.clone());
+    let recall = std::env::var_os("HOME").map_or_else(crate::recall::Recall::off, |home| {
+        crate::recall::Recall::open(std::path::Path::new(&home))
+    });
+    let keys = edge::input_with(present.shared.clone(), recall);
     present.clock.mark(Cause::Input);
     let mut busy = false;
     loop {

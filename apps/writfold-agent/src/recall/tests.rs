@@ -1,0 +1,114 @@
+use super::*;
+
+fn home(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("writfold-recall-{}-{name}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    dir
+}
+
+#[test]
+fn up_goes_to_older_prompts_and_down_comes_back_to_what_was_typed() {
+    let mut recall = Recall::off();
+    for text in ["one", "two", "three"] {
+        recall.remember(text);
+    }
+    assert_eq!(recall.older("draft").as_deref(), Some("three"));
+    assert_eq!(recall.older("ignored").as_deref(), Some("two"));
+    assert_eq!(recall.older("").as_deref(), Some("one"));
+    assert_eq!(recall.older(""), None, "the oldest is the end");
+    assert_eq!(recall.newer().as_deref(), Some("two"));
+    assert_eq!(recall.newer().as_deref(), Some("three"));
+    assert_eq!(
+        recall.newer().as_deref(),
+        Some("draft"),
+        "then what was typed"
+    );
+    assert!(!recall.browsing());
+    assert_eq!(recall.newer(), None);
+}
+
+#[test]
+fn a_repeat_a_blank_and_a_secret_are_not_kept() {
+    let mut recall = Recall::off();
+    for text in [
+        "one",
+        "one",
+        "  ",
+        "key sk-abc123def456 here",
+        "token=abc",
+        "-----BEGIN PRIVATE KEY-----",
+        "two",
+    ] {
+        recall.remember(text);
+    }
+    assert_eq!(recall.entries, ["one", "two"]);
+    assert!(secret_like("use Bearer abcdef"));
+    assert!(!secret_like("fix the timeout default"));
+}
+
+#[test]
+fn the_value_of_a_secret_in_the_environment_is_not_kept() {
+    let found = std::env::vars().find(|(name, value)| {
+        value.len() >= 8
+            && ["KEY", "TOKEN", "SECRET", "PASSWORD", "CREDENTIAL"]
+                .iter()
+                .any(|word| name.to_ascii_uppercase().contains(word))
+    });
+    if let Some((_, value)) = found {
+        assert!(secret_like(&format!("please use {value}")));
+    }
+}
+
+#[test]
+fn prompts_persist_in_a_private_file_and_come_back_in_the_next_session() {
+    let dir = home("persist");
+    let mut first = Recall::open(&dir);
+    first.remember("fix the timeout\nand the retry");
+    first.remember("a secret is sk-live-0123456789");
+    first.remember("second");
+    let file = dir.join(".config/writfold/history");
+    use std::os::unix::fs::PermissionsExt;
+    let mode = std::fs::metadata(&file)
+        .map(|m| m.permissions().mode() & 0o777)
+        .unwrap_or(0);
+    assert_eq!(mode, 0o600);
+    let text = std::fs::read_to_string(&file).unwrap_or_default();
+    assert!(!text.contains("sk-live"), "{text}");
+    let mut next = Recall::open(&dir);
+    assert_eq!(next.older("").as_deref(), Some("second"));
+    assert_eq!(
+        next.older("").as_deref(),
+        Some("fix the timeout\nand the retry")
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_secret_found_in_the_file_is_dropped_and_the_history_is_capped() {
+    let dir = home("cap");
+    let file = dir.join(".config/writfold/history");
+    let _ = std::fs::create_dir_all(file.parent().unwrap_or(&dir));
+    let mut text = String::from("\"leaked sk-abcdef123456\"\n");
+    for n in 0..(CAP + 50) {
+        text.push_str(&format!("\"prompt {n}\"\n"));
+    }
+    let _ = std::fs::write(&file, text);
+    let mut recall = Recall::open(&dir);
+    assert_eq!(recall.entries.len(), CAP);
+    assert!(recall.entries.iter().all(|e| !e.contains("sk-")));
+    assert_eq!(
+        recall.older("").as_deref(),
+        Some(&*format!("prompt {}", CAP + 49))
+    );
+    // Past twice the cap the file is rewritten to the newest CAP.
+    for n in 0..(CAP * 2) {
+        recall.remember(&format!("later {n}"));
+    }
+    let kept = std::fs::read_to_string(&file)
+        .unwrap_or_default()
+        .lines()
+        .count();
+    assert!(kept <= CAP * 2, "{kept}");
+    assert_eq!(recall.entries.len(), CAP);
+    let _ = std::fs::remove_dir_all(&dir);
+}
