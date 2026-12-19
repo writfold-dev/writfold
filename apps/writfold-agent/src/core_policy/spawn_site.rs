@@ -82,10 +82,15 @@ impl CorePolicy {
             probe: writfold_kb::write::no_probe,
             contain: Default::default(),
         };
-        match writfold_kb::run(&request) {
+        let prepared = match writfold_kb::run(&request) {
             Ok(out) if out.exit == 0 => invocation_of(&out.text),
             Ok(out) => Err(out.text.trim().to_owned()),
             Err(why) => Err(why.to_string()),
-        }
+        };
+        // The task file and the package were for `prepare` alone: the
+        // invocation is recorded in the run. Leaving them behind cost a
+        // directory in the temp directory for every spawn.
+        let _ = std::fs::remove_dir_all(&work);
+        prepared
     }
 }

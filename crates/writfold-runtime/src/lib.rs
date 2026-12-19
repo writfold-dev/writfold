@@ -8,3 +8,4 @@ pub mod contain;
 pub mod fs;
 pub mod git;
 pub mod process;
+pub mod testdir;
