@@ -30,6 +30,13 @@ pub enum ModelStep {
 /// A model. It sees only what was released to it.
 pub trait Model {
     fn next(&mut self, agent: AgentId, released: &[Released]) -> Vec<ModelStep>;
+
+    /// Cut the agent's conversation to its newest `keep` items when the
+    /// `owed` rows to put back afterwards fit (#457). A model that keeps
+    /// no conversation of its own cannot be cut.
+    fn cut(&mut self, _agent: AgentId, _keep: usize, _owed: usize) -> crate::event::Cut {
+        crate::event::Cut::Unsupported
+    }
 }
 
 /// One consultation: the site, the agent, the call it judges and, after

@@ -74,6 +74,25 @@ pub enum Event {
     /// The session closes with this end of the main turn: `session-end`
     /// is asked once and cannot block (#467).
     SessionEnd { how: Option<Ended> },
+    /// The edge asks to compact the main agent's context (#457): only
+    /// between turns, after `pre-compact` passes.
+    Compact,
+    /// What the model's adapter did with a [`Command::Cut`].
+    Cut { agent: AgentId, cut: Cut },
+}
+
+/// What cutting a conversation came to (#457). The adapter plans it with
+/// the proved `native::compact::plan`.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Cut {
+    /// The first `dropped` items were dropped and `kept` remain.
+    Done { dropped: usize, kept: usize },
+    /// A call is open: not between turns; nothing was cut.
+    Open,
+    /// The rows that must be put back do not fit; nothing was cut.
+    Tiny,
+    /// The model cannot be cut; nothing was.
+    Unsupported,
 }
 
 /// One effect for the edge to carry out. Not `Clone`: a [`Permit`] is
@@ -100,6 +119,14 @@ pub enum Command {
     Request {
         agent: AgentId,
         released: Vec<Released>,
+    },
+    /// Cut the agent's conversation, keeping its newest `keep` items,
+    /// when the `owed` rows that will be put back afterwards fit (#457).
+    /// Answered by [`Event::Cut`].
+    Cut {
+        agent: AgentId,
+        keep: usize,
+        owed: usize,
     },
     /// Run this call. Only the engine can make the permit, and only when
     /// the proved turn kernel answered `Dispatch` for it (#464).
@@ -226,5 +253,12 @@ pub enum View {
     TurnEnded {
         agent: AgentId,
         how: Ended,
+    },
+    /// The context was cut and every required row put back (#457).
+    Compacted {
+        agent: AgentId,
+        dropped: usize,
+        kept: usize,
+        rows: usize,
     },
 }

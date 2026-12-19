@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=282 declared_out=254 remainder=0 of 536`
+`LAW_COVERAGE judged=284 declared_out=255 remainder=0 of 539`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1474,6 +1474,10 @@ stop_bounded {limit : Nat} {t : State α κ} {h : List (Output α κ)} (r : Reac
 
 - Implemented by: `native.turn.step`
 - Derived: reach_inv (blocked counts the resumes since the last end, at most limit) and one step: turn-law-count-from-zero breaks reach_inv
+
+## Where a conversation may be cut: between turns, results with their calls, never when the owed rows do not fit
+
+From `proofs/Calculus/Compact.lean`.
 
 ## Budgets for children: narrowed fuel, reserved and refunded once, bounded depth and fan-out
 
@@ -7145,6 +7149,8 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.budget.refund` | `Calculus.Budget.refund` | `Writfold.Core.Conform.budget_refund_spec` |
 | `native.budget.spend` | `Calculus.Budget.spend` | `Writfold.Core.Conform.budget_spend_spec` |
 | `native.called` | `Calculus.Native.called` | `Writfold.Core.Conform.called_implements` |
+| `native.compact.cut_at` | `Calculus.Compact.cutAt` | `Writfold.Core.Conform.compact_cut_at_spec` |
+| `native.compact.plan` | `Calculus.Compact.plan` | `Writfold.Core.Conform.compact_plan_spec` |
 | `native.grants.child` | `Calculus.Grants.child` | `Writfold.Core.Conform.child_implements` |
 | `native.grants.effect_of` | `Calculus.Grants.effectOf` | `Writfold.Core.Conform.effect_of_implements` |
 | `native.grants.give_back` | `Calculus.Grants.giveBack` | `Writfold.Core.Conform.give_back_implements` |
@@ -7448,6 +7454,7 @@ and the theorem that says what the absent key does.
 | `native.batch.open` | batch::step at a model step asking for calls (the bound); proved inside batch_step_implements (batch_open_spec) |
 | `native.batch.put` | one position of the batch set, a record update inside batch::step; proved inside batch_step_implements (batch_put_spec) |
 | `native.budget.root` | a root agent's budget, a record constructor; budgetOf of it is Calculus.Budget.root |
+| `native.compact.is_output` | whether an item is a result, a match on one variant; proved by compact_is_output_spec and used inside cut_at |
 | `native.grants.allows` | a grant set applied to one effect: the calculus's Grants is that function (grantsOf); proved by allows_implements |
 | `native.splice.batch.all_known` | whether every flag of a span is read, a step of batch::step; proved inside apply_all_implements (all_known_spec) |
 | `native.splice.batch.step` | one replacement with its read flags, a step of batch::apply_all; proved inside apply_all_implements (step_spec) |

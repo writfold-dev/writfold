@@ -111,7 +111,14 @@ impl OpenAi {
     }
 }
 
+/// The characters one conversation may hold: what a cut counts against.
+const CONTEXT_CHARS: usize = 400_000;
+
 impl Model for OpenAi {
+    fn cut(&mut self, agent: AgentId, keep: usize, owed: usize) -> writfold_harness::event::Cut {
+        self.history.cut(agent, keep, (owed, CONTEXT_CHARS))
+    }
+
     fn next(&mut self, agent: AgentId, released: &[Released]) -> Vec<ModelStep> {
         self.history.release(agent, released);
         let got = match self.endpoint.post(&self.body(agent), &self.cancel) {

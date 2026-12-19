@@ -81,6 +81,9 @@ impl Engine {
         verdict: Verdict,
         out: &mut Vec<Command>,
     ) {
+        if self.compact_verdict(site, consult, &verdict, out) {
+            return;
+        }
         if self.session_verdict(site, consult, &verdict, out) {
             return;
         }

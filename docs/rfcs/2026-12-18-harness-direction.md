@@ -570,6 +570,16 @@ in-process subagents work (#458 after #478). Verus was dropped (owner,
   consults no pre-compact or session-end site yet: the policy answers
   pre-compact when asked, and the scripted host ends the session itself.
   A call running at an interrupt closes as uncertain.
+- 2026-12-19: #457 wired (compaction). `native::compact::{cut_at, plan}`
+  are proved first (`cut_bounded`, `cut_keeps`, `cut_pairs`, `plan_open`,
+  `plan_tiny`, `plan_cut_fits`). The engine takes `Event::Compact`: only
+  between turns, `pre-compact` (draft and ledger cut) then `post-compact`
+  (the rows to put back), then `Command::Cut` to the model's adapter,
+  which plans with the kernel; only a cut that was made releases the rows.
+  No summary is written: the operator's prompts of the dropped part stay
+  verbatim and the model is told what was cut. After `post-compact` no
+  read is edit credit. Not done: a trigger (the interactive edge, a token
+  threshold; #454), searching sessions and forking (the rest of #457).
 - 2026-12-18: Friction measured in a release build (#483), 200 samples a
   site, 32 cores at load 25 to 33 from other work, so numbers are upper
   bounds: pre-tool with no matching rule p50 52 µs, p95 67 to 111 µs;

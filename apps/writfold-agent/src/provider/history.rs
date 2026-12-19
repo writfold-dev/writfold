@@ -4,11 +4,19 @@
 //! so the same events always make the same request.
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
-use writfold_harness::{bus::Sender, event::Released, id::AgentId};
+use writfold_core::native::compact;
+use writfold_harness::{
+    bus::Sender,
+    event::{Cut, Released},
+    id::AgentId,
+};
 
 /// One item of a conversation, in the provider's input format.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Item {
+    /// What the operator asked: kept verbatim through a cut (#457).
+    Prompt(String),
+    /// The harness's own words: notes, mail and the cut marker.
     User(String),
     Said(String),
     Call {
@@ -23,9 +31,30 @@ pub enum Item {
 }
 
 impl Item {
+    /// What the kernel reads of an item: its kind.
+    pub fn kind(&self) -> compact::Item {
+        match self {
+            Item::Prompt(_) => compact::Item::Prompt,
+            Item::User(_) | Item::Said(_) => compact::Item::Said,
+            Item::Call { .. } => compact::Item::Call,
+            Item::Output { .. } => compact::Item::Output,
+        }
+    }
+
+    /// Its characters, the unit the room is counted in.
+    pub fn size(&self) -> usize {
+        match self {
+            Item::Prompt(text) | Item::User(text) | Item::Said(text) => text.len(),
+            Item::Call {
+                arguments, name, ..
+            } => arguments.len() + name.len(),
+            Item::Output { text, .. } => text.len(),
+        }
+    }
+
     pub fn wire(&self) -> Value {
         match self {
-            Item::User(text) => json!({"role": "user", "content": text}),
+            Item::Prompt(text) | Item::User(text) => json!({"role": "user", "content": text}),
             Item::Said(text) => json!({"type": "message", "role": "assistant",
                 "content": [{"type": "output_text", "text": text}]}),
             Item::Call {
@@ -64,7 +93,7 @@ impl History {
                     // A turn cut short leaves its call unanswered, which
                     // the provider refuses; answer it as not run.
                     one.close("not run: the turn was interrupted");
-                    one.items.push(Item::User(text.clone()));
+                    one.items.push(Item::Prompt(text.clone()));
                 }
                 Released::Result { outcome, .. } => {
                     let text = format!("{}\n{}", outcome.text.trim_end(), outcome.trailer());
@@ -103,6 +132,54 @@ impl History {
                 name,
                 arguments,
             });
+        }
+    }
+
+    /// Cut `agent`'s conversation to its newest `keep` items, when the
+    /// `owed` characters of rows to put back afterwards fit the room that
+    /// is left (`room` less what stays). The plan is the proved
+    /// `native::compact::plan`; the operator's prompts of the dropped part
+    /// stay, verbatim, after a marker saying what was cut, so no
+    /// constraint is lost to a summary. Nothing changes unless it is
+    /// planned.
+    pub fn cut(&mut self, agent: AgentId, keep: usize, (owed, room): (usize, usize)) -> Cut {
+        let Some(one) = self.agents.get_mut(&agent) else {
+            return Cut::Unsupported;
+        };
+        let kinds: Vec<compact::Item> = one.items.iter().map(Item::kind).collect();
+        let open = one.awaiting.is_some();
+        // The cut is planned with the room left after the kept part.
+        let at = compact::cut_at(&kinds, keep);
+        let (dropped, kept) = one.items.split_at(at);
+        let promised: Vec<Item> = dropped
+            .iter()
+            .filter(|item| matches!(item, Item::Prompt(_)))
+            .cloned()
+            .collect();
+        let stay: usize = kept.iter().chain(promised.iter()).map(Item::size).sum();
+        match compact::plan(&kinds, keep, owed, room.saturating_sub(stay), open) {
+            compact::Plan::Open => Cut::Open,
+            compact::Plan::Tiny => Cut::Tiny,
+            compact::Plan::Cut(n) => {
+                let tail = one.items.split_off(n);
+                let gone = one.items.len();
+                let marker = format!(
+                    "[context cut] {gone} earlier items were dropped. The operator's earlier prompts follow unchanged; anything else you need from before the cut, read again."
+                );
+                let mut items = vec![Item::User(marker)];
+                items.extend(
+                    one.items
+                        .drain(..)
+                        .filter(|item| matches!(item, Item::Prompt(_))),
+                );
+                items.extend(tail);
+                let kept = items.len();
+                one.items = items;
+                Cut::Done {
+                    dropped: gone,
+                    kept,
+                }
+            }
         }
     }
 

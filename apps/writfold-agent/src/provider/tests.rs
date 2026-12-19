@@ -2,6 +2,7 @@
 //! the wire mapping and the retry law, and the adapter end to end against
 //! a loopback server that plays recorded responses. No real API is called.
 mod adapter;
+mod compact;
 mod loopback;
 mod wire;
 

@@ -120,6 +120,18 @@ fn session_events() -> Vec<Event> {
     vec![
         Event::Interrupt { agent: AgentId(2) },
         Event::SessionStart,
+        Event::Compact,
+        Event::Cut {
+            agent: AgentId(0),
+            cut: writfold_harness::event::Cut::Done {
+                dropped: 5,
+                kept: 9,
+            },
+        },
+        Event::Cut {
+            agent: AgentId(0),
+            cut: writfold_harness::event::Cut::Tiny,
+        },
         Event::SessionEnd {
             how: Some(writfold_harness::turn::Ended::Unsettled),
         },

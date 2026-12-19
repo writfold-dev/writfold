@@ -502,6 +502,36 @@ lean = "writfold_core.native.approval.settled"
 theorems = ["Writfold.Core.Conform.approval_settled_implements"]
 total = "Writfold.Core.Conform.approval_settled_implements"
 mutants = ["approval-passed-settles"]
+# Where a conversation may be cut (#457): the one subtraction is guarded by the
+# comparison the total theorem proves, and the one index by the length check.
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/compact.rs"
+function = "is_output"
+lean = "writfold_core.native.compact.is_output"
+theorems = ["Writfold.Core.Conform.compact_is_output_spec"]
+total = "Writfold.Core.Conform.compact_is_output_spec"
+mutants = ["compact-prompt-is-output"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/compact.rs"
+function = "cut_at"
+lean = "writfold_core.native.compact.cut_at"
+theorems = ["Writfold.Core.Conform.compact_cut_at_spec"]
+total = "Writfold.Core.Conform.compact_cut_at_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["compact-cut-splits-pair", "compact-cut-keeps-too-few"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/compact.rs"
+function = "plan"
+lean = "writfold_core.native.compact.plan"
+theorems = ["Writfold.Core.Conform.compact_plan_spec"]
+total = "Writfold.Core.Conform.compact_plan_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["compact-cuts-mid-turn", "compact-cuts-when-tiny"]
 
 # Budgets for children (#525): every subtraction is guarded by the comparison the
 # total theorem proves, and every addition by the checked headroom.

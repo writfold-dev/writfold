@@ -4,7 +4,6 @@ module
 public import Aeneas
 public import Extracted.WritfoldCore.Bind.Types
 public import Extracted.WritfoldCore.Checklist
-public import Extracted.WritfoldCore.Checklist.Types
 public import Extracted.WritfoldCore.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error

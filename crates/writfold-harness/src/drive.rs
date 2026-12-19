@@ -97,6 +97,17 @@ impl Driver {
         shown
     }
 
+    /// Cut the agent's conversation (#457) and say how it went.
+    fn cut(
+        &mut self,
+        agent: crate::id::AgentId,
+        (keep, owed): (usize, usize),
+        ports: &mut Ports<'_>,
+    ) {
+        let cut = ports.model.cut(agent, keep, owed);
+        self.push(Event::Cut { agent, cut });
+    }
+
     fn carry_out(&mut self, command: Command, ports: &mut Ports<'_>, shown: &mut Vec<View>) {
         match command {
             Command::Show(view) => shown.push(view),
@@ -124,6 +135,7 @@ impl Driver {
                     verdict,
                 });
             }
+            Command::Cut { agent, keep, owed } => self.cut(agent, (keep, owed), ports),
             Command::Request { agent, released } => {
                 let steps = ports.model.next(agent, &released);
                 // A failed response runs no call; the calls of one
