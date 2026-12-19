@@ -3,7 +3,7 @@
 module
 public import Aeneas
 public import Extracted.WritfoldCore.Gate
-public import Extracted.WritfoldCore.Gate.Premise
+public import Extracted.WritfoldCore.Gate.Base
 public import Extracted.WritfoldCore.Ground
 public import Extracted.WritfoldCore.Grounding.Types
 public import Extracted.WritfoldCore.Pin
@@ -28,7 +28,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::receipt::ReceiptTime]
-    Source: 'crates/writfold-core/src/receipt.rs', lines 13:0-18:1
+    Source: 'crates/writfold-core/src/receipt.rs', lines 14:0-19:1
     Visibility: public -/
 structure receipt.ReceiptTime where
   required : Bool
@@ -37,7 +37,7 @@ structure receipt.ReceiptTime where
   now : Option Std.I64
 
 /-- [writfold_core::receipt::receipt_time]:
-    Source: 'crates/writfold-core/src/receipt.rs', lines 22:0-35:1
+    Source: 'crates/writfold-core/src/receipt.rs', lines 23:0-36:1
     Visibility: public -/
 def receipt.receipt_time
   (required : Bool) (life : Option (verdict.Lifetime Std.I64))
@@ -58,14 +58,15 @@ def receipt.receipt_time
   else ok pin.Pin.Held
 
 /-- [writfold_core::receipt::eligible]:
-    Source: 'crates/writfold-core/src/receipt.rs', lines 39:0-51:1
+    Source: 'crates/writfold-core/src/receipt.rs', lines 42:0-55:1
     Visibility: public -/
 def receipt.eligible
   (filing : gate.Recorded) (definition : Slice Std.U8) (content : Slice Std.U8)
-  (same_set : Bool) (pins : Slice pin.Pin) (time : receipt.ReceiptTime) :
+  (same_set : Bool) (pins : Slice pin.Pin) (time : receipt.ReceiptTime)
+  (base : gate.base.Base) :
   Result gate.Evidence
   := do
-  let e ← gate.premise.evidence filing definition content same_set pins
+  let e ← gate.base.evidence filing definition content same_set base pins
   let age ←
     receipt.receipt_time time.required time.life time.recorded time.now
   if e.same_scope
@@ -78,7 +79,7 @@ def receipt.eligible
   else ok e
 
 /-- [writfold_core::receipt::of_receipt]:
-    Source: 'crates/writfold-core/src/receipt.rs', lines 55:0-61:1
+    Source: 'crates/writfold-core/src/receipt.rs', lines 59:0-65:1
     Visibility: public -/
 def receipt.of_receipt
   (facts : ground.ReceiptFacts) (time : receipt.ReceiptTime) :

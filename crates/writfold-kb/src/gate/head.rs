@@ -35,12 +35,13 @@ pub(super) fn head(row: &mut Row, judged: &Judged<'_>, subject: &Subject) {
                 String::new()
             };
             row.text = format!(
-                "{} {} {} at {}@{}{dirty} scope={} paths={}",
+                "{} {} {} at {}@{}{dirty}{} scope={} paths={}",
                 r.class,
                 r.outcome.name(),
                 receipt::ended(r),
                 r.repo,
                 short(&r.commit),
+                super::base::word(r.base.as_ref()),
                 short(&r.scope),
                 r.paths
             );

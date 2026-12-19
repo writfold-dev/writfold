@@ -2,7 +2,7 @@
 rfc: "2026-12-18-gate-change-base"
 title: "A gate's change base: a declared base, handed over as one commit and pinned in the receipt"
 status: accepted
-implementation: not-started
+implementation: partial
 authors: [Fable]
 created: 2026-12-18
 updated: 2026-12-18

@@ -144,6 +144,7 @@ pub fn evidence(
                 premises.same_set,
                 &pins,
                 &time_of(clock, ages_as, at),
+                &premises.base.kernel,
             )
         })
         .collect()

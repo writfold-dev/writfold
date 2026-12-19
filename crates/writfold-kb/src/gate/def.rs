@@ -97,6 +97,9 @@ pub struct Definition {
     /// `premises`: the KB records the check is about, sorted
     /// ([`super::premises`], #326); empty when not written.
     pub premises: Vec<String>,
+    /// `base`: the revision a change is measured from (#507); `None` when
+    /// not written.
+    pub base: Option<String>,
     /// Source order at this reading, never part of the definition digest.
     pub(crate) premise_order: Vec<String>,
     /// `inputs`: the files and directories beside the definition its
@@ -203,6 +206,7 @@ pub fn digest(d: &Definition) -> String {
         canonical.push_str(&format!("retain={}\n", json(&d.retain)));
     }
     canonical.push_str(&super::premises::canonical(&d.premises));
+    canonical.push_str(&super::base::canonical(d.base.as_deref()));
     canonical.push_str(&super::inputs::canonical(&d.inputs));
     format!(
         "sha256:{}",

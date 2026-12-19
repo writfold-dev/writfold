@@ -73,6 +73,8 @@ struct Target<'a> {
     record: Option<(&'a str, &'a super::record::About)>,
     /// The declared premises' revisions, read before anything runs (#326).
     premises: &'a [crate::plan::premise::Recorded],
+    /// The change base handed to the command and recorded (#507).
+    base: Option<&'a super::base::Captured>,
 }
 
 fn open_target(session: &Session<'_>, named: Option<&str>) -> Result<crate::index::query::Rec> {
@@ -91,7 +93,7 @@ pub(super) fn run(
     tool: &GitTool,
     request: &Request,
     (named, id): (Option<&str>, &str),
-    (repo, record): (Option<&Path>, Option<&str>),
+    (repo, (record, asked)): (Option<&Path>, (Option<&str>, Option<&str>)),
     now: i64,
 ) -> Result<Output> {
     let session = Session::open(ws, Some(tool), false, now)?;
@@ -119,6 +121,7 @@ pub(super) fn run(
         )));
     }
     let premises = super::premises::capture(&session, &definition)?;
+    let base = capture_base(&session, &subject, &definition, asked)?;
     let seq = next_seq(&ws.root, &runs::dir(&rec), &rec.id, &subject.name, id);
     let target = Target {
         rec: &rec,
@@ -127,6 +130,7 @@ pub(super) fn run(
         seq,
         record: about.as_ref().map(|(r, a)| (r.path.as_str(), a)),
         premises: &premises,
+        base: base.as_ref(),
     };
     if definition.run_record() {
         let window = Window::read(&session, &rec)?;
@@ -143,6 +147,37 @@ pub(super) fn run(
         || super::inputs::moved(&definition.dir, &definition.inputs),
         |done, notes| answer(ws, tool, request, &target, done, notes),
     )
+}
+
+/// The change base a command gate hands over and records, resolved against
+/// the commit it is about to be judged at (#507); nothing for a gate
+/// without one, and a refusal for `--base` on such a gate. A run-record
+/// gate takes no base.
+pub(super) fn capture_base(
+    session: &Session<'_>,
+    subject: &subject::Subject,
+    definition: &def::Definition,
+    asked: Option<&str>,
+) -> Result<Option<super::base::Captured>> {
+    if definition.run_record() {
+        return match asked {
+            Some(_) => Err(KbError::Refused(format!(
+                "gate {} judges the run's own records: --base does not apply",
+                definition.id
+            ))),
+            None => Ok(None),
+        };
+    }
+    let git = session
+        .git
+        .as_ref()
+        .ok_or_else(|| KbError::Refused("gates need Git".into()))?;
+    if definition.base.is_none() && asked.is_none() {
+        return Ok(None);
+    }
+    let wanted = |_: &str| false;
+    let head = subject::snapshot(git, subject, &wanted)?.commit;
+    super::base::capture(git, subject, definition, (asked, &head))
 }
 
 /// Publish a receipt or statement with its guards and retained evidence.

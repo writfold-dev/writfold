@@ -116,12 +116,18 @@ fn millis(d: Duration) -> u64 {
 }
 
 /// Run a repository gate's definition as it stands on `top`.
-pub fn run(d: &Definition, top: &Path, artifacts: &Path, record: Option<&str>) -> Evaluation {
+pub fn run(
+    d: &Definition,
+    top: &Path,
+    artifacts: &Path,
+    (record, base): (Option<&str>, Option<&str>),
+) -> Evaluation {
     let places = Places {
         gate: &d.dir,
         artifacts: Some(artifacts),
         candidate: None,
         source: None,
+        base,
         record,
     };
     execute(&d.id, &d.argv, &d.workdir, d.timeout_seconds, top, &places)
@@ -139,6 +145,7 @@ pub fn run_on_candidate(
         artifacts: None,
         candidate: Some(candidate),
         source: Some(source),
+        base: None,
         record: None,
     };
     execute(&d.id, &d.argv, &d.workdir, d.timeout_seconds, root, &places)

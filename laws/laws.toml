@@ -3232,6 +3232,34 @@ why = "byte equality of the receipt's recorded premise IDs with the declared one
 function = "gate.same_record"
 why = "byte equality of a receipt's recorded id and digest with the present ones, and a present record that was read (same_record_spec); an input of bound_record, linked as Calculus.sameRecord"
 
+# --- #507 a gate's change base ---
+
+[[link]]
+function = "gate.base.evidence"
+implements = "Calculus.premised"
+theorem = "Writfold.Core.Conform.gate_base_evidence_implements"
+laws = ["Calculus.premised_iff", "Calculus.premises_only_withhold", "Calculus.premise_unheld_never_decides", "Calculus.premise_unresolved_never_decides", "Calculus.premise_set_bound", "Calculus.no_premises_refines"]
+
+[[link]]
+function = "gate.base.pin"
+implements = "Calculus.settle"
+theorem = "Writfold.Core.Conform.gate_base_pin_implements"
+laws = ["Calculus.unresolved_never_judged", "Calculus.change_needs_refutable"]
+
+[[link]]
+function = "gate.base.outcome"
+implements = "Calculus.inputsSettle"
+theorem = "Writfold.Core.Conform.gate_base_outcome_implements"
+laws = ["Calculus.inputs_unheld_never_passes", "Calculus.inputs_held_refines"]
+
+[[out]]
+function = "gate.base.pins_hold"
+why = "whether a declared base's pin holds, or none is declared (pins_hold_spec); the base pin of premised, linked through gate.base.evidence"
+
+[[out]]
+function = "gate.base.moved_during"
+why = "an answer missing on either side of the command, or not the same commit (moved_during_spec); the held flag of gate.input.outcome, joined by gate.base.outcome (linked as Calculus.inputsSettle)"
+
 # --- #309, #310 a query in the vocabulary's words ---
 
 [[word]]
@@ -3850,6 +3878,14 @@ why = "an enforcing stop rule joins as it always did: the unchanged side of the 
 [[default_out]]
 theorem = "Calculus.Splice.complement_unchanged_all"
 why = "an edit leaves the bytes outside its one occurrence as they were: a property of the input, not of a key"
+
+[[default_out]]
+theorem = "Writfold.Core.GateBase.no_base_unchanged"
+why = "a gate without `base` is judged exactly as before (#507): a property of the definition's absent key, not a policy default; no key is read from a policy file"
+
+[[default_out]]
+theorem = "Writfold.Core.GateBase.no_base_move_unchanged"
+why = "a base that did not move changes no outcome (#507): a property of the run, not a key's default"
 
 [[default_out]]
 theorem = "Calculus.judged_unchanged"

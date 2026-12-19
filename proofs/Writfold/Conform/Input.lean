@@ -1,3 +1,4 @@
+import Writfold.GateBase
 import Writfold.GateInput
 import Writfold.Conform.Settle
 import Calculus.Inputs
@@ -46,6 +47,24 @@ theorem gate_input_outcome_implements (e : gate.Ending) (moved answered : Bool)
   apply WP.spec_mono (Core.GateInput.outcome_spec e moved answered k h)
   intro o ho
   rw [ho]
+  have hs : Calculus.inputsSettle moved answered h (endingTri e) =
+      Calculus.settle Calculus.Tri.words (!(moved || !h) && answered) true (endingTri e) := by
+    cases moved <;> cases h <;> cases answered <;> rfl
+  rw [hs, ← outcomeOf_settle]
+  cases k <;> cases Core.Gate.outcomeOf e (moved || !h) answered <;> rfl
+
+/-- `gate::base::outcome` is `Calculus.inputsSettle` over the ending's word,
+with a base that moved while the command ran counted as inputs that did not
+hold (#507), joined with the retained evidence's word. -/
+theorem gate_base_outcome_implements (e : gate.Ending) (moved answered : Bool)
+    (k : gate.Kept) (ih : Bool) (before after : Slice U8) :
+    gate.base.outcome e moved answered k ih before after ⦃ o => outcomeTri o = Calculus.Tri.and
+      (Calculus.inputsSettle moved answered (ih && !Core.GateBase.movedOf before.val after.val)
+        (endingTri e)) (keptTri k) ⦄ := by
+  apply WP.spec_mono (Core.GateBase.outcome_spec e moved answered k ih before after)
+  intro o ho
+  rw [ho]
+  generalize (ih && !Core.GateBase.movedOf before.val after.val) = h
   have hs : Calculus.inputsSettle moved answered h (endingTri e) =
       Calculus.settle Calculus.Tri.words (!(moved || !h) && answered) true (endingTri e) := by
     cases moved <;> cases h <;> cases answered <;> rfl

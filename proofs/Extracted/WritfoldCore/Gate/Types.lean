@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::gate::Ending]
-    Source: 'crates/writfold-core/src/gate.rs', lines 24:0-33:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 25:0-34:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Ending where

@@ -14,6 +14,10 @@
 //! - `{source}`: the candidate's own file, `candidate.md` (candidate gates
 //!   only).
 //!
+//! - `{base}`: the change base (#507): the full id of one commit, the merge
+//!   base of the gate's `base` revision and the judged commit. It needs the
+//!   key; the key needs it.
+//!
 //! Any other `{name}` of lower-case letters and `_` is refused, so a typo
 //! cannot pass through as text. Expansion is one pass: text a placeholder
 //! expands to is never expanded again. Nothing here runs anything: reading
@@ -25,7 +29,8 @@ pub const ARTIFACTS: &str = "{artifacts}";
 pub const GATE: &str = "{gate}";
 pub const CANDIDATE: &str = "{candidate}";
 pub const SOURCE: &str = "{source}";
-const KNOWN: [&str; 4] = [ARTIFACTS, GATE, CANDIDATE, SOURCE];
+pub const BASE: &str = "{base}";
+const KNOWN: [&str; 5] = [ARTIFACTS, GATE, CANDIDATE, SOURCE, BASE];
 
 /// The values the placeholders expand to for one evaluation.
 pub struct Places<'a> {
@@ -33,6 +38,8 @@ pub struct Places<'a> {
     pub artifacts: Option<&'a Path>,
     pub candidate: Option<&'a Path>,
     pub source: Option<&'a Path>,
+    /// The commit `{base}` expands to (#507).
+    pub base: Option<&'a str>,
     /// The record a `gate run --record` is about, handed to the command as
     /// `WRITFOLD_RECORD` (#317).
     pub record: Option<&'a str>,
@@ -158,6 +165,9 @@ pub fn gate_files(argv: &[String], dir: &Path) -> Result<Vec<(String, String)>, 
 /// those before anything runs).
 pub fn expand(argv: &[String], places: &Places<'_>) -> Vec<String> {
     let value = |text: &str| -> Option<String> {
+        if text == BASE {
+            return places.base.map(str::to_owned);
+        }
         let path = match text {
             GATE => Some(places.gate),
             ARTIFACTS => places.artifacts,
@@ -208,6 +218,7 @@ mod tests {
             artifacts: None,
             candidate: Some(Path::new("/r/{gate}/candidate.md")),
             source: None,
+            base: Some("91c2d0a41f3e"),
             record: None,
         };
         let argv = vec![

@@ -2,7 +2,7 @@
 use super::{Done, Target, local_dir, name, next_seq, publish};
 use crate::error::{KbError, Result};
 use crate::gate::receipt::{self, Facts};
-use crate::gate::{def, exec, premises, repos, retain, subject};
+use crate::gate::{base, def, exec, premises, repos, retain, subject};
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::write::Op;
@@ -22,6 +22,7 @@ pub(crate) fn bound(
 ) -> Result<()> {
     let rec = super::open_target(session, Some(run))?;
     let premises = premises::capture(session, definition)?;
+    let base = super::capture_base(session, subject, definition, None)?;
     let seq = next_seq(
         &session.ws.root,
         &runs::dir(&rec),
@@ -36,6 +37,7 @@ pub(crate) fn bound(
         seq,
         record: None,
         premises: &premises,
+        base: base.as_ref(),
     };
     if let Some(why) = drift() {
         return Err(std::io::Error::other(format!("gate {}: {why}", definition.id)).into());
@@ -72,34 +74,31 @@ pub(super) fn record<T>(
     let (rec, subject, definition) = (t.rec, t.subject, t.definition);
     let git = tool.admit()?;
     let patterns = definition.patterns();
-    let wanted = |p: &str| writfold_core::scope::in_scope(&patterns, p);
-    let mut before = subject::snapshot(&git, subject, &wanted)?;
-    before.attach(&git, ws, patterns.iter().copied());
+    let before = observe(&git, ws, subject, &patterns)?;
     let scoped = before.scoped(&patterns);
     repos::readable(&scoped.digest, &patterns)?;
     let stem = name(&definition.id, now);
-    let local = local_dir(ws, &rec.id, &stem)
-        .ok_or_else(|| KbError::Refused("gates need a KB under Git".into()))?;
-    let artifacts = local.join("artifacts");
-    std::fs::create_dir_all(&artifacts)?;
+    let (local, artifacts) = workdirs(ws, &rec.id, &stem)?;
     let repository_key =
         crate::gate::capture::repository_key(&ws.root, subject, definition, t.record.is_some());
     let evaluation = exec::run(
         definition,
         &subject.top,
         &artifacts,
-        t.record.map(|(_, a)| a.id.as_str()),
+        (
+            t.record.map(|(_, a)| a.id.as_str()),
+            t.base.map(|b| b.commit.as_str()),
+        ),
     );
-    std::fs::write(local.join("stdout.tail"), &evaluation.stdout.bytes)?;
-    std::fs::write(local.join("stderr.tail"), &evaluation.stderr.bytes)?;
+    save_tails(&local, &evaluation)?;
     let gathered = retain::gather(&artifacts, &definition.retain);
-    let mut after = subject::snapshot(&git, subject, &wanted)?;
-    after.attach(&git, ws, patterns.iter().copied());
-    let record_moved = t.record.is_some_and(|(path, about)| {
-        std::fs::read(ws.root.join(path)).map_or(true, |b| receipt::sha(&b) != about.digest)
-    });
+    let after = observe(&git, ws, subject, &patterns)?;
+    let record_moved = record_changed(ws, t);
     let premise_moved = premises::moved_after(ws, tool, now, t.premises)?;
     let in_scope = after.commit != before.commit || after.scoped(&patterns) != scoped;
+    let (base_was, base_now) = base::window(&git, subject, t.base, &before.commit);
+    let window = (base_was.as_bytes(), base_now.as_bytes());
+    let base_moved = writfold_core::gate::base::moved_during(window.0, window.1);
     let moved = in_scope || record_moved || !premise_moved.is_empty();
     let inputs_moved = drift();
     let bytes = receipt::bytes(&Facts {
@@ -110,32 +109,30 @@ pub(super) fn record<T>(
         commit: before.commit.as_str(),
         scoped: &scoped,
         evaluation: &evaluation,
-        subject_moved: moved || inputs_moved.is_some(),
+        subject_moved: moved || inputs_moved.is_some() || base_moved,
         recorded: &time::stamp(now),
         seq: t.seq,
         kept: (!definition.retain.is_empty()).then_some(&gathered),
         record: t.record.map(|(_, a)| a),
         premises: t.premises,
+        base: t.base,
     });
     let path = format!("{}/{}/{stem}.json", runs::dir(rec), receipt::DIR);
     let kept = gathered.kept();
-    let mut notes: Vec<String> = (gathered.missing.iter())
-        .map(|n| format!("retain: {n} was not kept (absent from {{artifacts}}, not a regular file, or past the size cap), so this receipt cannot pass"))
-        .collect();
-    notes.extend(premises::moved_note(&premise_moved));
-    notes.extend(inputs_moved.clone());
+    let notes = notes_of(
+        &gathered,
+        (&premise_moved, inputs_moved.clone(), base_moved),
+    );
     let evidence = retained(&runs::dir(rec), &stem, gathered);
     publish(ws, request, (&path, bytes), evidence)?;
     let done = Done {
         id: &definition.id,
         path: &path,
         local: Some(&local),
-        outcome: writfold_core::gate::input::outcome(
-            evaluation.ending,
-            moved,
-            answered(evaluation.ending, &definition.unknown_exit),
-            kept,
-            inputs_moved.is_none(),
+        outcome: judged(
+            (&evaluation, definition),
+            (moved, inputs_moved.is_none(), kept),
+            window,
         ),
         moved: in_scope || record_moved,
         evaluation: &evaluation,
@@ -143,6 +140,82 @@ pub(super) fn record<T>(
         record: t.record.map(|(_, a)| a),
     };
     finish(done, notes)
+}
+
+const BASE_MOVED: &str = "the base changed while the command ran: the outcome is unknown";
+
+/// The run's outcome: the ending's word, the subject, the inputs and the
+/// base each held still while the command ran.
+fn judged(
+    (evaluation, definition): (&exec::Evaluation, &def::Definition),
+    (moved, inputs_held, kept): (bool, bool, writfold_core::gate::Kept),
+    window: (&[u8], &[u8]),
+) -> writfold_core::gate::Outcome {
+    writfold_core::gate::base::outcome(
+        evaluation.ending,
+        moved,
+        answered(evaluation.ending, &definition.unknown_exit),
+        kept,
+        inputs_held,
+        window.0,
+        window.1,
+    )
+}
+
+/// The subject as it is now, with the stores its scope names read.
+fn observe(
+    git: &writfold_runtime::git::GitExecutable<'_>,
+    ws: &Workspace,
+    subject: &subject::Subject,
+    patterns: &[&str],
+) -> Result<subject::Snapshot> {
+    let wanted = |p: &str| writfold_core::scope::in_scope(patterns, p);
+    let mut seen = subject::snapshot(git, subject, &wanted)?;
+    seen.attach(git, ws, patterns.iter().copied());
+    Ok(seen)
+}
+
+/// The run's local directory and the `{artifacts}` directory inside it.
+fn workdirs(
+    ws: &Workspace,
+    run: &str,
+    stem: &str,
+) -> Result<(std::path::PathBuf, std::path::PathBuf)> {
+    let local = local_dir(ws, run, stem)
+        .ok_or_else(|| KbError::Refused("gates need a KB under Git".into()))?;
+    let artifacts = local.join("artifacts");
+    std::fs::create_dir_all(&artifacts)?;
+    Ok((local, artifacts))
+}
+
+fn save_tails(local: &std::path::Path, evaluation: &exec::Evaluation) -> Result<()> {
+    std::fs::write(local.join("stdout.tail"), &evaluation.stdout.bytes)?;
+    std::fs::write(local.join("stderr.tail"), &evaluation.stderr.bytes)?;
+    Ok(())
+}
+
+/// The record this receipt is about, edited while the command ran (or gone).
+fn record_changed(ws: &Workspace, t: &Target<'_>) -> bool {
+    t.record.is_some_and(|(path, about)| {
+        std::fs::read(ws.root.join(path)).map_or(true, |b| receipt::sha(&b) != about.digest)
+    })
+}
+
+fn notes_of(
+    gathered: &retain::Gathered,
+    (premise_moved, inputs_moved, base_moved): (&[String], Option<String>, bool),
+) -> Vec<String> {
+    let mut notes = missing_notes(gathered);
+    notes.extend(premises::moved_note(premise_moved));
+    notes.extend(inputs_moved);
+    notes.extend(base_moved.then(|| BASE_MOVED.to_owned()));
+    notes
+}
+
+fn missing_notes(gathered: &retain::Gathered) -> Vec<String> {
+    (gathered.missing.iter())
+        .map(|n| format!("retain: {n} was not kept (absent from {{artifacts}}, not a regular file, or past the size cap), so this receipt cannot pass"))
+        .collect()
 }
 
 fn retained(run_dir: &str, stem: &str, gathered: retain::Gathered) -> Vec<Op> {

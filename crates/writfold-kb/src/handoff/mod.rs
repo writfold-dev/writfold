@@ -73,7 +73,7 @@ pub fn check(
     Ok(judge(
         session,
         rec,
-        &subject.name,
+        &subject,
         snapshot,
         (&policy_commit, policy_rev),
         required,
@@ -99,12 +99,13 @@ fn undefined(id: &str, why: String) -> Judged {
 fn judge(
     session: &Session<'_>,
     rec: &Rec,
-    repo: &str,
+    subject: &crate::gate::subject::Subject,
     mut snapshot: Snapshot,
     policy: (&GitObjectId, &str),
     required: policy::Required,
     call: Call,
 ) -> Answer {
+    let repo = subject.name.as_str();
     let scopes: Vec<String> = (required.definitions.iter().flatten())
         .flat_map(|d| d.scope.clone())
         .collect();
@@ -125,7 +126,12 @@ fn judge(
                     (mine.iter()).any(|(_, r)| r.gate == d.id && r.definition == d.digest);
                 let path = format!("{}/{}.toml", crate::gate::def::DIR, d.id);
                 let checklist = d.is_checklist();
-                let present = crate::gate::premises::Present::read(session, [&d]);
+                let at = crate::gate::base::At {
+                    subject,
+                    commit: &snapshot.commit,
+                    names: crate::gate::base::names(valid.iter().map(|(_, r)| *r)),
+                };
+                let present = crate::gate::premises::Present::read(session, [&d], &at);
                 let one = judge_gate(d, &valid, &filings, repo, &content, (&clock, &present));
                 // A checklist stands `attested` at best and is never
                 // `satisfied` (`checklist.standing`), so a receiver refuses

@@ -2,7 +2,8 @@
 //! points for readers: apply the same clock to eligibility for selection
 //! and to a named filing, independently of the aggregate gate result.
 
-use crate::gate::{Evidence, Recorded, premise};
+use crate::gate::base::{self, Base};
+use crate::gate::{Evidence, Recorded};
 use crate::ground::{self, ReceiptFacts};
 use crate::grounding::Grounding;
 use crate::pin::{Pin, timed};
@@ -35,7 +36,9 @@ pub fn receipt_time(
 }
 
 /// Eligibility for ordered selection. The clock is not an optional member
-/// of the list of premise pins.
+/// of the list of premise pins, and the change base (#507) is the
+/// definition's to require: [`base::evidence`] needs a [`Base`] from every
+/// reader, so none can leave it out.
 pub fn eligible(
     filing: &Recorded,
     definition: &[u8],
@@ -43,8 +46,9 @@ pub fn eligible(
     same_set: bool,
     pins: &[Pin],
     time: &ReceiptTime,
+    base: &Base,
 ) -> Evidence {
-    let mut e = premise::evidence(filing, definition, content, same_set, pins);
+    let mut e = base::evidence(filing, definition, content, same_set, base, pins);
     let age = receipt_time(time.required, time.life, time.recorded, time.now);
     e.same_scope = e.same_scope && matches!(age, Pin::Held);
     e

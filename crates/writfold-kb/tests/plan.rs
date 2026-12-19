@@ -105,6 +105,7 @@ fn gate(w: &World, id: &str) -> TestResult<(String, u8)> {
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
             record: None,
+            base: None,
         }),
     )
 }
@@ -273,6 +274,7 @@ fn receipt_order_is_seq_not_the_clock() -> TestResult {
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
         record: None,
+        base: None,
     }));
     request.now = Some(NOW);
     assert_eq!(w.run(&request)?.1, 2, "fails while the flag is absent");

@@ -50,6 +50,7 @@ fn backfill(w: &World, task: &str) -> TestResult {
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
         record: None,
+        base: None,
     };
     success(call(w, Verb::Gate(gate))?);
     Ok(())

@@ -274,6 +274,7 @@ fn bad_modes_are_refused_when_loaded() -> TestResult {
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
             record: None,
+            base: None,
         },
         writfold_kb::gate::GateVerb::Say(writfold_kb::gate::Say {
             kind: Kind::Attested,

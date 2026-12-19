@@ -103,6 +103,7 @@ fn record_run(w: &World) -> TestResult<(String, u8)> {
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
         record: Some("s-dep".into()),
+        base: None,
     };
     let mut request = w.request(Verb::Gate(verb));
     request.now = Some(NOW);

@@ -41,6 +41,7 @@ fn file(w: &World, now: i64, pass: bool) -> TestResult<String> {
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
         record: None,
+        base: None,
     }));
     req.now = Some(now);
     let (text, exit) = w.run(&req)?;

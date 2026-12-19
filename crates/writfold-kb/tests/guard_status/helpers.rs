@@ -122,6 +122,7 @@ pub fn check(w: &World, id: &str) -> TestResult<u8> {
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
         record: None,
+        base: None,
     })))?
     .exit)
 }

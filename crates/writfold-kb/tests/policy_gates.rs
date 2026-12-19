@@ -115,6 +115,7 @@ fn content_digest(w: &World) -> TestResult<String> {
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
             record: None,
+            base: None,
         },
     )?;
     assert_eq!(exit, 2);

@@ -69,6 +69,7 @@ fn attested_and_waived_gates_stand_as_themselves() -> TestResult {
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
         record: None,
+        base: None,
     };
     let (text, exit) = gate(&w, run("unit"), NOW)?;
     assert_eq!(exit, 2, "{text}");

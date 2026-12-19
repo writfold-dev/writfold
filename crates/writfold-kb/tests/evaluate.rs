@@ -94,6 +94,7 @@ impl Log {
             run: Some(RUN.into()),
             repo: Some(self.w.code.clone()),
             record: None,
+            base: None,
         });
         self.call(&format!("gate run {id}"), verb)
     }
