@@ -85,6 +85,14 @@ impl MockPolicy {
 }
 
 impl Policy for MockPolicy {
+    /// The first stop row not yet met, as its next step.
+    fn owes(&mut self, agent: AgentId) -> Option<Option<String>> {
+        Some(
+            self.unmet(Site::Stop, agent, None)
+                .map(|row| row.fix.to_owned()),
+        )
+    }
+
     fn consult(&mut self, asked: Asked<'_>) -> Verdict {
         let (site, agent, call) = (asked.site, asked.agent, asked.call);
         let named = call.map(|asked| format!("{} {}", asked.tool, asked.subject));

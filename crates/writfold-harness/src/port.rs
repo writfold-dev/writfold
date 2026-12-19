@@ -56,6 +56,14 @@ pub struct Asked<'a> {
 /// under a closed posture (#483); it never lives in this crate.
 pub trait Policy {
     fn consult(&mut self, asked: Asked<'_>) -> Verdict;
+
+    /// What the agent's stop would owe right now, by the same rules the
+    /// stop site applies, read only: `Some(None)` is nothing, `Some(Some(
+    /// next step))` is a step still owed, and `None` is a policy that
+    /// cannot say. The host asks after every settled call.
+    fn owes(&mut self, _agent: AgentId) -> Option<Option<String>> {
+        None
+    }
 }
 
 /// The tools a session has. A name outside it cannot be dispatched.

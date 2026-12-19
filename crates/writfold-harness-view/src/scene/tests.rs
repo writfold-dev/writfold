@@ -114,52 +114,45 @@ fn running(agent: AgentId) -> Scene {
     scene
 }
 
-/// What the stop's refusal named as the one next step, once done, is no
-/// longer owed: the status line reads the owed state again after the
-/// call settles (the gate was met, the footer still said it was owed).
+/// The footer shows what the policy says is owed, read again after a call
+/// settles. A settled call, even the one `next:` named and even exiting 0,
+/// changes nothing by itself: only the policy's answer does.
 #[test]
-fn the_owed_step_is_met_when_the_call_that_was_named_settles() {
+fn what_is_owed_changes_only_with_the_policys_answer() {
     let main = AgentId::MAIN;
     let mut scene = running(main);
     scene.apply(&refused_stop(main, "kb gate run unit"));
-    assert_eq!(scene.owes(main), Some("kb gate run unit"));
     scene.apply(&View::CallStarted {
         agent: main,
         call: CallId(7),
         tool: "kb".into(),
         subject: "gate run unit".into(),
     });
-    assert!(scene.owes(main).is_some(), "not met while it runs");
     scene.apply(&View::CallFinished {
         call: CallId(7),
         status: Status::Ok,
         trailer: "complete".into(),
     });
-    assert_eq!(scene.owes(main), None);
-}
-
-#[test]
-fn another_call_or_a_failed_one_does_not_meet_what_is_owed() {
-    let main = AgentId::MAIN;
-    let mut scene = running(main);
-    scene.apply(&refused_stop(main, "kb gate run unit"));
-    for (call, tool, subject, status) in [
-        (1, "read", "src/a.rs", Status::Ok),
-        (2, "kb", "gate run unit", Status::Error),
-    ] {
-        scene.apply(&View::CallStarted {
-            agent: main,
-            call: CallId(call),
-            tool: tool.into(),
-            subject: subject.into(),
-        });
-        scene.apply(&View::CallFinished {
-            call: CallId(call),
-            status,
-            trailer: String::new(),
-        });
-    }
+    assert_eq!(
+        scene.owes(main),
+        Some("kb gate run unit"),
+        "the named call exited 0, the gate is still unmet: still owed"
+    );
+    scene.apply(&View::Owes {
+        agent: main,
+        what: Some("kb gate run unit".into()),
+    });
     assert_eq!(scene.owes(main), Some("kb gate run unit"));
+    scene.apply(&View::Owes {
+        agent: main,
+        what: Some("read docs/rust.md".into()),
+    });
+    assert_eq!(scene.owes(main), Some("read docs/rust.md"));
+    scene.apply(&View::Owes {
+        agent: main,
+        what: None,
+    });
+    assert_eq!(scene.owes(main), None);
 }
 
 /// While a request waits for the operator the footer says so, not the

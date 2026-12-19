@@ -94,11 +94,6 @@ pub struct Scene {
     /// Each agent's last refused stop this turn: what an unsettled end
     /// still owes, kept in its status after the turn.
     owed: Vec<(AgentId, String)>,
-    /// The one next step each refused stop named, and the calls running
-    /// (call, agent, `tool subject`): when the named one succeeds, the
-    /// owed step is met.
-    named: Vec<(AgentId, String)>,
-    running: Vec<(CallId, AgentId, String)>,
     /// Calls that were running when an interrupt, a stop or a resume
     /// ended them: an intent and no outcome.
     uncertain: usize,
@@ -204,8 +199,6 @@ impl Scene {
     }
 
     fn started(&mut self, agent: AgentId, call: CallId, tool: &str, subject: &str) {
-        self.running
-            .push((call, agent, format!("{tool} {subject}")));
         let head = format!("{}({subject})", title(tool));
         self.status(agent, head.clone(), true);
         let mut fresh = block(agent, BlockKind::Call, head, true);
@@ -223,10 +216,6 @@ impl Scene {
     }
 
     fn finished(&mut self, call: CallId, status: Status, trailer: &str) {
-        if let Some(at) = self.running.iter().position(|(id, ..)| *id == call) {
-            let (_, agent, said) = self.running.remove(at);
-            self.met(agent, &said, status == Status::Ok);
-        }
         if trailer == UNCERTAIN {
             self.uncertain = self.uncertain.saturating_add(1);
         }
@@ -267,15 +256,12 @@ impl Scene {
         }
     }
 
-    /// A call settled: when it is the step the stop's refusal named and it
-    /// succeeded, what was owed is met and the status stops saying so.
-    fn met(&mut self, agent: AgentId, said: &str, ok: bool) {
-        let named = self.named.iter().position(|(who, fix)| {
-            *who == agent && (fix == said || fix.ends_with(&format!(" {said}")))
-        });
-        if let (true, Some(at)) = (ok, named) {
-            self.named.remove(at);
-            self.owed.retain(|(who, _)| *who != agent);
+    /// What the policy says the stop owes now, read after a call settled:
+    /// replaces what the last refused stop said.
+    fn owes_now(&mut self, agent: AgentId, what: Option<&str>) {
+        self.owed.retain(|(who, _)| *who != agent);
+        if let Some(what) = what {
+            self.owed.push((agent, what.to_owned()));
         }
     }
 
@@ -283,10 +269,6 @@ impl Scene {
     fn refused(&mut self, agent: AgentId, site: Site, shown: Refusal) {
         if site == Site::Stop {
             self.owed.retain(|(who, _)| *who != agent);
-            self.named.retain(|(who, _)| *who != agent);
-            if let Some(fix) = &shown.fix {
-                self.named.push((agent, fix.clone()));
-            }
             let owes = shown.parts.as_ref().and_then(|parts| parts.owes.clone());
             let what = owes.or_else(|| shown.fix.clone());
             let what = what.unwrap_or_else(|| shown.reason.clone());
@@ -337,6 +319,30 @@ impl Scene {
         self.push(block(agent, BlockKind::Notice, text, false));
     }
 
+    /// A refusal as the engine shows it.
+    fn refused_view(&mut self, view: &View) {
+        let View::Refused {
+            agent,
+            site,
+            reason,
+            fix,
+            head,
+            parts,
+            ..
+        } = view
+        else {
+            return;
+        };
+        let shown = Refusal {
+            site: site.name().to_owned(),
+            reason: reason.clone(),
+            fix: fix.clone(),
+            head: (head.as_ref()).map(|(tool, subject)| format!("{}({subject})", title(tool))),
+            parts: parts.clone(),
+        };
+        self.refused(*agent, *site, shown);
+    }
+
     /// Apply one change from the engine.
     pub fn apply(&mut self, view: &View) {
         match view {
@@ -355,6 +361,7 @@ impl Scene {
                 retired: false,
                 mail: 0,
             }),
+            View::Owes { agent, what } => self.owes_now(*agent, what.as_deref()),
             View::Mode(mode) => self.confirm = *mode == writfold_harness::event::Mode::Confirm,
             View::Usage { agent, tokens } => self.usage(*agent, *tokens),
             View::MailQueued { .. }
@@ -380,25 +387,7 @@ impl Scene {
                 status,
                 trailer,
             } => self.finished(*call, *status, trailer),
-            View::Refused {
-                agent,
-                site,
-                reason,
-                fix,
-                head,
-                parts,
-                ..
-            } => {
-                let shown = Refusal {
-                    site: site.name().to_owned(),
-                    reason: reason.clone(),
-                    fix: fix.clone(),
-                    head: (head.as_ref())
-                        .map(|(tool, subject)| format!("{}({subject})", title(tool))),
-                    parts: parts.clone(),
-                };
-                self.refused(*agent, *site, shown);
-            }
+            View::Refused { .. } => self.refused_view(view),
             View::Notice { agent, text } => {
                 self.push(block(*agent, BlockKind::Notice, text.clone(), false));
             }

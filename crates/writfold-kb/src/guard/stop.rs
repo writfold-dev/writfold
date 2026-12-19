@@ -42,6 +42,25 @@ pub struct Blocked {
     pub stderr: String,
 }
 
+/// What an enforced stop rule still finds unmet right now: its refusal's
+/// text, or `None`. Read only: no block is spent and nothing is drafted,
+/// so a host may ask after every call what the stop would owe.
+pub fn unmet(ws: &Workspace, cwd: &Path, now: i64, found: &[Rule]) -> Option<String> {
+    let rules: Vec<&Rule> = found
+        .iter()
+        .filter(|r| r.event == Event::Stop && r.block.is_some() && r.mode == Mode::Enforce)
+        .collect();
+    if rules.is_empty() {
+        return None;
+    }
+    let (evaluated, read) = require::evaluate_read(ws, cwd, now, &rules);
+    rules.iter().zip(evaluated).find_map(|(rule, owed)| {
+        let owed = owed?;
+        let facts: Vec<Fact> = owed.iter().map(|o| o.fact).collect();
+        (!all_met(&facts)).then(|| refused(rule, &owed, "", None, Some(&read)))
+    })
+}
+
 /// The reason to block the end of this turn, or `None`.
 pub fn blocks(
     ws: &Workspace,
