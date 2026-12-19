@@ -295,7 +295,7 @@ Each slice is one PR. Proofs come before any wiring.
 | 3 | Offline crawler | `apps/writfold-crawl` with seeds, `--world`, `--offline`, store writes, `report.json` and exits. A `rings.rs` row. End-to-end tests on a fixed world. | [x] #634 |
 | 4 | The KB reads the record | `observe --snapshot` and `cite make` on a file with a record take source, locator and time from it and print the pair. The recipe loses its `awk`. | [x] #635, and #640 for the one TOML reader |
 | 5 | HTTP | The `ureq` adapter, the allowlist, robots and caps. Tests against a local server. The closure check for `writfold`. | [x] #646, and #647 for the https tests |
-| 6 | Release | A second static asset with its checksum. | [x] this slice |
+| 6 | Release | A second static asset with its checksum. | [x] #651 |
 
 Not planned: following links. It needs a frontier, admission and budgets,
 with the laws the earlier RFC named (`rejected_has_first_reason`,
@@ -328,7 +328,7 @@ the crawler is deleting one application.
 | 3 | Does the crawler read lifetimes from the KB's `.writfold/sources/`, or state them in its config? | In its config, in the same grammar. The crawler never reads a KB. Revisit if the two drift in practice. | [x] #634 |
 | 4 | Does the recipe test run the real crawler? | No. An application's tests cannot build another application. Keep the stub as a test double and parse its record with the shared type, so it cannot drift. The real crawler has its own end-to-end test. | [x] #635, and #640 for the one TOML reader |
 | 5 | One version and tag for both binaries? | Yes. `writfold-crawl` ships as a second asset of the same release. | [x] #646, and #647 for the https tests |
-| 6 | What do we tell the people who asked for a `crawl/1` tool (#408)? Owner question. | Writfold ships its own crawler and does not implement `crawl/1`. Any tool's store can still be attached and cited with the recipe. | [x] this slice |
+| 6 | What do we tell the people who asked for a `crawl/1` tool (#408)? Owner question. | Writfold ships its own crawler and does not implement `crawl/1`. Any tool's store can still be attached and cited with the recipe. | [x] #651 |
 
 ## Decision log
 
