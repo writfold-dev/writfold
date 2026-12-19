@@ -176,6 +176,7 @@ fn request(verb: &str, sub: &clap::ArgMatches, cwd: PathBuf) -> Result<Request, 
         json: common.json,
         now: None,
         probe: writfold_kb::write::no_probe,
+        contain: Default::default(),
     })
 }
 

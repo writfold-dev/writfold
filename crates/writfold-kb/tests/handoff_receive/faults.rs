@@ -45,6 +45,7 @@ fn child() -> TestResult {
         json: false,
         now: Some(super::support::NOW),
         probe: stop,
+        contain: Default::default(),
     };
     println!("{}", writfold_kb::run(&req)?.text);
     Ok(())

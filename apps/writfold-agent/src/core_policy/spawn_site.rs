@@ -80,6 +80,7 @@ impl CorePolicy {
             json: false,
             now: self.clock,
             probe: writfold_kb::write::no_probe,
+            contain: Default::default(),
         };
         match writfold_kb::run(&request) {
             Ok(out) if out.exit == 0 => invocation_of(&out.text),

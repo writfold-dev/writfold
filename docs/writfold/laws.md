@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=316 declared_out=261 remainder=0 of 577`
+`LAW_COVERAGE judged=317 declared_out=261 remainder=0 of 578`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -3070,6 +3070,72 @@ clean_needs_complete (changes : List Landed) (complete write : Bool) (h : attrib
 
 - Implemented by: `native.run.attribute`
 - Caught by: `run-law-gap-clean`
+
+### `Calculus.Run.agent_never_open`
+
+The agent's door never starts a command uncontained.
+
+```lean
+agent_never_open (available declared network approved : Bool) : gatePlan .agent available declared network approved ≠ .open
+```
+
+- Implemented by: `native.run.gate_plan`
+- Caught by: `run-law-agent-opens`
+
+### `Calculus.Run.open_only_for_the_command_line`
+
+A command starts uncontained only through the command line, and only when the gate declares no outputs or containment is not available.
+
+```lean
+open_only_for_the_command_line (door : Door) (available declared network approved : Bool) (h : gatePlan door available declared network approved = .open) : door = .cli ∧ (declared = false ∨ available = false)
+```
+
+- Implemented by: `native.run.gate_plan`
+- Caught by: `run-law-agent-opens`, `run-law-cli-stays-open`
+
+### `Calculus.Run.contained_needs_cover`
+
+A contained command has declared outputs and containment that works.
+
+```lean
+contained_needs_cover (door : Door) (available declared network approved : Bool) (n : Bool) (h : gatePlan door available declared network approved = .contained n) : declared = true ∧ available = true ∧ n = network
+```
+
+- Implemented by: `native.run.gate_plan`
+- Caught by: `run-law-cli-ignores-cover`
+
+### `Calculus.Run.network_needs_approval`
+
+The network is on only when the gate declares it, and, through the agent's door, the operator approved it.
+
+```lean
+network_needs_approval (door : Door) (available declared network approved : Bool) (h : gatePlan door available declared network approved = .contained true) : network = true ∧ (door = .cli ∨ approved = true)
+```
+
+- Implemented by: `native.run.gate_plan`
+- Caught by: `run-law-network-unapproved`
+
+### `Calculus.Run.refused_only_for_the_agent`
+
+A refusal is the agent's door.
+
+```lean
+refused_only_for_the_agent (door : Door) (available declared network approved : Bool) (w : Shut) (h : gatePlan door available declared network approved = .refused w) : door = .agent
+```
+
+- Implemented by: `native.run.gate_plan`
+- Caught by: `run-law-cli-refuses`
+
+### `Calculus.Run.command_line_contains_when_it_can`
+
+The command line contains whenever it can.
+
+```lean
+command_line_contains_when_it_can (available declared network approved : Bool) (hd : declared = true) (ha : available = true) : gatePlan .cli available declared network approved = .contained network
+```
+
+- Implemented by: `native.run.gate_plan`
+- Caught by: `run-law-cli-stays-open`
 
 ### `Calculus.Run.run_never_credits`
 
@@ -7923,6 +7989,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.run.admit` | `Calculus.Run.admit` | `Writfold.Core.Conform.run_admit_implements` |
 | `native.run.attribute` | `Calculus.Run.attribution` | `Writfold.Core.Conform.attribute_implements` |
 | `native.run.credits` | `Calculus.Run.credits` | `Writfold.Core.Conform.credits_implements` |
+| `native.run.gate_plan` | `Calculus.Run.gatePlan` | `Writfold.Core.Conform.gate_plan_implements` |
 | `native.splice.batch.apply_all` | `Calculus.Splice.applyAll` | `Writfold.Core.Conform.apply_all_implements` |
 | `native.splice.batch.create` | `Calculus.Splice.create` | `Writfold.Core.Conform.create_implements` |
 | `native.turn.step` | `Calculus.Turn.step` | `Writfold.Core.Conform.step_implements` |

@@ -218,4 +218,6 @@ pub struct Request {
     /// Called after each step of the write protocol; fault tests stop the
     /// process there. Production passes [`write::no_probe`].
     pub probe: write::Probe,
+    /// Who starts a gate's command and what that door allows (#456).
+    pub contain: crate::gate::contain::Contain,
 }

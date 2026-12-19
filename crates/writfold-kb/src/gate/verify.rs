@@ -92,7 +92,9 @@ pub(super) fn verify(
         .strip_prefix(&ws.root)
         .map_or_else(|_| path.display().to_string(), |p| p.display().to_string());
     let moved = record_moved(ws, tool, &r, now);
-    let (status, mut text, flag) = check(ws, &git, &git_dir, &r, (&run, stem), now)?;
+    let how = super::contain::decide(request, r.cover.as_ref(), &r.gate)?;
+    let starting = (how, &request.contain.tools);
+    let (status, mut text, flag) = check(ws, &git, &git_dir, &r, (&run, stem), (now, starting))?;
     let (status, flag) = match (moved, status) {
         (Some(note), "agree") => {
             text.push_str(&format!("; {note}"));
@@ -199,7 +201,7 @@ fn check(
     git_dir: &Path,
     r: &Receipt,
     (run, stem): (&str, &str),
-    now: i64,
+    (now, starting): (i64, Starting<'_>),
 ) -> Result<Checked> {
     let unverifiable = |why: String| Ok(("unverifiable", why, Some("unverifiable")));
     if r.class == super::def::RUN_RECORD {
@@ -230,7 +232,7 @@ fn check(
     );
     let tree = std::env::temp_dir().join(unique);
     gate_worktree_add(git, git_dir, &tree, &commit, budgets()?, &CANCELLED)?;
-    let outcome = rerun(ws, git, &tree, r, run, stem, now);
+    let outcome = rerun(ws, git, &tree, r, (run, stem), (now, starting));
     let removed = gate_worktree_remove(git, git_dir, &tree, budgets()?, &CANCELLED);
     if removed.is_err() {
         #[expect(
@@ -256,14 +258,33 @@ fn check(
     })
 }
 
+/// How the rerun starts and the tool roots it is given.
+type Starting<'a> = (super::contain::How, &'a writfold_runtime::contain::Tools);
+
+/// The sandbox's guard, when the receipt's command runs contained.
+fn guard_of<'a>(
+    ws: &'a Workspace,
+    r: &'a Receipt,
+    (how, tools): Starting<'a>,
+) -> Option<super::contain::Guard<'a>> {
+    match (how, r.cover.as_ref()) {
+        (super::contain::How::Contained { network }, Some(cover)) => Some(super::contain::Guard {
+            kb: &ws.root,
+            tools,
+            cover,
+            network,
+        }),
+        _ => None,
+    }
+}
+
 fn rerun(
     ws: &Workspace,
     git: &GitExecutable<'_>,
     tree: &Path,
     r: &Receipt,
-    run: &str,
-    stem: &str,
-    now: i64,
+    (run, stem): (&str, &str),
+    (now, starting): (i64, Starting<'_>),
 ) -> Result<(Outcome, String, u64, bool)> {
     let linked = crate::workspace::find_repo(tree)?
         .ok_or_else(|| KbError::Refused("the verification worktree is not a work tree".into()))?;
@@ -307,7 +328,7 @@ fn rerun(
         &r.workdir,
         r.timeout_seconds,
         tree,
-        &places,
+        (&places, guard_of(ws, r, starting).as_ref()),
     );
     std::fs::write(local.join("stdout.tail"), &e.stdout.bytes)?;
     std::fs::write(local.join("stderr.tail"), &e.stderr.bytes)?;

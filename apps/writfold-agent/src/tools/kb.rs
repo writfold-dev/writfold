@@ -42,6 +42,11 @@ pub struct Kb {
     /// The agents' own trees: a child's verbs run with its tree as their
     /// working directory, against the session's KB (#526).
     pub trees: crate::trees::Trees,
+    /// The tool roots a gate's contained command is given (#456), as `run`'s.
+    pub roots: crate::roots::Roots,
+    /// Calls whose network the operator approved for a gate that declares
+    /// it: each is spent by the run it clears.
+    pub approvals: std::sync::Arc<std::sync::Mutex<std::collections::BTreeSet<u64>>>,
 }
 
 /// The coverage Core's own trailer states: `complete` is the whole of what
@@ -92,7 +97,11 @@ pub fn words(line: &str) -> Result<Vec<String>, String> {
 }
 
 impl Kb {
-    fn request(&self, line: &str, agent: writfold_harness::id::AgentId) -> Result<Request, String> {
+    fn request(
+        &self,
+        line: &str,
+        (agent, call): (writfold_harness::id::AgentId, u64),
+    ) -> Result<Request, String> {
         let cwd = self.trees.root(agent, &self.cwd)?;
         let args = words(line)?;
         let verb = args.first().map(String::as_str).unwrap_or("");
@@ -115,6 +124,15 @@ impl Kb {
             writfold_app::kb::args::Parsed::Help(text) => return Err(text.to_string()),
         };
         request.kb = Some(self.kb.clone());
+        // A gate's command through the agent is contained or not run (#456).
+        request.contain = writfold_kb::gate::contain::Contain {
+            door: writfold_core::native::run::Door::Agent,
+            tools: self.roots.tools(),
+            approved: self
+                .approvals
+                .lock()
+                .is_ok_and(|mut held| held.remove(&call)),
+        };
         Ok(request)
     }
 }
@@ -129,7 +147,7 @@ impl Tool for Kb {
     }
 
     fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
-        let request = match self.request(&call.subject, call.agent) {
+        let request = match self.request(&call.subject, (call.agent, call.id.0)) {
             Ok(request) => request,
             Err(why) => return failed(why),
         };

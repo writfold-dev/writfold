@@ -4,6 +4,7 @@ module
 public import Aeneas
 public import Extracted.WritfoldCore.Guard.Types
 public import Extracted.WritfoldCore.Handoff.Types
+public import Extracted.WritfoldCore.Native.Run.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -387,6 +388,15 @@ inductive native.receipt.Standing where
 inductive native.receipt.Kept where
 | Whole : native.receipt.Kept
 | Partial : Std.U64 → native.receipt.Kept
+
+/-- [writfold_core::native::run::Plan]
+    Source: 'crates/writfold-core/src/native/run.rs', lines 194:0-203:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.run.Plan where
+| Contained : Bool → native.run.Plan
+| Open : native.run.Plan
+| Refused : native.run.Shut → native.run.Plan
 
 /-- [writfold_core::pin::Pin]
     Source: 'crates/writfold-core/src/pin.rs', lines 30:0-40:1

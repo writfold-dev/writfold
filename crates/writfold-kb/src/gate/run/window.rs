@@ -71,6 +71,7 @@ pub(super) fn record(
         signal: None,
         timed_out: false,
         error: None,
+        contained: None,
         duration_ms: 0,
         stdout: empty(),
         stderr: empty(),

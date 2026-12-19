@@ -108,6 +108,8 @@ impl CorePolicy {
                 cwd: cwd.to_path_buf(),
                 session: id.clone(),
                 trees: trees.clone(),
+                roots: Default::default(),
+                approvals: Default::default(),
             },
         };
         Ok(CorePolicy {

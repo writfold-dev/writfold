@@ -172,6 +172,8 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
         cwd: at.cwd.clone(),
         session: policy.session.clone(),
         trees: policy.trees.clone(),
+        roots: tool_roots(at),
+        approvals: Default::default(),
     };
     let delivering = tools::Delivering {
         kb: at.kb.clone(),

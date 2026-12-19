@@ -736,6 +736,28 @@ theorem = "Writfold.Core.Conform.attribute_implements"
 laws = ["Calculus.Run.violation_survives_gap", "Calculus.Run.readonly_root_never_written", "Calculus.Run.clean_needs_complete"]
 
 [[link]]
+function = "native.run.gate_plan"
+implements = "Calculus.Run.gatePlan"
+theorem = "Writfold.Core.Conform.gate_plan_implements"
+laws = [
+  "Calculus.Run.agent_never_open", "Calculus.Run.open_only_for_the_command_line",
+  "Calculus.Run.contained_needs_cover", "Calculus.Run.network_needs_approval",
+  "Calculus.Run.refused_only_for_the_agent", "Calculus.Run.command_line_contains_when_it_can",
+]
+
+[[local]]
+type = "native.run.Door"
+why = "which door starts a gate's command, an input of run::gate_plan; doorOf preserves both"
+
+[[local]]
+type = "native.run.Shut"
+why = "why the agent's door refuses a gate command, shown with the refusal; shutOf preserves all three"
+
+[[local]]
+type = "native.run.Plan"
+why = "how a gate's command starts, acted on by the host and recorded as the receipt's `contained` flag; planOf keeps the network flag"
+
+[[link]]
 function = "native.run.credits"
 implements = "Calculus.Run.credits"
 theorem = "Writfold.Core.Conform.credits_implements"

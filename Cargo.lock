@@ -1284,6 +1284,7 @@ dependencies = [
  "writfold-harness",
  "writfold-harness-view",
  "writfold-kb",
+ "writfold-runtime",
 ]
 
 [[package]]

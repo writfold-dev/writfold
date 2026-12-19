@@ -31,6 +31,7 @@ fn request(kb: &Path, verb: DeliverVerb) -> Request {
         json: false,
         now: Some(NOW),
         probe: writfold_kb::write::no_probe,
+        contain: Default::default(),
     }
 }
 

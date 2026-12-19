@@ -39,6 +39,7 @@ pub fn check(
         json: false,
         now,
         probe: crate::write::no_probe,
+        contain: Default::default(),
     };
     let out = crate::run_as(&request, Some(session)).map_err(|e| e.to_string())?;
     Ok(Checked {

@@ -63,6 +63,7 @@ fn main() -> Result {
         json: false,
         now: None,
         probe: writfold_kb::write::no_probe,
+        contain: Default::default(),
     };
     let started = Instant::now();
     let status = writfold_kb::run(&request(Verb::IndexRebuild))?;

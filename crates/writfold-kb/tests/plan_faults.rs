@@ -62,6 +62,7 @@ fn request(kb: &Path, name: &str) -> Request {
         json: false,
         now: Some(NOW),
         probe: writfold_kb::write::no_probe,
+        contain: Default::default(),
     }
 }
 
