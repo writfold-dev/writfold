@@ -85,6 +85,14 @@ impl MockPolicy {
 }
 
 impl Policy for MockPolicy {
+    /// The first stop row not yet met, as its next step.
+    fn owes(&mut self, agent: AgentId) -> Option<Option<String>> {
+        Some(
+            self.unmet(Site::Stop, agent, None)
+                .map(|row| row.fix.to_owned()),
+        )
+    }
+
     fn consult(&mut self, asked: Asked<'_>) -> Verdict {
         let (site, agent, call) = (asked.site, asked.agent, asked.call);
         let named = call.map(|asked| format!("{} {}", asked.tool, asked.subject));
@@ -105,7 +113,11 @@ impl Policy for MockPolicy {
         match (site, named) {
             (Site::PostTool | Site::SubagentReturn, Some(name)) => {
                 // One word, so the trailer reads back (`Receipt::parse`).
-                let record = format!("ledger:{}", name.replace(' ', ":"));
+                // A question's words are not an id: its call is.
+                let record = match call {
+                    Some(asked) if asked.kind == Kind::Ask => format!("ledger:ask:{}", asked.id.0),
+                    _ => format!("ledger:{}", name.replace(' ', ":")),
+                };
                 self.recorded.push(name);
                 Verdict::recorded(&record)
             }

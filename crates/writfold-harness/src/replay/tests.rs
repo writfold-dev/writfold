@@ -55,7 +55,12 @@ fn replaying_the_journal_reproduces_the_commands() {
     let (again, commands) = replay(journal.events.clone());
     // Everything the run showed, in order, after the session's opening views.
     let replayed = views(&commands);
-    assert!(replayed.ends_with(&shown.iter().collect::<Vec<_>>()));
+    // What the host read of the policy after a call (`Owes`) is not the engine's.
+    let shown: Vec<&View> = shown
+        .iter()
+        .filter(|v| !matches!(v, View::Owes { .. }))
+        .collect();
+    assert!(replayed.ends_with(&shown));
     // Every dispatch the replay produces had its intent journaled.
     assert_eq!(dispatched(&commands), journal.intents);
     assert!(!journal.intents.is_empty());
@@ -175,7 +180,11 @@ fn a_batch_is_journaled_whole_and_replays_to_the_same_session() {
         .collect();
     assert_eq!(asked, [2], "the two reads are one journaled event");
     let (again, commands) = replay(journal.events.clone());
-    assert!(views(&commands).ends_with(&shown.iter().collect::<Vec<_>>()));
+    let shown: Vec<&View> = shown
+        .iter()
+        .filter(|v| !matches!(v, View::Owes { .. }))
+        .collect();
+    assert!(views(&commands).ends_with(&shown));
     assert_eq!(dispatched(&commands), journal.intents);
     assert_eq!(journal.intents.len(), 2);
     assert_eq!(again.applied(), engine.applied());

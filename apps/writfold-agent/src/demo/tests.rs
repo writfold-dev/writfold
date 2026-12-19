@@ -1,0 +1,175 @@
+//! The demo's pace, its holds and its answers.
+use super::pace::HOLD;
+use super::*;
+use writfold_harness::{bus::Sender, turn::Ended};
+
+/// Run the session until the reviewer's first call starts (where the
+/// terminal demo holds), push `event`, run on, and return every view.
+fn with_event_at_the_hold(event: impl FnOnce(AgentId) -> Event) -> Vec<View> {
+    let mut session = Session::start(false);
+    let mut seen = Vec::new();
+    let mut event = Some(event);
+    while let Some(views) = session.pump() {
+        let held = views
+            .iter()
+            .any(|view| matches!(view, View::CallStarted { agent, .. } if *agent != AgentId::MAIN));
+        seen.extend(views);
+        if held && let Some(make) = event.take() {
+            session.driver.push(make(AgentId(1)));
+        }
+    }
+    seen
+}
+
+/// The hold running out is only the operator not acting: the reviewer
+/// finishes its turn like any other, it is not "stopped: a result
+/// could not be recorded".
+#[test]
+fn a_hold_that_runs_out_does_not_stop_the_reviewer() {
+    let mut session = Session::start(false);
+    let mut waiting = VecDeque::new();
+    let mut clock = FrameClock::new(16);
+    let mut pace = Pace {
+        started: Instant::now(),
+        next_beat: Duration::ZERO,
+        hold: None,
+        skipped: Duration::ZERO,
+        spent: false,
+    };
+    let mut held = false;
+    for _ in 0..100_000 {
+        if pass(&mut session, &mut waiting, &mut clock, &mut pace) {
+            break;
+        }
+        held |= pace.hold.is_some();
+        // No waiting in a test: the wall clock jumps past a beat, and
+        // past the hold while one is on.
+        let jump = if pace.hold.is_some() { HOLD } else { PAUSE };
+        pace.started = pace.started.checked_sub(jump).unwrap_or(pace.started);
+    }
+    assert!(held, "the demo held once, with the reviewer at work");
+    let reviewer = session
+        .scene
+        .agents
+        .iter()
+        .find(|row| row.agent == AgentId(1));
+    let how = reviewer.and_then(|row| row.ended);
+    assert_eq!(how, Some(Ended::Settled), "{reviewer:?}");
+}
+
+/// The interactive demo's question and command are answered: the ask
+/// receipt reads complete, from the request, and its record is not the
+/// question's words.
+#[test]
+fn the_ask_receipt_is_clear_and_names_no_question() {
+    let mut session = Session::start(true);
+    let mut trailers = Vec::new();
+    let mut first = true;
+    while let Some(views) = session.pump() {
+        for view in &views {
+            match view {
+                View::Asked {
+                    request, question, ..
+                } if question.is_some() => {
+                    session.driver.push(Event::OperatorChose {
+                        request: *request,
+                        choice: writfold_harness::question::Choice::Picks(vec![1]),
+                    });
+                }
+                View::Asked { request, .. } => {
+                    session.driver.push(Event::OperatorAnswer {
+                        request: *request,
+                        answer: writfold_harness::event::Answer::Once,
+                        words: 0,
+                        said: None,
+                    });
+                }
+                View::CallFinished { trailer, .. } => trailers.push(trailer.clone()),
+                _ => {}
+            }
+        }
+        first = false;
+    }
+    assert!(!first);
+    let ask = trailers.iter().find(|t| t.contains("operator:ask#"));
+    assert!(ask.is_some(), "{trailers:?}");
+    let ask = ask.map_or("", String::as_str);
+    assert!(ask.contains("coverage=complete"), "{ask}");
+    assert!(!ask.contains("Which"), "{ask}");
+}
+
+/// After each settled call the session reads again what the policy
+/// says is owed: the gate is owed from the first, and is not once the
+/// gate was recorded.
+#[test]
+fn what_is_owed_is_read_again_after_each_settled_call() {
+    let mut session = Session::start(false);
+    let mut owes = Vec::new();
+    while let Some(views) = session.pump() {
+        for view in views {
+            if let View::Owes { agent, what } = view
+                && agent == AgentId::MAIN
+            {
+                owes.push(what);
+            }
+        }
+    }
+    assert_eq!(owes.first(), Some(&Some("kb gate run unit".to_owned())));
+    assert_eq!(owes.last(), Some(&None));
+}
+
+#[test]
+fn mail_to_the_reviewer_is_queued_and_then_delivered() {
+    let views = with_event_at_the_hold(|to| Event::OperatorMail {
+        to,
+        text: "also check TIMEOUT_MS=-1".into(),
+    });
+    let mail: Vec<&View> = views
+        .iter()
+        .filter(|view| {
+            matches!(
+                view,
+                View::MailQueued { .. } | View::MailDelivered { .. } | View::MailBounced { .. }
+            )
+        })
+        .collect();
+    assert!(
+        matches!(
+            mail.first(),
+            Some(View::MailQueued {
+                from: Sender::Operator,
+                to: AgentId(1),
+                ..
+            })
+        ),
+        "{mail:?}"
+    );
+    assert!(
+        matches!(mail.last(), Some(View::MailDelivered { .. })),
+        "{mail:?}"
+    );
+    assert_eq!(
+        mail.len(),
+        2,
+        "queued, then delivered with its next request: {mail:?}"
+    );
+}
+
+#[test]
+fn a_stopped_reviewer_ends_interrupted_and_the_session_goes_on() {
+    let views = with_event_at_the_hold(|agent| Event::Interrupt { agent });
+    assert!(views.iter().any(|view| matches!(
+        view,
+        View::TurnEnded {
+            agent: AgentId(1),
+            how: Ended::Interrupted
+        }
+    )));
+    assert!(views.iter().any(|view| matches!(
+        view,
+        View::TurnEnded {
+            agent: AgentId::MAIN,
+            ..
+        }
+    )));
+}

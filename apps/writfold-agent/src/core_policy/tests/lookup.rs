@@ -101,3 +101,68 @@ fn a_prompt_with_nothing_to_look_up_injects_nothing() -> TestResult {
     assert!(out.injected.iter().all(|row| row.source != "prompt-lookup"));
     Ok(())
 }
+
+/// What the footer shows is what Core says is owed, read again after a
+/// call settles: the same next step the stop site names, spending no
+/// block; a call that settled but met nothing leaves it owed, and a rule
+/// that is met stops being owed.
+#[test]
+fn owes_reads_what_the_stop_would_name_and_spends_nothing() -> TestResult {
+    let at = kb("owes")?;
+    std::fs::write(at.join(".writfold/guards/ask-first.toml"), ASK_FIRST)?;
+    let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
+    for _ in 0..5 {
+        assert_eq!(
+            policy.owes(AgentId::MAIN),
+            Some(Some("writfold kb find".to_owned()))
+        );
+    }
+    // The stop, after five readings, says what a stop that was never
+    // preceded by one says: asking spent nothing.
+    let stopped = stop(&mut policy);
+    assert_eq!(stopped.fix.as_deref(), Some("writfold kb find"));
+    let fresh_at = kb("owes-fresh")?;
+    std::fs::write(fresh_at.join(".writfold/guards/ask-first.toml"), ASK_FIRST)?;
+    let mut fresh = CorePolicy::open(&fresh_at, &fresh_at, "s1", None)?;
+    let first = stop(&mut fresh);
+    assert_eq!(
+        stopped.reason.replace(at.to_str().unwrap_or(""), ""),
+        first.reason.replace(fresh_at.to_str().unwrap_or(""), "")
+    );
+    // A call settled and exited 0, but it was not what the rule requires.
+    let call = Call {
+        id: writfold_harness::id::CallId(1),
+        agent: AgentId::MAIN,
+        tool: "read".into(),
+        kind: Kind::Read,
+        subject: "src/a.rs".into(),
+        args: String::new(),
+    };
+    let outcome = Outcome {
+        status: Status::Ok,
+        text: "ok".into(),
+        receipt: writfold_harness::tool::Receipt {
+            record: None,
+            source: None,
+            coverage: writfold_harness::tool::Coverage::Whole,
+            lines: None,
+        },
+    };
+    policy.consult(Asked {
+        site: Site::PostTool,
+        agent: AgentId::MAIN,
+        call: Some(&call),
+        outcome: Some(&outcome),
+        said: None,
+    });
+    assert_eq!(
+        policy.owes(AgentId::MAIN),
+        Some(Some("writfold kb find".to_owned())),
+        "a settled call that met nothing leaves the step owed"
+    );
+    // The rule is met by a find the host records.
+    policy.lookup = 3;
+    submit(&mut policy, "tell me about harbor-api");
+    assert_eq!(policy.owes(AgentId::MAIN), Some(None));
+    Ok(())
+}

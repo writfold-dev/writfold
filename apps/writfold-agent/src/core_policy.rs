@@ -355,6 +355,16 @@ fn event_input(
 }
 
 impl Policy for CorePolicy {
+    /// What the stop rules find unmet now, as the stop site would say it
+    /// (its next step), read only: no block is spent, no draft written.
+    fn owes(&mut self, _agent: writfold_harness::id::AgentId) -> Option<Option<String>> {
+        self.pinned().ok()?;
+        let unmet = writfold_kb::guard::stop_owes(&self.ws, &self.cwd, self.now());
+        Some(unmet.map(|reason| {
+            refusal::said_next(&reason).unwrap_or_else(|| refusal::enforced(&reason))
+        }))
+    }
+
     fn consult(&mut self, asked: Asked<'_>) -> Verdict {
         let started = Instant::now();
         let verdict = match self.pinned() {

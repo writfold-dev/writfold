@@ -256,6 +256,15 @@ impl Scene {
         }
     }
 
+    /// What the policy says the stop owes now, read after a call settled:
+    /// replaces what the last refused stop said.
+    fn owes_now(&mut self, agent: AgentId, what: Option<&str>) {
+        self.owed.retain(|(who, _)| *who != agent);
+        if let Some(what) = what {
+            self.owed.push((agent, what.to_owned()));
+        }
+    }
+
     /// A refusal: a stop's is what the turn still owes.
     fn refused(&mut self, agent: AgentId, site: Site, shown: Refusal) {
         if site == Site::Stop {
@@ -310,6 +319,30 @@ impl Scene {
         self.push(block(agent, BlockKind::Notice, text, false));
     }
 
+    /// A refusal as the engine shows it.
+    fn refused_view(&mut self, view: &View) {
+        let View::Refused {
+            agent,
+            site,
+            reason,
+            fix,
+            head,
+            parts,
+            ..
+        } = view
+        else {
+            return;
+        };
+        let shown = Refusal {
+            site: site.name().to_owned(),
+            reason: reason.clone(),
+            fix: fix.clone(),
+            head: (head.as_ref()).map(|(tool, subject)| format!("{}({subject})", title(tool))),
+            parts: parts.clone(),
+        };
+        self.refused(*agent, *site, shown);
+    }
+
     /// Apply one change from the engine.
     pub fn apply(&mut self, view: &View) {
         match view {
@@ -328,6 +361,7 @@ impl Scene {
                 retired: false,
                 mail: 0,
             }),
+            View::Owes { agent, what } => self.owes_now(*agent, what.as_deref()),
             View::Mode(mode) => self.confirm = *mode == writfold_harness::event::Mode::Confirm,
             View::Usage { agent, tokens } => self.usage(*agent, *tokens),
             View::MailQueued { .. }
@@ -353,25 +387,7 @@ impl Scene {
                 status,
                 trailer,
             } => self.finished(*call, *status, trailer),
-            View::Refused {
-                agent,
-                site,
-                reason,
-                fix,
-                head,
-                parts,
-                ..
-            } => {
-                let shown = Refusal {
-                    site: site.name().to_owned(),
-                    reason: reason.clone(),
-                    fix: fix.clone(),
-                    head: (head.as_ref())
-                        .map(|(tool, subject)| format!("{}({subject})", title(tool))),
-                    parts: parts.clone(),
-                };
-                self.refused(*agent, *site, shown);
-            }
+            View::Refused { .. } => self.refused_view(view),
             View::Notice { agent, text } => {
                 self.push(block(*agent, BlockKind::Notice, text.clone(), false));
             }

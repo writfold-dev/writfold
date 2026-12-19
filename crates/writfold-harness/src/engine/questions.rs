@@ -16,7 +16,7 @@ use crate::{
     event::{Closure, Command, View},
     id::{Consult, RequestId},
     question::{Choice, Question},
-    tool::{Call, Status},
+    tool::{Call, Coverage, Status},
 };
 use writfold_core::native::asked;
 use writfold_core::{
@@ -92,7 +92,15 @@ impl Engine {
             return;
         };
         let text = question.result(choice, request.0);
-        self.returned(open.call.id, super::agents::report(Status::Ok, text), out);
+        let mut outcome = super::agents::report(Status::Ok, text);
+        // The operator's answer is the whole of what the call asked; a
+        // dismissal answers nothing, so its coverage stays unknown. The
+        // source is the request, not the question's words.
+        outcome.receipt.source = Some(format!("operator:ask#{}", request.0));
+        if *choice != Choice::Dismissed {
+            outcome.receipt.coverage = Coverage::Whole;
+        }
+        self.returned(open.call.id, outcome, out);
     }
 }
 

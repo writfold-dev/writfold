@@ -314,6 +314,12 @@ pub enum View {
         /// The question, when the request is an `ask` call's.
         question: Option<crate::question::Question>,
     },
+    /// What the policy says the stop would owe now, read after a call
+    /// settled; none when nothing is owed.
+    Owes {
+        agent: AgentId,
+        what: Option<String>,
+    },
     /// The mode in force: shown when it is not auto.
     Mode(Mode),
     /// A request to the operator is closed.

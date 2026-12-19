@@ -9,7 +9,7 @@ use crate::id::{AgentId, RequestId};
 use crate::question::{Choice, Question};
 use crate::replay;
 use crate::site::{Site, Verdict};
-use crate::tool::{Kind, Status};
+use crate::tool::{Coverage, Kind, Status};
 use writfold_core::guard::Decision;
 
 const MAIN: AgentId = AgentId::MAIN;
@@ -255,4 +255,50 @@ fn a_resume_asks_nothing_again() {
     }
     assert!(!after.iter().any(|c| matches!(c, Command::Ask { .. })));
     assert!(engine.waiting().is_empty());
+}
+
+/// The receipt of an answer says what it is: the operator's answer, whole,
+/// with the request as its source, not a question's words.
+#[test]
+fn the_receipt_of_an_answer_is_complete_and_names_the_request() {
+    let mut engine = started();
+    asked(&mut engine, &question(false, true));
+    let out = engine.step(Event::OperatorChose {
+        request: RequestId(1),
+        choice: Choice::Picks(vec![2]),
+    });
+    let given = released(&mut engine, &out);
+    let receipt = given.iter().find_map(|item| match item {
+        Released::Result { outcome, .. } => Some(outcome.receipt.clone()),
+        _ => None,
+    });
+    assert_eq!(receipt.as_ref().map(|r| r.coverage), Some(Coverage::Whole));
+
+    assert_eq!(
+        receipt.and_then(|r| r.source).as_deref(),
+        Some("operator:ask#1")
+    );
+}
+
+#[test]
+fn a_dismissed_question_is_not_called_complete() {
+    let mut engine = started();
+    asked(&mut engine, &question(false, true));
+    let out = engine.step(Event::OperatorChose {
+        request: RequestId(1),
+        choice: Choice::Dismissed,
+    });
+    let given = released(&mut engine, &out);
+    let receipt = given.iter().find_map(|item| match item {
+        Released::Result { outcome, .. } => Some(outcome.receipt.clone()),
+        _ => None,
+    });
+    assert_eq!(
+        receipt.as_ref().map(|r| r.coverage),
+        Some(Coverage::Unknown)
+    );
+    assert_eq!(
+        receipt.and_then(|r| r.source).as_deref(),
+        Some("operator:ask#1")
+    );
 }

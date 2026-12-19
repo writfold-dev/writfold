@@ -165,6 +165,16 @@ pub fn render(sited: site::Sited) -> HookOutput {
     }
 }
 
+/// What the stop rules find unmet now, read only (see [`stop::unmet`]).
+pub fn stop_owes(ws: &Workspace, cwd: &Path, now: i64) -> Option<String> {
+    let dirs = rules::dirs(&ws.root, cwd);
+    if dirs.is_empty() {
+        return None;
+    }
+    let (found, _) = rules::read(&dirs);
+    stop::unmet(ws, cwd, now, &found)
+}
+
 /// The Stop nudge: when a `stop` rule exists and its requirements are not
 /// all met, add context once per session (or, with `repeat = "turn"`,
 /// once per user turn). Called after the Stop draft is

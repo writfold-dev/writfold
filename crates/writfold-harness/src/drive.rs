@@ -108,6 +108,44 @@ impl Driver {
         self.push(Event::Cut { agent, cut });
     }
 
+    /// Ask the policy at a site, and queue its verdict. After a call
+    /// settled, read again what Core says is owed (a view, never a guess).
+    fn consulted(
+        &mut self,
+        (site, agent, call, outcome, said): (
+            crate::site::Site,
+            crate::id::AgentId,
+            Option<&crate::tool::Call>,
+            Option<&crate::tool::Outcome>,
+            Option<&str>,
+        ),
+        consult: crate::id::Consult,
+        ports: &mut Ports<'_>,
+        shown: &mut Vec<View>,
+    ) {
+        let verdict = ports.policy.consult(Asked {
+            site,
+            agent,
+            call,
+            outcome,
+            said,
+        });
+        let settles = matches!(
+            site,
+            crate::site::Site::PostTool | crate::site::Site::SubagentReturn
+        );
+        if settles && let Some(what) = ports.policy.owes(agent) {
+            shown.push(View::Owes { agent, what });
+        }
+        self.push(Event::Verdict {
+            agent,
+            site,
+            consult,
+            call: call.map(|asked| asked.id),
+            verdict,
+        });
+    }
+
     fn carry_out(&mut self, command: Command, ports: &mut Ports<'_>, shown: &mut Vec<View>) {
         match command {
             Command::Show(view) => shown.push(view),
@@ -120,20 +158,9 @@ impl Driver {
                 said,
                 ..
             } => {
-                let verdict = ports.policy.consult(Asked {
-                    site,
-                    agent,
-                    call: call.as_ref(),
-                    outcome: outcome.as_ref(),
-                    said: said.as_deref(),
-                });
-                self.push(Event::Verdict {
-                    agent,
-                    site,
-                    consult,
-                    call: call.map(|asked| asked.id),
-                    verdict,
-                });
+                let said = said.as_deref();
+                let asked = (site, agent, call.as_ref(), outcome.as_ref(), said);
+                self.consulted(asked, consult, ports, shown);
             }
             Command::Cut { agent, keep, owed } => self.cut(agent, (keep, owed), ports),
             Command::Request { agent, released } => {

@@ -44,6 +44,9 @@ const BEAT: Duration = Duration::from_millis(24);
 /// How long a call, a refusal or a result stays before the next step.
 const PAUSE: Duration = Duration::from_millis(420);
 
+mod pace;
+use pace::{ARM, Pace};
+
 /// A session over the mocks.
 struct Session {
     engine: Engine,
@@ -156,7 +159,7 @@ fn pass(
 ) -> bool {
     let begun = Instant::now();
     for _ in 0..PASS_EVENTS {
-        let now = pace.now();
+        let mut now = pace.now();
         if now < pace.next_beat || begun.elapsed() >= PASS_TIME {
             return false;
         }
@@ -164,6 +167,9 @@ fn pass(
             if pace.holding() {
                 return false;
             }
+            // The hold just ended: its time is not the engine's, so no
+            // deadline passed while the operator did nothing.
+            now = pace.now();
             let now_ms = u64::try_from(now.as_millis()).unwrap_or(u64::MAX);
             // Time enters the engine as an event through the driver's queue,
             // like everything else, so what a tick causes is carried out.
@@ -190,70 +196,9 @@ fn pass(
     false
 }
 
-/// The canned stream's pace.
-struct Pace {
-    started: Instant,
-    next_beat: Duration,
-    /// When (on the wall clock) the session began waiting here, with the
-    /// reviewer at work, for the operator to mail or stop it: the one place
-    /// the demo lets a key reach an agent that is still running.
-    hold: Option<Duration>,
-    /// Wall time spent holding: the engine's clock does not run during it,
-    /// so no deadline passes while the operator reads.
-    skipped: Duration,
-    /// The session held once already: it holds at the first call only.
-    spent: bool,
-}
-
-impl Pace {
-    /// The engine's time: the wall clock without the time held.
-    fn now(&self) -> Duration {
-        self.started.elapsed().saturating_sub(self.skipped)
-    }
-
-    /// Whether the engine waits for the operator now; past the limit the
-    /// hold is over for good.
-    fn holding(&mut self) -> bool {
-        match self.hold {
-            Some(began) if self.started.elapsed() < began.saturating_add(HOLD) => true,
-            Some(_) => {
-                self.release();
-                false
-            }
-            None => false,
-        }
-    }
-
-    /// How much of the hold is left, while holding.
-    fn hold_left(&self) -> Option<Duration> {
-        let began = self.hold?;
-        Some(
-            began
-                .saturating_add(HOLD)
-                .saturating_sub(self.started.elapsed()),
-        )
-    }
-
-    /// The operator acted: the engine's clock goes on from where it was.
-    fn release(&mut self) {
-        if let Some(began) = self.hold.take() {
-            let held = self.started.elapsed().saturating_sub(began);
-            self.skipped = self.skipped.saturating_add(held);
-        }
-    }
-}
-
-/// How often a quiet demo looks again while a box waits to be armed.
-const ARM: Duration = Duration::from_millis(100);
-
-/// How long the demo waits for the operator while the reviewer is at work.
-const HOLD: Duration = Duration::from_secs(25);
-
 /// What the main agent is doing, for the footer.
 fn doing(scene: &Scene) -> String {
-    (scene.agents.iter())
-        .find(|row| row.agent == AgentId::MAIN)
-        .map_or_else(|| "starting".to_owned(), |row| row.status.clone())
+    scene.doing(AgentId::MAIN)
 }
 
 /// A prompt typed into the demo is shown, not sent: its model is scripted.
@@ -354,81 +299,4 @@ pub fn play() -> io::Result<()> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use writfold_harness::{bus::Sender, turn::Ended};
-
-    /// Run the session until the reviewer's first call starts (where the
-    /// terminal demo holds), push `event`, run on, and return every view.
-    fn with_event_at_the_hold(event: impl FnOnce(AgentId) -> Event) -> Vec<View> {
-        let mut session = Session::start(false);
-        let mut seen = Vec::new();
-        let mut event = Some(event);
-        while let Some(views) = session.pump() {
-            let held = views.iter().any(
-                |view| matches!(view, View::CallStarted { agent, .. } if *agent != AgentId::MAIN),
-            );
-            seen.extend(views);
-            if held && let Some(make) = event.take() {
-                session.driver.push(make(AgentId(1)));
-            }
-        }
-        seen
-    }
-
-    #[test]
-    fn mail_to_the_reviewer_is_queued_and_then_delivered() {
-        let views = with_event_at_the_hold(|to| Event::OperatorMail {
-            to,
-            text: "also check TIMEOUT_MS=-1".into(),
-        });
-        let mail: Vec<&View> = views
-            .iter()
-            .filter(|view| {
-                matches!(
-                    view,
-                    View::MailQueued { .. } | View::MailDelivered { .. } | View::MailBounced { .. }
-                )
-            })
-            .collect();
-        assert!(
-            matches!(
-                mail.first(),
-                Some(View::MailQueued {
-                    from: Sender::Operator,
-                    to: AgentId(1),
-                    ..
-                })
-            ),
-            "{mail:?}"
-        );
-        assert!(
-            matches!(mail.last(), Some(View::MailDelivered { .. })),
-            "{mail:?}"
-        );
-        assert_eq!(
-            mail.len(),
-            2,
-            "queued, then delivered with its next request: {mail:?}"
-        );
-    }
-
-    #[test]
-    fn a_stopped_reviewer_ends_interrupted_and_the_session_goes_on() {
-        let views = with_event_at_the_hold(|agent| Event::Interrupt { agent });
-        assert!(views.iter().any(|view| matches!(
-            view,
-            View::TurnEnded {
-                agent: AgentId(1),
-                how: Ended::Interrupted
-            }
-        )));
-        assert!(views.iter().any(|view| matches!(
-            view,
-            View::TurnEnded {
-                agent: AgentId::MAIN,
-                ..
-            }
-        )));
-    }
-}
+mod tests;
