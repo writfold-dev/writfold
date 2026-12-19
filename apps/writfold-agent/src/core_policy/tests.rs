@@ -12,6 +12,7 @@ mod deliver;
 mod ends;
 mod lookup;
 mod request;
+mod skill_bytes;
 mod skills;
 mod starts;
 mod stops;

@@ -80,8 +80,31 @@ impl CorePolicy {
     /// file is credit for an edit any more (#457). A cut the model's
     /// adapter then refuses leaves the context but not the credit: the
     /// safe side.
-    pub(super) fn compacted(&self) -> Verdict {
+    ///
+    /// A skill row is put back as the current bytes: the skill is loaded
+    /// again as the host's own call, so its ledger line (with the digest of
+    /// those bytes) is written after the cut line. A skill that cannot be
+    /// loaded any more is dropped: its old text is not put back.
+    pub(super) fn compacted(&mut self) -> Verdict {
         self.seen.forget();
+        let ids: Vec<String> = (self.required.iter())
+            .filter_map(|row| row.source.strip_prefix("skill:").map(str::to_owned))
+            .collect();
+        for id in ids {
+            let template = Call {
+                net: false,
+                id: CallId(u64::MAX),
+                agent: writfold_harness::id::AgentId::MAIN,
+                tool: "skill".into(),
+                kind: Kind::Skill,
+                subject: id.clone(),
+                args: String::new(),
+            };
+            if self.host_load(0, &template, &id).is_err() {
+                self.required
+                    .retain(|row| row.source != format!("skill:{id}"));
+            }
+        }
         Verdict {
             injected: self.required.clone(),
             ..Verdict::pass()
@@ -133,9 +156,12 @@ impl CorePolicy {
             &rules,
             &self.skill.skills,
         );
-        let key = format!("{agent} {} {}", call.tool, call.subject);
-        let satisfied = self.satisfied.contains(&key);
         let ids = owed.clone().unwrap_or_default();
+        // The bytes the skills declare now are part of the key: a skill
+        // edited since the host loaded it is owed again.
+        let bytes: Vec<String> = ids.iter().map(|id| self.declared_digest(id)).collect();
+        let key = format!("{agent} {} {} {}", call.tool, call.subject, bytes.join(","));
+        let satisfied = self.satisfied.contains(&key);
         match prerequisite(Fact::Unmet, owed.is_some(), satisfied, ONCE) {
             Prereq::Pass | Prereq::Owed => None,
             how @ (Prereq::SatisfyThenRefuse | Prereq::SatisfyThenJudge) => {
@@ -162,6 +188,14 @@ impl CorePolicy {
                     _ => Prereqd::Judge(injected),
                 })
             }
+        }
+    }
+
+    /// The digest of a skill's declared bytes now (empty when unreadable).
+    fn declared_digest(&self, id: &str) -> String {
+        match writfold_kb::guard::skill_decl::declared(&self.ws.root, &self.cwd, id) {
+            writfold_kb::guard::skill_decl::Decl::Declared { digest, .. } => digest,
+            _ => String::new(),
         }
     }
 
@@ -212,7 +246,8 @@ impl CorePolicy {
         }
         let path = ledger::path(&self.ws, &self.session).ok_or("the KB is not under Git")?;
         let event = crate::site_event::of(self, agent, &load, Some(&done));
-        let line = ledger::line(&event, self.now(), super::VIA, &self.cwd);
+        let skill = crate::site_event::skill_digest(&load, Some(&done));
+        let line = ledger::line_with(&event, (self.now(), super::VIA, &self.cwd), skill);
         ledger::append(&path, &line).map_err(|why| format!("{}: {why}", path.display()))?;
         self.recorded = self.recorded.saturating_add(1);
         Ok(())
