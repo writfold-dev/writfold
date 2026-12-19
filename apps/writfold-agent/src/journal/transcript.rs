@@ -45,7 +45,7 @@ pub fn of(lines: &[Line], agent: AgentId) -> Option<String> {
     let owners: HashMap<CallId, AgentId> = (lines.iter())
         .filter_map(|line| match line {
             Line::Intent { call, agent, .. } => Some((*call, *agent)),
-            Line::Applied(_) => None,
+            Line::Applied(_) | Line::Released(_) => None,
         })
         .collect();
     let mut out: Vec<String> = Vec::new();
@@ -128,7 +128,7 @@ fn row(out: &mut Vec<String>, line: &Line, agent: AgentId, owners: &HashMap<Call
         Line::Applied(Event::Interrupt { agent: who }) if *who == agent => {
             out.push("interrupted by the operator".to_owned());
         }
-        Line::Applied(_) | Line::Intent { .. } => {}
+        Line::Applied(_) | Line::Released(_) | Line::Intent { .. } => {}
     }
 }
 

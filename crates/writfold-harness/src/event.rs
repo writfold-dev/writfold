@@ -107,6 +107,13 @@ pub enum Event {
     Mode(Mode),
     /// The operator revoked a session approval (`/approvals`).
     Revoke { approval: u64 },
+    /// What the journal's released lines say one agent did (#527): the
+    /// manifest of its report is made from this and nothing the engine
+    /// counted. Journaled like any input, so replay needs no counting.
+    Counted {
+        agent: AgentId,
+        tally: crate::engine::report::Tally,
+    },
     /// The session resumes from its journal: every request that was open
     /// is closed and never shown again, and no session approval is in
     /// force (`spec/HarnessAsk.tla`, `ReopenOnResume`, `KeepOnResume`).
@@ -182,6 +189,12 @@ pub enum Command {
     Cancel { call: Call },
     /// Tell the presentation.
     Show(View),
+    /// A call was released (#527): the host journals one line for it,
+    /// before any `Count` that follows it in the same step.
+    Release(crate::engine::report::Release),
+    /// A child's turn ended: the host answers with [`Event::Counted`],
+    /// the counts folded from the released lines the journal holds.
+    Count { agent: AgentId },
 }
 
 /// What a model is given for one of its calls.

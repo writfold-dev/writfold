@@ -9,6 +9,7 @@
 //! intent is refused, so nothing runs that the journal would not show.
 mod codec;
 mod decode;
+mod released;
 #[cfg(test)]
 mod tests;
 pub mod transcript;
@@ -32,6 +33,8 @@ pub fn path(git_dir: &Path, session: &str) -> PathBuf {
 pub struct FileJournal {
     file: File,
     broken: Option<String>,
+    /// The released lines in this file, which the manifest counts.
+    released: Vec<writfold_harness::engine::report::Release>,
 }
 
 impl FileJournal {
@@ -40,10 +43,26 @@ impl FileJournal {
         if let Some(dir) = at.parent() {
             std::fs::create_dir_all(dir).map_err(|why| format!("{}: {why}", dir.display()))?;
         }
+        // A resumed session counts from what its journal already holds.
+        let held = at.is_file().then(|| read(at)).transpose()?.flatten();
+        let released = held
+            .map(|old| {
+                (old.rows.iter())
+                    .filter_map(|row| match row {
+                        Line::Released(release) => Some(*release),
+                        _ => None,
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
         let file = (OpenOptions::new().create(true).append(true))
             .open(at)
             .map_err(|why| format!("{}: {why}", at.display()))?;
-        Ok(FileJournal { file, broken: None })
+        Ok(FileJournal {
+            file,
+            broken: None,
+            released,
+        })
     }
 
     fn write(&mut self, line: &serde_json::Value, sync: bool) -> Result<(), String> {
@@ -72,6 +91,22 @@ impl Journal for FileJournal {
     fn intent(&mut self, call: &Call) -> Result<(), String> {
         // The sync covers every line before it: the journal is appended in order.
         self.write(&codec::intent(call), true)
+    }
+
+    fn released(
+        &mut self,
+        release: &writfold_harness::engine::report::Release,
+    ) -> Result<(), String> {
+        self.write(&released::encode(release), false)?;
+        self.released.push(*release);
+        Ok(())
+    }
+
+    fn counts(
+        &self,
+        agent: writfold_harness::id::AgentId,
+    ) -> writfold_harness::engine::report::Tally {
+        writfold_harness::engine::report::fold(&self.released, agent)
     }
 }
 
@@ -106,6 +141,7 @@ pub fn read(at: &Path) -> Result<Option<Read>, String> {
             Ok(line) => {
                 match &line {
                     Line::Applied(event) => read.events.push(event.clone()),
+                    Line::Released(_) => {}
                     Line::Intent {
                         call,
                         tool,

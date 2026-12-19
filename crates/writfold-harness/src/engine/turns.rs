@@ -1,4 +1,5 @@
 //! Carrying out what a turn's step answered, and feeding it verdicts.
+use super::report::Tally;
 use super::{Engine, awaited};
 use crate::{
     event::{Command, Released, View},
@@ -267,26 +268,20 @@ impl Engine {
             .unwrap_or("main")
             .to_owned();
         let budget = state.budget;
-        let made = super::report::render(
-            &super::report::Facts {
-                name: &name,
-                how,
-                spent,
-                notes: &notes,
-                message: &tail,
-                tally: state.tally,
-                requests: (
-                    budget
-                        .granted
-                        .saturating_sub(budget.fuel.saturating_add(budget.reserved)),
-                    budget.granted,
-                ),
-                tokens: state.tokens,
-            },
-            super::report::REPORT_LIMIT,
-        );
-        state.cut = made.rest;
-        let report = (made.text, made.coverage);
+        let counting = Counting {
+            name,
+            how,
+            spent,
+            notes,
+            message: tail,
+            requests: (
+                budget
+                    .granted
+                    .saturating_sub(budget.fuel.saturating_add(budget.reserved)),
+                budget.granted,
+            ),
+            tokens: state.tokens,
+        };
         let parent = state.parent;
         state.finished = parent.is_some();
         if parent.is_some() {
@@ -300,10 +295,54 @@ impl Engine {
         if let Some((parent_id, _)) = parent {
             self.give_back(agent, parent_id);
         }
-        if let Some((parent, call)) = parent {
-            self.child_returned((parent, call), (agent, how), report, out);
+        // The report waits for the journal's counts: the host journals the
+        // releases above, then answers with `Event::Counted` (#527).
+        if parent.is_some() {
+            self.counting.insert(agent, counting);
+            out.push(Command::Count { agent });
         }
     }
+
+    /// The journal's counts for a child that ended: now its report is made
+    /// and goes to its parent as the spawn call's result.
+    pub(super) fn counted(&mut self, agent: AgentId, tally: Tally, out: &mut Vec<Command>) {
+        let Some(waiting) = self.counting.remove(&agent) else {
+            return;
+        };
+        let Some(state) = self.agents.get_mut(&agent) else {
+            return;
+        };
+        let made = super::report::render(
+            &super::report::Facts {
+                name: &waiting.name,
+                how: waiting.how,
+                spent: waiting.spent,
+                notes: &waiting.notes,
+                message: &waiting.message,
+                tally,
+                requests: waiting.requests,
+                tokens: waiting.tokens,
+            },
+            super::report::REPORT_LIMIT,
+        );
+        state.cut = made.rest;
+        let report = (made.text, made.coverage);
+        if let Some((parent, call)) = state.parent {
+            self.child_returned((parent, call), (agent, waiting.how), report, out);
+        }
+    }
+}
+
+/// What a child's report is made from, kept while the journal counts.
+#[derive(Debug)]
+pub(crate) struct Counting {
+    name: String,
+    how: Ended,
+    spent: bool,
+    notes: Vec<String>,
+    message: String,
+    requests: (u64, u64),
+    tokens: u64,
 }
 
 impl Engine {

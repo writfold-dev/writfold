@@ -22,7 +22,7 @@ const KINDS: [(Kind, &str); 10] = [
     (Kind::Ask, "ask"),
 ];
 
-fn kind_name(kind: Kind) -> &'static str {
+pub(super) fn kind_name(kind: Kind) -> &'static str {
     KINDS
         .iter()
         .find(|(known, _)| *known == kind)
@@ -122,6 +122,9 @@ pub fn applied(event: &Event) -> Value {
         Event::ToolOutput { call, chunk } => json!({"output": {"call": call.0, "chunk": chunk}}),
         Event::ToolReturned { call, outcome: out } => {
             json!({"returned": {"call": call.0, "outcome": outcome(out)}})
+        }
+        Event::Counted { agent, tally } => {
+            json!({"counted": {"agent": agent.0, "tally": super::released::tally(tally)}})
         }
         Event::Interrupt { agent } => json!({"interrupt": agent.0}),
         Event::OperatorMail { to, text } => json!({"operator_mail": {"to": to.0, "text": text}}),

@@ -80,4 +80,9 @@ pub trait Journal {
     fn applied(&mut self, event: &Event) -> Result<(), String>;
     /// `call` is about to run: its intent is durable when this returns `Ok`.
     fn intent(&mut self, call: &Call) -> Result<(), String>;
+    /// A call was released (#527): one line for it, with its call id. The
+    /// manifest of a child's report counts these lines and nothing else.
+    fn released(&mut self, release: &crate::engine::report::Release) -> Result<(), String>;
+    /// What the released lines written so far say about `agent`.
+    fn counts(&self, agent: AgentId) -> crate::engine::report::Tally;
 }
