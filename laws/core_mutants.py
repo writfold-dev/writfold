@@ -315,6 +315,8 @@ CORE_MUTANTS = (
                ("Calculus.Approval.project_cannot_hold",)),
     CoreMutant("approval-law-outside-held", "Approval.lean", "  | .outside, _, .held => .ask",
                "  | .outside, _, .held => .held", ("Calculus.Approval.outside_always_asks",)),
+    CoreMutant("approval-law-ask-passes", "Approval.lean", "  | .ask => .ask", "  | .ask => .pass",
+               ("Calculus.Approval.foldl_pass_iff", "Calculus.Approval.outside_always_asks",)),
     CoreMutant("approval-law-mode-loosens", "Approval.lean", "  | .change, .confirm, .held => .ask",
                "  | .change, .confirm, .ask => .held", ("Calculus.Approval.mode_never_loosens",)),
     CoreMutant("approval-law-auto-asks", "Approval.lean", "  | .change, .confirm, .held => .ask",

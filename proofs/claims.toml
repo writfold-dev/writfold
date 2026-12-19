@@ -626,7 +626,7 @@ function = "decision"
 lean = "writfold_core.native.approval.decision"
 theorems = ["Writfold.Core.Conform.approval_decision_implements"]
 total = "Writfold.Core.Conform.approval_decision_implements"
-mutants = []
+mutants = ["approval-ask-passes"]
 
 [[claim]]
 crate = "writfold-core"
@@ -793,7 +793,7 @@ lean = "writfold_core.native.batch.step"
 theorems = ["Writfold.Core.Conform.batch_step_implements"]
 total = "Writfold.Core.Conform.batch_step_implements"
 subsumes = ["TAU-N001", "TAU-P003"]
-mutants = []
+mutants = ["batch-step-limit-loosened"]
 
 [[claim]]
 crate = "writfold-core"

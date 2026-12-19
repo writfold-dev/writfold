@@ -204,7 +204,7 @@ laws = ["Calculus.Approval.project_cannot_hold"]
 function = "native.approval.decision"
 implements = "Calculus.Approval.Standing.decision"
 theorem = "Writfold.Core.Conform.approval_decision_implements"
-laws = []
+laws = ["Calculus.Approval.mode_never_loosens", "Calculus.Approval.outside_always_asks"]
 
 [[link]]
 function = "native.approval.need"
