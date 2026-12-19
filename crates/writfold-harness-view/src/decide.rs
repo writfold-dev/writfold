@@ -22,8 +22,10 @@ use writfold_harness::{event::Answer, id::RequestId, question::Choice};
 mod facts;
 mod query;
 mod text;
+mod whole;
 pub use facts::rows as fact_rows;
 pub use text::{command_rows, escape, total_rows};
+pub use whole::whole;
 
 /// How long after its first frame a box starts taking keys.
 pub const ARM_MS: u64 = 300;

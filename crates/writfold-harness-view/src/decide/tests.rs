@@ -276,3 +276,46 @@ fn an_answer_carries_the_digest_of_what_the_box_showed() {
     let reply = boxed.key(Key::Yes, &row);
     assert_eq!(reply.map(|r| r.digest), Some("sha256:abc".to_owned()));
 }
+
+#[test]
+fn the_whole_request_shows_every_row_of_a_long_command_and_the_digest() {
+    use crate::layout::Room;
+    let words: Vec<String> = (0..60).map(|n| format!("--flag-number-{n}")).collect();
+    let mut row = ask(&format!("cargo test {}", words.join(" ")), None);
+    row.detail.why = Some("it needs the toolchain".into());
+    row.detail.read = vec!["/usr/share/a".into(), "/opt/b".into()];
+    row.detail.digest = "sha256:abc123".into();
+    let room = Room {
+        width: 40,
+        measure: |_| 1,
+    };
+    let rows: Vec<String> = whole(&row, "main", room)
+        .into_iter()
+        .map(|l| l.text)
+        .collect();
+    let text = rows.join("\n");
+    assert!(rows.iter().all(|r| r.chars().count() <= 40), "{rows:?}");
+    // Nothing is windowed: the command's last words are there.
+    assert!(text.contains("--flag-number-59"), "{text}");
+    assert!(text.contains("it needs the toolchain") && text.contains("/opt/b"));
+    assert!(text.contains("sha256:abc123"));
+    assert!(rows.len() > WINDOW + 4, "more rows than the box's window");
+}
+
+#[test]
+fn the_whole_question_shows_every_option_with_its_line() {
+    use crate::layout::Room;
+    let room = Room {
+        width: 60,
+        measure: |_| 1,
+    };
+    let rows: Vec<String> = whole(&query(false, true), "main", room)
+        .into_iter()
+        .map(|l| l.text)
+        .collect();
+    let text = rows.join("\n");
+    assert!(
+        text.contains("1. 1 ms") && text.contains("fast") && text.contains("3. 50 ms"),
+        "{text}"
+    );
+}
