@@ -129,4 +129,51 @@ covers and however it was recorded. -/
 theorem search_never_saw (f : Found) (recorded whole : Bool) :
     searchSaw f recorded whole = false := rfl
 
+/-- How a child's turn ended, for its report (#527). -/
+inductive End where
+  | settled | unsettled | held | interrupted | spent | stopped
+  deriving DecidableEq
+
+/-- What a spawn's result may claim about the child's work. -/
+inductive Standing where
+  | complete | unknown
+  deriving DecidableEq
+
+/-- A report is complete only when the child's turn ended settled. -/
+def report : End → Standing
+  | .settled => .complete
+  | _ => .unknown
+
+/-- `coverage=complete` exactly when the turn ended `Settled`: an unsettled,
+held, interrupted, spent or stopped child never reports complete. -/
+theorem report_complete_iff_settled (e : End) : report e = .complete ↔ e = .settled := by
+  cases e <;> simp [report]
+
+/-- What a report's text keeps of its lines. -/
+inductive Kept where
+  | whole
+  | part (left : Nat)
+  deriving DecidableEq
+
+/-- `total` lines of which `fit` whole lines fit the size limit: whole if all
+fit, else cut at a line boundary naming the lines left out. -/
+def reportCut (total fit : Nat) : Kept :=
+  if total ≤ fit then .whole else .part (total - fit)
+
+/-- A report over the limit is partial and says exactly how many lines were
+left; one that fits is whole; the lines kept and left are the lines there
+were. -/
+theorem report_cut_is_partial (total fit : Nat) :
+    (reportCut total fit = .whole ↔ total ≤ fit) ∧
+      (∀ n, reportCut total fit = .part n → n = total - fit ∧ fit < total ∧ fit + n = total) := by
+  unfold reportCut
+  constructor
+  · split <;> simp_all
+  · intro n h
+    split at h
+    · cases h
+    · rename_i hn
+      cases h
+      omega
+
 end Calculus.Cover

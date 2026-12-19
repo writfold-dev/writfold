@@ -119,6 +119,15 @@ inductive gate.Outcome where
 | Fail : gate.Outcome
 | Unknown : gate.Outcome
 
+/-- [writfold_core::gate::Kept]
+    Source: 'crates/writfold-core/src/gate.rs', lines 100:0-108:1
+    Visibility: public -/
+@[discriminant isize]
+inductive gate.Kept where
+| Nothing : gate.Kept
+| All : gate.Kept
+| Missing : gate.Kept
+
 /-- [writfold_core::gate::State]
     Source: 'crates/writfold-core/src/gate.rs', lines 127:0-139:1
     Visibility: public -/
@@ -300,6 +309,34 @@ inductive native.policy.Need where
 inductive native.receipt.Found where
 | Complete : native.receipt.Found
 | Partial : native.receipt.Found
+
+/-- [writfold_core::native::receipt::End]
+    Source: 'crates/writfold-core/src/native/receipt.rs', lines 103:0-112:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.receipt.End where
+| Settled : native.receipt.End
+| Unsettled : native.receipt.End
+| Held : native.receipt.End
+| Interrupted : native.receipt.End
+| Spent : native.receipt.End
+| Stopped : native.receipt.End
+
+/-- [writfold_core::native::receipt::Standing]
+    Source: 'crates/writfold-core/src/native/receipt.rs', lines 116:0-119:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.receipt.Standing where
+| Complete : native.receipt.Standing
+| Unknown : native.receipt.Standing
+
+/-- [writfold_core::native::receipt::Kept]
+    Source: 'crates/writfold-core/src/native/receipt.rs', lines 135:0-140:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.receipt.Kept where
+| Whole : native.receipt.Kept
+| Partial : Std.U64 → native.receipt.Kept
 
 /-- [writfold_core::pin::Pin]
     Source: 'crates/writfold-core/src/pin.rs', lines 30:0-40:1
@@ -516,5 +553,15 @@ inductive verdict.locate.Place where
 inductive verdict.recorded.Pick where
 | Local : verdict.recorded.Pick
 | Recorded : Std.Usize → verdict.recorded.Pick
+
+/-- [writfold_core::vocab::End]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 239:0-248:1
+    Visibility: public -/
+@[discriminant isize]
+inductive vocab.End where
+| Id : vocab.End
+| Name : vocab.End
+| Ambiguous : vocab.End
+| Missing : vocab.End
 
 end writfold_core

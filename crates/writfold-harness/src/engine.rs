@@ -29,6 +29,7 @@ mod calls;
 mod compact;
 mod effect;
 mod mail;
+pub mod report;
 mod session;
 mod spawn_args;
 pub use session::reason as ended_word;
@@ -147,8 +148,14 @@ pub(crate) struct Agent {
     pub released: Vec<Released>,
     /// When the site being waited on becomes undecided.
     pub deadline: Option<u64>,
-    /// The agent's last text: a child's report to its parent.
+    /// The agent's text for the whole turn (the stop site's draft).
     pub last_text: String,
+    /// Its text since its last released result: a child's report.
+    pub tail: String,
+    /// What the engine counted of its calls, for its report.
+    pub tally: report::Tally,
+    /// Lines cut from its report, retained.
+    pub cut: String,
     /// Tokens the provider reported for this agent so far.
     pub tokens: u64,
     /// What the provider reported for the agent's last response: the size
@@ -160,30 +167,6 @@ pub(crate) struct Agent {
     /// intent, no outcome (#529). Reported to the parent when the turn
     /// ends, and counted by the engine.
     pub stopped: Vec<Call>,
-    /// What the agent's calls were, for the host's manifest line.
-    pub stats: Stats,
-}
-
-impl Stats {
-    pub fn count(&mut self, kind: crate::tool::Kind) {
-        self.calls = self.calls.saturating_add(1);
-        let slot = match kind {
-            crate::tool::Kind::Read => &mut self.reads,
-            crate::tool::Kind::Write => &mut self.edits,
-            crate::tool::Kind::Shell => &mut self.runs,
-            _ => return,
-        };
-        *slot = slot.saturating_add(1);
-    }
-}
-
-/// How many calls an agent made, by what they did (#529).
-#[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct Stats {
-    pub calls: u32,
-    pub reads: u32,
-    pub edits: u32,
-    pub runs: u32,
 }
 
 /// One call of the step in progress, beside what the batch kernel keeps.
@@ -411,6 +394,7 @@ impl Engine {
             return;
         }
         state.last_text.push_str(&text);
+        state.tail.push_str(&text);
         out.push(Command::Show(View::Text { agent, text }));
     }
 

@@ -71,16 +71,6 @@ inductive vocab.Scope where
 | Ambiguous : vocab.Scope
 | Missing : vocab.Scope
 
-/-- [writfold_core::vocab::End]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 239:0-248:1
-    Visibility: public -/
-@[discriminant isize]
-inductive vocab.End where
-| Id : vocab.End
-| Name : vocab.End
-| Ambiguous : vocab.End
-| Missing : vocab.End
-
 /-- [writfold_core::vocab::Ask]
     Source: 'crates/writfold-core/src/vocab.rs', lines 267:0-274:1
     Visibility: public -/

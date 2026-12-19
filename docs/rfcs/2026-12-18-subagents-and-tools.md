@@ -71,7 +71,7 @@ row is proved or checked. Each row names its issue.
 | `native::budget::{child, spend, refund}` | `(parent left, asked) → child budget`; one request debits one unit; wired into the engine: a spawn asks `child`, each request `spend`s, a child's end `refund`s | #525 |
 | `native::fleet::{admit, adopt}` | `(parent, asked, live writers) → Start / Refused`; `(child commit, base, tree now) → Adopt / Refused` | #526 (proved in `Calculus.Fleet`: `one_writer`, `own_tree_is_fresh`, `adopt_needs_base`, `adopt_once`, `write_needs_tree`; engine: admission and the shared writer; the work tree and adoption's Git plumbing are the next step) |
 | `native::mail::route` | `(address, live agents) → one agent / Refused` | #528 |
-| `native::receipt::report` | `(how the child ended, lines, limit) → Cover` | #527 |
+| `native::receipt::report` | `(how the child ended, lines, limit) → Cover` | #527 (proved in `Calculus.Cover`: `report_complete_iff_settled`, `report_cut_is_partial`; engine: the report is the text after the last released result, the manifest and the first line are host-written; the transcript read and the delivery checks follow) |
 | `native::splice::{create, apply_all}` | `(path state, after) → bytes / Refused`; a list of replacements → bytes / Refused | #535 |
 | `native::receipt::search` | `(files searched, skipped, matches cut) → Cover` | #533 |
 

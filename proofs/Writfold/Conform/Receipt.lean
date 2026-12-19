@@ -86,4 +86,38 @@ theorem search_saw_implements (f : native.receipt.Found) (recorded whole : Bool)
       b = Calculus.Cover.searchSaw (searchFoundOf f) recorded whole ⦄ := by
   simp [native.receipt.search_saw, Calculus.Cover.searchSaw]
 
+def endOf : native.receipt.End → Calculus.Cover.End
+  | .Settled => .settled
+  | .Unsettled => .unsettled
+  | .Held => .held
+  | .Interrupted => .interrupted
+  | .Spent => .spent
+  | .Stopped => .stopped
+
+def reportOf : native.receipt.Standing → Calculus.Cover.Standing
+  | .Complete => .complete
+  | .Unknown => .unknown
+
+theorem report_implements (e : native.receipt.End) :
+    native.receipt.report e ⦃ s => reportOf s = Calculus.Cover.report (endOf e) ⦄ := by
+  cases e <;> simp [native.receipt.report, Calculus.Cover.report, endOf, reportOf, WP.spec_ok]
+
+def keptOf : native.receipt.Kept → Calculus.Cover.Kept
+  | .Whole => .whole
+  | .Partial n => .part n.val
+
+theorem report_cut_implements (total fit : U64) :
+    native.receipt.report_cut total fit ⦃ k =>
+      keptOf k = Calculus.Cover.reportCut total.val fit.val ⦄ := by
+  unfold native.receipt.report_cut Calculus.Cover.reportCut
+  split
+  · rename_i h
+    have : total.val ≤ fit.val := by scalar_tac
+    simp [WP.spec_ok, keptOf, this]
+  · rename_i h
+    have hn : ¬ total.val ≤ fit.val := by scalar_tac
+    have hle : fit.val ≤ total.val := by scalar_tac
+    step as ⟨i, hi⟩
+    simp [WP.spec_ok, keptOf, hn, hi]
+
 end Writfold.Core.Conform

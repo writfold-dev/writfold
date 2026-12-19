@@ -78,11 +78,13 @@ impl Engine {
                 released: Vec::new(),
                 deadline: None,
                 last_text: String::new(),
+                tail: String::new(),
+                tally: Default::default(),
+                cut: String::new(),
                 tokens: 0,
                 context: 0,
                 prompt: None,
                 stopped: Vec::new(),
-                stats: super::Stats::default(),
             },
         );
         self.mail.open(agent);
@@ -233,7 +235,7 @@ impl Engine {
         &mut self,
         (parent, call): (AgentId, CallId),
         (from, how): (AgentId, Ended),
-        text: String,
+        (text, coverage): (String, Coverage),
         out: &mut Vec<Command>,
     ) {
         if !self.is_running(parent, call) {
@@ -243,6 +245,8 @@ impl Engine {
             Ended::Settled => Status::Ok,
             Ended::Unsettled | Ended::Declined | Ended::Held | Ended::Interrupted => Status::Error,
         };
-        self.returned(call, reported(status, text, Some(from)), out);
+        let mut outcome = reported(status, text, Some(from));
+        outcome.receipt.coverage = coverage;
+        self.returned(call, outcome, out);
     }
 }

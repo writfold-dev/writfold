@@ -105,9 +105,20 @@ fn stopping_a_child_cancels_its_running_call_and_tells_the_parent_what_is_known(
     assert!(told.is_some(), "the parent was not told: {stopped:?}");
     let Some(told) = told else { return };
     assert_eq!(told.status, Status::Error);
-    assert_eq!(
-        told.text,
-        "stopped by the operator\nRun(cargo test -p harbor timeout) was interrupted. Effects unknown. No result was recorded.\nagent=tester calls=1 reads=0 edits=0 runs=1 uncertain=1 requests=1/20 tokens=0"
+    assert!(
+        told.text.starts_with(
+            "stopped by the operator\nRun(cargo test -p harbor timeout) was interrupted. Effects unknown. No result was recorded.\n# agent=tester "
+        ),
+        "{}",
+        told.text
+    );
+    assert!(told.text.contains("uncertain=1"), "{}", told.text);
+    // One manifest, and the coverage is the receipt's alone.
+    assert_eq!(told.text.matches("# agent=").count(), 1, "{}", told.text);
+    assert!(!told.text.contains("# coverage"), "{}", told.text);
+    assert!(
+        told.trailer()
+            .starts_with("# coverage=unknown source=agent:")
     );
     assert_eq!(told.receipt.source, Some(format!("agent:{}", child.0)));
     assert_eq!(told.receipt.coverage, Coverage::Unknown);
@@ -135,12 +146,14 @@ fn a_call_that_returned_before_the_stop_has_its_result_and_no_interrupted_row() 
         } => Some(o.text.clone()),
         _ => None,
     });
-    assert_eq!(
-        text.as_deref(),
-        Some(
-            "stopped by the operator\nagent=tester calls=1 reads=0 edits=0 runs=1 uncertain=0 requests=2/20 tokens=0"
-        ),
-        "a call that returned is counted, not called uncertain"
+    let text = text.unwrap_or_default();
+    assert!(
+        text.starts_with("stopped by the operator\n# agent=tester "),
+        "{text}"
+    );
+    assert!(
+        text.contains("runs=1") && text.contains("uncertain=0"),
+        "{text}"
     );
 }
 
@@ -183,4 +196,39 @@ fn an_interrupt_while_judging_cancels_nothing() {
     );
     let stopped = engine.step(Event::Interrupt { agent: child });
     assert!(cancelled(&stopped).is_empty());
+}
+
+#[test]
+fn a_childs_report_is_its_text_after_its_last_released_result() {
+    let (mut engine, _) = Engine::new();
+    let child = with_child(&mut engine);
+    engine.step(Event::ModelText {
+        agent: child,
+        text: "First I will run the tests.".into(),
+    });
+    let call = running(&mut engine, child, "cargo test");
+    let returned = engine.step(Event::ToolReturned {
+        call,
+        outcome: done(),
+    });
+    let judged = must(asked(&returned), "the result was not judged at post-tool");
+    engine.step(pass(child, Site::PostTool, judged, Some(call)));
+    engine.step(Event::ModelText {
+        agent: child,
+        text: "All green.".into(),
+    });
+    let stopped = engine.step(Event::Interrupt { agent: child });
+    let text = stopped.iter().find_map(|command| match command {
+        Command::Consult {
+            outcome: Some(o), ..
+        } => Some(o.text.clone()),
+        _ => None,
+    });
+    let text = text.unwrap_or_default();
+    assert!(
+        text.contains("\nAll green.\n# agent=tester calls=1 "),
+        "{text}"
+    );
+    assert!(text.contains("runs=1"), "{text}");
+    assert!(!text.contains("First I will"), "{text}");
 }

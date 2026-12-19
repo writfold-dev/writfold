@@ -105,4 +105,27 @@ def native.receipt.search_saw
   := do
   ok false
 
+/-- [writfold_core::native::receipt::report]:
+    Source: 'crates/writfold-core/src/native/receipt.rs', lines 124:0-131:1
+    Visibility: public -/
+def native.receipt.report
+  («end» : native.receipt.End) : Result native.receipt.Standing := do
+  match «end» with
+  | native.receipt.End.Settled => ok native.receipt.Standing.Complete
+  | native.receipt.End.Unsettled => ok native.receipt.Standing.Unknown
+  | native.receipt.End.Held => ok native.receipt.Standing.Unknown
+  | native.receipt.End.Interrupted => ok native.receipt.Standing.Unknown
+  | native.receipt.End.Spent => ok native.receipt.Standing.Unknown
+  | native.receipt.End.Stopped => ok native.receipt.Standing.Unknown
+
+/-- [writfold_core::native::receipt::report_cut]:
+    Source: 'crates/writfold-core/src/native/receipt.rs', lines 145:0-151:1
+    Visibility: public -/
+def native.receipt.report_cut
+  (total : Std.U64) (fit : Std.U64) : Result native.receipt.Kept := do
+  if fit >= total
+  then ok native.receipt.Kept.Whole
+  else let i ← total - fit
+       ok (native.receipt.Kept.Partial i)
+
 end writfold_core
