@@ -195,3 +195,7 @@ None for the owner.
   [flows RFC](2026-12-19-flows.md) whether any row must not hold for some
   kind of child, the owner answered none, so nothing here gains an
   exemption by actor.
+- 2026-12-19: A stop rule may also say which calls bring it in
+  ([a stop rule scoped by what was done](2026-12-19-stop-scope.md)).
+  `agents` keeps its meaning here, whose stop is judged; the calls read
+  are those of that actor and of the actors it started.
