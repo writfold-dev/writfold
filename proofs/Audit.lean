@@ -49,6 +49,16 @@ def claims : List Name := [
   ``Writfold.Core.Conform.turn_stop_spec,
   ``Writfold.Core.Conform.step_implements,
   ``Writfold.Core.Conform.admit_implements,
+  -- Where a conversation may be cut (#457)
+  ``Calculus.Compact.cut_bounded,
+  ``Calculus.Compact.cut_keeps,
+  ``Calculus.Compact.cut_pairs,
+  ``Calculus.Compact.plan_open,
+  ``Calculus.Compact.plan_tiny,
+  ``Calculus.Compact.plan_cut_fits,
+  ``Writfold.Core.Conform.compact_is_output_spec,
+  ``Writfold.Core.Conform.compact_cut_at_spec,
+  ``Writfold.Core.Conform.compact_plan_spec,
   -- Budgets for children (#525)
   ``Calculus.Budget.budget_narrow,
   ``Calculus.Budget.reserve_conserved,

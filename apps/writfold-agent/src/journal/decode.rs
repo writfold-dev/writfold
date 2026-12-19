@@ -3,7 +3,7 @@
 use serde_json::Value;
 use writfold_core::{extent::Lines, guard::Decision};
 use writfold_harness::{
-    event::{Event, Wanted},
+    event::{Cut, Event, Wanted},
     id::{AgentId, CallId, Consult},
     site::{Injection, Parts, Site, Verdict},
     tool::{Coverage, Outcome, Receipt, Status},
@@ -196,18 +196,13 @@ fn event(body: &Value) -> Result<Event, String> {
         "interrupt" => Event::Interrupt {
             agent: agent(body, "interrupt")?,
         },
-        "session_start" => Event::SessionStart,
-        "session_end" => Event::SessionEnd {
-            how: match v.as_str().ok_or("a session end without a reason")? {
-                "settled" => Some(Ended::Settled),
-                "unsettled" => Some(Ended::Unsettled),
-                "declined" => Some(Ended::Declined),
-                "held" => Some(Ended::Held),
-                "interrupted" => Some(Ended::Interrupted),
-                "other" => None,
-                word => return Err(format!("an unknown session end {word:?}")),
-            },
+        "compact" => Event::Compact,
+        "cut" => Event::Cut {
+            agent: agent(v, "agent")?,
+            cut: cut(&v["how"])?,
         },
+        "session_start" => Event::SessionStart,
+        "session_end" => Event::SessionEnd { how: ended_of(v)? },
         "operator_mail" => Event::OperatorMail {
             to: agent(v, "to")?,
             text: text(v, "text")?,
@@ -227,4 +222,39 @@ pub fn line(raw: &str) -> Result<Line, String> {
         });
     }
     event(&value["applied"]).map(Line::Applied)
+}
+
+/// What a cut came to, as the journal wrote it (#457).
+fn cut(v: &Value) -> Result<Cut, String> {
+    match v.as_str() {
+        Some("open") => return Ok(Cut::Open),
+        Some("tiny") => return Ok(Cut::Tiny),
+        Some("unsupported") => return Ok(Cut::Unsupported),
+        Some(word) => return Err(format!("an unknown cut {word:?}")),
+        None => {}
+    }
+    let done = &v["done"];
+    let count = |key: &str| {
+        done[key]
+            .as_u64()
+            .and_then(|n| usize::try_from(n).ok())
+            .ok_or_else(|| format!("a cut without {key}"))
+    };
+    Ok(Cut::Done {
+        dropped: count("dropped")?,
+        kept: count("kept")?,
+    })
+}
+
+/// How the main turn ended, as the journal's word says it (#467).
+fn ended_of(v: &Value) -> Result<Option<Ended>, String> {
+    Ok(match v.as_str().ok_or("a session end without a reason")? {
+        "settled" => Some(Ended::Settled),
+        "unsettled" => Some(Ended::Unsettled),
+        "declined" => Some(Ended::Declined),
+        "held" => Some(Ended::Held),
+        "interrupted" => Some(Ended::Interrupted),
+        "other" => None,
+        word => return Err(format!("an unknown session end {word:?}")),
+    })
 }

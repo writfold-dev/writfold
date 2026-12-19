@@ -115,12 +115,25 @@ pub fn applied(event: &Event) -> Value {
         }
         Event::Interrupt { agent } => json!({"interrupt": agent.0}),
         Event::OperatorMail { to, text } => json!({"operator_mail": {"to": to.0, "text": text}}),
+        Event::Compact => json!({"compact": true}),
+        Event::Cut { agent, cut } => json!({"cut": {"agent": agent.0, "how": cut_json(*cut)}}),
         Event::SessionStart => json!({"session_start": true}),
         Event::SessionEnd { how } => {
             json!({"session_end": writfold_harness::engine::ended_word(*how)})
         }
     };
     json!({"applied": body})
+}
+
+/// What a cut came to, as the journal says it (#457).
+fn cut_json(cut: writfold_harness::event::Cut) -> Value {
+    use writfold_harness::event::Cut;
+    match cut {
+        Cut::Done { dropped, kept } => json!({"done": {"dropped": dropped, "kept": kept}}),
+        Cut::Open => json!("open"),
+        Cut::Tiny => json!("tiny"),
+        Cut::Unsupported => json!("unsupported"),
+    }
 }
 
 /// The line for a call's intent, written before it runs.

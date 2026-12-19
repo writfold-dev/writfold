@@ -6,6 +6,7 @@ use crate::site::{self, Basis, Posture};
 pub mod approval;
 pub mod batch;
 pub mod budget;
+pub mod compact;
 pub mod policy;
 pub mod read;
 pub mod turn;

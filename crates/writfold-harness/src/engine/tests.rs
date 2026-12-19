@@ -10,6 +10,7 @@ use crate::{
 mod batch;
 mod cancel;
 mod children;
+mod compact;
 mod failures;
 mod grants;
 mod mail;

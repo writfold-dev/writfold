@@ -269,6 +269,30 @@ function = "native.turn.asking"
 why = "turn::step while the operator is asked about a call; proved inside step_implements"
 
 [[link]]
+function = "native.compact.cut_at"
+implements = "Calculus.Compact.cutAt"
+theorem = "Writfold.Core.Conform.compact_cut_at_spec"
+laws = ["Calculus.Compact.cut_bounded", "Calculus.Compact.cut_keeps", "Calculus.Compact.cut_pairs"]
+
+[[link]]
+function = "native.compact.plan"
+implements = "Calculus.Compact.plan"
+theorem = "Writfold.Core.Conform.compact_plan_spec"
+laws = ["Calculus.Compact.plan_open", "Calculus.Compact.plan_tiny", "Calculus.Compact.plan_cut_fits"]
+
+[[out]]
+function = "native.compact.is_output"
+why = "whether an item is a result, a match on one variant; proved by compact_is_output_spec and used inside cut_at"
+
+[[local]]
+type = "native.compact.Item"
+why = "what a conversation item is, not a KB sort; compactItemOf keeps all four"
+
+[[local]]
+type = "native.compact.Plan"
+why = "what may be done to a conversation, shown and never stored; compactPlanOf keeps every variant"
+
+[[link]]
 function = "native.budget.child"
 implements = "Calculus.Budget.child"
 theorem = "Writfold.Core.Conform.budget_child_spec"

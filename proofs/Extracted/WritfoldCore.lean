@@ -9,7 +9,6 @@ public import Extracted.WritfoldCore.Brief
 public import Extracted.WritfoldCore.Bytes
 public import Extracted.WritfoldCore.Catalog
 public import Extracted.WritfoldCore.Checklist
-public import Extracted.WritfoldCore.Checklist.Types
 public import Extracted.WritfoldCore.Claims
 public import Extracted.WritfoldCore.Claims.Types
 public import Extracted.WritfoldCore.Command
@@ -44,7 +43,6 @@ public import Extracted.WritfoldCore.Gate.Input
 public import Extracted.WritfoldCore.Gate.Premise
 public import Extracted.WritfoldCore.Gate.Types
 public import Extracted.WritfoldCore.Graph
-public import Extracted.WritfoldCore.Graph.Types
 public import Extracted.WritfoldCore.Ground
 public import Extracted.WritfoldCore.Ground.Types
 public import Extracted.WritfoldCore.Grounding.Types
@@ -79,6 +77,7 @@ public import Extracted.WritfoldCore.Native.Approval
 public import Extracted.WritfoldCore.Native.Approval.Types
 public import Extracted.WritfoldCore.Native.Batch
 public import Extracted.WritfoldCore.Native.Budget
+public import Extracted.WritfoldCore.Native.Compact
 public import Extracted.WritfoldCore.Native.Grants
 public import Extracted.WritfoldCore.Native.Grants.Types
 public import Extracted.WritfoldCore.Native.Mail

@@ -109,6 +109,16 @@ impl Seen {
         );
     }
 
+    /// The context was cut (#457): no read is credit any more, since the
+    /// model no longer has the bytes. Generations stay: what changed stays
+    /// changed.
+    pub fn forget(&self) {
+        if let Ok(mut state) = self.0.try_borrow_mut() {
+            state.read.clear();
+            state.pending.clear();
+        }
+    }
+
     /// What the last recorded read of `file`, and this session's writes
     /// since, cover.
     pub fn read(&self, file: &Path) -> Option<Known> {

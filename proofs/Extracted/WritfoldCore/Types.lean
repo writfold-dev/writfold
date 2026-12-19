@@ -70,6 +70,18 @@ inductive checklist.Outcome where
 | NotApplicable : checklist.Outcome
 | NoneFound : checklist.Outcome
 
+/-- [writfold_core::checklist::Item]
+    Source: 'crates/writfold-core/src/checklist.rs', lines 78:0-93:1
+    Visibility: public -/
+@[discriminant isize]
+inductive checklist.Item where
+| Open : checklist.Item
+| Supported : checklist.Item
+| NotApplicable : checklist.Item
+| NoneFound : checklist.Item
+| Unsupported : checklist.Item
+| Stale : checklist.Item
+
 /-- [writfold_core::compose::Refusal]
     Source: 'crates/writfold-core/src/compose.rs', lines 31:0-36:1
     Visibility: public -/
@@ -153,6 +165,14 @@ inductive claims.Standing where
 | Stale : claims.Standing
 | Unverifiable : claims.Standing
 
+/-- [writfold_core::graph::Plan]
+    Source: 'crates/writfold-core/src/graph.rs', lines 16:0-21:1
+    Visibility: public -/
+@[discriminant isize]
+inductive graph.Plan where
+| Skip : graph.Plan
+| Delta : graph.Plan
+
 /-- [writfold_core::guard::Action]
     Source: 'crates/writfold-core/src/guard.rs', lines 37:0-40:1
     Visibility: public -/
@@ -222,6 +242,25 @@ inductive native.budget.Verdict where
 | NoDepth : native.budget.Verdict
 | Full : native.budget.Verdict
 | Overflow : native.budget.Verdict
+
+/-- [writfold_core::native::compact::Item]
+    Source: 'crates/writfold-core/src/native/compact.rs', lines 19:0-28:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.compact.Item where
+| Prompt : native.compact.Item
+| Said : native.compact.Item
+| Call : native.compact.Item
+| Output : native.compact.Item
+
+/-- [writfold_core::native::compact::Plan]
+    Source: 'crates/writfold-core/src/native/compact.rs', lines 32:0-39:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.compact.Plan where
+| Cut : Std.Usize → native.compact.Plan
+| Open : native.compact.Plan
+| Tiny : native.compact.Plan
 
 /-- [writfold_core::native::grants::Class]
     Source: 'crates/writfold-core/src/native/grants.rs', lines 149:0-159:1

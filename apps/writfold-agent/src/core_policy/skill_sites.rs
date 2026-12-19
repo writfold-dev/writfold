@@ -76,8 +76,12 @@ impl CorePolicy {
         .map_err(|e| format!("{}: {e}", path.display()))
     }
 
-    /// The context was cut: every required row again.
+    /// The context was cut: every required row again, and no read of a
+    /// file is credit for an edit any more (#457). A cut the model's
+    /// adapter then refuses leaves the context but not the credit: the
+    /// safe side.
     pub(super) fn compacted(&self) -> Verdict {
+        self.seen.forget();
         Verdict {
             injected: self.required.clone(),
             ..Verdict::pass()
