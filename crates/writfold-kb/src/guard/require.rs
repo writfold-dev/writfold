@@ -24,6 +24,7 @@ mod checkpoint;
 mod delivery;
 mod fresh;
 mod gates;
+mod load;
 pub(crate) mod needs;
 mod prepared;
 mod published;
@@ -284,7 +285,11 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> F
         facts.published = session.ws.repo.as_ref().map(crate::published::read);
     }
     if wants(|q| matches!(q, Require::Saw(..) | Require::CheckpointFresh)) {
-        facts.saw = Some(saw::Seen::read(session.ws, who));
+        let at = match place {
+            Place::At(cwd) => cwd.clone(),
+            Place::Unknown(_) => session.ws.root.clone(),
+        };
+        facts.saw = Some(saw::Seen::read(session.ws, who, at));
     }
     if wants(|q| matches!(q, Require::GatesMet | Require::Gate(_))) {
         facts.gates = Some(match place {

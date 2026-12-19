@@ -67,8 +67,19 @@ pub fn wanted(ws: &Workspace, cwd: &Path) -> bool {
 /// relative path is read against. A read's subject is its absolute path,
 /// uncut, with the path relative to its repository and the SHA-256 of the
 /// file's bytes as they are when the line is written (`null` when the
-/// file cannot be read).
+/// file cannot be read). A skill load's `digest` is that of the declared
+/// instruction bytes as they are now (`skill`), `null` for a skill no file
+/// declares (RFC 2026-12-19-skill-load-witness).
 pub fn line(event: &SiteEvent, at: i64, via: &str, cwd: &Path) -> Value {
+    line_with(event, (at, via, cwd), None)
+}
+
+/// [`line`] with the skill digest to write.
+pub fn line_with(
+    event: &SiteEvent,
+    (at, via, cwd): (i64, &str, &Path),
+    skill: Option<String>,
+) -> Value {
     let read = (event.kind == Kind::FileRead)
         .then_some(event.subject.as_deref())
         .flatten()
@@ -88,7 +99,8 @@ pub fn line(event: &SiteEvent, at: i64, via: &str, cwd: &Path) -> Value {
     let path = read.as_deref().and_then(super::paths::in_repo);
     let digest = read
         .as_deref()
-        .and_then(|f| crate::gate::places::digest_file(f).ok());
+        .and_then(|f| crate::gate::places::digest_file(f).ok())
+        .or(skill);
     let mut out = json!({"schema": SCHEMA, "at": crate::time::stamp(at), "session": event.session,
         "actor": event.actor, "actor_type": event.actor_type, "event": "post-tool",
         "kind": event.kind.name(), "tool": event.tool, "subject": subject, "path": path,
@@ -150,7 +162,14 @@ pub fn record(
             }
         ));
     };
-    append(&path, &line(event, now, via, cwd)).map(|()| true)
+    let skill = match (event.kind, event.subject.as_deref()) {
+        (Kind::Skill, Some(id)) => match super::skill_decl::declared(&ws.root, cwd, id) {
+            super::skill_decl::Decl::Declared { digest, .. } => Some(digest),
+            _ => None,
+        },
+        _ => None,
+    };
+    append(&path, &line_with(event, (now, via, cwd), skill)).map(|()| true)
 }
 
 /// Cut a session's ledger, when it has one: an event before the cut is no
