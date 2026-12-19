@@ -4,7 +4,7 @@
 //! it the operator's events and draws what comes back. A prompt typed
 //! while a turn runs is held by the engine's own prompt site, as in the
 //! demo; Esc stops the request in flight and the turn.
-use super::{Live, Make, Msg};
+use super::{Live, Make, Msg, signin::SignIn};
 use crate::{
     edge,
     inline::Inline,
@@ -16,7 +16,9 @@ use crate::{
 use std::io::{self, Stdout};
 use std::time::{Duration, Instant};
 use writfold_harness::{event::Event, id::AgentId};
-use writfold_harness_view::{clock::Cause, decide::Reply, scene::Scene, status::Fields};
+use writfold_harness_view::{
+    clock::Cause, decide::Reply, scene::Scene, slash::Command, status::Fields,
+};
 
 /// How long the loop waits for a key while a turn runs, to draw what the
 /// worker sends in between.
@@ -25,7 +27,13 @@ const BUSY: Duration = Duration::from_millis(30);
 const QUIET: Duration = Duration::from_millis(120);
 
 /// Run a live session in this terminal until the operator leaves.
-pub fn play(at: Where, make: Make, limit: u64, model: &str) -> io::Result<u8> {
+pub fn play(
+    at: Where,
+    make: Make,
+    limit: u64,
+    model: &str,
+    source: crate::auth::Source,
+) -> io::Result<u8> {
     let fields = Fields {
         model: Some(model.to_owned()),
         session: Some(at.session.clone()),
@@ -34,7 +42,7 @@ pub fn play(at: Where, make: Make, limit: u64, model: &str) -> io::Result<u8> {
     let live = Live::spawn(at, make, limit)?;
     let term = Terminal::enter()?;
     let mut screen = Inline::with_theme(io::stdout(), Theme::detect());
-    let played = drive(&term, &mut screen, &live, fields);
+    let played = drive(&term, &mut screen, &live, fields, SignIn::new(source));
     let finished = screen.finish().map(|_| ());
     term.leave();
     let ended = live.finish();
@@ -47,6 +55,7 @@ fn drive(
     screen: &mut Inline<Stdout>,
     live: &Live,
     fields: Fields,
+    mut signin: SignIn,
 ) -> io::Result<()> {
     let mut present = Present::new(fields, screen.theme().measure());
     let mut scene = Scene::default();
@@ -68,6 +77,7 @@ fn drive(
             busy = scene.working(AgentId::MAIN);
             present.clock.mark(Cause::Stream);
         }
+        signin.poll(&mut present, live);
         let now_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
         let (width, height) = term.size();
         let size = Size { width, height };
@@ -97,7 +107,16 @@ fn drive(
                     keep,
                 },
             ),
-            Step::Slash(command) => send(live, command_event(command)),
+            Step::Slash(command @ (Command::Logout | Command::Status)) => {
+                signin.command(command, &mut present, live);
+            }
+            Step::Slash(command) => {
+                if let Some(event) = command_event(command) {
+                    send(live, event);
+                }
+            }
+            Step::Login => signin.open(&mut present),
+            Step::Auth(task) => signin.task(task, &mut present, live),
             Step::Interrupt => stop(live, &scene, AgentId::MAIN),
             Step::Quit => return Ok(()),
         }
@@ -123,11 +142,13 @@ pub(crate) fn answer_event(reply: Reply) -> Event {
 }
 
 /// What a command of the composer is, as the engine takes it.
-fn command_event(command: writfold_harness_view::slash::Command) -> Event {
-    use writfold_harness_view::slash::Command;
+fn command_event(command: Command) -> Option<Event> {
     match command {
-        Command::Approvals => Event::ListApprovals,
-        Command::Revoke(approval) => Event::Revoke { approval },
+        Command::Approvals => Some(Event::ListApprovals),
+        Command::Revoke(approval) => Some(Event::Revoke { approval }),
+        // Signing in is the loop's own (`signin`); the engine gets only
+        // the mode it changed to.
+        Command::Login | Command::Logout | Command::Status => None,
     }
 }
 

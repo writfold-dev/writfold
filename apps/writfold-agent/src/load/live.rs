@@ -249,7 +249,9 @@ fn drive(
                 | Step::Stop(_)
                 | Step::Mail(..)
                 | Step::Mode(_)
-                | Step::Rewind(_) => {}
+                | Step::Rewind(_)
+                | Step::Login
+                | Step::Auth(_) => {}
                 Step::Slash(command) => slashed(&mut scene, command),
                 Step::Answer(reply) => {
                     if let Some(log) = &decide {
@@ -278,6 +280,9 @@ fn slashed(scene: &mut Scene, command: writfold_harness_view::slash::Command) {
                 .collect();
             scene.apply(&View::Approvals { held });
             format!("approval {id} revoked: its command asks again")
+        }
+        Command::Login | Command::Logout | Command::Status => {
+            "signing in is not part of the load test".to_owned()
         }
     };
     scene.apply(&View::Notice {

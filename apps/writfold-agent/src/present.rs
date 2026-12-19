@@ -10,7 +10,6 @@ use crate::terminal::{MOUSE_OFF, MOUSE_ON};
 use std::io::{self, Write};
 use std::sync::Arc;
 use writfold_harness::id::AgentId;
-use writfold_harness_view::decide::Reply;
 use writfold_harness_view::openview;
 use writfold_harness_view::picker::{self, Action, Key as PickKey, Mode, Picker};
 use writfold_harness_view::slash;
@@ -28,31 +27,13 @@ mod menu;
 mod request;
 mod rewind;
 mod screens;
+mod sign_in;
+mod step;
+
+pub use step::Step;
 
 /// How many transcript rows the live region may take above the prompt.
 pub const LIVE_ROWS: usize = 12;
-
-/// What the loop must do after an input.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum Step {
-    Continue,
-    Submit(String),
-    Interrupt,
-    Quit,
-    /// The operator stopped this agent from the picker.
-    Stop(AgentId),
-    /// The operator wrote this line of mail to a child.
-    Mail(AgentId, String),
-    /// The operator answered the request in the box.
-    Answer(Reply),
-    /// The operator switched the mode (#550).
-    Mode(writfold_harness::event::Mode),
-    /// The operator ran a command of the composer (`/`).
-    Slash(slash::Command),
-    /// The operator rewound to before this prompt (#454); its words are in
-    /// the editor.
-    Rewind(usize),
-}
 
 /// The terminal's size as the loop last saw it.
 #[derive(Clone, Copy, Debug)]
@@ -91,6 +72,7 @@ pub struct Present {
     menu: slash::Menu,
     /// The rewind list is open, on this prompt (#454).
     rewind: Option<usize>,
+    login: Option<crate::login::Dialog>,
     note: Option<String>,
     /// The pager shows the request in front, not the transcript.
     requesting: bool,
@@ -119,6 +101,7 @@ impl Present {
             ask: boxed::Asking::default(),
             menu: slash::Menu::default(),
             rewind: None,
+            login: None,
             note: None,
             requesting: false,
         }
@@ -143,10 +126,14 @@ impl Present {
                 self.note = None;
             }
         }
-        match self.surface.take(input) {
+        let outcome = self.surface.take(input);
+        match outcome.clone() {
             Outcome::Box(key) => Ok(self.decide_key(key, scene)),
             Outcome::Menu(key) => Ok(self.menu_key(key, scene)),
             Outcome::Rewind(key) => Ok(self.rewind_key(key, scene)),
+            Outcome::Login(..) | Outcome::Masked(..) | Outcome::Entered(..) => {
+                Ok(self.login_input(&outcome))
+            }
             Outcome::Mode => Ok(Step::Mode(scene.mode_to_switch_to())),
             Outcome::Repaint => Ok(Step::Continue),
             Outcome::Submit(text) => Ok(self.run_line(text)),

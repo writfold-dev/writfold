@@ -81,6 +81,12 @@ pub enum Input {
     /// A key of the command menu, which has the keys while the prompt
     /// begins with `/`.
     Menu(writfold_harness_view::slash::Key),
+    /// A key of the login box's choosing and waiting stages.
+    Login(crate::login::Key),
+    /// The hidden key being typed: how many characters, never which.
+    Masked(usize),
+    /// Enter on the hidden key: the text, which prints as nothing.
+    Entered(crate::auth::Hidden),
     /// A press of the left mouse button, in the terminal's cells.
     Click { column: u16, row: u16 },
 }
@@ -107,6 +113,8 @@ pub struct Reader {
     /// The prompts sent before, recalled with Up and Down (#454).
     recall: Recall,
     mail: Draft,
+    /// The key typed in the login box. Never sent as text, never recalled.
+    secret: Draft,
     shared: Arc<Shared>,
 }
 
@@ -240,6 +248,9 @@ impl Reader {
             let moved = page(&key);
             self.paging = moved != Some(Page::Close);
             return moved.map(Input::Page).into_iter().collect();
+        }
+        if self.shared.login() != 0 {
+            return self.login_key(&key);
         }
         if self.shared.boxed() && ctrl(&key, 'o') {
             // The whole request, in the pager; the box has no keys while it
@@ -387,6 +398,11 @@ impl Reader {
     pub fn read(&mut self, event: Key) -> Vec<Input> {
         match event {
             Key::Key(key) if key.kind != KeyEventKind::Release => self.key(key),
+            Key::Paste(text) if self.shared.login() == 2 => {
+                self.secret.insert(&text.replace(['\r', '\n'], ""));
+                vec![Input::Masked(self.secret.text().chars().count())]
+            }
+            Key::Paste(_) if self.shared.login() != 0 => Vec::new(),
             Key::Paste(text) if self.mailing => {
                 self.mail.insert(&text.replace(['\r', '\n'], " "));
                 vec![self.mail_draft()]
@@ -468,5 +484,6 @@ pub fn wait(from: &Keys, timeout: Option<Duration>) -> Option<Input> {
 }
 
 pub mod pick;
+mod sign_in;
 #[cfg(test)]
 mod tests;

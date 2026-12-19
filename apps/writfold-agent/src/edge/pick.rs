@@ -28,6 +28,9 @@ pub struct Shared {
     typing: AtomicBool,
     /// The rewind list is open: it has the keys (#454).
     rewinding: AtomicBool,
+    /// The login box has the keys: 0 closed, 1 choosing, 2 typing a hidden
+    /// key, 3 waiting for a sign-in (RFC harness-login).
+    login: AtomicU8,
     /// A prompt the loop put in the editor, until the reader takes it.
     loaded: std::sync::Mutex<Option<String>>,
 }
@@ -42,6 +45,15 @@ impl Shared {
     /// The rewind list has the keys, or not.
     pub fn set_rewinding(&self, open: bool) {
         self.rewinding.store(open, Ordering::Relaxed);
+    }
+
+    /// Which stage the login box is in, or 0 when it is closed.
+    pub fn set_login(&self, stage: u8) {
+        self.login.store(stage, Ordering::Relaxed);
+    }
+
+    pub fn login(&self) -> u8 {
+        self.login.load(Ordering::Relaxed)
     }
 
     pub fn rewinding(&self) -> bool {

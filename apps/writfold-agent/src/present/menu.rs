@@ -18,6 +18,7 @@ impl Present {
     /// A submitted line: a command, a note saying why it is none, or a prompt.
     pub(super) fn run_line(&mut self, line: String) -> Step {
         match slash::parse(&line) {
+            Ok(slash::Command::Login) => Step::Login,
             Ok(command) => Step::Slash(command),
             Err(slash::Refused::Unknown(what)) => {
                 self.note = Some(format!("no such command: {what}; type / to list them"));
@@ -33,6 +34,9 @@ impl Present {
         scene: &Scene,
         room: writfold_harness_view::layout::Room,
     ) -> Vec<writfold_harness_view::line::Line> {
+        if let Some(dialog) = &self.login {
+            return dialog.rows(room);
+        }
         if self.rewind.is_some() {
             return self.rewind_rows(scene, room);
         }

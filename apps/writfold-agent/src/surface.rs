@@ -35,6 +35,9 @@ pub enum Outcome {
     Pick(PickKey),
     Menu(writfold_harness_view::slash::Key),
     Rewind(crate::edge::Rewind),
+    Login(crate::login::Key),
+    Masked(usize),
+    Entered(crate::auth::Hidden),
     Box(writfold_harness_view::decide::Key),
     Mode,
     Click {
@@ -123,6 +126,9 @@ impl Surface {
             Input::Pick(key) => Outcome::Pick(key),
             Input::Menu(key) => Outcome::Menu(key),
             Input::Rewind(key) => Outcome::Rewind(key),
+            Input::Login(key) => Outcome::Login(key),
+            Input::Masked(count) => Outcome::Masked(count),
+            Input::Entered(text) => Outcome::Entered(text),
             Input::Box(key) => Outcome::Box(key),
             Input::Mode => Outcome::Mode,
             Input::MailDraft { text, cursor } => {
