@@ -127,3 +127,57 @@ fn a_crash_after_intent_leaves_the_call_uncertain_and_resume_never_runs_it() {
     )));
     assert!(close(&engine).is_empty());
 }
+
+/// A session whose first response asks for two reads at once.
+fn batched(journal: &mut MemoryJournal) -> (Engine, Vec<View>) {
+    use crate::{id::AgentId, port::ModelStep, tool::Kind};
+    let read = |subject: &str| ModelStep::Call {
+        tool: "read".to_owned(),
+        kind: Kind::Read,
+        subject: subject.to_owned(),
+        args: String::new(),
+    };
+    let (mut engine, _) = Engine::new();
+    let (mut model, mut policy, tools) = (demo::model(), demo::policy(), demo::tools());
+    model.script(
+        AgentId::MAIN,
+        vec![
+            vec![read("src/config.rs"), read("docs/rust.md")],
+            vec![ModelStep::Text("both read.\n".to_owned()), ModelStep::Done],
+        ],
+    );
+    let mut driver = Driver::default();
+    driver.push(Event::Prompt {
+        agent: AgentId::MAIN,
+        text: "read both".to_owned(),
+    });
+    let mut ports = Ports {
+        model: &mut model,
+        policy: &mut policy,
+        tools: &tools,
+        journal: Some(journal),
+    };
+    let shown = driver.settle(&mut engine, &mut ports, 10_000);
+    (engine, shown)
+}
+
+#[test]
+fn a_batch_is_journaled_whole_and_replays_to_the_same_session() {
+    let mut journal = MemoryJournal::default();
+    let (engine, shown) = batched(&mut journal);
+    let asked: Vec<usize> = journal
+        .events
+        .iter()
+        .filter_map(|event| match event {
+            Event::ModelCalls { calls, .. } => Some(calls.len()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(asked, [2], "the two reads are one journaled event");
+    let (again, commands) = replay(journal.events.clone());
+    assert!(views(&commands).ends_with(&shown.iter().collect::<Vec<_>>()));
+    assert_eq!(dispatched(&commands), journal.intents);
+    assert_eq!(journal.intents.len(), 2);
+    assert_eq!(again.applied(), engine.applied());
+    assert!(uncertain(&journal.intents, &journal.events).is_empty());
+}

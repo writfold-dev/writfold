@@ -3,7 +3,7 @@
 use serde_json::Value;
 use writfold_core::{extent::Lines, guard::Decision};
 use writfold_harness::{
-    event::Event,
+    event::{Event, Wanted},
     id::{AgentId, CallId, Consult},
     site::{Injection, Parts, Site, Verdict},
     tool::{Coverage, Outcome, Receipt, Status},
@@ -126,6 +126,15 @@ fn site(name: &str) -> Result<Site, String> {
         .ok_or_else(|| format!("unknown site {name:?}"))
 }
 
+fn wanted(v: &Value) -> Result<Wanted, String> {
+    Ok(Wanted {
+        tool: text(v, "tool")?,
+        kind: crate::script::kind(&text(v, "kind")?)?,
+        subject: text(v, "subject")?,
+        args: text(v, "args")?,
+    })
+}
+
 fn event(body: &Value) -> Result<Event, String> {
     let (key, v) = (body.as_object())
         .and_then(|map| map.iter().next())
@@ -155,6 +164,14 @@ fn event(body: &Value) -> Result<Event, String> {
             kind: crate::script::kind(&text(v, "kind")?)?,
             subject: text(v, "subject")?,
             args: text(v, "args")?,
+        },
+        "calls" => Event::ModelCalls {
+            agent: agent(v, "agent")?,
+            calls: (v["calls"].as_array())
+                .ok_or("calls without a list")?
+                .iter()
+                .map(wanted)
+                .collect::<Result<_, _>>()?,
         },
         "usage" => Event::ModelUsage {
             agent: agent(v, "agent")?,
