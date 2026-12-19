@@ -115,6 +115,8 @@ scripts/release cut 0.6.0-dev.N             # add --no-push to stop before the t
 scripts/release status                      # the step table: start, end, seconds, outcome, log
 ```
 
+A release has two binaries, `writfold` and `writfold-crawl`, built together by `scripts/release build` (static musl, a `.sha256` each, both uploaded and both downloads verified by `publish`).
+
 `cut` runs `preflight` (every cheap refusal: clean tree on `main`, release
 notes, the milestone's open issues each closed by a commit about to be
 pushed, `gh` auth, rustfmt, mutant sites, spent amends, the laws page,

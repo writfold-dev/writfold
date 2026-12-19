@@ -20,13 +20,13 @@ interactive surface. `writfold --version` prints `writfold <version>` only.
 The [toolchain](../rfcs/2026-12-13-toolchain-monorepo.md) has a single
 Cargo workspace. `apps/writfold` is the shipping application. `crates/` holds
 libraries, `tools/` the xtask.
-The [crawler](../rfcs/2026-12-19-crawl-in-the-monorepo.md) (`apps/writfold-crawl`) is planned;
-its [store rehearsal](../guide/stores.md) uses a stand-in.
+The [crawler](../rfcs/2026-12-19-crawl-in-the-monorepo.md) (`apps/writfold-crawl`) is built and
+released beside `writfold`; the [store rehearsal](../guide/stores.md) still uses an offline stand-in.
 
 | Crate | Role |
 |---|---|
 | `writfold` | the offline Core binary |
-| `writfold-crawl` | separate [crawler](../rfcs/2026-12-19-crawl-in-the-monorepo.md) (HTTP through `ureq`; local servers only in tests): seeds, allowlist, robots.txt, size and time caps, redirects judged against the allowlist, `--world`, `--offline`, create-new store writes, `report.json`, exits 0, 2, 3 |
+| `writfold-crawl` | released with `writfold` as a second static asset (`scripts/release build`); separate [crawler](../rfcs/2026-12-19-crawl-in-the-monorepo.md) (HTTP through `ureq`; local servers only in tests): seeds, allowlist, robots.txt, size and time caps, redirects judged against the allowlist, `--world`, `--offline`, create-new store writes, `report.json`, exits 0, 2, 3 |
 | `writfold-agent` | separate [native terminal](../../apps/writfold-agent/README.md) (development); the inline terminal owns the screen. `--demo` plays the harness scaffold with mocks |
 | `writfold-harness` | harness engine scaffold ([machinery RFC](../rfcs/2026-12-18-harness-machinery.md)): events in, commands out, the proved turn step (`writfold_core::native::turn`, #464), mail, intake, mocks. No IO, no Core policy wired |
 | `writfold-harness-view` | harness presentation model scaffold: scene, layout, live region, damage, frame clock. No terminal IO |
