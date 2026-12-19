@@ -29,9 +29,12 @@ mod ask;
 mod calls;
 mod compact;
 mod effect;
+mod limits;
 mod mail;
 mod questions;
 pub mod report;
+mod running;
+pub(crate) use limits::Limits;
 mod session;
 mod spawn_args;
 pub use session::reason as ended_word;
@@ -228,24 +231,6 @@ pub struct Engine {
     /// What a child gets and how many may live at once: the owner's
     /// defaults, unless a load test asks for a larger fleet.
     pub(crate) limits: Limits,
-}
-
-/// What each spawn is given and allowed.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct Limits {
-    pub root_fuel: u64,
-    pub child_fuel: u64,
-    pub live: u8,
-}
-
-impl Default for Limits {
-    fn default() -> Self {
-        Limits {
-            root_fuel: ROOT_FUEL,
-            child_fuel: budget::DEFAULT_FUEL,
-            live: budget::DEFAULT_LIVE,
-        }
-    }
 }
 
 impl Engine {
