@@ -930,6 +930,15 @@ CORE_MUTANTS = (
                "  if found then .yes else if isWhole then .no else .unknown",
                "  if found then .yes else .no",
                ("Calculus.absence_needs_whole",)),
+    # the dual of search (#475): one counterexample refutes; holding needs the whole
+    CoreMutant("every-calc-partial-yes", "Account.lean",
+               "  if counter then .no else if isWhole then .yes else .unknown",
+               "  if counter then .no else .yes",
+               ("Calculus.every_yes_needs_whole",)),
+    CoreMutant("every-calc-counter-needs-whole", "Account.lean",
+               "  if counter then .no else if isWhole then .yes else .unknown",
+               "  if counter && isWhole then .no else if isWhole then .yes else .unknown",
+               ("Calculus.every_no_iff",)),
     # law V over a chain (#292): out of fuel is not a whole chain
     CoreMutant("climb-fuel-out-whole", "Kinds.lean",
                "  | 0, k => ([k], false)",
