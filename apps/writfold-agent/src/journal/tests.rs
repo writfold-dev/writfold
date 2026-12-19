@@ -256,3 +256,21 @@ fn after_a_failed_write_no_intent_is_accepted() -> TestResult {
     );
     Ok(())
 }
+
+#[test]
+fn a_counted_event_reads_back_as_written() -> TestResult {
+    let counted = Event::Counted {
+        agent: AgentId(2),
+        tally: writfold_harness::engine::report::Tally {
+            calls: 3,
+            reads: 1,
+            edits: 0,
+            runs: 1,
+            refused: 1,
+            uncertain: 0,
+        },
+    };
+    let line = codec::applied(&counted).to_string();
+    assert_eq!(decode::line(&line)?, decode::Line::Applied(counted));
+    Ok(())
+}

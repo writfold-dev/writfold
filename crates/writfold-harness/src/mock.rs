@@ -210,6 +210,7 @@ pub struct MemoryJournal {
     pub intents: Vec<crate::id::CallId>,
     pub fail_after: Option<usize>,
     pub broken: bool,
+    pub releases: Vec<crate::engine::report::Release>,
 }
 
 impl crate::port::Journal for MemoryJournal {
@@ -232,5 +233,17 @@ impl crate::port::Journal for MemoryJournal {
         }
         self.intents.push(call.id);
         Ok(())
+    }
+
+    fn released(&mut self, release: &crate::engine::report::Release) -> Result<(), String> {
+        if self.broken {
+            return Err("an earlier write failed".into());
+        }
+        self.releases.push(*release);
+        Ok(())
+    }
+
+    fn counts(&self, agent: crate::id::AgentId) -> crate::engine::report::Tally {
+        crate::engine::report::fold(&self.releases, agent)
     }
 }

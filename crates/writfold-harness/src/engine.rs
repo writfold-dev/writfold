@@ -28,8 +28,11 @@ mod effect;
 mod limits;
 mod mail;
 mod questions;
+mod release;
 pub mod report;
 mod running;
+#[cfg(test)]
+mod tape;
 pub(crate) use limits::Limits;
 mod session;
 mod spawn_args;
@@ -227,6 +230,12 @@ pub struct Engine {
     /// What a child gets and how many may live at once: the owner's
     /// defaults, unless a load test asks for a larger fleet.
     pub(crate) limits: Limits,
+    /// Children whose turn ended and whose report waits for the journal's
+    /// counts (#527).
+    pub(crate) counting: BTreeMap<AgentId, turns::Counting>,
+    /// What a test host journaled: the released lines.
+    #[cfg(test)]
+    tape: Vec<report::Release>,
 }
 
 impl Engine {
@@ -291,7 +300,12 @@ impl Engine {
     }
 
     /// Apply one event.
+    #[cfg(not(test))]
     pub fn step(&mut self, event: Event) -> Vec<Command> {
+        self.step_raw(event)
+    }
+
+    pub(crate) fn step_raw(&mut self, event: Event) -> Vec<Command> {
         self.applied = self.applied.saturating_add(1);
         let mut out = Vec::new();
         match event {
@@ -358,6 +372,7 @@ impl Engine {
             Event::Mode(mode) => self.set_mode(mode, &mut out),
             Event::Revoke { approval } => self.revoke(approval, &mut out),
             Event::Resumed => self.resumed(&mut out),
+            Event::Counted { agent, tally } => self.counted(agent, tally, &mut out),
         }
         self.tidy_asks(&mut out);
         out

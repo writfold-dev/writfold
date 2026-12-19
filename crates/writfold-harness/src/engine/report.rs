@@ -9,6 +9,36 @@ use writfold_core::native::receipt::{self, End, Kept, Standing};
 /// The most bytes of a report's text kept; the rest is retained.
 pub const REPORT_LIMIT: usize = 16 * 1024;
 
+/// How a call was released (#527): the line the journal keeps for it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum How {
+    /// Its result went to the model.
+    Result(Status),
+    /// A refusal went to the model in its place.
+    Refused,
+    /// It was running when the turn was stopped: its effect is unknown.
+    Stopped,
+}
+
+/// One call's release. The host journals one of these per call, and the
+/// manifest of a child's report is folded from the journal's lines alone.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Release {
+    pub agent: crate::id::AgentId,
+    pub call: crate::id::CallId,
+    pub kind: Kind,
+    pub how: How,
+}
+
+/// What `releases` say about `agent`: the journal's count.
+pub fn fold(releases: &[Release], agent: crate::id::AgentId) -> Tally {
+    let mut tally = Tally::default();
+    for release in releases.iter().filter(|release| release.agent == agent) {
+        tally.apply(release);
+    }
+    tally
+}
+
 /// What the engine counted about one agent's calls.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct Tally {
@@ -21,6 +51,15 @@ pub struct Tally {
 }
 
 impl Tally {
+    /// Fold one release in: the journal's way of counting.
+    pub fn apply(&mut self, release: &Release) {
+        match release.how {
+            How::Result(status) => self.result(release.kind, status),
+            How::Refused => self.refuse(),
+            How::Stopped => self.stop(),
+        }
+    }
+
     /// A call's result was released.
     pub(crate) fn result(&mut self, kind: Kind, status: Status) {
         self.calls += 1;

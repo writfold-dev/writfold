@@ -24,6 +24,7 @@ use batch::{Input as BatchInput, Output as BatchOutput};
 
 /// The trailer of a call that was running when its turn was interrupted.
 use super::UNCERTAIN;
+use super::report::{How, Release};
 
 /// How many calls one model step may hold (`batch_bounded`).
 const LIMIT: usize = batch::MAX_CALLS;
@@ -179,36 +180,6 @@ impl Engine {
         }
     }
 
-    /// Give the model the call's result, or the refusal that stood for it.
-    fn release(&mut self, agent: AgentId, call: CallId, out: &mut Vec<Command>) {
-        let Some(state) = self.agents.get_mut(&agent) else {
-            return;
-        };
-        let id = call;
-        let Some(held) = state.calls.iter_mut().find(|held| held.call.id == id) else {
-            return;
-        };
-        let kind = held.call.kind;
-        if let Some((reason, fix)) = held.refusal.take() {
-            state.tally.refuse();
-            state.tail.clear();
-            state.released.push(Released::Refusal {
-                call: id,
-                reason,
-                fix,
-            });
-        } else if let Some(outcome) = held.outcome.take() {
-            out.push(Command::Show(View::CallFinished {
-                call: id,
-                status: outcome.status,
-                trailer: outcome.trailer(),
-            }));
-            state.tally.result(kind, outcome.status);
-            state.tail.clear();
-            state.released.push(Released::Result { call: id, outcome });
-        }
-    }
-
     /// The operator's interrupt, or the end of the agent's requests.
     pub(crate) fn interrupt(&mut self, agent: AgentId, out: &mut Vec<Command>) {
         let Some(state) = self.agents.get_mut(&agent) else {
@@ -236,6 +207,12 @@ impl Engine {
         state.deadline = None;
         for held in running {
             state.tally.stop();
+            out.push(Command::Release(Release {
+                agent,
+                call: held.id,
+                kind: held.kind,
+                how: How::Stopped,
+            }));
             out.push(Command::Show(View::CallFinished {
                 call: held.id,
                 status: Status::Error,

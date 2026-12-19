@@ -14,6 +14,8 @@ use writfold_harness::{
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Line {
     Applied(Event),
+    /// A call was released: the line the manifest counts (#527).
+    Released(writfold_harness::engine::report::Release),
     Intent {
         call: CallId,
         agent: AgentId,
@@ -194,6 +196,10 @@ fn event(body: &Value) -> Result<Event, String> {
             call: CallId(number(v, "call")?),
             outcome: outcome(&v["outcome"])?,
         },
+        "counted" => Event::Counted {
+            agent: agent(v, "agent")?,
+            tally: super::released::tally_of(&v["tally"])?,
+        },
         "interrupt" => Event::Interrupt {
             agent: agent(body, "interrupt")?,
         },
@@ -280,6 +286,9 @@ pub fn line(raw: &str) -> Result<Line, String> {
             tool: text(intent, "tool")?,
             subject: text(intent, "subject")?,
         });
+    }
+    if let Some(released) = value.get("released") {
+        return super::released::decode(released).map(Line::Released);
     }
     event(&value["applied"]).map(Line::Applied)
 }

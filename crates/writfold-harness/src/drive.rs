@@ -26,6 +26,9 @@ pub struct Ports<'a> {
 #[derive(Debug, Default)]
 pub struct Driver {
     queue: VecDeque<Event>,
+    /// The releases of a session that keeps no journal, folded the same
+    /// way; unused when there is one.
+    unjournaled: Vec<crate::engine::report::Release>,
 }
 
 fn missing(call: &Call) -> Outcome {
@@ -149,6 +152,10 @@ impl Driver {
     fn carry_out(&mut self, command: Command, ports: &mut Ports<'_>, shown: &mut Vec<View>) {
         match command {
             Command::Show(view) => shown.push(view),
+            Command::Release(release) => self.released(release, ports, shown),
+            // The releases of the step were carried out first, so the
+            // journal holds every one of them now.
+            Command::Count { agent } => self.count(agent, ports),
             Command::Consult {
                 agent,
                 site,
@@ -221,6 +228,35 @@ impl Driver {
                 }
             }
         }
+    }
+
+    /// A call was released: its line is written, or kept here with no journal.
+    fn released(
+        &mut self,
+        release: crate::engine::report::Release,
+        ports: &mut Ports<'_>,
+        shown: &mut Vec<View>,
+    ) {
+        match ports.journal.as_deref_mut() {
+            Some(journal) => {
+                if let Err(why) = journal.released(&release) {
+                    shown.push(View::Notice {
+                        agent: release.agent,
+                        text: format!("the session journal is incomplete: {why}"),
+                    });
+                }
+            }
+            None => self.unjournaled.push(release),
+        }
+    }
+
+    /// A child ended: what the released lines say of it goes back as an event.
+    fn count(&mut self, agent: crate::id::AgentId, ports: &Ports<'_>) {
+        let tally = match ports.journal.as_deref() {
+            Some(journal) => journal.counts(agent),
+            None => crate::engine::report::fold(&self.unjournaled, agent),
+        };
+        self.push(Event::Counted { agent, tally });
     }
 
     fn run(&mut self, call: &Call, cleared: bool, ports: &mut Ports<'_>) {
