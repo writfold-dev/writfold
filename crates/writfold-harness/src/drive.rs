@@ -12,6 +12,8 @@ use crate::{
 };
 use std::collections::VecDeque;
 
+mod journaled;
+
 /// What the driver needs from the outside.
 pub struct Ports<'a> {
     pub model: &'a mut dyn Model,
@@ -256,52 +258,6 @@ impl Driver {
                 }
             }
         }
-    }
-
-    /// A call was released: its line is written, or kept here with no journal.
-    fn released(
-        &mut self,
-        release: crate::engine::report::Release,
-        ports: &mut Ports<'_>,
-        shown: &mut Vec<View>,
-    ) {
-        match ports.journal.as_deref_mut() {
-            Some(journal) => {
-                if let Err(why) = journal.released(&release) {
-                    shown.push(View::Notice {
-                        agent: release.agent,
-                        text: format!("the session journal is incomplete: {why}"),
-                    });
-                }
-            }
-            None => self.unjournaled.push(release),
-        }
-    }
-
-    /// A skill was put in a child's context: the policy records it as the
-    /// child's own load.
-    fn loaded(
-        &mut self,
-        agent: crate::id::AgentId,
-        skill: &str,
-        ports: &mut Ports<'_>,
-        shown: &mut Vec<View>,
-    ) {
-        if let Err(why) = ports.policy.loaded(agent, skill) {
-            shown.push(View::Notice {
-                agent,
-                text: format!("the load of skill {skill} could not be recorded: {why}"),
-            });
-        }
-    }
-
-    /// A child ended: what the released lines say of it goes back as an event.
-    fn count(&mut self, agent: crate::id::AgentId, ports: &Ports<'_>) {
-        let tally = match ports.journal.as_deref() {
-            Some(journal) => journal.counts(agent),
-            None => crate::engine::report::fold(&self.unjournaled, agent),
-        };
-        self.push(Event::Counted { agent, tally });
     }
 
     fn run(&mut self, call: &Call, cleared: bool, ports: &mut Ports<'_>) {

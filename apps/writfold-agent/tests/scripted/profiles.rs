@@ -181,3 +181,30 @@ fn a_profiles_skills_are_the_childs_own_loads_in_the_ledger() -> TestResult {
     assert_eq!(loads[0]["actor_type"], "worker", "{ledger}");
     Ok(())
 }
+
+const MODE_ATTESTED: &str = "schema = \"writfold-delivery-mode/1\"\nmode = \"pr-comment\"\nchecks = [\"invocation.bound\"]\nagent = \"reviewer\"\nattest = [\"report.read\"]\n";
+
+#[test]
+fn the_modes_checks_run_over_the_report_and_what_is_unmet_is_told_not_withheld() -> TestResult {
+    // The mode's checks all pass: nothing is added to the report.
+    let (kb, run) = profiled_in("ready", "fuel = 4\n", Some(MODE))?;
+    put(&script_of(&kb), SPEAKING)?;
+    let (text, _) = agent(&kb, &run, "s-ready")?;
+    assert!(
+        !text.contains("not ready under its delivery mode"),
+        "{text}"
+    );
+    // A person's attestation is still owed: the report arrives with that said.
+    let (kb, run) = profiled_in("owed", "fuel = 4\n", Some(MODE_ATTESTED))?;
+    put(&script_of(&kb), SPEAKING)?;
+    let (text, code) = agent(&kb, &run, "s-owed")?;
+    assert_eq!(code, 0, "{text}");
+    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        flat.contains("ready=0") && flat.contains("open=1"),
+        "{text}"
+    );
+    assert!(!text.contains("refused at subagent-return"), "{text}");
+    assert!(flat.contains("Answered."), "{text}");
+    Ok(())
+}
