@@ -200,6 +200,7 @@ description = "commit only when the run's gates are met"
 | `description` | shown first in the reason |
 | `repeat` | `stop` rules only: `session` (the default) or `turn` ([below](#the-stop-nudge)) |
 | `agents` | `pre-tool-use` rules only: optional actor-type patterns with `*` and `!` exclusions, `main` for the main conversation; default every actor (built in v0.6.0-dev.36, [below](#what-the-harness-reported-saw)) |
+| `kinds` | `pre-tool-use` rules only (built in v0.6.0-dev.81, [#476](https://github.com/writfold-dev/writfold/issues/476)): kinds of effect, from `read`, `write`, `shell`, `skill`, `spawn`, `tool`. With no `tools`, the rule judges every call of those kinds under any host whose binding reports them (Claude Code, the Writfold harness's `native` binding, a binding file); with `tools`, a call must be both. Not beside `commands`. A host that did not report the call's kind keeps the rule: never a quiet pass (`kind_scope_keeps_doubt`). `kb lint` warns about `tools = ["Edit", "Write"]` where `kinds = ["write"]` says the same |
 | `spawns` | `pre-tool-use` rules only (built in v0.6.0-dev.39, [#250](https://github.com/writfold-dev/writfold/issues/250)): agent-type patterns, `*` and `!` as in `repos`. The rule judges a spawn (Claude Code's `Task` or `Agent` tool, when `tools` is not given) whose `subagent_type` they take; a spawn that does not tell its type keeps the rule |
 | `saw_since` | a rule that requires `saw:` only: `cut` (the default: since the context was last cut) or `session` (the whole session) |
 | `saw_by` | a rule that requires `saw:` only: `actor` (the default: the judged actor's own events) or `session` (anyone's in the session) |
@@ -536,7 +537,7 @@ simple command, or the one tool call: `command`, `decided`, `witness`) and
 guard log line gains `pointer`.
 
 **Bindings.** `--from-event` reads a harness's own event through its
-binding. Claude Code's is built in (`--harness claude-code`, the default).
+binding. Claude Code's is built in (`--harness claude-code`, the default), and so is the Writfold harness's (`--harness native`, v0.6.0-dev.81, [#476](https://github.com/writfold-dev/writfold/issues/476)): it reports every kind and a read's line counts; its tools are `read`, `edit`, `run`, `kb`, `skill` and `spawn`, each with its subject at `tool_input.subject`.
 Another harness gets a file, `.writfold/harness/<id>.toml`, checked by `kb
 lint` like every definition:
 

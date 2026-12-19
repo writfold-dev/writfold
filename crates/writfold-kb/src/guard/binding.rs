@@ -129,6 +129,50 @@ impl Binding {
         }
     }
 
+    /// The Writfold harness's own binding (#476): it reports every kind,
+    /// and a read reports the lines it returned, so a rule written with
+    /// `kinds` and `saw:file.read.whole:` is judged the same under it as
+    /// under any host that tells. Its event is `session_id`, `agent_id`,
+    /// `tool_name` (`read`, `edit`, `run`, `kb`, `skill`, `spawn`; any
+    /// other is a `tool`), `tool_input.subject` and, for a read,
+    /// `tool_response.lines.{first,returned,total}`.
+    pub fn native() -> Self {
+        Binding {
+            id: "native".into(),
+            session: "session_id".into(),
+            actor: Some("agent_id".into()),
+            actor_type: Some("agent_type".into()),
+            tool: "tool_name".into(),
+            input: "tool_input".into(),
+            cwd: "cwd".into(),
+            tools: named(&[
+                ("read", Kind::FileRead, "subject"),
+                ("edit", Kind::FileWrite, "subject"),
+                ("run", Kind::Shell, "subject"),
+                ("kb", Kind::Shell, "subject"),
+                ("skill", Kind::Skill, "subject"),
+                ("spawn", Kind::Spawn, "subject"),
+            ]),
+            reports: vec![
+                Kind::Shell,
+                Kind::FileWrite,
+                Kind::FileRead,
+                Kind::Skill,
+                Kind::Spawn,
+                Kind::Tool,
+            ],
+            output: OUTPUT.into(),
+            lines: vec![(
+                "read".into(),
+                [
+                    "lines.first".into(),
+                    "lines.returned".into(),
+                    "lines.total".into(),
+                ],
+            )],
+        }
+    }
+
     /// Whether this harness reports how much of a file a read returned.
     pub fn reports_extent(&self) -> bool {
         !self.lines.is_empty()
@@ -136,8 +180,10 @@ impl Binding {
 
     /// The binding named `id`: the built-in one, or the KB's file.
     pub fn named(kb: &Path, id: &str) -> Result<Self, String> {
-        if id == "claude-code" {
-            return Ok(Binding::claude_code());
+        match id {
+            "claude-code" => return Ok(Binding::claude_code()),
+            "native" => return Ok(Binding::native()),
+            _ => {}
         }
         if !crate::write::is_slug(id) {
             return Err(format!("{id:?} is not a harness id"));

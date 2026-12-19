@@ -6,8 +6,32 @@ use crate::defs::{Check, Field};
 use crate::gate::def_check::{description, globs, schema};
 use writfold_core::diag::Report;
 use writfold_core::guard::{Action, Mode, Repeat};
+use writfold_core::rulescope::kind::Kind;
 
-const KEYS: [&str; 19] = [
+/// The `kinds` key (#476): for a pre-tool-use rule, and not beside
+/// `commands` (a command is a shell call already).
+fn kinds(
+    c: &mut Check<'_>,
+    event: Option<Event>,
+    commands: Option<&[Vec<String>]>,
+) -> Option<Vec<Kind>> {
+    if event == Some(Event::Stop) {
+        let why = "`kinds` is not used by a stop rule".to_owned();
+        return (!c.not_here("kinds", why, "a stop rule names no calls")).then(Vec::new);
+    }
+    let kinds = super::rule_kinds::read(c)?;
+    if !kinds.is_empty() && commands.is_some_and(|k| !k.is_empty()) {
+        let span = c.list("kinds").got().map(|l| l.span);
+        let why = "`kinds` and `commands` are both set: a command is a shell call".to_owned();
+        c.error("value.conflict", span, why)
+            .help("use kinds = [\"shell\"] with command_has, or commands alone".into());
+        return None;
+    }
+    Some(kinds)
+}
+
+const KEYS: [&str; 20] = [
+    "kinds",
     "command_has",
     "command_lacks",
     "spawns",
@@ -28,7 +52,8 @@ const KEYS: [&str; 19] = [
     "description",
     "repeat",
 ];
-const PRE: [&str; 17] = [
+const PRE: [&str; 18] = [
+    "kinds",
     "command_has",
     "command_lacks",
     "spawns",
@@ -150,13 +175,18 @@ fn word<T>(
 }
 
 /// What a rule acts on: its commands and tools, which its event decides.
-fn acts_on(c: &mut Check<'_>, event: Event, commands: &[Vec<String>], tools: &[String]) -> bool {
+fn acts_on(
+    c: &mut Check<'_>,
+    event: Event,
+    commands: &[Vec<String>],
+    (tools, kinds): (&[String], &[Kind]),
+) -> bool {
     match event {
-        Event::PreToolUse if commands.is_empty() && tools.is_empty() => {
+        Event::PreToolUse if commands.is_empty() && tools.is_empty() && kinds.is_empty() => {
             c.missing(
                 "commands",
                 "a pre-tool-use rule",
-                "commands = [\"git commit\"]   (or tools = [\"Edit\"])",
+                "commands = [\"git commit\"]   (or tools = [\"Edit\"], or kinds = [\"write\"])",
             );
             false
         }
@@ -175,13 +205,17 @@ fn acts_on(c: &mut Check<'_>, event: Event, commands: &[Vec<String>], tools: &[S
 /// The `paths` key: globs over the edited file, for a rule that names
 /// tools and no commands, with at least one pattern that is not an
 /// exclusion.
-fn paths(c: &mut Check<'_>, commands: &[Vec<String>], tools: &[String]) -> Option<Vec<String>> {
+fn paths(
+    c: &mut Check<'_>,
+    commands: &[Vec<String>],
+    (tools, kinds): (&[String], &[Kind]),
+) -> Option<Vec<String>> {
     let paths = strings(c, "paths")?;
     if paths.is_empty() {
         return Some(Vec::new());
     }
-    if !commands.is_empty() || tools.is_empty() {
-        let why = "`paths` applies to a rule that names tools and no commands".into();
+    if !commands.is_empty() || (tools.is_empty() && kinds.is_empty()) {
+        let why = "`paths` applies to a rule that names tools or kinds and no commands".into();
         return (!c.not_here("paths", why, "this rule names commands")).then(Vec::new);
     }
     if !globs(c, &paths, "paths") {
@@ -268,6 +302,27 @@ fn agent_key(c: &mut Check<'_>, pre: bool) -> Option<Vec<String>> {
     .then(Vec::new)
 }
 
+/// A pre-tool-use rule must say its action; a stop rule asks.
+fn settle_action(
+    c: &mut Check<'_>,
+    event: Event,
+    action: Option<Option<Action>>,
+) -> Option<Action> {
+    match (event, action) {
+        (Event::PreToolUse, Some(None)) => {
+            c.missing(
+                "action",
+                "a pre-tool-use rule",
+                "action = \"deny\"   (or \"ask\")",
+            );
+            None
+        }
+        (Event::PreToolUse, Some(Some(a))) => Some(a),
+        (Event::Stop, _) => Some(Action::Ask),
+        (_, None) => None,
+    }
+}
+
 /// Parse and check one rule file whose name is `<stem>.toml`.
 pub fn check(text: &str, stem: &str, path: &str) -> Result<Rule, Report> {
     let mut c = Check::read(path, text, "a guard rule");
@@ -284,6 +339,7 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Rule, Report> {
     let event = event(&mut c);
     let commands = commands(&mut c);
     let (spawns, tools) = spawns_and_tools(&mut c);
+    let kinds = kinds(&mut c, event, commands.as_deref());
     let (pre, stop) = (event == Some(Event::PreToolUse), event == Some(Event::Stop));
     let words = super::rule_words::keys(&mut c, stop, commands.as_deref());
     let action = match stop {
@@ -305,24 +361,13 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Rule, Report> {
     let agents = agent_key(&mut c, pre || event.is_none());
     let saw = saw_keys(&mut c, require.as_deref());
     let description = description(&mut c);
-    let (Some(event), Some(commands), Some(tools)) = (event, commands, tools) else {
+    let (Some(event), Some(commands), Some(tools), Some(kinds)) = (event, commands, tools, kinds)
+    else {
         return c.finish(None);
     };
-    let acts = acts_on(&mut c, event, &commands, &tools);
-    let paths = paths(&mut c, &commands, &tools);
-    let action = match (event, action) {
-        (Event::PreToolUse, Some(None)) => {
-            c.missing(
-                "action",
-                "a pre-tool-use rule",
-                "action = \"deny\"   (or \"ask\")",
-            );
-            None
-        }
-        (Event::PreToolUse, Some(Some(a))) => Some(a),
-        (Event::Stop, _) => Some(Action::Ask),
-        (_, None) => None,
-    };
+    let acts = acts_on(&mut c, event, &commands, (&tools, &kinds));
+    let paths = paths(&mut c, &commands, (&tools, &kinds));
+    let action = settle_action(&mut c, event, action);
     let rule = (|| {
         acts.then_some(())?;
         Some(Rule {
@@ -332,6 +377,7 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Rule, Report> {
             commands,
             words: words?,
             tools,
+            kinds,
             paths: paths?,
             repos: repos?,
             agents: agents?,
