@@ -24,6 +24,7 @@ use writfold_harness::{
 
 mod history;
 mod live;
+mod pool;
 mod retry;
 mod sse;
 mod stream;
@@ -182,24 +183,22 @@ impl Model for OpenAi {
             .iter()
             .map(|(agent, released)| (*agent, self.request(*agent, released)))
             .collect();
-        let got: Vec<Result<transport::Got, String>> = std::thread::scope(|scope| {
-            let posts: Vec<_> = bodies
-                .iter()
-                .map(|(agent, body)| {
-                    let (endpoint, flag) = (&self.endpoint, self.cancels.flag(*agent));
-                    let tape = &self.tape;
-                    let mut tap = live::Tap::new(self.live.clone(), *agent);
-                    scope.spawn(move || tape.post(endpoint, body, &flag, &mut |b| tap.bytes(b)))
-                })
-                .collect();
-            posts
-                .into_iter()
-                .map(|post| {
-                    post.join()
-                        .unwrap_or_else(|_| Err("the request failed".into()))
-                })
-                .collect()
-        });
+        // At most `POOL` requests are in flight, started in the order
+        // given, so a fleet of children is a queue, not a thread each.
+        let jobs: Vec<_> = (bodies.iter())
+            .map(|(agent, body)| {
+                let tap = live::Tap::new(self.live.clone(), *agent);
+                (body, self.cancels.flag(*agent), tap)
+            })
+            .collect();
+        let (endpoint, tape) = (&self.endpoint, &self.tape);
+        let got: Vec<Result<transport::Got, String>> =
+            pool::in_order(jobs, pool::WIDTH, |(body, flag, mut tap)| {
+                tape.post(endpoint, body, &flag, &mut |b| tap.bytes(b))
+            })
+            .into_iter()
+            .map(|done| done.unwrap_or_else(|| Err("the request failed".into())))
+            .collect();
         bodies
             .iter()
             .zip(got)
