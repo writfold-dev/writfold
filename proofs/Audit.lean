@@ -811,6 +811,8 @@ def claims : List Name := [
   ``Calculus.universal_no_of_witness,
   ``Calculus.search_yes_iff,
   ``Calculus.absence_needs_whole,
+  ``Calculus.every_no_iff,
+  ``Calculus.every_yes_needs_whole,
   ``Calculus.read_never_set_aside,
   ``Calculus.settle_and,
   ``Calculus.settle_idem,
@@ -1280,6 +1282,7 @@ def claims : List Name := [
   ``Writfold.Core.Account.every_counter_unmet,
   ``Writfold.Core.Account.every_partial_not_met,
   ``Writfold.Core.Account.every_dual_search,
+  ``Writfold.Core.Conform.every_implements,
   -- who may set a member aside (#221)
   ``Writfold.Core.Account.member_spec,
   ``Writfold.Core.Account.read_never_set_aside,

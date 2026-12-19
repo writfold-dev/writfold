@@ -5129,6 +5129,7 @@ theorems = [
   "Writfold.Core.Account.every_counter_unmet",
   "Writfold.Core.Account.every_partial_not_met",
   "Writfold.Core.Account.every_dual_search",
+  "Writfold.Core.Conform.every_implements",
 ]
 total = "Writfold.Core.Account.every_spec"
 subsumes = ["TAU-N001", "TAU-P003"]

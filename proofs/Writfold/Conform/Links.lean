@@ -91,6 +91,13 @@ theorem search_implements (w f : Bool) :
   intro r hr; subst hr
   cases w <;> cases f <;> rfl
 
+/-- `account::every` is `Calculus.every`. -/
+theorem every_implements (w c : Bool) :
+    account.every w c ⦃ r => factTri r = Calculus.every w c ⦄ := by
+  apply WP.spec_mono (Core.Account.every_spec w c)
+  intro r hr; subst hr
+  cases w <;> cases c <;> rfl
+
 /-- `saw_fact` is `Calculus.search` over a ledger that reads, and a doubt
 otherwise. -/
 theorem saw_fact_implements (l : guard.require.Ledger) (c : Bool) :
