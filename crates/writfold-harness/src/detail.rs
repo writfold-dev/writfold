@@ -1,0 +1,153 @@
+//! What a permission box shows beyond the command (#547): which rung the
+//! call asks for, the agent's reason in its own words, the folders it
+//! names, what the rung adds, and what the command would have had without
+//! it. Read from the call's compact-JSON arguments; nothing here decides.
+use crate::{
+    standings::{Reach, reach_of},
+    tool::Call,
+};
+
+/// What the box shows about one request.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Detail {
+    /// The rung, in words ("no sandbox", "the network", "folders").
+    pub rung: String,
+    /// The agent's `why`, shown as the agent's words.
+    pub why: Option<String>,
+    /// Folders named to read.
+    pub read: Vec<String>,
+    /// Folders named to write.
+    pub write: Vec<String>,
+    /// What this rung adds to a command.
+    pub adds: String,
+    /// What the command would have had without it.
+    pub without: String,
+    /// The call's digest: what an approval names.
+    pub digest: String,
+}
+
+/// The detail of a call that asks the operator.
+pub fn of(call: &Call) -> Detail {
+    let (rung, adds, without) = match reach_of(call) {
+        Reach::Outside => (
+            "no sandbox",
+            "everything you can do: your files, your network, your credentials",
+            "a read-only system, a hidden home folder, no network, the work tree writable only by a write call",
+        ),
+        Reach::Network => (
+            "the network",
+            "network access, with the rest of the sandbox kept",
+            "no network",
+        ),
+        Reach::Folders => (
+            "folders",
+            "the folders named, bound at their own path",
+            "the work tree only",
+        ),
+        _ => ("", "", ""),
+    };
+    Detail {
+        rung: rung.to_owned(),
+        why: string(&call.args, "why"),
+        read: strings(&call.args, "read"),
+        write: strings(&call.args, "write"),
+        adds: adds.to_owned(),
+        without: without.to_owned(),
+        digest: crate::digest::of_call(call),
+    }
+}
+
+/// The JSON string starting just after an opening quote, and where it ended.
+fn quoted(text: &str) -> Option<(String, usize)> {
+    let mut out = String::new();
+    let mut chars = text.char_indices();
+    while let Some((at, c)) = chars.next() {
+        match c {
+            '"' => return Some((out, at + 1)),
+            '\\' => match chars.next()?.1 {
+                'n' => out.push('\n'),
+                't' => out.push('\t'),
+                'u' => {
+                    let hex: String = chars.by_ref().take(4).map(|(_, c)| c).collect();
+                    out.push(
+                        u32::from_str_radix(&hex, 16)
+                            .ok()
+                            .and_then(char::from_u32)
+                            .unwrap_or('\u{fffd}'),
+                    );
+                }
+                other => out.push(other),
+            },
+            c => out.push(c),
+        }
+    }
+    None
+}
+
+fn string(args: &str, key: &str) -> Option<String> {
+    let open = format!("\"{key}\":\"");
+    let at = args.find(&open)?;
+    quoted(&args[at + open.len()..]).map(|(text, _)| text)
+}
+
+fn strings(args: &str, key: &str) -> Vec<String> {
+    let open = format!("\"{key}\":[");
+    let Some(at) = args.find(&open) else {
+        return Vec::new();
+    };
+    let mut rest = &args[at + open.len()..];
+    let mut out = Vec::new();
+    while let Some(next) = rest.find(['"', ']']) {
+        if rest[next..].starts_with(']') {
+            break;
+        }
+        let Some((text, end)) = quoted(&rest[next + 1..]) else {
+            break;
+        };
+        out.push(text);
+        rest = &rest[next + 1 + end..];
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{id::AgentId, id::CallId, tool::Kind};
+
+    fn run(args: &str) -> Call {
+        Call {
+            id: CallId(1),
+            agent: AgentId::MAIN,
+            tool: "run".into(),
+            kind: Kind::Shell,
+            subject: "make".into(),
+            args: args.into(),
+        }
+    }
+
+    #[test]
+    fn the_reason_and_folders_are_read_from_the_arguments() {
+        let d = of(&run(
+            r#"{"read":["/usr/share","/opt/x"],"write":["~/out"],"why":"it says \"hi\"\nthen builds"}"#,
+        ));
+        assert_eq!(d.rung, "folders");
+        assert_eq!(d.read, ["/usr/share", "/opt/x"]);
+        assert_eq!(d.write, ["~/out"]);
+        assert_eq!(d.why.as_deref(), Some("it says \"hi\"\nthen builds"));
+        assert!(d.digest.starts_with("sha256:"));
+    }
+
+    #[test]
+    fn each_rung_says_what_it_adds_and_what_the_command_had_without_it() {
+        for (args, rung) in [
+            (r#"{"outside":true,"why":"x"}"#, "no sandbox"),
+            (r#"{"network":true,"why":"x"}"#, "the network"),
+        ] {
+            let d = of(&run(args));
+            assert_eq!(d.rung, rung);
+            assert!(!d.adds.is_empty() && !d.without.is_empty());
+        }
+        assert_eq!(of(&run("{}")).why, None);
+    }
+}

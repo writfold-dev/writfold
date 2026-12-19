@@ -343,7 +343,8 @@ impl Engine {
                 answer,
                 words,
                 said,
-            } => self.operator_answer(request, answer, (words, said), &mut out),
+                digest,
+            } => self.operator_answer(request, answer, (words, said), &digest, &mut out),
             Event::OperatorChose { request, choice } => {
                 self.operator_chose(request, &choice, &mut out)
             }

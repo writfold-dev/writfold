@@ -15,6 +15,8 @@
 #![forbid(unsafe_code)]
 
 pub mod bus;
+pub mod detail;
+pub mod digest;
 pub mod drive;
 pub mod engine;
 pub mod event;

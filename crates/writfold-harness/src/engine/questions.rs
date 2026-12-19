@@ -72,6 +72,7 @@ impl Engine {
             subject: call.subject.clone(),
             argv: None,
             question: Some(question),
+            detail: Box::default(),
         }));
     }
 

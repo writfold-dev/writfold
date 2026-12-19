@@ -127,11 +127,15 @@ call (`reach_within_approval`); an open run only when the call asked for
 did not ask for `outside` runs contained or not at all, so a machine
 without bubblewrap never turns `run` into an open run
 (`contained_when_not_asked`). A call never widens by itself: a refusal
-names the next rung in its `next:` line. The operator's approval is the
+names the next rung in its `next:` line. The box shows the command, the agent's
+`why` as its words, the rung asked for, the folders named, what the rung adds
+and what the command would have had without it. The operator's approval is the
 box's answer (once, or for the session by command prefix); the engine
 dispatches a call above standing only after it, or under a standing the
 operator holds in their own harness file, and the run spends that approval.
-With no operator at the terminal the call is refused with that line. An
+The answer carries the digest of the call the box showed and is journaled
+with it: an answer for other bytes changes nothing. With no operator at the
+terminal the call is refused with that line. An
 approved open run is not contained: it runs as the operator in the work
 tree, in a process group of its own that is stopped at the timeout, and its
 result says it ran outside the sandbox, that changes elsewhere were not

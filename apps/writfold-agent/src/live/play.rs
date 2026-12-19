@@ -106,6 +106,7 @@ pub(crate) fn answer_event(reply: Reply) -> Event {
             answer: reply.answer,
             words: reply.words,
             said: reply.said,
+            digest: reply.digest,
         },
     }
 }

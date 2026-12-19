@@ -132,8 +132,9 @@ pub fn applied(event: &Event) -> Value {
             answer,
             words,
             said,
+            digest,
         } => json!({"operator_answer": {"request": request.0, "answer": answer_name(*answer),
-                    "words": words, "said": said}}),
+                    "words": words, "said": said, "digest": digest}}),
         Event::OperatorChose { request, choice } => {
             json!({"operator_chose": {"request": request.0, "choice": choice_json(choice)}})
         }

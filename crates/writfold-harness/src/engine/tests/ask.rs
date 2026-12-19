@@ -53,12 +53,19 @@ fn asked_shell(engine: &mut Engine, commands: &[&str]) -> Vec<Command> {
     out
 }
 
-fn answer(request: u64, answer: Answer) -> Event {
+/// The operator's answer, naming the call the box showed: the digest of the
+/// request's call when it is open (an answer for none names none).
+fn answer(engine: &Engine, request: u64, answer: Answer) -> Event {
+    let digest = (engine.asks.iter())
+        .find(|open| open.request == RequestId(request))
+        .map(|open| crate::digest::of_call(&open.call))
+        .unwrap_or_default();
     Event::OperatorAnswer {
         request: RequestId(request),
         answer,
         words: 2,
         said: None,
+        digest,
     }
 }
 
@@ -113,10 +120,10 @@ fn asking_wait(engine: &Engine) -> crate::id::Consult {
 fn an_approval_dispatches_the_call_once_and_a_second_answer_changes_nothing() {
     let mut engine = started();
     asked_shell(&mut engine, &["git push origin main"]);
-    let first = engine.step(answer(1, Answer::Once));
+    let first = engine.step(answer(&engine, 1, Answer::Once));
     assert_eq!(dispatched(&first), [CallId(1)]);
     assert_eq!(closed(&first), [(RequestId(1), Closure::Answered)]);
-    let again = engine.step(answer(1, Answer::Once));
+    let again = engine.step(answer(&engine, 1, Answer::Once));
     assert!(again.is_empty(), "a double answer did something: {again:?}");
 }
 
@@ -124,7 +131,7 @@ fn an_approval_dispatches_the_call_once_and_a_second_answer_changes_nothing() {
 fn a_refusal_gives_the_model_a_refusal_and_runs_nothing() {
     let mut engine = started();
     asked_shell(&mut engine, &["git push origin main"]);
-    let out = engine.step(answer(1, Answer::Refuse));
+    let out = engine.step(answer(&engine, 1, Answer::Refuse));
     assert!(dispatched(&out).is_empty());
     let refused = out.iter().any(|command| {
         matches!(command, Command::Request { released, .. }
@@ -143,13 +150,13 @@ fn an_answer_for_a_request_that_is_not_in_front_takes_nothing() {
     );
     assert_eq!(shown(&out), [(RequestId(1), 1)], "only the front is shown");
     assert_eq!(engine.waiting(), [RequestId(1), RequestId(2)]);
-    let early = engine.step(answer(2, Answer::Once));
+    let early = engine.step(answer(&engine, 2, Answer::Once));
     assert!(early.is_empty(), "it took the front: {early:?}");
     assert_eq!(engine.waiting(), [RequestId(1), RequestId(2)]);
-    let first = engine.step(answer(1, Answer::Once));
+    let first = engine.step(answer(&engine, 1, Answer::Once));
     assert_eq!(dispatched(&first), [CallId(1)]);
     assert_eq!(shown(&first), [(RequestId(2), 2)], "the next is shown now");
-    let second = engine.step(answer(2, Answer::Refuse));
+    let second = engine.step(answer(&engine, 2, Answer::Refuse));
     assert!(dispatched(&second).is_empty());
     assert!(engine.waiting().is_empty());
 }
@@ -174,7 +181,7 @@ fn an_agents_end_withdraws_its_request_and_a_late_answer_does_nothing() {
     let out = engine.step(Event::Interrupt { agent: MAIN });
     assert_eq!(closed(&out), [(RequestId(1), Closure::Withdrawn)]);
     assert!(engine.waiting().is_empty());
-    let late = engine.step(answer(1, Answer::Once));
+    let late = engine.step(answer(&engine, 1, Answer::Once));
     assert!(late.is_empty(), "a late answer did something: {late:?}");
 }
 
@@ -182,7 +189,7 @@ fn an_agents_end_withdraws_its_request_and_a_late_answer_does_nothing() {
 fn a_session_answer_covers_a_later_command_with_the_same_first_words() {
     let mut engine = started();
     asked_shell(&mut engine, &["git push origin main"]);
-    engine.step(answer(1, Answer::Session));
+    engine.step(answer(&engine, 1, Answer::Session));
     assert_eq!(engine.approvals().len(), 1);
     assert_eq!(engine.approvals()[0].1, "git push");
     // Finish the first call so the next step can begin.
@@ -216,7 +223,7 @@ fn a_session_answer_covers_a_later_command_with_the_same_first_words() {
 fn a_session_answer_never_covers_a_command_that_is_not_one_plain_argv() {
     let mut engine = started();
     asked_shell(&mut engine, &["git push origin main; rm -rf x"]);
-    engine.step(answer(1, Answer::Session));
+    engine.step(answer(&engine, 1, Answer::Session));
     assert!(engine.approvals().is_empty(), "{:?}", engine.approvals());
 }
 
@@ -224,7 +231,7 @@ fn a_session_answer_never_covers_a_command_that_is_not_one_plain_argv() {
 fn a_revoked_approval_covers_nothing() {
     let mut engine = started();
     asked_shell(&mut engine, &["git push origin main"]);
-    engine.step(answer(1, Answer::Session));
+    engine.step(answer(&engine, 1, Answer::Session));
     let id = engine.approvals()[0].0;
     engine.step(Event::Revoke { approval: id });
     assert!(engine.approvals().is_empty());
@@ -238,7 +245,7 @@ fn a_resume_closes_the_open_request_and_holds_no_approval() {
         &mut engine,
         &["git push origin main", "npm publish --access public"],
     );
-    engine.step(answer(1, Answer::Session));
+    engine.step(answer(&engine, 1, Answer::Session));
     assert_eq!(engine.approvals().len(), 1);
     let mut out = Vec::new();
     for event in replay::close(&engine) {
@@ -335,4 +342,21 @@ fn only_the_asking_call_waits_and_the_others_of_its_step_run() {
     }
     assert_eq!(dispatched(&out), [CallId(1)], "the read runs: {out:?}");
     assert_eq!(shown(&out), [(RequestId(2 - 1), 2)]);
+}
+
+/// An approval names the call the box showed: an answer carrying the
+/// digest of other bytes takes nothing, and the right digest does.
+#[test]
+fn an_answer_for_other_bytes_changes_nothing() {
+    let mut engine = started();
+    asked_shell(&mut engine, &["gh pr create"]);
+    let mut wrong = answer(&engine, 1, Answer::Once);
+    if let Event::OperatorAnswer { digest, .. } = &mut wrong {
+        *digest = "sha256:other".into();
+    }
+    assert!(engine.step(wrong).is_empty(), "an answer for other bytes");
+    assert_eq!(engine.waiting(), vec![RequestId(1)]);
+    let right = engine.step(answer(&engine, 1, Answer::Once));
+    assert!(!right.is_empty());
+    assert!(engine.waiting().is_empty());
 }

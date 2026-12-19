@@ -20,6 +20,7 @@ fn raised(request: u64, place: usize, subject: &str) -> Step {
         subject: subject.into(),
         argv,
         question: None,
+        detail: Box::default(),
     })
 }
 
@@ -43,6 +44,37 @@ fn asking(subject: &str) -> Vec<Step> {
     tape.push(raised(1, 0, subject));
     tape.push(Step::Frame(1_000));
     tape
+}
+
+/// A request that names its rung, reason and folders (#547).
+fn asking_with(subject: &str, call: &writfold_harness::tool::Call) -> Vec<Step> {
+    let mut tape = vec![prompt("push it")];
+    tape.extend(tester());
+    tape.push(start(TESTER, 1, "run", subject));
+    tape.push(v(View::Asked {
+        request: RequestId(1),
+        agent: TESTER,
+        call: CallId(1),
+        place: 0,
+        tool: "run".into(),
+        subject: subject.into(),
+        argv: None,
+        question: None,
+        detail: Box::new(writfold_harness::detail::of(call)),
+    }));
+    tape.extend([Step::Frame(1_000), Step::Frame(1_300)]);
+    tape
+}
+
+fn reaching(args: &str) -> writfold_harness::tool::Call {
+    writfold_harness::tool::Call {
+        id: CallId(1),
+        agent: TESTER,
+        tool: "run".into(),
+        kind: writfold_harness::tool::Kind::Shell,
+        subject: String::new(),
+        args: args.into(),
+    }
 }
 
 fn armed(mut tape: Vec<Step>) -> Vec<Step> {
@@ -80,6 +112,7 @@ fn asking_question(many: bool) -> Vec<Step> {
         subject: question.text.clone(),
         argv: None,
         question: Some(question),
+        detail: Box::default(),
     }));
     tape.extend([Step::Frame(1_000), Step::Frame(1_300)]);
     tape
@@ -118,10 +151,35 @@ fn questions() -> Vec<(&'static str, Vec<Step>)> {
     ]
 }
 
+/// Requests that name their rung, reason and folders (#547).
+fn reasoned() -> Vec<(&'static str, Vec<Step>)> {
+    vec![
+        (
+            "ask_outside_reasoned",
+            concat(vec![asking_with(
+                "gh pr create --fill --base main",
+                &reaching(
+                    r#"{"outside":true,"why":"the pull request needs the operator's login"}"#,
+                ),
+            )]),
+        ),
+        (
+            "ask_folders_reasoned",
+            concat(vec![asking_with(
+                "cargo doc",
+                &reaching(
+                    r#"{"read":["/usr/share/doc"],"write":["~/out"],"why":"the docs are built outside the tree"}"#,
+                ),
+            )]),
+        ),
+    ]
+}
+
 pub fn decisions() -> Vec<(&'static str, Vec<Step>)> {
     let push = "git push origin main";
     questions()
         .into_iter()
+        .chain(reasoned())
         .chain(vec![
             ("ask_box", concat(vec![armed(asking(push))])),
             ("ask_unarmed", {

@@ -1,0 +1,126 @@
+######## 100
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking
+ :aaggSSSS          dddddddd
+ |    ○ tester      waiting for the operator · 3.2k tokens
+ :aa  ffmmmmmm      ddddddddddddddddddddddddfffddddddddddd
+== box (12 rows)
+ |╭─ tester asks · 1 of 1
+ :fffmmmmmm     ddddddddd
+ |│ run: this runs outside the sandbox. Allow it?
+ :ff
+ |│ $ gh pr create --fill --base main
+ :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│ why         "the pull request needs the operator's login" (the agent's words)
+ :ffdddddddddddd
+ |│ asks for    no sandbox
+ :ffdddddddddddd
+ |│ adds        everything you can do: your files, your network, your credentials
+ :ffdddddddddddd
+ |│ without it  a read-only system, a hidden home folder, no network, the work tree writable only 
+ :ffdddddddddddd
+ |│             by a write call
+ :ffdddddddddddd
+ |│   1. Yes, this call, once
+ :ffaa
+F|│ ❯ 2. No
+ :ffaa
+ |│   3. No, and say what to do instead
+ :ffaa
+ |╰─
+ :ff
+== pager (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Run(gh pr create --fill --base main)
+ :fffffffffmmSSS
+######## 60
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking
+ :aaggSSSS          dddddddd
+ |    ○ tester      waiting for the operator · 3.2k tokens
+ :aa  ffmmmmmm      ddddddddddddddddddddddddfffddddddddddd
+== box (15 rows)
+ |╭─ tester asks · 1 of 1
+ :fffmmmmmm     ddddddddd
+ |│ run: this runs outside the sandbox. Allow it?
+ :ff
+ |│ $ gh pr create --fill --base main
+ :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│ why         "the pull request needs the operator's log
+ :ffdddddddddddd
+ |│             in" (the agent's words)
+ :ffdddddddddddd
+ |│ asks for    no sandbox
+ :ffdddddddddddd
+ |│ adds        everything you can do: your files, your ne
+ :ffdddddddddddd
+ |│             twork, your credentials
+ :ffdddddddddddd
+ |│ without it  a read-only system, a hidden home folder, 
+ :ffdddddddddddd
+ |│             no network, the work tree writable only by
+ :ffdddddddddddd
+ |│              a write call
+ :ffdddddddddddd
+ |│   1. Yes, this call, once
+ :ffaa
+F|│ ❯ 2. No
+ :ffaa
+ |│   3. No, and say what to do instead
+ :ffaa
+ |╰─
+ :ff
+== pager (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Run(gh pr create --fill --base main)
+ :fffffffffmmSSS
+######## ascii
+== scrollback (2 rows)
+B|> push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  * main          thinking
+ :aaggSSSS          dddddddd
+ |    o tester      waiting for the operator - 3.2k tokens
+ :aa  ffmmmmmm      ddddddddddddddddddddddddfffddddddddddd
+== box (12 rows)
+ |+- tester asks - 1 of 1
+ :fffmmmmmm     ddddddddd
+ || run: this runs outside the sandbox. Allow it?
+ :ff
+ || $ gh pr create --fill --base main
+ :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ || why         "the pull request needs the operator's login" (the agent's words)
+ :ffdddddddddddd
+ || asks for    no sandbox
+ :ffdddddddddddd
+ || adds        everything you can do: your files, your network, your credentials
+ :ffdddddddddddd
+ || without it  a read-only system, a hidden home folder, no network, the work tree writable only 
+ :ffdddddddddddd
+ ||             by a write call
+ :ffdddddddddddd
+ ||   1. Yes, this call, once
+ :ffaa
+F|| > 2. No
+ :ffaa
+ ||   3. No, and say what to do instead
+ :ffaa
+ |+-
+ :ff
+== pager (2 rows)
+B|> push it
+ :ddSSSSSSS
+ |tester | * Run(gh pr create --fill --base main)
+ :fffffffffmmSSS

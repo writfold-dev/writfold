@@ -76,12 +76,15 @@ fn the_ask_receipt_is_clear_and_names_no_question() {
                         choice: writfold_harness::question::Choice::Picks(vec![1]),
                     });
                 }
-                View::Asked { request, .. } => {
+                View::Asked {
+                    request, detail, ..
+                } => {
                     session.driver.push(Event::OperatorAnswer {
                         request: *request,
                         answer: writfold_harness::event::Answer::Once,
                         words: 0,
                         said: None,
+                        digest: detail.digest.clone(),
                     });
                 }
                 View::CallFinished { trailer, .. } => trailers.push(trailer.clone()),
@@ -198,12 +201,15 @@ fn a_late_answer_is_recorded_not_expired() {
                     // The loop's next pass moves time on, behind the answer.
                     session.driver.push_time(60_500);
                 }
-                View::Asked { request, .. } => {
+                View::Asked {
+                    request, detail, ..
+                } => {
                     let answer = Event::OperatorAnswer {
                         request,
                         answer: writfold_harness::event::Answer::Once,
                         words: 0,
                         said: None,
+                        digest: detail.digest,
                     };
                     answered(&mut session, answer, 61_000);
                     session.driver.push_time(61_500);
