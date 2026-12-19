@@ -4,7 +4,7 @@
 //! has a name that is not text counted as unreadable. Tested-only walking:
 //! what the counts mean for coverage is the proved
 //! `native::receipt::search_cover`.
-use std::collections::BTreeSet;
+use std::collections::HashSet;
 use std::path::Path;
 use std::process::Command;
 
@@ -19,9 +19,9 @@ pub struct Walked {
     pub unreadable: u64,
 }
 
-/// What Git ignores in the work tree: paths, with a trailing `/` for a
-/// directory that is ignored whole. Empty outside a Git work tree.
-fn ignored_set(tree: &Path) -> BTreeSet<String> {
+/// What Git ignores in the work tree: paths, with a trailing `/` of an
+/// ignored directory taken off. Empty outside a Git work tree.
+fn ignored_set(tree: &Path) -> HashSet<String> {
     Command::new("git")
         .arg("-C")
         .arg(tree)
@@ -33,7 +33,10 @@ fn ignored_set(tree: &Path) -> BTreeSet<String> {
             out.stdout
                 .split(|byte| *byte == 0)
                 .filter(|row| !row.is_empty())
-                .map(|row| String::from_utf8_lossy(row).into_owned())
+                .map(|row| {
+                    let text = String::from_utf8_lossy(row);
+                    text.strip_suffix('/').unwrap_or(&text).to_owned()
+                })
                 .collect()
         })
         .unwrap_or_default()
@@ -54,37 +57,43 @@ fn count_under(dir: &Path) -> u64 {
         .fold(0, u64::saturating_add)
 }
 
-fn visit(tree: &Path, dir: &Path, ignored: &BTreeSet<String>, out: &mut Walked) {
+/// Visit `dir`, whose path in the tree is `rel` (empty at the tree's top).
+/// A path is built only for what is walked into or counted.
+fn visit(dir: &Path, rel: &str, ignored: &HashSet<String>, out: &mut Walked) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         out.unreadable = out.unreadable.saturating_add(1);
         return;
     };
     for entry in entries.filter_map(Result::ok) {
-        let path = entry.path();
-        let Some(rel) = path
-            .strip_prefix(tree)
-            .ok()
-            .and_then(|rel| rel.to_str())
-            .map(str::to_owned)
-        else {
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else {
             out.unreadable = out.unreadable.saturating_add(1);
             continue;
         };
-        if rel == ".git" || rel.ends_with("/.git") {
+        if name == ".git" {
             continue;
         }
         let Ok(kind) = entry.file_type() else {
             out.unreadable = out.unreadable.saturating_add(1);
             continue;
         };
-        let dir_form = format!("{rel}/");
-        if ignored.contains(&rel) || ignored.contains(&dir_form) {
-            let n = if kind.is_dir() { count_under(&path) } else { 1 };
+        let mut path = String::with_capacity(rel.len() + name.len() + 1);
+        if !rel.is_empty() {
+            path.push_str(rel);
+            path.push('/');
+        }
+        path.push_str(name);
+        if !ignored.is_empty() && ignored.contains(&path) {
+            let n = if kind.is_dir() {
+                count_under(&entry.path())
+            } else {
+                1
+            };
             out.ignored = out.ignored.saturating_add(n);
         } else if kind.is_dir() {
-            visit(tree, &path, ignored, out);
+            visit(&entry.path(), &path, ignored, out);
         } else if kind.is_file() {
-            out.files.push(rel);
+            out.files.push(path);
         } else {
             // A link or a device: not read, and said so.
             out.unreadable = out.unreadable.saturating_add(1);
@@ -101,8 +110,13 @@ pub fn files(tree: &Path, root: &Path) -> Walked {
         }
         return out;
     }
-    visit(tree, root, &ignored_set(tree), &mut out);
-    out.files.sort();
+    let rel = root
+        .strip_prefix(tree)
+        .ok()
+        .and_then(Path::to_str)
+        .unwrap_or("");
+    visit(root, rel, &ignored_set(tree), &mut out);
+    out.files.sort_unstable();
     out
 }
 
