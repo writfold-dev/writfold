@@ -13,6 +13,7 @@ tier = "core"
 layer = "adapter"
 
 [dependencies]
+writfold-core = { path = "../writfold-core" }
 writfold-domain = { path = "../writfold-domain" }
 serde.workspace = true
 serde_json.workspace = true

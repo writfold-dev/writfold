@@ -266,15 +266,7 @@ pub fn slug(text: &str) -> String {
     }
 }
 
-/// A lower-case slug as record IDs use: `[a-z0-9]`, inner `-`.
-pub fn is_slug(text: &str) -> bool {
-    !text.is_empty()
-        && !text.starts_with('-')
-        && !text.ends_with('-')
-        && text
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
-}
+pub use writfold_sources::defs::is_slug;
 
 /// A single-line, non-empty value.
 pub fn one_line(flag: &str, text: &str) -> Result<String> {

@@ -104,10 +104,10 @@ impl Check<'_> {
 
     /// `id` (or `name`) must equal the file name.
     pub fn named(&mut self, key: &str, v: &Spanned<Text>, stem: &str) -> bool {
-        if v.str() == stem && crate::write::is_slug(stem) {
+        if v.str() == stem && super::is_slug(stem) {
             return true;
         }
-        if !crate::write::is_slug(v.str()) {
+        if !super::is_slug(v.str()) {
             let why = format!(
                 "`{key}` must be a slug (lower-case letters, digits and -), and {:?} is not",
                 v.str()

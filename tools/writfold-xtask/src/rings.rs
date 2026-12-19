@@ -36,7 +36,8 @@ pub fn place(name: &str) -> Option<Place> {
     let (ring, imports): (_, &'static [&str]) = match name {
         "writfold-core" => (Kernel, &[]),
         "writfold-domain" => (Domain, &[]),
-        "writfold-sources" | "writfold-runtime" => (Adapter, &["writfold-domain"]),
+        "writfold-runtime" => (Adapter, &["writfold-domain"]),
+        "writfold-sources" => (Adapter, &["writfold-domain", "writfold-core"]),
         "writfold-kb" => (
             Composition,
             &[
