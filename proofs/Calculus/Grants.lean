@@ -11,7 +11,7 @@ namespace Calculus.Grants
 
 /-- One kind of effect a call can have. -/
 inductive Effect where
-  | read | write | shell | network | kb | gate | plan | skill | spawn | mail | deliver | publish
+  | read | write | shell | network | kb | gate | plan | skill | spawn | mail | deliver | publish | ask
   deriving DecidableEq
 
 /-- The effects an agent holds. -/
@@ -186,7 +186,7 @@ inductive Verb where
 
 /-- The kind of a call, as the grants see it. -/
 inductive Class where
-  | read | write | shell | kb | skill | spawn | mail | deliver | publish
+  | read | write | shell | kb | skill | spawn | mail | deliver | publish | ask
   deriving DecidableEq
 
 /-- The effect of a call: its kind's, and for `kb` its verb's. -/
@@ -202,6 +202,66 @@ def effectOf : Class → Verb → Effect
   | .mail, _ => .mail
   | .deliver, _ => .deliver
   | .publish, _ => .publish
+  | .ask, _ => .ask
+
+/-- What a child may ask the operator for (#552): the meet of what its
+spawn asked and what its parent may ask, under a parent that may spawn. -/
+def askableChild (parent parentAskable asked : Grants) : Option Grants :=
+  if parent .spawn then some (meet asked parentAskable) else none
+
+/-- A child's askable set is the meet of what its spawn asked and what its
+parent may ask: whatever a child may ask for, its parent may ask for and its
+spawn named. -/
+theorem askable_narrow (parent parentAskable asked c : Grants)
+    (h : askableChild parent parentAskable asked = some c) (e : Effect) (he : c e = true) :
+    parentAskable e = true ∧ asked e = true := by
+  unfold askableChild at h
+  split at h
+  · cases h; exact ⟨((meet_exact _ _ _).mp he).2, ((meet_exact _ _ _).mp he).1⟩
+  · cases h
+
+/-- At any depth: a descendant may ask for nothing an ancestor may not. -/
+def descendAskable : Grants → Grants → List (Grants × Grants) → Option Grants
+  | _, a, [] => some a
+  | g, a, (asked, askedAskable) :: rest =>
+    (child g asked).bind (fun kid =>
+      (askableChild g a askedAskable).bind (fun ka => descendAskable kid ka rest))
+
+/-- At any depth, through a line of spawns: what a descendant may ask for,
+the root may ask for. -/
+theorem askable_narrow_trans (grants askable : Grants) (asks : List (Grants × Grants))
+    (d : Grants) (h : descendAskable grants askable asks = some d) (e : Effect)
+    (he : d e = true) : askable e = true := by
+  induction asks generalizing grants askable with
+  | nil => simp [descendAskable] at h; subst h; exact he
+  | cons a rest ih =>
+    obtain ⟨asked, askedAskable⟩ := a
+    simp only [descendAskable, Option.bind_eq_some_iff] at h
+    obtain ⟨kid, _, ka, hka, hd⟩ := h
+    exact (askable_narrow grants askable askedAskable ka hka e (ih kid ka hd)).1
+
+/-- A site's `ask` decision about a call, bounded by what its agent may ask
+for: a request outside the set is denied, so no box is raised. -/
+def requestWithin (site : Decision) (askable : Grants) (e : Effect) : Decision :=
+  within site askable e
+
+/-- A permission request is raised only for an effect its agent may ask for. -/
+theorem request_within_askable (askable : Grants) (e : Effect)
+    (h : requestWithin .ask askable e = .ask) : askable e = true := by
+  unfold requestWithin within at h
+  cases hh : askable e <;> simp [hh] at h
+  rfl
+
+/-- A request for an effect outside the set is denied whatever the site said. -/
+theorem request_outside_denied (site : Decision) (askable : Grants) (e : Effect)
+    (h : askable e = false) : requestWithin site askable e = .deny := by
+  simp [requestWithin, within, h]
+
+/-- An `ask` call by an agent without the `ask` effect is denied: an instance
+of `call_within_grants`. -/
+theorem ask_needs_ask (site : Decision) (held : Grants) (h : held .ask = false) :
+    within site held (effectOf .ask .read) = .deny :=
+  call_within_grants site held _ (by simpa [effectOf] using h)
 
 /-- `kb` is three effects: its verbs differ, so a child that may only read
 cannot advance the plan or run a gate. -/

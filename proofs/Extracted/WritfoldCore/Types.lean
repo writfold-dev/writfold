@@ -321,7 +321,7 @@ inductive native.compact.Plan where
 | Tiny : native.compact.Plan
 
 /-- [writfold_core::native::grants::Class]
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 149:0-159:1
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 173:0-184:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.grants.Class where
@@ -334,6 +334,7 @@ inductive native.grants.Class where
 | Mail : native.grants.Class
 | Deliver : native.grants.Class
 | Publish : native.grants.Class
+| Ask : native.grants.Class
 
 /-- [writfold_core::native::policy::Refusal]
     Source: 'crates/writfold-core/src/native/policy.rs', lines 37:0-42:1

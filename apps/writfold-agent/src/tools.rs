@@ -47,6 +47,7 @@ pub const SESSION_GRANTS: writfold_core::native::grants::Grants =
         mail: true,
         deliver: true,
         publish: true,
+        ask: true,
     };
 
 /// Where a path of the work tree (relative to it) lies: `.git` at any

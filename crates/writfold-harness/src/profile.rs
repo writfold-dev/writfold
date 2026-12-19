@@ -23,7 +23,7 @@ pub struct Profile {
 
 type Pick = (&'static str, fn(&Grants) -> bool, fn(&mut Grants));
 
-const EFFECTS: [Pick; 12] = [
+const EFFECTS: [Pick; 13] = [
     ("read", |g| g.read, |g| g.read = true),
     ("write", |g| g.write, |g| g.write = true),
     ("shell", |g| g.shell, |g| g.shell = true),
@@ -36,6 +36,7 @@ const EFFECTS: [Pick; 12] = [
     ("mail", |g| g.mail, |g| g.mail = true),
     ("deliver", |g| g.deliver, |g| g.deliver = true),
     ("publish", |g| g.publish, |g| g.publish = true),
+    ("ask", |g| g.ask, |g| g.ask = true),
 ];
 
 /// The names of the effects `g` holds, in a fixed order.
@@ -62,6 +63,7 @@ pub fn grants_named<'a>(names: impl IntoIterator<Item = &'a str>) -> Option<Gran
         mail: false,
         deliver: false,
         publish: false,
+        ask: false,
     };
     for name in names {
         let (_, _, set) = EFFECTS.iter().find(|(known, ..)| *known == name)?;
@@ -77,7 +79,7 @@ mod tests {
     #[test]
     fn names_and_grants_are_each_others_inverse() {
         let all = grants_named(EFFECTS.iter().map(|(name, ..)| *name));
-        assert_eq!(all.map(effect_names).map(|n| n.len()), Some(12));
+        assert_eq!(all.map(effect_names).map(|n| n.len()), Some(13));
         let some = grants_named(["read", "shell"]);
         assert_eq!(some.map(effect_names), Some(vec!["read", "shell"]));
         assert_eq!(grants_named(["read", "fly"]), None);
