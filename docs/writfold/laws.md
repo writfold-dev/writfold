@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=294 declared_out=255 remainder=0 of 549`
+`LAW_COVERAGE judged=301 declared_out=255 remainder=0 of 556`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2277,6 +2277,171 @@ create_exact (present : Bool) (after r : List α) (h : create present after = .c
 - Implemented by: `native.splice.batch.create`
 - Caught by: `splice-law-create-overwrites`
 
+## Crawl: reuse by the citation rule, create-new writes, a reused copy keeps its time, exit 0 only when whole
+
+From `proofs/Calculus/Crawl.lean`.
+
+### `Calculus.Crawl.reuse_iff_unexpired`
+
+A copy is reused exactly when it exists and has not expired.
+
+```lean
+reuse_iff_unexpired (offline : Bool) (stored : Option Int) (life : Life) (now : Int) : action offline stored life now = .reuse ↔ ∃ seen, stored = some seen ∧ unexpired seen life now = true
+```
+
+- Implemented by: `crawl.action`
+- Caught by: `crawl-law-reuse-any-copy`
+
+### `Calculus.Crawl.unexpired_token`
+
+Under a timed lifetime the boundary is the citation's: fresh up to and including `ttl` seconds.
+
+```lean
+unexpired_token (seen ttl now : Int) : unexpired seen (.token ttl) now = true ↔ now - seen ≤ ttl
+```
+
+- Implemented by: `crawl.unexpired`
+- Caught by: `crawl-law-token-expiry-reversed`
+
+### `Calculus.Crawl.unexpired_default`
+
+The default lifetime has the same boundary as the token's.
+
+```lean
+unexpired_default (seen ttl now : Int) : unexpired seen (.default ttl) now = true ↔ now - seen ≤ ttl
+```
+
+- Implemented by: `crawl.unexpired`
+- Caught by: `crawl-law-default-expiry-reversed`
+
+### `Calculus.Crawl.offline_never_fetches`
+
+Offline, a seed is never fetched.
+
+```lean
+offline_never_fetches (stored : Option Int) (life : Life) (now : Int) : action true stored life now ≠ .fetch
+```
+
+- Implemented by: `crawl.action`
+- Caught by: `crawl-law-reuse-any-copy`, `crawl-law-fetch-offline`
+
+### `Calculus.Crawl.reuse_keeps_seen`
+
+A reused copy reports the time it was fetched, never the run's clock.
+
+```lean
+reuse_keeps_seen (offline : Bool) (stored : Option Int) (life : Life) (now s : Int) (h : action offline stored life now = .reuse) (hs : stored = some s) : seen (action offline stored life now) stored now = some s
+```
+
+- Implemented by: `crawl.seen`
+- Caught by: `crawl-law-reuse-at-run-clock`
+
+### `Calculus.Crawl.seen_of_action`
+
+A reuse names a time a stored copy had, and a fetch the run's clock.
+
+```lean
+seen_of_action (offline : Bool) (stored : Option Int) (life : Life) (now : Int) : (action offline stored life now = .reuse → seen (action offline stored life now) stored now = stored) ∧ (action offline stored life now = .fetch → seen (action offline stored life now) stored now = some now)
+```
+
+- Implemented by: `crawl.seen`
+- Caught by: `crawl-law-reuse-at-run-clock`
+
+### `Calculus.Crawl.publish_never_replaces`
+
+Create new only: write exactly to an absent path, keep the same bytes, refuse other bytes without writing.
+
+```lean
+publish_never_replaces (held : Held) : (publish held = .write ↔ held = .absent) ∧ (publish held = .keep ↔ held = .same) ∧ (publish held = .conflict ↔ held = .other)
+```
+
+- Implemented by: `crawl.publish`
+- Caught by: `crawl-law-write-over-other`
+
+### `Calculus.Crawl.kept_names_fetched`
+
+An item reads kept only when its record names the digest fetched and the path holds those bytes or is written with them: never over other bytes.
+
+```lean
+kept_names_fetched (recordSame : Bool) (held : Held) : stored recordSame held = .kept ↔ recordSame = true ∧ held ≠ .other
+```
+
+- Implemented by: `crawl.stored`
+- Caught by: `crawl-law-write-over-other`, `crawl-law-kept-without-record`
+
+### `Calculus.Crawl.cite_resolves_to_fetched`
+
+A kept item whose snapshot is recorded (`store::snapshot` records only with an anchored commit and the cited bytes at the pin) has a citation that reads fresh, and the digest at the pin is the digest fetched.
+
+```lean
+cite_resolves_to_fetched (recordSame : Bool) (held : Held) (anchored atCited : Bool) (hk : stored recordSame held = .kept) (hrec : anchored = true ∧ atCited = true) : readsFresh anchored atCited = true ∧ recordSame = true ∧ held ≠ .other
+```
+
+- Implemented by: `crawl.stored`
+- Derived: kept_names_fetched: crawl-law-kept-without-record and crawl-law-write-over-other break kept_names_fetched
+
+### `Calculus.Crawl.worse_whole`
+
+Folding one outcome stays whole only from whole, on a kept or reused one.
+
+```lean
+worse_whole (acc : Exit) (o : Outcome) : worse acc o = .whole ↔ acc = .whole ∧ (o = .kept ∨ o = .reused)
+```
+
+- Implemented by: `crawl.worse`
+- Caught by: `crawl-law-kept-is-incomplete`
+
+### `Calculus.Crawl.worse_error`
+
+Folding one outcome is an error exactly when either was.
+
+```lean
+worse_error (acc : Exit) (o : Outcome) : worse acc o = .error ↔ acc = .error ∨ o = .error
+```
+
+- Implemented by: `crawl.worse`
+- Caught by: `crawl-law-error-is-incomplete`
+
+### `Calculus.Crawl.fold_whole`
+
+Folding a list from any start is whole exactly when the start is and every seed is kept or reused.
+
+```lean
+fold_whole (l : List Outcome) (acc : Exit) : l.foldl worse acc = .whole ↔ acc = .whole ∧ ∀ o ∈ l, o = .kept ∨ o = .reused
+```
+
+
+### `Calculus.Crawl.fold_error`
+
+Folding a list from any start is an error exactly when the start is or some seed is.
+
+```lean
+fold_error (l : List Outcome) (acc : Exit) : l.foldl worse acc = .error ↔ acc = .error ∨ ∃ o ∈ l, o = .error
+```
+
+
+### `Calculus.Crawl.exit_zero_iff_whole`
+
+A run ends whole exactly when every seed was kept or reused.
+
+```lean
+exit_zero_iff_whole (l : List Outcome) : exit l = .whole ↔ ∀ o ∈ l, o = .kept ∨ o = .reused
+```
+
+- Implemented by: `crawl.exit`
+- Caught by: `crawl-law-exit-starts-incomplete`
+
+### `Calculus.Crawl.exit_error_iff`
+
+A run ends in error exactly when some seed did.
+
+```lean
+exit_error_iff (l : List Outcome) : exit l = .error ↔ ∃ o ∈ l, o = .error
+```
+
+- Implemented by: `crawl.exit`
+- Derived: fold_error over worse_error: crawl-law-error-is-incomplete breaks worse_error
+
 ## Fleet: one writer to a tree, fresh trees, a child's commit adopted once onto an unmoved base
 
 From `proofs/Calculus/Fleet.lean`.
@@ -3005,7 +3170,7 @@ A whole list of operations keeps the invariant.
 Run.inv_exec (ops : List Op) : ∀ s : Run, s.Inv → (s.exec ops).Inv
 ```
 
-- Caught by: `asked-law-raise-front`, `asked-law-answer-keeps`
+- Derived: inv_step over a list of operations, by induction: asked-law-raise-front and asked-law-answer-keeps break inv_step
 
 ### `Calculus.Asked.Run.inv_init`
 
@@ -3024,7 +3189,7 @@ In every trace, the requests taken by an answer are in the order they were raise
 answered_in_queue_order (ops : List Op) : List.Sublist ((Run.init.exec ops).taken) ((Run.init.exec ops).raised)
 ```
 
-- Caught by: `asked-law-raise-front`, `asked-law-answer-keeps`
+- Derived: inv_exec from the empty run: the taken requests are a thinning of the raised ones; asked-law-raise-front and asked-law-answer-keeps break inv_step
 
 ### `Calculus.Asked.one_answer`
 
@@ -3034,7 +3199,7 @@ Where identities are never reused, a request is taken at most once.
 one_answer (ops : List Op) (hnew : ((Run.init.exec ops).raised.map Req.id).Nodup) : ((Run.init.exec ops).taken.map Req.id).Nodup
 ```
 
-- Caught by: `asked-law-raise-front`, `asked-law-answer-keeps`
+- Derived: inv_exec from the empty run with List.Nodup over the sublist: a request taken twice would repeat an identity; asked-law-answer-keeps breaks inv_step
 
 ### `Calculus.Asked.withdraw_only_theirs`
 
@@ -7289,6 +7454,13 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `conflict.report` | `Calculus.disputeReport` | `Writfold.Core.Conform.conflict_report_implements` |
 | `conflict.resolve` | `Calculus.dispute` | `Writfold.Core.Conform.conflict_resolve_implements` |
 | `conflict.scope` | `Calculus.disputeScope` | `Writfold.Core.Conform.conflict_scope_implements` |
+| `crawl.action` | `Calculus.Crawl.action` | `Writfold.Core.Conform.crawl_action_implements` |
+| `crawl.exit` | `Calculus.Crawl.exit` | `Writfold.Core.Conform.crawl_exit_implements` |
+| `crawl.publish` | `Calculus.Crawl.publish` | `Writfold.Core.Conform.crawl_publish_implements` |
+| `crawl.seen` | `Calculus.Crawl.seen` | `Writfold.Core.Conform.crawl_seen_implements` |
+| `crawl.stored` | `Calculus.Crawl.stored` | `Writfold.Core.Conform.crawl_stored_implements` |
+| `crawl.unexpired` | `Calculus.Crawl.unexpired` | `Writfold.Core.Conform.crawl_unexpired_implements` |
+| `crawl.worse` | `Calculus.Crawl.worse` | `Writfold.Core.Conform.crawl_worse_implements` |
 | `decision.step` | `Calculus.Life.way` | `Writfold.Core.Conform.decision_step_implements` |
 | `decision.writes` | `Calculus.Tri.all` | `Writfold.Core.Conform.decision_writes_implements` |
 | `delivery.deciding` | `Calculus.deciding` | `Writfold.Core.Conform.delivery_deciding_implements` |

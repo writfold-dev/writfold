@@ -90,6 +90,42 @@ inductive compose.Refusal where
 | Reference : Std.Usize → compose.Refusal
 | Tool : Std.Usize → compose.Refusal
 
+/-- [writfold_core::crawl::Action]
+    Source: 'crates/writfold-core/src/crawl.rs', lines 31:0-38:1
+    Visibility: public -/
+@[discriminant isize]
+inductive crawl.Action where
+| Reuse : crawl.Action
+| Fetch : crawl.Action
+| Miss : crawl.Action
+
+/-- [writfold_core::crawl::Held]
+    Source: 'crates/writfold-core/src/crawl.rs', lines 69:0-73:1
+    Visibility: public -/
+@[discriminant isize]
+inductive crawl.Held where
+| Absent : crawl.Held
+| Same : crawl.Held
+| Other : crawl.Held
+
+/-- [writfold_core::crawl::Publish]
+    Source: 'crates/writfold-core/src/crawl.rs', lines 77:0-81:1
+    Visibility: public -/
+@[discriminant isize]
+inductive crawl.Publish where
+| Write : crawl.Publish
+| Keep : crawl.Publish
+| Conflict : crawl.Publish
+
+/-- [writfold_core::crawl::Exit]
+    Source: 'crates/writfold-core/src/crawl.rs', lines 131:0-135:1
+    Visibility: public -/
+@[discriminant isize]
+inductive crawl.Exit where
+| Whole : crawl.Exit
+| Incomplete : crawl.Exit
+| Error : crawl.Exit
+
 /-- [writfold_core::delivery::Place]
     Source: 'crates/writfold-core/src/delivery.rs', lines 30:0-37:1
     Visibility: public -/
@@ -118,6 +154,19 @@ inductive gate.Outcome where
 | Pass : gate.Outcome
 | Fail : gate.Outcome
 | Unknown : gate.Outcome
+
+/-- [writfold_core::crawl::Outcome]
+    Source: 'crates/writfold-core/src/crawl.rs', lines 105:0-113:1
+    Visibility: public -/
+@[discriminant isize]
+inductive crawl.Outcome where
+| Kept : crawl.Outcome
+| Reused : crawl.Outcome
+| Unavailable : crawl.Outcome
+| Denied : crawl.Outcome
+| Gone : crawl.Outcome
+| NotExamined : crawl.Outcome
+| Error : crawl.Outcome
 
 /-- [writfold_core::gate::Kept]
     Source: 'crates/writfold-core/src/gate.rs', lines 100:0-108:1
@@ -379,6 +428,15 @@ inductive plan.recheck.Moved where
 | NotCurrent : plan.recheck.Moved
 | Taken : plan.recheck.Moved
 
+/-- [writfold_core::plan::round::Exit]
+    Source: 'crates/writfold-core/src/plan/round.rs', lines 33:0-40:1
+    Visibility: public -/
+@[discriminant isize]
+inductive plan.round.Exit where
+| Met : plan.round.Exit
+| Again : plan.round.Exit
+| Spent : plan.round.Exit
+
 /-- [writfold_core::plan::round::Refusal]
     Source: 'crates/writfold-core/src/plan/round.rs', lines 101:0-106:1
     Visibility: public -/
@@ -426,6 +484,15 @@ inductive policy.repin.Refusal where
 | Same : policy.repin.Refusal
 | Undefined : policy.repin.Refusal
 | Reopens : policy.repin.Refusal
+
+/-- [writfold_core::publish::Publish]
+    Source: 'crates/writfold-core/src/publish.rs', lines 13:0-20:1
+    Visibility: public -/
+@[discriminant isize]
+inductive publish.Publish where
+| Replace : publish.Publish
+| Keep : publish.Publish
+| Retry : publish.Publish
 
 /-- [writfold_core::runs::State]
     Source: 'crates/writfold-core/src/runs.rs', lines 18:0-23:1
@@ -563,5 +630,19 @@ inductive vocab.End where
 | Name : vocab.End
 | Ambiguous : vocab.End
 | Missing : vocab.End
+
+/-- [writfold_core::vocab::Held]
+    Source: 'crates/writfold-core/src/vocab.rs', lines 336:0-347:1
+    Visibility: public -/
+@[discriminant isize]
+inductive vocab.Held where
+| Absent : vocab.Held
+| Null : vocab.Held
+| Blank : vocab.Held
+| Text : vocab.Held
+| Number : vocab.Held
+| Bool : vocab.Held
+| List : Bool → vocab.Held
+| Object : vocab.Held
 
 end writfold_core

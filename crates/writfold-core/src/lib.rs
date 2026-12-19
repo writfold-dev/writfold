@@ -51,6 +51,7 @@ pub mod claims;
 pub mod command;
 pub mod compose;
 pub mod conflict;
+pub mod crawl;
 pub mod decision;
 pub mod delivery;
 pub mod diag;

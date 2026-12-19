@@ -20,15 +20,6 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
-/-- [writfold_core::plan::round::Exit]
-    Source: 'crates/writfold-core/src/plan/round.rs', lines 33:0-40:1
-    Visibility: public -/
-@[discriminant isize]
-inductive plan.round.Exit where
-| Met : plan.round.Exit
-| Again : plan.round.Exit
-| Spent : plan.round.Exit
-
 /-- [writfold_core::plan::round::AgainRefusal]
     Source: 'crates/writfold-core/src/plan/round.rs', lines 60:0-71:1
     Visibility: public -/
