@@ -2,34 +2,39 @@
 //! (a probe that unwinds) still leaves them, as the module documents.
 use super::{apply, digest, temporary_with};
 use crate::write::{Op, Step, no_probe};
-use std::cell::RefCell;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::thread::ThreadId;
 use writfold_runtime::testdir::Dir;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-type Hook = Option<(Step, Box<dyn Fn()>)>;
+type Action = Box<dyn Fn() + Send>;
 
-thread_local! {
-    /// What the probe does at a step: (step, action) once.
-    static HOOK: RefCell<Hook> = const { RefCell::new(None) };
-}
+/// What the probe does at a step, once, for the thread that asked: a probe
+/// is a plain function, so the actions wait here, keyed by thread.
+static HOOKS: Mutex<Vec<(ThreadId, Step, Action)>> = Mutex::new(Vec::new());
 
 fn probe(step: Step) {
-    let found = HOOK.with(|h| {
-        let mut h = h.borrow_mut();
-        match h.as_ref() {
-            Some((at, _)) if *at == step => h.take(),
-            _ => None,
-        }
-    });
-    if let Some((_, act)) = found {
+    let me = std::thread::current().id();
+    let found = {
+        let Ok(mut hooks) = HOOKS.lock() else { return };
+        let at = hooks
+            .iter()
+            .position(|(who, at, _)| *who == me && *at == step);
+        at.map(|at| hooks.remove(at))
+    };
+    if let Some((_, _, act)) = found {
         act();
     }
 }
 
-fn on(step: Step, act: impl Fn() + 'static) {
-    HOOK.with(|h| *h.borrow_mut() = Some((step, Box::new(act))));
+fn on(step: Step, act: impl Fn() + Send + 'static) {
+    if let Ok(mut hooks) = HOOKS.lock() {
+        let me = std::thread::current().id();
+        hooks.retain(|(who, _, _)| *who != me);
+        hooks.push((me, step, Box::new(act)));
+    }
 }
 
 fn names(dir: &Path) -> std::io::Result<Vec<String>> {
