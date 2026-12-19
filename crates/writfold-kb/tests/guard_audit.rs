@@ -242,15 +242,12 @@ fn mode_is_strict() {
     assert!(writfold_kb::guard::rules::parse(&warn, "r", "r.toml").is_err());
     let audit = format!("{base}{AUDIT}");
     assert!(writfold_kb::guard::rules::parse(&audit, "r", "r.toml").is_ok());
-    let stop = format!("{}{AUDIT}", STOP.replace("id = \"finish\"", "id = \"r\""));
-    let why = writfold_kb::guard::rules::parse(&stop, "r", "r.toml").err();
-    let first = why.as_ref().and_then(|r| r.diagnostics.first());
-    assert_eq!(
-        first.map(|d| (d.code, d.message.as_str(), d.label.as_str())),
-        Some((
-            "key.not-here",
-            "`mode` is not used by a stop rule",
-            "mode applies to a pre-tool-use rule only"
-        ))
-    );
+    // A stop rule takes the same two words (#508), and no other.
+    let stop = |mode: &str| {
+        let id = STOP.replace("id = \"finish\"", "id = \"r\"");
+        format!("{id}mode = \"{mode}\"\n")
+    };
+    assert!(writfold_kb::guard::rules::parse(&stop("audit"), "r", "r.toml").is_ok());
+    assert!(writfold_kb::guard::rules::parse(&stop("enforce"), "r", "r.toml").is_ok());
+    assert!(writfold_kb::guard::rules::parse(&stop("warn"), "r", "r.toml").is_err());
 }

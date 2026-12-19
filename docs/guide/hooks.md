@@ -205,7 +205,7 @@ description = "commit only when the run's gates are met"
 | `spawns` | `pre-tool-use` rules only (built in v0.6.0-dev.39, [#250](https://github.com/writfold-dev/writfold/issues/250)): agent-type patterns, `*` and `!` as in `repos`. The rule judges a spawn (Claude Code's `Task` or `Agent` tool, when `tools` is not given) whose `subagent_type` they take; a spawn that does not tell its type keeps the rule |
 | `saw_since` | a rule that requires `saw:` only: `cut` (the default: since the context was last cut) or `session` (the whole session) |
 | `saw_by` | a rule that requires `saw:` only: `actor` (the default: the judged actor's own events) or `session` (anyone's in the session) |
-| `mode` | `pre-tool-use` rules only: `enforce` (the default) or `audit`, which judges and logs the rule without deciding the call ([below](#trying-a-rule-audit-mode); built in v0.6.0-dev.1). Any other value, and `mode` on a `stop` rule, is refused |
+| `mode` | `enforce` (the default) or `audit`, which judges and logs the rule without deciding the call (on a `stop` rule, without deciding the turn: built in v0.6.0-dev.81, [#508](https://github.com/writfold-dev/writfold/issues/508)) ([below](#trying-a-rule-audit-mode); built in v0.6.0-dev.1). Any other value is refused |
 
 | Requirement | Met when |
 |---|---|
@@ -348,6 +348,14 @@ A new or changed rule is where false refusals come from. With `mode = "audit"`, 
 
 - `guard status` keeps the rule's judged status (`would-deny`, `would-ask`, `would-pass`), flags it `!audit` with the line `mode: audit: a matched call is let through and logged`, and counts a refusing audit rule under `audit=` (shown only when not zero), not under `deny` or `ask`. A non-zero `audit` count exits 2: an audit rule that would refuse is not a clean answer.
 - When the log shows the rule matching and never refusing, `guard log` says `next: remove mode = "audit" from <path> to enforce it`. Writfold never promotes a rule.
+
+#### A stop rule in audit
+
+A `stop` rule takes `mode = "audit"` too, nudging or blocking (built in v0.6.0-dev.81, [#508](https://github.com/writfold-dev/writfold/issues/508)); before this a blocking stop rule could only be soaked as a nudge, which still continues the turn. It is judged as an enforcing one and the turn ends as if it were not there: stdout carries nothing for it, one line goes to stderr (`writfold kb hook: guard rule <id> (audit) would block: <reason>`, or `would nudge`), and one guard-log entry is written per evaluation, passes included, with `event: "stop"`, `decided` as `block`, `nudge` or `pass`, and `effect: "pass"`. It spends nothing: the turn's block count and the once-per-session nudge flag are left as they were, so an audit rule cannot use up an enforcing rule's `limit`, and the decision of a stop with an audit rule among its rules equals the decision without it. These are proved (`stop_audit_never_blocks`, `stop_audit_never_nudges`, `stop_audit_spends_nothing`, `stop_enforce_unchanged`, `stop_audit_changes_no_other_rule`; `proofs/Writfold/StopAudit.lean`).
+
+- `guard status` shows `would-block` or `would-nudge` flagged `!audit` and counts it under `audit=` (exit 2). `guard log` has a row for it (`would-deny=` counts its blocks and `would-ask=` its nudges) and the same `next: remove mode = "audit"` line.
+- `guard check --event stop` exits 0 for a stop where only audit rules are unmet, and says so on stderr.
+- `kb lint` warns `policy.required-audit` for a required stop rule in audit.
 
 ### The guard log
 

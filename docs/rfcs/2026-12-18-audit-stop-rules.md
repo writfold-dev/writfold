@@ -2,7 +2,7 @@
 rfc: "2026-12-18-audit-stop-rules"
 title: "Audit mode on stop rules"
 status: accepted
-implementation: not-started
+implementation: complete
 authors: [Fable]
 created: 2026-12-18
 updated: 2026-12-18
@@ -151,3 +151,9 @@ None.
   approval of this day, from the triage of
   [#506](https://github.com/writfold-dev/writfold/issues/506). The
   promotion date is declined with its reason above.
+- 2026-12-19: Built (#508). The kernel is `guard::stop_join` and
+  `guard::stop_spend`, proved in `proofs/Writfold/StopAudit.lean`; the join
+  also serves the nudge flag, so there is one function for "an audit rule
+  adds nothing" rather than one per stop outcome. The rule reader, the
+  hook, the harness's stop site (which calls the same `guard::stop`),
+  `guard check --event stop`, `guard status` and `guard log` follow.

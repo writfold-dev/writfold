@@ -9,11 +9,12 @@
 use super::refused;
 use super::require;
 use super::rules::{Event, Rule};
+use super::stop_audit::{Judged, record};
 use crate::draft;
 use crate::workspace::Workspace;
 use serde_json::{Map, Value};
 use std::path::Path;
-use writfold_core::guard::{Fact, all_met};
+use writfold_core::guard::{Fact, Mode, all_met, stop_join, stop_spend};
 use writfold_core::site::block_again;
 
 /// The draft key counting this turn's blocks.
@@ -32,6 +33,15 @@ fn count(d: &Map<String, Value>, active: bool) -> usize {
     }
 }
 
+/// What the blocking stop rules say: the reason to block the end of this
+/// turn, if an enforcing rule blocks, and stderr's lines for the audit
+/// rules (#508), which are judged as enforcing ones and decide nothing.
+#[derive(Default)]
+pub struct Blocked {
+    pub reason: Option<String>,
+    pub stderr: String,
+}
+
 /// The reason to block the end of this turn, or `None`.
 pub fn blocks(
     ws: &Workspace,
@@ -39,13 +49,13 @@ pub fn blocks(
     (cwd, local, session): (&Path, &Path, &str),
     now: i64,
     found: &[Rule],
-) -> Result<Option<String>, String> {
+) -> Result<Blocked, String> {
     let rules: Vec<&Rule> = found
         .iter()
         .filter(|r| r.event == Event::Stop && r.block.is_some())
         .collect();
     if rules.is_empty() {
-        return Ok(None);
+        return Ok(Blocked::default());
     }
     let active = input
         .get("stop_hook_active")
@@ -57,33 +67,42 @@ pub fn blocks(
         .unwrap_or_default();
     let blocked = count(&d, active);
     let (evaluated, read) = require::evaluate_read(ws, cwd, now, &rules);
-    let (mut reasons, mut spent) = (Vec::new(), Vec::new());
+    let (mut reasons, mut spent, mut audited) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut any, mut next) = (false, blocked);
     for (rule, owed) in rules.iter().zip(evaluated) {
         let Some(owed) = owed else { continue };
         let facts: Vec<Fact> = owed.iter().map(|o| o.fact).collect();
         let unmet = !all_met(&facts);
         let limit = rule.block.unwrap_or(1);
-        if block_again(unmet, blocked, limit) {
-            let tail = format!(
-                "a guard, not enforcement; block {} of {limit} this turn",
-                blocked + 1
-            );
-            reasons.push(refused(rule, &owed, &tail, None, Some(&read)));
-        } else if unmet {
-            spent.push(format!("{} ({})", rule.id, rule.path));
+        let here = block_again(unmet, blocked, limit);
+        any = stop_join(rule.mode, here, any);
+        next = next.max(stop_spend(rule.mode, here, blocked));
+        let tail = format!(
+            "a guard, not enforcement; block {} of {limit} this turn",
+            blocked + 1
+        );
+        let why = refused(rule, &owed, &tail, None, Some(&read));
+        match (rule.mode, here) {
+            (Mode::Enforce, true) => reasons.push(why),
+            (Mode::Enforce, false) if unmet => spent.push(format!("{} ({})", rule.id, rule.path)),
+            (Mode::Enforce, false) => {}
+            (Mode::Audit, _) => audited.push(Judged {
+                rule,
+                decided: if here { "block" } else { "pass" },
+                reason: why,
+            }),
         }
     }
-    let next = match reasons.is_empty() {
-        true => 0,
-        false => blocked + 1,
-    };
-    d.insert(BLOCKED.into(), Value::from(next));
+    d.insert(BLOCKED.into(), Value::from(if any { next } else { 0 }));
     if !spent.is_empty() {
         let line = format!("{} {}", crate::time::stamp(now), spent.join(", "));
         d.insert(SPENT.into(), Value::from(line));
     }
     draft::save(local, session, &d).map_err(|e| e.to_string())?;
-    Ok((!reasons.is_empty()).then(|| reasons.join("\n")))
+    Ok(Blocked {
+        reason: (!reasons.is_empty()).then(|| reasons.join("\n")),
+        stderr: record(ws, session, now, &audited),
+    })
 }
 
 /// The inbox lines for sessions whose turn ended with a blocking rule

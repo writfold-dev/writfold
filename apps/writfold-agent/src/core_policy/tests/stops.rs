@@ -91,3 +91,28 @@ fn a_draft_that_cannot_be_written_refuses_the_stop() -> TestResult {
     );
     Ok(())
 }
+
+/// The same rule file, with `mode = "audit"`, judged at the harness's stop
+/// site as under Claude Code's hook (#508): the turn ends as if the rule
+/// were not there, and the guard log holds what it would have done.
+#[test]
+fn an_audit_stop_rule_never_refuses_the_stop_and_is_logged() -> TestResult {
+    let at = kb("stop-audit")?;
+    std::fs::write(
+        at.join(".writfold/guards/ask-first.toml"),
+        format!("{ASK_FIRST}mode = \"audit\"\n"),
+    )?;
+    let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
+    for _ in 0..3 {
+        let stopped = site(&mut policy, Site::Stop, Some("Done."));
+        assert_eq!(stopped.decision, Decision::Pass, "{}", stopped.reason);
+    }
+    let git = (policy.ws.repo.as_ref()).ok_or("no repository")?;
+    let log = std::fs::read_to_string(git.git_dir.join("writfold/guard-log.jsonl"))?;
+    assert_eq!(log.lines().count(), 3);
+    assert!(
+        log.contains("\"decided\":\"block\"") && log.contains("\"effect\":\"pass\""),
+        "{log}"
+    );
+    Ok(())
+}
