@@ -185,6 +185,8 @@ pub struct Engine {
     next_agent: u32,
     /// Which agent each call belongs to.
     owners: BTreeMap<CallId, AgentId>,
+    /// The declared profiles, by ID (#531).
+    profiles: BTreeMap<String, crate::profile::Profile>,
     pub(crate) agents: BTreeMap<AgentId, Agent>,
     pub(crate) mail: Mailboxes,
     /// Session sites asked and not yet answered: the site and its deadline.
@@ -325,6 +327,9 @@ impl Engine {
             Event::OperatorMail { to, text } => self.operator_mail(to, text, &mut out),
             Event::Compact => self.compact(&mut out),
             Event::Cut { agent, cut } => self.cut_done(agent, cut, &mut out),
+            Event::Profiles(list) => {
+                self.profiles = list.into_iter().map(|p| (p.id.clone(), p)).collect()
+            }
             Event::SessionStart => self.session_start(&mut out),
             Event::SessionEnd { how } => self.session_end(how, &mut out),
         }

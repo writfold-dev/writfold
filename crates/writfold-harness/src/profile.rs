@@ -1,0 +1,86 @@
+//! What a declared agent profile says a child asks for (#531). The host
+//! reads the project's profiles and tells the engine once, before the
+//! session starts (`Event::Profiles`, journaled, so a resumed session
+//! spawns the same children). A profile only asks: the child's grants are
+//! `native::grants::lend(parent, asks)`, so it holds nothing its parent
+//! does not (`profile_only_asks`).
+use writfold_core::native::grants::Grants;
+
+/// One declared profile, as a spawn sees it.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Profile {
+    pub id: String,
+    /// The effects it asks for.
+    pub asks: Grants,
+    /// Its request budget, when the profile names one.
+    pub fuel: Option<u64>,
+    /// It asks for a tree of its own.
+    pub own: bool,
+    /// What the child's context starts with: the profile's instructions
+    /// and each of its skills', as (source, text) rows.
+    pub rows: Vec<(String, String)>,
+}
+
+type Pick = (&'static str, fn(&Grants) -> bool, fn(&mut Grants));
+
+const EFFECTS: [Pick; 12] = [
+    ("read", |g| g.read, |g| g.read = true),
+    ("write", |g| g.write, |g| g.write = true),
+    ("shell", |g| g.shell, |g| g.shell = true),
+    ("network", |g| g.network, |g| g.network = true),
+    ("kb", |g| g.kb, |g| g.kb = true),
+    ("gate", |g| g.gate, |g| g.gate = true),
+    ("plan", |g| g.plan, |g| g.plan = true),
+    ("skill", |g| g.skill, |g| g.skill = true),
+    ("spawn", |g| g.spawn, |g| g.spawn = true),
+    ("mail", |g| g.mail, |g| g.mail = true),
+    ("deliver", |g| g.deliver, |g| g.deliver = true),
+    ("publish", |g| g.publish, |g| g.publish = true),
+];
+
+/// The names of the effects `g` holds, in a fixed order.
+pub fn effect_names(g: Grants) -> Vec<&'static str> {
+    (EFFECTS.iter())
+        .filter(|(_, held, _)| held(&g))
+        .map(|(name, ..)| *name)
+        .collect()
+}
+
+/// The grants naming exactly these effects, or `None` for a name that is
+/// not an effect.
+pub fn grants_named<'a>(names: impl IntoIterator<Item = &'a str>) -> Option<Grants> {
+    let mut g = Grants {
+        read: false,
+        write: false,
+        shell: false,
+        network: false,
+        kb: false,
+        gate: false,
+        plan: false,
+        skill: false,
+        spawn: false,
+        mail: false,
+        deliver: false,
+        publish: false,
+    };
+    for name in names {
+        let (_, _, set) = EFFECTS.iter().find(|(known, ..)| *known == name)?;
+        set(&mut g);
+    }
+    Some(g)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_and_grants_are_each_others_inverse() {
+        let all = grants_named(EFFECTS.iter().map(|(name, ..)| *name));
+        assert_eq!(all.map(effect_names).map(|n| n.len()), Some(12));
+        let some = grants_named(["read", "shell"]);
+        assert_eq!(some.map(effect_names), Some(vec!["read", "shell"]));
+        assert_eq!(grants_named(["read", "fly"]), None);
+        assert_eq!(grants_named([]).map(effect_names), Some(vec![]));
+    }
+}

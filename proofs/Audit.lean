@@ -232,6 +232,7 @@ def claims : List Name := [
   ``Writfold.Core.Conform.within_implements,
   ``Writfold.Core.Conform.effect_of_implements,
   ``Calculus.Grants.grants_narrow,
+  ``Calculus.Grants.profile_only_asks,
   ``Calculus.Grants.never_more_than_asked,
   ``Calculus.Grants.spawn_needs_spawn,
   ``Calculus.Grants.narrow_trans,

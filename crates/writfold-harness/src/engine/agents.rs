@@ -127,48 +127,47 @@ impl Engine {
         let Some(parent) = self.agents.get(&call.agent) else {
             return;
         };
-        let (left, kid, verdict) =
-            budget::child(parent.budget, budget::DEFAULT_FUEL, budget::DEFAULT_LIVE);
+        // A declared profile says what the child asks for (#531); the kernel
+        // below still narrows it by what the parent holds.
+        let profile = self.profiles.get(&call.subject).cloned();
+        let fuel = profile
+            .as_ref()
+            .and_then(|profile| profile.fuel)
+            .unwrap_or(budget::DEFAULT_FUEL);
+        let (left, kid, verdict) = budget::child(parent.budget, fuel, budget::DEFAULT_LIVE);
         let why = match verdict {
             budget::Verdict::Granted => None,
             budget::Verdict::NoDepth => Some("no deeper level of children is allowed"),
             budget::Verdict::Full => Some("the most live children is reached"),
             budget::Verdict::Overflow => Some("the request account is full"),
         };
-        let options = super::spawn_args::options(&call.args);
-        let asks = Grants {
-            write: false,
-            ..super::CHILD_ASKS
+        let mut options = super::spawn_args::options(&call.args);
+        let asks = match &profile {
+            Some(profile) => {
+                options.own |= profile.own;
+                options.write |= profile.asks.write || profile.own;
+                profile.asks
+            }
+            None => Grants {
+                write: false,
+                ..super::CHILD_ASKS
+            },
         };
         let lent = grants::lend(parent.grants, asks);
-        let holder = match self.writer {
-            Some(who) if who == call.agent => Holder::Parent,
-            None => Holder::Free,
-            Some(_) => Holder::Other,
-        };
+        let holder = self.holder(call.agent);
         let admitted = fleet::admit(options.write, parent.grants.write, options.own, holder);
         let tree = if admitted == Admit::Own {
             fleet::fresh(self.last_tree)
         } else {
             None
         };
-        let mayless = !parent.grants.write;
-        let why = match (why, &lent, admitted) {
-            (Some(why), ..) => Some(why.to_owned()),
-            (None, None, _) => Some("this agent is not granted to spawn".to_owned()),
-            (None, _, Admit::Refuse) if mayless => {
-                Some("this agent may not write, so it cannot give write".to_owned())
-            }
-            (None, _, Admit::Refuse) => Some(
-                "the shared tree has a writer; next: spawn it in a tree of its own, with {\"tree\": \"own\"}"
-                    .to_owned(),
-            ),
-            (None, _, Admit::Own) if !self.own_trees || tree.is_none() => Some(
-                "a tree of its own is not available here; next: spawn it without write, or wait for the writer"
-                    .to_owned(),
-            ),
-            _ => None,
-        };
+        let why = refusal(
+            why,
+            lent.is_some(),
+            admitted,
+            !parent.grants.write,
+            self.own_trees && tree.is_some(),
+        );
         if let Some(why) = why {
             let text = format!("not started: {why}");
             self.returned(call.id, report(Status::Error, text), out);
@@ -202,7 +201,36 @@ impl Engine {
                 text: format!("{} is at address {address}", call.subject),
             });
         }
+        let rows = profile.map(|profile| profile.rows).unwrap_or_default();
+        self.start_rows(child, rows, out);
         self.prompt(child, options.task, out);
+    }
+
+    /// Who holds the shared tree's write, as `agent` sees it.
+    fn holder(&self, agent: AgentId) -> Holder {
+        match self.writer {
+            Some(who) if who == agent => Holder::Parent,
+            None => Holder::Free,
+            Some(_) => Holder::Other,
+        }
+    }
+
+    /// A profile's instructions and skills are the child's own context,
+    /// before its task (#531).
+    fn start_rows(&mut self, child: AgentId, rows: Vec<(String, String)>, out: &mut Vec<Command>) {
+        for (source, text) in rows {
+            if let Some(state) = self.agents.get_mut(&child) {
+                state.released.push(Released::Note {
+                    source: source.clone(),
+                    text: text.clone(),
+                });
+            }
+            out.push(Command::Show(View::Injected {
+                agent: child,
+                source,
+                text,
+            }));
+        }
     }
 
     /// An interrupted agent's children are interrupted with it, at any
@@ -239,5 +267,32 @@ impl Engine {
             Ended::Unsettled | Ended::Declined | Ended::Held | Ended::Interrupted => Status::Error,
         };
         self.returned(call, report(status, text), out);
+    }
+}
+
+/// Why a spawn is not started, if it is: the budget's reason first, then the
+/// grants, then the tree's.
+fn refusal(
+    budget: Option<&str>,
+    lent: bool,
+    admitted: Admit,
+    mayless: bool,
+    own: bool,
+) -> Option<String> {
+    match (budget, lent, admitted) {
+        (Some(why), ..) => Some(why.to_owned()),
+        (None, false, _) => Some("this agent is not granted to spawn".to_owned()),
+        (None, _, Admit::Refuse) if mayless => {
+            Some("this agent may not write, so it cannot give write".to_owned())
+        }
+        (None, _, Admit::Refuse) => Some(
+            "the shared tree has a writer; next: spawn it in a tree of its own, with {\"tree\": \"own\"}"
+                .to_owned(),
+        ),
+        (None, _, Admit::Own) if !own => Some(
+            "a tree of its own is not available here; next: spawn it without write, or wait for the writer"
+                .to_owned(),
+        ),
+        _ => None,
     }
 }

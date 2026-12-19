@@ -224,3 +224,9 @@ The same refusal of something owed is shown twice, then put to the operator as a
 A paste is one edit and never sends the prompt. The demo's model is scripted, so a prompt typed into it is shown as not sent.
 
 `writfold-agent --load-test SECONDS` runs the standard load headless and prints frame costs; `python3 apps/writfold-agent/tests/inline.py target/release/writfold-agent` runs it live in tmux and measures launch to first prompt and key to painted cell from outside.
+
+## Spawning by profile
+
+`spawn NAME` with a declared agent profile (`.writfold/agents/NAME.toml`) runs `agent prepare` in process at the `subagent-start` site: the closure, the `needs`, the packet and the invocation are the ones the CLI makes. A refusal there is the spawn's refusal, in prepare's own words with its `next:` line. The profile's `tools` say what the child asks for (by the last word of each name: `read`, `edit`, `run`, `kb`, `skill`, and so on; a name the table does not know asks for nothing), `fuel` is its request budget and `tree = "own"` asks for a tree of its own. The proved kernel still narrows the ask by what the parent holds (`native::grants::child`, Lean `profile_only_asks`): a profile never grants more than the parent has. The profile's instructions and each skill's are the child's context before its task. A name that is not a declared profile is a spawn with what the call itself asks, read-only by default.
+
+Not yet: the child's report is not yet bound to the prepared invocation (`invocation.bound`), and the skills are not yet recorded as the child's own `saw:skill:` facts. Both are listed on the issue.

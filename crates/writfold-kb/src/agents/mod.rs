@@ -139,6 +139,11 @@ pub struct Def {
     pub model: Option<String>,
     /// Gates that must be met when a worker is set up (#154).
     pub needs: Vec<String>,
+    /// A profile's request budget when it is spawned (#531); `None` is the
+    /// harness's default.
+    pub fuel: Option<u64>,
+    /// A profile's tree when it is spawned (#531): `own` or `shared`.
+    pub tree: Option<String>,
     pub instructions: Instructions,
     /// As rows show it.
     pub shown: String,

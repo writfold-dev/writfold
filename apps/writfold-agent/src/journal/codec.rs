@@ -118,11 +118,18 @@ pub fn applied(event: &Event) -> Value {
         Event::Compact => json!({"compact": true}),
         Event::Cut { agent, cut } => json!({"cut": {"agent": agent.0, "how": cut_json(*cut)}}),
         Event::SessionStart => json!({"session_start": true}),
+        Event::Profiles(list) => json!({"profiles": list.iter().map(profile).collect::<Vec<_>>()}),
         Event::SessionEnd { how } => {
             json!({"session_end": writfold_harness::engine::ended_word(*how)})
         }
     };
     json!({"applied": body})
+}
+
+/// One declared profile, as the journal keeps it (#531).
+fn profile(p: &writfold_harness::profile::Profile) -> Value {
+    json!({"id": p.id, "asks": writfold_harness::profile::effect_names(p.asks),
+           "fuel": p.fuel, "own": p.own, "rows": p.rows})
 }
 
 /// What a cut came to, as the journal says it (#457).

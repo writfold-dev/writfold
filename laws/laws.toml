@@ -492,7 +492,7 @@ implements = "Calculus.Grants.child"
 theorem = "Writfold.Core.Conform.child_implements"
 laws = [
   "Calculus.Grants.grants_narrow", "Calculus.Grants.never_more_than_asked",
-  "Calculus.Grants.spawn_needs_spawn",
+  "Calculus.Grants.spawn_needs_spawn", "Calculus.Grants.profile_only_asks",
 ]
 
 [[link]]

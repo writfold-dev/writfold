@@ -10,6 +10,10 @@ use crate::event::{Command, Event, Released, View, Wanted};
 use crate::id::AgentId;
 use crate::tool::Kind;
 
+pub(super) fn spawn_wanted(name: &str, args: &str) -> Wanted {
+    spawn(name, args)
+}
+
 fn spawn(name: &str, args: &str) -> Wanted {
     Wanted {
         args: args.into(),
@@ -28,7 +32,7 @@ fn step_of(engine: &mut Engine, calls: Vec<Wanted>) -> (Vec<Command>, Vec<AgentI
 }
 
 /// Pass every site the commands wait on, and the ones that follow.
-fn settle(engine: &mut Engine, mut all: Vec<Command>) -> (Vec<Command>, Vec<AgentId>) {
+pub(super) fn settle(engine: &mut Engine, mut all: Vec<Command>) -> (Vec<Command>, Vec<AgentId>) {
     let mut kids = Vec::new();
     let mut queue = waits(&all);
     while !queue.is_empty() {

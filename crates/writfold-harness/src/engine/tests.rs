@@ -15,6 +15,7 @@ mod failures;
 mod fleet;
 mod grants;
 mod mail;
+mod profiles;
 mod provider;
 mod session;
 

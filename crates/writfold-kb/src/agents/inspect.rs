@@ -80,6 +80,13 @@ pub fn digest(t: &Table, p: &Def) -> std::result::Result<String, String> {
     for need in &p.needs {
         field("need", need.as_bytes());
     }
+    // `fuel` and `tree` join only when written (#531), likewise.
+    if let Some(fuel) = p.fuel {
+        field("fuel", fuel.to_string().as_bytes());
+    }
+    if let Some(tree) = &p.tree {
+        field("tree", tree.as_bytes());
+    }
     for s in p.skills.iter().filter_map(|s| t.find(DefKind::Skill, s)) {
         field("skill", s.id.as_bytes());
         field("instructions", &instruction_bytes(s)?);

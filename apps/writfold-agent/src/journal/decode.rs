@@ -202,6 +202,7 @@ fn event(body: &Value) -> Result<Event, String> {
             cut: cut(&v["how"])?,
         },
         "session_start" => Event::SessionStart,
+        "profiles" => Event::Profiles(profiles(v)?),
         "session_end" => Event::SessionEnd { how: ended_of(v)? },
         "operator_mail" => Event::OperatorMail {
             to: agent(v, "to")?,
@@ -225,6 +226,34 @@ pub fn line(raw: &str) -> Result<Line, String> {
 }
 
 /// What a cut came to, as the journal wrote it (#457).
+/// The profiles a session was told of (#531).
+fn profiles(v: &Value) -> Result<Vec<writfold_harness::profile::Profile>, String> {
+    let list = v.as_array().ok_or("profiles: not a list")?;
+    list.iter()
+        .map(|item| {
+            let names = item["asks"].as_array().ok_or("profile: no asks")?;
+            let names: Vec<&str> = names.iter().filter_map(Value::as_str).collect();
+            let rows = item["rows"].as_array().ok_or("profile: no rows")?;
+            let rows = rows
+                .iter()
+                .map(|row| match (row[0].as_str(), row[1].as_str()) {
+                    (Some(source), Some(text)) => Ok((source.to_owned(), text.to_owned())),
+                    _ => Err("profile: a row is not two strings".to_owned()),
+                })
+                .collect::<Result<Vec<_>, String>>()?;
+            Ok(writfold_harness::profile::Profile {
+                id: text(item, "id")?,
+                asks: writfold_harness::profile::grants_named(names.iter().copied())
+                    .filter(|_| names.len() == item["asks"].as_array().map_or(0, Vec::len))
+                    .ok_or("profile: an effect that does not exist")?,
+                fuel: item["fuel"].as_u64(),
+                own: item["own"].as_bool().ok_or("profile: no own")?,
+                rows,
+            })
+        })
+        .collect()
+}
+
 fn cut(v: &Value) -> Result<Cut, String> {
     match v.as_str() {
         Some("open") => return Ok(Cut::Open),

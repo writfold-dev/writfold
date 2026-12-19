@@ -71,6 +71,9 @@ pub enum Event {
     /// The session opens: `session-start` is asked once, before the first
     /// prompt (#466).
     SessionStart,
+    /// The agent profiles the project declares, told once before the
+    /// session starts (#531). Journaled: a resume spawns the same children.
+    Profiles(Vec<crate::profile::Profile>),
     /// The session closes with this end of the main turn: `session-end`
     /// is asked once and cannot block (#467).
     SessionEnd { how: Option<Ended> },

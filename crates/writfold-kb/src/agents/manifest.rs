@@ -20,7 +20,7 @@ const SKILL_KEYS: [&str; 8] = [
     "instructions",
     "instructions_file",
 ];
-const AGENT_KEYS: [&str; 10] = [
+const AGENT_KEYS: [&str; 12] = [
     "schema",
     "id",
     "description",
@@ -29,9 +29,13 @@ const AGENT_KEYS: [&str; 10] = [
     "packet",
     "model",
     "needs",
+    "fuel",
+    "tree",
     "instructions",
     "instructions_file",
 ];
+/// `tree`'s values (#531).
+pub const TREES: [&str; 2] = ["shared", "own"];
 /// `packet`'s values; `none` is the default.
 pub const PACKETS: [&str; 2] = ["none", "required"];
 
@@ -172,6 +176,30 @@ fn packet(c: &mut Check<'_>) -> Option<bool> {
     }
 }
 
+/// `fuel`: how many model requests a spawned profile gets (#531).
+fn fuel(c: &mut Check<'_>) -> Option<Option<u64>> {
+    match c.int("fuel", (1, 10_000), 20) {
+        Field::Absent => Some(None),
+        Field::Bad => None,
+        Field::Got(n) => Some(u64::try_from(n.value).ok()),
+    }
+}
+
+/// `tree`: `shared` (the session's) or `own` (#531).
+fn tree(c: &mut Check<'_>) -> Option<Option<String>> {
+    match c.text("tree") {
+        Field::Absent => Some(None),
+        Field::Bad => None,
+        Field::Got(t) if TREES.contains(&t.str()) => Some(Some(t.value.text)),
+        Field::Got(t) => {
+            let why = format!("unknown tree {:?}", t.str());
+            let shown = t.str().to_owned();
+            c.unknown_value(t.span, why, "not a tree", &shown, &TREES, '"');
+            None
+        }
+    }
+}
+
 fn optional(c: &mut Check<'_>, key: &str) -> Option<Option<String>> {
     match c.text(key) {
         Field::Absent => Some(None),
@@ -220,6 +248,7 @@ pub fn check(
         DefKind::Tool => Some(Vec::new()),
         DefKind::Skill | DefKind::Agent => needs(&mut c),
     };
+    let (mut budget, mut place) = (Some(None), Some(None));
     let (tools, skills, plan, packet, model, instructions) = match kind {
         DefKind::Tool => (
             Some(Vec::new()),
@@ -246,6 +275,8 @@ pub fn check(
             let tools = ids(&mut c, "tools", DefKind::Tool);
             let packet = packet(&mut c);
             let model = optional(&mut c, "model");
+            budget = fuel(&mut c);
+            place = tree(&mut c);
             (
                 tools,
                 skills,
@@ -268,6 +299,8 @@ pub fn check(
             packet: packet?,
             model: model?,
             needs: wants?,
+            fuel: budget?,
+            tree: place?,
             instructions: instructions?,
             shown: shown.to_owned(),
             top: top.to_path_buf(),

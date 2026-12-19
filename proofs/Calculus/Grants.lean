@@ -45,6 +45,13 @@ theorem never_more_than_asked (parent asked c : Grants) (h : child parent asked 
   · cases h; exact ((meet_exact _ _ _).mp he).1
   · cases h
 
+/-- A profile cannot grant (#531): whatever a child spawned by a profile is
+allowed, the profile's asks named it and its parent was allowed it. The
+profile says only what the child asks for. -/
+theorem profile_only_asks (parent asks c : Grants) (h : child parent asks = some c) (e : Effect)
+    (he : c e = true) : asks e = true ∧ parent e = true :=
+  ⟨never_more_than_asked parent asks c h e he, grants_narrow parent asks c h e he⟩
+
 /-- Only a parent allowed to spawn has a child. -/
 theorem spawn_needs_spawn (parent asked c : Grants) (h : child parent asked = some c) :
     parent .spawn = true := by
