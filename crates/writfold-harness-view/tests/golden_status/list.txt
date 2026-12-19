@@ -1,24 +1,24 @@
 ######## 100
 == status (2 rows)
- |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱                                     s-20261218
- :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmffffff                                     ffffffffff
+ |╭─ fable-5.2 · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱                              s-20261218
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmffffff                              ffffffffff
  |╰─ » idle · ↑↓ move · enter open · m mail · x stop · esc back
  :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 80
 == status (2 rows)
- |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱                 s-20261218
- :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmffffff                 ffffffffff
+ |╭─ fable-5.2 · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱          s-20261218
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmffffff          ffffffffff
  |╰─ » idle · ↑↓ move · enter open · m mail · x stop · esc back
  :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 60
 == status (2 rows)
- |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱
- :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmffffff
+ |╭─ fable-5.2 · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmffffff
  |╰─ » idle · ↑↓ move · enter open · m mail · x stop
  :fffaaaaaaddddddddddddddddddddddddddddddddddddddddd
 ######## ascii
 == status (2 rows)
- |+- fable-5.2 - fix/timeout-default - ctx 18% ##......                                     s-20261218
- :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmffffff                                     ffffffffff
+ |+- fable-5.2 - fix/timeout-default - auto - ctx 18% ##......                              s-20261218
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmffffff                              ffffffffff
  |+- > idle - up/down move - enter open - m mail - x stop - esc back
  :fffaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

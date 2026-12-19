@@ -48,12 +48,15 @@ fn a_field_that_is_not_known_is_left_out() {
         model: Some("m".into()),
         ..Fields::default()
     };
-    assert_eq!(first(&fields, room(80)).text, "╭─ m");
+    assert_eq!(first(&fields, room(80)).text, "╭─ m · auto");
     let fields = Fields {
         uncertain: 1,
         ..fields
     };
-    assert_eq!(first(&fields, room(80)).text, "╭─ m · 1 uncertain call");
+    assert_eq!(
+        first(&fields, room(80)).text,
+        "╭─ m · auto · 1 uncertain call"
+    );
 }
 
 /// Narrow rule: the session id goes first, then the agent count, then
@@ -145,7 +148,7 @@ fn the_second_line_drops_whole_hints_from_the_right() {
     let line = second("writing", false, &all, room(200));
     assert_eq!(
         line.text,
-        "╰─ » writing · ↓ agents · esc interrupt · ctrl+o output · ctrl+c clear, twice to exit"
+        "╰─ » writing · ↓ agents · esc interrupt · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode"
     );
     for width in 12..120 {
         let line = second("writing", false, &all, room(width));

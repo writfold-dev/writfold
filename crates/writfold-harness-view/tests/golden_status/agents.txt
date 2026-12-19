@@ -1,24 +1,24 @@
 ######## 100
 == status (2 rows)
- |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱ · 3 agents                          s-20261218
- :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmfffffffffdddddddd                          ffffffffff
+ |╭─ fable-5.2 · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱ · 3 agents                   s-20261218
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmfffffffffdddddddd                   ffffffffff
  |╰─ » waiting on 2 spawns · 19.4k tokens · ↓ agents · esc interrupt · ctrl+o output
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddddddddddddddddddddddd
 ######## 80
 == status (2 rows)
- |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱ · 3 agents      s-20261218
- :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmfffffffffdddddddd      ffffffffff
+ |╭─ fable-5.2 · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱ · 3 agents
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmfffffffffdddddddd
  |╰─ » waiting on 2 spawns · 19.4k tokens · ↓ agents · esc interrupt
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddddddd
 ######## 60
 == status (2 rows)
- |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱
- :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmffffff
+ |╭─ fable-5.2 · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmffffff
  |╰─ » waiting on 2 spawns · 19.4k tokens · ↓ agents
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddd
 ######## ascii
 == status (2 rows)
- |+- fable-5.2 - fix/timeout-default - ctx 18% ##...... - 3 agents                          s-20261218
- :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmfffffffffdddddddd                          ffffffffff
+ |+- fable-5.2 - fix/timeout-default - auto - ctx 18% ##...... - 3 agents                   s-20261218
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmfffffffffdddddddd                   ffffffffff
  |+- > waiting on 2 spawns - 19.4k tokens - down agents - esc interrupt - ctrl+o output
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddd

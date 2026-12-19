@@ -2,7 +2,7 @@
 //! act now, one rule for a narrow terminal.
 //!
 //! ```text
-//! ╭─ model · branch · [confirm ·] ctx N% ▰▰▱▱▱▱▱▱ · N agents · owes: … · N uncertain calls   id
+//! ╭─ model · branch · auto|confirm · ctx N% ▰▰▱▱▱▱▱▱ · N agents · owes: … · N uncertain calls   id
 //! ╰─ » what it is doing · the keys that act now
 //! ```
 //!
@@ -27,7 +27,7 @@ const METER: usize = 8;
 pub struct Fields {
     pub model: Option<String>,
     pub branch: Option<String>,
-    /// Shown only in confirm mode.
+    /// Confirm mode is on; otherwise the line says `auto` (#550).
     pub confirm: bool,
     /// The context used, in percent.
     pub ctx: Option<u8>,
@@ -101,9 +101,12 @@ fn left(fields: &Fields, keep: Keep) -> Line {
         sep(&mut line);
         line.push(Tone::Dim, &cut(branch, keep.branch));
     }
-    if fields.confirm && keep.confirm {
+    if keep.confirm {
         sep(&mut line);
-        line.push(Tone::Accent, "confirm");
+        match fields.confirm {
+            true => line.push(Tone::Accent, "confirm"),
+            false => line.push(Tone::Dim, "auto"),
+        };
     }
     if let Some(ctx) = fields.ctx.filter(|_| keep.ctx) {
         sep(&mut line);
@@ -201,6 +204,8 @@ pub fn first(fields: &Fields, room: Room) -> Line {
 pub enum Pressed {
     /// Esc at the prompt: interrupt what runs.
     Interrupt,
+    /// Shift+Tab: switch between auto and confirm.
+    Mode,
     /// Ctrl+O: the pager.
     Output,
     /// Ctrl+C: clear the draft, or leave.
@@ -261,6 +266,7 @@ pub fn hints(held: Held) -> Vec<Hint> {
             }
             out.push(hint(&[Pressed::Output], "ctrl+o output"));
             out.push(hint(&[Pressed::Clear], "ctrl+c clear, twice to exit"));
+            out.push(hint(&[Pressed::Mode], "shift+tab mode"));
             out
         }
         Held::List => vec![

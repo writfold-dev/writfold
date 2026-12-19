@@ -223,6 +223,7 @@ fn the_reader_leaves_the_picker_when_the_loop_closes_it() {
 fn pressed(what: Pressed) -> Key {
     match what {
         Pressed::Interrupt => key(KeyCode::Esc),
+        Pressed::Mode => key(KeyCode::BackTab),
         Pressed::Output => ctrl_key('o'),
         Pressed::Clear => ctrl_key('c'),
         Pressed::Scroll => key(KeyCode::Up),

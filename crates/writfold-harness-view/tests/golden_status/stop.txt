@@ -1,24 +1,24 @@
 ######## 100
 == status (2 rows)
- |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱                                     s-20261218
- :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmffffff                                     ffffffffff
+ |╭─ fable-5.2 · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱                              s-20261218
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmffffff                              ffffffffff
  |╰─ » stop tester? Run(cargo test -p harbor timeout) is running · y stop · any other key keeps it
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddd
 ######## 80
 == status (2 rows)
- |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱                 s-20261218
- :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmffffff                 ffffffffff
+ |╭─ fable-5.2 · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱          s-20261218
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmffffff          ffffffffff
  |╰─ » stop tester? Run(cargo test -p harbor timeout) is running · y stop
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddd
 ######## 60
 == status (2 rows)
- |╭─ fable-5.2 · fix/timeout-default · ctx 18% ▰▰▱▱▱▱▱▱
- :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmffffff
+ |╭─ fable-5.2 · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmffffff
  |╰─ » stop tester? Run(cargo test -p harbor timeout) is runn…
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaf
 ######## ascii
 == status (2 rows)
- |+- fable-5.2 - fix/timeout-default - ctx 18% ##......                                     s-20261218
- :fffaaaaaaaaafffdddddddddddddddddddfffddddddd mmffffff                                     ffffffffff
+ |+- fable-5.2 - fix/timeout-default - auto - ctx 18% ##......                              s-20261218
+ :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmffffff                              ffffffffff
  |+- > stop tester? Run(cargo test -p harbor timeout) is running - y stop - any other key keeps it
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddd

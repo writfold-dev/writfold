@@ -19,8 +19,8 @@ B|❯ go
  :ffffdddddddddddddddddddddddd
  |◆ Mail(operator → tester) · delivered with this request
  :hhSSSS                   dddddddddddddddddddddddddddddd
- |╭─ 2 agents
- :fffdddddddd
+ |╭─ auto · 2 agents
+ :fffddddfffdddddddd
  |╰─ » tester · rows 1–4 of 4, following · ↑↓ scroll · tab next agent · m mail · x stop · esc back
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  ● main          thinking
@@ -61,8 +61,8 @@ B|❯ go
  :ffffdddddddddddddddddddddddd
  |◆ Mail(operator → tester) · delivered with this request
  :hhSSSS                   dddddddddddddddddddddddddddddd
- |╭─ 2 agents
- :fffdddddddd
+ |╭─ auto · 2 agents
+ :fffddddfffdddddddd
  |╰─ » tester · rows 1–5 of 5, following · ↑↓ scroll
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddd
  |  ● main          thinking
@@ -105,8 +105,8 @@ B|> go
  :ffffdddddddddddddddddddddddd
  |+ Mail(operator -> tester) - delivered with this request
  :hhSSSS                    dddddddddddddddddddddddddddddd
- |+- 2 agents
- :fffdddddddd
+ |+- auto - 2 agents
+ :fffddddfffdddddddd
  |+- > tester - rows 1-4 of 4, following - up/down scroll - tab next agent - m mail - x stop
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  * main          thinking
