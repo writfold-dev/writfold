@@ -49,6 +49,7 @@ pub mod subject;
 pub mod toml;
 pub mod unknown_exit;
 mod verify;
+mod verify_tree;
 
 use crate::emit::{Answer, Frame, Output, Row};
 use crate::error::{KbError, Result};

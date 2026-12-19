@@ -50,6 +50,7 @@ pub mod shell;
 pub mod stale;
 pub mod store;
 pub mod time;
+mod tmpdir;
 pub mod verbs;
 pub mod vocab;
 pub mod workspace;

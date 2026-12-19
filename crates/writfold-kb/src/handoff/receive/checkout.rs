@@ -20,7 +20,11 @@ pub(super) struct Scratch {
 
 impl Scratch {
     pub fn create() -> Result<Self> {
-        let root = fs::canonicalize(std::env::temp_dir())?;
+        Self::create_in(&std::env::temp_dir())
+    }
+
+    fn create_in(temp: &Path) -> Result<Self> {
+        let root = fs::canonicalize(temp)?;
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
@@ -244,3 +248,6 @@ impl Checkout {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod scratch_tests;

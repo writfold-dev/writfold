@@ -78,16 +78,43 @@ fn conflict(what: String) -> KbError {
     KbError::Refused(format!("write conflict: {what}"))
 }
 
+/// Remove a temporary file after an error; the error is what is reported.
+/// (A simulated or real crash does not come through here: its leftovers
+/// are dot-named `.tmp` files, as the module comment says.)
+fn discard(path: &Path) {
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "best-effort cleanup; the original error is reported"
+    )]
+    let _ = std::fs::remove_file(path);
+}
+
 /// A synced temporary file in `dir`.
 fn temporary(dir: &Path, bytes: &[u8], probe: Probe) -> Result<PathBuf> {
+    temporary_with(dir, probe, |file| file.write_all(bytes))
+}
+
+/// [`temporary`], with `fill` writing the bytes. The file is removed when
+/// writing or syncing it fails.
+fn temporary_with(
+    dir: &Path,
+    probe: Probe,
+    fill: impl FnOnce(&mut File) -> std::io::Result<()>,
+) -> Result<PathBuf> {
     let path = dir.join(temporary_name());
     let mut file = OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(&path)?;
-    file.write_all(bytes)?;
+    if let Err(error) = fill(&mut file) {
+        discard(&path);
+        return Err(error.into());
+    }
     probe(Step::TempWritten);
-    file.sync_all()?;
+    if let Err(error) = file.sync_all() {
+        discard(&path);
+        return Err(error.into());
+    }
     probe(Step::TempSynced);
     Ok(path)
 }
@@ -198,15 +225,14 @@ fn publish(root: &Path, staging: &Path, op: &Op, probe: Probe) -> Result<()> {
             let temp = temporary(dir, bytes, probe)?;
             let now = std::fs::read(&target).unwrap_or_default();
             if digest(&now) != *expected {
-                #[expect(
-                    clippy::let_underscore_must_use,
-                    reason = "best-effort cleanup; conflict reported"
-                )]
-                let _ = std::fs::remove_file(&temp);
+                discard(&temp);
                 return Err(conflict(format!("{path} changed since it was read")));
             }
             probe(Step::Rechecked);
-            std::fs::rename(&temp, &target)?;
+            if let Err(error) = std::fs::rename(&temp, &target) {
+                discard(&temp);
+                return Err(error.into());
+            }
             probe(Step::Published);
             sync_dir(dir)?;
             probe(Step::DirSynced);
@@ -217,7 +243,8 @@ fn publish(root: &Path, staging: &Path, op: &Op, probe: Probe) -> Result<()> {
 }
 
 /// Stage a directory with its files in the Git directory, then rename it
-/// into place: the KB sees no directory, or all of it.
+/// into place: the KB sees no directory, or all of it. The staged copy is
+/// removed when any step before the rename fails.
 fn create_dir(
     root: &Path,
     staging: &Path,
@@ -228,6 +255,31 @@ fn create_dir(
     std::fs::create_dir_all(staging)?;
     let stage = staging.join(temporary_name());
     std::fs::create_dir(&stage)?;
+    let target = root.join(path);
+    if let Err(error) = stage_and_publish(root, &stage, &target, path, files, probe) {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "best-effort cleanup; the original error is reported"
+        )]
+        let _ = std::fs::remove_dir_all(&stage);
+        return Err(error);
+    }
+    probe(Step::Published);
+    sync_dir(parent(&target)?)?;
+    probe(Step::DirSynced);
+    Ok(())
+}
+
+/// Fill `stage` and rename it to `target`; on `Err` the stage is still
+/// the caller's to remove.
+fn stage_and_publish(
+    root: &Path,
+    stage: &Path,
+    target: &Path,
+    path: &str,
+    files: &[(String, Vec<u8>)],
+    probe: Probe,
+) -> Result<()> {
     for (name, bytes) in files {
         if let Some(dir) = name.strip_suffix('/') {
             std::fs::create_dir_all(stage.join(dir))?;
@@ -244,30 +296,14 @@ fn create_dir(
         sync_dir(parent(&file)?)?;
     }
     probe(Step::TempWritten);
-    sync_dir(&stage)?;
+    sync_dir(stage)?;
     probe(Step::TempSynced);
-    let target = root.join(path);
-    directories(root, &target)?;
+    directories(root, target)?;
     if target.symlink_metadata().is_ok() {
-        #[expect(
-            clippy::let_underscore_must_use,
-            reason = "best-effort cleanup; conflict reported"
-        )]
-        let _ = std::fs::remove_dir_all(&stage);
         return Err(conflict(format!("{path} already exists")));
     }
     probe(Step::Rechecked);
-    if let Err(error) = std::fs::rename(&stage, &target) {
-        #[expect(
-            clippy::let_underscore_must_use,
-            reason = "best-effort cleanup; rename error reported"
-        )]
-        let _ = std::fs::remove_dir_all(&stage);
-        return Err(error.into());
-    }
-    probe(Step::Published);
-    sync_dir(parent(&target)?)?;
-    probe(Step::DirSynced);
+    std::fs::rename(stage, target)?;
     Ok(())
 }
 
@@ -293,3 +329,6 @@ pub fn apply_held(root: &Path, state: &Path, ops: &[Op], probe: Probe, _held: &L
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;

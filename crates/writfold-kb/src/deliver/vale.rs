@@ -16,7 +16,8 @@
 use super::checks::{Evaluated, Finding};
 use super::vale_profile::{Vale, block_name};
 use super::vale_report::{self as report, Alert, CANARY, DOCUMENT, level_name};
-use std::path::{Path, PathBuf};
+use crate::tmpdir::Tmp;
+use std::path::Path;
 use std::process::Command;
 use std::time::Duration;
 use writfold_core::gate::{Ending, Outcome};
@@ -100,15 +101,13 @@ fn run(dir: &Path, args: &[&str], tail: usize, timeout: u64) -> Run {
     }
 }
 
-/// A fresh private directory holding the two files.
-fn stage(payload: &str, canary: &str) -> std::io::Result<PathBuf> {
-    let nanos = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_nanos());
-    let dir = std::env::temp_dir().join(format!("writfold-vale-{}-{nanos}", std::process::id()));
-    std::fs::create_dir(&dir)?;
-    std::fs::write(dir.join(DOCUMENT), payload)?;
-    std::fs::write(dir.join(CANARY), format!("{canary}\n"))?;
+/// A fresh private directory under `base` holding the files; it is removed
+/// when the returned value drops, and also here when a write fails.
+fn stage_in(base: &Path, files: &[(&str, &[u8])]) -> std::io::Result<Tmp> {
+    let dir = Tmp::create_in(base, "vale")?;
+    for (name, bytes) in files {
+        std::fs::write(dir.path().join(name), bytes)?;
+    }
     Ok(dir)
 }
 
@@ -123,20 +122,18 @@ fn unknown(note: String) -> Evaluated {
 
 /// Evaluate a payload with the mode's Vale profile.
 pub fn evaluate(root: &Path, payload: &str, v: &Vale) -> Evaluated {
-    let p = &v.profile;
-    let dir = match stage(payload, &p.canary) {
-        Ok(dir) => dir,
-        Err(e) => return unknown(format!("could not stage the document for Vale: {e}")),
-    };
-    let evaluated = evaluate_in(root, &dir, v);
-    // The private directory is under the temporary directory; failing to
-    // remove it does not change what Vale reported.
-    #[expect(
-        clippy::let_underscore_must_use,
-        reason = "a leftover temporary directory does not change the verdict"
-    )]
-    let _ = std::fs::remove_dir_all(&dir);
-    evaluated
+    evaluate_under(&std::env::temp_dir(), root, payload, v)
+}
+
+/// [`evaluate`], staging under `base`. The staged directory is removed on
+/// every path: its guard drops after the run, and on a failed stage.
+fn evaluate_under(base: &Path, root: &Path, payload: &str, v: &Vale) -> Evaluated {
+    let canary = format!("{}\n", v.profile.canary);
+    let files: [(&str, &[u8]); 2] = [(DOCUMENT, payload.as_bytes()), (CANARY, canary.as_bytes())];
+    match stage_in(base, &files) {
+        Ok(dir) => evaluate_in(root, dir.path(), v),
+        Err(e) => unknown(format!("could not stage the document for Vale: {e}")),
+    }
 }
 
 fn evaluate_in(root: &Path, dir: &Path, v: &Vale) -> Evaluated {
@@ -300,3 +297,6 @@ fn recorded(
         note: Some(note),
     }
 }
+
+#[cfg(test)]
+mod stage_tests;
