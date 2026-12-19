@@ -356,25 +356,6 @@ pub fn all() -> Vec<(&'static str, Vec<Step>)> {
             ]),
         ),
         (
-            "agent_jumped",
-            concat(vec![
-                vec![prompt("go"), text(MAIN, "spawning")],
-                busy.clone(),
-                vec![text(TESTER, "running the timeout tests")],
-                key(Key::Jump),
-                vec![text(TESTER, "and the negative case")],
-            ]),
-        ),
-        (
-            "agent_jumped_back",
-            concat(vec![
-                vec![prompt("go"), text(MAIN, "spawning")],
-                busy.clone(),
-                key(Key::Jump),
-                key(Key::Esc),
-            ]),
-        ),
-        (
             "ended_owing",
             concat(vec![
                 vec![prompt("finish")],

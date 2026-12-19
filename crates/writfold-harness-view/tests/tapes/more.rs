@@ -48,6 +48,25 @@ pub fn picker() -> Vec<(&'static str, Vec<Step>)> {
     busy.push(start(TESTER, 9, "run", "cargo test -p harbor timeout"));
     vec![
         (
+            "agent_jumped",
+            concat(vec![
+                vec![prompt("go"), text(MAIN, "spawning")],
+                busy.clone(),
+                vec![text(TESTER, "running the timeout tests")],
+                key(Key::Jump),
+                vec![text(TESTER, "and the negative case")],
+            ]),
+        ),
+        (
+            "agent_jumped_back",
+            concat(vec![
+                vec![prompt("go"), text(MAIN, "spawning")],
+                busy.clone(),
+                key(Key::Jump),
+                key(Key::Esc),
+            ]),
+        ),
+        (
             "agent_clicked_open",
             concat(vec![
                 vec![prompt("go"), text(MAIN, "spawning")],
