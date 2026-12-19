@@ -21,7 +21,7 @@ B|❯ push it
  :ffdddddddddddd
  |│ adds        everything you can do: your files, your network, your credentials
  :ffdddddddddddd
- |│ without it  a read-only system, a hidden home folder, no network, the work tree writable only 
+ |│ without it  a read-only system, a hidden home folder, no network, the work tree writable only
  :ffdddddddddddd
  |│             by a write call
  :ffdddddddddddd
@@ -55,21 +55,21 @@ B|❯ push it
  :ff
  |│ $ gh pr create --fill --base main
  :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│ why         "the pull request needs the operator's log
+ |│ why         "the pull request needs the operator's
  :ffdddddddddddd
- |│             in" (the agent's words)
+ |│             login" (the agent's words)
  :ffdddddddddddd
  |│ asks for    no sandbox
  :ffdddddddddddd
- |│ adds        everything you can do: your files, your ne
+ |│ adds        everything you can do: your files, your
  :ffdddddddddddd
- |│             twork, your credentials
+ |│             network, your credentials
  :ffdddddddddddd
- |│ without it  a read-only system, a hidden home folder, 
+ |│ without it  a read-only system, a hidden home folder,
  :ffdddddddddddd
  |│             no network, the work tree writable only by
  :ffdddddddddddd
- |│              a write call
+ |│             a write call
  :ffdddddddddddd
  |│   1. Yes, this call, once
  :ffaa
@@ -107,7 +107,7 @@ B|> push it
  :ffdddddddddddd
  || adds        everything you can do: your files, your network, your credentials
  :ffdddddddddddd
- || without it  a read-only system, a hidden home folder, no network, the work tree writable only 
+ || without it  a read-only system, a hidden home folder, no network, the work tree writable only
  :ffdddddddddddd
  ||             by a write call
  :ffdddddddddddd

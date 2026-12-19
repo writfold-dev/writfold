@@ -335,7 +335,15 @@ impl Box {
                 "{}: this step is owed and was refused twice. Let it pass once?",
                 ask.tool
             ),
-            None => format!("{}: this runs outside the sandbox. Allow it?", ask.tool),
+            None => {
+                let what = match ask.detail.rung.as_str() {
+                    "the network" => "this needs the network",
+                    "folders" => "this reaches folders beyond the work tree",
+                    rung if rung.starts_with("publishing") => "this publishes",
+                    _ => "this runs outside the sandbox",
+                };
+                format!("{}: {what}. Allow it?", ask.tool)
+            }
         }
     }
 

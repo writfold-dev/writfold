@@ -11,7 +11,7 @@ B|❯ push it
 == box (13 rows)
  |╭─ tester asks · 1 of 1
  :fffmmmmmm     ddddddddd
- |│ run: this runs outside the sandbox. Allow it?
+ |│ run: this reaches folders beyond the work tree. Allow it?
  :ff
  |│ $ cargo doc
  :ffSSSSSSSSSSS
@@ -53,13 +53,13 @@ B|❯ push it
 == box (14 rows)
  |╭─ tester asks · 1 of 1
  :fffmmmmmm     ddddddddd
- |│ run: this runs outside the sandbox. Allow it?
+ |│ run: this reaches folders beyond the work tree. Allow it?
  :ff
  |│ $ cargo doc
  :ffSSSSSSSSSSS
  |│ why         "the docs are built outside the tree" (the
  :ffdddddddddddd
- |│              agent's words)
+ |│             agent's words)
  :ffdddddddddddd
  |│ asks for    folders
  :ffdddddddddddd
@@ -97,7 +97,7 @@ B|> push it
 == box (13 rows)
  |+- tester asks - 1 of 1
  :fffmmmmmm     ddddddddd
- || run: this runs outside the sandbox. Allow it?
+ || run: this reaches folders beyond the work tree. Allow it?
  :ff
  || $ cargo doc
  :ffSSSSSSSSSSS

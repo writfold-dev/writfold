@@ -19,9 +19,9 @@ B|❯ push it
  :ffdddddddddddd
  |│ next        run `writfold kb gate run unit`
  :ffdddddddddddd
- |│ passing it  does not meet it: the rule still refuses the next call it matches, and the turn do
+ |│ passing it  does not meet it: the rule still refuses the next call it matches, and the turn
  :ffdddddddddddd
- |│             es not end settled until it is met
+ |│             does not end settled until it is met
  :ffdddddddddddd
  |│   1. Yes, this call, once
  :ffaa
@@ -53,17 +53,17 @@ B|❯ push it
  :ff                                                         f
  |│ $ git push origin main
  :ffSSSSSSSSSSSSSSSSSSSSSS
- |│ owed        the unit gate has not passed on this chang
+ |│ owed        the unit gate has not passed on this
  :ffdddddddddddd
- |│             e
+ |│             change
  :ffdddddddddddd
  |│ next        run `writfold kb gate run unit`
  :ffdddddddddddd
- |│ passing it  does not meet it: the rule still refuses t
+ |│ passing it  does not meet it: the rule still refuses
  :ffdddddddddddd
- |│             he next call it matches, and the turn does
+ |│             the next call it matches, and the turn
  :ffdddddddddddd
- |│              not end settled until it is met
+ |│             does not end settled until it is met
  :ffdddddddddddd
  |│   1. Yes, this call, once
  :ffaa
@@ -99,9 +99,9 @@ B|> push it
  :ffdddddddddddd
  || next        run `writfold kb gate run unit`
  :ffdddddddddddd
- || passing it  does not meet it: the rule still refuses the next call it matches, and the turn do
+ || passing it  does not meet it: the rule still refuses the next call it matches, and the turn
  :ffdddddddddddd
- ||             es not end settled until it is met
+ ||             does not end settled until it is met
  :ffdddddddddddd
  ||   1. Yes, this call, once
  :ffaa
