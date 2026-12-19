@@ -69,11 +69,49 @@ fn two_children_edit_in_their_own_trees_and_the_parent_adopts_each_commit() -> T
     Ok(())
 }
 
-const MOVED_SCRIPT: &str = r#"{"prompt": "Change a file, then adopt a child that changed it too.",
+/// The parent edits `config.rs` without committing, then a child in its own
+/// tree starts from that state: it reads the edit and changes another line.
+const UNCOMMITTED_SCRIPT: &str = r#"{"prompt": "Change a file, leave it uncommitted, then have a child build on it.",
  "turns": [
   [{"call": {"tool": "read", "kind": "read", "subject": "src/config.rs"}}],
   [{"call": {"tool": "edit", "kind": "write", "subject": "src/config.rs", "args": "{\"before\": \"DEFAULT_MS: u64 = 5\", \"after\": \"DEFAULT_MS: u64 = 9\"}"}}],
+  [{"call": {"tool": "spawn", "kind": "spawn", "subject": "alpha", "args": "{\"task\": \"raise the maximum\", \"tree\": \"own\"}"}}],
+  [{"call": {"tool": "adopt", "kind": "write", "subject": "main/alpha"}}],
+  ["done"]
+ ],
+ "children": {
+  "1": [
+   [{"call": {"tool": "read", "kind": "read", "subject": "src/config.rs"}}],
+   [{"call": {"tool": "edit", "kind": "write", "subject": "src/config.rs", "args": "{\"before\": \"MAX_MS: u64 = 50\", \"after\": \"MAX_MS: u64 = 60\"}"}}],
+   ["done"]]
+ }}"#;
+
+#[test]
+fn a_child_sees_the_parents_uncommitted_edit_and_adoption_applies_onto_it() -> TestResult {
+    let (kb, run) = clean_world("trees-uncommitted")?;
+    put(&script_of(&kb), UNCOMMITTED_SCRIPT)?;
+    agent(&kb, &run, "s-trees-uncommitted")?;
+    let config = std::fs::read_to_string(kb.join("src/config.rs"))?;
+    assert!(
+        config.contains("DEFAULT_MS: u64 = 9"),
+        "the parent's edit is kept: {config}"
+    );
+    assert!(
+        config.contains("MAX_MS: u64 = 60"),
+        "the child's edit came back: {config}"
+    );
+    let journal = std::fs::read_to_string(journal_of(&kb, "s-trees-uncommitted"))?;
+    assert!(journal.contains("adopted main/alpha"), "not adopted");
+    assert!(journal.contains("changed=1: src/config.rs"), "{journal}");
+    Ok(())
+}
+
+/// The parent changes the file after the child began.
+const MOVED_SCRIPT: &str = r#"{"prompt": "Spawn a child on a file, change the file, then adopt.",
+ "turns": [
+  [{"call": {"tool": "read", "kind": "read", "subject": "src/config.rs"}}],
   [{"call": {"tool": "spawn", "kind": "spawn", "subject": "alpha", "args": "{\"task\": \"set the default to 6\", \"tree\": \"own\"}"}}],
+  [{"call": {"tool": "edit", "kind": "write", "subject": "src/config.rs", "args": "{\"before\": \"DEFAULT_MS: u64 = 5\", \"after\": \"DEFAULT_MS: u64 = 9\"}"}}],
   [{"call": {"tool": "adopt", "kind": "write", "subject": "main/alpha"}}],
   ["done"]
  ],
