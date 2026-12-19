@@ -537,6 +537,69 @@ why = "a spawn's write ask answered, the harness's bookkeeping and not a KB word
 type = "native.fleet.Adopt"
 why = "what adopting a child's commit comes to, the harness's bookkeeping and not a KB word; adoptOf is onto"
 
+# The crawler's decisions (#408, docs/rfcs/2026-12-19-crawl-in-the-monorepo.md)
+[[link]]
+function = "crawl.unexpired"
+implements = "Calculus.Crawl.unexpired"
+theorem = "Writfold.Core.Conform.crawl_unexpired_implements"
+laws = ["Calculus.Crawl.unexpired_token", "Calculus.Crawl.unexpired_default"]
+
+[[link]]
+function = "crawl.action"
+implements = "Calculus.Crawl.action"
+theorem = "Writfold.Core.Conform.crawl_action_implements"
+laws = ["Calculus.Crawl.reuse_iff_unexpired", "Calculus.Crawl.offline_never_fetches"]
+
+[[link]]
+function = "crawl.seen"
+implements = "Calculus.Crawl.seen"
+theorem = "Writfold.Core.Conform.crawl_seen_implements"
+laws = ["Calculus.Crawl.reuse_keeps_seen", "Calculus.Crawl.seen_of_action"]
+
+[[link]]
+function = "crawl.publish"
+implements = "Calculus.Crawl.publish"
+theorem = "Writfold.Core.Conform.crawl_publish_implements"
+laws = ["Calculus.Crawl.publish_never_replaces"]
+
+[[link]]
+function = "crawl.stored"
+implements = "Calculus.Crawl.stored"
+theorem = "Writfold.Core.Conform.crawl_stored_implements"
+laws = ["Calculus.Crawl.kept_names_fetched", "Calculus.Crawl.cite_resolves_to_fetched"]
+
+[[link]]
+function = "crawl.worse"
+implements = "Calculus.Crawl.worse"
+theorem = "Writfold.Core.Conform.crawl_worse_implements"
+laws = ["Calculus.Crawl.worse_whole", "Calculus.Crawl.worse_error"]
+
+[[link]]
+function = "crawl.exit"
+implements = "Calculus.Crawl.exit"
+theorem = "Writfold.Core.Conform.crawl_exit_implements"
+laws = ["Calculus.Crawl.exit_zero_iff_whole", "Calculus.Crawl.exit_error_iff"]
+
+[[local]]
+type = "crawl.Action"
+why = "what a crawler does about a seed, the crawler's bookkeeping and not a KB word; crawlActionOf is onto"
+
+[[local]]
+type = "crawl.Held"
+why = "what a path holds against the fetched digest, a fact the crawler reads and never a stored word; crawlHeldOf is onto"
+
+[[local]]
+type = "crawl.Publish"
+why = "what to do with a path, the crawler's bookkeeping and not a KB word; crawlPublishOf is onto"
+
+[[local]]
+type = "crawl.Outcome"
+why = "how one seed ended, printed in report.json and never a KB word; crawlOutcomeOf is onto"
+
+[[local]]
+type = "crawl.Exit"
+why = "how a run ended, the process exit code; crawlExitOf is onto"
+
 [[link]]
 function = "native.grants.lend"
 implements = "Calculus.Grants.lend"

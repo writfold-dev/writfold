@@ -238,6 +238,70 @@ mutants = ["fleet-lender-keeps-writing"]
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/crawl.rs"
+function = "unexpired"
+lean = "writfold_core.crawl.unexpired"
+theorems = ["Writfold.Core.Conform.crawl_unexpired_implements"]
+total = "Writfold.Core.Conform.crawl_unexpired_implements"
+mutants = ["crawl-expiry-reversed"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/crawl.rs"
+function = "action"
+lean = "writfold_core.crawl.action"
+theorems = ["Writfold.Core.Conform.crawl_action_implements"]
+total = "Writfold.Core.Conform.crawl_action_implements"
+mutants = ["crawl-fetch-offline-miss"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/crawl.rs"
+function = "seen"
+lean = "writfold_core.crawl.seen"
+theorems = ["Writfold.Core.Conform.crawl_seen_implements"]
+total = "Writfold.Core.Conform.crawl_seen_implements"
+mutants = ["crawl-reuse-at-run-clock"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/crawl.rs"
+function = "publish"
+lean = "writfold_core.crawl.publish"
+theorems = ["Writfold.Core.Conform.crawl_publish_implements"]
+total = "Writfold.Core.Conform.crawl_publish_implements"
+mutants = ["crawl-write-over-other"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/crawl.rs"
+function = "stored"
+lean = "writfold_core.crawl.stored"
+theorems = ["Writfold.Core.Conform.crawl_stored_implements", "Writfold.Core.Conform.crawl_cite_resolves_to_fetched"]
+total = "Writfold.Core.Conform.crawl_stored_implements"
+mutants = ["crawl-keep-conflict", "crawl-kept-without-record"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/crawl.rs"
+function = "worse"
+lean = "writfold_core.crawl.worse"
+theorems = ["Writfold.Core.Conform.crawl_worse_implements"]
+total = "Writfold.Core.Conform.crawl_worse_implements"
+mutants = ["crawl-unavailable-is-whole"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/crawl.rs"
+function = "exit"
+lean = "writfold_core.crawl.exit"
+theorems = ["Writfold.Core.Conform.crawl_exit_loop_spec", "Writfold.Core.Conform.crawl_exit_implements"]
+total = "Writfold.Core.Conform.crawl_exit_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["crawl-exit-skips-last"]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/native/grants.rs"
 function = "allows"
 lean = "writfold_core.native.grants.allows"

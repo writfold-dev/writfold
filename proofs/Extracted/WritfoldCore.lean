@@ -18,6 +18,7 @@ public import Extracted.WritfoldCore.Compose
 public import Extracted.WritfoldCore.Compose.Types
 public import Extracted.WritfoldCore.Conflict
 public import Extracted.WritfoldCore.Conflict.Types
+public import Extracted.WritfoldCore.Crawl
 public import Extracted.WritfoldCore.Decision
 public import Extracted.WritfoldCore.Decision.Types
 public import Extracted.WritfoldCore.Delivery
@@ -131,7 +132,6 @@ public import Extracted.WritfoldCore.Policy.Types
 public import Extracted.WritfoldCore.Prose
 public import Extracted.WritfoldCore.Prose.Types
 public import Extracted.WritfoldCore.Publish
-public import Extracted.WritfoldCore.Publish.Types
 public import Extracted.WritfoldCore.Query
 public import Extracted.WritfoldCore.Query.Types
 public import Extracted.WritfoldCore.Readings
