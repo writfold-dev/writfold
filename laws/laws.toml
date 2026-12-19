@@ -564,7 +564,8 @@ implements = "Calculus.Run.admit"
 theorem = "Writfold.Core.Conform.run_admit_implements"
 laws = [
   "Calculus.Run.readonly_never_runs", "Calculus.Run.run_within_grants",
-  "Calculus.Run.contained_unless_granted", "Calculus.Run.refuse_mode_contained",
+  "Calculus.Run.reach_within_approval", "Calculus.Run.uncontained_needs_approval",
+  "Calculus.Run.contained_when_not_asked",
 ]
 
 [[link]]

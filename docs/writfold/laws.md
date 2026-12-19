@@ -2502,7 +2502,7 @@ From `proofs/Calculus/Run.lean`.
 A read-only worker never runs a command.
 
 ```lean
-readonly_never_runs (held : Grants) (c : Tri) (p : Uncontained) (w n : Bool) : admit .readOnly held c p w n = .refused .readOnly
+readonly_never_runs (held : Grants) (c : Tri) (w n f o a : Bool) : admit .readOnly held c w n f o a = .refused .readOnly
 ```
 
 - Implemented by: `native.run.admit`
@@ -2510,36 +2510,47 @@ readonly_never_runs (held : Grants) (c : Tri) (p : Uncontained) (w n : Bool) : a
 
 ### `Calculus.Run.run_within_grants`
 
-A command runs only with `shell` held, and with write or network access exactly when it asked for it and holds it.
+A command runs only for a writer holding `shell`.
 
 ```lean
-run_within_grants (worker : Worker) (held : Grants) (c : Tri) (p : Uncontained) (w n w' n' k : Bool) (h : admit worker held c p w n = .run w' n' k) : worker = .writer ∧ held .shell = true ∧ w' = w ∧ n' = n ∧ (w' = true → held .write = true) ∧ (n' = true → held .network = true)
+run_within_grants (worker : Worker) (held : Grants) (c : Tri) (w n f o a w' n' f' k : Bool) (h : admit worker held c w n f o a = .run w' n' f' k) : worker = .writer ∧ held .shell = true
 ```
 
 - Implemented by: `native.run.admit`
 - Caught by: `run-law-readonly-runs`
 
-### `Calculus.Run.contained_unless_granted`
+### `Calculus.Run.reach_within_approval`
 
-A command runs uncontained only when containment is not met and the policy is an explicit grant that was given; it runs contained exactly when containment is met.
+Every part of the admitted reach is held or approved, and only what the call asked for is admitted.
 
 ```lean
-contained_unless_granted (worker : Worker) (held : Grants) (c : Tri) (p : Uncontained) (w n w' n' k : Bool) (h : admit worker held c p w n = .run w' n' k) : (k = true ↔ c = .yes) ∧ (k = false → p = .grant true)
+reach_within_approval (worker : Worker) (held : Grants) (c : Tri) (w n f o a w' n' f' k : Bool) (h : admit worker held c w n f o a = .run w' n' f' k) : (w' = true → held .write = true ∨ a = true) ∧ (n' = true → held .network = true ∨ a = true) ∧ (f' = true → a = true) ∧ (w' = true → w = true ∨ o = true) ∧ (n' = true → n = true ∨ o = true) ∧ (f' = true → f = true)
 ```
 
 - Implemented by: `native.run.admit`
-- Caught by: `run-law-uncontained-default`
+- Caught by: `run-law-open-unapproved`, `run-law-folder-unapproved`
 
-### `Calculus.Run.refuse_mode_contained`
+### `Calculus.Run.uncontained_needs_approval`
 
-Under the default policy a command never runs uncontained.
+A command runs uncontained only when the call asked for `outside` and the operator approved it.
 
 ```lean
-refuse_mode_contained (worker : Worker) (held : Grants) (c : Tri) (w n w' n' k : Bool) (h : admit worker held c .refuse w n = .run w' n' k) : k = true ∧ c = .yes
+uncontained_needs_approval (worker : Worker) (held : Grants) (c : Tri) (w n f o a w' n' f' k : Bool) (h : admit worker held c w n f o a = .run w' n' f' k) (hk : k = false) : o = true ∧ a = true
 ```
 
 - Implemented by: `native.run.admit`
-- Derived: contained_unless_granted at the default policy: run-law-uncontained-default breaks it
+- Caught by: `run-law-open-unapproved`, `run-law-open-by-default`
+
+### `Calculus.Run.contained_when_not_asked`
+
+A call that did not ask for `outside` runs contained or not at all: missing containment never becomes an open run by itself.
+
+```lean
+contained_when_not_asked (worker : Worker) (held : Grants) (c : Tri) (w n f a w' n' f' k : Bool) (h : admit worker held c w n f false a = .run w' n' f' k) : k = true ∧ c = .yes
+```
+
+- Implemented by: `native.run.admit`
+- Caught by: `run-law-open-by-default`
 
 ### `Calculus.Run.violation_survives_gap`
 

@@ -102,11 +102,90 @@ fn the_home_directory_is_hidden_and_the_network_needs_a_grant() -> TestResult {
     );
     assert!(listed.text.starts_with("0\n"), "{}", listed.text);
     let net = run.run(
-        &call("true", serde_json::json!({"network": true})),
+        &call("true", serde_json::json!({"network": true, "why": "fetch"})),
         &mut |_| {},
     );
     assert_eq!(net.status, Status::Error);
     assert!(net.text.contains("no network grant"), "{}", net.text);
+    Ok(())
+}
+
+#[test]
+fn every_rung_above_standing_needs_a_reason_and_an_approval_that_is_not_wired() -> TestResult {
+    let run = tool("ladder")?;
+    let ask = |args: serde_json::Value| run.run(&call("true", args), &mut |_| {});
+    for args in [
+        serde_json::json!({"network": true}),
+        serde_json::json!({"read": ["/usr"]}),
+        serde_json::json!({"outside": true}),
+    ] {
+        let why = ask(args);
+        assert_eq!(why.status, Status::Error);
+        assert!(
+            why.text.contains("needs \"why\"") && why.text.contains("next:"),
+            "{}",
+            why.text
+        );
+    }
+    for (args, wanted) in [
+        (
+            serde_json::json!({"read": ["/usr"], "why": "look"}),
+            "names folders",
+        ),
+        (
+            serde_json::json!({"write": ["/tmp"], "why": "look"}),
+            "names folders",
+        ),
+        (
+            serde_json::json!({"outside": true, "why": "no bwrap"}),
+            "outside the sandbox",
+        ),
+    ] {
+        let refused = ask(args);
+        assert_eq!(refused.status, Status::Error);
+        assert!(refused.text.contains(wanted), "{}", refused.text);
+        assert!(
+            refused.text.contains("approval of this exact call"),
+            "{}",
+            refused.text
+        );
+        assert!(refused.text.contains("next:"), "{}", refused.text);
+    }
+    Ok(())
+}
+
+#[test]
+fn a_folder_an_approval_adds_is_bound_read_only_or_writable_as_asked() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    let run = tool("bind")?;
+    let named = |what: &str| -> Result<PathBuf, String> {
+        let at =
+            std::env::temp_dir().join(format!("writfold-folder-{}-{what}", std::process::id()));
+        std::fs::create_dir_all(&at).map_err(|e| e.to_string())?;
+        std::fs::write(at.join("there"), "x\n").map_err(|e| e.to_string())?;
+        std::fs::canonicalize(at).map_err(|e| e.to_string())
+    };
+    let (look, change) = (named("look")?, named("change")?);
+    let more = sandbox::Folders {
+        read: vec![look.clone()],
+        write: vec![change.clone()],
+    };
+    let line = format!(
+        "cat {l}/there; echo y > {l}/new; echo z > {c}/new; cat {c}/new",
+        l = look.display(),
+        c = change.display()
+    );
+    let mut command = sandbox::command(&run.tree, &run.kb, &line, (false, false), &more);
+    let out = command.output().map_err(|e| e.to_string())?;
+    let text = String::from_utf8_lossy(&out.stdout).into_owned();
+    assert!(text.starts_with("x\n") && text.ends_with("z\n"), "{text}");
+    assert!(!look.join("new").exists(), "a read-only folder was written");
+    assert!(change.join("new").exists());
+    assert!(sandbox::resolve("relative/dir", None).is_err());
+    assert!(sandbox::resolve("/usr/../etc", None).is_err());
+    assert!(sandbox::resolve("/", None).is_err());
     Ok(())
 }
 

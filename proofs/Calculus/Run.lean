@@ -15,66 +15,77 @@ inductive Worker where
   | readOnly | writer
   deriving DecidableEq
 
-/-- The project's policy when containment is unavailable. -/
-inductive Uncontained where
-  | refuse
-  | grant (answered : Bool)
-  deriving DecidableEq
-
 inductive Barred where
-  | readOnly | noShell | write | network | uncontained
+  | readOnly | noShell | write | network | folder | outside | uncontained
   deriving DecidableEq
 
 inductive Admission where
-  | run (write network contained : Bool)
+  | run (write network folders contained : Bool)
   | refused (why : Barred)
   deriving DecidableEq
 
-/-- Whether a command may start and how. -/
-def admit (worker : Worker) (held : Grants) (contained : Tri) (policy : Uncontained)
-    (write network : Bool) : Admission :=
+/-- Whether a command may start and how. `approved` is the operator's
+approval of this exact call; it covers whatever reach is not held. -/
+def admit (worker : Worker) (held : Grants) (contained : Tri)
+    (write network folders outside approved : Bool) : Admission :=
   if worker = .readOnly then .refused .readOnly
   else if held .shell = false then .refused .noShell
-  else if write ∧ held .write = false then .refused .write
-  else if network ∧ held .network = false then .refused .network
-  else if contained = .yes then .run write network true
-  else if policy = .grant true then .run write network false
+  else if outside then (if approved then .run true true folders false else .refused .outside)
+  else if write ∧ approved = false ∧ held .write = false then .refused .write
+  else if network ∧ approved = false ∧ held .network = false then .refused .network
+  else if folders ∧ approved = false then .refused .folder
+  else if contained = .yes then .run write network folders true
   else .refused .uncontained
 
 /-- A read-only worker never runs a command. -/
-theorem readonly_never_runs (held : Grants) (c : Tri) (p : Uncontained) (w n : Bool) :
-    admit .readOnly held c p w n = .refused .readOnly := by
+theorem readonly_never_runs (held : Grants) (c : Tri) (w n f o a : Bool) :
+    admit .readOnly held c w n f o a = .refused .readOnly := by
   simp [admit]
 
-/-- A command runs only with `shell` held, and with write or network access
-exactly when it asked for it and holds it. -/
-theorem run_within_grants (worker : Worker) (held : Grants) (c : Tri) (p : Uncontained)
-    (w n w' n' k : Bool) (h : admit worker held c p w n = .run w' n' k) :
-    worker = .writer ∧ held .shell = true ∧ w' = w ∧ n' = n ∧
-      (w' = true → held .write = true) ∧ (n' = true → held .network = true) := by
+/-- A command runs only for a writer holding `shell`. -/
+theorem run_within_grants (worker : Worker) (held : Grants) (c : Tri)
+    (w n f o a w' n' f' k : Bool) (h : admit worker held c w n f o a = .run w' n' f' k) :
+    worker = .writer ∧ held .shell = true := by
   unfold admit at h
   repeat' split at h
   all_goals (try cases h)
   all_goals (cases worker <;> simp_all)
 
-/-- A command runs uncontained only when containment is not met and the
-policy is an explicit grant that was given; it runs contained exactly when
-containment is met. -/
-theorem contained_unless_granted (worker : Worker) (held : Grants) (c : Tri) (p : Uncontained)
-    (w n w' n' k : Bool) (h : admit worker held c p w n = .run w' n' k) :
-    (k = true ↔ c = .yes) ∧ (k = false → p = .grant true) := by
+/-- Every part of the admitted reach is held or approved, and only what the
+call asked for is admitted. -/
+theorem reach_within_approval (worker : Worker) (held : Grants) (c : Tri)
+    (w n f o a w' n' f' k : Bool) (h : admit worker held c w n f o a = .run w' n' f' k) :
+    (w' = true → held .write = true ∨ a = true) ∧
+    (n' = true → held .network = true ∨ a = true) ∧
+    (f' = true → a = true) ∧
+    (w' = true → w = true ∨ o = true) ∧
+    (n' = true → n = true ∨ o = true) ∧
+    (f' = true → f = true) := by
+  unfold admit at h
+  repeat' split at h
+  all_goals (try cases h)
+  all_goals (try simp_all)
+  all_goals (refine ⟨fun hw => ?_, fun hn => ?_⟩ <;> cases a <;> simp_all)
+
+/-- A command runs uncontained only when the call asked for `outside` and
+the operator approved it. -/
+theorem uncontained_needs_approval (worker : Worker) (held : Grants) (c : Tri)
+    (w n f o a w' n' f' k : Bool) (h : admit worker held c w n f o a = .run w' n' f' k)
+    (hk : k = false) : o = true ∧ a = true := by
   unfold admit at h
   repeat' split at h
   all_goals (try cases h)
   all_goals simp_all
 
-/-- Under the default policy a command never runs uncontained. -/
-theorem refuse_mode_contained (worker : Worker) (held : Grants) (c : Tri) (w n w' n' k : Bool)
-    (h : admit worker held c .refuse w n = .run w' n' k) : k = true ∧ c = .yes := by
-  have ⟨hk, hp⟩ := contained_unless_granted worker held c .refuse w n w' n' k h
-  cases k
-  · exact absurd (hp rfl) (by simp)
-  · exact ⟨rfl, hk.mp rfl⟩
+/-- A call that did not ask for `outside` runs contained or not at all:
+missing containment never becomes an open run by itself. -/
+theorem contained_when_not_asked (worker : Worker) (held : Grants) (c : Tri)
+    (w n f a w' n' f' k : Bool) (h : admit worker held c w n f false a = .run w' n' f' k) :
+    k = true ∧ c = .yes := by
+  unfold admit at h
+  repeat' split at h
+  all_goals (try cases h)
+  all_goals simp_all
 
 /-- Where one observed change landed. -/
 inductive Landed where

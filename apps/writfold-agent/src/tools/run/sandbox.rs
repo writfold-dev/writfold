@@ -28,8 +28,48 @@ fn keep(cmd: &mut Command, path: &Path) {
     }
 }
 
+/// Folders beyond the work tree that an approved call adds: the ones to
+/// read and the ones to change, each resolved and existing.
+#[derive(Default)]
+pub struct Folders {
+    pub read: Vec<std::path::PathBuf>,
+    pub write: Vec<std::path::PathBuf>,
+}
+
+/// A folder as the call named it: `~/` is the home folder, anything else
+/// is absolute with no `..`; it must exist. The home folder itself and
+/// the whole file system are never a folder.
+pub fn resolve(named: &str, home: Option<&Path>) -> Result<std::path::PathBuf, String> {
+    let path = match named.strip_prefix("~/") {
+        Some(rest) => home.ok_or("the home folder is unknown")?.join(rest),
+        None => std::path::PathBuf::from(named),
+    };
+    if !path.is_absolute()
+        || path
+            .components()
+            .any(|c| c == std::path::Component::ParentDir)
+    {
+        return Err(format!(
+            "{named}: a folder is absolute (or `~/…`) with no `..`"
+        ));
+    }
+    let real = std::fs::canonicalize(&path).map_err(|why| format!("{named}: {why}"))?;
+    if real.parent().is_none() || home.is_some_and(|home| real == home) {
+        return Err(format!(
+            "{named}: the root and the home folder are not folders to bind"
+        ));
+    }
+    Ok(real)
+}
+
 /// `sh -c line` in the sandbox, in `tree`.
-pub fn command(tree: &Path, kb: &Path, line: &str, write: bool, network: bool) -> Command {
+pub fn command(
+    tree: &Path,
+    kb: &Path,
+    line: &str,
+    (write, network): (bool, bool),
+    more: &Folders,
+) -> Command {
     let mut cmd = Command::new("bwrap");
     cmd.args(["--die-with-parent", "--new-session", "--unshare-all"]);
     if network {
@@ -54,6 +94,11 @@ pub fn command(tree: &Path, kb: &Path, line: &str, write: bool, network: bool) -
     cmd.arg(if write { "--bind" } else { "--ro-bind" })
         .arg(tree)
         .arg(tree);
+    for (folders, flag) in [(&more.read, "--ro-bind"), (&more.write, "--bind")] {
+        for folder in folders {
+            cmd.arg(flag).arg(folder).arg(folder);
+        }
+    }
     keep(&mut cmd, &tree.join(".git"));
     keep(&mut cmd, &tree.join(".writfold"));
     if kb != tree {

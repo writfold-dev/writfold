@@ -62,7 +62,14 @@ pub fn definitions() -> Vec<Value> {
             "run",
             "Run one contained shell command in the work tree.",
             &json!({"command": text("the command line"),
-                    "write": {"type": "boolean"}, "network": {"type": "boolean"},
+                    "write": {"description": "true: change the work tree; or a list of folders to change beyond it",
+                              "anyOf": [{"type": "boolean"}, {"type": "array", "items": {"type": "string"}}]},
+                    "read": {"description": "folders to read beyond the work tree",
+                             "type": "array", "items": {"type": "string"}},
+                    "network": {"type": "boolean"},
+                    "outside": {"description": "run outside the sandbox: the last resort, needs the operator's approval of this call",
+                                "type": "boolean"},
+                    "why": text("one sentence: why this call needs more than the sandbox gives; required for network, folders and outside"),
                     "timeout_s": {"type": "integer"}}),
             &["command"],
         ),
@@ -179,7 +186,15 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         "run" => (
             "run",
             Kind::Shell,
-            &["command", "write", "network", "timeout_s"],
+            &[
+                "command",
+                "write",
+                "read",
+                "network",
+                "outside",
+                "why",
+                "timeout_s",
+            ],
         ),
         "kb" => ("kb", Kind::Kb, &["line"]),
         "skill" => ("skill", Kind::Skill, &["id"]),
@@ -196,9 +211,11 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         "search" => search_args(&value)?,
         "edit" => (string(&value, "path")?, edit_args(&value)?),
         "run" => {
-            let flags = json!({"write": value["write"], "network": value["network"],
-                               "timeout_s": value["timeout_s"]});
-            (string(&value, "command")?, flags.to_string())
+            let mut flags = serde_json::Map::new();
+            for (key, item) in given.iter().filter(|(key, _)| key.as_str() != "command") {
+                flags.insert(key.clone(), item.clone());
+            }
+            (string(&value, "command")?, Value::Object(flags).to_string())
         }
         "kb" => (string(&value, "line")?, String::new()),
         "deliver" => (string(&value, "candidate")?, String::new()),

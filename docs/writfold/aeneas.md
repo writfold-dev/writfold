@@ -77,9 +77,9 @@ and write generation. `native::grants` computes a
 subagent's grants as a meet: `grants_narrow` (a child is allowed nothing its
 parent is not), `never_more_than_asked`, `spawn_needs_spawn` and
 `narrow_trans` (any depth). `native::run` admits a supervised command
-(`readonly_never_runs`, `run_within_grants`, and `contained_unless_granted`:
-uncontained only under an explicit grant that was given, never under the
-default policy), attributes what it changed (`violation_survives_gap`,
+(`readonly_never_runs`, `run_within_grants`, and `reach_within_approval`,
+`uncontained_needs_approval` and `contained_when_not_asked`: an open run
+only for a call that asked for it and was approved), attributes what it changed (`violation_survives_gap`,
 `clean_needs_complete`) and never counts its outcome as gate credit
 (`run_never_credits`). `native::receipt` computes a read result's coverage
 from the proved extent (`gap_stays_gap`, `range_never_whole`,
