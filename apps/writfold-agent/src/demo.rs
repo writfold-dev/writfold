@@ -174,7 +174,7 @@ fn pass(
             let now_ms = u64::try_from(now.as_millis()).unwrap_or(u64::MAX);
             // Time enters the engine as an event through the driver's queue,
             // like everything else, so what a tick causes is carried out.
-            if !session.driver.idle() {
+            if session.driver.has_events() {
                 session.driver.push_time(now_ms);
             }
             match session.pump() {

@@ -1,6 +1,6 @@
 //! The tools as the model sees them, and the way back: a call's JSON
 //! arguments become the `subject` and `args` the engine and the tools
-//! know. Only the five session tools exist; any other name, and arguments
+//! know. Only the declared tools exist; any other name, and arguments
 //! that are not exactly the documented object, are refused before the
 //! engine hears of the call.
 use serde_json::{Value, json};
@@ -16,6 +16,7 @@ pub struct Decoded {
 }
 
 mod ask;
+mod fleet;
 
 fn function(name: &str, about: &str, properties: &Value, required: &[&str]) -> Value {
     json!({"type": "function", "name": name, "description": about, "strict": false,
@@ -25,6 +26,14 @@ fn function(name: &str, about: &str, properties: &Value, required: &[&str]) -> V
 
 /// The tool list sent with every request, in a fixed order.
 pub fn definitions() -> Vec<Value> {
+    let mut list = session_tools();
+    list.push(ask::definition());
+    list.extend(fleet::definitions());
+    list
+}
+
+/// The tools of the work tree and the KB.
+fn session_tools() -> Vec<Value> {
     let text = |about: &str| json!({"type": "string", "description": about});
     vec![
         function(
@@ -100,7 +109,6 @@ pub fn definitions() -> Vec<Value> {
                     "route": text("the route's command words, as the KB's guard names it")}),
             &["candidate", "route"],
         ),
-        ask::definition(),
     ]
 }
 
@@ -166,47 +174,41 @@ fn search_args(value: &Value) -> Result<(String, String), String> {
     Ok((subject, Value::Object(rest).to_string()))
 }
 
+/// The argument names `tool` was declared with.
+pub(crate) fn declared(tool: &str) -> Vec<String> {
+    definitions()
+        .iter()
+        .find(|def| def["name"] == tool)
+        .and_then(|def| def["parameters"]["properties"].as_object())
+        .map(|props| props.keys().cloned().collect())
+        .unwrap_or_default()
+}
+
 /// Read the model's call. Unknown names and unknown or ill-typed
 /// arguments are errors: nothing partial reaches the engine.
 pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
     let value: Value =
         serde_json::from_str(arguments).map_err(|_| format!("{name}: arguments are not JSON"))?;
     let given = value.as_object().ok_or("arguments are not an object")?;
-    let (tool, kind, allowed): (&'static str, Kind, &[&str]) = match name {
-        "read" => ("read", Kind::Read, &["path", "range"]),
-        "search" => (
-            "search",
-            Kind::Read,
-            &[
-                "pattern", "paths", "path", "glob", "limit", "offset", "regex",
-            ],
-        ),
-        "edit" => (
-            "edit",
-            Kind::Write,
-            &["path", "before", "after", "edits", "create"],
-        ),
-        "run" => (
-            "run",
-            Kind::Shell,
-            &[
-                "command",
-                "write",
-                "read",
-                "network",
-                "outside",
-                "why",
-                "timeout_s",
-            ],
-        ),
-        "kb" => ("kb", Kind::Kb, &["line"]),
-        "skill" => ("skill", Kind::Skill, &["id"]),
-        "deliver" => ("deliver", Kind::Deliver, &["candidate"]),
-        "publish" => ("publish", Kind::Publish, &["candidate", "route"]),
-        "ask" => ("ask", Kind::Ask, &["question", "options", "many", "typed"]),
+    let (tool, kind): (&'static str, Kind) = match name {
+        "read" => ("read", Kind::Read),
+        "search" => ("search", Kind::Read),
+        "edit" => ("edit", Kind::Write),
+        "run" => ("run", Kind::Shell),
+        "kb" => ("kb", Kind::Kb),
+        "skill" => ("skill", Kind::Skill),
+        "deliver" => ("deliver", Kind::Deliver),
+        "publish" => ("publish", Kind::Publish),
+        "ask" => ("ask", Kind::Ask),
+        "spawn" => ("spawn", Kind::Spawn),
+        "mail" => ("mail", Kind::Mail),
+        "adopt" => ("adopt", Kind::Write),
         other => return Err(format!("no tool named {other:?}")),
     };
-    if let Some(extra) = given.keys().find(|key| !allowed.contains(&key.as_str())) {
+    // The arguments a tool takes are the properties it was declared with,
+    // so the declaration and the reader cannot name different ones.
+    let allowed = declared(tool);
+    if let Some(extra) = given.keys().find(|key| !allowed.contains(key)) {
         return Err(format!("{name}: unknown argument {extra:?}"));
     }
     let optional = |key: &str| value[key].as_str().unwrap_or("").to_owned();
@@ -225,6 +227,9 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         "deliver" => (string(&value, "candidate")?, String::new()),
         "publish" => (string(&value, "candidate")?, string(&value, "route")?),
         "ask" => ask::decode(&value)?,
+        "spawn" => fleet::spawn(&value)?,
+        "mail" => fleet::mail(&value)?,
+        "adopt" => fleet::adopt(&value)?,
         _ => (string(&value, "id")?, String::new()),
     };
     Ok(Decoded {

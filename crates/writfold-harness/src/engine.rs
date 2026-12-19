@@ -35,7 +35,7 @@ mod running;
 mod tape;
 pub(crate) use limits::Limits;
 mod session;
-mod spawn_args;
+pub mod spawn_args;
 pub use session::reason as ended_word;
 
 pub use agents::Permit;

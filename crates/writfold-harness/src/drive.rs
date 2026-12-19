@@ -26,6 +26,10 @@ pub struct Ports<'a> {
 #[derive(Debug, Default)]
 pub struct Driver {
     queue: VecDeque<Event>,
+    /// The model requests the engine asked for since the queue last
+    /// emptied. They are put to the model together, so children that are
+    /// ready at the same time are asked at the same time (#526).
+    requests: Vec<(crate::id::AgentId, Vec<crate::event::Released>)>,
     /// The releases of a session that keeps no journal, folded the same
     /// way; unused when there is one.
     unjournaled: Vec<crate::engine::report::Release>,
@@ -64,13 +68,21 @@ impl Driver {
         }
     }
 
+    /// Whether an event waits: a request the model has yet to be asked
+    /// does not count, it is put when the events are done.
+    pub fn has_events(&self) -> bool {
+        !self.queue.is_empty()
+    }
+
     pub fn idle(&self) -> bool {
-        self.queue.is_empty()
+        self.queue.is_empty() && self.requests.is_empty()
     }
 
     /// Apply one waiting event. `None` when nothing waits.
     pub fn pump(&mut self, engine: &mut Engine, ports: &mut Ports<'_>) -> Option<Vec<View>> {
-        let event = self.queue.pop_front()?;
+        let Some(event) = self.queue.pop_front() else {
+            return self.ask_model(ports);
+        };
         let mut shown = Vec::new();
         if let Some(journal) = ports.journal.as_deref_mut()
             && let Err(why) = journal.applied(&event)
@@ -98,6 +110,64 @@ impl Driver {
             }
         }
         shown
+    }
+
+    /// Put every waiting request to the model together, and queue what it
+    /// said, agent by agent, in the order the requests were made. `None`
+    /// when none waits.
+    fn ask_model(&mut self, ports: &mut Ports<'_>) -> Option<Vec<View>> {
+        if self.requests.is_empty() {
+            return None;
+        }
+        let requests = std::mem::take(&mut self.requests);
+        let replies = ports.model.next_many(&requests);
+        for ((agent, _), steps) in requests.iter().zip(replies) {
+            self.replied(*agent, steps);
+        }
+        Some(Vec::new())
+    }
+
+    /// One response of the model, as events.
+    fn replied(&mut self, agent: crate::id::AgentId, steps: Vec<ModelStep>) {
+        // A failed response runs no call; the calls of one
+        // response are one step, in the order written (#523).
+        let failed = steps
+            .iter()
+            .any(|step| matches!(step, ModelStep::Failed(_)));
+        let mut wanted = Vec::new();
+        let mut at = None;
+        for step in steps {
+            match step {
+                ModelStep::Call {
+                    tool,
+                    kind,
+                    subject,
+                    args,
+                } if !failed => {
+                    at.get_or_insert(self.queue.len());
+                    wanted.push(Wanted {
+                        tool,
+                        kind,
+                        subject,
+                        args,
+                    });
+                }
+                ModelStep::Call { .. } => {}
+                ModelStep::Text(text) => self.push(Event::ModelText { agent, text }),
+                ModelStep::Usage(tokens) => self.push(Event::ModelUsage { agent, tokens }),
+                ModelStep::Failed(reason) => self.push(Event::ModelFailed { agent, reason }),
+                ModelStep::Done => self.push(Event::ModelDone { agent }),
+            }
+        }
+        if let Some(at) = at {
+            self.queue.insert(
+                at,
+                Event::ModelCalls {
+                    agent,
+                    calls: wanted,
+                },
+            );
+        }
     }
 
     /// Cut the agent's conversation (#457) and say how it went.
@@ -175,50 +245,7 @@ impl Driver {
                 let note = ports.tools.seal(agent);
                 self.push(Event::Sealed { agent, note });
             }
-            Command::Request { agent, released } => {
-                let steps = ports.model.next(agent, &released);
-                // A failed response runs no call; the calls of one
-                // response are one step, in the order written (#523).
-                let failed = steps
-                    .iter()
-                    .any(|step| matches!(step, ModelStep::Failed(_)));
-                let mut wanted = Vec::new();
-                let mut at = None;
-                for step in steps {
-                    match step {
-                        ModelStep::Call {
-                            tool,
-                            kind,
-                            subject,
-                            args,
-                        } if !failed => {
-                            at.get_or_insert(self.queue.len());
-                            wanted.push(Wanted {
-                                tool,
-                                kind,
-                                subject,
-                                args,
-                            });
-                        }
-                        ModelStep::Call { .. } => {}
-                        ModelStep::Text(text) => self.push(Event::ModelText { agent, text }),
-                        ModelStep::Usage(tokens) => self.push(Event::ModelUsage { agent, tokens }),
-                        ModelStep::Failed(reason) => {
-                            self.push(Event::ModelFailed { agent, reason })
-                        }
-                        ModelStep::Done => self.push(Event::ModelDone { agent }),
-                    }
-                }
-                if let Some(at) = at {
-                    self.queue.insert(
-                        at,
-                        Event::ModelCalls {
-                            agent,
-                            calls: wanted,
-                        },
-                    );
-                }
-            }
+            Command::Request { agent, released } => self.requests.push((agent, released)),
             // The edge shows the box and answers with an event (#551).
             Command::Ask { .. } => {}
             Command::Dispatch { permit } => self.run(permit.call(), permit.cleared(), ports),

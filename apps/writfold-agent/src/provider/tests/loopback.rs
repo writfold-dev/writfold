@@ -108,3 +108,63 @@ pub fn serve_but_stick(reply: &str) -> String {
     });
     base
 }
+
+/// What a server that answers by content saw: each request, and the most
+/// that were in flight at the same moment.
+#[derive(Default)]
+pub struct Traffic {
+    pub bodies: Mutex<Vec<String>>,
+    pub most_at_once: std::sync::atomic::AtomicUsize,
+    now: std::sync::atomic::AtomicUsize,
+}
+
+/// A server that answers each request on its own thread with the first
+/// reply whose marker its body contains (a marker of `""` matches all),
+/// after `delay`, and counts how many requests were in flight together.
+pub fn serve_by_content(
+    replies: Vec<(&'static str, String)>,
+    delay: std::time::Duration,
+) -> (String, Arc<Traffic>) {
+    use std::sync::atomic::Ordering::SeqCst;
+    let traffic = Arc::new(Traffic::default());
+    let Ok(listener) = TcpListener::bind("127.0.0.1:0") else {
+        return (String::new(), traffic);
+    };
+    let base = listener
+        .local_addr()
+        .map(|at| format!("http://{at}"))
+        .unwrap_or_default();
+    let seen = traffic.clone();
+    std::thread::spawn(move || {
+        while let Ok((mut socket, _)) = listener.accept() {
+            let (replies, traffic) = (replies.clone(), seen.clone());
+            std::thread::spawn(move || {
+                let mut raw = Vec::new();
+                let mut chunk = [0u8; 4096];
+                while let Ok(n) = socket.read(&mut chunk) {
+                    raw.extend_from_slice(&chunk[..n]);
+                    if n == 0 || complete(&raw) {
+                        break;
+                    }
+                }
+                let body = String::from_utf8_lossy(&raw).into_owned();
+                let flying = traffic.now.fetch_add(1, SeqCst) + 1;
+                traffic.most_at_once.fetch_max(flying, SeqCst);
+                if let Ok(mut log) = traffic.bodies.lock() {
+                    log.push(body.clone());
+                }
+                std::thread::sleep(delay);
+                let reply = replies
+                    .iter()
+                    .find(|(marker, _)| body.contains(marker))
+                    .map(|(_, reply)| reply.clone())
+                    .unwrap_or_default();
+                let head = "HTTP/1.1 200 X\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n";
+                let _ = socket.write_all(head.as_bytes());
+                let _ = socket.write_all(reply.as_bytes());
+                traffic.now.fetch_sub(1, SeqCst);
+            });
+        }
+    });
+    (base, traffic)
+}
