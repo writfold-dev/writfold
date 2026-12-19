@@ -9,6 +9,7 @@ use writfold_kb::hook::HookEnv;
 
 mod deliver;
 mod lookup;
+mod request;
 mod skills;
 mod stops;
 

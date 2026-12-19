@@ -119,3 +119,27 @@ fn a_changed_request_fails_strict_replay_naming_the_field_and_passes_lenient() {
     assert!(steps.contains(&ModelStep::Done), "{steps:?}");
     let _ = std::fs::remove_file(&path);
 }
+
+#[test]
+fn the_bytes_the_site_saw_are_the_bytes_on_the_wire_and_a_held_request_sends_nothing() {
+    let (base, seen) = serve(vec![ok(TEXT)]);
+    let mut adapter = model(base, Tape::Off);
+    let saw = adapter
+        .assemble(AgentId::MAIN, &prompt("hello"))
+        .unwrap_or_default();
+    let steps = adapter.next(AgentId::MAIN, &prompt("hello"));
+    assert!(steps.contains(&ModelStep::Done), "{steps:?}");
+    let wire = seen.lock().map(|l| l.clone()).unwrap_or_default();
+    assert_eq!(wire.len(), 1);
+    assert!(
+        wire[0].ends_with(&saw),
+        "the request body is the assembled one"
+    );
+    assert_eq!(saw.matches("hello").count(), 1, "released once, not twice");
+
+    let (base, seen) = serve(vec![ok(TEXT)]);
+    let mut adapter = model(base, Tape::Off);
+    adapter.assemble(AgentId::MAIN, &prompt("held"));
+    adapter.forget(AgentId::MAIN);
+    assert!(seen.lock().map(|l| l.is_empty()).unwrap_or(false));
+}

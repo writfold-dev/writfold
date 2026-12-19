@@ -52,6 +52,9 @@ pub struct OpenAi {
     history: history::History,
     cancels: Arc<Cancels>,
     tape: Tape,
+    /// The request assembled for an agent and not yet sent: the exact
+    /// bytes the model-request site saw.
+    pending: std::collections::BTreeMap<AgentId, String>,
 }
 
 impl OpenAi {
@@ -88,6 +91,7 @@ impl OpenAi {
             history: history::History::default(),
             cancels: Arc::default(),
             tape: Tape::Off,
+            pending: std::collections::BTreeMap::new(),
         }
     }
 
@@ -134,11 +138,22 @@ impl Model for OpenAi {
         self.history.cut(agent, keep, (owed, CONTEXT_CHARS))
     }
 
-    fn next(&mut self, agent: AgentId, released: &[Released]) -> Vec<ModelStep> {
+    fn assemble(&mut self, agent: AgentId, released: &[Released]) -> Option<String> {
         self.history.release(agent, released);
+        let body = self.body(agent);
+        self.pending.insert(agent, body.clone());
+        Some(body)
+    }
+
+    fn forget(&mut self, agent: AgentId) {
+        self.pending.remove(&agent);
+    }
+
+    fn next(&mut self, agent: AgentId, released: &[Released]) -> Vec<ModelStep> {
+        let body = self.request(agent, released);
         let got = self
             .tape
-            .post(&self.endpoint, &self.body(agent), &self.cancels.flag(agent));
+            .post(&self.endpoint, &body, &self.cancels.flag(agent));
         self.finish(agent, got)
     }
 
@@ -150,10 +165,7 @@ impl Model for OpenAi {
     fn next_many(&mut self, requests: &[(AgentId, Vec<Released>)]) -> Vec<Vec<ModelStep>> {
         let bodies: Vec<(AgentId, String)> = requests
             .iter()
-            .map(|(agent, released)| {
-                self.history.release(*agent, released);
-                (*agent, self.body(*agent))
-            })
+            .map(|(agent, released)| (*agent, self.request(*agent, released)))
             .collect();
         let got: Vec<Result<transport::Got, String>> = std::thread::scope(|scope| {
             let posts: Vec<_> = bodies
@@ -181,6 +193,16 @@ impl Model for OpenAi {
 }
 
 impl OpenAi {
+    /// The bytes of `agent`'s request: the ones assembled for the site
+    /// when there are, else the conversation with `released` put in.
+    fn request(&mut self, agent: AgentId, released: &[Released]) -> String {
+        if let Some(body) = self.pending.remove(&agent) {
+            return body;
+        }
+        self.history.release(agent, released);
+        self.body(agent)
+    }
+
     /// A response, or why there is none, as steps.
     fn finish(&mut self, agent: AgentId, got: Result<transport::Got, String>) -> Vec<ModelStep> {
         let got = match got {

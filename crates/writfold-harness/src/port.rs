@@ -41,6 +41,18 @@ pub trait Model {
             .collect()
     }
 
+    /// Put `released` into the agent's conversation and return the exact
+    /// bytes its request will carry, for the model-request site (#454). A
+    /// model that returns bytes sends those bytes, and `next_many` then
+    /// does not release the same rows again; a model with no wire returns
+    /// `None`.
+    fn assemble(&mut self, _agent: AgentId, _released: &[Released]) -> Option<String> {
+        None
+    }
+
+    /// The request assembled for `agent` is held, not sent: drop it.
+    fn forget(&mut self, _agent: AgentId) {}
+
     /// Cut the agent's conversation to its newest `keep` items when the
     /// `owed` rows to put back afterwards fit (#457). A model that keeps
     /// no conversation of its own cannot be cut.
