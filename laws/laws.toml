@@ -254,30 +254,21 @@ why = "how one turn ended, shown to the operator and never stored as a KB word; 
 
 # Effect kernels (#455, #456, #468, #478; docs/rfcs/2026-12-18-harness-effect-kernels.md)
 
-[[link]]
-function = "native.splice.apply"
-implements = "Calculus.Splice.apply"
-theorem = "Writfold.Core.Conform.apply_implements"
-laws = [
-  "Calculus.Splice.unique_exact", "Calculus.Splice.complement_unchanged",
-  "Calculus.Splice.refuse_identity", "Calculus.Splice.stale_refused",
-]
-
 [[out]]
 function = "native.splice.occurs"
-why = "whether the needle occurs at one position, a step of splice::apply's search; proved inside apply_implements (splice_occurs_spec)"
+why = "whether the needle occurs at one position, a step of batch::apply_all's search; proved inside apply_all_implements (splice_occurs_spec)"
 
 [[out]]
 function = "native.splice.locate"
-why = "the first occurrence and whether there is another, splice::apply's search; proved inside apply_implements (splice_locate_spec)"
+why = "the first occurrence and whether there is another, batch::apply_all's search; proved inside apply_all_implements (splice_locate_spec)"
 
 [[out]]
 function = "native.splice.copy"
-why = "appending a clamped slice, how splice::apply builds its result; proved inside apply_implements (splice_copy_spec)"
+why = "appending a clamped slice, how batch::apply_all builds its result; proved inside apply_all_implements (splice_copy_spec)"
 
 [[out]]
 function = "native.splice.fresh"
-why = "whether the session's read is of the present file, splice::apply's first refusal; proved inside apply_implements (splice_fresh_spec)"
+why = "whether the session's read is of the present file, batch::apply_all's first refusal; proved inside apply_all_implements (splice_fresh_spec)"
 
 [[local]]
 type = "native.splice.Balk"
@@ -285,11 +276,7 @@ why = "why one edit was refused, shown with the refusal and never stored as a KB
 
 [[local]]
 type = "native.splice.Hits"
-why = "where a needle occurs, an intermediate of splice::apply's search; foundOf states it against the calculus's hits"
-
-[[local]]
-type = "native.splice.Splice"
-why = "an edit's answer: the new bytes or a refusal, not a stored word; spliceOf keeps the bytes and the reason"
+why = "where a needle occurs, an intermediate of batch::apply_all's search; foundOf states it against the calculus's hits"
 
 [[link]]
 function = "native.splice.batch.apply_all"
@@ -3511,7 +3498,7 @@ theorem = "Writfold.Core.StopAudit.stop_enforce_unchanged"
 why = "an enforcing stop rule joins as it always did: the unchanged side of the audit mode, not a key's default"
 
 [[default_out]]
-theorem = "Calculus.Splice.complement_unchanged"
+theorem = "Calculus.Splice.complement_unchanged_all"
 why = "an edit leaves the bytes outside its one occurrence as they were: a property of the input, not of a key"
 
 [[default_out]]

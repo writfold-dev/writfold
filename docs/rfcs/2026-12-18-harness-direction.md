@@ -50,7 +50,7 @@ and `proofs/Calculus/Admit.lean` and their links in
 | `site::decide`, `site::stricter`, `guard::combine`, `guard::decide` | unchanged | proved, on `main` |
 | `native::called`, `native::read::{contract, extent}`, `packet::cut` | unchanged | proved, on `main` |
 | `native::effect::{record, reserve, recover}` | one admitted permit → one dispatch plan; a restart never dispatches again | in review under #452; kept, and composed under `turn::step` |
-| `native::splice::apply` | `(bytes, before, after, read, generation) → bytes or refusal` | proved, not wired ([effect kernels](2026-12-18-harness-effect-kernels.md), #455) |
+| `native::splice::batch::apply_all` | `(bytes, known, edits, read, generation) → bytes or refusal` | proved and wired ([effect kernels](2026-12-18-harness-effect-kernels.md), #455, #535) |
 | `native::grants`, `native::run`, `native::receipt` | a child's grants; a command's admission and attribution; a read result's coverage | proved; `receipt` wired in `read` (#468), the others not wired ([effect kernels](2026-12-18-harness-effect-kernels.md), #478, #456, #468) |
 | `guard::checkpoint::checkpoint_fresh` | `(ledger read, lines since the cut) → Fact` | proved (#474) and wired: the requirement word `checkpoint.fresh` (`guard/require/checkpoint.rs` classifies the ledger lines; tested) |
 | `native::policy::judge` | `(pin, KB posture, site basis) → Decision` | proved and wired (#483) |
@@ -602,7 +602,7 @@ in-process subagents work (#458 after #478). Verus was dropped (owner,
   exactly when Core named nothing beyond the rules, something is owed, and
   everything owed is a load of a declared skill). The reworded stop
   refusal (#467) only reformats Core's text and stays tested.
-- 2026-12-18: `edit` (#455) landed over the proved `native::splice::apply`.
+- 2026-12-18: `edit` (#455) landed over the proved splice kernel (now `native::splice::batch::apply_all`, #535).
   The host keeps, per session, the digest and write generation of each
   file's last recorded read; a read counts once its ledger line is
   written. After an edit the session's knowledge moves with the bytes it

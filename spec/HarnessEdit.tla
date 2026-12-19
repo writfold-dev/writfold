@@ -5,7 +5,7 @@
 (* exact, unique replacement in a file of the run's own work tree, refused *)
 (* unless this session recorded a read of the file at its current digest.  *)
 (* Which bytes the splice produces (exactly one occurrence, the rest       *)
-(* unchanged) is the Lean kernel's (`splice::apply`); this model is the    *)
+(* unchanged) is the Lean kernel's (`splice::batch::apply_all`); this model is the    *)
 (* publication around it: the new bytes are computed from the bytes the    *)
 (* model read, the digest is checked again, a temporary file is written    *)
 (* and synced, and renamed over the file; a crash may come at any moment.  *)

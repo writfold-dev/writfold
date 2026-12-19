@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::splice::Balk]
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 26:0-44:1
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 16:0-34:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.splice.Balk where
@@ -35,20 +35,12 @@ inductive native.splice.Balk where
 | Nothing : native.splice.Balk
 
 /-- [writfold_core::native::splice::Hits]
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 48:0-52:1
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 38:0-42:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.splice.Hits where
 | Absent : native.splice.Hits
 | One : Std.Usize → native.splice.Hits
 | Many : native.splice.Hits
-
-/-- [writfold_core::native::splice::Splice]
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 56:0-59:1
-    Visibility: public -/
-@[discriminant isize]
-inductive native.splice.Splice where
-| Applied : alloc.vec.Vec Std.U8 → native.splice.Splice
-| Refused : native.splice.Balk → native.splice.Splice
 
 end writfold_core

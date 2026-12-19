@@ -5,11 +5,9 @@ import Writfold.Bytes
 /-!
 # One exact edit (#455)
 
-`native::splice::apply` implements `Calculus.Splice.apply` at the host's
-bound `Usize.max`, for every text, needle, replacement, read and
-generation: the occurrence search (`occurs`, `locate`), the freshness of
+The helpers of `native::splice::batch::apply_all` (#455, #535): the occurrence search (`occurs`, `locate`), the freshness of
 the read (`fresh`) and the three copies that build the result (`copy`) are
-each specified here and used by `apply_implements`. Reading the file,
+each specified here and used by `apply_all_implements`. Reading the file,
 hashing it, keeping the write generation and writing the result are the
 host's (tested).
 -/
@@ -304,64 +302,5 @@ theorem splice_fresh_spec (seen : Option (Slice U8)) (sg : U64) (now : Slice U8)
         · rename_i hst
           have : d.val ≠ now.val := fun h => hst (hs.mpr h)
           simp [WP.spec_ok, balkOf, this]
-
-def spliceOf : native.splice.Splice → Calculus.Splice.Outcome U8
-  | .Applied v => .applied v.val
-  | .Refused b => .refused (balkOf b)
-
-/-- The edit kernel implements the calculus at the host's bound. -/
-theorem apply_implements (text before after : Slice U8) (seen : Option (Slice U8)) (sg : U64)
-    (now : Slice U8) (g : U64) :
-    native.splice.apply text before after seen sg now g ⦃ r =>
-      spliceOf r = Calculus.Splice.apply Usize.max text.val before.val after.val
-        (seen.map (·.val)) sg.val now.val g.val ⦄ := by
-  unfold native.splice.apply
-  step with splice_fresh_spec as ⟨o, ho⟩
-  unfold Calculus.Splice.apply
-  cases o with
-  | some why =>
-    simp only [Option.map_some] at ho
-    simp [← ho, WP.spec_ok, spliceOf]
-  | none =>
-    simp only [Option.map_none] at ho
-    simp only [← ho]
-    step with core.slice.Slice.is_empty_spec as ⟨e, he⟩
-    split
-    · rename_i h
-      have : before.val = [] := by simpa [h, Slice.length] using he.symm
-      simp [WP.spec_ok, spliceOf, balkOf, this]
-    · rename_i h
-      have hb : before.val ≠ [] := by intro h'; apply h; simpa [Slice.length, h'] using he
-      simp only [hb, ite_false]
-      have htl : text.val.length ≤ Usize.max := by scalar_tac
-      step as ⟨m, hm⟩
-      have hmax : core.num.Usize.MAX.val = Usize.max := UScalar.ofNatCore_val_eq _
-      have hmv : m.val = Usize.max - text.val.length := by scalar_tac
-      split
-      · rename_i hgt
-        have : after.val.length > Usize.max - text.val.length := by scalar_tac
-        simp [WP.spec_ok, spliceOf, balkOf, this]
-      · rename_i hgt
-        have hfit : ¬ after.val.length > Usize.max - text.val.length := by scalar_tac
-        simp only [hfit, ite_false]
-        step with splice_locate_spec as ⟨f, hf⟩
-        cases f with
-        | Absent => simp [foundOf] at hf; simp [WP.spec_ok, spliceOf, balkOf, hf]
-        | Many =>
-          obtain ⟨a, b, rest, hab⟩ := hf
-          simp [WP.spec_ok, spliceOf, balkOf, hab]
-        | One at0 =>
-          simp only [foundOf] at hf
-          have hm : at0.val ∈ hits text.val before.val := by rw [hf]; simp
-          have ⟨⟨hfits, _⟩, _⟩ := Calculus.Splice.mem_hits.mp hm
-          step with splice_copy_spec as ⟨o1, ho1⟩
-          have hl1 : o1.val.length = at0.val := by rw [ho1]; simp; scalar_tac
-          step with splice_copy_spec as ⟨o2, ho2⟩
-          have hl2 : o2.val.length = at0.val + after.val.length := by rw [ho2]; simp; scalar_tac
-          step as ⟨k, hk⟩
-          step with splice_copy_spec as ⟨o3, ho3⟩
-          simp only [WP.spec_ok, spliceOf, hf]
-          rw [ho3, ho2, ho1, hk]
-          simp [List.take_of_length_le, List.append_assoc]
 
 end Writfold.Core.Conform
