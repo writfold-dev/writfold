@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=256 declared_out=247 remainder=0 of 503`
+`LAW_COVERAGE judged=259 declared_out=247 remainder=0 of 506`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2128,6 +2128,120 @@ credit_is_gate (p : Producer) (h : credits p = true) : p = .gate
 
 - Implemented by: `native.run.credits`
 - Caught by: `run-law-command-credits`
+
+## Retrying a failed model request: only before the response, three attempts, only where the provider did not start the work
+
+From `proofs/Calculus/Retry.lean`.
+
+### `Calculus.Retry.no_retry_after_body`
+
+A byte of a response body ends retrying, whatever the failure.
+
+```lean
+no_retry_after_body (made : Nat) (f : Failure) : admit made f true = none
+```
+
+- Implemented by: `native.retry.admit`
+- Caught by: `retry-law-after-body`
+
+### `Calculus.Retry.attempts_bounded`
+
+Three attempts at most: a fourth is never admitted.
+
+```lean
+attempts_bounded (made : Nat) (f : Failure) (b : Bool) (w : Nat) (h : admit made f b = some w) : made < attempts
+```
+
+- Implemented by: `native.retry.admit`
+- Caught by: `retry-law-fourth-attempt`
+
+### `Calculus.Retry.safe_status_exact`
+
+The statuses that say the work did not start are exactly the five named, a 429 only when it is not an exhausted quota.
+
+```lean
+safe_status_exact (code : Nat) (quota : Bool) : safeStatus code quota = true ↔ (code = 429 ∧ quota = false) ∨ code = 500 ∨ code = 502 ∨ code = 503 ∨ code = 504
+```
+
+- Implemented by: `native.retry.safe_status`
+- Caught by: `retry-law-quota`, `retry-law-status-501`
+
+### `Calculus.Retry.backoff_bounded`
+
+The fixed doubling never exceeds 32 seconds, whatever the count.
+
+```lean
+backoff_bounded (made : Nat) : backoff made ≤ 32
+```
+
+- Implemented by: `native.retry.backoff`
+- Caught by: `retry-law-backoff-unbounded`
+
+### `Calculus.Retry.quota_is_final`
+
+An exhausted quota is final, even as a 429.
+
+```lean
+quota_is_final (made : Nat) (wait : Option Nat) (b : Bool) : admit made (.status 429 true wait) b = none
+```
+
+- Implemented by: `native.retry.admit`
+- Caught by: `retry-law-quota`
+
+### `Calculus.Retry.unsafe_status_final`
+
+Only the five named statuses are retried.
+
+```lean
+unsafe_status_final (made code : Nat) (quota : Bool) (wait : Option Nat) (b : Bool) (w : Nat) (h : admit made (.status code quota wait) b = some w) : code = 429 ∨ code = 500 ∨ code = 502 ∨ code = 503 ∨ code = 504
+```
+
+- Implemented by: `native.retry.admit`
+- Caught by: `retry-law-status-501`
+
+### `Calculus.Retry.other_is_final`
+
+A failure that may have reached the provider is never retried.
+
+```lean
+other_is_final (made : Nat) (b : Bool) : admit made .other b = none
+```
+
+- Implemented by: `native.retry.admit`
+- Caught by: `retry-law-other-retried`
+
+### `Calculus.Retry.retry_only_before_the_response`
+
+The only failures retried are a connect failure or a status that says the work did not start.
+
+```lean
+retry_only_before_the_response (made : Nat) (f : Failure) (b : Bool) (w : Nat) (h : admit made f b = some w) : b = false ∧ made < attempts ∧ (f = .connect ∨ ∃ code quota wait, f = .status code quota wait ∧ safeStatus code quota = true)
+```
+
+- Implemented by: `native.retry.admit`
+- Caught by: `retry-law-other-retried`
+
+### `Calculus.Retry.wait_bounded`
+
+A wait never exceeds the cap: the fixed doubling is 1, 2 or 4 seconds within three attempts.
+
+```lean
+wait_bounded (made : Nat) (f : Failure) (b : Bool) (w : Nat) (h : admit made f b = some w) : w ≤ maxWait
+```
+
+- Implemented by: `native.retry.admit`
+- Caught by: `retry-law-uncapped`, `retry-law-other-retried`
+
+### `Calculus.Retry.honours_retry_after`
+
+When the provider names a wait, it is honoured up to the cap.
+
+```lean
+honours_retry_after (made code : Nat) (quota : Bool) (asked : Nat) (hm : made < attempts) (hs : safeStatus code quota = true) : admit made (.status code quota (some asked)) false = some (min asked maxWait)
+```
+
+- Implemented by: `native.retry.admit`
+- Caught by: `retry-law-fourth-attempt`, `retry-law-uncapped`
 
 ## What a read's result may claim: a gap stays a gap, a range is never the whole file
 
@@ -6326,6 +6440,9 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.read.extent` | `Calculus.Native.extent` | `Writfold.Core.Conform.extent_implements` |
 | `native.receipt.cover` | `Calculus.Cover.cover` | `Writfold.Core.Conform.cover_implements` |
 | `native.receipt.saw` | `Calculus.Cover.saw` | `Writfold.Core.Conform.saw_implements` |
+| `native.retry.admit` | `Calculus.Retry.admit` | `Writfold.Core.Conform.retry_admit_implements` |
+| `native.retry.backoff` | `Calculus.Retry.backoff` | `Writfold.Core.Conform.retry_backoff_implements` |
+| `native.retry.safe_status` | `Calculus.Retry.safeStatus` | `Writfold.Core.Conform.retry_safe_status_implements` |
 | `native.run.admit` | `Calculus.Run.admit` | `Writfold.Core.Conform.run_admit_implements` |
 | `native.run.attribute` | `Calculus.Run.attribution` | `Writfold.Core.Conform.attribute_implements` |
 | `native.run.credits` | `Calculus.Run.credits` | `Writfold.Core.Conform.credits_implements` |

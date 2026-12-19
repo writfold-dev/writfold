@@ -309,6 +309,9 @@ start_from = [
     "writfold_core::native::run::admit",
     "writfold_core::native::run::attribute",
     "writfold_core::native::run::credits",
+    "writfold_core::native::retry::backoff",
+    "writfold_core::native::retry::safe_status",
+    "writfold_core::native::retry::admit",
     "writfold_core::native::receipt::cover",
     "writfold_core::native::receipt::saw",
 ]

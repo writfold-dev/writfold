@@ -237,6 +237,34 @@ mutants = ["run-command-credits"]
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/native/retry.rs"
+function = "backoff"
+lean = "writfold_core.native.retry.backoff"
+theorems = ["Writfold.Core.Conform.retry_backoff_implements"]
+total = "Writfold.Core.Conform.retry_backoff_implements"
+mutants = ["retry-backoff-flat"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/retry.rs"
+function = "safe_status"
+lean = "writfold_core.native.retry.safe_status"
+theorems = ["Writfold.Core.Conform.retry_safe_status_implements"]
+total = "Writfold.Core.Conform.retry_safe_status_implements"
+mutants = ["retry-quota-429", "retry-status-501"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/retry.rs"
+function = "admit"
+lean = "writfold_core.native.retry.admit"
+theorems = ["Writfold.Core.Conform.retry_admit_implements"]
+total = "Writfold.Core.Conform.retry_admit_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["retry-after-body", "retry-fourth-attempt", "retry-wait-uncapped", "retry-other-retried"]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/native/receipt.rs"
 function = "cover"
 lean = "writfold_core.native.receipt.cover"

@@ -364,6 +364,33 @@ type = "native.run.Producer"
 why = "who produced an outcome, an input of run::credits; producerOf preserves all three"
 
 [[link]]
+function = "native.retry.backoff"
+implements = "Calculus.Retry.backoff"
+theorem = "Writfold.Core.Conform.retry_backoff_implements"
+laws = ["Calculus.Retry.backoff_bounded"]
+
+[[link]]
+function = "native.retry.safe_status"
+implements = "Calculus.Retry.safeStatus"
+theorem = "Writfold.Core.Conform.retry_safe_status_implements"
+laws = ["Calculus.Retry.safe_status_exact"]
+
+[[link]]
+function = "native.retry.admit"
+implements = "Calculus.Retry.admit"
+theorem = "Writfold.Core.Conform.retry_admit_implements"
+laws = [
+  "Calculus.Retry.retry_only_before_the_response", "Calculus.Retry.no_retry_after_body",
+  "Calculus.Retry.attempts_bounded", "Calculus.Retry.other_is_final",
+  "Calculus.Retry.honours_retry_after", "Calculus.Retry.quota_is_final",
+  "Calculus.Retry.unsafe_status_final", "Calculus.Retry.wait_bounded",
+]
+
+[[local]]
+type = "native.retry.Failure"
+why = "how a request failed, read from the transport by the adapter and not a KB word; retryFailureOf keeps the status, the quota flag and the asked wait"
+
+[[link]]
 function = "native.receipt.cover"
 implements = "Calculus.Cover.cover"
 theorem = "Writfold.Core.Conform.cover_implements"

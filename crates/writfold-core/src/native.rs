@@ -10,6 +10,7 @@ pub mod turn;
 // Effect kernels (#455, #456, #468, #478).
 pub mod grants;
 pub mod receipt;
+pub mod retry;
 pub mod run;
 pub mod splice;
 
