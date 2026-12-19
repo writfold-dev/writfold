@@ -19,7 +19,7 @@ source has moved.
 
 This is the [Writfold toolchain workspace](CONTRIBUTING.md#repository-map).
 The [Core binary](apps/writfold/) is the only application you need.
-Crawl is not part of Writfold.
+A [separate crawler](docs/rfcs/2026-12-10-fetching-outside-the-binary.md) is planned, not shipped.
 
 ## Install
 

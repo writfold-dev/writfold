@@ -1,11 +1,11 @@
 ---
 rfc: "2026-12-10-fetching-outside-the-binary"
 title: "A sibling crawler, not a networked KB"
-status: rejected
-implementation: removed
+status: accepted
+implementation: partial
 authors: [fable, Astra]
 created: 2026-12-10
-updated: 2026-12-19
+updated: 2026-12-13
 issue: https://github.com/writfold-dev/writfold/issues/409
 milestone: "Crawl tool (crawl/1)"
 supersedes: []
@@ -16,8 +16,6 @@ blocked_on:
 ---
 
 # RFC: A sibling crawler, not a networked KB
-
-> **Withdrawn (owner decision on #498, 18 December 2026; #539).** Crawl is not part of Writfold. Its runner, fixture and store recipe were removed from this repository; the text below is kept as history.
 
 ## Proof obligations before implementation
 

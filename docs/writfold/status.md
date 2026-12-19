@@ -19,7 +19,9 @@ interactive surface. `writfold --version` prints `writfold <version>` only.
 
 The [toolchain](../rfcs/2026-12-13-toolchain-monorepo.md) has a single
 Cargo workspace. `apps/writfold` is the shipping application. `crates/` holds
-libraries, `tools/` the xtask. Crawl is not part of Writfold (#498, #539).
+libraries, `tools/` the xtask and the [offline case runner](../../tools/crawl-conformance/).
+The [crawler](../rfcs/2026-12-10-fetching-outside-the-binary.md) is planned;
+its [store rehearsal](../guide/stores.md) uses a stand-in.
 
 | Crate | Role |
 |---|---|

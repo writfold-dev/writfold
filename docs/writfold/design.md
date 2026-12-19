@@ -25,6 +25,7 @@ Each Cargo member is classified in `tools/writfold-xtask/src/rings.rs` ([toolcha
 | `crates/writfold-harness` | harness engine: events in, commands out, the proved turn step, mail, intake |
 | `crates/writfold-harness-view` | harness presentation model: scene, layout, damage, frame clock |
 | `tools/writfold-xtask` | source, dependency and budget checks (the quality gate) |
+| `tools/crawl-conformance` | offline case runner for the planned crawler |
 
 Size budgets: `writfold-app` modules at most 250 lines, functions at most 80. No `unwrap` or `expect`.
 
