@@ -6,6 +6,7 @@ mod compact;
 mod loopback;
 mod parallel;
 mod schema;
+mod tape;
 mod wire;
 
 pub(crate) const TEXT: &str = include_str!("fixtures/text.sse");

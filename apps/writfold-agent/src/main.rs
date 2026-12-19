@@ -97,6 +97,14 @@ struct Options {
     /// The provider's model ID (default: the adapter's current default).
     #[arg(long, requires = "model")]
     model_id: Option<String>,
+    /// With `--model`: write each provider exchange to this new file, the
+    /// key and the environment's secrets taken out (#470).
+    #[arg(long, requires = "model", conflicts_with = "replay_provider")]
+    record: Option<PathBuf>,
+    /// With `--model`: serve the provider's answers from a recording made
+    /// with `--record`. No network, no key.
+    #[arg(long, requires = "model")]
+    replay_provider: Option<PathBuf>,
     /// What to ask the model, with `--model`: one turn, then exit. Without
     /// it, `--model` opens the interactive session in this terminal.
     #[arg(long, requires = "model")]
@@ -171,6 +179,7 @@ fn start(options: Options) -> io::Result<u8> {
     if let Some(seconds) = options.load_live {
         return load::live::play(seconds, options.load_text, options.load_decide).map(|()| 0);
     }
+    let (record, replay) = (options.record.clone(), options.replay_provider.clone());
     let (Some(root), Some(run)) = (options.kb, options.run) else {
         if options.once {
             return demo::once(&mut io::stdout().lock());
@@ -186,10 +195,12 @@ fn start(options: Options) -> io::Result<u8> {
         return roots::accept::ask(&root, &env::current_dir()?);
     }
     if options.model.is_some() && options.prompt.is_none() {
-        return live::interactive(root, run, (options.model_id, options.session));
+        let tape = tape_of(&record, &replay).map_err(io::Error::other)?;
+        return live::interactive(root, run, (options.model_id, options.session), tape);
     }
     if let (Some(_), Some(prompt)) = (&options.model, &options.prompt) {
-        let mut model = provider::OpenAi::from_env(options.model_id.clone())
+        let tape = tape_of(&record, &replay).map_err(io::Error::other)?;
+        let mut model = provider::OpenAi::from_env(options.model_id.clone(), tape)
             .map_err(|why| io::Error::other(format!("cannot start the model: {why}")))?;
         let at = session::Where {
             kb: root,
@@ -226,6 +237,15 @@ fn start(options: Options) -> io::Result<u8> {
     Err(io::Error::other(
         "with --kb and --run, use --once, --script or --model; the terminal is --demo",
     ))
+}
+
+/// The recording or replay the options ask for, or none.
+fn tape_of(record: &Option<PathBuf>, replay: &Option<PathBuf>) -> Result<provider::Tape, String> {
+    match (record, replay) {
+        (Some(file), _) => provider::Tape::record(file),
+        (_, Some(file)) => provider::Tape::replay(file),
+        _ => Ok(provider::Tape::Off),
+    }
 }
 
 /// A session ID no other session has: the process and the time.

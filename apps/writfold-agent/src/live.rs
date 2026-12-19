@@ -203,6 +203,7 @@ pub fn interactive(
     root: std::path::PathBuf,
     run: String,
     (model_id, session): (Option<String>, Option<String>),
+    tape: crate::provider::Tape,
 ) -> io::Result<u8> {
     if !std::io::IsTerminal::is_terminal(&io::stdin())
         || !std::io::IsTerminal::is_terminal(&io::stdout())
@@ -219,7 +220,7 @@ pub fn interactive(
         .clone()
         .unwrap_or_else(|| crate::provider::DEFAULT_MODEL.to_owned());
     let make: Make = Box::new(move || {
-        let model = crate::provider::OpenAi::from_env(model_id)?;
+        let model = crate::provider::OpenAi::from_env(model_id, tape.clone())?;
         let cancel = model.canceller();
         Ok((
             Box::new(model) as Box<dyn writfold_harness::port::Model>,
