@@ -55,3 +55,8 @@ fn file_of(top: &Path, rel: &str) -> Option<(String, String)> {
     let in_repo = super::paths::in_repo(&real)?;
     Some((in_repo, rel.to_owned()))
 }
+
+/// The host's copy of a declared skill under the repository root `top`.
+pub fn host_file(top: &Path, id: &str) -> PathBuf {
+    top.join(".claude/skills").join(id).join("SKILL.md")
+}
