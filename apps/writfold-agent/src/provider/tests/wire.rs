@@ -115,9 +115,12 @@ fn retry_is_admitted_only_before_the_response_and_within_the_bound() {
     let asked = Failure::Status {
         code: 503,
         quota: false,
-        wait: Some(Duration::from_secs(900)),
+        wait: Some(900),
     };
-    assert_eq!(admit(1, asked, false), Some(MAX_WAIT));
+    assert_eq!(
+        admit(1, asked, false),
+        Some(Duration::from_secs(MAX_WAIT_S))
+    );
     // Never once a byte of the body arrived, never past the bound.
     assert_eq!(admit(1, busy, true), None);
     assert_eq!(admit(ATTEMPTS, busy, false), None);

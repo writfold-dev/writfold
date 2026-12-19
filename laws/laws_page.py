@@ -48,6 +48,7 @@ SECTIONS = {
     "Splice.lean": "One exact edit: a unique occurrence, nothing else moves, a stale read refuses",
     "Grants.lean": "Grants: a subagent never holds what its parent lacks",
     "Run.lean": "One supervised command: admission within grants, attribution, no credit from a process",
+    "Retry.lean": "Retrying a failed model request: only before the response, three attempts, only where the provider did not start the work",
     "Cover.lean": "What a read's result may claim: a gap stays a gap, a range is never the whole file",
     "Referent.lean": "Referents and the asset boundary (laws R and A)",
     "Knowledge.lean": "Knowledge: knowing more only refines",

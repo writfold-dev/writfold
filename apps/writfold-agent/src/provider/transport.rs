@@ -241,11 +241,7 @@ fn nap(wait: Duration, cancel: &AtomicBool) -> Result<(), String> {
 
 fn failure(code: u16, body: &str, wait: Option<u64>) -> Failure {
     let quota = body.contains("insufficient_quota");
-    Failure::Status {
-        code,
-        quota,
-        wait: wait.map(Duration::from_secs),
-    }
+    Failure::Status { code, quota, wait }
 }
 
 /// What the provider said was wrong, in one short line.
