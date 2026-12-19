@@ -195,3 +195,86 @@ fn a_tree_that_cannot_be_made_refuses_the_childs_calls_with_the_reason() -> Test
     assert_eq!(trees.seal(KID), "");
     Ok(())
 }
+
+fn status(main: &Path) -> Result<(String, String, String), String> {
+    Ok((
+        sh(main, &["rev-parse", "HEAD"])?,
+        sh(main, &["status", "--porcelain=v1", "--untracked-files=all"])?,
+        sh(main, &["diff", "--cached", "--stat"])?,
+    ))
+}
+
+#[test]
+fn a_child_begins_from_the_parents_uncommitted_tree_and_adoption_applies_onto_it() -> TestResult {
+    let main = repo("snap")?;
+    let write =
+        |name: &str, text: &str| std::fs::write(main.join(name), text).map_err(|e| e.to_string());
+    write("a", "a\nparent's uncommitted line\n")?;
+    write("new.txt", "made by the parent\n")?;
+    sh(&main, &["add", "b"])?; // nothing staged: the index must stay as it is
+    write("b", "b\nstaged then changed\n")?;
+    sh(&main, &["add", "b"])?;
+    let before = status(&main)?;
+    let trees = trees_for(&main);
+    trees.grow(KID, 1);
+    assert_eq!(
+        status(&main)?,
+        before,
+        "the snapshot moved HEAD or the index"
+    );
+    let root = trees.root(KID, &main)?;
+    let read = |name: &str| std::fs::read_to_string(root.join(name)).map_err(|e| e.to_string());
+    assert_eq!(read("a")?, "a\nparent's uncommitted line\n");
+    assert_eq!(read("new.txt")?, "made by the parent\n");
+    assert_eq!(read("b")?, "b\nstaged then changed\n");
+    std::fs::write(
+        root.join("a"),
+        "a\nparent's uncommitted line\nthe child's line\n",
+    )
+    .map_err(|e| e.to_string())?;
+    std::fs::write(root.join("c"), "c changed\n").map_err(|e| e.to_string())?;
+    let line = trees.seal(KID);
+    let head = sh(&main, &["rev-parse", "HEAD"])?;
+    assert!(
+        !line.contains(&format!("base={}", short(&head))),
+        "the base is the snapshot, not HEAD: {line}"
+    );
+    assert!(line.contains("changed=2: a, c"), "{line}");
+    let paths = trees.take(KID, &main)?;
+    assert_eq!(paths, ["a", "c"]);
+    let a = std::fs::read_to_string(main.join("a")).map_err(|e| e.to_string())?;
+    assert_eq!(a, "a\nparent's uncommitted line\nthe child's line\n");
+    assert_eq!(
+        std::fs::read_to_string(main.join("c")).map_err(|e| e.to_string())?,
+        "c changed\n"
+    );
+    assert_eq!(
+        std::fs::read_to_string(main.join("new.txt")).map_err(|e| e.to_string())?,
+        "made by the parent\n"
+    );
+    assert_eq!(
+        sh(&main, &["rev-parse", "HEAD"])?,
+        head,
+        "adopt never commits"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_path_the_parent_changed_again_after_the_snapshot_is_a_conflict() -> TestResult {
+    let main = repo("snap-moved")?;
+    std::fs::write(main.join("a"), "a\nuncommitted\n").map_err(|e| e.to_string())?;
+    let trees = trees_for(&main);
+    trees.grow(KID, 1);
+    let root = trees.root(KID, &main)?;
+    std::fs::write(root.join("a"), "a\nuncommitted\nchild\n").map_err(|e| e.to_string())?;
+    trees.seal(KID);
+    std::fs::write(main.join("a"), "a\nuncommitted\nand more\n").map_err(|e| e.to_string())?;
+    let why = trees.take(KID, &main).err().ok_or("it was adopted")?;
+    assert!(why.contains("never merges"), "{why}");
+    assert_eq!(
+        std::fs::read_to_string(main.join("a")).map_err(|e| e.to_string())?,
+        "a\nuncommitted\nand more\n"
+    );
+    Ok(())
+}

@@ -25,7 +25,11 @@ struct Sealed {
 #[derive(Debug)]
 struct Kid {
     path: PathBuf,
+    /// What the tree started from: a snapshot of the parent's tree, or its
+    /// HEAD when nothing was uncommitted.
     base: String,
+    /// The commit the parent's tree was on when the snapshot was taken.
+    head: String,
     sealed: Option<Sealed>,
     /// Why the tree could not be made: every call of the child refuses.
     problem: Option<String>,
@@ -53,6 +57,71 @@ fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
             "-c",
             "commit.gpgsign=false",
         ])
+        .args(args)
+        .output()
+        .map_err(|why| format!("git: {why}"))?;
+    if out.status.success() {
+        Ok(String::from_utf8_lossy(&out.stdout).trim_end().to_owned())
+    } else {
+        let said = String::from_utf8_lossy(&out.stderr);
+        Err(format!("git {}: {}", args.join(" "), said.trim()))
+    }
+}
+
+/// A commit of the work tree as it is now (tracked changes and untracked,
+/// non-ignored files) on top of HEAD, made in a temporary index so neither
+/// the index nor HEAD moves; the commit is HEAD itself when nothing differs.
+/// The snapshot and the HEAD it was taken on.
+fn snapshot(main: &Path) -> Result<(String, String), String> {
+    let head = git(main, &["rev-parse", "HEAD"])?;
+    let real = git(
+        main,
+        &["rev-parse", "--path-format=absolute", "--git-path", "index"],
+    )?;
+    static MADE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let nth = MADE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let temp = std::env::temp_dir().join(format!(
+        "writfold-snapshot-{}-{nth}.index",
+        std::process::id()
+    ));
+    let temp_name = temp.display().to_string();
+    let _ = std::fs::remove_file(&temp);
+    let made = (|| {
+        if std::fs::copy(&real, &temp).is_err() {
+            indexed(main, &temp_name, &["read-tree", "HEAD"])?;
+        }
+        indexed(main, &temp_name, &["add", "-A"])?;
+        let tree = indexed(main, &temp_name, &["write-tree"])?;
+        if tree == git(main, &["rev-parse", "HEAD^{tree}"])? {
+            return Ok::<String, String>(head.clone());
+        }
+        git(
+            main,
+            &[
+                "-c",
+                "user.name=writfold",
+                "-c",
+                "user.email=writfold@localhost",
+                "commit-tree",
+                &tree,
+                "-p",
+                &head,
+                "-m",
+                "writfold: the parent's tree when its child began",
+            ],
+        )
+    })();
+    let _ = std::fs::remove_file(&temp);
+    Ok((made?, head))
+}
+
+/// `git` with a temporary index in place of the real one.
+fn indexed(dir: &Path, index: &str, args: &[&str]) -> Result<String, String> {
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .env("GIT_INDEX_FILE", index)
+        .args(["-c", "core.hooksPath=/dev/null"])
         .args(args)
         .output()
         .map_err(|why| format!("git: {why}"))?;
@@ -124,23 +193,25 @@ impl Trees {
             .join("writfold/trees")
             .join(format!("{session}-{number}"));
         let made = (|| {
-            let base = git(&main, &["rev-parse", "HEAD"])?;
+            let (base, head) = snapshot(&main)?;
             std::fs::create_dir_all(path.parent().ok_or("no parent")?)
                 .map_err(|why| why.to_string())?;
             let at = path.display().to_string();
             git(&main, &["worktree", "add", "--detach", &at, &base])?;
-            Ok::<String, String>(base)
+            Ok::<(String, String), String>((base, head))
         })();
         let kid = match made {
-            Ok(base) => Kid {
+            Ok((base, head)) => Kid {
                 path,
                 base,
+                head,
                 sealed: None,
                 problem: None,
             },
             Err(why) => Kid {
                 path,
                 base: String::new(),
+                head: String::new(),
                 sealed: None,
                 problem: Some(format!(
                     "this agent's tree of its own could not be made: {why}"
@@ -203,12 +274,13 @@ impl Trees {
     /// still an ancestor with no touched path changed since. The paths it
     /// changed, or why nothing was changed.
     pub fn take(&self, agent: AgentId, main: &Path) -> Result<Vec<String>, String> {
-        let (base, sealed, path, done) = {
+        let (base, head, sealed, path, done) = {
             let inner = self.lock();
             let kid = inner.kids.get(&agent).ok_or("it has no tree of its own")?;
             let sealed = kid.sealed.clone().ok_or("its tree is not sealed")?;
             (
                 kid.base.clone(),
+                kid.head.clone(),
                 sealed,
                 kid.path.clone(),
                 inner.adopted.contains(&agent),
@@ -217,20 +289,20 @@ impl Trees {
         let Some(commit) = sealed.commit else {
             return Err("it changed no file: there is nothing to adopt".into());
         };
-        let ancestor = git(main, &["merge-base", "--is-ancestor", &base, "HEAD"]).is_ok();
+        let ancestor = git(main, &["merge-base", "--is-ancestor", &head, "HEAD"]).is_ok();
         let clean = ancestor && self.unchanged_since(main, &base, &sealed.paths);
         match fleet::adopt(done, ancestor, clean) {
             Adopt::Apply => {}
             Adopt::Again => return Err("it was adopted already".into()),
             Adopt::BaseMoved => {
                 return Err(format!(
-                    "its base {} is not an ancestor of your tree now; nothing was changed",
-                    short(&base)
+                    "the commit your tree was on when it began ({}) is not an ancestor of your tree now; nothing was changed",
+                    short(&head)
                 ));
             }
             Adopt::Conflict => {
                 return Err(
-                    "a path it changed was changed in your tree since its base; nothing was changed; resolve it yourself, the harness never merges"
+                    "a path it changed was changed in your tree since it began; nothing was changed; resolve it yourself, the harness never merges"
                         .into(),
                 );
             }
@@ -267,15 +339,18 @@ impl Trees {
         Ok(sealed.paths)
     }
 
-    /// Whether no path of `paths` differs from `base` in `main`'s work tree
+    /// Whether no path of `paths` differs from `base` in `main`'s work
+    /// tree as it is now, uncommitted changes and untracked files included
     /// (a file the base lacked must not exist there either).
     fn unchanged_since(&self, main: &Path, base: &str, paths: &[String]) -> bool {
         paths.iter().all(|path| {
-            let at_base = git(main, &["cat-file", "-e", &format!("{base}:{path}")]).is_ok();
-            if at_base {
-                git(main, &["diff", "--quiet", base, "--", path]).is_ok()
-            } else {
-                !main.join(path).exists()
+            let there = main.join(path);
+            match git(main, &["rev-parse", &format!("{base}:{path}")]) {
+                Ok(blob) => {
+                    there.is_file()
+                        && git(main, &["hash-object", "--", path]).is_ok_and(|now| now == blob)
+                }
+                Err(_) => !there.exists(),
             }
         })
     }

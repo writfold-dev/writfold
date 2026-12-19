@@ -6,13 +6,14 @@
 //! the engine; the engine cannot tell the difference.
 use crate::{
     engine::Engine,
-    event::{Command, Event, View, Wanted},
-    port::{Asked, Journal, Model, ModelStep, Policy, Tools},
+    event::{Command, Event, View},
+    port::{Asked, Journal, Model, Policy, Tools},
     tool::{Call, Coverage, Outcome, Receipt, Status},
 };
 use std::collections::VecDeque;
 
 mod journaled;
+mod replies;
 
 /// What the driver needs from the outside.
 pub struct Ports<'a> {
@@ -112,64 +113,6 @@ impl Driver {
             }
         }
         shown
-    }
-
-    /// Put every waiting request to the model together, and queue what it
-    /// said, agent by agent, in the order the requests were made. `None`
-    /// when none waits.
-    fn ask_model(&mut self, ports: &mut Ports<'_>) -> Option<Vec<View>> {
-        if self.requests.is_empty() {
-            return None;
-        }
-        let requests = std::mem::take(&mut self.requests);
-        let replies = ports.model.next_many(&requests);
-        for ((agent, _), steps) in requests.iter().zip(replies) {
-            self.replied(*agent, steps);
-        }
-        Some(Vec::new())
-    }
-
-    /// One response of the model, as events.
-    fn replied(&mut self, agent: crate::id::AgentId, steps: Vec<ModelStep>) {
-        // A failed response runs no call; the calls of one
-        // response are one step, in the order written (#523).
-        let failed = steps
-            .iter()
-            .any(|step| matches!(step, ModelStep::Failed(_)));
-        let mut wanted = Vec::new();
-        let mut at = None;
-        for step in steps {
-            match step {
-                ModelStep::Call {
-                    tool,
-                    kind,
-                    subject,
-                    args,
-                } if !failed => {
-                    at.get_or_insert(self.queue.len());
-                    wanted.push(Wanted {
-                        tool,
-                        kind,
-                        subject,
-                        args,
-                    });
-                }
-                ModelStep::Call { .. } => {}
-                ModelStep::Text(text) => self.push(Event::ModelText { agent, text }),
-                ModelStep::Usage(tokens) => self.push(Event::ModelUsage { agent, tokens }),
-                ModelStep::Failed(reason) => self.push(Event::ModelFailed { agent, reason }),
-                ModelStep::Done => self.push(Event::ModelDone { agent }),
-            }
-        }
-        if let Some(at) = at {
-            self.queue.insert(
-                at,
-                Event::ModelCalls {
-                    agent,
-                    calls: wanted,
-                },
-            );
-        }
     }
 
     /// Cut the agent's conversation (#457) and say how it went.
@@ -300,6 +243,7 @@ impl Driver {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::port::ModelStep;
     use crate::{
         id::AgentId,
         mock::{MockPolicy, ScriptedModel, demo},

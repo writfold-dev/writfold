@@ -10,6 +10,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **A child's own tree begins from the parent's uncommitted state** ([#526](https://github.com/writfold-dev/writfold/issues/526)). The worktree is made from a snapshot commit of the parent's tree (tracked changes and untracked, non-ignored files), taken in a temporary index so HEAD and the index do not move; the child's report names the snapshot as its base. `adopt` applies onto the parent's tree as it was at the snapshot: the commit the snapshot was taken on must still be an ancestor, and a path the child changed must not have changed in the parent's tree since, committed or not. The kernel's conditions are unchanged (`native::fleet::adopt` and `taking` take the same facts), so there is no new proof.
+
 - **A child with its own tree runs `kb`, `skill` and Core's policy from that tree** ([#526](https://github.com/writfold-dev/writfold/issues/526)). The two limits left from the own-tree work are gone: `kb` verbs and a skill's plan use the child's tree as the working directory, and the guard, the ledger line and the event Core sees carry the child's tree as `cwd`.
 
 - **A real model can spawn, mail, ask and adopt, and children start in parallel** ([#526](https://github.com/writfold-dev/writfold/issues/526)). The OpenAI provider's tool list gains `spawn`, `mail` and `adopt` (`ask` was there); a tool's accepted arguments come from its declared schema, with a test that every schema and the engine's readers agree. A response with several calls is now taken as one step (it used to fail), and the requests of agents ready together are in flight together, so two `spawn` calls start two children at once. The provider is told to batch independent calls.
