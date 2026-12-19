@@ -126,6 +126,13 @@ pub fn above_standing(call: &Call) -> bool {
     )
 }
 
+/// An MCP server the operator's file names.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Server {
+    pub name: String,
+    pub command: Vec<String>,
+}
+
 /// The standing of each effect for a session.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Standings {
@@ -135,6 +142,10 @@ pub struct Standings {
     pub deliver: Standing,
     pub publish: Standing,
     pub outside: Standing,
+    /// The MCP servers the operator's own file names (#469): a server's
+    /// name and its command, so the box can say what a publish starts.
+    /// Never the environment it is given.
+    pub servers: Vec<Server>,
     /// Commands (as leading words) a project says never run outside.
     pub never_outside: Vec<Vec<String>>,
     /// Confirm mode is on: the operator switched it, and it is journaled.
@@ -154,6 +165,7 @@ impl Default for Standings {
             folders: Standing::Held,
             deliver: Standing::Held,
             publish: Standing::Held,
+            servers: Vec::new(),
             outside: Standing::Ask,
             never_outside: Vec::new(),
             confirm: false,

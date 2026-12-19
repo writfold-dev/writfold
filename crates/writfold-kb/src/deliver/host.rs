@@ -7,7 +7,9 @@
 //! route's mode and not yet posted with exactly those bytes. [`publish`]
 //! plans, lets the caller perform the effect with the planned bytes, and
 //! then records the post the way `deliver posted` does. A route the host
-//! cannot supply (a tool route, a positional file, a bundle) is refused.
+//! cannot supply (a tool family, a positional file, a bundle) is refused. An
+//! MCP tool route (`mcp__SERVER__TOOL` with `field=KEY`) is sent by the agent
+//! through the operator's own server entry (#469).
 use super::config;
 use super::found::{self, Found};
 use super::guarded::{self, Call, Read};
@@ -27,6 +29,8 @@ pub enum Via {
     Text,
     /// The flag's value is the path of a file holding the text.
     File,
+    /// An MCP tool route: the text is the value of the input key `flag`.
+    Field,
 }
 
 /// A publish that was judged and can be performed.
@@ -66,9 +70,19 @@ pub struct Published {
 
 /// The first flag a route gives its body by, and how.
 fn flag_of(route: &Route) -> Result<(String, Via), String> {
+    if let Some(field) = &route.field
+        && route.parts.is_empty()
+        && route.words.len() == 1
+        && route.words[0].starts_with("mcp__")
+        && !route.words[0].contains('*')
+        && route.body.is_empty()
+        && route.file.is_empty()
+    {
+        return Ok((field.clone(), Via::Field));
+    }
     if route.is_tool() || !route.parts.is_empty() {
         return Err(format!(
-            "route {} is a tool or bundle route: the host posts only a command route with one body",
+            "route {} is a bundle route, a tool family or a tool that is not an MCP tool (`mcp__SERVER__TOOL`): the host posts only a command route with one body or one named MCP tool",
             route.name()
         ));
     }

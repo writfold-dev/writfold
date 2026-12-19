@@ -41,6 +41,10 @@ fn kb_verb(kb: &Path, words: &[&str]) -> String {
 /// A KB that is also the work tree, with a mode, a route that writes the
 /// body it is given to `sent.txt`, a run and one candidate.
 fn world(name: &str) -> TestResult<(PathBuf, String, String)> {
+    world_with(name, "sh post.sh: mode=slack-summary body=--text")
+}
+
+fn world_with(name: &str, route: &str) -> TestResult<(PathBuf, String, String)> {
     let kb = std::env::temp_dir().join(format!("writfold-publish-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&kb);
     std::fs::create_dir_all(kb.join("inventory/assets"))?;
@@ -74,7 +78,7 @@ fn world(name: &str) -> TestResult<(PathBuf, String, String)> {
     put(&kb.join(".writfold/deliveries/slack-summary.toml"), MODE)?;
     put(
         &kb.join(".writfold/deliveries/guard.toml"),
-        "schema = \"writfold-guard/1\"\nroutes = [\"sh post.sh: mode=slack-summary body=--text\"]\n",
+        &format!("schema = \"writfold-guard/1\"\nroutes = [\"{route}\"]\n"),
     )?;
     put(&kb.join("draft.md"), TEXT)?;
     let said = kb_verb(
@@ -105,6 +109,16 @@ fn world(name: &str) -> TestResult<(PathBuf, String, String)> {
 }
 
 fn agent(kb: &Path, run: &str, session: &str, script: &str) -> TestResult<(String, i32)> {
+    agent_with(kb, run, session, script, "")
+}
+
+fn agent_with(
+    kb: &Path,
+    run: &str,
+    session: &str,
+    script: &str,
+    extra: &str,
+) -> TestResult<(String, i32)> {
     let file = kb.with_file_name(format!(
         "{}.script.json",
         kb.file_name()
@@ -122,7 +136,9 @@ fn agent(kb: &Path, run: &str, session: &str, script: &str) -> TestResult<(Strin
     ));
     put(
         &home.join(".config/writfold/harness.toml"),
-        "schema = \"writfold-harness/1\"\n[effects]\ndeliver = \"held\"\npublish = \"held\"\n",
+        &format!(
+            "schema = \"writfold-harness/1\"\n[effects]\ndeliver = \"held\"\npublish = \"held\"\n{extra}"
+        ),
     )?;
     let out = Command::new(env!("CARGO_BIN_EXE_writfold-agent"))
         .env("HOME", &home)
@@ -135,6 +151,12 @@ fn agent(kb: &Path, run: &str, session: &str, script: &str) -> TestResult<(Strin
     let text =
         String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
     Ok((text, out.status.code().unwrap_or(-1)))
+}
+
+/// The session's journal text: what a tool said is recorded there.
+fn journal(kb: &Path, session: &str) -> String {
+    let file = kb.join(format!(".git/writfold/journal/session-{session}.jsonl"));
+    std::fs::read_to_string(file).unwrap_or_default()
 }
 
 fn call(tool: &str, kind: &str, subject: &str, args: &str) -> String {
@@ -178,5 +200,54 @@ fn a_post_typed_into_run_is_judged_and_a_foreign_body_is_refused() -> TestResult
         "{text}"
     );
     assert!(!kb.join("sent.txt").exists(), "nothing was sent: {text}");
+    Ok(())
+}
+
+#[test]
+fn an_mcp_route_is_sent_by_the_host_with_the_candidates_exact_bytes() -> TestResult {
+    let (kb, run, id) = world_with("mcp", "mcp__fake__post: mode=slack-summary field=text")?;
+    let record = kb.join("mcp-record");
+    let fixture = format!("{}/tests/fixtures/fake_mcp.py", env!("CARGO_MANIFEST_DIR"));
+    let extra = format!(
+        "[mcp.fake]\ncommand = [\"python3\", \"{fixture}\", \"good\", \"{}\"]\n",
+        record.display()
+    );
+    let route = "mcp__fake__post";
+    let script = format!(
+        "{{\"prompt\": \"Post the summary.\", \"turns\": [[{}], [{}], [\"done\"]]}}",
+        call("publish", "publish", &id, route),
+        call("publish", "publish", &id, route),
+    );
+    let (text, _) = agent_with(&kb, &run, "s-mcp", &script, &extra)?;
+    assert_eq!(
+        std::fs::read(&record)?,
+        TEXT.as_bytes(),
+        "the server got exactly the candidate: {text}"
+    );
+    let journal = journal(&kb, "s-mcp");
+    assert!(
+        journal.contains("reply: posted") && journal.contains("call sha256:"),
+        "the receipt holds the reply and the call digest: {journal}"
+    );
+    assert!(
+        text.contains("refused at publish") && text.contains("recorded as posted"),
+        "the second publish is refused: {text}"
+    );
+    Ok(())
+}
+
+#[test]
+fn an_mcp_route_with_no_server_in_the_operators_file_sends_nothing() -> TestResult {
+    let (kb, run, id) = world_with("mcp-none", "mcp__fake__post: mode=slack-summary field=text")?;
+    let script = format!(
+        "{{\"prompt\": \"Post it.\", \"turns\": [[{}], [\"done\"]]}}",
+        call("publish", "publish", &id, "mcp__fake__post"),
+    );
+    let (text, _) = agent(&kb, &run, "s-mcp-none", &script)?;
+    let journal = journal(&kb, "s-mcp-none");
+    assert!(
+        journal.contains("is not in the operator's harness file"),
+        "{text}\n{journal}"
+    );
     Ok(())
 }

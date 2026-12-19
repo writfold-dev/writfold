@@ -9,7 +9,7 @@
 //! edited or posted since the site is refused, and it records the post
 //! only after the route succeeded.
 use super::failed;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 use writfold_kb::deliver::host::{self, Planned, Via};
@@ -22,6 +22,9 @@ pub struct Where {
     pub cwd: PathBuf,
     pub session: String,
     pub clock: Option<i64>,
+    /// The MCP servers the operator's own file names (#469).
+    pub servers: Vec<crate::mcp::Server>,
+    pub limits: crate::mcp::Limits,
 }
 
 impl Where {
@@ -86,9 +89,14 @@ pub struct Publish(pub Where);
 
 /// Send `planned`: its route's command with the body as the route takes
 /// it. The command's own words and flag come from `guard.toml`.
-fn send(planned: &Planned, cwd: &Path) -> Result<String, String> {
+fn send(planned: &Planned, at: &Where) -> Result<String, String> {
+    let cwd = &at.cwd;
+    if planned.via == Via::Field {
+        return send_mcp(planned, at);
+    }
     let file = scratch_file(planned);
     let body = match planned.via {
+        Via::Field => return send_mcp(planned, at),
         Via::Text => String::from_utf8(planned.payload.clone()).map_err(|_| {
             "the candidate is not text: the route takes its body as text".to_owned()
         })?,
@@ -120,6 +128,22 @@ fn send(planned: &Planned, cwd: &Path) -> Result<String, String> {
     }
 }
 
+/// An MCP tool route: the operator's server for the route's `SERVER` gets
+/// one call with the candidate's exact bytes under the route's field.
+fn send_mcp(planned: &Planned, at: &Where) -> Result<String, String> {
+    let (name, tool) = crate::mcp::split(&planned.route)
+        .ok_or_else(|| format!("{} is not an `mcp__SERVER__TOOL` name", planned.route))?;
+    let server = at.servers.iter().find(|s| s.name == name).ok_or_else(|| {
+        format!(
+            "MCP server {name} is not in the operator's harness file ([mcp.{name}]): nothing was sent"
+        )
+    })?;
+    let text = String::from_utf8(planned.payload.clone())
+        .map_err(|_| "the candidate is not text: an MCP field takes text".to_owned())?;
+    let said = crate::mcp::call(server, &at.cwd, (tool, &planned.flag, &text), at.limits)?;
+    Ok(said.trim().chars().take(500).collect())
+}
+
 fn scratch_file(planned: &Planned) -> PathBuf {
     std::env::temp_dir().join(format!(
         "writfold-publish-{}-{}.md",
@@ -140,7 +164,7 @@ impl Tool for Publish {
     fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
         let at = &self.0;
         let named = (call.subject.trim(), call.args.trim());
-        let mut perform = |planned: &Planned| send(planned, &at.cwd);
+        let mut perform = |planned: &Planned| send(planned, at);
         match host::publish(
             &at.kb,
             &at.cwd,
@@ -151,10 +175,11 @@ impl Tool for Publish {
         ) {
             Ok(sent) => done(
                 format!(
-                    "published candidate {} through {} ({} bytes, exactly the candidate's)\n{}\n{}",
+                    "published candidate {} through {} ({} bytes, exactly the candidate's; call {})\nreply: {}\n{}",
                     sent.planned.candidate,
                     sent.planned.route,
                     sent.planned.payload.len(),
+                    crate::digest::of(call),
                     sent.said,
                     sent.record.trim_end()
                 ),

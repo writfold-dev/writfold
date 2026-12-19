@@ -36,6 +36,9 @@ pub struct Declared {
     pub never: Vec<String>,
     /// `[ask] wait_s`: seconds a request waits for the operator, and its line.
     pub ask_wait: Option<(u64, usize)>,
+    /// `[mcp.NAME]`: the servers the host may start to publish (#469). Only
+    /// the operator's own file may name one.
+    pub mcp: Vec<crate::mcp::Server>,
 }
 
 impl Declared {
@@ -94,6 +97,12 @@ pub fn parse(text: &str) -> Result<Declared, String> {
             .and_then(|rest| rest.strip_suffix(']'))
         {
             table = match name {
+                named if named.starts_with("mcp.") => {
+                    declared
+                        .mcp
+                        .push(crate::mcp::Server::named(&named[4..], n + 1));
+                    "mcp"
+                }
                 "run" => "run",
                 "effects" => "effects",
                 "outside" => "outside",
@@ -125,6 +134,13 @@ pub fn parse(text: &str) -> Result<Declared, String> {
                     .parse::<u64>()
                     .map_err(|_| at("`wait_s` is a whole number of seconds"))?;
                 declared.ask_wait = Some((seconds, n + 1));
+            }
+            ("mcp", "command") | ("mcp", "env") => {
+                let items = strings(value).map_err(|why| at(&why))?;
+                let Some(server) = declared.mcp.last_mut() else {
+                    return Err(at("no `[mcp.NAME]` above"));
+                };
+                server.set(key, items);
             }
             ("outside", "never") => declared.never = strings(value).map_err(|why| at(&why))?,
             _ => return Err(at(&format!("`{key}` is not read here"))),

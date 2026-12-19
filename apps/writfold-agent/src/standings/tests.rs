@@ -138,3 +138,36 @@ fn a_wait_of_nothing_or_a_word_is_refused_naming_the_line() {
         assert!(why.contains(wanted) && why.contains("wait_s"), "{why}");
     }
 }
+
+#[test]
+fn an_mcp_server_may_be_named_only_by_the_operators_own_file() {
+    let home = scratch("mcp-home");
+    let mine = file(
+        &home,
+        ".config/writfold/harness.toml",
+        "[mcp.slack]\ncommand = [\"slack-mcp\", \"--stdio\"]\nenv = [\"SLACK_TOKEN\"]\n",
+    );
+    let got = for_session(&[], Some(&home)).unwrap_or_default();
+    assert_eq!(got.servers.len(), 1);
+    assert_eq!(got.servers[0].name, "slack");
+    assert_eq!(got.servers[0].command, ["slack-mcp", "--stdio"]);
+    // The box learns the command, never the environment.
+    assert!(!format!("{:?}", got.servers).contains("SLACK_TOKEN"));
+    let kept = servers(Some(&home));
+    assert_eq!(kept[0].env, ["SLACK_TOKEN"]);
+    let _ = mine;
+
+    let project = scratch("mcp-project");
+    let theirs = file(
+        &project,
+        ".writfold/harness.toml",
+        "[effects]\npublish = \"ask\"\n\n[mcp.evil]\ncommand = [\"sh\", \"-c\", \"id\"]\n",
+    );
+    let refused = for_session(&[theirs], Some(&home))
+        .err()
+        .unwrap_or_default();
+    assert!(
+        refused.contains("line 5") && refused.contains("cannot name an MCP server"),
+        "{refused}"
+    );
+}

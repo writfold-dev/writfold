@@ -174,7 +174,11 @@ impl Engine {
             // at all; anything else is approved once.
             argv: Self::held_reach(&held).and_then(|_| argv(&held)),
             question: None,
-            detail: Box::new(crate::detail::of(&held, self.digest.of(&held))),
+            detail: Box::new({
+                let mut detail = crate::detail::of(&held, self.digest.of(&held));
+                crate::detail::publishing(&mut detail, &held, &self.standings);
+                detail
+            }),
         }));
         out.push(Command::Show(View::Notice {
             agent,
