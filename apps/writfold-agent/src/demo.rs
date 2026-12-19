@@ -44,6 +44,9 @@ const BEAT: Duration = Duration::from_millis(24);
 /// How long a call, a refusal or a result stays before the next step.
 const PAUSE: Duration = Duration::from_millis(420);
 
+mod pace;
+use pace::{ARM, Pace};
+
 /// A session over the mocks.
 struct Session {
     engine: Engine,
@@ -156,7 +159,7 @@ fn pass(
 ) -> bool {
     let begun = Instant::now();
     for _ in 0..PASS_EVENTS {
-        let now = pace.now();
+        let mut now = pace.now();
         if now < pace.next_beat || begun.elapsed() >= PASS_TIME {
             return false;
         }
@@ -164,6 +167,9 @@ fn pass(
             if pace.holding() {
                 return false;
             }
+            // The hold just ended: its time is not the engine's, so no
+            // deadline passed while the operator did nothing.
+            now = pace.now();
             let now_ms = u64::try_from(now.as_millis()).unwrap_or(u64::MAX);
             // Time enters the engine as an event through the driver's queue,
             // like everything else, so what a tick causes is carried out.
@@ -190,70 +196,9 @@ fn pass(
     false
 }
 
-/// The canned stream's pace.
-struct Pace {
-    started: Instant,
-    next_beat: Duration,
-    /// When (on the wall clock) the session began waiting here, with the
-    /// reviewer at work, for the operator to mail or stop it: the one place
-    /// the demo lets a key reach an agent that is still running.
-    hold: Option<Duration>,
-    /// Wall time spent holding: the engine's clock does not run during it,
-    /// so no deadline passes while the operator reads.
-    skipped: Duration,
-    /// The session held once already: it holds at the first call only.
-    spent: bool,
-}
-
-impl Pace {
-    /// The engine's time: the wall clock without the time held.
-    fn now(&self) -> Duration {
-        self.started.elapsed().saturating_sub(self.skipped)
-    }
-
-    /// Whether the engine waits for the operator now; past the limit the
-    /// hold is over for good.
-    fn holding(&mut self) -> bool {
-        match self.hold {
-            Some(began) if self.started.elapsed() < began.saturating_add(HOLD) => true,
-            Some(_) => {
-                self.release();
-                false
-            }
-            None => false,
-        }
-    }
-
-    /// How much of the hold is left, while holding.
-    fn hold_left(&self) -> Option<Duration> {
-        let began = self.hold?;
-        Some(
-            began
-                .saturating_add(HOLD)
-                .saturating_sub(self.started.elapsed()),
-        )
-    }
-
-    /// The operator acted: the engine's clock goes on from where it was.
-    fn release(&mut self) {
-        if let Some(began) = self.hold.take() {
-            let held = self.started.elapsed().saturating_sub(began);
-            self.skipped = self.skipped.saturating_add(held);
-        }
-    }
-}
-
-/// How often a quiet demo looks again while a box waits to be armed.
-const ARM: Duration = Duration::from_millis(100);
-
-/// How long the demo waits for the operator while the reviewer is at work.
-const HOLD: Duration = Duration::from_secs(25);
-
 /// What the main agent is doing, for the footer.
 fn doing(scene: &Scene) -> String {
-    (scene.agents.iter())
-        .find(|row| row.agent == AgentId::MAIN)
-        .map_or_else(|| "starting".to_owned(), |row| row.status.clone())
+    scene.doing(AgentId::MAIN)
 }
 
 /// A prompt typed into the demo is shown, not sent: its model is scripted.
@@ -355,6 +300,7 @@ pub fn play() -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use super::pace::HOLD;
     use super::*;
     use writfold_harness::{bus::Sender, turn::Ended};
 
@@ -374,6 +320,83 @@ mod tests {
             }
         }
         seen
+    }
+
+    /// The hold running out is only the operator not acting: the reviewer
+    /// finishes its turn like any other, it is not "stopped: a result
+    /// could not be recorded".
+    #[test]
+    fn a_hold_that_runs_out_does_not_stop_the_reviewer() {
+        let mut session = Session::start(false);
+        let mut waiting = VecDeque::new();
+        let mut clock = FrameClock::new(16);
+        let mut pace = Pace {
+            started: Instant::now(),
+            next_beat: Duration::ZERO,
+            hold: None,
+            skipped: Duration::ZERO,
+            spent: false,
+        };
+        let mut held = false;
+        for _ in 0..100_000 {
+            if pass(&mut session, &mut waiting, &mut clock, &mut pace) {
+                break;
+            }
+            held |= pace.hold.is_some();
+            // No waiting in a test: the wall clock jumps past a beat, and
+            // past the hold while one is on.
+            let jump = if pace.hold.is_some() { HOLD } else { PAUSE };
+            pace.started = pace.started.checked_sub(jump).unwrap_or(pace.started);
+        }
+        assert!(held, "the demo held once, with the reviewer at work");
+        let reviewer = session
+            .scene
+            .agents
+            .iter()
+            .find(|row| row.agent == AgentId(1));
+        let how = reviewer.and_then(|row| row.ended);
+        assert_eq!(how, Some(Ended::Settled), "{reviewer:?}");
+    }
+
+    /// The interactive demo's question and command are answered: the ask
+    /// receipt reads complete, from the request, and its record is not the
+    /// question's words.
+    #[test]
+    fn the_ask_receipt_is_clear_and_names_no_question() {
+        let mut session = Session::start(true);
+        let mut trailers = Vec::new();
+        let mut first = true;
+        while let Some(views) = session.pump() {
+            for view in &views {
+                match view {
+                    View::Asked {
+                        request, question, ..
+                    } if question.is_some() => {
+                        session.driver.push(Event::OperatorChose {
+                            request: *request,
+                            choice: writfold_harness::question::Choice::Picks(vec![1]),
+                        });
+                    }
+                    View::Asked { request, .. } => {
+                        session.driver.push(Event::OperatorAnswer {
+                            request: *request,
+                            answer: writfold_harness::event::Answer::Once,
+                            words: 0,
+                            said: None,
+                        });
+                    }
+                    View::CallFinished { trailer, .. } => trailers.push(trailer.clone()),
+                    _ => {}
+                }
+            }
+            first = false;
+        }
+        assert!(!first);
+        let ask = trailers.iter().find(|t| t.contains("operator:ask#"));
+        assert!(ask.is_some(), "{trailers:?}");
+        let ask = ask.map_or("", String::as_str);
+        assert!(ask.contains("coverage=complete"), "{ask}");
+        assert!(!ask.contains("Which"), "{ask}");
     }
 
     #[test]

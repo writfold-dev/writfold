@@ -105,7 +105,11 @@ impl Policy for MockPolicy {
         match (site, named) {
             (Site::PostTool | Site::SubagentReturn, Some(name)) => {
                 // One word, so the trailer reads back (`Receipt::parse`).
-                let record = format!("ledger:{}", name.replace(' ', ":"));
+                // A question's words are not an id: its call is.
+                let record = match call {
+                    Some(asked) if asked.kind == Kind::Ask => format!("ledger:ask:{}", asked.id.0),
+                    _ => format!("ledger:{}", name.replace(' ', ":")),
+                };
                 self.recorded.push(name);
                 Verdict::recorded(&record)
             }

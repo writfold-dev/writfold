@@ -110,7 +110,7 @@ fn agent_row(row: &AgentRow, depth: usize, focused: bool, room: Room) -> Line {
 
 /// What an agent's row says while its request waits for the operator: the
 /// request shown, or its place in line (`2nd`).
-fn waiting(place: usize) -> String {
+pub(crate) fn waiting(place: usize) -> String {
     if place == 0 {
         return "waiting for the operator".to_owned();
     }

@@ -68,9 +68,7 @@ fn drive(
         let now_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
         let (width, height) = term.size();
         let size = Size { width, height };
-        let status = (scene.agents.iter())
-            .find(|row| row.agent == AgentId::MAIN)
-            .map_or_else(|| "starting".to_owned(), |row| row.status.clone());
+        let status = scene.doing(AgentId::MAIN);
         present.paint(now_ms, screen, &scene, size, &status)?;
         let wait = if busy { BUSY } else { QUIET };
         let Some(input) = edge::wait(&keys, Some(wait)) else {
