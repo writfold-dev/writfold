@@ -183,7 +183,22 @@ pub fn run(width: usize, seconds: u64, mix: Mix) -> io::Result<Report> {
 
 /// The load test at 60 and 120 columns, a tool and a streaming answer,
 /// printed.
-pub fn print(seconds: u64, out: &mut impl io::Write) -> io::Result<u8> {
+pub fn print(seconds: u64, children: Option<u32>, out: &mut impl io::Write) -> io::Result<u8> {
+    if let Some(children) = children {
+        let got = fleet::run(children, seconds.saturating_mul(200).min(2_000) as u32);
+        writeln!(
+            out,
+            "Fleet · {} children streaming · subagent-start to first request p50/p95/p99 {}/{}/{} µs (engine only) · Engine::step p50/p95/p99 {}/{}/{} ns · about {} bytes a child",
+            got.children,
+            got.start_to_request.p50,
+            got.start_to_request.p95,
+            got.start_to_request.p99,
+            got.step.p50,
+            got.step.p95,
+            got.step.p99,
+            got.bytes_per_child
+        )?;
+    }
     for (width, mix) in [
         (60, Mix::Tool),
         (120, Mix::Tool),
@@ -212,6 +227,7 @@ pub fn print(seconds: u64, out: &mut impl io::Write) -> io::Result<u8> {
     Ok(0)
 }
 
+pub mod fleet;
 pub mod live;
 mod report;
 pub use report::{Report, spread};

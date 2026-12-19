@@ -65,6 +65,10 @@ struct Options {
     /// at 60 and 120 columns, without a terminal, and print the numbers.
     #[arg(long, hide = true, conflicts_with_all = ["kb", "run", "demo"])]
     load_test: Option<u64>,
+    /// With --load-test: also run the engine alone with this many children,
+    /// each streaming (#532).
+    #[arg(long, hide = true, requires = "load_test")]
+    children: Option<u32>,
     /// Run the standard load live in this terminal for this many seconds,
     /// with the prompt editor, for an outside script to measure (#453).
     #[arg(long, hide = true, conflicts_with_all = ["kb", "run", "demo", "load_test"])]
@@ -158,7 +162,7 @@ impl Project {
 
 fn start(options: Options) -> io::Result<u8> {
     if let Some(seconds) = options.load_test {
-        return load::print(seconds, &mut io::stdout().lock());
+        return load::print(seconds, options.children, &mut io::stdout().lock());
     }
     if let Some(seconds) = options.load_live {
         return load::live::play(seconds, options.load_text, options.load_decide).map(|()| 0);

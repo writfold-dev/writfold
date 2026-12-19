@@ -121,7 +121,7 @@ fn an_undeclared_name_is_a_read_only_spawn_with_the_default_budget() {
     assert!(!engine.may_write(kids[0]));
     assert_eq!(
         engine.agents[&kids[0]].budget.granted,
-        crate::engine::budget::DEFAULT_FUEL
+        writfold_core::native::budget::DEFAULT_FUEL
     );
 }
 

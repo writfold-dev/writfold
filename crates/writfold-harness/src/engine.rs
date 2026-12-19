@@ -17,21 +17,19 @@ use crate::{
     turn::{Input, Output, Phase, Turn},
 };
 use std::collections::BTreeMap;
-use writfold_core::native::{
-    batch::Batch,
-    budget::{self, Budget},
-    fleet,
-    grants::Grants,
-};
+use writfold_core::native::{batch::Batch, budget::Budget, fleet, grants::Grants};
 
 mod agents;
 mod ask;
 mod calls;
 mod compact;
 mod effect;
+mod limits;
 mod mail;
 mod questions;
 pub mod report;
+mod running;
+pub(crate) use limits::Limits;
 mod session;
 mod spawn_args;
 pub use session::reason as ended_word;
@@ -225,18 +223,12 @@ pub struct Engine {
     /// No operator at the terminal (a script or a pipe): a question is refused.
     no_operator: bool,
     pub(crate) standings: crate::standings::Standings,
+    /// What a child gets and how many may live at once: the owner's
+    /// defaults, unless a load test asks for a larger fleet.
+    pub(crate) limits: Limits,
 }
 
 impl Engine {
-    /// A session with its main agent.
-    pub fn new() -> (Self, Vec<Command>) {
-        let mut engine = Engine::default();
-        let root = budget::root(ROOT_FUEL, budget::DEFAULT_DEPTH);
-        let (main, commands) = engine.add_agent("main", None, root, ROOT_GRANTS);
-        engine.writer = Some(main);
-        (engine, commands)
-    }
-
     /// Say that the host can give a child a tree of its own (#526).
     pub fn with_own_trees(mut self) -> Self {
         self.own_trees = true;

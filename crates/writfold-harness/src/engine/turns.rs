@@ -63,7 +63,7 @@ impl Engine {
             if state.parent.is_none() {
                 // Each operator prompt starts the main agent's allowance
                 // again; a child's was granted at its spawn.
-                state.budget = budget::root(super::ROOT_FUEL, budget::DEFAULT_DEPTH);
+                state.budget = budget::root(self.limits.root_fuel, budget::DEFAULT_DEPTH);
             }
         }
         let wait = self.fresh();

@@ -16,11 +16,13 @@
 //! or does not track is pinned `@worktree`, never at a commit that does
 //! not hold it.
 mod bound;
+mod pins;
 #[cfg(test)]
 mod tests;
 
 use super::failed;
 use super::retain::{Retained, call_of};
+pub use pins::Pins;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use writfold_core::extent::Lines;
@@ -33,6 +35,9 @@ pub struct Read {
     pub seen: crate::seen::Seen,
     /// What tools cut and the session kept (#534).
     pub retained: Retained,
+    /// What Git said of a file, kept while the repository and the file
+    /// are as they were when it answered (#532).
+    pub pins: Pins,
 }
 
 /// The commit a clean, tracked file is read at, else `worktree`. The path
@@ -41,6 +46,7 @@ pub struct Read {
 pub(super) fn pinned_at(tree: &Path, path: &str) -> String {
     let git = |args: &[&str]| {
         Command::new("git")
+            .arg("--no-optional-locks")
             .arg("--literal-pathspecs")
             .arg("-C")
             .arg(tree)
@@ -148,7 +154,7 @@ impl Tool for Read {
             Some(_) => format!(
                 "{}@{}#L{}-L{last}",
                 call.subject,
-                pinned_at(&self.tree, &call.subject),
+                self.pins.at(&self.tree, &call.subject),
                 lines.first
             ),
             None => format!("{}#L{}-L{last}", call.subject, lines.first),

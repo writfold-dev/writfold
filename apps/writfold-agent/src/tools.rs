@@ -17,7 +17,7 @@ mod skill;
 pub use deliver::{Deliver, Publish, Where as Delivering};
 pub use edit::Edit;
 pub use kb::Kb;
-pub use read::Read;
+pub use read::{Pins, Read};
 pub use retain::Retained;
 pub use run::Run;
 pub use search::Search;

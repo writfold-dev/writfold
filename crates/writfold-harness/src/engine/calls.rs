@@ -396,10 +396,11 @@ impl Engine {
 
     /// A tool returned: its call is the one running.
     pub(crate) fn returned(&mut self, call: CallId, outcome: Outcome, out: &mut Vec<Command>) {
-        let found = self.agents.iter().find_map(|(id, state)| {
-            let live = |at: usize| matches!(state.batch.slots.get(at), Some(Slot::Live(Phase::Running(c))) if *c == call);
-            (0..state.batch.size).find(|&at| live(at)).map(|at| (*id, at))
-        });
+        // The owner is looked up, not found by a scan of every agent.
+        let found = self
+            .owners
+            .get(&call)
+            .and_then(|id| self.running_at(*id, call));
         let Some((agent, pos)) = found else {
             // A late result (after an interrupt) is history, never released.
             let agent = self.owners.get(&call).copied().unwrap_or(AgentId::MAIN);
@@ -418,16 +419,6 @@ impl Engine {
         }
         let wait = self.fresh();
         self.call_step(agent, pos, turn::Input::Returned(call, wait), out);
-    }
-
-    /// Whether the agent has this call running.
-    pub(crate) fn is_running(&self, agent: AgentId, call: CallId) -> bool {
-        self.phase(agent) == Some(Phase::Running(call))
-            || self.agents.get(&agent).is_some_and(|state| {
-                (0..state.batch.size).any(|at| {
-                    matches!(state.batch.slots.get(at), Some(Slot::Live(Phase::Running(c))) if *c == call)
-                })
-            })
     }
 }
 
