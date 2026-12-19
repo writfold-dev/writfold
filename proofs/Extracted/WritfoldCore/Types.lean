@@ -248,7 +248,7 @@ inductive guard.Mode where
 | Audit : guard.Mode
 
 /-- [writfold_core::handoff::Verdict]
-    Source: 'crates/writfold-core/src/handoff.rs', lines 44:0-49:1
+    Source: 'crates/writfold-core/src/handoff.rs', lines 50:0-55:1
     Visibility: public -/
 @[discriminant isize]
 inductive handoff.Verdict where

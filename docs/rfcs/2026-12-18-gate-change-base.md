@@ -2,7 +2,7 @@
 rfc: "2026-12-18-gate-change-base"
 title: "A gate's change base: a declared base, handed over as one commit and pinned in the receipt"
 status: accepted
-implementation: partial
+implementation: complete
 authors: [Fable]
 created: 2026-12-18
 updated: 2026-12-18
@@ -31,7 +31,7 @@ comes from an adopter report
 - The receipt records the name and the commit. Every reader resolves the
   base again: a base that moved makes the receipt `stale`, and one that does
   not resolve to one commit is never current.
-- The receiver may name its own base at `handoff check` (second slice).
+- The receiver may name its own base at `handoff check` (built in the second slice).
 - Writfold does not compute the changed files. The command lists them from
   `{base}`.
 

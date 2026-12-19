@@ -167,6 +167,7 @@ fn handoff_refuses_a_gate_that_stands_on_reports() -> TestResult {
         candidate: "HEAD".into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
+        base: None,
     });
     request.cwd = w.code.clone();
     let (text, exit) = outcome(&request);

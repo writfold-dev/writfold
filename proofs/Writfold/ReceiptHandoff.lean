@@ -59,7 +59,7 @@ theorem handoff_needs_live_receipt (e c : Bool) (xs : Slice handoff.Item) (inv :
   let a := inv k
   have selected := Gate.satisfied_only_by_current_pass a.rows a.attested a.statements
   rw [hs, WP.spec_ok] at selected
-  obtain ⟨mech, i, hi, current, last, passed⟩ := selected pass.2.2
+  obtain ⟨mech, i, hi, current, last, passed⟩ := selected pass.2.2.2
   have fact := GatePremise.eligible_spec (a.filing i).record a.definition a.content
     (a.filing i).sameSet (a.filing i).pins (a.time i) (a.filing i).base
   rw [rows i hi, WP.spec_ok] at fact
@@ -68,7 +68,7 @@ theorem handoff_needs_live_receipt (e c : Bool) (xs : Slice handoff.Item) (inv :
 
 /-- A complete one-gate handoff with one live, bound pass is accepted. -/
 theorem live_singleton_accepted (xs : Slice handoff.Item) (x : handoff.Item) (a : Inventory)
-    (one : xs.val = [x]) (defined : x.defined = true) (approved : x.approved = true)
+    (one : xs.val = [x]) (defined : x.defined = true) (approved : x.approved = true) (receiverBased : x.based = true)
     (judged : Judged a x) (mechanical : a.attested = false) (size : a.rows.val.length = 1)
     (about : Gate.About a.definition.val a.content.val (a.filing 0).record)
     (same : (a.filing 0).sameSet = true) (held : ∀ p ∈ (a.filing 0).pins.val, p = .Held)
@@ -90,6 +90,6 @@ theorem live_singleton_accepted (xs : Slice handoff.Item) (x : handoff.Item) (a 
   rw [judged.2, WP.spec_ok] at hs
   rw [complete_evidence_unchanged]
   apply WP.spec_mono (strict_accepted_iff true xs)
-  intro v hv; rw [hv, one]; simp [Passes, defined, approved, hs]
+  intro v hv; rw [hv, one]; simp [Passes, defined, approved, receiverBased, hs]
 
 end Writfold.Core.Handoff

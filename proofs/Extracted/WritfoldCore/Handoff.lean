@@ -23,15 +23,16 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::handoff::Item]
-    Source: 'crates/writfold-core/src/handoff.rs', lines 33:0-41:1
+    Source: 'crates/writfold-core/src/handoff.rs', lines 36:0-47:1
     Visibility: public -/
 structure handoff.Item where
   defined : Bool
   approved : Bool
+  based : Bool
   standing : gate.Standing
 
 /-- [writfold_core::handoff::item]:
-    Source: 'crates/writfold-core/src/handoff.rs', lines 54:0-76:1
+    Source: 'crates/writfold-core/src/handoff.rs', lines 60:0-85:1
     Visibility: public -/
 def handoff.item (item : handoff.Item) : Result (Option handoff.Reason) := do
   if item.defined
@@ -71,21 +72,24 @@ def handoff.item (item : handoff.Item) : Result (Option handoff.Reason) := do
         else
           if item.approved
           then
-            match s1 with
-            | gate.Standing.Checked s2 =>
-              match s2 with
-              | gate.State.Open => ok (some handoff.Reason.NoEvidence)
-              | gate.State.Satisfied => ok none
-              | gate.State.Stale => ok (some handoff.Reason.Stale)
-              | gate.State.Failed => ok (some handoff.Reason.NotPassed)
-              | gate.State.Unknown => ok (some handoff.Reason.NotPassed)
-            | gate.Standing.Attested => ok (some handoff.Reason.Statement)
-            | gate.Standing.Waived => ok (some handoff.Reason.Statement)
+            if item.based
+            then
+              match s1 with
+              | gate.Standing.Checked s2 =>
+                match s2 with
+                | gate.State.Open => ok (some handoff.Reason.NoEvidence)
+                | gate.State.Satisfied => ok none
+                | gate.State.Stale => ok (some handoff.Reason.Stale)
+                | gate.State.Failed => ok (some handoff.Reason.NotPassed)
+                | gate.State.Unknown => ok (some handoff.Reason.NotPassed)
+              | gate.Standing.Attested => ok (some handoff.Reason.Statement)
+              | gate.Standing.Waived => ok (some handoff.Reason.Statement)
+            else ok (some handoff.Reason.BaseDiffers)
           else ok (some handoff.Reason.DefinitionChanged)
   else ok (some handoff.Reason.Undefined)
 
 /-- [writfold_core::handoff::first_failing]: loop body 0:
-    Source: 'crates/writfold-core/src/handoff.rs', lines 81:4-88:1
+    Source: 'crates/writfold-core/src/handoff.rs', lines 90:4-97:1
     Visibility: public -/
 @[rust_loop_body]
 def handoff.first_failing_loop.body
@@ -104,7 +108,7 @@ def handoff.first_failing_loop.body
   else ok (done none)
 
 /-- [writfold_core::handoff::first_failing]: loop 0:
-    Source: 'crates/writfold-core/src/handoff.rs', lines 81:4-88:1
+    Source: 'crates/writfold-core/src/handoff.rs', lines 90:4-97:1
     Visibility: public -/
 @[rust_loop]
 def handoff.first_failing_loop
@@ -116,7 +120,7 @@ def handoff.first_failing_loop
     «at»
 
 /-- [writfold_core::handoff::first_failing]:
-    Source: 'crates/writfold-core/src/handoff.rs', lines 79:0-88:1
+    Source: 'crates/writfold-core/src/handoff.rs', lines 88:0-97:1
     Visibility: public -/
 @[reducible]
 def handoff.first_failing
@@ -126,7 +130,7 @@ def handoff.first_failing
   handoff.first_failing_loop items 0#usize
 
 /-- [writfold_core::handoff::strict]:
-    Source: 'crates/writfold-core/src/handoff.rs', lines 91:0-102:1
+    Source: 'crates/writfold-core/src/handoff.rs', lines 100:0-111:1
     Visibility: public -/
 def handoff.strict
   (complete : Bool) (items : Slice handoff.Item) : Result handoff.Verdict := do
@@ -145,7 +149,7 @@ def handoff.strict
   else ok (handoff.Verdict.Refused 0#usize handoff.Reason.Incomplete)
 
 /-- [writfold_core::handoff::checked]:
-    Source: 'crates/writfold-core/src/handoff.rs', lines 108:0-113:1
+    Source: 'crates/writfold-core/src/handoff.rs', lines 117:0-122:1
     Visibility: public -/
 def handoff.checked
   (evidence_complete : Bool) (complete : Bool) (items : Slice handoff.Item) :

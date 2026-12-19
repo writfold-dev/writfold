@@ -17,6 +17,7 @@ fn word(reason: &Reason) -> &'static str {
         Reason::Stale => "stale",
         Reason::NotPassed => "not-passed",
         Reason::Statement => "statement",
+        Reason::BaseDiffers => "base-differs",
     }
 }
 
@@ -29,6 +30,7 @@ fn next(reason: &Reason, id: &str, run: &str, policy: &str) -> String {
         Reason::Stale => format!("the receipt is about other files in scope than the candidate's; next: writfold kb gate run {id} --run {run} on the candidate"),
         Reason::NotPassed => format!("it ran and did not pass; next: fix it, then writfold kb gate run {id} --run {run}"),
         Reason::Statement => format!("only a waiver or attestation stands, and a handoff needs a mechanical pass; next: writfold kb gate run {id} --run {run}"),
+        Reason::BaseDiffers => format!("the receipt was made from another base than the one the receiver names; next: writfold kb gate run {id} --run {run} --base REV on the candidate, with the receiver's REV"),
         Reason::Empty => "the required set names no gate; next: list the gates a handoff needs in .writfold/handoff.toml".into(),
         Reason::Incomplete => "the policy revision's gate definitions could not all be read; next: check the revision exists with its .writfold/gates/".into(),
     }

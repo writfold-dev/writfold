@@ -172,8 +172,31 @@ def gate.base.moved_during
     else let b2 ← bytes.same before after
          ok (¬ b2)
 
+/-- [writfold_core::gate::base::receiver_binds]:
+    Source: 'crates/writfold-core/src/gate/base.rs', lines 90:0-94:1
+    Visibility: public -/
+def gate.base.receiver_binds
+  (declared : Bool) (named : Bool) (recorded : Slice Std.U8)
+  (receiver : Slice Std.U8) :
+  Result Bool
+  := do
+  if declared
+  then
+    if named
+    then
+      let b ← core.slice.Slice.is_empty recorded
+      if b
+      then ok false
+      else
+        let b1 ← core.slice.Slice.is_empty receiver
+        if b1
+        then ok false
+        else bytes.same recorded receiver
+    else ok true
+  else ok true
+
 /-- [writfold_core::gate::base::outcome]:
-    Source: 'crates/writfold-core/src/gate/base.rs', lines 88:0-104:1
+    Source: 'crates/writfold-core/src/gate/base.rs', lines 101:0-117:1
     Visibility: public -/
 def gate.base.outcome
   (ending : gate.Ending) (subject_moved : Bool) (answered : Bool)

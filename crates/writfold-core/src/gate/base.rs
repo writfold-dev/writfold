@@ -80,6 +80,19 @@ pub fn moved_during(before: &[u8], after: &[u8]) -> bool {
     before.is_empty() || after.is_empty() || !crate::bytes::same(before, after)
 }
 
+/// Whether a receipt's base is the one a receiver measures from (#507,
+/// second slice). `declared`: the gate's definition declares a base;
+/// `named`: the receiver named one; `recorded` the commit the receipt
+/// recorded (empty when it recorded none); `receiver` the merge base of the
+/// receiver's revision and the candidate. A gate with no base, or a receiver
+/// that named none, binds nothing; otherwise the receipt must have recorded
+/// exactly the receiver's commit.
+pub fn receiver_binds(declared: bool, named: bool, recorded: &[u8], receiver: &[u8]) -> bool {
+    !declared
+        || !named
+        || (!recorded.is_empty() && !receiver.is_empty() && crate::bytes::same(recorded, receiver))
+}
+
 /// [`super::input::outcome`] of a run whose base was resolved before and
 /// after the command: a base that moved while it ran counts as inputs that
 /// did not hold, so the result is about no single change set and is

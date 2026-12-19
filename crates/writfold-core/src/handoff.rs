@@ -27,6 +27,9 @@ pub enum Reason {
     NotPassed,
     /// Only a statement stands for it (attested or waived), not a check.
     Statement,
+    /// Its receipt was made from another base than the one the receiver
+    /// measures from (#507).
+    BaseDiffers,
 }
 
 /// One required gate as the receiver found it.
@@ -35,6 +38,9 @@ pub struct Item {
     pub defined: bool,
     /// Its evidence was made under the approved definition.
     pub approved: bool,
+    /// Its receipt's base is the receiver's, or the receiver named none or
+    /// the gate declares none ([`crate::gate::base::receiver_binds`]).
+    pub based: bool,
     /// Its raw standing against the approved definition and the
     /// candidate's content (without the gate's `accept`).
     pub standing: Standing,
@@ -63,6 +69,9 @@ pub fn item(item: &Item) -> Option<Reason> {
     }
     if !item.approved {
         return Some(Reason::DefinitionChanged);
+    }
+    if !item.based {
+        return Some(Reason::BaseDiffers);
     }
     match item.standing {
         Standing::Checked(State::Satisfied) => None,
@@ -121,6 +130,7 @@ mod tests {
         Item {
             defined: true,
             approved: true,
+            based: true,
             standing: Standing::Checked(State::Satisfied),
         }
     }

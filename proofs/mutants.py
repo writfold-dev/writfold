@@ -3191,6 +3191,11 @@ MUTANTS = (
            "    premise::pin(recorded, resolved, present)",
            "    premise::pin(present, resolved, present)",
            ("Writfold.Core.GateBase.pin_spec",)),
+    # a gate's change base: the receiver's base is measured, not assumed
+    Mutant("receiver-base-ignored", "gate/base.rs",
+           "        || (!recorded.is_empty() && !receiver.is_empty() && crate::bytes::same(recorded, receiver))",
+           "        || (!recorded.is_empty() && !receiver.is_empty() && true)",
+           ("Writfold.Core.GateBase.receiver_binds_spec",)),
     # a gate's change base: a base that moved while the command ran is unknown
     Mutant("base-moved-during-run-kept", "gate/base.rs",
            "        inputs_held && !moved_during(before, after),",
