@@ -9,7 +9,7 @@ use writfold_harness::{
 
 fn model(base: String, tape: Tape) -> OpenAi {
     let key = Secret::new(KEY.into()).unwrap_or_else(|_| std::process::abort());
-    let mut model = OpenAi::new(Endpoint { base, key }, "test-model".into());
+    let mut model = OpenAi::new(Endpoint::new(base, key), "test-model".into());
     model.set_tape(tape);
     model
 }

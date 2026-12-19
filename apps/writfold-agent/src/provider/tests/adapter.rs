@@ -13,7 +13,7 @@ use writfold_harness::{
 };
 
 fn model(base: String) -> OpenAi {
-    let endpoint = Endpoint { base, key: key() };
+    let endpoint = Endpoint::new(base, key());
     OpenAi::new(endpoint, "test-model".into())
 }
 
@@ -130,10 +130,7 @@ fn a_busy_provider_is_retried_once_and_a_bad_key_never_is() {
 fn the_key_is_in_no_debug_text_and_the_base_must_be_safe() {
     let adapter = model("http://127.0.0.1:1".into());
     assert!(!format!("{:?}", adapter.endpoint).contains(KEY));
-    let open = Endpoint {
-        base: "http://example.com/v1".into(),
-        key: key(),
-    };
+    let open = Endpoint::new("http://example.com/v1".into(), key());
     assert!(open.check().is_err_and(|why| !why.contains(KEY)));
     assert!(Secret::new("has space".into()).is_err());
 }
@@ -242,10 +239,7 @@ fn the_request_is_the_same_bytes_for_the_same_releases() {
 /// (#529): the flag is the agent's own.
 #[test]
 fn stopping_one_streaming_child_leaves_the_other_untouched() {
-    let endpoint = Endpoint {
-        base: serve_but_stick(TEXT),
-        key: key(),
-    };
+    let endpoint = Endpoint::new(serve_but_stick(TEXT), key());
     let cancels = std::sync::Arc::new(crate::cancels::Cancels::default());
     let (stopped, other) = (AgentId(1), AgentId(2));
     let post = |agent: AgentId, body: &'static str| {

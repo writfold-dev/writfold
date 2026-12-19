@@ -36,6 +36,8 @@ mod tests;
 pub use tape::Tape;
 #[cfg(test)]
 pub(crate) use tape::redact;
+#[cfg(test)]
+pub(crate) use transport::Limits;
 pub use transport::{Endpoint, Secret};
 
 /// OpenAI's flagship model as its models page names it, the one its
@@ -63,10 +65,7 @@ impl OpenAi {
     /// With a replayed `tape` no key is needed and none is read.
     pub fn from_env(model: Option<String>, tape: Tape) -> Result<Self, String> {
         if tape.replaying() {
-            let endpoint = Endpoint {
-                base: "replay".to_owned(),
-                key: Secret::new("replay".to_owned())?,
-            };
+            let endpoint = Endpoint::new("replay".to_owned(), Secret::new("replay".to_owned())?);
             let mut model = Self::new(endpoint, model.unwrap_or_else(|| DEFAULT_MODEL.to_owned()));
             model.tape = tape;
             return Ok(model);
@@ -74,10 +73,7 @@ impl OpenAi {
         let key = std::env::var("OPENAI_API_KEY")
             .map_err(|_| "OPENAI_API_KEY is not set; it is read from the environment only")?;
         let base = std::env::var("OPENAI_BASE_URL").unwrap_or_else(|_| DEFAULT_BASE.to_owned());
-        let endpoint = Endpoint {
-            base: base.trim_end_matches('/').to_owned(),
-            key: Secret::new(key)?,
-        };
+        let endpoint = Endpoint::new(base.trim_end_matches('/').to_owned(), Secret::new(key)?);
         endpoint.check()?;
         let mut model = Self::new(endpoint, model.unwrap_or_else(|| DEFAULT_MODEL.to_owned()));
         model.tape = tape;

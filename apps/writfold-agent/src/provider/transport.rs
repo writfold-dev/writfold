@@ -12,12 +12,26 @@ use std::time::{Duration, Instant};
 
 /// How often a waiting request looks at the interrupt and the clock.
 const POLL: Duration = Duration::from_millis(50);
-/// Idle on the wire (no byte) before the response is given up.
-const IDLE: Duration = Duration::from_secs(120);
-/// Most a whole response may take.
-const TOTAL: Duration = Duration::from_secs(900);
-/// Most bytes of one response that are kept.
-const CAP: usize = 32 << 20;
+
+/// The bounds of one request: idle on the wire (no byte) before it is
+/// given up, the most a whole response may take, and the most bytes of it
+/// that are kept. Tests give shorter ones; nothing else changes them.
+#[derive(Clone, Copy, Debug)]
+pub struct Limits {
+    pub idle: Duration,
+    pub total: Duration,
+    pub cap: usize,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Limits {
+            idle: Duration::from_secs(120),
+            total: Duration::from_secs(900),
+            cap: 32 << 20,
+        }
+    }
+}
 
 /// The API key. It has no `Debug` text and no `Display`.
 #[derive(Clone)]
@@ -62,6 +76,7 @@ pub struct Endpoint {
     /// Without a trailing slash: `https://api.openai.com/v1`.
     pub base: String,
     pub key: Secret,
+    pub limits: Limits,
 }
 
 /// A response's bytes, and how they ended.
@@ -86,6 +101,14 @@ fn host_is_local(base: &str) -> bool {
 }
 
 impl Endpoint {
+    pub fn new(base: String, key: Secret) -> Self {
+        Endpoint {
+            base,
+            key,
+            limits: Limits::default(),
+        }
+    }
+
     /// A key is sent over TLS, or to this machine, and nowhere else.
     pub fn check(&self) -> Result<(), String> {
         if self.base.starts_with("https://")
@@ -100,7 +123,7 @@ impl Endpoint {
     fn send(&self, body: &str, tx: &mpsc::Sender<Msg>) {
         let agent = ureq::AgentBuilder::new()
             .timeout_connect(Duration::from_secs(10))
-            .timeout_read(IDLE)
+            .timeout_read(self.limits.idle)
             .timeout_write(Duration::from_secs(30))
             .redirects(0)
             .build();
@@ -200,14 +223,14 @@ impl Endpoint {
             if cancel.load(Ordering::Relaxed) {
                 return Err("interrupted".into());
             }
-            if begun.elapsed() > TOTAL || last.elapsed() > IDLE {
+            if begun.elapsed() > self.limits.total || last.elapsed() > self.limits.idle {
                 return Err("the provider took too long".into());
             }
             match rx.recv_timeout(POLL) {
                 Ok(Msg::Bytes(bytes)) => {
                     last = Instant::now();
                     got.body.extend_from_slice(&bytes);
-                    if got.body.len() > CAP {
+                    if got.body.len() > self.limits.cap {
                         return Err("the response is too large".into());
                     }
                 }
