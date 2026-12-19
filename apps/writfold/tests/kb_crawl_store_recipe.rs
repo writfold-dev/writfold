@@ -4,11 +4,15 @@
 use std::path::Path;
 use std::process::Command;
 
+#[path = "scratch/mod.rs"]
+mod scratch;
+use scratch::Dir;
+
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 fn rehearse() -> Result<String> {
-    let dir = std::env::temp_dir().join(format!("writfold-crawl-store-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
+    let scratch = Dir::new("crawl-store")?;
+    let dir = scratch.join("run");
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let bin = Path::new(env!("CARGO_BIN_EXE_writfold"))
         .parent()
@@ -22,7 +26,6 @@ fn rehearse() -> Result<String> {
         )
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .output()?;
-    let _ = std::fs::remove_dir_all(&dir);
     let text =
         String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
     assert!(out.status.success(), "{text}");

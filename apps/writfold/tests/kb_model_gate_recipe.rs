@@ -7,14 +7,17 @@
 use std::path::Path;
 use std::process::Command;
 
+#[path = "scratch/mod.rs"]
+mod scratch;
+use scratch::Dir;
+
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 #[test]
 fn only_a_judgment_that_the_rubric_is_met_satisfies_the_gate() -> Result {
-    let dir = std::env::temp_dir().join(format!("writfold-model-gate-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    let bin = dir.with_extension("bin");
-    let _ = std::fs::remove_dir_all(&bin);
+    let scratch = Dir::new("model-gate")?;
+    let dir = scratch.join("run");
+    let bin = scratch.join("bin");
     std::fs::create_dir_all(&bin)?;
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_writfold"), bin.join("writfold"))?;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -37,8 +40,6 @@ fn only_a_judgment_that_the_rubric_is_met_satisfies_the_gate() -> Result {
         .output()?;
     let text =
         String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
-    let _ = std::fs::remove_dir_all(&dir);
-    let _ = std::fs::remove_dir_all(&bin);
     assert!(out.status.success(), "{text}");
     let section = |title: &str| -> String {
         text.split("\n## ")

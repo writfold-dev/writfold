@@ -12,6 +12,10 @@
 use std::path::Path;
 use std::process::Command;
 
+#[path = "scratch/mod.rs"]
+mod scratch;
+use scratch::Dir;
+
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 /// Test the binary exits independently of the hook's nonzero-exit mapping.
@@ -70,10 +74,9 @@ fn invalid_updates(dir: &Path) -> Result {
 
 /// Run the rehearsal; its whole output.
 fn rehearse() -> Result<String> {
-    let dir = std::env::temp_dir().join(format!("writfold-receiver-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    let bin = dir.with_extension("bin");
-    let _ = std::fs::remove_dir_all(&bin);
+    let scratch = Dir::new("receiver")?;
+    let dir = scratch.join("run");
+    let bin = scratch.join("bin");
     std::fs::create_dir_all(&bin)?;
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_writfold"), bin.join("writfold"))?;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -98,8 +101,6 @@ fn rehearse() -> Result<String> {
     if out.status.success() {
         invalid_updates(&dir)?;
     }
-    let _ = std::fs::remove_dir_all(&dir);
-    let _ = std::fs::remove_dir_all(&bin);
     assert!(out.status.success(), "{text}");
     Ok(text)
 }

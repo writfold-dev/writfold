@@ -9,6 +9,9 @@ mod support;
 use std::path::Path;
 use std::process::Command;
 use support::*;
+#[path = "scratch/mod.rs"]
+mod scratch;
+use scratch::Dir;
 
 #[test]
 fn a_reviewed_patch_makes_ordinary_records_every_reader_uses() -> Result {
@@ -182,9 +185,7 @@ fn untracked_symlinked_and_orphaned_inputs_are_faults() -> Result {
 #[test]
 fn two_clones_give_the_same_patch_and_no_config_reads_as_before() -> Result {
     let a = kb("clone-a", &base())?;
-    let b_dir =
-        std::env::temp_dir().join(format!("writfold-catalog-clone-b-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&b_dir);
+    let b_dir = Dir::new("catalog-clone-b")?;
     let out = git(
         &a.0,
         &[
@@ -195,7 +196,7 @@ fn two_clones_give_the_same_patch_and_no_config_reads_as_before() -> Result {
         ],
     )?;
     assert!(out.status.success());
-    let b = Kb(b_dir);
+    let b = Kb(b_dir.to_path_buf());
     let (pa, _, _) = kb_run(&a.0, &["catalog", "diff", "brewery"])?;
     let (pb, _, _) = kb_run(&b.0, &["catalog", "diff", "brewery"])?;
     assert!(!pa.is_empty());
