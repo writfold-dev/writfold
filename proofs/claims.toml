@@ -202,6 +202,33 @@ mutants = ["splice-batch-skip-unmatched", "splice-batch-original-bytes"]
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/native/attempt.rs"
+function = "found"
+lean = "writfold_core.native.attempt.found"
+theorems = ["Writfold.Core.Conform.attempt_found_implements"]
+total = "Writfold.Core.Conform.attempt_found_implements"
+mutants = ["attempt-found-several-is-one", "attempt-found-ignores-rivals", "attempt-found-zero-is-filed"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/attempt.rs"
+function = "close"
+lean = "writfold_core.native.attempt.close"
+theorems = ["Writfold.Core.Conform.attempt_close_implements"]
+total = "Writfold.Core.Conform.attempt_close_implements"
+mutants = ["attempt-close-reconcile-any", "attempt-close-abandon-files"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/attempt.rs"
+function = "may_continue"
+lean = "writfold_core.native.attempt.may_continue"
+theorems = ["Writfold.Core.Conform.attempt_may_continue_implements"]
+total = "Writfold.Core.Conform.attempt_may_continue_implements"
+mutants = ["attempt-continue-open-ok", "attempt-continue-missing-ok"]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/native/fleet.rs"
 function = "admit"
 lean = "writfold_core.native.fleet.admit"

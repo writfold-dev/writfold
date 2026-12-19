@@ -146,6 +146,7 @@ import Writfold.Conform.SitePolicy
 -- Effect kernels (#455, #456, #468, #478)
 import Writfold.Conform.Splice
 import Writfold.Conform.SpliceBatch
+import Writfold.Conform.Attempt
 import Writfold.Conform.Fleet
 import Writfold.Conform.Crawl
 import Writfold.Conform.Grants

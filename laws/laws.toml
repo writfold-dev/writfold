@@ -508,6 +508,36 @@ laws = [
 ]
 
 [[link]]
+function = "native.attempt.found"
+implements = "Calculus.Attempt.found"
+theorem = "Writfold.Core.Conform.attempt_found_implements"
+laws = ["Calculus.Attempt.found_exact", "Calculus.Attempt.found_never_guesses"]
+
+[[local]]
+type = "native.attempt.Named"
+why = "what the ledger says of an uncertain gate call's receipt, the harness's classification and not a KB word; namedOf is the calculus's Named"
+
+[[link]]
+function = "native.attempt.close"
+implements = "Calculus.Attempt.close"
+theorem = "Writfold.Core.Conform.attempt_close_implements"
+laws = ["Calculus.Attempt.reconcile_needs_one", "Calculus.Attempt.reconcile_is_found", "Calculus.Attempt.abandon_never_files"]
+
+[[local]]
+type = "native.attempt.Settle"
+why = "how the operator settles an attempt, the harness's choice and not a KB word; settleOf maps the calculus's Settle"
+
+[[local]]
+type = "native.attempt.Closed"
+why = "what closing an attempt came to, the harness's classification and not a KB word; closedOf is the calculus's Closed"
+
+[[link]]
+function = "native.attempt.may_continue"
+implements = "Calculus.Attempt.mayContinue"
+theorem = "Writfold.Core.Conform.attempt_may_continue_implements"
+laws = ["Calculus.Attempt.open_blocks", "Calculus.Attempt.missing_is_a_gap_only_with_intent", "Calculus.Attempt.continue_needs_all"]
+
+[[link]]
 function = "native.fleet.admit"
 implements = "Calculus.Fleet.admit"
 theorem = "Writfold.Core.Conform.fleet_admit_implements"
