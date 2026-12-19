@@ -7,13 +7,14 @@
 //! [`PASS_TIME`] of engine work before it paints, and sleeps on the queue
 //! with no timer when nothing is due, so an idle session wakes for nothing.
 use crate::editor::Draft;
+use crate::queue::{Queue, Taken};
 use crossterm::event::{
     self, Event as Key, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
 };
 use pick::Shared;
 use std::sync::Arc;
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError, SyncSender};
 use std::time::Duration;
+use writfold_harness::intake::{Class, Merge};
 use writfold_harness_view::picker::{self, Key as PickKey, Mode, Picker};
 
 /// Engine events handled in one pass before the frame is painted.
@@ -283,35 +284,56 @@ impl Reader {
     }
 }
 
-fn reader(to: &SyncSender<Input>, shared: Arc<Shared>) {
+fn reader(to: &Queue<Input>, shared: Arc<Shared>) {
     let mut state = Reader::new(shared);
     while let Ok(event) = event::read() {
         for input in state.read(event) {
-            if to.send(input).is_err() {
+            // Lossless: a full queue makes the reader wait; a closed one
+            // means the loop has gone.
+            if to.send(Class::Lossless, input).is_err() {
                 return;
             }
         }
     }
 }
 
+/// An input is never merged (the reader sends every one as lossless); the
+/// trait only lets the queue hold it.
+impl Merge for Input {
+    fn merge(&mut self, later: Self) {
+        *self = later;
+    }
+}
+
+/// The loop's end of the input queue; dropping it closes the queue, which
+/// ends the reader's next send.
+pub struct Keys(Queue<Input>);
+
+impl Drop for Keys {
+    fn drop(&mut self) {
+        self.0.close();
+    }
+}
+
 /// Start reading and editing the terminal's input on its own thread.
 /// `shared` is how the loop tells the reader about the agent picker.
-pub fn input(shared: Arc<Shared>) -> Receiver<Input> {
-    let (to, from) = mpsc::sync_channel(QUEUE);
+pub fn input(shared: Arc<Shared>) -> Keys {
+    let queue = Queue::new(QUEUE);
+    let to = queue.clone();
     std::thread::spawn(move || reader(&to, shared));
-    from
+    Keys(queue)
 }
 
 /// Wait for input until `timeout`, or with no timer at all when `None`.
 /// `None` back means nothing arrived in time; a closed queue reads as
 /// `Quit`.
-pub fn wait(from: &Receiver<Input>, timeout: Option<Duration>) -> Option<Input> {
+pub fn wait(from: &Keys, timeout: Option<Duration>) -> Option<Input> {
     match timeout {
-        None => Some(from.recv().unwrap_or(Input::Quit)),
-        Some(limit) => match from.recv_timeout(limit) {
-            Ok(input) => Some(input),
-            Err(RecvTimeoutError::Timeout) => None,
-            Err(RecvTimeoutError::Disconnected) => Some(Input::Quit),
+        None => Some(from.0.recv().unwrap_or(Input::Quit)),
+        Some(limit) => match from.0.recv_timeout(limit) {
+            Taken::Item(input) => Some(input),
+            Taken::Timeout => None,
+            Taken::Closed => Some(Input::Quit),
         },
     }
 }

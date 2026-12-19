@@ -17,7 +17,6 @@ mod pin;
 mod present;
 mod profiles;
 mod provider;
-#[cfg(any(test, loom))]
 mod queue;
 mod refusal;
 mod roots;
