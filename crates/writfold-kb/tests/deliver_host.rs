@@ -121,14 +121,20 @@ fn a_candidate_that_is_not_ready_is_refused_and_nothing_is_performed() -> TestRe
 }
 
 #[test]
-fn a_route_the_host_cannot_supply_or_does_not_know_is_refused() -> TestResult {
+fn a_route_the_host_cannot_supply_or_does_not_know_is_refused_and_an_mcp_tool_route_plans()
+-> TestResult {
     let w = world(&[])?;
     setup(&w)?;
     let id = ready(&w, "one two three\n", NOW)?;
-    for route in ["mcp__slack__post", "gh gist create", "nothing"] {
+    for route in ["gh gist create", "nothing"] {
         let why = plan(&w, &id, route).err().ok_or("planned a bad route")?;
         assert!(why.contains("route"), "{route}: {why}");
     }
+    // An MCP tool route is plannable here (#469): the KB cannot know which
+    // servers the operator's own file names. The agent refuses it at send
+    // when there is no `[mcp.slack]` entry (`apps/writfold-agent/tests/publish.rs`).
+    let tool = plan(&w, &id, "mcp__slack__post").map_err(|e| e.to_string())?;
+    assert_eq!((tool.via, tool.flag.as_str()), (host::Via::Field, "text"));
     let file = plan(&w, &id, "post-file").map_err(|e| e.to_string())?;
     assert_eq!(file.via, host::Via::File);
     assert!(plan(&w, "zzzz", "post-it").is_err());
