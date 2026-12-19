@@ -54,14 +54,41 @@ fn refusal_label(audit: bool, decided: Option<&str>) -> &'static str {
     }
 }
 
+/// How many sessions the log covers (any entry names one).
+#[derive(Clone, Copy)]
+struct Sessions {
+    covered: usize,
+}
+
+/// The distinct non-empty sessions of some entries.
+fn distinct<'a>(entries: impl Iterator<Item = &'a Value>) -> Vec<&'a str> {
+    let mut out: Vec<&str> = entries
+        .filter_map(|e| e["session"].as_str())
+        .filter(|s| !s.is_empty())
+        .collect();
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
 /// The row for one rule over its entries; whether it is not clean.
-fn rule_row(rule: &Rule, current: &str, mine: &[&Value], all: bool) -> (Row, bool) {
-    let counted: Vec<&Value> = mine
+fn rule_row(
+    rule: &Rule,
+    current: &str,
+    mine: &[&Value],
+    all: bool,
+    sessions: Sessions,
+) -> (Row, bool) {
+    let current_entries: Vec<&Value> = mine
         .iter()
         .copied()
         .filter(|e| e["rule_digest"] == current)
         .collect();
-    let earlier = mine.len() - counted.len();
+    let matched = distinct(current_entries.iter().copied());
+    let counted: Vec<&Value> = (current_entries.iter().copied())
+        .filter(|e| e["kind"] != "matched")
+        .collect();
+    let earlier = mine.len() - current_entries.len();
     let decided = |d: &str| counted.iter().filter(|e| e["decided"] == d).count();
     // A stop rule decides `block` or `nudge` where a call's rule decides
     // `deny` or `ask` (#508).
@@ -86,12 +113,13 @@ fn rule_row(rule: &Rule, current: &str, mine: &[&Value], all: bool) -> (Row, boo
         .iter()
         .filter(|e| e["decided"] == "pass" && e["waived"].as_array().is_some_and(|w| !w.is_empty()))
         .count();
+    let seen = format!("sessions={}/{}", matched.len(), sessions.covered);
     row.text = match audit {
         true => format!(
-            "matched={} would-deny={deny} would-ask={ask} pass={pass} since {since}",
+            "matched={} would-deny={deny} would-ask={ask} pass={pass} {seen} since {since}",
             counted.len()
         ),
-        false => format!("deny={deny} ask={ask} passed-on-waiver={waived} since {since}"),
+        false => format!("deny={deny} ask={ask} passed-on-waiver={waived} {seen} since {since}"),
     };
     let refused: Vec<&&Value> = counted
         .iter()
@@ -111,7 +139,7 @@ fn rule_row(rule: &Rule, current: &str, mine: &[&Value], all: bool) -> (Row, boo
             ..More::default()
         });
     }
-    let unmatched = audit && counted.is_empty();
+    let unmatched = current_entries.is_empty();
     if audit {
         row.flags.push("audit".into());
     }
@@ -129,7 +157,7 @@ fn rule_row(rule: &Rule, current: &str, mine: &[&Value], all: bool) -> (Row, boo
             ..More::default()
         });
     }
-    (row, audit && (unmatched || deny + ask > 0))
+    (row, unmatched || (audit && deny + ask > 0))
 }
 
 /// Rows for rule IDs in the log whose file is gone.
@@ -178,7 +206,11 @@ fn unclassified_rows(answer: &mut Answer, entries: &[&Value]) {
 }
 
 /// The trailer counts.
-fn counts(entries: &[&Value], rules: usize, unparsed: usize) -> Vec<(&'static str, usize)> {
+fn counts(all: &[&Value], rules: usize, unparsed: usize) -> Vec<(&'static str, usize)> {
+    // A first match is not a decision.
+    let entries: Vec<&Value> = (all.iter().copied())
+        .filter(|e| e["kind"] != "matched")
+        .collect();
     let total = |d: &str, mode: &str| {
         entries
             .iter()
@@ -235,6 +267,9 @@ pub fn execute(
     found.sort_by(|a, b| a.id.cmp(&b.id));
     let mut answer = Answer::default();
     let mut unclean = false;
+    let covered = Sessions {
+        covered: distinct(entries.iter().copied()).len(),
+    };
     for rule in &found {
         let mine: Vec<&Value> = entries
             .iter()
@@ -246,6 +281,7 @@ pub fn execute(
             &log::digest(&log::file(ws, rule)),
             &mine,
             only.is_some(),
+            covered,
         );
         unclean |= bad;
         answer.rows.push(row);

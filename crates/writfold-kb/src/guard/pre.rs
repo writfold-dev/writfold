@@ -192,6 +192,55 @@ fn settle(out: &mut Decided, commands: &[Command], tool: &str, owns: &[(String, 
     out.reasons.extend(line);
 }
 
+/// Remember the first judgment of each rule in the call.
+fn note_first<'a>(first: &mut Vec<(&'a Rule, Decision)>, rule: &'a Rule, decided: Decision) {
+    if !first.iter().any(|(r, _)| r.id == rule.id) {
+        first.push((rule, decided));
+    }
+}
+
+/// The `matched` entries for the rules that met this call and have none
+/// yet for the session (#719). Nothing without a session.
+fn first_matches(
+    ws: &Workspace,
+    path: &std::path::Path,
+    (session, via): (&str, &str),
+    rules: &[(&Rule, Decision)],
+    now: i64,
+) -> Vec<Value> {
+    if session.is_empty() || rules.is_empty() {
+        return Vec::new();
+    }
+    let (seen, _) = log::read(path);
+    let at = crate::time::stamp(now);
+    rules
+        .iter()
+        .filter_map(|(rule, decided)| {
+            let digest = log::digest(&log::file(ws, rule));
+            let known = log::has_matched(&seen, session, &rule.id, &digest);
+            (!known).then(|| log::matched(rule, &digest, (session, via, name(*decided)), &at))
+        })
+        .collect()
+}
+
+/// Append the entries and the first matches in one write; a log that
+/// cannot be written changes no decision.
+fn write_log(
+    ws: &Workspace,
+    (mut entries, first): (Vec<Value>, &[(&Rule, Decision)]),
+    (session, via): (&str, &str),
+    now: i64,
+    out: &mut Decided,
+) {
+    let Some(path) = log::path(ws) else { return };
+    entries.extend(first_matches(ws, &path, (session, via), first, now));
+    if let Err(why) = log::append(&path, &entries) {
+        out.stderr.push_str(&format!(
+            "writfold kb hook: {why}; the decision is unchanged\n"
+        ));
+    }
+}
+
 /// Decide every group, log what the log keeps, and say what passed only
 /// because of the mode or a waiver. `commands` are the call's members.
 pub fn judge(
@@ -220,8 +269,8 @@ pub fn judge(
         carried: 0,
     };
     let mut entries = Vec::new();
-    let mut ruled = Vec::new();
-    let mut owns: Vec<(String, Decision)> = Vec::new();
+    let mut first: Vec<(&Rule, Decision)> = Vec::new();
+    let (mut ruled, mut owns): (Vec<_>, Vec<(String, Decision)>) = (Vec::new(), Vec::new());
     for (group, (results, context)) in groups.iter().zip(evaluated) {
         let dir = match &group.place {
             Place::At(d) => Some(d.display().to_string()),
@@ -249,6 +298,7 @@ pub fn judge(
                 &context,
             );
             out.rules.push(row(rule, &owed, command, &context));
+            note_first(&mut first, rule, decide(true, rule.action, &facts));
             owns.push((member.to_owned(), call::ruled(&judged)));
             ruled.push(judged);
             if logged(rule, &owed) {
@@ -268,12 +318,12 @@ pub fn judge(
     }
     out.decision = call::decide_all(&ruled);
     settle(&mut out, commands, tool, &owns);
-    if let Some(path) = log::path(ws)
-        && let Err(why) = log::append(&path, &entries)
-    {
-        out.stderr.push_str(&format!(
-            "writfold kb hook: {why}; the decision is unchanged\n"
-        ));
-    }
+    write_log(
+        ws,
+        (entries, &first),
+        (session, super::event::via(input)),
+        now,
+        &mut out,
+    );
     out
 }
