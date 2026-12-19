@@ -204,3 +204,5 @@ reversed, for the closed postures only.
   Claude Code as in the harness:
   [#748](https://github.com/writfold-dev/writfold/issues/748), with its
   own RFC and its cost first.
+- 2026-12-19: The report after the call is designed in
+  [a file a shell call wrote](2026-12-19-shell-written-files.md).
