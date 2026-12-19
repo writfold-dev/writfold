@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=298 declared_out=255 remainder=0 of 553`
+`LAW_COVERAGE judged=301 declared_out=255 remainder=0 of 556`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -3125,6 +3125,92 @@ allowed_once_stays_owed (met : Bool) : settled (renew (approve .owing (some .onc
 
 - Implemented by: `native.approval.approve`
 - Caught by: `approval-law-approve-clears`, `approval-law-passed-settles`
+
+## The operator queue: an answer takes only the request in front, a raise never displaces the front, answers come in queue order, a request is taken once, an agent's end withdraws only its own
+
+From `proofs/Calculus/Asked.lean`.
+
+### `Calculus.Asked.answer_needs_front`
+
+An answer takes a request only if it names the first in the queue; otherwise the queue is unchanged.
+
+```lean
+answer_needs_front (q : List Req) (id : Nat) : (∀ r, (answer q id).2 = some r → q.head? = some r ∧ takes (some r.id) id = true) ∧ ((answer q id).2 = none → (answer q id).1 = q)
+```
+
+- Implemented by: `native.asked.takes`
+- Caught by: `asked-law-answer-any`
+
+### `Calculus.Asked.front_is_stable`
+
+A request is raised at the back, so raising onto a non-empty queue leaves its first request first.
+
+```lean
+front_is_stable (q : List Req) (r : Req) (h : q ≠ []) : raiseAt q.length = q.length ∧ (raise q r).head? = q.head?
+```
+
+- Implemented by: `native.asked.raise_at`
+- Caught by: `asked-law-raise-front`
+
+### `Calculus.Asked.Run.inv_step`
+
+Each operation keeps the invariant.
+
+```lean
+Run.inv_step (s : Run) (o : Op) (h : s.Inv) : (s.step o).Inv
+```
+
+- Caught by: `asked-law-raise-front`, `asked-law-answer-keeps`
+
+### `Calculus.Asked.Run.inv_exec`
+
+A whole list of operations keeps the invariant.
+
+```lean
+Run.inv_exec (ops : List Op) : ∀ s : Run, s.Inv → (s.exec ops).Inv
+```
+
+- Derived: inv_step over a list of operations, by induction: asked-law-raise-front and asked-law-answer-keeps break inv_step
+
+### `Calculus.Asked.Run.inv_init`
+
+The empty run holds the invariant.
+
+```lean
+Run.inv_init : Run.init.Inv
+```
+
+
+### `Calculus.Asked.answered_in_queue_order`
+
+In every trace, the requests taken by an answer are in the order they were raised.
+
+```lean
+answered_in_queue_order (ops : List Op) : List.Sublist ((Run.init.exec ops).taken) ((Run.init.exec ops).raised)
+```
+
+- Derived: inv_exec from the empty run: the taken requests are a thinning of the raised ones; asked-law-raise-front and asked-law-answer-keeps break inv_step
+
+### `Calculus.Asked.one_answer`
+
+Where identities are never reused, a request is taken at most once.
+
+```lean
+one_answer (ops : List Op) (hnew : ((Run.init.exec ops).raised.map Req.id).Nodup) : ((Run.init.exec ops).taken.map Req.id).Nodup
+```
+
+- Derived: inv_exec from the empty run with List.Nodup over the sublist: a request taken twice would repeat an identity; asked-law-answer-keeps breaks inv_step
+
+### `Calculus.Asked.withdraw_only_theirs`
+
+Withdrawing removes exactly one agent's requests and keeps the order of the rest.
+
+```lean
+withdraw_only_theirs (q : List Req) (a : Nat) : (∀ r ∈ withdraw q a, keeps r.agent a = true ∧ r.agent ≠ a) ∧ (∀ r ∈ q, r.agent ≠ a → r ∈ withdraw q a) ∧ List.Sublist (withdraw q a) q
+```
+
+- Implemented by: `native.asked.keeps`
+- Caught by: `asked-law-withdraw-others`
 
 ## Retrying a failed model request: only before the response, three attempts, only where the provider did not start the work
 
@@ -7484,6 +7570,9 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.approval.settle` | `Calculus.Approval.settle` | `Writfold.Core.Conform.approval_settle_implements` |
 | `native.approval.settled` | `Calculus.Approval.settled` | `Writfold.Core.Conform.approval_settled_implements` |
 | `native.approval.standing` | `Calculus.Approval.standing` | `Writfold.Core.Conform.approval_standing_implements` |
+| `native.asked.keeps` | `Calculus.Asked.keeps` | `Writfold.Core.Conform.asked_keeps_implements` |
+| `native.asked.raise_at` | `Calculus.Asked.raiseAt` | `Writfold.Core.Conform.asked_raise_at_implements` |
+| `native.asked.takes` | `Calculus.Asked.takes` | `Writfold.Core.Conform.asked_takes_implements` |
 | `native.batch.step` | `Calculus.Batch.step` | `Writfold.Core.Conform.batch_step_implements` |
 | `native.budget.child` | `Calculus.Budget.child` | `Writfold.Core.Conform.budget_child_spec` |
 | `native.budget.none` | `Calculus.Budget.root` | `Writfold.Core.Conform.budget_none_spec` |

@@ -4,8 +4,8 @@
 use super::*;
 use writfold_core::{extent::Lines, guard::Decision};
 use writfold_harness::{
-    event::Wanted,
-    id::{AgentId, Consult},
+    event::{Answer, Wanted},
+    id::{AgentId, Consult, RequestId},
     site::{Injection, Parts, Site, Verdict},
     tool::{Coverage, Kind, Outcome, Receipt, Status},
 };
@@ -109,6 +109,18 @@ fn every_kind() -> Vec<Event> {
             call: CallId(4),
             outcome,
         },
+        Event::OperatorAnswer {
+            request: RequestId(3),
+            answer: Answer::Session,
+            words: 2,
+        },
+        Event::OperatorAnswer {
+            request: RequestId(4),
+            answer: Answer::Refuse,
+            words: 0,
+        },
+        Event::Revoke { approval: 1 },
+        Event::Resumed,
     ]
     .into_iter()
     .chain(session_events())
