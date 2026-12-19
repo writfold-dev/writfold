@@ -1479,6 +1479,72 @@ stop_bounded {limit : Nat} {t : State α κ} {h : List (Output α κ)} (r : Reac
 
 From `proofs/Calculus/Compact.lean`.
 
+### `Calculus.Compact.cut_bounded`
+
+A cut point never lies past the end of the history.
+
+```lean
+cut_bounded (l : List Item) (keep : Nat) : cutAt l keep ≤ l.length
+```
+
+- Implemented by: `native.compact.cut_at`
+- Caught by: `compact-law-splits-pair`, `compact-law-cuts-past-end`, `compact-law-keeps-too-few`
+
+### `Calculus.Compact.cut_keeps`
+
+A cut keeps at least the newest `keep` items (or all of them, when there are fewer).
+
+```lean
+cut_keeps (l : List Item) (keep : Nat) : min keep l.length ≤ l.length - cutAt l keep
+```
+
+- Implemented by: `native.compact.cut_at`
+- Caught by: `compact-law-splits-pair`, `compact-law-cuts-past-end`, `compact-law-keeps-too-few`
+
+### `Calculus.Compact.cut_pairs`
+
+A cut never parts a result from its call: the first kept item is never a result.
+
+```lean
+cut_pairs (l : List Item) (keep : Nat) (h : Paired l) : l[cutAt l keep]? ≠ some .output
+```
+
+- Implemented by: `native.compact.cut_at`
+- Caught by: `compact-law-splits-pair`, `compact-law-cuts-past-end`
+
+### `Calculus.Compact.plan_open`
+
+A cut is refused while a call is open.
+
+```lean
+plan_open (l : List Item) (keep owed budget : Nat) : plan l keep owed budget true = .open_
+```
+
+- Implemented by: `native.compact.plan`
+- Caught by: `compact-law-cuts-mid-turn`
+
+### `Calculus.Compact.plan_tiny`
+
+A cut is refused when the rows owed exceed the room left, so no obligation is dropped for room.
+
+```lean
+plan_tiny (l : List Item) (keep owed budget : Nat) (h : budget < owed) : plan l keep owed budget false = .tiny
+```
+
+- Implemented by: `native.compact.plan`
+- Caught by: `compact-law-cuts-when-tiny`
+
+### `Calculus.Compact.plan_cut_fits`
+
+A cut is planned only between calls, only when what is owed fits, and only at `cutAt`.
+
+```lean
+plan_cut_fits (l : List Item) (keep owed budget n : Nat) (open_ : Bool) (h : plan l keep owed budget open_ = .cut n) : open_ = false ∧ owed ≤ budget ∧ n = cutAt l keep
+```
+
+- Implemented by: `native.compact.plan`
+- Caught by: `compact-law-cuts-mid-turn`, `compact-law-cuts-when-tiny`
+
 ### `Calculus.Compact.due_iff`
 
 Due exactly when the limit is set and the context has reached it.
