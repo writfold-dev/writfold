@@ -3,18 +3,20 @@
 
 Tests that made scratch directories by hand and never removed them filled
 /tmp's inodes. This runs the tests of the packages given (by default the
-harness, the agent and the KB) with `TMPDIR` set to a new directory, so
-every `std::env::temp_dir()` lands there, and fails if anything is left in
-it afterwards. It also fails if a `writfold-*` entry appeared in the real
-/tmp, for a test that wrote there by name. Existing entries are never
-touched.
+harness, the agent and the KB) and fails if a `writfold-*` or `wf-*` entry
+is in the temp directory afterwards that was not there before. Entries
+that were already there are never touched. Run it where no other test run
+is in progress, or another run's scratch looks like a leak.
+
+A fresh `TMPDIR` for the run would be cleaner, but a KB test measures its
+packet in tokens and the length of the world's path moves it, so the run
+keeps the usual temp directory.
 
     python3 scripts/check_test_tmp.py [-p PACKAGE ...] [-- extra cargo args]
     python3 scripts/check_test_tmp.py --self-test
 """
 from __future__ import annotations
 
-import os
 import subprocess
 import sys
 import tempfile
@@ -30,41 +32,35 @@ DEFAULT = ["writfold-harness", "writfold-agent", "writfold-kb"]
 PER_PROCESS = ("writfold-empty-", "writfold-seccomp-")
 
 
-def leftovers(scratch: Path) -> list[str]:
-    """The names left in `scratch`, sorted."""
-    return sorted(
-        entry.name
-        for entry in scratch.iterdir()
-        if not entry.name.startswith(PER_PROCESS)
-    )
-
-
 def named_in(real: Path) -> set[str]:
-    return {entry.name for entry in real.iterdir() if entry.name.startswith("writfold-")}
+    """The scratch-looking names in `real`, but for the known per-process files."""
+    return {
+        entry.name
+        for entry in real.iterdir()
+        if entry.name.startswith(("writfold-", "wf-")) and not entry.name.startswith(PER_PROCESS)
+    }
 
 
-def verdict(left: list[str], new_in_real: set[str]) -> list[str]:
+def verdict(new_in_real: set[str]) -> list[str]:
     """The faults, in words; empty when the run left nothing."""
-    faults = []
-    if left:
-        shown = ", ".join(left[:10])
-        more = f" and {len(left) - 10} more" if len(left) > 10 else ""
-        faults.append(f"{len(left)} entries left in the run's temp directory: {shown}{more}")
-    if new_in_real:
-        faults.append(f"{len(new_in_real)} new writfold-* entries in /tmp: {sorted(new_in_real)[:10]}")
-    return faults
+    if not new_in_real:
+        return []
+    shown = ", ".join(sorted(new_in_real)[:10])
+    more = f" and {len(new_in_real) - 10} more" if len(new_in_real) > 10 else ""
+    return [f"{len(new_in_real)} new entries in the temp directory: {shown}{more}"]
 
 
 def self_test() -> int:
     with tempfile.TemporaryDirectory() as raw:
         scratch = Path(raw)
-        assert verdict(leftovers(scratch), set()) == []
+        before = named_in(scratch)
         (scratch / "writfold-seccomp-9").write_text("x")
-        assert leftovers(scratch) == [], "a per-process file is known"
+        (scratch / "unrelated").mkdir()
+        assert verdict(named_in(scratch) - before) == [], "per-process and foreign names pass"
         (scratch / "writfold-x-1-0").mkdir()
-        faults = verdict(leftovers(scratch), set())
-        assert len(faults) == 1 and "writfold-x-1-0" in faults[0], faults
-        assert verdict([], {"writfold-y"}) and "writfold-y" in verdict([], {"writfold-y"})[0]
+        (scratch / "wf-mcp-y").mkdir()
+        faults = verdict(named_in(scratch) - before)
+        assert len(faults) == 1 and "writfold-x-1-0" in faults[0] and "wf-mcp-y" in faults[0], faults
     print("CHECK_TEST_TMP self-test ok")
     return 0
 
@@ -80,21 +76,15 @@ def main(argv: list[str]) -> int:
     packages = packages or DEFAULT
     real = Path(tempfile.gettempdir())
     before = named_in(real)
-    scratch = Path(tempfile.mkdtemp(prefix="check-test-tmp-"))
-    env = dict(os.environ, TMPDIR=str(scratch))
     cmd = ["cargo", "test", "--locked", "--offline", "--no-fail-fast", *extra]
     for package in packages:
         cmd += ["-p", package]
-    ran = subprocess.run(cmd, env=env, check=False)
-    faults = verdict(leftovers(scratch), named_in(real) - before)
-    if not faults:
-        for known in scratch.iterdir():
-            known.unlink()
-        scratch.rmdir()
+    ran = subprocess.run(cmd, check=False)
+    faults = verdict(named_in(real) - before)
     for fault in faults:
-        print(f"CHECK_TEST_TMP fault: {fault} (kept {scratch})")
+        print(f"CHECK_TEST_TMP fault: {fault}")
     if ran.returncode != 0:
-        print("CHECK_TEST_TMP: the tests themselves failed; leftovers are as above")
+        print("CHECK_TEST_TMP: the tests themselves failed")
         return ran.returncode
     if faults:
         return 1
