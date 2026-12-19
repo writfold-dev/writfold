@@ -17,18 +17,19 @@ fn typed(reader: &mut Reader, text: &str) {
 
 #[test]
 fn a_full_queue_waits_and_loses_nothing() {
-    let (to, from) = mpsc::sync_channel(2);
+    let queue = Queue::new(2);
+    let (to, from) = (queue.clone(), Keys(queue));
     let writer = std::thread::spawn(move || {
         for n in 0..1_000 {
             let draft = Input::Draft {
                 text: n.to_string(),
                 cursor: 0,
             };
-            if to.send(draft).is_err() {
+            if to.send(Class::Lossless, draft).is_err() {
                 return false;
             }
         }
-        to.send(Input::Quit).is_ok()
+        to.send(Class::Lossless, Input::Quit).is_ok()
     });
     let mut seen = 0;
     while let Some(input) = wait(&from, Some(Duration::from_secs(5))) {
@@ -46,7 +47,7 @@ fn a_full_queue_waits_and_loses_nothing() {
 
 #[test]
 fn nothing_due_and_nothing_typed_is_a_quiet_timeout() {
-    let (_to, from) = mpsc::sync_channel::<Input>(1);
+    let from = Keys(Queue::new(1));
     assert_eq!(wait(&from, Some(Duration::from_millis(1))), None);
 }
 

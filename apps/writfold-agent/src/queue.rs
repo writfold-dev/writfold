@@ -8,14 +8,23 @@
 //! non-default gate step), over small scenarios: "checked up to these", not proved. The default
 //! tests run the same scenarios once with real threads.
 //!
-//! Not yet wired into the edge's reader, which still uses a standard
-//! bounded channel (#453); this is the wrapper the RFC describes, ready for
-//! the swap.
+//! The edge's reader and loop talk through it, so what loom checks is the
+//! real path.
 #[cfg(loom)]
 use loom::sync::{Arc, Condvar, Mutex, MutexGuard};
 #[cfg(not(loom))]
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 use writfold_harness::intake::{Class, Intake, Merge};
+
+/// What a wait with a limit came back with.
+#[derive(Debug, Eq, PartialEq)]
+pub enum Taken<T> {
+    Item(T),
+    Timeout,
+    /// Closed and drained.
+    Closed,
+}
 
 struct State<T> {
     intake: Intake<T>,
@@ -103,6 +112,32 @@ impl<T: Merge> Queue<T> {
                 return None;
             }
             state = self.shared.queued.wait(state).ok()?;
+        }
+    }
+
+    /// [`Queue::recv`], giving up after `limit`.
+    pub fn recv_timeout(&self, limit: Duration) -> Taken<T> {
+        let deadline = Instant::now() + limit;
+        let Some(mut state) = self.lock() else {
+            return Taken::Closed;
+        };
+        loop {
+            if let Some(item) = state.intake.pop() {
+                drop(state);
+                self.shared.room.notify_one();
+                return Taken::Item(item);
+            }
+            if state.closed {
+                return Taken::Closed;
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return Taken::Timeout;
+            }
+            state = match self.shared.queued.wait_timeout(state, left) {
+                Ok((state, _)) => state,
+                Err(_) => return Taken::Closed,
+            };
         }
     }
 
