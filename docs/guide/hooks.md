@@ -143,6 +143,8 @@ command -v writfold >/dev/null 2>&1 || { [ "${CLAUDE_PLUGIN_OPTION_POSTURE:-open
 
 `kb lint` checks the site file, reports a required rule that is not defined (`ref.undefined`) and warns about one in audit mode (`policy.required-audit`: it never decides a call). `kb policy` lists the file and counts it in the policy identity. A delivery guard configuration (`.writfold/deliveries/guard.toml`) that does not parse still passes with a note under every posture; it is not in the undecided list.
 
+**A missing binary at session start.** The `SessionStart` registration prints one line, `{"systemMessage": …}`, when `writfold` is not on `PATH`: that the session is not guarded, and the install command. Claude Code shows `systemMessage` to the operator as a warning and does not add it to the model's context (plain stdout of `SessionStart` would be added to it, so the line is JSON). It exits 0 under every posture and blocks nothing; under `ask` or `deny` the PreToolUse command above still exits 2. Checked against https://code.claude.com/docs/en/hooks on 19 December 2026 (the `systemMessage` universal field; `additionalContext` is the field that reaches the model).
+
 What the binary cannot close: a hook that is killed or never scheduled, a harness that does not run hooks, and a call the harness does not show a hook. See the [limits](assurance.md#limits).
 
 ## Checkpoint drafts

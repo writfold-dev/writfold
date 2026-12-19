@@ -117,6 +117,41 @@ fn the_strict_shim_blocks_without_the_binary_and_the_default_passes() -> Result 
     Ok(())
 }
 
+/// The SessionStart registration says once that the binary is missing, as
+/// a `systemMessage` (shown to the operator, never added to the model's
+/// context), under every posture, and never blocks (#718).
+#[test]
+fn session_start_says_the_binary_is_missing_to_the_operator_and_never_blocks() -> Result {
+    let r = root("missing")?;
+    let file =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins/writfold/hooks/hooks.json");
+    let config: Value = serde_json::from_str(&fs::read_to_string(file)?)?;
+    let command = config["hooks"]["SessionStart"][0]["hooks"][0]["command"]
+        .as_str()
+        .ok_or("command")?;
+    let empty = r.0.join("empty-path").display().to_string();
+    for posture in [None, Some("ask"), Some("deny")] {
+        let mut env = vec![("PATH", empty.as_str())];
+        if let Some(posture) = posture {
+            env.push(("CLAUDE_PLUGIN_OPTION_POSTURE", posture));
+        }
+        let out = run(&r.0, "/bin/sh", &["-c", command], &env, "{}")?;
+        assert_eq!(out.status.code(), Some(0), "{posture:?}");
+        let value: Value = serde_json::from_slice(&out.stdout)?;
+        let said = value["systemMessage"].as_str().ok_or("systemMessage")?;
+        assert!(
+            said.contains("not on PATH") && said.contains("install.sh"),
+            "{said}"
+        );
+        assert!(
+            value.get("hookSpecificOutput").is_none(),
+            "nothing is added to the model's context"
+        );
+        assert!(out.stderr.is_empty());
+    }
+    Ok(())
+}
+
 #[test]
 fn a_closed_posture_decides_at_the_deadline() -> Result {
     let r = root("deadline")?;
