@@ -10,6 +10,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **The harness is a release asset** ([#481](https://github.com/writfold-dev/writfold/issues/481)). `writfold-agent-x86_64-linux-musl` and its `.sha256` join `writfold` and `writfold-crawl` in each release, in the same train and at the release's version (it was `0.1.0-dev.0` before). `writfold` is unchanged and installs alone.
+
 - **A new requirement word, `checkpoint.fresh`** ([#474](https://github.com/writfold-dev/writfold/issues/474)). A guard rule may require it; a rule file that already parses is unchanged. A rule that uses it makes the hooks record the session ledger, as `saw:` does.
 
 - **`writfold watch` is removed** ([#487](https://github.com/writfold-dev/writfold/issues/487)). `writfold watch` is now an unknown command and `writfold --help` lists `kb` only; `WRITFOLD_THEME` is no longer read. The JSON the view read is unchanged (`runs --plan`, `plan status --gates`, `gate status`, `timeline`, `resume`, `guard status`, `stale --cached`, `brief`, each with `--json`); have your agent render it. The harness is the interactive surface. The last tree with the view is tag `pre-simplification-2026-12-18`.

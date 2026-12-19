@@ -54,4 +54,14 @@ echo "$(cut -d' ' -f1 writfold-crawl-x86_64-linux-musl.sha256)  writfold-crawl-x
 install -D -m 755 writfold-crawl-x86_64-linux-musl ~/.local/bin/writfold-crawl
 ```
 
+## The harness
+
+The terminal harness is a third static binary of the same release, `writfold-agent-x86_64-linux-musl` ([#481](https://github.com/writfold-dev/writfold/issues/481)), with its own `.sha256`, built from the same commit by the same `scripts/release build`, and installed under the command name `writfold-agent` beside `writfold`. Core installs and works alone: the harness is not a dependency of `writfold`, and removing `writfold-agent` changes nothing about it. It shares Core's release train and version (`writfold-agent --version` and `writfold --version` agree), so the supported Core formats are those of the release it ships in: see [the format matrix](harness.md#which-core-formats-it-reads). The installer does not install it yet; fetch it by hand:
+
+```sh
+curl -LO "$base/writfold-agent-x86_64-linux-musl" -LO "$base/writfold-agent-x86_64-linux-musl.sha256"
+echo "$(cut -d' ' -f1 writfold-agent-x86_64-linux-musl.sha256)  writfold-agent-x86_64-linux-musl" | sha256sum -c
+install -D -m 755 writfold-agent-x86_64-linux-musl ~/.local/bin/writfold-agent
+```
+
 `writfold` itself stays network-free; only the crawler (and the agent) link an HTTP client.
