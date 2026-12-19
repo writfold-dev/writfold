@@ -124,7 +124,7 @@ fn every_released_result_carries_the_record_its_site_wrote() {
             _ => None,
         })
         .collect();
-    assert_eq!(results.len(), 6);
+    assert_eq!(results.len(), 7);
     for outcome in results {
         assert!(outcome.receipt.record.is_some(), "{outcome:?}");
         assert!(outcome.trailer().contains("record=ledger:"));

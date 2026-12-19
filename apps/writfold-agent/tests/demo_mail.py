@@ -1,0 +1,67 @@
+"""The demo's reviewer can be mailed and stopped from a real terminal (#528).
+
+    python3 demo_mail.py path/to/writfold-agent
+
+Runs `writfold-agent --demo` in a tmux pane. The demo waits while the
+reviewer is at work: `Down Down m`, a line and Enter queue mail that the
+reviewer's next request carries; in a second run `x y` stops it. Exits 1 on
+the first failure.
+"""
+import os
+import subprocess
+import sys
+import tempfile
+import time
+
+AGENT = os.path.abspath(sys.argv[1])
+ROOT = tempfile.mkdtemp()
+
+
+class Pane:
+    def __init__(self, name):
+        self.sock = os.path.join(ROOT, name)
+        self.tmux('new-session', '-d', '-x', '100', '-y', '30', AGENT, '--demo')
+        time.sleep(9)
+
+    def tmux(self, *args):
+        return subprocess.check_output(['tmux', '-S', self.sock, '-f', '/dev/null', *args], text=True)
+
+    def screen(self):
+        return self.tmux('capture-pane', '-p').splitlines()
+
+    def keys(self, *names, literal=False):
+        for name in names:
+            self.tmux('send-keys', *(['-l'] if literal else []), name)
+            time.sleep(0.8)
+
+    def expect(self, ok, what):
+        if not ok:
+            print('FAIL:', what)
+            print('\n'.join(self.screen()))
+            self.tmux('kill-server')
+            sys.exit(1)
+        print('ok  ', what)
+
+    def has(self, word):
+        return any(word in line for line in self.screen())
+
+
+mail = Pane('mail.sock')
+mail.keys('Down', 'Down', 'm')
+mail.keys('also check TIMEOUT_MS=-1', literal=True)
+mail.expect(mail.has('To reviewer ✉'), 'm opens a mail line for the reviewer')
+mail.keys('Enter', 'Enter')
+time.sleep(2)
+mail.expect(mail.has('queued: delivered with reviewer') or mail.has('delivered with this request'),
+            'the mail is queued and carried by the reviewer\'s next request')
+mail.expect(mail.has('delivered with this request'), 'the second host block is shown')
+mail.tmux('kill-server')
+
+stop = Pane('stop.sock')
+stop.keys('Down', 'Down', 'x')
+stop.expect(stop.has('stop reviewer?'), 'x asks')
+stop.keys('y')
+time.sleep(2)
+stop.expect(stop.has('✗ reviewer') and stop.has('interrupted'), 'y stops the reviewer')
+stop.tmux('kill-server')
+print('demo mail: all checks passed')

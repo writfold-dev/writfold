@@ -67,6 +67,10 @@ pub fn model() -> ScriptedModel {
                 call("read", Kind::Read, "src/config.rs", "lines 90-95"),
             ],
             vec![
+                text("Checking the guideline for fallbacks.\n"),
+                call("read", Kind::Read, "docs/rust.md", ""),
+            ],
+            vec![
                 text("An explicit TIMEOUT_MS still wins; only the fallback changed.\n"),
                 ModelStep::Done,
             ],
