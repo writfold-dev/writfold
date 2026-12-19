@@ -385,3 +385,17 @@ in it reads a KB.
   1336 bytes a frame (923 before: the 24-bit colour sequences), 51 stream
   frames a second; through tmux, key to painted cell p95 4.8 to 5.2 ms,
   p99 5.7 to 6.1 ms, launch p95 9.1 to 10.5 ms, no key lost.
+- 2026-12-19: Children at scale (#532). `writfold-agent --load-test 1
+  --children 64` runs the engine alone with a root of 8 children of 7, every
+  one streaming (no Core policy, no model: the engine's own cost, a floor).
+  Release build: `subagent-start` to the child's first model request p50
+  0 to 1 µs, p99 4 to 7 µs (budget 200 µs); `Engine::step` with 64 children
+  p99 90 to 100 ns (budget 200 µs); about 10 KiB resident per idle child
+  (budget 64 KiB); 200 reads of a clean file cost 5.9 ms of Git work, down
+  from 604 ms. `tick` still scans the agents, and no ordered deadline index
+  was added: the scan does not show at 64. Provider requests of agents ready
+  together run on a pool of 8, claimed in the order given, so a fleet is a
+  queue and not a thread each. Children of one profile hold one copy of the
+  profile's start rows, so their request prefixes are the same bytes. The
+  64-child budgets are not gated in CI yet; neither are the stop-key to
+  every-descendant-gone and the Core-judged `subagent-start` budgets.
