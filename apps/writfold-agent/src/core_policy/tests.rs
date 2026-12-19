@@ -13,6 +13,7 @@ mod ends;
 mod lookup;
 mod request;
 mod skills;
+mod starts;
 mod stops;
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;

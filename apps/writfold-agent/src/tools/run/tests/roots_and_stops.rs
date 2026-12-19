@@ -109,3 +109,53 @@ fn stopping_an_agent_from_another_thread_ends_only_its_commands_and_their_descen
     assert!(left.stdout.is_empty(), "a descendant outlived the stop");
     Ok(())
 }
+
+/// From the stop key to the command and every descendant gone (#532): the
+/// budget is p95 100 ms. The check binds in a release build; a debug build
+/// prints the numbers and holds only that nothing outlives the stop.
+#[test]
+fn the_stop_key_ends_a_command_and_its_descendants_within_the_budget() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    let run = tool("stop-latency")?;
+    let mut took: Vec<Duration> = Vec::new();
+    for round in 0..20u32 {
+        let marker = 4_300 + round;
+        let line = format!("echo x > src/part.rs; sleep {marker} & sleep {marker}; echo never");
+        let asked = call(&line, serde_json::json!({"write": true, "timeout_s": 600}));
+        let (stops, part) = (Arc::clone(&run.stops), run.tree.join("src/part.rs"));
+        let supervisor = std::thread::spawn(move || {
+            let waiting = Instant::now();
+            while !part.exists() && waiting.elapsed() < Duration::from_secs(20) {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            std::thread::sleep(Duration::from_millis(30));
+            let key = Instant::now();
+            stops.stop(CallId(1));
+            key
+        });
+        let stopped = run.run(&asked, &mut |_| {});
+        let done = Instant::now();
+        let key = supervisor
+            .join()
+            .map_err(|_| "the supervisor panicked".to_owned())?;
+        assert_eq!(stopped.status, Status::Error, "{}", stopped.text);
+        took.push(done.duration_since(key));
+        let left = std::process::Command::new("pgrep")
+            .args(["-f", &format!("sleep {marker}")])
+            .output()
+            .map_err(|e| e.to_string())?;
+        assert!(left.stdout.is_empty(), "a descendant outlived the stop");
+    }
+    took.sort();
+    let p95 = took[took.len() * 95 / 100];
+    eprintln!(
+        "stop key to command returned: p50 {:?} p95 {p95:?}",
+        took[took.len() / 2]
+    );
+    if !cfg!(debug_assertions) {
+        assert!(p95 <= Duration::from_millis(100), "p95 {p95:?} over 100 ms");
+    }
+    Ok(())
+}

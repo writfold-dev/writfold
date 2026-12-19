@@ -198,6 +198,17 @@ pub fn print(seconds: u64, children: Option<u32>, out: &mut impl io::Write) -> i
             got.step.p99,
             got.bytes_per_child
         )?;
+        // The budgets bind in a release build, where the numbers mean
+        // something; a debug build prints and passes.
+        let over = if cfg!(debug_assertions) {
+            Vec::new()
+        } else {
+            got.over()
+        };
+        if !over.is_empty() {
+            writeln!(out, "over budget: {}", over.join("; "))?;
+            return Ok(1);
+        }
     }
     for (width, mix) in [
         (60, Mix::Tool),
