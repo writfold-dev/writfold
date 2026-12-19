@@ -18,7 +18,7 @@ fn profile(id: &str, effects: &[&str], fuel: Option<u64>, own: bool) -> Profile 
         fuel,
         own,
         askable: None,
-        rows: vec![(format!("agent:{id}"), format!("You are the {id}."))],
+        rows: vec![(format!("agent:{id}"), format!("You are the {id}."))].into(),
     }
 }
 
@@ -147,9 +147,9 @@ fn the_same_events_give_the_same_children() {
 fn a_profiles_skills_are_told_to_the_host_as_the_childs_own_loads() {
     let mut engine = started();
     let mut with_skills = profile("reviewer", &["read"], None, false);
-    with_skills
-        .rows
-        .push(("skill:verify-claims".into(), "Check each claim.".into()));
+    let mut rows = with_skills.rows.to_vec();
+    rows.push(("skill:verify-claims".into(), "Check each claim.".into()));
+    with_skills.rows = rows.into();
     engine.step(Event::Profiles(vec![with_skills]));
     let (shown, kids) = spawned_with(&mut engine, "reviewer", "check it");
     let loads: Vec<_> = (shown.iter())
@@ -209,5 +209,44 @@ fn a_spawn_can_only_narrow_what_its_profile_allows() {
     assert!(
         askable_of(&mut fresh(), widened).is_empty(),
         "a spawn widened its profile"
+    );
+}
+
+/// What a child's context starts with is the profile's own bytes, shared by
+/// every child of it, not a copy each (#532).
+#[test]
+fn children_of_one_profile_hold_the_same_start_bytes() {
+    let mut engine = started();
+    engine.step(Event::Profiles(vec![profile(
+        "reviewer",
+        &["read"],
+        None,
+        false,
+    )]));
+    let first = engine.step(Event::ModelCalls {
+        agent: AgentId::MAIN,
+        calls: vec![
+            spawn_wanted("reviewer", "one"),
+            spawn_wanted("reviewer", "two"),
+        ],
+    });
+    let (commands, kids) = settle(&mut engine, first);
+    assert_eq!(kids.len(), 2);
+    let start = |kid: AgentId| {
+        commands.iter().find_map(|command| match command {
+            Command::Request { agent, released } if *agent == kid => {
+                released.iter().find_map(|row| match row {
+                    crate::event::Released::Start { rows, .. } => Some(rows.clone()),
+                    _ => None,
+                })
+            }
+            _ => None,
+        })
+    };
+    let (one, two) = (start(kids[0]), start(kids[1]));
+    assert!(one.is_some(), "a child starts from its profile's rows");
+    assert!(
+        matches!((&one, &two), (Some(a), Some(b)) if std::sync::Arc::ptr_eq(a, b)),
+        "{one:?} {two:?}"
     );
 }

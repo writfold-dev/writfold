@@ -358,7 +358,7 @@ fn profiles(v: &Value) -> Result<Vec<writfold_harness::profile::Profile>, String
                 fuel: item["fuel"].as_u64(),
                 own: item["own"].as_bool().ok_or("profile: no own")?,
                 askable: asked(&item["askable"])?,
-                rows,
+                rows: rows.into(),
             })
         })
         .collect()
