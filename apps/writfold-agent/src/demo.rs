@@ -201,6 +201,14 @@ fn doing(scene: &Scene) -> String {
     scene.doing(AgentId::MAIN)
 }
 
+/// The operator's answer reaches the engine. The engine's time stood still
+/// while the box waited, so it moves first: the answer's own sites then
+/// get their deadlines from the time of the answer, not from before it.
+fn answered(session: &mut Session, event: Event, now_ms: u64) {
+    session.driver.push_time(now_ms);
+    session.driver.push(event);
+}
+
 /// A prompt typed into the demo is shown, not sent: its model is scripted.
 fn not_sent(scene: &mut Scene, text: &str) {
     scene.apply(&View::Notice {
@@ -263,7 +271,8 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
         match present.input(input, screen, &session.scene, size)? {
             Step::Continue | Step::Mode(_) => {}
             Step::Answer(reply) => {
-                session.driver.push(crate::live::play::answer_event(reply));
+                let now_ms = u64::try_from(pace.now().as_millis()).unwrap_or(u64::MAX);
+                answered(&mut session, crate::live::play::answer_event(reply), now_ms);
                 pace.release();
                 done = false;
             }

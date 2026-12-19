@@ -173,3 +173,48 @@ fn a_stopped_reviewer_ends_interrupted_and_the_session_goes_on() {
         }
     )));
 }
+
+/// The box waits on the operator while the engine's time stands still; the
+/// answer then gets sites with deadlines from the time of the answer, so a
+/// long wait does not expire the result's record.
+#[test]
+fn a_late_answer_is_recorded_not_expired() {
+    let mut session = Session::start(true);
+    let mut refused = Vec::new();
+    let mut answered_at = None;
+    while let Some(views) = session.pump() {
+        for view in views {
+            match view {
+                View::Asked {
+                    request, question, ..
+                } if question.is_some() => {
+                    let choice = writfold_harness::question::Choice::Picks(vec![1]);
+                    answered(
+                        &mut session,
+                        Event::OperatorChose { request, choice },
+                        60_000,
+                    );
+                    answered_at = Some(60_000_u64);
+                    // The loop's next pass moves time on, behind the answer.
+                    session.driver.push_time(60_500);
+                }
+                View::Asked { request, .. } => {
+                    let answer = Event::OperatorAnswer {
+                        request,
+                        answer: writfold_harness::event::Answer::Once,
+                        words: 0,
+                        said: None,
+                    };
+                    answered(&mut session, answer, 61_000);
+                    session.driver.push_time(61_500);
+                }
+                View::Refused { site, reason, .. } if reason.contains("deadline") => {
+                    refused.push(site);
+                }
+                _ => {}
+            }
+        }
+    }
+    assert!(answered_at.is_some());
+    assert!(refused.is_empty(), "a site expired: {refused:?}");
+}
