@@ -32,7 +32,8 @@ impl Permit {
     /// The permit for `call`: only the engine makes one, after a kernel
     /// said the call may run.
     pub(super) fn of(call: Call) -> Self {
-        Self { call }
+        let cleared = crate::standings::above_standing(&call);
+        Self { call, cleared }
     }
 
     /// The call this permit runs.
