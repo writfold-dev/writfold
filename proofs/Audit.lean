@@ -126,6 +126,7 @@ def claims : List Name := [
   ``Writfold.Core.Conform.apply_implements,
   ``Calculus.Splice.run_applied,
   ``Calculus.Splice.stepOne_done,
+  ``Calculus.Splice.outside_refused_step,
   ``Calculus.Splice.all_or_nothing,
   ``Calculus.Splice.each_unique_exact,
   ``Calculus.Splice.complement_unchanged_all,
