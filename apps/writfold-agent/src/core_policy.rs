@@ -223,7 +223,8 @@ impl CorePolicy {
                 "put the KB under Git (git init), then start a new session",
             );
         };
-        let line = ledger::line(&event, self.now(), VIA, &self.cwd_of(agent));
+        let skill = site_event::skill_digest(call, outcome);
+        let line = ledger::line_with(&event, (self.now(), VIA, &self.cwd_of(agent)), skill);
         match ledger::append(&path, &line) {
             Ok(()) => {
                 self.recorded = self.recorded.saturating_add(1);

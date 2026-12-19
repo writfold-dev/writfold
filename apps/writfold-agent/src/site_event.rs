@@ -66,3 +66,18 @@ pub fn of(policy: &CorePolicy, agent: u32, call: &Call, outcome: Option<&Outcome
     event.lines = outcome.and_then(|done| done.receipt.lines);
     event
 }
+
+/// The digest a skill load returned, as the ledger line carries it
+/// (`sha256:<hex>`): read from the `# skill=<id> digest=<hex>` line the
+/// skill tool ends its text with (`tools::skill::Skill::outcome`). `None`
+/// for anything that is not a successful skill load.
+pub fn skill_digest(call: &Call, outcome: Option<&Outcome>) -> Option<String> {
+    let done = outcome.filter(|d| call.kind == Kind::Skill && d.status == Status::Ok)?;
+    let mark = format!("# skill={} digest=", call.subject.trim());
+    let from = done.text.rfind(&mark)? + mark.len();
+    let hex: String = (done.text.get(from..)?)
+        .chars()
+        .take_while(char::is_ascii_hexdigit)
+        .collect();
+    (!hex.is_empty()).then(|| format!("sha256:{hex}"))
+}

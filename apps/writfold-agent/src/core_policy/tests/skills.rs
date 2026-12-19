@@ -12,7 +12,7 @@ const AT: i64 = 1_800_000_000;
 
 /// The fixture KB with two skills, a plan template and a rule that owes a
 /// skill before `lib/` is read.
-fn with_skills(name: &str) -> TestResult<(writfold_runtime::testdir::Dir, PathBuf)> {
+pub(super) fn with_skills(name: &str) -> TestResult<(writfold_runtime::testdir::Dir, PathBuf)> {
     let (dir, at) = kb(name)?;
     std::fs::create_dir_all(at.join(".writfold/skills"))?;
     std::fs::create_dir_all(at.join(".writfold/plans"))?;
