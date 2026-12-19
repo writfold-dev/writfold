@@ -95,6 +95,13 @@ pub enum Event {
         /// instead"): it reaches the model marked as the operator's.
         said: Option<String>,
     },
+    /// The operator answered a question the `ask` tool put (#549). Taken
+    /// like [`Event::OperatorAnswer`]: only if its request is the one in
+    /// front, and only a choice that was offered.
+    OperatorChose {
+        request: RequestId,
+        choice: crate::question::Choice,
+    },
     /// The operator revoked a session approval (`/approvals`).
     Revoke { approval: u64 },
     /// The session resumes from its journal: every request that was open
@@ -301,6 +308,8 @@ pub enum View {
         /// The command's words, when it is one plain argv: a session
         /// answer may then cover its first words.
         argv: Option<Vec<String>>,
+        /// The question, when the request is an `ask` call's.
+        question: Option<crate::question::Question>,
     },
     /// A request to the operator is closed.
     Closed {

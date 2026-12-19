@@ -151,6 +151,7 @@ pub fn decide(key: &KeyEvent, typing: bool) -> Option<decide::Key> {
         KeyCode::Backspace => Some(Box::Backspace),
         KeyCode::Char(letter) if typing => Some(Box::Char(letter)),
         KeyCode::Down => Some(Box::Down),
+        KeyCode::Char(' ') => Some(Box::Char(' ')),
         KeyCode::Char('y') => Some(Box::Yes),
         KeyCode::Char('n') => Some(Box::No),
         KeyCode::Char('j') => Some(Box::Down),

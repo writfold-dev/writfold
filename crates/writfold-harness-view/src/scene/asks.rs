@@ -14,6 +14,8 @@ pub struct AskRow {
     pub subject: String,
     /// The command's words when it is one plain argv.
     pub argv: Option<Vec<String>>,
+    /// The question, when the request is an `ask` call's (#549).
+    pub question: Option<writfold_harness::question::Question>,
 }
 
 impl Scene {
@@ -27,6 +29,7 @@ impl Scene {
                 tool,
                 subject,
                 argv,
+                question,
                 ..
             } => {
                 let row = AskRow {
@@ -35,6 +38,7 @@ impl Scene {
                     tool: tool.clone(),
                     subject: subject.clone(),
                     argv: argv.clone(),
+                    question: question.clone(),
                 };
                 let at = (*place).min(self.asks.len());
                 self.asks.insert(at, row);

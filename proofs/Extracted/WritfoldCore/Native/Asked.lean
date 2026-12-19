@@ -20,8 +20,94 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
+/-- [writfold_core::native::asked::MOST_OPTIONS]
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 23:0-23:34
+    Visibility: public -/
+@[global_simps, irreducible]
+def native.asked.MOST_OPTIONS : Std.Usize := 4#usize
+
+/-- [writfold_core::native::asked::FEWEST_OPTIONS]
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 24:0-24:36
+    Visibility: public -/
+@[global_simps, irreducible]
+def native.asked.FEWEST_OPTIONS : Std.Usize := 2#usize
+
+/-- [writfold_core::native::asked::MAX_QUESTION]
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 27:0-27:36
+    Visibility: public -/
+@[global_simps, irreducible]
+def native.asked.MAX_QUESTION : Std.Usize := 300#usize
+
+/-- [writfold_core::native::asked::MAX_LABEL]
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 28:0-28:32
+    Visibility: public -/
+@[global_simps, irreducible] def native.asked.MAX_LABEL : Std.Usize := 60#usize
+
+/-- [writfold_core::native::asked::MAX_SAYS]
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 29:0-29:32
+    Visibility: public -/
+@[global_simps, irreducible] def native.asked.MAX_SAYS : Std.Usize := 160#usize
+
+/-- [writfold_core::native::asked::shape]:
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 35:0-53:1
+    Visibility: public -/
+def native.asked.shape
+  (options : Std.Usize) (distinct : Bool) (label_min : Std.Usize)
+  (label_max : Std.Usize) (says_max : Std.Usize) (question : Std.Usize) :
+  Result Bool
+  := do
+  if options < native.asked.FEWEST_OPTIONS
+  then ok false
+  else
+    if options <= native.asked.MOST_OPTIONS
+    then
+      if distinct
+      then
+        if label_min != 0#usize
+        then
+          if label_max <= native.asked.MAX_LABEL
+          then
+            if says_max <= native.asked.MAX_SAYS
+            then
+              if question != 0#usize
+              then ok (question <= native.asked.MAX_QUESTION)
+              else ok false
+            else ok false
+          else ok false
+        else ok false
+      else ok false
+    else ok false
+
+/-- [writfold_core::native::asked::pick_ok]:
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 58:0-60:1
+    Visibility: public -/
+def native.asked.pick_ok
+  (options : Std.Usize) (previous : Std.Usize) (pick : Std.Usize) :
+  Result Bool
+  := do
+  if previous < pick
+  then ok (pick <= options)
+  else ok false
+
+/-- [writfold_core::native::asked::count_ok]:
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 64:0-66:1
+    Visibility: public -/
+def native.asked.count_ok (many : Bool) (picks : Std.Usize) : Result Bool := do
+  if many
+  then ok (picks >= 1#usize)
+  else ok (picks = 1#usize)
+
+/-- [writfold_core::native::asked::typed_ok]:
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 70:0-72:1
+    Visibility: public -/
+def native.asked.typed_ok
+  (offered : Bool) (len : Std.Usize) : Result Bool := do
+  if offered
+  then ok (len >= 1#usize)
+  else ok false
+
 /-- [writfold_core::native::asked::takes]:
-    Source: 'crates/writfold-core/src/native/asked.rs', lines 21:0-26:1
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 76:0-81:1
     Visibility: public -/
 def native.asked.takes
   (front : Option Std.U64) (id : Std.U64) : Result Bool := do
@@ -30,13 +116,13 @@ def native.asked.takes
   | some first => ok (first = id)
 
 /-- [writfold_core::native::asked::raise_at]:
-    Source: 'crates/writfold-core/src/native/asked.rs', lines 29:0-31:1
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 84:0-86:1
     Visibility: public -/
 def native.asked.raise_at (len : Std.Usize) : Result Std.Usize := do
   ok len
 
 /-- [writfold_core::native::asked::keeps]:
-    Source: 'crates/writfold-core/src/native/asked.rs', lines 34:0-36:1
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 89:0-91:1
     Visibility: public -/
 def native.asked.keeps (owner : Std.U64) (agent : Std.U64) : Result Bool := do
   ok (owner != agent)

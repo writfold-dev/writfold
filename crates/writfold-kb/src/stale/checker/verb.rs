@@ -4,11 +4,11 @@
 //! is written; `cite make` prints the token for the caller to place.
 use super::kinds::{self, DIR, Kind};
 use super::{exchange, proto, spawn};
+use crate::Request;
 use crate::emit::{Answer, Frame, More, Output, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
-use crate::{Request, write::cite};
 use serde_json::{Map, Value};
 
 /// A checker verb with its arguments.
@@ -181,8 +181,8 @@ fn make(ws: &Workspace, decl: &Kind, pairs: &[(String, String)], now: i64) -> Re
     let fields = checked_fields(decl, &returned, &reads)?;
     let mut parts = vec![("kind", kind.to_owned())];
     parts.extend(fields.iter().map(|(k, v)| (k.as_str(), v.clone())));
-    parts.push(("seen", cite::seen(now)));
-    let token = cite::token(&parts)?;
+    parts.push(("seen", writfold_sources::citations::seen(now)));
+    let token = writfold_sources::citations::cite_token(&parts)?;
     Ok(Answer {
         rows: vec![Row {
             kind: "cite",

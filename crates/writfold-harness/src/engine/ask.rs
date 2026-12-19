@@ -19,7 +19,7 @@ use crate::{
     event::{Answer, Closure, Command, View},
     id::{AgentId, CallId, Consult, RequestId},
     site::Verdict,
-    tool::{Call, Kind},
+    tool::{Call, Kind, Status},
     turn::{self, Phase},
 };
 use writfold_core::native::{
@@ -39,6 +39,9 @@ pub(crate) struct Open {
     pub call: Call,
     pub consult: Consult,
     pub deadline: Option<u64>,
+    /// The question, when the request is an `ask` call's (#549): the call
+    /// is then running, not asking, and the answer is its result.
+    pub question: Option<crate::question::Question>,
 }
 
 /// One session approval: the leading words of a command, for a reach.
@@ -141,6 +144,7 @@ impl Engine {
                 deadline: self
                     .ask_wait_ms
                     .map(|wait| self.now_ms.saturating_add(wait)),
+                question: None,
             },
         );
         out.push(Command::Show(View::Asked {
@@ -151,6 +155,7 @@ impl Engine {
             tool: held.tool.clone(),
             subject: held.subject.clone(),
             argv: argv(&held),
+            question: None,
         }));
         out.push(Command::Show(View::Notice {
             agent,
@@ -166,7 +171,9 @@ impl Engine {
         (words, said): (usize, Option<String>),
         out: &mut Vec<Command>,
     ) {
-        let front = self.asks.first().map(|open| open.request.0);
+        let front = (self.asks.first())
+            .filter(|open| open.question.is_none())
+            .map(|open| open.request.0);
         if !asked::takes(front, request.0) {
             return;
         }
@@ -237,6 +244,11 @@ impl Engine {
                 request,
                 how: Closure::Expired,
             }));
+            if open.question.is_some() {
+                let text = "unanswered: the operator did not answer in time".to_owned();
+                self.returned(open.call.id, super::agents::report(Status::Ok, text), out);
+                continue;
+            }
             let Some(pos) = self.asking_pos(open.agent, open.consult) else {
                 continue;
             };
@@ -260,9 +272,10 @@ impl Engine {
             .copied()
             .filter(|agent| {
                 self.asks.iter().any(|open| open.agent == *agent)
-                    && !self.asks.iter().any(|open| {
-                        open.agent == *agent && self.asking_pos(*agent, open.consult).is_some()
-                    })
+                    && !self
+                        .asks
+                        .iter()
+                        .any(|open| open.agent == *agent && self.waits(open))
             })
             .collect();
         let mut withdrawn: Vec<RequestId> = Vec::new();
@@ -280,7 +293,7 @@ impl Engine {
         // A request whose call no longer asks (it was interrupted or
         // answered some other way) is stale, too.
         let stale: Vec<RequestId> = (self.asks.iter())
-            .filter(|open| self.asking_pos(open.agent, open.consult).is_none())
+            .filter(|open| !self.waits(open))
             .map(|open| open.request)
             .collect();
         self.asks.retain(|open| !stale.contains(&open.request));
@@ -360,6 +373,15 @@ impl Engine {
             words: prefix,
         });
         self.show_approvals(out);
+    }
+
+    /// Whether the call a request is about still waits for it: a permission
+    /// request's call is asking, a question's is running.
+    pub(super) fn waits(&self, open: &Open) -> bool {
+        match open.question {
+            Some(_) => self.is_running(open.agent, open.call.id),
+            None => self.asking_pos(open.agent, open.consult).is_some(),
+        }
     }
 
     /// The position of the call of this agent that waits for the operator

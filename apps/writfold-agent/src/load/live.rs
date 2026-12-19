@@ -15,6 +15,7 @@ use unicode_width::UnicodeWidthChar;
 use writfold_harness::{
     event::{Closure, View},
     id::{AgentId, CallId, RequestId},
+    question::Question,
 };
 use writfold_harness_view::{clock::Cause, scene::Scene, status::Fields};
 
@@ -73,16 +74,41 @@ fn raise(scene: &mut Scene) {
             tool: "shell".into(),
             subject,
             argv,
+            question: None,
         });
     }
+    // And one question, last in line (#549).
+    let question = Question {
+        text: "Which default should the loader fall back to?".into(),
+        options: vec![
+            ("1 ms".into(), "as fast as the clock allows".into()),
+            ("5 ms".into(), "the old default".into()),
+            ("50 ms".into(), "slow, and safe".into()),
+        ],
+        many: false,
+        typed: true,
+    };
+    scene.apply(&View::Asked {
+        request: RequestId(4),
+        agent: AgentId(4),
+        call: CallId(904),
+        place: 3,
+        tool: "ask".into(),
+        subject: question.text.clone(),
+        argv: None,
+        question: Some(question),
+    });
 }
 
 /// Write one answer where the script reads it, and close its request.
 fn record(scene: &mut Scene, log: &std::path::Path, reply: &writfold_harness_view::decide::Reply) {
-    let line = format!(
-        "{} {:?} {} {:?}\n",
-        reply.request.0, reply.answer, reply.words, reply.said
-    );
+    let line = match &reply.choice {
+        Some(choice) => format!("{} chose {choice:?}\n", reply.request.0),
+        None => format!(
+            "{} {:?} {} {:?}\n",
+            reply.request.0, reply.answer, reply.words, reply.said
+        ),
+    };
     let written = std::fs::OpenOptions::new()
         .create(true)
         .append(true)

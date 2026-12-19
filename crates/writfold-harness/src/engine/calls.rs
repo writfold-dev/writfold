@@ -244,7 +244,7 @@ impl Engine {
             state.stopped.push(held.clone());
             // Spawn and mail have no process: the children end by the
             // cascade, and mail is posted at once.
-            if !matches!(held.kind, Kind::Spawn | Kind::Mail) {
+            if !matches!(held.kind, Kind::Spawn | Kind::Mail | Kind::Ask) {
                 out.push(Command::Cancel { call: held });
             }
         }

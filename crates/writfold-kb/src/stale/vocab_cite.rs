@@ -128,12 +128,13 @@ pub fn make(lookup: &Lookup<'_>, fields: &[(String, String)], now: i64) -> Resul
         ))
     })?;
     match lookup.locate(&r, None) {
-        Located::One { def, .. } => crate::write::cite::token(&[
+        Located::One { def, .. } => writfold_sources::citations::cite_token(&[
             ("kind", "vocab".to_owned()),
             ("id", r.to_string()),
             ("def", def),
-            ("seen", crate::write::cite::seen(now)),
-        ]),
+            ("seen", writfold_sources::citations::seen(now)),
+        ])
+        .map_err(KbError::from),
         Located::Unread { name } => Err(KbError::Refused(format!(
             "the file declaring {name} does not read, so there is nothing to pin; next: writfold kb vocab check"
         ))),

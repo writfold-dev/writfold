@@ -123,6 +123,16 @@ def claims : List Name := [
   ``Writfold.Core.Conform.asked_takes_implements,
   ``Writfold.Core.Conform.asked_raise_at_implements,
   ``Writfold.Core.Conform.asked_keeps_implements,
+  -- The ask tool (#549)
+  ``Calculus.Asked.shape_bounds,
+  ``Calculus.Asked.pick_in_range,
+  ``Calculus.Asked.count_whole,
+  ``Calculus.Asked.typed_only_offered,
+  ``Calculus.Asked.answer_within_options,
+  ``Writfold.Core.Conform.asked_shape_implements,
+  ``Writfold.Core.Conform.asked_pick_ok_implements,
+  ``Writfold.Core.Conform.asked_count_ok_implements,
+  ``Writfold.Core.Conform.asked_typed_ok_implements,
   ``Writfold.Core.Conform.approval_need_loop_spec,
   ``Writfold.Core.Conform.approval_prefix_loop_spec,
   -- Several calls in one model step (#523)

@@ -195,6 +195,19 @@ A `read` range that is not one (`9-5`, `L0`, words) or that starts after the fil
 
 What `read` may claim is the proved `native::receipt::cover` over the proved byte `extent`. A read whose coverage is unknown, or that failed, is recorded as a plain tool call and never meets a `saw:` requirement (`native::receipt::saw`).
 
+## The `ask` tool
+
+The model puts one question to the operator with `ask`: a question of at most 300 characters and two to four options, each with a label (distinct, at most 60 characters) and a line of at most 160 saying what it means. `many` lets the operator pick several; `typed` (on by default) adds a last row where an answer is typed. A call outside those bounds is refused whole and never repaired (the proved `native::asked::shape`).
+
+The call is judged at `pre-tool` like any other, so a rule can deny it. When it passes, the question joins the operator's queue behind any other request and is shown in the box, one at a time. The answer is the call's result:
+
+```
+answered by the operator: 2. 5 ms, and 50 ms in tests
+# answered=operator choice=2/3 source=operator:ask#3
+```
+
+A typed answer is given whole, marked `answered by the operator, who wrote:`. Esc dismisses the question: the result is `unanswered: dismissed by the operator`, and the model decides again; it is not an interrupt. With no operator the result is `unanswered: no operator`. Only a choice that was offered is recorded (the proved `native::asked::pick_ok`, `count_ok` and `typed_ok`): an option past the last, an empty choice, several where one was asked, or typing where it was not offered change nothing. A resumed session asks nothing again.
+
 ## A refusal
 
 A refused call shows Core's reason, which names the rule, its file and what is owed, then one `next:` step:

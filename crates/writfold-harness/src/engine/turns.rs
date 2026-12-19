@@ -30,7 +30,7 @@ pub(super) fn gate(kind: Kind) -> Site {
         Kind::Mail => Site::MailSend,
         Kind::Deliver => Site::Deliver,
         Kind::Publish => Site::Publish,
-        Kind::Read | Kind::Write | Kind::Shell | Kind::Kb => Site::PreTool,
+        Kind::Read | Kind::Write | Kind::Shell | Kind::Kb | Kind::Ask => Site::PreTool,
     }
 }
 

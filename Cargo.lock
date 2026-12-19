@@ -1149,6 +1149,17 @@ name = "writfold-core"
 version = "0.6.0-dev.80"
 
 [[package]]
+name = "writfold-crawl"
+version = "0.6.0-dev.80"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "writfold-core",
+ "writfold-sources",
+]
+
+[[package]]
 name = "writfold-domain"
 version = "0.6.0-dev.80"
 

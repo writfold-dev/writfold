@@ -17,7 +17,11 @@ use crate::{
     line::{Fill, Line, Tone},
     scene::AskRow,
 };
-use writfold_harness::{event::Answer, id::RequestId};
+use writfold_harness::{event::Answer, id::RequestId, question::Choice};
+
+mod query;
+mod text;
+pub use text::{command_rows, escape, total_rows};
 
 /// How long after its first frame a box starts taking keys.
 pub const ARM_MS: u64 = 300;
@@ -62,11 +66,16 @@ pub struct Reply {
     pub words: usize,
     /// What was typed with a refusal.
     pub said: Option<String>,
+    /// For a question (#549): what was chosen. `answer` and `words` are
+    /// then not used.
+    pub choice: Option<Choice>,
 }
 
 /// One choice of a permission box.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Row {
+    /// An option of a question, counted from 0.
+    Option(usize),
     Once,
     Session,
     No,
@@ -80,6 +89,8 @@ pub struct Box {
     pub focus: usize,
     pub words: usize,
     pub typed: String,
+    /// The options toggled in a question that takes several, from 0.
+    pub picked: Vec<usize>,
     pub scroll: usize,
     shown_at: Option<u64>,
     now: u64,
@@ -88,74 +99,32 @@ pub struct Box {
     total: usize,
 }
 
-/// Escape what a terminal would act on: control characters and direction
-/// overrides are shown as text, so what is read is what runs.
-pub fn escape(text: &str) -> String {
-    let mut out = String::new();
-    for letter in text.chars() {
-        match letter {
-            '\n' => out.push_str("\\n"),
-            '\t' => out.push_str("\\t"),
-            '\r' => out.push_str("\\r"),
-            '\u{200e}'
-            | '\u{200f}'
-            | '\u{061c}'
-            | '\u{202a}'..='\u{202e}'
-            | '\u{2066}'..='\u{2069}' => {
-                out.push_str(&format!("\\u{{{:04x}}}", u32::from(letter)));
-            }
-            c if c.is_control() => out.push_str(&format!("\\x{:02x}", u32::from(c))),
-            c => out.push(c),
-        }
-    }
-    out
-}
-
-/// The command as rows of at most `width` cells, cut by character.
-pub fn command_rows(subject: &str, width: usize, measure: layout::Measure) -> Vec<String> {
-    let width = width.max(1);
-    let mut rows = vec![String::new()];
-    let mut used = 0_usize;
-    for letter in escape(subject).chars() {
-        let wide = measure(letter);
-        if used.saturating_add(wide) > width && used > 0 {
-            rows.push(String::new());
-            used = 0;
-        }
-        if let Some(row) = rows.last_mut() {
-            row.push(letter);
-        }
-        used = used.saturating_add(wide);
-    }
-    rows
-}
-
-/// How many rows the command takes in this room.
-pub fn total_rows(ask: &AskRow, room: Room) -> usize {
-    let width = layout::text_width(room).saturating_sub(4).max(1);
-    command_rows(&ask.subject, width, room.measure).len()
-}
-
 impl Box {
     /// A box for this request, not yet seen: it takes no key.
     pub fn new(request: RequestId, ask: &AskRow) -> Self {
         let rows = Self::rows_of(ask);
+        // A question starts on its first row, a permission on No.
         let no = rows.iter().position(|row| *row == Row::No).unwrap_or(0);
         Box {
             request,
             focus: no,
             words: FIRST_WORDS,
             typed: String::new(),
+            picked: Vec::new(),
             scroll: 0,
             shown_at: None,
             now: 0,
-            seen_end: false,
+            seen_end: ask.question.is_some(),
             total: 0,
         }
     }
 
     /// Which row of [`Box::lines`] the first choice is on.
-    pub fn first_choice(total: usize) -> usize {
+    pub fn first_choice(total: usize, question: bool) -> usize {
+        if question {
+            // The head and the question's rows.
+            return total.saturating_add(1);
+        }
         // The head, the question, the command rows and the note of rows.
         2_usize
             .saturating_add(total.min(WINDOW))
@@ -165,6 +134,9 @@ impl Box {
     /// The choices, in order: a session answer is offered only for a
     /// command that is one plain argv of at least two words.
     pub fn rows_of(ask: &AskRow) -> Vec<Row> {
+        if let Some(question) = &ask.question {
+            return query::rows(question);
+        }
         let session = ask
             .argv
             .as_ref()
@@ -217,11 +189,14 @@ impl Box {
             answer,
             words: self.words.clamp(FIRST_WORDS, all.max(FIRST_WORDS)),
             said,
+            choice: None,
         }
     }
 
     fn choose(&mut self, row: Row, ask: &AskRow) -> Option<Reply> {
         match row {
+            // A question's rows are its own reducer's (`query`).
+            Row::Option(_) => None,
             Row::Once | Row::Session if !self.seen_end => None,
             Row::Once => Some(self.reply(ask, Answer::Once, None)),
             Row::Session => Some(self.reply(ask, Answer::Session, None)),
@@ -238,6 +213,9 @@ impl Box {
     pub fn key(&mut self, key: Key, ask: &AskRow) -> Option<Reply> {
         if !self.armed() || ask.request != self.request {
             return None;
+        }
+        if let Some(question) = &ask.question {
+            return self.ask_key(key, question);
         }
         let rows = Self::rows_of(ask);
         let last = rows.len().saturating_sub(1);
@@ -313,6 +291,7 @@ impl Box {
                 })
                 .unwrap_or_default();
             let text = match row {
+                Row::Option(_) => String::new(),
                 Row::Once => "Yes, this call, once".to_owned(),
                 Row::Session => format!("Yes, for this session: starts with `{words}` ([ ] words)"),
                 Row::No => "No".to_owned(),
@@ -341,8 +320,15 @@ impl Box {
         out
     }
 
+    fn question_of(&self, ask: &AskRow) -> Option<writfold_harness::question::Question> {
+        ask.question.clone()
+    }
+
     /// The box's rows: its head, the command, the choices.
     pub fn lines(&self, ask: &AskRow, who: &str, place: (usize, usize), room: Room) -> Vec<Line> {
+        if let Some(question) = &self.question_of(ask) {
+            return self.ask_lines(ask, question, who, place, room);
+        }
         let fit = |line| layout::fit_line(line, room);
         let mut head = Line::new(Tone::Faint, "╭─ ");
         head.push(Tone::Amber, who);
