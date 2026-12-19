@@ -570,6 +570,16 @@ theorem = "Writfold.Core.Conform.attempt_may_continue_implements"
 laws = ["Calculus.Attempt.open_blocks", "Calculus.Attempt.missing_is_a_gap_only_with_intent", "Calculus.Attempt.continue_needs_all"]
 
 [[link]]
+function = "guard.mode_at"
+implements = "Calculus.AuditEnd.modeAt"
+theorem = "Writfold.Core.Conform.mode_at_implements"
+laws = [
+  "Calculus.AuditEnd.audit_lapses", "Calculus.AuditEnd.audit_within_unchanged",
+  "Calculus.AuditEnd.unknown_day_enforces", "Calculus.AuditEnd.enforce_unchanged",
+  "Calculus.AuditEnd.bound_only_narrows",
+]
+
+[[link]]
 function = "native.fleet.admit"
 implements = "Calculus.Fleet.admit"
 theorem = "Writfold.Core.Conform.fleet_admit_implements"
@@ -4413,3 +4423,11 @@ laws = ["Calculus.Asked.typed_only_offered"]
 [[default_out]]
 theorem = "Calculus.Load.undeclared_unchanged"
 why = "a skill no file declares is judged by name as it always was: the unchanged side of the declared-skill rule, not a key's default"
+
+[[default_out]]
+theorem = "Calculus.AuditEnd.audit_within_unchanged"
+why = "an audit rule on or before its last day is the audit it was without an end: the unchanged side of the bound, not a key's default"
+
+[[default_out]]
+theorem = "Calculus.AuditEnd.enforce_unchanged"
+why = "an enforcing rule is untouched by any day: the unchanged side of the bound, not a key's default"

@@ -39,7 +39,7 @@ inductive guard.Decision where
 | Ask : guard.Decision
 
 /-- [writfold_core::guard::Repeat]
-    Source: 'crates/writfold-core/src/guard.rs', lines 205:0-211:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 230:0-236:1
     Visibility: public -/
 @[discriminant isize]
 inductive guard.Repeat where

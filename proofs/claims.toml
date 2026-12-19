@@ -2323,6 +2323,22 @@ mutants = [
 [[claim]]
 crate = "writfold-core"
 file = "crates/writfold-core/src/guard.rs"
+function = "mode_at"
+lean = "writfold_core.guard.mode_at"
+theorems = [
+  "Writfold.Core.Conform.mode_at_implements",
+  "Writfold.Core.Conform.mode_at_within",
+  "Writfold.Core.Conform.effect_within_bound_passes",
+  "Writfold.Core.Conform.stop_join_within_bound",
+  "Writfold.Core.Conform.stop_spend_within_bound",
+  "Writfold.Core.Conform.effect_after_bound_decides",
+]
+total = "Writfold.Core.Conform.mode_at_implements"
+mutants = ["audit-outlives-bound", "unknown-day-audits", "bound-off-by-one"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/guard.rs"
 function = "effect"
 lean = "writfold_core.guard.effect"
 theorems = [

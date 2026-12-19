@@ -88,6 +88,7 @@ start_from = [
     "writfold_core::guard::applies",
     "writfold_core::guard::combine",
     "writfold_core::guard::effect",
+    "writfold_core::guard::mode_at",
     "writfold_core::guard::stop_join",
     "writfold_core::guard::stop_spend",
     "writfold_core::site::decide",
