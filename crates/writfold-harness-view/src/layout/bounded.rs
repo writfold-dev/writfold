@@ -2,8 +2,12 @@
 //! letter is lost, for texts of up to [`CHARS`] characters from a small
 //! alphabet (a letter, a wide letter, a space, a line break) and widths
 //! 1 to [`WIDTH`]. Run over every case by the default tests. There is no
-//! Kani harness: CBMC did not finish `wrap` in 15 minutes even for the
-//! four texts of one character at two widths, so Kani on `wrap` is open.
+//! Kani harness: CBMC does not finish `wrap` (#471). Two attempts of 30
+//! minutes each: a text of two characters from three symbols at any width to
+//! 6 never left symbolic execution (the `str` search machinery, `memchr` and
+//! `CharSearcher`, and `String` growth, are unwound for every path); a text of
+//! one character at width 2 got to the solver and did not answer. So `wrap`
+//! stays with the exhaustive tests below.
 //! "Checked up to this", not proved for all sizes.
 
 use super::wrap;
