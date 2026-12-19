@@ -2175,6 +2175,7 @@ backoff_bounded (made : Nat) : backoff made ≤ 32
 ```
 
 - Implemented by: `native.retry.backoff`
+- Caught by: `retry-law-backoff-unbounded`
 
 ### `Calculus.Retry.quota_is_final`
 
@@ -2218,7 +2219,7 @@ retry_only_before_the_response (made : Nat) (f : Failure) (b : Bool) (w : Nat) (
 ```
 
 - Implemented by: `native.retry.admit`
-- Caught by: `retry-law-after-body`, `retry-law-fourth-attempt`
+- Caught by: `retry-law-other-retried`
 
 ### `Calculus.Retry.wait_bounded`
 
@@ -2229,7 +2230,7 @@ wait_bounded (made : Nat) (f : Failure) (b : Bool) (w : Nat) (h : admit made f b
 ```
 
 - Implemented by: `native.retry.admit`
-- Caught by: `retry-law-uncapped`
+- Caught by: `retry-law-uncapped`, `retry-law-other-retried`
 
 ### `Calculus.Retry.honours_retry_after`
 
@@ -2240,7 +2241,7 @@ honours_retry_after (made code : Nat) (quota : Bool) (asked : Nat) (hm : made < 
 ```
 
 - Implemented by: `native.retry.admit`
-- Caught by: `retry-law-uncapped`
+- Caught by: `retry-law-fourth-attempt`, `retry-law-uncapped`
 
 ## What a read's result may claim: a gap stays a gap, a range is never the whole file
 
