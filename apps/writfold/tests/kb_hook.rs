@@ -203,7 +203,13 @@ fn plugin_commands_need_nothing_but_the_binary() -> Result {
             &[("PATH", &empty)],
             &start,
         )?;
-        silent(&without, &format!("{event} without writfold on PATH"))?;
+        // SessionStart alone speaks, to the operator (#718).
+        if event == "SessionStart" {
+            let said: Value = serde_json::from_slice(&without.stdout)?;
+            assert!(said["systemMessage"].is_string(), "{said}");
+        } else {
+            silent(&without, &format!("{event} without writfold on PATH"))?;
+        }
         let present = run(
             &r.0,
             "/bin/sh",
