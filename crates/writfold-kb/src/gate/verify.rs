@@ -15,9 +15,7 @@ use crate::time;
 use crate::workspace::{CANCELLED, GitTool, Workspace, budgets};
 use std::path::{Path, PathBuf};
 use writfold_core::gate::Outcome;
-use writfold_runtime::git::{
-    GitExecutable, KbRepository, gate_worktree_add, gate_worktree_remove, kb_commit,
-};
+use writfold_runtime::git::{GitExecutable, KbRepository, kb_commit};
 
 /// The receipt file: as given (relative to the KB root, else to the
 /// working directory), its run and its name.
@@ -223,24 +221,10 @@ fn check(
     let Some(commit) = kb_commit(git, reads, &r.commit, budgets()?, &CANCELLED)? else {
         return unverifiable(format!("commit {} is not in this clone", r.commit));
     };
-    let unique = format!(
-        "writfold-gate-verify-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_nanos())
-    );
-    let tree = std::env::temp_dir().join(unique);
-    gate_worktree_add(git, git_dir, &tree, &commit, budgets()?, &CANCELLED)?;
-    let outcome = rerun(ws, git, &tree, r, (run, stem), (now, starting));
-    let removed = gate_worktree_remove(git, git_dir, &tree, budgets()?, &CANCELLED);
-    if removed.is_err() {
-        #[expect(
-            clippy::let_underscore_must_use,
-            reason = "fallback cleanup after git failed"
-        )]
-        let _ = std::fs::remove_dir_all(&tree);
-    }
+    let outcome =
+        super::verify_tree::with_worktree(&std::env::temp_dir(), (git, git_dir), &commit, |tree| {
+            rerun(ws, git, tree, r, (run, stem), (now, starting))
+        });
     let (again, ended, ms, scope_same) = outcome?;
     let recorded = format!("recorded {} {}", r.outcome.name(), receipt::ended(r));
     let rerun = format!("re-run {} {ended} in {ms} ms", again.name());

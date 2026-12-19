@@ -191,10 +191,14 @@ struct Scratch {
 
 impl Scratch {
     fn create(nonregular: Vec<String>) -> Result<Self> {
+        Self::create_in(&std::env::temp_dir(), nonregular)
+    }
+
+    fn create_in(base: &Path, nonregular: Vec<String>) -> Result<Self> {
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_nanos());
-        let root = std::env::temp_dir().join(format!("writfold-at-{}-{nanos}", std::process::id()));
+        let root = base.join(format!("writfold-at-{}-{nanos}", std::process::id()));
         std::fs::create_dir(&root)?;
         Ok(Self { root, nonregular })
     }
@@ -234,3 +238,6 @@ impl Drop for Scratch {
         let _ = std::fs::remove_dir_all(&self.root);
     }
 }
+
+#[cfg(test)]
+mod scratch_tests;

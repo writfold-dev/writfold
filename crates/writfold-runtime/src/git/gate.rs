@@ -254,6 +254,30 @@ pub fn gate_worktree_remove(
     Ok(())
 }
 
+/// Forget the metadata of worktrees whose directories are gone
+/// (`worktree prune`): what a failed [`gate_worktree_add`], or a removal
+/// that failed, can leave registered.
+pub fn gate_worktree_prune(
+    executable: &GitExecutable<'_>,
+    git_dir: &Path,
+    budgets: GitBudgets,
+    cancelled: &AtomicBool,
+) -> Result<(), GitError> {
+    let repository = KbRepository {
+        git_dir,
+        work_tree: None,
+    };
+    run(
+        executable,
+        repository,
+        &["worktree", "prune"],
+        &[],
+        budgets,
+        cancelled,
+    )?;
+    Ok(())
+}
+
 /// What a revision's merge base with a commit is, from local objects only
 /// (#507). Exactly one commit answers, or the reason it does not.
 #[derive(Clone, Debug, Eq, PartialEq)]

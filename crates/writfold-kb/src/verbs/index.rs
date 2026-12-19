@@ -7,7 +7,9 @@ use crate::index::{
     verify::{self, Report},
 };
 use crate::session::Session;
+use crate::tmpdir::Tmp;
 use rusqlite::{Connection, OptionalExtension};
+use std::path::Path;
 
 pub fn status(session: &Session<'_>) -> Result<Answer> {
     let mut answer = Answer::default();
@@ -194,22 +196,18 @@ pub fn verify(session: &Session<'_>, after_build: &dyn Fn()) -> Result<Answer> {
 /// a large KB needs disk, not RAM) and compare; nothing is replaced, since
 /// such an index is rebuilt on every read anyway.
 fn outside_git(session: &Session<'_>) -> Result<Report> {
-    let root = &session.ws.root;
-    let dir = std::env::temp_dir().join(format!("writfold-verify-{}", std::process::id()));
-    std::fs::create_dir_all(&dir)?;
-    let file = dir.join("rebuild.sqlite");
-    let built = (|| -> Result<Report> {
-        let mut rebuilt = Connection::open(&file)?;
-        rebuilt.execute_batch("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;")?;
-        build::build(&mut rebuilt, index::inputs(root, index::walk(root)?), &[])?;
-        verify::compare(&session.conn, &rebuilt)
-    })();
-    #[expect(
-        clippy::let_underscore_must_use,
-        reason = "best-effort cleanup of a temporary directory"
-    )]
-    let _ = std::fs::remove_dir_all(&dir);
-    built
+    outside_git_in(&std::env::temp_dir(), &session.ws.root, &session.conn)
+}
+
+/// [`outside_git`] with the scratch directory under `base`. The directory
+/// has a name of its own per call and goes when its guard drops, on
+/// success, on an error and on a panic alike.
+fn outside_git_in(base: &Path, root: &Path, current: &Connection) -> Result<Report> {
+    let dir = Tmp::create_in(base, "verify")?;
+    let mut rebuilt = Connection::open(dir.path().join("rebuild.sqlite"))?;
+    rebuilt.execute_batch("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;")?;
+    build::build(&mut rebuilt, index::inputs(root, index::walk(root)?), &[])?;
+    verify::compare(current, &rebuilt)
 }
 
 fn render(report: &Report) -> Answer {
@@ -295,3 +293,6 @@ pub fn index_verify_with(
     };
     session.emit(&answer, &frame)
 }
+
+#[cfg(test)]
+mod outside_tests;
