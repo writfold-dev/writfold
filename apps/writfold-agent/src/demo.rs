@@ -301,7 +301,7 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
             continue;
         };
         match present.input(input, screen, &session.scene, size)? {
-            Step::Continue => {}
+            Step::Continue | Step::Answer(_) => {}
             Step::Submit(text) => not_sent(&mut session.scene, &text),
             Step::Interrupt | Step::Quit => return Ok(()),
             Step::Mail(agent, text) => {

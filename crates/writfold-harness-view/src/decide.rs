@@ -154,6 +154,14 @@ impl Box {
         }
     }
 
+    /// Which row of [`Box::lines`] the first choice is on.
+    pub fn first_choice(total: usize) -> usize {
+        // The head, the question, the command rows and the note of rows.
+        2_usize
+            .saturating_add(total.min(WINDOW))
+            .saturating_add(usize::from(total > WINDOW))
+    }
+
     /// The choices, in order: a session answer is offered only for a
     /// command that is one plain argv of at least two words.
     pub fn rows_of(ask: &AskRow) -> Vec<Row> {
@@ -285,6 +293,54 @@ impl Box {
         None
     }
 
+    /// The choice rows: the focused one filled, the approving ones dim
+    /// until the command's last row has been shown.
+    fn choices(&self, ask: &AskRow, room: Room) -> Vec<Line> {
+        let fit = |line| layout::fit_line(line, room);
+        let mut out = Vec::new();
+        let all = ask.argv.as_ref().map_or(0, Vec::len);
+        for (index, row) in Self::rows_of(ask).into_iter().enumerate() {
+            let allowed = self.seen_end || !matches!(row, Row::Once | Row::Session);
+            let words = ask
+                .argv
+                .as_ref()
+                .map(|argv| {
+                    argv.iter()
+                        .take(self.words.clamp(FIRST_WORDS, all.max(FIRST_WORDS)))
+                        .cloned()
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                })
+                .unwrap_or_default();
+            let text = match row {
+                Row::Once => "Yes, this call, once".to_owned(),
+                Row::Session => format!("Yes, for this session: starts with `{words}` ([ ] words)"),
+                Row::No => "No".to_owned(),
+                Row::Say => {
+                    if self.focus == index || !self.typed.is_empty() {
+                        format!("No, and say what to do instead: {}_", self.typed)
+                    } else {
+                        "No, and say what to do instead".to_owned()
+                    }
+                }
+            };
+            let lane = if self.focus == index { "❯ " } else { "  " };
+            let mut line = Line::new(Tone::Faint, "│ ");
+            line.push(Tone::Accent, lane);
+            line.push(
+                if allowed { Tone::Plain } else { Tone::Dim },
+                &format!("{}. {text}", index + 1),
+            );
+            let line = if self.focus == index {
+                line.filled(Fill::Focus)
+            } else {
+                line
+            };
+            out.push(fit(line));
+        }
+        out
+    }
+
     /// The box's rows: its head, the command, the choices.
     pub fn lines(&self, ask: &AskRow, who: &str, place: (usize, usize), room: Room) -> Vec<Line> {
         let fit = |line| layout::fit_line(line, room);
@@ -327,46 +383,7 @@ impl Box {
             };
             out.push(ruled(Tone::Dim, &more));
         }
-        let all = ask.argv.as_ref().map_or(0, Vec::len);
-        for (index, row) in Self::rows_of(ask).into_iter().enumerate() {
-            let allowed = self.seen_end || !matches!(row, Row::Once | Row::Session);
-            let words = ask
-                .argv
-                .as_ref()
-                .map(|argv| {
-                    argv.iter()
-                        .take(self.words.clamp(FIRST_WORDS, all.max(FIRST_WORDS)))
-                        .cloned()
-                        .collect::<Vec<_>>()
-                        .join(" ")
-                })
-                .unwrap_or_default();
-            let text = match row {
-                Row::Once => "Yes, this call, once".to_owned(),
-                Row::Session => format!("Yes, for this session: starts with `{words}` ([ ] words)"),
-                Row::No => "No".to_owned(),
-                Row::Say => {
-                    if self.focus == index || !self.typed.is_empty() {
-                        format!("No, and say what to do instead: {}_", self.typed)
-                    } else {
-                        "No, and say what to do instead".to_owned()
-                    }
-                }
-            };
-            let lane = if self.focus == index { "❯ " } else { "  " };
-            let mut line = Line::new(Tone::Faint, "│ ");
-            line.push(Tone::Accent, lane);
-            line.push(
-                if allowed { Tone::Plain } else { Tone::Dim },
-                &format!("{}. {text}", index + 1),
-            );
-            let line = if self.focus == index {
-                line.filled(Fill::Focus)
-            } else {
-                line
-            };
-            out.push(fit(line));
-        }
+        out.extend(self.choices(ask, room));
         out.push(fit(Line::new(Tone::Faint, "╰─")));
         out
     }

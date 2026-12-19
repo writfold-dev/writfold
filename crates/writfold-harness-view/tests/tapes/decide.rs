@@ -1,6 +1,6 @@
 //! The decision box (#551): one request open, the box armed or not, a long
 //! command, an escaped one, an answer and a refusal with words.
-use super::{MAIN, Step, TESTER, concat, prompt, start, tester, v};
+use super::{Step, TESTER, concat, prompt, start, tester, v};
 use writfold_harness::{
     event::{Closure, View},
     id::{CallId, RequestId},

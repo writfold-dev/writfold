@@ -15,8 +15,8 @@ fn ask(subject: &str, argv: Option<&[&str]>) -> AskRow {
 
 fn plain() -> AskRow {
     ask(
-        "git push origin main",
-        Some(&["git", "push", "origin", "main"]),
+        "git push upstream main",
+        Some(&["git", "push", "upstream", "main"]),
     )
 }
 
