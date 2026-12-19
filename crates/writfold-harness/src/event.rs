@@ -82,6 +82,10 @@ pub enum Event {
     Compact,
     /// What the model's adapter did with a [`Command::Cut`].
     Cut { agent: AgentId, cut: Cut },
+    /// What the edge did with a [`Command::Seal`] (#526): one line saying
+    /// what the child's own tree came to (its base, its commit, its paths),
+    /// for the child's report. Empty when there is nothing to say.
+    Sealed { agent: AgentId, note: String },
     /// The operator answered a request (#546). It is journaled before it is
     /// applied. It takes the request only if it is the one in front; a late
     /// answer, a second answer or an answer for another request changes
@@ -172,6 +176,14 @@ pub enum Command {
         /// Which request this is of how many are waiting, from 1.
         place: (usize, usize),
     },
+    /// A child was given a tree of its own (#526), number `number`
+    /// ([`crate::engine::Tree::Own`]): the edge makes it before the child's
+    /// first call and roots the child's tools in it. Not answered.
+    Tree { agent: AgentId, number: u64 },
+    /// A child with a tree of its own ended: the edge seals what it wrote
+    /// there as a commit and answers with [`Event::Sealed`]. The child's
+    /// report waits for it.
+    Seal { agent: AgentId },
     /// Run this call. Only the engine can make the permit, and only when
     /// the proved turn kernel answered `Dispatch` for it (#464).
     Dispatch { permit: Permit },

@@ -202,6 +202,10 @@ fn event(body: &Value) -> Result<Event, String> {
             agent: agent(v, "agent")?,
             cut: cut(&v["how"])?,
         },
+        "sealed" => Event::Sealed {
+            agent: agent(v, "agent")?,
+            note: v["note"].as_str().unwrap_or_default().to_owned(),
+        },
         "session_start" => Event::SessionStart,
         "profiles" => Event::Profiles(profiles(v)?),
         "session_end" => Event::SessionEnd { how: ended_of(v)? },

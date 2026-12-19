@@ -164,7 +164,7 @@ fn report(subject: &str, text: &[u8], list: &[Replace], was: &[u8], now: &[u8]) 
 impl Edit {
     /// Apply `list` to the file as one all-or-nothing edit.
     pub(super) fn replace(&self, call: &Call, list: &[Replace]) -> Outcome {
-        let file = match self.file(&call.subject) {
+        let file = match self.file(call, &call.subject) {
             Ok(file) => file,
             Err(why) => return failed(why),
         };

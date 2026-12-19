@@ -163,6 +163,11 @@ impl Driver {
                 self.consulted(asked, consult, ports, shown);
             }
             Command::Cut { agent, keep, owed } => self.cut(agent, (keep, owed), ports),
+            Command::Tree { agent, number } => ports.tools.grow(agent, number),
+            Command::Seal { agent } => {
+                let note = ports.tools.seal(agent);
+                self.push(Event::Sealed { agent, note });
+            }
             Command::Request { agent, released } => {
                 let steps = ports.model.next(agent, &released);
                 // A failed response runs no call; the calls of one

@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=315 declared_out=261 remainder=0 of 576`
+`LAW_COVERAGE judged=316 declared_out=261 remainder=0 of 577`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2654,6 +2654,39 @@ adopt_refusal_is_not_apply (done baseAncestor clean : Bool) (h : adopt done base
 
 - Implemented by: `native.fleet.adopt`
 - Caught by: `fleet-law-adopt-never-applies`
+
+### `Calculus.Fleet.taking_needs_all`
+
+A result is applied only by the child's parent, from a tree of its own, after the child ended, once, onto an unmoved base.
+
+```lean
+taking_needs_all (theirs ownTree ended done baseAncestor clean : Bool) (h : taking theirs ownTree ended done baseAncestor clean = .take .apply) : theirs = true ∧ ownTree = true ∧ ended = true ∧ done = false ∧ baseAncestor = true ∧ clean = true
+```
+
+- Implemented by: `native.fleet.taking`
+- Caught by: `fleet-law-taking-any-caller`, `fleet-law-taking-running`
+
+### `Calculus.Fleet.only_the_parent_takes`
+
+Another agent's adoption of a child's result is refused whatever else holds.
+
+```lean
+only_the_parent_takes (ownTree ended done baseAncestor clean : Bool) : taking false ownTree ended done baseAncestor clean = .notTheirs
+```
+
+- Implemented by: `native.fleet.taking`
+- Caught by: `fleet-law-taking-any-caller`
+
+### `Calculus.Fleet.running_is_not_taken`
+
+A child still running has no result to take.
+
+```lean
+running_is_not_taken (theirs ownTree done baseAncestor clean : Bool) (h : ownTree = true) (ht : theirs = true) : taking theirs ownTree false done baseAncestor clean = .running
+```
+
+- Implemented by: `native.fleet.taking`
+- Caught by: `fleet-law-taking-running`
 
 ### `Calculus.Fleet.write_needs_tree`
 
@@ -7858,6 +7891,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.fleet.admit` | `Calculus.Fleet.admit` | `Writfold.Core.Conform.fleet_admit_implements` |
 | `native.fleet.adopt` | `Calculus.Fleet.adopt` | `Writfold.Core.Conform.fleet_adopt_implements` |
 | `native.fleet.fresh` | `Calculus.Fleet.fresh` | `Writfold.Core.Conform.fleet_fresh_implements` |
+| `native.fleet.taking` | `Calculus.Fleet.taking` | `Writfold.Core.Conform.fleet_taking_implements` |
 | `native.fleet.writes` | `Calculus.Fleet.writes` | `Writfold.Core.Conform.fleet_writes_implements` |
 | `native.grants.askable_child` | `Calculus.Grants.askableChild` | `Writfold.Core.Conform.askable_child_implements` |
 | `native.grants.child` | `Calculus.Grants.child` | `Writfold.Core.Conform.child_implements` |

@@ -358,6 +358,7 @@ fn call(subject: &str, args: &str) -> Call {
 fn a_directory_is_refused_with_the_search_that_lists_it() -> Result<(), String> {
     let tree = dir("dir")?;
     let read = Read {
+        trees: Default::default(),
         tree: tree.clone(),
         seen: crate::seen::Seen::default(),
         retained: Retained::default(),
@@ -382,6 +383,7 @@ fn a_retained_result_reads_with_its_own_receipt_and_is_never_a_file_witness() ->
     assert!(retained.keep(CallId(4), &numbered(3000)));
     let seen = crate::seen::Seen::default();
     let read = Read {
+        trees: Default::default(),
         tree: tree.clone(),
         seen: seen.clone(),
         retained,

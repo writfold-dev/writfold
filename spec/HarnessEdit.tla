@@ -37,7 +37,7 @@
 EXTENDS Naturals, FiniteSets
 
 CONSTANTS MaxEdits, MaxOutside, MaxCrashes, Outside, InPlace, NoRecheck, SecondRead,
-  InPlaceCreate, Rename
+  InPlaceCreate, Rename, NAgents, SharedSeen
 
 VARIABLES
   file,      \* the version on disk; 0 is a torn file
@@ -45,9 +45,10 @@ VARIABLES
   basis,     \* per version: the version an agent edit was computed from; 0 outside
   sawFor,    \* per version: the version the edit's recorded read saw
   outsideV,  \* versions an outside writer made
-  phase,     \* the agent's edit: "Idle", "Read", "Checked", "Temp", "Writing"
-  seen,      \* the version the session's recorded read saw (0 none)
-  base,      \* the version the new bytes were computed from
+  phase,     \* per agent, its edit: "Idle", "Read", "Checked", "Temp", "Writing"
+  seen,      \* per agent: the version the witness for its edit records (0 none)
+  got,       \* per agent: the version its own model read (0 none)
+  base,      \* per agent: the version the new bytes were computed from
   lost,      \* ghost: outside versions an agent rename overwrote
   window,    \* ghost: outside versions made while an edit was between its re-check and its rename
   edits, outs, crashes,
@@ -56,57 +57,67 @@ VARIABLES
   clobbered, \* ghost: a file another writer made was replaced by a create
   creates
 
-vars == <<file, nextVer, basis, sawFor, outsideV, phase, seen, base, lost, window,
+vars == <<file, nextVer, basis, sawFor, outsideV, phase, seen, got, base, lost, window,
           edits, outs, crashes, slot, cphase, clobbered, creates>>
 
 Vers == 1..(1 + MaxEdits + MaxOutside)
+Ag == 1..NAgents
 
 TypeOK ==
   /\ file \in Vers \cup {0}
-  /\ phase \in {"Idle", "Read", "Checked", "Temp", "Writing"}
+  /\ phase \in [Ag -> {"Idle", "Read", "Checked", "Temp", "Writing"}]
   /\ slot \in {"Absent", "Whole", "Torn"}
   /\ cphase \in {"Idle", "Temp", "Writing"}
 
 Init ==
   /\ file = 1 /\ nextVer = 2
   /\ basis = [v \in Vers |-> 0] /\ sawFor = [v \in Vers |-> 0] /\ outsideV = {1}
-  /\ phase = "Idle" /\ seen = 0 /\ base = 0
+  /\ phase = [a \in Ag |-> "Idle"] /\ seen = [a \in Ag |-> 0]
+  /\ got = [a \in Ag |-> 0] /\ base = [a \in Ag |-> 0]
   /\ lost = {} /\ window = {}
   /\ edits = 0 /\ outs = 0 /\ crashes = 0
   /\ slot = "Absent" /\ cphase = "Idle" /\ clobbered = FALSE /\ creates = 0
 
-(* The session reads the file; its read is recorded at that version. *)
-Read ==
-  /\ phase \in {"Idle", "Read"} /\ file # 0
-  /\ seen' = file /\ phase' = "Read"
+(* An agent reads the file; its read is recorded at that version. With a *)
+(* witness per agent (the design, #526) the record is its own; SharedSeen *)
+(* is the mutant where one record serves every agent of the session.      *)
+Read(a) ==
+  /\ phase[a] \in {"Idle", "Read"} /\ file # 0
+  /\ got' = [got EXCEPT ![a] = file]
+  /\ seen' = IF SharedSeen THEN [b \in Ag |-> file] ELSE [seen EXCEPT ![a] = file]
+  /\ phase' = [phase EXCEPT ![a] = "Read"]
   /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, base, lost, window, edits, outs, crashes, slot, cphase, clobbered, creates>>
 
-(* pre-tool passed (a recorded read at the current digest); the tool      *)
-(* computes the new bytes from the bytes that read saw, and checks the    *)
-(* digest again.                                                           *)
-Check ==
-  /\ phase = "Read" /\ edits < MaxEdits
-  /\ base' = IF SecondRead THEN file ELSE seen
-  /\ IF NoRecheck \/ SecondRead \/ file = seen
-       THEN phase' = "Checked"
-       ELSE phase' = "Idle"   \* refused: read again
-  /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, seen, lost, window, edits, outs, crashes, slot, cphase, clobbered, creates>>
+(* pre-tool passed (a recorded read at the current digest: the agent's    *)
+(* own, or with SharedSeen a sibling's); the tool computes the new bytes  *)
+(* from the bytes the agent's own read saw, and checks the digest again.  *)
+Check(a) ==
+  /\ \/ phase[a] = "Read"
+     \/ phase[a] = "Idle" /\ seen[a] # 0 /\ seen[a] = file
+  /\ edits < MaxEdits
+  /\ base' = [base EXCEPT ![a] = IF SecondRead THEN file ELSE got[a]]
+  /\ IF NoRecheck \/ SecondRead \/ file = seen[a]
+       THEN phase' = [phase EXCEPT ![a] = "Checked"]
+       ELSE phase' = [phase EXCEPT ![a] = "Idle"]   \* refused: read again
+  /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, seen, got, lost, window, edits, outs, crashes, slot, cphase, clobbered, creates>>
 
 (* The temporary file is written and synced. *)
-Temp ==
-  /\ phase = "Checked"
-  /\ phase' = IF InPlace THEN "Writing" ELSE "Temp"
-  /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, seen, base, lost, window, edits, outs, crashes, slot, cphase, clobbered, creates>>
+Temp(a) ==
+  /\ phase[a] = "Checked"
+  /\ phase' = [phase EXCEPT ![a] = IF InPlace THEN "Writing" ELSE "Temp"]
+  /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, seen, got, base, lost, window, edits, outs, crashes, slot, cphase, clobbered, creates>>
 
-(* The rename (or, for InPlace, the end of the in-place write). *)
-Publish ==
-  /\ phase \in {"Temp", "Writing"}
+(* The rename (or, for InPlace, the end of the in-place write). Every     *)
+(* record of the file is spent: its write generation moved.               *)
+Publish(a) ==
+  /\ phase[a] \in {"Temp", "Writing"}
   /\ file' = nextVer /\ nextVer' = nextVer + 1
-  /\ basis' = [basis EXCEPT ![nextVer] = base]
-  /\ sawFor' = [sawFor EXCEPT ![nextVer] = seen]
-  /\ lost' = IF file \in outsideV /\ file # base THEN lost \cup {file} ELSE lost
+  /\ basis' = [basis EXCEPT ![nextVer] = base[a]]
+  /\ sawFor' = [sawFor EXCEPT ![nextVer] = got[a]]
+  /\ lost' = IF file \in outsideV /\ file # base[a] THEN lost \cup {file} ELSE lost
   /\ edits' = edits + 1
-  /\ phase' = "Idle" /\ seen' = 0
+  /\ phase' = [phase EXCEPT ![a] = "Idle"]
+  /\ seen' = [b \in Ag |-> 0] /\ got' = [got EXCEPT ![a] = 0]
   /\ UNCHANGED <<outsideV, base, window, outs, crashes, slot, cphase, clobbered, creates>>
 
 (* Another writer edits the file, without the lock. *)
@@ -114,18 +125,18 @@ OutsideEdit ==
   /\ Outside /\ outs < MaxOutside /\ file # 0
   /\ file' = nextVer /\ nextVer' = nextVer + 1
   /\ outsideV' = outsideV \cup {nextVer}
-  /\ window' = IF phase \in {"Checked", "Temp", "Writing"} THEN window \cup {nextVer} ELSE window
+  /\ window' = IF \E a \in Ag : phase[a] \in {"Checked", "Temp", "Writing"} THEN window \cup {nextVer} ELSE window
   /\ outs' = outs + 1
-  /\ UNCHANGED <<basis, sawFor, phase, seen, base, lost, edits, crashes, slot, cphase, clobbered, creates>>
+  /\ UNCHANGED <<basis, sawFor, phase, seen, got, base, lost, edits, crashes, slot, cphase, clobbered, creates>>
 
-(* A crash: the edit in progress is gone. A rename either happened or not;*)
-(* an in-place write may leave the file torn. A leftover temporary file   *)
-(* is not the file.                                                        *)
+(* A crash: every edit in progress is gone. A rename either happened or   *)
+(* not; an in-place write may leave the file torn. A leftover temporary   *)
+(* file is not the file.                                                   *)
 Crash ==
-  /\ crashes < MaxCrashes /\ phase # "Idle"
+  /\ crashes < MaxCrashes /\ \E a \in Ag : phase[a] # "Idle"
   /\ crashes' = crashes + 1
-  /\ file' = IF phase = "Writing" THEN 0 ELSE file
-  /\ phase' = "Idle" /\ seen' = 0
+  /\ file' = IF \E a \in Ag : phase[a] = "Writing" THEN 0 ELSE file
+  /\ phase' = [a \in Ag |-> "Idle"] /\ seen' = [a \in Ag |-> 0] /\ got' = [a \in Ag |-> 0]
   /\ UNCHANGED <<nextVer, basis, sawFor, outsideV, base, lost, window, edits, outs, slot, cphase, clobbered, creates>>
 
 (* A create starts: the new bytes go to a temporary file beside the name  *)
@@ -134,7 +145,7 @@ CreateStart ==
   /\ cphase = "Idle" /\ creates < MaxEdits
   /\ cphase' = IF InPlaceCreate THEN "Writing" ELSE "Temp"
   /\ slot' = IF InPlaceCreate /\ slot = "Absent" THEN "Torn" ELSE slot
-  /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, phase, seen, base, lost, window,
+  /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, phase, seen, got, base, lost, window,
                  edits, outs, crashes, clobbered, creates>>
 
 (* The temporary file is linked in under the name. The link fails when    *)
@@ -150,14 +161,14 @@ CreateLink ==
                      THEN slot' = "Whole" /\ clobbered' = TRUE
                      ELSE slot' = slot /\ clobbered' = clobbered
   /\ cphase' = "Idle" /\ creates' = creates + 1
-  /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, phase, seen, base, lost, window,
+  /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, phase, seen, got, base, lost, window,
                  edits, outs, crashes>>
 
 (* Another writer makes the file at that name, without the lock. *)
 OutsideCreate ==
   /\ Outside /\ slot = "Absent" /\ outs < MaxOutside
   /\ slot' = "Whole" /\ outs' = outs + 1
-  /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, phase, seen, base, lost, window,
+  /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, phase, seen, got, base, lost, window,
                  edits, crashes, cphase, clobbered, creates>>
 
 (* A crash in a create: a temporary file is not the file; an in-place     *)
@@ -166,10 +177,10 @@ CreateCrash ==
   /\ crashes < MaxCrashes /\ cphase # "Idle"
   /\ crashes' = crashes + 1
   /\ cphase' = "Idle"
-  /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, phase, seen, base, lost, window,
+  /\ UNCHANGED <<file, nextVer, basis, sawFor, outsideV, phase, seen, got, base, lost, window,
                  edits, outs, slot, clobbered, creates>>
 
-Next == Read \/ Check \/ Temp \/ Publish \/ OutsideEdit \/ Crash
+Next == (\E a \in Ag : Read(a) \/ Check(a) \/ Temp(a) \/ Publish(a)) \/ OutsideEdit \/ Crash
         \/ CreateStart \/ CreateLink \/ OutsideCreate \/ CreateCrash
 
 Spec == Init /\ [][Next]_vars
@@ -191,6 +202,10 @@ NoLostEdit == lost = {}
 (* agent version was computed from the version its recorded read saw.   *)
 SpliceOnSeen == \A v \in Vers : (v < nextVer /\ v \notin outsideV) =>
   basis[v] = sawFor[v]
+
+(* Per agent (#526): every agent version was computed from bytes that  *)
+(* agent itself read; a sibling's read never licenses another's edit.   *)
+OwnRead == \A v \in Vers : (v < nextVer /\ v \notin outsideV) => basis[v] # 0
 
 
 (* A create never leaves a torn file: the name holds nothing or a whole file. *)

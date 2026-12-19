@@ -14,6 +14,8 @@
 //! - `adopt_needs_base`: `adopt` applies only when the base is an ancestor
 //!   of the parent's tree now and no path touched changed since.
 //! - `adopt_once`: a child's result is applied at most once.
+//! - `taking_needs_all`: a result is applied only by the child's parent,
+//!   from a tree of its own, once the child ended (and `adopt`'s laws).
 //! - `write_needs_tree`: an agent writes in a shared tree only while it
 //!   holds that tree's write.
 
@@ -93,6 +95,39 @@ pub fn adopt(done: bool, base_ancestor: bool, clean: bool) -> Adopt {
         Adopt::Conflict
     } else {
         Adopt::Apply
+    }
+}
+
+/// What `adopt AGENT` comes to, before and after the Git facts are known.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Taking {
+    /// The child's result is the caller's to take: what the base and the
+    /// paths allow.
+    Take(Adopt),
+    /// The child is not the caller's: only a parent takes its child's work.
+    NotTheirs,
+    /// The child worked in the shared tree: it has no commit to take.
+    NoTree,
+    /// The child is still running: its tree is not its result yet.
+    Running,
+}
+
+/// Whether the caller may take a child's result. `theirs`: the caller is
+/// the child's parent; `own_tree`: the child had a tree of its own;
+/// `ended`: its turn ended and its tree was sealed as a commit; the rest are
+/// [`adopt`]'s.
+pub fn taking(
+    (theirs, own_tree, ended): (bool, bool, bool),
+    (done, base_ancestor, clean): (bool, bool, bool),
+) -> Taking {
+    if !theirs {
+        Taking::NotTheirs
+    } else if !own_tree {
+        Taking::NoTree
+    } else if !ended {
+        Taking::Running
+    } else {
+        Taking::Take(adopt(done, base_ancestor, clean))
     }
 }
 

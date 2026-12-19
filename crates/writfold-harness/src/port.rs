@@ -69,6 +69,17 @@ pub trait Policy {
 /// The tools a session has. A name outside it cannot be dispatched.
 pub trait Tools {
     fn find(&self, name: &str) -> Option<&dyn Tool>;
+
+    /// A child was given tree number `number` (#526): make it and root the
+    /// child's tools in it. A tree that cannot be made refuses the child's
+    /// calls with the reason.
+    fn grow(&self, _agent: AgentId, _number: u64) {}
+
+    /// The child's turn ended: seal its tree as a commit and say what it
+    /// came to, in one line (empty for nothing to say).
+    fn seal(&self, _agent: AgentId) -> String {
+        String::new()
+    }
 }
 
 /// The session journal (#470): every event the engine applied and, for

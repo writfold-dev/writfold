@@ -19,6 +19,7 @@ fn tree(name: &str) -> Result<PathBuf, String> {
 fn tool(name: &str) -> Result<Edit, String> {
     let tree = tree(name)?;
     Ok(Edit {
+        trees: Default::default(),
         kb: tree.clone(),
         tree,
         seen: Seen::default(),

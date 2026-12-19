@@ -230,6 +230,15 @@ mutants = ["fleet-adopt-moved-base", "fleet-adopt-twice"]
 [[claim]]
 crate = "writfold-core"
 file = "crates/writfold-core/src/native/fleet.rs"
+function = "taking"
+lean = "writfold_core.native.fleet.taking"
+theorems = ["Writfold.Core.Conform.fleet_taking_implements"]
+total = "Writfold.Core.Conform.fleet_taking_implements"
+mutants = ["fleet-taking-any-caller", "fleet-taking-running"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/fleet.rs"
 function = "writes"
 lean = "writfold_core.native.fleet.writes"
 theorems = ["Writfold.Core.Conform.fleet_writes_implements"]

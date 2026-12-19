@@ -7,6 +7,7 @@ use crate::{
     turn::Ended,
 };
 
+mod adopt;
 mod ask;
 mod askable;
 mod batch;

@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::fleet::Holder]
-    Source: 'crates/writfold-core/src/native/fleet.rs', lines 22:0-29:1
+    Source: 'crates/writfold-core/src/native/fleet.rs', lines 24:0-31:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.fleet.Holder where
@@ -30,7 +30,7 @@ inductive native.fleet.Holder where
 | Other : native.fleet.Holder
 
 /-- [writfold_core::native::fleet::Admit]
-    Source: 'crates/writfold-core/src/native/fleet.rs', lines 33:0-43:1
+    Source: 'crates/writfold-core/src/native/fleet.rs', lines 35:0-45:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.fleet.Admit where
@@ -40,7 +40,7 @@ inductive native.fleet.Admit where
 | Refuse : native.fleet.Admit
 
 /-- [writfold_core::native::fleet::Adopt]
-    Source: 'crates/writfold-core/src/native/fleet.rs', lines 73:0-81:1
+    Source: 'crates/writfold-core/src/native/fleet.rs', lines 75:0-83:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.fleet.Adopt where
@@ -48,5 +48,15 @@ inductive native.fleet.Adopt where
 | Again : native.fleet.Adopt
 | BaseMoved : native.fleet.Adopt
 | Conflict : native.fleet.Adopt
+
+/-- [writfold_core::native::fleet::Taking]
+    Source: 'crates/writfold-core/src/native/fleet.rs', lines 103:0-113:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.fleet.Taking where
+| Take : native.fleet.Adopt → native.fleet.Taking
+| NotTheirs : native.fleet.Taking
+| NoTree : native.fleet.Taking
+| Running : native.fleet.Taking
 
 end writfold_core

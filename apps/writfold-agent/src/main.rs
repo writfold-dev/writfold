@@ -30,6 +30,7 @@ mod surface;
 mod terminal;
 mod theme;
 mod tools;
+mod trees;
 
 use clap::Parser;
 use std::{

@@ -29,6 +29,13 @@ pub struct Permit {
 }
 
 impl Permit {
+    /// The permit for `call`: only the engine makes one, after a kernel
+    /// said the call may run.
+    pub(super) fn of(call: Call) -> Self {
+        let cleared = crate::standings::above_standing(&call);
+        Self { call, cleared }
+    }
+
     /// The call this permit runs.
     pub fn call(&self) -> &Call {
         &self.call
@@ -91,6 +98,8 @@ impl Engine {
                 address,
                 askable: grants,
                 finished: false,
+                sealing: None,
+                sealed: None,
                 hold: None,
                 parent,
                 turn: crate::turn::IDLE,
@@ -141,6 +150,7 @@ impl Engine {
             Kind::Spawn => self.spawn(&call, out),
             Kind::Mail => self.post(&call, out),
             Kind::Ask => self.question(&call, out),
+            Kind::Write if call.tool == "adopt" => self.adopt(&call, out),
             Kind::Read
             | Kind::Write
             | Kind::Shell
@@ -218,27 +228,45 @@ impl Engine {
             parent.grants = kept;
         }
         let (askable, given) = self.askable_for(call.agent, parent_held, &options.askable);
-        let (child, shown) = self.add_agent(&call.subject, Some((call.agent, call.id)), kid, held);
+        let (child, mut shown) =
+            self.add_agent(&call.subject, Some((call.agent, call.id)), kid, held);
         if let Some(state) = self.agents.get_mut(&child) {
             state.askable = askable;
         }
-        if let (Admit::Lend, Some(state)) = (admitted, self.agents.get_mut(&child)) {
-            state.tree = Tree::Shared;
-        }
-        if let (Admit::Own, Some(number), Some(state)) =
-            (admitted, tree, self.agents.get_mut(&child))
-        {
-            state.tree = Tree::Own(number);
-            self.last_tree = number;
-        }
-        if admitted == Admit::Lend {
-            self.writer = Some(child);
-        }
+        self.place(child, (admitted, tree), &mut shown);
         out.extend(shown);
         self.tell_parent(call, child, &given);
         let rows = profile.map(|profile| profile.rows).unwrap_or_default();
         self.start_rows(child, rows, out);
         self.prompt(child, options.task, out);
+    }
+
+    /// Where the child works: the shared tree it was lent, or a tree of its
+    /// own, which the edge is told to make (#526).
+    fn place(
+        &mut self,
+        child: AgentId,
+        (admitted, tree): (Admit, Option<u64>),
+        out: &mut Vec<Command>,
+    ) {
+        if admitted == Admit::Lend {
+            self.writer = Some(child);
+        }
+        let Some(state) = self.agents.get_mut(&child) else {
+            return;
+        };
+        match (admitted, tree) {
+            (Admit::Lend, _) => state.tree = Tree::Shared,
+            (Admit::Own, Some(number)) => {
+                state.tree = Tree::Own(number);
+                self.last_tree = number;
+                out.push(Command::Tree {
+                    agent: child,
+                    number,
+                });
+            }
+            _ => {}
+        }
     }
 
     /// The parent learns where its child can be reached, and what it may ask.

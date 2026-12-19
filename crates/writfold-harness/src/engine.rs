@@ -14,11 +14,12 @@ use crate::{
     id::{AgentId, CallId, Consult, RequestId},
     site::Site,
     tool::{Call, Outcome},
-    turn::{Input, Output, Phase, Turn},
+    turn::{Ended, Input, Output, Phase, Turn},
 };
 use std::collections::BTreeMap;
 use writfold_core::native::{batch::Batch, budget::Budget, fleet, grants::Grants};
 
+mod adopt;
 mod agents;
 mod ask;
 mod calls;
@@ -121,6 +122,12 @@ pub(crate) struct Agent {
     pub askable: Grants,
     /// A child whose turn has ended for good.
     pub finished: bool,
+    /// How its turn ended, while its own tree is being sealed (#526): its
+    /// report waits for [`Event::Sealed`].
+    pub sealing: Option<Ended>,
+    /// What sealing its own tree came to, once it did: a child with a tree
+    /// of its own can be adopted only after.
+    pub sealed: Option<String>,
     /// The next request, waiting for `mail-deliver`.
     pub hold: Option<Hold>,
     /// The parent agent and the spawn call this agent answers.
@@ -333,6 +340,7 @@ impl Engine {
             Event::OperatorMail { to, text } => self.operator_mail(to, text, &mut out),
             Event::Compact => self.compact(&mut out),
             Event::Cut { agent, cut } => self.cut_done(agent, cut, &mut out),
+            Event::Sealed { agent, note } => self.sealed(agent, note, &mut out),
             Event::Profiles(list) => {
                 self.profiles = list.into_iter().map(|p| (p.id.clone(), p)).collect()
             }

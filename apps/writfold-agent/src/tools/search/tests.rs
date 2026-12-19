@@ -52,6 +52,7 @@ fn run(tool: &Search, subject: &str, args: serde_json::Value) -> Outcome {
 #[test]
 fn matches_come_in_sorted_path_and_file_order_with_ignored_files_counted_not_read() -> TestResult {
     let tool = Search {
+        trees: Default::default(),
         tree: tree("basic")?,
     };
     let out = run(&tool, "TODO", serde_json::json!({}));
@@ -85,7 +86,10 @@ fn a_search_with_nothing_skipped_or_cut_is_complete_and_any_gap_makes_it_partial
     let root = tree("complete")?;
     std::fs::remove_dir_all(root.join("out")).map_err(|e| e.to_string())?;
     std::fs::remove_file(root.join("run.log")).map_err(|e| e.to_string())?;
-    let tool = Search { tree: root.clone() };
+    let tool = Search {
+        trees: Default::default(),
+        tree: root.clone(),
+    };
     let whole = run(&tool, "TODO", serde_json::json!({}));
     assert_eq!(whole.receipt.coverage, Coverage::Whole, "{}", whole.text);
     // A file that is not text is a counted gap.
@@ -103,7 +107,10 @@ fn a_search_with_nothing_skipped_or_cut_is_complete_and_any_gap_makes_it_partial
 
 #[test]
 fn a_cut_result_counts_what_it_left_and_ends_with_the_step_for_the_rest() -> TestResult {
-    let tool = Search { tree: tree("cut")? };
+    let tool = Search {
+        trees: Default::default(),
+        tree: tree("cut")?,
+    };
     let first = run(&tool, "TODO", serde_json::json!({"limit": 2}));
     assert!(
         first.text.contains("2 of 3 matches shown"),
@@ -121,6 +128,7 @@ fn a_cut_result_counts_what_it_left_and_ends_with_the_step_for_the_rest() -> Tes
 #[test]
 fn literal_regex_glob_and_paths_modes() -> TestResult {
     let tool = Search {
+        trees: Default::default(),
         tree: tree("modes")?,
     };
     // Literal: a regex metacharacter means itself.
@@ -177,6 +185,7 @@ fn search_budget() -> TestResult {
         return Ok(());
     };
     let tool = Search {
+        trees: Default::default(),
         tree: std::fs::canonicalize(dir).map_err(|e| e.to_string())?,
     };
     let mut times = Vec::new();
@@ -196,7 +205,10 @@ fn search_budget() -> TestResult {
 fn the_whole_file_precheck_never_changes_what_a_line_search_finds() -> TestResult {
     let root = tree("precheck")?;
     std::fs::write(root.join("crlf.txt"), "alpha\r\nbeta needle\r\n").map_err(|e| e.to_string())?;
-    let tool = Search { tree: root };
+    let tool = Search {
+        trees: Default::default(),
+        tree: root,
+    };
     let hit = run(&tool, "needle", serde_json::json!({"glob": "crlf.txt"}));
     assert!(
         hit.text.starts_with("crlf.txt#L2: beta needle\n"),

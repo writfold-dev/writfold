@@ -43,6 +43,19 @@ theorem fleet_adopt_implements (done baseAncestor clean : Bool) :
   unfold native.fleet.adopt Calculus.Fleet.adopt
   cases done <;> cases baseAncestor <;> cases clean <;> simp [WP.spec_ok, adoptOf]
 
+def takingOf : native.fleet.Taking → Calculus.Fleet.Taking
+  | .Take a => .take (adoptOf a)
+  | .NotTheirs => .notTheirs
+  | .NoTree => .noTree
+  | .Running => .running
+
+theorem fleet_taking_implements (theirs ownTree ended done baseAncestor clean : Bool) :
+    native.fleet.taking (theirs, ownTree, ended) (done, baseAncestor, clean) ⦃ r =>
+      takingOf r = Calculus.Fleet.taking theirs ownTree ended done baseAncestor clean ⦄ := by
+  unfold native.fleet.taking Calculus.Fleet.taking
+  cases theirs <;> cases ownTree <;> cases ended <;> cases done <;> cases baseAncestor <;>
+    cases clean <;> simp [WP.spec_ok, takingOf, Calculus.Fleet.adopt, native.fleet.adopt, adoptOf]
+
 theorem fleet_writes_implements (granted ownTree holdsShared : Bool) :
     native.fleet.writes granted ownTree holdsShared ⦃ r =>
       r = Calculus.Fleet.writes granted ownTree holdsShared ⦄ := by
