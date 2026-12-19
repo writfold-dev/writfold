@@ -2,6 +2,15 @@
 //! mail-deliver site at the request, and bounces.
 use super::children::{pass, spawned, wants};
 use super::{must, prompted};
+use writfold_core::native::budget::Budget;
+const ROOT: Budget = Budget {
+    fuel: 10,
+    granted: 10,
+    reserved: 0,
+    depth: 2,
+    live: 0,
+    open: true,
+};
 use crate::{
     bus::Sender,
     engine::Engine,
@@ -101,9 +110,9 @@ fn send(engine: &mut Engine, to: AgentId, text: &str) -> Vec<Command> {
 #[test]
 fn addresses_are_paths_and_a_second_agent_of_a_name_gets_a_number() {
     let (mut engine, _) = Engine::new();
-    let (first, _) = engine.add_agent("rev", Some((AgentId::MAIN, CallId(1))));
-    let (second, _) = engine.add_agent("rev", Some((AgentId::MAIN, CallId(2))));
-    let (under, _) = engine.add_agent("rev", Some((first, CallId(3))));
+    let (first, _) = engine.add_agent("rev", Some((AgentId::MAIN, CallId(1))), ROOT);
+    let (second, _) = engine.add_agent("rev", Some((AgentId::MAIN, CallId(2))), ROOT);
+    let (under, _) = engine.add_agent("rev", Some((first, CallId(3))), ROOT);
     let of = |agent: AgentId| engine.agents.get(&agent).map(|state| state.address.clone());
     assert_eq!(of(AgentId::MAIN).as_deref(), Some("main"));
     assert_eq!(of(first).as_deref(), Some("main/rev"));

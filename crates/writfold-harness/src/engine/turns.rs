@@ -4,23 +4,23 @@ use crate::{
     event::{Command, Released, View},
     id::{AgentId, CallId, Consult},
     site::{Site, Verdict},
-    tool::{Call, Kind, Outcome},
+    tool::{Call, Kind},
     turn::{Ended, Input, Output, Phase},
 };
-use writfold_core::guard::Decision;
+use writfold_core::{guard::Decision, native::budget};
 
 /// What a refusal is about, for its explanation.
 #[derive(Clone, Copy)]
-enum Refused {
-    /// A call refused before it ran.
-    Call(CallId),
+pub(super) enum Refused {
+    /// A call refused before it ran, at this position of its step.
+    Call(CallId, usize),
     /// The stop site: the turn continues with what is owed.
     Stop,
     Other,
 }
 
 /// The site that judges a call before it runs.
-fn gate(kind: Kind) -> Site {
+pub(super) fn gate(kind: Kind) -> Site {
     match kind {
         Kind::Skill => Site::SkillLoad,
         Kind::Spawn => Site::SubagentStart,
@@ -35,14 +35,14 @@ impl Engine {
     /// The site an agent's turn is waiting on, if any.
     pub(crate) fn waiting_site(&self, agent: AgentId) -> Option<Site> {
         let state = self.agents.get(&agent)?;
-        let kind = state.pending.as_ref().map(|call| call.kind);
         match state.turn.phase {
             Phase::Opening(_) => Some(Site::PromptSubmit),
-            Phase::Judging(..) => kind.map(gate),
-            Phase::Settling(..) if kind == Some(Kind::Spawn) => Some(Site::SubagentReturn),
-            Phase::Settling(..) => Some(Site::PostTool),
             Phase::Stopping(_) => Some(Site::Stop),
-            Phase::Idle | Phase::Model | Phase::Running(_) => None,
+            Phase::Idle
+            | Phase::Model
+            | Phase::Judging(..)
+            | Phase::Running(_)
+            | Phase::Settling(..) => None,
         }
     }
 
@@ -56,6 +56,11 @@ impl Engine {
         }));
         if let Some(state) = self.agents.get_mut(&agent) {
             state.prompt = Some(text);
+            if state.parent.is_none() {
+                // Each operator prompt starts the main agent's allowance
+                // again; a child's was granted at its spawn.
+                state.budget = budget::root(super::ROOT_FUEL, budget::DEFAULT_DEPTH);
+            }
         }
         let wait = self.fresh();
         self.advance(agent, Input::Prompt(wait), out);
@@ -75,6 +80,9 @@ impl Engine {
         if self.mail_verdict(agent, site, consult, &verdict, out) {
             return;
         }
+        if self.verdict_call(agent, site, consult, call, &verdict, out) {
+            return;
+        }
         if self.waiting_site(agent) != Some(site) {
             return;
         }
@@ -87,17 +95,6 @@ impl Engine {
         let passed = verdict.decision == Decision::Pass;
         let (input, refused) = match state.turn.phase {
             Phase::Opening(wait) => (Input::Prompted(wait, verdict.decision), Refused::Other),
-            Phase::Judging(id, wait) if call == Some(id) => {
-                (Input::Judged(wait, verdict.decision), Refused::Call(id))
-            }
-            Phase::Settling(id, _) if call == Some(id) && passed => {
-                if let Some(outcome) = state.outcome.as_mut() {
-                    outcome.receipt.record = verdict.record.clone();
-                }
-                (Input::Recorded(id), Refused::Other)
-            }
-            // A result that could not be recorded is withheld.
-            Phase::Settling(id, wait) if call == Some(id) => (Input::Expired(wait), Refused::Other),
             Phase::Stopping(wait) => (Input::StopJudged(wait, verdict.decision), Refused::Stop),
             Phase::Idle
             | Phase::Model
@@ -110,6 +107,18 @@ impl Engine {
         if let (true, Phase::Opening(_), Some(text)) = (passed, state.turn.phase, asked) {
             state.released.push(Released::Prompt { text });
         }
+        self.inject(agent, &verdict, out);
+        if !passed {
+            self.explain(agent, site, refused, verdict, out);
+        }
+        self.advance(agent, input, out);
+    }
+
+    /// What a site says to put before the model.
+    pub(super) fn inject(&mut self, agent: AgentId, verdict: &Verdict, out: &mut Vec<Command>) {
+        let Some(state) = self.agents.get_mut(&agent) else {
+            return;
+        };
         for row in &verdict.injected {
             state.released.push(Released::Note {
                 source: row.source.clone(),
@@ -121,14 +130,10 @@ impl Engine {
                 text: row.text.clone(),
             }));
         }
-        if !passed {
-            self.explain(agent, site, refused, verdict, out);
-        }
-        self.advance(agent, input, out);
     }
 
     /// Tell the model and the operator why, and what would meet it.
-    fn explain(
+    pub(super) fn explain(
         &mut self,
         agent: AgentId,
         site: Site,
@@ -139,20 +144,16 @@ impl Engine {
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
-        let head = match refused {
-            Refused::Call(_) => {
-                (state.pending.as_ref()).map(|call| (call.tool.clone(), call.subject.clone()))
-            }
-            _ => None,
-        };
-        let call = match refused {
-            Refused::Call(id) => {
-                state.released.push(Released::Refusal {
-                    call: id,
-                    reason: verdict.reason.clone(),
-                    fix: verdict.fix.clone(),
-                });
-                Some(id)
+        let (call, head) = match refused {
+            Refused::Call(id, pos) => {
+                // The model reads it as the call's result, in call order.
+                let held = state.calls.get_mut(pos);
+                if let Some(held) = held {
+                    held.refusal = Some((verdict.reason.clone(), verdict.fix.clone()));
+                }
+                let head = (state.calls.get(pos))
+                    .map(|held| (held.call.tool.clone(), held.call.subject.clone()));
+                (Some(id), head)
             }
             Refused::Stop => {
                 let fix = verdict.fix.as_deref().unwrap_or("nothing named");
@@ -160,9 +161,9 @@ impl Engine {
                     source: site.name().to_owned(),
                     text: format!("{}; next: {fix}", verdict.reason),
                 });
-                None
+                (None, None)
             }
-            Refused::Other => None,
+            Refused::Other => (None, None),
         };
         out.push(Command::Show(View::Refused {
             agent,
@@ -175,76 +176,50 @@ impl Engine {
         }));
     }
 
-    pub(crate) fn returned(&mut self, call: CallId, outcome: Outcome, out: &mut Vec<Command>) {
-        let owner = self
-            .agents
-            .iter()
-            .find(|(_, state)| state.turn.phase == Phase::Running(call))
-            .map(|(id, _)| *id);
-        let Some(agent) = owner else {
-            // A late result (after an interrupt) is history, never released.
-            let agent = self.owners.get(&call).copied().unwrap_or(AgentId::MAIN);
-            out.push(Command::Show(View::Notice {
-                agent,
-                text: format!("a late result of call {} was kept and not released", call.0),
-            }));
-            return;
-        };
-        if let Some(state) = self.agents.get_mut(&agent) {
-            state.outcome = Some(outcome);
-        }
-        let wait = self.fresh();
-        self.advance(agent, Input::Returned(call, wait), out);
-    }
-
-    /// Carry out one answer of the turn's step.
+    /// Carry out one answer of the turn's step. A turn that is not in a
+    /// call has only these: judge the prompt or the stop, ask the model, end.
     pub(crate) fn carry_out(&mut self, agent: AgentId, output: Output, out: &mut Vec<Command>) {
         match output {
             Output::Reject => {}
-            Output::JudgePrompt(wait)
-            | Output::Judge(_, wait)
-            | Output::Record(_, wait)
-            | Output::JudgeStop(wait) => {
+            Output::JudgePrompt(wait) | Output::JudgeStop(wait) => {
                 if let Some(site) = self.waiting_site(agent) {
-                    self.consult(agent, site, wait, out);
+                    self.consult(agent, None, site, wait, out);
                 }
             }
-            Output::AskOperator(call, _) => out.push(Command::Show(View::Notice {
-                agent,
-                text: format!("call {} waits for the operator's answer", call.0),
-            })),
-            Output::Dispatch(_) => self.dispatch(agent, out),
-            Output::Release(_) => self.release(agent, out),
-            Output::Request | Output::Refuse(_) | Output::Continue => self.request(agent, out),
+            Output::Request | Output::Continue => self.request(agent, out),
             Output::End(how) => self.ended(agent, how, out),
+            // A call's answers belong to its batch position, never the turn.
+            Output::Judge(..)
+            | Output::Record(..)
+            | Output::AskOperator(..)
+            | Output::Dispatch(_)
+            | Output::Release(_)
+            | Output::Refuse(_) => {}
         }
-    }
-
-    fn release(&mut self, agent: AgentId, out: &mut Vec<Command>) {
-        let Some(state) = self.agents.get_mut(&agent) else {
-            return;
-        };
-        if let (Some(call), Some(outcome)) = (state.pending.take(), state.outcome.take()) {
-            out.push(Command::Show(View::CallFinished {
-                call: call.id,
-                status: outcome.status,
-                trailer: outcome.trailer(),
-            }));
-            state.released.push(Released::Result {
-                call: call.id,
-                outcome,
-            });
-        }
-        self.request(agent, out);
     }
 
     /// Send the agent's next model request with everything released to it.
     pub(crate) fn request(&mut self, agent: AgentId, out: &mut Vec<Command>) {
+        // A request spends one of the agent's requests; with none left
+        // the turn ends (`spent_never_requests`, #525).
+        let Some(state) = self.agents.get_mut(&agent) else {
+            return;
+        };
+        let (left, may) = budget::spend(state.budget);
+        state.budget = left;
+        if !may {
+            state.spent = true;
+            out.push(Command::Show(View::Notice {
+                agent,
+                text: "out of model requests: the turn ends".to_owned(),
+            }));
+            self.interrupt(agent, out);
+            return;
+        }
         let mail = self.mail.take(agent);
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
-        state.pending = None;
         let released = std::mem::take(&mut state.released);
         if mail.is_empty() {
             out.push(Command::Request { agent, released });
@@ -254,22 +229,33 @@ impl Engine {
         }
     }
 
-    fn ended(&mut self, agent: AgentId, how: Ended, out: &mut Vec<Command>) {
+    pub(super) fn ended(&mut self, agent: AgentId, how: Ended, out: &mut Vec<Command>) {
         out.push(Command::Show(View::TurnEnded { agent, how }));
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
-        state.pending = None;
-        state.outcome = None;
+        state.calls.clear();
         let said = std::mem::take(&mut state.last_text);
         let stopped = std::mem::take(&mut state.stopped);
         let report = match how {
+            Ended::Interrupted if std::mem::take(&mut state.spent) => {
+                format!("out of model requests; its text so far: {said}")
+            }
             Ended::Interrupted => stopped_report(&stopped, &said),
             _ => said,
         };
         let parent = state.parent;
         state.finished = parent.is_some();
-        if parent.is_some() {
+        let kid = state.budget;
+        if let Some((parent_id, _)) = parent {
+            // Its unspent requests go back to its parent, once.
+            if let Some(held) = self.agents.get_mut(&parent_id) {
+                let (back, closed, _) = budget::refund(held.budget, kid);
+                held.budget = back;
+                if let Some(own) = self.agents.get_mut(&agent) {
+                    own.budget = closed;
+                }
+            }
             self.close_box(agent, out);
         }
         if how == Ended::Interrupted {
