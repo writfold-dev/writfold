@@ -1,7 +1,7 @@
 //! The terminal's mode, owned: raw mode, bracketed paste and a hidden
 //! cursor while the session runs, all given back when [`Terminal`] is
 //! dropped, when it is left, or when any thread panics.
-use crate::inline::{HIDE_CURSOR, SHOW_CURSOR};
+use crate::cursor::{HIDE_CURSOR, SHOW_CURSOR};
 use crossterm::terminal;
 use std::io::{self, Write};
 use std::sync::atomic::{AtomicBool, Ordering};

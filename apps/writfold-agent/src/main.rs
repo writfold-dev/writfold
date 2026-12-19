@@ -5,6 +5,7 @@
 #![forbid(unsafe_code)]
 mod cancels;
 mod core_policy;
+mod cursor;
 mod demo;
 mod digest;
 mod edge;
