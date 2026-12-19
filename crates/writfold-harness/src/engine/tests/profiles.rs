@@ -17,6 +17,7 @@ fn profile(id: &str, effects: &[&str], fuel: Option<u64>, own: bool) -> Profile 
         asks: grants_named(effects.iter().copied()).unwrap_or(none),
         fuel,
         own,
+        askable: None,
         rows: vec![(format!("agent:{id}"), format!("You are the {id}."))],
     }
 }
@@ -158,4 +159,55 @@ fn a_profiles_skills_are_told_to_the_host_as_the_childs_own_loads() {
         })
         .collect();
     assert_eq!(loads, [(kids[0], "verify-claims")], "{shown:?}");
+}
+
+/// A profile naming what its child may ask the operator for (#552).
+fn asking(id: &str, effects: &[&str]) -> Profile {
+    let mut declared = profile(id, &["read", "ask"], None, false);
+    declared.askable = grants_named(effects.iter().copied());
+    declared
+}
+
+fn askable_of(engine: &mut Engine, args: &str) -> Vec<&'static str> {
+    let (shown, kids) = spawned_with(engine, "asker", args);
+    assert!(!kids.is_empty(), "{args}: {shown:?}");
+    crate::profile::effect_names(engine.agents[&kids[0]].askable)
+}
+
+#[test]
+fn a_profiles_askable_is_the_childs_met_with_what_the_parent_may_ask() {
+    let mut engine = started();
+    engine.step(Event::Profiles(vec![asking(
+        "asker",
+        &["network", "shell"],
+    )]));
+    assert_eq!(askable_of(&mut engine, "go"), ["shell", "network"]);
+    let mut engine = started();
+    engine.step(Event::Profiles(vec![asking(
+        "asker",
+        &["network", "shell"],
+    )]));
+    if let Some(main) = engine.agents.get_mut(&AgentId::MAIN) {
+        main.askable = grants_named(["network", "write"]).unwrap_or(main.askable);
+    }
+    assert_eq!(askable_of(&mut engine, "go"), ["network"]);
+}
+
+#[test]
+fn a_spawn_can_only_narrow_what_its_profile_allows() {
+    let fresh = || {
+        let mut engine = started();
+        engine.step(Event::Profiles(vec![asking(
+            "asker",
+            &["network", "shell"],
+        )]));
+        engine
+    };
+    let narrowed = r#"{"task":"go","askable":["network","write"]}"#;
+    assert_eq!(askable_of(&mut fresh(), narrowed), ["network"]);
+    let widened = r#"{"task":"go","askable":["mail"]}"#;
+    assert!(
+        askable_of(&mut fresh(), widened).is_empty(),
+        "a spawn widened its profile"
+    );
 }

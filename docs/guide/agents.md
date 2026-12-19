@@ -86,7 +86,7 @@ Review only the change you are given. Do not edit files.
 
 `packet` is `none` (the default) or `required`. `model` is recorded and exported. Nothing judges the name by itself, but it is part of the closure digest, so editing it makes an earlier report read `closure-moved`.
 
-Two optional keys say how the native harness spawns the profile ([#531](https://github.com/writfold-dev/writfold/issues/531)): `fuel` (a whole number of model requests, 1 to 10000; the default is 20) and `tree` (`"shared"` or `"own"`). They enter the closure digest only when written, so a profile without them keeps the digest it had, and no schema name changes.
+Optional keys say how the native harness spawns the profile ([#531](https://github.com/writfold-dev/writfold/issues/531)): `fuel` (a whole number of model requests, 1 to 10000; the default is 20) and `tree` (`"shared"` or `"own"`). They enter the closure digest only when written, so a profile without them keeps the digest it had, and no schema name changes. A third, `askable` (a list of effect names such as `"network"`, each once), says what the profile's child may ask the operator for ([#552](https://github.com/writfold-dev/writfold/issues/552)): the native harness meets it with what the parent may ask for, and the spawn call's own `askable` can only narrow it further; with no key, the spawn's list alone stands. `askable = []` names nothing and is not the same as leaving it out. The effects are counted in the digest as a set.
 
 ### Needs: gates that must be met when a worker is set up
 

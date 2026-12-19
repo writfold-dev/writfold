@@ -178,6 +178,7 @@ fn session_events() -> Vec<Event> {
             ),
             fuel: Some(8),
             own: true,
+            askable: writfold_harness::profile::grants_named(["network"]),
             rows: vec![("agent:reviewer".into(), "Review only.\n\"quoted\"".into())],
         }]),
         Event::SessionStart,

@@ -20,7 +20,7 @@ const SKILL_KEYS: [&str; 8] = [
     "instructions",
     "instructions_file",
 ];
-const AGENT_KEYS: [&str; 12] = [
+const AGENT_KEYS: [&str; 13] = [
     "schema",
     "id",
     "description",
@@ -31,11 +31,18 @@ const AGENT_KEYS: [&str; 12] = [
     "needs",
     "fuel",
     "tree",
+    "askable",
     "instructions",
     "instructions_file",
 ];
 /// `tree`'s values (#531).
 pub const TREES: [&str; 2] = ["shared", "own"];
+/// The effects an agent may be asked to name in `askable` (#552), the
+/// harness's effect names; a test in the agent crate keeps them equal.
+pub const EFFECTS: [&str; 13] = [
+    "read", "write", "shell", "network", "kb", "gate", "plan", "skill", "spawn", "mail", "deliver",
+    "publish", "ask",
+];
 /// `packet`'s values; `none` is the default.
 pub const PACKETS: [&str; 2] = ["none", "required"];
 
@@ -101,11 +108,20 @@ fn listed(
     ok: &dyn Fn(&str) -> bool,
     word: &str,
 ) -> Option<Vec<String>> {
-    let items = match c.list(key) {
-        Field::Absent => return Some(Vec::new()),
-        Field::Bad => return None,
-        Field::Got(v) => v.value,
-    };
+    match c.list(key) {
+        Field::Absent => Some(Vec::new()),
+        Field::Bad => None,
+        Field::Got(v) => each(c, key, v.value, ok, word),
+    }
+}
+
+fn each(
+    c: &mut Check<'_>,
+    key: &str,
+    items: Vec<Spanned<Text>>,
+    ok: &dyn Fn(&str) -> bool,
+    word: &str,
+) -> Option<Vec<String>> {
     let mut out: Vec<String> = Vec::new();
     for item in items {
         if !ok(item.str()) {
@@ -185,6 +201,17 @@ fn fuel(c: &mut Check<'_>) -> Option<Option<u64>> {
     }
 }
 
+/// `askable`: the effects the profile's child may ask the operator for
+/// (#552), each a known effect once; absent says nothing, so the spawn's
+/// own list stands. The parent's own set still narrows it.
+fn askable(c: &mut Check<'_>) -> Option<Option<Vec<String>>> {
+    match c.list("askable") {
+        Field::Absent => Some(None),
+        Field::Bad => None,
+        Field::Got(v) => each(c, "askable", v.value, &|e| EFFECTS.contains(&e), "effect").map(Some),
+    }
+}
+
 /// `tree`: `shared` (the session's) or `own` (#531).
 fn tree(c: &mut Check<'_>) -> Option<Option<String>> {
     match c.text("tree") {
@@ -248,7 +275,7 @@ pub fn check(
         DefKind::Tool => Some(Vec::new()),
         DefKind::Skill | DefKind::Agent => needs(&mut c),
     };
-    let (mut budget, mut place) = (Some(None), Some(None));
+    let (mut budget, mut place, mut asks) = (Some(None), Some(None), Some(None));
     let (tools, skills, plan, packet, model, instructions) = match kind {
         DefKind::Tool => (
             Some(Vec::new()),
@@ -277,6 +304,7 @@ pub fn check(
             let model = optional(&mut c, "model");
             budget = fuel(&mut c);
             place = tree(&mut c);
+            asks = askable(&mut c);
             (
                 tools,
                 skills,
@@ -301,6 +329,7 @@ pub fn check(
             needs: wants?,
             fuel: budget?,
             tree: place?,
+            askable: asks?,
             instructions: instructions?,
             shown: shown.to_owned(),
             top: top.to_path_buf(),

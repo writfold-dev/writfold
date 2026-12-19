@@ -76,3 +76,40 @@ fn a_bad_fuel_or_tree_is_a_lint_error_at_its_value() -> TestResult {
     assert_eq!(lint(&w)?, 0, "good values were refused");
     Ok(())
 }
+
+#[test]
+fn askable_joins_the_digest_only_when_written_and_in_any_order() -> TestResult {
+    let w = setup()?;
+    let plain = digest(&w)?;
+    with(&w, "askable = [\"network\", \"shell\"]")?;
+    let asked = digest(&w)?;
+    assert_ne!(asked, plain);
+    with(&w, "askable = [\"shell\", \"network\"]")?;
+    assert_eq!(digest(&w)?, asked, "the order of a set is not part of it");
+    with(&w, "askable = []")?;
+    let none = digest(&w)?;
+    assert_ne!(none, plain, "naming nothing is not saying nothing");
+    assert_ne!(none, asked);
+    with(&w, "askable = [\"network\"]")?;
+    assert_ne!(digest(&w)?, asked);
+    put(&w, ".writfold/agents/reviewer.toml", AGENT)?;
+    assert_eq!(digest(&w)?, plain);
+    Ok(())
+}
+
+#[test]
+fn a_bad_askable_is_a_lint_error_at_its_value() -> TestResult {
+    let w = setup()?;
+    for bad in [
+        "askable = \"network\"",
+        "askable = [\"teleport\"]",
+        "askable = [\"network\", \"network\"]",
+        "askable = [1]",
+    ] {
+        with(&w, bad)?;
+        assert_ne!(lint(&w)?, 0, "{bad} was accepted");
+    }
+    with(&w, "askable = [\"network\", \"write\"]")?;
+    assert_eq!(lint(&w)?, 0, "good values were refused");
+    Ok(())
+}
