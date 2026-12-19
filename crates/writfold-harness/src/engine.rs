@@ -20,6 +20,7 @@ use std::collections::BTreeMap;
 use writfold_core::native::{
     batch::Batch,
     budget::{self, Budget},
+    fleet,
     grants::Grants,
 };
 
@@ -29,6 +30,7 @@ mod compact;
 mod effect;
 mod mail;
 mod session;
+mod spawn_args;
 pub use session::reason as ended_word;
 
 pub use agents::Permit;
@@ -66,6 +68,22 @@ pub const ROOT_GRANTS: Grants = Grants {
     publish: true,
 };
 
+/// What an agent that does not exist holds: nothing.
+pub(crate) const NO_GRANTS: Grants = Grants {
+    read: false,
+    write: false,
+    shell: false,
+    network: false,
+    kb: false,
+    gate: false,
+    plan: false,
+    skill: false,
+    spawn: false,
+    mail: false,
+    deliver: false,
+    publish: false,
+};
+
 /// What a spawn asks for when it names nothing else: everything but the
 /// plan, which stays with the root (`one_plan_writer`, #478).
 pub const CHILD_ASKS: Grants = Grants {
@@ -90,6 +108,16 @@ pub(crate) struct Slot {
     pub answer: Option<Result<(), String>>,
 }
 
+/// The work tree an agent works in.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Tree {
+    /// The session's own, which one live agent at a time may write
+    /// ([`writfold_core::native::fleet`]).
+    Shared,
+    /// A tree of its own, numbered by `fleet::fresh`.
+    Own(u64),
+}
+
 /// One agent's state.
 #[derive(Debug)]
 pub(crate) struct Agent {
@@ -111,6 +139,8 @@ pub(crate) struct Agent {
     /// The effects it may have: its spawn's ask, met with its parent's
     /// ([`writfold_core::native::grants`]).
     pub grants: Grants,
+    /// The work tree it writes in: the session's, or one of its own (#526).
+    pub tree: Tree,
     /// The turn was ended for want of requests.
     pub spent: bool,
     /// What the next model request will carry.
@@ -166,6 +196,13 @@ pub struct Engine {
     pub(crate) sends: BTreeMap<Consult, (AgentId, String, u64)>,
     /// Views queued by a step that returns a result.
     pub(crate) shown: Vec<View>,
+    /// Who holds write on the shared tree (the main agent to begin with).
+    pub(crate) writer: Option<AgentId>,
+    /// The last tree number issued.
+    pub(crate) last_tree: u64,
+    /// Whether the host can give a child a tree of its own. Until it can,
+    /// a spawn that asks for one is refused, never run in the shared tree.
+    pub(crate) own_trees: bool,
 }
 
 impl Engine {
@@ -173,8 +210,32 @@ impl Engine {
     pub fn new() -> (Self, Vec<Command>) {
         let mut engine = Engine::default();
         let root = budget::root(ROOT_FUEL, budget::DEFAULT_DEPTH);
-        let (_, commands) = engine.add_agent("main", None, root, ROOT_GRANTS);
+        let (main, commands) = engine.add_agent("main", None, root, ROOT_GRANTS);
+        engine.writer = Some(main);
         (engine, commands)
+    }
+
+    /// Say that the host can give a child a tree of its own (#526).
+    pub fn with_own_trees(mut self) -> Self {
+        self.own_trees = true;
+        self
+    }
+
+    /// The tree an agent works in.
+    pub fn tree_of(&self, agent: AgentId) -> Option<Tree> {
+        self.agents.get(&agent).map(|state| state.tree)
+    }
+
+    /// Whether an agent may write now: granted, and in the shared tree
+    /// only while it holds that tree's write (`fleet::writes`).
+    pub fn may_write(&self, agent: AgentId) -> bool {
+        self.agents.get(&agent).is_some_and(|state| {
+            fleet::writes(
+                state.grants.write,
+                state.tree != Tree::Shared,
+                self.writer == Some(agent),
+            )
+        })
     }
 
     /// How many events were applied: the session's logical clock.

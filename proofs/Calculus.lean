@@ -31,6 +31,7 @@ import Calculus.Checkpoint
 import Calculus.KindScope
 -- Effect kernels (#455, #456, #468, #478)
 import Calculus.Splice
+import Calculus.Fleet
 import Calculus.Grants
 import Calculus.Mail
 import Calculus.Run

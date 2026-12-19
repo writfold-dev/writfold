@@ -1,5 +1,9 @@
 //! What a call does, for the grants (#478).
-use crate::tool::{Call, Kind};
+use super::Engine;
+use crate::{
+    id::AgentId,
+    tool::{Call, Kind},
+};
 use writfold_core::native::grants::{self, Class, Effect, Verb};
 
 /// What a call does, for the grants: its kind's effect and, for `kb`, its
@@ -22,4 +26,19 @@ pub(super) fn of(call: &Call) -> Effect {
         _ => Verb::Read,
     };
     grants::effect_of(class, verb)
+}
+
+impl Engine {
+    /// What `agent` holds for a call of `effect`: its grants, with write
+    /// held only while its tree allows it (`fleet::writes`, #526).
+    pub(super) fn held_for(&self, agent: AgentId, effect: Effect) -> grants::Grants {
+        let mut held = self
+            .agents
+            .get(&agent)
+            .map_or(super::NO_GRANTS, |state| state.grants);
+        if effect == Effect::Write {
+            held.write = self.may_write(agent);
+        }
+        held
+    }
 }

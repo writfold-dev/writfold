@@ -42,6 +42,7 @@ fn read_it(edit: &Edit, id: u64) -> TestResult {
     let bytes = std::fs::read(&file).map_err(|e| e.to_string())?;
     edit.seen.returned(
         CallId(id),
+        AgentId::MAIN,
         &file,
         digest(&bytes),
         bytes.len(),
@@ -65,8 +66,14 @@ fn read_lines(edit: &Edit, id: u64, first: usize, last: usize) -> TestResult {
         )
         .collect();
     let (begin, end) = (starts[first - 1], starts[last]);
-    edit.seen
-        .returned(CallId(id), &file, digest(&bytes), bytes.len(), begin..end);
+    edit.seen.returned(
+        CallId(id),
+        AgentId::MAIN,
+        &file,
+        digest(&bytes),
+        bytes.len(),
+        begin..end,
+    );
     edit.seen.recorded(CallId(id));
     Ok(())
 }
@@ -156,6 +163,7 @@ fn a_reserved_place_is_never_edited_even_after_a_recorded_read() -> TestResult {
         std::fs::write(&file, text).map_err(|e| e.to_string())?;
         edit.seen.returned(
             CallId(1),
+            AgentId::MAIN,
             &file,
             digest(text.as_bytes()),
             text.len(),

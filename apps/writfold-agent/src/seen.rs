@@ -12,7 +12,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use writfold_harness::id::CallId;
+use writfold_harness::id::{AgentId, CallId};
 
 /// The SHA-256 of a file's bytes.
 pub fn digest(bytes: &[u8]) -> Vec<u8> {
@@ -23,6 +23,7 @@ pub fn digest(bytes: &[u8]) -> Vec<u8> {
 /// the bytes the read returned.
 #[derive(Debug)]
 struct Returned {
+    agent: AgentId,
     file: PathBuf,
     digest: Vec<u8>,
     size: usize,
@@ -42,8 +43,9 @@ pub struct Known {
 struct State {
     /// Reads that returned and are not recorded yet.
     pending: BTreeMap<CallId, Returned>,
-    /// What each file's recorded reads and this session's writes cover.
-    read: BTreeMap<PathBuf, Known>,
+    /// What each agent's recorded reads and its own writes cover, per
+    /// file: a sibling's read never licenses another agent's edit (#526).
+    read: BTreeMap<(AgentId, PathBuf), Known>,
     /// How many writes this session made to each file.
     generation: BTreeMap<PathBuf, u64>,
 }
@@ -57,6 +59,7 @@ impl Seen {
     pub fn returned(
         &self,
         call: CallId,
+        agent: AgentId,
         file: &Path,
         digest: Vec<u8>,
         size: usize,
@@ -67,6 +70,7 @@ impl Seen {
             state.pending.insert(
                 call,
                 Returned {
+                    agent,
                     file,
                     digest,
                     size,
@@ -88,11 +92,12 @@ impl Seen {
             return;
         };
         let generation = state.generation.get(&read.file).copied().unwrap_or(0);
+        let key = (read.agent, read.file.clone());
         let same = state
             .read
-            .get(&read.file)
+            .get(&key)
             .is_some_and(|known| known.digest == read.digest && known.generation == generation);
-        let mut flags = match state.read.get(&read.file) {
+        let mut flags = match state.read.get(&key) {
             Some(known) if same => known.flags.clone(),
             _ => vec![0; read.size],
         };
@@ -100,7 +105,7 @@ impl Seen {
             span.fill(1);
         }
         state.read.insert(
-            read.file,
+            key,
             Known {
                 digest: read.digest,
                 generation,
@@ -121,8 +126,13 @@ impl Seen {
 
     /// What the last recorded read of `file`, and this session's writes
     /// since, cover.
-    pub fn read(&self, file: &Path) -> Option<Known> {
-        self.0.try_borrow().ok()?.read.get(file).cloned()
+    pub fn read(&self, agent: AgentId, file: &Path) -> Option<Known> {
+        self.0
+            .try_borrow()
+            .ok()?
+            .read
+            .get(&(agent, file.to_path_buf()))
+            .cloned()
     }
 
     /// The present write generation of `file`.
@@ -155,7 +165,7 @@ impl Seen {
     /// This session wrote `file`, leaving it at `digest`. The model knows
     /// the result: what it had seen, with its own change applied (`flags`
     /// are the kernel's, or every byte for a file it created).
-    pub fn wrote(&self, file: &Path, digest: Vec<u8>, flags: Vec<u8>) {
+    pub fn wrote(&self, agent: AgentId, file: &Path, digest: Vec<u8>, flags: Vec<u8>) {
         if let Ok(mut state) = self.0.try_borrow_mut() {
             let next = state
                 .generation
@@ -165,7 +175,7 @@ impl Seen {
                 .saturating_add(1);
             state.generation.insert(file.to_path_buf(), next);
             state.read.insert(
-                file.to_path_buf(),
+                (agent, file.to_path_buf()),
                 Known {
                     digest,
                     generation: next,
@@ -184,33 +194,53 @@ mod tests {
     fn a_read_counts_once_recorded_a_partial_read_adds_up_and_a_write_moves_the_generation() {
         let seen = Seen::default();
         let file = Path::new("/w/a.rs");
-        seen.returned(CallId(1), file, digest(b"a\nb\nc\n"), 6, 0..2);
-        assert!(seen.read(file).is_none());
+        seen.returned(CallId(1), AgentId(0), file, digest(b"a\nb\nc\n"), 6, 0..2);
+        assert!(seen.read(AgentId(0), file).is_none());
         seen.recorded(CallId(1));
-        let known = seen.read(file).map(|k| (k.digest, k.generation, k.flags));
+        let known = seen
+            .read(AgentId(0), file)
+            .map(|k| (k.digest, k.generation, k.flags));
         assert_eq!(
             known,
             Some((digest(b"a\nb\nc\n"), 0, vec![1, 1, 0, 0, 0, 0]))
         );
         // Another part of the same bytes adds to it.
-        seen.returned(CallId(2), file, digest(b"a\nb\nc\n"), 6, 4..6);
+        seen.returned(CallId(2), AgentId(0), file, digest(b"a\nb\nc\n"), 6, 4..6);
         seen.recorded(CallId(2));
         assert_eq!(
-            seen.read(file).map(|k| k.flags),
+            seen.read(AgentId(0), file).map(|k| k.flags),
             Some(vec![1, 1, 0, 0, 1, 1])
         );
         // A read of other bytes replaces what was seen.
-        seen.returned(CallId(3), file, digest(b"x\n"), 2, 0..1);
+        seen.returned(CallId(3), AgentId(0), file, digest(b"x\n"), 2, 0..1);
         seen.recorded(CallId(3));
-        assert_eq!(seen.read(file).map(|k| k.flags), Some(vec![1, 0]));
-        seen.wrote(file, digest(b"b"), vec![1]);
+        assert_eq!(
+            seen.read(AgentId(0), file).map(|k| k.flags),
+            Some(vec![1, 0])
+        );
+        seen.wrote(AgentId(0), file, digest(b"b"), vec![1]);
         assert_eq!(seen.generation(file), 1);
         assert_eq!(
-            seen.read(file).map(|k| (k.digest, k.generation)),
+            seen.read(AgentId(0), file)
+                .map(|k| (k.digest, k.generation)),
             Some((digest(b"b"), 1))
         );
         // A read recorded twice does not come back.
         seen.recorded(CallId(1));
-        assert_eq!(seen.read(file).map(|k| k.generation), Some(1));
+        assert_eq!(seen.read(AgentId(0), file).map(|k| k.generation), Some(1));
+    }
+
+    #[test]
+    fn a_siblings_read_never_licenses_another_agents_edit() {
+        let seen = Seen::default();
+        let file = Path::new("/w/a.rs");
+        seen.returned(CallId(1), AgentId(1), file, digest(b"a\n"), 2, 0..2);
+        seen.recorded(CallId(1));
+        assert!(seen.read(AgentId(1), file).is_some());
+        assert!(seen.read(AgentId(2), file).is_none());
+        // A write by the other agent moves the file's generation for both.
+        seen.wrote(AgentId(2), file, digest(b"b\n"), vec![1, 1]);
+        assert_eq!(seen.read(AgentId(1), file).map(|k| k.generation), Some(0));
+        assert_eq!(seen.generation(file), 1);
     }
 }

@@ -496,6 +496,48 @@ laws = [
 ]
 
 [[link]]
+function = "native.fleet.admit"
+implements = "Calculus.Fleet.admit"
+theorem = "Writfold.Core.Conform.fleet_admit_implements"
+laws = [
+  "Calculus.Fleet.one_writer", "Calculus.Fleet.shared_taken_refuses",
+  "Calculus.Fleet.own_needs_ask_and_may",
+]
+
+[[link]]
+function = "native.fleet.fresh"
+implements = "Calculus.Fleet.fresh"
+theorem = "Writfold.Core.Conform.fleet_fresh_implements"
+laws = ["Calculus.Fleet.own_tree_is_fresh"]
+
+[[link]]
+function = "native.fleet.adopt"
+implements = "Calculus.Fleet.adopt"
+theorem = "Writfold.Core.Conform.fleet_adopt_implements"
+laws = [
+  "Calculus.Fleet.adopt_needs_base", "Calculus.Fleet.adopt_once",
+  "Calculus.Fleet.adopt_refusal_is_not_apply",
+]
+
+[[link]]
+function = "native.fleet.writes"
+implements = "Calculus.Fleet.writes"
+theorem = "Writfold.Core.Conform.fleet_writes_implements"
+laws = ["Calculus.Fleet.write_needs_tree"]
+
+[[local]]
+type = "native.fleet.Holder"
+why = "who holds the shared tree's write, the harness's bookkeeping and not a KB word; holderOf is onto"
+
+[[local]]
+type = "native.fleet.Admit"
+why = "a spawn's write ask answered, the harness's bookkeeping and not a KB word; admitOf is onto"
+
+[[local]]
+type = "native.fleet.Adopt"
+why = "what adopting a child's commit comes to, the harness's bookkeeping and not a KB word; adoptOf is onto"
+
+[[link]]
 function = "native.grants.lend"
 implements = "Calculus.Grants.lend"
 theorem = "Writfold.Core.Conform.lend_implements"

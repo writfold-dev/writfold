@@ -332,7 +332,7 @@ impl Engine {
             (Phase::Judging(..), Some(state)) => state.calls.get(pos).map(|held| {
                 let effect = super::effect::of(&held.call);
                 (
-                    grants::within(verdict.decision, state.grants, effect),
+                    grants::within(verdict.decision, self.held_for(agent, effect), effect),
                     effect,
                 )
             }),

@@ -100,7 +100,7 @@ impl Edit {
         if let Ok(canonical) = std::fs::canonicalize(&target) {
             // The session wrote every byte: it knows them all.
             self.seen
-                .wrote(&canonical, new.clone(), vec![1; bytes.len()]);
+                .wrote(call.agent, &canonical, new.clone(), vec![1; bytes.len()]);
         }
         let rows = bytes.iter().filter(|byte| **byte == b'\n').count();
         Outcome {

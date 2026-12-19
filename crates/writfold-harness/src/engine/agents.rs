@@ -2,7 +2,7 @@
 //! child and posting mail. Both are ordinary calls. They were judged at
 //! their site like any other, and their results are recorded and released
 //! the same way.
-use super::{Agent, Engine};
+use super::{Agent, Engine, Tree};
 use crate::{
     event::{Command, Released, View},
     id::{AgentId, CallId},
@@ -12,6 +12,7 @@ use crate::{
 use writfold_core::native::{
     batch,
     budget::{self, Budget},
+    fleet::{self, Admit, Holder},
     grants::{self, Grants},
 };
 
@@ -67,6 +68,7 @@ impl Engine {
                 calls: Vec::new(),
                 budget,
                 grants,
+                tree: Tree::Shared,
                 spent: false,
                 released: Vec::new(),
                 deadline: None,
@@ -133,23 +135,64 @@ impl Engine {
             budget::Verdict::Full => Some("the most live children is reached"),
             budget::Verdict::Overflow => Some("the request account is full"),
         };
-        let lent = grants::lend(parent.grants, super::CHILD_ASKS);
-        let why = if lent.is_none() && why.is_none() {
-            Some("this agent is not granted to spawn")
+        let options = super::spawn_args::options(&call.args);
+        let asks = Grants {
+            write: false,
+            ..super::CHILD_ASKS
+        };
+        let lent = grants::lend(parent.grants, asks);
+        let holder = match self.writer {
+            Some(who) if who == call.agent => Holder::Parent,
+            None => Holder::Free,
+            Some(_) => Holder::Other,
+        };
+        let admitted = fleet::admit(options.write, parent.grants.write, options.own, holder);
+        let tree = if admitted == Admit::Own {
+            fleet::fresh(self.last_tree)
         } else {
-            why
+            None
+        };
+        let mayless = !parent.grants.write;
+        let why = match (why, &lent, admitted) {
+            (Some(why), ..) => Some(why.to_owned()),
+            (None, None, _) => Some("this agent is not granted to spawn".to_owned()),
+            (None, _, Admit::Refuse) if mayless => {
+                Some("this agent may not write, so it cannot give write".to_owned())
+            }
+            (None, _, Admit::Refuse) => Some(
+                "the shared tree has a writer; next: spawn it in a tree of its own, with {\"tree\": \"own\"}"
+                    .to_owned(),
+            ),
+            (None, _, Admit::Own) if !self.own_trees || tree.is_none() => Some(
+                "a tree of its own is not available here; next: spawn it without write, or wait for the writer"
+                    .to_owned(),
+            ),
+            _ => None,
         };
         if let Some(why) = why {
             let text = format!("not started: {why}");
             self.returned(call.id, report(Status::Error, text), out);
             return;
         }
-        let (kept, held) = lent.unwrap_or((super::CHILD_ASKS, super::CHILD_ASKS));
+        let (kept, mut held) = lent.unwrap_or((super::CHILD_ASKS, super::CHILD_ASKS));
+        held.write = matches!(admitted, Admit::Lend | Admit::Own);
         if let Some(parent) = self.agents.get_mut(&call.agent) {
             parent.budget = left;
             parent.grants = kept;
         }
         let (child, shown) = self.add_agent(&call.subject, Some((call.agent, call.id)), kid, held);
+        if let (Admit::Lend, Some(state)) = (admitted, self.agents.get_mut(&child)) {
+            state.tree = Tree::Shared;
+        }
+        if let (Admit::Own, Some(number), Some(state)) =
+            (admitted, tree, self.agents.get_mut(&child))
+        {
+            state.tree = Tree::Own(number);
+            self.last_tree = number;
+        }
+        if admitted == Admit::Lend {
+            self.writer = Some(child);
+        }
         out.extend(shown);
         // The parent learns where its child can be reached.
         let address = self.agents.get(&child).map(|state| state.address.clone());
@@ -159,7 +202,7 @@ impl Engine {
                 text: format!("{} is at address {address}", call.subject),
             });
         }
-        self.prompt(child, call.args.clone(), out);
+        self.prompt(child, options.task, out);
     }
 
     /// An interrupted agent's children are interrupted with it, at any

@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=285 declared_out=255 remainder=0 of 540`
+`LAW_COVERAGE judged=289 declared_out=255 remainder=0 of 544`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2276,6 +2276,98 @@ create_exact (present : Bool) (after r : List α) (h : create present after = .c
 
 - Implemented by: `native.splice.batch.create`
 - Caught by: `splice-law-create-overwrites`
+
+## Fleet: one writer to a tree, fresh trees, a child's commit adopted once onto an unmoved base
+
+From `proofs/Calculus/Fleet.lean`.
+
+### `Calculus.Fleet.one_writer`
+
+The shared tree's write goes to a child only when no other live agent holds it, so there is never a second writer: a lend names a parent or nobody as the previous holder, and an ask against another writer is refused.
+
+```lean
+one_writer (ask may ownTree : Bool) (holder : Holder) (h : admit ask may ownTree holder = .lend) : holder ≠ .other ∧ ownTree = false
+```
+
+- Implemented by: `native.fleet.admit`
+- Caught by: `fleet-law-lend-over-other`
+
+### `Calculus.Fleet.shared_taken_refuses`
+
+A child asking for the shared tree while another agent holds it is refused.
+
+```lean
+shared_taken_refuses (may : Bool) : admit true may false .other = .refuse
+```
+
+- Implemented by: `native.fleet.admit`
+- Caught by: `fleet-law-lend-over-other`
+
+### `Calculus.Fleet.own_needs_ask_and_may`
+
+A tree of its own is granted only when the child asked to write and its parent may.
+
+```lean
+own_needs_ask_and_may (ask may ownTree : Bool) (holder : Holder) (h : admit ask may ownTree holder = .own) : ask = true ∧ may = true ∧ ownTree = true
+```
+
+- Implemented by: `native.fleet.admit`
+- Caught by: `fleet-law-own-no-may`
+
+### `Calculus.Fleet.own_tree_is_fresh`
+
+A tree number issued is above every one issued before, so no live agent has it.
+
+```lean
+own_tree_is_fresh (last limit t : Nat) (h : fresh last limit = some t) : last < t
+```
+
+- Implemented by: `native.fleet.fresh`
+- Caught by: `fleet-law-fresh-repeats`
+
+### `Calculus.Fleet.adopt_needs_base`
+
+A commit is applied only onto a base that is an ancestor of the parent's tree, with no touched path changed since, and not before.
+
+```lean
+adopt_needs_base (done baseAncestor clean : Bool) (h : adopt done baseAncestor clean = .apply) : done = false ∧ baseAncestor = true ∧ clean = true
+```
+
+- Implemented by: `native.fleet.adopt`
+- Caught by: `fleet-law-adopt-moved`, `fleet-law-adopt-twice`
+
+### `Calculus.Fleet.adopt_once`
+
+Applied, it is applied once: asking again says it was done.
+
+```lean
+adopt_once (baseAncestor clean : Bool) (h : adopt false baseAncestor clean = .apply) (again : Bool) : adopt true again clean = .again
+```
+
+- Implemented by: `native.fleet.adopt`
+- Caught by: `fleet-law-adopt-twice`
+
+### `Calculus.Fleet.adopt_refusal_is_not_apply`
+
+A refusal changes nothing: it is not `apply`.
+
+```lean
+adopt_refusal_is_not_apply (done baseAncestor clean : Bool) (h : adopt done baseAncestor clean ≠ .apply) : done = true ∨ baseAncestor = false ∨ clean = false
+```
+
+- Implemented by: `native.fleet.adopt`
+- Caught by: `fleet-law-adopt-never-applies`
+
+### `Calculus.Fleet.write_needs_tree`
+
+An agent in the shared tree writes only while it holds that tree.
+
+```lean
+write_needs_tree (granted holdsShared : Bool) (h : writes granted false holdsShared = true) : granted = true ∧ holdsShared = true
+```
+
+- Implemented by: `native.fleet.writes`
+- Caught by: `fleet-law-lender-keeps`
 
 ## Grants: a subagent never holds what its parent lacks
 
@@ -7185,6 +7277,10 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.compact.cut_at` | `Calculus.Compact.cutAt` | `Writfold.Core.Conform.compact_cut_at_spec` |
 | `native.compact.due` | `Calculus.Compact.due` | `Writfold.Core.Conform.compact_due_spec` |
 | `native.compact.plan` | `Calculus.Compact.plan` | `Writfold.Core.Conform.compact_plan_spec` |
+| `native.fleet.admit` | `Calculus.Fleet.admit` | `Writfold.Core.Conform.fleet_admit_implements` |
+| `native.fleet.adopt` | `Calculus.Fleet.adopt` | `Writfold.Core.Conform.fleet_adopt_implements` |
+| `native.fleet.fresh` | `Calculus.Fleet.fresh` | `Writfold.Core.Conform.fleet_fresh_implements` |
+| `native.fleet.writes` | `Calculus.Fleet.writes` | `Writfold.Core.Conform.fleet_writes_implements` |
 | `native.grants.child` | `Calculus.Grants.child` | `Writfold.Core.Conform.child_implements` |
 | `native.grants.effect_of` | `Calculus.Grants.effectOf` | `Writfold.Core.Conform.effect_of_implements` |
 | `native.grants.give_back` | `Calculus.Grants.giveBack` | `Writfold.Core.Conform.give_back_implements` |

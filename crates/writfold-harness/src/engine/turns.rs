@@ -283,6 +283,11 @@ impl Engine {
             return;
         };
         let (kid, held) = (own.budget, own.grants);
+        // The shared tree's write, if the child held it, returns to the
+        // parent it was lent by.
+        if self.writer == Some(agent) {
+            self.writer = Some(parent_id);
+        }
         let Some(parent) = self.agents.get_mut(&parent_id) else {
             return;
         };

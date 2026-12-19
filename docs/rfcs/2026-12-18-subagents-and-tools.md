@@ -69,7 +69,7 @@ row is proved or checked. Each row names its issue.
 | `native::admit` with grants | site decisions, the agent's `Grants`, the call's `Effect` → `Decision` | #478 |
 | `native::grants::effect_of` | `(kind, kb verb class) → Effect`, total | #478 |
 | `native::budget::{child, spend, refund}` | `(parent left, asked) → child budget`; one request debits one unit; wired into the engine: a spawn asks `child`, each request `spend`s, a child's end `refund`s | #525 |
-| `native::fleet::{admit, adopt}` | `(parent, asked, live writers) → Start / Refused`; `(child commit, base, tree now) → Adopt / Refused` | #526 |
+| `native::fleet::{admit, adopt}` | `(parent, asked, live writers) → Start / Refused`; `(child commit, base, tree now) → Adopt / Refused` | #526 (proved in `Calculus.Fleet`: `one_writer`, `own_tree_is_fresh`, `adopt_needs_base`, `adopt_once`, `write_needs_tree`; engine: admission and the shared writer; the work tree and adoption's Git plumbing are the next step) |
 | `native::mail::route` | `(address, live agents) → one agent / Refused` | #528 |
 | `native::receipt::report` | `(how the child ended, lines, limit) → Cover` | #527 |
 | `native::splice::{create, apply_all}` | `(path state, after) → bytes / Refused`; a list of replacements → bytes / Refused | #535 |
