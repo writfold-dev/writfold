@@ -28,6 +28,7 @@ fn tool(name: &str) -> Result<Run, String> {
         retained: crate::tools::Retained::default(),
         stops: Arc::default(),
         known: Default::default(),
+        roots: Default::default(),
     })
 }
 
@@ -177,7 +178,13 @@ fn a_folder_an_approval_adds_is_bound_read_only_or_writable_as_asked() -> TestRe
         l = look.display(),
         c = change.display()
     );
-    let mut command = sandbox::command(&run.tree, &run.kb, &line, (false, false), &more);
+    let mut command = sandbox::command(
+        &run.tree,
+        &run.kb,
+        &line,
+        (false, false),
+        (&more, &Default::default()),
+    );
     let out = command.output().map_err(|e| e.to_string())?;
     let text = String::from_utf8_lossy(&out.stdout).into_owned();
     assert!(text.starts_with("x\n") && text.ends_with("z\n"), "{text}");
@@ -356,5 +363,58 @@ fn a_change_made_between_two_commands_is_never_attributed_to_the_second() -> Tes
         "{}",
         second.text
     );
+    Ok(())
+}
+
+#[test]
+fn a_tool_root_is_found_on_the_path_read_only_with_its_credentials_masked() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    use std::os::unix::fs::PermissionsExt;
+    let mut run = tool("roots")?;
+    let root = std::env::temp_dir().join(format!("writfold-toolroot-{}", std::process::id()));
+    std::fs::create_dir_all(root.join("bin")).map_err(|e| e.to_string())?;
+    let hello = root.join("bin/hello-tool");
+    std::fs::write(&hello, "#!/bin/sh\necho hello from $TOOL_HOME\n").map_err(|e| e.to_string())?;
+    std::fs::set_permissions(&hello, std::fs::Permissions::from_mode(0o755))
+        .map_err(|e| e.to_string())?;
+    std::fs::write(root.join("credentials.toml"), "secret-token\n").map_err(|e| e.to_string())?;
+    let root = std::fs::canonicalize(root).map_err(|e| e.to_string())?;
+    run.roots = crate::roots::Roots {
+        bind: vec![root.clone()],
+        masked: vec![root.join("credentials.toml")],
+        path: vec![root.join("bin")],
+        env: vec![("TOOL_HOME".into(), "tools".into())],
+        ..Default::default()
+    };
+    let line = format!(
+        "hello-tool; cat {r}/credentials.toml | wc -c; echo x > {r}/new 2>/dev/null; echo wrote=$?",
+        r = root.display()
+    );
+    let out = run.run(&call(&line, serde_json::json!({})), &mut |_| {});
+    assert!(
+        out.text.starts_with("hello from tools\n0\nwrote=2\n"),
+        "{}",
+        out.text
+    );
+    assert!(!root.join("new").exists(), "a tool root was written");
+    let bare = tool("noroots")?.run(&call("hello-tool", serde_json::json!({})), &mut |_| {});
+    assert!(bare.text.contains("not found"), "{}", bare.text);
+    Ok(())
+}
+
+#[test]
+fn a_declared_list_nobody_accepted_says_so_in_the_result() -> TestResult {
+    let mut run = tool("waiting")?;
+    run.roots.waiting = Some("abc".into());
+    let out = run.run(&call("true", serde_json::json!({})), &mut |_| {});
+    if contained() {
+        assert!(
+            out.text.contains("has not accepted them") && out.text.contains("next:"),
+            "{}",
+            out.text
+        );
+    }
     Ok(())
 }

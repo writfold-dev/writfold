@@ -21,6 +21,13 @@ pub fn available() -> bool {
         .is_ok_and(|status| status.success())
 }
 
+/// An empty file to bind over a credential file, so it reads as empty.
+fn empty_file() -> Option<std::path::PathBuf> {
+    let path = std::env::temp_dir().join(format!("writfold-empty-{}", std::process::id()));
+    std::fs::write(&path, b"").ok()?;
+    Some(path)
+}
+
 /// Bind `path` read-only over itself, if it exists.
 fn keep(cmd: &mut Command, path: &Path) {
     if path.exists() {
@@ -68,7 +75,7 @@ pub fn command(
     kb: &Path,
     line: &str,
     (write, network): (bool, bool),
-    more: &Folders,
+    (more, roots): (&Folders, &crate::roots::Roots),
 ) -> Command {
     let mut cmd = Command::new("bwrap");
     cmd.args(["--die-with-parent", "--new-session", "--unshare-all"]);
@@ -91,6 +98,14 @@ pub fn command(
     if let Some(home) = std::env::var_os("HOME") {
         cmd.arg("--tmpfs").arg(home);
     }
+    for root in &roots.bind {
+        cmd.arg("--ro-bind").arg(root).arg(root);
+    }
+    if let Some(empty) = (!roots.masked.is_empty()).then(empty_file).flatten() {
+        for file in &roots.masked {
+            cmd.arg("--ro-bind").arg(&empty).arg(file);
+        }
+    }
     cmd.arg(if write { "--bind" } else { "--ro-bind" })
         .arg(tree)
         .arg(tree);
@@ -105,12 +120,12 @@ pub fn command(
         keep(&mut cmd, kb);
     }
     cmd.arg("--chdir").arg(tree);
-    cmd.args([
-        "--clearenv",
-        "--setenv",
-        "PATH",
-        "/usr/local/bin:/usr/bin:/bin",
-    ]);
+    let mut path: Vec<String> = roots.path.iter().map(|p| p.display().to_string()).collect();
+    path.push("/usr/local/bin:/usr/bin:/bin".into());
+    cmd.args(["--clearenv", "--setenv", "PATH", &path.join(":")]);
+    for (name, value) in &roots.env {
+        cmd.args(["--setenv", name, value]);
+    }
     cmd.args(["--setenv", "LANG", "C.UTF-8", "--setenv", "HOME", "/tmp"]);
     cmd.args(["/bin/sh", "-c", line]);
     cmd.stdin(Stdio::null())

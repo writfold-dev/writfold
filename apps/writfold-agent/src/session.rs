@@ -141,6 +141,20 @@ fn resume(
 }
 
 /// The session's tools, sharing what the session read and wrote.
+/// The sandbox's tool roots: the project's list (under the policy pin) and
+/// the operator's own, resolved for this session (#548).
+fn tool_roots(at: &Where) -> crate::roots::Roots {
+    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
+        return crate::roots::Roots::default();
+    };
+    let files = [
+        at.cwd.join(".writfold/harness.toml"),
+        at.kb.join(".writfold/harness.toml"),
+    ];
+    let tree = std::fs::canonicalize(&at.cwd).unwrap_or_else(|_| at.cwd.clone());
+    crate::roots::for_session(&files, &tree, &home)
+}
+
 pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
     let kb = tools::Kb {
         kb: at.kb.clone(),
@@ -178,6 +192,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             retained,
             stops: Arc::default(),
             known: Default::default(),
+            roots: tool_roots(at),
         },
         skill: tools::Skill {
             skills: crate::skills::Skills::open(&at.kb, &at.cwd),

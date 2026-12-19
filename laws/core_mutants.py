@@ -146,6 +146,8 @@ CORE_MUTANTS = (
     CoreMutant("run-law-folder-unapproved", "Run.lean",
                "  else if folders ∧ approved = false then .refused .folder\n", "",
                ("Calculus.Run.reach_within_approval",)),
+    CoreMutant("run-law-root-written", "Run.lean", "  | .outside | .reserved => True",
+               "  | .outside => False\n  | .reserved => True", ("Calculus.Run.readonly_root_never_written",)),
     CoreMutant("run-law-gap-clean", "Run.lean", "  else if complete = false then .unknown\n", "",
                ("Calculus.Run.clean_needs_complete",)),
     CoreMutant("run-law-no-violation", "Run.lean",

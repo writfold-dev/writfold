@@ -49,6 +49,8 @@ pub struct Run {
     pub stops: Arc<stops::Stops>,
     /// The tree as the last command left it (#536).
     pub known: inventory::Known,
+    /// Toolchains under home, bound read-only (#548).
+    pub roots: crate::roots::Roots,
 }
 
 /// The next rung, said in the refusal: a call never widens by itself, and
@@ -257,7 +259,13 @@ impl Tool for Run {
         let (before, cached) = self.known.before(&tree, self.seen.writes(), !write);
         let stop = self.stops.flag(call.id);
         let (ended, mut text) = supervise(
-            sandbox::command(&tree, &kb, &call.subject, (write, network), &more),
+            sandbox::command(
+                &tree,
+                &kb,
+                &call.subject,
+                (write, network),
+                (&more, &self.roots),
+            ),
             (want.timeout, &stop),
             Some((&self.retained, call.id)),
             progress,
@@ -289,11 +297,21 @@ impl Tool for Run {
         if unowned {
             text.push_str("\nthe tree differs from where the last command left it; the cause is unknown and is not attributed to this command\n");
         }
+        self.roots_note(&mut text);
         report(ended, attributed, &changed, &mut text)
     }
 }
 
 impl Run {
+    /// What the tool roots did or did not do, when it matters.
+    fn roots_note(&self, text: &mut String) {
+        if let Some(why) = &self.roots.problem {
+            text.push_str(&format!("\ntool roots: none bound: {why}\n"));
+        } else if self.roots.waiting.is_some() {
+            text.push_str("\ntool roots: the project declares some and the operator has not accepted them, so nothing is bound\nnext: the operator runs `writfold-agent --kb DIR --run RUN --accept-tool-roots`\n");
+        }
+    }
+
     /// The folders an approved call named, resolved.
     fn folders(
         &self,

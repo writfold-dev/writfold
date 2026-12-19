@@ -183,6 +183,49 @@ fn open(at: &Where) -> io::Result<Opened> {
     Ok((policy, set, driver, engine, file, first))
 }
 
+/// The size of context, in tokens, at which a compaction is asked for
+/// after a turn: `WRITFOLD_COMPACT_AT`, zero to turn it off (#454).
+const COMPACT_AT: u64 = 120_000;
+
+/// A real session in this terminal: the provider's model behind the same
+/// engine, policy and tools, the key from the environment only.
+pub fn interactive(
+    root: std::path::PathBuf,
+    run: String,
+    (model_id, session): (Option<String>, Option<String>),
+) -> io::Result<u8> {
+    if !std::io::IsTerminal::is_terminal(&io::stdin())
+        || !std::io::IsTerminal::is_terminal(&io::stdout())
+    {
+        return Err(io::Error::other(
+            "the interactive session needs a terminal; give --prompt for one turn",
+        ));
+    }
+    let limit = std::env::var("WRITFOLD_COMPACT_AT")
+        .ok()
+        .and_then(|text| text.trim().parse().ok())
+        .unwrap_or(COMPACT_AT);
+    let shown = model_id
+        .clone()
+        .unwrap_or_else(|| crate::provider::DEFAULT_MODEL.to_owned());
+    let make: Make = Box::new(move || {
+        let model = crate::provider::OpenAi::from_env(model_id)?;
+        let cancel = model.canceller();
+        Ok((
+            Box::new(model) as Box<dyn writfold_harness::port::Model>,
+            cancel,
+        ))
+    });
+    let at = Where {
+        kb: root,
+        run,
+        cwd: std::env::current_dir()?,
+        session: session.unwrap_or_else(crate::fresh_session),
+        clock: None,
+    };
+    play::play(at, make, limit, &shown)
+}
+
 pub mod play;
 
 #[cfg(test)]
