@@ -320,7 +320,7 @@ impl Tool for Run {
             (&tree, &kb),
             (&before, cached),
             (matches!(ended, Ended::Cancelled), write),
-            &mut text,
+            (call.id, &mut text),
         );
         self.roots_note(&mut text);
         report((ended, open), attributed.0, &attributed.1, &mut text)
@@ -337,7 +337,7 @@ impl Run {
         (tree, kb): (&std::path::Path, &std::path::Path),
         (before, cached): (&Arc<inventory::Inventory>, bool),
         (cut, write): (bool, bool),
-        text: &mut String,
+        (call, text): (CallId, &mut String),
     ) -> (Attribution, Vec<PathBuf>) {
         let after = Arc::new(inventory::take(tree));
         let changed = inventory::changed(before, &after);
@@ -348,6 +348,7 @@ impl Run {
         let places: Vec<Landed> = changed.iter().map(|path| landed(path, tree, kb)).collect();
         let unowned = cached && !changed.is_empty();
         let exact = before.complete && after.complete && !cut && !unowned;
+        self.seen.shell_changed(call, (tree, &changed), exact);
         let attributed = match unowned {
             true => attribute(&[], false, write),
             false => attribute(&places, exact, write),

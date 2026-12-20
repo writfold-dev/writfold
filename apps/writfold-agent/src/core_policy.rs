@@ -174,6 +174,10 @@ impl CorePolicy {
         let event = site_event::of(self, agent, call, None);
         let input = event.canonical();
         let cwd = self.cwd_of(agent);
+        if call.kind == Kind::Shell {
+            let from = writfold_kb::guard::after::ledger_len(&self.ws, &self.session);
+            self.seen.shell_admitted(call.id, from);
+        }
         let places = (cwd.as_path(), self.home.as_deref());
         let sited = guard_site::decide(&self.ws, &input, places, self.now(), Posture::Deny);
         let decided = combine(sited.decision, judge(Fact::Met, sited.posture, sited.basis));
@@ -233,6 +237,7 @@ impl CorePolicy {
             Ok(()) => {
                 self.recorded = self.recorded.saturating_add(1);
                 self.seen.recorded(call.id);
+                self.shell_written(agent, call, outcome);
                 if let Some(done) =
                     outcome.filter(|done| call.kind == Kind::Skill && done.status == Status::Ok)
                 {
@@ -464,6 +469,7 @@ mod bind_site;
 mod deliver_site;
 mod prompt_site;
 mod request_site;
+mod shell_site;
 mod skill_sites;
 mod spawn_site;
 #[cfg(test)]

@@ -14,6 +14,7 @@
 //! [`writfold_core::guard::after::found`]. File IO, git and matching,
 //! tested.
 pub mod account;
+pub mod native;
 pub mod read;
 pub mod tree;
 
@@ -55,7 +56,7 @@ fn within<T: Send + 'static>(f: impl FnOnce() -> Option<T> + Send + 'static) -> 
 }
 
 /// The distinct repositories the places are in, in order.
-fn tops(places: &[PathBuf]) -> Vec<PathBuf> {
+pub(crate) fn tops(places: &[PathBuf]) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = Vec::new();
     for top in places.iter().filter_map(|p| tree::top_of(p)) {
         if !out.contains(&top) && out.len() < tree::REPOS {
@@ -65,7 +66,7 @@ fn tops(places: &[PathBuf]) -> Vec<PathBuf> {
     out
 }
 
-fn ledger_len(ws: &Workspace, session: &str) -> u64 {
+pub fn ledger_len(ws: &Workspace, session: &str) -> u64 {
     ledger::path(ws, session)
         .and_then(|p| std::fs::metadata(p).ok())
         .map_or(0, |m| m.len())
@@ -156,12 +157,25 @@ fn covered(ws: &Workspace, session: &str, from: u64, cwd: &Path) -> Vec<PathBuf>
         .collect()
 }
 
+/// The write rules that take `abs` as an edit by the actor of `input`.
+pub(crate) fn rules_for<'r>(
+    loaded: &'r Loaded,
+    input: &Map<String, Value>,
+    (abs, top): (&Path, &Path),
+) -> Vec<&'r Rule> {
+    let edit = edit_of(input, abs, top);
+    super::matched::groups(loaded, &Call::read(&edit, top, None))
+        .into_iter()
+        .flat_map(|g| g.rules)
+        .collect()
+}
+
 /// One changed file and the rules that take it.
-struct Change<'r> {
-    abs: PathBuf,
-    path: String,
-    repo: String,
-    rules: Vec<&'r Rule>,
+pub(crate) struct Change<'r> {
+    pub(crate) abs: PathBuf,
+    pub(crate) path: String,
+    pub(crate) repo: String,
+    pub(crate) rules: Vec<&'r Rule>,
 }
 
 /// The files that changed between the two states, with the write rules
@@ -267,6 +281,7 @@ fn report(
         call: text(input, "tool_use_id").unwrap_or(""),
         tool: text(input, "tool_name").unwrap_or(""),
         who: &who,
+        via: (ledger::HOOK, "hook"),
     };
     let roots: Vec<PathBuf> = (state.iter().flat_map(|s| &s.repos))
         .map(|r| r.top.clone())
@@ -285,17 +300,34 @@ fn report(
         return unknown(ws, &about, now, (loaded, why));
     };
     let changes = changes(loaded, input, (state, &after));
+    settle(ws, &about, now, (&changes, state.ledger, cwd), after_looked).unwrap_or_default()
+}
+
+/// Which of the changed files are owed a report, given the ledger since
+/// `from`, and the report: `None` when nothing is owed. Both hosts end here.
+fn settle(
+    ws: &Workspace,
+    about: &About<'_>,
+    now: i64,
+    (changes, from, cwd): (&[Change<'_>], u64, &Path),
+    after: Looked,
+) -> Option<String> {
     let taken: Vec<bool> = changes.iter().map(|c| !c.rules.is_empty()).collect();
-    let wrote = covered(ws, about.session, state.ledger, cwd);
+    let wrote = covered(ws, about.session, from, cwd);
     let judged: Vec<bool> = changes.iter().map(|c| wrote.contains(&c.abs)).collect();
     let files = owed(&taken, &judged);
-    match found(Looked::Read, after_looked, files.len()) {
-        Fact::Met => reported(ws, &about, now, (&changes, &files, cwd)),
-        _ => String::new(),
+    match found(Looked::Read, after, files.len()) {
+        Fact::Met => Some(reported(ws, about, now, (changes, &files, cwd))),
+        _ => None,
     }
 }
 
-fn unknown(ws: &Workspace, about: &About<'_>, now: i64, (loaded, why): (&Loaded, &str)) -> String {
+pub(crate) fn unknown(
+    ws: &Workspace,
+    about: &About<'_>,
+    now: i64,
+    (loaded, why): (&Loaded, &str),
+) -> String {
     let rules = loaded.writes();
     keep(ws, &account::unknown_entries(ws, about, now, &rules));
     account::unknown_note(&rules, why)

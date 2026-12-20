@@ -423,5 +423,6 @@ fn measure_the_inventory_saving() -> TestResult {
 mod approval;
 mod argv;
 mod guarded;
+mod reported;
 mod roots_and_stops;
 mod seccomp_canaries;
