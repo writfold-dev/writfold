@@ -116,15 +116,32 @@ def guard.require.saw_fact
   | guard.require.Ledger.Unreported => ok guard.Fact.Unknown
   | guard.require.Ledger.None => ok guard.Fact.Unknown
 
+/-- [writfold_core::guard::require::closed_when_done]:
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 124:0-136:1
+    Visibility: public -/
+def guard.require.closed_when_done
+  (done1 : guard.Fact) (clean : Bool) («open» : Bool) :
+  Result guard.Fact
+  := do
+  match done1 with
+  | guard.Fact.Met =>
+    if «open»
+    then if clean
+         then ok guard.Fact.Unmet
+         else ok guard.Fact.Met
+    else ok guard.Fact.Met
+  | guard.Fact.Unmet => ok guard.Fact.Met
+  | guard.Fact.Unknown => ok guard.Fact.Unknown
+
 /-- [writfold_core::guard::require::{impl core::clone::Clone for writfold_core::guard::require::Declared}::clone]:
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 118:9-118:14
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 139:9-139:14
     Visibility: public -/
 def guard.require.Declared.Insts.CoreCloneClone.clone
   (self : guard.require.Declared) : Result guard.require.Declared := do
   ok self
 
 /-- Trait implementation: [writfold_core::guard::require::{impl core::clone::Clone for writfold_core::guard::require::Declared}]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 118:9-118:14 -/
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 139:9-139:14 -/
 @[reducible]
 def guard.require.Declared.Insts.CoreCloneClone : core.clone.Clone
   guard.require.Declared := {
@@ -132,7 +149,7 @@ def guard.require.Declared.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [writfold_core::guard::require::{impl core::marker::Copy for writfold_core::guard::require::Declared}]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 118:16-118:20 -/
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 139:16-139:20 -/
 @[reducible]
 def guard.require.Declared.Insts.CoreMarkerCopy : core.marker.Copy
   guard.require.Declared := {
@@ -140,7 +157,7 @@ def guard.require.Declared.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [writfold_core::guard::require::{impl core::fmt::Debug for writfold_core::guard::require::Declared}::fmt]:
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 118:22-118:27
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 139:22-139:27
     Visibility: public -/
 def guard.require.Declared.Insts.CoreFmtDebug.fmt
   (self : guard.require.Declared) (f : core.fmt.Formatter) :
@@ -155,7 +172,7 @@ def guard.require.Declared.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "Declared")
 
 /-- Trait implementation: [writfold_core::guard::require::{impl core::fmt::Debug for writfold_core::guard::require::Declared}]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 118:22-118:27 -/
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 139:22-139:27 -/
 @[reducible]
 def guard.require.Declared.Insts.CoreFmtDebug : core.fmt.Debug
   guard.require.Declared := {
@@ -163,7 +180,7 @@ def guard.require.Declared.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [writfold_core::guard::require::{impl core::cmp::PartialEq<writfold_core::guard::require::Declared> for writfold_core::guard::require::Declared}::eq]:
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 118:33-118:42
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 139:33-139:42
     Visibility: public -/
 def guard.require.Declared.Insts.CoreCmpPartialEqDeclared.eq
   (self : guard.require.Declared) (other : guard.require.Declared) :
@@ -174,7 +191,7 @@ def guard.require.Declared.Insts.CoreCmpPartialEqDeclared.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [writfold_core::guard::require::{impl core::cmp::PartialEq<writfold_core::guard::require::Declared> for writfold_core::guard::require::Declared}]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 118:33-118:42 -/
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 139:33-139:42 -/
 @[reducible]
 def guard.require.Declared.Insts.CoreCmpPartialEqDeclared : core.cmp.PartialEq
   guard.require.Declared guard.require.Declared := {
@@ -182,7 +199,7 @@ def guard.require.Declared.Insts.CoreCmpPartialEqDeclared : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [writfold_core::guard::require::{impl core::cmp::Eq for writfold_core::guard::require::Declared}]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 118:29-118:31 -/
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 139:29-139:31 -/
 @[reducible]
 impl_def guard.require.Declared.Insts.CoreCmpEq : core.cmp.Eq
   guard.require.Declared := {
@@ -192,21 +209,21 @@ impl_def guard.require.Declared.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- Trait implementation: [writfold_core::guard::require::{impl core::marker::StructuralPartialEq for writfold_core::guard::require::Declared}]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 118:33-118:42 -/
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 139:33-139:42 -/
 @[reducible]
 def guard.require.Declared.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq guard.require.Declared := {
 }
 
 /-- [writfold_core::guard::require::{impl core::clone::Clone for writfold_core::guard::require::Digest}::clone]:
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 130:9-130:14
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 151:9-151:14
     Visibility: public -/
 def guard.require.Digest.Insts.CoreCloneClone.clone
   (self : guard.require.Digest) : Result guard.require.Digest := do
   ok self
 
 /-- Trait implementation: [writfold_core::guard::require::{impl core::clone::Clone for writfold_core::guard::require::Digest}]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 130:9-130:14 -/
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 151:9-151:14 -/
 @[reducible]
 def guard.require.Digest.Insts.CoreCloneClone : core.clone.Clone
   guard.require.Digest := {
@@ -214,7 +231,7 @@ def guard.require.Digest.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [writfold_core::guard::require::{impl core::marker::Copy for writfold_core::guard::require::Digest}]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 130:16-130:20 -/
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 151:16-151:20 -/
 @[reducible]
 def guard.require.Digest.Insts.CoreMarkerCopy : core.marker.Copy
   guard.require.Digest := {
@@ -222,7 +239,7 @@ def guard.require.Digest.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [writfold_core::guard::require::{impl core::fmt::Debug for writfold_core::guard::require::Digest}::fmt]:
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 130:22-130:27
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 151:22-151:27
     Visibility: public -/
 def guard.require.Digest.Insts.CoreFmtDebug.fmt
   (self : guard.require.Digest) (f : core.fmt.Formatter) :
@@ -236,7 +253,7 @@ def guard.require.Digest.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "Differs")
 
 /-- Trait implementation: [writfold_core::guard::require::{impl core::fmt::Debug for writfold_core::guard::require::Digest}]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 130:22-130:27 -/
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 151:22-151:27 -/
 @[reducible]
 def guard.require.Digest.Insts.CoreFmtDebug : core.fmt.Debug
   guard.require.Digest := {
@@ -244,7 +261,7 @@ def guard.require.Digest.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [writfold_core::guard::require::{impl core::cmp::PartialEq<writfold_core::guard::require::Digest> for writfold_core::guard::require::Digest}::eq]:
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 130:33-130:42
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 151:33-151:42
     Visibility: public -/
 def guard.require.Digest.Insts.CoreCmpPartialEqDigest.eq
   (self : guard.require.Digest) (other : guard.require.Digest) :
@@ -255,7 +272,7 @@ def guard.require.Digest.Insts.CoreCmpPartialEqDigest.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [writfold_core::guard::require::{impl core::cmp::PartialEq<writfold_core::guard::require::Digest> for writfold_core::guard::require::Digest}]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 130:33-130:42 -/
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 151:33-151:42 -/
 @[reducible]
 def guard.require.Digest.Insts.CoreCmpPartialEqDigest : core.cmp.PartialEq
   guard.require.Digest guard.require.Digest := {
@@ -263,7 +280,7 @@ def guard.require.Digest.Insts.CoreCmpPartialEqDigest : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [writfold_core::guard::require::{impl core::cmp::Eq for writfold_core::guard::require::Digest}]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 130:29-130:31 -/
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 151:29-151:31 -/
 @[reducible]
 impl_def guard.require.Digest.Insts.CoreCmpEq : core.cmp.Eq
   guard.require.Digest := {
@@ -273,21 +290,21 @@ impl_def guard.require.Digest.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- Trait implementation: [writfold_core::guard::require::{impl core::marker::StructuralPartialEq for writfold_core::guard::require::Digest}]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 130:33-130:42 -/
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 151:33-151:42 -/
 @[reducible]
 def guard.require.Digest.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq guard.require.Digest := {
 }
 
 /-- [writfold_core::guard::require::{impl core::clone::Clone for writfold_core::guard::require::Entry}::clone]:
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 142:9-142:14
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 163:9-163:14
     Visibility: public -/
 def guard.require.Entry.Insts.CoreCloneClone.clone
   (self : guard.require.Entry) : Result guard.require.Entry := do
   ok self
 
 /-- Trait implementation: [writfold_core::guard::require::{impl core::clone::Clone for writfold_core::guard::require::Entry}]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 142:9-142:14 -/
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 163:9-163:14 -/
 @[reducible]
 def guard.require.Entry.Insts.CoreCloneClone : core.clone.Clone
   guard.require.Entry := {
@@ -295,7 +312,7 @@ def guard.require.Entry.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [writfold_core::guard::require::{impl core::marker::Copy for writfold_core::guard::require::Entry}]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 142:16-142:20 -/
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 163:16-163:20 -/
 @[reducible]
 def guard.require.Entry.Insts.CoreMarkerCopy : core.marker.Copy
   guard.require.Entry := {
@@ -303,7 +320,7 @@ def guard.require.Entry.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [writfold_core::guard::require::load_counts]:
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 156:0-166:1
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 177:0-187:1
     Visibility: public -/
 def guard.require.load_counts
   (declared : guard.require.Declared) (line : guard.require.Entry) :
@@ -334,7 +351,7 @@ def guard.require.load_counts
     | guard.require.Entry.Elsewhere => ok false
 
 /-- [writfold_core::guard::require::load_fact]:
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 171:0-176:1
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 192:0-197:1
     Visibility: public -/
 def guard.require.load_fact
   (declared : guard.require.Declared) (ledger : guard.require.Ledger)
@@ -347,14 +364,14 @@ def guard.require.load_fact
   | guard.require.Declared.Declared => guard.require.saw_fact ledger current
 
 /-- [writfold_core::guard::require::{impl core::clone::Clone for writfold_core::guard::require::Upstream}::clone]:
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 179:9-179:14
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 200:9-200:14
     Visibility: public -/
 def guard.require.Upstream.Insts.CoreCloneClone.clone
   (self : guard.require.Upstream) : Result guard.require.Upstream := do
   ok self
 
 /-- Trait implementation: [writfold_core::guard::require::{impl core::clone::Clone for writfold_core::guard::require::Upstream}]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 179:9-179:14 -/
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 200:9-200:14 -/
 @[reducible]
 def guard.require.Upstream.Insts.CoreCloneClone : core.clone.Clone
   guard.require.Upstream := {
@@ -362,7 +379,7 @@ def guard.require.Upstream.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [writfold_core::guard::require::{impl core::marker::Copy for writfold_core::guard::require::Upstream}]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 179:16-179:20 -/
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 200:16-200:20 -/
 @[reducible]
 def guard.require.Upstream.Insts.CoreMarkerCopy : core.marker.Copy
   guard.require.Upstream := {
@@ -370,7 +387,7 @@ def guard.require.Upstream.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [writfold_core::guard::require::{impl core::fmt::Debug for writfold_core::guard::require::Upstream}::fmt]:
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 179:22-179:27
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 200:22-200:27
     Visibility: public -/
 def guard.require.Upstream.Insts.CoreFmtDebug.fmt
   (self : guard.require.Upstream) (f : core.fmt.Formatter) :
@@ -385,7 +402,7 @@ def guard.require.Upstream.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "Unreadable")
 
 /-- Trait implementation: [writfold_core::guard::require::{impl core::fmt::Debug for writfold_core::guard::require::Upstream}]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 179:22-179:27 -/
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 200:22-200:27 -/
 @[reducible]
 def guard.require.Upstream.Insts.CoreFmtDebug : core.fmt.Debug
   guard.require.Upstream := {
@@ -393,7 +410,7 @@ def guard.require.Upstream.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [writfold_core::guard::require::{impl core::cmp::PartialEq<writfold_core::guard::require::Upstream> for writfold_core::guard::require::Upstream}::eq]:
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 179:33-179:42
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 200:33-200:42
     Visibility: public -/
 def guard.require.Upstream.Insts.CoreCmpPartialEqUpstream.eq
   (self : guard.require.Upstream) (other : guard.require.Upstream) :
@@ -404,7 +421,7 @@ def guard.require.Upstream.Insts.CoreCmpPartialEqUpstream.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [writfold_core::guard::require::{impl core::cmp::PartialEq<writfold_core::guard::require::Upstream> for writfold_core::guard::require::Upstream}]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 179:33-179:42 -/
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 200:33-200:42 -/
 @[reducible]
 def guard.require.Upstream.Insts.CoreCmpPartialEqUpstream : core.cmp.PartialEq
   guard.require.Upstream guard.require.Upstream := {
@@ -412,7 +429,7 @@ def guard.require.Upstream.Insts.CoreCmpPartialEqUpstream : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [writfold_core::guard::require::{impl core::cmp::Eq for writfold_core::guard::require::Upstream}]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 179:29-179:31 -/
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 200:29-200:31 -/
 @[reducible]
 impl_def guard.require.Upstream.Insts.CoreCmpEq : core.cmp.Eq
   guard.require.Upstream := {
@@ -422,14 +439,14 @@ impl_def guard.require.Upstream.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- Trait implementation: [writfold_core::guard::require::{impl core::marker::StructuralPartialEq for writfold_core::guard::require::Upstream}]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 179:33-179:42 -/
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 200:33-200:42 -/
 @[reducible]
 def guard.require.Upstream.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq guard.require.Upstream := {
 }
 
 /-- [writfold_core::guard::require::published_fact]:
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 193:0-209:1
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 214:0-230:1
     Visibility: public -/
 def guard.require.published_fact
   (upstream : guard.require.Upstream) (ahead : Std.U64)

@@ -48,6 +48,7 @@ SECTIONS = {
     "Checkpoint.lean": "checkpoint.fresh: no effect after the last checkpoint; doubt never passes (law 3.5)",
     "KindScope.lean": "A rule's kinds key: one rule file for every host; a host that cannot say keeps the rule (law 3.5)",
     "Splice.lean": "One exact edit: a unique occurrence, nothing else moves, a stale read refuses",
+    "ClosedDone.lean": "Closed when done: a finished plan on a run that is still open is asked to close",
     "Census.lean": "Census: the marks a session left imply others, and an implied mark nobody left is a hole",
     "After.lean": "A file a shell call wrote where a write rule applies: reported after the call when no judged write covers it, never refused, and clean only from two states that were taken",
     "StopActor.lean": "Stop by actor: a stop rule judges the main agent's stop unless it names actors, and each actor spends its own blocks",

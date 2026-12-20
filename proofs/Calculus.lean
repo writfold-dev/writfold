@@ -38,6 +38,7 @@ import Calculus.Crawl
 import Calculus.StopScope
 import Calculus.StopActor
 import Calculus.Flow
+import Calculus.ClosedDone
 import Calculus.After
 import Calculus.Census
 import Calculus.AuditEnd

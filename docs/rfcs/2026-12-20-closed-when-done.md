@@ -183,3 +183,7 @@ None. The two edge cases are decided above.
   cases take the issue's defaults: a session with no run is met, and a run
   with no plan and no run policy is unknown. Accepted under the owner's
   blanket approval of RFCs. Nothing is implemented.
+
+- 2026-12-20: Laws step (#399). `guard::require::closed_when_done` is linked by
+  `closed_when_done_implements` to `Calculus.ClosedDone.closedWhenDone`; the four
+  theorems are as above. No reader, lint or site is wired.

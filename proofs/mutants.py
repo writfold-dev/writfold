@@ -3756,6 +3756,16 @@ MUTANTS = (
            "        Session::Unnamed => Fact::Unknown,",
            "        Session::Unnamed => Fact::Met,",
            ("Writfold.Core.Conform.whole_fact_implements",)),
+    # #399: a close that would not be clean is still asked for
+    Mutant("closed-when-done-asks-unclean-close", "guard/require.rs",
+           "            if open && clean {\n                Fact::Unmet",
+           "            if open {\n                Fact::Unmet",
+           ("Writfold.Core.Conform.closed_when_done_implements",)),
+    # an unread plan is met
+    Mutant("closed-when-done-met-when-unread", "guard/require.rs",
+           "        Fact::Unknown => Fact::Unknown,\n        Fact::Unmet => Fact::Met,",
+           "        Fact::Unknown => Fact::Met,\n        Fact::Unmet => Fact::Met,",
+           ("Writfold.Core.Conform.closed_when_done_implements",)),
     # a post implies no pre
     Mutant("post-implies-nothing", "census.rs",
            "        Kind::Post => Some(Mark {\n            kind: Kind::Pre,\n            id: present.id,\n        }),",

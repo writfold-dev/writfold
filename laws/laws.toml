@@ -1246,6 +1246,12 @@ theorem = "Writfold.Core.Conform.every_implements"
 laws = ["Calculus.every_no_iff", "Calculus.every_yes_needs_whole"]
 
 [[link]]
+function = "guard.require.closed_when_done"
+implements = "Calculus.ClosedDone.closedWhenDone"
+theorem = "Writfold.Core.Conform.closed_when_done_implements"
+laws = ["Calculus.ClosedDone.finished_open_never_met", "Calculus.ClosedDone.owing_run_met", "Calculus.ClosedDone.unread_plan_never_met", "Calculus.ClosedDone.unclean_close_not_asked"]
+
+[[link]]
 function = "guard.require.saw_fact"
 implements = "Calculus.search"
 theorem = "Writfold.Core.Conform.saw_fact_implements"

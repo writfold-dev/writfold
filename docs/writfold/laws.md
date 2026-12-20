@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=340 declared_out=267 remainder=0 of 607`
+`LAW_COVERAGE judged=341 declared_out=267 remainder=0 of 608`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2342,6 +2342,54 @@ create_exact (present : Bool) (after r : List α) (h : create present after = .c
 
 - Implemented by: `native.splice.batch.create`
 - Caught by: `splice-law-create-overwrites`
+
+## Closed when done: a finished plan on a run that is still open is asked to close
+
+From `proofs/Calculus/ClosedDone.lean`.
+
+### `Calculus.ClosedDone.finished_open_never_met`
+
+A finished plan on a run that is still open, whose close would be clean, is not met: the session is asked to close it.
+
+```lean
+finished_open_never_met : closedWhenDone .yes true true = .no
+```
+
+- Implemented by: `guard.require.closed_when_done`
+- Caught by: `closeddone-law-finished-met`
+
+### `Calculus.ClosedDone.owing_run_met`
+
+A run that still owes work is met: there is nothing to close yet.
+
+```lean
+owing_run_met (c o : Bool) : closedWhenDone .no c o = .yes
+```
+
+- Implemented by: `guard.require.closed_when_done`
+- Caught by: `closeddone-law-owing-asked`
+
+### `Calculus.ClosedDone.unread_plan_never_met`
+
+A plan that could not be read is never met, so the rule takes its action.
+
+```lean
+unread_plan_never_met (c o : Bool) : closedWhenDone .unknown c o ≠ .yes
+```
+
+- Implemented by: `guard.require.closed_when_done`
+- Caught by: `closeddone-law-unread-met`
+
+### `Calculus.ClosedDone.unclean_close_not_asked`
+
+A close that would not be clean is not asked for.
+
+```lean
+unclean_close_not_asked (o : Bool) : closedWhenDone .yes false o = .yes
+```
+
+- Implemented by: `guard.require.closed_when_done`
+- Caught by: `closeddone-law-unclean-asked`
 
 ## Census: the marks a session left imply others, and an implied mark nobody left is a hole
 
@@ -8871,6 +8919,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `guard.mode_at` | `Calculus.AuditEnd.modeAt` | `Writfold.Core.Conform.mode_at_implements` |
 | `guard.nudge` | `Calculus.Tri.all` | `Writfold.Core.Conform.nudge_implements` |
 | `guard.nudge_with` | `Calculus.Tri.all` | `Writfold.Core.Conform.nudge_with_implements` |
+| `guard.require.closed_when_done` | `Calculus.ClosedDone.closedWhenDone` | `Writfold.Core.Conform.closed_when_done_implements` |
 | `guard.require.gate_fact` | `Calculus.Tri.all` | `Writfold.Core.Conform.gate_fact_implements` |
 | `guard.require.gates_read` | `Calculus.Tri.all` | `Writfold.Core.Conform.gates_read_implements` |
 | `guard.require.load_counts` | `Calculus.Load.counts` | `Writfold.Core.Conform.load_counts_implements` |
