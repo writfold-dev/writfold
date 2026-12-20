@@ -193,6 +193,11 @@ fn answer(session: &Session<'_>, request: &Request) -> Result<(Answer, &'static 
             "policy",
             Vec::new(),
         ),
+        Verb::PolicyUse => (
+            verbs::wired::answer(session, &request.cwd)?,
+            "policy",
+            vec!["--use".to_owned()],
+        ),
         Verb::PolicyPaths { gate } => verbs::policy_paths::answer(session, &request.cwd, gate)?,
         Verb::Vocab { check: false } => (vocab::listing::answer(session)?, "vocab", Vec::new()),
         Verb::Vocab { check: true } => (

@@ -50,7 +50,7 @@ pub fn declared(kb: &Path, cwd: &Path, id: &str) -> Decl {
     }
 }
 
-fn file_of(top: &Path, rel: &str) -> Option<(String, String)> {
+pub(crate) fn file_of(top: &Path, rel: &str) -> Option<(String, String)> {
     let real: PathBuf = crate::gate::places::resolve(top, rel).ok()?;
     let in_repo = super::paths::in_repo(&real)?;
     Some((in_repo, rel.to_owned()))

@@ -114,6 +114,12 @@ fn parts(ws: &Workspace, request: &Request, scope: Option<&str>) -> Vec<Part> {
         let command = "writfold kb vocab check".into();
         parts.push(sub(request, "vocabulary", command, verb));
     }
+    parts.push(sub(
+        request,
+        "use",
+        "writfold kb policy --use".into(),
+        Verb::PolicyUse,
+    ));
     parts.extend(guards(ws, request));
     parts.extend(unseen(ws));
     parts.extend(census(ws, request.now.unwrap_or_else(crate::time::now)));

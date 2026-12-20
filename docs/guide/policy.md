@@ -131,6 +131,35 @@ A value not in either column closes the place. For `takes`, that is a list witho
 
 **`kb init --example strict`** writes, create-new as every example, the files of [`fixtures/kb/strict`](../../fixtures/kb/strict/.writfold): `deliveries/guard.toml` with `unclassified = "log"` and a starter `local` list (`ask` is the next step; on a new KB it would ask at every command), `guards.toml` with `posture = "ask"`, a `review` checklist with `evidence = "own"`, `takes` without `statement`, `not_applicable = []` and `accept = ["attested"]`, `runs.toml` with `close_requires = ["gates.met"]`, a stop rule on `kb.published` that nudges (`action = "block"` in a comment), and one pre-tool-use rule in `mode = "audit"`. On those files `kb policy` prints `left_open=0 soaking=3` and `kb lint` is clean; a test holds both. Each mechanism uses its own soak form. `mode` is a key of a pre-tool-use rule only. The delivery guard soaks with `log`, and a stop rule with its nudge. A checklist key and `close_requires` have no soak form, because they refuse Writfold's own writes, each with a named way past.
 
+## What names a definition, and what records it
+
+Built for [#727](https://github.com/writfold-dev/writfold/issues/727) ([RFC](../rfcs/2026-12-19-wired-and-used.md)). `kb lint` says what nothing names (`def.unreferenced`); `kb policy --use` sets that beside the records on this clone, so "built but never used" shows. One row per declared skill, gate, agent profile, delivery mode, tool and guard rule:
+
+```text
+$ writfold kb policy --use
+skill diagrams named-by=none record=none on this clone @.writfold/skills/diagrams.toml:1 !unreferenced
+skill notes named-by=person record=none on this clone @.writfold/skills/notes.toml:1
+skill rust named-by=rule r record=1 in 1 session, last 2026-12-05 (ledger) @.writfold/skills/rust.toml:1
+gate unit named-by=rule r record=1 in 1 run, last 2026-12-05 (runs) @.writfold/gates/unit.toml:1
+rule r named-by=- record=none on this clone @.writfold/guards/r.toml:1
+# note: records: 1 session ledger 2026-12-05..2026-12-05 (this clone only); guard log 0 entries no stamps (this clone only); 2 runs 2026-12-05..2026-12-05 (tracked, as last fetched)
+# note: "no record on this clone" is not "unused": ledgers and the guard log are local and never committed. Another clone or host adds its own by running this there.
+# coverage=complete … definitions=5 unreferenced=1 no_record=3 record_unknown=0 sources=whole …
+```
+
+`named-by=` is the definition graph read backwards: the first thing that names it (`+N` for more), `person` for `called_by = "person"`, `none !unreferenced` for a definition no chain from a rule, template, the run policy, `handoff.toml`, a route or a person reaches, and `!text-only` when only instruction text names it. Which records name what:
+
+| Definition | A record that names it |
+|---|---|
+| skill | a ledger line of kind `skill` with its id, or a whole read of its instruction file; an invocation whose closure holds it |
+| gate | a receipt or a statement for it in a run |
+| agent profile | an invocation of it; a ledger line of kind `spawn` with its id |
+| delivery mode | a delivery candidate of that mode |
+| tool | an invocation whose closure holds it; a ledger line whose tool is its id |
+| guard rule | a guard log entry for it |
+
+The answer is "no record on this clone", never "unused": session ledgers and the guard log are local and never committed, so a fresh clone has none. A source that was not read whole (a torn ledger line, a run record that does not parse) gives `record=unknown: …` for what it could have named, never `none` (`account::search`), and the trailer says `sources=partial`. The verb reads records only, writes nothing, and always exits 0; `kb check` carries it as the `use` area, which never raises its exit code. `--json` gives each row `named_by` (each with the file and line that names it), `called_by` and `record` (`count`, `first`, `last`, `sources`, `whole`). Flow rows are not listed yet, and neither are cover rows among the records.
+
 ## What already holds
 
 - **A plan cannot leave out a required template.** `plan set --from mine.toml`, whose file names no research step, still gives `research#1/research [current]` first: required start and end templates are spliced around any plan ([run-graph](run-graph.md#required-steps)).
