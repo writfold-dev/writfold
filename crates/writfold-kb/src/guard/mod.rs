@@ -175,13 +175,38 @@ pub fn render(sited: site::Sited) -> HookOutput {
 
 /// What the stop rules find unmet now, read only (see [`stop::unmet`]).
 pub fn stop_owes(ws: &Workspace, cwd: &Path, now: i64) -> Option<String> {
+    stop_owes_by(ws, cwd, now, None)
+}
+
+/// [`stop_owes`] for the stop of a child (`id`, `type`), as `agents` names
+/// it (#725); `None`: the main agent.
+pub fn stop_owes_by(
+    ws: &Workspace,
+    cwd: &Path,
+    now: i64,
+    child: Option<(&str, &str)>,
+) -> Option<String> {
+    let who = match child {
+        None => require::Who::seat(ws),
+        Some((id, kind)) => {
+            let mut input = Map::new();
+            input.insert("agent_id".into(), Value::from(id));
+            if !kind.is_empty() {
+                input.insert("agent_type".into(), Value::from(kind));
+            }
+            if let Some(session) = &ws.seat.session {
+                input.insert("session_id".into(), Value::from(session.as_str()));
+            }
+            require::Who::of(&input)
+        }
+    };
     let dirs = rules::dirs(&ws.root, cwd);
     if dirs.is_empty() {
         return None;
     }
     let (found, _) = rules::read(&dirs);
     let found: Vec<Rule> = found.iter().map(|r| r.at(now)).collect();
-    stop::unmet(ws, cwd, now, &found)
+    stop::unmet(ws, cwd, now, &found, &who)
 }
 
 /// The Stop nudge: when a `stop` rule exists and its requirements are not

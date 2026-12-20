@@ -125,6 +125,7 @@ impl Engine {
                 prompt: None,
                 prompts: Vec::new(),
                 stopped: Vec::new(),
+                owed: None,
             },
         );
         self.mail.open(agent);

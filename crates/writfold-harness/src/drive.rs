@@ -175,7 +175,12 @@ impl Driver {
 
     fn carry_out(&mut self, command: Command, ports: &mut Ports<'_>, shown: &mut Vec<View>) {
         match command {
-            Command::Show(view) => shown.push(view),
+            Command::Show(view) => {
+                if let View::AgentAdded { agent, name, .. } = &view {
+                    ports.policy.started(*agent, name);
+                }
+                shown.push(view);
+            }
             Command::Release(release) => self.released(release, ports, shown),
             // The releases of the step were carried out first, so the
             // journal holds every one of them now.

@@ -65,6 +65,9 @@ pub struct CorePolicy {
     /// The invocation each profile spawn was prepared with, by the spawn's
     /// call: the profile and the invocation ID its report is bound to.
     pub(crate) invocations: BTreeMap<writfold_harness::id::CallId, (String, String)>,
+    /// The profile each child was spawned with, by agent number (#725): a
+    /// stop rule that names agent types judges a child's stop by it.
+    children: BTreeMap<u32, String>,
     /// How long each consultation took, in microseconds, by site.
     pub timings: Vec<(Site, u128)>,
     /// What the session read and wrote, shared with `read` and `edit`;
@@ -131,6 +134,7 @@ impl CorePolicy {
             ),
             satisfied: BTreeSet::new(),
             invocations: BTreeMap::new(),
+            children: BTreeMap::new(),
             timings: Vec::new(),
             seen: crate::seen::Seen::default(),
         })
@@ -249,10 +253,19 @@ impl CorePolicy {
     /// The model wants to end its turn: the checkpoint draft, then Core's
     /// stop rules, asked afresh each time, so a rule that is unmet always
     /// refuses; the engine's `STOP_LIMIT` ends the turn `Unsettled`.
-    fn stop(&mut self, said: Option<&str>) -> Verdict {
-        let input = stop_input(&self.session, &self.cwd, said);
-        if let Err(refused) = self.draft("stop", &input) {
-            return refused;
+    fn stop(&mut self, agent: u32, said: Option<&str>) -> Verdict {
+        let mut input = stop_input(&self.session, &self.cwd, said);
+        // A child's stop is judged as the actor it is (#725); the checkpoint
+        // draft is the main conversation's.
+        if agent == 0 {
+            if let Err(refused) = self.draft("stop", &input) {
+                return refused;
+            }
+        } else {
+            input.insert("agent_id".into(), Value::from(format!("agent-{agent}")));
+            if let Some(kind) = self.children.get(&agent) {
+                input.insert("agent_type".into(), Value::from(kind.as_str()));
+            }
         }
         match guard::stop(&self.ws, &input, &self.cwd, self.now()) {
             Ok(out) => {
@@ -385,12 +398,21 @@ fn event_input(
 impl Policy for CorePolicy {
     /// What the stop rules find unmet now, as the stop site would say it
     /// (its next step), read only: no block is spent, no draft written.
-    fn owes(&mut self, _agent: writfold_harness::id::AgentId) -> Option<Option<String>> {
+    fn owes(&mut self, agent: writfold_harness::id::AgentId) -> Option<Option<String>> {
         self.pinned().ok()?;
-        let unmet = writfold_kb::guard::stop_owes(&self.ws, &self.cwd, self.now());
+        let id = format!("agent-{}", agent.0);
+        let child = (agent.0 != 0).then(|| {
+            let kind = self.children.get(&agent.0).map_or("", String::as_str);
+            (id.as_str(), kind)
+        });
+        let unmet = writfold_kb::guard::stop_owes_by(&self.ws, &self.cwd, self.now(), child);
         Some(unmet.map(|reason| {
             refusal::said_next(&reason).unwrap_or_else(|| refusal::enforced(&reason))
         }))
+    }
+
+    fn started(&mut self, agent: writfold_harness::id::AgentId, kind: &str) {
+        self.children.insert(agent.0, kind.to_owned());
     }
 
     fn way_out(
@@ -418,7 +440,7 @@ impl Policy for CorePolicy {
                     self.returned(asked.agent.0, call, asked.outcome, asked.said)
                 }
                 (Site::PostTool, Some(call)) => self.post(asked.agent.0, call, asked.outcome),
-                (Site::Stop, _) => self.stop(asked.said),
+                (Site::Stop, _) => self.stop(asked.agent.0, asked.said),
                 (Site::PreCompact, _) => self.pre_compact(),
                 (Site::SessionStart, _) => self.start(),
                 (Site::SessionEnd, _) => self.end(ended_of(asked.said)),

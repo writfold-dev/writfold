@@ -86,6 +86,10 @@ pub struct Asked<'a> {
 pub trait Policy {
     fn consult(&mut self, asked: Asked<'_>) -> Verdict;
 
+    /// A child was added (#725), named by the profile it was spawned with:
+    /// a stop rule that names agent types judges its stop by this name.
+    fn started(&mut self, _agent: AgentId, _kind: &str) {}
+
     /// A skill was put in `agent`'s context by the host, as a spawned
     /// profile's start does (#531): record it as that agent's own load.
     fn loaded(&mut self, _agent: AgentId, _skill: &str) -> Result<(), String> {

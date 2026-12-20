@@ -127,6 +127,9 @@ impl Engine {
                 last.1 = true;
             }
         }
+        if matches!(state.turn.phase, Phase::Stopping(_)) {
+            state.owed = (!passed).then(|| verdict.fix.clone().unwrap_or(verdict.reason.clone()));
+        }
         self.inject(agent, &verdict, out);
         if !passed {
             self.explain(agent, site, refused, verdict, out);
@@ -297,6 +300,13 @@ impl Engine {
             })
             .collect();
         notes.extend(state.sealed.clone().filter(|note| !note.is_empty()));
+        // A child whose stop was still refused when its bound ran out says
+        // what it still owed (#725): the parent reads it in the report.
+        if how == Ended::Unsettled
+            && let Some(owed) = state.owed.take()
+        {
+            notes.push(format!("it ended with its stop still owing: {owed}"));
+        }
         let name = state
             .address
             .rsplit('/')

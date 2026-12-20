@@ -48,7 +48,7 @@ A call refused only because a rule requires `saw:skill:ID` of declared skills is
 
 ## The end of a turn
 
-When the model ends its turn, the stop site asks the project's stop rules (`event = "stop"`, `action = "block"`, see [hooks](hooks.md)). A rule that is unmet refuses the stop every time, with what is owed and one `next:` step, and the turn continues. A rule's own `limit` is for Claude Code's hook and is not read here: the harness continues a turn at most twice (`STOP_LIMIT`, the theorem `stop_bounded`), then ends it `Unsettled`. An unsettled turn is never shown as done; the status keeps what it still owes:
+When the model ends its turn, the stop site asks the project's stop rules (`event = "stop"`, `action = "block"`, see [hooks](hooks.md)). A rule that is unmet refuses the stop every time, with what is owed and one `next:` step, and the turn continues. A rule's own `limit` is for Claude Code's hook and is not read here: the harness continues a turn at most twice (`STOP_LIMIT`, the theorem `stop_bounded`), then ends it `Unsettled`. A stop rule without `agents` is the main agent's alone; with `agents` it is judged at the end of a child's turn by the profile the child was spawned with ([#725](https://github.com/writfold-dev/writfold/issues/725)), under the same bound for that child, and a child whose stop was still refused when the bound ran out says so in its report, with the next step, which the parent reads. An unsettled turn is never shown as done; the status keeps what it still owes:
 
 ```
 status: ended with work owed; next: writfold kb find

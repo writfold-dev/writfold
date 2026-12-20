@@ -318,6 +318,34 @@ fn a_late_stop_verdict_does_not_settle_the_next_stop() {
     assert_eq!(engine.phase(main), Some(Phase::Stopping(second)));
 }
 
+/// What a refused stop owed is kept for the report and cleared by a stop
+/// that passes (#725).
+#[test]
+fn a_refused_stop_keeps_what_it_owed_until_one_passes() {
+    let (mut engine, _) = Engine::new();
+    let main = AgentId::MAIN;
+    let opening = must(prompted(&mut engine), "the prompt was not judged");
+    engine.step(answer(
+        Site::PromptSubmit,
+        opening,
+        crate::site::Verdict::pass(),
+    ));
+    let first = must(
+        asked(&engine.step(Event::ModelDone { agent: main })),
+        "the stop was not judged",
+    );
+    let refused = crate::site::Verdict::deny("owed: gate unit", "kb gate run unit");
+    engine.step(answer(Site::Stop, first, refused));
+    let owed = engine.agents.get(&main).and_then(|s| s.owed.clone());
+    assert_eq!(owed.as_deref(), Some("kb gate run unit"));
+    let second = must(
+        asked(&engine.step(Event::ModelDone { agent: main })),
+        "the second stop was not judged",
+    );
+    engine.step(answer(Site::Stop, second, crate::site::Verdict::pass()));
+    assert_eq!(engine.agents.get(&main).and_then(|s| s.owed.clone()), None);
+}
+
 /// A call interrupted while it ran is closed as uncertain, never as done
 /// (#467).
 #[test]
