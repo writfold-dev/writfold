@@ -39,6 +39,7 @@ pub fn read(id: &str, text: &str) -> Session {
     let mut tools: Vec<String> = Vec::new();
     let mut marks: Vec<Mark> = Vec::new();
     let (mut passed, mut posts, mut stopped, mut failed) = (false, false, false, false);
+    let mut unwhole = false;
     for line in text.lines() {
         let mut words = line.split(' ');
         let (head, name) = (words.next(), words.next());
@@ -64,6 +65,10 @@ pub fn read(id: &str, text: &str) -> Session {
             u32::try_from(at).unwrap_or(u32::MAX)
         };
         match head {
+            "site" if name == "selftest" => {
+                // The result of the start's self-test: the last one counts.
+                unwhole = words.next() == Some("unwhole");
+            }
             "site" => {
                 let Some(at) = SITES.iter().position(|s| *s == name) else {
                     continue;
@@ -101,7 +106,10 @@ pub fn read(id: &str, text: &str) -> Session {
             _ => {}
         }
     }
-    let holes = named_holes(&marks, &tools);
+    let mut holes = named_holes(&marks, &tools);
+    if unwhole {
+        holes.push("site selftest (not whole)".to_owned());
+    }
     Session {
         id: id.to_owned(),
         holes,

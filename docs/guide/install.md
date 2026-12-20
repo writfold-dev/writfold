@@ -26,7 +26,10 @@ echo "$(cut -d' ' -f1 writfold-x86_64-linux-musl.sha256)  writfold-x86_64-linux-
 install -D -m 755 writfold-x86_64-linux-musl ~/.local/bin/writfold
 claude plugin marketplace add writfold-dev/writfold
 claude plugin install writfold@writfold
+writfold kb guard selftest --hooks "$CLAUDE_PLUGIN_ROOT/hooks/hooks.json"   # exit 0 when every hook answers, 2 on any finding
 ```
+
+The last line is the self-test ([hooks](hooks.md#proving-the-guards-would-run-guard-selftest)); an installer can fail on its exit code. The next session start also runs it, once, whenever the binary or the registrations file changed since the last whole result.
 
 The marketplace serves the plugin from `main`, which calls only hook events
 the newest release has; install that release's binary (the tag above, which

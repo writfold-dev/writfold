@@ -71,6 +71,11 @@ pub fn site(ws: &Workspace, input: &Map<String, Value>, cwd: &Path, event: &str)
     append(ws, input, cwd, &format!("site {event}"));
 }
 
+/// Note a line the census reads (`site selftest whole`), best effort.
+pub fn note(ws: &Workspace, input: &Map<String, Value>, cwd: &Path, line: &str) {
+    append(ws, input, cwd, line);
+}
+
 /// The decision a `pre-tool-use` answer carried: `deny`, `ask` or `pass`.
 pub fn decision_of(stdout: &str) -> &'static str {
     let value: Value = serde_json::from_str(stdout).unwrap_or(Value::Null);
