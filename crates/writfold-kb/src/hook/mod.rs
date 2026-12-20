@@ -56,11 +56,12 @@ pub use export::export_session;
 pub use start::{BRIEF_BUDGET, CONTEXT_LIMIT, DROP_ORDER, PLAN_BUDGET, Part, RESUME_BUDGET, fit};
 use writfold_core::site::Posture;
 
-pub const EVENTS: [&str; 8] = [
+pub const EVENTS: [&str; 9] = [
     "session-start",
     "user-prompt-submit",
     "pre-tool-use",
     "post-tool-use",
+    "post-tool-use-failure",
     "pre-compact",
     "post-compact",
     "stop",
@@ -165,6 +166,12 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
             crate::guard::seen::mark(&ws, &input, &cwd, ("post", ""));
             let noted = crate::guard::ledger::after_call(&ws, &input, &cwd, now);
             crate::guard::delivery::post_tool_use(&ws, &input, &cwd, now).map(|o| o.noting(noted))
+        }
+        "post-tool-use-failure" => {
+            // A failed call is a site, not a load: it leaves its mark and no
+            // ledger line, so a failed call meets no `saw:` (#765).
+            crate::guard::seen::mark(&ws, &input, &cwd, ("fail", ""));
+            Ok(HookOutput::default())
         }
         "pre-compact" => {
             let noted = crate::guard::ledger::cut_at_compact(&ws, &input, now);
