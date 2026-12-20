@@ -215,7 +215,27 @@ pub fn session_start(
     })
 }
 
+/// The start parts, and one line when the previous session on this clone
+/// left a hole in the hook census (#716), joined to the clone's status
+/// part: a part kind is kept once.
 fn startup(
+    ws: &Workspace,
+    cwd: &Path,
+    now: i64,
+    local: Option<&Path>,
+    current: Option<&str>,
+) -> Vec<(Part, String)> {
+    let mut parts = startup_parts(ws, cwd, now, local, current);
+    if let Some(line) = crate::guard::census::previous(ws, ws.seat.session.as_deref(), now) {
+        match parts.iter_mut().find(|(p, _)| *p == Part::Behind) {
+            Some((_, text)) => text.push_str(&line),
+            None => parts.insert(0, (Part::Behind, line.trim_start().to_owned() + "\n")),
+        }
+    }
+    parts
+}
+
+fn startup_parts(
     ws: &Workspace,
     cwd: &Path,
     now: i64,

@@ -42,6 +42,10 @@ pub fn execute(ws: &Workspace, request: &Request, now: i64) -> Result<Output> {
             }));
     }
     let invalid = problems.len();
+    let holes = current_holes(ws, now);
+    if let Some(text) = &holes {
+        answer.notes.push(format!("!hole {text}"));
+    }
     let mut report = writfold_core::diag::Report::default();
     for problem in problems {
         let id = crate::defs::stem(&problem.path).to_owned();
@@ -52,6 +56,9 @@ pub fn execute(ws: &Workspace, request: &Request, now: i64) -> Result<Output> {
     }
     answer.report = Some(report);
     answer.counts = counts(&answer.rows, count, invalid);
+    if holes.is_some() {
+        answer.counts.push(("hole", 1));
+    }
     let exit = if answer.counts.iter().skip(1).any(|(_, n)| *n > 0) {
         2
     } else {
@@ -84,6 +91,16 @@ pub fn ways(json: bool) -> Output {
         shown: None,
         drawn: None,
     }
+}
+
+/// The current session's census holes (#716), worded; `None` when it has
+/// none or no session is known.
+fn current_holes(ws: &Workspace, now: i64) -> Option<String> {
+    let id = ws.seat.session.as_deref()?;
+    let (session, _) = super::census::sessions(ws, now)
+        .into_iter()
+        .find(|(s, _)| s.id == id)?;
+    (!session.holes.is_empty()).then(|| super::census::line(&session))
 }
 
 fn notes(answer: &mut Answer, session: &Session<'_>, request: &Request) {

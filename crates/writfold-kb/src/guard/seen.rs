@@ -4,10 +4,12 @@
 //! that appears after a call but never before one is a tool no guard saw.
 //!
 //! `<KB Git directory>/writfold/seen/<session>.seen`, local and never
-//! committed, one `pre <tool>` or `post <tool>` line per call, appended
-//! with one `write`. Nothing but the tool's name is kept. Written only
-//! where guard rules apply (a KB without them is not slowed down).
-//! [`unseen`] is what `kb check` reports.
+//! committed, one line per hook event, appended with one `write`:
+//! `site <event>`, `pre <tool> <decision>` and `post <tool>` (RFC
+//! 2026-12-19-site-census; a call id may follow, #765). Nothing but the
+//! tool's name is kept. Written only where guard rules apply (a KB without
+//! them is not slowed down). [`unseen`] is what `kb check` reports of tools,
+//! [`super::census`] of the sites that left no mark.
 use crate::workspace::Workspace;
 use serde_json::{Map, Value};
 use std::io::Write as _;
@@ -21,7 +23,7 @@ pub const DIR: &str = "seen";
 /// The most of the file that is read.
 const CAP: u64 = 4 * 1024 * 1024;
 
-fn path(ws: &Workspace, session: &str) -> Option<PathBuf> {
+pub(super) fn path(ws: &Workspace, session: &str) -> Option<PathBuf> {
     let id = crate::seat::session_id(Some(session))?;
     ws.repo.as_ref().map(|r| {
         r.git_dir
@@ -31,11 +33,43 @@ fn path(ws: &Workspace, session: &str) -> Option<PathBuf> {
     })
 }
 
-/// Note one call of `phase` (`pre` or `post`) in the event's session;
-/// best effort, never a reason to change a decision.
-pub fn mark(ws: &Workspace, input: &Map<String, Value>, cwd: &Path, phase: &str) {
+/// Note one call of `phase` (`pre` or `post`) in the event's session, with
+/// `tail` after the tool (the decision of a `pre`); best effort, never a
+/// reason to change a decision.
+pub fn mark(ws: &Workspace, input: &Map<String, Value>, cwd: &Path, phase: (&str, &str)) {
     let text = |k: &str| input.get(k).and_then(Value::as_str);
-    let (Some(session), Some(tool)) = (text("session_id"), text("tool_name")) else {
+    let Some(tool) = text("tool_name") else {
+        return;
+    };
+    let tool: String = tool
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .take(120)
+        .collect();
+    let tail = match phase.1.is_empty() {
+        true => String::new(),
+        false => format!(" {}", phase.1),
+    };
+    append(ws, input, cwd, &format!("{} {tool}{tail}", phase.0));
+}
+
+/// Note that a hook `event` (`session-start`, `pre-compact`, ...) ran.
+pub fn site(ws: &Workspace, input: &Map<String, Value>, cwd: &Path, event: &str) {
+    append(ws, input, cwd, &format!("site {event}"));
+}
+
+/// The decision a `pre-tool-use` answer carried: `deny`, `ask` or `pass`.
+pub fn decision_of(stdout: &str) -> &'static str {
+    let value: Value = serde_json::from_str(stdout).unwrap_or(Value::Null);
+    match value["hookSpecificOutput"]["permissionDecision"].as_str() {
+        Some("deny") => "deny",
+        Some("ask") => "ask",
+        _ => "pass",
+    }
+}
+
+fn append(ws: &Workspace, input: &Map<String, Value>, cwd: &Path, line: &str) {
+    let Some(session) = input.get("session_id").and_then(Value::as_str) else {
         return;
     };
     let Some(file) = path(ws, session) else {
@@ -45,11 +79,6 @@ pub fn mark(ws: &Workspace, input: &Map<String, Value>, cwd: &Path, phase: &str)
     if rules.is_empty() && problems.is_empty() {
         return;
     }
-    let tool: String = tool
-        .chars()
-        .filter(|c| !c.is_whitespace())
-        .take(120)
-        .collect();
     if let Some(dir) = file.parent()
         && std::fs::create_dir_all(dir).is_err()
     {
@@ -67,7 +96,7 @@ pub fn mark(ws: &Workspace, input: &Map<String, Value>, cwd: &Path, phase: &str)
         clippy::let_underscore_must_use,
         reason = "best effort; a lost mark only hides a gap, it never decides"
     )]
-    let _ = f.write_all(format!("{phase} {tool}\n").as_bytes());
+    let _ = f.write_all(format!("{line}\n").as_bytes());
 }
 
 /// The tools the session used that no guard hook saw before the call,
@@ -83,8 +112,8 @@ pub fn unseen(ws: &Workspace, session: &str) -> Option<Vec<String>> {
     let (mut pre, mut post) = (Vec::new(), Vec::new());
     for line in text.lines() {
         match line.split_once(' ') {
-            Some(("pre", tool)) => pre.push(tool),
-            Some(("post", tool)) => post.push(tool),
+            Some(("pre", rest)) => pre.push(rest.split(' ').next().unwrap_or("")),
+            Some(("post", rest)) => post.push(rest.split(' ').next().unwrap_or("")),
             _ => {}
         }
     }

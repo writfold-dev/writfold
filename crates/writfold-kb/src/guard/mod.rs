@@ -17,6 +17,7 @@
 //!   `stop_hook_active` is set; the session flag is its local draft.
 pub mod audit_end;
 pub mod binding;
+pub mod census;
 pub mod check;
 pub mod delivery;
 mod delivery_body;

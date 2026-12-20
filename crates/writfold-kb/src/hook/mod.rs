@@ -134,6 +134,12 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
         ws.seat.session = Some(id);
     }
     let now = env.now.unwrap_or_else(time::now);
+    if matches!(
+        event,
+        "session-start" | "pre-compact" | "post-compact" | "stop"
+    ) {
+        crate::guard::seen::site(&ws, &input, &cwd, event);
+    }
     let result = match event {
         "session-start" => {
             let source = input.get("source").and_then(Value::as_str);
@@ -150,17 +156,13 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
         }
         "user-prompt-submit" => prompt::user_prompt_submit(&ws, &input, &cwd, now, prompt::limit()),
         "pre-tool-use" => {
-            crate::guard::seen::mark(&ws, &input, &cwd, "pre");
-            Ok(site::pre_tool_use(
-                &ws,
-                &input,
-                (&cwd, env.home.as_deref()),
-                now,
-                posture,
-            ))
+            let out = site::pre_tool_use(&ws, &input, (&cwd, env.home.as_deref()), now, posture);
+            let decided = crate::guard::seen::decision_of(&out.stdout);
+            crate::guard::seen::mark(&ws, &input, &cwd, ("pre", decided));
+            Ok(out)
         }
         "post-tool-use" => {
-            crate::guard::seen::mark(&ws, &input, &cwd, "post");
+            crate::guard::seen::mark(&ws, &input, &cwd, ("post", ""));
             let noted = crate::guard::ledger::after_call(&ws, &input, &cwd, now);
             crate::guard::delivery::post_tool_use(&ws, &input, &cwd, now).map(|o| o.noting(noted))
         }
