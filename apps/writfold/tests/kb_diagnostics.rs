@@ -13,7 +13,7 @@ use std::process::{Command, Stdio};
 type Result<T = (), E = Box<dyn std::error::Error>> = std::result::Result<T, E>;
 const WRITFOLD: &str = env!("CARGO_BIN_EXE_writfold");
 const RUN: &str = "run-20261101T090000Z-a1b2c3";
-const UNIT: &str = "schema = \"writfold-gate/1\"\nid = \"unit\"\nversion = 1\nclass = \"mechanical\"\nargv = [\"cargo\", \"test\"]\ntimeout_seconds = 600\nscope = [\"src/**\"]\n";
+const UNIT: &str = "schema = \"writfold-gate/1\"\nid = \"unit\"\nversion = 1\nclass = \"mechanical\"\nargv = [\"cargo\", \"test\"]\ntimeout_seconds = 600\nscope = [\"src/**\"]\ncalled_by = \"person\"\n";
 
 struct World(PathBuf);
 
@@ -280,7 +280,7 @@ fn a_step_owing_a_gate_that_stopped_parsing_says_why() -> Result {
 fn lint_warns_on_an_argv_that_would_not_start() -> Result {
     let gate = |id: &str, argv: &str| {
         format!(
-            "schema = \"writfold-gate/1\"\nid = \"{id}\"\nversion = 1\nclass = \"mechanical\"\nargv = {argv}\ntimeout_seconds = 5\nscope = [\"src/**\"]\n"
+            "schema = \"writfold-gate/1\"\nid = \"{id}\"\nversion = 1\nclass = \"mechanical\"\nargv = {argv}\ntimeout_seconds = 5\nscope = [\"src/**\"]\ncalled_by = \"person\"\n"
         )
     };
     let builtin = gate("enter", "[\"cd\", \"src\"]");
