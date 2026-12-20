@@ -113,11 +113,17 @@ fn rule_row(
         .copied()
         .filter(|e| e["rule_digest"] == current)
         .collect();
+    // A report of shell-written files is not a decision of the rule's own
+    // (RFC 2026-12-19-shell-written-files): it is counted apart.
+    let (after, current_entries): (Vec<&Value>, Vec<&Value>) = current_entries
+        .into_iter()
+        .partition(|e| super::after::read::is_after(e));
+    let unjudged = super::after::read::Counts::of(after.iter().copied());
     let matched = distinct(current_entries.iter().copied());
     let counted: Vec<&Value> = (current_entries.iter().copied())
         .filter(|e| e["kind"] != "matched")
         .collect();
-    let earlier = mine.len() - current_entries.len();
+    let earlier = mine.len() - current_entries.len() - after.len();
     let decided = |d: &str| counted.iter().filter(|e| e["decided"] == d).count();
     // A stop rule decides `block` or `nudge` where a call's rule decides
     // `deny` or `ask` (#508).
@@ -168,9 +174,14 @@ fn rule_row(
             ..More::default()
         });
     }
-    let unmatched = current_entries.is_empty();
+    let unmatched = current_entries.is_empty() && after.is_empty();
     flag(&mut row, rule, (deny, ask), unmatched);
-    (row, unmatched || (audit && deny + ask > 0))
+    if !unjudged.none() {
+        row.flags.push("!unjudged-write".into());
+        row.text.push_str(&format!(" {}", unjudged.text()));
+    }
+    let unclean = unmatched || (audit && deny + ask > 0) || unjudged.would > 0;
+    (row, unclean)
 }
 
 /// The current session's census holes (#716): a log that shows no refusal
@@ -239,7 +250,7 @@ fn unclassified_rows(answer: &mut Answer, entries: &[&Value]) {
 fn counts(all: &[&Value], rules: usize, unparsed: usize) -> Vec<(&'static str, usize)> {
     // A first match is not a decision.
     let entries: Vec<&Value> = (all.iter().copied())
-        .filter(|e| e["kind"] != "matched")
+        .filter(|e| e["kind"] != "matched" && !super::after::read::is_after(e))
         .collect();
     let total = |d: &str, mode: &str| {
         entries
@@ -247,7 +258,7 @@ fn counts(all: &[&Value], rules: usize, unparsed: usize) -> Vec<(&'static str, u
             .filter(|e| e["decided"] == d && e["mode"] == mode)
             .count()
     };
-    vec![
+    let mut out = vec![
         ("rules", rules),
         ("entries", entries.len()),
         (
@@ -258,7 +269,13 @@ fn counts(all: &[&Value], rules: usize, unparsed: usize) -> Vec<(&'static str, u
         ("deny", total("deny", "enforce")),
         ("ask", total("ask", "enforce")),
         ("unparsed", unparsed),
-    ]
+    ];
+    let unjudged = super::after::read::Counts::of(all.iter().copied());
+    if !unjudged.none() {
+        out.push(("unjudged-write", unjudged.unjudged));
+        out.push(("unjudged-write-would-refuse", unjudged.would));
+    }
+    out
 }
 
 /// Answer `guard log`.

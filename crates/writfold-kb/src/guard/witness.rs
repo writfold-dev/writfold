@@ -83,6 +83,7 @@ pub(crate) fn judged<'l>(lines: &'l [Line], ask: &Ask<'_>) -> impl Iterator<Item
     let by = ask.by;
     lines[start..].iter().filter(move |l| {
         !l.cut
+            && !l.tree
             && (by == By::Session || l.actor == actor)
             && (kind == Kind::Tool || l.kind == Some(kind))
     })
@@ -173,6 +174,7 @@ mod tests {
             path: None,
             digest: None,
             subject_cut: false,
+            tree: false,
             lines: None,
         }
     }

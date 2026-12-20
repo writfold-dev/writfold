@@ -18,7 +18,7 @@
 | `SessionEnd` | `session_id`, `reason` | records the end in the draft; with no draft yet it makes one for any end but `settled` | nothing | Claude Code's 1.5 s |
 | `PreToolUse` (matcher `^(Bash\|Edit\|Write\|MultiEdit\|NotebookEdit\|Read\|Skill\|Task\|Agent\|mcp__.*)$`: every tool the Claude Code binding can read; `Read`, `Skill`, `Task` and `Agent` since v0.6.0-dev.81) | `tool_name`, `tool_input`, `cwd`, `session_id` | where guard rules apply, one `pre <tool>` line in the session's local `.seen` file ([below](#tools-no-guard-saw)) | a deny or ask decision, or nothing | 10 s |
 | `PostToolUse` (since v0.6.0-dev.11; matcher every tool from v0.6.0-dev.34, was `^(Bash\|mcp__.*)$`) | `tool_name`, `tool_input`, `cwd`, `session_id`, `agent_id` | reads the rule directories; where guard rules apply, one `post <tool>` line in the `.seen` file; when a rule there requires [`saw:`](#what-the-harness-reported-saw), appends one line to the session's ledger; opens the index only when a delivery guard is configured and the call matches a route or command | with the delivery guard, after a call that carried a postable candidate's bytes, `additionalContext`: `writfold: if <command> posted it, record the post: writfold kb deliver posted <id> --ref URL --by WHO`; otherwise nothing | 10 s |
-| `PostToolUseFailure` ([#765](https://github.com/writfold-dev/writfold/issues/765), matcher every tool) | `tool_name`, `tool_input`, `tool_use_id`, `error`, `is_interrupt`, `cwd`, `session_id` | where guard rules apply, one `fail <tool> <call>` mark; writes no ledger line (a failed call is no load and meets no `saw:`), decides nothing, prints nothing |
+| `PostToolUseFailure` ([#765](https://github.com/writfold-dev/writfold/issues/765), matcher every tool) | `tool_name`, `tool_input`, `tool_use_id`, `error`, `is_interrupt`, `cwd`, `session_id` | where guard rules apply, one `fail <tool> <call>` mark; writes no ledger line (a failed call is no load and meets no `saw:`), decides nothing; where a write rule has `paths`, reports the files a failed shell call wrote ([below](#files-a-shell-call-wrote)), on stderr only |
 
 The session-start context begins like this (real output, shortened):
 
@@ -942,6 +942,22 @@ Core is whole without the harness: the same rule files apply under Claude Code's
 | Mail between agents | A site | Not visible |
 | Delivery bytes | The host posts the checked bytes | A route compares what it can read |
 | Words on a refusal | `refused at <site>` | `a guard, not enforcement` |
+
+### Files a shell call wrote
+
+([#748](https://github.com/writfold-dev/writfold/issues/748), [RFC](../rfcs/2026-12-19-shell-written-files.md).) An edit tool's write is shown to a hook and judged before it happens. `sed -i`, a redirection, `cp` and a script that writes are shell calls: no hook sees the file. Where a write rule is loaded, the file such a call changes is found by comparing the tree and reported after the call. Nothing is refused or reverted, and nothing is added to the model's context.
+
+A **write rule** here is a `pre-tool-use` rule with `kinds = ["write"]` and `paths`, and no `tools` (a rule that names a host's tool judges that tool). With one loaded:
+
+- `pre-tool-use` lets a shell call through and takes the tree's state: for each repository the call acts in (at most 4), the `HEAD` commit and, for each path `git status` lists, its size, modification time and mode. No file is read. It is kept at `<KB Git directory>/writfold/trees/<session>/<call>.json`, mode 0600, keyed by the host's `tool_use_id`. Git is given 2 s.
+- `post-tool-use` and `post-tool-use-failure` take it again within 2 s. A path listed after the call that was not listed before, or with another size, time or mode, changed. A path committed or restored during the call is clean. A file an edit tool wrote while the call ran is covered: it was judged at its own call.
+- Each file a write rule takes is judged by that rule as an edit of the path by the same actor, with the facts as they are after the call. The proved kernels are `writfold_core::guard::after::{owed, found}`, and the report is the audit effect, which passes (`effect_audit_passes`).
+- Where, in this order: a ledger line `kind: "file.write"`, `"found": "tree"` per file (at most 64 per call, then one line with `"more": N`), then one guard log entry `"event": "after"` per rule and call (`paths`, `first`, `decided`, `effect`, `owes`), then the state is removed. One stderr line per rule that would have refused: `guard rule R did not judge N files a shell call wrote (...); it would have denied: ... Nothing was refused or reverted.` A `found: tree` line meets no `saw:` requirement, and `checkpoint.fresh` counts it as the write it is.
+- A call with no state before (the site did not run or missed its deadline), or none after, is reported `unknown`: log entries with `"paths": null`, no ledger line, one stderr line. It is never read as clean.
+
+Where it is read: `guard log` adds `unjudged-write=N would-refuse=M` to each rule's row, flags it `!unjudged-write` and exits 2 when M is not zero; `guard status` flags the rule for the current session (count `unjudged-write`, exit 2); `writfold kb check` (area `hooks`) lists each retained session with reports, exits 2 on one a rule would have refused or an `unknown`, and on a state no report removed (one past 14 days is removed there).
+
+What it does not do: a write is still held only where a rule holds it later. A stop rule scoped by writes ([RFC](../rfcs/2026-12-19-stop-scope.md)) or the commit gate is what refuses it. A shell call that writes outside any Git repository, or a path `git status` does not list (ignored files), is not seen; the operating system's own protection is the way to stop that. A repository with more than 20 000 changed paths, or git not answering in 2 s, makes the report `unknown`. Cost: about 70 ms per state on a warm 100 000-file tree and 0.5 s after a fresh checkout ([measured](../rfcs/2026-12-19-shell-written-files.md#cost)); a KB with no write rule with `paths` pays nothing.
 
 ### Tools no guard saw
 

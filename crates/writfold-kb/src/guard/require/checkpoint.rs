@@ -104,6 +104,7 @@ mod tests {
             subject: subject.into(),
             kind: Some(kind),
             subject_cut: cut,
+            tree: false,
             ..Logged::cut()
         }
     }

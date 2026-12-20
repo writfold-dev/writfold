@@ -15,6 +15,7 @@
 //! - A `stop` rule adds context ([`stop`]) once per session, or with
 //!   `repeat = "turn"` once per user turn, and never while
 //!   `stop_hook_active` is set; the session flag is its local draft.
+pub mod after;
 pub mod audit_end;
 pub mod binding;
 pub mod census;

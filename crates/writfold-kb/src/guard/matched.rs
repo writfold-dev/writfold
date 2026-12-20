@@ -92,6 +92,21 @@ impl Loaded {
         self.any(|r| r.event == Event::PreToolUse && !r.commands.is_empty())
     }
 
+    /// The rules that judge a file a shell call wrote (RFC
+    /// 2026-12-19-shell-written-files): `paths` and `kinds = ["write"]`,
+    /// and no `tools`, which name a host's tool a shell call is not.
+    pub fn writes(&self) -> Vec<&Rule> {
+        let kind = writfold_core::rulescope::kind::Kind::Write;
+        (self.all())
+            .filter(|r| {
+                r.event == Event::PreToolUse
+                    && !r.paths.is_empty()
+                    && r.tools.is_empty()
+                    && r.kinds.contains(&kind)
+            })
+            .collect()
+    }
+
     /// Whether a rule with this ID loaded (of any event).
     pub fn has(&self, id: &str) -> bool {
         self.any(|r| r.id == id)

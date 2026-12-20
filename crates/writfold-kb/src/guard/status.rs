@@ -55,7 +55,11 @@ pub fn execute(ws: &Workspace, request: &Request, now: i64) -> Result<Output> {
         report.extend(problem.report);
     }
     answer.report = Some(report);
+    let unjudged = super::after::read::flag_rows(ws, &mut answer.rows);
     answer.counts = counts(&answer.rows, count, invalid);
+    if unjudged > 0 {
+        answer.counts.push(("unjudged-write", unjudged));
+    }
     if holes.is_some() {
         answer.counts.push(("hole", 1));
     }
