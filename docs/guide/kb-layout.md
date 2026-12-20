@@ -496,6 +496,7 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `guard check` | never | index | no | `writfold kb guard check shell ls` leaves `HEAD` and `git status` unchanged |
 | `guard record` | never | yes | no | `writfold kb guard record shell ls --session effects` leaves `HEAD` and `git status` unchanged |
 | `guard log` | never | yes | no | `writfold kb guard log` leaves `HEAD` and `git status` unchanged |
+| `guard selftest` | never | no | no | `writfold kb guard selftest` leaves `HEAD` and `git status` unchanged |
 | `checkpoint` | always | yes | no | declared out: a write by design: the run's checkpoint |
 | `record ticket` | always | index | no | declared out: a write by design: a record |
 | `record decision` | always | index | no | declared out: a write by design: a record |

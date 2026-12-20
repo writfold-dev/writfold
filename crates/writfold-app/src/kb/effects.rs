@@ -68,6 +68,7 @@ guard status | never | index | no | guard status
 guard check | never | index | no | guard check shell ls
 guard record | never | yes | no | guard record shell ls --session effects
 guard log | never | yes | no | guard log
+guard selftest | never | no | no | guard selftest
 checkpoint | always | yes | no | - a write by design: the run's checkpoint
 record ticket | always | index | no | - a write by design: a record
 record decision | always | index | no | - a write by design: a record

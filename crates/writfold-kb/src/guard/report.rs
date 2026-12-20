@@ -71,6 +71,35 @@ fn distinct<'a>(entries: impl Iterator<Item = &'a Value>) -> Vec<&'a str> {
     out
 }
 
+/// The row's flags, and the `next:` line of an audit rule that never
+/// refused.
+fn flag(row: &mut Row, rule: &Rule, (deny, ask): (usize, usize), unmatched: bool) {
+    let audit = rule.mode.name() == "audit";
+    if audit {
+        row.flags.push(match &rule.audit_until {
+            Some(end) => format!("audit until {}", end.text),
+            None => "audit".into(),
+        });
+    }
+    if let Some(day) = &rule.lapsed {
+        row.flags.push(format!("lapsed {day}"));
+    }
+    for (flag, n) in [("would-deny", deny), ("would-ask", ask)] {
+        if audit && n > 0 {
+            row.flags.push(flag.into());
+        }
+    }
+    if unmatched {
+        row.flags.push("unmatched".into());
+    } else if audit && deny + ask == 0 {
+        row.more.push(More {
+            label: "next",
+            text: format!("remove mode = \"audit\" from {} to enforce it", rule.path),
+            ..More::default()
+        });
+    }
+}
+
 /// The row for one rule over its entries; whether it is not clean.
 fn rule_row(
     rule: &Rule,
@@ -140,29 +169,7 @@ fn rule_row(
         });
     }
     let unmatched = current_entries.is_empty();
-    if audit {
-        row.flags.push(match &rule.audit_until {
-            Some(end) => format!("audit until {}", end.text),
-            None => "audit".into(),
-        });
-    }
-    if let Some(day) = &rule.lapsed {
-        row.flags.push(format!("lapsed {day}"));
-    }
-    for (flag, n) in [("would-deny", deny), ("would-ask", ask)] {
-        if audit && n > 0 {
-            row.flags.push(flag.into());
-        }
-    }
-    if unmatched {
-        row.flags.push("unmatched".into());
-    } else if audit && deny + ask == 0 {
-        row.more.push(More {
-            label: "next",
-            text: format!("remove mode = \"audit\" from {} to enforce it", rule.path),
-            ..More::default()
-        });
-    }
+    flag(&mut row, rule, (deny, ask), unmatched);
     (row, unmatched || (audit && deny + ask > 0))
 }
 
