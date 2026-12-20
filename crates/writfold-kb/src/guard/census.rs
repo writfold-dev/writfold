@@ -101,25 +101,25 @@ pub fn read(id: &str, text: &str) -> Session {
             _ => {}
         }
     }
-    let holes = census::holes(&marks)
-        .into_iter()
-        .map(|m| match m.kind {
-            Kind::Site => format!("site {}", SITES.get(m.id as usize).unwrap_or(&"?")),
-            Kind::Pre => format!(
-                "pre {}",
-                tools.get(m.id as usize).map_or("?", String::as_str)
-            ),
-            Kind::Post => format!(
-                "post {}",
-                tools.get(m.id as usize).map_or("?", String::as_str)
-            ),
-        })
-        .collect();
+    let holes = named_holes(&marks, &tools);
     Session {
         id: id.to_owned(),
         holes,
         doubt: passed && stopped && !posts && !failed,
     }
+}
+
+/// The holes of `marks`, as `site stop` or `pre Bash`.
+fn named_holes(marks: &[Mark], tools: &[String]) -> Vec<String> {
+    let tool = |id: u32| tools.get(id as usize).map_or("?", String::as_str);
+    census::holes(marks)
+        .into_iter()
+        .map(|m| match m.kind {
+            Kind::Site => format!("site {}", SITES.get(m.id as usize).unwrap_or(&"?")),
+            Kind::Pre => format!("pre {}", tool(m.id)),
+            Kind::Post => format!("post {}", tool(m.id)),
+        })
+        .collect()
 }
 
 /// Every session that left marks on this clone within the retained window,
