@@ -98,6 +98,7 @@ fn a_plain_argv_is_given_to_the_sandbox_as_words_and_anything_else_to_sh() {
                 &sandbox::Folders::default(),
                 &crate::roots::Roots::default(),
             ),
+            "s1",
         );
         let all: Vec<String> = command
             .get_args()

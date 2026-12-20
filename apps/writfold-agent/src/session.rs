@@ -253,6 +253,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             known: Default::default(),
             roots: tool_roots(at),
             approvals: Default::default(),
+            session: policy.session.clone(),
         },
         skill: tools::Skill {
             skills: crate::skills::Skills::open(&at.kb, &at.cwd),

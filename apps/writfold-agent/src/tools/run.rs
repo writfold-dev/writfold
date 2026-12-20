@@ -12,6 +12,7 @@
 //! records. A command that outlives its time is stopped with every
 //! descendant and returns an error, never nothing.
 mod args;
+mod barred;
 mod inventory;
 mod keep;
 mod sandbox;
@@ -29,7 +30,7 @@ use std::time::{Duration, Instant};
 use writfold_core::guard::Fact;
 use writfold_core::native::grants::Grants;
 use writfold_core::native::run::{
-    Admission, Attribution, Barred, Landed, Producer, Reach, Worker, admit, attribute, credits,
+    Admission, Attribution, Landed, Producer, Reach, Worker, admit, attribute, credits,
 };
 use writfold_harness::id::CallId;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
@@ -56,22 +57,9 @@ pub struct Run {
     /// Calls the operator's approval cleared (the engine's dispatch of a
     /// call above standing): each is spent by the run it clears.
     pub approvals: std::sync::Mutex<std::collections::BTreeSet<u64>>,
-}
-
-/// The next rung, said in the refusal: a call never widens by itself, and
-/// the operator's approval of the exact call is what a rung above standing
-/// needs; without it a rung is refused with the way to ask.
-fn barred(why: Barred) -> String {
-    let wait = "it needs the operator's approval of this exact call";
-    match why {
-        Barred::ReadOnly => "refused: a read-only worker runs no command".into(),
-        Barred::NoShell => "refused: this agent holds no shell grant".into(),
-        Barred::Write => format!("refused: the command asked to write and this agent holds no write grant; {wait}\nnext: run it without \"write\", or tell the operator which command to run"),
-        Barred::Network => format!("refused: the command asked for the network and this agent holds no network grant; {wait}\nnext: run it without \"network\", or tell the operator which command to run"),
-        Barred::Folder => format!("refused: the call names folders beyond the work tree; {wait}\nnext: run it inside the work tree, or tell the operator which folders it needs"),
-        Barred::Outside => format!("refused: the call asked to run outside the sandbox; {wait}\nnext: run it inside the sandbox, or tell the operator which command to run"),
-        Barred::Uncontained => "refused: containment (bubblewrap with user namespaces) is not available here, and a command runs uncontained only when the call asks for \"outside\" and the operator approves it\nnext: ask with \"outside\": true and a \"why\", which needs the operator's approval".into(),
-    }
+    /// The session's ID, exported to every command as `WRITFOLD_SESSION`, so
+    /// a Git hook it starts is never unnamed (`sites.whole`, #745).
+    pub session: String,
 }
 
 impl Run {
@@ -221,15 +209,16 @@ fn launch(
     (open, write, network): (bool, bool, bool),
     (tree, kb, line): (&std::path::Path, &std::path::Path, &str),
     (more, roots): (&sandbox::Folders, &crate::roots::Roots),
+    session: &str,
 ) -> std::process::Command {
     // One plain argv runs without a shell, so what an approval's prefix
     // names is what runs; anything else is read by `sh -c`.
     let words = writfold_harness::argv::words(line);
     let program = sandbox::Program::of(line, words.as_deref());
     if open {
-        sandbox::open(tree, program)
+        sandbox::open(tree, program, session)
     } else {
-        sandbox::command(tree, kb, program, (write, network), (more, roots))
+        sandbox::command(tree, kb, program, (write, network), (more, roots), session)
     }
 }
 
@@ -285,7 +274,7 @@ impl Tool for Run {
                 contained,
                 ..
             } => (write, network, !contained),
-            Admission::Refused(why) => return failed(barred(why)),
+            Admission::Refused(why) => return failed(barred::said(why)),
         };
         let home = std::env::var_os("HOME").map(PathBuf::from);
         let more = match self.folders(&want, home.as_deref()) {
@@ -308,6 +297,7 @@ impl Tool for Run {
             (open, write, network),
             (&tree, &kb, &call.subject),
             (&more, &self.roots),
+            &self.session,
         );
         let (ended, mut text) = supervise(
             command,

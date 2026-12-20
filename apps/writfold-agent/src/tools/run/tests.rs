@@ -33,6 +33,7 @@ fn tool(name: &str) -> Result<Guarded<Run>, String> {
         known: Default::default(),
         roots: Default::default(),
         approvals: Default::default(),
+        session: "s1".into(),
     };
     Ok(Guarded::new(run, dir))
 }
@@ -189,6 +190,7 @@ fn a_folder_an_approval_adds_is_bound_read_only_or_writable_as_asked() -> TestRe
         sandbox::Program::Shell(&line),
         (false, false),
         (&more, &Default::default()),
+        "s1",
     );
     let out = command.output().map_err(|e| e.to_string())?;
     let text = String::from_utf8_lossy(&out.stdout).into_owned();
@@ -426,3 +428,4 @@ mod guarded;
 mod reported;
 mod roots_and_stops;
 mod seccomp_canaries;
+mod session_env;
