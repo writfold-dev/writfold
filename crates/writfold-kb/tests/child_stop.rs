@@ -136,3 +136,26 @@ fn both_sites_are_marks_of_the_census() -> TestResult {
     assert!(marks.contains("site subagent-stop"), "{marks}");
     Ok(())
 }
+
+#[test]
+fn lint_warns_a_whole_turn_requirement_on_a_childs_stop() -> TestResult {
+    let w = ruled(&[("worker-clean", WORKER)])?;
+    let lint = |w: &World| -> TestResult<String> {
+        let mut request = w.request(writfold_kb::Verb::Lint {
+            paths: Vec::new(),
+            repo: None,
+            records: false,
+            deny_warnings: false,
+        });
+        request.json = true;
+        Ok(writfold_kb::run(&request)?.text)
+    };
+    assert!(!lint(&w)?.contains("rule.child-stop-run"));
+    let whole = WORKER.replace("saw:shell:cargo test", "gates.met");
+    std::fs::write(w.kb.join(".writfold/guards/worker-clean.toml"), &whole)?;
+    assert!(lint(&w)?.contains("rule.child-stop-run"));
+    let main_only = whole.replace("[\"worker\"]", "[\"main\"]");
+    std::fs::write(w.kb.join(".writfold/guards/worker-clean.toml"), main_only)?;
+    assert!(!lint(&w)?.contains("rule.child-stop-run"));
+    Ok(())
+}
