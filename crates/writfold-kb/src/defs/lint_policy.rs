@@ -279,6 +279,35 @@ fn skill_undeclared(f: &File, all: &[File]) -> Option<Report> {
     (!report.diagnostics.is_empty()).then_some(report)
 }
 
+/// A stop rule that judges a child's stop (`agents` names more than `main`)
+/// and requires something about the turn as a whole (RFC
+/// 2026-12-19-child-start-and-stop): a child may not be able to meet it.
+fn child_stop_run(f: &File) -> Option<Report> {
+    use crate::guard::rules::{Event, Require};
+    let rule = crate::guard::rules::parse(&f.text, &f.stem, &f.shown).ok()?;
+    let child = rule.agents.iter().any(|a| a != "main");
+    let whole = rule.require.iter().find(|q| {
+        matches!(
+            q,
+            Require::GatesMet | Require::StepMet | Require::StepSettled | Require::PlanFresh
+        )
+    })?;
+    if rule.event != Event::Stop || !child {
+        return None;
+    }
+    let mut sink = Sink::new(&f.shown, &f.text);
+    let why = format!(
+        "stop rule {} judges a child's stop and requires {}, which is about the turn as a whole: a child may not be able to meet it",
+        rule.id,
+        whole.name()
+    );
+    let w = sink.push(Severity::Warning, "rule.child-stop-run", None, why);
+    w.help = Some(
+        "require what the child itself does (saw:...), or leave the whole-turn requirement to the main agent with agents = [\"main\"]".into(),
+    );
+    Some(sink.report())
+}
+
 /// A skill whose host file (`.claude/skills/<id>/SKILL.md`) holds other
 /// bytes than the declared instructions: one skill has one text.
 fn two_texts(f: &File) -> Option<Report> {
@@ -325,9 +354,13 @@ pub fn check(all: &[File]) -> Report {
             Kind::Mode => mode_waivable(f),
             Kind::Template => self_exit(f, all),
             Kind::Guard => {
-                for found in [unmeetable_here(f, all), skill_undeclared(f, all)]
-                    .into_iter()
-                    .flatten()
+                for found in [
+                    unmeetable_here(f, all),
+                    skill_undeclared(f, all),
+                    child_stop_run(f),
+                ]
+                .into_iter()
+                .flatten()
                 {
                     report.extend(found);
                 }
