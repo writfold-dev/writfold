@@ -236,6 +236,11 @@ pub struct Rule {
     pub block: Option<usize>,
     /// `audit`: judged and logged, never decides the call.
     pub mode: Mode,
+    /// The last day an audit rule audits (`audit_until`).
+    pub audit_until: Option<super::audit_end::End>,
+    /// Set by [`Rule::at`] when an audit rule's end has passed: the day it
+    /// ended. The rule then enforces.
+    pub lapsed: Option<String>,
     pub description: String,
 }
 

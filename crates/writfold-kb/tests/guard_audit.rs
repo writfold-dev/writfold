@@ -12,7 +12,7 @@ use writfold_kb::Verb;
 use writfold_kb::gate::statement::Kind;
 use writfold_kb::guard::GuardVerb;
 
-const AUDIT: &str = "mode = \"audit\"\n";
+const AUDIT: &str = "mode = \"audit\"\naudit_until = \"2099-12-31\"\n";
 
 fn log(w: &World) -> TestResult<Vec<Value>> {
     let text = std::fs::read_to_string(w.kb.join(".git/writfold/guard-log.jsonl"))?;
@@ -107,7 +107,10 @@ fn guard_status_flags_audit_and_waived() -> TestResult {
     let (answer, exit) = status(&w)?;
     let guard = row(&answer, "commit")?;
     assert_eq!(guard["status"], "would-deny");
-    assert_eq!(guard["flags"], serde_json::json!(["audit"]));
+    assert_eq!(
+        guard["flags"],
+        serde_json::json!(["audit until 2099-12-31"])
+    );
     let counts = &answer["trailer"]["counts"];
     assert_eq!(
         (counts["audit"].as_u64(), counts["deny"].as_u64(), exit),
@@ -245,7 +248,12 @@ fn mode_is_strict() {
     // A stop rule takes the same two words (#508), and no other.
     let stop = |mode: &str| {
         let id = STOP.replace("id = \"finish\"", "id = \"r\"");
-        format!("{id}mode = \"{mode}\"\n")
+        let end = if mode == "audit" {
+            "audit_until = \"2099-12-31\"\n"
+        } else {
+            ""
+        };
+        format!("{id}mode = \"{mode}\"\n{end}")
     };
     assert!(writfold_kb::guard::rules::parse(&stop("audit"), "r", "r.toml").is_ok());
     assert!(writfold_kb::guard::rules::parse(&stop("enforce"), "r", "r.toml").is_ok());

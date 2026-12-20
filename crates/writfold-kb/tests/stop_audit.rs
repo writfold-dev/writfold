@@ -14,7 +14,7 @@ use writfold_kb::hook::{HookEnv, HookOutput, run};
 
 const BLOCK: &str = "schema = \"writfold-guard-rule/1\"\nid = \"finish\"\nevent = \"stop\"\nrequire = [\"run.current\"]\naction = \"block\"\nlimit = 1\n";
 const NUDGE: &str = "schema = \"writfold-guard-rule/1\"\nid = \"nudge\"\nevent = \"stop\"\nrequire = [\"run.current\"]\n";
-const AUDIT: &str = "mode = \"audit\"\n";
+const AUDIT: &str = "mode = \"audit\"\naudit_until = \"2099-12-31\"\n";
 
 fn put(w: &World, id: &str, text: &str, audit: bool) -> TestResult {
     let path = w.kb.join(format!(".writfold/guards/{id}.toml"));
@@ -131,7 +131,10 @@ fn an_audit_nudge_does_not_set_the_flag_or_continue_the_turn() -> TestResult {
 
 #[test]
 fn mode_is_still_closed_to_other_words_on_a_stop_rule() {
-    let rule = |mode: &str| format!("{BLOCK}mode = \"{mode}\"\n");
+    let rule = |mode: &str| match mode {
+        "audit" => format!("{BLOCK}mode = \"audit\"\naudit_until = \"2099-12-31\"\n"),
+        _ => format!("{BLOCK}mode = \"{mode}\"\n"),
+    };
     assert!(rules::parse(&rule("audit"), "finish", "f.toml").is_ok());
     assert!(rules::parse(&rule("enforce"), "finish", "f.toml").is_ok());
     assert!(rules::parse(&rule("warn"), "finish", "f.toml").is_err());
@@ -174,7 +177,7 @@ fn status_and_log_show_the_audit_stop_rule() -> TestResult {
         .and_then(|r| r.iter().find(|r| r["id"] == "finish"))
         .ok_or("a row")?;
     assert_eq!(row["status"], "would-block", "{row}");
-    assert_eq!(row["flags"], json!(["audit"]), "{row}");
+    assert_eq!(row["flags"], json!(["audit until 2099-12-31"]), "{row}");
     stop(&w, false);
     let (report, exit) = guard(
         &w,

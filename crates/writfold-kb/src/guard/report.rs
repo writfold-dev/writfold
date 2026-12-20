@@ -113,7 +113,13 @@ fn rule_row(rule: &Rule, current: &str, mine: &[&Value], all: bool) -> (Row, boo
     }
     let unmatched = audit && counted.is_empty();
     if audit {
-        row.flags.push("audit".into());
+        row.flags.push(match &rule.audit_until {
+            Some(end) => format!("audit until {}", end.text),
+            None => "audit".into(),
+        });
+    }
+    if let Some(day) = &rule.lapsed {
+        row.flags.push(format!("lapsed {day}"));
     }
     for (flag, n) in [("would-deny", deny), ("would-ask", ask)] {
         if audit && n > 0 {
@@ -226,10 +232,12 @@ pub fn execute(
         .filter(|e| e["kind"] != "unclassified")
         .filter(|e| only.is_none_or(|id| e["rule"] == id))
         .collect();
-    let (mut found, _) = rules::all(&ws.root, &request.cwd);
-    // A stop rule has a row when it is in audit: only then does it log.
+    let (found, _) = rules::all(&ws.root, &request.cwd);
+    let mut found: Vec<Rule> = found.iter().map(|r| r.at(now)).collect();
+    // A stop rule has a row when it is in audit (or its audit has lapsed,
+    // keeping its counts): only then does it log.
     found.retain(|r| {
-        (r.event == Event::PreToolUse || r.mode.name() == "audit")
+        (r.event == Event::PreToolUse || r.mode.name() == "audit" || r.lapsed.is_some())
             && only.is_none_or(|id| r.id == id)
     });
     found.sort_by(|a, b| a.id.cmp(&b.id));
