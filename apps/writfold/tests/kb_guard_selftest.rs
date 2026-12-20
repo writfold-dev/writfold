@@ -48,6 +48,7 @@ fn world(dir: &Dir, skip: Option<&str>) -> Result<(PathBuf, PathBuf)> {
         ("Stop", "stop"),
         ("PreToolUse", "pre-tool-use"),
         ("PostToolUse", "post-tool-use"),
+        ("PostToolUseFailure", "post-tool-use-failure"),
         ("SessionEnd", "session-end"),
     ] {
         if skip == Some(name) {
@@ -150,6 +151,33 @@ fn a_required_rule_that_did_not_load_is_a_finding() -> Result {
     assert!(
         said.contains("rule publish-gates") && said.contains("MISSING"),
         "{said}"
+    );
+    Ok(())
+}
+
+/// The failed-call site (#765): a registration file of a host version that
+/// has no `PostToolUseFailure` is reported missing; registered, it answers.
+#[test]
+fn the_failed_call_registration_is_probed_and_reported_missing_when_absent() -> Result {
+    let dir = Dir::new("selftest-failure")?;
+    let (kb, hooks) = world(&dir, None)?;
+    let widened = std::fs::read_to_string(&hooks)?.replace("^(Bash)$", "^(Bash|mcp__.*)$");
+    std::fs::write(&hooks, widened)?;
+    let out = selftest(&kb, &hooks, &[])?;
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out));
+    assert!(
+        text(&out).contains("site post-tool-use-failure"),
+        "{}",
+        text(&out)
+    );
+    let other = Dir::new("selftest-failure-missing")?;
+    let (kb2, hooks2) = world(&other, Some("PostToolUseFailure"))?;
+    let out = selftest(&kb2, &hooks2, &[])?;
+    assert_eq!(out.status.code(), Some(2));
+    assert!(
+        text(&out).contains("site post-tool-use-failure") && text(&out).contains("MISSING"),
+        "{}",
+        text(&out)
     );
     Ok(())
 }
